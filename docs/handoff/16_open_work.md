@@ -7,13 +7,15 @@ is in git. Any player-facing line follows section 0 of `CLAUDE.md`, and no new s
 
 The next AI work is laid out step by step in `docs/handoff/22_ai_testing_plan.md` (Phase 0: make the measuring trustworthy; Phase 1: find which part of the numbers-based spell choice made the AI worse in the one royale test; Phase 2: improvements borrowed from other games; Phase 3: guards against slipping back). Start at its section 0.
 
-## AI movement: what is left of the plan (2026-11-25)
+## AI movement: what is left of the plan (2026-11-27)
 
-Stages 0 to 4 of `23_movement_planning.md` are built (its section 14 is the latest). Left, in order:
+Stages 0 to 6 of `23_movement_planning.md` are built (section 15 is the latest). Left:
 
-1. Stage 5: the chase, fleeing and dodging, and getting out of pits, by the planner.
-2. Stage 6: deleting the old per-spell lists in `scripts/brain` (`WizardBrain.WAYS`, `CLEARS`, the lifts and the like), and moving `Pages.openers_of` into data. `brain_names_test` holds the count of quoted spell names; it may only fall.
-3. Seen in the measurements, and not looked into: castle stands (15% for nothing on seeds 521 to 524, mostly waiting at stairs), a wizard held by a mob without answering, pages found a little fewer than the old movement on those seeds (461 against 487) and more on others (487 against 441).
+1. Fleeing and dodging still use their own reflexes (`BrainCombat`'s escape and the answers to shots), not the planner.
+2. `WizardBrain.CLEARS` and `COVERS` still name spells. `brain_names_test` holds the count of quoted spell names (552); it may only fall.
+3. Measure the chase again with a longer `python tools/ai_trial.py quad` run against the old brain: the first was undecided.
+4. A wizard with no way over a lava pit can walk into it (`cross_check`, seed 140, `kind=chasm`, no spells).
+5. Seen in the measurements: castle stands at stairs, a wizard held by a mob without answering.
 
 ## Waiting on the owner
 

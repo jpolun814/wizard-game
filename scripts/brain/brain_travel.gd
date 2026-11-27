@@ -22,8 +22,6 @@ const HELD_UP := 0.4           # seconds it waits for danger to pass before it t
 
 var assail_commit := 0.0       # seconds it keeps running from a creature after it is out of reach
 var assail_dir := 0.0
-var stair_idle := 0.0          # seconds it has stood at a swinging stair that goes up, whatever it is going there for
-var stair_cool := 0.0          # seconds before it tries to get up a stairwell by itself again, after it has tried
 var stair_wait := 0.0          # seconds it has stood at a swinging stair on its way to look at somewhere new
 var danger_wait := 0.0       # seconds it has stood waiting for danger on its way to pass
 var dash := 0.0               # seconds it runs on across lava, whatever it does to it
@@ -74,9 +72,8 @@ func travel(delta: float) -> float:
 		return swim(delta, false, Vector2.ZERO)
 	if brain.goal != "" and not brain.route.done() and wizard.is_on_floor():  # (a wizard in the air cannot stop for it; after the goal is chosen, so that a gate on the way is seen before the first step towards it)
 		var crossing := brain.gates.crossing_ahead()
-		brain.gates.cross_run = 0.0
 		if not crossing.is_empty() and brain.gates.cross(crossing):
-			return brain.gates.cross_run
+			return 0.0
 	# Standing on a wooden platform or a ridge that the map does not know, high over the ground it does know: it steps down through it.
 	off_map_check -= delta
 	if off_map_check <= 0.0 and wizard.is_on_floor():
@@ -86,7 +83,7 @@ func travel(delta: float) -> float:
 		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
 	if off_map and wizard.is_on_floor():
 		wizard.drop_through()
-	var volcano := brain.danger.volcano_near(wizard.global_position, WizardBrain.VOLCANO_FLEE) if not brain.moves.busy() else Vector2.INF
+	var volcano := brain.danger.volcano_near(wizard.global_position, WizardBrain.VOLCANO_FLEE) if not brain.go.committed() else Vector2.INF
 	if volcano != Vector2.INF and not wizard.lava_proof() and wizard.is_on_floor():
 		brain.goal = ""  # a volcano is awake close by: it goes away from it, and chooses what to do when it is far enough off
 		brain.goal_timer = 0.5
@@ -94,11 +91,11 @@ func travel(delta: float) -> float:
 	return follow_route(delta)
 
 
-## What keeps it from going on with its journey this frame: a manoeuvre in hand (a leap, a wade, a lift), a creature at its heels, a chant to say, a stroke
-## to draw, a place to wander or escape to, a row of pads to walk, or a rest. The speed to walk at when there is one, and NAN when there is none.
+## What keeps it from going on with its journey this frame: a way by its spells that it is in the middle of, a creature at its heels, a chant to say, a stroke
+## to draw, a place to wander or escape to, or a rest. The speed to walk at when there is one, and NAN when there is none.
 func held_up(delta: float) -> float:
-	if brain.moves.busy():
-		return brain.moves.tick(delta)
+	if brain.go.committed():
+		return brain.go.go(delta)
 	var assailed := assailed(delta)
 	if not is_nan(assailed):
 		return assailed
@@ -123,8 +120,6 @@ func held_up(delta: float) -> float:
 			wizard.request_jump()
 			brain.jump_cooldown = 0.5
 		return brain.combat.escape_dir * WizardBrain.WALK_SPEED * 1.3
-	if brain.gates.walking_pads():
-		return brain.gates.cross_run
 	if brain.mend.resting and wizard.stamina >= minf(WizardBrain.REST_UNTIL, wizard.max_stamina * 0.9):  # (a wizard worn down to a small maximum rests up to that, not up to more than it can ever hold)
 		brain.mend.resting = false
 	elif not brain.mend.resting and wizard.stamina < minf(WizardBrain.REST_BELOW, wizard.max_stamina * 0.3) and wizard.is_on_floor():
@@ -183,10 +178,6 @@ func follow_route(delta: float) -> float:
 	if steer["replan"]:
 		brain.stuck_at.append("%s %s" % [str(brain.tile_of(wizard.global_position)), brain.route.status()])
 		stuck_on_goal()
-	stair_cool = maxf(stair_cool - delta, 0.0)
-	var hop := _hop_up_the_stairwell(delta)
-	if not is_nan(hop):
-		return hop
 	if brain.route.waiting_for_stair and _take_another_way():
 		return 0.0
 	for tile: Vector2i in away.keys():
@@ -361,7 +352,7 @@ func harms_at(point: Vector2, still := false) -> bool:
 			continue
 		var does: Dictionary = node.peril_at(point)
 		var harm: float = does.get("still", does.get("harm", 0.0)) if still else does.get("harm", 0.0)
-		if harm > 0.0 and not (does.get("kind", "") == "heat" and wizard.lava_proof()):
+		if harm > 0.0 and not wizard.proof_against(does.get("kind", "")):
 			return true
 	return false
 
@@ -381,41 +372,6 @@ func _take_another_way() -> bool:
 	brain.route.clear()
 	brain.go.set_out()
 	return true
-
-
-## A person who has stood a while at a stair that is not coming, and has a rocket, uses it: it steps off the landing over the open stairwell, lights the rocket,
-## and comes down on the landing above. NAN when it is not doing this, otherwise the speed to go at.
-func _hop_up_the_stairwell(delta: float) -> float:
-	var way: Dictionary = brain.route.waiting_way
-	if way.is_empty() or BrainProfile.off("stairs") or not wizard.is_on_floor():
-		stair_idle = 0.0 if way.is_empty() else stair_idle
-		return NAN
-	var from: Vector2i = way["from"]
-	var to: Vector2i = way["to"]
-	var rise := from.y - to.y
-	if rise < WizardRoute.CLIMB_ROWS or not brain.knows("Rocket Jump"):
-		return NAN
-	stair_idle += delta
-	if stair_idle < WizardBrain.STAIR_IMPATIENCE or stair_cool > 0.0 or wizard.pen.active() or brain.react > 0.0:
-		return NAN
-	var cost: float = SpellData.SPELLS["Rocket Jump"].cost + (SpellData.SPELLS["Featherfall"].cost if brain.knows("Featherfall") else 0.0)
-	if wizard.stamina < cost + 10.0:
-		return NAN
-	var dir := 1 if to.x > from.x else -1
-	var tile := float(WizardRoute.TILE)
-	var near := float(from.x + 1) * tile if dir > 0 else float(from.x) * tile  # the edge of the landing, over the stairwell
-	var far := float(to.x) * tile if dir > 0 else float(to.x + 1) * tile  # the edge of the landing above
-	if (near - wizard.global_position.x) * dir > 20.0:
-		return dir * WizardBrain.WALK_SPEED  # walks out to the edge first
-	if wizard.rocket_time <= 0.0:  # it lights the rocket standing at the edge, still (a stroke drawn on the move is dragged out of shape, and the rocket lifts slowly at first)
-		brain.hand.begin_cast("Rocket Jump", BrainStrokes.offset(GestureTemplates.preview_points("rocket"), wizard.center(), 0.6), WizardBrain.QUICK_DRAW)
-		return 0.0
-	var shaft := Rect2(minf(near, far), float(to.y + 1) * tile, absf(far - near), float(rise) * tile)
-	var helpers: Array = ["Featherfall"] if brain.knows("Featherfall") else []
-	brain.moves.start_leap("stair %s %s" % [from, to], shaft, dir, {"steps": 0, "helpers": helpers, "jumped": true, "rise_to": float(to.y + 1) * tile - 40.0})  # the rocket is lit: it goes out over the stairwell as it climbs and drifts down on a feather
-	stair_idle = 0.0
-	stair_cool = 25.0  # (whether it gets across or not: it does not try again at once)
-	return 0.0
 
 
 ## Out of its depth there is no walking: it swims, as a person does, the jump key a stroke at a time and S to dive (Wizard.swim). The map of ways
@@ -543,7 +499,7 @@ func raw_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var world := brain.the_world()
 	if world != null:
 		for crossing: Dictionary in world.crossings():
-			if brain.gates.way_over(crossing) == "" or brain.gates.cannot.has(crossing["key"]):
+			if not brain.gates.may_cross(crossing) or brain.gates.cannot.has(crossing["key"]):
 				shut.append(crossing["key"])
 	if not away.is_empty():
 		var round_about := wizard.nav.path(from, to, shut, away.keys())

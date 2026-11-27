@@ -819,6 +819,11 @@ func start_surf(direction: float, seconds: float) -> void:
 
 
 ## True while black glass keeps lava from hurting.
+## Whether a kind of harm that lies in the way does nothing to it now.
+func proof_against(kind: String) -> bool:
+	return (kind == "heat" and lava_proof()) or (kind == "breath" and deep_breath_time > 0.0)
+
+
 func lava_proof() -> bool:
 	return marks & OBSIDIAN != 0 if is_likeness() else obsidian_time > 0.0
 

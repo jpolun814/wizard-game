@@ -815,6 +815,10 @@ func peril_at(point: Vector2) -> Dictionary:
 	return {"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat", "after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE} if molten() and danger_at(point) else {}
 
 
+func peril_kind() -> String:
+	return "heat" if molten() else ""
+
+
 func peril_box() -> Rect2:
 	return region()
 

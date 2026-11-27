@@ -125,7 +125,11 @@ func dissipate() -> void:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": DAMAGE / TICK, "pace": 1.0} if peril_box().has_point(point) else {}
+	return {"harm": DAMAGE / TICK, "pace": 1.0, "kind": peril_kind()} if peril_box().has_point(point) else {}
+
+
+func peril_kind() -> String:
+	return "breath"
 
 
 func peril_box() -> Rect2:

@@ -102,6 +102,23 @@ func climbs(from: Vector2i, to: Vector2i) -> bool:
 	return _climbs.has(from) and to in _climbs[from]
 
 
+## The piece of this ground within a box of tiles, with more of it filled in: for whoever sees something solid standing there that the ground has not got (a raised
+## wall, a block of ice). A piece is small, so it is made when wanted; the whole map is never changed by what one wizard sees.
+func with_more(box: Rect2i, more: Array[Vector2i]) -> MoveMap:
+	var cells := TileGrid.new(box.size)
+	for r in box.size.y:
+		for c in box.size.x:
+			var tile := box.position + Vector2i(c, r)
+			if solid(tile) or more.has(tile):
+				cells.put(Vector2i(c, r), ArenaGen.STONE)
+	var climbs := []
+	for from: Vector2i in _climbs:
+		for to: Vector2i in _climbs[from]:
+			if box.has_point(from) and box.has_point(to):
+				climbs.append({"from": from - box.position, "to": to - box.position})
+	return MoveMap.new(cells, box.size.y, box.position, {}, climbs)
+
+
 ## The soles of a wizard standing on a tile.
 static func feet(tile: Vector2i) -> Vector2:
 	return Vector2((tile.x + 0.5) * TILE, (tile.y + 1.0) * TILE)

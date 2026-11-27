@@ -34,6 +34,7 @@ const JUMP_CARE := 0.6                  # seconds it would rather walk than jump
 const SURELY := 0.65                     # the share of what a stroke stands that it counts on
 const SURE := 0.95                      # the share of a carry it counts on
 const SHORT_WALK := 1.6                 # a walk this many times the straight line is a long way round
+const AT_THE_TOP := 20.0                  # pixels a second still rising when it takes the jump in the air
 const SHORTCUT_PLACES := 60             # how many places it looks out from for a shortcut, where it could walk
 const GREED := 1.3                      # how much it trusts the straight line to the goal
 const UP_PACE := 190.0                  # about how fast spells take a wizard up, all told, in pixels a second (only a guess to steer the search by)
@@ -211,7 +212,13 @@ func _bear_in_mind(nodes: Array, from: Vector2i) -> void:
 	for node: Node in sorted:
 		if node.has_method("is_water") and node.is_water():
 			_waters.append(node)
-		_perils.append({"node": node, "box": node.peril_box(), "undone": node.undone_by()})
+		var whole: Rect2 = node.peril_box()
+		var strike: float = node.undone_reach() if node.has_method("undone_reach") else INF  # (one that a strike undoes only in part is so many parts, each with a strike of its own)
+		var parts := clampi(ceili(whole.size.x / (strike * 2.0)), 1, PERILS_MOST) if strike != INF else 1
+		for k in parts:
+			var box := Rect2(whole.position.x + whole.size.x * k / parts, whole.position.y, whole.size.x / parts, whole.size.y)
+			var edge := box.grow_individual(20.0 if k == 0 else 0.0, 20.0, 20.0 if k == parts - 1 else 0.0, 20.0)
+			_perils.append({"node": node, "box": box, "edge": edge, "undone": node.undone_by(), "middle": strike != INF})
 
 
 ## Whether a spell carries a floor over water along with whoever casts it.
@@ -336,15 +343,26 @@ func _perils_on(tile: Vector2i) -> Array:
 		var found := []
 		var feet := MoveMap.feet(tile) + Vector2(0.0, -6.0)
 		for k in _perils.size():
-			if is_instance_valid(_perils[k]["node"]) and (_perils[k]["box"] as Rect2).grow(20.0).has_point(feet):  # (it thinks over many frames, and a flow may be gone by then)
+			if is_instance_valid(_perils[k]["node"]) and (_perils[k]["edge"] as Rect2).has_point(feet):  # (it thinks over many frames, and a flow may be gone by then)
 				var does: Dictionary = {}
 				for off: Vector2 in [Vector2.ZERO, Vector2(-14.0, 0.0), Vector2(14.0, 0.0), Vector2(0.0, -20.0)]:
 					if does.is_empty():
 						does = _perils[k]["node"].peril_at(feet + off)
 				if not does.is_empty():
-					found.append([k, float(does["harm"]), float(does["pace"]), does.get("jump", true), float(does.get("after", 0.0)), String(does.get("shared", ""))])
+					found.append([k, float(does["harm"]), float(does["pace"]), does.get("jump", true), float(does.get("after", 0.0)), String(does.get("shared", "")), String(does.get("kind", ""))])
 		_peril_on[tile] = found
 	return _peril_on[tile]
+
+
+## Whether a thing in the way does nothing to it: it has been put an end to, or a state it has on keeps off that kind of harm.
+func _spared(one: Array, buffs: int) -> bool:
+	if one[0] < PERILS_MOST and buffs & (1 << (STATE_BITS + int(one[0]))) != 0:
+		return true
+	if one[6] != "":
+		for k in _states.size():
+			if buffs & (1 << k) != 0 and BodyStates.TABLE[_states[k]["state"]].get("proof", "") == one[6]:
+				return true
+	return false
 
 
 ## What a moment on a tile costs: [the seconds it is longer by, the harm].
@@ -353,7 +371,7 @@ func _toll(tile: Vector2i, seconds: float, buffs: int) -> Vector2:
 	var harm := 0.0
 	var as_one := {}  # what harms as one, however much of it lies there
 	for one: Array in _perils_on(tile):
-		if one[0] < PERILS_MOST and buffs & (1 << (STATE_BITS + int(one[0]))) != 0:
+		if _spared(one, buffs):
 			continue
 		slow = minf(slow, one[2])
 		if one[5] == "":
@@ -369,7 +387,7 @@ func _toll(tile: Vector2i, seconds: float, buffs: int) -> Vector2:
 ## Whether it could jump from a tile, for what is there.
 func _jumps_from(tile: Vector2i, buffs: int) -> bool:
 	for one: Array in _perils_on(tile):
-		if not one[3] and not (one[0] < PERILS_MOST and buffs & (1 << (STATE_BITS + int(one[0]))) != 0):
+		if not one[3] and not _spared(one, buffs):
 			return false
 	return true
 
@@ -378,7 +396,7 @@ func _jumps_from(tile: Vector2i, buffs: int) -> bool:
 func _pace_on(tile: Vector2i, buffs: int) -> float:
 	var pace := 1.0
 	for one: Array in _perils_on(tile):
-		if not (one[0] < PERILS_MOST and buffs & (1 << (STATE_BITS + int(one[0]))) != 0):
+		if not _spared(one, buffs):
 			pace = minf(pace, one[2])
 	return pace
 
@@ -387,7 +405,7 @@ func _pace_on(tile: Vector2i, buffs: int) -> float:
 func _after(from: Vector2i, tile: Vector2i, buffs: int) -> float:
 	var harm := 0.0
 	for one: Array in _perils_on(tile):
-		if one[4] <= 0.0 or (one[0] < PERILS_MOST and buffs & (1 << (STATE_BITS + int(one[0]))) != 0):
+		if one[4] <= 0.0 or _spared(one, buffs):
 			continue
 		if not _perils_on(from).any(func(was: Array) -> bool: return was[4] > 0.0):
 			harm = maxf(harm, one[4])
@@ -412,7 +430,7 @@ func _dear(spell: Spell) -> float:
 
 func _moves_better(state: String) -> bool:
 	var does: Dictionary = BodyStates.TABLE.get(state, {})
-	return does.get("pace", 1.0) > 1.0 or does.has("fall") or does.has("air_jump")
+	return does.get("pace", 1.0) > 1.0 or does.has("fall") or does.has("air_jump") or does.has("proof")
 
 
 ## The ways a stroke may be drawn so that it is still read as this spell.
@@ -562,7 +580,10 @@ func _drop(body: MoveBody, dir: float) -> void:
 func _leap(leap: MoveBody, dir: float) -> void:
 	leap.jump()
 	leap.air_x = dir * leap.pace
-	_fly(leap, dir, [], [{"dir": dir, "from": 0.0, "leap": true}], 0.0, Wizard.JUMP_COST, true)
+	var hold := {"dir": dir, "from": 0.0, "leap": true}
+	if leap.again > 0.0:
+		hold["double"] = true
+	_fly(leap, dir, [], [hold], 0.0, Wizard.JUMP_COST, true)
 
 
 ## The ways a thing that takes it up may be pointed.
@@ -629,7 +650,10 @@ func _undo(here: Place) -> void:
 			continue
 		var box: Rect2 = _perils[k]["box"]
 		var near := Vector2(clampf(feet.x, box.position.x, box.end.x), clampf(feet.y - 10.0, box.position.y, box.end.y))
-		var off := near.distance_to(eye)
+		var at := near + Vector2(signf(near.x - feet.x) * minf(box.size.x * 0.5, 40.0), 0.0)
+		if _perils[k]["middle"]:
+			at.x = box.get_center().x
+		var off := at.distance_to(eye) if _perils[k]["middle"] else near.distance_to(eye)
 		if off < 60.0 or absf(near.x - feet.x) < 30.0:
 			continue
 		for touch in _touches:
@@ -641,7 +665,7 @@ func _undo(here: Place) -> void:
 			leg.kind = "undo"
 			leg.to = here.tile
 			leg.undoes = _perils[k]["node"]
-			leg.point = near + Vector2(signf(near.x - feet.x) * minf(box.size.x * 0.5, 40.0), 0.0)
+			leg.point = at
 			leg.seconds = float(touch["draw"]) + SETTLE + UNDO_WAIT
 			leg.casts.append({"spell": touch["spell"], "way": (leg.point - eye).normalized(), "far": 0.0, "at": feet, "when": 0.0})
 			_come(here, here.tile, null, leg, leg.seconds, touch["cost"], here.buffs | bit)
@@ -795,7 +819,12 @@ func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float
 			if not pieces.is_empty():
 				next = minf(next, began + pieces[0])
 			var before := body.time
+			if body.again > 0.0:
+				next = minf(next, body.time + maxf((-body.speed_y - AT_THE_TOP) / map.gravity, MoveBody.STEP))
 			body.fly(dir, next)
+			if body.again > 0.0 and not body.grounded and body.speed_y > -AT_THE_TOP:  # the jump in the air, at the top of the first
+				body.jump(body.again)
+				body.again = 0.0
 			body.look(body.time - before)
 			still = 0
 		else:
@@ -879,6 +908,7 @@ func _standing(here: Place) -> MoveBody:
 	for k in _states.size():
 		if here.buffs & (1 << k) != 0:
 			body.fall_most = minf(body.fall_most, BodyStates.fall(_states[k]["state"]))
+			body.again = maxf(body.again, float(BodyStates.TABLE[_states[k]["state"]].get("air_jump", 0.0)))
 	return body
 
 

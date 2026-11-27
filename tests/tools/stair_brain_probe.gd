@@ -48,7 +48,7 @@ func _ready() -> void:
 			hop_at = t
 			print("  the hop began at %.1f s from %s (key %s)" % [t, wizard.global_position, leap["key"]])
 		if (hopped and (frame % 15) == 0 and t < hop_at + 6.0) or (not hopped and int(t * 60.0) % 300 == 0):
-			print("  t=%.0f at %s, waiting for stair: %s, idle %.1f, route %s" % [t, wizard.global_position, wizard.brain.route.waiting_for_stair, wizard.brain.travel.stair_idle, wizard.brain.route.status()])
+			print("  t=%.0f at %s, waiting for stair: %s, route %s" % [t, wizard.global_position, wizard.brain.route.waiting_for_stair, wizard.brain.route.status()])
 		if wizard.global_position.y < float(to.y + 1) * 32.0 + 8.0 and wizard.global_position.x > float(to.x) * 32.0 - 40.0 and wizard.is_on_floor():
 			arrived = true
 			break

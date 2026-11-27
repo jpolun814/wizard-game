@@ -67,10 +67,22 @@ static func count_for(biome: String, width: int) -> int:
 	return maxi(LEAST, roundi(base * (0.4 + 0.6 * clampf(width / 1000.0, 0.0, 1.0))))
 
 
-## The pages that open a kind of gate, wherever the spells that do it are listed (the AI's own lists say which ones).
+## The spells and chants that get a wizard past each crossing that no one clears. The world sees to it that a page of one of them can be found (the AI works its
+## own way over from what each spell does, and reads none of this).
+const CROSSERS := {
+	"chasm": ["Shadow Step", "chant:double_jump", "leap:air", "Obsidian Armor"],
+	"flood": ["Frost Bridge", "Lily Pads", "Shadow Step"],
+	"piranhas": ["Frost Bridge", "Lily Pads", "Shadow Step"],
+	"sentinel": ["Smoke Screen", "Eclipse", "Barrier", "Decoy"],
+	"wall": ["Geyser", "Rocket Jump", "Push", "Updraft", "Liana", "Great Oak", "Tornado"],
+	"gas": ["chant:deep_breath"],
+}
+
+
+## The pages that open a kind of gate.
 static func openers_of(kind: String) -> Array:
 	var out: Array = []
-	for list: Dictionary in [WizardBrain.CLEARS, WizardBrain.WAYS]:
+	for list: Dictionary in [WizardBrain.CLEARS, CROSSERS]:
 		for page: String in list.get(kind, []):
 			out.append(page)
 	return out

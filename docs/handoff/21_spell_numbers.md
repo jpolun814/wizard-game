@@ -14,9 +14,9 @@ The owner's rule: the AI's weights come from concrete numbers about the spells (
 - **Healing** (`SpellFacts.heal_worth`, `BrainMend._heals_by_numbers`): the net heal (after the burn Cauterize leaves) over cost, no more than is missing.
 - **Control** (`Spell.hold`, `Spell.share`; filled for Ice Prison, Faint, Silence, Thunderclap, Fight or Flight, Mudslide, Blizzard, Tornado, Black Hole, Sinkhole, Flytrap, Bramble, Vacuum): worth = (`hold` x `share` x the damage a second the wizard could deal, `SpellFacts.damage_rate`) x the chance it lands, over cost as for an attack. They take part in `BrainCombat._by_numbers` with the attacks, scaled to weigh what the hand weights did.
 - **Defense** (`Spell.lasts`, `Spell.absorbs`, `Spell.blows`; Crimson Veil, Obsidian Armor, Decoy, Headwind): worth = the harm taken away (`absorbs` of the harm coming in, which is the shots thrown lately and what it has lost, for `lasts` seconds, or `blows` blows) over cost (`SpellFacts.defense_worth`, `BrainMend._defenses_by_numbers`). `Wizard.VEIL_BLOWS` and `Wizard.OBSIDIAN_SECONDS` are the one source for the script and the data.
-- **Ways over a gap, a wall, a pit, and what clears a gate** (`WizardBrain.WAYS`, `CLEARS`, `COVERS`): the spells that can do the job are still listed (what a spell does is a fact), but the one taken is now the cheapest the wizard knows (`SpellFacts.cheapest_first`), where it used to be the first on a hand-ranked list.
+- **What clears a gate, and what covers from a sentinel** (`WizardBrain.CLEARS`, `COVERS`): the spells that can do the job are still listed, and the one taken is the cheapest the wizard knows (`SpellFacts.cheapest_first`). Ways over a gap, a wall or a pit are no longer listed: the planner works them out (chapter 23).
 - The numbers in the data against the scripts' constants: `tests/unit/spell_facts_test.gd`.
-- Still hand-set: `BrainGates`'s measures (the width a pad row covers, the height a Rocket Jump lifts: `PADS_REACH`, `DOUBLE_JUMP_REACH`), light and summon choice, and the situational gates inside `BrainCombat.attack`'s table (which spells are allowed in a situation).
+- Still hand-set: light and summon choice, and the situational gates inside `BrainCombat.attack`'s table (which spells are allowed in a situation).
 
 ## What else a wizard needs to know, by kind of spell (the investigation)
 

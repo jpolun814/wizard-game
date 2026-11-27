@@ -226,6 +226,7 @@ func _build_collision() -> void:
 	solid.collision_layer = 1
 	add_child(solid)
 	_solid = solid
+	solid.add_to_group(&"ground_bodies")  # the ground itself: whoever has its tiles already need not look for it
 	var bottom := (ArenaGen.GROUND_ROW + ArenaGen.DEPTH + 1) * float(ArenaGen.TILE)
 	for k in range(_edges.size() - 1):
 		var x0 := ArenaGen.FIRST_COL * float(ArenaGen.TILE) + k * EDGE_STEP

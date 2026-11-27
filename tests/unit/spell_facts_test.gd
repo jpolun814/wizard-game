@@ -146,7 +146,7 @@ func test_the_cheapest_way_is_taken_first() -> void:
 	var order := SpellFacts.cheapest_first(["Shadow Step", "chant:double_jump", "Obsidian Armor"])
 	assert_str(order[0]).is_equal("chant:double_jump")  # costs no stamina
 	var costs := []
-	for name: String in SpellFacts.cheapest_first(WizardBrain.WAYS["wall"]):
+	for name: String in SpellFacts.cheapest_first(Pages.CROSSERS["wall"]):
 		costs.append(SpellData.SPELLS[name].cost)
 	var sorted := costs.duplicate()
 	sorted.sort()

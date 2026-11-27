@@ -41,7 +41,7 @@ The owner wants them indistinguishable from people (the section on playing like 
   - *defence* spells (Barrier, Gust, Shadow Step) answer an incoming shot (`BrainCombat.choose_defence`);
   - *tend* spells are cast for its own needs by `BrainMend.tend`: light in the dark, strength, hiding when badly hurt, and cover from a rival who keeps shooting; Hunter's Mark finds a
     wizard who has faded from sight; a Scrying Eye when it has lost track of everyone (`_eye_time`); Featherfall in a long fall;
-  - *ways up* (`LIFTS`) raise it over a wall or up to a rival standing over its head (`_chase`).
+- **Ways up and over** are not a use listed here: `MoveDo` works them out from what each spell does (next section).
 - It stops going for Mirages once it has watched one fade (`saw_a_mirage_fade`).
 
 **When you add a spell,** teach the brain to use it, and make sure it never casts one that can't work (no Spark at a sheltered rival, no line-of-sight spell at one it can't see).
@@ -55,10 +55,10 @@ The owner wants them indistinguishable from people (the section on playing like 
   has seen (`BrainExplore.toward_known`).
 - **Gates it clears** (`CLEARS`): with no page to be had it goes to the nearest gate a spell it holds can clear (fire for thorns, gas and ice; stone for a wall and ice)
   and strikes until it is gone. `WorldGates.watch` marks the gate open and builds the ways again.
-- **Gates it crosses** (`WAYS`): `WorldBuilder.shut(world, true)` leaves chasms, floods, piranha pits and sentinels open in the ways and lists the tiles that cross each
-  (`tolls`); `WorldNav.path` goes round the crossings it holds no spell for. Over water it draws a Frost Bridge or Lily Pads and walks over; over a pit it jumps
-  and carries itself on with Shadow Steps (`BrainMoves.leaping`); at a wall it lifts itself over (`BrainMoves.lifting`: a Geyser under its feet, Push, or a Liana); through lava it wades in
-  Obsidian Armor (`BrainMoves.wading`); at a sentinel it hides behind Smoke Screen, an Eclipse, a Barrier or a Decoy; through gas it holds its breath with the Chant of the Deep Breath.
+- **Gates it crosses:** `WorldBuilder.shut(world, true)` leaves chasms, floods, piranha pits and sentinels open in the ways and lists the tiles that cross each
+  (`tolls`); `WorldNav.path` goes round them for a wizard with nothing that could serve (`BrainGates.may_cross`). At the near edge the wizard asks its planner for a
+  way to the far side (`BrainGates.cross_by_plan`), or to a place it can look from. No crossing has code of its own. A sentinel is the exception: it hides behind a
+  cover (`WizardBrain.COVERS`). The pages a world must hold to open a crossing are `Pages.CROSSERS`, which the AI does not read.
 - **Rooms built by hand** (the waiting room, the tutorial) are read the same way by `RoomScan` (the section "The AI reads any room" below).
 - Tests: `tests/checks/test_nav.gd`, `tests/checks/route_check.tscn`, `tests/checks/cross_check.tscn`, `tests/checks/gate_check.tscn`, `tests/checks/sentinel_check.tscn`, `tests/tools/arena_sim.tscn` (AI-only matches).
 

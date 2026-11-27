@@ -143,6 +143,12 @@ func _enter_tree() -> void:
 	add_to_group(&"gate_source")
 
 
+## The partner finds its way about the room as a wizard does in a world: the room reads itself once it is all there.
+func _map_the_court(start: Vector2i) -> void:
+	if _scan == null:
+		read_room(start)
+
+
 func read_room(start: Vector2i) -> void:
 	_scan_start = start
 	_scan = RoomScan.read(get_tree(), _cells, start)
@@ -322,6 +328,7 @@ func _spawn_partner() -> void:
 	_partner.facing = 1.0
 	_partner.brain.set_level(_levels.level)
 	_partner.brain.dormant = true
+	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE), floori(feet.y / ArenaGen.TILE) - 1))
 
 
 ## The partner fights back only while the player is in its section; when the player leaves, it goes back to its place, whole again.

@@ -11,12 +11,15 @@ const SECONDS := 120.0
 var seed_value := 8
 var kind := "flood"
 var spells := ["Frost Bridge"]
+var seen := true
 
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
 			seed_value = int(arg.substr(5))
+		elif arg == "unseen=1":
+			seen = false
 		elif arg.begins_with("kind="):
 			kind = arg.substr(5)
 		elif arg.begins_with("spells="):
@@ -102,6 +105,11 @@ func _ready() -> void:
 	page.position = Vector2((far_tile.x + 0.5) * 32.0, (far_tile.y + 1) * 32.0 - 20.0)
 	world.add_child(page)
 	print("seed %d, %s gate at %s: the wizard at x %.0f, the page at x %.0f, holding %s" % [seed_value, kind, str(outside), wizard.global_position.x, page.position.x, str(spells)])
+	if seen and wizard.brain != null and wizard.brain.explore != null:  # (it has been along both sides before, as a wizard that knows of a page over there has: a pit wider than the screen is not leapt blind)
+		for x in range(-30, 31):
+			for y in range(-14, 15):
+				wizard.brain.explore.explored[wizard.brain.explore.square_of(Vector2(middle + x * 32.0, wizard.global_position.y + y * 32.0))] = true
+		wizard.brain.seen_pages[page.get_instance_id()] = true
 	var before := wizard.max_stamina
 	wizard.ledger = Ledger.of(spells)
 	var passed := false

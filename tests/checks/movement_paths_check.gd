@@ -143,7 +143,7 @@ func _cast(wizard: Wizard, spell_name: String, angle: float) -> void:
 		"Tide Surf":
 			stroke = wizard.brain.hand.surf_stroke(1.0)
 		"Liana":
-			stroke = BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(at.x + 50.0 * BrainMoves.VINE_SCALE, wizard.global_position.y - 75.0 * BrainMoves.VINE_SCALE), BrainMoves.VINE_SCALE)
+			stroke = BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(at.x + 50.0 * MoveDo.VINE_SCALE, wizard.global_position.y - 75.0 * MoveDo.VINE_SCALE), MoveDo.VINE_SCALE)
 		"Featherfall":
 			stroke = wizard.brain.hand.tend_stroke("Featherfall", Vector2.ZERO)
 		"Supernova", "Black Hole":

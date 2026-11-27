@@ -28,7 +28,7 @@ const RITUALS := {
 	"haste": {"kind": "ritual", "name": "Charm of Swift Feet",
 		"text": "celeriter curre", "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "hasted"}]}]},
 	"deep_breath": {"kind": "ritual", "name": "Blessing of the Deep Breath",
-		"text": "teneo"},
+		"text": "teneo", "parts": [{"where": "self", "for": 45.0, "does": [{"do": "state", "state": "breathless"}]}]},
 	"dowsing": {"kind": "ritual", "name": "Chant of Dowsing",
 		"text": "paginam quaero"},
 	"scrying_eye": {"kind": "toggle", "module": "scrying_eye", "name": "Chant of the Scrying Eye",

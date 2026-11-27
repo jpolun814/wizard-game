@@ -48,7 +48,6 @@ const RESERVE_OF_MAX := 0.55  # the most of its maximum stamina that it keeps in
 const VOLCANO_KEEP_OFF := 520.0  # pixels: a page this near a volcano that is awake is left alone
 const VOLCANO_FLEE := 440.0     # pixels: it goes away from a volcano that is awake when it is this near
 const ASSAIL_REACH := 150.0   # how near a creature must come before it is dealt with
-const STAIR_IMPATIENCE := 4.0  # seconds it waits at a stair that goes up before it thinks of getting up some other way: a rocket, over the open stairwell
 const STAIR_PATIENCE := 10.0  # seconds it waits for a stair when it is only looking round, before it looks the other way
 const DASH_AFTER := 2.0        # seconds it waits at lava on its way before it runs across, if the lava is narrow
 const DASH_MAX := 150.0        # pixels of lava that it will run across (a hit or two) rather than wait
@@ -83,39 +82,19 @@ const CLEARS := {  # the gates a wizard clears, and the spells that do it, best 
 	"creature": ["Ignite", "Frostbolt", "Fire Breath", "Spark", "Stonefall"],  # anything that stands in the way and can be killed
 	"giant": ["Faint"],  # what has too much strength to kill is put to sleep
 }
-const WAYS := {  # the spells (and chants) that get a wizard past each crossing that no one clears, the one it likes best first
-	"chasm": ["Shadow Step", "chant:double_jump", "leap:air", "Obsidian Armor"],  # (a Gust shoves a wizard too little to carry it over; the glass wades through the lava, and needs a way up the far side)
-	"flood": ["Frost Bridge", "Lily Pads", "Shadow Step"],
-	"piranhas": ["Frost Bridge", "Lily Pads", "Shadow Step"],
-	"sentinel": ["Smoke Screen", "Eclipse", "Barrier", "Decoy"],
-	"wall": ["Geyser", "Rocket Jump", "Push", "Updraft", "Liana", "Great Oak", "Tornado"],
-	"gas": ["chant:deep_breath"],  # walked through with the breath held (a chant, not a spell)  # thrown up over the top of it
-}
-const LASTS := {"Frost Bridge": 25.0, "Lily Pads": 6.0, "Smoke Screen": 11.0, "Eclipse": 5.0, "Barrier": 5.0, "Decoy": 3.0}  # seconds that the way a spell makes lasts
+const LASTS := {"Smoke Screen": 11.0, "Eclipse": 5.0, "Barrier": 5.0, "Decoy": 3.0}  # seconds that the cover a spell gives lasts
 const COVER_ALL := ["Barrier", "Smoke Screen", "Eclipse", "Decoy"]  # when there are several shooters
 const COVERS := ["Smoke Screen", "Eclipse", "Barrier", "Decoy"]  # the spells that keep a sentinel from hitting it, best first
 const REST_BELOW := 20.0      # stamina: below this a wizard that is only travelling stops to get its breath back,
 const REST_UNTIL := 90.0      # and walks on again when it has this much (a jump and a spell both cost stamina, and it comes back only while standing)
-const SETTLE := 1.0           # seconds from drawing a way over water to its being there to walk on
-const PADS_REACH := 480.0     # pixels of pit that one row of Lily Pads covers, no further apart than a wizard can step
-const DOUBLE_JUMP_REACH := 460.0  # pixels of pit that two jumps carry it over
-const LEAP_STEPS := 2         # Shadow Steps at least that it makes in the air to get over a pit: a jump and two of them carry it 900 px
 const SENTINEL_LOOKOUT := 40  # tiles of the way it looks ahead along for a sentinel
 const COVER_RANGE := 780.0    # it draws its cover when it is this close to a sentinel, a little before the sentinel sees it (700)
 const CLEAR_TRIES := 14       # casts at one gate before it gives up on it for a while
 const STRIKE_REACH := {"Fire Breath": 5, "Ignite": 12, "Stonefall": 10, "Earthquake": 10, "Firewall": 8, "Gust": 7, "Tornado": 6, "Spark": 40, "Frostbolt": 12, "Faint": 8}  # tiles: how far off a spell strikes a gate
-const BREATH_AHEAD := 60.0        # pixels short of a bank of gas that it stops to hold its breath
 const EYE_SECONDS := 20.0         # how long what a brain sees through its Scrying Eye lasts
-const GAS_WALK := 20.0            # seconds the way through gas is taken to be open after the chant (the breath is held for longer)
 const STRIKE_STAND := 4       # tiles: and it steps up to this far from it
-const JUMP_REACH := 130.0       # pixels a jump carries it up: the highest ledge it will jump for
 const CHASE_ABOVE := 90.0       # pixels a rival's feet must be over its own before it looks for a way up to them
-const LIFT_CLOSE := {"Liana": 40.0, "Great Oak": 40.0, "Updraft": 0.0}  # the lifts that are climbed, and so are cast from near the foot of the ledge, walking up to it
-const LIFT_STAND := {"Updraft": 0.0}  # how close to a rival on a ledge it stands to raise itself to them, for the lifts that differ from the usual
 const CHASE_REST := 10.0        # seconds between two tries at a way up to a rival
-const OAK_CHASE_MAX := 190.0    # pixels up to a rival that an oak can still be climbed for (its low ledge, and a jump from it)
-const LIFT_REACH := {"Geyser": 220.0, "Push": 150.0, "Tornado": 200.0, "Updraft": 440.0, "Rocket Jump": 440.0, "Liana": 800.0, "Great Oak": 500.0}  # about how high each lifts it (a wall taller than that is not tried with it)
-const LIFTS := ["Geyser", "Updraft", "Rocket Jump", "Push", "Liana", "Great Oak", "Tornado"]  # what raises it up a wall or to a rival, the one it likes best first
 const TEND_REST := {"Flare": 40.0, "Dancing Lights": 40.0, "Bathe": 20.0, "Headwind": 25.0, "Glowcap": 60.0, "Moonbeam": 30.0, "Adrenaline": 25.0, "Wild Shape": 30.0, "Sneak": 25.0, "Crimson Veil": 8.0, "Obsidian Armor": 25.0,
 		"Ignite": 6.0, "Decoy": 8.0, "Stone Wall": 6.0, "Smoke Screen": 10.0, "Eclipse": 14.0, "Hunter's Mark": 25.0,
 		"Cauterize": 20.0, "Breathe": 15.0, "Mud Mask": 25.0, "Healing Spring": 60.0}  # seconds before it looks to the same need with the same spell again
@@ -167,7 +146,6 @@ var combat: BrainCombat
 var mend: BrainMend
 var explore: BrainExplore
 var gates: BrainGates  # the ways over crossings and the clearing of gates
-var moves: BrainMoves  # the leap, the wade and the lift it may have in hand
 var go: MoveDo  # getting somewhere by its spells
 var chant: BrainChant
 var danger: BrainDanger
@@ -192,7 +170,6 @@ var rest := {}                  # a spell (or "chase") -> seconds before it uses
 func _init(body: Wizard) -> void:
 	wizard = body
 	hand = BrainHand.new(self, body)
-	moves = BrainMoves.new(self, body)
 	go = MoveDo.new(self, body)
 	gates = BrainGates.new(self, body)
 	travel = BrainTravel.new(self, body)
@@ -331,7 +308,6 @@ func _run_clocks(delta: float) -> void:
 		gates.bridged[key] -= delta
 		if gates.bridged[key] <= 0.0:
 			gates.bridged.erase(key)
-			gates.pad_walk.erase(key)
 	if wizard.nav != null and wizard.nav.version != _nav_version:
 		_nav_version = wizard.nav.version
 		skip.clear()  # a gate has been cleared: pages that could not be reached may be reachable now
@@ -370,11 +346,11 @@ func _alone(delta: float) -> void:
 		if react <= 0.0:
 			combat.act(_reaction)
 	# It still looks after itself: a light in the dark, its strength, the scent of whoever it has lost.
-	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not moves.busy() and not smothering():
+	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not go.committed() and not smothering():
 		mend.tend_cooldown = 0.6 + rng.randf() * 0.6
 		if mend.tend(Vector2.ZERO, false, false):
 			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
-	var mending := mend.mend(delta, false) if not moves.busy() else NAN
+	var mending := mend.mend(delta, false) if not go.committed() else NAN
 	if not is_nan(mending):
 		wizard.walk(mending)
 		return
@@ -411,7 +387,7 @@ func _with_a_rival(delta: float) -> void:
 	_escapes = maxf(_escapes - delta * 0.5, 0.0)
 	_react(delta, fighting, to_player)
 	# Looking after itself: its lights, its strength, a wall between it and you, a way up to you.
-	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not moves.busy() and not smothering():
+	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not go.committed() and not smothering():
 		mend.tend_cooldown = 0.6 + rng.randf() * 0.6
 		if mend.tend(to_player, sees, fighting):
 			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
@@ -422,18 +398,20 @@ func _with_a_rival(delta: float) -> void:
 
 	# Footwork, or the journey.
 	var run: float
-	if crowded and moves.lift.is_empty() and not moves.busy():
+	if crowded and not go.committed():
 		var away := combat.keep_clear(crowd["x"])
 		if away != 0.0:
 			wizard.walk(away * WALK_SPEED)
 			wizard.facing = away
 			return
-	var mend := mend.mend(delta, fighting) if not moves.busy() and react <= 0.0 and wizard.swim_time <= 0.0 else NAN  # (no one rests in deep water)
+	var mend := mend.mend(delta, fighting) if not go.committed() and react <= 0.0 and wizard.swim_time <= 0.0 else NAN  # (no one rests in deep water)
 	if not is_nan(mend):
 		wizard.walk(mend)
 		return
-	if not moves.lift.is_empty():
-		run = moves.lifting(delta)  # a throw, a climb or a lift up to you goes on, fight or no
+	if go.active() and go.chasing and combat.chase_is_over():
+		go.stop()
+	if go.active() and (go.chasing or go.committed()):
+		run = go.go(delta)  # on its way up to them, or over to them, fight or no
 	else:
 		var daunted := fighting and strength < TIMID_BELOW and to_player.length() > TIMID_STAND and (BrainProfile.off("wolf") or not foe.wolf.on)  # (a werewolf runs faster than any wizard: running from it is no way to get away)
 		_daunted = _daunted + delta if daunted else 0.0

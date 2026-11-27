@@ -111,6 +111,7 @@ func _cut(from: Vector2, to: Vector2) -> Array:
 func _build_collision() -> void:
 	_body = StaticBody2D.new()
 	_body.collision_layer = 1
+	_body.add_to_group(&"ground_bodies")
 	add_child(_body)
 	for key: Vector2i in _segments:
 		var shape := ConcavePolygonShape2D.new()

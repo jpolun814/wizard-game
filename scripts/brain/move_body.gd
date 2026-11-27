@@ -14,6 +14,7 @@ var speed_y := 0.0
 var air_x := 0.0
 var shove := Vector2.ZERO
 var launched := false          # thrown or pulled: the keys can do less (Motion.steered)
+var again := 0.0               # the share of a jump it has yet to take in the air
 var grounded := false
 var fall_most := INF           # the fastest it falls (a state's)
 var pace := Wizard.SPEED
@@ -33,6 +34,7 @@ func copy() -> MoveBody:
 	other.air_x = air_x
 	other.shove = shove
 	other.launched = launched
+	other.again = again
 	other.grounded = grounded
 	other.fall_most = fall_most
 	other.pace = pace

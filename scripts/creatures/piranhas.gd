@@ -245,3 +245,8 @@ func peril_box() -> Rect2:
 
 func undone_by() -> Array:
 	return Perils.LIVES_IN_WATER
+
+
+## One strike undoes it only so far to each side.
+func undone_reach() -> float:
+	return SHOCK_REACH

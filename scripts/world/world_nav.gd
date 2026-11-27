@@ -72,6 +72,11 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 				_astar.set_point_disabled(_id(tile), true)  # (a crossing is walked only when a path is asked for it: see path)
 
 
+## Whether anyone has said what the ground here is made of.
+func has_ground() -> bool:
+	return not _ground_of.is_empty()
+
+
 ## The ground itself, for working out ways by spells (MoveMap): nothing on it is named, and it is made when first asked for.
 func ground() -> MoveMap:
 	if _ground == null:

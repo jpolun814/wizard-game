@@ -21,6 +21,11 @@ const OWN_HARM := {"Insect Plague": 170.0, "Stonefall": 90.0, "Blizzard": 200.0,
 const THRIFT_BITE := 6.0  # how hard what a spell costs weighs on the choice (1 was the first try; the cheap-shot bot tied the level-9 brain, so cost matters more)
 const REVERSE_HOLD := 0.6  # seconds before it turns the other way after it has turned
 var defend_cooldown := 0.0
+const CHASE_STRAYS := 3.0   # tiles a rival may stray from where it thought of going before it thinks again
+const CUT_DROP := 150.0
+const CUT_WIDE := 330.0
+const CHASE_LOST := 260.0   # pixels they may be from there before it gives the chase up
+var _chase_to := WorldNav.NONE
 var escape_commit := 0.0     # seconds it keeps the way it chose out of danger
 var escape_dir := 0.0
 var escape_time := 0.0
@@ -494,15 +499,10 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 		dir = -toward  # slipping away unseen
 	elif not sees:
 		dir = toward  # get a clear line
-	elif gap < near_limit() or (to_player.y < -WizardBrain.CHASE_ABOVE and WizardBrain.LIFT_CLOSE.has(ready_lift()) and gap > WizardBrain.LIFT_CLOSE[ready_lift()] + 30.0):
-		# A rival high on a ledge is not backed away from: it stands where its way up is cast from (under them for a rising column of air, right at the foot
-		# of the ledge for a vine or an oak, which it must climb and cross within a few steps), and raises itself.
-		var lift := ready_lift()
-		var high: bool = to_player.y < -WizardBrain.CHASE_ABOVE and lift != ""
-		if high and WizardBrain.LIFT_CLOSE.has(lift):
-			dir = toward if gap > WizardBrain.LIFT_CLOSE[lift] + 30.0 else 0.0
-		else:
-			dir = 0.0 if high and gap > WizardBrain.LIFT_STAND.get(lift, 120.0) else -toward  # a rival high on a ledge is not backed away from: it stands under them, and raises itself up
+	elif brain.go.thinking() and to_player.y < -WizardBrain.CHASE_ABOVE and gap < near_limit():
+		dir = 0.0  # (a rival high over it is not backed away from while it thinks of a way up to them)
+	elif gap < near_limit():
+		dir = -toward
 	elif gap > far_limit():
 		dir = toward
 	elif (wizard.stamina < brain.reserve() * 1.3 or brain.recharging) and not BrainProfile.off("still"):
@@ -531,6 +531,10 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 	var x: float = wizard.global_position.x
 	if (dir < 0.0 and x < ArenaGen.left_edge() + 60.0) or (dir > 0.0 and x > ArenaGen.right_edge() - 60.0):
 		dir = 0.0
+	# A wall too tall to jump, or a drop, lies between it and the rival: it thinks of a way to them by its spells, and neither hops at the one nor stands at the other.
+	if not BrainProfile.off("movement") and wizard.is_on_floor() and cut_off(toward, to_player):
+		if chase(to_player, false) or brain.go.thinking():
+			return 0.0
 	# Never back or sidestep off a ledge into a pit.
 	if dir != 0.0 and over_ground(dir * 50.0).y - wizard.global_position.y > 150.0 and wizard.is_on_floor():
 		dir = 0.0
@@ -547,7 +551,7 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 	if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
 		var blocked: bool = dir != 0.0 and wizard.is_on_wall()
 		# Up onto a ledge you are standing on, whether or not it can see you, or when it is blocked.
-		var above: bool = to_player.y < -50.0 and absf(to_player.x) < 260.0 and ready_lift() == ""  # (with a way up to cast, it does not hop at the ledge)
+		var above: bool = to_player.y < -50.0 and absf(to_player.x) < 260.0 and not brain.go.thinking()  # (with a way up to cast, it does not hop at the ledge)
 		# Now and then, while it moves, it hops: a person does, but not every second.
 		hop_timer -= delta
 		var hop: bool = dir != 0.0 and hop_timer <= 0.0
@@ -746,31 +750,47 @@ func catch_fall() -> void:
 ## A rival standing over its head, on a ledge, or on the far side of a wall too tall to jump (it has run at it and is stopped, and cannot see them): it raises
 ## itself up to them, or over, with the first spell it holds that does it. True when it has begun.
 func chase(to_player: Vector2, sees := true) -> bool:
-	if not wizard.is_on_floor() or brain.rest.has("chase") or not brain.moves.lift.is_empty():
+	if BrainProfile.off("movement"):
 		return false
-	if absf(to_player.x) > 320.0:
+	if not wizard.is_on_floor() or brain.rest.has("chase") or brain.go.committed() or brain.go.active() or wizard.nav == null:
 		return false
-	var dir := 1 if to_player.x >= 0.0 else -1
-	var their_feet: Vector2 = brain.sight.seen_feet(brain.opponent)
-	var rise := wizard.global_position.y - their_feet.y
-	var span := Rect2(their_feet.x - 24.0, their_feet.y - 6.0, 48.0, 12.0)
-	if rise < WizardBrain.CHASE_ABOVE:
-		if sees or not wizard.is_on_wall():
-			return false
-		var top := wall_top(dir)  # (what a person sees: how high the wall in front of them goes)
-		if top == INF or wizard.global_position.y - top < WizardBrain.CHASE_ABOVE:
-			return false  # no wall, or one it can jump
-		rise = wizard.global_position.y - top
-		span = Rect2(wizard.global_position.x + dir * 40.0 - 24.0, top - 6.0, 48.0, 12.0)
-	for spell_name: String in WizardBrain.LIFTS:
-		if not brain.ready_to_cast(spell_name) or (spell_name == "Great Oak" and rise > WizardBrain.OAK_CHASE_MAX) or rise + 40.0 > WizardBrain.LIFT_REACH.get(spell_name, 0.0):
-			continue
-		if WizardBrain.LIFT_CLOSE.has(spell_name) and absf(to_player.x) > WizardBrain.LIFT_CLOSE[spell_name] + 60.0:
-			continue  # a vine, an oak or a column of air is raised only once it has walked up to the foot of the ledge
-		brain.rest["chase"] = WizardBrain.CHASE_REST
-		if brain.moves.begin_lift(spell_name, "chase", dir, span):
-			return true
+	var rise := wizard.global_position.y - brain.sight.seen_feet(brain.opponent).y
+	if rise < WizardBrain.CHASE_ABOVE and not cut_off(signf(to_player.x), to_player):
+		return false
+	var there := brain.go.stand_near(brain.sight.seen_feet(brain.opponent), 2)
+	if there == WorldNav.NONE:
+		return false
+	if _chase_to == WorldNav.NONE or Vector2(there - _chase_to).length() > CHASE_STRAYS:  # (it does not begin thinking again for every step they take)
+		_chase_to = there
+	match brain.go.ask(_chase_to):
+		"found":
+			brain.rest["chase"] = WizardBrain.CHASE_REST
+			if brain.go.by_spells():
+				brain.go.set_out()
+				brain.go.chasing = true
+				return true
+		"none":
+			brain.rest["chase"] = WizardBrain.CHASE_REST
 	return false
+
+
+## The ground between it and the rival cannot be walked or jumped: a wall too tall, or a drop too deep and wide, close in front of it.
+func cut_off(toward: float, to_player: Vector2) -> bool:
+	if toward == 0.0 or absf(to_player.x) < 24.0:
+		return to_player.y < -WizardBrain.CHASE_ABOVE
+	for off: float in [40.0, 80.0]:
+		if off > absf(to_player.x):
+			break
+		var ground := over_ground(toward * off).y - wizard.global_position.y
+		if ground > CUT_DROP and over_ground(toward * minf(absf(to_player.x), CUT_WIDE)).y - wizard.global_position.y > CUT_DROP:
+			return true
+	var top := wall_top(int(toward))
+	return top != INF and wizard.global_position.y - top > WizardBrain.CHASE_ABOVE and absf(to_player.x) > 60.0 and (to_player.y < -WizardBrain.CHASE_ABOVE * 0.5 or wizard.is_on_wall())
+
+
+## It is on its way to a rival by its spells, and they are no longer anywhere near where it is going.
+func chase_is_over() -> bool:
+	return brain.go.committed() == false and not brain.go.braving and (brain.opponent == null or brain.sight.seen_feet(brain.opponent).distance_to(MoveMap.feet(brain.go.goal)) > CHASE_LOST)
 
 
 ## The height (y) of the top of the wall right in front of it, looking down from well above it, or INF when it is not a wall it can see the top of.
@@ -793,14 +813,6 @@ func pick(weights: Dictionary) -> String:
 		roll -= maxf(weights[key], 0.0)
 		if roll <= 0.0 and weights[key] > 0.0:
 			return key
-	return ""
-
-
-## The first of the spells that raise it up that it is ready to cast, or "".
-func ready_lift() -> String:
-	for spell_name: String in WizardBrain.LIFTS:
-		if brain.ready_to_cast(spell_name):
-			return spell_name
 	return ""
 
 

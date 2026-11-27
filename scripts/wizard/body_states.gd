@@ -6,13 +6,15 @@ extends RefCounted
 ##   fall   the fastest it falls, in pixels a second
 ##   jump   false where it cannot jump
 ##   air_jump  the share of a jump it has once more in the air, before it lands
+##   proof  the kind of harm that does nothing to it (what lies in the way says its kind: see Perils)
 
 const TABLE := {
 	"slowed": {"pace": 0.5},
 	"mired": {"pace": 0.4, "jump": false},
 	"tangled": {"pace": 0.3, "jump": false},
 	"hasted": {"pace": 1.6},
-	"heavy": {"pace": 0.75},
+	"heavy": {"pace": 0.75, "proof": "heat"},
+	"breathless": {"proof": "breath"},
 	"drained": {"pace": 0.7},
 	"featherlight": {"fall": 70.0},
 	"skystep": {"air_jump": 0.9},

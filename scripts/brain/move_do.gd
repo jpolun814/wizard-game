@@ -31,6 +31,11 @@ const HOP_ON := 0.45
 const LAID_FOR := 0.4          # seconds it gives a floor to be there
 const MOUNT_LONGEST := 4.0     # seconds it may take to get up onto what it has made
 const SCREEN_EDGE := 10.0
+const GOES_BY := ["carry", "drive", "throw", "lift", "climb", "floor", "solid", "touch"]
+const REFUSALS := 90  # frames on end that a stroke cannot be drawn
+const CHANT := "chant:"
+const AROUND := Vector2i(10, 12)  # tiles round a way that are looked over for solid things standing there
+const VINE_SCALE := 2.4  # how much bigger than its picture it draws a vine, to grow it taller than a wall
 const WAY_OUT := 24            # columns it looks for the edge of what harms it
 const MISSES := 3              # times it thinks again before it gives the place up
 
@@ -39,6 +44,7 @@ var wizard: Wizard
 var goal := WorldNav.NONE
 var braving := false           # it goes through something that harms it, and has reckoned the price
 var fails := 0
+var chasing := false           # it goes after a rival it is fighting
 var desperate := false         # it is getting out of harm it is in already: nothing is too dear
 var last_miss := ""            # why it last thought again, for the logs
 var told := false              # it says what it does, for a person looking into it
@@ -60,6 +66,9 @@ var _climbed := false
 var _hops := 0
 var _next_out := 0
 var _hopped := false
+var _refused := 0
+var _hung := 0.0
+var _climb_y := 0.0
 var _laid_to := 0.0            # how far the floor it is laying goes so far
 var _bears := 0.0              # below this much maximum stamina it gives up what it is braving
 
@@ -73,7 +82,7 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 
 ## Whether there is a way to a tile by its spells: "found", "none", or "thinking" (ask again: it goes on thinking in `tick_thought`).
 func ask(to: Vector2i) -> String:
-	if _no_way.has(to):
+	if _no_way.has(to) or not wizard.nav.has_ground():
 		return "none"
 	var here := _standing_on()
 	if here == WorldNav.NONE:
@@ -107,7 +116,33 @@ func ask_before(to: Vector2i) -> bool:
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
 	_plan_to = to
 	_plan_from = from
-	_plan = MovePlan.new(wizard.nav.ground(), from, toward(to, from), kit())
+	var there := toward(to, from)
+	_plan = MovePlan.new(ground_seen(from, there), from, there, kit())
+
+
+## The ground for a way between two tiles: the world's, and when something solid it can see stands there that the world's ground has not got, the piece round about
+## with that filled in.
+func ground_seen(from: Vector2i, to: Vector2i) -> MoveMap:
+	var ground := wizard.nav.ground()
+	var box := Rect2i(from, Vector2i.ONE).expand(to).grow_individual(AROUND.x, AROUND.y, AROUND.x, AROUND.y)
+	var view := wizard.eyes.rect()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(MoveMap.TILE, MoveMap.TILE) * 0.7
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	var space := wizard.get_world_2d().direct_space_state
+	var more: Array[Vector2i] = []
+	for x in range(box.position.x, box.end.x):
+		for y in range(box.position.y, box.end.y):
+			var middle := (Vector2(x, y) + Vector2(0.5, 0.5)) * MoveMap.TILE
+			if not view.has_point(middle) or ground.solid(Vector2i(x, y)):
+				continue
+			query.transform = Transform2D(0.0, middle)
+			# (the ground's own rock is smooth and spills past its tiles at a face: it is not something standing there)
+			if space.intersect_shape(query, 4).any(func(hit: Dictionary) -> bool: return not (hit["collider"] as Node).is_in_group(&"ground_bodies")):
+				more.append(Vector2i(x, y))
+	return ground if more.is_empty() else ground.with_more(box, more)
 
 
 ## A frame's thinking, and the forgetting.
@@ -126,22 +161,56 @@ func kit() -> Dictionary:
 	for spell: Spell in SpellData.SPELLS.values():
 		if not spell.parts.is_empty() and wizard.ledger.knows_spell(spell.spell_name):
 			spells.append(spell)
+	for id: String in RitualInput.RITUALS:
+		if RitualInput.RITUALS[id].has("parts") and wizard.ledger.knows_chant(id):
+			spells.append(_said(id))
 	var out := {"spells": spells, "stamina": wizard.stamina, "most": wizard.max_stamina, "draw": draw_time, "keep": brain.reserve() if brain.opponent != null else 0.0}
-	out["perils"] = Perils.all(wizard.get_tree()).filter(func(node: Node) -> bool: return knows(wizard.center().clamp(node.peril_box().position, node.peril_box().end)) and not (wizard.lava_proof() and _is_heat(node)))
-	out["worth"] = 1.0 if desperate else WORTH.get(brain.goal, WORTH_ELSE) + clampf(brain.travel.balked / HELD_LONG, 0.0, 1.0) * HELD_WORTH
+	out["perils"] = Perils.all(wizard.get_tree()).filter(func(node: Node) -> bool: return knows(wizard.center().clamp(node.peril_box().position, node.peril_box().end)) and not (node.has_method("peril_kind") and wizard.proof_against(node.peril_kind())))
+	out["worth"] = 1.0 if desperate else WORTH.get("foe" if chasing else brain.goal, WORTH_ELSE) + clampf(brain.travel.balked / HELD_LONG, 0.0, 1.0) * HELD_WORTH
 	if brain.explore.sight_is_limited():
-		out["knows"] = func(tile: Vector2i) -> bool: return brain.explore.explored.has(brain.explore.square_of(MoveMap.feet(tile)))
+		var view := wizard.eyes.rect()  # what is on its screen now, and what it has seen before
+		var seen: Dictionary = brain.explore.explored
+		out["knows"] = func(tile: Vector2i) -> bool: return view.has_point(MoveMap.feet(tile)) or seen.has(brain.explore.square_of(MoveMap.feet(tile)))
 	return out
 
 
-## Heat harms no one whom black glass covers.
-func _is_heat(node: Node) -> bool:
-	return node is Pond and node.molten()
+## A chant that does something to the body, as the planning reads a spell: what it does is in its data, as a spell's is.
+static var _chants := {}   # id -> the Spell that stands for it
+
+
+static func _said(id: String) -> Spell:
+	if not _chants.has(id):
+		var spell := Spell.new()
+		spell.spell_name = CHANT + id
+		spell.cost = 0.0
+		spell.parts.assign(RitualInput.RITUALS[id]["parts"])
+		_chants[id] = spell
+	return _chants[id]
+
+
+## Stood still, it types the words.
+func _say_it(leg: MovePlan.Leg) -> float:
+	var id := (leg.casts[0]["spell"] as Spell).spell_name.trim_prefix(CHANT)
+	if brain.chant.type_then_say(id):
+		return _done(leg)
+	if not brain.chant.is_typing() and _waited > CAST_WAIT:
+		return _miss("the words did not come")
+	return 0.0
+
+
+## Whether it holds any spell that moves it, or makes or unmakes what is in its way: whether a crossing is worth a thought.
+func can_go_by_spells() -> bool:
+	for spell: Spell in kit()["spells"]:
+		for part in spell.parts:
+			for one: Dictionary in part["does"]:
+				if (one["do"] in GOES_BY and part["where"] != "target") or (one["do"] == "state" and part["where"] == "self" and BodyStates.TABLE[one["state"]].has("proof")):
+					return true
+	return false
 
 
 ## Whether it has seen the place (in a room all of it is in view).
 func knows(point: Vector2) -> bool:
-	return not brain.explore.sight_is_limited() or brain.explore.explored.has(brain.explore.square_of(point))
+	return not brain.explore.sight_is_limited() or brain.explore.explored.has(brain.explore.square_of(point)) or wizard.eyes.rect().has_point(point)
 
 
 ## The place to stand nearest one it has not seen that it has: as far as it knows of, on the straight line there.
@@ -211,6 +280,8 @@ func get_out() -> bool:
 
 
 func draw_time(spell: Spell) -> float:
+	if spell.spell_name.begins_with(CHANT):
+		return brain.chant.typing_time(spell.spell_name.trim_prefix(CHANT)) + BrainChant.STOPPING
 	var chord: bool = spell.buttons & (spell.buttons - 1) != 0
 	return maxf(DRAW, BrainStrokes.quickest_stroke(spell.spell_name) * minf(brain.slow, 1.0)) + (CHORD if chord else 0.0)
 
@@ -229,6 +300,8 @@ func _standing_on() -> Vector2i:
 
 ## The place to stand nearest a point, within reach of it.
 func stand_near(point: Vector2, within: int) -> Vector2i:
+	if not wizard.nav.has_ground():
+		return WorldNav.NONE
 	var ground := wizard.nav.ground()
 	var tile := Vector2i(floori(point.x / MoveMap.TILE), floori((point.y - 4.0) / MoveMap.TILE))
 	var best := WorldNav.NONE
@@ -278,6 +351,7 @@ func stop() -> void:
 	_stage = ""
 	braving = false
 	desperate = false
+	chasing = false
 	brain.travel.out_is(0.0)
 	wizard.pad.climb = false
 	wizard.pad.let_go = false
@@ -467,12 +541,17 @@ func _settle(leg: MovePlan.Leg, delta: float) -> float:
 		wizard.request_jump()
 		_stage = "go"
 		return float(leg.holds[0]["dir"]) * WizardBrain.WALK_SPEED if not leg.holds.is_empty() else 0.0
+	if (leg.casts[0]["spell"] as Spell).spell_name.begins_with(CHANT):
+		return _say_it(leg)
 	if wizard.stamina < _dear(leg.casts[0]):
 		_waited = minf(_waited, 1.0)  # it waits till it has the strength
 		return 0.0
 	if _draw(leg.casts[0]):
 		_stage = "cast"
 		_waited = 0.0
+	elif _refused > REFUSALS:
+		_refused = 0
+		return _miss("it could not be drawn")
 	return 0.0
 
 
@@ -490,6 +569,7 @@ func _draw(cast: Dictionary) -> bool:
 	var spell: Spell = cast["spell"]
 	_made = wizard.casts_made
 	var begun := brain.hand.begin_cast(spell.spell_name, stroke_of(cast), draw_time(spell) - (CHORD if spell.buttons & (spell.buttons - 1) != 0 else 0.0))
+	_refused = 0 if begun else _refused + 1
 	if not begun:
 		brain.hand.pending = {}
 	_tell("stroke %s%s" % [spell.spell_name, "" if begun else " REFUSED"])
@@ -512,9 +592,15 @@ func stroke_of(cast: Dictionary) -> PackedVector2Array:
 			far = near + dir * MovePlan.LAID_AT_ONCE
 		if (far - near) * dir < LEAST_LAID:  # (a stroke too short to be read goes back over what is laid)
 			near = far - dir * LEAST_LAID
+		var screen: Rect2 = wizard.eyes.rect().grow(-SCREEN_EDGE)
+		var drawn := GestureTemplates.bounds(brain.hand.bridge_stroke(spell.spell_name, Rect2(minf(near, far), whole.position.y, absf(far - near), whole.size.y)))
+		if dir > 0.0:
+			far -= clampf(drawn.end.x - screen.end.x, 0.0, maxf(absf(far - near) - LEAST_LAID, 0.0))  # (no more of it than there is room on the screen to draw)
+		else:
+			far += clampf(screen.position.x - drawn.position.x, 0.0, maxf(absf(far - near) - LEAST_LAID, 0.0))
 		_laid_to = far
 		_hopped = false
-		return brain.hand.bridge_stroke(spell.spell_name, Rect2(minf(near, far), whole.position.y, absf(far - near), whole.size.y))
+		return _on_its_screen(brain.hand.bridge_stroke(spell.spell_name, Rect2(minf(near, far), whole.position.y, absf(far - near), whole.size.y)))  # (it may be drawn over the water: what it makes lies on what is below)
 	if cast.has("long"):
 		var foot: Vector2 = (cast["at"] as Vector2) + (cast["foot"] as Vector2)
 		return BrainStrokes.line(foot, foot + (cast["way"] as Vector2) * float(cast["long"]))
@@ -533,7 +619,7 @@ func stroke_of(cast: Dictionary) -> PackedVector2Array:
 		"circle_push":
 			return brain.hand.push_stroke(middle, cast["way"])
 		"vine":
-			return BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(middle.x + 50.0 * BrainMoves.VINE_SCALE, feet.y - 75.0 * BrainMoves.VINE_SCALE), BrainMoves.VINE_SCALE)
+			return BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(middle.x + 50.0 * VINE_SCALE, feet.y - 75.0 * VINE_SCALE), VINE_SCALE)
 		"feather":
 			return brain.hand.tend_stroke(spell.spell_name, Vector2.ZERO)
 	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), middle, 0.6)
@@ -621,9 +707,13 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 	if _t > LEG_LONGEST:
 		return _miss("the flight did not end")
 	var hold: Dictionary = leg.holds[0] if not leg.holds.is_empty() else {}
+	if hold.get("double", false) and _left and not grounded and wizard.air_jump_ready and wizard.velocity.y > -MovePlan.AT_THE_TOP:
+		wizard.request_jump()
 	if hold.has("climb") and not _climbed:
 		wizard.pad.climb = true
-		if _from_y - wizard.global_position.y >= float(hold["climb"]) - 4.0:
+		_hung = _hung + delta if wizard.vine.hanging() and absf(wizard.global_position.y - _climb_y) < 0.5 and _t > 0.5 else 0.0
+		_climb_y = wizard.global_position.y
+		if _from_y - wizard.global_position.y >= float(hold["climb"]) - 4.0 or _hung > 0.3:  # (or it goes up no further)
 			wizard.pad.climb = false
 			_climbed = true
 			_tell("lets go")

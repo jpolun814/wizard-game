@@ -128,6 +128,9 @@ func _list() -> void:
 		drills[-1]["shoal"] = Vector2i(18, 29)
 		drills[-1]["max"] = 60.0
 		drills[-1]["refuse"] = true
+	for held: String in ["Updraft", "Rocket Jump", "Geyser", "Push", "Liana", "Shadow Step", "Stone Wall", "Tornado"]:  # a rival stands on the ledge, and it has no other way to them
+		_add("chase: a rival on a ledge, " + held, _ground([[26, COLUMNS, -6.0]]), 16, 30, [held], [])
+		drills[-1]["rival"] = true
 	_add("refuse: a gap and nothing to cross it with", gap, 6, 40, [], [])
 	drills[-1]["refuse"] = true
 	_add("refuse: a ledge, and too worn for a Rocket Jump", ledge, 8, 40, ["Rocket Jump"], [])
@@ -202,10 +205,15 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 		_room.add_child(thorns)
 	if drill.has("shoal"):
 		_pond_of_fish(drill["shoal"])
-	var pickup := PagePickup.new()
-	pickup.page = "Glowcap"
-	pickup.position = _goal(drill)
-	_room.add_child(pickup)
+	if drill.has("rival"):  # (a wizard that stands there and does nothing)
+		var rival: Wizard = _room.add_wizard(PartsLook.seeded_look(7), _goal(drill) + Vector2(0.0, -2.0))
+		rival.ledger = Ledger.new()
+		rival.brain.dormant = true
+	else:
+		var pickup := PagePickup.new()
+		pickup.page = "Glowcap"
+		pickup.position = _goal(drill)
+		_room.add_child(pickup)
 	if _labelled:
 		_room.read_room(Vector2i(ArenaGen.FIRST_COL + int(drill["start"]), int(_floor(drill, drill["start"]) / ArenaGen.TILE) - 1))
 		wizard.nav = _room.nav
@@ -249,6 +257,8 @@ func _frames(count: int) -> void:
 func _arrived(drill: Dictionary) -> bool:
 	var wizard: Wizard = _room.player
 	var off := wizard.global_position - _goal(drill)
+	if drill.has("rival"):  # (level with them is near enough: it fights from there)
+		return wizard.is_on_floor() and absf(off.x) < 320.0 and absf(off.y) < 30.0
 	return wizard.is_on_floor() and absf(off.x) < 60.0 and absf(off.y) < 30.0
 
 
@@ -355,7 +365,7 @@ func _prove(drill: Dictionary) -> bool:
 	return _arrived(drill)
 
 
-## The spell's own picture, drawn as the brain draws it (BrainMoves.lifting).
+## The spell's own picture, drawn as the brain draws it (MoveDo.stroke_of).
 func _cast(wizard: Wizard, spell_name: String) -> void:
 	var at := wizard.center()
 	var spell: Spell = SpellData.SPELLS[spell_name]
@@ -364,7 +374,7 @@ func _cast(wizard: Wizard, spell_name: String) -> void:
 		"Push":
 			stroke = wizard.brain.hand.push_stroke(at, Vector2(0.1, -1.0).normalized())
 		"Liana":
-			stroke = BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(at.x + 50.0 * BrainMoves.VINE_SCALE, wizard.global_position.y - 75.0 * BrainMoves.VINE_SCALE), BrainMoves.VINE_SCALE)
+			stroke = BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(at.x + 50.0 * MoveDo.VINE_SCALE, wizard.global_position.y - 75.0 * MoveDo.VINE_SCALE), MoveDo.VINE_SCALE)
 		"Featherfall":
 			stroke = wizard.brain.hand.tend_stroke("Featherfall", Vector2.ZERO)
 		_:
