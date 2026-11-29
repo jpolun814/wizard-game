@@ -6,7 +6,6 @@ extends RefCounted
 
 const CHORD_GAP_MIN := 0.01  # seconds between the first button of a chord and the last (the middle half of 135 chords recorded)
 const CHORD_GAP_MAX := 0.05
-const SHOT_SPEED := 650.0     # roughly how fast its bolts fly, for leading a moving target
 
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
 
@@ -36,142 +35,106 @@ func stand_still() -> void:
 
 ## The gesture for an attack, drawn where the spell should land.
 func attack_stroke(spell_name: String) -> PackedVector2Array:
+	var facing := signf(brain.sight.seen_feet(brain.foe()).x - wizard.global_position.x)
+	return stroke_for(spell_name, facing if facing != 0.0 else 1.0)
+
+
+## Whether the stroke for an attack would lie on its screen: no one draws off the edge of it. (The hand's dice are put back, so that asking changes nothing.)
+func can_draw(spell_name: String) -> bool:
+	var dice := brain.rng.state
+	var stroke := attack_stroke(spell_name)
+	brain.rng.state = dice
+	for point in stroke:
+		if not wizard.eyes.on_screen(point):
+			return false
+	return stroke.size() > 1
+
+
+## The stroke of a spell, worked out from how it is aimed (`Spell.targeting`, `gesture`) and where its shape is drawn (`Spell.drawn`). `facing` is the way toward whoever it is meant for.
+func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
+	var spell: Spell = SpellData.SPELLS[spell_name]
+	var how := spell.drawn
 	var foe: Wizard = brain.foe()
-	var feet: Vector2 = brain.sight.seen_feet(foe)
-	var facing := signf(brain.sight.seen_feet(foe).x - wizard.global_position.x)
-	if facing == 0.0:
-		facing = 1.0
-	for kind: Callable in [_aimed_stroke, _over_the_foe_stroke, _at_its_feet_stroke, _beside_itself_stroke]:
-		var stroke: PackedVector2Array = kind.call(spell_name, foe, feet, facing)
-		if not stroke.is_empty():
-			return stroke
-	return PackedVector2Array()
-
-
-## A stroke that sends something at the rival: a line along the way it is to go, or a breath or a wave toward it.
-func _aimed_stroke(spell_name: String, foe: Wizard, feet: Vector2, facing: float) -> PackedVector2Array:
-	match spell_name:
-		"Pebble":  # lobbed: aimed above the rival by as far as the stone will have fallen on the way
-			var start: Vector2 = wizard.center() + Vector2(facing * 12.0, -6.0)
-			var flight: float = start.distance_to(brain.sight.seen_center(foe)) / Pebble.SPEED
-			var target := brain.predict(flight)
-			target.y -= 0.5 * Pebble.FALL * flight * flight
-			var aim := (target - start).angle() + brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-			return BrainStrokes.line(start, start + Vector2.from_angle(aim) * 90.0)
-		"Ignite", "Frostbolt", "Barbs":
-			var start: Vector2 = wizard.center() + Vector2(facing * 12.0, -6.0)
-			var target := brain.predict(start.distance_to(brain.sight.seen_center(foe)) / SHOT_SPEED)
-			var aim := (target - start).angle() + brain.rng.randfn(0.0, 0.16 * (1.0 - brain.skill) * brain.clumsy)
-			return BrainStrokes.line(start, start + Vector2.from_angle(aim) * 90.0)
-		"Fire Breath", "Spore Puff", "Water Jet":
+	if how.has("at"):
+		return _placed_stroke(spell, foe, facing)
+	match spell.targeting:
+		"cone":
 			return breath_stroke(brain.sight.seen_center(foe))
-		"Tide Surf", "Thorn Whip", "Leech":
-			return surf_stroke(facing)
-		"Push":  # a circle round the rival and a line out of it, away from here
+		"angled":  # a circle round the rival and a line out of it, away from here
 			return push_stroke(brain.sight.seen_center(foe), Vector2(facing, 0.0))
-		"Jolt":  # lightning on its side, drawn toward the rival
-			var way: float = (brain.predict(0.2) - wizard.center()).angle()
-			var bolt := GestureTemplates.preview_points("bolt")
-			var lean := (bolt[bolt.size() - 1] - bolt[0]).angle()  # the bolt goes the way its far end is from its start, which is a little off its own level
-			return BrainStrokes.offset(turned(bolt, way - lean), wizard.center(), 0.9)
-		"Eldritch Blast":  # an arrow pointing at the rival
-			var pointing: float = (brain.predict(0.4) - wizard.center()).angle() + brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-			return BrainStrokes.offset(turned(GestureTemplates.preview_points("arrow"), pointing), wizard.center(), 0.8)
-	return PackedVector2Array()
+		"raised":  # begun in the ground a step toward them, and drawn up and a little toward them
+			var x := wizard.global_position.x + facing * 70.0
+			var floor_y := brain.ground_under(Vector2(x, wizard.global_position.y))
+			return BrainStrokes.line(Vector2(x, floor_y + 4.0), Vector2(x + facing * 20.0, floor_y - 90.0))
+	if spell.gesture == "swell":  # a wave: it runs the way the stroke runs
+		return surf_stroke(facing)
+	if spell.targeting == "pointed":  # a shape pointed at where they will be
+		var way: float = (brain.predict(how["lead"]) - wizard.center()).angle()
+		var shape := GestureTemplates.preview_points(spell.gesture)
+		if spell.gesture == "arrow":
+			way += brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
+		else:
+			way -= (shape[shape.size() - 1] - shape[0]).angle()  # it goes the way its far end is from its start, which is a little off its own level
+		return BrainStrokes.offset(turned(shape, way), wizard.center(), how["size"])
+	return _flick(spell, facing)
 
 
-## A stroke drawn over the rival, or in the air above it, where the spell is to fall or form.
-func _over_the_foe_stroke(spell_name: String, foe: Wizard, feet: Vector2, facing: float) -> PackedVector2Array:
-	match spell_name:
-		"Hailstorm":  # a cloud over the rival's head, and the hail falls from it
-			return BrainStrokes.offset(GestureTemplates.preview_points("hailstorm"), Vector2(brain.sight.seen_center(foe).x + 20.0, brain.sight.seen_center(foe).y - 120.0), 1.0)
-		"Spark":
-			var x := brain.predict(WizardBrain.ATTACK_DRAW * 0.8).x
-			return BrainStrokes.offset(GestureTemplates.preview_points("zigzag"), Vector2(x, brain.sight.seen_center(foe).y - 90.0), 1.0)
-		"Stonefall":
-			var x := brain.predict(WizardBrain.ATTACK_DRAW + 0.6).x
-			return BrainStrokes.offset(GestureTemplates.preview_points("stonefall"), Vector2(x, brain.sight.seen_center(foe).y - 130.0), 0.8)
-		"Ice Prison":
-			return BrainStrokes.offset(GestureTemplates.preview_points("circle"), brain.predict(WizardBrain.ATTACK_DRAW * 0.6), 0.8)
-		"Earthquake":
-			# Drawn in the air above the middle of the fight, where the peaks read clearly.
-			return BrainStrokes.offset(GestureTemplates.preview_points("earthquake"), Vector2(brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x, brain.sight.seen_center(foe).y - 120.0), 1.0)
-		"Black Hole":
-			# Beyond you if you are close (it drags you away from it), between you if you keep shooting at it.
-			var spot: Vector2 = brain.sight.seen_center(foe) + Vector2(facing * 80.0, 0.0)
-			if brain.pressure > 1.5:
-				spot = wizard.center().lerp(brain.sight.seen_center(foe), 0.4)
-			var spiral := GestureTemplates.preview_points("spiral")
-			# The black hole forms where the spiral ends, so place the spiral's end on the spot.
-			return BrainStrokes.offset(spiral, spot - (spiral[spiral.size() - 1] - BrainStrokes.box_center(spiral)), 1.0)
-		"Blizzard":
-			return BrainStrokes.offset(GestureTemplates.preview_points("snowfall"), Vector2(feet.x - 30.0, brain.sight.seen_center(foe).y - 70.0), 0.8)
-		"Icicles":  # Vs hung over its head, their tips just above it
-			return BrainStrokes.offset(GestureTemplates.preview_points("icicles"), Vector2(brain.sight.seen_center(foe).x, brain.sight.seen_center(foe).y - 35.0), 0.9)
-		"Hex":
-			return BrainStrokes.offset(GestureTemplates.preview_points("pentagram"), brain.predict(0.3), 0.5)
-		"Vacuum":
-			return BrainStrokes.offset(GestureTemplates.preview_points("lungs"), brain.sight.seen_center(foe), 0.5)
-		"Faint":
-			return BrainStrokes.offset(GestureTemplates.preview_points("spiral"), brain.sight.seen_center(foe), 0.5)
-		"Fight or Flight":
-			return BrainStrokes.offset(GestureTemplates.preview_points("question"), brain.sight.seen_center(foe), 0.6)
-		"Silence":
-			return BrainStrokes.offset(GestureTemplates.preview_points("silence"), brain.sight.seen_center(foe), 0.6)
-		"Hemorrhage":  # a drop of blood drawn over the rival
-			return BrainStrokes.offset(GestureTemplates.preview_points("flare"), brain.sight.seen_center(foe), 0.6)
-		"Immortal Snail":  # a shell and its foot drawn over the rival
-			return BrainStrokes.offset(GestureTemplates.preview_points("sphere"), brain.sight.seen_center(foe), 0.6)
-		"Supernova":  # a planet and its ring, drawn where the sun should hang: over the rival
-			return BrainStrokes.offset(GestureTemplates.preview_points("silence"), brain.predict(WizardBrain.ATTACK_DRAW), 0.8)
-	return PackedVector2Array()
+## A flick from the hand at where they will be when what it sends arrives, above them by as far as a lobbed thing falls on the way. One that carries the caster is drawn as long as
+## it should carry, past them.
+func _flick(spell: Spell, facing: float) -> PackedVector2Array:
+	var start: Vector2 = wizard.center() + Vector2(facing * 12.0, -6.0)
+	var seen := brain.sight.seen_center(brain.foe())
+	var speed: float = spell.strikes.get("speed", 0.0)
+	var flight := start.distance_to(seen) / speed if speed > 0.0 else 0.0
+	var target := brain.predict(flight)
+	var fall: float = spell.strikes.get("fall", 0.0)
+	target.y -= 0.5 * fall * flight * flight
+	var aim := (target - start).angle() + brain.rng.randfn(0.0, (0.1 if fall > 0.0 else 0.16) * (1.0 - brain.skill) * brain.clumsy)
+	var carry := spell.effect_of("carry")
+	var long := minf(start.distance_to(seen) + 80.0, float(carry["most"])) if not carry.is_empty() else 90.0
+	return BrainStrokes.line(start, start + Vector2.from_angle(aim) * long)
 
 
-## A stroke drawn on the ground at the rival's feet, or between them and the wizard.
-func _at_its_feet_stroke(spell_name: String, foe: Wizard, feet: Vector2, facing: float) -> PackedVector2Array:
-	match spell_name:
-		"Tornado":
-			var x: float = lerpf(wizard.global_position.x, brain.sight.seen_feet(foe).x, 0.45)
-			return BrainStrokes.offset(GestureTemplates.preview_points("tornado"), Vector2(x, feet.y - 90.0), 0.9)
-		"Oil Slick":  # a drop and a line along the ground under the rival
-			var x := brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x
-			return BrainStrokes.offset(GestureTemplates.preview_points("oil"), Vector2(x - 40.0, feet.y - 40.0), 1.0)
-		"Mudslide":
-			var x := brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x
-			return BrainStrokes.offset(GestureTemplates.preview_points("wave"), Vector2(x, feet.y - 60.0), 1.0)
-		"Firewall":
-			var x: float = lerpf(wizard.global_position.x, brain.sight.seen_feet(foe).x, 0.5)
-			var toward := signf(brain.sight.seen_feet(foe).x - wizard.global_position.x)  # a wall between them: along the ground, then up
-			return BrainStrokes.offset(facing_flipped(GestureTemplates.preview_points("flame_wall"), toward), Vector2(x - toward * 50.0, feet.y - 40.0), 0.8)
-		"Stalagmite":
-			return BrainStrokes.offset(GestureTemplates.preview_points("stalagmite"), Vector2(brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x, feet.y - 40.0), 0.9)
-		"Bramble":
-			return BrainStrokes.offset(GestureTemplates.preview_points("bramble"), Vector2(lerpf(wizard.global_position.x, brain.sight.seen_feet(foe).x, 0.8), feet.y - 16.0), 1.0)
-		"Flytrap":
-			return BrainStrokes.offset(GestureTemplates.preview_points("jaws"), Vector2(brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x, feet.y - 30.0), 0.8)
-		"Sinkhole":  # a U drawn into the ground under its feet
-			return BrainStrokes.offset(GestureTemplates.preview_points("pit"), Vector2(brain.predict(WizardBrain.ATTACK_DRAW * 0.6).x, feet.y + 20.0), 0.8)
-	return PackedVector2Array()
-
-
-## A stroke drawn by the wizard on itself or on the ground beside it.
-func _beside_itself_stroke(spell_name: String, foe: Wizard, feet: Vector2, facing: float) -> PackedVector2Array:
-	match spell_name:
-		"Flaming Sphere":  # a ring and a level line toward it, along the ground beside the wizard
-			return BrainStrokes.offset(facing_flipped(GestureTemplates.preview_points("sphere"), facing), wizard.center() + Vector2(facing * 50.0, 0.0), 0.8)
-		"Mirage":  # a tall box drawn on the ground a little ahead of it
-			return BrainStrokes.offset(GestureTemplates.preview_points("portrait"), Vector2(wizard.center().x + facing * 90.0, wizard.global_position.y - 60.0), 0.8)
-		"Raise Dead":  # a cross drawn upright in the ground beside it: the skeleton rises there, on its way toward you
-			return BrainStrokes.offset(GestureTemplates.preview_points("latin_cross"), Vector2(wizard.center().x + facing * 70.0, wizard.global_position.y - 40.0), 0.8)
-		"Insect Plague":  # an infinity sign, the wings of a bee, beside it: the swarm sets off from there
-			return BrainStrokes.offset(GestureTemplates.preview_points("lungs"), wizard.center() + Vector2(facing * 50.0, -10.0), 0.7)
-		"Scythe":  # a crescent drawn in front of the wizard
-			return BrainStrokes.offset(GestureTemplates.preview_points("crescent"), wizard.center() + Vector2(facing * 40.0, 0.0), 0.8)
-		"Golem":  # a stick figure drawn over itself: it becomes the figure (it goes in with stone fists, so it is an attack)
-			return BrainStrokes.offset(GestureTemplates.preview_points("stick"), wizard.center(), 0.7)
-		"Thunderclap":  # a cloud and a bolt, drawn on itself
-			return BrainStrokes.offset(GestureTemplates.preview_points("thunderclap"), wizard.center() + Vector2(0.0, -30.0), 0.8)
-	return PackedVector2Array()
+## A shape put down where its data says.
+func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Array:
+	var how := spell.drawn
+	var at: String = how["at"]
+	var here := wizard.center()
+	if foe == null:
+		foe = wizard  # (with no one in mind, it is drawn by itself)
+	var spot := here
+	if at == "ground":
+		spot = Vector2(here.x, wizard.global_position.y)
+	elif at != "self":
+		var seen := here if foe == wizard else brain.sight.seen_center(foe)
+		var feet: Vector2 = wizard.global_position if foe == wizard else brain.sight.seen_feet(foe)
+		var ahead := seen
+		if how.has("lead") and foe != wizard:
+			ahead = brain.predict(WizardBrain.ATTACK_DRAW * float(how["lead"][0]) + float(how["lead"][1]))
+		match at:
+			"foe":
+				spot = ahead
+			"over":
+				spot = Vector2(ahead.x, seen.y)
+			"feet":
+				spot = Vector2(ahead.x if how.has("lead") else feet.x, feet.y)
+			"between":
+				spot = Vector2(lerpf(wizard.global_position.x, feet.x, how["part"]), feet.y)
+	var off: Vector2 = how.get("off", Vector2.ZERO)
+	spot += Vector2(off.x * (facing if how.get("flip", false) else 1.0), off.y)
+	if how.has("tall"):  # a wave deep enough not to be read as a flick on the same buttons
+		var wave := PackedVector2Array()
+		for i in 61:
+			wave.append(spot + Vector2(180.0 * i / 60.0 - 90.0, float(how["tall"]) * sin(TAU * 3.0 * i / 60.0)))
+		return BrainStrokes.densify(wave)
+	var shape := GestureTemplates.preview_points(spell.gesture)
+	if how.get("mirror", false):
+		shape = facing_flipped(shape, facing)
+	if how.get("end", false):  # it forms where the stroke ends: the end is put on the spot, or between them when it is being shot at and wants it in the way
+		if brain.pressure > 1.5 and foe != wizard:
+			spot = here.lerp(brain.sight.seen_center(foe), 0.4)
+		spot -= shape[shape.size() - 1] - BrainStrokes.box_center(shape)
+	return BrainStrokes.offset(shape, spot, how["size"])
 
 
 ## A stroke turned by an angle, about its own origin.
@@ -321,64 +284,11 @@ func shaken(points: PackedVector2Array) -> PackedVector2Array:
 
 ## The stroke of a spell it casts for itself.
 func tend_stroke(spell_name: String, to_player: Vector2) -> PackedVector2Array:
-	var dir := signf(to_player.x) if to_player.x != 0.0 else 1.0
-	var here: Vector2 = wizard.center()
-	var feet: Vector2 = wizard.global_position
-	match spell_name:
-		"Ignite":
-			var side: float = wizard.facing if wizard.facing != 0.0 else 1.0
-			return BrainStrokes.line(here + Vector2(side * 12.0, -6.0), here + Vector2(side * 102.0, -6.0))
-		"Flare":
-			return BrainStrokes.offset(GestureTemplates.preview_points("flare"), here + Vector2(0.0, -40.0), 0.6)
-		"Bathe":
-			return BrainStrokes.offset(GestureTemplates.preview_points("stonefall"), here + Vector2(0.0, -30.0), 0.7)
-		"Headwind":
-			return BrainStrokes.offset(GestureTemplates.preview_points("earthquake"), here, 0.8)
-		"Cauterize":
-			return BrainStrokes.offset(GestureTemplates.preview_points("cross"), here, 0.8)
-		"Breathe":
-			return BrainStrokes.offset(GestureTemplates.preview_points("peace"), here, 0.8)
-		"Mud Mask":
-			return BrainStrokes.offset(GestureTemplates.preview_points("eight"), here, 0.8)
-		"Healing Spring":  # drawn over its own feet, so that it stands in the water when it wells up
-			return BrainStrokes.offset(GestureTemplates.preview_points("spring"), Vector2(feet.x, feet.y - 40.0), 0.8)
-		"Dancing Lights":
-			return BrainStrokes.offset(GestureTemplates.preview_points("pentagram"), here + Vector2(0.0, -40.0), 0.9)
-		"Glowcap":
-			return BrainStrokes.offset(GestureTemplates.preview_points("circle"), here + Vector2(dir * 60.0, 0.0), 0.6)
-		"Moonbeam":
-			var at: Vector2 = brain.sight.seen_feet(brain.foe()) if brain.foe() != null else feet
-			return BrainStrokes.line(Vector2(at.x, at.y - 70.0), Vector2(at.x, at.y + 10.0))
-		"Adrenaline":
-			return BrainStrokes.offset(GestureTemplates.preview_points("zigzag"), here, 0.6)
-		"Wild Shape":
-			return BrainStrokes.offset(GestureTemplates.preview_points("eclipse"), here, 0.9)
-		"Golem":  # a stick figure drawn over itself: it becomes the figure
-			return BrainStrokes.offset(GestureTemplates.preview_points("stick"), here, 0.7)
-		"Hunter's Mark":
-			return BrainStrokes.offset(GestureTemplates.preview_points("arrow"), here, 0.6)
-		"Sneak":  # a wave deep enough not to be read as a flick, which is a Shadow Step on the same buttons
-			var wave := PackedVector2Array()
-			for i in 61:
-				wave.append(here + Vector2(180.0 * i / 60.0 - 90.0, 28.0 * sin(TAU * 3.0 * i / 60.0)))
-			return BrainStrokes.densify(wave)
-		"Stone Wall":  # begun in the ground a step toward you, and drawn up and a little toward you
-			var x := feet.x + dir * 70.0
-			return BrainStrokes.line(Vector2(x, brain.ground_under(Vector2(x, feet.y)) + 4.0), Vector2(x + dir * 20.0, brain.ground_under(Vector2(x, feet.y)) - 90.0))
-		"Smoke Screen":
-			var middle := lerpf(feet.x, feet.x + to_player.x, 0.5)
-			return BrainStrokes.offset(GestureTemplates.preview_points("smoke"), Vector2(middle, feet.y - 50.0), 0.9)
-		"Decoy":
-			return BrainStrokes.offset(GestureTemplates.preview_points("stick"), here + Vector2(-dir * 50.0, 0.0), 0.7)
-		"Eclipse":
-			return BrainStrokes.offset(GestureTemplates.preview_points("eclipse"), brain.sight.seen_center(brain.foe()), 1.0)
-		"Crimson Veil":
-			return BrainStrokes.offset(GestureTemplates.preview_points("shield"), here, 0.8)
-		"Obsidian Armor":
-			return BrainStrokes.offset(GestureTemplates.preview_points("shield"), here, 0.8)
-		"Featherfall":
-			return BrainStrokes.offset(GestureTemplates.preview_points("feather"), here, 0.9)
-	return PackedVector2Array()
+	var spell: Spell = SpellData.SPELLS[spell_name]
+	if spell.gesture == "flick":  # thrown straight ahead, to light the way
+		var side: float = wizard.facing if wizard.facing != 0.0 else 1.0
+		return BrainStrokes.line(wizard.center() + Vector2(side * 12.0, -6.0), wizard.center() + Vector2(side * 102.0, -6.0))
+	return stroke_for(spell_name, signf(to_player.x) if to_player.x != 0.0 else 1.0)
 
 
 ## The stroke that makes a way over a pit of water, along the width of it at its surface: a wave for Frost Bridge, a row of loops for Lily Pads.
@@ -400,34 +310,49 @@ func bridge_stroke(spell_name: String, span: Rect2) -> PackedVector2Array:
 	return BrainStrokes.densify(out)
 
 
+## A stroke moved no farther than it must be to lie on the screen, as a person draws a little lower what they cannot draw as high as they meant to. One too big for the
+## screen is left as it is.
+func fitted(stroke: PackedVector2Array, edge := 10.0) -> PackedVector2Array:
+	var box := GestureTemplates.bounds(stroke)
+	var screen: Rect2 = wizard.eyes.rect().grow(-edge)
+	var shift := Vector2.ZERO
+	for axis: int in 2:
+		if box.size[axis] > screen.size[axis]:
+			return stroke
+		if box.position[axis] < screen.position[axis]:
+			shift[axis] = screen.position[axis] - box.position[axis]
+		elif box.end[axis] > screen.end[axis]:
+			shift[axis] = screen.end[axis] - box.end[axis]
+	if shift == Vector2.ZERO:
+		return stroke
+	var out := PackedVector2Array()
+	for point in stroke:
+		out.append(point + shift)
+	return out
+
+
 ## The stroke of a spell that strikes a point.
 func gate_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
-	match spell_name:
-		"Ignite", "Frostbolt":
-			var start: Vector2 = wizard.center() + Vector2(signf(point.x - wizard.center().x) * 12.0, -6.0)
-			return BrainStrokes.line(start, start + (point - start).normalized() * 90.0)
-		"Faint":
-			return BrainStrokes.offset(GestureTemplates.preview_points("spiral"), point, 0.5)
-		"Fire Breath":
-			return breath_stroke(point)
-		"Stonefall":
-			return BrainStrokes.offset(GestureTemplates.preview_points("stonefall"), Vector2(point.x, point.y - 130.0), 0.8)
-		"Earthquake":
-			return BrainStrokes.offset(GestureTemplates.preview_points("earthquake"), Vector2(point.x, point.y - 120.0), 1.0)
-		"Firewall":  # a line along the ground over the place and then up: a short wall
-			var ground := brain.ground_under(point)
-			return BrainStrokes.offset(GestureTemplates.preview_points("flame_wall"), Vector2(point.x - 40.0, ground - 40.0), 0.8)
-		"Tornado":
-			return BrainStrokes.offset(GestureTemplates.preview_points("tornado"), Vector2(point.x, brain.ground_under(point) - 90.0), 0.9)
-		"Spark":
-			return BrainStrokes.offset(GestureTemplates.preview_points("zigzag"), Vector2(point.x, point.y - 90.0), 1.0)
-		"Gust":
-			var from: Vector2 = wizard.center()
-			var cloud := point  # the wind takes a cloud by its middle, which may lie off the point struck, down a slope
+	var spell: Spell = SpellData.SPELLS[spell_name]
+	var from: Vector2 = wizard.center()
+	var side := signf(point.x - from.x)
+	if spell.targeting == "cone":
+		return breath_stroke(point)
+	if not spell.drawn.has("at"):
+		if spell.clears.has("gas") and "wind" in spell.made_of:  # the wind takes a cloud by its middle, which may lie off the point struck, down a slope
+			var mark := point
 			var near := INF
 			for node in brain.gates.gate_nodes():  # (untyped: it may be a freed object)
 				if is_instance_valid(node) and not node.is_queued_for_deletion() and node.global_position.distance_to(from) < near:
 					near = node.global_position.distance_to(from)
-					cloud = node.global_position
-			return BrainStrokes.line(from, from + (cloud - from).normalized() * 90.0)
-	return PackedVector2Array()
+					mark = node.global_position
+			return BrainStrokes.line(from, from + (mark - from).normalized() * 90.0)
+		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
+		return BrainStrokes.line(start, start + (point - start).normalized() * 90.0)
+	var how := spell.drawn
+	var spot := point
+	if how["at"] in ["feet", "between", "ground"]:
+		spot.y = brain.ground_under(point)
+	var off: Vector2 = how.get("off", Vector2.ZERO)
+	spot += off
+	return fitted(BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), spot, how["size"]))

@@ -16,7 +16,19 @@ size_max = 5.0
 effect_path = "res://scripts/spells/firewall.gd"
 applies = Array[String](["burning"])
 sounds = {"burn": "firewall__burn", "fire": "firewall__fire"}
-warning = 1
 span = 4
 made_of = Array[String](["fire"])
 parts = Array[Dictionary]([{"where": "place", "needs": "ground", "after": 1.0, "reach": 420.0, "does": [{"do": "touch"}]}])
+clears = Array[String](["brambles", "gas", "ice"])
+strike_reach = 8
+strikes = {
+"by": "ground",
+"half": 45.0,
+"after": 1.0,
+"lasts": 4.0,
+"every": 0.5,
+"harm": 2.0,
+"sight": true,
+"hits_caster": true
+}
+drawn = {"at": "between", "part": 0.5, "off": Vector2(-50, -40), "flip": true, "mirror": true, "size": 0.8}

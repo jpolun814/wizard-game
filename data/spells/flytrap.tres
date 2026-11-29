@@ -8,11 +8,18 @@ spell_name = "Flytrap"
 school = "Flora"
 gesture = "jaws"
 cost = 26.0
-hold = 3.0
-share = 1.0
-warning = 0.3
 span = 3.0
 effect = "Plant a snapping flytrap on the ground."
 damage = "9 dmg/sec"
 sounds = {"chomp": "flytrap__chomp", "fire": "flytrap__fire", "jaw_snap": "flytrap__jaw_snap"}
 made_of = Array[String](["plant"])
+strikes = {
+"by": "ground",
+"half": 28.0,
+"after": 0.5,
+"harm": 24.0,
+"states": {"swallowed": 3.0},
+"waits": 60.0,
+"hits_caster": true
+}
+drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, -30), "size": 0.8}

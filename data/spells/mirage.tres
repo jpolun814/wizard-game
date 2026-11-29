@@ -11,3 +11,8 @@ targeting = "positional"
 cost = 40.0
 effect = "Create a fake page."
 sounds = {"glass": "mirage__glass"}
+strikes = {
+"by": "bait",
+"lasts": 2.0
+}
+drawn = {"at": "ground", "off": Vector2(90, -60), "flip": true, "size": 0.8}

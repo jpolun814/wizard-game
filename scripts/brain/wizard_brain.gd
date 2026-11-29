@@ -73,31 +73,15 @@ const ATTACK_GAP_QUICK := 0.8
 const ATTACK_GAP_SPREAD := 0.4
 const ATTACK_DRAW := 0.8      # attacks take longer, which is your chance to interrupt them
 const ATTACK_RANGE := 460.0   # it only casts at you from about a screen away, never across the map
-const CLEARS := {  # the gates a wizard clears, and the spells that do it, best first: any fire burns growth and gas and melts ice, wind thins gas, stone breaks ice and walls
-	"brambles": ["Ignite", "Fire Breath", "Firewall"],
-	"gas": ["Ignite", "Fire Breath", "Firewall", "Gust", "Tornado"],
-	"ice": ["Fire Breath", "Firewall", "Ignite", "Stonefall", "Earthquake"],
-	"wall": ["Stonefall", "Earthquake"],
-	"piranhas": ["Spark"],
-	"creature": ["Ignite", "Frostbolt", "Fire Breath", "Spark", "Stonefall"],  # anything that stands in the way and can be killed
-	"giant": ["Faint"],  # what has too much strength to kill is put to sleep
-}
-const LASTS := {"Smoke Screen": 11.0, "Eclipse": 5.0, "Barrier": 5.0, "Decoy": 3.0}  # seconds that the cover a spell gives lasts
-const COVER_ALL := ["Barrier", "Smoke Screen", "Eclipse", "Decoy"]  # when there are several shooters
-const COVERS := ["Smoke Screen", "Eclipse", "Barrier", "Decoy"]  # the spells that keep a sentinel from hitting it, best first
 const REST_BELOW := 20.0      # stamina: below this a wizard that is only travelling stops to get its breath back,
 const REST_UNTIL := 90.0      # and walks on again when it has this much (a jump and a spell both cost stamina, and it comes back only while standing)
 const SENTINEL_LOOKOUT := 40  # tiles of the way it looks ahead along for a sentinel
 const COVER_RANGE := 780.0    # it draws its cover when it is this close to a sentinel, a little before the sentinel sees it (700)
 const CLEAR_TRIES := 14       # casts at one gate before it gives up on it for a while
-const STRIKE_REACH := {"Fire Breath": 5, "Ignite": 12, "Stonefall": 10, "Earthquake": 10, "Firewall": 8, "Gust": 7, "Tornado": 6, "Spark": 40, "Frostbolt": 12, "Faint": 8}  # tiles: how far off a spell strikes a gate
 const EYE_SECONDS := 20.0         # how long what a brain sees through its Scrying Eye lasts
 const STRIKE_STAND := 4       # tiles: and it steps up to this far from it
 const CHASE_ABOVE := 90.0       # pixels a rival's feet must be over its own before it looks for a way up to them
 const CHASE_REST := 10.0        # seconds between two tries at a way up to a rival
-const TEND_REST := {"Flare": 40.0, "Dancing Lights": 40.0, "Bathe": 20.0, "Headwind": 25.0, "Glowcap": 60.0, "Moonbeam": 30.0, "Adrenaline": 25.0, "Wild Shape": 30.0, "Sneak": 25.0, "Crimson Veil": 8.0, "Obsidian Armor": 25.0,
-		"Ignite": 6.0, "Decoy": 8.0, "Stone Wall": 6.0, "Smoke Screen": 10.0, "Eclipse": 14.0, "Hunter's Mark": 25.0,
-		"Cauterize": 20.0, "Breathe": 15.0, "Mud Mask": 25.0, "Healing Spring": 60.0}  # seconds before it looks to the same need with the same spell again
 ## What the brain does with every spell there is (a test holds it to this: a spell with no line here is one it would never cast, and each line is met by a check).
 const USES := {
 	"Ignite": "attack", "Frostbolt": "attack", "Spark": "attack", "Stonefall": "attack", "Fire Breath": "attack", "Firewall": "attack", "Spore Puff": "attack", "Water Jet": "attack", "Oil Slick": "attack",
@@ -137,7 +121,7 @@ var clock := 0.0                 # seconds this brain has been thinking
 var _read_until := {}             # page -> the time on clock until which it is still reading it (see _note_new_pages)
 var _pages_noted := -1
 var _ledger_noted: Ledger
-var seen_pages := {}            # the pages it has set eyes on, and not read (id -> true): in a match it goes only for those
+var seen_pages := {}            # the pages it has set eyes on, and not read (id -> true): it goes only for those
 var pressure := 0.0          # how many shots you have thrown at it lately
 var rng := RandomNumberGenerator.new()
 var hand: BrainHand
@@ -150,7 +134,8 @@ var go: MoveDo  # getting somewhere by its spells
 var chant: BrainChant
 var danger: BrainDanger
 var sight: BrainSight
-var style := ""  # how this wizard likes to fight: "aggressive", "sniper", "trapper" or "turtle" (see BrainCombat._cleverness)
+var notice: BrainNotice  # the obstacles and things about it that it has seen
+var style := ""  # how this wizard likes to fight: "aggressive", "sniper", "trapper" or "turtle" (see AttackValue.weigh)
 var profile: BrainProfile  # what it has seen each rival cast
 var opponent: Wizard                 # the wizard it is dealing with: the nearest of the others it knows of
 var route := WizardRoute.new()
@@ -179,7 +164,9 @@ func _init(body: Wizard) -> void:
 	chant = BrainChant.new(self, body)
 	danger = BrainDanger.new(self, body)
 	sight = BrainSight.new(self, body)
+	notice = BrainNotice.new(self, body)
 	profile = BrainProfile.new(self, body)
+	body.died.connect(go.fell)
 	rng = Dice.of(["brain", String(body.name), Vector2i(body.position)])
 	skill = GameSettings.rival_skill()
 	style = ["aggressive", "sniper", "trapper", "turtle"][rng.randi() % 4]
@@ -205,11 +192,22 @@ func catch_scent(seconds: float) -> void:
 func on_hurt(amount: int) -> void:
 	_hurt_age = 0.0
 	cast_cooldown = maxf(cast_cooldown, 0.4)  # a blow startles: a person does not answer it in the same instant
+	_back_out_of_sight()
 	if wizard.pen.active() and amount >= INTERRUPT_DAMAGE:
 		wizard.interrupt_cast()
 		cast_cooldown = maxf(cast_cooldown, 0.9)
-	if knows("Shadow Step") and wizard.max_stamina < Wizard.MAX_STAMINA * 0.4 and combat.defend_cooldown <= 0.0 and react <= 0.0 and rng.randf() < 0.5:
+	if combat.first_ready(SpellData.that_carry()) != "" and wizard.max_stamina < Wizard.MAX_STAMINA * 0.4 and combat.defend_cooldown <= 0.0 and react <= 0.0 and rng.randf() < 0.5:
 		_plan("blink_away", 0.25)
+
+
+## Shot by a statue it has no cover from, it gets back out of the statue's sight, as a person would, rather than stand there thinking where to go.
+func _back_out_of_sight() -> void:
+	if SpellData.that_cover().any(knows):
+		return
+	for post: Sentinel in wizard.get_tree().get_nodes_in_group("sentinels"):
+		if notice.has(post) and post.sees(wizard.center()):
+			travel.back_away_from(post.global_position.x)
+			return
 
 
 ## A Flaming Sphere rolling at it along the ground: a person jumps over it, as over a rolling log, instead of standing in its way or running from it.
@@ -410,7 +408,7 @@ func _with_a_rival(delta: float) -> void:
 		return
 	if go.active() and go.chasing and combat.chase_is_over():
 		go.stop()
-	if go.active() and (go.chasing or go.committed()):
+	if go.active() and (go.chasing or go.fleeing or go.committed()):
 		run = go.go(delta)  # on its way up to them, or over to them, fight or no
 	else:
 		var daunted := fighting and strength < TIMID_BELOW and to_player.length() > TIMID_STAND and (BrainProfile.off("wolf") or not foe.wolf.on)  # (a werewolf runs faster than any wizard: running from it is no way to get away)
@@ -496,7 +494,7 @@ func _attack(foe: Wizard, to_player: Vector2, sees: bool) -> void:
 		if smothering() or hiding():
 			cast_cooldown = 0.3  # another spell would let the breath go; and a wizard out of sight is shown by casting
 		elif foe.has_shield() and BrainProfile.off("shield"):
-			cast_cooldown = 0.3  # nothing gets through a Barrier; wait it out (it does not now: see BrainCombat.attack, which leaves the thrown spells out and casts the rest)
+			cast_cooldown = 0.3  # nothing gets through a Barrier; wait it out (it does not now: see AttackValue, which leaves the thrown spells out and casts the rest)
 		elif combat.attack(to_player, sees):
 			cast_cooldown = (lerpf(BrainProfile.knob("gap_s", ATTACK_GAP_SLOW), BrainProfile.knob("gap_q", ATTACK_GAP_QUICK), skill) + rng.randf() * ATTACK_GAP_SPREAD) * slow * _pause_after(combat.recent[0] if not combat.recent.is_empty() else "")
 		else:
@@ -617,7 +615,7 @@ func assailant() -> Mob:
 	var best: Mob = null
 	var gap := ASSAIL_REACH
 	for mob: Mob in wizard.get_tree().get_nodes_in_group("mobs"):
-		if mob.is_dead() or mob.is_fainted() or mob.master == wizard or mob.kind == "turret" or not (Mob.KINDS[mob.kind].role in ["melee", "ranged"]):
+		if not wizard.eyes.sees_node(mob) or mob.is_dead() or mob.is_fainted() or mob.master == wizard or mob.kind == "turret" or not (Mob.KINDS[mob.kind].role in ["melee", "ranged"]):
 			continue
 		var apart := absf(mob.global_position.x - wizard.global_position.x)
 		if apart < gap and absf(mob.global_position.y - wizard.global_position.y) < 100.0:
@@ -651,10 +649,10 @@ func status() -> String:
 ## The sentinels that have it in sight, when it holds a spell to meet them with.
 func watchers() -> Array:
 	var out := []
-	if not COVERS.any(knows):
+	if not SpellData.that_cover().any(knows):
 		return out
 	for post: Sentinel in wizard.get_tree().get_nodes_in_group("sentinels"):
-		if post.sees(wizard.center()):
+		if notice.has(post) and post.sees(wizard.center()):
 			out.append(post)
 	return out
 
@@ -701,7 +699,7 @@ func saw_a_mirage_fade() -> void:
 ## True when a real page, one a wizard could take, lies within this distance of the wizard: the thing a mirage would pass for.
 func real_page_near(distance: float) -> bool:
 	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
-		if not pickup is Mirage and not pickup.is_queued_for_deletion() and pickup.global_position.distance_to(wizard.global_position) < distance 				and (not explore.sight_is_limited() or seen_pages.has(pickup.get_instance_id())):
+		if not pickup is Mirage and not pickup.is_queued_for_deletion() and pickup.global_position.distance_to(wizard.global_position) < distance 				and seen_pages.has(pickup.get_instance_id()):
 			return true
 	return false
 

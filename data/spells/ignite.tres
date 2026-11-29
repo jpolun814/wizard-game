@@ -13,7 +13,18 @@ damage = "5 dmg + 6 dmg/sec"
 effect_path = "res://scripts/spells/fireball.gd"
 applies = Array[String](["burning"])
 sounds = {"cast": "ignite__cast", "fire": "ignite__fire", "turned": "ignite__turned"}
-speed = 700
 span = 5
 made_of = Array[String](["fire", "shot"])
 parts = Array[Dictionary]([{"where": "shot", "reach": 1300.0, "does": [{"do": "touch"}]}])
+clears = Array[String](["brambles", "gas", "ice", "creature"])
+strike_reach = 12
+strikes = {
+"by": "shot",
+"speed": 700.0,
+"reach": 1300.0,
+"half": 12.0,
+"harm": 5.0,
+"throw": 420.0,
+"way": "away"
+}
+helps = {"light": 1.0, "rest": 6.0}

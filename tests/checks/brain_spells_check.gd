@@ -21,10 +21,27 @@ const SCENES := {
 	"Stone Wall": {"shot_at": true}, "Smoke Screen": {"shot_at": true}, "Decoy": {"shot_at": true}, "Crimson Veil": {"shot_at": true},
 	"Obsidian Armor": {"shot_at": true}, "Eclipse": {"shot_at": true, "gap": 300.0, "seed": 3, "hold": true},
 	"Barrier": {"shot_at": true, "gap": 340.0, "hold": true}, "Gust": {"shot_at": true, "gap": 340.0, "hold": true}, "Shadow Step": {"shot_at": true},
-	"Featherfall": {"fall": true}, "Geyser": {"up": true}, "Updraft": {"up": true}, "Push": {"up": true, "rise": 100.0}, "Rocket Jump": {"up": true}, "Liana": {"up": true}, "Great Oak": {"up": true}, "Tornado": {"up": true},
+	"Featherfall": {"fall": true, "spikes": true}, "Geyser": {"up": true}, "Updraft": {"up": true}, "Push": {"up": true, "rise": 100.0}, "Rocket Jump": {"up": true}, "Liana": {"up": true}, "Great Oak": {"up": true}, "Tornado": {"up": true},
 }
 
 var _only: Array = []
+
+
+## Spikes that only say they are there.
+class Spikes extends Node2D:
+	var box := Rect2()
+
+	func _ready() -> void:
+		add_to_group("perils")
+
+	func peril_at(point: Vector2) -> Dictionary:
+		return {"harm": 30.0, "pace": 1.0} if box.has_point(point) else {}
+
+	func peril_box() -> Rect2:
+		return box
+
+	func undone_by() -> Array:
+		return []
 
 
 ## A rival that stands still.
@@ -172,6 +189,10 @@ func _try(spell_name: String) -> void:
 		roof.position = Vector2(spot.x + gap * 0.5, spot.y - 260.0)
 		roof.collision_layer = 1
 		world.add_child(roof)
+	if scene.get("spikes", false):  # no fall hurts by itself: there is something below to get clear of
+		var bed := Spikes.new()
+		bed.box = Rect2(spot + Vector2(-300.0, -50.0), Vector2(600.0, 70.0))
+		world.add_child(bed)
 	if scene.get("page", false):
 		var real := PagePickup.new()
 		real.page = scene.get("page_spell", "Ignite")

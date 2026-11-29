@@ -246,8 +246,8 @@ func _make_wizard(entry: Dictionary) -> IntroWizard:
 	body.climbs = entry.get("up", false)
 	_stand_at(float(entry.get("from", to)), body)
 	body.z_index = 2 + int(entry["row"])
-	var sprite := AnimatedSprite2D.new()
-	var magic := WizardLook.dress_sprite(sprite, entry["look"], int(entry["palette"]), true)
+	var sprite := PartsSprite.new()
+	var magic := WizardLook.dress_sprite(sprite, entry["look"], int(entry["palette"]))
 	var face := 1.0 if to < PILE_X else -1.0
 	sprite.flip_h = face < 0.0
 	sprite.play("idle")
@@ -260,7 +260,7 @@ func _make_wizard(entry: Dictionary) -> IntroWizard:
 	body.face = face
 	body.color = entry["color"]
 	if entry["mode"] == "blink":
-		body.modulate.a = 0.0  # it is not there until it steps out of the light
+		body.fade = 0.0  # it is not there until it steps out of the light
 	add_child(body)
 	return body
 
@@ -350,11 +350,11 @@ func _arrive(wizard: IntroWizard, entry: Dictionary) -> void:
 		"run":
 			_run_to(wizard, to, face, RUN)
 		_:
-			wizard.modulate.a = 0.0
+			wizard.fade = 0.0
 			var spot: Vector2 = wizard.position + Vector2(0.0, -50.0)
 			Sfx.cue("intro", "blink", spot, -8.0)
 			Fx.burst(self, spot, CRACKLE_COLOR, 12, 140.0, 0.5, true)
-			create_tween().tween_property(wizard, "modulate:a", 1.0, 0.25)
+			create_tween().tween_property(wizard, "fade", 1.0, 0.25)
 			wizard.here = true
 
 
@@ -703,6 +703,6 @@ func _the_portal_tears() -> void:
 		tween.tween_property(wizard, "position", _portal.position + Vector2(0.0, 40.0), 1.4 - i * 0.08).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 		tween.tween_callback(Sfx.cue.bind("intro", "dark_whoosh", _portal.global_position, -6.0, 0.05, 0.8))
 		tween.tween_property(wizard, "scale", Vector2.ONE * 0.2, 0.25)
-		tween.parallel().tween_property(wizard, "modulate:a", 0.0, 0.25)
+		tween.parallel().tween_property(wizard, "fade", 0.0, 0.25)
 
 

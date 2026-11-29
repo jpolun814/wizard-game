@@ -347,6 +347,9 @@ def hand(cv, g, p, which, skin, kind):
     if which == "near":
         st = p["staff"]
         el, hd = g["el_n"], g["hn"]
+        if p.get("hn_fist"):  # nothing held: a fist along the forearm (the punch)
+            fist(cv, hd, (hd[0] - el[0], hd[1] - el[1]), skin)
+            return
         if st and not ("base" in st) and not p.get("hn_open") and not WEAPONS[kind].get("open_hand"):
             a, b, d = weapon_line(p, g, kind)
             fist(cv, hd, d, skin)
@@ -1048,6 +1051,8 @@ def weapon_line(p, g, kind):
 
 def head_point(p, g, kind):
     """Where the gem sits (the anchor for spell effects)."""
+    if kind == "tarot_fan" and p.get("card") and not p["card"].get("gone"):
+        return wpt(p["card"]["at"])  # a card in the air is what a shot leaves from
     a, b, d = weapon_line(p, g, kind)
     perp = (-d[1], d[0])
     if kind in MORE_WEAPONS:
@@ -1358,7 +1363,27 @@ def anchor(at, p, g, kind, kw):
     return (pt[0] + off[0], pt[1] + off[1])
 
 
+def floating_card(cv, card):
+    """The tarot card in the air, all in the key grays so that it takes the school's color: a glow, a rim, a face and a white sign."""
+    c = wpt(card["at"])
+    a = math.radians(card.get("turn", 0.0))
+    up = (math.sin(a), -math.cos(a))
+    side = (-up[1], up[0])
+    w = card.get("wide", 1.0)
+
+    def corner(x, y):
+        return add(add(c, side, x * w), up, y)
+
+    cv.glow_disc(c, 11.0, K[1], 34)
+    cv.glow_disc(c, 7.5, K[1], 60)
+    cv.paint(cv.poly([corner(-4.4, -6.4), corner(4.4, -6.4), corner(4.4, 6.4), corner(-4.4, 6.4)]), [K[2]] * 4, inner_outline=False)
+    cv.paint(cv.poly([corner(-3.2, -5.2), corner(3.2, -5.2), corner(3.2, 5.2), corner(-3.2, 5.2)]), [K[1]] * 4, inner_outline=False)
+    cv.paint(cv.poly([corner(0, -3.2), corner(2.0, 0), corner(0, 3.2), corner(-2.0, 0)]), [WHITE] * 4, inner_outline=False)
+
+
 def magic(cv, g, p, extra, kind, frame):
+    if kind == "tarot_fan" and p.get("card") and not p["card"].get("gone"):
+        floating_card(cv, p["card"])
     if p["staff"] and not p.get("no_gem") and WEAPONS[kind].get("gem", True):
         a, b, d = weapon_line(p, g, kind)
         c = head_point(p, g, kind)
@@ -1683,7 +1708,10 @@ def more_weapon(cv, g, p, kind):
         cv.px[cv.ellipse(ring, 2.1, 2.1)[0]] = 0
     elif kind == "tarot_fan":  # four cards fanned out from the hand
         c = add(a, d, 2.0)
-        for ang, tone in ((-0.62, 2), (-0.2, 1), (0.2, 0), (0.62, 1)):
+        cards = ((-0.62, 2), (-0.2, 1), (0.2, 0), (0.62, 1))
+        if p.get("card"):
+            cards = cards[:3]  # one has left the fan
+        for ang, tone in cards:
             ca, sa = math.cos(ang), math.sin(ang)
             u = (d[0] * ca - d[1] * sa, d[0] * sa + d[1] * ca)
             s = (-u[1], u[0])

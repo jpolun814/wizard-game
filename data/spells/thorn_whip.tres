@@ -13,6 +13,13 @@ effect = "Lash at someone with a thorny vine and drag them toward you."
 damage = "8 dmg"
 effect_path = "res://scripts/spells/thorn_whip.gd"
 sounds = {"whoosh": "thorn_whip__whoosh"}
-warning = 0.12
-reach = 380
 made_of = Array[String](["plant"])
+strikes = {
+"by": "ray",
+"reach": 380.0,
+"half": 20.0,
+"after": 0.12,
+"harm": 8.0,
+"throw": 950.0,
+"way": "toward"
+}

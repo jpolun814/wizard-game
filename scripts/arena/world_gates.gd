@@ -106,11 +106,17 @@ func receive_cleared(names: Array) -> void:
 			piece.queue_free()
 
 
+## Whether a gate has been cleared, in a world or a room: it is marked open, or it was made of pieces and none is left standing.
+static func is_cleared(entry: Dictionary) -> bool:
+	var nodes: Array = entry.get("nodes", [])
+	return entry.get("open", false) or (not nodes.is_empty() and not nodes.any(func(node) -> bool: return is_instance_valid(node) and not node.is_queued_for_deletion()))  # (untyped: a piece may be gone)
+
+
 ## The world.gates that spells can clear and have not yet: {"kind", "outside": a floor tile just short of it, "target": a point in pixels to strike}.
 func closed() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for entry in world.gates:
-		if entry.get("open", false) or not entry.has("nodes"):
+		if not entry.has("nodes") or is_cleared(entry):
 			continue
 		out.append({"kind": entry["kind"], "outside": entry["outside"], "target": target(entry), "entry": entry})
 	return out

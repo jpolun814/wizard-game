@@ -11,5 +11,16 @@ cost = 30.0
 effect = "Drop a boulder from above."
 damage = "33 dmg"
 sounds = {"rocks": "stonefall__rocks", "rumble": "stonefall__rumble"}
-warning = 0.6
 made_of = Array[String](["rock", "shot"])
+clears = Array[String](["ice", "wall", "creature"])
+strike_reach = 10
+strikes = {
+"by": "sky",
+"half": 36.0,
+"after": 0.45,
+"harm": 30.0,
+"throw": 200.0,
+"way": "away",
+"hits_caster": true
+}
+drawn = {"at": "over", "lead": [1.0, 0.6], "off": Vector2(0, -130), "size": 0.8}

@@ -47,6 +47,16 @@ func lethal_at(point: Vector2) -> bool:
 	return in_shoal(point)
 
 
+## True where standing would cost something: a spell or a hazard at work there, piranhas, or spikes and thorns that lie in wait.
+func hurts_at(point: Vector2) -> bool:
+	if in_danger(point) or in_shoal(point):
+		return true
+	for node in Perils.all(wizard.get_tree()):
+		if float(node.peril_at(point).get("harm", 0.0)) > 0.0:
+			return true
+	return false
+
+
 ## True in water with piranhas in it.
 func in_shoal(point: Vector2) -> bool:
 	for shoal: Piranhas in wizard.get_tree().get_nodes_in_group("shoals"):  # water with fish in it is not waded

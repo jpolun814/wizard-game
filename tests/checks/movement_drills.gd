@@ -131,6 +131,11 @@ func _list() -> void:
 	for held: String in ["Updraft", "Rocket Jump", "Geyser", "Push", "Liana", "Shadow Step", "Stone Wall", "Tornado"]:  # a rival stands on the ledge, and it has no other way to them
 		_add("chase: a rival on a ledge, " + held, _ground([[26, COLUMNS, -6.0]]), 16, 30, [held], [])
 		drills[-1]["rival"] = true
+	for held: String in ["Updraft", "Shadow Step"]:  # badly hurt, a wall at its back and a rival close: it gets out by the one way it has
+		_add("flee: cornered by a wall, " + held, _ground([[0, 14, -7.0]]), 15, 6, [held], [])
+		drills[-1]["rival"] = true
+		drills[-1]["rival_at"] = 21
+		drills[-1]["max"] = 55.0
 	_add("refuse: a gap and nothing to cross it with", gap, 6, 40, [], [])
 	drills[-1]["refuse"] = true
 	_add("refuse: a ledge, and too worn for a Rocket Jump", ledge, 8, 40, ["Rocket Jump"], [])
@@ -206,7 +211,7 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 	if drill.has("shoal"):
 		_pond_of_fish(drill["shoal"])
 	if drill.has("rival"):  # (a wizard that stands there and does nothing)
-		var rival: Wizard = _room.add_wizard(PartsLook.seeded_look(7), _goal(drill) + Vector2(0.0, -2.0))
+		var rival: Wizard = _room.add_wizard(PartsLook.seeded_look(7), (_goal(drill) if not drill.has("rival_at") else Vector2(_x(drill["rival_at"]), _floor(drill, drill["rival_at"]))) + Vector2(0.0, -2.0))
 		rival.ledger = Ledger.new()
 		rival.brain.dormant = true
 	else:
@@ -225,7 +230,25 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 		get_tree().quit(1)
 		OS.crash("no brain")
 	wizard.brain.go.told = _trace
+	if not scripted:
+		_have_seen_the_room(drill)
 	await _frames(20)
+
+
+## The AI starts as someone who has already looked round the whole room (owner, 2026-11-28): it knows only what it has seen, and the page of many a drill lies past the edge of
+## its first screen. These drills ask whether it can get there, not whether it finds it.
+func _have_seen_the_room(drill: Dictionary) -> void:
+	var brain: WizardBrain = _room.player.brain
+	var tile := float(ArenaGen.TILE)
+	var y := _floor(drill, drill["start"])
+	var from := brain.explore.square_of(Vector2(_x(0), y - 24.0 * tile))
+	var to := brain.explore.square_of(Vector2(_x(COLUMNS - 1), y + 12.0 * tile))
+	for sx in range(from.x, to.x + 1):
+		for sy in range(from.y, to.y + 1):
+			brain.explore.seen[Vector2i(sx, sy)] = true
+			brain.explore.explored[Vector2i(sx, sy)] = true
+	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
+		brain.seen_pages[pickup.get_instance_id()] = true
 
 
 func _pond_of_fish(span: Vector2i) -> void:
@@ -257,6 +280,8 @@ func _frames(count: int) -> void:
 func _arrived(drill: Dictionary) -> bool:
 	var wizard: Wizard = _room.player
 	var off := wizard.global_position - _goal(drill)
+	if drill.has("rival_at"):  # (fled to: up the wall and standing there)
+		return wizard.is_on_floor() and off.x < 200.0 and absf(off.y) < 30.0
 	if drill.has("rival"):  # (level with them is near enough: it fights from there)
 		return wizard.is_on_floor() and absf(off.x) < 320.0 and absf(off.y) < 30.0
 	return wizard.is_on_floor() and absf(off.x) < 60.0 and absf(off.y) < 30.0

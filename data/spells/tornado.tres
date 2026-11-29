@@ -9,10 +9,20 @@ school = "Air"
 gesture = "tornado"
 targeting = "shape"
 cost = 30.0
-hold = 3.0
-share = 0.5
-warning = 0.5
 effect = "Summon a whirlwind that flings away anything that walks into it."
 sounds = {"whirl": "tornado__whirl"}
 parts = Array[Dictionary]([{"where": "place", "needs": "ground", "for": 6.0, "does": [{"do": "throw", "way": "up", "speed": 800.0, "least": 0.8, "aside": 560.0, "every": 1.2}, {"do": "turn", "way": "back"}]}])
 made_of = Array[String](["wind"])
+clears = Array[String](["gas"])
+strike_reach = 6
+strikes = {
+"by": "ground",
+"half": 60.0,
+"after": 0.5,
+"lasts": 6.0,
+"states": {"mired": 1.0},
+"throw": 800.0,
+"way": "up",
+"hits_caster": true
+}
+drawn = {"at": "between", "part": 0.45, "off": Vector2(0, -90), "size": 0.9}

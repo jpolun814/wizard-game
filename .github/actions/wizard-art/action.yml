@@ -1,0 +1,27 @@
+# The wizards' part art (art/parts) is not in the repository: it is drawn from tools/wizard_parts here. The result is kept in GitHub's cache and drawn again only
+# when the code that draws it changes. Needs the checkout and a Godot at ./godot.
+name: Draw the wizard art
+description: Builds art/parts from the Python rig, or takes it from the cache
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      id: art
+      with:
+        path: art/parts
+        key: wizard-art-${{ hashFiles('tools/wizard_parts/**/*.py', 'tools/make_part_frames.gd') }}
+
+    - uses: actions/setup-python@v5
+      if: steps.art.outputs.cache-hit != 'true'
+      with:
+        python-version: "3.12"
+
+    - name: Draw the parts and make their atlases
+      if: steps.art.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GODOT: ${{ github.workspace }}/godot
+      run: |
+        pip install --isolated numpy==1.26.4 pillow==11.3.0
+        python tools/wizard_parts/rebuild_all.py --game-only

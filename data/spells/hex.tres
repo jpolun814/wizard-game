@@ -11,3 +11,9 @@ cost = 20.0
 effect = "Curse someone with a dark star: they take extra damage and cannot hide from you."
 applies = Array[String](["hexed"])
 sounds = {"dark_whoosh": "hex__dark_whoosh"}
+strikes = {
+"by": "target",
+"half": 70.0,
+"states": {"hexed": 30.0}
+}
+drawn = {"at": "foe", "lead": [0.0, 0.3], "size": 0.5}

@@ -9,9 +9,6 @@ school = "Flora"
 gesture = "bramble"
 targeting = "shape"
 cost = 22.0
-hold = 3.0
-share = 0.4
-warning = 0.2
 effect = "Thorny brambles sprout from the ground."
 damage = "8 dmg/step"
 size_from = 4
@@ -21,3 +18,14 @@ size_max = 2.0
 applies = Array[String](["slowed"])
 sounds = {"fire": "bramble__fire", "rustle": "bramble__rustle"}
 made_of = Array[String](["plant"])
+strikes = {
+"by": "ground",
+"half": 70.0,
+"lasts": 30.0,
+"every": 0.3,
+"harm": 8.0,
+"states": {"tangled": 0.5},
+"steps": true,
+"hits_caster": true
+}
+drawn = {"at": "between", "part": 0.8, "off": Vector2(0, -16), "size": 1.0}

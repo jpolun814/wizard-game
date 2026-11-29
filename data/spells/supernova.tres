@@ -13,3 +13,13 @@ effect = "Summon a dying star that pulls everything in, then explodes."
 damage = "6 dmg/sec + 45 dmg"
 applies = Array[String](["burning"])
 sounds = {"explosion": "supernova__explosion", "fire": "supernova__fire"}
+strikes = {
+"by": "spot",
+"half": 320.0,
+"after": 5.8,
+"harm": 45.0,
+"throw": 1700.0,
+"way": "away",
+"hits_caster": true
+}
+drawn = {"at": "foe", "lead": [1.0, 0.0], "size": 0.8}

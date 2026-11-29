@@ -1,0 +1,75 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/tools/gesture_collect.gd" id="1"]
+
+[node name="GestureCollect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Back" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.07, 0.05, 0.1, 1)
+
+[node name="Page" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 320.0
+offset_bottom = 420.0
+color = Color(0.84, 0.76, 0.6, 1)
+
+[node name="Column" type="VBoxContainer" parent="Page"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+theme_override_constants/separation = 10
+
+[node name="Spell" type="Label" parent="Page/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.08, 0.05, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Buttons" type="Label" parent="Page/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.15, 0.08, 0.05, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Shape" type="CenterContainer" parent="Page/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 0
+offset_left = 340.0
+offset_top = 20.0
+offset_right = 1260.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 22
+
+[node name="Help" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -40.0
+offset_right = -20.0
+offset_bottom = -10.0
+text = "Hold the buttons shown and draw anywhere outside the page.    Backspace: redo the last one    Esc: stop"
+
+[node name="Trail" type="Line2D" parent="."]
+width = 3.0

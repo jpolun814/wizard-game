@@ -81,11 +81,7 @@ const CROSSERS := {
 
 ## The pages that open a kind of gate.
 static func openers_of(kind: String) -> Array:
-	var out: Array = []
-	for list: Dictionary in [WizardBrain.CLEARS, CROSSERS]:
-		for page: String in list.get(kind, []):
-			out.append(page)
-	return out
+	return SpellData.that_clear(kind) + CROSSERS.get(kind, [])
 
 
 ## Settles, when a match begins, which pages lie in which world of it. The wizards are dealt their own starting pages (see deal), and each world is

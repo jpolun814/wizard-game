@@ -108,7 +108,7 @@ func _ready() -> void:
 	if seen and wizard.brain != null and wizard.brain.explore != null:  # (it has been along both sides before, as a wizard that knows of a page over there has: a pit wider than the screen is not leapt blind)
 		for x in range(-30, 31):
 			for y in range(-14, 15):
-				wizard.brain.explore.explored[wizard.brain.explore.square_of(Vector2(middle + x * 32.0, wizard.global_position.y + y * 32.0))] = true
+				wizard.brain.explore.seen[wizard.brain.explore.square_of(Vector2(middle + x * 32.0, wizard.global_position.y + y * 32.0))] = true
 		wizard.brain.seen_pages[page.get_instance_id()] = true
 	var before := wizard.max_stamina
 	wizard.ledger = Ledger.of(spells)

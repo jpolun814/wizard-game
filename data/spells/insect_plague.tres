@@ -13,3 +13,11 @@ damage = "3 dmg/sec"
 effect_path = "res://scripts/spells/insect_plague.gd"
 sounds = {"hurt": "insect_plague__hurt", "summon": "insect_plague__summon"}
 span = 5
+strikes = {
+"by": "creature",
+"speed": 255.0,
+"lasts": 6.0,
+"every": 0.66,
+"harm": 2.0
+}
+drawn = {"at": "self", "off": Vector2(50, -10), "flip": true, "size": 0.7}

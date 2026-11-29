@@ -10,3 +10,7 @@ gesture = "eclipse"
 cost = 60.0
 effect = "Plunge the whole world into darkness for 6 seconds."
 sounds = {"dark_whoosh": "eclipse__dark_whoosh"}
+covers = "screen"
+cover_lasts = 5.0
+drawn = {"at": "foe", "size": 1.0}
+helps = {"rest": 14.0}

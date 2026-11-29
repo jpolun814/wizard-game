@@ -96,13 +96,13 @@ static func paint(material: ShaderMaterial, look: String, palette: int) -> void:
 
 ## Dresses a sprite that is not a wizard's own (a cut-scene's, a decoy's) in a look, to the same height as a wizard. A look made of parts also has a layer of magic to lay
 ## over it, which this returns for the caller to add beside the sprite, in the color of the spell it is to show; for any other look it returns null.
-static func dress_sprite(sprite: AnimatedSprite2D, look: String, palette: int, lite := false) -> MagicLayer:
+static func dress_sprite(sprite: AnimatedSprite2D, look: String, palette: int) -> MagicLayer:
 	var shown := look if PartsLook.is_valid(look) else ""
 	if shown != "":
-		sprite.sprite_frames = PartFrames.body(shown, lite)
-		sprite.offset = PartFrames.OFFSET
+		var body := sprite as PartsSprite
+		body.wear(shown)
 		sprite.scale = Vector2.ONE
-		sprite.material = material_for(shown, 0)
+		body.shade(material_for(shown, 0))
 		var layer := MagicLayer.new()
 		layer.attach(sprite, PartsLook.option_of(shown, "weapon"))
 		return layer
@@ -112,10 +112,15 @@ static func dress_sprite(sprite: AnimatedSprite2D, look: String, palette: int, l
 		var data: MobKind = Mob.KINDS[look]
 		art = data.art
 		size = scale_of(look, data.scale)
-	sprite.sprite_frames = CharFrames.build("res://art/chars/" + art, Wizard.animations_for(art))
+	var frames := CharFrames.build("res://art/chars/" + art, Wizard.animations_for(art))
+	if sprite is PartsSprite:
+		(sprite as PartsSprite).wear_frames(frames)
+		(sprite as PartsSprite).shade(material_for(look, palette))
+	else:
+		sprite.sprite_frames = frames
+		sprite.material = material_for(look, palette)
 	sprite.offset = Vector2(0.0, -PixelArt.CHARACTERS[art]["size"].y * 0.5)
 	sprite.scale = Vector2.ONE * size
-	sprite.material = material_for(look, palette)
 	return null
 
 

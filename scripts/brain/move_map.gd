@@ -119,6 +119,27 @@ func with_more(box: Rect2i, more: Array[Vector2i]) -> MoveMap:
 	return MoveMap.new(cells, box.size.y, box.position, {}, climbs)
 
 
+## What someone supposes lies in a box of tiles, going a way (-1 or 1) from what they have seen into what they have not: what they have seen is as it is, past it each
+## row goes on as it was last seen, and from column `far` on there is level ground to stand on at row `row`. Nothing of the ground as it really is past what was
+## seen goes into it.
+func supposing(box: Rect2i, knows: Callable, dir: int, far: int, row: int) -> MoveMap:
+	var cells := TileGrid.new(box.size)
+	for r in box.size.y:
+		var last := false
+		for k in box.size.x:
+			var c := k if dir > 0 else box.size.x - 1 - k
+			var tile := box.position + Vector2i(c, r)
+			var rock := last
+			if knows.call(tile):
+				rock = solid(tile)
+				last = rock
+			elif (tile.x - far) * dir >= 0:
+				rock = tile.y > row
+			if rock:
+				cells.put(Vector2i(c, r), ArenaGen.STONE)
+	return MoveMap.new(cells, box.size.y, box.position)
+
+
 ## The soles of a wizard standing on a tile.
 static func feet(tile: Vector2i) -> Vector2:
 	return Vector2((tile.x + 0.5) * TILE, (tile.y + 1.0) * TILE)

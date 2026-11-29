@@ -8,8 +8,15 @@ spell_name = "Black Hole"
 school = "Shadow"
 gesture = "spiral"
 cost = 70.0
-hold = 4.0
-share = 0.3
-warning = 0.8
 effect = "Open a black hole that pulls everything toward it."
 sounds = {"dark_whoosh": "black_hole__dark_whoosh", "explosion": "black_hole__explosion"}
+strikes = {
+"by": "spot",
+"half": 220.0,
+"lasts": 5.0,
+"states": {"mired": 4.0},
+"pull": 4500.0,
+"sight": true,
+"hits_caster": true
+}
+drawn = {"at": "foe", "off": Vector2(80, 0), "flip": true, "end": true, "size": 1.0}

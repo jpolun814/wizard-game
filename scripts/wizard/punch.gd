@@ -1,7 +1,7 @@
 class_name Punch
 extends RefCounted
 
-## A punch (the P key): a blow with whatever the wizard holds, for no stamina. It is weak on purpose: it does a little harm when nothing else can be done, and
+## A punch (the P key): a blow with the bare fist, the weapon put away, for no stamina. It is weak on purpose: it does a little harm when nothing else can be done, and
 ## it is held back by a cooldown of its own. It is not a spell, so it does not use the safety that follows a hit (a punch starts none, and one is not stopped
 ## by it), which is how a punch and a spell can both land together. Reached as `wizard.punch`.
 
@@ -40,7 +40,7 @@ func swing() -> bool:
 		return false
 	_cool = COOLDOWN
 	_land_in = DELAY
-	wizard.thrust(0.2)
+	wizard.show_punch()
 	Sfx.cue("punch", "swing", wizard.global_position, -8.0)
 	return true
 

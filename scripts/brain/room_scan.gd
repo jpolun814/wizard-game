@@ -3,11 +3,10 @@ extends RefCounted
 
 ## What a wizard can make out of a room it has not been told about: the ground (a map of the ways), and, standing on it, what bars the way and what spell
 ## answers it. It reads only the ground and the things in the room (thorns, gas, walls, water, eyes), so any room built from the same parts is understood the
-## same way. It hands the brain what a match's world does (see World.closed_gates and World.crossings), so the brain plays a room as it plays a world.
+## same way. It hands over what a match's world does (see World.closed_gates and World.crossings: no creatures), and the brain learns of it as it does in a world (BrainNotice).
 
 const SHEER := 5        # rows: a step up this high in one column is a face no jump climbs
 const PIT_DEPTH := 3    # rows below both rims: a pit
-const STRONG := 1000    # health: so much that no one trades blows with it
 const THICKET_GAP := 3  # columns: thorns closer than this are one thicket
 
 var origin := Vector2i.ZERO
@@ -51,8 +50,7 @@ func _read(tree: SceneTree, cells: Dictionary, start: Vector2i) -> void:
 	_finish(floors)
 	var parts: Array[String] = []
 	for gate in gates:
-		if not gate.has("mob"):  # (a creature is not part of the map: it comes and goes)
-			parts.append("%s %d %d %d" % [gate["kind"], gate["first"], gate["last"], gate["nodes"].size()])
+		parts.append("%s %d %d %d" % [gate["kind"], gate["first"], gate["last"], gate["nodes"].size()])
 	signature = "|".join(parts) + "/%d/%d" % [crossings.size(), barred.size()]
 
 
@@ -88,11 +86,6 @@ func _things(tree: SceneTree, floors: Dictionary) -> void:
 		if node is Mob and node.kind == "turret" and not node.is_dead():
 			shooters.append(node)
 	_watchers(shooters, floors)
-	for node: Node in tree.get_nodes_in_group("mobs"):
-		if node is Mob and not node.is_dead() and not node.is_fainted() and node.KINDS[node.kind].role in ["melee", "ranged"] and node.kind != "turret":
-			var col := floori(node.global_position.x / float(ArenaGen.TILE))
-			var strong: bool = node.max_hp >= STRONG
-			gates.append({"kind": "giant" if strong else "creature", "outside": Vector2i(col - 3, roundi(node.global_position.y / float(ArenaGen.TILE))), "nodes": [node], "mob": node, "first": col, "last": col})
 
 
 func _floor_tile(col: int, floors: Dictionary) -> Vector2i:
@@ -286,3 +279,4 @@ func build_nav(nav: WorldNav, start: Vector2i) -> void:
 			out[side] = link[side] - origin
 		return out)
 	nav.build(cells, grid.size.y, barred, start - origin, local_tolls, local_links)
+	nav.ground_is(grid.duplicate(), grid.size.y, barred, [])  # and the ground as it really is, for whoever plans its moves over it: a pit is not floored there, as in a match's world

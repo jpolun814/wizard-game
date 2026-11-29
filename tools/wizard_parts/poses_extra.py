@@ -497,6 +497,18 @@ def walk(i):  # an unhurried walk, the staff swinging along like a walking stick
 
 
 # name, frames, fn, fps, loop
+def punch(i):  # (once) a jab with the bare fist, the same whatever the wizard holds: the weapon is put away for as long as it lasts
+    p = P(ph=kf(i, [(0, 29.5), (1, 27.5), (2, 27.5), (3, 29.5)]), lean=kf(i, [(0, -3), (1, 17), (2, 18), (3, 8)]), head=-4,
+          px=kf(i, [(0, -2), (1, 4), (2, 4), (3, 1)]), fn=(kf(i, [(0, 9), (1, 17), (2, 17), (3, 11)]), 0),
+          ff=(kf(i, [(0, -8), (1, -13), (2, -13), (3, -9)]), 0), fn_ang=2, staff=None, sway=kf(i, [(0, 2), (1, -9), (2, -8), (3, -3)]),
+          beard=-3, hat_tip=-3)
+    p["hn_rel"] = kf(i, [(0, (-3, 6)), (1, (19, 1)), (2, (20, 1)), (3, (11, 6))])  # the near fist: drawn back, then straight out
+    p["hn_fist"] = True
+    p["hf_fist"] = True
+    p["hf_rel"] = kf(i, [(0, (11, 2)), (1, (4, 7)), (2, (3, 8)), (3, (9, 6))])  # the other fist pulls back as it goes
+    return p, {}
+
+
 EXTRA = [
     # movement
     ("swim", 6, swim, 8, True), ("swim_dive", 6, swim_dive, 10, True), ("swim_up", 6, swim_up, 10, True), ("swim_side", 6, swim_side, 9, True), ("climb", 6, climb, 8, True),
@@ -517,5 +529,7 @@ EXTRA = [
     # polish
     ("spawn", 6, spawn, 10, False), ("idle_fidget", 8, idle_fidget, 8, False), ("turn", 3, turn, 16, False),
     ("victory", 6, victory, 10, False), ("walk", 8, walk, 10, True),
+    # the punch, the same for every weapon
+    ("punch", 4, punch, 18, False),
 ]
 GROUPS = {"movement": EXTRA[0:10], "status": EXTRA[10:20], "casting": EXTRA[20:33], "polish": EXTRA[33:]}

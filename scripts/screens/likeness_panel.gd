@@ -52,7 +52,7 @@ var _plate: PanelContainer
 var _values: Dictionary = {}   # option -> the label with the value's name
 var _rows: Dictionary = {}     # option -> the whole row of colors, so one can be hidden
 var _squares: Dictionary = {}  # option -> {value -> its square}, for the rows of colors
-var _sprite: AnimatedSprite2D  # the picture of the wizard being made
+var _sprite: PartsSprite  # the picture of the wizard being made
 var _magic: MagicLayer
 var _shown := ""               # the look the picture shows
 
@@ -215,8 +215,7 @@ func _make_preview() -> Control:
 	stand.scale = Vector2.ONE * PREVIEW_SCALE
 	stand.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage.add_child(stand)
-	_sprite = AnimatedSprite2D.new()
-	_sprite.offset = PartFrames.OFFSET
+	_sprite = PartsSprite.new()
 	stand.add_child(_sprite)
 	_magic = MagicLayer.new()
 	stand.add_child(_magic)
@@ -353,7 +352,7 @@ func _show_choice() -> void:
 	(_rows["hat_color"] as Control).visible = not PartsLook.HAT_NO_COLOR.has(config["hat"])  # a hat with no color of its own has no row for it
 	if look != _shown:
 		_shown = look
-		_sprite.sprite_frames = PartFrames.body(look, true)
+		_sprite.wear(look)
 		_sprite.play("idle")
 		_magic.attach(_sprite, config["weapon"])
 		_magic.paint(SpellData.SCHOOL_COLORS["Fire"])

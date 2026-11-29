@@ -14,3 +14,13 @@ damage = "12 dmg/sec"
 size_from = 8
 sounds = {"shatter": "icicles__shatter"}
 made_of = Array[String](["ice"])
+strikes = {
+"by": "roof",
+"half": 60.0,
+"after": 0.3,
+"lasts": 20.0,
+"every": 0.5,
+"harm": 6.0,
+"hits_caster": true
+}
+drawn = {"at": "foe", "off": Vector2(0, -35), "size": 0.9}

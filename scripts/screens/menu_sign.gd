@@ -46,8 +46,6 @@ func _draw() -> void:
 		var line := PixelInk.along(shown, cell)
 		if animated:
 			PixelInk.fill(self, PixelInk.bleed(line), cell, Color(Menu.INK, 0.38))   # the drawn-out sign is a cell broader
-		else:
-			line = PixelInk.thick(line)   # the little signs beside the buttons are two cells wide, to hold their own against the lettering
 		PixelInk.fill(self, line, cell, Color(Menu.INK, 0.82))
 	if animated:
 		var dot := PixelInk.block(head, 1, cell)   # the pen: a small block of light, with a halo a cell wide

@@ -34,8 +34,12 @@ const SCREEN_EDGE := 10.0
 const GOES_BY := ["carry", "drive", "throw", "lift", "climb", "floor", "solid", "touch"]
 const REFUSALS := 90  # frames on end that a stroke cannot be drawn
 const CHANT := "chant:"
+const SUPPOSE := [44, 36, 28, 20]  # tiles off it supposes the ground goes on again, past what it has seen: the farthest it can reach is tried first
+const SUPPOSE_ROOM := Vector2i(8, 22)  # tiles it pictures behind it, and over its head
+const FELL_FOR := 6.0          # seconds: a stroke it made this lately had a part in a fall
 const AROUND := Vector2i(10, 12)  # tiles round a way that are looked over for solid things standing there
 const VINE_SCALE := 2.4  # how much bigger than its picture it draws a vine, to grow it taller than a wall
+const HIGHER_WHEN_SHORT := 3.0  # pixels higher it climbs for each pixel its way up stands off from where it meant it to
 const WAY_OUT := 24            # columns it looks for the edge of what harms it
 const MISSES := 3              # times it thinks again before it gives the place up
 
@@ -45,12 +49,14 @@ var goal := WorldNav.NONE
 var braving := false           # it goes through something that harms it, and has reckoned the price
 var fails := 0
 var chasing := false           # it goes after a rival it is fighting
+var fleeing := false           # it gets away from one
 var desperate := false         # it is getting out of harm it is in already: nothing is too dear
 var last_miss := ""            # why it last thought again, for the logs
 var told := false              # it says what it does, for a person looking into it
 var _plan: MovePlan
 var _plan_to := WorldNav.NONE
 var _no_way := {}              # tile -> seconds it still remembers that there was no way there
+var failed := {}               # casts that took it somewhere other than it reckoned (MovePlan.cast_key): remembered for as long as it lives, and past a fall
 var _legs: Array[MovePlan.Leg] = []
 var _at := 0
 var _from := WorldNav.NONE     # the tile the leg in hand began on
@@ -71,6 +77,10 @@ var _hung := 0.0
 var _climb_y := 0.0
 var _laid_to := 0.0            # how far the floor it is laying goes so far
 var _bears := 0.0              # below this much maximum stamina it gives up what it is braving
+var _over := {}                 # the thought of a way into what it has not seen: {"from", "dir", "next" (of SUPPOSE)}
+var _no_over := {}              # [from, dir] -> seconds it still remembers that it found no such way
+var _leaping := 0               # the side (-1 or 1) the way it is on goes into what it had not seen, or 0
+var _tried: Array[Dictionary] = []  # strokes of its ways, lately: {"key" (MovePlan.cast_key), "at" (physics frame)}
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -87,7 +97,7 @@ func ask(to: Vector2i) -> String:
 	var here := _standing_on()
 	if here == WorldNav.NONE:
 		return "thinking"
-	if _plan == null or _plan_to != to:
+	if _plan == null or _plan_to != to or not _over.is_empty():
 		_begin_thought(here, to)
 	if not _plan.finished:
 		return "thinking"
@@ -104,6 +114,68 @@ func ask(to: Vector2i) -> String:
 var _plan_from := WorldNav.NONE
 
 
+## Whether it can set out toward a side (-1 or 1) over what it cannot see the far side of: "found", "none", or "thinking". It supposes the ground goes on again
+## somewhere past what it has seen (MoveMap.supposing), and looks for a way there by its spells, the farthest first, as a person throws themself as far as they can
+## and looks for the landing on the way.
+func ask_over(dir: int) -> String:
+	if not wizard.nav.has_ground():
+		return "none"
+	var here := _standing_on()
+	if here == WorldNav.NONE:
+		return "thinking"
+	if _no_over.has([here, dir]):
+		return "none"
+	if _over.is_empty() or _over["dir"] != dir or _over["from"] != here:
+		_over = {"from": here, "dir": dir, "next": 0}
+		_plan = null
+	if _plan == null:
+		var seen: Callable = kit()["knows"]
+		while _plan == null and int(_over["next"]) < SUPPOSE.size():
+			var there := Vector2i(here.x + dir * (int(SUPPOSE[_over["next"]]) + 2), here.y)
+			_over["next"] = int(_over["next"]) + 1
+			if not seen.call(there):
+				_begin_over(here, there, dir, seen)
+		if _plan == null:
+			_over = {}
+			_no_over[[here, dir]] = FORGET
+			return "none"
+	if not _plan.finished:
+		return "thinking"
+	if not _plan.found:
+		_plan = null
+		return "thinking"
+	return "found"
+
+
+func _begin_over(from: Vector2i, to: Vector2i, dir: int, seen: Callable) -> void:
+	var ground := wizard.nav.ground()
+	var back := from.x - dir * SUPPOSE_ROOM.x
+	var on := to.x + dir * SUPPOSE_ROOM.x
+	var top := from.y - SUPPOSE_ROOM.y
+	var box := Rect2i(mini(back, on), top, absi(on - back) + 1, ground.origin.y + ground.height - top)
+	var with := kit()
+	with.erase("knows")  # (all of what it supposes is there to be thought about)
+	_plan_to = to
+	_plan_from = from
+	_plan = MovePlan.new(ground.supposing(box, seen, dir, to.x - dir * 2, from.y), from, to, with)
+
+
+## It has fallen: what it drew on its way lately had a part in it, and is not trusted again.
+func fell() -> void:
+	_distrust_lately()
+	_plan = null
+	_over = {}
+	stop()
+
+
+func _distrust_lately() -> void:
+	var now := Engine.get_physics_frames()
+	for one: Dictionary in _tried:
+		if now - int(one["at"]) <= FELL_FOR * Engine.physics_ticks_per_second:
+			failed[one["key"]] = true
+	_tried.clear()
+
+
 func thinking() -> bool:
 	return _plan != null and not _plan.finished
 
@@ -114,6 +186,7 @@ func ask_before(to: Vector2i) -> bool:
 
 
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
+	_over = {}
 	_plan_to = to
 	_plan_from = from
 	var there := toward(to, from)
@@ -147,6 +220,10 @@ func ground_seen(from: Vector2i, to: Vector2i) -> MoveMap:
 
 ## A frame's thinking, and the forgetting.
 func tick_thought(delta: float) -> void:
+	for key: Array in _no_over.keys():
+		_no_over[key] -= delta
+		if _no_over[key] <= 0.0:
+			_no_over.erase(key)
 	for tile: Vector2i in _no_way.keys():
 		_no_way[tile] -= delta
 		if _no_way[tile] <= 0.0:
@@ -164,13 +241,12 @@ func kit() -> Dictionary:
 	for id: String in RitualInput.RITUALS:
 		if RitualInput.RITUALS[id].has("parts") and wizard.ledger.knows_chant(id):
 			spells.append(_said(id))
-	var out := {"spells": spells, "stamina": wizard.stamina, "most": wizard.max_stamina, "draw": draw_time, "keep": brain.reserve() if brain.opponent != null else 0.0}
+	var out := {"failed": failed, "spells": spells, "stamina": wizard.stamina, "most": wizard.max_stamina, "draw": draw_time, "keep": brain.reserve() if brain.opponent != null and not fleeing else 0.0}  # (what it keeps by for a fight is for getting out of one)
 	out["perils"] = Perils.all(wizard.get_tree()).filter(func(node: Node) -> bool: return knows(wizard.center().clamp(node.peril_box().position, node.peril_box().end)) and not (node.has_method("peril_kind") and wizard.proof_against(node.peril_kind())))
-	out["worth"] = 1.0 if desperate else WORTH.get("foe" if chasing else brain.goal, WORTH_ELSE) + clampf(brain.travel.balked / HELD_LONG, 0.0, 1.0) * HELD_WORTH
-	if brain.explore.sight_is_limited():
-		var view := wizard.eyes.rect()  # what is on its screen now, and what it has seen before
-		var seen: Dictionary = brain.explore.explored
-		out["knows"] = func(tile: Vector2i) -> bool: return view.has_point(MoveMap.feet(tile)) or seen.has(brain.explore.square_of(MoveMap.feet(tile)))
+	out["worth"] = 1.0 if desperate else WORTH.get("foe" if chasing or fleeing else brain.goal, WORTH_ELSE) + clampf(brain.travel.balked / HELD_LONG, 0.0, 1.0) * HELD_WORTH
+	var view := wizard.eyes.rect()  # what is on its screen now, and what it has seen before
+	var seen: Dictionary = brain.explore.seen
+	out["knows"] = func(tile: Vector2i) -> bool: return view.has_point(MoveMap.feet(tile)) or seen.has(brain.explore.square_of(MoveMap.feet(tile)))
 	return out
 
 
@@ -208,9 +284,9 @@ func can_go_by_spells() -> bool:
 	return false
 
 
-## Whether it has seen the place (in a room all of it is in view).
+## Whether it has seen the place.
 func knows(point: Vector2) -> bool:
-	return not brain.explore.sight_is_limited() or brain.explore.explored.has(brain.explore.square_of(point)) or wizard.eyes.rect().has_point(point)
+	return brain.explore.seen.has(brain.explore.square_of(point)) or wizard.eyes.rect().has_point(point)
 
 
 ## The place to stand nearest one it has not seen that it has: as far as it knows of, on the straight line there.
@@ -340,18 +416,23 @@ func committed() -> bool:
 
 ## Sets out on the way it has found (see ask).
 func set_out() -> void:
+	var into: int = _over.get("dir", 0)
 	goal = _plan_to
 	fails = 0
 	_take_up(_plan)
+	_leaping = into
+	_over = {}
 
 
 func stop() -> void:
+	_leaping = 0
 	_legs.clear()
 	_at = 0
 	_stage = ""
 	braving = false
 	desperate = false
 	chasing = false
+	fleeing = false
 	brain.travel.out_is(0.0)
 	wizard.pad.climb = false
 	wizard.pad.let_go = false
@@ -568,6 +649,9 @@ func _dear(cast: Dictionary) -> float:
 func _draw(cast: Dictionary) -> bool:
 	var spell: Spell = cast["spell"]
 	_made = wizard.casts_made
+	_tried.append({"key": MovePlan.cast_key(cast), "at": Engine.get_physics_frames()})
+	if _tried.size() > 8:
+		_tried.pop_front()
 	var begun := brain.hand.begin_cast(spell.spell_name, stroke_of(cast), draw_time(spell) - (CHORD if spell.buttons & (spell.buttons - 1) != 0 else 0.0))
 	_refused = 0 if begun else _refused + 1
 	if not begun:
@@ -600,7 +684,7 @@ func stroke_of(cast: Dictionary) -> PackedVector2Array:
 			far += clampf(screen.position.x - drawn.position.x, 0.0, maxf(absf(far - near) - LEAST_LAID, 0.0))
 		_laid_to = far
 		_hopped = false
-		return _on_its_screen(brain.hand.bridge_stroke(spell.spell_name, Rect2(minf(near, far), whole.position.y, absf(far - near), whole.size.y)))  # (it may be drawn over the water: what it makes lies on what is below)
+		return brain.hand.fitted(brain.hand.bridge_stroke(spell.spell_name, Rect2(minf(near, far), whole.position.y, absf(far - near), whole.size.y)))  # (it may be drawn over the water: what it makes lies on what is below)
 	if cast.has("long"):
 		var foot: Vector2 = (cast["at"] as Vector2) + (cast["foot"] as Vector2)
 		return BrainStrokes.line(foot, foot + (cast["way"] as Vector2) * float(cast["long"]))
@@ -615,32 +699,17 @@ func stroke_of(cast: Dictionary) -> PackedVector2Array:
 			var most: float = spell.effect_of("carry").get("most", 0.0)
 			var far: float = cast["far"]
 			var line := BrainStrokes.line(middle, middle + (cast["way"] as Vector2) * (far * FULL_STROKE if far >= most - 1.0 else far))
-			return _on_its_screen(line) if spell.targeting == "directional" else line
+			return brain.hand.fitted(line) if spell.targeting == "directional" else line
 		"circle_push":
 			return brain.hand.push_stroke(middle, cast["way"])
-		"vine":
-			return BrainStrokes.offset(GestureTemplates.preview_points("vine"), Vector2(middle.x + 50.0 * VINE_SCALE, feet.y - 75.0 * VINE_SCALE), VINE_SCALE)
+		"vine":  # as tall as it likes to draw one, and no taller than there is screen over its feet to draw on (a view that sits low leaves less)
+			var picture := GestureTemplates.preview_points("vine")
+			var room: float = feet.y - wizard.eyes.rect().position.y - SCREEN_EDGE
+			var scale := minf(VINE_SCALE, room / (75.0 + GestureTemplates.bounds(picture).size.y * 0.5))  # (the picture is put down by its middle, 75 of its own units over the feet)
+			return BrainStrokes.offset(picture, Vector2(middle.x + 50.0 * scale, feet.y - 75.0 * scale), scale)
 		"feather":
 			return brain.hand.tend_stroke(spell.spell_name, Vector2.ZERO)
 	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), middle, 0.6)
-
-
-## A stroke that says only which way and how far, drawn where there is room for it on the screen.
-func _on_its_screen(stroke: PackedVector2Array) -> PackedVector2Array:
-	var box := GestureTemplates.bounds(stroke)
-	var screen: Rect2 = wizard.eyes.rect().grow(-SCREEN_EDGE)
-	var shift := Vector2.ZERO
-	for axis: int in 2:
-		if box.size[axis] > screen.size[axis]:
-			return stroke  # (there is no room for it anywhere)
-		if box.position[axis] < screen.position[axis]:
-			shift[axis] = screen.position[axis] - box.position[axis]
-		elif box.end[axis] > screen.end[axis]:
-			shift[axis] = screen.end[axis] - box.end[axis]
-	var out := PackedVector2Array()
-	for point in stroke:
-		out.append(point + shift)
-	return out
 
 
 ## The stroke of a spell that is to reach a point: along a line to it, out of the mouth toward it, or drawn over it, as the spell is aimed.
@@ -705,6 +774,8 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 	if not grounded:
 		_left = true
 	if _t > LEG_LONGEST:
+		if _leaping != 0:
+			_distrust_lately()
 		return _miss("the flight did not end")
 	var hold: Dictionary = leg.holds[0] if not leg.holds.is_empty() else {}
 	if hold.get("double", false) and _left and not grounded and wizard.air_jump_ready and wizard.velocity.y > -MovePlan.AT_THE_TOP:
@@ -713,7 +784,9 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 		wizard.pad.climb = true
 		_hung = _hung + delta if wizard.vine.hanging() and absf(wizard.global_position.y - _climb_y) < 0.5 and _t > 0.5 else 0.0
 		_climb_y = wizard.global_position.y
-		if _from_y - wizard.global_position.y >= float(hold["climb"]) - 4.0 or _hung > 0.3:  # (or it goes up no further)
+		var short: float = absf((leg.casts[0]["at"] as Vector2).x - wizard.global_position.x) if not leg.casts.is_empty() else 0.0
+		var over := short * HIGHER_WHEN_SHORT if short > ON_THE_SPOT else 0.0  # (its vine stands off from where it was thought of, so there is farther to drift: it climbs higher before it lets go)
+		if _from_y - wizard.global_position.y >= float(hold["climb"]) + over - 4.0 or _hung > 0.3:  # (or it goes up no further)
 			wizard.pad.climb = false
 			_climbed = true
 			_tell("lets go")
@@ -744,7 +817,7 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 		_waited = 0.0
 		if _casts == leg.casts.size() and leg.hangs:
 			return _done(leg)
-	if not leg.hangs and _left and grounded and _t > 0.1 and not _rising(leg):
+	if not leg.hangs and _left and grounded and _t > 0.1 and not _rising(leg) and wizard.velocity.y >= 0.0:  # (one still going up has only brushed a ledge)
 		return _down(leg)
 	if not _left and _t > 5.0:
 		return _miss("it never left the ground")
@@ -754,7 +827,7 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 	if hold.has("rise") and not _leans(hold):
 		return 0.0
 	if not leg.hangs and wizard.velocity.y > 0.0:  # coming down: it makes for the middle of where it means to land
-		var off := MoveMap.feet(leg.to).x - wizard.global_position.x
+		var off := _spot(leg.to) - wizard.global_position.x  # (in from a drop: an edge is rounded off, and what comes down on it slides back)
 		if off * dir < 0.0:
 			dir = signf(off) if absf(off) > 8.0 else 0.0
 	return dir * WizardBrain.WALK_SPEED
@@ -789,9 +862,21 @@ func _down(leg: MovePlan.Leg) -> float:
 	var here := _standing_on()
 	if here == WorldNav.NONE:
 		return _miss("it came down nowhere it knows")
+	if _leaping != 0 and (here.x - _from.x) * _leaping > 1 and not harms(here):
+		stop()  # it did not know where it would come down, and it has come down safe and farther on: it looks again from here
+		return 0.0
 	if absi(here.x - leg.to.x) > 1 or absi(here.y - leg.to.y) > 1:
+		_distrust(leg)
+		if _leaping != 0:  # the whole attempt came to nothing
+			_distrust_lately()
 		return _miss("it came down at %s and meant to at %s" % [here, leg.to])
 	return _done(leg)
+
+
+## The casts of a flight that went wrong are not trusted again.
+func _distrust(leg: MovePlan.Leg) -> void:
+	for cast: Dictionary in leg.casts:
+		failed[MovePlan.cast_key(cast)] = true
 
 
 func _done(leg: MovePlan.Leg) -> float:

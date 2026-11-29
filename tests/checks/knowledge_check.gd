@@ -2,7 +2,7 @@ extends Node
 
 ## Holds the AI wizards to what a person could know. A brain may read another wizard only through what a person sees: its eyes, what was cast in view, what it
 ## says over its head. It may not read a rival's strength, book or health, count who is left in the match, ask whether a rival is a person, or look at the
-## match's clock. This reads the brain's scripts and fails on any line that does. (A line that must break the rule, for a reason that is written beside it,
+## match's clock. It learns of obstacles and crossings only through BrainNotice, once seen. This reads the brain's scripts and fails on any line that does. (A line that must break the rule, for a reason that is written beside it,
 ## ends with `# knows:` and the reason.)
 ##
 ## Run from the project folder:  godot --headless --fixed-fps 60 --path . tests/checks/knowledge_check.tscn
@@ -24,10 +24,28 @@ const KNOWN := [
 ]
 
 
+## The only script that may read these.
+const DOOR := {"brain_notice.gd": [".closed_gates(", ".crossings("]}
+## Not the brain's own looking: eyes.gd is the eyes themselves, and room_scan.gd makes a room's list of obstacles (which the brain reads through BrainNotice).
+const NOT_THE_BRAIN := ["eyes.gd", "room_scan.gd"]
+## The groups each script may ask for, as "script:group".
+const ASKS := [
+	# held to what it can see, or its own, or what a person's screen tells them
+	"attack_value.gd:snails", "help_value.gd:snails", "brain_explore.gd:pages", "brain_explore.gd:field_portals", "brain_travel.gd:pages", "brain_travel.gd:air_pockets",
+	"brain_travel.gd:waters", "brain_travel.gd:exit_points", "brain_travel.gd:world", "brain_sight.gd:decoys", "brain_sight.gd:rocks", "brain_sight.gd:projectiles",
+	"brain_profile.gd:projectiles", "wizard_brain.gd:sentinels", "wizard_brain.gd:mobs", "wizard_brain.gd:pages", "wizard_brain.gd:vacuums", "wizard_brain.gd:darkness",
+	"wizard_brain.gd:world", "wizard_brain.gd:gate_source",
+	# NOT yet held to what it can see: take each off this list as it is fixed, and add none
+	"brain_combat.gd:danger", "brain_combat.gd:ponds", "brain_combat.gd:lily_pads", "brain_combat.gd:mobs", "brain_danger.gd:danger", "brain_danger.gd:shoals",
+	"brain_mend.gd:flares", "wizard_brain.gd:fires", "sky_brain.gd:thunderclouds", "sky_brain.gd:pages",
+]
+
+
 func _ready() -> void:
 	var failures := 0
 	var scanned := 0
 	var dir := DirAccess.open("res://scripts/brain")
+	var asking := RegEx.create_from_string("get_(?:first_node|nodes)_(?:in)_group\\(&?\"(\\w+)\"")
 	for file in dir.get_files():
 		if not file.ends_with(".gd"):
 			continue
@@ -36,8 +54,15 @@ func _ready() -> void:
 		for i in lines.size():
 			var line: String = lines[i]
 			var code := line.get_slice("#", 0) if not line.contains("# knows:") else ""
-			if file == "zz_tmp.gd":
-				print("LINE[", code, "]")
+			if not NOT_THE_BRAIN.has(file):
+				for found: RegExMatch in asking.search_all(code):
+					if not ASKS.has(file + ":" + found.get_string(1)):
+						failures += 1
+						print("FAIL %s:%d  asks the game for \"%s\": can a person see that? -- %s" % [file, i + 1, found.get_string(1), line.strip_edges()])
+			for needle: String in [".closed_gates(", ".crossings("]:
+				if code.contains(needle) and not DOOR.get(file, []).has(needle) and not NOT_THE_BRAIN.has(file) and not code.contains("notice" + needle):
+					failures += 1
+					print("FAIL %s:%d  obstacles are learned of only by seeing them (BrainNotice) -- %s" % [file, i + 1, line.strip_edges()])
 			var needles := FORBIDDEN.duplicate()
 			for who: String in WHO:
 				for fact: String in PRIVATE:

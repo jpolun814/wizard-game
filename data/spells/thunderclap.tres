@@ -8,10 +8,15 @@ spell_name = "Thunderclap"
 school = "Air"
 gesture = "thunderclap"
 cost = 35.0
-hold = 4.0
-share = 0.7
-warning = 0.3
 effect = "Set off a clap of thunder that throws back and dazes everything around you."
 effect_path = "res://scripts/spells/thunderclap.gd"
 applies = Array[String](["dazed"])
 sounds = {"rumble": "thunderclap__rumble", "thunder": "thunderclap__thunder"}
+strikes = {
+"by": "around",
+"half": 230.0,
+"states": {"dazed": 4.0},
+"throw": 336.0,
+"way": "away"
+}
+drawn = {"at": "self", "off": Vector2(0, -30), "size": 0.8}

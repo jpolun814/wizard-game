@@ -18,3 +18,13 @@ size_max = 2.0
 effect_path = "res://scripts/spells/hailstorm.gd"
 sounds = {"shatter": "hailstorm__shatter", "barrage": "hailstorm__barrage"}
 made_of = Array[String](["cloud"])
+strikes = {
+"by": "sky",
+"half": 100.0,
+"after": 0.5,
+"lasts": 4.5,
+"every": 0.5,
+"harm": 5.0,
+"hits_caster": true
+}
+drawn = {"at": "foe", "off": Vector2(20, -120), "size": 1.0}

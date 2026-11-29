@@ -12,5 +12,12 @@ cost = 30.0
 effect = "Swing a scythe."
 damage = "45 dmg"
 sounds = {"swing": "scythe__swing"}
-warning = 0.3
-reach = 170
+strikes = {
+"by": "front",
+"reach": 150.0,
+"half": 170.0,
+"harm": 45.0,
+"throw": 260.0,
+"way": "away"
+}
+drawn = {"at": "self", "off": Vector2(40, 0), "flip": true, "size": 0.8}

@@ -38,8 +38,15 @@ jobs:
           mv templates/* "$templates/"
           rm -rf godot.zip templates.tpz templates
 
+      - uses: ./.github/actions/wizard-art  # (before the import: the art it draws is among the assets)
+
       - name: Import the assets
         run: ./godot --headless --path . --import
+
+      - name: Check the drawn art matches the reference
+        run: |
+          ./godot --headless --path . tests/checks/parts_check.tscn 2>&1 | tee parts.txt
+          grep -q "parts_check: PASSED" parts.txt
 
       - name: Export the game
         run: |

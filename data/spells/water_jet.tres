@@ -18,3 +18,13 @@ applies = Array[String](["wet"])
 removes = Array[String](["burning"])
 sounds = {"jet": "water_jet__jet"}
 made_of = Array[String](["water"])
+strikes = {
+"by": "spray",
+"speed": 980.0,
+"reach": 380.0,
+"half": 30.0,
+"lasts": 1.4,
+"states": {"wet": 8.0},
+"throw": 760.0,
+"way": "away"
+}

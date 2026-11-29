@@ -54,9 +54,15 @@ func _ready() -> void:
 	var elapsed := 0.0
 	var next_report := 0.0
 	var last_word := ""
+	var was := wizard.global_position
+	var put_back := 0  # times the room has set it back (it was struck down, or fell in a pit): the room revives rather than kills, so a count of deaths does not say
 	while elapsed < seconds:
 		await get_tree().physics_frame
 		elapsed += 1.0 / 60.0
+		if wizard.global_position.distance_to(was) > 96.0 and wizard.global_position.x < was.x:
+			put_back += 1
+			print("PUT BACK %d at t=%.1f from column %.0f to %.0f" % [put_back, elapsed, was.x / 32.0, wizard.global_position.x / 32.0])
+		was = wizard.global_position
 		var word: String = wizard.brain.goal
 		if elapsed > 160.0 and word != last_word:
 			last_word = word
@@ -65,7 +71,7 @@ func _ready() -> void:
 			next_report += 10.0 if elapsed < 235.0 else 0.5
 			print("t=%3.0f column %.0f  stamina %.0f/%.0f  deaths %d  barrier %s smoke %s  goal %s" % [elapsed, wizard.global_position.x / 32.0, wizard.stamina, wizard.max_stamina, deaths, wizard.brain.knows("Barrier"), wizard.brain.knows("Smoke Screen"), wizard.brain.status()])
 		if wizard.global_position.x / 32.0 >= far:
-			print("PASS  reached the end at t=%.0f" % elapsed)
+			print("PASS  reached the end at t=%.0f, put back %d times" % [elapsed, put_back])
 			get_tree().quit(0)
 			return
 	for gate in room.closed_gates():
@@ -75,7 +81,6 @@ func _ready() -> void:
 	var begin: Vector2i = wizard.nav.nearest(Vector2i(floori(wizard.global_position.x / 32.0), floori((wizard.global_position.y - 1.0) / 32.0)), true)
 	print("start ", begin, " choose gate -> ", wizard.brain.travel.choose_gate(begin), " goal ", wizard.brain.goal, " tolls at start '", wizard.nav.toll_at(begin), "' pos ", wizard.global_position / 32.0)
 	print(wizard.nav.sketch(Vector2i(375, 5)))
-	print("AHEAD ", wizard.brain.gates.crossing_ahead().get("kind", "-"), " ", wizard.brain.gates.crossing_ahead().get("key", "-"), " bridged ", wizard.brain.gates.bridged, " cannot ", wizard.brain.gates.cannot, " cross_run ", wizard.brain.gates.cross_run, " drawing ", wizard.pen.active(), " react ", wizard.brain.react)
 	if wizard.brain.goal == "gate":
 		var entry: Dictionary = wizard.brain.gates.goal_gate
 		print("GATE ", entry["kind"], " target ", room.gate_target(entry["entry"]), " wizard ", wizard.center(), " spell ", wizard.brain.gates.clearing_spell(entry["kind"]))

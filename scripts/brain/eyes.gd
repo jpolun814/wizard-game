@@ -127,9 +127,9 @@ func lit(point: Vector2) -> bool:
 ## The lights that shine on any part of an area, each as [where, how far it reaches]: found once, for many points to be asked of (see lit_by).
 func lights_near(area: Rect2) -> Array:
 	var out: Array = []
-	for light: PointLight2D in _lights_now():
+	for light in _lights_now():  # (untyped: one may have gone since the list was made)
 		if is_instance_valid(light) and light.enabled and light.is_visible_in_tree() and light.texture != null:
-			var reach := light.texture_scale * float(light.texture.get_width()) * 0.5 * LIGHT_REACH
+			var reach: float = light.texture_scale * float(light.texture.get_width()) * 0.5 * LIGHT_REACH
 			if area.grow(reach).has_point(light.global_position):
 				out.append([light.global_position, reach])
 	return out

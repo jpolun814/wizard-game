@@ -13,3 +13,10 @@ effect = "Summon a snail that kills with a touch."
 damage = "Kills"
 applies = Array[String](["pursued"])
 sounds = {"summon": "immortal_snail__summon"}
+strikes = {
+"by": "creature",
+"speed": 50.0,
+"lasts": 120.0,
+"harm": 200.0
+}
+drawn = {"at": "foe", "size": 0.6}

@@ -17,3 +17,10 @@ size_max = 2.0
 applies = Array[String](["oiled"])
 sounds = {"fire": "oil_slick__fire", "mud": "oil_slick__mud"}
 made_of = Array[String](["oil"])
+strikes = {
+"by": "ground",
+"half": 140.0,
+"lasts": 60.0,
+"states": {"oiled": 10.0, "slipping": 2.0}
+}
+drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(-40, -40), "size": 1.0}

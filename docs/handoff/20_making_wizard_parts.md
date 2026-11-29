@@ -66,7 +66,7 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 | `tools/wizard_parts/make_test.py` | Composes the test character + a lineup from the sheets; writes the preview GIFs. |
 | `tools/wizard_parts/layered.lua` | Aseprite script: a one-layer-per-slot `.aseprite` of the test character. |
 | `art_source/parts_sheets/` | **The generator's output:** `<slot>/<variant>.png` sheets + `manifest.json` + `reference/` (the test character the game's check compares to). Ignored by Godot (`art_source/.gdignore`). |
-| `art/parts/` | What the game loads: the sheets packed by `tools/pack_parts.gd` into `<slot>/<variant>.parts`, plus a copy of `manifest.json`. |
+| `art/parts/` | What the game loads: for each sheet a trimmed texture atlas `<slot>/<variant>.png` and its `SpriteFrames` `<variant>.res`, plus copies of `manifest.json` and `tips.json`. |
 | `art_source/wizard_parts_preview/` | `gifs/` (one GIF per animation, `all_animations.gif`, `lineup_mix_and_match.gif`, `spell_colors.gif`) and `test_character/` (config, composed sheet, layered `.aseprite`). |
 | `scripts/wizard/parts_look.gd`, `part_frames.gd`, `scripts/fx/magic_ramp.gdshader`, `tests/checks/parts_check.gd` | The game side (chapter 19). |
 | `art/chars/wizard/` | The sample wizard: the style reference. Look, don't copy. |
@@ -84,16 +84,17 @@ for them: it drops the script's own folder from the import path. Pillow prints `
 **The one command:**
 
 ```
-python tools/wizard_parts/rebuild_all.py              # everything, ~2.5 minutes
-python tools/wizard_parts/rebuild_all.py hat weapon   # redraw + repack only those slots (the rest still runs)
+python tools/wizard_parts/rebuild_all.py              # what changed: about 20 minutes for a few new animations; everything (about 40) if parts.py or rig.py changed. Run it in the background
+python tools/wizard_parts/rebuild_all.py hat weapon   # redraw and remake only those slots (the rest still runs)
                                                        # flags: --no-pack --no-aseprite --no-check
 ```
 
 It does, in order (each step's command is printed):
 1. `build.py` draws the sheets into `art_source/parts_sheets/` and writes `manifest.json` (multiprocess, ~1 minute).
-2. On a full build, deletes sheets and packed files of variants that no longer exist.
-3. Copies `manifest.json` to `art/parts/manifest.json` (the game reads that copy; `pack_parts.gd` doesn't copy it).
-4. `tools/pack_parts.gd` (Godot headless) packs the sheets into `art/parts/*.parts`.
+2. On a full build, deletes the files of variants that no longer exist.
+3. Copies `manifest.json` and `tips.json` to `art/parts/` (the game reads those copies).
+4. `atlas.py` packs each changed sheet into a trimmed atlas and writes its frame table (`<variant>.json` beside the sheet); `godot --import` takes the atlases in;
+   `tools/make_part_frames.gd` saves each as a `SpriteFrames` (about 6 minutes for everything).
 5. `make_test.py` composes the test character and the lineup **from the sheets** and writes the GIFs.
 6. Copies the test character's sheet + config to `art_source/parts_sheets/reference/` (the game's check compares pixel for pixel).
 7. `layered.lua` (Aseprite) writes `test_character.aseprite`, one layer per slot, every animation tagged.
@@ -327,6 +328,22 @@ Worked example: a looping "meditate" animation (kneeling, staff across the knees
 - Overlapping action: let the coat (`sway`), beard (`beard`) and hat tip (`hat_tip`) lag the body by a phase
   (`sin(t - 0.6)`).
 - Keep the staff off the face: watch `hand` and `ang` so the shaft doesn't cross the head.
+
+---
+
+### 7.1 A weapon's own animation
+
+One file per weapon in `tools/wizard_parts/weapon_anims/` (see `tarot_fan.py`), listed in that folder's `__init__.py`. Name the rows `lift_<weapon>`,
+`draw_<weapon>`, `release_<weapon>`: the game finds them by name. Copy code from another weapon's file; never import it (owner: each weapon owns its own).
+Frame 1 of the release is where a shot leaves from. Update the count in `parts_check.gd`.
+
+---
+
+### 7.2 What is in the repository
+
+`art/parts`, `art_source/parts_sheets` (all but `reference/`) and the preview GIFs and test character are **not committed**: `rebuild_all.py` makes them
+(2026-11-28). The pipeline draws `art/parts` itself (`.github/actions/wizard-art`) and runs `parts_check` against the committed `reference/`. So after changing
+how a wizard looks, run `rebuild_all.py` and **commit the refreshed `reference/`** with the code, or the pipeline's build fails.
 
 ---
 

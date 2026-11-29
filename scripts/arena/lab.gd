@@ -177,6 +177,8 @@ func closed_gates() -> Array[Dictionary]:
 	if _scan == null:
 		return out
 	for gate in _scan.gates:
+		if WorldGates.is_cleared(gate):
+			continue
 		out.append({"kind": gate["kind"], "outside": gate["outside"], "target": gate_target(gate), "entry": gate})
 	return out
 
@@ -199,8 +201,6 @@ func gate_target(entry: Dictionary) -> Vector2:
 						point = ground + Vector2(0.0, -17.0)
 			elif node is GasBank:
 				point = node.box.get_center()
-			elif node is Mob:
-				point = node.center()
 			var apart: float = absf(point.x - float(entry["outside"].x) * ArenaGen.TILE)
 			if apart < near:
 				near = apart

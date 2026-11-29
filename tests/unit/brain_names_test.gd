@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## the spell names quoted in scripts/brain. The count may only go down: when you take some out, lower MOST to what the test says. Never raise it: a new spell, or a new
 ## trick, is put in the spell's data and a rule that reads it.
 
-const MOST := 552
+const MOST := 83
 
 
 ## Every quoted spell name in the code of one script (what follows a # is not code).

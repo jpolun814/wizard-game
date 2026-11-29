@@ -111,7 +111,7 @@ func _check_set() -> void:
 	var worn := {}  # what each of the sixteen wears: the parts it is made of
 	for wizard in _intro._wizards + _intro._extras:
 		var sprite: AnimatedSprite2D = wizard.get_child(0)
-		worn[sprite.sprite_frames.get_meta("look", "")] = true
+		worn[(sprite as PartsSprite).look_worn()] = true
 	_verdict(worn.size() == 16 and not worn.has(""), "no two of the sixteen are made alike, and every one is made of parts (%d different)" % worn.size())
 	var glows := 0
 	for wizard in _intro._wizards + _intro._extras:

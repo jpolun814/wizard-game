@@ -103,3 +103,59 @@ static func button_name(mask: int) -> String:
 	if mask & RIGHT:
 		names.append("Right")
 	return " + ".join(names)
+
+
+## The spells that strike down a kind of thing in a wizard's way, and those that keep a watcher's shots off: each spell says so itself (`Spell.clears`, `covers`).
+static func that_clear(kind: String) -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].clears.has(kind))
+
+
+static func that_cover() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].covers != "")
+
+
+## The spells that do something to a body used against, as their data says (`Spell.strikes`).
+static func that_strike() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].strikes.is_empty())
+
+
+## The spells cast for one's own sake, as their data says (`Spell.helps`).
+static func that_help() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].helps.is_empty())
+
+
+## What answers a shot or a rival too close, found from what the spells do (`Spell.parts`): one that turns what flies along its way, one that puts up a shield, one that carries
+## the caster off, one that drives the caster up, one that lets the caster fall slowly.
+static func that_turn_shots() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return not Spell.among(SPELLS[n].parts.filter(func(p: Dictionary) -> bool: return p.get("shape", "") == "along"), "turn").is_empty())
+
+
+static func that_shield() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].covers == "shield")
+
+
+static func that_carry() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].effect_of("carry").is_empty())
+
+
+static func that_lift_caster() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool:
+		var drive: Dictionary = SPELLS[n].effect_of("drive")
+		return drive.get("way", "") == "up" and drive.get("where", "") == "self")
+
+
+static func that_slow_a_fall() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].effect_of("state").get("state", "") == "featherlight")
+
+
+## How a rival sees an attack come, by how it reaches one: "straight" along a line at them, "above" from over their head, "near" only from close by.
+const COMES := {"straight": ["shot", "lob", "roll", "ray"], "above": ["sky", "roof"], "near": ["front", "around", "spray"]}
+
+
+static func that_come(way: String) -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].strikes.get("by", "") in COMES[way])
+
+
+## The attacks a Barrier turns away: what is thrown.
+static func that_are_thrown() -> Array:
+	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].strikes.get("by", "") in ["shot", "lob"])

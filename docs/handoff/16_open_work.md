@@ -7,15 +7,14 @@ is in git. Any player-facing line follows section 0 of `CLAUDE.md`, and no new s
 
 The next AI work is laid out step by step in `docs/handoff/22_ai_testing_plan.md` (Phase 0: make the measuring trustworthy; Phase 1: find which part of the numbers-based spell choice made the AI worse in the one royale test; Phase 2: improvements borrowed from other games; Phase 3: guards against slipping back). Start at its section 0.
 
-## AI movement: what is left of the plan (2026-11-27)
+## AI movement: what is left (2026-11-27)
 
-Stages 0 to 6 of `23_movement_planning.md` are built (section 15 is the latest). Left:
+The plan of `23_movement_planning.md` is built (sections 15 and 16). Left:
 
-1. Fleeing and dodging still use their own reflexes (`BrainCombat`'s escape and the answers to shots), not the planner.
-2. `WizardBrain.CLEARS` and `COVERS` still name spells. `brain_names_test` holds the count of quoted spell names (552); it may only fall.
-3. Measure the chase again with a longer `python tools/ai_trial.py quad` run against the old brain: the first was undecided.
-4. A wizard with no way over a lava pit can walk into it (`cross_check`, seed 140, `kind=chasm`, no spells).
-5. Seen in the measurements: castle stands at stairs, a wizard held by a mob without answering.
+1. A few things are still chosen by name in the brain: chants (which to say, and when), the ways over gates and chasms, standing under a roof, and the spam test opponent. `brain_names_test` holds the count of quoted spell names (83); it may only fall.
+1a. Attacks, self-help spells and the answers to a shot or a rival too close are valued from what they do (chapter 23, sections 17 and 18). The figures about bodies and fights at the top of `AttackValue` and `HelpValue` are judgments not yet tuned against matches. Great Oak is not weighed (it harms nobody until something knocks it down). Falls do no damage, yet the AI still shoves rivals off ledges: the owner is to say whether it should.
+2. Seen in the measurements: castle stands at stairs, a wizard held by a mob without answering.
+3. With Rocket Jump, a cornered wizard has usually spent it already on the old get-away reflex, and comes down where it may not want to.
 
 ## Waiting on the owner
 
@@ -25,7 +24,7 @@ Stages 0 to 6 of `23_movement_planning.md` are built (section 15 is the latest).
 
 - **`test_world` (full set):** on seeds 7, 15 and 23 the rooms next to the start of a 1200-wide world with halls cannot be reached. It fails the same way at the start of
   2026-11-12, before that day's work; not looked into.
-- **`tutorial_ai_check` (a long run by hand, in neither set):** the AI wizard now puts the giant to sleep and goes on (a gate it had already cleared was chosen again and again), but stops at the first pond of piranhas, column 22. It stands at the edge with a Frost Bridge cast and does not cross; the likely cause is `BrainDanger.in_shoal` still seeing the bridged water as bitten, so `follow_route` waits. It takes about 1100 seconds of the match to run the tutorial through, which is why it is not in a set.
+- **`tutorial_ai_check` (a long run by hand, in neither set):** the AI wizard now finishes the tutorial in 4 of 5 seeds, 362 to 380 s (chapter 23, section 19). Open: the brick wall in seed 2; the giant, the second pit and the one-blow stretch put it back in most runs; it does not learn from being put back; it is handed the whole room's layout.
 - **`brain_spells_check`, by the dice** (2026-11-16): a brain's dice are now drawn from the global ones (`WizardBrain`: `rng.seed = randi()`), so `-- dice=N` brings a failure back
   exactly. Hunter's Mark (the rival was put over a gap and fell out of the world) and Mirage (the real page it needs was out of its sight) failed because of the scenes, and are fixed.
   Not fixed: Push (about half the dice), Tornado and Spore Puff (now and then) never get up to the rival's ledge, or never cast, in the 60 seconds. The wizard is in fight
@@ -77,3 +76,5 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
 - **`spark` has lost its electric snap** (it is thunder alone now, since the synthesized crack was taken out); listen to it, and if it is flat find a CC0 recording of a crackle.
 - **Unverified by ear:** all the NOX sounds (the four voices, the footsteps for each ground, the camp fire, the waterfall for the Water Jet and the Geyser, the drone for Raise Dead, the cloth for pages) were chosen by analysis; the quiet ones (`cast_fire`, `fire_hit`, `gravity`, `summon`) were raised by ear-less guess.
 - **Old art not yet removed:** `art/chars/` still holds the seven retired looks (`bone_wizard`, `pyre_wizard`, `dark_wizard`, `fire_wizard`, `wanderer`, `lightning_mage`, `wizard` and their recolors, 5.8 MB), and `scripts/wizard/wizard_look.gd`, `pixel_art.gd` and `look_palettes.gd` still name them; retiring them is a job of its own.
+
+- **The gauntlet (chapter 23, section 20):** the owner is to run it; `tools/gauntlet_report.py` sets the runs side by side. The first runs' faults are mended (chapter 23, section 21; the owner asked). Mend general faults, never the course or the AI for the course's sake. Wanted later: more courses ("various difficult scenarios").

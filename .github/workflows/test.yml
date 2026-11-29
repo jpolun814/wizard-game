@@ -35,6 +35,8 @@ jobs:
       - name: Python packages for the static checks
         run: pip install --isolated numpy soundfile pillow
 
+      - uses: ./.github/actions/wizard-art  # (before the import: the art it draws is among the assets)
+
       - name: Import the assets
         run: ./godot --headless --path . --import
 

@@ -21,6 +21,7 @@ var _low := ""          # an animation played once only where nothing else is go
 var _low_left := 0.0
 var _held := ""         # an animation kept up while a spell lasts (a breath, a beam): drawing the next spell ends it
 var _held_left := 0.0
+var _drawing_for := 0.0  # how long the spell now being drawn has been drawn
 var _pull_left := 0.0
 var _knock_left := 0.0
 var _knock_air := 0.0   # how long the wizard has been in the air from a shove
@@ -44,6 +45,16 @@ func _init(owner_wizard: Wizard) -> void:
 static func length_of(anim: String) -> float:
 	var spec: Dictionary = PartFrames.manifest()["animations"].get(anim, {})
 	return float(spec["count"]) / float(spec["fps"]) if not spec.is_empty() else 0.3
+
+
+## The animation this wizard's weapon plays for "lift", "draw" or "release" (see PartFrames.weapon_anim).
+func weapon_anim(kind: String) -> String:
+	return PartFrames.weapon_anim(PartsLook.option_of(wizard.look, "weapon"), kind)
+
+
+## A punch: the weapon is put away for it. Drawing a spell takes over from it.
+func punch() -> void:
+	play_once("punch", 0.0, true)
 
 
 ## Plays an animation once, in front of the body's ordinary ones (all but a hit, and a fall into death or a block of ice).
@@ -76,6 +87,8 @@ func cast(spell: String, toward := 0.0) -> void:
 		wizard._releasing = 0.0
 		restart = true
 		return
+	if anim == "release":
+		anim = weapon_anim("release")  # (a spell with a casting style of its own keeps it, whatever is held)
 	play_once(anim, minf(length_of(anim), 0.5), true)
 
 
@@ -99,6 +112,7 @@ func shoved(impulse: Vector2) -> void:
 ## The state of the body this frame (call it once a frame before pick).
 func tick(delta: float) -> void:
 	var w := wizard
+	_drawing_for = _drawing_for + delta if w.casting else 0.0
 	_shot_left = maxf(_shot_left - delta, 0.0)
 	_low_left = maxf(_low_left - delta, 0.0)
 	_held_left = maxf(_held_left - delta, 0.0)
@@ -157,9 +171,12 @@ func pick(delta: float) -> String:
 		return _shot
 	if w.casting:
 		_held_left = 0.0
-		return "cast"
+		var lift := weapon_anim("lift")
+		if lift != "" and _drawing_for < length_of(lift):
+			return lift
+		return weapon_anim("draw")
 	if w._releasing > 0.0:
-		return "release"
+		return weapon_anim("release")
 	if _held_left > 0.0:
 		return _held
 	if w.lungs.smothered or (w.lungs.submerged() and w.lungs.air <= 0.0 and w.deep_breath_time <= 0.0):

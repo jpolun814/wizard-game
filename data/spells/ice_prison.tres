@@ -9,9 +9,6 @@ school = "Water"
 gesture = "circle"
 targeting = "shape"
 cost = 14.0
-hold = 4.0
-share = 1.0
-warning = 0.4
 effect = "Freeze things in a block of solid ice."
 size_from = 7
 size_unit = 4900.0
@@ -20,3 +17,11 @@ size_max = 2.5
 applies = Array[String](["frozen"])
 sounds = {"ice": "ice_prison__ice", "shatter": "ice_prison__shatter"}
 made_of = Array[String](["ice"])
+strikes = {
+"by": "spot",
+"half": 60.0,
+"after": 0.05,
+"states": {"frozen": 4.0},
+"sight": true
+}
+drawn = {"at": "foe", "lead": [0.6, 0.0], "size": 0.8}

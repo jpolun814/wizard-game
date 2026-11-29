@@ -5,6 +5,7 @@ extends AnimatedSprite2D
 ## shader (magic_ramp.gdshader) turns them into the colors of a spell, so the player does not choose the color: the spell does. It is a sprite of its own, laid over
 ## the body's, and it keeps whatever animation and frame the body is on (the moment they change: a frame behind and the gem leaves the staff).
 
+var weapon := ""  # whose magic it shows
 var _body: AnimatedSprite2D
 var _ramp := Color(-1.0, 0.0, 0.0)
 
@@ -19,11 +20,12 @@ func _init() -> void:
 
 
 ## Lays this layer over a body, showing the magic of a weapon.
-func attach(body: AnimatedSprite2D, weapon: String) -> void:
+func attach(body: AnimatedSprite2D, of_weapon: String) -> void:
 	if _body != body:
 		_body = body
 		body.frame_changed.connect(_follow)
 		body.animation_changed.connect(_follow)
+	weapon = of_weapon
 	sprite_frames = PartFrames.magic(weapon)
 	offset = body.offset
 	scale = Vector2.ONE if get_parent() == body else body.scale  # (a child already takes its parent's scale)
@@ -39,7 +41,7 @@ func _follow() -> void:
 	if not visible or _body == null:
 		return
 	var anim := _body.animation
-	if not PartFrames.ensure(sprite_frames, anim):
+	if not sprite_frames.has_animation(anim):
 		return
 	animation = anim
 	set_frame_and_progress(_body.frame, _body.frame_progress)
@@ -62,9 +64,10 @@ func paint(color: Color) -> void:
 func mirror(body: AnimatedSprite2D) -> void:
 	flip_h = body.flip_h
 	position = Vector2.ZERO if get_parent() == body else body.position
-	modulate = Color(1.0, 1.0, 1.0, body.modulate.a)
+	var alpha := (body as PartsSprite).tinted().a if body is PartsSprite else body.modulate.a
+	modulate = Color(1.0, 1.0, 1.0, alpha)
 
 
-## The part of the picture from the top that shows (see the shader): all of it, or cut off at the waist while the wizard is stuck in the ground.
-func set_keep(amount: float) -> void:
-	(material as ShaderMaterial).set_shader_parameter("keep", amount)
+## Draws nothing lower than this (see the shader's cut): the wizard is stuck in the ground.
+func set_cut(height: float) -> void:
+	(material as ShaderMaterial).set_shader_parameter("cut", height)

@@ -9,9 +9,6 @@ school = "Water"
 gesture = "snowfall"
 targeting = "shape"
 cost = 20.0
-hold = 4.0
-share = 0.5
-warning = 1.0
 effect = "Cast a powerful snowstorm that slows people down."
 size_from = 3
 size_unit = 100.0
@@ -20,3 +17,13 @@ size_max = 4.0
 applies = Array[String](["frozen", "slowed"])
 sounds = {"wind": "blizzard__wind"}
 made_of = Array[String](["cloud", "water"])
+strikes = {
+"by": "sky",
+"half": 100.0,
+"after": 0.5,
+"lasts": 20.0,
+"states": {"slowed": 2.0},
+"freezes_after": 5.0,
+"hits_caster": true
+}
+drawn = {"at": "foe", "off": Vector2(-30, -70), "size": 0.8}

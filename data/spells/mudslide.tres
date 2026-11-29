@@ -9,9 +9,6 @@ school = "Earth"
 gesture = "wave"
 targeting = "shape"
 cost = 36.0
-hold = 3.0
-share = 0.5
-warning = 0.2
 effect = "Turn the ground into sticky mud."
 size_from = 3
 size_unit = 140.0
@@ -19,3 +16,11 @@ size_min = 0.5
 size_max = 1.7
 applies = Array[String](["slowed"])
 sounds = {"mud": "mudslide__mud"}
+strikes = {
+"by": "ground",
+"half": 100.0,
+"lasts": 30.0,
+"states": {"mired": 2.0},
+"hits_caster": true
+}
+drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, -60), "size": 1.0}

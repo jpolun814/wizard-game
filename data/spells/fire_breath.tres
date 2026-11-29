@@ -16,8 +16,17 @@ size_min = 0.7
 size_max = 1.4
 applies = Array[String](["burning"])
 sounds = {"breath": "fire_breath__breath"}
-speed = 430
 span = 1.1
-reach = 230
 made_of = Array[String](["fire"])
 parts = Array[Dictionary]([{"where": "spray", "reach": 200.0, "does": [{"do": "touch"}]}])
+clears = Array[String](["brambles", "gas", "ice", "creature"])
+strike_reach = 5
+strikes = {
+"by": "spray",
+"speed": 430.0,
+"reach": 250.0,
+"half": 60.0,
+"lasts": 1.1,
+"every": 0.2,
+"harm": 3.0
+}

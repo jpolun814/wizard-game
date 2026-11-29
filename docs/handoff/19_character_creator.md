@@ -31,16 +31,20 @@ weapons staff_skull, staff_moon, staff_root, staff_lantern, crook, book, orb_han
 
 Done and in the game. What differs from the plan below:
 
-- **The sheets are not in `art/`.** The 203 sheets (6.4 GB if unpacked) are in `art_source/parts_sheets/` (not imported). `tools/pack_parts.gd` packs each into `art/parts/<slot>/<variant>.parts`
-  (one zstd strip per animation; 5 MB for all). Rerun it (`godot --headless --path . -s tools/pack_parts.gd`) after changing the sheets. Export presets include `art/parts/*`.
-- **Code:** `PartsLook` (the look string and its validation), `PartFrames` (stacks the layers one animation at a time, caches by weak reference, `warm_next` fills in the rest for the
-  person's own wizard), `MagicLayer` (the gem and effects, shader `magic_ramp.gdshader` with a `keep` cut), `WizardPose` (which of the 48 animations: the first rule that holds wins),
+- **The sheets are not in `art/`, and the game does not read them** (owner, 2026-11-28: standard formats only; the custom `.parts` files are gone). For each of the 3174 sheets there is
+  `art/parts/<slot>/<variant>.png`, a trimmed texture atlas (identical frames kept once), imported by Godot without mipmaps, and `<variant>.res`, a `SpriteFrames` of `AtlasTexture`s whose
+  margin puts each picture back in its place in the 254 x 138 frame. `tools/wizard_parts/atlas.py` makes the atlases and their frame tables (Aseprite "JSON hash", beside the sheets),
+  `tools/make_part_frames.gd` the resources. Export presets include `art/parts/*.json` (manifest and tips); the resources and textures go in as assets.
+- **Code:** `PartsLook` (the look string and its validation), `PartFrames` (finds and loads each part's frames), `PartsSprite` (the body: it keeps the animation and frame, and its
+  parts are sprites stacked in a `CanvasGroup` that keep the same ones; fade and color it with `tint()`, give it a material with `shade()`, never `modulate`/`material`),
+  `MagicLayer` (the gem and effects, shader `magic_ramp.gdshader`), `WizardPose` (which of the 58 animations: the first rule that holds wins),
   `CastStyles` (spell -> casting animation; `throw` is only Pebble and Barbs, owner 2026-11-17, and Icicles is `cast_sky`; Ignite, Frostbolt and Flaming Sphere use `release`), `Wizard.look_dir` (a visual facing for pulls and shoves, synced), `WizardLook.dress_sprite` (cut-scenes, decoys, menu).
 - **The seven found figures are gone from play** (`WizardLook.LOOKS` and the art stay in the files; `WizardLook.is_look` accepts only parts looks; an old saved look is ignored). Palettes are unused.
   Looks of brains come from `Net.rival_look` (seeded by `MatchState.seed_base` and the seat). The first seat starts as `PartsLook.DEFAULT_LOOK`.
 - **Feet:** the art's boots are one row above the bottom of the frame, so `PartFrames.OFFSET` is -68, not -69.
-- **Cost:** about 130 ms to make a new look's common animations, 7 to 14 ms for one more; about 250 MB of textures for eight wizards in a match (one made whole).
-- **Checks:** `parts_check` (files, options, pixel match with the art's reference, look strings, all 48 animations), `pose_check` (the state -> animation table, the magic keeping to the body).
+- **Cost (2026-11-28):** nothing is composed at run time. Eight different looks load in about 0.8 s (shared parts once) and their atlases take about 50 MB of texture memory; drawing eight wizards of 22 layers took 0.63 ms a frame on the owner's machine (0.45 ms as one picture each).
+- **Shaders on a wizard measure places from the sprite's own middle (`VERTEX`), never by `UV`:** a part's picture is a piece of an atlas.
+- **Checks:** `parts_check` (files, options, pixel match with the art's reference, look strings, all 58 animations), `pose_check` (the state -> animation table, the magic keeping to the body).
   Pictures: `tests/looks/parts_look.tscn -- out=DIR scenario=lineup|anims|magic|memory` and `parts_game_look.tscn`.
 - **Animations never played:** `inhale` (nothing to time it with before Fire Breath/Spore Puff) and `sucked_in` (nothing in the game consumes a wizard). Cast styles are in `CastStyles`.
 
@@ -52,7 +56,7 @@ Done and in the game. What differs from the plan below:
 **From:** the art session that made the parts. Everything it made now lives in this repo; **how to make or change parts
 and animations is chapter 20** (`docs/handoff/20_making_wizard_parts.md`).
 **Status (2026-11-17):** the art is finished. The integration below was begun (`scripts/wizard/parts_look.gd`,
-`scripts/wizard/part_frames.gd`, `tools/pack_parts.gd`, `art/parts/`, `tests/checks/parts_check.gd`); read the code for what
+`scripts/wizard/part_frames.gd`, `art/parts/`, `tests/checks/parts_check.gd`); read the code for what
 is done. Follow the game's own `CLAUDE.md` first (wording rules, testing, network play); where this file and the game's docs
 disagree, the game's docs win, and tell the owner.
 
@@ -87,8 +91,8 @@ Suggested: copy this file into the game as `docs/handoff/19_character_creator.md
 
 | Path | What it is |
 |---|---|
-| `art_source/parts_sheets/<slot>/<variant>.png` (packed for the game into `art/parts/<slot>/<variant>.parts` by `tools/pack_parts.gd`) | **The parts library**: 203 sprite sheets, ~12 MB. One sheet per variant of each body slot. |
-| `art_source/parts_sheets/manifest.json` (copied to `art/parts/manifest.json`) | **Everything the game needs to read**: frame size, sheet layout, all 48 animations (start/count/fps/loop), the options, the slots in draw order with their dependencies and existing variants, and the magic-layer key grays. Treat it as the source of truth. |
+| `art_source/parts_sheets/<slot>/<variant>.png` (made into the game's atlases and `SpriteFrames` in `art/parts/` by `atlas.py` and `tools/make_part_frames.gd`) | **The parts library**: 203 sprite sheets, ~12 MB. One sheet per variant of each body slot. |
+| `art_source/parts_sheets/manifest.json` (copied to `art/parts/manifest.json`) | **Everything the game needs to read**: frame size, sheet layout, all 58 animations (start/count/fps/loop), the options, the slots in draw order with their dependencies and existing variants, and the magic-layer key grays. Treat it as the source of truth. |
 | `scripts/fx/magic_ramp.gdshader` | Canvas shader that maps the magic layer's key grays to a spell's 4 colors. |
 | `art_source/wizard_parts_preview/gifs/*.gif` | One GIF per animation for a test character (magic shown in Fire), `all_animations.gif`, `lineup_mix_and_match.gif` (six different characters from the same parts, each in a different school color), `spell_colors.gif` (the 7 schools). **Use these to check your in-game result looks the same.** |
 | `art_source/wizard_parts_preview/test_character/` (its sheet + config also in `art_source/parts_sheets/reference/`) | The test character's config (`test_character.json`), its composed sheet, a layered `test_character.aseprite` (one layer per slot, all animations tagged), and the six lineup configs. |
@@ -109,7 +113,7 @@ proportions, shading approach) was matched to `art/chars/wizard`. No license str
 - Every frame is **254 x 138 px**, exactly like `art/chars/wizard`. The figure faces **right**. The **feet are on the
   bottom row**, centred at **x = 127**. So the existing `PixelArt.CHARACTERS["wizard"]` entry (size and body box) and
   `_sprite.offset = Vector2(0, -138 * 0.5)` are already right.
-- Each sheet holds **all 236 frames** of all 48 animations in a fixed order, left to right, top to bottom, **9 columns**
+- Each sheet holds **all 236 frames** of all 58 animations in a fixed order, left to right, top to bottom, **9 columns**
   (sheet = 2286 x 3726 px, 27 rows). Frame `k` is at `x = (k % 9) * 254`, `y = (k / 9) * 138`.
 - `manifest.json -> animations[name] = {start, count, fps, loop}` says where each animation's frames are.
 - **Every sheet of every slot is frame-aligned:** frame `k` of the torso sheet lines up with frame `k` of the hat sheet,
@@ -210,7 +214,7 @@ The `magic` sheet is kept **separate** (its own sprite), because it changes colo
 
 ### 4.1 Put the files in the project
 
-- (Done.) The sheets are in `art_source/parts_sheets/` and packed into `res://art/parts/` by `tools/pack_parts.gd`;
+- (Done.) The sheets are in `art_source/parts_sheets/` and made into `res://art/parts/` by `atlas.py` and `tools/make_part_frames.gd`;
   the shader is `res://scripts/fx/magic_ramp.gdshader`. `python tools/wizard_parts/rebuild_all.py` redoes all of it.
 - **Import settings for the sheets:** they are read as images to blend, not drawn directly, so import them **lossless**,
   **no mipmaps**, not VRAM-compressed (compression would break the exact key grays of `magic`). Check the `.import` files
@@ -435,7 +439,13 @@ It saves to `GameSettings` and tells everyone (`Net`). Keep that flow; change wh
 
 ## 7. The animations
 
-### 7.1 The 48 animations (all in every parts look)
+### 7.1 The 58 animations (all in every parts look)
+
+**The punch and the weapons' own casting (2026-11-28).** `punch` (4 frames, 18 fps, once) is the same for everyone: the weapon is put away for it
+(`Wizard.show_punch`). A weapon may also have its own animations, `lift_<weapon>` (once, as drawing begins), `draw_<weapon>` (loop, in place of `cast`) and
+`release_<weapon>` (in place of `release`; a spell with a casting style of its own keeps that style: owner). They are found by name (`PartFrames.weapon_anim`),
+with no table. **Each weapon owns its own code**, one file in `tools/wizard_parts/weapon_anims/`; where two weapons move alike the code is copied, never shared
+(owner). So far `tarot_fan`, `athame`, `rapier` and `lightsaber` have their own; every other weapon plays `cast` and `release`.
 
 Frames, fps, loop. Facing right. **Directions:** `pulled` / `sucked_in` are drawn with the pull coming **from the front**,
 so face the sprite toward the source (black hole, Thorn Whip's caster). `knockback` throws the wizard **backward**, so

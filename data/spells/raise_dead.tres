@@ -11,3 +11,11 @@ targeting = "positional"
 cost = 37.0
 effect = "Summon an undead servant."
 sounds = {"rise": "raise_dead__rise"}
+strikes = {
+"by": "creature",
+"speed": 150.0,
+"lasts": 20.0,
+"every": 1.5,
+"harm": 8.0
+}
+drawn = {"at": "ground", "off": Vector2(70, -40), "flip": true, "size": 0.8}

@@ -11,3 +11,5 @@ cost = 14.0
 effect = "Conjure colorful lights that dance around you."
 sounds = {"twinkle": "dancing_lights__twinkle"}
 made_of = Array[String](["light"])
+drawn = {"at": "self", "off": Vector2(0, -40), "size": 0.9}
+helps = {"light": 25.0, "follows": true, "draw": 1.1, "rest": 40.0}

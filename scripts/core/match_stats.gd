@@ -107,7 +107,7 @@ static func owner_of(thing: Variant) -> Wizard:
 	if thing is Mob:
 		return owner_of((thing as Mob).master)
 	var caster = thing.get("caster")
-	if caster != null and caster is Node:
+	if is_instance_valid(caster) and caster is Node:
 		return owner_of(caster)
 	if thing.has_meta("caster"):
 		return owner_of(thing.get_meta("caster"))

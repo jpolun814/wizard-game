@@ -16,3 +16,5 @@ removes = Array[String](["burning"])
 sounds = {"geyser": "geyser__geyser", "ice": "geyser__ice", "whoosh": "geyser__whoosh", "wind": "geyser__wind"}
 parts = Array[Dictionary]([{"where": "place", "needs": "ground", "wide": 46.0, "high": 190.0, "after": 0.7, "for": 1.0, "again": 3.0, "does": [{"do": "throw", "way": "up", "speed": 1000.0, "creatures": 820.0, "every": 0.35}]}])
 made_of = Array[String](["water"])
+drawn = {"at": "feet", "off": Vector2(0, -24), "size": 0.6}
+strikes = {"by": "ground", "half": 31.0, "after": 0.7, "throw": 1000.0, "way": "up", "harm": 1.0, "states": {"wet": 8.0}}

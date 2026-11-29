@@ -8,9 +8,14 @@ spell_name = "Silence"
 school = "Shadow"
 gesture = "silence"
 cost = 40.0
-hold = 12.0
-share = 0.5
-warning = 0.3
 effect = "Block magic from being cast in the area."
 applies = Array[String](["silenced"])
 sounds = {"dark_whoosh": "silence__dark_whoosh"}
+strikes = {
+"by": "spot",
+"half": 200.0,
+"lasts": 12.0,
+"states": {"silenced": 12.0},
+"hits_caster": true
+}
+drawn = {"at": "foe", "size": 0.6}

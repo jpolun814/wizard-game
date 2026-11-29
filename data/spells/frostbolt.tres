@@ -14,5 +14,14 @@ damage = "10 dmg"
 effect_path = "res://scripts/spells/ice_spear.gd"
 applies = Array[String](["slowed"])
 sounds = {"cast": "frostbolt__cast", "shatter": "frostbolt__shatter", "turned": "frostbolt__turned"}
-speed = 600
 made_of = Array[String](["ice", "shot"])
+clears = Array[String](["creature"])
+strike_reach = 12
+strikes = {
+"by": "shot",
+"speed": 600.0,
+"reach": 1100.0,
+"half": 12.0,
+"harm": 10.0,
+"states": {"slowed": 2.0}
+}

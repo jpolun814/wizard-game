@@ -46,7 +46,7 @@ func _ready() -> void:
 	print("seed %d has %d gates that spells can clear: %s" % [seed_value, gates.size(), gates.map(func(g: Dictionary) -> String: return g["kind"])])
 	var wanted: Array[Dictionary] = []
 	for gate in gates:
-		if (only == "" or gate["kind"] == only) and WizardBrain.CLEARS.get(gate["kind"], []).any(func(spell: String) -> bool: return spells.has(spell)):
+		if (only == "" or gate["kind"] == only) and SpellData.that_clear(gate["kind"]).any(func(spell: String) -> bool: return spells.has(spell)):
 			wanted.append(gate)
 	if only != "" and not wanted.is_empty():
 		var at: Vector2i = wanted[0]["outside"]

@@ -53,7 +53,7 @@
 4. **Routing:** a simple effect needs nothing (its resource names the script). A spell that needs more gets a recipe in one of the four tables (`CasterSpells`, `AimedSpells`, `PlacedSpells`, `ShapeSpells`, in `scripts/spells/`) and lists itself in that table's `recipes`.
 5. **Tests:** add the gesture to the mirrored list in `tests/checks/test_gestures.gd` if direction shouldn't matter,
    plus any special checks. The rotated-cone checks are an example.
-6. **Dark wizard:** a score in `BrainCombat.attack` and a stroke in `BrainHand.attack_stroke`, using preview points
+6. **Dark wizard:** in the spell's data, `strikes` (used against someone) or `helps` (cast for oneself), and `drawn` if its shape is put somewhere (all explained over the fields in `Spell`). No code in `BrainHand`, using preview points
    placed and scaled in the world.
 7. **Run** `tests/checks/test_gestures.gd`. Every check must pass.
 

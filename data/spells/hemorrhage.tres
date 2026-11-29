@@ -14,3 +14,14 @@ damage = "5 dmg/sec"
 applies = Array[String](["bleeding"])
 sounds = {"blood": "hemorrhage__blood"}
 span = 8
+strikes = {
+"by": "target",
+"half": 80.0,
+"lasts": 8.0,
+"every": 1.0,
+"harm": 5.0,
+"states": {"drained": 8.0},
+"follows": true,
+"sight": true
+}
+drawn = {"at": "foe", "size": 0.6}

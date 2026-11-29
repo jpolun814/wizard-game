@@ -1,5 +1,10 @@
 """Renders every variant of every slot into a frame-aligned sprite sheet + writes manifest.json.
-usage: python build.py [out_dir] [slot ...]   (default out_dir: art_source/parts_sheets). Then run tools/pack_parts.gd."""
+usage: python build.py [out_dir] [slot ...] [--full]   (default out_dir: art_source/parts_sheets). Then run atlas.py and tools/make_part_frames.gd.
+
+Only the animations that changed are drawn again; the rest are taken from the sheets already there. An animation has changed when its poses have (state.json
+keeps a fingerprint of each). EVERYTHING is drawn when the drawing code (DRAWING_CODE) has changed, when there is no state.json, with --full or with slot names.
+state.json is only put in place by rebuild_all.py once the sheets are packed too, so a run that is cut off leaves none and the next one draws everything."""
+import hashlib
 import itertools
 import json
 import os
@@ -16,6 +21,7 @@ from parts import SLOTS, OPTIONS, KEY, SPELLS, variant_key, render_layer, W, H, 
 from poses import ANIMS, all_frames  # noqa: E402
 
 COLS = 9
+DRAWING_CODE = ("parts.py", "rig.py")  # what turns a pose into pixels: the pose files are not listed, as their poses are fingerprinted one by one
 DEFAULT = {k: v[0] for k, v in OPTIONS.items()}
 
 
@@ -51,21 +57,47 @@ def aliases(slot, written):
 _FRAMES = None
 
 
+def cell(k):
+    x, y = (k % COLS) * W, (k // COLS) * H
+    return slice(y, y + H), slice(x, x + W)
+
+
+def drawing_fingerprint():
+    h = hashlib.sha1()
+    for name in DRAWING_CODE:
+        h.update(open(os.path.join(HERE, name), "rb").read().replace(b"\r\n", b"\n"))
+    return h.hexdigest()
+
+
+def animation_table(frames):
+    """name -> [first frame, number of frames, fingerprint of its poses], in sheet order."""
+    table = {}
+    for k, (name, i, p, extra) in enumerate(frames):
+        entry = table.setdefault(name, [k, 0, hashlib.sha1()])
+        entry[1] += 1
+        entry[2].update(json.dumps([i, p, extra], sort_keys=True, default=float).encode())
+    return {name: [start, count, h.hexdigest()] for name, (start, count, h) in table.items()}
+
+
 def job(args):
     global _FRAMES
-    slot, key, cfg, out = args
+    slot, key, cfg, out, kept = args  # kept: new frame number -> frame number in the sheet already there
     if _FRAMES is None:
         _FRAMES = all_frames()
+    path = os.path.join(out, slot, key + ".png")
+    old = np.array(Image.open(path).convert("RGBA")) if kept and os.path.exists(path) else None
     sw, sh = sheet_size(len(_FRAMES))
     sheet = np.zeros((sh, sw, 4), np.uint8)
     for k, (_, i, p, extra) in enumerate(_FRAMES):
-        px = render_layer(slot, p, extra, cfg, i)
-        x, y = (k % COLS) * W, (k // COLS) * H
-        sheet[y:y + H, x:x + W] = px
+        if old is not None and k in kept:
+            sheet[cell(k)] = old[cell(kept[k])]
+        else:
+            sheet[cell(k)] = render_layer(slot, p, extra, cfg, i)
     if not sheet[..., 3].any():
         return slot, key, False
-    os.makedirs(os.path.join(out, slot), exist_ok=True)
-    Image.fromarray(sheet, "RGBA").save(os.path.join(out, slot, key + ".png"), optimize=True)
+    if old is None or not np.array_equal(old, sheet):
+        os.makedirs(os.path.join(out, slot), exist_ok=True)
+        Image.fromarray(sheet, "RGBA").save(path, optimize=True)  # (these sheets are in the repository)
     return slot, key, True
 
 
@@ -90,14 +122,36 @@ def write_tips(out):
 
 
 def main():
-    out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "art_source", "parts_sheets"))
-    only = sys.argv[2:]  # optional: limit to some slots
+    args = [a for a in sys.argv[1:] if a != "--full"]
+    full = "--full" in sys.argv
+    out = os.path.abspath(args[0] if args else os.path.join(HERE, "..", "..", "art_source", "parts_sheets"))
+    only = args[1:]  # optional: limit to some slots
+
+    now = dict(drawing=drawing_fingerprint(), animations=animation_table(all_frames()))
+    state_path = os.path.join(out, "state.json")
+    state = None
+    if os.path.exists(state_path):
+        state = json.load(open(state_path))
+        os.remove(state_path)  # (until the sheets are drawn and packed again, they cannot be trusted)
+    kept, reuse = {}, set()
+    if state and not full and not only and state["drawing"] == now["drawing"]:
+        for name, (start, count, print_) in now["animations"].items():
+            old = state["animations"].get(name)
+            if old and old[1] == count and old[2] == print_:
+                reuse.add(name)
+                kept.update({start + i: old[0] + i for i in range(count)})
+    changed = [a for a in now["animations"] if a not in reuse]
+    print(f"drawing {len(changed)} of {len(now['animations'])} animations" + (": " + " ".join(changed) if reuse else " (everything)"), flush=True)
+    os.makedirs(out, exist_ok=True)
+    if not only:
+        json.dump(now, open(os.path.join(out, "state.pending.json"), "w"))
+
     tasks = []
     for slot, _ in SLOTS:
         if only and slot not in only:
             continue
         for key, cfg in variants(slot).items():
-            tasks.append((slot, key, cfg, out))
+            tasks.append((slot, key, cfg, out, kept))
     t0 = time.time()
     written = {}
     with Pool(max(1, os.cpu_count() - 1)) as pool:

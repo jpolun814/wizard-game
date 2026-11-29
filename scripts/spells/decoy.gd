@@ -39,9 +39,9 @@ static func nearest(tree: SceneTree, point: Vector2, within: float) -> Decoy:
 func _ready() -> void:
 	add_to_group("decoys")
 	add_to_group("lasting")
-	_body = AnimatedSprite2D.new()
+	_body = PartsSprite.new()
 	var magic := WizardLook.dress_sprite(_body, look, palette)
-	_body.modulate = Color(0.5, 0.35, 0.75, 0.0)
+	_body.tint(Color(0.5, 0.35, 0.75, 0.0))
 	_body.play("idle")
 	add_child(_body)
 	if magic != null:
@@ -83,9 +83,9 @@ func _physics_process(delta: float) -> void:
 	_tend_hint()
 	var alpha := clampf(_age / 0.3, 0.0, 1.0) * clampf((SECONDS - _age) / 0.8, 0.0, 1.0)
 	if not mine:
-		_body.modulate = Color.WHITE  # to everyone else it is a wizard like any other
+		_body.tint(Color.WHITE)  # to everyone else it is a wizard like any other
 	else:
-		_body.modulate = Color(1.0, 1.0, 1.0, 0.9) if _flash > 0.0 else Color(0.5, 0.35, 0.75, 0.75 * alpha)
+		_body.tint(Color(1.0, 1.0, 1.0, 0.9) if _flash > 0.0 else Color(0.5, 0.35, 0.75, 0.75 * alpha))
 	if _magic != null:
 		_magic.mirror(_body)
 	if _age >= SECONDS:

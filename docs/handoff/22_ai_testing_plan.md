@@ -55,7 +55,7 @@ The test logs of each run are in their own folder; the path is printed on the fi
 | A frozen old brain to test against | `tests/legacy_brain/` (made once by `tools/make_legacy_brain.py`; never run that again without the owner) |
 | Switches that turn a change off for one seat | `BrainProfile.off(name)` in `scripts/brain/brain_profile.gd`; per seat via `offseats=` |
 | Spell worth from numbers | `scripts/spells/spell_facts.gd` (`worth`, `control_value`, `defense_worth`, `heal_worth`, `cheapest_first`) |
-| Attack and control choice | `BrainCombat._by_numbers` in `scripts/brain/brain_combat.gd` (around line 160); the old weights are `_cleverness`, `_thrift`, `WORTH` |
+| Attack and control choice | `AttackValue` in `scripts/brain/attack_value.gd` (what each spell does is its `strikes` data); self-help spells in `help_value.gd` (`helps` data) |
 | Heals and defenses choice | `BrainMend._heals_by_numbers`, `_defenses_by_numbers` in `scripts/brain/brain_mend.gd` (called around line 155) |
 | Ways over gaps, gates, cover | `BrainGates` in `scripts/brain/brain_gates.gd`, the four `SpellFacts.cheapest_first(...)` calls (around lines 212, 232, 240, 327) |
 | How the AI draws a choice | `BrainCombat.pick` (around line 752): already a weighted random choice, in proportion to the scores |

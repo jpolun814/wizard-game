@@ -7,9 +7,6 @@ extends RefCounted
 
 const FORGET := 60.0          # seconds a spell seen is still held against a rival
 const AT_ME := 6.0            # seconds a rival is thought to be after it, once it has cast toward it
-const SHOOTERS := ["Ignite", "Frostbolt", "Barbs", "Eldritch Blast", "Pebble", "Thorn Whip", "Flaming Sphere"]  # what comes straight at you along a line
-const FROM_ABOVE := ["Spark", "Stonefall", "Hailstorm", "Icicles", "Supernova", "Blizzard", "Thunderclap"]       # what comes down from over your head
-const CLOSE := ["Scythe", "Fire Breath", "Spore Puff", "Thunderclap", "Insect Plague", "Flytrap"]               # what a rival casts when it is near
 
 ## For measuring one change at a time: AI_OFF=crowd,roof,... in the environment turns those changes off.
 static func off(change: String) -> bool:
@@ -264,8 +261,8 @@ func closeness(other: Wizard) -> float:
 	for spell_name: String in seen.get(other.get_instance_id(), {}):
 		if not _fresh(other, spell_name):
 			continue
-		if spell_name in CLOSE:
+		if spell_name in SpellData.that_come("near"):
 			near += 1.0
-		elif spell_name in SHOOTERS or spell_name in FROM_ABOVE:
+		elif spell_name in SpellData.that_come("straight") or spell_name in SpellData.that_come("above"):
 			far += 1.0
 	return 0.0 if near + far == 0.0 else (near - far) / (near + far)

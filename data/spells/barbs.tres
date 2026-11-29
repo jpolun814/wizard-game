@@ -13,8 +13,13 @@ effect = "Fling a volley of thorns."
 damage = "4 dmg"
 effect_path = "res://scripts/spells/barbs.gd"
 sounds = {"turned": "barbs__turned", "whoosh": "barbs__whoosh"}
-speed = 560
 pellets = 5
 spread = 0.5
-reach = 450
 made_of = Array[String](["plant", "shot"])
+strikes = {
+"by": "shot",
+"speed": 560.0,
+"reach": 440.0,
+"half": 10.0,
+"harm": 4.0
+}

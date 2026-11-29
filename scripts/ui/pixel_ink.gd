@@ -60,16 +60,6 @@ static func bleed(cells: Dictionary) -> Dictionary:
 	return out
 
 
-## The cells and the ones to their right and below them: a line two cells wide.
-static func thick(cells: Dictionary) -> Dictionary:
-	var out := cells.duplicate()
-	for cell: Vector2i in cells:
-		out[cell + Vector2i(1, 0)] = true
-		out[cell + Vector2i(0, 1)] = true
-		out[cell + Vector2i(1, 1)] = true
-	return out
-
-
 ## The same cells moved over.
 static func shifted(cells: Dictionary, by: Vector2i) -> Dictionary:
 	var out := {}

@@ -88,6 +88,7 @@ var most_places := 4000
 
 var _keep := 0.0                   # stamina it would rather not go under
 var _most := Wizard.MAX_STAMINA
+var _failed := {}   # casts that did not carry it where it reckoned (see cast_key): it does not trust to them again
 var _knows := Callable()           # whether it has seen a tile
 var _price := Callable()           # what standing on a tile costs, in seconds (thorns, lava), where that is asked
 var _pace := Wizard.SPEED
@@ -124,6 +125,7 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_from = from
 	_keep = kit.get("keep", 0.0)
 	_most = kit.get("most", Wizard.MAX_STAMINA)
+	_failed = kit.get("failed", {})
 	_knows = kit.get("knows", Callable())
 	_price = kit.get("price", Callable())
 	_worth = kit.get("worth", HURT_MOST)
@@ -625,7 +627,16 @@ func _edges(here: Place, what: String, work_out: Callable) -> Array:
 
 func _take(here: Place, edges: Array) -> void:
 	for edge: Edge in edges:
+		if not _failed.is_empty() and edge.leg.casts.any(func(cast: Dictionary) -> bool: return _failed.has(cast_key(cast))):
+			continue
 		_come(here, edge.to, edge.body, edge.leg, edge.seconds, edge.spent, here.buffs)
+
+
+## What a cast is called when it is remembered as one that failed: the spell, about where it was cast from, and which way.
+static func cast_key(cast: Dictionary) -> String:
+	var from := Vector2i((cast["at"] as Vector2) / (MoveMap.TILE * 4.0))
+	var way := Vector2i(((cast["way"] as Vector2) * 2.0).round())
+	return "%s %d %d %d %d" % [(cast["spell"] as Spell).spell_name, from.x, from.y, way.x, way.y]
 
 
 func _emit(to: Vector2i, body: MoveBody, leg: Leg, spent: float) -> void:

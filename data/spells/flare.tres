@@ -10,3 +10,5 @@ cost = 9.0
 effect = "Light a small flame to light your way."
 sounds = {"fire": "flare__fire"}
 made_of = Array[String](["light"])
+drawn = {"at": "self", "off": Vector2(0, -40), "size": 0.6}
+helps = {"light": 30.0, "follows": true, "rest": 40.0}

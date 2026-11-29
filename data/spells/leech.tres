@@ -11,3 +11,10 @@ targeting = "directional"
 cost = 24.0
 effect = "Tether yourself to someone, and they pay half the cost of every spell you cast."
 sounds = {"blood": "leech__blood"}
+strikes = {
+"by": "ray",
+"reach": 420.0,
+"half": 60.0,
+"lasts": 24.0,
+"shares_cost": 0.5
+}

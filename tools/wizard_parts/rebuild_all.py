@@ -1,21 +1,27 @@
 """Runs the WHOLE character-parts pipeline, in the right order, so nothing is forgotten. Run from anywhere:
 
-    python tools/wizard_parts/rebuild_all.py              # everything (about 3 minutes)
-    python tools/wizard_parts/rebuild_all.py hat weapon   # only these slots' sheets are redrawn and repacked
+    python tools/wizard_parts/rebuild_all.py              # what changed (everything if the drawing code changed: about 40 minutes)
+    python tools/wizard_parts/rebuild_all.py hat weapon   # only these slots' sheets are redrawn and remade
                                                           # (previews, reference and checks still run)
-    options: --no-pack  --no-aseprite  --no-check
+    options: --full  --no-pack  --no-aseprite  --no-check
+             --game-only   steps 1 to 4 alone: only what the game reads (art/parts), for the pipeline and a fresh clone. It leaves the reference as committed.
+
+art/parts, art_source/parts_sheets (all but reference/) and the previews are NOT in the repository (.gitignore): this script makes them.
 
 Steps (docs/handoff/20_making_wizard_parts.md explains each):
  1. build.py           draw the sheets            -> art_source/parts_sheets/<slot>/<variant>.png + manifest.json
- 2. (full builds only) delete sheets/packed files of variants that no longer exist
+ 2. (full builds only) delete the files of variants that no longer exist
  3. copy manifest.json and tips.json             -> art/parts/ (the game reads these copies; tips.json is where a shot leaves each weapon)
- 4. tools/pack_parts.gd pack sheets for the game  -> art/parts/<slot>/<variant>.parts   (Godot, headless)
+ 4. the game's own files, from the sheets:
+      atlas.py                 trimmed texture atlases   -> art/parts/<slot>/<variant>.png (+ the frame tables beside the sheets, .json)
+      godot --import           Godot takes the atlases in
+      tools/make_part_frames.gd   the SpriteFrames       -> art/parts/<slot>/<variant>.res
  5. make_test.py       compose the test character + lineup from the sheets, write the preview GIFs
                                                   -> art_source/wizard_parts_preview/
  6. copy the test character's sheet + config      -> art_source/parts_sheets/reference/ (parts_check compares to it)
  7. layered.lua        a layered .aseprite of the test character (Aseprite, batch mode)
  8. edge_check.py      nothing may touch the frame edge
- 9. tests/checks/parts_check.tscn                 the game's own check of the packed parts (Godot, headless)
+ 9. tests/checks/parts_check.tscn                 the game's own check of the parts (Godot, headless)
 """
 import json
 import os
@@ -46,18 +52,20 @@ def main():
     slots = [a for a in args if not a.startswith("--")]
     py = sys.executable
 
-    step("1. draw the sheets", [py, "build.py", SHEETS] + slots)
+    step("1. draw the sheets", [py, "build.py", SHEETS] + slots + (["--full"] if "--full" in flags else []))
 
     manifest = json.load(open(os.path.join(SHEETS, "manifest.json")))
     if not slots:
         print("\n=== 2. remove variants that no longer exist")
         for s in manifest["slots"]:
             keep = set(s["variants"])
-            for folder, ext in ((os.path.join(SHEETS, s["name"]), ".png"), (os.path.join(PACKED, s["name"]), ".parts")):
+            for folder, exts in ((os.path.join(SHEETS, s["name"]), (".png", ".json")),
+                                 (os.path.join(PACKED, s["name"]), (".png", ".png.import", ".res", ".parts"))):
                 if not os.path.isdir(folder):
                     continue
                 for f in os.listdir(folder):
-                    if f.endswith(ext) and f[: -len(ext)] not in keep:
+                    stem, dot, ext = f.partition(".")
+                    if dot + ext in exts and (stem not in keep or ext == "parts"):
                         os.remove(os.path.join(folder, f))
                         print("    removed stale", os.path.join(folder, f))
 
@@ -67,8 +75,15 @@ def main():
     shutil.copyfile(os.path.join(SHEETS, "tips.json"), os.path.join(PACKED, "tips.json"))  # where a shot leaves each weapon
 
     if "--no-pack" not in flags:
-        step("4. pack the sheets for the game", [GODOT, "--headless", "--path", ".", "-s", "tools/pack_parts.gd", "--"] + slots,
-             cwd=GAME)
+        step("4a. pack the atlases", [py, "atlas.py"] + slots)
+        step("4b. import them", [GODOT, "--headless", "--path", ".", "--import"], cwd=GAME)
+        step("4c. make the SpriteFrames", [GODOT, "--headless", "--path", ".", "-s", "tools/make_part_frames.gd", "--"] + slots, cwd=GAME)
+        pending = os.path.join(SHEETS, "state.pending.json")
+        if not slots and os.path.exists(pending):  # drawn and packed: the next run may keep what has not changed
+            os.replace(pending, os.path.join(SHEETS, "state.json"))
+
+    if "--game-only" in flags:
+        return
 
     step("5. compose the test character, write the preview GIFs",
          [py, "make_test.py", os.path.join(PREVIEW, "gifs"), os.path.join(PREVIEW, "test_character")])

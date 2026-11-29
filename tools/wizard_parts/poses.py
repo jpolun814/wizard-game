@@ -134,6 +134,10 @@ from poses_extra import EXTRA  # noqa: E402
 
 ANIMS += EXTRA
 
+from weapon_anims import ANIMS as WEAPON_ANIMS  # noqa: E402
+
+ANIMS += WEAPON_ANIMS  # (appended last: each weapon's own animations, one file apiece)
+
 
 def all_frames():
     out = []

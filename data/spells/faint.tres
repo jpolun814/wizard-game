@@ -8,7 +8,13 @@ spell_name = "Faint"
 school = "Blood"
 gesture = "spiral"
 cost = 30.0
-hold = 4.0
-share = 1.0
 effect = "Knock the target unconscious."
 applies = Array[String](["unconscious"])
+clears = Array[String](["giant"])
+strike_reach = 8
+strikes = {
+"by": "target",
+"half": 90.0,
+"states": {"unconscious": 4.0}
+}
+drawn = {"at": "foe", "size": 0.5}

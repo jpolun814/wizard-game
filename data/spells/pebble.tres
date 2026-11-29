@@ -13,5 +13,11 @@ effect = "Hurl a pebble."
 damage = "5 dmg"
 effect_path = "res://scripts/spells/pebble.gd"
 sounds = {"rocks": "pebble__rocks", "turned": "pebble__turned", "whoosh": "pebble__whoosh"}
-speed = 1050
 made_of = Array[String](["shot", "rock"])
+strikes = {
+"by": "lob", "fall": 760.0,
+"speed": 1050.0,
+"reach": 600.0,
+"half": 8.0,
+"harm": 5.0
+}

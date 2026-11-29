@@ -36,12 +36,9 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _figure(parent: Node, look: String, at: Vector2, scale: float, school: String, anim := "idle", frame := -1) -> AnimatedSprite2D:
-	var sprite := AnimatedSprite2D.new()
-	var frames := PartFrames.body(look)
-	PartFrames.ensure(frames, anim)
-	sprite.sprite_frames = frames
-	sprite.offset = PartFrames.OFFSET
+func _figure(parent: Node, look: String, at: Vector2, scale: float, school: String, anim := "idle", frame := -1) -> PartsSprite:
+	var sprite := PartsSprite.new()
+	sprite.wear(look)
 	sprite.position = at
 	sprite.scale = Vector2.ONE * scale
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -96,35 +93,28 @@ func _magic(port: SubViewport, back: ColorRect) -> void:
 		_figure(port, PartsLook.default_look(), Vector2(100.0 + k * 195.0, 260.0), 2.0, schools[k], "cast", 3)
 
 
-## What eight wizards cost: the first made all the way (the one the person plays), the other seven as a match has them (only the animations they have played, the
-## common ones), and then one more animation each, as a match does in the first minutes. Printed: texture memory and the time each step took.
+## What eight wizards cost to load (every animation of every part they wear). Printed: texture memory and the time.
 func _memory() -> void:
-	await get_tree().process_frame
+	for k in 30:  # (the screen's own pictures are made first, and are not the wizards')
+		await get_tree().process_frame
 	var before := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
-	var held: Array[SpriteFrames] = []
+	var held: Array = []
 	var started := Time.get_ticks_usec()
 	for k in 8:
 		var look := PartsLook.seeded_look(300 + k)
-		var frames := PartFrames.body(look)
-		held.append(frames)
+		held.append(PartFrames.layers(look))
 		held.append(PartFrames.magic(PartsLook.option_of(look, "weapon")))
-		if k == 0:
-			while PartFrames.warm_next(frames):
-				pass
-			while PartFrames.warm_next(held[1]):
-				pass
 	var built := (Time.get_ticks_usec() - started) / 1000.0
-	await get_tree().process_frame
+	for k in 30:
+		await get_tree().process_frame
 	var after := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
-	print("MEMORY eight wizards, one of them whole: %.0f MB of textures (was %.0f), made in %.0f ms" % [after - before, before, built])
-	var each := 0.0
-	var slowest := 0.0
-	for k in 7:
-		var t := Time.get_ticks_usec()
-		PartFrames.ensure(held[(k + 1) * 2], "cower")
-		var took := (Time.get_ticks_usec() - t) / 1000.0
-		each += took
-		slowest = maxf(slowest, took)
-	print("MEMORY one more animation (cower) for each of the other seven: %.1f ms each, slowest %.1f ms" % [each / 7.0, slowest])
-	var whole := held[0]
-	print("MEMORY the whole wizard: %d animations" % whole.get_animation_names().size())
+	var atlases := {}  # the pictures they hold, each counted once
+	for part: Variant in held:
+		for frames: SpriteFrames in (part if part is Array else [part]):
+			var atlas := (frames.get_frame_texture("idle", 0) as AtlasTexture).atlas
+			atlases[atlas] = atlas.get_width() * atlas.get_height() * 4
+	var bytes := 0
+	for size: int in atlases.values():
+		bytes += size
+	print("MEMORY their %d atlases come to %.0f MB" % [atlases.size(), bytes / 1048576.0])
+	print("MEMORY eight wizards, whole: %.0f MB of textures (was %.0f), loaded in %.0f ms" % [after - before, before, built])

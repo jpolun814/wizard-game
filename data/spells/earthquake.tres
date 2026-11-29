@@ -10,3 +10,16 @@ gesture = "earthquake"
 cost = 60.0
 effect = "Shake the ground, bringing down stone walls."
 sounds = {"rumble": "earthquake__rumble"}
+clears = Array[String](["ice", "wall"])
+strike_reach = 10
+strikes = {
+"by": "world",
+"half": 2000.0,
+"after": 0.4,
+"lasts": 6.0,
+"states": {"shaken": 6.0},
+"throw": 160.0,
+"way": "aside",
+"hits_caster": true
+}
+drawn = {"at": "over", "lead": [0.6, 0.0], "off": Vector2(0, -120), "size": 1.0}

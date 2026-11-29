@@ -1,9 +1,12 @@
 class_name BrainExplore
 extends RefCounted
 
-## Where an AI wizard looks when it does not know where the pages are: the squares of the world it has been to, the places it picks to go and see, the portals it can reach, and the ground it will plan through. In a room where the ground is all in view it has no need of it.
+## Where an AI wizard looks when it does not know where the pages are: the squares of the world it has been to, the places it picks to go and see, the portals it can reach, and the ground it will plan through. A room is no different from a world: it knows what it has seen.
 
-var explored := {}              # the squares of the world it has been to ((x / 16, y / 12) -> true)
+const DEEP := 4  # rows down: lower than this is a drop that a jump may not undo
+
+var explored := {}              # the squares it need not go and look at again ((x / 16, y / 12) -> true): emptied when there is nowhere left to look
+var seen := {}                  # the squares it has had on its screen: what it knows the ground of. Never emptied, and written by its eyes alone
 var explore_dir := 0.0
 var sight_timer := 0.0
 
@@ -18,8 +21,6 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 
 ## Goes to look at a part of the world it has not been to: along the way it was going, or the other way when that is shut off.
 func choose_explore(start: Vector2i) -> bool:
-	if not sight_is_limited():
-		return false
 	if explore_dir == 0.0:
 		explore_dir = -1.0 if brain.rng.randf() < 0.5 else 1.0
 	for round in 2:
@@ -38,6 +39,8 @@ func choose_explore(start: Vector2i) -> bool:
 						continue
 					if Wreck.covers(wizard.get_tree(), Vector2((tile.x + 0.5) * WizardRoute.TILE, (tile.y + 1) * WizardRoute.TILE)):
 						continue  # (a wreck is taken in at a glance: its page and its air are sought for themselves, its hold is not searched square by square)
+					if tile.y > start.y + DEEP and seen.has(square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))) and not brain.gates.walks_back(tile, start):
+						continue  # (nobody drops somewhere they cannot get back from to look at what they have already seen)
 					var path: Array[Vector2i] = brain.travel.raw_path(start, tile)
 					if path.is_empty() or not through_known(path, start, tile):
 						continue
@@ -65,7 +68,9 @@ func note_sights(delta: float) -> void:
 	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
 		if wizard.eyes.rect().grow(WizardBrain.PAGE_GLOW).has_point(pickup.global_position) and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position):
 			brain.seen_pages[pickup.get_instance_id()] = true
+	brain.notice.look()
 	explored[square_of(wizard.global_position)] = true
+	seen[square_of(wizard.global_position)] = true
 	# Everything on its screen has been seen: the squares whose middles lie on it are explored too.
 	var view := wizard.eyes.rect()
 	var square := Vector2(16.0 * WizardRoute.TILE, 12.0 * WizardRoute.TILE)
@@ -75,13 +80,9 @@ func note_sights(delta: float) -> void:
 		for sy in range(first.y, last.y + 1):
 			if view.has_point((Vector2(sx, sy) + Vector2(0.5, 0.5)) * square):
 				explored[Vector2i(sx, sy)] = true
+				seen[Vector2i(sx, sy)] = true
 	if brain.seen_pages.size() > 400:
 		brain.seen_pages.clear()
-
-
-## In a match a wizard knows of a page only when it has seen it, as a person does, and goes looking when it knows of none.
-func sight_is_limited() -> bool:
-	return wizard.get_tree().get_first_node_in_group(&"world") != null
 
 
 func square_of(point: Vector2) -> Vector2i:
@@ -96,7 +97,7 @@ func through_known(path: Array[Vector2i], start: Vector2i, target: Vector2i) -> 
 	var there := square_of(Vector2(target.x * WizardRoute.TILE, target.y * WizardRoute.TILE))
 	for tile in path:
 		var sq := square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))
-		if explored.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1) or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1):
+		if seen.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1) or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1):
 			continue
 		return false
 	return true
@@ -115,7 +116,7 @@ func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 		aims.append(Vector2i(from.x + side * k * WizardBrain.EXPLORE_STEP / 2, from.y))  # and along its own floor, the way the place lies
 	for aim in aims:
 		var tile: Vector2i = wizard.nav.nearest(aim, true)
-		if tile == WorldNav.NONE or tile == from or not explored.has(square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))):
+		if tile == WorldNav.NONE or tile == from or not seen.has(square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))):
 			continue
 		var gap := Vector2(to - tile).length()
 		if gap >= best_gap:
@@ -135,7 +136,7 @@ func nearest_portal(start: Vector2i) -> Dictionary:
 	if open.size() < 2:
 		return best
 	for portal: FieldPortal in open:
-		if portal.remaining() < WizardBrain.PORTAL_LEFT or portal.lift > PortalField.JUMPABLE or brain.skip.has(portal.get_instance_id()):  # one hung higher than a jump reaches is not for it
+		if not brain.notice.has(portal) or portal.remaining() < WizardBrain.PORTAL_LEFT or portal.lift > PortalField.JUMPABLE or brain.skip.has(portal.get_instance_id()):  # one hung higher than a jump reaches is not for it
 			continue
 		var path: Array[Vector2i] = brain.travel.find_path(start, wizard.nav.nearest(brain.tile_of(portal.global_position + Vector2(0.0, Portal.RY + portal.lift))))
 		if not path.is_empty() and (best.is_empty() or path.size() < best["path"].size()):

@@ -1,16 +1,19 @@
 shader_type canvas_item;
 
-// The wizard's sprite. Cuts the body off at a line while it is stuck in the ground (keep).
+// The wizard's sprite (each part of one made of parts is drawn with it). Cuts the body off at a line while it is stuck in the ground (cut).
+// Places are measured from the sprite's own middle, never by UV: a part's picture is a piece of an atlas.
 
-uniform float keep = 2.0;                       // the part of the picture, from the top, that is shown: 1.0 is all of it
+uniform float cut = 1.0e9;                      // nothing lower than this is drawn, measured from the sprite's middle
 uniform float obsidian = 0.0;                   // 0 to 1: how far the body has turned to black glass
 uniform float aura = 0.0;                       // 0 to 1: how strongly a blood veil tints the body red
 uniform float stone = 0.0;                      // 0 to 1: how far the gray of the picture is the world's ground (a Golem)
 uniform sampler2D ground : filter_nearest, repeat_enable;  // the ground's own texture, which the stone is cut from
 
 varying vec2 reach;  // where this pixel is in the world, measured from the sprite's origin: the stone moves with the body
+varying vec2 place;  // where it is in the sprite
 
 void vertex() {
+	place = VERTEX;
 	reach = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - MODEL_MATRIX[3].xy;
 }
 
@@ -68,7 +71,7 @@ vec3 recolor(vec3 rgb, vec3 hsv, vec4 group, vec4 goal, float cap) {
 }
 
 void fragment() {
-	if (UV.y > keep) {
+	if (place.y > cut) {
 		discard;
 	}
 	vec4 c = texture(TEXTURE, UV) * COLOR;
@@ -95,7 +98,7 @@ void fragment() {
 		// Obsidian: nearly black, with a hard bright sheen that runs across it and a pinprick of light where the picture was bright.
 		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		vec3 glass = vec3(0.012, 0.01, 0.022) + lum * vec3(0.05, 0.045, 0.09);
-		float p = fract(UV.x * 1.4 + UV.y * 0.9 - TIME * 0.55);
+		float p = fract(place.x / 254.0 * 1.4 + place.y / 138.0 * 0.9 - TIME * 0.55);
 		float sheen = smoothstep(0.07, 0.0, abs(p - 0.5) - 0.02);
 		float edge = smoothstep(0.55, 0.9, lum);
 		glass += vec3(0.75, 0.8, 1.0) * (sheen * (0.35 + lum) + edge * 0.35);

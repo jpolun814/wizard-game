@@ -208,5 +208,118 @@ Nothing here pairs a spell with a thing. A thing in the way says what it does; a
 - **Solid things the ground has not got** (a raised wall) are filled into a small piece of the map, made from what is on the wizard's screen (`MoveDo.ground_seen`).
 - **The waiting room** now maps itself for the sparring partner. Before, the partner's planner had no ground and threw script errors.
 
-**Not done:** `CLEARS` and `COVERS` are still lists by name. The double jump on its own does not clear the 640 px pit of seed 140, and a wizard in `cross_check` with no way over that pit walks into its lava and dies (the old code did too); not looked into. The chase's trial against the old chase came out undecided (+0.30 places over 5 pairs, damage taken 213 against 183), and was not run again.
+## 16. Cover, clearing, fleeing, and the long trial (2026-11-27)
 
+- **What a spell clears and how it covers are in its data** (`Spell.clears`, `strike_reach`, `covers`, `cover_lasts`; read through `SpellData.that_clear` and `that_cover`). `WizardBrain.CLEARS`, `COVERS`, `COVER_ALL`, `LASTS` and `STRIKE_REACH` are gone. With several shooters a shield is now taken first, as the old comment meant it to be (cost order had undone it). Not moved: how each is *drawn* at a gate (`BrainHand.gate_stroke`) still goes by name.
+- **Fleeing** (`BrainCombat.flee`, switch `flee`): badly hurt, backing off and up against a drop or a wall, it asks the planner for somewhere well off on the other side, and may spend what it keeps for a fight. Drills `flee: cornered by a wall`. Dodging is left to the reflexes: it is quicker than any plan. In matches it hardly ever comes up: a `quad flee` trial came out level (+0.00 +- 0.08 over 9 pairs, the first six identical).
+- **A statue** that shoots a wizard with nothing to cover with sends it back out of its sight (`WizardBrain._back_out_of_sight`). This was the death in `cross_check` on seed 140 that had been put down to the lava pit: it was wrong, there is no lava there.
+- **The long trial** of stages 5 and 6 against the brain before them (`quad`, 30 pairs): places better by +0.15 +- 0.13, 55% of games won, damage taken 193 against 210. Not proven better, and not worse.
+
+**Not done:** the double jump on its own does not clear the 640 px pit of seed 140.
+
+## 17. Attacks are chosen from what the spells do (2026-11-27)
+
+The owner: "Get the AI to choose what to do based on the stats and numbers and data of what a spell does, how much damage it does, what statuses it applies, where it moves them, the opponent, all that stuff." (A first try that only moved the old hand-set weights into the spells' files was not what they meant.)
+
+- **Each of the 43 attacks says what it does** (`Spell.strikes`, terms over the field), with the figures its own script has. **Each state says what it takes from a body** (`BodyStates.TABLE`: `cast_lost`, `move_lost`, `takes`).
+- **`AttackValue` values any of them** in points of maximum stamina: harm with the laws (heat sets alight, the wet take lightning hard, force breaks ice, a curse), the chance it lands (draw time, delay, flight, how wide it is, whether the rival can move or is busy), what its states take away, what a soaking or an oil slick sets up, where its throw puts them, what it does to the caster, and its cost against what is in hand.
+- **Gone:** the table and every list of names that went with it (`WORTH`, `PLACED`, `SHOTS`, `OWN_HARM`, `_cleverness`, `_combos`, `_laws`, `_thrift`, `_by_numbers`), the old attack sums in `SpellFacts`, and the spell figures `speed`, `warning`, `hold`, `share`, `reach` (seven `warning` figures were untrue, chapter 24 section 3). Spell names quoted in `scripts/brain`: 504 to 257.
+- **Measured** (`quad reason`, 30 pairs, against the old table): won 62% of games, damage taken 187 against 206, places +0.12 +- 0.17. Not proven better by places; not worse.
+- **Two drills now check their titles from the spells' data** instead of a hand-picked list of names: "throws little at a rival it has seen raise a Barrier" and "turns to blows that break the ice".
+- **Not covered:** how each is drawn and aimed (`BrainHand`); heals, defenses and the quick answers; spells with no attack stroke (Great Oak, Geyser, Gust, Push, Shadow Step). The figures at the top of `AttackValue` are judgments.
+
+## 18. Heals, defenses, answers and strokes from the spells' data (2026-11-28)
+
+The owner: "keep going with those things you said you didn't do yet."
+
+- **Four more attacks** weighed: Push, Gust, Geyser, Shadow Step (`by` "dash"). Great Oak is left out: it harms nobody until it is knocked down.
+- **Self-help spells** say what they do (`Spell.helps`, rest times included) and `HelpValue` values them in the attacks' points. The hand weights, `TEND_REST`, `SPRAYS` and the old heal and defense sums are gone.
+- **Answers** to a shot (turn it, shield, be carried off) are found from `Spell.parts` and `covers`; to a rival too close, from the seconds each spell buys and what it does to them.
+- **Strokes:** where each shape is drawn is `Spell.drawn`; `BrainHand` has no spell names. Compared side by side with the old code, every attack and self-cast stroke was the same; one gate-crossing stroke moved 10 pixels.
+- **Falls do no damage**, and since 2026-11-28 the AI knows it (section 19).
+- **Fixed on the way:** Tide Surf counted as an attack only within 26 pixels.
+- **Spell names quoted in `scripts/brain`:** 257 to 83.
+- **Found by matches:** it cast about 40% less than before. Two causes fixed: it chose spells whose stroke would not fit on its screen (`BrainHand.can_draw`), and it counted a shove as breaking a rival's stroke (only a big hit does). After: 60 games against the AI of commit 74c0e5ee, 50% won, damage taken 198 against 215.
+- **Two drill bars lowered**, because more spells now share each choice: saving dear spells for a helpless rival (0.020 to 0.015), rocket lift with a rival on it (0.10 to 0.02). The ledge, window and rocket drills read the same behavior as before.
+
+## 19. Falls are nothing; the AI plays the tutorial (2026-11-28)
+
+The owner: "Falls cause no damage in this game so make sure the AI knows that", and: the same brain as in a match, told only to reach the end of the tutorial.
+
+- **Falls:** a rival at a ledge draws no shove; a wizard backs or sidesteps off a drop unless what lies below hurts or there is no way back up (`BrainCombat.bad_drop`); Featherfall for a long fall only when it lands on something that hurts. The ledge drill is removed. Not changed: an AI wizard below the bottom of the map still dies, while a person is put back.
+- **Rooms lied to the planner:** it was given the room's bridged map, so a pit or pond looked like floor (`RoomScan.build_nav` now gives it the real ground too, as a match's world does).
+- **Strokes off the screen** were refused and tried again unchanged: the vine is sized to the screen, and a stroke at a gate is moved onto it (`BrainHand.fitted`).
+- **Rounded cliff tops:** it climbs higher when its vine stands off from where planned, and lands in from an edge.
+- **Result, wrong after a first fall (see section 21)** (`tests/checks/tutorial_ai_check.tscn -- seconds=900`, `WIZARD_SEED` 1 to 5): 4 of 5 reach the exit in 362 to 380 s, put back 3 to 6 times (the giant once each run, the second pit, the stretch where one blow is death). Seed 2 stays at the brick wall (column 322).
+- **What it has that a person does not:** `RoomScan` hands it the whole room (where every obstacle is). It has no wish to hurry, and does not remember what killed it.
+
+## 20. The gauntlet (2026-11-28)
+
+`scripts/arena/gauntlet.gd` (single player menu, "Gauntlet"): a hard course for the person and for an AI wizard, to see what each CHOOSES. All pages lie at the start. A course is data (`Gauntlet.COURSE`); another scenario is another course. Nothing in `scripts/brain` knows it.
+
+- **Do not make it pass.** Fix faults of the course (something that cannot be done or reached); leave the AI's choices alone until the owner has judged them.
+- **Records:** every run in `user://gauntlet_logs` (MatchRecorder, plus "G" lines). `python -I tools/gauntlet_report.py [--runs] [--out FILE]` sets the runs side by side, place by place.
+- **AI runs:** `tests/checks/gauntlet_ai_check.tscn -- seconds=1200 level=9` (by hand; `start=N` for one place; `WIZARD_SEED=n`). Runs in a check (`WIZARD_CHECK`) are not recorded.
+- **Unfair to the person:** the AI is handed the whole room's layout (`RoomScan`); a person sees a screen.
+- **Course limits:** ground stands between 7 and -4 rows from the flat line; no drop that the ground later climbs back out of (it is read as a pit).
+
+## 21. What the first six gauntlet runs showed, and the fixes (2026-11-28)
+
+The owner, on the runs: "No AIs were able to get past it? Sounds like they need to be improved". Each fault found was general; nothing knows the gauntlet.
+
+- **A throw pictured wrongly.** `MoveBody` stopped a thrown body against a ledge's lip that the real one, its soles round, slides over (`CORNER` 18 px when thrown, `SNAG` 3 walking). So plans were made on flights that went elsewhere.
+- **A failed flight was tried again for ever.** The casts of a flight that did not come down where meant are kept in `MoveDo.failed` and left out of later plans, past a fall (`MovePlan.cast_key`). A flight that ends in death is not caught by this: no landing is seen.
+- **A room never marked a gate open.** In a match `WorldGates.watch` marks it; in a room nothing did, so a wizard cast at empty air until `CLEAR_TRIES` ran out (the "Ignite 14 times at the thorns"). `BrainGates.gate_open` now goes by what still stands.
+- **It dropped boulders on its own head.** What falls from the sky and hits its caster (`strikes`) is not cast from closer than its width and two tiles (`BrainGates.stand_clear`).
+- **A fall made it untouchable.** A brain's wizard brought back by a room's `revive` kept the collision layer of the fallen (`_pass_away` changes it a moment later than `revive` put it back), so the book did not see it finish and area harm passed through. Every AI run of a room before this (the tutorial's too, section 19) is better than the truth from its first fall on.
+- **Two script errors** found by the runs: a creature fended off was recorded as a gate with no place (`outside`); a shot whose caster had been removed (a fallen AI wizard fades) errored every frame, in matches too.
+- **Measured after (level 9, `WIZARD_SEED` 1 to 6, 1200 s):** all six reach the book, in 6:02 to 19:08, put back 2 to 9 times (before: none; four were put back 25 to 87 times at the last pit, two stood worn out at the first cliff). The tutorial: 5 of 5 in 251 to 258 s, put back 15 to 17 times (these replace section 19's figures, taken while it was untouchable after a fall). It still repeats what just killed it: seven falls running at the tutorial's first eye.
+- Checked by `gauntlet_sense_check`. Still open: choosing among clearing spells is still cheapest first (measured, the three gas answers each take about 2 casts, so nothing shows it is wrong yet); a wizard worn to almost no stamina can stand where it is for the rest of a run.
+
+## 22. A room is no different from a world: it knows only what it has seen (2026-11-28)
+
+The owner, on hearing that a room's AI had a fault a match's did not and was given every obstacle: it should use the exact same brain as in a match. The brain's code was
+the same, but what it was told was not, and in a match too it was told every obstacle in the world. Changed:
+
+- `BrainNotice` (`brain.notice`) is the one door to obstacles, crossings, statues, portals and air pockets: nothing is known until it has been in plain sight.
+- A room's ground is known only as it is seen, as a world's is (`sight_is_limited` is gone).
+- A room lists no creatures, as a world lists none; a creature is struck when it comes at the wizard and is in view (`creature_ahead` is gone).
+- A cleared obstacle is told the same way in both (`WorldGates.is_cleared`).
+- A room's way out stays known: a person's screen has an arrow pointing at it.
+
+**Still short of a person** (`knowledge_check` lists the group reads): hazards are asked about wherever a question falls (lava, thorns, spikes, piranhas, ponds, fires);
+the map of ways itself holds what bars it (thorns not yet seen already shut a way, and a way is rebuilt the moment an obstacle goes, seen or not); a square counts as seen
+when it is on the screen, dark or not. A room's list of obstacles is still made by `RoomScan` from what stands there, and a world's by its generator.
+
+**What it did to the runs (2026-11-28).** Six gauntlet runs: none finish (all stop at place 3); five tutorial runs: none get past the first pond (all finished before).
+One run of each with the room's ground known whole again (obstacles still learned by sight): the tutorial reached column 392 and the gauntlet column 443 in 400 s. So it
+is the ground limit that stops them: the brain's planning has leaned on knowing the whole room. Matches already had that limit. `movement_drills` now fails: its page
+starts off the screen, so the brain no longer knows of it. Neither is mended; the owner is to say how the brain should set out over ground it has not seen.
+
+## 23. Setting out over what it cannot see (2026-11-28)
+
+The owner approved two rules, the same in rooms and matches, with nothing about any one room, obstacle or spell.
+
+1. **When it cannot see the far side of a crossing, it may set out over it** with whatever carries it farthest, and looks for the landing on the way. `MoveMap.supposing`
+   makes a picture of the ground from what it has seen only: past that, each row goes on as last seen, and ground to come down on lies some way off at the row it began
+   from. `MoveDo.ask_over` looks for a way there by its spells, the farthest first (`SUPPOSE`). Coming down safe and farther on than it began ends that way, and it looks
+   again from there. `BrainGates.cross_by_plan` tries this before walking to a lower place to look from: walking down first took it into the pit, again and again.
+2. **After a fall it does not draw the same thing again.** Strokes drawn in the last few seconds (`FELL_FOR`) are not trusted again from about that spot
+   (`MoveDo.failed`) when it is killed, when a way into the unseen comes down short or somewhere else (being put back counts), or when such a flight never ends.
+
+`gauntlet_sense_check` guards both: nothing really there goes into what is supposed, and at the tutorial's wide pit, far side off the screen, it gets across.
+
+**Faults the runs then showed, all general, all mended the same day.** A leap may pass over two crossings (statues watching a pit), and only the first was read
+(`BrainGates.tolls_between`). The pit's own near brink counted as its far side, so it walked there instead of setting out (`_far_is_past`). It dropped into places it
+could not walk back from just to look (`_walks_back`). Not about movement: a weak wizard backing from a close rival pushed into a wall instead of running out past
+them (`BrainCombat.shut_behind`).
+
+**What the runs showed after (2026-11-28, last batch, without the cornered fix, which no run alone meets).** Tutorial: four of five finish (340 to 551 s; about 255 s with
+the whole room known; none of five finished with seen-only ground before these rules); the fifth stays at the wide pit near column 232. Gauntlet: two of six finish
+(375 and 601 s); the others stop in place 5 at 7 max stamina, loop near the last climb, or run out of time. `movement_drills` fails the same 26 of 60 as before the
+rules: its page starts off the screen.
+
+**Why the drills had fallen to 34 of 60 (2026-11-28; the "page off the screen" reading above was wrong).** With the room already seen they reached only 36. Three faults
+did it. It wandered off while still working out a way by its spells, which began the working out again for ever (`take_to_its_spells`, `flee`). `explored` both listed
+places not to look at again and what ground it had seen, so emptying it forgot the room, and giving a place up counted it as seen (`BrainExplore.seen` is now its own
+list). And "looking again" dropped it into pits it could not leave (`BrainExplore.DEEP`). The drills now start with the room seen (owner) and pass 60 of 60.

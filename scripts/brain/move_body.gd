@@ -7,6 +7,8 @@ extends RefCounted
 const STEP := 1.0 / 60.0
 const HALF := 11.0     # half the body's width
 const TALL := 72.0     # and how much room it needs over the soles
+const CORNER := 18.0   # thrown, it rides over a corner of rock this little above its soles and keeps its speed: its soles are round and so is the rock's edge (measured)
+const SNAG := 3.0      # going under its own legs, rock any higher over its soles than this stops it
 const TILE := float(ArenaGen.TILE)
 
 var at := Vector2.ZERO         # the soles
@@ -118,6 +120,7 @@ func fly(dir: float, until: float) -> bool:
 	var old_foot := -1
 	var landed := false
 	var first := grounded
+	var corner := CORNER if launched else SNAG
 	while time < until:
 		time += STEP
 		if first:
@@ -140,7 +143,7 @@ func fly(dir: float, until: float) -> bool:
 			var nx := x + vx * STEP
 			var side := int((nx + (HALF if vx > 0.0 else -HALF)) / TILE) if nx > HALF else -1
 			var head := int((y - TALL) / TILE) if y > TALL else 0
-			var foot := int((y - 3.0) / TILE) if y > 3.0 else 0
+			var foot := int((y - corner) / TILE) if y > corner else 0
 			if side < 0 or side >= width:
 				nx = x
 				ax = 0.0
@@ -233,7 +236,7 @@ func _move(by: Vector2) -> void:
 	if by.x != 0.0:
 		var x := at.x + by.x
 		var side := x + signf(by.x) * HALF
-		if map.solid_span(side, at.y - TALL, at.y - 3.0):
+		if map.solid_span(side, at.y - TALL, at.y - (CORNER if launched else SNAG)):
 			var column := floorf(side / TILE)
 			x = column * TILE - HALF - 0.1 if by.x > 0.0 else (column + 1.0) * TILE + HALF + 0.1
 			air_x = 0.0

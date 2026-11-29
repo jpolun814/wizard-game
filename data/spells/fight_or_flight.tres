@@ -8,9 +8,12 @@ spell_name = "Fight or Flight"
 school = "Blood"
 gesture = "question"
 cost = 20.0
-hold = 6.0
-share = 0.6
-warning = 0.3
 effect = "Make someone panic, either casting random spells or fleeing from you."
 applies = Array[String](["confused", "fleeing"])
 sounds = {"heartbeat": "fight_or_flight__heartbeat"}
+strikes = {
+"by": "target",
+"half": 90.0,
+"states": {"confused": 3.0, "fleeing": 3.0}
+}
+drawn = {"at": "foe", "size": 0.6}

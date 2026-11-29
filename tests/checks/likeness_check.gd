@@ -16,7 +16,7 @@ func _ready() -> void:
 
 	var mine := Net.look_of(Net.my_id())
 	_verdict(mine == PartsLook.default_look(), "a person who has not made a wizard yet wears the starting one")
-	var image: Image = PartFrames.body(mine).get_frame_texture("idle", 0).get_image()
+	var image := PartsPicture.of(PartFrames.layers(mine), "idle", 0)
 	var lowest := 0
 	for y in image.get_height():
 		for x in range(image.get_width() / 2 - 20, image.get_width() / 2 + 20):  # the boots, in the middle of the frame

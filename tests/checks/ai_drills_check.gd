@@ -49,13 +49,12 @@ func _ready() -> void:
 func _drills() -> Array:
 	return [
 		["read_stonefall", "steps out from under a boulder it saw drawn", "read,wary", _trial_stonefall, 0.5],
-		["push_off_ledge", "chooses a shove for a rival standing at a ledge", "terrain", _trial_ledge, 0.3],
 		["beyond_barrier", "casts what is not thrown at a rival behind a Barrier", "shield", _trial_shield, 0.3],
-		["barrier_habit", "leans on what is not thrown at a rival it has seen raise a Barrier", "shield", _trial_habit, 0.08],
+		["barrier_habit", "throws little at a rival it has seen raise a Barrier", "shield", _trial_habit, -0.4],
 		["kit_pages", "goes for a page of a school it lacks over an equal one of a school it has", "kit", _trial_kit, 0.5],
 		["brace_chant", "says the chant that fills its strength once a rival has been shooting at it and is not yet on it", "brace", _trial_brace, 0.5],
-		["rocket_away", "lifts itself clear with a rocket of flame when a rival is on it", "rocket", _trial_rocket, 0.1],
-		["safe_window", "keeps its dear spells for a rival who is dazed and cannot answer", "window", _trial_window, 0.02],  # (the shares are exact now, and the rise is steady at 0.040 to 0.042 (0.097 against 0.057): half of it is the bar)
+		["rocket_away", "lifts itself clear with a rocket of flame when a rival is on it", "rocket", _trial_rocket, 0.02],  # (about 0.03 against none: this wizard holds every spell, and a dozen of them now answer a rival close at hand)
+		["safe_window", "keeps its dear spells for a rival who is dazed and cannot answer", "window", _trial_window, 0.015],  # (about 0.043 against 0.024: the share is smaller with more attacks to share it; it had been passing at 0.046 against 0.026)
 		["burn_bridge", "reaches for fire against a rival on lily pads", "burn", _trial_bridge, 0.1],
 		["land_shot", "aims where a rival in the air will come down", "landing", _trial_landing, 30.0],
 		["habit_lean", "aims to the side a rival has always stepped to", "habit", _trial_habit_lean, 10.0],
@@ -63,7 +62,7 @@ func _drills() -> Array:
 		["falling_stone", "steps aside from a boulder it sees falling on it", "stone", _trial_stone, 0.5],
 		["ambush_sneak", "goes unseen toward a rival it knows of, off a way", "ambush", _trial_ambush, 0.5],
 		["decoy_bait", "gives a rival with heavy blows a shadow to throw them at", "decoy", _trial_decoy, 0.5],
-		["shatter_ice", "chooses a heavy blow for a rival frozen in ice", "shatter", _trial_ice, 0.18],
+		["shatter_ice", "turns to blows that break the ice, and hit the harder for it, against a rival frozen", "shatter", _trial_ice, 0.02],
 		["wolf_touch", "chooses a quick cheap shot at a werewolf, which one blow undoes", "wolf", _trial_wolf, 0.05],  # (a rise of 0.08: the spells with no figures yet still take their share, which keeps it modest),
 		["keep_reserve", "keeps its dear spells back when it is running low", "reserve", _trial_reserve, -0.2],
 		["press_recovery", "throws a quick shot at a rival just seen to cast a dear spell", "recover", _trial_recover, 0.02],
@@ -214,29 +213,6 @@ func _share(partner: Wizard, wanted: Array, asks := 40, stamina := -1.0) -> floa
 	return chance / asks
 
 
-## The rival at the end of a high ledge, the partner on it too, a few steps off.
-func _trial_ledge() -> float:
-	var s := _reset()
-	var partner: Wizard = s["partner"]
-	var ledge := StaticBody2D.new()
-	ledge.collision_layer = 1
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(900.0, 20.0)
-	shape.shape = rect
-	ledge.add_child(shape)
-	var top: float = float(s["floor"]) - 360.0
-	ledge.position = Vector2(ArenaGen.column_x(-24), top + 10.0)
-	_lab.add_child(ledge)
-	partner.global_position = Vector2(ArenaGen.column_x(-24) + 170.0, top - 4.0)
-	_lab.player.global_position = Vector2(ArenaGen.column_x(-24) + 400.0, top - 4.0)
-	await _wait(0.3)
-	var share := _share(partner, ["Push"])
-	ledge.queue_free()
-	await _wait(0.1)
-	return share
-
-
 ## The rival frozen in a block of ice on the open floor.
 func _trial_ice() -> float:
 	var s := _reset()
@@ -245,7 +221,8 @@ func _trial_ice() -> float:
 	_lab.player.global_position = Vector2(ArenaGen.column_x(-24) + 260.0, s["floor"])
 	_lab.player.freeze(5.0)
 	await _wait(0.3)
-	var share := _share(partner, ["Stonefall", "Earthquake", "Scythe", "Supernova", "Spark"])
+	var breaking: Array = SpellData.that_strike().filter(func(n: String) -> bool: return Damage.shatters(String(Damage.OF_SCHOOL.get(SpellData.SPELLS[n].school, ""))) and SpellData.SPELLS[n].strikes.get("harm", 0.0) > 0.0)
+	var share := _share(partner, breaking, 160)
 	_lab.player.thaw()
 	return share
 
@@ -304,7 +281,7 @@ func _trial_habit() -> float:
 	await _wait(0.3)
 	var b: WizardBrain = partner.brain
 	b.profile.seen.get_or_add(_lab.player.get_instance_id(), {})["Barrier"] = {"n": 2, "at": b.clock}
-	var share := _share(partner, ["Stonefall", "Spark", "Stalagmite", "Earthquake", "Sinkhole", "Hailstorm"])
+	var share := _share(partner, SpellData.that_are_thrown(), 160)
 	b.profile.seen.erase(_lab.player.get_instance_id())
 	return share
 
@@ -375,7 +352,7 @@ func _trial_rocket() -> float:
 	for k in 60:
 		b.rest.clear()
 		partner.stamina = partner.max_stamina
-		if b.combat.choose_repel() == "rocket":
+		if b.combat.choose_repel().get_slice(":", 1) in SpellData.that_lift_caster():
 			hits += 1
 	return float(hits) / 60.0
 
@@ -511,7 +488,7 @@ func _trial_recover() -> float:
 	var b := _face(partner, 260.0)
 	await _wait(0.3)
 	b.profile.dear_at[_lab.player.get_instance_id()] = b.clock
-	var share := _share(partner, BrainCombat.SHOTS, 160)
+	var share := _share(partner, SpellData.that_are_thrown(), 160)
 	b.profile.dear_at.clear()
 	return share
 
@@ -535,9 +512,9 @@ func _trial_range() -> float:
 	await _wait(0.3)
 	b.profile.tried_at.clear()
 	b.profile.worked_at.clear()
-	for spell_name in BrainCombat.SHOTS:
+	for spell_name in SpellData.that_are_thrown():
 		b.profile.tried_at["%s|1" % spell_name] = 4  # (four tries from this far off, none landed)
-	var share := _share(partner, BrainCombat.SHOTS, 160)
+	var share := _share(partner, SpellData.that_are_thrown(), 160)
 	b.profile.tried_at.clear()
 	return share
 

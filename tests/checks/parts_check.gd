@@ -1,6 +1,6 @@
 extends Check
-## The character creator's parts: every packed layer is there, every choice finds its layers, a stack of them is pixel for pixel the one the art was
-## made with, a look survives being written down, every animation is made with its frame count, and how long and how much that takes.
+## The character creator's parts: every layer's SpriteFrames is there, every choice finds its layers, a stack of them is pixel for pixel the one the art was
+## made with, a look survives being written down, every animation is there with its frame count, and what looks take of memory.
 ##
 ##     godot --headless --path . tests/checks/parts_check.tscn
 
@@ -12,9 +12,9 @@ func _ready() -> void:
 	for slot: Dictionary in m["slots"]:
 		for variant: String in slot["variants"]:
 			files += 1
-			if not FileAccess.file_exists("res://art/parts/%s/%s.parts" % [slot["name"], variant]):
+			if not ResourceLoader.exists("res://art/parts/%s/%s.res" % [slot["name"], variant]):
 				missing += 1
-	_verdict(missing == 0 and files > 203, "all %d packed layers are there (%d missing)" % [files, missing])
+	_verdict(missing == 0 and files > 203, "all %d layers are there (%d missing)" % [files, missing])
 
 	# Every value of every option, one at a time over the default, finds a file or a documented gap.
 	var gaps := 0
@@ -31,7 +31,7 @@ func _ready() -> void:
 					if not empty_ok:
 						wrong += 1
 						print("   no layer for %s with %s=%s" % [slot["name"], option, value])
-				elif not FileAccess.file_exists(path):
+				elif not ResourceLoader.exists(path):
 					wrong += 1
 	_verdict(wrong == 0, "every choice of every option finds its layers or draws nothing where that is meant (%d gaps, %d wrong)" % [gaps, wrong])
 
@@ -43,9 +43,7 @@ func _ready() -> void:
 	# Where a shot leaves a weapon (tips.json, from the rig) lies on the weapon as drawn: a solid dot of the body picture is within a few pixels of it, for every weapon.
 	var stray := []
 	for weapon: String in PartsLook.options_of_all()["weapon"]:
-		var held := PartFrames.body(PartsLook.with_option(PartsLook.encode(PartsLook.default_config()), "weapon", weapon))
-		PartFrames.ensure(held, "release")
-		var picture := held.get_frame_texture("release", 1).get_image()
+		var picture := PartsPicture.of(PartFrames.layers(PartsLook.with_option(PartsLook.encode(PartsLook.default_config()), "weapon", weapon)), "release", 1)
 		var spot: Variant = PartFrames.tip_of(weapon, "release", 1)
 		if spot == null:
 			stray.append(weapon + " (no tip)")
@@ -67,17 +65,17 @@ func _ready() -> void:
 	var look := PartsLook.encode(config)
 	var reference := Image.load_from_file("res://art_source/parts_sheets/reference/test_character_sheet.png")
 	reference.convert(Image.FORMAT_RGBA8)
-	var body := PartFrames.body(look)
+	var body := PartFrames.layers(look)
 	var glow := PartFrames.magic(config["weapon"])
 	var ramp: Array = m["magic"]["example_spells"]["Fire"]
 	var worst := 0
 	var off := 0
 	var tested := 0
 	for anim: String in ["idle", "run", "cast", "release", "death", "swim", "climb", "dazed", "vanish", "victory"]:
-		_verdict(PartFrames.ensure(body, anim) and PartFrames.ensure(glow, anim), "%s can be made" % anim)
+		_verdict(body.all(func(f: SpriteFrames) -> bool: return f.has_animation(anim)) and glow.has_animation(anim), "every layer has %s" % anim)
 		var spec: Dictionary = m["animations"][anim]
 		for k in int(spec["count"]):
-			var made := _flat(body.get_frame_texture(anim, k), glow.get_frame_texture(anim, k), ramp)
+			var made := _flat(PartsPicture.of(body, anim, k), PartsPicture.of([glow], anim, k), ramp)
 			var frame: int = int(spec["start"]) + k
 			var want := reference.get_region(Rect2i((frame % 9) * 254, (frame / 9) * 138, 254, 138))
 			for y in 138:
@@ -124,32 +122,32 @@ func _ready() -> void:
 	_verdict(PartsLook.is_valid(look) and not PartsLook.is_valid("parts:2:x.x.x.x.x.x.x.x.x.x.x"), "a look is valid only if every value is a part")
 	_verdict(WizardLook.is_look(look) and not WizardLook.is_look("pyre_wizard") and not WizardLook.is_look("garbage"), "the game takes a look made of parts, and not the old figures")
 
-	# Every animation of the manifest, with its frames.
-	var every := PartFrames.body(look)
+	# Every animation of the manifest, with its frames, in every layer and in the clock the body plays.
 	var bad := 0
-	for anim: String in m["animations"]:
-		PartFrames.ensure(every, anim)
-		var spec: Dictionary = m["animations"][anim]
-		if every.get_frame_count(anim) != int(spec["count"]) or not is_equal_approx(every.get_animation_speed(anim), float(spec["fps"])) or every.get_animation_loop(anim) != bool(spec["loop"]):
+	for frames: SpriteFrames in PartFrames.layers(look) + [PartFrames.magic(config["weapon"]), PartFrames.clock()]:
+		for anim: String in m["animations"]:
+			var spec: Dictionary = m["animations"][anim]
+			if not frames.has_animation(anim) or frames.get_frame_count(anim) != int(spec["count"]) or not is_equal_approx(frames.get_animation_speed(anim), float(spec["fps"])) or frames.get_animation_loop(anim) != bool(spec["loop"]):
+				bad += 1
+		if frames.get_animation_names().size() != 58:
 			bad += 1
-	_verdict(bad == 0 and every.get_animation_names().size() == 48, "all 48 animations are there with the manifest's frames, speed and looping (%d wrong)" % bad)
+	_verdict(bad == 0, "all 58 animations are there with the manifest's frames, speed and looping (%d wrong)" % bad)
 
-	# What a new look costs: its core animations, and what one more animation costs.
-	for k in 5:
+	# What new looks take of the graphics memory.
+	var held: Array = []
+	for k in 8:
 		var other := PartsLook.seeded_look(100 + k)
-		var frames := PartFrames.body(other)
-		PartFrames.ensure(frames, "cower")
+		held.append(PartFrames.layers(other))
+		held.append(PartFrames.magic(PartsLook.option_of(other, "weapon")))
 	var memory := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
-	print("   texture memory now: %.0f MB (the look and 5 more, all 48 animations of the first)" % memory)
+	print("   texture memory with eight looks loaded: %.0f MB (0 where there is no screen)" % memory)
 
 	print("parts_check: ", "PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
 
 ## A frame of the body with the magic over it, recolored with a ramp, as the art session's reference has it.
-func _flat(body: Texture2D, glow: Texture2D, ramp: Array) -> Image:
-	var image := body.get_image()
-	var magic := glow.get_image()
+func _flat(image: Image, magic: Image, ramp: Array) -> Image:
 	for y in magic.get_height():
 		for x in magic.get_width():
 			var p := magic.get_pixel(x, y)

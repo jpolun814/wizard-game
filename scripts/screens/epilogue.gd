@@ -30,7 +30,7 @@ var palette := -1  # in what colors; if it is not set, what World left in winner
 var plaque: Node2D  # the second plaque, once it is up
 var _lectern: Lectern
 var _winner: Node2D
-var _sprite: AnimatedSprite2D
+var _sprite: PartsSprite
 var _carried: Sprite2D  # the book, floating beside the winner
 var _book_set := false  # it has been set down on the stand, and no longer follows them
 var _carried_aura: BookAura  # its glow and smoke, which go where it goes
@@ -109,7 +109,7 @@ func _build_winner() -> void:
 	_winner = Node2D.new()
 	_winner.position = Vector2(WINNER_FROM, FLOOR_Y)
 	_winner.z_index = 2
-	_sprite = AnimatedSprite2D.new()
+	_sprite = PartsSprite.new()
 	var magic := WizardLook.dress_sprite(_sprite, look, palette)
 	_sprite.play("idle")
 	_winner.add_child(_sprite)
@@ -135,7 +135,7 @@ func _walk_in() -> void:
 
 ## A winner made of parts has an animation for winning: they play it once the book is on its stand, and then stand as they were.
 func _celebrate() -> void:
-	if not PartFrames.ensure(_sprite.sprite_frames, "victory"):
+	if not _sprite.sprite_frames.has_animation("victory"):
 		return
 	_sprite.play("victory")
 	await _sprite.animation_finished

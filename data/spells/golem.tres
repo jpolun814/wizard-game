@@ -12,3 +12,11 @@ effect = "Become a golem of stone."
 applies = Array[String](["holding", "sturdy"])
 sounds = {"rocks": "golem__rocks", "rumble": "golem__rumble"}
 parts = Array[Dictionary]([{"where": "self", "for": 10.0, "does": [{"do": "body", "pace": 0.5, "jump": 0.7, "takes": 0.5}]}])
+strikes = {
+"by": "body",
+"speed": 150.0,
+"lasts": 10.0,
+"every": 2.0,
+"harm": 40.0
+}
+drawn = {"at": "self", "size": 0.7}

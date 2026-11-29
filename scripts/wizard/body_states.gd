@@ -7,15 +7,31 @@ extends RefCounted
 ##   jump   false where it cannot jump
 ##   air_jump  the share of a jump it has once more in the air, before it lands
 ##   proof  the kind of harm that does nothing to it (what lies in the way says its kind: see Perils)
+##   cast_lost  the share of what it could cast that is taken from it (1: it casts nothing)
+##   move_lost  the share of its getting about that is taken from it, and so of its getting out of the way (less than 0: it is the quicker for it)
+##   takes      how many times the harm it takes
 
 const TABLE := {
-	"slowed": {"pace": 0.5},
-	"mired": {"pace": 0.4, "jump": false},
-	"tangled": {"pace": 0.3, "jump": false},
-	"hasted": {"pace": 1.6},
+	"slowed": {"pace": 0.5, "move_lost": 0.5},
+	"mired": {"pace": 0.4, "jump": false, "move_lost": 0.75},
+	"tangled": {"pace": 0.3, "jump": false, "move_lost": 0.85},
+	"hasted": {"pace": 1.6, "move_lost": -0.6},
+	"frozen": {"cast_lost": 1.0, "move_lost": 1.0},
+	"unconscious": {"cast_lost": 1.0, "move_lost": 1.0},
+	"swallowed": {"cast_lost": 1.0, "move_lost": 1.0},
+	"dazed": {"cast_lost": 1.0, "move_lost": 0.5},
+	"silenced": {"cast_lost": 1.0},
+	"confused": {"cast_lost": 0.7, "move_lost": 0.3},
+	"fleeing": {"cast_lost": 0.3, "move_lost": 0.3},
+	"slipping": {"move_lost": 0.3},
+	"shaken": {"cast_lost": 0.15, "move_lost": 0.1},
+	"smothered": {"cast_lost": 0.05},
+	"hexed": {"takes": 1.5},
+	"wet": {},
+	"oiled": {},
 	"heavy": {"pace": 0.75, "proof": "heat"},
 	"breathless": {"proof": "breath"},
-	"drained": {"pace": 0.7},
+	"drained": {"pace": 0.7, "cast_lost": 0.2, "move_lost": 0.3},
 	"featherlight": {"fall": 70.0},
 	"skystep": {"air_jump": 0.9},
 }

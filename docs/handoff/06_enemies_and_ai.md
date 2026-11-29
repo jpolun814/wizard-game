@@ -33,10 +33,10 @@ The owner wants them indistinguishable from people (the section on playing like 
 - **Reactions:** it watches shots and, after a reaction time set by `skill`, jumps, turns the shot with a Gust, raises a Barrier or steps aside. Too close,
   it pushes, steps away or breathes fire. It steps out of danger with every spell's `danger_at`.
 - **Footwork:** it keeps a duelling range, strafes in slow turns, hops rarely, and faces the way it moves.
-- **Attacks:** each spell gets a score from the situation (is the rival still, rooted, behind cover, under a platform, near or far?); it leads moving targets (`_predict`).
+- **Attacks:** each is valued by what it does against this rival just now (`AttackValue`, chapter 23 section 17); it leads moving targets (`_predict`).
 - **Skill** is 0 to 1 (`skill`, from the Rival skill setting): it sets reaction time and aim.
 - **Every spell has a use** (`WizardBrain.USES`; `tests/checks/brain_spells_check.tscn` gives each spell alone to a brain and sees it cast it):
-  - *attack* spells are scored in `BrainCombat.attack` and drawn in `BrainHand.attack_stroke`;
+  - *attack* spells say in their data what they do to a body (`Spell.strikes`, valued by `AttackValue`), *self-help* spells what they do for the caster (`Spell.helps`, `HelpValue`), and either where the shape is drawn (`Spell.drawn`, `BrainHand.stroke_for`) (`tests/unit/strikes_data_test.gd` fails on a word that is not known, or a figure that has parted from the script's);
   - *repel* spells (Push, Geyser, Tide Surf, Spore Puff, Fire Breath) are chosen when a rival is on top of it (`BrainCombat.choose_repel`);
   - *defence* spells (Barrier, Gust, Shadow Step) answer an incoming shot (`BrainCombat.choose_defence`);
   - *tend* spells are cast for its own needs by `BrainMend.tend`: light in the dark, strength, hiding when badly hurt, and cover from a rival who keeps shooting; Hunter's Mark finds a
@@ -53,12 +53,12 @@ The owner wants them indistinguishable from people (the section on playing like 
   `WizardRoute` follows a path: when to jump, how fast, when it is stuck. In the ocean a wizard out of its depth swims straight for its goal instead (`BrainTravel.swim`).
 - **Exploring:** in a match it knows only the pages it has seen (`BrainExplore.note_sights`) and walks to unexplored squares (`BrainExplore.choose_explore`), and it plans only through ground it
   has seen (`BrainExplore.toward_known`).
-- **Gates it clears** (`CLEARS`): with no page to be had it goes to the nearest gate a spell it holds can clear (fire for thorns, gas and ice; stone for a wall and ice)
+- **Gates it clears** (a spell's data says what it `clears`): with no page to be had it goes to the nearest gate a spell it holds can clear (fire for thorns, gas and ice; stone for a wall and ice)
   and strikes until it is gone. `WorldGates.watch` marks the gate open and builds the ways again.
 - **Gates it crosses:** `WorldBuilder.shut(world, true)` leaves chasms, floods, piranha pits and sentinels open in the ways and lists the tiles that cross each
   (`tolls`); `WorldNav.path` goes round them for a wizard with nothing that could serve (`BrainGates.may_cross`). At the near edge the wizard asks its planner for a
   way to the far side (`BrainGates.cross_by_plan`), or to a place it can look from. No crossing has code of its own. A sentinel is the exception: it hides behind a
-  cover (`WizardBrain.COVERS`). The pages a world must hold to open a crossing are `Pages.CROSSERS`, which the AI does not read.
+  cover (a spell whose data says `covers`). The pages a world must hold to open a crossing are `Pages.CROSSERS`, which the AI does not read.
 - **Rooms built by hand** (the waiting room, the tutorial) are read the same way by `RoomScan` (the section "The AI reads any room" below).
 - Tests: `tests/checks/test_nav.gd`, `tests/checks/route_check.tscn`, `tests/checks/cross_check.tscn`, `tests/checks/gate_check.tscn`, `tests/checks/sentinel_check.tscn`, `tests/tools/arena_sim.tscn` (AI-only matches).
 

@@ -8,10 +8,18 @@ spell_name = "Vacuum"
 school = "Air"
 gesture = "lungs"
 cost = 30.0
-hold = 10.0
-share = 0.4
 span = 10.0
 effect = "Draw the air out of someone's lungs."
 damage = "3 dmg/sec"
 applies = Array[String](["holding", "choking"])
 sounds = {"dark_whoosh": "vacuum__dark_whoosh"}
+strikes = {
+"by": "target",
+"half": 90.0,
+"lasts": 8.0,
+"every": 1.0,
+"harm": 3.0,
+"states": {"smothered": 1.5},
+"kept_up": true
+}
+drawn = {"at": "foe", "size": 0.5}

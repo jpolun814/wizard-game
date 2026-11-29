@@ -1,5 +1,5 @@
 extends Check
-## A wizard made of parts has 46 animations, and which it plays is read off its body: this puts the body in each state in turn (running, frozen, swimming, shoved, a spell
+## A wizard made of parts has 58 animations, and which it plays is read off its body: this puts the body in each state in turn (running, frozen, swimming, shoved, a spell
 ## going off...) and sees which animation is playing, that the layer of magic over it keeps to the body's animation and frame, and that the gem takes the spell's color.
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/checks/pose_check.tscn
@@ -200,6 +200,36 @@ func _ready() -> void:
 	await _frames(3)
 	mid = (magic.material as ShaderMaterial).get_shader_parameter("mid")
 	_verdict(not mid.is_equal_approx(SpellData.SCHOOL_COLORS["Water"]), "but a dazed wizard's stars are another (%s)" % str(mid))
+	_player.daze_time = 0.0
+	_player.slow_time = 0.0
+	await _frames(60)
+
+	# The punch puts the weapon away, and is the same for every weapon; a weapon with casting of its own plays it.
+	await _expect("punch", "punching", func() -> void: _player.punch.swing(), 2)
+	await _frames(40)
+	var config := PartsLook.decode(_player.look)
+	config["weapon"] = "tarot_fan"
+	_player.look = PartsLook.encode(config)
+	_player.dress()
+	await _frames(40)
+	await _expect("punch", "punching with the tarot fan in hand", func() -> void: _player.punch.swing(), 2)
+	_verdict(PartFrames.tip_of("tarot_fan", "punch", 1) == null, "and nothing is held while it lasts")
+	await _frames(40)
+	_player.pose.tick(0.016)
+	_player.casting = true
+	_player.pose.tick(0.016)
+	_verdict(_player.pose.pick(0.016) == "lift_tarot_fan", "beginning to draw with the tarot fan lifts a card")
+	_player.pose.tick(0.5)
+	_verdict(_player.pose.pick(0.016) == "draw_tarot_fan", "and the card hangs while the drawing goes on")
+	_player.casting = false
+	await _frames(30)
+	_player.show_cast("Ignite")
+	await _frames(2)
+	_verdict(String(_player.shown_anim) == "release_tarot_fan", "a spell with no style of its own bursts the card (%s)" % _player.shown_anim)
+	await _frames(40)
+	_player.show_cast("Earthquake")
+	await _frames(2)
+	_verdict(String(_player.shown_anim) == "cast_ground", "and one with a style keeps it (%s)" % _player.shown_anim)
 	DirAccess.remove_absolute(GameSettings.path)
 	print("pose_check: ", "PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

@@ -42,6 +42,8 @@ static var force := false
 ## True where a run of simulated games (tests/tools/ai_arena.gd) has not asked for a recording: it must not fill the person's own folder of matches.
 static var silent := false
 static var folder := "user://match_logs"
+## Added to the file's name where several programs may write into one folder in the same second (the gauntlet's runs).
+static var tag := ""
 static var _active: MatchRecorder
 static var _stamp := ""
 static var _world_number := 0
@@ -85,7 +87,7 @@ func _ready() -> void:
 		_world_number = 0
 	_world_number += 1
 	DirAccess.make_dir_recursive_absolute(folder)
-	_path = "%s/%s_%s_w%d.log" % [folder, "net" if Net.online() else "match", _stamp, _world_number]
+	_path = "%s/%s_%s_w%d%s.log" % [folder, "net" if Net.online() else "match", _stamp, _world_number, tag]
 	_file = FileAccess.open(_path, FileAccess.WRITE)
 	if _file == null:
 		return

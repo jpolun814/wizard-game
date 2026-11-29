@@ -13,7 +13,16 @@ effect = "Launch a rolling ball of fire."
 damage = "10 dmg + 6 dmg/sec"
 applies = Array[String](["burning"])
 sounds = {"fire": "flaming_sphere__fire"}
-speed = 170
 span = 5
 made_of = Array[String](["fire", "shot"])
 parts = Array[Dictionary]([{"where": "shot", "needs": "ground", "reach": 1200.0, "does": [{"do": "touch"}]}])
+strikes = {
+"by": "roll",
+"speed": 170.0,
+"reach": 900.0,
+"half": 14.0,
+"harm": 10.0,
+"throw": 600.0,
+"way": "up"
+}
+drawn = {"at": "self", "off": Vector2(50, 0), "flip": true, "mirror": true, "size": 0.8}

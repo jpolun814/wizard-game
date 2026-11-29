@@ -3,14 +3,19 @@
 // Set the four colours from the spell (e.g. material.set_shader_parameter("light", spell_color)).
 shader_type canvas_item;
 
-uniform float keep = 2.0;  // the part of the picture, from the top, that is shown (the wizard's own: cut off at the waist while stuck in the ground)
+uniform float cut = 1.0e9;  // nothing lower than this is drawn, measured from the sprite's middle (the wizard's own: cut off at the waist while stuck in the ground)
+varying float height;
 uniform vec4 near_white : source_color = vec4(0.92, 1.0, 1.0, 1.0);
 uniform vec4 light : source_color = vec4(0.54, 0.92, 1.0, 1.0);
 uniform vec4 mid : source_color = vec4(0.2, 0.72, 1.0, 1.0);
 uniform vec4 deep : source_color = vec4(0.1, 0.35, 0.69, 1.0);
 
+void vertex() {
+	height = VERTEX.y;
+}
+
 void fragment() {
-	if (UV.y > keep) {
+	if (height > cut) {
 		discard;
 	}
 	vec4 t = texture(TEXTURE, UV);

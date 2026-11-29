@@ -57,8 +57,10 @@ func think(delta: float) -> void:
 				combat.defend_cooldown = 0.8
 			else:
 				_plan(choice, _reaction_time())
-		elif combat.defend_cooldown <= 0.0 and fighting and to_player.length() < TOO_CLOSE and knows("Push") and wizard.stamina >= 10.0:
-			_plan("push", _reaction_time())
+		elif combat.defend_cooldown <= 0.0 and fighting and to_player.length() < TOO_CLOSE:
+			var shove := combat.choose_repel(true)
+			if shove != "escape":
+				_plan(shove, _reaction_time())
 	var heading := _heading(delta, to_player, sees, fighting)
 	var speed := minf(1.0, heading.length())
 	if wizard.pen.active() or holds_still():

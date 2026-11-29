@@ -24,7 +24,7 @@ func _switch_names() -> Array[String]:
 func test_the_switches_the_brain_asks_for_are_found() -> void:
 	var names := _switch_names()
 	assert_bool(names.size() > 30).is_true()
-	for wanted in ["facts", "wolf", "nb_attack", "nb_control", "nb_heal", "nb_defense", "nb_ways"]:
+	for wanted in ["still", "wolf", "terrain", "shield", "decoy", "veil", "nb_ways"]:
 		assert_bool(names.has(wanted)).is_true()
 
 
@@ -38,8 +38,8 @@ func test_no_switch_name_is_part_of_another() -> void:
 
 func test_a_seat_with_one_switch_off_has_only_that_one_off() -> void:
 	var saved := BrainProfile.seat_off
-	BrainProfile.seat_off = "nb_heal"
-	assert_bool(BrainProfile.off("nb_heal")).is_true()
-	for other in ["nb_attack", "nb_control", "nb_defense", "nb_ways", "facts"]:
+	BrainProfile.seat_off = "nb_ways"
+	assert_bool(BrainProfile.off("nb_ways")).is_true()
+	for other in ["still", "wolf", "veil"]:
 		assert_bool(BrainProfile.off(other)).is_false()
 	BrainProfile.seat_off = saved

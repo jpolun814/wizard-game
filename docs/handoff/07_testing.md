@@ -270,6 +270,9 @@ GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/ridge_check.tscn -- seed=4  # the snowy peaks' ridges: a wizard lands on one and S drops them through it (add `out=DIR` for pictures, needs a window)
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/tutorial_path_check.tscn  # the tutorial room is shut off place from place: the book starts empty and a page at each place gives its spell, the dummy and the skeleton (put down by a Faint) kill whoever passes them awake, turrets kill the unprotected, a cliff needs the double jump chant, thorns kill until burnt, a pit cannot be jumped
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/tutorial_ai_check.tscn -- seconds=1100 speed=4  # a general AI wizard plays the whole tutorial from an empty book to the exit with no deaths (slow, full set only; speed= runs physics faster)
+"$GODOT" --headless --fixed-fps 60 --path . tests/checks/gauntlet_check.tscn  # the gauntlet room itself: pages, the other wizard, the book, where the fallen restart
+"$GODOT" --headless --fixed-fps 60 --path . tests/checks/gauntlet_sense_check.tscn  # an obstacle is known only once seen (a room as a world), a gate that is gone is seen to be, nothing is dropped on one's own head, a throw past a ledge is pictured right, a wide pit with its far side off the screen is crossed
+"$GODOT" --headless --fixed-fps 60 --path . tests/checks/gauntlet_ai_check.tscn -- seconds=1200  # by hand: an AI wizard runs the gauntlet and the run is recorded (chapter 23, section 20)
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/tutorial_check.tscn  # the tutorial room's page at each place, and the library's counts (add `-- out=DIR` for pictures, needs a window)
 "$GODOT" --headless --fixed-fps 60 --path . tests/tools/match_stats.tscn -- seed=3  # one whole match of AI wizards at real times: the pacing of each world, how often wizards are near each other, and whether the winner won by pages or by casting (takes minutes; run several seeds and compare the RESULT lines)
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/sinkhole_check.tscn  # a Sinkhole lowers the ground under it and leaves the ground beside it (add `-- out=DIR` for a picture, needs a window)
@@ -333,7 +336,7 @@ GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.
 
 
 ## The character creator (2026-11-17)
-`parts_check` (every packed layer, every option, pixel match with the art's reference sheet, look strings, all 46 animations, timings) and `pose_check` (the state of the body -> the animation, the magic layer
+`parts_check` (every layer, every option, pixel match with the art's reference sheet, look strings, all 58 animations, memory) and `pose_check` (the state of the body -> the animation, the magic layer
 keeping to the body, the gem's color) are in the quick set. Pictures: `tests/looks/parts_look.tscn -- out=DIR scenario=lineup|anims|magic|memory`. `brain_spells_check` shards 1 and 3 failed in the same
 spells (Push, Tornado, Spore Puff) with the creator switched off too, while the working tree held another session's unfinished brain edits: not caused by it, but not shown to pass either.
 

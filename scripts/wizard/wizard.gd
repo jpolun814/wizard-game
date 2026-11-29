@@ -242,7 +242,7 @@ var golem := GolemForm.new(self)  # the body of stone (Golem), when the wizard h
 var _releasing := 0.0     # time left of the thrust that plays when a spell goes off
 var _hurt_anim := 0.0     # time left of the flinch after a hit
 var cast_color := Color.WHITE  # the school being drawn (set by the arena); the trail and the sparks take it
-@onready var _sprite: AnimatedSprite2D = $Look
+@onready var _sprite: PartsSprite = $Look
 var _barrier: BarrierBubble  # the Barrier as it is seen round the wizard
 var _drop_time := 0.0          # while above zero, wooden platforms and stairs let the wizard through
 
@@ -311,7 +311,7 @@ func _ready() -> void:
 	add_child(_overlay)
 	_body_material = ShaderMaterial.new()
 	_body_material.shader = load("res://scripts/fx/wizard_body.gdshader")
-	_sprite.material = _body_material
+	_sprite.shade(_body_material)
 	_paint()
 	_barrier = BarrierBubble.new(center_offset())
 	add_child(_barrier)
@@ -340,8 +340,7 @@ func dress() -> void:
 		if config.is_empty():
 			config = PartsLook.default_config()
 		_art = "wizard"  # the frames are the first wizard's size, and stand where its did
-		_sprite.sprite_frames = PartFrames.body(made)
-		_sprite.offset = PartFrames.OFFSET
+		_sprite.wear(made)
 		_gem = _gem_of(made)
 		_sprite.play("idle")
 		_magic.attach(_sprite, config["weapon"])
@@ -352,7 +351,7 @@ func dress() -> void:
 		art = data.art
 		_sprite.scale = Vector2.ONE * WizardLook.scale_of(look, data.scale)  # the three figures are drawn to one height
 	_art = art
-	_sprite.sprite_frames = CharFrames.build(GolemForm.FRAMES if golem.shown else "res://art/chars/" + art, GolemForm.ANIMATIONS if golem.shown else animations_for(art))
+	_sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if golem.shown else "res://art/chars/" + art, GolemForm.ANIMATIONS if golem.shown else animations_for(art)))
 	_sprite.offset = Vector2(0, -PixelArt.CHARACTERS[art]["size"].y * 0.5)  # the frames' bottom edge is the feet
 	_sprite.play("idle")
 	_paint()
@@ -388,8 +387,10 @@ func _magic_color(anim: StringName) -> Color:
 
 ## The part of the body from the top that shows (see the shader's keep): all of it, or cut off at the waist while the wizard is stuck in the ground.
 func _set_keep(amount: float) -> void:
-	_body_material.set_shader_parameter("keep", amount)
-	_magic.set_keep(amount)
+	var height := 138.0 if _uses_parts() else float(PixelArt.CHARACTERS[_art]["size"].y)
+	var cut := 1.0e9 if amount >= 1.0 else _sprite.offset.y + (amount - 0.5) * height  # where that is, from the sprite's own middle
+	_body_material.set_shader_parameter("cut", cut)
+	_magic.set_cut(cut)
 
 
 ## The wizard has won the match.
@@ -407,6 +408,14 @@ func show_cast(spell: String, toward := 0.0) -> void:
 ## The body thrusts for this long: a spell goes off, or a claw swipes.
 func thrust(seconds: float) -> void:
 	_releasing = seconds
+
+
+## A punch is thrown: a wizard made of parts puts its weapon away and jabs, an older figure thrusts as it casts.
+func show_punch() -> void:
+	if _uses_parts():
+		pose.punch()
+	else:
+		thrust(0.2)
 
 
 ## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
@@ -428,7 +437,7 @@ func mouth() -> Vector2:
 ## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water or a beam leaves from. The rig that drew the weapon says where
 ## it is in every frame (`PartFrames.tip_of`). A wizard without parts, a wolf or a golem has none and gives the mouth.
 func tip() -> Vector2:
-	if _magic == null or not _magic.visible or _magic.sprite_frames == null or golem.shown or wolf.on:
+	if _magic == null or not _magic.visible or golem.shown or wolf.on:
 		return mouth()
 	return _tip_at(String(_magic.animation), _magic.frame, _magic.flip_h)
 
@@ -436,16 +445,15 @@ func tip() -> Vector2:
 ## Where the gem will be a moment from now, when the staff is thrust out as the spell goes off. A spell is made the instant the stroke ends, before the
 ## body has changed to that pose, so what leaves the staff leaves from here and not from wherever the staff was held while drawing.
 func launch_tip() -> Vector2:
-	if _magic == null or not _magic.visible or _magic.sprite_frames == null or golem.shown or wolf.on:
+	if _magic == null or not _magic.visible or golem.shown or wolf.on:
 		return mouth()
-	if not PartFrames.ensure(_magic.sprite_frames, "release"):
-		return tip()
-	return _tip_at("release", 1, facing < 0.0)
+	var thrown := PartFrames.weapon_anim(_magic.weapon, "release")
+	return _tip_at(thrown, 1, facing < 0.0)
 
 
 ## The weapon's tip in one frame, in the world, as the body is placed now (turned the way `flipped` says).
 func _tip_at(anim: String, frame: int, flipped: bool) -> Vector2:
-	var spot: Variant = PartFrames.tip_of(String(_magic.sprite_frames.get_meta("weapon", "")), anim, frame)
+	var spot: Variant = PartFrames.tip_of(_magic.weapon, anim, frame)
 	if spot == null:
 		return mouth()
 	var local: Vector2 = spot
@@ -583,7 +591,7 @@ func revive() -> void:
 	dead = false
 	_passed = false
 	if _layer_alive != 0:
-		collision_layer = _layer_alive
+		set_deferred("collision_layer", _layer_alive)  # (after the fall's own change, which waits its turn too: else a brain's wizard comes back as one nothing can touch)
 	max_stamina = MAX_STAMINA
 	stamina = MAX_STAMINA
 	movement_enabled = true
@@ -1225,9 +1233,6 @@ func _process(delta: float) -> void:
 		if _stuck_time <= 0.0:
 			unstick()
 	_animate(delta)
-	if is_person() and _uses_parts() and Engine.get_process_frames() % 4 == 0 and not casting:
-		PartFrames.warm_next(_sprite.sprite_frames)  # (all of the wizard's animations are made in the first seconds, a few at a time)
-		PartFrames.warm_next(_magic.sprite_frames)
 	_overlay.queue_redraw()
 
 
@@ -1263,7 +1268,7 @@ func _animate(delta: float) -> void:
 	elif absf(velocity.x - wind) > 10.0:  # the wind can push a wizard along without a step
 		wanted = "run"
 	var set_in_ice := is_frozen() and not dead  # held on the very frame it was caught on
-	if parts and not set_in_ice and not PartFrames.ensure(_sprite.sprite_frames, wanted):
+	if parts and not set_in_ice and not PartFrames.has(wanted):
 		wanted = "idle"  # (an animation there is no such thing as: another machine's)
 	if set_in_ice:
 		wanted = String(_sprite.animation)  # held in the pose it was caught in
@@ -1285,7 +1290,7 @@ func _animate(delta: float) -> void:
 	if is_unseen() != _hidden:  # a wizard faded from sight is not drawn at all for anyone but themselves (the wizard is left as it was when it comes back)
 		_hidden = is_unseen()
 		visible = not _hidden
-	_sprite.modulate = Color(1.0, 0.45, 0.45) if _flash > 0.0 else Color(1.0, 1.0, 1.0, 0.55 if blink else (FADE_ALPHA if is_faded() else 1.0))
+	_sprite.tint(Color(1.0, 0.45, 0.45) if _flash > 0.0 else Color(1.0, 1.0, 1.0, 0.55 if blink else (FADE_ALPHA if is_faded() else 1.0)))
 	var glassy := marks & OBSIDIAN != 0 if is_likeness() else obsidian_time > 0.0
 	var veiled := marks & VEILED != 0 if is_likeness() else veil > 0
 	_body_material.set_shader_parameter("obsidian", 1.0 if glassy and _flash <= 0.0 else 0.0)  # black glass with a sheen running over it
@@ -1300,7 +1305,7 @@ func _animate(delta: float) -> void:
 ## Called when a spell goes off: the wizard thrusts its staff forward once.
 func play_cast_release() -> void:
 	_releasing = 0.3
-	_sprite.play("release")
+	_sprite.play(pose.weapon_anim("release") if _uses_parts() else "release")
 
 
 # --- A wizard that a brain plays -------------------------------------------------------------------------------

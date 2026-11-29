@@ -12,6 +12,15 @@ effect = "Call down a bolt of lightning from the sky."
 damage = "30 dmg"
 effect_path = "res://scripts/spells/spark_strike.gd"
 sounds = {"spark": "spark__spark"}
-warning = 0.35
 made_of = Array[String](["lightning"])
 parts = Array[Dictionary]([{"where": "place", "reach": 420.0, "does": [{"do": "touch"}]}])
+clears = Array[String](["piranhas", "creature"])
+strike_reach = 40
+strikes = {
+"by": "sky",
+"half": 13.0,
+"after": 0.05,
+"harm": 30.0,
+"hits_caster": true
+}
+drawn = {"at": "over", "lead": [0.8, 0.0], "off": Vector2(0, -90), "size": 1.0}

@@ -9,9 +9,14 @@ school = "Earth"
 gesture = "pit"
 targeting = "shape"
 cost = 35.0
-hold = 3.0
-share = 0.8
-warning = 0.9
 effect = "Open up a sinkhole in the ground."
 sounds = {"rocks": "sinkhole__rocks", "rumble": "sinkhole__rumble"}
 parts = Array[Dictionary]([{"where": "place", "needs": "ground", "after": 0.9, "does": [{"do": "pit", "half_least": 50.0, "half_most": 130.0, "deep_least": 56.0, "deep_most": 120.0}]}])
+strikes = {
+"by": "ground",
+"half": 80.0,
+"after": 0.9,
+"states": {"mired": 1.5},
+"hits_caster": true
+}
+drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, 20), "size": 0.8}

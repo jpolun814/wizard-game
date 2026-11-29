@@ -64,7 +64,7 @@ func _act(delta: float) -> void:
 	_emerge()
 	if _age >= CLEAR_CHECK_AFTER and not _clear and not get_overlapping_bodies().has(caster):
 		_clear = true
-	if caster is Wizard and caster.flying:
+	if is_instance_valid(caster) and caster is Wizard and caster.flying:  # (the one who fired it may be gone: a fallen wizard fades away)
 		_lift += SKY_LIFT * delta
 	position += (velocity() + _pulled + Vector2(0.0, -_lift)) * delta * _drag
 	_drag = 1.0
