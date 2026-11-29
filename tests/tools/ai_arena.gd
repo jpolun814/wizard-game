@@ -28,7 +28,7 @@ var _last_hit := {}  # seat -> what its last wound was, so a fall can be put dow
 var _deaths: Array = []  # [{seat, t, x, y, cause}]: how each wizard fell, for the worlds with their own dangers
 var result_file := ""
 var log_file := ""  # log=FILE: every cast and wound, and where each wizard is every half second, for studying how they fight
-var _log: FileAccess
+var _log: JsonLog
 var _log_t := 0.0
 var fine := false  # fine=1: also a line of what everyone and every shot is doing, ten times a second (P and F lines)
 var _fine_t := 0.0
@@ -82,7 +82,7 @@ func _ready() -> void:
 			swap = true
 		elif arg.begins_with("log="):
 			log_file = arg.substr(4)
-			_log = FileAccess.open(log_file, FileAccess.WRITE)
+			_log = JsonLog.create(log_file.trim_suffix(JsonLog.PLAIN))
 		elif arg == "bait=1":
 			bait = true
 		elif arg.begins_with("biome="):
@@ -150,8 +150,8 @@ func _attach() -> void:
 			if w == null:
 				continue
 			var seat := k
-			w.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.store_line("C %.2f %d %s" % [_clock, seat, spell]))
-			w.damaged.connect(func(amount: int) -> void: _log.store_line("D %.2f %d %d %d %d %d" % [_clock, seat, amount, 1 if w.pen.active() else 0, int(w.velocity.length()), 1 if w.is_on_floor() else 0]))  # (then: drawing, how fast it moves, on the ground)
+			w.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.write(_clock, "cast", {"seat": seat, "spell": spell}))
+			w.damaged.connect(func(amount: int) -> void: _log.write(_clock, "hit", {"seat": seat, "amount": amount, "drawing": w.pen.active(), "speed": int(w.velocity.length()), "floor": w.is_on_floor()}))
 
 
 ## Every seat from `first` on is taken out of the world (far off, still, counted as gone), in every world of the match.
@@ -238,17 +238,17 @@ func _physics_process(delta: float) -> void:
 		for k in _seats.size():
 			var w: Wizard = _seats[k]
 			if is_instance_valid(w) and not w.dead:
-				_log.store_line("S %.1f %d %d %d %d %d %s" % [_clock, k, w.global_position.x, w.global_position.y, w.stamina, w.max_stamina, w.brain.status()])
+				_log.write(_clock, "status", {"seat": k, "x": int(w.global_position.x), "y": int(w.global_position.y), "stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "status": str(w.brain.status())})
 	_fine_t += delta
 	if fine and _log != null and _fine_t >= 0.1:
 		_fine_t = 0.0
 		for k in _seats.size():
 			var w: Wizard = _seats[k]
 			if is_instance_valid(w) and not w.dead and (mode == "royale" or k < 2):
-				_log.store_line("P %.1f %d %d %d %d %d %d %d %d" % [_clock, k, w.global_position.x, w.global_position.y, w.velocity.x, w.velocity.y, w.stamina, 1 if w.pen.active() else 0, 1 if w.is_on_floor() else 0])
+				_log.write(_clock, "wizard", {"seat": k, "x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x), "vy": int(w.velocity.y), "stamina": int(w.stamina), "drawing": w.pen.active(), "floor": w.is_on_floor()})
 		for shot: Node2D in get_tree().get_nodes_in_group("projectiles"):
 			var owner_seat := _seats.find(shot.caster) if "caster" in shot else -1
-			_log.store_line("F %.1f %d %d %d %s" % [_clock, owner_seat, shot.global_position.x, shot.global_position.y, shot.get_class() if shot.get_script() == null else str(shot.get_script().get_global_name())])
+			_log.write(_clock, "shot", {"seat": owner_seat, "x": int(shot.global_position.x), "y": int(shot.global_position.y), "class": shot.get_class() if shot.get_script() == null else str(shot.get_script().get_global_name())})
 	var standing := 0
 	var last := mode == "duel" or _seats.size() < 2
 	for k in 8:
@@ -317,6 +317,8 @@ func _finish() -> void:
 		line["stamina"][str(k)] = int(w.stamina + w.max_stamina) if is_instance_valid(w) and not w.dead else 0  # (stamina and what is left of the maximum: the one who has lost less is ahead when time runs out)
 	if _log != null:
 		_log.close()
+	MatchRecorder.finish(get_tree())
+	JsonLog.wait()  # (the match log and this one are whole before the program ends)
 	var text := JSON.stringify(line)
 	print("RESULT ", text)
 	if result_file != "":

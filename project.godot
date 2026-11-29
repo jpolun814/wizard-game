@@ -24,6 +24,10 @@ Net="*res://scripts/core/net.gd"
 WandCursor="*res://scripts/ui/wand_cursor.gd"
 Warmup="*res://scripts/core/warmup.gd"
 
+[compression]
+
+formats/zstd/compression_level=19
+
 [debug]
 
 file_logging/enable_file_logging.pc=false
@@ -157,6 +161,6 @@ common/physics_interpolation=true
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=2
+textures/canvas_textures/default_texture_filter=3
 rendering_device/driver.windows="d3d12"
 environment/defaults/default_clear_color=Color(0.03, 0.01, 0.05, 1)

@@ -20,7 +20,7 @@
     fire vent and the tornado funnel. Every wizard figure is drawn at one height (`WizardLook.SCALE`).
   - 2x: the purple portal.
   - 5x: the spellbook (UI).
-- **Filtering:** "Nearest Mipmap" (project setting `default_texture_filter=2`). Pixel fonts need
+- **Filtering:** "Nearest Mipmap" (project setting `default_texture_filter=3`). Pixel fonts need
   `FontFile.antialiasing = TextServer.FONT_ANTIALIASING_NONE`.
 - **Movement and rotation:** round offsets for sprite bobbing (`roundf`). Rotating pixel art is acceptable for
   projectiles; avoid it for characters.
@@ -33,7 +33,7 @@
 | Player wizard | LuizMelo, Wizard Pack | luizmelo.itch.io/wizard-pack |
 | Dark wizard | LuizMelo, Evil Wizard 2 | luizmelo.itch.io/evil-wizard-2 |
 | Pyre wizard, bone wizard | LuizMelo, Evil Wizard and Evil Wizard 3 | luizmelo.itch.io/evil-wizard, luizmelo.itch.io/evil-wizard-3 |
-| Skeleton, goblin | LuizMelo, Monsters Creatures Fantasy (plus v1.2 and v1.3 attack add-ons in the same zip set) | luizmelo.itch.io/monsters-creatures-fantasy |
+| Goblin | LuizMelo, Monsters Creatures Fantasy (plus v1.2 and v1.3 attack add-ons in the same zip set) | luizmelo.itch.io/monsters-creatures-fantasy |
 | Cemetery | ansimuz, GothicVania Cemetery | ansimuz.itch.io/gothicvania-cemetery |
 | Swamp | ansimuz, GothicVania Swamp | opengameart.org/content/gotthicvania-swamp |
 | Church, stone, the ice recolour | ansimuz, GothicVania Church | opengameart.org/content/gothicvania-church-pack |
@@ -76,31 +76,16 @@
 4. **Fit:** recolour to the school's colour with `recolor(image, ("ramp", dark, light))` or `("hue", degrees)`.
    A hue turn keeps greys grey, which is useful for stone portals.
 
-## The pipeline (`tools/prepare_gothic_art.py`)
+## The pipeline
 
-- **Characters:**
-  - `CHARACTERS` lists, per character: sheet folder, frame size, whether its frames are centred on the body (none now), and animation to file.
-  - Frames are cut so the feet sit on the bottom edge and the body's lower half is centred, using
-    `body_column`.
-  - Body boxes for hitboxes come from columns that are mostly solid, so a held staff doesn't widen the hitbox.
-  - The result is written to `scripts/fx/pixel_art.gd`.
-- **Tiles:**
+- **Most art is drawn by the project's own scripts** (`tools/make_*.py`, `tools/wizard_parts/`): run the script again to rebuild a picture. `art/CREDITS.md` says which script makes what.
+- **`tools/prepare_gothic_art.py`** builds only what still comes from the GothicVania packs: the ground tiles, the ice and the backdrops of the graveyard, jungle and castle.
   - Each biome names the 16 px tiles that play each **role** (TL, T, TR, L, C, R, BL, B, BR, D).
   - Each 32 px atlas piece is composed from four of them (`LAYOUT`).
-  - The atlas layout is 4x5 pieces of 64 px (a 32 px art piece at 2x), with 4 px extruded padding, read by
-    `terrain.gd`.
-- **Effects:**
-  - `FX` (numbered frame files), `FX_SHEETS` (horizontal strips), `FX_GRIDS` (grids) and `FX_RECOLOURED`
-    (grids plus a recolour) all become one horizontal strip per effect in `art/fx`.
-  - Frame sizes go to `PixelArt.FX`, and `PixelFx.frames(name)` builds the animation.
-- **Other outputs:** props, backgrounds, the church hall strip, the swamp woods strip, clouds, ice, quicksand,
-  the spellbook.
-- **Re-running it:**
-  1. Download every pack into one scratch folder with the folder names its docstring lists. Use
-     `tools/itch_download.py` for itch pages, and curl for OpenGameArt files (`/sites/default/files/...`).
-  2. Run it.
-  3. Run `godot --import`.
-  4. Check screenshots.
+  - The atlas layout is 4x5 pieces of 64 px (a 32 px art piece at 2x), with 4 px extruded padding, read by `terrain.gd`.
+- **Effect frame sizes** are in `PixelArt.FX` (`scripts/fx/pixel_art.gd`), and `PixelFx.frames(name)` builds the animation.
+- **Re-running a pack script:** download the packs into one scratch folder with the folder names its docstring lists (`tools/itch_download.py` for itch pages, curl for OpenGameArt), run it,
+  run `godot --import`, and check screenshots.
 
 ## Drawing in code: allowed and not allowed
 
@@ -137,7 +122,7 @@ The packs come from different artists, so three things tie them together:
 ### Loose rock, vines and glow (second cohesion pass)
 
 - `RockArt` (`scripts/terrain/rock_art.gd`) cuts boulders, stone walls, stalagmites, icicles and Ice Prison blocks from the world's own earth texture, brightened so they read over the ground. Nothing loose is a plain polygon with a texture on it.
-- Vines use `art/props/dusk_vine.png` (made by `tools/prepare_vines.py`) so they share the Great Oak's colours; the Great Oak's trunk is walk-through, its ledges are solid.
+- Vines use `art/props/dusk_vine.png` (drawn by `tools/wizard_parts/props.py`) so they share the Great Oak's colours; the Great Oak's trunk is walk-through, its ledges are solid.
 - Air spells (Gust, Push, Updraft) all take `SpellData.SCHOOL_COLORS["Air"]`.
 - Glowcap grows from the ground; a wizard who walks into it eats it (`GlowAura` gives the glow). The spellbook line must not say so.
 - Test: `tests/checks/spell_fixes_check.tscn` (Sneak, veil, Geyser, Smoke Screen).

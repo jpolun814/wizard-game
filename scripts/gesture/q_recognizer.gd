@@ -1,0 +1,231 @@
+class_name QRecognizer
+extends RefCounted
+
+## The $Q point-cloud recognizer, ported to GDScript from its authors' JavaScript version
+## (https://depts.washington.edu/acelab/proj/dollar/qdollar.html). It ignores which way and in what order a shape was drawn.
+## The steps and constants are theirs; do not tune them here. Two differences: a stroke here is always one line (the original also takes several),
+## and a lookup-table cell is kept inside the table (the original's rounding can step one past its edge).
+##
+##    Vatavu, R.-D., Anthony, L. and Wobbrock, J.O. (2018). $Q: A super-quick, articulation-invariant stroke-gesture recognizer
+##    for low-resource devices. MobileHCI '18. https://dl.acm.org/citation.cfm?id=3229434.3229465
+##
+## The original is distributed under the "New BSD License":
+##
+## Copyright (c) 2018-2019, Nathan Magrofuoco, Jacob O. Wobbrock, Radu-Daniel Vatavu, and Lisa Anthony. All rights reserved.
+##
+## Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+##    * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+##    * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+##      documentation and/or other materials provided with the distribution.
+##    * Neither the names of the University Stefan cel Mare of Suceava, University of Washington, nor University of Florida, nor the names of its
+##      contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+##
+## THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+## TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL Radu-Daniel Vatavu OR
+## Lisa Anthony OR Jacob O. Wobbrock BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+## BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+## ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+## USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+const POINTS := 32
+const MAX_INT_COORD := 1024
+const LUT_SIZE := 64
+const LUT_SCALE := float(MAX_INT_COORD) / LUT_SIZE
+
+
+## A stroke made ready to be compared.
+class Cloud:
+	var name: String
+	var points: PackedVector2Array
+	var cells: Array[Vector2i] = []  # each point's cell in the table
+	var lut := PackedInt32Array()    # for every cell, the nearest point (x * LUT_SIZE + y)
+
+
+var _templates: Array[Cloud] = []
+static var _last_points := PackedVector2Array()  # the stroke last made ready: a cast is read, then judged against its picture
+static var _last_cloud: Cloud
+
+
+func add_template(name: String, points: PackedVector2Array) -> void:
+	var cloud := make_cloud(name, points)
+	if cloud != null:
+		_templates.append(cloud)
+
+
+## Templates made ready elsewhere (see GestureLibrary), shared rather than made again.
+func add_clouds(clouds: Array) -> void:
+	for cloud: Cloud in clouds:
+		_templates.append(cloud)
+
+
+## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`, when given, are the only names looked at.
+func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
+	if points != _last_points or _last_cloud == null:
+		_last_points = points.duplicate()
+		_last_cloud = make_cloud("", points)
+	var candidate := _last_cloud
+	var best := INF
+	var found := ""
+	if candidate != null:
+		for template: Cloud in _templates:
+			if accepted.is_empty() or template.name in accepted:
+				var d := _cloud_match(candidate, template, best)
+				if d < best:
+					best = d
+					found = template.name
+	if found == "":
+		return {"name": "", "score": 0.0}
+	return {"name": found, "score": 1.0 / best if best > 1.0 else 1.0}
+
+
+## Null for a stroke with no length, which has no shape.
+static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
+	if _path_length(points) <= 0.0:
+		return null
+	var cloud := Cloud.new()
+	cloud.name = name
+	cloud.points = _translate_to_origin(_scale(_resample(points, POINTS)))
+	for p in cloud.points:
+		var whole := Vector2(roundf((p.x + 1.0) / 2.0 * (MAX_INT_COORD - 1)), roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
+		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1), mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
+	cloud.lut = _compute_lut(cloud.cells)
+	return cloud
+
+
+static func _path_length(points: PackedVector2Array) -> float:
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	return length
+
+
+static func _resample(points: PackedVector2Array, n: int) -> PackedVector2Array:
+	var interval := _path_length(points) / (n - 1)
+	var traveled := 0.0
+	var out := PackedVector2Array([points[0]])
+	var previous := points[0]
+	for i in range(1, points.size()):
+		while true:
+			var d := previous.distance_to(points[i])
+			if d > 0.0 and traveled + d >= interval:
+				previous = previous.lerp(points[i], (interval - traveled) / d)
+				out.append(previous)
+				traveled = 0.0
+			else:
+				traveled += d
+				previous = points[i]
+				break
+	if out.size() == n - 1:  # a rounding error short of the last point
+		out.append(points[points.size() - 1])
+	return out
+
+
+static func _scale(points: PackedVector2Array) -> PackedVector2Array:
+	var low := points[0]
+	var high := points[0]
+	for p in points:
+		low = low.min(p)
+		high = high.max(p)
+	var size := maxf(high.x - low.x, high.y - low.y)
+	var out := PackedVector2Array()
+	for p in points:
+		out.append((p - low) / size)
+	return out
+
+
+static func _translate_to_origin(points: PackedVector2Array) -> PackedVector2Array:
+	var centroid := Vector2.ZERO
+	for p in points:
+		centroid += p
+	centroid /= points.size()
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(p - centroid)
+	return out
+
+
+## For every cell, the nearest point (the first of equals). Along a row the squared distance is stepped on instead of worked out afresh.
+static func _compute_lut(cells: Array[Vector2i]) -> PackedInt32Array:
+	var best := PackedInt32Array()
+	best.resize(LUT_SIZE * LUT_SIZE)
+	best.fill(0x7fffffff)
+	var lut := PackedInt32Array()
+	lut.resize(LUT_SIZE * LUT_SIZE)
+	for i in cells.size():
+		var cx := cells[i].x
+		var cy := cells[i].y
+		var at := 0
+		for x in LUT_SIZE:
+			var d := (cx - x) * (cx - x) + cy * cy
+			var step := 1 - 2 * cy
+			for y in LUT_SIZE:
+				if d < best[at]:
+					best[at] = d
+					lut[at] = i
+				d += step
+				step += 2
+				at += 1
+	return lut
+
+
+static func _cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> float:
+	var n := candidate.points.size()
+	var step := int(sqrt(n))
+	var bound_there := _lower_bound(candidate, template, step)
+	var bound_back := _lower_bound(template, candidate, step)
+	var j := 0
+	for i in range(0, n, step):
+		if bound_there[j] < so_far:
+			so_far = minf(so_far, _cloud_distance(candidate.points, template.points, i, so_far))
+		if bound_back[j] < so_far:
+			so_far = minf(so_far, _cloud_distance(template.points, candidate.points, i, so_far))
+		j += 1
+	return so_far
+
+
+## The greedy matching of one cloud to the other, starting at one point; early points weigh most. Gives up once it passes the best so far.
+static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, start: int, so_far: float) -> float:
+	var n := from.size()
+	var unmatched := PackedInt32Array()
+	unmatched.resize(n)
+	for k in n:
+		unmatched[k] = k
+	var left := n
+	var i := start
+	var weight := n
+	var sum := 0.0
+	while true:
+		var point := from[i]
+		var nearest := 0
+		var best := point.distance_squared_to(to[unmatched[0]])
+		for j in range(1, left):
+			var d := point.distance_squared_to(to[unmatched[j]])
+			if d < best:
+				best = d
+				nearest = j
+		left -= 1
+		for j in range(nearest, left):
+			unmatched[j] = unmatched[j + 1]
+		sum += weight * best
+		if sum >= so_far:
+			return sum
+		weight -= 1
+		i = (i + 1) % n
+		if i == start:
+			break
+	return sum
+
+
+static func _lower_bound(from: Cloud, to: Cloud, step: int) -> PackedFloat64Array:
+	var n := from.points.size()
+	var bound := PackedFloat64Array([0.0])
+	var summed := PackedFloat64Array()
+	summed.resize(n)
+	for i in n:
+		var cell := from.cells[i]
+		var d := from.points[i].distance_squared_to(to.points[to.lut[cell.x * LUT_SIZE + cell.y]])
+		summed[i] = d if i == 0 else summed[i - 1] + d
+		bound[0] += (n - i) * d
+	for i in range(step, n, step):
+		bound.append(bound[0] + i * summed[n - 1] - n * summed[i - 1])
+	return bound

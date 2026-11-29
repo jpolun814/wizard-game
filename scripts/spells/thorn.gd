@@ -17,7 +17,6 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_launch(aim_angle, Vector2(22, 8))
 	var picture := Sprite2D.new()
 	picture.texture = ART
-	picture.scale = Vector2(2.0, 2.0)
 	picture.offset = Vector2(-ART.get_width() * 0.5, 0.0)  # its tip is on the node
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(picture)

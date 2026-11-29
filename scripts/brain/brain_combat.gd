@@ -646,8 +646,10 @@ func own_walkers_near(reach: float) -> int:
 
 
 
-## A werewolf's or a golem's turn: straight at the rival, and a blow once they are in reach.
-func wolf(to_player: Vector2, sees: bool) -> void:
+## A werebear's or a golem's turn: straight at the rival, and a blow once they are in reach.
+func beast(to_player: Vector2, sees: bool) -> void:
+	if wizard.bear.reared():
+		return  # up for a swipe: it can neither walk nor turn
 	var stone := wizard.golem.on
 	var reach := GolemForm.SLAM_REACH if stone else WildShape.CLAW_REACH
 	var near := absf(to_player.x) < reach * 0.8
@@ -657,7 +659,7 @@ func wolf(to_player: Vector2, sees: bool) -> void:
 		if stone:
 			wizard.golem.slam()
 		else:
-			wizard.wolf.claw()
+			wizard.bear.claw()
 
 
 ## Whether there is a ceiling over a point that an icicle could hang from.

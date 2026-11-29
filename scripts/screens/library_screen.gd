@@ -2,7 +2,7 @@ class_name LibraryScreen
 extends Control
 
 ## The library: what this machine remembers of the matches played on it (see Library), kept as a shelf of tomes, one for each school and one of
-## incantations. A tome opens as the spellbook does: a page to each spell with its shape drawn out, and in the margin how often it was found, cast
+## incantations, with the chronicle of matches and the credits (see Credits). A tome opens as the spellbook does: a page to each spell with its shape drawn out, and in the margin how often it was found, cast
 ## and won with, and how truly it is drawn. A page never found or cast is left blank with a torn corner, so the shelf does not give away what
 ## there is to find. Ribbons along the edge of an open tome choose which kind of world the counts are of.
 
@@ -12,6 +12,7 @@ const DIM := Color(0.62, 0.58, 0.72)
 const WORLDS := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals", "ocean", "sky"]
 const CHANTS := "chants"
 const CHRONICLE := "chronicle"
+const CREDITS := "credits"
 const ART := "res://art/ui/library/"
 const LEAN := 10.0                      # how far a leaning book is tilted, in degrees
 const CASE_ART := Vector2(420.0, 216.0)  # the bookcase picture, in art pixels
@@ -140,7 +141,7 @@ func _write_summary(area: Control) -> void:
 
 ## True when a page has been found or its spell cast at least once, in any kind of world.
 func _known(page: String) -> bool:
-	if page.begins_with("chronicle:"):
+	if page.begins_with("chronicle:") or page.begins_with("credits:"):
 		return true
 	var overall := Library.stats_for("")
 	return overall["pages"].has(page) or overall["casts"].has(page) or overall["won_with"].has(page)
@@ -153,6 +154,7 @@ func _tomes() -> Array[String]:
 	out.append_array(Spellbook.SCHOOLS)
 	out.append(CHANTS)
 	out.append(CHRONICLE)
+	out.append(CREDITS)
 	return out
 
 
@@ -171,6 +173,10 @@ func _pages_in_order(tome: String) -> Array[String]:
 		for k in Library.history(_world).size():
 			out.append("chronicle:match:%d" % k)  # newest first
 		return out
+	if tome == CREDITS:
+		for k in Credits.PAGES.size() + 2:  # the names, then the two pages of licenses
+			out.append("credits:%d" % k)
+		return out
 	if tome == CHANTS:
 		for page in Pages.every():
 			if page.begins_with("chant:"):
@@ -183,6 +189,8 @@ func _pages_in_order(tome: String) -> Array[String]:
 
 
 func _tome_name(tome: String) -> String:
+	if tome == CREDITS:
+		return "Credits"
 	if tome == CHRONICLE:
 		return "Chronicle"
 	return "Incantations" if tome == CHANTS else SpellData.school_name(tome)
@@ -221,7 +229,7 @@ func _rows_of_case(k: int) -> Array:
 	if k == 0:
 		return [
 			["f", "f", "Fire", "Water", "f", "f", "Air", "f", "l", "chronicle", "f", "f"],
-			["s0", "f", "f", "Earth", "f", "Flora", "f", "f", "Shadow", "f", "f"],
+			["s0", "f", "f", "Earth", "f", "Flora", "f", "f", "Shadow", "f", "f", CREDITS],
 			["f", "f", "l", "Blood", "f", "f", chants_row(), "f", "s1", "f", "f"],
 		]
 	var stacks := ["s2", "s0", "s1"]
@@ -290,7 +298,7 @@ func _make_tome(tome: String, at: Vector2) -> Button:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var pages := _pages_of(tome)
 	var found := pages.filter(func(p: String) -> bool: return _known(p)).size()
-	button.tooltip_text = _tome_name(tome) if tome == CHRONICLE else "%s: %d of %d" % [_tome_name(tome), found, pages.size()]
+	button.tooltip_text = _tome_name(tome) if tome in [CHRONICLE, CREDITS] else "%s: %d of %d" % [_tome_name(tome), found, pages.size()]
 	var spine := _picture("tome_%s.png" % tome)
 	button.add_child(spine)
 	# The name runs down the spine, top to bottom, in the panel between the gold rings.
@@ -415,6 +423,7 @@ func open_tome(tome: String) -> void:
 	_spread = 0
 	_shelf.visible = false
 	_reading.visible = true
+	_ribbons.visible = tome != CREDITS  # the credits are the same whatever kind of world is counted
 	_lift_ribbons()
 	_writing.visible = false
 	_show_spread()
@@ -459,6 +468,9 @@ func _show_spread() -> void:
 
 ## One page of the tome: its name, its drawing and what it says if it is known, with the counts in the margin; blank and torn if not.
 func _write_page(area: Control, page: String) -> void:
+	if page.begins_with("credits:"):
+		_write_credits(area, int(page.get_slice(":", 1)))
+		return
 	if page == "chronicle:summary":
 		_write_summary(area)
 		return
@@ -525,6 +537,30 @@ func _write_page(area: Control, page: String) -> void:
 	var foot := Control.new()  # room above the page number
 	foot.custom_minimum_size = Vector2(0.0, 40.0)
 	column.add_child(foot)
+
+
+## One page of the credits: names under their headings, or, past the names, a page of license notices that is scrolled with the wheel.
+func _write_credits(area: Control, index: int) -> void:
+	var column := VBoxContainer.new()
+	column.size = area.size
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.add_child(column)
+	if index < Credits.PAGES.size():
+		for section: Array in Credits.PAGES[index]:
+			column.add_child(_ink(section[0], Lettering.size_near(38), Spellbook.TEXT_INK, true))
+			for line: String in section[1]:
+				column.add_child(_ink(line, 19, Spellbook.SUBTLE, false, true))
+		return
+	var notice: Array = Credits.notices()[index - Credits.PAGES.size()]
+	column.add_child(_ink(notice[0], Lettering.size_near(38), Spellbook.TEXT_INK, true))
+	var text := RichTextLabel.new()
+	text.custom_minimum_size = Vector2(0.0, area.size.y - 120.0)
+	text.add_theme_font_override("normal_font", Lettering.PIXEL)
+	text.add_theme_font_size_override("normal_font_size", 16)
+	text.add_theme_color_override("default_color", Spellbook.TEXT_INK)
+	text.add_text(notice[1])
+	column.add_child(text)
 
 
 ## One match of the Chronicle: how it ended, when, where it went and what was done, with the damage dealt and taken drawn out over its length.

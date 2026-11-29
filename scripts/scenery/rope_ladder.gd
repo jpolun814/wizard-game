@@ -1,14 +1,13 @@
 class_name RopeLadder
 extends Node2D
 
-## A rope ladder hanging through a hatch from one floor of the castle to the one above, climbed like a vine (W climbs, S goes down, a
-## sideways key or Space lets go). Its origin is the middle of the hatch on the lower floor.
+## A rope or vine hanging from a place above down to the ground, climbed like a ladder (W climbs, S goes down, a sideways key or Space lets
+## go). Its origin is at its foot, in the middle.
 
 const GRAB_WIDTH := 22.0
-const TEXTURE := preload("res://art/props/rope_ladder.png")
 
 var height := 352.0  # from the lower floor up to the upper one
-var texture: Texture2D = TEXTURE  # what it is made of: rope, or a jungle's vine
+var texture: Texture2D  # the picture of what it is made of, tiled down its length: set by whoever hangs it
 
 var sway := false  # a jungle vine swings a little in the wind
 var _sprite: Sprite2D

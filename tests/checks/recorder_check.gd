@@ -12,8 +12,9 @@ func _ready() -> void:
 	add_child(world)
 	await get_tree().create_timer(2.0).timeout
 	var recorder: MatchRecorder = world.get_node_or_null("MatchRecorder")
-	var ok := recorder != null and recorder._file != null
+	var ok := recorder != null and recorder._recording()
 	var path := recorder._path if recorder != null else ""
+	var packed := path.trim_suffix(JsonLog.PLAIN) + JsonLog.PACKED
 	if ok:
 		var d := InputEventKey.new()
 		d.physical_keycode = KEY_D
@@ -28,11 +29,22 @@ func _ready() -> void:
 		world.ritual.finished.emit("minimap", 0.9, false)
 		await get_tree().create_timer(0.6).timeout
 		MatchRecorder.finish(get_tree())
-	var text := FileAccess.get_file_as_string(path) if path != "" else ""
-	ok = ok and text.contains("HEAD seed") and text.contains(" WZ ") and text.contains(" S ") and text.contains(" M ") and text.contains(" A ") and text.contains("K key D down") \
-		and text.contains(" HIT ") and text.contains(" OB ") and text.contains("END") and text.contains(" CAST %d Ignite" % world.player.get_instance_id()) and text.contains(" ST %d dazed" % world.player.get_instance_id()) and text.contains(" SAY ") and text.contains("TERR ") and text.contains(" TR ") and recorder._file == null
-	if not ok:
-		print("log was: ", text.substr(0, 500))
-	DirAccess.remove_absolute(path)
+	JsonLog.wait()
+	var by_type := {}
+	for record: Dictionary in JsonLog.read(packed):
+		by_type.get_or_add(record["type"], []).append(record)
+	for type in ["head", "wizard", "person", "mouse", "controls", "key", "hit", "object", "cast", "states", "chant", "terrain", "terrain_row", "end"]:
+		if not by_type.has(type):
+			print("no ", type, " record")
+			ok = false
+	if ok:
+		var me: int = world.player.get_instance_id()
+		ok = by_type["key"].any(func(r: Dictionary) -> bool: return r["key"] == "D" and r["down"]) \
+			and by_type["cast"].any(func(r: Dictionary) -> bool: return int(r["id"]) == me and r["spell"] == "Ignite") \
+			and by_type["states"].any(func(r: Dictionary) -> bool: return int(r["id"]) == me and r["states"].has("dazed")) \
+			and not recorder._recording()
+	var bytes := FileAccess.get_file_as_bytes(packed)
+	ok = ok and bytes.size() > 4 and bytes.decode_u32(0) == 0xFD2FB528 and not FileAccess.file_exists(path)  # a real Zstandard file, and the plain one gone
+	DirAccess.remove_absolute(packed)
 	print("PASS the match recorder writes wizards, hands, blows and the world" if ok else "FAIL match recorder")
 	get_tree().quit()

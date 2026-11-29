@@ -442,7 +442,7 @@ func _plan() -> void:
 		"world":
 			_at(0.4, func() -> void:
 				var x: float = _player().global_position.x
-				var kinds := ["basic", "earth_melee", "runner", "turret", "dark_wizard", "pyre_wizard", "knight", "giant"]
+				var kinds := ["basic", "earth_melee", "runner", "turret", "dark_wizard", "dark_wizard", "knight", "giant"]
 				for i in kinds.size():
 					var mob := _summon_at(kinds[i], x + (i - 4.5) * 90.0)
 					mob.set_physics_process(false)
@@ -534,7 +534,7 @@ func _plan() -> void:
 					_player().max_stamina = 9999.0)
 			_at(13.0, func() -> void: print("soak done, %d enemies left" % [_arena.get_tree().get_nodes_in_group("mobs").size()]))
 		"wild":
-			# Wild Shape: the wizard turns into a werewolf and claws a skeleton.
+			# Wild Shape: the wizard turns into a bear and claws a skeleton.
 			_at(0.3, func() -> void:
 				_player().ledger.learn_all()
 				_cast("Wild Shape", _stroke("eclipse", _player().global_position + Vector2(0, -60), 1.0)))
@@ -544,14 +544,14 @@ func _plan() -> void:
 				mob.hp = 500
 				_player().facing = 1.0)
 			for i in 6:
-				_at(1.2 + i * 0.35, func() -> void:
-					_player().wolf.claw()
+				_at(1.2 + i * 0.9, func() -> void:
+					_player().bear.claw()
 					_snap("wild"))
 		"brawl":
 			# A mixed group comes for a player who stands still, to watch them chase, wind up and shoot.
 			_at(0.3, func() -> void:
 				var x: float = _player().global_position.x
-				for entry in [["turret", -180.0], ["giant", 260.0], ["pyre_wizard", -330.0], ["knight", 420.0], ["basic", 120.0]]:
+				for entry in [["turret", -180.0], ["giant", 260.0], ["dark_wizard", -330.0], ["knight", 420.0], ["basic", 120.0]]:
 					_summon_at(entry[0], x + entry[1]))
 			for i in 12:
 				_at(1.2 + i * 0.6, func() -> void: _snap())
@@ -1706,7 +1706,7 @@ func _plan_reel() -> void:
 	_at(0.2, func() -> void:
 		_player().facing = 1.0
 		camera.zoom = Vector2(2.2, 2.2)
-		(camera as GameCamera).set_rest_offset(Vector2(90.0, 60.0))
+		(camera as GameCamera).set_rest_offset(Vector2(90.0, -60.0))
 		camera.limit_bottom = int(feet.y + 150.0)
 		camera.reset_smoothing()
 		_arena._dark.hide()
@@ -1716,16 +1716,27 @@ func _plan_reel() -> void:
 		for layer: Node in get_tree().get_nodes_in_group("grade"):
 			layer.visible = false)
 	match reel:
-		"chant":  # Swift Feet: the box opens, the words are typed, and the wizard is set running
-			var words := "celeriter curre"
+		"chant":  # Skystep: the box opens, the words are typed, and the wizard leaps and leaps again off the air
+			var words := "volo iterum"
+			_at(0.3, func() -> void: _player().ledger.learn_all())
+			_at(0.5, func() -> void:  # the camera is held, so the ground stays in the picture and the height of the leaps shows
+				camera.zoom = Vector2(1.7, 1.7)
+				camera.limit_bottom = int(feet.y + 90.0)
+				camera.limit_top = int(feet.y + 90.0 - 720.0 / 1.7)
+				camera.reset_smoothing())
 			_at(0.8, func() -> void: _arena.ritual.open())
 			for i in words.length():
 				var upto := i + 1
-				_at(1.4 + i * 0.04, func() -> void:
+				_at(1.4 + i * 0.09, func() -> void:
 					_arena.ritual._line.text = words.substr(0, upto)
 					_arena.ritual._line.caret_column = upto)
-			_at(1.4 + words.length() * 0.04 + 0.5, func() -> void: _arena.ritual._on_submit(words))
-			_at(8.5, func() -> void: pass)
+			var said := 1.4 + words.length() * 0.09 + 0.4
+			_at(said, func() -> void: _arena.ritual._on_submit(words))
+			for leap: float in [said + 0.9, said + 3.1]:
+				for press: float in [leap, leap + 0.45]:  # a jump, and another at the top of it
+					_at(press, func() -> void: Input.action_press("jump"))
+					_at(press + 0.35, func() -> void: Input.action_release("jump"))
+			_at(8.0, func() -> void: pass)
 		"draw":
 			var first := [0.0]
 			for i in 2:

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="stonefall" Subject="1" Speed="natural" Number="90" NumPts="38" Millseconds="634" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:24:39" Spell="Bathe" Buttons="2" Zoom="1.5">
+  <Point X="669" Y="166" T="253619" />
+  <Point X="669" Y="166" T="253619" />
+  <Point X="685" Y="147" T="253638" />
+  <Point X="700" Y="141" T="253652" />
+  <Point X="723" Y="137" T="253669" />
+  <Point X="756" Y="136" T="253685" />
+  <Point X="795" Y="140" T="253702" />
+  <Point X="827" Y="149" T="253719" />
+  <Point X="874" Y="182" T="253735" />
+  <Point X="892" Y="208" T="253752" />
+  <Point X="904" Y="252" T="253769" />
+  <Point X="901" Y="298" T="253785" />
+  <Point X="864" Y="361" T="253802" />
+  <Point X="823" Y="383" T="253819" />
+  <Point X="784" Y="387" T="253835" />
+  <Point X="744" Y="378" T="253852" />
+  <Point X="683" Y="336" T="253869" />
+  <Point X="651" Y="299" T="253885" />
+  <Point X="630" Y="260" T="253902" />
+  <Point X="618" Y="215" T="253919" />
+  <Point X="617" Y="170" T="253936" />
+  <Point X="635" Y="125" T="253952" />
+  <Point X="657" Y="108" T="253969" />
+  <Point X="686" Y="100" T="253986" />
+  <Point X="714" Y="102" T="254002" />
+  <Point X="758" Y="129" T="254019" />
+  <Point X="779" Y="163" T="254036" />
+  <Point X="794" Y="216" T="254052" />
+  <Point X="799" Y="286" T="254069" />
+  <Point X="799" Y="354" T="254086" />
+  <Point X="786" Y="464" T="254102" />
+  <Point X="777" Y="516" T="254119" />
+  <Point X="768" Y="555" T="254136" />
+  <Point X="763" Y="581" T="254152" />
+  <Point X="761" Y="604" T="254169" />
+  <Point X="761" Y="612" T="254186" />
+  <Point X="762" Y="615" T="254202" />
+  <Point X="762" Y="615" T="254253" />
+</Gesture>

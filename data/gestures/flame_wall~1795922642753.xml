@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="flame_wall" Subject="1" Speed="natural" Number="74" NumPts="27" Millseconds="434" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:24:02" Spell="Firewall" Buttons="1" Zoom="1.5">
+  <Point X="413" Y="585" T="216949" />
+  <Point X="421" Y="585" T="216969" />
+  <Point X="439" Y="589" T="216983" />
+  <Point X="471" Y="596" T="216999" />
+  <Point X="546" Y="606" T="217016" />
+  <Point X="605" Y="611" T="217033" />
+  <Point X="674" Y="616" T="217050" />
+  <Point X="743" Y="620" T="217066" />
+  <Point X="833" Y="625" T="217083" />
+  <Point X="881" Y="627" T="217100" />
+  <Point X="921" Y="631" T="217116" />
+  <Point X="947" Y="632" T="217133" />
+  <Point X="961" Y="633" T="217150" />
+  <Point X="965" Y="633" T="217166" />
+  <Point X="964" Y="631" T="217183" />
+  <Point X="962" Y="624" T="217200" />
+  <Point X="960" Y="611" T="217216" />
+  <Point X="958" Y="571" T="217233" />
+  <Point X="954" Y="521" T="217250" />
+  <Point X="946" Y="460" T="217266" />
+  <Point X="936" Y="394" T="217284" />
+  <Point X="924" Y="330" T="217300" />
+  <Point X="906" Y="245" T="217316" />
+  <Point X="896" Y="202" T="217333" />
+  <Point X="888" Y="175" T="217350" />
+  <Point X="881" Y="158" T="217367" />
+  <Point X="876" Y="148" T="217383" />
+</Gesture>

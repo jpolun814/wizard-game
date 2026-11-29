@@ -26,7 +26,6 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	body_entered.connect(_on_hit)
 	_picture = Sprite2D.new()
 	_picture.texture = ART
-	_picture.scale = Vector2(2.0, 2.0)
 	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_picture)
 	Sfx.cue("Pebble", "whoosh", origin, -4.0)

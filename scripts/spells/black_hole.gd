@@ -40,8 +40,7 @@ func _ready() -> void:
 	p.emitting = true
 	# The knot itself: the pixel-art vortex, at a whole number of times its size. It is drawn dark (not as light), so it
 	# reads as a hole rather than a glow.
-	var vortex := PixelFx.sprite("vortex", 40.0)
-	vortex.scale = Vector2.ONE * maxf(1.0, roundf(SHOW_RADIUS / 45.0))
+	var vortex := PixelFx.sprite("vortex", 24.0)
 	vortex.modulate = DARK
 	add_child(vortex)
 

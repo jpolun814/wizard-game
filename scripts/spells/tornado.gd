@@ -72,7 +72,6 @@ func _ready() -> void:
 		if not _dying:
 			_funnel.sprite_frames = PixelFx.frames("tornado", 14.0, true, 16)
 			_funnel.play())
-	_funnel.scale = Vector2.ONE * 3.0  # a whole-number scale keeps the pixels crisp
 	_funnel.offset = Vector2(0, -PixelArt.FX["tornado"]["size"].y * 0.5)
 	_funnel.position = Vector2(0, TIP)
 	_funnel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -118,7 +117,7 @@ func _catch_fire() -> void:
 	add_to_group("fires")
 	_funnel.self_modulate = Color(1.7, 0.8, 0.35)
 	var embers := Fx.trail(Color(1.0, 0.55, 0.2), 30, 0.9, 40.0, Vector2(0, -80), "spark_01", 6.0)
-	embers.texture = PixelFx.ember()
+	PixelFx.wear_ember(embers)
 	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	embers.emission_rect_extents = Vector2(40, 90)
 	embers.position = Vector2(0, 20)

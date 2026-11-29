@@ -366,7 +366,7 @@ func wolf(to_player: Vector2, sees: bool) -> void:
 	wizard.walk(0.0 if near else signf(to_player.x) * Wizard.SPEED * WildShape.SPEED)
 	wizard.facing = signf(to_player.x) if to_player.x != 0.0 else wizard.facing
 	if sees and absf(to_player.x) < WildShape.CLAW_REACH and absf(to_player.y) < 60.0:
-		wizard.wolf.claw()
+		wizard.bear.claw()
 
 
 ## Whether there is a ceiling over a point that an icicle could hang from.

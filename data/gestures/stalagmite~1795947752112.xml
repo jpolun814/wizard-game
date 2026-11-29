@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="stalagmite" Subject="1" Speed="natural" Number="4" NumPts="44" Millseconds="684" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:22:32" Spell="Stalagmite" Buttons="3" Zoom="1.5">
+  <Point X="837" Y="552" T="99593" />
+  <Point X="840" Y="552" T="99613" />
+  <Point X="840" Y="552" T="99614" />
+  <Point X="846" Y="545" T="99630" />
+  <Point X="851" Y="528" T="99643" />
+  <Point X="855" Y="506" T="99659" />
+  <Point X="860" Y="472" T="99676" />
+  <Point X="864" Y="433" T="99693" />
+  <Point X="870" Y="387" T="99709" />
+  <Point X="878" Y="316" T="99726" />
+  <Point X="883" Y="278" T="99743" />
+  <Point X="888" Y="245" T="99759" />
+  <Point X="893" Y="224" T="99776" />
+  <Point X="895" Y="221" T="99793" />
+  <Point X="899" Y="236" T="99809" />
+  <Point X="906" Y="273" T="99826" />
+  <Point X="913" Y="319" T="99843" />
+  <Point X="922" Y="372" T="99860" />
+  <Point X="942" Y="444" T="99876" />
+  <Point X="957" Y="480" T="99893" />
+  <Point X="971" Y="498" T="99910" />
+  <Point X="979" Y="500" T="99926" />
+  <Point X="991" Y="482" T="99943" />
+  <Point X="1001" Y="448" T="99960" />
+  <Point X="1010" Y="410" T="99977" />
+  <Point X="1019" Y="360" T="99993" />
+  <Point X="1027" Y="307" T="100010" />
+  <Point X="1039" Y="236" T="100026" />
+  <Point X="1046" Y="211" T="100043" />
+  <Point X="1052" Y="199" T="100060" />
+  <Point X="1053" Y="198" T="100076" />
+  <Point X="1058" Y="224" T="100093" />
+  <Point X="1062" Y="260" T="100110" />
+  <Point X="1066" Y="313" T="100126" />
+  <Point X="1070" Y="367" T="100143" />
+  <Point X="1076" Y="415" T="100160" />
+  <Point X="1086" Y="469" T="100176" />
+  <Point X="1091" Y="495" T="100193" />
+  <Point X="1095" Y="514" T="100210" />
+  <Point X="1098" Y="525" T="100226" />
+  <Point X="1101" Y="533" T="100244" />
+  <Point X="1101" Y="535" T="100260" />
+  <Point X="1101" Y="535" T="100260" />
+  <Point X="1101" Y="537" T="100277" />
+</Gesture>

@@ -132,15 +132,6 @@
   "summon": "mob_earth_melee__summon",
   "whoosh": "mob_earth_melee__whoosh"
  },
- "mob_fire_wizard": {
-  "die": "mob_fire_wizard__die",
-  "hurt": "mob_fire_wizard__hurt",
-  "rocks": "mob_fire_wizard__rocks",
-  "shatter": "mob_fire_wizard__shatter",
-  "shoot": "mob_fire_wizard__shoot",
-  "summon": "mob_fire_wizard__summon",
-  "whoosh": "mob_fire_wizard__whoosh"
- },
  "mob_giant": {
   "die": "mob_giant__die",
   "hurt": "mob_giant__hurt",
@@ -158,15 +149,6 @@
   "shoot": "mob_knight__shoot",
   "summon": "mob_knight__summon",
   "whoosh": "mob_knight__whoosh"
- },
- "mob_lightning_mage": {
-  "die": "mob_lightning_mage__die",
-  "hurt": "mob_lightning_mage__hurt",
-  "rocks": "mob_lightning_mage__rocks",
-  "shatter": "mob_lightning_mage__shatter",
-  "shoot": "mob_lightning_mage__shoot",
-  "summon": "mob_lightning_mage__summon",
-  "whoosh": "mob_lightning_mage__whoosh"
  },
  "mob_pyre_wizard": {
   "die": "mob_pyre_wizard__die",
@@ -194,15 +176,6 @@
   "shoot": "mob_turret__shoot",
   "summon": "mob_turret__summon",
   "whoosh": "mob_turret__whoosh"
- },
- "mob_wanderer": {
-  "die": "mob_wanderer__die",
-  "hurt": "mob_wanderer__hurt",
-  "rocks": "mob_wanderer__rocks",
-  "shatter": "mob_wanderer__shatter",
-  "shoot": "mob_wanderer__shoot",
-  "summon": "mob_wanderer__summon",
-  "whoosh": "mob_wanderer__whoosh"
  },
  "page_pickup": {
   "rustle": "page_pickup__rustle"

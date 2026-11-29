@@ -6,7 +6,7 @@
     options: --full  --no-pack  --no-aseprite  --no-check
              --game-only   steps 1 to 4 alone: only what the game reads (art/parts), for the pipeline and a fresh clone. It leaves the reference as committed.
 
-art/parts, art_source/parts_sheets (all but reference/) and the previews are NOT in the repository (.gitignore): this script makes them.
+art/parts, the drawn creatures' art, art_source/mob_sheets, art_source/parts_sheets (all but reference/) and the previews are NOT in the repository (.gitignore): this script makes them.
 
 Steps (docs/handoff/20_making_wizard_parts.md explains each):
  1. build.py           draw the sheets            -> art_source/parts_sheets/<slot>/<variant>.png + manifest.json
@@ -14,6 +14,9 @@ Steps (docs/handoff/20_making_wizard_parts.md explains each):
  3. copy manifest.json and tips.json             -> art/parts/ (the game reads these copies; tips.json is where a shot leaves each weapon)
  4. the game's own files, from the sheets:
       atlas.py                 trimmed texture atlases   -> art/parts/<slot>/<variant>.png (+ the frame tables beside the sheets, .json)
+      skeleton.py, knight.py,  the drawn creatures       -> art_source/mob_sheets/<name>/, art/mobs/<name>/ or art/chars/bear/
+      bear.py, giant.py,
+      goblin.py, sentinel.py
       godot --import           Godot takes the atlases in
       tools/make_part_frames.gd   the SpriteFrames       -> art/parts/<slot>/<variant>.res
  5. make_test.py       compose the test character + lineup from the sheets, write the preview GIFs
@@ -76,6 +79,8 @@ def main():
 
     if "--no-pack" not in flags:
         step("4a. pack the atlases", [py, "atlas.py"] + slots)
+        for creature in ("skeleton", "knight", "bear", "giant", "goblin", "sentinel"):
+            step(f"4a. draw the {creature}", [py, creature + ".py"])
         step("4b. import them", [GODOT, "--headless", "--path", ".", "--import"], cwd=GAME)
         step("4c. make the SpriteFrames", [GODOT, "--headless", "--path", ".", "-s", "tools/make_part_frames.gd", "--"] + slots, cwd=GAME)
         pending = os.path.join(SHEETS, "state.pending.json")

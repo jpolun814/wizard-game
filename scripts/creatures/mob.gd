@@ -819,10 +819,10 @@ func _draw_overlay() -> void:
 		var at := _body_center + Vector2(facing * _body_size.x * 0.5, -4.0)
 		var c := _school_color()
 		Fx.draw_glow(o, at, 6.0 + 12.0 * k, Color(c.r, c.g, c.b, 0.5 + 0.5 * k))
-		var orbs := PixelFx.frames("dark_orb", 12.0, true)
+		var across := 16 * (1 + int(floorf(k * 2.0)))  # it swells through three sizes, each drawn
+		var orbs := PixelFx.frames("dark_orb_%d" % across, 12.0, true)
 		var orb := orbs.get_frame_texture("default", int(_idle_t * 12.0) % orbs.get_frame_count("default"))
-		var size := 1.0 + floorf(k * 2.0)
-		o.draw_texture_rect(orb, Rect2(at - Vector2.ONE * 8.0 * size, Vector2.ONE * 16.0 * size), false, c.lightened(0.4))
+		o.draw_texture(orb, (at - Vector2.ONE * across * 0.5).round(), c.lightened(0.4))
 	if hp < max_hp:
 		var width := 28.0
 		var top := _body_center.y - _body_size.y * 0.5 - 9.0

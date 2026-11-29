@@ -19,7 +19,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_life = LIFE
 	rotation = aim_angle
 	Sfx.cue("Push", "whoosh", origin, -4.0)  # as loud as a Gust (its sound is a copy of the Gust's)
-	var ring := PixelFx.play(get_parent(), origin, "ring", 60.0, maxf(1.0, roundf(zone_radius / 22.0)), SpellData.SCHOOL_COLORS["Air"])  # the same pale wind as a Gust and an Updraft
+	var ring := PixelFx.play(get_parent(), origin, "ring", 30.0, 1.0, SpellData.SCHOOL_COLORS["Air"])  # the same pale wind as a Gust and an Updraft
 	ring.material = Fx.additive()
 
 
@@ -63,6 +63,6 @@ func _draw() -> void:
 	var frame := gust.get_frame_texture("default", int(_age * 14.0) % gust.get_frame_count("default"))
 	for i in 3:
 		var x := fmod(_age * 300.0 + i * zone_radius * 2.0 / 3.0, zone_radius * 2.0) - zone_radius
-		draw_set_transform(Vector2(x, (i - 1) * zone_radius * 0.45), 0.0, Vector2.ONE * 2.0)
+		draw_set_transform(Vector2(x, (i - 1) * zone_radius * 0.45))
 		draw_texture(frame, -frame.get_size() * 0.5, Color(SpellData.SCHOOL_COLORS["Air"], _fade()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -4,7 +4,7 @@ extends Tutorial
 ## A hard course to the book at the far end, for a person and for an AI wizard to run and be set side by side. Every page lies at the start and none at the
 ## obstacles, so what answers each place, and in what order, is for the runner to work out. Whoever falls is on their feet at the start of that place, whole;
 ## wounds otherwise stay. It is built from the tutorial's parts, which the AI reads with RoomScan as it reads any room: nothing in the brain knows this one.
-## Every run, a person's or an AI's, is written down by MatchRecorder in LOGS, with lines of its own beginning "G" (tools/gauntlet_report.py reads them).
+## Every run, a person's or an AI's, is written down by MatchRecorder in LOGS, with "gauntlet" records of its own (tools/gauntlet_report.py reads them).
 
 signal finished(seconds: float, backs: int)
 
@@ -73,7 +73,7 @@ func _set_width() -> void:
 func _exit_tree() -> void:
 	if _writing:
 		if not done:
-			MatchRecorder.event("G left %.1f %d" % [seconds, station])
+			MatchRecorder.event("gauntlet", {"event": "left", "seconds": snappedf(seconds, 0.1), "station": station})
 		MatchRecorder.finish(get_tree())
 		MatchRecorder.force = false
 		MatchRecorder.folder = "user://match_logs"
@@ -227,9 +227,9 @@ func _start() -> void:
 	for k in 3:
 		await get_tree().process_frame
 	_writing = true
-	MatchRecorder.event("G start %s %s %d" % [COURSE["name"], "ai" if ai_level > 0 else "person", ai_level])
+	MatchRecorder.event("gauntlet", {"event": "start", "course": COURSE["name"], "who": "ai" if ai_level > 0 else "person", "level": ai_level})
 	for k in COURSE["starts"].size():
-		MatchRecorder.event("G place %d %d %s" % [k, COURSE["starts"][k], COURSE["places"][k]])
+		MatchRecorder.event("gauntlet", {"event": "place", "index": k, "column": int(COURSE["starts"][k]), "name": COURSE["places"][k]})
 
 
 ## The book stands on the open ground, not on stairs: the stairs are not ground, and an AI's map would not have them.
@@ -260,7 +260,7 @@ func _watch_the_rival(column: float) -> void:
 		return
 	if absf(column - rival.global_position.x / float(ArenaGen.TILE)) <= float(COURSE["rival"]["wakes"]):
 		rival.brain.dormant = false
-		MatchRecorder.event("G rival wakes %.1f" % seconds)
+		MatchRecorder.event("gauntlet", {"event": "rival_wakes", "seconds": snappedf(seconds, 0.1)})
 
 
 ## The pits are death here, as their spikes say.
@@ -282,7 +282,7 @@ func _hold_the_giant() -> void:
 
 func _on_player_died() -> void:
 	backs += 1
-	MatchRecorder.event("G back %d %d %d %.1f" % [backs, station, player.global_position.x / ArenaGen.TILE, seconds])
+	MatchRecorder.event("gauntlet", {"event": "back", "backs": backs, "station": station, "column": int(player.global_position.x / ArenaGen.TILE), "seconds": snappedf(seconds, 0.1)})
 	super()
 	if is_instance_valid(rival) and not rival.dead:  # (one that was beaten stays beaten, as a broken wall stays broken)
 		_place_rival.call_deferred()
@@ -304,7 +304,7 @@ func _process(delta: float) -> void:
 	var starts: Array = COURSE["starts"]
 	while station + 1 < starts.size() and column >= float(starts[station + 1]) and not player.dead:
 		station += 1
-		MatchRecorder.event("G station %d %.1f" % [station, seconds])
+		MatchRecorder.event("gauntlet", {"event": "station", "station": station, "seconds": snappedf(seconds, 0.1)})
 
 
 ## The book at the end: the run is over, and its time is told.
@@ -312,7 +312,7 @@ func _on_portal_entered(body: Node2D) -> void:
 	if body != player or done:
 		return
 	done = true
-	MatchRecorder.event("G done %.1f %d" % [seconds, backs])
+	MatchRecorder.event("gauntlet", {"event": "done", "seconds": snappedf(seconds, 0.1), "backs": backs})
 	Sfx.cue("tutorial", "portal_enter")
 	hud.set_title("Done in %d:%02d" % [int(seconds) / 60, int(seconds) % 60])
 	player.movement_enabled = false

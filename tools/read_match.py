@@ -3,9 +3,12 @@
     python -I tools/read_match.py [folder-or-file ...]      (no argument: the game's own folder)
 
 Per world: who was there, every wizard's casts and the damage it dealt and took, how each one fell, the skirmishes (two wizards within 500 px, merged when the gaps
-are under 8 seconds) with each wizard's casts and damage in them, and what the AI chose (how often, and how often it chose each spell). Lines are described at the top
+are under 8 seconds) with each wizard's casts and damage in them, and what the AI chose (how often, and how often it chose each spell). The records are described at the top
 of scripts/ui/match_recorder.gd."""
-import collections, glob, math, os, sys
+import collections, math, os, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 _LAST = {}
 
@@ -30,30 +33,23 @@ def default_folder():
 def parse(path):
     """Returns a dict of the lists a log holds."""
     out = dict(head="", wz=[], cast=[], dec=[], hit=[], fall=[], names={}, kinds={}, levels={}, end=0.0)
-    for line in open(path, encoding="utf-8", errors="ignore"):
-        p = line.split()
-        if len(p) < 2:
-            continue
-        try:
-            t = float(p[0])
-        except ValueError:
-            continue
+    for r in log_reader.read(path):
+        t, k = r["t"], r["type"]
         out["end"] = max(out["end"], t)
-        k = p[1]
-        if k == "HEAD":
-            out["head"] = " ".join(p[2:])
-        elif k == "WZ" and len(p) >= 15 and _thin(p[2], t):
-            i = p[2]
-            out["names"][i], out["kinds"][i], out["levels"][i] = p[3], p[4], p[5]
-            out["wz"].append((t, i, float(p[6]), float(p[7]), int(p[14]) if p[14].lstrip("-").isdigit() else 0, int(p[15]) if p[15].lstrip("-").isdigit() else 0, p[16] if len(p) > 16 else "-", p[17] if len(p) > 17 else "-"))
-        elif k == "CAST" and len(p) >= 4:
-            out["cast"].append((t, p[2], p[3]))
-        elif k == "DEC" and len(p) >= 4:
-            out["dec"].append((t, p[2], p[3], p[4:]))
-        elif k == "HIT" and len(p) >= 7:
-            out["hit"].append((t, p[2], p[3], p[4], float(p[5])))
-        elif k == "FALL" and len(p) >= 3:
-            out["fall"].append((t, p[2]))
+        if k == "head":
+            out["head"] = "seed %s stage %s world %s biome %s" % (r["seed"], r["stage"], r["world"], r["biome"])
+        elif k == "wizard" and _thin(r["id"], t):
+            i = r["id"]
+            out["names"][i], out["kinds"][i], out["levels"][i] = r["name"], r["kind"], str(r["level"])
+            out["wz"].append((t, i, r["x"], r["y"]))
+        elif k == "cast":
+            out["cast"].append((t, r["id"], r["spell"]))
+        elif k == "decision":
+            out["dec"].append((t, r["id"], r["choice"]))
+        elif k == "hit":
+            out["hit"].append((t, r["victim"], r["by"], r["with"] or "-", r["amount"]))
+        elif k == "fall":
+            out["fall"].append((t, r["id"]))
     return out
 
 
@@ -91,19 +87,19 @@ def summarize(path):
         casts[i] += 1
     for t, victim, by, with_, amount in log["hit"]:
         taken[victim] += amount
-        if by != "-":
+        if by is not None:
             dealt[by] += amount
     for i in sorted(log["names"], key=lambda i: log["names"][i]):
         print("   %-26s casts %3d  dealt %4.0f  taken %4.0f" % (n(i), casts[i], dealt[i], taken[i]))
     for t, i in log["fall"]:
         by = [h for h in log["hit"] if h[1] == i and h[0] <= t + 0.5]
         last = by[-1] if by else None
-        print("   %6.1fs  %s fell%s" % (t, n(i), (" (last blow by %s with %s)" % (n(last[2]) if last[2] != "-" else "the world", last[3])) if last else ""))
+        print("   %6.1fs  %s fell%s" % (t, n(i), (" (last blow by %s with %s)" % (n(last[2]) if last[2] is not None else "the world", last[3])) if last else ""))
     eps = skirmishes(log)
     if eps:
         lens = [e[1] - e[0] + 0.5 for e in eps]
         print("   skirmishes: %d, total %.0fs, longest %.0fs" % (len(eps), sum(lens), max(lens)))
-    choices = collections.Counter(c for t, i, c, rest in log["dec"] if c != "-")
+    choices = collections.Counter(c for t, i, c in log["dec"] if c is not None)
     if choices:
         print("   AI chose: " + ", ".join("%s %d" % (c, k) for c, k in choices.most_common(8)))
 
@@ -112,7 +108,7 @@ def main():
     args = sys.argv[1:] or [default_folder()]
     files = []
     for a in args:
-        files += sorted(glob.glob(os.path.join(a, "match_*.log"))) if os.path.isdir(a) else [a]
+        files += log_reader.find(a, "match_*") if os.path.isdir(a) else [a]
     if not files:
         print("no match logs found in", args)
     for f in files[-12:]:

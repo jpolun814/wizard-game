@@ -1,8 +1,8 @@
 class_name Wreck
 extends Node2D
 
-## A wreck on the floor of the ocean (chapter 20): a galleon broken in two on a bank of sand (CraftPix's sunken ship, darkened by
-## tools/prepare_ocean_art.py). It is a thing in the water, not only a picture (owner, 2026-11-12): the hull of the bow is solid and its slanting
+## A wreck on the floor of the ocean (chapter 20): a galleon broken in two on a bank of sand (our own, drawn by
+## tools/wizard_parts/props.py). It is a thing in the water, not only a picture (owner, 2026-11-12): the hull of the bow is solid and its slanting
 ## side can be stood on, the deck of the stern is a platform a wizard swims up through and stands on, and the stern's high back is solid. In the hold
 ## under that deck is an air pocket (AirPocket): a hollow the water has not filled, lit faintly, with bubbles rising from it, where a wizard can breathe.
 ## A page lies on the floor between the two halves. Its origin is the floor under the middle of it.

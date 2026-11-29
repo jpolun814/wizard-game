@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="vine" Subject="1" Speed="natural" Number="38" NumPts="41" Millseconds="667" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:48:33" Spell="Liana" Buttons="5" Zoom="1.5">
+  <Point X="939" Y="487" T="98391" />
+  <Point X="939" Y="487" T="98391" />
+  <Point X="939" Y="487" T="98411" />
+  <Point X="939" Y="487" T="98424" />
+  <Point X="942" Y="487" T="98474" />
+  <Point X="943" Y="485" T="98491" />
+  <Point X="948" Y="482" T="98507" />
+  <Point X="964" Y="470" T="98524" />
+  <Point X="981" Y="460" T="98541" />
+  <Point X="1009" Y="448" T="98557" />
+  <Point X="1040" Y="438" T="98574" />
+  <Point X="1078" Y="431" T="98591" />
+  <Point X="1135" Y="427" T="98607" />
+  <Point X="1166" Y="430" T="98624" />
+  <Point X="1188" Y="440" T="98641" />
+  <Point X="1198" Y="452" T="98657" />
+  <Point X="1199" Y="474" T="98674" />
+  <Point X="1188" Y="491" T="98691" />
+  <Point X="1167" Y="509" T="98708" />
+  <Point X="1137" Y="524" T="98724" />
+  <Point X="1091" Y="536" T="98741" />
+  <Point X="1016" Y="546" T="98758" />
+  <Point X="963" Y="547" T="98774" />
+  <Point X="919" Y="546" T="98791" />
+  <Point X="877" Y="538" T="98808" />
+  <Point X="850" Y="519" T="98824" />
+  <Point X="846" Y="497" T="98841" />
+  <Point X="852" Y="472" T="98858" />
+  <Point X="872" Y="432" T="98874" />
+  <Point X="896" Y="390" T="98891" />
+  <Point X="929" Y="325" T="98908" />
+  <Point X="949" Y="276" T="98924" />
+  <Point X="962" Y="229" T="98941" />
+  <Point X="967" Y="191" T="98958" />
+  <Point X="968" Y="138" T="98974" />
+  <Point X="963" Y="113" T="98991" />
+  <Point X="961" Y="104" T="99008" />
+  <Point X="961" Y="104" T="99008" />
+  <Point X="954" Y="88" T="99024" />
+  <Point X="952" Y="86" T="99042" />
+  <Point X="951" Y="86" T="99058" />
+</Gesture>

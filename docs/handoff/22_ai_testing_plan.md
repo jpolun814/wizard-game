@@ -60,7 +60,7 @@ The test logs of each run are in their own folder; the path is printed on the fi
 | Ways over gaps, gates, cover | `BrainGates` in `scripts/brain/brain_gates.gd`, the four `SpellFacts.cheapest_first(...)` calls (around lines 212, 232, 240, 327) |
 | How the AI draws a choice | `BrainCombat.pick` (around line 752): already a weighted random choice, in proportion to the scores |
 | Results log of every AI test | `reports/ai_tests.jsonl` (one JSON line per test) |
-| The owner's real matches | `%APPDATA%\Godot\app_userdata\wizard-game\match_logs\` (about 250 files; format at the top of `scripts/ui/match_recorder.gd`; `kind` is `person` or `brain` in each `WZ` line) |
+| The owner's real matches | `%APPDATA%\Godot\app_userdata\wizard-game\match_logs\` (`.jsonl.zst`; records at the top of `scripts/ui/match_recorder.gd`, read with `tools/log_reader.py`; `kind` is `person` or `brain` in each `wizard` record) |
 | The owner's duels | `%APPDATA%\Godot\app_userdata\wizard-game\duel_logs\` (5 rounds, 2026-11-21/22); read with `python -I tools/duel_study.py` |
 | Match log tools | `tools/analyze_royales.py DIR` (how wizards fell, time use, spells and landing), `tools/replay_match.py LOG OUT.html` (a page that plays a match back) |
 | The AI drills | `tests/checks/ai_drills_check.gd` (`--full` only) |
@@ -92,7 +92,7 @@ The test logs of each run are in their own folder; the path is printed on the fi
 - *Stairs:* in the castle world the AIs stood still 56% of the time; Rival3 sat in the basement 44 s with goal "explore" and cast nothing from t=85 to 140 s, although its book held Rocket Jump (and Liana, Frost Bridge). `BrainTravel.follow_route` waits at a swinging stair (`STAIR_PATIENCE` 10 s, and only for goal "explore", then re-plans, often back to the same stair); nothing turns a long stair wait into a spell from `WizardBrain.WAYS["wall"]`. Idea: switch `stairs`.
 - *Hopeless casts:* `BrainCombat.pick` casts the best of whatever scores above zero, however low: Rival6 cast Tornado 13 times at scores of 0.00-0.02 and 300+ px, when Spark was spent. Idea: switch `floor`, no cast when every score is hopeless.
 - *Ice Prison without a follow-up:* `SpellFacts.damage_rate` assumes the best open attack can be thrown every `CYCLE` (1.5 s) whatever it costs, so a control spell is overvalued for a wizard whose only attack is dear (Rival6: Spark). Rival6 cast Ice Prison 10 times in one world. Idea: switch `affordable`, the rate the wizard can afford to repeat (stamina and its return against cost).
-- Replay of that game: `docs`-less, made with `python -I tools/replay_match.py <match_log> out.html` (the logs are in `%APPDATA%\Godotpp_userdata\wizard-game\match_logs\`, `match_2026-11-24T12-26-40_w1.log`).
+- Replay of that game: `docs`-less, made with `python -I tools/replay_match.py <match_log> out.html` (the logs are in `%APPDATA%\Godotpp_userdata\wizard-game\match_logs\`, `match_2026-11-24T12-26-40_w1.jsonl.zst`).
 
 ---
 
@@ -361,7 +361,7 @@ Once there are three or more frozen brains, rate them all from mixed matches wit
 Once a week of work, run `python tools/ai_trial.py recheck --max 30`. A past PASS that now fails gets a report to the owner.
 
 ### 3.4 Drills from the owner's play
-Every weakness the owner reports (e.g. 2026-11-24: "the AI ran from my werewolf instead of hitting it") becomes a drill in `ai_drills_check.gd` (the `wolf_touch` drill is the example) so it can never quietly come back.
+Every weakness the owner reports (e.g. 2026-11-24: "the AI ran from my werewolf instead of hitting it") becomes a drill in `ai_drills_check.gd` (the `bear_touch` drill is the example) so it can never quietly come back.
 
 ---
 

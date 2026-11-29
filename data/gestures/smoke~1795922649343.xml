@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="smoke" Subject="1" Speed="natural" Number="77" NumPts="38" Millseconds="601" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:24:09" Spell="Smoke Screen" Buttons="1" Zoom="1.5">
+  <Point X="649" Y="649" T="223372" />
+  <Point X="649" Y="649" T="223373" />
+  <Point X="670" Y="649" T="223393" />
+  <Point X="690" Y="649" T="223406" />
+  <Point X="713" Y="645" T="223422" />
+  <Point X="751" Y="637" T="223439" />
+  <Point X="781" Y="628" T="223456" />
+  <Point X="824" Y="609" T="223473" />
+  <Point X="871" Y="577" T="223489" />
+  <Point X="887" Y="551" T="223506" />
+  <Point X="886" Y="534" T="223522" />
+  <Point X="868" Y="513" T="223539" />
+  <Point X="813" Y="482" T="223556" />
+  <Point X="763" Y="459" T="223573" />
+  <Point X="722" Y="438" T="223589" />
+  <Point X="706" Y="425" T="223606" />
+  <Point X="712" Y="408" T="223623" />
+  <Point X="735" Y="387" T="223639" />
+  <Point X="768" Y="364" T="223656" />
+  <Point X="802" Y="341" T="223673" />
+  <Point X="833" Y="316" T="223690" />
+  <Point X="849" Y="282" T="223706" />
+  <Point X="844" Y="263" T="223723" />
+  <Point X="829" Y="238" T="223739" />
+  <Point X="811" Y="213" T="223756" />
+  <Point X="805" Y="176" T="223773" />
+  <Point X="819" Y="152" T="223789" />
+  <Point X="840" Y="124" T="223806" />
+  <Point X="868" Y="94" T="223823" />
+  <Point X="884" Y="69" T="223840" />
+  <Point X="877" Y="44" T="223856" />
+  <Point X="852" Y="27" T="223873" />
+  <Point X="821" Y="13" T="223890" />
+  <Point X="788" Y="-2" T="223906" />
+  <Point X="766" Y="-18" T="223923" />
+  <Point X="766" Y="-19" T="223940" />
+  <Point X="767" Y="-20" T="223956" />
+  <Point X="768" Y="-21" T="223973" />
+</Gesture>

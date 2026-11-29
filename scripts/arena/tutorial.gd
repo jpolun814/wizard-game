@@ -60,7 +60,7 @@ const SLOW_POST := 530   # where the fast skeleton stands
 const SLOW_ZONE := Vector2i(508, 548)   # a blow struck here is a death
 
 ## The gauntlet at the end: the gates the room has taught, but not one after another: each place puts several together, so that the wizard has to know which
-## spell answers which and in what order. A pit that is leapt under the fire of turrets, with a minotaur waiting where the leap lands. Water with a thicket
+## spell answers which and in what order. A pit that is leapt under the fire of turrets, with a giant waiting where the leap lands. Water with a thicket
 ## on its far bank and skeletons standing in the thorns. A dark stretch where spikes and a thicket full of skeletons can only be seen by a light. A tall wall
 ## with gas behind it and an eye past that. A gap that lands in thorns, then a pit that lands in more thorns. There are no pages here: what is needed has been
 ## read, and it is for the wizard to know what to use and when.

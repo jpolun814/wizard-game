@@ -49,7 +49,8 @@ const SHAPES := {
 const SIGNS := {  # the recognizer's templates that count as each sign
 	"one": ["menu_one"], "two": ["menu_two"], "peaks": ["menu_peaks"], "eight": ["eight_top_cw", "eight_top_ccw", "eight_mid_cw", "eight_mid_ccw"], "book": ["menu_book"], "house": ["menu_house"], "back": ["menu_back"], "quit": ["menu_quit"], "gear": ["menu_gear"],
 	"arrow": ["arrow", "arrow_r2", "arrow_l", "arrow_l2"], "question": ["question", "question_r"]}
-const LEAST_SCORE := 0.74  # how well a stroke must match a sign to choose it
+const LEAST_SCORE := 0.34  # how well a stroke must match a sign to choose it: $Q's score, as for a spell (Caster.tolerance)
+const PROPORTIONS := [0.6, 1.0, 1.6, 2.0]  # how tall for its width each of the menu's own signs is given
 const LEAST_STROKE := 60.0  # a stroke shorter than this is a click, not a drawing
 const INK := Color("#3a1d1a")
 const GLOW := Color(1.0, 0.78, 0.3)
@@ -68,7 +69,7 @@ var _demo: MenuSign  # on the left page: the sign of the choice the pointer or t
 var _ink: MenuInk   # the stroke being drawn
 var _mark: MenuMark  # the ink marking the inscription the pointer or the keyboard is on
 var _pointed: Button  # that inscription
-var _recognizer := UnistrokeRecognizer.new()
+var _recognizer := QRecognizer.new()
 var _signs: Dictionary = {}  # Button -> the name of its sign
 var _small_signs: Dictionary = {}  # Button -> the little drawing of its sign beside it
 var _pixel := 4
@@ -114,10 +115,13 @@ func _ready() -> void:
 	_single_back.pressed.connect(_show_page.bind(_main, _single_player, false))
 	_multi_back.pressed.connect(_show_page.bind(_main, _multiplayer, false))
 	var templates := GestureTemplates.recognizer_templates()
-	for template_name: String in templates:
-		_recognizer.add_template(template_name, templates[template_name])
+	for names: Array in SIGNS.values():
+		for template_name: String in names:
+			if templates.has(template_name):
+				_recognizer.add_template(template_name, templates[template_name])
 	for shape_name: String in SHAPES:
-		_recognizer.add_template("menu_" + shape_name, PackedVector2Array(SHAPES[shape_name]))
+		for tall: float in PROPORTIONS:  # $Q keeps a shape's proportions, and a hand does not
+			_recognizer.add_template("menu_" + shape_name, Transform2D(Vector2(1, 0), Vector2(0, tall), Vector2.ZERO) * PackedVector2Array(SHAPES[shape_name]))
 	_address.text_submitted.connect(func(_text: String) -> void: _on_join())
 	Net.roster_changed.connect(_on_roster_changed)
 	Net.disconnected.connect(_on_disconnected)
@@ -235,7 +239,7 @@ func _lay_out() -> void:
 		var texture := _ranges[k].texture
 		_ranges[k].size = Vector2(ceil(window.x / PIXEL) + 1.0, texture.get_height())
 		_ranges[k].position = Vector2(0.0, window.y - texture.get_height() * PIXEL)
-	_wizard.position = Vector2(window.x * 0.11, window.y - 262.0)
+	_wizard.position = Vector2(window.x * 0.11, window.y - 44.0)  # (its origin is at its feet: they stand low, among the graves)
 	_embers.position = Vector2(window.x * 0.5, window.y)
 	_embers.emission_rect_extents = Vector2(window.x * 0.5, 4.0)
 	_title.position = Vector2(0.0, window.y * 0.04)
@@ -387,7 +391,7 @@ func _input(event: InputEvent) -> void:
 func _read_stroke() -> void:
 	var drawn := _stroke
 	_ink.let_go()
-	if UnistrokeRecognizer.path_length(drawn) < LEAST_STROKE:
+	if StrokeMeasure.length(drawn) < LEAST_STROKE:
 		return
 	var live := _live()
 	var accepted: Array = []

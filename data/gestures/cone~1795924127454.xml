@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="cone" Subject="1" Speed="natural" Number="45" NumPts="24" Millseconds="368" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:48:47" Spell="Fire Breath" Buttons="1" Zoom="1.5">
+  <Point X="1458" Y="204" T="113071" />
+  <Point X="1457" Y="205" T="113072" />
+  <Point X="1444" Y="211" T="113092" />
+  <Point X="1419" Y="225" T="113105" />
+  <Point X="1381" Y="244" T="113121" />
+  <Point X="1324" Y="274" T="113138" />
+  <Point X="1256" Y="308" T="113155" />
+  <Point X="1185" Y="340" T="113172" />
+  <Point X="1066" Y="383" T="113188" />
+  <Point X="1010" Y="405" T="113205" />
+  <Point X="986" Y="422" T="113222" />
+  <Point X="992" Y="433" T="113238" />
+  <Point X="1046" Y="449" T="113255" />
+  <Point X="1128" Y="460" T="113272" />
+  <Point X="1225" Y="470" T="113288" />
+  <Point X="1325" Y="480" T="113305" />
+  <Point X="1443" Y="492" T="113322" />
+  <Point X="1499" Y="499" T="113338" />
+  <Point X="1537" Y="502" T="113355" />
+  <Point X="1558" Y="505" T="113372" />
+  <Point X="1562" Y="507" T="113390" />
+  <Point X="1555" Y="509" T="113405" />
+  <Point X="1551" Y="510" T="113422" />
+  <Point X="1549" Y="511" T="113439" />
+</Gesture>

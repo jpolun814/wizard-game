@@ -15,6 +15,8 @@ var _velocity := Vector2.RIGHT * SPEED
 var _drag := 1.0  # how much of its way it covers this frame (see hinder)
 var damage := 6
 var _color := Color("#7fd8ff")
+var _picture: AnimatedSprite2D
+var _shape: CollisionShape2D
 var _age := 0.0
 
 
@@ -41,14 +43,26 @@ static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, d
 	bolt.add_child(Fx.trail(color, 20, 0.25, 10.0, Vector2.ZERO, "circle_05", 7.0))
 	# A pixel-art shot in the shooter's color: the sprite is recolored by the mob shader.
 	var shot := PixelFx.sprite("magic_bolt", 14.0)
-	shot.scale = Vector2.ONE * 2.0
 	var recolor := ShaderMaterial.new()
 	recolor.shader = load("res://scripts/creatures/mob.gdshader")
 	recolor.set_shader_parameter("school_color", color)
 	recolor.set_shader_parameter("tint", 1.0)
 	shot.material = recolor
 	bolt.add_child(shot)
+	bolt._picture = shot
+	bolt._shape = shape
 	return bolt
+
+
+## Turns the shot into a laser: long and thin, and too long to slip through a body between two frames.
+func make_long() -> void:
+	_picture.sprite_frames = PixelFx.frames("laser_bolt", 20.0, true)
+	_picture.play("default")
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 5.0
+	capsule.height = 36.0
+	_shape.shape = capsule
+	_shape.rotation = PI * 0.5
 
 
 ## A Gust, Push or Tornado turns this shot: it flies off along the new heading.
@@ -101,7 +115,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 ## A small blast where it ends.
 func _burst() -> void:
-	PixelFx.play(get_parent(), global_position, "blast_ring", 20.0, 2.0, _color.lightened(0.4))
+	PixelFx.play(get_parent(), global_position, "blast_ring", 20.0, 1.0, _color.lightened(0.4))
 	queue_free()
 
 

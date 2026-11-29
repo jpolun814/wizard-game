@@ -65,9 +65,9 @@ func _ready() -> void:
 	# Bubbles of sand rising and popping across the pit.
 	var bubble_count := maxi(1, int((_right - _left) / 50.0))
 	for i in bubble_count:
-		var bubbles := PixelFx.sprite("bubbles", 30.0 + i * 5.0)
+		var bubbles := PixelFx.sprite("bubbles", 16.0 + i * 2.5)
 		bubbles.position = Vector2(_left + (i + 0.5) * (_right - _left) / bubble_count, _surface_at(_left + (i + 0.5) * (_right - _left) / bubble_count) - 10.0)
-		bubbles.frame = i * 17
+		bubbles.frame = (i * 17) % 32
 		add_child(bubbles)
 
 

@@ -1,7 +1,7 @@
 class_name Sentinel
 extends Node2D
 
-## A great red eye that hangs in a passage and shoots whichever wizard it sees. It sees what stands in the open air within its
+## A red eye set in a hanging shard of stone, which waits in a passage and shoots whichever wizard it sees. It sees what stands in the open air within its
 ## range: not through rock, not through smoke or an eclipse. It goes for a decoy it sees before it goes for the wizard,
 ## and wears the decoy down. Its shots are lasers, far too fast to outrun or dodge, and aimed ahead of whoever is moving; but they are like
 ## any other shot: rock and a Barrier stop them, and they hurt anyone they cross.
@@ -12,8 +12,6 @@ const INTERVAL := 0.7
 const DAMAGE := 40        # what a bolt does to the wizard
 const LASER_SPEED := 2400.0
 const DECOY_DAMAGE := 8   # what it does to a decoy, so a decoy buys several seconds
-const FRAMES := 8       # the frames of the watching loop
-const SHOT_FRAMES := 4  # and of the flash of a shot
 const HEIGHT := 120.0
 
 var reach := RANGE   # how far it sees
@@ -26,19 +24,9 @@ var _sprite: AnimatedSprite2D
 
 func _ready() -> void:
 	add_to_group("sentinels")
-	var frames := SpriteFrames.new()
-	frames.add_animation("watch")
-	frames.set_animation_speed("watch", 8.0)
-	for k in FRAMES:
-		frames.add_frame("watch", load("res://art/mobs/sentinel/watch_%d.png" % k))
-	frames.add_animation("shoot")
-	frames.set_animation_speed("shoot", 12.0)
-	frames.set_animation_loop("shoot", false)
-	for k in SHOT_FRAMES:
-		frames.add_frame("shoot", load("res://art/mobs/sentinel/shoot_%d.png" % k))
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = frames
-	_sprite.scale = Vector2(3.0, 3.0)
+	_sprite.sprite_frames = CharFrames.build("res://art/mobs/sentinel", {})  # (drawn by tools/wizard_parts/sentinel.py)
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # pixel art: no smoothing between its pixels
 	_sprite.position = Vector2(0, -HEIGHT * 0.6)
 	_sprite.z_index = 1
 	_sprite.play("watch")
@@ -70,7 +58,7 @@ func _physics_process(delta: float) -> void:
 		var moving: Vector2 = target.velocity if "velocity" in target else Vector2.ZERO
 		var ahead := at + moving * (center().distance_to(at) / LASER_SPEED)  # aimed where a runner will be
 		var laser := EnemyBolt.fire(get_parent(), center(), ahead, Color("#ff3a30"), DAMAGE, null, LASER_SPEED)
-		laser.scale = Vector2(3.0, 0.8)  # long and thin, and too long to slip through a body between two frames
+		laser.make_long()
 
 
 ## Who it shoots at: a decoy it can see, otherwise the nearest wizard it can see, otherwise no one.

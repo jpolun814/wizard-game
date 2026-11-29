@@ -1,4 +1,4 @@
-# The wizards' part art (art/parts) is not in the repository: it is drawn from tools/wizard_parts here. The result is kept in GitHub's cache and drawn again only
+# The wizards' part art (art/parts) and the drawn creatures' (art/mobs/skeleton, knight, giant, goblin, sentinel; art/chars/bear) are not in the repository: they are drawn from tools/wizard_parts here. The result is kept in GitHub's cache and drawn again only
 # when the code that draws it changes. Needs the checkout and a Godot at ./godot.
 name: Draw the wizard art
 description: Builds art/parts from the Python rig, or takes it from the cache
@@ -9,7 +9,14 @@ runs:
     - uses: actions/cache@v4
       id: art
       with:
-        path: art/parts
+        path: |
+          art/parts
+          art/mobs/skeleton
+          art/mobs/knight
+          art/mobs/giant
+          art/mobs/goblin
+          art/mobs/sentinel
+          art/chars/bear
         key: wizard-art-${{ hashFiles('tools/wizard_parts/**/*.py', 'tools/make_part_frames.gd') }}
 
     - uses: actions/setup-python@v5

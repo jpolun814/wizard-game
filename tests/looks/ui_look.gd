@@ -25,6 +25,14 @@ func _ready() -> void:
 	await _shot("1_menu")
 	await _swap(load("res://scenes/library.tscn").instantiate())
 	await _shot("2_library")
+	(_scene as LibraryScreen).open_tome("credits")
+	await _shot("2b_credits")
+	(_scene as LibraryScreen)._turn(1)
+	await _shot("2c_credits")
+	(_scene as LibraryScreen)._turn(1)
+	await _shot("2d_licenses")
+	(_scene as LibraryScreen).close_tome()
+	await _shot("2e_shelf")
 	await _swap(load("res://scenes/tutorial.tscn").instantiate())
 	for k in 240:
 		await get_tree().physics_frame

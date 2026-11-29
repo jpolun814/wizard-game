@@ -2,7 +2,7 @@
 
     python tools/make_library_art.py
 
-Writes art/ui/library/: bookcase.png (empty, 300x180), tome_<school>.png (the eight named tomes) and filler_<n>.png
+Writes art/ui/library/: bookcase.png (empty, 300x180), tome_<school>.png (the named tomes) and filler_<n>.png
 (the other books that stand on the shelves), plus stack_<n>.png (books lying flat). Everything is drawn at one pixel to the
 art pixel, and the game scales it up whole (3x), like the rest of its pixel art. The names on the tomes are written by
 the game itself, in the title lettering, turned to run down the spine.
@@ -18,7 +18,7 @@ OUTLINE = (12, 6, 10)
 
 SCHOOLS = {
     "Fire": "#ff6a2a", "Water": "#7fd8ff", "Air": "#d8e4ee", "Earth": "#b8864a",
-    "Flora": "#6fcf6a", "Shadow": "#7a5aa0", "Blood": "#c4162f", "chants": "#d9c98a", "chronicle": "#8a7a5a",
+    "Flora": "#6fcf6a", "Shadow": "#7a5aa0", "Blood": "#c4162f", "chants": "#d9c98a", "chronicle": "#8a7a5a", "credits": "#3f7f78",
 }
 
 

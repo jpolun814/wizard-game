@@ -13,6 +13,13 @@ tools/sound_index.npz
 # The wizards' part art is drawn by tools/wizard_parts/rebuild_all.py (the pipeline does it: .github/actions/wizard-art).
 # reference/ stays in the repository: parts_check compares what was drawn with it.
 /art/parts/
+/art/mobs/skeleton/
+/art/mobs/knight/
+/art/mobs/giant/
+/art/mobs/goblin/
+/art/mobs/sentinel/
+/art/chars/bear/
+/art_source/mob_sheets/
 /art_source/parts_sheets/*
 !/art_source/parts_sheets/reference/
 /art_source/wizard_parts_preview/gifs/

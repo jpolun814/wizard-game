@@ -37,7 +37,7 @@ func _ready() -> void:
 	add_child(_intro)
 	var first: AnimatedSprite2D = _intro._wizards[0].get_child(0)
 	var chosen := Net.look_of(Net.my_id())
-	var scale_ok := is_equal_approx(first.scale.x, WizardLook.scale_of(chosen))
+	var scale_ok := is_equal_approx(first.scale.x, 1.0)
 	_verdict(scale_ok, "the first wizard is the figure the person chose (%s), drawn at its size" % chosen)
 	_verdict(first.material is ShaderMaterial and first.get_parent().get_child_count() > 0, "and it wears the person's colors (a material set from their palette)")
 	_checks = {

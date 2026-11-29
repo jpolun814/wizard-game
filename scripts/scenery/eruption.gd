@@ -35,9 +35,8 @@ func _ready() -> void:
 	add_to_group("danger")
 	_wakes = Dice.of(["volcano", Vector2i(global_position)])
 	_phase = _wakes.randf_range(SLEEP_MIN * 0.3, SLEEP_MAX)  # the volcanoes of a world do not wake together (only the host's is used)
-	_vent = PixelFx.sprite("fire_puff", 14.0, true, 1)
-	_vent.scale = Vector2.ONE * 2.0
-	_vent.offset = Vector2(0, -PixelArt.FX["fire_puff"]["size"].y * 0.5)
+	_vent = PixelFx.sprite("fire_124", 14.0, true)
+	_vent.offset = Vector2(0, -PixelArt.FX["fire_124"]["size"].y * 0.5)
 	_vent.z_index = 1
 	_vent.visible = false
 	add_child(_vent)

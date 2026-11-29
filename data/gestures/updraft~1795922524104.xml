@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="updraft" Subject="1" Speed="natural" Number="28" NumPts="42" Millseconds="701" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:22:04" Spell="Updraft" Buttons="4" Zoom="1.5">
+  <Point X="688" Y="609" T="98033" />
+  <Point X="690" Y="596" T="98053" />
+  <Point X="692" Y="579" T="98067" />
+  <Point X="696" Y="556" T="98083" />
+  <Point X="701" Y="527" T="98100" />
+  <Point X="707" Y="496" T="98117" />
+  <Point X="722" Y="437" T="98133" />
+  <Point X="732" Y="392" T="98150" />
+  <Point X="742" Y="345" T="98167" />
+  <Point X="749" Y="308" T="98183" />
+  <Point X="755" Y="259" T="98200" />
+  <Point X="755" Y="236" T="98217" />
+  <Point X="754" Y="223" T="98233" />
+  <Point X="751" Y="218" T="98250" />
+  <Point X="747" Y="218" T="98267" />
+  <Point X="728" Y="235" T="98284" />
+  <Point X="708" Y="258" T="98300" />
+  <Point X="685" Y="285" T="98317" />
+  <Point X="654" Y="319" T="98334" />
+  <Point X="617" Y="355" T="98350" />
+  <Point X="601" Y="371" T="98367" />
+  <Point X="594" Y="377" T="98384" />
+  <Point X="598" Y="372" T="98417" />
+  <Point X="623" Y="336" T="98434" />
+  <Point X="647" Y="308" T="98450" />
+  <Point X="674" Y="278" T="98467" />
+  <Point X="704" Y="249" T="98484" />
+  <Point X="743" Y="218" T="98501" />
+  <Point X="766" Y="206" T="98517" />
+  <Point X="782" Y="202" T="98534" />
+  <Point X="789" Y="205" T="98551" />
+  <Point X="794" Y="213" T="98567" />
+  <Point X="802" Y="235" T="98584" />
+  <Point X="808" Y="253" T="98601" />
+  <Point X="812" Y="270" T="98617" />
+  <Point X="817" Y="284" T="98634" />
+  <Point X="825" Y="305" T="98651" />
+  <Point X="830" Y="313" T="98667" />
+  <Point X="833" Y="319" T="98684" />
+  <Point X="834" Y="321" T="98701" />
+  <Point X="835" Y="322" T="98717" />
+  <Point X="836" Y="324" T="98734" />
+</Gesture>

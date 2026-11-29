@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="shield" Subject="1" Speed="natural" Number="22" NumPts="34" Millseconds="517" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:42" Spell="Obsidian Armor" Buttons="3" Zoom="1.5">
+  <Point X="879" Y="240" T="76963" />
+  <Point X="879" Y="240" T="76963" />
+  <Point X="879" Y="240" T="76985" />
+  <Point X="902" Y="243" T="76986" />
+  <Point X="934" Y="243" T="77000" />
+  <Point X="961" Y="241" T="77013" />
+  <Point X="1052" Y="233" T="77030" />
+  <Point X="1123" Y="223" T="77046" />
+  <Point X="1184" Y="213" T="77063" />
+  <Point X="1238" Y="203" T="77080" />
+  <Point X="1289" Y="194" T="77099" />
+  <Point X="1301" Y="193" T="77114" />
+  <Point X="1300" Y="198" T="77147" />
+  <Point X="1292" Y="222" T="77163" />
+  <Point X="1275" Y="281" T="77180" />
+  <Point X="1260" Y="333" T="77197" />
+  <Point X="1243" Y="387" T="77213" />
+  <Point X="1227" Y="438" T="77230" />
+  <Point X="1202" Y="504" T="77247" />
+  <Point X="1184" Y="534" T="77263" />
+  <Point X="1157" Y="562" T="77280" />
+  <Point X="1121" Y="577" T="77297" />
+  <Point X="1080" Y="579" T="77313" />
+  <Point X="1007" Y="554" T="77330" />
+  <Point X="960" Y="524" T="77347" />
+  <Point X="910" Y="482" T="77363" />
+  <Point X="867" Y="433" T="77380" />
+  <Point X="832" Y="363" T="77397" />
+  <Point X="828" Y="322" T="77414" />
+  <Point X="835" Y="278" T="77430" />
+  <Point X="840" Y="261" T="77447" />
+  <Point X="845" Y="248" T="77463" />
+  <Point X="845" Y="248" T="77464" />
+  <Point X="858" Y="220" T="77480" />
+</Gesture>

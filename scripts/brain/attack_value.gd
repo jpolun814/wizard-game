@@ -25,7 +25,7 @@ const LAVA_WORTH := 90.0       # a rival sent into lava (a drop by itself is wor
 const SPILL_WORTH := 40.0      # what they stand on burnt from under them, over water
 const THORN_WORTH := 24.0      # thorns set alight under them
 const CUT_SHORT := 20.0        # their stroke or chant broken off
-const WOLF_WORTH := 40.0       # a werewolf has one point: any blow turns it back
+const BEAR_WORTH := 40.0       # a bear has one point: any blow turns it back
 const ROOM := 12.0             # what it is worth to a worn wizard to have them farther off (or costs, brought nearer)
 const SHOVE_GLIDE := 0.2       # seconds of its speed a thrown body covers
 const JOLTED := 4.0           # what being thrown about is worth when it sends them nowhere that harms: their feet and their aim are gone for a moment
@@ -61,7 +61,7 @@ func look(foe: Wizard, to_player: Vector2, sees: bool) -> Dictionary:
 		"interrupt": foe.pen.active() or prof.chanting(foe), "grounded": foe.stands(), "closing": signf(foe.velocity.x) == signf(-to_player.x) and absf(foe.velocity.x) > 60.0,
 		"wet": foe.is_wet(), "oiled": foe.is_oiled(), "burning": foe.is_burning(), "frozen": foe.is_frozen(), "hexed": Hex.multiplier(wizard.get_tree(), foe) > 1.0,
 		"shield": foe.has_shield() and not BrainProfile.off("shield"), "submerged": foe.lungs.submerged() and not BrainProfile.off("water"),
-		"wolf": foe.wolf.on and not BrainProfile.off("wolf"), "stone": foe.golem.on, "alone": false,
+		"bear": foe.bear.on and not BrainProfile.off("bear"), "stone": foe.golem.on, "alone": false,
 		"roofed": combat.sheltered(), "ceiling": combat.ceiling_over(brain.sight.seen_center(foe)),
 		"lava": combat.lava_beyond(foe) if sees and not BrainProfile.off("terrain") else INF,
 		"bridge": not BrainProfile.off("burn") and combat.on_a_bridge(foe), "thorns": not BrainProfile.off("thicket") and combat.thicket_under(foe),
@@ -363,8 +363,8 @@ func expected(spell_name: String, now: Dictionary, ready: Array, rate: float) ->
 		return 0.0
 	var odds := chance(spell_name, now)
 	var hurts := harm(spell_name, now)
-	if now["wolf"] and hurts > 0.0:
-		hurts = WOLF_WORTH
+	if now["bear"] and hurts > 0.0:
+		hurts = BEAR_WORTH
 	var gain := hurts + states_worth(spell_name, now, rate) + setup_worth(spell_name, now, ready) + throw_worth(spell_name, now, rate)
 	return clampf(gain * odds - self_cost(spell_name, now), 0.0, Wizard.MAX_STAMINA)
 

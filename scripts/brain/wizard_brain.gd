@@ -91,7 +91,7 @@ const USES := {
 	"Barbs": "attack", "Pebble": "attack", "Hailstorm": "attack", "Thorn Whip": "attack", "Insect Plague": "attack", "Leech": "attack", "Raise Dead": "attack", "Golem": "attack, and fights as a golem", "Flaming Sphere": "attack", "Eldritch Blast": "attack", "Hemorrhage": "attack", "Immortal Snail": "attack", "Supernova": "attack", "Scythe": "attack", "Mirage": "attack",
 	"Barrier": "defence", "Gust": "defence", "Shadow Step": "defence, and a way over a chasm", "Push": "repel, and a way up", "Rocket Jump": "a way up", "Geyser": "repel, and a way up",
 	"Stone Wall": "tend", "Smoke Screen": "tend", "Decoy": "tend", "Eclipse": "tend", "Crimson Veil": "tend", "Obsidian Armor": "tend, and a way through lava",
-	"Adrenaline": "tend", "Wild Shape": "tend, and fights as a werewolf", "Sneak": "tend", "Hunter's Mark": "tend", "Flare": "tend", "Dancing Lights": "tend", "Bathe": "tend", "Headwind": "tend", "Jolt": "attack", "Glowcap": "tend", "Moonbeam": "tend",
+	"Adrenaline": "tend", "Wild Shape": "tend, and fights as a bear", "Sneak": "tend", "Hunter's Mark": "tend", "Flare": "tend", "Dancing Lights": "tend", "Bathe": "tend", "Headwind": "tend", "Jolt": "attack", "Glowcap": "tend", "Moonbeam": "tend",
 		"Cauterize": "tend", "Breathe": "tend", "Mud Mask": "tend", "Healing Spring": "tend",
 	"Featherfall": "tend, in a long fall", "Updraft": "a way up", "Great Oak": "a way up", "Liana": "a way up", "Frost Bridge": "a way over water", "Lily Pads": "a way over water",
 }
@@ -391,7 +391,7 @@ func _with_a_rival(delta: float) -> void:
 			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
 
 	if wizard.shifted() and fighting:
-		combat.wolf(to_player, sees)  # a werewolf or a golem has no spells: it goes at the rival and strikes
+		combat.beast(to_player, sees)  # a bear or a golem has no spells: it goes at the rival and strikes
 		return
 
 	# Footwork, or the journey.
@@ -411,7 +411,7 @@ func _with_a_rival(delta: float) -> void:
 	if go.active() and (go.chasing or go.fleeing or go.committed()):
 		run = go.go(delta)  # on its way up to them, or over to them, fight or no
 	else:
-		var daunted := fighting and strength < TIMID_BELOW and to_player.length() > TIMID_STAND and (BrainProfile.off("wolf") or not foe.wolf.on)  # (a werewolf runs faster than any wizard: running from it is no way to get away)
+		var daunted := fighting and strength < TIMID_BELOW and to_player.length() > TIMID_STAND and (BrainProfile.off("bear") or not foe.bear.on)  # (a bear runs faster than any wizard: running from it is no way to get away)
 		_daunted = _daunted + delta if daunted else 0.0
 		var standing_to_fight := fighting and (not daunted or _daunted < TIMID_HESITATE)  # (one that feels weak, after a moment, goes on with its journey and keeps away)
 		if standing_to_fight and wizard.swim_time > 0.0:

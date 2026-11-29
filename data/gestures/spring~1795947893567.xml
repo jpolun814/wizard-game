@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="spring" Subject="1" Speed="natural" Number="63" NumPts="38" Millseconds="617" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:24:53" Spell="Healing Spring" Buttons="2" Zoom="1.5">
+  <Point X="705" Y="290" T="241115" />
+  <Point X="705" Y="290" T="241115" />
+  <Point X="701" Y="335" T="241134" />
+  <Point X="705" Y="380" T="241147" />
+  <Point X="715" Y="432" T="241164" />
+  <Point X="733" Y="487" T="241181" />
+  <Point X="770" Y="556" T="241198" />
+  <Point X="809" Y="590" T="241214" />
+  <Point X="856" Y="608" T="241231" />
+  <Point X="922" Y="612" T="241248" />
+  <Point X="1032" Y="595" T="241264" />
+  <Point X="1101" Y="571" T="241281" />
+  <Point X="1162" Y="542" T="241298" />
+  <Point X="1217" Y="512" T="241314" />
+  <Point X="1259" Y="485" T="241331" />
+  <Point X="1302" Y="450" T="241348" />
+  <Point X="1312" Y="435" T="241364" />
+  <Point X="1309" Y="424" T="241381" />
+  <Point X="1295" Y="413" T="241398" />
+  <Point X="1245" Y="397" T="241414" />
+  <Point X="1193" Y="387" T="241431" />
+  <Point X="1136" Y="380" T="241448" />
+  <Point X="1085" Y="374" T="241465" />
+  <Point X="1046" Y="372" T="241481" />
+  <Point X="1028" Y="372" T="241498" />
+  <Point X="1029" Y="371" T="241531" />
+  <Point X="1032" Y="369" T="241548" />
+  <Point X="1038" Y="362" T="241565" />
+  <Point X="1041" Y="351" T="241581" />
+  <Point X="1044" Y="329" T="241598" />
+  <Point X="1044" Y="303" T="241615" />
+  <Point X="1041" Y="262" T="241632" />
+  <Point X="1033" Y="197" T="241648" />
+  <Point X="1026" Y="156" T="241665" />
+  <Point X="1021" Y="125" T="241681" />
+  <Point X="1018" Y="101" T="241698" />
+  <Point X="1017" Y="84" T="241715" />
+  <Point X="1016" Y="79" T="241732" />
+</Gesture>

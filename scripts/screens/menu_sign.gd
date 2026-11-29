@@ -60,7 +60,7 @@ func _draw() -> void:
 
 ## The first share of a line, by its length.
 static func _part(line: PackedVector2Array, share: float) -> PackedVector2Array:
-	var left := UnistrokeRecognizer.path_length(line) * share
+	var left := StrokeMeasure.length(line) * share
 	var out := PackedVector2Array([line[0]])
 	for k in range(1, line.size()):
 		var step := line[k - 1].distance_to(line[k])

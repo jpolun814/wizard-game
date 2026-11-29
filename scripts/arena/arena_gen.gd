@@ -57,9 +57,9 @@ static func biome_name_at(x: float) -> String:
 ## the ground (art/props, drawn at their own pixel size).
 const WAITING_ROOM_BIOME := "cemetery"  # the waiting room, and the cut-scene that follows it
 const BIOMES := {
-	"cemetery": {"tiles": "cemetery", "backdrop": "cemetery", "props": ["grave_1", "grave_2", "grave_3", "grave_4", "bush_small", "bush_large", "dead_tree_1", "statue"]},
-	"jungle": {"tiles": "swamp", "backdrop": "jungle", "props": ["swamp_grass", "swamp_fern", "swamp_vine", "swamp_grass", "dead_tree_2"]},
-	"church": {"tiles": "church", "backdrop": "church", "props": ["balustrade", "church_column", "statue", "barrel"]},
+	"cemetery": {"tiles": "cemetery", "backdrop": "cemetery"},
+	"jungle": {"tiles": "swamp", "backdrop": "jungle"},
+	"church": {"tiles": "church", "backdrop": "church"},
 }
 
 
@@ -128,20 +128,6 @@ static func surface_row(cells: Dictionary, col: int) -> int:
 ## The world y of the ground's top edge in a column.
 static func surface_y(cells: Dictionary, col: int) -> float:
 	return surface_row(cells, col) * TILE
-
-
-## Floor columns where a character can stand: ground with nothing solid in the rows above it.
-static func open_columns(cells: Dictionary) -> Array[int]:
-	var cols: Array[int] = []
-	for c in range(FIRST_COL, right_wall):
-		var top := surface_row(cells, c)
-		var clear := true
-		for r in range(top - SPAWN_CLEAR_ROWS, top):
-			if cells.has(Vector2i(c, r)):
-				clear = false
-		if clear:
-			cols.append(c)
-	return cols
 
 
 ## The world x of the middle of a column.

@@ -43,7 +43,7 @@ func _ready() -> void:
 		_encased.append({"body": body, "block": RockArt.ice_block(block_size.x, block_size.y, int(global_position.x) + _encased.size())})
 		_life = maxf(_life, seconds)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var burst := PixelFx.play(get_parent(), global_position, "ice_burst", 70.0, maxf(1.0, roundf(rect.size.x / 70.0)))
+	var burst := PixelFx.play(get_parent(), global_position, "ice_burst_100" if roundf(rect.size.x / 70.0) < 2.0 else "ice_burst_200", 28.0)
 	burst.z_index = 5
 
 

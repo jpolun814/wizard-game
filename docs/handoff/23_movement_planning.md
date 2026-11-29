@@ -258,7 +258,7 @@ The owner: "Falls cause no damage in this game so make sure the AI knows that", 
 `scripts/arena/gauntlet.gd` (single player menu, "Gauntlet"): a hard course for the person and for an AI wizard, to see what each CHOOSES. All pages lie at the start. A course is data (`Gauntlet.COURSE`); another scenario is another course. Nothing in `scripts/brain` knows it.
 
 - **Do not make it pass.** Fix faults of the course (something that cannot be done or reached); leave the AI's choices alone until the owner has judged them.
-- **Records:** every run in `user://gauntlet_logs` (MatchRecorder, plus "G" lines). `python -I tools/gauntlet_report.py [--runs] [--out FILE]` sets the runs side by side, place by place.
+- **Records:** every run in `user://gauntlet_logs` (MatchRecorder, plus `gauntlet` records). `python -I tools/gauntlet_report.py [--runs] [--out FILE]` sets the runs side by side, place by place.
 - **AI runs:** `tests/checks/gauntlet_ai_check.tscn -- seconds=1200 level=9` (by hand; `start=N` for one place; `WIZARD_SEED=n`). Runs in a check (`WIZARD_CHECK`) are not recorded.
 - **Unfair to the person:** the AI is handed the whole room's layout (`RoomScan`); a person sees a screen.
 - **Course limits:** ground stands between 7 and -4 rows from the flat line; no drop that the ground later climbs back out of (it is read as a pit).
@@ -323,3 +323,9 @@ rules: its page starts off the screen.
 did it. It wandered off while still working out a way by its spells, which began the working out again for ever (`take_to_its_spells`, `flee`). `explored` both listed
 places not to look at again and what ground it had seen, so emptying it forgot the room, and giving a place up counted it as seen (`BrainExplore.seen` is now its own
 list). And "looking again" dropped it into pits it could not leave (`BrainExplore.DEEP`). The drills now start with the room seen (owner) and pass 60 of 60.
+
+**Standing to think must not hold back purposeful goals.** The first form of that fix stood still whenever a page was being thought about, and the tutorial went from four of
+five runs finishing to none: it never turned to the brick wall. Only exploring is held back now (`BrainTravel._page_thought`). No check runs the whole tutorial, so the suite
+passed with it broken: run `tutorial_ai_check` after any change to how goals are chosen. After the fix: tutorial four of five (340 to 551 s; one stays at column 232),
+gauntlet five of six (383 to 757 s; one stands at column 261 worn to 7 max stamina).
+

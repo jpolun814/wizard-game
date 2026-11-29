@@ -4,17 +4,18 @@ extends Node2D
 ## The magic mirror of the waiting room, floating over the floating slab, that stands for the wizard maker. Standing before it brings up the page that
 ## gives the words (see LikenessGuide), as the places of the tutorial do.
 
-const STRIP := preload("res://art/props/magic_mirror.png")  # the frames side by side (see tools/prepare_mirror.py)
-const FRAME := Vector2i(18, 32)
+const STRIP := preload("res://art/props/magic_mirror.png")  # the frames side by side (see tools/make_prop_art.py)
+const FRAME := Vector2i(60, 108)
 const FRAMES := 24
-const COLOR := Color("#b890ff")
-const SCALE := 3.0  # whole pixels: a little taller than a wizard
+const COLOR := Color("#7fe8cc")
+## The glass, in pixels from the middle of a frame: the pointed arch drawn by tools/make_prop_art.py.
+const GLASS: Array[Vector2] = [Vector2(-17, 34), Vector2(-17, -10), Vector2(-14, -17), Vector2(-9, -25), Vector2(-1, -33), Vector2(8, -25), Vector2(13, -17), Vector2(16, -10), Vector2(16, 34)]
 const HOVER := 72.0  # how high the middle of the mirror floats over the slab
 const REACH := Vector2(44.0, 48.0)  # how near, across and up, the middle of a wizard must be to its middle for the page to show
 
 var _t := 0.0
 var _mirror: AnimatedSprite2D
-var _glass: Polygon2D  # the oval of the glass: what is drawn inside it is cut to it
+var _glass: Polygon2D  # the arch of the glass: what is drawn inside it is cut to it
 var _view: SubViewport  # looks at the world in front of the glass from where the glass hangs
 var _camera: Camera2D
 var _reflection: Sprite2D
@@ -38,23 +39,21 @@ func _ready() -> void:
 		frames.add_frame("shine", cut)
 	_mirror = AnimatedSprite2D.new()
 	_mirror.sprite_frames = frames
-	_mirror.scale = Vector2.ONE * SCALE
 	_mirror.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_mirror)
 	_mirror.play("shine")
 	_glass = Polygon2D.new()
-	var oval := PackedVector2Array()
-	for k in 28:
-		var a := TAU * k / 28.0
-		oval.append(Vector2(cos(a) * 19.0, sin(a) * 37.0))
-	_glass.polygon = oval
+	var arch := PackedVector2Array()
+	for point in GLASS:
+		arch.append(point)
+	_glass.polygon = arch
 	_glass.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	add_child(_glass)
 	_view = SubViewport.new()  # the glass shows what is before it: the world seen from its place, so that whatever steps in front appears in it
 	_view.size = Vector2i(40, 76)
 	_view.world_2d = get_viewport().world_2d
 	_view.canvas_cull_mask = 0xFFFFFFF9  # (the mirror is on the second layer, so that it does not see itself; the status bubbles are on the third: it shows the wizard, not what ails them)
-	_view.transparent_bg = true  # (only what stands before the glass is in it: the violet of the glass shows behind)
+	_view.transparent_bg = true  # (only what stands before the glass is in it: the green of the glass shows behind)
 	_view.disable_3d = true
 	_view.snap_2d_transforms_to_pixel = true
 	_camera = Camera2D.new()
@@ -64,7 +63,7 @@ func _ready() -> void:
 	_reflection = Sprite2D.new()
 	_reflection.texture = _view.get_texture()
 	_reflection.position = Vector2(0.0, -16.0)  # seen a little higher up in the glass, and facing the way the wizard does
-	_reflection.modulate = Color(0.72, 0.62, 1.0, 0.9)  # seen through the violet glass
+	_reflection.modulate = Color(0.62, 1.0, 0.88, 0.9)  # seen through the green glass
 	_reflection.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glass.add_child(_reflection)
 	for each: CanvasItem in [self, _mirror, _glass]:

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="arrow" Subject="1" Speed="natural" Number="6" NumPts="44" Millseconds="718" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:08" Spell="Eldritch Blast" Buttons="6" Zoom="1.5">
+  <Point X="641" Y="430" T="43163" />
+  <Point X="641" Y="430" T="43164" />
+  <Point X="605" Y="425" T="43185" />
+  <Point X="596" Y="424" T="43197" />
+  <Point X="585" Y="422" T="43213" />
+  <Point X="585" Y="421" T="43247" />
+  <Point X="585" Y="421" T="43264" />
+  <Point X="598" Y="419" T="43283" />
+  <Point X="618" Y="419" T="43297" />
+  <Point X="652" Y="420" T="43314" />
+  <Point X="707" Y="422" T="43330" />
+  <Point X="780" Y="423" T="43347" />
+  <Point X="901" Y="421" T="43364" />
+  <Point X="989" Y="415" T="43380" />
+  <Point X="1076" Y="407" T="43397" />
+  <Point X="1156" Y="397" T="43413" />
+  <Point X="1245" Y="382" T="43430" />
+  <Point X="1282" Y="371" T="43447" />
+  <Point X="1295" Y="364" T="43464" />
+  <Point X="1293" Y="360" T="43480" />
+  <Point X="1267" Y="352" T="43498" />
+  <Point X="1226" Y="342" T="43514" />
+  <Point X="1178" Y="333" T="43531" />
+  <Point X="1130" Y="326" T="43547" />
+  <Point X="1095" Y="325" T="43564" />
+  <Point X="1088" Y="328" T="43580" />
+  <Point X="1108" Y="334" T="43597" />
+  <Point X="1123" Y="338" T="43614" />
+  <Point X="1161" Y="345" T="43630" />
+  <Point X="1214" Y="352" T="43647" />
+  <Point X="1277" Y="360" T="43664" />
+  <Point X="1308" Y="366" T="43681" />
+  <Point X="1320" Y="372" T="43697" />
+  <Point X="1317" Y="380" T="43714" />
+  <Point X="1287" Y="397" T="43730" />
+  <Point X="1252" Y="409" T="43747" />
+  <Point X="1214" Y="421" T="43764" />
+  <Point X="1175" Y="435" T="43780" />
+  <Point X="1146" Y="448" T="43798" />
+  <Point X="1121" Y="460" T="43814" />
+  <Point X="1113" Y="465" T="43831" />
+  <Point X="1113" Y="465" T="43847" />
+  <Point X="1113" Y="465" T="43881" />
+  <Point X="1113" Y="465" T="43881" />
+</Gesture>

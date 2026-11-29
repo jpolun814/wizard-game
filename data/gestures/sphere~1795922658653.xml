@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="sphere" Subject="1" Speed="natural" Number="81" NumPts="36" Millseconds="601" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:24:18" Spell="Flaming Sphere" Buttons="1" Zoom="1.5">
+  <Point X="470" Y="542" T="232682" />
+  <Point X="470" Y="542" T="232682" />
+  <Point X="495" Y="548" T="232702" />
+  <Point X="519" Y="548" T="232715" />
+  <Point X="553" Y="545" T="232732" />
+  <Point X="593" Y="536" T="232748" />
+  <Point X="662" Y="511" T="232765" />
+  <Point X="699" Y="491" T="232782" />
+  <Point X="732" Y="463" T="232798" />
+  <Point X="749" Y="436" T="232815" />
+  <Point X="754" Y="403" T="232832" />
+  <Point X="739" Y="358" T="232848" />
+  <Point X="719" Y="337" T="232865" />
+  <Point X="689" Y="320" T="232882" />
+  <Point X="648" Y="312" T="232898" />
+  <Point X="578" Y="321" T="232915" />
+  <Point X="540" Y="342" T="232932" />
+  <Point X="510" Y="373" T="232948" />
+  <Point X="492" Y="407" T="232965" />
+  <Point X="484" Y="449" T="232983" />
+  <Point X="496" Y="503" T="232998" />
+  <Point X="522" Y="539" T="233015" />
+  <Point X="560" Y="570" T="233032" />
+  <Point X="606" Y="595" T="233048" />
+  <Point X="691" Y="624" T="233065" />
+  <Point X="754" Y="633" T="233082" />
+  <Point X="820" Y="635" T="233099" />
+  <Point X="880" Y="634" T="233115" />
+  <Point X="940" Y="628" T="233132" />
+  <Point X="1014" Y="618" T="233149" />
+  <Point X="1048" Y="614" T="233165" />
+  <Point X="1081" Y="610" T="233182" />
+  <Point X="1105" Y="610" T="233199" />
+  <Point X="1125" Y="609" T="233215" />
+  <Point X="1128" Y="609" T="233232" />
+  <Point X="1128" Y="609" T="233283" />
+</Gesture>

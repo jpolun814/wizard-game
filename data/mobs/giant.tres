@@ -10,7 +10,6 @@ display_name = "Giant"
 desc = "Slow and tough. Smashes stone walls."
 role = "melee"
 art = "giant"
-scale = 2.0
 hp = 260
 damage = 30
 speed = 0.75

@@ -6,17 +6,19 @@
   REACTION      how long a person takes to answer a shot coming at them (turn, or jump) from the moment it is thrown
 
 It reads the match logs written by MatchRecorder (scripts/ui/match_recorder.gd; the default folder is the game's user://match_logs), and only the logs of
-real play: those with key presses in them (K lines). A shot is taken to be thrown at the nearest other wizard to where it was made, if one is within
+real play: those with key presses in them (`key` and `click` records). A shot is taken to be thrown at the nearest other wizard to where it was made, if one is within
 AIMED_WITHIN pixels; it lands if that wizard takes a blow from the same caster with the same kind of shot before the shot is gone (or SOON seconds, if it
 lasts). Nothing here is exact (a shot can be aimed at no one, and a wizard may be held or shielded), so the figures are read as rough, and every one is printed
 with the number of cases behind it.
 """
 import collections
-import glob
 import math
 import os
 import statistics
 import sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 APPDATA = os.environ.get("APPDATA", "")
 DEFAULT = os.path.join(APPDATA, "Godot", "app_userdata", "wizard-game", "match_logs")
@@ -26,7 +28,7 @@ SOON = 3.0             # seconds a shot is given to land, at the most, from when
 COMING = 400.0         # a shot closer than this to a wizard is "coming at" them (for the reaction time)
 ANSWER_WITHIN = 2.0    # seconds: a turn or a jump later than this after the shot came is not an answer to it
 JUMP_SPEED = -200.0    # px/s upward that is a jump
-MIN_MOUSE = 300        # M lines (the mouse, twenty times a second) a log must hold to be a person's play
+MIN_MOUSE = 300        # `mouse` records (the mouse, twenty times a second) a log must hold to be a person's play
 
 
 def read(path):
@@ -36,28 +38,21 @@ def read(path):
     hits = []
     keys = 0
     mouse = 0
-    for line in open(path, encoding="utf-8", errors="ignore"):
-        p = line.split()
-        if len(p) < 3:
-            continue
-        try:
-            t = float(p[0])
-        except ValueError:
-            continue
-        k = p[1]
-        if k == "WZ" and len(p) >= 19:
-            w = wizards.setdefault(p[2], {"name": p[3], "kind": p[4], "rows": []})
-            if p[15] != "death":
-                w["rows"].append((t, float(p[6]), float(p[7]), float(p[8]), float(p[9])))
-        elif k == "NEW" and len(p) >= 8 and p[-1] == "shot":
-            shots[p[2]] = {"owner": p[4], "cls": p[3], "t": t, "x": float(p[5]), "y": float(p[6]), "path": [(t, float(p[5]), float(p[6]))]}
-        elif k == "OB" and len(p) >= 7 and p[2] in shots:
-            shots[p[2]]["path"].append((t, float(p[5]), float(p[6])))
-        elif k == "HIT" and len(p) >= 6 and p[3] != "-":
-            hits.append((t, p[2], p[3], p[4]))
-        elif k == "K":
+    for r in log_reader.read(path):
+        t, k = r["t"], r["type"]
+        if k == "wizard":
+            w = wizards.setdefault(r["id"], {"name": r["name"], "kind": r["kind"], "rows": []})
+            if r["anim"] != "death":
+                w["rows"].append((t, r["x"], r["y"], r["vx"], r["vy"]))
+        elif k == "new" and r["shot"]:
+            shots[r["id"]] = {"owner": r["owner"], "cls": r["class"], "t": t, "x": r["x"], "y": r["y"], "path": [(t, r["x"], r["y"])]}
+        elif k == "object" and r["id"] in shots:
+            shots[r["id"]]["path"].append((t, r["x"], r["y"]))
+        elif k == "hit" and r["by"] is not None:
+            hits.append((t, r["victim"], r["by"], r["with"] or "-"))
+        elif k in ("key", "click"):
             keys += 1
-        elif k == "M":
+        elif k == "mouse":
             mouse += 1
     return wizards, shots, hits, keys + (0 if mouse >= MIN_MOUSE else -keys)  # (a hand at the mouse moves it: a log with no mouse in it is a scripted check, not a person)
 
@@ -75,7 +70,7 @@ def at(rows, t):
 
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
-    files = sorted(glob.glob(os.path.join(folder, "match_*.log")))
+    files = log_reader.find(folder, "match_*")
     landed = {kind: {"moving": [0, 0], "still": [0, 0]} for kind in ("person", "brain")}  # [landed, thrown]
     reactions = []
     unanswered = 0

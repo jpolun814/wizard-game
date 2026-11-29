@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="circle" Subject="1" Speed="natural" Number="12" NumPts="42" Millseconds="718" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:21:22" Spell="Ice Prison" Buttons="2" Zoom="1.5">
+  <Point X="904" Y="350" T="56743" />
+  <Point X="904" Y="350" T="56743" />
+  <Point X="904" Y="351" T="56763" />
+  <Point X="905" Y="358" T="56777" />
+  <Point X="907" Y="372" T="56793" />
+  <Point X="909" Y="402" T="56810" />
+  <Point X="909" Y="430" T="56826" />
+  <Point X="908" Y="465" T="56843" />
+  <Point X="900" Y="506" T="56860" />
+  <Point X="887" Y="542" T="56877" />
+  <Point X="855" Y="582" T="56893" />
+  <Point X="832" Y="597" T="56910" />
+  <Point X="802" Y="605" T="56927" />
+  <Point X="767" Y="605" T="56944" />
+  <Point X="715" Y="592" T="56960" />
+  <Point X="677" Y="578" T="56977" />
+  <Point X="639" Y="560" T="56993" />
+  <Point X="596" Y="533" T="57010" />
+  <Point X="548" Y="493" T="57027" />
+  <Point X="524" Y="459" T="57043" />
+  <Point X="508" Y="424" T="57060" />
+  <Point X="496" Y="381" T="57077" />
+  <Point X="492" Y="338" T="57094" />
+  <Point X="500" Y="279" T="57110" />
+  <Point X="513" Y="239" T="57127" />
+  <Point X="539" Y="198" T="57143" />
+  <Point X="567" Y="172" T="57160" />
+  <Point X="632" Y="140" T="57177" />
+  <Point X="677" Y="130" T="57193" />
+  <Point X="715" Y="127" T="57210" />
+  <Point X="762" Y="132" T="57227" />
+  <Point X="814" Y="158" T="57244" />
+  <Point X="837" Y="182" T="57260" />
+  <Point X="857" Y="217" T="57277" />
+  <Point X="870" Y="255" T="57294" />
+  <Point X="883" Y="300" T="57311" />
+  <Point X="893" Y="345" T="57327" />
+  <Point X="897" Y="367" T="57344" />
+  <Point X="899" Y="384" T="57360" />
+  <Point X="899" Y="391" T="57377" />
+  <Point X="900" Y="395" T="57394" />
+  <Point X="900" Y="395" T="57461" />
+</Gesture>

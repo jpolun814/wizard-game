@@ -43,10 +43,11 @@ func _ready() -> void:
 	var newest := ""
 	if folder != null:
 		for name in folder.get_files():
-			if name > newest:
+			if name.ends_with(JsonLog.PLAIN) and name > newest:
 				newest = name
-	var text := FileAccess.get_file_as_string(DuelLog.folder + "/" + newest) if newest != "" else ""
-	_verdict(text.begins_with("0.00 ROUND 1") and "\n" in text and " P person " in text and " P ai " in text and " C ai " in text, "the round is written down (%s)" % newest)
+	var records := JsonLog.read(DuelLog.folder + "/" + newest) if newest != "" else ([] as Array[Dictionary])  # (still plain: the round goes on)
+	var has := func(type: String, who: String) -> bool: return records.any(func(r: Dictionary) -> bool: return r["type"] == type and r.get("who") == who)
+	_verdict(not records.is_empty() and records[0]["type"] == "round" and int(records[0]["round"]) == 1 and has.call("wizard", "person") and has.call("wizard", "ai") and has.call("cast", "ai"), "the round is written down (%s)" % newest)
 	# Run dry, it stops casting and stands until its stamina is back. (A stroke already begun is finished, as a person's would be: the test waits for a free hand.)
 	for k in 120:
 		if not rival.pen.active() and rival.brain.react <= 0.0:
@@ -85,8 +86,9 @@ func _ready() -> void:
 	var again: Duel = get_tree().current_scene
 	_verdict(again != null and again != duel and Duel.round_number == 2 and Duel.wins == 1, "the AI falls, the round is won, and the next begins (round %d, wins %d)" % [Duel.round_number, Duel.wins])
 	if again != null:
-		var log2 := FileAccess.get_file_as_string(DuelLog.folder + "/" + newest)
-		_verdict(log2.strip_edges().ends_with("END person"), "the first round's log says who won")
+		JsonLog.wait()
+		var done := JsonLog.read(DuelLog.folder + "/" + newest.trim_suffix(JsonLog.PLAIN) + JsonLog.PACKED)
+		_verdict(not done.is_empty() and done[-1]["type"] == "end" and done[-1]["winner"] == "person", "the first round's log is packed and says who won")
 		_verdict(is_instance_valid(again.rival) and spells.call(again.player).size() == 10, "with a new book (was %s, now %s)" % [first_book, spells.call(again.player)])
 	print("the duel works" if _failures == 0 else "%d FAILED" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

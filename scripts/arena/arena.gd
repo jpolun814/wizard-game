@@ -61,7 +61,7 @@ func _ready() -> void:
 	_ground.tiled = tiled_ground
 	add_child(_ground)
 	move_child(_ground, 1)
-	_ground.build(_cells, biome, _rng)
+	_ground.build(_cells, biome)
 	# The camera follows the player but never shows past the walls at either end of the map.
 	var camera: Camera2D = player.get_node("Camera2D")
 	if ArenaGen.world_size.x > 0:
@@ -264,7 +264,7 @@ func _begin_encounter(_camera: Camera2D) -> void:
 
 func add_mob(kind: String, feet: Vector2) -> Node2D:
 	if Mob.KINDS[kind].role == "wizard":
-		return add_wizard(kind, feet)
+		return add_wizard(PartsLook.seeded_look(kind.hash()), feet)
 	var mob := MOB_SCENE.instantiate()
 	mob.kind = kind
 	mob.player = player
@@ -273,7 +273,7 @@ func add_mob(kind: String, feet: Vector2) -> Node2D:
 	return mob
 
 
-## A wizard that a brain plays, in one of the looks in res://data/mobs, standing at a point on the ground. One with a name of its own is a
+## A wizard that a brain plays, in a look made of parts, standing at a point on the ground. One with a name of its own is a
 ## seat of a match, which a network game shows on every machine (see World).
 func add_wizard(look: String, feet: Vector2, seat_name := "") -> Wizard:
 	var wizard: Wizard = WIZARD_SCENE.instantiate()

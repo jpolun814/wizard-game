@@ -60,7 +60,6 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 | `tools/wizard_parts/rebuild_all.py` | **Runs the whole pipeline** (section 2). Use this. |
 | `tools/wizard_parts/preview.py` | Draws chosen frames of a character without building anything. |
 | `tools/wizard_parts/contact_sheet.py` | Every frame of some animations, one row each. Your main review tool. |
-| `tools/wizard_parts/compare_ref.py` | Sample wizard on top, ours below, zoomed. For judging style. |
 | `tools/wizard_parts/edge_check.py` | Fails if anything touches the frame edge. |
 | `tools/wizard_parts/compose.py` | Stacks finished sheets for a config (what the game does); the Python reference for `PartFrames`. |
 | `tools/wizard_parts/make_test.py` | Composes the test character + a lineup from the sheets; writes the preview GIFs. |
@@ -109,12 +108,11 @@ python contact_sheet.py out.png swim,climb                     # all frames of t
 python contact_sheet.py out.png group:casting                  # a group: movement, status, casting, polish
 python contact_sheet.py out.png run hat=hood outfit=robe scale=2   # any option overrides; spell=Water for the magic color
 python preview.py out.png "idle:0,cast:3" skin=deep hat=pointy "||" outfit=tunic weapon=wand   # rows of characters, chosen frames
-python compare_ref.py out.png "idle:0,run:3,fall:0" box=80,40,200,138 zoom=3   # sample above, ours below
 python edge_check.py
 ```
 
 Open the PNG you wrote and **look at it** (zoom in: problems are 1-2 pixels). A contact sheet at scale 1 is too small to
-judge details; crop and enlarge (`scale=2`, or `compare_ref.py ... zoom=6` on a small `box`).
+judge details; crop and enlarge (`scale=2`).
 
 ---
 
@@ -320,7 +318,6 @@ Worked example: a looping "meditate" animation (kneeling, staff across the knees
 8. Show the owner the GIF.
 
 **Tips for good poses** (what fixed the owner's complaints):
-- Study the sample's frames for the same action: `python compare_ref.py out.png "run:2,fall:0"` and copy the *motion*:
   how far the legs split, where the hands go, how much the body leans.
 - Big, clear key poses read better than small moves. The first run was rejected as "stiff": the fix was long strides
   (feet from x +20 to -27), a knee lifted high, 16-22 degrees of lean, body bob of 3 px, coat tails streaming back
@@ -403,7 +400,7 @@ A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (o
 ## 10. Checking your work (definition of done)
 
 1. Contact sheets of what you changed, on several looks, **looked at zoomed in**.
-2. `compare_ref.py` against the sample for style (size, shading, proportions).
+2. Compare with the wizards already in the game for style (size, shading, proportions).
 3. `edge_check.py` passes.
 4. `rebuild_all.py` ends with `parts_check: PASSED` (update its counts if you added files/animations).
 5. The GIFs in `art_source/wizard_parts_preview/gifs/` play right: loops join, one-shots end cleanly.

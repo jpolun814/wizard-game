@@ -6,6 +6,9 @@ dry: share of the time with a rival within 500 px that a wizard has under a fift
 dmg/skirm-s: damage dealt by wizards per second of wizard-time with a rival within 500 px. per cast: damage dealt within 3 s of each choice. length: how long a match lasted."""
 import collections, glob, math, os, re, sys
 
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
+
 _LAST = {}
 
 
@@ -26,7 +29,7 @@ def spell_costs():
         text = open(f, encoding="utf-8").read()
         n, c = re.search(r'spell_name = "([^"]+)"', text), re.search(r"^cost = ([0-9.]+)", text, re.M)
         if n and c:
-            cost[n.group(1).replace(" ", "_")] = float(c.group(1))
+            cost[n.group(1)] = float(c.group(1))
     return cost
 
 
@@ -37,26 +40,20 @@ def main():
     choices = 0
     lengths = []
     for a in sys.argv[1:]:
-        for f in glob.glob(os.path.join(a, "**", "match_*.log"), recursive=True):
+        for f in log_reader.find(a, "match_*", recursive=True):
             wz = collections.defaultdict(list)
             end = 0.0
-            for line in open(f, encoding="utf-8", errors="ignore"):
-                p = line.split()
-                if len(p) < 3:
-                    continue
-                try:
-                    t = float(p[0])
-                except ValueError:
-                    continue
+            for r in log_reader.read(f):
+                t, k = r["t"], r["type"]
                 end = max(end, t)
-                if p[1] == "WZ" and len(p) >= 19 and _thin(p[2], t):
-                    if p[15] != "death":  # (a fallen wizard lies on in the logs: it is not a rival, nor does it hold stamina)
-                        wz[round(t, 1)].append((p[2], float(p[6]), float(p[7]), float(p[8]), float(p[9]), float(p[12]), float(p[13])))
-                elif p[1] == "HIT" and len(p) >= 7 and p[3] != "-":
-                    dealt += float(p[5])
-                elif p[1] == "DEC" and p[3] != "-":
+                if k == "wizard" and _thin(r["id"], t):
+                    if r["anim"] != "death":  # (a fallen wizard lies on in the logs: it is not a rival, nor does it hold stamina)
+                        wz[round(t, 1)].append((r["id"], r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"]))
+                elif k == "hit" and r["by"] is not None:
+                    dealt += r["amount"]
+                elif k == "decision" and r["choice"] is not None:
                     choices += 1
-                    spent += cost.get(p[3], 0.0)
+                    spent += cost.get(r["choice"], 0.0)
             lengths.append(end)
             for t, ws in wz.items():
                 for i, r in enumerate(ws):

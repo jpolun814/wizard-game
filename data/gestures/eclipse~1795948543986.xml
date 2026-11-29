@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="eclipse" Subject="1" Speed="natural" Number="50" NumPts="37" Millseconds="567" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:35:43" Spell="Wild Shape" Buttons="5" Zoom="1.5">
+  <Point X="1148" Y="131" T="138657" />
+  <Point X="1148" Y="131" T="138657" />
+  <Point X="1143" Y="133" T="138677" />
+  <Point X="1140" Y="136" T="138707" />
+  <Point X="1140" Y="136" T="138708" />
+  <Point X="1090" Y="168" T="138728" />
+  <Point X="1054" Y="191" T="138740" />
+  <Point X="1011" Y="219" T="138757" />
+  <Point X="968" Y="248" T="138773" />
+  <Point X="920" Y="283" T="138790" />
+  <Point X="871" Y="340" T="138807" />
+  <Point X="860" Y="382" T="138823" />
+  <Point X="869" Y="422" T="138840" />
+  <Point X="897" Y="460" T="138857" />
+  <Point X="941" Y="496" T="138874" />
+  <Point X="1014" Y="531" T="138890" />
+  <Point X="1059" Y="544" T="138907" />
+  <Point X="1087" Y="550" T="138924" />
+  <Point X="1102" Y="552" T="138940" />
+  <Point X="1106" Y="552" T="138957" />
+  <Point X="1104" Y="552" T="138974" />
+  <Point X="1094" Y="542" T="138990" />
+  <Point X="1081" Y="529" T="139007" />
+  <Point X="1062" Y="509" T="139024" />
+  <Point X="1020" Y="467" T="139040" />
+  <Point X="986" Y="430" T="139057" />
+  <Point X="953" Y="387" T="139074" />
+  <Point X="932" Y="345" T="139091" />
+  <Point X="927" Y="289" T="139107" />
+  <Point X="942" Y="257" T="139124" />
+  <Point X="974" Y="224" T="139140" />
+  <Point X="1017" Y="196" T="139157" />
+  <Point X="1039" Y="184" T="139174" />
+  <Point X="1039" Y="184" T="139175" />
+  <Point X="1101" Y="155" T="139190" />
+  <Point X="1109" Y="152" T="139208" />
+  <Point X="1114" Y="150" T="139224" />
+</Gesture>

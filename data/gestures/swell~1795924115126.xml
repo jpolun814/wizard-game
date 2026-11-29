@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="swell" Subject="1" Speed="natural" Number="39" NumPts="24" Millseconds="384" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:48:35" Spell="Tide Surf" Buttons="2" Zoom="1.5">
+  <Point X="745" Y="507" T="100726" />
+  <Point X="748" Y="499" T="100746" />
+  <Point X="750" Y="495" T="100760" />
+  <Point X="763" Y="472" T="100776" />
+  <Point X="782" Y="447" T="100793" />
+  <Point X="810" Y="416" T="100809" />
+  <Point X="847" Y="383" T="100827" />
+  <Point X="916" Y="326" T="100843" />
+  <Point X="974" Y="285" T="100860" />
+  <Point X="1039" Y="248" T="100876" />
+  <Point X="1111" Y="222" T="100893" />
+  <Point X="1220" Y="207" T="100910" />
+  <Point X="1279" Y="210" T="100926" />
+  <Point X="1325" Y="223" T="100943" />
+  <Point X="1352" Y="245" T="100960" />
+  <Point X="1361" Y="295" T="100978" />
+  <Point X="1349" Y="333" T="100993" />
+  <Point X="1325" Y="372" T="101010" />
+  <Point X="1297" Y="400" T="101026" />
+  <Point X="1270" Y="415" T="101043" />
+  <Point X="1239" Y="425" T="101060" />
+  <Point X="1225" Y="427" T="101077" />
+  <Point X="1222" Y="428" T="101093" />
+  <Point X="1220" Y="428" T="101110" />
+</Gesture>

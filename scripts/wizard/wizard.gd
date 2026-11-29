@@ -42,28 +42,13 @@ const COYOTE_TIME := 0.1      # a jump still works this long after walking off a
 const JUMP_BUFFER := 0.12     # a jump pressed this long before landing happens on landing
 const HURT_GRACE := 0.5       # after a hit, further hits are ignored this long
 const STEP_EVERY := 0.32      # seconds between footstep sounds while running
-## The animations of the three newer figures (and the werewolf), whose frames are cut to these names.
+## The bear's animations, whose frames are cut to these names.
 const ANIMATIONS := {
 	"idle": {"fps": 8.0}, "run": {"fps": 12.0}, "jump": {"fps": 10.0, "loop": false}, "fall": {"fps": 8.0},
 	"cast": {"fps": 8.0},                      # the hand held up while a stroke is drawn
 	"release": {"fps": 16.0, "loop": false},  # thrust forward as the spell goes off
 	"hit": {"fps": 12.0, "loop": false}, "death": {"fps": 9.0, "loop": false},
 }
-## The older wizard's (LuizMelo's) animations.
-const OLD_ANIMATIONS := {
-	"idle": {"fps": 8.0}, "run": {"fps": 12.0}, "jump": {"fps": 10.0, "loop": false}, "fall": {"fps": 8.0},
-	"cast": {"fps": 8.0, "first": 0, "last": 2},                      # the staff held up while a stroke is drawn
-	"release": {"fps": 18.0, "loop": false, "first": 0, "last": 4},  # thrust forward as the spell goes off
-	"hit": {"fps": 14.0, "loop": false}, "death": {"fps": 10.0, "loop": false},
-}
-## The other three older looks name some of their frames differently: the staff is held up in "release" and thrust out in "cast".
-const OLD_LOOK_ANIMATIONS := {
-	"idle": {"fps": 8.0}, "run": {"fps": 12.0}, "jump": {"fps": 8.0, "loop": false}, "fall": {"fps": 8.0},
-	"cast": {"from": "release", "fps": 8.0, "first": 0, "last": 3},
-	"release": {"from": "cast", "fps": 16.0, "loop": false, "first": 3, "last": 5},
-	"hit": {"fps": 10.0, "loop": false}, "death": {"fps": 8.0, "loop": false},
-}
-const OLD_ART := ["wizard", "dark_wizard", "pyre_wizard", "bone_wizard"]  # the folders of the four older figures
 const SPAWN_TIME := 0.7       # a wizard summoned into the world arrives out of a circle this long
 const FALL_LIMIT := 800.0     # a wizard below this has fallen off the map (in a world, the bottom of it)
 
@@ -84,7 +69,7 @@ var flying := false          # set by a world with no ground (the sky): the wiza
 var fly_box := Rect2()       # where a flying wizard's feet may be: it stops at the edge of it. Empty: anywhere
 var _feather_motes := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
-var look := PartsLook.DEFAULT_LOOK:  # which wizard this is: what it is made of (see PartsLook). (The seven older figures, and a MobKind in res://data/mobs, are still dressed if one is asked for.)
+var look := PartsLook.DEFAULT_LOOK:  # which wizard this is: what it is made of (see PartsLook)
 	set(value):
 		if value == look:
 			return
@@ -229,7 +214,7 @@ var _firm := Vector2.INF   # where it last stood firmly
 var _firm_for := 0.0
 var casts_made := 0       # the spells this wizard has cast, for the tests that watch a match
 var drawn := false  # the portal of a collapsing world is carrying the wizard up: they cast and fight, but cannot walk or fall
-var _art := "wizard"  # the folder of frames it wears now
+var _art := ""  # the folder of frames it wears now, if it is a bear or a golem
 var pose := WizardPose.new(self)  # which of a wizard made of parts' many animations to play
 var _ride_lift := 0.0
 var _magic: MagicLayer  # a wizard made of parts has its gem, its glow and its spell effects on a layer of their own, in the color of the spell (see magic_ramp.gdshader)
@@ -237,7 +222,7 @@ var _gem := Color.WHITE  # the color of the last spell it drew, which the gem sh
 
 var _layer_alive := 0
 var punch := Punch.new(self)  # a blow with the weapon, for no stamina (P)
-var wolf := WildShape.new(self) # the werewolf shape (Wild Shape), when the wizard has taken it
+var bear := WildShape.new(self) # the bear shape (Wild Shape), when the wizard has taken it
 var golem := GolemForm.new(self)  # the body of stone (Golem), when the wizard has taken it
 var _releasing := 0.0     # time left of the thrust that plays when a spell goes off
 var _hurt_anim := 0.0     # time left of the flinch after a hit
@@ -318,48 +303,36 @@ func _ready() -> void:
 
 
 ## Puts on the frames of the wizard's look. A network game gives each seat its own look, after the scene's wizard is ready.
-## The animations a folder of frames is cut to: the older figures' differ from the newer.
-static func animations_for(art: String) -> Dictionary:
-	if art == "wizard":
-		return OLD_ANIMATIONS
-	return OLD_LOOK_ANIMATIONS if OLD_ART.has(art) else ANIMATIONS
-
-
 func dress() -> void:
-	var art := "wizard"
+	var art := ""
 	_sprite.scale = Vector2.ONE
 	_magic.detach()
-	if wolf.on:
-		art = "werewolf"
-		_sprite.scale = Vector2.ONE * WildShape.SCALE
+	if bear.on:
+		art = "bear"
 	elif golem.shown:
 		art = "golem"  # the stone of the world, over the picture of a golem (see the shader's stone)
-	elif PartsLook.is_parts(look):
+	else:
 		var config := PartsLook.decode(look)
 		var made := look if not config.is_empty() else PartsLook.DEFAULT_LOOK  # (a look that is not one of parts is never worn: this is for safety)
 		if config.is_empty():
 			config = PartsLook.default_config()
-		_art = "wizard"  # the frames are the first wizard's size, and stand where its did
+		_art = ""
 		_sprite.wear(made)
 		_gem = _gem_of(made)
 		_sprite.play("idle")
 		_magic.attach(_sprite, config["weapon"])
 		_paint()
 		return
-	elif look != "wizard":
-		var data: MobKind = Mob.KINDS[look]
-		art = data.art
-		_sprite.scale = Vector2.ONE * WizardLook.scale_of(look, data.scale)  # the three figures are drawn to one height
 	_art = art
-	_sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if golem.shown else "res://art/chars/" + art, GolemForm.ANIMATIONS if golem.shown else animations_for(art)))
+	_sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if golem.shown else "res://art/chars/" + art, GolemForm.ANIMATIONS if golem.shown else ANIMATIONS))
 	_sprite.offset = Vector2(0, -PixelArt.CHARACTERS[art]["size"].y * 0.5)  # the frames' bottom edge is the feet
 	_sprite.play("idle")
 	_paint()
 
 
-## True for a wizard made of parts that is not a werewolf: it has all of the animations, and a magic layer.
+## True for a wizard that is not a bear or a golem: it is made of parts, with all of the animations and a magic layer.
 func _uses_parts() -> bool:
-	return PartsLook.is_parts(look) and not wolf.on and not golem.shown
+	return not bear.on and not golem.shown
 
 
 ## The layer over a wizard made of parts that holds its gem and spell effects, which a shader colors (see MagicLayer).
@@ -421,7 +394,7 @@ func show_punch() -> void:
 ## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
 func _paint() -> void:
 	if _body_material != null:
-		WizardLook.paint(_body_material, look, 0 if wolf.on or golem.shown else palette)  # a werewolf keeps its own colors
+		WizardLook.paint(_body_material, look, 0 if bear.on or golem.shown else palette)  # a bear keeps its own colors
 		_body_material.set_shader_parameter("stone", 1.0 if golem.shown else 0.0)
 		if golem.shown:
 			var arena := get_parent()
@@ -435,9 +408,9 @@ func mouth() -> Vector2:
 
 
 ## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water or a beam leaves from. The rig that drew the weapon says where
-## it is in every frame (`PartFrames.tip_of`). A wizard without parts, a wolf or a golem has none and gives the mouth.
+## it is in every frame (`PartFrames.tip_of`). A wizard without parts, a bear or a golem has none and gives the mouth.
 func tip() -> Vector2:
-	if _magic == null or not _magic.visible or golem.shown or wolf.on:
+	if _magic == null or not _magic.visible or golem.shown or bear.on:
 		return mouth()
 	return _tip_at(String(_magic.animation), _magic.frame, _magic.flip_h)
 
@@ -445,7 +418,7 @@ func tip() -> Vector2:
 ## Where the gem will be a moment from now, when the staff is thrust out as the spell goes off. A spell is made the instant the stroke ends, before the
 ## body has changed to that pose, so what leaves the staff leaves from here and not from wherever the staff was held while drawing.
 func launch_tip() -> Vector2:
-	if _magic == null or not _magic.visible or golem.shown or wolf.on:
+	if _magic == null or not _magic.visible or golem.shown or bear.on:
 		return mouth()
 	var thrown := PartFrames.weapon_anim(_magic.weapon, "release")
 	return _tip_at(thrown, 1, facing < 0.0)
@@ -541,14 +514,14 @@ func restore_stamina(amount: float) -> void:
 func heal(amount: float) -> void:
 	if is_likeness() or dead:
 		return
-	if wolf.on:
-		wolf.mend(roundi(amount))  # a wolf is not mended: the wizard under it is
+	if bear.on:
+		bear.mend(roundi(amount))  # a bear is not mended: the wizard under it is
 		return
 	var before := max_stamina
 	max_stamina = minf(max_stamina + amount, MAX_STAMINA)
 	stamina = minf(stamina + amount, max_stamina)
 	if max_stamina > before and amount >= 1.0:
-		MatchRecorder.event("HEAL %d %.1f" % [get_instance_id(), max_stamina - before])
+		MatchRecorder.event("heal", {"id": get_instance_id(), "amount": snappedf(max_stamina - before, 0.1)})
 
 
 ## Takes this much off the most stamina the wizard can have, whatever stands between (no veil, no grace, no armor): a wager lost, a breath run out. It can kill.
@@ -568,7 +541,7 @@ func give_grace(seconds: float) -> void:
 func fall_asleep() -> void:
 	if dead or fainted or is_likeness():
 		return
-	wolf.end()
+	bear.end()
 	golem.end()
 	fainted = true
 	asleep = true
@@ -661,8 +634,8 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 
 
 func _check_death() -> void:
-	if wolf.on and max_stamina <= 0.0 and not dead:
-		wolf.end()  # the wolf is beaten, and not the wizard
+	if bear.on and max_stamina <= 0.0 and not dead:
+		bear.end()  # the bear is beaten, and not the wizard
 		return
 	if max_stamina <= 0.0 and not dead:
 		var world := get_tree().get_first_node_in_group(&"world") as World
@@ -744,14 +717,14 @@ func is_muted() -> bool:
 	return mute_time > 0.0 or fainted or silenced()
 
 
-## True while the wizard has taken another body, the werewolf's or the golem's: no spells, and a fight with the body alone.
+## True while the wizard has taken another body, the werebear's or the golem's: no spells, and a fight with the body alone.
 func shifted() -> bool:
-	return wolf.on or golem.on
+	return bear.on or golem.on
 
 
 ## True while the wizard stands in a ring of Silence, or is dazed by thunder: they can cast nothing.
 func silenced() -> bool:
-	return daze_time > 0.0 or wolf.on or golem.on or Silence.covers(get_tree(), center())
+	return daze_time > 0.0 or bear.on or golem.on or Silence.covers(get_tree(), center())
 
 
 ## Pays for a spell in maximum stamina, which only healing brings back. Never takes the last of it: false, and nothing paid, if the
@@ -771,7 +744,7 @@ func pay_max(amount: float) -> bool:
 func faint() -> void:
 	if dead or fainted or is_likeness():
 		return
-	wolf.end()  # the wolf is knocked out of the wizard
+	bear.end()  # the bear is knocked out of the wizard
 	golem.end()
 	fainted = true
 	_faint_left = FAINT_TIME
@@ -880,7 +853,7 @@ func _physics_process(delta: float) -> void:
 		return
 	eyes.follow(delta)
 	if brain != null and global_position.y > (ArenaGen.world_size.y * float(ArenaGen.TILE) if ArenaGen.world_size.y > 0 else FALL_LIMIT) and not dead:
-		wolf.lose()
+		bear.lose()
 		golem.lose()
 		max_stamina = 0.0  # off the bottom of the map
 		_check_death()
@@ -934,8 +907,8 @@ func _tick_timers(delta: float) -> void:
 	if golem.on:
 		golem.tick(delta)
 	punch.tick(delta)
-	if wolf.on:
-		wolf.tick(delta)
+	if bear.on:
+		bear.tick(delta)
 	elif _since_spend >= REGEN_DELAY and not _stepping:  # it comes back the moment the wizard stops moving their body
 		restore_stamina(STAMINA_REGEN * delta)
 	queue_redraw()
@@ -968,7 +941,14 @@ func _fall(delta: float) -> void:
 func _steer(delta: float, can_move: bool) -> void:
 	if global_position.distance_squared_to(_placed_at) > 4.0:
 		_air_vx = 0.0  # put somewhere else by a step, a teleport or a portal: the speed it had does not come along
-	if can_move:
+	if can_move and bear.reared():
+		# Up on its hind legs: it stands where it is. In the air the speed it had carries it on, and it cannot steer it.
+		if not _in_free_air():
+			_air_vx = 0.0
+		velocity.x = _air_vx
+		_stepping = false
+		_jump_buffer = 0.0
+	elif can_move:
 		if pad.jump_pressed():
 			request_jump()
 		if flying:
@@ -976,7 +956,7 @@ func _steer(delta: float, can_move: bool) -> void:
 		if swim_time > 0.0 and _jump_buffer > 0.0:
 			velocity.y = -SWIM_STROKE  # a stroke of the arms: it costs nothing
 			_jump_buffer = 0.0
-		elif _jump_buffer > 0.0 and _coyote > 0.0 and sink_time <= 0.0 and tangle_time <= 0.0 and (wolf.on or golem.on or spend(JUMP_COST, false)):
+		elif _jump_buffer > 0.0 and _coyote > 0.0 and sink_time <= 0.0 and tangle_time <= 0.0 and (bear.on or golem.on or spend(JUMP_COST, false)):
 			velocity.y = JUMP_VELOCITY * _jump_strength * (GolemForm.JUMP if golem.on else 1.0)  # a golem jumps low and comes down hard
 			_jump_buffer = 0.0
 			_coyote = 0.0
@@ -1004,7 +984,7 @@ func _steer(delta: float, can_move: bool) -> void:
 			velocity.x = wanted
 			_air_vx = wanted
 		_stepping = absf(velocity.x) > 10.0 and not flying  # (flying is not a body's work: the stamina comes back all the while)
-		if is_on_floor() and absf(velocity.x) > 10.0 and stamina > 0.0 and not wolf.on:
+		if is_on_floor() and absf(velocity.x) > 10.0 and stamina > 0.0 and not bear.on:
 			drain(RUN_COST * delta, false)
 	else:
 		velocity.x = 0.0
@@ -1026,7 +1006,7 @@ func _in_free_air() -> bool:
 ## How fast the wizard walks now: half of it when out of stamina, and each thing that slows, mires, tangles, hastens, armors or changes the wizard
 ## on top of that.
 func _walking_speed() -> float:
-	return (SPEED if stamina > 0.0 or wolf.on else SPEED * 0.5) * (BodyStates.pace("slowed") if slow_time > 0.0 else 1.0) * (BodyStates.pace("mired") if sink_time > 0.0 else 1.0) * (BodyStates.pace("tangled") if tangle_time > 0.0 else 1.0) * (BodyStates.pace("hasted") if haste_time > 0.0 else 1.0) * (BodyStates.pace("heavy") if obsidian_time > 0.0 else 1.0) * (WildShape.SPEED if wolf.on else 1.0) * (GolemForm.SPEED if golem.on else 1.0) * (BodyStates.pace("drained") if drained_time > 0.0 else 1.0)
+	return (SPEED if stamina > 0.0 or bear.on else SPEED * 0.5) * (BodyStates.pace("slowed") if slow_time > 0.0 else 1.0) * (BodyStates.pace("mired") if sink_time > 0.0 else 1.0) * (BodyStates.pace("tangled") if tangle_time > 0.0 else 1.0) * (BodyStates.pace("hasted") if haste_time > 0.0 else 1.0) * (BodyStates.pace("heavy") if obsidian_time > 0.0 else 1.0) * (WildShape.SPEED if bear.on else 1.0) * (GolemForm.SPEED if golem.on else 1.0) * (BodyStates.pace("drained") if drained_time > 0.0 else 1.0)
 
 
 ## What moves the wizard that it did not choose: a wave, ice, fear, a shove and the wind.
@@ -1241,7 +1221,7 @@ func _animate(delta: float) -> void:
 	var parts := _uses_parts()
 	if absf(velocity.x) > 10.0 and not dead and not is_likeness():
 		facing = signf(velocity.x)  # a person's wizard and a brain's face the way they move, whatever turned them: nobody runs backwards (a brain turns to its rival only standing)
-	if _in_free_air() and not dead and not is_likeness() and not casting and absf(pad.sideways()) > 0.3:
+	if _in_free_air() and not dead and not is_likeness() and not casting and not bear.reared() and absf(pad.sideways()) > 0.3:
 		facing = signf(pad.sideways())  # trying to go the other way in the air: the wizard turns to face it, though the carried speed has not turned yet
 	_releasing = maxf(_releasing - delta, 0.0)
 	_hurt_anim = maxf(_hurt_anim - delta, 0.0)
@@ -1300,6 +1280,13 @@ func _animate(delta: float) -> void:
 			_gem = cast_color  # the gem takes the school of the spell being drawn, and keeps it
 		_magic.paint(_magic_color(_sprite.animation))
 		_magic.mirror(_sprite)  # (it fades and blinks with the body, but does not flash red)
+
+
+## A bear's swipe, from its first frame even when the last one has only just ended.
+func rear_up(seconds: float) -> void:
+	thrust(seconds)
+	_sprite.play("release")
+	_sprite.set_frame_and_progress(0, 0.0)
 
 
 ## Called when a spell goes off: the wizard thrusts its staff forward once.
@@ -1469,14 +1456,14 @@ func share() -> void:
 ## On the machine that drives the wizard: what the others are sent (see share).
 func _tell_others() -> void:
 	net_position = global_position
-	marks = (FROZEN if is_frozen() else 0) | (SHIELDED if has_shield() else 0) | (OBSIDIAN if obsidian_time > 0.0 else 0) | (STUCK if _stuck_time > 0.0 else 0) 			| (GROUNDED if is_on_floor() else 0) | (ROOTED if is_rooted() else 0) | (SLOWED if is_slowed() else 0) | (FADED if fade_time > 0.0 else 0) | (VEILED if veil > 0 else 0) | (WILD if wolf.on else 0) | (GOLEM if golem.shown else 0) | (WET if wet_time > 0.0 else 0) | (BURNING if burning_time > 0.0 else 0) | (OILED if oiled_time > 0.0 else 0)
+	marks = (FROZEN if is_frozen() else 0) | (SHIELDED if has_shield() else 0) | (OBSIDIAN if obsidian_time > 0.0 else 0) | (STUCK if _stuck_time > 0.0 else 0) 			| (GROUNDED if is_on_floor() else 0) | (ROOTED if is_rooted() else 0) | (SLOWED if is_slowed() else 0) | (FADED if fade_time > 0.0 else 0) | (VEILED if veil > 0 else 0) | (WILD if bear.on else 0) | (GOLEM if golem.shown else 0) | (WET if wet_time > 0.0 else 0) | (BURNING if burning_time > 0.0 else 0) | (OILED if oiled_time > 0.0 else 0)
 	if brain != null:
 		shown_stroke = pen.so_far()
 
 
 ## A likeness glides to where its wizard is, or jumps there when it went far at once, and falls when its wizard does.
 func _follow() -> void:
-	wolf.follow(marks & WILD != 0)
+	bear.follow(marks & WILD != 0)
 	golem.follow(marks & GOLEM != 0)
 	if global_position.distance_to(net_position) > SNAP:
 		global_position = net_position

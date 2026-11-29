@@ -32,8 +32,9 @@ mipmaps/generate=false
 """
 
 
-def pack(sheet, manifest):
-    """The atlas of one sheet (an RGBA array) and, for each frame of it, (where its picture is in the atlas, where that picture goes in the frame)."""
+def pack(sheet, manifest, border=0):
+    """The atlas of one sheet (an RGBA array) and, for each frame of it, (where its picture is in the atlas, where that picture goes in the frame).
+    border: clear pixels kept round each picture, as far as the frame goes (the usual "trim padding")."""
     w, h = manifest["frame_size"]
     columns = manifest["columns"]
     pictures, frames = {}, []
@@ -44,10 +45,11 @@ def pack(sheet, manifest):
         if len(ys) == 0:
             frames.append((None, 0, 0))
             continue
-        crop = cell[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        left, top = max(0, int(xs.min()) - border), max(0, int(ys.min()) - border)
+        crop = cell[top:ys.max() + 1 + border, left:xs.max() + 1 + border]
         same = (crop.shape, crop.tobytes())
         pictures[same] = crop
-        frames.append((same, int(xs.min()), int(ys.min())))
+        frames.append((same, left, top))
     # Shelves, tallest first, a clear pixel between pictures. The first pixel of the first shelf stays clear: it is what a blank frame shows.
     place, px, py, shelf = {}, 2, 0, 1
     for same, crop in sorted(pictures.items(), key=lambda item: (-item[1].shape[0], -item[1].shape[1], item[0][1])):

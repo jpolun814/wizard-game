@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="rocket" Subject="1" Speed="natural" Number="58" NumPts="37" Millseconds="618" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:36:00" Spell="Rocket Jump" Buttons="1" Zoom="1.5">
+  <Point X="1075" Y="611" T="155356" />
+  <Point X="1075" Y="609" T="155389" />
+  <Point X="1074" Y="602" T="155406" />
+  <Point X="1074" Y="589" T="155423" />
+  <Point X="1073" Y="566" T="155440" />
+  <Point X="1074" Y="509" T="155456" />
+  <Point X="1074" Y="460" T="155473" />
+  <Point X="1073" Y="405" T="155490" />
+  <Point X="1071" Y="356" T="155507" />
+  <Point X="1069" Y="313" T="155523" />
+  <Point X="1068" Y="265" T="155540" />
+  <Point X="1068" Y="248" T="155556" />
+  <Point X="1068" Y="245" T="155573" />
+  <Point X="1066" Y="248" T="155590" />
+  <Point X="1052" Y="279" T="155606" />
+  <Point X="1033" Y="308" T="155623" />
+  <Point X="1009" Y="340" T="155640" />
+  <Point X="981" Y="365" T="155656" />
+  <Point X="962" Y="375" T="155673" />
+  <Point X="953" Y="370" T="155690" />
+  <Point X="952" Y="359" T="155707" />
+  <Point X="956" Y="331" T="155723" />
+  <Point X="964" Y="301" T="155740" />
+  <Point X="984" Y="264" T="155757" />
+  <Point X="1006" Y="246" T="155773" />
+  <Point X="1029" Y="240" T="155790" />
+  <Point X="1049" Y="242" T="155807" />
+  <Point X="1067" Y="253" T="155824" />
+  <Point X="1094" Y="276" T="155840" />
+  <Point X="1113" Y="293" T="155857" />
+  <Point X="1129" Y="305" T="155873" />
+  <Point X="1144" Y="314" T="155890" />
+  <Point X="1162" Y="322" T="155907" />
+  <Point X="1168" Y="324" T="155924" />
+  <Point X="1173" Y="325" T="155940" />
+  <Point X="1174" Y="325" T="155957" />
+  <Point X="1175" Y="325" T="155974" />
+</Gesture>

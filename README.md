@@ -14,7 +14,7 @@ Hold down a mouse button and draw the spell's shape on the screen.
 
 - Some spells are chants: press Enter and type them.
 
-![A wizard types a chant and a bonfire is lit](docs/media/chant_bonfire.gif)
+![A wizard types a chant, then jumps, and jumps again in mid-air](docs/media/chant_skystep.gif)
 
 The other wizards draw their spells the same way, in plain view.
 
@@ -106,8 +106,6 @@ This opens a host with nobody at it, on UDP port 24565 (set `WIZARD_PORT` to cha
 | `art/`, `audio/` | Pictures and sounds, with their sources in `art/CREDITS.md` |
 | `tools/` | Python scripts that cut and recolor the art, and the check runner |
 | `docs/` | Design notes, and `docs/handoff/` with one chapter per area of the code |
-
-The CraftPix characters are free to use in a game but may not be resold or passed on as files, so keep that in mind before making the repository public or reusing the art.
 
 To read about a part of the code before changing it, start with `CLAUDE.md` (the rules the project keeps and why) and then the chapter in `docs/handoff/` for that area. `02_codebase_map.md` has every script.
 

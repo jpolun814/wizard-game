@@ -6,9 +6,11 @@ and what it did again afterward. Reads the logs MatchRecorder leaves in user://g
 --runs adds each run's own account, cast by cast."""
 
 import collections
-import glob
 import os
 import sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 TICK = 0.1  # MatchRecorder writes each wizard's place this often
 TILE = 32
@@ -55,62 +57,54 @@ class Run:
         x = 0.0
         last_cause = "-"
         life = 0
-        classes = {}
-        for raw in open(path, encoding="utf-8", errors="replace"):
-            parts = raw.split()
-            if len(parts) < 2:
-                continue
-            if not parts[0].replace(".", "", 1).isdigit():
-                continue  # (a line cut short)
-            t, kind, rest = float(parts[0]), parts[1], parts[2:]
+        for r in log_reader.read(path):
+            t, kind = r["t"], r["type"]
             self.length = t
-            if kind == "G":
-                word = rest[0]
+            if kind == "gauntlet":
+                word = r["event"]
                 if word == "start":
-                    self.who, self.level = rest[2], int(rest[3])
+                    self.who, self.level = r["who"], r["level"]
                 elif word == "place":
-                    self.places.append((int(rest[2]), " ".join(rest[3:])))
+                    self.places.append((r["column"], r["name"]))
                 elif word == "back":
-                    column = int(rest[3])
-                    self.backs.append((float(rest[4]), self.place_of(column * TILE), column, last_cause))
+                    self.backs.append((r["seconds"], self.place_of(r["column"] * TILE), r["column"], last_cause))
                     life += 1
                 elif word == "done":
-                    self.done = float(rest[1])
-                elif word == "rival":
+                    self.done = r["seconds"]
+                elif word == "rival_wakes":
                     self.rival = "met"
-            elif kind == "WZ":
-                if rest[1] == "Player":
-                    me = rest[0]
-                    x = float(rest[4])
+            elif kind == "wizard":
+                if r["name"] == "Player":
+                    me = r["id"]
+                    x = r["x"]
                     if self.places and self.done is None:
                         self.time[self.place_of(x)] += TICK
                         self.reached = max(self.reached, self.place_of(x))
                 else:
-                    others.add(rest[0])
-            elif kind in ("NEW", "OB") and len(rest) > 1:
-                classes[rest[0]] = rest[1]
-            elif kind == "BOOK" and rest[0] == me:
-                self.book = set(rest[1].replace("_", " ").split("|"))
-            elif kind == "CAST" and rest[0] == me and rest[1].replace("_", " ") not in self.book:
+                    others.add(r["id"])
+            elif kind == "book" and r["id"] == me:
+                self.book = set(r["pages"])
+            elif kind == "cast" and r["id"] == me and r["spell"] not in self.book:
                 self.stray += 1
-            elif kind == "CAST" and rest[0] == me and self.places:
-                self.casts[self.place_of(float(rest[3]))].append((t, rest[1].replace("_", " "), life))
-            elif kind == "SAY" and rest[0] == me:
-                self.said.append((t, rest[1].replace("_", " ")))
-                self.casts[self.place_of(x)].append((t, "chant: " + rest[1].replace("_", " "), life))
-            elif kind == "MISS" and rest[0] == me:
+            elif kind == "cast" and r["id"] == me and self.places:
+                self.casts[self.place_of(r["x"])].append((t, r["spell"], life))
+            elif kind == "chant" and r["id"] == me:
+                said = r["ritual"].replace("_", " ")
+                self.said.append((t, said))
+                self.casts[self.place_of(x)].append((t, "chant: " + said, life))
+            elif kind == "misfire" and r["id"] == me:
                 self.misses += 1
-            elif kind == "HIT" and rest[0] in others:
-                self.on_rival["runner" if rest[1] == me else "other"] += int(rest[3])
-            elif kind == "HIT" and rest[0] == me and self.places:
-                cause = rest[2].replace("near:", "near ")
+            elif kind == "hit" and r["victim"] in others:
+                self.on_rival["runner" if r["by"] == me else "other"] += r["amount"]
+            elif kind == "hit" and r["victim"] == me and self.places:
+                cause = (r["with"] or "-").replace("near:", "near ")
                 if cause in ("near Flare", "near Glowcap", "near DancingLights"):  # (a light that follows the wizard is always the nearest thing)
                     cause = "unrecorded"
-                if cause == "open_air" and int(rest[3]) >= 200:
+                if cause == "open_air" and r["amount"] >= 200:
                     cause = "a spiked pit"
                 last_cause = cause
-                self.hurt[self.place_of(float(rest[5]))][cause] += min(int(rest[3]), 200)
-            elif kind == "FALL" and rest[0] in others and self.rival == "met":
+                self.hurt[self.place_of(r["x"])][cause] += min(r["amount"], 200)
+            elif kind == "fall" and r["id"] in others and self.rival == "met":
                 self.rival = "fell"
 
 
@@ -192,7 +186,7 @@ def main():
     detail = "--runs" in args
     args = [a for a in args if a != "--runs"]
     folder = args[0] if args else default_folder()
-    runs = [r for r in (Run(p) for p in sorted(glob.glob(os.path.join(folder, "*.log")))) if r.places]
+    runs = [r for r in (Run(p) for p in log_reader.find(folder)) if r.places]
     text = report(runs, detail)
     if out:
         open(out, "w", encoding="utf-8").write(text)

@@ -11,11 +11,14 @@ A long stand is 12 s or more within 6 px.
 """
 import argparse
 import collections
-import glob
 import math
 import os
 import statistics
 import subprocess
+import sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT = r"C:\Users\Jordan Polun\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
@@ -25,24 +28,20 @@ STEP, NEAR, LONG = 0.5, 6.0, 12.0
 def read(path):
     """The AI wizards of one log: name -> [(t, x, y, stamina, maximum, flags)], half a second apart, up to where each fell. The log's biome."""
     biome, rows, names, fell = "", collections.defaultdict(list), {}, {}
-    with open(path, encoding="utf-8", errors="ignore") as lines:
-        for line in lines:
-            p = line.split()
-            if len(p) < 3:
-                continue
-            if p[1] == "HEAD":
-                if "Lab" in p or "Duel" in p:
-                    return "", {}
-                biome = p[-1] if p[-2] == "biome" else ""
-            elif p[1] == "FALL":
-                fell[p[2]] = float(p[0])
-            elif p[1] == "WZ" and len(p) >= 17 and (p[4] == "brain"):
-                t = float(p[0])
-                mine = rows[p[2]]
-                if not mine or t - mine[-1][0] >= STEP - 0.01:
-                    mine.append((t, float(p[6]), float(p[7]), float(p[12]), float(p[13]), p[14]))
-                names[p[2]] = p[3]
-    return biome, {names[i] + " " + i[-4:]: [r for r in mine if r[0] <= fell.get(i, math.inf)] for i, mine in rows.items()}
+    for r in log_reader.read(path):
+        if r["type"] == "head":
+            if r["world"] in ("Lab", "Duel"):
+                return "", {}
+            biome = r["biome"]
+        elif r["type"] == "fall":
+            fell[r["id"]] = r["t"]
+        elif r["type"] == "wizard" and r["kind"] == "brain":
+            t = r["t"]
+            mine = rows[r["id"]]
+            if not mine or t - mine[-1][0] >= STEP - 0.01:
+                mine.append((t, r["x"], r["y"], r["stamina"], r["max_stamina"], r["flags"]))
+            names[r["id"]] = r["name"]
+    return biome, {names[i] + " " + str(i)[-4:]: [r for r in mine if r[0] <= fell.get(i, math.inf)] for i, mine in rows.items()}
 
 
 def measure(rows):
@@ -86,7 +85,7 @@ def report(paths):
 
 def play(seeds, times, seconds, out):
     os.makedirs(out, exist_ok=True)
-    before = set(glob.glob(os.path.join(out, "*", "match_*.log")))
+    before = set(log_reader.find(out, "match_*", recursive=True))
     jobs = [(seed, k) for seed in seeds for k in range(times)]
     running = []
     while jobs or running:
@@ -98,7 +97,7 @@ def play(seeds, times, seconds, out):
                                              "lv=9,9,9,9,9,9,9,9", "players=8", "matchlog=" + folder, "result=" + os.path.join(folder, "result.jsonl")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         running[0].wait()
         running = [job for job in running if job.poll() is None]
-    return sorted(set(glob.glob(os.path.join(out, "*", "match_*.log"))) - before)
+    return sorted(set(log_reader.find(out, "match_*", recursive=True)) - before)
 
 
 if __name__ == "__main__":
@@ -111,7 +110,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     found = []
     for name in options.logs:
-        found += sorted(glob.glob(os.path.join(name, "match_*.log"))) if os.path.isdir(name) else [name]
+        found += log_reader.find(name, "match_*") if os.path.isdir(name) else [name]
     if options.play:
         found += play(options.play.split(","), options.times, options.seconds, options.out)
     report(found)

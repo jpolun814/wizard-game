@@ -9,7 +9,7 @@ static var SECONDS := Motion.number("Lily Pads", "floor", "for")
 const SINK_SECONDS := 1.0
 static var PAD_WIDTH := Motion.number("Lily Pads", "floor", "wide")
 const PAD_FLOAT_REACH := 320.0  # how far below the drawn line a pool's surface can be for the leaf to settle on it
-const LEAF := preload("res://art/props/lily_pad.png")  # made by tools/prepare_vines.py
+const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
 var line := PackedVector2Array()  # the drawn line, in world points; set before the pads enter the tree
 var on_dry_ground := false  # for checks only: leaves are laid where the line is drawn, with no pool under it (a check has no pond to float them on)

@@ -4,7 +4,10 @@
 
 Prints, over every log found: how wizards fall (killed by a wizard, or by the world), when the first falls come, how much of each wizard's time is spent in the
 open, in a skirmish, standing still, in the air; the spells the AI chose and how often each one hurt anyone within 3 seconds; and stamina held in a fight."""
-import collections, glob, math, os, sys
+import collections, math, os, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 _LAST = {}
 
@@ -28,36 +31,29 @@ def load(path):
     names, kinds = {}, {}
     casts, hits, falls, decs = [], [], [], []
     end = 0.0
-    for line in open(path, encoding="utf-8", errors="ignore"):
-        p = line.split()
-        if len(p) < 3:
-            continue
-        try:
-            t = float(p[0])
-        except ValueError:
-            continue
+    for r in log_reader.read(path):
+        t, k = r["t"], r["type"]
         end = max(end, t)
-        k = p[1]
-        if k == "WZ" and len(p) >= 19 and _thin(p[2], t):
-            i = p[2]
-            names[i], kinds[i] = p[3], p[4]
-            if p[15] != "death":  # (a fallen wizard lies on in the logs)
-                wz[i].append((t, float(p[6]), float(p[7]), float(p[8]), float(p[9]), float(p[12]), float(p[13]), p[14], p[16], p[17], float(p[18]), p[11] == "air"))
-        elif k == "CAST" and len(p) >= 4:
-            casts.append((t, p[2], p[3]))
-        elif k == "HIT" and len(p) >= 7:
-            hits.append((t, p[2], p[3], p[4], float(p[5])))
-        elif k == "FALL" and len(p) >= 3:
-            falls.append((t, p[2]))
-        elif k == "DEC" and len(p) >= 5:
-            decs.append((t, p[2], p[3], float(p[4]) if p[4].lstrip("-").isdigit() else 0.0))
+        if k == "wizard" and _thin(r["id"], t):
+            i = r["id"]
+            names[i], kinds[i] = r["name"], r["kind"]
+            if r["anim"] != "death":  # (a fallen wizard lies on in the logs)
+                wz[i].append((t, r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"], r["flags"], r["goal"] or "-", r["target"], r["cooldown"], not r["floor"]))
+        elif k == "cast":
+            casts.append((t, r["id"], r["spell"]))
+        elif k == "hit":
+            hits.append((t, r["victim"], r["by"] if r["by"] is not None else "-", r["with"] or "-", r["amount"]))
+        elif k == "fall":
+            falls.append((t, r["id"]))
+        elif k == "decision":
+            decs.append((t, r["id"], r["choice"] or "-", r["gap"]))
     return dict(wz=wz, names=names, kinds=kinds, casts=casts, hits=hits, falls=falls, decs=decs, end=end)
 
 
 def main():
     files = []
     for a in sys.argv[1:]:
-        files += sorted(glob.glob(os.path.join(a, "**", "match_*.log"), recursive=True))
+        files += log_reader.find(a, "match_*", recursive=True)
     if not files:
         print("no logs")
         return

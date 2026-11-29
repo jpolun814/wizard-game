@@ -30,7 +30,9 @@ CLOCKS = {"scripts/core/library.gd": "how often a person's record is saved", "sc
           "scripts/wizard/part_frames.gd": "how long a picture took to make, which is only reported"}
 # The scripts that do something on another core, and why it comes out the same whenever that ends.
 THREADS = {"scripts/core/net.gd": "finding the router, only on a server asked to", "scripts/core/warmup.gd": "loading ahead, which a test does not do",
-           "scripts/terrain/liquid_grid.gd": "its answer is always waited for on the next step"}
+           "scripts/terrain/liquid_grid.gd": "its answer is always waited for on the next step",
+           "scripts/gesture/gesture_library.gd": "all of it is waited for in the same call, and kept in the order asked",
+           "scripts/core/json_log.gd": "only packs a finished log, which the game does not play from, and a check that reads one waits first (JsonLog.wait)"}
 
 
 def strip_strings(line):

@@ -25,9 +25,8 @@ func _ready() -> void:
 	z_index = 4
 	global_position = _rest_spot()
 	if not unseen:
-		_flame = PixelFx.sprite("fire_puff", 12.0, true, 1)
-		_flame.offset = Vector2(0, -PixelArt.FX["fire_puff"]["size"].y * 0.5)
-		_flame.scale = Vector2.ONE * 0.8
+		_flame = PixelFx.sprite("fire_48", 12.0, true)
+		_flame.offset = Vector2(0, -PixelArt.FX["fire_48"]["size"].y * 0.5)
 		add_child(_flame)
 	# In a dark place the flare is a real light. Elsewhere only its glow shows. Darkvision lights only its speaker's own screen, and shows no light of its own.
 	if get_tree().get_first_node_in_group("darkness") != null and (not unseen or (is_instance_valid(caster) and caster.brain == null)):

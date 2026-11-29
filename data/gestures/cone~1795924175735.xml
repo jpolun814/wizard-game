@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="cone" Subject="1" Speed="natural" Number="62" NumPts="31" Millseconds="467" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:49:35" Spell="Spore Puff" Buttons="5" Zoom="1.5">
+  <Point X="1151" Y="178" T="161252" />
+  <Point X="1151" Y="178" T="161252" />
+  <Point X="1153" Y="174" T="161272" />
+  <Point X="1152" Y="174" T="161302" />
+  <Point X="1152" Y="174" T="161302" />
+  <Point X="1141" Y="180" T="161322" />
+  <Point X="1136" Y="185" T="161335" />
+  <Point X="1106" Y="211" T="161352" />
+  <Point X="1073" Y="238" T="161369" />
+  <Point X="1036" Y="269" T="161385" />
+  <Point X="989" Y="304" T="161402" />
+  <Point X="945" Y="337" T="161419" />
+  <Point X="879" Y="389" T="161435" />
+  <Point X="855" Y="415" T="161452" />
+  <Point X="845" Y="440" T="161469" />
+  <Point X="850" Y="458" T="161485" />
+  <Point X="889" Y="485" T="161502" />
+  <Point X="946" Y="502" T="161519" />
+  <Point X="1014" Y="513" T="161536" />
+  <Point X="1086" Y="519" T="161552" />
+  <Point X="1188" Y="524" T="161569" />
+  <Point X="1242" Y="524" T="161586" />
+  <Point X="1279" Y="525" T="161602" />
+  <Point X="1304" Y="527" T="161619" />
+  <Point X="1317" Y="527" T="161636" />
+  <Point X="1318" Y="528" T="161652" />
+  <Point X="1317" Y="528" T="161669" />
+  <Point X="1317" Y="528" T="161686" />
+  <Point X="1317" Y="528" T="161686" />
+  <Point X="1315" Y="528" T="161702" />
+  <Point X="1315" Y="528" T="161719" />
+</Gesture>

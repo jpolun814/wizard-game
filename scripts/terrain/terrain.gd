@@ -14,7 +14,6 @@ extends Node2D
 const ATLAS_TILE := 64   # a tile's size in the atlas image
 const ATLAS_PAD := 4     # the repeated border around each tile in the atlas
 const ATLAS_CELL := ATLAS_TILE + ATLAS_PAD * 2
-const PROP_CHANCE := 0.22   # how many open ground columns get a decoration
 
 ## Atlas positions of each tile piece, as laid out by tools/prepare_gothic_art.py.
 const TOP_LEFT := Vector2i(0, 0)
@@ -65,9 +64,8 @@ var _changed: Array[Rect2] = []  # where pits have been dug, so the tiles no lon
 var _solid: StaticBody2D  # the waiting room's solid ground, made again when a pit is dug
 
 
-## Builds everything from the generated cells. Call once, after adding the terrain to the tree. Props are the decorations scattered
-## over open ground.
-func build(map_cells: Variant, biome_name: String, rng: RandomNumberGenerator, props := true) -> void:
+## Builds everything from the generated cells. Call once, after adding the terrain to the tree.
+func build(map_cells: Variant, biome_name: String) -> void:
 	cells = map_cells
 	biome = biome_name
 	var tiles: String = ArenaGen.BIOMES[biome]["tiles"]
@@ -83,8 +81,6 @@ func build(map_cells: Variant, biome_name: String, rng: RandomNumberGenerator, p
 	else:
 		_build_edges()
 	_build_collision()
-	if not tiled and props:
-		_scatter_props(rng)
 	queue_redraw()
 
 
@@ -264,30 +260,6 @@ func _add_strip(body: StaticBody2D, c0: int, c1: int, row: int) -> void:
 	body.add_child(shape)
 
 
-## Gravestones, dead trees, statues and weeds along the open ground, behind the characters. They are only for
-## looks, and drawn at their own pixel size like everything else.
-func _scatter_props(rng: RandomNumberGenerator) -> void:
-	var props: Array = ArenaGen.BIOMES[biome]["props"]
-	for c in ArenaGen.open_columns(cells):
-		if rng.randf() > PROP_CHANCE:
-			continue
-		var sprite := Sprite2D.new()
-		sprite.texture = load("res://art/props/%s.png" % props[rng.randi() % props.size()])
-		var size := sprite.texture.get_size()
-		sprite.flip_h = rng.randf() < 0.5
-		# Stand the prop on the slope it is on: its two feet sit on the smooth ground either side of it, and it is tilted
-		# to match, with its bottom edge three pixels into the surface so no part of it floats above the ground.
-		var x := roundf(ArenaGen.column_x(c) + rng.randf_range(-6.0, 6.0))
-		var left := _ground_y(x - size.x * 0.5)
-		var right := _ground_y(x + size.x * 0.5)
-		var lean := atan2(right - left, size.x)
-		var middle := Vector2(x, (left + right) * 0.5)
-		sprite.rotation = lean
-		sprite.position = middle + Vector2(0, 3.0) - Vector2(0, size.y * 0.5).rotated(lean)
-		sprite.z_index = -1
-		add_child(sprite)
-
-
 ## The height of the smooth ground at an x position, as the terrain draws it.
 func _ground_y(x: float) -> float:
 	var k := (x - ArenaGen.FIRST_COL * float(ArenaGen.TILE)) / EDGE_STEP
@@ -379,7 +351,7 @@ static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 
 
 func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
-	MatchRecorder.event("DIG %d %d %d %d" % [at.x, at.y, half_width, depth])
+	MatchRecorder.event("dig", {"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
 	var area := Rect2(at - Vector2(half_width + 16.0, 48.0), Vector2(half_width * 2.0 + 32.0, depth + 112.0))
 	if tiled:
 		if _rock_world == null:

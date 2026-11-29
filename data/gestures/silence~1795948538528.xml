@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="silence" Subject="1" Speed="natural" Number="48" NumPts="34" Millseconds="533" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:35:38" Spell="Supernova" Buttons="1" Zoom="1.5">
+  <Point X="725" Y="196" T="133234" />
+  <Point X="725" Y="196" T="133234" />
+  <Point X="798" Y="183" T="133254" />
+  <Point X="854" Y="187" T="133266" />
+  <Point X="919" Y="198" T="133283" />
+  <Point X="981" Y="219" T="133300" />
+  <Point X="1072" Y="273" T="133319" />
+  <Point X="1112" Y="317" T="133333" />
+  <Point X="1136" Y="372" T="133350" />
+  <Point X="1141" Y="435" T="133366" />
+  <Point X="1106" Y="502" T="133383" />
+  <Point X="1064" Y="521" T="133400" />
+  <Point X="1004" Y="522" T="133416" />
+  <Point X="944" Y="507" T="133433" />
+  <Point X="882" Y="480" T="133450" />
+  <Point X="796" Y="417" T="133467" />
+  <Point X="750" Y="364" T="133483" />
+  <Point X="715" Y="311" T="133500" />
+  <Point X="695" Y="264" T="133517" />
+  <Point X="691" Y="215" T="133533" />
+  <Point X="701" Y="190" T="133550" />
+  <Point X="718" Y="176" T="133567" />
+  <Point X="735" Y="172" T="133583" />
+  <Point X="757" Y="177" T="133600" />
+  <Point X="795" Y="208" T="133617" />
+  <Point X="830" Y="247" T="133633" />
+  <Point X="878" Y="297" T="133650" />
+  <Point X="934" Y="351" T="133667" />
+  <Point X="1021" Y="422" T="133683" />
+  <Point X="1063" Y="454" T="133700" />
+  <Point X="1089" Y="474" T="133717" />
+  <Point X="1101" Y="484" T="133733" />
+  <Point X="1106" Y="487" T="133750" />
+  <Point X="1107" Y="489" T="133767" />
+</Gesture>

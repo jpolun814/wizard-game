@@ -197,7 +197,7 @@ func take(ledger: Ledger) -> String:
 			for w: Wizard in get_tree().get_nodes_in_group("wizards"):
 				if is_instance_valid(w) and w.ledger == ledger:
 					reader_id = w.get_instance_id()
-			MatchRecorder.event("PAGE %d %s %d %d" % [reader_id, each.replace(" ", "_"), global_position.x, global_position.y])
+			MatchRecorder.event("page", {"id": reader_id, "page": each, "x": int(global_position.x), "y": int(global_position.y)})
 			if reader != null and reader.ledger == ledger:
 				Library.record_page(each)  # a page the person at this machine found
 		Fx.burst(get_parent(), global_position + Vector2(0, -FLOAT), _color, 14, 130.0, 0.5, true)

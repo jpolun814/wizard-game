@@ -34,7 +34,7 @@ Breath is the only pressure: no damage from depth, and a fire spell cast under w
   (`Pond.SEA_CLEAR_TOP`, `SEA_CLEAR_BOTTOM`). It is a fixed body of water, not the flowing `LiquidGrid`. Out of its depth (`Pond.SWIM_DEPTH`) a wizard swims
   (`Wizard.swim`): jump strokes up, S dives, and it sinks slowly. The view rests lower in the ocean (`World.SEA_VIEW`) so the floor is on screen from mid-water.
 - **The look:** the night sky over the sea, and under it the darkened layers of ansimuz's Underwater Fantasy (`Backdrop.PLACES["ocean"]`, made by `tools/prepare_ocean_art.py`).
-- **Wrecks** (`Wreck`) are CraftPix's sunken galleon in the driftwood's browns on a bank of sand, solid things in the water (owner, 2026-11-12): the bow's hull is
+- **Wrecks** (`Wreck`) are a sunken galleon of our own (`tools/wizard_parts/props.py`) in browns on a bank of sand, solid things in the water (owner, 2026-11-12): the bow's hull is
   solid and its slanting side can be stood on (`BOW`), the stern's deck is a one-way platform (`DECK`), its high back is solid (`STERN`), and an `AirPocket` sits in the
   hold under the deck (`HOLD`), where a wizard breathes. A page lies between the halves. The picture is cut to the open water (`clip`) so the floor hides its buried sand,
   and the hulls go straight down into the floor: a wedge of water under an overhanging hull trapped swimmers.

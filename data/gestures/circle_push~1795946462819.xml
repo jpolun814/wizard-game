@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="circle_push" Subject="1" Speed="natural" Number="13" NumPts="41" Millseconds="649" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:01:02" Spell="Push" Buttons="4" Zoom="1.5">
+  <Point X="1084" Y="362" T="29460" />
+  <Point X="1084" Y="362" T="29460" />
+  <Point X="1115" Y="367" T="29478" />
+  <Point X="1139" Y="374" T="29491" />
+  <Point X="1162" Y="385" T="29508" />
+  <Point X="1182" Y="400" T="29525" />
+  <Point X="1199" Y="427" T="29542" />
+  <Point X="1202" Y="452" T="29558" />
+  <Point X="1198" Y="480" T="29575" />
+  <Point X="1185" Y="503" T="29591" />
+  <Point X="1160" Y="529" T="29608" />
+  <Point X="1106" Y="554" T="29625" />
+  <Point X="1063" Y="560" T="29642" />
+  <Point X="1022" Y="559" T="29658" />
+  <Point X="981" Y="549" T="29675" />
+  <Point X="952" Y="534" T="29692" />
+  <Point X="933" Y="507" T="29708" />
+  <Point X="935" Y="488" T="29725" />
+  <Point X="947" Y="469" T="29742" />
+  <Point X="966" Y="447" T="29758" />
+  <Point X="1001" Y="418" T="29775" />
+  <Point X="1024" Y="402" T="29792" />
+  <Point X="1043" Y="387" T="29808" />
+  <Point X="1055" Y="377" T="29825" />
+  <Point X="1064" Y="369" T="29842" />
+  <Point X="1068" Y="362" T="29858" />
+  <Point X="1068" Y="358" T="29875" />
+  <Point X="1068" Y="355" T="29892" />
+  <Point X="1066" Y="351" T="29908" />
+  <Point X="1054" Y="341" T="29925" />
+  <Point X="1039" Y="331" T="29942" />
+  <Point X="1009" Y="318" T="29959" />
+  <Point X="957" Y="298" T="29975" />
+  <Point X="898" Y="279" T="29992" />
+  <Point X="796" Y="246" T="30009" />
+  <Point X="733" Y="224" T="30025" />
+  <Point X="685" Y="205" T="30042" />
+  <Point X="651" Y="190" T="30059" />
+  <Point X="633" Y="177" T="30075" />
+  <Point X="631" Y="175" T="30092" />
+  <Point X="631" Y="174" T="30109" />
+</Gesture>

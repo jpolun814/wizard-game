@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="flick" Subject="1" Speed="natural" Number="77" NumPts="15" Millseconds="184" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:50:13" Spell="Pebble" Buttons="3" Zoom="1.5">
+  <Point X="665" Y="432" T="199422" />
+  <Point X="665" Y="432" T="199423" />
+  <Point X="663" Y="435" T="199443" />
+  <Point X="665" Y="436" T="199456" />
+  <Point X="668" Y="437" T="199473" />
+  <Point X="668" Y="437" T="199473" />
+  <Point X="739" Y="432" T="199492" />
+  <Point X="794" Y="425" T="199506" />
+  <Point X="864" Y="415" T="199522" />
+  <Point X="937" Y="403" T="199539" />
+  <Point X="1036" Y="387" T="199556" />
+  <Point X="1068" Y="381" T="199573" />
+  <Point X="1093" Y="376" T="199589" />
+  <Point X="1093" Y="376" T="199589" />
+  <Point X="1142" Y="366" T="199606" />
+</Gesture>

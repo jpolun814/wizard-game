@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="pit" Subject="1" Speed="natural" Number="80" NumPts="23" Millseconds="317" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:25:34" Spell="Sinkhole" Buttons="3" Zoom="1.5">
+  <Point X="840" Y="265" T="281871" />
+  <Point X="840" Y="265" T="281871" />
+  <Point X="838" Y="267" T="281891" />
+  <Point X="838" Y="267" T="281891" />
+  <Point X="835" Y="315" T="281908" />
+  <Point X="838" Y="328" T="281921" />
+  <Point X="858" Y="385" T="281937" />
+  <Point X="885" Y="423" T="281954" />
+  <Point X="921" Y="454" T="281971" />
+  <Point X="966" Y="475" T="281987" />
+  <Point X="1041" Y="485" T="282004" />
+  <Point X="1092" Y="475" T="282021" />
+  <Point X="1141" Y="458" T="282037" />
+  <Point X="1193" Y="430" T="282054" />
+  <Point X="1255" Y="380" T="282071" />
+  <Point X="1288" Y="344" T="282087" />
+  <Point X="1308" Y="313" T="282104" />
+  <Point X="1317" Y="283" T="282121" />
+  <Point X="1318" Y="253" T="282138" />
+  <Point X="1310" Y="220" T="282154" />
+  <Point X="1307" Y="213" T="282171" />
+  <Point X="1307" Y="213" T="282171" />
+  <Point X="1305" Y="206" T="282188" />
+</Gesture>

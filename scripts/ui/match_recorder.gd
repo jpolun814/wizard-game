@@ -1,32 +1,33 @@
 class_name MatchRecorder
 extends Node
 
-## Writes down a whole match, for everyone in it, so that it can be read afterwards or played back: the AI's own decisions are in it too. This is not the same as
-## `PlayRecorder`, which is how one person plays seen from their screen. One file a world, in user://match_logs/ (a check or a benchmark may write elsewhere, see `folder`).
-## The folder is kept under `BUDGET` bytes: the oldest files go first. Lines (each starts with the seconds since the world began):
-##   HEAD   the match: seed, stage, the world's name and biome, how many wizards
-##   WZ     every wizard, wherever it is, ten times a second: id name kind(person|brain) level x y vx vy facing floor|air stamina max flags anim goal target cooldown
-##          then, for an AI: its strength (how fit it thinks itself to fight), its caution and whether it is holding its spells to recharge
-##          (flags: letters, W wet B burning O oiled F frozen S slowed Z asleep or fainted D dazed H hasted V veiled M muted L flying, P drawing a spell, C typing a chant, E waiting for a way over water, R resting, G holding its spells to recharge)
-##   S      the person at this machine, twenty times a second: place, speed, floor|air, stamina, max, drawing, animation, then where their screen is centered and its zoom (their hands, with the next three)
-##   M      the mouse in the world, twenty times a second;  A  the keys asked of the body (left or right -1 0 1, jump held, buttons held 1 left 2 right 4 middle)
-##   K      a key or mouse button went down or up;  R  the chant words as typed
-##   ST     a wizard's states changed (hexed, silenced, wet ...): wizard then state:seconds_left, comma-separated, or - for none
-##   SAY    a person or an AI finished a chant: wizard ritual accuracy unfinished
-##   BOOK   a wizard's pages, when they change
-##   CAST   a spell went off: wizard spell targeting x y aim stamina_after
-##   MISS   a stroke matched nothing
-##   DEC    the AI chose a spell: wizard choice, then the scores that were above zero (spell:score), the gap to its rival and whether it saw them
-##   HIT    a wizard took a blow: victim by(wizard or -) with(the class that struck) amount max_after place
-##   HEAL   a wizard mended: wizard amount
-##   FALL   a wizard fell: wizard by cause place
-##   PAGE   a wizard read a page: wizard page x y
-##   TERR   the ground once, as the world begins: "TERR width height" in 32 px tiles, then one "TR y x0-x1,x2-x3" for each row that holds ground (the tiles that are solid)
-##   OB     what is in the world, at a pace of its own: id class owner x y (+ hp for a creature), shots twenty times a second, creatures and clouds four times
-##   NEW / GONE   a thing appeared or went: id class owner x y (NEW ends with shot or thing: a shot is anything thrown or cast that travels)
-##   DIG    the ground was dug: x y half-width depth
-##   SNAP   everything lasting and every page lying about, every few seconds, so a reader can start anywhere
-##   END    the world is over
+## Writes down a whole match, for everyone in it, so that it can be read afterwards or played back: the AI's own decisions are in it too. One file a world, in
+## user://match_logs/ (a check or a benchmark may write elsewhere, see `folder`), as a `JsonLog`. The folder is kept under `BUDGET` bytes: the oldest files go
+## first. Every record has `t` (seconds since the world began) and `type`:
+##   head         the match: seed, stage, world, biome
+##   wizard       every wizard, wherever it is, ten times a second: id name kind(person|brain) level x y vx vy facing floor stamina max_stamina flags anim goal
+##                target cooldown, and for an AI its strength (how fit it thinks itself to fight), caution and recharging (holding its spells to get stamina back)
+##                (flags: letters, W wet B burning O oiled F frozen S slowed Z asleep or fainted D dazed H hasted V veiled M muted L flying, P drawing a spell,
+##                C typing a chant, E waiting for a way over water, R resting, G holding its spells to recharge)
+##   person       the person at this machine, twenty times a second: x y vx vy floor stamina max_stamina drawing anim, then where their screen is centered
+##                (view_x view_y) and its zoom
+##   mouse        the mouse in the world, twenty times a second: x y
+##   controls     what is asked of the body, twenty times a second: move (-1 0 1), jump, buttons (1 left 2 right 4 middle)
+##   key          a key went down or up: key, down;  click  a mouse button: button, down, x, y;  typed  the chant words as typed: text
+##   states       a wizard's states changed (hexed, silenced, wet ...): id, states {state: seconds left, -1 for no clock}
+##   chant        a person or an AI finished a chant: id ritual accuracy unfinished
+##   book         a wizard's pages, when they change: id pages
+##   cast         a spell went off: id spell targeting x y aim stamina
+##   misfire      a stroke matched nothing: id;  stroke  one of the person's strokes as drawn: id buttons gesture score points
+##   decision     the AI chose a spell: id choice, the gap to its rival, whether it saw them, and the scores that were above zero
+##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
+##   heal         a wizard mended: id amount;  fall  a wizard fell: id x y;  page  a wizard read a page: id page x y
+##   terrain      the ground once, as the world begins: width height in 32 px tiles;  terrain_row  one a row that holds ground: y, runs [[first, last]] of solid tiles
+##   object       what is in the world, at a pace of its own: id class owner x y (and hp for a creature), shots twenty times a second, creatures and clouds four times
+##   new / gone   a thing appeared or went: id class owner x y (`new` says whether it is a shot: anything thrown or cast that travels)
+##   snapshot     everything lasting and every page lying about, every few seconds, so a reader can start anywhere
+##   dig, walls, douse, astray, gauntlet   written by those who call `event`
+##   end          the world is over
 
 const BUDGET := 400 * 1024 * 1024
 const WIZARD_GAP := 0.1
@@ -50,7 +51,7 @@ static var _world_number := 0
 
 var arena: Node
 var _path := ""
-var _file: FileAccess
+var _log: JsonLog
 var _clock := 0.0
 var _wizard_in := 0.0
 var _shot_in := 0.0
@@ -86,13 +87,13 @@ func _ready() -> void:
 		_stamp = Time.get_datetime_string_from_system().replace(":", "-")
 		_world_number = 0
 	_world_number += 1
-	DirAccess.make_dir_recursive_absolute(folder)
-	_path = "%s/%s_%s_w%d%s.log" % [folder, "net" if Net.online() else "match", _stamp, _world_number, tag]
-	_file = FileAccess.open(_path, FileAccess.WRITE)
-	if _file == null:
+	JsonLog.pack_leftovers(folder)
+	_log = JsonLog.create("%s/%s_%s_w%d%s" % [folder, "net" if Net.online() else "match", _stamp, _world_number, tag])
+	if _log == null:
 		return
+	_path = _log.path
 	_active = self
-	_line("HEAD seed %d stage %d world %s biome %s" % [MatchState.seed_base, MatchState.stage, arena.name, str(arena.get("grade_biome"))])
+	_write("head", {"seed": MatchState.seed_base, "stage": MatchState.stage, "world": String(arena.name), "biome": str(arena.get("grade_biome"))})
 	_terrain()
 	_forget_old()
 
@@ -109,49 +110,47 @@ static func finish(_tree: SceneTree) -> void:
 		_active._close()
 
 
-## Ends the file. In a network match it is then packed and given to Net, which sends it and deletes the file once the other machine has it.
+## Ends the log, which is then packed. In a network match the packed file is given to Net, which sends it and deletes it once the other machine has it.
 func _close() -> void:
-	if _file == null:
+	if not _recording():
 		return
 	for w: Wizard in get_tree().get_nodes_in_group("wizards") if is_inside_tree() else []:  # the match may end the file before a fall's own signal is heard
 		if is_instance_valid(w) and w.dead:
 			_write_fall(w)
-	_line("END")
-	_file.close()
-	_file = null
-	if _path.begins_with("%s/net_" % folder):
-		var raw := FileAccess.get_file_as_bytes(_path)
-		if raw.is_empty():
-			DirAccess.remove_absolute(_path)
-		else:
-			Net.send_play_log("%s.gz" % _path.get_file(), raw.compress(FileAccess.COMPRESSION_GZIP), _path)
+	_write("end")
+	_log.close(_send if _path.begins_with("%s/net_" % folder) else Callable())
 
 
-## Writes a line from anywhere in the game, when a world is being recorded. Costs nothing when none is.
-static func event(text: String) -> void:
-	if _active != null and _active._file != null:
-		_active._line(text)
+static func _send(packed: String) -> void:
+	Net.send_play_log(packed.get_file(), FileAccess.get_file_as_bytes(packed), packed)
+
+
+## Writes a record from anywhere in the game, when a world is being recorded. Costs next to nothing when none is.
+static func event(type: String, fields := {}) -> void:
+	if _active != null:
+		_active._write(type, fields)
 
 
 ## What an AI wizard chose to cast and what each spell scored (called from `BrainCombat.attack`).
 static func decision(wizard: Wizard, choice: String, scores: Dictionary, gap: float, sees: bool) -> void:
-	if _active == null or _active._file == null:
+	if _active == null or not _active._recording():
 		return
-	var parts: Array[String] = []
+	var above := {}
 	for spell_name: String in scores.keys():
 		if float(scores[spell_name]) > 0.0:
-			parts.append("%s:%.2f" % [spell_name.replace(" ", "_"), float(scores[spell_name])])
-	_active._line("DEC %d %s %d %d %s" % [wizard.get_instance_id(), choice.replace(" ", "_") if choice != "" else "-", gap, 1 if sees else 0, ",".join(parts)])
+			above[spell_name] = snappedf(float(scores[spell_name]), 0.01)
+	_active._write("decision", {"id": wizard.get_instance_id(), "choice": choice if choice != "" else null, "gap": int(gap), "sees": sees, "scores": above})
 
 
 ## A wizard took a blow (called from `MatchStats.hit`): who struck it, with what, and how much.
 static func blow(victim: Node, striker: Wizard, with_class: String, amount: float) -> void:
-	if _active == null or _active._file == null or not victim is Wizard:
+	if _active == null or not _active._recording() or not victim is Wizard:
 		return
 	var v := victim as Wizard
 	if with_class == "":
 		with_class = _active._nearest_cause(v)
-	_active._line("HIT %d %s %s %d %d %d %d" % [v.get_instance_id(), str(striker.get_instance_id()) if is_instance_valid(striker) else "-", with_class if with_class != "" else "-", amount, v.max_stamina, v.global_position.x, v.global_position.y])
+	_active._write("hit", {"victim": v.get_instance_id(), "by": striker.get_instance_id() if is_instance_valid(striker) else null, "with": with_class if with_class != "" else null,
+		"amount": int(amount), "max_stamina": int(v.max_stamina), "x": int(v.global_position.x), "y": int(v.global_position.y)})
 
 
 ## What most likely did a blow that nobody struck (a hazard, the ground): the nearest dangerous thing to the victim, or what the victim stands in.
@@ -174,13 +173,13 @@ func _nearest_cause(v: Wizard) -> String:
 
 
 func _process(delta: float) -> void:
-	if _file == null:
+	if not _recording():
 		return
 	_clock += delta
 	_flush_in -= delta
 	if _flush_in <= 0.0:
 		_flush_in = 2.0
-		_file.flush()
+		_log.flush()
 	_hook_new_wizards()
 	_hand_in -= delta
 	if _hand_in <= 0.0:
@@ -216,27 +215,28 @@ func _hands() -> void:
 	if w == null:
 		return
 	var mouse := w.get_global_mouse_position()
-	_line("M %d %d" % [mouse.x, mouse.y])
+	_write("mouse", {"x": int(mouse.x), "y": int(mouse.y)})
 	var view := w.get_node_or_null("Camera2D") as Camera2D
 	var middle := view.get_screen_center_position() if view != null else w.global_position
-	_line("S %d %d %d %d %s %d %d %d %s %d %d %.2f" % [w.global_position.x, w.global_position.y, w.velocity.x, w.velocity.y, "floor" if w.is_on_floor() else "air",
-		w.stamina, w.max_stamina, 1 if w.pen.active() or w.casting else 0, String(w.shown_anim), middle.x, middle.y, view.zoom.x if view != null else 1.0])
+	_write("person", {"x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x), "vy": int(w.velocity.y), "floor": w.is_on_floor(),
+		"stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "drawing": w.pen.active() or w.casting, "anim": String(w.shown_anim),
+		"view_x": int(middle.x), "view_y": int(middle.y), "zoom": snappedf(view.zoom.x if view != null else 1.0, 0.01)})
 	var buttons := (1 if Input.is_action_pressed("school_left") else 0) | (2 if Input.is_action_pressed("school_right") else 0) | (4 if Input.is_action_pressed("school_middle") else 0)
-	_line("A %d %d %d" % [roundi(Input.get_axis("move_left", "move_right")), 1 if Input.is_action_pressed("jump") else 0, buttons])
+	_write("controls", {"move": roundi(Input.get_axis("move_left", "move_right")), "jump": Input.is_action_pressed("jump"), "buttons": buttons})
 	var box = arena.get("ritual")
 	if box != null and box.typed() != _typed:
 		_typed = box.typed()
-		_line("R %s" % _typed)
+		_write("typed", {"text": _typed})
 
 
 func _input(event: InputEvent) -> void:
-	if _file == null or _person() == null:
+	if not _recording() or _person() == null:
 		return
 	if event is InputEventKey and not event.echo:
-		_line("K key %s %s" % [OS.get_keycode_string(event.physical_keycode), "down" if event.pressed else "up"])
+		_write("key", {"key": OS.get_keycode_string(event.physical_keycode), "down": event.pressed})
 	elif event is InputEventMouseButton:
 		var at := _person().get_global_mouse_position()
-		_line("K mouse %d %s %d,%d" % [event.button_index, "down" if event.pressed else "up", at.x, at.y])
+		_write("click", {"button": event.button_index, "down": event.pressed, "x": int(at.x), "y": int(at.y)})
 
 
 func _hook_new_wizards() -> void:
@@ -247,12 +247,17 @@ func _hook_new_wizards() -> void:
 		var hand = arena.get("caster")
 		if hand is Caster:
 			hand.cast_resolved.connect(func(spell: String, targeting: String, origin: Vector2, aim: float, _info: Dictionary) -> void:
-				_line("CAST %d %s %s %d %d %.2f %d" % [pid, spell.replace(" ", "_"), targeting, origin.x, origin.y, aim, person.stamina if is_instance_valid(person) else 0]))
-			hand.misfired.connect(func() -> void: _line("MISS %d" % pid))
+				_write_cast(pid, spell, targeting, origin, aim, person))
+			hand.misfired.connect(func() -> void: _write("misfire", {"id": pid}))
+			hand.stroke_read.connect(func(mask: int, points: PackedVector2Array, gesture: String, score: float) -> void:
+				var drawn := []
+				for p in points:
+					drawn.append([snappedf(p.x, 0.1), snappedf(p.y, 0.1)])
+				_write("stroke", {"id": pid, "buttons": mask, "gesture": gesture if gesture != "" else null, "score": snappedf(score, 0.001), "points": drawn}))
 		var box = arena.get("ritual")
 		if box != null:
 			box.finished.connect(func(ritual_id: String, accuracy: float, unfinished: bool) -> void:
-				_line("SAY %d %s %.2f %d" % [pid, ritual_id.replace(" ", "_"), accuracy, 1 if unfinished else 0]))
+				_write("chant", {"id": pid, "ritual": ritual_id, "accuracy": snappedf(accuracy, 0.01), "unfinished": unfinished}))
 	for w: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if not is_instance_valid(w) or _hooked.has(w.get_instance_id()):
 			continue
@@ -263,9 +268,14 @@ func _hook_new_wizards() -> void:
 		_hooked[w.get_instance_id()] = true
 		var id := w.get_instance_id()
 		w.ensure_caster().cast_resolved.connect(func(spell: String, targeting: String, origin: Vector2, aim: float, _info: Dictionary) -> void:
-			_line("CAST %d %s %s %d %d %.2f %d" % [id, spell.replace(" ", "_"), targeting, origin.x, origin.y, aim, w.stamina if is_instance_valid(w) else 0]))
-		w.ensure_caster().misfired.connect(func() -> void: _line("MISS %d" % id))
+			_write_cast(id, spell, targeting, origin, aim, w))
+		w.ensure_caster().misfired.connect(func() -> void: _write("misfire", {"id": id}))
 		w.died.connect(func() -> void: _write_fall(w))
+
+
+func _write_cast(id: int, spell: String, targeting: String, origin: Vector2, aim: float, w: Variant) -> void:
+	_write("cast", {"id": id, "spell": spell, "targeting": targeting, "x": int(origin.x), "y": int(origin.y), "aim": snappedf(aim, 0.01),
+		"stamina": int(w.stamina) if is_instance_valid(w) else 0})
 
 
 ## The ground's outline, so that a replay can draw it: every 32 px tile of the world that is solid at its middle, written as runs along each row.
@@ -275,26 +285,26 @@ func _terrain() -> void:
 		return
 	var width := ArenaGen.world_size.x
 	var height := ArenaGen.world_size.y
-	_line("TERR %d %d" % [width, height])
+	_write("terrain", {"width": width, "height": height})
 	for y in height:
-		var runs: Array[String] = []
+		var runs := []
 		var start := -1
 		for x in width + 1:
 			var solid: bool = x < width and ground.solid_at(Vector2((x + 0.5) * ArenaGen.TILE, (y + 0.5) * ArenaGen.TILE))
 			if solid and start < 0:
 				start = x
 			elif not solid and start >= 0:
-				runs.append("%d-%d" % [start, x - 1])
+				runs.append([start, x - 1])
 				start = -1
 		if not runs.is_empty():
-			_line("TR %d %s" % [y, ",".join(runs)])
+			_write("terrain_row", {"y": y, "runs": runs})
 
 
 func _write_fall(w: Wizard) -> void:
 	if not is_instance_valid(w) or _fallen.has(w.get_instance_id()):
 		return
 	_fallen[w.get_instance_id()] = true
-	_line("FALL %d %d %d" % [w.get_instance_id(), w.global_position.x, w.global_position.y])
+	_write("fall", {"id": w.get_instance_id(), "x": int(w.global_position.x), "y": int(w.global_position.y)})
 
 
 func _flags(w: Wizard) -> String:
@@ -324,67 +334,61 @@ func _wizards() -> void:
 			continue
 		var id := w.get_instance_id()
 		var brain := w.brain
-		var level: int = brain.level if brain != null else 0
-		var goal := "-"
-		var target := "-"
-		var cooldown := 0.0
-		var mind := ""
+		var fields := {"id": id, "name": String(w.name), "kind": "brain" if brain != null else "person", "level": brain.level if brain != null else 0,
+			"x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x), "vy": int(w.velocity.y), "facing": int(w.facing), "floor": w.is_on_floor(),
+			"stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "flags": _flags(w), "anim": String(w.shown_anim), "goal": null, "target": null, "cooldown": 0.0}
 		if brain != null:
-			mind = " %.2f %.2f %d" % [brain.strength, brain.caution(), 1 if brain.recharging else 0]
-			goal = (brain.goal if brain.goal != "" else "none")
-			target = str(brain.opponent.get_instance_id()) if is_instance_valid(brain.opponent) else "-"
-			cooldown = brain.cast_cooldown
-		_line("WZ %d %s %s %d %d %d %d %d %d %s %d %d %s %s %s %s %.1f%s" % [id, str(w.name).replace(" ", "_"), "brain" if brain != null else "person", level,
-			w.global_position.x, w.global_position.y, w.velocity.x, w.velocity.y, w.facing, "floor" if w.is_on_floor() else "air", w.stamina, w.max_stamina,
-			_flags(w), String(w.shown_anim), goal, target, cooldown, mind])
-		var state_text := _state_text(w)
-		if _states.get(id, "-") != state_text:
-			_states[id] = state_text
-			_line("ST %d %s" % [id, state_text])
+			fields["goal"] = brain.goal if brain.goal != "" else "none"
+			fields["target"] = brain.opponent.get_instance_id() if is_instance_valid(brain.opponent) else null
+			fields["cooldown"] = snappedf(brain.cast_cooldown, 0.1)
+			fields["strength"] = snappedf(brain.strength, 0.01)
+			fields["caution"] = snappedf(brain.caution(), 0.01)
+			fields["recharging"] = brain.recharging
+		_write("wizard", fields)
+		var states := _states_of(w)
+		if _states.get(id, {}).keys() != states.keys():  # (the seconds left are not rewritten as they fall)
+			_states[id] = states
+			_write("states", {"id": id, "states": states})
 		var book := _book_of(w)
-		if _books.get(id, "") != book:
+		if _books.get(id, []) != book:
 			_books[id] = book
-			_line("BOOK %d %s" % [id, book])
+			_write("book", {"id": id, "pages": book})
 
 
-## The states a wizard is in, as the status bubbles know them: hexed:6.2,wet:-1 (-1 is a state with no clock); the seconds left are not rewritten as they fall.
-func _state_text(w: Wizard) -> String:
+## The states a wizard is in, as the status bubbles know them: {"hexed": 6.2, "wet": -1.0} (-1 is a state with no clock).
+func _states_of(w: Wizard) -> Dictionary:
+	var out := {}
 	if w.bubbles == null:
-		return "-"
-	var names: Array[String] = []
+		return out
 	var states: Dictionary = w.bubbles.states()
-	for state: String in states.keys():
-		names.append(state)
+	var names := states.keys()
 	names.sort()
-	var out: Array[String] = []
-	for state in names:
-		out.append("%s:%.1f" % [state, float(states[state])])
-	return ",".join(out) if not out.is_empty() else "-"
+	for state: String in names:
+		out[state] = snappedf(float(states[state]), 0.1)
+	return out
 
 
-func _book_of(w: Wizard) -> String:
-	var names: Array[String] = []
-	for page: String in w.ledger.pages.keys():
-		names.append(page.replace(" ", "_"))
+func _book_of(w: Wizard) -> Array:
+	var names := w.ledger.pages.keys()
 	names.sort()
-	return "|".join(names) if not names.is_empty() else "-"
+	return names
 
 
 func _shots() -> void:
 	for group in SHOT_GROUPS:
 		for node in get_tree().get_nodes_in_group(group):
 			if node is Node2D and is_instance_valid(node):
-				_line("OB %d %s %s %d %d" % [node.get_instance_id(), _class_of(node), _owner_of(node), node.global_position.x, node.global_position.y])
+				_write("object", _seen_as(node))
 
 
 func _objects() -> void:
 	for group in OBJECT_GROUPS:
 		for node in get_tree().get_nodes_in_group(group):
 			if node is Node2D and is_instance_valid(node) and not node.is_in_group("shots"):
-				var extra := ""
+				var fields := _seen_as(node)
 				if node is Mob:
-					extra = " %d" % (node as Mob).hp
-				_line("OB %d %s %s %d %d%s" % [node.get_instance_id(), _class_of(node), _owner_of(node), node.global_position.x, node.global_position.y, extra])
+					fields["hp"] = int((node as Mob).hp)
+				_write("object", fields)
 
 
 func _snap() -> void:
@@ -393,7 +397,7 @@ func _snap() -> void:
 		for node in get_tree().get_nodes_in_group(group):
 			if node is Node2D and is_instance_valid(node) and not seen.has(node.get_instance_id()):
 				seen[node.get_instance_id()] = true
-				_line("SNAP %d %s %s %d %d" % [node.get_instance_id(), _class_of(node), _owner_of(node), node.global_position.x, node.global_position.y])
+				_write("snapshot", _seen_as(node))
 
 
 ## Things that appear and go: written as they happen.
@@ -405,20 +409,24 @@ func _news() -> void:
 				var id := node.get_instance_id()
 				now[id] = node
 				if not _known.has(id):
-					_known[id] = [_class_of(node), _owner_of(node), node.global_position]
-					_line("NEW %d %s %s %d %d %s" % [id, _class_of(node), _owner_of(node), node.global_position.x, node.global_position.y, "shot" if node.is_in_group("shots") or node.is_in_group("projectiles") else "thing"])
+					_known[id] = _seen_as(node)
+					var fields: Dictionary = _known[id].duplicate()
+					fields["shot"] = node.is_in_group("shots") or node.is_in_group("projectiles")
+					_write("new", fields)
 	for id in _known.keys():
 		if not now.has(id):
-			var info: Array = _known[id]
-			_line("GONE %d %s %s %d %d" % [id, info[0], info[1], info[2].x, info[2].y])
+			_write("gone", _known[id])
 			_known.erase(id)
 		elif is_instance_valid(now[id]):
-			_known[id][2] = (now[id] as Node2D).global_position
+			var at: Vector2 = (now[id] as Node2D).global_position
+			_known[id]["x"] = int(at.x)
+			_known[id]["y"] = int(at.y)
 
 
-func _owner_of(node: Node) -> String:
+func _seen_as(node: Node2D) -> Dictionary:
 	var owner_wizard := MatchStats.owner_of(node)
-	return str(owner_wizard.get_instance_id()) if owner_wizard != null else "-"
+	return {"id": node.get_instance_id(), "class": _class_of(node), "owner": owner_wizard.get_instance_id() if owner_wizard != null else null,
+		"x": int(node.global_position.x), "y": int(node.global_position.y)}
 
 
 func _class_of(node: Node) -> String:
@@ -428,9 +436,13 @@ func _class_of(node: Node) -> String:
 	return node.get_class()
 
 
-func _line(text: String) -> void:
-	if _file != null:
-		_file.store_line("%.2f %s" % [_clock, text])
+func _recording() -> bool:
+	return _log != null and _log.is_open()
+
+
+func _write(type: String, fields := {}) -> void:
+	if _log != null:
+		_log.write(_clock, type, fields)
 
 
 ## The folder is kept under the budget: the oldest files are removed first.
@@ -441,7 +453,7 @@ func _forget_old() -> void:
 	var files: Array = []
 	var total := 0
 	for name in dir.get_files():
-		if not name.begins_with("match_"):
+		if not name.begins_with("match_") or not (name.ends_with(JsonLog.PLAIN) or name.ends_with(JsonLog.PACKED)):
 			continue
 		var path := "%s/%s" % [folder, name]
 		var size := _size_of(path)

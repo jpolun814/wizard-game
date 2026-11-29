@@ -1,8 +1,8 @@
 class_name Portal
 extends Area2D
 
-## The way into a run: a purple ring that swirls, for the player to walk into. Pixel art from the Purple Portal
-## sprite sheet, drawn at two times its size.
+## The way into a run: a purple ring that swirls, for the player to walk into. Pixel art, its own
+## sheet (tools/make_portal_art.py), at the size it is shown.
 
 const RY := 28.0  # half the height of the way through; the arena stands the portal this far (and a bit) off the ground
 
@@ -19,7 +19,6 @@ func _ready() -> void:
 	collision_mask = 4  # the player only
 	_ring = AnimatedSprite2D.new()
 	_ring.sprite_frames = _states()
-	_ring.scale = Vector2.ONE * 2.0  # two times its size, like the other effects
 	_ring.material = Fx.additive()  # adds its light to what is behind it, so it glows
 	_ring.modulate = Color(1.3, 1.05, 1.6)  # a brighter violet
 	_ring.position = Vector2(0, -16.0)  # its base sits on the ground it stands on

@@ -18,7 +18,6 @@ var _age := 0.0
 var _tick := 0.0
 var _warned := false
 var _flames: Array[AnimatedSprite2D] = []  # the wall of fire at each end, as many pictures as the screen is tall; [left ones..., right ones...]
-const FLAME_SCALE := 2.0  # whole numbers only: the pictures are pixel art
 
 
 func _ready() -> void:
@@ -50,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	if closed() <= 0.0:
 		return
 	if int(_age) % 5 == 0 and absf(_age - roundf(_age)) < delta:
-		MatchRecorder.event("WALLS %d %d" % [safe_left(), safe_right()])
+		MatchRecorder.event("walls", {"left": int(safe_left()), "right": int(safe_right())})
 	queue_redraw()
 	_tick -= delta
 	if _tick > 0.0:
@@ -73,14 +72,13 @@ func _process(_delta: float) -> void:
 		for flame in _flames:
 			flame.visible = false
 		return
-	var high: float = PixelArt.FX["fire_wall"]["size"].y * FLAME_SCALE * 0.4  # (they overlap, so the wall has no gaps)
-	var wide: float = PixelArt.FX["fire_wall"]["size"].x * FLAME_SCALE
+	var high: float = PixelArt.FX["fire_wall"]["size"].y * 0.4  # (they overlap, so the wall has no gaps)
+	var wide: float = PixelArt.FX["fire_wall"]["size"].x
 	var view := get_viewport().get_visible_rect().size / camera.zoom
 	var first := floorf((camera.get_screen_center_position().y - view.y * 0.5) / high) - 1.0
 	var rows := int(ceilf(view.y / high)) + 3
 	while _flames.size() < rows * 2:  # (more are made only when the screen grows taller)
-		var flame := PixelFx.sprite("fire_wall", 12.0, true, 2)  # (from the third picture on: the first ones are the spark it starts from)
-		flame.scale = Vector2(FLAME_SCALE, FLAME_SCALE)
+		var flame := PixelFx.sprite("fire_wall", 12.0, true)
 		flame.material = Fx.additive()
 		flame.frame = Dice.looks.randi() % 5
 		flame.z_index = 41

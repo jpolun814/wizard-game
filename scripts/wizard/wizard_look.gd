@@ -1,31 +1,18 @@
 class_name WizardLook
 extends RefCounted
 
-## What a wizard can look like: one of seven figures, in one of a few sets of colors. Every figure is drawn to the same height, from the feet to the top
-## of the head (their staffs and flames rise above that, and are not counted), so the choice is only for looks. A set of colors turns two groups of the
-## figure's own colors (its robe and its trim, picked out by hue) to new hues, in the sprite's shader (see wizard_body.gdshader); skin, wood and outlines stay.
-
-## The seven figures found online are no longer offered to anyone: a wizard is made of parts now (see PartsLook), and these stay only for their art and the tests
-## of old code. Nothing in a match, the creator or a save asks for one.
-const LOOKS := ["wizard", "dark_wizard", "pyre_wizard", "bone_wizard", "fire_wizard", "wanderer", "lightning_mage"]  # in the order the seats of a match have them
-const SCALE := {"wizard": 1.0, "dark_wizard": 1.5, "pyre_wizard": 1.7, "bone_wizard": 1.5, "fire_wizard": 1.2, "wanderer": 1.2, "lightning_mage": 1.25}  # what each is drawn at, to make them one height
-const NAMES := {"wizard": "Wizard", "dark_wizard": "Hooded", "pyre_wizard": "Pyre", "bone_wizard": "Pale", "fire_wizard": "Fire", "wanderer": "Wanderer", "lightning_mage": "Lightning"}
+## What a wizard can look like: it is made of parts (see PartsLook). This also holds the sets of colors, which turn two groups of a figure's colors in
+## the sprite's shader (see wizard_body.gdshader); a wizard made of parts has the colors of its parts, so it always wears the first set.
 
 ## Each figure's two groups of colors: the hue at the middle of the group and how far either side of it the group reaches (both in turns of the
 ## color wheel), and the least color a pixel must have to be counted. A fourth number, for the figures drawn in dark colors, is how much brighter that group is made when a set of colors recolors it, and a fifth is the brightest a pixel can be and still count (to keep skin out of a group of browns). The first is the robe, the second the trim.
 const GROUPS := {
 	"wizard": [[0.75, 0.14, 0.25], [0.125, 0.04, 0.35]],        # the purple hood and cloak, and the gold edging
-	"dark_wizard": [[0.79, 0.17, 0.15], [0.09, 0.04, 0.35]],    # the purple robe and staff, and the orange trim
-	"pyre_wizard": [[0.0, 0.06, 0.3], [0.13, 0.05, 0.62]],       # the red robe, and the gold and flame
-	"bone_wizard": [[0.0, 0.06, 0.3], [0.7, 0.0, 2.0]],         # the red cloth (the pale skin and bone are left as they are: no trim)
-	"fire_wizard": [[0.65, 0.08, 0.12, 2.2], [0.97, 0.035, 0.42, 1.3]],        # the slate robe, and the red cloth
-	"wanderer": [[0.64, 0.07, 0.12, 3.0], [0.04, 0.06, 0.15, 2.4, 0.5]],            # the dark blue robe, and the brown hood and cloth
-	"lightning_mage": [[0.985, 0.03, 0.42, 1.6], [0.1, 0.012, 0.3, 1.0]],       # the brown-red robe and the red scarf, and the blond hair
 }
 
 ## A figure whose cloak is drawn in plain black has no hue to turn, so in a set of colors its black becomes a very dark shade of the robe's hue:
 ## how much color, and how bright.
-const BLACK_CLOAKS := {"wanderer": [0.75, 0.2]}
+const BLACK_CLOAKS := {}
 
 ## The sets of colors, the same for every figure: a name, the hue the robe turns to and how much color it keeps, and the same for the trim. The
 ## first leaves the figure as it was drawn. (A hue of -1 leaves a group alone.)
@@ -68,13 +55,6 @@ static func is_look(look: String) -> bool:
 	return PartsLook.is_valid(look)
 
 
-## The size a look is drawn at (a look that is not one of the four, such as a creature, keeps the size its kind says).
-static func scale_of(look: String, fallback := 1.0) -> float:
-	if PartsLook.is_parts(look):
-		return 1.0  # drawn to the same height as the first wizard was, so it is not scaled
-	return float(SCALE.get(look, fallback))
-
-
 ## Sets a sprite's material to show a look in a set of colors. A material that is already on it keeps its other work.
 static func paint(material: ShaderMaterial, look: String, palette: int) -> void:
 	if PartsLook.is_parts(look):
@@ -94,34 +74,17 @@ static func paint(material: ShaderMaterial, look: String, palette: int) -> void:
 	material.set_shader_parameter("trim_goal", Vector4(set["trim"][0], set["trim"][1], 0.0, 0.0))
 
 
-## Dresses a sprite that is not a wizard's own (a cut-scene's, a decoy's) in a look, to the same height as a wizard. A look made of parts also has a layer of magic to lay
-## over it, which this returns for the caller to add beside the sprite, in the color of the spell it is to show; for any other look it returns null.
-static func dress_sprite(sprite: AnimatedSprite2D, look: String, palette: int) -> MagicLayer:
-	var shown := look if PartsLook.is_valid(look) else ""
-	if shown != "":
-		var body := sprite as PartsSprite
-		body.wear(shown)
-		sprite.scale = Vector2.ONE
-		body.shade(material_for(shown, 0))
-		var layer := MagicLayer.new()
-		layer.attach(sprite, PartsLook.option_of(shown, "weapon"))
-		return layer
-	var art := "wizard"
-	var size := 1.0
-	if look != "wizard" and Mob.KINDS.has(look):
-		var data: MobKind = Mob.KINDS[look]
-		art = data.art
-		size = scale_of(look, data.scale)
-	var frames := CharFrames.build("res://art/chars/" + art, Wizard.animations_for(art))
-	if sprite is PartsSprite:
-		(sprite as PartsSprite).wear_frames(frames)
-		(sprite as PartsSprite).shade(material_for(look, palette))
-	else:
-		sprite.sprite_frames = frames
-		sprite.material = material_for(look, palette)
-	sprite.offset = Vector2(0.0, -PixelArt.CHARACTERS[art]["size"].y * 0.5)
-	sprite.scale = Vector2.ONE * size
-	return null
+## Dresses a sprite that is not a wizard's own (a cut-scene's, a decoy's) in a look, to the same height as a wizard. A look that is none of parts is shown as the
+## default one. Returns the layer of magic to lay over it, which the caller adds beside the sprite, in the color of the spell it is to show.
+static func dress_sprite(sprite: AnimatedSprite2D, look: String, _palette: int) -> MagicLayer:
+	var shown := look if PartsLook.is_valid(look) else PartsLook.DEFAULT_LOOK
+	var body := sprite as PartsSprite
+	body.wear(shown)
+	sprite.scale = Vector2.ONE
+	body.shade(material_for(shown, 0))
+	var layer := MagicLayer.new()
+	layer.attach(sprite, PartsLook.option_of(shown, "weapon"))
+	return layer
 
 
 ## A material with the wizard's shader, showing a look in a set of colors: for a figure drawn outside a wizard (a cut-scene's, or a portrait's).

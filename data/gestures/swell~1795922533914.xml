@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="swell" Subject="1" Speed="natural" Number="32" NumPts="30" Millseconds="501" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:22:13" Spell="Thorn Whip" Buttons="5" Zoom="1.5">
+  <Point X="503" Y="525" T="108043" />
+  <Point X="504" Y="525" T="108093" />
+  <Point X="504" Y="525" T="108110" />
+  <Point X="509" Y="522" T="108131" />
+  <Point X="517" Y="510" T="108143" />
+  <Point X="527" Y="497" T="108160" />
+  <Point X="553" Y="466" T="108177" />
+  <Point X="582" Y="439" T="108193" />
+  <Point X="621" Y="410" T="108210" />
+  <Point X="667" Y="381" T="108227" />
+  <Point X="753" Y="336" T="108243" />
+  <Point X="812" Y="307" T="108260" />
+  <Point X="863" Y="287" T="108277" />
+  <Point X="911" Y="275" T="108293" />
+  <Point X="954" Y="271" T="108310" />
+  <Point X="998" Y="283" T="108327" />
+  <Point X="1016" Y="302" T="108343" />
+  <Point X="1026" Y="327" T="108360" />
+  <Point X="1029" Y="362" T="108377" />
+  <Point X="1020" Y="415" T="108394" />
+  <Point X="1007" Y="448" T="108410" />
+  <Point X="992" Y="479" T="108427" />
+  <Point X="976" Y="504" T="108444" />
+  <Point X="967" Y="521" T="108461" />
+  <Point X="958" Y="539" T="108477" />
+  <Point X="955" Y="546" T="108494" />
+  <Point X="954" Y="548" T="108510" />
+  <Point X="954" Y="549" T="108527" />
+  <Point X="954" Y="549" T="108527" />
+  <Point X="954" Y="549" T="108544" />
+</Gesture>

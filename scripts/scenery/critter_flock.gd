@@ -35,7 +35,6 @@ func _ready() -> void:
 	for home in homes:
 		var sprite := Sprite2D.new()
 		sprite.texture = _frames[0]
-		sprite.scale = Vector2(2.0, 2.0)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.position = home
 		sprite.z_index = -2 if bats else 2

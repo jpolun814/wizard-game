@@ -16,4 +16,4 @@ static func build(parent: Node2D, rng: RandomNumberGenerator) -> void:
 			cells.erase(cell)
 	var ground := Terrain.new()
 	parent.add_child(ground)
-	ground.build(cells, ArenaGen.WAITING_ROOM_BIOME, rng, false)  # bare: a hooded statue among them would pass for a fifth wizard
+	ground.build(cells, ArenaGen.WAITING_ROOM_BIOME)

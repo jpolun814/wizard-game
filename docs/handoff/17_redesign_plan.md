@@ -12,7 +12,7 @@ Done, each with the quick set green and the full set showing only the known fail
 |---|---|---|---|
 | `wizard_brain.gd` | 2,866 | about 640 | `BrainStrokes`, `BrainHand`, `BrainChant`, `BrainDanger`, `BrainSight`, `BrainMoves`, `BrainGates`, `BrainExplore`, `BrainMend`, `BrainCombat` and `BrainTravel` (with the choosing of a goal); `think` and `_travel` read as steps; `_cross` is one function per way over; `SkyBrain` shares the senses and the lists |
 | `world.gd` | 1,775 | about 650 | `WorldCreatures`, `WorldScenery` (one function per biome), `WorldPages`, `WorldGates`, `WorldSeats`, `MatchEnd`, `WorldStages`; one black-cover helper in `Arena` |
-| `wizard.gd` | 1,432 | about 1,130 | `WildShape` (`wizard.wolf`), `Pen` (`wizard.pen`), `Lungs` (`wizard.lungs`), `Pad` (`wizard.pad`), `VineHold` (`wizard.vine`) and `BarrierBubble`; `_physics_process` is steps over `_tick_timers`, `_fall`, `_steer`, `_shoved`, `_move_on`. The timed conditions were already `StatusEffects` timers |
+| `wizard.gd` | 1,432 | about 1,130 | `WildShape` (`wizard.bear`), `Pen` (`wizard.pen`), `Lungs` (`wizard.lungs`), `Pad` (`wizard.pad`), `VineHold` (`wizard.vine`) and `BarrierBubble`; `_physics_process` is steps over `_tick_timers`, `_fall`, `_steer`, `_shoved`, `_move_on`. The timed conditions were already `StatusEffects` timers |
 | `caster.gd` | 1,218 | about 260 | input, drawing and casting only. The reading of a stroke is `StrokeReader` (`reader`: `read`, `settle`) giving a `StrokeReading`, over `StrokeShapes` (the detectors) and `StrokeMeasure` (the measures), all static and pure |
 | `arena.gd` | 1,349 | about 500 | `SpellSpawner` (four recipe tables), `Rituals`, `Casting`, `InsightTip` |
 | `mob.gd` | | about 790 | `Stomp` |

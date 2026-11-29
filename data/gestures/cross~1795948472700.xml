@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="cross" Subject="1" Speed="natural" Number="17" NumPts="40" Millseconds="684" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:32" Spell="Cauterize" Buttons="1" Zoom="1.5">
+  <Point X="832" Y="144" T="67254" />
+  <Point X="841" Y="157" T="67273" />
+  <Point X="849" Y="168" T="67287" />
+  <Point X="892" Y="218" T="67304" />
+  <Point X="935" Y="264" T="67320" />
+  <Point X="991" Y="318" T="67337" />
+  <Point X="1088" Y="400" T="67355" />
+  <Point X="1156" Y="447" T="67370" />
+  <Point X="1208" Y="480" T="67387" />
+  <Point X="1246" Y="501" T="67404" />
+  <Point X="1269" Y="512" T="67420" />
+  <Point X="1268" Y="513" T="67437" />
+  <Point X="1253" Y="502" T="67454" />
+  <Point X="1223" Y="482" T="67470" />
+  <Point X="1182" Y="453" T="67487" />
+  <Point X="1133" Y="420" T="67504" />
+  <Point X="1061" Y="372" T="67520" />
+  <Point X="1027" Y="347" T="67537" />
+  <Point X="1014" Y="328" T="67554" />
+  <Point X="1018" Y="312" T="67570" />
+  <Point X="1054" Y="278" T="67587" />
+  <Point X="1091" Y="253" T="67604" />
+  <Point X="1140" Y="220" T="67621" />
+  <Point X="1188" Y="187" T="67638" />
+  <Point X="1224" Y="161" T="67654" />
+  <Point X="1265" Y="130" T="67671" />
+  <Point X="1270" Y="122" T="67687" />
+  <Point X="1270" Y="121" T="67704" />
+  <Point X="1260" Y="121" T="67721" />
+  <Point X="1215" Y="143" T="67737" />
+  <Point X="1165" Y="172" T="67754" />
+  <Point X="1091" Y="216" T="67771" />
+  <Point X="1013" Y="261" T="67787" />
+  <Point X="903" Y="333" T="67804" />
+  <Point X="833" Y="379" T="67821" />
+  <Point X="781" Y="412" T="67837" />
+  <Point X="740" Y="437" T="67854" />
+  <Point X="718" Y="453" T="67871" />
+  <Point X="707" Y="465" T="67887" />
+  <Point X="708" Y="465" T="67938" />
+</Gesture>

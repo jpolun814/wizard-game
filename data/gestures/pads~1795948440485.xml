@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="pads" Subject="1" Speed="natural" Number="3" NumPts="44" Millseconds="684" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:00" Spell="Lily Pads" Buttons="5" Zoom="1.5">
+  <Point X="616" Y="377" T="35039" />
+  <Point X="616" Y="377" T="35039" />
+  <Point X="608" Y="366" T="35060" />
+  <Point X="604" Y="360" T="35072" />
+  <Point X="601" Y="354" T="35089" />
+  <Point X="598" Y="338" T="35105" />
+  <Point X="600" Y="322" T="35122" />
+  <Point X="606" Y="308" T="35139" />
+  <Point X="613" Y="297" T="35155" />
+  <Point X="619" Y="290" T="35172" />
+  <Point X="619" Y="290" T="35173" />
+  <Point X="694" Y="250" T="35192" />
+  <Point X="733" Y="240" T="35205" />
+  <Point X="778" Y="236" T="35222" />
+  <Point X="814" Y="239" T="35239" />
+  <Point X="857" Y="260" T="35256" />
+  <Point X="874" Y="285" T="35273" />
+  <Point X="879" Y="316" T="35290" />
+  <Point X="874" Y="349" T="35306" />
+  <Point X="838" Y="396" T="35322" />
+  <Point X="802" Y="420" T="35339" />
+  <Point X="758" Y="435" T="35356" />
+  <Point X="708" Y="441" T="35372" />
+  <Point X="663" Y="438" T="35389" />
+  <Point X="604" Y="415" T="35406" />
+  <Point X="580" Y="393" T="35422" />
+  <Point X="566" Y="367" T="35439" />
+  <Point X="562" Y="339" T="35456" />
+  <Point X="576" Y="300" T="35472" />
+  <Point X="604" Y="276" T="35489" />
+  <Point X="648" Y="255" T="35506" />
+  <Point X="703" Y="238" T="35523" />
+  <Point X="777" Y="226" T="35539" />
+  <Point X="912" Y="223" T="35556" />
+  <Point X="1009" Y="226" T="35573" />
+  <Point X="1110" Y="230" T="35589" />
+  <Point X="1200" Y="233" T="35606" />
+  <Point X="1300" Y="235" T="35623" />
+  <Point X="1345" Y="237" T="35639" />
+  <Point X="1372" Y="238" T="35656" />
+  <Point X="1382" Y="238" T="35672" />
+  <Point X="1383" Y="238" T="35689" />
+  <Point X="1383" Y="238" T="35706" />
+  <Point X="1383" Y="238" T="35723" />
+</Gesture>

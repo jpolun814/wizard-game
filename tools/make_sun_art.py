@@ -3,7 +3,7 @@ The flames that lick up from it are the game's own pixel flames (see FlamingSphe
 
     python tools/make_sun_art.py
 
-Writes art/fx/sun.png (32x32, one art pixel to a world pixel, so the game does not scale it).
+Writes art/fx/sun.png (32x32, the Flaming Sphere) and art/fx/sun_big.png (160x160, Supernova), each one art pixel to a world pixel.
 """
 import math
 import os
@@ -45,12 +45,39 @@ def main():
                 idx += 1  # a dither where two bands meet
             img.putpixel((x, y), RAMP[idx] + (255,))
     img.save(OUT)
-    big = img.resize((SIZE * 8, SIZE * 8), Image.NEAREST)
-    bg = Image.new("RGBA", big.size, (20, 8, 24, 255))
-    bg.alpha_composite(big)
-    bg.save(os.path.join(os.environ.get("TEMP", "."), "lib", "sun_preview.png"))
     print("wrote", OUT)
+
+
+def great():
+    """art/fx/sun_big.png, 160 x 160: the same star at the size Supernova hangs it, with finer arms of fire, granules in its face and tongues about its rim."""
+    size, k = 160, 5.0
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for y in range(size):
+        for x in range(size):
+            dx, dy = (x - (size - 1) / 2.0) / k, (y - (size - 1) / 2.0) / k  # in the little sun's pixels
+            r = math.hypot(dx, dy)
+            angle = math.atan2(dy, dx)
+            edge = 13.6 + 1.1 * math.sin(3.0 * angle + 0.6) + 0.7 * math.sin(7.0 * angle) + 0.45 * math.sin(17.0 * angle + 1.3) + 0.25 * math.sin(31.0 * angle)
+            if r > edge + 1.4:
+                continue
+            if r > edge:
+                if (x + y) % 2 == 0 and r < edge + 0.5 + 0.9 * max(0.0, math.sin(23.0 * angle)):
+                    img.putpixel((x, y), RAMP[0] + (255,))
+                continue
+            swirl = angle + r * 0.28
+            arms = 0.5 + 0.5 * math.sin(2.0 * swirl + r * 0.05 + 0.7 * math.sin(dy * 0.8 + dx * 0.3))
+            grain = math.sin(dx * 2.3 + math.sin(dy * 1.7) * 2.0) * math.sin(dy * 2.1 + math.sin(dx * 1.3) * 2.0)
+            veins = math.sin(5.0 * swirl + math.sin(r * 0.9) * 1.5)
+            h = (1.0 - r / edge) * 0.85 + (arms - 0.5) * 0.4 + grain * 0.09 + veins * 0.06
+            level = max(0.0, min(0.999, h)) * len(RAMP)
+            idx = int(level)
+            if (x + y) % 2 == 0 and level - idx > 0.75 and idx + 1 < len(RAMP):
+                idx += 1
+            img.putpixel((x, y), RAMP[idx] + (255,))
+    img.save(os.path.join(os.path.dirname(OUT), "sun_big.png"))
+    print("wrote sun_big")
 
 
 if __name__ == "__main__":
     main()
+    great()

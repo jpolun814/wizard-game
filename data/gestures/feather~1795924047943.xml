@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="feather" Subject="1" Speed="natural" Number="10" NumPts="40" Millseconds="651" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:47:27" Spell="Featherfall" Buttons="4" Zoom="1.5">
+  <Point X="644" Y="158" T="33277" />
+  <Point X="644" Y="158" T="33277" />
+  <Point X="675" Y="184" T="33298" />
+  <Point X="689" Y="193" T="33311" />
+  <Point X="749" Y="225" T="33327" />
+  <Point X="800" Y="247" T="33344" />
+  <Point X="862" Y="266" T="33360" />
+  <Point X="925" Y="278" T="33377" />
+  <Point X="984" Y="280" T="33394" />
+  <Point X="1072" Y="270" T="33411" />
+  <Point X="1120" Y="256" T="33427" />
+  <Point X="1153" Y="240" T="33444" />
+  <Point X="1176" Y="225" T="33461" />
+  <Point X="1185" Y="211" T="33477" />
+  <Point X="1183" Y="208" T="33494" />
+  <Point X="1178" Y="209" T="33510" />
+  <Point X="1168" Y="219" T="33527" />
+  <Point X="1153" Y="237" T="33544" />
+  <Point X="1121" Y="277" T="33561" />
+  <Point X="1090" Y="310" T="33577" />
+  <Point X="1057" Y="339" T="33594" />
+  <Point X="1017" Y="367" T="33611" />
+  <Point X="952" Y="400" T="33627" />
+  <Point X="902" Y="414" T="33644" />
+  <Point X="852" Y="419" T="33661" />
+  <Point X="807" Y="417" T="33677" />
+  <Point X="763" Y="410" T="33695" />
+  <Point X="723" Y="400" T="33711" />
+  <Point X="718" Y="398" T="33727" />
+  <Point X="721" Y="398" T="33761" />
+  <Point X="757" Y="409" T="33777" />
+  <Point X="793" Y="420" T="33794" />
+  <Point X="840" Y="435" T="33811" />
+  <Point X="892" Y="447" T="33828" />
+  <Point X="947" Y="460" T="33845" />
+  <Point X="1036" Y="473" T="33861" />
+  <Point X="1094" Y="475" T="33878" />
+  <Point X="1151" Y="472" T="33894" />
+  <Point X="1204" Y="465" T="33911" />
+  <Point X="1243" Y="456" T="33928" />
+</Gesture>

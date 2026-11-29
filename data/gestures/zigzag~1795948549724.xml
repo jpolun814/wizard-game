@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="zigzag" Subject="1" Speed="natural" Number="53" NumPts="28" Millseconds="433" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:35:49" Spell="Spark" Buttons="1" Zoom="1.5">
+  <Point X="1143" Y="121" T="144530" />
+  <Point X="1143" Y="122" T="144530" />
+  <Point X="1136" Y="133" T="144551" />
+  <Point X="1123" Y="153" T="144562" />
+  <Point X="1103" Y="183" T="144579" />
+  <Point X="1078" Y="213" T="144596" />
+  <Point X="1033" Y="260" T="144612" />
+  <Point X="1011" Y="288" T="144629" />
+  <Point X="1004" Y="310" T="144646" />
+  <Point X="1010" Y="327" T="144663" />
+  <Point X="1049" Y="338" T="144680" />
+  <Point X="1096" Y="338" T="144696" />
+  <Point X="1159" Y="330" T="144713" />
+  <Point X="1217" Y="323" T="144729" />
+  <Point X="1261" Y="323" T="144746" />
+  <Point X="1293" Y="339" T="144763" />
+  <Point X="1292" Y="360" T="144779" />
+  <Point X="1275" Y="386" T="144796" />
+  <Point X="1242" Y="418" T="144813" />
+  <Point X="1167" Y="471" T="144829" />
+  <Point X="1118" Y="509" T="144846" />
+  <Point X="1082" Y="545" T="144863" />
+  <Point X="1053" Y="582" T="144879" />
+  <Point X="1036" Y="609" T="144896" />
+  <Point X="1022" Y="639" T="144913" />
+  <Point X="1019" Y="651" T="144929" />
+  <Point X="1018" Y="656" T="144947" />
+  <Point X="1018" Y="657" T="144963" />
+</Gesture>

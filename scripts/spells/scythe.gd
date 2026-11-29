@@ -74,8 +74,7 @@ func _show_swing() -> void:
 	blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	blade.material = Fx.additive()  # it is made of light, not iron: the colors of the art are only its shape
 	blade.modulate = Color(1.0, 0.4, 0.55, 0.9)
-	blade.scale = Vector2(2.0, 2.0)  # whole times the art, so the blade reaches as far as the swing hurts
-	blade.offset = Vector2(0.0, -30.0)
+	blade.offset = Vector2(0.0, -60.0)  # held by the end of its shaft, which runs 60 rows down the picture
 	blade.centered = false
 	holder.add_child(blade)
 	var tween := holder.create_tween()

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_spell")
 spell_name = "Jolt"
-gesture = "bolt"
+gesture = "bramble"
 targeting = "pointed"
 cost = 20.0
 effect = "Shoot a crackling bolt of lightning."

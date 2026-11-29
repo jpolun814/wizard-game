@@ -33,9 +33,8 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 ## Four tall flames of the pixel fire, overlapping up the wall so they read as one wall of fire, with embers rising.
 func _add_flames() -> void:
 	for i in 4:
-		var flame := PixelFx.sprite("fire_puff", 14.0 + i * 2.0, true, 1)
-		flame.scale = Vector2.ONE * 1.8
-		flame.offset = Vector2(0, -PixelArt.FX["fire_puff"]["size"].y * 0.5)
+		var flame := PixelFx.sprite("fire_112", 14.0 + i * 2.0, true)
+		flame.offset = Vector2(0, -PixelArt.FX["fire_112"]["size"].y * 0.5)
 		flame.position = Vector2(0, HEIGHT * 0.5 - i * HEIGHT / 3.0)
 		flame.flip_h = i % 2 == 1
 		flame.frame = i * 2
@@ -44,7 +43,7 @@ func _add_flames() -> void:
 		_flames.append(flame)
 		add_child(flame)
 	var embers := Fx.trail(Color(1.0, 0.55, 0.2), 24, 0.8, 20.0, Vector2(0, -60), "spark_01", 6.0)
-	embers.texture = PixelFx.ember()
+	PixelFx.wear_ember(embers)
 	embers.direction = Vector2.UP
 	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	embers.emission_rect_extents = Vector2(14, HEIGHT * 0.4)

@@ -3,10 +3,13 @@
     python -I tools/replay_match.py LOG [OUT.html]       (any one world's log of a match: the match's other worlds are found beside it and play on in the same page)
 
 It is a map, not the game's picture: wizards are colored circles with a name, a stamina bar and their states, shots are small dots, a spell cast leaves a ring, a blow
-flashes red, and a fallen wizard's mark stays. The person at the machine (the log's S lines) has a white ring and their screen drawn as a box. Space plays and pauses,
-the slider moves through time, and the buttons set the speed. The ground is drawn from the log's TERR lines (matches recorded before they were written have none),
+flashes red, and a fallen wizard's mark stays. The person at the machine (the log's `person` records) has a white ring and their screen drawn as a box. Space plays and pauses,
+the slider moves through time, and the buttons set the speed. The ground is drawn from the log's terrain records (matches recorded before they were written have none),
 and a shot or a thing carries its name once the view is close enough to read it."""
-import glob, html, json, os, sys
+import html, json, os, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 PAGE = r"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Match replay</title>
@@ -91,59 +94,52 @@ requestAnimationFrame(frame);
 
 def read_world(path, off, tag):
     """One world's file: everything in it, its times moved on by `off` seconds, its ids made apart from the other worlds' by `tag`."""
-    head, end = "", 0.0
+    head, end = {}, 0.0
     wizards, things = {}, {}
     casts, hits, events, screen = [], [], [], []
     last_wz = {}
     terr = dict(w=0, h=0, rows=[])
-    for line in open(path, encoding="utf-8", errors="ignore"):
-        p = line.split()
-        if len(p) < 2:
-            continue
-        try:
-            t = float(p[0])
-        except ValueError:
-            continue
+    for r in log_reader.read(path):
+        t, k = r["t"], r["type"]
         end = max(end, t)
-        k = p[1]
         T = round(t + off, 2)
-        if k == "HEAD":
-            head = " ".join(p[2:])
-        elif k == "TERR" and len(p) >= 4:
-            terr["w"], terr["h"] = int(p[2]), int(p[3])
-        elif k == "TR" and len(p) >= 4:
-            terr["rows"].append([int(p[2]), [[int(a) for a in r.split("-")] for r in p[3].split(",")]])
-        elif k == "WZ" and len(p) >= 15:
-            i = tag + p[2]
-            w = wizards.setdefault(i, dict(name=p[3], kind=p[4], k=0, rows=[], fell=None, states=[]))
-            if t - last_wz.get(i, -1.0) >= 0.09 and p[15] != "death":
+        if k == "head":
+            head = r
+        elif k == "terrain":
+            terr["w"], terr["h"] = r["width"], r["height"]
+        elif k == "terrain_row":
+            terr["rows"].append([r["y"], r["runs"]])
+        elif k == "wizard":
+            i = tag + str(r["id"])
+            w = wizards.setdefault(i, dict(name=r["name"], kind=r["kind"], k=0, rows=[], fell=None, states=[]))
+            if t - last_wz.get(i, -1.0) >= 0.09 and r["anim"] != "death":
                 last_wz[i] = t
-                w["rows"].append([T, int(float(p[6])), int(float(p[7])), p[8], p[9], float(p[12]), float(p[13])])
-        elif k == "S" and len(p) >= 13:
-            screen.append([T, float(p[11]), float(p[12]), float(p[13]) if len(p) > 13 else 1.0])
-        elif k == "CAST" and len(p) >= 7 and tag + p[2] in wizards:
-            w = wizards[tag + p[2]]
-            casts.append(dict(t=T, x=int(float(p[5])), y=int(float(p[6])), id=tag + p[2], s=p[3].replace("_", " ")))
-            events.append(dict(t=T, s="%s cast %s" % (w["name"], p[3].replace("_", " "))))
-        elif k == "HIT" and len(p) >= 9:
-            hits.append(dict(t=T, x=int(float(p[7])), y=int(float(p[8])) - 30, a=float(p[5])))
-        elif k == "FALL" and len(p) >= 3 and tag + p[2] in wizards:
-            wizards[tag + p[2]]["fell"] = T
-            events.append(dict(t=T, s="%s fell" % wizards[tag + p[2]]["name"]))
-        elif k == "ST" and len(p) >= 4 and tag + p[2] in wizards:
-            text = ", ".join(x.split(":")[0] for x in p[3].split(",")) if p[3] != "-" else "-"
-            wizards[tag + p[2]]["states"].append([T, text])
-        elif k == "PAGE" and len(p) >= 5 and p[2].isdigit() and tag + p[2] in wizards:
-            events.append(dict(t=T, s="%s read %s" % (wizards[tag + p[2]]["name"], p[3].replace("_", " "))))
-        elif k in ("NEW", "OB") and len(p) >= 7:
-            idn = tag + p[2]
-            shot = (k == "NEW" and p[-1] == "shot")
-            th = things.setdefault(idn, dict(cls=p[3], shot=False, rows=[], t0=T, t1=T + 0.5))
-            th["shot"] = th["shot"] or shot or p[3] in ("Fireball", "IceSpear", "Pebble", "Thorn")
-            th["rows"].append([T, int(float(p[5])), int(float(p[6]))])
+                w["rows"].append([T, r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"]])
+        elif k == "person":
+            screen.append([T, r.get("view_x", r["x"]), r.get("view_y", r["y"]), r.get("zoom", 1.0)])
+        elif k == "cast" and tag + str(r["id"]) in wizards:
+            i = tag + str(r["id"])
+            casts.append(dict(t=T, x=r["x"], y=r["y"], id=i, s=r["spell"]))
+            events.append(dict(t=T, s="%s cast %s" % (wizards[i]["name"], r["spell"])))
+        elif k == "hit":
+            hits.append(dict(t=T, x=r["x"], y=r["y"] - 30, a=r["amount"]))
+        elif k == "fall" and tag + str(r["id"]) in wizards:
+            i = tag + str(r["id"])
+            wizards[i]["fell"] = T
+            events.append(dict(t=T, s="%s fell" % wizards[i]["name"]))
+        elif k == "states" and tag + str(r["id"]) in wizards:
+            wizards[tag + str(r["id"])]["states"].append([T, ", ".join(r["states"]) or "-"])
+        elif k == "page" and tag + str(r["id"]) in wizards:
+            events.append(dict(t=T, s="%s read %s" % (wizards[tag + str(r["id"])]["name"], r["page"])))
+        elif k in ("new", "object"):
+            idn = tag + str(r["id"])
+            shot = k == "new" and r["shot"]
+            th = things.setdefault(idn, dict(cls=r["class"], shot=False, rows=[], t0=T, t1=T + 0.5))
+            th["shot"] = th["shot"] or shot or r["class"] in ("Fireball", "IceSpear", "Pebble", "Thorn")
+            th["rows"].append([T, r["x"], r["y"]])
             th["t1"] = T + 0.3 if th["shot"] else T + 1.2
-        elif k == "GONE" and len(p) >= 3 and tag + p[2] in things:
-            things[tag + p[2]]["t1"] = T
+        elif k == "gone" and tag + str(r["id"]) in things:
+            things[tag + str(r["id"])]["t1"] = T
     for i in [i for i, w in wizards.items() if len(w["rows"]) < 5]:  # a body seen for an instant as the world was being built
         del wizards[i]
     for w in wizards.values():
@@ -155,7 +151,7 @@ def match_files(path):
     """The worlds of the match this log is one of: files with the same stamp, in order (the waiting room is left out)."""
     base = os.path.basename(path)
     stamp = base.rsplit("_w", 1)[0]
-    found = sorted(glob.glob(os.path.join(os.path.dirname(path), stamp + "_w*.log")), key=lambda f: int(f.rsplit("_w", 1)[1].split(".")[0]))
+    found = sorted(log_reader.find(os.path.dirname(path) or ".", stamp + "_w*"), key=lambda f: int(log_reader.stem(f).rsplit("_w", 1)[1]))
     return found or [path]
 
 
@@ -165,7 +161,7 @@ def build(path):
     names = {}
     for n, f in enumerate(match_files(path)):
         w = read_world(f, off, "w%d_" % n)
-        if "Lab" in w["head"] or not w["wizards"]:
+        if w["head"].get("world") == "Lab" or not w["wizards"]:
             continue
         for i, wz in w["wizards"].items():
             wz["k"] = len(data["wizards"]) % 8
@@ -177,7 +173,7 @@ def build(path):
         data["hits"] += w["hits"]
         data["events"] += w["events"]
         data["screen"] += w["screen"]
-        biome = w["head"].split("biome")[-1].strip() if "biome" in w["head"] else "world"
+        biome = w["head"].get("biome", "world")
         data["worlds"].append(dict(name="world %d, %s" % (len(data["worlds"]) + 1, biome), t0=off, t1=off + w["end"], w=w["terr"]["w"], h=w["terr"]["h"], rows=w["terr"]["rows"]))
         off += w["end"] + 2.0
     data["end"] = max(0.0, off - 2.0)
@@ -190,7 +186,7 @@ def main():
         print(__doc__)
         return
     src = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.splitext(src)[0] + ".html"
+    out = sys.argv[2] if len(sys.argv) > 2 else log_reader.stem(src) + ".html"
     data = build(src)
     open(out, "w", encoding="utf-8").write(PAGE.replace("__DATA__", json.dumps(data, separators=(",", ":"))))
     print("wrote", out, "%.1f MB" % (os.path.getsize(out) / 1e6), "(%d worlds, %d wizards, %.0f s)" % (len(data["worlds"]), len(data["wizards"]), data["end"]))

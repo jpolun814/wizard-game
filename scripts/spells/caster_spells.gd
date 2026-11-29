@@ -165,7 +165,7 @@ func _obsidian_armor(c: SpellCast) -> void:
 
 
 func _wild_shape(c: SpellCast) -> void:
-	c.caster.wolf.begin()
+	c.caster.bear.begin()
 
 
 func _golem(c: SpellCast) -> void:

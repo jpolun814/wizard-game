@@ -64,7 +64,7 @@ func _init(owner_wizard: Wizard) -> void:
 func begin() -> void:
 	if on or wizard.dead or wizard.is_likeness():
 		return
-	wizard.wolf.end()
+	wizard.bear.end()
 	on = true
 	shown = false
 	_rise = RISE_TIME

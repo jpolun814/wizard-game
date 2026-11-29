@@ -36,7 +36,7 @@ func tick(delta: float) -> void:
 
 ## A swing, which a person asks for with P and a brain asks for within reach of a rival.
 func swing() -> bool:
-	if wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen() or wizard.wolf.on or wizard.golem.on or wizard.casting or _cool > 0.0:
+	if wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen() or wizard.bear.on or wizard.golem.on or wizard.casting or _cool > 0.0:
 		return false
 	_cool = COOLDOWN
 	_land_in = DELAY

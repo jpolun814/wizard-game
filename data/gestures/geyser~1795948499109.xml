@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="geyser" Subject="1" Speed="natural" Number="28" NumPts="39" Millseconds="617" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:59" Spell="Geyser" Buttons="2" Zoom="1.5">
+  <Point X="1065" Y="587" T="93730" />
+  <Point X="1065" Y="586" T="93730" />
+  <Point X="1066" Y="581" T="93749" />
+  <Point X="1068" Y="572" T="93763" />
+  <Point X="1070" Y="557" T="93779" />
+  <Point X="1073" Y="535" T="93796" />
+  <Point X="1079" Y="504" T="93813" />
+  <Point X="1090" Y="450" T="93829" />
+  <Point X="1096" Y="402" T="93847" />
+  <Point X="1099" Y="348" T="93863" />
+  <Point X="1100" Y="289" T="93880" />
+  <Point X="1098" Y="205" T="93896" />
+  <Point X="1095" Y="158" T="93913" />
+  <Point X="1092" Y="131" T="93930" />
+  <Point X="1092" Y="121" T="93946" />
+  <Point X="1091" Y="122" T="93963" />
+  <Point X="1084" Y="136" T="93980" />
+  <Point X="1071" Y="161" T="93996" />
+  <Point X="1052" Y="194" T="94013" />
+  <Point X="1031" Y="225" T="94030" />
+  <Point X="1001" Y="263" T="94046" />
+  <Point X="991" Y="272" T="94063" />
+  <Point X="990" Y="273" T="94080" />
+  <Point X="991" Y="268" T="94097" />
+  <Point X="1007" Y="240" T="94114" />
+  <Point X="1021" Y="214" T="94130" />
+  <Point X="1041" Y="179" T="94147" />
+  <Point X="1061" Y="150" T="94163" />
+  <Point X="1079" Y="132" T="94180" />
+  <Point X="1099" Y="127" T="94196" />
+  <Point X="1108" Y="133" T="94213" />
+  <Point X="1120" Y="149" T="94230" />
+  <Point X="1132" Y="171" T="94247" />
+  <Point X="1148" Y="198" T="94264" />
+  <Point X="1169" Y="224" T="94280" />
+  <Point X="1180" Y="233" T="94297" />
+  <Point X="1189" Y="238" T="94313" />
+  <Point X="1197" Y="242" T="94330" />
+  <Point X="1204" Y="243" T="94347" />
+</Gesture>

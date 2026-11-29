@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="oil" Subject="1" Speed="natural" Number="5" NumPts="39" Millseconds="600" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:34:04" Spell="Oil Slick" Buttons="3" Zoom="1.5">
+  <Point X="845" Y="205" T="39093" />
+  <Point X="845" Y="205" T="39114" />
+  <Point X="845" Y="206" T="39114" />
+  <Point X="840" Y="210" T="39129" />
+  <Point X="827" Y="224" T="39143" />
+  <Point X="809" Y="245" T="39159" />
+  <Point X="784" Y="277" T="39176" />
+  <Point X="743" Y="338" T="39193" />
+  <Point X="725" Y="380" T="39210" />
+  <Point X="714" Y="430" T="39226" />
+  <Point X="711" Y="476" T="39243" />
+  <Point X="717" Y="513" T="39260" />
+  <Point X="743" Y="550" T="39276" />
+  <Point X="767" Y="554" T="39293" />
+  <Point X="795" Y="547" T="39310" />
+  <Point X="832" Y="523" T="39326" />
+  <Point X="872" Y="472" T="39343" />
+  <Point X="886" Y="424" T="39359" />
+  <Point X="886" Y="377" T="39376" />
+  <Point X="875" Y="334" T="39393" />
+  <Point X="858" Y="298" T="39410" />
+  <Point X="824" Y="250" T="39426" />
+  <Point X="805" Y="228" T="39443" />
+  <Point X="795" Y="217" T="39460" />
+  <Point X="792" Y="212" T="39477" />
+  <Point X="792" Y="211" T="39493" />
+  <Point X="793" Y="211" T="39510" />
+  <Point X="802" Y="211" T="39527" />
+  <Point X="830" Y="215" T="39543" />
+  <Point X="920" Y="227" T="39560" />
+  <Point X="1013" Y="235" T="39577" />
+  <Point X="1117" Y="238" T="39593" />
+  <Point X="1220" Y="235" T="39610" />
+  <Point X="1305" Y="230" T="39627" />
+  <Point X="1399" Y="224" T="39643" />
+  <Point X="1420" Y="223" T="39660" />
+  <Point X="1433" Y="221" T="39676" />
+  <Point X="1433" Y="221" T="39677" />
+  <Point X="1444" Y="218" T="39693" />
+</Gesture>

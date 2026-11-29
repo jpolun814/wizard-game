@@ -8,11 +8,10 @@ extends Node
 ## column for each step), and cut from it here: made as they were wanted, each took about 70 ms and stalled the first seconds of the waiting room
 ## (owner, 2026-11-12). Without the sheet they are made as before.
 
-const SCALE := 1.25            # each art pixel of the wand is drawn this many pixels across, so it is easy to see
 const CANVAS := 160             # a square the wand can turn about its tip inside, in pixels
 const TIP := Vector2(80, 80)    # where the tip sits in that square, and so the cursor's point
-const SOURCE_TIP := Vector2(5.0, 0.5)  # the tip in the wand's own picture
-const TIP_ROWS := 10            # the jewel is the top five art pixels, drawn twice as large
+const SOURCE_TIP := Vector2(9.0, 0.5)  # the tip in the wand's own picture
+const TIP_ROWS := 13            # the rows of the picture the crystal is in
 const STEPS := 24               # the turns it comes in, all the way round
 const DEAD_ZONE := 24.0         # pixels from the wizard's middle inside which the wand keeps its angle
 const FOLLOW := 20.0            # how quickly it turns to the cursor, a second
@@ -114,7 +113,7 @@ func _turned(wand: Image, degrees: float) -> Image:
 	for y in CANVAS:
 		for x in CANVAS:
 			var from := Vector2(x + 0.5, y + 0.5) - TIP
-			var back := Vector2(from.x * cosine + from.y * sine, -from.x * sine + from.y * cosine) / SCALE + SOURCE_TIP
+			var back := Vector2(from.x * cosine + from.y * sine, -from.x * sine + from.y * cosine) + SOURCE_TIP
 			var sx := floori(back.x)
 			var sy := floori(back.y)
 			if sx >= 0 and sy >= 0 and sx < wand.get_width() and sy < wand.get_height():

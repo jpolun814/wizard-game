@@ -50,7 +50,6 @@ func _ready() -> void:
 		var ground := float(floors[column - first_column]) * tile
 		var crystal := Sprite2D.new()
 		crystal.texture = load(CRYSTALS[rng.randi() % CRYSTALS.size()])
-		crystal.scale = Vector2(3.0, 3.0)
 		crystal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		crystal.offset = Vector2(0.0, -crystal.texture.get_height() * 0.5 + 2.0)
 		crystal.flip_h = rng.randf() < 0.5
@@ -73,9 +72,8 @@ func _ready() -> void:
 		var hanging := Sprite2D.new()
 		hanging.texture = load("res://art/props/rock_spike_%d.png" % rng.randi_range(1, 3))
 		hanging.flip_v = true
-		hanging.scale = Vector2(2.0, 2.0)
 		hanging.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		hanging.offset = Vector2(0.0, hanging.texture.get_height() * 0.5 - 4.0)
+		hanging.offset = Vector2(0.0, hanging.texture.get_height() * 0.5 - 8.0)
 		hanging.position = Vector2(x, top)
 		hanging.modulate = _tint
 		hanging.z_index = 1

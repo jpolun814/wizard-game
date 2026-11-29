@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="wave" Subject="1" Speed="natural" Number="24" NumPts="41" Millseconds="667" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:21:55" Spell="Frost Bridge" Buttons="2" Zoom="1.5">
+  <Point X="387" Y="496" T="89158" />
+  <Point X="389" Y="496" T="89178" />
+  <Point X="393" Y="494" T="89191" />
+  <Point X="405" Y="482" T="89209" />
+  <Point X="421" Y="469" T="89225" />
+  <Point X="443" Y="454" T="89241" />
+  <Point X="473" Y="438" T="89258" />
+  <Point X="508" Y="427" T="89275" />
+  <Point X="564" Y="429" T="89291" />
+  <Point X="598" Y="445" T="89308" />
+  <Point X="631" Y="474" T="89325" />
+  <Point X="655" Y="502" T="89342" />
+  <Point X="688" Y="536" T="89358" />
+  <Point X="703" Y="542" T="89375" />
+  <Point X="715" Y="542" T="89392" />
+  <Point X="728" Y="533" T="89408" />
+  <Point X="744" Y="518" T="89425" />
+  <Point X="773" Y="487" T="89442" />
+  <Point X="795" Y="465" T="89458" />
+  <Point X="824" Y="448" T="89475" />
+  <Point X="851" Y="446" T="89492" />
+  <Point X="893" Y="452" T="89508" />
+  <Point X="922" Y="460" T="89525" />
+  <Point X="947" Y="464" T="89542" />
+  <Point X="972" Y="467" T="89558" />
+  <Point X="997" Y="468" T="89575" />
+  <Point X="1038" Y="468" T="89592" />
+  <Point X="1064" Y="468" T="89608" />
+  <Point X="1090" Y="469" T="89625" />
+  <Point X="1109" Y="474" T="89642" />
+  <Point X="1144" Y="490" T="89659" />
+  <Point X="1162" Y="498" T="89675" />
+  <Point X="1180" Y="503" T="89692" />
+  <Point X="1204" Y="508" T="89709" />
+  <Point X="1224" Y="508" T="89726" />
+  <Point X="1249" Y="506" T="89742" />
+  <Point X="1267" Y="505" T="89759" />
+  <Point X="1286" Y="504" T="89775" />
+  <Point X="1306" Y="504" T="89792" />
+  <Point X="1320" Y="505" T="89809" />
+  <Point X="1325" Y="505" T="89825" />
+</Gesture>

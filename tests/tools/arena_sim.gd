@@ -27,7 +27,7 @@ var _seen: Array[Dictionary] = []  # for each wizard, in the order of _wizards: 
 var _set_up := false
 var _kill_at := -1.0  # kill=SECONDS fells the wizard with the most pages then, and reports whether anyone reads the book it drops
 var _killed := false
-var _log: FileAccess  # log=FILE writes what every wizard does, four times a second, and each cast and wound, for studying how they behave
+var _log: JsonLog  # log=FILE writes what every wizard does, four times a second, and each cast and wound, for studying how they behave
 var _log_t := 0.0
 var _duel := false  # duel=1: only the first two wizards fight, near each other, with the spells named in a= and b= (comma separated), for filming
 var _duel_spells: Array = [[], []]
@@ -66,7 +66,7 @@ func _ready() -> void:
 		elif arg.begins_with("kill="):
 			_kill_at = float(arg.substr(5))
 		elif arg.begins_with("log="):
-			_log = FileAccess.open(arg.substr(4), FileAccess.WRITE)
+			_log = JsonLog.create(arg.substr(4).trim_suffix(JsonLog.PLAIN))
 		elif arg.begins_with("frames="):
 			_frames_dir = arg.substr(7)
 			DirAccess.make_dir_recursive_absolute(_frames_dir)
@@ -126,8 +126,8 @@ func _ready() -> void:
 		for w in _wizards:
 			var who: String = w.look + str(_wizards.find(w))
 			if w.caster != null:
-				w.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.store_line("C %.2f %s %s" % [_clock, who, spell]))
-			w.damaged.connect(func(amount: int) -> void: _log.store_line("D %.2f %s %d" % [_clock, who, amount]))
+				w.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.write(_clock, "cast", {"who": who, "spell": spell}))
+			w.damaged.connect(func(amount: int) -> void: _log.write(_clock, "hit", {"who": who, "amount": amount}))
 	if _watch:
 		_camera = Camera2D.new()
 		_camera.zoom = Vector2(_zoom, _zoom)
@@ -207,7 +207,8 @@ func _physics_process(delta: float) -> void:
 				if w.brain.opponent != null and is_instance_valid(w.brain.opponent):
 					foe_gap = int(w.center().distance_to(w.brain.opponent.center()))
 					foe_at = _wizards.find(w.brain.opponent)
-				_log.store_line("S %.2f %s%d %d %d %d %d %d %d %d %d %d %d %s %s" % [_clock, w.look, i, w.global_position.x, w.global_position.y, w.velocity.x, w.velocity.y, 1 if w.is_on_floor() else 0, w.stamina, w.max_stamina, foe_at, foe_gap, 1 if w.pen.active() else 0, _flags(w), w.brain.status()])
+				_log.write(_clock, "wizard", {"who": w.look + str(i), "x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x), "vy": int(w.velocity.y), "floor": w.is_on_floor(),
+					"stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "foe": foe_at, "foe_gap": foe_gap, "drawing": w.pen.active(), "flags": _flags(w), "status": str(w.brain.status())})
 	for i in _wizards.size():
 		var wizard := _wizards[i]
 		if is_instance_valid(wizard) and not wizard.dead:
@@ -299,6 +300,7 @@ func _finish(standing: int) -> void:
 			print("CHANTS ", w.look, " ", known, " spells ", w.ledger.count())
 	if _log != null:
 		_log.close()
+	JsonLog.wait()
 	print("--- after %.0f seconds: %d of %d wizards standing" % [_clock, standing, _wizards.size()])
 	for i in _wizards.size():
 		var wizard := _wizards[i]

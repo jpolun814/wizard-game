@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="stalagmite" Subject="1" Speed="natural" Number="25" NumPts="44" Millseconds="717" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:21:57" Spell="Stalagmite" Buttons="3" Zoom="1.5">
+  <Point X="472" Y="565" T="91377" />
+  <Point X="472" Y="565" T="91377" />
+  <Point X="473" Y="565" T="91410" />
+  <Point X="477" Y="561" T="91427" />
+  <Point X="486" Y="540" T="91444" />
+  <Point X="494" Y="522" T="91460" />
+  <Point X="504" Y="495" T="91477" />
+  <Point X="517" Y="467" T="91494" />
+  <Point X="534" Y="436" T="91511" />
+  <Point X="559" Y="393" T="91527" />
+  <Point X="580" Y="367" T="91544" />
+  <Point X="594" Y="356" T="91561" />
+  <Point X="605" Y="352" T="91577" />
+  <Point X="614" Y="360" T="91594" />
+  <Point X="620" Y="383" T="91610" />
+  <Point X="626" Y="416" T="91627" />
+  <Point X="633" Y="463" T="91644" />
+  <Point X="639" Y="504" T="91661" />
+  <Point X="649" Y="554" T="91677" />
+  <Point X="657" Y="572" T="91694" />
+  <Point X="663" Y="578" T="91710" />
+  <Point X="668" Y="577" T="91727" />
+  <Point X="685" Y="553" T="91744" />
+  <Point X="702" Y="521" T="91760" />
+  <Point X="721" Y="481" T="91777" />
+  <Point X="745" Y="427" T="91794" />
+  <Point X="789" Y="346" T="91811" />
+  <Point X="821" Y="303" T="91827" />
+  <Point X="846" Y="278" T="91844" />
+  <Point X="870" Y="263" T="91861" />
+  <Point X="881" Y="261" T="91877" />
+  <Point X="890" Y="281" T="91894" />
+  <Point X="896" Y="315" T="91911" />
+  <Point X="903" Y="364" T="91927" />
+  <Point X="909" Y="414" T="91944" />
+  <Point X="917" Y="480" T="91961" />
+  <Point X="923" Y="513" T="91977" />
+  <Point X="928" Y="540" T="91994" />
+  <Point X="932" Y="557" T="92011" />
+  <Point X="935" Y="569" T="92028" />
+  <Point X="936" Y="575" T="92044" />
+  <Point X="936" Y="576" T="92061" />
+  <Point X="936" Y="576" T="92094" />
+  <Point X="936" Y="576" T="92094" />
+</Gesture>

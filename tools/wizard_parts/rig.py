@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw
 W, H = 254, 138
 CX, GY = 127, 137
 yy, xx = np.mgrid[0:H, 0:W]
+K = 1  # pixels to a unit of the design: see fine()
 LIGHT = np.array([-0.55, -0.83])
 
 
@@ -32,10 +33,18 @@ BOOKC = ramp("#9a4a4a", "#74303c", "#4a1c2c", "#240c16")
 STEEL = ramp("#d8d8e0", "#a8a8b4", "#76768a", "#3a3a4a")
 
 
+def fine(k):
+    """Draws the same design with k pixels to each of its units: shapes are given in the same numbers and come out with k times the detail. For a
+    picture the game shows large, which is drawn that large and never enlarged."""
+    global K, xx, yy
+    K = k
+    yy, xx = np.mgrid[0:H, 0:W] if k == 1 else (np.mgrid[0:H * k, 0:W * k] + 0.5) / k - 0.5
+
+
 class Canvas:
     def __init__(self):
-        self.px = np.zeros((H, W, 4), np.uint8)
-        self.edge = np.zeros((H, W, 3), np.uint8)
+        self.px = np.zeros((H * K, W * K, 4), np.uint8)
+        self.edge = np.zeros((H * K, W * K, 3), np.uint8)
         self.glows = []
 
     # ---- masks -------------------------------------------------------
@@ -68,8 +77,8 @@ class Canvas:
 
     @staticmethod
     def poly(pts):
-        im = Image.new("L", (W, H), 0)
-        ImageDraw.Draw(im).polygon([(float(x), float(y)) for x, y in pts], fill=255)
+        im = Image.new("L", (W * K, H * K), 0)
+        ImageDraw.Draw(im).polygon([(float(x) * K + (K - 1) / 2, float(y) * K + (K - 1) / 2) for x, y in pts], fill=255)
         m = np.array(im) > 0
         cx = sum(p[0] for p in pts) / len(pts)
         cy = sum(p[1] for p in pts) / len(pts)
@@ -101,10 +110,10 @@ class Canvas:
             self.px[b, :3] = rmp[3]
 
     def dot(self, x, y, col, a=255):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < W and 0 <= y < H:
-            self.px[y, x] = (*col, a)
-            self.edge[y, x] = col
+        x, y = int(round(x)) * K, int(round(y)) * K
+        if 0 <= x < W * K and 0 <= y < H * K:
+            self.px[y:y + K, x:x + K] = (*col, a)
+            self.edge[y:y + K, x:x + K] = col
 
     def finish_outline(self):
         a = self.px[..., 3] > 0
@@ -116,8 +125,8 @@ class Canvas:
         ring = n & ~a
         # colour from neighbours' edge colour
         e = self.edge.astype(int)
-        acc = np.zeros((H, W, 3), int)
-        cnt = np.zeros((H, W), int)
+        acc = np.zeros((*a.shape, 3), int)
+        cnt = np.zeros(a.shape, int)
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             sa = np.roll(a, (dy, dx), (0, 1))
             se = np.roll(e, (dy, dx), (0, 1))

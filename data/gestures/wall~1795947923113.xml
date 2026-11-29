@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="wall" Subject="1" Speed="natural" Number="75" NumPts="23" Millseconds="400" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:25:23" Spell="Moonbeam" Buttons="6" Zoom="1.5">
+  <Point X="1006" Y="145" T="270877" />
+  <Point X="1006" Y="145" T="270877" />
+  <Point X="1006" Y="140" T="270897" />
+  <Point X="1006" Y="139" T="270910" />
+  <Point X="1006" Y="139" T="270927" />
+  <Point X="1006" Y="140" T="271010" />
+  <Point X="1006" Y="142" T="271043" />
+  <Point X="1006" Y="142" T="271044" />
+  <Point X="1004" Y="159" T="271063" />
+  <Point X="1002" Y="176" T="271077" />
+  <Point X="999" Y="203" T="271093" />
+  <Point X="996" Y="241" T="271110" />
+  <Point X="993" Y="285" T="271127" />
+  <Point X="989" Y="353" T="271144" />
+  <Point X="985" Y="396" T="271160" />
+  <Point X="979" Y="441" T="271177" />
+  <Point X="971" Y="481" T="271193" />
+  <Point X="965" Y="513" T="271210" />
+  <Point X="957" Y="554" T="271227" />
+  <Point X="956" Y="565" T="271243" />
+  <Point X="956" Y="565" T="271244" />
+  <Point X="953" Y="585" T="271260" />
+  <Point X="953" Y="588" T="271277" />
+</Gesture>

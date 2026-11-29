@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="swell" Subject="1" Speed="natural" Number="33" NumPts="32" Millseconds="451" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:48:23" Spell="Leech" Buttons="7" Zoom="1.5">
+  <Point X="687" Y="430" T="89248" />
+  <Point X="687" Y="430" T="89269" />
+  <Point X="690" Y="426" T="89270" />
+  <Point X="691" Y="424" T="89286" />
+  <Point X="691" Y="424" T="89286" />
+  <Point X="699" Y="416" T="89302" />
+  <Point X="706" Y="410" T="89315" />
+  <Point X="716" Y="400" T="89332" />
+  <Point X="728" Y="390" T="89348" />
+  <Point X="741" Y="377" T="89365" />
+  <Point X="780" Y="348" T="89382" />
+  <Point X="816" Y="328" T="89398" />
+  <Point X="863" Y="306" T="89415" />
+  <Point X="917" Y="286" T="89432" />
+  <Point X="977" Y="267" T="89449" />
+  <Point X="1075" Y="246" T="89465" />
+  <Point X="1135" Y="238" T="89482" />
+  <Point X="1195" Y="236" T="89499" />
+  <Point X="1238" Y="241" T="89515" />
+  <Point X="1280" Y="263" T="89532" />
+  <Point X="1292" Y="283" T="89549" />
+  <Point X="1292" Y="308" T="89565" />
+  <Point X="1281" Y="338" T="89582" />
+  <Point X="1263" Y="368" T="89599" />
+  <Point X="1229" Y="402" T="89615" />
+  <Point X="1203" Y="419" T="89632" />
+  <Point X="1180" Y="432" T="89649" />
+  <Point X="1166" Y="438" T="89666" />
+  <Point X="1161" Y="440" T="89682" />
+  <Point X="1161" Y="440" T="89682" />
+  <Point X="1163" Y="440" T="89682" />
+  <Point X="1161" Y="440" T="89699" />
+</Gesture>

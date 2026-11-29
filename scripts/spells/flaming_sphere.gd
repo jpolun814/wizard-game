@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	_puff -= delta
 	if _puff <= 0.0:
 		_puff = PUFF_GAP
-		PixelFx.play(get_parent(), global_position + Vector2(-direction * 7.0, RADIUS * 0.5), "fire_puff", 14.0, 0.5, Color(1.0, 1.0, 1.0, 0.9), true, false, true)  # a lick of flame is left behind it
+		PixelFx.play(get_parent(), global_position + Vector2(-direction * 7.0, RADIUS * 0.5), "fire_32", 14.0, 1.0, Color(1.0, 1.0, 1.0, 0.9), true, false, true)  # a lick of flame is left behind it
 	_sun.scale = Vector2.ONE * (1.0 + 0.07 * sin(_age * 17.0))  # it flares and sinks
 	queue_redraw()
 

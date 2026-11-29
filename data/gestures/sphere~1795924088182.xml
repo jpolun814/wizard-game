@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="sphere" Subject="1" Speed="natural" Number="25" NumPts="42" Millseconds="650" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:48:08" Spell="Immortal Snail" Buttons="7" Zoom="1.5">
+  <Point X="720" Y="394" T="73517" />
+  <Point X="720" Y="394" T="73538" />
+  <Point X="720" Y="394" T="73553" />
+  <Point X="725" Y="395" T="73570" />
+  <Point X="735" Y="397" T="73583" />
+  <Point X="753" Y="399" T="73600" />
+  <Point X="798" Y="399" T="73616" />
+  <Point X="840" Y="396" T="73633" />
+  <Point X="886" Y="390" T="73650" />
+  <Point X="927" Y="381" T="73666" />
+  <Point X="967" Y="365" T="73683" />
+  <Point X="1006" Y="335" T="73700" />
+  <Point X="1018" Y="310" T="73716" />
+  <Point X="1019" Y="285" T="73733" />
+  <Point X="1011" Y="263" T="73750" />
+  <Point X="983" Y="230" T="73766" />
+  <Point X="954" Y="216" T="73783" />
+  <Point X="914" Y="212" T="73800" />
+  <Point X="874" Y="216" T="73816" />
+  <Point X="825" Y="230" T="73833" />
+  <Point X="758" Y="263" T="73850" />
+  <Point X="724" Y="287" T="73867" />
+  <Point X="698" Y="317" T="73883" />
+  <Point X="690" Y="343" T="73900" />
+  <Point X="704" Y="381" T="73917" />
+  <Point X="738" Y="408" T="73933" />
+  <Point X="788" Y="430" T="73950" />
+  <Point X="862" Y="447" T="73967" />
+  <Point X="943" Y="459" T="73983" />
+  <Point X="1081" Y="463" T="74000" />
+  <Point X="1172" Y="460" T="74017" />
+  <Point X="1255" Y="451" T="74033" />
+  <Point X="1330" Y="440" T="74050" />
+  <Point X="1408" Y="423" T="74067" />
+  <Point X="1445" Y="411" T="74083" />
+  <Point X="1462" Y="404" T="74100" />
+  <Point X="1466" Y="402" T="74117" />
+  <Point X="1466" Y="402" T="74117" />
+  <Point X="1467" Y="399" T="74133" />
+  <Point X="1467" Y="399" T="74134" />
+  <Point X="1465" Y="398" T="74150" />
+  <Point X="1464" Y="398" T="74167" />
+</Gesture>

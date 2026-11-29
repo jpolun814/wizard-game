@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="stone_wall" Subject="1" Speed="natural" Number="47" NumPts="15" Millseconds="200" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:22:55" Spell="Stone Wall" Buttons="3" Zoom="1.5">
+  <Point X="545" Y="635" T="149501" />
+  <Point X="550" Y="634" T="149520" />
+  <Point X="556" Y="631" T="149534" />
+  <Point X="556" Y="631" T="149534" />
+  <Point X="589" Y="607" T="149554" />
+  <Point X="605" Y="593" T="149567" />
+  <Point X="658" Y="550" T="149584" />
+  <Point X="702" Y="514" T="149600" />
+  <Point X="757" Y="467" T="149617" />
+  <Point X="803" Y="423" T="149634" />
+  <Point X="865" Y="353" T="149650" />
+  <Point X="880" Y="334" T="149667" />
+  <Point X="894" Y="316" T="149684" />
+  <Point X="905" Y="299" T="149700" />
+  <Point X="905" Y="299" T="149701" />
+</Gesture>

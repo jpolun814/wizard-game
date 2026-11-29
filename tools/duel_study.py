@@ -8,12 +8,14 @@ For each side it prints: rounds won, the spells cast and how often, the seconds 
 near it (within 80 px) and how many of those struck it (the dodge rate), what it did while a shot was coming (jumped, turned, stood), the distance it kept, and how
 much stamina it kept in hand. Then the same per spell: how often each spell, when cast, was followed by a hit within two seconds.
 """
-import glob
 import math
 import os
 import statistics
 import sys
 from collections import Counter, defaultdict
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 APPDATA = os.environ.get("APPDATA", "")
 DEFAULT = os.path.join(APPDATA, "Godot", "app_userdata", "wizard-game", "duel_logs")
@@ -23,33 +25,24 @@ HIT_AFTER = 2.0  # a hit within this long after a cast is counted to that cast
 
 def read(path):
     rounds = {"book": {}, "p": defaultdict(list), "f": [], "c": [], "h": [], "winner": None, "level": None}
-    for line in open(path, encoding="utf-8", errors="replace"):
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        try:
-            t = float(parts[0])
-        except ValueError:
-            continue
-        kind = parts[1]
-        if kind == "ROUND":
-            rounds["level"] = parts[4] if len(parts) > 4 else None
-        elif kind == "BOOK":
-            rounds["book"][parts[2]] = parts[3].split("|") if len(parts) > 3 else []
-        elif kind == "P":
-            who = parts[2]
-            x, y, vx, vy, st, mx, drawing, floor = (float(v) for v in parts[3:11])
-            rounds["p"][who].append((t, x, y, vx, vy, st, mx, drawing, floor))
-        elif kind == "F":
-            rounds["f"].append((t, parts[2], parts[3], float(parts[4]), float(parts[5])))
-        elif kind == "C":
-            rounds["c"].append((t, parts[2], parts[3]))
-        elif kind == "M":
-            rounds["c"].append((t, parts[2], "(misfire)"))
-        elif kind == "H":
-            rounds["h"].append((t, parts[2], int(parts[3]), " ".join(parts[4:])))
-        elif kind == "END":
-            rounds["winner"] = parts[2]
+    for r in log_reader.read(path):
+        t, kind = r["t"], r["type"]
+        if kind == "round":
+            rounds["level"] = r["level"]
+        elif kind == "book":
+            rounds["book"][r["who"]] = r["pages"]
+        elif kind == "wizard":
+            rounds["p"][r["who"]].append((t,) + tuple(float(r[key]) for key in ("x", "y", "vx", "vy", "stamina", "max_stamina", "drawing", "floor")))
+        elif kind == "shot":
+            rounds["f"].append((t, r["owner"], r["class"], float(r["x"]), float(r["y"])))
+        elif kind == "cast":
+            rounds["c"].append((t, r["who"], r["spell"]))
+        elif kind == "misfire":
+            rounds["c"].append((t, r["who"], "(misfire)"))
+        elif kind == "hit":
+            rounds["h"].append((t, r["who"], r["amount"], r["near"]))
+        elif kind == "end":
+            rounds["winner"] = r["winner"]
     return rounds
 
 
@@ -134,7 +127,7 @@ def main():
         folder = args[args.index("--folder") + 1]
     if "--last" in args:
         last = int(args[args.index("--last") + 1])
-    paths = sorted(glob.glob(os.path.join(folder, "duel_*.log")))
+    paths = log_reader.find(folder, "duel_*")
     if last:
         paths = paths[-last:]
     rounds = [read(p) for p in paths]

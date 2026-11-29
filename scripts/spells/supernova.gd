@@ -5,7 +5,7 @@ extends Node2D
 ## toward it, a little, so running is hard. Then it blows up: everything near is hurt and thrown away from the middle. The caster is hurt and thrown
 ## like anyone else (spells have no sides). Walls and ceilings still stop what it pulls.
 
-const SUN: Texture2D = preload("res://art/fx/sun.png")
+const SUN: Texture2D = preload("res://art/fx/sun_big.png")
 const RISE := 0.8             # seconds for the sun to swell into being
 const HANG := 5.0             # seconds it hangs there before it blows
 const BLAST := 0.5            # seconds the explosion shows
@@ -18,7 +18,6 @@ const EXPLODE_RADIUS := 320.0
 const EXPLODE_DAMAGE := 45
 const KNOCK := 1700.0          # how hard a body is thrown at the middle; less toward the edge
 const LIFT := -480.0
-const SHOW_SCALE := 5.0       # the sun's art is 32 px: a whole number of times that
 const DANGER_RADIUS := 360.0  # the AI wizards keep this far away
 
 var _age := 0.0
@@ -42,7 +41,7 @@ func _ready() -> void:
 	_sun.material = Fx.additive()
 	add_child(_sun)
 	var embers := Fx.trail(Color(1.0, 0.55, 0.2), 30, 0.9, 40.0, Vector2.ZERO, "spark_01", 7.0)
-	embers.texture = PixelFx.ember()
+	PixelFx.wear_ember(embers)
 	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE
 	embers.emission_sphere_radius = 70.0
 	embers.radial_accel_min = -120.0
@@ -60,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var grown := clampf(_age / RISE, 0.0, 1.0)
 	var closing := clampf((_age - (RISE + HANG - 0.7)) / 0.7, 0.0, 1.0)  # it shrinks and whitens just before it goes
-	_sun.scale = Vector2.ONE * SHOW_SCALE * grown * (1.0 - 0.35 * closing) * (1.0 + 0.06 * sin(_age * 15.0))
+	_sun.scale = Vector2.ONE * grown * (1.0 - 0.35 * closing) * (1.0 + 0.06 * sin(_age * 15.0))
 	_sun.modulate = Color(1.0, 1.0 - 0.3 * closing, 1.0 - 0.7 * closing, grown)
 	_glow = grown
 	queue_redraw()

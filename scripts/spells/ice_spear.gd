@@ -9,7 +9,6 @@ const FLIGHT := 2.0
 const SLOW_SECONDS := 2.0
 const SHARDS := Color("#b8f0ff")
 const HEAD := 13.0  # how far the point of the shard is from the middle of its frame, in art pixels
-const DROP := 1.0   # how far below the middle of its frame the shard lies
 
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
@@ -19,10 +18,10 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_trail = Fx.trail(Color("#a9dcff"), 36, 0.55, 30.0, Vector2(0, 60), "star_04", 12.0)
 	_trail.material = null
 	add_child(_trail)
-	# The shot itself: pimen's ice shard, its point on the node and its tail streaming behind. Drawn normally rather than as light, so the snow shows up against it.
+	# The shot itself: the ice lance (tools/make_spell_art.py), its point on the node and its tail streaming behind. Drawn normally rather than as light, so the snow shows up against it.
 	var shot := AnimatedSprite2D.new()
-	shot.sprite_frames = PixelFx.square_frames("pimen_ice", 16.0, true)
-	shot.offset = Vector2(-HEAD, -DROP)
+	shot.sprite_frames = PixelFx.square_frames("ice_shard", 16.0, true)
+	shot.offset = Vector2(-HEAD, 0.0)
 	shot.scale = Vector2(1.0, 1.0)
 	shot.play("default")
 	add_child(shot)
@@ -49,7 +48,7 @@ func _hurt_mob(mob: Mob) -> void:
 
 ## Ice shatters into shards.
 func _impact_effect() -> void:
-	PixelFx.play_square(get_parent(), global_position, "pimen_ice_hit", 18.0, 1.0, aim.angle())
+	PixelFx.play_square(get_parent(), global_position, "ice_shard_hit", 18.0, 1.0, aim.angle())
 	Shatter.spawn(get_parent(), global_position, SHARDS)
 	Sfx.cue("Frostbolt", "shatter", global_position)
 	Elements.splash(get_tree(), global_position, 50.0)

@@ -2,7 +2,10 @@
 the first three to fall set beside the last three. One match is a set of files (its worlds); give the folders that hold them.
 
     python -I tools/who_wins.py DIR [DIR ...]"""
-import collections, glob, math, os, re, statistics, sys
+import collections, math, os, re, statistics, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 _LAST = {}
 
@@ -22,34 +25,28 @@ def main():
     rows = []
     for a in sys.argv[1:]:
         by_match = collections.defaultdict(list)
-        for f in glob.glob(os.path.join(a, "**", "match_*.log"), recursive=True):
-            m = re.sub(r"_w\d+\.log$", "", f)
+        for f in log_reader.find(a, "match_*", recursive=True):
+            m = re.sub(r"_w\d+$", "", log_reader.stem(f))
             by_match[m].append(f)
         for m, files in by_match.items():
             offset, stat, fell = 0.0, collections.defaultdict(lambda: collections.Counter()), {}
-            for f in sorted(files, key=lambda x: int(re.search(r"_w(\d+)\.log$", x).group(1))):
+            for f in sorted(files, key=lambda x: int(re.search(r"_w(\d+)$", log_reader.stem(x)).group(1))):
                 wz = collections.defaultdict(list)
                 end = 0.0
-                for line in open(f, encoding="utf-8", errors="ignore"):
-                    p = line.split()
-                    if len(p) < 3:
-                        continue
-                    try:
-                        t = float(p[0])
-                    except ValueError:
-                        continue
+                for r in log_reader.read(f):
+                    t, k = r["t"], r["type"]
                     end = max(end, t)
-                    if p[1] == "WZ" and len(p) >= 19 and _thin(p[2], t):
-                        if p[15] != "death":
-                            wz[round(t, 1)].append((p[2], float(p[6]), float(p[7]), float(p[8]), float(p[9]), float(p[12]), float(p[13]), p[3]))
-                    elif p[1] == "HIT" and len(p) >= 7:
-                        stat[p[2]]["taken"] += float(p[5])
-                        if p[3] != "-":
-                            stat[p[3]]["dealt"] += float(p[5])
-                    elif p[1] == "CAST":
-                        stat[p[2]]["casts"] += 1
-                    elif p[1] == "FALL":
-                        fell[p[2]] = offset + t
+                    if k == "wizard" and _thin(r["id"], t):
+                        if r["anim"] != "death":
+                            wz[round(t, 1)].append((r["id"], r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"]))
+                    elif k == "hit":
+                        stat[r["victim"]]["taken"] += r["amount"]
+                        if r["by"] is not None:
+                            stat[r["by"]]["dealt"] += r["amount"]
+                    elif k == "cast":
+                        stat[r["id"]]["casts"] += 1
+                    elif k == "fall":
+                        fell[r["id"]] = offset + t
                 for t, ws in wz.items():
                     for i, r in enumerate(ws):
                         s = stat[r[0]]

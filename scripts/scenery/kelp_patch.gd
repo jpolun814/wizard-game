@@ -6,8 +6,7 @@ extends Node2D
 ## does the same for them: a wizard in the kelp is not made out from far off. It slows whoever wades through it, as the Mudslide does.
 ## The strands are the jungle's hanging vine turned the right way up and dyed; the world's own colors do the rest.
 
-const VINE := preload("res://art/props/jungle_vine.png")
-const SIZE := 2                # whole-number scales only: a strand is this many times the picture
+const VINE := preload("res://art/props/kelp.png")
 const SEEN_FROM := 260.0       # a wizard among the kelp is made out from this far, and not from further
 const SLOW_FOR := 0.35         # seconds of slowness each check gives
 const TINT := Color(0.16, 0.42, 0.36, 0.92)
@@ -26,7 +25,7 @@ func _ready() -> void:
 	add_to_group("sight_blockers")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var tall := float(VINE.get_height() * SIZE)
+	var tall := float(VINE.get_height())
 	_area = Rect2(bases[0].x, bases[0].y - tall, 0.0, tall)
 	for base in bases:
 		var strand := Sprite2D.new()
@@ -34,7 +33,6 @@ func _ready() -> void:
 		strand.flip_v = true  # the vine hangs; kelp stands
 		strand.centered = false
 		strand.offset = Vector2(-VINE.get_width() * 0.5, -VINE.get_height())
-		strand.scale = Vector2(SIZE, SIZE)
 		strand.position = base - global_position
 		strand.modulate = TINT.lerp(Color(0.08, 0.3, 0.3, 0.92), rng.randf())
 		_phases.append(rng.randf() * TAU)

@@ -16,9 +16,7 @@ const MIN_REACH := 110.0
 const MAX_REACH := 230.0
 const PUFF_SPEED := 430.0
 const PUFF_RATE := 28.0    # flame puffs per second
-const FLAME_TAIL := 33.5   # the row of its frame the tail of the flame is on: this is the row that sits in the mouth
-const FLAME_LENGTH := 40.0 # how long pimen's flame is in its 48 px frame, tail to head
-const HIT_SCALE := 2.0     # the splash where the flame lands is drawn at twice its size
+const FLAME_LENGTH := 40.0 # the flame is drawn for several sizes (art/fx/fire_jet_<size>), each this many pixels long for each step of size
 const HIT_GAP := 0.25      # the least time between one splash on a wall and the next
 const DRAG := 1.2          # puffs slow as they spread out
 
@@ -145,7 +143,7 @@ func _move_puffs(delta: float) -> void:
 			puff["stopped"] = true
 			if _age - _splashed >= HIT_GAP:
 				_splashed = _age
-				PixelFx.play_square(self, puff["pos"], "pimen_breath_hit", 16.0, HIT_SCALE, hit["normal"].angle())  # it splashes on the wall
+				PixelFx.play_square(self, puff["pos"], "fire_jet_hit", 16.0, 1.0, hit["normal"].angle())  # it splashes on the wall
 			puff["age"] = maxf(puff["age"], puff["life"] * 0.6)  # flame splashed on a wall dies quickly
 	_puffs = _puffs.filter(func(puff: Dictionary) -> bool: return puff["age"] < puff["life"])
 
@@ -164,7 +162,7 @@ func _burn() -> void:
 		for puff in _puffs:
 			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
 				SpellTargets.hurt(body, DAMAGE, "Fire", false, false, self)
-				PixelFx.play_square(self, middle, "pimen_breath_hit", 16.0, HIT_SCALE, _direction().angle())  # and the flame lashes the one it burns
+				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())  # and the flame lashes the one it burns
 				break
 
 
@@ -182,20 +180,19 @@ func danger_at(point: Vector2) -> bool:
 func _draw() -> void:
 	# One flame, from the mouth the way the breath goes: it takes light, burns steadily while the breath pours, and dies out when it stops.
 	if not _puffs.is_empty():
-		var flames := PixelFx.square_frames("pimen_breath")
+		var flames := PixelFx.square_frames("fire_jet_%d" % _flame_size())
 		var frame := flames.get_frame_texture("default", _flame_frame(flames.get_frame_count("default")))
 		var heading := _direction()
-		var size := _flame_scale()
-		draw_set_transform(_mouth, heading.angle(), Vector2(size, size if heading.x >= 0.0 else -size))
-		draw_texture(frame, Vector2(-1.0, -FLAME_TAIL))  # its tail is 1 px in from the left of the frame
+		draw_set_transform(_mouth, heading.angle(), Vector2(1.0, 1.0 if heading.x >= 0.0 else -1.0))
+		draw_texture(frame, Vector2(-1.0, -frame.get_height() * 0.5))  # its tail is 1 px in from the left of the frame, halfway down
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _age < LIFE and _caster_alive():
 		Fx.draw_glow(self, _mouth, 12.0, Color(1.0, 0.8, 0.35, 0.8))
 
 
-## How big the flame is drawn: a whole number of times its size, the one that comes nearest to the reach of the breath.
-func _flame_scale() -> float:
-	return clampf(roundf(reach / FLAME_LENGTH), 3.0, 6.0)
+## Which size of flame is drawn: the one that comes nearest to the reach of the breath.
+func _flame_size() -> int:
+	return clampi(roundi(reach / FLAME_LENGTH), 3, 6)
 
 
 ## Which frame of the flame to show: the first two as it takes light, four that go round while it pours, and the rest as it dies out.

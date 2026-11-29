@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="icicles" Subject="1" Speed="natural" Number="17" NumPts="34" Millseconds="534" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:23:05" Spell="Icicles" Buttons="2" Zoom="1.5">
+  <Point X="755" Y="123" T="133459" />
+  <Point X="755" Y="123" T="133460" />
+  <Point X="767" Y="180" T="133479" />
+  <Point X="780" Y="229" T="133492" />
+  <Point X="797" Y="285" T="133509" />
+  <Point X="817" Y="350" T="133526" />
+  <Point X="850" Y="445" T="133542" />
+  <Point X="873" Y="492" T="133559" />
+  <Point X="895" Y="517" T="133576" />
+  <Point X="909" Y="521" T="133593" />
+  <Point X="919" Y="516" T="133610" />
+  <Point X="939" Y="482" T="133626" />
+  <Point X="952" Y="444" T="133643" />
+  <Point X="965" Y="392" T="133659" />
+  <Point X="975" Y="338" T="133676" />
+  <Point X="988" Y="273" T="133693" />
+  <Point X="996" Y="253" T="133709" />
+  <Point X="1005" Y="250" T="133726" />
+  <Point X="1014" Y="262" T="133743" />
+  <Point X="1024" Y="298" T="133760" />
+  <Point X="1038" Y="392" T="133776" />
+  <Point X="1044" Y="464" T="133793" />
+  <Point X="1054" Y="512" T="133809" />
+  <Point X="1067" Y="530" T="133827" />
+  <Point X="1083" Y="527" T="133843" />
+  <Point X="1099" Y="509" T="133860" />
+  <Point X="1121" Y="475" T="133876" />
+  <Point X="1149" Y="417" T="133893" />
+  <Point X="1169" Y="356" T="133910" />
+  <Point X="1185" Y="268" T="133926" />
+  <Point X="1191" Y="219" T="133943" />
+  <Point X="1198" Y="181" T="133960" />
+  <Point X="1202" Y="156" T="133977" />
+  <Point X="1205" Y="140" T="133993" />
+</Gesture>

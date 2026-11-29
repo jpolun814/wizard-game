@@ -58,7 +58,7 @@ func tick(delta: float) -> void:
 		_on_drawn.call(stroke)
 
 
-## The stroke is dropped without a word (a wolf, a faint, a death).
+## The stroke is dropped without a word (a bear, a faint, a death).
 func drop() -> void:
 	_time = 0.0
 	_stroke = PackedVector2Array()

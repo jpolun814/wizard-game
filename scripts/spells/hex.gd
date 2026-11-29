@@ -47,7 +47,6 @@ func _ready() -> void:
 	var mark := Sprite2D.new()
 	mark.texture = MARK
 	mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mark.scale = Vector2(2.0, 2.0)
 	mark.visible = not target is Wizard  # a wizard's status bubble already says they are hexed; a creature has none, so it keeps the star
 	add_child(mark)
 	Sfx.cue("Hex", "dark_whoosh", global_position, -6.0)

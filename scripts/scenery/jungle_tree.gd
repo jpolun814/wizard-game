@@ -5,6 +5,7 @@ extends Node2D
 ## through and drop from, and a vine hanging from the high one on the right to climb. Its origin is the foot of the trunk, on the ground.
 
 const PICTURE := preload("res://art/props/great_oak.png")  # 208 x 234; its trunk's base is a little left of the middle
+const BIG := preload("res://art/props/great_oak_big.png")  # the same tree drawn at twice the size, for the larger
 const VINE := preload("res://art/props/jungle_vine.png")
 const TILE := 32
 ## The ledges, as the Great Oak spell's [height above the base, left edge, right edge] at the picture's own size. (Its own list is not used,
@@ -71,19 +72,19 @@ func _ready() -> void:
 	var scale_up := float(size)
 	var way := -1.0 if mirror else 1.0
 	var sprite := Sprite2D.new()
-	sprite.texture = PICTURE
-	sprite.scale = Vector2.ONE * scale_up
+	var picture: Texture2D = BIG if size == 2 else PICTURE
+	sprite.texture = picture
 	sprite.flip_h = mirror
-	sprite.position = Vector2(TRUNK_SHIFT * way, -PICTURE.get_height() * 0.5 + SINK) * scale_up
+	sprite.position = Vector2(TRUNK_SHIFT * way * scale_up, -picture.get_height() * 0.5 + SINK * scale_up)
 	sprite.modulate = Color(1.18, 1.1, 1.12)  # a touch brighter than the trunks painted into the distance, so a tree to climb stands out from them
 	add_child(sprite)
 	if drop > 0.0:  # the lowest strip of the picture, drawn down as far as the ground falls away, so that no flat foot hangs over a slope
 		var strip := Sprite2D.new()
-		strip.texture = PICTURE
+		strip.texture = picture
 		strip.region_enabled = true
-		strip.region_rect = Rect2(0.0, PICTURE.get_height() - 4.0, PICTURE.get_width(), 4.0)
+		strip.region_rect = Rect2(0.0, picture.get_height() - 4.0 * scale_up, picture.get_width(), 4.0 * scale_up)
 		strip.flip_h = mirror
-		strip.scale = Vector2(scale_up, drop / 4.0)
+		strip.scale = Vector2(1.0, drop / (4.0 * scale_up))  # (only stretched down, to reach the ground)
 		strip.position = Vector2(TRUNK_SHIFT * way * scale_up, SINK * scale_up + drop * 0.5)
 		strip.modulate = sprite.modulate
 		add_child(strip)

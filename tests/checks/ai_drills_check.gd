@@ -63,7 +63,7 @@ func _drills() -> Array:
 		["ambush_sneak", "goes unseen toward a rival it knows of, off a way", "ambush", _trial_ambush, 0.5],
 		["decoy_bait", "gives a rival with heavy blows a shadow to throw them at", "decoy", _trial_decoy, 0.5],
 		["shatter_ice", "turns to blows that break the ice, and hit the harder for it, against a rival frozen", "shatter", _trial_ice, 0.02],
-		["wolf_touch", "chooses a quick cheap shot at a werewolf, which one blow undoes", "wolf", _trial_wolf, 0.05],  # (a rise of 0.08: the spells with no figures yet still take their share, which keeps it modest),
+		["bear_touch", "chooses a quick cheap shot at a bear, which one blow undoes", "bear", _trial_bear, 0.05],  # (a rise of 0.08: the spells with no figures yet still take their share, which keeps it modest),
 		["keep_reserve", "keeps its dear spells back when it is running low", "reserve", _trial_reserve, -0.2],
 		["press_recovery", "throws a quick shot at a rival just seen to cast a dear spell", "recover", _trial_recover, 0.02],
 		["burn_thicket", "reaches for fire against a rival standing in thorns", "thicket", _trial_thicket, 0.06],  # (the effect is about 0.18 against 0.08, more than double; 0.1 sat right on it and the drill flipped from run to run)
@@ -227,16 +227,16 @@ func _trial_ice() -> float:
 	return share
 
 
-## The rival is a werewolf: one point of strength, which any blow that lands turns back. Of what the partner chooses to cast, how much is a quick cheap shot.
-func _trial_wolf() -> float:
+## The rival is a bear: one point of strength, which any blow that lands turns back. Of what the partner chooses to cast, how much is a quick cheap shot.
+func _trial_bear() -> float:
 	var s := _reset()
 	var partner: Wizard = s["partner"]
 	partner.global_position = Vector2(ArenaGen.column_x(-24), s["floor"])
 	_lab.player.global_position = Vector2(ArenaGen.column_x(-24) + 260.0, s["floor"])
-	_lab.player.wolf.begin()
+	_lab.player.bear.begin()
 	await _wait(0.3)
 	var share := _share(partner, ["Pebble", "Eldritch Blast", "Jolt", "Frostbolt", "Ignite", "Barbs"])
-	_lab.player.wolf.end()
+	_lab.player.bear.end()
 	return share
 
 

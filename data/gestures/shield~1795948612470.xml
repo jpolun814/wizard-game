@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="shield" Subject="1" Speed="natural" Number="81" NumPts="39" Millseconds="601" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:36:52" Spell="Crimson Veil" Buttons="7" Zoom="1.5">
+  <Point X="924" Y="303" T="207107" />
+  <Point X="924" Y="302" T="207128" />
+  <Point X="924" Y="302" T="207128" />
+  <Point X="924" Y="302" T="207157" />
+  <Point X="924" Y="301" T="207178" />
+  <Point X="925" Y="301" T="207191" />
+  <Point X="942" Y="295" T="207207" />
+  <Point X="970" Y="290" T="207224" />
+  <Point X="1016" Y="284" T="207240" />
+  <Point X="1073" Y="277" T="207257" />
+  <Point X="1172" Y="265" T="207274" />
+  <Point X="1227" Y="260" T="207291" />
+  <Point X="1271" Y="258" T="207307" />
+  <Point X="1292" Y="259" T="207324" />
+  <Point X="1294" Y="260" T="207341" />
+  <Point X="1293" Y="265" T="207357" />
+  <Point X="1289" Y="275" T="207374" />
+  <Point X="1284" Y="292" T="207391" />
+  <Point X="1276" Y="319" T="207408" />
+  <Point X="1260" Y="377" T="207424" />
+  <Point X="1246" Y="420" T="207441" />
+  <Point X="1225" Y="469" T="207457" />
+  <Point X="1196" Y="516" T="207474" />
+  <Point X="1160" Y="559" T="207491" />
+  <Point X="1098" Y="599" T="207507" />
+  <Point X="1055" Y="608" T="207524" />
+  <Point X="1007" Y="602" T="207541" />
+  <Point X="959" Y="582" T="207558" />
+  <Point X="897" Y="532" T="207574" />
+  <Point X="867" Y="487" T="207591" />
+  <Point X="854" Y="442" T="207607" />
+  <Point X="853" Y="397" T="207624" />
+  <Point X="857" Y="375" T="207641" />
+  <Point X="857" Y="375" T="207641" />
+  <Point X="874" Y="318" T="207657" />
+  <Point X="868" Y="336" T="207658" />
+  <Point X="874" Y="318" T="207674" />
+  <Point X="892" Y="252" T="207691" />
+  <Point X="892" Y="247" T="207708" />
+</Gesture>

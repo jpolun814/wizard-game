@@ -11,12 +11,11 @@ const HOLD_SECONDS := 3.0
 const BITES := 3
 const BITE_DAMAGE := 8
 const BITE_GAP := 0.9
-const PLANT := preload("res://art/props/flytrap.png")  # eight frames of 64 px: three of the open mouth swaying, three of the lunge that shuts it, two of it spitting
-const FRAME := 64
-const SIZE := 2.0   # drawn at twice its size, like the other props
+const PLANT := preload("res://art/props/flytrap.png")  # eight frames of 128 px: three of the open mouth swaying, three of the lunge that shuts it, two of it spitting
+const FRAME := 128
 const LURKING := 0.3  # how much of its height shows while it lies in wait: it crouches in the ground, with only a hint of it above
 const LURKING_TINT := Color(0.5, 0.58, 0.46, 0.7)  # and takes on the color of the ground and leaves round it: a careful eye finds it
-const SOIL := 51.0  # the row of a frame the plant's foot stands on
+const SOIL := 102.0  # the row of a frame the plant's foot stands on
 
 var _state := "growing"  # growing, waiting, holding
 var _age := 0.0
@@ -43,10 +42,10 @@ func _ready() -> void:
 	_picture.flip_h = int(global_position.x / 32.0) % 2 == 0  # the art faces left; which way each plant faces comes from where it stands, so it is the same on every machine
 	_facing = 1.0 if _picture.flip_h else -1.0
 	_picture.z_index = 1
-	_picture.scale = Vector2(SIZE, SIZE)
 	_picture.material = ShaderMaterial.new()
 	_picture.material.shader = preload("res://scripts/terrain/flytrap_ground.gdshader")
 	_picture.material.set_shader_parameter("soil_row", SOIL)
+	_picture.material.set_shader_parameter("rows", float(FRAME))
 	_picture.modulate = LURKING_TINT
 	_picture.play("waiting")
 	_picture.speed_scale = 0.0  # it does not sway while it hides
@@ -142,8 +141,8 @@ func _bite() -> void:
 	Fx.burst(get_parent(), global_position + Vector2(0, -20), Color("#c04050"), 8, 90.0, 0.4)
 	Sfx.cue("Flytrap", "chomp", global_position, -4.0)
 	var chomp := create_tween()  # it chews: the head bulges and sinks back
-	chomp.tween_property(_picture, "scale", Vector2(SIZE * 1.18, SIZE * 0.88), 0.1)
-	chomp.tween_property(_picture, "scale", Vector2(SIZE, SIZE), 0.25)
+	chomp.tween_property(_picture, "scale", Vector2(1.18, 0.88), 0.1)
+	chomp.tween_property(_picture, "scale", Vector2.ONE, 0.25)
 
 
 ## It has had its fill: the mouth bursts open and spits whoever is inside out in front of it, and then it withers.

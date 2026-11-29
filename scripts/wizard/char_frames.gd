@@ -2,6 +2,8 @@ class_name CharFrames
 
 ## Builds a character's animations from its frames in art/chars or art/mobs (cut by tools/prepare_gothic_art.py,
 ## named <animation>_<n>.png). Built once per character and shared by everyone using it.
+## A creature drawn for the game comes ready made as <folder>/<folder's name>.res (SpriteFrames, made by tools/make_part_frames.gd), which carries its own
+## speeds and loops.
 
 static var _cache := {}
 
@@ -10,6 +12,10 @@ static var _cache := {}
 ## "first" and "last", to use only some of the frames}.
 static func build(dir: String, animations: Dictionary) -> SpriteFrames:
 	if _cache.has(dir):
+		return _cache[dir]
+	var made := "%s/%s.res" % [dir, dir.get_file()]
+	if ResourceLoader.exists(made):
+		_cache[dir] = load(made)
 		return _cache[dir]
 	var files := Array(ResourceLoader.list_directory(dir))
 	var frames := SpriteFrames.new()

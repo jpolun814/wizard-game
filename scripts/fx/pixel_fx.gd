@@ -1,6 +1,6 @@
 class_name PixelFx
 
-## Pixel-art effect animations from art/fx (one horizontal strip each, cut by tools/prepare_gothic_art.py): a
+## Pixel-art effect animations from art/fx (a sheet each, its frames in rows read left to right, most of them a single row): a
 ## fireball, an ice spear, a lightning strike, a column of fire, explosions and smoke. play() drops a one-off effect
 ## into the world; sprite() makes one to attach to something, such as a projectile.
 
@@ -19,10 +19,11 @@ static func frames(effect: String, fps := 14.0, loop := false, first := 0, last 
 	var out := SpriteFrames.new()
 	out.set_animation_speed("default", fps)
 	out.set_animation_loop("default", loop)
+	var columns := int(strip.get_width() / size.x)
 	for i in range(first, (count - 1 if last < 0 else last) + 1):
 		var frame := AtlasTexture.new()
 		frame.atlas = strip
-		frame.region = Rect2(i * size.x, 0, size.x, size.y)
+		frame.region = Rect2((i % columns) * size.x, floorf(i / float(columns)) * size.y, size.x, size.y)
 		out.add_frame("default", frame)
 	_cache[key] = out
 	return out
@@ -55,7 +56,7 @@ static func play(parent: Node, at: Vector2, effect: String, fps := 16.0, scale :
 	return s
 
 
-## The frames of a strip of square frames (as wide as the strip is tall), such as pimen's fire, built once and shared.
+## The frames of a strip of square frames (as wide as the strip is tall), such as the fire bolt, built once and shared.
 static func square_frames(effect: String, fps := 14.0, loop := false) -> SpriteFrames:
 	var key := "square/%s/%s/%s" % [effect, fps, loop]
 	if _cache.has(key):
@@ -88,6 +89,32 @@ static func play_square(parent: Node, at: Vector2, effect: String, fps := 16.0, 
 	return s
 
 
-## One frame of the pixel fire the flames are cut from, for the embers that fly off fire.
-static func ember() -> Texture2D:
-	return frames("flame").get_frame_texture("default", 20)
+## The heights flames and bolts of lightning are drawn at (tools/make_effect_art.py): the game shows the nearest, not a stretched one.
+const FIRE_HEIGHTS := [32, 40, 48, 56, 64, 80, 96, 112, 124]
+const LIGHTNING_HEIGHTS := [100, 140, 200, 300, 440]
+
+
+static func _nearest(heights: Array, height: float) -> int:
+	var best: int = heights[0]
+	for tall: int in heights:
+		if absf(tall - height) < absf(best - height):
+			best = tall
+	return best
+
+
+## The flame strip nearest a height in pixels; `other` asks for the second shape drawn at that height.
+static func fire_name(height: float, other := false) -> String:
+	return "fire_%d%s" % [_nearest(FIRE_HEIGHTS, height), "_b" if other else ""]
+
+
+## The lightning strip nearest a length in pixels. The bolt starts at the middle of the strip's bottom edge.
+static func lightning_name(length: float) -> String:
+	return "lightning_%d" % _nearest(LIGHTNING_HEIGHTS, length)
+
+
+## Makes a particle trail throw flecks of fire, at the size it threw them before (the particle picture was 64 px across; the fleck is drawn small).
+static func wear_ember(particles: CPUParticles2D) -> void:
+	particles.texture = frames("ember").get_frame_texture("default", 0)
+	var grow: float = 64.0 / PixelArt.FX["ember"]["size"].y
+	particles.scale_amount_min *= grow
+	particles.scale_amount_max *= grow

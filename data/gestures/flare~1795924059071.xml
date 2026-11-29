@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="flare" Subject="1" Speed="natural" Number="14" NumPts="26" Millseconds="400" AppName="wizard-game" AppVer="1" Date="2026-11-28" TimeOfDay="22:47:39" Spell="Flare" Buttons="1" Zoom="1.5">
+  <Point X="1144" Y="128" T="44655" />
+  <Point X="1144" Y="128" T="44655" />
+  <Point X="1139" Y="133" T="44675" />
+  <Point X="1130" Y="143" T="44688" />
+  <Point X="1108" Y="164" T="44705" />
+  <Point X="1078" Y="191" T="44721" />
+  <Point X="1039" Y="225" T="44738" />
+  <Point X="997" Y="266" T="44755" />
+  <Point X="959" Y="311" T="44772" />
+  <Point X="919" Y="383" T="44788" />
+  <Point X="908" Y="435" T="44805" />
+  <Point X="911" Y="485" T="44821" />
+  <Point X="933" Y="524" T="44838" />
+  <Point X="986" Y="552" T="44855" />
+  <Point X="1035" Y="555" T="44872" />
+  <Point X="1077" Y="544" T="44888" />
+  <Point X="1123" Y="518" T="44905" />
+  <Point X="1163" Y="480" T="44922" />
+  <Point X="1204" Y="402" T="44938" />
+  <Point X="1215" Y="342" T="44955" />
+  <Point X="1215" Y="286" T="44972" />
+  <Point X="1205" Y="233" T="44989" />
+  <Point X="1179" Y="169" T="45005" />
+  <Point X="1158" Y="141" T="45022" />
+  <Point X="1150" Y="131" T="45038" />
+  <Point X="1140" Y="123" T="45055" />
+</Gesture>

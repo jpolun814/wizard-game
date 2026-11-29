@@ -31,11 +31,11 @@ func _process(delta: float) -> void:
 	if _crackle <= 0.0:
 		_crackle = lerpf(0.35, 0.06, clampf(_t / (GROW + PULL), 0.0, 1.0)) * Dice.looks.randf_range(0.6, 1.4)
 		var bolt := AnimatedSprite2D.new()
-		bolt.sprite_frames = PixelFx.frames("lightning", 24.0, false)
+		var picture := PixelFx.lightning_name(200.0 * Dice.looks.randf_range(1.0, 2.2))
+		bolt.sprite_frames = PixelFx.frames(picture, 24.0, false)
 		bolt.material = Fx.additive()
 		bolt.modulate = CRACKLE_COLOR
-		bolt.scale = Vector2.ONE * Dice.looks.randf_range(1.0, 2.2)
-		bolt.offset = Vector2(0.0, -100.0)  # the bolt leaves from the portal
+		bolt.offset = Vector2(0.0, -PixelArt.FX[picture]["size"].y * 0.5)  # the bolt leaves from the portal
 		bolt.rotation = Dice.looks.randf() * TAU
 		bolt.z_index = 6
 		bolt.animation_finished.connect(bolt.queue_free)

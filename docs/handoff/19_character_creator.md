@@ -83,7 +83,7 @@ Suggested: copy this file into the game as `docs/handoff/19_character_creator.md
 - **Effects that would run off the frame are not drawn** (rocket boost, beams, the release blast). The game draws the
   spell itself; the frames only carry the body and a muzzle flash at the weapon tip.
 - The extra animations in section 7 were all approved. The owner turned down: sinking, burning, fizzle, a transform into
-  the werewolf, an open-mouth head, and a separate faint (Faint keeps playing `death`; only `wake` is new).
+  the bear, an open-mouth head, and a separate faint (Faint keeps playing `death`; only `wake` is new).
 
 ---
 
@@ -335,7 +335,7 @@ Notes:
 Now: `look == "wizard"` uses `art/chars/wizard`, otherwise `Mob.KINDS[look]`. Add a branch first:
 
 ```gdscript
-if PartsLook.is_parts(look) and not wolf.on:
+if PartsLook.is_parts(look) and not bear.on:
 	_sprite.sprite_frames = PartFrames.body(look)
 	_sprite.scale = Vector2.ONE
 	_sprite.offset = Vector2(0, -PixelArt.CHARACTERS["wizard"]["size"].y * 0.5)
@@ -348,7 +348,7 @@ if PartsLook.is_parts(look) and not wolf.on:
 - **The magic sprite:** add a child `AnimatedSprite2D` (`_magic_sprite`) above `_sprite`, with the same offset and
   `flip_h`, and a `ShaderMaterial` using `magic_ramp.gdshader`. Every frame, in `_animate()`, copy the body's animation and
   frame into it (`_magic_sprite.animation = _sprite.animation; _magic_sprite.frame = _sprite.frame;` and the same
-  `speed_scale`/pause handling, so frozen stays frozen). Hide it for the old looks and the werewolf. Apply the same
+  `speed_scale`/pause handling, so frozen stays frozen). Hide it for the old looks and the bear. Apply the same
   `modulate` (hit flash, blink, Sneak fade) and the `keep` cut (stuck in the ground) as the body, or it will show alone.
 - **Color the magic from the spell (the game's job, at runtime):** the possible magic colors are exactly the game's
   **7 schools**, `SpellData.SCHOOL_COLORS` (Fire, Water, Air, Earth, Flora, Shadow, Blood). The wizard already has
@@ -370,7 +370,7 @@ if PartsLook.is_parts(look) and not wolf.on:
   groups to hue -1 for a parts look (and ignore `palette`). The outfit color comes from the parts.
 - `WizardLook.scale_of()` must return 1.0 for a parts look; `WizardLook.is_look()` must accept a valid parts string
   (this is what `Net.look_of()` and `Net._said_style` use to validate, so network play keeps working).
-- **Werewolf (Wild Shape)** keeps its own art, as now.
+- **Bear (Wild Shape)** keeps its own art, as now.
 
 ### 4.5 Every place that reads a look (all need the parts branch)
 

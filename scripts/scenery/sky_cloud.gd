@@ -11,8 +11,8 @@ extends Node2D
 ## is whoever is under the bolt, which falls out of the cloud at a place the seed and the world's age have picked, as far as a little way outside it.
 ## The flash and a crackle of sparks where the bolt will land show it a moment before, so a person can steer round it.
 
-const NORMAL := [preload("res://art/props/cloud_snow_big.png"), preload("res://art/props/cloud_snow_small_1.png"), preload("res://art/props/cloud_snow_small_2.png")]
-const STORMY := [preload("res://art/props/cloud_storm_big.png"), preload("res://art/props/cloud_storm_small_1.png"), preload("res://art/props/cloud_storm_small_2.png")]
+const NORMAL := [preload("res://art/props/cloud_snow_big_sky.png"), preload("res://art/props/cloud_snow_small_1_sky.png"), preload("res://art/props/cloud_snow_small_2_sky.png")]
+const STORMY := [preload("res://art/props/cloud_storm_big_sky.png"), preload("res://art/props/cloud_storm_small_1_sky.png"), preload("res://art/props/cloud_storm_small_2_sky.png")]
 const SEEN_FROM := 300.0   # a wizard in a cloud is made out from this far, and not from further
 const WARNING := 0.9       # seconds between the flash and the bolt
 const SHOCK := 10          # what everyone inside a thundercloud takes from each bolt
@@ -52,7 +52,6 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	var pictures: Array = STORMY if storm else NORMAL
 	_sprite.texture = pictures[kind]
-	_sprite.scale = Vector2.ONE * (6.0 if kind == 0 else 5.0)  # whole-number scales only
 	_sprite.modulate = Color(0.78, 0.8, 0.86, 0.82) if storm else Color(0.86, 0.9, 1.0, 0.78)  # a little see-through, so a person still sees their wizard in it
 	add_child(_sprite)
 	_fired = _count()
@@ -72,7 +71,7 @@ func _place() -> void:
 
 ## The room the cloud takes up now: a little less than its picture, which has soft edges.
 func region() -> Rect2:
-	var size := _sprite.texture.get_size() * _sprite.scale.x * 0.78
+	var size := _sprite.texture.get_size() * 0.78
 	return Rect2(global_position - size * 0.5, size)
 
 

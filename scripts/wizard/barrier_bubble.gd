@@ -17,9 +17,8 @@ var _sparkles: CPUParticles2D
 func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	position = middle
 	z_index = 2
-	# The bubble itself, drawn twice its size round the wizard's middle.
+	# The bubble itself, round the wizard's middle.
 	_bubble = PixelFx.sprite("shield", 10.0)
-	_bubble.scale = Vector2.ONE * 2.0
 	_bubble.material = Fx.additive()
 	_bubble.visible = false
 	add_child(_bubble)

@@ -26,7 +26,6 @@ func _ready() -> void:
 	var sprite := Sprite2D.new()
 	sprite.texture = SPRITE
 	sprite.flip_v = true  # its point is down, as a stalactite's is
-	sprite.scale = Vector2(2.0, 2.0)
 	sprite.modulate = tint
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)

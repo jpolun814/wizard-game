@@ -38,7 +38,7 @@ func _ready() -> void:
 		local.append(p - global_position)
 	_emitter.emission_shape = CPUParticles2D.EMISSION_SHAPE_POINTS
 	_emitter.emission_points = local
-	_emitter.amount = clampi(int(UnistrokeRecognizer.path_length(line) / 2.0), 40, 220)
+	_emitter.amount = clampi(int(StrokeMeasure.length(line) / 2.0), 40, 220)
 	_emitter.lifetime = 3.0
 	_emitter.direction = Vector2.UP
 	_emitter.spread = 120.0

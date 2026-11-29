@@ -198,7 +198,7 @@ func on_hurt(amount: int) -> void:
 
 ## A Flaming Sphere rolling at it along the ground: a person jumps over it, as over a rolling log, instead of standing in its way or running from it.
 func _hurdle() -> void:
-	if not wizard.is_on_floor() or jump_cooldown > 0.0 or wizard.wolf.on:
+	if not wizard.is_on_floor() or jump_cooldown > 0.0 or wizard.bear.on:
 		return
 	for node in wizard.get_tree().get_nodes_in_group("fires"):
 		if node is FlamingSphere:
@@ -347,7 +347,7 @@ func _with_a_rival(delta: float) -> void:
 		if mend.tend(to_player, sees, fighting):
 			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
 
-	if wizard.wolf.on and fighting:
+	if wizard.bear.on and fighting:
 		combat.wolf(to_player, sees)  # a werewolf has no spells: it runs at the rival and claws
 		return
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<Gesture Name="crescent" Subject="1" Speed="natural" Number="72" NumPts="20" Millseconds="267" AppName="wizard-game" AppVer="1" Date="2026-11-29" TimeOfDay="05:25:14" Spell="Scythe" Buttons="7" Zoom="1.5">
+  <Point X="1239" Y="115" T="262268" />
+  <Point X="1239" Y="115" T="262289" />
+  <Point X="1227" Y="118" T="262305" />
+  <Point X="1219" Y="123" T="262318" />
+  <Point X="1219" Y="123" T="262319" />
+  <Point X="1152" Y="163" T="262339" />
+  <Point X="1132" Y="177" T="262352" />
+  <Point X="1086" Y="215" T="262369" />
+  <Point X="1019" Y="291" T="262385" />
+  <Point X="993" Y="346" T="262402" />
+  <Point X="983" Y="405" T="262418" />
+  <Point X="988" Y="457" T="262435" />
+  <Point X="1031" Y="531" T="262452" />
+  <Point X="1052" Y="552" T="262468" />
+  <Point X="1081" Y="572" T="262485" />
+  <Point X="1081" Y="572" T="262485" />
+  <Point X="1138" Y="600" T="262501" />
+  <Point X="1138" Y="600" T="262502" />
+  <Point X="1235" Y="620" T="262518" />
+  <Point X="1249" Y="620" T="262535" />
+</Gesture>

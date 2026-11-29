@@ -2,20 +2,20 @@ class_name DuelLog
 extends Node
 
 ## Writes down one round of a Duel in detail, so the way a person fights and dodges can be read afterwards and set against the AI's. One file a round, in
-## user://duel_logs/. Lines (each begins with the seconds since the round began):
-##   ROUND n seed level / BOOK who pages     at the start
-##   P who x y vx vy stamina max drawing floor [mx my | brain status]   both wizards, twenty times a second; the person's line ends with the mouse in the world,
-##                                                                     the AI's with what its brain is doing
-##   F owner class x y                       every shot in the world, twenty times a second (owner: person, ai or -)
-##   C who spell                             a spell went off (M person: a stroke that matched nothing)
-##   H who amount from...                    a wizard was hurt, with every shot and spell within reach of it then (class, owner, place from the one hurt)
-##   END winner                              who won the round
+## user://duel_logs/, as a `JsonLog`. Every record has `t` (seconds since the round began) and `type`:
+##   round   round, seed, level;  book  who, pages     at the start
+##   wizard  both wizards, twenty times a second: who x y vx vy stamina max_stamina drawing floor; the person's has the mouse in the world (mouse_x, mouse_y), the
+##           AI's what its brain is doing (status)
+##   shot    every shot in the world, twenty times a second: owner (person, ai or null) class x y
+##   cast    who spell;  misfire  who (a stroke that matched nothing)
+##   hit     who amount, and `near`: every shot and spell within reach then (class, owner, x and y from the one hurt)
+##   end     winner
 
 const GAP := 0.05
 const REACH := 140.0
 static var folder := "user://duel_logs"  # (a check writes its rounds elsewhere, so they are never taken for a person's)
 
-var _file: FileAccess
+var _log: JsonLog
 var _person: Wizard
 var _ai: Wizard
 var _clock := 0.0
@@ -27,36 +27,29 @@ var _flush_in := 1.0
 func begin(arena: Arena, person: Wizard, ai: Wizard, round_number: int, seed_value: int, level: int) -> void:
 	_person = person
 	_ai = ai
-	DirAccess.make_dir_recursive_absolute(folder)
+	JsonLog.pack_leftovers(folder)
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	_file = FileAccess.open("%s/duel_%s_r%d.log" % [folder, stamp, round_number], FileAccess.WRITE)
-	if _file == null:
+	_log = JsonLog.create("%s/duel_%s_r%d" % [folder, stamp, round_number])
+	if _log == null:
 		return
-	_line("ROUND %d %d %d" % [round_number, seed_value, level])
-	_line("BOOK person %s" % _book(person))
-	_line("BOOK ai %s" % _book(ai))
-	arena.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _line("C person %s" % spell.replace(" ", "_")))
-	arena.caster.misfired.connect(func() -> void: _line("M person"))
-	ai.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _line("C ai %s" % spell.replace(" ", "_")))
+	_write("round", {"round": round_number, "seed": seed_value, "level": level})
+	_write("book", {"who": "person", "pages": person.ledger.pages.keys()})
+	_write("book", {"who": "ai", "pages": ai.ledger.pages.keys()})
+	arena.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _write("cast", {"who": "person", "spell": spell}))
+	arena.caster.misfired.connect(func() -> void: _write("misfire", {"who": "person"}))
+	ai.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _write("cast", {"who": "ai", "spell": spell}))
 	person.damaged.connect(_hurt.bind(person))
 	ai.damaged.connect(_hurt.bind(ai))
 
 
-func _book(wizard: Wizard) -> String:
-	var names: Array[String] = []
-	for page: String in wizard.ledger.pages.keys():
-		names.append(page.replace(" ", "_"))
-	return "|".join(names)
-
-
 func _physics_process(delta: float) -> void:
-	if _file == null or _done:
+	if _log == null or _done:
 		return
 	_clock += delta
 	_flush_in -= delta
 	if _flush_in <= 0.0:
 		_flush_in = 1.0
-		_file.flush()  # (so a round cut short, or read while it goes on, is all there)
+		_log.flush()  # (so a round cut short, or read while it goes on, is all there)
 	if _clock < _next:
 		return
 	_next = _clock + GAP
@@ -64,31 +57,32 @@ func _physics_process(delta: float) -> void:
 		var w: Wizard = who[1]
 		if not is_instance_valid(w) or w.dead:
 			continue
-		var tail := ""
+		var fields := {"who": who[0], "x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x), "vy": int(w.velocity.y),
+			"stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "drawing": w.pen.active(), "floor": w.is_on_floor()}
 		if w == _person:
 			var mouse := w.get_global_mouse_position()
-			tail = "%d %d" % [mouse.x, mouse.y]
+			fields["mouse_x"] = int(mouse.x)
+			fields["mouse_y"] = int(mouse.y)
 		elif w.brain != null:
-			tail = str(w.brain.status()).replace(" ", "_")
-		_line("P %s %d %d %d %d %d %d %d %d %s" % [who[0], w.global_position.x, w.global_position.y, w.velocity.x, w.velocity.y, w.stamina, w.max_stamina,
-			1 if w.pen.active() else 0, 1 if w.is_on_floor() else 0, tail])
+			fields["status"] = str(w.brain.status())
+		_write("wizard", fields)
 	for shot in get_tree().get_nodes_in_group("shots"):
 		if shot is Node2D and is_instance_valid(shot):
-			_line("F %s %s %d %d" % [_owner(shot), _class(shot), shot.global_position.x, shot.global_position.y])
+			_write("shot", {"owner": _owner(shot), "class": _class(shot), "x": int(shot.global_position.x), "y": int(shot.global_position.y)})
 
 
 func _hurt(amount: int, victim: Wizard) -> void:
-	var near := PackedStringArray()
+	var near := []
 	for group in ["shots", "danger", "fires", "lasting", "rocks"]:
 		for node in get_tree().get_nodes_in_group(group):
 			if node is Node2D and is_instance_valid(node) and node != victim and node.global_position.distance_to(victim.global_position) < REACH:
-				var entry := "%s:%s@%d,%d" % [_class(node), _owner(node), node.global_position.x - victim.global_position.x, node.global_position.y - victim.global_position.y]
+				var entry := {"class": _class(node), "owner": _owner(node), "x": int(node.global_position.x - victim.global_position.x), "y": int(node.global_position.y - victim.global_position.y)}
 				if not near.has(entry):
 					near.append(entry)
-	_line("H %s %d %s" % ["person" if victim == _person else "ai", amount, " ".join(near) if not near.is_empty() else "-"])
+	_write("hit", {"who": "person" if victim == _person else "ai", "amount": amount, "near": near})
 
 
-func _owner(node: Node) -> String:
+func _owner(node: Node) -> Variant:
 	var by: Variant = node.get("caster")
 	if by == null:
 		by = node.get("_shooter")
@@ -96,7 +90,7 @@ func _owner(node: Node) -> String:
 		return "person"
 	if by == _ai:
 		return "ai"
-	return "-"
+	return null
 
 
 func _class(node: Node) -> String:
@@ -105,22 +99,17 @@ func _class(node: Node) -> String:
 
 
 func finish(winner: String) -> void:
-	if _file == null or _done:
+	if _log == null or _done:
 		return
-	_line("END %s" % winner)
+	_write("end", {"winner": winner})
 	_done = true
-	_file.close()
-	_file = null
+	_log.close()
 
 
 func _exit_tree() -> void:
-	if _file != null and not _done:
-		_line("END left")
-		_done = true
-		_file.close()
-		_file = null
+	finish("left")
 
 
-func _line(text: String) -> void:
-	if _file != null:
-		_file.store_line("%.2f %s" % [_clock, text])
+func _write(type: String, fields := {}) -> void:
+	if _log != null:
+		_log.write(_clock, type, fields)

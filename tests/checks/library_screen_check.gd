@@ -1,6 +1,6 @@
 extends Check
 ## The library screen: its ledger line says what was played and won, every page has a card that stays face down until the page has been found or
-## its spell cast, and choosing a kind of world shows what was done there. It reads a file of its own, never the real library.
+## its spell cast, the credits tome names whoever needs naming and carries the license notices, and choosing a kind of world shows what was done there. It reads a file of its own, never the real library.
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/checks/library_screen_check.tscn
 ## It prints PASS or FAIL for each check and exits with code 1 if any failed.
@@ -52,6 +52,7 @@ func _ready() -> void:
 	screen.call("_show_spread")
 	_verdict(_has_text(screen, "85%"), "and its page shows it as a percentage")
 	_check_titles()
+	await _check_credits(screen)
 	# Choosing a kind of world shows what was done there.
 	screen.open_tome("Fire")
 	_choose(screen, "Castle")
@@ -123,6 +124,40 @@ func _picture(label: String) -> void:
 			await get_tree().process_frame
 			DirAccess.make_dir_recursive_absolute(arg.substr(4))
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [arg.substr(4), label])
+
+
+## The Credits tome: everyone whose work needs naming is on its pages, no page of names runs over its foot, and the license pages carry the notices the game must
+## carry (read from files, which an export can leave out).
+func _check_credits(screen: Node) -> void:
+	screen.open_tome("credits")
+	await get_tree().create_timer(0.6).timeout  # the book falls open
+	var pages: Array = screen.call("_pages_of", "credits")
+	var said := ""
+	var fits := true
+	for spread in ceili(pages.size() / 2.0):
+		screen.set("_spread", spread)
+		screen.call("_show_spread")
+		await get_tree().process_frame  # a wrapped line knows its height once it has been laid out
+		await get_tree().process_frame
+		for area: Control in screen.get("_areas"):
+			for child in area.get_children():
+				if child is VBoxContainer and not child.is_queued_for_deletion():
+					var tall: float = child.get_combined_minimum_size().y
+					if tall > area.size.y - 40.0:
+						fits = false
+						print("  spread %d: %.0f of %.0f" % [spread, tall, area.size.y - 40.0])
+					for part in child.get_children():
+						if part is Label:
+							said += part.text + "\n"
+						elif part is RichTextLabel:
+							said += part.get_parsed_text() + "\n"
+	for needed: String in ["Underwater Fantasy", "CC-BY 3.0", "AbyssOwl", "Francesco Pirrone", "alkakrab", "TomMusic", "NOX SOUND",
+			"Nathan Magrofuoco", "SIL OPEN FONT LICENSE", "Godot Engine", "FreeType", "Redistributions in binary form"]:
+		_verdict(said.contains(needed), "the credits say: " + needed)
+	_verdict(fits, "no page of the credits runs over its foot")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_verdict(presets.count("data/q_license.txt,fonts/*.txt") == presets.count("include_filter="), "every export carries the license files")
+	screen.close_tome()
 
 
 ## The rank rules: a rating from 1 to 9 is a rank, and a match moves the rating by place.

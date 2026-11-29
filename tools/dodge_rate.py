@@ -2,10 +2,13 @@
 
     python -I tools/dodge_rate.py DIR [DIR ...] [--reach 45]
 
-A shot is anything in the logs' OB lines of the "shots" kind (the NEW line says shot). It counts as aimed at a wizard when its path (the logged places, ten a second) came within
+A shot is anything in the logs' `object` records whose `new` record says it is a shot. It counts as aimed at a wizard when its path (the logged places, ten a second) came within
 --reach pixels of that wizard's place (the logged places, two a second, joined by straight lines) and the wizard was not the one who threw it. It struck when a HIT on that wizard from the
 thrower follows within 0.4 s of the closest approach. Reports the rate for each kind of shot, and for the person and the AI separately."""
-import argparse, collections, glob, math, os
+import argparse, collections, math, os, sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader
 
 
 def main():
@@ -15,29 +18,23 @@ def main():
     a = ap.parse_args()
     seen = collections.defaultdict(lambda: [0, 0])   # (kind, class) -> [passed, struck]
     for d in a.dirs:
-        for f in glob.glob(os.path.join(d, "**", "match_*.log"), recursive=True):
+        for f in log_reader.find(d, "match_*", recursive=True):
             wz = collections.defaultdict(list)
             kinds = {}
             shots = collections.defaultdict(list)
             shot_info = {}
             hits = collections.defaultdict(list)
-            for line in open(f, encoding="utf-8", errors="ignore"):
-                p = line.split()
-                if len(p) < 4:
-                    continue
-                try:
-                    t = float(p[0])
-                except ValueError:
-                    continue
-                if p[1] == "WZ" and len(p) >= 19:
-                    wz[p[2]].append((t, float(p[6]), float(p[7] ) - 30.0))
-                    kinds[p[2]] = p[4]
-                elif p[1] == "NEW" and len(p) >= 8 and p[7] == "shot":
-                    shot_info[p[2]] = (p[3], p[4])
-                elif p[1] == "OB" and len(p) >= 7 and p[2] in shot_info:
-                    shots[p[2]].append((t, float(p[5]), float(p[6])))
-                elif p[1] == "HIT" and len(p) >= 7:
-                    hits[p[2]].append((t, p[3]))
+            for r in log_reader.read(f):
+                t, k = r["t"], r["type"]
+                if k == "wizard":
+                    wz[r["id"]].append((t, r["x"], r["y"] - 30.0))
+                    kinds[r["id"]] = r["kind"]
+                elif k == "new" and r["shot"]:
+                    shot_info[r["id"]] = (r["class"], r["owner"])
+                elif k == "object" and r["id"] in shot_info:
+                    shots[r["id"]].append((t, r["x"], r["y"]))
+                elif k == "hit":
+                    hits[r["victim"]].append((t, r["by"]))
 
             def where(i, t):
                 rows = wz[i]
@@ -48,7 +45,7 @@ def main():
                 return None
             for sid, path in shots.items():
                 cls, owner = shot_info[sid]
-                if owner == "-" or len(path) < 2:
+                if owner is None or len(path) < 2:
                     continue
                 for i in wz:
                     if i == owner:

@@ -7,7 +7,7 @@ extends Node2D
 const LAY_EVERY := 26.0   # pixels the cloud moves between one drift and the next
 const NEAR := 1500.0      # a cloud farther than this from a wizard lays no snow: nobody is there to see it, and the ground is not made there yet
 
-const PICTURES := [preload("res://art/props/cloud_snow_big.png"), preload("res://art/props/cloud_snow_small_1.png"), preload("res://art/props/cloud_snow_small_2.png")]
+const PICTURES := [preload("res://art/props/cloud_snow_big_peak.png"), preload("res://art/props/cloud_snow_small_1_peak.png"), preload("res://art/props/cloud_snow_small_2_peak.png")]
 
 var drift := 30.0      # pixels a second, to the right
 var left := 0.0        # where it comes back round to, at the world's edges
@@ -20,16 +20,15 @@ func _ready() -> void:
 	z_index = 5
 	var sprite := Sprite2D.new()
 	sprite.texture = PICTURES[int(absf(position.x)) % PICTURES.size()]
-	sprite.scale = Vector2.ONE * (3.0 if sprite.texture == PICTURES[0] else 4.0)  # whole-number scales only (and no bigger: at six times the flat base of the picture was a hard edge across the screen)
 	sprite.modulate = Color(0.82, 0.88, 1.0, 0.93)
 	add_child(sprite)
-	var half := sprite.texture.get_width() * sprite.scale.x * 0.4
+	var half := sprite.texture.get_width() * 0.4
 	_flakes = CPUParticles2D.new()  # snow falling out of the cloud, slanting with the wind
 	_flakes.amount = 36
 	_flakes.lifetime = 3.0
 	_flakes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_flakes.emission_rect_extents = Vector2(half, 4.0)
-	_flakes.position = Vector2(0.0, sprite.texture.get_height() * sprite.scale.y * 0.3)
+	_flakes.position = Vector2(0.0, sprite.texture.get_height() * 0.3)
 	_flakes.direction = Vector2(0.25, 1.0)
 	_flakes.spread = 12.0
 	_flakes.initial_velocity_min = 50.0

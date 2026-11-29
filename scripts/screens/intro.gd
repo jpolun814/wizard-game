@@ -16,7 +16,7 @@ const PILE_X := -16.0
 const PORTAL_X := -16.0  # the portal is in the ceiling, right over the pile
 const PILE_Y := FLOOR_Y - Podium.TOP_ROWS * float(Podium.TILE)  # the top of the stairs: where the book, the pages and the pedestal are
 const PORTAL_HEIGHT := 260.0  # how far over the top of the stairs
-const PORTAL_SCALE := 1.5  # the ring is drawn at two times its size, so this makes it three: whole pixels
+const PORTAL_SCALE := 1.5  # the ring a half again as large as the ones in play, for the cutscene
 const TORN_SCALE := 2.5    # and torn wide, five
 const PAGES_IN_PILE := 26
 const CRACKLE_COLOR := Color(0.55, 0.25, 1.0)  # the portal's violet
@@ -293,11 +293,11 @@ func _destabilise(delta: float) -> void:
 		return
 	_crackle = lerpf(0.5, 0.12, _unrest) * Dice.looks.randf_range(0.6, 1.4)
 	var bolt := AnimatedSprite2D.new()
-	bolt.sprite_frames = PixelFx.frames("lightning", 24.0, false)
+	var picture := PixelFx.lightning_name(200.0 * Dice.looks.randf_range(0.5, 0.9))
+	bolt.sprite_frames = PixelFx.frames(picture, 24.0, false)
 	bolt.material = Fx.additive()
 	bolt.modulate = CRACKLE_COLOR
-	bolt.scale = Vector2.ONE * Dice.looks.randf_range(0.5, 0.9)
-	bolt.offset = Vector2(0.0, -100.0)  # the bolt leaves from the portal, down into the hall
+	bolt.offset = Vector2(0.0, -PixelArt.FX[picture]["size"].y * 0.5)  # the bolt leaves from the portal, down into the hall
 	bolt.rotation = Dice.looks.randf_range(PI - 1.1, PI + 1.1)
 	bolt.position = _portal.position
 	bolt.z_index = 2

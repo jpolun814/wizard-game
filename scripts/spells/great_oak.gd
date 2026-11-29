@@ -6,7 +6,7 @@ extends FloraSpell
 ## leans first, then falls, and everything under it when it lands is crushed: you, and anyone else.
 
 const SIZE := 2.0  # the oak is this many times the size of its picture
-const TREE := preload("res://art/props/great_oak.png")  # 208 x 234; its trunk's base is a little left of the middle
+const TREE := preload("res://art/props/great_oak_big.png")  # 416 x 468; its trunk's base is a little left of the middle
 const HEALTH := 220.0
 const BURN_DAMAGE := 75.0  # per second, while it burns
 ## The ledges, as [height above the base, left edge, right edge], each one under a branch of the drawing.
@@ -43,9 +43,8 @@ func _ready() -> void:
 	_picture.z_index = -1
 	add_child(_picture)
 	var trunk := Sprite2D.new()
-	var themed := "res://art/props/great_oak_%s.png" % ArenaGen.biome_name_at(global_position.x)  # it grows in the colors of the world it is cast in
+	var themed := "res://art/props/great_oak_big_%s.png" % ArenaGen.biome_name_at(global_position.x)  # it grows in the colors of the world it is cast in
 	trunk.texture = load(themed) if ResourceLoader.exists(themed) else TREE
-	trunk.scale = Vector2.ONE * SIZE
 	trunk.position = Vector2(12.0 * SIZE, -HEIGHT * 0.5)
 	_picture.add_child(trunk)
 	scale = Vector2(1.0, 0.05)

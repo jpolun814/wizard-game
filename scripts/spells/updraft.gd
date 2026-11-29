@@ -19,7 +19,6 @@ func _ready() -> void:
 	z_index = 2
 	for i in STREAKS:
 		var gust := PixelFx.sprite("wind_bolt", 14.0)
-		gust.scale = Vector2.ONE * 2.0
 		gust.rotation = -PI * 0.5  # the wind stands on end
 		gust.frame = i
 		add_child(gust)

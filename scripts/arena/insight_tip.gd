@@ -51,11 +51,8 @@ func update() -> void:
 
 ## A rival wizard's stamina is shown nowhere else, and the spells it has pages for, each in the color of its school.
 func _about_wizard(wizard: Wizard) -> String:
-	var title := HOODED_WIZARD  # the hooded look has no MobKind: only a person wears it, and in a network game another may
+	var title := HOODED_WIZARD  # every wizard is called this, whatever it wears
 	var desc: String = Mob.KINDS["dark_wizard"].desc
-	if Mob.KINDS.has(wizard.look):
-		title = Mob.KINDS[wizard.look].display_name
-		desc = Mob.KINDS[wizard.look].desc
 	var out := "[b]%s[/b]   Stamina %d / %d\n[i]%s[/i]" % [title, wizard.stamina, wizard.max_stamina, desc]
 	var lines := ""
 	for spell_name: String in SpellData.SPELLS:

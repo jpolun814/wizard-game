@@ -6,8 +6,7 @@ extends StaticBody2D
 
 signal shot
 
-const ART := preload("res://art/props/crystal_3.png")
-const SCALE := 2.0  # whole numbers only for pixel art
+const ART := preload("res://art/props/crystal_level.png")
 
 
 func _ready() -> void:
@@ -15,14 +14,13 @@ func _ready() -> void:
 	collision_mask = 0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(ART.get_width(), ART.get_height()) * SCALE
+	rect.size = Vector2(ART.get_width(), ART.get_height())
 	shape.shape = rect
 	shape.position = Vector2(0.0, -rect.size.y * 0.5)
 	add_child(shape)
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = ART
-	sprite.scale = Vector2.ONE * SCALE
 	sprite.offset = Vector2(0.0, -ART.get_height() * 0.5)
 	add_child(sprite)
 

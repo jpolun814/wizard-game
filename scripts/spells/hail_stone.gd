@@ -27,7 +27,6 @@ func _ready() -> void:
 	add_child(holder)
 	var picture := Sprite2D.new()
 	picture.texture = ART
-	picture.scale = Vector2(3.0, 3.0)
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(picture)
 	body_entered.connect(_on_hit)

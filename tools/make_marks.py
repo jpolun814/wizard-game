@@ -46,48 +46,57 @@ def line(points: set, a: tuple, b: tuple) -> None:
             y0 += sy
 
 
+def thick(points: set) -> set:
+    """Each pixel of a line made two wide."""
+    return {(x + dx, y + dy) for x, y in points for dx in (0, 1) for dy in (0, 1)}
+
+
+def ringed(image: Image.Image, color: tuple) -> Image.Image:
+    """A dark pixel on every clear one that touches the picture."""
+    out = image.copy()
+    for x in range(image.width):
+        for y in range(image.height):
+            if image.getpixel((x, y))[3] == 0 and any(0 <= x + i < image.width and 0 <= y + j < image.height and image.getpixel((x + i, y + j))[3]
+                                                      for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out.putpixel((x, y), color)
+    return out
+
+
 def hex_mark() -> Image.Image:
-    """A pentagram in one stroke, the same star the Hex is drawn as: a pale violet line, with a brighter point at each tip."""
-    size = 21
-    center = size // 2
-    tips = [(round(center + 9.5 * math.cos(-math.pi / 2 + math.tau * k / 5)), round(center + 9.5 * math.sin(-math.pi / 2 + math.tau * k / 5))) for k in range(5)]
+    """A pentagram in one stroke, the same star the Hex is drawn as: a violet line lit along its upper side, with a bright spark at each tip."""
+    size = 42
+    center = (size - 1) / 2.0
+    tips = [(round(center + 18 * math.cos(-math.pi / 2 + math.tau * k / 5)), round(center + 18 * math.sin(-math.pi / 2 + math.tau * k / 5))) for k in range(5)]
     pixels = set()
     for step in range(5):
         line(pixels, tips[(step * 2) % 5], tips[((step + 1) * 2) % 5])
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for x, y in thick(pixels):
+        image.putpixel((x, y), hexa("#9a74e0"))
     for x, y in pixels:
-        image.putpixel((x, y), hexa("#c8a8ff"))
+        image.putpixel((x, y), hexa("#d4bcff"))
+    image = ringed(image, hexa("#2c1450"))
     for x, y in tips:
-        image.putpixel((x, y), hexa("#ffffff"))
+        for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            if 0 <= x + i < size and 0 <= y + j < size:
+                image.putpixel((x + i, y + j), hexa("#ffffff" if abs(i) + abs(j) < 2 else "#d4bcff"))
     return image
 
 
 def question_mark() -> Image.Image:
     """A question mark, pale with a dark edge, for the one who has lost their mind: the spell tints it by what they have turned to."""
-    rows = [
-        " wwwww ",
-        "wwwwwww",
-        "ww   ww",
-        "ww   ww",
-        "     ww",
-        "    ww ",
-        "   ww  ",
-        "   ww  ",
-        "       ",
-        "   ww  ",
-        "   ww  ",
-    ]
-    inner = from_rows(rows, {"w": "#ffffff"})
-    image = Image.new("RGBA", (inner.width + 2, inner.height + 2), (0, 0, 0, 0))
-    for y in range(inner.height):
-        for x in range(inner.width):
-            if inner.getpixel((x, y))[3]:
-                for ox in (-1, 0, 1):
-                    for oy in (-1, 0, 1):
-                        if image.getpixel((x + 1 + ox, y + 1 + oy))[3] == 0:
-                            image.putpixel((x + 1 + ox, y + 1 + oy), hexa("#2a1030"))
-    image.paste(inner, (1, 1), inner)
-    return image
+    image = Image.new("RGBA", (18, 26), (0, 0, 0, 0))
+    stroke = [(4, 7), (4, 5), (6, 3), (8, 2), (10, 3), (12, 5), (12, 8), (10, 11), (8, 13), (8, 17)]
+    pixels = set()
+    for p, q in zip(stroke, stroke[1:]):
+        line(pixels, p, q)
+    brush = [(i, j) for i in range(-1, 3) for j in range(-1, 3) if (i, j) not in ((-1, -1), (2, -1), (-1, 2), (2, 2))]
+    for x, y in pixels:
+        for i, j in brush:
+            image.putpixel((x + i, y + j), hexa("#ffffff"))
+    for i, j in brush:
+        image.putpixel((8 + i, 22 + j), hexa("#ffffff"))
+    return ringed(image, hexa("#2a1030"))
 
 
 def moon_beam() -> Image.Image:

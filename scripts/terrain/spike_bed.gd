@@ -8,7 +8,7 @@ const DAMAGE := 30
 const HEIGHT := 36.0     # how high the spikes stand, which is how high you have to jump
 const REMEMBER := 8.0    # seconds they stay in view after the light has gone
 const GAP := 0.8         # seconds before the same body is cut again
-const SPRITES := ["rock_spike_1", "rock_spike_2", "rock_spike_3"]
+const SPRITES := ["rock_spike_bed_1", "rock_spike_bed_2", "rock_spike_bed_3"]
 
 var rock: Texture2D     # the ground's own earth: the spikes are tinted to its colors, whatever world they stand in
 var always_seen := false  # spikes at the bottom of a pit are in plain sight, lit or not
@@ -49,8 +49,7 @@ func _ready() -> void:
 			var row: int = floors[clampi(int((x - box.position.x) / t), 0, floors.size() - 1)]
 			var sprite := Sprite2D.new()
 			sprite.texture = load("res://art/props/%s.png" % SPRITES[rng.randi() % SPRITES.size()])
-			sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 2.0)  # it stands on the floor
-			sprite.scale = Vector2.ONE * 2.6
+			sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 0.8)  # it stands on the floor
 			sprite.flip_h = rng.randf() < 0.5
 			sprite.position = Vector2(x, row * t + SINK)  # its foot is under the ground's own tiles, so it grows out of the rock
 			sprite.modulate = Color(_tint, 0.0)

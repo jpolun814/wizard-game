@@ -13,7 +13,7 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig  # noqa: E402
@@ -50,7 +50,7 @@ class Canvas(rig.Canvas):
 
     def __init__(self):
         super().__init__()
-        self.edge2 = np.zeros((rig.H, rig.W, 3), np.uint8)
+        self.edge2 = np.zeros(self.px.shape[:2] + (3,), np.uint8)
 
     def paint(self, ms, rmp, hi=0.42, lo=-0.2, inner_outline=False, bias=0.0):
         super().paint(ms, rmp, hi=hi, lo=lo, inner_outline=inner_outline, bias=bias)
@@ -83,7 +83,7 @@ class Canvas(rig.Canvas):
 
 def canvas(w, h):
     rig.W, rig.H = w, h
-    rig.yy, rig.xx = np.mgrid[0:h, 0:w]
+    rig.fine(rig.K)
     return Canvas()
 
 
@@ -115,7 +115,7 @@ def curve(p0, p1, p2, n=24):
 def cluster(cv, cx, cy, r, seed, rmp, squash=0.8, lobes=9):
     """A clump of leaves: the union of several ellipses, shaded as ONE mass from its middle (so the lit side is lit all across it)."""
     rng = random.Random(seed)
-    mask = np.zeros((rig.H, rig.W), bool)
+    mask = np.zeros(rig.xx.shape, bool)
     for _ in range(lobes):
         c = (cx + rng.uniform(-r, r) * 0.8, cy + rng.uniform(-r, r) * 0.45)
         m, _ = cv.ellipse(c, r * rng.uniform(0.38, 0.62), r * squash * rng.uniform(0.38, 0.62))
@@ -125,6 +125,23 @@ def cluster(cv, cx, cy, r, seed, rmp, squash=0.8, lobes=9):
     s = ((rig.xx - cx) * rig.LIGHT[0] + (rig.yy - cy) * rig.LIGHT[1]) / r
     s = s + 0.12 * np.sin(rig.xx * 1.7 + seed) * np.sin(rig.yy * 1.9 + seed * 0.7)  # a ragged edge to the light, so it is not a clean gradient
     cv.paint((mask, s), rmp, hi=0.35, lo=-0.15)
+    if rig.K > 1:  # drawn fine: single leaves over the mass, each lit as the mass is where it lies
+        for _ in range(int(r * r * squash * 0.22)):
+            a, d = rng.uniform(0, math.tau), math.sqrt(rng.random()) * 1.04
+            at = (cx + math.cos(a) * r * d, cy + math.sin(a) * r * squash * d)
+            lit = ((at[0] - cx) * rig.LIGHT[0] + (at[1] - cy) * rig.LIGHT[1]) / r + rng.uniform(-0.25, 0.25)
+            tone = 0 if lit > 0.3 else 1 if lit > -0.2 else 2
+            k, turn = rig.K, rng.uniform(-1.2, 1.2)
+            x0, y0 = max(int((at[0] - 3) * k), 0), max(int((at[1] - 3) * k), 0)
+            window = (slice(y0, max(int((at[1] + 4) * k), 0)), slice(x0, max(int((at[0] + 4) * k), 0)))
+            dx, dy = rig.xx[window] - at[0], rig.yy[window] - at[1]
+            cr, sr = math.cos(turn), math.sin(turn)
+            leaf = ((dx * cr + dy * sr) / 1.7) ** 2 + ((-dx * sr + dy * cr) / 0.9) ** 2 <= 1.0
+            under = ((dx - 0.5) / 1.5) ** 2 + ((dy - 0.8) / 0.8) ** 2 <= 1.0
+            px = cv.px[window]
+            px[under & mask[window] & ~leaf, :3] = rmp[3]
+            px[leaf, :3] = rmp[tone]
+            px[leaf, 3] = 255
 
 
 # ------------------------------------------------------------------- the great tree
@@ -158,7 +175,11 @@ def make_tree():
     for name, (bark, moss, far, near) in THEMES.items():
         global BARK, MOSS, LEAF_FAR, LEAF_NEAR
         BARK, MOSS, LEAF_FAR, LEAF_NEAR = dim(bark, 0.85), dim(moss, 0.6), dim(far, 0.85), dim(near, 0.68)
-        draw_tree(os.path.join(ART, "props", "great_oak.png" if name == "jungle" else "great_oak_%s.png" % name))
+        if name == "jungle":
+            draw_tree(os.path.join(ART, "props", "great_oak.png"))
+        rig.fine(2)  # the big tree (the spell, and the larger of the jungle's) is drawn twice as fine, not enlarged
+        draw_tree(os.path.join(ART, "props", "great_oak_big.png" if name == "jungle" else "great_oak_big_%s.png" % name))
+        rig.K = 1
 
 
 def draw_tree(out_path):
@@ -186,6 +207,11 @@ def draw_tree(out_path):
         x = c + rng.uniform(-11, 11)
         m, _ = cv.capsule((x, y), (x + rng.uniform(-1, 1), y + rng.randint(5, 14)), 0.55)
         cv.px[m & (cv.px[..., 3] > 0), :3] = BARK[2]
+    for _ in range(260 if rig.K > 1 else 0):  # drawn fine: the small cracks and ridges of the bark between the furrows
+        y = rng.uniform(14, GROUND - 20)
+        x = FOOT + 6 * math.sin(y / 31.0) + rng.uniform(-13, 13)
+        m, _ = cv.capsule((x, y), (x + rng.uniform(-0.6, 0.6), y + rng.uniform(1.5, 5)), 0.3)
+        cv.px[m & (cv.px[..., 3] > 0), :3] = BARK[0 if rng.random() < 0.3 else 2]
     for ky, kr in ((170, 5.0), (60, 4.0), (126, 3.4)):  # knot holes in the trunk, dark and deep
         kx = FOOT + 6 * math.sin(ky / 31.0) + (3 if ky == 60 else -2)
         cv.paint(cv.ellipse((kx, ky), kr * 0.8, kr * 1.3), ramp("#241830", "#120a1c", "#0a0612", "#06030a"), hi=0.9, lo=0.5)
@@ -259,6 +285,11 @@ def make_vines():
     cv = canvas(21, 110)
     vine_strands(cv, 21, 110, 2, 3)
     cv.save(os.path.join(ART, "props", "jungle_vine.png"))
+    rig.fine(2)  # kelp is the same plant, twice as large: 42 x 220
+    cv = canvas(21, 110)
+    vine_strands(cv, 21, 110, 2, 3)
+    cv.save(os.path.join(ART, "props", "kelp.png"))
+    rig.K = 1
     cv = canvas(21, 55)
     vine_strands(cv, 21, 55, 1, 5)
     cv.px = np.ascontiguousarray(np.rot90(cv.px, -1)) if False else cv.px
@@ -290,16 +321,18 @@ def make_piranha():
 # ------------------------------------------------------------------- the flytrap
 def speckle(cv, mask, rmp, seed, every=6):
     """Pixel texture, so a surface is not a smooth gradient: a hashed scatter of the light and dark tones."""
-    h = ((rig.xx * 73856093) ^ (rig.yy * 19349663) ^ seed) % every
+    row, col = np.indices(mask.shape)
+    h = ((col * 73856093) ^ (row * 19349663) ^ seed) % every
     solid = mask & (cv.px[..., 3] > 0)
     cv.px[solid & (h == 0), :3] = rmp[0]
     cv.px[solid & (h == 1), :3] = rmp[2]
 
 
 def make_flytrap():
-    """Six 64 px frames side by side: three waiting (the jaws wide, the head swaying), three lunging (closing). The art faces left.
+    """Eight 128 px frames side by side (a design of 64 units, two pixels to each): three waiting (the jaws wide, the head swaying), three lunging (closing). The art faces left.
     Hard-edged and textured: veined red insides, speckled green skin, bright rims and crisp teeth."""
-    sheet = Image.new("RGBA", (512, 64), (0, 0, 0, 0))
+    rig.fine(2)
+    sheet = Image.new("RGBA", (1024, 128), (0, 0, 0, 0))
     opens = [62, 70, 58, 34, 10, 2, 84, 96]  # the last two: spitting, the jaws thrown wide
     sways = [0, 2, -1, -3, -2, 0, 3, 5]
     for k in range(8):
@@ -347,8 +380,9 @@ def make_flytrap():
             cv.paint(cv.capsule((head[0] - 5, head[1] - 4), (head[0] - 5, head[1] + 4), 0.6), ramp("#d8f89c", "#9ad060", "#5a9a3c", "#2a5a20"), inner_outline=False)
         tmp = os.path.join(os.environ.get("TEMP", "."), "_ft%d.png" % k)
         cv.save(tmp)
-        sheet.alpha_composite(Image.open(tmp), (k * 64, 0))
+        sheet.alpha_composite(Image.open(tmp), (k * 128, 0))
     sheet.save(os.path.join(ART, "props", "flytrap.png"))
+    rig.K = 1
 
 
 # ------------------------------------------------------------------- the bramble
@@ -597,40 +631,72 @@ def make_quicksand():
 
 
 def make_spikes():
-    """Three rock spikes, grey so the game can tint them to the ground rock: faceted, a lit left face and a shaded right, flecked."""
-    for n, (w, h, peaks) in enumerate(((16, 16, [(8, 0)]), (14, 12, [(5, 1), (10, 4)]), (16, 16, [(5, 3), (11, 0)])), start=1):
-        cv = canvas(w, h)
-        for px_, py_ in peaks:
-            cv.paint(cv.poly([(max(px_ - 6, 0), h), (px_, py_), (min(px_ + 6, w - 1), h)]), ROCK, hi=0.2, lo=-0.1)
-            cv.paint(cv.poly([(px_, py_), (min(px_ + 6, w - 1), h), (px_ + 1, h)]), ROCK, hi=5.0, lo=4.0)
-        m = cv.px[..., 3] > 0
-        for y in range(h):
-            for x in range(w):
-                if m[y, x] and (x * 5 + y * 3) % 9 == 0:
-                    cv.px[y, x, :3] = ROCK[3]
-        cv.save(os.path.join(ART, "props", "rock_spike_%d.png" % n))
+    """Three rock spikes, grey so the game can tint them to the ground rock: faceted, a lit left face and a shaded right, ridged and flecked. Two sizes,
+    each as the game shows it: 32 px for the stalactites of the caves, 42 px for the beds of spikes."""
+    shapes = ((16, 16, [(8, 0)]), (14, 12, [(5, 1), (10, 4)]), (16, 16, [(5, 3), (11, 0)]))
+    for tag, k in (("", 2.0), ("bed_", 2.625)):
+        for n, (w0, h0, peaks) in enumerate(shapes, start=1):
+            w, h = round(w0 * k), round(h0 * k)
+            rng = random.Random(n * 7 + int(k * 10))
+            cv = canvas(w, h)
+            for px0, py0 in peaks:
+                tip = (px0 * k, py0 * k)
+                left, right = max((px0 - 6) * k, 0), min((px0 + 6) * k, w - 1)
+                at = lambda t, x: (tip[0] + (x - tip[0]) * t, tip[1] + (h - tip[1]) * t)  # a point t of the way down the edge to x
+                cv.paint(cv.poly([(left, h), at(0.62, left - 0.5), at(0.5, left + 2.0), tip, at(0.4, right - 1.0), at(0.55, right + 0.5), (right, h)]), ROCK, hi=0.2, lo=-0.1)
+                cv.paint(cv.poly([tip, at(0.4, right - 1.0), at(0.55, right + 0.5), (right, h), (tip[0] + k, h), (tip[0] + k * 0.4, tip[1] + (h - tip[1]) * 0.5)]), ROCK, hi=5.0, lo=4.0)
+                ridge = [tip, (tip[0] - k * 0.8, tip[1] + (h - tip[1]) * 0.45), (tip[0] - k * 2.0, h)]
+                for a, b in zip(ridge, ridge[1:]):  # the edge between two lit faces
+                    m, _ = cv.capsule(a, b, 0.55)
+                    cv.px[m & (cv.px[..., 3] > 0), :3] = ROCK[0]
+                for _ in range(6):  # cracks
+                    y = rng.uniform(tip[1] + (h - tip[1]) * 0.3, h - 2)
+                    x = tip[0] + rng.uniform(-0.6, 0.6) * (y - tip[1]) * 0.55
+                    m, _ = cv.capsule((x, y), (x + rng.uniform(-4, 4), y + rng.uniform(0, 3)), 0.75)
+                    cv.px[m & (cv.px[..., 3] > 0), :3] = ROCK[2]
+            m = cv.px[..., 3] > 0
+            for y in range(h):
+                for x in range(w):
+                    if m[y, x] and (x * 13 + y * 7) % 23 == 0:
+                        cv.px[y, x, :3] = ROCK[3]
+                    elif m[y, x] and (x * 7 + y * 11) % 29 == 0:
+                        cv.px[y, x, :3] = ROCK[0]
+            cv.save(os.path.join(ART, "props", "rock_spike_%s%d.png" % (tag, n)))
 
 
 def make_door():
-    """32 x 48: a crypt door: a pointed arch of stone around dark planks, iron straps with studs, a ring handle."""
-    cv = canvas(32, 48)
-    full = cv.poly([(0, 0), (32, 0), (32, 48), (0, 48)])[1]
-    arch = np.zeros((48, 32), bool)
-    inner = np.zeros((48, 32), bool)
-    for y in range(48):
-        for x in range(32):
-            arch[y, x] = y > 12 or ((x - 16) / 16.0) ** 2 + ((y - 12) / 13.0) ** 2 <= 1.0
-            inner[y, x] = 3 <= y and 4 <= x < 28 and (y > 14 or ((x - 16) / 12.0) ** 2 + ((y - 14) / 11.0) ** 2 <= 1.0)
+    """64 x 96, one art pixel to one world pixel: a crypt door: a pointed arch of cut stones around dark planks, iron straps with studs, a ring."""
+    cv = canvas(64, 96)
+    xx, yy = rig.xx, rig.yy
+    full = cv.poly([(0, 0), (64, 0), (64, 96), (0, 96)])[1]
+    arch = (yy > 24) | (((xx - 32) / 32.0) ** 2 + ((yy - 24) / 26.0) ** 2 <= 1.0)
+    inner = (yy >= 6) & (xx >= 8) & (xx < 56) & ((yy > 28) | (((xx - 32) / 24.0) ** 2 + ((yy - 28) / 22.0) ** 2 <= 1.0))
     cv.paint((arch, full), NIGHT, hi=0.3, lo=-0.2)
+    for y in range(30, 96, 16):  # the joints between the stones of the jambs
+        cv.px[y, 0:8, :3] = NIGHT[3]
+        cv.px[y, 56:64, :3] = NIGHT[3]
+        cv.px[y + 1, 1:7, :3] = NIGHT[0]
+        cv.px[y + 1, 57:63, :3] = NIGHT[0]
+    for a in range(200, 345, 24):  # and between those of the arch
+        for r in range(20, 36):
+            x, y = int(32 + math.cos(math.radians(a)) * r), int(28 + math.sin(math.radians(a)) * r * 0.94)
+            if 0 <= x < 64 and 0 <= y < 96 and arch[y, x] and not inner[y, x]:
+                cv.px[y, x, :3] = NIGHT[3]
     cv.paint((inner, full), WOOD, hi=0.25, lo=-0.3)
-    for x in (10, 16, 22):
-        cv.px[8:48, x, :3] = WOOD[3]
-    for y in (14, 26, 38):
-        cv.paint(cv.poly([(4, y), (28, y), (28, y + 3), (4, y + 3)]), IRONP, hi=0.4, lo=-0.1)
-        for x in (7, 13, 19, 25):
-            cv.px[y + 1, x, :3] = IRONP[0]
-    cv.paint(cv.ellipse((21, 30), 3.0, 3.0), IRONP, hi=0.4, lo=-0.1)
-    cv.paint(cv.ellipse((21, 30), 1.4, 1.4), WOOD, hi=2, lo=2)
+    rng = np.random.RandomState(4)
+    for x in (8, 20, 32, 44):  # four planks, each with its grain
+        cv.px[inner & (xx == x), :3] = WOOD[3]
+        cv.px[inner & (xx == x + 1), :3] = WOOD[0]
+        for _ in range(9):
+            gx, gy, long = x + int(rng.randint(3, 11)), int(rng.randint(10, 90)), int(rng.randint(4, 11))
+            cv.px[inner & (xx == gx) & (yy >= gy) & (yy < gy + long), :3] = WOOD[2]
+    for y in (28, 52, 76):  # iron straps, hinged at the left, tapering to a point
+        cv.paint(cv.poly([(8, y), (48, y), (54, y + 3), (48, y + 6), (8, y + 6)]), IRONP, hi=0.4, lo=-0.1)
+        for x in (12, 22, 32, 42):
+            cv.paint(cv.ellipse((x, y + 3), 1.6, 1.6), IRONP, hi=-0.2, lo=-0.6)
+    cv.paint(cv.ellipse((43, 64), 6.0, 6.0), IRONP, hi=0.4, lo=-0.1)
+    cv.paint((cv.ellipse((43, 64), 3.4, 3.4)[0], full), WOOD, hi=2, lo=2)
+    cv.paint(cv.ellipse((43, 58), 2.5, 2.5), IRONP, hi=0.2, lo=-0.3)
     cv.save(os.path.join(ART, "props", "door.png"))
 
 
@@ -799,27 +865,96 @@ def make_wreck_backdrops():
     mid.save(os.path.join(ART, "backgrounds", "ocean", "wrecks_mid.png"))
 
 
+def value_noise(w, h, cell, rng):
+    """Smooth noise from 0 to 1: random values on a grid `cell` pixels apart, eased between."""
+    grid = np.array([[rng.random() for _ in range(int(w / cell) + 3)] for _ in range(int(h / cell) + 3)])
+    y, x = np.mgrid[0:h, 0:w] / cell
+    x0, y0 = x.astype(int), y.astype(int)
+    fx, fy = x - x0, y - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    top = grid[y0, x0] * (1 - fx) + grid[y0, x0 + 1] * fx
+    low = grid[y0 + 1, x0] * (1 - fx) + grid[y0 + 1, x0 + 1] * fx
+    return top * (1 - fy) + low * fy
+
+
+def fbm(w, h, cell, rng, octaves=4):
+    """Fractal noise (octaves of value noise, each twice as fine and half as strong), about -0.5 to 0.5."""
+    total, norm, gain = np.zeros((h, w)), 0.0, 1.0
+    for _ in range(octaves):
+        total += value_noise(w, h, max(cell, 1.5), rng) * gain
+        norm += gain
+        cell, gain = cell * 0.5, gain * 0.5
+    return total / norm - 0.5
+
+
 def make_clouds():
-    """The six clouds: heavy, brooding masses lit from the upper left, with a flat dark underside and ragged lobes. The snow clouds are cold grey-blue, the storm clouds bruised violet-black. Sizes as before."""
+    """The clouds: heavy, brooding masses lit from the upper left, with a flat dark underside and ragged lobes. The snow clouds are cold grey-blue, the storm
+    clouds bruised violet-black. Each is drawn at every size the game shows it: as it is (a Blizzard, a Hailstorm), "_peak" (the snow clouds of the mountains) and
+    "_sky" (the open sky), three or four and five or six times as large, with detail at that size, not enlarged. A cloud is a heap of round puffs whose
+    edge and surface are broken up by fractal noise; the light is laid in four tones with an ordered (Bayer) dither between them."""
     snow = ramp("#b4bed4", "#8590ac", "#566080", "#2c3450")
     storm = ramp("#6c6088", "#4a4066", "#2e2646", "#140e24")
-    specs = [("big", 86, 47, 7, 5), ("small_1", 37, 30, 4, 3), ("small_2", 37, 20, 4, 2)]
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32.0
+    specs = [("big", 86, 47, 5, 1, 3, 6), ("small_1", 37, 30, 3, 2, 4, 5), ("small_2", 37, 20, 2, 3, 4, 5)]
     for kind, rmp in (("snow", snow), ("storm", storm)):
-        for tag, w, h, n, seed in specs:
-            cv = canvas(w, h)
-            rng = random.Random(seed * 11 + (3 if kind == "storm" else 0))
-            floor_y = h - 4 if tag != "small_1" else h - 11
-            parts = [(w * 0.5, floor_y - h * 0.3, w * 0.34), (w * 0.27, floor_y - h * 0.2, w * 0.2), (w * 0.73, floor_y - h * 0.22, w * 0.21)]
-            if tag == "big":
-                parts += [(w * 0.4, floor_y - h * 0.45, w * 0.2), (w * 0.62, floor_y - h * 0.42, w * 0.17), (w * 0.12, floor_y - h * 0.1, w * 0.12), (w * 0.88, floor_y - h * 0.1, w * 0.12)]
-            for i, (cx, cy, r) in enumerate(parts):
-                cluster(cv, cx, cy, r, seed * 7 + i, rmp, squash=0.7, lobes=8)
-            under = (rig.yy > floor_y)
-            cv.px[under, 3] = 0  # a flat belly under the cloud
-            if tag == "small_1":  # a ragged fall of snow or rain under the cloud's belly
-                for x in range(int(w * 0.3), int(w * 0.72), 3):
-                    cv.px[floor_y + 1:floor_y + 1 + 4 + (x * 7) % 7, x, :] = list(rmp[2]) + [200]
-            cv.save(os.path.join(ART, "props", "cloud_%s_%s.png" % (kind, tag)))
+        for tag, w0, h0, seed, order, peak, sky in specs:
+            sizes = [("", 1), ("_sky", sky)] + ([("_peak", peak)] if kind == "snow" else [])
+            for suffix, k in sizes:
+                w, h = w0 * k, h0 * k
+                rng = random.Random(seed * 11 + (3 if kind == "storm" else 0))
+                floor_y = h - 4 * k if tag != "small_1" else h - 11 * k
+                yy, xx = np.mgrid[0:h, 0:w].astype(float)
+                tall = floor_y  # the room above the belly
+                parts = [(0.5, 0.42, 0.25), (0.28, 0.3, 0.19), (0.72, 0.32, 0.2)]  # across, up from the belly (of the room), radius (of the width)
+                if tag == "big":
+                    parts += [(0.41, 0.58, 0.16), (0.62, 0.55, 0.15), (0.14, 0.14, 0.12), (0.86, 0.15, 0.12)]
+                puffs = [(w * px, floor_y - tall * up, min(w * r, floor_y - tall * up - 1.0)) for px, up, r in parts]
+                for cx, cy, r in list(puffs):  # lesser puffs round the upper side of each great one
+                    for j in range(7):
+                        a = -math.pi * (0.05 + 0.9 * (j + rng.random()) / 7.0)
+                        small = r * rng.uniform(0.28, 0.45)
+                        puffs.append((cx + math.cos(a) * r * 0.82, cy + math.sin(a) * r * 0.72, small))
+                wobble_x = fbm(w, h, max(w / 9.0, 3.0), rng) * w * 0.07
+                wobble_y = fbm(w, h, max(w / 9.0, 3.0), rng) * w * 0.07
+                dome = np.zeros((h, w))      # how near the surface comes to the eye
+                nx, ny = np.zeros((h, w)), np.zeros((h, w))
+                inside = np.zeros((h, w), bool)
+                for i, (cx, cy, r) in enumerate(puffs):
+                    dx, dy = (xx + wobble_x - cx) / r, (yy + wobble_y - cy) / (r * 0.82)
+                    d2 = dx * dx + dy * dy
+                    z = np.sqrt(np.clip(1.0 - d2, 0.0, 1.0)) * r + (0.0 if i < len(parts) else r * 1.1)
+                    nearer = (d2 < 1.0) & (z > dome)
+                    dome[nearer] = z[nearer]
+                    nx[nearer], ny[nearer] = dx[nearer], dy[nearer]
+                    inside |= d2 < 1.0
+                belly = floor_y + fbm(w, h, max(k * 4.0, 3.0), rng) * k * 3.0
+                inside &= yy <= belly
+                # the surface smoothed where puff meets puff, so that no hard seam runs between them
+                soft = np.array(Image.fromarray((dome / max(dome.max(), 1.0) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(w / 70.0, 0.7))), float)
+                gy, gx = (g * dome.max() / 255.0 for g in np.gradient(soft))
+                length = np.sqrt(gx * gx + gy * gy + 1.0)
+                nx, ny = nx * 0.35 - gx / length * 0.65, ny * 0.35 - gy / length * 0.65
+                light = 0.52 - 0.3 * nx - 0.48 * ny - 0.34 * np.clip((yy - floor_y * 0.45) / (floor_y * 0.55), 0.0, 1.0)
+                light += fbm(w, h, max(w / 14.0, 3.0), rng) * 0.55
+                tone = (1.0 - np.clip(light, 0.0, 0.999)) * 3.0
+                level = np.floor(tone).astype(int)
+                level += (np.clip((tone - level - 0.3) / 0.4, 0.0, 1.0) > np.tile(bayer, (h // 4 + 1, w // 4 + 1))[:h, :w])
+                level = np.clip(level, 0, 3)
+                px = np.zeros((h, w, 4), np.uint8)
+                for n in range(4):
+                    sel = inside & (level == n)
+                    px[sel, :3] = rmp[n]
+                    px[sel, 3] = 255
+                if tag == "small_1":  # a ragged fall of snow or rain under the cloud's belly
+                    step = 3 if k == 1 else 7
+                    for x in range(int(w * 0.3), int(w * 0.72), step):
+                        top = floor_y + 1 - int((k - 1) * 0.8)
+                        long = 4 + (x * 7) % 7 if k == 1 else k * 4 + (x * 7) % (k * 7)
+                        for y in range(top, min(top + long, h - 1)):
+                            at = x if k == 1 else x - (y - top) // 5
+                            if px[y, at, 3] == 0:
+                                px[y, at, :] = list(rmp[2]) + [200]
+                Image.fromarray(px, "RGBA").save(os.path.join(ART, "props", "cloud_%s_%s%s.png" % (kind, tag, suffix)))
 
 
 def make_snail():
