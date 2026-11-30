@@ -213,6 +213,7 @@ var _rock_about := false
 var _firm := Vector2.INF   # where it last stood firmly
 var _firm_for := 0.0
 var casts_made := 0       # the spells this wizard has cast, for the tests that watch a match
+var made := {}            # spell -> the nodes its last cast of it put into the world (some may be gone since)
 var drawn := false  # the portal of a collapsing world is carrying the wizard up: they cast and fight, but cannot walk or fall
 var _art := ""  # the folder of frames it wears now, if it is a bear or a golem
 var pose := WizardPose.new(self)  # which of a wizard made of parts' many animations to play

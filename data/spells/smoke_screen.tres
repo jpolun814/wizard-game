@@ -18,4 +18,4 @@ made_of = Array[String](["cloud"])
 covers = "screen"
 cover_lasts = 11.0
 drawn = {"at": "between", "part": 0.5, "off": Vector2(0, -50), "size": 0.9}
-helps = {"rest": 10.0}
+helps = {"self": true}

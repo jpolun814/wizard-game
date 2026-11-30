@@ -27,4 +27,4 @@ strikes = {
 "throw": 420.0,
 "way": "away"
 }
-helps = {"light": 1.0, "rest": 6.0}
+helps = {"light": 1.0}

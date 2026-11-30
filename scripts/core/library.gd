@@ -41,7 +41,7 @@ static func _counts() -> bool:
 	if dedicated or OS.get_environment("WIZARD_CHECK") != "":  # (the test runner marks every program it starts: a check that moves to the real waiting room or world is still a check)
 		return false
 	var scene := (Engine.get_main_loop() as SceneTree).current_scene
-	return scene != null and not scene.scene_file_path.begins_with("res://tests/") and not scene.scene_file_path.ends_with("tutorial.tscn") and not scene.scene_file_path.ends_with("gauntlet.tscn")  # neither the tutorial nor the gauntlet is a match
+	return scene != null and not scene.scene_file_path.begins_with("res://tests/") and not scene.scene_file_path.ends_with("tutorial.tscn")  # the tutorial is not a match
 
 
 ## Whether this is a match someone is playing, and not one of the tests.

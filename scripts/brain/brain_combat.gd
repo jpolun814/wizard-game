@@ -51,6 +51,7 @@ var last_scores := {}
 func attack(to_player: Vector2, sees: bool) -> bool:
 	var foe: Wizard = brain.opponent
 	if absf(to_player.x) > BrainProfile.knob("range", WizardBrain.ATTACK_RANGE):
+		brain.recharging = _short_for_an_opening(foe, to_player, sees)
 		return false  # too far off to aim at you: it waits for you to come within reach
 	var gap := absf(to_player.x)
 	# Each attack is weighed by what it does, against this rival, here (AttackValue).
@@ -59,6 +60,12 @@ func attack(to_player: Vector2, sees: bool) -> bool:
 	if BrainProfile.off("spamonly"):  # (a test opponent, never a way the game plays: a wizard that throws only the cheap shots, to see how the AI fares against one; tools/ai_ab.py spamonly N)
 		for spell_name in scores.keys():
 			scores[spell_name] = maxf(scores[spell_name], 1.0) if spell_name in ["Barbs", "Frostbolt", "Ignite", "Pebble"] and sees else 0.0
+	var held_back := false  # something is worth casting, and the stamina for it is wanted more, or is not there
+	for spell_name: String in scores.keys():
+		var spell: Spell = SpellData.SPELLS[spell_name]
+		if scores[spell_name] > 0.0 and brain.knows(spell_name) and not spell.pays_max() and (spell.cost > wizard.stamina or value.last_worth[spell_name] <= brain.price.of(spell)):
+			scores[spell_name] = 0.0
+			held_back = true
 	for spell_name in scores.keys():
 		if scores[spell_name] <= 0.0 or not brain.ready_to_cast(spell_name) or not brain.hand.can_draw(spell_name):
 			scores[spell_name] = 0.0
@@ -69,6 +76,7 @@ func attack(to_player: Vector2, sees: bool) -> bool:
 	var shove_odds := minf(brain.skill * 1.3, 1.0) if shove != "" else 0.0
 	last_scores = _odds(scores, shove, shove_odds)
 	var choice := pick(scores)
+	brain.recharging = choice == "" and held_back
 	MatchRecorder.decision(wizard, choice, scores, gap, sees)
 	if shove != "" and brain.rng.randf() < shove_odds:
 		choice = shove
@@ -80,6 +88,21 @@ func attack(to_player: Vector2, sees: bool) -> bool:
 		recent.pop_back()
 	brain.hand.begin_cast(choice, brain.hand.attack_stroke(choice), BrainStrokes.skilled_stroke(choice, WizardBrain.ATTACK_DRAW * 0.6, brain.skill, brain.slow), true)  # (as long as a person takes over it: a fireball is a flick)
 	return true
+
+
+## Out of reach: whether even a rival caught open would find it with nothing it could pay for that is worth what it takes, so that going at them gets it nothing yet.
+func _short_for_an_opening(foe: Wizard, to_player: Vector2, sees: bool) -> bool:
+	value.weigh(SpellData.that_strike(), SpellData.that_strike().filter(brain.ready_to_cast), foe, to_player, sees)
+	var wanted := false
+	for spell_name: String in value.opened_worth:
+		var spell: Spell = SpellData.SPELLS[spell_name]
+		var worth: float = value.opened_worth[spell_name]
+		if worth <= 0.0:
+			continue
+		if spell.cost <= wizard.stamina and worth > brain.price.of(spell):
+			return false
+		wanted = true
+	return wanted
 
 
 ## The chance each spell has of being the one cast: its share of the weights, less what a sure shove takes (`shove_odds`). What the drills read.
@@ -201,9 +224,9 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 		dir = 0.0  # (a rival high over it is not backed away from while it thinks of a way up to them)
 	elif gap < near_limit():
 		dir = -toward
-	elif gap > far_limit():
+	elif gap > far_limit() and not brain.recharging:
 		dir = toward
-	elif (wizard.stamina < brain.reserve() * 1.3 or brain.recharging) and not BrainProfile.off("still"):
+	elif brain.recharging and not BrainProfile.off("still"):
 		dir = 0.0  # it stands to get its strength back: stamina returns only to one who is still
 		if not BrainProfile.off("rest") and gap > WizardBrain.TOO_CLOSE and not covered_at(wizard.center() - Vector2(0, 50)):
 			dir = roof_walk(delta)  # (it rests under a roof if one is a few steps off: nothing falls on a wizard getting their breath back)

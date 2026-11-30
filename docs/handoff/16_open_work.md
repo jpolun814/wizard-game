@@ -76,4 +76,3 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
 - **`spark` has lost its electric snap** (it is thunder alone now, since the synthesized crack was taken out); listen to it, and if it is flat find a CC0 recording of a crackle.
 - **Unverified by ear:** all the NOX sounds (the four voices, the footsteps for each ground, the camp fire, the waterfall for the Water Jet and the Geyser, the drone for Raise Dead, the cloth for pages) were chosen by analysis; the quiet ones (`cast_fire`, `fire_hit`, `gravity`, `summon`) were raised by ear-less guess.
 
-- **The gauntlet (chapter 23, section 20):** the owner is to run it; `tools/gauntlet_report.py` sets the runs side by side. The first runs' faults are mended (chapter 23, section 21; the owner asked). Mend general faults, never the course or the AI for the course's sake. Wanted later: more courses ("various difficult scenarios").

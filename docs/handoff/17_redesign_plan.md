@@ -151,3 +151,81 @@ After each file: update the map in `02_codebase_map.md`, the line counts above, 
 - `scripts/wizard/wizard.gd`'s header says "the three others'": there are seven others in a match.
 - `wizard_brain.gd`'s `_begin_cast` warns about a stroke with a point that is not a number; it is defensive code for a fault in the gesture code. Find the fault, then remove the guard.
 - `intro.gd` is 762 lines for a cut-scene, and `library_screen.gd`, `menu.gd` and `stats_screen.gd` build their screens in code in long functions. They have not been looked at for structure.
+
+---
+
+# The AI's decisions: one picture, one scoring (plan, 2026-11-30; APPROVED by the owner the same day; NOT BUILT)
+
+**Owner, 2026-11-30:** every source of information (and more as they are found) is considered for every single decision. This takes up the utility AI parked on
+2026-11-28. Standard methods: utility AI (https://en.wikipedia.org/wiki/Utility_system ; considerations,
+https://www.oreilly.com/library/view/game-ai-pro/9781351647748/xhtml/25_Chapter13.xhtml ), one shared store every decision reads
+(https://en.wikipedia.org/wiki/Blackboard_system , cited from knowledge), influence maps for where it is safe to be
+(https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter30_Modular_Tactical_Influence_Maps.pdf ).
+
+## The shape
+
+1. **The picture** (`BrainPicture`): everything known and inferred, refreshed in one place: self, each rival (seen, guessed, with how sure), the world, what stands in it,
+   what is coming. Only through `Eyes`, `BrainSight`, `BrainProfile` (ch. 18). The sources are the tables of chapter 23, sections 27 and 27a, which stay open to more.
+2. **The options**: everything it could do now (each spell and where, each chant, each dodge, stand, each way to walk or fly, each place to make for, punch, nothing).
+3. **One score** in one unit (points of maximum stamina): what it is expected to gain and avoid losing over the next few seconds, less what it uses up (stamina, time
+   standing or exposed). Every option is scored from the same picture by the same outcome model: harm done, harm taken, stamina after, position after, what is gained.
+4. **The best is taken.** An input is added once, to the picture or the outcome model, and so reaches every decision it bears on.
+
+"Considered for every decision" means: every decision reads the whole picture, and a source counts wherever it changes an outcome. A check will fail when a decision reads
+the world behind the picture's back, or when a source in the picture is read by nothing.
+
+## Every decision as it is now, and what replaces its hand-set parts
+
+| Decision (where) | Hand-set now | Replaced by |
+|---|---|---|
+| Which attack (`AttackValue.weigh`) | score powers (`scarcity`, `sharp`), x0.25/0.6 blood, x0.2 own already there, style x1.4, shield x0.3/1.8, close-range x0.4/1.4, recovering x2, dear x1.8/0.5, repeat x0.25 | the outcome model (chance to land, answer, own position after); stamina price |
+| Worth figures (`attack_value.gd` top) | their rate 9/s, lava 90, spill 40, thorns 24, cut short 20, bear 40, jolted 4, room 12, caster splash 0.5 | harm and time worked out from the picture; any that cannot be are listed to the owner |
+| Cast on itself (`HelpValue`) | light 25, haste 15, ambush 30, find 25, covered 0.35, walled 0.6, kept 0.6, snail 150, small blows 0.3, heavy 30, horizon 8 | the same outcome model: what changes over the horizon with and without it |
+| Stamina (`StaminaPrice`) | cycle 1.5 s, typical blow; sees two sources partly | every need and source (ch. 23 s. 27) |
+| Answering a shot (`choose_defence`) | jump 1/2, turn 0.6+1.6 skill, shield 0.5/1.2, carry 0.7, picked at random | harm avoided and position after, each way |
+| Answering a stroke, a stone, fire (`_react`, `answer_stroke`) | fixed order; always step out | options like any other |
+| A rival too close (`choose_repel`) | `TOO_CLOSE` 95, lifted x1.7, slowed 3 s | already near worth; joins the one list |
+| Escape from harm (`safe_side`, `blink` in `on_hurt`) | 40% maximum, coin toss | safety of places (influence map) |
+| Footwork (`BrainCombat.footwork`) | NEAR 190 / FAR 330 with style, aggression, caution shifts; random strafe and hop; stand under roof against three named spells | score of standing or being at each nearby place |
+| Fight or leave (`_feel_strength`, `caution`, crowded) | BOLD 0.62, TIMID 0.3, careful 0.5, wounded 1/3, waits, three-in-one-place | value of fighting on against value of going, from both strengths |
+| Chase, flee, run past (`chase`, `flee`) | distances, rest times | movement planner, asked by value |
+| Where to go (`choose_goal`, `pick_page`) | fixed order: page, portal 75%, hunt, exit, explore; kit 1.6 | each goal's worth over its time and risk |
+| The way there (`MovePlan`, `move_do.gd`) | share of strength a goal is worth (0.3/0.2/0.16, +0.3 held) | the goal's own worth and the stamina price |
+| Resting and healing (`mend`, `heal_chant`, `REST_*`) | rest below 20 until 90; heal below half until 92%; chants in a fixed order | standing still and each heal as options |
+| Chants outside a fight (`tend`, haste in `travel`) | each chant named with its own condition and wait | chant effects in data, scored as spells are |
+| Creatures, burning (`assailed`, `_toward_water`) | reach 150, run commits, fixed priority | options like any other |
+| Gates and crossings (`BrainGates`) | 14 tries, wait times, order of cover | value of what lies past, cost of each way |
+| Flying (`SkyBrain`) | its own rules and circling | the same options and scoring, with flight's outcomes |
+| Punch, jump over a rolling ball | always when in reach | options like any other |
+| Spell names still in the brain | 13 lines (`python tools/ai_rules_check.py`) | spell data |
+| Typed waits and pauses | 46 lines (same check, `--all`) | looking at what is there |
+
+**Kept, because they are a person's limits, not choices (ch. 18):** reaction and drawing time, typing speed, aim wander, screen, memory.
+**Owner, 2026-11-30:** no fighting styles assigned to AIs: `style` goes. `aggression` comes from the difficulty level: ask when its step is reached.
+
+## Order, each step measured before the next
+
+0. **The yardstick:** a frozen copy of today's brain to duel the new one against (as in the 2026-11-14 mission), plus the drills; the old on/off comparison is gone.
+1. **The picture**, moving what is already known into it, behavior unchanged (checked: same seed, same match).
+2. **The outcome model and score**, first for answering (shots, strokes, stones, escape).
+3. Footwork and fight-or-leave.
+4. Travel, goals, resting, healing, chants.
+5. Attacks and self-spells onto the same score, deleting the multipliers one at a time with a measurement for each.
+6. Gates, the sky, creatures. Then delete what is left and add `ai_rules_check.py` to `test.py` (needs the owner's approval to edit it).
+
+**Risks, said ahead:** it may play worse at times between steps; an AI thinks at most a few milliseconds a frame for eight wizards, so options are scored when something
+changes, not every frame; some figures (how much a page is worth) may have no way to be worked out, and those are brought to the owner, not typed quietly.
+Old drills that test removed switches are shown to the owner before any change.
+
+## What the sources say about numbers (read 2026-11-30; this sharpens the plan above)
+
+- **Choose by maximum expected utility:** for each action, sum over outcomes of probability times value, take the highest (Game AI Pro ch. 9 section 9.3,
+  http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf ; https://en.wikipedia.org/wiki/Expected_utility_hypothesis ).
+- **The usual game "utility AI" does NOT meet the owner's aim:** the same chapter's response curves and weights are hand-designed ("more art than science"). Do not copy
+  that part. Values here are the game's own units from spell data and state.
+- **A flat figure standing for an unknown (the typical blow of 14) is replaced by the expectation over the belief**, not by another figure.
+- **A belief still needs a start (a prior):** uniform (https://en.wikipedia.org/wiki/Rule_of_succession , with its criticisms), estimated from data (empirical Bayes,
+  https://en.wikipedia.org/wiki/Empirical_Bayes_method ), or expert-chosen; Southey et al. (https://arxiv.org/abs/1207.1411 ) used Dirichlet(2,2,2) in the small game, an
+  expert's in the large one, and name logged human play as a source of better ones. **Here: estimate priors from the recorded matches where they cover the thing.**
+- **Not yet backed by a source (check or replace):** `StaminaPrice._lost` (this project's own construction on the bid-price idea); the starting belief of one attack, and one
+  cast spread over all spells (not the rule of succession, which is one per kind).

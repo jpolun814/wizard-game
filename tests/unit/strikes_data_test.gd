@@ -54,7 +54,7 @@ func test_the_figures_are_the_scripts_own() -> void:
 
 
 ## The same for what a spell does for its caster (`Spell.helps`, read by `HelpValue`) and where its shape is drawn (`Spell.drawn`, read by `BrainHand`).
-const HELPS := ["at_them", "claws", "draw", "finds", "follows", "haste", "hides", "hit_ends", "light", "rest", "slows_near", "stays", "wall", "washes"]
+const HELPS := ["at_them", "claws", "draw", "everywhere", "finds", "follows", "haste", "hides", "hit_ends", "light", "reach", "self", "slows_near", "stays", "wall", "washes"]
 const DRAWN := ["at", "off", "size", "lead", "flip", "mirror", "end", "tall", "part"]
 const PLACES := ["foe", "feet", "over", "between", "self", "ground"]
 

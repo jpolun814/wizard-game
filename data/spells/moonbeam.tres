@@ -12,4 +12,4 @@ effect = "Call down a moonbeam that lights up the ground."
 sounds = {"dark_whoosh": "moonbeam__dark_whoosh"}
 made_of = Array[String](["light"])
 drawn = {"at": "feet", "off": Vector2(0, -30), "size": 0.8}
-helps = {"light": 30.0, "at_them": true, "rest": 30.0}
+helps = {"light": 30.0, "at_them": true, "reach": 230.0}

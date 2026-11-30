@@ -244,12 +244,15 @@ static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2) -> bool:
 
 
 ## True when a light shines on a place: a flare close enough to light it, or a fire burning near it.
+const LIT_SHARE := 0.6  # the share of a light's reach within which a thing counts as plainly lit
+
+
 static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 	for flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) < Flare.LIGHT_RADIUS * 0.6 + reach:
+		if flare.global_position.distance_to(point) < Flare.LIGHT_RADIUS * LIT_SHARE + reach:
 			return true
 	for light in tree.get_nodes_in_group("lights"):  # a Glowcap or a Moonbeam: dimmer, so they show less
-		if light.global_position.distance_to(point) < light.light_radius * 0.6 + reach:
+		if light.global_position.distance_to(point) < light.light_radius * LIT_SHARE + reach:
 			return true
 	for fire in fire_points(tree):
 		if fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0):

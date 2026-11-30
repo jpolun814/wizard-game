@@ -34,7 +34,7 @@ func _ready() -> void:
 		for k in 6:
 			await get_tree().process_frame
 		var laid := get_tree().get_nodes_in_group("pages").size()
-		var want := Pages.count_for(biome, WorldGraph.size.x)
+		var want := Pages.count_for(biome, roundi(WorldGraph.size.x * (1.5 if biome == "underground" else 1.0)))  # (the underground lays the pages of a world half as wide again)
 		for seat in WorldGraph.PLAYERS:
 			want += 1  # the fan of pages each seat starts beside (one pickup), on top of the world's own
 		var ok := laid <= want + 2 and laid >= want - 2  # (a page may be dropped by a wizard's fall, or not placed)

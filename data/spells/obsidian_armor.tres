@@ -15,4 +15,4 @@ applies = Array[String](["sturdy", "fireproof"])
 sounds = {"barrier": "obsidian_armor__barrier", "glass": "obsidian_armor__glass"}
 parts = Array[Dictionary]([{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "heavy"}]}])
 drawn = {"at": "self", "size": 0.8}
-helps = {"rest": 25.0}
+helps = {"self": true}

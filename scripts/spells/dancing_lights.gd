@@ -5,7 +5,6 @@ extends Node2D
 ## what shines (a light in the dark, see `Mote`), so the dark is lit where they are and nowhere else. They are lights and nothing more: they burn nothing, and
 ## water and wind do not put them out. One set each: a new cast replaces the old. They go when the caster falls.
 
-const SECONDS := 25.0
 const SPAWN_EVERY := 0.2    # seconds between one light appearing and the next
 const NEAR := 24.0          # how close to the caster a light may appear, and how far
 const FAR := 90.0
@@ -28,7 +27,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= SECONDS or (is_instance_valid(caster) and caster.dead):
+	if _age >= float(SpellData.SPELLS["Dancing Lights"].helps["light"]) or (is_instance_valid(caster) and caster.dead):
 		queue_free()
 		return
 	if is_instance_valid(caster):
@@ -43,7 +42,6 @@ func _physics_process(delta: float) -> void:
 func _appear() -> void:
 	var mote := Mote.new()
 	mote.color = COLORS[_dice.randi() % COLORS.size()]
-	mote.own = not is_instance_valid(caster) or caster.brain == null
 	get_parent().add_child(mote)
 	mote.global_position = global_position + Vector2.from_angle(_dice.randf() * TAU) * _dice.randf_range(NEAR, FAR) * Vector2(1.0, 0.8) + Vector2(0.0, -10.0)
 	Sfx.cue("Dancing Lights", "twinkle", mote.global_position, -5.0, 0.12)  # every light that pops up twinkles, each a little differently
@@ -57,7 +55,6 @@ class Mote extends Node2D:
 	const GLOW := 64.0           # the size of the glow you see: it is the light
 
 	var color := Color.WHITE
-	var own := true       # shines on this screen (a rival's lights do not light the screen of someone watching: the dark is theirs)
 	var light_radius := LIGHT_RADIUS
 	var _age := 0.0
 	var _light: PointLight2D
@@ -66,7 +63,7 @@ class Mote extends Node2D:
 		add_to_group("lights")
 		z_index = 5
 		material = Fx.additive()
-		if own and get_tree().get_first_node_in_group("darkness") != null:
+		if get_tree().get_first_node_in_group("darkness") != null:
 			_light = PointLight2D.new()
 			Fx.lamp(_light)
 			_light.texture_scale = LIGHT_RADIUS * 2.0 / Fx.TEX_SIZE

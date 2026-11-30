@@ -448,8 +448,10 @@ func _trial_ambush() -> float:
 	var b := _face(partner, 600.0)
 	await _wait(0.3)
 	b.mend.tend_cooldown = 0.0
+	b.mend.chose = ""
+	b.wizard.made.clear()
 	b.mend.tend(Vector2(600.0, 0.0), false, false)
-	var went := 1.0 if b.rest.has("Sneak") else 0.0
+	var went := 1.0 if b.mend.chose == "Sneak" else 0.0
 	partner.pen.drop()
 	return went
 
@@ -460,8 +462,10 @@ func _trial_decoy() -> float:
 	await _wait(0.3)
 	b.pressure = 0.5
 	b.profile.seen.get_or_add(_lab.player.get_instance_id(), {})["Stonefall"] = {"n": 1, "at": b.clock}
+	b.mend.chose = ""
+	b.wizard.made.clear()
 	b.mend.tend(Vector2(200.0, 0.0), true, true)
-	var cast := 1.0 if b.rest.has("Decoy") else 0.0
+	var cast := 1.0 if b.mend.chose == "Decoy" else 0.0
 	b.profile.seen.erase(_lab.player.get_instance_id())
 	b.pressure = 0.0
 	partner.pen.drop()

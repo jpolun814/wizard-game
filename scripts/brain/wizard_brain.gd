@@ -68,9 +68,7 @@ const TIMID_STAND := 260.0    # (a timid wizard that is this close, or closer, f
 const TOO_CLOSE := 95.0       # this close it acts to get you off it
 const INTERRUPT_DAMAGE := 6   # a hit this big while it draws breaks the spell
 const QUICK_DRAW := 0.35      # defensive signs are drawn quickly
-const ATTACK_GAP_SLOW := 1.6   # seconds between one attack and the next, for the least and the most skilled (plus a little spread): a person who has thrown one looks at what it did
-const ATTACK_GAP_QUICK := 0.8
-const ATTACK_GAP_SPREAD := 0.4
+
 const ATTACK_DRAW := 0.8      # attacks take longer, which is your chance to interrupt them
 const ATTACK_RANGE := 460.0   # it only casts at you from about a screen away, never across the map
 const REST_BELOW := 20.0      # stamina: below this a wizard that is only travelling stops to get its breath back,
@@ -110,7 +108,8 @@ var _punch_in := 0.0  # time until it may press P again (see _try_punch)
 var _daunted := 0.0           # seconds it has faced a rival it feels too weak for, at a distance: it hesitates (and may cast to hide or mend) before it turns away
 var cast_cooldown := 1.8
 var _wary_of := -1          # the stroke it last stepped out from under, so it answers each once
-var recharging := false      # it ran low and holds its spells until it has got its stamina back (see _attack)
+var recharging := false      # it is holding an attack back for want of stamina, and stands to get it back
+var price: StaminaPrice
 var _answered_stroke := -1  # the rival's stroke it last answered, by its number (see _react)
 var react := 0.0             # counting down to a planned reaction
 var _reaction := ""
@@ -149,7 +148,7 @@ var _hurt_age := 99.0            # seconds since it was last hurt
 var settle := 0.0               # seconds it stands still while a way over water grows
 var _eye_time := 0.0              # seconds since it sent out a Scrying Eye, counting down (its window shows someone, not where they are)
 var scent := 0.0                # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
-var rest := {}                  # a spell (or "chase") -> seconds before it uses it for itself again
+var rest := {}                  # "chase" or "flee" -> seconds before it tries again
 
 
 func _init(body: Wizard) -> void:
@@ -160,6 +159,7 @@ func _init(body: Wizard) -> void:
 	travel = BrainTravel.new(self, body)
 	combat = BrainCombat.new(self, body)
 	mend = BrainMend.new(self, body)
+	price = StaminaPrice.new(self, body)
 	explore = BrainExplore.new(self, body)
 	chant = BrainChant.new(self, body)
 	danger = BrainDanger.new(self, body)
@@ -311,12 +311,12 @@ func _run_clocks(delta: float) -> void:
 		skip.clear()  # a gate has been cleared: pages that could not be reached may be reachable now
 
 
-## The lists of things it waits out: a spell it has just used for itself, a page or gate it has given up on for a while.
+## The lists of things it waits out: a way up or out it has just tried, a page or gate it has given up on for a while.
 func _count_down_lists(delta: float) -> void:
-	for spell_name in rest.keys():
-		rest[spell_name] -= delta
-		if rest[spell_name] <= 0.0:
-			rest.erase(spell_name)
+	for what in rest.keys():
+		rest[what] -= delta
+		if rest[what] <= 0.0:
+			rest.erase(what)
 	for id in skip.keys():
 		skip[id] -= delta
 		if skip[id] <= 0.0:
@@ -345,9 +345,8 @@ func _alone(delta: float) -> void:
 			combat.act(_reaction)
 	# It still looks after itself: a light in the dark, its strength, the scent of whoever it has lost.
 	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not go.committed() and not smothering():
-		mend.tend_cooldown = 0.6 + rng.randf() * 0.6
-		if mend.tend(Vector2.ZERO, false, false):
-			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
+		mend.tend_cooldown = _reaction_time()
+		mend.tend(Vector2.ZERO, false, false)
 	var mending := mend.mend(delta, false) if not go.committed() else NAN
 	if not is_nan(mending):
 		wizard.walk(mending)
@@ -367,6 +366,7 @@ func _try_punch(to_player: Vector2) -> void:
 ## A rival in mind: it reacts to what comes at it, looks after itself, and keeps its footing, its journey or its fight.
 func _with_a_rival(delta: float) -> void:
 	var foe: Wizard = opponent
+	price.watch(foe)
 	var in_view := wizard.eyes.sees_point(sight.lure.center()) if sight.lure != null else eyes_see(foe)
 	var to_player: Vector2 = sight.seen_center(foe) - wizard.center()
 	var sees := in_view and danger.clear_line(wizard.center(), sight.seen_center(foe))
@@ -386,9 +386,8 @@ func _with_a_rival(delta: float) -> void:
 	_react(delta, fighting, to_player)
 	# Looking after itself: its lights, its strength, a wall between it and you, a way up to you.
 	if react <= 0.0 and mend.tend_cooldown <= 0.0 and not wizard.pen.active() and not go.committed() and not smothering():
-		mend.tend_cooldown = 0.6 + rng.randf() * 0.6
-		if mend.tend(to_player, sees, fighting):
-			mend.tend_cooldown = 1.4 + rng.randf() * 0.8
+		mend.tend_cooldown = _reaction_time()
+		mend.tend(to_player, sees, fighting)
 
 	if wizard.shifted() and fighting:
 		combat.beast(to_player, sees)  # a bear or a golem has no spells: it goes at the rival and strikes
@@ -479,34 +478,15 @@ func _react(delta: float, fighting: bool, to_player: Vector2) -> void:
 
 ## Its attacks, one when the last is over and nothing hinders it.
 func _attack(foe: Wizard, to_player: Vector2, sees: bool) -> void:
-	if not BrainProfile.off("recharge"):
-		# A person who has run dry stops throwing spells and stands to get their stamina back (owner's duels, 2026-11-21: they stood still more than half the time when low;
-		# the AI kept casting, and every cast put off the return of its stamina by a second). It still answers a rival who cannot answer back.
-		var want := reserve()
-		if wizard.stamina < want:
-			recharging = true
-		elif wizard.stamina >= minf(want * BrainProfile.knob("res_exit", 2.4), wizard.max_stamina * 0.9):
-			recharging = false
-		var window: bool = foe.is_frozen() or foe.fainted or profile.chanting(foe)
-		if recharging and not window:
-			return
 	if cast_cooldown <= 0.0 and not wizard.pen.active() and react <= 0.0:
 		if smothering() or hiding():
 			cast_cooldown = 0.3  # another spell would let the breath go; and a wizard out of sight is shown by casting
 		elif foe.has_shield() and BrainProfile.off("shield"):
 			cast_cooldown = 0.3  # nothing gets through a Barrier; wait it out (it does not now: see AttackValue, which leaves the thrown spells out and casts the rest)
 		elif combat.attack(to_player, sees):
-			cast_cooldown = (lerpf(BrainProfile.knob("gap_s", ATTACK_GAP_SLOW), BrainProfile.knob("gap_q", ATTACK_GAP_QUICK), skill) + rng.randf() * ATTACK_GAP_SPREAD) * slow * _pause_after(combat.recent[0] if not combat.recent.is_empty() else "")
+			cast_cooldown = _reaction_time()  # it sees what it did before the next: whether there is a next is for the price of stamina to say
 		else:
 			cast_cooldown = 0.4
-
-
-## How long it waits after a spell, against the usual: a cheap shot is followed by another soon, as a person spams a flick, and a dear spell by a longer pause (the rest of the
-## bar is for what comes next). Down to 0.65 for the cheapest, and the usual for a spell of 35 or more.
-func _pause_after(spell_name: String) -> float:
-	if BrainProfile.off("tempo") or not SpellData.SPELLS.has(spell_name):
-		return 1.0
-	return lerpf(0.65, 1.0, clampf((SpellData.SPELLS[spell_name].cost - 8.0) / 27.0, 0.0, 1.0))
 
 
 ## How long it takes to answer something it has seen: the middle half of the reactions recorded from people runs from a quarter of a second to
@@ -568,15 +548,6 @@ func caution() -> float:
 		return 0.0
 	var begins := CAREFUL_BELOW + (rival_threat() - 0.5) * 0.4
 	return clampf((begins - wizard.max_stamina / Wizard.MAX_STAMINA) / (CAREFUL_BELOW - WOUNDED_BELOW), 0.0, 1.0)
-
-
-## How much stamina it wants in hand before it spends more, as a person feels it: more against a rival it takes for dangerous (it may need to answer), little
-## against one it has seen worn down (a time to press).
-func reserve() -> float:
-	var want := lerpf(BrainProfile.knob("res_lo", 14.0), BrainProfile.knob("res_hi", 56.0), rival_threat())
-	if BrainProfile.off("lowmax"):
-		return want
-	return minf(want, wizard.max_stamina * RESERVE_OF_MAX)  # (a wizard worn down to a small maximum cannot keep a reserve of more than it can hold: it stood still for good to "recharge" what was already full, and let itself be burned and shot)
 
 
 ## Whether a wizard cannot move freely: rooted, or slowed.
@@ -768,10 +739,10 @@ func in_dark() -> bool:
 	return false
 
 
-## Whether it may cast a spell now: it holds the page, is not silenced, has not just cast it for itself, and has the strength (blood is paid
+## Whether it may cast a spell now: it holds the page, is not silenced, and has the strength (blood is paid
 ## in maximum stamina, and never to the last drop).
 func ready_to_cast(spell_name: String) -> bool:
-	if not knows(spell_name) or rest.has(spell_name) or wizard.silenced() or wizard.rage_time > 0.0 or SpellLimits.refusal(wizard, spell_name) != "" or SpellLimits.fizzles(wizard, spell_name):
+	if not knows(spell_name) or wizard.silenced() or wizard.rage_time > 0.0 or SpellLimits.refusal(wizard, spell_name) != "" or SpellLimits.fizzles(wizard, spell_name):
 		return false
 	if _read_until.get(spell_name, 0.0) > clock:
 		return false  # a page just read: it is still looking at the picture

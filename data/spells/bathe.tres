@@ -14,4 +14,4 @@ removes = Array[String](["burning", "oiled", "slowed", "hexed", "bleeding", "daz
 sounds = {"shower": "bathe__shower"}
 made_of = Array[String](["water"])
 drawn = {"at": "self", "off": Vector2(0, -30), "size": 0.7}
-helps = {"washes": true, "rest": 20.0}
+helps = {"washes": true}

@@ -16,7 +16,8 @@ const STAGES := [
 ]
 const LATER_BIOMES := ["portals", "ocean", "sky"]  # the biomes dealt in after the others are shuffled, in the order they were added (see biome_of)
 const CASTLE_SHARE := 0.6  # the share of a stage's width that a castle world takes
-const UNDERGROUND_SHARE := 0.6  # and the underground (owner, 2026-11-21: too wide, wizards were not going down): cut through with halls, so it too is built tall
+const UNDERGROUND_SHARE := 0.4  # and the underground (owner, 2026-11-21: too wide, wizards were not going down; narrower again 2026-11-29: hard to find people and pages): cut through with halls, so it too is built tall
+const UNDERGROUND_PAGES_SHARE := 0.6  # it lays the pages of a world this share of a stage wide, though it is narrower (owner, 2026-11-29: narrow it, keep the number of pages)
 const SKY_SHARE := 0.35    # and an open sky (owner, 2026-11-12: too large, twice: it was 1.0, then 0.5): it is open every way, up and down as well as along, so the same width is far more room
 const OCEAN_SHARE := 0.5   # and the ocean (owner, 2026-11-15: too large, a wizard went the whole world without seeing anyone: swimming is slow and a screen sees little through the water)
 const HEIGHT := 380  # every world is this deep, in tiles
@@ -107,13 +108,13 @@ static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## How many pages each world of this match lays, in order: from its biome and width, as the world would be dealt them by the seed.
+## How many pages each world of this match lays, in order: from its biome and width (the underground as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them by the seed.
 static func page_counts() -> Array[int]:
 	var out: Array[int] = []
 	for at in STAGES.size():
 		var biome := biome_of(at)
 		var width: int = STAGES[at]["width"]
-		out.append(Pages.count_for(biome, roundi(width * (CASTLE_SHARE if biome == "castle" else UNDERGROUND_SHARE if biome == "underground" else 1.0))))
+		out.append(Pages.count_for(biome, roundi(width * (CASTLE_SHARE if biome == "castle" else UNDERGROUND_PAGES_SHARE if biome == "underground" else 1.0))))
 	return out
 
 

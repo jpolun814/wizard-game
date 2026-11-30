@@ -12,4 +12,4 @@ effect = "Turn into a brown bear."
 sounds = {"hurt": "wild_shape__hurt", "summon": "wild_shape__summon"}
 parts = Array[Dictionary]([{"where": "self", "does": [{"do": "body", "pace": 1.25, "jump": 1.0}]}])
 drawn = {"at": "self", "size": 0.9}
-helps = {"claws": 12.0, "rest": 30.0}
+helps = {"claws": 12.0}

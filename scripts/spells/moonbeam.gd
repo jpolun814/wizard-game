@@ -5,8 +5,6 @@ extends Node2D
 ## near it, but not far, and it burns nothing. It lasts half a minute. Its origin is on the ground, and the column of light reaches down
 ## to the ground across its whole width, level or not (it is drawn in strips, each as long as the ground under it allows).
 
-const SECONDS := 30.0
-const LIGHT_RADIUS := 230.0  # dimmer and narrower than a flare's
 const BEAM_HEIGHT := 700.0
 const BEAM_WIDTH := 64.0
 const STRIP := 8.0  # how wide a strip of the column is, in the world
@@ -14,7 +12,8 @@ const LOOK_AT_GROUND := 0.4  # how often the ground under the column is looked a
 const PALE := Color(0.72, 0.82, 1.0)
 const BEAM := preload("res://art/fx/moon_beam.png")  # the column of light, soft and feathered, made for the game (tools/make_marks.py)
 
-var light_radius := LIGHT_RADIUS
+var _helps: Dictionary = SpellData.SPELLS["Moonbeam"].helps  # how long it lasts ("light") and how far it shows ("reach": dimmer and narrower than a flare's)
+var light_radius: float = _helps["reach"]
 var _age := 0.0
 var _floors := PackedFloat32Array()  # for each strip, how far down the ground is under it, from the beam's foot
 var _look := 0.0
@@ -59,7 +58,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= SECONDS:
+	if _age >= float(_helps["light"]):
 		queue_free()
 		return
 	_look -= delta
@@ -85,7 +84,7 @@ func _find_ground() -> void:
 ## The column of light fades in and out and shimmers, with a pool of light at its foot. Each strip of the column runs from the sky down to
 ## the ground under it.
 func _draw() -> void:
-	var fade := clampf(_age / 0.6, 0.0, 1.0) * clampf((SECONDS - _age) / 1.5, 0.0, 1.0)
+	var fade := clampf(_age / 0.6, 0.0, 1.0) * clampf((float(_helps["light"]) - _age) / 1.5, 0.0, 1.0)
 	var shimmer := 0.9 + 0.1 * sin(_age * 2.0)
 	var width := BEAM.get_width() * BEAM_HEIGHT / BEAM.get_height()
 	var source := float(BEAM.get_width()) / maxf(_floors.size(), 1.0)

@@ -1,6 +1,6 @@
 extends Node
 
-## Things the gauntlet showed going wrong for an AI wizard (docs/handoff/23_movement_planning.md, section 21): it did not see that an obstacle in a room was gone,
+## Things seen going wrong for an AI wizard in a room (docs/handoff/23_movement_planning.md, section 21): it did not see that an obstacle in a room was gone,
 ## it called a falling spell down on its own head, it pictured a throw wrongly where the way up skims a ledge, and once it had fallen nothing could touch it again.
 
 var _bad := 0
@@ -23,6 +23,26 @@ class CrossingBrain extends WizardBrain:
 			gave_up = true
 		elif not gave_up and wizard.is_on_floor() and not wizard.pen.active():
 			mind.gates.cross_by_plan(crossing)
+
+
+## Level ground with one ledge five rows up, and nothing in the way: the tutorial's room with its own things left out.
+class LedgeRoom extends Tutorial:
+	const LEDGE_COL := 580   # from this column the ground stands higher
+	const LOW := 1.0         # rows below the flat line, before the ledge
+	const HIGH := -4.0       # and on it
+
+	func _build_map() -> Variant:
+		var heights := PackedFloat32Array()
+		heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
+		for col in range(ArenaGen.FIRST_COL, ArenaGen.right_wall):
+			heights[col - ArenaGen.FIRST_COL] = HIGH if col >= LEDGE_COL else LOW
+		return ArenaGen.build(_rng, heights)
+
+	func _add_ponds() -> void:
+		pass
+
+	func _add_targets() -> void:
+		pass
 
 
 class HeldBrain extends WizardBrain:
@@ -233,10 +253,10 @@ func _gates() -> void:
 	await _frames(5)
 
 
-## The throw up the last climb of the gauntlet, which skims the lip of the ledge: where the AI pictures it coming down, and where it does.
+## A throw up a ledge that skims the lip of the ledge: where the AI pictures it coming down, and where it does.
 func _throw() -> void:
-	Gauntlet.ai_level = 0
-	var room: Gauntlet = load("res://scenes/gauntlet.tscn").instantiate()
+	var room: Tutorial = load("res://scenes/tutorial.tscn").instantiate()
+	room.set_script(LedgeRoom)
 	add_child(room)
 	await _frames(30)
 	var wizard := room.player

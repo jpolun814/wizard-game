@@ -88,7 +88,7 @@ func _arrived(world: World) -> void:
 	if stage == 0:
 		for seat in 4:
 			starting += Pages.cluster_of(MatchState.seed_base, seat, 4).size()  # the first world also holds each seat's starting pages
-	_verdict(lying <= Pages.count_for(MatchState.biome_of(stage), WorldGraph.size.x) + starting + 2, "a world lays no more pages than it is meant to (%d lying, %d held)" % [lying, held])
+	_verdict(lying <= Pages.count_for(MatchState.biome_of(stage), roundi(WorldGraph.size.x * (1.5 if MatchState.biome_of(stage) == "underground" else 1.0))) + starting + 2, "a world lays no more pages than it is meant to (%d lying, %d held)" % [lying, held])
 	for seat in _books.size():
 		var lost: Array = _books[seat].filter(func(page: String) -> bool: return not world.ledgers[seat].pages.has(page))
 		_verdict(lost.is_empty(), "seat %d still holds every page it had (%d; lost %s)" % [seat, _books[seat].size(), lost])

@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
 
-## The first screen: single player (play, a duel, or the gauntlet), the tutorial, multiplayer (host a game for friends, or join a friend's game by its address), and
+## The first screen: single player (play or a duel), the tutorial, multiplayer (host a game for friends, or join a friend's game by its address), and
 ## the library. Playing, hosting and joining all lead to the waiting room, which everyone in the game then shares (see Net).
 ## It is the spellbook, open: each choice is an inscription with its sign beside it, and it is chosen the way a spell is cast, by drawing the
 ## sign with the left mouse button held. (Clicking an inscription, or the keyboard, chooses it too.) A choice that leads on turns the page.
@@ -9,7 +9,6 @@ extends Control
 const WAITING_ROOM := "res://scenes/lab.tscn"
 const TUTORIAL := "res://scenes/tutorial.tscn"
 const DUEL := "res://scenes/duel.tscn"
-const GAUNTLET := "res://scenes/gauntlet.tscn"
 const LIBRARY := "res://scenes/library.tscn"
 const SETTINGS := "user://settings.cfg"  # remembers the last address typed, so a friend's game is one click away next time
 
@@ -27,7 +26,6 @@ const SETTINGS := "user://settings.cfg"  # remembers the last address typed, so 
 @onready var _status: Label = $Box/Status
 @onready var _tutorial: Button = $Box/Main/Tutorial
 @onready var _duel: Button = $Box/Single/Duel
-@onready var _gauntlet: Button = $Box/Single/Gauntlet
 @onready var _library: Button = $Box/Main/Library
 @onready var _options: Button = $Box/Main/Settings
 @onready var _box: VBoxContainer = $Box
@@ -42,12 +40,11 @@ const SHAPES := {
 	"book": [Vector2(0, 40), Vector2(0, -20), Vector2(-50, -30), Vector2(-50, 30), Vector2(0, 40), Vector2(50, 30), Vector2(50, -30), Vector2(0, -20)],  # an open book: the spine, a page either side
 	"house": [Vector2(-40, 40), Vector2(-40, -5), Vector2(0, -45), Vector2(40, -5), Vector2(40, 40), Vector2(-40, 40)],  # straight walls and a roof
 	"gear": [Vector2(0, -38), Vector2(6, -50), Vector2(17, -47), Vector2(17, -34), Vector2(27, -27), Vector2(39, -31), Vector2(45, -21), Vector2(36, -12), Vector2(38, 0), Vector2(50, 6), Vector2(47, 17), Vector2(34, 17), Vector2(27, 27), Vector2(31, 39), Vector2(21, 45), Vector2(12, 36), Vector2(0, 38), Vector2(-6, 50), Vector2(-17, 47), Vector2(-17, 34), Vector2(-27, 27), Vector2(-39, 31), Vector2(-45, 21), Vector2(-36, 12), Vector2(-38, 0), Vector2(-50, -6), Vector2(-47, -17), Vector2(-34, -17), Vector2(-27, -27), Vector2(-31, -39), Vector2(-21, -45), Vector2(-12, -36), Vector2(0, -38)],  # a cog: eight teeth round a ring
-	"peaks": [Vector2(-50, 40), Vector2(-25, -40), Vector2(0, 30), Vector2(25, -40), Vector2(50, 40)],  # two peaks (the gauntlet: ground to get over)
 	"back": [Vector2(40, -40), Vector2(-40, 0), Vector2(40, 40), Vector2(40, -40)],  # a triangle pointing the way back
 	"quit": [Vector2(-40, -40), Vector2(40, 40), Vector2(-40, 40), Vector2(40, -40)],  # a cross, drawn in one stroke: the way out
 }
 const SIGNS := {  # the recognizer's templates that count as each sign
-	"one": ["menu_one"], "two": ["menu_two"], "peaks": ["menu_peaks"], "eight": ["eight_top_cw", "eight_top_ccw", "eight_mid_cw", "eight_mid_ccw"], "book": ["menu_book"], "house": ["menu_house"], "back": ["menu_back"], "quit": ["menu_quit"], "gear": ["menu_gear"],
+	"one": ["menu_one"], "two": ["menu_two"], "eight": ["eight_top_cw", "eight_top_ccw", "eight_mid_cw", "eight_mid_ccw"], "book": ["menu_book"], "house": ["menu_house"], "back": ["menu_back"], "quit": ["menu_quit"], "gear": ["menu_gear"],
 	"arrow": ["arrow", "arrow_r2", "arrow_l", "arrow_l2"], "question": ["question", "question_r"]}
 const LEAST_SCORE := 0.34  # how well a stroke must match a sign to choose it: $Q's score, as for a spell (Caster.tolerance)
 const PROPORTIONS := [0.6, 1.0, 1.6, 2.0]  # how tall for its width each of the menu's own signs is given
@@ -101,10 +98,6 @@ func _ready() -> void:
 		Duel.losses = 0
 		Duel.round_number = 0
 		get_tree().change_scene_to_file(DUEL))
-	_gauntlet.pressed.connect(func() -> void:
-		Sfx.cue("menu", "click")
-		Gauntlet.ai_level = 0
-		get_tree().change_scene_to_file(GAUNTLET))
 	_library.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
 		get_tree().change_scene_to_file(LIBRARY))
@@ -345,7 +338,7 @@ func _show_sign(sign_name: String) -> void:
 ## Each choice with a sign gets it drawn beside it, small, and shows the larger one on the left page when the pointer or the keyboard comes to it.
 func _write_signs() -> void:
 	var table := {_single_player: "one", _multiplayer: "eight", $Box/Main/Tutorial: "question", $Box/Main/Library: "book", $Box/Main/Settings: "gear", $Box/Main/Quit: "quit",
-			$Box/Single/Play: "arrow", $Box/Single/Duel: "two", $Box/Single/Gauntlet: "peaks", $Box/Multi/Host: "house", $Box/Multi/JoinRow/Join: "arrow", _single_back: "back", _multi_back: "back"}
+			$Box/Single/Play: "arrow", $Box/Single/Duel: "two", $Box/Multi/Host: "house", $Box/Multi/JoinRow/Join: "arrow", _single_back: "back", _multi_back: "back"}
 	for button: Button in table:
 		_signs[button] = table[button]
 		var row := HBoxContainer.new()
@@ -461,7 +454,7 @@ func _on_join() -> void:
 ## While joining, the buttons wait for the answer.
 func _set_waiting(waiting: bool) -> void:
 	_joining = waiting
-	for button: Button in [_alone, _host, _join, _tutorial, _duel, _gauntlet, _library, _single_player, _multiplayer]:  # Back stays: it gives the join up
+	for button: Button in [_alone, _host, _join, _tutorial, _duel, _library, _single_player, _multiplayer]:  # Back stays: it gives the join up
 		button.disabled = waiting
 	_address.editable = not waiting
 	_join.text = "Joining..." if waiting else "Join"

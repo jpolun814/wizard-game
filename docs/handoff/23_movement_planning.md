@@ -255,6 +255,8 @@ The owner: "Falls cause no damage in this game so make sure the AI knows that", 
 
 ## 20. The gauntlet (2026-11-28)
 
+**Removed on 2026-11-29 (owner: not fun or useful).** What follows here and in the next sections about it is history; the fixes stand, and `gauntlet_sense_check` is now `room_sense_check`.
+
 `scripts/arena/gauntlet.gd` (single player menu, "Gauntlet"): a hard course for the person and for an AI wizard, to see what each CHOOSES. All pages lie at the start. A course is data (`Gauntlet.COURSE`); another scenario is another course. Nothing in `scripts/brain` knows it.
 
 - **Do not make it pass.** Fix faults of the course (something that cannot be done or reached); leave the AI's choices alone until the owner has judged them.
@@ -275,6 +277,22 @@ The owner, on the runs: "No AIs were able to get past it? Sounds like they need 
 - **Two script errors** found by the runs: a creature fended off was recorded as a gate with no place (`outside`); a shot whose caster had been removed (a fallen AI wizard fades) errored every frame, in matches too.
 - **Measured after (level 9, `WIZARD_SEED` 1 to 6, 1200 s):** all six reach the book, in 6:02 to 19:08, put back 2 to 9 times (before: none; four were put back 25 to 87 times at the last pit, two stood worn out at the first cliff). The tutorial: 5 of 5 in 251 to 258 s, put back 15 to 17 times (these replace section 19's figures, taken while it was untouchable after a fall). It still repeats what just killed it: seven falls running at the tutorial's first eye.
 - Checked by `gauntlet_sense_check`. Still open: choosing among clearing spells is still cheapest first (measured, the three gas answers each take about 2 casts, so nothing shows it is wrong yet); a wizard worn to almost no stamina can stand where it is for the rest of a run.
+
+## 24. No typed waits on self-help spells (2026-11-29)
+
+`helps.rest` (the old hand table `TEND_REST`, only moved into the data) and `HelpValue.LEAST` are gone. A light scores nothing where it is already lit, or if it would show the way for
+less time than its stamina takes to return. Other spells score nothing while `still_stands`. `tools/ai_rules_check.py` and `tools/ai_follows_facts.py` measure it (both still fail).
+`still_stands` looks for the nodes the last cast put into the world (`Wizard.made`), on screen, and a wall only between the two; the timer and `WALL_STANDS` that stood in
+its place for a few hours are gone. **Not right yet:** a pacing wizard does not light the cave, because the rule takes its speed of the moment. Nothing weighs "cast nothing". The recharge threshold, the pauses between attacks,
+the chants and the typed multipliers in `AttackValue` are untouched.
+
+## 25. A price on stamina (2026-11-29)
+
+The owner: stamina is kept to answer and to punish, and the old way is not to be kept ("If it's not the way we want it to work it's not worth having at all"). So the threshold,
+the gaps after a cast and the attack minimum are gone. `StaminaPrice` says what a cast is likely to lose later (answering, punishing, and a better attack a moment from now), and a
+cast is made only if it is worth more. Last measured against the old rules before they went: 60 duels, 25 won, 25 lost, 10 drawn, 0.557 of the damage.
+**Open:** run dry out of attack range it does not stand to recover (`duel_check`): standing still, the only way stamina returns, is not yet weighed against moving. It does not
+reach the ledge in `brain_spells_check` Tornado (cause not found). The drill "keeps its dear spells back when running low" compares a switch that no longer exists.
 
 ## 22. A room is no different from a world: it knows only what it has seen (2026-11-28)
 
@@ -329,3 +347,66 @@ five runs finishing to none: it never turned to the brick wall. Only exploring i
 passed with it broken: run `tutorial_ai_check` after any change to how goals are chosen. After the fix: tutorial four of five (340 to 551 s; one stays at column 232),
 gauntlet five of six (383 to 757 s; one stands at column 261 worn to 7 max stamina).
 
+
+## 26. After the old rules went (2026-11-30): running dry and the Tornado ledge
+
+- **Tornado ledge:** the AI drew a new whirlwind about every half second while the last still stood (drawing about 88% of the time, so it never moved). Now an attack that
+  leaves a thing where it was put (`AttackValue.STAYS`) is worth nothing while its own still stands between it and its rival (`AttackValue.still_between`, looked for,
+  not timed). The check passes, but at 59.4 of its 60 s; `chase` finds no tile to stand on at that ledge (the check's own platform is not in the world's ground).
+- **Running dry:** out of attack range it never asked whether it was short, and it walked at a far rival regardless. Now it asks (`BrainCombat._short_for_an_opening`:
+  could even an opening be paid for and be worth its price) and does not close in while short (`footwork`).
+- **Open:** `duel_check` still fails its dry line (1 cast, wants 0): with 20 stamina it threw a 16-cost Ignite, because a rival who has never attacked gives a rate of 0 and so
+  little to save for. For the owner to decide; the check is unchanged.
+
+## 27. Everything the stamina decision should weigh (owner, 2026-11-30)
+
+Owner: the AI should have all the information it can reasonably gather to make the best decision at the time. **None of this list is optional, and it is not complete:
+add to it.** Only what a person in its seat could know (ch. 18): what it has seen, its own book, the rules of the game. Never the rival's book or stamina.
+Every item changes one of three things in `StaminaPrice`'s one sum: a **need** (what stamina may be wanted for), its **rate** (how likely), or its **worth**. No rule per item.
+
+Sources: utility-based considerations (Game AI Pro 3 ch. 13, https://www.oreilly.com/library/view/game-ai-pro/9781351647748/xhtml/25_Chapter13.xhtml ,
+https://en.wikipedia.org/wiki/Utility_system ); inferring an opponent's hidden hand from play (Bayes' Bluff, https://arxiv.org/abs/1207.1411 ); a rate with a
+starting belief that evidence overrides (Gamma-Poisson, https://cran.r-project.org/web/packages/glmbayes/vignettes/Chapter-02-S04.html ).
+
+| Item | Changes | Built |
+|---|---|---|
+| attacks seen from the rival | rate | yes (count only) |
+| a starting belief that a rival will attack, before any is seen | rate | yes |
+| which attacks they have shown; which they cannot hold because it does | rate, worth | yes, for answering (`StaminaPrice.possible`); not yet for anything else |
+| their likely stamina, from counting what they cast and whether they stand | rate, worth | yes, for when they can next attack (`BrainProfile.likely_stamina`); not yet for pressing them |
+| how often they fall open | rate | yes |
+| standing still, mid-chant, silenced, holding breath | rate | partly (`open`) |
+| range, cover, whether either can reach the other | rate | no |
+| third parties (wizards, giants, skeletons) and whom they are after | rate | no |
+| own perceived strength and theirs | worth | no |
+| how near death either is; maximum stamina; Second Chance; a finishing blow | worth | no |
+| states on either (wet, oiled, hexed, ...) | worth | partly (attacks only) |
+| other wizards it can see watching or fighting near (NOT how many are left: ch. 18, limit 8) | worth | no |
+| getting out: lava, volcano, closing walls, collapse, deep water, snail, portal about to go | need | no |
+| getting somewhere: a page, a portal, higher ground, a gap | need (replaces REST_BELOW / REST_UNTIL) | no |
+| healing, washing off a state | need | no |
+| light, in the dark or about to be | need | no |
+| safe places to stand and get stamina back | price of stamina | no |
+| chants (cost none; unlimited stamina), blood spells, Leech, bear and golem | price of stamina | partly |
+
+### 27a. More to weigh (added 2026-11-30; still not complete)
+
+| Item | Changes |
+|---|---|
+| how the rival moves: closing in, keeping off, standing to recover | rate |
+| how they dodge and answer shots (what each attack is likely to land) | worth |
+| what is in force on either: shields, armor, haste, Adrenaline | rate, worth |
+| what already stands in the world (walls, fires, whirlwinds) | need, worth |
+| chants heard or seen being said, and what they give | rate, worth |
+| shots and strokes on the way now; sounds from off screen | rate |
+| who last hurt whom, and whether they are after it | rate |
+| the place: dark, rain, deep water and breath, open sky | need, price of stamina |
+| a collapse or closing walls once it can see or feel them (NOT the clock: ch. 18, limit 8) | need |
+| what it has seen of others' books: pages they took, fallen books | rate, worth |
+
+More sources: modelling other agents, a survey (https://arxiv.org/abs/1709.08071); opponent modelling against adversaries (https://www.doi.org/10.1613/jair.1.12889);
+influence maps for threat and ways out (https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter30_Modular_Tactical_Influence_Maps.pdf); accept-or-reject use of a limited
+stock (https://arxiv.org/abs/1906.06361). Found by search; read only as far as the summaries.
+
+**Built so far (2026-11-30):** `StaminaPrice.needs` holds the needs as a list for the rest to plug into; a rival is taken to attack before one is seen (one attack in one cycle,
+outweighed by what is seen). `duel_check`'s dry line still fails.

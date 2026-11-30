@@ -14,4 +14,4 @@ applies = Array[String](["mending"])
 sounds = {"mend": "mud_mask__mend"}
 span = 20
 drawn = {"at": "self", "size": 0.8}
-helps = {"rest": 25.0}
+helps = {"self": true}

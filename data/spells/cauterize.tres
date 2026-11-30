@@ -13,4 +13,4 @@ heal = "+55 max stamina"
 applies = Array[String](["burning"])
 sounds = {"mend": "cauterize__mend"}
 drawn = {"at": "self", "size": 0.8}
-helps = {"rest": 20.0}
+helps = {"self": true}

@@ -15,4 +15,4 @@ sounds = {"dark_whoosh": "decoy__dark_whoosh"}
 covers = "lure"
 cover_lasts = 3.0
 drawn = {"at": "self", "off": Vector2(-50, 0), "flip": true, "size": 0.7}
-helps = {"rest": 8.0}
+helps = {"self": true}

@@ -72,13 +72,14 @@ func think(delta: float) -> void:
 	wizard.facing = signf(way.x) if running else (signf(to_player.x) if (fighting or wizard.pen.active()) and to_player.x != 0.0 else wizard.facing)
 	if not fighting or react > 0.0 or wizard.pen.active():
 		return
+	price.watch(foe)
 	if cast_cooldown <= 0.0:
 		if smothering() or hiding():
 			cast_cooldown = 0.3
 		elif foe.has_shield():
 			cast_cooldown = 0.3
 		elif combat.attack(to_player, sees):
-			cast_cooldown = lerpf(2.8, 1.5, skill) + rng.randf() * 0.8
+			cast_cooldown = _reaction_time()
 		else:
 			cast_cooldown = 0.4
 

@@ -26,10 +26,15 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 	var cast := SpellCast.new(_arena, spell, targeting, origin, aim, info, caster_node)
 	_record(cast)
 	_trace_from_staff(cast)
+	var made: Array = []
+	var note := func(node: Node) -> void: made.append(node)
+	_arena.child_entered_tree.connect(note)
 	if _recipes.has(spell):
 		_recipes[spell].call(cast)
 	else:
 		_simple_effect(cast)
+	_arena.child_entered_tree.disconnect(note)
+	caster_node.made[spell] = made
 
 
 ## What is written down about a cast, and what a cast does to others before its own work: nothing it makes is needed for these.

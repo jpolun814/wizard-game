@@ -5,8 +5,6 @@ extends Node2D
 ## not a fire: it burns nothing, and water and wind do not put it out. It lasts a minute, or until its caster is gone or grows another.
 ## Anyone who walks into it eats it, and is a little stronger for it, and glows for a few seconds (see GlowAura).
 
-const SECONDS := 60.0
-const LIGHT_RADIUS := 300.0  # how far it shows what is hidden in the dark; a flare's is 380
 const CAP := preload("res://art/props/glowcap.png")
 const GREEN := Color(0.55, 1.0, 0.65)
 const GROW_SECONDS := 0.9
@@ -15,7 +13,8 @@ const EAT_HEIGHT := 30.0  # and how far above the ground it is eaten from: a jum
 const FEED := 1       # how much it raises a wizard's most stamina
 
 var caster: Wizard  # set by the arena before it enters the tree
-var light_radius := LIGHT_RADIUS
+var _helps: Dictionary = SpellData.SPELLS["Glowcap"].helps  # how long it burns ("light") and how far it shows what is hidden ("reach"; a flare's is 380)
+var light_radius: float = _helps["reach"]
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
@@ -51,14 +50,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= SECONDS:
+	if _age >= float(_helps["light"]):
 		queue_free()
 		return
 	var grown := clampf(_age / GROW_SECONDS, 0.0, 1.0)
 	if _light != null:
 		_light.energy = grown
 	# It blinks over its last few seconds, so its going out is no surprise.
-	_sprite.visible = _age < SECONDS - 4.0 or int(_age * 6.0) % 2 == 0
+	_sprite.visible = _age < float(_helps["light"]) - 4.0 or int(_age * 6.0) % 2 == 0
 	if grown >= 1.0:
 		_look_for_a_mouth()
 	queue_redraw()

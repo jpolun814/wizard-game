@@ -138,7 +138,7 @@ func _build_map() -> Variant:
 
 func _begin_encounter(camera: Camera2D) -> void:
 	super(camera)
-	camera.limit_bottom += int(_low_rows() * ArenaGen.TILE)  # the low ground is seen as high on the screen as the waiting room's, not at its foot
+	camera.limit_bottom += int(CLIFF_ROWS * ArenaGen.TILE)  # the low ground is seen as high on the screen as the waiting room's, not at its foot
 	var view := camera as GameCamera
 	view.set_rest_offset(view.rest_offset() + Vector2(0.0, PIT_VIEW))  # the view sits lower, always, so that the floor of a pit is on screen from its edge (it does not move from place to place)
 	player.infinite_time = 0.0  # the waiting room never lets stamina run out, but here it does, as it does in a match: this is where it is learned
@@ -152,8 +152,8 @@ func _begin_encounter(camera: Camera2D) -> void:
 	_guide.layer = 4
 	add_child(_guide)
 	_show_keys()
-	for spot: Array in _page_spots():
-		_lay_pages(Vector2(ArenaGen.column_x(spot[0]), ArenaGen.surface_y(_cells, spot[0])), spot[1], spot == _page_spots()[0])
+	for spot: Array in PAGE_SPOTS:
+		_lay_pages(Vector2(ArenaGen.column_x(spot[0]), ArenaGen.surface_y(_cells, spot[0])), spot[1], spot == PAGE_SPOTS[0])
 
 
 ## Lays pages on the ground at a point: one page, or several fanned out like cards.
@@ -298,7 +298,7 @@ func _lay_spikes() -> void:
 ## Spikes at the bottom of every pit, in plain sight (a pit is a drop onto them): whoever lands in one is cut, and in the room that is the end.
 func _lay_pit_spikes() -> void:
 	var strips := []
-	for pit: Array in _spiked_pits():
+	for pit: Array in all_pits():
 		var span: Vector2i = pit[0]
 		var col := span.x + 3
 		while col + 3 <= span.y - 2:
@@ -312,28 +312,6 @@ func _lay_pit_spikes() -> void:
 	_pit_spikes.always_seen = true
 	_pit_spikes.strips = strips
 	add_child(_pit_spikes)
-
-
-## The pages the room lays, each as [column, names]. This and the few below are what another room built of the same parts changes (see Gauntlet).
-func _page_spots() -> Array:
-	return PAGE_SPOTS
-
-
-func _starts() -> Array:
-	return STARTS
-
-
-func _dark_spans() -> Array:
-	return [DARK_SPAN, DARK_POND]
-
-
-## How many rows below the flat line the room begins.
-func _low_rows() -> float:
-	return CLIFF_ROWS
-
-
-func _spiked_pits() -> Array:
-	return all_pits()
 
 
 ## Every pit of the room, with the level of the ground it is dug from.
@@ -382,8 +360,8 @@ func _on_portal_entered(body: Node2D) -> void:
 ## Whoever falls is on their feet again at the start of the place they were working on, with the pages they had read, and has to get past what shut them off.
 func _on_player_died() -> void:
 	var column := player.global_position.x / float(ArenaGen.TILE)
-	var back: int = _starts()[0]
-	for start: int in _starts():
+	var back: int = STARTS[0]
+	for start: int in STARTS:
 		if start <= column:
 			back = start
 	super()
@@ -417,7 +395,7 @@ func _process(delta: float) -> void:
 	_hold_the_giant()
 	_clear_spare_pages()
 	_trim_fans()
-	var under := _dark_spans().any(func(span: Vector2i) -> bool: return column >= span.x and column <= span.y)  # dark only under the rock, and no light of the wizard's own
+	var under := [DARK_SPAN, DARK_POND].any(func(span: Vector2i) -> bool: return column >= span.x and column <= span.y)  # dark only under the rock, and no light of the wizard's own
 	_darkness = move_toward(_darkness, 1.0 if under else 0.0, delta * 4.0)
 	_night.visible = _darkness > 0.0
 	_night.color = Color.WHITE.lerp(DARK_COLOR, _darkness)

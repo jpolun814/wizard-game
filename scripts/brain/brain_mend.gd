@@ -7,6 +7,7 @@ var camped := false             # it rests by its spring to mend
 var camped_for := 0.0
 var mend_wait := 0.0
 var resting := false            # it has stopped to get its breath back
+var chose := ""                 # the spell `tend` last began to draw (the drills read it)
 var sight_wait := 0.0              # seconds before it thinks again of saying the chant that sees in the dark
 var brace_wait := 0.0              # seconds before it thinks again of saying the chant that fills its strength
 var tend_cooldown := 3.0        # counting down to the next time it looks to its own needs
@@ -92,17 +93,13 @@ func tend(to_player: Vector2, sees: bool, fighting: bool) -> bool:
 		return true
 	# Each spell cast for one's own sake is weighed by what it does for the wizard just now (HelpValue).
 	var weights := value.weigh(SpellData.that_help(), to_player, sees, fighting)
-	if brain.recharging and fighting:  # nothing is cast while it gets its stamina back (each cast puts the return off), but what is for being worn out
-		for spell_name: String in weights.keys():
-			if not SpellData.SPELLS[spell_name].helps.has("haste"):
-				weights[spell_name] = 0.0
 	var choice := brain.combat.pick(weights)
 	if choice == "":
 		return false
 	var helps: Dictionary = SpellData.SPELLS[choice].helps
 	if not brain.hand.begin_cast(choice, brain.hand.tend_stroke(choice, to_player), float(helps.get("draw", WizardBrain.QUICK_DRAW))):
 		return false
-	brain.rest[choice] = float(helps["rest"])
+	chose = choice
 	return true
 
 

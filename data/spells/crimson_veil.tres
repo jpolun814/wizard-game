@@ -14,4 +14,4 @@ effect = "Wrap yourself in a veil of blood that negates the next few attacks."
 applies = Array[String](["veiled"])
 sounds = {"blood": "crimson_veil__blood", "glass": "crimson_veil__glass"}
 drawn = {"at": "self", "size": 0.8}
-helps = {"rest": 8.0}
+helps = {"self": true}

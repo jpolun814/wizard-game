@@ -13,4 +13,4 @@ sounds = {"dark_whoosh": "eclipse__dark_whoosh"}
 covers = "screen"
 cover_lasts = 5.0
 drawn = {"at": "foe", "size": 1.0}
-helps = {"rest": 14.0}
+helps = {"everywhere": true}

@@ -1,5 +1,5 @@
 extends Check
-## Jolt, Bathe and Headwind. Jolt is lightning, so the world strikes a wet body harder with it (no rule of its own), and it hurries whoever it strikes. Bathe washes the
+## Jolt, Bathe, Headwind and Dancing Lights. Jolt is lightning, so the world strikes a wet body harder with it (no rule of its own), and it hurries whoever it strikes. Bathe washes the
 ## caster clean (a flame, oil, a chill, a snail) and leaves them wet. Headwind slows what comes into it, shots included, and not its caster or the caster's own shots.
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/checks/new_spells_check.tscn
@@ -28,8 +28,38 @@ func _ready() -> void:
 	await _jolt()
 	await _bathe()
 	await _headwind()
+	await _rivals_lights()
+	await _own_things()
 	print("the new spells work" if _failures == 0 else "%d FAILED" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## An AI wizard does not make again what it can see it has made already: it looks for the thing, it does not count seconds.
+func _own_things() -> void:
+	var brain := _rival.brain as WizardBrain
+	var value := brain.mend.value
+	_place_rival(_player.global_position + Vector2(300.0, 0.0))
+	brain.opponent = _player
+	var make := func(spell_name: String, where: Vector2) -> void: _arena.spawn_spell(spell_name, SpellData.SPELLS[spell_name].targeting, where, 0.0, {"length": 120.0}, _rival)
+	var decoy: Spell = SpellData.SPELLS["Decoy"]
+	_verdict(not value.still_stands(decoy), "nothing of its own stands before it casts")
+	make.call("Decoy", _rival.center())
+	await _frames(3)
+	_verdict(value.still_stands(decoy), "a shadow it has made stands")
+	for thing: Node2D in _rival.made["Decoy"]:
+		thing.global_position += Vector2(9000.0, 0.0)
+	_verdict(not value.still_stands(decoy), "but not one left far behind")
+	for thing: Node in _rival.made["Decoy"]:
+		thing.queue_free()
+	await _frames(3)
+	_verdict(not value.still_stands(decoy), "nor one that is gone")
+	make.call("Stone Wall", _rival.global_position + Vector2(-140.0, 0.0))
+	await _frames(3)
+	var wall: Spell = SpellData.SPELLS["Stone Wall"]
+	_verdict(value.still_stands(wall), "a wall between them stands")
+	_place_rival(_player.global_position + Vector2(-300.0, 0.0))
+	brain.sight.known.erase(_player.get_instance_id())
+	_verdict(not value.still_stands(wall), "and not once they are on the same side of it")
 
 
 func _cast(spell_name: String, aim := 0.0) -> void:
@@ -190,6 +220,18 @@ func _headwind() -> void:
 	var own_from := own.global_position
 	await _frames(6)
 	_verdict(own.global_position.distance_to(own_from) > went_out * 0.9, "but the caster's own shot is not slowed")
+
+
+## In the dark a rival's lights light it on this screen too, as anyone's flame does.
+func _rivals_lights() -> void:
+	var dark := Node.new()
+	dark.add_to_group("darkness")
+	_arena.add_child(dark)
+	_arena.spawn_spell("Dancing Lights", SpellData.SPELLS["Dancing Lights"].targeting, _rival.center(), 0.0, {}, _rival)
+	await _frames(20)
+	var motes := get_tree().get_nodes_in_group("lights").filter(func(n: Node) -> bool: return n is DancingLights.Mote)
+	_verdict(not motes.is_empty() and motes.all(func(mote: Node) -> bool: return mote.get_children().any(func(c: Node) -> bool: return c is PointLight2D)), "a rival's dancing lights light the dark (%d of them)" % motes.size())
+	dark.queue_free()
 
 
 func _frames(count: int) -> void:

@@ -21,6 +21,7 @@ const SPEND_RATE := 8.0        # stamina a second a fighting wizard spends
 const LANDED_RATE := 3.0       # points a second that are in fact landed over a long stretch of a fight (what a long curse makes more of)
 const MOST_RATE := 20.0        # and the most that can be thrown at a body in a second
 const FAINT_LEFT := 3.0        # seconds one who is down is taken to stay down
+const STAYS := ["ground", "target", "spot", "sky", "roof"]  # ways of reaching someone that leave a thing where it was put
 const LAVA_WORTH := 90.0       # a rival sent into lava (a drop by itself is worth nothing: no fall hurts anyone)
 const SPILL_WORTH := 40.0      # what they stand on burnt from under them, over water
 const THORN_WORTH := 24.0      # thorns set alight under them
@@ -33,11 +34,12 @@ const QUICK := 0.8             # a blow that arrives within this many seconds ge
 const FALLS := 980.0          # how fast a body thrown up comes down again (the world's pull)
 const NEAR_ONLY := 200.0       # what reaches no farther than this can only be cast from close by
 const SPLASH_SHARE := 0.5      # how likely the caster is to be caught by its own spell, when it stands within it
-const LEAST := 1.0             # less than this is not worth casting
 
 var brain: WizardBrain
 var wizard: Wizard
 var last_look := {}  # what the last weighing saw
+var last_worth := {}  # spell -> points the last weighing expected of it
+var opened_worth := {}  # what each attack it holds in stamina would be worth with the rival open
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -369,6 +371,23 @@ func expected(spell_name: String, now: Dictionary, ready: Array, rate: float) ->
 	return clampf(gain * odds - self_cost(spell_name, now), 0.0, Wizard.MAX_STAMINA)
 
 
+## Whether the thing its last cast of an attack left in the world is still there, between it and its rival, so that another would add nothing: looked for, not timed
+## (as `HelpValue.still_stands` does for what is cast for oneself). Only for attacks that put down something that stays.
+func still_between(spell: Spell, foe: Wizard) -> bool:
+	if float(spell.strikes.get("lasts", 0.0)) <= 0.0 or not spell.strikes["by"] in STAYS:
+		return false
+	var half := float(spell.strikes.get("half", 0.0))
+	var mine := wizard.global_position.x
+	var theirs := brain.sight.seen_center(foe).x
+	for thing: Variant in wizard.made.get(spell.spell_name, []):
+		if not is_instance_valid(thing) or (thing as Node).is_queued_for_deletion() or not thing is Node2D:
+			continue
+		var at: Vector2 = (thing as Node2D).global_position
+		if at.x >= minf(mine, theirs) - half and at.x <= maxf(mine, theirs) + half and wizard.eyes.on_screen(at):
+			return true
+	return false
+
+
 ## How much each of these attacks is wanted: what it can be expected to do, weighed against what it costs the more the less there is in hand.
 func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bool) -> Dictionary:
 	var now := look(foe, to_player, sees)
@@ -382,10 +401,22 @@ func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bo
 	var share := wizard.max_stamina / Wizard.MAX_STAMINA
 	var answerless: bool = now["held"] or foe.daze_time > 0.0 or now["chanting"] or prof.cast_age(foe) < 1.0
 	var scores := {}
+	last_worth = {}
+	var opened := now.duplicate()  # what each would be worth with the rival open: what stamina is kept for
+	opened.merge({"held": true, "held_for": FAINT_LEFT, "still": true, "busy": true}, true)
+	brain.price.openings = []
+	brain.price.chances = []
+	opened_worth = {}
 	for spell_name: String in names:
 		var spell: Spell = SpellData.SPELLS[spell_name]
-		var worth := expected(spell_name, now, ready, rate)
-		if worth < LEAST:
+		if brain.knows(spell_name) and not spell.pays_max():
+			opened_worth[spell_name] = expected(spell_name, opened, ready, rate)
+			brain.price.openings.append([spell.cost, opened_worth[spell_name]])
+		var worth := 0.0 if still_between(spell, foe) else expected(spell_name, now, ready, rate)
+		last_worth[spell_name] = worth
+		if brain.knows(spell_name) and not spell.pays_max():
+			brain.price.chances.append([spell.cost, worth])
+		if worth <= 0.0:
 			scores[spell_name] = 0.0
 			continue
 		var by: String = spell.strikes["by"]
@@ -415,7 +446,5 @@ func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bo
 			score *= 2.0
 		if spell.cost >= 50.0 and not spell.pays_max() and not BrainProfile.off("window"):  # the dear spells wait for a rival who cannot answer them
 			score *= 1.8 if answerless else 0.5
-		if wizard.stamina < 75.0 and not spell.pays_max() and spell.cost > wizard.stamina - 25.0 and not now["chanting"] and not now["frozen"] and not BrainProfile.off("reserve"):
-			score *= 0.25  # running low, it keeps something back to get away with
 		scores[spell_name] = score
 	return scores

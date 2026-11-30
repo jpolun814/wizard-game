@@ -241,7 +241,7 @@ func kit() -> Dictionary:
 	for id: String in RitualInput.RITUALS:
 		if RitualInput.RITUALS[id].has("parts") and wizard.ledger.knows_chant(id):
 			spells.append(_said(id))
-	var out := {"failed": failed, "spells": spells, "stamina": wizard.stamina, "most": wizard.max_stamina, "draw": draw_time, "keep": brain.reserve() if brain.opponent != null and not fleeing else 0.0}  # (what it keeps by for a fight is for getting out of one)
+	var out := {"failed": failed, "spells": spells, "stamina": wizard.stamina, "most": wizard.max_stamina, "draw": draw_time, "keep": brain.price.answer_cost() if brain.opponent != null and not fleeing else 0.0}  # (what it keeps by for a fight is for getting out of one)
 	out["perils"] = Perils.all(wizard.get_tree()).filter(func(node: Node) -> bool: return knows(wizard.center().clamp(node.peril_box().position, node.peril_box().end)) and not (node.has_method("peril_kind") and wizard.proof_against(node.peril_kind())))
 	out["worth"] = 1.0 if desperate else WORTH.get("foe" if chasing or fleeing else brain.goal, WORTH_ELSE) + clampf(brain.travel.balked / HELD_LONG, 0.0, 1.0) * HELD_WORTH
 	var view := wizard.eyes.rect()  # what is on its screen now, and what it has seen before

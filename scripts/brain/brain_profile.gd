@@ -6,6 +6,7 @@ extends RefCounted
 ## own footing by it. Only what was on its screen when it happened is noted, and it is forgotten after a while: no one reads another's book.
 
 const FORGET := 60.0          # seconds a spell seen is still held against a rival
+const STEPPING := 20.0        # pixels a second: faster than this a rival is seen to be walking, and gets no stamina back
 const AT_ME := 6.0            # seconds a rival is thought to be after it, once it has cast toward it
 
 ## For measuring one change at a time: AI_OFF=crowd,roof,... in the environment turns those changes off.
@@ -43,6 +44,7 @@ static func knob(name: String, base: float) -> float:
 var seen := {}     # rival instance id -> {spell name -> {"n": times, "at": time last seen}}
 var aimed := {}    # rival instance id -> time on the brain's clock it last cast toward it
 var spent := {}    # rival instance id -> a guess at the strength it has used up lately (what its casts cost, less what it has got back)
+var _since := {}   # rival instance id -> seconds since it saw them cast
 var wounds := {}   # rival instance id -> damage seen to land on it lately
 var dodge := {}    # rival instance id -> which way it tends to step when a shot of its own comes at it, from -1 (left) to 1 (right), as a running average
 var worked := {}   # the spell of its own -> times a rival was hurt soon after it was cast
@@ -76,8 +78,12 @@ func watch_all() -> void:
 
 ## Called every moment: strength comes back to a rival who is not casting, and wounds are forgotten slowly.
 func tick(delta: float) -> void:
-	for id in spent.keys():
-		spent[id] = maxf(spent[id] - 14.0 * delta, 0.0)
+	for id: int in spent.keys():
+		_since[id] = float(_since.get(id, 0.0)) + delta
+		var other := instance_from_id(id) as Wizard
+		var walking := other != null and wizard.eyes.sees_wizard(other) and absf(other.velocity.x) > STEPPING  # (one out of sight is taken to be getting it back)
+		if float(_since[id]) >= Wizard.REGEN_DELAY and not walking:  # the rule of the game, which a person knows too
+			spent[id] = maxf(spent[id] - Wizard.STAMINA_REGEN * delta, 0.0)
 	for id in wounds.keys():
 		wounds[id] = maxf(wounds[id] - 1.0 * delta, 0.0)
 	_watch_dodging()
@@ -149,6 +155,11 @@ func recovering(other: Wizard) -> bool:
 	return is_instance_valid(other) and brain.clock - float(dear_at.get(other.get_instance_id(), -99.0)) < 3.0
 
 
+## What it reckons a rival has in hand: a whole wizard's, less what they were seen to spend and have not had time to get back. A guess, never their bar.
+func likely_stamina(other: Wizard) -> float:
+	return clampf(Wizard.MAX_STAMINA - float(spent.get(other.get_instance_id(), 0.0)), 0.0, Wizard.MAX_STAMINA)
+
+
 ## The rival has used a good deal of its strength just now (a person sees it throw the dear spells one after another): it is the time to press it.
 func winded(other: Wizard) -> bool:
 	return is_instance_valid(other) and spent.get(other.get_instance_id(), 0.0) > 70.0
@@ -214,6 +225,7 @@ func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) ->
 	if SpellData.SPELLS.has(spell_name):
 		var spell: Spell = SpellData.SPELLS[spell_name]
 		spent[id] = spent.get(id, 0.0) + (spell.cost * 0.5 if spell.pays_max() else spell.cost)
+		_since[id] = 0.0
 		if spell.cost >= 50.0:
 			dear_at[id] = brain.clock
 	var to_me := wizard.center() - origin

@@ -26,7 +26,7 @@ extends Node
 ##   object       what is in the world, at a pace of its own: id class owner x y (and hp for a creature), shots twenty times a second, creatures and clouds four times
 ##   new / gone   a thing appeared or went: id class owner x y (`new` says whether it is a shot: anything thrown or cast that travels)
 ##   snapshot     everything lasting and every page lying about, every few seconds, so a reader can start anywhere
-##   dig, walls, douse, astray, gauntlet   written by those who call `event`
+##   dig, walls, douse, astray   written by those who call `event`
 ##   end          the world is over
 
 const BUDGET := 400 * 1024 * 1024
@@ -43,8 +43,6 @@ static var force := false
 ## True where a run of simulated games (tests/tools/ai_arena.gd) has not asked for a recording: it must not fill the person's own folder of matches.
 static var silent := false
 static var folder := "user://match_logs"
-## Added to the file's name where several programs may write into one folder in the same second (the gauntlet's runs).
-static var tag := ""
 static var _active: MatchRecorder
 static var _stamp := ""
 static var _world_number := 0
@@ -88,7 +86,7 @@ func _ready() -> void:
 		_world_number = 0
 	_world_number += 1
 	JsonLog.pack_leftovers(folder)
-	_log = JsonLog.create("%s/%s_%s_w%d%s" % [folder, "net" if Net.online() else "match", _stamp, _world_number, tag])
+	_log = JsonLog.create("%s/%s_%s_w%d" % [folder, "net" if Net.online() else "match", _stamp, _world_number])
 	if _log == null:
 		return
 	_path = _log.path

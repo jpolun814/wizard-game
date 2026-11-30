@@ -24,7 +24,7 @@ numbers below as the usual person, not the limit, for levels 8 and 9.
 9. **It does not know a world's layout beyond its screen**: no map unless it has chanted the Rite of the Land, no minimap of the others.
 10. **Sound** is only what a person at that screen would hear; do not use a sound as a pointer to something the eyes could not see.
 
-The same holds in every room (the tutorial, the gauntlet, the waiting room, a duel) as in a match. Obstacles and crossings are learned of only through `BrainNotice`, once seen.
+The same holds in every room (the tutorial, the waiting room, a duel) as in a match. Obstacles and crossings are learned of only through `BrainNotice`, once seen.
 **A test scenario must tell the AI what a match tells it, and nothing more** (owner, 2026-11-28). What still falls short is listed in chapter 23, section 22.
 
 ## What it can do (the hands and the body)

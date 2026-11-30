@@ -62,8 +62,9 @@ enum Size { NONE, RADIUS, REACH, LINE_WIDTH, LINE_SPAN, LENGTH, STEP_LENGTH, ARE
 @export var drawn := {}
 
 ## What it does for the one who casts it, when it is cast for their own sake (`HelpValue` works its worth out of this and of `heal`, `lasts`, `absorbs`, `blows`, `covers`):
-##   light (seconds), follows (the light goes with them), at_them (it stands at the rival); washes; haste, hides, finds, slows_near (seconds); claws (harm a swipe); wall;
-##   hit_ends (a blow ends its healing); stays (a thing left in the world); rest (seconds before it is cast again for the same need); draw (seconds its stroke wants)
+##   light (seconds it burns), reach (pixels a light that stays put shows), follows (the light goes with them), at_them (it stands at the rival); everywhere (it covers the whole world); self (cast for oneself, and its
+##   other fields say what it does); washes; haste, hides, finds, slows_near (seconds); claws (harm a swipe); wall;
+##   hit_ends (a blow ends its healing); stays (a thing left in the world); draw (seconds its stroke wants). Nothing here says how often it is cast
 @export var helps := {}
 
 @export var sounds := {}  ## the sounds this spell makes, by event (cast, hit...): each a file of its own, owned by this spell alone (see Sfx.cue)

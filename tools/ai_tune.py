@@ -19,11 +19,6 @@ GAME_KNOB_FILE = os.path.join(ROOT, "data", "ai", "knobs.json")
 # name: (the figure in the code, [values to try])
 KNOBS = {
     "thrift": (6.0, [3.0, 4.5, 8.0, 10.0]),
-    "res_lo": (14.0, [6.0, 22.0, 30.0]),
-    "res_hi": (56.0, [30.0, 80.0, 110.0]),
-    "res_exit": (2.4, [1.5, 3.5, 5.0]),
-    "gap_s": (1.6, [1.0, 2.2]),
-    "gap_q": (0.8, [0.5, 1.1, 1.5]),
     "range": (460.0, [360.0, 560.0, 700.0]),
     "close": (95.0, [60.0, 140.0, 200.0]),
     "repeat": (0.25, [0.1, 0.5, 0.8]),

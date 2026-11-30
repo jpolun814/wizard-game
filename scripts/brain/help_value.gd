@@ -3,7 +3,7 @@ extends RefCounted
 
 ## What a spell cast for oneself is worth just now, worked out from what it does (`Spell.helps`, `heal`, `lasts`, `absorbs`, `blows`) and the state the wizard is in. The currency is
 ## the attacks' own: points of maximum stamina saved, given back or (for what neither heals nor shields) judged worth as much. Nothing here knows one spell from another; the figures
-## here are about bodies and fights, never about a spell.
+## here are about bodies and fights, never about a spell. Nothing says how often a spell may be cast: what is already in force is worth nothing more.
 
 const HORIZON := 8.0        # seconds of a fight it reckons on: what a defense would save after that is not counted
 const LIGHT_WORTH := 25.0   # to see again in the dark
@@ -14,12 +14,10 @@ const FIND_WORTH := 25.0    # to know where a rival it has lost is
 const CLAW_BLOWS := 3.0     # swipes a shape of claws lands before it is struck
 const COVERED := 0.35       # the share of what is coming that a cloud or a darkness keeps off (they cannot aim)
 const WALLED := 0.6         # and a wall, of what comes straight along the ground
-const WALL_STANDS := 6.0
 const KEPT := 0.6           # a spring is left behind when it is walked away from, so only this much of what is missing is counted on
 const SNAIL_WORTH := 150.0  # a snail on its heels is death
 const SMALL_BLOWS := 0.3    # what is left of a shield of a few blows against a rival who deals many small ones
 const HEAVY := 30.0         # a blow this big is a heavy one
-const LEAST := 3.0          # less than this is not worth casting
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -47,15 +45,39 @@ func look(to_player: Vector2, sees: bool, fighting: bool) -> Dictionary:
 	}
 
 
+## Whether what its last cast of this put into the world is still doing its work, so that another would add nothing: it is looked for, not timed. It counts while it
+## is there and on the wizard's screen (what is left behind is no use to it), a wall only while it stands between it and its rival. A light that stays put is judged
+## by whether it is lit where it is wanted instead (see `_light`). What a spell puts on the body is read off the body, where each is weighed.
+func still_stands(spell: Spell) -> bool:
+	if spell.helps.has("light") and not spell.helps.get("follows", false):
+		return false
+	for thing: Variant in wizard.made.get(spell.spell_name, []):
+		if not is_instance_valid(thing) or (thing as Node).is_queued_for_deletion():
+			continue
+		if spell.helps.get("everywhere", false):
+			return true
+		if not thing is Node2D:
+			continue
+		var at: Vector2 = (thing as Node2D).global_position
+		if spell.helps.has("wall"):
+			if brain.opponent != null and (at.x - wizard.global_position.x) * (at.x - brain.sight.seen_center(brain.opponent).x) < 0.0:
+				return true
+		elif wizard.eyes.on_screen(at):
+			return true
+	return false
+
+
 ## What one cast is worth, in points. `known` is every such spell it holds.
 func worth(spell_name: String, now: Dictionary) -> float:
 	var spell: Spell = SpellData.SPELLS[spell_name]
+	if still_stands(spell):
+		return 0.0
 	var helps := spell.helps
 	var total := 0.0
 	if spell.heals():
 		total += _heal(spell, now)
 	if helps.has("light"):
-		total += _light(helps, now)
+		total += _light(spell, now)
 	if helps.get("washes", false):
 		total += _wash()
 	if helps.has("haste") and (now["tired"] or (now["fighting"] and now["gap"] > WizardBrain.FAR)) and wizard.adrenaline_time <= 0.0:
@@ -79,7 +101,7 @@ func worth(spell_name: String, now: Dictionary) -> float:
 		total += float(now["incoming"]) * minf(spell.cover_lasts, HORIZON) * COVERED
 	if helps.has("wall"):
 		total += _wall(now)
-	return total if total >= LEAST else 0.0
+	return total
 
 
 func _heal(spell: Spell, now: Dictionary) -> float:
@@ -87,7 +109,7 @@ func _heal(spell: Spell, now: Dictionary) -> float:
 	if not now["worn"]:
 		return 0.0
 	var wet := wizard.is_wet()
-	if "burning" in spell.applies and (wet or wizard.oiled_time > 0.0 or wizard.max_stamina >= Wizard.MAX_STAMINA * 0.4):
+	if "burning" in spell.applies and (wet or wizard.burning_time > 0.0 or wizard.oiled_time > 0.0 or wizard.max_stamina >= Wizard.MAX_STAMINA * 0.4):
 		return 0.0  # a sear does nothing on a wet body, burns twice as long on an oiled one, and is only for the badly worn
 	var busy: bool = now["fighting"] and now["sees"] and now["gap"] <= 500.0
 	if helps.get("hit_ends", false) and busy:
@@ -99,10 +121,23 @@ func _heal(spell: Spell, now: Dictionary) -> float:
 	return minf(SpellFacts.net_heal(spell.spell_name, wet), now["deficit"])
 
 
-func _light(helps: Dictionary, now: Dictionary) -> float:
-	if not now["dark"] or (helps.get("at_them", false) and not now["fighting"]):
+## A light is wanted in the dark, where there is none already, and only if it will show the way for longer than its stamina takes to come back. One that stays
+## where it is put shows the way to a wizard on the move only until it is out of it.
+func _light(spell: Spell, now: Dictionary) -> float:
+	var helps := spell.helps
+	var at_them: bool = helps.get("at_them", false)
+	if not now["dark"] or (at_them and (not now["fighting"] or not now["sees"] or brain.opponent == null)):
 		return 0.0
-	return LIGHT_WORTH * minf(float(helps["light"]), SEEN_FULL) / SEEN_FULL * (1.0 if helps.get("follows", false) else 0.5)
+	var where: Vector2 = brain.sight.seen_center(brain.opponent) if at_them else wizard.center()
+	if SpellTargets.lit_near(wizard.get_tree(), where, 0.0):
+		return 0.0
+	var seconds := float(helps["light"])
+	var speed := wizard.velocity.length()
+	if helps.has("reach") and not at_them and speed > 0.0:
+		seconds = minf(seconds, float(helps["reach"]) * SpellTargets.LIT_SHARE / speed)
+	if seconds <= spell.cost / Wizard.STAMINA_REGEN + Wizard.REGEN_DELAY:
+		return 0.0
+	return LIGHT_WORTH * minf(seconds, SEEN_FULL) / SEEN_FULL
 
 
 ## What is on it that water takes off, in what it would otherwise cost.
@@ -152,7 +187,7 @@ func _wall(now: Dictionary) -> float:
 	var after_it: bool = not BrainProfile.off("wall") and brain.profile.after_me(brain.opponent) and brain.profile.shown_any(brain.opponent, SpellData.that_come("straight"))
 	if not after_it and brain.pressure <= 0.8:
 		return 0.0
-	return float(now["incoming"]) * WALL_STANDS * WALLED * (1.4 if after_it else 1.0)
+	return float(now["incoming"]) * HORIZON * WALLED * (1.4 if after_it else 1.0)
 
 
 ## How much each of these is wanted: its worth against what it costs, the more so the less there is in hand.
@@ -168,6 +203,8 @@ func weigh(names: Array, to_player: Vector2, sees: bool, fighting: bool) -> Dict
 		if value <= 0.0:
 			continue
 		var spell: Spell = SpellData.SPELLS[spell_name]
+		if value <= brain.price.of(spell):
+			continue
 		var price := maxf(spell.cost, 1.0) * (2.5 if spell.pays_max() else 1.0)
 		scores[spell_name] = pow(pow(value, 1.0 + k) / pow(price, k), BrainProfile.knob("sharp", 2.0))
 	return scores

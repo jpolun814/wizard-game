@@ -14,4 +14,4 @@ applies = Array[String](["mending"])
 sounds = {"mend": "breathe__mend"}
 span = 10
 drawn = {"at": "self", "size": 0.8}
-helps = {"hit_ends": true, "rest": 15.0}
+helps = {"hit_ends": true}

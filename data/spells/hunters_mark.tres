@@ -11,4 +11,4 @@ cost = 20.0
 effect = "Show an arrow pointing to the nearest wizard."
 sounds = {"heartbeat": "hunter_s_mark__heartbeat"}
 drawn = {"at": "self", "size": 0.6}
-helps = {"finds": 20.0, "rest": 25.0}
+helps = {"finds": 20.0}
