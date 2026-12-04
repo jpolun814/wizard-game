@@ -129,7 +129,7 @@ static func event(type: String, fields := {}) -> void:
 		_active._write(type, fields)
 
 
-## What an AI wizard chose to cast and what each spell scored (called from `BrainCombat.attack`).
+## What an AI wizard chose to cast and what each spell scored (called from `HandOptions.choose`).
 static func decision(wizard: Wizard, choice: String, scores: Dictionary, gap: float, sees: bool) -> void:
 	if _active == null or not _active._recording():
 		return
@@ -321,7 +321,6 @@ func _flags(w: Wizard) -> String:
 	if w.pen.active() or w.casting: out += "P"  # drawing a spell
 	if w.brain != null and w.brain.chant.typing != "": out += "C"  # typing a chant
 	if w.brain != null and w.brain.settle > 0.0: out += "E"  # standing while a way over water grows
-	if w.brain != null and w.brain.mend.resting: out += "R"
 	if w.brain != null and w.brain.recharging: out += "G"  # holding its spells to get its stamina back
 	return out if out != "" else "-"
 

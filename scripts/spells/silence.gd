@@ -14,9 +14,14 @@ var _ring: Sprite2D
 ## True when a point is inside any ring of silence.
 static func covers(tree: SceneTree, point: Vector2) -> bool:
 	for silence: Silence in tree.get_nodes_in_group("silences"):
-		if silence.global_position.distance_to(point) <= RADIUS:
+		if silence.mutes(point):
 			return true
 	return false
+
+
+## Whether this ring takes in a point.
+func mutes(point: Vector2) -> bool:
+	return global_position.distance_to(point) <= RADIUS
 
 
 func _ready() -> void:

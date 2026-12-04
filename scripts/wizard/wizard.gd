@@ -38,6 +38,8 @@ static var SURF := Motion.of("Tide Surf", "drive")       # how fast a wave carri
 const GET_UP := 10.0            # a wizard who has fainted stands up with this much stamina
 const FAINT_TIME := 4.0         # seconds a Faint keeps someone down: it costs the caster maximum stamina, so it has to be worth it
 const BODY_HEIGHT := 78.0     # from the feet to the top of the hood
+const SHAPE_RADIUS := 12.0    # the body that things hit, as wizard.tscn has it
+const SHAPE_HEIGHT := 74.0
 const COYOTE_TIME := 0.1      # a jump still works this long after walking off a ledge
 const JUMP_BUFFER := 0.12     # a jump pressed this long before landing happens on landing
 const HURT_GRACE := 0.5       # after a hit, further hits are ignored this long
@@ -993,6 +995,11 @@ func _steer(delta: float, can_move: bool) -> void:
 		_stepping = false
 
 
+## How much longer, standing still, before stamina begins to come back.
+func regen_wait() -> float:
+	return maxf(REGEN_DELAY - _since_spend, 0.0)
+
+
 ## Gives the wizard a sideways speed to carry through the air: a push off a vine, say.
 func carry(speed: float) -> void:
 	_air_vx = speed
@@ -1322,7 +1329,7 @@ func chant(id: String) -> bool:
 	return get_parent().chant_by(self, id)
 
 
-## The brain's turn: a spell it is drawing goes off when the stroke is done, and then it decides what to do next.
+## The brain's turn: a spell it is drawing goes off when the stroke is done (every frame), and then it decides what to do next (every few).
 func _think(delta: float) -> void:
 	if fainted or is_frozen():  # down, or in a block of ice: nothing is drawn
 		pen.drop()
@@ -1345,6 +1352,11 @@ func walk(speed: float) -> void:
 func drop_through() -> void:
 	if is_on_floor():
 		_drop_time = 0.3
+
+
+## Seconds a jump from level ground keeps it in the air.
+func air_time() -> float:
+	return 2.0 * absf(JUMP_VELOCITY) / gravity
 
 
 ## A brain asks for a part of a full jump for a hop.

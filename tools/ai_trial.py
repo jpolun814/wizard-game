@@ -1,16 +1,15 @@
-"""Tests one change to the AI brain against the brain without it, in three rungs of growing cost, and stops as soon as the answer is clear.
+"""Sets the AI brain against the one before the 2026-11-30 rewrite (tests/yardstick), in three rungs of growing cost, and stops as soon as the answer is clear.
 
-    python tools/ai_trial.py duel facts          1 against 1 on a small flat world: for changes to fighting alone (spell choice, aim, dodging)
-    python tools/ai_trial.py quad facts          2 against 2 in a match of four on worlds half as wide: the main screen (three-way fights exist here)
-    python tools/ai_trial.py royale facts        4 against 4 in a full match of eight: to confirm what passed the rungs below
+    python tools/ai_trial.py duel before         1 against 1 on a small flat world: fighting alone (spell choice, aim, dodging)
+    python tools/ai_trial.py quad before         2 against 2 in a match of four on worlds half as wide (three-way fights exist here)
+    python tools/ai_trial.py royale before       4 against 4 in a full match of eight
     python tools/ai_trial.py quad none           an A/A test: both groups the same brain. It must come out even; how far it strays is the noise
-    python tools/ai_trial.py quad legacy         the brain against the frozen old one (tests/legacy_brain)
-    python tools/ai_trial.py recheck             every change that passed before is played again at its rung on new worlds
+    python tools/ai_trial.py recheck             every comparison that passed before is played again at its rung on new worlds
 
     options: --max N (pairs at most, default 60), --seed S (the first world; each rung has its own fixed list, so every change meets the same worlds),
              --delta D (the smallest gain in places worth having, default 0.25 for a match, 0.1 for a duel), --logs (write the match logs and name the worst games)
 
-The change is a name BrainProfile.off knows: its group plays with the change turned OFF (the old way); the other group plays as the code does now.
+In "before", one group is the old brain and the other the code as it is now ("WITH" below means the new one).
 Each world is played twice, the groups swapping seats the second time (a mirrored pair), so a good spawn or a lucky map helps both alike.
 
 What it reports, for the group WITH the change:
@@ -58,13 +57,11 @@ def play(rung, change, seed, old, need, logs):
     args = ["mode=%s" % r["mode"], "seed=%d" % seed, "seconds=%d" % r["seconds"], "lv=%s" % ",".join([LEVEL] * 8), "result=" + path]
     if r["mode"] == "royale":
         args += ["players=%d" % r["players"], "width=%s" % r["width"]]
-    if change == "legacy":
+    if change == "before":
         args.append("old=" + ",".join(map(str, old)))
-    elif change != "none":
-        args.append("offseats=%s:%s" % (",".join(map(str, old)), change))
-    if r["mode"] == "duel":  # (a duel's old= and swap are its own: the legacy brain sits in seat 1 unless swapped)
+    if r["mode"] == "duel":  # (a duel's old= and swap are its own: the old brain sits in seat 1 unless swapped)
         args = [a for a in args if not a.startswith("old=")] + (["swap=1"] if old == [0] else [])
-        if change == "legacy":
+        if change == "before":
             args = [a for a in args if not a.startswith("lv=")]
     if need:
         args.append("need=" + need)
@@ -213,6 +210,9 @@ def main():
         print(__doc__)
         return
     rung, change = args[0], args[1]
+    if change not in ("before", "none"):
+        print(__doc__)
+        return
     run(rung, change, max_pairs, option("--seed", RUNGS[rung]["seed"]), option("--delta", RUNGS[rung]["delta"]), option("--need", ""), "--logs" in args)
 
 

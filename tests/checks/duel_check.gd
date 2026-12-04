@@ -48,38 +48,37 @@ func _ready() -> void:
 	var records := JsonLog.read(DuelLog.folder + "/" + newest) if newest != "" else ([] as Array[Dictionary])  # (still plain: the round goes on)
 	var has := func(type: String, who: String) -> bool: return records.any(func(r: Dictionary) -> bool: return r["type"] == type and r.get("who") == who)
 	_verdict(not records.is_empty() and records[0]["type"] == "round" and int(records[0]["round"]) == 1 and has.call("wizard", "person") and has.call("wizard", "ai") and has.call("cast", "ai"), "the round is written down (%s)" % newest)
-	# Run dry, it stops casting and stands until its stamina is back. (A stroke already begun is finished, as a person's would be: the test waits for a free hand.)
+	# Run dry, it fights again as its stamina comes back. (A stroke already begun is finished first, as a person's would be.)
 	for k in 120:
-		if not rival.pen.active() and rival.brain.react <= 0.0:
+		if not rival.pen.active():
 			break
 		await get_tree().physics_frame
 	rival.stamina = 20.0
-	var dry_casts := [0]
-	var dry_from := [Engine.get_physics_frames()]  # (a spell whose stroke was already finished goes off a moment later: that one is not counted)
-	rival.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void:
-		if spell in Pages.RANGED and Engine.get_physics_frames() - dry_from[0] > 18:
-			dry_casts[0] += 1)  # (attacks: Adrenaline, the spell for being worn out, and a shield against a shot coming are still cast)
-	for k in 150:  # (the person is kept well away from it: someone who stands on top of it is thrown off whatever its stamina, which is not an attack)
-		var away := -1.0 if rival.global_position.x > duel.global_position.x + ArenaGen.column_x((ArenaGen.FIRST_COL + ArenaGen.right_wall) / 2) else 1.0
-		duel.player.global_position.x = ArenaGen.column_x(ArenaGen.FIRST_COL + 4) if away < 0.0 else ArenaGen.column_x(ArenaGen.right_wall - 5)
+	var casts := [0]
+	rival.ensure_caster().cast_resolved.connect(func(_s: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: casts[0] += 1)
+	for k in 60 * 20:
 		await get_tree().physics_frame
-	_verdict(dry_casts[0] == 0 and rival.brain.recharging, "run dry, the AI holds its attacks and gets its stamina back (%d casts, stamina %.0f)" % [dry_casts[0], rival.stamina])
-	for k in 60 * 10:  # (it stands only while nothing makes it move; ten seconds is plenty)
-		await get_tree().physics_frame
-		if not rival.brain.recharging:
+		if casts[0] >= 2:
 			break
-	_verdict(not rival.brain.recharging, "and then fights again (stamina %.0f)" % rival.stamina)
-	# A wizard badly wounded feels too weak to stand and fight, whatever its book; whole, it does not.
-	_verdict(rival.brain.strength >= WizardBrain.TIMID_BELOW and rival.brain.caution() == 0.0, "whole, the AI feels fit to fight, and is not careful (%.2f)" % rival.brain.strength)
-	var whole_near: float = rival.brain.combat.near_limit()
-	rival.max_stamina = Wizard.MAX_STAMINA * 0.36
-	rival.stamina = rival.max_stamina
-	await get_tree().create_timer(1.3).timeout
-	_verdict(rival.brain.caution() > 0.3 and rival.brain.combat.near_limit() > whole_near + 20.0, "wounded, it grows careful and keeps farther off (threat %.2f, caution %.2f, keeps %.0f px against %.0f)" % [rival.brain.rival_threat(), rival.brain.caution(), rival.brain.combat.near_limit(), whole_near])
-	rival.max_stamina = Wizard.MAX_STAMINA * 0.2
-	rival.stamina = rival.max_stamina
-	await get_tree().create_timer(1.3).timeout
-	_verdict(rival.brain.strength < WizardBrain.TIMID_BELOW, "under a third, it gets out (%.2f)" % rival.brain.strength)
+	_verdict(casts[0] >= 2, "run dry, it fights again as its stamina comes back (%d casts, stamina %.0f)" % [casts[0], rival.stamina])
+	# A wizard badly wounded keeps farther off than a whole one.
+	var kept := []
+	for most: float in [Wizard.MAX_STAMINA, Wizard.MAX_STAMINA * 0.2]:
+		var middle := ArenaGen.column_x((ArenaGen.FIRST_COL + ArenaGen.right_wall) / 2) + duel.global_position.x
+		duel.player.global_position.x = middle - 100.0
+		rival.global_position.x = middle + 100.0
+		duel.player.max_stamina = Wizard.MAX_STAMINA
+		duel.player.stamina = Wizard.MAX_STAMINA
+		rival.max_stamina = most
+		rival.stamina = most
+		var total := 0.0
+		for k in 60 * 4:
+			duel.player.global_position.x = middle - 100.0
+			rival.max_stamina = most
+			await get_tree().physics_frame
+			total += absf(rival.global_position.x - duel.player.global_position.x)
+		kept.append(total / (60.0 * 4.0))
+	_verdict(kept[1] > kept[0] + 20.0, "worn down, it keeps farther off (%.0f px whole, %.0f px worn)" % [kept[0], kept[1]])
 	rival.take_damage(100000, true, true)
 	await get_tree().create_timer(Duel.NEXT_ROUND_IN + 1.0).timeout
 	await _frames(20)

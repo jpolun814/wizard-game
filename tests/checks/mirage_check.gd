@@ -95,11 +95,11 @@ func _mirage() -> void:
 	_rival.global_position = _spot + Vector2(400.0, 0.0)  # near enough to see it on the screen, too far for it to waver
 	_rival.velocity = Vector2.ZERO
 	await _wait(0.6)
-	_rival.brain.travel.choose_goal()
+	_rival.brain.goals.choose()
 	_verdict(_rival.brain.goal != "page" or _rival.brain.travel.goal_page != mirage, "a brain that has seen one fade does not go for the next")
 	_rival.brain.wise_to_mirages = false
-	_rival.brain.skip.clear()
-	_rival.brain.travel.choose_goal()
+	_rival.brain.goals.forget_failures()
+	_rival.brain.goals.choose()
 	_verdict(_rival.brain.goal == "page" and _rival.brain.travel.goal_page == mirage, "but one that has not does")
 	# It cannot be read.
 	_verdict(mirage.take(_player.ledger) == "", "reaching it reads nothing")

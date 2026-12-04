@@ -50,13 +50,9 @@ network ports." Until then 56 of the 150 checks had failed once and passed again
 **Logs:** each run writes into a folder of its own (the path is printed first; the last twelve are kept). The checks' times, which decide the order they start in, are kept one level up
 (`times.json`). **The AI drills are in `--full` only**: run `python tools/test.py --full ai_drills` after a change to `scripts/brain/`.
 
-**Is the AI better? (`tools/ai_trial.py`, 2026-11-24; read its header).** One change against the brain without it, in rungs of growing cost: `duel` (1 against 1, for
-fighting alone), `quad` (2 against 2 in a match of four on worlds half as wide, `players=4 width=0.5`; the main screen) and `royale` (4 against 4, to confirm). Groups are
-equal, each world is played twice with the groups' seats swapped (a mirrored pair), every rung has a fixed list of worlds, and it stops when a sequential test (SPRT, as
-chess engines are tested) says PASS or FAIL. It decides on mean place, vetoes a change that wins less, and reports winner-weighted points. `none` is an A/A test (must come out
-even) and `legacy` sets the brain against the frozen old one. Each test adds a line to `reports/ai_tests.jsonl`; `recheck` plays every past PASS again on new worlds; `--logs`
-names the worst games' match logs (`tools/replay_match.py`, `tools/analyze_royales.py`). The old `tools/ai_ab.py` (one seat of eight against its neighbor) is superseded:
-it threw away six of the eight places and was too noisy.
+**Is the AI better? (`tools/ai_trial.py`; read its header).** `before` sets the brain against the one before the 2026-11-30 rewrite (`tests/yardstick/`) in rungs of
+growing cost: `duel`, `quad` (2 against 2) and `royale` (4 against 4), each world played twice with the seats swapped, stopping on a sequential test. `none` is an A/A
+test and must come out even. Each test adds a line to `reports/ai_tests.jsonl`.
 
 ## The four layers
 

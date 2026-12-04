@@ -37,7 +37,7 @@ func _ready() -> void:
 ## An AI wizard does not make again what it can see it has made already: it looks for the thing, it does not count seconds.
 func _own_things() -> void:
 	var brain := _rival.brain as WizardBrain
-	var value := brain.mend.value
+	var value := brain.self_model
 	_place_rival(_player.global_position + Vector2(300.0, 0.0))
 	brain.opponent = _player
 	var make := func(spell_name: String, where: Vector2) -> void: _arena.spawn_spell(spell_name, SpellData.SPELLS[spell_name].targeting, where, 0.0, {"length": 120.0}, _rival)
@@ -56,6 +56,8 @@ func _own_things() -> void:
 	make.call("Stone Wall", _rival.global_position + Vector2(-140.0, 0.0))
 	await _frames(3)
 	var wall: Spell = SpellData.SPELLS["Stone Wall"]
+	brain.sight.look_about(0.1)
+	brain.picture.refresh()  # (it has seen where the rival is, as it would in a match)
 	_verdict(value.still_stands(wall), "a wall between them stands")
 	_place_rival(_player.global_position + Vector2(-300.0, 0.0))
 	brain.sight.known.erase(_player.get_instance_id())

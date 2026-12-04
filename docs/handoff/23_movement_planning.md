@@ -1,5 +1,8 @@
 # How an AI wizard works out how to move (2026-11-25; the design, and from section 9 what is built)
 
+> **2026-11-30:** what the wizard does with its feet and where it travels is now scored as `25_ai_decisions.md` says. Notes below that name `BrainCombat`,
+> `BrainMend`, `StaminaPrice`, `pick_page` or `choose_goal` describe the brain before that. The planner itself is unchanged.
+
 **What the owner asked for:** no tricks written spell by spell ("feels like this is cheating... rather than actually teaching it how to use the spells"), and no
 crossings that "have to be explicitly stated in the world rather than just a function of how the AI brain works". All movement, not only crossings.
 

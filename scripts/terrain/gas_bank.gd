@@ -142,5 +142,10 @@ func peril_box() -> Rect2:
 	return Rect2(column * t, high * t, floors.size() * t, (low - high) * t) if not floors.is_empty() else Rect2()
 
 
+## Seconds it takes to go, once what undoes it has got to it.
+func goes_in() -> float:
+	return FADE
+
+
 func undone_by() -> Array:
 	return Perils.GAS

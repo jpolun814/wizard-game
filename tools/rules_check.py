@@ -35,6 +35,11 @@ THREADS = {"scripts/core/net.gd": "finding the router, only on a server asked to
            "scripts/core/json_log.gd": "only packs a finished log, which the game does not play from, and a check that reads one waits first (JsonLog.wait)"}
 
 
+# Files a script opens only if they exist (it checks with FileAccess.file_exists first). A missing one is not a broken path.
+OPTIONAL_FILES = {
+    "res://data/ai/moves.json",  # brain_moves.gd: written by tools/estimate_moves.py from recorded matches; until then the AI uses its defaults
+}
+
 def strip_strings(line):
     """A line without its quoted strings (and without a trailing # comment's code), so that saved-data keys are not read as code."""
     return re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
@@ -51,6 +56,9 @@ def main():
                 problems.append("%s loads a resource inside %s" % (path, m.group(0).split("(")[0].replace("func ", "")))
         for m in re.finditer(r'"(res://[^"%*{}\s]+)"', text):
             target = m.group(1)[6:]
+            # (a file the script tests for before it reads it is optional: a missing one is the expected case, not a broken path)
+            if m.group(1) in OPTIONAL_FILES:
+                continue
             if target and not target.endswith("/") and not os.path.exists(target):
                 problems.append("%s names %s, which does not exist" % (path, m.group(1)))
         if path.startswith("scripts/spells/") and path not in LAWS:

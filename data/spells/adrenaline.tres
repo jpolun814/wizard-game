@@ -12,4 +12,4 @@ effect = "Move faster, take less damage and deal more damage."
 applies = Array[String](["adrenaline"])
 sounds = {"heartbeat": "adrenaline__heartbeat"}
 drawn = {"at": "self", "size": 0.6}
-helps = {"haste": 10.0}
+helps = {"deals": 1.5, "haste": 10.0, "takes": 0.6}

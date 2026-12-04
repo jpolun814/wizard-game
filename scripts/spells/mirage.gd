@@ -36,7 +36,10 @@ func gives(_ledger: Ledger) -> bool:
 
 
 func new_pages(_ledger: Ledger) -> Array[String]:
-	return [] if _fading else [page]
+	var out: Array[String] = []
+	if not _fading:
+		out.append(page)
+	return out
 
 
 ## There is nothing to read: whoever reaches it finds it gone.

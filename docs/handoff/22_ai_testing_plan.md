@@ -1,5 +1,8 @@
 # The plan for testing and improving the AI wizards (written 2026-11-24, for any model to carry out)
 
+> **Out of date since 2026-11-30:** the brain was rewritten (`25_ai_decisions.md`). The on/off switches (`BrainProfile.off`) and the tuned knobs this plan uses no longer
+> exist. `tools/ai_trial.py` now sets the new brain against the one before the rewrite.
+
 This chapter is a complete, step-by-step plan. It was written by a large model so that a smaller, cheaper model can carry it out without having to work
 anything out for itself. **Do the steps in order. Do not skip a gate. Do not invent extra work.** When a step says "report to the owner", stop and write
 the short report described, then carry on only if the owner has not said otherwise.

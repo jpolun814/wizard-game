@@ -9,11 +9,13 @@ signal cast_resolved(spell: String, targeting: String, origin: Vector2, aim: flo
 signal misfired
 signal stroke_read(mask: int, points: PackedVector2Array, gesture: String, score: float)  # every stroke as drawn and what it was taken for: for the match log
 
-@export var tolerance := 0.20          # the least $Q score that counts as a cast
+const TOLERANCE := 0.20                # the least $Q score that counts as a cast
+@export var tolerance := TOLERANCE
 const PUSH_RADIUS := 75.0  # a Push is one size, wherever its line points (owner, 2026-11-29)
 const MIN_STROKE_LENGTH := 20.0  # shorter strokes are ignored as clicks
 @export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
 const MIN_POINT_SPACING := 2.0
+const MIN_POINTS := 6  # a trail shorter than this is no stroke to be read
 
 ## Where the caster's character is, so a flick drawn toward it can be told from one drawn away.
 var _dice: RandomNumberGenerator  # how the hand shakes
@@ -171,7 +173,7 @@ var _glimpsed := {}
 ## What a stroke seen on the screen would be taken for, without casting anything: {"spell", "targeting", "rect" (the box it fills, in the world), "from", "to"}, or nothing
 ## when it is not a shape the buttons have a spell for. This is how a person watching a rival draw reads the trail, from as much of it as is drawn.
 func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
-	if world_points.size() < 6:
+	if world_points.size() < MIN_POINTS:
 		return {}
 	var relative := PackedVector2Array()
 	for p in world_points:
@@ -276,6 +278,18 @@ func _draw() -> void:
 		draw_set_transform(_stroke[_stroke.size() - 1])  # the orb sits on the pen (it was drawn at the world's own origin, a circle hanging in the air)
 		Fx.draw_orb(self, 4.0, _stroke_color, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Whether a stroke of this shape, drawn with this spell's buttons, would be read as that spell: nothing is cast.
+func reads_as(spell_name: String, buttons: int, relative: PackedVector2Array) -> bool:
+	return reads(reader, _bindings.get(buttons, {}), relative, spell_name, tolerance)
+
+
+## The same of a stroke read with these options, for what has no caster (the table of readings made ahead of time, `DragReads`).
+static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array, spell_name: String, least: float) -> bool:
+	var reading := by.read(relative, Vector2.ZERO, options)
+	var entry = options.get(reading.gesture)
+	return entry != null and reading.score >= least and entry.spell == spell_name
 
 
 ## Casts a stroke that was not drawn with the mouse, such as an AI wizard's. It resolves exactly like a drawn one.

@@ -36,6 +36,9 @@ func ground() -> Terrain:
 
 var spawner := SpellSpawner.new(self)  # what each spell makes
 var rituals := Rituals.new(self)  # the chants
+
+signal page_taken(reader: Wizard, names: Array)  # a wizard has read something new (the names rise beside them)
+
 var casting := Casting.new(self)  # what happens when a stroke has been read
 var _taken_pages: Array[String] = []  # the pages read in this scene so far, for a machine that comes in late
 var _told_peers: Array[int] = []      # the machines already told which are gone
@@ -200,6 +203,7 @@ func _page_read(pickup_name: String, wizard_name: String) -> void:
 	if pickup.is_queued_for_deletion() and not _taken_pages.has(pickup_name):
 		_taken_pages.append(pickup_name)  # (kept to tell a machine that comes into the scene late, see `_peers_changed`)
 	if fresh:
+		page_taken.emit(wizard, coming)
 		PageFlight.send(self, from, wizard, coming)  # each page flies to the reader, one at a time, and its name rises beside them
 	if wizard == player:
 		if fresh:

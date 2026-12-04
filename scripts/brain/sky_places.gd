@@ -1,0 +1,62 @@
+class_name SkyPlaces
+extends BrainPlaces
+
+## Places in the open air: where it is, and every way from it, near and far, scored as places on the ground are.
+
+const WAYS := 8                   # directions tried
+const OUT := [110.0, 260.0]       # how far (a resolution)
+
+
+func choose() -> void:
+	brain.threat.refresh()
+	_note_blows()
+	scored = []
+	var here := wizard.global_position
+	var horizon := 1.0 / BrainPriors.num("cast_rate")
+	_add_air(here, horizon, 0.0)
+	var target: Vector2 = brain.goals.next_point()
+	if target != Vector2.INF:
+		_add_air(here + (target - here).limit_length(OUT[1]), horizon, Wizard.FLY_SPEED)
+	for k in WAYS:
+		var way := Vector2.RIGHT.rotated(TAU * k / WAYS)
+		for far: float in OUT:
+			var there := here + way * far
+			if wizard.fly_box.size != Vector2.ZERO and not wizard.fly_box.has_point(there):
+				continue
+			_add_air(there, horizon, Wizard.FLY_SPEED)
+	var best: Dictionary = scored[0]
+	for place: Dictionary in scored:
+		if place["score"] > best["score"]:
+			best = place
+	choice = best
+
+
+func _add_air(there: Vector2, horizon: float, pace: float) -> void:
+	var here := wizard.global_position
+	var travel := minf(here.distance_to(there) / Wizard.FLY_SPEED, horizon)
+	var stay := horizon - travel
+	var harm := (brain.threat.rate_at(here.lerp(there, 0.5), Wizard.FLY_SPEED) + _storm(here.lerp(there, 0.5))) * travel
+	harm += (brain.threat.rate_at(there, pace) + brain.threat.hazard_at(there) + _storm(there)) * stay
+	harm += brain.threat.still_hit(there, travel, false)
+	var score: float = offense_from(there) * stay - harm + _toward_goal(there)
+	scored.append({"kind": "air", "there": there, "score": score})
+
+
+## A thundercloud stings and strikes whoever is in it.
+func _storm(feet: Vector2) -> float:
+	for cloud: SkyCloud in brain.notice.known(&"thunderclouds"):
+		if cloud.region().grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet) and wizard.eyes.on_screen(feet):
+			return SkyCloud.CRACKLE / SkyCloud.CRACKLE_EVERY
+	return 0.0
+
+
+## Which way, and how hard, to fly for the place chosen.
+func heading() -> Vector2:
+	if choice.get("kind", "") != "air":
+		return Vector2.ZERO
+	var off: Vector2 = (choice["there"] as Vector2) - wizard.global_position
+	return Vector2.ZERO if off.length() < 20.0 else off.normalized()
+
+
+func _carry_out(_delta: float) -> float:
+	return 0.0

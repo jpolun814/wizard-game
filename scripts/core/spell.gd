@@ -38,7 +38,7 @@ enum Size { NONE, RADIUS, REACH, LINE_WIDTH, LINE_SPAN, LENGTH, STEP_LENGTH, ARE
 @export var covers := ""            ## how it keeps a watcher's shots off ("screen", "shield" or "lure"): drawn over the watcher, round the caster, or beside them to be shot at instead
 @export var cover_lasts := 0.0         ## seconds that cover lasts
 ## What it does to a body it is used against, as the figures in its own script have it (nothing for a spell that is not used against one). The AI wizards work its worth out of this
-## (`AttackValue`); what follows from the laws (heat sets alight, the wet take lightning hard, force breaks ice) is never written here.
+## (`AttackModel`); what follows from the laws (heat sets alight, the wet take lightning hard, force breaks ice) is never written here.
 ##   by        how it reaches one: "shot" "lob" "roll" "spray" "ray" "front" (out of the caster); "target" (drawn over them); "spot" "sky" "roof" "ground" "world" (where it is drawn);
 ##             "around" (the caster); "creature" (goes by itself); "body" (the caster becomes it); "dash" (the caster goes through them); "bait"
 ##   speed, reach, half   pixels a second it travels; how far it carries; how far from its middle it strikes
@@ -61,7 +61,7 @@ enum Size { NONE, RADIUS, REACH, LINE_WIDTH, LINE_SPAN, LENGTH, STEP_LENGTH, ARE
 ##   tall      the shape is drawn this deep (so that it is not read as a flatter one)
 @export var drawn := {}
 
-## What it does for the one who casts it, when it is cast for their own sake (`HelpValue` works its worth out of this and of `heal`, `lasts`, `absorbs`, `blows`, `covers`):
+## What it does for the one who casts it, when it is cast for their own sake (`SelfModel` works its worth out of this and of `heal`, `lasts`, `absorbs`, `blows`, `covers`):
 ##   light (seconds it burns), reach (pixels a light that stays put shows), follows (the light goes with them), at_them (it stands at the rival); everywhere (it covers the whole world); self (cast for oneself, and its
 ##   other fields say what it does); washes; haste, hides, finds, slows_near (seconds); claws (harm a swipe); wall;
 ##   hit_ends (a blow ends its healing); stays (a thing left in the world); draw (seconds its stroke wants). Nothing here says how often it is cast

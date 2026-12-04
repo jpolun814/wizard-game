@@ -47,7 +47,7 @@ func _ready() -> void:
 	# Sight: its own screen, and nothing past it.
 	me.set_physics_process(false)
 	me.global_position = looker.global_position + Vector2(200.0, 0.0)
-	await _frames(3)
+	await _frames(WizardBrain.THINK_EVERY + 3)  # (it looks every few frames)
 	_verdict(brain.eyes_see(me), "a brain sees a person standing near it, on its screen")
 	me.global_position = looker.global_position + Vector2(Eyes.HALF.x + 150.0, 0.0)
 	await _frames(3)
@@ -55,14 +55,18 @@ func _ready() -> void:
 	# Sneak hides the person at this machine too (it once did not).
 	me.global_position = looker.global_position + Vector2(200.0, 0.0)
 	me.fade_from_sight(20.0)
-	await _frames(3)
+	await _frames(WizardBrain.THINK_EVERY + 3)  # (it looks every few frames)
 	_verdict(not brain.eyes_see(me), "a person who has cast Sneak is not seen by a brain")
 	var last_seen: Vector2 = brain.sight.known[me.get_instance_id()]["at"] if brain.sight.known.has(me.get_instance_id()) else Vector2.INF
+	me.set_physics_process(false)  # (it stays where it is put: the world would carry a wizard set outside its bounds back to where the looker walks to)
 	me.global_position = looker.global_position + Vector2(-Eyes.HALF.x - 4000.0, 0.0)  # they slip away unseen, out of its sight, and so far that a looker wandering after them in the wait does not come in sight of them again
 	await _frames(30)
 	var thought: Vector2 = brain.sight.seen_feet(me)
 	_verdict(thought.distance_to(last_seen) < 2.0, "it thinks them where it last saw them, not where they went (%s)" % (thought - last_seen))
-	await _frames(int((BrainSight.REMEMBER * brain.memory + 0.5) * 60.0))  # (a wizard of a higher level keeps them in mind longer)
+	var stood := looker.global_position
+	for k in int((BrainSight.REMEMBER * brain.memory + 0.5) * 60.0):  # (a wizard of a higher level keeps them in mind longer)
+		looker.global_position = stood  # held where it stands: it would walk to where it last saw them and come upon them again
+		await get_tree().physics_frame
 	_verdict(not brain.sight.known.has(me.get_instance_id()), "and after a while forgets them")
 	me.global_position = looker.global_position + Vector2(200.0, 0.0)  # back on its screen, still faded
 	await _frames(3)
@@ -141,11 +145,12 @@ func _ready() -> void:
 	# A page just read is looked at before its spell is drawn.
 	looker.ledger = Ledger.of([])  # (a book with nothing in it, whatever pages the match dealt: Ignite may have been one)
 	brain._read_until.clear()  # (and no memory of having read one before)
-	await _frames(2)
+	await _frames(WizardBrain.THINK_EVERY + 1)  # (it takes in the new, empty book when it next looks)
 	looker.ledger.learn("Ignite")
-	await _frames(2)
+	await _frames(WizardBrain.THINK_EVERY + 1)
 	_verdict(not brain.ready_to_cast("Ignite"), "a spell whose page was just read is not drawn at once")
 	await _frames(int(WizardBrain.READ_MAX * 60.0) + 5)
+	looker.stamina = looker.max_stamina  # (it may have spent itself meanwhile; the question is only whether the page has been read)
 	_verdict(brain.ready_to_cast("Ignite"), "but is once the page has been looked at")
 
 	# Shaking: a shake near the wizard shakes its own screen and its stroke; one far off does not; a still screen leaves the stroke alone.

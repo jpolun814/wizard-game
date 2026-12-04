@@ -158,7 +158,11 @@ func is_underfoot() -> bool:
 
 ## True while this wizard stands under the page.
 func is_under(wizard: Node2D) -> bool:
-	var at := SpellTargets.center_of(wizard)
+	return reaches(SpellTargets.center_of(wizard))
+
+
+## True when a body whose middle is here is under the page.
+func reaches(at: Vector2) -> bool:
 	return absf(at.x - global_position.x) < REACH_X and at.y > global_position.y - REACH_Y and at.y < global_position.y + 30.0
 
 

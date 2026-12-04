@@ -12,6 +12,7 @@ var _sum := 0.0
 var _second := 0
 var _mode := ""
 var _scene := "world"
+var _still := false  # still=1: the player stands where it is
 
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 			_scene = arg.split("=")[1]
 		if arg.begins_with("mode="):
 			_mode = arg.split("=")[1]
+		if arg == "still=1":
+			_still = true
 		if arg.begins_with("seed="):
 			World.next_seed = int(arg.split("=")[1])
 	var begun := Time.get_ticks_msec()
@@ -58,7 +61,12 @@ func _process(delta: float) -> void:
 			"noproc":
 				_arena.set_process(false)
 				_arena.player.set_process(false)
-	if _t > 2.0 and not Input.is_action_pressed("move_right"):
+			"noai":
+				# every AI wizard asleep: the cost of the brains is what is left out
+				for w: Wizard in get_tree().get_nodes_in_group("wizards"):
+					if w != _arena.player and w.brain != null:
+						w.brain.dormant = true
+	if _t > 2.0 and not _still and not Input.is_action_pressed("move_right"):
 		Input.action_press("move_right")
 	if _t > 14.0:
 		get_tree().quit()

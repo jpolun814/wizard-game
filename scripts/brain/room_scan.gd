@@ -7,7 +7,7 @@ extends RefCounted
 
 const SHEER := 5        # rows: a step up this high in one column is a face no jump climbs
 const PIT_DEPTH := 3    # rows below both rims: a pit
-const THICKET_GAP := 3  # columns: thorns closer than this are one thicket
+const THICKET_GAP := int(2.0 * AttackModel.HALF_BODY / WizardRoute.TILE) + 1  # columns: thorns closer than a body is wide leave nowhere to stand between them
 
 var origin := Vector2i.ZERO
 var grid: TileGrid

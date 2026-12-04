@@ -136,5 +136,10 @@ func peril_box() -> Rect2:
 	return _box.grow(4.0)
 
 
+## Seconds it takes to go, once what undoes it has got to it.
+func goes_in() -> float:
+	return burn_seconds
+
+
 func undone_by() -> Array:
 	return Perils.PLANT

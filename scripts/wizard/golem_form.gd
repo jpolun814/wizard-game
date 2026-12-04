@@ -15,6 +15,7 @@ static var TAKEN: float = FORM["takes"]       # the share of every blow that get
 const SLAM_DAMAGE := 40
 const SLAM_COOLDOWN := 0.8
 const SLAM_REACH := 90.0   # from the middle of the body, to the front
+const HEIGHT := 80.0       # how far above or below its middle its fists still reach
 const SLAM_DELAY := 0.3    # the fist lands this long after the swing begins
 const SLAM_PUSH := 520.0   # how hard whoever is hit is thrown back
 const SMASH_DAMAGE := 80
@@ -218,7 +219,7 @@ func _strike(reach: float, damage: int, _push: float, throw: Vector2) -> void:
 			continue
 		var at := SpellTargets.center_of(body)
 		var to := at - wizard.center()
-		if absf(to.x) > reach + 20.0 or absf(to.y) > 80.0 or to.x * wizard.facing < -10.0:
+		if absf(to.x) > reach + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
 			continue
 		if SpellTargets.sight_blocked(tree, wizard.center(), at):
 			continue

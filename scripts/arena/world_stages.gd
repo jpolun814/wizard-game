@@ -37,6 +37,16 @@ func watch(delta: float) -> void:
 
 
 
+## True once the world is shaking: the warning anyone standing in it has.
+func collapsing() -> bool:
+	return _in >= 0.0
+
+
+## Seconds until the world gives way, once everyone has been warned; INF before.
+func seconds_left() -> float:
+	return _in if _in >= 0.0 else INF
+
+
 ## The warning: the portal is growing unstable, and gives way in a little while.
 func begin() -> void:
 	if _in >= 0.0:

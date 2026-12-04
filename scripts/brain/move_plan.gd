@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLEAR := 40.0                     # pixels over a ledge that it climbs before it lets go
 const CLIMB_SPEED := VineHold.CLIMB_SPEED
-const STAIR_WAIT := 12.0                # seconds it reckons to wait for a swinging stair (it stands 6 to 12 s at each of two or three landings)
+const STAIR_WAIT := (SwingStair.HOLD_LEAST + SwingStair.HOLD_MOST + SwingStair.SWING_LEAST + SwingStair.SWING_MOST) * 0.5  # a mean stay and a mean swing: how long it expects to wait
 const FLOOR_TILES := MoveMap.TILE
 const AIR_CASTS := [0.0, 0.2, 0.4]      # seconds after it could first cast in the air that it thinks of doing it
 const FLY_MOST := 7.0                   # seconds of a flight it thinks ahead
@@ -23,20 +23,12 @@ const STEP_UP := 112.0                  # pixels: a step no higher than this is 
 const SIGHT := 420.0                    # how far off it draws a thing where it wants it
 const STATE_BITS := 6
 const PERILS_MOST := 6                  # how many things in the way it bears in mind that it might put an end to
-const HARM := 0.5                       # seconds it would rather lose than take one harm, when whole; more the more worn it is
-const HURT_MOST := 0.3                  # the share of all it has that it will never go through with losing, where no one says what the goal is worth
-const UNDO_WAIT := 2.2                  # seconds it reckons to wait for a thing to burn, blow or die away
 const NEAR_PERIL := 9                   # columns: it thinks of its spells when what is in the way is this near
 const WADE_LEAP := 2                    # columns a body can leap out of what slows it
-const CHANCE_HARM := 15.0               # the harm it reckons on where chance may set it down in what is in the way
-const RISK := 2.5                       # seconds it would rather not trust to chance
-const JUMP_CARE := 0.6                  # seconds it would rather walk than jump: a jump can be missed
-const SURELY := 0.65                     # the share of what a stroke stands that it counts on
-const SURE := 0.95                      # the share of a carry it counts on
 const SHORT_WALK := 1.6                 # a walk this many times the straight line is a long way round
 const AT_THE_TOP := 20.0                  # pixels a second still rising when it takes the jump in the air
 const SHORTCUT_PLACES := 60             # how many places it looks out from for a shortcut, where it could walk
-const GREED := 1.3                      # how much it trusts the straight line to the goal
+const GREED := 1.3                      # weighted A*: it leans on the guess of what is left, for far less searching; the guess may overshoot, so no bound on the way found is claimed (a computing budget; https://en.wikipedia.org/wiki/A*_search_algorithm#Bounded_relaxation)
 const UP_PACE := 190.0                  # about how fast spells take a wizard up, all told, in pixels a second (only a guess to steer the search by)
 const LEAN_EVERY := 3                   # rows: and at every so many, whether or not there is a ledge
 const LEAN_WITHIN := 8                  # columns from which a floor overhead may be leaned over to
@@ -50,8 +42,9 @@ class Leg extends RefCounted:
 	var holds: Array[Dictionary] = []   # {"dir", "from" (seconds into the leg)}
 	var seconds := 0.0
 	var hurt := 0.0                # the harm it reckons to take on it
+	var spent := 0.0               # the stamina and maximum stamina it takes, its casts at the size they are drawn
 	var chancy := false            # where it goes is partly chance
-	var undoes: Node               # what in the way it puts an end to, where that is the leg
+	var undoes: Object             # what in the way it puts an end to, where that is the leg
 	var point := Vector2.ZERO      # and where it is struck
 
 ## What a spell does from a place: where it leads, how long and at what price. The same for every wizard, so kept on the map.
@@ -88,6 +81,7 @@ var most_places := 4000
 
 var _keep := 0.0                   # stamina it would rather not go under
 var _most := Wizard.MAX_STAMINA
+var _fallen := {}   # leaps it has fallen short of (see BrainTravel.leap_again)
 var _failed := {}   # casts that did not carry it where it reckoned (see cast_key): it does not trust to them again
 var _knows := Callable()           # whether it has seen a tile
 var _price := Callable()           # what standing on a tile costs, in seconds (thorns, lava), where that is asked
@@ -95,11 +89,16 @@ var _pace := Wizard.SPEED
 var _perils: Array[Dictionary] = []    # {"node", "box", "undone"}: what lies in the way that harms or hinders (Perils)
 var _peril_on := {}                    # tile -> [[which, harm a second, pace]], found once asked for
 var _rides: Array[Dictionary] = []     # the spells that take it along the top of water
-var _waters: Array[Node] = []
+var _waters: Array[Object] = []
 var _stands: Array[Dictionary] = []    # the spells that leave something to stand on and leap from: {"tilts": slabs leaned up at an angle} or {"steps": branches at a height}
 var _touches: Array[Dictionary] = []   # the spells that reach somewhere, and the stuff they are made of
-var _per_harm := HARM
-var _worth := HURT_MOST
+var _per_harm := 0.0          # seconds a point of its own strength is worth
+var _stamina_price := Callable()  # what spending so much stamina costs, in points
+var _reads := Callable()          # whether the game reads a stroke as the spell it was meant for
+var _silences: Array = []          # the rings it knows of where nothing can be cast
+var _middle := Vector2.ZERO        # from a body's feet to where it casts from
+var _read := {}                   # [spell, the angles of the middle and the end of a dragged stroke] -> that, remembered
+var _worth := 1.0
 var _carries: Array[Dictionary] = []
 var _launches: Array[Dictionary] = []
 var _states: Array[Dictionary] = []
@@ -126,10 +125,15 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_keep = kit.get("keep", 0.0)
 	_most = kit.get("most", Wizard.MAX_STAMINA)
 	_failed = kit.get("failed", {})
+	_fallen = kit.get("fallen", {})
 	_knows = kit.get("knows", Callable())
 	_price = kit.get("price", Callable())
-	_worth = kit.get("worth", HURT_MOST)
-	_per_harm = HARM * pow(Wizard.MAX_STAMINA / maxf(_most, 1.0), 2.0)
+	_worth = kit.get("worth", 1.0)
+	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
+	_stamina_price = kit.get("stamina_price", Callable())
+	_reads = kit.get("reads", Callable())
+	_silences = kit.get("silences", [])
+	_middle = kit.get("middle", Vector2.ZERO)
 	_bear_in_mind(kit.get("perils", []), from)
 	_pace = kit.get("pace", Wizard.SPEED)
 	_learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5))
@@ -151,8 +155,8 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 ## What the spells held do to a body, as their data says it.
 func _learn(spells: Array, draw: Callable) -> void:
 	for spell: Spell in spells:
-		var dear := _dear(spell)
-		if dear + _keep > _most or spell.school == "Blood":
+		var dear := dear_of(spell)
+		if dear + _keep > _most:
 			continue
 		var base := {"spell": spell, "cost": dear, "draw": draw.call(spell)}
 		for part in spell.parts:
@@ -205,13 +209,13 @@ func _bear_in_mind(nodes: Array, from: Vector2i) -> void:
 	var a := MoveMap.feet(from)
 	var b := MoveMap.feet(goal)
 	var far := {}
-	for node: Node in nodes:
+	for node: Object in nodes:
 		var box: Rect2 = node.peril_box()
 		var middle := box.get_center()
 		far[node] = middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b))
 	var sorted := nodes.duplicate()
-	sorted.sort_custom(func(one: Node, two: Node) -> bool: return far[one] < far[two])
-	for node: Node in sorted:
+	sorted.sort_custom(func(one: Object, two: Object) -> bool: return far[one] < far[two])
+	for node: Object in sorted:
 		if node.has_method("is_water") and node.is_water():
 			_waters.append(node)
 		var whole: Rect2 = node.peril_box()
@@ -426,7 +430,7 @@ func _near_peril(tile: Vector2i, buffs: int) -> bool:
 
 
 ## The price of a spell drawn at its ordinary size.
-func _dear(spell: Spell) -> float:
+static func dear_of(spell: Spell) -> float:
 	return spell.cost_for({"radius": spell.size_unit, "length": SpellData.STEP_MAX, "line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
 
 
@@ -540,7 +544,7 @@ func _from_ground(here: Place) -> void:
 		var toll := _toll(to, seconds if not jumps or pace < 1.0 else 0.3, here.buffs)
 		leg.hurt = toll.y + _after(here.tile, to, here.buffs)
 		leg.seconds += toll.x
-		_come(here, to, null, leg, seconds + toll.x + (JUMP_CARE if jumps else 0.0), Wizard.JUMP_COST if jumps else 0.0, here.buffs)
+		_come(here, to, null, leg, seconds + toll.x , Wizard.JUMP_COST if jumps else 0.0, here.buffs)
 	if _carries.is_empty() and _launches.is_empty() and _states.is_empty() and _climbs.is_empty() and _touches.is_empty() and _rides.is_empty() and _stands.is_empty():
 		return
 	var near := _near_peril(here.tile, here.buffs)
@@ -632,6 +636,10 @@ func _take(here: Place, edges: Array) -> void:
 		_come(here, edge.to, edge.body, edge.leg, edge.seconds, edge.spent, here.buffs)
 
 
+func _muted(point: Vector2) -> bool:
+	return _silences.any(func(ring: Variant) -> bool: return is_instance_valid(ring) and ring.mutes(point))
+
+
 ## What a cast is called when it is remembered as one that failed: the spell, about where it was cast from, and which way.
 static func cast_key(cast: Dictionary) -> String:
 	var from := Vector2i((cast["at"] as Vector2) / (MoveMap.TILE * 4.0))
@@ -672,12 +680,14 @@ func _undo(here: Place) -> void:
 				continue
 			if touch["where"] != "place" and not _clear(eye, near + Vector2(0.0, -8.0)):
 				continue
+			if touch["spell"].targeting == "pointed" and not _read_pointed(touch["spell"], (at - eye).angle()):
+				continue  # (a shape turned to point there would be taken for something else)
 			var leg := Leg.new()
 			leg.kind = "undo"
 			leg.to = here.tile
 			leg.undoes = _perils[k]["node"]
 			leg.point = at
-			leg.seconds = float(touch["draw"]) + SETTLE + UNDO_WAIT
+			leg.seconds = float(touch["draw"]) + SETTLE + (float(_perils[k]["node"].goes_in()) if _perils[k]["node"].has_method("goes_in") else 0.0)
 			leg.casts.append({"spell": touch["spell"], "way": (leg.point - eye).normalized(), "far": 0.0, "at": feet, "when": 0.0})
 			_come(here, here.tile, null, leg, leg.seconds, touch["cost"], here.buffs | bit)
 
@@ -708,16 +718,23 @@ func _put_on(here: Place, k: int) -> void:
 	_come(here, here.tile, null, leg, leg.seconds, move["cost"], here.buffs | (1 << k), k)
 
 
-## Carried along a stroke, from the ground or the air. `since` is how long into the leg the stroke is drawn, `held` what it had in hand.
-func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spent: float, seconds: float) -> void:
+## Carried along a stroke, from the ground or the air. `seconds` is how long into the leg the stroke is begun. `drag` is how far the view moves by the middle
+## and by the end of the stroke: a stroke drawn over a moving view goes where it ends up, not where the hand meant (see `Pen`).
+func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spent: float, seconds: float, drag: Array[Vector2] = []) -> void:
 	var most: float = move["effect"]["most"]
 	for far: float in ([most, most * 0.55] if body.grounded else [most]):
-		var dear: float = move["spell"].cost_for({"length": far})
 		for way: Vector2 in move["ways"]:
 			if way.y > 0.0 and body.grounded:
 				continue
+			var goes := way * far
+			if not drag.is_empty() and drag[1].length() >= 1.0 and move["spell"].gesture == "flick":
+				if not _read_dragged(move["spell"], goes * 0.5 + drag[0], goes + drag[1]):
+					continue
+				goes += drag[1]
+			var length := minf(goes.length(), most)
+			var dear: float = move["spell"].cost_for({"length": length})
 			var ends := body.copy()
-			ends.carried(way, far * SURE)
+			ends.carried(goes.normalized(), length)
 			if ends.at.distance_to(body.at) < 40.0:
 				continue
 			ends.grounded = false
@@ -730,6 +747,28 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			leg.casts.assign(casts)
 			leg.casts.append({"spell": move["spell"], "way": way, "far": far, "at": body.at, "when": seconds})
 			_emit(ends.tile(), ends, leg, spent + dear)
+
+
+## Whether the game would read a spell's shape turned to point a way as that spell (asked once for each two degrees).
+func _read_pointed(spell: Spell, angle: float) -> bool:
+	if not _reads.is_valid():
+		return true
+	var key := [spell.spell_name, "turned", roundi(rad_to_deg(angle) * 0.5)]
+	if not _read.has(key):
+		var shape := GestureTemplates.preview_points(spell.gesture)
+		var turn := angle - (shape[shape.size() - 1] - shape[0]).angle()
+		var drawn := PackedVector2Array()
+		for point in shape:
+			drawn.append((point - shape[0]).rotated(turn))
+		_read[key] = _reads.call(spell.spell_name, spell.buttons, BrainStrokes.densify(drawn))
+	return _read[key]
+
+
+## Whether the game would read a straight stroke bent through `middle` to `end` as the spell (asked once for each pair of angles, to two degrees).
+func _read_dragged(spell: Spell, middle: Vector2, end: Vector2) -> bool:
+	if not _reads.is_valid():
+		return true
+	return DragReads.reads(spell.spell_name, DragReads.shape(middle, end))
 
 
 ## Cast where it stands, and then up: it may lean either way at any height on the way, or at the top.
@@ -746,7 +785,7 @@ func _launch(tile: Vector2i, body: MoveBody, move: Dictionary, along: Vector2) -
 			"throw":
 				var begins := up.time + float(effect.get("after", 0.0))
 				up.jets.append({"at": up.at, "throw": effect, "way": way, "from": begins, "to": begins + float(effect.get("for", 0.1)), "next": 0.0})
-		var lead := float(move["draw"]) + SETTLE + (RISK if effect.has("aside") else 0.0)
+		var lead := float(move["draw"]) + SETTLE
 		var casts := [{"spell": move["spell"], "way": way, "far": 0.0, "at": body.at, "when": 0.0, "chancy": effect.has("aside")}]
 		if absf(way.x) > 0.01:  # thrown to a side: it leans that way, or not
 			_fly(up.copy(), signf(way.x), casts, [{"dir": signf(way.x), "from": lead, "lead": lead}], lead, move["cost"], true)
@@ -870,10 +909,12 @@ func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float
 			if since >= marks[k] - 0.009:
 				var begins := marks[k] - draw
 				marks.remove_at(k)
-				if not _steady(_view_then(view_at, begins), body.view):
+				var from := _view_then(view_at, begins)
+				if not _steady(from, body.view):
 					continue
+				var drag: Array[Vector2] = [_view_then(view_at, begins + draw * 0.5) - from, body.view - from]
 				for move in _carries:
-					_carry_on(body, move, casts, holds, spent, seconds + since - float(move["draw"]))
+					_carry_on(body, move, casts, holds, spent, seconds + since - float(move["draw"]), drag)
 
 
 ## Where the view was at a moment, from those that were noted (the nearest).
@@ -893,7 +934,7 @@ func _steady(from: Vector2, to: Vector2) -> bool:
 	if not stands.has("right"):
 		return true
 	var slide := to - from
-	return absf(slide.x) <= float(stands["right"] if slide.x >= 0.0 else stands["left"]) * BrainHand.DRAG_MARGIN * SURELY and absf(slide.y) <= float(stands["down"] if slide.y >= 0.0 else stands["up"]) * BrainHand.DRAG_MARGIN * SURELY
+	return absf(slide.x) <= float(stands["right"] if slide.x >= 0.0 else stands["left"]) * BrainHand.DRAG_MARGIN and absf(slide.y) <= float(stands["down"] if slide.y >= 0.0 else stands["up"]) * BrainHand.DRAG_MARGIN
 
 
 # --- the search's own ------------------------------------------------------------------------------------------------------
@@ -915,7 +956,7 @@ func _standing(here: Place) -> MoveBody:
 	body.map = map
 	body.at = MoveMap.feet(here.tile)
 	body.grounded = true
-	body.pace = _walk_speed(here)
+	body.pace = _walk_speed(here) * _pace_on(here.tile, here.buffs)  # (what slows a body slows what it does from there)
 	for k in _states.size():
 		if here.buffs & (1 << k) != 0:
 			body.fall_most = minf(body.fall_most, BodyStates.fall(_states[k]["state"]))
@@ -929,20 +970,58 @@ func _key(tile: Vector2i, hangs: bool, buffs: int) -> int:
 	return (map.id(tile) * 2 + int(hangs)) * 4096 + buffs
 
 
+## The harm of the worst thing in the way that it knows of: what it takes where chance may set it down in one.
+func _worst_peril() -> float:
+	var worst := 0.0
+	for one: Dictionary in _perils:
+		if is_instance_valid(one["node"]):
+			worst = maxf(worst, float(one["node"].peril_at((one["box"] as Rect2).get_center()).get("harm", 0.0)))
+	return worst
+
+
+## What spending stamina costs a way, in seconds: its price in points over what a second is worth.
+func _stamina_seconds(spent: float) -> float:
+	return float(_stamina_price.call(spent)) * _per_harm if _stamina_price.is_valid() and spent > 0.0 else 0.0
+
+
+## The kind of move a leg is, as recorded (`tools/estimate_moves.py`).
+static func _move_of(leg: Leg) -> String:
+	match leg.kind:
+		"walk":
+			return "walk"
+		"jump", "ride", "undo":
+			return leg.kind
+	if leg.chancy:
+		return "chancy"
+	if not leg.holds.is_empty() and leg.holds[0].has("climb"):
+		return "climb"
+	return "leap" if leg.casts.is_empty() else "fly"
+
+
 func _come(here: Place, tile: Vector2i, body: MoveBody, leg: Leg, seconds: float, spent: float, buffs: int, put_on := -1) -> void:
+	if not _silences.is_empty() and leg.casts.any(func(cast: Dictionary) -> bool: return _muted((cast["at"] as Vector2) + _middle)):
+		return  # (asked here and not where the ways are worked out: those are kept for every wizard, and a ring comes and goes)
 	if body == null and not map.can_stand(tile):
 		return
 	if _knows.is_valid() and not _knows.call(tile):
 		return
-	var price := here.price + seconds + spent / Wizard.STAMINA_REGEN
+	var paid := 0.0  # maximum stamina its casts take: that is health, and counts as harm, not as stamina that comes back
+	for cast: Dictionary in leg.casts:
+		if (cast["spell"] as Spell).pays_max():
+			paid += dear_of(cast["spell"])
+	leg.spent = spent
+	var price := here.price + seconds + _stamina_seconds(maxf(spent - paid, 0.0))
 	if body == null and _price.is_valid():
 		price += _price.call(tile)
-	var hurt := leg.hurt
+	var hurt := leg.hurt + paid
 	if body == null and leg.kind in ["fly", "ride"] and not _perils.is_empty():  # it comes down in it, and has to get out
-		hurt = _toll(tile, 0.3, buffs).y + _after(here.tile, tile, buffs)
+		hurt = paid + _toll(tile, 0.3, buffs).y + _after(here.tile, tile, buffs)
 		if leg.chancy and _near_peril(here.tile, here.buffs):
-			hurt += CHANCE_HARM
+			hurt += _worst_peril()
 	price += hurt * _per_harm
+	price += seconds * (1.0 / BrainMoves.success(_move_of(leg), absi(tile.x - here.tile.x), here.tile.y - tile.y) - 1.0)  # a move that comes off p of the time is expected to be tried 1 / p times
+	if leg.casts.is_empty():
+		price += BrainTravel.leap_again(_fallen, here.tile, tile)
 	if here.hurt + hurt > _most * _worth:
 		return
 	var clock := here.clock + seconds

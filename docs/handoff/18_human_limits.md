@@ -44,8 +44,8 @@ The same holds in every room (the tutorial, the waiting room, a duel) as in a ma
     or another wizard's private variables.
 
 ## How the rules are kept
-- `Eyes`, `BrainSight` and `BrainProfile` are the only doors to another wizard: a rival is read through them.
+- `Eyes`, `BrainSight`, `BrainBelief` and `BrainPicture` are the doors to another wizard: a rival is read through them.
 - `tests/checks/knowledge_check.gd` (in the quick set) fails when a brain script reads a rival's stamina, book or kind, lists all wizards, or reads the match's clock. Lines it
-  already knew of are listed in its `KNOWN` (the Hunter's Mark and Scrying Eye gates, `BrainSight.look_about`'s watching of every wizard to test eyes): **fix those, never add to the list.**
+  already knew of are listed in its `KNOWN` (`BrainSight.look_about` and `BrainBelief.tick` go through every wizard, to learn only of those their eyes see): **fix those, never add to the list.**
 - `tests/checks/limits_check` holds the stroke and chant limits. Any new idea is read against this list before it is built. Ideas that failed it: counting who is
   left alive (pace by number alive; the last-two endgame); treating a rival as person or AI; random mistakes at low skill; sound cues from off the screen.

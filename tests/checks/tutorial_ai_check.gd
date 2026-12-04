@@ -46,8 +46,8 @@ func _ready() -> void:
 		print("gives ", pickup.gives(wizard.ledger), " dist ", absi(wizard.nav.nearest(tile).x - tile.x) + absi(wizard.nav.nearest(tile).y - tile.y))
 		break
 	print("brain path: ", wizard.brain.travel.find_path(wizard.nav.nearest(here, true), Vector2i(-16, 12)))
-	wizard.brain.travel.choose_goal()
-	print("goal after choosing: ", wizard.brain.goal, " ", wizard.brain.skip, " wizards ", SpellTargets.wizards(get_tree()).size(), " foe ", wizard.brain.sight.nearest_foe())
+	wizard.brain.goals.choose()
+	print("goal after choosing: ", wizard.brain.goal, " ", wizard.brain.goals.lost, " wizards ", SpellTargets.wizards(get_tree()).size(), " foe ", wizard.brain.sight.nearest_foe())
 	var deaths := 0
 	wizard.died.connect(func() -> void: deaths += 1)
 	var far := float(ArenaGen.right_wall - 8)
@@ -75,11 +75,12 @@ func _ready() -> void:
 			get_tree().quit(0)
 			return
 	for gate in room.closed_gates():
-		print("gate ", gate["kind"], " ", gate["outside"], " clearing: '", wizard.brain.gates.clearing_spell(gate["kind"]), "' skip ", wizard.brain.skip.has(wizard.brain.gates.gate_key(gate)))
+		print("gate ", gate["kind"], " ", gate["outside"], " clearing: '", wizard.brain.gates.clearing_spell(gate["kind"]), "' skip ", wizard.brain.goals.lost.has(wizard.brain.gates.gate_key(gate)))
 	var b = wizard.brain
-	print("INTERNALS going ", b.go.active(), " settle ", b.settle, " resting ", b.mend.resting, " drawing ", wizard.pen.active(), " cd ", b.cast_cooldown, " react ", b.react, " goal_timer ", b.goal_timer, " floor ", wizard.is_on_floor(), " fainted ", wizard.fainted, " stam ", wizard.stamina, " vel ", wizard.velocity, " rocket ", wizard.rocket_time, " feather ", wizard.get("feather_time"), " tangle ", wizard.tangle_time, " obstacle ", wizard.is_on_wall())
+	print("INTERNALS going ", b.go.active(), " settle ", b.settle, " drawing ", wizard.pen.active(), " cd ", b.cast_cooldown, " floor ", wizard.is_on_floor(), " fainted ", wizard.fainted, " stam ", wizard.stamina, " vel ", wizard.velocity, " rocket ", wizard.rocket_time, " feather ", wizard.get("feather_time"), " tangle ", wizard.tangle_time, " obstacle ", wizard.is_on_wall())
 	var begin: Vector2i = wizard.nav.nearest(Vector2i(floori(wizard.global_position.x / 32.0), floori((wizard.global_position.y - 1.0) / 32.0)), true)
-	print("start ", begin, " choose gate -> ", wizard.brain.travel.choose_gate(begin), " goal ", wizard.brain.goal, " tolls at start '", wizard.nav.toll_at(begin), "' pos ", wizard.global_position / 32.0)
+	wizard.brain.goals.choose()
+	print("start ", begin, " weighed ", wizard.brain.goals.scored.map(func(o: Dictionary) -> String: return "%s %.1f" % [o["kind"], o["rate"]]), " goal ", wizard.brain.goal, " tolls at start '", wizard.nav.toll_at(begin), "' pos ", wizard.global_position / 32.0)
 	print(wizard.nav.sketch(Vector2i(375, 5)))
 	if wizard.brain.goal == "gate":
 		var entry: Dictionary = wizard.brain.gates.goal_gate

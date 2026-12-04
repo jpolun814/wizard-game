@@ -10,7 +10,6 @@ const NONE := Vector2i(-1000000, -1000000)
 ## What a jump really costs over a walk, in tiles of walking: it spends stamina (Wizard.JUMP_COST), which comes back only while standing still (at
 ## Wizard.STAMINA_REGEN a second), and a wizard in the air goes no faster than it walks, so a jump is never quicker, only dearer.
 const JUMP_COST := Wizard.JUMP_COST / Wizard.STAMINA_REGEN * WizardRoute.WALK / WizardRoute.TILE
-const SHORT_JUMP := 4  # columns: a jump this short or less might be a walk instead
 
 var _ways: Walkways
 var _astar := _Search.new()
@@ -177,8 +176,11 @@ func nearest(tile: Vector2i, standing := false) -> Vector2i:
 
 ## The tiles to go through, from one tile to another, the first being where it starts; empty when there is no way. `shut` lists the
 ## crossings (by key) that the one asking cannot pass: the way does not go over them, and nearest() never lands on one.
-## `without` are tiles it does not go through this once.
-func path(from: Vector2i, to: Vector2i, shut := [], without := []) -> Array[Vector2i]:
+## `without` are tiles it does not go through this once. `toll` is what the one asking adds to a move, in tiles of walking (Callable(from, to) -> float):
+## what it knows would harm it there. It only ever adds, so the search's guess stays a lower bound.
+## `only`, when not empty, is the squares of `grain` tiles the way may go through: the one search then goes toward `to` as far as they take it, and gives the way
+## to the point nearest `to` that it can get to (`AStar2D.get_id_path`'s partial path, with the engine's neighbor filter).
+func path(from: Vector2i, to: Vector2i, shut := [], without := [], toll := Callable(), only := {}, grain := Vector2i.ONE) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	from -= origin
 	to -= origin
@@ -190,8 +192,16 @@ func path(from: Vector2i, to: Vector2i, shut := [], without := []) -> Array[Vect
 	for tile: Vector2i in without:
 		if _astar.has_point(_id(tile - origin)) and tile - origin != to and tile - origin != from:
 			_astar.set_point_disabled(_id(tile - origin), true)
-	for id in _astar.get_id_path(_id(from), _id(to)):
+	_astar.toll = toll
+	_astar.origin = origin
+	_astar.only = only
+	_astar.grain = grain
+	_astar.neighbor_filter_enabled = not only.is_empty()
+	for id in _astar.get_id_path(_id(from), _id(to), not only.is_empty()):
 		out.append(_tile(id) + origin)
+	_astar.neighbor_filter_enabled = false
+	_astar.only = {}
+	_astar.toll = Callable()
 	for tile: Vector2i in without:
 		if _astar.has_point(_id(tile - origin)):
 			_astar.set_point_disabled(_id(tile - origin), false)
@@ -226,14 +236,40 @@ func can_stand(tile: Vector2i) -> bool:
 	return _astar.has_point(_id(tile))
 
 
-## The search itself: each move costs its length, and a jump what it costs besides, so a way that can be walked is walked.
+## How far a way is, in tiles: its points may lie a leap or a fall apart.
+static func length(way: Array) -> float:
+	var out := 0.0
+	for k in range(1, way.size()):
+		out += Vector2(way[k] - way[k - 1]).length()
+	return out
+
+
+## Whether a move between two standing places is made by leaping (as WizardRoute makes it): not a step, a slope, a fall, a vine or a stair.
+static func leaps(from: Vector2i, to: Vector2i) -> bool:
+	var across := absi(to.x - from.x)
+	var down := to.y - from.y
+	return absi(down) < WizardRoute.CLIMB_ROWS and ((across >= 2 and down < across) or down <= -2)
+
+
+## The search itself: each move costs its length, and a leap what it costs besides, however long, so a way that can be walked is walked.
 class _Search extends AStar2D:
 	var width := 1
+	var toll := Callable()
+	var origin := Vector2i.ZERO
+	var only := {}
+	var grain := Vector2i.ONE
+
+	## True for a point the search is not to go through (asked only while `only` limits it).
+	func _filter_neighbor(_from_id: int, id: int) -> bool:
+		var tile := Vector2i(id % width, id / width) + origin
+		return not only.has(Vector2i(floori(float(tile.x) / grain.x), floori(float(tile.y) / grain.y)))
 
 	func _compute_cost(from_id: int, to_id: int) -> float:
 		var dx := absi(from_id % width - to_id % width)
 		var dy := to_id / width - from_id / width
 		var dist := sqrt(float(dx * dx + dy * dy))
-		if dx >= 2 and dx <= SHORT_JUMP and absi(dy) < WizardRoute.CLIMB_ROWS:  # (a long leap over a pit has no walk to be chosen instead)
+		if toll.is_valid():
+			dist += float(toll.call(Vector2i(from_id % width, from_id / width) + origin, Vector2i(to_id % width, to_id / width) + origin))
+		if dx >= 2 and absi(dy) < WizardRoute.CLIMB_ROWS:
 			return dist + JUMP_COST
 		return dist

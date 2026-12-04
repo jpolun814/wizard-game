@@ -23,6 +23,8 @@ var _dry := 0.0     # seconds the pool has had no water deep enough to swim in
 var _look := 0.0    # seconds until the stretch the fish can swim in is worked out again
 
 
+const SKIN := 8.0     # how far under the water's top the fish begin to reach a point
+const BENEATH := 40.0 # and how far under the water as it began, where it does not flow
 const STRANDED := 3.0  # seconds without water deep enough, and the fish are left on dry ground
 const DEEP_ENOUGH := 40.0  # how much water there must be over a column of the bed for a fish to be in it
 var _swim_from := 0.0
@@ -196,8 +198,8 @@ func _prey() -> Array:
 ## True when someone standing at this point would be in the water the fish can bite them in.
 func is_biting_at(point: Vector2) -> bool:
 	if _follows_liquid():
-		return pond.wet_at(point + Vector2(0.0, 8.0))
-	return point.x > water.position.x and point.x < water.end.x and point.y > water.position.y + 8.0 and point.y < water.end.y + 40.0
+		return pond.wet_at(point + Vector2(0.0, SKIN))
+	return point.x > water.position.x and point.x < water.end.x and point.y > water.position.y + SKIN and point.y < water.end.y + BENEATH
 
 
 ## True while any fish is alive.
@@ -239,8 +241,16 @@ func peril_at(point: Vector2) -> Dictionary:
 	return {"harm": BITE / BITE_GAP, "pace": BodyStates.pace("slowed"), "after": float(BITE)} if alive() and is_biting_at(point) else {}
 
 
+## Everywhere `is_biting_at` may say yes.
 func peril_box() -> Rect2:
-	return water.grow(8.0)
+	if _follows_liquid():
+		return water.grow_individual(0.0, SKIN, 0.0, 0.0)
+	return water.grow_individual(0.0, -SKIN, 0.0, BENEATH)
+
+
+## Seconds it takes to go, once what undoes it has got to it.
+func goes_in() -> float:
+	return 0.0
 
 
 func undone_by() -> Array:

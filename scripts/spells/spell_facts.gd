@@ -61,12 +61,13 @@ static func harm_after(spell_name: String, wet: bool) -> float:
 	return 0.0
 
 
-## What a heal leaves a wizard with, in maximum stamina, all of it given: what it mends at once and over its span, less what it costs afterwards. Zero for a spell that does not heal.
-static func net_heal(spell_name: String, wet: bool) -> float:
+## What a heal leaves a wizard with, in maximum stamina, who is missing `missing` of it: what is mended at once and over the span (never more than was missing), less
+## what burns off afterwards (twice over if oiled). Below nothing when it costs more than there was to mend. Zero for a spell that does not heal.
+static func net_heal(spell_name: String, wet: bool, missing: float, oiled := false) -> float:
 	var spell: Spell = SpellData.SPELLS[spell_name]
 	var parts := parse_heal(spell.heal)
 	var given: float = parts["at_once"] + parts["per_sec"] * spell.span
-	return maxf(given - harm_after(spell_name, wet), 0.0)
+	return minf(given, missing) - harm_after(spell_name, wet) * (2.0 if oiled else 1.0)
 
 
 ## The spells (and chants, which cost no stamina, and a plain leap) in the order of what they cost, the cheapest first, those that cost alike in the order given. When several do the

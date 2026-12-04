@@ -18,7 +18,6 @@ class CrossingBrain extends WizardBrain:
 			wizard.walk(mind.go.go(delta))
 			return
 		wizard.walk(0.0)
-		mind.react = 0.0
 		if mind.gates.cannot.has(crossing["key"]):
 			gave_up = true
 		elif not gave_up and wizard.is_on_floor() and not wizard.pen.active():
@@ -211,14 +210,11 @@ func _cornered() -> void:
 	room.add_child(wall)
 	await _frames(10)
 	var mind := WizardBrain.new(wizard)
-	mind.opponent = foe
-	mind.strength = 0.1
 	wizard.max_stamina = 30.0
+	wizard.brain = mind
 	var farthest := INF  # how far past the rival it got, the way out (negative is past)
 	for k in 240:
-		wizard.brain = held
-		var run := mind.combat.footwork(1.0 / 60.0, foe.center() - wizard.center(), true)
-		held.dir = run / 3000.0
+		wizard.stamina = minf(wizard.stamina, wizard.max_stamina)
 		await get_tree().physics_frame
 		farthest = minf(farthest, wizard.global_position.x - foe.global_position.x)
 	_verdict(farthest < -40.0, "cornered and nearly beaten, it gets out past its rival (nearest it came to the way out: %.0f px, below 0 is past them)" % farthest)

@@ -1,0 +1,201 @@
+class_name BrainPicture
+extends RefCounted
+
+## The one shared picture every score reads (a blackboard): itself, each rival it knows of, the creatures it sees, and what is on its way to it. A person takes a
+## moment to take a new thing in, so a shot, a stroke or a falling stone is in the picture only once that moment has passed (`BrainBelief` and `BrainSight`
+## hold what is remembered). Nothing outside this file applies that delay.
+
+var brain: WizardBrain
+var wizard: Wizard
+
+var me := {}                 # its own body, as `body_of` gives one
+var foes: Array[Dictionary] = []   # rivals it knows of
+var mobs: Array[Dictionary] = []   # creatures it sees that would strike it
+var shots: Array[Dictionary] = []  # shots that will find it: {"node", "eta", "dir", "speed", "harm"}
+var strokes: Array[Dictionary] = []  # strokes it sees being drawn that will reach it: {"spell", "rect", "left", "foe", "id"}
+var stones: Array[Dictionary] = []   # stones coming down on it: {"x", "eta", "harm"}
+var dark := false
+
+var _last := {}              # rival id -> what was last seen on them, and when
+var _seen_at := {}           # thing id -> clock when first on its screen
+
+
+func _init(owner: WizardBrain, body: Wizard) -> void:
+	brain = owner
+	wizard = body
+
+
+## Whether a thing with this id has been before its eyes long enough to have been taken in.
+func taken_in(id: int) -> bool:
+	if not _seen_at.has(id):
+		if _seen_at.size() > 256:
+			_seen_at.clear()
+		_seen_at[id] = brain.clock
+	return brain.clock - float(_seen_at[id]) >= brain.reaction_time()
+
+
+func refresh() -> void:
+	me = body_of(wizard, wizard.global_position, true)
+	dark = brain.in_dark()
+	_look_at_foes()
+	_look_at_mobs()
+	_look_at_what_comes()
+
+
+## A body as a score reads it: where it is and what is on it. For a rival only what shows, and only while it is seen: out of sight, it is what was last seen
+## of them, with the seconds since taken off whatever was running out.
+func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
+	var own := other == wizard
+	var id := other.get_instance_id()
+	var shows: Dictionary
+	if seen:
+		shows = _showing(other)
+		if not own:
+			_last[id] = {"shows": shows, "at": brain.clock}
+	else:
+		shows = _remembered(id)
+	var body := shows.duplicate()
+	body.merge({
+		"w": other, "feet": feet, "center": feet + other.center_offset(), "seen": seen,
+		"vel": other.velocity if seen else Vector2.ZERO, "grounded": other.stands() if seen else true, "drawing": seen and other.pen.active(),
+		"chanting": seen and not own and brain.belief.chanting(other),
+		"strength": other.max_stamina if own else brain.belief.strength(other), "stamina": other.stamina if own else brain.belief.stamina(other),  # knows: only its own bar; a rival's is believed
+	})
+	return body
+
+
+## What is on a body that is there to be seen: "left" is the seconds each state has still to run.
+func _showing(other: Wizard) -> Dictionary:
+	var curse := Hex.on(wizard.get_tree(), other)
+	var left := {
+		"slowed": other.slow_time, "wet": other.wet_time, "oiled": other.oiled_time, "dazed": other.daze_time, "mired": other.sink_time,
+		"tangled": other.tangle_time, "frozen": other.frozen_left(), "hexed": curse.left() if curse != null else 0.0, "rooted": other.root_time,
+		"unconscious": Wizard.FAINT_TIME if other.fainted else 0.0, "confused": other.rage_time, "fleeing": other.fear_time,
+		"silenced": INF if other.silenced() else 0.0, "smothered": INF if other.lungs.smothered else 0.0, "drained": other.drained_time,
+		"hasted": other.haste_time, "burning": other.burning_time,
+	}
+	return _flags({"left": left, "stone": other.golem.on, "bear": other.bear.on, "shield": other.has_shield(), "veil": other.veil,
+		"submerged": other.lungs.submerged(), "faded": other.is_faded()})
+
+
+## The yes-or-no readings that follow from the seconds left.
+static func _flags(shows: Dictionary) -> Dictionary:
+	var left: Dictionary = shows["left"]
+	var on := func(state: String) -> bool: return float(left.get(state, 0.0)) > 0.0
+	shows.merge({
+		"wet": on.call("wet"), "oiled": on.call("oiled"), "burning": on.call("burning"), "burn_left": float(left.get("burning", 0.0)),
+		"frozen": on.call("frozen"), "held": on.call("frozen") or on.call("rooted") or on.call("unconscious"),
+		"held_for": maxf(maxf(float(left.get("frozen", 0.0)), float(left.get("rooted", 0.0))), float(left.get("unconscious", 0.0))),
+		"slowed": on.call("slowed"), "hexed": on.call("hexed"), "dazed": on.call("dazed"), "silenced": on.call("silenced"),
+	}, true)
+	return shows
+
+
+func _remembered(id: int) -> Dictionary:
+	if not _last.has(id):
+		return _flags({"left": {}, "stone": false, "bear": false, "shield": false, "veil": 0, "submerged": false, "faded": false})
+	var shows: Dictionary = (_last[id]["shows"] as Dictionary).duplicate(true)
+	var since: float = brain.clock - float(_last[id]["at"])
+	var left: Dictionary = shows["left"]
+	for state: String in left:
+		left[state] = maxf(float(left[state]) - since, 0.0)
+	return _flags(shows)
+
+
+## All there is to be had from the rivals it knows of: the strength they have left, in points (a whole rival's with none known).
+func to_be_had() -> float:
+	var total := 0.0
+	for foe: Dictionary in foes:
+		total += float(foe["strength"]) * brain.threat.worth_of(foe)
+	return total if total > 0.0 else Wizard.MAX_STAMINA * brain.threat.worth_now()
+
+
+## The share of its pace a body has just now.
+static func pace_of(body: Dictionary) -> float:
+	if body["held"]:
+		return 0.0
+	var pace := Wizard.SPEED
+	if body["slowed"]:
+		pace *= BodyStates.pace("slowed")
+	return pace
+
+
+## Drops those who are no longer in the world: the picture is taken now and then, and one in it may have gone since.
+func forget_gone() -> void:
+	foes = foes.filter(func(foe: Dictionary) -> bool: return is_instance_valid(foe["w"]))
+
+
+func _look_at_foes() -> void:
+	foes = []
+	for id: int in brain.sight.known:
+		var entry: Dictionary = brain.sight.known[id]
+		if not is_instance_valid(entry["wizard"]):
+			continue
+		var other: Wizard = entry["wizard"]
+		var feet: Vector2 = brain.sight.seen_feet(other)
+		var seen: bool = float(entry["age"]) <= 0.0 and brain.danger.clear_line(wizard.center(), feet + other.center_offset())
+		var body := body_of(other, feet, seen)
+		body["age"] = float(entry["age"])
+		body["dist"] = wizard.center().distance_to(body["center"])
+		foes.append(body)
+	foes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["dist"] < b["dist"])
+
+
+func _look_at_mobs() -> void:
+	mobs = []
+	for mob: Mob in wizard.get_tree().get_nodes_in_group("mobs"):
+		if mob.is_dead() or mob.is_fainted() or mob.master == wizard or not wizard.eyes.sees_node(mob):
+			continue
+		var kind: MobKind = Mob.KINDS[mob.kind]
+		if kind.damage <= 0 and kind.shot.is_empty():
+			continue
+		mobs.append({"mob": mob, "feet": mob.global_position, "center": mob.center(), "harm": float(maxi(kind.damage, int(kind.shot.get("damage", 0)))),
+			"speed": kind.speed, "ranged": kind.role == "ranged", "every": float(kind.shot.get("interval", 0.0)), "hp": float(mob.hp)})
+
+
+## Whether a body with its middle there is out of the way of a shot going `dir` from `from`.
+static func clears(from: Vector2, dir: Vector2, middle: Vector2, thick: float, whole := true) -> bool:
+	var body := absf(dir.x) * Wizard.SHAPE_HEIGHT * 0.5 + absf(dir.y) * Wizard.SHAPE_RADIUS if whole else 0.0  # (not whole: what burns by how near the middle comes)
+	return absf((middle - from).cross(dir)) >= body + thick
+
+
+## What is on its way to it and has been taken in.
+func _look_at_what_comes() -> void:
+	shots = []
+	strokes = []
+	stones = []
+	var here := wizard.center()
+	for node in wizard.get_tree().get_nodes_in_group("projectiles"):
+		if node.caster == wizard or not wizard.eyes.sees_node(node) or not brain.sight.noticed(node) or not taken_in(node.get_instance_id()):
+			continue
+		var velocity: Vector2 = node.velocity()
+		if velocity == Vector2.ZERO:
+			continue
+		var rel: Vector2 = here - node.global_position
+		var closing := rel.dot(velocity.normalized())
+		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, Projectile.HALF_THICK):
+			continue
+		shots.append({"node": node, "eta": closing / velocity.length(), "dir": velocity.normalized(), "speed": velocity.length(), "harm": float(SpellTargets.shot_damage(node)), "thick": Projectile.HALF_THICK})
+	for node in wizard.get_tree().get_nodes_in_group("fires"):  # a ball of fire rolling at it
+		if node is FlamingSphere and wizard.eyes.sees_node(node) and taken_in(node.get_instance_id()):
+			var gap: Vector2 = wizard.global_position - node.global_position
+			if absf(here.y - node.global_position.y) < FlamingSphere.RADIUS + FlamingSphere.TOUCH and signf(gap.x) == signf(node.direction):
+				shots.append({"node": node, "eta": absf(gap.x) / FlamingSphere.SPEED, "dir": Vector2(node.direction, 0.0), "speed": FlamingSphere.SPEED, "harm": float(FlamingSphere.BURN), "thick": FlamingSphere.RADIUS + FlamingSphere.TOUCH, "whole": false})
+	for rock in wizard.get_tree().get_nodes_in_group("rocks"):
+		if rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE and wizard.eyes.sees_node(rock) and taken_in(rock.get_instance_id()):
+			var above: float = here.y - rock.global_position.y
+			if above > 0.0 and absf(rock.global_position.x - here.x) < Boulder.LANDING_RADIUS + AttackModel.HALF_BODY:
+				stones.append({"x": rock.global_position.x, "eta": above / rock.linear_velocity.y, "harm": rock.linear_velocity.y / Boulder.SPEED_PER_DAMAGE})
+	for entry: Dictionary in foes:
+		var foe: Wizard = entry["w"]
+		if not foe.pen.active() or not wizard.eyes.sees_node(foe):  # a trail is watched from its start; what spell it is shows later
+			continue
+		var points := foe.pen.so_far()
+		if points.size() < Caster.MIN_POINTS or not taken_in(foe.get_instance_id() * 31 + foe.pen.number):
+			continue
+		var mask := SpellData.buttons_of_color(foe.cast_color) if foe.pen.drawn_share() >= BrainSight.READ_SHARE else 0
+		var glimpse := wizard.caster.glimpse(mask, points) if mask != 0 else {}
+		var spell_name: String = glimpse.get("spell", "")
+		if spell_name != "" and not (wizard.ledger.knows_spell(spell_name) or brain.belief.seen_casting(foe, spell_name)):
+			spell_name = ""  # a spell it does not know is not known by its shape: only where the stroke lies
+		strokes.append({"spell": spell_name, "rect": GestureTemplates.bounds(points), "left": foe.pen.time_left(), "foe": entry, "id": foe.pen.number})

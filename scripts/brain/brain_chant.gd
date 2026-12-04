@@ -8,12 +8,13 @@ const STOPPING := 0.35  # seconds to come to a stop before the first letter of a
 const TYPING_FASTEST := 0.08  # seconds a letter takes to type, from the quick end of the people recorded to the slow
 const TYPING_SLOWEST := 0.15  # (1,493 letters: tools/measure_human.py, data/ai/human_limits.json); a skilled wizard types at the quick end
 
+var last := ""    # the chant last opened
 var typing := ""  # the chant it is typing, and will say when the brain's settle has run out
 var age := 0.0  # seconds since the chant box was opened
 var total := 1.0  # how long the typing is to take, the stop before it included
 var said := {}  # chant id -> whether it took, for a chant just typed and said, until whoever asked for it looks (see type_then_say)
+var asked := ""  # the chant type_then_say opened, whose outcome it is waiting for
 var said_failed := {}  # chant id -> seconds before it is tried again, after it was typed and came to nothing
-var breaks := 0  # chants broken off lately: the more, the longer before it tries again, and the farther from the trouble
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -55,7 +56,9 @@ func words_shown() -> String:
 func open(id: String) -> void:
 	if wizard.lungs.holding():
 		return  # no one chants with the breath held, under water least of all
+	asked = ""
 	typing = id
+	last = id
 	age = 0.0
 	total = typing_time(id) + STOPPING
 	brain.settle = total
@@ -67,23 +70,21 @@ func close() -> void:
 	brain.settle = 0.0
 
 
-## The chant box open: the wizard stands and types. When something comes at it, it closes the box. When the last letter is typed the chant is said:
-## the chant's id is returned then (and `said` holds whether it took), and otherwise "".
-func while_typing() -> String:
+## The chant box open: the wizard stands and types. When something comes at it, it closes the box. When the last letter is typed the chant is said.
+func while_typing() -> void:
 	wizard.walk(0.0)
 	age += wizard.get_physics_process_delta_time()
-	var foe := brain.foe()
-	var threatened := not brain.sight.incoming_shot().is_empty() or (is_instance_valid(foe) and brain.eyes_see(foe) and foe.center().distance_to(wizard.center()) < WizardBrain.TOO_CLOSE)
-	if threatened:
+	# it goes on unless what is coming at it would take more than the words are worth
+	if brain.threat.still_hit(wizard.global_position, 0.0) > maxf(brain.self_model.chant_value(typing), 0.0):
 		close()
-		return ""
+		return
 	if brain.settle > 0.0:
-		return ""
+		return
 	var id := typing
 	typing = ""
-	breaks = 0
-	said[id] = wizard.chant(id)
-	return id
+	var took := wizard.chant(id)
+	if id == asked:
+		said[id] = took
 
 
 ## A chant asked for where it is needed (a gate, a lost rival): it types it first. True once it has been said; false while it is being typed, or
@@ -93,10 +94,11 @@ func type_then_say(id: String) -> bool:
 		var done: bool = said[id]
 		said.erase(id)
 		if not done:
-			said_failed[id] = 3.0
+			said_failed[id] = brain.reaction_time()
 		return done
 	if said_failed.get(id, 0.0) > 0.0 or not RitualInput.RITUALS.has(id):
 		return false
 	if typing == "" and wizard.is_on_floor() and not wizard.pen.active():
 		open(id)
+		asked = id if typing == id else ""
 	return false

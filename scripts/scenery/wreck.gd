@@ -30,10 +30,15 @@ var pocket: AirPocket
 ## True when a point lies in or under a wreck: on the floor across its length, up to its decks.
 static func covers(tree: SceneTree, point: Vector2) -> bool:
 	for wreck: Node2D in tree.get_nodes_in_group("wrecks"):
-		var local := point - wreck.global_position
-		if absf(local.x) < ORIGIN.x and local.y > -ORIGIN.y + 40.0 and local.y < 80.0:
+		if under(wreck, point):
 			return true
 	return false
+
+
+## The same for one wreck.
+static func under(wreck: Node2D, point: Vector2) -> bool:
+	var local := point - wreck.global_position
+	return absf(local.x) < ORIGIN.x and local.y > -ORIGIN.y + 40.0 and local.y < 80.0
 
 
 func _ready() -> void:

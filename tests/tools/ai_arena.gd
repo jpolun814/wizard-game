@@ -1,6 +1,6 @@
 extends Node
 
-## Sets the AI wizards' brain against the frozen copy of the one before it (tests/legacy_brain, see tools/make_legacy_brain.py), and writes down who
+## Sets the AI wizards' brain against the frozen copy of the one before the 2026-11-30 rewrite (tests/yardstick, see tools/make_yardstick.py), and writes down who
 ## wins. Run many of them side by side with tools/ai_bench.py, which also adds the results up.
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/tools/ai_arena.tscn -- mode=royale seed=7 old=1,3,5,7 result=FILE
@@ -18,7 +18,6 @@ var old_seats: Array[int] = []
 var swap := false
 var need: Array[String] = []  # need=A,B: these are in both books of a duel, whatever else the seed picks
 var weak := -1  # weak=K: seat K begins worn down to a maximum of 60, for studying how a wounded wizard behaves
-var off_seat := {0: "", 1: ""}  # off0=a,b / off1=a,b: changes turned off for that seat's brain alone (BrainProfile.off), to set one version of the brain against another; offseats=0,3:a,b turns them off for several seats
 var players := 8  # players=N (royale): only the first N seats play, the rest are put away in every world (a match of four, for tools/ai_ladder.py)
 var levels: Array[int] = []  # lv=A,B,...: seat k plays the new brain at level lv[k] (see BrainLevel); in a duel, none plays the old brain
 var bait := false  # bait=1: all but seat 0 are put away, and a page is laid in the middle of a pond with piranhas, with seat 0 a little way off (does it wade in?)
@@ -65,15 +64,6 @@ func _ready() -> void:
 		elif arg.begins_with("lv="):
 			for part in arg.substr(3).split(","):
 				levels.append(int(part))
-		elif arg.begins_with("off0="):
-			off_seat[0] = arg.substr(5)
-		elif arg.begins_with("off1="):
-			off_seat[1] = arg.substr(5)
-		elif arg.begins_with("offseats="):  # offseats=0,3:facts
-			var parts := arg.substr(9).split(":")
-			if parts.size() == 2 and parts[0] != "":
-				for part in parts[0].split(","):
-					off_seat[int(part)] = parts[1]
 		elif arg.begins_with("players="):
 			players = clampi(int(arg.substr(8)), 2, 8)
 		elif arg.begins_with("width="):
@@ -129,11 +119,10 @@ func _attach() -> void:
 		elif k < levels.size() and _seats[k] != null and _seats[k].brain is WizardBrain:
 			_seats[k].brain.set_level(levels[k])
 	for k in _seats.size():
-		if off_seat.has(k) and _seats[k] != null and _seats[k].brain is WizardBrain:
-			_seats[k].brain.off_here = off_seat[k]
-	for k in _seats.size():
 		if old_seats.has(k) and _seats[k] != null:
-			_seats[k].brain = OldSkyBrain.new(_seats[k]) if _world.flies() else OldWizardBrain.new(_seats[k])
+			_seats[k].brain = WasSkyBrain.new(_seats[k]) if _world.flies() else WasWizardBrain.new(_seats[k])
+			if not levels.is_empty():  # (the yardstick plays at the same level as the brain it is set against)
+				_seats[k].brain.set_level(levels[mini(k, levels.size() - 1)])
 	_worlds += 1
 	for k in _seats.size():
 		if _seats[k] != null:

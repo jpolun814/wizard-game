@@ -12,6 +12,7 @@ const FALL_MAX := 900.0
 const CLIMB := 130.0           # how fast it goes up a wall
 const CLIMB_LIMIT := 4.0       # seconds up a wall before it gives up and turns back (a wall with no top)
 const RADIUS := 14.0
+const TOUCH := 18.0  # how far past its own radius it burns a body's middle
 const SUN: Texture2D = preload("res://art/fx/sun.png")  # the ball is a sun, which turns as it rolls
 const REACH := 4300.0          # how far it rolls before it burns out: about a hundred and thirty tiles
 const BURN := 10               # a knock and a blow, and they burn on after it: the sphere rolls on and leaves them behind
@@ -113,7 +114,7 @@ func _burn() -> void:
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or _burnt.has(body.get_instance_id()):
 			continue
-		if SpellTargets.center_of(body).distance_to(global_position) < RADIUS + 18.0:
+		if SpellTargets.center_of(body).distance_to(global_position) < RADIUS + TOUCH:
 			if body is Wizard and Elements.shield_turns(self, body):  # a Barrier turns it away, as any shot
 				_burnt[body.get_instance_id()] = BURN_GAP
 				continue

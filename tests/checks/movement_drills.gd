@@ -34,6 +34,9 @@ func _ready() -> void:
 	var proof := true
 	var ai := true
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("matchlog="):  # matchlog=DIR: write the drills down as matches are, for tools/estimate_moves.py
+			MatchRecorder.force = true
+			MatchRecorder.folder = arg.substr(9)
 		if arg.begins_with("only="):
 			only = arg.substr(5).replace("%", " ")
 		elif arg == "proof=only":
@@ -194,6 +197,8 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 	wizard.ledger = Ledger.new()
 	for spell_name: String in drill["spells"]:
 		wizard.ledger.learn(spell_name)
+	if drill.has("rival"):
+		wizard.ledger.learn("Ignite")  # (going after a rival is worth something only to a wizard that has a way to hurt them)
 	wizard.max_stamina = drill.get("max", Wizard.MAX_STAMINA)
 	wizard.stamina = wizard.max_stamina
 	wizard.movement_enabled = true
@@ -249,6 +254,7 @@ func _have_seen_the_room(drill: Dictionary) -> void:
 			brain.explore.explored[Vector2i(sx, sy)] = true
 	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
 		brain.seen_pages[pickup.get_instance_id()] = true
+		brain.notice.mark(pickup)  # (noticed as well as seen: a page the drill lays is otherwise never noticed)
 
 
 func _pond_of_fish(span: Vector2i) -> void:

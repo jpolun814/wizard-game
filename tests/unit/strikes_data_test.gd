@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## What a spell does to a body it is used against is in its data (`Spell.strikes`), and the AI works its worth out of that (`AttackValue`). A word it does not know would
+## What a spell does to a body it is used against is in its data (`Spell.strikes`), and the AI works its worth out of that (`AttackModel`). A word it does not know would
 ## be passed over without a sound, so every word is checked against what is known.
 
 const TERMS := ["by", "speed", "reach", "half", "after", "lasts", "every", "harm", "states", "freezes_after", "throw", "way", "pull", "shares_cost", "waits", "steps", "follows", "level",
@@ -53,8 +53,14 @@ func test_the_figures_are_the_scripts_own() -> void:
 			assert_float(float(does[term])).override_failure_message("%s says %s for %s, and its script says %s" % [spell_name, does[term], term, same[spell_name][term]]).is_equal_approx(float(same[spell_name][term]), 0.001)
 
 
-## The same for what a spell does for its caster (`Spell.helps`, read by `HelpValue`) and where its shape is drawn (`Spell.drawn`, read by `BrainHand`).
-const HELPS := ["at_them", "claws", "draw", "everywhere", "finds", "follows", "haste", "hides", "hit_ends", "light", "reach", "self", "slows_near", "stays", "wall", "washes"]
+func test_adrenalines_figures_are_the_wizards_own() -> void:
+	var helps: Dictionary = SpellData.SPELLS["Adrenaline"].helps
+	assert_float(float(helps["takes"])).is_equal_approx(Wizard.ADRENALINE_TAKEN, 0.001)
+	assert_float(float(helps["deals"])).is_equal_approx(Wizard.ADRENALINE_DEALT, 0.001)
+
+
+## The same for what a spell does for its caster (`Spell.helps`, read by `SelfModel` and the hands) and where its shape is drawn (`Spell.drawn`, read by `BrainHand`).
+const HELPS := ["at_them", "claws", "deals", "takes", "draw", "everywhere", "finds", "follows", "haste", "hides", "hit_ends", "light", "reach", "self", "slows_near", "stays", "wall", "washes"]
 const DRAWN := ["at", "off", "size", "lead", "flip", "mirror", "end", "tall", "part"]
 const PLACES := ["foe", "feet", "over", "between", "self", "ground"]
 

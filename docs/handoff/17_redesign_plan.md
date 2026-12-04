@@ -154,7 +154,7 @@ After each file: update the map in `02_codebase_map.md`, the line counts above, 
 
 ---
 
-# The AI's decisions: one picture, one scoring (plan, 2026-11-30; APPROVED by the owner the same day; NOT BUILT)
+# The AI's decisions: one picture, one scoring (plan, 2026-11-30; APPROVED by the owner the same day; BUILT in one rewrite, see the section after it and chapter 25)
 
 **Owner, 2026-11-30:** every source of information (and more as they are found) is considered for every single decision. This takes up the utility AI parked on
 2026-11-28. Standard methods: utility AI (https://en.wikipedia.org/wiki/Utility_system ; considerations,
@@ -229,3 +229,8 @@ Old drills that test removed switches are shown to the owner before any change.
   expert's in the large one, and name logged human play as a source of better ones. **Here: estimate priors from the recorded matches where they cover the thing.**
 - **Not yet backed by a source (check or replace):** `StaminaPrice._lost` (this project's own construction on the bid-price idea); the starting belief of one attack, and one
   cast spread over all spells (not the rule of succession, which is one per kind).
+
+## Done in one rewrite (2026-11-30)
+
+The owner asked for the whole rewrite at once instead of the steps above. What was built, where each method comes from and what is still outside the one score is in
+`25_ai_decisions.md`. The steps and the table above describe the brain that was replaced (`tests/yardstick/` holds it).

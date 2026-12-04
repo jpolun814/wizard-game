@@ -19,7 +19,7 @@ const FORBIDDEN := {
 }
 ## Old lines that break a rule and are known: each is listed so that no new one is added; fixing one means taking it off this list.
 const KNOWN := [
-	"brain_profile.gd:SpellTargets.wizards",
+	"brain_belief.gd:SpellTargets.wizards",  # (it learns of each only while its eyes see them)
 	"brain_sight.gd:SpellTargets.wizards",
 ]
 
@@ -31,13 +31,13 @@ const NOT_THE_BRAIN := ["eyes.gd", "room_scan.gd"]
 ## The groups each script may ask for, as "script:group".
 const ASKS := [
 	# held to what it can see, or its own, or what a person's screen tells them
-	"attack_value.gd:snails", "help_value.gd:snails", "brain_explore.gd:pages", "brain_explore.gd:field_portals", "brain_travel.gd:pages", "brain_travel.gd:air_pockets",
-	"brain_travel.gd:waters", "brain_travel.gd:exit_points", "brain_travel.gd:world", "brain_sight.gd:decoys", "brain_sight.gd:rocks", "brain_sight.gd:projectiles",
-	"brain_profile.gd:projectiles", "wizard_brain.gd:sentinels", "wizard_brain.gd:mobs", "wizard_brain.gd:pages", "wizard_brain.gd:vacuums", "wizard_brain.gd:darkness",
-	"wizard_brain.gd:world", "wizard_brain.gd:gate_source",
+	"brain_self.gd:snails", "brain_attack.gd:snails", "brain_explore.gd:pages", "brain_explore.gd:field_portals", "brain_travel.gd:pages", "brain_travel.gd:air_pockets",
+	"brain_sight.gd:decoys", "brain_picture.gd:mobs", "brain_picture.gd:fires",
+	"brain_picture.gd:rocks", "brain_picture.gd:projectiles", "brain_belief.gd:projectiles", "brain_goals.gd:pages", "brain_goals.gd:exit_points",
+	"brain_places.gd:waters", "brain_ground.gd:ponds", "brain_ground.gd:lily_pads", "brain_ground.gd:danger", "wizard_brain.gd:pages", "wizard_brain.gd:mobs",
+	"wizard_brain.gd:vacuums", "wizard_brain.gd:darkness", "wizard_brain.gd:world", "wizard_brain.gd:gate_source",
 	# NOT yet held to what it can see: take each off this list as it is fixed, and add none
-	"brain_combat.gd:danger", "brain_combat.gd:ponds", "brain_combat.gd:lily_pads", "brain_combat.gd:mobs", "brain_danger.gd:danger", "brain_danger.gd:shoals",
-	"brain_mend.gd:flares", "wizard_brain.gd:fires", "sky_brain.gd:thunderclouds", "sky_brain.gd:pages",
+	"brain_danger.gd:danger", "brain_danger.gd:shoals", "sky_places.gd:thunderclouds", "sky_goals.gd:pages",
 ]
 
 

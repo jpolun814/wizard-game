@@ -1,0 +1,320 @@
+class_name HandOptions
+extends RefCounted
+
+## Everything the hands could do now, each scored the same way, and the best done:
+##     score = what it does (points) - the price of its stamina - the time it takes (at what a second is worth) - what standing still for it costs
+## Attacks on every rival and creature it knows of, every spell for itself, every chant it can say, a punch, a bear's or a golem's blow, a shot turned back or
+## slipped away from, and doing nothing (0). There is no order among them and no rule for any: see docs/handoff/25_ai_decisions.md.
+
+var brain: WizardBrain
+var wizard: Wizard
+var scores := {}        # name -> score, as last weighed (what the drills and the recorder read)
+var worths := {}        # name -> what it was worth before its price
+var chose := ""         # the last spell or chant begun
+
+
+func _init(owner: WizardBrain, body: Wizard) -> void:
+	brain = owner
+	wizard = body
+
+
+## Weighs everything and does the best. True when it has begun something.
+func choose() -> bool:
+	var options := weigh()
+	var best := {}
+	var best_score := 0.0
+	for option: Dictionary in options:
+		if option["score"] > best_score:
+			best = option
+			best_score = option["score"]
+	brain.recharging = best.is_empty() and options.any(func(o: Dictionary) -> bool: return o.get("worth", 0.0) > 0.0)
+	var foe: Dictionary = best.get("foe", {})
+	MatchRecorder.decision(wizard, best.get("name", ""), scores, absf((foe["center"] as Vector2).x - wizard.global_position.x) if not foe.is_empty() else 0.0, not foe.is_empty() and foe["seen"])
+	if best.is_empty():
+		return false
+	return _do(best)
+
+
+## Every option with its score.
+func weigh() -> Array[Dictionary]:
+	brain.threat.refresh()
+	var out: Array[Dictionary] = []
+	scores = {}
+	worths = {}
+	if wizard.shifted():
+		_shape_blows(out)
+		return out
+	var ready := SpellData.that_strike().filter(brain.ready_to_cast)
+	_attacks(out, ready)
+	_note_rate(out)
+	_creatures(out, ready)
+	_for_itself(out)
+	_defences(out)
+	_chants(out)
+	_punch(out)
+	_note_chances(out)
+	if not brain.picture.foes.is_empty():
+		brain.goals.sample_casting()
+	return out
+
+
+## The seconds it must give a stroke, and what standing still for it costs when the screen would drag a stroke drawn on the move. The seconds are lost to its
+## errand, unless the stroke is the errand: a blow at a rival it set out to fight.
+func _stroke_cost(spell_name: String, on_errand := false) -> float:
+	var draw := brain.draw_time(spell_name)
+	var cost := 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
+	if not brain.hand.drag_ok(spell_name, draw):
+		cost += maxf(brain.threat.rate_at(wizard.global_position, 0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * draw
+		cost += brain.places.lost_by_standing() * minf(draw * BrainPriors.num("cast_rate"), 1.0)
+	return cost
+
+
+## What casting a spell costs it here: its stamina, and the time of the stroke.
+func cost_of(spell_name: String) -> float:
+	return _price(SpellData.SPELLS[spell_name], 0.0) + _stroke_cost(spell_name)
+
+
+## The price of paying for it: stamina by what it would have brought later; blood is the wizard's own strength, point for point.
+func _price(spell: Spell, dist: float) -> float:
+	if spell.pays_max():
+		return spell.cost
+	var cost := spell.cost
+	if spell.size_from == Spell.Size.STEP_LENGTH:  # it costs by how far it carries
+		cost = spell.cost_for({"length": dist + AttackModel.HALF_BODY * 2.0})
+	return brain.stamina_value.price(cost)
+
+
+func _add(out: Array[Dictionary], option: Dictionary) -> void:
+	out.append(option)
+	var name: String = option["name"]
+	if not scores.has(name) or option["score"] > scores[name]:
+		scores[name] = option["score"]
+		worths[name] = option.get("worth", 0.0)
+
+
+## The harm a second its best attack can do, from the rival it can do the most to.
+func _note_rate(out: Array[Dictionary]) -> void:
+	var rate := 0.0
+	for option: Dictionary in out:
+		if option["kind"] == "attack":
+			rate = maxf(rate, float(option["harm"]) * float(option["chance"]) * BrainPriors.num("cast_rate"))
+	if rate > 0.0 or not brain.picture.foes.is_empty():
+		brain.threat.my_rate = rate
+
+
+## Every use of stamina there is just now is remembered as one of the chances it is kept for: blows at any rival, creatures, spells for itself, defences.
+## For a blow it is the harm, which can be done again; a curse or a hold is not had twice over.
+func _note_chances(out: Array[Dictionary]) -> void:
+	var offer := []
+	for option: Dictionary in out:
+		var spell: Spell = SpellData.SPELLS.get(option["name"])
+		if spell == null or spell.pays_max():
+			continue
+		var later: float = float(option["worth"])
+		if option["kind"] == "attack":
+			later = float(option["harm"]) * float(option["chance"]) * brain.threat.worth_of(option["foe"])
+		if later > 0.0:
+			offer.append([spell.cost, later])
+	offer.append_array(brain.uses.values())  # getting somewhere is a use of stamina too: by its spells, by a leap, through a gate
+	if not offer.is_empty():
+		brain.stamina_value.note(offer)
+
+
+func _attacks(out: Array[Dictionary], ready: Array) -> void:
+	for foe: Dictionary in brain.picture.foes:
+		var target: Wizard = foe["w"]
+		if target.dead:
+			continue
+		for name: String in ready:
+			if not brain.hand.can_draw(name, foe):
+				continue
+			var draw := brain.draw_time(name)
+			var found: Dictionary = brain.attack.value(name, foe, draw, ready)
+			if found["value"] <= 0.0:
+				continue
+			var score: float = found["value"] - _price(SpellData.SPELLS[name], foe["dist"]) - _stroke_cost(name, true)
+			if SpellData.SPELLS[name].strikes["by"] == "dash":  # it sets down past them: what lies there is part of the price
+				var past: float = (float(foe["dist"]) + AttackModel.HALF_BODY * 2.0) * signf((foe["center"] as Vector2).x - wizard.global_position.x)
+				score -= brain.threat.hazard_at(wizard.global_position + Vector2(past, 0.0)) * AttackModel.reaction_median()
+			_add(out, {"kind": "attack", "name": name, "score": score, "worth": found["value"], "harm": minf(float(found["harm"]), float(foe["strength"])), "chance": found["chance"], "foe": foe, "time": draw})
+
+
+## A creature is struck for the harm it would otherwise go on doing, as far as this blow goes toward ending it.
+func _creatures(out: Array[Dictionary], ready: Array) -> void:
+	for mob: Dictionary in brain.picture.mobs:
+		var threatens: float = brain.threat.mob_rate(mob, wizard.global_position) * BrainPriors.num("fight_seconds")
+		if threatens <= 0.0:
+			continue
+		for name: String in ready:
+			var spell: Spell = SpellData.SPELLS[name]
+			var does := spell.strikes
+			var dist := wizard.center().distance_to(mob["center"])
+			var harm: float = does.get("harm", 0.0)
+			var states: Dictionary = does.get("states", {})
+			var downs := 1.0 if states.has("unconscious") or states.has("frozen") else 0.0
+			if harm <= 0.0 and downs <= 0.0:
+				continue
+			if dist > float(does.get("reach", does.get("half", INF) if does["by"] in ["front", "around", "spray"] else INF)) or not brain.danger.clear_line(wizard.center(), mob["center"]):
+				continue
+			var blows := maxf(float(does.get("lasts", 0.0)) / float(does["every"]), 1.0) if does.has("every") else 1.0
+			var share := maxf(clampf(harm * blows / float(mob["hp"]), 0.0, 1.0), downs)
+			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
+			var worth: float = threatens * share * lands
+			var score := worth - _price(spell, dist) - _stroke_cost(name)
+			_add(out, {"kind": "mob", "name": name, "score": score, "worth": worth, "mob": mob["mob"], "time": brain.draw_time(name)})
+
+
+func _for_itself(out: Array[Dictionary]) -> void:
+	for name: String in SpellData.SPELLS:
+		var spell: Spell = SpellData.SPELLS[name]
+		var slows_fall: bool = spell.effect_of("state").get("state", "") == "featherlight"
+		if (spell.helps.is_empty() and not spell.heals() and spell.covers != "shield" and not slows_fall) or not brain.ready_to_cast(name):
+			continue
+		var worth: float = brain.self_model.spell_value(name)
+		if worth <= 0.0:
+			continue
+		var score := worth - _price(spell, 0.0) - _stroke_cost(name)
+		_add(out, {"kind": "self", "name": name, "score": score, "worth": worth, "time": brain.draw_time(name)})
+
+
+## Against what is on its way: blown back at whoever sent it, or slipped away from. (A shield is weighed with the spells for itself; a step or a leap with the feet.)
+func _defences(out: Array[Dictionary]) -> void:
+	var here: float = brain.threat.still_hit(wizard.global_position, 0.0)
+	for name: String in SpellData.that_turn_shots():
+		if not brain.ready_to_cast(name):
+			continue
+		var draw := brain.draw_time(name)
+		for shot: Dictionary in brain.picture.shots:
+			if shot["eta"] <= draw:
+				continue
+			var worth: float = float(shot["harm"]) * (1.0 + float(BrainPriors.data()["hit"]["all"]["aim"]) * brain.threat.worth_now())  # not taken, and sent back
+			_add(out, {"kind": "turn", "name": name, "score": worth - _price(SpellData.SPELLS[name], 0.0) - _stroke_cost(name), "worth": worth, "dir": shot["dir"], "time": draw})
+	for name: String in SpellData.that_carry():
+		if not brain.ready_to_cast(name):
+			continue
+		var far: float = SpellData.SPELLS[name].effect_of("carry")["most"]
+		var draw := brain.draw_time(name)
+		for side: float in [-1.0, 1.0]:
+			var there: Vector2 = brain.ground.over_ground(side * far) + Vector2(0.0, 10.0)
+			if there.y - wizard.global_position.y > brain.ground.jump_rise():
+				continue
+			var worth: float = (brain.threat.rate_at(wizard.global_position) - brain.threat.rate_at(there)) / BrainPriors.num("cast_rate") + here - brain.threat.still_hit(there, draw)
+			worth += (brain.threat.hazard_at(wizard.global_position) - brain.threat.hazard_at(there)) * AttackModel.reaction_median()
+			_add(out, {"kind": "carry", "name": name, "score": worth - _price(SpellData.SPELLS[name], far) - _stroke_cost(name), "worth": worth, "side": side, "far": far, "time": draw})
+
+
+## A chant is stood and typed: it cannot walk, leap or draw meanwhile.
+func _chants(out: Array[Dictionary]) -> void:
+	if not wizard.is_on_floor() or wizard.lungs.holding() or wizard.lungs.submerged() or wizard.silenced() or brain.chant.is_typing() or brain.go.committed():
+		return
+	for id: String in RitualInput.RITUALS:
+		if not wizard.ledger.knows_chant(id) or wizard.ledger.is_settled(id) or brain.chant.said_failed.has(id):
+			continue
+		var worth: float = brain.self_model.chant_value(id)
+		if worth <= 0.0:
+			continue
+		var seconds := brain.chant.typing_time(id) + BrainChant.STOPPING
+		var exposed: float = brain.threat.rate_at(wizard.global_position, 0.0) + brain.threat.hazard_at(wizard.global_position)
+		var broken := 1.0 - exp(-exposed / BrainPriors.num("harm_per_cast") * seconds)  # a blow while typing loses the words
+		var score: float = worth * (1.0 - broken) - exposed * seconds - brain.goals.rate * seconds
+		_add(out, {"kind": "chant", "name": id, "score": score, "worth": worth, "time": seconds})
+
+
+func _punch(out: Array[Dictionary]) -> void:
+	if not wizard.punch.rested():
+		return
+	for foe: Dictionary in brain.picture.foes:
+		var to: Vector2 = foe["center"] - wizard.center()
+		if foe["seen"] and absf(to.x) <= Punch.REACH and absf(to.y) <= Punch.HEIGHT and to.x * wizard.facing >= 0.0:
+			var worth: float = Punch.DAMAGE * brain.threat.worth_of(foe)
+			_add(out, {"kind": "punch", "name": "punch", "score": worth, "worth": worth, "foe": foe, "time": 0.0})
+
+
+## A bear or a golem has no spells: only its blows.
+func _shape_blows(out: Array[Dictionary]) -> void:
+	var stone := wizard.golem.on
+	for foe: Dictionary in brain.picture.foes:
+		var to: Vector2 = foe["center"] - wizard.center()
+		if not foe["seen"] or absf(to.y) > (GolemForm.HEIGHT if stone else WildShape.HEIGHT):
+			continue
+		var w: float = brain.threat.worth_of(foe)
+		var aim := float(BrainPriors.data()["hit"]["all"]["aim"])
+		if stone:
+			if absf(to.x) < GolemForm.SLAM_REACH:
+				_add(out, {"kind": "slam", "name": "slam", "score": GolemForm.SLAM_DAMAGE * w * (1.0 - BrainPriors.longer_than(GolemForm.SLAM_DELAY, float(BrainPriors.data()["reaction"]["mu"]), float(BrainPriors.data()["reaction"]["sigma"])) * (1.0 - aim)), "foe": foe, "time": 0.0})
+			if absf(to.x) < GolemForm.SMASH_REACH:
+				_add(out, {"kind": "smash", "name": "smash", "score": GolemForm.SMASH_DAMAGE * w * aim * (1.0 - BrainPriors.longer_than(GolemForm.SMASH_DELAY, float(BrainPriors.data()["reaction"]["mu"]), float(BrainPriors.data()["reaction"]["sigma"]))), "foe": foe, "time": 0.0})
+		elif absf(to.x) < WildShape.CLAW_REACH:
+			_add(out, {"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
+
+
+func _do(option: Dictionary) -> bool:
+	var name: String = option["name"]
+	match option["kind"]:
+		"punch":
+			wizard.punch.swing()
+			return true
+		"claw":
+			wizard.facing = _toward(option["foe"])
+			wizard.bear.claw()
+			return true
+		"slam":
+			wizard.facing = _toward(option["foe"])
+			wizard.golem.slam()
+			return true
+		"smash":
+			wizard.facing = _toward(option["foe"])
+			wizard.golem.smash()
+			return true
+		"chant":
+			brain.chant.open(name)
+			chose = name
+			return brain.chant.is_typing()
+	var spell: Spell = SpellData.SPELLS[name]
+	var draw: float = option["time"]
+	var stroke: PackedVector2Array
+	match option["kind"]:
+		"attack":
+			brain.aim_at(option["foe"])
+			stroke = brain.hand.attack_stroke(name)
+		"mob":
+			stroke = brain.hand.gate_stroke(name, (option["mob"] as Mob).center())
+		"turn":
+			var start: Vector2 = wizard.center() - (option["dir"] as Vector2) * 20.0
+			stroke = BrainStrokes.line(start, start - (option["dir"] as Vector2) * 90.0)
+		"carry":
+			var from := wizard.center()
+			stroke = BrainStrokes.line(from, from + Vector2(float(option["side"]) * float(option["far"]), -12.0))
+		"self":
+			var worst := _most_dangerous()  # what it does for itself is aimed at the one who could do it the most harm
+			if not worst.is_empty():
+				brain.aim_at(worst)
+			stroke = brain.hand.stroke_for(name, 1.0) if spell.covers == "shield" else brain.hand.tend_stroke(name, (worst["center"] - wizard.center()) if not worst.is_empty() else Vector2.ZERO)
+			draw = maxf(draw, float(spell.helps.get("draw", 0.0)))
+	if not brain.hand.begin_cast(name, stroke, draw, option["kind"] in ["attack", "mob"]):
+		return false
+	chose = name
+	if spell.strikes.get("by", "") == "bait":
+		brain.laid_bait()
+	if option["kind"] == "attack":
+		var does: Dictionary = spell.strikes
+		var flies := float((option["foe"] as Dictionary)["dist"]) / float(does["speed"]) if float(does.get("speed", 0.0)) > 0.0 else 0.0
+		brain.belief.note_my_cast(option["foe"]["w"], option.get("chance", 0.0), draw + float(does.get("after", 0.0)) + flies + maxf(float(does.get("lasts", 0.0)), spell.span) + brain.reaction_time(), does["by"])
+	return true
+
+
+func _toward(foe: Dictionary) -> float:
+	var side := signf((foe["center"] as Vector2).x - wizard.global_position.x)
+	return side if side != 0.0 else wizard.facing
+
+
+## The rival who could do it the most harm a second where it stands, or nothing with none known.
+func _most_dangerous() -> Dictionary:
+	var worst := {}
+	var most := -1.0
+	for foe: Dictionary in brain.picture.foes:
+		var rate := brain.threat.rate_from(foe, wizard.global_position)
+		if rate > most:
+			most = rate
+			worst = foe
+	return worst

@@ -15,6 +15,8 @@ var _lift := 0.0  # how fast the fall has left it behind, upward
 var _clear := false  # it has flown out of its caster's body: from then on it can hit the caster too
 var _trail: CPUParticles2D
 var emerge_from := Vector2.INF  # the gem of the staff it leaves, in the world; until it has flown clear of it, the part of the picture behind it is not drawn
+const HALF_THICK := 6.0  # half the thickness of the thickest shot's box
+
 var _emerging: Array = []  # [sprite, the material it had]
 
 

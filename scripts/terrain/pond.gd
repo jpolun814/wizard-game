@@ -812,7 +812,9 @@ func is_water() -> bool:
 
 ## What going through it does (see Perils): lava burns; water only slows.
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat", "after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE} if molten() and danger_at(point) else {}
+	if not molten():
+		return {"harm": 0.0, "pace": BodyStates.pace("slowed")} if wet_at(point) else {}  # water does no harm, but slows whoever is in it
+	return {"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat", "after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE} if danger_at(point) else {}
 
 
 func peril_kind() -> String:

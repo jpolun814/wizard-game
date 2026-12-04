@@ -1,0 +1,298 @@
+class_name BrainPlaces
+extends RefCounted
+
+## Where the feet go: places are generated (here, weaving, steps to either side, leaps, on along the way it is bound, a way its spells make), each is scored,
+## and the best is taken (Unreal's Environment Query System does the same). A place's score, over the time until the next cast is usually due:
+##     what it could do from there + how much nearer its goal it is - what would come at it there and on the way - what lies there - what is already coming
+##     + what the stamina that comes back is worth, for the time it would stand still there (the game gives none back to one who is walking)
+## There is no range it keeps and no rule for when to back off: see docs/handoff/25_ai_decisions.md.
+
+const STEPS := [48.0, 112.0, 192.0, 320.0]  # how far to either side places are tried (a resolution, not a preference)
+const SAMPLE := 48.0                        # how finely a way there is looked over for what lies on it
+const PAST := 8                             # tiles round a point past what blocks it that it looks for somewhere to stand
+
+var brain: WizardBrain
+var wizard: Wizard
+var choice := {"kind": "stay"}
+var scored: Array[Dictionary] = []          # the places last weighed (what the drills read)
+
+var _until := 0.0
+var _seen_coming := 0
+var _weave := 1.0
+var _weave_until := 0.0
+var _spell_there := Vector2.ZERO             # where the way by its spells it last weighed ends
+var _spell_look := 0.0
+var _spell_turn := 0
+var _spell_pending := WorldNav.NONE
+var _blows: Array = []                      # what its attacks would do to each rival it knows of, for looking from other places
+
+
+func _init(owner: WizardBrain, body: Wizard) -> void:
+	brain = owner
+	wizard = body
+
+
+## The speed to walk at this frame; leaps as it must.
+func step(delta: float) -> float:
+	var coming: int = brain.picture.shots.size() + brain.picture.stones.size() + brain.picture.strokes.size()
+	if brain.clock >= _until or coming > _seen_coming:
+		choose()
+		_until = brain.clock + brain.reaction_time()  # no one changes their mind quicker than they can answer a thing
+	_seen_coming = coming
+	return _carry_out(delta)
+
+
+func choose() -> void:
+	brain.threat.refresh()
+	_note_blows()
+	scored = []
+	var here := wizard.global_position
+	var horizon := 1.0 / BrainPriors.num("cast_rate")
+	_add_place({"kind": "stay"}, here, 0.0, 0.0, horizon, false)
+	if wizard.shifted() or not brain.picture.foes.is_empty() or not brain.picture.mobs.is_empty() or not brain.picture.shots.is_empty() or brain.threat.hazard_at(here) > 0.0:
+		_add_place({"kind": "weave"}, here, 0.0, Wizard.SPEED, horizon, false)
+		for side: float in [-1.0, 1.0]:
+			for far: float in STEPS:
+				var dx := side * far
+				if here.x + dx < ArenaGen.left_edge() + 40.0 or here.x + dx > ArenaGen.right_edge() - 40.0 or not brain.ground.walkable(dx):
+					continue
+				var there: Vector2 = brain.ground.over_ground(dx) + Vector2(0.0, 10.0)
+				_add_place({"kind": "walk", "x": there.x}, there, far / Wizard.SPEED, 0.0, horizon, false)
+		if wizard.is_on_floor() and wizard.stamina >= Wizard.JUMP_COST:
+			for side: float in [-1.0, 0.0, 1.0]:
+				var air := wizard.air_time()
+				var there := here + Vector2(side * Wizard.SPEED * air, 0.0)
+				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, Wizard.SPEED, horizon, true)
+	_add_spell_way(horizon)
+	if _way_on():  # (only while there is a way to go on with: a way that has run out leads nowhere, and is worth nothing)
+		_add_route(horizon)
+	brain.uses.erase("way")
+	brain.uses.erase("leap")
+	for place: Dictionary in scored:
+		var gain: float = place["score"] - scored[0]["score"]  # (the first is staying where it is)
+		var use := "way" if place["kind"] == "spells" else ("leap" if place["kind"] == "leap" else "")
+		if use != "" and gain > 0.0 and (not brain.uses.has(use) or gain > float(brain.uses[use][1])):
+			brain.uses[use] = [place["cost"] if use == "way" else Wizard.JUMP_COST, gain]
+	var best: Dictionary = scored[0]
+	for place: Dictionary in scored:
+		if place["score"] > best["score"]:
+			best = place
+	if brain.go.active() and brain.go.fleeing and best["kind"] != "spells":
+		brain.go.stop()  # something else is worth more now
+	elif best["kind"] == "spells" and not brain.go.active():
+		brain.go.set_out()
+		brain.go.fleeing = true  # its feet are the way's from here
+	choice = best
+
+
+## Its attacks against each rival, as they are, ready to be looked at from any distance.
+func _note_blows() -> void:
+	_blows = []
+	if wizard.shifted():
+		return
+	var ready := SpellData.that_strike().filter(brain.ready_to_cast)
+	for foe: Dictionary in brain.picture.foes:
+		var rows := []
+		var w: float = brain.threat.worth_of(foe)
+		for name: String in ready:
+			var spell: Spell = SpellData.SPELLS[name]
+			var worth := AttackModel.harm_to(spell, foe, foe["dist"]) * w + AttackModel.states_worth(spell, foe, brain.threat.rate_from(foe, wizard.global_position), brain.threat.my_rate * w)
+			if worth > 0.0:
+				rows.append({"does": spell.strikes, "worth": worth, "draw": brain.draw_time(name)})
+		_blows.append({"foe": foe, "rows": rows})
+
+
+## What it would give up by staying where it is instead of making for the best place it last found.
+func lost_by_standing() -> float:
+	var best := 0.0
+	var staying := 0.0
+	for place: Dictionary in scored:
+		best = maxf(best, place["score"]) if best != 0.0 else place["score"]
+		if place["kind"] == "stay":
+			staying = place["score"]
+	return maxf(best - staying, 0.0)
+
+
+## The points a second it could expect to do from a place (feet), casting as often as is usual. `once_there` for a place it would first have to travel to: what
+## is on its screen now says nothing of what would be on it there.
+func offense_from(feet: Vector2, once_there := false) -> float:
+	var best := 0.0
+	if wizard.shifted():
+		var reach := GolemForm.SLAM_REACH if wizard.golem.on else WildShape.CLAW_REACH
+		var hit := float(GolemForm.SLAM_DAMAGE) / GolemForm.SLAM_COOLDOWN if wizard.golem.on else float(WildShape.CLAW_DAMAGE) / WildShape.CLAW_COOLDOWN
+		for foe: Dictionary in brain.picture.foes:
+			var gap: Vector2 = foe["feet"] - feet
+			if absf(gap.x) < reach and absf(gap.y) <= (GolemForm.HEIGHT if wizard.golem.on else WildShape.HEIGHT):
+				best = maxf(best, hit * brain.threat.worth_of(foe) * float(BrainPriors.data()["hit"]["all"]["aim"]))
+		return best
+	var from := feet + wizard.center_offset()
+	for entry: Dictionary in _blows:
+		var foe: Dictionary = entry["foe"]
+		if not is_instance_valid(foe["w"]):  # gone since it was noted
+			continue
+		var to: Vector2 = foe["center"]
+		var dist := from.distance_to(to)
+		var clear: bool = brain.danger.clear_line(from, to) and (once_there or wizard.eyes.on_screen(to))
+		var open_sky: bool = not brain.ground.covered_at(to)
+		for row: Dictionary in entry["rows"]:
+			var does: Dictionary = row["does"]
+			var by: String = does["by"]
+			if not clear and (by in ThreatModel.NEEDS_SIGHT or by == "around" or does.get("sight", false)) or by == "sky" and not open_sky:
+				continue
+			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
+			if dist > reach:
+				continue
+			best = maxf(best, float(row["worth"]) * AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), foe) * brain.belief.hit_factor(foe["w"], by))
+	return best * BrainPriors.num("cast_rate")
+
+
+func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: float, horizon: float, leaping: bool) -> void:
+	var here := wizard.global_position
+	var travel := minf(seconds, horizon)
+	var stay := horizon - travel
+	var harm := 0.0
+	if travel > 0.0:
+		harm += brain.threat.rate_at(here.lerp(there, 0.5), Wizard.SPEED) * travel
+		var samples := maxi(int(absf(there.x - here.x) / SAMPLE), 1)
+		for i in range(1, samples + 1):
+			if not leaping:
+				harm += brain.threat.hazard_at(here.lerp(there, float(i) / samples)) * travel / samples
+	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
+	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)
+	var score: float = offense_from(there) * stay - harm
+	score += _toward_goal(there)
+	if pace_after <= 0.0 and not leaping and wizard.is_on_floor():
+		var back := minf(wizard.stamina + Wizard.STAMINA_REGEN * maxf(stay - wizard.regen_wait(), 0.0), wizard.max_stamina)
+		score += brain.stamina_value.value(back) - brain.stamina_value.value(wizard.stamina)
+	if leaping:
+		score -= brain.stamina_value.price(Wizard.JUMP_COST)
+	if wizard.is_burning() and _water_at(there):
+		score += wizard.burning_time * Substances.BURN_DAMAGE / Substances.BURN_GAP - travel * Substances.BURN_DAMAGE / Substances.BURN_GAP
+	place["score"] = score
+	place["there"] = there
+	scored.append(place)
+
+
+## Places its feet cannot walk to that its spells can take it to: past a wall or a drop to either side, or up to a rival. Each is a place like any other,
+## with the stamina the way takes against it. One is worked out at a look, in turn.
+func _add_spell_way(horizon: float) -> void:
+	var here := wizard.global_position
+	if brain.go.active():
+		if brain.go.fleeing:
+			_score_spell_way(_spell_there, horizon)
+		return
+	if _spell_pending != WorldNav.NONE:
+		_think_on(horizon)
+		return
+	if brain.clock < _spell_look or brain.picture.foes.is_empty() or not brain.go.can_go_by_spells() or brain.go.thinking():
+		return  # (working a way out costs: it is looked for no oftener than errands are; and not while its planner is busy with one)
+	_spell_look = brain.clock + BrainGoals.EVERY
+	var targets: Array[Vector2] = []
+	for step: float in STEPS:
+		targets.append(here + Vector2(step, 0.0))
+		targets.append(here - Vector2(step, 0.0))
+	for foe: Dictionary in brain.picture.foes:
+		targets.append(foe["feet"])
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(here), true)
+	for k in targets.size():
+		_spell_turn = (_spell_turn + 1) % targets.size()
+		var tile := brain.go.stand_near(targets[_spell_turn], PAST)
+		if tile == WorldNav.NONE or brain.go.ask_before(tile) or start == WorldNav.NONE or not brain.travel.find_path(start, tile).is_empty():
+			continue  # (where its feet take it is weighed as a walk already)
+		_spell_pending = tile
+		_think_on(horizon)
+		return
+
+
+## Asks after the way it is thinking out; it takes as many frames as any thought does.
+func _think_on(horizon: float) -> void:
+	var said := brain.go.ask(_spell_pending)
+	if said == "thinking":
+		return
+	if said == "found" and brain.go.by_spells():
+		_spell_there = MoveMap.feet(_spell_pending)
+		_score_spell_way(_spell_there, horizon)
+	_spell_pending = WorldNav.NONE
+
+
+func _score_spell_way(there: Vector2, horizon: float) -> void:
+	var here := wizard.global_position
+	var seconds := minf(brain.go.seconds_of_way(), horizon)  # strokes and waits included
+	var harm := brain.threat.rate_at(here.lerp(there, 0.5), Wizard.SPEED) * seconds + (brain.threat.rate_at(there) + brain.threat.hazard_at(there)) * (horizon - seconds)
+	var cost := brain.go.stamina_of_way()
+	var score: float = offense_from(there) * (horizon - seconds) - harm - brain.threat.still_hit(there, seconds) - brain.stamina_value.price(cost) - brain.go.max_of_way() + _toward_goal(there)
+	scored.append({"kind": "spells", "there": there, "score": score, "cost": cost})
+
+
+## How much being there brings it toward what it is bound for: the seconds of the way it saves, at what a second of that way is worth.
+func _toward_goal(there: Vector2) -> float:
+	var target: Vector2 = brain.goals.next_point()
+	if target == Vector2.INF:
+		return 0.0
+	var saved := (wizard.global_position.distance_to(target) - there.distance_to(target)) / Wizard.SPEED
+	return brain.goals.rate * saved
+
+
+func _add_route(horizon: float) -> void:
+	var here := wizard.global_position
+	var there := here
+	var tiles := int(horizon * Wizard.SPEED / WizardRoute.TILE)
+	for k in range(tiles, -1, -1):
+		var tile: Vector2i = brain.route.ahead(k)
+		if tile != WorldNav.NONE:
+			there = MoveMap.feet(tile)
+			break
+	var harm: float = (brain.threat.rate_at(here.lerp(there, 0.5), Wizard.SPEED) + brain.threat.rate_at(there, Wizard.SPEED)) * 0.5 * horizon
+	harm += brain.threat.still_hit(there, horizon * 0.5)
+	var score: float = brain.goals.rate * horizon + offense_from(here.lerp(there, 0.5)) * horizon - harm
+	scored.append({"kind": "route", "score": score, "there": there})
+
+
+## Whether there is something its way still asks of its feet: a route with steps left, a way by its spells, a gate or a portal to be dealt with where it
+## stands, or a page a few steps off.
+func _way_on() -> bool:
+	if brain.goal == "":
+		return false
+	if not brain.route.done() or brain.go.active() or brain.goal == "gate" or brain.goal == "portal":
+		return true
+	return brain.goal == "page" and is_instance_valid(brain.travel.goal_page) and wizard.eyes.on_screen(brain.travel.goal_page.global_position)
+
+
+func _water_at(feet: Vector2) -> bool:
+	for water in brain.notice.known(&"waters"):
+		if is_instance_valid(water) and water.has_method("wets") and water.wets(feet + Vector2(0.0, 10.0)):
+			return true
+	return false
+
+
+func _carry_out(delta: float) -> float:
+	if wizard.pen.active() and not brain.hand.drag_ok(brain.hands.chose, brain.draw_time(brain.hands.chose) if SpellData.SPELLS.has(brain.hands.chose) else 0.0):
+		return 0.0
+	match choice["kind"]:
+		"route":
+			return brain.travel.travel(delta)
+		"weave":
+			if brain.clock >= _weave_until:  # as often as it can answer, even odds of turning: the mixed strategy of matching pennies (https://en.wikipedia.org/wiki/Matching_pennies), which nothing can be read from
+				if brain.rng.randf() < 0.5:
+					_weave = -_weave
+				_weave_until = brain.clock + brain.reaction_time()
+			var step := Wizard.SPEED * brain.reaction_time()
+			if brain.ground.bad_drop(_weave * step) or brain.threat.hazard_at(wizard.global_position + Vector2(_weave * step, 0.0)) > brain.threat.hazard_at(wizard.global_position - Vector2(_weave * step, 0.0)):
+				_weave = -_weave
+			return _weave * Wizard.SPEED
+		"walk":
+			var off: float = float(choice["x"]) - wizard.global_position.x
+			if absf(off) < 12.0:
+				return 0.0
+			if wizard.is_on_wall() and wizard.is_on_floor():
+				wizard.request_jump()
+			return signf(off) * Wizard.SPEED
+		"leap":
+			if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
+				wizard.request_jump()
+				brain.jump_cooldown = wizard.air_time()
+				choice = {"kind": "walk", "x": choice["x"]}
+			return float(choice.get("side", 0.0)) * Wizard.SPEED
+	if wizard.is_on_floor() or wizard.swim_time <= 0.0:
+		return 0.0
+	return brain.travel.swim(delta)

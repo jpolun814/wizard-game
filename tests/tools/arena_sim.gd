@@ -351,10 +351,6 @@ func _flags(w: Wizard) -> String:
 	if w.is_frozen(): out += "Z"
 	if w.is_slowed(): out += "M"
 	var b: WizardBrain = w.brain
-	if b.travel.danger_wait > 0.5: out += "W"
-	if b._settle > 0.0: out += "s"
+	if b.settle > 0.0: out += "s"
 	if b.travel.off_map: out += "O"
-	if b.travel.wander_time > 0.0: out += "w"
-	if b.mend.resting: out += "r"
-	if b.mend.camped: out += "c"
 	return out if out != "" else "-"

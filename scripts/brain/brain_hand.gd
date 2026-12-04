@@ -40,9 +40,12 @@ func attack_stroke(spell_name: String) -> PackedVector2Array:
 
 
 ## Whether the stroke for an attack would lie on its screen: no one draws off the edge of it. (The hand's dice are put back, so that asking changes nothing.)
-func can_draw(spell_name: String) -> bool:
+func can_draw(spell_name: String, foe: Dictionary) -> bool:
 	var dice := brain.rng.state
+	var eye := brain.opponent
+	brain.opponent = foe["w"]
 	var stroke := attack_stroke(spell_name)
+	brain.opponent = eye
 	brain.rng.state = dice
 	for point in stroke:
 		if not wizard.eyes.on_screen(point):
@@ -64,7 +67,7 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 			return push_stroke(brain.sight.seen_center(foe), Vector2(facing, 0.0))
 		"raised":  # begun in the ground a step toward them, and drawn up and a little toward them
 			var x := wizard.global_position.x + facing * 70.0
-			var floor_y := brain.ground_under(Vector2(x, wizard.global_position.y))
+			var floor_y: float = brain.ground_under(Vector2(x, wizard.global_position.y))
 			return BrainStrokes.line(Vector2(x, floor_y + 4.0), Vector2(x + facing * 20.0, floor_y - 90.0))
 	if spell.gesture == "swell":  # a wave: it runs the way the stroke runs
 		return surf_stroke(facing)
@@ -110,7 +113,7 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 		var feet: Vector2 = wizard.global_position if foe == wizard else brain.sight.seen_feet(foe)
 		var ahead := seen
 		if how.has("lead") and foe != wizard:
-			ahead = brain.predict(WizardBrain.ATTACK_DRAW * float(how["lead"][0]) + float(how["lead"][1]))
+			ahead = brain.predict(BrainStrokes.untimed_stroke() * float(how["lead"][0]) + float(how["lead"][1]))
 		match at:
 			"foe":
 				spot = ahead
@@ -131,7 +134,7 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 	if how.get("mirror", false):
 		shape = facing_flipped(shape, facing)
 	if how.get("end", false):  # it forms where the stroke ends: the end is put on the spot, or between them when it is being shot at and wants it in the way
-		if brain.pressure > 1.5 and foe != wizard:
+		if not brain.picture.shots.is_empty() and foe != wizard:
 			spot = here.lerp(brain.sight.seen_center(foe), 0.4)
 		spot -= shape[shape.size() - 1] - BrainStrokes.box_center(shape)
 	return BrainStrokes.offset(shape, spot, how["size"])
@@ -219,6 +222,8 @@ func drag_ok(spell_name: String, draw_time: float) -> bool:
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
 	var slide := wizard.eyes.slide_over(draw_time, wizard.velocity, brain.drag_gravity())
+	if slide.length() < 1.0:  # the screen is still: it moves by less than a pixel
+		return true
 	var allow_x: float = row["right"] if slide.x >= 0.0 else row["left"]
 	var allow_y: float = row["down"] if slide.y >= 0.0 else row["up"]
 	return absf(slide.x) <= allow_x * DRAG_MARGIN and absf(slide.y) <= allow_y * DRAG_MARGIN
@@ -233,6 +238,8 @@ func draw_when_still() -> void:
 		pending = {}
 		return
 	if not drag_ok(pending["spell"], pending["time"]):
+		if wizard.is_on_floor() and wizard.velocity.is_zero_approx():  # it has stopped, and its view is still catching up: it goes on waiting
+			hold_still = HOLD_STILL
 		return
 	var shift: Vector2 = wizard.global_position - pending["from"]
 	var stroke := PackedVector2Array()
@@ -295,11 +302,12 @@ func tend_stroke(spell_name: String, to_player: Vector2) -> PackedVector2Array:
 func bridge_stroke(spell_name: String, span: Rect2) -> PackedVector2Array:
 	var level := span.position.y
 	var out := PackedVector2Array()
-	if spell_name == "Frost Bridge":
-		var steps := 80
-		for i in steps + 1:
-			var x := span.size.x * i / steps
-			out.append(Vector2(span.position.x + x, level + 14.0 * sin(x / 22.0)))
+	if SpellData.SPELLS[spell_name].gesture == "wave":
+		var picture := GestureTemplates.preview_points("wave")  # the spell's own picture, drawn as wide as what it is to cover (flattened to fit, it reads as a straight line)
+		var box := GestureTemplates.bounds(picture)
+		var grown := span.size.x / box.size.x
+		for point in picture:
+			out.append(Vector2(span.position.x, level) + (point - Vector2(box.position.x, box.get_center().y)) * grown)
 	else:
 		var r := 30.0  # a ring (the pad), and then a level line across the water where they are to grow
 		var steps := 24

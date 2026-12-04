@@ -1,13 +1,17 @@
 extends Check
 ## The brain knows every spell. Each spell in the game is given, alone, to a wizard that the brain plays, in the place where a wizard would want it, and the
-## wizard must cast it of its own accord (or, for the spells that raise it up to a rival over its head, get up to them). A spell with no line in
-## `WizardBrain.USES` fails at once. The ways over water are met by `cross_check`, and are only listed here.
+## wizard must cast it of its own accord (or, for the spells that raise it up to a rival over its head, get up to them). A spell whose data says nothing the brain
+## can read (what it strikes with, how it helps, what it covers, mends or does to the world) fails at once. The ways over water are met by `cross_check`, and are only listed here.
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/checks/brain_spells_check.tscn            (add `-- only=Hex,Sneak` for some)
 ## It prints PASS or FAIL for each spell and exits with code 1 if any failed.
 
 const SECONDS := 60.0       # how long each is given
 const ELSEWHERE := {"Frost Bridge": "cross_check kind=flood", "Lily Pads": "cross_check kind=flood spells=Lily%Pads"}
+
+## A spell that only sets something up (a curse, a hold, a way up to a rival) is worth nothing to a wizard with no way to hurt anyone, so these are given
+## Ignite alongside.
+const WITH_AN_ATTACK := ["Black Hole", "Faint", "Geyser", "Hailstorm", "Hex", "Ice Prison", "Leech", "Mudslide", "Oil Slick", "Tornado", "Updraft"]
 
 ## How each spell is set up: "gap" the pixels between the two wizards, and flags for what the spell is for. Spells not listed are tried with the defaults.
 const SCENES := {
@@ -18,7 +22,7 @@ const SCENES := {
 	"Hunter's Mark": {"gap": 720.0, "seed": 4}, "Golem": {"gap": 200.0, "hold": true},  # (a spell for a rival close at hand and standing on the ground: the brain keeps away from one that is not, and a rival put on top of it is never on the ground)
 	"Mirage": {"gap": 330.0, "page": true, "page_at": 150.0, "page_spell": "Mirage", "hold": true, "strong": true, "seed": 3},  # a rival some way off (in sight), and a real page for the false one to pass for (one it holds already: a page it wanted, it would go and take first, and then none would be left to pass for)
 	"Scythe": {"gap": 80.0, "rush": true}, "Thunderclap": {"gap": 120.0, "rush": true}, "Silence": {"gap": 270.0}, "Tide Surf": {"gap": 220.0},
-	"Stone Wall": {"shot_at": true}, "Smoke Screen": {"shot_at": true}, "Decoy": {"shot_at": true}, "Crimson Veil": {"shot_at": true},
+	"Stone Wall": {"shot_at": true}, "Smoke Screen": {"shot_at": true, "hold": true}, "Decoy": {"shot_at": true}, "Crimson Veil": {"shot_at": true},
 	"Obsidian Armor": {"shot_at": true}, "Eclipse": {"shot_at": true, "gap": 300.0, "seed": 3, "hold": true},
 	"Barrier": {"shot_at": true, "gap": 340.0, "hold": true}, "Gust": {"shot_at": true, "gap": 340.0, "hold": true}, "Shadow Step": {"shot_at": true},
 	"Featherfall": {"fall": true, "spikes": true}, "Geyser": {"up": true}, "Updraft": {"up": true}, "Push": {"up": true, "rise": 100.0}, "Rocket Jump": {"up": true}, "Liana": {"up": true}, "Great Oak": {"up": true}, "Tornado": {"up": true},
@@ -87,14 +91,12 @@ func _ready() -> void:
 	var names: Array = SpellData.SPELLS.keys()
 	names.sort()
 	for spell_name: String in names:
-		if not WizardBrain.USES.has(spell_name):
-			_verdict(false, "%s: the brain has no use for it (no line in WizardBrain.USES)" % spell_name)
-	for spell_name: String in WizardBrain.USES:
-		if not SpellData.SPELLS.has(spell_name):
-			_verdict(false, "%s is in WizardBrain.USES and is not a spell" % spell_name)
+		var spell: Spell = SpellData.SPELLS[spell_name]
+		if spell.strikes.is_empty() and spell.helps.is_empty() and not spell.heals() and spell.covers == "" and spell.parts.is_empty():
+			_verdict(false, "%s: its data says nothing the brain can work its worth out of" % spell_name)
 	var turn := -1
 	for spell_name: String in names:
-		if (not _only.is_empty() and not _only.has(spell_name)) or not WizardBrain.USES.has(spell_name):
+		if not _only.is_empty() and not _only.has(spell_name):
 			continue
 		turn += 1
 		if not _shard.is_empty() and turn % _shard[1] != _shard[0]:
@@ -103,7 +105,7 @@ func _ready() -> void:
 			print("NOTE  %s is met by %s" % [spell_name, ELSEWHERE[spell_name]])
 			continue
 		await _try(spell_name)
-	print("every spell has its use" if _failures == 0 else "%d FAILED" % _failures)
+	print("the brain casts every spell" if _failures == 0 else "%d FAILED" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
 
@@ -122,6 +124,10 @@ func _level_gap(world: World2D, spot: Vector2, wanted: float) -> float:
 ## One spell, in a fresh world: the wizard that holds it and a rival, on level ground.
 func _try(spell_name: String) -> void:
 	var scene: Dictionary = SCENES.get(spell_name, {})
+	# An attack is wanted when there is a rival to use it on, so the rival keeps the same distance from it: a wizard left to itself with one spell against another's
+	# may well do better to go and look for pages, and that is not what is being tried here.
+	if not SpellData.SPELLS[spell_name].strikes.is_empty() and not scene.get("rush", false) and not scene.get("up", false):
+		scene = scene.merged({"hold": true})
 	MatchState.hurry = 100.0
 	World.random_start = false
 	World.arrive_by_portal = false
@@ -203,7 +209,7 @@ func _try(spell_name: String) -> void:
 			node.color = Color(0.08, 0.08, 0.12)
 	for k in 30:  # the pair settle on the ground
 		await tree.physics_frame
-	tester.ledger = Ledger.of([spell_name])
+	tester.ledger = Ledger.of([spell_name, "Ignite"] if spell_name in WITH_AN_ATTACK else [spell_name])
 	if scene.get("fall", false):
 		tester.global_position.y -= 700.0  # a long fall
 		tester.velocity = Vector2.ZERO
@@ -249,8 +255,7 @@ func _try(spell_name: String) -> void:
 			done = tester.last_spell == spell_name
 	var how := "reached the rival's ledge" if scene.get("up", false) else "cast it"
 	var ended := "" if done or time >= SECONDS else (" ended early: the wizard under test is gone" if not is_instance_valid(tester) else (" ended early: the wizard under test is dead (stamina %.0f of %.0f)" % [tester.stamina, tester.max_stamina] if tester.dead else " ended early: the rival is gone"))
-	var style: String = (tester.brain as WizardBrain).style if is_instance_valid(tester) and tester.brain is WizardBrain else "?"
-	_verdict(done, "%s: the brain %s (%.1f s; %s; style %s)%s" % [spell_name, how, time, (tester.brain as WizardBrain).status() if is_instance_valid(tester) else "gone", style, ended])
+	_verdict(done, "%s: the brain %s (%.1f s; %s)%s" % [spell_name, how, time, (tester.brain as WizardBrain).status() if is_instance_valid(tester) else "gone", ended])
 	world.queue_free()
 	await tree.process_frame
 

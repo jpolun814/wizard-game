@@ -74,6 +74,6 @@ func _wait(seconds: float) -> void:
 	for k in int(seconds * 60.0):
 		await get_tree().physics_frame
 		_lab._partner.brain.dormant = awake == false
-		if _chose == "none" and _lab._partner.brain.react > 0.0:
-			_chose = _lab._partner.brain._reaction
+		if _chose == "none" and _lab._partner.brain.places.choice["kind"] in ["leap", "walk"]:
+			_chose = _lab._partner.brain.places.choice["kind"]
 		_lab._partner.brain.cast_cooldown = maxf(_lab._partner.brain.cast_cooldown, 1.0)  # (it only dodges here: nothing it throws is part of the count)

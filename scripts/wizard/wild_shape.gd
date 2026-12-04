@@ -9,6 +9,7 @@ static var SPEED := Motion.number("Wild Shape", "body", "pace")    # how much fa
 const CLAW_DAMAGE := 12
 const CLAW_COOLDOWN := 8.0 / 12.0  # a swipe is the whole of rearing up, striking and coming down on all fours again (bear.py's "release")
 const CLAW_REACH := 80.0   # from the middle of the body, to the front
+const HEIGHT := 60.0       # how far above or below its middle a swipe still reaches
 const CLAW_DELAY := 4.0 / 12.0     # the paw lands this long after the bear starts to rear up
 
 var on := false  # the wizard has taken the shape of a bear
@@ -107,7 +108,7 @@ func _land() -> void:
 			continue
 		var at := SpellTargets.center_of(body)
 		var to := at - wizard.center()
-		if absf(to.x) > CLAW_REACH + 20.0 or absf(to.y) > 60.0 or to.x * wizard.facing < -10.0:
+		if absf(to.x) > CLAW_REACH + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
 			continue
 		if SpellTargets.sight_blocked(tree, wizard.center(), at):
 			continue

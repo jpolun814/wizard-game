@@ -1,0 +1,70 @@
+Maybe we should make it so that when you pick up a page it's not just the name of it that shows up on the screen for a little bit but also a little drawing of the gesture (not the whole animation, just the completed shape)
+
+Also maybe it's just the portal world specifically that's crazy jittery? It's jittery even without any AIs on screen. Lag is much better in the castle.
+Actually no the jungle was also pretty jittery. Got these in the logs? Not sure if they're from the jungle or another game.
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+WARNING: Vector2 cannot be normalized, the elements must be finite. Making (0, 0) as a fallback.
+     at: normalize (core/math/vector2.cpp:55)
+     GDScript backtrace (most recent call first):
+         [0] _move_puffs (res://scripts/spells/spore_puff.gd:110)
+         [1] _physics_process (res://scripts/spells/spore_puff.gd:67)
+
+
+
+AIs can punch me when I'm invisible even if they didn't see me become invisible. How is that possible?
+
+The game I played at 6:55am on 12/3 was the hardest I've ever played. Makes me worry that the AI was told explicitly what combos it can take advantage of (cauterize + bathe) rather than figuring it out for itself. Can you check that?
+
+We should move the "set difficulty" crystals to the outside of the arena so it can be set without sparring.
+
+If fire breath is stopped by a wall, the sprite for the fire breath shouldn't continue past the wall.
+
+Maybe we can add thunderstorms to the jungle? Like have there be a storm every once in a while where it gets dark everywhere (like in the caves) but then there are flashes of light on screen for lightning striking somewhere on the world. and it just strikes randomly somewhere on the world but wherever it strikes it lights up the screen in a flash of light? I feel like we've built that kind of thing before. and so during the thunderstorm it'd be lightninging a bunch so people can kinda see what the world is like but also random areas are getting struck by lightning and that could potentially hurt them?
+
+the thunderclap spell the air spell we should make the gesture for that a lightning bolt just like adrenaline
+
+I saw an AI speaking an incantation underwater. breathing in spore puff too. This was at like 12:42pm. Wow I got absolutely beat the f up in that game. Impressive.

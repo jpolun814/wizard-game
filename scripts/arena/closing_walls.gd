@@ -60,6 +60,11 @@ func _physics_process(delta: float) -> void:
 			wizard.take_damage(DAMAGE, false)
 
 
+## What standing past a wall takes a second.
+func harm_a_second() -> float:
+	return DAMAGE / TICK
+
+
 func danger_at(point: Vector2) -> bool:
 	if _age < (GRACE - WARN) * MatchState.hurry + WARN * 0.5 * MatchState.hurry:
 		return false

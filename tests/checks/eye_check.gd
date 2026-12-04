@@ -1,7 +1,7 @@
 extends Check
 ## The Chant of the Scrying Eye. Said once, a round window opens in the bottom right showing another wizard; a little eye floats over that wizard; when they
-## fall, another is watched; the ground round the watched wizard is made even when they are far from the player; a brain that has lost track of everyone
-## sends out an eye. Add `-- out=DIR` for pictures (needs a window).
+## fall, another is watched; the ground round the watched wizard is made even when they are far from the player. (AI wizards do not say it: they cannot
+## read its window.) Add `-- out=DIR` for pictures (needs a window).
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/checks/eye_check.tscn
 ## It prints PASS or FAIL for each check and exits with code 1 if any failed.
@@ -74,27 +74,6 @@ func _eye() -> void:
 	_verdict(next != watched and (next == null or not next.dead), "when they fall, another wizard is watched")
 	_verdict(watched.get_node_or_null("EyeMark") == null or watched.get_node("EyeMark").is_queued_for_deletion(), "and the eye leaves the fallen")
 	watched.dead = false
-	# A brain that has lost track of everyone sends out an eye.
-	var seer: Wizard = null
-	for other: Wizard in _world.rivals:
-		if is_instance_valid(other) and other != watched and other != next and not other.dead:
-			seer = other  # one that was not carried far off above (it would be falling where no ground is made)
-	seer.global_position = _player.global_position + Vector2(60.0, -4.0)
-	seer.velocity = Vector2.ZERO
-	seer.set_physics_process(true)
-	seer.ledger.learn("chant:scrying_eye")
-	var brain: WizardBrain = seer.brain
-	for other: Wizard in _world.rivals:
-		if is_instance_valid(other) and other != seer:
-			other.fade_time = 100.0  # out of sight
-			other.set_physics_process(false)  # and still: they would come at the seer, who stands typing in plain sight of them
-	_player.dead = true  # (out of the way: only the faded wizards are left to lose track of)
-	for i in 24:  # it stops and types the words, as a person does
-		await _wait(0.5)
-		if brain._eye_time > 0.0:
-			break
-	_verdict(brain._eye_time > 0.0, "a brain that has lost track of everyone sends out an eye (%.1f s left)" % brain._eye_time)
-	_player.dead = false
 
 
 func _shot(label: String) -> void:

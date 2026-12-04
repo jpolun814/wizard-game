@@ -14,38 +14,39 @@ signal seed_spoken(text: String)
 signal likeness_spoken
 
 ## "kind" is "ritual" (has an effect) or "toggle" (shows or hides a HUD module). Neither costs stamina.
+## `helps`: what a chant does for the one who says it, in the game's own figures, for the AI wizards to weigh (`SelfModel`; nothing there names a chant).
 const RITUALS := {
 	"minimap": {"kind": "toggle", "module": "minimap", "name": "Rite of the Land",
 		"text": "terram ostende"},
 	"insight": {"kind": "toggle", "module": "insight", "name": "Chant of Insight",
 		"text": "hostes vide"},
 	"boundless": {"kind": "ritual", "name": "Blessing of the Wellspring",
-		"text": "vires fluant"},
+		"text": "vires fluant", "helps": {"endless": 20.0}},
 	"double_jump": {"kind": "ritual", "name": "Blessing of Skystep",
 		"text": "volo iterum", "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "skystep"}]}]},
 	"rift": {"kind": "ritual", "name": "Incantation of the Fool's Gate",
 		"text": "locum muta"},
 	"haste": {"kind": "ritual", "name": "Charm of Swift Feet",
-		"text": "celeriter curre", "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "hasted"}]}]},
+		"text": "celeriter curre", "helps": {"haste": 20.0}, "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "hasted"}]}]},
 	"deep_breath": {"kind": "ritual", "name": "Blessing of the Deep Breath",
 		"text": "teneo", "parts": [{"where": "self", "for": 45.0, "does": [{"do": "state", "state": "breathless"}]}]},
 	"dowsing": {"kind": "ritual", "name": "Chant of Dowsing",
 		"text": "paginam quaero"},
 	"scrying_eye": {"kind": "toggle", "module": "scrying_eye", "name": "Chant of the Scrying Eye",
-		"text": "oculum mitto"},
+		"text": "oculum mitto", "helps": {"finds": 20.0}},
 	"darkvision": {"kind": "ritual", "name": "Charm of Darkvision",
-		"text": "melius in tenebris video"},
+		"text": "melius in tenebris video", "helps": {"light": 3600.0, "follows": true}},
 	# The ways to heal that are said: from the quick and small to the long and great (`Mending`, owner 2026-11-22).
-	"mending": {"kind": "ritual", "name": "Charm of Mending", "text": "sana me"},
-	"rest": {"kind": "ritual", "name": "Psalm of Rest", "text": "quiesce paulum"},
-	"recovery": {"kind": "ritual", "name": "Charm of Recovery", "text": "redde quod ereptum"},
-	"stitch": {"kind": "ritual", "name": "Chant of the Bloody Needle", "text": "suere vulnera mea"},
-	"gamble": {"kind": "ritual", "name": "Chant of the Cast Die", "text": "alea iacta est"},
-	"long_rest": {"kind": "ritual", "name": "Long Rest", "text": "honc shue honc shue"},
+	"mending": {"kind": "ritual", "name": "Charm of Mending", "text": "sana me", "helps": {"heal": Mending.MENDING_GIVES}},
+	"rest": {"kind": "ritual", "name": "Psalm of Rest", "text": "quiesce paulum", "helps": {"heal_rate": 3.0, "heal_for": 3600.0, "still": true}},
+	"recovery": {"kind": "ritual", "name": "Charm of Recovery", "text": "redde quod ereptum", "helps": {"gives_back": Mending.RECOVERY_MOST}},
+	"stitch": {"kind": "ritual", "name": "Chant of the Bloody Needle", "text": "suere vulnera mea", "helps": {"per_hit": Mending.STITCH_PER_HIT, "for": Mending.STITCH_SECONDS}},
+	"gamble": {"kind": "ritual", "name": "Chant of the Cast Die", "text": "alea iacta est", "helps": {"stake": Mending.GAMBLE_STAKE, "odds": Mending.GAMBLE_ODDS}},
+	"long_rest": {"kind": "ritual", "name": "Long Rest", "text": "honc shue honc shue", "helps": {"heal_rate": Mending.SLEEP_RATE, "heal_for": 3600.0, "sleeps": true}},
 	"second_chance": {"kind": "ritual", "name": "Resurrection",
-		"text": "si cadam iterum surgam et iterum vivam in luce mea"},
+		"text": "si cadam iterum surgam et iterum vivam in luce mea", "helps": {"rescue": Mending.SECOND_CHANCE_SHARE}},
 	"restoration": {"kind": "ritual", "name": "Prayer of Restoration",
-		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat"},
+		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat", "helps": {"heal": Mending.RESTORATION_GIVES}},
 }
 const LIKENESS_WORDS := "faciem meam muta"
 const BACKFIRE_BELOW := 0.6  # accuracy under this misfires
