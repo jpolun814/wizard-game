@@ -81,6 +81,7 @@ def run_unit(files, folder, project):
 
 
 STATIC = ["audio_check.py", "rules_check.py", "resource_check.py", "shots_check.py"]  # scripts that read the project's files and need no engine: seconds, and they stop the run like a failed unit test
+STATIC_PACKAGES = {"audio_check.py": ["numpy", "soundfile"]}  # the packages a check imports beyond the standard library, given to it by uv
 
 
 def run_static(words):
@@ -93,7 +94,9 @@ def run_static(words):
         if words and not any(w in name for w in words):
             continue
         ran += 1
-        done = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", name)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
+        # uv supplies the packages a check needs (uv run --isolated --with ...), so no Python on the machine has to hold them
+        extra = [flag for pkg in STATIC_PACKAGES.get(name, []) for flag in ("--with", pkg)]
+        done = subprocess.run(["uv", "run", "--isolated", *extra, "python", "-I", os.path.join(ROOT, "tools", name)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
         text = done.stdout.decode("utf-8", "replace")
         if done.returncode:
             lines = [l for l in text.splitlines() if l.startswith("PROBLEM") or "Error" in l or "Traceback" in l]
