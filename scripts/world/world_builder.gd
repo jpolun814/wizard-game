@@ -49,7 +49,7 @@ const ATTEMPTS := 8  # worlds tried before an unsound one is accepted anyway
 ## "start": Vector2i, "ponds": [{"a", "b": first and last column, "surface": row, "depth": rows, "lava": bool}],
 ## "hazards": {Vector2i: true} for tiles inside lava, "shafts": [{"upper", "lower", "x", "width", "style", "platforms"}]}.
 static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
-	var size := WorldGraph.size
+	var size := graph.size
 	var cells := TileGrid.new(size, ArenaGen.GROUND)
 	var laid := _plan_halls(graph)
 	var plans: Dictionary = laid["plans"]
@@ -919,10 +919,10 @@ static func reachable(cells: TileGrid, start: Vector2i, bottom: int, hazards := 
 
 ## A whole world for a surface biome: the graph of its halls, built into tiles, with "graph" added to what build() returns. A world is thrown
 ## away if it is not sound (see sound) and the next is built from the rng as it stands, so the same seed still gives the same world.
-static func make(rng: RandomNumberGenerator, biome: String, caves: bool) -> Dictionary:
+static func make(rng: RandomNumberGenerator, biome: String, caves: bool, world_size := WorldGraph.FULL) -> Dictionary:
 	var built := {}
 	for attempt in ATTEMPTS:
-		var graph := WorldGraph.build(rng, biome) if caves else WorldGraph.build_open(rng, biome)
+		var graph := WorldGraph.build(rng, biome, world_size) if caves else WorldGraph.build_open(rng, biome, world_size)
 		built = build(graph, rng)
 		built["graph"] = graph
 		if sound(built, graph):

@@ -11,6 +11,7 @@ var _rival: Wizard
 
 func _ready() -> void:
 	_arena = load("res://scenes/lab.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 	await _frames(6)
 	_player = _arena.player

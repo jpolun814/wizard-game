@@ -50,7 +50,7 @@ func _ready() -> void:
 	print("goal after choosing: ", wizard.brain.goal, " ", wizard.brain.goals.lost, " wizards ", SpellTargets.wizards(get_tree()).size(), " foe ", wizard.brain.sight.nearest_foe())
 	var deaths := 0
 	wizard.died.connect(func() -> void: deaths += 1)
-	var far := float(ArenaGen.right_wall - 8)
+	var far := float(room.gen.right_wall - 8)
 	var elapsed := 0.0
 	var next_report := 0.0
 	var last_word := ""

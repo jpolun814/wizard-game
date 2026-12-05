@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	var rain := _under_rain()
 	var wet := _in_water()
-	if rain or wet or _rolled >= REACH or (ArenaGen.world_size.y > 0 and global_position.y > ArenaGen.world_size.y * float(ArenaGen.TILE)):
+	if rain or wet or _rolled >= REACH or (ArenaGen.of(self).world_size.y > 0 and global_position.y > ArenaGen.of(self).world_size.y * float(ArenaGen.TILE)):
 		_go_out(rain or wet)
 		return
 	for who in _burnt.keys():

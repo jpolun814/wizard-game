@@ -4,6 +4,9 @@ extends Node
 ## `-- out=DIR stops=20` (needs a window).
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var out := ""
 	var stops := 20
@@ -12,10 +15,11 @@ func _ready() -> void:
 			out = arg.substr(4)
 		elif arg.begins_with("stops="):
 			stops = int(arg.substr(6))
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 4
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 4
 	var arena: Node = load("res://scenes/world.tscn").instantiate()
+	arena.state = state
 	add_child(arena)
 	for k in 30:
 		await get_tree().process_frame

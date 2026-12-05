@@ -83,7 +83,7 @@ func _start_dedicated() -> void:
 		_upnp_thread = Thread.new()
 		_upnp_thread.start(_open_the_router)
 	roster_changed.connect(func() -> void: print("server: %d in the room" % roster.size()))
-	get_tree().change_scene_to_file("res://scenes/lab.tscn")
+	_the_host().go("res://scenes/lab.tscn")
 
 
 ## Asks the home router to send the game port to this machine (UPnP), so friends outside the house can join without any setting changed
@@ -221,7 +221,7 @@ func look_of(peer: int) -> String:
 
 ## A look made up for a seat, the same on every machine for the same match: attempt is how many times it has been made again to get away from another look.
 func _seat_look(seat: int, attempt: int) -> String:
-	return PartsLook.seeded_look(MatchState.seed_base * 131 + seat * 7919 + attempt * 104729 + 17)
+	return PartsLook.seeded_look((_the_host().state.seed_base if _the_host() != null else 0) * 131 + seat * 7919 + attempt * 104729 + 17)
 
 
 ## The set of colors a person's wizard wears: none, a wizard made of parts is colored by its parts.
@@ -294,7 +294,7 @@ func set_open(open: bool) -> void:
 ## This machine is now in a scene: everyone else is told, and only now are things about that scene sent here.
 func enter_scene(name: String) -> void:
 	scene = name
-	if online():
+	if online() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:  # (nothing is said down a line that has closed: a scene that is freed as the game ends)
 		_said_scene.rpc(name)
 		say_style()
 	scenes_changed.emit()
@@ -419,12 +419,17 @@ func _on_server_gone() -> void:
 	_drop("The host has left the game.")
 
 
+## The host that is showing the game (this is an autoload, which no scene hands it to).
+func _the_host() -> MatchHost:
+	return get_tree().get_first_node_in_group(&"match_host") as MatchHost
+
+
 ## The game is gone: back to the first screen, which says why.
 func _drop(reason: String) -> void:
 	leave()
 	farewell = reason
 	disconnected.emit(reason)
-	var here := get_tree().current_scene
-	if here == null or here.scene_file_path != MENU:
+	var shown := _the_host()
+	if shown != null and (shown.current == null or shown.current.scene_file_path != MENU):
 		get_tree().paused = false
-		get_tree().change_scene_to_file(MENU)
+		shown.go(MENU)

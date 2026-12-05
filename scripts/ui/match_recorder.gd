@@ -43,13 +43,8 @@ static var force := false
 ## True where a run of simulated games (tests/tools/ai_arena.gd) has not asked for a recording: it must not fill the person's own folder of matches.
 static var silent := false
 static var folder := "user://match_logs"
-static var _active: MatchRecorder
-static var _stamp := ""
-static var _world_number := 0
 const RECENT_KINDS := ["cast", "hit", "fall", "page", "heal", "chant", "misfire", "portal", "dig", "douse", "walls"]  # the records a hitch is explained by
 const RECENT_KEEP := 3
-static var _recent: Array = []  # the last few of RECENT_KINDS, newest last
-static var _counts := {}        # how many of each RECENT_KINDS kind have been written: the performance log reads what happened in a window
 
 var arena: Node
 var _path := ""
@@ -90,11 +85,12 @@ static func attach(to_arena: Node) -> void:
 static func stem_for(world: Node) -> String:
 	if world.has_meta("log_stem"):
 		return String(world.get_meta("log_stem"))
-	if MatchStats.world_starts.size() <= 1 or _stamp == "":
-		_stamp = Time.get_datetime_string_from_system().replace(":", "-")
-		_world_number = 0
-	_world_number += 1
-	var stem := "%s_w%d" % [_stamp, _world_number]
+	var state := (world as Arena).state
+	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
+		state.record_stamp = Time.get_datetime_string_from_system().replace(":", "-")
+		state.record_world = 0
+	state.record_world += 1
+	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
 	world.set_meta("log_stem", stem)
 	return stem
 
@@ -102,16 +98,6 @@ static func stem_for(world: Node) -> String:
 ## The world's clock: seconds since the world began, as the records' `t` count it. A performance log reads it so the two merge by time.
 func clock() -> float:
 	return _clock
-
-
-## The last few records of the kinds that explain a hitch (a cast, a blow, a fall, a page, a portal), newest last. Only kept while a match is written.
-static func recent() -> Array:
-	return _recent.duplicate()
-
-
-## How many records of each kind in RECENT_KINDS have been written so far (kind -> count).
-static func counts() -> Dictionary:
-	return _counts.duplicate()
 
 
 ## True while this recorder is writing its match log (its clock then counts the `t` of the records).
@@ -126,22 +112,22 @@ func _ready() -> void:
 	if _log == null:
 		return
 	_path = _log.path
-	_active = self
-	_write("head", {"seed": MatchState.seed_base, "stage": MatchState.stage, "world": String(arena.name), "biome": str(arena.get("grade_biome"))})
+	(arena as Arena).recorder = self
+	_write("head", {"seed": arena.state.seed_base, "stage": arena.state.stage, "world": String(arena.name), "biome": str(arena.get("grade_biome"))})
 	_terrain()
 	_forget_old()
 
 
 func _exit_tree() -> void:
 	_close()
-	if _active == self:
-		_active = null
+	if (arena as Arena).recorder == self:
+		(arena as Arena).recorder = null
 
 
 ## The person is out of the match, or has won: the world's file is closed now (in a network match it goes to the machine that keeps the game).
-static func finish(_tree: SceneTree) -> void:
-	if _active != null:
-		_active._close()
+static func finish(world: Arena) -> void:
+	if world.recorder != null:
+		world.recorder._close()
 
 
 ## Ends the log, which is then packed. In a network match the packed file is given to Net, which sends it and deletes it once the other machine has it.
@@ -159,31 +145,40 @@ static func _send(packed: String) -> void:
 	Net.send_play_log(packed.get_file(), FileAccess.get_file_as_bytes(packed), packed)
 
 
+## The recorder of the world a node stands in, or nothing.
+static func _of(node: Node) -> MatchRecorder:
+	var world := Arena.of(node)
+	return world.recorder if world != null else null
+
+
 ## Writes a record from anywhere in the game, when a world is being recorded. Costs next to nothing when none is.
-static func event(type: String, fields := {}) -> void:
-	if _active != null:
-		_active._write(type, fields)
+static func event(from: Node, type: String, fields := {}) -> void:
+	var world := Arena.of(from)
+	if world != null and world.recorder != null:
+		world.recorder._write(type, fields)
 
 
 ## What an AI wizard chose to cast and what each spell scored (called from `HandOptions.choose`).
 static func decision(wizard: Wizard, choice: String, scores: Dictionary, gap: float, sees: bool) -> void:
-	if _active == null or not _active._recording():
+	var recorder := _of(wizard)
+	if recorder == null or not recorder._recording():
 		return
 	var above := {}
 	for spell_name: String in scores.keys():
 		if float(scores[spell_name]) > 0.0:
 			above[spell_name] = snappedf(float(scores[spell_name]), 0.01)
-	_active._write("decision", {"id": wizard.get_instance_id(), "choice": choice if choice != "" else null, "gap": int(gap), "sees": sees, "scores": above})
+	recorder._write("decision", {"id": wizard.get_instance_id(), "choice": choice if choice != "" else null, "gap": int(gap), "sees": sees, "scores": above})
 
 
 ## A wizard took a blow (called from `MatchStats.hit`): who struck it, with what, and how much.
 static func blow(victim: Node, striker: Wizard, with_class: String, amount: float) -> void:
-	if _active == null or not _active._recording() or not victim is Wizard:
+	var recorder := _of(victim)
+	if recorder == null or not recorder._recording() or not victim is Wizard:
 		return
 	var v := victim as Wizard
 	if with_class == "":
-		with_class = _active._nearest_cause(v)
-	_active._write("hit", {"victim": v.get_instance_id(), "by": striker.get_instance_id() if is_instance_valid(striker) else null, "with": with_class if with_class != "" else null,
+		with_class = recorder._nearest_cause(v)
+	recorder._write("hit", {"victim": v.get_instance_id(), "by": striker.get_instance_id() if is_instance_valid(striker) else null, "with": with_class if with_class != "" else null,
 		"amount": int(amount), "max_stamina": int(v.max_stamina), "x": int(v.global_position.x), "y": int(v.global_position.y)})
 
 
@@ -315,10 +310,10 @@ func _write_cast(id: int, spell: String, targeting: String, origin: Vector2, aim
 ## The ground's outline, so that a replay can draw it: every 32 px tile of the world that is solid at its middle, written as runs along each row.
 func _terrain() -> void:
 	var ground = arena.call("ground") if arena.has_method("ground") else null
-	if not ground is Terrain or ArenaGen.world_size.x <= 0:
+	if not ground is Terrain or (arena as Arena).gen.world_size.x <= 0:
 		return
-	var width := ArenaGen.world_size.x
-	var height := ArenaGen.world_size.y
+	var width := (arena as Arena).gen.world_size.x
+	var height := (arena as Arena).gen.world_size.y
 	_write("terrain", {"width": width, "height": height})
 	for y in height:
 		var runs := []
@@ -475,10 +470,11 @@ func _recording() -> bool:
 
 func _write(type: String, fields := {}) -> void:
 	if type in RECENT_KINDS:
-		_counts[type] = int(_counts.get(type, 0)) + 1
-		_recent.append({"type": type, "t": snappedf(_clock, 0.01), "fields": fields})
-		if _recent.size() > RECENT_KEEP:
-			_recent.pop_front()
+		var state := (arena as Arena).state
+		state.record_counts[type] = int(state.record_counts.get(type, 0)) + 1
+		state.record_recent.append({"type": type, "t": snappedf(_clock, 0.01), "fields": fields})
+		if state.record_recent.size() > RECENT_KEEP:
+			state.record_recent.pop_front()
 	if _log != null:
 		_log.write(_clock, type, fields)
 

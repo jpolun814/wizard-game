@@ -41,6 +41,8 @@ var _taken := {}  # seat -> damage it has taken in all
 var _settle := 0
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	MatchRecorder.silent = true  # a simulated game writes no match log unless matchlog=DIR asks for one (it would fill the person's own folder)
 	for arg in OS.get_cmdline_user_args():
@@ -67,7 +69,7 @@ func _ready() -> void:
 		elif arg.begins_with("players="):
 			players = clampi(int(arg.substr(8)), 2, 8)
 		elif arg.begins_with("width="):
-			MatchState.width_scale = float(arg.substr(6))
+			_host.state.width_scale = float(arg.substr(6))
 		elif arg == "swap=1":
 			swap = true
 		elif arg.begins_with("log="):
@@ -83,22 +85,22 @@ func _ready() -> void:
 			MatchRecorder.force = true
 			MatchRecorder.folder = arg.substr(9)
 	Dice.reset(dice)  # (the same seed and the same dice are the same game, as near as the machine keeps time; dice=N is another game in the same world)
-	MatchState.begin(seed_value)
+	_host.state.begin(seed_value)
 	if mode == "duel":  # (a flat open world, by the seed: no portals to carry them apart, no halls to lose each other in)
-		MatchState.first_biome = ["graveyard", "mountains", "jungle", "ashlands"][seed_value % 4]
+		_host.state.first_biome = ["graveyard", "mountains", "jungle", "ashlands"][seed_value % 4]
 	if forced_biome != "":
-		MatchState.first_biome = forced_biome
-	World.next_seed = seed_value
+		_host.state.first_biome = forced_biome
+	_host.state.next_seed = seed_value
 	# (a collapsing world takes the main scene with it, and the match goes on in the next: this stays where it is, above them, as the main scene no longer)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
 
 
 ## A world of the match has just been built: the person's seat is given to a brain, and the seats named in old= to the old brain.
 func _attach() -> void:
-	_world = get_tree().current_scene
+	_world = _host.current
 	_world.seat_work.give_player_to_a_brain()
 	_seats.clear()
 	for seat in _world.seats:
@@ -209,7 +211,7 @@ var _duel_book: Array = []
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	if scene is World and scene != _world:
 		_settle += 1
 		if _settle >= 3:
@@ -306,7 +308,7 @@ func _finish() -> void:
 		line["stamina"][str(k)] = int(w.stamina + w.max_stamina) if is_instance_valid(w) and not w.dead else 0  # (stamina and what is left of the maximum: the one who has lost less is ahead when time runs out)
 	if _log != null:
 		_log.close()
-	MatchRecorder.finish(get_tree())
+	MatchRecorder.finish(_world)
 	JsonLog.wait()  # (the match log and this one are whole before the program ends)
 	var text := JSON.stringify(line)
 	print("RESULT ", text)

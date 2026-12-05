@@ -73,6 +73,7 @@ func _eclipse(c: SpellCast) -> void:
 
 func _decoy(c: SpellCast) -> void:
 	var decoy := Decoy.new()
+	decoy.state = _arena.state
 	decoy.position = _arena.ground_below(c.origin)
 	decoy.mine = c.caster == _arena.player
 	if c.caster is Wizard:

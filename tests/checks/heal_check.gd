@@ -13,6 +13,7 @@ var _rival: Wizard
 
 func _ready() -> void:
 	_arena = load("res://scenes/lab.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 	await _frames(6)
 	_player = _arena.player
@@ -164,7 +165,7 @@ func _stitch() -> void:
 	_say("stitch")
 	_verdict(_player.mending.is_on("stitch"), "Stitch begins")
 	await get_tree().create_timer(1.2).timeout  # (the allowance every heal over time shares has filled again)
-	MatchStats.strike(_player)
+	MatchStats.of(_player).strike(_player)
 	_rival.set("_grace", 0.0)
 	_rival.take_damage(5)
 	await _frames(2)
@@ -174,7 +175,7 @@ func _stitch() -> void:
 	_rival.set("_grace", 0.0)
 	_player.mending.end()
 	var before := _player.max_stamina
-	MatchStats.strike(_player)
+	MatchStats.of(_player).strike(_player)
 	_rival.take_damage(5)
 	_verdict(_player.max_stamina == before, "with no Stitch on, a blow pays nothing")
 	_rival.max_stamina = 200.0

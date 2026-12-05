@@ -27,6 +27,9 @@ var _frame := 0
 var _exit_code := 0  # what the run exits with: the checks scenario sets it to 1 when one fails
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=")
@@ -50,11 +53,12 @@ func _ready() -> void:
 	var in_world := scenario in ["cave", "gates", "castle", "pages", "tornado", "extras", "biome", "life", "reel"] and not (scenario == "reel" and reel in ["bridge", "shield"])
 	var scene := "world" if in_world else "lab"
 	if in_world:
-		World.random_start = false
-		World.arrive_by_portal = false
-		World.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 11  # the same world each time
-	Lab.plain_room = true  # (the scenarios use the dummies and the pond of the old room)
+		state.random_start = false
+		state.arrive_by_portal = false
+		state.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 11  # the same world each time
+	state.plain_room = true  # (the scenarios use the dummies and the pond of the old room)
 	_arena = load("res://scenes/%s.tscn" % scene).instantiate()
+	_arena.state = state
 	add_child(_arena)
 	_plan()
 
@@ -215,6 +219,7 @@ func _plan() -> void:
 					var wizard: Node2D = _player()
 					wizard.velocity = Vector2.ZERO
 					var storm := Tornado.new()
+					storm.dice = _arena.state.dice.branch()
 					_arena.add_child(storm)
 					storm.global_position = wizard.global_position + Vector2(0, -60)
 					storm.set_physics_process(true))
@@ -1079,7 +1084,7 @@ func _plan_cave() -> void:
 	for k in 4:
 		var offset: float = [-60.0, -10.0, 20.0, 80.0][k]
 		_at(0.9 + k * 0.1, func() -> void:
-			var x: float = ArenaGen.column_x(ArenaGen.world_size.x / 2 - 40 + k * 7)
+			var x: float = ArenaGen.column_x(_arena.gen.world_size.x / 2 - 40 + k * 7)
 			var ground := SpellTargets.solid_below(_arena.get_world_2d(), Vector2(x, (WorldGraph.SURFACE_ROW - 12) * ArenaGen.TILE))
 			_cast("Great Oak", _stroke_from("tree", Vector2(x, ground.y + offset)))
 			var oak: Node = null

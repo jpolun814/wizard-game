@@ -11,6 +11,13 @@ const TILE := ArenaGen.TILE
 const STROKE_STEP := 8.0  # the points of a stroke the other machines are sent are this far apart
 
 @onready var player: Wizard = $Player
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
+var gen := ArenaGen.new()  # the shape of this scene's ground (see ArenaGen)
+var recorder: MatchRecorder  # the match log of this world, while one is written (see MatchRecorder)
+var perf: PerfRecorder  # and the performance log beside it
+var _lights: Array = []  # (see lights_now)
+var _lights_frame := -1000
+var state: MatchState  # what the match carries from world to world (the host's; a scene run alone has one of its own)
 
 var caster: Caster
 var ritual: RitualInput
@@ -44,15 +51,41 @@ var _taken_pages: Array[String] = []  # the pages read in this scene so far, for
 var _told_peers: Array[int] = []      # the machines already told which are gone
 var tiled_ground := false  # true when the ground is tiles all the way, as in a generated world; set by _build_map
 
+## The scene a node stands in, found by going up from it: nothing when it stands in none.
+static func of(node: Node) -> Arena:
+	var up := node
+	while up != null:
+		if up is Arena:
+			return up as Arena
+		up = up.get_parent()
+	return null
+
+
+## Every point light in this scene, looked for again every `every` physics frames (the search walks the whole scene, and every wizard's eyes ask).
+func lights_now(every: int) -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame - _lights_frame >= every or frame < _lights_frame:
+		_lights_frame = frame
+		_lights = find_children("*", "PointLight2D", true, false)
+	return _lights
+
+
+## The match this scene is of: the host's, or the one a check handed it, or (a scene run alone) one of its own.
+func hold_state() -> void:
+	if state == null:
+		state = host.state if host != null else MatchState.new()
+
+
 func _ready() -> void:
+	hold_state()
 	if Net.online():
 		# In a network game each wizard is named after the machine that drives it, so it is at the same path on every machine.
 		player.name = Wizard.name_for(Net.my_id())
 	player.look = Net.look_of(Net.my_id())
 	player.palette = Net.palette_of(Net.my_id())
 	# A new random arena each run, in the level's land. Build it before anything that reads the terrain.
-	Dice.begin(_seed_of_place())
-	_rng = Dice.of(["arena"])
+	state.dice.begin(_seed_of_place())
+	_rng = state.dice.of(["arena"])
 	var biome := _biome()
 	_cells = _build_map()
 	Music.play_for(_music_place())
@@ -61,25 +94,27 @@ func _ready() -> void:
 	move_child(backdrop, 0)
 	backdrop.build(ArenaGen.BIOMES[biome]["backdrop"])
 	_ground = Terrain.new()
+	_ground.gen = gen
 	_ground.tiled = tiled_ground
 	add_child(_ground)
 	move_child(_ground, 1)
 	_ground.build(_cells, biome)
 	# The camera follows the player but never shows past the walls at either end of the map.
 	var camera: Camera2D = player.get_node("Camera2D")
-	if ArenaGen.world_size.x > 0:
+	if gen.world_size.x > 0:
 		camera.limit_left = 0
 		camera.limit_top = 0
-		camera.limit_right = ArenaGen.world_size.x * TILE
-		camera.limit_bottom = ArenaGen.world_size.y * TILE
+		camera.limit_right = gen.world_size.x * TILE
+		camera.limit_bottom = gen.world_size.y * TILE
 	else:
 		camera.limit_left = ArenaGen.LEFT_WALL * TILE + TILE / 2
-		camera.limit_right = (ArenaGen.right_wall + 1) * TILE - TILE / 2
+		camera.limit_right = (gen.right_wall + 1) * TILE - TILE / 2
 		camera.limit_bottom = (ArenaGen.GROUND_ROW + ArenaGen.DEPTH) * TILE  # the ground ends here; never look below it
 
 	add_child(Elements.new())  # the laws of fire and water (see Elements)
 	hud = preload("res://scenes/hud.tscn").instantiate()
 	hud.player = player
+	hud.host = host
 	add_child(hud)
 	_build_overlays()
 
@@ -260,7 +295,7 @@ func _music_place() -> String:
 
 ## The map's tiles. The waiting room builds its own.
 func _build_map() -> Variant:
-	return ArenaGen.build(_rng)
+	return gen.build(_rng)
 
 
 ## Puts the player on the map. The waiting room and the world each do this in their own way.
@@ -304,7 +339,7 @@ func _seed_of_place() -> int:
 
 ## The brain that plays a wizard here: the one that walks. A world with no ground has a brain of its own (World.new_brain).
 func new_brain(body: Wizard) -> WizardBrain:
-	return WizardBrain.new(body)
+	return WizardBrain.new(body, state.dice)
 
 
 ## The screen goes black over everything (a layer above the interface), and then `then` is called: the way out of a world.
@@ -506,7 +541,7 @@ func chant_by(speaker: Wizard, id: String) -> bool:
 
 ## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks one of its halls instead.
 func rift_spot(from: Vector2) -> Vector2:
-	return Vector2(player.dice().randf_range(ArenaGen.left_edge() + 80.0, ArenaGen.right_edge() - 80.0), from.y)
+	return Vector2(player.dice().randf_range(gen.left_edge() + 80.0, gen.right_edge() - 80.0), from.y)
 
 
 func _on_player_damaged(_amount: int) -> void:
@@ -552,7 +587,7 @@ func ground_below(point: Vector2) -> Vector2:
 func summon_far_side(kind: String) -> void:
 	var zoom: float = player.get_node("Camera2D").zoom.x
 	var half_view := get_viewport().get_visible_rect().size.x * 0.5 / zoom
-	var x := clampf(player.global_position.x + player.facing * half_view * 0.75, ArenaGen.left_edge() + 24.0, ArenaGen.right_edge() - 24.0)
+	var x := clampf(player.global_position.x + player.facing * half_view * 0.75, gen.left_edge() + 24.0, gen.right_edge() - 24.0)
 	var ground := SpellTargets.solid_below(get_world_2d(), Vector2(x, ArenaGen.GROUND_Y - 4.0 * TILE))
 	add_mob(kind, ground)
 

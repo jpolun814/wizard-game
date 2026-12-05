@@ -151,7 +151,7 @@ func _cave_in(delta: float) -> void:
 	var into := seconds - CAVE_IN_FIRST - slot * CAVE_IN_PERIOD
 	if slot != _slot:
 		_slot = slot
-		_fall = Dice.of(["cave-in", slot])
+		_fall = Dice.at(self).of(["cave-in", slot])
 		_spot = player.global_position.x + _fall.randf_range(-420.0, 420.0)
 		_rocks_left = CAVE_IN_ROCKS
 	var column := int(_spot / float(ArenaGen.TILE))

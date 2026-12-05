@@ -1,7 +1,7 @@
 class_name MatchStats
 extends RefCounted
 
-## What the person at this machine did in the match so far, kept to be shown when they fall: damage dealt and taken, kills, the spells learned, cast and
+## What the person at this machine did in the match so far (the match's own: `state.stats`; a body finds it through its world, see `of`), kept to be shown when they fall: damage dealt and taken, kills, the spells learned, cast and
 ## missed, each sampled every few seconds so that it can be drawn as a line over time. It lives for the whole match (every world of it) and is begun
 ## afresh with the first world.
 ##
@@ -10,28 +10,37 @@ extends RefCounted
 
 const SAMPLE_EVERY := 2.0  # seconds between two points of a chart
 
-static var me: Wizard                 # the person at this machine
-static var seconds := 0.0             # how long they have been in the match
-static var dealt := 0.0
-static var taken := 0.0
-static var kills := 0
-static var casts := 0
-static var misses := 0                # strokes that matched nothing, and spells that were too costly to cast
-static var cast_by_spell := {}        # spell name -> times cast
-static var damage_by_school := {}     # school -> damage dealt
-static var accuracy_total := 0.0      # the sum of how well each spell was drawn, for its average
-static var killed: Dictionary = {}    # ids of the bodies already counted as a kill
-static var series: Array[Dictionary] = []  # {"t", "dealt", "taken", "known", "casts", "misses", "kills"}
-static var finished := false          # the match is over, so the clock stops
-static var world_starts: Array = []    # [biome, seconds into the match] for each world entered, for the Chronicle's graph
-static var recorded := false          # the Chronicle already has this match
-static var _clock := 0.0
-static var _by: Wizard                # who is striking, for the blow that is about to land
-static var _by_class := ""            # what struck, for the match recorder
+var me: Wizard                 # the person at this machine
+var seconds := 0.0             # how long they have been in the match
+var dealt := 0.0
+var taken := 0.0
+var kills := 0
+var casts := 0
+var misses := 0                # strokes that matched nothing, and spells that were too costly to cast
+var cast_by_spell := {}        # spell name -> times cast
+var damage_by_school := {}     # school -> damage dealt
+var accuracy_total := 0.0      # the sum of how well each spell was drawn, for its average
+var killed: Dictionary = {}    # ids of the bodies already counted as a kill
+var series: Array[Dictionary] = []  # {"t", "dealt", "taken", "known", "casts", "misses", "kills"}
+var finished := false          # the match is over, so the clock stops
+var world_starts: Array = []    # [biome, seconds into the match] for each world entered, for the Chronicle's graph
+var recorded := false          # the Chronicle already has this match
+var _clock := 0.0
+var _by: Wizard                # who is striking, for the blow that is about to land
+var _by_class := ""            # what struck, for the match recorder
+
+
+## The stats of the match the node is in (through the world it stands in), or, for a node standing in none, a blank one that is thrown away: nothing is kept for it.
+static func of(node: Node) -> MatchStats:
+	var arena := Arena.of(node)
+	if arena == null:
+		return MatchStats.new()
+	arena.hold_state()
+	return arena.state.stats
 
 
 ## A new match: everything is forgotten.
-static func begin(person: Wizard) -> void:
+func begin(person: Wizard, state: MatchState) -> void:
 	me = person
 	seconds = 0.0
 	dealt = 0.0
@@ -49,23 +58,23 @@ static func begin(person: Wizard) -> void:
 	world_starts = []
 	_clock = 0.0
 	_by = null
-	_enter_world()
+	_enter_world(state)
 	_sample()
 
 
 ## The next world of the same match: the person's new body takes the place of the old, and the counts go on.
-static func carry_on(person: Wizard) -> void:
+func carry_on(person: Wizard, state: MatchState) -> void:
 	me = person
-	_enter_world()
+	_enter_world(state)
 
 
 ## Notes that the person has come into a new world, and when.
-static func _enter_world() -> void:
-	world_starts.append([MatchState.biome_of(MatchState.stage), int(seconds)])
+func _enter_world(state: MatchState) -> void:
+	world_starts.append([state.current_biome(), int(seconds)])
 
 
 ## Counts the time, and adds a point to every chart now and then.
-static func tick(delta: float) -> void:
+func tick(delta: float) -> void:
 	if not is_instance_valid(me) or me.dead or finished:
 		return
 	seconds += delta
@@ -75,24 +84,24 @@ static func tick(delta: float) -> void:
 		_sample()
 
 
-static func _sample() -> void:
+func _sample() -> void:
 	series.append({"t": seconds, "dealt": dealt, "taken": taken, "known": pages_known(), "casts": casts, "misses": misses, "kills": kills})
 
 
 ## A last point at this very moment, so that a chart runs right up to the end.
-static func close() -> void:
+func close() -> void:
 	_sample()
 
 
 ## The match is won: the clock stops where it is, and the charts end there.
-static func finish() -> void:
+func finish() -> void:
 	if not finished:
 		_sample()
 		finished = true
 
 
 ## How many pages the person's book holds: spells and incantations both.
-static func pages_known() -> int:
+func pages_known() -> int:
 	if not is_instance_valid(me):
 		return 0
 	return me.ledger.count()
@@ -115,18 +124,18 @@ static func owner_of(thing: Variant) -> Wizard:
 
 
 ## The next blow that lands is struck by whoever this thing belongs to.
-static func strike(by: Node) -> void:
+func strike(by: Node) -> void:
 	_by = owner_of(by)
 	_by_class = String(by.get_script().get_global_name()) if is_instance_valid(by) and by.get_script() != null else ""
 
 
 ## True when no blow is waiting to be credited to anyone: it has been used, or the one who was to be credited is gone.
-static func last_striker_is_cleared() -> bool:
+func last_striker_is_cleared() -> bool:
 	return not is_instance_valid(_by)
 
 
 ## A body has taken a blow of this much. Credited to whoever struck it (if anyone), and counted against the person if it was them.
-static func hit(victim: Node, amount: float, school := "", fatal := false) -> void:
+func hit(victim: Node, amount: float, school := "", fatal := false) -> void:
 	var striker: Node = _by if is_instance_valid(_by) else null  # (the one who struck last may be gone with the world it was in: a blow at the start of the next has no striker)
 	var striker_class := _by_class
 	_by = null
@@ -150,29 +159,29 @@ static func hit(victim: Node, amount: float, school := "", fatal := false) -> vo
 
 
 ## The person cast a spell.
-static func cast(spell: String, accuracy: float) -> void:
+func cast(spell: String, accuracy: float) -> void:
 	casts += 1
 	cast_by_spell[spell] = int(cast_by_spell.get(spell, 0)) + 1
 	accuracy_total += clampf(accuracy, 0.0, 1.0)
 
 
 ## A stroke matched nothing, or a spell could not be paid for.
-static func miss() -> void:
+func miss() -> void:
 	misses += 1
 
 
 ## How well the spells that went off were drawn, on average, from 0 to 1.
-static func average_accuracy() -> float:
+func average_accuracy() -> float:
 	return accuracy_total / float(casts) if casts > 0 else 0.0
 
 
 ## The match as it will be kept in the Chronicle: small, plain numbers and names, so each match takes only a little room in the file.
 ## `place` is where the person came (1 won) among `of_total` wizards.
-static func summary(place: int, of_total: int) -> Dictionary:
+func summary(place: int, of_total: int, state: MatchState) -> Dictionary:
 	close()
 	var worlds: Array = []
-	for at in range(MatchState.stage + 1):
-		worlds.append(MatchState.biome_of(at))
+	for at in range(state.stage + 1):
+		worlds.append(state.biome_of(at))
 	var spells: Array = []
 	for spell: String in cast_by_spell:
 		spells.append([spell, int(cast_by_spell[spell])])
@@ -185,16 +194,16 @@ static func summary(place: int, of_total: int) -> Dictionary:
 			strongest = school
 	return {
 		"when": int(Time.get_unix_time_from_system()), "place": place, "field": of_total,
-		"seconds": int(seconds), "worlds": worlds, "seed": MatchState.seed_base,
+		"seconds": int(seconds), "worlds": worlds, "seed": state.seed_base,
 		"kills": kills, "dealt": int(dealt), "taken": int(taken), "stages": world_starts.duplicate(), "casts": casts, "misses": misses, "accuracy": snappedf(average_accuracy(), 0.01), "pages": pages_known(),
 		"favourites": spells.slice(0, 3), "school": strongest,
-		"online": Net.online(), "level": BrainLevel.current(),
+		"online": Net.online(), "level": state.current_level(),
 		"dealt_line": _line("dealt"), "taken_line": _line("taken"),
 	}
 
 
 ## A running total from the charts, thinned to 24 points whatever the length of the match.
-static func _line(key: String) -> Array:
+func _line(key: String) -> Array:
 	var out: Array = []
 	if series.is_empty():
 		return out

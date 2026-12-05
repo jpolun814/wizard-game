@@ -11,6 +11,7 @@ var _arena: Node
 func _ready() -> void:
 	_words()
 	_arena = load("res://scenes/lab.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 	await _frames(4)
 	var player: Wizard = _arena.player

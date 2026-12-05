@@ -20,8 +20,8 @@ func _init(owner: World) -> void:
 
 ## The spellbook of the run: only the starter spells are known, and a page for each of the others lies in a hall of the map.
 func lay() -> void:
-	world.ledgers = MatchState.ledgers if world.carried else Pages.start_empty(World.WIZARDS)  # nobody starts with a spell: the pages they would have started with lie by their spawn
-	MatchState.ledgers = world.ledgers
+	world.ledgers = world.state.ledgers if world.carried else Pages.start_empty(World.WIZARDS)  # nobody starts with a spell: the pages they would have started with lie by their spawn
+	world.state.ledgers = world.ledgers
 	world.player.ledger = world.ledgers[world.my_seat()]
 	world.spellbook.refresh()
 	var rng := RandomNumberGenerator.new()
@@ -31,10 +31,10 @@ func lay() -> void:
 		if not gate_kinds.has(entry["kind"]):
 			gate_kinds.append(entry["kind"])
 	# What lies in a world was settled when the match began: each world has pages of its own, apart from the ones the wizards were dealt.
-	var allotment := MatchState.page_allotment(World.WIZARDS)
+	var allotment := world.state.page_allotment(World.WIZARDS)
 	var spare: Array[String] = []
 	spare.assign(allotment["spare"])
-	var layout := Pages.plan(world.graph, rng, Pages.starting_deal(MatchState.seed_base, World.WIZARDS, MatchState.biome_of(0)), allotment["worlds"][MatchState.stage], gate_kinds, spare, world.ledgers if world.carried else Pages.starting_deal(MatchState.seed_base, World.WIZARDS, MatchState.biome_of(0)))  # (the pages in the clusters count as held, for the gates' openers)
+	var layout := Pages.plan(world.graph, rng, Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)), allotment["worlds"][world.state.stage], gate_kinds, spare, world.ledgers if world.carried else Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)))  # (the pages in the clusters count as held, for the gates' openers)
 	if world.flies():
 		_lay_sky(layout)
 		if not world.carried:
@@ -96,7 +96,7 @@ func _lay_clusters(first: int) -> void:
 	var places := world.places()
 	var index := first
 	for seat in World.WIZARDS:
-		var pages := Pages.cluster_of(MatchState.seed_base, seat, World.WIZARDS, MatchState.biome_of(0))
+		var pages := Pages.cluster_of(world.state.seed_base, seat, World.WIZARDS, world.state.biome_of(0))
 		if pages.is_empty():
 			continue
 		if world.flies():

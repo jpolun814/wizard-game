@@ -18,7 +18,7 @@ var _age := 0.0
 var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
 var _dying := false
-var _dice := Dice.branch()  # its own, from the cast: how it flings does not hang on what else throws dice meanwhile
+var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var ablaze := false  # a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
 var _scorch := 0.0
 var _shots := {}  # a shot that entered the funnel -> where it came in, or null once it has been turned
@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 	for body in get_overlapping_bodies():
 		if SpellTargets.affects(body) and not _flung.has(body):
 			_flung[body] = FLING_GAP
-			var impulse := Vector2(_dice.randf_range(-1.0, 1.0) * float(FLING["aside"]), 0.0) + Motion.thrown(FLING, Vector2.UP) * _dice.randf_range(FLING["least"], 1.0)  # upward, to either side by chance
+			var impulse := Vector2(dice.randf_range(-1.0, 1.0) * float(FLING["aside"]), 0.0) + Motion.thrown(FLING, Vector2.UP) * dice.randf_range(FLING["least"], 1.0)  # upward, to either side by chance
 			if body.is_in_group("mobs"):
 				body.knock_back(impulse)
 			else:

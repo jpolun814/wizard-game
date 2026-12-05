@@ -56,7 +56,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 		if person and arena.hud != null:
 			arena.hud.stamina_bar.alarm()  # the bar flares red: the shape was right, there was not enough to cast it
 		if person and arena.is_in_group(&"world"):
-			MatchStats.miss()
+			arena.state.stats.miss()
 		return
 	wizard.last_spell = spell
 	wizard.show_cast(spell, _toward(targeting, origin, aim, wizard))
@@ -92,9 +92,9 @@ func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool, 
 ## A cast goes off on every machine of a network game, sent by the one that drives the wizard: the same spell in the same place, with the same throw of the dice
 ## for whatever it scatters. Each machine then decides what it does to the wizards that machine drives.
 func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary, wizard: Wizard) -> void:
-	var luck := Dice.luck_of(String(wizard.name), wizard.casts_made)
+	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	Net.send(arena, &"spawn_seen", [spell, targeting, origin, aim, info, String(wizard.name), luck])
-	Dice.cast(luck)
+	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
 
 
@@ -103,7 +103,7 @@ func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: D
 	var wizard := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
 	if wizard == null or wizard.get_multiplayer_authority() != arena.multiplayer.get_remote_sender_id():
 		return
-	Dice.cast(luck)
+	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
 
 
@@ -124,7 +124,7 @@ func misfire_by(wizard: Wizard) -> void:
 ## What a shape or a chant that means nothing does: a puff, a sound and one word, so a player with the sound off still knows.
 func misfire_puff() -> void:
 	if arena.is_in_group(&"world"):
-		MatchStats.miss()  # a stroke that matched nothing is a try that did not go off
+		arena.state.stats.miss()  # a stroke that matched nothing is a try that did not go off
 	var at := arena.get_global_mouse_position()
 	Sfx.cue("casting", "misfire", arena.player.center())
 	Fx.burst(arena, at, Color(0.6, 0.6, 0.65), 8, 80.0, 0.3)

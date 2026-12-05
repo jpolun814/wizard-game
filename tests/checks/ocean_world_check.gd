@@ -9,6 +9,8 @@ var failed := false
 var _seen: Node
 
 
+var _host := MatchHost.new()
+
 func _check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
@@ -18,33 +20,33 @@ func _check(ok: bool, what: String) -> void:
 func _ready() -> void:
 	var seed_value := 3
 	for s in 400:
-		MatchState.begin(s)
-		if MatchState.biome_of(1) == "ocean" or MatchState.biome_of(2) == "ocean":
+		_host.state.begin(s)
+		if _host.state.biome_of(1) == "ocean" or _host.state.biome_of(2) == "ocean":
 			seed_value = s
 			break
-	var at := 1 if MatchState.biome_of(1) == "ocean" else 2
-	_check(MatchState.biome_of(at) == "ocean", "a match reaches the ocean world (seed %d, world %d)" % [seed_value, at])
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
-	MatchState.begin(seed_value)
-	MatchState.stage = at  # (the world is entered as a later one of the match, as it always is)
-	MatchState.pending = true
-	MatchState.ledgers = Pages.start_empty(World.WIZARDS)
-	MatchState.vitals = []
+	var at := 1 if _host.state.biome_of(1) == "ocean" else 2
+	_check(_host.state.biome_of(at) == "ocean", "a match reaches the ocean world (seed %d, world %d)" % [seed_value, at])
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = seed_value
+	_host.state.begin(seed_value)
+	_host.state.stage = at  # (the world is entered as a later one of the match, as it always is)
+	_host.state.pending = true
+	_host.state.ledgers = Pages.start_empty(World.WIZARDS)
+	_host.state.vitals = []
 	for k in World.WIZARDS:
-		MatchState.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
+		_host.state.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
 	call_deferred("_start")
 
 
 func _start() -> void:
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
 
 
 func _process(_delta: float) -> void:
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	if not (scene is World) or scene == _seen or scene.player == null or scene.ledgers.size() == 0 or scene.nav == null:
 		return
 	_seen = scene
@@ -60,7 +62,7 @@ func _run(world: World) -> void:
 	for k in 10:
 		await get_tree().process_frame
 	var seas := world.get_children().filter(func(n: Node) -> bool: return n is Pond and n.deep)
-	_check(seas.size() >= 2 and absf(seas.map(func(n: Pond) -> float: return n.width).reduce(func(a: float, b: float) -> float: return a + b) - ArenaGen.world_size.x * float(World.TILE)) < 1.0, "the deep sea lies over the whole world, in lengths (%d)" % seas.size())
+	_check(seas.size() >= 2 and absf(seas.map(func(n: Pond) -> float: return n.width).reduce(func(a: float, b: float) -> float: return a + b) - world.gen.world_size.x * float(World.TILE)) < 1.0, "the deep sea lies over the whole world, in lengths (%d)" % seas.size())
 	_check(_count(world, Wreck) >= 3, "wrecks lie on the floor (%d)" % _count(world, Wreck))
 	_check(_count(world, Driftwood) + _count(world, KelpPatch) > 4, "driftwood floats and kelp grows (%d, %d)" % [_count(world, Driftwood), _count(world, KelpPatch)])
 	_check(not world.flies(), "nobody flies in the ocean")

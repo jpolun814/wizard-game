@@ -22,6 +22,10 @@ func _ready() -> void:
 			_look = arg.substr(5)
 	_scene = Epilogue.new()
 	_scene.next_scene = ""
+	var host := MatchHost.new()  # (what shows the scene that comes next)
+	host.state = state
+	add_child(host)
+	_scene.host = host
 	_scene.look = _look
 	_scene.finished.connect(func() -> void: _done_at = _clock)
 	add_child(_scene)

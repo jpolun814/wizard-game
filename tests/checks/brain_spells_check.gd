@@ -128,13 +128,14 @@ func _try(spell_name: String) -> void:
 	# may well do better to go and look for pages, and that is not what is being tried here.
 	if not SpellData.SPELLS[spell_name].strikes.is_empty() and not scene.get("rush", false) and not scene.get("up", false):
 		scene = scene.merged({"hold": true})
-	MatchState.hurry = 100.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = scene.get("seed", 8)
+	state.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = scene.get("seed", 8)
 	var tree := get_tree()
 	Dice.reset(spell_name.hash() + _dice)  # the same dice for the same spell, so that a failure comes again
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await tree.process_frame
 	await tree.process_frame

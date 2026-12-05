@@ -17,6 +17,8 @@ var _wait := 0.0  # wait=SECONDS: the waiting room is opened this long after the
 var _off := ""  # off=ClassName: nodes of that class are kept from running, to find what the waiting room is busy with
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("off="):
@@ -50,8 +52,8 @@ func _on_added(node: Node) -> void:
 
 func _open() -> void:
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/lab.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/lab.tscn")
 	_t = 0.0
 
 

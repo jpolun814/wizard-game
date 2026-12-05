@@ -9,6 +9,9 @@ var _out := ""
 var _scene: Node
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var theme_file := "res://ui/theme.tres"
 	for arg in OS.get_cmdline_user_args():
@@ -37,7 +40,7 @@ func _ready() -> void:
 	for k in 240:
 		await get_tree().physics_frame
 	await _shot("3_tutorial")
-	Lab.plain_room = false
+	state.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
 	for k in 30:
@@ -71,6 +74,8 @@ func _swap(scene: Node) -> void:
 		await get_tree().process_frame
 	_scene = scene
 	Dice.reset(7)
+	if "state" in scene:
+		scene.state = state
 	add_child(scene)
 	for k in 60:
 		await get_tree().physics_frame

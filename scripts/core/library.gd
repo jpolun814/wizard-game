@@ -40,7 +40,7 @@ static func _counts() -> bool:
 		return true
 	if dedicated or OS.get_environment("WIZARD_CHECK") != "":  # (the test runner marks every program it starts: a check that moves to the real waiting room or world is still a check)
 		return false
-	var scene := (Engine.get_main_loop() as SceneTree).current_scene
+	var scene := MatchHost.shown(Engine.get_main_loop() as SceneTree)
 	return scene != null and not scene.scene_file_path.begins_with("res://tests/") and not scene.scene_file_path.ends_with("tutorial.tscn")  # the tutorial is not a match
 
 
@@ -67,17 +67,17 @@ static func record_match_begun() -> void:
 
 
 ## The person at this machine was the last wizard standing, with these pages in their book.
-static func record_win(held_pages: Array) -> void:
+static func record_win(held_pages: Array, biome := "") -> void:
 	if not _counts():
 		return
 	_load()
 	_data["wins"] = int(_data["wins"]) + 1
-	if _world_now() != "":
-		var here := _here(_world_now())
+	if biome != "":
+		var here := _here(biome)
 		here["wins"] = int(here["wins"]) + 1
 	for page: String in held_pages:
 		_bump("won_with", page)
-		_bump_here("won_with", page)
+		_bump_here("won_with", page, biome)
 	_save()
 
 
@@ -107,23 +107,23 @@ static func history(biome := "") -> Array:
 	return out
 
 
-static func record_page(page: String) -> void:
+static func record_page(page: String, biome := "") -> void:
 	if not _counts():
 		return
 	_load()
 	_bump("pages", page)
-	_bump_here("pages", page)
+	_bump_here("pages", page, biome)
 	_save()
 
 
 ## `accuracy` is how closely the stroke matched the spell's shape, from 0 to 1. A cast whose shape could not be judged reports 0 and does not
 ## count towards the average.
-static func record_cast(spell: String, accuracy := 0.0) -> void:
+static func record_cast(spell: String, accuracy := 0.0, biome := "") -> void:
 	if not _counts():
 		return
 	_load()
 	_bump("casts", spell)
-	_bump_here("casts", spell)
+	_bump_here("casts", spell, biome)
 	if accuracy > 0.0:
 		var sums: Dictionary = _data["accuracy_sum"]
 		sums[spell] = float(sums.get(spell, 0.0)) + clampf(accuracy, 0.0, 1.0)
@@ -204,11 +204,6 @@ static func stats_for(biome: String) -> Dictionary:
 	return _here(biome)
 
 
-## The kind of world being played now, or "" when that cannot be told.
-static func _world_now() -> String:
-	return MatchState.biome_of(MatchState.stage)
-
-
 static func _here(biome: String) -> Dictionary:
 	var all: Dictionary = _data["in"]
 	if not all.has(biome):
@@ -216,10 +211,10 @@ static func _here(biome: String) -> Dictionary:
 	return all[biome]
 
 
-static func _bump_here(table: String, key: String) -> void:
-	if _world_now() == "":
+static func _bump_here(table: String, key: String, biome: String) -> void:
+	if biome == "":
 		return  # no world to count it under: it is counted overall only
-	var entries: Dictionary = _here(_world_now())[table]
+	var entries: Dictionary = _here(biome)[table]
 	entries[key] = int(entries.get(key, 0)) + 1
 
 

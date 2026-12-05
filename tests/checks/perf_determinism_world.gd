@@ -6,6 +6,9 @@ extends Node
 const FRAMES := 600
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var track := "track=1" in OS.get_cmdline_user_args()
 	PerfRecorder.folder = "user://perf_determinism_logs"
@@ -13,8 +16,9 @@ func _ready() -> void:
 	PerfRecorder.silent = not track
 	PerfRecorder.force = track
 	Dice.reset(5)
-	World.next_seed = 5
+	state.next_seed = 5
 	var world: Node = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -25,6 +29,6 @@ func _ready() -> void:
 		rows.append([String(w.name), snappedf(w.global_position.x, 0.001), snappedf(w.global_position.y, 0.001), snappedf(w.velocity.x, 0.001),
 			snappedf(w.velocity.y, 0.001), snappedf(w.stamina, 0.001)])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]) < String(b[0]))
-	var digest := JSON.stringify([rows, Dice.of(["perf_probe"]).state])
+	var digest := JSON.stringify([rows, world.state.dice.of(["perf_probe"]).state])
 	print("DIGEST %s" % digest.md5_text())
 	get_tree().quit()

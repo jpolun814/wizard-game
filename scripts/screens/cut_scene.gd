@@ -5,7 +5,8 @@ extends Node2D
 
 signal finished  # the scene is over, and the next one is about to load
 
-var next_scene := ""  # where it goes when it is over; empty to stay on (a test does that)
+var next_scene := ""
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)  # where it goes when it is over; empty to stay on (a test does that)
 var _t := 0.0
 var _cues: Array = []  # [seconds, Callable], in order
 var _leaving := false
@@ -92,4 +93,4 @@ func _leave() -> void:
 
 ## Loads what comes next.
 func _go_on() -> void:
-	get_tree().change_scene_to_file(next_scene)
+	host.go(next_scene)

@@ -13,13 +13,13 @@ const HEALTH := 40
 const HINT_TIMES := 4     # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them (owner, 2026-11-21: make it clear)
 const HINT_SECONDS := 8.0  # how long the words stay if the decoy is not moved
 
-static var _hints_given := 0
 
 var hp := HEALTH
 var mine := false  # true on the machine of the wizard who cast it: only they see it as a ghost, the rest see a wizard
 var look := PartsLook.DEFAULT_LOOK  # the figure of the wizard who cast it, and the colors worn: a decoy is a shadow of the caster as they look
 var palette := 0
 var caster: Wizard  # whose shadow it is (a brain fooled by it takes it for them)
+var state: MatchState  # what counts the words it has said to the person (see decoy_hints)
 var _age := 0.0
 var _dead := false
 var _body: AnimatedSprite2D
@@ -97,10 +97,10 @@ func _tend_hint() -> void:
 	if not mine or _hint_done:
 		return
 	if _hint == null:
-		if _hints_given >= HINT_TIMES:
+		if state.decoy_hints >= HINT_TIMES:
 			_hint_done = true
 			return
-		_hints_given += 1
+		state.decoy_hints += 1
 		_hint = Label.new()
 		_hint.text = "Move it with the arrow keys"
 		_hint.add_theme_font_override("font", FloatText.font())

@@ -4,6 +4,9 @@ extends Node
 ##
 ##     godot --headless --fixed-fps 60 --path . tests/looks/pages_spread_look.tscn -- seeds=4,10,17
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var seeds := [4]
 	for argument in OS.get_cmdline_user_args():
@@ -12,11 +15,12 @@ func _ready() -> void:
 			for part in argument.trim_prefix("seeds=").split(","):
 				seeds.append(int(part))
 	for seed_value: int in seeds:
-		World.random_start = false
-		World.arrive_by_portal = false
-		World.next_seed = seed_value
-		MatchState.hurry = 100.0
+		state.random_start = false
+		state.arrive_by_portal = false
+		state.next_seed = seed_value
+		state.hurry = 100.0
 		var world: World = load("res://scenes/world.tscn").instantiate()
+		world.state = state
 		add_child(world)
 		for k in 6:
 			await get_tree().process_frame

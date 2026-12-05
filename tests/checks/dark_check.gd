@@ -20,15 +20,16 @@ func _ready() -> void:
 			_last = int(arg.substr(6).get_slice("-", 1))
 		elif arg.begins_with("stretches="):
 			_stretches = int(arg.substr(10))
-	World.random_start = false
-	World.arrive_by_portal = false
+	state.random_start = false
+	state.arrive_by_portal = false
 	var tree := get_tree()
 	var tried := 0
 	var seed_value := _first
 	while seed_value <= _last and tried < _stretches:
-		World.next_seed = seed_value
-		MatchState.hurry = 100.0
+		state.next_seed = seed_value
+		state.hurry = 100.0
 		var world: World = load("res://scenes/world.tscn").instantiate()
+		world.state = state
 		add_child(world)
 		await tree.process_frame
 		await tree.process_frame

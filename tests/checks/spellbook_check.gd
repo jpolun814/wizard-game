@@ -12,8 +12,9 @@ var _book: Spellbook
 func _ready() -> void:
 	Library.use_file("user://spellbook_check.json")
 	Library.clear()
-	Lab.plain_room = false
+	state.plain_room = false
 	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab.state = state
 	add_child(_lab)
 	for k in 30:
 		await get_tree().physics_frame

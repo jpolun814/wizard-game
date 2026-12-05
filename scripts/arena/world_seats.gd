@@ -55,7 +55,7 @@ func spawn() -> void:
 		if seat == my_seat():
 			world.seats.append(world.player)
 			continue
-		var state: Dictionary = MatchState.vitals[seat] if world.carried else {"alive": true}
+		var state: Dictionary = world.state.vitals[seat] if world.carried else {"alive": true}
 		var person := Net.roster[seat] if Net.online() and seat < Net.roster.size() else -1
 		if person == 0 or (person < 0 and not state["alive"]):  # a seat whose person left, or a brain beaten in an earlier world
 			world.seats.append(null)
@@ -123,5 +123,5 @@ func watch_falls() -> void:
 		if not is_instance_valid(wizard) or not wizard.dead or _fallen.has(wizard):
 			continue
 		_fallen[wizard] = true
-		if not world.carried or MatchState.vitals[seat]["alive"]:  # one beaten in an earlier world dropped its book there
+		if not world.carried or world.state.vitals[seat]["alive"]:  # one beaten in an earlier world dropped its book there
 			world.pages.drop(wizard)

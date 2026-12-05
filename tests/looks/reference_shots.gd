@@ -16,6 +16,9 @@ var _out := ""
 var _scene: Node
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
@@ -52,7 +55,7 @@ func _swap(scene: Node) -> void:
 
 
 func _lab() -> void:
-	Lab.plain_room = false
+	state.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
 	await _shot("lab_start")
@@ -84,7 +87,7 @@ func _screens() -> void:
 
 
 func _in_the_room() -> void:
-	Lab.plain_room = false
+	state.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
 	lab.spellbook.show_page("Ignite")
@@ -121,13 +124,14 @@ func _in_the_room() -> void:
 ## The stats screen the person sees when they fall, with a match's worth of made-up figures (the same each time): its first page and a chart.
 func _stats() -> void:
 	await _swap(Control.new())
-	MatchStats.series.clear()
+	var data := MatchStats.new()
 	for k in 8:
-		MatchStats.series.append({"t": k * 20.0, "dealt": k * 25.0, "taken": k * 10.0, "known": 6 + k, "casts": k * 3, "misses": k, "kills": k / 3})
-	MatchStats.seconds = 140.0
+		data.series.append({"t": k * 20.0, "dealt": k * 25.0, "taken": k * 10.0, "known": 6 + k, "casts": k * 3, "misses": k, "kills": k / 3})
+	data.seconds = 140.0
 	var layer := CanvasLayer.new()
 	_scene.add_child(layer)
 	var screen := StatsScreen.new()
+	screen.data = data
 	layer.add_child(screen)
 	screen.show_stats(3, 8, true)
 	for k in 60:
@@ -137,7 +141,6 @@ func _stats() -> void:
 	for k in 20:
 		await get_tree().physics_frame
 	await _shot("screen_stats_chart")
-	MatchStats.series.clear()
 
 
 func _tutorial() -> void:
@@ -148,11 +151,12 @@ func _tutorial() -> void:
 
 
 func _world(biome: String, world_seed: int) -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = world_seed
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = world_seed
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	await _swap(world)
 	for found: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if found != world.player:

@@ -139,7 +139,7 @@ func _ready() -> void:
 	_overlay.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_overlay)
 	_build_creature(data)
-	_dice = Dice.of(["creature", kind, Vector2i(global_position)])
+	_dice = Dice.at(self).of(["creature", kind, Vector2i(global_position)])
 	_shot_timer = 0.8 + _dice.randf() * 1.2
 	if rises:
 		_spawn = RISE_TIME  # (see _climb_out)
@@ -238,7 +238,7 @@ func _physics_process(delta: float) -> void:
 	_share_raised(delta)
 	if _spawn <= 0.0:
 		Substances.live(self, delta)
-	if global_position.y > (ArenaGen.world_size.y * float(ArenaGen.TILE) if ArenaGen.world_size.y > 0 else FALL_LIMIT):
+	if global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE) if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT):
 		queue_free()
 		return
 	if _spawn > 0.0:
@@ -557,7 +557,7 @@ func take_damage(amount: int, school := "", shot := false, by: Node = null) -> v
 	var text_at := center() + Vector2(0, -_body_size.y * 0.5 - 6.0)
 	if dealt <= 0:
 		FloatText.spawn(get_parent(), text_at, "Resisted", Color(0.75, 0.75, 0.82), 0.8)
-		MatchStats.strike(null)
+		MatchStats.of(self).strike(null)
 		return
 	hp -= dealt
 	var counted := float(dealt) + minf(float(hp), 0.0)  # (a blow past the last of its strength counts only for what was left)
@@ -576,7 +576,7 @@ func take_damage(amount: int, school := "", shot := false, by: Node = null) -> v
 		Sfx.cue("mob_" + kind, "hurt", center())
 		if _visual.sprite_frames.has_animation("hit") and _windup <= 0.0 and _charge <= 0.0:
 			_visual.play("hit")
-	MatchStats.hit(self, counted, school)
+	MatchStats.of(self).hit(self, counted, school)
 
 
 ## A defeated enemy bursts into smoke and its school's sparks, plays its death tumble, then disappears.
@@ -706,9 +706,9 @@ func immune_to(harm: String) -> bool:
 
 ## A burn bites: harm of heat, which a creature that resists fire takes none of.
 func burn_bite(damage: int, by: Node = null) -> void:
-	MatchStats.strike(by)
+	MatchStats.of(self).strike(by)
 	take_damage(damage, "Fire")  # (not `hurt`: a burn that sets alight what it bites would never end)
-	MatchStats.strike(null)
+	MatchStats.of(self).strike(null)
 
 
 ## True for an enemy that ice cannot hold: one already beaten.

@@ -106,18 +106,13 @@ var _gauntlet_thorns: Array[Bramble] = []
 
 func _init() -> void:
 	heals_wounds = false
-	ArenaGen.chunk_count = CHUNKS
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
-
-
-func _exit_tree() -> void:
-	ArenaGen.chunk_count = ArenaGen.CHUNK_COUNT  # the other rooms are their usual width
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * ArenaGen.CHUNK_COUNT
+	gen.chunk_count = CHUNKS
+	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
 
 
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
-	heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
+	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
 	for col in range(ArenaGen.FIRST_COL, CLIFF_COL):
 		heights[col - ArenaGen.FIRST_COL] = CLIFF_ROWS  # the low ground, which the high ground at the end of the room stands over
 	_dig_into(heights, POND_SPAN, CLIFF_ROWS, POND_ROWS)
@@ -128,7 +123,7 @@ func _build_map() -> Variant:
 	for pit: Array in GAUNTLET_PITS:
 		_dig_into(heights, pit[0], 0.0, pit[1])
 	_dig_into(heights, POND_THREE, 0.0, POND_ROWS)
-	var cells: Dictionary = ArenaGen.build(_rng, heights)
+	var cells: Dictionary = gen.build(_rng, heights)
 	for span: Vector2i in [DARK_SPAN, DARK_POND]:  # the dark stretches are under a roof of rock, as underground
 		for col in range(span.x, span.y + 1):
 			for row in range(ArenaGen.WALL_TOP, -1):
@@ -354,7 +349,7 @@ func _on_portal_entered(body: Node2D) -> void:
 	Sfx.cue("tutorial", "portal_enter")
 	var fade := create_tween()
 	fade.tween_property(player, "modulate:a", 0.0, 0.25)
-	fade.tween_callback(get_tree().change_scene_to_file.bind(MENU))
+	fade.tween_callback(host.go.bind(MENU))
 
 
 ## Whoever falls is on their feet again at the start of the place they were working on, with the pages they had read, and has to get past what shut them off.

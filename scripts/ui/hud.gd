@@ -18,6 +18,7 @@ const CONTROLS := [
 ]
 
 var player: Node2D
+var host: MatchHost  # the scene's host, for leaving the game (see MatchHost)
 var _feedback_time := 0.0
 
 @onready var stamina_bar: HudBar = $StaminaBar
@@ -142,7 +143,7 @@ func _on_leave() -> void:
 	Sfx.cue("hud", "click")
 	Net.leave()
 	get_tree().paused = false
-	get_tree().change_scene_to_file(Net.MENU)
+	host.go(Net.MENU)
 
 
 ## Words shown at the bottom of the pause screen, such as the incantation that names this world. Empty hides them.

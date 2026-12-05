@@ -9,6 +9,9 @@ const FIELDS := ["frames", "gap_min", "gap_mean", "gap_max", "gap_sd", "over_20"
 	"gpu_ms", "draws", "primitives", "nodes", "objects", "parts", "context", "portal_opened", "page_read", "collapsing"]
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var problems := []
 	DirAccess.make_dir_recursive_absolute(FOLDER)
@@ -22,8 +25,9 @@ func _ready() -> void:
 	MatchRecorder.force = true
 	MatchRecorder.folder = FOLDER
 	Dice.reset(5)
-	World.next_seed = 5
+	state.next_seed = 5
 	var world: Node = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	var recorder: PerfRecorder = null
 	for i in 30:
@@ -63,9 +67,9 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await get_tree().create_timer(0.3).timeout
 	var stem_path := recorder.log_path() if recorder != null else ""
-	MatchRecorder.finish(get_tree())
+	MatchRecorder.finish(world)
 	if recorder != null:
-		PerfRecorder.finish()
+		PerfRecorder.finish(world)
 	JsonLog.wait()
 	if stem_path != "":
 		var packed := stem_path.trim_suffix(JsonLog.PLAIN) + JsonLog.PACKED

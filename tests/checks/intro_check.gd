@@ -33,6 +33,10 @@ func _ready() -> void:
 		_mode = "skip_online"
 	_intro = Intro.new()
 	_intro.next_scene = ""
+	var host := MatchHost.new()  # (what shows the scene that comes next)
+	host.state = state
+	add_child(host)
+	_intro.host = host
 	_intro.finished.connect(func() -> void: _done_at = _clock)
 	add_child(_intro)
 	var first: AnimatedSprite2D = _intro._wizards[0].get_child(0)

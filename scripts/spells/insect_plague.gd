@@ -78,7 +78,7 @@ func _sting() -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
-		MatchStats.strike(self)
+		MatchStats.of(self).strike(self)
 		if body.is_in_group("mobs"):
 			body.take_damage(STING, _school(), false, self)
 		else:

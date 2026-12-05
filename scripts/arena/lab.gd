@@ -55,13 +55,13 @@ var heals_wounds := true
 ## The ground: flat, with a pit for lava, a gap and a pond's bed, each with gentle sides so it can be walked out of.
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
-	heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
+	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
 	_dig(heights, _at(LAVA), PIT_ROWS)
 	_dig(heights, _at(GAP), GAP_ROWS)
 	_dig(heights, _at(POND), PIT_ROWS)
 	for col in range(_podium_col() - 5, _podium_col() + 6):
 		heights[col - ArenaGen.FIRST_COL] = 0.0  # level ground for the stairs the pedestal stands on
-	var cells := ArenaGen.build(_rng, heights)
+	var cells := gen.build(_rng, heights)
 	for col in range(_at(CEILING).x, _at(CEILING).y + 1):
 		for row in [-3, -2]:
 			cells[Vector2i(col, row)] = ArenaGen.STONE  # a slab overhead, for icicles to hang from
@@ -73,33 +73,20 @@ func _at(span: Vector2i) -> Vector2i:
 	return span + Vector2i(SHIFT, SHIFT) if _on_its_own() else span
 
 
-func _init() -> void:
-	_widen()
-
-
-## The room is wider than the others when it holds the court. A restart makes the new room before the old one leaves the tree (and puts the width
-## back), so this is done again on entering the tree, or the pond comes out short and the stairs too near it.
+## The room is wider than the others when it holds the court (its own ground is the only one that is wider: see `gen`).
 func _widen() -> void:
 	if _on_its_own():
-		ArenaGen.chunk_count = ArenaGen.CHUNK_COUNT + EXTRA_CHUNKS
-		ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * ArenaGen.chunk_count
-
-
-## The old room, with the dummies and without the court (the showcase scenarios try spells on the dummies at fixed places).
-static var plain_room := false
+		gen.chunk_count = ArenaGen.CHUNK_COUNT + EXTRA_CHUNKS
+		gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * gen.chunk_count
 
 
 ## The waiting room of one person: the sparring court is there (a network game has the old room, and the match's level comes from the ratings).
 func _on_its_own() -> bool:
-	return _scene_name() == "lab" and not Net.online() and not plain_room
-
-
-func _exit_tree() -> void:
-	ArenaGen.chunk_count = ArenaGen.CHUNK_COUNT  # the other rooms are their usual width
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * ArenaGen.CHUNK_COUNT
+	return _scene_name() == "lab" and not Net.online() and not state.plain_room
 
 
 func _enter_tree() -> void:
+	hold_state()
 	_widen()
 	add_to_group(&"gate_source")
 
@@ -267,8 +254,8 @@ func _on_level_portal_entered(_portal: FieldPortal, body: Node2D, level: int) ->
 	if body != player or _leaving:
 		return
 	_leaving = true
-	Sparring.level = level
-	get_tree().call_deferred("change_scene_to_file", Sparring.SCENE)
+	state.sparring_level = level
+	host.go(Sparring.SCENE)
 
 
 ## The words are listened for, and the page with them shown, only while the player stands in the stretch that is the level's.
@@ -322,7 +309,7 @@ func _input(event: InputEvent) -> void:
 			_night.visible = not _night.visible
 			_player_light.enabled = _night.visible
 		elif event.is_action_pressed("restart") and not hud.is_game_over() and not Net.online():  # the room is shared in a network game
-			get_tree().reload_current_scene()
+			host.reload()
 	super(event)
 
 
@@ -368,7 +355,7 @@ func _open_likeness() -> void:
 
 ## The middle column of the stairs, in from the wall at the far end of the room.
 func _podium_col() -> int:
-	return ArenaGen.right_wall - 7
+	return gen.right_wall - 7
 
 
 ## The book stands on its stand at the far end of the room.
@@ -395,7 +382,7 @@ func _on_book_touched(body: Node2D) -> void:
 	_leaving = true
 	Sfx.cue("lab", "book_open", _lectern.global_position)
 	if not Net.online():
-		_go(World.next_seed)
+		_go(state.next_seed)
 		return
 	player.movement_enabled = false
 	if Net.is_host():
@@ -411,7 +398,7 @@ Wait for the others to touch the book")
 ## so it reads as a wait and not a hang.
 @rpc("authority", "call_remote", "reliable")
 func _go(seed_value: int) -> void:
-	World.next_seed = seed_value
+	state.next_seed = seed_value
 	_leaving = true
 	leave_network_scene()
 	var cover := CanvasLayer.new()
@@ -425,7 +412,7 @@ func _go(seed_value: int) -> void:
 	fade.tween_interval(0.25)
 	fade.tween_property(black, "color:a", 1.0, 0.4)
 	fade.tween_interval(0.15)
-	fade.tween_callback(get_tree().change_scene_to_file.bind(Intro.LOADING if (GameSettings.skip_opening() and not Net.online()) or Net.dedicated else "res://scenes/intro.tscn"))
+	fade.tween_callback(host.go.bind(Intro.LOADING if (GameSettings.skip_opening() and not Net.online()) or Net.dedicated else "res://scenes/intro.tscn"))
 
 
 ## On the host: a person has touched the book. When the last one has, the match begins for everyone, in one world, from one seed.
@@ -448,8 +435,8 @@ func _start_if_all_in() -> void:
 		var total := 0.0
 		for peer in _ratings:
 			total += float(_ratings[peer])
-		BrainLevel.match_level = clampi(roundi(total / _ratings.size()), 1, BrainLevel.LEVELS)
-	var seed_value := World.next_seed if World.next_seed >= 0 else Dice.fresh() % Incantation.seed_count()
+		state.level = clampi(roundi(total / _ratings.size()), 1, BrainLevel.LEVELS)
+	var seed_value := state.next_seed if state.next_seed >= 0 else Dice.fresh() % Incantation.seed_count()
 	for peer in Net.peers_here():
 		_go.rpc_id(peer, seed_value)
 	_go(seed_value)
@@ -476,7 +463,7 @@ func _on_seed_spoken(text: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _tune(seed_value: int) -> void:
-	World.next_seed = seed_value
+	state.next_seed = seed_value
 
 
 func _scene_name() -> String:

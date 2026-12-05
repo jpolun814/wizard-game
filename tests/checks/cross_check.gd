@@ -24,12 +24,13 @@ func _ready() -> void:
 			kind = arg.substr(5)
 		elif arg.begins_with("spells="):
 			spells = Array(arg.substr(7).replace("%", " ").split(",")).filter(func(name_: String) -> bool: return name_ != "")
-	MatchState.hurry = 100.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
+	state.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = seed_value
 	var tree := get_tree()
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await tree.process_frame
 	await tree.process_frame

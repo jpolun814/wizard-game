@@ -84,6 +84,7 @@ func _record(spell_name: String, angle: float, hold: String) -> Array:
 	ROOM.plan = plan
 	ROOM.slabs = [] as Array[Rect2i]
 	_room = load("res://scenes/duel.tscn").instantiate()
+	_room.state = state
 	_room.set_script(ROOM)
 	add_child(_room)
 	for k in 6:
@@ -102,7 +103,7 @@ func _record(spell_name: String, angle: float, hold: String) -> Array:
 	wizard.facing = 1.0
 	for k in 20:
 		await get_tree().physics_frame
-	Dice.reset(12)
+	Dice.reset(12, Dice.at(wizard))
 	var from := wizard.global_position
 	mind.dir = 0.0 if hold == "still" else 1.0
 	if hold == "jump":
@@ -154,6 +155,6 @@ func _cast(wizard: Wizard, spell_name: String, angle: float) -> void:
 	wizard.caster.cast_stroke(spell.buttons, stroke)
 	for node in _room.get_children():
 		if node is Tornado:
-			node._dice.seed = 5  # (it flings by chance: the same throws whatever else has rolled dice, alone or in the suite)
+			node.dice.seed = 5  # (it flings by chance: the same throws whatever else has rolled dice, alone or in the suite)
 	if wizard.casts_made == before:
 		_verdict(false, "%s at %d was not read as itself" % [spell_name, angle])

@@ -18,7 +18,7 @@ const PUSH := 760.0        # the speed it shoves a wizard along: a wizard on the
 const PUSH_UP := 140.0      # and a little up, so a wizard is lifted off the ground
 const MOB_PUSH := 620.0
 
-var _dice := Dice.branch()  # from the cast
+var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var caster: Wizard
 var aim := 0.0
 var spread := 0.5
@@ -88,8 +88,8 @@ func _direction() -> Vector2:
 
 
 func _spawn_drop(head_start: float) -> void:
-	var velocity := _direction().rotated(_dice.randf_range(-0.5, 0.5) * spread) * DROP_SPEED * _dice.randf_range(0.85, 1.1)
-	_drops.append({"pos": _mouth + velocity * head_start, "vel": velocity, "age": 0.0, "life": reach / DROP_SPEED * 1.3, "size": _dice.randf_range(0.8, 1.3), "stopped": false})
+	var velocity := _direction().rotated(dice.randf_range(-0.5, 0.5) * spread) * DROP_SPEED * dice.randf_range(0.85, 1.1)
+	_drops.append({"pos": _mouth + velocity * head_start, "vel": velocity, "age": 0.0, "life": reach / DROP_SPEED * 1.3, "size": dice.randf_range(0.8, 1.3), "stopped": false})
 
 
 func _move_drops(delta: float) -> void:

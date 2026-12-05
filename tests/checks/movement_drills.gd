@@ -186,6 +186,7 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 	ROOM.plan = drill["plan"]
 	ROOM.slabs = drill["slabs"]
 	var scene: Node = load("res://scenes/duel.tscn").instantiate()
+	scene.state = state
 	scene.set_script(ROOM)
 	_room = scene
 	add_child(_room)

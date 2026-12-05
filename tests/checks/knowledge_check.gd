@@ -14,8 +14,8 @@ const FORBIDDEN := {
 	"get_nodes_in_group(\"wizards\")": "the whole list of wizards: a person sees only those on the screen (use Eyes and BrainSight.known)",
 	"SpellTargets.wizards(": "the whole list of wizards (counting who is left tells it what no one shows a person)",
 	"stage_time": "the match's clock",
-	"MatchState.plan": "the match's plan",
-	"MatchState.hurry": "the match's clock",
+	".state.plan": "the match's plan",
+	".state.hurry": "the match's clock",
 }
 ## Old lines that break a rule and are known: each is listed so that no new one is added; fixing one means taking it off this list.
 const KNOWN := [

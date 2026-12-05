@@ -523,7 +523,7 @@ func heal(amount: float) -> void:
 	max_stamina = minf(max_stamina + amount, MAX_STAMINA)
 	stamina = minf(stamina + amount, max_stamina)
 	if max_stamina > before and amount >= 1.0:
-		MatchRecorder.event("heal", {"id": get_instance_id(), "amount": snappedf(max_stamina - before, 0.1)})
+		MatchRecorder.event(self, "heal", {"id": get_instance_id(), "amount": snappedf(max_stamina - before, 0.1)})
 
 
 ## Takes this much off the most stamina the wizard can have, whatever stands between (no veil, no grace, no armor): a wager lost, a breath run out. It can kill.
@@ -594,7 +594,7 @@ func _begin_grace(source: Object) -> void:
 ## HURT_GRACE, but a different source can land at once, and the safety that follows a hit with no source does not stop it. A hit with no source works as it always did.
 func take_damage(amount: int, grace_hit := true, projectile := false, source: Object = null, by: Node = null) -> void:
 	if is_likeness():
-		MatchStats.hit(self, minf(float(amount), maxf(max_stamina, 0.0)), "", float(amount) >= max_stamina)  # a blow this machine's person struck is theirs, though it lands on the other machine
+		MatchStats.of(self).hit(self, minf(float(amount), maxf(max_stamina, 0.0)), "", float(amount) >= max_stamina)  # a blow this machine's person struck is theirs, though it lands on the other machine
 		return  # the machine that drives this wizard decides what a hit does, and shows it here (see _show_hurt)
 	if (projectile and _shield_time > 0.0) or dead or (grace_hit and _safe_from(source)) or amount <= 0:
 		return
@@ -632,7 +632,7 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 	if brain != null:
 		brain.on_hurt(amount)
 	_check_death()
-	MatchStats.hit(self, minf(float(amount), had))  # (only what there was to lose)
+	MatchStats.of(self).hit(self, minf(float(amount), had))  # (only what there was to lose)
 
 
 func _check_death() -> void:
@@ -856,7 +856,7 @@ func _physics_process(delta: float) -> void:
 	PerfTimer.begin(&"eyes")
 	eyes.follow(delta)
 	PerfTimer.end(&"eyes")
-	if brain != null and global_position.y > (ArenaGen.world_size.y * float(ArenaGen.TILE) if ArenaGen.world_size.y > 0 else FALL_LIMIT) and not dead:
+	if brain != null and global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE) if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT) and not dead:
 		bear.lose()
 		golem.lose()
 		max_stamina = 0.0  # off the bottom of the map
@@ -1060,7 +1060,7 @@ func _move_on(delta: float) -> void:
 		_air_vx = 0.0  # a wall stops the sideways speed it was carrying
 		_shove.x = 0.0
 	# A character pushed out of the map's sides is put back inside.
-	global_position.x = clampf(global_position.x, ArenaGen.left_edge() + 12.0, ArenaGen.right_edge() - 12.0)
+	global_position.x = clampf(global_position.x, ArenaGen.of(self).left_edge() + 12.0, ArenaGen.of(self).right_edge() - 12.0)
 	if flying and fly_box.size != Vector2.ZERO:  # the sky has no walls, but a wizard that reaches the end of it simply stops
 		var held := global_position.clamp(fly_box.position, fly_box.end)
 		if not is_equal_approx(held.y, global_position.y):
@@ -1114,7 +1114,7 @@ func _in_rock() -> bool:
 
 ## The name of the sound a wizard makes on the ground under them: kind is "step" or "land".
 func _ground_sound(kind: String) -> String:
-	return kind + STEP_SOUNDS.get(ArenaGen.biome_name_at(global_position.x), "step_dirt").trim_prefix("step")
+	return kind + STEP_SOUNDS.get(ArenaGen.of(self).biome_name_at(global_position.x), "step_dirt").trim_prefix("step")
 
 
 ## Out of its depth in a sea (see Pond.deep): the water holds the wizard up for a moment, and the call comes again each frame while it is there.
@@ -1164,9 +1164,9 @@ func pull(force: Vector2, delta: float) -> void:
 
 ## What chance does to this wizard (see Dice).
 func dice() -> RandomNumberGenerator:
-	if _dice == null or _dice_of != Dice.begun:
-		_dice = Dice.of(["wizard", String(name)])
-		_dice_of = Dice.begun
+	if _dice == null or _dice_of != Dice.at(self).begun:
+		_dice = Dice.at(self).of(["wizard", String(name)])
+		_dice_of = Dice.at(self).begun
 	return _dice
 
 

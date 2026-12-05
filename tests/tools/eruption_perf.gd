@@ -77,6 +77,9 @@ class Hunter extends Node:
 			spikes.append("%.1f ms: %s %.1f | %s %.1f | %s %.1f" % [tick_total / 1000.0, top[0][1], top[0][0] / 1000.0, top[1][1], top[1][0] / 1000.0, top[2][1], top[2][0] / 1000.0])
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	Engine.max_fps = 0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -98,10 +101,10 @@ func _ready() -> void:
 			hunt = true
 		elif argument.begins_with("off="):
 			_off = argument.substr(4)
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = seed_value
+	state.hurry = 100.0
 	for end in [false, true]:
 		var bookend := Bookend.new()
 		bookend.last = end
@@ -110,6 +113,7 @@ func _ready() -> void:
 		bookend.process_priority = 100000 if end else -100000
 		add_child(bookend)
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	for k in 6:
 		await get_tree().process_frame

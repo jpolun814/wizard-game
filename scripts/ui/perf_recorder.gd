@@ -34,7 +34,6 @@ static var silent := false
 ## Bytes the folder is kept under: the oldest file goes first (the match log has its own budget). A check may lower it.
 static var budget := 50 * 1024 * 1024
 static var folder := FOLDER
-static var _active: PerfRecorder
 
 var arena: Node
 var _log: JsonLog
@@ -68,9 +67,9 @@ static func attach(to_arena: Node) -> void:
 
 
 ## The match is over (or the person has left it): the file is closed now and packed in the background.
-static func finish() -> void:
-	if _active != null:
-		_active._close()
+static func finish(world: Arena) -> void:
+	if world.perf != null:
+		world.perf._close()
 
 
 func _init() -> void:
@@ -80,7 +79,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
-	_active = self
+	(arena as Arena).perf = self
 	PerfTimer.active = true
 	PerfTimer.reset()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -93,7 +92,7 @@ func _ready() -> void:
 		return
 	_path = _log.path
 	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
-	_counts_at = MatchRecorder.counts()
+	_counts_at = (arena as Arena).state.record_counts.duplicate()
 	_reset_window()
 	_write("head", {"window": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y], "mode": DisplayServer.window_get_mode(),
 		"vsync": DisplayServer.window_get_vsync_mode(), "render_timed": not _headless, "world": String(arena.name), "biome": _biome()})
@@ -104,8 +103,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_close()
 	PerfTimer.active = false
-	if _active == self:
-		_active = null
+	if (arena as Arena).perf == self:
+		(arena as Arena).perf = null
 
 
 func _close() -> void:
@@ -285,7 +284,7 @@ func _summarize() -> void:
 	var n := maxi(int(_win["frames"]), 1)
 	var mean: float = _win["gap_sum"] / n
 	var sd := sqrt(maxf(_win["gap_sq"] / n - mean * mean, 0.0))
-	var counts := MatchRecorder.counts()
+	var counts := (arena as Arena).state.record_counts.duplicate()
 	var flags := {}
 	for kind in ["portal", "page"]:
 		flags[kind] = int(counts.get(kind, 0)) > int(_counts_at.get(kind, 0))  # whether one happened in this 0.1 s
@@ -311,7 +310,7 @@ func _summarize() -> void:
 
 ## The context of a record: where the match is and how much is alive.
 func _context() -> Dictionary:
-	return {"biome": _biome(), "world": MatchStats.world_starts.size(), "age": snappedf(_now(), 0.01),
+	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(), "age": snappedf(_now(), 0.01),
 		"wizards": arena.get_tree().get_node_count_in_group("wizards"), "mobs": arena.get_tree().get_node_count_in_group("mobs"),
 		"shots": arena.get_tree().get_node_count_in_group("shots"), "clouds": arena.get_tree().get_node_count_in_group("clouds"),
 		"lasting": arena.get_tree().get_node_count_in_group("lasting"), "fires": arena.get_tree().get_node_count_in_group("fires"),
@@ -329,7 +328,7 @@ func _collapsing() -> bool:
 
 func _recent() -> Array:
 	var out := []
-	for entry in MatchRecorder.recent():
+	for entry in (arena as Arena).state.record_recent.duplicate():
 		out.append({"type": entry["type"], "t": entry["t"]})
 	return out
 

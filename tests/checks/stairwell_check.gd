@@ -12,10 +12,11 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("out="):
 			out = argument.trim_prefix("out=")
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 9
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 9
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame

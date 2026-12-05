@@ -107,13 +107,13 @@ func _on_hit(body: Node2D) -> void:
 		if body.dead:
 			return
 		_spent = true
-		MatchStats.strike(self)
+		MatchStats.of(self).strike(self)
 		_hurt_wizard(body)
 	elif body.is_in_group("mobs"):
 		if body.is_dead():
 			return
 		_spent = true
-		MatchStats.strike(self)
+		MatchStats.of(self).strike(self)
 		_hurt_mob(body)
 	else:
 		_spent = true  # terrain, walls and stone slabs stop it

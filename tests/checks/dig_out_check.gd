@@ -21,14 +21,15 @@ func _ready() -> void:
 			out_dir = argument.substr(4)
 	var seed_value := -1
 	for s in 400:
-		MatchState.begin(s)
-		if MatchState.biome_of(0) == "underground":
+		state.begin(s)
+		if state.biome_of(0) == "underground":
 			seed_value = s
 			break
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = seed_value
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	_put_away_all_but([world.player])  # (nobody else is being checked)

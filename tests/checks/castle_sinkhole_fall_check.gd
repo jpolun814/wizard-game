@@ -12,11 +12,12 @@ const SPOTS := {
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 9
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 9
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await _frames(2)
 	var ground: int = world.graph.rooms[0]["cy"]

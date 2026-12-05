@@ -39,6 +39,7 @@ const DEEP_SINGLE := Vector2i(3, 4)
 
 ## True for a generated world. Its rock is drawn and made solid by following the edges of the tiles smoothly (see
 ## _build_contour), so a staircase of tiles is a slope, rather than the arena's one smooth surface over a row of heights.
+var gen: ArenaGen  # the shape of the world it is the ground of (the scene's own: handed over before `build`)
 var tiled := false
 ## The ground is about to change in a rectangle (a pit is being dug), and then has changed. Pools listen, so they can flow into the new hollow.
 signal about_to_change(area: Rect2)
@@ -72,7 +73,7 @@ func build(map_cells: Variant, biome_name: String) -> void:
 	_textures[ArenaGen.GROUND] = load("res://art/tiles/%s.png" % tiles)
 	_textures[ArenaGen.STONE] = load("res://art/tiles/stone.png")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	earth_tiles = ArenaGen.biome_spans[0]["tiles"] if tiled and not ArenaGen.biome_spans.is_empty() else tiles
+	earth_tiles = gen.biome_spans[0]["tiles"] if tiled and not gen.biome_spans.is_empty() else tiles
 	lip = load("res://art/tiles/lip_%s.png" % earth_tiles)
 	earth_texture = load("res://art/tiles/earth_%s.png" % earth_tiles)  # stones with dark seams, made for every biome by tools/prepare_earth.py
 	stone_earth = earth_texture  # the waiting room's slabs are the same rock as its ground
@@ -88,7 +89,7 @@ func build(map_cells: Variant, biome_name: String) -> void:
 ## collision both follow these edges, so a slope between two columns is a straight, smooth ramp.
 func _build_edges() -> void:
 	var heights := PackedFloat32Array()
-	for h in ArenaGen.column_heights:
+	for h in gen.column_heights:
 		heights.append((ArenaGen.GROUND_ROW + h) * float(ArenaGen.TILE))  # the smooth heights, not the rounded ones
 	var corners := PackedFloat32Array()  # one height at each column boundary
 	corners.append(heights[0])
@@ -152,7 +153,7 @@ func _piece_for(cell: Vector2i, material: int) -> Vector2i:
 	# The ground runs off the bottom of the map, and the side walls run off the top, so those edges never round off.
 	if material == ArenaGen.GROUND and cell.y >= ArenaGen.GROUND_ROW + ArenaGen.DEPTH:
 		down = true
-	if cell.x == ArenaGen.LEFT_WALL or cell.x == ArenaGen.right_wall:
+	if cell.x == ArenaGen.LEFT_WALL or cell.x == gen.right_wall:
 		up = up or cell.y == ArenaGen.WALL_TOP
 		down = true
 		left = true
@@ -289,7 +290,7 @@ func surface_near(x: float, y: float) -> float:
 ## outlines of the caves are traced and rounded off, then drawn (with a grass band along every surface facing up) and made
 ## solid a chunk at a time, see RockWorld. The castle is stone on top of that, drawn in brick.
 func _build_contour() -> void:
-	var size := ArenaGen.world_size
+	var size := gen.world_size
 	var t := float(ArenaGen.TILE)
 	var loops := Contour.trace(cells, false)
 	var rock := CaveDraw.new()
@@ -304,7 +305,7 @@ func _build_contour() -> void:
 	_rock_world.earth = earth_texture
 	_rock_world.grass_texture = lip
 	var snow_spans := []
-	for span: Dictionary in ArenaGen.biome_spans:  # each biome's grass is cut from its own tiles
+	for span: Dictionary in gen.biome_spans:  # each biome's grass is cut from its own tiles
 		var entry := {"a": span["a"] * t, "b": (span["b"] + 1) * t, "texture": load("res://art/tiles/lip_%s.png" % span["tiles"])}
 		if span.has("snow"):  # the high ground of a biome is snowy
 			snow_lip = load("res://art/tiles/lip_snow.png")  # drifts along the ridges, and a pack of snow over the high rock (see tools/prepare_earth.py)
@@ -317,9 +318,9 @@ func _build_contour() -> void:
 	_rock_world.sky = _sky_polygon()
 	add_child(_rock_world)
 	_rock_world.setup(loops)
-	if not ArenaGen.castle_hall.is_empty():
+	if not gen.castle_hall.is_empty():
 		var last_chunk := 0
-		for tiles: Rect2i in ArenaGen.castle_hall:
+		for tiles: Rect2i in gen.castle_hall:
 			last_chunk = maxi(last_chunk, tiles.position.x / HALL_CHUNK)
 		for chunk in last_chunk + 1:  # the dark inside of the castle, over the sky and under the brick: a piece at a time, so the pieces off screen are not drawn
 			var inside := CaveDraw.new()
@@ -359,7 +360,7 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 
 ## The digging itself (`dig` times it).
 func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> bool:
-	MatchRecorder.event("dig", {"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
+	MatchRecorder.event(self, "dig", {"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
 	var area := Rect2(at - Vector2(half_width + 16.0, 48.0), Vector2(half_width * 2.0 + 32.0, depth + 112.0))
 	if tiled:
 		if _rock_world == null:
@@ -440,12 +441,12 @@ func watch(positions: Array[Vector2], at_once := false) -> void:
 ## leaves a gap along it.
 func _sky_polygon() -> PackedVector2Array:
 	var polygon := PackedVector2Array()
-	if ArenaGen.sky_floor.is_empty():
+	if gen.sky_floor.is_empty():
 		return polygon
 	var t := float(ArenaGen.TILE)
-	var count := ArenaGen.sky_floor.size()
-	polygon.append(Vector2(ArenaGen.sky_xl * t, 0.0))
-	polygon.append(Vector2((ArenaGen.sky_xl + count) * t, 0.0))
+	var count := gen.sky_floor.size()
+	polygon.append(Vector2(gen.sky_xl * t, 0.0))
+	polygon.append(Vector2((gen.sky_xl + count) * t, 0.0))
 	for i in range(count - 1, -1, -1):
-		polygon.append(Vector2((ArenaGen.sky_xl + i + 0.5) * t, ArenaGen.sky_floor[i] * t + 8.0))
+		polygon.append(Vector2((gen.sky_xl + i + 0.5) * t, gen.sky_floor[i] * t + 8.0))
 	return polygon

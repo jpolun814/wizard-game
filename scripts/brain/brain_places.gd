@@ -61,7 +61,7 @@ func choose() -> void:
 		for side: float in [-1.0, 1.0]:
 			for far: float in STEPS:
 				var dx := side * far
-				if here.x + dx < ArenaGen.left_edge() + 40.0 or here.x + dx > ArenaGen.right_edge() - 40.0 or not brain.ground.walkable(dx):
+				if here.x + dx < ArenaGen.of(wizard).left_edge() + 40.0 or here.x + dx > ArenaGen.of(wizard).right_edge() - 40.0 or not brain.ground.walkable(dx):
 					continue
 				var there: Vector2 = brain.ground.over_ground(dx) + Vector2(0.0, 10.0)
 				_add_place({"kind": "walk", "x": there.x}, there, far / Wizard.SPEED, 0.0, horizon, false)

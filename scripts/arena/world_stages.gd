@@ -18,7 +18,7 @@ func _init(owner: World) -> void:
 
 ## Counts down to the collapse of the portal: the warning, the shaking, and then the new world.
 func watch(delta: float) -> void:
-	var seconds: float = MatchState.plan()["seconds"] * MatchState.hurry
+	var seconds: float = world.state.plan()["seconds"] * world.state.hurry
 	if seconds <= 0.0 or (world.player.dead and not world.match_end.spectating and not Net.dedicated):  # (a server's own wizard may fall, and the clock goes on for the people on other machines)
 		return
 	world.stage_time += delta
@@ -55,7 +55,7 @@ func begin() -> void:
 	world.hud.banner("The portal is growing unstable")
 	Sfx.cue("world_stages", "thunder", world.player.center(), -4.0)
 	tear = World.PortalCollapse.new()
-	tear.position = Vector2(ArenaGen.world_size.x * World.TILE * 0.5, 8.0 * World.TILE)  # high in the middle of the world
+	tear.position = Vector2(world.gen.world_size.x * World.TILE * 0.5, 8.0 * World.TILE)  # high in the middle of the world
 	world.add_child(tear)
 
 
@@ -64,7 +64,7 @@ func begin() -> void:
 func go_to_stage(at: int) -> void:
 	if world.leaving:
 		return
-	MatchState.stage = at - 1  # the collapse moves on to the next
+	world.state.stage = at - 1  # the collapse moves on to the next
 	collapse()
 
 
@@ -72,8 +72,8 @@ func go_to_stage(at: int) -> void:
 func go_to_biome(biome: String) -> void:
 	if world.leaving:
 		return
-	go_to_stage(MatchState.stage)
-	MatchState.forced_biome = biome
+	go_to_stage(world.state.stage)
+	world.state.forced_biome = biome
 
 
 func collapse() -> void:
@@ -89,10 +89,10 @@ func collapse() -> void:
 			state.append({"alive": true, "max": wizard.max_stamina, "stamina": wizard.stamina})
 		else:
 			state.append({"alive": false})
-	MatchState.snails = InvincibleSnail.carry_on(world)
-	World.next_seed = MatchState.advance(world.ledgers, state, Incantation.seed_count())
+	world.state.snails = InvincibleSnail.carry_on(world)
+	world.state.next_seed = world.state.advance(world.ledgers, state, Incantation.seed_count())
 	world.leave_network_scene()
 	Sfx.cue("world_stages", "portal_enter", world.player.center(), -2.0)
 	world.fade_to_black(0.7, func() -> void:
-		Loading.quiet = true
-		world.get_tree().change_scene_to_file(Loading.SCREEN))
+		world.state.quiet_loading = true
+		world.host.go(Loading.SCREEN))

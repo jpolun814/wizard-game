@@ -15,11 +15,12 @@ func _ready() -> void:
 			seeds.clear()
 			for part in arg.substr(6).split(","):
 				seeds.append(int(part))
-	World.random_start = false
-	World.arrive_by_portal = false
+	state.random_start = false
+	state.arrive_by_portal = false
 	for seed_value in seeds:
-		World.next_seed = seed_value
+		state.next_seed = seed_value
 		var world: World = load("res://scenes/world.tscn").instantiate()
+		world.state = state
 		add_child(world)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -31,7 +32,7 @@ func _ready() -> void:
 
 
 func _check(world: World, seed_value: int) -> void:
-	var biome := MatchState.biome_of(0)
+	var biome := state.biome_of(0)
 	var tag := "seed %d (%s)" % [seed_value, biome]
 	_verdict(world.ledgers.size() == World.WIZARDS and world.ledgers.all(func(l) -> bool: return l.pages.is_empty()), "%s: nobody holds a page at the start" % tag)
 	var pickups: Array = []
@@ -43,8 +44,8 @@ func _check(world: World, seed_value: int) -> void:
 	var places := world.places()
 	var walks := []  # collected before any walking, which is slow and lets the world change
 	for seat in World.WIZARDS:
-		var mine := Pages.cluster_of(MatchState.seed_base, seat, World.WIZARDS, MatchState.biome_of(0))
-		var dark_start := Pages.DARK_START.has(MatchState.biome_of(0))
+		var mine := Pages.cluster_of(state.seed_base, seat, World.WIZARDS, state.biome_of(0))
+		var dark_start := Pages.DARK_START.has(state.biome_of(0))
 		var lit: bool = mine.any(func(page: String) -> bool: return Pages.LIGHT_MAKERS.has(page))
 		_verdict(mine.size() == 5 or (dark_start and mine.size() == 6 and lit), "%s: seat %d has five pages in its cluster, and a light besides if it begins in the dark (%d)" % [tag, seat, mine.size()])
 		_verdict(not dark_start or lit, "%s: seat %d starts with a page that makes light where it begins in the dark" % [tag, seat])

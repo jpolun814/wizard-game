@@ -9,6 +9,7 @@ extends Check
 
 func _ready() -> void:
 	var room: Tutorial = load("res://scenes/tutorial.tscn").instantiate()
+	room.state = state
 	add_child(room)
 	for k in 90:
 		await get_tree().physics_frame

@@ -10,10 +10,11 @@ extends Node
 
 
 func _ready() -> void:
+	var driver := Driver.new()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.get_slice("=", 1))
-	NetDriver.start(self, Driver.new())
+			driver.host.state.next_seed = int(arg.get_slice("=", 1))
+	NetDriver.start(self, driver)
 
 
 class Driver extends NetDriver:
@@ -23,7 +24,7 @@ class Driver extends NetDriver:
 		var room: Node = await _into_the_room(2)
 		await _seconds(1.0)
 		world = await _into_the_world(room, 1)
-		MatchState.hurry = 100.0  # no collapse while we watch
+		host.state.hurry = 100.0  # no collapse while we watch
 		world.player.ledger.learn_all()
 		if role == "host":  # the host's brains are put away: one casting a Mirage, or a blow that breaks a tether, would spoil what is counted here
 			for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):

@@ -11,20 +11,22 @@ var _stage_clock := 0.0
 var _pressed := false
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	call_deferred("_start")
 
 
 func _start() -> void:
 	reparent(get_tree().root)  # this node outlives the scenes that come and go
-	get_tree().current_scene = null  # so changing the scene does not free it
-	get_tree().change_scene_to_file("res://scenes/lab.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/lab.tscn")
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	_stage_clock += delta
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	match _stage:
 		"lab":
 			if scene is Lab and scene.player != null and scene._lectern != null and _stage_clock > 1.0:

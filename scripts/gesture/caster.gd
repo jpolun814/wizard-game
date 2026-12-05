@@ -134,7 +134,7 @@ func clear_stroke() -> void:
 
 func _begin() -> void:
 	_strokes += 1
-	_dice = Dice.of(["hand", _strokes])
+	_dice = Dice.at(self).of(["hand", _strokes])
 	_origin = get_global_mouse_position()
 	_stroke = PackedVector2Array([_origin])
 	_stroke_color = Color.WHITE

@@ -9,10 +9,11 @@ var _player: Wizard
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 3
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 3
 	_world = load("res://scenes/world.tscn").instantiate()
+	_world.state = state
 	add_child(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -44,8 +45,8 @@ func _ready() -> void:
 	_verdict(is_instance_valid(snail) and not snail._fading, "nothing hurts it")
 	var carried := InvincibleSnail.carry_on(_world)
 	_verdict(carried.size() == 1 and carried[0]["seat"] == _world.seats.find(prey), "it is carried on to the next world, hunting the same seat")
-	MatchState.snails = carried
-	var mid := ArenaGen.world_size.x * World.TILE * 0.5
+	state.snails = carried
+	var mid := _world.gen.world_size.x * World.TILE * 0.5
 	InvincibleSnail.arrive(_world)
 	var arrived := get_tree().get_nodes_in_group("snails").filter(func(n) -> bool: return absf(n.global_position.x - mid) < World.TILE)
 	_verdict(arrived.size() >= 1, "one that was crawling arrives in the exact middle of a new world")

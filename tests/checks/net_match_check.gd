@@ -69,13 +69,14 @@ class Driver extends NetDriver:
 		_check(gates.call().is_empty(), "every gate the host cleared is gone here (%d of %d left)" % [gates.call().size(), had])
 		# The collapse: the host hurries its clock; the other machine must follow the host's.
 		if role == "host":
-			MatchState.hurry = 0.01
-		await _until(func() -> bool: return get_tree().current_scene != world, "the world to collapse")
+			host.state.hurry = 0.01
+		var world_id := world.get_instance_id()
+		await _until(func() -> bool: return host.current == null or host.current.get_instance_id() != world_id, "the world to collapse")
 		var next: Node = await _scene(WORLD)
 		await _until(func() -> bool: return Net.peers_here().size() == 1, "the other in the second world")
 		await _seconds(2.0)
-		MatchState.hurry = 100.0  # no second collapse while the rest is checked
-		_check(MatchState.stage == 1, "in the second world of the match (stage %d)" % MatchState.stage)
+		host.state.hurry = 100.0  # no second collapse while the rest is checked
+		_check(host.state.stage == 1, "in the second world of the match (stage %d)" % host.state.stage)
 		_check_world(next, 1)
 		if role == "host":  # the brains are put away: one that reads the fallen book before it is looked for would spoil what is checked
 			for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):

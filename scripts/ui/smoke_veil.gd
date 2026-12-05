@@ -40,7 +40,7 @@ static func ensure(tree: SceneTree) -> void:
 	if tree.get_first_node_in_group("smoke_veil") != null:
 		return
 	var veil := SmokeVeil.new()
-	tree.current_scene.add_child(veil)
+	MatchHost.shown(tree).add_child(veil)
 
 
 func _ready() -> void:

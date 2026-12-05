@@ -19,12 +19,12 @@ func _enter_tree() -> void:
 
 
 func _set_width() -> void:
-	ArenaGen.chunk_count = COLUMNS / ArenaGen.CHUNK_WIDTH
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + COLUMNS
+	gen.chunk_count = COLUMNS / ArenaGen.CHUNK_WIDTH
+	gen.right_wall = ArenaGen.FIRST_COL + COLUMNS
 
 
 func _build_map() -> Variant:
-	var cells := ArenaGen.build(_rng, plan.duplicate())
+	var cells := gen.build(_rng, plan.duplicate())
 	for slab in slabs:
 		for col in range(slab.position.x, slab.end.x):
 			for row in range(slab.position.y, slab.end.y):

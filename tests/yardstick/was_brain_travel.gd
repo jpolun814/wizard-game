@@ -516,7 +516,7 @@ func assailed(delta: float) -> float:
 	assail_commit -= delta
 	var douse := _toward_water()
 	if douse != 0.0:
-		MatchRecorder.event("douse", {"id": wizard.get_instance_id(), "toward": int(douse)})
+		MatchRecorder.event(wizard, "douse", {"id": wizard.get_instance_id(), "toward": int(douse)})
 		brain.settle = 0.0  # nobody stands typing while alight
 		brain.chant.typing = ""
 		return douse * WasWizardBrain.WALK_SPEED * 1.2

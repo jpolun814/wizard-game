@@ -44,8 +44,8 @@ func _record(c: SpellCast) -> void:
 	if caster.ledger != null:
 		caster.ledger.mark_cast(c.spell)
 	if caster == _arena.player and _arena.is_in_group(&"world"):
-		Library.record_cast(c.spell, float(c.info.get("accuracy", 0.0)))  # only matches count, not the waiting room
-		MatchStats.cast(c.spell, float(c.info.get("accuracy", 0.0)))
+		Library.record_cast(c.spell, float(c.info.get("accuracy", 0.0)), _arena.state.current_biome())  # only matches count, not the waiting room
+		_arena.state.stats.cast(c.spell, float(c.info.get("accuracy", 0.0)))
 	if c.spell != "Sneak":
 		caster.break_sneak()
 	if c.spell != "Vacuum":

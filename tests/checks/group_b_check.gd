@@ -13,10 +13,11 @@ var _spot := Vector2.ZERO
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
 	_world = load("res://scenes/world.tscn").instantiate()
+	_world.state = state
 	add_child(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -183,6 +184,7 @@ func _swarm() -> void:
 	_cast("Insect Plague", "positional", 0.0, _player.center() + Vector2(40.0, 0.0))
 	swarm = _swarm_now()
 	var hail := Hailstorm.new()
+	hail.dice = _world.state.dice.branch()
 	hail.line = PackedVector2Array([swarm.global_position + Vector2(-60.0, -40.0), swarm.global_position + Vector2(60.0, -40.0)])
 	_world.add_child(hail)
 	hail.setup("Hailstorm", swarm.global_position, 0.0)

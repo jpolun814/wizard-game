@@ -15,10 +15,11 @@ func _ready() -> void:
 			seed_value = int(arg.substr(5))
 		elif arg.begins_with("seconds="):
 			seconds = float(arg.substr(8))
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = seed_value
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -30,7 +31,7 @@ func _ready() -> void:
 		elapsed += get_physics_process_delta_time()
 	for seat in range(1, World.WIZARDS):
 		var wizard: Wizard = world.seats[seat]
-		var mine := Pages.cluster_of(MatchState.seed_base, seat, World.WIZARDS)
+		var mine := Pages.cluster_of(state.seed_base, seat, World.WIZARDS)
 		var read := mine.filter(func(page: String) -> bool: return world.ledgers[seat].knows(page)).size()
 		# With eight in one world a wizard can be beaten on the way: that is not a brain that cannot find its pages.
 		if not is_instance_valid(wizard) or wizard.dead:

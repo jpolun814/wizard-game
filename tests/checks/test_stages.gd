@@ -19,7 +19,6 @@ func _ready() -> void:
 			first = int(arg.substr(6))
 	for stage in MatchState.STAGES.size():
 		var plan: Dictionary = MatchState.STAGES[stage]
-		WorldGraph.size = Vector2i(plan["width"], MatchState.HEIGHT)
 		for s in range(first, first + seeds):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = s * 31 + stage
@@ -27,7 +26,7 @@ func _ready() -> void:
 			var pool: Array = SurfaceGen.OPEN_BIOMES if last else SurfaceGen.BIOMES  # the last world is all open sky
 			var biome: String = pool[(stage + s) % pool.size()]  # every biome gets its turn
 			var halls: bool = SurfaceGen.has_halls(biome)
-			var world := WorldBuilder.make(rng, biome, halls)
+			var world := WorldBuilder.make(rng, biome, halls, Vector2i(plan["width"], MatchState.HEIGHT))
 			var graph: WorldGraph = world["graph"]
 			var label := "stage %d seed %d" % [stage, s]
 			_check(world["size"].x == plan["width"], "%s: %s tiles wide" % [label, world["size"]])

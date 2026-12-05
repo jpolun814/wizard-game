@@ -9,12 +9,17 @@ extends Check
 var _out := ""
 
 
+var _host := MatchHost.new()  # the room's host (its portal goes to the menu)
+
+
 func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("out="):
 			_out = argument.trim_prefix("out=")
 	await _library_check()
 	var room: Tutorial = load("res://scenes/tutorial.tscn").instantiate()
+	room.state = state
+	room.host = _host
 	add_child(room)
 	for k in 90:
 		await get_tree().physics_frame
@@ -95,17 +100,17 @@ func _library_check() -> void:
 	Library.force = true
 	Library.use_file("user://library_test.json")
 	Library.clear()
-	MatchState.begin(3)
+	state.begin(3)
 	Library.record_match_begun()
-	Library.record_page("Ignite")
-	Library.record_page("Ignite")
-	Library.record_cast("Ignite")
-	Library.record_win(["Ignite", "chant:minimap"])
+	Library.record_page("Ignite", state.current_biome())
+	Library.record_page("Ignite", state.current_biome())
+	Library.record_cast("Ignite", 0.0, state.current_biome())
+	Library.record_win(["Ignite", "chant:minimap"], state.current_biome())
 	Library.flush()
 	var stats := Library.stats()
 	_verdict(stats["matches"] == 1 and stats["wins"] == 1, "the library counts a match and a win")
 	_verdict(stats["pages"]["Ignite"] == 2 and stats["casts"]["Ignite"] == 1 and stats["won_with"]["chant:minimap"] == 1, "and each page found, each spell cast, each win with a page")
-	var here := Library.stats_for(str(MatchState.biome_of(MatchState.stage)))
+	var here := Library.stats_for(str(state.biome_of(state.stage)))
 	_verdict(here["wins"] == 1 and here["casts"]["Ignite"] == 1 and Library.stats_for("")["wins"] == 1, "and the same counts are kept for the kind of world it was in")
 	var text := FileAccess.get_file_as_string(Library.path)
 	var read: Variant = JSON.parse_string(text)
@@ -113,7 +118,7 @@ func _library_check() -> void:
 	Library.clear()
 	Library.force = false
 	Library.use_file(Library.PATH)
-	MatchState.begin(0)  # as it was before the check
+	state.begin(0)  # as it was before the check
 
 
 func _left_click() -> InputEventMouseButton:

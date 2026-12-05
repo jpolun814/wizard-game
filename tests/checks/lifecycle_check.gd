@@ -37,28 +37,33 @@ var _scene: Node
 
 ## Builds the place as a child of this check. The waiting room is also reloaded the way R does it (the scene is built before the old one has left the tree),
 ## because that order is what broke it before.
+var _host := MatchHost.new()
+
+
 func _build(path: String, options: Dictionary, by_reload: bool) -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
+	state.random_start = false
+	state.arrive_by_portal = false
 	if options.has("seed"):
-		World.next_seed = options["seed"]
-	MatchState.hurry = 100.0
+		state.next_seed = options["seed"]
+	state.hurry = 100.0
 	var tree := get_tree()
 	if by_reload:
 		if _scene == null:
-			_scene = load(path).instantiate()
-			tree.root.add_child.call_deferred(_scene)  # (the root is busy setting up its children while this check starts)
+			_host.state = state
+			_host.first = path  # (the host shows it as it enters the tree: one frame, as the scene was once added)
+			tree.root.add_child.call_deferred(_host)  # (the root is busy setting up its children while this check starts)
 			await tree.process_frame
-			tree.current_scene = _scene
+			_scene = _host.current
 		else:
-			tree.reload_current_scene()
+			_host.reload()
 			await tree.process_frame
-			_scene = tree.current_scene
+			_scene = _host.current
 	else:
 		if _scene != null:
 			_scene.queue_free()
 			await tree.process_frame
 		_scene = load(path).instantiate()
+		_scene.state = state
 		add_child(_scene)
 	for k in 45:
 		await tree.process_frame
@@ -83,7 +88,7 @@ func _run(plan: Array) -> void:
 ## What a place is, in figures: how wide, how much water, what lies in it.
 func _note() -> Dictionary:
 	var tree := get_tree()
-	var out := {"right wall": ArenaGen.right_wall, "chunks": ArenaGen.chunk_count}
+	var out := {"right wall": _scene.gen.right_wall, "chunks": _scene.gen.chunk_count}
 	for group in GROUPS:
 		if group in ["wizards", "ponds", "pages"]:
 			out["count of " + group] = tree.get_nodes_in_group(group).size()

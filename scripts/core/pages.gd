@@ -379,7 +379,7 @@ static func _surface_columns(graph: WorldGraph, count: int) -> Array[int]:
 static func _spread_columns(graph: WorldGraph, count: int) -> Array[int]:
 	var out: Array[int] = []
 	var first := SurfaceGen.MARGIN + 10
-	var width := WorldGraph.size.x - first * 2
+	var width := graph.size.x - first * 2
 	for k in count:
 		var column := first + roundi(width * (k + 0.5) / count)
 		for pond: Dictionary in graph.surface["ponds"]:
@@ -408,7 +408,7 @@ static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> i
 	for step in range(0, 200, 4):
 		for side in [1, -1]:
 			var moved: int = column + step * side
-			if moved > SurfaceGen.MARGIN + 6 and moved < WorldGraph.size.x - SurfaceGen.MARGIN - 6 and _far_from(moved, taken) and not in_the_way(graph, moved):
+			if moved > SurfaceGen.MARGIN + 6 and moved < graph.size.x - SurfaceGen.MARGIN - 6 and _far_from(moved, taken) and not in_the_way(graph, moved):
 				return moved
 	return column
 

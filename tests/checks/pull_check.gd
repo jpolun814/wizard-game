@@ -8,22 +8,24 @@ extends Check
 var _out := ""  # out=DIR saves pictures of the portal and the pull (needs a window)
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			_out = arg.substr(4)
-	MatchState.hurry = 0.05
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
+	_host.state.hurry = 0.05
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 8
 	var tree := get_tree()
 	await tree.process_frame
 	reparent(tree.root)  # this node outlives the scenes that come and go
-	tree.current_scene = null
-	tree.change_scene_to_file("res://scenes/world.tscn")
-	while not (tree.current_scene is World and tree.current_scene.nav != null):
+	tree.root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
+	while not (_host.current is World and _host.current.nav != null):
 		await tree.process_frame
-	var world: World = tree.current_scene
+	var world: World = _host.current
 	await tree.process_frame
 	var frames := 0
 	while world.stages.tear == null and frames < 3000:
@@ -39,7 +41,7 @@ func _ready() -> void:
 		_shot("1_opening")
 		await tree.create_timer(1.6).timeout
 		_shot("2_open")
-	var middle: float = ArenaGen.world_size.x * 32.0 * 0.5
+	var middle: float = world.gen.world_size.x * 32.0 * 0.5
 	_verdict(absf(world.stages.tear.global_position.x - middle) < 1.0 and world.stages.tear.global_position.y < 600.0, "it is in the middle, high up (%s)" % str(world.stages.tear.global_position))
 	while not world.stages.pulling and frames < 6000:
 		await tree.process_frame
@@ -66,7 +68,7 @@ func _ready() -> void:
 	while next == null and frames < 6000:
 		await tree.process_frame
 		frames += 1
-		var scene := tree.current_scene
+		var scene := _host.current
 		if scene is Loading:
 			seen_loading = true
 			_verdict(not scene.get_node("Box").visible, "the loading screen shows no words")

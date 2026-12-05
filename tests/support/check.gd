@@ -4,6 +4,7 @@ extends Node
 ## the checks (tools/run_checks.py) reads "FAIL" and "FAILED" out of what a check prints.
 
 var _failures := 0
+var state := MatchState.new()  # the match this check plays: hand it to a world before the world is added (`world.state = state`)
 
 
 ## Puts away everyone and everything alive in a world but those kept, so that nothing they do reaches what is being checked: a blow, a push, a spell cast at someone else.

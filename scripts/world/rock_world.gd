@@ -380,7 +380,7 @@ func _distance(key: Vector2i) -> int:
 
 
 func _in_world(key: Vector2i) -> bool:
-	return key.x >= 0 and key.y >= 0 and key.x * _px < ArenaGen.world_size.x * ArenaGen.TILE and key.y * _px < ArenaGen.world_size.y * ArenaGen.TILE
+	return key.x >= 0 and key.y >= 0 and key.x * _px < ArenaGen.of(self).world_size.x * ArenaGen.TILE and key.y * _px < ArenaGen.of(self).world_size.y * ArenaGen.TILE
 
 
 func _make(key: Vector2i) -> void:

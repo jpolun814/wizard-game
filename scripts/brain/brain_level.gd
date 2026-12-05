@@ -18,15 +18,6 @@ const SLOW := [2.6, 2.1, 1.7, 1.4, 1.2, 1.1, 1.0, 0.75, 0.6]
 const CLUMSY := [4.0, 3.2, 2.5, 1.9, 1.5, 1.2, 1.0, 0.7, 0.5]
 
 
-## The level of the wizards in the match about to begin, set by the waiting room's wall (or, in a network match, from the players' ratings). 0 until something sets it.
-static var match_level := 0
-
-
-## The level the wizards of a match play at: the one set in the waiting room, or the usual one.
-static func current() -> int:
-	return match_level if match_level > 0 else DEFAULT
-
-
 static func skill_of(level: int) -> float:
 	return SKILL[clampi(level, 1, LEVELS) - 1]
 

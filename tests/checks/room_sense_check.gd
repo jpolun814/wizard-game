@@ -32,10 +32,10 @@ class LedgeRoom extends Tutorial:
 
 	func _build_map() -> Variant:
 		var heights := PackedFloat32Array()
-		heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
-		for col in range(ArenaGen.FIRST_COL, ArenaGen.right_wall):
+		heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
+		for col in range(ArenaGen.FIRST_COL, gen.right_wall):
 			heights[col - ArenaGen.FIRST_COL] = HIGH if col >= LEDGE_COL else LOW
-		return ArenaGen.build(_rng, heights)
+		return gen.build(_rng, heights)
 
 	func _add_ponds() -> void:
 		pass

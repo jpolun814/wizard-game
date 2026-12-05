@@ -5,15 +5,17 @@ extends Node
 var _failed := false
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
-	MatchState.hurry = 1.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 3
-	MatchState.begin(3)
+	_host.state.hurry = 1.0
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 3
+	_host.state.begin(3)
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().root.add_child.call_deferred(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
 	_run()
 
 
@@ -22,7 +24,7 @@ func _run() -> void:
 		var world: World = await _ready_world()
 		world.go_to_biome(biome)
 		await _next_world(world)
-		var got: String = MatchState.plan()["biome"]
+		var got: String = _host.state.plan()["biome"]
 		_check(got == biome, "the jump to %s builds %s" % [biome, got])
 	get_tree().quit(1 if _failed else 0)
 
@@ -30,7 +32,7 @@ func _run() -> void:
 func _ready_world() -> World:
 	while true:
 		await get_tree().process_frame
-		var scene := get_tree().current_scene
+		var scene := _host.current
 		if scene is World and scene.player != null and scene.nav != null:
 			return scene
 	return null
@@ -39,7 +41,7 @@ func _ready_world() -> World:
 func _next_world(old: World) -> World:
 	while true:
 		await get_tree().process_frame
-		var scene := get_tree().current_scene
+		var scene := _host.current
 		if scene is World and scene != old and scene.player != null and scene.nav != null:
 			return scene
 	return null

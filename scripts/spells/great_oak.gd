@@ -18,7 +18,7 @@ const CRUSH_DAMAGE := 35
 const HEIGHT := 234.0 * SIZE
 const WIDTH := 44.0 * SIZE  # how wide the falling trunk crushes
 
-var _dice := Dice.branch()  # from the cast
+var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var _health := HEALTH
 var _state := "growing"  # growing, standing, creaking, falling, fallen
 var _t := 0.0
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_picture.z_index = -1
 	add_child(_picture)
 	var trunk := Sprite2D.new()
-	var themed := "res://art/props/great_oak_big_%s.png" % ArenaGen.biome_name_at(global_position.x)  # it grows in the colors of the world it is cast in
+	var themed := "res://art/props/great_oak_big_%s.png" % ArenaGen.of(self).biome_name_at(global_position.x)  # it grows in the colors of the world it is cast in
 	trunk.texture = load(themed) if ResourceLoader.exists(themed) else TREE
 	trunk.position = Vector2(12.0 * SIZE, -HEIGHT * 0.5)
 	_picture.add_child(trunk)
@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 			if is_burning():
 				_health -= BURN_DAMAGE * delta
 				if _health <= 0.0:
-					_topple(1.0 if _dice.randf() < 0.5 else -1.0)
+					_topple(1.0 if dice.randf() < 0.5 else -1.0)
 			_burn(delta, Rect2(global_position + Vector2(-60.0 * SIZE, -HEIGHT), Vector2(150.0 * SIZE, HEIGHT)))
 		"creaking":
 			var sway := sin(_t * 18.0) * 0.015 + _lean * 0.07 * (_t / CREAK_SECONDS)
@@ -168,7 +168,7 @@ func _land() -> void:
 
 ## Burning down means falling, not vanishing: a tree that has burned through topples.
 func _burned_down() -> void:
-	_topple(1.0 if _dice.randf() < 0.5 else -1.0)
+	_topple(1.0 if dice.randf() < 0.5 else -1.0)
 
 
 ## The fall's path is dangerous from the moment it starts to creak.

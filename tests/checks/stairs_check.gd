@@ -7,10 +7,11 @@ extends Check
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 9
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 9
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame

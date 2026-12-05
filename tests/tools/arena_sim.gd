@@ -49,6 +49,9 @@ var _watch := false  # watch=1: a camera follows a wizard still standing, for lo
 var _camera: Camera2D
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
@@ -97,15 +100,16 @@ func _ready() -> void:
 		elif arg == "keep=1":
 			keep_player = true
 	Dice.reset(seed_value)
-	World.next_seed = seed_value
+	state.next_seed = seed_value
 	if _stage > 0:
-		MatchState.begin(seed_value)
-		MatchState.stage = _stage
-		MatchState.pending = true
-		MatchState.ledgers = Pages.deal(seed_value + 31, World.WIZARDS)
+		state.begin(seed_value)
+		state.stage = _stage
+		state.pending = true
+		state.ledgers = Pages.deal(seed_value + 31, World.WIZARDS)
 		for k in World.WIZARDS:
-			MatchState.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
+			state.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
 	_world = load("res://scenes/world.tscn").instantiate()
+	_world.state = state
 	add_child(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -135,7 +139,7 @@ func _ready() -> void:
 		add_child(_camera)
 		_camera.make_current()
 	_set_up = true
-	print("seed %d: %d wizards in a world of %s tiles; the player stands at %s" % [seed_value, _wizards.size(), str(ArenaGen.world_size), str(_world.player.global_position)])
+	print("seed %d: %d wizards in a world of %s tiles; the player stands at %s" % [seed_value, _wizards.size(), str(_world.gen.world_size), str(_world.player.global_position)])
 	for wizard in _wizards:
 		_seen.append({"kind": wizard.look, "pages": wizard.ledger.count()})
 		print("   %s at %s holds %d pages" % [wizard.look, str(wizard.global_position), wizard.ledger.count()])
@@ -215,7 +219,7 @@ func _physics_process(delta: float) -> void:
 			_seen[i]["pages"] = wizard.ledger.count()
 			if not _first_page.has(wizard) and wizard.ledger.count() > 5:
 				_first_page[wizard] = _clock
-			if wizard.global_position.y > ArenaGen.world_size.y * 32.0:
+			if wizard.global_position.y > _world.gen.world_size.y * 32.0:
 				print("FAIL  %s has fallen out of the world" % wizard.look)
 				_failed = true
 		elif not _beaten.has(wizard):

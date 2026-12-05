@@ -218,7 +218,7 @@ func _build_wizards() -> void:
 		_wizards.append(_make_wizard(entry))
 	for k in EXTRAS.size():
 		var entry: Dictionary = EXTRAS[k].duplicate()
-		var look := PartsLook.seeded_look(MatchState.seed_base * 977 + 4001 + k)
+		var look := PartsLook.seeded_look(host.state.seed_base * 977 + 4001 + k)
 		while worn.has(look):
 			look = PartsLook.seeded_look(look.hash() + k)
 		worn[look] = true

@@ -16,31 +16,33 @@ var _books: Array = []           # and the pages each held
 var _biomes_seen: Array[String] = []
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
-	MatchState.hurry = 0.05
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 11
+	_host.state.hurry = 0.05
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 11
 	call_deferred("_start")
 
 
 func _start() -> void:
 	reparent(get_tree().root)  # this node outlives the scenes that come and go
-	get_tree().current_scene = null
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
 	_total_pages = Pages.every().size()
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	_host.go("res://scenes/world.tscn")
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	_world_clock += delta
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	if scene is World and scene != _last and scene.player != null and scene.ledgers.size() > 0 and scene.nav != null:
 		_arrived(scene)
 	if is_instance_valid(_last) and scene == _last:
 		_note(_last)
 	if _last != null and is_instance_valid(_last) and _worlds_seen == MatchState.STAGES.size() and _world_clock > 15.0:
-		_verdict(not _last.leaving and MatchState.pending == false, "the last world does not collapse")
+		_verdict(not _last.leaving and _host.state.pending == false, "the last world does not collapse")
 		_finish()
 	if _world_clock > 120.0:
 		_verdict(false, "stuck in world %d" % _worlds_seen)
@@ -63,12 +65,12 @@ func _arrived(world: World) -> void:
 	_world_clock = 0.0
 	var stage := _worlds_seen
 	_worlds_seen += 1
-	var plan: Dictionary = MatchState.plan_of(stage)
-	_verdict(MatchState.stage == stage, "world %d is stage %d (%d)" % [stage + 1, stage, MatchState.stage])
-	_verdict(ArenaGen.world_size.x == plan["width"], "world %d is %d tiles wide (%d)" % [stage + 1, plan["width"], ArenaGen.world_size.x])
+	var plan: Dictionary = _host.state.plan_of(stage)
+	_verdict(_host.state.stage == stage, "world %d is stage %d (%d)" % [stage + 1, stage, _host.state.stage])
+	_verdict(world.gen.world_size.x == plan["width"], "world %d is %d tiles wide (%d)" % [stage + 1, plan["width"], world.gen.world_size.x])
 	_verdict(world.graph.rooms.size() > 1 or not plan["caves"] or stage == 0, "world %d has halls (%d)" % [stage + 1, world.graph.rooms.size()])
 	var biome: String = world.graph.surface["biomes"][0]["name"]
-	_verdict(biome == MatchState.biome_of(stage), "world %d is the %s the seed picked (%s)" % [stage + 1, MatchState.biome_of(stage), biome])
+	_verdict(biome == _host.state.biome_of(stage), "world %d is the %s the seed picked (%s)" % [stage + 1, _host.state.biome_of(stage), biome])
 	_verdict(not _biomes_seen.has(biome), "no biome comes up twice (%s)" % biome)
 	_biomes_seen.append(biome)
 	if stage == MatchState.STAGES.size() - 1:
@@ -87,8 +89,8 @@ func _arrived(world: World) -> void:
 	var starting := 0
 	if stage == 0:
 		for seat in 4:
-			starting += Pages.cluster_of(MatchState.seed_base, seat, 4).size()  # the first world also holds each seat's starting pages
-	_verdict(lying <= Pages.count_for(MatchState.biome_of(stage), roundi(WorldGraph.size.x * (1.5 if MatchState.biome_of(stage) == "underground" else 1.0))) + starting + 2, "a world lays no more pages than it is meant to (%d lying, %d held)" % [lying, held])
+			starting += Pages.cluster_of(_host.state.seed_base, seat, 4).size()  # the first world also holds each seat's starting pages
+	_verdict(lying <= Pages.count_for(_host.state.biome_of(stage), roundi(_last.graph.size.x * (1.5 if _host.state.biome_of(stage) == "underground" else 1.0))) + starting + 2, "a world lays no more pages than it is meant to (%d lying, %d held)" % [lying, held])
 	for seat in _books.size():
 		var lost: Array = _books[seat].filter(func(page: String) -> bool: return not world.ledgers[seat].pages.has(page))
 		_verdict(lost.is_empty(), "seat %d still holds every page it had (%d; lost %s)" % [seat, _books[seat].size(), lost])
@@ -96,7 +98,7 @@ func _arrived(world: World) -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if wizard != world.player:
 			wizards += 1
-			_verdict(wizard.global_position.x > 0.0 and wizard.global_position.x < ArenaGen.world_size.x * 32.0, "a wizard stands inside world %d" % (stage + 1))
+			_verdict(wizard.global_position.x > 0.0 and wizard.global_position.x < world.gen.world_size.x * 32.0, "a wizard stands inside world %d" % (stage + 1))
 	var expected := World.WIZARDS - 1 if stage == 0 else _standing.slice(1).count(true)
 	_verdict(wizards == expected, "every rival that was standing is in world %d (%d of %d)" % [stage + 1, wizards, expected])
 	var spread: Array[float] = [world.player.global_position.x]

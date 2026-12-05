@@ -19,12 +19,15 @@ var _second := 0
 var _placed := false
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.split("=")[1])
+			state.next_seed = int(arg.split("=")[1])
 		if arg.begins_with("biome="):
-			MatchState.first_biome = arg.split("=")[1]
+			state.first_biome = arg.split("=")[1]
 		if arg.begins_with("length="):
 			_length = float(arg.split("=")[1])
 		if arg.begins_with("count="):
@@ -32,6 +35,7 @@ func _ready() -> void:
 		if arg == "mode=noai":
 			_no_ai = true
 	_arena = load("res://scenes/world.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 
 

@@ -24,6 +24,9 @@ var _seconds := 14.0  # how long the run lasts (seconds=N)
 var _cost_sum := 0.0  # the engine's process and physics time, summed over this second, for the mean
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seconds="):
@@ -36,18 +39,19 @@ func _ready() -> void:
 		if arg == "still=1":
 			_still = true
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.split("=")[1])
+			state.next_seed = int(arg.split("=")[1])
 		if arg == "track=1":
 			_track = true
 			PerfRecorder.force = true
 			PerfRecorder.folder = "user://perf_probe_logs"
 		if arg.begins_with("biome="):
-			# the first world of the match is this biome, whatever the seed would deal (MatchState.begin takes it)
-			MatchState.first_biome = arg.split("=")[1]
+			# the first world of the match is this biome, whatever the seed would deal (state.begin takes it)
+			state.first_biome = arg.split("=")[1]
 	var begun := Time.get_ticks_msec()
 	_arena = load("res://scenes/%s.tscn" % _scene).instantiate()
+	_arena.state = state
 	add_child(_arena)
-	print("built in %d ms, biome %s" % [Time.get_ticks_msec() - begun, MatchState.plan()["biome"]])
+	print("built in %d ms, biome %s" % [Time.get_ticks_msec() - begun, state.plan()["biome"]])
 
 
 func _process(delta: float) -> void:

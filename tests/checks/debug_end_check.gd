@@ -6,6 +6,8 @@ extends Check
 
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	var mode := "win"
 	var out := ""
@@ -17,17 +19,17 @@ func _ready() -> void:
 	Library.force = true  # the match goes into a library of its own, to see that the Chronicle takes it
 	Library.use_file("user://library_end_test.json")
 	Library.clear()
-	MatchState.hurry = 1.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 11
+	_host.state.hurry = 1.0
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 11
 	await get_tree().process_frame
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
-	while not (get_tree().current_scene is World and get_tree().current_scene.nav != null):
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
+	while not (_host.current is World and _host.current.nav != null):
 		await get_tree().process_frame
-	var world: World = get_tree().current_scene
+	var world: World = _host.current
 	await get_tree().create_timer(3.0).timeout
 	var buttons := _buttons_of(world.debug_panel)
 	_verdict(buttons.has("Win game") and buttons.has("Lose game"), "the F1 panel has a Win game and a Lose game button")
@@ -38,9 +40,9 @@ func _ready() -> void:
 	if mode == "win":
 		_verdict(world.living().is_empty() and not world.player.dead, "every other wizard has fallen and the person stands (%d left)" % world.living().size())
 		_verdict(world.match_end.won, "the match is won")
-		var at_win := MatchStats.seconds
+		var at_win := world.state.stats.seconds
 		await get_tree().create_timer(1.0).timeout
-		_verdict(MatchStats.finished and is_equal_approx(MatchStats.seconds, at_win), "the clock stops when the match is won (%.1f s, then %.1f s)" % [at_win, MatchStats.seconds])
+		_verdict(world.state.stats.finished and is_equal_approx(world.state.stats.seconds, at_win), "the clock stops when the match is won (%.1f s, then %.1f s)" % [at_win, world.state.stats.seconds])
 		await get_tree().create_timer(MatchEnd.STATS_AFTER + 1.0).timeout
 		_verdict(world.match_end.stats != null and world.match_end.stats.visible and world.match_end.stats.placement == 1, "a few seconds on, the stats come up on their own, in first place")
 		_verdict(not world.hud.get_node("StatsButton").visible, "and the crystal ball is not offered: the match is over")

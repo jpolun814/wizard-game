@@ -7,16 +7,15 @@ extends Control
 const WORLD := "res://scenes/world.tscn"
 const SCREEN := "res://scenes/loading.tscn"
 
-static var quiet := false  # the portal gave way: the screen stays black, with no words, while the next world builds
-
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 
 func _ready() -> void:
-	if quiet:
-		quiet = false
+	if host.state.quiet_loading:
+		host.state.quiet_loading = false
 		$Box.hide()
 		$Dark.color = Color.BLACK
 	var words: Label = $Box/Words
-	words.text = Incantation.words_for(World.next_seed) if World.next_seed >= 0 else ""
+	words.text = Incantation.words_for(host.state.next_seed) if host.state.next_seed >= 0 else ""
 	await get_tree().process_frame  # two frames, so the screen is on the display before the world blocks it
 	await get_tree().process_frame
-	get_tree().change_scene_to_file(WORLD)
+	host.go(WORLD)

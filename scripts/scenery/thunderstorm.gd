@@ -39,7 +39,7 @@ func _physics_body(_delta: float) -> void:
 	if storm != _storm:
 		_storm = storm
 		_start = squall.delay + storm * squall.period
-		_plan = plan_of(storm, squall.length, _span())
+		_plan = plan_of(Dice.at(self), storm, squall.length, _span())
 		_next = 0
 	var into := seconds - _start
 	while _next < _plan.size() and _plan[_next]["at"] <= into:
@@ -49,8 +49,8 @@ func _physics_body(_delta: float) -> void:
 
 ## The strikes of one storm, from its number and the world's seed alone: `at` is the second into the storm when a strike falls, `x` the column
 ## (in pixels) it falls on. Gaps are drawn from a clamped exponential with a mean of GAP_MEAN, so most come quickly and a few come long after.
-static func plan_of(storm: int, length: float, span: float) -> Array:
-	var dice := Dice.of(["thunderstorm", storm])
+static func plan_of(world: Dice, storm: int, length: float, span: float) -> Array:
+	var dice := world.of(["thunderstorm", storm])
 	var plan: Array = []
 	var at := 0.0
 	while true:
@@ -77,7 +77,7 @@ func _storm_now() -> int:
 
 ## The width of the world in pixels: the columns a strike may fall on.
 func _span() -> float:
-	return float(ArenaGen.world_size.x * ArenaGen.TILE)
+	return float(ArenaGen.of(self).world_size.x * ArenaGen.TILE)
 
 
 ## Where a strike in this column begins: in the open air over the surface, so that a roof or platform between there and the ground stops it.

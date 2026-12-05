@@ -15,13 +15,14 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			_out = arg.substr(4)
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.substr(5))  # (a graveyard's seed shows the window in gray)
+			state.next_seed = int(arg.substr(5))  # (a graveyard's seed shows the window in gray)
 	_world = load("res://scenes/world.tscn").instantiate()
+	_world.state = state
 	add_child(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame

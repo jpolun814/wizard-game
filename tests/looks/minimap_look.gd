@@ -4,6 +4,9 @@ extends Node
 ##
 ##     godot --path . tests/looks/minimap_look.tscn -- seed=0 out=DIR     (needs a window)
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var seed_value := 0
 	var out := ""
@@ -12,11 +15,12 @@ func _ready() -> void:
 			seed_value = int(argument.trim_prefix("seed="))
 		if argument.begins_with("out="):
 			out = argument.trim_prefix("out=")
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = seed_value
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	for k in 30:
 		await get_tree().process_frame

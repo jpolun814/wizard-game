@@ -23,8 +23,9 @@ func _ready() -> void:
 	Library.use_file("user://controls_check.json")
 	Library.clear()
 	_bindings()
-	Lab.plain_room = false
+	state.plain_room = false
 	_lab = load("res://scenes/sparring.tscn").instantiate()
+	_lab.state = state
 	add_child(_lab)
 	for k in 40:
 		await get_tree().physics_frame

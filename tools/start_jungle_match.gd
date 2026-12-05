@@ -7,6 +7,9 @@ extends Node
 ##   godot --path . tools/start_jungle_match.tscn --audio-driver Dummy -- seed=N biome=NAME   (defaults: 11, jungle; biomes: graveyard mountains jungle ashlands castle underground portals ocean sky)
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var seed_value := 11
 	var biome := "jungle"
@@ -15,6 +18,8 @@ func _ready() -> void:
 			seed_value = int(arg.split("=")[1])
 		if arg.begins_with("biome="):
 			biome = arg.split("=")[1]
-	MatchState.first_biome = biome
-	World.next_seed = seed_value
-	get_tree().change_scene_to_file.call_deferred("res://scenes/world.tscn")
+	var host := MatchHost.new()
+	host.state.first_biome = biome
+	host.state.next_seed = seed_value
+	get_tree().root.add_child.call_deferred(host)
+	host.go("res://scenes/world.tscn")

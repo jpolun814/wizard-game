@@ -630,7 +630,7 @@ func go(delta: float) -> float:
 func _note_stage(leg: MovePlan.Leg, stage: String, ok: bool) -> void:
 	var spell := "" if leg.casts.is_empty() else (leg.casts[0]["spell"] as Spell).spell_name
 	var how := "leap" if _leaps(leg) else "climb" if not leg.holds.is_empty() and leg.holds[0].has("climb") else ""
-	MatchRecorder.event("move", {"id": wizard.get_instance_id(), "kind": leg.kind, "stage": stage, "how": how, "spell": spell, "chancy": leg.chancy,
+	MatchRecorder.event(wizard, "move", {"id": wizard.get_instance_id(), "kind": leg.kind, "stage": stage, "how": how, "spell": spell, "chancy": leg.chancy,
 		"out": desperate, "lasted": snappedf(_stage_for, 0.01), "reckoned": snappedf(leg.seconds, 0.01), "ok": ok,
 		"stall": snappedf(_stall if ok else maxf(_stall, _t - _neared), 0.01)})
 	_stall = 0.0
@@ -1117,7 +1117,7 @@ func _miss(why: String) -> float:
 	last_miss = why
 	if told:
 		print("      miss: %s" % why)
-	MatchRecorder.event("astray", {"id": wizard.get_instance_id(), "why": why})
+	MatchRecorder.event(wizard, "astray", {"id": wizard.get_instance_id(), "why": why})
 	_plans.clear()  # (what failed is no longer trusted, in ways thought of before as much as in this one)
 	stop()
 	var key: Variant = brain.goals.current_key()

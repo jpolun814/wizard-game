@@ -10,6 +10,7 @@ var _rival: Wizard
 
 func _ready() -> void:
 	_arena = load("res://scenes/lab.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 	await _frames(6)
 	_arena.heals_wounds = false
@@ -55,11 +56,11 @@ func _ready() -> void:
 	two.free()
 	# The one who struck last is gone with the world it was in, and the next blow lands at the start of another: it has no striker, and is not an error.
 	_arena.player.max_stamina = 200.0
-	MatchStats.strike(_rival)
+	MatchStats.of(_rival).strike(_rival)
 	_rival.free()
 	_arena.player.take_damage(5, true, false, a)
 	await _frames(2)
-	_verdict(MatchStats.last_striker_is_cleared() and is_equal_approx(_arena.player.max_stamina, 195.0), "a blow after the wizard who struck last is gone lands, with no striker")
+	_verdict(MatchStats.of(_arena.player).last_striker_is_cleared() and is_equal_approx(_arena.player.max_stamina, 195.0), "a blow after the wizard who struck last is gone lands, with no striker")
 	print("hits keep a safety for each source" if _failures == 0 else "%d FAILED" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 

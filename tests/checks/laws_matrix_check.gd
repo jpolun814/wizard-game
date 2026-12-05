@@ -28,6 +28,7 @@ func _ready() -> void:
 	Library.use_file("user://laws_matrix_check.json")
 	Library.clear()
 	_lab = load("res://scenes/sparring.tscn").instantiate()
+	_lab.state = state
 	add_child(_lab)
 	for k in 30:
 		await get_tree().process_frame

@@ -37,7 +37,7 @@ static func conjure(parent: Node, at: Vector2, hunted: Wizard, by: Wizard, quiet
 	var snail := InvincibleSnail.new()
 	snail.caster = by
 	snail.target = hunted
-	snail.flies = MatchState.plan()["biome"] == "sky"
+	snail.flies = (parent as Arena).state.plan()["biome"] == "sky"
 	snail.position = at
 	parent.add_child(snail)
 	if not quiet:
@@ -59,16 +59,16 @@ static func carry_on(world: World) -> Array[Dictionary]:
 ## In the new world of a match: every snail that was crawling arrives in the exact middle of it.
 static func arrive(world: World) -> void:
 	var tile := float(World.TILE)
-	var column := int(ArenaGen.world_size.x * 0.5)
+	var column := int(world.gen.world_size.x * 0.5)
 	var floors: PackedInt32Array = world.graph.surface["floor"]
-	var sky: bool = MatchState.plan()["biome"] == "sky"
-	for each: Dictionary in MatchState.snails:
+	var sky: bool = world.state.plan()["biome"] == "sky"
+	for each: Dictionary in world.state.snails:
 		var hunted: Wizard = world.seats[each["seat"]] if each["seat"] < world.seats.size() else null
 		if hunted == null or not SpellTargets.affects(hunted):
 			continue
 		var y := hunted.global_position.y if sky else float(floors[clampi(column, 0, floors.size() - 1)]) * tile - 24.0
 		conjure(world, Vector2((column + 0.5) * tile, y), hunted, null, true)
-	MatchState.snails = []
+	world.state.snails = []
 
 
 func _ready() -> void:

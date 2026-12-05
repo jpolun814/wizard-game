@@ -56,8 +56,8 @@ const GATES := ["chasm", "flood", "brambles", "wall", "ice", "dark", "gas", "pir
 ## {"a", "b": room ids, "kind": "tunnel", "lock": the lock it is gated by, or -1, "slope": columns per row, "pa", "pb": the
 ## two mouths, as tiles, pa in room a and pb in room b, "inside_a" or "inside_b": true when that mouth is in the middle of
 ## a floor rather than at a hall's end}.
-static var size := FULL  # the world to build, in tiles: the portal collapses into smaller ones
-static var maze := false  # the world being built is a maze (see MAZE_HALLS): set by build and build_open
+var size := FULL  # the world it is built for, in tiles: the portal collapses into smaller ones
+var maze := false  # a maze (see MAZE_HALLS)
 var rooms: Array[Dictionary] = []
 var links: Array[Dictionary] = []
 var locks: Array[Dictionary] = []  # {"id", "link", "rooms": [ids], "key": room id, "gate": what bars the passage}
@@ -70,36 +70,36 @@ var _reserved: Array[Dictionary] = []  # {"rect": Rect2i, "owners": [room ids]}:
 
 
 ## Tries again from scratch until a world has enough halls, a gate and a deep hall; the best of a few tries if none does.
-static func build(rng: RandomNumberGenerator, biome: String) -> WorldGraph:
-	maze = biome == "underground"
-	var wanted_mouths := _scaled(8, 3)
-	var wanted_locks := 2 if size.x >= 800 else 1
-	var wanted_depth := 3 if size.x >= 800 else 2
+static func build(rng: RandomNumberGenerator, biome: String, world_size: Vector2i) -> WorldGraph:
+	var is_maze := biome == "underground"
+	var wanted_mouths := _scaled(8, 3, world_size)
+	var wanted_locks := 2 if world_size.x >= 800 else 1
+	var wanted_depth := 3 if world_size.x >= 800 else 2
 	var best: WorldGraph = null
 	var best_score := -1
 	for attempt in 60:
-		var graph := _grow(rng, biome)
+		var graph := _grow(rng, biome, world_size, is_maze)
 		var mouths: int = graph.rooms[0]["mouths"].size()
-		var score := graph.rooms.size() + mouths * 3 + mini(graph.links.size() - graph.rooms.size(), 4) * 4 + (6 if graph.locks.size() >= wanted_locks else 0) + (4 if graph.rooms[graph.deepest]["depth"] >= wanted_depth else 0) + (0 if graph._spawns_apart() else -40) + (mini(graph.links.size() - graph.rooms.size(), MAZE_WANTED_LOOPS) * 3 if maze else 0)
+		var score := graph.rooms.size() + mouths * 3 + mini(graph.links.size() - graph.rooms.size(), 4) * 4 + (6 if graph.locks.size() >= wanted_locks else 0) + (4 if graph.rooms[graph.deepest]["depth"] >= wanted_depth else 0) + (0 if graph._spawns_apart() else -40) + (mini(graph.links.size() - graph.rooms.size(), MAZE_WANTED_LOOPS) * 3 if is_maze else 0)
 		if score > best_score:
 			best = graph
 			best_score = score
-		if graph.rooms.size() >= _scaled(MIN_ROOMS, 8) and mouths >= wanted_mouths and graph._every_biome_has_a_way_down() and graph.locks.size() >= wanted_locks and graph.rooms[graph.deepest]["depth"] >= wanted_depth and graph.spawns.size() == PLAYERS and graph._spawns_apart() and graph.links.size() - graph.rooms.size() >= (MAZE_WANTED_LOOPS if maze else 2):
+		if graph.rooms.size() >= _scaled(MIN_ROOMS, 8, world_size) and mouths >= wanted_mouths and graph._every_biome_has_a_way_down() and graph.locks.size() >= wanted_locks and graph.rooms[graph.deepest]["depth"] >= wanted_depth and graph.spawns.size() == PLAYERS and graph._spawns_apart() and graph.links.size() - graph.rooms.size() >= (MAZE_WANTED_LOOPS if is_maze else 2):
 			return graph
 	return best
 
 
 ## A count for the full-size world, scaled down for a smaller one (never below a least).
-static func _scaled(count: int, least: int) -> int:
-	return maxi(least, count * size.x / FULL.x)
+static func _scaled(count: int, least: int, world_size: Vector2i) -> int:
+	return maxi(least, count * world_size.x / FULL.x)
 
 
 ## A world with no caves: only the surface, with the players' places spread along it. The last world of a match, with nowhere to hide.
-static func build_open(rng: RandomNumberGenerator, biome: String) -> WorldGraph:
-	maze = false
+static func build_open(rng: RandomNumberGenerator, biome: String, world_size: Vector2i) -> WorldGraph:
 	var graph := WorldGraph.new()
-	graph.surface = SurfaceGen.build(size.x, biome, rng)
-	graph._add_room({"cx": size.x / 2, "cy": SURFACE_ROW, "hw": size.x / 2 - 4, "air": SURFACE_ROW - 3, "surface": true,
+	graph.size = world_size
+	graph.surface = SurfaceGen.build(world_size.x, biome, rng)
+	graph._add_room({"cx": world_size.x / 2, "cy": SURFACE_ROW, "hw": world_size.x / 2 - 4, "air": SURFACE_ROW - 3, "surface": true,
 			"tunnel_1": true, "tunnel_-1": true, "mouths": [], "role": "surface", "cluster": -1})
 	graph._classify(rng)
 	for column: int in graph.surface["starts"]:  # on level ground, well apart (see SurfaceGen._starts)
@@ -129,13 +129,15 @@ func _spawns_apart() -> bool:
 	return true
 
 
-static func _grow(rng: RandomNumberGenerator, surface_biome: String) -> WorldGraph:
+static func _grow(rng: RandomNumberGenerator, surface_biome: String, world_size: Vector2i, is_maze: bool) -> WorldGraph:
 	var graph := WorldGraph.new()
-	graph.surface = SurfaceGen.build(size.x, surface_biome, rng)
-	var count := rng.randi_range(_scaled(MIN_ROOMS, 8), _scaled(MAX_ROOMS, 10))
-	if maze:
+	graph.size = world_size
+	graph.maze = is_maze
+	graph.surface = SurfaceGen.build(world_size.x, surface_biome, rng)
+	var count := rng.randi_range(_scaled(MIN_ROOMS, 8, world_size), _scaled(MAX_ROOMS, 10, world_size))
+	if is_maze:
 		count = roundi(count * MAZE_HALLS)
-	graph._add_room({"cx": size.x / 2, "cy": SURFACE_ROW, "hw": size.x / 2 - 4, "air": SURFACE_ROW - 3, "surface": true,
+	graph._add_room({"cx": world_size.x / 2, "cy": SURFACE_ROW, "hw": world_size.x / 2 - 4, "air": SURFACE_ROW - 3, "surface": true,
 			"tunnel_1": true, "tunnel_-1": true, "mouths": [], "role": "surface", "cluster": -1})
 	# Ways down all along the surface, in every biome, each the start of a system of halls of its own.
 	for biome in graph.surface["biomes"]:
@@ -156,10 +158,10 @@ static func _grow(rng: RandomNumberGenerator, surface_biome: String) -> WorldGra
 		for room in graph.rooms:
 			if room["cluster"] == cluster:
 				members.append(room)
-		if members.size() >= (CLUSTER_ROOMS + 4) * (2 if maze else 1):
+		if members.size() >= (CLUSTER_ROOMS + 4) * (2 if is_maze else 1):
 			continue
 		var from: Dictionary = members[rng.randi() % members.size()]
-		if rng.randf() < (MAZE_DESCENT_SHARE if maze else 0.55):  # a ramp uses up one end of a hall and a tunnel two, so a maze grows by ramps and keeps ends free for loops
+		if rng.randf() < (MAZE_DESCENT_SHARE if is_maze else 0.55):  # a ramp uses up one end of a hall and a tunnel two, so a maze grows by ramps and keeps ends free for loops
 			graph._try_descent(from, rng, -1)
 		else:
 			graph._try_tunnel(from, rng)
@@ -191,7 +193,7 @@ static func exit_of(room: Dictionary, side: int) -> Vector2i:
 
 
 ## The size of a new hall: mostly caverns, now and then a great hall or a small vault.
-static func _roll_hall(rng: RandomNumberGenerator) -> Dictionary:
+func _roll_hall(rng: RandomNumberGenerator) -> Dictionary:
 	var roll := rng.randf()
 	if roll < (0.05 if maze else 0.14):  # a maze has few great halls: they take the room of several
 		return {"hw": rng.randi_range(30, 42), "air": rng.randi_range(24, 34), "role": "great"}

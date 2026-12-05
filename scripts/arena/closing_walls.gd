@@ -20,6 +20,9 @@ var _warned := false
 var _flames: Array[AnimatedSprite2D] = []  # the wall of fire at each end, as many pictures as the screen is tall; [left ones..., right ones...]
 
 
+var state: MatchState  # the match it closes in on (its clock may be hurried, for a test)
+
+
 func _ready() -> void:
 	add_to_group("danger")
 	z_index = 40
@@ -27,21 +30,21 @@ func _ready() -> void:
 
 ## How far each end has closed in, in pixels.
 func closed() -> float:
-	var room := (ArenaGen.right_edge() - ArenaGen.left_edge() - LEAST) * 0.5
-	return clampf((_age - GRACE * MatchState.hurry) * SPEED, 0.0, maxf(room, 0.0))
+	var room := (ArenaGen.of(self).right_edge() - ArenaGen.of(self).left_edge() - LEAST) * 0.5
+	return clampf((_age - GRACE * state.hurry) * SPEED, 0.0, maxf(room, 0.0))
 
 
 func safe_left() -> float:
-	return ArenaGen.left_edge() + closed()
+	return ArenaGen.of(self).left_edge() + closed()
 
 
 func safe_right() -> float:
-	return ArenaGen.right_edge() - closed()
+	return ArenaGen.of(self).right_edge() - closed()
 
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if not _warned and _age >= (GRACE - WARN) * MatchState.hurry:
+	if not _warned and _age >= (GRACE - WARN) * state.hurry:
 		_warned = true
 		var world := get_parent() as World
 		if world != null and world.hud != null:
@@ -49,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	if closed() <= 0.0:
 		return
 	if int(_age) % 5 == 0 and absf(_age - roundf(_age)) < delta:
-		MatchRecorder.event("walls", {"left": int(safe_left()), "right": int(safe_right())})
+		MatchRecorder.event(self, "walls", {"left": int(safe_left()), "right": int(safe_right())})
 	queue_redraw()
 	_tick -= delta
 	if _tick > 0.0:
@@ -66,7 +69,7 @@ func harm_a_second() -> float:
 
 
 func danger_at(point: Vector2) -> bool:
-	if _age < (GRACE - WARN) * MatchState.hurry + WARN * 0.5 * MatchState.hurry:
+	if _age < (GRACE - WARN) * state.hurry + WARN * 0.5 * state.hurry:
 		return false
 	return point.x < safe_left() + MARGIN or point.x > safe_right() - MARGIN
 
@@ -102,8 +105,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var top := -4000.0
 	var tall := 12000.0
-	var left_edge := ArenaGen.left_edge() - 400.0
-	var right_edge := ArenaGen.right_edge() + 400.0
+	var left_edge := ArenaGen.of(self).left_edge() - 400.0
+	var right_edge := ArenaGen.of(self).right_edge() + 400.0
 	var pall := Color(0.03, 0.01, 0.02, 0.55)  # smoke dark enough to read as the place no one should be
 	draw_rect(Rect2(left_edge, top, safe_left() - left_edge, tall), pall)
 	draw_rect(Rect2(safe_right(), top, right_edge - safe_right(), tall), pall)

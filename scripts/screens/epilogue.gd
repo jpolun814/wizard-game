@@ -22,11 +22,9 @@ const HAMMER_STRUCK := 2.4  # turned so the handle lies level, running out to th
 const HAMMER_RAISED := HAMMER_STRUCK - 0.6  # and turned back to lift the head
 const END := 11.5  # seconds
 
-static var winner_look := "wizard"  # set before the scene loads: which wizard won
-static var winner_palette := 0  # and the colors they wore
 
 var look := ""  # who won; if it is not set, whoever World left in winner_look
-var palette := -1  # in what colors; if it is not set, what World left in winner_palette
+var palette := -1  # in what colors; if it is not set, what World left in the match's winner_palette
 var plaque: Node2D  # the second plaque, once it is up
 var _lectern: Lectern
 var _winner: Node2D
@@ -44,9 +42,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	if look == "":
-		look = winner_look
+		look = host.state.winner_look
 	if palette < 0:
-		palette = winner_palette
+		palette = host.state.winner_palette
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	Hall.build(self, rng)
@@ -215,5 +213,5 @@ func _lift_the_hammer() -> void:
 
 ## Back in the waiting room a new match is dealt its own seed.
 func _go_on() -> void:
-	World.next_seed = -1
+	host.state.next_seed = -1
 	super._go_on()

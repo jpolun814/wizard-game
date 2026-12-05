@@ -156,11 +156,11 @@ func _draw_hall() -> void:
 	var first_column := 1 << 30
 	var last_column := -1
 	var ground_row := -1  # the row under the castle's ground floor, which keeps its edge
-	for tiles: Rect2i in ArenaGen.castle_hall:
+	for tiles: Rect2i in ArenaGen.of(self).castle_hall:
 		first_column = mini(first_column, tiles.position.x)
 		last_column = maxi(last_column, tiles.position.x)
 		ground_row = maxi(ground_row, tiles.end.y)
-	for tiles: Rect2i in ArenaGen.castle_hall:
+	for tiles: Rect2i in ArenaGen.of(self).castle_hall:
 		if chunk >= 0 and tiles.position.x / Terrain.HALL_CHUNK != chunk:
 			continue
 		var rect := Rect2(Vector2(tiles.position) * t, Vector2(tiles.size) * t + Vector2(0.0, 1.0))

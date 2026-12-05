@@ -1,6 +1,9 @@
 class_name ArenaGen
 extends RefCounted
 
+## What one world's ground is made of and how big it is: held by the scene that builds it (`gen` on an Arena), and given to whatever draws or
+## measures it, so two scenes never share a width or a hall.
+
 ## Builds a random arena out of chunks. The ground is not flat: each chunk has a shape of its own (a hill, a dip,
 ## a slope up or down, a step or a plateau), and the chunk's platforms, pillars and mounds stand on that ground,
 ## so they keep their place above it. Neighboring columns never differ by more than one tile, so every slope is a
@@ -11,8 +14,8 @@ const CHUNK_WIDTH := 6
 const CHUNK_COUNT := 12  # the map is this many chunks wide
 const FIRST_COL := -36   # first floor column, so the map is centerd on column 0
 const LEFT_WALL := FIRST_COL - 1
-static var chunk_count := CHUNK_COUNT   # the tutorial room is wider than the others
-static var right_wall := FIRST_COL + CHUNK_WIDTH * CHUNK_COUNT
+var chunk_count := CHUNK_COUNT   # the tutorial room is wider than the others
+var right_wall := FIRST_COL + CHUNK_WIDTH * CHUNK_COUNT
 const GROUND_ROW := 6    # the flat ground line; the terrain moves up and down from here
 const GROUND_Y := GROUND_ROW * TILE  # where the ground sits on a flat stretch
 const DEPTH := 12        # rows of ground below the surface: deep enough to fill the view on a tall window too
@@ -32,20 +35,26 @@ const CHUNKS := [
 ]
 ## The ground is a few long, smooth waves: big hills several tiles high, and slopes gentle enough to walk. Heights are
 ## in rows relative to the flat line (negative is higher). Their steepest slope is well under 45 degrees.
-static var column_heights := PackedFloat32Array()  # the ground's height in each map column, set by build()
+var column_heights := PackedFloat32Array()  # the ground's height in each map column, set by build()
 ## The size in tiles of a generated world, or zero for the arena and the waiting room. A world has no flat ground line:
 ## its tiles start at (0, 0) and its edges are its own.
-static var world_size := Vector2i.ZERO
+var world_size := Vector2i.ZERO
 ## A world's sky: the first column of the surface and the row where its ground starts in each column, so the sky is drawn
 ## over the air above the ground only.
-static var sky_xl := 0
-static var castle_hall: Array = []  # the rooms inside the castle, as rectangles of tiles
-static var sky_floor := PackedInt32Array()
-static var air_rows := Vector2i.ZERO  # the sky world (chapter 19): the first and last row of the air a wizard flies in, or zero where the world has ground
-static var biome_spans: Array = []  # a world's biomes, left to right: {"a", "b": first and last column, "tiles": the tile set of its ground}
+var sky_xl := 0
+var castle_hall: Array = []  # the rooms inside the castle, as rectangles of tiles
+var sky_floor := PackedInt32Array()
+var air_rows := Vector2i.ZERO  # the sky world (chapter 19): the first and last row of the air a wizard flies in, or zero where the world has ground
+var biome_spans: Array = []  # a world's biomes, left to right: {"a", "b": first and last column, "tiles": the tile set of its ground}
+
+## The shape of the world the node stands in (the scene's own), or, for a node that stands in none, a blank one.
+static func of(node: Node) -> ArenaGen:
+	var arena := Arena.of(node)
+	return arena.gen if arena != null else ArenaGen.new()
+
 
 ## The name of the biome a world position is in ("portals" before a world has been built: the waiting room, whose trees take the portal fields' colors).
-static func biome_name_at(x: float) -> String:
+func biome_name_at(x: float) -> String:
 	var column := floori(x / 32.0)
 	for span: Dictionary in biome_spans:
 		if column >= span["a"] and column <= span["b"] and span.has("name"):
@@ -65,7 +74,7 @@ const BIOMES := {
 
 ## Returns the arena's tiles as {Vector2i cell: material}. Pass a seeded rng for a repeatable arena. Pass heights (one per
 ## map column, in rows from the flat line) to shape the ground yourself, as the waiting room does.
-static func build(rng: RandomNumberGenerator, heights := PackedFloat32Array()) -> Dictionary:
+func build(rng: RandomNumberGenerator, heights := PackedFloat32Array()) -> Dictionary:
 	var cells := {}
 	world_size = Vector2i.ZERO
 	sky_floor = PackedInt32Array()
@@ -96,7 +105,7 @@ static func build(rng: RandomNumberGenerator, heights := PackedFloat32Array()) -
 
 ## The ground's height in each map column, in rows from the flat line. Long waves make the hills; the ground is flat at
 ## both ends, so the spawn and the portal stand on level ground.
-static func _ground_heights(rng: RandomNumberGenerator) -> PackedFloat32Array:
+func _ground_heights(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var phase_a := rng.randf() * TAU
 	var phase_b := rng.randf() * TAU
 	var phase_c := rng.randf() * TAU
@@ -113,7 +122,7 @@ static func _ground_heights(rng: RandomNumberGenerator) -> PackedFloat32Array:
 
 
 ## The row of the ground's top in a map column, rounded to whole tiles.
-static func _top_of(col: int) -> int:
+func _top_of(col: int) -> int:
 	return roundi(GROUND_ROW + column_heights[col - FIRST_COL])
 
 
@@ -136,13 +145,13 @@ static func column_x(col: int) -> float:
 
 
 ## The left and right edges of the walkable map, in world pixels.
-static func left_edge() -> float:
+func left_edge() -> float:
 	if world_size.x > 0:
 		return 2 * TILE
 	return (LEFT_WALL + 1) * TILE
 
 
-static func right_edge() -> float:
+func right_edge() -> float:
 	if world_size.x > 0:
 		return (world_size.x - 2) * TILE
 	return right_wall * TILE

@@ -8,42 +8,44 @@ extends Check
 var _world: World
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
-	MatchState.hurry = 1.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 11
+	_host.state.hurry = 1.0
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 11
 	await get_tree().process_frame
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
-	while not (get_tree().current_scene is World and get_tree().current_scene.nav != null):
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
+	while not (_host.current is World and _host.current.nav != null):
 		await get_tree().process_frame
-	_world = get_tree().current_scene
+	_world = _host.current
 	await get_tree().process_frame
 	var player := _world.player
 	player.ledger.learn_all()
 	await get_tree().create_timer(5.0).timeout
-	_verdict(MatchStats.seconds > 4.0, "the clock runs (%.1f s)" % MatchStats.seconds)
-	_verdict(MatchStats.series.size() >= 2, "a point is added to the charts now and then (%d)" % MatchStats.series.size())
-	_verdict(MatchStats.pages_known() > SpellData.SPELLS.size(), "spells and incantations are both counted as learned (%d)" % MatchStats.pages_known())
+	_verdict(_world.state.stats.seconds > 4.0, "the clock runs (%.1f s)" % _world.state.stats.seconds)
+	_verdict(_world.state.stats.series.size() >= 2, "a point is added to the charts now and then (%d)" % _world.state.stats.series.size())
+	_verdict(_world.state.stats.pages_known() > SpellData.SPELLS.size(), "spells and incantations are both counted as learned (%d)" % _world.state.stats.pages_known())
 	# A spell cast, a stroke that matched nothing, a blow dealt to a rival and a blow taken.
 	_world.casting.by("Ignite", "directional", player.center(), 0.0, {"length": 90.0, "accuracy": 0.9}, player)
-	_verdict(MatchStats.casts == 1 and MatchStats.cast_by_spell.get("Ignite", 0) == 1, "a cast is counted by spell (%d)" % MatchStats.casts)
-	MatchStats.miss()
-	_verdict(MatchStats.misses == 1, "a miss is counted")
+	_verdict(_world.state.stats.casts == 1 and _world.state.stats.cast_by_spell.get("Ignite", 0) == 1, "a cast is counted by spell (%d)" % _world.state.stats.casts)
+	_world.state.stats.miss()
+	_verdict(_world.state.stats.misses == 1, "a miss is counted")
 	var rival: Wizard = _world.living()[0]
-	var before := MatchStats.dealt
+	var before := _world.state.stats.dealt
 	SpellTargets.hurt(rival, 10.0, "Fire", false, false, player)
-	_verdict(MatchStats.dealt > before, "a blow dealt to a rival is counted (%.0f)" % (MatchStats.dealt - before))
-	var taken := MatchStats.taken
+	_verdict(_world.state.stats.dealt > before, "a blow dealt to a rival is counted (%.0f)" % (_world.state.stats.dealt - before))
+	var taken := _world.state.stats.taken
 	SpellTargets.hurt(player, 7.0, "Fire", false, false, rival)
-	_verdict(MatchStats.taken > taken, "a blow taken is counted (%.0f)" % (MatchStats.taken - taken))
+	_verdict(_world.state.stats.taken > taken, "a blow taken is counted (%.0f)" % (_world.state.stats.taken - taken))
 	await get_tree().create_timer(1.5).timeout  # (a wizard just struck cannot be struck again at once)
-	var kills := MatchStats.kills
+	var kills := _world.state.stats.kills
 	SpellTargets.hurt(rival, 100000.0, "Fire", false, false, player)
 	await get_tree().create_timer(0.5).timeout
-	_verdict(MatchStats.kills == kills + 1, "a felled rival is counted as a kill (%d)" % MatchStats.kills)
+	_verdict(_world.state.stats.kills == kills + 1, "a felled rival is counted as a kill (%d)" % _world.state.stats.kills)
 	await get_tree().create_timer(2.5).timeout
 	_verdict(not _world.hud.get_node("StatsButton").visible, "no stats can be asked for while the match goes on")
 	# The fall.

@@ -7,6 +7,8 @@ extends Control
 ## sign with the left mouse button held. (Clicking an inscription, or the keyboard, chooses it too.) A choice that leads on turns the page.
 
 const WAITING_ROOM := "res://scenes/lab.tscn"
+
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 const TUTORIAL := "res://scenes/tutorial.tscn"
 const DUEL := "res://scenes/duel.tscn"
 const LIBRARY := "res://scenes/library.tscn"
@@ -91,16 +93,16 @@ func _ready() -> void:
 	_join.pressed.connect(_on_join)
 	_tutorial.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
-		get_tree().change_scene_to_file(TUTORIAL))
+		host.go(TUTORIAL))
 	_duel.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
-		Duel.wins = 0
-		Duel.losses = 0
-		Duel.round_number = 0
-		get_tree().change_scene_to_file(DUEL))
+		host.state.duel_wins = 0
+		host.state.duel_losses = 0
+		host.state.duel_round = 0
+		host.go(DUEL))
 	_library.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
-		get_tree().change_scene_to_file(LIBRARY))
+		host.go(LIBRARY))
 	_options.pressed.connect(_open_settings)
 	$Box/Main/Quit.pressed.connect(func() -> void: get_tree().quit())
 	_single_player.pressed.connect(_show_page.bind(_single, _alone, true))
@@ -424,7 +426,7 @@ func _open_settings() -> void:
 
 func _on_alone() -> void:
 	Sfx.cue("menu", "click")
-	get_tree().change_scene_to_file(WAITING_ROOM)
+	host.go(WAITING_ROOM)
 
 
 func _on_host() -> void:
@@ -432,7 +434,7 @@ func _on_host() -> void:
 	if Net.host() != OK:
 		_status.text = "Another copy of the game is already hosting. Close it and try again."  # the port is taken
 		return
-	get_tree().change_scene_to_file(WAITING_ROOM)
+	host.go(WAITING_ROOM)
 
 
 func _on_join() -> void:
@@ -463,7 +465,7 @@ func _set_waiting(waiting: bool) -> void:
 ## The host has given this machine a seat: into the waiting room. (Hosting goes there from _on_host: the roster it makes is not an answer.)
 func _on_roster_changed() -> void:
 	if Net.online() and not Net.is_host() and Net.seat_of(Net.my_id()) >= 0:
-		get_tree().change_scene_to_file(WAITING_ROOM)
+		host.go(WAITING_ROOM)
 
 
 func _on_disconnected(reason: String) -> void:

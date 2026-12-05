@@ -34,29 +34,31 @@ var _done := false
 var _closed := false         # this world's numbers have been written down
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seed="):
 			_seed = int(argument.trim_prefix("seed="))
 	Dice.reset(_seed)
-	MatchState.hurry = 1.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = _seed
+	_host.state.hurry = 1.0
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = _seed
 	call_deferred("_start")
 
 
 func _start() -> void:
 	reparent(get_tree().root)  # this node outlives the scenes that come and go
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
 
 
 func _process(delta: float) -> void:
 	if _done:
 		return
 	_clock += delta
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	if scene is World and scene != _world and scene.player != null and scene.ledgers.size() > 0 and scene.nav != null:
 		_arrived(scene)
 	if _world == null or not is_instance_valid(_world):
@@ -89,7 +91,7 @@ func _arrived(world: World) -> void:
 		if wizard == world.player:
 			continue
 		wizard.died.connect(_fell.bind(wizard))
-	_world_rows.append({"pages_start": get_tree().get_nodes_in_group("pages").size(), "biome": MatchState.biome_of(MatchState.stage)})
+	_world_rows.append({"pages_start": get_tree().get_nodes_in_group("pages").size(), "biome": _host.state.biome_of(_host.state.stage)})
 
 
 func _fell(wizard: Wizard) -> void:

@@ -34,6 +34,8 @@ func _ready() -> void:
 	GameSettings.set_value("look", "")
 
 	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+
+	lab.state = state
 	add_child(lab)
 	for k in 10:
 		await get_tree().process_frame

@@ -20,6 +20,9 @@ var _on_ledges := 0  # moves that ended on a tree's ledge, over where they were 
 var _kinds := {}  # kind of move -> {"tried", "worked", "failed": [text]}
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
@@ -31,8 +34,9 @@ func _ready() -> void:
 		elif arg.begins_with("look="):
 			look = arg.substr(5)
 	Dice.reset(seed_value)
-	World.next_seed = seed_value
+	state.next_seed = seed_value
 	_world = load("res://scenes/world.tscn").instantiate()
+	_world.state = state
 	add_child(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame

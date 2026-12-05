@@ -8,8 +8,11 @@ extends Node
 var _failures := 0
 
 
+var state := MatchState.new()
+
+
 func _ready() -> void:
-	Decoy._hints_given = 0
+	state.decoy_hints = 0
 	var stranger := _decoy(false)
 	var mine := _decoy(true)
 	for k in 6:
@@ -36,6 +39,7 @@ func _ready() -> void:
 func _decoy(owned: bool) -> Decoy:
 	var decoy := Decoy.new()
 	decoy.mine = owned
+	decoy.state = state
 	add_child(decoy)
 	return decoy
 

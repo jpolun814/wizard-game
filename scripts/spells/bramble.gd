@@ -34,7 +34,7 @@ func _ready() -> void:
 		while x <= span.end.x:
 			_surface.append(_ground_at(Vector2(x, span.get_center().y)))
 			x += SPACING
-	var rng := Dice.branch()
+	var rng := Dice.at(self).branch()
 	for i in _surface.size():
 		var foot := _surface[i]
 		var sprite := Sprite2D.new()
@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 				if not _footfall(body):
 					continue
 				if body.is_in_group("wizards"):
-					MatchStats.strike(self)
+					MatchStats.of(self).strike(self)
 					body.take_damage(DAMAGE, false, false, null, self)  # every footfall counts: the wizard's pause after a hit would let some through
 				else:
 					SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)

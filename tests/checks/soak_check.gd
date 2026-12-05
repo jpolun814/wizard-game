@@ -42,14 +42,15 @@ func _soak(biome: String) -> void:
 		_scene.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
-	MatchState.first_biome = biome
-	MatchState.stage = 0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = WORLD_SEEDS[biome]
-	MatchState.hurry = 100.0
+	state.first_biome = biome
+	state.stage = 0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = WORLD_SEEDS[biome]
+	state.hurry = 100.0
 	Dice.reset(WORLD_SEEDS[biome])
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	_scene = world
 	add_child(world)
 	for k in 60:

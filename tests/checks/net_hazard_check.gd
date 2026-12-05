@@ -5,14 +5,15 @@ extends Node
 ##
 ##     godot --headless --path . tests/checks/net_hazard_check.tscn -- role=host seed=1  (in the background)
 ##     godot --headless --path . tests/checks/net_hazard_check.tscn -- role=client seed=2
-## seed=2 is a graveyard first, seed=5 the ashlands (the order of biomes follows the seed: `MatchState.biome_of(0)`). Run in real time (no --fixed-fps).
+## seed=2 is a graveyard first, seed=5 the ashlands (the order of biomes follows the seed: `host.state.biome_of(0)`). Run in real time (no --fixed-fps).
 
 
 func _ready() -> void:
+	var driver := Driver.new()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.get_slice("=", 1))
-	NetDriver.start(self, Driver.new())
+			driver.host.state.next_seed = int(arg.get_slice("=", 1))
+	NetDriver.start(self, driver)
 
 
 class Driver extends NetDriver:
@@ -23,7 +24,7 @@ class Driver extends NetDriver:
 		var room: Node = await _into_the_room(2)
 		await _seconds(1.0)
 		var world: Node = await _into_the_world(room, 1)
-		MatchState.hurry = 100.0  # no collapse while we watch
+		host.state.hurry = 100.0  # no collapse while we watch
 		print("%s: world seed %d, biome %s" % [role, world.seed_value, world.graph.surface["biomes"][0]["name"]])
 		for second in 40:
 			await _seconds(1.0)

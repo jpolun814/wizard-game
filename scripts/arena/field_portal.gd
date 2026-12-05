@@ -38,7 +38,7 @@ func _ready() -> void:
 
 ## It opens from nothing, unless it was already open when this machine first saw it.
 func open() -> void:
-	MatchRecorder.event("portal", {"x": int(global_position.x), "y": int(global_position.y)})
+	MatchRecorder.event(self, "portal", {"x": int(global_position.x), "y": int(global_position.y)})
 	_ring.play("appearing" if age < 0.5 else "open")
 	if age < 0.5:
 		_sound_of_opening()

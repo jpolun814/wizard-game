@@ -200,7 +200,7 @@ func keep_clear(crowd_x: float) -> float:
 	if dir == 0.0:
 		dir = 1.0
 	var x: float = wizard.global_position.x
-	if (dir < 0.0 and x < ArenaGen.left_edge() + 80.0) or (dir > 0.0 and x > ArenaGen.right_edge() - 80.0):
+	if (dir < 0.0 and x < ArenaGen.of(wizard).left_edge() + 80.0) or (dir > 0.0 and x > ArenaGen.of(wizard).right_edge() - 80.0):
 		return 0.0
 	if bad_drop(dir * 50.0) or brain.danger.in_danger(wizard.global_position + Vector2(dir * 34.0, -10.0)):
 		return 0.0
@@ -251,7 +251,7 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 	var backing := dir != 0.0 and dir == -toward
 	# Never back into the edge of the map; it would rather stand its ground there.
 	var x: float = wizard.global_position.x
-	if (dir < 0.0 and x < ArenaGen.left_edge() + 60.0) or (dir > 0.0 and x > ArenaGen.right_edge() - 60.0):
+	if (dir < 0.0 and x < ArenaGen.of(wizard).left_edge() + 60.0) or (dir > 0.0 and x > ArenaGen.of(wizard).right_edge() - 60.0):
 		dir = 0.0
 	# A wall too tall to jump, or a drop, lies between it and the rival: it thinks of a way to them by its spells, and neither hops at the one nor stands at the other.
 	if not WasBrainProfile.off("movement") and wizard.is_on_floor() and cut_off(toward, to_player):
@@ -455,7 +455,7 @@ func blink_away(foe: Wizard, spell_name := "") -> void:
 	var away := -signf(brain.sight.seen_feet(foe).x - wizard.global_position.x)
 	if away == 0.0:
 		away = 1.0
-	var room := (ArenaGen.right_edge() - wizard.global_position.x) if away > 0.0 else (wizard.global_position.x - ArenaGen.left_edge())
+	var room := (ArenaGen.of(wizard).right_edge() - wizard.global_position.x) if away > 0.0 else (wizard.global_position.x - ArenaGen.of(wizard).left_edge())
 	if room < 120.0:
 		away = -away  # cornered: go past the player instead
 	var start: Vector2 = wizard.center()
@@ -624,7 +624,7 @@ func chase_is_over() -> bool:
 ## Whether the way is shut just to a side (-1 or 1): a face too tall to jump, or the world's edge.
 func shut_behind(side: float) -> bool:
 	var x: float = wizard.global_position.x
-	if (side < 0.0 and x < ArenaGen.left_edge() + 60.0) or (side > 0.0 and x > ArenaGen.right_edge() - 60.0):
+	if (side < 0.0 and x < ArenaGen.of(wizard).left_edge() + 60.0) or (side > 0.0 and x > ArenaGen.of(wizard).right_edge() - 60.0):
 		return true
 	var space := wizard.get_world_2d().direct_space_state
 	for high: float in SHUT_HIGHS:

@@ -28,7 +28,7 @@ func _ready() -> void:
 	click.pressed = false
 	Input.parse_input_event(click)
 	await _shot("clicked", out)
-	print("width ", ArenaGen.right_wall, " ", ArenaGen.chunk_count)
+	print("width ", lab.gen.right_wall, " ", lab.gen.chunk_count)
 	var pond: Node2D = lab.get_tree().get_nodes_in_group("ponds")[0] if lab.get_tree().get_nodes_in_group("ponds").size() > 0 else null
 	lab.player.global_position = Vector2(ArenaGen.column_x(Lab.POND.x + Lab.SHIFT) - 150.0, ArenaGen.GROUND_Y - 120.0)
 	await _shot("pond", out)

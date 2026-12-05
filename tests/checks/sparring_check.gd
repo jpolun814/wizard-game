@@ -7,13 +7,17 @@ extends Check
 ## It prints PASS or FAIL for each check and exits with code 1 if any failed.
 
 
+var _host := MatchHost.new()
+
+
 func _ready() -> void:
 	GameSettings.path = "user://sparring_check_options.cfg"  # (a test keeps its own settings, never the player's)
 	GameSettings.values = GameSettings.DEFAULTS.duplicate()
 	Library.use_file("user://sparring_check.json")
 	Library.clear()
-	BrainLevel.match_level = 0
+	state.level = 0
 	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+	lab.state = state
 	add_child(lab)
 	for k in 30:
 		await get_tree().physics_frame
@@ -45,6 +49,7 @@ func _ready() -> void:
 	lab.queue_free()
 	await get_tree().process_frame
 	var again: Lab = load("res://scenes/lab.tscn").instantiate()
+	again.state = state
 	add_child(again)
 	for k in 30:
 		await get_tree().physics_frame
@@ -52,8 +57,10 @@ func _ready() -> void:
 	again.queue_free()
 	await get_tree().process_frame
 	# The sparring room: a partner at that level, the portal back, and a fall brings the person back beside the portal.
-	Sparring.level = 5
+	state.sparring_level = 5
 	var room: Sparring = load("res://scenes/sparring.tscn").instantiate()
+	room.state = state
+	room.host = _host  # (the way out asks it to show the waiting room; the check ends before it does)
 	add_child(room)
 	for k in 30:
 		await get_tree().physics_frame

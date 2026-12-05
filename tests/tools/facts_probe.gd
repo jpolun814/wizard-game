@@ -11,6 +11,9 @@ class QuietBrain extends WizardBrain:
 		wizard.walk(0.0)
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var asked := {"book": "", "dark": "0", "gap": "220", "seconds": "60", "dice": "0", "cost": "", "lasts": ""}
 	for arg in OS.get_cmdline_user_args():
@@ -24,13 +27,14 @@ func _ready() -> void:
 		helps["light"] = lasting[spell_name]
 		SpellData.SPELLS[spell_name].helps = helps
 
-	MatchState.hurry = 100.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
+	state.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
 	Dice.reset(int(asked["dice"]) + 77)
 	var tree := get_tree()
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await tree.process_frame
 	await tree.process_frame

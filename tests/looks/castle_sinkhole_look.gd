@@ -20,6 +20,9 @@ var last_column := 30
 var last_row := 11
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var out := ""
 	for argument in OS.get_cmdline_user_args():
@@ -28,11 +31,12 @@ func _ready() -> void:
 		if argument.begins_with("random="):
 			randoms = int(argument.trim_prefix("random="))
 	DirAccess.make_dir_recursive_absolute(out)
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 9
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 9
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame

@@ -13,16 +13,20 @@ var _rng := RandomNumberGenerator.new()
 var _spores: Array[SporePuff] = []
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	_rng.seed = 2026
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seed="):
-			World.next_seed = int(arg.split("=")[1])
+			state.next_seed = int(arg.split("=")[1])
 		if arg.begins_with("biome="):
-			MatchState.first_biome = arg.split("=")[1]
+			state.first_biome = arg.split("=")[1]
 	_arena = load("res://scenes/world.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
-	print("spore probe built, biome %s" % MatchState.plan()["biome"])
+	print("spore probe built, biome %s" % state.plan()["biome"])
 
 
 func _process(delta: float) -> void:
@@ -31,6 +35,7 @@ func _process(delta: float) -> void:
 		return
 	if _casts < 40 and _t >= 1.5 + 0.25 * _casts:
 		var spores := SporePuff.new()
+		spores.dice = _arena.state.dice.branch()
 		spores.caster = _arena.player
 		spores.aim = _rng.randf_range(-PI, PI)
 		spores.spread = _rng.randf_range(0.45, 1.3)

@@ -29,6 +29,7 @@ func _ready() -> void:
 	hex.queue_free()
 	for fights in [true, false]:
 		var spell := FightOrFlight.new()
+		spell.dice = lab.state.dice.branch()
 		spell.target = player
 		lab.add_child(spell)
 		spell.fights = fights

@@ -62,6 +62,7 @@ func _barrier(c: SpellCast) -> void:
 ## The fire pours out of the caster, toward the cone's open end.
 func _fire_breath(c: SpellCast) -> void:
 	var breath := FireBreath.new()
+	breath.dice = _arena.state.dice.branch()
 	breath.caster = c.caster
 	breath.aim = c.aim
 	breath.spread = c.info.get("spread", 0.8)
@@ -72,6 +73,7 @@ func _fire_breath(c: SpellCast) -> void:
 ## The spores pour out of the caster, toward the cone's open end, like Fire Breath.
 func _spore_puff(c: SpellCast) -> void:
 	var spores := SporePuff.new()
+	spores.dice = _arena.state.dice.branch()
 	spores.caster = c.caster
 	spores.aim = c.aim
 	spores.spread = c.info.get("spread", 0.8)
@@ -82,6 +84,7 @@ func _spore_puff(c: SpellCast) -> void:
 ## The water pours out of the caster, toward the cone's open end.
 func _water_jet(c: SpellCast) -> void:
 	var jet := WaterJet.new()
+	jet.dice = _arena.state.dice.branch()
 	jet.caster = c.caster
 	jet.aim = c.aim
 	jet.spread = c.info.get("spread", 0.5)
@@ -99,6 +102,7 @@ func _flare(c: SpellCast) -> void:
 ## The lights dance round the caster and keep to them.
 func _dancing_lights(c: SpellCast) -> void:
 	var lights := DancingLights.new()
+	lights.dice = _arena.state.dice.branch()
 	lights.caster = c.caster
 	c.add(lights)
 
@@ -211,7 +215,7 @@ func _shadow_step(c: SpellCast) -> void:
 	var hit := _arena.get_world_2d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		end = hit["position"] + Vector2(0, 20) - dir * 16.0
-	end.x = clampf(end.x, ArenaGen.left_edge() + 14.0, ArenaGen.right_edge() - 14.0)
+	end.x = clampf(end.x, _arena.gen.left_edge() + 14.0, _arena.gen.right_edge() - 14.0)
 	end = _out_of_rock(start, end)
 	for body in SpellTargets.all(_arena.get_tree()):
 		if body == caster:

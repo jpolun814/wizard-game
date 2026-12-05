@@ -66,6 +66,7 @@ func _fight_or_flight(c: SpellCast) -> void:
 		_say_no_one(c, Color("#ff9a9a"))
 		return
 	var stir := FightOrFlight.new()
+	stir.dice = _arena.state.dice.branch()
 	stir.target = stirred
 	stir.caster = c.caster
 	c.add(stir)

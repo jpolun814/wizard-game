@@ -37,8 +37,9 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png(out + "/2c_arrow.png")
 	lab.queue_free()
 	await get_tree().process_frame
-	Sparring.level = 5
 	var room: Sparring = load("res://scenes/sparring.tscn").instantiate()
+	room.state = MatchState.new()
+	room.state.sparring_level = 5
 	add_child(room)
 	for k in 60:
 		await get_tree().process_frame

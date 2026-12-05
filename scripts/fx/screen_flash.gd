@@ -31,7 +31,7 @@ static func strike(tree: SceneTree, at: Vector2, strength := 0.55) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var near := 1.0 - clampf(player.global_position.distance_to(at) / REACH, 0.0, 1.0)
-	if near <= 0.0 or tree.current_scene == null:
+	if near <= 0.0 or MatchHost.shown(tree) == null:
 		return
 	var flash := ScreenFlash.new()
 	flash.layer = 40  # over the world, under the interface
@@ -42,7 +42,7 @@ static func strike(tree: SceneTree, at: Vector2, strength := 0.55) -> void:
 	flash.add_child(sheet)
 	flash._sheet = sheet
 	flash.add_to_group("screen_flashes")
-	tree.current_scene.add_child(flash)
+	MatchHost.shown(tree).add_child(flash)
 	var peak := strength * near
 	var tween := flash.create_tween()
 	tween.tween_property(flash, "glare", peak, 0.02)

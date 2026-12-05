@@ -3,6 +3,9 @@ extends Node
 ## Tide Surf on a hill, once each way. `WORLD_SEED=4 ... -- out=DIR` (needs a window).
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var out := ""
 	for arg in OS.get_cmdline_user_args():
@@ -10,10 +13,11 @@ func _ready() -> void:
 			out = arg.substr(4)
 	var in_world := OS.get_cmdline_user_args().has("world")
 	if in_world:
-		World.random_start = false
-		World.arrive_by_portal = false
-		World.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 4
+		state.random_start = false
+		state.arrive_by_portal = false
+		state.next_seed = int(OS.get_environment("WORLD_SEED")) if OS.get_environment("WORLD_SEED") != "" else 4
 	var arena: Node = load("res://scenes/world.tscn" if in_world else "res://scenes/lab.tscn").instantiate()
+	arena.state = state
 	add_child(arena)
 	for k in 40:
 		await get_tree().process_frame

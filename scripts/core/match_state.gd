@@ -1,7 +1,7 @@
 class_name MatchState
 extends RefCounted
 
-## What carries from one world of a match to the next. The portal is growing unstable: after a few minutes it collapses, and the wizards
+## What carries from one world of a match to the next (an object the match's host holds, and each world is given: see MatchHost). The portal is growing unstable: after a few minutes it collapses, and the wizards
 ## who are left are thrown into a new world, smaller than the last; the last is a small open one with nowhere to hide. The pages no one
 ## has found lie on in the new world; each wizard keeps their own pages and what is left of their stamina.
 
@@ -24,16 +24,40 @@ const HEIGHT := 380  # every world is this deep, in tiles
 const MIN_TEST_WIDTH := 160  # the narrowest world a smaller test match is made
 const WARNING := 18.0 # seconds of shaking and a warning before a world collapses
 
-static var hurry := _hurry_asked()  # a test shortens the time in a world by this much (a program of its own, like a dedicated server, is told so by WIZARD_HURRY)
-static var stage := 0
-static var width_scale := 1.0  # a test of the AI plays its matches in smaller worlds by this much (tools/ai_ladder.py: four wizards in half the room), never under MIN_TEST_WIDTH
-static var seed_base := 0
-static var first_biome := ""  # for a test: the next match to begin begins in this biome, whatever its seed would deal
-static var forced_biome := ""  # the F1 panel's choice of biome for the world being built, whatever the seed would deal (empty: the seed's own)
-static var pending := false  # the next world to load carries a match on, rather than starting one
-static var ledgers: Array[Ledger] = []  # the pages each wizard holds, the player's first
-static var snails: Array[Dictionary] = []  # the snails crawling after someone, to arrive in the middle of the next world (see InvincibleSnail)
-static var vitals: Array[Dictionary] = []  # each wizard's, in the same order: {"alive", "max", "stamina"}
+var hurry := _hurry_asked()  # a test shortens the time in a world by this much (a program of its own, like a dedicated server, is told so by WIZARD_HURRY)
+var stage := 0
+var width_scale := 1.0  # a test of the AI plays its matches in smaller worlds by this much (tools/ai_ladder.py: four wizards in half the room), never under MIN_TEST_WIDTH
+var seed_base := 0
+var first_biome := ""  # for a test: the next match to begin begins in this biome, whatever its seed would deal
+var forced_biome := ""  # the F1 panel's choice of biome for the world being built, whatever the seed would deal (empty: the seed's own)
+var pending := false  # the next world to load carries a match on, rather than starting one
+var ledgers: Array[Ledger] = []  # the pages each wizard holds, the player's first
+var snails: Array[Dictionary] = []  # the snails crawling after someone, to arrive in the middle of the next world (see InvincibleSnail)
+var level := 0  # the level of the wizards in the match about to begin, set by the waiting room's wall (or, in a network match, from the players' ratings); 0 until something sets it
+var sparring_level := 0  # the level the sparring partner plays at, set by the waiting room before the room is entered (0: the lowest)
+var duel_wins := 0
+var duel_losses := 0
+var duel_round := 0
+var decoy_hints := 0  # how many times the person has been told to move a decoy with the arrow keys
+var next_seed := -1  # the seed the next world is built from (the waiting room's portal sets it before the world loads; -1: a random one)
+var random_start := true  # the player starts at any one of the starting places; the showcase and tests turn this off to see the same place each time
+var arrive_by_portal := true  # the first world is entered by falling out of a portal; tests that need the wizards standing on their places turn this off
+var plain_room := false  # the waiting room is the old one, with the dummies and without the sparring court (the showcase scenarios try spells on the dummies at fixed places)
+var quiet_loading := false  # the portal gave way: the loading screen stays black, with no words, while the next world builds
+var winner_look := "wizard"  # set before the epilogue loads: which wizard won
+var winner_palette := 0  # and the colors they wore
+var record_stamp := ""  # the name the logs of this match share (see MatchRecorder.stem_for)
+var record_world := 0  # how many of its worlds have been given a name
+var record_recent: Array = []  # the last few records of the kinds that explain a hitch, newest last (see MatchRecorder)
+var record_counts := {}  # how many of each of those kinds have been written: the performance log reads what happened in a window
+var dice := Dice.new()  # the chance of this match: its seed, and the throw each cast gives (see Dice)
+var stats := MatchStats.new()  # what the person at this machine did in the match so far
+var vitals: Array[Dictionary] = []  # each wizard's, in the same order: {"alive", "max", "stamina"}
+
+
+## The level the wizards of a match play at: the one set in the waiting room, or the usual one.
+func current_level() -> int:
+	return level if level > 0 else BrainLevel.DEFAULT
 
 
 static func _hurry_asked() -> float:
@@ -42,7 +66,7 @@ static func _hurry_asked() -> float:
 
 
 ## Starts a match whose first world is built from this seed.
-static func begin(seed_value: int) -> void:
+func begin(seed_value: int) -> void:
 	stage = 0
 	seed_base = seed_value
 	pending = false
@@ -54,12 +78,17 @@ static func begin(seed_value: int) -> void:
 
 
 ## What the world being built is like: its size and time from STAGES, its biome, and whether it has halls ("caves").
-static func plan() -> Dictionary:
+func plan() -> Dictionary:
 	return plan_of(stage)
 
 
+## The kind of world being played now.
+func current_biome() -> String:
+	return biome_of(stage)
+
+
 ## The same for any stage of this match.
-static func plan_of(at: int) -> Dictionary:
+func plan_of(at: int) -> Dictionary:
 	var biome := forced_biome if forced_biome != "" and at == stage else biome_of(at)
 	var halls := SurfaceGen.has_halls(biome) and at < STAGES.size() - 1  # the last world is all open sky
 	var plan: Dictionary = STAGES[at].merged({"biome": biome, "caves": halls})
@@ -78,16 +107,21 @@ static func plan_of(at: int) -> Dictionary:
 
 ## The biome of a stage of this match: the biomes shuffled by the match's seed, so every machine in a match gets the same order and no
 ## biome comes up twice. The last world is all open sky, so it is one of the biomes that have sky and that the match has not been in.
-static func biome_of(at: int) -> String:
+func biome_of(at: int) -> String:
+	return biome_for(seed_base, at)
+
+
+## The biome of a stage of the match that a seed begins: what is worked out from the seed alone, for whoever has no match of that seed in hand.
+static func biome_for(base: int, at: int) -> String:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_base
+	rng.seed = base
 	var rest := SurfaceGen.BIOMES.duplicate()
 	for later: String in LATER_BIOMES:
 		rest.erase(later)
 	var order := _shuffled(rest, rng)
 	order.insert(rng.randi_range(0, order.size()), "portals")  # dealt in at any place, after the rest are shuffled, so the seeds that were already in use keep most of their worlds
 	var late := RandomNumberGenerator.new()  # and the ocean and the sky the same way, from a rng of their own, so the draws above (and the last world's below) are the ones they always were
-	late.seed = seed_base + 6007
+	late.seed = base + 6007
 	for later: String in LATER_BIOMES.slice(1):
 		order.insert(late.randi_range(1, order.size()), later)  # never first: a match always begins in a world that was always there, and the seeds in use keep their first world
 	if at < STAGES.size() - 1:
@@ -109,7 +143,7 @@ static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 
 
 ## How many pages each world of this match lays, in order: from its biome and width (the underground as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them by the seed.
-static func page_counts() -> Array[int]:
+func page_counts() -> Array[int]:
 	var out: Array[int] = []
 	for at in STAGES.size():
 		var biome := biome_of(at)
@@ -119,7 +153,7 @@ static func page_counts() -> Array[int]:
 
 
 ## The pages of each world of this match, and the spare ones, settled by its seed: see Pages.allotment.
-static func page_allotment(wizards: int) -> Dictionary:
+func page_allotment(wizards: int) -> Dictionary:
 	var biomes: Array = []
 	for at in STAGES.size():
 		biomes.append(biome_of(at))
@@ -127,12 +161,12 @@ static func page_allotment(wizards: int) -> Dictionary:
 
 
 ## The seed of a stage's world: the same for the same match, and not the first world's own.
-static func seed_for(at: int, count: int) -> int:
+func seed_for(at: int, count: int) -> int:
 	return (seed_base * 7919 + at * 104729 + 13) % count
 
 
 ## The collapse: the next world is the one after this, with these ledgers and vitals, built from a seed of its own. Returns that seed.
-static func advance(held: Array[Ledger], state: Array[Dictionary], count: int) -> int:
+func advance(held: Array[Ledger], state: Array[Dictionary], count: int) -> int:
 	stage += 1
 	forced_biome = ""
 	pending = true

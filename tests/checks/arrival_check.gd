@@ -6,14 +6,15 @@ extends Check
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.next_seed = 13
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.next_seed = 13
+	state.hurry = 100.0
 	var out := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			out = arg.substr(4)
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame

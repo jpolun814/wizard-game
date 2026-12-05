@@ -52,7 +52,7 @@ func _life_graveyard() -> void:
 	world.add_child(mist)
 	var bats := CritterFlock.new()
 	bats.bats = true
-	bats.span = Vector2(SurfaceGen.MARGIN * tile, (WorldGraph.size.x - SurfaceGen.MARGIN) * tile)
+	bats.span = Vector2(SurfaceGen.MARGIN * tile, (world.graph.size.x - SurfaceGen.MARGIN) * tile)
 	bats.sky = SurfaceGen.BASE_ROW * tile
 	bats.seed_value = world.seed_value + 23
 	world.add_child(bats)
@@ -266,8 +266,8 @@ func raise_the_gale() -> void:
 	world.add_child(gale)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 2713
-	var width := WorldGraph.size.x * float(World.TILE)
-	for k in WorldGraph.size.x / 45:
+	var width := world.graph.size.x * float(World.TILE)
+	for k in world.graph.size.x / 45:
 		var cloud := SnowCloud.new()
 		cloud.position = Vector2(rng.randf_range(0.0, width), (SurfaceGen.BASE_ROW - rng.randf_range(10.0, 56.0)) * float(World.TILE))
 		cloud.drift = rng.randf_range(18.0, 46.0)
@@ -282,7 +282,7 @@ func lay_sea() -> void:
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 8209
-	var whole: float = ArenaGen.world_size.x * tile
+	var whole: float = world.gen.world_size.x * tile
 	var left := 0.0
 	while left < whole:  # the sea is laid in lengths, so that only the ones in view are drawn
 		var sea := Pond.new()

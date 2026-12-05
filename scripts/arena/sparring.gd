@@ -14,8 +14,6 @@ const RESPAWN := 2.5            # seconds before a fallen partner is back in its
 const WAITING_ROOM := "res://scenes/lab.tscn"
 const SCENE := "res://scenes/sparring.tscn"
 
-## The level the partner plays at, set by the waiting room before the room is entered (0: none, the partner plays at level 1).
-static var level := 0
 
 var hold_partner := false  # the checks of the AI put the partner where a drill needs it, and the room leaves it there
 var _partner: Wizard
@@ -34,15 +32,15 @@ func _enter_tree() -> void:
 
 
 func _set_width() -> void:
-	ArenaGen.chunk_count = CHUNKS
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
+	gen.chunk_count = CHUNKS
+	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
 
 
 ## Level ground from wall to wall, with nothing in it but the ground.
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
-	heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
-	return ArenaGen.build(_rng, heights)
+	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
+	return gen.build(_rng, heights)
 
 
 func _scene_name() -> String:
@@ -76,10 +74,10 @@ func _begin_encounter(camera: Camera2D) -> void:
 
 ## The level the partner plays at: the one the waiting room set, else the lowest.
 func set_level(new_level: int) -> void:
-	level = clampi(new_level, 1, BrainLevel.LEVELS)
-	BrainLevel.match_level = level
+	state.sparring_level = clampi(new_level, 1, BrainLevel.LEVELS)
+	state.level = state.sparring_level
 	if _partner != null and is_instance_valid(_partner):
-		_partner.brain.set_level(level)
+		_partner.brain.set_level(state.sparring_level)
 
 
 func _spawn_partner() -> void:
@@ -91,7 +89,7 @@ func _spawn_partner() -> void:
 	_partner.ledger.learn_all()
 	_partner.nav = nav
 	_partner.facing = -1.0
-	_partner.brain.set_level(level if level > 0 else 1)
+	_partner.brain.set_level(state.sparring_level if state.sparring_level > 0 else 1)
 	_partner.brain.dormant = true
 	_wake_in = WAKE_AFTER
 	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE), floori(feet.y / ArenaGen.TILE) - 1))
@@ -149,4 +147,4 @@ func _on_exit_entered(_portal: FieldPortal, body: Node2D) -> void:
 	if body != player or _leaving:
 		return
 	_leaving = true
-	get_tree().call_deferred("change_scene_to_file", WAITING_ROOM)
+	host.go(WAITING_ROOM)

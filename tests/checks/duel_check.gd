@@ -6,21 +6,23 @@ extends Check
 ## It prints PASS or FAIL for each check and exits with code 1 if any failed.
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
-	Duel.wins = 0
-	Duel.losses = 0
-	Duel.round_number = 0
+	_host.state.duel_wins = 0
+	_host.state.duel_losses = 0
+	_host.state.duel_round = 0
 	DuelLog.folder = "user://duel_logs_check"
 	await get_tree().process_frame
-	get_tree().current_scene = null  # (this check stays where it is, above the room, while the room is changed under it)
-	get_tree().change_scene_to_file("res://scenes/duel.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/duel.tscn")
 	await _frames(20)
-	var duel: Duel = get_tree().current_scene
+	var duel: Duel = _host.current
 	_verdict(duel != null, "the duel room opens")
 	if duel == null:
 		get_tree().quit(1)
 		return
-	var room_width := (ArenaGen.right_wall - ArenaGen.FIRST_COL) * ArenaGen.TILE
+	var room_width := (duel.gen.right_wall - ArenaGen.FIRST_COL) * ArenaGen.TILE
 	_verdict(room_width <= 1100, "the room is about a screen wide (%d px)" % room_width)
 	var rival := duel.rival
 	_verdict(is_instance_valid(rival) and rival.brain is WizardBrain, "there is one AI wizard")
@@ -64,7 +66,7 @@ func _ready() -> void:
 	# A wizard badly wounded keeps farther off than a whole one.
 	var kept := []
 	for most: float in [Wizard.MAX_STAMINA, Wizard.MAX_STAMINA * 0.2]:
-		var middle := ArenaGen.column_x((ArenaGen.FIRST_COL + ArenaGen.right_wall) / 2) + duel.global_position.x
+		var middle := ArenaGen.column_x((ArenaGen.FIRST_COL + duel.gen.right_wall) / 2) + duel.global_position.x
 		duel.player.global_position.x = middle - 100.0
 		rival.global_position.x = middle + 100.0
 		duel.player.max_stamina = Wizard.MAX_STAMINA
@@ -82,8 +84,8 @@ func _ready() -> void:
 	rival.take_damage(100000, true, true)
 	await get_tree().create_timer(Duel.NEXT_ROUND_IN + 1.0).timeout
 	await _frames(20)
-	var again: Duel = get_tree().current_scene
-	_verdict(again != null and again != duel and Duel.round_number == 2 and Duel.wins == 1, "the AI falls, the round is won, and the next begins (round %d, wins %d)" % [Duel.round_number, Duel.wins])
+	var again: Duel = _host.current
+	_verdict(again != null and again != duel and _host.state.duel_round == 2 and _host.state.duel_wins == 1, "the AI falls, the round is won, and the next begins (round %d, wins %d)" % [_host.state.duel_round, _host.state.duel_wins])
 	if again != null:
 		JsonLog.wait()
 		var done := JsonLog.read(DuelLog.folder + "/" + newest.trim_suffix(JsonLog.PLAIN) + JsonLog.PACKED)

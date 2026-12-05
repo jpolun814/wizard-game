@@ -65,11 +65,11 @@ func receive(places: PackedVector2Array, faces: PackedFloat32Array, swings: Pack
 func raise() -> void:
 	var biome := SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"])
 	if biome == "graveyard":
-		_raise_roamers("basic", WorldGraph.size.x / DEAD_PER_COLUMNS, 4409)
+		_raise_roamers("basic", world.graph.size.x / DEAD_PER_COLUMNS, 4409)
 	elif biome == "castle":
-		_raise_roamers("giant", maxi(2, WorldGraph.size.x / GIANT_PER_COLUMNS), 6143)
-		_raise_roamers("knight", maxi(4, WorldGraph.size.x / KNIGHT_PER_COLUMNS), 7919)
-		_raise_upper_knights(maxi(2, WorldGraph.size.x / UPPER_KNIGHT_PER_COLUMNS), 7933)
+		_raise_roamers("giant", maxi(2, world.graph.size.x / GIANT_PER_COLUMNS), 6143)
+		_raise_roamers("knight", maxi(4, world.graph.size.x / KNIGHT_PER_COLUMNS), 7919)
+		_raise_upper_knights(maxi(2, world.graph.size.x / UPPER_KNIGHT_PER_COLUMNS), 7933)
 
 
 ## Knights on guard on the upper floors of the castles, each a few columns from a spot where a page may lie (one of Pages.CASTLE_SPOTS above the ground).
@@ -100,7 +100,7 @@ func _raise_roamers(kind: String, wanted: int, salt: int) -> void:
 	var tries := 0
 	while wanted > 0 and tries < 400:
 		tries += 1
-		var column := rng.randi_range(SurfaceGen.MARGIN + 10, WorldGraph.size.x - SurfaceGen.MARGIN - 10)
+		var column := rng.randi_range(SurfaceGen.MARGIN + 10, world.graph.size.x - SurfaceGen.MARGIN - 10)
 		if not castles.is_empty():  # in the castle world they walk the ground floors, in a room with a clear floor
 			column = castles[rng.randi_range(0, castles.size() - 1)] + GIANT_ROOMS[rng.randi_range(0, GIANT_ROOMS.size() - 1)]
 		var near := false

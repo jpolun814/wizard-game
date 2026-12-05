@@ -23,9 +23,6 @@ const SEEN_UNLIT := 0.12                # an unlit place at least this bright is
 const LIGHT_REACH := 0.8                # how much of a light's glow lights a thing well enough to be seen
 const LIGHTS_EVERY := 30                # physics frames between looks for the lights in the world
 
-static var _lights: Array = []
-static var _lights_frame := -1000
-
 var wizard: Wizard
 var _at := Vector2.ZERO  # the camera's own position (before the rest offset), smoothed
 var _started := false
@@ -156,11 +153,10 @@ func light_level() -> float:
 
 
 func _lights_now() -> Array:
-	var frame := Engine.get_physics_frames()
-	if frame - _lights_frame >= LIGHTS_EVERY or frame < _lights_frame:
-		_lights_frame = frame
-		_lights = wizard.get_tree().root.find_children("*", "PointLight2D", true, false)
-	return _lights
+	var arena := wizard.get_parent() as Arena  # (the lights are the scene's, looked for once for every wizard in it)
+	if arena != null:
+		return arena.lights_now(LIGHTS_EVERY)
+	return wizard.get_tree().root.find_children("*", "PointLight2D", true, false)
 
 
 ## True when another wizard can be made out: on the screen, in plain sight, and not faded from sight (unless a hex's star floats over them,

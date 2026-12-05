@@ -17,11 +17,12 @@ var _spot: Vector2
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame

@@ -3,7 +3,7 @@ extends Control
 
 ## What is shown over the screen when the person falls or wins: a crystal ball seen close, as a wizard would lean over it, with the story of their match in it
 ## a page at a time. The arrow keys (or the arrows on the sides) turn the pages: where they placed, the damage dealt and taken over time, the spells learned,
-## the casting, the wizards felled, the tally and what they cast most. Everything comes from MatchStats. It is an interface: it speaks to the person, not as the world.
+## the casting, the wizards felled, the tally and what they cast most. Everything comes from data. It is an interface: it speaks to the person, not as the world.
 
 signal dismissed
 
@@ -23,6 +23,7 @@ const MIST: Shader = preload("res://scripts/ui/crystal_ball.gdshader")
 const PAGES := ["The end", "Blows struck", "Spells learned", "Casting", "The fallen", "The tally", "Favorites"]
 const BLOCK := 4.0  # the size of a block of the ball's mist, in pixels
 
+var data: MatchStats  # what is shown (the match's: `state.stats`)
 var placement := 1
 var field := 4
 var _page := 0
@@ -44,7 +45,7 @@ func show_stats(place: int, of_total: int, watching: bool) -> void:
 	placement = place
 	field = of_total
 	_page = 0
-	MatchStats.close()
+	data.close()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for child in get_children():
 		child.queue_free()
@@ -145,7 +146,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Under the ball: the dark room and the stand the ball rests in.
 func _draw() -> void:
-	if MatchStats.series.is_empty():
+	if data.series.is_empty():
 		return
 	var view := get_viewport_rect().size
 	draw_rect(Rect2(Vector2.ZERO, view), Color(0.015, 0.0, 0.03, 0.9))
@@ -162,7 +163,7 @@ func _draw() -> void:
 
 
 func _draw_face() -> void:
-	if MatchStats.series.is_empty():
+	if data.series.is_empty():
 		return
 	var f := _face
 	var view := get_viewport_rect().size
@@ -209,19 +210,19 @@ func _page_end() -> void:
 	var heading := "Victory" if placement == 1 else "Eliminated"
 	f.draw_string(HEAD, Vector2(left, _center.y - 20.0), heading, HORIZONTAL_ALIGNMENT_CENTER, width, 66, KILLS if placement == 1 else TAKEN)
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 44.0), "#%d of %d" % [placement, field], HORIZONTAL_ALIGNMENT_CENTER, width, 54, TEXT)  # (Olde Tome has no numbers)
-	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 88.0), "Survived  %s" % _clock(MatchStats.seconds), HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
+	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 88.0), "Survived  %s" % _clock(data.seconds), HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
 
 
 ## The tally: the plain numbers.
 func _page_tally() -> void:
 	var rows := [
-		["Kills", str(MatchStats.kills), KILLS],
-		["Damage dealt", str(roundi(MatchStats.dealt)), DEALT],
-		["Damage taken", str(roundi(MatchStats.taken)), TAKEN],
-		["Spells cast", str(MatchStats.casts), CAST],
-		["Missed", str(MatchStats.misses), MISSED],
-		["Accuracy", "%d%%" % roundi(MatchStats.average_accuracy() * 100.0), LEARNED],
-		["Spells learned", "%d of %d" % [MatchStats.pages_known(), Pages.every().size()], LEARNED],
+		["Kills", str(data.kills), KILLS],
+		["Damage dealt", str(roundi(data.dealt)), DEALT],
+		["Damage taken", str(roundi(data.taken)), TAKEN],
+		["Spells cast", str(data.casts), CAST],
+		["Missed", str(data.misses), MISSED],
+		["Accuracy", "%d%%" % roundi(data.average_accuracy() * 100.0), LEARNED],
+		["Spells learned", "%d of %d" % [data.pages_known(), Pages.every().size()], LEARNED],
 	]
 	_list(rows, _center.y - 4.0 - 17.0 * rows.size())
 
@@ -229,20 +230,20 @@ func _page_tally() -> void:
 ## What was cast most, and what the damage came from.
 func _page_favorites() -> void:
 	var rows := []
-	var ranked: Array = MatchStats.cast_by_spell.keys()
-	ranked.sort_custom(func(a: String, b: String) -> bool: return int(MatchStats.cast_by_spell[a]) > int(MatchStats.cast_by_spell[b]))
+	var ranked: Array = data.cast_by_spell.keys()
+	ranked.sort_custom(func(a: String, b: String) -> bool: return int(data.cast_by_spell[a]) > int(data.cast_by_spell[b]))
 	for index in mini(ranked.size(), 3):
 		var spell: String = ranked[index]
 		var school: String = SpellData.SPELLS[spell].school if SpellData.SPELLS.has(spell) else ""
-		rows.append([spell, str(int(MatchStats.cast_by_spell[spell])), SpellData.SCHOOL_COLORS.get(school, TEXT)])
+		rows.append([spell, str(int(data.cast_by_spell[spell])), SpellData.SCHOOL_COLORS.get(school, TEXT)])
 	if rows.is_empty():
 		rows.append(["Nothing cast", "", DIM])
-	var schools: Array = MatchStats.damage_by_school.keys()
-	schools.sort_custom(func(a: String, b: String) -> bool: return float(MatchStats.damage_by_school[a]) > float(MatchStats.damage_by_school[b]))
+	var schools: Array = data.damage_by_school.keys()
+	schools.sort_custom(func(a: String, b: String) -> bool: return float(data.damage_by_school[a]) > float(data.damage_by_school[b]))
 	var first_of_damage := rows.size()
 	for index in mini(schools.size(), 3):
 		var school: String = schools[index]
-		rows.append([SpellData.school_name(school), str(roundi(float(MatchStats.damage_by_school[school]))), SpellData.SCHOOL_COLORS.get(school, TEXT)])
+		rows.append([SpellData.school_name(school), str(roundi(float(data.damage_by_school[school]))), SpellData.SCHOOL_COLORS.get(school, TEXT)])
 	var top := _center.y - 4.0 - 17.0 * (rows.size() + (1 if schools.size() > 0 else 0))
 	_list(rows.slice(0, first_of_damage), top)
 	if schools.size() > 0:
@@ -265,10 +266,10 @@ func _list(rows: Array, top: float) -> void:
 func _chart(title: String, lines: Array, stepped := false) -> void:
 	var f := _face
 	var plot := Rect2(_center + Vector2(-_radius * 0.66, -_radius * 0.40), Vector2(_radius * 1.32, _radius * 0.78))
-	var last: float = MatchStats.series[MatchStats.series.size() - 1]["t"]
+	var last: float = data.series[data.series.size() - 1]["t"]
 	var top := 1.0
 	for line: Array in lines:
-		for point: Dictionary in MatchStats.series:
+		for point: Dictionary in data.series:
 			top = maxf(top, float(point[line[2]]))
 	top = _round_up(top)
 	for step in 5:  # the levels, with the value of each
@@ -282,7 +283,7 @@ func _chart(title: String, lines: Array, stepped := false) -> void:
 	for line: Array in lines:
 		var points := PackedVector2Array()
 		var previous := plot.end
-		for point: Dictionary in MatchStats.series:
+		for point: Dictionary in data.series:
 			var at := Vector2(plot.position.x + plot.size.x * (float(point["t"]) / maxf(last, 1.0)), plot.end.y - plot.size.y * float(point[line[2]]) / top)
 			if stepped and not points.is_empty():
 				points.append(Vector2(at.x, previous.y))  # a count that only goes up in whole steps
@@ -315,8 +316,8 @@ func _draw_reading(view: Vector2) -> void:
 		var last: float = chart["last"]
 		var top: float = chart["top"]
 		var wanted := clampf((_pointer.x - plot.position.x) / plot.size.x, 0.0, 1.0) * last
-		var sample: Dictionary = MatchStats.series[0]
-		for point: Dictionary in MatchStats.series:
+		var sample: Dictionary = data.series[0]
+		for point: Dictionary in data.series:
 			if absf(float(point["t"]) - wanted) < absf(float(sample["t"]) - wanted):
 				sample = point
 		var x := plot.position.x + plot.size.x * float(sample["t"]) / maxf(last, 1.0)

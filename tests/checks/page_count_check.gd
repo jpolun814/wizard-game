@@ -7,34 +7,38 @@ extends Node
 var failed := false
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	for biome in SurfaceGen.BIOMES:
 		var seed_value := -1
 		var stage := 0  # (the ocean and the sky are never a match's first world: they are entered as a later one, as they always are)
 		for s in 400:
-			MatchState.begin(s)
+			state.begin(s)
 			for at in (4 if biome in ["ocean", "sky"] else 1):
-				if seed_value < 0 and MatchState.biome_of(at) == biome:
+				if seed_value < 0 and state.biome_of(at) == biome:
 					seed_value = s
 					stage = at
 			if seed_value >= 0:
 				break
-		MatchState.begin(seed_value)
-		MatchState.stage = stage
-		MatchState.pending = stage > 0
-		MatchState.ledgers = Pages.start_empty(World.WIZARDS)
-		MatchState.vitals = []
+		state.begin(seed_value)
+		state.stage = stage
+		state.pending = stage > 0
+		state.ledgers = Pages.start_empty(World.WIZARDS)
+		state.vitals = []
 		for k in World.WIZARDS:
-			MatchState.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
-		World.random_start = false
-		World.arrive_by_portal = false
-		World.next_seed = seed_value
+			state.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
+		state.random_start = false
+		state.arrive_by_portal = false
+		state.next_seed = seed_value
 		var world: World = load("res://scenes/world.tscn").instantiate()
+		world.state = state
 		add_child(world)
 		for k in 6:
 			await get_tree().process_frame
 		var laid := get_tree().get_nodes_in_group("pages").size()
-		var want := Pages.count_for(biome, roundi(WorldGraph.size.x * (1.5 if biome == "underground" else 1.0)))  # (the underground lays the pages of a world half as wide again)
+		var want := Pages.count_for(biome, roundi(world.graph.size.x * (1.5 if biome == "underground" else 1.0)))  # (the underground lays the pages of a world half as wide again)
 		for seat in WorldGraph.PLAYERS:
 			want += 1  # the fan of pages each seat starts beside (one pickup), on top of the world's own
 		var ok := laid <= want + 2 and laid >= want - 2  # (a page may be dropped by a wizard's fall, or not placed)

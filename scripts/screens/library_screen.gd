@@ -7,6 +7,8 @@ extends Control
 ## there is to find. Ribbons along the edge of an open tome choose which kind of world the counts are of.
 
 const MENU := "res://scenes/menu.tscn"
+
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 const PAGE_COLOR := Color("#ffe9a0")
 const DIM := Color(0.62, 0.58, 0.72)
 const WORLDS := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals", "ocean", "sky"]
@@ -77,7 +79,7 @@ func _on_back() -> void:
 	if _tome != "":
 		close_tome()
 	else:
-		get_tree().change_scene_to_file(MENU)
+		host.go(MENU)
 
 
 # ---- the ledger ----

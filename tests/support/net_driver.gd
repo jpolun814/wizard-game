@@ -11,6 +11,7 @@ const PATIENCE := 300.0  # seconds of the game that something waited for may tak
 
 var role := "host"
 var _failures := 0
+var host := MatchHost.new()  # shows the scenes the game goes through, as the game's own Main does
 
 
 ## Puts a driver in the game, in the role the runner named.
@@ -22,6 +23,8 @@ static func start(scene: Node, driver: NetDriver) -> void:
 
 
 func _ready() -> void:
+	host.name = "Main"  # (the same path on every copy, which the network's calls go by)
+	get_tree().root.add_child(host)
 	await _play()
 	print("%s: %s" % [role, "PASS" if _failures == 0 else "%d FAILED" % _failures])
 	await _seconds(1.0)  # (what this copy said last reaches the others before it goes)
@@ -40,7 +43,7 @@ func _into_the_room(people: int) -> Node:
 	else:
 		Net.join("127.0.0.1")
 		await _until(func() -> bool: return Net.roster.has(Net.my_id()), "the host to take this copy in")
-	get_tree().change_scene_to_file(WAITING_ROOM)
+	host.go(WAITING_ROOM)
 	var room: Node = await _scene(WAITING_ROOM)
 	await _until(func() -> bool: return Net.roster.size() == people and Net.peers_here().size() == people - 1, "%d people in the room" % people)
 	return room
@@ -50,10 +53,10 @@ func _into_the_room(people: int) -> Node:
 func _into_the_world(room: Node, others: int) -> Node:
 	var portal: Node2D = get_tree().get_first_node_in_group("portals")
 	room.player.global_position = portal.global_position + Vector2(0, -30)
-	await _until(func() -> bool: return get_tree().current_scene == null or get_tree().current_scene.scene_file_path != WAITING_ROOM, "the match to begin")
-	await _until(func() -> bool: return get_tree().current_scene != null, "the cut-scene")
+	await _until(func() -> bool: return host.current == null or host.current.scene_file_path != WAITING_ROOM, "the match to begin")
+	await _until(func() -> bool: return host.current != null, "the cut-scene")
 	await _seconds(1.5)
-	if get_tree().current_scene.scene_file_path != WORLD:
+	if host.current.scene_file_path != WORLD:
 		var key := InputEventKey.new()  # any key puts the cut-scene away
 		key.keycode = KEY_SPACE
 		key.pressed = true
@@ -64,8 +67,8 @@ func _into_the_world(room: Node, others: int) -> Node:
 
 
 func _scene(path: String) -> Node:
-	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path and get_tree().current_scene.is_node_ready(), path)
-	return get_tree().current_scene
+	await _until(func() -> bool: return host.current != null and host.current.scene_file_path == path and host.current.is_node_ready(), path)
+	return host.current
 
 
 func _seconds(seconds: float) -> void:

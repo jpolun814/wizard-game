@@ -114,12 +114,14 @@ func goal() -> Vector2i:
 
 
 var _body_id := 0
+var _body: CharacterBody2D  # (the same body, for the recorder to find its world by)
 var _answers := 0.0
 
 
 ## What the body should do this frame: {"dir": -1, 0 or 1, "speed", "jump": leave the ground now, "replan": it is getting nowhere}.
 func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	_body_id = body.get_instance_id()  # (for the recorder)
+	_body = body
 	_answers = _answer(body)
 	var out := {"dir": 0.0, "speed": WALK, "jump": false, "replan": false, "climb": false, "let_go": false, "drop": false}
 	waiting_for_stair = false
@@ -134,12 +136,12 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 		out["dir"] = 0.0 if absf(along) < 4.0 else signf(along)
 		_ride_time += delta
 		if _reached(feet, _ride):
-			MatchRecorder.event("move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": true})
+			MatchRecorder.event(body, "move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": true})
 			_gave_up_stair.erase(_ride)
 		var gave_up: bool = _ride_time > BrainMoves.wait("stair", SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / WALK + _answers, int(_gave_up_stair.get(_ride, 0)))  # a swing, and the walk across
 		if gave_up:
 			_gave_up_stair[_ride] = int(_gave_up_stair.get(_ride, 0)) + 1
-			MatchRecorder.event("move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": false})
+			MatchRecorder.event(body, "move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": false})
 		if _reached(feet, _ride) or feet.y > float(maxi(_ride_from, _ride.y) + 4) * TILE or gave_up:  # arrived, thrown off, or it never boarded
 			_ride = WorldNav.NONE
 		_stuck = 0.0
@@ -250,7 +252,7 @@ func _climb(feet: Vector2, grounded: bool, from: Vector2i, goal_tile: Vector2i, 
 
 ## For the record: how the leap to the tile in hand came out, and its size.
 func _note_leap(ok: bool) -> void:
-	MatchRecorder.event("move", {"id": _body_id, "from": [_path[_next - 1].x, _path[_next - 1].y], "stage": "leap", "ok": ok, "across": absi(_path[_next].x - _path[_next - 1].x), "up": _path[_next - 1].y - _path[_next].y})
+	MatchRecorder.event(_body, "move", {"id": _body_id, "from": [_path[_next - 1].x, _path[_next - 1].y], "stage": "leap", "ok": ok, "across": absi(_path[_next].x - _path[_next - 1].x), "up": _path[_next - 1].y - _path[_next].y})
 
 
 ## Notes whether the wizard is getting closer to the tile it is going to, and says so when it is not.
@@ -259,7 +261,7 @@ func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -
 	var progress := absf(gap) + absf(feet.y - (goal_tile.y + 1) * TILE) * 0.5
 	if progress < _best - 3.0:
 		if _stuck > 0.1 and _best < INF:
-			MatchRecorder.event("move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": true})  # it was held up and got on again
+			MatchRecorder.event(_body, "move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": true})  # it was held up and got on again
 		_best = progress
 		_stuck = 0.0
 	else:
@@ -272,7 +274,7 @@ func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -
 				_short = true
 				out["fell"] = [_path[_next - 1], goal_tile, _leap_for]
 				_note_leap(false)
-			MatchRecorder.event("move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": false})
+			MatchRecorder.event(_body, "move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": false})
 			_stuck = 0.0
 	return out
 

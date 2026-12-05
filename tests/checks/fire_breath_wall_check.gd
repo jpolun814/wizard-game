@@ -9,6 +9,7 @@ extends Check
 
 func _ready() -> void:
 	var lab: Node = load("res://scenes/lab.tscn").instantiate()
+	lab.state = state
 	add_child(lab)
 	for k in 30:
 		await get_tree().physics_frame

@@ -2,6 +2,9 @@ extends Node
 
 ## A picture of one spellbook page, for looking at how it is set: godot --path . --audio-driver Dummy tests/looks/book_page_look.tscn -- page=Barrier out=FILE
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var page := "Barrier"
 	var out := "res://../book_page.png"
@@ -12,8 +15,9 @@ func _ready() -> void:
 			out = a.substr(4)
 	Library.use_file("user://book_page_look.json")
 	Library.clear()
-	Lab.plain_room = false
+	state.plain_room = false
 	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+	lab.state = state
 	add_child(lab)
 	for k in 30:
 		await get_tree().process_frame

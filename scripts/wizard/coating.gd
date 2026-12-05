@@ -67,7 +67,7 @@ func tick(delta: float) -> void:
 				_burn_in -= delta
 				if _burn_in <= 0.0:
 					_burn_in = BURN_GAP
-					MatchStats.strike(_by)
+					MatchStats.of(wizard).strike(_by)
 					wizard.take_damage(BURN_DAMAGE, false)
 		elif wizard.lungs.submerged() or wizard.swim_time > 0.0:
 			soak(1.0)  # in the water a body is wet

@@ -900,7 +900,7 @@ func _miss(why: String) -> float:
 	last_miss = why
 	if told:
 		print("      miss: %s" % why)
-	MatchRecorder.event("astray", {"id": wizard.get_instance_id(), "why": why})
+	MatchRecorder.event(wizard, "astray", {"id": wizard.get_instance_id(), "why": why})
 	stop()
 	fails += 1
 	if fails >= MISSES:

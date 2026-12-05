@@ -12,9 +12,6 @@ const WAKE_AFTER_START := 2.0  # seconds before the AI moves: time to open the b
 const NEXT_ROUND_IN := 3.0
 const MENU := "res://scenes/menu.tscn"
 
-static var wins := 0
-static var losses := 0
-static var round_number := 0
 
 var rival: Wizard
 var _log: DuelLog
@@ -33,8 +30,8 @@ func _enter_tree() -> void:
 
 
 func _set_width() -> void:
-	ArenaGen.chunk_count = CHUNKS
-	ArenaGen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
+	gen.chunk_count = CHUNKS
+	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
 
 
 ## Level ground from wall to wall.
@@ -44,17 +41,17 @@ const BOOK := [5, 2, 3, 0]
 
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
-	heights.resize(ArenaGen.right_wall - ArenaGen.FIRST_COL)
-	return ArenaGen.build(_rng, heights)
+	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
+	return gen.build(_rng, heights)
 
 
 func _begin_encounter(camera: Camera2D) -> void:
-	round_number += 1
+	state.duel_round += 1
 	var seed_value := Dice.fresh()
-	Dice.begin(seed_value)  # (every round is its own)
+	state.dice.begin(seed_value)  # (every round is its own)
 	var dealt := Pages.deal(seed_value, 2, BOOK)
 	var left := ArenaGen.FIRST_COL + START_IN
-	var right := ArenaGen.right_wall - START_IN
+	var right := gen.right_wall - START_IN
 	player.position = Vector2(ArenaGen.column_x(left), ArenaGen.surface_y(_cells, left))
 	player.facing = 1.0
 	camera.reset_smoothing()
@@ -66,16 +63,16 @@ func _begin_encounter(camera: Camera2D) -> void:
 	read_room(Vector2i(floori(rival.global_position.x / ArenaGen.TILE), floori(rival.global_position.y / ArenaGen.TILE) - 1))  # (the AI finds its way about the room as it does in the waiting room)
 	rival.nav = nav
 	rival.facing = -1.0
-	var level := BrainLevel.match_level if BrainLevel.match_level > 0 else BrainLevel.LEVELS
+	var level := state.level if state.level > 0 else BrainLevel.LEVELS
 	rival.brain.set_level(level)
 	rival.brain.dormant = true
 	rival.died.connect(_round_over.bind(true))
 	add_child(Grade.new())
-	hud.set_title("Duel\nWins: %d   Losses: %d" % [wins, losses])
-	if round_number == 1:
+	hud.set_title("Duel\nWins: %d   Losses: %d" % [state.duel_wins, state.duel_losses])
+	if state.duel_round == 1:
 		hud.show_message("Press Tab to see your spells", Color(0.9, 0.9, 1.0))
 	_log = DuelLog.new()
-	_log.begin(self, player, rival, round_number, seed_value, level)
+	_log.begin(self, player, rival, state.duel_round, seed_value, level)
 	add_child(_log)
 
 
@@ -97,15 +94,15 @@ func _round_over(won: bool) -> void:
 		return
 	_over = true
 	if won:
-		wins += 1
+		state.duel_wins += 1
 	else:
-		losses += 1
+		state.duel_losses += 1
 	if _log != null:
 		_log.finish("person" if won else "ai")
 	hud.show_message("You win" if won else "You lose", Color(0.7, 1.0, 0.7) if won else Color(1.0, 0.6, 0.6))
 	if is_instance_valid(rival):
 		rival.brain.dormant = true
-	get_tree().create_timer(NEXT_ROUND_IN).timeout.connect(func() -> void: get_tree().reload_current_scene())
+	get_tree().create_timer(NEXT_ROUND_IN).timeout.connect(func() -> void: host.reload())
 
 
 func _input(event: InputEvent) -> void:

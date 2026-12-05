@@ -72,10 +72,10 @@ var settle := 0.0               # seconds it stands still while a chant is typed
 var scent := 0.0                # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
 
 
-func _init(body: Wizard) -> void:
+func _init(body: Wizard, match_dice: Dice = null) -> void:
 	wizard = body
 	DragReads.warm()  # (what takes a moment to load is loaded as the match is made)
-	rng = Dice.of(["brain", String(body.name), Vector2i(body.position)])
+	rng = (match_dice if match_dice != null else Dice.at(body)).of(["brain", String(body.name), Vector2i(body.position)])
 	skill = GameSettings.rival_skill()
 	hand = BrainHand.new(self, body)
 	go = MoveDo.new(self, body)

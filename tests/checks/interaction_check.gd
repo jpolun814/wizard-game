@@ -16,11 +16,12 @@ class Pacer extends WizardBrain:
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -132,6 +133,7 @@ func _ready() -> void:
 	_verdict(lost[0] > 0.0 and lost[1] <= lost[0] + Bramble.DAMAGE, "four thickets over one another prick a walker no more than one (%.0f and %.0f)" % lost)
 
 	var whirl := Tornado.new()
+	whirl.dice = world.state.dice.branch()
 	var whirl_at := SpellTargets.ground_below(world.get_world_2d(), feet + Vector2(250.0, -300.0))
 	whirl.global_position = whirl_at
 	world.add_child(whirl)
@@ -242,6 +244,7 @@ func _ready() -> void:
 		victim.thaw()  # (whatever was done to it before: one shut in ice casts nothing, of its own accord or not)
 		victim.stamina = victim.max_stamina
 		var stir := FightOrFlight.new()
+		stir.dice = world.state.dice.branch()
 		stir.target = victim
 		stir.caster = wiz
 		world.add_child(stir)

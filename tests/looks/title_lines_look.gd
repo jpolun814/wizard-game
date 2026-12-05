@@ -2,6 +2,9 @@ extends Node
 
 ## Lists every spell and chant whose name takes two lines on its spellbook page (a look, not a check).
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _lines_of(node: Node, text: String) -> int:
 	if node is Label and (node as Label).text == text:
 		return (node as Label).get_line_count()
@@ -14,8 +17,9 @@ func _lines_of(node: Node, text: String) -> int:
 func _ready() -> void:
 	Library.use_file("user://title_lines_look.json")
 	Library.clear()
-	Lab.plain_room = false
+	state.plain_room = false
 	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+	lab.state = state
 	add_child(lab)
 	for k in 30:
 		await get_tree().process_frame

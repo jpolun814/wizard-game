@@ -11,6 +11,7 @@ var _player: Wizard
 
 func _ready() -> void:
 	_arena = load("res://scenes/lab.tscn").instantiate()
+	_arena.state = state
 	add_child(_arena)
 	for k in 6:
 		await get_tree().physics_frame

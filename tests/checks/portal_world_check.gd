@@ -9,6 +9,8 @@ var _seen: Node
 var out_dir := ""
 
 
+var _host := MatchHost.new()
+
 func _check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
@@ -21,25 +23,25 @@ func _ready() -> void:
 		if argument.begins_with("out="):
 			out_dir = argument.substr(4)
 	for s in 400:
-		MatchState.begin(s)
-		if MatchState.biome_of(0) == "portals":
+		_host.state.begin(s)
+		if _host.state.biome_of(0) == "portals":
 			seed_value = s
 			break
 	_check(seed_value >= 0, "a match can begin in the portal world (seed %d)" % seed_value)
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = seed_value
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = seed_value
 	call_deferred("_start")
 
 
 func _start() -> void:
 	reparent(get_tree().root)
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
 
 
 func _process(_delta: float) -> void:
-	var scene := get_tree().current_scene
+	var scene := _host.current
 	if not (scene is World) or scene == _seen or scene.player == null or scene.ledgers.size() == 0 or scene.nav == null:
 		return
 	_seen = scene

@@ -47,7 +47,7 @@ func _worst(key: String, begin: Callable, seconds := 2.4) -> float:
 		if 2 * k + 3 >= path.size():
 			break
 		var real := Vector2(path[2 * k], path[2 * k + 1]).lerp(Vector2(path[2 * k + 2], path[2 * k + 3]), part)
-		if from.x + real.x > ArenaGen.right_edge() + 2000.0 or real.x > 1000.0:
+		if from.x + real.x > ArenaGen.new().right_edge() + 2000.0 or real.x > 1000.0:
 			break  # (the room's wall)
 		worst = maxf(worst, (body.at - from).distance_to(real))
 	return worst

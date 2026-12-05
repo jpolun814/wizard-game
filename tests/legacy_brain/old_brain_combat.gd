@@ -127,7 +127,7 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 		dir = strafe
 	# Never back into the edge of the map; it would rather stand its ground there.
 	var x: float = wizard.global_position.x
-	if (dir < 0.0 and x < ArenaGen.left_edge() + 60.0) or (dir > 0.0 and x > ArenaGen.right_edge() - 60.0):
+	if (dir < 0.0 and x < ArenaGen.of(wizard).left_edge() + 60.0) or (dir > 0.0 and x > ArenaGen.of(wizard).right_edge() - 60.0):
 		dir = 0.0
 	# Never walk into something burning.
 	if dir != 0.0 and brain.danger.in_danger(wizard.global_position + Vector2(dir * 34.0, -10.0)):
@@ -234,7 +234,7 @@ func blink_away(foe: Wizard) -> void:
 	var away := -signf(brain.sight.seen_feet(foe).x - wizard.global_position.x)
 	if away == 0.0:
 		away = 1.0
-	var room := (ArenaGen.right_edge() - wizard.global_position.x) if away > 0.0 else (wizard.global_position.x - ArenaGen.left_edge())
+	var room := (ArenaGen.of(wizard).right_edge() - wizard.global_position.x) if away > 0.0 else (wizard.global_position.x - ArenaGen.of(wizard).left_edge())
 	if room < 120.0:
 		away = -away  # cornered: go past the player instead
 	var start: Vector2 = wizard.center()

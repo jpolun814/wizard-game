@@ -8,19 +8,20 @@ extends Check
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
+	state.random_start = false
+	state.arrive_by_portal = false
 	for stage in [0, 3]:
-		World.next_seed = 13 if stage == 0 else 8  # 13 is a world with caves under it
-		MatchState.hurry = 100.0
+		state.next_seed = 13 if stage == 0 else 8  # 13 is a world with caves under it
+		state.hurry = 100.0
 		if stage > 0:
-			MatchState.begin(8)
-			MatchState.stage = stage
-			MatchState.pending = true
-			MatchState.ledgers = Pages.deal(8 + 31, World.WIZARDS)
+			state.begin(8)
+			state.stage = stage
+			state.pending = true
+			state.ledgers = Pages.deal(8 + 31, World.WIZARDS)
 			for k in World.WIZARDS:
-				MatchState.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
+				state.vitals.append({"alive": true, "max": 200.0, "stamina": 200.0})
 		var world: World = load("res://scenes/world.tscn").instantiate()
+		world.state = state
 		add_child(world)
 		await get_tree().process_frame
 		await get_tree().process_frame

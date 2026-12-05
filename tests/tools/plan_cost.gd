@@ -6,6 +6,9 @@ extends Node
 const MOVERS := ["Shadow Step", "Rocket Jump", "Updraft", "Geyser", "Push", "Liana", "Featherfall"]
 
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var seed_value := 10042159
 	var plans := 24
@@ -24,21 +27,22 @@ func _ready() -> void:
 		elif arg == "show=1":
 			show = true
 	MatchRecorder.silent = true
-	World.random_start = false
-	World.arrive_by_portal = false
-	MatchState.begin(seed_value)
-	while biome != "" and MatchState.biome_of(0) != biome:  # (the next seed whose first world is that one: a world that begins a match is what its seed says)
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.begin(seed_value)
+	while biome != "" and state.biome_of(0) != biome:  # (the next seed whose first world is that one: a world that begins a match is what its seed says)
 		seed_value += 1
-		MatchState.begin(seed_value)
-	World.next_seed = seed_value
+		state.begin(seed_value)
+	state.next_seed = seed_value
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	var cells: TileGrid = world._cells
 	var began := Time.get_ticks_usec()
 	var map := MoveMap.new(cells, cells.size.y)
-	print("map of %s: %d x %d, made in %.0f ms" % [MatchState.plan()["biome"], cells.size.x, cells.size.y, (Time.get_ticks_usec() - began) / 1000.0])
-	var dice := Dice.of(["plan cost"])
+	print("map of %s: %d x %d, made in %.0f ms" % [state.plan()["biome"], cells.size.x, cells.size.y, (Time.get_ticks_usec() - began) / 1000.0])
+	var dice := state.dice.of(["plan cost"])
 	var goals: Array[Vector2i] = []
 	for page: Node in get_tree().get_nodes_in_group("pages"):
 		var tile := Vector2i(floori(page.global_position.x / ArenaGen.TILE), floori(page.global_position.y / ArenaGen.TILE))

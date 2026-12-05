@@ -2,13 +2,17 @@ extends Node
 
 ## The match recorder writes a world: every wizard, the person's keys and hands, a cast, a blow and the things in the world, and closes the file at the end.
 
+var state := MatchState.new()  # the match this plays: handed to the world before it is added
+
+
 func _ready() -> void:
 	var dir := "user://recorder_check_logs"
 	MatchRecorder.force = true
 	MatchRecorder.folder = dir
 	Dice.reset(5)
-	World.next_seed = 5
+	state.next_seed = 5
 	var world: Node = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().create_timer(2.0).timeout
 	var recorder: MatchRecorder = world.get_node_or_null("MatchRecorder")
@@ -22,13 +26,13 @@ func _ready() -> void:
 		d.pressed = true
 		recorder._input(d)
 		world.player.stamina = 150.0
-		MatchStats.strike(world.player)
+		MatchStats.of(world.player).strike(world.player)
 		world.player.take_damage(3)
 		world.player.daze_time = 2.0
 		world.caster.cast_resolved.emit("Ignite", "directional", world.player.center(), 0.0, {})
 		world.ritual.finished.emit("minimap", 0.9, false)
 		await get_tree().create_timer(0.6).timeout
-		MatchRecorder.finish(get_tree())
+		MatchRecorder.finish(world)
 	JsonLog.wait()
 	var by_type := {}
 	for record: Dictionary in JsonLog.read(packed):

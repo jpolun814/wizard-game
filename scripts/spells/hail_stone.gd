@@ -55,13 +55,13 @@ func _on_hit(body: Node2D) -> void:
 			return
 		if Elements.shield_turns(self, body):
 			return
-		MatchStats.strike(self)
+		MatchStats.of(self).strike(self)
 		body.take_damage(HARM, true, true, null, self)
 	elif body.is_in_group("mobs"):
 		if body.is_dead():
 			_spent = false
 			return
-		MatchStats.strike(self)
+		MatchStats.of(self).strike(self)
 		body.take_damage(HARM, "Water", true, self)
 	_shatter()
 

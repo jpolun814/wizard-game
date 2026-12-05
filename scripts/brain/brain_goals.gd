@@ -140,7 +140,7 @@ func choose() -> void:
 ## times as many tries are expected. So an errand that gets nowhere is worth less and less until another is worth more: nothing gives up at a set time.
 func _score(value: float, seconds: float, key: Variant = null) -> float:
 	var world := wizard.get_parent() as World
-	if world != null and MatchState.stage > 0 and world.stages.collapsing() and seconds > world.stages.seconds_left():  # (how long the shaking lasts is known only to one who has been through it in an earlier world)
+	if world != null and world.state.stage > 0 and world.stages.collapsing() and seconds > world.stages.seconds_left():  # (how long the shaking lasts is known only to one who has been through it in an earlier world)
 		return 0.0  # the world will have given way before it got there
 	var tries := (float(_fails.get(key, 0)) + 2.0) / 2.0
 	return value / ((seconds + 1.0 / BrainPriors.num("cast_rate")) * tries + BrainMoves.held_left(float(lost.get(key, 0.0))))
@@ -184,13 +184,13 @@ func note_progress(delta: float, left: float) -> void:
 	var key: Variant = current_key()
 	if typeof(key) != typeof(_last_key) or key != _last_key:  # (errands are named by numbers, words and tiles, which cannot be compared with each other)
 		if _last_key != null and float(lost.get(_last_key, 0.0)) > 0.0:
-			MatchRecorder.event("held", {"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[_last_key]), 0.01), "left_it": true})  # it turned to something else still held up
+			MatchRecorder.event(wizard, "held", {"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[_last_key]), 0.01), "left_it": true})  # it turned to something else still held up
 		_last_key = key
 	if key == null:
 		return
 	if left < float(_best.get(key, INF)):
 		if float(lost.get(key, 0.0)) > 0.0 and _best.has(key):
-			MatchRecorder.event("held", {"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[key]), 0.01)})
+			MatchRecorder.event(wizard, "held", {"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[key]), 0.01)})
 		_best[key] = left
 		lost.erase(key)
 		_fails.erase(key)

@@ -167,7 +167,7 @@ func _init(body: Wizard) -> void:
 	notice = WasBrainNotice.new(self, body)
 	profile = WasBrainProfile.new(self, body)
 	body.died.connect(go.fell)
-	rng = Dice.of(["brain", String(body.name), Vector2i(body.position)])
+	rng = Dice.at(body).of(["brain", String(body.name), Vector2i(body.position)])
 	skill = GameSettings.rival_skill()
 	style = ["aggressive", "sniper", "trapper", "turtle"][rng.randi() % 4]
 

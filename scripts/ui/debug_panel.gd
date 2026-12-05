@@ -113,7 +113,7 @@ func _button(text: String, action: Callable) -> Button:
 ## The buttons that go to a world say which it is: its number and its biome, which the match's seed decides.
 func _name_worlds() -> void:
 	for stage in _world_buttons.size():
-		_world_buttons[stage].text = "%d: %s" % [stage + 1, SurfaceGen.LOOKS[MatchState.biome_of(stage)]["title"]]
+		_world_buttons[stage].text = "%d: %s" % [stage + 1, SurfaceGen.LOOKS[arena.state.biome_of(stage)]["title"]]
 
 
 func _summon(kind: String) -> void:

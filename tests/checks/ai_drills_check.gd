@@ -102,7 +102,7 @@ func _scene(gap := 260.0) -> WizardBrain:
 			if not node is Pond:
 				node.queue_free()
 	var partner: Wizard = _lab._partner
-	Dice.reset(_trial_no)
+	Dice.reset(_trial_no, _lab.state.dice)
 	partner.pen.drop()
 	partner.max_stamina = Wizard.MAX_STAMINA
 	partner.stamina = partner.max_stamina

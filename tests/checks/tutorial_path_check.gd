@@ -12,6 +12,7 @@ var _falls := 0   # deaths alone
 
 func _ready() -> void:
 	room = load("res://scenes/tutorial.tscn").instantiate()
+	room.state = state
 	add_child(room)
 	for k in 20:
 		await get_tree().process_frame
@@ -430,6 +431,6 @@ func _gauntlet() -> void:
 	_verdict(room._pit_spikes != null and room._pit_spikes.always_seen, "there are spikes in plain sight at the bottom of the pits")
 	_verdict(Tutorial.THICKET_DARK.x - (Tutorial.SPIKE_STRIPS.back() + 3) >= 8, "the last spikes of the dark are well clear of the thorns")
 	for zone: Vector2i in Tutorial.GAUNTLET_ZONES:
-		_verdict(zone.x > Tutorial.GAUNTLET_FROM and zone.y < ArenaGen.right_wall - 6, "the gate at columns %d to %d lies inside the room, past the thorns" % [zone.x, zone.y])
+		_verdict(zone.x > Tutorial.GAUNTLET_FROM and zone.y < room.gen.right_wall - 6, "the gate at columns %d to %d lies inside the room, past the thorns" % [zone.x, zone.y])
 
 

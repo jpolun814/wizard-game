@@ -26,8 +26,8 @@ func _init(owner: World) -> void:
 func on_player_died() -> void:
 	if Net.dedicated:
 		return  # nobody is here to watch the others, or to see the stats: the match goes on for the people on other machines
-	PerfRecorder.finish()
-	MatchRecorder.finish(world.get_tree())  # (in a network match the person's play is sent to the machine that keeps the game)
+	PerfRecorder.finish(world)
+	MatchRecorder.finish(world)  # (in a network match the person's play is sent to the machine that keeps the game)
 	_record_match(world.living().size() + 1)
 	_show_stats()
 	if world.living().is_empty():
@@ -45,10 +45,10 @@ func on_player_died() -> void:
 
 ## The match goes into the Chronicle, once: where the person came, and what they did.
 func _record_match(place: int) -> void:
-	if MatchStats.recorded:
+	if world.state.stats.recorded:
 		return
-	MatchStats.recorded = true
-	Library.record_match_end(MatchStats.summary(place, world.rivals.size() + 1))
+	world.state.stats.recorded = true
+	Library.record_match_end(world.state.stats.summary(place, world.rivals.size() + 1, world.state))
 	Library.flush()
 
 
@@ -57,6 +57,7 @@ func _show_stats() -> void:
 	if is_instance_valid(stats):
 		return
 	stats = StatsScreen.new()
+	stats.data = world.state.stats
 	world.hud.add_child(stats)
 	world.hud.offer_stats()
 	if not world.hud.stats_requested.is_connected(_look_at_stats):
@@ -72,6 +73,7 @@ func _show_win_stats() -> void:
 		return
 	if not is_instance_valid(stats):
 		stats = StatsScreen.new()
+		stats.data = world.state.stats
 		world.hud.add_child(stats)
 	world.hud.move_child(stats, -1)
 	stats.show_stats(1, world.rivals.size() + 1, false)
@@ -93,6 +95,7 @@ func debug_lose() -> void:
 func _look_at_stats() -> void:
 	if not is_instance_valid(stats):
 		stats = StatsScreen.new()
+		stats.data = world.state.stats
 		world.hud.add_child(stats)
 	world.hud.move_child(stats, -1)  # over everything else on the layer
 	stats.show_stats(world.living().size() + 1, world.rivals.size() + 1, not world.living().is_empty())
@@ -121,10 +124,10 @@ func count_wizards(delta: float) -> void:
 	if standing.size() == 1 and standing[0] == world.player and not Net.dedicated:
 		won = true
 		world.hud.banner("Last wizard standing", "You win")
-		Library.record_win(world.player.ledger.pages.keys())
-		MatchStats.finish()  # the clock stops where the match was won
-		PerfRecorder.finish()
-		MatchRecorder.finish(world.get_tree())
+		Library.record_win(world.player.ledger.pages.keys(), world.state.current_biome())
+		world.state.stats.finish()  # the clock stops where the match was won
+		PerfRecorder.finish(world)
+		MatchRecorder.finish(world)
 		_record_match(1)
 		win_stats_due = true
 		world.get_tree().create_timer(STATS_AFTER).timeout.connect(_show_win_stats)
@@ -171,10 +174,10 @@ func go_to_epilogue() -> void:
 func _roll_the_epilogue(look: String, palette: int) -> void:
 	world.leaving = true
 	world.leave_network_scene()
-	Epilogue.winner_look = look
-	Epilogue.winner_palette = palette
-	World.next_seed = -1
-	world.fade_to_black(0.8, world.get_tree().change_scene_to_file.bind("res://scenes/epilogue.tscn"))
+	world.state.winner_look = look
+	world.state.winner_palette = palette
+	world.state.next_seed = -1
+	world.fade_to_black(0.8, world.host.go.bind("res://scenes/epilogue.tscn"))
 
 
 ## The end of a network match: everyone is back in the waiting room, for the next one.
@@ -189,8 +192,8 @@ func back_to_room() -> void:
 ## The screen goes black, and then it is the waiting room again.
 func _fade_to_room() -> void:
 	world.leave_network_scene()
-	World.next_seed = -1
-	world.fade_to_black(0.8, world.get_tree().change_scene_to_file.bind("res://scenes/lab.tscn"))
+	world.state.next_seed = -1
+	world.fade_to_black(0.8, world.host.go.bind("res://scenes/lab.tscn"))
 
 
 func input(event: InputEvent) -> void:

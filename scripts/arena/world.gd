@@ -5,9 +5,6 @@ extends Arena
 ## Enemies, pages and gates come later. The player
 ## starts in the start hall and can walk to every other one. The seed is shown on screen as its incantation.
 
-## The seed to build from. The waiting room's portal sets it before the world loads; a world opened directly gets a random one.
-static var next_seed := -1
-
 const WIZARDS := WorldGraph.PLAYERS  # the wizards in a world: the player and the rest
 const PortalCollapse := preload("res://scripts/arena/portal_collapse.gd")
 
@@ -31,8 +28,6 @@ const SEA_VIEW := 30.0      # where the view rests in the ocean, against the fee
 const DROP_HEIGHT := 200.0  # how far over the ground a wizard comes out of the portal at most
 
 var _dark: CanvasModulate
-static var random_start := true  # the player starts at any one of the starting places; the showcase and tests turn this off to see the same place each time
-static var arrive_by_portal := true  # the first world is entered by falling out of a portal; tests that need the wizards standing on their places turn this off
 var castle_x := -1  # the first column of the first castle on the surface, or -1 when there is none
 var nav: WorldNav  # the ways about the world on foot, with every gate shut
 var start_tile := Vector2i.ZERO
@@ -56,28 +51,28 @@ var _buried := 0.0              # how long the wizard has been inside rock
 
 ## A world's music is its biome's.
 func _music_place() -> String:
-	return String(MatchState.plan()["biome"])
+	return String(state.plan()["biome"])
 
 
 func _seed_of_place() -> int:
-	seed_value = next_seed if next_seed >= 0 else Dice.fresh() % Incantation.seed_count()
-	next_seed = -1
+	seed_value = state.next_seed if state.next_seed >= 0 else Dice.fresh() % Incantation.seed_count()
+	state.next_seed = -1
 	return seed_value
 
 
 ## The world's tiles, built from the seed. Everything the generator decides comes from this one rng.
 func _build_map() -> Variant:
-	carried = MatchState.pending  # a world the last one collapsed into: the match goes on, rather than begins
-	MatchState.pending = false
+	carried = state.pending  # a world the last one collapsed into: the match goes on, rather than begins
+	state.pending = false
 	if not carried:
-		MatchState.begin(seed_value)
+		state.begin(seed_value)
 		Library.record_match_begun()
-	var stage := MatchState.plan()
+	var stage := state.plan()
 	Library.record_world_entered(stage["biome"])
-	WorldGraph.size = Vector2i(stage["width"], MatchState.HEIGHT)
+	var world_size := Vector2i(stage["width"], MatchState.HEIGHT)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var built := WorldBuilder.make(rng, stage["biome"], stage["caves"])
+	var built := WorldBuilder.make(rng, stage["biome"], stage["caves"], world_size)
 	graph = built["graph"]
 	markers = built["markers"]
 	_ponds = built["ponds"]
@@ -85,25 +80,25 @@ func _build_map() -> Variant:
 	_built = built
 	add_to_group(&"world")
 	castle_x = built["castle"]
-	ArenaGen.world_size = built["size"]
+	gen.world_size = built["size"]
 	scenery.sea_plan = built["surface"]["sea"]
 	var air: Dictionary = built["surface"]["air"]
-	ArenaGen.air_rows = Vector2i(air["top"], air["bottom"]) if not air.is_empty() else Vector2i.ZERO
-	ArenaGen.sky_xl = built["sky"]["xl"]
-	ArenaGen.sky_floor = built["sky"]["roof_top"] if built["roofed"] else built["sky"]["floor"]  # over the great cavern lies the sky, past its roof
-	ArenaGen.biome_spans = []
+	gen.air_rows = Vector2i(air["top"], air["bottom"]) if not air.is_empty() else Vector2i.ZERO
+	gen.sky_xl = built["sky"]["xl"]
+	gen.sky_floor = built["sky"]["roof_top"] if built["roofed"] else built["sky"]["floor"]  # over the great cavern lies the sky, past its roof
+	gen.biome_spans = []
 	for biome in graph.surface["biomes"]:
 		var span := {"a": biome["a"], "b": biome["b"], "name": biome["name"], "tiles": SurfaceGen.LOOKS[biome["name"]]["tiles"]}
 		if SurfaceGen.LOOKS[biome["name"]].has("snow"):
 			span["snow"] = SurfaceGen.LOOKS[biome["name"]]["snow"]  # above this many rows over the plains, the ground is snow
-		ArenaGen.biome_spans.append(span)
-	ArenaGen.castle_hall = built["hall"]
+		gen.biome_spans.append(span)
+	gen.castle_hall = built["hall"]
 	_planks = built["planks"]
 	tiled_ground = true
 	start_tile = built["start"]
 	spawn_tiles = built["spawns"]
-	if random_start and not Net.online():
-		start_tile = spawn_tiles[Dice.of(["start"]).randi() % spawn_tiles.size()]
+	if state.random_start and not Net.online():
+		start_tile = spawn_tiles[state.dice.of(["start"]).randi() % spawn_tiles.size()]
 	var shut := WorldBuilder.shut(built, true)
 	nav = WorldNav.new()
 	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"], shut["links"], shut["climbs"], spawn_tiles.slice(1))
@@ -187,7 +182,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	seat_work.spawn()
 	if Net.dedicated:
 		seat_work.give_player_to_a_brain()
-	if not carried and arrive_by_portal and not flies():
+	if not carried and state.arrive_by_portal and not flies():
 		for wizard in seats:
 			if wizard != null:
 				_drop_from_portal(wizard)
@@ -206,15 +201,17 @@ func _begin_encounter(camera: Camera2D) -> void:
 	scenery.grow_trees()
 	scenery.raise_the_gale()
 	scenery.raise_biome_life()
-	if MatchState.stage == MatchState.STAGES.size() - 1:
-		add_child(ClosingWalls.new())  # the last world closes in (see ClosingWalls)
+	if state.stage == MatchState.STAGES.size() - 1:
+		var walls := ClosingWalls.new()
+		walls.state = state
+		add_child(walls)  # the last world closes in (see ClosingWalls)
 	scenery.wash_out_the_color()
 	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_child(Grade.for_biome(grade_biome))
-	if MatchState.stage == 0:
-		MatchStats.begin(player)  # a new match: the story of it starts here
+	if state.stage == 0:
+		state.stats.begin(player, state)  # a new match: the story of it starts here
 	else:
-		MatchStats.carry_on(player)
+		state.stats.carry_on(player, state)
 	_hang_swing_stairs()
 	gate_work.raise_pieces()
 	gate_work.name_pieces()
@@ -265,7 +262,7 @@ func _dead_at(places: PackedVector2Array, faces: PackedFloat32Array, swings: Pac
 
 ## Each world of a match is a scene of its own in a network game, so nothing about one is sent to a machine still in the last.
 func _scene_name() -> String:
-	return "world%d" % MatchState.stage
+	return "world%d" % state.stage
 
 
 ## The player's seat in the match (see WorldSeats.my_seat).
@@ -292,8 +289,8 @@ func fly_box() -> Rect2:
 
 
 func new_brain(body: Wizard) -> WizardBrain:
-	var brain: WizardBrain = SkyBrain.new(body) if flies() else WizardBrain.new(body)
-	brain.set_level(BrainLevel.current())
+	var brain: WizardBrain = SkyBrain.new(body, state.dice) if flies() else WizardBrain.new(body, state.dice)
+	brain.set_level(state.current_level())
 	return brain
 
 
@@ -337,7 +334,7 @@ func stand_at(tile: Vector2i) -> Vector2:
 ## True when a point is inside rock or outside the world. The outlines that make the rock solid have no inside, so a body that
 ## gets in cannot be found by a physics query: the tiles are asked instead.
 func in_rock(point: Vector2) -> bool:
-	var size := ArenaGen.world_size
+	var size := gen.world_size
 	var cell := Vector2i(floori(point.x / TILE), floori(point.y / TILE))
 	if cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:
 		return true
@@ -389,17 +386,17 @@ func _process(delta: float) -> void:
 		watched.append(watcher.global_position)  # and round a ball of fire that has rolled away, or the view of a Scrying Eye
 	_ground.watch(watched)
 	_fade_backdrops(delta)
-	var column := floori(player.global_position.x / TILE) - ArenaGen.sky_xl
-	var ground := ArenaGen.sky_floor[clampi(column, 0, ArenaGen.sky_floor.size() - 1)] if not ArenaGen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
+	var column := floori(player.global_position.x / TILE) - gen.sky_xl
+	var ground := gen.sky_floor[clampi(column, 0, gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
 	var under := player.global_position.y - (ground + 2) * TILE  # how far below the ground overhead
 	var depth := clampf(under / (DARKEN_ROWS * TILE), 0.0, 1.0)
 	var far := clampf((under - DARKEN_ROWS * TILE) / ((BLACKEN_ROWS - DARKEN_ROWS) * TILE), 0.0, 1.0)
-	var day: Color = SurfaceGen.LOOKS[SurfaceGen.biome_at(graph.surface, column + ArenaGen.sky_xl)]["tint"]
+	var day: Color = SurfaceGen.LOOKS[SurfaceGen.biome_at(graph.surface, column + gen.sky_xl)]["tint"]
 	_dark.color = day.lerp(DEEP, depth).lerp(BLACK, far)
 	_update_weather(under)
 	creatures.share(delta)
 	match_end.count_wizards(delta)
-	MatchStats.tick(delta)
+	state.stats.tick(delta)
 	if Net.is_host():
 		seat_work.watch_falls()
 		pages.tell_left(delta)
@@ -410,7 +407,7 @@ func _process(delta: float) -> void:
 		return
 	if stages.pulling:
 		return  # drawn up into the portal: the ground has no say
-	if _body_in_rock(player.global_position) or player.global_position.y > ArenaGen.world_size.y * TILE:
+	if _body_in_rock(player.global_position) or player.global_position.y > gen.world_size.y * TILE:
 		_buried += delta
 		if _buried > 0.2:
 			player.global_position = safe_spot
@@ -426,12 +423,12 @@ func _process(delta: float) -> void:
 ## How bright an unlit place is, 0 (black) to 1, as it would look on the screen of someone standing there: the same tint _process gives the
 ## person's screen for where they stand (dim just under the ground, black far down). A brain's eyes use it (see Eyes).
 func light_level_at(point: Vector2) -> float:
-	var column := floori(point.x / TILE) - ArenaGen.sky_xl
-	var ground := ArenaGen.sky_floor[clampi(column, 0, ArenaGen.sky_floor.size() - 1)] if not ArenaGen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
+	var column := floori(point.x / TILE) - gen.sky_xl
+	var ground := gen.sky_floor[clampi(column, 0, gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
 	var under := point.y - (ground + 2) * TILE
 	var depth := clampf(under / (DARKEN_ROWS * TILE), 0.0, 1.0)
 	var far := clampf((under - DARKEN_ROWS * TILE) / ((BLACKEN_ROWS - DARKEN_ROWS) * TILE), 0.0, 1.0)
-	var day: Color = SurfaceGen.LOOKS[SurfaceGen.biome_at(graph.surface, column + ArenaGen.sky_xl)]["tint"]
+	var day: Color = SurfaceGen.LOOKS[SurfaceGen.biome_at(graph.surface, column + gen.sky_xl)]["tint"]
 	return day.lerp(DEEP, depth).lerp(BLACK, far).get_luminance()
 
 
@@ -468,15 +465,15 @@ func _light_when_ready(node: Node) -> void:
 func _restore_player() -> void:
 	if not carried:
 		return
-	var state: Dictionary = MatchState.vitals[my_seat()]
-	player.max_stamina = state["max"]
-	player.stamina = state["stamina"]
+	var vitals: Dictionary = state.vitals[my_seat()]
+	player.max_stamina = vitals["max"]
+	player.stamina = vitals["stamina"]
 	fade_from_black(1.2)
 
 
 ## A wizard beaten in an earlier world is still out in this one, and watches.
 func _stay_out() -> void:
-	if carried and not MatchState.vitals[my_seat()]["alive"]:
+	if carried and not state.vitals[my_seat()]["alive"]:
 		player.max_stamina = 1.0
 		player.take_damage(1)
 
@@ -641,6 +638,6 @@ func floor_under(point: Vector2) -> Vector2:
 	var row := floori((point.y - 1.0) / TILE)
 	while row > 0 and in_rock(Vector2(x, (row + 0.5) * TILE)):
 		row -= 1
-	while row < ArenaGen.world_size.y - 1 and not in_rock(Vector2(x, (row + 1.5) * TILE)):
+	while row < gen.world_size.y - 1 and not in_rock(Vector2(x, (row + 1.5) * TILE)):
 		row += 1
 	return Vector2(x, (row + 1) * TILE)

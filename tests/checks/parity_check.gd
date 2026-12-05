@@ -19,11 +19,12 @@ class QuietBrain extends WizardBrain:
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 8
-	MatchState.hurry = 100.0
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 8
+	state.hurry = 100.0
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -79,7 +80,7 @@ func _set_down(body: Wizard, all: Array, spot: Vector2, caster: Wizard) -> void:
 
 ## Casts a spell at a wizard and follows it: {"rise": the most it was lifted, "side": the most it was thrown sideways, "lost": the stamina it lost}.
 func _cast_at(world: World, spell: String, target: Wizard, caster: Wizard) -> Dictionary:
-	Dice.reset(7)  # the same chance for each of them (a tornado flings to either side by chance)
+	Dice.reset(7, world.state.dice)  # the same chance for each of them (a tornado flings to either side by chance)
 	var start := target.global_position
 	var before := target.max_stamina + target.stamina
 	var middle := target.center()
@@ -92,6 +93,7 @@ func _cast_at(world: World, spell: String, target: Wizard, caster: Wizard) -> Di
 			world.add_child(geyser)
 		"Tornado":
 			var tornado := Tornado.new()
+			tornado.dice = world.state.dice.branch()
 			tornado.position = start
 			world.add_child(tornado)
 		"Tide Surf":

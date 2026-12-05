@@ -9,10 +9,11 @@ extends Check
 
 
 func _ready() -> void:
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 0  # a jungle first: the downpour and its storms are the jungle's
+	state.random_start = false
+	state.arrive_by_portal = false
+	state.next_seed = 0  # a jungle first: the downpour and its storms are the jungle's
 	var world: World = load("res://scenes/world.tscn").instantiate()
+	world.state = state
 	add_child(world)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -23,13 +24,13 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var storm: Thunderstorm = storms[0]
-	var span := float(ArenaGen.world_size.x * ArenaGen.TILE)
+	var span := float(world.gen.world_size.x * ArenaGen.TILE)
 
 	# The same storm, from the same seed, is the same list of strikes every time, and another storm is another list.
-	var first := Thunderstorm.plan_of(0, 30.0, span)
-	_check(str(first) == str(Thunderstorm.plan_of(0, 30.0, span)), "storm 0 has the same %d strikes every time" % first.size())
-	_check(str(first) != str(Thunderstorm.plan_of(1, 30.0, span)), "storm 1 has strikes of its own")
-	var long := Thunderstorm.plan_of(7, 100000.0, span)
+	var first := Thunderstorm.plan_of(world.state.dice, 0, 30.0, span)
+	_check(str(first) == str(Thunderstorm.plan_of(world.state.dice, 0, 30.0, span)), "storm 0 has the same %d strikes every time" % first.size())
+	_check(str(first) != str(Thunderstorm.plan_of(world.state.dice, 1, 30.0, span)), "storm 1 has strikes of its own")
+	var long := Thunderstorm.plan_of(world.state.dice, 7, 100000.0, span)
 	var gaps := 0.0
 	var least := INF
 	var most := 0.0
@@ -46,7 +47,7 @@ func _ready() -> void:
 	# A given wizard very likely sees one: most storms have a strike within half a screen (640 px) of the middle of the world.
 	var seen := 0
 	for k in 40:
-		for strike: Dictionary in Thunderstorm.plan_of(k, 30.0, span):
+		for strike: Dictionary in Thunderstorm.plan_of(world.state.dice, k, 30.0, span):
 			if absf(strike["x"] - span * 0.5) < 640.0:
 				seen += 1
 				break

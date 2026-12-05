@@ -37,7 +37,7 @@ class Driver extends NetDriver:
 
 	## The first to join, as seen here: on its own machine, the wizard its person drives.
 	func _first() -> Wizard:
-		return get_tree().current_scene.get_node(Wizard.name_for(Net.roster[1]))
+		return host.current.get_node(Wizard.name_for(Net.roster[1]))
 
 	func _others() -> Array[Wizard]:
 		var out: Array[Wizard] = []

@@ -51,6 +51,7 @@ func _stalagmites(c: SpellCast) -> void:
 
 func _tornado(c: SpellCast) -> void:
 	var tornado := Tornado.new()
+	tornado.dice = _arena.state.dice.branch()
 	tornado.position = c.center()
 	c.add(tornado)
 
@@ -101,6 +102,7 @@ func _liana(c: SpellCast) -> void:
 
 func _great_oak(c: SpellCast) -> void:
 	var oak := GreatOak.new()
+	oak.dice = _arena.state.dice.branch()
 	oak.position = _arena.landing(c.line()[0])  # the trunk's foot
 	c.add(oak)
 
@@ -128,6 +130,7 @@ func _mudslide(c: SpellCast) -> void:
 
 func _hailstorm(c: SpellCast) -> void:
 	var hail := Hailstorm.new()
+	hail.dice = _arena.state.dice.branch()
 	hail.line = c.line()
 	c.add(hail)
 	hail.setup(c.spell, c.center(), 0.0)

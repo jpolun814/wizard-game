@@ -9,18 +9,20 @@ extends Check
 var _world: World
 
 
+var _host := MatchHost.new()
+
 func _ready() -> void:
-	MatchState.hurry = 0.05 if OS.get_cmdline_user_args().has("collapse") else 1.0
-	World.random_start = false
-	World.arrive_by_portal = false
-	World.next_seed = 11
+	_host.state.hurry = 0.05 if OS.get_cmdline_user_args().has("collapse") else 1.0
+	_host.state.random_start = false
+	_host.state.arrive_by_portal = false
+	_host.state.next_seed = 11
 	await get_tree().process_frame
 	reparent(get_tree().root)  # this node outlives the scenes that come and go
-	get_tree().current_scene = null
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
-	while not (get_tree().current_scene is World and get_tree().current_scene.nav != null):
+	get_tree().root.add_child(_host)  # the host shows the scenes, and this check stays where it is
+	_host.go("res://scenes/world.tscn")
+	while not (_host.current is World and _host.current.nav != null):
 		await get_tree().process_frame
-	_world = get_tree().current_scene
+	_world = _host.current
 	await get_tree().process_frame
 	var tree := get_tree()
 	var player := _world.player
@@ -57,7 +59,7 @@ func _ready() -> void:
 		while next == null and frames < 3000:
 			await tree.process_frame
 			frames += 1
-			var scene := tree.current_scene
+			var scene := _host.current
 			if scene is World and scene != _world and scene.player != null and scene.nav != null:
 				next = scene
 		_verdict(next != null, "the next world loads")
