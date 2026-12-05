@@ -16,7 +16,7 @@ const BINDINGS := {
 ## Keys two actions may share on purpose (W jumps, and climbs a vine).
 const SHARED := [KEY_W]
 
-var _lab: Lab
+var _lab: Sparring
 
 
 func _ready() -> void:
@@ -24,7 +24,7 @@ func _ready() -> void:
 	Library.clear()
 	_bindings()
 	Lab.plain_room = false
-	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab = load("res://scenes/sparring.tscn").instantiate()
 	add_child(_lab)
 	for k in 40:
 		await get_tree().physics_frame

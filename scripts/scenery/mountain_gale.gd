@@ -24,6 +24,13 @@ static func push_at(y: float, seconds: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	seconds += delta
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if SpellTargets.affects(wizard) and not wizard.is_likeness():

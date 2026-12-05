@@ -73,9 +73,14 @@ func _ready() -> void:
 	_verdict(not brain.eyes_see(me), "(still unseen on its screen)")
 	var hex := Hex.new()
 	hex.target = me
+	hex.caster = looker  # the brain's own wizard cast it: a curse is seen by its caster
 	world.add_child(hex)
 	await _frames(3)
-	_verdict(brain.eyes_see(me), "but a hexed one is: the dark star floats over them")
+	_verdict(brain.eyes_see(me), "but a hexed one is, by the one who cast the dark star: it floats over them")
+	hex.caster = other  # a curse cast by someone else is not the brain's to see
+	await _frames(3)
+	_verdict(not brain.eyes_see(me), "and a curse cast by another wizard does not show it")
+	hex.caster = looker
 	hex.queue_free()
 	me.break_sneak()
 	await _frames(3)

@@ -59,10 +59,10 @@ static func hurt(body: Node, amount: int, school: String, shot := false, lava :=
 			Shatter.spawn(body.get_parent(), body.center(), Color("#cdeeff"))
 			Sfx.cue("ice_block", "shatter", body.center())
 		MatchStats.strike(by)  # (whose blow it is, for the count of what each wizard has done)
-		body.take_damage(amount, true, shot, hit_source_of(by))
+		body.take_damage(amount, true, shot, hit_source_of(by), by)
 	else:
 		MatchStats.strike(by)
-		body.take_damage(amount, school, shot)
+		body.take_damage(amount, school, shot, by)
 	MatchStats.strike(null)
 
 

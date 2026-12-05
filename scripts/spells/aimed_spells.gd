@@ -89,4 +89,5 @@ func _hex(c: SpellCast) -> void:
 		return
 	var hex := Hex.new()
 	hex.target = cursed
+	hex.caster = c.caster
 	c.add(hex)

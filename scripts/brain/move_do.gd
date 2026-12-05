@@ -57,6 +57,9 @@ var _climbed := false
 var _hops := 0
 var _next_out := 0
 var _out_failed_at := WorldNav.NONE  # where a way out came to nothing: it is not tried again from there
+var _out_plan: MovePlan = null  # the way out being thought of, a little each frame (see get_out), and where it starts and is for
+var _out_from := WorldNav.NONE
+var _out_to := WorldNav.NONE
 var _hopped := false
 var _hung := 0.0
 var _climb_y := 0.0
@@ -232,6 +235,7 @@ func forget_failures() -> void:
 	_no_over.clear()
 	_given_up.clear()
 	_out_failed_at = WorldNav.NONE
+	_out_plan = null
 
 
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
@@ -239,7 +243,10 @@ func _begin_thought(from: Vector2i, to: Vector2i) -> void:
 	_plan_to = to
 	_plan_from = from
 	var there := toward(to, from)
-	_plan = MovePlan.new(ground_seen(from, there), from, there, kit())
+	PerfTimer.begin(&"planner_ground")
+	var seen := ground_seen(from, there)
+	PerfTimer.end(&"planner_ground")
+	_plan = MovePlan.new(seen, from, there, kit())
 	_plans[to] = {"plan": _plan, "from": from, "book": wizard.ledger.pages.size()}
 
 
@@ -272,7 +279,9 @@ func ground_seen(from: Vector2i, to: Vector2i) -> MoveMap:
 func tick_thought(delta: float) -> void:
 	var plan := _thought()
 	if plan != null and not active():
+		PerfTimer.begin(&"planner")
 		plan.work(THOUGHT)
+		PerfTimer.end(&"planner")
 
 
 ## What it has to go by: the spells it holds, its strength, and what it has seen.
@@ -380,24 +389,41 @@ func safe_beside(tile: Vector2i, side: int, columns: int) -> Vector2i:
 	return best
 
 
-## It is in what harms it: it thinks of the quickest way out of it, whatever that costs, and takes it. True when it has set out.
+## It is in what harms it: it thinks of the quickest way out of it, whatever that costs, and takes it. True when it has set out, or is still thinking of
+## the way (the search goes on over the frames that follow, a little each frame, like any other thought: one frame never holds the whole of it).
 func get_out() -> bool:
-	var here := _standing_on()
-	if here == WorldNav.NONE or Engine.get_physics_frames() < _next_out or here == _out_failed_at or not harms(here):
-		return false
-	_next_out = Engine.get_physics_frames() + OUT_EVERY
-	var best := WorldNav.NONE
-	for side: int in [-1, 1]:
-		var there := safe_beside(here, side, WAY_OUT)
-		if there != WorldNav.NONE and (best == WorldNav.NONE or absi(there.x - here.x) < absi(best.x - here.x)):
-			best = there
-	if best == WorldNav.NONE:
+	if _out_plan == null:
+		var here := _standing_on()
+		if here == WorldNav.NONE or Engine.get_physics_frames() < _next_out or here == _out_failed_at or not harms(here):
+			return false
+		_next_out = Engine.get_physics_frames() + OUT_EVERY
+		var best := WorldNav.NONE
+		for side: int in [-1, 1]:
+			var there := safe_beside(here, side, WAY_OUT)
+			if there != WorldNav.NONE and (best == WorldNav.NONE or absi(there.x - here.x) < absi(best.x - here.x)):
+				best = there
+		if best == WorldNav.NONE:
+			return false
+		_no_way.erase(best)
+		desperate = true
+		_out_plan = MovePlan.new(wizard.nav.ground(), here, best, kit())
+		desperate = false
+		_out_from = here
+		_out_to = best
+	elif _standing_on() != _out_from or not harms(_out_from):
+		_out_plan = null  # it is out of what harms it, or has moved on: the way out it was thinking of is no longer wanted
 		return false
 	desperate = true
-	_no_way.erase(best)
-	var plan := MovePlan.new(wizard.nav.ground(), here, best, kit())
-	plan.work()
+	PerfTimer.begin(&"planner")
+	_out_plan.work(THOUGHT)
+	PerfTimer.end(&"planner")
 	desperate = false
+	if not _out_plan.finished:
+		return true
+	var plan := _out_plan
+	var here := _out_from
+	var best := _out_to
+	_out_plan = null
 	if not plan.found:
 		return false
 	_plan_from = here
@@ -1098,3 +1124,5 @@ func _miss(why: String) -> float:
 	if key != null:
 		brain.goals.failed(key)
 	return 0.0
+
+

@@ -42,12 +42,26 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_process_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(delta: float) -> void:
 	_t += delta
 	for i in _strands.size():
 		_strands[i].rotation = sin(_t * 1.1 + _phases[i]) * 0.07  # (it sways from its foot)
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	_check -= delta
 	if _check > 0.0:
 		return

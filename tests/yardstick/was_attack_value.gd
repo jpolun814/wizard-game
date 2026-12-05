@@ -61,7 +61,7 @@ func look(foe: Wizard, to_player: Vector2, sees: bool) -> Dictionary:
 		"foe": foe, "sees": sees, "dist": to_player.length(), "gap": absf(to_player.x), "aim": absf(to_player.normalized().x), "side": signf(to_player.x),
 		"held": held, "held_for": held_for, "still": foe.velocity.length() < 30.0, "pace": maxf(PACE * (1.0 - lost), SLOWEST), "busy": busy, "chanting": prof.chanting(foe),
 		"interrupt": foe.pen.active() or prof.chanting(foe), "grounded": foe.stands(), "closing": signf(foe.velocity.x) == signf(-to_player.x) and absf(foe.velocity.x) > 60.0,
-		"wet": foe.is_wet(), "oiled": foe.is_oiled(), "burning": foe.is_burning(), "frozen": foe.is_frozen(), "hexed": Hex.multiplier(wizard.get_tree(), foe) > 1.0,
+		"wet": foe.is_wet(), "oiled": foe.is_oiled(), "burning": foe.is_burning(), "frozen": foe.is_frozen(), "hexed": Hex.multiplier(wizard.get_tree(), foe, wizard) > 1.0,
 		"shield": foe.has_shield() and not WasBrainProfile.off("shield"), "submerged": foe.lungs.submerged() and not WasBrainProfile.off("water"),
 		"bear": foe.bear.on and not WasBrainProfile.off("bear"), "stone": foe.golem.on, "alone": false,
 		"roofed": combat.sheltered(), "ceiling": combat.ceiling_over(brain.sight.seen_center(foe)),

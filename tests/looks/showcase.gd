@@ -836,7 +836,7 @@ func _plan_checks() -> void:
 	_at(4.7, func() -> void: _cast("Hex", _stroke("pentagram", Vector2(_feet(16).x, _feet(16).y - 40.0), 0.8)))
 	_at(5.2, func() -> void:
 		var target: Node2D = dummy.call()
-		check.call("a hexed dummy takes 1.5 times the damage", Hex.multiplier(tree, target) == 1.5 and Hex.multiplier(tree, _player()) == 1.0))
+		check.call("a hexed dummy takes 1.5 times the damage", Hex.multiplier(tree, target, _player()) == 1.5 and Hex.multiplier(tree, _player(), _player()) == 1.0))
 	# A Gust turns a shot round.
 	_at(6.0, func() -> void: _reset_room(14, "Gust"))
 	_at(6.2, func() -> void:
@@ -1609,6 +1609,14 @@ func _plan_life() -> void:
 			_at(9.0, func() -> void:
 				print("%s  the downpour has come (%.2f)" % ["PASS" if _arena.scenery.squall.level() > 0.9 else "FAIL", _arena.scenery.squall.level()])
 				_snap("downpour"))
+			# A strike of the storm a little way from the wizard: a Spark, with its bolt and flash.
+			_at(9.2, func() -> void:
+				var storms := get_tree().get_nodes_in_group("thunderstorms")
+				print("%s  the storm is on (%d storm)" % ["PASS" if storms.size() == 1 else "FAIL", storms.size()])
+				if not storms.is_empty():
+					var storm: Thunderstorm = storms[0]
+					storm._fall(_player().global_position.x + 90.0))
+			_at(9.4, func() -> void: _snap("strike"))
 		"mountains":
 			var sheets := get_tree().get_nodes_in_group("slick")
 			print("%s  the peaks have sheets of ice (%d)" % ["PASS" if not sheets.is_empty() else "FAIL", sheets.size()])

@@ -115,9 +115,6 @@ func _on_hit(body: Node2D) -> void:
 		_spent = true
 		MatchStats.strike(self)
 		_hurt_mob(body)
-	elif body is LevelCrystal:
-		_spent = true
-		body.struck(caster)
 	else:
 		_spent = true  # terrain, walls and stone slabs stop it
 	_impact_effect()
@@ -126,12 +123,12 @@ func _on_hit(body: Node2D) -> void:
 
 ## What a wizard is dealt: the hit, which a thorn's volley lets land through the moment of safety that follows a blow.
 func _hurt_wizard(wizard: Wizard) -> void:
-	wizard.take_damage(damage(), not lands_through_grace(), true, null if lands_through_grace() else self)  # (a shot is one cast, one blow: it has a safety of its own)
+	wizard.take_damage(damage(), not lands_through_grace(), true, null if lands_through_grace() else self, self)  # (a shot is one cast, one blow: it has a safety of its own)
 
 
 ## What a creature is dealt.
 func _hurt_mob(mob: Mob) -> void:
-	mob.take_damage(damage(), _school(), true)
+	mob.take_damage(damage(), _school(), true, self)
 
 
 ## What is seen and heard where the shot lands: each kind of shot has its own.

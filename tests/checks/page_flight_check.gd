@@ -33,6 +33,10 @@ func _ready() -> void:
 	var seen := _words(room)
 	_verdict(seen.size() == 1 and seen[0].text == Pages.title_of(names[0]), "the first page has arrived and its name has risen (%d shown)" % seen.size())
 	_verdict(seen.size() == 1 and seen[0].get_theme_color("font_color").is_equal_approx(PageFlight.color_of(names[0]).lightened(0.25)), "in the color of its school")
+	var shapes := get_tree().get_nodes_in_group("page_shapes")
+	var spell_page := SpellData.SPELLS.has(names[0])
+	_verdict(shapes.size() == (1 if spell_page else 0), "beside the name, a small drawing of its shape (%d drawn; a chant has none)" % shapes.size())
+	_verdict(not spell_page or shapes[0].points.size() > 1, "the drawing has its shape")
 	var every := {}
 	for k in 100:  # (each name floats up and goes: they are all counted as they come)
 		await get_tree().physics_frame
@@ -43,6 +47,20 @@ func _ready() -> void:
 	_verdict(not room.spellbook.visible, "and the book does not open over the words (a page already read still opens it)")
 	room.spellbook.show_page(names[0])
 	await get_tree().create_timer(0.3).timeout
+	# A rival reads a page too: nothing flies and no name rises for the person (the owner: a rival's pickup shows nothing at all).
+	var rival: Wizard = room.add_wizard(PartsLook.seeded_look(7), player.position + Vector2(160.0, 0.0))
+	rival.ledger = Ledger.new()  # (a wizard's book starts full in the waiting room: a rival needs an empty one to find pages)
+	var rival_pages: Array[String] = second.new_pages(rival.ledger)
+	var flights_before := room.get_children().filter(func(n: Node) -> bool: return n is PageFlight).size()
+	var shapes_before := get_tree().get_nodes_in_group("page_shapes").size()
+	room.read_page(second, rival)
+	await get_tree().physics_frame
+	var flights_after := room.get_children().filter(func(n: Node) -> bool: return n is PageFlight).size()
+	_verdict(rival_pages.size() > 0 and flights_after == flights_before, "a rival's read sends no pages flying (%d more)" % (flights_after - flights_before))
+	_verdict(get_tree().get_nodes_in_group("page_shapes").size() == shapes_before, "and draws no shape beside a name")
+	await get_tree().create_timer(PageFlight.seconds_for(rival_pages.size()) + 0.3).timeout
+	var rival_words := _words(room).filter(func(l: Label) -> bool: return rival_pages.any(func(n: String) -> bool: return l.text == Pages.title_of(n)))
+	_verdict(rival_words.is_empty(), "and no name rises for the person (%d shown)" % rival_words.size())
 	# The open book says how to turn its pages.
 	room.spellbook._ever_turned = false
 	await get_tree().physics_frame

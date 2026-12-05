@@ -9,11 +9,11 @@ extends Node
 func _ready() -> void:
 	Library.use_file("user://behind_wall_check.json")
 	Library.clear()
-	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+	var lab: Sparring = load("res://scenes/sparring.tscn").instantiate()
 	add_child(lab)
 	for k in 30:
 		await get_tree().process_frame
-	lab._levels.set_level(7)
+	lab.set_level(7)
 	var partner: Wizard = lab._partner
 	var floor_y := partner.global_position.y
 	# A tall wall of stone between the two, on the court.

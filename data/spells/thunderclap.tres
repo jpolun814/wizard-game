@@ -6,9 +6,9 @@
 script = ExtResource("1_thunder")
 spell_name = "Thunderclap"
 school = "Air"
-gesture = "thunderclap"
+gesture = "zigzag"
 cost = 35.0
-effect = "Set off a clap of thunder that throws back and dazes everything around you."
+effect = "A clap of thunder that throws back and dazes everyone near you."
 effect_path = "res://scripts/spells/thunderclap.gd"
 applies = Array[String](["dazed"])
 sounds = {"rumble": "thunderclap__rumble", "thunder": "thunderclap__thunder"}

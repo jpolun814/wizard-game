@@ -81,7 +81,9 @@ func tick() -> void:
 	if wizard.nav == null or brain.go.committed():
 		return
 	if brain.clock >= _next or brain.travel.goal_lost() or (brain.goal != "" and brain.route.done() and not brain.go.thinking() and brain.goal in ["foe", "exit", "explore"]):
+		PerfTimer.begin(&"goals")
 		choose()
+		PerfTimer.end(&"goals")
 
 
 func choose() -> void:
@@ -96,12 +98,24 @@ func choose() -> void:
 	scored = []
 	brain.uses.erase("gate")
 	brain.uses.erase("errand")
+	PerfTimer.begin(&"goals_pages")
 	_pages(start)
+	PerfTimer.end(&"goals_pages")
+	PerfTimer.begin(&"goals_portals")
 	_portals(start)
+	PerfTimer.end(&"goals_portals")
+	PerfTimer.begin(&"goals_rivals")
 	_rivals(start)
+	PerfTimer.end(&"goals_rivals")
+	PerfTimer.begin(&"goals_gates")
 	_gates(start)
+	PerfTimer.end(&"goals_gates")
+	PerfTimer.begin(&"goals_way_out")
 	_way_out(start)
+	PerfTimer.end(&"goals_way_out")
+	PerfTimer.begin(&"goals_unseen")
 	_unseen()
+	PerfTimer.end(&"goals_unseen")
 	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rate"] > b["rate"])
 	for option: Dictionary in scored:
 		if option["rate"] <= 0.0 and not (option["kind"] == "foe" and brain.go.can_go_by_spells()):
@@ -109,7 +123,11 @@ func choose() -> void:
 		if brain.go.active() and _is_current(option):  # still the best: it goes on along the way it worked out rather than work it out afresh
 			rate = option["rate"]
 			return
-		if _take(start, option):
+		var take_part := StringName("goals_take_%s" % option["kind"])  # (one part a kind of errand: the spike is in one of them)
+		PerfTimer.begin(take_part)
+		var taken := _take(start, option)
+		PerfTimer.end(take_part)
+		if taken:
 			rate = option["rate"]
 			return
 	brain.goal = ""
@@ -222,10 +240,10 @@ func _pages(start: Vector2i) -> void:
 		var stand: Vector2i = wizard.nav.nearest(tile)
 		var path: Array[Vector2i] = []
 		if brain.travel.takes_from(stand, pickup):
-			path = brain.travel.raw_path(start, stand)
+			path = brain.travel.known_path(start, stand)
 			if path.is_empty() and stand == start:
 				path = [start]
-		var known := not path.is_empty() and brain.explore.through_known(path, start, stand)
+		var known := not path.is_empty()
 		var seen_way: Array[Vector2i] = path if known else brain.travel.no_path()  # (nothing is known of the harm or the leaps over ground it has not seen)
 		var tiles := WorldNav.length(path) if known else Vector2(stand - start).length()
 		var value := 0.0
@@ -262,8 +280,7 @@ func _page_by_spells(pickup: PagePickup, stand: Vector2i, value: float, seconds:
 
 ## The way on foot over ground it has seen; empty with none.
 func _known_way(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var way: Array[Vector2i] = brain.travel.raw_path(from, to)
-	return way if not way.is_empty() and brain.explore.through_known(way, from, to) else brain.travel.no_path()
+	return brain.travel.known_path(from, to)
 
 
 ## How far it is along a way, in tiles; as the crow flies where it knows none.

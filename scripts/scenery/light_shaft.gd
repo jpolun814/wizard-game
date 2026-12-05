@@ -17,5 +17,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_process_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(delta: float) -> void:
 	_t += delta
 	modulate.a = 0.1 + 0.07 * sin(_t * 0.5 + phase)

@@ -168,7 +168,7 @@ func _lights_now() -> Array:
 func sees_wizard(other: Wizard) -> bool:
 	if not is_instance_valid(other) or other.dead:
 		return false
-	if not other.is_seen_from(wizard.center()):
+	if not other.is_seen_by(wizard):
 		return false
 	return sees_point(other.center()) or sees_point(other.global_position + Vector2(0.0, -6.0))
 

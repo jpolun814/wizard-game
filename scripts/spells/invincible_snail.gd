@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):  # a touch is the end of anyone, whoever conjured it too; only a veil that is still up negates it, for a moment
 		var gap := SpellTargets.center_of(wizard) - global_position
 		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
-			wizard.take_damage(99999, true)
+			wizard.take_damage(99999, true, false, null, self)
 
 
 ## A shove of air (Push) sends it flying, though nothing else harms or moves it.

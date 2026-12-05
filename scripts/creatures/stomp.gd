@@ -59,7 +59,7 @@ func land() -> void:
 		rock.take_blow_near(point, WALL_DAMAGE)
 	for other in tree.get_nodes_in_group("mobs"):
 		if other != mob and not other.is_dead() and other.center().distance_to(point) <= 50.0:
-			other.take_damage(MOB_DAMAGE)
+			other.take_damage(MOB_DAMAGE, "", false, mob)
 	# The impact shows on every spot the stomp landed on.
 	for spot in spots():
 		Fx.smoke(mob.get_parent(), spot, Color(0.5, 0.43, 0.34, 0.85), 5, 26.0, 40.0)
@@ -69,7 +69,7 @@ func land() -> void:
 	var player := mob.player
 	var rel: Vector2 = player.center() - mob.global_position if player else Vector2.ZERO
 	if player and not player.dead and signf(rel.x) == facing and absf(rel.x) < REACH + 40.0 and absf(rel.y) < 120.0:
-		player.take_damage(Mob.KINDS[mob.kind].damage)
+		player.take_damage(Mob.KINDS[mob.kind].damage, true, false, null, mob)
 		if player.root_time > 0.0:
 			player.push(Vector2(facing * 900.0, -220.0))
 		else:

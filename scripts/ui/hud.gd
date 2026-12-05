@@ -112,6 +112,12 @@ func point_to_portal(portal: Node2D) -> void:
 	portal.add_to_group(&"portals")  # the PortalArrow points at everything in this group
 
 
+## The arrow that names the sparring room's portal, in the portal's own color (the LevelArrow points at everything in its group).
+func point_to_level(portal: Node2D, color: Color) -> void:
+	portal.add_to_group(&"level_portals")
+	$LevelArrow.color = color
+
+
 func show_game_over() -> void:
 	_game_over.visible = true
 	_game_over.modulate.a = 0.0

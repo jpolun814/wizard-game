@@ -17,7 +17,7 @@ const SELF_ONLY := ["Adrenaline", "Barrier", "Crimson Veil", "Obsidian Armor", "
 const TARGETED := ["Hemorrhage", "Insect Plague", "Vacuum", "Leech", "Faint", "Hex", "Immortal Snail", "Hunter's Mark", "Fight or Flight"]
 const LASTING := ["Updraft", "Stone Wall", "Great Oak", "Liana", "Sinkhole", "Stalagmite", "Mudslide", "Oil Slick", "Bramble", "Lily Pads", "Frost Bridge", "Glowcap", "Flytrap", "Moonbeam", "Eclipse", "Raise Dead", "Immortal Snail", "Mirage", "Icicles", "Ice Prison", "Blizzard", "Geyser"]  # (a Blizzard snows until it is put out; a Geyser leaves its water in the pond)
 
-var _lab: Lab
+var _lab: Sparring
 var _resolved := ""
 var _misfired := false
 var _floor := 0.0
@@ -27,7 +27,7 @@ var groups_of := {}  # spell -> the law groups what it made joined (the laws mat
 func _ready() -> void:
 	Library.use_file("user://spell_sweep_check.json")
 	Library.clear()
-	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab = load("res://scenes/sparring.tscn").instantiate()
 	add_child(_lab)
 	for k in 30:
 		await get_tree().process_frame

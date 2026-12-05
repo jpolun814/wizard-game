@@ -40,7 +40,6 @@ func _ready() -> void:
 	Lab.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
-	lab.hold_partner = true
 	for k in 30:
 		await get_tree().physics_frame
 	lab.ritual.open()

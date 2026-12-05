@@ -49,6 +49,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_process_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(delta: float) -> void:
 	if _kind != want_kind:
 		_strength = move_toward(_strength, 0.0, delta * 0.8)
 		if _strength <= 0.0:

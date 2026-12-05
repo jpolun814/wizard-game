@@ -19,7 +19,6 @@ const BURN := 10               # a knock and a blow, and they burn on after it: 
 const BURN_GAP := 1.5          # seconds before it can strike the same one again: a victim thrown up lands in its path and meets it again
 const KNOCK := Vector2(430.0, -430.0)  # how it throws whoever it strikes, away from the way it rolls and up
 const STEEP := 0.8             # a face whose normal is this sideways or more is a wall to climb, not a slope to roll up
-const RAIN_LEVEL := 0.35
 const PUFF_GAP := 0.07         # seconds between the licks of flame it leaves behind
 
 var direction := 1.0
@@ -128,13 +127,7 @@ func _burn() -> void:
 
 
 func _under_rain() -> bool:
-	for squall: Squall in get_tree().get_nodes_in_group("squalls"):
-		if squall.rain and squall.level() > RAIN_LEVEL:
-			var query := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0.0, -900.0))
-			query.collision_mask = 1 | 16
-			if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-				return true  # nothing over it: the rain falls on it
-	return false
+	return Elements.rained_on(get_tree(), get_world_2d(), global_position)
 
 
 func _in_water() -> bool:

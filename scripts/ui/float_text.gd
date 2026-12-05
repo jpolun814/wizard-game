@@ -37,6 +37,11 @@ static func spawn(parent: Node, at: Vector2, text: String, color: Color, size :=
 	return label
 
 
+## How wide a piece of text spawned at this size is drawn once it has settled (`spawn` rests it at half scale), so a picture can sit beside it.
+static func width_of(text: String, size := 1.0) -> float:
+	return font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(22 * size)).x * 0.5
+
+
 ## The display font, loaded once.
 static func font() -> Font:
 	if _font == null:

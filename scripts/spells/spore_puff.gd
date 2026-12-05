@@ -30,6 +30,7 @@ var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
 var _puffs: Array = []  # each is {pos, vel, born, age, size, stopped}
+var _reported_bad_puff := false  # the diagnostic in _move_puffs speaks once per cast
 var _texture: Texture2D
 
 
@@ -105,6 +106,10 @@ func _move_puffs(delta: float) -> void:
 	for puff in _puffs:
 		puff["age"] += delta
 		var step: Vector2 = puff["vel"] * delta
+		if not _reported_bad_puff and not (puff["pos"].is_finite() and puff["vel"].is_finite() and step.is_finite()):
+			# diagnostic only (no fix yet): the first puff that goes not finite is reported once, with what it was and where the cast came from
+			_reported_bad_puff = true
+			push_warning("Spore Puff DIAGNOSTIC: puff pos %s vel %s age %s step %s; caster %s at %s facing %s, aim %s, spread %s, reach %s, mouth %s, spores left %d" % [puff["pos"], puff["vel"], puff["age"], step, caster.name if is_instance_valid(caster) else "none", caster.global_position if is_instance_valid(caster) else Vector2.ZERO, caster.facing if is_instance_valid(caster) else 0.0, aim, spread, reach, _mouth, _puffs.size()])
 		var query := PhysicsRayQueryParameters2D.create(puff["pos"], puff["pos"] + step)
 		query.collision_mask = 1
 		var hit := space.intersect_ray(query)

@@ -38,8 +38,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_verdict(rival.is_unseen() and not rival.visible, "a rival who is sneaking is not drawn")
 	rival.global_position = me.global_position + Vector2(300.0, 0.0)
-	_verdict(not rival.is_seen_from(me.global_position), "and cannot be made out from a way off")
-	_verdict(rival.is_seen_from(rival.global_position + Vector2(20.0, 0.0)), "but is felt when someone is almost on top of them")
+	_verdict(not rival.is_seen_by(me), "and cannot be made out from a way off")
+	_verdict(not rival.is_seen_by(me) and not rival.is_seen_by(null), "nor when someone is right beside them (owner, 2026-12-04: nothing is felt by bumping into a faded wizard)")
 	_verdict(HuntersMark.nearest_other(get_tree(), me.center(), me) != rival, "the Hunter's Mark does not lead to them")
 	var hunter: Wizard = other
 	hunter.global_position = rival.global_position + Vector2(400.0, 0.0)

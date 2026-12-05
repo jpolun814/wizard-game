@@ -39,6 +39,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_process_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(delta: float) -> void:
 	_t += delta
 	_boards.position.y = -2.0 + sin(_t * 1.3 + phase) * 2.0  # it rides the swell, to the eye alone
 	_boards.rotation = sin(_t * 0.9 + phase) * 0.02

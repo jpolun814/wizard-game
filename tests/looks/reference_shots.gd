@@ -55,7 +55,6 @@ func _lab() -> void:
 	Lab.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
-	lab.hold_partner = true
 	await _shot("lab_start")
 	lab.player.global_position = Vector2(ArenaGen.column_x(Lab.POND.x + Lab.SHIFT) - 150.0, ArenaGen.GROUND_Y - 120.0)
 	await _shot("lab_pond")
@@ -88,7 +87,6 @@ func _in_the_room() -> void:
 	Lab.plain_room = false
 	await _swap(load("res://scenes/lab.tscn").instantiate())
 	var lab: Lab = _scene
-	lab.hold_partner = true
 	lab.spellbook.show_page("Ignite")
 	for k in 90:  # (the book falls open, and its writing shows once it has)
 		await get_tree().physics_frame

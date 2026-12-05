@@ -17,29 +17,19 @@ const NIGHT := Color(0.22, 0.2, 0.34)
 const HEAL_PER_SECOND := 40.0
 const HEAL_AFTER := 4.0  # seconds without a hit before health starts coming back, so damage can be seen
 
-## The room on its own (not a network game) has two more places (owner, 2026-11-15). On the left, where the person starts, is a sparring court: a stone floor
-## between a stone post and a tall wall with the nine crystals that set the level of the AI wizards (LevelWall), where a partner fights whoever stands on it. The
-## rest of the room is moved right to make room for it. The book is at the far right end as ever.
+## The room on its own (not a network game) has a place for setting the level of the sparring room, on the left: the room is moved right to make room for it.
 const SHIFT := 18          # how far right the rest of the room moves (three chunks wider, for the court)
 const EXTRA_CHUNKS := 4    # three for the court, and one more at the right end, for the stairs the book stands on
-const COURT := Vector2i(-36, -12)   # the raised stone floor, with its slopes
-const COURT_ROWS := 1.0           # how high the floor is raised
-const COURT_GATE := -14            # the stone post at the way out of the court
-const GATE_ROWS := 5
-const TOWER := Vector2i(-36, -34)   # the wall the crystals are set in
-const TOWER_ROWS := 12
-const SECTION := Vector2i(-34, -16)   # first and last column of the court (the right one is a little inside the post): the partner fights back only once the player is well in it
-const SPAR_COL := -24   # where the sparring partner stands
-const SOLO_START_COL := -10   # where a person on their own starts: just outside the court
-
-const SPAR_RESPAWN := 2.5
-const WAKE_AFTER := 1.0   # seconds the player is in the court before the partner takes notice
+const SOLO_START_COL := -10   # where a person on their own starts
+## The chant that sets the level of the sparring room: the portal to it stands at LEVEL_COL, and the words are listened for across LEVEL_COLS.
+const PORTAL_HEIGHT := 40.0  # how high above the floor a portal stands, set in a wall
+const LEVEL_TINT := 2  # which of the portal world's hues the level portal takes (PortalField.tint_of)
+const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
+const LEVEL_COLS := Vector2i(-35, -28)  # the chant's page comes up here, beside the wall (the level can be said anywhere in the room)
 
 var _lectern: Lectern
-var _levels: LevelWall
-var _partner: Wizard
-var _partner_wait := 0.0
-var _in_court := 0.0   # seconds the player has been in the court
+var _level_portal: FieldPortal  # the portal to the sparring room, once a level has been said
+var _level_guide: LikenessGuide  # the page with the level words, while the player stands in the stretch that listens for them
 var _ratings := {}  # on the host, in a network game: peer -> the rating of the person who has touched the book (the match's level comes from them)
 var _making: LikenessPanel  # the wizard maker, while it is open
 var _mark: LikenessMark  # its circle, in the waiting room only
@@ -71,44 +61,16 @@ func _build_map() -> Variant:
 	_dig(heights, _at(POND), PIT_ROWS)
 	for col in range(_podium_col() - 5, _podium_col() + 6):
 		heights[col - ArenaGen.FIRST_COL] = 0.0  # level ground for the stairs the pedestal stands on
-	if _on_its_own():
-		_dig(heights, COURT, -COURT_ROWS)
 	var cells := ArenaGen.build(_rng, heights)
-	if _on_its_own():
-		_build_court(cells, heights)
 	for col in range(_at(CEILING).x, _at(CEILING).y + 1):
 		for row in [-3, -2]:
 			cells[Vector2i(col, row)] = ArenaGen.STONE  # a slab overhead, for icicles to hang from
 	return cells
 
 
-## Stone for the court's floor, a post at the way out, and the tall wall of the crystals.
-func _build_court(cells: Dictionary, heights: PackedFloat32Array) -> void:
-	for col in range(COURT.x, COURT.y + 1):
-		cells[Vector2i(col, _top_row(heights, col))] = ArenaGen.STONE
-	for row in GATE_ROWS:
-		cells[Vector2i(COURT_GATE, _top_row(heights, COURT_GATE) - 1 - row)] = ArenaGen.STONE
-	for col in range(TOWER.x, TOWER.y + 1):
-		for row in TOWER_ROWS:
-			cells[Vector2i(col, _top_row(heights, col) - 1 - row)] = ArenaGen.STONE
-
-
 ## A stretch of the old room, moved to where it is in this one.
 func _at(span: Vector2i) -> Vector2i:
 	return span + Vector2i(SHIFT, SHIFT) if _on_its_own() else span
-
-
-## The height of the floor you stand on in a column of the court (its top may be stone laid over the ground).
-func _floor_y(col: int) -> float:
-	for row in range(ArenaGen.GROUND_ROW - 8, ArenaGen.GROUND_ROW + ArenaGen.DEPTH):
-		if _cells.has(Vector2i(col, row)):
-			return float(row * ArenaGen.TILE)
-	return float(ArenaGen.GROUND_ROW * ArenaGen.TILE)
-
-
-## The row of the ground's top cell in a column, as ArenaGen will lay it.
-func _top_row(heights: PackedFloat32Array, col: int) -> int:
-	return roundi(ArenaGen.GROUND_ROW + heights[col - ArenaGen.FIRST_COL])
 
 
 func _init() -> void:
@@ -124,7 +86,6 @@ func _widen() -> void:
 
 
 ## The old room, with the dummies and without the court (the showcase scenarios try spells on the dummies at fixed places).
-var hold_partner := false  # the checks of the AI put the partner where a drill needs it, and the room leaves it there
 static var plain_room := false
 
 
@@ -222,11 +183,13 @@ func _begin_encounter(camera: Camera2D) -> void:
 	player.grant_unlimited(1.0e9)  # nothing here costs stamina
 	player.damaged.connect(func(_amount: int) -> void: _since_hurt = 0.0)
 	ritual.seed_spoken.connect(_on_seed_spoken)
+	ritual.level_spoken.connect(_on_level_spoken)
 	if _scene_name() == "lab":
 		_add_likeness_mark()
 	_add_ponds()
 	if _on_its_own():
-		_add_sparring_section()  # (it takes the place of the dummies: a person on their own sets the level of the wizards of the match here)
+		# The portal to the sparring room is always open: at the level said last, or level 1 before any is said.
+		_open_level_portal(maxi(int(GameSettings.get_value("wall_level")), 1))
 	else:
 		_add_targets()
 	_night = CanvasModulate.new()
@@ -273,94 +236,68 @@ func _add_targets() -> void:
 		mob.facing = -1.0
 
 
-## The wall of nine crystals, and a sparring partner at the level the wall shows.
-func _add_sparring_section() -> void:
-	_levels = LevelWall.new()
-	add_child(_levels)
-	var remembered := int(GameSettings.get_value("wall_level"))
-	var start := clampi(remembered if remembered > 0 else roundi(Library.rating()), 1, BrainLevel.LEVELS)
-	var face_x := float((TOWER.y + 1) * ArenaGen.TILE)  # the face of the tall wall that looks onto the court
-	_levels.build(face_x, _floor_y(TOWER.y + 3), start, 1.0)
-	BrainLevel.match_level = start
-	_levels.chosen.connect(_on_level_chosen)
-	_spawn_partner()
+## Opens the portal to the sparring room at the level said. A new level replaces the old portal.
+func _open_level_portal(level: int) -> void:
+	if _level_portal != null and is_instance_valid(_level_portal):
+		_level_portal.queue_free()
+	_level_portal = FieldPortal.new()
+	_level_portal.lifetime = INF
+	# Set into the wall: centered on its inner face, and drawn in front of the stone (a portal draws behind the ground by default).
+	_level_portal.position = Vector2(ArenaGen.column_x(LEVEL_COL) + ArenaGen.TILE * 0.5, ArenaGen.surface_y(_cells, LEVEL_COL + 1) - PORTAL_HEIGHT)
+	_level_portal.z_index = 2
+	_level_portal.tint = PortalField.tint_of(LEVEL_TINT)  # the portal world's own colors, one hue to a portal
+	_level_portal.monitoring = not _in_level_zone()  # (it takes no one standing where the level is said, until they have stepped out of that zone)
+	add_child(_level_portal)
+	_level_portal.collision_mask = 4  # the person only, and not the foes
+	_level_portal.entered.connect(_on_level_portal_entered.bind(level))
+	_level_portal.open()
+	hud.point_to_level(_level_portal, _level_portal.tint)  # the arrow at the edge of the screen says what it is
 
 
-func _in_section() -> bool:
-	return player.global_position.x >= ArenaGen.column_x(SECTION.x) and player.global_position.x <= ArenaGen.column_x(SECTION.y)
-
-
-## Sets the sparring court right: the partner is whole and back at its place, whatever was cast in the court is gone, and the player has all their stamina.
-func _reset_court() -> void:
-	var left := ArenaGen.column_x(SECTION.x)
-	var right := ArenaGen.column_x(SECTION.y)
-	for group in ["lasting", "fires", "mobs", "shots", "rocks"]:
-		for node: Node in get_tree().get_nodes_in_group(group):
-			if node is Node2D and node != _partner and not (node is Wizard) and node.global_position.x >= left and node.global_position.x <= right:
-				node.queue_free()
-	_partner_wait = 0.0
-	_spawn_partner()
-	player.max_stamina = Wizard.MAX_STAMINA
-	player.stamina = Wizard.MAX_STAMINA
-	for status in [&"slow", &"wet", &"burning", &"oiled", &"root", &"daze"]:
-		player._status.set_left(status, 0.0)
-	hud.show_message("Court reset", Color(0.9, 0.9, 1.0))
-
-
-func _on_level_chosen(level: int) -> void:
-	BrainLevel.match_level = level
+## The person said a level: it is kept, and the portal to the sparring room opens at it.
+func _on_level_spoken(level: int) -> void:
 	GameSettings.set_value("wall_level", level)
-	if _partner != null and is_instance_valid(_partner):
-		_partner.brain.set_level(level)
+	Sfx.cue("level_wall", "chant", Vector2(ArenaGen.column_x(LEVEL_COL), ArenaGen.surface_y(_cells, LEVEL_COL + 1)), -8.0)  # the chime the crystals made
+	_open_level_portal(level)
 
 
-var _told_reset := false  # the prompt for the court's reset key is shown once
-
-
-func _spawn_partner() -> void:
-	if _partner != null and is_instance_valid(_partner):
-		_partner.queue_free()  # (never two)
-	var feet := Vector2(ArenaGen.column_x(SPAR_COL), _floor_y(SPAR_COL))
-	_partner = add_wizard(PartsLook.seeded_look(2024), feet)  # (its own look: not the player's)
-	_partner.ledger = Ledger.new()
-	_partner.ledger.learn_all()  # (the book is at the far end of the room, so nothing it casts can carry the player into it)
-	_partner.nav = nav
-	_partner.facing = 1.0
-	_partner.brain.set_level(_levels.level)
-	_partner.brain.dormant = true
-	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE), floori(feet.y / ArenaGen.TILE) - 1))
-
-
-## The partner fights back only while the player is in its section; when the player leaves, it goes back to its place, whole again.
-func _watch_the_partner(delta: float) -> void:
-	if _levels == null or hold_partner:
+## Walking into the portal goes to the sparring room, at the level it was opened at.
+func _on_level_portal_entered(_portal: FieldPortal, body: Node2D, level: int) -> void:
+	print("DBG entered by ", body.name, " monitoring ", _portal.monitoring, " x ", body.global_position.x, " portal ", _portal.global_position.x, " leaving ", _leaving)
+	if body != player or _leaving:
 		return
-	if _partner == null or not is_instance_valid(_partner) or _partner.dead:
-		_partner_wait += delta
-		if _partner_wait >= SPAR_RESPAWN:
-			_partner_wait = 0.0
-			_spawn_partner()
-		return
-	var here := player.global_position.x >= ArenaGen.column_x(SECTION.x) and player.global_position.x <= ArenaGen.column_x(SECTION.y)
-	if here and _in_court <= 0.0 and not _told_reset:
-		_told_reset = true
-		hud.show_message("Press R to reset the court", Color(0.9, 0.9, 1.0))
-	_in_court = _in_court + delta if here else 0.0
-	if _in_court >= WAKE_AFTER and _partner.brain.dormant:
-		_partner.brain.dormant = false
-	elif not here and not _partner.brain.dormant:
-		_partner.brain.dormant = true
-		_partner.bear.end()  # (a bear turns back only when it is struck: it must not wait for a blow nobody will give)
-		_partner.golem.end()
-		_partner.global_position = Vector2(ArenaGen.column_x(SPAR_COL), _floor_y(SPAR_COL))
-		_partner.velocity = Vector2.ZERO
-		_partner.max_stamina = Wizard.MAX_STAMINA
-		_partner.stamina = Wizard.MAX_STAMINA
+	_leaving = true
+	Sparring.level = level
+	get_tree().call_deferred("change_scene_to_file", Sparring.SCENE)
+
+
+## The words are listened for, and the page with them shown, only while the player stands in the stretch that is the level's.
+func _watch_the_level_zone() -> void:
+	var here := _in_level_zone()
+	# The portal takes no one standing where the level was said, until they have stepped out of that zone.
+	if _level_portal != null and is_instance_valid(_level_portal) and not _level_portal.monitoring and not here:
+		_level_portal.monitoring = true
+	ritual.level_listens = _on_its_own()  # a level can be said anywhere in this room
+	if here and _level_guide == null:
+		_level_guide = LikenessGuide.new()
+		_level_guide.heading = "Chant of the Levels"
+		_level_guide.chant = " ".join(RitualInput.LEVEL_WORDS)
+		_level_guide.lead = "Say one of these words to set the level:"
+		add_child(_level_guide)
+	elif not here and _level_guide != null:
+		_level_guide.queue_free()
+		_level_guide = null
+
+
+func _in_level_zone() -> bool:
+	var x := player.global_position.x
+	return x >= ArenaGen.column_x(LEVEL_COLS.x) - ArenaGen.TILE * 0.5 and x <= ArenaGen.column_x(LEVEL_COLS.y) + ArenaGen.TILE * 0.5
 
 
 func _process(delta: float) -> void:
 	super(delta)
-	_watch_the_partner(delta)
+	if _on_its_own():
+		_watch_the_level_zone()
 	_watch_the_room(delta)
 	if _mark != null and _making == null:
 		_show_guide(_mark.is_near(player.center()))
@@ -384,8 +321,6 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("night_toggle"):
 			_night.visible = not _night.visible
 			_player_light.enabled = _night.visible
-		elif event.is_action_pressed("restart") and _levels != null and _in_section() and not hud.is_game_over():
-			_reset_court()  # in the sparring court the restart key sets the court right again and does not leave the room
 		elif event.is_action_pressed("restart") and not hud.is_game_over() and not Net.online():  # the room is shared in a network game
 			get_tree().reload_current_scene()
 	super(event)

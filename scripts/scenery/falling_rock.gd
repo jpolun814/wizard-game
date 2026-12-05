@@ -33,6 +33,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	_speed += GRAVITY * delta
 	_turned = maxf(_turned - delta, 0.0)
 	global_position += (Vector2(_side, _speed) * _drag + _pulled) * delta

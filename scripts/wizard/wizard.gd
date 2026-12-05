@@ -253,7 +253,6 @@ const WET := 1024
 const BURNING := 2048
 const OILED := 4096
 var _hidden := false  # not drawn: faded from sight, and not the wizard at this machine
-const UNSEEN_BUMP := 50.0  # how near a wizard faded from sight must be to be felt rather than seen
 const FADE_ALPHA := 0.35  # how much of a veiled wizard shows
 var peer := 0  # the machine that drives this wizard, as a peer id; 0 for this machine. Set before the wizard enters the tree
 var human := true  # a person plays this wizard, here or on another machine; false for one a brain plays (on the host)
@@ -593,7 +592,7 @@ func _begin_grace(source: Object) -> void:
 ## it without starting that grace, so a burn and a blow can both land.
 ## A hit that names its `source` (whatever struck: one spell's cast, see SpellTargets.hit_source_of) has a safety of its own: that source cannot hit this wizard again for
 ## HURT_GRACE, but a different source can land at once, and the safety that follows a hit with no source does not stop it. A hit with no source works as it always did.
-func take_damage(amount: int, grace_hit := true, projectile := false, source: Object = null) -> void:
+func take_damage(amount: int, grace_hit := true, projectile := false, source: Object = null, by: Node = null) -> void:
 	if is_likeness():
 		MatchStats.hit(self, minf(float(amount), maxf(max_stamina, 0.0)), "", float(amount) >= max_stamina)  # a blow this machine's person struck is theirs, though it lands on the other machine
 		return  # the machine that drives this wizard decides what a hit does, and shows it here (see _show_hurt)
@@ -615,7 +614,7 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 		amount = maxi(1, roundi(amount * ADRENALINE_TAKEN))  # a racing heart feels less
 	if golem.on:
 		amount = maxi(1, roundi(amount * GolemForm.TAKEN))  # stone takes half of every blow
-	amount = roundi(amount * Hex.multiplier(get_tree(), self))  # a hexed wizard takes half again as much
+	amount = roundi(amount * Hex.multiplier(get_tree(), self, by))  # a hexed wizard takes half again as much, from the one who cast the hex
 	var had := maxf(max_stamina, 0.0)
 	max_stamina -= amount
 	stamina = minf(stamina, maxf(max_stamina, 0.0))
@@ -778,11 +777,11 @@ func is_unseen() -> bool:
 	return is_faded() and not is_in_group("player")
 
 
-## True when a wizard that is looking for others can make this one out: not faded, so close that it is bumped into, or hexed (the dark star
-## floats over their head for anyone to see). The person at this machine is hidden from every brain and creature like anyone else: only their
-## own screen shows them faintly (see is_unseen).
-func is_seen_from(point: Vector2) -> bool:
-	return not is_faded() or center().distance_to(point) < UNSEEN_BUMP or (is_inside_tree() and Hex.multiplier(get_tree(), self) > 1.0)
+## True when `viewer` can make this one out: not faded, or hexed by the viewer (the dark star floats over their head for the one who cast it, and
+## for nobody else: owner, 2026-12-04). Nothing is seen by bumping into a faded wizard. The person at this machine is hidden from every brain and
+## creature like anyone else: only their own screen shows them faintly (see is_unseen). A null viewer (a creature) sees only the unfaded.
+func is_seen_by(viewer: Node) -> bool:
+	return not is_faded() or (is_inside_tree() and Hex.on_for(get_tree(), self, viewer) != null)
 
 
 ## A spell or a chant ends Sneak: a wizard out of sight can do one thing, and doing it shows them.
@@ -854,7 +853,9 @@ func _physics_process(delta: float) -> void:
 		coat.tick(delta)
 		bubbles.tick()
 		return
+	PerfTimer.begin(&"eyes")
 	eyes.follow(delta)
+	PerfTimer.end(&"eyes")
 	if brain != null and global_position.y > (ArenaGen.world_size.y * float(ArenaGen.TILE) if ArenaGen.world_size.y > 0 else FALL_LIMIT) and not dead:
 		bear.lose()
 		golem.lose()
@@ -874,9 +875,13 @@ func _physics_process(delta: float) -> void:
 		_air_vx = 0.0  # hanging on a vine there is no sideways speed to carry
 		_placed_at = global_position  # (the vine moved the wizard itself)
 		return
+	PerfTimer.begin(&"steer")
 	_steer(delta, can_move)
+	PerfTimer.end(&"steer")
 	_shoved(delta, can_move)
+	PerfTimer.begin(&"move_on")
 	_move_on(delta)
+	PerfTimer.end(&"move_on")
 
 
 ## The timers and the stamina of a frame: what runs out, what comes back, the breath.
@@ -1337,7 +1342,9 @@ func _think(delta: float) -> void:
 		return
 	pen.tick(delta)
 	caster.anchor = center()
+	PerfTimer.begin(&"brains")
 	brain.think(delta)
+	PerfTimer.end(&"brains")
 	if brain.holds_still():
 		pad.walk = 0.0  # it stops to draw
 

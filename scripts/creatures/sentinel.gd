@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	Sfx.cue("sentinel", "spark", center(), -8.0)
 	_sprite.play("shoot")
 	if target is Decoy:  # the shot lands on the decoy at once, so no bolt flies on past it to hit whoever stands behind
-		target.take_damage(DECOY_DAMAGE)
+		target.take_damage(DECOY_DAMAGE, "", self)
 		Fx.burst(get_parent(), at, Color("#ff5a40"), 8, 120.0, 0.3)
 	else:
 		var moving: Vector2 = target.velocity if "velocity" in target else Vector2.ZERO

@@ -10,6 +10,7 @@ const CLIMB_SPEED := VineHold.CLIMB_SPEED
 const STAIR_WAIT := (SwingStair.HOLD_LEAST + SwingStair.HOLD_MOST + SwingStair.SWING_LEAST + SwingStair.SWING_MOST) * 0.5  # a mean stay and a mean swing: how long it expects to wait
 const FLOOR_TILES := MoveMap.TILE
 const AIR_CASTS := [0.0, 0.2, 0.4]      # seconds after it could first cast in the air that it thinks of doing it
+const FLIGHT_STEP_EFFORT := 0.1           # effort (see work) for each simulated step of a flight: one place's worth for about 10 steps (about a sixth of a second of flight)
 const FLY_MOST := 7.0                   # seconds of a flight it thinks ahead
 const STEEPS := [0.0, -20.0, -40.0, -55.0, 25.0]  # the slants of a stroke it thinks of (degrees, below 0 is up)
 const THROWS := [-90.0, -65.0, -45.0]
@@ -104,6 +105,8 @@ var _launches: Array[Dictionary] = []
 var _states: Array[Dictionary] = []
 var _climbs: Array[Dictionary] = []
 var _sink: Array[Edge] = []
+var _defer: Array[Callable] = []  # the flights of the edge being worked out, queued to run one at a time (see _edge_job)
+var _deferring := false
 var _todo: Array[Callable] = []    # what is still to be thought of from the place it looks out from, so that a moment's work is never long
 var _carry_names := ""
 var _heap: Array[Place] = []
@@ -608,25 +611,43 @@ func _launch_ways(effect: Dictionary) -> Array[Vector2]:
 
 
 func _think(here: Place, what: String, work_out: Callable) -> void:
-	_todo.append(func() -> void: _take(here, _edges(here, what, work_out)))
+	_todo.append(func() -> void: _edge_job(here, what, work_out))
 
 
 func _id_of(move: Dictionary) -> String:
 	return str((move["spell"] as Spell).get_instance_id())
 
 
-## What is to be had from a place, worked out the first time anyone asks.
-func _edges(here: Place, what: String, work_out: Callable) -> Array:
+## What is to be had from a place, worked out the first time anyone asks. The work is done a piece at a time (see _edge_job).
+func _edge_key(here: Place, what: String) -> String:
 	var states := ""
 	for k in _states.size():
 		if here.buffs & (1 << k) != 0:
 			states += String(_states[k]["state"])
-	var key := "%d %s %s %d" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2, what, states, int(_pace)]
-	if not map.edges.has(key):
-		_sink = []
-		work_out.call()
-		map.edges[key] = _sink
-	return map.edges[key]
+	return "%d %s %s %d" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2, what, states, int(_pace)]
+
+
+## One edge's work, in pieces. Its flights (see _fly) are each a piece of work of their own, so the budget (see work) is checked between them,
+## and not only after the whole of a move's flights: a move that tries many flights was once a frame's worth of thinking all at once. The flights
+## run in the order they were asked for, so the edges come out as they always did.
+func _edge_job(here: Place, what: String, work_out: Callable) -> void:
+	var key := _edge_key(here, what)
+	if map.edges.has(key):
+		_take(here, map.edges[key])
+		return
+	_sink = []
+	_defer = []
+	_deferring = true
+	work_out.call()
+	_deferring = false
+	var sink := _sink
+	var pieces := _defer
+	_defer = []
+	_todo.append(func() -> void:
+		map.edges[key] = sink
+		_take(here, sink))  # (the last piece: the edge is complete, and taken up)
+	for k in range(pieces.size() - 1, -1, -1):
+		_todo.append(pieces[k])  # (the queue is last in, first out: the first flight is the next to run)
 
 
 func _take(here: Place, edges: Array) -> void:
@@ -839,7 +860,16 @@ func _climb(body: MoveBody, move: Dictionary) -> void:
 
 
 ## A flight, holding one way, from here to where it lands; where `may_cast`, it also thinks of being carried on from the air.
+## A flight: queued while an edge is being worked out (see _edge_job), run at once otherwise.
 func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float, spent: float, may_cast: bool) -> void:
+	if _deferring:
+		_defer.append(_fly_now.bind(body, dir, casts, holds, seconds, spent, may_cast))
+		return
+	_fly_now(body, dir, casts, holds, seconds, spent, may_cast)
+
+
+## The flight itself: simulated a step at a time, and every step is work (see FLIGHT_STEP_EFFORT).
+func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float, spent: float, may_cast: bool) -> void:
 	flights += 1
 	effort += 2
 	var began := body.time
@@ -862,6 +892,7 @@ func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float
 	var still := 0
 	while body.time - began < FLY_MOST:
 		var was := body.at
+		var clock := body.time
 		if body.drive.is_empty() and body.lifts.is_empty() and body.jets.is_empty():
 			var next := began + FLY_MOST
 			while not pieces.is_empty() and began + pieces[0] <= body.time + 0.001:
@@ -880,6 +911,7 @@ func _fly(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: float
 		else:
 			body.tick(dir)
 			body.leave_behind(dir)
+		effort += (body.time - clock) / MoveBody.STEP * FLIGHT_STEP_EFFORT  # a flight is simulated a step at a time: each step is work, so a long one cannot pass as a few places
 		var since := body.time - began
 		if body.grounded and (body.speed_y == 0.0) and since > 0.05 and body.shove.y >= 0.0 and body.drive.is_empty():
 			var tile := body.tile()
@@ -999,6 +1031,7 @@ static func _move_of(leg: Leg) -> String:
 
 
 func _come(here: Place, tile: Vector2i, body: MoveBody, leg: Leg, seconds: float, spent: float, buffs: int, put_on := -1) -> void:
+	effort += 1  # each candidate it weighs is work (about 25 microseconds): the budget in work counts these, so a frame's thinking is bounded by its time, not by how many places it happened to open
 	if not _silences.is_empty() and leg.casts.any(func(cast: Dictionary) -> bool: return _muted((cast["at"] as Vector2) + _middle)):
 		return  # (asked here and not where the ways are worked out: those are kept for every wizard, and a ring comes and goes)
 	if body == null and not map.can_stand(tile):

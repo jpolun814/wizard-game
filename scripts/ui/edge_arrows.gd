@@ -21,7 +21,10 @@ func _draw() -> void:
 	var view := get_viewport_rect().size
 	var transform := get_viewport().get_canvas_transform()
 	var font: Font = Lettering.PIXEL
+	var person := get_tree().get_first_node_in_group("player")
 	for thing in get_tree().get_nodes_in_group(group):
+		if thing is Hex and (not is_instance_valid(thing.caster) or thing.caster != person):
+			continue  # a curse points only for the one who cast it (owner, 2026-12-04)
 		var named = thing.target if "target" in thing else thing  # (untyped: what it marks may be freed, and a typed variable cannot hold that)
 		if not is_instance_valid(named) or named.is_in_group("player"):
 			continue

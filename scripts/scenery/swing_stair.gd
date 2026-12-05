@@ -60,6 +60,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	seconds += delta
 	_place(_end_at(seconds))
 	_sound(delta)

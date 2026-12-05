@@ -3,9 +3,9 @@
 What the owner has asked for or decided that is not built yet, and what is known to be wrong. Everything finished has been taken out of this list; the history
 is in git. Any player-facing line follows section 0 of `CLAUDE.md`, and no new spell is built without the owner approving the idea first.
 
-## The AI testing plan (2026-11-24)
+## Measuring the AI
 
-The next AI work is laid out step by step in `docs/handoff/22_ai_testing_plan.md` (Phase 0: make the measuring trustworthy; Phase 1: find which part of the numbers-based spell choice made the AI worse in the one royale test; Phase 2: improvements borrowed from other games; Phase 3: guards against slipping back). Start at its section 0.
+The old step-by-step testing plan was out of date after the 2026-11-30 brain rewrite and is archived. To measure a change use `tools/ai_trial.py` (read its header) and `25_ai_decisions.md`.
 
 ## AI movement: what is left (2026-11-27)
 

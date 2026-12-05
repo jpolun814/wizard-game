@@ -18,6 +18,7 @@ extends Node
 func _physics_process(_delta: float) -> void:
 	var tree := get_tree()
 	_blow(tree)
+	_rain_puts_out(tree)
 	var sources := tree.get_nodes_in_group("waters")
 	if sources.is_empty():
 		return
@@ -40,6 +41,30 @@ static func lightning(tree: SceneTree, from: Vector2, to: Vector2) -> void:
 		for k in steps + 1:
 			if is_instance_valid(shoal) and not shoal.is_queued_for_deletion():
 				shoal.shock(from.lerp(to, float(k) / steps))
+
+
+## Rain puts out a fire it falls on (owner, 2026-12-04): a downpour that is on (a squall with `rain`, at or above RAIN_LEVEL), where nothing overhead keeps the
+## flame dry. Whatever the fire is, as for water.
+const RAIN_LEVEL := 0.35  # how strong a downpour must be to put fires out
+const SHELTER := 900.0    # how far up the rain is looked for a roof over a flame
+
+
+static func rained_on(tree: SceneTree, world: World2D, point: Vector2) -> bool:
+	for squall: Squall in tree.get_nodes_in_group("squalls"):
+		if squall.rain and squall.level() > RAIN_LEVEL:
+			var query := PhysicsRayQueryParameters2D.create(point, point + Vector2(0.0, -SHELTER))
+			query.collision_mask = 1 | 16
+			if world.direct_space_state.intersect_ray(query).is_empty():
+				return true  # nothing over it: the rain falls on it
+	return false
+
+
+func _rain_puts_out(tree: SceneTree) -> void:
+	for fire: Node2D in burning(tree):
+		for point in points_of(fire):
+			if rained_on(tree, fire.get_world_2d(), point):
+				put_out(fire, point)
+				break
 
 
 ## True when something that puts fire out is at this point: any source of water.

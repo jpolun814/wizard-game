@@ -38,6 +38,7 @@ func _ready() -> void:
 
 ## It opens from nothing, unless it was already open when this machine first saw it.
 func open() -> void:
+	MatchRecorder.event("portal", {"x": int(global_position.x), "y": int(global_position.y)})
 	_ring.play("appearing" if age < 0.5 else "open")
 	if age < 0.5:
 		_sound_of_opening()
@@ -54,6 +55,7 @@ func _sound_of_opening() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"portals")
 	super(delta)
 	if _backing.animation != _ring.animation:
 		_backing.play(_ring.animation)
@@ -62,6 +64,7 @@ func _process(delta: float) -> void:
 	if not _closing and age >= lifetime - CLOSE_SECONDS:
 		_closing = true
 		_ring.play("closing")
+	PerfTimer.end(&"portals")
 
 
 ## True once it has begun to close, so nobody is sent to come out of it.

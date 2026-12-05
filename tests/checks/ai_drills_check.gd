@@ -15,7 +15,7 @@ const AWAY := 64.0  # pixels its chosen place is from it for the drill to count 
 const THROWN := ["Ignite", "Frostbolt", "Barbs", "Pebble"]
 const FIRE := ["Ignite", "Fire Breath", "Firewall", "Flaming Sphere"]
 
-var _lab: Lab
+var _lab: Sparring
 var _failed := false
 var _trial_no := 0
 var _floor := 0.0  # the court's floor, noted before any drill moves the partner
@@ -26,11 +26,11 @@ var _present := true       # whether this trial has the fact in it
 func _ready() -> void:
 	Library.use_file("user://ai_drills_check.json")
 	Library.clear()
-	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab = load("res://scenes/sparring.tscn").instantiate()
 	add_child(_lab)
 	for k in 30:
 		await get_tree().process_frame
-	_lab._levels.set_level(8)
+	_lab.set_level(8)
 	_lab.hold_partner = true  # (the room would put it back in its place whenever the player is out of the court)
 	_floor = _lab._partner.global_position.y
 	var only := Array(OS.get_cmdline_user_args())

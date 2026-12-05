@@ -26,8 +26,11 @@ SPELL_WORDS = r"\b(Ignite|Frostbolt|Geyser|Firewall|Barrier|Tornado|Blizzard|Wat
 
 # The scripts that read the real clock, and why what they do with it cannot change how the game goes.
 CLOCKS = {"scripts/core/library.gd": "how often a person's record is saved", "scripts/gesture/caster.gd": "how a finished stroke fades", "scripts/spells/updraft.gd": "the streaks of the wind",
+          "scripts/core/perf_timer.gd": "the performance timers measure real time, which is only written down, never used by the game", "scripts/ui/perf_recorder.gd": "the performance recorder writes down real frame times, which are only reported, never used by the game",
           "scripts/ui/hud_bar.gd": "the bar shakes", "scripts/wizard/barrier_bubble.gd": "the bubble turns", "scripts/wizard/body_flames.gd": "the flames flicker",
           "scripts/wizard/part_frames.gd": "how long a picture took to make, which is only reported"}
+# The checks that wait for or measure the real clock, and why it is allowed: a performance check measures real time by nature (the others must wait in frames).
+CHECK_CLOCKS = {"tests/checks/perf_recorder_check.gd": "a performance check measures real time by nature: the frame gaps and the file times it reads are real seconds"}
 # The scripts that do something on another core, and why it comes out the same whenever that ends.
 THREADS = {"scripts/core/net.gd": "finding the router, only on a server asked to", "scripts/core/warmup.gd": "loading ahead, which a test does not do",
            "scripts/terrain/liquid_grid.gd": "its answer is always waited for on the next step",
@@ -91,7 +94,7 @@ def main():
         text = open(path, encoding="utf-8", errors="replace").read()
         for number, line in enumerate(text.splitlines(), 1):
             code = strip_strings(line).split("#")[0]
-            if re.search(r"OS\.(delay|create_process)|Time\.get_(unix|ticks)", code):
+            if re.search(r"OS\.(delay|create_process)|Time\.get_(unix|ticks)", code) and path.replace(os.sep, "/") not in CHECK_CLOCKS:
                 problems.append("%s:%d waits for or measures the real clock: wait for the thing itself, in frames" % (path.replace(os.sep, "/"), number))
     registry = json.load(open("data/sounds.json"))
     spell_sounds = {}

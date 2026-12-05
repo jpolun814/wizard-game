@@ -17,7 +17,7 @@ const WINDS := ["Gust", "Push", "Tornado"]
 const CLOUDS := ["Smoke Screen", "Spore Puff", "Hailstorm"]
 const SHOTS := ["Barbs", "Frostbolt", "Ignite", "Pebble"]
 
-var _lab: Lab
+var _lab: Sparring
 var _floor := 0.0
 var _resolved := ""
 var _baseline := {}  # what the room had before any spell: it is not cleared away
@@ -27,7 +27,7 @@ const GROUPS_OF_SPELLS := ["lasting", "walls", "rocks", "fires", "flares", "flor
 func _ready() -> void:
 	Library.use_file("user://laws_matrix_check.json")
 	Library.clear()
-	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab = load("res://scenes/sparring.tscn").instantiate()
 	add_child(_lab)
 	for k in 30:
 		await get_tree().process_frame

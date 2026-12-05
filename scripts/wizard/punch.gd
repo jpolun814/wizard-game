@@ -64,9 +64,9 @@ func _land() -> void:
 			continue
 		MatchStats.strike(wizard)
 		if body.is_in_group("wizards"):
-			body.take_damage(DAMAGE, false)  # (false: no safety follows it, and none stops it)
+			body.take_damage(DAMAGE, false, false, null, wizard)  # (false: no safety follows it, and none stops it)
 		else:
-			body.take_damage(DAMAGE, "", false)
+			body.take_damage(DAMAGE, "", false, wizard)
 		MatchStats.strike(null)
 		Sfx.cue("punch", "hit", at, -4.0)
 		Fx.burst(wizard.get_parent(), at, Color(0.9, 0.85, 0.8), 4, 90.0, 0.2, true)

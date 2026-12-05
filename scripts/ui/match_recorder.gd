@@ -46,6 +46,10 @@ static var folder := "user://match_logs"
 static var _active: MatchRecorder
 static var _stamp := ""
 static var _world_number := 0
+const RECENT_KINDS := ["cast", "hit", "fall", "page", "heal", "chant", "misfire", "portal", "dig", "douse", "walls"]  # the records a hitch is explained by
+const RECENT_KEEP := 3
+static var _recent: Array = []  # the last few of RECENT_KINDS, newest last
+static var _counts := {}        # how many of each RECENT_KINDS kind have been written: the performance log reads what happened in a window
 
 var arena: Node
 var _path := ""
@@ -80,13 +84,45 @@ static func attach(to_arena: Node) -> void:
 	to_arena.add_child.call_deferred(recorder)
 
 
-func _ready() -> void:
+## The name a world's logs share: one stamp for a match, and a number for each world. The match log and the performance log (`PerfRecorder`) both
+## take it from here, so a reader can line them up. It is claimed once for each world and kept on the world, so whichever recorder asks first
+## gives the same name to both.
+static func stem_for(world: Node) -> String:
+	if world.has_meta("log_stem"):
+		return String(world.get_meta("log_stem"))
 	if MatchStats.world_starts.size() <= 1 or _stamp == "":
 		_stamp = Time.get_datetime_string_from_system().replace(":", "-")
 		_world_number = 0
 	_world_number += 1
+	var stem := "%s_w%d" % [_stamp, _world_number]
+	world.set_meta("log_stem", stem)
+	return stem
+
+
+## The world's clock: seconds since the world began, as the records' `t` count it. A performance log reads it so the two merge by time.
+func clock() -> float:
+	return _clock
+
+
+## The last few records of the kinds that explain a hitch (a cast, a blow, a fall, a page, a portal), newest last. Only kept while a match is written.
+static func recent() -> Array:
+	return _recent.duplicate()
+
+
+## How many records of each kind in RECENT_KINDS have been written so far (kind -> count).
+static func counts() -> Dictionary:
+	return _counts.duplicate()
+
+
+## True while this recorder is writing its match log (its clock then counts the `t` of the records).
+func writing() -> bool:
+	return _recording()
+
+
+func _ready() -> void:
 	JsonLog.pack_leftovers(folder)
-	_log = JsonLog.create("%s/%s_%s_w%d" % [folder, "net" if Net.online() else "match", _stamp, _world_number])
+	var stem := stem_for(arena)
+	_log = JsonLog.create("%s/%s_%s" % [folder, "net" if Net.online() else "match", stem])
 	if _log == null:
 		return
 	_path = _log.path
@@ -438,6 +474,11 @@ func _recording() -> bool:
 
 
 func _write(type: String, fields := {}) -> void:
+	if type in RECENT_KINDS:
+		_counts[type] = int(_counts.get(type, 0)) + 1
+		_recent.append({"type": type, "t": snappedf(_clock, 0.01), "fields": fields})
+		if _recent.size() > RECENT_KEEP:
+			_recent.pop_front()
 	if _log != null:
 		_log.write(_clock, type, fields)
 

@@ -192,7 +192,9 @@ func think_quickly(delta: float) -> void:
 	if wizard.nav != null and not dormant:
 		go.tick_thought(delta)  # (a little of the thinking about a way by its spells each frame, so that no frame has much of it)
 	if _feet_free:
+		PerfTimer.begin(&"steering")
 		_use_feet(delta)
+		PerfTimer.end(&"steering")
 
 
 ## What it has just set eyes on that harms: ways thought without it are thought again, and when it lies on the way it is going, so is that (as incremental
@@ -261,9 +263,13 @@ func _use_hands() -> void:
 func _use_feet(delta: float) -> void:
 	var run := 0.0
 	if go.committed() or (go.active() and (go.chasing or go.fleeing)):
+		PerfTimer.begin(&"steer_way")
 		run = go.go(delta)
+		PerfTimer.end(&"steer_way")
 	elif settle <= 0.0 and not hand.hold_still > 0.0:
+		PerfTimer.begin(&"steer_places")
 		run = places.step(delta)
+		PerfTimer.end(&"steer_places")
 	if wizard.flying:
 		return
 	wizard.walk(run)

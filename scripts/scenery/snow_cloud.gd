@@ -44,6 +44,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_process_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(delta: float) -> void:
 	position.x += drift * delta
 	if absf(position.x - _laid_at) >= LAY_EVERY:
 		_laid_at = position.x

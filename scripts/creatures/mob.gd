@@ -373,7 +373,7 @@ func _pick_prey(delta: float) -> void:
 	var nearest := INF
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		var gap := wizard.global_position.distance_squared_to(global_position)
-		if wizard != master and not wizard.dead and wizard.is_seen_from(global_position) and gap < nearest:
+		if wizard != master and not wizard.dead and wizard.is_seen_by(null) and gap < nearest:
 			nearest = gap
 			player = wizard
 	if master == null:
@@ -389,12 +389,22 @@ func _pick_prey(delta: float) -> void:
 			_foe = other
 
 
+## A blow by `by` on any body a mob can hit: a wizard, a decoy or another mob. Each takes its own argument list, so it is written once here.
+static func blow_by(target: Node, amount: int, by: Node) -> void:
+	if target is Wizard:
+		target.take_damage(amount, true, false, null, by)
+	elif target is Decoy:
+		target.take_damage(amount, "", by)
+	else:
+		target.take_damage(amount, "", false, by)
+
+
 ## Hits a wizard for a mob. A wizard another machine drives is told to take the blow, since only its own machine can.
 func _strike(target: Node2D, amount: int, impulse := Vector2.ZERO) -> void:
 	if target is Wizard and target.is_likeness():
 		target.rpc_id(target.get_multiplayer_authority(), &"_struck_by_a_mob", amount, impulse)
 		return
-	target.take_damage(amount)
+	Mob.blow_by(target, amount, self)
 	if impulse != Vector2.ZERO:
 		target.push(impulse)
 
@@ -529,7 +539,7 @@ func _sees(target: Node2D) -> bool:
 ## Damage from a spell of the given school. Weak to a school takes double; resisting it takes nothing.
 ## A frozen enemy hit by force or earth shatters out of the ice and takes extra.
 ## A Barrier negates only a projectile (shot true); anything else gets through it.
-func take_damage(amount: int, school := "", shot := false) -> void:
+func take_damage(amount: int, school := "", shot := false, by: Node = null) -> void:
 	if _dead or _spawn > 0.0 or puppet:
 		return
 	var data: MobKind = KINDS[kind]
@@ -538,7 +548,7 @@ func take_damage(amount: int, school := "", shot := false) -> void:
 		dealt = 0
 	elif school != "" and school == data.weak:
 		dealt = amount * 2
-	dealt = roundi(dealt * Hex.multiplier(get_tree(), self))  # a hexed enemy takes half again as much
+	dealt = roundi(dealt * Hex.multiplier(get_tree(), self, by))  # a hexed enemy takes half again as much, from the one who cast the hex
 	if _frozen_time > 0.0 and Damage.shatters(Damage.kind_of(school)):
 		dealt = roundi(dealt * 1.5)
 		_frozen_time = 0.0
@@ -734,7 +744,7 @@ func _attack() -> void:
 		if target is Mob and target.puppet:
 			Net.send(target, &"_struck_by_the_dead", [data.damage])  # the machine that drives it decides what the blow does
 		else:
-			target.take_damage(data.damage)  # a decoy takes the blow
+			Mob.blow_by(target, data.damage, self)  # a decoy takes the blow
 		Sfx.cue("mob_" + kind, "whoosh", target.center(), -6.0)
 		return
 	var impulse := Vector2(signf(player.global_position.x - global_position.x) * 420.0, -160.0) if data.effect == "knockback" else Vector2.ZERO

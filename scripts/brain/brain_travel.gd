@@ -36,7 +36,9 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 ## Walks the way to what it is after, and reads a page when it stands under one. Returns the speed to walk at.
 func travel(delta: float) -> float:
 	_note_progress(delta)
+	PerfTimer.begin(&"route_held")
 	var holding := held_up(delta)
+	PerfTimer.end(&"route_held")
 	if not is_nan(holding):
 		return holding
 	if brain.go.active():
@@ -44,8 +46,13 @@ func travel(delta: float) -> float:
 		if (brain.goal == "" or goal_lost()) and not brain.go.braving:  # what it was going for is gone (what it has waded into it wades out of first)
 			brain.go.stop()
 		else:
-			return brain.go.go(delta)
+			PerfTimer.begin(&"route_follow")
+			var followed: float = brain.go.go(delta)
+			PerfTimer.end(&"route_follow")
+			return followed
+	PerfTimer.begin(&"route_at_goal")
 	var at_the_goal := at_the_goal(delta)
+	PerfTimer.end(&"route_at_goal")
 	if not is_nan(at_the_goal):
 		return at_the_goal
 	if goal_lost():
@@ -65,7 +72,10 @@ func travel(delta: float) -> float:
 		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
 	if off_map and wizard.is_on_floor():
 		wizard.drop_through()
-	return follow_route(delta)
+	PerfTimer.begin(&"route_walk")
+	var walked: float = follow_route(delta)
+	PerfTimer.end(&"route_walk")
+	return walked
 
 
 ## What keeps it from going on with its journey this frame: a way by its spells that it is in the middle of, a creature at its heels, a chant to say, a stroke
@@ -440,10 +450,18 @@ func nearest_air(here: Vector2) -> Vector2:
 ## seen included). In a match, when the way goes over ground it has not seen, it goes only as far toward the place as the ground it has seen
 ## takes it (`BrainExplore.toward_known`); there it sees more, and finds the way on from there. So too in a room.
 func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var full := raw_path(from, to)
-	if full.is_empty() or brain.explore.through_known(full, from, to):
-		return full
+	# The search is over ground it has seen only (a mask), not the whole map: it found the way over the whole map first, then threw it away
+	# when it went over ground it had not seen, which cost a full search a look (and one of them spiked a frame to 40 ms or more).
+	var known := raw_path(from, to, brain.explore.known_mask(from, to))
+	if not known.is_empty() and known[-1] == to:
+		return known
 	return brain.explore.toward_known(from, to)
+
+
+## The way from one tile to another over ground it has seen only (see BrainExplore.known_mask), or no way when that search does not reach the place.
+func known_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var way := raw_path(from, to, brain.explore.known_mask(from, to))
+	return way if not way.is_empty() and way[-1] == to else no_path()
 
 
 func no_path() -> Array[Vector2i]:
@@ -460,11 +478,16 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary) -> A
 		_ways = {}
 	var key := [to, shut, not only.is_empty()]
 	if not _ways.has(key):
+		# the time that a tile of walking is worth is the same for every edge of one search: it is worked out once here, not per edge in _toll
+		# (which asked the explorer whether any ground is left, a loop over all it has seen, for each edge it weighed)
+		_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
 		_ways[key] = wizard.nav.path(from, to, shut, [], _toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only, BrainExplore.SQUARE)
+		_toll_rate = -1.0
 	var out: Array[Vector2i] = (_ways[key] as Array[Vector2i]).duplicate()
 	return out
 
 
+var _toll_rate := -1.0  # what a tile of walking is worth during one search (set by _searched; -1 when no search is under way)
 var fallen := {}  # [from, to] of a leap it has fallen short of since it last landed it -> (how many times, seconds they took)
 
 
@@ -482,7 +505,8 @@ func _toll(from: Vector2i, to: Vector2i) -> float:
 		return again
 	if harm >= wizard.max_stamina:
 		return NO_WAY
-	return again + harm / maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001) * Wizard.SPEED / WizardRoute.TILE
+	var rate := _toll_rate if _toll_rate > 0.0 else maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
+	return again + harm / rate * Wizard.SPEED / WizardRoute.TILE
 
 
 ## The maximum stamina a move would cost it by what is on the way: INF for one that cannot be made at all.

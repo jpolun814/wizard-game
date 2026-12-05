@@ -42,6 +42,13 @@ func rise() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	var into := _into()
 	var up := rise()
 	_fire.visible = up > 0.0

@@ -11,6 +11,7 @@ const REACH := 70.0  # how close to the star's middle someone must be to be mark
 const MARK := preload("res://art/fx/hex_mark.png")  # a pentagram in pixels, made for the game (tools/make_marks.py)
 
 var target: Node2D  # set by the arena, which finds who is under the star
+var caster: Wizard  # who cast it: only the caster sees the curse on the hexed, and only the caster's blows are hexed (owner, 2026-12-04)
 var _age := 0.0
 
 
@@ -23,14 +24,29 @@ static func on(tree: SceneTree, body: Node) -> Hex:
 	return null
 
 
+## The hex on a body that the viewer cast, if any: the only curse a viewer may see on someone else.
+static func on_for(tree: SceneTree, body: Node, viewer: Node) -> Hex:
+	if viewer == null:
+		return null
+	for hex: Hex in tree.get_nodes_in_group("hexes"):
+		if hex.target == body and is_instance_valid(hex.caster) and hex.caster == viewer:
+			return hex
+	return null
+
+
 ## Seconds the curse has left.
 func left() -> float:
 	return maxf(SECONDS - _age, 0.0)
 
 
-static func multiplier(tree: SceneTree, body: Node) -> float:
-	for hex in tree.get_nodes_in_group("hexes"):
-		if hex.target == body:
+## The damage factor a blow by `by` gets on `body`: BONUS only when the blow comes from the one who cast the hex on it. The striker is
+## whoever owns the blow (MatchStats.owner_of: a wizard, a spell's caster, a skeleton's master), so a blow with no owner gets none.
+static func multiplier(tree: SceneTree, body: Node, by: Node) -> float:
+	var striker := MatchStats.owner_of(by)
+	if striker == null:
+		return 1.0
+	for hex: Hex in tree.get_nodes_in_group("hexes"):
+		if hex.target == body and is_instance_valid(hex.caster) and hex.caster == striker:
 			return BONUS
 	return 1.0
 
@@ -55,7 +71,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if not is_instance_valid(target) or _age >= SECONDS or (target is Mob and target.is_dead()) or (target is Wizard and target.dead):
+	if not is_instance_valid(target) or _age >= SECONDS or (target is Mob and target.is_dead()) or (target is Wizard and target.dead) or not is_instance_valid(caster) or caster.dead:
 		queue_free()
 		return
 	# The mark floats above the head, bobbing, and blinks out over its last moments.

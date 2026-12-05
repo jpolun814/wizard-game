@@ -620,6 +620,7 @@ func _say_the_ground(built: Dictionary) -> void:
 			for cell: Vector2i in gate["blocks"]:
 				barred[cell] = true
 	nav.ground_is(bare["cells"], built["size"].y, barred, bare["climbs"])
+	nav.ground()  # built now, while the world is made: the first look at a way over spells built it in play (about 40 ms, one hitch)
 
 
 ## A Rift sets the wizard down in another hall, picked by chance, and none behind a gate.

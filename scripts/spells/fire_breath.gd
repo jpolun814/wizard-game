@@ -31,6 +31,7 @@ var _emit := 0.0
 var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
 var _puffs: Array = []     # each is {pos, vel, age, life, size, stopped}
+var _flame_ends_at := INF  # how far along the breath the nearest wall is: the drawn flame stops there, not at its full length
 var _ended := -1.0         # when the pouring stopped, and the flame began to die out
 var _splashed := 0.0       # when a puff last splashed on a wall
 var _glow: Node2D          # a warm light under the puffs, as every other fire has
@@ -83,6 +84,7 @@ func _physics_process(delta: float) -> void:
 			_emit -= 1.0
 			_spawn_puff()
 	_move_puffs(delta)
+	_flame_ends_at = _wall_distance()
 	_glow.queue_redraw()
 	_light.position = _mouth + _puff_middle()
 	_light.energy = 1.1 * clampf(float(_puffs.size()) / 6.0, 0.0, 1.0)
@@ -93,6 +95,28 @@ func _physics_process(delta: float) -> void:
 	if not pouring and _puffs.is_empty():
 		queue_free()
 	queue_redraw()
+
+
+## How far from the mouth the flame is drawn: as far as the nearest wall, or its full length when nothing is in the way. It is worked out every
+## frame, so a turn while the breath pours moves it too.
+func drawn_length() -> float:
+	return _flame_ends_at
+
+
+## How far from the mouth, along the breath, the nearest wall is. Ice does not stop the flame (it melts), so the ray looks past any ice,
+## as the puffs do. Nothing in the way gives infinity.
+func _wall_distance() -> float:
+	var query := PhysicsRayQueryParameters2D.create(_mouth, _mouth + _direction() * (reach + 40.0))
+	query.collision_mask = 1  # the ground and stone walls
+	var space := get_world_2d().direct_space_state
+	for _i in 4:
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return INF
+		if not hit["collider"].is_in_group("ice"):
+			return _mouth.distance_to(hit["position"])
+		query.exclude.append(hit["rid"])
+	return INF
 
 
 func _caster_alive() -> bool:
@@ -184,7 +208,10 @@ func _draw() -> void:
 		var frame := flames.get_frame_texture("default", _flame_frame(flames.get_frame_count("default")))
 		var heading := _direction()
 		draw_set_transform(_mouth, heading.angle(), Vector2(1.0, 1.0 if heading.x >= 0.0 else -1.0))
-		draw_texture(frame, Vector2(-1.0, -frame.get_height() * 0.5))  # its tail is 1 px in from the left of the frame, halfway down
+		# Its tail is 1 px in from the left of the frame, halfway down. The flame is drawn only as far as the wall it meets, never through it.
+		var drawn := minf(float(frame.get_width()), _flame_ends_at + 1.0)
+		if drawn > 0.0:
+			draw_texture_rect_region(frame, Rect2(-1.0, -frame.get_height() * 0.5, drawn, frame.get_height()), Rect2(0.0, 0.0, drawn, frame.get_height()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _age < LIFE and _caster_alive():
 		Fx.draw_glow(self, _mouth, 12.0, Color(1.0, 0.8, 0.35, 0.8))

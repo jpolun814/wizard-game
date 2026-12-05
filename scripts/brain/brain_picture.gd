@@ -66,7 +66,7 @@ func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
 
 ## What is on a body that is there to be seen: "left" is the seconds each state has still to run.
 func _showing(other: Wizard) -> Dictionary:
-	var curse := Hex.on(wizard.get_tree(), other)
+	var curse := Hex.on_for(wizard.get_tree(), other, wizard)  # a brain knows only the curses its own wizard cast
 	var left := {
 		"slowed": other.slow_time, "wet": other.wet_time, "oiled": other.oiled_time, "dazed": other.daze_time, "mired": other.sink_time,
 		"tangled": other.tangle_time, "frozen": other.frozen_left(), "hexed": curse.left() if curse != null else 0.0, "rooted": other.root_time,

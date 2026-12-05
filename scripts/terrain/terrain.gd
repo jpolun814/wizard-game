@@ -351,6 +351,14 @@ static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 
 
 func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
+	PerfTimer.begin(&"terrain")
+	var dug := _dig(at, half_width, depth, profile)
+	PerfTimer.end(&"terrain")
+	return dug
+
+
+## The digging itself (`dig` times it).
+func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> bool:
 	MatchRecorder.event("dig", {"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
 	var area := Rect2(at - Vector2(half_width + 16.0, 48.0), Vector2(half_width * 2.0 + 32.0, depth + 112.0))
 	if tiled:

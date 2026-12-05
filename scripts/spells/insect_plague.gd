@@ -64,7 +64,7 @@ func _nearest_wizard() -> Wizard:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.dead or (wizard == caster and _age < IGNORES_CASTER):
 			continue
-		if not wizard.is_seen_from(global_position) or SpellTargets.sight_blocked(get_tree(), global_position, SpellTargets.center_of(wizard)):
+		if not wizard.is_seen_by(caster) or SpellTargets.sight_blocked(get_tree(), global_position, SpellTargets.center_of(wizard)):
 			continue  # one who has faded from sight, or stands behind smoke, is not to be found
 		var gap := SpellTargets.center_of(wizard).distance_to(global_position)
 		if gap < best_gap:
@@ -80,9 +80,9 @@ func _sting() -> void:
 			continue
 		MatchStats.strike(self)
 		if body.is_in_group("mobs"):
-			body.take_damage(STING, _school())
+			body.take_damage(STING, _school(), false, self)
 		else:
-			body.take_damage(STING, false)
+			body.take_damage(STING, false, false, null, self)
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 

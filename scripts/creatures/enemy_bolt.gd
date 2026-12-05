@@ -107,9 +107,9 @@ func _on_body_entered(body: Node2D) -> void:
 	if Elements.shield_turns(self, body):
 		return  # a Barrier turns a shot away
 	if body.is_in_group("wizards"):
-		body.take_damage(damage, true, true)
+		body.take_damage(damage, true, true, null, self)
 	elif body.is_in_group("mobs"):
-		body.take_damage(damage, "", true)
+		body.take_damage(damage, "", true, self)
 	_burst()  # whatever it hits, it stops there
 
 

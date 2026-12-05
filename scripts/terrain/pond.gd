@@ -129,7 +129,9 @@ func _physics_process(delta: float) -> void:
 	_make_a_little()
 	if tick:
 		_look_at_walls()
+	PerfTimer.begin(&"liquids")
 	_flow(delta)
+	PerfTimer.end(&"liquids")
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or _on_ice(body) or not holds(body):
 			continue

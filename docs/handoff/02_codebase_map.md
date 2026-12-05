@@ -190,7 +190,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 ## Tests (`tests/`)
 - **Three folders:** `checks/` holds every pass-or-fail check (`tools/run_checks.py` runs them), `looks/` the scripts that take pictures (they need a window) and `tools/` the simulations, the performance runs and the measuring scripts.
 - **`test_gestures.gd`:** every spellbook picture, at three sizes, shaky and mirrored, plus rotated cones.
-- **`showcase.gd` / `showcase.tscn`:** scripted scenes that save screenshots. See `07_testing.md`.
+- **`showcase.gd` / `showcase.tscn`:** scripted scenes that save screenshots. See `07b_testing_reference.md`.
 
 
 ## Added with the later spells

@@ -156,7 +156,7 @@ func _beside_itself_stroke(spell_name: String, foe: Wizard, feet: Vector2, facin
 		"Scythe":  # a crescent drawn in front of the wizard
 			return OldBrainStrokes.offset(GestureTemplates.preview_points("crescent"), wizard.center() + Vector2(facing * 40.0, 0.0), 0.8)
 		"Thunderclap":  # a cloud and a bolt, drawn on itself
-			return OldBrainStrokes.offset(GestureTemplates.preview_points("thunderclap"), wizard.center() + Vector2(0.0, -30.0), 0.8)
+			return OldBrainStrokes.offset(GestureTemplates.preview_points("zigzag"), wizard.center() + Vector2(0.0, -30.0), 0.8)
 	return PackedVector2Array()
 
 

@@ -66,7 +66,7 @@ func is_dead() -> bool:
 
 
 ## An enemy hits the decoy. It shows no blood: it flickers, and fades when it has had enough.
-func take_damage(amount: int, _school := "") -> void:
+func take_damage(amount: int, _school := "", _by: Node = null) -> void:
 	if _dead:
 		return
 	hp -= amount

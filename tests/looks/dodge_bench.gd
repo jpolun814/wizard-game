@@ -6,7 +6,7 @@ extends Node
 ##     godot --path . --audio-driver Dummy tests/looks/dodge_bench.tscn -- level=9 shots=24
 ##     (a name after `--` such as `AI_OFF=dodge` is read from the environment instead)
 
-var _lab: Lab
+var _lab: Sparring
 var _hits := 0
 var awake := true
 var _chose := ""
@@ -24,11 +24,11 @@ func _ready() -> void:
 			level = int(arg.get_slice("=", 1))
 		elif arg.begins_with("shots="):
 			shots = int(arg.get_slice("=", 1))
-	_lab = load("res://scenes/lab.tscn").instantiate()
+	_lab = load("res://scenes/sparring.tscn").instantiate()
 	add_child(_lab)
 	for k in 30:
 		await get_tree().process_frame
-	_lab._levels.set_level(level, false)
+	_lab.set_level(level)
 	_lab.hold_partner = true
 	var floor_y: float = _lab._partner.global_position.y
 	var partner: Wizard = _lab._partner

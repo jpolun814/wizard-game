@@ -60,7 +60,7 @@ func _init(owner_wizard: Wizard) -> void:
 
 ## Looks at what the wizard is in, notes what began and what ended, and asks for a redraw while there is anything to show.
 func tick() -> void:
-	var now := _states()
+	var now := _states(true)
 	var had := not _active.is_empty()
 	for name: String in _active.duplicate():
 		if not now.has(name):
@@ -80,12 +80,19 @@ func tick() -> void:
 		_layer.queue_redraw()
 
 
-## Every state the wizard is in now, with the seconds it has left (-1 when it is not on a clock).
+## Every state the wizard is in now, with the seconds it has left (-1 when it is not on a clock). This is the true state, for the match
+## recorder: the hexed are logged for everyone, though the bubble shows the curse only to the caster and the hexed one (see _states).
 func states() -> Dictionary:
-	return _states()
+	return _states(false)
 
 
-func _states() -> Dictionary:
+## drawn: what the person at this machine is shown. A curse is drawn only for its caster and the hexed one, so nobody else sees it.
+## What the person at this machine is shown: the states, with a curse only for its caster and the hexed one (the same list the bubbles are drawn from).
+func drawn() -> Dictionary:
+	return _states(true)
+
+
+func _states(drawn: bool) -> Dictionary:
 	var states := {}
 	if wizard.dead:
 		return states
@@ -109,7 +116,8 @@ func _states() -> Dictionary:
 		states["frozen"] = wizard.frozen_left()
 	if wizard.is_slowed():
 		states["slowed"] = wizard.slow_time if wizard.slow_time > 0.0 else -1.0
-	var hex := Hex.on(tree, wizard)
+	var viewer := tree.get_first_node_in_group("player")  # the person at this machine
+	var hex := Hex.on(tree, wizard) if not drawn or wizard == viewer else Hex.on_for(tree, wizard, viewer)
 	if hex != null:
 		states["hexed"] = hex.left()
 	if Silence.covers(tree, wizard.center()):

@@ -39,4 +39,12 @@ func level() -> float:
 
 
 func _process(_delta: float) -> void:
-	_veil.color = Color(tint, level() * strength)
+	PerfTimer.begin(&"scenery")
+	_process_body(_delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _process (the wrapper above times it for the performance recorder).
+func _process_body(_delta: float) -> void:
+	# A lightning flash lights the whole view through the dark, as it lifts an Eclipse's (ScreenFlash.lifting).
+	_veil.color = Color(tint, level() * strength * (1.0 - ScreenFlash.lifting(get_tree())))

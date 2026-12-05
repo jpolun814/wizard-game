@@ -26,6 +26,7 @@ func _init(owner: World) -> void:
 func on_player_died() -> void:
 	if Net.dedicated:
 		return  # nobody is here to watch the others, or to see the stats: the match goes on for the people on other machines
+	PerfRecorder.finish()
 	MatchRecorder.finish(world.get_tree())  # (in a network match the person's play is sent to the machine that keeps the game)
 	_record_match(world.living().size() + 1)
 	_show_stats()
@@ -122,6 +123,7 @@ func count_wizards(delta: float) -> void:
 		world.hud.banner("Last wizard standing", "You win")
 		Library.record_win(world.player.ledger.pages.keys())
 		MatchStats.finish()  # the clock stops where the match was won
+		PerfRecorder.finish()
 		MatchRecorder.finish(world.get_tree())
 		_record_match(1)
 		win_stats_due = true

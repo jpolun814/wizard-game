@@ -91,12 +91,17 @@ func _life_jungle() -> void:
 		world.add_child(span)
 	squall = Squall.new()
 	squall.rain = true
-	squall.period = 75.0
-	squall.length = 20.0
+	squall.period = 90.0  # (owner, 2026-12-04: storms of about 30 s, starting about 90 s apart)
+	squall.length = 30.0
 	squall.delay = 28.0
 	squall.tint = Color(0.02, 0.06, 0.08)
-	squall.strength = 0.45
+	squall.strength = 0.8  # (owner: much darker, as in the caves)
 	world.add_child(squall)
+	var storm := Thunderstorm.new()  # the lightning that falls during the downpour
+	storm.squall = squall
+	storm.floors = floors
+	world.add_child(storm)
+	timed.append(storm)
 
 
 func _life_mountains() -> void:

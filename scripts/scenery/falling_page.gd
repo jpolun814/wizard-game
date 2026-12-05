@@ -45,6 +45,13 @@ func shown() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(delta: float) -> void:
 	position = _at()
 	rotation = ROCK * cos(_swing()) if rate != 0.0 else 0.0  # it tips one way at one end of its swing and the other way at the other
 	super._physics_process(delta)

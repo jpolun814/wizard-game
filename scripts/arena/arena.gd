@@ -94,6 +94,7 @@ func _ready() -> void:
 	ritual.finished.connect(rituals.finished)
 	player.damaged.connect(_on_player_damaged)
 	MatchRecorder.attach(self)  # every wizard and everything in the world, and the person's hands, for reading a match afterwards (see MatchRecorder)
+	PerfRecorder.attach(self)  # how the game ran, frame by frame, beside that match log (see PerfRecorder)
 	player.debuff_applied.connect(_on_debuff_applied)
 	player.died.connect(_on_player_died)
 
@@ -204,7 +205,8 @@ func _page_read(pickup_name: String, wizard_name: String) -> void:
 		_taken_pages.append(pickup_name)  # (kept to tell a machine that comes into the scene late, see `_peers_changed`)
 	if fresh:
 		page_taken.emit(wizard, coming)
-		PageFlight.send(self, from, wizard, coming)  # each page flies to the reader, one at a time, and its name rises beside them
+		if wizard == player:
+			PageFlight.send(self, from, wizard, coming)  # each page flies to the person's wizard, one at a time, and its name and drawing rise beside them (a rival's read shows nothing)
 	if wizard == player:
 		if fresh:
 			on_page_found(page)  # takes the page into the book (it does not open: the names rising beside the wizard are what to read)

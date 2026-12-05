@@ -17,6 +17,13 @@ var _slot := -1
 
 
 func _physics_process(_delta: float) -> void:
+	PerfTimer.begin(&"scenery")
+	_physics_body(_delta)
+	PerfTimer.end(&"scenery")
+
+
+## The body of _physics_process (the wrapper above times it for the performance recorder).
+func _physics_body(_delta: float) -> void:
 	if squall == null or squall.level() < 0.4 or player == null:
 		return
 	var slot := int(squall.seconds / SLOT)

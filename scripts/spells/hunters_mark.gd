@@ -13,7 +13,7 @@ var _age := 0.0
 
 ## The nearest living wizard to a point, other than the one given, or null when nobody else is left.
 static func nearest_other(tree: SceneTree, point: Vector2, not_this: Wizard) -> Wizard:
-	var in_sight := SpellTargets.wizards(tree).filter(func(wizard: Wizard) -> bool: return wizard != not_this and wizard.is_seen_from(point))
+	var in_sight := SpellTargets.wizards(tree).filter(func(wizard: Wizard) -> bool: return wizard != not_this and wizard.is_seen_by(not_this))  # a faded wizard is found only by the one who hexed it
 	return SpellTargets.nearest_to(in_sight, point) as Wizard
 
 

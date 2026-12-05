@@ -24,13 +24,13 @@ func _ready() -> void:
 
 
 func _turns_at(level: int) -> int:
-	var lab: Lab = load("res://scenes/lab.tscn").instantiate()
+	var lab: Sparring = load("res://scenes/sparring.tscn").instantiate()
 	add_child(lab)
 	for k in 30:
 		await get_tree().process_frame
-	lab._levels.set_level(level)
+	lab.set_level(level)
 	var partner: Wizard = lab._partner
-	lab.player.global_position = Vector2(ArenaGen.column_x(Lab.SPAR_COL + 8), partner.global_position.y)
+	lab.player.global_position = Vector2(ArenaGen.column_x(Sparring.SPAR_COL + 8), partner.global_position.y)
 	var turns := 0
 	watched = 0
 	var last := 0.0

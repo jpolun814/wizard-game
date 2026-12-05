@@ -8,6 +8,9 @@ const STAGGER := 0.2   # seconds from one page setting off to the next (owner, 2
 const NAME_LIFE := 2.6  # seconds a page's name stays on the screen
 const NAME_ROWS := 8    # the names stack in this many rows, so pages that arrive close together do not write over each other
 const FLIGHT := 0.55   # seconds a page takes to reach the wizard
+const ROWS_META := "page_name_rows"  # on the room: the rows the names on screen are using
+const GESTURE_SIZE := 24.0  # the drawing of a spell's shape fits a square this many pixels wide, beside its name
+const GESTURE_GAP := 8.0    # the space between a name and its drawing
 const CHANT_COLOR := Color("#ffe9a0")
 
 var wizard: Wizard
@@ -84,9 +87,66 @@ func _arrive(sprite: Sprite2D, page: String, color: Color, index: int) -> void:
 		var at := SpellTargets.center_of(wizard)
 		Fx.burst(get_parent(), at, color, 12, 110.0, 0.4, true)
 		Fx.pop(get_parent(), at, "circle_05", Color(color.r, color.g, color.b, 0.7), 40.0, 0.3, 1.6)
-		FloatText.spawn(get_parent(), at + Vector2(64.0, -10.0 - 15.0 * (index % NAME_ROWS)), Pages.title_of(page), color.lightened(0.25), 1.15, NAME_LIFE)  # beside them, in their school's color
+		var row := claim_row(get_parent())
+		var name_at := at + Vector2(64.0, -10.0 - 15.0 * row)
+		var title := Pages.title_of(page)
+		FloatText.spawn(get_parent(), name_at, title, color.lightened(0.25), 1.15, NAME_LIFE)  # beside them, in their school's color
+		_draw_shape(page, color, name_at + Vector2(FloatText.width_of(title, 1.15) * 0.5 + GESTURE_GAP + GESTURE_SIZE * 0.5, 0.0))
+		get_tree().create_timer(NAME_LIFE).timeout.connect(release_row.bind(get_parent(), row))
 		Sfx.cue("page_pickup", "rustle", at, -8.0)
 	_finish()
+
+
+## The row a name takes beside the wizard: the first row that no name on screen is using, so names from two readings at once do not write over each other.
+## When every row is busy the names share the top one. The row is given back when the name has gone (`release_row`).
+static func claim_row(parent: Node) -> int:
+	var used: Array = parent.get_meta(ROWS_META, [])
+	var row := 0
+	while row < NAME_ROWS and used.has(row):
+		row += 1
+	if row == NAME_ROWS:
+		row = 0
+	used.append(row)
+	parent.set_meta(ROWS_META, used)
+	return row
+
+
+## Gives a row back, once its name has gone.
+static func release_row(parent: Node, row: int) -> void:
+	if not is_instance_valid(parent):
+		return
+	var used: Array = parent.get_meta(ROWS_META, [])
+	used.erase(row)
+	parent.set_meta(ROWS_META, used)
+
+
+## A small drawing of a spell's shape, beside its name, in the school's color: the same picture the spellbook shows, drawn once and faded with the name.
+## A chant has no shape, so it gets none.
+func _draw_shape(page: String, color: Color, at: Vector2) -> void:
+	if not SpellData.SPELLS.has(page):
+		return
+	var shape := GestureTemplates.preview_points(SpellData.SPELLS[page].gesture)
+	if shape.size() < 2:
+		return
+	var box := GestureTemplates.bounds(shape)
+	var scale_to := GESTURE_SIZE / maxf(maxf(box.size.x, box.size.y), 1.0)
+	var middle := box.get_center()
+	var line := Line2D.new()
+	for p in shape:
+		line.add_point((p - middle) * scale_to)
+	line.width = 2.0
+	line.default_color = color.lightened(0.25)
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	line.z_index = 50
+	line.position = at
+	line.add_to_group("page_shapes")  # (a check finds them here)
+	get_parent().add_child(line)
+	var fade := line.create_tween()
+	fade.tween_property(line, "position:y", at.y - 26.0, NAME_LIFE).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)  # it rises with the name
+	fade.parallel().tween_property(line, "modulate:a", 0.0, NAME_LIFE * 0.5).set_delay(NAME_LIFE * 0.5)
+	fade.tween_callback(line.queue_free)
 
 
 func _finish() -> void:

@@ -36,15 +36,22 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 func step(delta: float) -> float:
 	var coming: int = brain.picture.shots.size() + brain.picture.stones.size() + brain.picture.strokes.size()
 	if brain.clock >= _until or coming > _seen_coming:
+		PerfTimer.begin(&"places_choose")
 		choose()
+		PerfTimer.end(&"places_choose")
 		_until = brain.clock + brain.reaction_time()  # no one changes their mind quicker than they can answer a thing
 	_seen_coming = coming
-	return _carry_out(delta)
+	PerfTimer.begin(&"places_carry")
+	var carried := _carry_out(delta)
+	PerfTimer.end(&"places_carry")
+	return carried
 
 
 func choose() -> void:
+	PerfTimer.begin(&"places_threat")
 	brain.threat.refresh()
 	_note_blows()
+	PerfTimer.end(&"places_threat")
 	scored = []
 	var here := wizard.global_position
 	var horizon := 1.0 / BrainPriors.num("cast_rate")
@@ -63,9 +70,13 @@ func choose() -> void:
 				var air := wizard.air_time()
 				var there := here + Vector2(side * Wizard.SPEED * air, 0.0)
 				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, Wizard.SPEED, horizon, true)
+	PerfTimer.begin(&"places_spell_way")
 	_add_spell_way(horizon)
+	PerfTimer.end(&"places_spell_way")
 	if _way_on():  # (only while there is a way to go on with: a way that has run out leads nowhere, and is worth nothing)
+		PerfTimer.begin(&"places_route")
 		_add_route(horizon)
+		PerfTimer.end(&"places_route")
 	brain.uses.erase("way")
 	brain.uses.erase("leap")
 	for place: Dictionary in scored:
@@ -151,6 +162,7 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 	var travel := minf(seconds, horizon)
 	var stay := horizon - travel
 	var harm := 0.0
+	PerfTimer.begin(&"places_harm")
 	if travel > 0.0:
 		harm += brain.threat.rate_at(here.lerp(there, 0.5), Wizard.SPEED) * travel
 		var samples := maxi(int(absf(there.x - here.x) / SAMPLE), 1)
@@ -159,7 +171,11 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 				harm += brain.threat.hazard_at(here.lerp(there, float(i) / samples)) * travel / samples
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
 	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)
-	var score: float = offense_from(there) * stay - harm
+	PerfTimer.end(&"places_harm")
+	PerfTimer.begin(&"places_offense")
+	var offense := offense_from(there)
+	PerfTimer.end(&"places_offense")
+	var score: float = offense * stay - harm
 	score += _toward_goal(there)
 	if pace_after <= 0.0 and not leaping and wizard.is_on_floor():
 		var back := minf(wizard.stamina + Wizard.STAMINA_REGEN * maxf(stay - wizard.regen_wait(), 0.0), wizard.max_stamina)
@@ -270,8 +286,12 @@ func _carry_out(delta: float) -> float:
 		return 0.0
 	match choice["kind"]:
 		"route":
-			return brain.travel.travel(delta)
+			PerfTimer.begin(&"places_route_go")
+			var went := brain.travel.travel(delta)
+			PerfTimer.end(&"places_route_go")
+			return went
 		"weave":
+			PerfTimer.begin(&"places_weave")
 			if brain.clock >= _weave_until:  # as often as it can answer, even odds of turning: the mixed strategy of matching pennies (https://en.wikipedia.org/wiki/Matching_pennies), which nothing can be read from
 				if brain.rng.randf() < 0.5:
 					_weave = -_weave
@@ -279,6 +299,7 @@ func _carry_out(delta: float) -> float:
 			var step := Wizard.SPEED * brain.reaction_time()
 			if brain.ground.bad_drop(_weave * step) or brain.threat.hazard_at(wizard.global_position + Vector2(_weave * step, 0.0)) > brain.threat.hazard_at(wizard.global_position - Vector2(_weave * step, 0.0)):
 				_weave = -_weave
+			PerfTimer.end(&"places_weave")
 			return _weave * Wizard.SPEED
 		"walk":
 			var off: float = float(choice["x"]) - wizard.global_position.x

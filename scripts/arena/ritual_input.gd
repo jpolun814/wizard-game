@@ -12,6 +12,8 @@ signal canceled
 signal seed_spoken(text: String)
 ## The words that open the wizard maker were said (only where something listens for them: see likeness_listens).
 signal likeness_spoken
+## The room's level chant was said: the level it names, from one to nine.
+signal level_spoken(level: int)
 
 ## "kind" is "ritual" (has an effect) or "toggle" (shows or hides a HUD module). Neither costs stamina.
 ## `helps`: what a chant does for the one who says it, in the game's own figures, for the AI wizards to weigh (`SelfModel`; nothing there names a chant).
@@ -49,10 +51,13 @@ const RITUALS := {
 		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat", "helps": {"heal": Mending.RESTORATION_GIVES}},
 }
 const LIKENESS_WORDS := "faciem meam muta"
+## The nine words that set the level of the sparring room, one for each level from one to nine. DRAFT: the owner confirms these words before they ship.
+const LEVEL_WORDS := ["unus", "duo", "tres", "quattuor", "quinque", "sex", "septem", "octo", "novem"]
 const BACKFIRE_BELOW := 0.6  # accuracy under this misfires
 const FULL_POWER_AT := 0.9   # accuracy at or above this is full power
 
 var likeness_listens := false  # the waiting room turns this on; in a match the words mean nothing
+var level_listens := false  # on while the player stands where the level is chosen (the room turns it on and off)
 var _line: LineEdit
 
 
@@ -114,6 +119,19 @@ func _on_submit(typed: String) -> void:
 		_line.release_focus()
 		seed_spoken.emit(typed)
 		return
+	if level_listens:
+		var best := 0
+		var best_accuracy := 0.0
+		for k in LEVEL_WORDS.size():
+			var here := accuracy(typed, LEVEL_WORDS[k])
+			if here > best_accuracy:
+				best_accuracy = here
+				best = k
+		if best_accuracy >= BACKFIRE_BELOW:
+			visible = false
+			_line.release_focus()
+			level_spoken.emit(best + 1)
+			return
 	if likeness_listens and accuracy(typed, LIKENESS_WORDS) >= BACKFIRE_BELOW:
 		visible = false
 		_line.release_focus()
