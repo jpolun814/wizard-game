@@ -37,6 +37,7 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `27_performance_tracking.md` | add performance tracking (planned, not built) |
 | `28_server_bot_audit.md` | make the AI a server seat: what it reads and writes that a player could not |
 | `29_authoritative_server.md` | build the dedicated server (planned, not built; the owner's decisions and stages) |
+| `30_jungle_lag.md` | fix the jungle lag (diagnosed, not fixed: the planner's budget, an int bug, the physics catch-up spiral) |
 
 ## Run, test and look
 

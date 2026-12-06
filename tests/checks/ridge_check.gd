@@ -31,7 +31,7 @@ func _ready() -> void:
 			ridges = node
 	_verdict(ridges != null and ridges.ridges.size() >= 6, "the peaks have ridges (%d)" % (ridges.ridges.size() if ridges != null else 0))
 	if ridges == null:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	# A ridge from the middle of the range whose crest nothing hides: a wider world has ridges that cross, and a wizard dropped on a crest
 	# that another ridge stands in front of would land on that one.
@@ -102,6 +102,6 @@ func _ready() -> void:
 	_verdict(ridges.top_at(middle.x) > before + 20.0, "and the ridge's top is lower there (%.0f px)" % (ridges.top_at(middle.x) - before))
 	_verdict(absf(ridges.top_at(middle.x + 120.0) - beside_before) < 20.0, "and no lower beside it")
 	print("the peaks have a second range" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

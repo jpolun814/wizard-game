@@ -46,6 +46,6 @@ func _ready() -> void:
 	await get_tree().create_timer(5.0).timeout
 	_verdict(absf(knight.global_position.x - feet.x) < 20.0, "and the knight walks back to its post (%.0f px off)" % absf(knight.global_position.x - feet.x))
 	print("a knight stands guard" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

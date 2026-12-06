@@ -44,7 +44,7 @@ func _ready() -> void:
 		print("FAIL  no dark stretch in seeds %d to %d" % [_first, _last])
 		_failures += 1
 	print("dark stretches can be crossed" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Walks a stretch. False when it lies behind a crossing that a wizard with no spell cannot pass, and so is not tried.

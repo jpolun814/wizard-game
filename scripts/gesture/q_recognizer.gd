@@ -42,8 +42,6 @@ class Cloud:
 
 
 var _templates: Array[Cloud] = []
-static var _last_points := PackedVector2Array()  # the stroke last made ready: a cast is read, then judged against its picture
-static var _last_cloud: Cloud
 
 
 func add_template(name: String, points: PackedVector2Array) -> void:
@@ -60,10 +58,12 @@ func add_clouds(clouds: Array) -> void:
 
 ## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`, when given, are the only names looked at.
 func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
-	if points != _last_points or _last_cloud == null:
-		_last_points = points.duplicate()
-		_last_cloud = make_cloud("", points)
-	var candidate := _last_cloud
+	return recognize_cloud(make_cloud("", points), accepted)
+
+
+## The same for a stroke already made ready (see StrokeReader, which makes it once for the several things asked of one stroke). It holds nothing of it afterward:
+## many wizards' recognizers share their templates, and what a stroke was is for whoever drew it.
+func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	var best := INF
 	var found := ""
 	if candidate != null:

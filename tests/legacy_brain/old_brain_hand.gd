@@ -226,12 +226,10 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		return false
 	var data: Spell = SpellData.SPELLS[spell_name]
 	var mask: int = data.buttons
-	var caster: Caster = wizard.caster
 	draw_time = maxf(draw_time, OldBrainStrokes.quickest_stroke(spell_name))  # never quicker than people draw it
 	if mask & (mask - 1) != 0:
 		draw_time += brain.rng.randf_range(CHORD_GAP_MIN, CHORD_GAP_MAX)  # the buttons of a chord go down one after another, not in one instant
-	return wizard.pen.begin(stroke, SpellData.SCHOOL_COLORS[data.school], func(points: PackedVector2Array) -> void:
-		caster.cast_stroke(mask, shaken(handed(points) if sloppy else points)), draw_time)
+	return wizard.pen.begin(shaken(handed(stroke) if sloppy else stroke), mask, draw_time)  # (the body's hand now draws it: the shaking is put into the stroke at the start)
 
 
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so whatever way the wizard is going the stroke is dragged,

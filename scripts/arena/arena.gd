@@ -126,7 +126,6 @@ func _ready() -> void:
 
 	ritual = RitualInput.new()
 	add_child(ritual)
-	ritual.finished.connect(rituals.finished)
 	player.damaged.connect(_on_player_damaged)
 	MatchRecorder.attach(self)  # every wizard and everything in the world, and the person's hands, for reading a match afterwards (see MatchRecorder)
 	PerfRecorder.attach(self)  # how the game ran, frame by frame, beside that match log (see PerfRecorder)
@@ -339,7 +338,7 @@ func _seed_of_place() -> int:
 
 ## The brain that plays a wizard here: the one that walks. A world with no ground has a brain of its own (World.new_brain).
 func new_brain(body: Wizard) -> WizardBrain:
-	return WizardBrain.new(body, state.dice)
+	return WizardBrain.new(body, state.dice, state.plan_budget)
 
 
 ## The screen goes black over everything (a layer above the interface), and then `then` is called: the way out of a world.
@@ -387,7 +386,7 @@ func _on_player_died() -> void:
 
 func end_run() -> void:
 	caster.set_casting_enabled(false)
-	ritual.cancel()
+	player.chant_box.cancel()
 	Sfx.cue("arena", "game_over")
 	hud.show_game_over()
 
@@ -416,16 +415,12 @@ func _process(_delta: float) -> void:
 	# The spellbook doesn't pause anything, so it can stay open while you play.
 	# In a network game the menu does not stop the world, so it stops the wizard instead.
 	var busy: bool = ritual.visible or player.dead or player.fainted or hud.is_paused()
-	if player.is_frozen():  # in a block of ice no spell is drawn and no chant is said
-		ritual.cancel()
+	ritual.show_for(player.chant_box)
 	caster.set_casting_enabled(not busy and not player.is_frozen() and not player.silenced() and player.rage_time <= 0.0)
 	player.movement_enabled = not busy
 	caster.anchor = player.center()
 	caster.blocked_rects = _visible_hud_rects()
 	caster.hide_trail = player.is_blind()
-	player.shown_words = ritual.typed()  # and the words of a chant, as they are typed
-	player.casting = caster.is_drawing()  # the wizard holds the staff up while a stroke is drawn
-	player.cast_color = caster.drawing_color()
 	if Net.online():
 		player.shown_stroke = _thinned(caster.stroke())  # the others see the stroke being drawn, as you see theirs
 	for module: String in revealed:
@@ -534,24 +529,21 @@ func show_chant(speaker_name: String) -> void:
 	rituals.show_chant(speaker_name)
 
 
-## A brain's wizard speaks a chant (see Rituals.said_by).
-func chant_by(speaker: Wizard, id: String) -> bool:
-	return rituals.said_by(speaker, id)
 
 
 ## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks one of its halls instead.
-func rift_spot(from: Vector2) -> Vector2:
-	return Vector2(player.dice().randf_range(gen.left_edge() + 80.0, gen.right_edge() - 80.0), from.y)
+func rift_spot(from: Vector2, who: Wizard) -> Vector2:
+	return Vector2(who.dice().randf_range(gen.left_edge() + 80.0, gen.right_edge() - 80.0), from.y)
 
 
 func _on_player_damaged(_amount: int) -> void:
-	ritual.cancel()
+	player.chant_box.cancel()
 
 
 func _on_debuff_applied(kind: String) -> void:
 	match kind:
 		"mute":
-			ritual.cancel()
+			player.chant_box.cancel()
 			feedback("Wait for your voice to return.", Color.ORANGE)
 
 

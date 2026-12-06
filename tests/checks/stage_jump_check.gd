@@ -47,4 +47,4 @@ func _process(delta: float) -> void:
 
 func _finish() -> void:
 	print("jumps between worlds work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

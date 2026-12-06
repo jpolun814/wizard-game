@@ -1,13 +1,11 @@
 class_name RitualInput
 extends CanvasLayer
 
-## Typed incantation box, opened with Enter. The player types a ritual from memory and the
-## box works out which ritual it is from the text. Accuracy (edit distance against the closest
-## known incantation) sets how strong the ritual is. The incantations aren't shown here.
+## The typed incantation box on the screen of the person at this machine. The person types a ritual from memory; what they type goes to their wizard's `ChantBox`
+## (as keys on the tick's record), which works out which ritual it is from the text. Accuracy (edit distance against the closest known incantation) sets how strong
+## the ritual is. The incantations aren't shown here. This is only the picture of that box and the keys that fill it: it shows when the wizard's box is open, and a
+## person's Enter and Esc are asked of the box as keys. The words of the waiting room (a world's name, a level, the wizard maker) are heard here, on this machine.
 
-## unfinished is true when the words typed are the start of a chant, stopped short.
-signal finished(ritual_id: String, accuracy: float, unfinished: bool)
-signal canceled
 ## Four words of a world's name were typed (see Incantation); the waiting room tunes its portal to them.
 signal seed_spoken(text: String)
 ## The words that open the wizard maker were said (only where something listens for them: see likeness_listens).
@@ -59,6 +57,9 @@ const FULL_POWER_AT := 0.9   # accuracy at or above this is full power
 var likeness_listens := false  # the waiting room turns this on; in a match the words mean nothing
 var level_listens := false  # on while the player stands where the level is chosen (the room turns it on and off)
 var _line: LineEdit
+var _shows := false  # the wizard's box was open at the last look
+var asked_enter := false  # the person pressed Enter (to say what is in the box) since the last tick
+var asked_escape := false  # and Esc
 
 
 ## What a chant does, as a spell's `parts` say it (see Spell): the first effect of this kind, or nothing.
@@ -88,11 +89,21 @@ func _ready() -> void:
 	column.add_child(_line)
 
 
-## The words in the box as they stand, or nothing while it is shut: the arena shows them over the wizard's head for the others to read.
+## The words in the box on the screen as they stand, or nothing while it is shut.
 func typed() -> String:
 	return _line.text if visible else ""
 
 
+## Follows the wizard's box: opened when it opens, shut when it shuts (a hit, a faint, a lost voice or Esc shuts it from the other side).
+func show_for(box: ChantBox) -> void:
+	if box.open and not _shows:
+		open()
+	elif not box.open and _shows:
+		cancel()
+	_shows = box.open
+
+
+## Shows the box, empty, with the cursor in it.
 func open() -> void:
 	_line.text = ""
 	visible = true
@@ -100,61 +111,71 @@ func open() -> void:
 	_line.grab_focus.call_deferred()
 
 
+## Shuts the box on the screen.
 func cancel() -> void:
 	if visible:
 		visible = false
 		_line.release_focus()
-		canceled.emit()
 
 
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("pause"):
-		cancel()
+		asked_escape = true
 		get_viewport().set_input_as_handled()
 
 
-func _on_submit(typed: String) -> void:
-	if Incantation.is_world_name(typed):
-		visible = false
-		_line.release_focus()
-		seed_spoken.emit(typed)
+## Enter on the words. What is said in the waiting room is heard here and is not a chant; any other words go to the wizard's box with the Enter key.
+func _on_submit(words: String) -> void:
+	if hears(words):
 		return
+	asked_enter = true
+
+
+## The words that mean something in the waiting room: a world's name, the level, the wizard maker. They shut the box and say so; false when the words are none of these.
+func hears(words: String) -> bool:
+	if Incantation.is_world_name(words):
+		_heard()
+		seed_spoken.emit(words)
+		return true
 	if level_listens:
 		var best := 0
 		var best_accuracy := 0.0
 		for k in LEVEL_WORDS.size():
-			var here := accuracy(typed, LEVEL_WORDS[k])
+			var here := accuracy(words, LEVEL_WORDS[k])
 			if here > best_accuracy:
 				best_accuracy = here
 				best = k
 		if best_accuracy >= BACKFIRE_BELOW:
-			visible = false
-			_line.release_focus()
+			_heard()
 			level_spoken.emit(best + 1)
-			return
-	if likeness_listens and accuracy(typed, LIKENESS_WORDS) >= BACKFIRE_BELOW:
-		visible = false
-		_line.release_focus()
+			return true
+	if likeness_listens and accuracy(words, LIKENESS_WORDS) >= BACKFIRE_BELOW:
+		_heard()
 		likeness_spoken.emit()
-		return
-	if typed.strip_edges().is_empty():
-		cancel()  # Enter on an empty box just closes it
-		return
-	visible = false
-	_line.release_focus()
+		return true
+	return false
+
+
+## What was heard is not said as a chant: the box is shut (on the screen now, in the wizard's with the Esc key the next tick).
+func _heard() -> void:
+	asked_escape = true
+	cancel()
+
+
+## The chant these words are, as near as they come: {id, accuracy, unfinished} (unfinished: the words are the start of a chant, stopped short).
+static func grade(words: String) -> Dictionary:
 	var best_id := ""
 	var best_acc := 0.0
 	var best_start := 0.0
 	for id in RITUALS:
 		var text: String = RITUALS[id]["text"]
-		var acc := accuracy(typed, text)
-		var start := start_accuracy(typed, text)
+		var acc := accuracy(words, text)
+		var start := start_accuracy(words, text)
 		if maxf(acc, start) > maxf(best_acc, best_start) or best_id == "":
 			best_id = id
 			best_acc = acc
 			best_start = start
-	var unfinished := best_acc < BACKFIRE_BELOW and best_start >= BACKFIRE_BELOW
-	finished.emit(best_id, best_acc, unfinished)
+	return {"id": best_id, "accuracy": best_acc, "unfinished": best_acc < BACKFIRE_BELOW and best_start >= BACKFIRE_BELOW}
 
 
 ## How well the typed words match the start of a chant, as far as they go. Stopping partway through a chant is

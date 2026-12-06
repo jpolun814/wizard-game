@@ -46,7 +46,7 @@ func _ready() -> void:
 	await _wait(6.0)  # the eclipse runs out
 	_verdict(not is_instance_valid(eclipse), "the eclipse ends")
 	print("eclipse darkens the screen" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _veil_strength(eclipse: Eclipse) -> float:

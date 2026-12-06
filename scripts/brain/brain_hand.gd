@@ -206,12 +206,10 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		return false
 	var data: Spell = SpellData.SPELLS[spell_name]
 	var mask: int = data.buttons
-	var caster: Caster = wizard.caster
 	draw_time = maxf(draw_time, BrainStrokes.quickest_stroke(spell_name) * minf(brain.slow, 1.0))  # never quicker than people draw it (only the top two levels a little quicker)
 	if mask & (mask - 1) != 0:
 		draw_time += brain.rng.randf_range(CHORD_GAP_MIN, CHORD_GAP_MAX)  # the buttons of a chord go down one after another, not in one instant
-	return wizard.pen.begin(stroke, SpellData.SCHOOL_COLORS[data.school], func(points: PackedVector2Array) -> void:
-		caster.cast_stroke(mask, shaken(handed(points) if sloppy else points)), draw_time)
+	return wizard.pen.begin(handed(stroke) if sloppy else stroke, mask, draw_time, shake_at)
 
 
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so whatever way the wizard is going the stroke is dragged,
@@ -276,17 +274,14 @@ func handed(points: PackedVector2Array) -> PackedVector2Array:
 
 
 ## While its screen shakes (an earthquake, an eruption or an avalanche near it, a boulder landing, a thunderclap: whatever shakes a person's
-## screen, see Eyes.shake), each point of the wizard's stroke is nudged by the shake, as a person's stroke is nudged by the shaking view.
-func shaken(points: PackedVector2Array) -> PackedVector2Array:
+## screen, see Eyes.shake), each position of the cursor is nudged by the shake as it is put down, as a person's stroke is nudged by the shaking view.
+func shake_at(point: Vector2) -> Vector2:
 	var px := wizard.eyes.shake_px() if wizard.eyes != null else 0.0
 	if wizard.drained_time > 0.0:
 		px = maxf(px, Hemorrhage.TREMOR)  # a drained hand shakes too
 	if px < 0.5:
-		return points
-	var shaken := PackedVector2Array()
-	for p in points:
-		shaken.append(p + Vector2(brain.rng.randf_range(-1.0, 1.0), brain.rng.randf_range(-1.0, 1.0)) * px)
-	return shaken
+		return point
+	return point + Vector2(brain.rng.randf_range(-1.0, 1.0), brain.rng.randf_range(-1.0, 1.0)) * px
 
 
 ## The stroke of a spell it casts for itself.

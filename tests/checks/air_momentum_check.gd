@@ -59,7 +59,7 @@ func _ready() -> void:
 	# A standing jump with the key held in the air: the keys nudge, they do not set the speed.
 	await _on_ground_at_rest()
 	var start_x := _wizard.global_position.x
-	_wizard.request_jump()
+	_wizard.pad.jump()
 	await _frames(4)
 	_wizard.walk(Wizard.SPEED)
 	await _frames(10)
@@ -73,7 +73,7 @@ func _ready() -> void:
 	await _on_ground_at_rest()
 	_wizard.walk(Wizard.SPEED)
 	await _frames(12)
-	_wizard.request_jump()
+	_wizard.pad.jump()
 	await _frames(4)
 	_wizard.walk(-Wizard.SPEED)
 	await _frames(30)
@@ -89,7 +89,7 @@ func _ready() -> void:
 
 	# A pull in the air is no stronger than it ever was: one the ground would have shed leaves a wizard in the air where it was.
 	await _on_ground_at_rest()
-	_wizard.request_jump()
+	_wizard.pad.jump()
 	await _frames(6)
 	for i in 20:
 		_wizard.pull(Vector2(1000.0, 0.0), 1.0 / 60.0)
@@ -107,7 +107,7 @@ func _ready() -> void:
 	_verdict(slid > 20.0 and slid < 150.0, "a shove on the ground slides the wizard a short way and stops (%.0f px)" % slid)
 
 	print("the air keeps its speed" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

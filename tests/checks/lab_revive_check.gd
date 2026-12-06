@@ -22,4 +22,4 @@ func _ready() -> void:
 	for what: String in checks:
 		print("%s  %s" % ["PASS" if checks[what] else "FAIL", what])
 		failed = failed or not checks[what]
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

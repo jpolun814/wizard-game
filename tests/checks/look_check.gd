@@ -72,7 +72,7 @@ func _ready() -> void:
 	for k in 300:
 		await get_tree().physics_frame
 	await _snap("fire")
-	get_tree().quit()
+	CheckEnd.quit(self)
 
 
 func _snap(name: String) -> void:

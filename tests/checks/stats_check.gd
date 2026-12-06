@@ -98,7 +98,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_verdict(_world.match_end.stats.visible, "and a request for it brings it back")
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The buttons of a node's whole tree, by their words.

@@ -35,7 +35,7 @@ func _ready() -> void:
 			spoils = pickup
 	_verdict(spoils != null and tree.get_nodes_in_group("pages").size() == before + 1, "its book lies where it fell")
 	if spoils == null:
-		tree.quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var same := spoils.spoils.size() == book.size() and book.all(func(each: String) -> bool: return spoils.spoils.has(each))
 	_verdict(same, "it holds every page the wizard held (%d)" % book.size())
@@ -49,6 +49,6 @@ func _ready() -> void:
 	_verdict(person.ledger.count() == known + gain and book.all(func(each: String) -> bool: return person.ledger.knows(each)), "reading it gives every page")
 	_verdict(not is_instance_valid(spoils) or spoils.is_queued_for_deletion(), "the book is gone from the ground")
 	print("done" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

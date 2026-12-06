@@ -54,7 +54,7 @@ func _ready() -> void:
 		_verdict(absf(rest.x - spot.x) < 60.0, "%s: and still over the pit" % name)
 		player.set_physics_process(false)
 	print("a wizard goes into a castle pit" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

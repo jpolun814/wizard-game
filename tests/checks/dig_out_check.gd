@@ -72,4 +72,4 @@ func _ready() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out_dir + "/roof_after.png")
 	print("the roof is dug through" if not failed else "dig out check FAILED")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

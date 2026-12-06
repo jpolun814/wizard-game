@@ -46,7 +46,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_verdict(get_tree().get_nodes_in_group("slick").filter(func(n: Node) -> bool: return n is IceSheet and n.thaws and not n.is_queued_for_deletion()).is_empty(), "a line drawn in the air freezes nothing")
 	print("the ground freezes" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A wavy line of this width, starting at a point, cast as Frost Bridge.

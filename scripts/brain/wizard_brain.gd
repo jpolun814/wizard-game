@@ -17,7 +17,6 @@ const SWIM_ARRIVE := 48.0     # pixels from the place it swims to at which it ha
 const PAGE_GLOW := 120.0  # a page shines: its glow shows at the edge of the screen when it lies this far past it
 const READ_MIN := 0.87       # seconds a new page is looked at before its spell is drawn (the middle half of the recordings)
 const READ_MAX := 1.55
-const INTERRUPT_DAMAGE := 6   # a hit this big while it draws breaks the spell
 const LOOK_EVERY := 0.1       # seconds between weighings of what its hands could do (a computing budget)
 const VALUE_EVERY := 0.5      # and between workings of what stamina is worth
 
@@ -69,11 +68,13 @@ var stuck_at: Array[String] = []  # where it has been held up, for a report
 var _nav_version := -1           # which build of the ways its list of pages it cannot reach belongs to
 var _hurt_age := 99.0            # seconds since it was last hurt
 var settle := 0.0               # seconds it stands still while a chant is typed or a way over water grows
+var plan_budget: PlanBudget    # what the thinking about ways may take each physics tick, shared with the match's other wizards (see PlanBudget)
 var scent := 0.0                # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
 
 
-func _init(body: Wizard, match_dice: Dice = null) -> void:
+func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = null) -> void:
 	wizard = body
+	plan_budget = shared_budget if shared_budget != null else PlanBudget.new()  # (the thinking about ways it may share each tick: the match's, or its own alone)
 	DragReads.warm()  # (what takes a moment to load is loaded as the match is made)
 	rng = (match_dice if match_dice != null else Dice.at(body)).of(["brain", String(body.name), Vector2i(body.position)])
 	skill = GameSettings.rival_skill()
@@ -132,11 +133,9 @@ func catch_scent(seconds: float) -> void:
 	scent = maxf(scent, seconds)
 
 
-## Called when the wizard takes damage. A real hit while it draws breaks its spell; and it looks at its footing afresh once it can.
+## Called when the wizard takes damage (a real hit while it draws breaks its spell, for anyone: see `Wizard.take_damage`); it looks at its footing afresh once it can.
 func on_hurt(amount: int) -> void:
 	_hurt_age = 0.0
-	if wizard.pen.active() and amount >= INTERRUPT_DAMAGE:
-		wizard.interrupt_cast()
 	cast_cooldown = maxf(cast_cooldown, reaction_time())  # a blow startles: a person does not answer it in the same instant
 
 
@@ -189,6 +188,7 @@ func think_slowly(delta: float) -> void:
 
 ## The feet, every frame: stepping, steering along a way, a jump at its moment (a hand on the controls is as quick as the frame).
 func think_quickly(delta: float) -> void:
+	chant.type_tick(delta)
 	if wizard.nav != null and not dormant:
 		go.tick_thought(delta)  # (a little of the thinking about a way by its spells each frame, so that no frame has much of it)
 	if _feet_free:
@@ -227,7 +227,6 @@ func _run_clocks(delta: float) -> void:
 	_value_in -= delta
 	chant.tick(delta)
 	explore.note_sights(delta)
-	wizard.shown_words = chant.words_shown()
 	for key in gates.bridged.keys():
 		gates.bridged[key] -= delta
 		if gates.bridged[key] <= 0.0:
@@ -262,6 +261,7 @@ func _use_hands() -> void:
 ## The feet: a way by its spells that it is in the middle of, standing while it must, or the best place.
 func _use_feet(delta: float) -> void:
 	var run := 0.0
+	var free := false  # whether the feet were left to stand
 	if go.committed() or (go.active() and (go.chasing or go.fleeing)):
 		PerfTimer.begin(&"steer_way")
 		run = go.go(delta)
@@ -270,15 +270,24 @@ func _use_feet(delta: float) -> void:
 		PerfTimer.begin(&"steer_places")
 		run = places.step(delta)
 		PerfTimer.end(&"steer_places")
+		free = true
 	if wizard.flying:
 		return
 	wizard.walk(run)
-	# A wizard faces the way it runs; it turns to its rival only while standing still or drawing a spell, so it never backpedals.
-	if run != 0.0 and not wizard.pen.active():
-		wizard.facing = signf(run)
-	elif not picture.foes.is_empty() and opponent != null:
-		var side := signf(sight.seen_center(opponent).x - wizard.global_position.x)
-		wizard.facing = side if side != 0.0 else wizard.facing
+	if free and run == 0.0:
+		turn_to_rival()
+
+
+## A wizard faces the way it walks and has no other way to turn, as a person has none: standing free, with a rival on the other side, it takes a step toward them. It
+## does not turn while its hands are busy (a stroke drawn, one about to be, a chant typed: a step would drag the one and break the other), nor in the air, nor when
+## the rival is nearer than the step is long (it would pass them and turn back).
+func turn_to_rival() -> void:
+	if opponent == null or picture.foes.is_empty() or not (wizard.is_on_floor() or wizard.flying) or wizard.pen.active() or not hand.pending.is_empty() or chant.is_typing():
+		return
+	var across := sight.seen_center(opponent).x - wizard.global_position.x
+	var pace := wizard.walking_speed()
+	if signf(across) != 0.0 and signf(across) != wizard.facing and absf(across) > pace * wizard.get_physics_process_delta_time():
+		wizard.walk(signf(across) * pace)
 
 
 ## Turns its eye and its aim on the rival an option is about.

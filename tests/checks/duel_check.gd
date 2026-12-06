@@ -20,7 +20,7 @@ func _ready() -> void:
 	var duel: Duel = _host.current
 	_verdict(duel != null, "the duel room opens")
 	if duel == null:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var room_width := (duel.gen.right_wall - ArenaGen.FIRST_COL) * ArenaGen.TILE
 	_verdict(room_width <= 1100, "the room is about a screen wide (%d px)" % room_width)
@@ -92,7 +92,7 @@ func _ready() -> void:
 		_verdict(not done.is_empty() and done[-1]["type"] == "end" and done[-1]["winner"] == "person", "the first round's log is packed and says who won")
 		_verdict(is_instance_valid(again.rival) and spells.call(again.player).size() == 10, "with a new book (was %s, now %s)" % [first_book, spells.call(again.player)])
 	print("the duel works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

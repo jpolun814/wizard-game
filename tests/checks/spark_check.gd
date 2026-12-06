@@ -35,7 +35,7 @@ func _ready() -> void:
 		world.queue_free()
 		await get_tree().process_frame
 	print("sparks land on the ground" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _strike(world: World, origin: Vector2, what: String) -> void:

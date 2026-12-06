@@ -21,7 +21,7 @@ func _ready() -> void:
 	var storms := get_tree().get_nodes_in_group("thunderstorms")
 	_check(storms.size() == 1, "the jungle has one set of thunderstorms (%d)" % storms.size())
 	if storms.size() != 1:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var storm: Thunderstorm = storms[0]
 	var span := float(world.gen.world_size.x * ArenaGen.TILE)
@@ -80,7 +80,7 @@ func _ready() -> void:
 	var open := _open_column(world, storm, player.global_position)
 	_check(open != Vector2.INF, "there is open ground near the wizard for the strike test")
 	if open == Vector2.INF:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	player.global_position = Vector2(open.x, open.y - 60.0)
 	await _frames(90)
@@ -140,7 +140,7 @@ func _ready() -> void:
 			break
 	_check(rained != Vector2.INF, "there is a spot near the wizard that the rain falls on (%s)" % str(rained))
 	if rained == Vector2.INF:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var open_fire := Node2D.new()
 	open_fire.set_script(fire_script)
@@ -173,7 +173,7 @@ func _ready() -> void:
 	_check(is_instance_valid(dry_fire) and not dry_fire.is_queued_for_deletion(), "a fire in the open stays lit when it is not raining")
 
 	print("the sky falls where the dice say" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The landing point of a strike nearest to the wizard where nothing stands between the sky and the ground: the first thing a strike from above meets

@@ -15,7 +15,7 @@ func _ready() -> void:
 	_fills_a_pit()
 	_speed()
 	print("liquid checks done, %d failed" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _verdict(ok: bool, what: String) -> void:

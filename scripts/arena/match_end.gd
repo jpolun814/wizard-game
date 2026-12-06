@@ -34,9 +34,11 @@ func on_player_died() -> void:
 		world.end_run()
 		return
 	world.caster.set_casting_enabled(false)
-	world.ritual.cancel()
+	world.player.chant_box.cancel()
 	Sfx.cue("match_end", "game_over")
 	spectating = true
+	if not world.player.watch_asked.is_connected(_watch_next):
+		world.player.watch_asked.connect(_watch_next)
 	world.player.collision_layer = 0
 	world.player.collision_mask = 0
 	world.player.hide()
@@ -196,7 +198,12 @@ func _fade_to_room() -> void:
 	world.fade_to_black(0.8, world.host.go.bind("res://scenes/lab.tscn"))
 
 
+## The fallen person asked to watch the next wizard.
+func _watch_next() -> void:
+	_watched += 1
+
+
 func input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if spectating and click and click.pressed:
-		_watched += 1  # the next one
+		world.player.keys.ask_to_watch_next()  # (a click is the record's `watch_next`: the wizard says so when the tick that has it is taken)

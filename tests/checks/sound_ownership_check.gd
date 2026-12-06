@@ -47,7 +47,7 @@ func _ready() -> void:
 				print("  mob_", kind, " has no ", event)
 	_verdict(mobs_ok, "every kind of creature has a sound for every event a creature makes")
 	print("sounds are owned" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _scan(folder: String) -> Dictionary:

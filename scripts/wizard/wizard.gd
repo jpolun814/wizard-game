@@ -9,6 +9,7 @@ extends CharacterBody2D
 signal damaged(amount: int)
 signal debuff_applied(kind: String)
 signal died
+signal watch_asked  # a fallen person clicked to watch the next wizard (the record of the tick says so)
 
 const SPEED := 300.0
 const JUMP_VELOCITY := -520.0
@@ -35,6 +36,7 @@ static var OBSIDIAN_SECONDS := Motion.number("Obsidian Armor", "state", "for")  
 const VEIL_BLOWS := 2           # how many blows a Crimson Veil turns away
 const OBSIDIAN_SHOTS := 0.5     # and how much of a shot's damage gets through
 static var SURF := Motion.of("Tide Surf", "drive")       # how fast a wave carries the wizard
+const INTERRUPT_DAMAGE := 6     # a blow this big while a spell is being drawn breaks the spell
 const GET_UP := 10.0            # a wizard who has fainted stands up with this much stamina
 const FAINT_TIME := 4.0         # seconds a Faint keeps someone down: it costs the caster maximum stamina, so it has to be worth it
 const BODY_HEIGHT := 78.0     # from the feet to the top of the hood
@@ -90,9 +92,17 @@ var brain: RefCounted  # what plays this wizard (a WizardBrain, or SkyBrain); no
 var caster: Caster  # a brain's wizard draws its spells through this; a person's strokes are read by the arena's own
 var nav: WorldNav  # the ways about the world, for a wizard that walks it by itself; none in the waiting room
 var last_spell := ""
-var pad := Pad.new(self)  # what a brain asks of the body (a person's keys say the same)
+var pad := Pad.new(self)  # what is asked of the body this tick, by a person's keys or by a brain: one record either way (see InputRecord)
+var _hand_read := false  # the caster has read this tick's record already (a brain's, before it thinks)
+var chant_box := ChantBox.new(self)  # where a chant is typed and said, by a person's keys or a brain's
+var keys := PersonInput.new(self)  # a person's keys and mouse, made into that record
+var tape_out: Array[InputRecord] = []  # when a check keeps it: the record of every tick, as the body took it
+var tape_in: Array[InputRecord] = []  # when a check plays a run back: the records the body takes in place of keys or thinking, one a tick
+var tape_on := false  # whether tape_out is being kept
+var _tape_at := 0  # how many ticks of tape_in have been taken
+var _input_tick := 0  # the physics ticks this wizard has been asked for something in: the tick number of its records
 var vine := VineHold.new(self)  # the vine (Liana) the wizard is hanging on, if any
-var _jump_strength := 1.0  # how much of a full jump a brain asked for
+var _jump_strength := 1.0  # how much of a full jump was asked for
 var pen := Pen.new(self)  # the stroke a brain's wizard is drawing
 var eyes: Eyes                      # the screen a person in this wizard's place would have
 var _overlay: Node2D  # draws the ice, and the stroke a brain's wizard is drawing, over the sprite
@@ -629,6 +639,8 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 	FloatText.spawn(get_parent(), center() + Vector2(0, -24), "-%d" % amount, Color("#ff5a5a"), 1.1)
 	Net.send(self, &"_show_hurt", [amount])
 	damaged.emit(amount)
+	if amount >= INTERRUPT_DAMAGE:
+		interrupt_cast()  # a blow this hard breaks a spell being drawn, whoever draws it
 	if brain != null:
 		brain.on_hurt(amount)
 	_check_death()
@@ -856,13 +868,26 @@ func _physics_process(delta: float) -> void:
 	PerfTimer.begin(&"eyes")
 	eyes.follow(delta)
 	PerfTimer.end(&"eyes")
+	var taped := _take_input()
+	if pad.record.watch_next:
+		watch_asked.emit()
 	if brain != null and global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE) if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT) and not dead:
 		bear.lose()
 		golem.lose()
 		max_stamina = 0.0  # off the bottom of the map
 		_check_death()
-	if brain != null and not dead:
+	if brain != null and not dead and not taped:
 		_think(delta)
+	if brain != null and (fainted or is_frozen()):  # down, or in a block of ice: nothing is drawn and no step is taken, whoever's hand the record came from
+		pen.drop()
+		pad.walk = 0.0
+	_keep_input()
+	_use_chant_box()
+	if not _hand_read:
+		_read_hand()
+	_hand_read = false
+	if pad.reads():
+		_read_underfoot()
 	_tick_timers(delta)
 	_fall(delta)
 	var can_move := movement_enabled and root_time <= 0.0 and not dead and not fainted
@@ -874,6 +899,7 @@ func _physics_process(delta: float) -> void:
 	if can_move and vine.climb():
 		_air_vx = 0.0  # hanging on a vine there is no sideways speed to carry
 		_placed_at = global_position  # (the vine moved the wizard itself)
+		_end_tick()
 		return
 	PerfTimer.begin(&"steer")
 	_steer(delta, can_move)
@@ -882,6 +908,24 @@ func _physics_process(delta: float) -> void:
 	PerfTimer.begin(&"move_on")
 	_move_on(delta)
 	PerfTimer.end(&"move_on")
+	_end_tick()
+
+
+## The tick is done: it turned the wizard the way it went, and what it asked as an edge is spent.
+func _end_tick() -> void:
+	_turn_with_the_walk()
+	pad.end_tick()
+
+
+## A wizard faces the way it goes, a person's and a brain's alike, whatever turned it: nobody runs backwards. To face a rival it takes a step toward them (it has no other
+## way to turn). In the physics tick, so that a record played back turns the wizard on the same tick.
+func _turn_with_the_walk() -> void:
+	if dead:
+		return
+	if absf(velocity.x) > 10.0:
+		facing = signf(velocity.x)
+	if _in_free_air() and not casting and not bear.reared() and absf(pad.sideways()) > 0.3:
+		facing = signf(pad.sideways())  # trying to go the other way in the air: the wizard turns to face it, though the carried speed has not turned yet
 
 
 ## The timers and the stamina of a frame: what runs out, what comes back, the breath.
@@ -958,7 +1002,8 @@ func _steer(delta: float, can_move: bool) -> void:
 		_jump_buffer = 0.0
 	elif can_move:
 		if pad.jump_pressed():
-			request_jump()
+			_jump_buffer = JUMP_BUFFER
+			_jump_strength = pad.jump_strength()
 		if flying:
 			_jump_buffer = 0.0  # there is nothing to jump from: the wizard steers
 		if swim_time > 0.0 and _jump_buffer > 0.0:
@@ -979,7 +1024,7 @@ func _steer(delta: float, can_move: bool) -> void:
 		if pad.jump_released() and velocity.y < JUMP_VELOCITY * 0.4 and swim_time <= 0.0 and not flying:
 			velocity.y = JUMP_VELOCITY * 0.4
 		# Walking is free; running drains stamina. With none left you still walk, at half speed.
-		var speed := _walking_speed()
+		var speed := walking_speed()
 		var wanted := pad.walking(speed)
 		if is_on_floor() and absf(_shove.x) < 20.0 and _shove.y > -20.0:
 			_launched = false  # back on the ground and the throw spent: the next jump is their own
@@ -1018,7 +1063,7 @@ func _in_free_air() -> bool:
 
 ## How fast the wizard walks now: half of it when out of stamina, and each thing that slows, mires, tangles, hastens, armors or changes the wizard
 ## on top of that.
-func _walking_speed() -> float:
+func walking_speed() -> float:
 	return (SPEED if stamina > 0.0 or bear.on else SPEED * 0.5) * (BodyStates.pace("slowed") if slow_time > 0.0 else 1.0) * (BodyStates.pace("mired") if sink_time > 0.0 else 1.0) * (BodyStates.pace("tangled") if tangle_time > 0.0 else 1.0) * (BodyStates.pace("hasted") if haste_time > 0.0 else 1.0) * (BodyStates.pace("heavy") if obsidian_time > 0.0 else 1.0) * (WildShape.SPEED if bear.on else 1.0) * (GolemForm.SPEED if golem.on else 1.0) * (BodyStates.pace("drained") if drained_time > 0.0 else 1.0)
 
 
@@ -1216,6 +1261,8 @@ func ride_lift(height: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_person():
+		keys.sample()  # (the cursor is read every frame drawn, which may be oftener than a tick: see PersonInput)
 	if not is_likeness():
 		_tell_others()
 	elif (marks & STUCK != 0) != (_sprite.position.y != 0.0):
@@ -1232,10 +1279,6 @@ func _process(delta: float) -> void:
 ## Picks the animation for what the wizard is doing, faces the way it is moving, and flashes when hit.
 func _animate(delta: float) -> void:
 	var parts := _uses_parts()
-	if absf(velocity.x) > 10.0 and not dead and not is_likeness():
-		facing = signf(velocity.x)  # a person's wizard and a brain's face the way they move, whatever turned them: nobody runs backwards (a brain turns to its rival only standing)
-	if _in_free_air() and not dead and not is_likeness() and not casting and not bear.reared() and absf(pad.sideways()) > 0.3:
-		facing = signf(pad.sideways())  # trying to go the other way in the air: the wizard turns to face it, though the carried speed has not turned yet
 	_releasing = maxf(_releasing - delta, 0.0)
 	_hurt_anim = maxf(_hurt_anim - delta, 0.0)
 	var wanted := "idle"
@@ -1329,19 +1372,85 @@ func ensure_caster() -> Caster:
 	return caster
 
 
-## A brain's wizard speaks a chant (see Arena.chant_by).
-func chant(id: String) -> bool:
-	return get_parent().chant_by(self, id)
+## The record of this tick, from wherever this wizard's hand is: a tape being played back (until it runs out), a brain's (which it fills in as it thinks, after this),
+## or a person's keys.
+## Everything the body does with its controls this tick it reads from `pad`, which holds it.
+## True when the tick's record came off a tape, so that nothing more is thought or read for it.
+func _take_input() -> bool:
+	_input_tick += 1
+	if _tape_at < tape_in.size():
+		pad.take(tape_in[_tape_at].duplicate())
+		pad.record.tick = _input_tick
+		_tape_at += 1
+		return true
+	if brain != null:
+		pad.record.tick = _input_tick  # (a brain fills in the record it has, as it thinks; what is asked of it between ticks stays for this one)
+	else:
+		pad.take(keys.record(_input_tick))
+	return false
+
+
+## The hand on the mouse: this tick's buttons and cursor are read as a stroke, by the caster that reads this wizard's strokes (its own, or the arena's for the person
+## whose screen it is). The same for a person's mouse, a brain's hand and a record played back.
+func _read_hand() -> void:
+	var hand := _hand()
+	if hand == null:
+		return
+	hand.anchor = center()
+	hand.read(pad.record)
+	casting = hand.is_drawing() or pen.active()
+	if hand.is_drawing():
+		cast_color = hand.drawing_color()
+
+
+## The caster that reads this wizard's strokes: its own, or the arena's for the person whose screen it is. Nothing when it has not drawn yet.
+func _hand() -> Caster:
+	if caster != null:
+		return caster
+	var arena := get_parent() as Arena
+	if arena != null and arena.player == self:
+		return arena.caster
+	return null
+
+
+## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena says who gets a page: see `Arena.read_page`).
+func _read_underfoot() -> void:
+	var lying := PagePickup.under(get_tree(), self)
+	if lying != null and lying.gives(ledger):
+		get_parent().read_page(lying, self)
+
+
+## The record of this tick as the body took it, kept when a check asks for it.
+func _keep_input() -> void:
+	if tape_on:
+		tape_out.append(pad.record.duplicate())
+
+
+## The typed keys of the tick go into the chant box, and what is said is said. With the box open every key is a letter: the body stands, does not jump and draws nothing,
+## as a person's would; the words show over the head for others to read.
+func _use_chant_box() -> void:
+	chant_box.apply(pad.record)
+	shown_words = chant_box.text if chant_box.open else ""
+	if chant_box.open:
+		var held := pad.record
+		held.walk = 0.0
+		held.fly = 0.0
+		held.climb = false
+		held.jump = false
+		held.drop = false
+		held.punch = false
+		held.read = false
+		held.buttons = 0
+		held.cursor = PackedVector2Array()
 
 
 ## The brain's turn: a spell it is drawing goes off when the stroke is done (every frame), and then it decides what to do next (every few).
 func _think(delta: float) -> void:
-	if fainted or is_frozen():  # down, or in a block of ice: nothing is drawn
-		pen.drop()
-		pad.walk = 0.0
+	if fainted or is_frozen():
 		return
 	pen.tick(delta)
-	caster.anchor = center()
+	_read_hand()  # a stroke let go of this tick is read and cast before the brain thinks again, so that it decides what to do next knowing where the cast left it
+	_hand_read = true
 	PerfTimer.begin(&"brains")
 	brain.think(delta)
 	PerfTimer.end(&"brains")
@@ -1349,16 +1458,10 @@ func _think(delta: float) -> void:
 		pad.walk = 0.0  # it stops to draw
 
 
-## A brain asks to walk at a speed, left (negative) or right: the body keeps to what it can do.
+## A brain asks to walk at a speed, left (negative) or right: the record says how much of the pace the body has now, and the body keeps to what it can do.
 func walk(speed: float) -> void:
-	pad.walk = speed
-
-
-## A jump, asked for as a person asks with the key: it happens if the wizard is on the ground (or just left it) and has the stamina.
-## A brain steps down through the wooden platform it stands on (a person holds S).
-func drop_through() -> void:
-	if is_on_floor():
-		_drop_time = 0.3
+	var pace := walking_speed()
+	pad.walk = clampf(speed / pace, -1.0, 1.0) if pace > 0.0 else 0.0
 
 
 ## Seconds a jump from level ground keeps it in the air.
@@ -1366,16 +1469,14 @@ func air_time() -> float:
 	return 2.0 * absf(JUMP_VELOCITY) / gravity
 
 
-## A brain asks for a part of a full jump for a hop.
-func request_jump(strength := 1.0) -> void:
-	_jump_buffer = JUMP_BUFFER
-	_jump_strength = strength
-
-
 ## Drops the spell being drawn, with a puff of sparks so a rival can see it was broken.
 func interrupt_cast() -> void:
-	if not pen.interrupt():
+	var hand := _hand()
+	if not (pen.active() or (hand != null and hand.is_drawing())):
 		return
+	pen.drop()
+	if hand != null:
+		hand.clear_stroke()
 	_show_interrupt()
 	Net.send(self, &"_show_interrupt")
 

@@ -24,7 +24,7 @@ func _ready() -> void:
 			_rival = w
 	_verdict(_rival != null, "there is a rival to try them on")
 	if _rival == null:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	if _rival.brain is WizardBrain:
 		_rival.brain.dormant = true
@@ -44,7 +44,7 @@ func _ready() -> void:
 	await _bubbles()
 	await _sounds()
 	print("the heals work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A wizard worn down to this much, with nothing going on.

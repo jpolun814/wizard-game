@@ -43,7 +43,7 @@ func _ready() -> void:
 	await _wait(1.0)
 	await _roll()
 	print("the flaming sphere rolls" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _slab(x0: float, x1: float, top: float, thick := 40.0) -> void:

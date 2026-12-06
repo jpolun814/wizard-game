@@ -76,7 +76,7 @@ func _ready() -> void:
 	_verdict(get_tree().get_nodes_in_group("oil_slicks").is_empty(), "a Water Jet washes an oil slick away")
 
 	print("water, oil and fire work together" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _slick(at: Vector2, width: float) -> void:

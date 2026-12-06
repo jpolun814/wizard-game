@@ -5,7 +5,7 @@ extends RefCounted
 ## sees whether it came down where it meant to. When it did not, it thinks again from where it is. Nothing here knows one spell from another: a stroke is made from the spell's own
 ## picture and how it is aimed (docs/handoff/23_movement_planning.md, section 2D).
 
-const THOUGHT := 60            # how much it thinks in a frame (MovePlan.work)
+const THOUGHT := 60            # the most one wizard may think in a physics tick (MovePlan.work); what it gets is its share of the match's PlanBudget
 const ON_THE_SPOT := 5.0       # pixels
 const STILL_FOR := 0.12
 const FULL_STROKE := 1.12      # a stroke meant to carry it as far as it can is drawn a little longer than it need be
@@ -279,9 +279,11 @@ func ground_seen(from: Vector2i, to: Vector2i) -> MoveMap:
 func tick_thought(delta: float) -> void:
 	var plan := _thought()
 	if plan != null and not active():
-		PerfTimer.begin(&"planner")
-		plan.work(THOUGHT)
-		PerfTimer.end(&"planner")
+		var grant := brain.plan_budget.take(brain, THOUGHT)  # (its share of what the match may think about in this tick)
+		if grant > 0.0:
+			PerfTimer.begin(&"planner")
+			plan.work(grant)
+			PerfTimer.end(&"planner")
 
 
 ## What it has to go by: the spells it holds, its strength, and what it has seen.
@@ -414,9 +416,11 @@ func get_out() -> bool:
 		_out_plan = null  # it is out of what harms it, or has moved on: the way out it was thinking of is no longer wanted
 		return false
 	desperate = true
-	PerfTimer.begin(&"planner")
-	_out_plan.work(THOUGHT)
-	PerfTimer.end(&"planner")
+	var grant := brain.plan_budget.take(brain, THOUGHT)  # (a way out is thought of from the same shared budget as the rest)
+	if grant > 0.0:
+		PerfTimer.begin(&"planner")
+		_out_plan.work(grant)
+		PerfTimer.end(&"planner")
 	desperate = false
 	if not _out_plan.finished:
 		return true
@@ -668,15 +672,15 @@ func _mount(leg: MovePlan.Leg, delta: float) -> float:
 	var off := tip.x - wizard.global_position.x
 	var up := absf(wizard.global_position.y - tip.y) < 16.0
 	if wizard.is_on_floor() and up and (off * dir < 10.0 if cast.has("long") else absf(off) < 22.0):
-		wizard.request_jump()
+		wizard.pad.jump()
 		_stage = "go"
 		_t = 0.0
 		_left = false
 		return dir * WizardBrain.WALK_SPEED
 	if not cast.has("long") and wizard.is_on_floor() and not up and absf(off) < 30.0:
-		wizard.request_jump()  # up through the branch
+		wizard.pad.jump()  # up through the branch
 	if cast.has("long") and wizard.is_on_floor() and wizard.is_on_wall() and absf(off) > 60.0:
-		wizard.request_jump(0.3)  # over the foot of the slab
+		wizard.pad.jump(0.3)  # over the foot of the slab
 	if not cast.has("long") and absf(off) < 8.0:
 		return 0.0
 	return signf(off) * minf(WizardBrain.WALK_SPEED, absf(off) * 8.0 + 60.0)
@@ -700,9 +704,9 @@ func _ride(leg: MovePlan.Leg, delta: float) -> float:
 		return _miss("it could not lay more") if _over_wait("ride", leg.seconds, _t) else 0.0
 	if float(leg.casts[0].get("wide", 0.0)) > 0.0 and not _hopped and wizard.is_on_floor() and absf(wizard.velocity.x) > 100.0:
 		_hopped = true  # a floor in pieces begins a step out from the edge: it hops onto it
-		wizard.request_jump(HOP_ON)
+		wizard.pad.jump(HOP_ON)
 	if wizard.is_on_wall() and wizard.is_on_floor() or (left < 80.0 and wizard.is_on_wall()):
-		wizard.request_jump()  # up onto the bank
+		wizard.pad.jump()  # up onto the bank
 	if _t > leg.seconds and _over_wait("ride stall", leg.seconds, _stalled(leg)):
 		return _miss("the ride did not end")
 	if (MoveMap.feet(leg.to).x - wizard.global_position.x) * dir < -40.0 and wizard.surf_time > 0.0:
@@ -776,9 +780,9 @@ func _walk(delta: float) -> float:
 		_stage = ""
 		return 0.0
 	if steer["drop"]:
-		wizard.drop_through()
+		wizard.pad.drop_through()
 	if steer["jump"] and wizard.is_on_floor():
-		wizard.request_jump()
+		wizard.pad.jump()
 	wizard.pad.climb = steer["climb"]
 	wizard.pad.let_go = steer["let_go"]
 	return steer["dir"] * steer["speed"]
@@ -826,7 +830,7 @@ func _settle(leg: MovePlan.Leg, delta: float) -> float:
 		if wizard.stamina < Wizard.JUMP_COST or wizard.tangle_time > 0.0 or wizard.sink_time > 0.0:
 			_waited = 0.0
 			return 0.0
-		wizard.request_jump()
+		wizard.pad.jump()
 		_stage = "go"
 		return float(leg.holds[0]["dir"]) * WizardBrain.WALK_SPEED if not leg.holds.is_empty() else 0.0
 	if (leg.casts[0]["spell"] as Spell).spell_name.begins_with(CHANT):
@@ -984,7 +988,7 @@ func _fly(leg: MovePlan.Leg, delta: float) -> float:
 		return _miss("the flight did not end")
 	var hold: Dictionary = leg.holds[0] if not leg.holds.is_empty() else {}
 	if hold.get("double", false) and _left and not grounded and wizard.air_jump_ready and wizard.velocity.y > -MovePlan.AT_THE_TOP:
-		wizard.request_jump()
+		wizard.pad.jump()
 	if hold.has("climb") and not _climbed:
 		wizard.pad.climb = true
 		_hung = _hung + delta if wizard.vine.hanging() and absf(wizard.global_position.y - _climb_y) < 0.5 and _t > 0.5 else 0.0

@@ -45,4 +45,4 @@ func _ready() -> void:
 	print("%s  it went on casting with a wall between (%d casts in 20 seconds)" % ["PASS" if casts >= 2 else "FAIL", casts])
 	print("%s  and got over a wall too tall to jump" % ["PASS" if over else "FAIL"])
 	Library.clear()
-	get_tree().quit(0 if ok else 1)
+	CheckEnd.quit(self, 0 if ok else 1)

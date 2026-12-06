@@ -55,7 +55,7 @@ func _ready() -> void:
 	var two: Dictionary = menu._recognizer.recognize(_line([Vector2(160, 300), Vector2(176, 275), Vector2(200, 265), Vector2(224, 275), Vector2(235, 300), Vector2(224, 325), Vector2(160, 365), Vector2(236, 365)]), ["menu_two", "arrow", "menu_back"])
 	_verdict(two["name"] == "menu_two" and two["score"] >= menu.LEAST_SCORE, "a 2 reads as the duel (%s, %.2f)" % [two["name"], two["score"]])
 	print("the first screen works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A stroke along straight runs between points, with a point every few pixels as a hand makes.

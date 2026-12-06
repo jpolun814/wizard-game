@@ -32,7 +32,7 @@ func _ready() -> void:
 	_verdict(snow._pile[middle] < 25.0, "a fireball striking the bank melts the snow where it struck (%.0f of 30 left)" % snow._pile[middle])
 	_verdict(snow._pile[edge] == 30.0, "and not the snow far from it (%.0f)" % snow._pile[edge])
 	print("blizzard melts" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _wait(seconds: float) -> void:

@@ -218,7 +218,7 @@ func _hurdle() -> void:
 		if node is FlamingSphere:
 			var gap: Vector2 = node.global_position - wizard.global_position
 			if absf(gap.y) < 50.0 and absf(gap.x) < 120.0 and signf(-gap.x) == signf(node.direction):
-				wizard.request_jump()
+				wizard.pad.jump()
 				jump_cooldown = 0.8
 				return
 

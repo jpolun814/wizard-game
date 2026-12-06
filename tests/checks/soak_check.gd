@@ -34,7 +34,7 @@ func _ready() -> void:
 			await _soak(biome)
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _soak(biome: String) -> void:
@@ -74,7 +74,7 @@ func _soak(biome: String) -> void:
 			walking = time + _dice.randf_range(0.4, 2.0)
 			player.walk(_dice.randf_range(-1.0, 1.0) * 220.0 if _dice.randf() < 0.8 else 0.0)
 			if _dice.randf() < 0.4:
-				player.request_jump(_dice.randf_range(0.4, 1.0))
+				_hop(player, _dice.randf_range(0.4, 1.0))
 		if time >= next_cast:
 			next_cast = time + _dice.randf_range(0.4, 1.4)
 			var data: Spell = SpellData.SPELLS[spells[_dice.randi() % spells.size()]]
@@ -103,3 +103,11 @@ func _soak(biome: String) -> void:
 	_verdict(not fell, "%s: nobody falls out of the world" % label)
 	_verdict(nodes_early <= maxi(int(nodes_peak_early * GROWTH_LIMIT), nodes_peak_early + 400), "%s: the world does not fill with nodes (%d at the end, %d at the busiest early on)" % [label, nodes_early, nodes_peak_early])
 	_verdict(casts > 5 or player.dead, "%s: the player was able to cast (%d)" % [label, casts])
+
+
+## A hop asked of a person's wizard for the next tick, as a record from its own keys with the jump in it (a person has no other way to ask for part of a jump).
+func _hop(wizard: Wizard, strength: float) -> void:
+	var rec := wizard.keys.record(0)
+	rec.jump = true
+	rec.jump_strength = strength
+	wizard.tape_in.append(rec)

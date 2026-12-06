@@ -61,7 +61,7 @@ func _ready() -> void:
 		file.store_string(JSON.stringify(kept, "", false))
 		file.close()
 	print("every spell moves as it did" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _compare(key: String, was: Array, now: Array) -> void:
@@ -107,7 +107,7 @@ func _record(spell_name: String, angle: float, hold: String) -> Array:
 	var from := wizard.global_position
 	mind.dir = 0.0 if hold == "still" else 1.0
 	if hold == "jump":
-		wizard.request_jump()
+		wizard.pad.jump()
 		for k in 12:
 			await get_tree().physics_frame
 	_cast(wizard, spell_name, angle)
@@ -131,7 +131,7 @@ func _cast(wizard: Wizard, spell_name: String, angle: float) -> void:
 		return
 	if spell_name == "chant:double_jump":
 		wizard.grant_air_jump(20.0)
-		wizard.request_jump()
+		wizard.pad.jump()
 		return
 	var spell: Spell = SpellData.SPELLS[spell_name]
 	var at := wizard.center()

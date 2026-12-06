@@ -180,7 +180,7 @@ func _ready() -> void:
 	_check(Pages.LIGHT_MAKERS.size() >= 8 and Pages.LIGHT_MAKERS.all(func(held: String) -> bool: return Pages.every().has(held)), "there are eight spells that make light, and each is a page of the game")
 	print("%d checks" % _checks)
 	print("all page checks passed" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _check(ok: bool, message: String) -> void:

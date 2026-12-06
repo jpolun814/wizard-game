@@ -22,6 +22,9 @@ var _over33 := 0  # frames this second that took more than 33 ms
 var _track := false  # track=1: the performance recorder is attached (the overhead proof compares this with the default)
 var _seconds := 14.0  # how long the run lasts (seconds=N)
 var _cost_sum := 0.0  # the engine's process and physics time, summed over this second, for the mean
+var _plan_sum := 0.0  # the planner's own time (track=1: PerfTimer reads it), summed over this second
+var _plan_worst := 0.0  # and its worst frame this second
+var _ticks_at := 0  # the physics tick count at the last report: the difference is the ticks run this second (more than 60 means a catch-up)
 
 
 var state := MatchState.new()  # the match this plays: handed to the world before it is added
@@ -61,6 +64,8 @@ func _process(delta: float) -> void:
 	_worst = maxf(_worst, delta)
 	_times.append(delta)
 	_cost_sum += Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	_plan_sum += PerfTimer.last_seconds(&"planner")
+	_plan_worst = maxf(_plan_worst, PerfTimer.last_seconds(&"planner"))
 	if delta > 0.020:
 		_over20 += 1
 	if delta > 0.033:
@@ -81,6 +86,11 @@ func _report() -> void:
 	_times.sort()
 	var median := _times[_times.size() / 2] * 1000.0 if _times.size() > 0 else 0.0
 	print("t=%2d  %3d fps  mean cost %4.2f ms  track %s  median %4.1f ms  over20 %2d  over33 %2d  worst %5.1f ms  process %4.1f ms  physics %4.1f ms  draws %4d  primitives %7d  nodes %d  x=%d" % [_second, _frames, _cost_sum / maxi(_frames, 1) * 1000.0, "on" if _track else "off", median, _over20, _over33, _worst * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), int(_arena.player.global_position.x)])
+	var ticks := Engine.get_physics_frames()
+	print("      planner mean %4.2f ms  worst frame %5.2f ms  physics ticks %d this second" % [_plan_sum / maxi(_frames, 1) * 1000.0, _plan_worst * 1000.0, ticks - _ticks_at])
+	_ticks_at = ticks
+	_plan_sum = 0.0
+	_plan_worst = 0.0
 	_frames = 0
 	_cost_sum = 0.0
 	_sum = 0.0

@@ -106,7 +106,7 @@ func _ready() -> void:
 			continue
 		await _try(spell_name)
 	print("the brain casts every spell" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## How far from the wizard the rival can stand: the wanted gap, or the nearest less than it where the ground is as high as the wizard stands (a world has gaps

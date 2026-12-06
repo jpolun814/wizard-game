@@ -67,4 +67,4 @@ func _next(stage: String) -> void:
 
 func _finish() -> void:
 	print("the whole way in works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

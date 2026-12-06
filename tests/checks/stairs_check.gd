@@ -37,7 +37,7 @@ func _ready() -> void:
 	Input.action_release("move_down")
 	_verdict(player.global_position.y > held + 40.0, "holding S drops the wizard through it (y %.0f, was %.0f)" % [player.global_position.y, held])
 	print("the stair works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

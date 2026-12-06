@@ -27,7 +27,7 @@ func _ready() -> void:
 	var shoals := get_tree().get_nodes_in_group("shoals").filter(func(n: Node) -> bool: return n.pond != null)
 	if shoals.is_empty():
 		print("SKIP  seed %d has no pond with piranhas" % seed_value)
-		get_tree().quit(0)
+		CheckEnd.quit(self, 0)
 		return
 	var shoal: Piranhas = shoals[0]
 	var pond: Pond = shoal.pond
@@ -104,7 +104,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_verdict(not is_instance_valid(shoal) or shoal.is_queued_for_deletion(), "the fish are stranded when the water is gone")
 	print("the fish follow the water" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## All the water in every pool of the world, the pools that have spilled loose included.

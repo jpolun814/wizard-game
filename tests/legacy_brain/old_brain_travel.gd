@@ -60,7 +60,7 @@ func travel(delta: float) -> float:
 		var known: Vector2i = wizard.nav.nearest(here, true)
 		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
 	if off_map and wizard.is_on_floor():
-		wizard.drop_through()
+		wizard.pad.drop_through()
 	var volcano := brain.danger.volcano_near(wizard.global_position, OldWizardBrain.VOLCANO_FLEE) if not brain.moves.busy() else Vector2.INF
 	if volcano != Vector2.INF and not wizard.lava_proof() and wizard.is_on_floor():
 		brain.goal = ""  # a volcano is awake close by: it goes away from it, and chooses what to do when it is far enough off
@@ -90,12 +90,12 @@ func held_up(delta: float) -> float:
 	if wander_time > 0.0:
 		wander_time -= delta
 		if wizard.is_on_floor() and brain.jump_cooldown <= 0.0 and wizard.is_on_wall():
-			wizard.request_jump()
+			wizard.pad.jump()
 			brain.jump_cooldown = 0.6
 		return wander_dir * OldWizardBrain.WALK_SPEED
 	if brain.combat.escape_time > 0.0:
 		if wizard.is_on_wall() and wizard.is_on_floor() and brain.jump_cooldown <= 0.0:  # a bank too steep to walk up: it hops
-			wizard.request_jump()
+			wizard.pad.jump()
 			brain.jump_cooldown = 0.5
 		return brain.combat.escape_dir * OldWizardBrain.WALK_SPEED * 1.3
 	if brain.gates.walking_pads():
@@ -200,9 +200,9 @@ func follow_route(delta: float) -> float:
 	else:
 		danger_wait = 0.0
 	if steer["drop"]:
-		wizard.drop_through()
+		wizard.pad.drop_through()
 	if steer["jump"] and wizard.is_on_floor():
-		wizard.request_jump()
+		wizard.pad.jump()
 	wizard.pad.climb = steer["climb"]  # at the foot of a rope ladder, the way up it
 	wizard.pad.let_go = steer["let_go"]  # and the hop off it at the top
 	return steer["dir"] * steer["speed"]
@@ -241,11 +241,11 @@ func swim(delta: float, fighting: bool, to_player: Vector2) -> float:
 	var overhead := line.y < -24.0 and absf(line.x) > 12.0 and not brain.danger.clear_line(here, target)  # something solid over the straight way (a wreck's hull): across under it first, then up
 	if ((line.y < -24.0 and not overhead) or blocked or keep_up) and stroke_in <= 0.0:
 		stroke_in = Wizard.STROKE_EVERY
-		wizard.request_jump()
+		wizard.pad.jump()
 	elif line.y > 40.0 and not blocked:
 		wizard.pad.dive = true
 		if wizard.is_on_floor():
-			wizard.drop_through()  # (on a deck or driftwood over where it is going: it goes down through it, as a person does with S)
+			wizard.pad.drop_through()  # (on a deck or driftwood over where it is going: it goes down through it, as a person does with S)
 	return signf(line.x) * OldWizardBrain.WALK_SPEED if absf(line.x) > 12.0 else 0.0
 
 
@@ -367,7 +367,7 @@ func assailed(delta: float) -> float:
 	assail_dir = away
 	assail_commit = 1.2
 	if wizard.is_on_wall() and wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
-		wizard.request_jump()
+		wizard.pad.jump()
 		brain.jump_cooldown = 0.5
 	return away * OldWizardBrain.WALK_SPEED * 1.2
 
@@ -516,7 +516,7 @@ func read_page_underfoot() -> void:
 func jump_for_portal(delta: float) -> float:
 	portal_jumping += delta
 	if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
-		wizard.request_jump()
+		wizard.pad.jump()
 		brain.jump_cooldown = 0.7
 	var off := goal_portal.global_position.x - wizard.global_position.x
 	return signf(off) * OldWizardBrain.WALK_SPEED * 0.5 if absf(off) > 14.0 else 0.0
@@ -568,4 +568,4 @@ func watch_progress(delta: float) -> void:
 		unsticks = 0
 		wander_dir = -1.0 if brain.rng.randf() < 0.5 else 1.0
 		wander_time = brain.rng.randf_range(1.5, 3.0)
-		wizard.request_jump()
+		wizard.pad.jump()

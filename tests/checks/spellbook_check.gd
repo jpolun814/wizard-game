@@ -30,7 +30,7 @@ func _ready() -> void:
 	await _new_marks()
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(n: int) -> void:

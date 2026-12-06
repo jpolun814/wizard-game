@@ -48,7 +48,7 @@ func _ready() -> void:
 			body = found
 	if body == null:
 		print("FAIL  no wizard to try (%s) in the world" % look)
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	for other: Wizard in get_tree().get_nodes_in_group("wizards"):  # the others are put away: a rival that casts at the one being tried (a push, a geyser) spoils the move
 		if other != body:
@@ -68,7 +68,7 @@ func _run(body: Wizard) -> void:
 	if not _trace.is_empty():
 		var worked := await _try(body, Vector2i(_trace[0], _trace[1]), Vector2i(_trace[2], _trace[3]), true)
 		print("worked" if worked else "did not work")
-		get_tree().quit()
+		CheckEnd.quit(self)
 		return
 	var tried := 0
 	while tried < count:
@@ -103,7 +103,7 @@ func _run(body: Wizard) -> void:
 	if _on_ledges > 0:
 		print("%d moves ended on the ledge of a great tree standing over their landing, and are not counted as failures" % _on_ledges)
 	print("FAIL  some moves do not work" if bad else "PASS  every kind of move works")
-	get_tree().quit(1 if bad else 0)
+	CheckEnd.quit(self, 1 if bad else 0)
 
 
 func _kind(from: Vector2i, to: Vector2i) -> String:

@@ -14,24 +14,21 @@ const DELAY := 0.08       # the blow lands this long after the swing begins
 var wizard: Wizard
 var _cool := 0.0
 var _land_in := -1.0   # time until a swing that has begun lands
-var _was_down := false
 
 
 func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
 
 
-## What a person's frame does: a press of P swings, and a swing lands a moment after it begins.
+## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is) swings, and a swing lands a moment after it begins.
 func tick(delta: float) -> void:
 	_cool -= delta
 	if _land_in >= 0.0:
 		_land_in -= delta
 		if _land_in < 0.0:
 			_land()
-	var down := Input.is_physical_key_pressed(KEY_P) and wizard.is_person()
-	if down and not _was_down:
+	if wizard.pad.punches():
 		swing()
-	_was_down = down
 
 
 ## Whether another swing may begin.
@@ -39,7 +36,7 @@ func rested() -> bool:
 	return _cool <= 0.0
 
 
-## A swing, which a person asks for with P and a brain asks for within reach of a rival.
+## A swing, which is asked for on the pad (a person's P, a brain within reach of a rival).
 func swing() -> bool:
 	if wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen() or wizard.bear.on or wizard.golem.on or wizard.casting or _cool > 0.0:
 		return false

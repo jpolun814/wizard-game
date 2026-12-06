@@ -114,16 +114,21 @@ func _tend_hint() -> void:
 		_hint.size = Vector2(260, 26)
 		_hint.position = Vector2(-130.0, -Wizard.BODY_HEIGHT - 44.0)
 		add_child(_hint)
-	if Input.get_axis("decoy_left", "decoy_right") != 0.0 or _age > HINT_SECONDS:
+	if _walked() != 0.0 or _age > HINT_SECONDS:
 		_hint_done = true
 		var tween := _hint.create_tween()
 		tween.tween_property(_hint, "modulate:a", 0.0, 0.4)
 		tween.tween_callback(_hint.queue_free)
 
 
+## Which way its caster's keys walk it, -1 to 1: they are on the record of the caster's tick like every key (see `PersonInput`).
+func _walked() -> float:
+	return caster.pad.record.decoy if is_instance_valid(caster) else 0.0
+
+
 ## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it drops when the ground ends.
 func _walk(delta: float) -> void:
-	var dir := Input.get_axis("decoy_left", "decoy_right") if mine else 0.0  # only the one who cast it walks it
+	var dir := _walked() if mine else 0.0  # only the one who cast it walks it
 	var space := get_world_2d().direct_space_state
 	var walking := false
 	if dir != 0.0:

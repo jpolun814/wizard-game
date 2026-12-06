@@ -81,4 +81,4 @@ func _ready() -> void:
 					failures += 1
 					print("FAIL %s:%d  %s -- %s" % [file, i + 1, needles[needle], line.strip_edges()])
 	print("%d brain lines break what a person could know" % failures if failures > 0 else "ok knowledge_check (%d scripts read)" % scanned)
-	get_tree().quit(1 if failures > 0 else 0)
+	CheckEnd.quit(self, 1 if failures > 0 else 0)

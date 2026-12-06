@@ -36,7 +36,7 @@ func _ready() -> void:
 	await _eye()
 	print("biome ", _world.grade_biome, " grayed ", _world.grayed)
 	print("the scrying eye sees" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _marks() -> Array:

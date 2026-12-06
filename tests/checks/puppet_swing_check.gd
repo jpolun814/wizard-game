@@ -20,4 +20,4 @@ func _ready() -> void:
 		await get_tree().process_frame
 		drew = drew or mob._visual.animation == "attack"
 	print("%s  a puppet draws its sword when the host's does" % ("PASS" if drew else "FAIL"))
-	get_tree().quit(0 if drew else 1)
+	CheckEnd.quit(self, 0 if drew else 1)

@@ -44,7 +44,7 @@ CHECKS = [
     ("knowledge_check", "scene", ""),
 ] + [(name, "scene", "") for name in (
     "scripts_load_check", "movement_paths_check", "sound_ownership_check", "sound_cues_check", "flow_check", "tutorial_check", "tutorial_path_check", "room_sense_check", "menu_check", "settings_check", "lab_revive_check", "sparring_check", "dither_check", "behind_wall_check", "likeness_check", "parts_check", "pose_check", "stairs_check", "stairwell_check", "castle_spells_check", "castle_sinkhole_fall_check",
-    "biome_jump_check", "page_underfoot_check", "earthquake_check", "stonefall_check", "sinkhole_check", "sinkhole_biomes_check", "ridge_check", "stalagmite_check", "parity_check", "air_momentum_check", "coating_check", "laws_check", "spell_sweep_check", "lifecycle_check", "laws_matrix_check", "mob_sweep_check", "spellbook_check", "controls_check", "forced_stroke_check", "bubbles_check", "combo_check", "interaction_check",
+    "biome_jump_check", "page_underfoot_check", "earthquake_check", "stonefall_check", "sinkhole_check", "sinkhole_biomes_check", "ridge_check", "stalagmite_check", "parity_check", "air_momentum_check", "coating_check", "laws_check", "spell_sweep_check", "lifecycle_check", "laws_matrix_check", "mob_sweep_check", "spellbook_check", "controls_check", "forced_stroke_check", "two_casters_check", "input_replay_check", "bubbles_check", "combo_check", "interaction_check",
     "ritual_check", "library_screen_check", "avalanche_check", "pieces_check", "spellbook_order_check", "arrival_check", "sneak_check", "decoy_hint_check", "match_isolation_check", "lights_check", "frost_ground_check", "page_flight_check", "duel_check", "new_spells_check", "heal_check", "punch_check", "hit_source_check", "limits_check", "hex_private_check",
     "cluster_check", "brains_start_check", "blizzard_freeze_check", "blizzard_melt_check", "group_a_check", "group_d_check", "flytrap_check", "snail_check", "podium_check", "group_c_check", "group_b_check", "leech_check", "raise_dead_check", "golem_check", "mirage_check", "recorder_check", "perf_recorder_check", "perf_determinism_check", "log_upload_check", "sphere_check", "lab_sphere_check", "eye_check", "puppet_swing_check",
 )] + [("route_check", "scene", "seed=7 moves=90"), ("soak_check", "scene", "seconds=12 only=graveyard,ocean,sky")] + [("brain_spells_check#%d" % k, "scene", "shard=%d/4" % k) for k in range(4)]
@@ -58,6 +58,41 @@ SLOW = [("soak_check#a", "scene", "seconds=40 only=graveyard,mountains,jungle"),
     "pull_check", "spark_check", "canopy_check", "thunderstorm_check", "regen_check", "sentinel_check", "knight_check", "wild_shape_check", "liquid_world_check", "dig_out_check", "lab_sinkhole_check", "page_count_check",
     "portal_world_check", "ocean_world_check", "sky_world_check", "spell_fixes_check", "spoils_check", "stage_jump_check", "intro_check", "epilogue_check", "epilogue_jump_check", "eclipse_check", "minimap_check",
 )]
+
+
+STARTUP = 6.0   # seconds a copy of the game takes to start and load the project: what a batch pays once and not once for each check
+BATCH_WORK = 40.0   # seconds of checking (without the start) a batch is filled up to
+
+# Checks played one after another in one game (see run_batch) rather than each in a game of its own. Each is proved to come out the same there as alone
+# (`python tools/run_checks.py --prove-batches`): one that does not goes out of this list, and is run alone.
+BATCHED = [
+    "test_pages", "test_liquid", "knowledge_check", "scripts_load_check", "movement_paths_check", "sound_ownership_check", "sound_cues_check", "tutorial_check",
+    "tutorial_path_check", "room_sense_check", "menu_check", "settings_check", "lab_revive_check", "dither_check", "behind_wall_check", "likeness_check", "parts_check",
+    "pose_check", "stairs_check", "stairwell_check", "castle_spells_check", "castle_sinkhole_fall_check", "biome_jump_check", "earthquake_check", "stonefall_check",
+    "sinkhole_check", "sinkhole_biomes_check", "ridge_check", "stalagmite_check", "parity_check", "air_momentum_check", "coating_check", "laws_check",
+    "laws_matrix_check", "spellbook_check", "controls_check", "forced_stroke_check", "two_casters_check", "bubbles_check", "combo_check", "interaction_check",
+    "ritual_check", "library_screen_check", "avalanche_check", "pieces_check", "spellbook_order_check", "arrival_check", "sneak_check", "decoy_hint_check",
+    "match_isolation_check", "lights_check", "frost_ground_check", "page_flight_check", "heal_check", "punch_check", "hit_source_check", "limits_check",
+    "hex_private_check", "cluster_check", "blizzard_freeze_check", "blizzard_melt_check", "group_d_check", "flytrap_check", "snail_check", "podium_check",
+    "group_c_check", "group_b_check", "leech_check", "mirage_check", "recorder_check", "perf_determinism_check", "log_upload_check", "sphere_check", "lab_sphere_check",
+    "eye_check", "puppet_swing_check", "gate_check", "follow_check", "geyser_check", "wall_liquid_check", "spectate_check", "stats_check", "pull_check", "spark_check",
+    "canopy_check", "thunderstorm_check", "knight_check", "wild_shape_check", "liquid_world_check", "dig_out_check", "lab_sinkhole_check", "sky_world_check",
+    "spell_fixes_check", "spoils_check", "stage_jump_check", "epilogue_jump_check", "eclipse_check", "minimap_check",
+]
+
+
+def pack(pool, times):
+    """The checks of the pool shared out into batches of about BATCH_WORK seconds of checking each, the longest placed first (each into the batch with least in it)."""
+    if not pool:
+        return []
+    cost = lambda c: times.get(c[0] + "@batch", max(times.get(c[0], 14.0) - STARTUP, 1.0))
+    count = max(1, round(sum(cost(c) for c in pool) / BATCH_WORK))
+    groups = [[0.0, []] for _ in range(count)]
+    for check in sorted(pool, key=lambda c: -cost(c)):
+        group = min(groups, key=lambda g: g[0])
+        group[0] += cost(check)
+        group[1].append(check)
+    return [g[1] for g in sorted(groups, key=lambda g: -g[0]) if g[1]]
 
 
 NET_ENV = {"dedicated_check": {"WIZARD_HURRY": "0.4"}}  # what every copy of a network check is told besides its role
@@ -116,14 +151,48 @@ SAID = re.compile(r"^\s*(PASS|FAIL)\b|\b(ok|PASS|PASSED|passed|FAILED)\b", re.M)
 WENT_WRONG = re.compile(r"^\s*FAIL(ED)?\b|\bFAILED\b", re.M)
 
 
+def label_of(name, seed, trace=""):
+    return re.sub(r"[:#]", "_", name) + ("" if seed == 1 else "_s%d" % seed) + ("_again" if trace.endswith("2") else "")
+
+
+def run_batch(names, folder, project, extra_env, instrumented, seed, trace=""):
+    """Runs several checks one after another in one game (tests/tools/batch_run.tscn: the game starts once for all of them) and judges each as if it had run alone,
+    from the lines between its own markers. Returns a list of (name, passed, seconds, path of its log, why not, its text), one for each check. A check the batch
+    never got to (the batch was stuck, or the game ended) has not run, and fails."""
+    label = label_of("batch_" + names[0], seed, trace)
+    command = [GODOT, "--headless", "--fixed-fps", "60", "--path", project, "tests/tools/batch_run.tscn", "--", "checks=" + ",".join(names)]
+    codes, texts, stuck, _ = steady.run_copies([command], folder, label, project, seed, trace, extra_env(label))
+    text = texts[0]
+    results = []
+    for name in names:
+        begun = re.search(r"^##### begin %s$" % re.escape(name), text, re.M)
+        ended = re.search(r"^##### end %s (\d+) ([\d.]+)$" % re.escape(name), text, re.M)
+        if begun and ended:
+            good, seconds, path, why, own = judge(name, seed, trace, folder, instrumented, [int(ended.group(1))], [text[begun.end():ended.start()].strip("\n") + "\n"], "")
+            results.append((name, good, float(ended.group(2)), path, why, own))
+        else:
+            own = text[begun.end():].strip("\n") + "\n" if begun else ""
+            reason = stuck or "the game ended with exit code %s %s this check" % (codes[0], "inside" if begun else "before it began")
+            good, seconds, path, why, own = judge(name, seed, trace, folder, instrumented, [1], [own], "did not run to its end in a batch: " + reason)
+            results.append((name, False, 0.0, path, why, own))
+    return results
+
+
 def run_one(check, folder, project, extra_env, instrumented, seed, trace=""):
     """Runs a check once. It passes when every copy ends with no error code, says that something held and that nothing did not, and neither the scripts nor the engine
     print an error. Nothing is run again: a check that fails has failed."""
     name, kind, args = check
-    label = re.sub(r"[:#]", "_", name) + ("" if seed == 1 else "_s%d" % seed) + ("_again" if trace.endswith("2") else "")
+    label = label_of(name, seed, trace)
     commands, lasting = commands_of(check, project)
     extra = dict(extra_env(label), **NET_ENV.get(name, {}))
     codes, texts, stuck, seconds = steady.run_copies(commands, folder, label, project, seed, trace, extra, lasting)
+    good, _, path, why, text = judge(name, seed, trace, folder, instrumented, codes, texts, stuck)
+    return good, seconds, path, why, text
+
+
+def judge(name, seed, trace, folder, instrumented, codes, texts, stuck):
+    """Whether one check passed, from how its copies ended and what they printed. Returns (passed, 0, path of its log, why not, its text)."""
+    label = label_of(name, seed, trace)
     text = ("\n" + "=" * 20 + "\n").join(texts) + ("\nFAILED: %s\n" % stuck if stuck else "")
     broken = text.count("SCRIPT ERROR") + engine_errors(text)
     why = []
@@ -142,12 +211,12 @@ def run_one(check, folder, project, extra_env, instrumented, seed, trace=""):
     path = os.path.join(folder, "check_%s.txt" % label)
     with open(path, "w", encoding="utf-8") as out:
         out.write(text)
-    return not why, seconds, path, "; ".join(why), text
+    return not why, 0.0, path, "; ".join(why), text
 
 
 def says(text):
     """What a check printed, without what differs from run to run and is not the game's: how long things took, the numbers of objects, what was left at the end."""
-    kept = [line for line in text.splitlines() if not line.startswith(("INFO", "   (")) and not any(n in line for n in SHUTDOWN_NOISE) and "at: cleanup" not in line and "at: clear" not in line]
+    kept = [line for line in text.splitlines() if not line.startswith(("INFO", "   (", "Godot Engine v")) and line.strip() and not any(n in line for n in SHUTDOWN_NOISE) and "at: cleanup" not in line and "at: clear" not in line]
     return [re.sub(r"#\d{6,}|\b\d{9,}\b", "#", re.sub(r"\b[\d.]+ ?(ms|s)\b", "# s", re.sub(r"\d{4}-\d\d-\d\dT[\d-]+", "#", line))) for line in kept]
 
 
@@ -167,6 +236,43 @@ def parted(traces, texts, copies, lasting):
     return "" if len(a) == len(b) else "one printed more lines"
 
 
+def prove(pool, groups, folder, project, extra_env, jobs):
+    """Plays each batched check alone and in its batch, and says whether the two are the same: the same verdict, the same lines printed (what differs from run to run and is
+    not the game's, as the times, is left out). One that is not the same must go out of BATCHED. Returns the number that differ."""
+    alone, batch = {}, {}
+    with concurrent.futures.ThreadPoolExecutor(max(jobs, 3)) as threads:
+        futures = {threads.submit(run_one, c, folder, project, extra_env, False, 1): ("alone", c[0]) for c in pool}
+        futures.update({threads.submit(run_batch, [c[0] for c in g], folder, project, extra_env, False, 1): ("batch", g[0][0]) for g in groups})
+        for future in concurrent.futures.as_completed(futures):
+            kind, name = futures[future]
+            if kind == "alone":
+                alone[name] = future.result()
+            else:
+                for result in future.result():
+                    batch[result[0]] = result
+    differ = 0
+    for check in pool:
+        name = check[0]
+        a, b = alone[name], batch.get(name)
+        if b is None:
+            apart = "it never ran in a batch"
+        elif a[0] != b[1]:
+            apart = "alone it %s, in the batch it %s" % ("passed" if a[0] else "failed", "passed" if b[1] else "failed")
+        else:
+            lines_a, lines_b = says(a[4]), says(b[5])
+            apart = ""
+            for x, y in zip(lines_a, lines_b):
+                if x != y:
+                    apart = "printed differently: %s | %s" % (x[:100], y[:100])
+                    break
+            if not apart and len(lines_a) != len(lines_b):
+                apart = "one printed more lines (%d and %d)" % (len(lines_a), len(lines_b))
+        print("%-7s %-30s alone %5.1fs, in batch %5.1fs  %s" % ("SAME" if not apart else "DIFFERENT", name, a[1], b[2] if b else 0.0, apart), flush=True)
+        differ += 1 if apart else 0
+    print("%d of %d are not the same in a batch as alone" % (differ, len(pool)))
+    return differ
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("only", nargs="*", help="run only the checks whose name contains one of these")
@@ -175,6 +281,8 @@ def main():
     parser.add_argument("--skip", default="", help="comma-separated names of checks to leave out (tools/test.py leaves out the quarantined ones)")
     parser.add_argument("--seeds", default="1", help="the dice's seeds to run each check with: 1 unless told otherwise (2-6 runs each five times, with five different games)")
     parser.add_argument("--twice", action="store_true", help="run each check twice with the same seed and say where the two runs differ: they never should")
+    parser.add_argument("--alone", action="store_true", help="play every check in a game of its own, none in a batch")
+    parser.add_argument("--prove-batches", action="store_true", help="play each batched check alone and in its batch and say whether the two are the same")
     parser.add_argument("--cov", action="store_true", help="measure line coverage in a scratch copy of the project")
     options = parser.parse_args()
     folder = log_folder()
@@ -198,20 +306,32 @@ def main():
         times = json.load(open(times_path))
     except (OSError, ValueError):
         times = {}
-    checks.sort(key=lambda c: -times.get(c[0], 20.0))  # the longest first, so the short ones fill the gaps after
+    batched = set() if options.alone or options.cov or options.twice else set(BATCHED)
+    pool = [c for c in checks if c[0] in batched]
+    checks = [c for c in checks if c[0] not in batched]
+    groups = pack(pool, times)
+    if options.prove_batches:
+        return prove(pool, groups, folder, project, extra_env, options.j)
+    units = [("one", c) for c in checks] + [("group", g) for g in groups]
+    weight = lambda u: times.get(u[1][0], 20.0) if u[0] == "one" else STARTUP + sum(times.get(c[0] + "@batch", 5.0) for c in u[1])
+    units.sort(key=lambda u: -weight(u))  # the longest first, so the short ones fill the gaps after
     started = time.time()
     failed, different = 0, []
     room = threading.Condition()
     free = [max(options.j, 3)]
 
-    def run(check, seed):
-        copies = len(commands_of(check, project)[0])
+    def run(unit, seed):
+        kind, what = unit
+        copies = len(commands_of(what, project)[0]) if kind == "one" else 1
         with room:  # (a check of two copies takes the room of two)
             room.wait_for(lambda: free[0] >= copies)
             free[0] -= copies
         try:
+            if kind == "group":
+                return [(check, seed, good, seconds, path, why, text, "") for check, (name, good, seconds, path, why, text) in zip(what, run_batch([c[0] for c in what], folder, project, extra_env, options.cov, seed))]
+            check = what
             if not options.twice:
-                return (check, seed) + run_one(check, folder, project, extra_env, options.cov, seed) + ("",)
+                return [(check, seed) + run_one(check, folder, project, extra_env, options.cov, seed) + ("",)]
             traces = [os.path.join(folder, "trace_%s_%d_%d" % (re.sub(r"[:#]", "_", check[0]), seed, k)) for k in (1, 2)]
             runs = [run_one(check, folder, project, extra_env, options.cov, seed, trace) for trace in traces]
             apart = parted(traces, [r[4] for r in runs], copies, commands_of(check, project)[1]) if check[1] != "script" else ("" if says(runs[0][4]) == says(runs[1][4]) else "printed differently")
@@ -221,27 +341,27 @@ def main():
                         path = trace + ("" if copies == 1 else ".%d" % k)
                         if os.path.exists(path):
                             os.remove(path)
-            return (check, seed) + runs[0] + (apart,)
+            return [(check, seed) + runs[0] + (apart,)]
         finally:
             with room:
                 free[0] += copies
                 room.notify_all()
 
-    with concurrent.futures.ThreadPoolExecutor(free[0]) as pool:
-        for future in concurrent.futures.as_completed([pool.submit(run, check, seed) for check in checks for seed in seeds]):
-            check, seed, good, seconds, path, why, _, apart = future.result()
-            name = check[0] + ("" if seeds == [1] else " seed %d" % seed)
-            if seed == seeds[0]:
-                times[check[0]] = round(seconds, 1)
-            print("%-7s %-30s %5.1fs%s%s" % ("ok" if good else "FAILED", name, seconds, "" if good else "  see %s  (%s)" % (path, why), "  DIFFERENT: " + apart if apart else ""), flush=True)
-            failed += 0 if good else 1
-            if apart:
-                different.append(name)
+    with concurrent.futures.ThreadPoolExecutor(free[0]) as pool_of_threads:
+        for future in concurrent.futures.as_completed([pool_of_threads.submit(run, unit, seed) for unit in units for seed in seeds]):
+            for check, seed, good, seconds, path, why, _, apart in future.result():
+                name = check[0] + ("" if seeds == [1] else " seed %d" % seed)
+                if seed == seeds[0]:
+                    times[check[0] + ("@batch" if check[0] in batched else "")] = round(seconds, 1)
+                print("%-7s %-30s %5.1fs%s%s" % ("ok" if good else "FAILED", name, seconds, "" if good else "  see %s  (%s)" % (path, why), "  DIFFERENT: " + apart if apart else ""), flush=True)
+                failed += 0 if good else 1
+                if apart:
+                    different.append(name)
     try:
         json.dump(times, open(times_path, "w"))
     except OSError:
         pass
-    print("%d failed, %d checks in %.0fs%s" % (failed, len(checks) * len(seeds), time.time() - started, ("  (not the same twice: %s)" % ", ".join(different)) if different else ""))
+    print("%d failed, %d checks in %.0fs%s" % (failed, (len(checks) + len(pool)) * len(seeds), time.time() - started, ("  (not the same twice: %s)" % ", ".join(different)) if different else ""))
     if options.cov:
         coverage_run.report(project, folder)
     return failed + len(different)

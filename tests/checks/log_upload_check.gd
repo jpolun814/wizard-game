@@ -30,4 +30,4 @@ func _ready() -> void:
 	Net._play_log_kept(name)  # the other machine says it has it
 	ok = ok and not FileAccess.file_exists(local) and not Net._logs_sent.has(name)
 	print("PASS play logs are packed, kept apart and deleted when kept" if ok else "FAIL play log upload")
-	get_tree().quit()
+	CheckEnd.quit(self)

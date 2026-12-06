@@ -11,9 +11,26 @@ const CORNER_SHARE := 0.05  # how far from straight counts as a corner, as a sha
 const V_UPRIGHT := 0.8  # a cone opening this steeply upward is an icicle's V, on buttons that have both
 
 
+var _last_points := PackedVector2Array()  # the stroke this reader last made ready: it is read, then judged against its picture, and each is asked of the same cloud
+var _last_cloud: QRecognizer.Cloud
+
+
+## The stroke made ready to be compared, made once for as long as the same stroke is asked about. It is this reader's own (one caster's), never shared with another's.
+func cloud_of(points: PackedVector2Array) -> QRecognizer.Cloud:
+	if _last_cloud == null or points != _last_points:
+		_last_points = points.duplicate()
+		_last_cloud = QRecognizer.make_cloud("", points)
+	return _last_cloud
+
+
+## How close a stroke is to the spell's picture in the book, from 0 to 1.
+func likeness(points: PackedVector2Array, gesture: String) -> float:
+	return GestureLibrary.likeness(cloud_of(points), gesture)
+
+
 ## The whole read of a stroke (points relative to where it began) drawn with the buttons whose spells are `options`.
 func read(relative: PackedVector2Array, origin: Vector2, options: Dictionary) -> StrokeReading:
-	var result := GestureLibrary.recognizer(options.keys()).recognize(relative) if not options.is_empty() else {"name": "", "score": 0.0}
+	var result := GestureLibrary.recognizer(options.keys()).recognize_cloud(cloud_of(relative)) if not options.is_empty() else {"name": "", "score": 0.0}
 	var reading := StrokeReading.new(result.name, result.score)
 	if reading.gesture == "cone" and options.has("icicles") and _is_v(relative):
 		reading.gesture = "icicles"

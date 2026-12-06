@@ -61,7 +61,7 @@ func _ready() -> void:
 			break
 	if crossing.is_empty():
 		print("NOTE  seed %d has no %s gate" % [seed_value, kind])
-		tree.quit(0)
+		CheckEnd.quit(self, 0)
 		return
 	for gate in world.gates:
 		if WorldBuilder.toll_key(gate) == crossing["key"]:
@@ -85,7 +85,7 @@ func _ready() -> void:
 				far_tile = tile
 	if far_tile.x < 0:
 		print("NOTE  no place beyond the %s gate at %s to go to (it lies behind a gate that has to be cleared)" % [kind, str(outside)])
-		tree.quit(0)
+		CheckEnd.quit(self, 0)
 		return
 	var start := outside
 	if kind == "sentinel":  # a sentinel's gate begins well short of the statue: the wizard comes at it from out of its sight
@@ -125,6 +125,6 @@ func _ready() -> void:
 	else:
 		_verdict(not passed, "a wizard with no spell does not get the page beyond (x %.0f)" % wizard.global_position.x)
 	print("done" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

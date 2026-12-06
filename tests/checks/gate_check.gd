@@ -77,7 +77,7 @@ func _ready() -> void:
 	_verdict(wanted.is_empty() or world.nav.version > version, "the ways are built again after a gate goes")
 	_verdict(not wizard.dead, "the wizard lived")
 	print("gates are cleared" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _tile_of(wizard: Wizard) -> Vector2i:

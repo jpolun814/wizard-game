@@ -37,7 +37,7 @@ func _ready() -> void:
 	_mute()
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _keys_of(action: String) -> Array:

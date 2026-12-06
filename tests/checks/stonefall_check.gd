@@ -39,7 +39,7 @@ func _ready() -> void:
 	var boulder := _newest_boulder()
 	_verdict(boulder != null and boulder.global_position.distance_to(start) < 12.0, "it starts where the circle was drawn, not above it (%s)" % (str(boulder.global_position - start) if boulder != null else "none"))
 	print("stonefall hits by the fall" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Draws a boulder `height` px over the ground at `at`, with a dummy under it, and says how much it hurt the dummy.

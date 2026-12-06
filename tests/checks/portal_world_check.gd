@@ -207,4 +207,4 @@ func _run(world: World) -> void:
 		DirAccess.make_dir_recursive_absolute(out_dir)
 		get_viewport().get_texture().get_image().save_png(out_dir + "/portals.png")
 	print("the portal world opens" if not failed else "portal world check FAILED")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

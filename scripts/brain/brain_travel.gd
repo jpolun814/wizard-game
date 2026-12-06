@@ -71,7 +71,7 @@ func travel(delta: float) -> float:
 		var known: Vector2i = wizard.nav.nearest(here, true)
 		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
 	if off_map and wizard.is_on_floor():
-		wizard.drop_through()
+		wizard.pad.drop_through()
 	PerfTimer.begin(&"route_walk")
 	var walked: float = follow_route(delta)
 	PerfTimer.end(&"route_walk")
@@ -198,14 +198,14 @@ func follow_route(delta: float) -> float:
 		if _out != 0.0:
 			_out_at = Engine.get_physics_frames()
 			if wizard.is_on_wall() and wizard.is_on_floor():
-				wizard.request_jump()
+				wizard.pad.jump()
 			return _out * WizardBrain.WALK_SPEED
 	elif wizard.is_on_floor() and _out != 0.0:
 		if not harms_at(brain.ground.over_ground(-_out * 2.0 * AttackModel.HALF_BODY)):  # (a body's width off it)
 			_out = 0.0
 		else:  # it goes on till it is well clear, or it would only step back into it
 			if wizard.is_on_wall():
-				wizard.request_jump()
+				wizard.pad.jump()
 			return _out * WizardBrain.WALK_SPEED
 	if ahead != 0.0 and wizard.is_on_floor() and dash <= 0.0 :
 		var stop := Wizard.SPEED * brain.reaction_time()  # how far it goes before it can answer what it sees
@@ -232,9 +232,9 @@ func follow_route(delta: float) -> float:
 			_clear_dir = ahead
 			_clear_until = brain.clock + float(WizardBrain.THINK_EVERY) / float(Engine.physics_ticks_per_second)
 	if steer["drop"]:
-		wizard.drop_through()
+		wizard.pad.drop_through()
 	if steer["jump"] and wizard.is_on_floor():
-		wizard.request_jump()
+		wizard.pad.jump()
 	wizard.pad.climb = steer["climb"]  # at the foot of a rope ladder, the way up it
 	wizard.pad.let_go = steer["let_go"] or (wizard.vine.hanging() and not steer["climb"])  # and the hop off it at the top, or wherever its way no longer goes up it
 	return steer["dir"] * steer["speed"]
@@ -389,11 +389,11 @@ func swim(delta: float) -> float:
 	var overhead := line.y < -24.0 and absf(line.x) > 12.0 and not brain.danger.clear_line(here, target)  # something solid over the straight way (a wreck's hull): across under it first, then up
 	if ((line.y < -24.0 and not overhead) or blocked or keep_up) and stroke_in <= 0.0:
 		stroke_in = Wizard.STROKE_EVERY
-		wizard.request_jump()
+		wizard.pad.jump()
 	elif line.y > 40.0 and not blocked:
 		wizard.pad.dive = true
 		if wizard.is_on_floor():
-			wizard.drop_through()  # (on a deck or driftwood over where it is going: it goes down through it, as a person does with S)
+			wizard.pad.drop_through()  # (on a deck or driftwood over where it is going: it goes down through it, as a person does with S)
 	return signf(line.x) * WizardBrain.WALK_SPEED if absf(line.x) > 12.0 else 0.0
 
 
@@ -573,7 +573,7 @@ func takes_from(stand: Vector2i, pickup: PagePickup) -> bool:
 func read_page_underfoot() -> void:
 	for pickup: PagePickup in brain.notice.known(&"pages"):
 		if pickup.gives(wizard.ledger) and pickup.is_under(wizard):
-			wizard.get_parent().read_page(pickup, wizard)
+			wizard.pad.read()  # Tab: the body reads the page under it
 			brain.goal = ""
 			return
 
@@ -581,7 +581,7 @@ func read_page_underfoot() -> void:
 ## Stands under the portal it is after and jumps until it is carried off. Returns the speed to go at.
 func jump_for_portal() -> float:
 	if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
-		wizard.request_jump()
+		wizard.pad.jump()
 		brain.jump_cooldown = wizard.air_time()
 	var off: float = goal_portal["at"].x - wizard.global_position.x
 	return signf(off) * WizardBrain.WALK_SPEED * 0.5 if absf(off) > 14.0 else 0.0

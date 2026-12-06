@@ -73,7 +73,7 @@ func _ready() -> void:
 	await _wait(3.0)
 	_verdict(high._chill.has(player) and high._chill[player] > 1.5, "clouds far above still chill a wizard on the ground (%.1f)" % high._chill.get(player, 0.0))
 	print("a blizzard freezes whoever stays in it" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## With `out=DIR` on the command line (and a window), saves a picture of the screen.

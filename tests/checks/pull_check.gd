@@ -76,7 +76,7 @@ func _ready() -> void:
 			next = scene
 	_verdict(next != null, "the next world loads")
 	print("the portal draws everyone in" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _shot(name: String) -> void:

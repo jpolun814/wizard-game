@@ -205,12 +205,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Reads a page lying on the ground into the book, and opens the book at it. A page the book has already is not taken: the book
-## just opens at it.
+## Tab over a page lying on the ground. A page the book has not got is read in by the wizard (the Tab is in the record of the tick, and the arena opens the book at it:
+## see show_page); a page it has already is not taken: the book just opens at it, which is all that is this screen's.
 func _read(lying: PagePickup) -> void:
-	if lying.gives(_ledger()):
-		get_parent().read_page(lying, get_parent().player)  # the arena reads it in, and opens the book at it (see show_page)
-	else:
+	if not lying.gives(_ledger()):
 		show_page(lying.page)
 
 

@@ -25,4 +25,4 @@ func _ready() -> void:
 	var moved: float = balls[0].global_position.x - start.x if alive else 0.0
 	print("%s  the sphere appears in the waiting room (%d)" % ["PASS" if seen else "FAIL", balls.size()])
 	print("%s  and is still lit and rolling after two seconds (%.0f px)" % ["PASS" if alive and moved > 100.0 else "FAIL", moved])
-	get_tree().quit(0 if alive and moved > 100.0 else 1)
+	CheckEnd.quit(self, 0 if alive and moved > 100.0 else 1)

@@ -58,7 +58,7 @@ func _ready() -> void:
 			seen[body] = await _cast_at(world, spell, body, caster)  # the last cast at each is what is kept
 		_compare(spell, seen[person], seen[brain_wizard])
 	print("a wizard is a wizard" if _failures == 0 else "%d FAILED" % _failures)
-	tree.quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Stands the one that will be cast at on the spot, still and healthy, and the rest well away (the caster a little way to the left).

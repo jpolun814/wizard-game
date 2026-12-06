@@ -96,4 +96,4 @@ func _ready() -> void:
 	var gained := _loose_total() - water_before
 	_verdict(absf(gained + taken - TideSurf.WATER) < 0.1, "a ride on Tide Surf leaves the water it carried behind (%.2f spilt, %.2f of it taken from the water it started in, of %.2f)" % [gained + taken, taken, TideSurf.WATER])
 	print("the geyser's water is real" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

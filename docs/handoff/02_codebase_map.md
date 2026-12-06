@@ -11,6 +11,8 @@ The viewport is 1280x720, with stretch mode `canvas_items`.
 `creatures/` (mobs and what they shoot), `scenery/` (living scenery and backdrops), `terrain/` (ground, pools, gates, bonfires, pages on the floor), `screens/` (menu, intro, library, spellbook and the other whole screens),
 `ui/` (hud, camera, cursor, tooltips), `fx/` (effects and art helpers), plus `gesture/`, `spells/` (the effects) and `world/` (generation). Shaders sit beside the script that uses them.
 
+**What a wizard is asked to do** reaches it only as one `InputRecord` a physics tick (`wizard/input_record.gd`): a person's keys, mouse and typing make it (`wizard/person_input.gd`), a brain fills it (`wizard.pad`, `wizard.pen`, `brain.chant`), a tape plays one back (`wizard.tape_in`; `tape_on` and `tape_out` write them down). The body reads `wizard.pad`; strokes are read by `Caster.read(record)`; chants go into `wizard.chant_box` (`wizard/chant_box.gd`), which `RitualInput` shows to the person. A brain never writes a wizard's fields. See `29_authoritative_server.md`, "Stage 2 as built".
+
 ## How a frame of the game fits together
 
 ```
@@ -143,7 +145,7 @@ never block each other.
   How it decides is in `25_ai_decisions.md`; each part is a `RefCounted` given the brain and its wizard.
   Knows: `eyes.gd` (`Eyes`), `brain_sight.gd` (where rivals were seen, decoys), `brain_notice.gd` (the things it has set eyes on, and what harms as remembered), `brain_explore.gd` (where it has looked; frontier exploration), `brain_belief.gd` (what it believes of each rival), `brain_danger.gd`, `brain_ground.gd`, `brain_picture.gd` (the shared store), `room_scan.gd`, `brain_priors.gd` and `brain_moves.gd` (figures from recorded matches).
   Scores: `brain_attack.gd`, `brain_threat.gd`, `brain_self.gd`, `brain_stamina.gd`, `brain_hands.gd` (everything the hands can do), `brain_places.gd` (everywhere the feet can make for), `brain_goals.gd` (errands).
-  Carries out: `brain_hand.gd` and `brain_strokes.gd` (strokes), `brain_chant.gd`, `brain_travel.gd`, `brain_gates.gd`, `move_do.gd`, `move_plan.gd`, `move_map.gd`, `move_body.gd` (ways made by spells). `brain_level.gd` is the nine levels; `sky_places.gd` and `sky_goals.gd` serve the sky.
+  Carries out: `brain_hand.gd` and `brain_strokes.gd` (strokes), `brain_chant.gd`, `brain_travel.gd`, `brain_gates.gd`, `move_do.gd`, `move_plan.gd`, `move_map.gd`, `move_body.gd` (ways made by spells), `plan_budget.gd` (the thinking about ways that one match's wizards share each physics tick; held by `MatchState.plan_budget`, chapter 30). `brain_level.gd` is the nine levels; `sky_places.gd` and `sky_goals.gd` serve the sky.
 - **Other pieces:** `enemy_bolt.gd` (a turret's or sentinel's shot, reflectable), `hazard.gd` (burning ground where a volcano's lava lands).
 
 ### Visuals

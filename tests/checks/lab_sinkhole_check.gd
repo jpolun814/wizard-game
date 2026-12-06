@@ -21,4 +21,4 @@ func _ready() -> void:
 	var after := SpellTargets.solid_below(space, spot + Vector2(0.0, -100.0)).y
 	var ok := after > before + 60.0
 	print("%s  the waiting room's ground sinks under a Sinkhole (%.0f px)" % ["PASS" if ok else "FAIL", after - before])
-	get_tree().quit(0 if ok else 1)
+	CheckEnd.quit(self, 0 if ok else 1)

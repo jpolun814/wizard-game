@@ -143,7 +143,7 @@ func _ready() -> void:
 	print("   texture memory with eight looks loaded: %.0f MB (0 where there is no screen)" % memory)
 
 	print("parts_check: ", "PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A frame of the body with the magic over it, recolored with a ramp, as the art session's reference has it.

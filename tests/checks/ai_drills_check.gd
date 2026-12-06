@@ -19,7 +19,6 @@ var _lab: Sparring
 var _failed := false
 var _trial_no := 0
 var _floor := 0.0  # the court's floor, noted before any drill moves the partner
-var _color := Color.WHITE  # the trail's color: the arena colors a person's own trail by the buttons held, so a drill puts its school's back
 var _present := true       # whether this trial has the fact in it
 
 
@@ -47,7 +46,7 @@ func _ready() -> void:
 			await _run(drill)
 		number += 1
 	Library.clear()
-	get_tree().quit(1 if _failed else 0)
+	CheckEnd.quit(self, 1 if _failed else 0)
 
 
 ## [name, what it is, a Callable that plays one trial and returns a number, and the change the fact must make: a share less than without it (a negative
@@ -126,9 +125,11 @@ func _scene(gap := 260.0) -> WizardBrain:
 func _wait(seconds: float) -> void:
 	for k in int(seconds * 60.0):
 		await get_tree().physics_frame
-		if _lab.player.pen.active():
-			_lab.player.cast_color = _color
-		_lab.player.pen.tick(get_physics_process_delta_time())  # (a person's wizard has no brain to draw its stroke for it)
+		_lab.player.pen.tick(get_physics_process_delta_time())  # (a person's wizard has no brain to draw its stroke for it: the hand's tick is put on the tape for its next tick)
+		var made := _lab.player.pad.record
+		if made.buttons != 0 or not made.cursor.is_empty():
+			_lab.player.tape_in.append(made.duplicate())
+			made.clear_edges()
 
 
 ## One look about, as its thinking would take it.
@@ -149,9 +150,7 @@ func _watch(b: WizardBrain, seconds := 1.0) -> void:
 ## The player draws a spell where the partner can see it, as a person would, with the trail on the screen.
 func _draw(spell_name: String, stroke: PackedVector2Array, seconds := 0.9) -> void:
 	var data: Spell = SpellData.SPELLS[spell_name]
-	_color = SpellData.SCHOOL_COLORS[data.school]
-	var caster: Caster = _lab.caster
-	_lab.player.pen.begin(stroke, SpellData.SCHOOL_COLORS[data.school], func(points: PackedVector2Array) -> void: caster.cast_stroke(data.buttons, points), seconds)
+	_lab.player.pen.begin(stroke, data.buttons, seconds)
 
 
 ## What everything it could do is scored, once it knows what its stamina is worth.

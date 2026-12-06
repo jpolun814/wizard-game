@@ -35,7 +35,7 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(out_dir)
 		get_viewport().get_texture().get_image().save_png(out_dir + "/stalagmite.png")
 	print("the stalagmite rises" if not failed else "stalagmite check FAILED")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)
 
 
 func _check(ok: bool, what: String) -> void:

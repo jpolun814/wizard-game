@@ -85,7 +85,7 @@ func _ready() -> void:
 	_verdict(not _player.bear.on and not _player.dead, "one blow turns the wizard back, and does not kill them")
 	_verdict(absf(_player.stamina - had) < 8.0 and _player.max_stamina == 190.0, "with the stamina they had before (%.0f of %.0f, had %.0f)" % [_player.stamina, _player.max_stamina, had])
 	print("Wild Shape works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _wait(seconds: float) -> void:

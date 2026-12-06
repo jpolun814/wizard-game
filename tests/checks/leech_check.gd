@@ -35,7 +35,7 @@ func _ready() -> void:
 	await _wait(0.5)
 	await _leech()
 	print("leech works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _put_rival(dx: float) -> void:

@@ -60,6 +60,6 @@ func _ready() -> void:
 	_verdict(not GameSettings.DEFAULTS.has("rival_skill"), "there is no rival skill setting: the waiting room's wall sets the level")
 	DirAccess.remove_absolute(GameSettings.path)
 	print("ALL PASSED" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

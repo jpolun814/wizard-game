@@ -105,6 +105,9 @@ func _ready() -> void:
 	vine.free()
 	_player.swim_time = 1.0
 	Input.action_press("move_down")
+	await get_tree().physics_frame
+	await get_tree().physics_frame  # (the key reaches the body in the record of a tick, and a tick has been run with it)
+	_player.swim_time = 1.0
 	_verdict(_player.pose.pick(0.016) == "swim_dive", "swimming down plays swim_dive")
 	Input.action_release("move_down")
 	_player.swim_time = 0.0
@@ -233,7 +236,7 @@ func _ready() -> void:
 	_verdict(String(_player.shown_anim) == "cast_ground", "and one with a style keeps it (%s)" % _player.shown_anim)
 	DirAccess.remove_absolute(GameSettings.path)
 	print("pose_check: ", "PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

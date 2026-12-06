@@ -82,7 +82,7 @@ func while_typing() -> String:
 	var id := typing
 	typing = ""
 	breaks = 0
-	said[id] = wizard.chant(id)
+	said[id] = not (wizard.dead or wizard.is_muted() or wizard.is_frozen()) and (wizard.get_parent() as Arena).rituals.said(wizard, id, 1.0, false)  # (said at once and perfectly, as it was)
 	return id
 
 

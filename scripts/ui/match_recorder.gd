@@ -283,10 +283,11 @@ func _hook_new_wizards() -> void:
 				for p in points:
 					drawn.append([snappedf(p.x, 0.1), snappedf(p.y, 0.1)])
 				_write("stroke", {"id": pid, "buttons": mask, "gesture": gesture if gesture != "" else null, "score": snappedf(score, 0.001), "points": drawn}))
-		var box = arena.get("ritual")
-		if box != null:
-			box.finished.connect(func(ritual_id: String, accuracy: float, unfinished: bool) -> void:
-				_write("chant", {"id": pid, "ritual": ritual_id, "accuracy": snappedf(accuracy, 0.01), "unfinished": unfinished}))
+		var chants = arena.get("rituals")
+		if chants != null:
+			chants.spoken.connect(func(speaker: Wizard, ritual_id: String, accuracy: float, unfinished: bool) -> void:
+				if speaker == person:
+					_write("chant", {"id": pid, "ritual": ritual_id, "accuracy": snappedf(accuracy, 0.01), "unfinished": unfinished}))
 	for w: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if not is_instance_valid(w) or _hooked.has(w.get_instance_id()):
 			continue

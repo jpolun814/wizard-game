@@ -36,7 +36,7 @@ func _ready() -> void:
 	await _scythe()
 	await _firewall()
 	print("the attacking spells work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A dummy standing on the ground, this far from the wizard.

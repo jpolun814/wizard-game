@@ -48,4 +48,4 @@ func _ready() -> void:
 		wall.queue_free()
 		await get_tree().physics_frame
 	print("the breath stops at walls" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

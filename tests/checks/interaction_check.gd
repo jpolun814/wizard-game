@@ -297,7 +297,7 @@ func _ready() -> void:
 	mark.queue_free()
 
 	print("the spells meet as they should" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Whatever the step before left is cleared away (what a spell made, and what it did to this wizard), and the wizard stands whole where the next step wants it.

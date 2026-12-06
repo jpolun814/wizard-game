@@ -77,7 +77,7 @@ func _ready() -> void:
 	_verdict(plain.size() == 1 and _words(room).size() > before, "a spell with too little stamina says so")
 	_verdict(room.hud.stamina_bar._alarm > 0.5, "and the stamina bar flares")
 	print("the pages are read" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The words floating in the room now.

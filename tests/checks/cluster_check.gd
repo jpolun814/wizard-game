@@ -28,7 +28,7 @@ func _ready() -> void:
 		world.queue_free()
 		await get_tree().process_frame
 	print("every wizard starts with nothing, and finds their pages close by" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _check(world: World, seed_value: int) -> void:

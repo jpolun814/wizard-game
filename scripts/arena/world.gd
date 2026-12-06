@@ -289,7 +289,7 @@ func fly_box() -> Rect2:
 
 
 func new_brain(body: Wizard) -> WizardBrain:
-	var brain: WizardBrain = SkyBrain.new(body, state.dice) if flies() else WizardBrain.new(body, state.dice)
+	var brain: WizardBrain = SkyBrain.new(body, state.dice, state.plan_budget) if flies() else WizardBrain.new(body, state.dice, state.plan_budget)
 	brain.set_level(state.current_level())
 	return brain
 
@@ -621,7 +621,7 @@ func _say_the_ground(built: Dictionary) -> void:
 
 
 ## A Rift sets the wizard down in another hall, picked by chance, and none behind a gate.
-func rift_spot(from: Vector2) -> Vector2:
+func rift_spot(from: Vector2, who: Wizard) -> Vector2:
 	var spots: Array[Vector2] = []
 	for room in graph.rooms:
 		if room["lock"] != -1 and not gate_work.opened:
@@ -629,7 +629,7 @@ func rift_spot(from: Vector2) -> Vector2:
 		var spot := stand_at(markers[room["id"]])
 		if spot.distance_to(from) > 400.0:
 			spots.append(spot)
-	return spots[player.dice().randi() % spots.size()] if not spots.is_empty() else from
+	return spots[who.dice().randi() % spots.size()] if not spots.is_empty() else from
 
 
 ## The top of the floor under a point (out of the rock first when it is in it), asked of the tiles, which are there before the ground is built.

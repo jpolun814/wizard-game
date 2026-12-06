@@ -126,9 +126,8 @@ func _cast(spell_name: String, stroke: PackedVector2Array) -> void:
 	_player().stamina = _player().MAX_STAMINA
 	if film:  # drawn as a person draws it, with the trail showing
 		var data: Spell = SpellData.SPELLS[spell_name]
-		var caster: Caster = _arena.caster
 		_film_color = SpellData.SCHOOL_COLORS[data.school]
-		_player().pen.begin(stroke, SpellData.SCHOOL_COLORS[data.school], func(points: PackedVector2Array) -> void: caster.cast_stroke(data.buttons, points), 0.9)
+		_player().pen.begin(stroke, data.buttons, 0.9)
 		return
 	_arena.caster.cast_stroke(SpellData.SPELLS[spell_name].buttons, stroke)
 
@@ -1737,7 +1736,7 @@ func _plan_reel() -> void:
 				camera.limit_bottom = int(feet.y + 90.0)
 				camera.limit_top = int(feet.y + 90.0 - 720.0 / 1.7)
 				camera.reset_smoothing())
-			_at(0.8, func() -> void: _arena.ritual.open())
+			_at(0.8, func() -> void: _player().keys.ask_to_chant())
 			for i in words.length():
 				var upto := i + 1
 				_at(1.4 + i * 0.09, func() -> void:

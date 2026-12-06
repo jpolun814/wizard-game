@@ -34,7 +34,7 @@ func _ready() -> void:
 	await get_tree().create_timer(2.5).timeout  # (it shimmers in first)
 	_verdict(PagePickup.underfoot(get_tree()) == real, "a page that is there is read before a mirage (%s)" % mirage.name)
 	print("tab reads what gives something" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _lay(world: Node, page: String, at: Vector2) -> PagePickup:

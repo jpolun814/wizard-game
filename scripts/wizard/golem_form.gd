@@ -160,11 +160,11 @@ func tick(delta: float) -> void:
 		_smash_in -= delta
 		if _smash_in < 0.0:
 			_land_smash()
-	var left := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and wizard.is_person()
+	var left := wizard.pad.held(SpellData.LEFT)
 	if left and not _was_left:
 		slam()
 	_was_left = left
-	var right := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and wizard.is_person()
+	var right := wizard.pad.held(SpellData.RIGHT)
 	if right and not _was_right:
 		smash()
 	_was_right = right
@@ -176,7 +176,7 @@ func tick(delta: float) -> void:
 		_fall_speed = maxf(_fall_speed, wizard.velocity.y)
 
 
-## A swing of the fist, which a person asks for with a click and a brain asks for in reach of a rival.
+## A swing of the fist, which is asked for on the pad with a click of the left button.
 func slam() -> void:
 	if not _can_swing() or _slam_cool > 0.0:
 		return

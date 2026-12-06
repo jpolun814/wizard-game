@@ -41,6 +41,6 @@ func _ready() -> void:
 		if read < 4:
 			print("      seat %d is at (%d, %d), %s, held up: %s" % [seat, wizard.global_position.x / 32.0, wizard.global_position.y / 32.0, wizard.brain.status(), "; ".join(wizard.brain.stuck_at.slice(0, 3))])
 	print("the brains find their own pages first" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

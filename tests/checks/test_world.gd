@@ -164,7 +164,7 @@ func _ready() -> void:
 	if out != "":
 		_picture(_make(picture_seed), out)
 	print("%d failures" % _failures if _failures > 0 else "all world checks passed")
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _make(seed_value: int) -> Dictionary:

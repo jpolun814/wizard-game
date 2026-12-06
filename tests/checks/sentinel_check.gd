@@ -40,7 +40,7 @@ func _ready() -> void:
 	await _hold(rival, feet)
 	_verdict(rival.max_stamina < before, "a rival in range is shot (%d of %d left)" % [rival.max_stamina, before])
 	print("sentinels shoot any wizard" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Keeps the rival standing where it is for four seconds.

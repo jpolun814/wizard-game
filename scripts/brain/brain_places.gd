@@ -306,11 +306,11 @@ func _carry_out(delta: float) -> float:
 			if absf(off) < 12.0:
 				return 0.0
 			if wizard.is_on_wall() and wizard.is_on_floor():
-				wizard.request_jump()
+				wizard.pad.jump()
 			return signf(off) * Wizard.SPEED
 		"leap":
 			if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
-				wizard.request_jump()
+				wizard.pad.jump()
 				brain.jump_cooldown = wizard.air_time()
 				choice = {"kind": "walk", "x": choice["x"]}
 			return float(choice.get("side", 0.0)) * Wizard.SPEED

@@ -21,7 +21,7 @@ func _ready() -> void:
 	for seed_value: int in seeds:
 		await _try(seed_value)
 	print("every kind of ground gives way" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _try(seed_value: int) -> void:

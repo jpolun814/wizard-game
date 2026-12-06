@@ -39,7 +39,7 @@ func _ready() -> void:
 	if not args.has("nospells") and not args.has("only"):
 		await _spells()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _args() -> Dictionary:

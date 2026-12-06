@@ -88,7 +88,7 @@ func _ready() -> void:
 	_verdict(_wizard.coat.shocked(30) == 30, "a dry wizard takes lightning as it comes")
 
 	print("body coats work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _reset() -> void:

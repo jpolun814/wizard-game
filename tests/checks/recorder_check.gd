@@ -30,7 +30,7 @@ func _ready() -> void:
 		world.player.take_damage(3)
 		world.player.daze_time = 2.0
 		world.caster.cast_resolved.emit("Ignite", "directional", world.player.center(), 0.0, {})
-		world.ritual.finished.emit("minimap", 0.9, false)
+		world.rituals.finished("minimap", 0.9, false)
 		await get_tree().create_timer(0.6).timeout
 		MatchRecorder.finish(world)
 	JsonLog.wait()
@@ -51,4 +51,4 @@ func _ready() -> void:
 	ok = ok and bytes.size() > 4 and bytes.decode_u32(0) == 0xFD2FB528 and not FileAccess.file_exists(path)  # a real Zstandard file, and the plain one gone
 	DirAccess.remove_absolute(packed)
 	print("PASS the match recorder writes wizards, hands, blows and the world" if ok else "FAIL match recorder")
-	get_tree().quit()
+	CheckEnd.quit(self)

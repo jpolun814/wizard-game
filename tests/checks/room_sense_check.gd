@@ -73,7 +73,7 @@ func _ready() -> void:
 	await _fallen()
 	await _orphan()
 	print("%d failed" % _bad)
-	get_tree().quit(1 if _bad > 0 else 0)
+	CheckEnd.quit(self, 1 if _bad > 0 else 0)
 
 
 ## In a room as in a world, it knows of an obstacle only once it has had it on its screen; and a room's list holds no creatures, as a world's holds none.

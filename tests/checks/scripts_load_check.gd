@@ -12,7 +12,7 @@ func _ready() -> void:
 			print("FAIL  does not load: ", path)
 	_verdict(broken == 0, "all %d scripts load" % paths.size())
 	print("%d FAILED" % _failures if _failures > 0 else "ok")
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _scripts_under(folder: String) -> Array[String]:

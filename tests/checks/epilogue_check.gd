@@ -45,10 +45,10 @@ func _process(delta: float) -> void:
 	if _done_at >= 0.0 and _clock >= _done_at + 0.2:
 		_verdict(absf(_done_at - Epilogue.END) < 0.6, "the scene ends on time (at %.1fs, expected %.1fs)" % [_done_at, Epilogue.END])
 		print("%s" % ("ALL PASSED" if _failures == 0 else "%d FAILED" % _failures))
-		get_tree().quit(1 if _failures > 0 else 0)
+		CheckEnd.quit(self, 1 if _failures > 0 else 0)
 	elif _clock > 20.0:
 		_verdict(false, "the scene never ended")
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 
 
 func _check_book_on_its_stand() -> void:

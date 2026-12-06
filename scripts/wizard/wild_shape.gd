@@ -80,7 +80,7 @@ func tick(delta: float) -> void:
 		_claw_in -= delta
 		if _claw_in < 0.0:
 			_land()
-	var left := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and wizard.is_person()
+	var left := wizard.pad.held(SpellData.LEFT)
 	if left and not _was_left:
 		claw()
 	_was_left = left
@@ -91,7 +91,7 @@ func reared() -> bool:
 	return on and _claw_cool > 0.0
 
 
-## A swipe of the claws, which a person asks for with a click and a brain asks for in reach of a rival.
+## A swipe of the claws, which is asked for on the pad with a click of the left button.
 func claw() -> void:
 	if not on or wizard.dead or wizard.fainted or _claw_cool > 0.0:
 		return

@@ -235,7 +235,7 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 	var stone := wizard.golem.on
 	for foe: Dictionary in brain.picture.foes:
 		var to: Vector2 = foe["center"] - wizard.center()
-		if not foe["seen"] or absf(to.y) > (GolemForm.HEIGHT if stone else WildShape.HEIGHT):
+		if not foe["seen"] or absf(to.y) > (GolemForm.HEIGHT if stone else WildShape.HEIGHT) or to.x * wizard.facing < 0.0:  # (a blow lands in front: it has to be turned to its rival, which it does with a step)
 			continue
 		var w: float = brain.threat.worth_of(foe)
 		var aim := float(BrainPriors.data()["hit"]["all"]["aim"])
@@ -252,19 +252,16 @@ func _do(option: Dictionary) -> bool:
 	var name: String = option["name"]
 	match option["kind"]:
 		"punch":
-			wizard.punch.swing()
+			wizard.pad.punch()
 			return true
 		"claw":
-			wizard.facing = _toward(option["foe"])
-			wizard.bear.claw()
+			wizard.pad.press(SpellData.LEFT)
 			return true
 		"slam":
-			wizard.facing = _toward(option["foe"])
-			wizard.golem.slam()
+			wizard.pad.press(SpellData.LEFT)
 			return true
 		"smash":
-			wizard.facing = _toward(option["foe"])
-			wizard.golem.smash()
+			wizard.pad.press(SpellData.RIGHT)
 			return true
 		"chant":
 			brain.chant.open(name)
@@ -301,11 +298,6 @@ func _do(option: Dictionary) -> bool:
 		var flies := float((option["foe"] as Dictionary)["dist"]) / float(does["speed"]) if float(does.get("speed", 0.0)) > 0.0 else 0.0
 		brain.belief.note_my_cast(option["foe"]["w"], option.get("chance", 0.0), draw + float(does.get("after", 0.0)) + flies + maxf(float(does.get("lasts", 0.0)), spell.span) + brain.reaction_time(), does["by"])
 	return true
-
-
-func _toward(foe: Dictionary) -> float:
-	var side := signf((foe["center"] as Vector2).x - wizard.global_position.x)
-	return side if side != 0.0 else wizard.facing
 
 
 ## The rival who could do it the most harm a second where it stands, or nothing with none known.

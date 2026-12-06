@@ -29,7 +29,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_verdict(world.player.is_on_floor() and absf(world.player.global_position.y - place.y) < 12.0, "and lands on it (%.0f off, on floor %s)" % [world.player.global_position.y - place.y, world.player.is_on_floor()])
 	print("the arrival works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _count(world: Node) -> int:

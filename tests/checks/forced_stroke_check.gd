@@ -26,4 +26,4 @@ func _ready() -> void:
 	_verdict(hand.get("_stroke").is_empty(), "and is gone after it has faded")
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

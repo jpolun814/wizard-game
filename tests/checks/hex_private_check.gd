@@ -85,7 +85,7 @@ func _ready() -> void:
 	await _frames(3)
 	_verdict(not is_instance_valid(hex) or hex.is_queued_for_deletion(), "when A dies, the Hex is gone")
 	print("RESULT  ", "FAILED" if _failures > 0 else "ok")
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Makes `viewer` the person at this machine (the one in the "player" group), as a match would.

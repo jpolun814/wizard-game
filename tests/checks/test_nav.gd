@@ -76,7 +76,7 @@ func _ready() -> void:
 		print("   anchored: %d of the %d tiles can be left as well as come to" % [anchored.size(), nav.size()])
 	print("%d checks" % _checks)
 	print("all navigation checks passed" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _check(ok: bool, message: String) -> void:

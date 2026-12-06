@@ -37,7 +37,7 @@ func _ready() -> void:
 	await _swarm()
 	await _swarm_counters()
 	print("the thorn whip and the swarm work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _mob(kind: String, dx: float) -> Mob:

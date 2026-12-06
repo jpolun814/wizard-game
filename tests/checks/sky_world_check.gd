@@ -143,4 +143,4 @@ func _run(world: World) -> void:
 	_check(SpellLimits.refusal(wizard, "Ignite") == "", "a fireball does not")
 	_check(SpellLimits.refusal(wizard, "Featherfall") != "", "and there is no need to fall slowly")
 	print("RESULT  ", "FAILED" if failed else "ok")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

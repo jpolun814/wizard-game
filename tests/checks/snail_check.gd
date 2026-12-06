@@ -33,7 +33,7 @@ func _ready() -> void:
 	var snails := get_tree().get_nodes_in_group("snails")
 	_verdict(snails.size() == 1, "one snail crawls after the one it was drawn over")
 	if snails.size() != 1:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var snail: InvincibleSnail = snails[0]
 	_verdict(snail.target == prey, "and it hunts that wizard")
@@ -55,7 +55,7 @@ func _ready() -> void:
 	await _wait(1.2)
 	_verdict(get_tree().get_nodes_in_group("snails").is_empty(), "and the snails fade when the one they hunted is gone")
 	print("the snail crawls, kills and goes" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _wait(seconds: float) -> void:

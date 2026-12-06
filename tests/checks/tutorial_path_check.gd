@@ -42,7 +42,7 @@ func _ready() -> void:
 	await _dark_pond()
 	await _slowing()
 	print("the tutorial room is shut off place from place" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _put(column: int) -> void:
@@ -62,9 +62,9 @@ func _run_and_jump(seconds: float, second_jump: bool, until_column: float) -> vo
 	for f in frames:
 		await get_tree().physics_frame
 		if player.is_on_floor():
-			player.request_jump()
+			_hop()
 		elif second_jump and player.velocity.y > -40.0 and player.velocity.y < 60.0:
-			player.request_jump()
+			_hop()
 		if _column() >= until_column and player.is_on_floor():
 			break
 	Input.action_release("move_right")
@@ -77,9 +77,9 @@ func _run_until(column: float, seconds: float) -> void:
 	for f in int(seconds * 60.0):
 		await get_tree().physics_frame
 		if player.is_on_floor():
-			player.request_jump()
+			_hop()
 		elif player.air_jump_time > 0.0 and player.velocity.y > -40.0 and player.velocity.y < 60.0:
-			player.request_jump()
+			_hop()
 		if _column() >= column or _falls > deaths:
 			break
 	Input.action_release("move_right")
@@ -230,7 +230,7 @@ func _run_hopping(until: float, seconds: float) -> void:
 		await get_tree().physics_frame
 		for strip: int in Tutorial.SPIKE_STRIPS:
 			if player.is_on_floor() and strip - _column() > 0.2 and strip - _column() < 1.2:
-				player.request_jump()
+				_hop()
 		if _column() >= until or _deaths > deaths:
 			break
 	Input.action_release("move_right")
@@ -434,3 +434,8 @@ func _gauntlet() -> void:
 		_verdict(zone.x > Tutorial.GAUNTLET_FROM and zone.y < room.gen.right_wall - 6, "the gate at columns %d to %d lies inside the room, past the thorns" % [zone.x, zone.y])
 
 
+## The jump key, pressed for the next tick: a record from the wizard's own keys (the others held stay held) with the jump in it.
+func _hop() -> void:
+	var rec := player.keys.record(0)
+	rec.jump = true
+	player.tape_in.append(rec)

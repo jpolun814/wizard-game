@@ -28,7 +28,7 @@ func _ready() -> void:
 	await _play()
 	print("%s: %s" % [role, "PASS" if _failures == 0 else "%d FAILED" % _failures])
 	await _seconds(1.0)  # (what this copy said last reaches the others before it goes)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## What this copy does.
@@ -82,7 +82,7 @@ func _until(condition: Callable, what: String) -> void:
 		frames -= 1
 		if frames <= 0:
 			_check(false, "waited for %s, and it did not come" % what)
-			get_tree().quit(1)
+			CheckEnd.quit(self, 1)
 		await get_tree().process_frame
 
 

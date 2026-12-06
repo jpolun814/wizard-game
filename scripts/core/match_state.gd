@@ -50,6 +50,7 @@ var record_stamp := ""  # the name the logs of this match share (see MatchRecord
 var record_world := 0  # how many of its worlds have been given a name
 var record_recent: Array = []  # the last few records of the kinds that explain a hitch, newest last (see MatchRecorder)
 var record_counts := {}  # how many of each of those kinds have been written: the performance log reads what happened in a window
+var plan_budget := PlanBudget.new(PlanBudget.MATCH_TICK)  # the thinking about ways the AI wizards of the match share in each physics tick (see PlanBudget)
 var dice := Dice.new()  # the chance of this match: its seed, and the throw each cast gives (see Dice)
 var stats := MatchStats.new()  # what the person at this machine did in the match so far
 var vitals: Array[Dictionary] = []  # each wizard's, in the same order: {"alive", "max", "stamina"}

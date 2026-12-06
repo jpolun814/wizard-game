@@ -61,7 +61,7 @@ func _ready() -> void:
 	_check(tester.stamina - at_stop > 6.0, "half a second after it stops, the stamina is coming back (+%.1f)" % (tester.stamina - at_stop))
 	# A jump does not make it wait either.
 	tester.stamina = 100.0
-	tester.request_jump()
+	tester.pad.jump()
 	await _frames(70)
 	var landed := tester.stamina
 	await _frames(30)
@@ -74,7 +74,7 @@ func _ready() -> void:
 	await _frames(60)
 	_check(tester.stamina > 91.0, "and then comes back (%.1f)" % tester.stamina)
 	print("stamina comes back as it should" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

@@ -2,7 +2,7 @@
 
     python tools/test.py                 unit tests, then the quick integration checks (the everyday run)
     python tools/test.py --unit          only the unit tests (gdUnit4, no world: a few seconds)
-    python tools/test.py --changed       only what the files you changed can break (unit tests always run)
+    python tools/test.py --changed       only the checks the files you changed can reach (tools/impact.py; unit tests always run)
     python tools/test.py --full          everything, the slow checks (matches, network) included
     python tools/test.py --quarantined   also run the quarantined checks, to see whether they pass yet
     python tools/test.py --pictures      also compare the reference pictures (needs a window; see tools/look_compare.py)
@@ -104,39 +104,17 @@ def run_static(words):
     return failures, ran, time.time() - started
 
 
-def changed_words():
-    """Words that name what the changed files are, so that the checks that mention them can be picked (a file pond.gd gives 'pond')."""
-    out = subprocess.run(["git", "status", "--porcelain"], stdout=subprocess.PIPE, cwd=ROOT).stdout.decode("utf-8", "replace")
-    words = set()
-    for line in out.splitlines():
-        path = line[3:].strip().strip('"')
-        if path.endswith(".gd") and (path.startswith("scripts/") or path.startswith("tests/")):
-            words.add(os.path.basename(path)[:-3].replace("_check", "").replace("_test", ""))
-    return sorted(words)
-
-
-def checks_for(words):
-    """The integration checks whose script mentions one of the words (as a class or file name)."""
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import run_checks
-    names = [c[0] for c in run_checks.CHECKS]
-    picked = set()
-    classes = {}
-    for path in glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True):
-        stem = os.path.basename(path)[:-3]
-        if stem in words:
-            m = re.search(r"^class_name (\w+)", open(path, encoding="utf-8", errors="replace").read(), re.M)
-            classes[stem] = m.group(1) if m else stem
-    for name in names:
-        base = name.split("#")[0]
-        path = run_checks.test_file(base, "gd")
-        try:
-            body = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
-        except OSError:
-            continue
-        if any(w in base for w in words) or any(re.search(r"\b%s\b" % re.escape(c), body) for c in classes.values()):
-            picked.add(base)
-    return sorted(picked)
+def changed_checks():
+    """(the checks a change can affect, or None for every check; what to say about it). See tools/impact.py for how, and what it cannot know."""
+    import impact
+    changed, gone = impact.changed_files()
+    picked, why, ignored = impact.affected(changed, gone)
+    if picked is None:
+        return None, "every check (%s)" % why["all"]
+    note = "%d changed files reach %d checks" % (len(changed), len(picked))
+    if ignored:
+        note += "; no check reaches: " + ", ".join(ignored[:8]) + (" ..." if len(ignored) > 8 else "")
+    return sorted(picked), note
 
 
 def run_integration(words, full, folder, skip, project):
@@ -185,11 +163,13 @@ def main():
     print("running in a copy of the project (%.0fs to bring it up to date)" % (time.time() - started), flush=True)
     problems = []
 
-    words = options.only
+    words, everything = options.only, False
     if options.changed:
-        changed = changed_words()
-        words = checks_for(changed)
-        print("changed: %s\n -> checks: %s\n" % (", ".join(changed) or "nothing", ", ".join(words) or "none (unit tests only)"))
+        words, note = changed_checks()
+        everything = words is None
+        if everything:
+            options.full, words = True, []
+        print("changed: %s\n -> checks: %s\n" % (note, "all" if not words else ", ".join(words) or "none (unit tests only)"))
     failures, tests, seconds = run_unit(unit_suites(options.only if not options.changed else []), folder, project)
     print("unit tests: %d tests, %d suites failed, %.1fs" % (tests, len(failures), seconds))
     for name, text in failures:
@@ -204,7 +184,7 @@ def main():
         print("\nStopping: fix the rules before the worlds.")
         return len(failures) + len(static_failures)
     slow_times = []
-    if not options.unit and not (options.changed and not words):
+    if not options.unit and not (options.changed and not words and not everything):
         failed, slow_times = run_integration(words, options.full, folder, [] if (options.full or options.quarantined) else list(quarantined()), project)
         held = quarantined()
         passing_again = []

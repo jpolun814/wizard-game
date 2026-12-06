@@ -80,7 +80,7 @@ func _ready() -> void:
 	await _frames(3)
 	_verdict(_arena.rituals.has_sight(player), "and it comes again in the next world")
 	print("the chants work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## How closely the words must be spoken: the same words are whole, a slip lessens them, and too many slips are nothing.
@@ -100,7 +100,7 @@ func _words() -> void:
 
 ## Says a chant perfectly.
 func _say(id: String) -> void:
-	_arena.ritual.finished.emit(id, RitualInput.accuracy(RitualInput.RITUALS[id]["text"], RitualInput.RITUALS[id]["text"]), false)
+	_arena.rituals.finished(id, RitualInput.accuracy(RitualInput.RITUALS[id]["text"], RitualInput.RITUALS[id]["text"]), false)
 
 
 func _frames(count: int) -> void:

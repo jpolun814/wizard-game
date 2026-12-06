@@ -38,7 +38,7 @@ func _ready() -> void:
 	var craters := get_tree().get_nodes_in_group("danger").filter(func(n: Node) -> bool: return n is Eruption)
 	_check(not craters.is_empty(), "the world has a volcano (%d)" % craters.size())
 	if craters.is_empty():
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var crater: Eruption = craters[0]
 	for other: Eruption in craters:
@@ -113,7 +113,7 @@ func _ready() -> void:
 		left = left.filter(func(p: Variant) -> bool: return is_instance_valid(p))  # (a freed pool is no longer a Pond: the argument cannot be typed)
 	_check(left.is_empty(), "and then it is gone (%d pools left)" % left.size())
 	print("the volcano erupts and settles" if not failed else "eruption check FAILED")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)
 
 
 func _shot(out_dir: String, name: String) -> void:

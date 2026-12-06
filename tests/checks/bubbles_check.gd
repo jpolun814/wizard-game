@@ -65,7 +65,7 @@ func _ready() -> void:
 	_verdict(_wizard.bubbles.names().has("choking") and not _wizard.bubbles.names().has("holding"), "and with the air gone it becomes choking")
 	_wizard.lungs.smother(false)
 	print("status bubbles work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _reset() -> void:

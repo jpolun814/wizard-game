@@ -20,7 +20,7 @@ func _ready() -> void:
 		print("%s  level %d turned round %d times in 20 seconds (at most %d)" % ["PASS" if ok else "FAIL", level, turns, MOST_TURNS])
 		failed = failed or not ok
 	Library.clear()
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)
 
 
 func _turns_at(level: int) -> int:

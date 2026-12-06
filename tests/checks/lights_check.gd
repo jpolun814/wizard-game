@@ -50,7 +50,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_verdict(get_tree().get_nodes_in_group("dancing_lights").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).is_empty(), "it goes when the caster falls")
 	print("the lights dance" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## How many of the little lights' sprites are in the world.

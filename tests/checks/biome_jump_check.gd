@@ -26,7 +26,7 @@ func _run() -> void:
 		await _next_world(world)
 		var got: String = _host.state.plan()["biome"]
 		_check(got == biome, "the jump to %s builds %s" % [biome, got])
-	get_tree().quit(1 if _failed else 0)
+	CheckEnd.quit(self, 1 if _failed else 0)
 
 
 func _ready_world() -> World:

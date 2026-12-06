@@ -51,6 +51,6 @@ func _ready() -> void:
 	camera.shake(0.6)
 	_verdict(not Earthquake.is_shaking(get_tree()) and absf(GameCamera.gain(get_tree()) - 1.0) < 0.001, "and when it is over the shake is as it was")
 	print("the earthquake shakes strokes" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

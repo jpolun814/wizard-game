@@ -70,7 +70,7 @@ func _ready() -> void:
 			_verdict(why == "", String(drill["name"]) + ("" if why == "" else ": " + why))
 			await _leave()
 	print("%d of %d drills passed; %d without proof" % [passed, tried, unproved])
-	get_tree().quit(1 if _failures > 0 or unproved > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 or unproved > 0 else 0)
 
 
 # ------------------------------------------------------------------------------------------------ the drills
@@ -233,7 +233,7 @@ func _enter(drill: Dictionary, scripted: bool) -> void:
 	wizard.brain = ScriptedBrain.new(wizard) if scripted else WizardBrain.new(wizard)
 	if wizard.brain == null or wizard.brain.go == null:
 		printerr("no brain: the scripts do not load, so no drill means anything")
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		OS.crash("no brain")
 	wizard.brain.go.told = _trace
 	if not scripted:
@@ -351,7 +351,7 @@ func _prove(drill: Dictionary) -> bool:
 				ground = wizard.global_position.y
 			"jump":
 				mind.dir = 1.0 if String(drill["name"]).contains("gap") or String(drill["name"]).contains("chasm") else 0.0
-				wizard.request_jump()
+				wizard.pad.jump()
 				await _frames(2)
 			"go":
 				mind.dir = float(act[1])

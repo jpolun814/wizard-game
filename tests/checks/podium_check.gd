@@ -36,7 +36,7 @@ func _ready() -> void:
 	Input.action_release("move_right")
 	_verdict(highest <= top + 3.0, "a wizard walks up onto the landing without jumping (highest %.0f, landing %.0f)" % [highest, top])
 	print("the stairs can be walked" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _wait(seconds: float) -> void:

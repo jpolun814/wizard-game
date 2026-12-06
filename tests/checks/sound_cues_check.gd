@@ -66,7 +66,7 @@ func _ready() -> void:
 
 	await _on_ground_at_rest()
 	Sfx.heard.clear()
-	_wizard.request_jump()
+	_wizard.pad.jump()
 	await _frames(100)
 	_verdict(_count("wizard__step") == 0, "a jump makes no footstep in the air")
 	_verdict(_count("wizard__land") == 1, "a jump is heard landing once (%d)" % _count("wizard__land"))
@@ -81,7 +81,7 @@ func _ready() -> void:
 	_verdict(ResourceLoader.exists(sea) and load(sea) is AudioStream, "Tide Surf's sea loop can be loaded (%s)" % sea)
 	Sfx.recording = false
 	print("the cues are as they should be" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _count(prefix: String) -> int:

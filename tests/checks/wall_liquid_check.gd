@@ -72,4 +72,4 @@ func _ready() -> void:
 	var after := _beyond(wall_x + 24.0, spot.y, true)
 	_verdict(after > 0.3, "and runs on once the wall is gone (%.2f beyond it)" % after)
 	print("a wall holds back liquid" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

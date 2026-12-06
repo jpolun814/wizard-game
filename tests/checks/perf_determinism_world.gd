@@ -31,4 +31,4 @@ func _ready() -> void:
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]) < String(b[0]))
 	var digest := JSON.stringify([rows, world.state.dice.of(["perf_probe"]).state])
 	print("DIGEST %s" % digest.md5_text())
-	get_tree().quit()
+	CheckEnd.quit(self)

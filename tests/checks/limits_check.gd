@@ -96,13 +96,13 @@ func _ready() -> void:
 	await _frames(20)
 	var near := _dot(looker.center() + Vector2(40.0, -20.0))
 	var far := _dot(looker.center() + Vector2(Eyes.HALF.x + 200.0, 0.0))
-	_verdict(not looker.pen.begin(far, Color.WHITE, func(_p: PackedVector2Array) -> void: pass, 0.5), "a stroke off the edge of its screen cannot be begun")
-	_verdict(looker.pen.begin(near, Color.WHITE, func(_p: PackedVector2Array) -> void: pass, 0.5), "one on its screen can")
-	_verdict(not looker.pen.begin(near, Color.WHITE, func(_p: PackedVector2Array) -> void: pass, 0.5), "but not a second while the first is drawn")
+	_verdict(not looker.pen.begin(far, SpellData.LEFT, 0.5), "a stroke off the edge of its screen cannot be begun")
+	_verdict(looker.pen.begin(near, SpellData.LEFT, 0.5), "one on its screen can")
+	_verdict(not looker.pen.begin(near, SpellData.LEFT, 0.5), "but not a second while the first is drawn")
 	looker.interrupt_cast()
 	looker.brain = brain
 	brain.chant.open("haste")
-	_verdict(brain.chant.is_typing() and not looker.pen.begin(near, Color.WHITE, func(_p: PackedVector2Array) -> void: pass, 0.5), "nor while a chant is being typed")
+	_verdict(brain.chant.is_typing() and not looker.pen.begin(near, SpellData.LEFT, 0.5), "nor while a chant is being typed")
 	_verdict(not brain.hand.begin_cast("Ignite", near, 0.5) and not brain.chant.is_typing(), "a brain that wants to draw closes the chant box first, and the words are lost")
 
 	# The view drags a stroke: a click held still while the wizard walks draws a line, as it does for a person.
@@ -112,15 +112,17 @@ func _ready() -> void:
 	await _frames(40)  # it is walking, and the view has caught up with it
 	var drawn := [PackedVector2Array()]
 	var spot := looker.center() + Vector2(0.0, -40.0)
-	looker.pen.begin(_dot(spot, 40), Color.WHITE, func(p: PackedVector2Array) -> void: drawn[0] = p, 0.6)
+	looker.pen.begin(_dot(spot, 40), SpellData.LEFT, 0.6)
 	await _frames(45)
+	drawn[0] = looker.pen.last_drawn()  # (where the cursor was put down, the screen's drag in it)
 	var span := GestureTemplates.bounds(drawn[0]).size.x if drawn[0].size() > 1 else 0.0
 	_verdict(span > 100.0, "a click held still while walking draws a line (%.0f px long)" % span)
 	walker.speed = 0.0
 	await _frames(40)
 	drawn[0] = PackedVector2Array()
-	looker.pen.begin(_dot(looker.center() + Vector2(0.0, -40.0), 40), Color.WHITE, func(p: PackedVector2Array) -> void: drawn[0] = p, 0.6)
+	looker.pen.begin(_dot(looker.center() + Vector2(0.0, -40.0), 40), SpellData.LEFT, 0.6)
 	await _frames(45)
+	drawn[0] = looker.pen.last_drawn()
 	span = GestureTemplates.bounds(drawn[0]).size.x if drawn[0].size() > 1 else -1.0
 	_verdict(span >= 0.0 and span < 4.0, "and standing still, a point (%.0f px)" % span)
 	looker.brain = brain
@@ -168,17 +170,17 @@ func _ready() -> void:
 		if looker.eyes.shake_px() < 0.1:
 			break
 		await _frames(1)
-	_verdict(looker.eyes.shake_px() < 0.5 and brain.hand.shaken(line) == line, "a still screen leaves a stroke as it was drawn")
+	_verdict(looker.eyes.shake_px() < 0.5 and _shaken(brain, line) == line, "a still screen leaves a stroke as it was drawn")
 	GameCamera.shake_near(get_tree(), looker.global_position + Vector2(5000.0, 0.0), 0.8, 900.0)
 	_verdict(looker.eyes.shake_px() < 0.5, "an eruption far off does not shake its screen")
 	GameCamera.shake_near(get_tree(), looker.global_position + Vector2(100.0, 0.0), 0.8, 900.0)
-	var shaken := brain.hand.shaken(line)
+	var shaken := _shaken(brain, line)
 	_verdict(looker.eyes.shake_px() > 2.0 and shaken != line, "one close by shakes its screen (%.1f px) and the stroke it draws with it" % looker.eyes.shake_px())
 	await _frames(int(3.0 * 60.0))
 	_verdict(looker.eyes.shake_px() < 0.5, "and the shake dies away as a person's does")
 
 	print("a brain is held to a person's limits" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A stroke that does not move: the mouse held still, a button down.
@@ -202,3 +204,11 @@ func _verdict(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
 		_failures += 1
+
+
+## A stroke with each of its positions nudged as the screen's shaking (and a drained hand) nudges them as they are put down.
+func _shaken(by: WizardBrain, points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(by.hand.shake_at(p))
+	return out

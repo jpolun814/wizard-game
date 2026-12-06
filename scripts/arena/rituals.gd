@@ -1,8 +1,12 @@
 class_name Rituals
 extends RefCounted
 
-## The chants of the person at this machine, and of the brains: opening the box, what each chant does when it is said, the Rift, the Scrying Eye.
+## The chants of everyone: what each chant does when a wizard's `ChantBox` says it, the Rift, the Scrying Eye. What is for the person at this machine (the screens that
+## chants show and hide, the arrow of Dowsing, the words said to them) is done only for them.
 ## Reached as `arena.rituals`. What other machines are shown (`kindle`, `show_chant`, `show_eye`) is sent from the arena's own rpc calls, which must stay on the node.
+
+## Words were said as this chant, as well as they were said (for the match's log).
+signal spoken(speaker: Wizard, ritual_id: String, accuracy: float, unfinished: bool)
 
 const RIFT_WEAR := 35.0  # what a Rift takes off the most stamina you can have
 const RIFT_LEAST := 20.0  # the least stamina a Rift can be cast with, and the least it leaves as the most
@@ -14,7 +18,8 @@ func _init(owner_arena: Arena) -> void:
 	arena = owner_arena
 
 
-## The key that opens the chant box: not while frozen, silenced by a faint voice or holding the breath.
+## The key that opens the chant box at this machine: not while frozen, silenced by a faint voice or holding the breath. It is asked of the person's wizard as the Enter key
+## on the next tick's record (see `PersonInput`), and the box opens there.
 func start() -> void:
 	var player := arena.player
 	if player.is_frozen():
@@ -24,63 +29,62 @@ func start() -> void:
 		return
 	if player.lungs.holding():
 		return  # the bubbles over the head say why
-	arena.ritual.open()
-	# Stop this key press from also reaching the text box it just opened.
+	player.keys.ask_to_chant()
+	# Stop this key press from also reaching the text box it will open.
 	arena.get_viewport().set_input_as_handled()
 
 
-## A chant has been typed: it works as well as it was said, or backfires if it was garbled.
-func finished(id: String, acc: float, unfinished: bool) -> void:
-	var player := arena.player
+## The person's own chant, said as they said it (see `said`).
+func finished(id: String, acc: float, unfinished: bool) -> bool:
+	return said(arena.player, id, acc, unfinished)
+
+
+## A chant has been typed into a wizard's box: it works as well as it was said, or backfires if it was garbled. True when it took.
+func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
+	spoken.emit(speaker, id, acc, unfinished)
+	var mine := speaker == arena.player
 	var data: Dictionary = RitualInput.RITUALS[id]
-	if not player.ledger.knows_chant(id):
-		arena.casting.misfire_puff()
-		return
-	if player.lungs.holding():
-		return
+	if not speaker.ledger.knows_chant(id):
+		if mine:
+			arena.casting.misfire_puff()
+		return false
+	if speaker.lungs.holding():
+		return false
 	if unfinished:
 		# Stopping a chant partway lets the words fade harmlessly; only a garbled chant backfires.
-		return
-	player.break_sneak()
-	player.ledger.mark_cast("chant:" + id)
-	if data["kind"] == "toggle":
-		toggle(data, acc)
-		return
-
-	if id == "rift" and (player.max_stamina - RIFT_WEAR < RIFT_LEAST or player.stamina < RIFT_LEAST):
-		arena.feedback("Too frail." if player.stamina >= RIFT_LEAST else "Too tired.", Color("#ffb86b"))
-		Sfx.cue("rituals", "misfire", player.center(), -6.0)
-		return
-	var power := RitualInput.power_for(acc)
-	if power <= 0.0:
-		player.take_damage(15)
-		Sfx.cue("rituals", "explosion", player.center())
-		Fx.impact(arena, player.center(), Color("#ff4a4a"), 50.0)
-		return
-
-	arena.show_chant(String(player.name))
-	Net.send(arena, &"show_chant", [String(player.name)])
-	grant(player, id, power)
-	match id:
-		"rift":
-			_rift()
-		"dowsing":
-			_dowse()
-
-
-## A brain's wizard says one of the chants that give a gift, (the others make marks and portals, which have only the player's own).
-## It says it perfectly. False when it does not know the chant, cannot speak or is under water.
-func said_by(speaker: Wizard, id: String) -> bool:
-	if not is_instance_valid(speaker) or speaker.dead or not speaker.ledger.knows_chant(id) or speaker.is_muted() or speaker.is_frozen() or speaker.lungs.holding():
 		return false
 	speaker.break_sneak()
+	speaker.ledger.mark_cast("chant:" + id)
+	if data["kind"] == "toggle":
+		if mine:
+			toggle(data, acc)
+		return mine and acc >= RitualInput.BACKFIRE_BELOW  # (what a toggle shows is on the person's own screen)
+
+	if id == "rift" and (speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST):
+		if mine:
+			arena.feedback("Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired.", Color("#ffb86b"))
+		Sfx.cue("rituals", "misfire", speaker.center(), -6.0)
+		return false
+	var power := RitualInput.power_for(acc)
+	if power <= 0.0:
+		speaker.take_damage(15)
+		Sfx.cue("rituals", "explosion", speaker.center())
+		Fx.impact(arena, speaker.center(), Color("#ff4a4a"), 50.0)
+		return false
+
 	arena.show_chant(String(speaker.name))
 	Net.send(arena, &"show_chant", [String(speaker.name)])
-	grant(speaker, id)
+	grant(speaker, id, power)
+	match id:
+		"rift":
+			_rift(speaker)
+		"dowsing":
+			if mine:
+				_dowse()
 	return true
 
 
-## The chants that give their speaker something, for a while or (see Ledger.LASTING) for the rest of the match. `power` is how well it was said (1 for a brain).
+## The chants that give their speaker something, for a while or (see Ledger.LASTING) for the rest of the match. `power` is how well it was said.
 func grant(speaker: Wizard, id: String, power := 1.0) -> void:
 	speaker.ledger.settle(id)
 	speaker.mending.act()  # a chant is said: a Rest, which is stillness, is over
@@ -155,14 +159,13 @@ func _dowse() -> void:
 
 
 ## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 20 less to ever have.
-func _rift() -> void:
-	var player := arena.player
+func _rift(player: Wizard) -> void:
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	var start: Vector2 = player.global_position
 	player.max_stamina -= RIFT_WEAR
 	player.drain(player.stamina)
 	player.stamina = minf(player.stamina, player.max_stamina)
-	player.global_position = arena.rift_spot(start)
+	player.global_position = arena.rift_spot(start, player)
 	player.reset_physics_interpolation()
 	player.velocity = Vector2.ZERO
 	Fx.pop(arena, start + Vector2(0, -24), "twirl_02", color, 60.0, 0.3, 0.3, 8.0)

@@ -69,13 +69,13 @@ func _ready() -> void:
 			var seen: Array[Wizard] = next.living()
 			_verdict(seen.size() == 2 and next.player.global_position.distance_to(seen[0].global_position) < 40.0, "the camera follows a rival there (%d live)" % seen.size())
 		print("spectating works" if _failures == 0 else "%d FAILED" % _failures)
-		tree.quit(1 if _failures > 0 else 0)
+		CheckEnd.quit(self, 1 if _failures > 0 else 0)
 		return
 	for rival in _world.living():
 		rival.take_damage(100000)
 	await get_tree().create_timer(1.0).timeout
 	_verdict(_world.hud.is_game_over() or _world.leaving, "the game ends when the last rival falls")
 	print("spectating works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

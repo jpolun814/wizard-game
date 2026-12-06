@@ -29,7 +29,7 @@ func _ready() -> void:
 			await _run(plan)
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 var _scene: Node

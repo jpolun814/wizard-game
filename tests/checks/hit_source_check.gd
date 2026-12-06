@@ -19,7 +19,7 @@ func _ready() -> void:
 			_rival = w
 	if _rival == null:
 		_verdict(false, "there is a rival to try it on")
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	if _rival.brain is WizardBrain:
 		_rival.brain.dormant = true
@@ -62,7 +62,7 @@ func _ready() -> void:
 	await _frames(2)
 	_verdict(MatchStats.of(_arena.player).last_striker_is_cleared() and is_equal_approx(_arena.player.max_stamina, 195.0), "a blow after the wizard who struck last is gone lands, with no striker")
 	print("hits keep a safety for each source" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

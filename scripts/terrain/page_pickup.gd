@@ -213,11 +213,17 @@ func take(ledger: Ledger) -> String:
 ## The page the wizard stands under, or null. Where several lie within reach (a dropped book beside a page, a fan beside another) the one that gives them
 ## something comes first, a page that is really there before a mirage, so a page already read never stands between the wizard and a new one.
 static func underfoot(tree: SceneTree) -> PagePickup:
-	var wizard := tree.get_first_node_in_group("player") as Wizard
+	return under(tree, tree.get_first_node_in_group("player") as Wizard)
+
+
+## The page this wizard would read, standing where it is: one that is new to its book before one it has, and a real page before a mirage. Nothing when it is dead.
+static func under(tree: SceneTree, wizard: Wizard) -> PagePickup:
 	var best: PagePickup = null
 	var best_rank := -1
+	if wizard == null or wizard.dead:
+		return null
 	for pickup: PagePickup in tree.get_nodes_in_group("pages"):
-		if pickup.is_queued_for_deletion() or not pickup.is_underfoot():
+		if pickup.is_queued_for_deletion() or not pickup.is_under(wizard):
 			continue
 		var rank := 0
 		if wizard != null and pickup.gives(wizard.ledger):

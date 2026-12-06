@@ -72,7 +72,7 @@ func _ready() -> void:
 			print("t=%3.0f column %.0f  stamina %.0f/%.0f  deaths %d  barrier %s smoke %s  goal %s" % [elapsed, wizard.global_position.x / 32.0, wizard.stamina, wizard.max_stamina, deaths, wizard.brain.knows("Barrier"), wizard.brain.knows("Smoke Screen"), wizard.brain.status()])
 		if wizard.global_position.x / 32.0 >= far:
 			print("PASS  reached the end at t=%.0f, put back %d times" % [elapsed, put_back])
-			get_tree().quit(0)
+			CheckEnd.quit(self, 0)
 			return
 	for gate in room.closed_gates():
 		print("gate ", gate["kind"], " ", gate["outside"], " clearing: '", wizard.brain.gates.clearing_spell(gate["kind"]), "' skip ", wizard.brain.goals.lost.has(wizard.brain.gates.gate_key(gate)))
@@ -86,4 +86,4 @@ func _ready() -> void:
 		var entry: Dictionary = wizard.brain.gates.goal_gate
 		print("GATE ", entry["kind"], " target ", room.gate_target(entry["entry"]), " wizard ", wizard.center(), " spell ", wizard.brain.gates.clearing_spell(entry["kind"]))
 	print("FAIL  got as far as column %.0f" % (wizard.global_position.x / 32.0))
-	get_tree().quit(1)
+	CheckEnd.quit(self, 1)

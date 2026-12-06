@@ -109,4 +109,4 @@ func _run(world: World) -> void:
 		var rests := absf(wizard.global_position.y - on.y) < 40.0 and wizard.global_position.y < on_wreck.global_position.y - 30.0
 		_check(rests, "a wizard comes to rest on the %s of a wreck turned %s (%.0f, the hull at %.0f, the floor at %.0f)" % ["bow" if spot.x < 288.0 else "deck", "right" if side > 0.0 else "left", wizard.global_position.y, on.y, on_wreck.global_position.y])
 	print("RESULT  ", "FAILED" if failed else "ok")
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

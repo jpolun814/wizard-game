@@ -77,7 +77,7 @@ var found := false
 var finished := false
 var places := 0                    # how many it has looked out from
 var flights := 0
-var effort := 0                    # how much work it has done (see work)
+var effort := 0.0                  # how much work it has done (see work). A float: a flight's steps are fractions of a unit, which an int drops (docs/handoff/30_jungle_lag.md)
 var most_places := 4000
 
 var _keep := 0.0                   # stamina it would rather not go under
@@ -459,7 +459,8 @@ func on_foot() -> bool:
 	return _foot
 
 
-## Goes on searching for so much work: about 20 is a millisecond's. It is counted, not timed, so that a game comes out the same on a quick machine and a slow one.
+## Goes on searching for so much work. Work is counted, not timed, so that a game comes out the same on a quick machine and a slow one. Measured 2026-12-05 (headless,
+## docs/handoff/30_jungle_lag.md): about 40 to 47 units are a millisecond's, so a budget of 60 is about a millisecond and a half. Flights are charged in the same units now.
 ## True when it has done.
 func work(budget := 1 << 40) -> bool:
 	var until := effort + budget

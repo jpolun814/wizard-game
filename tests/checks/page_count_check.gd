@@ -50,4 +50,4 @@ func _ready() -> void:
 		world.queue_free()
 		for k in 4:
 			await get_tree().process_frame
-	get_tree().quit(1 if failed else 0)
+	CheckEnd.quit(self, 1 if failed else 0)

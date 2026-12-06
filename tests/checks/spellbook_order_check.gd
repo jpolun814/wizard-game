@@ -43,4 +43,4 @@ func _ready() -> void:
 	room.spellbook.refresh()
 	var order: Dictionary = room.spellbook._page_of
 	_verdict(order["Frostbolt"] < order["Stonefall"] and order["Stonefall"] < order["Ignite"] and order["Ignite"] < order["Icicles"], "in the tutorial the pages stay in the order they were found")
-	get_tree().quit(1 if _failed else 0)
+	CheckEnd.quit(self, 1 if _failed else 0)

@@ -115,7 +115,7 @@ func _ready() -> void:
 	GameSettings.set_value("perf_counter", false)
 	print("PASS the performance recorder writes its file, the hitch, the lag mark, the counter, the budget and the stem" if problems.is_empty()
 		else "FAIL performance recorder: " + "; ".join(problems))
-	get_tree().quit()
+	CheckEnd.quit(self)
 
 
 func _press(keycode: Key) -> void:

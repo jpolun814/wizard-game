@@ -23,7 +23,7 @@ func _ready() -> void:
 	print("digests: off %s, off again %s, on %s" % [off.substr(0, 12), off_again.substr(0, 12), on.substr(0, 12)])
 	print("PASS the performance recorder does not change how a seeded world plays" if problems.is_empty()
 		else "FAIL performance recorder determinism: " + "; ".join(problems))
-	get_tree().quit()
+	CheckEnd.quit(self)
 
 
 ## One world in its own process: the digest it prints, or what it printed if it printed none.

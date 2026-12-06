@@ -82,7 +82,7 @@ func _ready() -> void:
 			break
 	if target == null:
 		print("INFO  this world has no pool of water to dig beside")
-		get_tree().quit(1 if _failures > 0 else 0)
+		CheckEnd.quit(self, 1 if _failures > 0 else 0)
 		return
 	var level_before := target.surface_at(target.global_position.x + 60.0)
 	var shore := Vector2(target.global_position.x - 40.0, target.global_position.y)
@@ -114,4 +114,4 @@ func _ready() -> void:
 		step_count += 1
 	print("INFO  %d more steps to settle this pool" % step_count)
 	_verdict(target.grid.asleep, "the pool comes to rest")
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

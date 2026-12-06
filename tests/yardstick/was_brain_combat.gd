@@ -297,7 +297,7 @@ func footwork(delta: float, to_player: Vector2, sees: bool) -> float:
 		if hop:
 			hop_timer = brain.rng.randf_range(2.0, 5.0)  # (a recorded person hops about every three seconds in a fight)
 		if blocked or above or hop:
-			wizard.request_jump()
+			wizard.pad.jump()
 			brain.jump_cooldown = 0.9
 	return dir * speed
 
@@ -311,7 +311,7 @@ func act(reaction: String) -> void:
 	match kind:
 		"jump":
 			if wizard.is_on_floor():
-				wizard.request_jump(0.8)
+				wizard.pad.jump(0.8)
 			defend_cooldown = 0.6
 		"turn":  # blown toward where the shot came from: it turns the shot round and sends it back
 			var start: Vector2 = wizard.center() - threat_dir * 20.0

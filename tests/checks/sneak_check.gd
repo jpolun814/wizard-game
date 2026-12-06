@@ -54,7 +54,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_verdict(rival.visible and not rival.is_unseen(), "and they are drawn again once they cast")
 	print("sneaking hides a wizard" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _verdict(ok: bool, what: String) -> void:

@@ -34,11 +34,8 @@ func think(delta: float) -> void:
 	wizard.walk(way.x * Wizard.FLY_SPEED)
 	# a wizard that wants to stay level leans a little against the drift, or it would sink off the place it is going to
 	wizard.pad.fly = -Wizard.FLY_DRIFT / Wizard.FLY_SPEED if absf(way.y) < 0.05 else way.y
-	if absf(way.x) > 0.05 and not wizard.pen.active():
-		wizard.facing = signf(way.x)
-	elif not picture.foes.is_empty() and opponent != null:
-		var side := signf(sight.seen_center(opponent).x - wizard.global_position.x)
-		wizard.facing = side if side != 0.0 else wizard.facing
+	if absf(way.x) <= 0.05 and settle <= 0.0 and not hand.hold_still > 0.0:
+		turn_to_rival()  # (it faces the way it flies, and turns to its rival by a step toward them while it hangs)
 
 
 ## The screen does not fall with a wizard that flies, so the view's own motion is all that bends a stroke here (see BrainHand.drag_ok).

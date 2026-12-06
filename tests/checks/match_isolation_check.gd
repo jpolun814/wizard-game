@@ -29,7 +29,7 @@ func _ready() -> void:
 	_same(first_then, _written(first), "seed %d, after seed %d was made beside it" % [SEEDS[0], SEEDS[1]])
 	_verdict(first.state != second.state and first.gen != second.gen and first.state.stats != second.state.stats, "the two matches hold nothing between them")
 	print("matches keep to themselves" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## A world of this seed, in a match of its own, a few frames old.

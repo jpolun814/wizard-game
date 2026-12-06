@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 		_verdict(not _intro._leaving and _done_at < 0.0 and not _intro._hint.visible, "in a game with others a key does not skip the scene, and the hint to skip is gone (leaving %s, hint shown %s)" % [_intro._leaving, _intro._hint.visible])
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		print("all intro checks passed" if _failures == 0 else "%d FAILED" % _failures)
-		get_tree().quit(1 if _failures > 0 else 0)
+		CheckEnd.quit(self, 1 if _failures > 0 else 0)
 		return
 	if (_mode == "skip" or _mode == "skip_online") and _clock >= 2.0 and not _intro._leaving and _done_at < 0.0 and not _pressed:
 		_pressed = true
@@ -98,7 +98,7 @@ func _finish() -> void:
 	else:
 		_verdict(absf(_done_at - Intro.END) < 0.6, "the scene ends on time and hands over (at %.1fs, expected %.1fs)" % [_done_at, Intro.END])
 	print("all intro checks passed" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _pages_in_view() -> Array[Sprite2D]:

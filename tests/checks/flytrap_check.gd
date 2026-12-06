@@ -41,7 +41,7 @@ func _ready() -> void:
 			trap = node
 	_verdict(trap == null or trap._state != "holding", "the plant has let go")
 	print("the flytrap swallows and spits out" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _wait(seconds: float) -> void:

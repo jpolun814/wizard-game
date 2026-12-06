@@ -46,14 +46,14 @@ static func recognizer(gestures: Array) -> QRecognizer:
 
 
 ## How close a stroke is to the spell's picture in the book, from 0 to 1.
-static func likeness(points: PackedVector2Array, gesture: String) -> float:
+static func likeness(stroke: QRecognizer.Cloud, gesture: String) -> float:
 	if not _pictures.has(gesture):
 		var judge := QRecognizer.new()
 		var picture := GestureTemplates.preview_points(gesture)
 		if picture.size() >= 2:
 			judge.add_template(gesture, _filled(picture))
 		_pictures[gesture] = judge
-	return _pictures[gesture].recognize(points).score
+	return _pictures[gesture].recognize_cloud(stroke).score
 
 
 ## Makes the examples of any of these shapes that are not ready yet, on all the processor's cores.

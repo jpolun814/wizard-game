@@ -22,7 +22,7 @@ func _ready() -> void:
 			_rival = w
 	if _rival == null:
 		_verdict(false, "there is a rival to try it on")
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	if _rival.brain is WizardBrain:
 		_rival.brain.dormant = true
@@ -67,7 +67,7 @@ func _ready() -> void:
 	await _frames(14)
 	_verdict(is_equal_approx(_rival.max_stamina, now - 1.0), "and in front, in reach, it lands (%.1f -> %.1f)" % [now, _rival.max_stamina])
 	print("the punch works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _frames(count: int) -> void:

@@ -234,7 +234,7 @@ func _thrown(spell: Spell, foe: Dictionary, theirs: float, ours: float, w: float
 		worth += (theirs - brain.threat.rate_from(foe, wizard.global_position, from)) * (absf(moved) / Wizard.SPEED)  # what they cannot do while they walk back
 	if way == "up":  # in the air they can only nudge themselves about until they come down
 		worth += 2.0 * thrown / wizard.gravity * (1.0 - Wizard.AIR_STEER) * ours * (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"]))
-	if float(does.get("harm", 0.0)) >= WizardBrain.INTERRUPT_DAMAGE:  # a hit this big breaks a stroke or a chant
+	if float(does.get("harm", 0.0)) >= Wizard.INTERRUPT_DAMAGE:  # a hit this big breaks a stroke or a chant
 		if foe["drawing"]:
 			worth += BrainPriors.num("harm_per_cast")
 		if foe["chanting"]:

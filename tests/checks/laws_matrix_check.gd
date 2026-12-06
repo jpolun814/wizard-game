@@ -43,7 +43,7 @@ func _ready() -> void:
 			for again in _repeat():
 				await _barrier_on_shot(shot)
 		print("%d failures" % _failures)
-		get_tree().quit(1 if _failures > 0 else 0)
+		CheckEnd.quit(self, 1 if _failures > 0 else 0)
 		return
 	for water in WATERS:
 		for fire in FIRES:
@@ -57,7 +57,7 @@ func _ready() -> void:
 			await _barrier_on_shot(shot)
 	Library.clear()
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## How many times the shot checks are tried (more of them to hunt for a failure that comes once in a while: `-- repeat=40`).

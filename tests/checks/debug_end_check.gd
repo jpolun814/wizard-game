@@ -68,7 +68,7 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(out)
 		get_viewport().get_texture().get_image().save_png(out.path_join("end_%s.png" % mode))
 	print("%d failures" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _buttons_of(node: Node) -> Dictionary:

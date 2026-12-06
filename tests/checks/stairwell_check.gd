@@ -23,7 +23,7 @@ func _ready() -> void:
 	var stairs := get_tree().get_nodes_in_group("swing_stairs")
 	_verdict(stairs.size() >= 13 and stairs.size() % 13 == 0, "each castle has thirteen swinging stairs (%d in all)" % stairs.size())
 	if stairs.size() < 13:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var left: SwingStair = stairs[1]  # the middle room's second: hinged on the left of the shaft, at the first floor
 	var ways: Array = left.ways
@@ -74,7 +74,7 @@ func _ready() -> void:
 		moved = maxf(moved, player.global_position.distance_to(first))
 	_verdict(moved > 30.0, "a wizard on it is carried or thrown as it swings (%.0f px)" % moved)
 	print("the stairwell works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## Takes the other stairs of this stairwell out of the way of a walk: one resting with its end at the landing, or swinging across it, is a ramp that the

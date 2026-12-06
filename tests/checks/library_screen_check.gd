@@ -113,7 +113,7 @@ func _ready() -> void:
 	Library.use_file(Library.PATH)
 	Library.force = false
 	print("the library shows what was done" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## With `-- out=DIR` (and a window), a picture of the screen as it stands.

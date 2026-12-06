@@ -22,7 +22,7 @@ func _ready() -> void:
 	var leaves := get_tree().get_nodes_in_group("canopy")
 	_check(not leaves.is_empty(), "the jungle has great trees with ledges (%d)" % leaves.size())
 	if leaves.is_empty():
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var tree: StaticBody2D = leaves[0]
 	var plank: CollisionShape2D = tree.get_child(0)
@@ -38,7 +38,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_check(boulder.global_position.y > over.y + 20.0, "a boulder dropped over the ledge falls past it (rests at y %.0f, ledge at y %.0f)" % [boulder.global_position.y, over.y])
 	print("the sky goes through the leaves" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _check(ok: bool, message: String) -> void:

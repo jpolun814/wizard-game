@@ -21,7 +21,7 @@ func _ready() -> void:
 	var slides := world.get_children().filter(func(n: Node) -> bool: return n is Avalanche)
 	_verdict(slides.size() == 1, "the peaks have an avalanche")
 	if slides.is_empty():
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	var slide: Avalanche = slides[0]
 	var tile := float(ArenaGen.TILE)
@@ -66,7 +66,7 @@ func _ready() -> void:
 	await _frames(3)
 	_verdict(_danger_x(slide, floors).is_empty(), "when the snow has run its course the slope is quiet again")
 	print("the avalanche comes and goes" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The x of every place along the world the avalanche says is dangerous right now, from west to east.

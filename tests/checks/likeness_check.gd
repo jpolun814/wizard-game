@@ -115,6 +115,6 @@ func _ready() -> void:
 	_verdict(next.player.look == Net.look_of(Net.my_id()) and next.player.look == GameSettings.get_value("look") and PartsLook.option_of(next.player.look, "hat") == "hood", "the next visit has them as they chose")
 	DirAccess.remove_absolute(GameSettings.path)
 	print("ALL PASSED" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 

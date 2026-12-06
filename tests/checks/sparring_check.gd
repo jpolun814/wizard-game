@@ -81,7 +81,7 @@ func _ready() -> void:
 	room._on_exit_entered(back[0], room.player)
 	_verdict(room._leaving, "walking into the portal back leaves the room")
 	print("the sparring room holds" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The portals of the room (the level's, or the portal back).

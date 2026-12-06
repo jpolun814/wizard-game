@@ -72,4 +72,4 @@ func _process(delta: float) -> void:
 		print("%d frames in %.1f s, %d slow:" % [_frames, _t, _slow.size()])
 		for line in _slow:
 			print("   ", line)
-		get_tree().quit()
+		CheckEnd.quit(self)

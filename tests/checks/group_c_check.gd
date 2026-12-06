@@ -34,7 +34,7 @@ func _ready() -> void:
 	await _thunderclap()
 	await _rocket_jump()
 	print("the new spells work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _cast(spell: String, targeting := "positional") -> void:

@@ -114,4 +114,4 @@ func _arrived(world: World) -> void:
 
 func _finish() -> void:
 	print("the match plays through its collapses" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

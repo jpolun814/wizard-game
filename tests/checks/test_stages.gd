@@ -62,7 +62,7 @@ func _ready() -> void:
 			print("%s: %d mouths, %d halls, %d tiles to stand on, spawns %d apart" % [label, graph.rooms[0]["mouths"].size(), graph.rooms.size(), nav.size(), apart])
 	print("%d checks" % _checks)
 	print("all stage checks passed" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _check(ok: bool, message: String) -> void:

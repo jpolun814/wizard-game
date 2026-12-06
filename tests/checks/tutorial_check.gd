@@ -92,7 +92,7 @@ func _ready() -> void:
 	room._lectern.body_entered.emit(player)
 	_verdict(lectern_run and room._leaving and room._lectern.body_entered.is_connected(room._on_book_touched), "touching the book leads back to the first screen, not into a match")
 	print("the tutorial room works" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## The library keeps what it is told, and writes it out and reads it back.

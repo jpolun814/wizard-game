@@ -72,4 +72,4 @@ func _ready() -> void:
 	wizard.raise_shield(5.0)
 	_verdict(Elements.shield_turns(shot, wizard) and shot.turned, "a Barrier turns away a shot that is no spell at all")
 	print("the laws work on every body" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)

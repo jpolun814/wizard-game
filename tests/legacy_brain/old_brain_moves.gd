@@ -101,7 +101,7 @@ func leaping(delta: float) -> float:
 			brain.forget_goal()
 			return 0.0
 		leap["jumped"] = true
-		wizard.request_jump()
+		wizard.pad.jump()
 		return dir * WizardRoute.MAX_AIR_SPEED
 	leap["air"] += delta
 	var helpers: Array = leap.get("helpers", [])
@@ -115,7 +115,7 @@ func leaping(delta: float) -> float:
 		elif helpers[0] == "Rocket Jump" and wizard.velocity.y > -20.0 and leap["air"] > 0.5:
 			helpers.pop_front()  # (it missed the moment)
 	if leap.get("double", false) and wizard.air_jump_ready and wizard.velocity.y > -20.0:
-		wizard.request_jump()  # the second jump, at the top of the first
+		wizard.pad.jump()  # the second jump, at the top of the first
 		leap["double"] = false
 	if leap["air"] > LEAP_AIR_MAX:  # held against a rock face: it lets go of the jump and falls
 		brain.gates.give_up_on(leap["key"])
@@ -186,7 +186,7 @@ func lifting(delta: float) -> float:
 		var past: bool = (wizard.global_position.x - span.get_center().x) * dir > span.size.x * 0.5
 		var on_top: bool = wizard.global_position.y < span.position.y + 4.0
 		if lift["spell"] == "Great Oak" and lift["thrown"] and on_top and not past:  # on a ledge over the top: it jumps off toward the far side
-			wizard.request_jump()
+			wizard.pad.jump()
 			return dir * WizardRoute.MAX_AIR_SPEED
 		var across: bool = past or on_top  # (or on top of the wall)
 		if not across:  # down again on the near side: the water did not throw it high enough
@@ -208,7 +208,7 @@ func climb_oak(delta: float, span: Rect2, dir: int) -> float:
 	var feet: Vector2 = wizard.global_position
 	if feet.y - span.position.y <= OldWizardBrain.JUMP_REACH - 20.0:  # the top is a jump away
 		lift["thrown"] = true
-		wizard.request_jump()
+		wizard.pad.jump()
 		return dir * WizardRoute.MAX_AIR_SPEED
 	var best := Rect2()
 	var best_rise := 0.0
@@ -224,5 +224,5 @@ func climb_oak(delta: float, span: Rect2, dir: int) -> float:
 		return 0.0
 	var under := clampf(feet.x, best.position.x + 12.0, best.end.x - 12.0)
 	if wizard.is_on_floor() and absf(feet.x - under) < 8.0:
-		wizard.request_jump()
+		wizard.pad.jump()
 	return clampf((under - feet.x) * 4.0, -OldWizardBrain.WALK_SPEED, OldWizardBrain.WALK_SPEED)

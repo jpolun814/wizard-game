@@ -10,7 +10,7 @@ func _ready() -> void:
 	_names_of_worlds()
 	_spell_table()
 	print("the pieces hold" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _names_of_worlds() -> void:

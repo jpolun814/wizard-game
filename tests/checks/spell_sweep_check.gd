@@ -56,7 +56,7 @@ func _ready() -> void:
 		for spell_name: String in groups_of:
 			print("GROUPS %s: %s" % [spell_name, ", ".join(groups_of[spell_name].keys())])
 	print("%d spells cast, %d failures" % [names.size(), _failures])
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 func _args() -> Dictionary:

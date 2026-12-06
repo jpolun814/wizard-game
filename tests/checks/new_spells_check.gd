@@ -22,7 +22,7 @@ func _ready() -> void:
 			_rival = w
 	_verdict(_rival != null, "there is a rival to try them on")
 	if _rival == null:
-		get_tree().quit(1)
+		CheckEnd.quit(self, 1)
 		return
 	if _rival.brain is WizardBrain:
 		_rival.brain.dormant = true  # (it does nothing, but its body goes on: a blow's moment of grace runs out)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	await _rivals_lights()
 	await _own_things()
 	print("the new spells work" if _failures == 0 else "%d FAILED" % _failures)
-	get_tree().quit(1 if _failures > 0 else 0)
+	CheckEnd.quit(self, 1 if _failures > 0 else 0)
 
 
 ## An AI wizard does not make again what it can see it has made already: it looks for the thing, it does not count seconds.
