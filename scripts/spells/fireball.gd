@@ -1,12 +1,14 @@
 class_name Fireball
 extends Projectile
 
-## Ignite: a ball of fire thrown along the drawn line. It shoves what it hits, bites a piece out of a snowbank, and sets alight what it passes.
+## Ignite: a ball of fire thrown along the drawn line. It shoves what it hits, bites a piece out of
+## a snowbank, and sets alight what it passes.
 
 const SPEED := 700.0
 const HARM := 5
 const FLIGHT := 2.0
-const HEAD := 42.0  # how far the nose of the fire bolt is from the middle of its frame, in art pixels
+# how far the nose of the fire bolt is from the middle of its frame, in art pixels
+const HEAD := 42.0
 const KNOCK := 420.0  # how hard a fireball pushes what it hits
 
 
@@ -21,7 +23,8 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	embers.angle_max = 180.0
 	_trail = embers
 	add_child(_trail)
-	# The shot itself: the fire bolt (tools/make_spell_art.py), its head on the node and its tail streaming behind.
+	# The shot itself: the fire bolt (tools/make_spell_art.py), its head on the node and its tail
+	# streaming behind.
 	var shot := AnimatedSprite2D.new()
 	shot.sprite_frames = PixelFx.square_frames("fire_bolt", 16.0, true)
 	shot.offset = Vector2(-HEAD, 0.0)
@@ -40,7 +43,8 @@ func velocity() -> Vector2:
 
 
 func _draw() -> void:
-	Fx.draw_glow(self, Vector2.ZERO, 20.0 * (1.0 + 0.1 * sin(_age * 30.0)), Color(1.0, 0.45, 0.12, 0.45))
+	Fx.draw_glow(self, Vector2.ZERO, 20.0 * (1.0 + 0.1 * sin(_age * 30.0)),
+		Color(1.0, 0.45, 0.12, 0.45))
 
 
 func _hurt_wizard(wizard: Wizard) -> void:
@@ -56,11 +60,13 @@ func _hurt_mob(mob: Mob) -> void:
 ## Fire bursts into sparks and a puff of smoke.
 func _impact_effect() -> void:
 	PixelFx.play_square(get_parent(), global_position, "fire_bolt_hit", 18.0, 1.0, aim.angle())
-	Blizzard.melt_at(get_tree(), global_position)  # a fireball that hits a snowbank bites a piece out of it
+	# a fireball that hits a snowbank bites a piece out of it
+	Blizzard.melt_at(get_tree(), global_position)
 	Fx.smoke(get_parent(), global_position, Color(0.3, 0.25, 0.25, 0.4), 3, 18.0, 30.0)
 	Sfx.cue("Ignite", "fire", global_position)
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 3.0, "size": 0.0, "shot": true}]

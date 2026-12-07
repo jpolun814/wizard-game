@@ -427,7 +427,7 @@ func _near_peril(tile: Vector2i, buffs: int) -> bool:
 
 ## The price of a spell drawn at its ordinary size.
 func _dear(spell: Spell) -> float:
-	return spell.cost_for({"radius": spell.size_unit, "length": SpellData.STEP_MAX, "line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
+	return spell.cost_for({"radius": spell.size_unit, "length": SpellData.step_max, "line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
 
 
 func _moves_better(state: String) -> bool:

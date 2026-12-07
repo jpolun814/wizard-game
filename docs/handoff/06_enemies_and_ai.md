@@ -1,6 +1,6 @@
 # Creatures and the AI wizards
 
-## Creatures (`Mob.KINDS`, one `MobKind` resource each in `res://data/mobs/`)
+## Creatures (`Mob.kinds`, one `MobKind` resource each in `res://data/mobs/`)
 
 The world's dangers are mostly the other wizards. The creatures are few, and each has a place:
 

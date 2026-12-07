@@ -1,8 +1,10 @@
 class_name Piranhas
 extends Node2D
 
-## A shoal of piranhas in a long, shallow pit of water. They swim to and fro, and go for anyone who is in the water, quick
-## to bite. Whoever crosses above it, on ice or lily pads or a bridge, is out of their reach. Lightning kills them: a spark
+## A shoal of piranhas in a long, shallow pit of water. They swim to and fro, and go for anyone who
+## is in the water, quick
+## to bite. Whoever crosses above it, on ice or lily pads or a bridge, is out of their reach.
+## Lightning kills them: a spark
 ## that strikes the water shocks every fish near it.
 
 const FRAMES := [0, 1, 2, 3]
@@ -12,9 +14,18 @@ const SWIM := 55.0
 const CHASE := 190.0
 const SHOCK_REACH := 150.0  # how far along the water a lightning strike kills
 
+const SKIN := 8.0     # how far under the water's top the fish begin to reach a point
+const BENEATH := 40.0 # and how far under the water as it began, where it does not flow
+const STRANDED := 3.0  # seconds without water deep enough, and the fish are left on dry ground
+# how much water there must be over a column of the bed for a fish to be in it
+const DEEP_ENOUGH := 40.0
 var water := Rect2()  # the pit's water, in world pixels
-var pond: Pond  # the pool the shoal lives in, when it is one: once its liquid flows, the fish keep to the liquid as it is now
-var bed := PackedInt32Array()  # for a pond dug in sloping ground: the row of the ground under each of its columns, so the fish keep to the water
+# the pool the shoal lives in, when it is one: once its liquid flows, the fish keep to the liquid as
+# it is now
+var pond: Pond
+# for a pond dug in sloping ground: the row of the ground under each of its columns, so the fish
+# keep to the water
+var bed := PackedInt32Array()
 var bed_x := 0.0  # the left edge of the first of those columns, in world pixels
 var count := 5
 var _fish: Array[Dictionary] = []  # each {"sprite", "dir", "phase", "bite"}
@@ -23,10 +34,6 @@ var _dry := 0.0     # seconds the pool has had no water deep enough to swim in
 var _look := 0.0    # seconds until the stretch the fish can swim in is worked out again
 
 
-const SKIN := 8.0     # how far under the water's top the fish begin to reach a point
-const BENEATH := 40.0 # and how far under the water as it began, where it does not flow
-const STRANDED := 3.0  # seconds without water deep enough, and the fish are left on dry ground
-const DEEP_ENOUGH := 40.0  # how much water there must be over a column of the bed for a fish to be in it
 var _swim_from := 0.0
 var _swim_to := 0.0
 
@@ -35,7 +42,8 @@ func _ready() -> void:
 	add_to_group("shoals")
 	_swim_from = water.position.x
 	_swim_to = water.end.x
-	if not bed.is_empty():  # only the stretch that is deep enough: the basin's slopes are not water a fish can swim in
+	# only the stretch that is deep enough: the basin's slopes are not water a fish can swim in
+	if not bed.is_empty():
 		_swim_from = INF
 		_swim_to = -INF
 		for k in bed.size():
@@ -58,11 +66,13 @@ func _ready() -> void:
 		sprite.sprite_frames = frames
 		sprite.scale = Vector2.ONE  # drawn as it is, so the pixels stay put
 		sprite.modulate = Color(1, 1, 1, 0.9)
-		sprite.position = _confine(Vector2(_swim_from + (_swim_to - _swim_from) * (k + 0.5) / count, water.position.y + water.size.y * rng.randf_range(0.5, 0.85)))
+		sprite.position = _confine(Vector2(_swim_from + (_swim_to - _swim_from) * (k + 0.5) / count,
+			water.position.y + water.size.y * rng.randf_range(0.5, 0.85)))
 		sprite.play("swim")
 		sprite.frame = k % FRAMES.size()
 		add_child(sprite)
-		_fish.append({"sprite": sprite, "pos": sprite.position, "dir": 1.0 if k % 2 == 0 else -1.0, "phase": rng.randf() * TAU, "bite": 0.0})
+		_fish.append({"sprite": sprite, "pos": sprite.position, "dir": 1.0 if k % 2 == 0 else -1.0,
+			"phase": rng.randf() * TAU, "bite": 0.0})
 
 
 func _physics_process(delta: float) -> void:
@@ -119,12 +129,14 @@ func _physics_process(delta: float) -> void:
 		sprite.flip_h = fish["dir"] > 0.0  # the picture faces left
 
 
-## True once the pool's liquid is flowing, so the water is wherever the liquid is rather than the rectangle the pool began as.
+## True once the pool's liquid is flowing, so the water is wherever the liquid is rather than the
+## rectangle the pool began as.
 func _follows_liquid() -> bool:
 	return is_instance_valid(pond) and pond.grid != null
 
 
-## The stretch of water the fish can swim in now: the unbroken run of columns where the liquid is deep enough, that the fish are in (or, failing
+## The stretch of water the fish can swim in now: the unbroken run of columns where the liquid is
+## deep enough, that the fish are in (or, failing
 ## that, the widest).
 func _find_swimming_water() -> void:
 	var mean := 0.0
@@ -136,7 +148,7 @@ func _find_swimming_water() -> void:
 	var x := pond.region().position.x
 	var end := pond.region().end.x
 	while x <= end + 8.0:
-		var span := pond.wet_span(x) if x < end else Vector2.ZERO
+		var span := PondQueries.wet_span(pond, x) if x < end else Vector2.ZERO
 		if span.y - span.x >= DEEP_ENOUGH:
 			if run_from < 0.0:
 				run_from = x
@@ -161,13 +173,14 @@ func _strand() -> void:
 	queue_free()
 
 
-## A place in the water, nearest to a point: inside the stretch the fish can swim, and above the ground under it.
+## A place in the water, nearest to a point: inside the stretch the fish can swim, and above the
+## ground under it.
 func _confine(pos: Vector2) -> Vector2:
 	if _follows_liquid():
 		if _swim_from >= _swim_to:
 			return pos
 		pos.x = clampf(pos.x, _swim_from + 12.0, maxf(_swim_to - 12.0, _swim_from + 12.0))
-		var span := pond.wet_span(pos.x)
+		var span := PondQueries.wet_span(pond, pos.x)
 		if span.y > span.x:
 			pos.y = clampf(pos.y, span.x + 16.0, maxf(span.y - 10.0, span.x + 16.0))
 		return pos
@@ -190,7 +203,8 @@ func _prey() -> Array:
 		if _follows_liquid():
 			if pond.wet_at(at + Vector2(0.0, 8.0)):
 				out.append(body)
-		elif at.x > water.position.x and at.x < water.end.x and at.y > water.position.y + 8.0 and at.y < water.end.y + 40.0:
+		elif (at.x > water.position.x and at.x < water.end.x and at.y > water.position.y + 8.0
+				and at.y < water.end.y + 40.0):
 			out.append(body)
 	return out
 
@@ -199,7 +213,8 @@ func _prey() -> Array:
 func is_biting_at(point: Vector2) -> bool:
 	if _follows_liquid():
 		return pond.wet_at(point + Vector2(0.0, SKIN))
-	return point.x > water.position.x and point.x < water.end.x and point.y > water.position.y + SKIN and point.y < water.end.y + BENEATH
+	return (point.x > water.position.x and point.x < water.end.x and point.y > water.position.y + SKIN
+			and point.y < water.end.y + BENEATH)
 
 
 ## True while any fish is alive.
@@ -219,7 +234,8 @@ func fish_x_near(x: float) -> float:
 	return best
 
 
-## A bolt of lightning strikes the water at this point: every fish within reach along the water dies.
+## A bolt of lightning strikes the water at this point: every fish within reach along the water
+## dies.
 func shock(point: Vector2) -> void:
 	if _follows_liquid():
 		if not pond.wet_at(point) and not pond.wet_at(point + Vector2(0.0, 12.0)):
@@ -238,7 +254,8 @@ func shock(point: Vector2) -> void:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": BITE / BITE_GAP, "pace": BodyStates.pace("slowed"), "after": float(BITE)} if alive() and is_biting_at(point) else {}
+	return {"harm": BITE / BITE_GAP, "pace": BodyStates.pace("slowed"),
+		"after": float(BITE)} if alive() and is_biting_at(point) else {}
 
 
 ## Everywhere `is_biting_at` may say yes.

@@ -1,7 +1,8 @@
 class_name LightShaft
 extends Sprite2D
 
-## A slanting shaft of pale light falling through the jungle canopy, which breathes slowly brighter and dimmer. Only seen.
+## A slanting shaft of pale light falling through the jungle canopy, which breathes slowly brighter
+## and dimmer. Only seen.
 
 var phase := 0.0
 var _t := 0.0

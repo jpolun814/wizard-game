@@ -1,10 +1,14 @@
 class_name FireBreath
 extends Node2D
 
-## Fire Breath: a cone drawn with its point where the fire leaves you and its mouth the way it should spread. Fire
-## pours out of the caster's mouth for about a second, like a flamethrower. The breath comes from wherever the mouth
-## is: jump and it rises with you, turn round and it turns with you. Each puff of flame flies on its own once it has
-## left the mouth, so the stream trails and bends as you move. It is ordinary fire, so the ground, stone walls and
+## Fire Breath: a cone drawn with its point where the fire leaves you and its mouth the way it
+## should spread. Fire
+## pours out of the caster's mouth for about a second, like a flamethrower. The breath comes from
+## wherever the mouth
+## is: jump and it rises with you, turn round and it turns with you. Each puff of flame flies on its
+## own once it has
+## left the mouth, so the stream trails and bends as you move. It is ordinary fire, so the ground,
+## stone walls and
 ## stop it (ice does not: it melts), and a Barrier keeps it off you.
 
 const LIFE := 1.1          # how long the fire pours out
@@ -16,11 +20,14 @@ const MIN_REACH := 110.0
 const MAX_REACH := 230.0
 const PUFF_SPEED := 430.0
 const PUFF_RATE := 28.0    # flame puffs per second
-const FLAME_LENGTH := 40.0 # the flame is drawn for several sizes (art/fx/fire_jet_<size>), each this many pixels long for each step of size
+# the flame is drawn for several sizes (art/fx/fire_jet_<size>), each this many pixels long for each
+# step of size
+const FLAME_LENGTH := 40.0
 const HIT_GAP := 0.25      # the least time between one splash on a wall and the next
 const DRAG := 1.2          # puffs slow as they spread out
 
-var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var dice: RandomNumberGenerator
 var caster: Wizard
 var aim := 0.0             # the drawn direction, for the way the caster faced when casting
 var spread := 0.8
@@ -31,7 +38,8 @@ var _emit := 0.0
 var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
 var _puffs: Array = []     # each is {pos, vel, age, life, size, stopped}
-var _flame_ends_at := INF  # how far along the breath the nearest wall is: the drawn flame stops there, not at its full length
+# how far along the breath the nearest wall is: the drawn flame stops there, not at its full length
+var _flame_ends_at := INF
 var _ended := -1.0         # when the pouring stopped, and the flame began to die out
 var _splashed := 0.0       # when a puff last splashed on a wall
 var _glow: Node2D          # a warm light under the puffs, as every other fire has
@@ -40,7 +48,8 @@ var _light: PointLight2D   # and it lights the dark round the mouth
 
 func _ready() -> void:
 	add_to_group("fires")
-	if is_nan(aim) or is_nan(spread) or is_nan(reach):  # (a cone drawn with no width or length: it pours straight ahead)
+	# (a cone drawn with no width or length: it pours straight ahead)
+	if is_nan(aim) or is_nan(spread) or is_nan(reach):
 		aim = 0.0 if is_nan(aim) else aim
 		spread = MIN_SPREAD if is_nan(spread) else spread
 		reach = MIN_REACH if is_nan(reach) else reach
@@ -49,12 +58,14 @@ func _ready() -> void:
 	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
 		caster.facing = signf(cos(aim))
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
-	# Drawn as solid color, not light, so the flames stay orange against any backdrop. The puffs live in world
+	# Drawn as solid color, not light, so the flames stay orange against any backdrop. The puffs live
+	# in world
 	# space, so this node stays at the world's origin.
 	position = Vector2.ZERO
 	add_to_group("danger")
 	z_index = 4
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # the flame is pixel art, turned and enlarged: no smoothing between its pixels
+	# the flame is pixel art, turned and enlarged: no smoothing between its pixels
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cast_facing = _facing()
 	_mouth = _mouth_position()
 	Sfx.cue("Fire Breath", "breath", _mouth)
@@ -97,13 +108,15 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-## How far from the mouth the flame is drawn: as far as the nearest wall, or its full length when nothing is in the way. It is worked out every
+## How far from the mouth the flame is drawn: as far as the nearest wall, or its full length when
+## nothing is in the way. It is worked out every
 ## frame, so a turn while the breath pours moves it too.
 func drawn_length() -> float:
 	return _flame_ends_at
 
 
-## How far from the mouth, along the breath, the nearest wall is. Ice does not stop the flame (it melts), so the ray looks past any ice,
+## How far from the mouth, along the breath, the nearest wall is. Ice does not stop the flame (it
+## melts), so the ray looks past any ice,
 ## as the puffs do. Nothing in the way gives infinity.
 func _wall_distance() -> float:
 	var query := PhysicsRayQueryParameters2D.create(_mouth, _mouth + _direction() * (reach + 40.0))
@@ -130,10 +143,11 @@ func _facing() -> float:
 
 
 func _mouth_position() -> Vector2:
-	return caster.mouth()
+	return WizardShow.mouth(caster)
 
 
-## The way the fire leaves the mouth now: the drawn direction, read from the way the wizard faced when casting and
+## The way the fire leaves the mouth now: the drawn direction, read from the way the wizard faced
+## when casting and
 ## mirrored to face wherever the wizard faces now. Flames sent after a turn go the new way.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
@@ -141,12 +155,15 @@ func _direction() -> Vector2:
 
 
 func _spawn_puff() -> void:
-	var velocity := _direction().rotated(dice.randf_range(-0.5, 0.5) * spread) * PUFF_SPEED * dice.randf_range(0.85, 1.1)
+	var velocity := _direction().rotated(dice.randf_range(-0.5,
+		0.5) * spread) * PUFF_SPEED * dice.randf_range(0.85, 1.1)
 	var life := reach / PUFF_SPEED * 1.25
-	_puffs.append({"pos": _mouth, "vel": velocity, "age": 0.0, "life": life, "size": dice.randf_range(0.8, 1.25), "stopped": false})
+	_puffs.append({"pos": _mouth, "vel": velocity, "age": 0.0, "life": life,
+		"size": dice.randf_range(0.8, 1.25), "stopped": false})
 
 
-## Each puff flies on until its time is up, or until it hits something solid, where it stops and flares.
+## Each puff flies on until its time is up, or until it hits something solid, where it stops and
+## flares.
 func _move_puffs(delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	for puff in _puffs:
@@ -167,7 +184,8 @@ func _move_puffs(delta: float) -> void:
 			puff["stopped"] = true
 			if _age - _splashed >= HIT_GAP:
 				_splashed = _age
-				PixelFx.play_square(self, puff["pos"], "fire_jet_hit", 16.0, 1.0, hit["normal"].angle())  # it splashes on the wall
+				# it splashes on the wall
+				PixelFx.play_square(self, puff["pos"], "fire_jet_hit", 16.0, 1.0, hit["normal"].angle())
 			puff["age"] = maxf(puff["age"], puff["life"] * 0.6)  # flame splashed on a wall dies quickly
 	_puffs = _puffs.filter(func(puff: Dictionary) -> bool: return puff["age"] < puff["life"])
 
@@ -186,7 +204,8 @@ func _burn() -> void:
 		for puff in _puffs:
 			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
 				SpellTargets.hurt(body, DAMAGE, "Fire", false, false, self)
-				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())  # and the flame lashes the one it burns
+				# and the flame lashes the one it burns
+				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())
 				break
 
 
@@ -202,16 +221,20 @@ func danger_at(point: Vector2) -> bool:
 
 ## Each puff is a pixel-art flame, growing as it spreads and dying out at the end of its flight.
 func _draw() -> void:
-	# One flame, from the mouth the way the breath goes: it takes light, burns steadily while the breath pours, and dies out when it stops.
+	# One flame, from the mouth the way the breath goes: it takes light, burns steadily while the
+	# breath pours, and dies out when it stops.
 	if not _puffs.is_empty():
 		var flames := PixelFx.square_frames("fire_jet_%d" % _flame_size())
 		var frame := flames.get_frame_texture("default", _flame_frame(flames.get_frame_count("default")))
 		var heading := _direction()
 		draw_set_transform(_mouth, heading.angle(), Vector2(1.0, 1.0 if heading.x >= 0.0 else -1.0))
-		# Its tail is 1 px in from the left of the frame, halfway down. The flame is drawn only as far as the wall it meets, never through it.
+		# Its tail is 1 px in from the left of the frame, halfway down. The flame is drawn only as far as
+		# the wall it meets, never through it.
 		var drawn := minf(float(frame.get_width()), _flame_ends_at + 1.0)
 		if drawn > 0.0:
-			draw_texture_rect_region(frame, Rect2(-1.0, -frame.get_height() * 0.5, drawn, frame.get_height()), Rect2(0.0, 0.0, drawn, frame.get_height()))
+			draw_texture_rect_region(frame,
+				Rect2(-1.0, -frame.get_height() * 0.5, drawn, frame.get_height()),
+				Rect2(0.0, 0.0, drawn, frame.get_height()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _age < LIFE and _caster_alive():
 		Fx.draw_glow(self, _mouth, 12.0, Color(1.0, 0.8, 0.35, 0.8))
@@ -222,7 +245,8 @@ func _flame_size() -> int:
 	return clampi(roundi(reach / FLAME_LENGTH), 3, 6)
 
 
-## Which frame of the flame to show: the first two as it takes light, four that go round while it pours, and the rest as it dies out.
+## Which frame of the flame to show: the first two as it takes light, four that go round while it
+## pours, and the rest as it dies out.
 func _flame_frame(count: int) -> int:
 	if _ended >= 0.0:
 		return mini(6 + int((_age - _ended) * 14.0), count - 1)
@@ -264,7 +288,8 @@ func flame_points() -> PackedVector2Array:
 	return points
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []
 	for point in flame_points():
@@ -272,6 +297,7 @@ func fire_profile() -> Array:
 	return fires
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

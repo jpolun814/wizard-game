@@ -1,14 +1,15 @@
 class_name Hemorrhage
 extends Node2D
 
-## Hemorrhage: a crescent drawn like a cut, over someone. The wound will not close: it bleeds for a while, a little at a time. It cuts whoever is nearest to the
+## Hemorrhage: a crescent drawn like a cut, over someone. The wound will not close: it bleeds for a
+## while, a little at a time. It cuts whoever is nearest to the
 ## stroke, whether friend or foe: no spell has a side.
 
 const SECONDS := 8.0
 const TICK := 1.0
 const HARM := 5
 const REACH := 80.0
-const TREMOR := 9.0  # how far a drained hand wanders from the line it draws, in pixels
+const TREMOR := 9.0  # how far a bleeding hand wanders from the line it draws, in pixels
 
 var target: Node2D  # set by the arena, which finds who was cut
 var _age := 0.0
@@ -21,10 +22,12 @@ func _arena_caster(wizard: Wizard) -> Caster:
 	if wizard.caster != null:
 		return wizard.caster
 	var arena := wizard.get_parent()
-	return arena.caster if arena != null and "caster" in arena and wizard.is_person() else null
+	return (arena.caster if arena != null and "caster" in arena and WizardNet.is_person(wizard)
+			else null)
 
 
-## Whoever is under the cut: anyone whose middle lies inside the shape that was drawn (a little more than the box of it), the one nearest its middle; or,
+## Whoever is under the cut: anyone whose middle lies inside the shape that was drawn (a little more
+## than the box of it), the one nearest its middle; or,
 ## failing that, whoever is closest to its middle, if near enough.
 static func nearest_under(tree: SceneTree, point: Vector2, extent := Vector2.ZERO) -> Node2D:
 	var best: Node2D = null
@@ -60,7 +63,8 @@ func _ready() -> void:
 	_drip.material = null
 	add_child(_drip)
 	Sfx.cue("Hemorrhage", "blood", global_position, -4.0)
-	Fx.pop(get_parent(), global_position, "slash_01", Color("#c4162f"), 90.0, 0.35, 1.3, 0.0, false)  # the cut
+	# the cut
+	Fx.pop(get_parent(), global_position, "slash_01", Color("#c4162f"), 90.0, 0.35, 1.3, 0.0, false)
 	Fx.burst(get_parent(), global_position, Color("#c4162f"), 16, 130.0, 0.5, false)
 
 
@@ -75,7 +79,6 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = SpellTargets.center_of(target) + Vector2(0, 8)
 	if target is Wizard:
-		target.drained_time = 0.3  # drained as it bleeds: slower, and an unsteady hand
 		var hand: Caster = _arena_caster(target)
 		if hand != null:
 			hand.tremor = TREMOR
@@ -86,6 +89,7 @@ func _physics_process(delta: float) -> void:
 		Fx.burst(get_parent(), global_position, Color("#c4162f"), 9, 90.0, 0.5, false)
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

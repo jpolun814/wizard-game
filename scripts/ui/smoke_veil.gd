@@ -1,14 +1,19 @@
 class_name SmokeVeil
 extends CanvasLayer
 
-## What a thick plume of smoke (SmokePlume), or a Smoke Screen, does to a person's own screen: everything a wizard cannot see past the smoke is hidden behind a haze
-## of drifting ash. It is not the plume's smoke: the plume is the dark column itself, with its edge, and this is the haze over the ground the
-## column hides, in a paler, browner smoke that drifts sideways. A wizard sees as far into the plume as sight goes (SmokePlume.DEPTH); the
-## haze begins there. It is only on the screen of the person looking, and goes when the last plume does.
+## What a thick plume of smoke (SmokePlume), or a Smoke Screen, does to a person's own screen:
+## everything a wizard cannot see past the smoke is hidden behind a haze
+## of drifting ash. It is not the plume's smoke: the plume is the dark column itself, with its edge,
+## and this is the haze over the ground the
+## column hides, in a paler, browner smoke that drifts sideways. A wizard sees as far into the plume
+## as sight goes (SmokePlume.DEPTH); the
+## haze begins there. It is only on the screen of the person looking, and goes when the last plume
+## does.
 
 const COLS := 64   # the haze is worked out for this many cells across the screen, and made smooth
 const ROWS := 36
-const EVERY := 4   # and only on every this many frames: it changes slowly, and working it out is the costly part
+# and only on every this many frames: it changes slowly, and working it out is the costly part
+const EVERY := 4
 const FEATHER := 70.0  # how much more smoke than DEPTH it takes for the haze to be complete
 const HAZE := preload("res://art/particles_px/smoke_07.png")
 const SHADER := """
@@ -69,11 +74,14 @@ func _process(delta: float) -> void:
 	var viewer := _viewer(camera)
 	var to_world := get_viewport().get_canvas_transform().affine_inverse()
 	var size := get_viewport().get_visible_rect().size
-	var seen := Rect2(to_world * Vector2.ZERO, Vector2.ZERO).expand(to_world * size)  # what the screen shows of the world
+	# what the screen shows of the world
+	var seen := Rect2(to_world * Vector2.ZERO, Vector2.ZERO).expand(to_world * size)
 	var near := false
 	for plume: Node2D in plumes:
-		# A line from the viewer to a point on the screen stays on the screen, so it can only cross smoke that is on the screen too.
-		near = near or seen.intersects(Rect2(plume.global_position + Vector2(-SmokePlume.WIDTH * 0.5, -SmokePlume.HEIGHT), Vector2(SmokePlume.WIDTH, SmokePlume.HEIGHT)))
+		# A line from the viewer to a point on the screen stays on the screen, so it can only cross smoke
+		# that is on the screen too.
+		near = near or seen.intersects(Rect2(plume.global_position + Vector2(-SmokePlume.WIDTH * 0.5,
+			-SmokePlume.HEIGHT), Vector2(SmokePlume.WIDTH, SmokePlume.HEIGHT)))
 	if not near:  # no smoke on the screen: nothing is hidden
 		if _shown:
 			_image.fill(Color(0.0, 0.0, 0.0))
@@ -96,7 +104,8 @@ func _process(delta: float) -> void:
 	_mask.update(_image)
 
 
-## Where the person looking is: their wizard, or the middle of the screen when they are not in a body.
+## Where the person looking is: their wizard, or the middle of the screen when they are not in a
+## body.
 func _viewer(camera: Camera2D) -> Vector2:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(player):

@@ -212,7 +212,7 @@ func cross_sentinel(crossing: Dictionary) -> bool:
 	var used := cover(crossing["post"], int(crossing.get("posts", 1)) > 1)
 	if used == "":
 		return false
-	bridged[crossing["key"]] = SpellData.SPELLS[used].cover_lasts
+	bridged[crossing["key"]] = SpellData.spells[used].cover_lasts
 	return true
 
 
@@ -220,10 +220,10 @@ func cross_sentinel(crossing: Dictionary) -> bool:
 func cover(post: Node2D, many := false) -> String:
 	var names: Array = _ordered(SpellData.that_cover())
 	if many:  # (a screen over one shooter does nothing against the rest: a shield goes with the wizard)
-		var shields := names.filter(func(n: String) -> bool: return SpellData.SPELLS[n].covers == "shield")
+		var shields := names.filter(func(n: String) -> bool: return SpellData.spells[n].covers == "shield")
 		names = shields + names.filter(func(n: String) -> bool: return not shields.has(n))
 	for spell_name: String in names:
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if not brain.knows(spell_name) or wizard.stamina < spell.cost:
 			continue
 		var around: Vector2 = wizard.center()
@@ -299,14 +299,14 @@ func gate_open(entry: Dictionary) -> bool:
 
 
 func _strike_reach(spell_name: String, otherwise: int) -> int:
-	var spell: Spell = SpellData.SPELLS.get(spell_name)
+	var spell: Spell = SpellData.spells.get(spell_name)
 	return spell.strike_reach if spell != null and spell.strike_reach > 0 else otherwise
 
 
 ## The spell it will clear this kind of gate with: one it knows and can pay for, or "".
 func clearing_spell(kind: String) -> String:
 	for spell_name: String in _ordered(SpellData.that_clear(kind)):
-		if brain.knows(spell_name) and wizard.stamina >= SpellData.SPELLS[spell_name].cost:
+		if brain.knows(spell_name) and wizard.stamina >= SpellData.spells[spell_name].cost:
 			return spell_name
 	return ""
 
@@ -316,7 +316,7 @@ func clear_gate(target: Vector2) -> float:
 	if wizard.pen.active() or brain.react > 0.0:
 		return 0.0
 	var next := clearing_spell(goal_gate["kind"])
-	var back := stand_clear(SpellData.SPELLS[next], target) if next != "" else 0.0
+	var back := stand_clear(SpellData.spells[next], target) if next != "" else 0.0
 	if back != 0.0:
 		return back
 	if brain.cast_cooldown > 0.0:

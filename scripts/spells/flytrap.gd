@@ -1,8 +1,10 @@
 class_name Flytrap
 extends FloraSpell
 
-## Flytrap: a plant grows on the ground where the jaws were drawn and waits, up to a minute. Whoever steps on it is
-## swallowed whole, you included: they vanish into its mouth, cannot move or cast, and are chewed for a few seconds, then spat back out. Anyone who
+## Flytrap: a plant grows on the ground where the jaws were drawn and waits, up to a minute. Whoever
+## steps on it is
+## swallowed whole, you included: they vanish into its mouth, cannot move or cast, and are chewed
+## for a few seconds, then spat back out. Anyone who
 ## jumps passes over. Fire burns it (and whoever is inside falls out).
 
 const WAIT_SECONDS := 60.0
@@ -11,10 +13,15 @@ const HOLD_SECONDS := 3.0
 const BITES := 3
 const BITE_DAMAGE := 8
 const BITE_GAP := 0.9
-const PLANT := preload("res://art/props/flytrap.png")  # eight frames of 128 px: three of the open mouth swaying, three of the lunge that shuts it, two of it spitting
+# eight frames of 128 px: three of the open mouth swaying, three of the lunge that shuts it, two of
+# it spitting
+const PLANT := preload("res://art/props/flytrap.png")
 const FRAME := 128
-const LURKING := 0.3  # how much of its height shows while it lies in wait: it crouches in the ground, with only a hint of it above
-const LURKING_TINT := Color(0.5, 0.58, 0.46, 0.7)  # and takes on the color of the ground and leaves round it: a careful eye finds it
+# how much of its height shows while it lies in wait: it crouches in the ground, with only a hint of
+# it above
+const LURKING := 0.3
+# and takes on the color of the ground and leaves round it: a careful eye finds it
+const LURKING_TINT := Color(0.5, 0.58, 0.46, 0.7)
 const SOIL := 102.0  # the row of a frame the plant's foot stands on
 
 var _state := "growing"  # growing, waiting, holding
@@ -39,7 +46,9 @@ func _ready() -> void:
 	_picture = AnimatedSprite2D.new()
 	_picture.sprite_frames = _frames()
 	_picture.offset = Vector2(0, FRAME * 0.5 - SOIL)
-	_picture.flip_h = int(global_position.x / 32.0) % 2 == 0  # the art faces left; which way each plant faces comes from where it stands, so it is the same on every machine
+	# the art faces left; which way each plant faces comes from where it stands, so it is the same on
+	# every machine
+	_picture.flip_h = int(global_position.x / 32.0) % 2 == 0
 	_facing = 1.0 if _picture.flip_h else -1.0
 	_picture.z_index = 1
 	_picture.material = ShaderMaterial.new()
@@ -52,10 +61,12 @@ func _ready() -> void:
 	add_child(_picture)
 	_sunk = SOIL
 	_sink(SOIL)
-	create_tween().tween_method(_sink, SOIL, SOIL * (1.0 - LURKING), 0.5).set_ease(Tween.EASE_OUT)  # it settles into the ground with only its tips showing
+	# it settles into the ground with only its tips showing
+	create_tween().tween_method(_sink, SOIL, SOIL * (1.0 - LURKING), 0.5).set_ease(Tween.EASE_OUT)
 
 
-## Puts the plant down into the soil by so many rows of its picture: the ground cuts off what is below it.
+## Puts the plant down into the soil by so many rows of its picture: the ground cuts off what is
+## below it.
 func _sink(rows: float) -> void:
 	_sunk = rows
 	_picture.offset = Vector2(0, FRAME * 0.5 - SOIL + rows)
@@ -92,16 +103,19 @@ func _physics_process(delta: float) -> void:
 func _prey() -> Node2D:
 	for body in SpellTargets.all(get_tree()):
 		var feet: Vector2 = body.global_position
-		if absf(feet.x - global_position.x) <= REACH and feet.y >= global_position.y - 20.0 and feet.y <= global_position.y + 12.0:
+		if (absf(feet.x - global_position.x) <= REACH and feet.y >= global_position.y - 20.0
+				and feet.y <= global_position.y + 12.0):
 			return body
 	return null
 
 
-## The plant's frames, cut from the strip: the mouth open and swaying while it waits, and the lunge that shuts it, which stays shut.
+## The plant's frames, cut from the strip: the mouth open and swaying while it waits, and the lunge
+## that shuts it, which stays shut.
 func _frames() -> SpriteFrames:
 	var out := SpriteFrames.new()
 	out.remove_animation("default")
-	for part: Array in [["waiting", 0, 3, true, 5.0], ["snap", 3, 3, false, 14.0], ["spit", 6, 2, false, 7.0]]:
+	for part: Array in [["waiting", 0, 3, true, 5.0], ["snap", 3, 3, false, 14.0],
+		["spit", 6, 2, false, 7.0]]:
 		out.add_animation(part[0])
 		out.set_animation_loop(part[0], part[3])
 		out.set_animation_speed(part[0], part[4])
@@ -123,7 +137,8 @@ func _snap(prey: Node2D) -> void:
 		prey.apply_root(HOLD_SECONDS)
 	else:
 		prey.apply_debuff("root", HOLD_SECONDS)
-		prey.daze_time = maxf(prey.daze_time, HOLD_SECONDS)  # inside, no spell and no chant (set directly: no "Dazed" word over a wizard who is not there)
+		# inside, no spell and no chant (set directly: no "Dazed" word over a wizard who is not there)
+		prey.daze_time = maxf(prey.daze_time, HOLD_SECONDS)
 	prey.visible = false  # swallowed: it is inside the mouth
 	_picture.speed_scale = 1.0
 	_picture.play("snap")  # the jaws shut
@@ -145,7 +160,8 @@ func _bite() -> void:
 	chomp.tween_property(_picture, "scale", Vector2.ONE, 0.25)
 
 
-## It has had its fill: the mouth bursts open and spits whoever is inside out in front of it, and then it withers.
+## It has had its fill: the mouth bursts open and spits whoever is inside out in front of it, and
+## then it withers.
 func _release() -> void:
 	_spit_out()
 	_state = "spitting"
@@ -163,20 +179,25 @@ func _spit_out() -> void:
 		_victim.visible = true
 		_victim.global_position = global_position + Vector2(_facing * 36.0, -14.0)
 		_victim.velocity = Vector2(_facing * 280.0, -240.0)
-		Fx.burst(get_parent(), global_position + Vector2(_facing * 24.0, -26.0), Color("#7aa860"), 10, 120.0, 0.5)  # slime
+		# slime
+		Fx.burst(get_parent(), global_position + Vector2(_facing * 24.0, -26.0), Color("#7aa860"), 10,
+			120.0, 0.5)
 	_victim = null
 
 
-## Whoever is inside must never be left hidden: if the plant is burned or the match ends, they are put back.
+## Whoever is inside must never be left hidden: if the plant is burned or the match ends, they are
+## put back.
 func _exit_tree() -> void:
 	if is_instance_valid(_victim):
 		_victim.visible = true
 
 
 func danger_at(point: Vector2) -> bool:
-	return _state == "waiting" and absf(point.x - global_position.x) < REACH + 12.0 and absf(point.y - global_position.y) < 30.0
+	return (_state == "waiting" and absf(point.x - global_position.x) < REACH + 12.0
+			and absf(point.y - global_position.y) < 30.0)
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

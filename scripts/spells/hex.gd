@@ -1,17 +1,21 @@
 class_name Hex
 extends Node2D
 
-## Hex: a pentagram drawn over someone. They are cursed for a while, and take half again as much damage from everything.
+## Hex: a pentagram drawn over someone. They are cursed for a while, and take half again as much
+## damage from everything.
 ## It marks whoever is under the star, friend or foe: no spell has a side.
 
 const SECONDS := 30.0
 const BONUS := 1.5
 const REACH := 70.0  # how close to the star's middle someone must be to be marked
 
-const MARK := preload("res://art/fx/hex_mark.png")  # a pentagram in pixels, made for the game (tools/make_marks.py)
+# a pentagram in pixels, made for the game (tools/make_marks.py)
+const MARK := preload("res://art/fx/hex_mark.png")
 
 var target: Node2D  # set by the arena, which finds who is under the star
-var caster: Wizard  # who cast it: only the caster sees the curse on the hexed, and only the caster's blows are hexed (owner, 2026-12-04)
+# who cast it: only the caster sees the curse on the hexed, and only the caster's blows are hexed
+# (owner, 2026-12-04)
+var caster: Wizard
 var _age := 0.0
 
 
@@ -39,8 +43,10 @@ func left() -> float:
 	return maxf(SECONDS - _age, 0.0)
 
 
-## The damage factor a blow by `by` gets on `body`: BONUS only when the blow comes from the one who cast the hex on it. The striker is
-## whoever owns the blow (MatchStats.owner_of: a wizard, a spell's caster, a skeleton's master), so a blow with no owner gets none.
+## The damage factor a blow by `by` gets on `body`: BONUS only when the blow comes from the one who
+## cast the hex on it. The striker is
+## whoever owns the blow (MatchStats.owner_of: a wizard, a spell's caster, a skeleton's master), so
+## a blow with no owner gets none.
 static func multiplier(tree: SceneTree, body: Node, by: Node) -> float:
 	var striker := MatchStats.owner_of(by)
 	if striker == null:
@@ -63,7 +69,8 @@ func _ready() -> void:
 	var mark := Sprite2D.new()
 	mark.texture = MARK
 	mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mark.visible = not target is Wizard  # a wizard's status bubble already says they are hexed; a creature has none, so it keeps the star
+	# a wizard's status bubble already says they are hexed; a creature has none, so it keeps the star
+	mark.visible = not target is Wizard
 	add_child(mark)
 	Sfx.cue("Hex", "dark_whoosh", global_position, -6.0)
 	Fx.burst(get_parent(), global_position, Color("#a070e0"), 12, 100.0, 0.5, true)
@@ -71,7 +78,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if not is_instance_valid(target) or _age >= SECONDS or (target is Mob and target.is_dead()) or (target is Wizard and target.dead) or not is_instance_valid(caster) or caster.dead:
+	if (not is_instance_valid(target) or _age >= SECONDS or (target is Mob and target.is_dead())
+			or (target is Wizard and target.dead) or not is_instance_valid(caster) or caster.dead):
 		queue_free()
 		return
 	# The mark floats above the head, bobbing, and blinks out over its last moments.

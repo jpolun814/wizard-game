@@ -35,7 +35,7 @@ func look(to_player: Vector2, sees: bool, fighting: bool) -> Dictionary:
 	return {
 		"sees": sees, "fighting": fighting, "gap": gap, "low": low,
 		"deficit": Wizard.MAX_STAMINA - wizard.max_stamina,
-		"worn": wizard.max_stamina < Wizard.MAX_STAMINA * WasWizardBrain.MEND_BELOW and not wizard.shifted() and wizard.is_on_floor() and wizard.mending.kind == "",
+		"worn": wizard.max_stamina < Wizard.MAX_STAMINA * WasWizardBrain.MEND_BELOW and not WizardShow.shifted(wizard) and wizard.is_on_floor() and wizard.mending.kind == "",
 		"incoming": maxf(brain.pressure, 0.3) * WasSpellFacts.TYPICAL_BLOW / WasSpellFacts.BLOW_GAP + wizard.mending.recent_loss() / 10.0,  # points a second coming at it, from what has lately
 		"hurting": fighting and (brain.pressure > 0.5 or wizard.mending.recent_loss() > 5.0),
 		"dark": brain.in_dark(),
@@ -69,7 +69,7 @@ func still_stands(spell: Spell) -> bool:
 
 ## What one cast is worth, in points. `known` is every such spell it holds.
 func worth(spell_name: String, now: Dictionary) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	if still_stands(spell):
 		return 0.0
 	var helps := spell.helps
@@ -89,7 +89,7 @@ func worth(spell_name: String, now: Dictionary) -> float:
 			total += AMBUSH_WORTH
 		if now["fighting"] and now["low"] and now["gap"] > 140.0:
 			total += float(now["incoming"]) * HORIZON
-	if helps.has("claws") and now["fighting"] and now["sees"] and now["gap"] < 260.0 and wizard.max_stamina > 90.0 and not wizard.shifted():
+	if helps.has("claws") and now["fighting"] and now["sees"] and now["gap"] < 260.0 and wizard.max_stamina > 90.0 and not WizardShow.shifted(wizard):
 		total += float(helps["claws"]) * CLAW_BLOWS / (1.0 + brain.pressure) + WasSpellFacts.TYPICAL_BLOW  # (one blow ends the shape, so under fire few swipes land; that blow does not hurt them)
 	if helps.has("slows_near") and now["sees"] and now["gap"] < 260.0 and wizard.max_stamina > 60.0:
 		total += float(now["incoming"]) * HORIZON * spell.absorbs
@@ -159,7 +159,7 @@ func _lure(spell: Spell, now: Dictionary) -> float:
 	var heaviest := 0.0  # the heaviest blow they have been seen to have
 	for seen: String in SpellData.that_strike():
 		if brain.profile.shown(brain.opponent, seen):
-			heaviest = maxf(heaviest, float(SpellData.SPELLS[seen].strikes.get("harm", 0.0)))
+			heaviest = maxf(heaviest, float(SpellData.spells[seen].strikes.get("harm", 0.0)))
 	if brain.pressure <= 0.3 or (brain.pressure <= 1.2 and heaviest < HEAVY):
 		return 0.0
 	return (float(now["incoming"]) * minf(spell.lasts, HORIZON) + heaviest) * spell.absorbs
@@ -171,7 +171,7 @@ func _shield(spell: Spell, now: Dictionary) -> float:
 		if wizard.veil > 0 or (spell.pays_max() and brain.caution() > 0.0 and not WasBrainProfile.off("veil")):
 			return 0.0  # one is enough, and what is paid in blood is not paid when wounded
 		var saved := float(spell.blows) * WasSpellFacts.TYPICAL_BLOW * spell.absorbs * clampf(brain.pressure, 0.0, 1.5)
-		var small: Array = SpellData.that_strike().filter(func(n: String) -> bool: return SpellData.SPELLS[n].pellets > 1 or SpellData.SPELLS[n].strikes.has("every"))
+		var small: Array = SpellData.that_strike().filter(func(n: String) -> bool: return SpellData.spells[n].pellets > 1 or SpellData.spells[n].strikes.has("every"))
 		if not WasBrainProfile.off("veil") and brain.profile.shown_any(brain.opponent, small):
 			saved *= SMALL_BLOWS  # many small blows strip it at once
 		return saved
@@ -202,7 +202,7 @@ func weigh(names: Array, to_player: Vector2, sees: bool, fighting: bool) -> Dict
 		var value := worth(spell_name, now)
 		if value <= 0.0:
 			continue
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if value <= brain.price.of(spell):
 			continue
 		var price := maxf(spell.cost, 1.0) * (2.5 if spell.pays_max() else 1.0)

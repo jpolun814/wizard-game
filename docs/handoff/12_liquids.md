@@ -25,7 +25,7 @@ rectangle both follow the grid.
 
 ## Rules to keep it quick
 
-- A grid is made only when the pool first comes into view, and a few rows a frame (`Pond.begin_grid`). `ensure_grid()` makes it at once and is
+- A grid is made only when the pool first comes into view, and a few rows a frame (`Pond._begin_grid`). `ensure_grid()` makes it at once and is
   for tests and for a dig. Nothing is simulated for a pool nobody has seen.
 - Water is stepped twice at 30 Hz, lava once at 10 Hz, at most once a frame whatever the frame took. A settled pool costs nothing but its drawing,
   which reuses the columns it worked out until the liquid changes.
@@ -48,7 +48,7 @@ rectangle both follow the grid.
 ## Water that spells make
 
 Water from a spell is real liquid, and is not made from nothing more than once:
-- `LiquidGrid.add` and `take`, `Pond.pour`, `Pond.draw_off`, `Pond.water_near` and `Pond.spill` (which joins the pool at a point, or makes a `loose`
+- `LiquidGrid.add` and `take`, `Pond.pour`, `PondQueries.draw_off`, `PondQueries.water_near` and `PondQueries.spill` (which joins the pool at a point, or makes a `loose`
   puddle that starts empty and runs over the ground).
 - Geyser lifts `LIFT` of the water at its foot at each burst and lets it fall back as the column sinks. On dry ground the first burst brings up
   `SPRING` from below, once; after that it only moves that water about.

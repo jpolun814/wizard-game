@@ -1,0 +1,7 @@
+# Engine messages the suite does not count as failures. One per line: `text that appears in the line | the reason it is harmless`.
+# A line with no reason after the `|` stops the runner. Add a line only for noise the game cannot avoid (a shutdown message), never for an error
+# a script causes. Tell the owner about every line you add.
+# (Empty to begin with: nothing is known to be harmless yet.)
+resources still in use at exit | Godot prints this when a process quits while scenes and textures a test loaded are still held; it is shutdown noise, not a script's doing (added 2026-12-06; the owner is told)
+ConfigFile parse error at user://saved_data_settings_damaged.cfg | the settings test writes a damaged settings file on purpose to check the game shrugs it off; the engine reports the damage, the game does not crash (owner told 2026-12-06)
+Parse JSON failed | the library test writes a damaged compendium file on purpose to check the game shrugs it off; the engine reports the damage, the game does not crash (owner told 2026-12-06)

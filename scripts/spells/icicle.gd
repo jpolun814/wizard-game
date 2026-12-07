@@ -1,10 +1,14 @@
 class_name Icicle
 extends SpellEffect
 
-## Ice that hangs from a ceiling as a point-down triangle, its base hidden inside the ceiling. It hurts whatever
-## touches it. Fire melts it a slice at a time from the top while the base stays put, until it is gone: a fireball or a
-## ball of lava that strikes it takes a slice off at once, and a steady fire touching any part of it (a firewall,
-## burning ground, fire breath) takes slices off as long as it burns there. Otherwise it hangs there.
+## Ice that hangs from a ceiling as a point-down triangle, its base hidden inside the ceiling. It
+## hurts whatever
+## touches it. Fire melts it a slice at a time from the top while the base stays put, until it is
+## gone: a fireball or a
+## ball of lava that strikes it takes a slice off at once, and a steady fire touching any part of it
+## (a firewall,
+## burning ground, fire breath) takes slices off as long as it burns there. Otherwise it hangs
+## there.
 
 const TICK := 0.5
 const DAMAGE := 6
@@ -13,10 +17,13 @@ const MELT_STEP := 0.25  # it melts in slices of this share of its height
 const MELT_REACH := 20.0  # fire this close to the ice melts it
 const ICE := preload("res://art/props/ice_fill.png")  # the ice the picture is shaded from
 
-var polygon := PackedVector2Array()  # the triangle, relative to the middle of its base, which is at the ceiling; set by the arena before setup
+# the triangle, relative to the middle of its base, which is at the ceiling; set by the arena before
+# setup
+var polygon := PackedVector2Array()
 var _picture: ImageTexture
 var _melted := 0.0  # heat taken in from steady fire toward the next slice
-var _struck := {}  # shots that have already melted a slice; shrinking the ice makes a shot inside it touch it again
+# shots that have already melted a slice; shrinking the ice makes a shot inside it touch it again
+var _struck := {}
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
@@ -24,7 +31,8 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	add_to_group("lasting")
 	add_to_group("danger")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_picture = RockArt.spike(ICE, absf(polygon[1].x - polygon[0].x), polygon[2].y, false, true, int(origin.x))
+	_picture = RockArt.spike(ICE, absf(polygon[1].x - polygon[0].x), polygon[2].y, false, true,
+		int(origin.x))
 	z_index = -1  # behind the ceiling, which hides its base
 	var shape := ConvexPolygonShape2D.new()
 	shape.points = polygon
@@ -47,16 +55,19 @@ func _act(delta: float) -> void:
 		_damage_overlapping(DAMAGE)
 
 
-## A flame thrown at the ice (a fireball, a ball of lava, any shot of fire) that strikes it melts a slice off it.
+## A flame thrown at the ice (a fireball, a ball of lava, any shot of fire) that strikes it melts a
+## slice off it.
 func _on_shot(area: Area2D) -> void:
 	if _struck.has(area.get_instance_id()):
 		return
-	if area.is_in_group("fires") and area.is_in_group("shots"):  # a flame thrown at it, of whatever kind
+	# a flame thrown at it, of whatever kind
+	if area.is_in_group("fires") and area.is_in_group("shots"):
 		_struck[area.get_instance_id()] = true
 		_melt_slice()
 
 
-## The top slice melts away: it shrinks toward its base, which is at the origin, until nothing is left.
+## The top slice melts away: it shrinks toward its base, which is at the origin, until nothing is
+## left.
 func _melt_slice() -> void:
 	scale.y = maxf(scale.y - MELT_STEP, 0.0)
 	if scale.y <= 0.05:
@@ -66,13 +77,17 @@ func _melt_slice() -> void:
 ## The box round the ice that is left, in the world.
 func _ice_box() -> Rect2:
 	var box := GestureTemplates.bounds(polygon)
-	return Rect2(global_position + box.position * Vector2(1.0, scale.y), box.size * Vector2(1.0, scale.y))
+	return Rect2(global_position + box.position * Vector2(1.0, scale.y),
+		box.size * Vector2(1.0, scale.y))
 
 
-## An icicle: a bulb at the ceiling tapering to a point, with a bright streak down it (see RockArt.spike).
+## An icicle: a bulb at the ceiling tapering to a point, with a bright streak down it (see
+## RockArt.spike).
 func _draw() -> void:
-	draw_texture_rect(_picture, RockArt.spike_rect(_picture, false, polygon[2].y), false, Color(1, 1, 1, _fade()))
+	draw_texture_rect(_picture, RockArt.spike_rect(_picture, false, polygon[2].y), false,
+		Color(1, 1, 1, _fade()))
 
 
 func danger_at(point: Vector2) -> bool:
-	return Geometry2D.is_point_in_polygon(point - global_position, polygon) or (point - global_position).length() < 24.0
+	return Geometry2D.is_point_in_polygon(point - global_position,
+		polygon) or (point - global_position).length() < 24.0

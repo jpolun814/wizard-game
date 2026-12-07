@@ -1,12 +1,15 @@
 class_name CutScene
 extends Node2D
-## What the scene before a match and the scene after one have in common: a clock with cues that go off at their times, a camera that cuts from shot to
+## What the scene before a match and the scene after one have in common: a clock with cues that go
+## off at their times, a camera that cuts from shot to
 ## shot, a fade to black, the "press any key" hint, and leaving when it is over or a key is pressed.
 
 signal finished  # the scene is over, and the next one is about to load
 
 var next_scene := ""
-var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)  # where it goes when it is over; empty to stay on (a test does that)
+# what shows the scene, and carries a match from scene to scene (see MatchHost) # where it goes when
+# it is over; empty to stay on (a test does that)
+var host: MatchHost
 var _t := 0.0
 var _cues: Array = []  # [seconds, Callable], in order
 var _leaving := false
@@ -28,13 +31,15 @@ func _run_cues(delta: float) -> void:
 		_cues.pop_front()[1].call()
 
 
-## In a game with others a cutscene cannot be skipped (owner, 2026-11-22): one person would get started before the rest.
+## In a game with others a cutscene cannot be skipped (owner, 2026-11-22): one person would get
+## started before the rest.
 func _unskippable() -> bool:
 	return Net.online()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _leaving or _unskippable() or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed() or event.is_echo():
+	if (_leaving or _unskippable() or not (event is InputEventKey or event is InputEventMouseButton)
+			or not event.is_pressed() or event.is_echo()):
 		return
 	get_viewport().set_input_as_handled()
 	_cues.clear()
@@ -47,7 +52,9 @@ func _shot(at: Vector2, zoom: float, seconds: float) -> void:
 	_following = null
 	if _shot_tween != null:
 		_shot_tween.kill()
-	_shot_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_shot_tween = (
+		create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	)
 	_shot_tween.tween_property(_camera, "position", at, seconds)
 	_shot_tween.tween_property(_camera, "zoom", Vector2(zoom, zoom), seconds)
 

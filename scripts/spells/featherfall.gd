@@ -1,15 +1,17 @@
 class_name Featherfall
 extends RefCounted
 
-## Featherfall: the caster falls as slowly as a feather for a while. This holds what the cast does (see Wizard.feather_time for the fall itself).
-
-static var SECONDS := Motion.number("Featherfall", "state", "for")
-
+## Featherfall: the caster falls as slowly as a feather for a while. This holds what the cast does
+## (see Wizard.feather_time for the fall itself).
 
 const FEATHERS := preload("res://art/fx/feathers.png")
 
 
-## The feathers that float about a wizard while the spell lasts: pale slivers that sway and sink slowly, in a ring round the wizard's middle. The wizard turns it on and off.
+static var seconds := Motion.number("Featherfall", "state", "for")
+
+
+## The feathers that float about a wizard while the spell lasts: pale slivers that sway and sink
+## slowly, in a ring round the wizard's middle. The wizard turns it on and off.
 static func drift() -> CPUParticles2D:
 	var feathers := CPUParticles2D.new()
 	feathers.amount = 14
@@ -28,7 +30,9 @@ static func drift() -> CPUParticles2D:
 	feathers.angular_velocity_max = 80.0
 	feathers.tangential_accel_min = -30.0
 	feathers.tangential_accel_max = 30.0
-	feathers.texture = FEATHERS  # real pixel art: a feather in three poses (tools/wizard_parts/feathers.py), turned through as it drifts
+	# real pixel art: a feather in three poses (tools/wizard_parts/feathers.py), turned through as it
+	# drifts
+	feathers.texture = FEATHERS
 	feathers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var sheet := CanvasItemMaterial.new()
 	sheet.particles_animation = true
@@ -47,6 +51,7 @@ static func drift() -> CPUParticles2D:
 
 
 static func cast(caster: Wizard) -> void:
-	caster.feather_time = SECONDS
-	Fx.burst(caster.get_parent(), caster.center(), Color(0.92, 0.95, 1.0), 10, 60.0, 0.9, false, "star_04")
+	caster.feather_time = seconds
+	Fx.burst(caster.get_parent(), caster.center(), Color(0.92, 0.95, 1.0), 10, 60.0, 0.9, false,
+		"star_04")
 	Sfx.cue("Featherfall", "whoosh", caster.center(), -8.0)

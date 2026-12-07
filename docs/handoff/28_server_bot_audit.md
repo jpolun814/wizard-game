@@ -60,7 +60,7 @@ Line numbers are as read at the time of writing. The other session is editing `s
 | R22 | brain_picture.gd:68-78 | a seen rival's status times (`slow_time`, `wet_time`...); exact seconds show on hover (status_bubbles.gd:233-235) | limited | Eyes |
 | R23 | brain_picture.gd:128-141 | rivals to weigh: known, seen flag from sight and line test | limited | Eyes |
 | R24 | brain_picture.gd:153 | a creature's exact `hp` (no hit points show on screen) | UNLIMITED | none |
-| R25 | brain_picture.gd:149-153 | a creature kind's damage, speed, shot table (`Mob.KINDS`) | UNSURE | none |
+| R25 | brain_picture.gd:149-153 | a creature kind's damage, speed, shot table (`Mob.kinds`) | UNSURE | none |
 | R26 | brain_picture.gd:146-188 | creatures, shots, fires, rocks: all gated by `sees_node` and `taken_in` | limited | Eyes |
 | R27 | brain_picture.gd:189-200 | a rival's stroke: points so far, colour, number, drawn share (only if seen) | limited | Eyes |
 | R28 | brain_picture.gd:201 | a rival's stroke: `pen.time_left()` (how long until it is drawn) | UNLIMITED | none |
@@ -128,8 +128,8 @@ Line numbers are as read at the time of writing. The other session is editing `s
 | R90 | sky_places.gd:47-49 | thunderclouds via `known()`; live `region()` | UNSURE | via R34 |
 | R91 | sky_goals.gd:27-28 | pages via `known()`; `gives` live | UNLIMITED | none |
 | R92 | wizard_brain.gd:341-355 | `predict`: a rival's live `velocity`, `stands()`, `gravity`, also when the rival is remembered | UNLIMITED | none |
-| R93 | wizard_brain.gd:329-333 | `ground_under`: ray at a predicted point, which may be off screen | UNSURE | ray |
-| R94 | wizard_brain.gd:412-418 | `in_dark`: whole-world darkness flag, not its screen | UNSURE | none |
+| R93 | brain_hand.gd (`ground_under`, moved from wizard_brain.gd) | `ground_under`: ray at a predicted point, which may be off screen | UNSURE | ray |
+| R94 | brain_picture.gd (`in_dark`, moved from wizard_brain.gd) | `in_dark`: whole-world darkness flag, not its screen | UNSURE | none |
 | R95 | wizard_brain.gd:305-310 | `the_world()`: the world by group name | limited | tree coupling |
 | R96 | wizard_brain.gd:78-79 | Dice seed (`Dice.of`) and the owner's skill setting | limited | Dice |
 | R97 | drag_reads.gd:82-113 | read cache: `static var` shared by every wizard, written to `user://` | UNSURE | static cache |
@@ -176,9 +176,9 @@ Fixes follow the project's rules: no new hand-set weight, wait, threshold or vet
 | R68 | brain_self.gd:154 | `HealingSpring.of` may search the whole tree. | Check the function. If it searches the tree, use springs on screen or in memory. |
 | R77, R90 | brain_gates.gd:352; sky_places.gd:47-49 | Gate nodes and clouds read live. | Use the state stored at the last sight. |
 | R84 | move_do.gd:224-228, 293, 818; move_plan.gd:660-661, 1035-1036 | Silence rings from `known()`, read live, so a ring off screen (or gone) refuses a cast and changes the retry count. | Keep each ring's last-seen state in the notice, as `Remembered` does for perils, and read live only when on screen. |
-| R94 | wizard_brain.gd:412-418 | `in_dark`: the whole world's darkness, not the screen's. | Use the light on its own screen (`Eyes.light_level()`), which is what a person sees. |
+| R94 | brain_picture.gd (`in_dark`, moved from wizard_brain.gd) | `in_dark`: the whole world's darkness, not the screen's. | Use the light on its own screen (`Eyes.light_level()`), which is what a person sees. |
 | R97 | drag_reads.gd:82-113 | A read cache shared by every wizard and written to `user://`. | Deterministic, so it is safe. Make it per match on a server. See C8. |
-| R25 | brain_picture.gd:149-153 | A creature kind's damage, speed and shot range from `Mob.KINDS`, before it has hit anyone. | Owner's decision: a person learns these by play. Until decided, read them only after the brain has seen the creature strike. |
+| R25 | brain_picture.gd:149-153 | A creature kind's damage, speed and shot range from `Mob.kinds`, before it has hit anyone. | Owner's decision: a person learns these by play. Until decided, read them only after the brain has seen the creature strike. |
 | R85-R88 | move_do.gd, move_plan.gd, move_map.gd, move_body.gd, room_scan.gd | Plan over the world's current map (R101), and the lab's whole-room scan (R88). | Fixed by R101 and by scanning the lab room only through what is seen. |
 | R101 | world.gd:501-531; world_nav.gd:80-89 | The planner's map is the world as it is now: gates and dug ground, and the true solid tiles. | Build the planner's map from tiles the wizard has seen, as `MoveMap.supposing` already does for jumps into the unknown, with unseen tiles supposed rather than copied. Gates and dug ground: use the state last seen. Build `MoveMap.edges` from that map. This changes plans: run `python tools/ai_trial.py` before and after (header in 25), and read 23 section 27a first. |
 | R102 | sky_goals.gd:19; brain_travel.gd:96, 114-118, 393 | A remembered page's live position is the target. | Store the position at last sight. Read it live only when `on_screen`. |
@@ -270,7 +270,7 @@ Class key: **THROUGH** = a person could do the same with keys, mouse, typing or 
 
 - **C9. Files.** `res://data/ai/*.json` and `res://data/drag_reads.bin` must be in the server's export. `user://drag_reads_asked.bin` is per machine.
 
-- **C10. Network calls from the brain's path.** `Net.send` from `interrupt_cast` (wizard.gd:1380), `said_by` (rituals.gd:78), and the arena's `read_page` (arena.gd:153-157). On a dedicated server `Net.is_host()` is true, so these send to clients directly. This works.
+- **C10. Network calls from the brain's path.** `Net.send` from `_interrupt_cast` (wizard.gd:1380), `said_by` (rituals.gd:78), and the arena's `read_page` (arena.gd:153-157). On a dedicated server `Net.is_host()` is true, so these send to clients directly. This works.
 
 **Do two brains on a server see the same world as one machine would?** No. C6 (order), R1 and C2 (view clamp, if the camera is missing), and the live reads in section A2 each break it.
 

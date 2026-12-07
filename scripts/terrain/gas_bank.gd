@@ -1,8 +1,10 @@
 class_name GasBank
 extends Area2D
 
-## A bank of poison gas lying in a passage from the floor to the roof. Whoever is in it is poisoned every moment, and a
-## Barrier keeps it off, as does holding your breath (the Blessing of the Deep Breath). Wind thins it away (a Gust, a Tornado), and fire burns it off.
+## A bank of poison gas lying in a passage from the floor to the roof. Whoever is in it is poisoned
+## every moment, and a
+## Barrier keeps it off, as does holding your breath (the Blessing of the Deep Breath). Wind thins
+## it away (a Gust, a Tornado), and fire burns it off.
 
 const TICK := 0.25
 const DAMAGE := 15
@@ -11,7 +13,8 @@ const FADE := 0.8
 var column := 0                    # the first column it fills
 var floors := PackedInt32Array()  # the floor of each column, in rows
 var tops := PackedInt32Array()    # and the roof over it
-var box := Rect2()                # the space it fills, in the world: all of it, which on a slope is more than it fills
+# the space it fills, in the world: all of it, which on a slope is more than it fills
+var box := Rect2()
 var _points := PackedVector2Array()
 var _tick := 0.0
 var _thinning := -1.0
@@ -31,14 +34,17 @@ func _ready() -> void:
 	box = Rect2(column * t, low * t, floors.size() * t, (high - low) * t)
 	global_position = box.get_center()  # where the wind looks for it
 	for k in floors.size():
-		var shape := CollisionShape2D.new()  # a shape for each column, so the gas lies as the passage does on a slope
+		# a shape for each column, so the gas lies as the passage does on a slope
+		var shape := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
 		rect.size = Vector2(t, (floors[k] - tops[k]) * t)
 		shape.shape = rect
-		shape.position = Vector2((column + k + 0.5) * t, (floors[k] + tops[k]) * 0.5 * t) - global_position
+		shape.position = Vector2((column + k + 0.5) * t,
+			(floors[k] + tops[k]) * 0.5 * t) - global_position
 		add_child(shape)
 		for j in 3:
-			_points.append(Vector2((column + k + 0.5) * t + (j - 1) * 10.0, lerpf(tops[k], floors[k], (j + 0.5) / 3.0) * t))
+			_points.append(Vector2((column + k + 0.5) * t + (j - 1) * 10.0,
+				lerpf(tops[k], floors[k], (j + 0.5) / 3.0) * t))
 	_emitter = CPUParticles2D.new()
 	_emitter.emission_shape = CPUParticles2D.EMISSION_SHAPE_POINTS
 	var local := PackedVector2Array()
@@ -125,7 +131,8 @@ func dissipate() -> void:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": DAMAGE / TICK, "pace": 1.0, "kind": peril_kind()} if peril_box().has_point(point) else {}
+	return {"harm": DAMAGE / TICK, "pace": 1.0,
+		"kind": peril_kind()} if peril_box().has_point(point) else {}
 
 
 func peril_kind() -> String:
@@ -139,7 +146,8 @@ func peril_box() -> Rect2:
 	for k in floors.size():
 		low = maxi(low, floors[k])
 		high = mini(high, tops[k])
-	return Rect2(column * t, high * t, floors.size() * t, (low - high) * t) if not floors.is_empty() else Rect2()
+	return Rect2(column * t, high * t, floors.size() * t,
+		(low - high) * t) if not floors.is_empty() else Rect2()
 
 
 ## Seconds it takes to go, once what undoes it has got to it.

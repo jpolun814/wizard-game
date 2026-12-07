@@ -1,33 +1,41 @@
 class_name MatchEnd
 extends RefCounted
 
-## How a match ends for the person at this machine: falling out of it (and watching the others), winning it, the stats that come up, and the epilogue or
+## How a match ends for the person at this machine: falling out of it (and watching the others),
+## winning it, the stats that come up, and the epilogue or
 ## the way back to the waiting room.
 
-const EPILOGUE_AFTER := 4.0  # seconds after a match is won, in a game on this machine alone, before the winner is shown putting the book back (when the person won, after they have put their stats away)
+# seconds after a match is won, in a game on this machine alone, before the winner is shown putting
+# the book back (when the person won, after they have put their stats away)
+const EPILOGUE_AFTER := 4.0
 const STATS_AFTER := 3.0  # seconds after the person wins before their stats come up on their own
-const BACK_TO_ROOM := 10.0  # seconds after a network match is won before everyone is back in the waiting room
+# seconds after a network match is won before everyone is back in the waiting room
+const BACK_TO_ROOM := 10.0
 
-var _since_count := 0.0
 var won := false
 var win_stats_due := false  # the person has won and their stats have not come up yet
-var _watched := 0  # while out of the match: which of the other wizards the camera follows
 var spectating := false
 var stats: StatsScreen  # what is shown when the person falls
 
 var world: World
 
 
+var _since_count := 0.0
+var _watched := 0  # while out of the match: which of the other wizards the camera follows
 func _init(owner: World) -> void:
 	world = owner
 
 
-## Out of the match: while other wizards still live the match goes on, and the camera follows one of them. Otherwise the run is over.
+## Out of the match: while other wizards still live the match goes on, and the camera follows one of
+## them. Otherwise the run is over.
 func on_player_died() -> void:
 	if Net.dedicated:
-		return  # nobody is here to watch the others, or to see the stats: the match goes on for the people on other machines
+		# nobody is here to watch the others, or to see the stats: the match goes on for the people on
+		# other machines
+		return
 	PerfRecorder.finish(world)
-	MatchRecorder.finish(world)  # (in a network match the person's play is sent to the machine that keeps the game)
+	# (in a network match the person's play is sent to the machine that keeps the game)
+	MatchRecorder.finish(world)
 	_record_match(world.living().size() + 1)
 	_show_stats()
 	if world.living().is_empty():
@@ -54,7 +62,8 @@ func _record_match(place: int) -> void:
 	Library.flush()
 
 
-## The story of the match so far, over the screen: where the person came, and charts of what they did.
+## The story of the match so far, over the screen: where the person came, and charts of what they
+## did.
 func _show_stats() -> void:
 	if is_instance_valid(stats):
 		return
@@ -67,7 +76,8 @@ func _show_stats() -> void:
 	stats.show_stats(world.living().size() + 1, world.rivals.size() + 1, not world.living().is_empty())
 
 
-## A few seconds after the person wins, their stats come up on their own, and the ending waits for them to be put away. (The crystal ball on the screen is
+## A few seconds after the person wins, their stats come up on their own, and the ending waits for
+## them to be put away. (The crystal ball on the screen is
 ## only for one who has fallen and wants to look again while the match goes on.)
 func _show_win_stats() -> void:
 	win_stats_due = false
@@ -81,7 +91,8 @@ func _show_win_stats() -> void:
 	stats.show_stats(1, world.rivals.size() + 1, false)
 
 
-## The F1 panel's way to a won match: every other wizard falls, and the match ends as it does when the last of them is beaten.
+## The F1 panel's way to a won match: every other wizard falls, and the match ends as it does when
+## the last of them is beaten.
 func debug_win() -> void:
 	for rival in world.living():
 		rival.take_damage(100000)
@@ -103,7 +114,8 @@ func _look_at_stats() -> void:
 	stats.show_stats(world.living().size() + 1, world.rivals.size() + 1, not world.living().is_empty())
 
 
-## The camera goes where the watched wizard is: the body of the world.player, hidden, is moved there.
+## The camera goes where the watched wizard is: the body of the world.player, hidden, is moved
+## there.
 func follow_watched() -> void:
 	if not spectating:
 		return
@@ -138,28 +150,35 @@ func count_wizards(delta: float) -> void:
 	if standing.size() == 1 and Library.real_match() and (Net.is_host() or not Net.online()):
 		won = true
 		var champion: Wizard = standing[0]
-		champion.celebrate()  # (a wizard made of parts has a way of winning)
-		world.get_tree().create_timer(EPILOGUE_AFTER).timeout.connect(epilogue_when_stats_are_away.bind(champion.look, champion.palette))  # the winner is shown putting the book back, on every machine
+		WizardShow.celebrate(champion)  # (a wizard made of parts has a way of winning)
+		# the winner is shown putting the book back, on every machine
+		world.get_tree().create_timer(EPILOGUE_AFTER).timeout.connect(
+			epilogue_when_stats_are_away.bind(champion.look, champion.palette)
+		)
 	elif standing.size() <= 1 and Net.online() and Net.is_host():
 		won = true
-		world.get_tree().create_timer(BACK_TO_ROOM).timeout.connect(back_to_room)  # no winner, or a test: everyone just goes back to the waiting room
+		# no winner, or a test: everyone just goes back to the waiting room
+		world.get_tree().create_timer(BACK_TO_ROOM).timeout.connect(back_to_room)
 
 
 ## The ending waits while the person is reading their stats, so it never cuts in on them.
 func epilogue_when_stats_are_away(look: String, palette: int) -> void:
 	if win_stats_due or (is_instance_valid(stats) and stats.visible):
-		world.get_tree().create_timer(0.5).timeout.connect(epilogue_when_stats_are_away.bind(look, palette))
+		world.get_tree().create_timer(0.5).timeout.connect(epilogue_when_stats_are_away.bind(look,
+			palette))
 		return
 	end_with_epilogue(look, palette)
 
 
-## The match is won: on the host and then on every other machine, the winner is shown putting the book back.
+## The match is won: on the host and then on every other machine, the winner is shown putting the
+## book back.
 func end_with_epilogue(look: String, palette: int) -> void:
 	if not world.is_inside_tree():
 		return
 	if Net.is_host():
 		Net.send(world, &"_end_with_epilogue", [look, palette])
-	if GameSettings.skip_ending() and not Net.online():  # (in a game with others the ending plays for everyone)
+	# (in a game with others the ending plays for everyone)
+	if GameSettings.skip_ending() and not Net.online():
 		_fade_to_room()  # this machine's world.player would rather not watch it
 		return
 	_roll_the_epilogue(look, palette)
@@ -175,11 +194,11 @@ func go_to_epilogue() -> void:
 ## The screen goes black, and the epilogue plays in the waiting room's place.
 func _roll_the_epilogue(look: String, palette: int) -> void:
 	world.leaving = true
-	world.leave_network_scene()
+	MatchHost.leave_network_scene()
 	world.state.winner_look = look
 	world.state.winner_palette = palette
 	world.state.next_seed = -1
-	world.fade_to_black(0.8, world.host.go.bind("res://scenes/epilogue.tscn"))
+	ScreenFade.to_black(world, 0.8, world.host.go.bind("res://scenes/epilogue.tscn"))
 
 
 ## The end of a network match: everyone is back in the waiting room, for the next one.
@@ -193,9 +212,9 @@ func back_to_room() -> void:
 
 ## The screen goes black, and then it is the waiting room again.
 func _fade_to_room() -> void:
-	world.leave_network_scene()
+	MatchHost.leave_network_scene()
 	world.state.next_seed = -1
-	world.fade_to_black(0.8, world.host.go.bind("res://scenes/lab.tscn"))
+	ScreenFade.to_black(world, 0.8, world.host.go.bind("res://scenes/lab.tscn"))
 
 
 ## The fallen person asked to watch the next wizard.
@@ -206,4 +225,5 @@ func _watch_next() -> void:
 func input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if spectating and click and click.pressed:
-		world.player.keys.ask_to_watch_next()  # (a click is the record's `watch_next`: the wizard says so when the tick that has it is taken)
+		# (a click is the record's `watch_next`: the wizard says so when the tick that has it is taken)
+		world.player.keys.ask_to_watch_next()

@@ -1,7 +1,8 @@
 class_name LikenessGuide
 extends CanvasLayer
 
-## The page that comes up at the top of the screen while a wizard stands on the circle of the wizard maker, as a tutorial place's page does: the key that
+## The page that comes up at the top of the screen while a wizard stands on the circle of the wizard
+## maker, as a tutorial place's page does: the key that
 ## opens the box, and the words to type in it.
 
 const LETTERING := Lettering.FACE

@@ -1,7 +1,8 @@
 class_name BarrierBubble
 extends Node2D
 
-## The Barrier as it is seen round a wizard: a faint pale bubble of air with wind turning round it and sparkles along its rim. It is told how long it has left and
+## The Barrier as it is seen round a wizard: a faint pale bubble of air with wind turning round it
+## and sparkles along its rim. It is told how long it has left and
 ## fades out over its last moments. It is made once, hidden, and lives as long as the wizard does.
 
 const RADIUS := 50.0
@@ -29,7 +30,8 @@ func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	_swirl.material = Fx.additive()
 	_swirl.visible = false
 	add_child(_swirl)
-	# Sparkles along the rim of the Barrier, only while it's up. They sit at the wizard's own depth, not over it.
+	# Sparkles along the rim of the Barrier, only while it's up. They sit at the wizard's own depth,
+	# not over it.
 	_sparkles = CPUParticles2D.new()
 	_sparkles.z_index = -2
 	_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE

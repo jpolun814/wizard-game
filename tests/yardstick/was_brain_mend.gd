@@ -41,7 +41,7 @@ func mend(delta: float, fighting: bool) -> float:
 	if camped:
 		camped_for += delta
 		var healed := wizard.max_stamina >= Wizard.MAX_STAMINA * WasWizardBrain.MEND_UNTIL
-		if fighting or healed or camped_for > WasWizardBrain.MEND_MAX or fire == null or wizard.shifted():
+		if fighting or healed or camped_for > WasWizardBrain.MEND_MAX or fire == null or WizardShow.shifted(wizard):
 			camped = false
 			mend_wait = 12.0
 			return NAN
@@ -49,7 +49,7 @@ func mend(delta: float, fighting: bool) -> float:
 		if absf(off) > 50.0:
 			return signf(off) * WasWizardBrain.WALK_SPEED * 0.8
 		return 0.0
-	if fighting or mend_wait > 0.0 or wizard.max_stamina >= Wizard.MAX_STAMINA * WasWizardBrain.MEND_BELOW or not wizard.is_on_floor() or wizard.pen.active() or wizard.shifted():
+	if fighting or mend_wait > 0.0 or wizard.max_stamina >= Wizard.MAX_STAMINA * WasWizardBrain.MEND_BELOW or not wizard.is_on_floor() or wizard.pen.active() or WizardShow.shifted(wizard):
 		return NAN
 	if fire != null and absf(fire.global_position.y - wizard.global_position.y) < 120.0:
 		camped = true
@@ -96,7 +96,7 @@ func tend(to_player: Vector2, sees: bool, fighting: bool) -> bool:
 	var choice := brain.combat.pick(weights)
 	if choice == "":
 		return false
-	var helps: Dictionary = SpellData.SPELLS[choice].helps
+	var helps: Dictionary = SpellData.spells[choice].helps
 	if not brain.hand.begin_cast(choice, brain.hand.tend_stroke(choice, to_player), float(helps.get("draw", WasWizardBrain.QUICK_DRAW))):
 		return false
 	chose = choice

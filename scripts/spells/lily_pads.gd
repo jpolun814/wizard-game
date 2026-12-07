@@ -1,18 +1,24 @@
 class_name LilyPads
 extends FloraSpell
 
-## Lily Pads: a pad drawn as a ring, then a level line across: a row of floating leaves appears along that line, but only on water: each leaf settles on the
-## surface of the pool below the line (owner, 2026-11-16: they should never hang in the air or lie over a dry pit). Each one holds your weight, so you can walk
+## Lily Pads: a pad drawn as a ring, then a level line across: a row of floating leaves appears
+## along that line, but only on water: each leaf settles on the
+## surface of the pool below the line (owner, 2026-11-16: they should never hang in the air or lie
+## over a dry pit). Each one holds your weight, so you can walk
 ## across water on them. After 8 seconds they sink. Fire burns them, and a flood washes them away.
 
-static var SECONDS := Motion.number("Lily Pads", "floor", "for")
 const SINK_SECONDS := 1.0
-static var PAD_WIDTH := Motion.number("Lily Pads", "floor", "wide")
-const PAD_FLOAT_REACH := 320.0  # how far below the drawn line a pool's surface can be for the leaf to settle on it
+# how far below the drawn line a pool's surface can be for the leaf to settle on it
+const PAD_FLOAT_REACH := 320.0
 const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
-var line := PackedVector2Array()  # the drawn line, in world points; set before the pads enter the tree
-var on_dry_ground := false  # for checks only: leaves are laid where the line is drawn, with no pool under it (a check has no pond to float them on)
+static var seconds := Motion.number("Lily Pads", "floor", "for")
+static var pad_width := Motion.number("Lily Pads", "floor", "wide")
+# the drawn line, in world points; set before the pads enter the tree
+var line := PackedVector2Array()
+# for checks only: leaves are laid where the line is drawn, with no pool under it (a check has no
+# pond to float them on)
+var on_dry_ground := false
 var _age := 0.0
 var _sinking := -1.0  # counts up once the pads have begun to sink
 var _pads: Array[Node2D] = []
@@ -28,16 +34,17 @@ func spell_owner() -> String:
 func _ready() -> void:
 	add_to_group("lily_pads")
 	var span := GestureTemplates.bounds(line)
-	var count := clampi(roundi(span.size.x / (PAD_WIDTH + 8.0)), 2, 8)
+	var count := clampi(roundi(span.size.x / (pad_width + 8.0)), 2, 8)
 	var low := -INF
 	var high := INF
 	for i in count:
 		var x := span.position.x + (i + 0.5) * span.size.x / count
 		var y := _line_height_at(x)
-		var water := Pond.surface_below(get_tree(), x, y, PAD_FLOAT_REACH)
+		var water := PondQueries.surface_below(get_tree(), x, y, PAD_FLOAT_REACH)
 		if water == INF and not on_dry_ground:
 			continue  # there is no water under this part of the line: no leaf grows there
-		y = (water if water < INF else y) - 2.0  # a leaf floats on the water as it is now, not at the height it was drawn
+		# a leaf floats on the water as it is now, not at the height it was drawn
+		y = (water if water < INF else y) - 2.0
 		low = maxf(low, y)
 		high = minf(high, y)
 		var pad := Node2D.new()
@@ -52,7 +59,7 @@ func _ready() -> void:
 		platform.collision_mask = 0
 		var shape := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(PAD_WIDTH, 8.0)
+		rect.size = Vector2(pad_width, 8.0)
 		shape.shape = rect
 		shape.position = Vector2(0, 4.0)
 		shape.one_way_collision = true
@@ -63,11 +70,13 @@ func _ready() -> void:
 		add_child(pad)
 		var grow := pad.create_tween()
 		grow.tween_interval(i * 0.06)
-		grow.tween_property(pad, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		grow.tween_property(pad, "scale", Vector2.ONE,
+			0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		_pads.append(pad)
 		_statics.append(platform)
 	if _pads.is_empty():
-		FloatText.spawn(get_parent(), Vector2(span.get_center().x, span.position.y - 30.0), "No water", Color("#cfe8ff"), 1.0)
+		FloatText.spawn(get_parent(), Vector2(span.get_center().x, span.position.y - 30.0), "No water",
+			Color("#cfe8ff"), 1.0)
 		queue_free()
 		return
 	_box = Rect2(span.position.x - 10.0, high - 10.0, span.size.x + 20.0, low - high + 34.0)
@@ -84,7 +93,7 @@ func _line_height_at(x: float) -> float:
 	var sum := 0.0
 	var count := 0
 	for p in line:
-		if absf(p.x - x) < PAD_WIDTH * 0.6:
+		if absf(p.x - x) < pad_width * 0.6:
 			sum += p.y
 			count += 1
 	return sum / count if count > 0 else line[0].y
@@ -101,14 +110,15 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_burn(delta, _box)
-	if _age >= SECONDS - 1.5:
+	if _age >= seconds - 1.5:
 		for pad in _pads:
 			pad.modulate.a = 0.6 + 0.4 * sin(_age * 16.0)  # the leaves flicker before they go
-	if _age >= SECONDS:
+	if _age >= seconds:
 		sink()
 
 
-## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this too.
+## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this
+## too.
 func sink() -> void:
 	if _sinking >= 0.0:
 		return

@@ -1,7 +1,8 @@
 class_name DebugPanel
 extends CanvasLayer
 
-## A testing panel, opened and closed with F1. Each button summons one enemy kind on the far side of the screen;
+## A testing panel, opened and closed with F1. Each button summons one enemy kind on the far side of
+## the screen;
 ## the last row clears the enemies or fills you back up.
 
 var arena: Arena
@@ -33,19 +34,20 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(grid)
-	for kind in Mob.KINDS:
-		grid.add_child(_button(Mob.KINDS[kind].display_name, _summon.bind(kind)))
+	for kind in Mob.kinds:
+		grid.add_child(_button(Mob.kinds[kind].display_name, _summon.bind(kind)))
 	var tools := HBoxContainer.new()
 	column.add_child(tools)
-	tools.add_child(_button("Clear enemies", func() -> void: arena.clear_enemies()))
+	tools.add_child(_button("Clear enemies", func() -> void: ArenaDebug.clear_enemies(arena)))
 	tools.add_child(_button("Refill", _refill))
-	tools.add_child(_button("All spells", func() -> void: arena.learn_every_page()))
+	tools.add_child(_button("All spells", func() -> void: ArenaDebug.learn_every_page(arena)))
 	var world := arena as World  # only a match has gates, worlds and an ending
 	if world == null:
 		return
-	tools.add_child(_button("Rift into locked areas", func() -> void: world.open_gates()))
+	tools.add_child(_button("Rift into locked areas", func() -> void: world.gate_work.open_all()))
 	tools.add_child(_button("The ending", func() -> void: world.go_to_epilogue()))
-	tools.add_child(_button("Win game", func() -> void: _end_the_match(true)))  # the match ends: every other wizard falls, or the person does
+	# the match ends: every other wizard falls, or the person does
+	tools.add_child(_button("Win game", func() -> void: _end_the_match(true)))
 	tools.add_child(_button("Lose game", func() -> void: _end_the_match(false)))
 	var gates_heading := Label.new()
 	gates_heading.text = "Go to a gate (each press, the next one)"
@@ -56,8 +58,8 @@ func _ready() -> void:
 	gates.add_theme_constant_override("h_separation", 4)
 	gates.add_theme_constant_override("v_separation", 4)
 	column.add_child(gates)
-	for kind: String in world.gate_kinds():
-		gates.add_child(_button(kind.capitalize(), world.go_to_gate.bind(kind)))
+	for kind: String in world.gate_work.kinds():
+		gates.add_child(_button(kind.capitalize(), world.gate_work.go_to.bind(kind)))
 	if not Net.online():  # in a network game the host's clock moves everyone together
 		var heading := Label.new()
 		heading.text = "Go to a world of the match"
@@ -69,7 +71,7 @@ func _ready() -> void:
 		worlds.add_theme_constant_override("v_separation", 4)
 		column.add_child(worlds)
 		for stage in MatchState.STAGES.size():
-			var button := _button("", world.go_to_stage.bind(stage))
+			var button := _button("", world.stages.go_to_stage.bind(stage))
 			button.custom_minimum_size = Vector2(160, 0)
 			worlds.add_child(button)
 			_world_buttons.append(button)
@@ -85,12 +87,13 @@ func _ready() -> void:
 		biomes.add_theme_constant_override("v_separation", 4)
 		column.add_child(biomes)
 		for biome: String in SurfaceGen.BIOMES:
-			var button := _button(SurfaceGen.LOOKS[biome]["title"], world.go_to_biome.bind(biome))
+			var button := _button(SurfaceGen.LOOKS[biome]["title"], world.stages.go_to_biome.bind(biome))
 			button.custom_minimum_size = Vector2(160, 0)
 			biomes.add_child(button)
 
 
-## Puts the panel away and ends the match for real: the person wins (every other wizard is beaten) or loses (they are), and what follows is what the game does.
+## Puts the panel away and ends the match for real: the person wins (every other wizard is beaten)
+## or loses (they are), and what follows is what the game does.
 func _end_the_match(won: bool) -> void:
 	visible = false
 	var world := arena as World
@@ -110,14 +113,16 @@ func _button(text: String, action: Callable) -> Button:
 	return button
 
 
-## The buttons that go to a world say which it is: its number and its biome, which the match's seed decides.
+## The buttons that go to a world say which it is: its number and its biome, which the match's seed
+## decides.
 func _name_worlds() -> void:
 	for stage in _world_buttons.size():
-		_world_buttons[stage].text = "%d: %s" % [stage + 1, SurfaceGen.LOOKS[arena.state.biome_of(stage)]["title"]]
+		_world_buttons[stage].text = "%d: %s" % [stage + 1,
+			SurfaceGen.LOOKS[arena.state.biome_of(stage)]["title"]]
 
 
 func _summon(kind: String) -> void:
-	arena.summon_far_side(kind)
+	ArenaDebug.summon_far_side(arena, kind)
 
 
 func _refill() -> void:

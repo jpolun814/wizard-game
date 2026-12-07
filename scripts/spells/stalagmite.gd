@@ -1,14 +1,17 @@
 class_name Stalagmite
 extends SpellEffect
 
-## A spike of rock that rises out of the ground as a point-up triangle, its base hidden inside the ground. It hurts whatever
+## A spike of rock that rises out of the ground as a point-up triangle, its base hidden inside the
+## ground. It hurts whatever
 ## touches it, and stays where it grew.
 
 const TICK := 0.5
 const DAMAGE := 6
 const RISE := 0.3  # seconds it takes to grow
 
-var polygon := PackedVector2Array()  # the triangle, relative to the middle of its base, which is in the ground; set by the arena before setup
+# the triangle, relative to the middle of its base, which is in the ground; set by the arena before
+# setup
+var polygon := PackedVector2Array()
 var rock: Texture2D  # the biome's earth, which the spike is made of; set by the arena before setup
 var _picture: ImageTexture
 
@@ -25,7 +28,8 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	shape.points = polygon
 	_add_shape(shape)
 	scale.y = 0.0
-	create_tween().tween_property(self, "scale:y", 1.0, RISE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(self, "scale:y", 1.0,
+		RISE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.cue("Stalagmite", "rocks", origin, -2.0)
 	Fx.debris(get_parent(), origin, Color("#8a6a4a"), 6, 120.0)
 
@@ -37,10 +41,12 @@ func _act(delta: float) -> void:
 		_damage_overlapping(DAMAGE)
 
 
-## A spire of the ground's own stone with spurs beside it, rough and lit from the left (see RockArt.spike).
+## A spire of the ground's own stone with spurs beside it, rough and lit from the left (see
+## RockArt.spike).
 func _draw() -> void:
 	draw_texture_rect(_picture, RockArt.spike_rect(_picture, true, absf(polygon[2].y)), false)
 
 
 func danger_at(point: Vector2) -> bool:
-	return Geometry2D.is_point_in_polygon(point - global_position, polygon) or (point - global_position).length() < 24.0
+	return Geometry2D.is_point_in_polygon(point - global_position,
+		polygon) or (point - global_position).length() < 24.0

@@ -1,22 +1,25 @@
 class_name IcePrison
 extends Node2D
 
-## Ice Prison: draw a box and it fills with ice. Anyone whose body is inside it is frozen solid: enemies can't move
-## or attack until it thaws, and an Air or Earth spell shatters them out of it for extra damage. Ice enemies shrug
+## Ice Prison: draw a box and it fills with ice. Anyone whose body is inside it is frozen solid:
+## enemies can't move
+## or attack until it thaws, and an Air or Earth spell shatters them out of it for extra damage. Ice
+## enemies shrug
 ## it off. Drawn around nobody, it freezes nothing: the cold breaks up in a puff of frost.
 
 const FREEZE_SECONDS := 4.0
 const MIN_SIZE := 24.0
 const MAX_SIZE := 160.0
 
+# the block round a wizard: past the body on every side, and over the hood
+const WIZARD_BLOCK := Vector2(68.0, 104.0)
+const ROOM := Vector2(26.0, 22.0)  # how much bigger than a walker its block is
+
+
 var rect := Rect2()   # the box as drawn, in world space; set before adding to the tree
 var _age := 0.0
 var _life := 0.6
 var _encased := []     # each body in ice: {"body", "block": the picture of its block of ice}
-const WIZARD_BLOCK := Vector2(68.0, 104.0)  # the block round a wizard: past the body on every side, and over the hood
-const ROOM := Vector2(26.0, 22.0)  # how much bigger than a walker its block is
-
-
 func _ready() -> void:
 	var size := rect.size.clamp(Vector2.ONE * MIN_SIZE, Vector2.ONE * MAX_SIZE)
 	rect = Rect2(rect.get_center() - size * 0.5, size)
@@ -32,7 +35,8 @@ func _ready() -> void:
 		return
 	Sfx.cue("Ice Prison", "ice", global_position)
 	for body in caught:
-		var seconds: float = Substances.frozen_for(body, FREEZE_SECONDS)  # ice holds a wet body longer, whoever it is
+		# ice holds a wet body longer, whoever it is
+		var seconds: float = Substances.frozen_for(body, FREEZE_SECONDS)
 		if body.is_in_group("mobs"):
 			if not body.freeze(seconds):
 				FloatText.spawn(get_parent(), body.center() + Vector2(0, -30), "Immune", Color("#bfe9ff"), 0.8)
@@ -40,10 +44,13 @@ func _ready() -> void:
 		elif not body.freeze(seconds):
 			continue
 		var block_size: Vector2 = body.body_extent() + ROOM if body.is_in_group("mobs") else WIZARD_BLOCK
-		_encased.append({"body": body, "block": RockArt.ice_block(block_size.x, block_size.y, int(global_position.x) + _encased.size())})
+		_encased.append({"body": body,
+			"block": RockArt.ice_block(block_size.x, block_size.y,
+			int(global_position.x) + _encased.size())})
 		_life = maxf(_life, seconds)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var burst := PixelFx.play(get_parent(), global_position, "ice_burst_100" if roundf(rect.size.x / 70.0) < 2.0 else "ice_burst_200", 28.0)
+	var burst := PixelFx.play(get_parent(), global_position,
+		"ice_burst_100" if roundf(rect.size.x / 70.0) < 2.0 else "ice_burst_200", 28.0)
 	burst.z_index = 5
 
 
@@ -51,11 +58,14 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
 	for entry: Dictionary in _encased.duplicate():
-		if not is_instance_valid(entry["body"]):  # (gone from the world: asked before it is read into a typed variable, which a freed body cannot be)
+		# (gone from the world: asked before it is read into a typed variable, which a freed body cannot
+		# be)
+		if not is_instance_valid(entry["body"]):
 			_encased.erase(entry)
 			continue
 		var body: Node2D = entry["body"]
-		if (_age > 1.0 and not body.is_frozen()) or _age >= _life:  # thawed, or broken out of it (a wizard on another machine is told it a moment late)
+		# thawed, or broken out of it (a wizard on another machine is told it a moment late)
+		if (_age > 1.0 and not body.is_frozen()) or _age >= _life:
 			if is_instance_valid(body):
 				Shatter.spawn(get_parent(), body.center(), Color("#cdeeff"))
 				Sfx.cue("Ice Prison", "shatter", body.center())
@@ -64,7 +74,8 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## The ice round each frozen body: a block of it that covers the whole body, growing from the ground up.
+## The ice round each frozen body: a block of it that covers the whole body, growing from the ground
+## up.
 func _draw() -> void:
 	var fade := clampf((_life - _age) / 0.4, 0.0, 1.0)
 	var grow := clampf(_age / 0.18, 0.0, 1.0)
@@ -74,7 +85,10 @@ func _draw() -> void:
 		var body: Node2D = entry["body"]
 		var block: ImageTexture = entry["block"]
 		var size := block.get_size() * RockArt.BLOCK
-		var feet: Vector2 = body.global_position - global_position + Vector2(0.0, 6.0)  # the block stands on the ground under the body
+		# the block stands on the ground under the body
+		var feet: Vector2 = body.global_position - global_position + Vector2(0.0, 6.0)
 		var shown := size.y * grow
 		var rect := Rect2(feet + Vector2(-size.x * 0.5, -shown), Vector2(size.x, shown))
-		draw_texture_rect_region(block, rect, Rect2(0.0, block.get_height() * (1.0 - grow), block.get_width(), block.get_height() * grow), Color(1, 1, 1, fade))
+		draw_texture_rect_region(block, rect,
+			Rect2(0.0, block.get_height() * (1.0 - grow), block.get_width(), block.get_height() * grow),
+			Color(1, 1, 1, fade))

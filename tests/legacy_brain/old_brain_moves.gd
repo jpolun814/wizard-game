@@ -125,7 +125,7 @@ func leaping(delta: float) -> float:
 	if leap["steps"] > 0 and not wizard.pen.active() and not beyond and (wizard.velocity.y > -40.0 or leap["steps"] < OldWizardBrain.LEAP_STEPS):
 		leap["steps"] -= 1
 		var start: Vector2 = wizard.center()
-		brain.hand.begin_cast("Shadow Step", OldBrainStrokes.line(start, start + Vector2(dir * SpellData.STEP_MAX, -10.0).normalized() * SpellData.STEP_MAX), LEAP_DRAW)
+		brain.hand.begin_cast("Shadow Step", OldBrainStrokes.line(start, start + Vector2(dir * SpellData.step_max, -10.0).normalized() * SpellData.step_max), LEAP_DRAW)
 	return dir * WizardRoute.MAX_AIR_SPEED
 
 

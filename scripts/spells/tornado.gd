@@ -1,36 +1,47 @@
 class_name Tornado
 extends Area2D
 
-## A funnel of wind that touches down on the ground under where it was drawn. It bats shots back the way they
-## came, and it throws anyone who walks into it up and away. The funnel is a pixel-art tornado from the
+## A funnel of wind that touches down on the ground under where it was drawn. It bats shots back the
+## way they
+## came, and it throws anyone who walks into it up and away. The funnel is a pixel-art tornado from
+## the
 ## Creasta sheet: it is born, then turns on its tip for as long as it lasts.
 
-const FUNNEL_BANDS := [Rect2(-99, -117, 174, 36), Rect2(-96, -81, 171, 36), Rect2(-84, -45, 129, 36), Rect2(-87, -9, 84, 36), Rect2(-87, 27, 63, 36), Rect2(-63, 63, 48, 36), Rect2(-96, 99, 153, 36)]  # the funnel's solid core, in bands, in its own coordinates (its tip on the ground at TIP)
-static var FLING := Motion.of("Tornado", "throw")
-static var LIFE: float = FLING["for"]
-static var FLING_GAP: float = FLING["every"]    # seconds before it can throw the same one again
+# the funnel's solid core, in bands, in its own coordinates (its tip on the ground at TIP)
+const FUNNEL_BANDS := [Rect2(-99, -117, 174, 36), Rect2(-96, -81, 171, 36),
+	Rect2(-84, -45, 129, 36), Rect2(-87, -9, 84, 36), Rect2(-87, 27, 63, 36), Rect2(-63, 63, 48, 36),
+	Rect2(-96, 99, 153, 36)]
 const WHIRL_TICK := 0.5   # a fire whirl burns this often
 const WHIRL_DAMAGE := 4
 const TIP := 135.0  # the funnel's narrow end is this far below its middle
-const DIE_TIME := 1.1  # the last moments: the birth played backwards, the funnel sinks back into the ground
+# the last moments: the birth played backwards, the funnel sinks back into the ground
+const DIE_TIME := 1.1
 
+static var fling := Motion.of("Tornado", "throw")
+static var life: float = fling["for"]
+static var fling_gap: float = fling["every"]    # seconds before it can throw the same one again
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var dice: RandomNumberGenerator
+# a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
+var ablaze := false
 var _age := 0.0
 var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
 var _dying := false
-var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
-var ablaze := false  # a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
 var _scorch := 0.0
-var _shots := {}  # a shot that entered the funnel -> where it came in, or null once it has been turned
+# a shot that entered the funnel -> where it came in, or null once it has been turned
+var _shots := {}
 
 
 func _ready() -> void:
 	# The funnel's tip rests on the ground.
-	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -40), global_position + Vector2(0, 800))
+	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -40),
+		global_position + Vector2(0, 800))
 	query.collision_mask = 1 | 16
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		queue_free()  # with no ground under it a whirlwind has nothing to stand on: it does not hang in the air
+		# with no ground under it a whirlwind has nothing to stand on: it does not hang in the air
+		queue_free()
 		return
 	global_position = hit["position"] - Vector2(0, TIP)
 	for band in FUNNEL_BANDS:
@@ -66,7 +77,8 @@ func _ready() -> void:
 	dust.color_ramp = Fx.fade_ramp(Color(0.8, 0.75, 0.6, 0.5))
 	add_child(dust)
 	dust.emitting = true
-	# The funnel itself: the tornado is born (frames 0-15, once), then turns in a loop (frames 16-59) on its tip.
+	# The funnel itself: the tornado is born (frames 0-15, once), then turns in a loop (frames 16-59)
+	# on its tip.
 	_funnel = PixelFx.sprite("tornado", 14.0, false, 0, 15)
 	_funnel.animation_finished.connect(func() -> void:
 		if not _dying:
@@ -81,11 +93,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	modulate.a = clampf(_age / 0.3, 0.0, 1.0)  # the funnel fades in as it touches down
-	if not _dying and _age >= LIFE - DIE_TIME:
+	if not _dying and _age >= life - DIE_TIME:
 		_dying = true
 		_funnel.sprite_frames = PixelFx.frames("tornado", 14.0, false, 0, 15)
 		_funnel.play_backwards("default")
-	if not ablaze and _age > 0.4 and SpellTargets.fire_heat_near(get_tree(), Rect2(global_position + Vector2(-70.0, -110.0), Vector2(140.0, 240.0)), 10.0) > 0.0:
+	if not ablaze and _age > 0.4 and SpellTargets.fire_heat_near(get_tree(),
+		Rect2(global_position + Vector2(-70.0, -110.0), Vector2(140.0, 240.0)), 10.0) > 0.0:
 		_catch_fire()
 	if ablaze:
 		_scorch -= delta
@@ -99,15 +112,17 @@ func _physics_process(delta: float) -> void:
 			_flung.erase(body)
 	for body in get_overlapping_bodies():
 		if SpellTargets.affects(body) and not _flung.has(body):
-			_flung[body] = FLING_GAP
-			var impulse := Vector2(dice.randf_range(-1.0, 1.0) * float(FLING["aside"]), 0.0) + Motion.thrown(FLING, Vector2.UP) * dice.randf_range(FLING["least"], 1.0)  # upward, to either side by chance
+			_flung[body] = fling_gap
+			# upward, to either side by chance
+			var impulse := Vector2(dice.randf_range(-1.0, 1.0) * float(fling["aside"]),
+				0.0) + Motion.thrown(fling, Vector2.UP) * dice.randf_range(fling["least"], 1.0)
 			if body.is_in_group("mobs"):
 				body.knock_back(impulse)
 			else:
 				body.push(impulse)
 			Fx.burst(get_parent(), SpellTargets.center_of(body), Color(0.85, 0.9, 0.95), 8, 140.0, 0.4)
 	_turn_far_side_shots()
-	if _age >= LIFE:
+	if _age >= life:
 		queue_free()
 
 
@@ -132,7 +147,8 @@ func flame_points() -> PackedVector2Array:
 	return points
 
 
-## A shot that enters the funnel keeps going until it reaches the far side, and only then is turned back the way it
+## A shot that enters the funnel keeps going until it reaches the far side, and only then is turned
+## back the way it
 ## came.
 func _on_area(area: Area2D) -> void:
 	if not _shots.has(area) and area.is_in_group("shots"):
@@ -167,13 +183,15 @@ func _inside(point: Vector2) -> bool:
 	return false
 
 
-## Whether the funnel's wind blows at a point: in or under it, from a little above to well below (Elements: wind thins clouds away and puts small flames out).
+## Whether the funnel's wind blows at a point: in or under it, from a little above to well below
+## (Elements: wind thins clouds away and puts small flames out).
 func blows_at(point: Vector2) -> bool:
 	var below := global_position.y - point.y
 	return absf(point.x - global_position.x) <= 40.0 and below >= -220.0 and below <= 140.0
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []
 	for point in flame_points():
@@ -181,6 +199,7 @@ func fire_profile() -> Array:
 	return fires
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

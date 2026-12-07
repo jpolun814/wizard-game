@@ -9,7 +9,7 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 1. **Every AI decision weighs everything (2026-11-30).** Before touching `scripts/brain/`, read the last section of `docs/handoff/17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and say which step of the plan you are doing. One shared picture of every source of information, one score for every possible action, the best one taken. No new hand-set weight, wait, threshold or veto; no decision that skips the picture; no arbitrary fighting styles. If a job conflicts with the plan, tell the owner.
 2. **Standard practice only (2026-11-28).** For art, formats, tools, pipelines, architecture, algorithms, testing, networking: use the engine's own method first, then the industry's. Research before building and give the owner links. Never build anything custom. If nothing standard fits, stop and say what you searched.
 3. **Player-facing words matter most.** Read `docs/handoff/01_feedback_log.md` and the wording rules below before writing any text a player can read.
-4. **Causes, not symptoms.** For a class of problem ("flaky", "keeps happening") sweep the whole codebase for the pattern first and fix the class together. Checks are deterministic (seed, fixed frames); there is no flaky check and no retry. If a check differs between runs, `python tools/run_checks.py --twice NAME` names the frame. Never loosen a bar or add a wait. Try a change on the checks it touches before a full run. Say how long a job will take and report every ~15 minutes.
+4. **Causes, not symptoms.** For a class of problem ("flaky", "keeps happening") sweep the whole codebase for the pattern first and fix the class together. Tests are deterministic (seed, fixed frames); there is no flaky test and no retry. If a test differs between runs or between seeds (`python tools/test.py --seed 2`), the test or the game is wrong: find out which. Never loosen a bar or add a wait. Try a change on the tests it touches (`python tools/test.py --changed`) before a full run. Say how long a job will take and report every ~15 minutes.
 5. **Never commit, push or delete the owner's files without being asked.** No `git checkout .`, `git reset --hard`, `git clean`. Commit on `main` only when asked. Keep `art_source/enemies/` and `art/wizard_parts/`. User logs in `user://` are real play data.
 6. **Fail openly.** Never pass off a shortcut or a hand-moved number as done. Say what you could not verify (you cannot hear sound or feel controls).
 
@@ -23,7 +23,8 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `04_art_and_assets.md` | add anything visible |
 | `05_audio.md` | touch sound (`Sfx.cue(owner, event)`) |
 | `06_enemies_and_ai.md` | touch creatures or AI wizards |
-| `07_testing.md` | say anything is done (short). What each check proves and how to write one: `07b_testing_reference.md`, read only if needed |
+| `07_testing.md` | say anything is done (short): the one command, the layers, the rules every test follows |
+| `31_new_test_suite.md`, `31b_bugs_found.md` | write or extend a test: the full recipe, the work list and the hard rules (it is written for a small model to follow). The bug list is what the tests found |
 | `08_working_with_the_owner.md` | reply to the owner |
 | `09_godot_pitfalls.md` | debug something strange |
 | `11_network_play.md` | touch anything a second machine must see |
@@ -46,11 +47,10 @@ GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.
 "$GODOT" --headless --path . --import                          # after adding or changing any asset
 python tools/wizard_parts/rebuild_all.py                       # FIRST on a fresh clone (~40 min): wizard art is not in the repo
 "$GODOT" --headless --path . --quit-after 200                  # parse check: grep for "SCRIPT ERROR"
-python tools/test.py                                           # THE command: unit tests + quick checks (~3 min); --unit --changed --full --pictures
-python tools/run_checks.py [--full]                            # integration checks alone
+python tools/test.py                                           # THE command: the whole suite, 5 Godot processes at once, must stay under 10 minutes; --fast --changed --layer NAME --seed N --workers N, or words to filter by name
 ```
 
-`07b_testing_reference.md` lists every check. Run the quick set before saying anything is done.
+Run `python tools/test.py` before saying anything is done, and put the result in your report (what is red, and why).
 - Screenshots need a window (no `--headless`); pass `--audio-driver Dummy` whenever a window opens. Look at the PNGs; crop low for ground effects.
 - Scripts run with `-s` cannot see autoloads (`Sfx`); anything needing the game runs as a scene.
 - Python: run via `uv` (`uv run --isolated --with ...`), never pip into system Python; use `python -I` for anything reading downloaded files.
@@ -75,17 +75,17 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 
 ## Rules that bind every change
 
-1. **Spells reflect something real and are counterable.** The gesture is a picture of the effect; never an arbitrary shape free in the school. The dearer the spell, the more involved the stroke. Shapes must be distinct within a button combination (add a case to `tests/checks/test_gestures.gd` and `GestureTemplates.preview_points`).
+1. **Spells reflect something real and are counterable.** The gesture is a picture of the effect; never an arbitrary shape free in the school. The dearer the spell, the more involved the stroke. Shapes must be distinct within a button combination (add the picture to `GestureTemplates.preview_points`; `tests/unit/gesture_reads_itself_test.gd` checks every spell's picture reads as itself).
 2. **Never build a spell the owner has not approved as an idea.** Propose first (the thing, school, gesture, why it is not like an existing spell, the line next to the nearest confirmed one). Names are words people already say. No near-duplicates. New spells go to the smallest school (goal 12 each); light is not one school's job.
 3. **The world has laws; spells only make things.** Water puts out fire from any source, oil lengthens any fire, lightning shocks the wet, force shatters ice. Written once in `Elements`, `Damage`, `Substances`; they act on what a thing IS (groups, wet/burning/oiled), never on which spell made it. Never `if node is Fireball` or `if school == "Fire"` in an interaction. Nothing in the brain names a spell: spell facts live in spell data (`Spell.strikes`, `helps`, `drawn`, `BodyStates.TABLE`) and the AI reads them.
 4. **No code-drawn pictures** for world objects. Real pixel art from free sources, credited in `art/CREDITS.md` (CC0, CC-BY or any free licence; tell the owner before using share-alike or non-commercial). You may draw pixel art only as a Python script in `tools/` writing a PNG into `art/` (`tools/wizard_parts/`), original not a redraw, drawn at the size shown. Say which you drew. **Never make sounds** or AI-generated music; find free ones (NOX SOUND Essentials, CC0, first). If nothing free fits, ask.
 5. **One pixel size:** 1 art pixel = 1 world pixel, camera zoom 1.5, nearest filter, whole-number scales only, 16 px tiles composed 2x2.
 6. **Don't make things solid or harmful unless the real analogue would be** (Firewall is passable, Barrier touches only projectiles, Black Hole does no damage, Stonefall hits everyone under it, the caster included).
 7. **Consistency within a role** (all melee enemies are skeletons; schools are shown by outline and tint, not by creature).
-8. **Everything left to chance comes from the world's seed.** Nothing in `scripts/` calls `randf()`, `randi()`, `pick_random()` or `shuffle()`; use `Dice` (its top says which). `tests/unit/dice_test.gd` fails on any other roll.
+8. **Everything left to chance comes from the world's seed.** Nothing in `scripts/` calls `randf()`, `randi()`, `pick_random()` or `shuffle()`; use `Dice` (its top says which). `tests/static/dice_only.py` fails on any other roll.
 9. **Don't change what they didn't ask about.** Fix the named things, check nothing broke, report briefly. When the owner reverses one rule, make the smallest change that does it.
 10. **No floating or one-way platforms;** map pieces stand on ground or hang from rock. When unsure, ask the owner one clear question rather than guessing big.
-11. **Healing is always maximum stamina** (`Wizard.heal`, via `Mending` in `scripts/wizard/mending.gd`). Every wizard starts with a different heal (`Pages.HEALS`). Laws are in `Mending` and `tests/checks/heal_check.gd`.
+11. **Healing is always maximum stamina** (`Wizard.heal`, via `Mending` in `scripts/wizard/mending.gd`). Every wizard starts with a different heal (`Pages.HEALS`). Laws are in `Mending`.
 12. **Once cast, a spell has no team:** it hurts whoever it touches, the caster included. Exceptions: a shot cannot hit its own caster while still inside their body, and a Raise Dead skeleton never attacks its master (`SpellTargets`).
 
 ## Code style and structure

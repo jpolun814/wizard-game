@@ -1,8 +1,10 @@
 class_name AimedSpells
 extends RefCounted
 
-## The spells cast at someone: a tether, a wound, a faint, a curse, the air drawn out of their lungs. Each finds who is under the stroke, and where there is no one
-## the cast says so and makes nothing. Each is a small recipe that is given the cast (see SpellCast) and lists itself in `recipes`.
+## The spells cast at someone: a tether, a wound, a faint, a curse, the air drawn out of their
+## lungs. Each finds who is under the stroke, and where there is no one
+## the cast says so and makes nothing. Each is a small recipe that is given the cast (see SpellCast)
+## and lists itself in `recipes`.
 
 var _arena: Arena
 
@@ -12,7 +14,9 @@ func _init(arena: Arena) -> void:
 
 
 func recipes() -> Dictionary:
-	return {"Leech": _leech, "Hemorrhage": _hemorrhage, "Faint": _faint, "Fight or Flight": _fight_or_flight, "Vacuum": _vacuum, "Hex": _hex, "Immortal Snail": _invincible_snail}
+	return {"Leech": _leech, "Hemorrhage": _hemorrhage, "Faint": _faint,
+		"Fight or Flight": _fight_or_flight, "Vacuum": _vacuum, "Hex": _hex,
+		"Immortal Snail": _invincible_snail}
 
 
 ## Whoever a blood spell is aimed at: the one nearest the stroke.
@@ -34,7 +38,8 @@ func _leech(c: SpellCast) -> void:
 
 
 func _hemorrhage(c: SpellCast) -> void:
-	var cut := Hemorrhage.nearest_under(_arena.get_tree(), c.origin, c.info.get("extent", Vector2.ZERO))
+	var cut := Hemorrhage.nearest_under(_arena.get_tree(), c.origin,
+		c.info.get("extent", Vector2.ZERO))
 	if cut == null:
 		_say_no_one(c, Color("#e0707f"))
 		return
@@ -45,18 +50,22 @@ func _hemorrhage(c: SpellCast) -> void:
 
 
 func _invincible_snail(c: SpellCast) -> void:
-	var hunted := InvincibleSnail.nearest_under(_arena.get_tree(), c.origin, c.info.get("radius", 0.0), c.caster)
+	var hunted := InvincibleSnail.nearest_under(_arena.get_tree(), c.origin, c.info.get("radius", 0.0),
+		c.caster)
 	if hunted == null:
 		_say_no_one(c, Color("#a8c4b0"))
 		return
 	var side := signf(SpellTargets.center_of(hunted).x - c.caster.center().x)
-	InvincibleSnail.conjure(_arena, _arena.landing(c.caster.global_position + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)), hunted, c.caster)
+	InvincibleSnail.conjure(_arena,
+		_arena.landing(c.caster.global_position + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
+		hunted, c.caster)
 
 
 func _faint(c: SpellCast) -> void:
 	var down := blood_target(_arena.get_tree(), c.origin)
 	if down != null:
 		down.faint()
+		Sfx.cue("Faint", "land", SpellTargets.center_of(down))
 		Fx.burst(_arena, SpellTargets.center_of(down), Color(0.55, 0.1, 0.2), 14, 100.0, 0.6, true)
 
 

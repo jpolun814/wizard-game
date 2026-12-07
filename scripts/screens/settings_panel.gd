@@ -1,7 +1,8 @@
 class_name SettingsPanel
 extends Control
 
-## The page of choices about sound, the window and the cut-scenes, over whatever is behind it. The first screen and the pause screen both open it.
+## The page of choices about sound, the window and the cut-scenes, over whatever is behind it. The
+## first screen and the pause screen both open it.
 ## Each choice takes hold at once and is kept (see GameSettings). Esc or Done closes it.
 
 signal closed
@@ -84,7 +85,8 @@ func _slider(key: String) -> HSlider:
 	slider.value = float(GameSettings.get_value(key))
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(value: float) -> void: GameSettings.set_value(key, value))
-	slider.drag_ended.connect(func(_changed: bool) -> void: Sfx.cue("settings", "click"))  # so a change to the effects can be heard
+	# so a change to the effects can be heard
+	slider.drag_ended.connect(func(_changed: bool) -> void: Sfx.cue("settings", "click"))
 	return slider
 
 

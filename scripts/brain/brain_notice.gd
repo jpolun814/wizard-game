@@ -1,22 +1,33 @@
 class_name BrainNotice
 extends RefCounted
 
-## What stands about an AI wizard that it has set eyes on: obstacles, crossings, statues, portals, pockets of air, and what harms. A world and a room hand over the same two
-## lists (`closed_gates`, `crossings`); the brain reads them only through here, and knows of nothing in them until it has been on its screen in plain sight, as a
-## person would (`Eyes.sees_point`: nothing off the screen, behind smoke or unlit in the dark). `knowledge_check` fails on a read that goes round this.
+## What stands about an AI wizard that it has set eyes on: obstacles, crossings, statues, portals,
+## pockets of air, and what harms. A world and a room hand over the same two
+## lists (`closed_gates`, `crossings`); the brain reads them only through here, and knows of nothing
+## in them until it has been on its screen in plain sight, as a
+## person would (`Eyes.sees_point`: nothing off the screen, behind smoke or unlit in the dark).
+## `knowledge_check` fails on a read that goes round this.
 
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
 const AGAIN := 20  # physics frames between gatherings of what harms (a computing budget)
 
-var _seen := {}  # "gate …" and "cross …" names -> true, and instance ids -> when it first noticed the thing (its clock)
+# where things that harm have been seen for the first time since this was last looked at
+var news: Array[Rect2] = []
+var brain: WizardBrain
+var wizard: Wizard
+
+
+# "gate …" and "cross …" names -> true, and instance ids -> when it first noticed the thing (its
+# clock)
+var _seen := {}
 var _open := {}  # gate name -> whether it was open when last looked at
 var _perils := {}  # instance id -> Remembered: what harms or hinders over an area (Perils)
 var _portals := {} # instance id -> {"id", "at", "lift"}: each portal it believes still open
-var news: Array[Rect2] = []  # where things that harm have been seen for the first time since this was last looked at
 var _gates := {}   # gate name -> the gate, as it was handed over when last known to stand
 var _live: Array[Node] = []
 var _live_at := -1000
-# What has been asked about places in this frame, since it last moved: the world does not change between one question and the next of one wizard's thinking.
+# What has been asked about places in this frame, since it last moved: the world does not change
+# between one question and the next of one wizard's thinking.
 var _frame := -1
 var _from := Vector2.INF
 var _sees := {}                 # point -> whether it can see it
@@ -26,8 +37,10 @@ var _boxed := false
 var _groups := {}               # group -> [all of it, those it has set eyes on]
 var _worked := {}               # what others have worked out from these (see `worked`)
 
-## A thing that harms over an area, as it was when last before its eyes: where its screen shows a place it answers from what is there, and elsewhere from this.
-## It answers everything a thing in `Perils` is asked, so a way is planned with it as with the thing.
+## A thing that harms over an area, as it was when last before its eyes: where its screen shows a
+## place it answers from what is there, and elsewhere from this.
+## It answers everything a thing in `Perils` is asked, so a way is planned with it as with the
+## thing.
 class Remembered extends RefCounted:
 	var node: Node
 	var eyes: Eyes
@@ -87,16 +100,13 @@ class Remembered extends RefCounted:
 		return water
 
 
-var brain: WizardBrain
-var wizard: Wizard
-
-
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
 
 
-## Takes in what is in view now (see BrainExplore.note_sights, which does the same for pages and ground).
+## Takes in what is in view now (see BrainExplore.note_sights, which does the same for pages and
+## ground).
 func look() -> void:
 	var world := brain.the_world()
 	if world != null:
@@ -115,7 +125,8 @@ func look() -> void:
 	_look_for_harm()
 
 
-## What harms is remembered as it was when last seen: one that has come since is not known until seen, and one that has gone is believed in until the place is seen without it.
+## What harms is remembered as it was when last seen: one that has come since is not known until
+## seen, and one that has gone is believed in until the place is seen without it.
 func _look_for_harm() -> void:
 	var tree := wizard.get_tree()
 	for group: StringName in [&"danger", &"shoals"]:
@@ -157,7 +168,8 @@ func _fresh() -> void:
 		_forget()
 
 
-## Somewhere to keep what is worked out about places from what is asked here, for as long as these answers stand.
+## Somewhere to keep what is worked out about places from what is asked here, for as long as these
+## answers stand.
 func worked() -> Dictionary:
 	_fresh()
 	return _worked
@@ -169,7 +181,8 @@ func _sees_at(point: Vector2) -> bool:
 	return _sees[point]
 
 
-## Whether anything that harms, seen or remembered, takes in a place at all: asked first, as most places have nothing near them.
+## Whether anything that harms, seen or remembered, takes in a place at all: asked first, as most
+## places have nothing near them.
 func _near_any(point: Vector2) -> bool:
 	if not _boxed:
 		_boxed = true
@@ -184,7 +197,8 @@ func _near_any(point: Vector2) -> bool:
 	return false
 
 
-## Whether any of a thing is in plain sight: asked of several points of what of it lies on the screen (as sight tests in engines sample a target), since the point
+## Whether any of a thing is in plain sight: asked of several points of what of it lies on the
+## screen (as sight tests in engines sample a target), since the point
 ## nearest may be behind a pit's lip while the rest of it is plain to see.
 func _before_eyes(box: Rect2) -> bool:
 	var shown := box.intersection(wizard.eyes.rect())
@@ -210,7 +224,8 @@ func perils_known() -> Array:
 	return _perils.values()
 
 
-## What it takes a place to do to whoever is there (`peril_at`'s answers): from what is there when it can see the place, and from memory when not.
+## What it takes a place to do to whoever is there (`peril_at`'s answers): from what is there when
+## it can see the place, and from memory when not.
 func perils_at(point: Vector2) -> Array[Dictionary]:
 	_fresh()
 	if _at.has(point):
@@ -221,25 +236,30 @@ func perils_at(point: Vector2) -> Array[Dictionary]:
 		return out
 	if _sees_at(point):
 		for node in _gathered():
-			if is_instance_valid(node) and not node.is_queued_for_deletion() and (node.peril_box() as Rect2).grow(8.0).has_point(point):
+			if (is_instance_valid(node) and not node.is_queued_for_deletion()
+					and (node.peril_box() as Rect2).grow(8.0).has_point(point)):
 				var does: Dictionary = node.peril_at(point)
 				if not does.is_empty():
 					out.append(does)
 		return out
 	for row: Remembered in _perils.values():
-		if row.box.has_point(point) and not row.does.is_empty() and not (row.water and point.y < row.level):
+		if (row.box.has_point(point) and not row.does.is_empty()
+				and not (row.water and point.y < row.level)):
 			out.append(row.does)
 	return out
 
 
-## The things of a group that bear on a place: all of them where it can see the place, and where it cannot, those it has set eyes on.
+## The things of a group that bear on a place: all of them where it can see the place, and where it
+## cannot, those it has set eyes on.
 func bearing_on(group: StringName, point: Vector2) -> Array:
 	_fresh()
 	if not _groups.has(group):
 		var all := wizard.get_tree().get_nodes_in_group(group)
-		_groups[group] = [all, all.filter(func(node: Node) -> bool: return _seen.has(node.get_instance_id()))]
+		_groups[group] = [all,
+			all.filter(func(node: Node) -> bool: return _seen.has(node.get_instance_id()))]
 	var pair: Array = _groups[group]
-	if pair[0].size() == pair[1].size() or _sees_at(point):  # (with every one of them known, it makes no matter what it can see)
+	# (with every one of them known, it makes no matter what it can see)
+	if pair[0].size() == pair[1].size() or _sees_at(point):
 		return pair[0]
 	return pair[1]
 
@@ -252,7 +272,8 @@ func gates() -> Array[Dictionary]:
 		for gate: Dictionary in world.closed_gates():
 			if _seen.has(_gate_mark(gate)):
 				_gates[_gate_mark(gate)] = gate
-		var standing: Array = world.closed_gates().map(func(gate: Dictionary) -> Variant: return _gate_mark(gate))
+		var standing: Array = world.closed_gates().map(func(gate: Dictionary) -> Variant:
+			return _gate_mark(gate))
 		for mark_of: Variant in _gates.keys():
 			if not standing.has(mark_of) and wizard.eyes.sees_point(_gates[mark_of]["target"]):
 				_gates.erase(mark_of)
@@ -271,7 +292,8 @@ func crossings() -> Array[Dictionary]:
 	return out
 
 
-## The things of a group that it knows of: on its screen now, or set eyes on before. Every part that decides asks here, never the world itself.
+## The things of a group that it knows of: on its screen now, or set eyes on before. Every part that
+## decides asks here, never the world itself.
 func known(group: StringName) -> Array:
 	var out := []
 	for node: Node in wizard.get_tree().get_nodes_in_group(group):
@@ -292,15 +314,17 @@ func mark(node: Node) -> void:
 		_forget()
 
 
-## Whether a gate is open, as far as it has seen: one it is not looking at is as it was when it last did.
-func gate_open(entry: Dictionary, target: Vector2, live: bool) -> bool:
+## Whether a gate is open, as far as it has seen: one it is not looking at is as it was when it last
+## did.
+func gate_open(_entry: Dictionary, target: Vector2, live: bool) -> bool:
 	var key: Vector2 = target
 	if wizard.eyes.sees_point(target):
 		_open[key] = live
 	return _open.get(key, false)
 
 
-## The portals it believes open, as {"id", "at", "lift"}: one that has closed out of its sight is still there to it until it sees the place.
+## The portals it believes open, as {"id", "at", "lift"}: one that has closed out of its sight is
+## still there to it until it sees the place.
 func portals() -> Array:
 	for portal: FieldPortal in known(&"field_portals"):
 		var id := portal.get_instance_id()
@@ -316,7 +340,8 @@ func portals() -> Array:
 func portal_there(portal: Dictionary) -> bool:
 	if not wizard.eyes.sees_point(portal["at"]):
 		return true
-	var node := instance_from_id(portal["id"]) as FieldPortal if is_instance_id_valid(portal["id"]) else null
+	var node := (instance_from_id(portal["id"]) as FieldPortal if is_instance_id_valid(portal["id"])
+		else null)
 	return node != null and not node.is_closing()
 
 
@@ -344,7 +369,8 @@ func _in_view(crossing: Dictionary) -> bool:
 	if span.grow(WizardRoute.TILE * 0.5).has_point(wizard.center()):
 		return true
 	var inside := span.grow(-2.0)
-	for point: Vector2 in [inside.position, Vector2(inside.get_center().x, inside.position.y), Vector2(inside.end.x, inside.position.y), inside.get_center()]:
+	for point: Vector2 in [inside.position, Vector2(inside.get_center().x, inside.position.y),
+		Vector2(inside.end.x, inside.position.y), inside.get_center()]:
 		if wizard.eyes.sees_point(point):
 			return true
 	return false

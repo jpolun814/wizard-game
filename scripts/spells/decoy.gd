@@ -1,8 +1,11 @@
 class_name Decoy
 extends Node2D
 
-## Decoy: a shadow of the wizard, standing where the eight was drawn (its caster sees a violet ghost, to tell it from themself; anyone else sees a plain wizard). Enemies that can see it go for it instead of the
-## wizard. It takes the hits meant for you until it is worn through or its time runs out. The left and right arrow keys walk it
+## Decoy: a shadow of the wizard, standing where the eight was drawn (its caster sees a violet
+## ghost, to tell it from themself; anyone else sees a plain wizard). Enemies that can see it go for
+## it instead of the
+## wizard. It takes the hits meant for you until it is worn through or its time runs out. The left
+## and right arrow keys walk it
 ## about, so it can be made to look alive, or lead whatever watches it away.
 
 const SECONDS := 24.0
@@ -10,13 +13,18 @@ const WALK := 170.0
 const FALL := 600.0
 const STEP := 18.0  # the highest step it walks up
 const HEALTH := 40
-const HINT_TIMES := 4     # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them (owner, 2026-11-21: make it clear)
+# how many of its decoys a person is told, in a run of the game, that the arrow keys walk them
+# (owner, 2026-11-21: make it clear)
+const HINT_TIMES := 4
 const HINT_SECONDS := 8.0  # how long the words stay if the decoy is not moved
 
 
 var hp := HEALTH
-var mine := false  # true on the machine of the wizard who cast it: only they see it as a ghost, the rest see a wizard
-var look := PartsLook.DEFAULT_LOOK  # the figure of the wizard who cast it, and the colors worn: a decoy is a shadow of the caster as they look
+# true on the machine of the wizard who cast it: only they see it as a ghost, the rest see a wizard
+var mine := false
+# the figure of the wizard who cast it, and the colors worn: a decoy is a shadow of the caster as
+# they look
+var look := PartsLook.DEFAULT_LOOK
 var palette := 0
 var caster: Wizard  # whose shadow it is (a brain fooled by it takes it for them)
 var state: MatchState  # what counts the words it has said to the person (see decoy_hints)
@@ -32,7 +40,8 @@ var _hint_done := false
 
 ## The decoy that is nearest to a point and close enough to be noticed, or null.
 static func nearest(tree: SceneTree, point: Vector2, within: float) -> Decoy:
-	var standing := tree.get_nodes_in_group("decoys").filter(func(decoy: Decoy) -> bool: return not decoy.is_dead())
+	var standing := tree.get_nodes_in_group("decoys").filter(func(decoy: Decoy) -> bool:
+		return not decoy.is_dead())
 	return SpellTargets.nearest_to(standing, point, within) as Decoy
 
 
@@ -46,7 +55,8 @@ func _ready() -> void:
 	add_child(_body)
 	if magic != null:
 		_magic = magic
-		magic.paint(SpellData.SCHOOL_COLORS["Shadow"])  # a decoy is a shadow: its staff shows the school it was made with
+		# a decoy is a shadow: its staff shows the school it was made with
+		magic.paint(SpellData.SCHOOL_COLORS["Shadow"])
 		add_child(magic)
 	Fx.burst(get_parent(), center(), Color("#9a70d0"), 14, 110.0, 0.5, true)
 	Sfx.cue("Decoy", "dark_whoosh", global_position, -4.0)
@@ -92,7 +102,8 @@ func _physics_process(delta: float) -> void:
 		_vanish()
 
 
-## Tells whoever cast it, in words over it, to move it with the arrow keys: until they have, or the words have been there a while, and for their first few decoys only.
+## Tells whoever cast it, in words over it, to move it with the arrow keys: until they have, or the
+## words have been there a while, and for their first few decoys only.
 func _tend_hint() -> void:
 	if not mine or _hint_done:
 		return
@@ -121,24 +132,28 @@ func _tend_hint() -> void:
 		tween.tween_callback(_hint.queue_free)
 
 
-## Which way its caster's keys walk it, -1 to 1: they are on the record of the caster's tick like every key (see `PersonInput`).
+## Which way its caster's keys walk it, -1 to 1: they are on the record of the caster's tick like
+## every key (see `PersonInput`).
 func _walked() -> float:
 	return caster.pad.record.decoy if is_instance_valid(caster) else 0.0
 
 
-## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it drops when the ground ends.
+## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it
+## drops when the ground ends.
 func _walk(delta: float) -> void:
 	var dir := _walked() if mine else 0.0  # only the one who cast it walks it
 	var space := get_world_2d().direct_space_state
 	var walking := false
 	if dir != 0.0:
 		_facing = dir
-		var ahead := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -STEP - 4.0), global_position + Vector2(dir * 22.0, -STEP - 4.0))
+		var ahead := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -STEP - 4.0),
+			global_position + Vector2(dir * 22.0, -STEP - 4.0))
 		ahead.collision_mask = 1
 		if space.intersect_ray(ahead).is_empty():
 			global_position.x += dir * WALK * delta
 			walking = true
-	var ground := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(0, -STEP - 4.0), 900.0).y
+	var ground := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(0, -STEP - 4.0),
+		900.0).y
 	if ground < global_position.y:
 		global_position.y = maxf(ground, global_position.y - 300.0 * delta)  # up a slope
 	else:

@@ -1,15 +1,23 @@
 class_name Flare
 extends Node2D
 
-## Flare: a small harmless flame that hovers in front of the caster, where they face, and follows them, lighting the dark until you die or cast another.
+## Flare: a small harmless flame that hovers in front of the caster, where they face, and follows
+## them, lighting the dark until you die or cast another.
 ## It cuts through an eclipse, and burns nothing: it is a light, not a fire.
 
 const LIGHT_RADIUS := 380.0
-const FOLLOW := 16.0  # how quickly it catches up with the caster: quick enough to keep in front at a run
+# how quickly it catches up with the caster: quick enough to keep in front at a run
+const FOLLOW := 16.0
 const GRAB := 40.0  # how near a click or a gust has to be to reach it
 
+const SIGHT_TEXTURE := 256
+const SIGHT_FLAT := 0.7  # the share of the radius that is lit evenly, before the edge fades
+static var _sight: Texture2D
+
+
 var caster: Wizard  # set by the arena before the flare enters the tree
-## A flare nobody sees: the light of the Chant of Darkvision, which lights the dark for its speaker as a flare would, with no flame to hold. Nothing puts it out.
+## A flare nobody sees: the light of the Chant of Darkvision, which lights the dark for its speaker
+## as a flare would, with no flame to hold. Nothing puts it out.
 var unseen := false
 var _age := 0.0
 var _flame: AnimatedSprite2D
@@ -28,14 +36,18 @@ func _ready() -> void:
 		_flame = PixelFx.sprite("fire_48", 12.0, true)
 		_flame.offset = Vector2(0, -PixelArt.FX["fire_48"]["size"].y * 0.5)
 		add_child(_flame)
-	# In a dark place the flare is a real light. Elsewhere only its glow shows. Darkvision lights only its speaker's own screen, and shows no light of its own.
-	if get_tree().get_first_node_in_group("darkness") != null and (not unseen or (is_instance_valid(caster) and caster.brain == null)):
+	# In a dark place the flare is a real light. Elsewhere only its glow shows. Darkvision lights only
+	# its speaker's own screen, and shows no light of its own.
+	if (get_tree().get_first_node_in_group("darkness") != null
+			and (not unseen or (is_instance_valid(caster) and caster.brain == null))):
 		var light := PointLight2D.new()
 		Fx.lamp(light)
 		light.texture_scale = LIGHT_RADIUS * 2.0 / Fx.TEX_SIZE
 		light.color = Color(1.0, 0.7, 0.4)
 		light.energy = 1.3
-		if unseen:  # sight is not a glow (owner: "I just want to see in the dark normally"): a flat white light that brings the dark back to just its normal brightness, with no bright heart and no tint
+		# sight is not a glow (owner: "I just want to see in the dark normally"): a flat white light that
+		# brings the dark back to just its normal brightness, with no bright heart and no tint
+		if unseen:
 			light.texture = _sight_texture()
 			light.texture_scale = LIGHT_RADIUS * 2.0 / float(SIGHT_TEXTURE)
 			light.color = Color.WHITE
@@ -48,12 +60,8 @@ func _ready() -> void:
 		Fx.burst(get_parent(), global_position, Color("#ff9a40"), 6, 60.0, 0.4, true)
 
 
-const SIGHT_TEXTURE := 256
-const SIGHT_FLAT := 0.7  # the share of the radius that is lit evenly, before the edge fades
-static var _sight: Texture2D
-
-
-## The light of sight: the same brightness across most of its radius, fading only at the edge, so what it shows looks as it would in daylight and the wizard does not shine.
+## The light of sight: the same brightness across most of its radius, fading only at the edge, so
+## what it shows looks as it would in daylight and the wizard does not shine.
 static func _sight_texture() -> Texture2D:
 	if _sight == null:
 		var gradient := Gradient.new()
@@ -70,11 +78,13 @@ static func _sight_texture() -> Texture2D:
 	return _sight
 
 
-## The light of sight is exactly what the dark takes away, so it brings the world back to normal brightness (the dark's color changes with depth, so this is kept up).
+## The light of sight is exactly what the dark takes away, so it brings the world back to normal
+## brightness (the dark's color changes with depth, so this is kept up).
 func _match_dark() -> void:
 	var dark := get_tree().get_first_node_in_group("darkness") as CanvasModulate
 	var shade: Color = dark.color if dark != null else Color.BLACK
-	_sight_light.color = Color(1.0 - shade.r, 1.0 - shade.g, 1.0 - shade.b)  # exactly what the dark takes away, in each color, so what it lights looks as it does by day
+	# exactly what the dark takes away, in each color, so what it lights looks as it does by day
+	_sight_light.color = Color(1.0 - shade.r, 1.0 - shade.g, 1.0 - shade.b)
 	_sight_light.energy = 1.0
 
 
@@ -103,7 +113,9 @@ func _physics_process(delta: float) -> void:
 ## The light it throws, a soft glow in the air round the flame.
 func _draw() -> void:
 	if unseen:
-		return  # (a canvas item is drawn once whether or not it asks: nothing may be drawn for a light nobody sees)
+		# (a canvas item is drawn once whether or not it asks: nothing may be drawn for a light nobody
+		# sees)
+		return
 	var flicker := 1.0 + 0.08 * sin(_age * 17.0)
 	Fx.draw_glow(self, Vector2(0, -14), LIGHT_RADIUS * 0.4 * flicker, Color(1.0, 0.55, 0.2, 0.22))
 
@@ -114,7 +126,8 @@ func snuff() -> void:
 		Elements.put_out(self, global_position)
 
 
-## False for the unseen light a chant gives: it is no flame, so nothing puts it out and nothing hisses.
+## False for the unseen light a chant gives: it is no flame, so nothing puts it out and nothing
+## hisses.
 func is_flame() -> bool:
 	return not unseen
 

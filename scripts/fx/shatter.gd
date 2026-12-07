@@ -1,7 +1,8 @@
 class_name Shatter
 extends Node2D
 
-## Ice breaking: sharp shards fly out from the point of impact and fade. Used when a frost bolt lands.
+## Ice breaking: sharp shards fly out from the point of impact and fade. Used when a frost bolt
+## lands.
 
 const DURATION := 0.5
 
@@ -45,5 +46,6 @@ func _draw() -> void:
 	for shard in _shards:
 		var s := floorf(shard["size"] * 0.6) + 1.0
 		var at: Vector2 = (shard["pos"] as Vector2).floor()
-		draw_rect(Rect2(at - Vector2(1, 1), Vector2(s + 2.0, s + 1.0)), Color(color.darkened(0.55), 0.9 * fade))
+		draw_rect(Rect2(at - Vector2(1, 1), Vector2(s + 2.0, s + 1.0)),
+			Color(color.darkened(0.55), 0.9 * fade))
 		draw_rect(Rect2(at, Vector2(s, s - 1.0)), Color(color, 0.95 * fade))

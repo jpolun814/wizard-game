@@ -70,7 +70,7 @@ func close() -> void:
 ## The chant box open: the wizard stands and types. When something comes at it, it closes the box. When the last letter is typed the chant is said:
 ## the chant's id is returned then (and `said` holds whether it took), and otherwise "".
 func while_typing() -> String:
-	wizard.walk(0.0)
+	WizardMotion.walk(wizard, 0.0)
 	age += wizard.get_physics_process_delta_time()
 	var foe := brain.foe()
 	var threatened := not brain.sight.incoming_shot().is_empty() or (is_instance_valid(foe) and brain.eyes_see(foe) and foe.center().distance_to(wizard.center()) < OldWizardBrain.TOO_CLOSE)
@@ -82,7 +82,7 @@ func while_typing() -> String:
 	var id := typing
 	typing = ""
 	breaks = 0
-	said[id] = not (wizard.dead or wizard.is_muted() or wizard.is_frozen()) and (wizard.get_parent() as Arena).rituals.said(wizard, id, 1.0, false)  # (said at once and perfectly, as it was)
+	said[id] = not (wizard.dead or WizardStatus.is_muted(wizard) or wizard.is_frozen()) and (wizard.get_parent() as Arena).rituals.said(wizard, id, 1.0, false)  # (said at once and perfectly, as it was)
 	return id
 
 

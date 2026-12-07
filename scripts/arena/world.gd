@@ -1,44 +1,45 @@
 class_name World
 extends Arena
 
-## A generated world: a web of halls joined by tunnels, built from a seed (see WorldGraph and WorldBuilder).
+## A generated world: a web of halls joined by tunnels, built from a seed (see WorldGraph and
+## WorldBuilder).
 ## Enemies, pages and gates come later. The player
-## starts in the start hall and can walk to every other one. The seed is shown on screen as its incantation.
+## starts in the start hall and can walk to every other one. The seed is shown on screen as its
+## incantation.
 
 const WIZARDS := WorldGraph.PLAYERS  # the wizards in a world: the player and the rest
 const PortalCollapse := preload("res://scripts/arena/portal_collapse.gd")
+
+# seconds after a pit is dug before the wizards' map of the ways is made again
+const NAV_DELAY := 0.4
+const DEEP := Color(0.3, 0.27, 0.42)  # the color of everything unlit, just under the ground
+const BLACK := Color(0.015, 0.015, 0.03)  # and far down: nothing shows without a light
+const DARKEN_ROWS := 16.0  # how far under the surface it takes for the light of the day to fade
+const BLACKEN_ROWS := 110.0  # and for the dark to become total
+# where the view rests in the ocean, against the feet (elsewhere it is 150 px over them): far enough
+# down to see the floor
+const SEA_VIEW := 30.0
+const DROP_HEIGHT := 200.0  # how far over the ground a wizard comes out of the portal at most
 
 var seed_value := 0
 var ledgers: Array[Ledger] = []  # the pages each wizard holds, the player's first
 var graph: WorldGraph
 var markers := {}
-var _ponds := []
 var gates := []
-const NAV_DELAY := 0.4  # seconds after a pit is dug before the wizards' map of the ways is made again
-var _nav_waiting := false
-var _dug_tiles := {}  # the tiles of the ground that pits have taken away, so the map of the ways can be made again without them
-var _built: Dictionary  # what the generator made, kept to build the ways again when a gate is cleared
-var _planks := []  # the castle's swinging stairs: [{"hinge", "ends", "ways"}]
-var _weather: Array[Weather] = []
-const DEEP := Color(0.3, 0.27, 0.42)  # the color of everything unlit, just under the ground
-const BLACK := Color(0.015, 0.015, 0.03)  # and far down: nothing shows without a light
-const DARKEN_ROWS := 16.0  # how far under the surface it takes for the light of the day to fade
-const BLACKEN_ROWS := 110.0  # and for the dark to become total
-const SEA_VIEW := 30.0      # where the view rests in the ocean, against the feet (elsewhere it is 150 px over them): far enough down to see the floor
-const DROP_HEIGHT := 200.0  # how far over the ground a wizard comes out of the portal at most
-
-var _dark: CanvasModulate
 var castle_x := -1  # the first column of the first castle on the surface, or -1 when there is none
 var nav: WorldNav  # the ways about the world on foot, with every gate shut
 var start_tile := Vector2i.ZERO
-var spawn_tiles: Array[Vector2i] = []  # the starting places, far apart; the player takes one and a wizard each of the others
-var carried := false      # the match goes on from a world that collapsed: its ledgers and wizards come with it
+# the starting places, far apart; the player takes one and a wizard each of the others
+var spawn_tiles: Array[Vector2i] = []
+# the match goes on from a world that collapsed: its ledgers and wizards come with it
+var carried := false
 var stage_time := 0.0     # seconds in this world
 var leaving := false      # the portal has given way
 var seat_work := WorldSeats.new(self)
-var seats: Array[Wizard] = []  # every wizard of the match by seat (see my_seat), the player's own among them; null where one was beaten in an earlier world
+# every wizard of the match by seat (see my_seat), the player's own among them; null where one was
+# beaten in an earlier world
+var seats: Array[Wizard] = []
 var rivals: Array[Wizard] = []  # the same, without the player's own
-var _backdrops := {}  # place -> Backdrop
 var creatures := WorldCreatures.new(self)
 var scenery := WorldScenery.new(self)
 var pages := WorldPages.new(self)
@@ -46,6 +47,17 @@ var gate_work := WorldGates.new(self)
 var match_end := MatchEnd.new(self)
 var stages := WorldStages.new(self)
 var safe_spot := Vector2.ZERO  # the last place the wizard stood on firm ground
+var _ponds := []
+var _nav_waiting := false
+# the tiles of the ground that pits have taken away, so the map of the ways can be made again
+# without them
+var _dug_tiles := {}
+# what the generator made, kept to build the ways again when a gate is cleared
+var _built: Dictionary
+var _planks := []  # the castle's swinging stairs: [{"hinge", "ends", "ways"}]
+var _weather: Array[Weather] = []
+var _dark: CanvasModulate
+var _backdrops := {}  # place -> Backdrop
 var _buried := 0.0              # how long the wizard has been inside rock
 
 
@@ -62,7 +74,8 @@ func _seed_of_place() -> int:
 
 ## The world's tiles, built from the seed. Everything the generator decides comes from this one rng.
 func _build_map() -> Variant:
-	carried = state.pending  # a world the last one collapsed into: the match goes on, rather than begins
+	# a world the last one collapsed into: the match goes on, rather than begins
+	carried = state.pending
 	state.pending = false
 	if not carried:
 		state.begin(seed_value)
@@ -85,12 +98,15 @@ func _build_map() -> Variant:
 	var air: Dictionary = built["surface"]["air"]
 	gen.air_rows = Vector2i(air["top"], air["bottom"]) if not air.is_empty() else Vector2i.ZERO
 	gen.sky_xl = built["sky"]["xl"]
-	gen.sky_floor = built["sky"]["roof_top"] if built["roofed"] else built["sky"]["floor"]  # over the great cavern lies the sky, past its roof
+	# over the great cavern lies the sky, past its roof
+	gen.sky_floor = built["sky"]["roof_top"] if built["roofed"] else built["sky"]["floor"]
 	gen.biome_spans = []
 	for biome in graph.surface["biomes"]:
-		var span := {"a": biome["a"], "b": biome["b"], "name": biome["name"], "tiles": SurfaceGen.LOOKS[biome["name"]]["tiles"]}
+		var span := {"a": biome["a"], "b": biome["b"], "name": biome["name"],
+			"tiles": SurfaceGen.LOOKS[biome["name"]]["tiles"]}
 		if SurfaceGen.LOOKS[biome["name"]].has("snow"):
-			span["snow"] = SurfaceGen.LOOKS[biome["name"]]["snow"]  # above this many rows over the plains, the ground is snow
+			# above this many rows over the plains, the ground is snow
+			span["snow"] = SurfaceGen.LOOKS[biome["name"]]["snow"]
 		gen.biome_spans.append(span)
 	gen.castle_hall = built["hall"]
 	_planks = built["planks"]
@@ -101,12 +117,14 @@ func _build_map() -> Variant:
 		start_tile = spawn_tiles[state.dice.of(["start"]).randi() % spawn_tiles.size()]
 	var shut := WorldBuilder.shut(built, true)
 	nav = WorldNav.new()
-	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"], shut["links"], shut["climbs"], spawn_tiles.slice(1))
+	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"],
+		shut["links"], shut["climbs"], spawn_tiles.slice(1))
 	_say_the_ground(built)
 	return built["cells"]
 
 
-## Each biome has a backdrop of its own, all of them in place at once and one shown at a time: walking from one biome to the next
+## Each biome has a backdrop of its own, all of them in place at once and one shown at a time:
+## walking from one biome to the next
 ## fades the sky and scenery of the one into the other, as Terraria does.
 func _set_up_backdrops() -> void:
 	for child in get_children():
@@ -135,13 +153,15 @@ func _update_weather(under: float) -> void:
 	var strength := clampf(1.0 - (under + 2.0 * TILE) / (6.0 * TILE), 0.0, 1.0)
 	if SurfaceGen.biome_at(graph.surface, column) == "sky":
 		strength = 1.0  # (there is no ground to be under)
-	if SurfaceGen.biome_at(graph.surface, column) == "mountains" and MountainGale.altitude(player.global_position.y) > 0.45:
+	if SurfaceGen.biome_at(graph.surface,
+		column) == "mountains" and MountainGale.altitude(player.global_position.y) > 0.45:
 		kinds = ["blizzard"]  # up near the summits the snow is a blizzard
 	if scenery.squall != null:
 		scenery.squall.seconds = stage_time
 		if scenery.squall.level() > 0.05 and not kinds.is_empty():
 			kinds = kinds.duplicate()
-			kinds[0] = "downpour" if SurfaceGen.biome_at(graph.surface, column) == "jungle" else "ash_storm"  # the storm is what falls, in place of the usual
+			# the storm is what falls, in place of the usual
+			kinds[0] = "downpour" if SurfaceGen.biome_at(graph.surface, column) == "jungle" else "ash_storm"
 			strength = maxf(strength, 0.0) * scenery.squall.level()
 	for node in scenery.timed:
 		if is_instance_valid(node):
@@ -149,7 +169,8 @@ func _update_weather(under: float) -> void:
 	if scenery.gale != null and SurfaceGen.biome_at(graph.surface, column) == "mountains":
 		var push := MountainGale.push_at(player.global_position.y, scenery.gale.seconds)
 		if absf(push) > 12.0:  # and the wind is seen: streaks of snow blown along, the way it blows
-			kinds = [kinds[0] if not kinds.is_empty() else "snow", "gale_east" if push > 0.0 else "gale_west"]
+			kinds = [kinds[0] if not kinds.is_empty() else "snow",
+				"gale_east" if push > 0.0 else "gale_west"]
 			strength = minf(strength, 1.0)
 	for i in _weather.size():
 		_weather[i].want_kind = kinds[i] if i < kinds.size() else ""
@@ -171,7 +192,9 @@ func _fade_backdrops(delta: float) -> void:
 
 
 func _begin_encounter(camera: Camera2D) -> void:
-	if not scenery.sea_plan.is_empty():  # the ocean: the view rests lower, so that the sea floor and the wrecks on it are on screen from mid-water (it does not move from place to place)
+	# the ocean: the view rests lower, so that the sea floor and the wrecks on it are on screen from
+	# mid-water (it does not move from place to place)
+	if not scenery.sea_plan.is_empty():
 		(camera as GameCamera).set_rest_offset(Vector2(0.0, SEA_VIEW))
 	pages.lay()
 	_restore_player()
@@ -187,7 +210,8 @@ func _begin_encounter(camera: Camera2D) -> void:
 			if wizard != null:
 				_drop_from_portal(wizard)
 	_stay_out()
-	InvincibleSnail.arrive(self)  # snails that were crawling after someone arrive in the middle of this world
+	# snails that were crawling after someone arrive in the middle of this world
+	InvincibleSnail.arrive(self)
 	_ground.watch([player.position], true)  # the rock round the start is drawn before the first frame
 	camera.reset_smoothing()
 	_set_up_backdrops()
@@ -232,7 +256,8 @@ func _fill_ponds() -> void:
 		pond.clip = _ground.air_loops
 		pond.ground = _ground
 		add_child(pond)
-		if not entry["lava"] and SurfaceGen.biome_at(graph.surface, graph.surface["start"]) == "jungle":  # the jungle's water is full of piranhas
+		# the jungle's water is full of piranhas
+		if not entry["lava"] and SurfaceGen.biome_at(graph.surface, graph.surface["start"]) == "jungle":
 			var shoal := Piranhas.new()
 			shoal.water = Rect2(pond.position, Vector2(pond.width, pond.depth))
 			shoal.pond = pond
@@ -256,11 +281,13 @@ func _hang_swing_stairs() -> void:
 
 
 @rpc("authority", "call_remote", "unreliable")
-func _dead_at(places: PackedVector2Array, faces: PackedFloat32Array, swings: PackedByteArray) -> void:
+func _dead_at(places: PackedVector2Array, faces: PackedFloat32Array,
+	swings: PackedByteArray) -> void:
 	creatures.receive(places, faces, swings)
 
 
-## Each world of a match is a scene of its own in a network game, so nothing about one is sent to a machine still in the last.
+## Each world of a match is a scene of its own in a network game, so nothing about one is sent to a
+## machine still in the last.
 func _scene_name() -> String:
 	return "world%d" % state.stage
 
@@ -285,11 +312,13 @@ func fly_box() -> Rect2:
 	if not flies():
 		return Rect2()
 	var air: Dictionary = graph.surface["air"]
-	return Rect2(air["first"] * float(TILE), air["top"] * float(TILE), (air["last"] - air["first"] + 1) * float(TILE), (air["bottom"] - air["top"]) * float(TILE))
+	return Rect2(air["first"] * float(TILE), air["top"] * float(TILE),
+		(air["last"] - air["first"] + 1) * float(TILE), (air["bottom"] - air["top"]) * float(TILE))
 
 
 func new_brain(body: Wizard) -> WizardBrain:
-	var brain: WizardBrain = SkyBrain.new(body, state.dice, state.plan_budget) if flies() else WizardBrain.new(body, state.dice, state.plan_budget)
+	var brain: WizardBrain = SkyBrain.new(body, state.dice,
+		state.plan_budget) if flies() else WizardBrain.new(body, state.dice, state.plan_budget)
 	brain.set_level(state.current_level())
 	return brain
 
@@ -305,11 +334,15 @@ func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
 	pages.lay_spoils(pickup_name, held, spot)
 
 
-## The first world is entered by falling out of a portal that opens in the air over where the wizard stands, as high as there is clear air for.
+## The first world is entered by falling out of a portal that opens in the air over where the wizard
+## stands, as high as there is clear air for.
 func _drop_from_portal(wizard: Node2D) -> void:
 	var feet := wizard.global_position
 	var height := 0.0
-	while height < DROP_HEIGHT and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE)) and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE) + Vector2(-20.0, 0.0)) and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE) + Vector2(20.0, 0.0)):
+	while height < DROP_HEIGHT and not in_rock(feet + Vector2(0.0,
+		-height - 16.0 - TILE)) and not in_rock(feet + Vector2(0.0,
+		-height - 16.0 - TILE) + Vector2(-20.0,
+		0.0)) and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE) + Vector2(20.0, 0.0)):
 		height += 16.0
 	if height < 48.0:
 		return  # no room to fall in: the wizard simply stands there
@@ -326,12 +359,15 @@ func stand_at(tile: Vector2i) -> Vector2:
 		var air: Dictionary = graph.surface["air"]
 		var along := 0.3 + 0.4 * fposmod(float(tile.x) * 0.37, 1.0)
 		return Vector2((tile.x + 0.5) * TILE, lerpf(air["top"], air["bottom"], along) * TILE)
-	if not scenery.sea_plan.is_empty():  # the ocean: a wizard starts on the driftwood floating over its place (see WorldScenery.lay_sea), not on the sea floor; or on the island, if it is one
+	# the ocean: a wizard starts on the driftwood floating over its place (see WorldScenery.lay_sea),
+	# not on the sea floor; or on the island, if it is one
+	if not scenery.sea_plan.is_empty():
 		return Vector2((tile.x + 0.5) * TILE, minf(float(scenery.sea_plan["row"]), tile.y + 1.0) * TILE)
 	return Vector2((tile.x + 0.5) * TILE, (tile.y + 1) * TILE)
 
 
-## True when a point is inside rock or outside the world. The outlines that make the rock solid have no inside, so a body that
+## True when a point is inside rock or outside the world. The outlines that make the rock solid have
+## no inside, so a body that
 ## gets in cannot be found by a physics query: the tiles are asked instead.
 func in_rock(point: Vector2) -> bool:
 	var size := gen.world_size
@@ -341,10 +377,12 @@ func in_rock(point: Vector2) -> bool:
 	var material: int = _cells.material(cell)
 	if material != ArenaGen.GROUND and material != ArenaGen.STONE:
 		return false
-	return not _ground.is_dug(point) or _ground.solid_at(point)  # the tiles do not know about a pit that was dug
+	# the tiles do not know about a pit that was dug
+	return not _ground.is_dug(point) or _ground.solid_at(point)
 
 
-## A point inside the rock is lifted out of it first, so a spell drawn into a hill lands on top of it.
+## A point inside the rock is lifted out of it first, so a spell drawn into a hill lands on top of
+## it.
 func _surface_under(point: Vector2) -> Vector2:
 	if not in_rock(point):
 		return super._surface_under(point)
@@ -362,13 +400,15 @@ func lifted_out_of_rock(point: Vector2) -> Vector2:
 
 
 func _body_in_rock(at: Vector2) -> bool:
-	for lift in [-24.0, -48.0]:  # not lower: on a slope the tiles stand a little above the smooth ground
+	# not lower: on a slope the tiles stand a little above the smooth ground
+	for lift in [-24.0, -48.0]:
 		if in_rock(at + Vector2(0.0, lift)):
 			return true
 	return false
 
 
-## A teleport (Shadow Step) stops short of any rock: the path is walked back from its end to the first clear spot.
+## A teleport (Shadow Step) stops short of any rock: the path is walked back from its end to the
+## first clear spot.
 func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
 	var steps := maxi(1, int(start.distance_to(end) / 8.0))
 	for i in range(steps, -1, -1):
@@ -378,16 +418,19 @@ func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
 	return start
 
 
-## If the wizard ever ends up inside rock, or falls out of the world, they are put back on the last firm ground.
+## If the wizard ever ends up inside rock, or falls out of the world, they are put back on the last
+## firm ground.
 func _process(delta: float) -> void:
 	super(delta)
 	var watched: Array[Vector2] = [player.global_position]  # the rock is drawn only round the wizard,
 	for watcher: Node2D in get_tree().get_nodes_in_group("ground_watchers"):
-		watched.append(watcher.global_position)  # and round a ball of fire that has rolled away, or the view of a Scrying Eye
+		# and round a ball of fire that has rolled away, or the view of a Scrying Eye
+		watched.append(watcher.global_position)
 	_ground.watch(watched)
 	_fade_backdrops(delta)
 	var column := floori(player.global_position.x / TILE) - gen.sky_xl
-	var ground := gen.sky_floor[clampi(column, 0, gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
+	var ground := gen.sky_floor[clampi(column, 0,
+		gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
 	var under := player.global_position.y - (ground + 2) * TILE  # how far below the ground overhead
 	var depth := clampf(under / (DARKEN_ROWS * TILE), 0.0, 1.0)
 	var far := clampf((under - DARKEN_ROWS * TILE) / ((BLACKEN_ROWS - DARKEN_ROWS) * TILE), 0.0, 1.0)
@@ -420,11 +463,14 @@ func _process(delta: float) -> void:
 			safe_spot = player.global_position
 
 
-## How bright an unlit place is, 0 (black) to 1, as it would look on the screen of someone standing there: the same tint _process gives the
-## person's screen for where they stand (dim just under the ground, black far down). A brain's eyes use it (see Eyes).
+## How bright an unlit place is, 0 (black) to 1, as it would look on the screen of someone standing
+## there: the same tint _process gives the
+## person's screen for where they stand (dim just under the ground, black far down). A brain's eyes
+## use it (see Eyes).
 func light_level_at(point: Vector2) -> float:
 	var column := floori(point.x / TILE) - gen.sky_xl
-	var ground := gen.sky_floor[clampi(column, 0, gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
+	var ground := gen.sky_floor[clampi(column, 0,
+		gen.sky_floor.size() - 1)] if not gen.sky_floor.is_empty() else WorldGraph.SURFACE_ROW
 	var under := point.y - (ground + 2) * TILE
 	var depth := clampf(under / (DARKEN_ROWS * TILE), 0.0, 1.0)
 	var far := clampf((under - DARKEN_ROWS * TILE) / ((BLACKEN_ROWS - DARKEN_ROWS) * TILE), 0.0, 1.0)
@@ -444,7 +490,8 @@ func _make_light(radius: float, color: Color, energy: float) -> PointLight2D:
 
 ## Every fire lights the dark round it while it lasts, and lava glows.
 func _on_node_added(node: Node) -> void:
-	if node is Pond or node is Hazard or node is Projectile or node is Firewall or node is LavaBall or node is FlamingSphere:
+	if (node is Pond or node is Hazard or node is Projectile or node is Firewall or node is LavaBall
+			or node is FlamingSphere):
 		_light_when_ready.call_deferred(node)
 
 
@@ -457,7 +504,8 @@ func _light_when_ready(node: Node) -> void:
 		glow.position = Vector2(pond.width * 0.5, 0.0)
 		node.add_child(glow)
 	else:
-		var radius := 120.0 if node is LavaBall else (180.0 if node is Hazard else 260.0)  # a ball in flight is a small thing, and there are many in an eruption
+		# a ball in flight is a small thing, and there are many in an eruption
+		var radius := 120.0 if node is LavaBall else (180.0 if node is Hazard else 260.0)
 		node.add_child(_make_light(radius, Color(1.0, 0.6, 0.25), 1.1))
 
 
@@ -468,7 +516,7 @@ func _restore_player() -> void:
 	var vitals: Dictionary = state.vitals[my_seat()]
 	player.max_stamina = vitals["max"]
 	player.stamina = vitals["stamina"]
-	fade_from_black(1.2)
+	ScreenFade.from_black(self, 1.2)
 
 
 ## A wizard beaten in an earlier world is still out in this one, and watches.
@@ -484,27 +532,20 @@ func _begin_collapse() -> void:
 	stages.begin()
 
 
-## For the F1 panel: leaves for a world of the match now, as the collapse would.
-func go_to_stage(at: int) -> void:
-	stages.go_to_stage(at)
-
-
-## For the F1 panel: leaves for a world of any biome now.
-func go_to_biome(biome: String) -> void:
-	stages.go_to_biome(biome)
-
-
-## The wizards' map of the ways, built again from the world as it is now: the gates that are still shut, and the ground as it has been dug.
+## The wizards' map of the ways, built again from the world as it is now: the gates that are still
+## shut, and the ground as it has been dug.
 func build_nav() -> void:
 	var shut := WorldBuilder.shut(_built, true)
 	var cells: TileGrid = shut["cells"]
 	for tile: Vector2i in _dug_tiles:
 		cells.erase(tile)
-	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"], shut["links"], shut["climbs"], spawn_tiles.slice(1))
+	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"], shut["links"],
+		shut["climbs"], spawn_tiles.slice(1))
 	_say_the_ground(_built)
 
 
-## The ground has been dug (a Sinkhole): the tiles it took away are open air to the wizards' map, which is made again.
+## The ground has been dug (a Sinkhole): the tiles it took away are open air to the wizards' map,
+## which is made again.
 func _on_ground_dug(area: Rect2) -> void:
 	var tile_size := float(TILE)
 	var cells: TileGrid = _built["cells"]
@@ -516,12 +557,14 @@ func _on_ground_dug(area: Rect2) -> void:
 				continue
 			var corner := Vector2(tile) * tile_size
 			var open := true
-			for offset in [Vector2(2, 2), Vector2(tile_size - 2.0, 2), Vector2(2, tile_size - 2.0), Vector2(tile_size - 2.0, tile_size - 2.0), Vector2(tile_size * 0.5, tile_size * 0.5)]:
+			for offset in [Vector2(2, 2), Vector2(tile_size - 2.0, 2), Vector2(2, tile_size - 2.0),
+				Vector2(tile_size - 2.0, tile_size - 2.0), Vector2(tile_size * 0.5, tile_size * 0.5)]:
 				open = open and not _ground.solid_at(corner + offset)
 			if open:
 				_dug_tiles[tile] = true
 				lost = true
-	if lost and not _nav_waiting:  # a moment later, and once for pits dug together: making the map takes a tenth of a second
+	# a moment later, and once for pits dug together: making the map takes a tenth of a second
+	if lost and not _nav_waiting:
 		_nav_waiting = true
 		get_tree().create_timer(NAV_DELAY).timeout.connect(func() -> void:
 			_nav_waiting = false
@@ -548,21 +591,6 @@ func gate_target(entry: Dictionary) -> Vector2:
 	return gate_work.target(entry)
 
 
-## The kinds of gate this world has, for the F1 panel.
-func gate_kinds() -> Array:
-	return gate_work.kinds()
-
-
-## The F1 panel's way to a gate of this kind.
-func go_to_gate(kind: String) -> void:
-	gate_work.go_to(kind)
-
-
-## The Rift may now set the wizard down in the locked areas: the F1 panel does this.
-func open_gates() -> void:
-	gate_work.open_all()
-
-
 ## The wizards still in the match, other than the player.
 func living() -> Array[Wizard]:
 	var out: Array[Wizard] = []
@@ -572,7 +600,8 @@ func living() -> Array[Wizard]:
 	return out
 
 
-## Out of the match: while other wizards still live the match goes on, and the camera follows one of them (see MatchEnd.on_player_died).
+## Out of the match: while other wizards still live the match goes on, and the camera follows one of
+## them (see MatchEnd.on_player_died).
 func _on_player_died() -> void:
 	match_end.on_player_died()
 
@@ -596,7 +625,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match_end.input(event)
 
 
-## The match is won: on the host and then on every other machine, the winner is shown putting the book back.
+## The match is won: on the host and then on every other machine, the winner is shown putting the
+## book back.
 @rpc("authority", "call_remote", "reliable")
 func _end_with_epilogue(look: String, palette: int) -> void:
 	match_end.end_with_epilogue(look, palette)
@@ -608,7 +638,8 @@ func _back_to_room() -> void:
 	match_end.back_to_room()
 
 
-## The ground as it is, for the AI wizards' working out of ways (WorldNav.ground): what bars the way bars it, and no crossing has a floor it has not got.
+## The ground as it is, for the AI wizards' working out of ways (WorldNav.ground): what bars the way
+## bars it, and no crossing has a floor it has not got.
 func _say_the_ground(built: Dictionary) -> void:
 	var bare := WorldBuilder.shut(built, false)
 	var barred := {}  # what can only be gone round (what merely harms is no bar: see Perils)
@@ -617,7 +648,9 @@ func _say_the_ground(built: Dictionary) -> void:
 			for cell: Vector2i in gate["blocks"]:
 				barred[cell] = true
 	nav.ground_is(bare["cells"], built["size"].y, barred, bare["climbs"])
-	nav.ground()  # built now, while the world is made: the first look at a way over spells built it in play (about 40 ms, one hitch)
+	# built now, while the world is made: the first look at a way over spells built it in play (about
+	# 40 ms, one hitch)
+	nav.ground()
 
 
 ## A Rift sets the wizard down in another hall, picked by chance, and none behind a gate.
@@ -629,10 +662,11 @@ func rift_spot(from: Vector2, who: Wizard) -> Vector2:
 		var spot := stand_at(markers[room["id"]])
 		if spot.distance_to(from) > 400.0:
 			spots.append(spot)
-	return spots[who.dice().randi() % spots.size()] if not spots.is_empty() else from
+	return spots[WizardNet.dice(who).randi() % spots.size()] if not spots.is_empty() else from
 
 
-## The top of the floor under a point (out of the rock first when it is in it), asked of the tiles, which are there before the ground is built.
+## The top of the floor under a point (out of the rock first when it is in it), asked of the tiles,
+## which are there before the ground is built.
 func floor_under(point: Vector2) -> Vector2:
 	var x := point.x
 	var row := floori((point.y - 1.0) / TILE)

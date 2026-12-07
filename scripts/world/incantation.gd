@@ -1,8 +1,10 @@
 class_name Incantation
 extends RefCounted
 
-## A world's seed, spoken as four Latin-sounding words. Every seed has exactly one incantation and every incantation
-## is exactly one seed, so a player can share a world by its words. Anything else typed is turned into a seed too, so
+## A world's seed, spoken as four Latin-sounding words. Every seed has exactly one incantation and
+## every incantation
+## is exactly one seed, so a player can share a world by its words. Anything else typed is turned
+## into a seed too, so
 ## nothing typed is refused, and typing nothing gives a random world.
 
 const WORDS := [
@@ -32,7 +34,8 @@ static func is_world_name(text: String) -> bool:
 	return true
 
 
-## The seed a typed incantation means. Four known words are decoded exactly; any other text is hashed to a seed; blank
+## The seed a typed incantation means. Four known words are decoded exactly; any other text is
+## hashed to a seed; blank
 ## text is a random seed.
 static func seed_of(text: String) -> int:
 	var cleaned := text.strip_edges().to_lower()

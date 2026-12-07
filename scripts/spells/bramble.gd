@@ -1,8 +1,10 @@
 class_name Bramble
 extends FloraSpell
 
-## Bramble: a thicket of thorns that grows along the line you drew, on the ground under it. Whoever walks through it is
-## nearly stopped and pricked with every step, and cannot jump while caught, but standing still is safe. Fire
+## Bramble: a thicket of thorns that grows along the line you drew, on the ground under it. Whoever
+## walks through it is
+## nearly stopped and pricked with every step, and cannot jump while caught, but standing still is
+## safe. Fire
 ## burns it away. The world has the same thorns growing over stretches of its floor.
 
 const STEP := 0.3     # seconds between one footfall and the next while walking
@@ -11,8 +13,11 @@ const HEIGHT := 34.0  # how high the thorns stand, which is how high you have to
 const SPACING := 26.0
 const SPRITES := ["bramble_1", "bramble_2", "bramble_3"]
 
-var line := PackedVector2Array()  # the drawn line, in world points; set before the thicket enters the tree
-var planted_ground := PackedVector2Array()  # for a thicket the world grows: the ground it stands on, a point every SPACING, so nothing is looked up
+# the drawn line, in world points; set before the thicket enters the tree
+var line := PackedVector2Array()
+# for a thicket the world grows: the ground it stands on, a point every SPACING, so nothing is
+# looked up
+var planted_ground := PackedVector2Array()
 var _surface: Array[Vector2] = []  # the ground under the thicket, a point every SPACING
 var _stride := {}  # body -> seconds since its last footfall in the thorns
 var _box := Rect2()
@@ -39,19 +44,22 @@ func _ready() -> void:
 		var foot := _surface[i]
 		var sprite := Sprite2D.new()
 		sprite.texture = load("res://art/props/%s.png" % SPRITES[rng.randi() % SPRITES.size()])
-		sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 2.0)  # its feet stand on the ground
+		# its feet stand on the ground
+		sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 2.0)
 		sprite.flip_h = rng.randf() < 0.5
 		sprite.position = foot
 		var behind := _surface[maxi(i - 1, 0)]
 		var ahead := _surface[mini(i + 1, _surface.size() - 1)]
 		if absf(ahead.x - behind.x) > 1.0:
-			sprite.rotation = clampf(atan2(ahead.y - behind.y, ahead.x - behind.x), -0.8, 0.8)  # it leans with the slope it grows on, about its feet
+			# it leans with the slope it grows on, about its feet
+			sprite.rotation = clampf(atan2(ahead.y - behind.y, ahead.x - behind.x), -0.8, 0.8)
 		sprite.z_index = 1
 		add_child(sprite)
 		if not planted:
 			sprite.scale = Vector2(1.0, 0.05)
 			var grow := sprite.create_tween()
-			grow.tween_property(sprite, "scale:y", 1.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+			grow.tween_property(sprite, "scale:y", 1.0,
+				0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	var top := _surface[0].y
 	var bottom := top
 	for p in _surface:
@@ -73,8 +81,9 @@ func _physics_process(delta: float) -> void:
 		if body.is_in_group("mobs"):
 			body.apply_slow(0.3)
 		else:
-			body.apply_debuff("tangle", 0.3)
-		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left alone.
+			body.apply_debuff("slow", 0.3)
+		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left
+		# alone.
 		if absf(body.velocity.x) > 10.0 and body.is_on_floor():
 			_stride[body] = _stride.get(body, STEP * 0.5) + delta
 			if _stride[body] >= STEP:
@@ -83,7 +92,8 @@ func _physics_process(delta: float) -> void:
 					continue
 				if body.is_in_group("wizards"):
 					MatchStats.of(self).strike(self)
-					body.take_damage(DAMAGE, false, false, null, self)  # every footfall counts: the wizard's pause after a hit would let some through
+					# every footfall counts: the wizard's pause after a hit would let some through
+					body.take_damage(DAMAGE, false, false, null, self)
 				else:
 					SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
 	for body in _stride.keys():
@@ -92,7 +102,8 @@ func _physics_process(delta: float) -> void:
 	_burn(delta, _box)
 
 
-## One footfall pricks once, however many thickets lie over one another there (owner, 2026-11-25). True when this one is not counted yet.
+## One footfall pricks once, however many thickets lie over one another there (owner, 2026-11-25).
+## True when this one is not counted yet.
 static func _footfall(body: Node) -> bool:
 	var now := Engine.get_physics_frames()
 	var last: int = body.get_meta(&"thorn_step", -1000)
@@ -102,7 +113,8 @@ static func _footfall(body: Node) -> bool:
 	return true
 
 
-## True for a walker standing in the thorns: on the ground within the thicket (whatever the slope under it), not jumping over it.
+## True for a walker standing in the thorns: on the ground within the thicket (whatever the slope
+## under it), not jumping over it.
 func _caught(body: Node2D) -> bool:
 	var feet := body.global_position
 	if feet.x < _box.position.x or feet.x > _box.end.x:
@@ -129,7 +141,9 @@ func danger_at(point: Vector2) -> bool:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": DAMAGE / STEP, "still": 0.0, "shared": "thorns", "pace": BodyStates.pace("tangled"), "jump": BodyStates.jumps("tangled")} if danger_at(point) else {}
+	return {"harm": DAMAGE / STEP, "still": 0.0, "shared": "thorns",
+		"pace": BodyStates.pace("tangled"),
+		"jump": BodyStates.jumps("tangled")} if danger_at(point) else {}
 
 
 func peril_box() -> Rect2:

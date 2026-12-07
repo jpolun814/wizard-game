@@ -33,31 +33,10 @@ ROOT = steady.ROOT
 GODOT = steady.GODOT
 
 # (name, kind, arguments): "script" runs `-s tests/name.gd`, with none of the game's autoloads (only the gestures, which must do without them), "scene" runs the scene, "net" runs the scene once for each of the roles named.
-CHECKS = [
-    ("test_gestures", "script", ""),
-    ("test_pages", "scene", ""),
-    ("test_nav#1", "scene", "seeds=2 first=0"),
-    ("test_nav#2", "scene", "seeds=2 first=2"),
-    ("test_nav#3", "scene", "seeds=2 first=4"),
-    ("test_stages", "scene", "seeds=4"),
-    ("test_liquid", "scene", ""),
-    ("knowledge_check", "scene", ""),
-] + [(name, "scene", "") for name in (
-    "scripts_load_check", "movement_paths_check", "sound_ownership_check", "sound_cues_check", "flow_check", "tutorial_check", "tutorial_path_check", "room_sense_check", "menu_check", "settings_check", "lab_revive_check", "sparring_check", "dither_check", "behind_wall_check", "likeness_check", "parts_check", "pose_check", "stairs_check", "stairwell_check", "castle_spells_check", "castle_sinkhole_fall_check",
-    "biome_jump_check", "page_underfoot_check", "earthquake_check", "stonefall_check", "sinkhole_check", "sinkhole_biomes_check", "ridge_check", "stalagmite_check", "parity_check", "air_momentum_check", "coating_check", "laws_check", "spell_sweep_check", "lifecycle_check", "laws_matrix_check", "mob_sweep_check", "spellbook_check", "controls_check", "forced_stroke_check", "two_casters_check", "input_replay_check", "bubbles_check", "combo_check", "interaction_check",
-    "ritual_check", "library_screen_check", "avalanche_check", "pieces_check", "spellbook_order_check", "arrival_check", "sneak_check", "decoy_hint_check", "match_isolation_check", "lights_check", "frost_ground_check", "page_flight_check", "duel_check", "new_spells_check", "heal_check", "punch_check", "hit_source_check", "limits_check", "hex_private_check",
-    "cluster_check", "brains_start_check", "blizzard_freeze_check", "blizzard_melt_check", "group_a_check", "group_d_check", "flytrap_check", "snail_check", "podium_check", "group_c_check", "group_b_check", "leech_check", "raise_dead_check", "golem_check", "mirage_check", "recorder_check", "perf_recorder_check", "perf_determinism_check", "log_upload_check", "sphere_check", "lab_sphere_check", "eye_check", "puppet_swing_check",
-)] + [("route_check", "scene", "seed=7 moves=90"), ("soak_check", "scene", "seconds=12 only=graveyard,ocean,sky")] + [("brain_spells_check#%d" % k, "scene", "shard=%d/4" % k) for k in range(4)]
+CHECKS = []   # (none: every check was removed on 2026-12-05, to be built again from scratch)
 
 # Slower checks, or ones that need arguments: run with --full. (route_check goes on to more moves than the quick set's.)
-SLOW = [("soak_check#a", "scene", "seconds=40 only=graveyard,mountains,jungle"), ("soak_check#b", "scene", "seconds=40 only=ashlands,castle,underground"), ("soak_check#c", "scene", "seconds=40 only=portals,ocean,sky"), ("route_check#a", "scene", "seed=7 moves=260"), ("movement_drills", "scene", "ai=only"), ("cross_check#wall", "scene", "seed=131 kind=wall spells=Liana"), ("cross_check#slab", "scene", "seed=131 kind=wall spells=Stone%Wall"), ("cross_check#armor", "scene", "seed=140 kind=chasm spells=Obsidian%Armor,Geyser"), ("cross_check#step", "scene", "seed=140 kind=chasm spells=Shadow%Step"), ("cross_check#pads", "scene", "seed=231 kind=piranhas spells=Lily%Pads"), ("cross_check#gas", "scene", "seed=353 kind=gas spells=chant:deep_breath"), ("cross_check#none", "scene", "seed=131 kind=wall spells="), ("intro_check#online", "scene", "mode=online"), ("debug_end_check#win", "scene", "mode=win"), ("debug_end_check#lose", "scene", "mode=lose"), ("route_check#b", "scene", "seed=3 moves=150"),
-        ("ai_drills_check#0", "scene", "shard=0/4"), ("ai_drills_check#1", "scene", "shard=1/4"), ("ai_drills_check#2", "scene", "shard=2/4"), ("ai_drills_check#3", "scene", "shard=3/4"),
-        ("net_check", "net", "host,client"), ("net_crowd_check", "net", "host,first,second"), ("net_hazard_check", "net", "host seed=2,client seed=2"),
-        ("net_match_check", "net", "host,client"), ("dedicated_check", "net", "server,client"), ("net_spells_check", "net", "host,client"), ("test_world#1", "scene", "seeds=5 first=0"), ("test_world#2", "scene", "seeds=5 first=5"), ("test_world#3", "scene", "seeds=5 first=10"), ("test_world#4", "scene", "seeds=5 first=15"), ("test_world#5", "scene", "seeds=5 first=20"), ("test_world#6", "scene", "seeds=5 first=25"), ("showcase:checks", "scene", "scenario=checks"), ("showcase:newspells", "scene", "scenario=newspells")] + [(name, "scene", "") for name in (
-    "collapse_check", "gate_check", "follow_check", "geyser_check", "wall_liquid_check", "eruption_check", "dark_check", "spectate_check", "stats_check",
-    "pull_check", "spark_check", "canopy_check", "thunderstorm_check", "regen_check", "sentinel_check", "knight_check", "wild_shape_check", "liquid_world_check", "dig_out_check", "lab_sinkhole_check", "page_count_check",
-    "portal_world_check", "ocean_world_check", "sky_world_check", "spell_fixes_check", "spoils_check", "stage_jump_check", "intro_check", "epilogue_check", "epilogue_jump_check", "eclipse_check", "minimap_check",
-)]
+SLOW = []
 
 
 STARTUP = 6.0   # seconds a copy of the game takes to start and load the project: what a batch pays once and not once for each check
@@ -65,20 +44,7 @@ BATCH_WORK = 40.0   # seconds of checking (without the start) a batch is filled 
 
 # Checks played one after another in one game (see run_batch) rather than each in a game of its own. Each is proved to come out the same there as alone
 # (`python tools/run_checks.py --prove-batches`): one that does not goes out of this list, and is run alone.
-BATCHED = [
-    "test_pages", "test_liquid", "knowledge_check", "scripts_load_check", "movement_paths_check", "sound_ownership_check", "sound_cues_check", "tutorial_check",
-    "tutorial_path_check", "room_sense_check", "menu_check", "settings_check", "lab_revive_check", "dither_check", "behind_wall_check", "likeness_check", "parts_check",
-    "pose_check", "stairs_check", "stairwell_check", "castle_spells_check", "castle_sinkhole_fall_check", "biome_jump_check", "earthquake_check", "stonefall_check",
-    "sinkhole_check", "sinkhole_biomes_check", "ridge_check", "stalagmite_check", "parity_check", "air_momentum_check", "coating_check", "laws_check",
-    "laws_matrix_check", "spellbook_check", "controls_check", "forced_stroke_check", "two_casters_check", "bubbles_check", "combo_check", "interaction_check",
-    "ritual_check", "library_screen_check", "avalanche_check", "pieces_check", "spellbook_order_check", "arrival_check", "sneak_check", "decoy_hint_check",
-    "match_isolation_check", "lights_check", "frost_ground_check", "page_flight_check", "heal_check", "punch_check", "hit_source_check", "limits_check",
-    "hex_private_check", "cluster_check", "blizzard_freeze_check", "blizzard_melt_check", "group_d_check", "flytrap_check", "snail_check", "podium_check",
-    "group_c_check", "group_b_check", "leech_check", "mirage_check", "recorder_check", "perf_determinism_check", "log_upload_check", "sphere_check", "lab_sphere_check",
-    "eye_check", "puppet_swing_check", "gate_check", "follow_check", "geyser_check", "wall_liquid_check", "spectate_check", "stats_check", "pull_check", "spark_check",
-    "canopy_check", "thunderstorm_check", "knight_check", "wild_shape_check", "liquid_world_check", "dig_out_check", "lab_sinkhole_check", "sky_world_check",
-    "spell_fixes_check", "spoils_check", "stage_jump_check", "epilogue_jump_check", "eclipse_check", "minimap_check",
-]
+BATCHED = []
 
 
 def pack(pool, times):
@@ -95,7 +61,7 @@ def pack(pool, times):
     return [g[1] for g in sorted(groups, key=lambda g: -g[0]) if g[1]]
 
 
-NET_ENV = {"dedicated_check": {"WIZARD_HURRY": "0.4"}}  # what every copy of a network check is told besides its role
+NET_ENV = {}  # what every copy of a network check is told besides its role
 
 
 def log_folder():

@@ -1,7 +1,8 @@
 class_name Earthquake
 extends Node
 
-## An earthquake that shakes the whole arena for several seconds. The screen shakes harder than a blow shakes it (GameCamera.QUAKE_GAIN), and everything on the ground is
+## An earthquake that shakes the whole arena for several seconds. The screen shakes harder than a
+## blow shakes it (GameCamera.QUAKE_GAIN), and everything on the ground is
 ## knocked from side to side on a beat. While it lasts, strokes drawn on the ground are nudged by
 ## the same shake as the screen, and ranged enemies aim wide.
 
@@ -35,7 +36,8 @@ func _physics_process(delta: float) -> void:
 	_beat -= delta
 	GameCamera.shake_scene(get_tree(), 0.05)
 	if not _walls_fallen and _age >= WALLS_FALL_AT:
-		_walls_fallen = true  # the whole world shakes, so a slab of stone raised on any of it comes down, wherever it stands
+		# the whole world shakes, so a slab of stone raised on any of it comes down, wherever it stands
+		_walls_fallen = true
 		for wall: StoneWall in get_tree().get_nodes_in_group("walls"):
 			if not wall.is_queued_for_deletion():
 				wall.crumble()
@@ -45,7 +47,8 @@ func _physics_process(delta: float) -> void:
 		for mob in get_tree().get_nodes_in_group("mobs"):
 			if not mob.is_dead():
 				mob.knock_back(Vector2(_side * KNOCK, 0.0))
-		for thing in get_tree().get_nodes_in_group("breakables"):  # the whole world shakes: a wall of brick or a plug of ice is worn down wherever it stands
+		# the whole world shakes: a wall of brick or a plug of ice is worn down wherever it stands
+		for thing in get_tree().get_nodes_in_group("breakables"):
 			if thing is IcePlug or thing is RockWall:
 				thing.take_blow_near(thing.covers_center(), QUAKE_BLOW)
 		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):

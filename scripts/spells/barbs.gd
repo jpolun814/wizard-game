@@ -1,7 +1,8 @@
 class_name Barbs
 extends SpellEffect
 
-## Barbs: a volley of thorns flung along the drawn line, fanned out a little. This only throws them: each Thorn is a shot of its own.
+## Barbs: a volley of thorns flung along the drawn line, fanned out a little. This only throws them:
+## each Thorn is a shot of its own.
 
 const COUNT := 5
 const FAN := 0.5  # the angle the volley spreads across, in radians

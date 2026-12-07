@@ -1,16 +1,23 @@
 extends Node
 
-## The network game, available everywhere as Net. One player hosts and the others join them by address; Godot's own multiplayer
-## (an ENetMultiplayerPeer on the SceneTree's MultiplayerAPI) carries everything. With nobody hosting or joining, the tree keeps
-## Godot's OfflineMultiplayerPeer: this machine is peer 1 and the authority over every node, so the game plays alone exactly as it
+## The network game, available everywhere as Net. One player hosts and the others join them by
+## address; Godot's own multiplayer
+## (an ENetMultiplayerPeer on the SceneTree's MultiplayerAPI) carries everything. With nobody
+## hosting or joining, the tree keeps
+## Godot's OfflineMultiplayerPeer: this machine is peer 1 and the authority over every node, so the
+## game plays alone exactly as it
 ## always has.
 ##
 ## How a game is shared (see arena.gd and wizard.gd for the rest):
-## - Every wizard is driven by the machine that owns it (its multiplayer authority): a person's by their own game, a brain's by the
-##   host's. That machine decides what happens to it (damage, stamina, death) and a MultiplayerSynchronizer shows it to the others.
-## - A spell is cast where its wizard is driven and then set off on every machine by one call, so each world sees the same spells.
+## - Every wizard is driven by the machine that owns it (its multiplayer authority): a person's by
+## their own game, a brain's by the
+## host's. That machine decides what happens to it (damage, stamina, death) and a
+## MultiplayerSynchronizer shows it to the others.
+## - A spell is cast where its wizard is driven and then set off on every machine by one call, so
+## each world sees the same spells.
 ## - A world is built from its seed on every machine; only the seed and the seats are sent.
-## - Each machine says which scene it is in, and nothing about a scene is sent to a machine that is not in it yet.
+## - Each machine says which scene it is in, and nothing about a scene is sent to a machine that is
+## not in it yet.
 
 signal roster_changed
 signal scenes_changed
@@ -19,34 +26,44 @@ signal disconnected(reason: String)  # the game we joined is gone, or could not 
 const PORT := 24565
 const MENU := "res://scenes/menu.tscn"
 const GIVE_UP_MS := 8000  # a host that has not answered for this long is taken to be gone
-const VIRTUAL_CARDS := ["vethernet", "virtual", "vmware", "vbox", "hyper-v", "wsl", "loopback", "docker", "tailscale", "zerotier"]
+const VIRTUAL_CARDS := ["vethernet", "virtual", "vmware", "vbox", "hyper-v", "wsl", "loopback",
+	"docker", "tailscale", "zerotier"]
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
-## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's own recording is made in (user://play_logs), so a
+## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's
+## own recording is made in (user://play_logs), so a
 ## machine that hosts and plays at once never deletes what it keeps.
 const LOG_DIR := "user://received_logs"
 const LOG_MAX_BYTES := 6 * 1024 * 1024
 const LOG_MAX_FILES := 3000
 
-## The people in the game, by peer id, in the order they came: the host first. A person's seat is their place in this list. Someone who
-## leaves during a match leaves a 0 in their seat, so nobody else's seat changes; the waiting room closes the gaps.
+## The people in the game, by peer id, in the order they came: the host first. A person's seat is
+## their place in this list. Someone who
+## leaves during a match leaves a 0 in their seat, so nobody else's seat changes; the waiting room
+## closes the gaps.
 var roster: Array[int] = []
 
-## The scene this machine is in now ("" while none is shared): the waiting room, the cut-scene or a world of the match.
+## The scene this machine is in now ("" while none is shared): the waiting room, the cut-scene or a
+## world of the match.
 var scene := ""
-var _scenes := {}  # peer id -> the scene that peer last said it is in
-var _styles := {}  # peer id -> [look, palette]: the wizard each other person has chosen to play
 var farewell := ""  # why the last game ended, for the first screen to say
 
-## True on a dedicated server (started with `-- --server`): a host with no person at it. It keeps the waiting room, begins each match when the people who have
-## joined are in, plays seat 0 with a brain, and keeps nothing in the Library. Everything else is as for any host.
+## True on a dedicated server (started with `-- --server`): a host with no person at it. It keeps
+## the waiting room, begins each match when the people who have
+## joined are in, plays seat 0 with a brain, and keeps nothing in the Library. Everything else is as
+## for any host.
 var dedicated := false
+var _scenes := {}  # peer id -> the scene that peer last said it is in
+var _styles := {}  # peer id -> [look, palette]: the wizard each other person has chosen to play
 var _upnp: UPNP
 var _upnp_thread: Thread
-var _logs_sent := {}  # the name a log was sent under -> where it lies on this machine, until the one that keeps it says it has it
+# the name a log was sent under -> where it lies on this machine, until the one that keeps it says
+# it has it
+var _logs_sent := {}
 
 
-## The port a game is opened and joined on: the usual one, unless the environment says otherwise (WIZARD_PORT), so that several
+## The port a game is opened and joined on: the usual one, unless the environment says otherwise
+## (WIZARD_PORT), so that several
 ## checks of two machines can run side by side on one computer.
 static func port() -> int:
 	var named := OS.get_environment("WIZARD_PORT")
@@ -54,7 +71,8 @@ static func port() -> int:
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS  # the menu pauses nothing in a shared game, but a lone game's pause must not drop the line
+	# the menu pauses nothing in a shared game, but a lone game's pause must not drop the line
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -66,7 +84,8 @@ func _ready() -> void:
 		_start_dedicated.call_deferred()
 
 
-## Opens the game for others and goes to the waiting room, with nobody at the machine. Quits at once if the port is taken.
+## Opens the game for others and goes to the waiting room, with nobody at the machine. Quits at once
+## if the port is taken.
 func _start_dedicated() -> void:
 	if not SteadyRun.on:
 		Engine.max_fps = 60  # (a window-less game would otherwise run flat out)
@@ -77,7 +96,8 @@ func _start_dedicated() -> void:
 		return
 	print("server: waiting for wizards on port %d" % port())
 	for address: String in local_addresses():
-		print("server: friends on this network join at %s" % address)  # (typed in the Join box; the port is the default one unless WIZARD_PORT says otherwise)
+		# (typed in the Join box; the port is the default one unless WIZARD_PORT says otherwise)
+		print("server: friends on this network join at %s" % address)
 	print("server: on this computer, join at 127.0.0.1")
 	if OS.get_cmdline_user_args().has("--upnp"):
 		_upnp_thread = Thread.new()
@@ -86,14 +106,21 @@ func _start_dedicated() -> void:
 	_the_host().go("res://scenes/lab.tscn")
 
 
-## Asks the home router to send the game port to this machine (UPnP), so friends outside the house can join without any setting changed
-## on the router, and prints the address to give them. Not every router allows it, and a line that shares one address between many
-## houses (carrier-grade NAT) cannot be reached this way: the lines it prints say which. Runs on a thread: finding a router takes seconds.
+## Asks the home router to send the game port to this machine (UPnP), so friends outside the house
+## can join without any setting changed
+## on the router, and prints the address to give them. Not every router allows it, and a line that
+## shares one address between many
+## houses (carrier-grade NAT) cannot be reached this way: the lines it prints say which. Runs on a
+## thread: finding a router takes seconds.
 func _open_the_router() -> void:
 	var upnp := UPNP.new()
 	var found := upnp.discover()
-	if found != UPNP.UPNP_RESULT_SUCCESS or upnp.get_gateway() == null or not upnp.get_gateway().is_valid_gateway():
-		print("server: no router answered the UPnP call (error %d): the router may have it switched off" % found)
+	if (found != UPNP.UPNP_RESULT_SUCCESS or upnp.get_gateway() == null
+			or not upnp.get_gateway().is_valid_gateway()):
+		print(
+			("server: no router answered the UPnP call (error %d): "
+			+ "the router may have it switched off") % found
+		)
 		return
 	var mapped := upnp.add_port_mapping(port(), port(), "Wizard game", "UDP")
 	if mapped != UPNP.UPNP_RESULT_SUCCESS:
@@ -102,7 +129,10 @@ func _open_the_router() -> void:
 	_upnp = upnp
 	var address := upnp.query_external_address()
 	print("server: port %d is open on the router. Join at %s:%d" % [port(), address, port()])
-	print("server: (if that address starts with 10., 100.64 to 100.127, 172.16 to 172.31 or 192.168., the line is shared and it will not work from outside)")
+	print(
+		"server: (if that address starts with 10., 100.64 to 100.127, 172.16 to 172.31 or 192.168., "
+		+ "the line is shared and it will not work from outside)"
+	)
 
 
 func _exit_tree() -> void:
@@ -145,12 +175,14 @@ func host() -> Error:
 	return OK
 
 
-## Starts joining the game at an address ("192.168.1.20", or with its port: "203.0.113.5:24565"). The answer comes later, as
+## Starts joining the game at an address ("192.168.1.20", or with its port: "203.0.113.5:24565").
+## The answer comes later, as
 ## connected_to_server on the MultiplayerAPI or as disconnected here.
 func join(address: String) -> Error:
 	var host_name := address.strip_edges()
 	var use_port := port()
-	if host_name.count(":") == 1:  # an address with a port; an IPv6 address has more than one colon and no port here
+	# an address with a port; an IPv6 address has more than one colon and no port here
+	if host_name.count(":") == 1:
 		use_port = host_name.get_slice(":", 1).to_int()
 		host_name = host_name.get_slice(":", 0)
 	if host_name == "":
@@ -163,7 +195,8 @@ func join(address: String) -> Error:
 		var error := enet.create_client(host_name, use_port)
 		if error != OK:
 			return error
-		enet.get_peer(1).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)  # a wrong address, or a host that is gone, is known in seconds, not half a minute
+		# a wrong address, or a host that is gone, is known in seconds, not half a minute
+		enet.get_peer(1).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)
 		peer = enet
 	multiplayer.multiplayer_peer = peer
 	roster = []
@@ -171,7 +204,8 @@ func join(address: String) -> Error:
 	return OK
 
 
-## The line the copies of the game in a network check talk over (it is in tests/support, which a built game does not need).
+## The line the copies of the game in a network check talk over (it is in tests/support, which a
+## built game does not need).
 static func _steady_line() -> GDScript:
 	return load("res://tests/support/steady_peer.gd")
 
@@ -186,8 +220,10 @@ func leave() -> void:
 	scene = ""
 
 
-## The addresses others on this network can reach the host at: the IPv4 ones of its real network cards, leaving out the loopback and
-## the virtual adapters that programs such as WSL, Hyper-V or VirtualBox add, which nobody else can reach.
+## The addresses others on this network can reach the host at: the IPv4 ones of its real network
+## cards, leaving out the loopback and
+## the virtual adapters that programs such as WSL, Hyper-V or VirtualBox add, which nobody else can
+## reach.
 func local_addresses() -> Array[String]:
 	var found: Array[String] = []
 	for card: Dictionary in IP.get_local_interfaces():
@@ -195,7 +231,8 @@ func local_addresses() -> Array[String]:
 		if VIRTUAL_CARDS.any(func(word: String) -> bool: return card_name.contains(word)):
 			continue
 		for address: String in card["addresses"]:
-			if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
+			if (address.count(".") == 3 and not address.begins_with("127.")
+					and not address.begins_with("169.254.")):
 				found.append(address)
 	return found
 
@@ -205,8 +242,10 @@ func seat_of(peer: int) -> int:
 	return roster.find(peer)
 
 
-## The look a person's wizard wears: the one they made, or until they have, the first seat's (the host's, or the one person's playing alone) starting look and
-## the others' made up from their seat, so that two people who have not chosen yet do not look alike. (A look saved by an older game, of the found figures, is not one.)
+## The look a person's wizard wears: the one they made, or until they have, the first seat's (the
+## host's, or the one person's playing alone) starting look and
+## the others' made up from their seat, so that two people who have not chosen yet do not look
+## alike. (A look saved by an older game, of the found figures, is not one.)
 func look_of(peer: int) -> String:
 	var chosen := ""
 	if peer == my_id():
@@ -219,9 +258,11 @@ func look_of(peer: int) -> String:
 	return PartsLook.default_look() if seat <= 0 else _seat_look(seat, 0)
 
 
-## A look made up for a seat, the same on every machine for the same match: attempt is how many times it has been made again to get away from another look.
+## A look made up for a seat, the same on every machine for the same match: attempt is how many
+## times it has been made again to get away from another look.
 func _seat_look(seat: int, attempt: int) -> String:
-	return PartsLook.seeded_look((_the_host().state.seed_base if _the_host() != null else 0) * 131 + seat * 7919 + attempt * 104729 + 17)
+	return (PartsLook.seeded_look((_the_host().state.seed_base if _the_host() != null
+			else 0) * 131 + seat * 7919 + attempt * 104729 + 17))
 
 
 ## The set of colors a person's wizard wears: none, a wizard made of parts is colored by its parts.
@@ -230,7 +271,7 @@ func palette_of(_peer: int) -> int:
 
 
 ## The person in a seat (their peer id), or 0 when a brain has it.
-func person_in_seat(seat: int) -> int:
+func _person_in_seat(seat: int) -> int:
 	if online():
 		return roster[seat] if seat < roster.size() else 0
 	return my_id() if seat == 0 else 0
@@ -238,17 +279,18 @@ func person_in_seat(seat: int) -> int:
 
 ## The look and colors the wizard in a seat wears, a person's or a brain's.
 func style_of_seat(seat: int) -> Dictionary:
-	var person := person_in_seat(seat)
+	var person := _person_in_seat(seat)
 	if person > 0:
 		return {"look": look_of(person), "palette": palette_of(person)}
 	return {"look": rival_look(seat), "palette": rival_palette(seat)}
 
 
-## The look a brain's wizard in a seat wears: made up from the match and the seat, so every machine makes the same, and made again if a person already wears it.
+## The look a brain's wizard in a seat wears: made up from the match and the seat, so every machine
+## makes the same, and made again if a person already wears it.
 func rival_look(seat: int) -> String:
 	var taken: Array[String] = []
 	for s in SEATS:
-		var person := person_in_seat(s)
+		var person := _person_in_seat(s)
 		if person > 0:
 			taken.append(look_of(person))
 	var look := _seat_look(seat, 0)
@@ -276,7 +318,8 @@ func _said_style(look: String, palette: int) -> void:
 		_styles[multiplayer.get_remote_sender_id()] = [look, palette]
 
 
-## The host keeps new people out once a match has begun, and lets them in again in the waiting room, where the seats of any who left
+## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
+## where the seats of any who left
 ## are given up.
 func set_open(open: bool) -> void:
 	if not (online() and is_host()):
@@ -288,13 +331,17 @@ func set_open(open: bool) -> void:
 		roster_changed.emit()
 
 
-# --- Which scene each machine is in -----------------------------------------------------------------------------------
+# --- Which scene each machine is in
+# -----------------------------------------------------------------------------------
 
 
-## This machine is now in a scene: everyone else is told, and only now are things about that scene sent here.
+## This machine is now in a scene: everyone else is told, and only now are things about that scene
+## sent here.
 func enter_scene(name: String) -> void:
 	scene = name
-	if online() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:  # (nothing is said down a line that has closed: a scene that is freed as the game ends)
+	# (nothing is said down a line that has closed: a scene that is freed as the game ends)
+	if (online()
+		and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
 		_said_scene.rpc(name)
 		say_style()
 	scenes_changed.emit()
@@ -314,7 +361,8 @@ func is_here(peer: int) -> bool:
 	return scene != "" and _scenes.get(peer, "") == scene
 
 
-## Calls a method of a node on every other machine in this scene. The node must be at the same path on each of them, as every node
+## Calls a method of a node on every other machine in this scene. The node must be at the same path
+## on each of them, as every node
 ## of a shared scene is.
 func send(node: Node, method: StringName, args: Array = []) -> void:
 	if not online():
@@ -323,10 +371,12 @@ func send(node: Node, method: StringName, args: Array = []) -> void:
 		node.callv(&"rpc_id", [peer, method] + args)
 
 
-# --- Play logs (see MatchRecorder and JsonLog) -------------------------------------------------------------------------------------
+# --- Play logs (see MatchRecorder and JsonLog)
+# -------------------------------------------------------------------------------------
 
 
-## Sends a finished play log (already packed) to the machine that keeps the game, and deletes the local file once that machine says it has it.
+## Sends a finished play log (already packed) to the machine that keeps the game, and deletes the
+## local file once that machine says it has it.
 func send_play_log(name: String, packed: PackedByteArray, local_path: String) -> void:
 	if not online():
 		return
@@ -354,7 +404,8 @@ func _play_log_kept(name: String) -> void:
 		_logs_sent.erase(name)
 
 
-## Writes a received log into LOG_DIR, as a file of the machine that sent it. Too large a log, or too many, are thrown away (and still said to be kept, so the sender lets them go).
+## Writes a received log into LOG_DIR, as a file of the machine that sent it. Too large a log, or
+## too many, are thrown away (and still said to be kept, so the sender lets them go).
 func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> void:
 	if packed.size() > LOG_MAX_BYTES:
 		return
@@ -362,7 +413,8 @@ func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> void:
 	var dir := DirAccess.open(LOG_DIR)
 	if dir == null or dir.get_files().size() >= LOG_MAX_FILES:
 		return
-	var file := FileAccess.open("%s/peer%d_%s" % [LOG_DIR, sender, name.get_file().validate_filename()], FileAccess.WRITE)
+	var file := FileAccess.open("%s/peer%d_%s" % [LOG_DIR, sender,
+		name.get_file().validate_filename()], FileAccess.WRITE)
 	if file != null:
 		file.store_buffer(packed)
 
@@ -373,7 +425,8 @@ func _said_scene(name: String) -> void:
 	scenes_changed.emit()
 
 
-# --- Joining and leaving ----------------------------------------------------------------------------------------------
+# --- Joining and leaving
+# ----------------------------------------------------------------------------------------------
 
 
 func _on_peer_connected(peer: int) -> void:
@@ -381,7 +434,9 @@ func _on_peer_connected(peer: int) -> void:
 		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
 	_said_style.rpc_id(peer, look_of(my_id()), palette_of(my_id()))  # and who this person is playing
 	if is_host() and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)  # a friend whose game is gone is known in seconds
+		# a friend whose game is gone is known in seconds
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer).set_timeout(0,
+			GIVE_UP_MS / 2, GIVE_UP_MS)
 	if is_host() and not roster.has(peer):
 		roster.append(peer)
 		_set_roster.rpc(roster)

@@ -44,7 +44,7 @@ added or right after.
 
 **Scenes.** Each machine says which scene it is in (`Net.enter_scene`: `lab`, `world0`, `world1`...); synchronizers have a
 visibility filter (`Net.is_here`) and `Net.send` only calls machines in the same scene, so nothing is sent to a machine that does not
-have the nodes yet. A machine says it is leaving (`_leave_network_scene`) as its screen fades, before the scene is freed.
+have the nodes yet. A machine says it is leaving (`MatchHost.leave_network_scene`) as its screen fades, before the scene is freed.
 
 **The host decides:** who reads a page (`read_page` -> `_ask_to_read` -> `_page_read`), when a wizard has fallen and drops its book
 (`_watch_falls`), when the collapse begins (`_begin_collapse`), which gate pieces are gone (`_gates_cleared`), and when the match is

@@ -1,9 +1,12 @@
 class_name Credits
 extends RefCounted
 
-## Who made the things in the game that other people made, and the license notices the game has to carry. The Library shows them as a tome of its own
-## (art/CREDITS.md is the long record, kept for whoever works on the game: keep the two in step). It follows Godot's page on complying with licenses, with the
-## engine's own notices asked of the engine (https://docs.godotengine.org/en/stable/about/complying_with_licenses.html).
+## Who made the things in the game that other people made, and the license notices the game has to
+## carry. The Library shows them as a tome of its own
+## (art/CREDITS.md is the long record, kept for whoever works on the game: keep the two in step). It
+## follows Godot's page on complying with licenses, with the
+## engine's own notices asked of the engine
+## (https://docs.godotengine.org/en/stable/about/complying_with_licenses.html).
 
 ## The tome's pages of names, in order: each page is a list of [heading, lines].
 const PAGES := [
@@ -63,7 +66,8 @@ static func notices() -> Array:
 	for file: String in FONT_LICENSES:
 		ours += "\n\n" + FileAccess.get_file_as_string(file).strip_edges()
 	var engine := "Godot Engine\n\n" + Engine.get_license_text()
-	# The libraries built into the engine: whose they are, then the text of each license they are under.
+	# The libraries built into the engine: whose they are, then the text of each license they are
+	# under.
 	for part: Dictionary in Engine.get_copyright_info():
 		engine += "\n%s\n" % part["name"]
 		for holding: Dictionary in part["parts"]:

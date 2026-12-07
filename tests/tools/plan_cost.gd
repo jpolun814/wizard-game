@@ -64,7 +64,7 @@ func _ready() -> void:
 		var bag := MOVERS.duplicate()
 		for n in held:
 			var pick: int = dice.randi() % bag.size()
-			spells.append(SpellData.SPELLS[bag[pick]])
+			spells.append(SpellData.spells[bag[pick]])
 			bag.remove_at(pick)
 		var from: Vector2i = world.spawn_tiles[dice.randi() % world.spawn_tiles.size()]
 		if not map.can_stand(from):

@@ -62,7 +62,7 @@ func attack(to_player: Vector2, sees: bool) -> bool:
 			scores[spell_name] = maxf(scores[spell_name], 1.0) if spell_name in ["Barbs", "Frostbolt", "Ignite", "Pebble"] and sees else 0.0
 	var held_back := false  # something is worth casting, and the stamina for it is wanted more, or is not there
 	for spell_name: String in scores.keys():
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if scores[spell_name] > 0.0 and brain.knows(spell_name) and not spell.pays_max() and (spell.cost > wizard.stamina or value.last_worth[spell_name] <= brain.price.of(spell)):
 			scores[spell_name] = 0.0
 			held_back = true
@@ -95,7 +95,7 @@ func _short_for_an_opening(foe: Wizard, to_player: Vector2, sees: bool) -> bool:
 	value.weigh(SpellData.that_strike(), SpellData.that_strike().filter(brain.ready_to_cast), foe, to_player, sees)
 	var wanted := false
 	for spell_name: String in value.opened_worth:
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		var worth: float = value.opened_worth[spell_name]
 		if worth <= 0.0:
 			continue
@@ -345,7 +345,7 @@ func act(reaction: String) -> void:
 				return
 			var lifts: bool = spell_name in SpellData.that_lift_caster()
 			var stroke := brain.hand.stroke_for(spell_name, 1.0) if lifts else brain.hand.attack_stroke(spell_name)
-			brain.hand.begin_cast(spell_name, stroke, WasWizardBrain.QUICK_DRAW + (0.1 if SpellData.SPELLS[spell_name].targeting == "cone" else 0.0))
+			brain.hand.begin_cast(spell_name, stroke, WasWizardBrain.QUICK_DRAW + (0.1 if SpellData.spells[spell_name].targeting == "cone" else 0.0))
 			defend_cooldown = 2.5 if lifts else 1.8
 
 
@@ -358,7 +358,7 @@ func first_ready(names: Array) -> String:
 
 
 func _in_hand(spell_name: String) -> bool:
-	return brain.knows(spell_name) and wizard.stamina >= SpellData.SPELLS[spell_name].cost
+	return brain.knows(spell_name) and wizard.stamina >= SpellData.spells[spell_name].cost
 
 
 ## Attacks that strike where they are drawn (or set off from there), which one who reads the stroke can step out of.
@@ -371,7 +371,7 @@ func answer_stroke(drawn: Dictionary) -> String:
 	var spell_name: String = drawn["spell"]
 	var rect: Rect2 = drawn["rect"]
 	var me := wizard.center()
-	if SpellData.SPELLS[spell_name].strikes.get("by", "") in LANDS_THERE:
+	if SpellData.spells[spell_name].strikes.get("by", "") in LANDS_THERE:
 		if me.x < rect.position.x - 70.0 or me.x > rect.end.x + 70.0:
 			return ""  # (it falls, rises or burns where it was drawn, whatever the height: only how far across it lies matters)
 		escape_dir = signf(me.x - rect.get_center().x)
@@ -415,7 +415,7 @@ func choose_repel(moving_them := false) -> String:
 	var rate := value.rate_of(ready, now)
 	var options := {}
 	for spell_name: String in ready:
-		var does: Dictionary = SpellData.SPELLS[spell_name].strikes
+		var does: Dictionary = SpellData.spells[spell_name].strikes
 		var close: bool = does["by"] in ["spray", "front", "around"]
 		var shoving: bool = does.get("way", "") in ["away", "up"] and float(does.get("throw", 0.0)) >= 600.0
 		if not (close or shoving and does["by"] in ["ground", "target"]) or not value.possible(spell_name, now):
@@ -432,19 +432,19 @@ func choose_repel(moving_them := false) -> String:
 	if not moving_them:
 		for spell_name: String in SpellData.that_carry():
 			if _in_hand(spell_name):
-				var far: float = SpellData.SPELLS[spell_name].effect_of("carry")["most"]
+				var far: float = SpellData.spells[spell_name].effect_of("carry")["most"]
 				_option(options, "repel:" + spell_name, float(now["their_rate"]) * far / WasAttackValue.PACE, spell_name)
 		if not ceiling_over(wizard.center()) and not WasBrainProfile.off("rocket"):
 			for spell_name: String in SpellData.that_lift_caster():
 				if brain.ready_to_cast(spell_name):
-					var up: float = SpellData.SPELLS[spell_name].effect_of("drive")["for"]
+					var up: float = SpellData.spells[spell_name].effect_of("drive")["for"]
 					_option(options, "repel:" + spell_name, float(now["their_rate"]) * up * LIFTED, spell_name)  # lifted clear of whoever is on it
 	return pick(options) if not options.is_empty() else "escape"
 
 
 func _option(options: Dictionary, reaction: String, worth: float, spell_name: String) -> void:
 	if worth > 0.0:
-		options[reaction] = worth * worth / sqrt(maxf(SpellData.SPELLS[spell_name].cost, 1.0))
+		options[reaction] = worth * worth / sqrt(maxf(SpellData.spells[spell_name].cost, 1.0))
 
 
 ## Slips along the ground away from the rival, or past them if its back is to a wall.
@@ -676,7 +676,7 @@ func beast(to_player: Vector2, sees: bool) -> void:
 	var stone := wizard.golem.on
 	var reach := GolemForm.SLAM_REACH if stone else WildShape.CLAW_REACH
 	var near := absf(to_player.x) < reach * 0.8
-	wizard.walk(0.0 if near else signf(to_player.x) * Wizard.SPEED * (GolemForm.SPEED if stone else WildShape.SPEED))
+	WizardMotion.walk(wizard, 0.0 if near else signf(to_player.x) * Wizard.SPEED * (GolemForm.speed if stone else WildShape.speed))
 	wizard.facing = signf(to_player.x) if to_player.x != 0.0 else wizard.facing
 	if sees and absf(to_player.x) < reach and absf(to_player.y) < 60.0:
 		if stone:

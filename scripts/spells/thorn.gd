@@ -1,8 +1,10 @@
 class_name Thorn
 extends Projectile
 
-## One thorn of a volley of Barbs: a short, quick shot that does a little harm. Stone and cover stop it, a Barrier turns it, and a flame burns it up
-## in the air. It behaves as any other shot (it is in the "shots" group, so wind turns it and a Black Hole bends it).
+## One thorn of a volley of Barbs: a short, quick shot that does a little harm. Stone and cover stop
+## it, a Barrier turns it, and a flame burns it up
+## in the air. It behaves as any other shot (it is in the "shots" group, so wind turns it and a
+## Black Hole bends it).
 
 const SPEED := 560.0
 const HARM := 4
@@ -12,7 +14,7 @@ const ART := preload("res://art/fx/thorn.png")
 
 
 
-func _begin(origin: Vector2, aim_angle: float) -> void:
+func _begin(_origin: Vector2, aim_angle: float) -> void:
 	_life = FLIGHT
 	_launch(aim_angle, Vector2(22, 8))
 	var picture := Sprite2D.new()
@@ -23,7 +25,9 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 
 
 func lands_through_grace() -> bool:
-	return true  # every thorn of a volley that finds its mark counts, so a volley at close range does the sum of them
+	# every thorn of a volley that finds its mark counts, so a volley at close range does the sum of
+	# them
+	return true
 
 
 func damage() -> int:

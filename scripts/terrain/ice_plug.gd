@@ -1,8 +1,10 @@
 class_name IcePlug
 extends BreakableBlock
 
-## A plug of ice that fills a passage from the floor to the roof, a few columns thick. It is as solid as rock until it is
-## gone: fire melts it (a steady fire in a few seconds, a fireball at once), and a blow from stone, a boulder or the like breaks it.
+## A plug of ice that fills a passage from the floor to the roof, a few columns thick. It is as
+## solid as rock until it is
+## gone: fire melts it (a steady fire in a few seconds, a fireball at once), and a blow from stone,
+## a boulder or the like breaks it.
 
 const TEXTURE := preload("res://art/props/ice_fill.png")
 const HEALTH := 120.0
@@ -18,7 +20,9 @@ func _physics_process(delta: float) -> void:
 	if heat > 0.0:
 		_health -= heat * MELT * delta
 		if Dice.looks.randf() < delta * 6.0:
-			Fx.smoke(get_parent(), _box.position + Vector2(Dice.looks.randf() * _box.size.x, Dice.looks.randf() * _box.size.y), Color(0.9, 0.95, 1.0, 0.5), 2, 18.0, 30.0)
+			Fx.smoke(get_parent(),
+				_box.position + Vector2(Dice.looks.randf() * _box.size.x, Dice.looks.randf() * _box.size.y),
+				Color(0.9, 0.95, 1.0, 0.5), 2, 18.0, 30.0)
 	elif SpellTargets.fire_touching(get_tree(), _box):
 		_health -= HEALTH  # a fireball
 	if _health <= 0.0:

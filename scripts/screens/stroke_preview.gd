@@ -1,20 +1,26 @@
 class_name StrokePreview
 extends Control
 
-## A gesture's shape, inked on a page by a pen that traces it again and again: a line with a fine second line beside it, an arrowhead on the tip of the ink as it
-## is drawn, a dot where it starts. A spell that must start on the ground has a hatched line of earth under it.
-## It is drawn in whole pixels, on the grid of the book's own art (`PixelInk`, one cell is `Spellbook.CELL` screen pixels), with no smoothing, so the pen's line is
-## made of the same pixels as the page it is on. With `framed` it sits in a scrolled ornament drawn in the ink of the writing (`art/ui/book_frame.png`).
+## A gesture's shape, inked on a page by a pen that traces it again and again: a line with a fine
+## second line beside it, an arrowhead on the tip of the ink as it
+## is drawn, a dot where it starts. A spell that must start on the ground has a hatched line of
+## earth under it.
+## It is drawn in whole pixels, on the grid of the book's own art (`PixelInk`, one cell is
+## `Spellbook.CELL` screen pixels), with no smoothing, so the pen's line is
+## made of the same pixels as the page it is on. With `framed` it sits in a scrolled ornament drawn
+## in the ink of the writing (`art/ui/book_frame.png`).
 
 const FRAME := preload("res://art/ui/book_frame.png")
-const FRAME_ROOM := 24   # pixels of the frame picture, at every side, that the ornament keeps for itself
+# pixels of the frame picture, at every side, that the ornament keeps for itself
+const FRAME_ROOM := 24
 const CELL := Spellbook.CELL
 
 var points := PackedVector2Array()
 var ground := NAN
 var framed := false
 
-# The stroke is drawn out again and again, as if the wizard were casting it: it traces itself, then rests with its arrow.
+# The stroke is drawn out again and again, as if the wizard were casting it: it traces itself, then
+# rests with its arrow.
 var _clock := 0.0
 
 
@@ -32,7 +38,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## The first share of a stroke, measured along its length, so the pen moves at an even speed however few or
+## The first share of a stroke, measured along its length, so the pen moves at an even speed however
+## few or
 ## unevenly spaced its points are.
 func _traced(path: PackedVector2Array, share: float) -> PackedVector2Array:
 	var total := 0.0
@@ -58,7 +65,8 @@ func _draw() -> void:
 	var bounds := GestureTemplates.bounds(points)
 	var extent := maxf(maxf(bounds.size.x, bounds.size.y), 1.0)
 	var middle := bounds.get_center()
-	var room := (minf(size.x, size.y) - FRAME_ROOM * 2.0 * CELL) if framed else (minf(size.x, size.y) - 14.0)
+	var room := (minf(size.x, size.y) - FRAME_ROOM * 2.0 * CELL) if framed else (minf(size.x,
+		size.y) - 14.0)
 	var scale_to := room / extent
 	var to_pic := func(p: Vector2) -> Vector2:
 		return (p - middle) * scale_to + size * 0.5
@@ -73,21 +81,29 @@ func _draw() -> void:
 		PixelInk.fill(self, earth, CELL, Spellbook.SUBTLE)
 		var hatch := {}
 		for x in range(int(left) + 4, int(size.x - left), int(CELL * 3.0)):
-			PixelInk.line_between(Vector2(x, gy + CELL), Vector2(x - CELL * 2.0, gy + CELL * 3.0), CELL, hatch)
+			PixelInk.line_between(Vector2(x, gy + CELL), Vector2(x - CELL * 2.0, gy + CELL * 3.0), CELL,
+				hatch)
 		PixelInk.fill(self, hatch, CELL, Spellbook.PAPER_DARK, earth)
 	# The ink.
 	var length := 0.0
 	for i in drawn.size() - 1:
 		length += drawn[i].distance_to(drawn[i + 1])
-	var duration := clampf(length / 260.0, 0.3, 1.5)  # a short, simple stroke is drawn quickly, a long one slowly
-	var shown := clampf(fmod(_clock, duration + 0.8) / duration, 0.0, 1.0)  # it traces itself, then rests
+	# a short, simple stroke is drawn quickly, a long one slowly
+	var duration := clampf(length / 260.0, 0.3, 1.5)
+	# it traces itself, then rests
+	var shown := clampf(fmod(_clock, duration + 0.8) / duration, 0.0, 1.0)
 	var traced := _traced(drawn, shown)
 	var line := PixelInk.along(traced, CELL)
-	PixelInk.fill(self, PixelInk.bleed(line), CELL, Color(Spellbook.INK, 0.16))   # the ink bleeds a cell into the paper, faintly
-	PixelInk.fill(self, PixelInk.shifted(line, Vector2i(1, -1)), CELL, Color(Spellbook.HEADING, 0.5), line)   # and a fainter second pass in red, a cell up and across
+	# the ink bleeds a cell into the paper, faintly
+	PixelInk.fill(self, PixelInk.bleed(line), CELL, Color(Spellbook.INK, 0.16))
+	# and a fainter second pass in red, a cell up and across
+	PixelInk.fill(self, PixelInk.shifted(line, Vector2i(1, -1)), CELL, Color(Spellbook.HEADING, 0.5),
+		line)
 	PixelInk.fill(self, line, CELL, Spellbook.INK)
-	PixelInk.fill(self, PixelInk.block(drawn[0], 1, CELL), CELL, Spellbook.INK)   # the dot where it starts
-	# The arrowhead rides the pen: it sits on the tip of the ink the whole time and points the way the pen is travelling
+	# the dot where it starts
+	PixelInk.fill(self, PixelInk.block(drawn[0], 1, CELL), CELL, Spellbook.INK)
+	# The arrowhead rides the pen: it sits on the tip of the ink the whole time and points the way the
+	# pen is traveling
 	# there (along the last stretch drawn), so it stays right on loops and spirals too.
 	var tip := traced[traced.size() - 1]
 	var back := traced[0]

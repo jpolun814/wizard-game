@@ -196,8 +196,8 @@ func threat(other: Wizard) -> float:
 		return 0.5
 	var arms := 0.0
 	for spell_name: String in seen.get(other.get_instance_id(), {}):
-		if _fresh(other, spell_name) and SpellData.SPELLS.has(spell_name):
-			var spell: Spell = SpellData.SPELLS[spell_name]
+		if _fresh(other, spell_name) and SpellData.spells.has(spell_name):
+			var spell: Spell = SpellData.spells[spell_name]
 			arms += clampf(spell.damage.get_slice(" ", 0).to_float(), 4.0, 40.0) / 40.0
 	var t := 0.5 + (clampf(arms / 2.5, 0.0, 1.0) - 0.4) * 0.5 if arms > 0.0 else 0.5
 	if after_me(other):
@@ -222,8 +222,8 @@ func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) ->
 	var entry: Dictionary = row.get_or_add(spell_name, {"n": 0, "at": 0.0})
 	entry["n"] += 1
 	entry["at"] = brain.clock
-	if SpellData.SPELLS.has(spell_name):
-		var spell: Spell = SpellData.SPELLS[spell_name]
+	if SpellData.spells.has(spell_name):
+		var spell: Spell = SpellData.spells[spell_name]
 		spent[id] = spent.get(id, 0.0) + (spell.cost * 0.5 if spell.pays_max() else spell.cost)
 		_since[id] = 0.0
 		if spell.cost >= 50.0:
@@ -248,7 +248,7 @@ func shown_school(other: Wizard, school: String) -> bool:
 	if not is_instance_valid(other):
 		return false
 	for spell_name: String in seen.get(other.get_instance_id(), {}):
-		if _fresh(other, spell_name) and SpellData.SPELLS.has(spell_name) and SpellData.SPELLS[spell_name].school == school:
+		if _fresh(other, spell_name) and SpellData.spells.has(spell_name) and SpellData.spells[spell_name].school == school:
 			return true
 	return false
 

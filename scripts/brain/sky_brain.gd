@@ -1,8 +1,10 @@
 class_name SkyBrain
 extends WizardBrain
 
-## A rival wizard's mind in the sky world, where nobody walks: it flies. It is the ordinary brain, deciding by the same scores; only the places it can make for
-## (any way through the air: `SkyPlaces`) and the errands it can have (no map of ways: `SkyGoals`) are its own.
+## A rival wizard's mind in the sky world, where nobody walks: it flies. It is the ordinary brain,
+## deciding by the same scores; only the places it can make for
+## (any way through the air: `SkyPlaces`) and the errands it can have (no map of ways: `SkyGoals`)
+## are its own.
 
 
 func _new_places() -> BrainPlaces:
@@ -31,14 +33,17 @@ func think(delta: float) -> void:
 	if settle <= 0.0 and not hand.hold_still > 0.0:
 		places.step(delta)
 		way = (places as SkyPlaces).heading()
-	wizard.walk(way.x * Wizard.FLY_SPEED)
-	# a wizard that wants to stay level leans a little against the drift, or it would sink off the place it is going to
+	WizardMotion.walk(wizard, way.x * Wizard.FLY_SPEED)
+	# a wizard that wants to stay level leans a little against the drift, or it would sink off the
+	# place it is going to
 	wizard.pad.fly = -Wizard.FLY_DRIFT / Wizard.FLY_SPEED if absf(way.y) < 0.05 else way.y
 	if absf(way.x) <= 0.05 and settle <= 0.0 and not hand.hold_still > 0.0:
-		turn_to_rival()  # (it faces the way it flies, and turns to its rival by a step toward them while it hangs)
+		# (it faces the way it flies, and turns to its rival by a step toward them while it hangs)
+		turn_to_rival()
 
 
-## The screen does not fall with a wizard that flies, so the view's own motion is all that bends a stroke here (see BrainHand.drag_ok).
+## The screen does not fall with a wizard that flies, so the view's own motion is all that bends a
+## stroke here (see BrainHand.drag_ok).
 func drag_gravity() -> float:
 	return 0.0
 

@@ -1,11 +1,14 @@
 class_name AirPocket
 extends Node2D
 
-## A pocket of air in a wreck on the sea floor (chapter 20): a hollow of the hull that the sea has not filled. Whoever stands in it is not under water, so
-## they breathe again, and can cast fire and say a chant there. Its origin is the middle of its floor. It is only the room of the hull: the Pond leaves a
+## A pocket of air in a wreck on the sea floor (chapter 20): a hollow of the hull that the sea has
+## not filled. Whoever stands in it is not under water, so
+## they breathe again, and can cast fire and say a chant there. Its origin is the middle of its
+## floor. It is only the room of the hull: the Pond leaves a
 ## body inside it dry (Pond.deep).
 
-var size := Vector2(150.0, 110.0)  # the room, in pixels: its width, and how high it rises over the floor
+# the room, in pixels: its width, and how high it rises over the floor
+var size := Vector2(150.0, 110.0)
 
 
 func _ready() -> void:

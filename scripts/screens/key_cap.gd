@@ -1,10 +1,12 @@
 class_name KeyCap
 extends PanelContainer
 
-## A keyboard key, drawn as a keycap on the book's parchment, the way a mouse button is drawn on a spell's page.
+## A keyboard key, drawn as a keycap on the book's parchment, the way a mouse button is drawn on a
+## spell's page.
 
 func _init(key_name: String) -> void:
-	size_flags_vertical = Control.SIZE_SHRINK_CENTER  # a cap, not a bar as tall as the heading beside it
+	# a cap, not a bar as tall as the heading beside it
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var cap := StyleBoxFlat.new()
 	cap.bg_color = Color("#e9d7bb")  # parchment-toned, like the mouse
 	cap.border_color = Color(0.08, 0.04, 0.08)

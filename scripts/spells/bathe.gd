@@ -1,8 +1,10 @@
 class_name Bathe
 extends Node2D
 
-## Bathe: a shower falls on the caster and washes them clean (`Substances.wash`: a flame, oil, a chill, a curse, a wound, a daze, a snail on their heels all
-## go), and leaves them wet, as water does (`Substances.soak`). The shower is a small rain cloud over them for a moment, and falls where they go.
+## Bathe: a shower falls on the caster and washes them clean (`Substances.wash`: a flame, oil, a
+## chill, a curse, a wound, a daze, a snail on their heels all
+## go), and leaves them wet, as water does (`Substances.soak`). The shower is a small rain cloud
+## over them for a moment, and falls where they go.
 
 const SECONDS := 1.8
 

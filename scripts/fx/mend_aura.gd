@@ -1,7 +1,8 @@
 class_name MendAura
 extends Node2D
 
-## The motes that drift about a wizard while a heal over time is on them (Breathe's wisps of air, the Mud Mask's flecks of mud). It is a child of the wizard and
+## The motes that drift about a wizard while a heal over time is on them (Breathe's wisps of air,
+## the Mud Mask's flecks of mud). It is a child of the wizard and
 ## goes when that heal ends.
 
 var kind := ""            # the heal over time it shows (see Mending.OVER_TIME)

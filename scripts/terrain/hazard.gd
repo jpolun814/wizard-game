@@ -1,7 +1,8 @@
 class_name Hazard
 extends Area2D
 
-## A patch of burning ground, left where a volcano's lava lands. It burns whoever stands in it for a few seconds.
+## A patch of burning ground, left where a volcano's lava lands. It burns whoever stands in it for a
+## few seconds.
 ## Whoever stands in it burns, whoever lit it.
 
 const FIRE_TICK := 0.5
@@ -14,11 +15,14 @@ var _tick := 0.0
 var _flames: Node2D
 
 
-## Places a patch centerd on the point it is given, standing on the ground there. Where a patch already burns, it burns on instead of a second
+## Places a patch centerd on the point it is given, standing on the ground there. Where a patch
+## already burns, it burns on instead of a second
 ## being lit over it: every patch is a light and a fire to draw, and a volcano throws a great many.
 static func place(parent: Node, at: Vector2, patch_width: float, life: float) -> Hazard:
-	for other: Hazard in parent.get_tree().get_nodes_in_group("fires").filter(func(n: Node) -> bool: return n is Hazard):
-		if absf(other.global_position.x - at.x) < patch_width * 0.75 and absf(other.global_position.y - at.y) < 24.0 and not other.is_queued_for_deletion():
+	for other: Hazard in parent.get_tree().get_nodes_in_group("fires").filter(func(n: Node) -> bool:
+		return n is Hazard):
+		if (absf(other.global_position.x - at.x) < patch_width * 0.75
+				and absf(other.global_position.y - at.y) < 24.0 and not other.is_queued_for_deletion()):
 			other._age = 0.0
 			other._life = life
 			return other
@@ -33,14 +37,18 @@ static func place(parent: Node, at: Vector2, patch_width: float, life: float) ->
 	shape.position = Vector2(0, -7)
 	hazard.add_child(shape)
 	hazard.collision_mask = 6  # the player and enemies
-	parent.add_child.call_deferred(hazard)  # lava lands inside a physics callback, where a new area cannot be added yet
+	# lava lands inside a physics callback, where a new area cannot be added yet
+	parent.add_child.call_deferred(hazard)
 	return hazard
 
 
 func _ready() -> void:
 	add_to_group("danger")
 	add_to_group("fires")
-	_flames = Flames.lay(self, Rect2(global_position + Vector2(-width * 0.5, -6.0), Vector2(width, 12.0)), int(global_position.x), 18.0, 1.3)  # a ragged fire over the patch (the box is in world space)
+	# a ragged fire over the patch (the box is in world space)
+	_flames = Flames.lay(self,
+		Rect2(global_position + Vector2(-width * 0.5, -6.0), Vector2(width, 12.0)),
+		int(global_position.x), 18.0, 1.3)
 
 
 func _physics_process(delta: float) -> void:
@@ -62,18 +70,23 @@ func quench() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return absf(point.x - global_position.x) < width * 0.5 + 8.0 and absf(point.y - global_position.y) < 30.0
+	return (absf(point.x - global_position.x) < width * 0.5 + 8.0
+			and absf(point.y - global_position.y) < 30.0)
 
 
 ## Scorched ground with a glow of embers under the flames.
 func _draw() -> void:
 	var fade := clampf((_life - _age) / 0.8, 0.0, 1.0)
-	var scorch := Fx.tex("scorch_02")  # a charred patch from the particle pack, flattened onto the ground
+	# a charred patch from the particle pack, flattened onto the ground
+	var scorch := Fx.tex("scorch_02")
 	var across := width * 1.1
-	draw_texture_rect(scorch, Rect2(Vector2(-across * 0.5, -1.0 - across * 0.09), Vector2(across, across * 0.18)), false, Color(0.1, 0.05, 0.03, 0.7 * fade))
+	draw_texture_rect(scorch,
+		Rect2(Vector2(-across * 0.5, -1.0 - across * 0.09), Vector2(across, across * 0.18)), false,
+		Color(0.1, 0.05, 0.03, 0.7 * fade))
 	Fx.draw_glow(self, Vector2(0, -3), width * 0.45, Color(1.0, 0.4, 0.1, 0.45 * fade))
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 1.0, "size": width * 0.5, "shot": false}]

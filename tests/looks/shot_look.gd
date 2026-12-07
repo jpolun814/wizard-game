@@ -15,7 +15,7 @@ func _ready() -> void:
 	var player: Wizard = lab.player
 	player.ledger.learn_all()
 	player.facing = 1.0
-	player.thrust(0.5)
+	WizardShow.thrust(player, 0.5)
 	lab.spawn_spell("Frostbolt", "directional", player.center(), 0.0, {"length": 90.0, "accuracy": 0.9}, player)
 	for k in 4:
 		await get_tree().physics_frame

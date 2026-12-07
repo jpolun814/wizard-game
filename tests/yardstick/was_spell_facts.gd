@@ -55,7 +55,7 @@ static func parse_heal(text: String) -> Dictionary:
 
 ## What a heal costs the one who takes it besides the stamina paid, in maximum stamina, from the states it leaves on them: a burn does its bites for its seconds (the law of fire, `Substances`).
 static func harm_after(spell_name: String, wet: bool) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	if "burning" in spell.applies and not wet:
 		return float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
 	return 0.0
@@ -63,7 +63,7 @@ static func harm_after(spell_name: String, wet: bool) -> float:
 
 ## What a heal leaves a wizard with, in maximum stamina, all of it given: what it mends at once and over its span, less what it costs afterwards. Zero for a spell that does not heal.
 static func net_heal(spell_name: String, wet: bool) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var parts := parse_heal(spell.heal)
 	var given: float = parts["at_once"] + parts["per_sec"] * spell.span
 	return maxf(given - harm_after(spell_name, wet), 0.0)
@@ -75,7 +75,7 @@ static func cheapest_first(names: Array) -> Array:
 	var order := []
 	for index in names.size():
 		var name: String = names[index]
-		var spell: Spell = SpellData.SPELLS.get(name)
+		var spell: Spell = SpellData.spells.get(name)
 		order.append([spell.cost if spell != null else 0.0, index, name])
 	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	return order.map(func(entry: Array) -> String: return entry[2])

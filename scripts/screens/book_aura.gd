@@ -1,7 +1,8 @@
 class_name BookAura
 extends Node2D
 
-## What shows the book is no ordinary book: a violet glow that breathes behind it and violet smoke curling up off its top. Its origin is the
+## What shows the book is no ordinary book: a violet glow that breathes behind it and violet smoke
+## curling up off its top. Its origin is the
 ## middle of the book. The lectern wears it, and so does the book the winner carries.
 
 var _clock := 0.0

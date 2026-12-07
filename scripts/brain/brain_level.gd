@@ -1,13 +1,20 @@
 class_name BrainLevel
 extends RefCounted
 
-## The nine levels of the AI wizards, from 1 (slowest and most forgetful) to 9 (a person better than any recorded, but doing nothing a person cannot do).
-## A level is a row of knobs. `skill` drives how quick the reactions are, how true the aim and the hand are, how soon it draws and how much it thinks of
-## (see WizardBrain.skill); `memory` scales how long it keeps a rival's place and a rival's spells in mind (BrainSight.REMEMBER, BrainBelief).
-## `slow` and `clumsy` make the low levels worse than the usual wizard (a slower start to a reaction, wider aim and a shakier hand: nothing is botched on purpose) and, below 1,
-## make the top two better than the best people recorded (owner, 2026-11-15: the recorded people are a sample, not a ceiling, and no expert has had the practice yet): quicker to
-## react, to draw and to type, truer of aim and a steadier hand, and a longer memory. What it may KNOW and DO stays a person's (docs/handoff/18_human_limits.md): only the numbers stretch.
-## Level 7 is about the wizard the game has had until now (skill 0.65; the first ladder showed that above skill 0.5 a level's skill barely changes who wins,
+## The nine levels of the AI wizards, from 1 (slowest and most forgetful) to 9 (a person better than
+## any recorded, but doing nothing a person cannot do).
+## A level is a row of knobs. `skill` drives how quick the reactions are, how true the aim and the
+## hand are, how soon it draws and how much it thinks of
+## (see WizardBrain.skill); `memory` scales how long it keeps a rival's place and a rival's spells
+## in mind (BrainSight.REMEMBER, BrainBelief).
+## `slow` and `clumsy` make the low levels worse than the usual wizard (a slower start to a
+## reaction, wider aim and a shakier hand: nothing is botched on purpose) and, below 1,
+## make the top two better than the best people recorded (owner, 2026-11-15: the recorded people are
+## a sample, not a ceiling, and no expert has had the practice yet): quicker to
+## react, to draw and to type, truer of aim and a steadier hand, and a longer memory. What it may
+## KNOW and DO stays a person's (docs/handoff/18_human_limits.md): only the numbers stretch.
+## Level 7 is about the wizard the game has had until now (skill 0.65; the first ladder showed that
+## above skill 0.5 a level's skill barely changes who wins,
 ## so the levels below are spread over the part of the scale where it does).
 
 const LEVELS := 9

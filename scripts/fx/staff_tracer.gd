@@ -1,11 +1,14 @@
 class_name StaffTracer
 extends Node2D
 
-## A streak of light from the gem of a wizard's staff to the place a spell appears, so a stone that rises or a storm that gathers across the screen is plainly
-## the wizard's doing and came from somewhere. It is only a picture: it hurts nothing and does nothing.
+## A streak of light from the gem of a wizard's staff to the place a spell appears, so a stone that
+## rises or a storm that gathers across the screen is plainly
+## the wizard's doing and came from somewhere. It is only a picture: it hurts nothing and does
+## nothing.
 
 const TRAVEL := 0.22
-const MIN_DISTANCE := 90.0  # nearer than this the spell is at the wizard's own feet and needs no streak
+# nearer than this the spell is at the wizard's own feet and needs no streak
+const MIN_DISTANCE := 90.0
 
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
@@ -13,11 +16,14 @@ var _color := Color.WHITE
 var _head: Sprite2D
 var _trail: Sprite2D
 var _age := 0.0
-var _wizard: Wizard  # whose staff it leaves: the streak begins at the gem as the staff is thrust out, wherever that is a moment after the cast
+# whose staff it leaves: the streak begins at the gem as the staff is thrust out, wherever that is a
+# moment after the cast
+var _wizard: Wizard
 
 
 ## Sends the streak, unless the place is by the wizard already.
-static func launch(parent: Node, from: Vector2, to: Vector2, color: Color, wizard: Wizard = null) -> void:
+static func launch(parent: Node, from: Vector2, to: Vector2, color: Color,
+	wizard: Wizard = null) -> void:
 	if parent == null or from.distance_to(to) < MIN_DISTANCE:
 		return
 	var tracer := StaffTracer.new()
@@ -39,7 +45,8 @@ func _ready() -> void:
 	_head = Sprite2D.new()
 	_head.texture = glow
 	_head.material = Fx.additive()
-	_head.modulate = Color(minf(_color.r + 0.3, 1.0), minf(_color.g + 0.3, 1.0), minf(_color.b + 0.3, 1.0), 0.95)
+	_head.modulate = Color(minf(_color.r + 0.3, 1.0), minf(_color.g + 0.3, 1.0),
+		minf(_color.b + 0.3, 1.0), 0.95)
 	_head.scale = Vector2.ONE * 26.0 / Fx.TEX_SIZE
 	_head.position = _from
 	add_child(_head)
@@ -48,7 +55,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_age += delta
 	if _wizard != null and is_instance_valid(_wizard) and _age < TRAVEL * 0.6:
-		_from = _wizard.tip()  # the staff is still coming round to the thrust, so the streak starts on its gem as it is now
+		# the staff is still coming round to the thrust, so the streak starts on its gem as it is now
+		_from = WizardShow.tip(_wizard)
 	var t := clampf(_age / TRAVEL, 0.0, 1.0)
 	var spot := _from.lerp(_to, t)
 	_head.position = spot

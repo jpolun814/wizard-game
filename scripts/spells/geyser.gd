@@ -1,37 +1,48 @@
 class_name Geyser
 extends Node2D
 
-## Geyser: a jet of water bursts from the ground under the middle of the peak you drew. The ground bubbles first, so there is
-## time to step off; whoever is standing on it when it bursts is thrown high into the air. That is anyone: you
-## included. The water is scalding, so whoever is in the column is hurt a little each second, and steam pours off it while it stands. Then it sinks, rests, bubbles and bursts again, for as long as the world lasts.
-## The water is real (see LiquidGrid): a burst lifts what water there is at its foot, and it falls back as the column sinks. On dry ground the
+## Geyser: a jet of water bursts from the ground under the middle of the peak you drew. The ground
+## bubbles first, so there is
+## time to step off; whoever is standing on it when it bursts is thrown high into the air. That is
+## anyone: you
+## included. The water is scalding, so whoever is in the column is hurt a little each second, and
+## steam pours off it while it stands. Then it sinks, rests, bubbles and bursts again, for as long
+## as the world lasts.
+## The water is real (see LiquidGrid): a burst lifts what water there is at its foot, and it falls
+## back as the column sinks. On dry ground the
 ## first burst brings a little up from below, which then runs over the ground and is lifted again.
 
-static var JET := Motion.of("Geyser", "throw")
-static var WARNING: float = JET["after"]
 const LIFE := 1.8  # one burst, from the first bubble to the column gone
-static var REST: float = JET["again"] - LIFE  # the quiet before the ground starts to bubble again
-const SHAKE_REACH := 300.0  # how far off the ground still shakes under a wizard (a faint tremor: it once shook the screen like a quake, owner 2026-11-15)
-static var WIDTH: float = JET["wide"]
+# how far off the ground still shakes under a wizard (a faint tremor: it once shook the screen like
+# a quake, owner 2026-11-15)
+const SHAKE_REACH := 300.0
 const SCALD_GAP := 1.0   # seconds between scalds of one body
-static var THROW_GAP: float = JET["every"]  # and between throws
-static var COLUMN_HEIGHT: float = JET["high"]
 const RISE := 0.2   # how fast the column shoots up
-static var DROP: float = WARNING + JET["for"]  # when the column starts to sink
 const LIFT := 1.6     # how much liquid a burst lifts (a cell holds 1)
 const SPRING := 1.6   # and how much comes up from below the first time, where there was none
 const SCALD := 1      # damage a second to whoever is in the column
 
+static var jet := Motion.of("Geyser", "throw")
+static var warning: float = jet["after"]
+static var rest: float = jet["again"] - LIFE  # the quiet before the ground starts to bubble again
+static var width: float = jet["wide"]
+static var throw_gap: float = jet["every"]  # and between throws
+static var column_height: float = jet["high"]
+static var sink_start: float = warning + jet["for"]  # when the column starts to sink
 var ground: Terrain  # the ground the geyser stands in; the water it spills runs over it
 var _age := 0.0
-var _clock := 0.0   # the game seconds since it was cast (its age begins again with each burst); it stands still while the game is paused
+# the game seconds since it was cast (its age begins again with each burst); it stands still while
+# the game is paused
+var _clock := 0.0
 var _burst := false
 var _lifted := 0.0   # water in the column, on its way back down
 var _sprung := false # true once water has come up from below
 var _hiss: CPUParticles2D
 var _scalded := {}  # body -> when the water last scalded it
 var _steam: CPUParticles2D
-var _riders := {}  # body -> when the column last threw it up, so a body that stays in the water is not thrown every frame
+# body -> when the column last threw it up, so a body that stays in the water is not thrown every
+# frame
+var _riders := {}
 
 
 func _ready() -> void:
@@ -53,7 +64,7 @@ func _ready() -> void:
 	_hiss.initial_velocity_max = 150.0
 	_hiss.gravity = Vector2(0, 520)
 	_hiss.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_hiss.emission_rect_extents = Vector2(WIDTH * 0.4, 2)
+	_hiss.emission_rect_extents = Vector2(width * 0.4, 2)
 	_hiss.texture = Fx.pixel_drop()
 	_hiss.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hiss.scale_amount_min = 1.0
@@ -70,7 +81,7 @@ func _ready() -> void:
 	_steam.initial_velocity_max = 90.0
 	_steam.gravity = Vector2(0, -30)
 	_steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_steam.emission_rect_extents = Vector2(WIDTH * 0.5, 40)
+	_steam.emission_rect_extents = Vector2(width * 0.5, 40)
 	_steam.texture = Fx.tex("smoke_01")
 	_steam.scale_amount_min = 44.0 / Fx.TEX_SIZE
 	_steam.scale_amount_max = 90.0 / Fx.TEX_SIZE
@@ -92,72 +103,81 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	_clock += delta
 	queue_redraw()
-	if _age >= LIFE + REST:
+	if _age >= LIFE + rest:
 		_begin_cycle()
 	if _lifted > 0.0 and _age >= LIFE:
 		_let_fall()  # (a column cut short still lets the water go)
-	_steam.emitting = _burst and _age < DROP + 0.5
+	_steam.emitting = _burst and _age < sink_start + 0.5
 	_steam.position.y = -_height() * 0.5
 	if _age >= LIFE:
 		return  # resting: nothing shows
 	if not _burst:
-		_hiss.amount = 16 + int(40.0 * _age / WARNING)  # the hissing grows as the burst nears
+		_hiss.amount = 16 + int(40.0 * _age / warning)  # the hissing grows as the burst nears
 	if _burst:
 		_carry_riders()
-		if _lifted > 0.0 and _age >= DROP:
+		if _lifted > 0.0 and _age >= sink_start:
 			_let_fall()
-	if not _burst and _age >= WARNING:
+	if not _burst and _age >= warning:
 		_burst = true
 		_hiss.emitting = false
 		Sfx.cue("Geyser", "geyser", global_position)
 		_erupt()
 	if _burst:
-		GameCamera.shake_near(get_tree(), global_position, 0.015 if _age < DROP else 0.0, SHAKE_REACH)
+		GameCamera.shake_near(get_tree(), global_position, 0.015 if _age < sink_start else 0.0,
+			SHAKE_REACH)
 
 
 ## How high the column stands now: it shoots up, holds, and sinks.
 func _height() -> float:
 	if not _burst:
 		return 0.0
-	var rise := clampf((_age - WARNING) / RISE, 0.0, 1.0)
-	var sink := clampf((_age - DROP) / (LIFE - DROP), 0.0, 1.0)
-	return COLUMN_HEIGHT * (1.0 - pow(1.0 - rise, 3.0)) * (1.0 - sink * sink)
+	var rise := clampf((_age - warning) / RISE, 0.0, 1.0)
+	var sink := clampf((_age - sink_start) / (LIFE - sink_start), 0.0, 1.0)
+	return column_height * (1.0 - pow(1.0 - rise, 3.0)) * (1.0 - sink * sink)
 
 
 ## Whether the rising column is water at a point (Elements puts out whatever burns there).
 func wets(point: Vector2) -> bool:
-	return _burst and Rect2(global_position + Vector2(-WIDTH * 0.5 - 8.0, -_height()), Vector2(WIDTH + 16.0, _height() + 8.0)).has_point(point)
+	return _burst and Rect2(global_position + Vector2(-width * 0.5 - 8.0, -_height()),
+		Vector2(width + 16.0, _height() + 8.0)).has_point(point)
 
 
-## Anyone who walks into the column while it stands is thrown up, not only whoever was on the spot when it burst.
+## Anyone who walks into the column while it stands is thrown up, not only whoever was on the spot
+## when it burst.
 func _carry_riders() -> void:
-	if _age >= DROP:
+	if _age >= sink_start:
 		return
-	var column := Rect2(global_position + Vector2(-WIDTH * 0.5 - 8.0, -_height()), Vector2(WIDTH + 16.0, _height() + 30.0))
+	var column := Rect2(global_position + Vector2(-width * 0.5 - 8.0, -_height()),
+		Vector2(width + 16.0, _height() + 30.0))
 	for body in SpellTargets.all(get_tree()):
-		if column.has_point(SpellTargets.center_of(body)) and _clock - float(_scalded.get(body, -10.0)) >= SCALD_GAP:
+		if column.has_point(SpellTargets.center_of(body)) and _clock - float(_scalded.get(body,
+			-10.0)) >= SCALD_GAP:
 			_scalded[body] = _clock
 			SpellTargets.hurt(body, SCALD, "Water", false, false, self)
-		if not column.has_point(SpellTargets.center_of(body)) or _clock - float(_riders.get(body, -10.0)) < THROW_GAP:
+		if not column.has_point(SpellTargets.center_of(body)) or _clock - float(_riders.get(body,
+			-10.0)) < throw_gap:
 			continue
 		_riders[body] = _clock
 		if body is Wizard:
-			body.push(Motion.thrown(JET, Vector2.UP))
+			body.push(Motion.thrown(jet, Vector2.UP))
 		else:
-			body.knock_back(Motion.thrown(JET, Vector2.UP, "creatures"))  # (a creature, a risen skeleton among them)
+			# (a creature, a risen skeleton among them)
+			body.knock_back(Motion.thrown(jet, Vector2.UP, "creatures"))
 
 
-## True when this burst found no water at its foot and brought a little up from below (so the world holds that much more water than before it).
+## True when this burst found no water at its foot and brought a little up from below (so the world
+## holds that much more water than before it).
 func sprang() -> bool:
 	return _sprung
 
 
 ## The burst lifts the water at its foot: from a pool, or, the first time on dry ground, from below.
 func _lift() -> void:
-	var area := Rect2(global_position + Vector2(-WIDTH * 0.5 - 16.0, -96.0), Vector2(WIDTH + 32.0, 112.0))
+	var area := Rect2(global_position + Vector2(-width * 0.5 - 16.0, -96.0),
+		Vector2(width + 32.0, 112.0))
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if not pond.lava and pond.grid != null and pond.region().intersects(area):
-			_lifted += pond.draw_off(area, LIFT - _lifted)
+			_lifted += PondQueries.draw_off(pond, area, LIFT - _lifted)
 	if _lifted < LIFT * 0.5 and not _sprung:
 		_sprung = true
 		_lifted += SPRING
@@ -166,7 +186,7 @@ func _lift() -> void:
 ## The column sinks and the water falls back at its foot.
 func _let_fall() -> void:
 	if ground != null:
-		Pond.spill(get_parent(), ground, global_position + Vector2(0.0, -6.0), _lifted)
+		PondQueries.spill(get_parent(), ground, global_position + Vector2(0.0, -6.0), _lifted)
 	_lifted = 0.0
 
 
@@ -185,7 +205,7 @@ func _erupt() -> void:
 	spray.initial_velocity_max = 720.0
 	spray.gravity = Vector2(0, 900)
 	spray.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	spray.emission_rect_extents = Vector2(WIDTH * 0.3, 2)
+	spray.emission_rect_extents = Vector2(width * 0.3, 2)
 	spray.texture = Fx.pixel_drop()
 	spray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spray.scale_amount_min = 1.0
@@ -217,31 +237,36 @@ func _erupt() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if _on_the_spot(body):
 			if body is Wizard:
-				body.push(Motion.thrown(JET, Vector2.UP))
+				body.push(Motion.thrown(jet, Vector2.UP))
 			else:
-				body.knock_back(Motion.thrown(JET, Vector2.UP, "creatures"))
+				body.knock_back(Motion.thrown(jet, Vector2.UP, "creatures"))
 
 
 ## True for a body whose feet are on the geyser's spot, on the ground.
 func _on_the_spot(body: Node2D) -> bool:
-	return absf(body.global_position.x - global_position.x) <= WIDTH * 0.5 + 8.0 \
-		and body.global_position.y >= global_position.y - 30.0 and body.global_position.y <= global_position.y + 20.0
+	return (
+		absf(body.global_position.x - global_position.x) <= width * 0.5 + 8.0
+		and body.global_position.y >= global_position.y - 30.0
+		and body.global_position.y <= global_position.y + 20.0
+	)
 
 
 func danger_at(point: Vector2) -> bool:
-	if _age >= DROP:
+	if _age >= sink_start:
 		return false  # sinking or resting: the spot is safe until it bubbles again
-	return absf(point.x - global_position.x) < WIDTH * 0.5 + 6.0 and point.y > global_position.y - COLUMN_HEIGHT and point.y < global_position.y + 10.0
+	return (absf(point.x - global_position.x) < width * 0.5 + 6.0 and point.y > global_position.y
+			- column_height and point.y < global_position.y + 10.0)
 
 
 ## The water, drawn from pixel art in the colors of the ponds (WaterPixels). First the
-## ground wells up in a swelling mound, then the column stands on it, wide at the foot and narrower above, its edges rippling.
+## ground wells up in a swelling mound, then the column stands on it, wide at the foot and narrower
+## above, its edges rippling.
 func _draw() -> void:
 	if _age >= LIFE:
 		return
 	var fade := clampf((LIFE - _age) / 0.5, 0.0, 1.0)
-	var swell := clampf(_age / WARNING, 0.0, 1.0)
-	WaterPixels.mound(self, Vector2.ZERO, WIDTH * (0.6 + 0.5 * swell) * 1.4, fade)
+	var swell := clampf(_age / warning, 0.0, 1.0)
+	WaterPixels.mound(self, Vector2.ZERO, width * (0.6 + 0.5 * swell) * 1.4, fade)
 	var height := _height()
 	if height < 4.0:
 		return
@@ -252,20 +277,22 @@ func _draw() -> void:
 	for i in steps + 1:
 		var t := float(i) / steps
 		points.append(Vector2(0.0, -height * t))
-		widths.append(WIDTH * lerpf(1.0, 0.3, t * t) + sin(_age * 22.0 + t * 9.0) * 2.5)
+		widths.append(width * lerpf(1.0, 0.3, t * t) + sin(_age * 22.0 + t * 9.0) * 2.5)
 		alphas.append(fade)
 	WaterPixels.stream(self, points, widths, alphas, _age, true)
 	_draw_crest(height, fade)
 
 
-## The head of the column: the water does not stop at the top, it bursts open and is flung out and up in drops that arch over and fall, as a fountain's do.
+## The head of the column: the water does not stop at the top, it bursts open and is flung out and
+## up in drops that arch over and fall, as a fountain's do.
 func _draw_crest(height: float, fade: float) -> void:
 	if height < 40.0:
 		return
 	var top := Vector2(0.0, -height + 6.0)
 	var spread := clampf((height - 40.0) / 90.0, 0.0, 1.0)  # it opens as it reaches full height
 	var mist := Fx.tex("smoke_01")  # a breath of spray hangs over the head of it
-	draw_texture_rect(mist, Rect2(top + Vector2(-34.0, -34.0), Vector2(68.0, 60.0)), false, Color(0.85, 0.95, 1.0, 0.22 * fade * spread))
+	draw_texture_rect(mist, Rect2(top + Vector2(-34.0, -34.0), Vector2(68.0, 60.0)), false,
+		Color(0.85, 0.95, 1.0, 0.22 * fade * spread))
 	var drop := Fx.pixel_drop()
 	var count := 28
 	for k in count:
@@ -273,11 +300,14 @@ func _draw_crest(height: float, fade: float) -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var strength := fposmod(float(k) * 0.618, 1.0)  # no two drops are thrown the same
 		var t := life * 0.75
-		var flung := Vector2(side * (14.0 + 62.0 * strength) * t, -(95.0 + 60.0 * fposmod(float(k) * 0.37, 1.0)) * t + 190.0 * t * t)
+		var flung := Vector2(side * (14.0 + 62.0 * strength) * t,
+			-(95.0 + 60.0 * fposmod(float(k) * 0.37, 1.0)) * t + 190.0 * t * t)
 		var at := top + flung * spread
-		draw_texture_rect(drop, Rect2(at.round() - Vector2(2.0, 2.5), Vector2(4.0, 5.0)), false, Color(1.0, 1.0, 1.0, clampf((1.0 - life) * 1.6, 0.0, 1.0) * fade * 0.95))
+		draw_texture_rect(drop, Rect2(at.round() - Vector2(2.0, 2.5), Vector2(4.0, 5.0)), false,
+			Color(1.0, 1.0, 1.0, clampf((1.0 - life) * 1.6, 0.0, 1.0) * fade * 0.95))
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

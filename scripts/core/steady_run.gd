@@ -1,18 +1,26 @@
 class_name SteadyRun
 extends Node
 
-## A run that comes out the same every time. The tests' runner asks for one by naming a seed in the environment (WIZARD_SEED); a game a person
+## A run that comes out the same every time. The tests' runner asks for one by naming a seed in the
+## environment (WIZARD_SEED); a game a person
 ## plays never has it, and then nothing here does anything.
 ##
-## In a steady run the dice start from that seed (this is the first autoload, so nothing has thrown them yet), and what would otherwise follow the
-## real clock or another core of the machine follows the game's own time instead: how long a sound lasts (Sfx) and what is loaded ahead (Warmup).
-## Run with --fixed-fps, every frame is then the same length and the whole game is worked out from the seed alone, however busy the machine is.
+## In a steady run the dice start from that seed (this is the first autoload, so nothing has thrown
+## them yet), and what would otherwise follow the
+## real clock or another core of the machine follows the game's own time instead: how long a sound
+## lasts (Sfx) and what is loaded ahead (Warmup).
+## Run with --fixed-fps, every frame is then the same length and the whole game is worked out from
+## the seed alone, however busy the machine is.
 ##
-## A network check is several copies of the game. WIZARD_HUB says where they meet at the end of every frame: each sends what it has to say to the others
-## and waits until all have, so every copy is always at the same frame (see the Hub in tools/steady.py, and SteadyPeer, the line made of it).
+## A network check is several copies of the game. WIZARD_HUB says where they meet at the end of
+## every frame: each sends what it has to say to the others
+## and waits until all have, so every copy is always at the same frame (see the Hub in
+## tools/steady.py, and SteadyPeer, the line made of it).
 ##
-## WIZARD_TRACE names a file to write what the world looked like at every tenth physics frame to (WIZARD_TRACE_EVERY: or every so many), so that two runs can be compared line by line
-## (`python tools/run_checks.py --twice` does it): the first line that differs is the moment they parted.
+## WIZARD_TRACE names a file to write what the world looked like at every tenth physics frame to
+## (WIZARD_TRACE_EVERY: or every so many), so that two runs can be compared line by line
+## (`python tools/run_checks.py --twice` does it): the first line that differs is the moment they
+## parted.
 
 static var on := OS.get_environment("WIZARD_SEED") != ""
 
@@ -21,7 +29,8 @@ static var every := 10
 static var copy := 0      # which copy of the game this is, in a network check
 static var calls := 0     # how many times this copy has joined a game
 static var lines: Array = []   # the lines that are open (SteadyPeer)
-static var _out: Array = []    # what is to be said at the end of this frame: [to which copy (-1 for all), what]
+# what is to be said at the end of this frame: [to which copy (-1 for all), what]
+static var _out: Array = []
 
 var _trace: FileAccess
 var _throw := 0
@@ -60,10 +69,13 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if Engine.get_physics_frames() % 10 == 0:
-		_throw = randi()  # (it shows when the dice of two runs have parted, before anything seen has; thrown whether or not there is a trace, so that a trace does not change the game)
+		# (it shows when the dice of two runs have parted, before anything seen has; thrown whether or not
+		# there is a trace, so that a trace does not change the game)
+		_throw = randi()
 	if _trace == null or Engine.get_physics_frames() % every != 0:
 		return
-	var line := "%d nodes %d dice %d" % [Engine.get_physics_frames(), get_tree().get_node_count(), _throw]
+	var line := "%d nodes %d dice %d" % [Engine.get_physics_frames(), get_tree().get_node_count(),
+		_throw]
 	for group in [&"wizards", &"mobs", &"shots"]:
 		for body: Node in get_tree().get_nodes_in_group(group):
 			if body is Node2D:

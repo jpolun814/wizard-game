@@ -1,7 +1,9 @@
 class_name ScreenFlash
 extends CanvasLayer
-## A flash of bright light over the whole screen, twice in a quick flicker, the way lightning lights up a night (owner, 2026-11-22: Spark and Jolt do it, which is what
-## makes them lights). It is felt on the screen of the person at this machine, less the farther they are from where the bolt struck; nobody is hurt by it.
+## A flash of bright light over the whole screen, twice in a quick flicker, the way lightning lights
+## up a night (owner, 2026-11-22: Spark and Jolt do it, which is what
+## makes them lights). It is felt on the screen of the person at this machine, less the farther they
+## are from where the bolt struck; nobody is hurt by it.
 
 const REACH := 1100.0       # past this far from the bolt the person sees no flash
 const FLICKER := [0.0, 0.07, 0.13, 0.5]  # seconds: up, down, up again, then away
@@ -11,7 +13,8 @@ var glare := 0.0 : set = _set_glare  # how bright the screen is from this flash,
 var _sheet: ColorRect
 
 
-## How much of the dark an eclipse (or anything else that veils the screen) is lifted by a flash right now, 0 to 1: during the flash the whole world is seen in its own light.
+## How much of the dark an eclipse (or anything else that veils the screen) is lifted by a flash
+## right now, 0 to 1: during the flash the whole world is seen in its own light.
 static func lifting(tree: SceneTree) -> float:
 	var most := 0.0
 	for flash: ScreenFlash in tree.get_nodes_in_group("screen_flashes"):

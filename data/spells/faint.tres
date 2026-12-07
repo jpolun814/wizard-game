@@ -18,3 +18,4 @@ strikes = {
 "states": {"unconscious": 4.0}
 }
 drawn = {"at": "foe", "size": 0.5}
+sounds = {"land": "faint__land"}

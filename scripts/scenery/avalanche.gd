@@ -1,9 +1,12 @@
 class_name Avalanche
 extends Node2D
 
-## Now and then, high on a slope of the snowy peaks, the snow lets go. It rumbles and smokes at the place for a few seconds, then a wall of
-## snow rolls down the slope and sweeps along every wizard in its way. It follows a timetable made from the world's seed and the world's age,
-## so every machine of a match sees the same one at the same time. It hurts whoever is run down, and shoves them down the hill.
+## Now and then, high on a slope of the snowy peaks, the snow lets go. It rumbles and smokes at the
+## place for a few seconds, then a wall of
+## snow rolls down the slope and sweeps along every wizard in its way. It follows a timetable made
+## from the world's seed and the world's age,
+## so every machine of a match sees the same one at the same time. It hurts whoever is run down, and
+## shoves them down the hill.
 
 const PERIOD := 28.0   # seconds from one to the next
 const FIRST := 10.0    # seconds into the world before the first
@@ -47,10 +50,12 @@ func _plan(slot: int) -> void:
 			high = floors[c]
 			best = c
 	_from = best
-	_way = 1 if floors[mini(best + 20, floors.size() - 1)] > floors[maxi(best - 20, 0)] else -1  # runs downhill
+	# runs downhill
+	_way = 1 if floors[mini(best + 20, floors.size() - 1)] > floors[maxi(best - 20, 0)] else -1
 	_length = 0
 	var c := _from
-	while _length < MAX_RUN and c + _way >= SurfaceGen.MARGIN and c + _way < floors.size() - SurfaceGen.MARGIN:
+	while (_length < MAX_RUN and c + _way >= SurfaceGen.MARGIN and c + _way < floors.size()
+			- SurfaceGen.MARGIN):
 		c += _way
 		_length += 1
 		if floors[c] >= SurfaceGen.BASE_ROW - 1 and _length > 8:
@@ -86,7 +91,8 @@ func _physics_body(delta: float) -> void:
 			Sfx.cue("avalanche", "rumble", top, -2.0)
 		if _smoke <= 0.0:
 			_smoke = 0.25
-			Fx.smoke(get_parent(), top + Vector2(Dice.looks.randf_range(-60.0, 60.0), -10.0), Color(0.95, 0.97, 1.0, 0.7), 2, 30.0, 30.0)
+			Fx.smoke(get_parent(), top + Vector2(Dice.looks.randf_range(-60.0, 60.0), -10.0),
+				Color(0.95, 0.97, 1.0, 0.7), 2, 30.0, 30.0)
 		return
 	var traveled := (into - WARNING) * SPEED
 	if traveled > _length * tile:
@@ -96,11 +102,14 @@ func _physics_body(delta: float) -> void:
 	_shake(front, 0.08)
 	if _smoke <= 0.0:
 		_smoke = 0.05
-		Fx.smoke(get_parent(), front + Vector2(Dice.looks.randf_range(-REACH, REACH), -Dice.looks.randf_range(10.0, 90.0)), Color(0.96, 0.98, 1.0, 0.85), 4, 80.0, 30.0)
+		Fx.smoke(get_parent(),
+			front + Vector2(Dice.looks.randf_range(-REACH, REACH), -Dice.looks.randf_range(10.0, 90.0)),
+			Color(0.96, 0.98, 1.0, 0.85), 4, 80.0, 30.0)
 		Fx.burst(get_parent(), front + Vector2(0.0, -30.0), Color(0.95, 0.98, 1.0), 8, 220.0, 0.7, true)
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		var at := wizard.global_position
-		if absf(at.x - front.x) < REACH and at.y < front.y + 20.0 and at.y > front.y - HEIGHT and not wizard.is_likeness():
+		if (absf(at.x - front.x) < REACH and at.y < front.y + 20.0 and at.y > front.y - HEIGHT
+				and not wizard.is_likeness()):
 			wizard.push(Vector2(_way * PUSH, 0.0))
 			if not _hit.has(wizard):
 				_hit[wizard] = true
@@ -121,4 +130,5 @@ func danger_at(point: Vector2) -> bool:
 	if into < WARNING:
 		return absf(point.x - start_x) < 200.0
 	var gone := (into - WARNING) * SPEED
-	return gone <= _length * float(ArenaGen.TILE) and absf(point.x - (start_x + _way * gone)) < REACH + 60.0
+	return (gone <= _length * float(ArenaGen.TILE) and absf(point.x - (start_x + _way * gone)) < REACH
+			+ 60.0)

@@ -2,29 +2,44 @@ class_name QRecognizer
 extends RefCounted
 
 ## The $Q point-cloud recognizer, ported to GDScript from its authors' JavaScript version
-## (https://depts.washington.edu/acelab/proj/dollar/qdollar.html). It ignores which way and in what order a shape was drawn.
-## The steps and constants are theirs; do not tune them here. Two differences: a stroke here is always one line (the original also takes several),
-## and a lookup-table cell is kept inside the table (the original's rounding can step one past its edge).
+## (https://depts.washington.edu/acelab/proj/dollar/qdollar.html). It ignores which way and in what
+## order a shape was drawn.
+## The steps and constants are theirs; do not tune them here. Two differences: a stroke here is
+## always one line (the original also takes several),
+## and a lookup-table cell is kept inside the table (the original's rounding can step one past its
+## edge).
 ##
-##    Vatavu, R.-D., Anthony, L. and Wobbrock, J.O. (2018). $Q: A super-quick, articulation-invariant stroke-gesture recognizer
+## Vatavu, R.-D., Anthony, L. and Wobbrock, J.O. (2018). $Q: A super-quick, articulation-invariant
+## stroke-gesture recognizer
 ##    for low-resource devices. MobileHCI '18. https://dl.acm.org/citation.cfm?id=3229434.3229465
 ##
 ## The original is distributed under the "New BSD License":
 ##
-## Copyright (c) 2018-2019, Nathan Magrofuoco, Jacob O. Wobbrock, Radu-Daniel Vatavu, and Lisa Anthony. All rights reserved.
+## Copyright (c) 2018-2019, Nathan Magrofuoco, Jacob O. Wobbrock, Radu-Daniel Vatavu, and Lisa
+## Anthony. All rights reserved.
 ##
-## Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
-##    * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
-##    * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+## Redistribution and use in source and binary forms, with or without modification, are permitted
+## provided that the following conditions are met:
+## * Redistributions of source code must retain the above copyright notice, this list of conditions
+## and the following disclaimer.
+## * Redistributions in binary form must reproduce the above copyright notice, this list of
+## conditions and the following disclaimer in the
 ##      documentation and/or other materials provided with the distribution.
-##    * Neither the names of the University Stefan cel Mare of Suceava, University of Washington, nor University of Florida, nor the names of its
-##      contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+## * Neither the names of the University Stefan cel Mare of Suceava, University of Washington, nor
+## University of Florida, nor the names of its
+## contributors may be used to endorse or promote products derived from this software without
+## specific prior written permission.
 ##
-## THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-## TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL Radu-Daniel Vatavu OR
-## Lisa Anthony OR Jacob O. Wobbrock BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
-## BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-## ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+## THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+## IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+## TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+## DISCLAIMED. IN NO EVENT SHALL Radu-Daniel Vatavu OR
+## Lisa Anthony OR Jacob O. Wobbrock BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+## EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+## BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+## OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+## ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+## OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
 ## USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 const POINTS := 32
@@ -33,15 +48,15 @@ const LUT_SIZE := 64
 const LUT_SCALE := float(MAX_INT_COORD) / LUT_SIZE
 
 
+var _templates: Array[Cloud] = []
+
+
 ## A stroke made ready to be compared.
 class Cloud:
 	var name: String
 	var points: PackedVector2Array
 	var cells: Array[Vector2i] = []  # each point's cell in the table
 	var lut := PackedInt32Array()    # for every cell, the nearest point (x * LUT_SIZE + y)
-
-
-var _templates: Array[Cloud] = []
 
 
 func add_template(name: String, points: PackedVector2Array) -> void:
@@ -56,12 +71,14 @@ func add_clouds(clouds: Array) -> void:
 		_templates.append(cloud)
 
 
-## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`, when given, are the only names looked at.
+## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`,
+## when given, are the only names looked at.
 func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
 	return recognize_cloud(make_cloud("", points), accepted)
 
 
-## The same for a stroke already made ready (see StrokeReader, which makes it once for the several things asked of one stroke). It holds nothing of it afterward:
+## The same for a stroke already made ready (see StrokeReader, which makes it once for the several
+## things asked of one stroke). It holds nothing of it afterward:
 ## many wizards' recognizers share their templates, and what a stroke was is for whoever drew it.
 func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	var best := INF
@@ -86,8 +103,10 @@ static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
 	cloud.name = name
 	cloud.points = _translate_to_origin(_scale(_resample(points, POINTS)))
 	for p in cloud.points:
-		var whole := Vector2(roundf((p.x + 1.0) / 2.0 * (MAX_INT_COORD - 1)), roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
-		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1), mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
+		var whole := Vector2(roundf((p.x + 1.0) / 2.0 * (MAX_INT_COORD - 1)),
+			roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
+		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1),
+			mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
 	cloud.lut = _compute_lut(cloud.cells)
 	return cloud
 
@@ -144,7 +163,8 @@ static func _translate_to_origin(points: PackedVector2Array) -> PackedVector2Arr
 	return out
 
 
-## For every cell, the nearest point (the first of equals). Along a row the squared distance is stepped on instead of worked out afresh.
+## For every cell, the nearest point (the first of equals). Along a row the squared distance is
+## stepped on instead of worked out afresh.
 static func _compute_lut(cells: Array[Vector2i]) -> PackedInt32Array:
 	var best := PackedInt32Array()
 	best.resize(LUT_SIZE * LUT_SIZE)
@@ -183,8 +203,10 @@ static func _cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> fl
 	return so_far
 
 
-## The greedy matching of one cloud to the other, starting at one point; early points weigh most. Gives up once it passes the best so far.
-static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, start: int, so_far: float) -> float:
+## The greedy matching of one cloud to the other, starting at one point; early points weigh most.
+## Gives up once it passes the best so far.
+static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, start: int,
+	so_far: float) -> float:
 	var n := from.size()
 	var unmatched := PackedInt32Array()
 	unmatched.resize(n)

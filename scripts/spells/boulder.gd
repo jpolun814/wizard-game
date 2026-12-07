@@ -1,13 +1,17 @@
 class_name Boulder
 extends RigidBody2D
 
-## A boulder from Stonefall. It drops onto the ground, hurting whoever is under it, then stays where it lands: it rolls
-## downhill, can be shoved by a Push, and is solid until enough shots have struck it that it crumbles.
+## A boulder from Stonefall. It drops onto the ground, hurting whoever is under it, then stays where
+## it lands: it rolls
+## downhill, can be shoved by a Push, and is solid until enough shots have struck it that it
+## crumbles.
 
 const RADIUS := 18.0
 const BUMP_GAP := 0.6  # seconds before the same body can be bumped again
 const LANDING_RADIUS := 36.0
-const SPEED_PER_DAMAGE := 24.0  # a blow takes off one point for each this many pixels a second it was moving: a fall of 260 px lands for about 30
+# a blow takes off one point for each this many pixels a second it was moving: a fall of 260 px
+# lands for about 30
+const SPEED_PER_DAMAGE := 24.0
 const MOST_DAMAGE := 100
 const RECENT_STEPS := 4
 const RUNNING_SLOWEST := 120.0  # a boulder rolling slower than this hurts no one it bumps
@@ -23,11 +27,13 @@ var _health := HEALTH
 var _landed := false
 var _speed := 0.0  # how fast it was moving just before it struck, which is how hard it hits
 var _recent: Array[float] = []  # its speed over the last few steps
-var _clock := 0.0  # the game seconds it has been moving (real time goes on while the game is paused)
+# the game seconds it has been moving (real time goes on while the game is paused)
+var _clock := 0.0
 var _last_bump := {}  # when each body was last bumped, so one push does not hurt it every frame
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
@@ -36,10 +42,13 @@ func _ready() -> void:
 	add_to_group("rocks")
 	add_to_group("breakables")
 	collision_layer = 1  # solid, like the ground: walkers and shots meet it
-	collision_mask = 1 | 2 | 4 | 16  # it rests on the ground and on platforms and stairs, rolls down slopes, and bumps walkers and the player
+	# it rests on the ground and on platforms and stairs, rolls down slopes, and bumps walkers and the
+	# player
+	collision_mask = 1 | 2 | 4 | 16
 	mass = 4.0
 	for leaves: CollisionObject2D in get_tree().get_nodes_in_group("canopy"):
-		add_collision_exception_with(leaves)  # it falls through the leaves of a great tree, and lands on the ground below
+		# it falls through the leaves of a great tree, and lands on the ground below
+		add_collision_exception_with(leaves)
 	var physics := PhysicsMaterial.new()
 	physics.friction = 0.6
 	physics.bounce = 0.0
@@ -70,7 +79,8 @@ func _ready() -> void:
 	add_child(strike_zone)
 
 
-## How fast it has been moving over the last few steps. A strike is reported after it has happened, when the body has already been stopped, so the speed it struck
+## How fast it has been moving over the last few steps. A strike is reported after it has happened,
+## when the body has already been stopped, so the speed it struck
 ## with is the fastest of the steps just before.
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	_clock += state.step
@@ -78,8 +88,10 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	if _recent.size() > RECENT_STEPS:
 		_recent.pop_front()
 	_speed = _recent.max()
-	# A boulder in flight (falling, or rolling fast enough to hurt) is a shot: wind slows it, a hole pulls it, a Barrier turns it. One at rest is a rock, and is not.
-	var moving := _speed >= RUNNING_SLOWEST or not _landed  # (a boulder still falling is one too, though it has not yet got up speed)
+	# A boulder in flight (falling, or rolling fast enough to hurt) is a shot: wind slows it, a hole
+	# pulls it, a Barrier turns it. One at rest is a rock, and is not.
+	# (a boulder still falling is one too, though it has not yet got up speed)
+	var moving := _speed >= RUNNING_SLOWEST or not _landed
 	if moving != _flying:
 		_flying = moving
 		if moving:
@@ -95,8 +107,10 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		_pull = Vector2.ZERO
 
 
-## A walker or the player it bumps takes damage in proportion to how fast it was moving, your own boulder included. The first time it touches the
-## ground, it hurts whoever is under it in the same proportion: a boulder drawn high lands hard, and one drawn on the ground hardly hurts.
+## A walker or the player it bumps takes damage in proportion to how fast it was moving, your own
+## boulder included. The first time it touches the
+## ground, it hurts whoever is under it in the same proportion: a boulder drawn high lands hard, and
+## one drawn on the ground hardly hurts.
 func _on_contact(body: Node) -> void:
 	if body.is_in_group("mobs") or body.is_in_group("wizards"):
 		if _speed < RUNNING_SLOWEST or _clock - float(_last_bump.get(body, -10.0)) < BUMP_GAP:
@@ -110,13 +124,15 @@ func _on_contact(body: Node) -> void:
 		return
 	_landed = true
 	if _blow() > 0:
-		SpellTargets.hurt_within(get_tree(), global_position, LANDING_RADIUS, _blow(), "Earth", false, false, self)
+		SpellTargets.hurt_within(get_tree(), global_position, LANDING_RADIUS, _blow(), "Earth", false,
+			false, self)
 	Fx.debris(get_parent(), global_position, Color("#9c7a52"), 12, 200.0)
 	Fx.smoke(get_parent(), global_position, Color(0.45, 0.38, 0.3, 0.5), 5, 30.0, 30.0)
 	Sfx.cue("Stonefall", "rumble", global_position)
 	GameCamera.shake_scene(get_tree(), 0.5)
 	for thing in get_tree().get_nodes_in_group("breakables"):
-		if thing is IcePlug or thing is RockWall:  # it breaks a plug of ice, or brings a wall down, where it lands
+		# it breaks a plug of ice, or brings a wall down, where it lands
+		if thing is IcePlug or thing is RockWall:
 			thing.take_blow_near(global_position + Vector2(0, RADIUS), BREAKING_BLOW)
 
 

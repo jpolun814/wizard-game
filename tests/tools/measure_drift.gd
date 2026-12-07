@@ -36,10 +36,10 @@ func _process(_delta: float) -> bool:
 		if arg.begins_with("out="):
 			out_path = arg.substr(4)
 	var table := {}
-	var names: Array = SpellData.SPELLS.keys()
+	var names: Array = SpellData.spells.keys()
 	names.sort()
 	for spell_name: String in names:
-		var s: Spell = SpellData.SPELLS[spell_name]
+		var s: Spell = SpellData.spells[spell_name]
 		var shape := _densify(GestureTemplates.preview_points(s.gesture))
 		var row := {"size": GestureTemplates.bounds(shape).size.length()}
 		if not _reads(spell_name, s, shape, Vector2.ZERO):

@@ -1,8 +1,10 @@
 class_name MenuSign
 extends Control
 
-## A sign, as a picture in ink: drawn whole, or drawn out stroke by stroke again and again to show how. It is laid in whole pixels on the grid of the book's own
-## art (`PixelInk`; `cell` is the size of one, which the menu sets to the pixel of the book it is drawn on), as the strokes on a spell's page are.
+## A sign, as a picture in ink: drawn whole, or drawn out stroke by stroke again and again to show
+## how. It is laid in whole pixels on the grid of the book's own
+## art (`PixelInk`; `cell` is the size of one, which the menu sets to the pixel of the book it is
+## drawn on), as the strokes on a spell's page are.
 
 var gesture := ""
 var animated := false
@@ -26,7 +28,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	var points := PackedVector2Array(Menu.SHAPES[gesture]) if Menu.SHAPES.has(gesture) else GestureTemplates.preview_points(gesture)
+	var points := (PackedVector2Array(Menu.SHAPES[gesture]) if Menu.SHAPES.has(gesture)
+			else GestureTemplates.preview_points(gesture))
 	if points.size() < 2:
 		return
 	var box := Rect2(points[0], Vector2.ZERO)
@@ -39,16 +42,19 @@ func _draw() -> void:
 	var shown := fitted
 	var head := fitted[fitted.size() - 1]
 	if animated:
-		var share := clampf(fposmod(_clock, 3.2) / 2.2, 0.0, 1.0)  # drawn out over two seconds, held a moment, then again
+		# drawn out over two seconds, held a moment, then again
+		var share := clampf(fposmod(_clock, 3.2) / 2.2, 0.0, 1.0)
 		shown = _part(fitted, share)
 		head = shown[shown.size() - 1]
 	if shown.size() >= 2:
 		var line := PixelInk.along(shown, cell)
 		if animated:
-			PixelInk.fill(self, PixelInk.bleed(line), cell, Color(Menu.INK, 0.38))   # the drawn-out sign is a cell broader
+			# the drawn-out sign is a cell broader
+			PixelInk.fill(self, PixelInk.bleed(line), cell, Color(Menu.INK, 0.38))
 		PixelInk.fill(self, line, cell, Color(Menu.INK, 0.82))
 	if animated:
-		var dot := PixelInk.block(head, 1, cell)   # the pen: a small block of light, with a halo a cell wide
+		# the pen: a small block of light, with a halo a cell wide
+		var dot := PixelInk.block(head, 1, cell)
 		PixelInk.fill(self, PixelInk.bleed(dot), cell, Color(Menu.GLOW, 0.35))
 		PixelInk.fill(self, dot, cell, Color(1.0, 0.92, 0.6, 0.9))
 	if _flare > 0.0:

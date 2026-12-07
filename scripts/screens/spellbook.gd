@@ -1,36 +1,61 @@
 class_name Spellbook
 extends CanvasLayer
 
-## A pixel-art spellbook held up in front of you (Foxel Games' Pixel Art Book, drawn five times its size). Tab opens
-## or closes it, and it falls open and shut; Left and Right turn the pages, which flip over. It doesn't pause
-## anything, so you can keep casting and typing while you read. Buttons are drawn as a mouse with the held buttons lit
+## A pixel-art spellbook held up in front of you (Foxel Games' Pixel Art Book, drawn five times its
+## size). Tab opens
+## or closes it, and it falls open and shut; Left and Right turn the pages, which flip over. It
+## doesn't pause
+## anything, so you can keep casting and typing while you read. Buttons are drawn as a mouse with
+## the held buttons lit
 ## up, and every spell's shape is drawn on the book's own pixel grid.
 
 const SHIFT_LEAVES := 5  # how many leaves a turn takes with Shift held
-## The star beside "NEW!": an interface element made of pixel squares (O outline, G gold, H highlight, S shade), drawn at three times its size.
-const SPARKLE_ROWS := ["...O...", "...G...", "..OGO..", "OGGHGGO", "..OGO..", "...G...", "...O..."]   # a tiny four-point twinkle, as coarse as the art round it
+## The star beside "NEW!": an interface element made of pixel squares (O outline, G gold, H
+## highlight, S shade), drawn at three times its size.
+# a tiny four-point twinkle, as coarse as the art round it
+const SPARKLE_ROWS := ["...O...", "...G...", "..OGO..", "OGGHGGO", "..OGO..", "...G...", "...O..."]
 const SPARKLE_COLORS := {"O": Color("#8a5a10"), "G": Color("#f2b81c"), "H": Color("#fff2b0")}
 const SPARKLE_SCALE := 2
 const NEW_GOLD := Color("#f2b81c")
 const INK := Color("#3a1d1a")
-const TEXT_INK := Color(INK, 0.86)  # the writing is a touch lighter than the drawings, as if the pen was lifted
+# the writing is a touch lighter than the drawings, as if the pen was lifted
+const TEXT_INK := Color(INK, 0.86)
 const HEADING := Color("#6e1420")
 const SUBTLE := Color("#6b4434")
 const PAPER_DARK := Color("#b88f72")
 const SCALE := 5.0             # one pixel of the book is this many screen pixels
-const FRAME := Vector2(190, 160)  # the book's frame in LAYOUT units, which every place the book is used (the pages, the menu, the library) is measured in
-const DETAIL := 2.5            # the picture is drawn this many times finer than the layout units: a frame of the sheet is FRAME * DETAIL pixels, so one pixel of the picture is as big as one of the world's sprites
-const CELL := SCALE / DETAIL  # screen pixels to one pixel of the book's art: what the strokes, the mouse and every drawn thing on a page is snapped to
-const OPEN := 3                # the book's frames: 0 closed, 1-2 opening, 3 open, 4-7 a page turning over
+# the book's frame in LAYOUT units, which every place the book is used (the pages, the menu, the
+# library) is measured in
+const FRAME := Vector2(190, 160)
+# the picture is drawn this many times finer than the layout units: a frame of the sheet is FRAME *
+# DETAIL pixels, so one pixel of the picture is as big as one of the world's sprites
+const DETAIL := 2.5
+# screen pixels to one pixel of the book's art: what the strokes, the mouse and every drawn thing on
+# a page is snapped to
+const CELL := SCALE / DETAIL
+# the book's frames: 0 closed, 1-2 opening, 3 open, 4-7 a page turning over
+const OPEN := 3
 const TURN := [4, 5, 6, 7]     # the frames of a leaf turning over, right to left
-const MARGIN := 6.0            # the writing keeps this far from the edge of the paper on every side: top, bottom and both sides (the paper runs 20 to 90 and 91 to 161 across, 26.4 to 135.2 down)
-const PAGES := [Rect2(26, 33.4, 58, 95.8), Rect2(97, 33.4, 57.8, 95.8)]  # where the writing goes, in book pixels
+# the writing keeps this far from the edge of the paper on every side: top, bottom and both sides
+# (the paper runs 20 to 90 and 91 to 161 across, 26.4 to 135.2 down)
+const MARGIN := 6.0
+# where the writing goes, in book pixels
+const PAGES := [Rect2(26, 33.4, 58, 95.8), Rect2(97, 33.4, 57.8, 95.8)]
 const FRAME_TIME := 0.06
 const OPEN_MIDDLE := Vector2(90.5, 83.5)  # the middle of the open book in its frame
 
 ## The schools, in the order they appear in the book.
 const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
 
+# the face the text of the book is written in (names and headings are in Lettering.FACE)
+const FACE_FILES := ["res://fonts/Jersey15-Regular.ttf"]
+const STATUS_ICON := 27.0  # a status picture on a page, three times its 9 pixels
+## The state a chant gives whoever says it.
+const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "mending",
+	"long_rest": "mending", "second_chance": "second_chance", "double_jump": "extra_jump",
+	"haste": "hasted", "deep_breath": "holding"}
+
+static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
 var _spread := 0
 var _pages: Array[Callable] = []
 var _page_of := {}  # a spell's name, or "chant:" and a chant's id -> the index of its page
@@ -41,18 +66,13 @@ var _text_font: Font
 var _title_font: Font
 var _faces: Array[Font] = []
 var _title_faces: Array[Font] = []
-const FACE_FILES := ["res://fonts/Jersey15-Regular.ttf"]  # the face the text of the book is written in (names and headings are in Lettering.FACE)
 var _turn_hint: Label   # "use the arrow keys", under the open book
-var _turn_arrows: Array[Label] = []  # a "<" and a ">" at the book's sides, which show where there is another page to turn to
-static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
+# a "<" and a ">" at the book's sides, which show where there is another page to turn to
+var _turn_arrows: Array[Label] = []
 var _pulse := 0.0
 var _left_number: Label  # the page numbers, at the foot of each page
 var _right_number: Label
 
-
-const STATUS_ICON := 27.0  # a status picture on a page, three times its 9 pixels
-## The state a chant gives whoever says it.
-const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "mending", "long_rest": "mending", "second_chance": "second_chance", "double_jump": "extra_jump", "haste": "hasted", "deep_breath": "holding"}
 
 func _ready() -> void:
 	visible = false
@@ -60,7 +80,8 @@ func _ready() -> void:
 
 	_build_pages()
 
-	# Each page is set in one of the candidate hands, in turn, so the pages can be compared as the book is turned.
+	# Each page is set in one of the candidate hands, in turn, so the pages can be compared as the book
+	# is turned.
 	for path in FACE_FILES:
 		var face: Font = load(path)
 		_faces.append(face)
@@ -70,7 +91,8 @@ func _ready() -> void:
 	_book.size = FRAME * SCALE
 	add_child(_book)
 	_center_book()
-	get_viewport().size_changed.connect(_center_book)  # a window made full screen keeps the book in the middle
+	# a window made full screen keeps the book in the middle
+	get_viewport().size_changed.connect(_center_book)
 	_left = _page_column(PAGES[0])
 	_right = _page_column(PAGES[1])
 	_use_face(0)
@@ -81,8 +103,10 @@ func _ready() -> void:
 	_show_spread()
 
 
-## The pages of the book: the cheat sheet, then a page to each spell and chant that is known. In the tutorial they come in the order they were found. In
-## the waiting room, where every page is known, and in a match they are grouped by school, and within a school (in a match) in the order they were found;
+## The pages of the book: the cheat sheet, then a page to each spell and chant that is known. In the
+## tutorial they come in the order they were found. In
+## the waiting room, where every page is known, and in a match they are grouped by school, and
+## within a school (in a match) in the order they were found;
 ## the chants come last.
 func _build_pages() -> void:
 	_pages = [_page_contents]
@@ -97,7 +121,7 @@ func _build_pages() -> void:
 	if not get_parent() is Tutorial:
 		for school in SCHOOLS:
 			for page: String in _ledger().pages:
-				if SpellData.SPELLS.has(page) and SpellData.SPELLS[page].school == school:
+				if SpellData.spells.has(page) and SpellData.spells[page].school == school:
 					_add_spell_page(page)
 		for page: String in _ledger().pages:
 			if page.begins_with("chant:"):
@@ -111,13 +135,15 @@ func _build_pages() -> void:
 
 
 func _add_spell_page(spell_name: String) -> void:
-	if SpellData.SPELLS.has(spell_name) and _ledger().knows(spell_name) and not _page_of.has(spell_name):
+	if (SpellData.spells.has(spell_name) and _ledger().knows(spell_name)
+			and not _page_of.has(spell_name)):
 		_page_of[spell_name] = _pages.size()
 		_pages.append(_page_spell.bind(spell_name))  # every spell has a page to itself
 
 
 func _add_chant_page(ritual_id: String) -> void:
-	if RitualInput.RITUALS.has(ritual_id) and _ledger().knows_chant(ritual_id) and not _page_of.has("chant:" + ritual_id):
+	if (RitualInput.RITUALS.has(ritual_id) and _ledger().knows_chant(ritual_id)
+			and not _page_of.has("chant:" + ritual_id)):
 		_page_of["chant:" + ritual_id] = _pages.size()
 		_pages.append(_page_incantation.bind(ritual_id))
 
@@ -171,7 +197,8 @@ func _place_turn_cues() -> void:
 	_turn_arrows[1].position = Vector2(_book.position.x + 173.0 * SCALE - 60.0, middle_y)
 
 
-## The cues show only where there is a page to turn to, and pulse until the first time the person turns one.
+## The cues show only where there is a page to turn to, and pulse until the first time the person
+## turns one.
 func _tend_turn_cues(delta: float) -> void:
 	var last := ceili(_pages.size() / 2.0) - 1
 	_pulse += delta
@@ -205,8 +232,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Tab over a page lying on the ground. A page the book has not got is read in by the wizard (the Tab is in the record of the tick, and the arena opens the book at it:
-## see show_page); a page it has already is not taken: the book just opens at it, which is all that is this screen's.
+## Tab over a page lying on the ground. A page the book has not got is read in by the wizard (the
+## Tab is in the record of the tick, and the arena opens the book at it:
+## see show_page); a page it has already is not taken: the book just opens at it, which is all that
+## is this screen's.
 func _read(lying: PagePickup) -> void:
 	if not lying.gives(_ledger()):
 		show_page(lying.page)
@@ -233,7 +262,8 @@ func _toggle() -> void:
 		_book.play([2, 1, 0], func() -> void: visible = false)
 
 
-## Turns the leaves of the book: one at a time, or five with Shift held. The page flips in the direction it is turned.
+## Turns the leaves of the book: one at a time, or five with Shift held. The page flips in the
+## direction it is turned.
 func _turn(leaves: int) -> void:
 	var direction := signi(leaves)
 	var last_spread := ceili(_pages.size() / 2.0) - 1
@@ -264,12 +294,14 @@ func _set_writing(on: bool) -> void:
 	_right.get_parent().visible = on
 
 
-## The open book sits in the middle of the screen; its frame has an empty margin round it, partly off screen.
+## The open book sits in the middle of the screen; its frame has an empty margin round it, partly
+## off screen.
 func _center_book() -> void:
 	_book.position = (get_viewport().get_visible_rect().size * 0.5 - OPEN_MIDDLE * SCALE).floor()
 
 
-## The writing area of one page. Anything too long is cut off at the page's edge, so a page never grows.
+## The writing area of one page. Anything too long is cut off at the page's edge, so a page never
+## grows.
 func _page_column(page: Rect2) -> VBoxContainer:
 	var area := Control.new()
 	area.position = page.position * SCALE
@@ -288,7 +320,8 @@ func _page_number(column: VBoxContainer) -> Label:
 	var label := _ink("", 20, SUBTLE)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(column.size.x, 28)
-	label.position = Vector2(0, column.size.y - 28)  # its foot is the foot of the writing, as far from the paper's edge as the heading is from the top
+	# its foot is the foot of the writing, as far from the paper's edge as the heading is from the top
+	label.position = Vector2(0, column.size.y - 28)
 	column.get_parent().add_child(label)
 	return label
 
@@ -338,12 +371,14 @@ func _title_label(text: String, size: int, color := TEXT_INK) -> Label:
 	return label
 
 
-## A heading in the title hand. A name that would not fit the room beside the page's mouse or key on one line is set a size smaller, so no name takes two.
+## A heading in the title hand. A name that would not fit the room beside the page's mouse or key on
+## one line is set a size smaller, so no name takes two.
 func _heading(text: String, size := 44, room := 0.0) -> VBoxContainer:
 	var block := VBoxContainer.new()
 	block.add_theme_constant_override("separation", 0)
 	var fitted := Lettering.size_near(size)
-	while room > 0.0 and fitted > Lettering.GRID and _title_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > room:
+	while room > 0.0 and fitted > Lettering.GRID and _title_font.get_string_size(text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > room:
 		fitted -= Lettering.GRID
 	var label := _title_label(text, fitted, TEXT_INK)
 	if room > 0.0:
@@ -361,8 +396,8 @@ func _rule(color := PAPER_DARK) -> ColorRect:
 
 ## The mask of mouse buttons a school is cast with, found from its spells.
 func _school_mask(school: String) -> int:
-	for spell_name in SpellData.SPELLS:
-		var s: Spell = SpellData.SPELLS[spell_name]
+	for spell_name in SpellData.spells:
+		var s: Spell = SpellData.spells[spell_name]
 		if s.school == school:
 			return s.buttons
 	return 0
@@ -374,15 +409,18 @@ func _school_row(school: String, mouse_scale := 1.0) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 16)
 	row.add_child(MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school], mouse_scale))
 	var name := _title_label(SpellData.school_name(school), 44, TEXT_INK)
-	name.autowrap_mode = TextServer.AUTOWRAP_OFF  # a short name must keep its full width, or the row mis-centers
+	# a short name must keep its full width, or the row mis-centers
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name)
 	return row
 
 
 func _page_contents(column: VBoxContainer) -> void:
-	# The cheat sheet: each school's mouse with the buttons that cast it lit, and the school's name. The rows share one
-	# column, so the mice line up, and the whole sheet sits in the middle of the page, up and down and across.
+	# The cheat sheet: each school's mouse with the buttons that cast it lit, and the school's name.
+	# The rows share one
+	# column, so the mice line up, and the whole sheet sits in the middle of the page, up and down and
+	# across.
 	var sheet := VBoxContainer.new()
 	sheet.add_theme_constant_override("separation", 12)
 	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -400,37 +438,43 @@ func _page_contents(column: VBoxContainer) -> void:
 ## The names of a school's spells, in the order they are listed.
 func _spells_of(school: String) -> Array:
 	var names := []
-	for spell_name in SpellData.SPELLS:
-		if SpellData.SPELLS[spell_name].school == school:
+	for spell_name in SpellData.spells:
+		if SpellData.spells[spell_name].school == school:
 			names.append(spell_name)
 	return names
 
 
-## A spell's own page: its name with its school's mouse, the shape drawn out large, what it costs, what it does, how to draw it.
+## A spell's own page: its name with its school's mouse, the shape drawn out large, what it costs,
+## what it does, how to draw it.
 func _page_spell(column: VBoxContainer, spell_name: String) -> void:
-	var s: Spell = SpellData.SPELLS[spell_name]
+	var s: Spell = SpellData.spells[spell_name]
 	var school: String = s.school
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
-	var heading := _heading(spell_name, 42, PAGES[0].size.x * SCALE)  # the whole width of the page: a name sits on one line
+	# the whole width of the page: a name sits on one line
+	var heading := _heading(spell_name, 42, PAGES[0].size.x * SCALE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	column.add_child(top)
 	if _is_new(spell_name):
 		column.add_child(_new_badge())
 	var gesture: String = s.gesture
-	var preview := StrokePreview.new(GestureTemplates.preview_points(gesture), GestureTemplates.preview_ground(gesture), 176.0, true)
+	var preview := StrokePreview.new(GestureTemplates.preview_points(gesture),
+		GestureTemplates.preview_ground(gesture), 176.0, true)
 	column.add_child(preview)
 	column.add_child(_ink(s.effect, 22, TEXT_INK))
-	_foot(column, [s.heal_line() if s.heals() else s.damage_line(), s.cost_line()], s.applies, s.removes, MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school]))
+	_foot(column, [s.heal_line() if s.heals() else s.damage_line(), s.cost_line()], s.applies,
+		s.removes, MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school]))
 
 
-## True for a spell or chant that this wizard has not cast yet this game (in the waiting room every page is known and nothing is marked).
+## True for a spell or chant that this wizard has not cast yet this game (in the waiting room every
+## page is known and nothing is marked).
 func _is_new(page: String) -> bool:
 	return not _ledger().everything and not _ledger().has_cast(page)
 
 
-## The mark on the page of a spell that has not been cast yet this game: a gold star, and the word beside it.
+## The mark on the page of a spell that has not been cast yet this game: a gold star, and the word
+## beside it.
 func _new_badge() -> HBoxContainer:
 	var badge := HBoxContainer.new()
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -465,7 +509,8 @@ static func _sparkle() -> TextureRect:
 	return twinkle
 
 
-## An incantation's own page: its name, its words and what it does. Every one is spoken by typing it and pressing Enter,
+## An incantation's own page: its name, its words and what it does. Every one is spoken by typing it
+## and pressing Enter,
 ## which every page shows as a key at its foot, where the spell pages show the mouse buttons.
 func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 	var r: Dictionary = RitualInput.RITUALS[ritual_id]
@@ -479,10 +524,12 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 		column.add_child(_new_badge())
 	column.add_child(_ink("“%s”" % r["text"], 26, TEXT_INK))
 	column.add_child(_ink(ritual_effect(ritual_id), 20, TEXT_INK))
-	_foot(column, [ritual_heal_line(ritual_id), ritual_cost_line(ritual_id)], [CHANT_STATES[ritual_id]] if CHANT_STATES.has(ritual_id) else [], [], KeyCap.new("Enter"))
+	_foot(column, [ritual_heal_line(ritual_id), ritual_cost_line(ritual_id)],
+		[CHANT_STATES[ritual_id]] if CHANT_STATES.has(ritual_id) else [], [], KeyCap.new("Enter"))
 
 
-## The states a page puts on someone (a picture each), and the ones it takes off (the same picture with a red cross over it). The mouse resting on one says what the
+## The states a page puts on someone (a picture each), and the ones it takes off (the same picture
+## with a red cross over it). The mouse resting on one says what the
 ## state does.
 func _status_row(applies: Array, removes: Array) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -503,7 +550,9 @@ func _status_icon(name: String, removed: bool) -> TextureRect:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.mouse_filter = Control.MOUSE_FILTER_STOP
 	var title: String = StatusBubbles.NAMES[name]
-	icon.tooltip_text = "Removes: %s" % title if removed else "%s\n%s" % [title, StatusBubbles.TIPS[name]]
+	icon.tooltip_text = (
+		"Removes: %s" % title if removed else "%s\n%s" % [title, StatusBubbles.TIPS[name]]
+	)
 	if removed:
 		icon.self_modulate = Color(1, 1, 1, 0.45)  # dimmed, so the cross over it reads
 		var cross := TextureRect.new()
@@ -525,9 +574,11 @@ func _status_picture(name: String) -> AtlasTexture:
 	return picture
 
 
-## The figures of a page, always at its foot just above the page number, so a reader knows where to look: damage first, then cost.
+## The figures of a page, always at its foot just above the page number, so a reader knows where to
+## look: damage first, then cost.
 ## Lines that are empty are left out.
-func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [], corner: Control = null) -> void:
+func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
+	corner: Control = null) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)
@@ -597,12 +648,14 @@ func _page_blank(_column: VBoxContainer) -> void:
 	pass
 
 
-## What a chant costs, or nothing when it costs no stamina (most do not): a Rift wears down the most stamina you can have.
+## What a chant costs, or nothing when it costs no stamina (most do not): a Rift wears down the most
+## stamina you can have.
 static func ritual_cost_line(ritual_id: String) -> String:
 	return "35 max stamina" if ritual_id == "rift" else ""
 
 
-## What a chant that heals mends, where a spell's damage is written, with a plus sign ("+5 max stamina"; a rate where it goes on over time; "up to" where it may
+## What a chant that heals mends, where a spell's damage is written, with a plus sign ("+5 max
+## stamina"; a rate where it goes on over time; "up to" where it may
 ## give less than it says). Nothing for a chant that does not heal.
 static func ritual_heal_line(ritual_id: String) -> String:
 	return Mending.line_of(ritual_id)

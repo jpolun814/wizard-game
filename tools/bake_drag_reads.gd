@@ -31,7 +31,7 @@ func _read(part: int, of: int) -> void:
 	var size := DragReads.TURNS * DragReads.TURNS * DragReads.RATIOS
 	var tables := {}
 	for spell_name in DragReads.spells():
-		var options: Dictionary = bindings[SpellData.SPELLS[spell_name].buttons]
+		var options: Dictionary = bindings[SpellData.spells[spell_name].buttons]
 		var out := PackedByteArray()
 		out.resize(size)
 		var done := 0

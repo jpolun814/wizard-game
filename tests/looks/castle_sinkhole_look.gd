@@ -92,7 +92,7 @@ func _dig(world: World, player: Wizard, spot: Vector2, out: String, name: String
 		var u := float(k) / 32.0
 		drawn.append(Vector2(spot.x - _half + 2.0 * _half * u, spot.y - 110.0 + 100.0 * (1.0 - pow(absf(2.0 * pow(u, 0.7) - 1.0), 2.0))))
 	world.spawn_spell("Sinkhole", "positional", spot + Vector2(0.0, -20.0), 0.0, {"line": drawn}, player)
-	for k in int(Sinkhole.WARNING * 60.0) + 60:
+	for k in int(Sinkhole.warning * 60.0) + 60:
 		await get_tree().physics_frame
 	await _shot(out, name + "_after")
 	await RenderingServer.frame_post_draw

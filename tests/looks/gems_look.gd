@@ -10,7 +10,7 @@ class Mark:
 	var wizard: Wizard
 
 	func _draw() -> void:
-		var at := to_local(wizard.launch_tip())
+		var at := to_local(WizardShow.launch_tip(wizard))
 		draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), Color(1, 0, 0))
 
 
@@ -32,10 +32,10 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	for weapon in WEAPONS:
 		player.look = PartsLook.with_option(player.look, "weapon", weapon)
-		player.dress()
+		WizardShow.dress(player)
 		for k in 6:
 			await get_tree().process_frame
-		var tip := player.launch_tip()
+		var tip := WizardShow.launch_tip(player)
 		print(weapon, " launch_tip offset from feet: ", tip - player.global_position)
 		player.set_process(false)
 		player.set_physics_process(false)
@@ -43,7 +43,7 @@ func _ready() -> void:
 		body.animation = "release"
 		body.frame = 1
 		body.pause()
-		player._magic.mirror(body)
+		player.magic.mirror(body)
 		mark.queue_redraw()
 		await get_tree().process_frame
 		var shot := get_viewport().get_texture().get_image()

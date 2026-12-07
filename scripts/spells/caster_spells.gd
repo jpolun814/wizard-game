@@ -1,11 +1,16 @@
 class_name CasterSpells
 extends RefCounted
 
-## The spells that work on the caster or pour out of them: a shield, a fall made slow, a step along the stroke, a breath of fire, a blade, a change of shape.
+## The spells that work on the caster or pour out of them: a shield, a fall made slow, a step along
+## the stroke, a breath of fire, a blade, a change of shape.
 ## Each is a small recipe that is given the cast (see SpellCast) and lists itself in `recipes`.
 
 const BARRIER_SECONDS := 6.0
 const STEP_DAMAGE := 8
+
+## How far to one side of the wizard a crescent must be drawn to turn the swing that way (px).
+const SWING_SIDE := 24.0
+
 
 var _arena: Arena
 
@@ -16,10 +21,15 @@ func _init(arena: Arena) -> void:
 
 func recipes() -> Dictionary:
 	return {
-		"Featherfall": _featherfall, "Rocket Jump": _rocket_jump, "Flaming Sphere": _flaming_sphere, "Barrier": _barrier, "Shadow Step": _shadow_step,
-		"Fire Breath": _fire_breath, "Spore Puff": _spore_puff, "Water Jet": _water_jet, "Flare": _flare, "Dancing Lights": _dancing_lights, "Jolt": _jolt, "Bathe": _bathe, "Headwind": _headwind, "Eldritch Blast": _eldritch_blast, "Scythe": _scythe, "Tide Surf": _tide_surf,
-		"Sneak": _sneak, "Obsidian Armor": _obsidian_armor, "Wild Shape": _wild_shape, "Golem": _golem, "Adrenaline": _adrenaline, "Crimson Veil": _crimson_veil,
-		"Hunter's Mark": _hunters_mark, "Cauterize": _cauterize, "Breathe": _breathe, "Mud Mask": _mud_mask,
+		"Featherfall": _featherfall, "Rocket Jump": _rocket_jump, "Flaming Sphere": _flaming_sphere,
+			"Barrier": _barrier, "Shadow Step": _shadow_step,
+		"Fire Breath": _fire_breath, "Spore Puff": _spore_puff, "Water Jet": _water_jet, "Flare": _flare,
+			"Dancing Lights": _dancing_lights, "Jolt": _jolt, "Bathe": _bathe, "Headwind": _headwind,
+			"Eldritch Blast": _eldritch_blast, "Scythe": _scythe, "Tide Surf": _tide_surf,
+		"Sneak": _sneak, "Obsidian Armor": _obsidian_armor, "Wild Shape": _wild_shape, "Golem": _golem,
+			"Adrenaline": _adrenaline, "Crimson Veil": _crimson_veil,
+		"Hunter's Mark": _hunters_mark, "Cauterize": _cauterize, "Breathe": _breathe,
+			"Mud Mask": _mud_mask,
 	}
 
 
@@ -50,13 +60,14 @@ func _flaming_sphere(c: SpellCast) -> void:
 	var ball := FlamingSphere.new()
 	ball.caster = c.caster
 	ball.direction = c.side()
-	ball.global_position = c.caster.launch_tip() + Vector2(ball.direction * 14.0, 6.0)  # conjured at the gem, and it drops to the ground and rolls
+	# conjured at the gem, and it drops to the ground and rolls
+	ball.global_position = WizardShow.launch_tip(c.caster) + Vector2(ball.direction * 14.0, 6.0)
 	c.add(ball)
 
 
 ## Barrier wraps the caster rather than appearing somewhere in the world.
 func _barrier(c: SpellCast) -> void:
-	c.caster.raise_shield(BARRIER_SECONDS)
+	WizardStatus.raise_shield(c.caster, BARRIER_SECONDS)
 
 
 ## The fire pours out of the caster, toward the cone's open end.
@@ -136,14 +147,11 @@ func _eldritch_blast(c: SpellCast) -> void:
 	c.add(blast)
 
 
-## How far to one side of the wizard a crescent must be drawn to turn the swing that way (px).
-const SWING_SIDE := 24.0
-
-
 func _scythe(c: SpellCast) -> void:
 	var swing := Scythe.new()
 	swing.caster = c.caster
-	# The crescent was drawn to one side of the wizard: they swing that way (as a breath of fire turns them), not the way they last walked.
+	# The crescent was drawn to one side of the wizard: they swing that way (as a breath of fire turns
+	# them), not the way they last walked.
 	if absf(c.origin.x - c.caster.center().x) > SWING_SIDE:
 		c.caster.facing = signf(c.origin.x - c.caster.center().x)
 	c.add(swing)
@@ -158,12 +166,14 @@ func _tide_surf(c: SpellCast) -> void:
 
 
 func _sneak(c: SpellCast) -> void:
-	c.caster.fade_from_sight(20.0)
+	WizardStatus.fade_from_sight(c.caster, 20.0)
+	# (the same sound as before, now the spell's own)
+	Sfx.cue("Sneak", "fade", c.caster.center(), -6.0)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Shadow"], 14, 90.0, 0.5, true)
 
 
 func _obsidian_armor(c: SpellCast) -> void:
-	c.caster.raise_obsidian(Wizard.OBSIDIAN_SECONDS)
+	WizardStatus.raise_obsidian(c.caster, Wizard.obsidian_seconds)
 	Fx.burst(_arena, c.caster.center(), Color(0.45, 0.4, 0.6), 16, 120.0, 0.5, true)
 	Sfx.cue("Obsidian Armor", "glass", c.caster.center())
 
@@ -177,7 +187,7 @@ func _golem(c: SpellCast) -> void:
 
 
 func _adrenaline(c: SpellCast) -> void:
-	c.caster.grant_adrenaline(10.0)
+	WizardStatus.grant_adrenaline(c.caster, 10.0)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 14, 150.0, 0.5, true)
 	Sfx.cue("Adrenaline", "heartbeat", c.caster.center())
 
@@ -191,7 +201,8 @@ func _crimson_veil(c: SpellCast) -> void:
 func _hunters_mark(c: SpellCast) -> void:
 	if c.caster != _arena.player:
 		if c.caster.brain != null:
-			c.caster.brain.catch_scent(HuntersMark.SECONDS)  # a brain has no arrow to follow: the scent shows it a wizard who has faded from sight
+			# a brain has no arrow to follow: the scent shows it a wizard who has faded from sight
+			c.caster.brain.catch_scent(HuntersMark.SECONDS)
 		return
 	if HuntersMark.nearest_other(_arena.get_tree(), _arena.player.center(), _arena.player) == null:
 		return
@@ -203,13 +214,15 @@ func _hunters_mark(c: SpellCast) -> void:
 	Sfx.cue("Hunter's Mark", "heartbeat", _arena.player.center(), -4.0)
 
 
-## Shadow Step: the caster slips along the stroke, stopping short of walls, so it starts from the caster, not the stroke. Whoever is in the way takes damage,
+## Shadow Step: the caster slips along the stroke, stopping short of walls, so it starts from the
+## caster, not the stroke. Whoever is in the way takes damage,
 ## the caster aside.
 func _shadow_step(c: SpellCast) -> void:
 	var caster := c.caster
 	var dir := Vector2.from_angle(c.aim)
 	var start: Vector2 = caster.global_position
-	var end := start + dir * Motion.carried(Motion.of("Shadow Step", "carry"), float(c.info.get("length", 0.0)))
+	var end := start + dir * Motion.carried(Motion.of("Shadow Step", "carry"),
+		float(c.info.get("length", 0.0)))
 	var query := PhysicsRayQueryParameters2D.create(start + Vector2(0, -20), end + Vector2(0, -20))
 	query.collision_mask = 1
 	var hit := _arena.get_world_2d().direct_space_state.intersect_ray(query)
@@ -221,13 +234,14 @@ func _shadow_step(c: SpellCast) -> void:
 		if body == caster:
 			continue
 		var middle := SpellTargets.center_of(body)
-		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20), end + Vector2(0, -20))
+		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20),
+			end + Vector2(0, -20))
 		if closest.distance_to(middle) <= 24.0:
 			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow")
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	Fx.pop(_arena, start + Vector2(0, -24), "twirl_02", color, 60.0, 0.3, 0.3, 8.0)
 	Fx.burst(_arena, start + Vector2(0, -24), color, 12, 120.0, 0.25, true)
-	caster.free_from_ground()  # a blink moves you out of the ground too
+	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end
 	caster.reset_physics_interpolation()
 	caster.velocity = Vector2.ZERO
@@ -236,7 +250,8 @@ func _shadow_step(c: SpellCast) -> void:
 	Sfx.cue("Shadow Step", "dark_whoosh", end, -2.0)  # a low whoosh like the other Shadow spells
 
 
-## The last spot on the way from start to end where a body fits: feet, middle and head all clear of the ground. A step never ends inside rock, so it never
+## The last spot on the way from start to end where a body fits: feet, middle and head all clear of
+## the ground. A step never ends inside rock, so it never
 ## leaves anyone stuck.
 func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
 	var steps := maxi(1, int(start.distance_to(end) / 8.0))

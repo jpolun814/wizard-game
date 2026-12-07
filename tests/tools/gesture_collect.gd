@@ -46,7 +46,7 @@ func _ready() -> void:
 
 ## A spell at random; with `fill`, a shape that is still short at random, then a spell drawn that way. Null when none is short.
 func _pick() -> Spell:
-	var all: Array = SpellData.SPELLS.values().filter(func(s: Spell) -> bool: return s.gesture != "" and (only == "" or s.spell_name == only))
+	var all: Array = SpellData.spells.values().filter(func(s: Spell) -> bool: return s.gesture != "" and (only == "" or s.spell_name == only))
 	if fill > 0:
 		var short := _short()
 		if short.is_empty():
@@ -64,7 +64,7 @@ func _short() -> Dictionary:
 		var shape := file.get_slice("~", 0)
 		have[shape] = int(have.get(shape, 0)) + 1
 	var out := {}
-	for spell: Spell in SpellData.SPELLS.values():
+	for spell: Spell in SpellData.spells.values():
 		if spell.gesture != "" and int(have.get(spell.gesture, 0)) < fill:
 			out[spell.gesture] = fill - int(have.get(spell.gesture, 0))
 	return out

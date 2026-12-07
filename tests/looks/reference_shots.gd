@@ -7,7 +7,7 @@ extends Node
 
 class QuietBrain extends WizardBrain:
 	func think(_delta: float) -> void:
-		wizard.walk(0.0)
+		WizardMotion.walk(wizard, 0.0)
 
 ## The biomes, by the seed of a world that begins in each (see CLAUDE.md, "Living scenery").
 const WORLDS := {"jungle": 0, "graveyard": 1, "peaks": 4, "ashlands": 5, "underground": 13}
@@ -70,7 +70,7 @@ func _lab() -> void:
 				if node.has_method("setup"):
 					node.queue_free()
 		await get_tree().physics_frame
-		var data: Spell = SpellData.SPELLS[spell_name]
+		var data: Spell = SpellData.spells[spell_name]
 		var shape := GestureTemplates.preview_points(data.gesture)
 		lab.caster.cast_stroke(data.buttons, BrainStrokes.offset(shape, lab.player.center() + Vector2(150.0, -20.0), 1.0))
 		for k in 50:

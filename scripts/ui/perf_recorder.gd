@@ -1,21 +1,33 @@
 class_name PerfRecorder
 extends Node
 
-## Writes down how the game ran, beside the match log, for every real match the person plays (in a network game too, on the person's own
-## machine; never on the dedicated server). One sidecar file a world, in user://perf_logs/, named perf_<stem>.jsonl.zst with the same stem as the
-## world's match log (`MatchRecorder.stem_for`), and its `t` is the match log's clock, so a reader merges the two by time (tools/read_perf.py).
-## It is read-only: it never changes the game, never uses Dice and never touches the physics. The records (each with `t` and `type`):
-##   head      the window (size, mode, vsync), and whether the render times are measured (they are not on a headless run: -1)
-##   perf      every 0.1 s of real time: frames, the frame gaps (gap_min, gap_mean, gap_max, gap_sd, ms), over_20, over_25, over_33 (frames over those gaps), process_ms, physics_ms, cpu_ms,
-##             gpu_ms (means), draws, primitives, nodes, objects, parts (each named part of the game: total ms and worst ms in the 0.1 s,
-##             as [own total, worst]: planner, goals, steering, brains, scenery, portals, liquids, terrain; each is its OWN time, nested parts taken out), the context, and the flags (portal opened, page read,
+## Writes down how the game ran, beside the match log, for every real match the person plays (in a
+## network game too, on the person's own
+## machine; never on the dedicated server). One sidecar file a world, in user://perf_logs/, named
+## perf_<stem>.jsonl.zst with the same stem as the
+## world's match log (`MatchRecorder.stem_for`), and its `t` is the match log's clock, so a reader
+## merges the two by time (tools/read_perf.py).
+## It is read-only: it never changes the game, never uses Dice and never touches the physics. The
+## records (each with `t` and `type`):
+## head the window (size, mode, vsync), and whether the render times are measured (they are not on a
+## headless run: -1)
+## perf every 0.1 s of real time: frames, the frame gaps (gap_min, gap_mean, gap_max, gap_sd, ms),
+## over_20, over_25, over_33 (frames over those gaps), process_ms, physics_ms, cpu_ms,
+## gpu_ms (means), draws, primitives, nodes, objects, parts (each named part of the game: total ms
+## and worst ms in the 0.1 s,
+## as [own total, worst]: planner, goals, steering, brains, scenery, portals, liquids, terrain; each
+## is its OWN time, nested parts taken out), the context, and the flags (portal opened, page read,
 ##             world collapsing: whether one happened in the 0.1 s)
-##   hitch     a frame whose gap was over HITCH_MS: the frame's own times and parts, the context, and the last few match records (`recent`),
+## hitch a frame whose gap was over HITCH_MS: the frame's own times and parts, the context, and the
+## last few match records (`recent`),
 ##             so the hitch carries what the game was doing
-##   lag_mark  the person pressed L: the world's age; then the frames of the last LOOKBACK seconds as `frame` records
+## lag_mark the person pressed L: the world's age; then the frames of the last LOOKBACK seconds as
+## `frame` records
 ##   counter   the person turned the fps counter (K) on or off
-## The context of every record: biome, world (the number of this world in the match), the counts of wizards, mobs, shots, clouds, lasting spells,
-## fires and dangers alive. Spells, clouds, fires and lasting effects each run their own loop, so their cost is seen only through these counts.
+## The context of every record: biome, world (the number of this world in the match), the counts of
+## wizards, mobs, shots, clouds, lasting spells,
+## fires and dangers alive. Spells, clouds, fires and lasting effects each run their own loop, so
+## their cost is seen only through these counts.
 
 const FOLDER := "user://perf_logs"
 const SUMMARY_MS := 100.0         # real milliseconds between two `perf` records
@@ -24,14 +36,17 @@ const RING := 700                 # frames kept for a lag mark's lookback (at mo
 const LOOKBACK := 10.0            # seconds of frames a lag mark writes
 const LAG_SPACING_MS := 2000.0    # a second L within this is ignored
 const OVER := [20.0, 25.0, 33.0]  # the gaps (ms) whose share of frames the perf records count
-const COUNTED := ["portal", "page", "cast", "hit", "fall"]  # the match-log kinds whose counts the flags read
+# the match-log kinds whose counts the flags read
+const COUNTED := ["portal", "page", "cast", "hit", "fall"]
 const KEYS_NOTE := "L: lag marked   K: fps counter"
 
 ## True where a check wants a recording (the game itself records only matches someone plays).
 static var force := false
-## True where a run of simulated games has not asked for a recording: it must not fill the person's folder.
+## True where a run of simulated games has not asked for a recording: it must not fill the person's
+## folder.
 static var silent := false
-## Bytes the folder is kept under: the oldest file goes first (the match log has its own budget). A check may lower it.
+## Bytes the folder is kept under: the oldest file goes first (the match log has its own budget). A
+## check may lower it.
 static var budget := 50 * 1024 * 1024
 static var folder := FOLDER
 
@@ -41,7 +56,8 @@ var _path := ""
 var _match_log: MatchRecorder    # the match log's clock, when a match is written beside this file
 var _own_clock := 0.0            # the clock when there is no match log: it counts the same way
 var _last_usec := -1
-var _ring: Array = []            # the last frames, newest last: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
+# the last frames, newest last: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
+var _ring: Array = []
 var _win := {}                   # the 0.1 s being summarized (see _reset_window)
 var _counts_at := {}             # the MatchRecorder counts at the last summary, for the flags
 var _lag_at := -100000.0         # real ms of the last lag mark (-100000: none)
@@ -52,7 +68,8 @@ var _counter_layer: CanvasLayer
 var _counter: Label
 
 
-## Called by each world as it is built (after MatchRecorder.attach, so the two share the world's stem). Refused on the dedicated server.
+## Called by each world as it is built (after MatchRecorder.attach, so the two share the world's
+## stem). Refused on the dedicated server.
 static func attach(to_arena: Node) -> void:
 	if silent and not force:
 		return
@@ -66,7 +83,8 @@ static func attach(to_arena: Node) -> void:
 	to_arena.add_child.call_deferred(recorder)
 
 
-## The match is over (or the person has left it): the file is closed now and packed in the background.
+## The match is over (or the person has left it): the file is closed now and packed in the
+## background.
 static func finish(world: Arena) -> void:
 	if world.perf != null:
 		world.perf._close()
@@ -74,7 +92,8 @@ static func finish(world: Arena) -> void:
 
 func _init() -> void:
 	process_priority = 1000  # the last thing each frame: the frame's time is then the whole game's
-	process_mode = Node.PROCESS_MODE_ALWAYS  # it goes on while the world is paused (in a network game the world goes on)
+	# it goes on while the world is paused (in a network game the world goes on)
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _ready() -> void:
@@ -94,8 +113,11 @@ func _ready() -> void:
 	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
 	_counts_at = (arena as Arena).state.record_counts.duplicate()
 	_reset_window()
-	_write("head", {"window": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y], "mode": DisplayServer.window_get_mode(),
-		"vsync": DisplayServer.window_get_vsync_mode(), "render_timed": not _headless, "world": String(arena.name), "biome": _biome()})
+	_write("head",
+		{"window": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		"mode": DisplayServer.window_get_mode(),
+		"vsync": DisplayServer.window_get_vsync_mode(), "render_timed": not _headless,
+			"world": String(arena.name), "biome": _biome()})
 	_make_counter()
 	_counter_layer.visible = GameSettings.get_value("perf_counter")
 
@@ -129,7 +151,8 @@ func log_path() -> String:
 	return _path
 
 
-## The world's clock: the match log's when a match is written here (the same `t`), else this file's own, counted the same way.
+## The world's clock: the match log's when a match is written here (the same `t`), else this file's
+## own, counted the same way.
 func _now() -> float:
 	if _match_log != null and _match_log.writing():
 		return _match_log.clock()
@@ -139,21 +162,25 @@ func _now() -> float:
 func _process(delta: float) -> void:
 	var began := Time.get_ticks_usec()
 	_frame_work(delta)
-	_self_us += Time.get_ticks_usec() - began  # what the recorder itself costs, read by the summary (the overhead proof)
+	# what the recorder itself costs, read by the summary (the overhead proof)
+	_self_us += Time.get_ticks_usec() - began
 	_self_frames += 1
 
 
 func _frame_work(delta: float) -> void:
 	_own_clock += delta
 	var now := Time.get_ticks_usec()
-	var parts := PerfTimer.take_frame()  # the part times of the frame that has just gone by (the planner, the brains, ...)
+	# the part times of the frame that has just gone by (the planner, the brains, ...)
+	var parts := PerfTimer.take_frame()
 	if _last_usec < 0:
 		_last_usec = now
 		return
 	var gap_ms := (now - _last_usec) / 1000.0
 	_last_usec = now
-	var frame := {"t": snappedf(_now(), 0.01), "gap_ms": gap_ms, "process_ms": _monitor_ms(Performance.TIME_PROCESS),
-		"physics_ms": _monitor_ms(Performance.TIME_PHYSICS_PROCESS), "cpu_ms": _render_ms(false), "gpu_ms": _render_ms(true), "parts": {}}
+	var frame := {"t": snappedf(_now(), 0.01), "gap_ms": gap_ms,
+		"process_ms": _monitor_ms(Performance.TIME_PROCESS),
+		"physics_ms": _monitor_ms(Performance.TIME_PHYSICS_PROCESS), "cpu_ms": _render_ms(false),
+			"gpu_ms": _render_ms(true), "parts": {}}
 	for part in parts:
 		frame["parts"][String(part)] = snappedf(int(parts[part]) / 1000.0, 0.01)
 	_ring.append(frame)
@@ -183,7 +210,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_toggle_counter()
 
 
-## Marks a lag: the last LOOKBACK seconds of frames are written, and the person sees one word (a key with no reply looks broken).
+## Marks a lag: the last LOOKBACK seconds of frames are written, and the person sees one word (a key
+## with no reply looks broken).
 func _lag_mark() -> void:
 	if not _writing():
 		return
@@ -198,7 +226,8 @@ func _lag_mark() -> void:
 			_write("frame", _frame_fields(frame))
 	var player = arena.get("player") if arena != null else null
 	if is_instance_valid(player) and arena is Node2D:
-		FloatText.spawn(arena, (player as Node2D).global_position + Vector2(0, -40), "Lag marked", Color(1.0, 0.9, 0.55))
+		FloatText.spawn(arena, (player as Node2D).global_position + Vector2(0, -40), "Lag marked",
+			Color(1.0, 0.9, 0.55))
 
 
 func _toggle_counter() -> void:
@@ -240,17 +269,20 @@ func _monitor_ms(monitor: int) -> float:
 	return snappedf(Performance.get_monitor(monitor) * 1000.0, 0.01)
 
 
-## The render time of the last frame, in ms (cpu or gpu). -1 where it is not measured (a headless run).
+## The render time of the last frame, in ms (cpu or gpu). -1 where it is not measured (a headless
+## run).
 func _render_ms(gpu: bool) -> float:
 	if _headless:
 		return -1.0
 	var viewport := get_viewport().get_viewport_rid()
-	var ms := RenderingServer.viewport_get_measured_render_time_gpu(viewport) if gpu else RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+	var ms := (RenderingServer.viewport_get_measured_render_time_gpu(viewport) if gpu
+			else RenderingServer.viewport_get_measured_render_time_cpu(viewport))
 	return snappedf(ms, 0.01)
 
 
 func _reset_window() -> void:
-	_win = {"ms": 0.0, "frames": 0, "gap_sum": 0.0, "gap_sq": 0.0, "gap_min": INF, "gap_max": 0.0, "process": 0.0, "physics": 0.0,
+	_win = {"ms": 0.0, "frames": 0, "gap_sum": 0.0, "gap_sq": 0.0, "gap_min": INF, "gap_max": 0.0,
+		"process": 0.0, "physics": 0.0,
 		"cpu": 0.0, "gpu": 0.0, "cpu_n": 0, "gpu_n": 0, "parts": {}, "over": [0, 0, 0]}
 
 
@@ -262,7 +294,8 @@ func _add_to_window(frame: Dictionary) -> void:
 	_win["gap_sq"] += gap * gap
 	_win["gap_min"] = minf(_win["gap_min"], gap)
 	_win["gap_max"] = maxf(_win["gap_max"], gap)
-	for k in OVER.size():  # how many frames went over 20, 25 and 33 ms: the reader gives the share of each
+	# how many frames went over 20, 25 and 33 ms: the reader gives the share of each
+	for k in OVER.size():
 		if gap > OVER[k]:
 			_win["over"][k] += 1
 	_win["process"] += float(frame["process_ms"])
@@ -279,7 +312,8 @@ func _add_to_window(frame: Dictionary) -> void:
 		_win["parts"][part] = [seen[0] + ms, maxf(seen[1], ms)]
 
 
-## Writes the 0.1 s summary: the frame pacing, the render and the parts, with the context and what happened.
+## Writes the 0.1 s summary: the frame pacing, the render and the parts, with the context and what
+## happened.
 func _summarize() -> void:
 	var n := maxi(int(_win["frames"]), 1)
 	var mean: float = _win["gap_sum"] / n
@@ -287,20 +321,30 @@ func _summarize() -> void:
 	var counts := (arena as Arena).state.record_counts.duplicate()
 	var flags := {}
 	for kind in ["portal", "page"]:
-		flags[kind] = int(counts.get(kind, 0)) > int(_counts_at.get(kind, 0))  # whether one happened in this 0.1 s
+		# whether one happened in this 0.1 s
+		flags[kind] = int(counts.get(kind, 0)) > int(_counts_at.get(kind, 0))
 	var collapsing := _collapsing()
 	var parts := {}
 	for part in _win["parts"]:
 		parts[part] = [snappedf(_win["parts"][part][0], 0.01), snappedf(_win["parts"][part][1], 0.01)]
-	_write("perf", {"frames": int(_win["frames"]), "gap_min": snappedf(_win["gap_min"], 0.01), "gap_mean": snappedf(mean, 0.01),
+	_write("perf",
+		{"frames": int(_win["frames"]), "gap_min": snappedf(_win["gap_min"], 0.01),
+		"gap_mean": snappedf(mean, 0.01),
 		"gap_max": snappedf(_win["gap_max"], 0.01), "gap_sd": snappedf(sd, 0.01),
-		"process_ms": snappedf(_win["process"] / n, 0.01), "physics_ms": snappedf(_win["physics"] / n, 0.01),
+		"process_ms": snappedf(_win["process"] / n, 0.01),
+			"physics_ms": snappedf(_win["physics"] / n, 0.01),
 		"cpu_ms": snappedf(_win["cpu"] / _win["cpu_n"], 0.01) if _win["cpu_n"] > 0 else -1.0,
 		"gpu_ms": snappedf(_win["gpu"] / _win["gpu_n"], 0.01) if _win["gpu_n"] > 0 else -1.0,
-		"bodies": Performance.get_monitor(Performance.PHYSICS_2D_ACTIVE_OBJECTS), "pairs": Performance.get_monitor(Performance.PHYSICS_2D_COLLISION_PAIRS), "islands": Performance.get_monitor(Performance.PHYSICS_2D_ISLAND_COUNT),
-			"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
-		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "objects": Performance.get_monitor(Performance.OBJECT_COUNT),
-		"self_ms": snappedf(_self_us / 1000.0 / maxi(_self_frames, 1), 0.001), "over_20": _win["over"][0], "over_25": _win["over"][1], "over_33": _win["over"][2], "parts": parts, "context": _context(), "portal_opened": flags["portal"], "page_read": flags["page"], "collapsing": collapsing})
+		"bodies": Performance.get_monitor(Performance.PHYSICS_2D_ACTIVE_OBJECTS),
+			"pairs": Performance.get_monitor(Performance.PHYSICS_2D_COLLISION_PAIRS),
+			"islands": Performance.get_monitor(Performance.PHYSICS_2D_ISLAND_COUNT),
+			"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			"objects": Performance.get_monitor(Performance.OBJECT_COUNT),
+		"self_ms": snappedf(_self_us / 1000.0 / maxi(_self_frames, 1), 0.001), "over_20": _win["over"][0],
+			"over_25": _win["over"][1], "over_33": _win["over"][2], "parts": parts, "context": _context(),
+			"portal_opened": flags["portal"], "page_read": flags["page"], "collapsing": collapsing})
 	_counts_at = counts
 	_self_us = 0
 	_self_frames = 0
@@ -310,10 +354,14 @@ func _summarize() -> void:
 
 ## The context of a record: where the match is and how much is alive.
 func _context() -> Dictionary:
-	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(), "age": snappedf(_now(), 0.01),
-		"wizards": arena.get_tree().get_node_count_in_group("wizards"), "mobs": arena.get_tree().get_node_count_in_group("mobs"),
-		"shots": arena.get_tree().get_node_count_in_group("shots"), "clouds": arena.get_tree().get_node_count_in_group("clouds"),
-		"lasting": arena.get_tree().get_node_count_in_group("lasting"), "fires": arena.get_tree().get_node_count_in_group("fires"),
+	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(),
+		"age": snappedf(_now(), 0.01),
+		"wizards": arena.get_tree().get_node_count_in_group("wizards"),
+			"mobs": arena.get_tree().get_node_count_in_group("mobs"),
+		"shots": arena.get_tree().get_node_count_in_group("shots"),
+			"clouds": arena.get_tree().get_node_count_in_group("clouds"),
+		"lasting": arena.get_tree().get_node_count_in_group("lasting"),
+			"fires": arena.get_tree().get_node_count_in_group("fires"),
 		"danger": arena.get_tree().get_node_count_in_group("danger")}
 
 
@@ -334,7 +382,8 @@ func _recent() -> Array:
 
 
 func _frame_fields(frame: Dictionary) -> Dictionary:
-	return {"t": frame["t"], "gap_ms": snappedf(frame["gap_ms"], 0.01), "process_ms": frame["process_ms"], "physics_ms": frame["physics_ms"],
+	return {"t": frame["t"], "gap_ms": snappedf(frame["gap_ms"], 0.01),
+		"process_ms": frame["process_ms"], "physics_ms": frame["physics_ms"],
 		"cpu_ms": frame["cpu_ms"], "gpu_ms": frame["gpu_ms"], "parts": frame["parts"]}
 
 
@@ -343,7 +392,8 @@ func _write(type: String, fields := {}) -> void:
 		_log.write(_now(), type, fields)
 
 
-## The folder is kept under `budget`: the oldest perf files are removed first (copied from MatchRecorder._forget_old; the budgets are separate).
+## The folder is kept under `budget`: the oldest perf files are removed first (copied from
+## MatchRecorder._forget_old; the budgets are separate).
 func _forget_old() -> void:
 	var dir := DirAccess.open(folder)
 	if dir == null:
@@ -351,7 +401,8 @@ func _forget_old() -> void:
 	var files: Array = []
 	var total := 0
 	for name in dir.get_files():
-		if not name.begins_with("perf_") or not (name.ends_with(JsonLog.PLAIN) or name.ends_with(JsonLog.PACKED)):
+		if (not name.begins_with("perf_")
+				or not (name.ends_with(JsonLog.PLAIN) or name.ends_with(JsonLog.PACKED))):
 			continue
 		var path := "%s/%s" % [folder, name]
 		var size := _size_of(path)

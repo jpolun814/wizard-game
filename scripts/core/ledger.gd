@@ -1,19 +1,27 @@
 class_name Ledger
 extends RefCounted
 
-## What one wizard has in their spellbook: the pages they hold. A spell or chant can only be cast once its page is here. In the waiting
-## room the ledger is everything: every page is known. A page is a spell's name, or "chant:" and a chant's id (the Mark and the Return
+## What one wizard has in their spellbook: the pages they hold. A spell or chant can only be cast
+## once its page is here. In the waiting
+## room the ledger is everything: every page is known. A page is a spell's name, or "chant:" and a
+## chant's id (the Mark and the Return
 ## share one page, the Mark's).
-
-var everything := false  # the waiting room: no page is missing
-var pages := {}          # page -> true
-var cast := {}           # page -> true, for the spells and chants this wizard has cast or said this game (the book marks the ones that are still new)
-var settled := {}        # chant id -> true, for the chants that, once said, hold for the rest of the match (see Ledger.LASTING)
-var armed := false       # a second chance waits on this wizard (the chant of that name): kept here so it goes with them from world to world, until it is used
 
 ## The chants that are said once: the gift stays, through every world of the match.
 const LASTING := ["minimap", "insight", "double_jump", "haste", "darkvision"]
 
+
+var everything := false  # the waiting room: no page is missing
+var pages := {}          # page -> true
+# page -> true, for the spells and chants this wizard has cast or said this game (the book marks the
+# ones that are still new)
+var cast := {}
+# chant id -> true, for the chants that, once said, hold for the rest of the match (see
+# Ledger.LASTING)
+var settled := {}
+# a second chance waits on this wizard (the chant of that name): kept here so it goes with them from
+# world to world, until it is used
+var armed := false
 
 ## A ledger that holds every page, for the waiting room.
 static func complete() -> Ledger:

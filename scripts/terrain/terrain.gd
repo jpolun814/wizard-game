@@ -1,16 +1,26 @@
 class_name Terrain
 extends Node2D
 
-## The arena's ground, drawn from ansimuz's GothicVania tiles and made solid. Each cell picks the tile piece that fits
-## its neighbors (a top edge, a corner, a ledge end, the deep earth further down), so the ground reads as shapes
+## The arena's ground, drawn from ansimuz's GothicVania tiles and made solid. Each cell picks the
+## tile piece that fits
+## its neighbors (a top edge, a corner, a ledge end, the deep earth further down), so the ground
+## reads as shapes
 ## rather than a grid. Every piece is pixel art at the same size as the characters.
-## Collision is built from long strips, one per run of solid cells in a row, so characters slide along the ground
-## without catching on the seams between tiles. Platforms are one-way: you jump up through them and land on top, and
+## Collision is built from long strips, one per run of solid cells in a row, so characters slide
+## along the ground
+## without catching on the seams between tiles. Platforms are one-way: you jump up through them and
+## land on top, and
 ## S drops you back through. They are drawn as wooden walkways so they never look like solid ground.
 ##
-## It is not a TileMapLayer on purpose: a TileMapLayer makes one collision box per tile, and a character walking across the seams between them catches on
-## them, which the long strips avoid; and a pit that is dug (see `dig`) cuts the ground in shapes that are not whole tiles.
+## It is not a TileMapLayer on purpose: a TileMapLayer makes one collision box per tile, and a
+## character walking across the seams between them catches on
+## them, which the long strips avoid; and a pit that is dug (see `dig`) cuts the ground in shapes
+## that are not whole tiles.
 
+## The ground is about to change in a rectangle (a pit is being dug), and then has changed. Pools
+## listen, so they can flow into the new hollow.
+signal about_to_change(area: Rect2)
+signal changed(area: Rect2)
 const ATLAS_TILE := 64   # a tile's size in the atlas image
 const ATLAS_PAD := 4     # the repeated border around each tile in the atlas
 const ATLAS_CELL := ATLAS_TILE + ATLAS_PAD * 2
@@ -37,31 +47,43 @@ const DEEP := Vector2i(1, 4)
 const DEEP_RIGHT := Vector2i(2, 4)
 const DEEP_SINGLE := Vector2i(3, 4)
 
-## True for a generated world. Its rock is drawn and made solid by following the edges of the tiles smoothly (see
-## _build_contour), so a staircase of tiles is a slope, rather than the arena's one smooth surface over a row of heights.
-var gen: ArenaGen  # the shape of the world it is the ground of (the scene's own: handed over before `build`)
-var tiled := false
-## The ground is about to change in a rectangle (a pit is being dug), and then has changed. Pools listen, so they can flow into the new hollow.
-signal about_to_change(area: Rect2)
-signal changed(area: Rect2)
-var air_loops: Array = []  # the traced outlines of the open air, in world pixels; pools are drawn only inside them
-var cells: Variant = {}  # a Dictionary of cells (the waiting room) or a TileGrid (a world)
-var biome := "cemetery"
-var _textures := {}  # material -> atlas texture
 const GRASS_BAND := 24.0  # how deep the grass along the top of the ground is, in world pixels
-const EDGE_STEP := 8.0  # pixels between two of the waiting room's ground heights: fine enough for a pit to keep the shape that was drawn
+# pixels between two of the waiting room's ground heights: fine enough for a pit to keep the shape
+# that was drawn
+const EDGE_STEP := 8.0
 const HALL_CHUNK := 40  # columns of a castle's inside painted as one piece
 
-var _edges := PackedFloat32Array()  # the ground's top edge height every EDGE_STEP pixels, left to right
-var earth_tiles := "cemetery"  # the tile set of the world's first biome, which names its earth and its grassy lip
+## True for a generated world. Its rock is drawn and made solid by following the edges of the tiles
+## smoothly (see
+## _build_contour), so a staircase of tiles is a slope, rather than the arena's one smooth surface
+## over a row of heights.
+# the shape of the world it is the ground of (the scene's own: handed over before `build`)
+var gen: ArenaGen
+var tiled := false
+# the traced outlines of the open air, in world pixels; pools are drawn only inside them
+var air_loops: Array = []
+var cells: Variant = {}  # a Dictionary of cells (the waiting room) or a TileGrid (a world)
+var biome := "cemetery"
+# the tile set of the world's first biome, which names its earth and its grassy lip
+var earth_tiles := "cemetery"
 var snow_lip: Texture2D   # the snow along the ridges of the high ground
 var snow_pack: Texture2D  # and the snow over its rock
-var stone_earth: Texture2D  # the rock of the waiting room's slabs and walls, made like the ground's; kept here because a texture loaded in _draw is freed before it is drawn
-var lip: Texture2D  # the grassy lip along every surface, kept here because a texture loaded in _draw is freed before it is drawn
+# the rock of the waiting room's slabs and walls, made like the ground's; kept here because a
+# texture loaded in _draw is freed before it is drawn
+var stone_earth: Texture2D
+# the grassy lip along every surface, kept here because a texture loaded in _draw is freed before it
+# is drawn
+var lip: Texture2D
 var earth_texture: Texture2D  # the biome's plain earth, which repeats under the surface
+var _textures := {}  # material -> atlas texture
+# the ground's top edge height every EDGE_STEP pixels, left to right
+var _edges := PackedFloat32Array()
 var _rock_world: RockWorld
-var _tile_state := {}  # tile -> 1 if it and all its neighbors are rock, 0 if all are air, 2 if an outline runs near it (see solid_at)
-var _changed: Array[Rect2] = []  # where pits have been dug, so the tiles no longer tell what is ground there
+# tile -> 1 if it and all its neighbors are rock, 0 if all are air, 2 if an outline runs near it
+# (see solid_at)
+var _tile_state := {}
+# where pits have been dug, so the tiles no longer tell what is ground there
+var _changed: Array[Rect2] = []
 var _solid: StaticBody2D  # the waiting room's solid ground, made again when a pit is dug
 
 
@@ -75,7 +97,8 @@ func build(map_cells: Variant, biome_name: String) -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	earth_tiles = gen.biome_spans[0]["tiles"] if tiled and not gen.biome_spans.is_empty() else tiles
 	lip = load("res://art/tiles/lip_%s.png" % earth_tiles)
-	earth_texture = load("res://art/tiles/earth_%s.png" % earth_tiles)  # stones with dark seams, made for every biome by tools/prepare_earth.py
+	# stones with dark seams, made for every biome by tools/prepare_earth.py
+	earth_texture = load("res://art/tiles/earth_%s.png" % earth_tiles)
 	stone_earth = earth_texture  # the waiting room's slabs are the same rock as its ground
 	if tiled:
 		_build_contour()
@@ -85,12 +108,14 @@ func build(map_cells: Variant, biome_name: String) -> void:
 	queue_redraw()
 
 
-## The ground's top edge: one height at each column boundary, the average of the columns either side. Drawing and
+## The ground's top edge: one height at each column boundary, the average of the columns either
+## side. Drawing and
 ## collision both follow these edges, so a slope between two columns is a straight, smooth ramp.
 func _build_edges() -> void:
 	var heights := PackedFloat32Array()
 	for h in gen.column_heights:
-		heights.append((ArenaGen.GROUND_ROW + h) * float(ArenaGen.TILE))  # the smooth heights, not the rounded ones
+		# the smooth heights, not the rounded ones
+		heights.append((ArenaGen.GROUND_ROW + h) * float(ArenaGen.TILE))
 	var corners := PackedFloat32Array()  # one height at each column boundary
 	corners.append(heights[0])
 	for k in range(1, heights.size()):
@@ -117,17 +142,21 @@ func _draw() -> void:
 			_draw_stone_cell(cell)
 			continue
 		var piece := _piece_for(cell, material)
-		var source := Rect2(Vector2(piece * ATLAS_CELL + Vector2i(ATLAS_PAD, ATLAS_PAD)), Vector2(ATLAS_TILE, ATLAS_TILE))
-		draw_texture_rect_region(_textures[material], Rect2(Vector2(cell) * ArenaGen.TILE, Vector2.ONE * ArenaGen.TILE), source)
+		var source := Rect2(Vector2(piece * ATLAS_CELL + Vector2i(ATLAS_PAD, ATLAS_PAD)),
+			Vector2(ATLAS_TILE, ATLAS_TILE))
+		draw_texture_rect_region(_textures[material],
+			Rect2(Vector2(cell) * ArenaGen.TILE, Vector2.ONE * ArenaGen.TILE), source)
 
 
-## A cell of the waiting room's rock (a slab overhead, the walls): the same stones as the ground, with a dark rim on every side that faces the open and a lit
+## A cell of the waiting room's rock (a slab overhead, the walls): the same stones as the ground,
+## with a dark rim on every side that faces the open and a lit
 ## edge on top, so it reads as rock and not as a floating tile.
 func _draw_stone_cell(cell: Vector2i) -> void:
 	var t := float(ArenaGen.TILE)
 	var at := Vector2(cell) * t
 	var uvs := PackedVector2Array()
-	var quad := PackedVector2Array([at, at + Vector2(t, 0.0), at + Vector2(t, t), at + Vector2(0.0, t)])
+	var quad := PackedVector2Array([at, at + Vector2(t, 0.0), at + Vector2(t, t),
+		at + Vector2(0.0, t)])
 	for p in quad:
 		uvs.append(p / stone_earth.get_size())
 	draw_polygon(quad, PackedColorArray([Color.WHITE]), uvs, stone_earth)
@@ -143,14 +172,36 @@ func _draw_stone_cell(cell: Vector2i) -> void:
 		draw_rect(Rect2(at + Vector2(t - 4.0, 0.0), Vector2(4.0, t)), rim)
 
 
-## Which tile piece a cell shows. Cells only join up with cells of the same material, so a stone pillar
+## Which tile piece a cell shows. Cells only join up with cells of the same material, so a stone
+## pillar
 ## standing on the ground still gets its own rounded top and bottom.
+## The piece for a cell with no neighbor above or below: a lone block, or a ledge.
+func _ledge_piece(left: bool, right: bool) -> Vector2i:
+	if not left and not right:
+		return SINGLE
+	if not left:
+		return LEDGE_LEFT
+	if not right:
+		return LEDGE_RIGHT
+	return LEDGE_MIDDLE
+
+
+## The piece for a cell with no neighbor left or right: a column's top, bottom or middle.
+func _column_piece(cell: Vector2i, material: int, up: bool, down: bool) -> Vector2i:
+	if not up:
+		return COLUMN_TOP
+	if not down:
+		return COLUMN_BOTTOM
+	return DEEP_SINGLE if _same(cell + Vector2i.UP * 2, material) else COLUMN_MIDDLE
+
+
 func _piece_for(cell: Vector2i, material: int) -> Vector2i:
 	var up := _same(cell + Vector2i.UP, material)
 	var down := _same(cell + Vector2i.DOWN, material)
 	var left := _same(cell + Vector2i.LEFT, material)
 	var right := _same(cell + Vector2i.RIGHT, material)
-	# The ground runs off the bottom of the map, and the side walls run off the top, so those edges never round off.
+	# The ground runs off the bottom of the map, and the side walls run off the top, so those edges
+	# never round off.
 	if material == ArenaGen.GROUND and cell.y >= ArenaGen.GROUND_ROW + ArenaGen.DEPTH:
 		down = true
 	if cell.x == ArenaGen.LEFT_WALL or cell.x == gen.right_wall:
@@ -160,24 +211,16 @@ func _piece_for(cell: Vector2i, material: int) -> Vector2i:
 		right = true
 	if material == ArenaGen.GROUND:
 		# The ground meets the walls at both ends of the map, so it carries on under them.
-		# A neighbor that has ground just under this row joins on too: on a slope the next column's top is one row lower,
+		# A neighbor that has ground just under this row joins on too: on a slope the next column's top is
+		# one row lower,
 		# and without this every step would get a rounded end and read as a separate block.
 		left = left or cells.has(cell + Vector2i.LEFT) or cells.has(cell + Vector2i.LEFT + Vector2i.DOWN)
-		right = right or cells.has(cell + Vector2i.RIGHT) or cells.has(cell + Vector2i.RIGHT + Vector2i.DOWN)
+		right = (right or cells.has(cell + Vector2i.RIGHT)
+			or cells.has(cell + Vector2i.RIGHT + Vector2i.DOWN))
 	if not up and not down:
-		if not left and not right:
-			return SINGLE
-		if not left:
-			return LEDGE_LEFT
-		if not right:
-			return LEDGE_RIGHT
-		return LEDGE_MIDDLE
+		return _ledge_piece(left, right)
 	if not left and not right:
-		if not up:
-			return COLUMN_TOP
-		if not down:
-			return COLUMN_BOTTOM
-		return DEEP_SINGLE if _same(cell + Vector2i.UP * 2, material) else COLUMN_MIDDLE
+		return _column_piece(cell, material, up, down)
 	var row := 0 if not up else (2 if not down else 1)
 	var col := 0 if not left else (2 if not right else 1)
 	# Two or more cells under the surface is the plain deep earth.
@@ -190,7 +233,8 @@ func _same(cell: Vector2i, material: int) -> bool:
 	return cells.get(cell, -1) == material
 
 
-## The ground: earth filling everything under the surface, with a band of grass along the top, both following the edges.
+## The ground: earth filling everything under the surface, with a band of grass along the top, both
+## following the edges.
 func _draw_ground() -> void:
 	var top := PackedVector2Array()
 	for k in _edges.size():
@@ -202,7 +246,8 @@ func _draw_ground() -> void:
 	var fill_uvs := PackedVector2Array()
 	for p in fill:
 		fill_uvs.append(p / earth_texture.get_size())
-	draw_polygon(fill, PackedColorArray([Color("#2a1f1a")]))  # an opaque base, so the earth is never see-through
+	# an opaque base, so the earth is never see-through
+	draw_polygon(fill, PackedColorArray([Color("#2a1f1a")]))
 	draw_polygon(fill, PackedColorArray([Color.WHITE]), fill_uvs, earth_texture)
 	var band := PackedVector2Array(top)
 	var uvs := PackedVector2Array()
@@ -214,7 +259,8 @@ func _draw_ground() -> void:
 	draw_polygon(band, PackedColorArray([Color.WHITE]), uvs, lip)
 
 
-## One static body for solid stone. Stone's runs of cells become single strips. The ground is a row of sloped blocks under
+## One static body for solid stone. Stone's runs of cells become single strips. The ground is a row
+## of sloped blocks under
 ## its smooth top, one per column, so walking up a slope never catches on a step.
 func _build_collision() -> void:
 	if tiled:
@@ -223,13 +269,15 @@ func _build_collision() -> void:
 	solid.collision_layer = 1
 	add_child(solid)
 	_solid = solid
-	solid.add_to_group(&"ground_bodies")  # the ground itself: whoever has its tiles already need not look for it
+	# the ground itself: whoever has its tiles already need not look for it
+	solid.add_to_group(&"ground_bodies")
 	var bottom := (ArenaGen.GROUND_ROW + ArenaGen.DEPTH + 1) * float(ArenaGen.TILE)
 	for k in range(_edges.size() - 1):
 		var x0 := ArenaGen.FIRST_COL * float(ArenaGen.TILE) + k * EDGE_STEP
 		var x1 := x0 + EDGE_STEP
 		var block := ConvexPolygonShape2D.new()
-		block.points = PackedVector2Array([Vector2(x0, _edges[k]), Vector2(x1, _edges[k + 1]), Vector2(x1, bottom), Vector2(x0, bottom)])
+		block.points = PackedVector2Array([Vector2(x0, _edges[k]), Vector2(x1, _edges[k + 1]),
+			Vector2(x1, bottom), Vector2(x0, bottom)])
 		var shape := CollisionShape2D.new()
 		shape.shape = block
 		solid.add_child(shape)
@@ -245,7 +293,8 @@ func _build_collision() -> void:
 		cols.sort()
 		var start: int = cols[0]
 		for i in range(1, cols.size() + 1):
-			if i == cols.size() or cols[i] != cols[i - 1] + 1:  # a strip ends at a gap or at the end of the row
+			# a strip ends at a gap or at the end of the row
+			if i == cols.size() or cols[i] != cols[i - 1] + 1:
 				_add_strip(solid, start, cols[i - 1], row)
 				if i < cols.size():
 					start = cols[i]
@@ -268,8 +317,10 @@ func _ground_y(x: float) -> float:
 	return lerpf(_edges[i], _edges[i + 1], clampf(k - i, 0.0, 1.0))
 
 
-## The height of the drawn ground at an x, near a row's height: the outline is rounded off, so it is not the same as the row's own top. The
-## height given back is the one of the outline's own that lies closest to y (within a couple of tiles), or y itself where there is none.
+## The height of the drawn ground at an x, near a row's height: the outline is rounded off, so it is
+## not the same as the row's own top. The
+## height given back is the one of the outline's own that lies closest to y (within a couple of
+## tiles), or y itself where there is none.
 func surface_near(x: float, y: float) -> float:
 	var best := y
 	var gap := float(ArenaGen.TILE) * 2.0
@@ -286,8 +337,10 @@ func surface_near(x: float, y: float) -> float:
 	return best
 
 
-## Turns the world's solid tiles into rock with smooth edges, the way the waiting room ground is one smooth line: the
-## outlines of the caves are traced and rounded off, then drawn (with a grass band along every surface facing up) and made
+## Turns the world's solid tiles into rock with smooth edges, the way the waiting room ground is one
+## smooth line: the
+## outlines of the caves are traced and rounded off, then drawn (with a grass band along every
+## surface facing up) and made
 ## solid a chunk at a time, see RockWorld. The castle is stone on top of that, drawn in brick.
 func _build_contour() -> void:
 	var size := gen.world_size
@@ -300,19 +353,23 @@ func _build_contour() -> void:
 	rock.world = Vector2(size) * t
 	rock.sky = _sky_polygon()
 	add_child(rock)
-	air_loops = loops.filter(func(points: PackedVector2Array) -> bool: return Contour.area(points) < 0.0)
+	air_loops = loops.filter(func(points: PackedVector2Array) -> bool:
+		return Contour.area(points) < 0.0)
 	_rock_world = RockWorld.new()
 	_rock_world.earth = earth_texture
 	_rock_world.grass_texture = lip
 	var snow_spans := []
 	for span: Dictionary in gen.biome_spans:  # each biome's grass is cut from its own tiles
-		var entry := {"a": span["a"] * t, "b": (span["b"] + 1) * t, "texture": load("res://art/tiles/lip_%s.png" % span["tiles"])}
+		var entry := {"a": span["a"] * t, "b": (span["b"] + 1) * t,
+			"texture": load("res://art/tiles/lip_%s.png" % span["tiles"])}
 		if span.has("snow"):  # the high ground of a biome is snowy
-			snow_lip = load("res://art/tiles/lip_snow.png")  # drifts along the ridges, and a pack of snow over the high rock (see tools/prepare_earth.py)
+			# drifts along the ridges, and a pack of snow over the high rock (see tools/prepare_earth.py)
+			snow_lip = load("res://art/tiles/lip_snow.png")
 			snow_pack = load("res://art/tiles/earth_snow.png")
 			entry["high"] = snow_lip
 			entry["line"] = float(WorldGraph.SURFACE_ROW - span["snow"]) * t
-			snow_spans.append({"a": entry["a"], "b": entry["b"], "line": entry["line"], "texture": snow_pack})
+			snow_spans.append({"a": entry["a"], "b": entry["b"], "line": entry["line"],
+				"texture": snow_pack})
 		_rock_world.grass_spans.append(entry)
 	rock.snow = snow_spans
 	_rock_world.sky = _sky_polygon()
@@ -322,7 +379,9 @@ func _build_contour() -> void:
 		var last_chunk := 0
 		for tiles: Rect2i in gen.castle_hall:
 			last_chunk = maxi(last_chunk, tiles.position.x / HALL_CHUNK)
-		for chunk in last_chunk + 1:  # the dark inside of the castle, over the sky and under the brick: a piece at a time, so the pieces off screen are not drawn
+		# the dark inside of the castle, over the sky and under the brick: a piece at a time, so the
+		# pieces off screen are not drawn
+		for chunk in last_chunk + 1:
 			var inside := CaveDraw.new()
 			inside.z_index = -10
 			inside.kind = "hall"
@@ -340,9 +399,12 @@ func _build_contour() -> void:
 		_rock_world.dug.connect(bricks.cut)  # a pit dug in the castle takes the brick away with the stone
 
 
-## Digs a pit into the open ground at a point (see RockWorld.dig). False when this ground cannot be dug.
-## How deep a pit is at a place across it, as a share of its depth: `u` is 0 at its left side and 1 at its right. A pit with no profile has steep
-## walls and a flat floor; one with a profile (see Sinkhole.profile_of) is the shape of what was drawn.
+## Digs a pit into the open ground at a point (see RockWorld.dig). False when this ground cannot be
+## dug.
+## How deep a pit is at a place across it, as a share of its depth: `u` is 0 at its left side and 1
+## at its right. A pit with no profile has steep
+## walls and a flat floor; one with a profile (see Sinkhole.profile_of) is the shape of what was
+## drawn.
 static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 	if profile.is_empty():
 		return clampf(minf(u, 1.0 - u) * 5.0, 0.0, 1.0)
@@ -360,8 +422,10 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 
 ## The digging itself (`dig` times it).
 func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> bool:
-	MatchRecorder.event(self, "dig", {"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
-	var area := Rect2(at - Vector2(half_width + 16.0, 48.0), Vector2(half_width * 2.0 + 32.0, depth + 112.0))
+	MatchRecorder.event(self, "dig",
+		{"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
+	var area := Rect2(at - Vector2(half_width + 16.0, 48.0),
+		Vector2(half_width * 2.0 + 32.0, depth + 112.0))
 	if tiled:
 		if _rock_world == null:
 			return false
@@ -374,10 +438,12 @@ func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Ar
 	if _edges.is_empty() or absf(at.y - _ground_y(at.x)) > 48.0:
 		return false
 	about_to_change.emit(area)
-	# The waiting room's ground is one line of heights: sink the columns under the pit, steep at the sides and flat at the bottom.
+	# The waiting room's ground is one line of heights: sink the columns under the pit, steep at the
+	# sides and flat at the bottom.
 	var bottom := (ArenaGen.GROUND_ROW + ArenaGen.DEPTH) * float(ArenaGen.TILE) - 64.0
 	for k in _edges.size():
-		var u := (ArenaGen.FIRST_COL * float(ArenaGen.TILE) + k * EDGE_STEP - (at.x - half_width)) / (half_width * 2.0)
+		var u := ((ArenaGen.FIRST_COL * float(ArenaGen.TILE) + k * EDGE_STEP - (at.x - half_width))
+				/ (half_width * 2.0))
 		if u < 0.0 or u > 1.0:
 			continue
 		_edges[k] = minf(_edges[k] + depth * pit_share(u, profile), bottom)
@@ -388,13 +454,16 @@ func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Ar
 	return true
 
 
-## The outlines of open air that come near a rectangle of the world, or none where the ground has no outlines of its own (the waiting room).
+## The outlines of open air that come near a rectangle of the world, or none where the ground has no
+## outlines of its own (the waiting room).
 func air_in(area: Rect2) -> Array:
 	return _rock_world.air_in(area) if tiled and _rock_world != null else []
 
 
-## True where a point is inside the ground (or stone), whatever the ground is made of. Liquid asks this to know where it can flow.
-## True where a pit has been dug (its box, not only its hole): there the tiles no longer say what is ground, and `solid_at` must be asked.
+## True where a point is inside the ground (or stone), whatever the ground is made of. Liquid asks
+## this to know where it can flow.
+## True where a pit has been dug (its box, not only its hole): there the tiles no longer say what is
+## ground, and `solid_at` must be asked.
 func is_dug(point: Vector2) -> bool:
 	for area: Rect2 in _changed:
 		if area.has_point(point):
@@ -402,42 +471,50 @@ func is_dug(point: Vector2) -> bool:
 	return false
 
 
+## Whether a point is solid when the ground is made of tiles (the tiled look). Far from any outline
+## the tiles say it at once; only a point beside an edge needs the smoothed outlines.
+func _tiled_solid_at(point: Vector2) -> bool:
+	if _rock_world == null:
+		return false
+	var grid: TileGrid = cells
+	var tile := Vector2i(floori(point.x / ArenaGen.TILE), floori(point.y / ArenaGen.TILE))
+	if not grid.inside(tile - Vector2i.ONE) or not grid.inside(tile + Vector2i.ONE):
+		return _rock_world.solid_at(point)
+	for area: Rect2 in _changed:
+		if area.has_point(point):
+			return _rock_world.solid_at(point)
+	var state: int = _tile_state.get(tile, -1)
+	if state < 0:
+		var solid_tiles := 0
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				if grid.has(tile + Vector2i(dx, dy)):
+					solid_tiles += 1
+		state = 1 if solid_tiles == 9 else (0 if solid_tiles == 0 else 2)
+		_tile_state[tile] = state
+	if state == 2:
+		return _rock_world.solid_at(point)
+	return state == 1
+
+
 func solid_at(point: Vector2) -> bool:
 	if tiled:
-		if _rock_world == null:
-			return false
-		# Far from any outline the tiles say it at once; only a point beside an edge needs the smoothed outlines.
-		var grid: TileGrid = cells
-		var tile := Vector2i(floori(point.x / ArenaGen.TILE), floori(point.y / ArenaGen.TILE))
-		if not grid.inside(tile - Vector2i.ONE) or not grid.inside(tile + Vector2i.ONE):
-			return _rock_world.solid_at(point)
-		for area: Rect2 in _changed:
-			if area.has_point(point):
-				return _rock_world.solid_at(point)
-		var state: int = _tile_state.get(tile, -1)
-		if state < 0:
-			var solid_tiles := 0
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					if grid.has(tile + Vector2i(dx, dy)):
-						solid_tiles += 1
-			state = 1 if solid_tiles == 9 else (0 if solid_tiles == 0 else 2)
-			_tile_state[tile] = state
-		if state == 2:
-			return _rock_world.solid_at(point)
-		return state == 1
+		return _tiled_solid_at(point)
 	if not _edges.is_empty() and point.y > _ground_y(point.x):
 		return true
-	return cells.get(Vector2i(floori(point.x / ArenaGen.TILE), floori(point.y / ArenaGen.TILE)), -1) == ArenaGen.STONE
+	return cells.get(Vector2i(floori(point.x / ArenaGen.TILE), floori(point.y / ArenaGen.TILE)),
+		-1) == ArenaGen.STONE
 
 
-## Draws the rock round these world positions, and frees what is far from all of them. at_once makes it all now.
+## Draws the rock round these world positions, and frees what is far from all of them. at_once makes
+## it all now.
 func watch(positions: Array[Vector2], at_once := false) -> void:
 	if _rock_world != null:
 		_rock_world.watch(positions, at_once)
 
 
-## The sky: everything above the surface's ground, from the top of the world, a little under the ground line so it never
+## The sky: everything above the surface's ground, from the top of the world, a little under the
+## ground line so it never
 ## leaves a gap along it.
 func _sky_polygon() -> PackedVector2Array:
 	var polygon := PackedVector2Array()

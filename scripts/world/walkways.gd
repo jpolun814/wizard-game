@@ -1,10 +1,14 @@
 class_name Walkways
 extends RefCounted
 
-## Where a wizard can stand in a world, and where each of those places leads: a walk to the next column (level, or a tile up), a fall off an
-## edge, or a jump (up to JUMP_ROWS higher, across at the same height, or down to a lower landing). The generator uses it to test that every
-## room can be reached, and the wizards that walk the world use it to find their way. It is a little stricter than the real jump, so a world
-## that passes is walkable. The tiles worth standing on are worked out once, in packed arrays, and the moves only read them: a world is
+## Where a wizard can stand in a world, and where each of those places leads: a walk to the next
+## column (level, or a tile up), a fall off an
+## edge, or a jump (up to JUMP_ROWS higher, across at the same height, or down to a lower landing).
+## The generator uses it to test that every
+## room can be reached, and the wizards that walk the world use it to find their way. It is a little
+## stricter than the real jump, so a world
+## that passes is walkable. The tiles worth standing on are worked out once, in packed arrays, and
+## the moves only read them: a world is
 ## hundreds of thousands of tiles.
 
 var _w := 0
@@ -15,7 +19,8 @@ var _clear_at := PackedByteArray()  # WorldBuilder.HEADROOM clear tiles from her
 var _stand := PackedByteArray()     # clear, supported from below, and not in lava
 
 
-## cells is the world's TileGrid; bottom the row below which a fall does not count; hazards the tiles ({Vector2i: true}) one cannot stand in.
+## cells is the world's TileGrid; bottom the row below which a fall does not count; hazards the
+## tiles ({Vector2i: true}) one cannot stand in.
 func _init(cells: TileGrid, bottom: int, hazards := {}) -> void:
 	_w = cells.size.x
 	_h = cells.size.y
@@ -38,10 +43,12 @@ func _init(cells: TileGrid, bottom: int, hazards := {}) -> void:
 
 ## True when a wizard can stand on this tile.
 func can_stand(tile: Vector2i) -> bool:
-	return tile.x >= 0 and tile.y >= 0 and tile.x < _w and tile.y < _h and _stand[tile.y * _w + tile.x] == 1
+	return (tile.x >= 0 and tile.y >= 0 and tile.x < _w and tile.y < _h
+			and _stand[tile.y * _w + tile.x] == 1)
 
 
-## A picture of the tiles round one, for working out why a wizard cannot get on: # rock, o a place to stand, . open air, X the tile itself.
+## A picture of the tiles round one, for working out why a wizard cannot get on: # rock, o a place
+## to stand, . open air, X the tile itself.
 func sketch(at: Vector2i, across := 10, up := 8, down := 5) -> String:
 	var out := ""
 	for r in range(at.y - up, at.y + down + 1):
@@ -55,8 +62,7 @@ func sketch(at: Vector2i, across := 10, up := 8, down := 5) -> String:
 				line += "#"
 			else:
 				line += "o" if _stand[r * _w + c] == 1 else "."
-		out += line + "  %d
-" % r
+		out += line + "  %d\n" % r
 	return out
 
 

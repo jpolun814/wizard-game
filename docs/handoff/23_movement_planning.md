@@ -23,7 +23,7 @@ crossings that "have to be explicitly stated in the world rather than just a fun
 
 **A. What each spell does to a body: in the spell's own data, read by the game and the AI alike (owner, 2026-11-25: "can't it just intuit that from the spell data?").**
 Today it cannot: `rocket_jump.tres` says only what it costs, and the numbers that lift a body are constants in the scripts (`RocketJump.BURN` and `TOP`,
-`Updraft.LIFT`, `Geyser.WIZARD_LAUNCH`, `Tornado.FLING_UP`, `SpellData.STEP_MAX`). So each movement spell's data says what it does in a few shared words, about:
+`Updraft.LIFT`, `Geyser.WIZARD_LAUNCH`, `Tornado.FLING_UP`, `SpellData.step_max`). So each movement spell's data says what it does in a few shared words, about:
 
 | It... | Numbers | Spells |
 |---|---|---|
@@ -135,7 +135,7 @@ rather than run trials to learn about it or go digging around the place... we ju
 - **`Spell.parts`** (the `.tres` files) holds it, in the terms of chapter 24: Shadow Step, Rocket Jump, Featherfall, Updraft, Push, Gust, Geyser, Tornado, Tide Surf, Liana, Great Oak, Lily Pads, Stone Wall, Sinkhole,
   Wild Shape, Golem, Obsidian Armor. `Spell.effect_of(term)` gives an effect with its part's where and when. **`Motion`** (`scripts/spells/motion.gd`) is the laws that turn the numbers into movement: the
   game moves the body by them, and the planner is to predict by them. **`BodyStates`** (`scripts/wizard/body_states.gd`) says once what each state does to how a body moves. The scripts' old names for these figures
-  (`Geyser.WARNING`, `SpellData.STEP_MAX`, `Wizard.FEATHER_FALL`...) are read from the data: tests and the frozen brain still use them.
+  (`Geyser.WARNING`, `SpellData.step_max`, `Wizard.FEATHER_FALL`...) are read from the data: tests and the frozen brain still use them.
 - **Checks:** `movement_paths_check` (quick set): 72 paths, recorded before anything was moved over, all the same after; it notices a change of 1%. Where a spell is *meant* to move differently: run it with
   `update=1 only=NAME` and look. `tests/unit/spell_parts_test.gd`: every part is in the shared terms with the numbers it needs. Changing one number in the data was shown to change the play of eleven spells.
 - **The full suite:** 150 checks, one failed (`movement_paths_check`, for Tornado, whose throws hung on other dice; the check now sets its dice, and was recorded again from the old script; it passes).
@@ -208,7 +208,7 @@ Nothing here pairs a spell with a thing. A thing in the way says what it does; a
 - **Crossings** are the planner's: `BrainMoves` and `WizardBrain.WAYS` are gone. A wizard that cannot see the far side makes for the nearest place it can look from.
 - **Chants** with `parts` join the kit as a spell does (`MoveDo._said`). **States** say what harm they keep off (`BodyStates` `proof`), and a thing in the way says its kind (`peril_kind`): black glass and heat, a held breath and gas. The pretend body takes the Skystep jump.
 - **A shoal** says how far one strike reaches (`undone_reach`), so a wide one takes several.
-- **Solid things the ground has not got** (a raised wall) are filled into a small piece of the map, made from what is on the wizard's screen (`MoveDo.ground_seen`).
+- **Solid things the ground has not got** (a raised wall) are filled into a small piece of the map, made from what is on the wizard's screen (`MoveDo._ground_seen`).
 - **The waiting room** now maps itself for the sparring partner. Before, the partner's planner had no ground and threw script errors.
 
 ## 16. Cover, clearing, fleeing, and the long trial (2026-11-27)
@@ -273,7 +273,7 @@ The owner: "Falls cause no damage in this game so make sure the AI knows that", 
 The owner, on the runs: "No AIs were able to get past it? Sounds like they need to be improved". Each fault found was general; nothing knows the gauntlet.
 
 - **A throw pictured wrongly.** `MoveBody` stopped a thrown body against a ledge's lip that the real one, its soles round, slides over (`CORNER` 18 px when thrown, `SNAG` 3 walking). So plans were made on flights that went elsewhere.
-- **A failed flight was tried again for ever.** The casts of a flight that did not come down where meant are kept in `MoveDo.failed` and left out of later plans, past a fall (`MovePlan.cast_key`). A flight that ends in death is not caught by this: no landing is seen.
+- **A failed flight was tried again for ever.** The casts of a flight that did not come down where meant are kept in `MoveDo.failed` and left out of later plans, past a fall (`PlanWays.cast_key`). A flight that ends in death is not caught by this: no landing is seen.
 - **A room never marked a gate open.** In a match `WorldGates.watch` marks it; in a room nothing did, so a wizard cast at empty air until `CLEAR_TRIES` ran out (the "Ignite 14 times at the thorns"). `BrainGates.gate_open` now goes by what still stands.
 - **It dropped boulders on its own head.** What falls from the sky and hits its caster (`strikes`) is not cast from closer than its width and two tiles (`BrainGates.stand_clear`).
 - **A fall made it untouchable.** A brain's wizard brought back by a room's `revive` kept the collision layer of the fallen (`_pass_away` changes it a moment later than `revive` put it back), so the book did not see it finish and area harm passed through. Every AI run of a room before this (the tutorial's too, section 19) is better than the truth from its first fall on.

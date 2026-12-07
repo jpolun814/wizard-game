@@ -1,13 +1,17 @@
 class_name MoveBody
 extends RefCounted
 
-## A wizard's body as the AI pictures it moving: where it is and how fast it goes, carried on a moment at a time by the laws the game moves the real one by (`Motion`), over ground it
-## knows as tiles. Nothing here knows one spell from another: it is given their effects (`Spell.effect_of`). docs/handoff/23_movement_planning.md, section 2B.
+## A wizard's body as the AI pictures it moving: where it is and how fast it goes, carried on a
+## moment at a time by the laws the game moves the real one by (`Motion`), over ground it
+## knows as tiles. Nothing here knows one spell from another: it is given their effects
+## (`Spell.effect_of`). docs/handoff/23_movement_planning.md, section 2B.
 
 const STEP := 1.0 / 60.0
 const HALF := 11.0     # half the body's width
 const TALL := 72.0     # and how much room it needs over the soles
-const CORNER := 18.0   # thrown, it rides over a corner of rock this little above its soles and keeps its speed: its soles are round and so is the rock's edge (measured)
+# thrown, it rides over a corner of rock this little above its soles and keeps its speed: its soles
+# are round and so is the rock's edge (measured)
+const CORNER := 18.0
 const SNAG := 3.0      # going under its own legs, rock any higher over its soles than this stops it
 const TILE := float(ArenaGen.TILE)
 
@@ -23,10 +27,13 @@ var pace := Wizard.SPEED
 var time := 0.0
 var drive := {}                # a drive that is on, and when it began
 var drive_from := 0.0
-var lifts: Array[Dictionary] = []   # places of rising air: {"at": the foot of it, "lift": the effect}
+# places of rising air: {"at": the foot of it, "lift": the effect}
+var lifts: Array[Dictionary] = []
 var jets: Array[Dictionary] = []    # places that throw: {"at", "throw", "from", "to", "next"}
 var map: MoveMap
-var view := Vector2.INF   # where the middle of its screen has got to, following it: a stroke drawn while the view slides is dragged out of shape
+# where the middle of its screen has got to, following it: a stroke drawn while the view slides is
+# dragged out of shape
+var view := Vector2.INF
 
 
 func copy() -> MoveBody:
@@ -76,7 +83,8 @@ func thrown(impulse: Vector2) -> void:
 	launched = true
 
 
-## It is carried along a line at once, as far as rock lets it, and hangs where it ends for a moment, still.
+## It is carried along a line at once, as far as rock lets it, and hangs where it ends for a moment,
+## still.
 func carried(way: Vector2, far: float) -> void:
 	if view == Vector2.INF:
 		view = at
@@ -91,16 +99,21 @@ func carried(way: Vector2, far: float) -> void:
 	var to := at
 	for k in range(back, -1, -1):
 		var spot := at.lerp(end, float(k) / back)
-		if not (map.solid_at(spot + Vector2(0.0, -4.0)) or map.solid_at(spot + Vector2(0.0, -36.0)) or map.solid_at(spot + Vector2(0.0, -70.0))):
+		if not (map.solid_at(spot + Vector2(0.0, -4.0)) or map.solid_at(spot + Vector2(0.0,
+			-36.0)) or map.solid_at(spot + Vector2(0.0, -70.0))):
 			to = spot
 			break
 	at = to
 	speed_y = 0.0
-	air_x = 0.0  # (a body that stood has its feet under it for a moment yet, as the game has it: `grounded` is found out by the next move)
+	# (a body that stood has its feet under it for a moment yet, as the game has it: `grounded` is
+	# found out by the next move)
+	air_x = 0.0
 
 
-## Flies on by itself (no drive, lift or jet at work), holding this way, until it lands or this time comes. True when it landed. The same laws as `tick`, written out in one loop,
-## since thousands of these are thought through; the ground is looked at only when the body comes to other tiles.
+## Flies on by itself (no drive, lift or jet at work), holding this way, until it lands or this time
+## comes. True when it landed. The same laws as `tick`, written out in one loop,
+## since thousands of these are thought through; the ground is looked at only when the body comes to
+## other tiles.
 func fly(dir: float, until: float) -> bool:
 	var solid := map.grid
 	var width := map.width
@@ -197,7 +210,8 @@ func fly(dir: float, until: float) -> bool:
 ## One moment passes, with the keys asking to go this way (-1, 0 or 1).
 func tick(dir: float) -> void:
 	time += STEP
-	var stood := grounded  # (it finds out that it has left the ground by moving: until then its feet are under it)
+	# (it finds out that it has left the ground by moving: until then its feet are under it)
+	var stood := grounded
 	if not grounded:
 		speed_y = Motion.fallen(speed_y, map.gravity, STEP, fall_most)
 	if not drive.is_empty():
@@ -217,7 +231,8 @@ func tick(dir: float) -> void:
 			continue
 		var throw: Dictionary = jet["throw"]
 		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (jet["at"] as Vector2)
-		if absf(off.x) <= float(throw.get("wide", 40.0)) * 0.5 + 8.0 and off.y <= 30.0 and off.y >= -float(throw.get("high", 60.0)):
+		if absf(off.x) <= float(throw.get("wide",
+			40.0)) * 0.5 + 8.0 and off.y <= 30.0 and off.y >= -float(throw.get("high", 60.0)):
 			thrown(Motion.thrown(throw, jet["way"]))
 			jet["next"] = time + float(throw["every"]) if throw.has("every") else INF
 	if stood:
@@ -271,7 +286,8 @@ func leave_behind(dir: float) -> void:
 			lifts.remove_at(k)
 	for k in range(jets.size() - 1, -1, -1):
 		var off: float = at.x - (jets[k]["at"] as Vector2).x
-		if time > jets[k]["to"] or (dir != 0.0 and off * dir > float(jets[k]["throw"].get("wide", 40.0)) * 0.5 + 8.0):
+		if time > jets[k]["to"] or (dir != 0.0 and off * dir > float(jets[k]["throw"].get("wide",
+			40.0)) * 0.5 + 8.0):
 			jets.remove_at(k)
 
 

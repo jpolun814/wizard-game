@@ -1,16 +1,22 @@
 class_name BlackHole
 extends Node2D
 
-## Black Hole: a spiral drawn inward to its middle. A dark knot opens there and pulls everything toward it, hard close in and
-## faintly from a long way off, for as long as it lasts. Walls, ceilings and platforms still stop what it pulls. Shots that come
+## Black Hole: a spiral drawn inward to its middle. A dark knot opens there and pulls everything
+## toward it, hard close in and
+## faintly from a long way off, for as long as it lasts. Walls, ceilings and platforms still stop
+## what it pulls. Shots that come
 ## near are swallowed. It does no harm itself: it gathers everything up for your other spells.
 
 const LIFE := 5.0
-const REACH := 2600.0         # how far the pull reaches: a few screens, and it fades to nothing at the edge
-const PULL := 4500.0          # pull strength at the middle; it falls off steeply, so it is fierce close in and a faint tug from far off
+# how far the pull reaches: a few screens, and it fades to nothing at the edge
+const REACH := 2600.0
+# pull strength at the middle; it falls off steeply, so it is fierce close in and a faint tug from
+# far off
+const PULL := 4500.0
 const SWALLOW_RADIUS := 120.0 # shots this close are swallowed
 const DANGER_RADIUS := 200.0  # the AI wizards keep this far from the middle
-const SHOW_RADIUS := 140.0    # the size of the knot and its swirl of motes, which is all the eye can take in
+# the size of the knot and its swirl of motes, which is all the eye can take in
+const SHOW_RADIUS := 140.0
 const DARK := Color(0.55, 0.35, 0.8)
 
 var _age := 0.0
@@ -38,7 +44,8 @@ func _ready() -> void:
 	p.color_ramp = Fx.fade_ramp(Color(0.35, 0.2, 0.55, 0.9))
 	add_child(p)
 	p.emitting = true
-	# The knot itself: the pixel-art vortex, at a whole number of times its size. It is drawn dark (not as light), so it
+	# The knot itself: the pixel-art vortex, at a whole number of times its size. It is drawn dark (not
+	# as light), so it
 	# reads as a hole rather than a glow.
 	var vortex := PixelFx.sprite("vortex", 24.0)
 	vortex.modulate = DARK
@@ -61,7 +68,8 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## Every body and every shot in the world is drawn toward the middle; harder the closer it is. Your own black hole tugs at
+## Every body and every shot in the world is drawn toward the middle; harder the closer it is. Your
+## own black hole tugs at
 ## you as hard as at anyone.
 func _pull(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):

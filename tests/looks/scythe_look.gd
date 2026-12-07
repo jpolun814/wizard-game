@@ -18,7 +18,7 @@ func _ready() -> void:
 	for facing in [1.0, -1.0]:
 		player.facing = facing
 		lab.spawn_spell("Scythe", "caster", player.global_position, 0.0, {}, player)
-		player.thrust(0.4)
+		WizardShow.thrust(player, 0.4)
 		for t in [0.04, 0.08, 0.1]:
 			await get_tree().create_timer(0.04).timeout
 			get_viewport().get_texture().get_image().save_png("%s/scythe_%s_%d.png" % [out, "right" if facing > 0.0 else "left", int(t * 100.0)])

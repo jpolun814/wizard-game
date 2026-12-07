@@ -224,7 +224,7 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		stand_still()  # and draws it once it has stopped (see draw_when_still)
 		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy, "from": wizard.global_position}
 		return false
-	var data: Spell = SpellData.SPELLS[spell_name]
+	var data: Spell = SpellData.spells[spell_name]
 	var mask: int = data.buttons
 	draw_time = maxf(draw_time, OldBrainStrokes.quickest_stroke(spell_name))  # never quicker than people draw it
 	if mask & (mask - 1) != 0:

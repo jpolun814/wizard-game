@@ -1,12 +1,16 @@
 class_name PixelInk
 extends RefCounted
 
-## Ink laid in whole pixels, for the strokes shown in the book and on the home page. A line is turned into the cells it passes through on a grid (a cell is
-## one pixel of the book's own art, `Spellbook.CELL` screen pixels across), with no smoothing, so a drawn stroke is made of the same pixels as what it is
-## drawn on. Cells are kept in a dictionary (Vector2i -> true) so that crossings and joins are laid once.
+## Ink laid in whole pixels, for the strokes shown in the book and on the home page. A line is
+## turned into the cells it passes through on a grid (a cell is
+## one pixel of the book's own art, `Spellbook.CELL` screen pixels across), with no smoothing, so a
+## drawn stroke is made of the same pixels as what it is
+## drawn on. Cells are kept in a dictionary (Vector2i -> true) so that crossings and joins are laid
+## once.
 
 
-## The cells a straight line passes through, one cell wide with no gaps (Bresenham), added to `into`.
+## The cells a straight line passes through, one cell wide with no gaps (Bresenham), added to
+## `into`.
 static func line_between(a: Vector2, b: Vector2, cell: float, into: Dictionary) -> void:
 	var x0 := floori(a.x / cell)
 	var y0 := floori(a.y / cell)
@@ -40,7 +44,8 @@ static func along(path: PackedVector2Array, cell: float) -> Dictionary:
 	return cells
 
 
-## The cells in a square block, `radius` cells out from the one holding this point (radius 1 is a 3 x 3 dot).
+## The cells in a square block, `radius` cells out from the one holding this point (radius 1 is a 3
+## x 3 dot).
 static func block(at: Vector2, radius: int, cell: float) -> Dictionary:
 	var cells := {}
 	var middle := Vector2i(floori(at.x / cell), floori(at.y / cell))
@@ -69,7 +74,8 @@ static func shifted(cells: Dictionary, by: Vector2i) -> Dictionary:
 
 
 ## Paints cells, leaving out any that are in `skip`.
-static func fill(canvas: CanvasItem, cells: Dictionary, cell: float, color: Color, skip := {}) -> void:
+static func fill(canvas: CanvasItem, cells: Dictionary, cell: float, color: Color,
+	skip := {}) -> void:
 	for at: Vector2i in cells:
 		if not skip.has(at):
 			canvas.draw_rect(Rect2(Vector2(at) * cell, Vector2.ONE * cell), color)

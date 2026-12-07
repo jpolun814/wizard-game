@@ -1,9 +1,12 @@
 class_name Minimap
 extends Control
 
-## A small map of the whole arena, with only the player marked: it shows the map, not who is on it. Shown when revealed.
-## It sizes itself to the map: long maps get smaller tiles so the minimap never grows past MAX_WIDTH.
-## The terrain is painted once into a picture, a pixel to a tile, and only the marks are drawn each frame.
+## A small map of the whole arena, with only the player marked: it shows the map, not who is on it.
+## Shown when revealed.
+## It sizes itself to the map: long maps get smaller tiles so the minimap never grows past
+## MAX_WIDTH.
+## The terrain is painted once into a picture, a pixel to a tile, and only the marks are drawn each
+## frame.
 
 const MAX_CELL := 3.0      # pixels per tile, for small maps
 const MAX_WIDTH := 320.0   # the minimap never gets wider than this
@@ -31,7 +34,8 @@ func _ready() -> void:
 	if terrain is TileGrid:
 		lo = Vector2i.ZERO
 		hi = terrain.size - Vector2i.ONE
-		# Rock with nothing in it all the way across, far under the surface, and sky above the highest peak are left off the map, so that the
+		# Rock with nothing in it all the way across, far under the surface, and sky above the highest
+		# peak are left off the map, so that the
 		# map is mostly the place that is played in and not mostly solid ground.
 		var width: int = terrain.size.x
 		var total_rows: int = terrain.size.y
@@ -40,7 +44,8 @@ func _ready() -> void:
 		var first_solid := total_rows
 		for row in total_rows:
 			var solid := 0
-			for col in range(SIDE_COLS, width - SIDE_COLS):  # (the walls at the two ends of the world do not count)
+			# (the walls at the two ends of the world do not count)
+			for col in range(SIDE_COLS, width - SIDE_COLS):
 				if terrain.data[row * width + col] != 0:
 					solid += 1
 			if solid < width - SIDE_COLS * 2:
@@ -50,7 +55,9 @@ func _ready() -> void:
 				first_solid = mini(first_solid, row)
 		lo.y = maxi(first_solid - SKY_ROWS, 0)
 		hi.y = mini(last_air + ROCK_ROWS, total_rows - 1)
-		if ArenaGen.of(self).air_rows != Vector2i.ZERO:  # the sky: the map is the air, which is where everyone is, and not the rock under it that no one sees
+		# the sky: the map is the air, which is where everyone is, and not the rock under it that no one
+		# sees
+		if ArenaGen.of(self).air_rows != Vector2i.ZERO:
 			lo.y = ArenaGen.of(self).air_rows.x
 			hi.y = ArenaGen.of(self).air_rows.y
 	else:
@@ -88,7 +95,8 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(cols * _cell, rows * _cell)
 	size = custom_minimum_size
 	_place()
-	get_viewport().size_changed.connect(_place)  # a window that is resized or made full screen keeps the map in the top right corner
+	# a window that is resized or made full screen keeps the map in the top right corner
+	get_viewport().size_changed.connect(_place)
 
 
 ## Puts the map in the top right corner of whatever the window is now.
@@ -102,8 +110,10 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if has_theme_stylebox("frame", "HudBar"):  # a skinned look: the map sits in the interface's gold frame
-		draw_style_box(get_theme_stylebox("frame", "HudBar"), Rect2(Vector2(-FRAME, -FRAME), size + Vector2(FRAME, FRAME) * 2.0))
+	# a skinned look: the map sits in the interface's gold frame
+	if has_theme_stylebox("frame", "HudBar"):
+		draw_style_box(get_theme_stylebox("frame", "HudBar"),
+			Rect2(Vector2(-FRAME, -FRAME), size + Vector2(FRAME, FRAME) * 2.0))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	draw_texture_rect(_picture, Rect2(Vector2.ZERO, size), false)
 	draw_circle(_to_map(arena.player.center()), 2.5, Color("#7fe0ff"))

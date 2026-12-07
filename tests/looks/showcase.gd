@@ -125,16 +125,16 @@ func _densify(points: PackedVector2Array) -> PackedVector2Array:
 func _cast(spell_name: String, stroke: PackedVector2Array) -> void:
 	_player().stamina = _player().MAX_STAMINA
 	if film:  # drawn as a person draws it, with the trail showing
-		var data: Spell = SpellData.SPELLS[spell_name]
+		var data: Spell = SpellData.spells[spell_name]
 		_film_color = SpellData.SCHOOL_COLORS[data.school]
 		_player().pen.begin(stroke, data.buttons, 0.9)
 		return
-	_arena.caster.cast_stroke(SpellData.SPELLS[spell_name].buttons, stroke)
+	_arena.caster.cast_stroke(SpellData.spells[spell_name].buttons, stroke)
 
 
 func _summon_at(kind: String, x: float) -> Node2D:
 	var ground := SpellTargets.solid_below(_arena.get_world_2d(), Vector2(x, ArenaGen.GROUND_Y - 4.0 * ArenaGen.TILE))
-	return _arena.add_mob(kind, ground)
+	return ArenaSpawns.add_mob(_arena, kind, ground)
 
 
 func _plan() -> void:
@@ -153,7 +153,7 @@ func _plan() -> void:
 	if scenario == "reel":
 		_player().ledger.learn_all()
 	elif scenario != "pages" and _arena.has_method("learn_every_page"):
-		_arena.learn_every_page()  # the checks cast whatever they need
+		ArenaDebug.learn_every_page(_arena)  # the checks cast whatever they need
 	match scenario:
 		"gates":
 			_plan_gates()
@@ -279,7 +279,7 @@ func _plan() -> void:
 			var t := 11.0
 			for kind in WorldGraph.GATES:
 				_at(t, func() -> void:
-					_arena.go_to_gate(kind)
+					_arena.gate_work.go_to(kind)
 					_arena._dark.hide())
 				_at(t + 0.4, func() -> void:
 					var near := 1e9
@@ -293,7 +293,7 @@ func _plan() -> void:
 			# A wall gate comes down under boulders; an earthquake brings down a wall too.
 			var wall := []
 			_at(t, func() -> void:
-				_arena.go_to_gate("wall")
+				_arena.gate_work.go_to("wall")
 				_arena._dark.hide()
 				var nearest := 1e9
 				for node in _arena.get_children():
@@ -405,7 +405,7 @@ func _plan() -> void:
 				if not ok:
 					_exit_code = 1
 				var before := get_tree().get_nodes_in_group("pages").size()
-				_arena.learn_every_page()
+				ArenaDebug.learn_every_page(_arena)
 				var after := get_tree().get_nodes_in_group("pages").size()
 				var all: bool = _player().ledger.count() == Pages.every().size() and _player().ledger.knows_chant("dowsing")
 				print("%s  the F1 button gives every spell and leaves the pages on the map (%d, then %d)" % ["PASS" if all and before == after else "FAIL", before, after])
@@ -467,8 +467,8 @@ func _plan() -> void:
 			_at(0.3, func() -> void:
 				var x: float = _player().global_position.x - 330.0
 				var i := 0
-				for kind in Mob.KINDS:
-					if Mob.KINDS[kind].role == "wizard":
+				for kind in Mob.kinds:
+					if Mob.kinds[kind].role == "wizard":
 						continue
 					var mob := _summon_at(kind, x + i * 60.0)
 					if mob is Mob:
@@ -526,11 +526,11 @@ func _plan() -> void:
 				_summon_at(kind, _player().global_position.x + randf_range(-300.0, 300.0))
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 2
-			var names := SpellData.SPELLS.keys()
+			var names := SpellData.spells.keys()
 			for i in 40:
 				_at(0.5 + i * 0.3, func() -> void:
 					var spell_name: String = names[rng.randi() % names.size()]
-					var gesture: String = SpellData.SPELLS[spell_name].gesture
+					var gesture: String = SpellData.spells[spell_name].gesture
 					var spot: Vector2 = _player().global_position + Vector2(rng.randf_range(-250.0, 250.0), rng.randf_range(-160.0, -20.0))
 					if gesture == "stone_wall":
 						spot.y = ArenaGen.GROUND_Y - 40.0
@@ -610,17 +610,17 @@ func _plan_new_spells() -> void:
 		reset.call(15, "Crimson Veil")
 		wizard.max_stamina = 200.0
 		wizard.veil = 0
-		wizard._grace = 0.0)
-	_at(4.35, func() -> void: _arena.caster.cast_stroke(SpellData.SPELLS["Crimson Veil"].buttons, _stroke("shield", wizard.center(), 1.0)))
+		wizard.grace = 0.0)
+	_at(4.35, func() -> void: _arena.caster.cast_stroke(SpellData.spells["Crimson Veil"].buttons, _stroke("shield", wizard.center(), 1.0)))
 	_at(4.4, func() -> void:
 		check.call("a Crimson Veil is raised and costs 36 of the most (max %d, veil %d)" % [wizard.max_stamina, wizard.veil], wizard.veil == 2 and wizard.max_stamina == 164.0)
 		wizard.take_damage(30)
-		wizard._grace = 0.0
-		wizard._veil_cool = 0.0)
+		wizard.grace = 0.0
+		wizard.veil_cool = 0.0)
 	_at(4.45, func() -> void:
 		wizard.take_damage(30)
-		wizard._grace = 0.0
-		wizard._veil_cool = 0.0)
+		wizard.grace = 0.0
+		wizard.veil_cool = 0.0)
 	_at(4.5, func() -> void:
 		check.call("two hits do nothing (max %d)" % wizard.max_stamina, wizard.max_stamina == 164.0 and wizard.veil == 0)
 		wizard.take_damage(30)
@@ -647,7 +647,7 @@ func _plan_new_spells() -> void:
 	_at(11.6, func() -> void:
 		var pos: Vector2 = wizard.global_position
 		Input.action_press("move_right")
-		wizard._faint_left = minf(wizard._faint_left, 1.5)  # (a faint lasts 4 s: the look at the stand-up need not wait that long, nor the foe's Faint after it)
+		wizard.faint_left = minf(wizard.faint_left, 1.5)  # (a faint lasts 4 s: the look at the stand-up need not wait that long, nor the foe's Faint after it)
 		memo["x"] = pos.x)
 	_at(12.1, func() -> void:  # (a faint now lasts about a second: stamina comes back at 28 a second after 0.7 s)
 		Input.action_release("move_right")
@@ -715,15 +715,15 @@ func _plan_new_spells() -> void:
 		wizard.stamina = 200.0)
 	_at(28.2, func() -> void: _cast("Obsidian Armor", _stroke("circle", wizard.center(), 1.0)))
 	_at(28.6, func() -> void:
-		wizard._grace = 0.0
+		wizard.grace = 0.0
 		var before: float = wizard.max_stamina
 		wizard.take_damage(10, true, true)
 		check.call("black glass takes half of a shot's damage (%d)" % (before - wizard.max_stamina), before - wizard.max_stamina == 5.0)
-		wizard._grace = 0.0
+		wizard.grace = 0.0
 		before = wizard.max_stamina
 		SpellTargets.hurt(wizard, 12, "Fire", false, true)
 		check.call("and lava does nothing", wizard.max_stamina == before)
-		wizard._grace = 0.0
+		wizard.grace = 0.0
 		wizard.take_damage(10, true, false)
 		check.call("a blow that is not a shot lands in full", before - wizard.max_stamina == 10.0)
 		memo["x"] = wizard.global_position.x
@@ -826,7 +826,7 @@ func _plan_checks() -> void:
 	# A decoy draws a walker's attention.
 	_at(3.0, func() -> void: _reset_room(10, "Decoy"))
 	_at(3.1, func() -> void:
-		var walker: Node2D = _arena.add_mob("basic", _feet(16))
+		var walker: Node2D = ArenaSpawns.add_mob(_arena, "basic", _feet(16))
 		walker._spawn = 0.0)
 	_at(3.2, func() -> void: _cast("Decoy", _stroke("stick", _feet(10) + Vector2(150, -50), 0.8)))
 	_at(3.8, func() -> void:
@@ -1754,7 +1754,7 @@ func _plan_reel() -> void:
 			for i in 2:
 				var x := feet.x + 150.0 + i * 50.0
 				_at(0.6, func() -> void:
-					var mob: Node2D = _arena.add_mob("basic", ground_at.call(x))
+					var mob: Node2D = ArenaSpawns.add_mob(_arena, "basic", ground_at.call(x))
 					mob._spawn = 0.0
 					mob._root_time = 99.0
 					mob.modulate.a = 1.0)
@@ -1762,7 +1762,7 @@ func _plan_reel() -> void:
 			for i in 2:
 				var x := feet.x + 130.0 + i * 50.0
 				_at(3.3, func() -> void:
-					var mob: Node2D = _arena.add_mob("basic", ground_at.call(x))
+					var mob: Node2D = ArenaSpawns.add_mob(_arena, "basic", ground_at.call(x))
 					mob._spawn = 0.0
 					mob._root_time = 99.0
 					mob.modulate.a = 1.0)

@@ -1,8 +1,10 @@
 class_name WorldScenery
 extends RefCounted
 
-## What a world is dressed with: the landmarks of its biome, its living scenery (mist, bats, rope bridges, avalanches, lava that swells and the rest),
-## the sea, the clouds of the sky, the thickets of thorns and banks of gas along its passages. Each biome has a function of its own.
+## What a world is dressed with: the landmarks of its biome, its living scenery (mist, bats, rope
+## bridges, avalanches, lava that swells and the rest),
+## the sea, the clouds of the sky, the thickets of thorns and banks of gas along its passages. Each
+## biome has a function of its own.
 
 const GRAVES := ["grave_1", "grave_2", "grave_3", "grave_4"]
 const SEA_LENGTH := 1536.0  # how long each length of the sea is
@@ -12,7 +14,8 @@ const THORN_CHUNK := 5  # tiles of floor in a thicket of the world
 var gale: MountainGale  # the snowy peaks' wind, when this world has it
 var squall: Squall  # the jungle's downpours or the ashlands' ash storms, when this world has them
 var sea_plan: Dictionary  # the ocean's sea, wrecks and islands (SurfaceGen._sea_of), or empty
-var timed: Array[Node] = []  # the avalanche and the lava lakes' swells: each is told the world's age every frame
+# the avalanche and the lava lakes' swells: each is told the world's age every frame
+var timed: Array[Node] = []
 
 var world: World
 
@@ -21,8 +24,10 @@ func _init(owner: World) -> void:
 	world = owner
 
 
-## What lives in each biome besides the landmarks: the graveyard's low mist, bats and crypts; the jungle's rope bridges, light and birds,
-## and its downpours; the peaks' avalanches and sheets of ice; the ashlands' swelling lava, ash storms and falling embers.
+## What lives in each biome besides the landmarks: the graveyard's low mist, bats and crypts; the
+## jungle's rope bridges, light and birds,
+## and its downpours; the peaks' avalanches and sheets of ice; the ashlands' swelling lava, ash
+## storms and falling embers.
 func raise_biome_life() -> void:
 	match SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]):
 		"graveyard":
@@ -60,7 +65,8 @@ func _life_graveyard() -> void:
 		var crypt := Crypt.new()
 		crypt.position = Vector2((column + 0.5) * tile, floors[column] * tile + 2.0)
 		world.add_child(crypt)
-		var guard: Mob = world.add_mob("basic", world.floor_under(Vector2((column + 4.5) * tile, floors[column] * tile - 40.0)))
+		var guard: Mob = ArenaSpawns.add_mob(world, "basic",
+			world.floor_under(Vector2((column + 4.5) * tile, floors[column] * tile - 40.0)))
 		guard.max_hp = WorldCreatures.DEAD_HEALTH
 		guard.hp = WorldCreatures.DEAD_HEALTH
 		world.creatures.enlist(guard)  # kept in step across the network like the roaming dead
@@ -87,7 +93,11 @@ func _life_jungle() -> void:
 	for bridge: Dictionary in JungleTree.bridges(trees, floors):
 		var span := CanopyBridge.new()
 		span.width = (bridge["last"] - bridge["first"] + 1) * tile
-		span.position = Vector2(bridge["first"] * tile, floors[bridge["tree"]] * tile + 2.0 - JungleTree.LEDGES[JungleTree.VINE_LEDGE][0] * float(tree_size(bridge["tree"])))
+		span.position = Vector2(
+			bridge["first"] * tile,
+			floors[bridge["tree"]] * tile + 2.0
+			- JungleTree.LEDGES[JungleTree.VINE_LEDGE][0] * float(tree_size(bridge["tree"]))
+		)
 		world.add_child(span)
 	squall = Squall.new()
 	squall.rain = true
@@ -114,7 +124,8 @@ func _life_mountains() -> void:
 	slide.seed_value = world.seed_value + 41
 	world.add_child(slide)
 	timed.append(slide)
-	var ridges := MountainRidges.new()  # a second range behind the ground, to climb over and drop down from
+	# a second range behind the ground, to climb over and drop down from
+	var ridges := MountainRidges.new()
 	ridges.floors = floors
 	ridges.seed_value = world.seed_value + 53
 	ridges.tile = tile
@@ -122,7 +133,8 @@ func _life_mountains() -> void:
 	ridges.lip = world.terrain().lip
 	ridges.snow = world.terrain().snow_pack
 	ridges.snow_lip = world.terrain().snow_lip
-	ridges.snow_line = float(WorldGraph.SURFACE_ROW - int(SurfaceGen.LOOKS["mountains"]["snow"])) * float(tile)
+	ridges.snow_line = (float(WorldGraph.SURFACE_ROW - int(SurfaceGen.LOOKS["mountains"]["snow"]))
+		* float(tile))
 	world.add_child(ridges)
 	var column := SurfaceGen.MARGIN + 20
 	while column < floors.size() - SurfaceGen.MARGIN - 20:  # sheets of ice on the level stretches
@@ -160,7 +172,8 @@ func _life_portals() -> void:
 func _life_underground() -> void:
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	var cave := CaveLife.new()
-	cave.floors = floors  # (a roofed world keeps no sky of its own: its roof is worked out from the ground)
+	# (a roofed world keeps no sky of its own: its roof is worked out from the ground)
+	cave.floors = floors
 	cave.seed_value = world.seed_value + 61
 	cave.player = world.player
 	cave.earth = world.earth_texture()
@@ -193,14 +206,16 @@ func _life_ashlands() -> void:
 			timed.append(surge)
 
 
-## The landmarks of an open biome: the craters of the ashlands' volcanoes, the jungle's pits of mud and thickets of thorns.
+## The landmarks of an open biome: the craters of the ashlands' volcanoes, the jungle's pits of mud
+## and thickets of thorns.
 func lay_landmarks() -> void:
 	var t := float(World.TILE)
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	for crater: Dictionary in world.graph.surface["craters"]:
 		var eruption := Eruption.new()
 		eruption.ground = world.terrain()
-		eruption.name = "Crater%d" % crater["x"]  # the same on every machine, so the host can tell the others when it wakes
+		# the same on every machine, so the host can tell the others when it wakes
+		eruption.name = "Crater%d" % crater["x"]
 		eruption.position = Vector2((crater["x"] + 0.5) * t, crater["row"] * t)
 		world.add_child(eruption)
 	for pit: Dictionary in world.graph.surface["mud"]:
@@ -210,9 +225,12 @@ func lay_landmarks() -> void:
 		mud.position = Vector2((pit["a"] + pit["b"] + 1) * 0.5 * t, floors[middle] * t)
 		var heights := PackedFloat32Array()
 		for i in Mudslide.SAMPLES:
-			var column := clampi(pit["a"] + roundi(float(pit["b"] - pit["a"]) * i / (Mudslide.SAMPLES - 1)), 0, floors.size() - 1)
-			var x := mud.position.x + lerpf(-mud.width * 0.5, mud.width * 0.5, float(i) / (Mudslide.SAMPLES - 1))
-			heights.append(world.terrain().surface_near(x, floors[column] * t) - mud.position.y)  # the ground as drawn, which is rounded off, not the row's own top
+			var column := clampi(pit["a"] + roundi(float(pit["b"] - pit["a"]) * i / (Mudslide.SAMPLES - 1)),
+				0, floors.size() - 1)
+			var x := mud.position.x + lerpf(-mud.width * 0.5, mud.width * 0.5,
+				float(i) / (Mudslide.SAMPLES - 1))
+			# the ground as drawn, which is rounded off, not the row's own top
+			heights.append(world.terrain().surface_near(x, floors[column] * t) - mud.position.y)
 		mud.planted_ground = heights
 		mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud, not the sand of the spell
 		world.add_child(mud)
@@ -220,7 +238,8 @@ func lay_landmarks() -> void:
 		grow_thorns({"floors": floors.slice(thicket["a"], thicket["b"] + 1), "first": thicket["a"]})
 
 
-## The graveyard's tombstones: one now and then along the whole ground, from the seed, leaning a little. They are only to be seen.
+## The graveyard's tombstones: one now and then along the whole ground, from the seed, leaning a
+## little. They are only to be seen.
 func plant_graves() -> void:
 	if SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]) != "graveyard":
 		return
@@ -240,7 +259,8 @@ func plant_graves() -> void:
 		column += rng.randi_range(3, 9)
 
 
-## The jungle's great trees: one now and then along the ground, from the seed, where it is level and clear of the pits, the pools and the
+## The jungle's great trees: one now and then along the ground, from the seed, where it is level and
+## clear of the pits, the pools and the
 ## places the wizards start from. The large ones have a branch with a vine to climb to it.
 func grow_trees() -> void:
 	var floors: PackedInt32Array = world.graph.surface["floor"]
@@ -249,12 +269,14 @@ func grow_trees() -> void:
 		var tree := JungleTree.new()
 		tree.size = entry["size"]
 		tree.mirror = entry["mirror"]
-		tree.vine_ground = float(floors[column + JungleTree.layout(tree.size, tree.mirror)["vine"]] - floors[column]) * World.TILE
+		tree.vine_ground = float(floors[column + JungleTree.layout(tree.size,
+			tree.mirror)["vine"]] - floors[column]) * World.TILE
 		tree.position = Vector2((column + 0.5) * World.TILE, floors[column] * float(World.TILE) + 2.0)
 		var lowest := floors[column]
 		for c in range(column - JungleTree.FOOTPRINT, column + JungleTree.FOOTPRINT + 1):
 			lowest = maxi(lowest, floors[c])
-		tree.drop = float(lowest - floors[column]) * World.TILE  # where the ground falls away under its roots, they go on down to it
+		# where the ground falls away under its roots, they go on down to it
+		tree.drop = float(lowest - floors[column]) * World.TILE
 		world.add_child(tree)
 
 
@@ -269,14 +291,16 @@ func raise_the_gale() -> void:
 	var width := world.graph.size.x * float(World.TILE)
 	for k in world.graph.size.x / 45:
 		var cloud := SnowCloud.new()
-		cloud.position = Vector2(rng.randf_range(0.0, width), (SurfaceGen.BASE_ROW - rng.randf_range(10.0, 56.0)) * float(World.TILE))
+		cloud.position = Vector2(rng.randf_range(0.0, width),
+			(SurfaceGen.BASE_ROW - rng.randf_range(10.0, 56.0)) * float(World.TILE))
 		cloud.drift = rng.randf_range(18.0, 46.0)
 		cloud.left = -300.0
 		cloud.right = width + 300.0
 		world.add_child(cloud)
 
 
-## The ocean: the sea over the whole world (a deep Pond), driftwood floating on it, kelp and wrecks on its floor.
+## The ocean: the sea over the whole world (a deep Pond), driftwood floating on it, kelp and wrecks
+## on its floor.
 func lay_sea() -> void:
 	var tile := float(World.TILE)
 	var floors: PackedInt32Array = world.graph.surface["floor"]
@@ -301,8 +325,10 @@ func lay_sea() -> void:
 		wreck.clip = world.terrain().air_loops
 		wreck.position = Vector2((at_column + 0.5) * tile, floors[at_column] * tile)
 		world.add_child(wreck)
-	var starts: Array = world.graph.surface["starts"].duplicate()  # where nothing else floats: the starting places, and the rafts
-	for spawn in world.spawn_tiles:  # each wizard starts on a raft of driftwood over its place, out at sea
+	# where nothing else floats: the starting places, and the rafts
+	var starts: Array = world.graph.surface["starts"].duplicate()
+	# each wizard starts on a raft of driftwood over its place, out at sea
+	for spawn in world.spawn_tiles:
 		if spawn.y + 1 <= int(sea_plan["row"]):
 			continue  # (a place on an island stands on the island)
 		var raft := Driftwood.new()
@@ -312,7 +338,8 @@ func lay_sea() -> void:
 		world.add_child(raft)
 		starts.append(spawn.x)
 	var column := SurfaceGen.MARGIN + 20
-	while column < floors.size() - SurfaceGen.MARGIN - 20:  # driftwood on the waterline over the deep, kelp on the floor below it
+	# driftwood on the waterline over the deep, kelp on the floor below it
+	while column < floors.size() - SurfaceGen.MARGIN - 20:
 		var step := rng.randi_range(9, 16)
 		if floors[column] >= int(sea_plan["row"]) + SurfaceGen.SEA_DEPTH_LEAST - 4:
 			var clear := true
@@ -349,7 +376,8 @@ func raise_clouds() -> void:
 		cloud.kind = rng.randi_range(0, 2)
 		cloud.seed_value = world.seed_value * 13 + k
 		cloud.span = span
-		cloud.home = Vector2(rng.randf_range(span.position.x, span.end.x), rng.randf_range(span.position.y, span.end.y))
+		cloud.home = Vector2(rng.randf_range(span.position.x, span.end.x),
+			rng.randf_range(span.position.y, span.end.y))
 		cloud.rise = rng.randf_range(25.0, 45.0) if cloud.storm else rng.randf_range(25.0, 70.0)
 		cloud.side = rng.randf_range(-12.0, 12.0)
 		cloud.period = rng.randf_range(5.0, 8.0)
@@ -366,7 +394,8 @@ func tree_size(column: int) -> int:
 	return 2
 
 
-## The graveyard is seen in gray: a layer over the world, under the interface, that takes the color out of it.
+## The graveyard is seen in gray: a layer over the world, under the interface, that takes the color
+## out of it.
 func wash_out_the_color() -> void:
 	if SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]) != "graveyard":
 		return
@@ -374,7 +403,8 @@ func wash_out_the_color() -> void:
 	world.add_child(Grade.gray_wash())
 
 
-## Thorns over a stretch of a passage's floor, grown in thickets a few tiles long, so fire burns one thicket at a time and a way
+## Thorns over a stretch of a passage's floor, grown in thickets a few tiles long, so fire burns one
+## thicket at a time and a way
 ## can be burnt through them. They are the thorns of the Bramble spell.
 func grow_thorns(entry: Dictionary) -> void:
 	entry["nodes"] = []
@@ -400,7 +430,7 @@ func grow_thorns(entry: Dictionary) -> void:
 ## Banks of gas along a passage, each from the floor to the roof.
 func spread_gas(entry: Dictionary) -> void:
 	entry["nodes"] = []
-	entry["per"] = WorldBuilder.GAS_BANK
+	entry["per"] = GateBuilder.GAS_BANK
 	for bank: Dictionary in entry["banks"]:
 		var gas := GasBank.new()
 		gas.column = bank["x"]

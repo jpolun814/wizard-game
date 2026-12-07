@@ -1,15 +1,20 @@
 class_name Flames
 extends RefCounted
 
-## Fire that spreads over something: a burning plant, a patch of burning ground, a lake of lava. The flames are the same pixel flame as
-## everywhere else, but they are scattered the way a real fire is: no two the same size, none the same height, none leaning the same way,
-## taller toward the middle and ragged at the edges, in front of and behind one another, with a glow under them and embers rising.
+## Fire that spreads over something: a burning plant, a patch of burning ground, a lake of lava. The
+## flames are the same pixel flame as
+## everywhere else, but they are scattered the way a real fire is: no two the same size, none the
+## same height, none leaning the same way,
+## taller toward the middle and ragged at the edges, in front of and behind one another, with a glow
+## under them and embers rising.
 
 const STAND := 62.0  # the height of a flame of the usual size
 
 
-## Lays a fire over an area (a box in world space) as a child of `host`, and returns it, so that it can be faded or freed with the host.
-## `reach` is how tall the tallest flames stand above the area's bottom edge (they may stand taller than the area); `crowd` is how thickly
+## Lays a fire over an area (a box in world space) as a child of `host`, and returns it, so that it
+## can be faded or freed with the host.
+## `reach` is how tall the tallest flames stand above the area's bottom edge (they may stand taller
+## than the area); `crowd` is how thickly
 ## they grow: 1 is the usual. The same seed is the same fire.
 static func lay(host: Node2D, area: Rect2, seed_value: int, reach := 0.0, crowd := 1.0) -> Node2D:
 	var fire := Node2D.new()
@@ -27,16 +32,20 @@ static func lay(host: Node2D, area: Rect2, seed_value: int, reach := 0.0, crowd 
 		spots.append(Vector2(area.position.x + area.size.x * u, area.end.y - rise * area.size.y * 0.85))
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	for spot in spots:
-		var middle := 1.0 - absf((spot.x - area.get_center().x) / maxf(area.size.x * 0.5, 1.0))  # 1 in the middle, 0 at the ends
-		var height := clampf((0.55 + 0.6 * middle) * rng.randf_range(0.7, 1.2) * (tall / stand * 0.6 + 0.45), 0.55, 2.0)
+		# 1 in the middle, 0 at the ends
+		var middle := 1.0 - absf((spot.x - area.get_center().x) / maxf(area.size.x * 0.5, 1.0))
+		var height := clampf((0.55 + 0.6 * middle) * rng.randf_range(0.7,
+			1.2) * (tall / stand * 0.6 + 0.45), 0.55, 2.0)
 		var fps := rng.randf_range(10.0, 19.0)
-		var picture := PixelFx.fire_name(stand * height, rng.randf() < 0.5)  # drawn at the height it is shown
+		# drawn at the height it is shown
+		var picture := PixelFx.fire_name(stand * height, rng.randf() < 0.5)
 		var flame := PixelFx.sprite(picture, fps, true)
 		flame.offset = Vector2(0, -PixelArt.FX[picture]["size"].y * 0.5)
 		flame.rotation = rng.randf_range(-0.22, 0.22)  # a flame leans
 		flame.flip_h = rng.randf() < 0.5
 		flame.frame = rng.randi() % 8
-		flame.modulate = Color(1.0, rng.randf_range(0.82, 1.0), rng.randf_range(0.7, 1.0), rng.randf_range(0.9, 1.0))
+		flame.modulate = Color(1.0, rng.randf_range(0.82, 1.0), rng.randf_range(0.7, 1.0),
+			rng.randf_range(0.9, 1.0))
 		flame.position = fire.to_local(spot)
 		flame.z_index = 3 + int(spot.y > area.get_center().y)
 		fire.add_child(flame)
@@ -48,7 +57,8 @@ static func lay(host: Node2D, area: Rect2, seed_value: int, reach := 0.0, crowd 
 	glow.position = fire.to_local(area.get_center())
 	glow.z_index = 2
 	fire.add_child(glow)
-	var embers := Fx.trail(Color(1.0, 0.55, 0.2), clampi(count * 2, 6, 40), 1.0, 22.0, Vector2(0, -50), "spark_01", 5.0)
+	var embers := Fx.trail(Color(1.0, 0.55, 0.2), clampi(count * 2, 6, 40), 1.0, 22.0, Vector2(0, -50),
+		"spark_01", 5.0)
 	PixelFx.wear_ember(embers)
 	embers.direction = Vector2.UP
 	embers.spread = 35.0

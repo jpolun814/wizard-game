@@ -1,10 +1,13 @@
 class_name MenuMark
 extends Control
 
-## The ink that marks the inscription the pointer or the keyboard is on: a small gilded diamond before the words and a rule of pixels
-## under them, laid down in whole pixels of the book, so it looks written in the book and not placed over it.
+## The ink that marks the inscription the pointer or the keyboard is on: a small gilded diamond
+## before the words and a rule of pixels
+## under them, laid down in whole pixels of the book, so it looks written in the book and not placed
+## over it.
 
-var target := Rect2()  # the inscription's box, in the menu's own coordinates; empty when nothing is marked
+# the inscription's box, in the menu's own coordinates; empty when nothing is marked
+var target := Rect2()
 var cell := 4  # one pixel of the book, on screen
 var _clock := 0.0
 

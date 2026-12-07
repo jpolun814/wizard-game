@@ -1,31 +1,46 @@
 class_name InputRecord
 extends RefCounted
 
-## Everything one wizard is asked to do in one physics tick, whoever asks. A person's keys and mouse make one of these each tick (`PersonInput`); a brain fills the
-## same one (`WizardBrain.think`); a server will receive them from the people at the other end. The wizard's body (`Pad`, the `Caster`, the chant box, the punch, the
-## reading of a page) reads only this and never the keys, so one wizard plays the same from either hand, and a run of records played back plays the same match.
-## Held things (`walk`, `climb`...) stay as they are until they are changed; edges (`jump`, `punch`, `read`, `enter`...) are true for the one tick they were pressed.
+## Everything one wizard is asked to do in one physics tick, whoever asks. A person's keys and mouse
+## make one of these each tick (`PersonInput`); a brain fills the
+## same one (`WizardBrain.think`); a server will receive them from the people at the other end. The
+## wizard's body (`Pad`, the `Caster`, the chant box, the punch, the
+## reading of a page) reads only this and never the keys, so one wizard plays the same from either
+## hand, and a run of records played back plays the same match.
+## Held things (`walk`, `climb`...) stay as they are until they are changed; edges (`jump`, `punch`,
+## `read`, `enter`...) are true for the one tick they were pressed.
 
 const BACKSPACE := "\b"  # in `typed`: the Backspace key, among the letters
 
 var tick := 0                       # the physics frame this record is for
-var walk := 0.0                     # -1 to 1: how much of the wizard's walking pace it is asked for, left (negative) or right
+# -1 to 1: how much of the wizard's walking pace it is asked for, left (negative) or right
+var walk := 0.0
 var fly := 0.0                      # -1 to 1 in a world of flight: -1 is up, 1 is down
 var jump := false                   # the jump key went down this tick (an edge)
-var jump_strength := 1.0            # how much of a full jump is wanted: a person's is all of it, a brain may hop
-var jump_released := false          # the jump key came up this tick (an edge): a jump let go of early is a short one
+# how much of a full jump is wanted: a person's is all of it, a brain may hop
+var jump_strength := 1.0
+# the jump key came up this tick (an edge): a jump let go of early is a short one
+var jump_released := false
 var down := false                   # S is held (it takes a vine down)
 var drop := false                   # S is held on the ground, to go down through a wooden platform
 var dive := false                   # S is held in deep water
 var climb := false                  # W is held: take hold of a vine and go up it
 var let_go := false                 # hop off the vine
 var punch := false                  # the punch key went down this tick (an edge)
-var read := false                   # Tab went down this tick (an edge): read the page under the wizard
-var buttons := 0                    # the mouse buttons held at the end of the tick, as SpellData bits (left, right, middle); the wild shapes' claw, slam and smash are these too
-var cursor := PackedVector2Array()  # every cursor position since the last tick at which a button was down, in the world, in the order they were sampled (the last of a stroke is in the tick its buttons are let go)
-var typed := ""                     # the keys typed into the chant box this tick, in order (BACKSPACE among them)
-var enter := false                  # Enter went down this tick (an edge): opens the chant box, or says what is in it
-var escape := false                 # Esc went down this tick (an edge): shuts the chant box and its words are lost
+# Tab went down this tick (an edge): read the page under the wizard
+var read := false
+# the mouse buttons held at the end of the tick, as SpellData bits (left, right, middle); the wild
+# shapes' claw, slam and smash are these too
+var buttons := 0
+# every cursor position since the last tick at which a button was down, in the world, in the order
+# they were sampled (the last of a stroke is in the tick its buttons are let go)
+var cursor := PackedVector2Array()
+# the keys typed into the chant box this tick, in order (BACKSPACE among them)
+var typed := ""
+# Enter went down this tick (an edge): opens the chant box, or says what is in it
+var enter := false
+# Esc went down this tick (an edge): shuts the chant box and its words are lost
+var escape := false
 var watch_next := false             # a wizard that has fallen asks to watch the next one (an edge)
 var decoy := 0.0                    # -1 to 1: the way a shadow cast by this wizard is walked
 
@@ -56,7 +71,8 @@ func duplicate() -> InputRecord:
 	return copy
 
 
-## What a tick has used up: the edges, the clicks, what was typed and what was drawn are gone, the held keys stay (a hand that goes on holding what it held asks for it again).
+## What a tick has used up: the edges, the clicks, what was typed and what was drawn are gone, the
+## held keys stay (a hand that goes on holding what it held asks for it again).
 func clear_edges() -> void:
 	jump = false
 	jump_released = false
@@ -74,8 +90,10 @@ func clear_edges() -> void:
 
 ## The record as plain data, for a log or a message (and `from_data` is the way back).
 func to_data() -> Dictionary:
-	return {"tick": tick, "walk": walk, "fly": fly, "jump": jump, "jump_strength": jump_strength, "jump_released": jump_released, "down": down, "drop": drop,
-		"dive": dive, "climb": climb, "let_go": let_go, "punch": punch, "read": read, "buttons": buttons, "cursor": cursor, "typed": typed, "enter": enter,
+	return {"tick": tick, "walk": walk, "fly": fly, "jump": jump, "jump_strength": jump_strength,
+		"jump_released": jump_released, "down": down, "drop": drop,
+		"dive": dive, "climb": climb, "let_go": let_go, "punch": punch, "read": read, "buttons": buttons,
+			"cursor": cursor, "typed": typed, "enter": enter,
 		"escape": escape, "watch_next": watch_next, "decoy": decoy}
 
 
@@ -114,6 +132,8 @@ func describe() -> String:
 	var words := PackedStringArray()
 	for key: String in to_data():
 		var value: Variant = to_data()[key]
-		if key != "tick" and key != "jump_strength" and value != type_convert(0, typeof(value)) and not (value is PackedVector2Array and value.is_empty()) and not (value is String and value == ""):
+		if key != "tick" and key != "jump_strength" and value != type_convert(0,
+			typeof(value)) and not (value is PackedVector2Array
+			and value.is_empty()) and not (value is String and value == ""):
 			words.append("%s=%s" % [key, value])
 	return "tick %d: %s" % [tick, " ".join(words) if not words.is_empty() else "nothing"]

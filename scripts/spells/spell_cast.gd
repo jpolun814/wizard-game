@@ -1,7 +1,8 @@
 class_name SpellCast
 extends RefCounted
 
-## One cast, as it reaches the world: which spell, where it was drawn, which way it points, what the stroke measured and who cast it. Every spell's recipe
+## One cast, as it reaches the world: which spell, where it was drawn, which way it points, what the
+## stroke measured and who cast it. Every spell's recipe
 ## (see SpellSpawner) is given one of these.
 
 var arena: Arena
@@ -13,7 +14,8 @@ var info: Dictionary
 var caster: Wizard
 
 
-func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector2, angle: float, measured: Dictionary, by: Wizard) -> void:
+func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector2, angle: float,
+	measured: Dictionary, by: Wizard) -> void:
 	arena = in_arena
 	spell = spell_name
 	targeting = how_aimed

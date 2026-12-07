@@ -1,8 +1,10 @@
 class_name Punch
 extends RefCounted
 
-## A punch (the P key): a blow with the bare fist, the weapon put away, for no stamina. It is weak on purpose: it does a little harm when nothing else can be done, and
-## it is held back by a cooldown of its own. It is not a spell, so it does not use the safety that follows a hit (a punch starts none, and one is not stopped
+## A punch (the P key): a blow with the bare fist, the weapon put away, for no stamina. It is weak
+## on purpose: it does a little harm when nothing else can be done, and
+## it is held back by a cooldown of its own. It is not a spell, so it does not use the safety that
+## follows a hit (a punch starts none, and one is not stopped
 ## by it), which is how a punch and a spell can both land together. Reached as `wizard.punch`.
 
 const DAMAGE := 1
@@ -20,7 +22,8 @@ func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
 
 
-## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is) swings, and a swing lands a moment after it begins.
+## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is)
+## swings, and a swing lands a moment after it begins.
 func tick(delta: float) -> void:
 	_cool -= delta
 	if _land_in >= 0.0:
@@ -38,11 +41,12 @@ func rested() -> bool:
 
 ## A swing, which is asked for on the pad (a person's P, a brain within reach of a rival).
 func swing() -> bool:
-	if wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen() or wizard.bear.on or wizard.golem.on or wizard.casting or _cool > 0.0:
+	if (wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen() or wizard.bear.on
+			or wizard.golem.on or wizard.casting or _cool > 0.0):
 		return false
 	_cool = COOLDOWN
 	_land_in = DELAY
-	wizard.show_punch()
+	WizardShow.show_punch(wizard)
 	Sfx.cue("punch", "swing", wizard.global_position, -8.0)
 	return true
 
@@ -61,7 +65,8 @@ func _land() -> void:
 			continue
 		MatchStats.of(wizard).strike(wizard)
 		if body.is_in_group("wizards"):
-			body.take_damage(DAMAGE, false, false, null, wizard)  # (false: no safety follows it, and none stops it)
+			# (false: no safety follows it, and none stops it)
+			body.take_damage(DAMAGE, false, false, null, wizard)
 		else:
 			body.take_damage(DAMAGE, "", false, wizard)
 		MatchStats.of(wizard).strike(null)

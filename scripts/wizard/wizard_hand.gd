@@ -1,0 +1,123 @@
+class_name WizardHand
+extends RefCounted
+
+## What a wizard's hand does each physics tick: which record of keys or mouse it reads (a tape, a
+## brain's, or a person's), the stroke it draws, the chant box and the spell caster that reads its
+## strokes. Each function takes the wizard it is about (`w`) first. These were Wizard's own methods.
+
+
+## A brain's wizard casts from strokes of its own, never from the mouse: the arena reads them as it
+## does yours.
+static func make_caster(w: Wizard) -> void:
+	w.caster = Caster.new()
+	w.add_child(w.caster)
+	w.caster.set_process(false)
+	w.caster.ground_check = Callable(w.get_parent(), "_is_ground_at")
+	w.caster.cast_resolved.connect(w.get_parent().casting.by.bind(w))
+	# a stroke that means nothing costs what it costs a person
+	w.caster.misfired.connect(w.get_parent().casting.misfire_by.bind(w))
+
+
+## The caster that reads a stroke into a spell: a brain's wizard has one always, and a person's is
+## made when something other than their own hand
+## has to cast for them (Fight or Flight).
+static func ensure_caster(w: Wizard) -> Caster:
+	if w.caster == null:
+		make_caster(w)
+	return w.caster
+
+
+## The record of this tick, from wherever this wizard's hand is: a tape being played back (until it
+## runs out), a brain's (which it fills in as it thinks, after this),
+## or a person's keys.
+## Everything the body does with its controls this tick it reads from `pad`, which holds it.
+## True when the tick's record came off a tape, so that nothing more is thought or read for it.
+static func take_input(w: Wizard) -> bool:
+	w.input_tick += 1
+	if w.tape_at < w.tape_in.size():
+		w.pad.take(w.tape_in[w.tape_at].duplicate())
+		w.pad.record.tick = w.input_tick
+		w.tape_at += 1
+		return true
+	if w.brain != null:
+		# (a brain fills in the record it has, as it thinks; what is asked of it between ticks stays for
+		# this one)
+		w.pad.record.tick = w.input_tick
+	else:
+		w.pad.take(w.keys.record(w.input_tick))
+	return false
+
+
+## The hand on the mouse: this tick's buttons and cursor are read as a stroke, by the caster that
+## reads this wizard's strokes (its own, or the arena's for the person
+## whose screen it is). The same for a person's mouse, a brain's hand and a record played back.
+static func read_hand(w: Wizard) -> void:
+	var hand := hand_of(w)
+	if hand == null:
+		return
+	hand.anchor = w.center()
+	hand.read(w.pad.record)
+	w.casting = hand.is_drawing() or w.pen.active()
+	if hand.is_drawing():
+		w.cast_color = hand.drawing_color()
+
+
+## The caster that reads this wizard's strokes: its own, or the arena's for the person whose screen
+## it is. Nothing when it has not drawn yet.
+static func hand_of(w: Wizard) -> Caster:
+	if w.caster != null:
+		return w.caster
+	var arena := w.get_parent() as Arena
+	if arena != null and arena.player == w:
+		return arena.caster
+	return null
+
+
+## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena
+## says who gets a page: see `Arena.read_page`).
+static func read_underfoot(w: Wizard) -> void:
+	var lying := PagePickup.under(w.get_tree(), w)
+	if lying != null and lying.gives(w.ledger):
+		w.get_parent().read_page(lying, w)
+
+
+## The record of this tick as the body took it, kept when a check asks for it.
+static func keep_input(w: Wizard) -> void:
+	if w.tape_on:
+		w.tape_out.append(w.pad.record.duplicate())
+
+
+## The typed keys of the tick go into the chant box, and what is said is said. With the box open
+## every key is a letter: the body stands, does not jump and draws nothing,
+## as a person's would; the words show over the head for others to read.
+static func use_chant_box(w: Wizard) -> void:
+	w.chant_box.apply(w.pad.record)
+	w.shown_words = w.chant_box.text if w.chant_box.open else ""
+	if w.chant_box.open:
+		var held := w.pad.record
+		held.walk = 0.0
+		held.fly = 0.0
+		held.climb = false
+		held.jump = false
+		held.drop = false
+		held.punch = false
+		held.read = false
+		held.buttons = 0
+		held.cursor = PackedVector2Array()
+
+
+## The brain's turn: a spell it is drawing goes off when the stroke is done (every frame), and then
+## it decides what to do next (every few).
+static func think(w: Wizard, delta: float) -> void:
+	if w.fainted or w.is_frozen():
+		return
+	w.pen.tick(delta)
+	# a stroke let go of this tick is read and cast before the brain thinks again, so that it decides
+	# what to do next knowing where the cast left it
+	read_hand(w)
+	w.hand_read = true
+	PerfTimer.begin(&"brains")
+	w.brain.think(delta)
+	PerfTimer.end(&"brains")
+	if w.brain.holds_still():
+		w.pad.walk = 0.0  # it stops to draw

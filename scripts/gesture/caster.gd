@@ -4,41 +4,56 @@ extends Node2D
 ## Casting input: hold a school mouse button, draw, release to resolve.
 ## Gesture origin is the cursor position when the button goes down.
 ## Emits cast_resolved for world effects, and misfired when a stroke does not match a spell.
-## It reads one `InputRecord` a tick (`read`): the mouse buttons held and every cursor position since the last tick, in the world. A person's mouse and a brain's hand
-## make the same record, so a stroke is read the same from either, and a server can read one that came over a wire. The stroke last made ready for the recognizer is
-## this caster's own (`reader`), so that two casters reading two strokes in one frame do not read each other's.
+## It reads one `InputRecord` a tick (`read`): the mouse buttons held and every cursor position
+## since the last tick, in the world. A person's mouse and a brain's hand
+## make the same record, so a stroke is read the same from either, and a server can read one that
+## came over a wire. The stroke last made ready for the recognizer is
+## this caster's own (`reader`), so that two casters reading two strokes in one frame do not read
+## each other's.
 
-signal cast_resolved(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary)
+signal cast_resolved(spell: String, targeting: String, origin: Vector2, aim: float,
+	info: Dictionary)
 signal misfired
-signal stroke_read(mask: int, points: PackedVector2Array, gesture: String, score: float)  # every stroke as drawn and what it was taken for: for the match log
+# every stroke as drawn and what it was taken for: for the match log
+signal stroke_read(mask: int, points: PackedVector2Array, gesture: String, score: float)
 
 const TOLERANCE := 0.20                # the least $Q score that counts as a cast
-@export var tolerance := TOLERANCE
 const PUSH_RADIUS := 75.0  # a Push is one size, wherever its line points (owner, 2026-11-29)
 const MIN_STROKE_LENGTH := 20.0  # shorter strokes are ignored as clicks
-@export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
 const MIN_POINT_SPACING := 2.0
 const MIN_POINTS := 6  # a trail shorter than this is no stroke to be read
 
-## Where the caster's character is, so a flick drawn toward it can be told from one drawn away.
-var _dice: RandomNumberGenerator  # how the hand shakes
-var _strokes := 0
+@export var tolerance := TOLERANCE
+@export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
 var anchor := Vector2.ZERO
 var hide_trail := false  # set while the player is blinded
 var ground_check := Callable()  # set by the arena: true when a point is on solid ground
-var blocked_rects: Array[Rect2] = []  # screen areas (HUD modules) where a press doesn't start a cast
+# screen areas (HUD modules) where a press doesn't start a cast
+var blocked_rects: Array[Rect2] = []
 var enabled := true  # whether a stroke is read at all (not while a typing box or the book is open)
-var _wait_for_release := false  # a stroke was put out with the buttons down: nothing new begins until they are let go
-
 var reader := StrokeReader.new()  # what a stroke was, once it is drawn
+# how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
+# Hemorrhage)
+var tremor := 0.0
+## Where the caster's character is, so a flick drawn toward it can be told from one drawn away.
+var _dice: RandomNumberGenerator  # how the hand shakes
+var _strokes := 0
+# a stroke was put out with the buttons down: nothing new begins until they are let go
+var _wait_for_release := false
+
 var _bindings: Dictionary
 var _stroke := PackedVector2Array()  # world-space points for drawing
 var _origin := Vector2.ZERO
 var _active_mask := 0  # every button held at any point during this stroke, as SpellData bits
 var _stroke_color := Color.WHITE
 var _emitter: CPUParticles2D
-var tremor := 0.0  # how far a shaking hand wanders from the line it means to draw, in pixels (a drained wizard's: see Hemorrhage)
 var _ended_ms := 0  # when the last stroke was released, so it can fade
+
+
+# the last stroke glimpsed, and what it was taken for: a watcher makes up its mind about a stroke
+# once, as reading costs time
+var _glimpsed_key := []
+var _glimpsed := {}
 
 
 func _ready() -> void:
@@ -53,8 +68,10 @@ func _ready() -> void:
 	add_child(_emitter)
 
 
-## What a tick says of the hand: the buttons held at its end and the cursor's way while one was down. A stroke begins at the first position with a button down, grows with
-## each position while one is held, and is read in the tick they are all let go (the positions of that tick are the last of it).
+## What a tick says of the hand: the buttons held at its end and the cursor's way while one was
+## down. A stroke begins at the first position with a button down, grows with
+## each position while one is held, and is read in the tick they are all let go (the positions of
+## that tick are the last of it).
 func read(record: InputRecord) -> void:
 	if not enabled:
 		return
@@ -73,7 +90,8 @@ func read(record: InputRecord) -> void:
 	for point in samples:
 		_extend(point)
 	if held != 0:
-		_active_mask |= held  # buttons pressed later in the stroke add to the school, so Left then Middle is Left + Middle
+		# buttons pressed later in the stroke add to the school, so Left then Middle is Left + Middle
+		_active_mask |= held
 	else:
 		_end()
 
@@ -116,7 +134,8 @@ func _school_color(mask: int) -> Color:
 	return Color.WHITE
 
 
-## True when the pointer is over a HUD module, so clicking it doesn't start a cast. (A thing of the person's own screen: it is what the person's machine asks before it
+## True when the pointer is over a HUD module, so clicking it doesn't start a cast. (A thing of the
+## person's own screen: it is what the person's machine asks before it
 ## says a button is down.)
 func pointer_blocked() -> bool:
 	var pointer := get_viewport().get_mouse_position()
@@ -134,9 +153,11 @@ func set_casting_enabled(on: bool) -> void:
 	set_process(on)
 
 
-## Wipes the trail from the screen. A caster that stops processing never redraws, so a trail it was showing (being drawn, or fading) would stay frozen there.
+## Wipes the trail from the screen. A caster that stops processing never redraws, so a trail it was
+## showing (being drawn, or fading) would stay frozen there.
 func clear_stroke() -> void:
-	_wait_for_release = _active_mask != 0  # (a stroke put out while the buttons are down is not begun again by the same press)
+	# (a stroke put out while the buttons are down is not begun again by the same press)
+	_wait_for_release = _active_mask != 0
 	_active_mask = 0
 	_stroke = PackedVector2Array()
 	queue_redraw()
@@ -154,7 +175,8 @@ func _extend(at: Vector2) -> void:
 	var p := at
 	if tremor > 0.0:
 		if _dice == null:
-			_dice = Dice.at(self).of(["hand", _strokes])  # how this hand shakes on this stroke: the match's own dice
+			# how this hand shakes on this stroke: the match's own dice
+			_dice = Dice.at(self).of(["hand", _strokes])
 		p += Vector2(_dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0)) * tremor
 	if p.distance_to(_stroke[_stroke.size() - 1]) >= MIN_POINT_SPACING:
 		_stroke.append(p)
@@ -170,7 +192,9 @@ func _end() -> void:
 		relative.append(p - _origin)
 
 	if StrokeMeasure.length(relative) < MIN_STROKE_LENGTH:
-		return  # too short to be a spell: silent, since the stroke itself shows it was not one (a click on a flare snuffs it)
+		# too short to be a spell: silent, since the stroke itself shows it was not one (a click on a
+		# flare snuffs it)
+		return
 
 	var options: Dictionary = _bindings.get(mask, {})
 	reader.wall_tolerance_deg = wall_tolerance_deg
@@ -180,12 +204,10 @@ func _end() -> void:
 	_resolve(relative, options, reading)
 
 
-var _glimpsed_key := []  # the last stroke glimpsed, and what it was taken for: a watcher makes up its mind about a stroke once, as reading costs time
-var _glimpsed := {}
-
-
-## What a stroke seen on the screen would be taken for, without casting anything: {"spell", "targeting", "rect" (the box it fills, in the world), "from", "to"}, or nothing
-## when it is not a shape the buttons have a spell for. This is how a person watching a rival draw reads the trail, from as much of it as is drawn.
+## What a stroke seen on the screen would be taken for, without casting anything: {"spell",
+## "targeting", "rect" (the box it fills, in the world), "from", "to"}, or nothing
+## when it is not a shape the buttons have a spell for. This is how a person watching a rival draw
+## reads the trail, from as much of it as is drawn.
 func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
 	if world_points.size() < MIN_POINTS:
 		return {}
@@ -202,7 +224,8 @@ func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
 	return _glimpsed.duplicate()
 
 
-func _glimpse(mask: int, world_points: PackedVector2Array, relative: PackedVector2Array) -> Dictionary:
+func _glimpse(mask: int, world_points: PackedVector2Array,
+	relative: PackedVector2Array) -> Dictionary:
 	var options: Dictionary = _bindings.get(mask, {})
 	reader.wall_tolerance_deg = wall_tolerance_deg
 	var reading := reader.read(relative, world_points[0], options)
@@ -210,15 +233,19 @@ func _glimpse(mask: int, world_points: PackedVector2Array, relative: PackedVecto
 	if entry == null or reading.score < tolerance:
 		return {}
 	var box := GestureTemplates.bounds(relative)
-	return {"spell": entry.spell, "targeting": entry.targeting, "rect": Rect2(world_points[0] + box.position, box.size), "from": world_points[0], "to": world_points[world_points.size() - 1]}
+	return {"spell": entry.spell, "targeting": entry.targeting,
+		"rect": Rect2(world_points[0] + box.position, box.size), "from": world_points[0],
+		"to": world_points[world_points.size() - 1]}
 
 
-## A stroke read: a spell is cast from it, when the shape is close enough and the buttons have a spell for it, and a misfire is reported when not.
+## A stroke read: a spell is cast from it, when the shape is close enough and the buttons have a
+## spell for it, and a misfire is reported when not.
 func _resolve(relative: PackedVector2Array, options: Dictionary, reading: StrokeReading) -> void:
 	var gesture := reading.gesture
 	var info := reading.info
 	var entry = options.get(gesture)
-	# A cast that works shows its name where it was drawn (the arena does that), so only failures are reported here.
+	# A cast that works shows its name where it was drawn (the arena does that), so only failures are
+	# reported here.
 	if reading.score < tolerance or entry == null:
 		misfired.emit()
 		return
@@ -243,12 +270,14 @@ func _resolve(relative: PackedVector2Array, options: Dictionary, reading: Stroke
 	if info.has("aim"):
 		aim = info["aim"]
 	if entry.targeting == "pointed":  # a bolt goes the way the arrow points
-		var farthest := relative[0]  # a whip goes the way the wave was drawn, at whatever angle, not only left or right
+		# a whip goes the way the wave was drawn, at whatever angle, not only left or right
+		var farthest := relative[0]
 		for p in relative:
 			if p.distance_squared_to(relative[0]) > farthest.distance_squared_to(relative[0]):
 				farthest = p
 		aim = (farthest - relative[0]).angle()
-	# The box the stroke was drawn in, wherever it was drawn: a shape fills it (the circle round a target is the box its ice fills), and a boulder hangs from its top.
+	# The box the stroke was drawn in, wherever it was drawn: a shape fills it (the circle round a
+	# target is the box its ice fills), and a boulder hangs from its top.
 	var box := GestureTemplates.bounds(relative)
 	info["rect"] = Rect2(_origin + box.position, box.size)
 	info["start"] = _origin
@@ -289,31 +318,39 @@ func _draw() -> void:
 		draw_polyline(_stroke, Color(c.r, c.g, c.b, 0.4 * a), 3.0)
 		draw_polyline(_stroke, Color(c.r, c.g, c.b, a).lerp(Color.WHITE, 0.5), 2.0)
 	if _active_mask != 0 and not _stroke.is_empty():
-		draw_set_transform(_stroke[_stroke.size() - 1])  # the orb sits on the pen (it was drawn at the world's own origin, a circle hanging in the air)
+		# the orb sits on the pen (it was drawn at the world's own origin, a circle hanging in the air)
+		draw_set_transform(_stroke[_stroke.size() - 1])
 		Fx.draw_orb(self, 4.0, _stroke_color, Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 
 
-## Whether a stroke of this shape, drawn with this spell's buttons, would be read as that spell: nothing is cast.
+## Whether a stroke of this shape, drawn with this spell's buttons, would be read as that spell:
+## nothing is cast.
 func reads_as(spell_name: String, buttons: int, relative: PackedVector2Array) -> bool:
 	return reads(reader, _bindings.get(buttons, {}), relative, spell_name, tolerance)
 
 
-## The same of a stroke read with these options, for what has no caster (the table of readings made ahead of time, `DragReads`).
-static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array, spell_name: String, least: float) -> bool:
+## The same of a stroke read with these options, for what has no caster (the table of readings made
+## ahead of time, `DragReads`).
+static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array,
+	spell_name: String, least: float) -> bool:
 	var reading := by.read(relative, Vector2.ZERO, options)
 	var entry = options.get(reading.gesture)
 	return entry != null and reading.score >= least and entry.spell == spell_name
 
 
-## Casts a stroke that was not drawn with the mouse (a spell's own, for a check or for Fight or Flight), read as a drawn one is, from its first position to its last.
-## It does not go through `read`: the points are taken as they are given, with none dropped for lying close together.
+## Casts a stroke that was not drawn with the mouse (a spell's own, for a check or for Fight or
+## Flight), read as a drawn one is, from its first position to its last.
+## It does not go through `read`: the points are taken as they are given, with none dropped for
+## lying close together.
 func cast_stroke(mask: int, points: PackedVector2Array) -> void:
 	_stroke = points
 	_origin = points[0]
 	_active_mask = mask
 	_end()
-	if not is_processing():  # (a caster that is not running, one made for Fight or Flight, never redraws: the stroke it was given would hang there, frozen, in perfect lines)
+	# (a caster that is not running, one made for Fight or Flight, never redraws: the stroke it was
+	# given would hang there, frozen, in perfect lines)
+	if not is_processing():
 		var fade := create_tween()
 		fade.tween_method(func(_k: float) -> void: queue_redraw(), 0.0, 1.0, 0.5)
 		fade.tween_callback(clear_stroke)

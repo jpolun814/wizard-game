@@ -1,12 +1,16 @@
 class_name CaveLife
 extends Node2D
 
-## What lives in the great cavern of the underground world: crystals growing out of the ground that glow and light the dark round them,
-## water dripping from the roof, stalactites that shake loose and fall on whoever walks under them (and grow back), and now and then a
-## cave-in, where the roof rumbles and sheds a heap of rock over a stretch of the floor. Where the roof is comes from the same rule the
+## What lives in the great cavern of the underground world: crystals growing out of the ground that
+## glow and light the dark round them,
+## water dripping from the roof, stalactites that shake loose and fall on whoever walks under them
+## (and grow back), and now and then a
+## cave-in, where the roof rumbles and sheds a heap of rock over a stretch of the floor. Where the
+## roof is comes from the same rule the
 ## world's builder used (WorldBuilder.ROOF_AIR); the cave-ins follow the world's age.
 
-const CRYSTALS := ["res://art/props/crystal_1.png", "res://art/props/crystal_2.png", "res://art/props/crystal_3.png"]
+const CRYSTALS := ["res://art/props/crystal_1.png", "res://art/props/crystal_2.png",
+	"res://art/props/crystal_3.png"]
 const STALACTITES_EVERY := 11   # columns of the cavern between one stalactite and the next, about
 const SHAKE := 0.9             # seconds a stalactite trembles before it lets go
 const REGROW := 28.0           # seconds before it is back
@@ -25,7 +29,8 @@ var player: Node2D
 var earth: Texture2D  ## the ground's own rock: the spikes are tinted to match it
 var _tint := Color(0.62, 0.58, 0.7)
 
-var _hangers: Array[Dictionary] = []  # {"sprite", "state": "hanging" | "shaking" | "gone", "wait", "home"}
+# {"sprite", "state": "hanging" | "shaking" | "gone", "wait", "home"}
+var _hangers: Array[Dictionary] = []
 var _slot := -1
 var _spot := 0.0
 var _dust := 0.0
@@ -35,7 +40,10 @@ var _rocks_left := 0
 
 ## The y of the roof over a column, in pixels: where the rock's lower face is.
 func roof_y(column: int) -> float:
-	return (floors[clampi(column - first_column, 0, floors.size() - 1)] - WorldBuilder.ROOF_AIR - roundi(5.0 * sin(column / 17.0))) * float(ArenaGen.TILE)
+	return (
+		floors[clampi(column - first_column, 0, floors.size() - 1)]
+		- WorldBuilder.ROOF_AIR - roundi(5.0 * sin(column / 17.0))
+	) * float(ArenaGen.TILE)
 
 
 func _ready() -> void:
@@ -132,7 +140,8 @@ func _watch_stalactites(delta: float) -> void:
 					hanger["wait"] = REGROW
 					sprite.visible = false
 					var rock := FallingRock.new()
-					rock.position = hanger["home"] + Vector2(0.0, 20.0)  # (set before it is added: it looks for the ground below when it arrives)
+					# (set before it is added: it looks for the ground below when it arrives)
+					rock.position = hanger["home"] + Vector2(0.0, 20.0)
 					rock.tint = _tint
 					get_parent().add_child(rock)
 			"gone":
@@ -143,7 +152,8 @@ func _watch_stalactites(delta: float) -> void:
 					sprite.visible = true
 
 
-## The roof gives way over a stretch near the player this machine plays: it rumbles and sheds dust, and then the rocks come down.
+## The roof gives way over a stretch near the player this machine plays: it rumbles and sheds dust,
+## and then the rocks come down.
 func _cave_in(delta: float) -> void:
 	if seconds < CAVE_IN_FIRST or player == null:
 		return
@@ -159,12 +169,15 @@ func _cave_in(delta: float) -> void:
 		_dust -= delta
 		if _dust <= 0.0:
 			_dust = 0.2
-			Fx.smoke(get_parent(), Vector2(_spot + Dice.looks.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD), roof_y(column) + 20.0), Color(0.5, 0.47, 0.45, 0.6), 2, 40.0, -20.0)
+			Fx.smoke(get_parent(),
+				Vector2(_spot + Dice.looks.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD), roof_y(column) + 20.0),
+				Color(0.5, 0.47, 0.45, 0.6), 2, 40.0, -20.0)
 		return
 	if _rocks_left > 0 and into >= CAVE_IN_WARNING + (CAVE_IN_ROCKS - _rocks_left) * 0.16:
 		_rocks_left -= 1
 		var rock := FallingRock.new()
-		rock.position = Vector2(_spot + _fall.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD), roof_y(column) + 24.0)
+		rock.position = Vector2(_spot + _fall.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD),
+			roof_y(column) + 24.0)
 		rock.tint = _tint
 		get_parent().add_child(rock)
 		GameCamera.shake_scene(get_tree(), 0.15)

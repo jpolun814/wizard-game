@@ -51,18 +51,18 @@ func _init(owner: WasWizardBrain, body: Wizard) -> void:
 func look(foe: Wizard, to_player: Vector2, sees: bool) -> Dictionary:
 	var prof := brain.profile
 	var combat := brain.combat
-	var held: bool = foe.is_frozen() or foe.is_rooted() or foe.fainted
-	var held_for := maxf(maxf(foe.frozen_left(), foe.root_time), FAINT_LEFT if foe.fainted else 0.0) if held else 0.0
+	var held: bool = foe.is_frozen() or WizardStatus.is_rooted(foe) or foe.fainted
+	var held_for := maxf(maxf(WizardBody.frozen_left(foe), foe.root_time), FAINT_LEFT if foe.fainted else 0.0) if held else 0.0
 	var lost := 0.0
-	if foe.is_slowed():
+	if WizardStatus.is_slowed(foe):
 		lost = BodyStates.TABLE["slowed"]["move_lost"]
 	var busy: bool = foe.pen.active() or prof.chanting(foe) or foe.daze_time > 0.0 or (prof.recovering(foe) and not WasBrainProfile.off("recover"))
 	return {
 		"foe": foe, "sees": sees, "dist": to_player.length(), "gap": absf(to_player.x), "aim": absf(to_player.normalized().x), "side": signf(to_player.x),
 		"held": held, "held_for": held_for, "still": foe.velocity.length() < 30.0, "pace": maxf(PACE * (1.0 - lost), SLOWEST), "busy": busy, "chanting": prof.chanting(foe),
-		"interrupt": foe.pen.active() or prof.chanting(foe), "grounded": foe.stands(), "closing": signf(foe.velocity.x) == signf(-to_player.x) and absf(foe.velocity.x) > 60.0,
+		"interrupt": foe.pen.active() or prof.chanting(foe), "grounded": WizardNet.stands(foe), "closing": signf(foe.velocity.x) == signf(-to_player.x) and absf(foe.velocity.x) > 60.0,
 		"wet": foe.is_wet(), "oiled": foe.is_oiled(), "burning": foe.is_burning(), "frozen": foe.is_frozen(), "hexed": Hex.multiplier(wizard.get_tree(), foe, wizard) > 1.0,
-		"shield": foe.has_shield() and not WasBrainProfile.off("shield"), "submerged": foe.lungs.submerged() and not WasBrainProfile.off("water"),
+		"shield": WizardStatus.has_shield(foe) and not WasBrainProfile.off("shield"), "submerged": foe.lungs.submerged() and not WasBrainProfile.off("water"),
 		"bear": foe.bear.on and not WasBrainProfile.off("bear"), "stone": foe.golem.on, "alone": false,
 		"roofed": combat.sheltered(), "ceiling": combat.ceiling_over(brain.sight.seen_center(foe)),
 		"lava": combat.lava_beyond(foe) if sees and not WasBrainProfile.off("terrain") else INF,
@@ -73,7 +73,7 @@ func look(foe: Wizard, to_player: Vector2, sees: bool) -> Dictionary:
 
 ## Whether the spell can do anything at all as things stand.
 func possible(spell_name: String, now: Dictionary) -> bool:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes
 	var by: String = does["by"]
 	var foe: Wizard = now["foe"]
@@ -102,7 +102,7 @@ func possible(spell_name: String, now: Dictionary) -> bool:
 		"ground", "world", "roll":
 			return now["grounded"]
 		"body":
-			return now["grounded"] and now["dist"] < float(does["speed"]) * 2.0 and not wizard.shifted() and wizard.stamina > 80.0 and wizard.max_stamina > 80.0
+			return now["grounded"] and now["dist"] < float(does["speed"]) * 2.0 and not WizardShow.shifted(wizard) and wizard.stamina > 80.0 and wizard.max_stamina > 80.0
 		"creature":
 			if float(does["harm"]) >= Wizard.MAX_STAMINA:  # a hunter that kills at a touch: one at a time, and it wants room to set off
 				return now["dist"] > 260.0 and not wizard.get_tree().get_nodes_in_group("snails").any(func(n: Node) -> bool: return n.caster == wizard)
@@ -114,7 +114,7 @@ func possible(spell_name: String, now: Dictionary) -> bool:
 
 ## Seconds from when the stroke is begun, as the rival has to reckon with them, to when it strikes.
 func arrives(spell_name: String, now: Dictionary) -> float:
-	var does: Dictionary = SpellData.SPELLS[spell_name].strikes
+	var does: Dictionary = SpellData.spells[spell_name].strikes
 	var drawn := WasBrainStrokes.skilled_stroke(spell_name, WasWizardBrain.ATTACK_DRAW * 0.6, brain.skill, brain.slow)
 	var out_of_hand: bool = does["by"] in ["shot", "lob", "roll", "spray", "ray", "front", "around", "dash"]
 	var seconds: float = does.get("after", 0.0) + drawn * (READ_SHOT if out_of_hand else READ_PLACED)
@@ -125,7 +125,7 @@ func arrives(spell_name: String, now: Dictionary) -> float:
 
 ## The chance that it finds them.
 func chance(spell_name: String, now: Dictionary) -> float:
-	var does: Dictionary = SpellData.SPELLS[spell_name].strikes
+	var does: Dictionary = SpellData.spells[spell_name].strikes
 	var by: String = does["by"]
 	if by == "world" or by == "bait" or does.has("shares_cost"):
 		return 1.0
@@ -163,7 +163,7 @@ func _time_in(does: Dictionary, now: Dictionary) -> float:
 
 ## The harm one cast does to a rival it finds, with what the laws make of it for the state they are in.
 func harm(spell_name: String, now: Dictionary) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes
 	var kind := Damage.LIGHTNING if "lightning" in spell.made_of else String(Damage.OF_SCHOOL.get(spell.school, ""))
 	var total: float = does.get("harm", 0.0)
@@ -202,7 +202,7 @@ func harm(spell_name: String, now: Dictionary) -> float:
 
 ## What the states it puts on them take away: what they would have cast, and their getting out of the way of what comes next. `rate` is the harm a second this wizard could do.
 func states_worth(spell_name: String, now: Dictionary, rate: float) -> float:
-	var does: Dictionary = SpellData.SPELLS[spell_name].strikes
+	var does: Dictionary = SpellData.spells[spell_name].strikes
 	var foe: Wizard = now["foe"]
 	var worth := 0.0
 	var states: Dictionary = does.get("states", {})
@@ -243,7 +243,7 @@ func _already(foe: Wizard, state: String) -> float:
 		"tangled":
 			return foe.tangle_time
 		"frozen":
-			return foe.frozen_left()
+			return WizardBody.frozen_left(foe)
 		"hexed":
 			var curse := Hex.on(wizard.get_tree(), foe)
 			return curse.left() if curse != null else 0.0
@@ -264,7 +264,7 @@ func _already(foe: Wizard, state: String) -> float:
 
 ## What a state that waits for another blow (a soaking, an oil slick) adds to the best blow this wizard holds that follows it.
 func setup_worth(spell_name: String, now: Dictionary, ready: Array) -> float:
-	var states: Dictionary = SpellData.SPELLS[spell_name].strikes.get("states", {})
+	var states: Dictionary = SpellData.spells[spell_name].strikes.get("states", {})
 	var best := 0.0
 	for state: String in ["wet", "oiled"]:
 		if not states.has(state) or now[state] or (state == "oiled" and now["wet"]) or WasBrainProfile.off("combo"):
@@ -284,10 +284,10 @@ func sure_shove(ready: Array, now: Dictionary) -> String:
 	var edge: float = now["lava"]
 	var best := ""
 	for spell_name: String in ready:
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if spell.strikes.get("way", "") != "away" or not possible(spell_name, now) or _reaching(_carry(spell.strikes), edge) < 1.0:
 			continue
-		if best == "" or spell.cost < SpellData.SPELLS[best].cost:
+		if best == "" or spell.cost < SpellData.spells[best].cost:
 			best = spell_name
 	return best
 
@@ -304,7 +304,7 @@ func _reaching(carry: float, edge: float) -> float:
 
 ## Where it sends them, and what that is worth: into lava, off their stroke, or farther from a worn wizard.
 func throw_worth(spell_name: String, now: Dictionary, rate: float) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes
 	var worth := 0.0
 	var thrown: float = does.get("throw", 0.0)
@@ -332,7 +332,7 @@ func throw_worth(spell_name: String, now: Dictionary, rate: float) -> float:
 
 ## What it would do to the caster, standing where it does.
 func self_cost(spell_name: String, now: Dictionary) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes
 	if WasBrainProfile.off("self"):
 		return 0.0
@@ -408,7 +408,7 @@ func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bo
 	brain.price.chances = []
 	opened_worth = {}
 	for spell_name: String in names:
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if brain.knows(spell_name) and not spell.pays_max():
 			opened_worth[spell_name] = expected(spell_name, opened, ready, rate)
 			brain.price.openings.append([spell.cost, opened_worth[spell_name]])
@@ -436,7 +436,7 @@ func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bo
 		if not WasBrainProfile.off("clever"):
 			if brain.style == "sniper" and by in ["shot", "lob", "ray", "sky"] or brain.style == "aggressive" and by in ["spray", "front", "around", "body"] or brain.style == "trapper" and by in ["ground", "spot", "roof"]:
 				score *= lerpf(1.0, 1.4, skill)  # each wizard has a way of fighting, so no two matches go alike
-			if SpellData.that_cover().any(func(n: String) -> bool: return SpellData.SPELLS[n].covers == "shield" and prof.shown(foe, n)) and not WasBrainProfile.off("shield"):  # they have been seen to raise one: what it turns is wanted less, and what it cannot touch more
+			if SpellData.that_cover().any(func(n: String) -> bool: return SpellData.spells[n].covers == "shield" and prof.shown(foe, n)) and not WasBrainProfile.off("shield"):  # they have been seen to raise one: what it turns is wanted less, and what it cannot touch more
 				score *= lerpf(1.0, 0.3 if by in ["shot", "lob"] else (1.8 if by in ["sky", "ground", "roof", "world"] else 1.0), skill)
 			score *= prof.form(spell_name, now["gap"])  # what has landed this match is cast more, what keeps missing less
 		var far: float = spell.strikes.get("reach", spell.strikes.get("half", 0.0) if by in ["front", "around"] else INF)

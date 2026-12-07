@@ -1,7 +1,8 @@
 class_name GlowAura
 extends Node2D
 
-## The glow a wizard takes on for a few seconds after eating a Glowcap: a green light that goes with them, lighting what is hidden in the dark
+## The glow a wizard takes on for a few seconds after eating a Glowcap: a green light that goes with
+## them, lighting what is hidden in the dark
 ## near them. It is a light, not a fire. Eating another while it lasts starts it again.
 
 const SECONDS := 8.0
@@ -46,5 +47,6 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var fade := clampf((SECONDS - _age) / 2.0, 0.0, 1.0)
 	var breath := 1.0 + 0.08 * sin(_age * 3.0)
-	Fx.draw_glow(self, Vector2.ZERO, LIGHT_RADIUS * 0.3 * breath, Color(GREEN.r, GREEN.g, GREEN.b, 0.16 * fade))
+	Fx.draw_glow(self, Vector2.ZERO, LIGHT_RADIUS * 0.3 * breath,
+		Color(GREEN.r, GREEN.g, GREEN.b, 0.16 * fade))
 	Fx.draw_glow(self, Vector2.ZERO, 30.0 * breath, Color(GREEN.r, GREEN.g, GREEN.b, 0.22 * fade))

@@ -1,15 +1,18 @@
 class_name BoltLine
 extends RefCounted
 
-## A bolt or a beam laid along a line from art drawn for it (`tools/make_bolt_art.py`): pieces 48 px long, each running from the middle of its left edge to the middle
-## of its right, set end to end and turned along the line. Used by Jolt (lightning) and the Eldritch Blast.
+## A bolt or a beam laid along a line from art drawn for it (`tools/make_bolt_art.py`): pieces 48 px
+## long, each running from the middle of its left edge to the middle
+## of its right, set end to end and turned along the line. Used by Jolt (lightning) and the Eldritch
+## Blast.
 
 const PIECE := 48.0
 const BOLTS := preload("res://art/fx/bolt_segments.png")
 const BEAMS := preload("res://art/fx/beam_segments.png")
 
 
-## Lay the pieces of `sheet` (a BOLTS or BEAMS) from one point to another. They flash and fade over `life` seconds.
+## Lay the pieces of `sheet` (a BOLTS or BEAMS) from one point to another. They flash and fade over
+## `life` seconds.
 static func lay(parent: Node, from: Vector2, tip: Vector2, sheet: Texture2D, life := 0.3) -> void:
 	var length := from.distance_to(tip)
 	if length < 2.0:
@@ -17,7 +20,8 @@ static func lay(parent: Node, from: Vector2, tip: Vector2, sheet: Texture2D, lif
 	var way := (tip - from) / length
 	var variants := int(sheet.get_width() / PIECE)
 	var count := maxi(1, ceili(length / PIECE))
-	var fit := length / (count * PIECE)  # the last stretch is squeezed or stretched a little so the line ends exactly on its tip
+	# the last stretch is squeezed or stretched a little so the line ends exactly on its tip
+	var fit := length / (count * PIECE)
 	var last := -1
 	for i in count:
 		var variant := Dice.looks.randi() % variants

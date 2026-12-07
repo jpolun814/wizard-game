@@ -3,21 +3,29 @@ extends RefCounted
 
 ## Traces the edge between rock and open air in a TileGrid into smooth closed outlines.
 ##
-## Each window of four tile centers has the outline pass through the middles of its edges (marching squares), so a wall of tiles
-## is a straight line on the tile boundary and a staircase of tiles is a slope. The outlines are then spread evenly, rounded off
-## and thinned where they run straight. Walking a whole world's tiles one by one would take seconds, so each row is read as runs
-## of rock with the packed array's own search, and only the windows where a row differs from the one below it, or where a run
+## Each window of four tile centers has the outline pass through the middles of its edges (marching
+## squares), so a wall of tiles
+## is a straight line on the tile boundary and a staircase of tiles is a slope. The outlines are
+## then spread evenly, rounded off
+## and thinned where they run straight. Walking a whole world's tiles one by one would take seconds,
+## so each row is read as runs
+## of rock with the packed array's own search, and only the windows where a row differs from the one
+## below it, or where a run
 ## starts or ends, are looked at.
 
 const EDGE_PAIRS := {
-	1: [["L", "T"]], 2: [["T", "R"]], 3: [["L", "R"]], 4: [["R", "B"]], 5: [["L", "T"], ["R", "B"]], 6: [["T", "B"]],
-	7: [["L", "B"]], 8: [["L", "B"]], 9: [["T", "B"]], 10: [["T", "R"], ["L", "B"]], 11: [["R", "B"]], 12: [["L", "R"]],
+	1: [["L", "T"]], 2: [["T", "R"]], 3: [["L", "R"]], 4: [["R", "B"]], 5: [["L", "T"], ["R", "B"]],
+		6: [["T", "B"]],
+	7: [["L", "B"]], 8: [["L", "B"]], 9: [["T", "B"]], 10: [["T", "R"], ["L", "B"]], 11: [["R", "B"]],
+		12: [["L", "R"]],
 	13: [["T", "R"]], 14: [["L", "T"]],
 }
-const CORNER_OF := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]  # TL, TR, BR, BL, in cells
+# TL, TR, BR, BL, in cells
+const CORNER_OF := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 const SPACING := 10.0      # pixels between the points of a smoothed outline
 const SMOOTHING := 14      # passes that round an outline's corners
-const SMALL_LOOP := 700.0  # an outline shorter than this (a stepping stone) is barely smoothed, so it stays itself
+# an outline shorter than this (a stepping stone) is barely smoothed, so it stays itself
+const SMALL_LOOP := 700.0
 
 var _grid: TileGrid
 var _stone_only := false
@@ -25,7 +33,8 @@ var _stone_zone := Rect2i()  # the tiles around castle stone: outlines there kee
 var _has_stone := false
 
 
-## The outlines between air and rock (or, with stone_only, between air or rock and castle stone), each smoothed. Rock is on the
+## The outlines between air and rock (or, with stone_only, between air or rock and castle stone),
+## each smoothed. Rock is on the
 ## right of the way an outline runs. The edge of the world counts as rock.
 static func trace(grid: TileGrid, stone_only: bool) -> Array:
 	var contour := Contour.new()
@@ -63,11 +72,14 @@ func _run() -> Array:
 		var lower := _runs(j + 1)
 		for i in _windows(upper, lower, size.x):
 			var solid := [_solid(i, j), _solid(i + 1, j), _solid(i + 1, j + 1), _solid(i, j + 1)]
-			var mask := (1 if solid[0] else 0) | (2 if solid[1] else 0) | (4 if solid[2] else 0) | (8 if solid[3] else 0)
+			var mask := (1 if solid[0] else 0) | (2 if solid[1] else 0) | (4 if solid[2] else 0) | (8
+				if solid[3] else 0)
 			if mask == 0 or mask == 15:
 				continue
-			var keys := {"T": ((j + 1) * width + i + 1) * 2, "B": ((j + 2) * width + i + 1) * 2, "L": ((j + 1) * width + i + 1) * 2 + 1, "R": ((j + 1) * width + i + 2) * 2 + 1}
-			var where := {"T": Vector2(i + 1, j + 0.5) * t, "B": Vector2(i + 1, j + 1.5) * t, "L": Vector2(i + 0.5, j + 1) * t, "R": Vector2(i + 1.5, j + 1) * t}
+			var keys := {"T": ((j + 1) * width + i + 1) * 2, "B": ((j + 2) * width + i + 1) * 2,
+				"L": ((j + 1) * width + i + 1) * 2 + 1, "R": ((j + 1) * width + i + 2) * 2 + 1}
+			var where := {"T": Vector2(i + 1, j + 0.5) * t, "B": Vector2(i + 1, j + 1.5) * t,
+				"L": Vector2(i + 0.5, j + 1) * t, "R": Vector2(i + 1.5, j + 1) * t}
 			for pair in EDGE_PAIRS[mask]:
 				var a: String = pair[0]
 				var b: String = pair[1]
@@ -105,7 +117,8 @@ func _run() -> Array:
 	return loops
 
 
-## True when a tile is rock (or castle stone, when tracing that), counting everything outside the world as rock.
+## True when a tile is rock (or castle stone, when tracing that), counting everything outside the
+## world as rock.
 func _solid(c: int, r: int) -> bool:
 	var size := _grid.size
 	if c < 0 or r < 0 or c >= size.x or r >= size.y:
@@ -114,8 +127,10 @@ func _solid(c: int, r: int) -> bool:
 	return value == ArenaGen.STONE + 1 if _stone_only else value != 0
 
 
-## The runs of rock in a row, as [start, end, start, end, ...] with the end not included, from column -1 to the one past the world's
-## end. A row above or below the world is rock all the way across, unless only castle stone is wanted.
+## The runs of rock in a row, as [start, end, start, end, ...] with the end not included, from
+## column -1 to the one past the world's
+## end. A row above or below the world is rock all the way across, unless only castle stone is
+## wanted.
 func _runs(r: int) -> PackedInt32Array:
 	var w := _grid.size.x
 	var out := PackedInt32Array()
@@ -125,7 +140,8 @@ func _runs(r: int) -> PackedInt32Array:
 			out.append(w + 1)
 		return out
 	var row := _grid.data.slice(r * w, (r + 1) * w)
-	var solid_values := [ArenaGen.STONE + 1] if _stone_only else [ArenaGen.GROUND + 1, ArenaGen.STONE + 1]
+	var solid_values := [ArenaGen.STONE + 1] if _stone_only else [ArenaGen.GROUND + 1,
+		ArenaGen.STONE + 1]
 	var air_values := [0, ArenaGen.GROUND + 1] if _stone_only else [0]
 	var at := 0
 	while at < w:
@@ -167,9 +183,11 @@ static func _covered(runs: PackedInt32Array, column: int) -> bool:
 	return false
 
 
-## The first column of every window between two rows that is not all rock or all air: where a run starts or ends in either row,
+## The first column of every window between two rows that is not all rock or all air: where a run
+## starts or ends in either row,
 ## and where one row is rock and the other is not. In order, each once.
-static func _windows(upper: PackedInt32Array, lower: PackedInt32Array, width: int) -> PackedInt32Array:
+static func _windows(upper: PackedInt32Array, lower: PackedInt32Array,
+	width: int) -> PackedInt32Array:
 	var marks := PackedInt32Array()
 	marks.append_array(upper)
 	marks.append_array(lower)
@@ -204,12 +222,14 @@ func _near_stone(point: Vector2) -> bool:
 		for dy in range(-1, 2):
 			var c := column + dx
 			var r := row + dy
-			if c >= 0 and r >= 0 and c < _grid.size.x and r < _grid.size.y and _grid.data[r * _grid.size.x + c] == ArenaGen.STONE + 1:
+			if (c >= 0 and r >= 0 and c < _grid.size.x and r < _grid.size.y
+					and _grid.data[r * _grid.size.x + c] == ArenaGen.STONE + 1):
 				return true
 	return false
 
 
-## An outline spread evenly along its length, then rounded off by averaging each point with its neighbors, then thinned
+## An outline spread evenly along its length, then rounded off by averaging each point with its
+## neighbors, then thinned
 ## where it runs straight.
 func _smooth(points: PackedVector2Array) -> PackedVector2Array:
 	var length := 0.0
@@ -221,13 +241,16 @@ func _smooth(points: PackedVector2Array) -> PackedVector2Array:
 	var run := 0.0  # how far along the outline the start of segment k is
 	for n in count:
 		var wanted := length * n / count
-		while run + points[k].distance_to(points[(k + 1) % points.size()]) < wanted and k < points.size() - 1:
+		while run + points[k].distance_to(points[(k
+			+ 1) % points.size()]) < wanted and k < points.size() - 1:
 			run += points[k].distance_to(points[(k + 1) % points.size()])
 			k += 1
 		var seg := points[k].distance_to(points[(k + 1) % points.size()])
-		even.append(points[k].lerp(points[(k + 1) % points.size()], clampf((wanted - run) / maxf(seg, 0.001), 0.0, 1.0)))
+		even.append(points[k].lerp(points[(k + 1) % points.size()],
+			clampf((wanted - run) / maxf(seg, 0.001), 0.0, 1.0)))
 	var passes := 2 if length < SMALL_LOOP else SMOOTHING
-	# Castle stone keeps the edges it was built with: straight walls, flat tops and square towers, not rounded hills.
+	# Castle stone keeps the edges it was built with: straight walls, flat tops and square towers, not
+	# rounded hills.
 	var firm := PackedByteArray()
 	for point in even:
 		firm.append(1 if _near_stone(point) else 0)
@@ -237,7 +260,8 @@ func _smooth(points: PackedVector2Array) -> PackedVector2Array:
 			if firm[n] == 1:
 				next.append(even[n])
 			else:
-				next.append(even[(n - 1 + even.size()) % even.size()] * 0.25 + even[n] * 0.5 + even[(n + 1) % even.size()] * 0.25)
+				next.append(even[(n - 1 + even.size()) % even.size()] * 0.25 + even[n] * 0.5 + even[(n
+					+ 1) % even.size()] * 0.25)
 		even = next
 	var thin := PackedVector2Array()
 	thin.append(even[0])

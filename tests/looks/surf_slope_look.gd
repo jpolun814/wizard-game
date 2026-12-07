@@ -49,7 +49,7 @@ func _ready() -> void:
 		elif not in_world and side > 0.0 and not OS.get_cmdline_user_args().has("puddle"):
 			player.global_position = arena.landing(player.global_position + Vector2(shift, -40.0))
 		if side > 0.0 and OS.get_cmdline_user_args().has("puddle"):  # a shallow sheet of water on level ground, ahead of the rider
-			Pond.spill(arena, arena._ground, player.global_position + Vector2(120.0, -6.0), 12.0)
+			PondQueries.spill(arena, arena._ground, player.global_position + Vector2(120.0, -6.0), 12.0)
 			await get_tree().create_timer(4.0).timeout
 			player.global_position = arena.landing(player.global_position + Vector2(-20.0, -40.0))
 			for pond: Pond in get_tree().get_nodes_in_group("ponds"):

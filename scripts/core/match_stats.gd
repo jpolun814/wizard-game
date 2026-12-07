@@ -1,12 +1,17 @@
 class_name MatchStats
 extends RefCounted
 
-## What the person at this machine did in the match so far (the match's own: `state.stats`; a body finds it through its world, see `of`), kept to be shown when they fall: damage dealt and taken, kills, the spells learned, cast and
-## missed, each sampled every few seconds so that it can be drawn as a line over time. It lives for the whole match (every world of it) and is begun
+## What the person at this machine did in the match so far (the match's own: `state.stats`; a body
+## finds it through its world, see `of`), kept to be shown when they fall: damage dealt and taken,
+## kills, the spells learned, cast and
+## missed, each sampled every few seconds so that it can be drawn as a line over time. It lives for
+## the whole match (every world of it) and is begun
 ## afresh with the first world.
 ##
-## Damage is credited to whoever struck: a spell or a skeleton says who it belongs to just before it hurts (see `strike`), and the body that takes the
-## blow reports how much it really took (see `hit`). Damage from the ground itself (lava, rocks, bites) belongs to no one.
+## Damage is credited to whoever struck: a spell or a skeleton says who it belongs to just before it
+## hurts (see `strike`), and the body that takes the
+## blow reports how much it really took (see `hit`). Damage from the ground itself (lava, rocks,
+## bites) belongs to no one.
 
 const SAMPLE_EVERY := 2.0  # seconds between two points of a chart
 
@@ -16,26 +21,29 @@ var dealt := 0.0
 var taken := 0.0
 var kills := 0
 var casts := 0
-var misses := 0                # strokes that matched nothing, and spells that were too costly to cast
+# strokes that matched nothing, and spells that were too costly to cast
+var misses := 0
 var cast_by_spell := {}        # spell name -> times cast
 var damage_by_school := {}     # school -> damage dealt
 var accuracy_total := 0.0      # the sum of how well each spell was drawn, for its average
 var killed: Dictionary = {}    # ids of the bodies already counted as a kill
 var series: Array[Dictionary] = []  # {"t", "dealt", "taken", "known", "casts", "misses", "kills"}
 var finished := false          # the match is over, so the clock stops
-var world_starts: Array = []    # [biome, seconds into the match] for each world entered, for the Chronicle's graph
+# [biome, seconds into the match] for each world entered, for the Chronicle's graph
+var world_starts: Array = []
 var recorded := false          # the Chronicle already has this match
 var _clock := 0.0
 var _by: Wizard                # who is striking, for the blow that is about to land
 var _by_class := ""            # what struck, for the match recorder
 
 
-## The stats of the match the node is in (through the world it stands in), or, for a node standing in none, a blank one that is thrown away: nothing is kept for it.
+## The stats of the match the node is in (through the world it stands in), or, for a node standing
+## in none, a blank one that is thrown away: nothing is kept for it.
 static func of(node: Node) -> MatchStats:
 	var arena := Arena.of(node)
 	if arena == null:
 		return MatchStats.new()
-	arena.hold_state()
+	MatchHost.hold_state(arena)
 	return arena.state.stats
 
 
@@ -62,7 +70,8 @@ func begin(person: Wizard, state: MatchState) -> void:
 	_sample()
 
 
-## The next world of the same match: the person's new body takes the place of the old, and the counts go on.
+## The next world of the same match: the person's new body takes the place of the old, and the
+## counts go on.
 func carry_on(person: Wizard, state: MatchState) -> void:
 	me = person
 	_enter_world(state)
@@ -85,7 +94,8 @@ func tick(delta: float) -> void:
 
 
 func _sample() -> void:
-	series.append({"t": seconds, "dealt": dealt, "taken": taken, "known": pages_known(), "casts": casts, "misses": misses, "kills": kills})
+	series.append({"t": seconds, "dealt": dealt, "taken": taken, "known": pages_known(),
+		"casts": casts, "misses": misses, "kills": kills})
 
 
 ## A last point at this very moment, so that a chart runs right up to the end.
@@ -107,10 +117,12 @@ func pages_known() -> int:
 	return me.ledger.count()
 
 
-## The wizard a thing belongs to: a wizard, or whoever cast a spell or raised a skeleton. Null for a thing that belongs to no one.
+## The wizard a thing belongs to: a wizard, or whoever cast a spell or raised a skeleton. Null for a
+## thing that belongs to no one.
 static func owner_of(thing: Variant) -> Wizard:
 	if not is_instance_valid(thing):
-		return null  # (it may be a node that has been freed since, so it is asked about before it is used)
+		# (it may be a node that has been freed since, so it is asked about before it is used)
+		return null
 	if thing is Wizard:
 		return thing
 	if thing is Mob:
@@ -126,23 +138,29 @@ static func owner_of(thing: Variant) -> Wizard:
 ## The next blow that lands is struck by whoever this thing belongs to.
 func strike(by: Node) -> void:
 	_by = owner_of(by)
-	_by_class = String(by.get_script().get_global_name()) if is_instance_valid(by) and by.get_script() != null else ""
+	_by_class = (String(by.get_script().get_global_name()) if is_instance_valid(by)
+		and by.get_script() != null else "")
 
 
-## True when no blow is waiting to be credited to anyone: it has been used, or the one who was to be credited is gone.
+## True when no blow is waiting to be credited to anyone: it has been used, or the one who was to be
+## credited is gone.
 func last_striker_is_cleared() -> bool:
 	return not is_instance_valid(_by)
 
 
-## A body has taken a blow of this much. Credited to whoever struck it (if anyone), and counted against the person if it was them.
+## A body has taken a blow of this much. Credited to whoever struck it (if anyone), and counted
+## against the person if it was them.
 func hit(victim: Node, amount: float, school := "", fatal := false) -> void:
-	var striker: Node = _by if is_instance_valid(_by) else null  # (the one who struck last may be gone with the world it was in: a blow at the start of the next has no striker)
+	# (the one who struck last may be gone with the world it was in: a blow at the start of the next
+	# has no striker)
+	var striker: Node = _by if is_instance_valid(_by) else null
 	var striker_class := _by_class
 	_by = null
 	_by_class = ""
 	MatchRecorder.blow(victim, striker, striker_class, amount)
 	if is_instance_valid(striker) and striker != victim and amount > 0.0:
-		striker.mending.landed()  # a Stitch pays a little for every blow its wizard lands, whoever that wizard is
+		# a Stitch pays a little for every blow its wizard lands, whoever that wizard is
+		striker.mending.landed()
 	if me == null or amount <= 0.0:
 		return
 	if victim == me:
@@ -175,7 +193,8 @@ func average_accuracy() -> float:
 	return accuracy_total / float(casts) if casts > 0 else 0.0
 
 
-## The match as it will be kept in the Chronicle: small, plain numbers and names, so each match takes only a little room in the file.
+## The match as it will be kept in the Chronicle: small, plain numbers and names, so each match
+## takes only a little room in the file.
 ## `place` is where the person came (1 won) among `of_total` wizards.
 func summary(place: int, of_total: int, state: MatchState) -> Dictionary:
 	close()
@@ -195,7 +214,9 @@ func summary(place: int, of_total: int, state: MatchState) -> Dictionary:
 	return {
 		"when": int(Time.get_unix_time_from_system()), "place": place, "field": of_total,
 		"seconds": int(seconds), "worlds": worlds, "seed": state.seed_base,
-		"kills": kills, "dealt": int(dealt), "taken": int(taken), "stages": world_starts.duplicate(), "casts": casts, "misses": misses, "accuracy": snappedf(average_accuracy(), 0.01), "pages": pages_known(),
+		"kills": kills, "dealt": int(dealt), "taken": int(taken), "stages": world_starts.duplicate(),
+			"casts": casts, "misses": misses, "accuracy": snappedf(average_accuracy(), 0.01),
+			"pages": pages_known(),
 		"favourites": spells.slice(0, 3), "school": strongest,
 		"online": Net.online(), "level": state.current_level(),
 		"dealt_line": _line("dealt"), "taken_line": _line("taken"),

@@ -1,13 +1,18 @@
 class_name JsonLog
 extends RefCounted
 
-## A log in JSON Lines (jsonlines.org): one JSON object to a line, each with `t` (seconds), `type` and that type's own named fields. It is written plain, so
-## a log cut short keeps every whole line, and once closed it is packed with Zstandard (`.jsonl.zst`) on a worker thread: the level is high (the project setting
-## compression/formats/zstd/compression_level) and takes some seconds on a long match, which must not stop the game. `tools/log_reader.py` reads both.
+## A log in JSON Lines (jsonlines.org): one JSON object to a line, each with `t` (seconds), `type`
+## and that type's own named fields. It is written plain, so
+## a log cut short keeps every whole line, and once closed it is packed with Zstandard
+## (`.jsonl.zst`) on a worker thread: the level is high (the project setting
+## compression/formats/zstd/compression_level) and takes some seconds on a long match, which must
+## not stop the game. `tools/log_reader.py` reads both.
 
 const PLAIN := ".jsonl"
 const PACKED := ".jsonl.zst"
-const LEFT_BEHIND := 120  # seconds unwritten before a plain log is taken to be left over (one being written is flushed every few seconds)
+# seconds unwritten before a plain log is taken to be left over (one being written is flushed every
+# few seconds)
+const LEFT_BEHIND := 120
 
 static var _open := {}     # path -> true, for the logs this program is writing
 static var _packing := {}  # path -> the worker task packing it
@@ -51,7 +56,8 @@ func packed_path() -> String:
 	return path.trim_suffix(PLAIN) + PACKED
 
 
-## Ends the log and packs it in the background. `then` is called on the main thread with the packed file's path.
+## Ends the log and packs it in the background. `then` is called on the main thread with the packed
+## file's path.
 func close(then := Callable()) -> void:
 	if _file == null:
 		return
@@ -76,7 +82,8 @@ static func pack_leftovers(folder: String) -> void:
 	var now := Time.get_unix_time_from_system()
 	for name in dir.get_files():
 		var plain := "%s/%s" % [folder, name]
-		if name.ends_with(PLAIN) and not _open.has(plain) and now - FileAccess.get_modified_time(plain) > LEFT_BEHIND:
+		if (name.ends_with(PLAIN) and not _open.has(plain) and now
+				- FileAccess.get_modified_time(plain) > LEFT_BEHIND):
 			pack_in_background(plain)
 
 
@@ -87,7 +94,8 @@ static func wait() -> void:
 	_packing.clear()
 
 
-## The records of a log, plain or packed. A line not yet ended (the log is still being written, or was cut short) is left out.
+## The records of a log, plain or packed. A line not yet ended (the log is still being written, or
+## was cut short) is left out.
 static func read(from: String) -> Array[Dictionary]:
 	var bytes := FileAccess.get_file_as_bytes(from)
 	if from.ends_with(PACKED) and not bytes.is_empty():
@@ -96,7 +104,8 @@ static func read(from: String) -> Array[Dictionary]:
 	if bytes.is_empty():
 		return out
 	var lines := bytes.get_string_from_utf8().split("\n")
-	lines.remove_at(lines.size() - 1)  # (what follows the last line's end: nothing, or a line not finished)
+	# (what follows the last line's end: nothing, or a line not finished)
+	lines.remove_at(lines.size() - 1)
 	for line in lines:
 		var record: Variant = JSON.parse_string(line)
 		if record is Dictionary:
@@ -127,7 +136,8 @@ static func _collect() -> void:
 			_packing.erase(plain)
 
 
-## The packed file is written beside the plain one under another name and renamed when it is whole, and only then is the plain one removed.
+## The packed file is written beside the plain one under another name and renamed when it is whole,
+## and only then is the plain one removed.
 static func _pack(plain: String, then: Callable) -> void:
 	var raw := FileAccess.get_file_as_bytes(plain)
 	if raw.is_empty():

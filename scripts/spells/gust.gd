@@ -1,13 +1,14 @@
 class_name Gust
 extends SpellEffect
 
-## A blast of wind along the stroke. It carries light things: shots are turned along it, smoke and spores are blown clear,
+## A blast of wind along the stroke. It carries light things: shots are turned along it, smoke and
+## spores are blown clear,
 ## and wizards and creatures are shoved sideways (never up: only Push lifts). A giant does not move.
 
-static var WIND := Motion.of("Gust", "throw")
-static var LIFE: float = WIND["for"]
-static var LENGTH: float = WIND["long"]
-static var WIDTH: float = WIND["wide"]
+static var wind := Motion.of("Gust", "throw")
+static var life: float = wind["for"]
+static var length: float = wind["long"]
+static var width: float = wind["wide"]
 
 var _aim := Vector2.RIGHT
 var _turned := {}  # shots already turned, so each is sent along once
@@ -16,18 +17,19 @@ var _streaks: Array[AnimatedSprite2D] = []
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
 	add_to_group("winds")  # moving air, to everything that is scattered or blown by it
-	_life = LIFE
+	_life = life
 	_aim = Vector2.from_angle(aim_angle)
 	rotation = aim_angle
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(LENGTH, WIDTH)
-	_add_shape(rect, Vector2(LENGTH * 0.5, 0))
+	rect.size = Vector2(length, width)
+	_add_shape(rect, Vector2(length * 0.5, 0))
 	collision_mask = 7  # shots, enemies and the wizard
 	# Streaks of wind racing along the gust, from the pixel-art wind.
 	for i in 5:
 		var streak := PixelFx.sprite("wind_bolt", 14.0)
-		streak.modulate = Color(SpellData.SCHOOL_COLORS["Air"], 0.85)  # every air spell is the same pale wind
-		streak.position = Vector2(0, (i - 2) * WIDTH * 0.2)
+		# every air spell is the same pale wind
+		streak.modulate = Color(SpellData.SCHOOL_COLORS["Air"], 0.85)
+		streak.position = Vector2(0, (i - 2) * width * 0.2)
 		streak.frame = i
 		add_child(streak)
 		_streaks.append(streak)
@@ -36,7 +38,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 
 func _act(delta: float) -> void:
 	for i in _streaks.size():
-		var x := fmod(_age * 700.0 + i * LENGTH * 0.37, LENGTH)
+		var x := fmod(_age * 700.0 + i * length * 0.37, length)
 		_streaks[i].position.x = x
 		_streaks[i].modulate.a = 0.85 * _fade()
 	for area in get_overlapping_areas():
@@ -47,27 +49,29 @@ func _act(delta: float) -> void:
 		_blow(body, delta)
 	for item in get_tree().get_nodes_in_group("items"):
 		if _reaches(item.global_position):
-			item.knock(Motion.thrown(WIND, _aim, "things"))
+			item.knock(Motion.thrown(wind, _aim, "things"))
 
 
-## Shoves one body along the wind. Only sideways: whatever way the stroke points, the push is horizontal.
-func _blow(body: Node2D, delta: float) -> void:
+## Shoves one body along the wind. Only sideways: whatever way the stroke points, the push is
+## horizontal.
+func _blow(body: Node2D, _delta: float) -> void:
 	if not SpellTargets.affects(body):
 		return
 	var along := Vector2(_aim.x, 0.0)
 	if body.is_in_group("mobs"):
 		if body.KINDS[body.kind].effect != "smash":  # (a giant does not move)
-			body.knock_back(Motion.thrown(WIND, along, "creatures"))
+			body.knock_back(Motion.thrown(wind, along, "creatures"))
 	else:
-		body.push(Motion.thrown(WIND, along))
+		body.push(Motion.thrown(wind, along))
 
 
 ## True when a point lies in the gust's path.
-## Whether the wind blows at a point (Elements: wind thins clouds away and puts small flames out, whatever the wind is).
+## Whether the wind blows at a point (Elements: wind thins clouds away and puts small flames out,
+## whatever the wind is).
 func blows_at(point: Vector2) -> bool:
 	return _reaches(point)
 
 
 func _reaches(point: Vector2) -> bool:
 	var local := to_local(point)
-	return local.x >= -20.0 and local.x <= LENGTH and absf(local.y) <= WIDTH * 0.5 + 20.0
+	return local.x >= -20.0 and local.x <= length and absf(local.y) <= width * 0.5 + 20.0

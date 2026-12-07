@@ -1,42 +1,57 @@
 class_name ThreatModel
 extends RefCounted
 
-## What is likely to come at the wizard: the harm a second (in its own points) it should expect standing at a place, from every rival it knows of and every
-## creature it sees. For a rival it is their casting rate times, over the spells they may hold (`BrainBelief.spells_of`), the chance each can reach that place,
-## the chance it finds a body there, and what it would do to this body. Places that harm of themselves are `hazard_at`.
-## Also here: what a point of each rival's strength is worth to the wizard, from its standing among them, U = h / (h + sum of theirs).
+## What is likely to come at the wizard: the harm a second (in its own points) it should expect
+## standing at a place, from every rival it knows of and every
+## creature it sees. For a rival it is their casting rate times, over the spells they may hold
+## (`BrainBelief.spells_of`), the chance each can reach that place,
+## the chance it finds a body there, and what it would do to this body. Places that harm of
+## themselves are `hazard_at`.
+## Also here: what a point of each rival's strength is worth to the wizard, from its standing among
+## them, U = h / (h + sum of theirs).
+
+# strokes that do not show where what they send will end
+const OUT_OF_HAND_STROKES := ["shot", "lob", "roll", "spray", "ray", "front", "dash"]
+const SHIELDED := ["shot", "lob"]                                       # what a shield turns away
+# what a wall between them stops
+const STRAIGHT := ["shot", "lob", "roll", "spray", "ray", "front", "dash"]
+# what cannot be aimed at a body that is not seen
+const NEEDS_SIGHT := ["shot", "spray", "ray", "front", "dash"]
+
+# pixels of distance it does not tell apart in what a rival could do (a resolution: a computing
+# budget)
+const GRAIN := 16.0
+
 
 var brain: WizardBrain
 var wizard: Wizard
-const OUT_OF_HAND_STROKES := ["shot", "lob", "roll", "spray", "ray", "front", "dash"]  # strokes that do not show where what they send will end
-const SHIELDED := ["shot", "lob"]                                       # what a shield turns away
-const STRAIGHT := ["shot", "lob", "roll", "spray", "ray", "front", "dash"]  # what a wall between them stops
-const NEEDS_SIGHT := ["shot", "spray", "ray", "front", "dash"]          # what cannot be aimed at a body that is not seen
+# the harm a second its own best attacks can do, as last worked out (`HandOptions`)
+var my_rate := 0.0
 
-var my_rate := 0.0   # the harm a second its own best attacks can do, as last worked out (`HandOptions`)
-
-var _tables := {}    # rival instance id -> the spells they may cast, with what each would do to this body
+# rival instance id -> the spells they may cast, with what each would do to this body
+var _tables := {}
 var _all := 0.0      # the sum of the strengths of the rivals it knows of
 var _bands := {}     # the recorded distances of fights, read once
 var _overhead := {}  # tile -> what is over it (see _over)
 var _lines := {}     # "id|x|y" -> whether the way from there is clear, kept for one look
-var _harms := {}     # what has been worked out of a rival at a distance and cover, kept for one look (see rate_from)
+# what has been worked out of a rival at a distance and cover, kept for one look (see rate_from)
+var _harms := {}
 var _looked := -1    # the physics frame of the last look
 var _of: Array = []  # what the last look depended on (see _state)
-
-const GRAIN := 16.0  # pixels of distance it does not tell apart in what a rival could do (a resolution: a computing budget)
-
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
 
 
-## Everything the answers depend on but the places asked about: its own shield, states, health and whether it is moving, and for each rival who they are,
-## what holds them, and their health and stamina as believed. Figures that change smoothly are told apart to `GRAIN` points.
+## Everything the answers depend on but the places asked about: its own shield, states, health and
+## whether it is moving, and for each rival who they are,
+## what holds them, and their health and stamina as believed. Figures that change smoothly are told
+## apart to `GRAIN` points.
 func _state() -> Array:
 	var me: Dictionary = brain.picture.me
-	var out: Array = [wizard.has_shield(), int(wizard.max_stamina / GRAIN), (me.get("vel", Vector2.ZERO) as Vector2).length() < BrainPriors.MOVING]
+	var out: Array = [WizardStatus.has_shield(wizard), int(wizard.max_stamina / GRAIN),
+		(me.get("vel", Vector2.ZERO) as Vector2).length() < BrainPriors.MOVING]
 	for key: String in me:
 		if typeof(me[key]) == TYPE_BOOL and me[key]:
 			out.append(key)
@@ -45,7 +60,8 @@ func _state() -> Array:
 		if float(left[key]) > 0.0:
 			out.append(key)
 	for foe: Dictionary in brain.picture.foes:
-		out.append_array([(foe["w"] as Wizard).get_instance_id(), foe["held_for"] > 0.0, bool(foe["silenced"]), int(float(foe["strength"]) / GRAIN), int(float(foe["stamina"]) / GRAIN)])
+		out.append_array([(foe["w"] as Wizard).get_instance_id(), foe["held_for"] > 0.0,
+			bool(foe["silenced"]), int(float(foe["strength"]) / GRAIN), int(float(foe["stamina"]) / GRAIN)])
 	return out
 
 
@@ -53,8 +69,11 @@ func _state() -> Array:
 func refresh() -> void:
 	var now := Engine.get_physics_frames()
 	var of := _state()
-	if of == _of and now >= _looked and now - _looked < roundi(AttackModel.reaction_median() * Engine.physics_ticks_per_second):
-		return  # (what they could do is judged afresh no quicker than a thing can be answered, or at once when what it depends on changes)
+	if (of == _of and now >= _looked and now
+			- _looked < roundi(AttackModel.reaction_median() * Engine.physics_ticks_per_second)):
+		# (what they could do is judged afresh no quicker than a thing can be answered, or at once when
+		# what it depends on changes)
+		return
 	_looked = now
 	_of = of
 	_harms = {}
@@ -72,18 +91,21 @@ func refresh() -> void:
 		var stamina: float = foe["stamina"]
 		var table := []
 		for name: String in spells:
-			var spell: Spell = SpellData.SPELLS[name]
+			var spell: Spell = SpellData.spells[name]
 			if not spell.pays_max() and spell.cost > stamina:
 				continue
 			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]))
 			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs)
 			if harm + states <= 0.0:
 				continue
-			table.append({"spell": spell, "does": spell.strikes, "p": float(spells[name]), "points": harm + states, "draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
+			table.append({"spell": spell, "does": spell.strikes, "p": float(spells[name]),
+				"points": harm + states,
+				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
 		_tables[other.get_instance_id()] = table
 
 
-## The points a blow that lands takes, on the average of what the rivals it knows of may cast at it. With none known, what recorded play takes from a cast
+## The points a blow that lands takes, on the average of what the rivals it knows of may cast at it.
+## With none known, what recorded play takes from a cast
 ## that hits.
 func mean_blow() -> float:
 	var total := 0.0
@@ -92,35 +114,42 @@ func mean_blow() -> float:
 		for row: Dictionary in table:
 			total += float(row["p"]) * float(row["points"])
 			weight += float(row["p"])
-	return total / weight if weight > 0.0 else BrainPriors.num("harm_per_cast") / float(BrainPriors.data()["hit"]["all"]["aim"])
+	return (total / weight if weight > 0.0 else BrainPriors.num("harm_per_cast")
+			/ float(BrainPriors.data()["hit"]["all"]["aim"]))
 
 
-## What a point of this rival's strength is worth against a point of its own: my strength over the sum of theirs (the derivative of U).
+## What a point of this rival's strength is worth against a point of its own: my strength over the
+## sum of theirs (the derivative of U).
 func worth_of(foe: Dictionary) -> float:
 	var total := _all if _all > 0.0 else float(foe["strength"])
 	return wizard.max_stamina / maxf(total, 1.0)
 
 
-## The usual worth of a point of a rival's strength, with whoever it knows of, or with one whole rival when it knows of none.
+## The usual worth of a point of a rival's strength, with whoever it knows of, or with one whole
+## rival when it knows of none.
 func worth_now() -> float:
 	return wizard.max_stamina / maxf(_all if _all > 0.0 else Wizard.MAX_STAMINA, 1.0)
 
 
-## Harm a second expected at a place (feet) from one rival, who stands at `from` (feet; where they are thought to be, when not given). `pace` is how fast it
-## could get out of the way there. `blocked` names the ways of reaching it that something would keep off (see `STRAIGHT`, `NEEDS_SIGHT`).
-func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0, blocked: Array = []) -> float:
+## Harm a second expected at a place (feet) from one rival, who stands at `from` (feet; where they
+## are thought to be, when not given). `pace` is how fast it
+## could get out of the way there. `blocked` names the ways of reaching it that something would keep
+## off (see `STRAIGHT`, `NEEDS_SIGHT`).
+func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0,
+	blocked: Array = []) -> float:
 	var other: Wizard = foe["w"]
 	if foe["held_for"] > 0.0 or foe["silenced"]:
 		return 0.0
 	var table: Array = _tables.get(other.get_instance_id(), [])
 	if table.is_empty():
 		return 0.0
-	var at: Vector2 = (foe["feet"] if from == Vector2.INF else from) + other.center_offset()
-	var point := feet + wizard.center_offset()
+	var at: Vector2 = (foe["feet"] if from == Vector2.INF else from) + WizardShow.center_offset()
+	var point := feet + WizardShow.center_offset()
 	var dist := at.distance_to(point)
 	var share := _in_reach(dist)  # a rival farther off than a screen does not often cast at it
 	if share <= 0.0:
-		return 0.0  # (nor at all, past the farthest that recorded fights have: nothing else need be worked out)
+		# (nor at all, past the farthest that recorded fights have: nothing else need be worked out)
+		return 0.0
 	var clear_way := _clear(other.get_instance_id(), at, point)
 	var over := _over(point)
 	var key := [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1], pace, blocked]
@@ -136,7 +165,8 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		var by: String = does["by"]
 		if blocked.has(by):
 			continue
-		if not clear_way and (by in ["shot", "spray", "ray", "front", "dash", "around"] or does.get("sight", false)):
+		if not clear_way and (by in ["shot", "spray", "ray", "front", "dash",
+			"around"] or does.get("sight", false)):
 			continue
 		if by == "sky" and not over[0] or by == "roof" and not over[1]:
 			continue
@@ -144,7 +174,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		if dist > reach + AttackModel.HALF_BODY:
 			continue
 		var lands := AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), target)
-		if by in ["shot", "lob"] and wizard.has_shield():
+		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):
 			lands = 0.0
 		points += float(row["p"]) * lands * float(row["points"])
 	var harm := points * brain.belief.cast_rate(other) * brain.belief.aimed_share(other) * share
@@ -152,7 +182,8 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	return harm
 
 
-## The share of recorded fighting that happens at this distance or farther: how likely a rival this far off is to be fighting it at all.
+## The share of recorded fighting that happens at this distance or farther: how likely a rival this
+## far off is to be fighting it at all.
 func _in_reach(dist: float) -> float:
 	if _bands.is_empty():
 		_bands = BrainPriors.distances()
@@ -166,7 +197,8 @@ func _in_reach(dist: float) -> float:
 	return share
 
 
-## Whether the sky is open over a place, and whether there is rock over it: asked once a place between refreshes.
+## Whether the sky is open over a place, and whether there is rock over it: asked once a place
+## between refreshes.
 func _over(point: Vector2) -> Array:
 	var key := Vector2i(point / 24.0)
 	if not _overhead.has(key):
@@ -177,7 +209,8 @@ func _over(point: Vector2) -> Array:
 func _clear(id: int, from: Vector2, to: Vector2) -> bool:
 	var key := "%d|%d|%d" % [id, int(to.x) / 24, int(to.y) / 24]
 	if not _lines.has(key):
-		_lines[key] = brain.danger.clear_line(from, to) and not SpellTargets.sight_blocked(wizard.get_tree(), from, to)
+		_lines[key] = brain.danger.clear_line(from,
+			to) and not SpellTargets.sight_blocked(wizard.get_tree(), from, to)
 	return _lines[key]
 
 
@@ -194,9 +227,13 @@ func rate_at(feet: Vector2, pace := -1.0, blocked: Array = []) -> float:
 func mob_rate(mob: Dictionary, feet: Vector2) -> float:
 	var gap: float = (mob["feet"] as Vector2).distance_to(feet)
 	if mob["ranged"]:
-		return float(mob["harm"]) / maxf(float(mob["every"]), Mob.CONTACT_COOLDOWN) * (float(BrainPriors.data()["hit"]["all"]["aim"]) if gap < Mob.SPIT_RANGE else 0.0)
-	var arrives := maxf(gap - Mob.CONTACT_RANGE, 0.0) / maxf(Mob.SPEED * float(mob["speed"]), 1.0)  # seconds till it is on a body that stays here
-	return float(mob["harm"]) / Mob.CONTACT_COOLDOWN * exp(-arrives / BrainPriors.num("fight_seconds"))  # (a fight is as likely to end in any second as another, as the stamina's price has it)
+		return float(mob["harm"]) / maxf(float(mob["every"]),
+			Mob.CONTACT_COOLDOWN) * (float(BrainPriors.data()["hit"]["all"]["aim"]) if gap < Mob.SPIT_RANGE
+			else 0.0)
+	# seconds till it is on a body that stays here
+	var arrives := maxf(gap - Mob.CONTACT_RANGE, 0.0) / maxf(Mob.SPEED * float(mob["speed"]), 1.0)
+	# (a fight is as likely to end in any second as another, as the stamina's price has it)
+	return float(mob["harm"]) / Mob.CONTACT_COOLDOWN * exp(-arrives / BrainPriors.num("fight_seconds"))
 
 
 ## The points that walking a way would be expected to cost, for what harms underfoot on it.
@@ -221,13 +258,14 @@ func entry_at(feet: Vector2) -> float:
 		return worked[key]
 	var most := 0.0
 	for does: Dictionary in brain.notice.perils_at(feet + Vector2(0.0, -10.0)):
-		if not wizard.proof_against(does.get("kind", "")):
+		if not WizardStatus.proof_against(wizard, does.get("kind", "")):
 			most = maxf(most, float(does.get("after", 0.0)))
 	worked[key] = most
 	return most
 
 
-## Harm a second to a body at a place from what is there: spells at work (its own too), lava, thorns, spikes, piranhas, gas.
+## Harm a second to a body at a place from what is there: spells at work (its own too), lava,
+## thorns, spikes, piranhas, gas.
 func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	var worked: Dictionary = brain.notice.worked()
 	var key := Vector3(feet.x, feet.y, 1.0 if spread_entry else 0.0)
@@ -236,60 +274,76 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	var harm := 0.0
 	var point := feet + Vector2(0.0, -10.0)
 	for does: Dictionary in brain.notice.perils_at(point):
-		if wizard.proof_against(does.get("kind", "")):
+		if WizardStatus.proof_against(wizard, does.get("kind", "")):
 			continue
-		harm = maxf(harm, float(does.get("harm", 0.0)) + (float(does.get("after", 0.0)) / BrainPriors.num("fight_seconds") if spread_entry else 0.0))
+		harm = maxf(harm,
+			float(does.get("harm",
+			0.0)) + (float(does.get("after",
+			0.0)) / BrainPriors.num("fight_seconds") if spread_entry else 0.0))
 	harm = maxf(harm, brain.danger.known_rate(point))
 	if harm <= 0.0 and brain.danger.lethal_at(point):
 		harm = float(Pond.LAVA_DAMAGE) / Pond.TICK
 	elif harm <= 0.0 and brain.danger.in_danger(point):
-		harm = BrainPriors.num("harm_per_cast") / Wizard.HURT_GRACE  # (a thing that goes on harming strikes once in each moment of grace)
+		# (a thing that goes on harming strikes once in each moment of grace)
+		harm = BrainPriors.num("harm_per_cast") / Wizard.HURT_GRACE
 	worked[key] = harm
 	return harm
 
 
-## What the shots, stones and strokes on their way would do if it stayed as it is: each {"eta", "points", "dir", "kind"}.
+## What the shots, stones and strokes on their way would do if it stayed as it is: each {"eta",
+## "points", "dir", "kind"}.
 func coming() -> Array[Dictionary]:
 	var worked: Dictionary = brain.notice.worked()  # (the same for every place it weighs in a frame)
 	if worked.has("coming"):
 		return worked["coming"]
 	var out: Array[Dictionary] = []
 	worked["coming"] = out
-	var shield := wizard.has_shield()
+	var shield := WizardStatus.has_shield(wizard)
 	for shot: Dictionary in brain.picture.shots:
-		out.append({"eta": shot["eta"], "points": 0.0 if shield else float(shot["harm"]), "dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"], "whole": shot.get("whole", true)})
+		out.append({"eta": shot["eta"], "points": 0.0 if shield else float(shot["harm"]),
+			"dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"],
+			"whole": shot.get("whole", true)})
 	for stone: Dictionary in brain.picture.stones:
-		out.append({"eta": stone["eta"], "points": stone["harm"], "x": stone["x"], "half": Boulder.LANDING_RADIUS, "kind": "stone"})
+		out.append({"eta": stone["eta"], "points": stone["harm"], "x": stone["x"],
+			"half": Boulder.LANDING_RADIUS, "kind": "stone"})
 	for stroke: Dictionary in brain.picture.strokes:
 		var rect: Rect2 = stroke["rect"]
 		var me := wizard.center()
 		var name: String = stroke["spell"]
-		var does: Dictionary = SpellData.SPELLS[name].strikes if name != "" else {}
+		var does: Dictionary = SpellData.spells[name].strikes if name != "" else {}
 		if does.is_empty() and name != "":
 			continue
 		if name != "" and does["by"] in OUT_OF_HAND_STROKES:
 			continue
 		var half: float = does.get("half", 0.0)
-		if name != "" and absf(me.x - rect.get_center().x) > maxf(rect.size.x * 0.5, half) + AttackModel.HALF_BODY:
+		if name != "" and absf(me.x - rect.get_center().x) > maxf(rect.size.x * 0.5,
+			half) + AttackModel.HALF_BODY:
 			continue
 		var points := 0.0
-		if name == "":  # a spell it cannot tell: each thing they may hold that would reach it from there, by how likely they are to hold it
+		# a spell it cannot tell: each thing they may hold that would reach it from there, by how likely
+		# they are to hold it
+		if name == "":
 			var by_whom: Wizard = stroke["foe"]["w"]
 			for row: Dictionary in _tables.get(by_whom.get_instance_id(), []):
 				var did: Dictionary = row["does"]
 				var wide: float = did.get("half", 0.0)
-				if not did["by"] in OUT_OF_HAND_STROKES and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + AttackModel.HALF_BODY:
+				if (not did["by"] in OUT_OF_HAND_STROKES
+					and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + AttackModel.HALF_BODY):
 					points += float(row["p"]) * float(row["points"])
 			if points <= 0.0:
 				continue
 		else:
 			var me_body: Dictionary = brain.picture.me
-			points = AttackModel.harm_to(SpellData.SPELLS[name], me_body, 0.0) + AttackModel.states_worth(SpellData.SPELLS[name], me_body, my_rate, rate_from(stroke["foe"], wizard.global_position))
-		out.append({"eta": float(stroke["left"]) + float(does.get("after", 0.0)), "points": points, "x": rect.get_center().x, "half": maxf(rect.size.x * 0.5, half), "kind": "stroke"})
+			points = AttackModel.harm_to(SpellData.spells[name], me_body,
+				0.0) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
+				rate_from(stroke["foe"], wizard.global_position))
+		out.append({"eta": float(stroke["left"]) + float(does.get("after", 0.0)), "points": points,
+			"x": rect.get_center().x, "half": maxf(rect.size.x * 0.5, half), "kind": "stroke"})
 	return out
 
 
-## How much harm of what is coming a body would still take that moved to a place by this long after now (points).
+## How much harm of what is coming a body would still take that moved to a place by this long after
+## now (points).
 func still_hit(feet: Vector2, within: float, rising := false) -> float:
 	var total := 0.0
 	var here := wizard.global_position
@@ -300,13 +354,17 @@ func still_hit(feet: Vector2, within: float, rising := false) -> float:
 			"shot":
 				var dir: Vector2 = thing["dir"]
 				var from: Vector2 = thing["node"].global_position
-				var middle := feet + wizard.center_offset()
-				escaped = within < eta and BrainPicture.clears(from, dir, middle, thing["thick"], thing["whole"])
-				if rising and eta < wizard.air_time():  # a leap begun now, as high as it will be when the shot arrives
+				var middle := feet + WizardShow.center_offset()
+				escaped = within < eta and BrainPicture.clears(from, dir, middle, thing["thick"],
+					thing["whole"])
+				# a leap begun now, as high as it will be when the shot arrives
+				if rising and eta < WizardMotion.air_time(wizard):
 					var up := -Wizard.JUMP_VELOCITY * eta - 0.5 * wizard.gravity * eta * eta
-					escaped = escaped or BrainPicture.clears(from, dir, middle + Vector2.UP * up, thing["thick"], thing["whole"])
+					escaped = escaped or BrainPicture.clears(from, dir, middle + Vector2.UP * up, thing["thick"],
+						thing["whole"])
 			"stone", "stroke":
-				escaped = absf(feet.x - float(thing["x"])) > float(thing["half"]) + AttackModel.HALF_BODY and within < eta
+				escaped = (absf(feet.x - float(thing["x"])) > float(thing["half"]) + AttackModel.HALF_BODY
+						and within < eta)
 		if not escaped:
 			total += float(thing["points"])
 	return total

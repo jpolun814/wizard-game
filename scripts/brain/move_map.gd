@@ -1,7 +1,8 @@
 class_name MoveMap
 extends RefCounted
 
-## The ground as the AI pictures it: which tiles are rock, where a wizard can stand, and where each of those places leads on foot (Walkways). One is made for a world and shared by
+## The ground as the AI pictures it: which tiles are rock, where a wizard can stand, and where each
+## of those places leads on foot (Walkways). One is made for a world and shared by
 ## all its wizards; what each of them has seen of it is asked of them by whoever plans (MovePlan).
 
 const TILE := ArenaGen.TILE
@@ -11,10 +12,11 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var width := 0
 var height := 0
 var grid := PackedByteArray()   # which tiles are rock, row by row
+# what the spells do from a place, once worked out: the same for every wizard (MovePlan)
+var edges := {}
 var _ways: Walkways
 var _steps := {}      # tile id -> the tiles one walk, fall or jump leads to, found once asked for
 var _climbs := {}     # tile -> the tiles a vine or a stair of the world's leads to from it
-var edges := {}       # what the spells do from a place, once worked out: the same for every wizard (MovePlan)
 var _lips := {}       # column -> the floors that end there: [row, the open side (-1 or 1)]
 var _turns := {}      # tile id -> whether the walking ends near it: where it may pay to try a spell
 
@@ -50,7 +52,8 @@ func solid_span(x: float, top: float, bottom: float) -> bool:
 	var c := floori(x / TILE) - origin.x
 	if c < 0 or c >= width:
 		return true
-	for r in range(maxi(floori(top / TILE) - origin.y, 0), mini(floori(bottom / TILE) - origin.y, height - 1) + 1):
+	for r in range(maxi(floori(top / TILE) - origin.y, 0),
+		mini(floori(bottom / TILE) - origin.y, height - 1) + 1):
 		if grid[r * width + c] != 0:
 			return true
 	return false
@@ -77,7 +80,8 @@ func bottom_y() -> float:
 
 
 func id(tile: Vector2i) -> int:
-	return (tile.y - origin.y + 64) * (width + 2) + tile.x - origin.x + 1  # (a body may hang above the top of the map)
+	# (a body may hang above the top of the map)
+	return (tile.y - origin.y + 64) * (width + 2) + tile.x - origin.x + 1
 
 
 ## The places one move on foot leads to.
@@ -102,8 +106,10 @@ func climbs(from: Vector2i, to: Vector2i) -> bool:
 	return _climbs.has(from) and to in _climbs[from]
 
 
-## The piece of this ground within a box of tiles, with more of it filled in: for whoever sees something solid standing there that the ground has not got (a raised
-## wall, a block of ice). A piece is small, so it is made when wanted; the whole map is never changed by what one wizard sees.
+## The piece of this ground within a box of tiles, with more of it filled in: for whoever sees
+## something solid standing there that the ground has not got (a raised
+## wall, a block of ice). A piece is small, so it is made when wanted; the whole map is never
+## changed by what one wizard sees.
 func with_more(box: Rect2i, more: Array[Vector2i]) -> MoveMap:
 	var cells := TileGrid.new(box.size)
 	for r in box.size.y:
@@ -119,8 +125,10 @@ func with_more(box: Rect2i, more: Array[Vector2i]) -> MoveMap:
 	return MoveMap.new(cells, box.size.y, box.position, {}, climbs)
 
 
-## What someone supposes lies in a box of tiles, going a way (-1 or 1) from what they have seen into what they have not: what they have seen is as it is, past it each
-## row goes on as it was last seen, and from column `far` on there is level ground to stand on at row `row`. Nothing of the ground as it really is past what was
+## What someone supposes lies in a box of tiles, going a way (-1 or 1) from what they have seen into
+## what they have not: what they have seen is as it is, past it each
+## row goes on as it was last seen, and from column `far` on there is level ground to stand on at
+## row `row`. Nothing of the ground as it really is past what was
 ## seen goes into it.
 func supposing(box: Rect2i, knows: Callable, dir: int, far: int, row: int) -> MoveMap:
 	var cells := TileGrid.new(box.size)
@@ -145,7 +153,8 @@ static func feet(tile: Vector2i) -> Vector2:
 	return Vector2((tile.x + 0.5) * TILE, (tile.y + 1.0) * TILE)
 
 
-## Whether a walk along the floor goes on from a tile to the next column (level, or a tile up or down).
+## Whether a walk along the floor goes on from a tile to the next column (level, or a tile up or
+## down).
 func walks_on(tile: Vector2i, dir: int) -> bool:
 	for dy in [0, -1, 1]:
 		if can_stand(tile + Vector2i(dir, dy)):
@@ -153,7 +162,8 @@ func walks_on(tile: Vector2i, dir: int) -> bool:
 	return false
 
 
-## Whether it may pay to try a spell from here: the walking ends within a few columns (at a drop or a face), or there is the edge of a floor overhead to come up past.
+## Whether it may pay to try a spell from here: the walking ends within a few columns (at a drop or
+## a face), or there is the edge of a floor overhead to come up past.
 func turns(tile: Vector2i, within: int) -> bool:
 	var key := id(tile)
 	if not _turns.has(key):
@@ -182,7 +192,8 @@ func _is_turn(tile: Vector2i, within: int) -> bool:
 	return false
 
 
-## How many rows up it would come level with the floors that end near here and are open toward it, on a side (-1 or 1), up to so many rows: the heights worth leaning over at.
+## How many rows up it would come level with the floors that end near here and are open toward it,
+## on a side (-1 or 1), up to so many rows: the heights worth leaning over at.
 func ledges(tile: Vector2i, dir: int, across: int, up: int) -> Array[int]:
 	var out: Array[int] = []
 	for k in range(1, across + 1):

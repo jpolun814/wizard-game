@@ -1,8 +1,10 @@
 class_name Headwind
 extends Node2D
 
-## Headwind: a wind that blows out from the caster in every direction for a while. Anyone or anything that comes into it is slowed, as if walking against the
-## wind: wizards and creatures walk slower, and a shot flies slower. A shot is only slowed: not turned, not stopped. The caster, and the caster's own shots, go
+## Headwind: a wind that blows out from the caster in every direction for a while. Anyone or
+## anything that comes into it is slowed, as if walking against the
+## wind: wizards and creatures walk slower, and a shot flies slower. A shot is only slowed: not
+## turned, not stopped. The caster, and the caster's own shots, go
 ## through it as if it were not there.
 
 const SECONDS := 12.0
@@ -28,7 +30,8 @@ func _ready() -> void:
 	_layer()
 
 
-## The recording is short, so one wind is made of many overlapping layers of it: each starts somewhere in it, at a pitch of its own, and swells and fades, so no
+## The recording is short, so one wind is made of many overlapping layers of it: each starts
+## somewhere in it, at a pitch of its own, and swells and fades, so no
 ## repeat can be heard. Layers already sounding die away by themselves after the wind ends.
 func _layer() -> void:
 	if Sfx.muted:
@@ -69,11 +72,13 @@ func _physics_process(delta: float) -> void:
 		elif body.has_method("apply_slow"):
 			body.apply_slow(SLOW_FOR)
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if shot.has_method("hinder") and shot.global_position.distance_to(global_position) <= RADIUS and not _is_the_casters(shot):
+		if (shot.has_method("hinder") and shot.global_position.distance_to(global_position) <= RADIUS
+				and not _is_the_casters(shot)):
 			shot.hinder(SHOT_PACE)
 	_layering -= delta
 	if _layering <= 0.0:
-		_layering = Dice.looks.randf_range(0.3, 0.5)  # a new layer before the last has gone: the howl never stops
+		# a new layer before the last has gone: the howl never stops
+		_layering = Dice.looks.randf_range(0.3, 0.5)
 		_layer()
 	_puff -= delta
 	if _puff <= 0.0:
@@ -83,20 +88,27 @@ func _physics_process(delta: float) -> void:
 
 ## Whether a shot was loosed by the caster of this wind.
 func _is_the_casters(shot: Node) -> bool:
-	return is_instance_valid(caster) and (("caster" in shot and shot.caster == caster) or ("_shooter" in shot and shot._shooter == caster))
+	return (is_instance_valid(caster)
+			and (("caster" in shot and shot.caster == caster)
+			or ("_shooter" in shot and shot._shooter == caster)))
 
 
-## A gale: great streaks of wind tear outward from the caster in every direction, dust and scraps are flung before it, and a ring of force rolls out to its edge.
+## A gale: great streaks of wind tear outward from the caster in every direction, dust and scraps
+## are flung before it, and a ring of force rolls out to its edge.
 func _blow() -> void:
 	for k in 3:
 		var angle := Dice.looks.randf() * TAU
 		var from := global_position + Vector2.from_angle(angle) * RADIUS * 0.2
-		var sprite := Fx.pop(get_parent(), from, "slash_01", Color(0.9, 0.96, 1.0, 0.85), 110.0, 0.35, 1.1, 0.0, true, true)
+		var sprite := Fx.pop(get_parent(), from, "slash_01", Color(0.9, 0.96, 1.0, 0.85), 110.0, 0.35,
+			1.1, 0.0, true, true)
 		sprite.rotation = angle  # (the streak points the way it blows: straight out)
 		var rush := sprite.create_tween()
-		rush.tween_property(sprite, "global_position", global_position + Vector2.from_angle(angle) * RADIUS * 1.15, 0.35).set_ease(Tween.EASE_IN)
+		rush.tween_property(sprite, "global_position",
+			global_position + Vector2.from_angle(angle) * RADIUS * 1.15, 0.35).set_ease(Tween.EASE_IN)
 	var out := Dice.looks.randf() * TAU
-	var dust := Fx.burst(get_parent(), global_position + Vector2.from_angle(out) * RADIUS * 0.6, Color(0.78, 0.74, 0.66), 5, 300.0, 0.45, false, "smoke_04")  # dust torn off the ground and flung outward
+	# dust torn off the ground and flung outward
+	var dust := Fx.burst(get_parent(), global_position + Vector2.from_angle(out) * RADIUS * 0.6,
+		Color(0.78, 0.74, 0.66), 5, 300.0, 0.45, false, "smoke_04")
 	dust.texture = Fx.soft("smoke_04")  # (smooth, not the chunky pixel cut: this is wind, not a thing)
 	dust.direction = Vector2.from_angle(out)
 	dust.spread = 25.0
@@ -104,7 +116,9 @@ func _blow() -> void:
 	_ring -= 0.12
 	if _ring <= 0.0:
 		_ring = Dice.looks.randf_range(0.3, 1.0)
-		var shock := Fx.pop(get_parent(), global_position, "circle_02", Color(0.85, 0.93, 1.0, 0.6), RADIUS * Dice.looks.randf_range(0.4, 0.7), Dice.looks.randf_range(0.4, 0.7), 3.4, 0.0, true, true)
+		var shock := Fx.pop(get_parent(), global_position, "circle_02", Color(0.85, 0.93, 1.0, 0.6),
+			RADIUS * Dice.looks.randf_range(0.4, 0.7), Dice.looks.randf_range(0.4, 0.7), 3.4, 0.0, true,
+			true)
 		shock.z_index = 4
 
 

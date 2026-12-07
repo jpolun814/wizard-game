@@ -1,11 +1,13 @@
 class_name BrainStrokes
 extends RefCounted
 
-## What the AI wizards need to draw like a person, none of it tied to one wizard: the strokes' shapes, how much of a stroke's drift each spell stands, and
+## What the AI wizards need to draw like a person, none of it tied to one wizard: the strokes'
+## shapes, how much of a stroke's drift each spell stands, and
 ## the quickest a person draws each spell.
 
 const DRIFT_FILE := "res://data/ai/stroke_drift.json"
-const HUMAN_FILE := "res://data/ai/human_limits.json"  # what people's bodies were measured to do (tools/measure_human.py)
+# what people's bodies were measured to do (tools/measure_human.py)
+const HUMAN_FILE := "res://data/ai/human_limits.json"
 
 static var _human := {}
 static var _drift := {}
@@ -20,8 +22,10 @@ static func drift_table() -> Dictionary:
 	return _drift
 
 
-## The quickest a person draws a spell: the quick end (the 25th percentile) of the strokes recorded for it, where there are enough of them
-## (data/ai/human_limits.json, from tools/measure_human.py). Spells people were not recorded drawing often have no floor.
+## The quickest a person draws a spell: the quick end (the 25th percentile) of the strokes recorded
+## for it, where there are enough of them
+## (data/ai/human_limits.json, from tools/measure_human.py). Spells people were not recorded drawing
+## often have no floor.
 static func quickest_stroke(spell_name: String) -> float:
 	if _human.is_empty():
 		var file := FileAccess.open(HUMAN_FILE, FileAccess.READ)
@@ -33,7 +37,8 @@ static func quickest_stroke(spell_name: String) -> float:
 	return 0.0
 
 
-## How long a stroke takes that no recording has timed: the mean of those that have been, at the quick end (the 25th percentile) or the middle (the median).
+## How long a stroke takes that no recording has timed: the mean of those that have been, at the
+## quick end (the 25th percentile) or the middle (the median).
 static func untimed_stroke(of := "p25") -> float:
 	quickest_stroke("")  # (reads the file)
 	var total := 0.0
@@ -45,7 +50,8 @@ static func untimed_stroke(of := "p25") -> float:
 	return total / maxi(n, 1)
 
 
-## How long a person usually takes over a spell's stroke: the middle of the strokes recorded for it, where there are enough of them, else `fallback`.
+## How long a person usually takes over a spell's stroke: the middle of the strokes recorded for it,
+## where there are enough of them, else `fallback`.
 static func usual_stroke(spell_name: String, fallback: float) -> float:
 	quickest_stroke(spell_name)  # (reads the file)
 	var row = _human.get("strokes", {}).get(spell_name)
@@ -54,13 +60,16 @@ static func usual_stroke(spell_name: String, fallback: float) -> float:
 	return fallback
 
 
-## How long a wizard of this skill takes over a spell's stroke: the middle of what people take for the unskilled, the quick end of what they take for the most skilled,
-## and (the top two levels only, `slow` under 1) a little quicker still. (Owner, 2026-11-22: they drew at the usual person's pace at every level, level 9 too.)
+## How long a wizard of this skill takes over a spell's stroke: the middle of what people take for
+## the unskilled, the quick end of what they take for the most skilled,
+## and (the top two levels only, `slow` under 1) a little quicker still. (Owner, 2026-11-22: they
+## drew at the usual person's pace at every level, level 9 too.)
 static func skilled_stroke(spell_name: String, skill: float, slow := 1.0) -> float:
 	var usual := usual_stroke(spell_name, untimed_stroke("median"))
 	var quick := quickest_stroke(spell_name)
 	if quick <= 0.0:
-		quick = usual * untimed_stroke() / untimed_stroke("median")  # (no one has been recorded drawing it: its quick end is as the others' is to their middle)
+		# (no one has been recorded drawing it: its quick end is as the others' is to their middle)
+		quick = usual * untimed_stroke() / untimed_stroke("median")
 	return lerpf(usual, minf(quick, usual), clampf(skill, 0.0, 1.0)) * (1.0 + minf(slow, 1.0)) * 0.5
 
 

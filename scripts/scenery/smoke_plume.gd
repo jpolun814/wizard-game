@@ -1,14 +1,18 @@
 class_name SmokePlume
 extends Node2D
 
-## A great column of smoke rising from a volcano's crater. It is dense and has a plain edge, so a wizard can see where the smoke ends: no one
-## sees through more than DEPTH of it. A wizard standing in the smoke sees only as far as DEPTH inside it, and no one sees past it from either
-## side until they are that far in. It thins and goes when the volcano is done. Its origin is the foot of the column, in the crater.
+## A great column of smoke rising from a volcano's crater. It is dense and has a plain edge, so a
+## wizard can see where the smoke ends: no one
+## sees through more than DEPTH of it. A wizard standing in the smoke sees only as far as DEPTH
+## inside it, and no one sees past it from either
+## side until they are that far in. It thins and goes when the volcano is done. Its origin is the
+## foot of the column, in the crater.
 
 const WIDTH := 200.0    # across the column
 const HEIGHT := 520.0   # how far up it rises
 const DEPTH := 80.0     # how much smoke a line of sight can pass through
-const RISE_SECONDS := 5.0   # how long the smoke takes to climb to the top of the column, from the crater up
+# how long the smoke takes to climb to the top of the column, from the crater up
+const RISE_SECONDS := 5.0
 const THIN_SECONDS := 6.0
 
 var _age := 0.0
@@ -23,7 +27,8 @@ func _ready() -> void:
 	SmokeVeil.ensure(get_tree())
 	z_index = 3
 	_puffs = CPUParticles2D.new()
-	_puffs.amount = 50  # (each puff is a big soft square, so the number of them is what the picture costs)
+	# (each puff is a big soft square, so the number of them is what the picture costs)
+	_puffs.amount = 50
 	_puffs.lifetime = 5.0
 	_puffs.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_puffs.emission_rect_extents = Vector2(WIDTH * 0.5 - 40.0, 6.0)
@@ -72,13 +77,15 @@ func release() -> void:
 		_thinning = THIN_SECONDS
 
 
-## How much smoke lies on the line from one point to another: the length of it inside the column. A thinning column has less and less.
+## How much smoke lies on the line from one point to another: the length of it inside the column. A
+## thinning column has less and less.
 func smoke_along(from: Vector2, to: Vector2) -> float:
 	if _thinning >= 0.0 and _thinning < THIN_SECONDS * 0.5:
 		return 0.0
 	var tall := HEIGHT * clampf(_age / RISE_SECONDS, 0.0, 1.0)  # the smoke has only climbed so far
 	var box := Rect2(global_position + Vector2(-WIDTH * 0.5, -tall), Vector2(WIDTH, tall))
-	var low := 0.0  # the stretch of the line, from 0 at its start to 1 at its end, that is inside the box
+	# the stretch of the line, from 0 at its start to 1 at its end, that is inside the box
+	var low := 0.0
 	var high := 1.0
 	var along := to - from
 	for axis in 2:

@@ -1,0 +1,217 @@
+class_name MoveWorld
+extends RefCounted
+
+## What the wizard can read of the world from where it stands, for its moves: the ground it has
+## seen, where it may stand, and which stroke casts what. Each takes the MoveDo it is for (`go`) and
+## reads its wizard and brain. They keep nothing but the chants made so far (`_chants`), so
+## they are static.
+
+# id -> the Spell that stands for it: each chant is made once and kept
+static var _chants := {}
+
+
+## The ground for a way between two tiles: the world's, and when something solid it can see stands
+## there that the world's ground has not got, the piece round about
+## with that filled in.
+static func ground_seen(go: MoveDo, from: Vector2i, to: Vector2i) -> MoveMap:
+	var ground := go.wizard.nav.ground()
+	var box := Rect2i(from, Vector2i.ONE).expand(to).grow_individual(MoveDo.AROUND.x, MoveDo.AROUND.y,
+		MoveDo.AROUND.x,
+		MoveDo.AROUND.y)
+	var view := go.wizard.eyes.rect()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(MoveMap.TILE, MoveMap.TILE) * 0.7
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	var space := go.wizard.get_world_2d().direct_space_state
+	var more: Array[Vector2i] = []
+	for x in range(box.position.x, box.end.x):
+		for y in range(box.position.y, box.end.y):
+			var middle := (Vector2(x, y) + Vector2(0.5, 0.5)) * MoveMap.TILE
+			if not view.has_point(middle) or ground.solid(Vector2i(x, y)):
+				continue
+			query.transform = Transform2D(0.0, middle)
+			# (the ground's own rock is smooth and spills past its tiles at a face: it is not something
+			# standing there)
+			if (space.intersect_shape(query,
+					4).any(func(hit: Dictionary) -> bool:
+					return not (hit["collider"] as Node).is_in_group(&"ground_bodies"))):
+				more.append(Vector2i(x, y))
+	return ground if more.is_empty() else ground.with_more(box, more)
+
+## The stroke of a cast drawn by its gesture, from the middle of the wizard and its feet.
+static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: Vector2,
+		feet: Vector2) -> PackedVector2Array:
+	match spell.gesture:
+		"flick":
+			var most: float = spell.effect_of("carry").get("most", 0.0)
+			var far: float = cast["far"]
+			var line := BrainStrokes.line(middle,
+				middle + (cast["way"] as Vector2) * (far * MoveDo.FULL_STROKE if far >= most - 1.0 else far))
+			return go.brain.hand.fitted(line) if spell.targeting == "directional" else line
+		"circle_push":
+			return go.brain.hand.push_stroke(middle, cast["way"])
+		# as tall as it likes to draw one, and no taller than there is screen over its feet to draw on (a
+		# view that sits low leaves less)
+		"vine":
+			var picture := GestureTemplates.preview_points("vine")
+			var room: float = feet.y - go.wizard.eyes.rect().position.y - MoveDo.SCREEN_EDGE
+			# (the picture is put down by its middle, 75 of its own units over the feet)
+			var scale := minf(MoveDo.VINE_SCALE,
+					room / (75.0 + GestureTemplates.bounds(picture).size.y * 0.5))
+			return BrainStrokes.offset(picture, Vector2(middle.x + 50.0 * scale, feet.y - 75.0 * scale),
+				scale)
+		"feather":
+			return go.brain.hand.tend_stroke(spell.spell_name, Vector2.ZERO)
+	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), middle, 0.6)
+
+## The stroke of a spell that is to reach a point: along a line to it, out of the mouth toward it,
+## or drawn over it, as the spell is aimed.
+static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
+	var middle := go.wizard.center()
+	var way := (point - middle).normalized()
+	match spell.targeting:
+		"cone":
+			return go.brain.hand.breath_stroke(point)
+		"angled":
+			return go.brain.hand.push_stroke(point, Vector2(signf(way.x), 0.0))
+		"pointed":
+			var shape := GestureTemplates.preview_points(spell.gesture)
+			return BrainStrokes.offset(go.brain.hand.turned(shape,
+				way.angle() - (shape[shape.size() - 1] - shape[0]).angle()), middle, 0.9)
+		"directional":
+			if spell.gesture == "flick":
+				return BrainStrokes.line(middle, middle + way * 90.0)
+			var shape := GestureTemplates.preview_points(spell.gesture)
+			if way.x < 0.0:
+				for k in shape.size():
+					shape[k].x = -shape[k].x
+			return BrainStrokes.offset(shape, middle, 0.8)
+	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture),
+		point + Vector2(0.0, -70.0), 0.9)
+
+## The place to stand on a side of a tile (-1 or 1), within so many columns, that would take least:
+## what is walked through to it, and what lies there for as long
+## as one stays (until a cast is next due). NONE when none takes less than staying does.
+static func safe_beside(go: MoveDo, tile: Vector2i, side: int, columns: int) -> Vector2i:
+	var ground := go.wizard.nav.ground()
+	var row := tile.y
+	var stay := 1.0 / BrainPriors.num("cast_rate")
+	var walked := 0.0
+	var best := WorldNav.NONE
+	var least: float = go.brain.threat.hazard_at(MoveMap.feet(tile)) * stay
+	for k in range(1, columns + 1):
+		for dy in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7]:
+			var there := Vector2i(tile.x + side * k, row + dy)
+			if ground.can_stand(there) and MoveQueries.knows(go.brain, MoveMap.feet(there)):
+				var harm: float = go.brain.threat.hazard_at(MoveMap.feet(there))
+				if walked + harm * stay < least:
+					least = walked + harm * stay
+					best = there
+				walked += harm * MoveMap.TILE / Wizard.SPEED
+				row = there.y
+				break
+	return best
+
+## The place to stand nearest one it has not seen that it has: as far as it knows of, on the
+## straight line there.
+static func toward(go: MoveDo, to: Vector2i, from: Vector2i) -> Vector2i:
+	if MoveQueries.knows(go.brain, MoveMap.feet(to)):
+		return to
+	var ground := go.wizard.nav.ground()
+	var steps := maxi(absi(to.x - from.x), absi(to.y - from.y))
+	for k in range(steps, 0, -1):
+		var at := Vector2i(Vector2(from).lerp(Vector2(to), float(k) / steps).round())
+		for dy in [0, 1, -1, 2, -2, 3, -3, 5, -5, 7, -7]:
+			var there := at + Vector2i(0, dy)
+			if (ground.can_stand(there) and MoveQueries.knows(go.brain, MoveMap.feet(there))
+					and not MoveQueries.harms(go.brain, there)):
+				return there
+	return to
+
+## The tile it stands on, as the map has it.
+static func standing_on(go: MoveDo) -> Vector2i:
+	if not go.wizard.is_on_floor():
+		return WorldNav.NONE
+	var ground := go.wizard.nav.ground()
+	var tile := Vector2i(floori(go.wizard.global_position.x / MoveMap.TILE),
+		floori((go.wizard.global_position.y - 4.0) / MoveMap.TILE))
+	for off: Vector2i in [Vector2i.ZERO, Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0),
+		Vector2i(1, 0), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(0,
+		2)]:
+		if ground.can_stand(tile + off):
+			return tile + off
+	return WorldNav.NONE
+
+## Where on a tile it stands to begin: the middle, but a little in from a drop, whose edge is
+## rounded off and would slide it over.
+static func spot(go: MoveDo, tile: Vector2i) -> float:
+	var ground := go.wizard.nav.ground()
+	var x := MoveMap.feet(tile).x
+	for dir: int in [-1, 1]:
+		if not ground.walks_on(tile,
+			dir) and not ground.solid(tile + Vector2i(dir, 0)) and ground.walks_on(tile, -dir):
+			x -= dir * MoveDo.EDGE
+	return x
+
+static func said(id: String) -> Spell:
+	if not _chants.has(id):
+		var spell := Spell.new()
+		spell.spell_name = MoveDo.CHANT + id
+		spell.cost = 0.0
+		spell.parts.assign(RitualInput.RITUALS[id]["parts"])
+		_chants[id] = spell
+	return _chants[id]
+
+static func dear(cast: Dictionary) -> float:
+	var spell: Spell = cast["spell"]
+	return spell.cost_for({"radius": spell.size_unit, "length": cast["far"],
+		"line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
+
+## How long from deciding on a stroke until its spell goes off: the drawing, and the two physics
+## steps the game takes over it (one to take it in hand, one to
+## let it off). The planner reckons with it; falling, those steps are the difference between making
+## a ledge and not.
+static func until_it_goes_off(go: MoveDo, spell: Spell) -> float:
+	return MoveQueries.draw_time(go.brain, spell) + 2.0 / Engine.physics_ticks_per_second
+
+## A leg that begins with a leap, and not with a spell.
+static func leaps(leg: PlanLeg) -> bool:
+	return not leg.holds.is_empty() and leg.holds[0].get("leap", false)
+
+
+static func kit(go: MoveDo) -> Dictionary:
+	var spells := MoveQueries.spells_held(go.brain)
+	var out := {"failed": go.failed, "silences": go.brain.notice.known(&"silences"),
+		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen, "spells": spells,
+		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
+		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),
+		"keep": 0.0}
+	out["perils"] = (go.brain.notice.perils_known().filter(func(node: Object) -> bool:
+			return not (node.has_method("peril_kind") and WizardStatus.proof_against(go.wizard,
+				node.peril_kind()))))
+	# points a second of its way is worth
+	out["second"] = maxf(go.brain.goals.rate, go.brain.goals.explore_rate())
+	out["stamina_price"] = go.brain.stamina_value.price
+	out["reads"] = go.wizard.caster.reads_as
+	# the share of all it has that getting there is worth
+	out["worth"] = (1.0 if go.desperate
+			else clampf(go.brain.goals.rate * (BrainPriors.num("fight_seconds")
+			+ go.brain.goals.lost_now()) / maxf(go.wizard.max_stamina, 1.0), 0.0, 1.0))
+	var view := go.wizard.eyes.rect()  # what is on its screen now, and what it has seen before
+	var seen: Dictionary = go.brain.explore.seen
+	out["knows"] = func(tile: Vector2i) -> bool:
+		return (
+			view.has_point(MoveMap.feet(tile))
+			or seen.has(go.brain.explore.square_of(MoveMap.feet(tile)))
+		)
+	return out
+
+
+## How much of the leg's time was spent before the flight began (the stroke and the settling), for a
+## leg that began with a cast.
+static func lead(leg: PlanLeg) -> float:
+	if leaps(leg) or leg.casts.is_empty():
+		return 0.0
+	return float(leg.holds[0].get("lead", 0.0)) if not leg.holds.is_empty() else 0.0

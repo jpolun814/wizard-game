@@ -1,17 +1,15 @@
 class_name GolemForm
 extends RefCounted
 
-## Golem: a wizard who has covered themselves in the stone of the world they stand in. The ground grows up around them (GolemRise) and falls away from a
-## man of stone. For a while they are slow and heavy, cannot cast, take half of every blow, jump low and shake the ground where they land, and have two
-## blows: a click slams a fist, a right click brings both down with their whole weight. When the time is up the stone falls away. Reached as `wizard.golem`.
+## Golem: a wizard who has covered themselves in the stone of the world they stand in. The ground
+## grows up around them (GolemRise) and falls away from a
+## man of stone. For a while they are slow and heavy, cannot cast, take half of every blow, jump low
+## and shake the ground where they land, and have two
+## blows: a click slams a fist, a right click brings both down with their whole weight. When the
+## time is up the stone falls away. Reached as `wizard.golem`.
 
-static var FORM := Motion.of("Golem", "body")
-static var DURATION: float = FORM["for"]   # seconds the stone stays on, after it has risen
 const RISE_TIME := 0.55  # the ground grows up around the wizard this long before the golem shows
 const STAND_TIME := 0.6  # and the golem gets to its feet this long
-static var SPEED: float = FORM["pace"]       # how much of a wizard's walking pace a golem has
-static var JUMP: float = FORM["jump"]        # how much of a wizard's jump a golem has
-static var TAKEN: float = FORM["takes"]       # the share of every blow that gets through the stone
 const SLAM_DAMAGE := 40
 const SLAM_COOLDOWN := 0.8
 const SLAM_REACH := 90.0   # from the middle of the body, to the front
@@ -21,13 +19,15 @@ const SLAM_PUSH := 520.0   # how hard whoever is hit is thrown back
 const SMASH_DAMAGE := 80
 const SMASH_COOLDOWN := 2.0
 const SMASH_REACH := 130.0
-const SMASH_DELAY := 0.65  # both fists come down this long after the swing begins: a long time to see it coming
+# both fists come down this long after the swing begins: a long time to see it coming
+const SMASH_DELAY := 0.65
 const SMASH_TIME := 1.15   # the whole swing, from the raised fists to standing again
 const SMASH_PUSH := 800.0
 const LAND_TIME := 0.4
 const QUAKE_REACH := 220.0  # how far from where it lands the ground is shaken
 const QUAKE_DAMAGE := 12    # to whoever stands on the ground there
-## The golem's picture (art/mobs/golem, drawn by tools/wizard_parts/golem.py) is cut to the names a wizard's animations have.
+## The golem's picture (art/mobs/golem, drawn by tools/wizard_parts/golem.py) is cut to the names a
+## wizard's animations have.
 const ANIMATIONS := {
 	"idle": {"fps": 6.0}, "run": {"from": "walk", "fps": 9.0},
 	"jump": {"fps": 10.0, "loop": false}, "fall": {"fps": 6.0},
@@ -40,8 +40,13 @@ const ANIMATIONS := {
 }
 const FRAMES := "res://art/mobs/golem"
 
-var on := false     # the wizard is a golem now (or is becoming one)
-var shown := false  # the golem is drawn: the ground has grown up and fallen away
+static var form := Motion.of("Golem", "body")
+static var duration: float = form["for"]   # seconds the stone stays on, after it has risen
+static var speed: float = form["pace"]       # how much of a wizard's walking pace a golem has
+static var jump: float = form["jump"]        # how much of a wizard's jump a golem has
+static var taken: float = form["takes"]       # the share of every blow that gets through the stone
+var on: bool = false     # the wizard is a golem now (or is becoming one)
+var shown: bool = false  # the golem is drawn: the ground has grown up and fallen away
 var wizard: Wizard
 var _rise := 0.0
 var _left := 0.0
@@ -69,7 +74,7 @@ func begin() -> void:
 	on = true
 	shown = false
 	_rise = RISE_TIME
-	_left = DURATION
+	_left = duration
 	_slam_cool = 0.0
 	_smash_cool = 0.0
 	_slam_in = -1.0
@@ -78,7 +83,8 @@ func begin() -> void:
 	_land_left = 0.0
 	_stand_left = 0.0
 	wizard.pen.drop()
-	wizard.root_time = maxf(wizard.root_time, RISE_TIME + STAND_TIME)  # held where they stand while the stone is made
+	# held where they stand while the stone is made
+	wizard.root_time = maxf(wizard.root_time, RISE_TIME + STAND_TIME)
 	GolemRise.spawn(wizard.get_parent(), wizard.global_position, _earth(), RISE_TIME + STAND_TIME)
 	Sfx.cue("Golem", "rocks", wizard.center(), -2.0)
 	GameCamera.shake_near(wizard.get_tree(), wizard.global_position, 0.25, 500.0)
@@ -96,7 +102,7 @@ func end() -> void:
 	_smash_left = 0.0
 	_land_left = 0.0
 	_stand_left = 0.0
-	wizard.dress()
+	WizardShow.dress(wizard)
 	if was_shown:
 		Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 14, 200.0)
 		Fx.burst(wizard.get_parent(), wizard.global_position, _dust(), 18, 140.0, 0.6, false)
@@ -108,7 +114,7 @@ func follow(shown_now: bool) -> void:
 	if on != shown_now:
 		on = shown_now
 		shown = shown_now
-		wizard.dress()
+		WizardShow.dress(wizard)
 
 
 ## Off the bottom of the map: nothing turns back from this.
@@ -122,7 +128,8 @@ func time_left() -> float:
 	return _left if on else 0.0
 
 
-## Which of the golem's own animations is playing now, if one is: standing up, a smash, a landing. Empty when it is left to the body.
+## Which of the golem's own animations is playing now, if one is: standing up, a smash, a landing.
+## Empty when it is left to the body.
 func anim() -> String:
 	if _stand_left > 0.0:
 		return "rise"
@@ -133,14 +140,15 @@ func anim() -> String:
 	return ""
 
 
-## What a golem's frame does: the clock runs, the buttons swing, a swing lands a moment after it begins, and a landing shakes the ground.
+## What a golem's frame does: the clock runs, the buttons swing, a swing lands a moment after it
+## begins, and a landing shakes the ground.
 func tick(delta: float) -> void:
 	if not shown:
 		_rise -= delta
 		if _rise <= 0.0:
 			shown = true
 			_stand_left = STAND_TIME
-			wizard.dress()
+			WizardShow.dress(wizard)
 			Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
 		return
 	_left -= delta
@@ -183,10 +191,11 @@ func slam() -> void:
 	_slam_cool = SLAM_COOLDOWN
 	_smash_cool = maxf(_smash_cool, 0.5)
 	_slam_in = SLAM_DELAY
-	wizard.thrust(0.6)
+	WizardShow.thrust(wizard, 0.6)
 
 
-## Both fists brought down together: slow, and it hits much harder, and the ground shakes where it lands.
+## Both fists brought down together: slow, and it hits much harder, and the ground shakes where it
+## lands.
 func smash() -> void:
 	if not _can_swing() or _smash_cool > 0.0:
 		return
@@ -198,7 +207,8 @@ func smash() -> void:
 
 
 func _can_swing() -> bool:
-	return on and shown and _stand_left <= 0.0 and not wizard.dead and not wizard.fainted and _smash_left <= 0.0
+	return (on and shown and _stand_left <= 0.0 and not wizard.dead and not wizard.fainted
+			and _smash_left <= 0.0)
 
 
 ## The fist reaches whoever is in front of the wizard, close enough, and in the open.
@@ -237,11 +247,14 @@ func _land(strength: float) -> void:
 	_quake(wizard.global_position, strength)
 
 
-## The ground shaken where something heavy came down: the screens near it shake, dust and rock fly up, and whoever stands on the ground close by is thrown up
-## and hurt a little, and a wall or a plug of ice there is knocked about. `strength` is 1 for an ordinary landing.
+## The ground shaken where something heavy came down: the screens near it shake, dust and rock fly
+## up, and whoever stands on the ground close by is thrown up
+## and hurt a little, and a wall or a plug of ice there is knocked about. `strength` is 1 for an
+## ordinary landing.
 func _quake(at: Vector2, strength: float) -> void:
 	var tree := wizard.get_tree()
-	GameCamera.shake_near(tree, at, clampf(0.5 + 0.5 * strength, 0.0, 1.0), 900.0)  # the shake is squared on the way to the screen, so it has to start high to be seen
+	# the shake is squared on the way to the screen, so it has to start high to be seen
+	GameCamera.shake_near(tree, at, clampf(0.5 + 0.5 * strength, 0.0, 1.0), 900.0)
 	Sfx.cue("Golem", "rumble", at, -6.0 + 4.0 * strength)
 	Fx.burst(wizard.get_parent(), at, _dust(), int(14 * strength), 190.0, 0.6, false)
 	Fx.debris(wizard.get_parent(), at, _dust(), int(8 * strength), 240.0)
@@ -268,7 +281,8 @@ func _quake(at: Vector2, strength: float) -> void:
 
 func _earth() -> Texture2D:
 	var arena := wizard.get_parent()
-	var rock: Texture2D = arena.earth_texture() if arena != null and arena.has_method("earth_texture") else null
+	var rock: Texture2D = (arena.earth_texture() if arena != null and arena.has_method("earth_texture")
+		else null)
 	return rock if rock != null else Wizard.GOLEM_EARTH
 
 

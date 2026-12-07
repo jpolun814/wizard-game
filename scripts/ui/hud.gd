@@ -1,14 +1,16 @@
 class_name Hud
 extends CanvasLayer
 
-## Everything drawn over the game: the stamina bar, a banner, messages, an arrow to the portal, the pause screen with the controls,
+## Everything drawn over the game: the stamina bar, a banner, messages, an arrow to the portal, the
+## pause screen with the controls,
 ## and the screen you see when you fall.
 
 
 signal stats_requested  # the person asked to see the story of their match again
 
 const HEALTH := Color("#b3122e")
-const STAMINA := Color("#d9a233")  # the bar before anything has been cast; after that it takes the color of the last school cast
+# the bar before anything has been cast; after that it takes the color of the last school cast
+const STAMINA := Color("#d9a233")
 const INK := Color(0.07, 0.04, 0.1)
 const CONTROLS := [
 	["W A S D", "Move"], ["Space", "Jump"],
@@ -17,7 +19,7 @@ const CONTROLS := [
 	["F1", "Open the debug menu"], ["Esc", "Pause the game"],
 ]
 
-var player: Node2D
+var player: Wizard
 var host: MatchHost  # the scene's host, for leaving the game (see MatchHost)
 var _feedback_time := 0.0
 
@@ -32,7 +34,8 @@ var _feedback_time := 0.0
 @onready var _pause_note: Label = $Pause/Box/Note
 
 
-## The list of controls is data, so its rows are filled in here; the rest of the screen is laid out in scenes/hud.tscn.
+## The list of controls is data, so its rows are filled in here; the rest of the screen is laid out
+## in scenes/hud.tscn.
 func _ready() -> void:
 	add_to_group(&"hud")  # the wand cursor asks whether the game is paused
 	$Pause/Box/Leave.pressed.connect(_on_leave)
@@ -51,13 +54,15 @@ func _ready() -> void:
 		key.add_theme_font_size_override("font_size", 27)
 		rows.add_child(key)
 		var what := Label.new()
-		what.text = row[1] if not (row[0] == "Esc" and Net.online()) else "Open the menu"  # a network game goes on while it is open
+		# a network game goes on while it is open
+		what.text = row[1] if not (row[0] == "Esc" and Net.online()) else "Open the menu"
 		what.add_theme_color_override("font_color", Color("#3a1d1a"))
 		what.add_theme_font_size_override("font_size", 27)
 		rows.add_child(what)
 
 
-## The controls are written on a sheet of the book's parchment, in the book's ink and lettering, as the home screen is.
+## The controls are written on a sheet of the book's parchment, in the book's ink and lettering, as
+## the home screen is.
 func _lay_on_parchment(rows: GridContainer) -> void:
 	var sheet := PanelContainer.new()
 	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -70,17 +75,18 @@ func _lay_on_parchment(rows: GridContainer) -> void:
 
 ## The color of the school of the spell the wizard cast last (gold until the first one).
 func _color_of_last_spell() -> Color:
-	var data = SpellData.SPELLS.get(player.last_spell)
+	var data = SpellData.spells.get(player.last_spell)
 	return SpellData.SCHOOL_COLORS.get(data.school, STAMINA) if data else STAMINA
 
 
 func _process(delta: float) -> void:
 	if player:
 		var unlimited: bool = player.infinite_time > 0.0
-		stamina_bar.fill = stamina_bar.fill.lerp(_color_of_last_spell(), minf(1.0, delta * 8.0))  # (a color change eases in)
+		# (a color change eases in)
+		stamina_bar.fill = stamina_bar.fill.lerp(_color_of_last_spell(), minf(1.0, delta * 8.0))
 		stamina_bar.sheen = move_toward(stamina_bar.sheen, 1.0 if unlimited else 0.0, delta * 3.0)
 		stamina_bar.set_value(player.stamina, player.max_stamina, player.MAX_STAMINA)
-		_status.text = player.status_text()
+		_status.text = WizardStatus.status_text(player)
 	_feedback_time -= delta
 	_feedback.modulate.a = clampf(_feedback_time / 0.6, 0.0, 1.0)
 
@@ -113,7 +119,8 @@ func point_to_portal(portal: Node2D) -> void:
 	portal.add_to_group(&"portals")  # the PortalArrow points at everything in this group
 
 
-## The arrow that names the sparring room's portal, in the portal's own color (the LevelArrow points at everything in its group).
+## The arrow that names the sparring room's portal, in the portal's own color (the LevelArrow points
+## at everything in its group).
 func point_to_level(portal: Node2D, color: Color) -> void:
 	portal.add_to_group(&"level_portals")
 	$LevelArrow.color = color
@@ -131,14 +138,17 @@ func is_game_over() -> bool:
 	return _game_over.visible
 
 
-## Opens or closes the menu. Playing alone it stops the world; in a network game the world goes on for the others.
+## Opens or closes the menu. Playing alone it stops the world; in a network game the world goes on
+## for the others.
 func toggle_pause() -> void:
 	_pause.visible = not _pause.visible
-	layer = 8 if _pause.visible else 3  # over the spellbook (5) while paused, under the ritual box (10)
+	# over the spellbook (5) while paused, under the ritual box (10)
+	layer = 8 if _pause.visible else 3
 	get_tree().paused = _pause.visible and not Net.online()
 
 
-## Back to the first screen, out of the game (a network game goes on without you; one you host ends for everyone).
+## Back to the first screen, out of the game (a network game goes on without you; one you host ends
+## for everyone).
 func _on_leave() -> void:
 	Sfx.cue("hud", "click")
 	Net.leave()
@@ -146,7 +156,8 @@ func _on_leave() -> void:
 	host.go(Net.MENU)
 
 
-## Words shown at the bottom of the pause screen, such as the incantation that names this world. Empty hides them.
+## Words shown at the bottom of the pause screen, such as the incantation that names this world.
+## Empty hides them.
 ## The match is over for the person: a button stays on the screen to pull its stats up again.
 func offer_stats() -> void:
 	$StatsButton.visible = true

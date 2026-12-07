@@ -1,13 +1,17 @@
 class_name RockArt
 extends RefCounted
 
-## Pictures of loose rock cut from the world's own earth, so a boulder or a raised wall is made of the same stone as the ground it
-## lands on or rises from. They are drawn in 2 by 2 pixel blocks like the rest of the pixel art, shaded from the top left, with a dark
+## Pictures of loose rock cut from the world's own earth, so a boulder or a raised wall is made of
+## the same stone as the ground it
+## lands on or rises from. They are drawn in 2 by 2 pixel blocks like the rest of the pixel art,
+## shaded from the top left, with a dark
 ## rim, and every one is lumpy: nothing here is a perfect circle or rectangle.
 
 const BLOCK := 2
 const RIM := Color("#0d0916")
-const BRIGHTEN := 1.2  # loose rock is only a little brighter than the ground it lies on: the same stone, with the same dark seams
+# loose rock is only a little brighter than the ground it lies on: the same stone, with the same
+# dark seams
+const BRIGHTEN := 1.2
 const SINK_BLOCKS := 3  # rows of a spike that lie inside the ground or ceiling it grows from
 
 
@@ -39,7 +43,8 @@ static func boulder(earth: Texture2D, radius: float, seed_value: int) -> ImageTe
 	for y in cells:
 		for x in cells:
 			var d := Vector2(x - middle, y - middle)
-			var edge := reach * (1.0 + 0.1 * sin(d.angle() * 3.0 + phase_a) + 0.07 * sin(d.angle() * 5.0 + phase_b))
+			var edge := reach * (1.0 + 0.1 * sin(d.angle() * 3.0 + phase_a) + 0.07
+				* sin(d.angle() * 5.0 + phase_b))
 			if d.length() > edge:
 				continue
 			var depth := sqrt(maxf(1.0 - pow(d.length() / edge, 2.0), 0.0))
@@ -54,9 +59,12 @@ static func boulder(earth: Texture2D, radius: float, seed_value: int) -> ImageTe
 	return ImageTexture.create_from_image(out)
 
 
-## A slab of rock lying along x for a length, with a ragged end and a lumpy edge, lit from above. Part of it can be knocked out. The
-## picture is as many whole blocks as fit, and is drawn at BLOCK times its size. Where the slab stands, where it began is the base.
-static func slab(earth: Texture2D, length: float, thickness: float, knocked: float, seed_value: int, origin: Vector2) -> ImageTexture:
+## A slab of rock lying along x for a length, with a ragged end and a lumpy edge, lit from above.
+## Part of it can be knocked out. The
+## picture is as many whole blocks as fit, and is drawn at BLOCK times its size. Where the slab
+## stands, where it began is the base.
+static func slab(earth: Texture2D, length: float, thickness: float, knocked: float, seed_value: int,
+	origin: Vector2) -> ImageTexture:
 	var image := _readable(earth)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -87,7 +95,8 @@ static func slab(earth: Texture2D, length: float, thickness: float, knocked: flo
 				continue
 			var from_top := dy + top
 			var from_bottom := bottom - dy
-			var base := _earth(image, int(origin.x) + x * BLOCK, int(origin.y) + y * BLOCK)  # a block of the ground's own texels, which is the size of the ground's stones
+			# a block of the ground's own texels, which is the size of the ground's stones
+			var base := _earth(image, int(origin.x) + x * BLOCK, int(origin.y) + y * BLOCK)
 			var shade := 1.0
 			if from_top < 1.5:
 				shade = 1.35  # the lit top
@@ -106,8 +115,10 @@ static func slab(earth: Texture2D, length: float, thickness: float, knocked: flo
 	return ImageTexture.create_from_image(out)
 
 
-## A sheet of bare ice lying along the ground, `width` across: glossy, deep blue in the body with a pale lit top, scratched and cracked, with
-## ends that thin out raggedly over the snow. It is drawn at BLOCK times its size, and its top lies at its top edge.
+## A sheet of bare ice lying along the ground, `width` across: glossy, deep blue in the body with a
+## pale lit top, scratched and cracked, with
+## ends that thin out raggedly over the snow. It is drawn at BLOCK times its size, and its top lies
+## at its top edge.
 static func ice_sheet(width: float, seed_value: int) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -116,7 +127,8 @@ static func ice_sheet(width: float, seed_value: int) -> ImageTexture:
 	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var scratches := []
 	for k in maxi(3, w / 14):
-		scratches.append([rng.randi_range(0, w - 1), rng.randi_range(1, 3), rng.randi_range(3, 9)])  # start, row, length
+		# start, row, length
+		scratches.append([rng.randi_range(0, w - 1), rng.randi_range(1, 3), rng.randi_range(3, 9)])
 	for x in w:
 		var edge := minf(float(x), float(w - 1 - x))
 		var thin := 0.0  # the ends thin out: the sheet is lower and shorter there, and breaks into pieces
@@ -154,11 +166,16 @@ static func ice_sheet(width: float, seed_value: int) -> ImageTexture:
 	return ImageTexture.create_from_image(out)
 
 
-## A spike that grows from the ground (up) or hangs from a ceiling, as tall as it is told to be, cut from a source picture of stone or ice. Rock
-## has a main spire with a spur or two beside it and a lit left side; ice is a bulb at the root that tapers to a point with a bright streak
-## down it. The root rows are sunk into whatever it grows from. The picture is drawn at BLOCK times its size: for a spike that grows up its
-## top left is at (-width / 2, -height) and for a hanging one at (-width / 2, -SINK_BLOCKS * BLOCK); see spike_rect.
-static func spike(source: Texture2D, width: float, height: float, up: bool, ice: bool, seed_value: int) -> ImageTexture:
+## A spike that grows from the ground (up) or hangs from a ceiling, as tall as it is told to be, cut
+## from a source picture of stone or ice. Rock
+## has a main spire with a spur or two beside it and a lit left side; ice is a bulb at the root that
+## tapers to a point with a bright streak
+## down it. The root rows are sunk into whatever it grows from. The picture is drawn at BLOCK times
+## its size: for a spike that grows up its
+## top left is at (-width / 2, -height) and for a hanging one at (-width / 2, -SINK_BLOCKS * BLOCK);
+## see spike_rect.
+static func spike(source: Texture2D, width: float, height: float, up: bool, ice: bool,
+	seed_value: int) -> ImageTexture:
 	var image := _readable(source)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -172,7 +189,8 @@ static func spike(source: Texture2D, width: float, height: float, up: bool, ice:
 	if not ice:
 		for side in [-1.0, 1.0]:
 			if rng.randf() < 0.7:
-				spires.append([side * half * rng.randf_range(0.7, 1.1), rng.randf_range(0.3, 0.6), half * rng.randf_range(0.35, 0.55)])
+				spires.append([side * half * rng.randf_range(0.7, 1.1), rng.randf_range(0.3, 0.6),
+					half * rng.randf_range(0.35, 0.55)])
 	var wobble := rng.randf() * TAU
 	for y in h:
 		var from_base := float(h - 1 - y)  # rows above the lowest row
@@ -227,14 +245,18 @@ static func spike(source: Texture2D, width: float, height: float, up: bool, ice:
 	return ImageTexture.create_from_image(rimmed)
 
 
-## Where a spike picture is drawn so its root lies in the ground (up) or the ceiling (down), and its tip is height away.
-static func spike_rect(picture: Texture2D, up: bool, height: float) -> Rect2:
+## Where a spike picture is drawn so its root lies in the ground (up) or the ceiling (down), and its
+## tip is height away.
+static func spike_rect(picture: Texture2D, up: bool, _height: float) -> Rect2:
 	var size := picture.get_size() * BLOCK
-	return Rect2(-size.x * 0.5, -size.y + SINK_BLOCKS * BLOCK if up else -SINK_BLOCKS * BLOCK, size.x, size.y)
+	return Rect2(-size.x * 0.5, -size.y + SINK_BLOCKS * BLOCK if up else -SINK_BLOCKS * BLOCK, size.x,
+		size.y)
 
 
-## A block of ice a wizard stands frozen in: a chunky slab with cut corners and a jagged crown, clear in the middle so the one inside shows through,
-## with a bright bevel on its lit left and top and a dark one on its right and foot, and pale streaks slanting across it. The picture is as many
+## A block of ice a wizard stands frozen in: a chunky slab with cut corners and a jagged crown,
+## clear in the middle so the one inside shows through,
+## with a bright bevel on its lit left and top and a dark one on its right and foot, and pale
+## streaks slanting across it. The picture is as many
 ## blocks as fit the size, drawn at BLOCK times its size.
 static func ice_block(width: float, height: float, seed_value: int) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()

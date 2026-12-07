@@ -8,7 +8,7 @@ extends Node
 ## A rival that stands still.
 class QuietBrain extends WizardBrain:
 	func think(_delta: float) -> void:
-		wizard.walk(0.0)
+		WizardMotion.walk(wizard, 0.0)
 
 
 var state := MatchState.new()  # the match this plays: handed to the world before it is added
@@ -20,12 +20,12 @@ func _ready() -> void:
 		asked[arg.get_slice("=", 0)] = arg.get_slice("=", 1).replace("%", " ")
 	var costs := _changes(asked["cost"])
 	for spell_name: String in costs:  # the game and the AI both read this one
-		SpellData.SPELLS[spell_name].cost = costs[spell_name]
+		SpellData.spells[spell_name].cost = costs[spell_name]
 	var lasting := _changes(asked["lasts"])
 	for spell_name: String in lasting:  # what the AI reads; the world is made to match below
-		var helps: Dictionary = SpellData.SPELLS[spell_name].helps.duplicate()
+		var helps: Dictionary = SpellData.spells[spell_name].helps.duplicate()
 		helps["light"] = lasting[spell_name]
-		SpellData.SPELLS[spell_name].helps = helps
+		SpellData.spells[spell_name].helps = helps
 
 	state.hurry = 100.0
 	state.random_start = false

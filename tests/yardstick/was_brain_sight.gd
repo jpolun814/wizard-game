@@ -65,7 +65,7 @@ func seen_feet(other: Wizard) -> Vector2:
 
 ## The middle of a rival's body, where it thinks they stand.
 func seen_center(other: Wizard) -> Vector2:
-	return seen_feet(other) + other.center_offset()
+	return seen_feet(other) + WizardShow.center_offset()
 
 
 ## A Decoy looks like any wizard to everyone but its caster. It takes one for its caster unless it saw it come out of nothing, or it is its own;

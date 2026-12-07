@@ -212,7 +212,7 @@ func _back_out_of_sight() -> void:
 
 ## A Flaming Sphere rolling at it along the ground: a person jumps over it, as over a rolling log, instead of standing in its way or running from it.
 func _hurdle() -> void:
-	if not wizard.is_on_floor() or jump_cooldown > 0.0 or wizard.shifted():
+	if not wizard.is_on_floor() or jump_cooldown > 0.0 or WizardShow.shifted(wizard):
 		return
 	for node in wizard.get_tree().get_nodes_in_group("fires"):
 		if node is FlamingSphere:
@@ -349,9 +349,9 @@ func _alone(delta: float) -> void:
 		mend.tend(Vector2.ZERO, false, false)
 	var mending := mend.mend(delta, false) if not go.committed() else NAN
 	if not is_nan(mending):
-		wizard.walk(mending)
+		WizardMotion.walk(wizard, mending)
 		return
-	wizard.walk(travel.travel(delta))  # (it cannot tell whether anyone is left: a won match simply ends)
+	WizardMotion.walk(wizard, travel.travel(delta))  # (it cannot tell whether anyone is left: a won match simply ends)
 
 
 ## A rival right in front of it, in plain sight, and a hand free of a spell: it presses P, as a person would, about three or four times a second at the most (a person
@@ -376,7 +376,7 @@ func _with_a_rival(delta: float) -> void:
 	var lost_just_now: bool = not sees and not entry.is_empty() and float(entry["age"]) < BLIND_FIGHT
 	var fighting := (sees or lost_just_now) and to_player.length() < ENGAGE
 	var crowd := sight.crowd(700.0)
-	var crowded: bool = not WasBrainProfile.off("crowd") and crowd["n"] >= 3 and not profile.after_me(foe) and _hurt_age > 2.5 and to_player.length() > TOO_CLOSE * 2.0 and not wizard.shifted()
+	var crowded: bool = not WasBrainProfile.off("crowd") and crowd["n"] >= 3 and not profile.after_me(foe) and _hurt_age > 2.5 and to_player.length() > TOO_CLOSE * 2.0 and not WizardShow.shifted(wizard)
 	if crowded:  # three or more wizards in one place: it lets the others spend themselves, and leaves
 		fighting = false
 
@@ -389,7 +389,7 @@ func _with_a_rival(delta: float) -> void:
 		mend.tend_cooldown = _reaction_time()
 		mend.tend(to_player, sees, fighting)
 
-	if wizard.shifted() and fighting:
+	if WizardShow.shifted(wizard) and fighting:
 		combat.beast(to_player, sees)  # a bear or a golem has no spells: it goes at the rival and strikes
 		return
 
@@ -398,12 +398,12 @@ func _with_a_rival(delta: float) -> void:
 	if crowded and not go.committed():
 		var away := combat.keep_clear(crowd["x"])
 		if away != 0.0:
-			wizard.walk(away * WALK_SPEED)
+			WizardMotion.walk(wizard, away * WALK_SPEED)
 			wizard.facing = away
 			return
 	var mend := mend.mend(delta, fighting) if not go.committed() and react <= 0.0 and wizard.swim_time <= 0.0 else NAN  # (no one rests in deep water)
 	if not is_nan(mend):
-		wizard.walk(mend)
+		WizardMotion.walk(wizard, mend)
 		return
 	if go.active() and go.chasing and combat.chase_is_over():
 		go.stop()
@@ -417,7 +417,7 @@ func _with_a_rival(delta: float) -> void:
 			run = travel.swim(delta, true, to_player)  # (out of its depth, it fights as it swims)
 		else:
 			run = combat.footwork(delta, to_player, sees) if standing_to_fight else travel.travel(delta)  # (both may jump: the speed is written after they have)
-	wizard.walk(run)
+	WizardMotion.walk(wizard, run)
 	# A wizard faces the way it runs; it turns to its rival only while standing still or drawing a spell, so it never backpedals.
 	var running := run != 0.0 and not wizard.pen.active()
 	wizard.facing = signf(run) if running else (signf(to_player.x) if fighting or wizard.pen.active() else wizard.facing)
@@ -481,7 +481,7 @@ func _attack(foe: Wizard, to_player: Vector2, sees: bool) -> void:
 	if cast_cooldown <= 0.0 and not wizard.pen.active() and react <= 0.0:
 		if smothering() or hiding():
 			cast_cooldown = 0.3  # another spell would let the breath go; and a wizard out of sight is shown by casting
-		elif foe.has_shield() and WasBrainProfile.off("shield"):
+		elif WizardStatus.has_shield(foe) and WasBrainProfile.off("shield"):
 			cast_cooldown = 0.3  # nothing gets through a Barrier; wait it out (it does not now: see WasAttackValue, which leaves the thrown spells out and casts the rest)
 		elif combat.attack(to_player, sees):
 			cast_cooldown = _reaction_time()  # it sees what it did before the next: whether there is a next is for the price of stamina to say
@@ -514,7 +514,7 @@ func knows(spell_name: String) -> bool:
 func _feel_strength(_rival: Wizard) -> float:
 	var arms := 0.0
 	for page: String in wizard.ledger.pages:
-		var spell: Spell = SpellData.SPELLS.get(page)
+		var spell: Spell = SpellData.spells.get(page)
 		if spell == null or spell.damage.is_empty():
 			continue
 		var figure := spell.damage.get_slice(" ", 0).to_float()
@@ -552,7 +552,7 @@ func caution() -> float:
 
 ## Whether a wizard cannot move freely: rooted, or slowed.
 func held(foe: Wizard) -> bool:
-	return foe.is_rooted() or foe.is_slowed()
+	return WizardStatus.is_rooted(foe) or WizardStatus.is_slowed(foe)
 
 
 ## What tells it of the gates about it: a match's world, or a room that has read itself (see RoomScan).
@@ -586,7 +586,7 @@ func assailant() -> Mob:
 	var best: Mob = null
 	var gap := ASSAIL_REACH
 	for mob: Mob in wizard.get_tree().get_nodes_in_group("mobs"):
-		if not wizard.eyes.sees_node(mob) or mob.is_dead() or mob.is_fainted() or mob.master == wizard or mob.kind == "turret" or not (Mob.KINDS[mob.kind].role in ["melee", "ranged"]):
+		if not wizard.eyes.sees_node(mob) or mob.is_dead() or mob.is_fainted() or mob.master == wizard or mob.kind == "turret" or not (Mob.kinds[mob.kind].role in ["melee", "ranged"]):
 			continue
 		var apart := absf(mob.global_position.x - wizard.global_position.x)
 		if apart < gap and absf(mob.global_position.y - wizard.global_position.y) < 100.0:
@@ -649,7 +649,7 @@ func predict(seconds: float) -> Vector2:
 	var foe: Wizard = opponent
 	var lead: Vector2 = foe.velocity * seconds * skill
 	var here: Vector2 = sight.seen_center(foe)
-	if foe.stands():
+	if WizardNet.stands(foe):
 		lead.y = 0.0
 	elif WasBrainProfile.off("landing"):
 		lead.y *= 0.5
@@ -746,7 +746,7 @@ func ready_to_cast(spell_name: String) -> bool:
 		return false
 	if _read_until.get(spell_name, 0.0) > clock:
 		return false  # a page just read: it is still looking at the picture
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	if spell.pays_max():
 		return wizard.max_stamina > spell.cost + 40.0
 	return wizard.stamina >= spell.cost

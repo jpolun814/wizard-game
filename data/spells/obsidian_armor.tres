@@ -13,6 +13,6 @@ absorbs = 0.5
 effect = "Cover your body in obsidian."
 applies = Array[String](["sturdy", "fireproof"])
 sounds = {"barrier": "obsidian_armor__barrier", "glass": "obsidian_armor__glass"}
-parts = Array[Dictionary]([{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "heavy"}]}])
+parts = Array[Dictionary]([{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "sturdy"}]}])
 drawn = {"at": "self", "size": 0.8}
 helps = {"self": true}

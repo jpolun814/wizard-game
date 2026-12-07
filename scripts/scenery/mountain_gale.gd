@@ -1,8 +1,10 @@
 class_name MountainGale
 extends Node
 
-## The wind of the snowy peaks: calm at the foot of the mountains and stronger the higher a wizard climbs, gusting one way and then the
-## other. It leans on every wizard this machine plays (the others are moved by the machines that play them).
+## The wind of the snowy peaks: calm at the foot of the mountains and stronger the higher a wizard
+## climbs, gusting one way and then the
+## other. It leans on every wizard this machine plays (the others are moved by the machines that
+## play them).
 
 const WIND := 110.0        # the push at the very top, in pixels a second
 const CALM_ROWS := 8.0     # rows above the plains where the wind is still nothing

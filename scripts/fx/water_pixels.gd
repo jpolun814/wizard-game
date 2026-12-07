@@ -1,8 +1,10 @@
 class_name WaterPixels
 extends RefCounted
 
-## Water drawn from real pixel art (art/fx/water_*.png, made by tools/wizard_parts/water.py in the colors of the ponds) instead of shapes filled in with code: a stream
-## is a chain of short tiles laid along a path, each turned to the way the path runs, and the Geyser's mound is a sprite.
+## Water drawn from real pixel art (art/fx/water_*.png, made by tools/wizard_parts/water.py in the
+## colors of the ponds) instead of shapes filled in with code: a stream
+## is a chain of short tiles laid along a path, each turned to the way the path runs, and the
+## Geyser's mound is a sprite.
 
 const STREAM := preload("res://art/fx/water_stream.png")
 const MOUND := preload("res://art/fx/water_mound.png")
@@ -14,9 +16,11 @@ const FPS := 10.0
 const MOUND_WIDTHS := [24, 48, 72]
 
 
-## Lays a stream along a path. `widths` and `alphas` say how wide (pixels across) and how solid it is at each point of the path. `both` lights both sides (a column
+## Lays a stream along a path. `widths` and `alphas` say how wide (pixels across) and how solid it
+## is at each point of the path. `both` lights both sides (a column
 ## of water standing up) and otherwise the upper side is the lit one (a jet flying along).
-static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: PackedFloat32Array, alphas: PackedFloat32Array, age: float, both := false) -> void:
+static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: PackedFloat32Array,
+	alphas: PackedFloat32Array, age: float, both := false) -> void:
 	if points.size() < 2:
 		return
 	var frame := int(age * FPS) % FRAMES
@@ -38,7 +42,9 @@ static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: Packe
 			var w := float((row % WIDTHS) + 1) * 4.0
 			var source := Rect2(frame * TILE_LONG, row * MAX_WIDTH + (MAX_WIDTH - w) * 0.5, TILE_LONG, w)
 			canvas.draw_set_transform((from + way * t).round(), angle, Vector2(1.0, flip))
-			canvas.draw_texture_rect_region(STREAM, Rect2(Vector2(-TILE_LONG * 0.5 - 1.0, -w * 0.5), Vector2(TILE_LONG + 2.0, w)), Rect2(source.position, Vector2(TILE_LONG, w)), Color(1.0, 1.0, 1.0, alpha))
+			canvas.draw_texture_rect_region(STREAM,
+				Rect2(Vector2(-TILE_LONG * 0.5 - 1.0, -w * 0.5), Vector2(TILE_LONG + 2.0, w)),
+				Rect2(source.position, Vector2(TILE_LONG, w)), Color(1.0, 1.0, 1.0, alpha))
 			along += TILE_LONG - 2.0
 		carried = along - length
 	canvas.draw_set_transform(Vector2.ZERO)
@@ -54,4 +60,6 @@ static func mound(canvas: CanvasItem, foot: Vector2, width: float, alpha: float)
 	for k in best:
 		x += MOUND_WIDTHS[k]
 	var w: int = MOUND_WIDTHS[best]
-	canvas.draw_texture_rect_region(MOUND, Rect2((foot + Vector2(-w * 0.5, -13.0)).round(), Vector2(w, 14.0)), Rect2(x, 0.0, w, 14.0), Color(1.0, 1.0, 1.0, alpha))
+	canvas.draw_texture_rect_region(MOUND,
+		Rect2((foot + Vector2(-w * 0.5, -13.0)).round(), Vector2(w, 14.0)), Rect2(x, 0.0, w, 14.0),
+		Color(1.0, 1.0, 1.0, alpha))

@@ -1,8 +1,10 @@
 class_name EyeMark
 extends Node2D
 
-## A watching eye that floats over a wizard's head while another is watching them through the Chant of the Scrying Eye: an almond-shaped eye with a
-## golden iris and a slit pupil, in a faint glow, that now and then blinks. It is an interface sign, drawn from pixel squares, so that whoever is
+## A watching eye that floats over a wizard's head while another is watching them through the Chant
+## of the Scrying Eye: an almond-shaped eye with a
+## golden iris and a slit pupil, in a faint glow, that now and then blinks. It is an interface sign,
+## drawn from pixel squares, so that whoever is
 ## watched can tell.
 
 const HALF_WIDTH := 8.5      # in pixels of the sign
@@ -39,7 +41,8 @@ func _openness() -> float:
 	return 0.15 + 0.85 * absf(since - 0.1) / 0.1
 
 
-## Whether a cell (its middle, in pixels of the sign from the middle of the eye) lies inside the lids.
+## Whether a cell (its middle, in pixels of the sign from the middle of the eye) lies inside the
+## lids.
 func _inside(dx: float, dy: float, open: float) -> bool:
 	var reach := 1.0 - pow(absf(dx) / HALF_WIDTH, 2.0)
 	return reach > 0.0 and absf(dy) <= HALF_HEIGHT * open * pow(reach, 0.85)
@@ -57,7 +60,8 @@ func _draw() -> void:
 			if not _inside(dx, dy, open):
 				continue
 			var color := WHITE if dy <= 1.5 else SHADE
-			var edge := not (_inside(dx - 1.0, dy, open) and _inside(dx + 1.0, dy, open) and _inside(dx, dy - 1.0, open) and _inside(dx, dy + 1.0, open))
+			var edge := not (_inside(dx - 1.0, dy, open) and _inside(dx + 1.0, dy, open) and _inside(dx,
+				dy - 1.0, open) and _inside(dx, dy + 1.0, open))
 			var from_iris := Vector2(dx, dy) - look
 			if from_iris.length() <= 3.6:
 				color = IRIS if from_iris.y < 1.0 else IRIS_DARK

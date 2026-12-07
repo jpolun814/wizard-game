@@ -1,19 +1,22 @@
 class_name EnemyBolt
 extends Area2D
 
-## A shot fired by an enemy (a turret's bolt, a sentinel's laser). It stops at walls and hurts whatever it touches: a wizard, or another enemy.
+## A shot fired by an enemy (a turret's bolt, a sentinel's laser). It stops at walls and hurts
+## whatever it touches: a wizard, or another enemy.
 ## It can't hit the enemy that fired it until it has flown out of that enemy's body.
 
 const SPEED := 300.0
 const LIFE := 3.0
-const CLEAR_CHECK_AFTER := 0.05  # the overlaps of a new shot are not known until a few physics frames have passed
+# the overlaps of a new shot are not known until a few physics frames have passed
+const CLEAR_CHECK_AFTER := 0.05
 
-var _clear := false  # it has flown out of its shooter's body: from then on it can hit the shooter too
+var damage := 6
+# it has flown out of its shooter's body: from then on it can hit the shooter too
+var _clear := false
 var _shooter: Node
 var _speed := SPEED
 var _velocity := Vector2.RIGHT * SPEED
 var _drag := 1.0  # how much of its way it covers this frame (see hinder)
-var damage := 6
 var _color := Color("#7fd8ff")
 var _picture: AnimatedSprite2D
 var _shape: CollisionShape2D
@@ -21,7 +24,8 @@ var _age := 0.0
 
 
 ## Creates a shot from an enemy toward a target point, and returns it.
-static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, damage: int, shooter: Node = null, speed := SPEED) -> EnemyBolt:
+static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, damage: int,
+	shooter: Node = null, speed := SPEED) -> EnemyBolt:
 	var bolt := EnemyBolt.new()
 	bolt.global_position = origin
 	var direction := (target - origin).normalized()
@@ -54,7 +58,8 @@ static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, d
 	return bolt
 
 
-## Turns the shot into a laser: long and thin, and too long to slip through a body between two frames.
+## Turns the shot into a laser: long and thin, and too long to slip through a body between two
+## frames.
 func make_long() -> void:
 	_picture.sprite_frames = PixelFx.frames("laser_bolt", 20.0, true)
 	_picture.play("default")

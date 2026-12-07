@@ -1,30 +1,41 @@
 class_name BrainChant
 extends RefCounted
 
-## The hands of an AI wizard on its chant box (`ChantBox`, the same a person's keys fill): it stops, presses Enter to open the box, types the words a letter at a time
-## as a person does, and presses Enter to say them. What it types is graded as a person's is. A person with the box open cannot walk, jump or draw (the keys type
-## letters), so it does none of them; when something comes at it, it presses Esc, as a person would, and the words are lost.
+## The hands of an AI wizard on its chant box (`ChantBox`, the same a person's keys fill): it stops,
+## presses Enter to open the box, types the words a letter at a time
+## as a person does, and presses Enter to say them. What it types is graded as a person's is. A
+## person with the box open cannot walk, jump or draw (the keys type
+## letters), so it does none of them; when something comes at it, it presses Esc, as a person would,
+## and the words are lost.
 
-const STOPPING := 0.35  # seconds to come to a stop before the first letter of a chant (a person stops walking, then reaches for the box)
-const TYPING_FASTEST := 0.08  # seconds a letter takes to type, from the quick end of the people recorded to the slow
-const TYPING_SLOWEST := 0.15  # (1,493 letters: tools/measure_human.py, data/ai/human_limits.json); a skilled wizard types at the quick end
+# seconds to come to a stop before the first letter of a chant (a person stops walking, then reaches
+# for the box)
+const STOPPING := 0.35
+# seconds a letter takes to type, from the quick end of the people recorded to the slow
+const TYPING_FASTEST := 0.08
+# (1,493 letters: tools/measure_human.py, data/ai/human_limits.json); a skilled wizard types at the
+# quick end
+const TYPING_SLOWEST := 0.15
 
 var last := ""    # the chant last opened
 var typing := ""  # the chant it is typing, and will say when the brain's settle has run out
 var age := 0.0  # seconds since the chant box was opened
 var total := 1.0  # how long the typing is to take, the stop before it included
-var _opened := false  # the key that opens the box was pressed
-var _sent := 0  # how many letters of the chant have been typed
-var _awaiting := false  # the words were said, and the outcome of them is not yet looked at
-var _heard := 0  # how many chants the box had said when the last was asked
-var said := {}  # chant id -> whether it took, for a chant just typed and said, until whoever asked for it looks (see type_then_say)
+# chant id -> whether it took, for a chant just typed and said, until whoever asked for it looks
+# (see type_then_say)
+var said := {}
 var asked := ""  # the chant type_then_say opened, whose outcome it is waiting for
-var said_failed := {}  # chant id -> seconds before it is tried again, after it was typed and came to nothing
+# chant id -> seconds before it is tried again, after it was typed and came to nothing
+var said_failed := {}
 
 var brain: WizardBrain
 var wizard: Wizard
 
 
+var _opened := false  # the key that opens the box was pressed
+var _sent := 0  # how many letters of the chant have been typed
+var _awaiting := false  # the words were said, and the outcome of them is not yet looked at
+var _heard := 0  # how many chants the box had said when the last was asked
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
@@ -74,14 +85,17 @@ func close() -> void:
 
 ## The chant box open: the wizard stands. When something comes at it, it closes the box.
 func while_typing() -> void:
-	wizard.walk(0.0)
+	WizardMotion.walk(wizard, 0.0)
 	# it goes on unless what is coming at it would take more than the words are worth
-	if brain.threat.still_hit(wizard.global_position, 0.0) > maxf(brain.self_model.chant_value(typing), 0.0):
+	if brain.threat.still_hit(wizard.global_position, 0.0) > maxf(brain.self_model.chant_value(typing),
+		0.0):
 		close()
 
 
-## Every tick: the keys of the chant it is typing go on the record, and when it has said one, it looks at what came of it. After the stop to reach for the box it presses
-## Enter; once the box is open, each letter comes at the typing speed; after the last Enter says the words.
+## Every tick: the keys of the chant it is typing go on the record, and when it has said one, it
+## looks at what came of it. After the stop to reach for the box it presses
+## Enter; once the box is open, each letter comes at the typing speed; after the last Enter says the
+## words.
 func type_tick(delta: float) -> void:
 	var box := wizard.chant_box
 	if _awaiting:
@@ -100,7 +114,8 @@ func type_tick(delta: float) -> void:
 		_heard = box.spoken
 		record.enter = true  # the key that opens the box
 		return
-	if not box.open:  # the box would not open (no voice, a block of ice, the breath held): the chant came to nothing
+	# the box would not open (no voice, a block of ice, the breath held): the chant came to nothing
+	if not box.open:
 		if asked == typing:
 			said[typing] = false
 		typing = ""
@@ -125,7 +140,8 @@ func letter_time() -> float:
 	return lerpf(TYPING_SLOWEST, TYPING_FASTEST, brain.skill) * minf(brain.slow, 1.0)
 
 
-## A chant asked for where it is needed (a gate, a lost rival): it types it first. True once it has been said; false while it is being typed, or
+## A chant asked for where it is needed (a gate, a lost rival): it types it first. True once it has
+## been said; false while it is being typed, or
 ## when the last try at it came to nothing.
 func type_then_say(id: String) -> bool:
 	if said.has(id):

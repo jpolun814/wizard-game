@@ -1,17 +1,21 @@
 class_name SelfMending
 extends RefCounted
 
-## The heals a wizard works on themselves, cast with a drawn shape: Cauterize (a sear, all at once, and a burn after), Breathe (air, a little at a time for a few
-## seconds) and Mud Mask (mud, a little at a time for longer). Each pays its price in stamina when drawn, as every spell does, and heals maximum stamina.
+## The heals a wizard works on themselves, cast with a drawn shape: Cauterize (a sear, all at once,
+## and a burn after), Breathe (air, a little at a time for a few
+## seconds) and Mud Mask (mud, a little at a time for longer). Each pays its price in stamina when
+## drawn, as every spell does, and heals maximum stamina.
 ## How a heal over time goes on, and what ends it, is `Mending`.
 
 const CAUTERIZE_GIVES := 55.0
 
 
-## Sears the wounds shut: at once, and then the wizard burns (the law of fire: a wet body cannot be lit, so the sear does nothing for a wizard who is wet).
+## Sears the wounds shut: at once, and then the wizard burns (the law of fire: a wet body cannot be
+## lit, so the sear does nothing for a wizard who is wet).
 static func cauterize(wizard: Wizard) -> void:
 	if wizard.is_wet():
-		FloatText.spawn(wizard.get_parent(), wizard.center() + Vector2(0, -44), "Too wet", Color.GRAY, 0.9)
+		FloatText.spawn(wizard.get_parent(), wizard.center() + Vector2(0, -44), "Too wet", Color.GRAY,
+			0.9)
 		Fx.smoke(wizard.get_parent(), wizard.center(), Color(0.88, 0.92, 0.96, 0.5), 3, 18.0, 36.0)
 		return
 	Fx.burst(wizard.get_parent(), wizard.center(), Color("#ff9a3a"), 20, 170.0, 0.5, true)

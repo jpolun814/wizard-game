@@ -1,9 +1,12 @@
 class_name BreakableBlock
 extends StaticBody2D
-## A block of whole columns that bars a passage and is as solid as rock until it is worn away: the plug of ice (IcePlug) and the wall of brick (RockWall).
-## This holds what they share: the columns, the box round them, their health, and being shaken by an earthquake.
+## A block of whole columns that bars a passage and is as solid as rock until it is worn away: the
+## plug of ice (IcePlug) and the wall of brick (RockWall).
+## This holds what they share: the columns, the box round them, their health, and being shaken by an
+## earthquake.
 
-var columns: Array = []  # {"x": column, "top": first row of the block, "bottom": the floor's row}, in tiles
+# {"x": column, "top": first row of the block, "bottom": the floor's row}, in tiles
+var columns: Array = []
 var _health := 0.0
 var _box := Rect2()
 
@@ -68,4 +71,5 @@ func _wear() -> float:
 ## Where one of its columns is, in the block's own space.
 func _rect_of(column: Dictionary) -> Rect2:
 	var tile := float(ArenaGen.TILE)
-	return Rect2(column["x"] * tile, column["top"] * tile, tile, (column["bottom"] - column["top"]) * tile)
+	return Rect2(column["x"] * tile, column["top"] * tile, tile,
+		(column["bottom"] - column["top"]) * tile)

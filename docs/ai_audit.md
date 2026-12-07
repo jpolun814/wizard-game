@@ -142,7 +142,7 @@ that its choices are outside the one score.
 
 ### Knowledge
 
-- **A7 OPEN, minor.** `move_do.gd:310-322` (`safe_beside`) walks the whole world's ground map with no check of what has been seen.
+- **A7 OPEN, minor.** `move_do.gd:310-322` (`_safe_beside`) walks the whole world's ground map with no check of what has been seen.
 
 ### In order
 
@@ -736,7 +736,7 @@ options, each priced and compared.** Earlier passes missed this whole class. Pas
 * **V2** `brain_ground.gd:58,99` (`bad_drop`, `walkable`): a place to walk to is never considered if the way drops into anything harmful.
 * **V3** `brain_places.gd:280`: dodging side to side turns away from any harm at all.
 * **V4** `brain_travel.gd` `_steer`, the `within` block: standing in harm, it always backs or spells its way out; going on through is not compared.
-* **V5** `move_do.gd:358-370` (`safe_beside`, `get_out`): only places with no harm at all are candidates; a place with little harm does not exist to it.
+* **V5** `move_do.gd:358-370` (`_safe_beside`, `get_out`): only places with no harm at all are candidates; a place with little harm does not exist to it.
 * **V6** `brain_travel.gd:300-301` (`_take_another_way`): "nobody goes to stand in what harms them", so the target is moved.
 * **V7** `brain_attack.gd:152`: a cast is ruled out when the spot past the rival is in danger.
 * **V8** `wizard_brain.gd:144`: no chant while standing in any danger, however slight against what the chant gives.
@@ -776,7 +776,7 @@ the whole errand, as if it could not be taken up again).
 * **M45 OPEN. A losing errand can be taken.** `brain_goals.choose` lets a rival with `rate <= 0` through when it can go by spells, and in `_take` "foe" with no
   way on foot `on_foot` is -INF, so any spell way beats it, however negative `by` is. Require `by > 0`.
 * **M44 (small).** With a deadly walk, `value` is -INF and `harm` INF, so `worth_of_way` gets -INF + INF, which is not a number.
-* **M46 (small).** Harm where a spell sets it down is priced for one reaction time (`brain_hands.gd`, dash and carry); `safe_beside` prices a stay as
+* **M46 (small).** Harm where a spell sets it down is priced for one reaction time (`brain_hands.gd`, dash and carry); `_safe_beside` prices a stay as
   `1 / cast_rate`. One question, two lengths of time.
 
 ## 2026-12-01 (by the writer of the code, not an audit pass), on pass 39 and 40
@@ -901,7 +901,7 @@ Earlier passes read changed lines, so most of what follows is old code, not new 
 ### Rules that decide instead of a price (all OPEN)
 
 - **V10. Only the AI loses its spell when hit.** `wizard_brain.gd:137-138`: a hit of 6 or more (typed `INTERRUPT_DAMAGE`) while it draws makes it drop the stroke.
-  `interrupt_cast` has no other caller: a person's stroke is dropped only by a faint, ice or death (a hit does close a person's chant box, so that half matches).
+  `_interrupt_cast` has no other caller: a person's stroke is dropped only by a faint, ice or death (a hit does close a person's chant box, so that half matches).
   `brain_attack.gd:237-239` also counts a hit as breaking a rival's stroke, which is not true of a person. For the owner: should a hit break strokes for everyone, or no one?
 - **V11. Harm is still a yes/no in movement.** The pass 39 sweep missed these: `brain_gates.gd:155,204` (a harmful tile is never a place to look from or make for);
   `move_do.gd:350` (`toward`); `brain_travel.gd:158-165` (an explore target that harms is given up, whatever the harm); `move_plan.gd:553` (it never casts a

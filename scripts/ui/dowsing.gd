@@ -1,8 +1,10 @@
 class_name Dowsing
 extends Node
 
-## What the Chant of Dowsing leaves: the way to one page, fixed when the chant was said. An arrow at the edge of the screen points to it
-## (see EdgeArrows, which looks for everything in the "dowsings" group) until the page has been read. To look for another, chant again.
+## What the Chant of Dowsing leaves: the way to one page, fixed when the chant was said. An arrow at
+## the edge of the screen points to it
+## (see EdgeArrows, which looks for everything in the "dowsings" group) until the page has been
+## read. To look for another, chant again.
 
 var target: Node2D       # the page being shown
 var ledger: Ledger       # the pages the speaker has read
@@ -10,7 +12,8 @@ var ledger: Ledger       # the pages the speaker has read
 
 ## The nearest page that the ledger lacks, to a point, or null when there is none.
 static func nearest_unread(tree: SceneTree, point: Vector2, held: Ledger) -> PagePickup:
-	var unseen := tree.get_nodes_in_group("pages").filter(func(page: PagePickup) -> bool: return unread(page, held))
+	var unseen := tree.get_nodes_in_group("pages").filter(func(page: PagePickup) -> bool:
+		return unread(page, held))
 	return SpellTargets.nearest_to(unseen, point) as PagePickup
 
 

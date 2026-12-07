@@ -353,7 +353,7 @@ func _flags(w: Wizard) -> String:
 	if w.tangle_time > 0.0: out += "T"
 	if w.fainted: out += "F"
 	if w.is_frozen(): out += "Z"
-	if w.is_slowed(): out += "M"
+	if WizardStatus.is_slowed(w): out += "M"
 	var b: WizardBrain = w.brain
 	if b.settle > 0.0: out += "s"
 	if b.travel.off_map: out += "O"

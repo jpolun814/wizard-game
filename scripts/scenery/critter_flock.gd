@@ -1,8 +1,10 @@
 class_name CritterFlock
 extends Node2D
 
-## Small living things that only add life to a biome: bats crossing the sky of the graveyard, and birds perched in the tops of the jungle's
-## trees, which burst into the air when a wizard comes near and settle again a while later. They hurt no one and nothing hurts them.
+## Small living things that only add life to a biome: bats crossing the sky of the graveyard, and
+## birds perched in the tops of the jungle's
+## trees, which burst into the air when a wizard comes near and settle again a while later. They
+## hurt no one and nothing hurts them.
 
 const BAT := ["res://art/props/bat_0.png", "res://art/props/bat_1.png"]
 const BIRD := ["res://art/props/bird_0.png", "res://art/props/bird_1.png"]
@@ -15,7 +17,8 @@ var span := Vector2.ZERO    # for bats: the world's left and right edges in pixe
 var sky := 0.0              # for bats: the height of the ground they fly above
 var seed_value := 0
 
-var _critters: Array[Dictionary] = []  # {"sprite", "home", "state": "perched" | "fleeing" | "away", "wait", "vel", "phase"}
+# {"sprite", "home", "state": "perched" | "fleeing" | "away", "wait", "vel", "phase"}
+var _critters: Array[Dictionary] = []
 var _frames: Array[Texture2D] = []
 var _t := 0.0
 
@@ -40,7 +43,9 @@ func _ready() -> void:
 		sprite.z_index = -2 if bats else 2
 		add_child(sprite)
 		var heading := -1.0 if rng.randf() < 0.5 else 1.0
-		_critters.append({"sprite": sprite, "home": home, "state": "flying" if bats else "perched", "wait": 0.0, "vel": Vector2(heading * rng.randf_range(40.0, 80.0), 0.0), "phase": rng.randf() * TAU})
+		_critters.append({"sprite": sprite, "home": home, "state": "flying" if bats else "perched",
+			"wait": 0.0, "vel": Vector2(heading * rng.randf_range(40.0, 80.0), 0.0),
+			"phase": rng.randf() * TAU})
 
 
 func _process(delta: float) -> void:

@@ -1,7 +1,8 @@
 class_name SkyPlaces
 extends BrainPlaces
 
-## Places in the open air: where it is, and every way from it, near and far, scored as places on the ground are.
+## Places in the open air: where it is, and every way from it, near and far, scored as places on the
+## ground are.
 
 const WAYS := 8                   # directions tried
 const OUT := [110.0, 260.0]       # how far (a resolution)
@@ -35,7 +36,8 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 	var here := wizard.global_position
 	var travel := minf(here.distance_to(there) / Wizard.FLY_SPEED, horizon)
 	var stay := horizon - travel
-	var harm := (brain.threat.rate_at(here.lerp(there, 0.5), Wizard.FLY_SPEED) + _storm(here.lerp(there, 0.5))) * travel
+	var harm := (brain.threat.rate_at(here.lerp(there, 0.5),
+		Wizard.FLY_SPEED) + _storm(here.lerp(there, 0.5))) * travel
 	harm += (brain.threat.rate_at(there, pace) + brain.threat.hazard_at(there) + _storm(there)) * stay
 	harm += brain.threat.still_hit(there, travel, false)
 	var score: float = offense_from(there) * stay - harm + _toward_goal(there)
@@ -45,7 +47,8 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 ## A thundercloud stings and strikes whoever is in it.
 func _storm(feet: Vector2) -> float:
 	for cloud: SkyCloud in brain.notice.known(&"thunderclouds"):
-		if cloud.region().grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet) and wizard.eyes.on_screen(feet):
+		if (cloud.region().grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet)
+				and wizard.eyes.on_screen(feet)):
 			return SkyCloud.CRACKLE / SkyCloud.CRACKLE_EVERY
 	return 0.0
 

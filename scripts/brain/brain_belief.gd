@@ -1,9 +1,11 @@
 class_name BrainBelief
 extends RefCounted
 
-## What an AI wizard believes of each rival, from what has been on its screen and nothing else, started from what is usual in recorded play (`BrainPriors`)
+## What an AI wizard believes of each rival, from what has been on its screen and nothing else,
+## started from what is usual in recorded play (`BrainPriors`)
 ## and moved by what it sees (docs/handoff/25_ai_decisions.md):
-##   which spells they hold   Dirichlet-multinomial over every attacking spell that is not in its own book (no page is in two places)
+## which spells they hold Dirichlet-multinomial over every attacking spell that is not in its own
+## book (no page is in two places)
 ##   how often they cast      Gamma-Poisson
 ##   how easily they are hit  Gamma-Poisson on the ratio of hits seen to hits expected
 ##   stamina                  the game's own rule, run forward from the casts seen
@@ -26,7 +28,9 @@ func record(other: Wizard) -> Dictionary:
 	var id := other.get_instance_id()
 	if not _rivals.has(id):
 		_rivals[id] = {
-			"casts": {}, "total": 0, "holds": {}, "blows": 0, "at_me": 0, "seen_for": 0.0, "stamina": Wizard.MAX_STAMINA, "since_spent": 99.0, "strength": Wizard.MAX_STAMINA, "hits": 0.0, "expected": 0.0, "by": {},
+			"casts": {}, "total": 0, "holds": {}, "blows": 0, "at_me": 0, "seen_for": 0.0,
+				"stamina": Wizard.MAX_STAMINA, "since_spent": 99.0, "strength": Wizard.MAX_STAMINA, "hits": 0.0,
+				"expected": 0.0, "by": {},
 			"dodged": {}, "cast_at": -99.0, "dear_at": -99.0, "pending": [],
 		}
 		other.damaged.connect(_hurt_seen.bind(other))
@@ -69,13 +73,15 @@ func _watch_dodging(other: Wizard, row: Dictionary) -> void:
 	if absf(other.velocity.x) < BrainPriors.MOVING or not wizard.eyes.sees_node(other):
 		return
 	for shot in wizard.get_tree().get_nodes_in_group("projectiles"):
-		if shot.caster != wizard or absf(shot.velocity().y) >= absf(shot.velocity().x) or row["dodged"].has(shot.get_instance_id()):
+		if (shot.caster != wizard or absf(shot.velocity().y) >= absf(shot.velocity().x)
+				or row["dodged"].has(shot.get_instance_id())):
 			continue
 		if (other.center() - shot.global_position).dot(shot.velocity()) > 0.0:
 			row["dodged"][shot.get_instance_id()] = signf(other.velocity.x)
 
 
-## From -1 (always left) to 1 (always right): the difference of the two ways' shares by the rule of succession, nothing seen being even.
+## From -1 (always left) to 1 (always right): the difference of the two ways' shares by the rule of
+## succession, nothing seen being even.
 func dodge_lean(other: Wizard) -> float:
 	if not is_instance_valid(other):
 		return 0.0
@@ -88,14 +94,15 @@ func _page_taken_by(reader: Wizard, names: Array) -> void:
 		return
 	var row := record(reader)
 	for name: String in names:
-		if SpellData.SPELLS.has(name):
+		if SpellData.spells.has(name):
 			row["holds"][name] = true
 
 
 func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) -> void:
-	if not is_instance_valid(wizard) or other == wizard or not is_instance_valid(other) or not wizard.eyes.sees_wizard(other):
+	if (not is_instance_valid(wizard) or other == wizard or not is_instance_valid(other)
+			or not wizard.eyes.sees_wizard(other)):
 		return
-	var spell: Spell = SpellData.SPELLS.get(spell_name)
+	var spell: Spell = SpellData.spells.get(spell_name)
 	if spell == null:
 		return
 	var row := record(other)
@@ -109,8 +116,10 @@ func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) ->
 		row["stamina"] = maxf(row["stamina"] - spell.cost, 0.0)
 	if spell.heals():
 		var parts := SpellFacts.parse_heal(spell.heal)
-		row["strength"] = minf(row["strength"] + parts["at_once"] + parts["per_sec"] * spell.span, Wizard.MAX_STAMINA)
-	if not spell.strikes.is_empty():  # whom it was meant for: whichever body it knows of lies nearest the way it was aimed
+		row["strength"] = minf(row["strength"] + parts["at_once"] + parts["per_sec"] * spell.span,
+			Wizard.MAX_STAMINA)
+	# whom it was meant for: whichever body it knows of lies nearest the way it was aimed
+	if not spell.strikes.is_empty():
 		row["blows"] += 1
 		if _meant_for_me(origin, aim, other):
 			row["at_me"] += 1
@@ -119,20 +128,24 @@ func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) ->
 func _meant_for_me(origin: Vector2, aim: float, caster: Wizard) -> bool:
 	var mine := absf(angle_difference(aim, (wizard.center() - origin).angle()))
 	for foe: Dictionary in brain.picture.foes:
-		if foe["w"] != caster and absf(angle_difference(aim, ((foe["center"] as Vector2) - origin).angle())) < mine:
+		if foe["w"] != caster and absf(angle_difference(aim,
+			((foe["center"] as Vector2) - origin).angle())) < mine:
 			return false
 	return true
 
 
-## The chance a rival's next blow is meant for it, by the rule of succession over the bodies there are to aim at: all of it when it knows of no one else.
+## The chance a rival's next blow is meant for it, by the rule of succession over the bodies there
+## are to aim at: all of it when it knows of no one else.
 func aimed_share(other: Wizard) -> float:
 	var row := record(other)
-	var bodies := maxi(brain.picture.foes.size(), 1)  # itself and the others: every rival it knows of but this one
+	# itself and the others: every rival it knows of but this one
+	var bodies := maxi(brain.picture.foes.size(), 1)
 	return (float(row["at_me"]) + 1.0) / (float(row["blows"]) + float(bodies)) if bodies > 1 else 1.0
 
 
 func _hurt_seen(amount: int, other: Wizard) -> void:
-	if not is_instance_valid(wizard) or not is_instance_valid(other) or not wizard.eyes.sees_wizard(other):
+	if (not is_instance_valid(wizard) or not is_instance_valid(other)
+			or not wizard.eyes.sees_wizard(other)):
 		return
 	var row := record(other)
 	row["strength"] = maxf(row["strength"] - amount, 1.0)
@@ -142,7 +155,8 @@ func _hurt_seen(amount: int, other: Wizard) -> void:
 		row["by"][cast[1]][0] += 1.0
 
 
-## It has cast at them, with this chance (by the usual figures) that the cast finds them; a hurt seen on them within these seconds is counted as its doing.
+## It has cast at them, with this chance (by the usual figures) that the cast finds them; a hurt
+## seen on them within these seconds is counted as its doing.
 func note_my_cast(other: Wizard, chance: float, seconds: float, by: String) -> void:
 	var row := record(other)
 	row["expected"] += chance
@@ -152,8 +166,10 @@ func note_my_cast(other: Wizard, chance: float, seconds: float, by: String) -> v
 	row["by"][by] = kind
 
 
-## How much more (or less) easily than the usual they are hit: the mean of the Gamma posterior, whose prior mean is 1. For one way a blow reaches them (a shot,
-## the sky...) the prior mean is that figure for all ways together, so what is seen of one way tells most about that way (a hierarchical, empirical Bayes estimate).
+## How much more (or less) easily than the usual they are hit: the mean of the Gamma posterior,
+## whose prior mean is 1. For one way a blow reaches them (a shot,
+## the sky...) the prior mean is that figure for all ways together, so what is seen of one way tells
+## most about that way (a hierarchical, empirical Bayes estimate).
 func hit_factor(other: Wizard, by := "") -> float:
 	var strength := 1.0 / BrainPriors.num("hit_spread")
 	var row := record(other)
@@ -172,36 +188,41 @@ func cast_rate(other: Wizard) -> float:
 	return (mean * mean / variance + float(row["total"])) / (mean / variance + float(row["seen_for"]))
 
 
-## The chance that their next cast is each attacking spell: {name: probability}. (The rest of the probability is casts that are not attacks.)
+## The chance that their next cast is each attacking spell: {name: probability}. (The rest of the
+## probability is casts that are not attacks.)
 func spells_of(other: Wizard) -> Dictionary:
 	var row := record(other)
 	var held := []
 	if not wizard.ledger.everything:
-		held = SpellData.SPELLS.keys().filter(wizard.ledger.knows_spell)
+		held = SpellData.spells.keys().filter(wizard.ledger.knows_spell)
 	return chances(held, row["casts"], row["total"], row["holds"])
 
 
-## The Dirichlet-multinomial estimate behind it: what recorded play casts, leaving out the pages it holds itself (no page is in two books), corrected by what
+## The Dirichlet-multinomial estimate behind it: what recorded play casts, leaving out the pages it
+## holds itself (no page is in two books), corrected by what
 ## this rival has been seen to cast.
 static func chances(held: Array, seen: Dictionary, total: int, theirs := {}) -> Dictionary:
 	var base := {}
 	var all := 0.0
-	for name: String in SpellData.SPELLS:
-		if SpellData.SPELLS[name].strikes.is_empty():
+	for name: String in SpellData.spells:
+		if SpellData.spells[name].strikes.is_empty():
 			all += BrainPriors.spell_share(name)
 			continue
 		if held.has(name) and not seen.has(name):
 			continue
 		base[name] = BrainPriors.spell_share(name)
-		if theirs.has(name):  # known to be in their book: P(cast | held) = P(cast) / P(held), with P(held) the share of all spells a book is dealt
-			base[name] = float(base[name]) * float(SpellData.SPELLS.size()) / float(Pages.EACH.size() + 1)
+		# known to be in their book: P(cast | held) = P(cast) / P(held), with P(held) the share of all
+		# spells a book is dealt
+		if theirs.has(name):
+			base[name] = float(base[name]) * float(SpellData.spells.size()) / float(Pages.EACH.size() + 1)
 		all += base[name]
 	var concentration := BrainPriors.num("concentration")
 	var out := {}
 	if all <= 0.0:
 		return out
 	for name: String in base:
-		out[name] = (float(seen.get(name, 0)) + concentration * float(base[name]) / all) / (float(total) + concentration)
+		out[name] = (float(seen.get(name,
+			0)) + concentration * float(base[name]) / all) / (float(total) + concentration)
 	return out
 
 

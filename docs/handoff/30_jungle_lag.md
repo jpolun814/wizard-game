@@ -141,7 +141,7 @@ Headless frame times do **not** separate the jungle from the graveyard (frames o
 
 - **Flights:** `_fly_now` adds `2` per flight, then `(body.time - clock) / MoveBody.STEP * FLIGHT_STEP_EFFORT` per loop step (`FLIGHT_STEP_EFFORT := 0.1`). `var effort := 0` (line 80) is an **int**. Verified in Godot 4.7.2 with a scratch script: 50 times `effort += 0.1` leaves `effort` at **0**, and `+= 2.1` adds 2. So each one-step tick (the `body.tick(dir)` branch for driven, lifted or jetted bodies) is charged nothing, and the `body.fly()` branch loses its fraction. Measured: untimed-path flights were charged **8.1 units/ms** in the jungle (1.7 in the graveyard) against ~45 for everything else; the summed step charge that was lost was 6,552 units in 40 s in the jungle. **One flight took 18.9 ms** while charged ~2-3 units.
 - `tests/tools/plan_cost.tscn` (plans alone, fixed movers, no perils) reports "the longest slice of those asked for 20 units of work": 4.8 ms jungle, 3.0 graveyard, 4.4 mountains, 3.2 castle, so a 20-unit slice can be 5x the comment's 1 ms in any biome. Alone, plan sizes were not jungle-specific (median 42 ms jungle, 31 graveyard, 43 mountains, 216 castle): the jungle's extra comes from what a real match feeds the planner (the spells held, the perils, `knows`).
-- Also uncharged, but small in measurements: `_perils_on` cache misses (jungle 97-206 ms per 40 s, one miss up to 5 ms; graveyard 2 ms), `ground_seen` (`planner_ground`, small), `_worst_peril` (calls `peril_at` on every peril).
+- Also uncharged, but small in measurements: `PlanPerils.on` cache misses (jungle 97-206 ms per 40 s, one miss up to 5 ms; graveyard 2 ms), `_ground_seen` (`planner_ground`, small), `_worst_peril` (calls `peril_at` on every peril).
 
 ## Evidence 4: the budget is per wizard, and the tick spiral
 
@@ -160,7 +160,7 @@ Headless frame times do **not** separate the jungle from the graveyard (frames o
 ## Not yet explained
 
 - Which spells make the jungle's air places and flights (see Evidence 2).
-- `route_walk` (1.57 ms/frame in the jungle against 0.21) and `goals_pages` (0.80 against 0.02) are also jungle-heavy and are **not** planner time. `route_walk` wraps `BrainTravel.follow_route` (`brain_travel.gd` line ~160): `brain.route.steer`, `_harm_to_go`, `_harm_ahead`, `_lands_in_harm`, `_harmed_here`, `_take_another_way`, `brain.go.thinking()`. Jungle floors are full of harm (thorns, mud), so these harm checks run often. `goals_pages` wraps `BrainGoals._pages` (`brain_goals.gd` line ~101). `explore_path` (`brain.travel.known_path`, a path search per explore candidate) spiked to 49 ms in one frame at t 150.7. These should be profiled the same way once the planner is fixed.
+- `route_walk` (1.57 ms/frame in the jungle against 0.21) and `goals_pages` (0.80 against 0.02) are also jungle-heavy and are **not** planner time. `route_walk` wraps `BrainTravel._follow_route` (`brain_travel.gd` line ~160): `brain.route.steer`, `_harm_to_go`, `_harm_ahead`, `_lands_in_harm`, `_harmed_here`, `_take_another_way`, `brain.go.thinking()`. Jungle floors are full of harm (thorns, mud), so these harm checks run often. `goals_pages` wraps `BrainGoals._pages` (`brain_goals.gd` line ~101). `explore_path` (`brain.travel.known_path`, a path search per explore candidate) spiked to 49 ms in one frame at t 150.7. These should be profiled the same way once the planner is fixed.
 
 ## Proposed fix (items 1 and 2 done 2026-12-05; item 3 waits for the owner)
 
@@ -181,7 +181,7 @@ Estimate given to the owner: about 30 min to build 1 and 2, about 1.5 h to prove
 
 The investigation patched `scripts/brain/move_plan.gd` with a Python script (then restored the file from a copy). To repeat it:
 - Add a static dictionary of `[count, total usec, max usec, effort]` per name, and a static `probe_report()` that returns and clears it; print it once a second from `tests/tools/perf.gd`'s `_report()`.
-- Time: each `work()` call (top level only; `_walk.work` nests), each `_todo` item, each `_from_ground` / `_from_air`, each `_fly_now` (and which branch: `drive`/`lifts`/`jets` non-empty means ticked), each `_perils_on` cache miss; record `_near_peril` results, plans begun, and how each plan ends (goal reached, places cap, heap empty; spells or walk-only).
+- Time: each `work()` call (top level only; `_walk.work` nests), each `_todo` item, each `_from_ground` / `_from_air`, each `_fly_now` (and which branch: `drive`/`lifts`/`jets` non-empty means ticked), each `PlanPerils.on` cache miss; record `_near_peril` results, plans begun, and how each plan ends (goal reached, places cap, heap empty; spells or walk-only).
 - Also record the effort a flight *should* be charged (`(end time - begin time) / MoveBody.STEP * FLIGHT_STEP_EFFORT`) beside what it was charged.
 - Back up both files first and restore them by copy; never `git checkout`.
 - The scratch scripts used are in the session scratchpad (`instrument.py`, `sumprobe.py`) and may be gone; the description above is enough to rewrite them.

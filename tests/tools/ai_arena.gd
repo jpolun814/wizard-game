@@ -141,7 +141,7 @@ func _attach() -> void:
 			if w == null:
 				continue
 			var seat := k
-			w.ensure_caster().cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.write(_clock, "cast", {"seat": seat, "spell": spell}))
+			WizardHand.ensure_caster(w).cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float, _i: Dictionary) -> void: _log.write(_clock, "cast", {"seat": seat, "spell": spell}))
 			w.damaged.connect(func(amount: int) -> void: _log.write(_clock, "hit", {"seat": seat, "amount": amount, "drawing": w.pen.active(), "speed": int(w.velocity.length()), "floor": w.is_on_floor()}))
 
 

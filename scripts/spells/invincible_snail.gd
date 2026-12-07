@@ -1,16 +1,22 @@
 class_name InvincibleSnail
 extends CharacterBody2D
 
-## Immortal Snail: a ring with a level line out of it, drawn over someone. A snail crawls after them, very slowly, and never stops. Whatever it touches dies at once, and
-## nothing harms it. It is stopped only by the world: a wall in its way, a pit it falls into, a gap it cannot cross, or the one it hunts falling, which makes it fade away.
-## It goes with its quarry from world to world (see `carry_on` and `arrive`), appearing in the exact middle of the new one.
+## Immortal Snail: a ring with a level line out of it, drawn over someone. A snail crawls after
+## them, very slowly, and never stops. Whatever it touches dies at once, and
+## nothing harms it. It is stopped only by the world: a wall in its way, a pit it falls into, a gap
+## it cannot cross, or the one it hunts falling, which makes it fade away.
+## It goes with its quarry from world to world (see `carry_on` and `arrive`), appearing in the exact
+## middle of the new one.
 
 const SPEED := 50.0  # a sixth of a wizard's walking pace (300)
-const KILL_REACH := Vector2(14.0, 48.0)  # how near, across and up, the middle of a wizard must be to the snail's middle to be touched
+# how near, across and up, the middle of a wizard must be to the snail's middle to be touched
+const KILL_REACH := Vector2(14.0, 48.0)
 const REACH := 70.0  # how close to the ring's middle someone must be to be the one hunted
 const DANGER := 48.0
 const SHOVE_DRAG := 1500.0  # how fast a shove dies away, px/s each second
-const FRAMES := [preload("res://art/mobs/snail/frame_0.png"), preload("res://art/mobs/snail/frame_1.png"), preload("res://art/mobs/snail/frame_2.png"), preload("res://art/mobs/snail/frame_3.png")]
+const FRAMES := [preload("res://art/mobs/snail/frame_0.png"),
+	preload("res://art/mobs/snail/frame_1.png"), preload("res://art/mobs/snail/frame_2.png"),
+	preload("res://art/mobs/snail/frame_3.png")]
 const SLIME := Color("#9ab4a6")
 
 var caster: Wizard
@@ -21,15 +27,19 @@ var _fading := false
 var _shove := Vector2.ZERO  # a push (the Push spell's) carries it along, and dies away
 
 
-## Whoever is under the ring: the wizard nearest its middle, if near enough (a snail hunts wizards, not creatures, and never the one who conjures it: it is
+## Whoever is under the ring: the wizard nearest its middle, if near enough (a snail hunts wizards,
+## not creatures, and never the one who conjures it: it is
 ## drawn over someone else).
-static func nearest_under(tree: SceneTree, point: Vector2, radius := 0.0, caster: Wizard = null) -> Wizard:
+static func nearest_under(tree: SceneTree, point: Vector2, radius := 0.0,
+	caster: Wizard = null) -> Wizard:
 	var others := SpellTargets.wizards(tree).filter(func(w: Node) -> bool: return w != caster)
 	return SpellTargets.nearest_to(others, point, maxf(REACH, radius * 1.2)) as Wizard
 
 
-## Puts a snail on the ground at a place, hunting a wizard. A caster has one at a time: a new one replaces the old.
-static func conjure(parent: Node, at: Vector2, hunted: Wizard, by: Wizard, quiet := false) -> InvincibleSnail:
+## Puts a snail on the ground at a place, hunting a wizard. A caster has one at a time: a new one
+## replaces the old.
+static func conjure(parent: Node, at: Vector2, hunted: Wizard, by: Wizard,
+	quiet := false) -> InvincibleSnail:
 	if by != null:
 		for old: InvincibleSnail in parent.get_tree().get_nodes_in_group("snails"):
 			if old.caster == by:
@@ -66,7 +76,8 @@ static func arrive(world: World) -> void:
 		var hunted: Wizard = world.seats[each["seat"]] if each["seat"] < world.seats.size() else null
 		if hunted == null or not SpellTargets.affects(hunted):
 			continue
-		var y := hunted.global_position.y if sky else float(floors[clampi(column, 0, floors.size() - 1)]) * tile - 24.0
+		var y := hunted.global_position.y if sky else float(floors[clampi(column, 0,
+			floors.size() - 1)]) * tile - 24.0
 		conjure(world, Vector2((column + 0.5) * tile, y), hunted, null, true)
 	world.state.snails = []
 
@@ -120,7 +131,9 @@ func _physics_process(delta: float) -> void:
 			velocity.y = _shove.y  # thrown up: gravity takes it from here
 			_shove.y = 0.0
 	move_and_slide()
-	for wizard: Wizard in SpellTargets.wizards(get_tree()):  # a touch is the end of anyone, whoever conjured it too; only a veil that is still up negates it, for a moment
+	# a touch is the end of anyone, whoever conjured it too; only a veil that is still up negates it,
+	# for a moment
+	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		var gap := SpellTargets.center_of(wizard) - global_position
 		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
 			wizard.take_damage(99999, true, false, null, self)

@@ -1,12 +1,17 @@
 class_name Coating
 extends RefCounted
 
-## What clings to a wizard's body: water (wet), flame (burning) and oil (oiled). Reached as `wizard.coat`. Each is a timed condition (`Wizard.wet_time` and
-## its two fellows) that spells put on a wizard and other spells answer: a wet wizard cannot be set alight and takes lightning hard, water puts out a burning
-## wizard, and an oiled one burns twice as long. The wizard shows each on its body (drips, flames, black beads) and the status ring shows it too.
-## Only the machine that drives the wizard decides these; the others are told through `Wizard.marks` and only show them.
+## What clings to a wizard's body: water (wet), flame (burning) and oil (oiled). Reached as
+## `wizard.coat`. Each is a timed condition (`Wizard.wet_time` and
+## its two fellows) that spells put on a wizard and other spells answer: a wet wizard cannot be set
+## alight and takes lightning hard, water puts out a burning
+## wizard, and an oiled one burns twice as long. The wizard shows each on its body (drips, flames,
+## black beads) and the status ring shows it too.
+## Only the machine that drives the wizard decides these; the others are told through `Wizard.marks`
+## and only show them.
 
-const WET_SECONDS := Substances.WET_SECONDS  # (the laws and their numbers are `Substances`: these names stay for those who ask a wizard)
+# (the laws and their numbers are `Substances`: these names stay for those who ask a wizard)
+const WET_SECONDS := Substances.WET_SECONDS
 const BURN_SECONDS := Substances.BURN_SECONDS
 const OIL_SECONDS := Substances.OIL_SECONDS
 const BURN_DAMAGE := Substances.BURN_DAMAGE
@@ -57,7 +62,9 @@ func tick(delta: float) -> void:
 	var burning := wizard.is_burning()
 	if not wizard.is_likeness():
 		if Elements.soaked_at(wizard.get_tree(), wizard.center()):
-			soak(3.0)  # any water that touches the body, from whatever spell or pond it comes: a burn is put out at once
+			# any water that touches the body, from whatever spell or pond it comes: a burn is put out at
+			# once
+			soak(3.0)
 			burning = wizard.is_burning()
 		if burning:
 			if wizard.lungs.submerged() or wizard.swim_time > 0.0:
@@ -93,11 +100,14 @@ func _show(delta: float, burning: bool) -> void:
 	var at := wizard.center()
 	var parent := wizard.get_parent()
 	if wizard.is_wet():
-		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-10.0, 10.0), -8.0), Color(0.6, 0.8, 1.0, 0.9), 2, 30.0, 0.5, false)
+		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-10.0, 10.0), -8.0),
+			Color(0.6, 0.8, 1.0, 0.9), 2, 30.0, 0.5, false)
 	if wizard.is_oiled():
-		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-10.0, 10.0), -4.0), Color(0.08, 0.06, 0.1, 0.95), 2, 22.0, 0.6, false)
+		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-10.0, 10.0), -4.0),
+			Color(0.08, 0.06, 0.1, 0.95), 2, 22.0, 0.6, false)
 	if burning:
-		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-12.0, 12.0), -6.0), Color(1.0, 0.55, 0.15, 0.95), 4, 70.0, 0.5, true)
+		Fx.burst(parent, at + Vector2(Dice.looks.randf_range(-12.0, 12.0), -6.0),
+			Color(1.0, 0.55, 0.15, 0.95), 4, 70.0, 0.5, true)
 
 
 ## True under open sky while a downpour is falling.
@@ -110,6 +120,7 @@ func _in_rain() -> bool:
 			falling = true
 	if not falling:
 		return false
-	var query := PhysicsRayQueryParameters2D.create(wizard.center(), wizard.center() + Vector2(0.0, -700.0))
+	var query := PhysicsRayQueryParameters2D.create(wizard.center(),
+		wizard.center() + Vector2(0.0, -700.0))
 	query.collision_mask = 1
 	return wizard.get_world_2d().direct_space_state.intersect_ray(query).is_empty()

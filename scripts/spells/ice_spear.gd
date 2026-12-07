@@ -1,7 +1,8 @@
 class_name IceSpear
 extends Projectile
 
-## Frostbolt: a spear of ice thrown along the drawn line. It slows whoever it strikes, shatters on what stops it, and puts out a flame it meets.
+## Frostbolt: a spear of ice thrown along the drawn line. It slows whoever it strikes, shatters on
+## what stops it, and puts out a flame it meets.
 
 const SPEED := 600.0
 const HARM := 10
@@ -14,11 +15,13 @@ const HEAD := 13.0  # how far the point of the shard is from the middle of its f
 func _begin(origin: Vector2, aim_angle: float) -> void:
 	_life = FLIGHT
 	_launch(aim_angle, Vector2(22, 12))
-	# Flecks of frost stream off it, so it is seen to come from the staff and not to appear from nowhere.
+	# Flecks of frost stream off it, so it is seen to come from the staff and not to appear from
+	# nowhere.
 	_trail = Fx.trail(Color("#a9dcff"), 36, 0.55, 30.0, Vector2(0, 60), "star_04", 12.0)
 	_trail.material = null
 	add_child(_trail)
-	# The shot itself: the ice lance (tools/make_spell_art.py), its point on the node and its tail streaming behind. Drawn normally rather than as light, so the snow shows up against it.
+	# The shot itself: the ice lance (tools/make_spell_art.py), its point on the node and its tail
+	# streaming behind. Drawn normally rather than as light, so the snow shows up against it.
 	var shot := AnimatedSprite2D.new()
 	shot.sprite_frames = PixelFx.square_frames("ice_shard", 16.0, true)
 	shot.offset = Vector2(-HEAD, 0.0)
@@ -38,7 +41,8 @@ func velocity() -> Vector2:
 
 func _hurt_wizard(wizard: Wizard) -> void:
 	super._hurt_wizard(wizard)
-	wizard.apply_debuff("slow", Substances.frozen_for(wizard, SLOW_SECONDS))  # cold bites a wet wizard harder
+	# cold bites a wet wizard harder
+	wizard.apply_debuff("slow", Substances.frozen_for(wizard, SLOW_SECONDS))
 
 
 func _hurt_mob(mob: Mob) -> void:

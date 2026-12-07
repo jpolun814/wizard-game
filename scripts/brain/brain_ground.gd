@@ -1,7 +1,8 @@
 class_name BrainGround
 extends RefCounted
 
-## What the ground and the roof are like about a place: plain looks at the world's geometry, which every score that cares about terrain asks.
+## What the ground and the roof are like about a place: plain looks at the world's geometry, which
+## every score that cares about terrain asks.
 
 
 var brain: WizardBrain
@@ -35,7 +36,8 @@ func covered_at(middle: Vector2) -> bool:
 
 ## Whether there is a ceiling over a point that an icicle could hang from.
 func ceiling_over(point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(point, point + Vector2(0.0, -ShapeSpells.ICICLE_REACH))
+	var query := PhysicsRayQueryParameters2D.create(point,
+		point + Vector2(0.0, -ShapeSpells.ICICLE_REACH))
 	query.collision_mask = 1
 	var hit := wizard.get_world_2d().direct_space_state.intersect_ray(query)
 	return not hit.is_empty() and hit["normal"].y > 0.3
@@ -50,7 +52,8 @@ func drop_below() -> float:
 	return 2000.0 if hit.is_empty() else from.distance_to(hit["position"])
 
 
-## Whether stepping off that way leads where there is no way to stand and so none back (no fall hurts; what lies at the bottom is scored with the place).
+## Whether stepping off that way leads where there is no way to stand and so none back (no fall
+## hurts; what lies at the bottom is scored with the place).
 func bad_drop(dx: float) -> bool:
 	var ground := over_ground(dx)
 	if ground.y - wizard.global_position.y <= jump_rise():
@@ -62,12 +65,14 @@ func bad_drop(dx: float) -> bool:
 func lava_beyond(feet: Vector2, far: float) -> bool:
 	var away := signf(feet.x - wizard.global_position.x)
 	for k in range(1, int(far / ArenaGen.TILE) + 1):
-		if away != 0.0 and brain.danger.lethal_at(Vector2(feet.x + away * k * ArenaGen.TILE, feet.y - 6.0)):
+		if away != 0.0 and brain.danger.lethal_at(Vector2(feet.x + away * k * ArenaGen.TILE,
+			feet.y - 6.0)):
 			return true
 	return false
 
 
-## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily pads).
+## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily
+## pads).
 func on_a_bridge(other: Wizard) -> bool:
 	if not wizard.eyes.sees_node(other):  # what carries them is seen with them, or not at all
 		return false
@@ -83,12 +88,14 @@ func on_a_bridge(other: Wizard) -> bool:
 ## Whether there is a thicket of thorns along the ground at a point.
 func thicket_at(at: Vector2) -> bool:
 	for node in brain.notice.bearing_on(&"danger", at):
-		if node is Bramble and not node.line.is_empty() and GestureTemplates.bounds(node.line).grow(40.0).has_point(at):
+		if (node is Bramble and not node.line.is_empty()
+				and GestureTemplates.bounds(node.line).grow(40.0).has_point(at)):
 			return true
 	return false
 
 
-## Whether a body can be walked along the ground to a distance sideways without a wall in the way that no jump clears, or a bad drop.
+## Whether a body can be walked along the ground to a distance sideways without a wall in the way
+## that no jump clears, or a bad drop.
 func walkable(dx: float) -> bool:
 	var side := signf(dx)
 	var x := 32.0
@@ -98,7 +105,8 @@ func walkable(dx: float) -> bool:
 		var spot := over_ground(side * x)
 		if height - spot.y > rise or (spot.y - height > jump_rise() and bad_drop(side * x)):
 			return false
-		var over := Vector2(wizard.global_position.x + side * (x - 32.0), height - rise)  # (a jump's height up: what is solid there is not got over)
+		# (a jump's height up: what is solid there is not got over)
+		var over := Vector2(wizard.global_position.x + side * (x - 32.0), height - rise)
 		if not brain.danger.clear_line(over, Vector2(wizard.global_position.x + side * x, over.y)):
 			return false
 		height = spot.y + 10.0

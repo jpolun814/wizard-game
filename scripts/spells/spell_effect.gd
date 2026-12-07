@@ -1,8 +1,10 @@
 class_name SpellEffect
 extends Area2D
 
-## A spell's effect in the world. Each kind of effect has its own script that extends this one: Projectile, Firewall,
-## Icicle, Blizzard, PushZone, Gust, StoneWall and SparkStrike. This base holds what they share: who cast it, how
+## A spell's effect in the world. Each kind of effect has its own script that extends this one:
+## Projectile, Firewall,
+## Icicle, Blizzard, PushZone, Gust, StoneWall and SparkStrike. This base holds what they share: who
+## cast it, how
 ## long it lasts, and hurting what stands inside it (see SpellTargets).
 
 var spell := ""
@@ -67,7 +69,7 @@ func _damage_overlapping(amount: int) -> void:
 
 ## The school this spell belongs to, which decides what enemies resist or are weak to.
 func _school() -> String:
-	return SpellData.SPELLS[spell].school if SpellData.SPELLS.has(spell) else "Fire"
+	return SpellData.spells[spell].school if SpellData.spells.has(spell) else "Fire"
 
 
 ## True when a point is in this spell's harm. The AI wizards use it to step out of danger.

@@ -1,12 +1,16 @@
 class_name ScryingEye
 extends Control
 
-## The Chant of the Scrying Eye: a small round window in the bottom-right corner of the screen that shows, live, another wizard picked by chance from those still
-## standing. It stays on them until they fall, then picks another. It does not say where they are. A little eye floats over the watched wizard's head (see
+## The Chant of the Scrying Eye: a small round window in the bottom-right corner of the screen that
+## shows, live, another wizard picked by chance from those still
+## standing. It stays on them until they fall, then picks another. It does not say where they are. A
+## little eye floats over the watched wizard's head (see
 ## EyeMark), on every machine, so they can tell they are watched.
 ##
-## The window is a second view of the same world (a SubViewport that shares the world's canvas) with a camera of its own. The ground is only made near the
-## wizards, so the camera joins the "ground_watchers" group, and the world keeps the ground round it made too (see World._process).
+## The window is a second view of the same world (a SubViewport that shares the world's canvas) with
+## a camera of its own. The ground is only made near the
+## wizards, so the camera joins the "ground_watchers" group, and the world keeps the ground round it
+## made too (see World._process).
 
 const SIZE := 190.0
 const MARGIN := 16.0
@@ -44,18 +48,21 @@ func _ready() -> void:
 	_view.world_2d = get_viewport().world_2d  # the same world, seen by another camera
 	_view.transparent_bg = false
 	_view.handle_input_locally = false
-	_view.canvas_cull_mask = 0xFFFFFFF7  # (without the scrolling backdrop, which would follow the camera of the person's own screen)
+	# (without the scrolling backdrop, which would follow the camera of the person's own screen)
+	_view.canvas_cull_mask = 0xFFFFFFF7
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_window.add_child(_view)
 	_camera = Camera2D.new()
 	_camera.zoom = Vector2(ZOOM, ZOOM)
-	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS  # as physics interpolation makes it anyway
+	# as physics interpolation makes it anyway
+	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	_view.add_child(_camera)
 	visibility_changed.connect(_on_shown_or_hidden)
 	_on_shown_or_hidden()
 
 
-## The window is seen through the same color as the screen: the world's grade, and the graveyard's wash of gray. (Done when it is first shown, for the
+## The window is seen through the same color as the screen: the world's grade, and the graveyard's
+## wash of gray. (Done when it is first shown, for the
 ## world has chosen its colors by then.)
 func _dress() -> void:
 	if _dressed:
@@ -69,7 +76,8 @@ func _dress() -> void:
 ## When the window is hidden nothing is drawn in it, and no ground is kept for it.
 func _on_shown_or_hidden() -> void:
 	var shown := is_visible_in_tree()
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if shown else SubViewport.UPDATE_DISABLED
+	_view.render_target_update_mode = (SubViewport.UPDATE_ALWAYS if shown
+		else SubViewport.UPDATE_DISABLED)
 	if shown:
 		_dress()
 		_camera.add_to_group("ground_watchers")
@@ -89,17 +97,21 @@ func _process(delta: float) -> void:
 			_watch(_someone())
 	if watched != null:
 		var at := watched.center()
-		_camera.global_position = at if _camera.global_position.distance_to(at) > 1200.0 else _camera.global_position.lerp(at, minf(1.0, delta * FOLLOW))
+		_camera.global_position = (at if _camera.global_position.distance_to(at) > 1200.0
+			else _camera.global_position.lerp(at, minf(1.0, delta * FOLLOW)))
 	queue_redraw()
 
 
-## One of the wizards still standing other than the one at this machine, at random, or null when there is no one.
+## One of the wizards still standing other than the one at this machine, at random, or null when
+## there is no one.
 func _someone() -> Wizard:
 	var others: Array = []
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard != arena.player:
 			others.append(wizard)
-	return null if others.is_empty() else others[arena.player.dice().randi() % others.size()]
+	if others.is_empty():
+		return null
+	return others[WizardNet.dice((arena.player as Wizard)).randi() % others.size()]
 
 
 func _watch(wizard: Wizard) -> void:

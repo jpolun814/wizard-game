@@ -1,20 +1,28 @@
 class_name RitualInput
 extends CanvasLayer
 
-## The typed incantation box on the screen of the person at this machine. The person types a ritual from memory; what they type goes to their wizard's `ChantBox`
-## (as keys on the tick's record), which works out which ritual it is from the text. Accuracy (edit distance against the closest known incantation) sets how strong
-## the ritual is. The incantations aren't shown here. This is only the picture of that box and the keys that fill it: it shows when the wizard's box is open, and a
-## person's Enter and Esc are asked of the box as keys. The words of the waiting room (a world's name, a level, the wizard maker) are heard here, on this machine.
+## The typed incantation box on the screen of the person at this machine. The person types a ritual
+## from memory; what they type goes to their wizard's `ChantBox`
+## (as keys on the tick's record), which works out which ritual it is from the text. Accuracy (edit
+## distance against the closest known incantation) sets how strong
+## the ritual is. The incantations aren't shown here. This is only the picture of that box and the
+## keys that fill it: it shows when the wizard's box is open, and a
+## person's Enter and Esc are asked of the box as keys. The words of the waiting room (a world's
+## name, a level, the wizard maker) are heard here, on this machine.
 
-## Four words of a world's name were typed (see Incantation); the waiting room tunes its portal to them.
+## Four words of a world's name were typed (see Incantation); the waiting room tunes its portal to
+## them.
 signal seed_spoken(text: String)
-## The words that open the wizard maker were said (only where something listens for them: see likeness_listens).
+## The words that open the wizard maker were said (only where something listens for them: see
+## likeness_listens).
 signal likeness_spoken
 ## The room's level chant was said: the level it names, from one to nine.
 signal level_spoken(level: int)
 
-## "kind" is "ritual" (has an effect) or "toggle" (shows or hides a HUD module). Neither costs stamina.
-## `helps`: what a chant does for the one who says it, in the game's own figures, for the AI wizards to weigh (`SelfModel`; nothing there names a chant).
+## "kind" is "ritual" (has an effect) or "toggle" (shows or hides a HUD module). Neither costs
+## stamina.
+## `helps`: what a chant does for the one who says it, in the game's own figures, for the AI wizards
+## to weigh (`SelfModel`; nothing there names a chant).
 const RITUALS := {
 	"minimap": {"kind": "toggle", "module": "minimap", "name": "Rite of the Land",
 		"text": "terram ostende"},
@@ -23,46 +31,61 @@ const RITUALS := {
 	"boundless": {"kind": "ritual", "name": "Blessing of the Wellspring",
 		"text": "vires fluant", "helps": {"endless": 20.0}},
 	"double_jump": {"kind": "ritual", "name": "Blessing of Skystep",
-		"text": "volo iterum", "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "skystep"}]}]},
+		"text": "volo iterum",
+			"parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "extra_jump"}]}]},
 	"rift": {"kind": "ritual", "name": "Incantation of the Fool's Gate",
 		"text": "locum muta"},
 	"haste": {"kind": "ritual", "name": "Charm of Swift Feet",
-		"text": "celeriter curre", "helps": {"haste": 20.0}, "parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "hasted"}]}]},
+		"text": "celeriter curre", "helps": {"haste": 20.0},
+			"parts": [{"where": "self", "for": 20.0, "does": [{"do": "state", "state": "hasted"}]}]},
 	"deep_breath": {"kind": "ritual", "name": "Blessing of the Deep Breath",
-		"text": "teneo", "parts": [{"where": "self", "for": 45.0, "does": [{"do": "state", "state": "breathless"}]}]},
+		"text": "teneo"},
 	"dowsing": {"kind": "ritual", "name": "Chant of Dowsing",
 		"text": "paginam quaero"},
 	"scrying_eye": {"kind": "toggle", "module": "scrying_eye", "name": "Chant of the Scrying Eye",
 		"text": "oculum mitto", "helps": {"finds": 20.0}},
 	"darkvision": {"kind": "ritual", "name": "Charm of Darkvision",
 		"text": "melius in tenebris video", "helps": {"light": 3600.0, "follows": true}},
-	# The ways to heal that are said: from the quick and small to the long and great (`Mending`, owner 2026-11-22).
-	"mending": {"kind": "ritual", "name": "Charm of Mending", "text": "sana me", "helps": {"heal": Mending.MENDING_GIVES}},
-	"rest": {"kind": "ritual", "name": "Psalm of Rest", "text": "quiesce paulum", "helps": {"heal_rate": 3.0, "heal_for": 3600.0, "still": true}},
-	"recovery": {"kind": "ritual", "name": "Charm of Recovery", "text": "redde quod ereptum", "helps": {"gives_back": Mending.RECOVERY_MOST}},
-	"stitch": {"kind": "ritual", "name": "Chant of the Bloody Needle", "text": "suere vulnera mea", "helps": {"per_hit": Mending.STITCH_PER_HIT, "for": Mending.STITCH_SECONDS}},
-	"gamble": {"kind": "ritual", "name": "Chant of the Cast Die", "text": "alea iacta est", "helps": {"stake": Mending.GAMBLE_STAKE, "odds": Mending.GAMBLE_ODDS}},
-	"long_rest": {"kind": "ritual", "name": "Long Rest", "text": "honc shue honc shue", "helps": {"heal_rate": Mending.SLEEP_RATE, "heal_for": 3600.0, "sleeps": true}},
+	# The ways to heal that are said: from the quick and small to the long and great (`Mending`, owner
+	# 2026-11-22).
+	"mending": {"kind": "ritual", "name": "Charm of Mending", "text": "sana me",
+		"helps": {"heal": Mending.MENDING_GIVES}},
+	"rest": {"kind": "ritual", "name": "Psalm of Rest", "text": "quiesce paulum",
+		"helps": {"heal_rate": 3.0, "heal_for": 3600.0, "still": true}},
+	"recovery": {"kind": "ritual", "name": "Charm of Recovery", "text": "redde quod ereptum",
+		"helps": {"gives_back": Mending.RECOVERY_MOST}},
+	"stitch": {"kind": "ritual", "name": "Chant of the Bloody Needle", "text": "suere vulnera mea",
+		"helps": {"per_hit": Mending.STITCH_PER_HIT, "for": Mending.STITCH_SECONDS}},
+	"gamble": {"kind": "ritual", "name": "Chant of the Cast Die", "text": "alea iacta est",
+		"helps": {"stake": Mending.GAMBLE_STAKE, "odds": Mending.GAMBLE_ODDS}},
+	"long_rest": {"kind": "ritual", "name": "Long Rest", "text": "honc shue honc shue",
+		"helps": {"heal_rate": Mending.SLEEP_RATE, "heal_for": 3600.0, "sleeps": true}},
 	"second_chance": {"kind": "ritual", "name": "Resurrection",
-		"text": "si cadam iterum surgam et iterum vivam in luce mea", "helps": {"rescue": Mending.SECOND_CHANCE_SHARE}},
+		"text": "si cadam iterum surgam et iterum vivam in luce mea",
+			"helps": {"rescue": Mending.SECOND_CHANCE_SHARE}},
 	"restoration": {"kind": "ritual", "name": "Prayer of Restoration",
-		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat", "helps": {"heal": Mending.RESTORATION_GIVES}},
+		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat",
+			"helps": {"heal": Mending.RESTORATION_GIVES}},
 }
 const LIKENESS_WORDS := "faciem meam muta"
-## The nine words that set the level of the sparring room, one for each level from one to nine. DRAFT: the owner confirms these words before they ship.
-const LEVEL_WORDS := ["unus", "duo", "tres", "quattuor", "quinque", "sex", "septem", "octo", "novem"]
+## The nine words that set the level of the sparring room, one for each level from one to nine.
+## DRAFT: the owner confirms these words before they ship.
+const LEVEL_WORDS := ["unus", "duo", "tres", "quattuor", "quinque", "sex", "septem", "octo",
+	"novem"]
 const BACKFIRE_BELOW := 0.6  # accuracy under this misfires
 const FULL_POWER_AT := 0.9   # accuracy at or above this is full power
 
 var likeness_listens := false  # the waiting room turns this on; in a match the words mean nothing
-var level_listens := false  # on while the player stands where the level is chosen (the room turns it on and off)
-var _line: LineEdit
-var _shows := false  # the wizard's box was open at the last look
+# on while the player stands where the level is chosen (the room turns it on and off)
+var level_listens := false
 var asked_enter := false  # the person pressed Enter (to say what is in the box) since the last tick
 var asked_escape := false  # and Esc
 
 
-## What a chant does, as a spell's `parts` say it (see Spell): the first effect of this kind, or nothing.
+var _line: LineEdit
+var _shows := false  # the wizard's box was open at the last look
+## What a chant does, as a spell's `parts` say it (see Spell): the first effect of this kind, or
+## nothing.
 static func effect_of(id: String, term: String) -> Dictionary:
 	return Spell.among(RITUALS[id].get("parts", []), term)
 
@@ -94,7 +117,8 @@ func typed() -> String:
 	return _line.text if visible else ""
 
 
-## Follows the wizard's box: opened when it opens, shut when it shuts (a hit, a faint, a lost voice or Esc shuts it from the other side).
+## Follows the wizard's box: opened when it opens, shut when it shuts (a hit, a faint, a lost voice
+## or Esc shuts it from the other side).
 func show_for(box: ChantBox) -> void:
 	if box.open and not _shows:
 		open()
@@ -124,14 +148,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Enter on the words. What is said in the waiting room is heard here and is not a chant; any other words go to the wizard's box with the Enter key.
+## Enter on the words. What is said in the waiting room is heard here and is not a chant; any other
+## words go to the wizard's box with the Enter key.
 func _on_submit(words: String) -> void:
 	if hears(words):
 		return
 	asked_enter = true
 
 
-## The words that mean something in the waiting room: a world's name, the level, the wizard maker. They shut the box and say so; false when the words are none of these.
+## The words that mean something in the waiting room: a world's name, the level, the wizard maker.
+## They shut the box and say so; false when the words are none of these.
 func hears(words: String) -> bool:
 	if Incantation.is_world_name(words):
 		_heard()
@@ -156,13 +182,15 @@ func hears(words: String) -> bool:
 	return false
 
 
-## What was heard is not said as a chant: the box is shut (on the screen now, in the wizard's with the Esc key the next tick).
+## What was heard is not said as a chant: the box is shut (on the screen now, in the wizard's with
+## the Esc key the next tick).
 func _heard() -> void:
 	asked_escape = true
 	cancel()
 
 
-## The chant these words are, as near as they come: {id, accuracy, unfinished} (unfinished: the words are the start of a chant, stopped short).
+## The chant these words are, as near as they come: {id, accuracy, unfinished} (unfinished: the
+## words are the start of a chant, stopped short).
 static func grade(words: String) -> Dictionary:
 	var best_id := ""
 	var best_acc := 0.0
@@ -175,10 +203,12 @@ static func grade(words: String) -> Dictionary:
 			best_id = id
 			best_acc = acc
 			best_start = start
-	return {"id": best_id, "accuracy": best_acc, "unfinished": best_acc < BACKFIRE_BELOW and best_start >= BACKFIRE_BELOW}
+	return {"id": best_id, "accuracy": best_acc,
+		"unfinished": best_acc < BACKFIRE_BELOW and best_start >= BACKFIRE_BELOW}
 
 
-## How well the typed words match the start of a chant, as far as they go. Stopping partway through a chant is
+## How well the typed words match the start of a chant, as far as they go. Stopping partway through
+## a chant is
 ## bailing out, not getting it wrong.
 static func start_accuracy(typed: String, target: String) -> float:
 	var a := typed.strip_edges().to_lower()

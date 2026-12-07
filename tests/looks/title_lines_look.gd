@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(lab)
 	for k in 30:
 		await get_tree().process_frame
-	var names: Array = SpellData.SPELLS.keys()
+	var names: Array = SpellData.spells.keys()
 	for id in RitualInput.RITUALS:
 		names.append(RitualInput.RITUALS[id]["name"])
 	for n: String in names:

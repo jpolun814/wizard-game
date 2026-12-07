@@ -17,7 +17,7 @@ func _ready() -> void:
 	player.ledger.learn_all()
 	player.facing = 1.0
 	for distance in [60.0, 120.0, 180.0]:
-		var mouth := player.mouth()
+		var mouth := WizardShow.mouth(player)
 		var wall := StaticBody2D.new()
 		var shape := CollisionShape2D.new()
 		shape.shape = RectangleShape2D.new()

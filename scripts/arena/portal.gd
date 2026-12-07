@@ -4,7 +4,9 @@ extends Area2D
 ## The way into a run: a purple ring that swirls, for the player to walk into. Pixel art, its own
 ## sheet (tools/make_portal_art.py), at the size it is shown.
 
-const RY := 28.0  # half the height of the way through; the arena stands the portal this far (and a bit) off the ground
+# half the height of the way through; the arena stands the portal this far (and a bit) off the
+# ground
+const RY := 28.0
 
 var _t := 0.0
 var _ring: AnimatedSprite2D  # the purple ring: closed, then opening, then open
@@ -38,7 +40,8 @@ func _on_animation_finished() -> void:
 		_ring.play("open")
 
 
-## The ring's three states, made from the sheet's frames: closed (a thin line), opening (it grows into a ring, the
+## The ring's three states, made from the sheet's frames: closed (a thin line), opening (it grows
+## into a ring, the
 ## reverse of closing), and open (the ring swirls on).
 static func _states() -> SpriteFrames:
 	var strip: SpriteFrames = PixelFx.frames("portal_purple", 12.0, false)
@@ -48,11 +51,13 @@ static func _states() -> SpriteFrames:
 	_add_run(out, "opening", strip, 8, 15, false)
 	_add_run(out, "open", strip, 0, 7, true)
 	_add_run(out, "closing", strip, 16, 23, false)  # the ring shuts to a line and a puff of dust
-	_add_run(out, "appearing", strip, 23, 16, false)  # and that played backwards: the dust gathers and the ring opens
+	# and that played backwards: the dust gathers and the ring opens
+	_add_run(out, "appearing", strip, 23, 16, false)
 	return out
 
 
-static func _add_run(out: SpriteFrames, name: String, strip: SpriteFrames, first: int, last: int, loop: bool) -> void:
+static func _add_run(out: SpriteFrames, name: String, strip: SpriteFrames, first: int, last: int,
+	loop: bool) -> void:
 	out.add_animation(name)
 	out.set_animation_speed(name, 12.0)
 	out.set_animation_loop(name, loop)

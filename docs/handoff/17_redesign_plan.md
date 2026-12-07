@@ -16,7 +16,7 @@ Done, each with the quick set green and the full set showing only the known fail
 | `caster.gd` | 1,218 | about 260 | input, drawing and casting only. The reading of a stroke is `StrokeReader` (`reader`: `read`, `settle`) giving a `StrokeReading`, over `StrokeShapes` (the detectors) and `StrokeMeasure` (the measures), all static and pure |
 | `arena.gd` | 1,349 | about 500 | `SpellSpawner` (four recipe tables), `Rituals`, `Casting`, `InsightTip` |
 | `mob.gd` | | about 790 | `Stomp` |
-| long functions | | none over 60 lines but 20 | `WorldBuilder.build`, `_profile` and `_make_gate`, `SurfaceGen.build`, `World._begin_encounter`, `Pages.plan` and `WorldGraph._lock` are steps over small functions; what is left are tables (`preview_points`, `recognizer_templates`) and drawing code |
+| long functions | | none over 60 lines but 20 | `WorldBuilder.build`, `_profile` and `GateBuilder.make_gate`, `SurfaceGen.build`, `World._begin_encounter`, `Pages.plan` and `WorldGraph._lock` are steps over small functions; what is left are tables (`preview_points`, `recognizer_templates`) and drawing code |
 | inner classes | | none | each is a file of its own (`CaveDraw`, `RockFace`, `BlankPage`, `MatchTrace`, `Menu*`, `BookArt`, `MouseIcon`, `KeyCap`, `StrokePreview`) |
 | `scripts/` | 150 loose files | folders | `core`, `wizard`, `brain`, `arena`, `creatures`, `scenery`, `terrain`, `screens`, `ui`, `fx` beside `gesture`, `spells`, `world`, `hud` (see `02_codebase_map.md`) |
 

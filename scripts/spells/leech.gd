@@ -1,12 +1,17 @@
 class_name Leech
 extends Node2D
 
-## Leech: a red tether from the caster to the wizard the stroke ran at. While it holds, every spell the caster casts costs the caster only half its
-## stamina, and the other half is taken from the one on the tether. It breaks when the two lose sight of each other, when they are too far apart, when
-## either is beaten, after a long while, or when the caster casts Leech again. Blood spells (they cost maximum stamina) are not split.
-## Like every spell it has no side: the tether is a rope between two bodies, and the caster is the one holding it.
+## Leech: a red tether from the caster to the wizard the stroke ran at. While it holds, every spell
+## the caster casts costs the caster only half its
+## stamina, and the other half is taken from the one on the tether. It breaks when the two lose
+## sight of each other, when they are too far apart, when
+## either is beaten, after a long while, or when the caster casts Leech again. Blood spells (they
+## cost maximum stamina) are not split.
+## Like every spell it has no side: the tether is a rope between two bodies, and the caster is the
+## one holding it.
 
-const REACH := 460.0       # the farthest a wizard can be and be picked, and the farthest the tether holds
+# the farthest a wizard can be and be picked, and the farthest the tether holds
+const REACH := 460.0
 const AIM_CONE := 0.55     # radians either side of the stroke that a wizard may lie in to be picked
 const LONGEST := 24.0      # seconds it lasts at most
 const SHARE := 0.5         # the share of a spell's cost that falls on the one on the tether
@@ -17,7 +22,8 @@ var target: Wizard
 var _age := 0.0
 
 
-## The wizard a Leech stroke aimed at: the nearest in the way it points, in sight and within reach. Null when the stroke ran at no one.
+## The wizard a Leech stroke aimed at: the nearest in the way it points, in sight and within reach.
+## Null when the stroke ran at no one.
 static func pick(tree: SceneTree, from: Wizard, aim: float) -> Wizard:
 	var best: Wizard = null
 	var best_gap := REACH
@@ -52,13 +58,16 @@ static func held_by(tree: SceneTree, wizard: Wizard) -> Leech:
 	return null
 
 
-## The other end of a tether pays its half of a spell, on the machine that drives it (a likeness pays nothing). Whether there was a tether is the caster's machine's to
-## say, which paid the first half (see Casting.by): each end looking for itself could charge one spell one and a half times, or half.
+## The other end of a tether pays its half of a spell, on the machine that drives it (a likeness
+## pays nothing). Whether there was a tether is the caster's machine's to
+## say, which paid the first half (see Casting.by): each end looking for itself could charge one
+## spell one and a half times, or half.
 static func charge(target: Wizard, cost: float) -> void:
 	if target == null or target.dead:
 		return
-	target.drain(cost * SHARE)
-	Fx.burst(target.get_parent(), target.center(), SpellData.SCHOOL_COLORS["Blood"], 6, 70.0, 0.4, true)
+	WizardBody.drain(target, cost * SHARE)
+	Fx.burst(target.get_parent(), target.center(), SpellData.SCHOOL_COLORS["Blood"], 6, 70.0, 0.4,
+		true)
 
 
 func _ready() -> void:
@@ -72,7 +81,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= LONGEST or not is_instance_valid(caster) or not is_instance_valid(target) or caster.dead or target.dead:
+	if (_age >= LONGEST or not is_instance_valid(caster) or not is_instance_valid(target)
+		or caster.dead or target.dead):
 		_snap()
 		return
 	var a := caster.center()
@@ -87,7 +97,8 @@ func _snap() -> void:
 	if is_queued_for_deletion():
 		return
 	if is_instance_valid(caster) and is_instance_valid(target):
-		Fx.burst(get_parent(), (caster.center() + target.center()) * 0.5, SpellData.SCHOOL_COLORS["Blood"], 8, 90.0, 0.4, true)
+		Fx.burst(get_parent(), (caster.center() + target.center()) * 0.5,
+			SpellData.SCHOOL_COLORS["Blood"], 8, 90.0, 0.4, true)
 	queue_free()
 
 
@@ -104,5 +115,7 @@ func _draw() -> void:
 		var along := float(k) / float(beads)
 		var sway := sin(_age * 6.0 + float(k) * 0.9) * 2.5
 		var at := a.lerp(b, along) + Vector2(0.0, sway)
-		var size := 6.0 + 2.0 * sin(_age * 9.0 - float(k) * 0.7)  # a pulse runs along it, from the target to the caster
-		draw_texture_rect(texture, Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), false, color)
+		# a pulse runs along it, from the target to the caster
+		var size := 6.0 + 2.0 * sin(_age * 9.0 - float(k) * 0.7)
+		draw_texture_rect(texture, Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), false,
+			color)

@@ -17,6 +17,10 @@ ICONS = [
         "....a....", ".a..a..a.", "..a.a.a..", "...aaa...", "aaaabaaaa", "...aaa...", "..a.a.a..", ".a..a..a.", "....a...."]),
     ("slowed", {"a": "#c9a36a", "b": "#f0d9a8", "c": "#7a5a34"}, [
         "aaaaaaaaa", ".a.....a.", ".a.bbb.a.", "..a.b.a..", "...a.a...", "..a.c.a..", ".a.ccc.a.", ".acccccca", "aaaaaaaaa"]),
+    ("tangled", {"a": "#7a9a3a", "b": "#b8d870", "c": "#3a4a1a"}, [
+        "a.a.a.a.a", ".a.a.a.a.", "aaaaaaaaa", ".a.a.a.a.", "a.a.a.a.a", ".b.a.a.b.", "b.b.a.b.b", ".b.c.c.b.", "b.c.b.c.b"]),
+    ("mired", {"a": "#9a7a4a", "b": "#6a4a22", "c": "#3e2a12"}, [
+        "..aaaa...", "..aaaa...", "..aaaa...", "..aaaaa..", "aaaaaaaa.", "aaaaaaaa.", "bbbbbbbbb", "ccccccccc", "c.c.c.c.c"]),
     ("dazed", {"a": "#f0d060", "b": "#fffbd0"}, [
         "....a....", "...aaa...", "....a....", ".........", "....b....", ".a.....a.", "aaa...aaa", ".a.....a.", "........."]),
     ("hexed", {"a": "#b04ae0", "b": "#e6a8ff", "c": "#5c1f80"}, [
@@ -43,6 +47,8 @@ ICONS = [
         ".........", ".........", ".aa...aa.", "a..a.a..a", "a...a...a", "a..a.a..a", ".aa...aa.", ".........", "........."]),
     ("extra_jump", {"a": "#e8e8f0", "b": "#ffffff", "c": "#8a8aa0"}, [
         "....a....", "...aba...", "..ab.ba..", ".ab.a.ba.", "....a....", "...aba...", "..ab.ba..", ".ab...ba.", "........."]),
+    ("featherlight", {"a": "#cfe8ff", "b": "#ffffff"}, [
+        "...aaa...", "..aabaa..", ".aaabaaa.", ".aaabaaa.", "..aabaa..", "...aba...", "...aba...", "....b....", "....b...."]),
     ("wet", {"a": "#4aa8ff", "b": "#bfe4ff", "c": "#1e5eb0"}, [
         "....a....", "....a....", "...aba...", "...aba...", "..aabaa..", ".aaabaaa.", ".aaaaaaa.", "..aaaaa..", "...ccc..."]),
     ("burning", {"a": "#ff7a1a", "b": "#ffe060", "c": "#b02a0a"}, [

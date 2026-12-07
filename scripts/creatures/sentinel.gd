@@ -1,9 +1,12 @@
 class_name Sentinel
 extends Node2D
 
-## A red eye set in a hanging shard of stone, which waits in a passage and shoots whichever wizard it sees. It sees what stands in the open air within its
-## range: not through rock, not through smoke or an eclipse. It goes for a decoy it sees before it goes for the wizard,
-## and wears the decoy down. Its shots are lasers, far too fast to outrun or dodge, and aimed ahead of whoever is moving; but they are like
+## A red eye set in a hanging shard of stone, which waits in a passage and shoots whichever wizard
+## it sees. It sees what stands in the open air within its
+## range: not through rock, not through smoke or an eclipse. It goes for a decoy it sees before it
+## goes for the wizard,
+## and wears the decoy down. Its shots are lasers, far too fast to outrun or dodge, and aimed ahead
+## of whoever is moving; but they are like
 ## any other shot: rock and a Barrier stop them, and they hurt anyone they cross.
 
 const RANGE := 700.0
@@ -25,8 +28,10 @@ var _sprite: AnimatedSprite2D
 func _ready() -> void:
 	add_to_group("sentinels")
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = CharFrames.build("res://art/mobs/sentinel", {})  # (drawn by tools/wizard_parts/sentinel.py)
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # pixel art: no smoothing between its pixels
+	# (drawn by tools/wizard_parts/sentinel.py)
+	_sprite.sprite_frames = CharFrames.build("res://art/mobs/sentinel", {})
+	# pixel art: no smoothing between its pixels
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.position = Vector2(0, -HEIGHT * 0.6)
 	_sprite.z_index = 1
 	_sprite.play("watch")
@@ -51,13 +56,16 @@ func _physics_process(delta: float) -> void:
 	var at := SpellTargets.center_of(target)
 	Sfx.cue("sentinel", "spark", center(), -8.0)
 	_sprite.play("shoot")
-	if target is Decoy:  # the shot lands on the decoy at once, so no bolt flies on past it to hit whoever stands behind
+	# the shot lands on the decoy at once, so no bolt flies on past it to hit whoever stands behind
+	if target is Decoy:
 		target.take_damage(DECOY_DAMAGE, "", self)
 		Fx.burst(get_parent(), at, Color("#ff5a40"), 8, 120.0, 0.3)
 	else:
 		var moving: Vector2 = target.velocity if "velocity" in target else Vector2.ZERO
-		var ahead := at + moving * (center().distance_to(at) / LASER_SPEED)  # aimed where a runner will be
-		var laser := EnemyBolt.fire(get_parent(), center(), ahead, Color("#ff3a30"), DAMAGE, null, LASER_SPEED)
+		# aimed where a runner will be
+		var ahead := at + moving * (center().distance_to(at) / LASER_SPEED)
+		var laser := EnemyBolt.fire(get_parent(), center(), ahead, Color("#ff3a30"), DAMAGE, null,
+			LASER_SPEED)
 		laser.make_long()
 
 

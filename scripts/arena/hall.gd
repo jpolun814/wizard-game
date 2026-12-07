@@ -1,6 +1,7 @@
 class_name Hall
 
-## The waiting room's place as a bare stage for a cut-scene: its backdrop and a level floor with nothing standing on it. The opening cut-scene
+## The waiting room's place as a bare stage for a cut-scene: its backdrop and a level floor with
+## nothing standing on it. The opening cut-scene
 ## and the one after a win both play here, so they look like the room the book was touched in.
 
 
@@ -12,7 +13,8 @@ static func build(parent: Node2D, rng: RandomNumberGenerator) -> void:
 	var flat := PackedFloat32Array()  # level ground the whole way: the arena's own heights are hills
 	flat.resize(gen.right_wall - ArenaGen.FIRST_COL)
 	var cells := gen.build(rng, flat)
-	for cell: Vector2i in cells.keys():  # only the floor: no props of the arena's chunks, which stand where the wizards do
+	# only the floor: no props of the arena's chunks, which stand where the wizards do
+	for cell: Vector2i in cells.keys():
 		if cell.y < ArenaGen.GROUND_ROW and cell.x > ArenaGen.LEFT_WALL and cell.x < gen.right_wall:
 			cells.erase(cell)
 	var ground := Terrain.new()

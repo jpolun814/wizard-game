@@ -1,14 +1,19 @@
 class_name InsectPlague
 extends SpellEffect
 
-## Insect Plague: a swarm of stinging insects, built as one cloud that ticks and drawn as many insects. It goes after the nearest wizard within reach,
-## the caster too once it has been out a few seconds, and stings whoever is in it. One hit on it, a flame, water, smoke or wind, and the whole swarm
-## disperses, and so does a swarm that meets a Barrier. It cannot make out anyone who has faded from sight (Sneak) or who stands behind a bank of smoke, and a
-## stone wall stops it in its path. It gives up when it has had no one to follow for a while, and lasts no longer than a fixed time in all.
+## Insect Plague: a swarm of stinging insects, built as one cloud that ticks and drawn as many
+## insects. It goes after the nearest wizard within reach,
+## the caster too once it has been out a few seconds, and stings whoever is in it. One hit on it, a
+## flame, water, smoke or wind, and the whole swarm
+## disperses, and so does a swarm that meets a Barrier. It cannot make out anyone who has faded from
+## sight (Sneak) or who stands behind a bank of smoke, and a
+## stone wall stops it in its path. It gives up when it has had no one to follow for a while, and
+## lasts no longer than a fixed time in all.
 
 const RADIUS := 26.0            # the size of the cloud
 const SIGHT := 520.0            # how far off it notices a wizard
-const IGNORES_CASTER := 4.0     # seconds after the cast in which it takes no notice of the one who cast it
+# seconds after the cast in which it takes no notice of the one who cast it
+const IGNORES_CASTER := 4.0
 const SPEED_SHARE := 0.85       # how fast it flies, as a share of a wizard's running speed
 const TICK := 0.66              # seconds between stings
 const STING := 2
@@ -57,14 +62,17 @@ func _act(delta: float) -> void:
 		_sting()
 
 
-## The nearest wizard within sight that it will follow: the caster only once the swarm has been out a while.
+## The nearest wizard within sight that it will follow: the caster only once the swarm has been out
+## a while.
 func _nearest_wizard() -> Wizard:
 	var best: Wizard = null
 	var best_gap := SIGHT
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.dead or (wizard == caster and _age < IGNORES_CASTER):
 			continue
-		if not wizard.is_seen_by(caster) or SpellTargets.sight_blocked(get_tree(), global_position, SpellTargets.center_of(wizard)):
+		if not WizardStatus.is_seen_by(wizard, caster) or SpellTargets.sight_blocked(get_tree(),
+			global_position,
+			SpellTargets.center_of(wizard)):
 			continue  # one who has faded from sight, or stands behind smoke, is not to be found
 		var gap := SpellTargets.center_of(wizard).distance_to(global_position)
 		if gap < best_gap:
@@ -73,7 +81,8 @@ func _nearest_wizard() -> Wizard:
 	return best
 
 
-## Stings whoever is in the cloud. The caster is passed over for a moment after the cast, as it is not followed.
+## Stings whoever is in the cloud. The caster is passed over for a moment after the cast, as it is
+## not followed.
 func _sting() -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
@@ -86,32 +95,48 @@ func _sting() -> void:
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 
-## True when a stone wall (or any wall that was raised) stands at the point: the swarm does not fly through it.
+## True when a stone wall (or any wall that was raised) stands at the point: the swarm does not fly
+## through it.
 func _walled(point: Vector2) -> bool:
 	var query := PhysicsPointQueryParameters2D.new()
 	query.position = point
 	query.collision_mask = 1
 	for hit in get_world_2d().direct_space_state.intersect_point(query, 4):
 		var body: Object = hit["collider"]
-		if body is Node and (body.is_in_group("walls") or (body.get_parent() != null and body.get_parent().is_in_group("walls"))):
+		if (body is Node
+				and (body.is_in_group("walls")
+				or (body.get_parent() != null and body.get_parent().is_in_group("walls")))):
 			return true
 	return false
 
 
-## True when something has hit the swarm: a shot, a flame, a cloud of smoke or water, a gust of wind, or a Barrier.
+## True when something has hit the swarm: a shot, a flame, a cloud of smoke or water, a gust of
+## wind, or a Barrier.
 func _struck() -> bool:
+	return _struck_in_the_air() or _struck_in_the_wet_or_wind()
+
+
+## Shots, flames and the clouds that hang in the air.
+func _struck_in_the_air() -> bool:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
 		if shot.global_position.distance_to(global_position) < RADIUS + 12.0:
 			return true
 	for fire: Dictionary in SpellTargets.fire_points(get_tree()):
-		if (fire["at"] as Vector2).distance_to(global_position) < RADIUS + 14.0 + maxf(float(fire["size"]), 0.0):
+		if ((fire["at"] as Vector2).distance_to(global_position) < RADIUS + 14.0
+			+ maxf(float(fire["size"]), 0.0)):
 			return true
 	for cloud: Node2D in get_tree().get_nodes_in_group("clouds"):
 		if cloud == self:
 			continue
 		var span: Vector2 = cloud.span()
-		if global_position.x >= span.x - RADIUS and global_position.x <= span.y + RADIUS and absf(global_position.y - cloud.global_position.y) < 200.0:
+		if (global_position.x >= span.x - RADIUS and global_position.x <= span.y + RADIUS
+				and absf(global_position.y - cloud.global_position.y) < 200.0):
 			return true  # smoke, snow, hail: anything that hangs in the air
+	return false
+
+
+## Water, a Barrier, moving air and a thrown flame.
+func _struck_in_the_wet_or_wind() -> bool:
 	for pool: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pool.lava:
 			continue
@@ -121,7 +146,8 @@ func _struck() -> bool:
 			if SpellTargets.affects(body) and pool.holds(body):
 				return true  # and so is one on someone who has jumped in
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		if wizard.has_shield() and SpellTargets.center_of(wizard).distance_to(global_position) < BarrierBubble.RADIUS + RADIUS:
+		if (WizardStatus.has_shield(wizard)
+			and SpellTargets.center_of(wizard).distance_to(global_position) < BarrierBubble.RADIUS + RADIUS):
 			return true  # a Barrier turns it away
 	for area in get_overlapping_areas():
 		if area.is_in_group("winds") or (area.is_in_group("fires") and area.is_in_group("shots")):
@@ -148,8 +174,12 @@ func _draw() -> void:
 	for k in INSECTS:
 		var phase := float(k) * 2.399  # spread round, no two alike
 		var round_it := _age * (2.2 + 0.3 * float(k % 4)) + phase
-		var at := Vector2(cos(round_it), sin(round_it * 1.3)) * RADIUS * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
+		var at := Vector2(cos(round_it),
+			sin(round_it * 1.3)) * RADIUS * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
 		if _dispersing:
 			at *= 1.0 + 3.0 * clampf((1.0 - modulate.a), 0.0, 1.0)
 		var frame := int(_age * 18.0 + float(k)) % 2
-		draw_texture_rect_region(ART, Rect2(at.floor() - Vector2(frame_width, ART.get_height()) , Vector2(frame_width * 2.0, ART.get_height() * 2.0)), Rect2(frame * frame_width, 0, frame_width, ART.get_height()))
+		draw_texture_rect_region(ART,
+			Rect2(at.floor() - Vector2(frame_width, ART.get_height()) ,
+			Vector2(frame_width * 2.0, ART.get_height() * 2.0)),
+			Rect2(frame * frame_width, 0, frame_width, ART.get_height()))

@@ -1,8 +1,10 @@
 class_name LavaSurge
 extends Node2D
 
-## A lake of lava in the ashlands does not lie still: on a rhythm it bubbles, then swells up in a wall of flame above its surface for a few
-## seconds, and sinks back. The rhythm is made from the world's age, so every machine of a match sees the same swell. It burns whoever is
+## A lake of lava in the ashlands does not lie still: on a rhythm it bubbles, then swells up in a
+## wall of flame above its surface for a few
+## seconds, and sinks back. The rhythm is made from the world's age, so every machine of a match
+## sees the same swell. It burns whoever is
 ## in the flame. Its origin is the left end of the lake's surface.
 
 const PERIOD := 13.0
@@ -24,7 +26,8 @@ var _bubble := 0.0
 func _ready() -> void:
 	add_to_group("danger")
 	add_to_group("fires")
-	_fire = Flames.lay(self, Rect2(global_position + Vector2(0.0, -8.0), Vector2(width, 12.0)), int(global_position.x), 40.0, 0.8)
+	_fire = Flames.lay(self, Rect2(global_position + Vector2(0.0, -8.0), Vector2(width, 12.0)),
+		int(global_position.x), 40.0, 0.8)
 	_fire.visible = false
 
 
@@ -56,11 +59,13 @@ func _physics_body(delta: float) -> void:
 	_bubble -= delta
 	if into < BUBBLING and into > BUBBLING - 1.6 and _bubble <= 0.0:  # it bubbles before it swells
 		_bubble = 0.2
-		Fx.burst(get_parent(), global_position + Vector2(Dice.looks.randf() * width, 0.0), Color(1.0, 0.5, 0.15), 4, 60.0, 0.5, true)
+		Fx.burst(get_parent(), global_position + Vector2(Dice.looks.randf() * width, 0.0),
+			Color(1.0, 0.5, 0.15), 4, 60.0, 0.5, true)
 	_tick -= delta
 	if up > 0.5 and _tick <= 0.0:
 		_tick = TICK
-		var zone := Rect2(global_position + Vector2(0.0, -HEIGHT * up), Vector2(width, HEIGHT * up + 10.0))
+		var zone := Rect2(global_position + Vector2(0.0, -HEIGHT * up),
+			Vector2(width, HEIGHT * up + 10.0))
 		for body: Node2D in SpellTargets.all(get_tree()):
 			if zone.has_point(SpellTargets.center_of(body)) and not (body is Wizard and body.is_likeness()):
 				SpellTargets.hurt(body, DAMAGE, "Fire", false, true)
@@ -71,4 +76,5 @@ func danger_at(point: Vector2) -> bool:
 	var into := _into()
 	if into < BUBBLING - 1.0 or into > BUBBLING + SWELL:
 		return false
-	return point.x > global_position.x - 8.0 and point.x < global_position.x + width + 8.0 and point.y > global_position.y - HEIGHT - 8.0 and point.y < global_position.y + 20.0
+	return (point.x > global_position.x - 8.0 and point.x < global_position.x + width + 8.0
+			and point.y > global_position.y - HEIGHT - 8.0 and point.y < global_position.y + 20.0)

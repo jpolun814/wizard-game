@@ -1,15 +1,18 @@
 class_name Rituals
 extends RefCounted
 
-## The chants of everyone: what each chant does when a wizard's `ChantBox` says it, the Rift, the Scrying Eye. What is for the person at this machine (the screens that
+## The chants of everyone: what each chant does when a wizard's `ChantBox` says it, the Rift, the
+## Scrying Eye. What is for the person at this machine (the screens that
 ## chants show and hide, the arrow of Dowsing, the words said to them) is done only for them.
-## Reached as `arena.rituals`. What other machines are shown (`kindle`, `show_chant`, `show_eye`) is sent from the arena's own rpc calls, which must stay on the node.
+## Reached as `arena.rituals`. What other machines are shown (`kindle`, `show_chant`, `show_eye`) is
+## sent from the arena's own rpc calls, which must stay on the node.
 
 ## Words were said as this chant, as well as they were said (for the match's log).
 signal spoken(speaker: Wizard, ritual_id: String, accuracy: float, unfinished: bool)
 
 const RIFT_WEAR := 35.0  # what a Rift takes off the most stamina you can have
-const RIFT_LEAST := 20.0  # the least stamina a Rift can be cast with, and the least it leaves as the most
+# the least stamina a Rift can be cast with, and the least it leaves as the most
+const RIFT_LEAST := 20.0
 
 var arena: Arena
 
@@ -18,14 +21,15 @@ func _init(owner_arena: Arena) -> void:
 	arena = owner_arena
 
 
-## The key that opens the chant box at this machine: not while frozen, silenced by a faint voice or holding the breath. It is asked of the person's wizard as the Enter key
+## The key that opens the chant box at this machine: not while frozen, silenced by a faint voice or
+## holding the breath. It is asked of the person's wizard as the Enter key
 ## on the next tick's record (see `PersonInput`), and the box opens there.
 func start() -> void:
 	var player := arena.player
 	if player.is_frozen():
 		return
-	if player.is_muted():
-		arena.feedback("Wait for your voice to return.", Color.ORANGE)
+	if WizardStatus.is_muted(player):
+		arena.hud.show_message("Wait for your voice to return.", Color.ORANGE)
 		return
 	if player.lungs.holding():
 		return  # the bubbles over the head say why
@@ -39,7 +43,8 @@ func finished(id: String, acc: float, unfinished: bool) -> bool:
 	return said(arena.player, id, acc, unfinished)
 
 
-## A chant has been typed into a wizard's box: it works as well as it was said, or backfires if it was garbled. True when it took.
+## A chant has been typed into a wizard's box: it works as well as it was said, or backfires if it
+## was garbled. True when it took.
 func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	spoken.emit(speaker, id, acc, unfinished)
 	var mine := speaker == arena.player
@@ -48,21 +53,21 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 		if mine:
 			arena.casting.misfire_puff()
 		return false
-	if speaker.lungs.holding():
+	# Stopping a chant partway lets the words fade harmlessly; only a garbled chant backfires.
+	if speaker.lungs.holding() or unfinished:
 		return false
-	if unfinished:
-		# Stopping a chant partway lets the words fade harmlessly; only a garbled chant backfires.
-		return false
-	speaker.break_sneak()
+	WizardStatus.break_sneak(speaker)
 	speaker.ledger.mark_cast("chant:" + id)
 	if data["kind"] == "toggle":
 		if mine:
 			toggle(data, acc)
-		return mine and acc >= RitualInput.BACKFIRE_BELOW  # (what a toggle shows is on the person's own screen)
+		# (what a toggle shows is on the person's own screen)
+		return mine and acc >= RitualInput.BACKFIRE_BELOW
 
 	if id == "rift" and (speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST):
 		if mine:
-			arena.feedback("Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired.", Color("#ffb86b"))
+			arena.hud.show_message("Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired.",
+				Color("#ffb86b"))
 		Sfx.cue("rituals", "misfire", speaker.center(), -6.0)
 		return false
 	var power := RitualInput.power_for(acc)
@@ -84,7 +89,8 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	return true
 
 
-## The chants that give their speaker something, for a while or (see Ledger.LASTING) for the rest of the match. `power` is how well it was said.
+## The chants that give their speaker something, for a while or (see Ledger.LASTING) for the rest of
+## the match. `power` is how well it was said.
 func grant(speaker: Wizard, id: String, power := 1.0) -> void:
 	speaker.ledger.settle(id)
 	speaker.mending.act()  # a chant is said: a Rest, which is stillness, is over
@@ -92,18 +98,19 @@ func grant(speaker: Wizard, id: String, power := 1.0) -> void:
 		speaker.mending.say(id, power)
 	match id:
 		"boundless":
-			speaker.grant_unlimited(20.0)
+			WizardStatus.grant_unlimited(speaker, 20.0)
 		"double_jump":
-			speaker.grant_air_jump(RitualInput.effect_of(id, "state")["for"])
+			WizardStatus.grant_air_jump(speaker, RitualInput.effect_of(id, "state")["for"])
 		"haste":
-			speaker.grant_haste(RitualInput.effect_of(id, "state")["for"])
+			WizardStatus.grant_haste(speaker, RitualInput.effect_of(id, "state")["for"])
 		"deep_breath":
 			speaker.lungs.grant_deep(Lungs.DEEP_BREATH)
 		"darkvision":
 			give_sight(speaker)
 
 
-## The light of the Chant of Darkvision, a flare with no flame, on a wizard: it lasts until they fall, and a later world of the match gives it again (the chant, once
+## The light of the Chant of Darkvision, a flare with no flame, on a wizard: it lasts until they
+## fall, and a later world of the match gives it again (the chant, once
 ## said, holds: see `Ledger.LASTING`). A new one replaces the old.
 func give_sight(speaker: Wizard) -> void:
 	var sight := Flare.new()
@@ -126,10 +133,12 @@ func show_chant(speaker_name: String) -> void:
 	if speaker == null:
 		return
 	Sfx.cue("rituals", "chant", speaker.center())
-	Fx.pop(arena, speaker.global_position + Vector2(0, -2), "magic_02", Color(1.0, 0.9, 0.6), 80.0, 0.8, 1.3, 2.0)
+	Fx.pop(arena, speaker.global_position + Vector2(0, -2), "magic_02", Color(1.0, 0.9, 0.6), 80.0,
+		0.8, 1.3, 2.0)
 
 
-## A little eye floats over a wizard while another watches them through the Chant of the Scrying Eye.
+## A little eye floats over a wizard while another watches them through the Chant of the Scrying
+## Eye.
 func show_eye(wizard_name: String, on: bool) -> void:
 	var wizard := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
 	if wizard == null:
@@ -143,14 +152,15 @@ func show_eye(wizard_name: String, on: bool) -> void:
 		mark.queue_free()
 
 
-## The Chant of Dowsing: an arrow points to the nearest page the player has not read, until they read it. Chanting again looks for another.
+## The Chant of Dowsing: an arrow points to the nearest page the player has not read, until they
+## read it. Chanting again looks for another.
 func _dowse() -> void:
 	var player := arena.player
 	for old in arena.get_tree().get_nodes_in_group("dowsings"):
 		old.queue_free()
 	var page := Dowsing.nearest_unread(arena.get_tree(), player.center(), player.ledger)
 	if page == null:
-		arena.feedback("Nothing left to find.", Color("#ffe9a0"))
+		arena.hud.show_message("Nothing left to find.", Color("#ffe9a0"))
 		return
 	var dowsing := Dowsing.new()
 	dowsing.target = page
@@ -158,12 +168,13 @@ func _dowse() -> void:
 	arena.add_child(dowsing)
 
 
-## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 20 less to ever have.
+## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 20 less
+## to ever have.
 func _rift(player: Wizard) -> void:
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	var start: Vector2 = player.global_position
 	player.max_stamina -= RIFT_WEAR
-	player.drain(player.stamina)
+	WizardBody.drain(player, player.stamina)
 	player.stamina = minf(player.stamina, player.max_stamina)
 	player.global_position = arena.rift_spot(start, player)
 	player.reset_physics_interpolation()
@@ -178,7 +189,7 @@ func _rift(player: Wizard) -> void:
 ## A toggle chant shows or hides a HUD module. Incantations cost no stamina.
 func toggle(data: Dictionary, acc: float) -> void:
 	if acc < RitualInput.BACKFIRE_BELOW:
-		arena.feedback("Check the words and try again.", Color.GRAY)
+		arena.hud.show_message("Check the words and try again.", Color.GRAY)
 		return
 	var module: String = data["module"]
 	arena.revealed[module] = true  # said once, it holds for the rest of the match

@@ -1,7 +1,8 @@
 class_name WorldStages
 extends RefCounted
 
-## A world gives way to the next: the portal in the sky grows unstable, warns, pulls everyone toward it and gives way, and the match goes on in a world
+## A world gives way to the next: the portal in the sky grows unstable, warns, pulls everyone toward
+## it and gives way, and the match goes on in a world
 ## that is smaller. The clock is the host's in a network game.
 
 var tear: Node2D  # the portal giving way, while it does
@@ -19,10 +20,12 @@ func _init(owner: World) -> void:
 ## Counts down to the collapse of the portal: the warning, the shaking, and then the new world.
 func watch(delta: float) -> void:
 	var seconds: float = world.state.plan()["seconds"] * world.state.hurry
-	if seconds <= 0.0 or (world.player.dead and not world.match_end.spectating and not Net.dedicated):  # (a server's own wizard may fall, and the clock goes on for the people on other machines)
+	# (a server's own wizard may fall, and the clock goes on for the people on other machines)
+	if seconds <= 0.0 or (world.player.dead and not world.match_end.spectating and not Net.dedicated):
 		return
 	world.stage_time += delta
-	if _in < 0.0 and world.stage_time >= seconds - MatchState.WARNING and Net.is_host():  # in a network game the host's clock is the one that counts
+	# in a network game the host's clock is the one that counts
+	if _in < 0.0 and world.stage_time >= seconds - MatchState.WARNING and Net.is_host():
 		begin()
 		Net.send(world, &"_begin_collapse")
 	if _in < 0.0:
@@ -55,12 +58,14 @@ func begin() -> void:
 	world.hud.banner("The portal is growing unstable")
 	Sfx.cue("world_stages", "thunder", world.player.center(), -4.0)
 	tear = World.PortalCollapse.new()
-	tear.position = Vector2(world.gen.world_size.x * World.TILE * 0.5, 8.0 * World.TILE)  # high in the middle of the world
+	# high in the middle of the world
+	tear.position = Vector2(world.gen.world_size.x * World.TILE * 0.5, 8.0 * World.TILE)
 	world.add_child(tear)
 
 
 ## The portal gives way: everyone who is left is thrown into the next world, smaller than this one.
-## For the F1 panel: leaves for a world of the match now, as the collapse would (the one stood in too: it is built again).
+## For the F1 panel: leaves for a world of the match now, as the collapse would (the one stood in
+## too: it is built again).
 func go_to_stage(at: int) -> void:
 	if world.leaving:
 		return
@@ -68,7 +73,8 @@ func go_to_stage(at: int) -> void:
 	collapse()
 
 
-## For the F1 panel: leaves for a world of any biome now, whether or not this match's seed would deal it, keeping this world's place in the match.
+## For the F1 panel: leaves for a world of any biome now, whether or not this match's seed would
+## deal it, keeping this world's place in the match.
 func go_to_biome(biome: String) -> void:
 	if world.leaving:
 		return
@@ -84,15 +90,16 @@ func collapse() -> void:
 			wizard.bear.end()  # the bear does not travel: the wizard's own stamina is what is carried on
 			wizard.golem.end()
 		if wizard == world.player:
-			state.append({"alive": not world.player.dead, "max": world.player.max_stamina, "stamina": world.player.stamina})
+			state.append({"alive": not world.player.dead, "max": world.player.max_stamina,
+				"stamina": world.player.stamina})
 		elif is_instance_valid(wizard) and not wizard.dead:
 			state.append({"alive": true, "max": wizard.max_stamina, "stamina": wizard.stamina})
 		else:
 			state.append({"alive": false})
 	world.state.snails = InvincibleSnail.carry_on(world)
 	world.state.next_seed = world.state.advance(world.ledgers, state, Incantation.seed_count())
-	world.leave_network_scene()
+	MatchHost.leave_network_scene()
 	Sfx.cue("world_stages", "portal_enter", world.player.center(), -2.0)
-	world.fade_to_black(0.7, func() -> void:
+	ScreenFade.to_black(world, 0.7, func() -> void:
 		world.state.quiet_loading = true
 		world.host.go(Loading.SCREEN))

@@ -1,12 +1,14 @@
 class_name PushZone
 extends SpellEffect
 
-## Push: a circle of force. Everything inside it is shoved once along the line drawn out of the circle: foes, the
+## Push: a circle of force. Everything inside it is shoved once along the line drawn out of the
+## circle: foes, the
 ## caster, loose rocks, and shots (which are turned back).
 
 const LIFE := 0.5
-static var SHOVE := Motion.of("Push", "throw")  # (it lifts the caster well above a jump, which is about 140 px)
-static var DELAY: float = SHOVE["after"]
+# (it lifts the caster well above a jump, which is about 140 px)
+static var shove := Motion.of("Push", "throw")
+static var delay: float = shove["after"]
 
 var zone_radius := 40.0  # set by the arena from the drawn circle
 var aim := Vector2.RIGHT
@@ -19,17 +21,19 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_life = LIFE
 	rotation = aim_angle
 	Sfx.cue("Push", "whoosh", origin, -4.0)  # as loud as a Gust (its sound is a copy of the Gust's)
-	var ring := PixelFx.play(get_parent(), origin, "ring", 30.0, 1.0, SpellData.SCHOOL_COLORS["Air"])  # the same pale wind as a Gust and an Updraft
+	# the same pale wind as a Gust and an Updraft
+	var ring := PixelFx.play(get_parent(), origin, "ring", 30.0, 1.0, SpellData.SCHOOL_COLORS["Air"])
 	ring.material = Fx.additive()
 
 
 func _act(_delta: float) -> void:
-	if not _pushed and _age > DELAY:
+	if not _pushed and _age > delay:
 		_pushed = true
 		_push_everything()
 
 
-## Whether the shove of air is at a point (Elements: wind thins clouds away and puts small flames out).
+## Whether the shove of air is at a point (Elements: wind thins clouds away and puts small flames
+## out).
 func blows_at(point: Vector2) -> bool:
 	return _inside(point)
 
@@ -43,15 +47,15 @@ func _push_everything() -> void:
 		if not (_inside(SpellTargets.center_of(body)) or _inside(body.global_position)):
 			continue
 		if body.is_in_group("mobs"):
-			body.knock_back(Motion.thrown(SHOVE, aim))
+			body.knock_back(Motion.thrown(shove, aim))
 		else:
-			body.push(Motion.thrown(SHOVE, aim))
+			body.push(Motion.thrown(shove, aim))
 	for snail in get_tree().get_nodes_in_group("snails"):
 		if _inside(snail.global_position):
-			snail.push(Motion.thrown(SHOVE, aim))
+			snail.push(Motion.thrown(shove, aim))
 	for rock in get_tree().get_nodes_in_group("rocks"):
 		if _inside(rock.global_position):
-			rock.push(Motion.thrown(SHOVE, aim))
+			rock.push(Motion.thrown(shove, aim))
 	for node in get_tree().get_nodes_in_group("shots"):
 		if _inside(node.global_position):
 			node.reflect(aim)

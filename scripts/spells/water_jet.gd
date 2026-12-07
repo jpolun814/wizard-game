@@ -1,8 +1,10 @@
 class_name WaterJet
 extends Node2D
 
-## Water Jet: a cone drawn like Fire Breath's, with its point where the water leaves you and its mouth the way it should spray. A hard stream pours from the
-## end of the caster's staff for a moment, like a hose. It does no harm. It pushes back whatever it hits (wizards, creatures, loose rocks, shots), leaves a wizard wet, puts
+## Water Jet: a cone drawn like Fire Breath's, with its point where the water leaves you and its
+## mouth the way it should spray. A hard stream pours from the
+## end of the caster's staff for a moment, like a hose. It does no harm. It pushes back whatever it
+## hits (wizards, creatures, loose rocks, shots), leaves a wizard wet, puts
 ## out flames, and washes an oil slick away. The ground and stone walls stop it.
 
 const LIFE := 1.4          # how long the water pours
@@ -14,11 +16,14 @@ const MAX_REACH := 420.0
 const DROP_SPEED := 980.0
 const DROP_RATE := 220.0   # drops a second: a solid stream, not a spray of drops
 const DRAG := 0.5
-const PUSH := 760.0        # the speed it shoves a wizard along: a wizard on the ground can only just walk against it, one in the air is carried
+# the speed it shoves a wizard along: a wizard on the ground can only just walk against it, one in
+# the air is carried
+const PUSH := 760.0
 const PUSH_UP := 140.0      # and a little up, so a wizard is lifted off the ground
 const MOB_PUSH := 620.0
 
-var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var dice: RandomNumberGenerator
 var caster: Wizard
 var aim := 0.0
 var spread := 0.5
@@ -48,7 +53,7 @@ func _ready() -> void:
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cast_facing = _facing()
-	_mouth = caster.launch_tip() if is_instance_valid(caster) else global_position
+	_mouth = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
 	Sfx.cue("Water Jet", "jet", _mouth)
 
 
@@ -58,12 +63,13 @@ func _physics_process(delta: float) -> void:
 	if not pouring and _ended < 0.0:
 		_ended = _age
 	if pouring:
-		caster.thrust(0.15)  # the staff stays pointed out while the water pours
-		_mouth = caster.tip()
+		WizardShow.thrust(caster, 0.15)  # the staff stays pointed out while the water pours
+		_mouth = WizardShow.tip(caster)
 		_emit += delta * DROP_RATE
 		var born := int(_emit)
 		for k in born:
-			_spawn_drop(delta * (1.0 - float(k) / born))  # spread along the way it has flown since the last frame: a stream, not clumps
+			# spread along the way it has flown since the last frame: a stream, not clumps
+			_spawn_drop(delta * (1.0 - float(k) / born))
 		_emit -= born
 	_move_drops(delta)
 	_tick -= delta
@@ -81,15 +87,18 @@ func _facing() -> float:
 	return caster.facing
 
 
-## The way the water leaves the mouth now: the drawn direction, mirrored to face wherever the wizard faces now.
+## The way the water leaves the mouth now: the drawn direction, mirrored to face wherever the wizard
+## faces now.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
 	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
 
 
 func _spawn_drop(head_start: float) -> void:
-	var velocity := _direction().rotated(dice.randf_range(-0.5, 0.5) * spread) * DROP_SPEED * dice.randf_range(0.85, 1.1)
-	_drops.append({"pos": _mouth + velocity * head_start, "vel": velocity, "age": 0.0, "life": reach / DROP_SPEED * 1.3, "size": dice.randf_range(0.8, 1.3), "stopped": false})
+	var velocity := _direction().rotated(dice.randf_range(-0.5,
+		0.5) * spread) * DROP_SPEED * dice.randf_range(0.85, 1.1)
+	_drops.append({"pos": _mouth + velocity * head_start, "vel": velocity, "age": 0.0,
+		"life": reach / DROP_SPEED * 1.3, "size": dice.randf_range(0.8, 1.3), "stopped": false})
 
 
 func _move_drops(delta: float) -> void:
@@ -119,10 +128,12 @@ func _radius(drop: Dictionary) -> float:
 	return lerpf(14.0, 34.0, clampf(drop["age"] / drop["life"], 0.0, 1.0)) * drop["size"]
 
 
-## Whether a drop of the stream is at a point (Elements puts out whatever burns there, a flare included).
+## Whether a drop of the stream is at a point (Elements puts out whatever burns there, a flare
+## included).
 func wets(point: Vector2) -> bool:
 	for drop in _drops:
-		if not drop["stopped"] and drop["age"] > 0.1 and point.distance_to(drop["pos"]) < _radius(drop) + 14.0:
+		if (not drop["stopped"] and drop["age"] > 0.1 and point.distance_to(drop["pos"]) < _radius(drop)
+				+ 14.0):
 			return true
 	return false
 
@@ -158,8 +169,10 @@ func _work() -> void:
 				shot.reflect(heading)
 
 
-## The water is drawn as the ponds and the Geyser draw theirs (Pond.WATER_*): a solid body shaded from light on its upper side to dark on its lower, with a bright
-## edge, running out of the staff along the way the water flies and widening as it goes, and the droplets of water flung off it and the mist about it.
+## The water is drawn as the ponds and the Geyser draw theirs (Pond.WATER_*): a solid body shaded
+## from light on its upper side to dark on its lower, with a bright
+## edge, running out of the staff along the way the water flies and widening as it goes, and the
+## droplets of water flung off it and the mist about it.
 func _draw() -> void:
 	if _drops.is_empty():
 		return
@@ -175,15 +188,20 @@ func _draw() -> void:
 	var mist := Fx.tex("smoke_01")
 	for drop in _drops:
 		var t: float = clampf(drop["age"] / drop["life"], 0.0, 1.0)
-		var scale_up := 1.0 if drop["size"] < 1.1 else 2.0  # whole times the picture, so the pixels stay pixels
+		# whole times the picture, so the pixels stay pixels
+		var scale_up := 1.0 if drop["size"] < 1.1 else 2.0
 		var spot: Vector2 = (drop["pos"]).round()
-		draw_texture_rect(droplet, Rect2(spot - Vector2(2.0, 2.5) * scale_up, Vector2(4.0, 5.0) * scale_up), false, Color(1.0, 1.0, 1.0, 0.95 * (1.0 - t * 0.7)))
+		draw_texture_rect(droplet,
+			Rect2(spot - Vector2(2.0, 2.5) * scale_up, Vector2(4.0, 5.0) * scale_up), false,
+			Color(1.0, 1.0, 1.0, 0.95 * (1.0 - t * 0.7)))
 		if int(drop["pos"].x + drop["pos"].y) % 4 == 0:
 			var puff := 12.0 + 18.0 * t
-			draw_texture_rect(mist, Rect2(drop["pos"] - Vector2(puff, puff), Vector2(puff, puff) * 2.0), false, Color(0.85, 0.95, 1.0, 0.18 * (1.0 - t)))
+			draw_texture_rect(mist, Rect2(drop["pos"] - Vector2(puff, puff), Vector2(puff, puff) * 2.0),
+				false, Color(0.85, 0.95, 1.0, 0.18 * (1.0 - t)))
 
 
-## The stream itself: a ribbon along the path the water takes (it sags a little), `front` long. It begins as a point at the gem, swells, thins away at its free
+## The stream itself: a ribbon along the path the water takes (it sags a little), `front` long. It
+## begins as a point at the gem, swells, thins away at its free
 ## end, and stops at the ground or a wall, where it splashes.
 func _draw_body(heading: Vector2, front: float) -> void:
 	var fade := 1.0 if _ended < 0.0 else clampf(1.0 - (_age - _ended) / 0.35, 0.0, 1.0)
@@ -215,7 +233,8 @@ func _draw_body(heading: Vector2, front: float) -> void:
 	for k in count:
 		var u := float(k) / maxf(count - 1, 1)
 		var span := float(k) / steps
-		var width := (4.0 + 26.0 * pow(span, 0.5)) + sin(_age * 30.0 + span * 8.0) * 2.0 * minf(span * 4.0, 1.0)
+		var width := (4.0 + 26.0 * pow(span,
+			0.5)) + sin(_age * 30.0 + span * 8.0) * 2.0 * minf(span * 4.0, 1.0)
 		var alpha := clampf(0.45 + span * 6.0, 0.0, 1.0) * fade
 		if not blocked:
 			width *= 1.0 - 0.75 * smoothstep(0.7, 1.0, u)  # the free end thins away
@@ -223,8 +242,11 @@ func _draw_body(heading: Vector2, front: float) -> void:
 		widths.append(maxf(width, 4.0))
 		alphas.append(alpha)
 	WaterPixels.stream(self, centers, widths, alphas, _age)
-	var glow := Fx.tex("light_01")  # a small bright burst where it leaves the gem, so it comes out of it
-	draw_texture_rect(glow, Rect2(_mouth - Vector2(14, 14), Vector2(28, 28)), false, Color(0.75, 0.92, 1.0, 0.8 * fade))
+	# a small bright burst where it leaves the gem, so it comes out of it
+	var glow := Fx.tex("light_01")
+	draw_texture_rect(glow, Rect2(_mouth - Vector2(14, 14), Vector2(28, 28)), false,
+		Color(0.75, 0.92, 1.0, 0.8 * fade))
 	if blocked:  # and where it strikes
 		var end := centers[count - 1]
-		draw_texture_rect(glow, Rect2(end - Vector2(20, 20), Vector2(40, 40)), false, Color(0.8, 0.93, 1.0, 0.6 * fade))
+		draw_texture_rect(glow, Rect2(end - Vector2(20, 20), Vector2(40, 40)), false,
+			Color(0.8, 0.93, 1.0, 0.6 * fade))

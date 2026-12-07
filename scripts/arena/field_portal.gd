@@ -1,12 +1,14 @@
 class_name FieldPortal
 extends Portal
 
-## One of the portal world's portals. It tells the field when someone steps in. It opens the way the sheet's closing frames run backwards, and
+## One of the portal world's portals. It tells the field when someone steps in. It opens the way the
+## sheet's closing frames run backwards, and
 ## closes with them over its last moments.
 
 signal entered(portal: FieldPortal, body: Node2D)
 
-const HEARD_WITHIN := 1400.0  # how far from the camera a sound can still be heard (Sfx.MAX_DISTANCE)
+# how far from the camera a sound can still be heard (Sfx.MAX_DISTANCE)
+const HEARD_WITHIN := 1400.0
 const CLOSE_SECONDS := 8.0 / 12.0  # the closing frames, at twelve a second
 
 var id := 0         # which portal of the world's schedule it is (see PortalField.schedule)
@@ -16,14 +18,16 @@ var lifetime := 30.0
 var age := 0.0  # seconds since it opened: the field sets it each frame
 var lift := 0.0  # how far above the ground it hangs
 var _closing := false
-var _backing: AnimatedSprite2D  # a dark copy of the ring under it, drawn the ordinary way, which hides what is behind the glow
+# a dark copy of the ring under it, drawn the ordinary way, which hides what is behind the glow
+var _backing: AnimatedSprite2D
 
 
 func _ready() -> void:
 	super()
 	collision_mask = 6  # the player and the foes
 	_ring.modulate = ring_color(tint)
-	_ring.modulate = ring_color(tint) * 1.35  # brighter, and over a dark copy of itself (below), so that it is not see-through
+	# brighter, and over a dark copy of itself (below), so that it is not see-through
+	_ring.modulate = ring_color(tint) * 1.35
 	_backing = AnimatedSprite2D.new()
 	_backing.sprite_frames = _ring.sprite_frames
 	_backing.scale = _ring.scale
@@ -44,7 +48,8 @@ func open() -> void:
 		_sound_of_opening()
 
 
-## The portal hums open, quieter the farther it is from the camera, and not at all from beyond where a sound can be heard.
+## The portal hums open, quieter the farther it is from the camera, and not at all from beyond where
+## a sound can be heard.
 func _sound_of_opening() -> void:
 	var camera := get_viewport().get_camera_2d()
 	if camera == null:
@@ -77,6 +82,7 @@ func remaining() -> float:
 	return lifetime - age
 
 
-## The ring's picture is violet, so a color laid over it is evened out first: green would otherwise come out brown, and red the same as orange.
+## The ring's picture is violet, so a color laid over it is evened out first: green would otherwise
+## come out brown, and red the same as orange.
 static func ring_color(wanted: Color) -> Color:
 	return Color(wanted.r / 0.55, wanted.g / 0.4, wanted.b / 0.85) * 0.9

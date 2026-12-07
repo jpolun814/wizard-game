@@ -1,67 +1,109 @@
 class_name Mob
 extends CharacterBody2D
 
-## A creature: the skeletons (the graveyard's dead, a crypt's guard, a raised skeleton, the tutorial's), the giant, the castle's knights, and the
-## practice dummy and turret. Each is a walker or a shooter, and some have a school, which sets an outline in its color and what it is weak or
-## resistant to. (The wizards are not mobs: see Wizard.) "scale" draws a creature bigger, always at a whole number of pixels so the pixel art
-## stays sharp. Its origin is at its feet, so it stands exactly on the ground. Every attack is telegraphed: walkers wind up, shooters charge a glow.
+## A creature: the skeletons (the graveyard's dead, a crypt's guard, a raised skeleton, the
+## tutorial's), the giant, the castle's knights, and the
+## practice dummy and turret. Each is a walker or a shooter, and some have a school, which sets an
+## outline in its color and what it is weak or
+## resistant to. (The wizards are not mobs: see Wizard.) "scale" draws a creature bigger, always at
+## a whole number of pixels so the pixel art
+## stays sharp. Its origin is at its feet, so it stands exactly on the ground. Every attack is
+## telegraphed: walkers wind up, shooters charge a glow.
 
 const SPEED := 80.0
-const SHAKE_REACH := 700.0  # a creature's fall or blast shakes only the screens of those this near (not every screen in the world)
+# a creature's fall or blast shakes only the screens of those this near (not every screen in the
+# world)
+const SHAKE_REACH := 700.0
 const TERMINAL_FALL := 900.0  # no enemy falls faster than this
-const FALL_LIMIT := 800.0     # an enemy below this has fallen off the map and is removed (in a world, the bottom of the world)
+# an enemy below this has fallen off the map and is removed (in a world, the bottom of the world)
+const FALL_LIMIT := 800.0
 const CONTACT_RANGE := 40.0   # how close (middle to middle) a walker must be to hit
 const CONTACT_COOLDOWN := 1.1
 const WINDUP := 0.3           # a walker draws back this long before it hits
-const GIANT_JUMP := -640.0    # a giant leaps higher than a plain walker: onto ledges, and over walls
+# a giant leaps higher than a plain walker: onto ledges, and over walls
+const GIANT_JUMP := -640.0
 const CHARGE := 0.45          # a shooter's glow builds this long before it fires
 const KNOCK_DECAY := 1500.0
 const MOB_JUMP := -420.0      # enough to clear two blocks
 const MOB_JUMP_HIGH := -560.0 # enough to reach a platform when the player is up on one
-const GUARD_NOTICE := 330.0    # a guard (a knight) notices a wizard this close, and goes back to its post once they are farther than that
-const ROAM_NOTICE := 560.0     # a roaming enemy notices the player this close, and loses them again past a little farther
-const FOLLOW_GAP := 110.0      # a raised skeleton with no one to fight keeps about this close to its master
+# a guard (a knight) notices a wizard this close, and goes back to its post once they are farther
+# than that
+const GUARD_NOTICE := 330.0
+# a roaming enemy notices the player this close, and loses them again past a little farther
+const ROAM_NOTICE := 560.0
+# a raised skeleton with no one to fight keeps about this close to its master
+const FOLLOW_GAP := 110.0
 const FOLLOW_REACH := 1100.0   # and goes no farther than this to find them
 const DECOY_NOTICE := 520.0    # a decoy this close is noticed, and attacked instead of the player
 const SPIT_RANGE := 480.0       # a ranged enemy fires from this far away
 const SPIT_STAND_RANGE := 300.0 # and stops walking once it is this close
-const GET_UP := 10.0           # a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
+# a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
+const GET_UP := 10.0
 const STAMINA_CAP := 100.0     # the most stamina an enemy has
 const RISE_TIME := 1.3         # a creature raised from a grave climbs out of the ground this long
-const SPAWN_TIME := 0.7         # enemies fade in over a summoning circle and cannot act until it is done
+# enemies fade in over a summoning circle and cannot act until it is done
+const SPAWN_TIME := 0.7
 const CREATURE_ANIMATIONS := {
 	"idle": {"fps": 8.0}, "walk": {"fps": 10.0}, "attack": {"fps": 14.0, "loop": false},
 	"hit": {"fps": 12.0, "loop": false}, "death": {"fps": 8.0, "loop": false},
 }
 
-## Every kind of enemy, by the name it is summoned by, each a MobKind resource read from res://data/mobs/ in the order they are meant to be listed.
-static var KINDS: Dictionary = _load_kinds()
-var _dice: RandomNumberGenerator  # its own (see Dice)
+## Every kind of enemy, by the name it is summoned by, each a MobKind resource read from
+## res://data/mobs/ in the order they are meant to be listed.
+static var kinds: Dictionary = _load_kinds()
 var kind := "basic"  # set before the mob enters the tree
 var stomp := Stomp.new(self)  # a giant's stomp
 var player: Node2D
-var guards := false  # a knight at its post: it stands still until a wizard comes near, then fights them, and walks back to its post afterwards
+# a knight at its post: it stands still until a wizard comes near, then fights them, and walks back
+# to its post afterwards
+var guards := false
 var post_x := 0.0  # where a guard stands
-var roams := false  # one the world left wandering (the graveyard's dead): it ambles about until a wizard comes near, then gives chase
-var _swing_seen := false  # a puppet: the host's was drawing back at the last news
-var shared := false  # the world keeps its place in step across the network (a roamer or a crypt guard): its fall is told to the other machines
-var puppet := false  # in a network game, a roamer on a machine that is not the host: it shows what the host's one does and decides nothing
+# one the world left wandering (the graveyard's dead): it ambles about until a wizard comes near,
+# then gives chase
+var roams := false
+# the world keeps its place in step across the network (a roamer or a crypt guard): its fall is told
+# to the other machines
+var shared := false
+# in a network game, a roamer on a machine that is not the host: it shows what the host's one does
+# and decides nothing
+var puppet := false
 var net_position := Vector2.ZERO  # where the host says it is, while it is a puppet
 var net_facing := 1.0
 var net_swing := false  # the host's is drawing back to strike
-var master: Wizard  # the wizard who raised this one from the dead (Raise Dead), or null for any other: it never attacks its master, and fights the dead another wizard raised
+# the wizard who raised this one from the dead (Raise Dead), or null for any other: it never attacks
+# its master, and fights the dead another wizard raised
+var master: Wizard
+var hp := 30
+var max_hp := 30
+# a Faint takes all of it; it comes back as a wizard's does, and the enemy stands up when there is
+# enough
+var stamina := 100.0
+var faint_stays := false  # a Faint on it is not slept off (the tutorial's skeleton)
+# a practice dummy that can be beaten: it falls and stays down (the tutorial's)
+var felled_stays := false
+var facing := 1.0
+var wet_time: float: # water on the body (see Substances: the same laws as a wizard's)
+	get: return _status.left(&"wet")
+	set(seconds): _status.set_left(&"wet", seconds)
+var burning_time: float: # alight: a burn bites each half second while this lasts
+	get: return _status.left(&"burning")
+	set(seconds): _status.set_left(&"burning", seconds)
+var oiled_time: float: # oil on the body: a fire that takes hold burns twice as long
+	get: return _status.left(&"oiled")
+	set(seconds): _status.set_left(&"oiled", seconds)
+# raised from a grave: it climbs out of the ground instead of arriving through a summoning circle
+# (set before it is added)
+var rises := false
+var _dice: RandomNumberGenerator  # its own (see Dice)
+var _swing_seen := false  # a puppet: the host's was drawing back at the last news
 var _foe: Mob       # a dead another wizard raised, which it has picked to fight
 var _master_sync := 0.0
 var _prey_time := 0.0
 var _wander := 0.0
 var _wander_time := 0.0
-var hp := 30
-var max_hp := 30
-var stamina := 100.0      # a Faint takes all of it; it comes back as a wizard's does, and the enemy stands up when there is enough
 var _cooldown := 0.0
-var faint_stays := false  # a Faint on it is not slept off (the tutorial's skeleton)
-var felled_stays := false  # a practice dummy that can be beaten: it falls and stays down (the tutorial's)
-var _since_hit := 0.0  # seconds since this enemy was last hurt; a dummy heals once it has been left alone
+# seconds since this enemy was last hurt; a dummy heals once it has been left alone
+var _since_hit := 0.0
 var _slow_time: float:
 	get: return _status.left(&"slow")
 	set(seconds): _status.set_left(&"slow", seconds)
@@ -73,7 +115,6 @@ var _faint_left := 0.0  # seconds a fainted enemy still lies there
 var _status := StatusEffects.new()  # the timed conditions above, each a Timer
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var _idle_t := 0.0
-var facing := 1.0
 var _shot_timer := 1.5
 var _root_time: float:
 	get: return _status.left(&"root")
@@ -84,15 +125,6 @@ var _nojump_time: float: # while above zero, the walker cannot jump (mudslide)
 var _frozen_time: float:
 	get: return _status.left(&"frozen")
 	set(seconds): _status.set_left(&"frozen", seconds)
-var wet_time: float: # water on the body (see Substances: the same laws as a wizard's)
-	get: return _status.left(&"wet")
-	set(seconds): _status.set_left(&"wet", seconds)
-var burning_time: float: # alight: a burn bites each half second while this lasts
-	get: return _status.left(&"burning")
-	set(seconds): _status.set_left(&"burning", seconds)
-var oiled_time: float: # oil on the body: a fire that takes hold burns twice as long
-	get: return _status.left(&"oiled")
-	set(seconds): _status.set_left(&"oiled", seconds)
 var _base_scale := 1.0
 var _lunge := 0.0        # 1 the moment an enemy attacks, fading to 0: it lunges toward the player
 var _windup := 0.0       # counting down to a melee hit
@@ -101,11 +133,11 @@ var _stuck := 0.0       # how long a giant has been held up by a ledge
 var _last_x := 0.0       # where a giant was last frame, to tell whether it is moving
 var _charge := 0.0       # counting down to a shot
 var _flash := 0.0
-var rises := false  # raised from a grave: it climbs out of the ground instead of arriving through a summoning circle (set before it is added)
 var _spawn := SPAWN_TIME
 var _body_size := Vector2(30, 40)  # the hitbox, in world pixels
 var _body_center := Vector2(0, -20)
-var _overlay: Node2D               # draws health bar, ice, shield and charge glows on top of the sprite
+# draws health bar, ice, shield and charge glows on top of the sprite
+var _overlay: Node2D
 var _material: ShaderMaterial
 @onready var _visual: AnimatedSprite2D = $Visual
 
@@ -130,7 +162,7 @@ func _ready() -> void:
 			Shatter.spawn(get_parent(), center(), Color("#cdeeff")))  # the ice gives way
 	floor_max_angle = deg_to_rad(50.0)
 	add_to_group("mobs")
-	var data: MobKind = KINDS[kind]
+	var data: MobKind = kinds[kind]
 	max_hp = data.hp
 	hp = max_hp
 	_overlay = Node2D.new()
@@ -143,15 +175,18 @@ func _ready() -> void:
 	_shot_timer = 0.8 + _dice.randf() * 1.2
 	if rises:
 		_spawn = RISE_TIME  # (see _climb_out)
-		Fx.debris(get_parent(), global_position, Color("#6a5240"), 12, 150.0)  # (the sound is the spell's own: Raise Dead plays "summon")
+		# (the sound is the spell's own: Raise Dead plays "summon")
+		Fx.debris(get_parent(), global_position, Color("#6a5240"), 12, 150.0)
 		return
 	# Every enemy arrives through a summoning circle.
-	Fx.pop(get_parent(), global_position + Vector2(0, -2), "magic_02", _school_color(), 70.0, SPAWN_TIME + 0.2, 1.2, 1.5)
+	Fx.pop(get_parent(), global_position + Vector2(0, -2), "magic_02", _school_color(), 70.0,
+		SPAWN_TIME + 0.2, 1.2, 1.5)
 	Sfx.cue("mob_" + kind, "summon", global_position)
 	modulate.a = 0.0
 
 
-## Rising from the grave: it appears lying as it lies when it has fallen (the last frame of its death) and plays that fall backwards, so it gets up off the
+## Rising from the grave: it appears lying as it lies when it has fallen (the last frame of its
+## death) and plays that fall backwards, so it gets up off the
 ## ground, with now and then a fall of earth.
 func _climb_out() -> void:
 	var t := clampf(1.0 - _spawn / RISE_TIME, 0.0, 1.0)
@@ -165,16 +200,19 @@ func _climb_out() -> void:
 		Fx.debris(get_parent(), global_position, Color("#6a5240"), 2, 60.0)
 
 
-## A creature drawn from art/mobs: its frames, its size, and a hitbox that matches the body in the drawing.
+## A creature drawn from art/mobs: its frames, its size, and a hitbox that matches the body in the
+## drawing.
 func _build_creature(data: MobKind) -> void:
 	var art: String = data.art
 	var info: Dictionary = PixelArt.CHARACTERS[art]
 	_visual.sprite_frames = CharFrames.build("res://art/mobs/" + art, CREATURE_ANIMATIONS)
 	if data.effect == "smash":
-		# The lean is slowed to fill the giant's wind-up: the three frames of drawing back last as long as the wind-up does, so the swing down
+		# The lean is slowed to fill the giant's wind-up: the three frames of drawing back last as long as
+		# the wind-up does, so the swing down
 		# (the fourth frame) is on screen at the moment the blow lands, not before it.
 		_visual.sprite_frames.set_animation_speed("attack", 3.0 / Stomp.WINDUP)
-	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # scaled-up pixel art stays crisp, not blurred
+	# scaled-up pixel art stays crisp, not blurred
+	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_base_scale = data.scale
 	var body: Rect2 = info["body"]
 	var frame: Vector2 = info["size"]
@@ -204,10 +242,11 @@ func _start_animating() -> void:
 	_visual.play("idle")
 
 
-## The creature's own colors, with a little of its school's color and an outline in it. Plain enemies get no
+## The creature's own colors, with a little of its school's color and an outline in it. Plain
+## enemies get no
 ## outline at all.
 func _apply_material() -> void:
-	var school: String = KINDS[kind].school
+	var school: String = kinds[kind].school
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://scripts/creatures/mob.gdshader")
 	_material.set_shader_parameter("school_color", _school_color())
@@ -217,7 +256,7 @@ func _apply_material() -> void:
 
 
 func _school_color() -> Color:
-	var school: String = KINDS[kind].school
+	var school: String = kinds[kind].school
 	return SpellData.SCHOOL_COLORS.get(school, Color("#d8d0e8"))
 
 
@@ -238,7 +277,8 @@ func _physics_process(delta: float) -> void:
 	_share_raised(delta)
 	if _spawn <= 0.0:
 		Substances.live(self, delta)
-	if global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE) if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT):
+	if (global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE)
+			if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT)):
 		queue_free()
 		return
 	if _spawn > 0.0:
@@ -257,7 +297,7 @@ func _physics_process(delta: float) -> void:
 		_visual.play("idle")
 	_cooldown -= delta
 	_since_hit += delta
-	if KINDS[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays:
+	if kinds[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays:
 		hp = max_hp  # a dummy heals as soon as you stop
 	_knock_x = move_toward(_knock_x, 0.0, KNOCK_DECAY * delta)
 	_drift = _drift.move_toward(Vector2.ZERO, 900.0 * delta)
@@ -283,15 +323,18 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 	_walk(delta)
-	if KINDS[kind].effect == "smash":
+	if kinds[kind].effect == "smash":
 		_climb_ledges(delta)
 
 
-## A giant's tall, wide hitbox can catch the lip of a ledge without touching a wall, and stop dead. When it is held up
+## A giant's tall, wide hitbox can catch the lip of a ledge without touching a wall, and stop dead.
+## When it is held up
 ## like that on the way to the player, it jumps.
 func _climb_ledges(delta: float) -> void:
-	# Only a giant that is trying to walk and not moving counts: one winding up a smash stands still on purpose.
-	var held: bool = is_on_floor() and _windup <= 0.0 and _root_time <= 0.0 and player != null and absf(player.center().x - center().x) > 60.0 and absf(global_position.x - _last_x) < 0.5
+	# Only a giant that is trying to walk and not moving counts: one winding up a smash stands still on
+	# purpose.
+	var held: bool = (is_on_floor() and _windup <= 0.0 and _root_time <= 0.0 and player != null
+			and absf(player.center().x - center().x) > 60.0 and absf(global_position.x - _last_x) < 0.5)
 	_stuck = _stuck + delta if held else 0.0
 	if _stuck > 0.25:
 		velocity.y = GIANT_JUMP
@@ -306,7 +349,7 @@ func _fall(delta: float) -> void:
 
 ## Walkers and shooters stay on the ground: they walk, jump blocks, shoot, or wind up and hit.
 func _walk(delta: float) -> void:
-	var data: MobKind = KINDS[kind]
+	var data: MobKind = kinds[kind]
 	_fall(delta)
 	velocity.y += _drift.y * delta * 4.0
 	var speed: float = SPEED * data.speed
@@ -327,16 +370,19 @@ func _walk(delta: float) -> void:
 		else:
 			_amble(delta, speed)
 		return
-	var close := absf(to_player.x) < 18.0  # right on top of the player: stop instead of walking through
-	var moving := target != null and speed > 0.0 and not stands_to_shoot and _root_time <= 0.0 and _windup <= 0.0 and _charge <= 0.0 and not close
+	# right on top of the player: stop instead of walking through
+	var close := absf(to_player.x) < 18.0
+	var moving := (target != null and speed > 0.0 and not stands_to_shoot and _root_time <= 0.0
+		and _windup <= 0.0 and _charge <= 0.0 and not close)
 	velocity.x = (signf(to_player.x) * speed if moving else 0.0) + _knock_x + _drift.x
-	# Enemies jump when a wall blocks them, and leap up to a platform when the player is standing on it.
+	# Enemies jump when a wall blocks them, and leap up to a platform when the player is standing on
+	# it.
 	if is_on_floor() and target and _root_time <= 0.0 and _nojump_time <= 0.0 and moving:
 		var above := to_player.y < -50.0 and absf(to_player.x) < 140.0
 		if above:
 			velocity.y = MOB_JUMP_HIGH
 		elif is_on_wall():
-			velocity.y = GIANT_JUMP if KINDS[kind].effect == "smash" else MOB_JUMP
+			velocity.y = GIANT_JUMP if kinds[kind].effect == "smash" else MOB_JUMP
 	move_and_slide()
 	if shooter and target:
 		_update_shooter(delta, distance, sees, data.shot)
@@ -344,16 +390,19 @@ func _walk(delta: float) -> void:
 		_update_melee(delta, distance)
 
 
-## A puppet follows the host's mob: it glides to where it is, walking when it moves, and draws back when the host's does.
+## A puppet follows the host's mob: it glides to where it is, walking when it moves, and draws back
+## when the host's does.
 func _glide(delta: float) -> void:
 	if _dead:
 		return
 	var step := net_position - global_position
-	global_position = net_position if step.length() > 160.0 else global_position + step * minf(1.0, delta * 14.0)
+	global_position = net_position if step.length() > 160.0 else global_position + step * minf(1.0,
+		delta * 14.0)
 	velocity.x = step.x * 14.0
 	facing = net_facing
 	if net_swing and not _swing_seen:
-		_windup = _windup_time()  # a swing is drawn all the way through, even if the packets after the first are lost
+		# a swing is drawn all the way through, even if the packets after the first are lost
+		_windup = _windup_time()
 		_lunge = 0.0
 	elif _windup > 0.0:
 		_windup -= delta
@@ -362,7 +411,8 @@ func _glide(delta: float) -> void:
 	_swing_seen = net_swing
 
 
-## A roamer goes after the nearest wizard who is still standing, whoever's they are (looked for a few times a second).
+## A roamer goes after the nearest wizard who is still standing, whoever's they are (looked for a
+## few times a second).
 func _pick_prey(delta: float) -> void:
 	_prey_time -= delta
 	if _prey_time > 0.0:
@@ -373,7 +423,8 @@ func _pick_prey(delta: float) -> void:
 	var nearest := INF
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		var gap := wizard.global_position.distance_squared_to(global_position)
-		if wizard != master and not wizard.dead and wizard.is_seen_by(null) and gap < nearest:
+		if wizard != master and not wizard.dead and WizardStatus.is_seen_by(wizard,
+			null) and gap < nearest:
 			nearest = gap
 			player = wizard
 	if master == null:
@@ -389,8 +440,9 @@ func _pick_prey(delta: float) -> void:
 			_foe = other
 
 
-## A blow by `by` on any body a mob can hit: a wizard, a decoy or another mob. Each takes its own argument list, so it is written once here.
-static func blow_by(target: Node, amount: int, by: Node) -> void:
+## A blow by `by` on any body a mob can hit: a wizard, a decoy or another mob. Each takes its own
+## argument list, so it is written once here.
+static func _blow_by(target: Node, amount: int, by: Node) -> void:
 	if target is Wizard:
 		target.take_damage(amount, true, false, null, by)
 	elif target is Decoy:
@@ -399,27 +451,32 @@ static func blow_by(target: Node, amount: int, by: Node) -> void:
 		target.take_damage(amount, "", false, by)
 
 
-## Hits a wizard for a mob. A wizard another machine drives is told to take the blow, since only its own machine can.
+## Hits a wizard for a mob. A wizard another machine drives is told to take the blow, since only its
+## own machine can.
 func _strike(target: Node2D, amount: int, impulse := Vector2.ZERO) -> void:
 	if target is Wizard and target.is_likeness():
 		target.rpc_id(target.get_multiplayer_authority(), &"_struck_by_a_mob", amount, impulse)
 		return
-	Mob.blow_by(target, amount, self)
+	Mob._blow_by(target, amount, self)
 	if impulse != Vector2.ZERO:
 		target.push(impulse)
 
 
-## A raised skeleton with no one to fight stays near its master: it walks toward them until it is close, and hops what blocks the way.
+## A raised skeleton with no one to fight stays near its master: it walks toward them until it is
+## close, and hops what blocks the way.
 func _follow_master(speed: float) -> void:
 	var to := master.center() - center()
-	var coming := absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and _root_time <= 0.0 and _windup <= 0.0
+	var coming := (absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and _root_time <= 0.0
+		and _windup <= 0.0)
 	velocity.x = (signf(to.x) * speed if coming else 0.0) + _knock_x + _drift.x
-	if is_on_floor() and coming and _nojump_time <= 0.0 and (is_on_wall() or (to.y < -50.0 and absf(to.x) < 140.0)):
+	if (is_on_floor() and coming and _nojump_time <= 0.0
+			and (is_on_wall() or (to.y < -50.0 and absf(to.x) < 140.0))):
 		velocity.y = MOB_JUMP_HIGH if to.y < -50.0 else MOB_JUMP
 	move_and_slide()
 
 
-## In a network game the machine that drives a raised skeleton's master tells the others where it is and what it is doing; theirs only show it.
+## In a network game the machine that drives a raised skeleton's master tells the others where it is
+## and what it is doing; theirs only show it.
 func _share_raised(delta: float) -> void:
 	if master == null or puppet or not Net.online():
 		return
@@ -443,7 +500,8 @@ func _struck_by_the_dead(amount: int) -> void:
 	take_damage(amount)
 
 
-## A roaming enemy that has not noticed anyone: it stands about, or shuffles a little way one direction or the other.
+## A roaming enemy that has not noticed anyone: it stands about, or shuffles a little way one
+## direction or the other.
 func _amble(delta: float, speed: float) -> void:
 	_wander_time -= delta
 	if _wander_time <= 0.0:
@@ -455,23 +513,25 @@ func _amble(delta: float, speed: float) -> void:
 	move_and_slide()
 
 
-## A guard with nobody near stands at its post, facing the way it was put, and walks back to it if it was drawn away.
+## A guard with nobody near stands at its post, facing the way it was put, and walks back to it if
+## it was drawn away.
 func _hold_post(speed: float) -> void:
 	var off := post_x - global_position.x
 	velocity.x = (signf(off) * speed if absf(off) > 6.0 else 0.0) + _knock_x + _drift.x
 	move_and_slide()
 
 
-## A walker that is close enough draws back, then lunges. If the player moved away during the wind-up, it misses.
+## A walker that is close enough draws back, then lunges. If the player moved away during the
+## wind-up, it misses.
 func _update_melee(delta: float, distance: float) -> void:
 	# A giant that walks into a stone wall or boulder swings at it, even with the player out of reach.
-	if KINDS[kind].effect == "smash" and _windup <= 0.0 and _cooldown <= 0.0 and stomp.wall_ahead():
+	if kinds[kind].effect == "smash" and _windup <= 0.0 and _cooldown <= 0.0 and stomp.wall_ahead():
 		_windup = Stomp.WINDUP
 		stomp.telegraph()
 	if _windup > 0.0:
 		_windup -= delta
 		if _windup <= 0.0:
-			if KINDS[kind].effect == "smash":
+			if kinds[kind].effect == "smash":
 				stomp.land()
 			elif distance < _reach() + 10.0 and _can_reach(_target()):
 				_attack()
@@ -480,17 +540,17 @@ func _update_melee(delta: float, distance: float) -> void:
 		return
 	if _cooldown <= 0.0 and distance < _reach() and _can_reach(_target()):
 		_windup = _windup_time()
-		if KINDS[kind].effect == "smash":
+		if kinds[kind].effect == "smash":
 			stomp.telegraph()
 
 
 ## How far a melee enemy's hit reaches: a giant's stomp reaches much farther than a fist.
 func _reach() -> float:
-	return Stomp.REACH if KINDS[kind].effect == "smash" else CONTACT_RANGE
+	return Stomp.REACH if kinds[kind].effect == "smash" else CONTACT_RANGE
 
 
 func _windup_time() -> float:
-	return Stomp.WINDUP if KINDS[kind].effect == "smash" else WINDUP
+	return Stomp.WINDUP if kinds[kind].effect == "smash" else WINDUP
 
 
 ## A shooter in range charges its shot (a glow builds in front of it), then fires.
@@ -510,7 +570,8 @@ func _update_shooter(delta: float, distance: float, sees: bool, shot: Dictionary
 ## Fires one of this enemy's shots at its target, in its school color.
 func _shoot(shot: Dictionary) -> void:
 	var origin := center() + Vector2(facing * _body_size.x * 0.5, -4.0)
-	EnemyBolt.fire(get_parent(), origin, _quake_target(origin, _target().center()), _school_color(), shot["damage"], self)
+	EnemyBolt.fire(get_parent(), origin, _quake_target(origin, _target().center()), _school_color(),
+		shot["damage"], self)
 	Sfx.cue("mob_" + kind, "shoot", origin)
 
 
@@ -536,19 +597,21 @@ func _sees(target: Node2D) -> bool:
 	return _can_reach(target) and not SpellTargets.sight_blocked(get_tree(), center(), target.center())
 
 
-## Damage from a spell of the given school. Weak to a school takes double; resisting it takes nothing.
+## Damage from a spell of the given school. Weak to a school takes double; resisting it takes
+## nothing.
 ## A frozen enemy hit by force or earth shatters out of the ice and takes extra.
 ## A Barrier negates only a projectile (shot true); anything else gets through it.
-func take_damage(amount: int, school := "", shot := false, by: Node = null) -> void:
+func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
 	if _dead or _spawn > 0.0 or puppet:
 		return
-	var data: MobKind = KINDS[kind]
+	var data: MobKind = kinds[kind]
 	var dealt := amount
 	if school != "" and school == data.resist:
 		dealt = 0
 	elif school != "" and school == data.weak:
 		dealt = amount * 2
-	dealt = roundi(dealt * Hex.multiplier(get_tree(), self, by))  # a hexed enemy takes half again as much, from the one who cast the hex
+	# a hexed enemy takes half again as much, from the one who cast the hex
+	dealt = roundi(dealt * Hex.multiplier(get_tree(), self, by))
 	if _frozen_time > 0.0 and Damage.shatters(Damage.kind_of(school)):
 		dealt = roundi(dealt * 1.5)
 		_frozen_time = 0.0
@@ -560,13 +623,15 @@ func take_damage(amount: int, school := "", shot := false, by: Node = null) -> v
 		MatchStats.of(self).strike(null)
 		return
 	hp -= dealt
-	var counted := float(dealt) + minf(float(hp), 0.0)  # (a blow past the last of its strength counts only for what was left)
+	# (a blow past the last of its strength counts only for what was left)
+	var counted := float(dealt) + minf(float(hp), 0.0)
 	_since_hit = 0.0
 	if data.effect == "dummy" and hp <= 0 and not felled_stays:
 		hp = max_hp  # a dummy is never beaten: it stands up again
 	_flash = 1.0
 	var weak := dealt > amount
-	FloatText.spawn(get_parent(), text_at, "%d%s" % [dealt, "!" if weak else ""], Color("#ff9a3a") if weak else Color("#fff0a0"), 1.25 if weak else 1.0)
+	FloatText.spawn(get_parent(), text_at, "%d%s" % [dealt, "!" if weak else ""],
+		Color("#ff9a3a") if weak else Color("#fff0a0"), 1.25 if weak else 1.0)
 	# Sparks take the spell's color, not the enemy's.
 	var spark: Color = SpellData.SCHOOL_COLORS.get(school, _school_color())
 	Fx.burst(get_parent(), center(), spark, 8, 120.0, 0.3, true)
@@ -579,7 +644,8 @@ func take_damage(amount: int, school := "", shot := false, by: Node = null) -> v
 	MatchStats.of(self).hit(self, counted, school)
 
 
-## A defeated enemy bursts into smoke and its school's sparks, plays its death tumble, then disappears.
+## A defeated enemy bursts into smoke and its school's sparks, plays its death tumble, then
+## disappears.
 func _die() -> void:
 	_dead = true
 	if (roams or shared or guards) and not puppet:
@@ -641,7 +707,8 @@ func faint() -> void:
 	_faint_left = Wizard.FAINT_TIME
 	_windup = 0.0
 	_charge = 0.0
-	FloatText.spawn(get_parent(), center() + Vector2(0, -_body_size.y * 0.5 - 6.0), "Fainted", Color("#c4162f"), 1.0)
+	FloatText.spawn(get_parent(), center() + Vector2(0, -_body_size.y * 0.5 - 6.0), "Fainted",
+		Color("#c4162f"), 1.0)
 	Sfx.cue("mob_" + kind, "hurt", center())
 
 
@@ -653,7 +720,8 @@ func apply_no_jump(seconds: float) -> void:
 	_nojump_time = maxf(_nojump_time, seconds)
 
 
-## Holds the enemy where it stands, as a Flytrap does: it cannot walk, jump or be carried away by its own speed.
+## Holds the enemy where it stands, as a Flytrap does: it cannot walk, jump or be carried away by
+## its own speed.
 func is_rooted() -> bool:
 	return _root_time > 0.0
 
@@ -668,7 +736,7 @@ func is_slowed() -> bool:
 
 
 func apply_slow(seconds: float) -> void:
-	if KINDS[kind].school == "Water":
+	if kinds[kind].school == "Water":
 		return  # water enemies cannot be slowed by ice or snow
 	_slow_time = maxf(_slow_time, seconds)
 
@@ -676,7 +744,7 @@ func apply_slow(seconds: float) -> void:
 ## Encases the enemy in ice: it cannot move or attack until it thaws or something shatters it.
 ## Returns false for ice enemies, which shrug it off.
 func freeze(seconds: float) -> bool:
-	if KINDS[kind].school == "Water" or _dead:
+	if kinds[kind].school == "Water" or _dead:
 		return false
 	_frozen_time = maxf(_frozen_time, seconds)
 	return true
@@ -698,19 +766,6 @@ func is_oiled() -> bool:
 	return oiled_time > 0.0
 
 
-## A creature whose own element is that of a kind of harm is proof against it: a creature of fire does not catch fire.
-func immune_to(harm: String) -> bool:
-	var own: String = KINDS[kind].resist
-	return own != "" and Damage.kind_of(own) == harm
-
-
-## A burn bites: harm of heat, which a creature that resists fire takes none of.
-func burn_bite(damage: int, by: Node = null) -> void:
-	MatchStats.of(self).strike(by)
-	take_damage(damage, "Fire")  # (not `hurt`: a burn that sets alight what it bites would never end)
-	MatchStats.of(self).strike(null)
-
-
 ## True for an enemy that ice cannot hold: one already beaten.
 func shrugs_off_cold() -> bool:
 	return _dead
@@ -724,7 +779,7 @@ func body_extent() -> Vector2:
 func knock_back(impulse: Vector2) -> void:
 	if _frozen_time > 0.0:
 		impulse *= 0.4  # a block of ice is heavy
-	if KINDS[kind].effect == "smash":
+	if kinds[kind].effect == "smash":
 		impulse *= 0.25  # a giant's bulk barely moves for a fireball
 	_knock_x = impulse.x
 	velocity.y = minf(velocity.y, impulse.y)  # a little lift for upward knocks
@@ -737,17 +792,19 @@ func pull(force: Vector2, delta: float) -> void:
 
 ## An enemy hits the player. Its effect (a knockback) comes after the damage.
 func _attack() -> void:
-	var data: MobKind = KINDS[kind]
+	var data: MobKind = kinds[kind]
 	_lunge = 1.0
 	var target := _target()
 	if target != player:
 		if target is Mob and target.puppet:
-			Net.send(target, &"_struck_by_the_dead", [data.damage])  # the machine that drives it decides what the blow does
+			# the machine that drives it decides what the blow does
+			Net.send(target, &"_struck_by_the_dead", [data.damage])
 		else:
-			Mob.blow_by(target, data.damage, self)  # a decoy takes the blow
+			Mob._blow_by(target, data.damage, self)  # a decoy takes the blow
 		Sfx.cue("mob_" + kind, "whoosh", target.center(), -6.0)
 		return
-	var impulse := Vector2(signf(player.global_position.x - global_position.x) * 420.0, -160.0) if data.effect == "knockback" else Vector2.ZERO
+	var impulse := Vector2(signf(player.global_position.x - global_position.x) * 420.0,
+		-160.0) if data.effect == "knockback" else Vector2.ZERO
 	_strike(player, data.damage, impulse)
 	Sfx.cue("mob_" + kind, "rocks" if data.school == "Earth" else "whoosh", player.center(), -6.0)
 
@@ -760,19 +817,23 @@ func _process(delta: float) -> void:
 	_overlay.queue_redraw()
 
 
-## Picks the animation for what the enemy is doing: attacking (the wind-up of a hit, the charge of a shot), flinching, walking or idling, and faces
+## Picks the animation for what the enemy is doing: attacking (the wind-up of a hit, the charge of a
+## shot), flinching, walking or idling, and faces
 ## where it is going.
 func _animate(delta: float) -> void:
 	if not _dead and _frozen_time <= 0.0:
 		if player and (_windup > 0.0 or _charge > 0.0 or absf(velocity.x) < 5.0):
-			facing = signf(player.global_position.x - global_position.x) if player.global_position.x != global_position.x else facing
+			facing = (signf(player.global_position.x - global_position.x)
+					if player.global_position.x != global_position.x else facing)
 		elif absf(velocity.x) >= 5.0:
-			facing = signf(velocity.x)  # (a servant with no one to fight turns the way it walks, after its master)
+			# (a servant with no one to fight turns the way it walks, after its master)
+			facing = signf(velocity.x)
 	var lunge := 0.0
 	if _lunge > 0.0:
 		lunge = roundf(sin(_lunge * PI) * 8.0) * facing
 		_lunge = maxf(_lunge - delta * 3.0, 0.0)
-	var moving := not _dead and not _fainted and _frozen_time <= 0.0 and absf(velocity.x) > 5.0 and is_on_floor()
+	var moving := (not _dead and not _fainted and _frozen_time <= 0.0 and absf(velocity.x) > 5.0
+		and is_on_floor())
 	var wanted := "idle"
 	if _fainted and _visual.sprite_frames.has_animation("death"):
 		wanted = "death"
@@ -780,13 +841,16 @@ func _animate(delta: float) -> void:
 		wanted = "attack"
 	elif moving and _visual.sprite_frames.has_animation("walk"):
 		wanted = "walk"
-	var busy: bool = _visual.animation == "hit" or (_visual.animation == "attack" and _visual.is_playing())
+	var busy: bool = _visual.animation == "hit" or (_visual.animation == "attack"
+		and _visual.is_playing())
 	if rises and _spawn > 0.0:
 		wanted = _visual.animation  # getting up out of the ground: _climb_out sets the frame
 	if not _dead and _visual.animation != wanted and not (busy and wanted != "attack"):
 		_visual.play(wanted)
-	var lies := _fainted and not _visual.sprite_frames.has_animation("death")  # one with no fall of its own is toppled over instead
-	_visual.rotation = lerp_angle(_visual.rotation, PI * 0.5 * _lie_side if lies else 0.0, minf(delta * 5.0, 1.0))
+	# one with no fall of its own is toppled over instead
+	var lies := _fainted and not _visual.sprite_frames.has_animation("death")
+	_visual.rotation = lerp_angle(_visual.rotation, PI * 0.5 * _lie_side if lies else 0.0,
+		minf(delta * 5.0, 1.0))
 	_visual.speed_scale = 0.0 if _frozen_time > 0.0 or lies or (rises and _spawn > 0.0) else 1.0
 	_visual.position = Vector2(lunge, 0.0)
 	_visual.scale = Vector2(_base_scale, _base_scale)
@@ -796,7 +860,8 @@ func _animate(delta: float) -> void:
 		if _windup > 0.0:
 			charging = 0.35 * (1.0 - _windup / WINDUP)
 		_material.set_shader_parameter("flash", maxf(_flash, charging))
-		_material.set_shader_parameter("flash_color", Color.WHITE if _flash > charging else _school_color().lightened(0.5))
+		_material.set_shader_parameter("flash_color",
+			Color.WHITE if _flash > charging else _school_color().lightened(0.5))
 		_material.set_shader_parameter("frozen", 1.0 if _frozen_time > 0.0 else 0.0)
 
 
@@ -804,7 +869,8 @@ func _animate(delta: float) -> void:
 func _draw() -> void:
 	if _dead:
 		return
-	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2), global_position + Vector2(0, 260))
+	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2),
+		global_position + Vector2(0, 260))
 	query.collision_mask = 1 | 16
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
@@ -831,18 +897,21 @@ func _draw_overlay() -> void:
 		Fx.draw_glow(o, at, 6.0 + 12.0 * k, Color(c.r, c.g, c.b, 0.5 + 0.5 * k))
 		var across := 16 * (1 + int(floorf(k * 2.0)))  # it swells through three sizes, each drawn
 		var orbs := PixelFx.frames("dark_orb_%d" % across, 12.0, true)
-		var orb := orbs.get_frame_texture("default", int(_idle_t * 12.0) % orbs.get_frame_count("default"))
+		var orb := orbs.get_frame_texture("default",
+			int(_idle_t * 12.0) % orbs.get_frame_count("default"))
 		o.draw_texture(orb, (at - Vector2.ONE * across * 0.5).round(), c.lightened(0.4))
 	if hp < max_hp:
 		var width := 28.0
 		var top := _body_center.y - _body_size.y * 0.5 - 9.0
 		var bar := Rect2(Vector2(-width * 0.5, top), Vector2(width, 4.0))
 		o.draw_rect(bar.grow(1.0), Color(0.05, 0.03, 0.08, 0.85))
-		o.draw_rect(Rect2(bar.position, Vector2(width * clampf(float(hp) / max_hp, 0.0, 1.0), 4.0)), Color("#e84a5f"))
+		o.draw_rect(Rect2(bar.position, Vector2(width * clampf(float(hp) / max_hp, 0.0, 1.0), 4.0)),
+			Color("#e84a5f"))
 
 
 ## While the ground shakes, a shooter's aim is turned a few degrees off its mark.
 func _quake_target(origin: Vector2, target: Vector2) -> Vector2:
 	if not Earthquake.is_shaking(get_tree()):
 		return target
-	return origin + (target - origin).rotated(deg_to_rad(_dice.randf_range(-Earthquake.AIM_DEGREES, Earthquake.AIM_DEGREES)))
+	return origin + (target - origin).rotated(deg_to_rad(_dice.randf_range(-Earthquake.AIM_DEGREES,
+		Earthquake.AIM_DEGREES)))

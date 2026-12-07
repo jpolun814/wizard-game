@@ -269,7 +269,7 @@ The best score seen over a minute, in points of max stamina. Worth is what the c
      `silenced()` is true (a daze, a golem, a bear), and gives the way up if a ring of silence it knows of covers it (`Silence.mutes`); `MovePlan._come`
      leaves out a cast made from inside a known ring; `_no_way` remembers how many rings there were when it was written.
   2. A leg that ends in the air (`Leg.hangs`) left `MoveDo.committed()` false for the frames before the next leg began, so the ordinary choice of a place
-     held the feet (it stood still and fell straight down, about 2 s). `MoveDo.hanging_on()` now counts that as in the middle of the way.
+     held the feet (it stood still and fell straight down, about 2 s). `MoveDo._hanging_on()` now counts that as in the middle of the way.
 * Speed, route searches: `BrainTravel._toll` splits into `_harm_of` (what the world takes on that step, remembered in `notice.worked()` for as long as its answers
   stand) and the part that depends on the wizard's pace and stamina. `BrainThreat.entry_at` is remembered the same way. On match 8103 the searches fell from
   9.1 s to 7.1 s of the profile; the wall seconds did not move (43/34/59/38). What is left is thin: no single part above 15 s of 54.
@@ -279,7 +279,7 @@ The best score seen over a minute, in points of max stamina. Worth is what the c
 * Against the old brain after these changes: duels 55% of 60 games (+0.10 places +-0.12, undecided); 2 against 2, 79% of 28 (+0.61 places +-0.27, undecided, leaning better). Not recorded again.
 
 ### Looking and deciding at a person's rate (2026-12-01)
-- `WizardBrain.think` now looks and decides every `THINK_EVERY` (6) physics frames, 100 ms, each wizard on its own frame (time slicing); the feet (`think_quickly`) run every frame, and so does the planner's thinking (`go.tick_thought`, a fixed small amount a frame, so no frame has much of it). Reaction time stays a separate delay applied to what the brain is shown (`BrainPicture`).
+- `WizardBrain.think` now looks and decides every `THINK_EVERY` (6) physics frames, 100 ms, each wizard on its own frame (time slicing); the feet (`_think_quickly`) run every frame, and so does the planner's thinking (`go.tick_thought`, a fixed small amount a frame, so no frame has much of it). Reaction time stays a separate delay applied to what the brain is shown (`BrainPicture`).
 - Every second frame gave the same drills as every frame (56 of 60). Every sixth frame passes 58 of 60 only when the drill set-up also marks a page as noticed (`brain.notice.mark`); without that line 19 of 60 pass, because a page placed by the drill is never noticed. That line is NOT in `tests/checks/movement_drills.gd` yet: it is the owner's check and waits for their OK.
 - `limits_check` asks the brain 2 to 3 frames after a change; at a 100 ms rate the brain has not yet looked, so two of its lines fail ("it thinks them where it last saw them", "a spell whose page was just read is not drawn at once"). The game is right in play (it only casts from its own thinking); the checks need to wait a thinking period. Also waits for OK.
 - Time per frame of all brains on four 45 s matches: mean 14.0 ms before this work, 3.8 to 8.5 ms now; worst frame 145 ms to 96 to 176 ms.

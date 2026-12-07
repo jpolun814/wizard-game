@@ -12,7 +12,8 @@ static func length(points: PackedVector2Array) -> float:
 	return out
 
 
-## The point farthest from the straight line between two points of a stroke (by index): the first split of the Ramer-Douglas-Peucker algorithm.
+## The point farthest from the straight line between two points of a stroke (by index): the first
+## split of the Ramer-Douglas-Peucker algorithm.
 ## For a stroke with one corner, that corner. -1 when there is nothing between them.
 static func corner(points: PackedVector2Array, from := 0, to := -1) -> int:
 	if to < 0:
@@ -20,14 +21,17 @@ static func corner(points: PackedVector2Array, from := 0, to := -1) -> int:
 	var out := -1
 	var farthest := -1.0
 	for i in range(from + 1, to):
-		var away := points[i].distance_to(Geometry2D.get_closest_point_to_segment(points[i], points[from], points[to]))
+		var away := points[i].distance_to(Geometry2D.get_closest_point_to_segment(points[i], points[from],
+			points[to]))
 		if away > farthest:
 			farthest = away
 			out = i
 	return out
 
 
-## Ramer-Douglas-Peucker (https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm): the indices of the points that keep the
+## Ramer-Douglas-Peucker
+## (https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm): the indices of
+## the points that keep the
 ## stroke's shape to within `epsilon` pixels. Its corners.
 static func corners(points: PackedVector2Array, epsilon: float) -> PackedInt32Array:
 	var keep := {0: true, points.size() - 1: true}
@@ -35,7 +39,8 @@ static func corners(points: PackedVector2Array, epsilon: float) -> PackedInt32Ar
 	while not spans.is_empty():
 		var span: Vector2i = spans.pop_back()
 		var at := corner(points, span.x, span.y)
-		if at >= 0 and points[at].distance_to(Geometry2D.get_closest_point_to_segment(points[at], points[span.x], points[span.y])) > epsilon:
+		if at >= 0 and points[at].distance_to(Geometry2D.get_closest_point_to_segment(points[at],
+			points[span.x], points[span.y])) > epsilon:
 			keep[at] = true
 			spans.append(Vector2i(span.x, at))
 			spans.append(Vector2i(at, span.y))
@@ -44,6 +49,7 @@ static func corners(points: PackedVector2Array, epsilon: float) -> PackedInt32Ar
 	return out
 
 
-## Stroke-space points moved to where they were drawn in the world, so that an effect can be placed there.
+## Stroke-space points moved to where they were drawn in the world, so that an effect can be placed
+## there.
 static func to_world(points: PackedVector2Array, origin: Vector2) -> PackedVector2Array:
 	return Transform2D(0.0, origin) * points

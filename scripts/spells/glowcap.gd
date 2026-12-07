@@ -1,9 +1,12 @@
 class_name Glowcap
 extends Node2D
 
-## Glowcap: a glowing mushroom that grows out of the ground where it was drawn and lights what is hidden in the dark near it. It is a light,
-## not a fire: it burns nothing, and water and wind do not put it out. It lasts a minute, or until its caster is gone or grows another.
-## Anyone who walks into it eats it, and is a little stronger for it, and glows for a few seconds (see GlowAura).
+## Glowcap: a glowing mushroom that grows out of the ground where it was drawn and lights what is
+## hidden in the dark near it. It is a light,
+## not a fire: it burns nothing, and water and wind do not put it out. It lasts a minute, or until
+## its caster is gone or grows another.
+## Anyone who walks into it eats it, and is a little stronger for it, and glows for a few seconds
+## (see GlowAura).
 
 const CAP := preload("res://art/props/glowcap.png")
 const GREEN := Color(0.55, 1.0, 0.65)
@@ -13,8 +16,9 @@ const EAT_HEIGHT := 30.0  # and how far above the ground it is eaten from: a jum
 const FEED := 1       # how much it raises a wizard's most stamina
 
 var caster: Wizard  # set by the arena before it enters the tree
-var _helps: Dictionary = SpellData.SPELLS["Glowcap"].helps  # how long it burns ("light") and how far it shows what is hidden ("reach"; a flare's is 380)
-var light_radius: float = _helps["reach"]
+var light_radius: float = SpellData.spells["Glowcap"].helps["reach"]
+# how long it burns ("light") and how far it shows what is hidden ("reach"; a flare's is 380)
+var _helps: Dictionary = SpellData.spells["Glowcap"].helps
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
@@ -31,10 +35,12 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.texture = CAP
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.offset = Vector2(0, -CAP.get_height() * 0.5 + 1.0)  # it stands on its stem, which is in the ground
+	# it stands on its stem, which is in the ground
+	_sprite.offset = Vector2(0, -CAP.get_height() * 0.5 + 1.0)
 	_sprite.scale = Vector2(1.0, 0.05)
 	add_child(_sprite)
-	create_tween().tween_property(_sprite, "scale:y", 1.0, GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(_sprite, "scale:y", 1.0,
+		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if get_tree().get_first_node_in_group("darkness") != null:
 		_light = PointLight2D.new()
 		Fx.lamp(_light)
@@ -87,5 +93,6 @@ func _eaten_by(wizard: Wizard) -> void:
 func _draw() -> void:
 	var grown := clampf(_age / GROW_SECONDS, 0.0, 1.0)
 	var breath := 1.0 + 0.1 * sin(_age * 2.5)
-	Fx.draw_glow(self, Vector2(0, -16), light_radius * 0.34 * breath * grown, Color(GREEN.r, GREEN.g, GREEN.b, 0.2))
+	Fx.draw_glow(self, Vector2(0, -16), light_radius * 0.34 * breath * grown,
+		Color(GREEN.r, GREEN.g, GREEN.b, 0.2))
 	Fx.draw_glow(self, Vector2(0, -16), 18.0 * breath * grown, Color(GREEN.r, GREEN.g, GREEN.b, 0.3))

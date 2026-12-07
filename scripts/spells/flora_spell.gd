@@ -1,7 +1,8 @@
 class_name FloraSpell
 extends Node2D
 
-## What every plant spell shares: it is flammable. Fire that touches it sets it alight, and after a moment of burning
+## What every plant spell shares: it is flammable. Fire that touches it sets it alight, and after a
+## moment of burning
 ## it is gone. Plants are in the "flora" group, and in "lasting".
 
 const BURN_SECONDS := 1.4
@@ -16,7 +17,8 @@ func _enter_tree() -> void:
 	add_to_group("lasting")
 
 
-## Call every physics frame with the box the plant fills. Fire in the box lights it, and it burns away after a moment.
+## Call every physics frame with the box the plant fills. Fire in the box lights it, and it burns
+## away after a moment.
 func _burn(delta: float, box: Rect2) -> void:
 	if _gone:
 		return
@@ -52,7 +54,8 @@ func _burned_down() -> void:
 	queue_free()
 
 
-## The ground a plant stands on at a point: a point inside the earth (a line drawn on a slope) is lifted to the surface,
+## The ground a plant stands on at a point: a point inside the earth (a line drawn on a slope) is
+## lifted to the surface,
 ## and one in the air drops to the ground below it.
 func _ground_at(point: Vector2) -> Vector2:
 	return SpellTargets.surface_over(get_world_2d(), point)

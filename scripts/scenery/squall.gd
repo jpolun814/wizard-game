@@ -1,8 +1,10 @@
 class_name Squall
 extends CanvasLayer
 
-## A spell of bad weather that comes and goes over a world: a downpour in the jungle, an ash storm in the ashlands. It follows a fixed
-## timetable of the world's age, so every machine of a match has it at the same time. While it lasts it darkens the view; what falls is
+## A spell of bad weather that comes and goes over a world: a downpour in the jungle, an ash storm
+## in the ashlands. It follows a fixed
+## timetable of the world's age, so every machine of a match has it at the same time. While it lasts
+## it darkens the view; what falls is
 ## chosen by the world from `level()`.
 
 const RAMP := 4.0  # seconds it takes to build up, and to die away
@@ -46,5 +48,6 @@ func _process(_delta: float) -> void:
 
 ## The body of _process (the wrapper above times it for the performance recorder).
 func _process_body(_delta: float) -> void:
-	# A lightning flash lights the whole view through the dark, as it lifts an Eclipse's (ScreenFlash.lifting).
+	# A lightning flash lights the whole view through the dark, as it lifts an Eclipse's
+	# (ScreenFlash.lifting).
 	_veil.color = Color(tint, level() * strength * (1.0 - ScreenFlash.lifting(get_tree())))

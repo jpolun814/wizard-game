@@ -1,27 +1,34 @@
 class_name Blizzard
 extends SpellEffect
 
-## Snow falling from clouds along the drawn line down to the ground under it, under a faint white wash. Anything in it
+## Snow falling from clouds along the drawn line down to the ground under it, under a faint white
+## wash. Anything in it
 ## is slowed, and stays slowed for a moment after leaving. It snows until it is put out:
-## what lands builds up into a pile that settles like real snow, can be walked on, and is melted by fire.
+## what lands builds up into a pile that settles like real snow, can be walked on, and is melted by
+## fire.
 
 const CHILL_TO_FREEZE := 5.0  # seconds in the snow before the cold takes hold
-const CHILL_FADE := 1.5       # chill leaves this many times as fast as it comes, once out of the snow
+# chill leaves this many times as fast as it comes, once out of the snow
+const CHILL_FADE := 1.5
 const IMMUNE_FOR := 1.5       # seconds after the ice thaws that the cold cannot take hold again
 const FROST_FROM := 0.2       # the share of the chill at which frost starts to show on a body
 const SLOW_SECONDS := 2.0
 const STEP := 6.0  # the ground under the snow is measured, and the pile kept, in columns this wide
 const PILE_GROW := 2.0  # landed snow builds up this many pixels a second, at most up to the clouds
-const REPOSE := 4.0  # the steepest a heap may be, in pixels of height from one column to the next, before it slides
+# the steepest a heap may be, in pixels of height from one column to the next, before it slides
+const REPOSE := 4.0
 const MELT_RADIUS := 60.0  # fire melts snow this far from itself
 const PILE_MELT := 90.0  # pixels a second a flame melts at its hottest
-const BLAST_MELT := 40.0   # pixels of snow a fire shot that strikes the bank melts away at the spot, falling off to the sides
+# pixels of snow a fire shot that strikes the bank melts away at the spot, falling off to the sides
+const BLAST_MELT := 40.0
 const BLAST_RADIUS := 36.0
 const SNOW_TOP := -50.0  # where the flakes start, just under the clouds
-const CLOUDS := [preload("res://art/props/cloud_snow_big.png"), preload("res://art/props/cloud_snow_small_1.png"),
+const CLOUDS := [preload("res://art/props/cloud_snow_big.png"),
+	preload("res://art/props/cloud_snow_small_1.png"),
 		preload("res://art/props/cloud_snow_small_2.png")]
 
-var polygon := PackedVector2Array()  # the band along the drawn line, from its left end; set before setup
+# the band along the drawn line, from its left end; set before setup
+var polygon := PackedVector2Array()
 var _floors := PackedFloat32Array()  # the ground under each column, relative to the line
 var _pile := PackedFloat32Array()  # how deep the landed snow is in each column
 var _pile_shapes: Array[CollisionShape2D] = []
@@ -29,7 +36,8 @@ var _shape_heights := PackedFloat32Array()  # the height each column's solid sha
 var _pile_timer := 0.0
 var _dissipating := false
 var _chill := {}  # body -> seconds of cold it has taken
-var _frozen_here := {}  # body -> true, for the bodies this storm has frozen, so the end of their ice is noticed
+# body -> true, for the bodies this storm has frozen, so the end of their ice is noticed
+var _frozen_here := {}
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
@@ -70,7 +78,8 @@ func _act(delta: float) -> void:
 		inside[body] = true
 	for body in SpellTargets.all(get_tree()):
 		if not inside.has(body) and SpellTargets.affects(body) and _snowed_on(body):
-			inside[body] = true  # the snow falls the whole way down to the ground, not only where the clouds are
+			# the snow falls the whole way down to the ground, not only where the clouds are
+			inside[body] = true
 			if body.is_in_group("mobs"):
 				body.apply_slow(SLOW_SECONDS)
 			else:
@@ -78,7 +87,8 @@ func _act(delta: float) -> void:
 	_take_the_cold(inside, delta)
 
 
-## The cold takes hold of whoever stays in the snow, and lets go of whoever leaves it. Enough of it freezes a body in ice, as an Ice Prison does,
+## The cold takes hold of whoever stays in the snow, and lets go of whoever leaves it. Enough of it
+## freezes a body in ice, as an Ice Prison does,
 ## and when that ice thaws there is a moment in which the cold cannot take hold again.
 func _take_the_cold(inside: Dictionary, delta: float) -> void:
 	for body in _frozen_here.keys():
@@ -86,12 +96,16 @@ func _take_the_cold(inside: Dictionary, delta: float) -> void:
 			_frozen_here.erase(body)
 		elif not body.is_frozen():
 			_frozen_here.erase(body)
-			body.set_meta("cold_immune_until", Engine.get_physics_frames() + int(IMMUNE_FOR * Engine.physics_ticks_per_second))  # (counted in frames of the game, which run as fast or slow as it does)
+			# (counted in frames of the game, which run as fast or slow as it does)
+			body.set_meta("cold_immune_until",
+				Engine.get_physics_frames() + int(IMMUNE_FOR * Engine.physics_ticks_per_second))
 			_chill.erase(body)
 	for body in inside:
 		if _frozen_here.has(body) or body.is_frozen() or _is_immune(body):
 			continue
-		_chill[body] = float(_chill.get(body, 0.0)) + delta * (Coating.CHILL_WET if body is Wizard and body.is_wet() else 1.0)  # the cold bites a wet body sooner
+		# the cold bites a wet body sooner
+		_chill[body] = float(_chill.get(body,
+			0.0)) + delta * (Coating.CHILL_WET if body is Wizard and body.is_wet() else 1.0)
 		if float(_chill[body]) >= CHILL_TO_FREEZE:
 			_freeze(body)
 	for body in _chill.keys():
@@ -103,7 +117,8 @@ func _take_the_cold(inside: Dictionary, delta: float) -> void:
 				_chill.erase(body)
 
 
-## True while the cold cannot take hold of this body: its ice has only just thawed, or it is made of ice itself.
+## True while the cold cannot take hold of this body: its ice has only just thawed, or it is made of
+## ice itself.
 func _is_immune(body: Node2D) -> bool:
 	if body.is_in_group("mobs") and body.shrugs_off_cold():
 		return true
@@ -114,13 +129,15 @@ func _is_immune(body: Node2D) -> bool:
 func _freeze(body: Node2D) -> void:
 	var prison := IcePrison.new()
 	var middle := SpellTargets.center_of(body)
-	prison.rect = Rect2(middle - Vector2(14.0, 20.0), Vector2(28.0, 40.0))  # only this body is inside it
+	# only this body is inside it
+	prison.rect = Rect2(middle - Vector2(14.0, 20.0), Vector2(28.0, 40.0))
 	get_parent().add_child(prison)
 	_frozen_here[body] = true
 	_chill.erase(body)
 
 
-## True when this body stands under the clouds, in the column of falling snow, with nothing solid between it and them.
+## True when this body stands under the clouds, in the column of falling snow, with nothing solid
+## between it and them.
 func _snowed_on(body: Node2D) -> bool:
 	var at := SpellTargets.center_of(body)
 	if not danger_at(at):
@@ -128,7 +145,8 @@ func _snowed_on(body: Node2D) -> bool:
 	var top := Vector2(at.x, global_position.y + 60.0)
 	if top.y >= at.y:
 		return true
-	var query := PhysicsRayQueryParameters2D.create(top, at, 1)  # terrain, stone and ice stop snow; bodies do not
+	# terrain, stone and ice stop snow; bodies do not
+	var query := PhysicsRayQueryParameters2D.create(top, at, 1)
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -167,17 +185,20 @@ func _cloud_bottom() -> float:
 	return -60.0 + 0.4 * tallest
 
 
-## The ground height (relative to the line) under each column, from the line's left end to the clouds' right edge.
+## The ground height (relative to the line) under each column, from the line's left end to the
+## clouds' right edge.
 func _measure_ground() -> PackedFloat32Array:
 	var floors := PackedFloat32Array()
 	var x := 0.0
 	while x <= _cloud_right():
-		floors.append(SpellTargets.solid_below(get_world_2d(), global_position + Vector2(x, -40)).y - global_position.y)
+		floors.append(SpellTargets.solid_below(get_world_2d(),
+			global_position + Vector2(x, -40)).y - global_position.y)
 		x += STEP
 	return floors
 
 
-## Snow lands on every column, slides downhill until no slope is steeper than REPOSE, and melts near fire.
+## Snow lands on every column, slides downhill until no slope is steeper than REPOSE, and melts near
+## fire.
 func _grow_pile(delta: float) -> void:
 	var cloud_bottom := _cloud_bottom()
 	for c in _pile.size():
@@ -188,7 +209,8 @@ func _grow_pile(delta: float) -> void:
 			var flow := (absf(drop) - REPOSE) * 0.25 * signf(drop)
 			_pile[c] -= flow
 			_pile[c + 1] += flow
-	# Each column melts at the rate of the hottest flame near it, once: many puffs over one column do not add up.
+	# Each column melts at the rate of the hottest flame near it, once: many puffs over one column do
+	# not add up.
 	var melt := PackedFloat32Array()
 	melt.resize(_pile.size())
 	melt.fill(0.0)
@@ -197,7 +219,9 @@ func _grow_pile(delta: float) -> void:
 		if not reach.has_point(fire["at"]):
 			continue
 		var x: float = fire["at"].x - global_position.x
-		for c in range(maxi(ceili((x - MELT_RADIUS) / STEP), 0), mini(floori((x + MELT_RADIUS) / STEP) + 1, _pile.size())):  # (only the columns it reaches)
+		# (only the columns it reaches)
+		for c in range(maxi(ceili((x - MELT_RADIUS) / STEP), 0),
+			mini(floori((x + MELT_RADIUS) / STEP) + 1, _pile.size())):
 			var distance := absf(c * STEP - x)
 			if distance < MELT_RADIUS:
 				melt[c] = maxf(melt[c], PILE_MELT * fire["heat"] * (1.0 - distance / MELT_RADIUS))
@@ -209,7 +233,8 @@ func _grow_pile(delta: float) -> void:
 		_sync_pile_body()
 
 
-## A fire that strikes the bank (a fireball against its wall) melts the snow there at once: a bite out of it, deepest where it struck.
+## A fire that strikes the bank (a fireball against its wall) melts the snow there at once: a bite
+## out of it, deepest where it struck.
 static func melt_at(tree: SceneTree, point: Vector2) -> void:
 	for cloud: Node in tree.get_nodes_in_group("clouds"):
 		if cloud is Blizzard:
@@ -218,7 +243,8 @@ static func melt_at(tree: SceneTree, point: Vector2) -> void:
 
 func _bite(point: Vector2) -> void:
 	var x := point.x - global_position.x
-	for c in range(maxi(ceili((x - BLAST_RADIUS) / STEP), 0), mini(floori((x + BLAST_RADIUS) / STEP) + 1, _pile.size())):
+	for c in range(maxi(ceili((x - BLAST_RADIUS) / STEP), 0),
+		mini(floori((x + BLAST_RADIUS) / STEP) + 1, _pile.size())):
 		var distance := absf(c * STEP - x)
 		if distance < BLAST_RADIUS and absf(point.y - global_position.y - _floors[c]) < _pile[c] + 30.0:
 			_pile[c] = maxf(_pile[c] - BLAST_MELT * (1.0 - distance / BLAST_RADIUS), 0.0)
@@ -248,9 +274,12 @@ func _sync_pile_body() -> void:
 		var off := _pile[c] < 1.0
 		if off:
 			if not shape.disabled:
-				shape.set_deferred("disabled", true)  # (deferred: this can run while a shot's hit is being worked out, when the physics may not be changed)
+				# (deferred: this can run while a shot's hit is being worked out, when the physics may not be
+				# changed)
+				shape.set_deferred("disabled", true)
 				_shape_heights[c] = -10.0
-		elif absf(_pile[c] - _shape_heights[c]) >= 1.0:  # (the physics engine is told only about a column that has changed by a pixel)
+		# (the physics engine is told only about a column that has changed by a pixel)
+		elif absf(_pile[c] - _shape_heights[c]) >= 1.0:
 			if shape.disabled:
 				shape.set_deferred("disabled", false)
 			(shape.shape as RectangleShape2D).size = Vector2(STEP, _pile[c])
@@ -258,7 +287,8 @@ func _sync_pile_body() -> void:
 			_shape_heights[c] = _pile[c]
 
 
-## The clouds along the top, a white wash down to the ground, the flakes, and the pile that has landed.
+## The clouds along the top, a white wash down to the ground, the flakes, and the pile that has
+## landed.
 func _draw() -> void:
 	var fade := _fade()
 	var grow := clampf(_age / 0.4, 0.0, 1.0)
@@ -268,23 +298,29 @@ func _draw() -> void:
 		var cloud: Texture2D = CLOUDS[i % CLOUDS.size()]
 		var bob := roundf(sin(_age * 0.8 + i) * 2.0)
 		var at := Vector2(x, -60.0 - cloud.get_height() * 0.6 + bob)
-		draw_texture(cloud, at + Vector2(3.0, 7.0), Color(0.34, 0.4, 0.55, 0.8 * fade * grow))  # the dark underside of the cloud, a little below it
+		# the dark underside of the cloud, a little below it
+		draw_texture(cloud, at + Vector2(3.0, 7.0), Color(0.34, 0.4, 0.55, 0.8 * fade * grow))
 		draw_texture(cloud, at, Color(0.7, 0.76, 0.9, fade * grow))  # storm cloud gray, not paper white
 		x += cloud.get_width() * 0.7
 		i += 1
-	# A haze of snow under the clouds that is thickest up under them and thins toward the ground and at both sides, so the storm has no
+	# A haze of snow under the clouds that is thickest up under them and thins toward the ground and at
+	# both sides, so the storm has no
 	# edges to it, as a box would.
 	var across := maxf(float(_floors.size() - 1) * STEP, 1.0)
-	var smoke := Fx.tex("smoke_02")  # puffs from the particle pack, side by side along the storm, each fading toward the ends
+	# puffs from the particle pack, side by side along the storm, each fading toward the ends
+	var smoke := Fx.tex("smoke_02")
 	var puff := 150.0
 	var px := 0.0
 	while px < across:
 		var edge := smoothstep(0.0, 70.0, px) * smoothstep(0.0, 70.0, across - px)
 		var ground: float = _floors[clampi(int(px / STEP), 0, _floors.size() - 1)]
 		var middle := lerpf(SNOW_TOP, ground, 0.35)
-		draw_texture_rect(smoke, Rect2(Vector2(px - puff * 0.5, middle - puff * 0.5), Vector2(puff, puff)), false, Color(0.8, 0.88, 1.0, 0.16 * edge * fade * grow))
+		draw_texture_rect(smoke,
+			Rect2(Vector2(px - puff * 0.5, middle - puff * 0.5), Vector2(puff, puff)), false,
+			Color(0.8, 0.88, 1.0, 0.16 * edge * fade * grow))
 		px += puff * 0.6
-	# Flakes fall slanting with the wind, which gusts, each at a speed of its own by how far off it is, and settle on the top of the pile.
+	# Flakes fall slanting with the wind, which gusts, each at a speed of its own by how far off it is,
+	# and settle on the top of the pile.
 	var span := maxf((_floors.size() - 1) * STEP, 1.0)
 	var fall := 0.0
 	for f in _floors:
@@ -293,26 +329,31 @@ func _draw() -> void:
 	var gust := sin(_age * 0.35) * 16.0 + sin(_age * 1.3) * 5.0
 	for k in clampi(int(_width() * fall / 30.0), 30, 1100):
 		var depth := 0.35 + 0.65 * float(k % 3) / 2.0
-		var rx := fposmod(sin(k * 12.9898) * 43758.5453, 1.0)  # where each flake begins is scattered, so the snow is not laid out in rows and columns
+		# where each flake begins is scattered, so the snow is not laid out in rows and columns
+		var rx := fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
 		var ry := fposmod(sin(k * 78.233 + 3.1) * 24634.6345, 1.0)
 		var drift := fmod(rx * span + _age * (7.0 + 14.0 * depth), span)
-		var fx := floorf(clampf(drift + sin(_age * (0.7 + depth) + k * 1.7) * (6.0 + 10.0 * depth) + gust * depth, 0.0, span))
+		var fx := floorf(clampf(drift + sin(_age * (0.7 + depth) + k * 1.7) * (6.0 + 10.0
+			* depth) + gust * depth, 0.0, span))
 		var column := clampi(int(fx / STEP), 0, _floors.size() - 1)
 		var landing := _floors[column] - _pile[column]
-		var fy := floorf(fmod(_age * (38.0 + 80.0 * depth) + ry * (landing - SNOW_TOP), landing - SNOW_TOP) + SNOW_TOP)
+		var fy := floorf(fmod(_age * (38.0 + 80.0 * depth) + ry * (landing - SNOW_TOP),
+			landing - SNOW_TOP) + SNOW_TOP)
 		var size := 2.0 if depth < 0.7 else 4.0  # whole pixel blocks
 		var edge := smoothstep(0.0, 50.0, fx) * smoothstep(0.0, 50.0, span - fx)
 		var a := fade * grow * edge * clampf((fy - SNOW_TOP) / 14.0, 0.0, 1.0) * (0.5 + 0.5 * depth)
 		draw_rect(Rect2(fx, fy, size, size), Color(0.92 + 0.08 * depth, 0.96 + 0.04 * depth, 1.0, a))
 	for c in _pile.size():
 		if _pile[c] > 0.5:
-			draw_rect(Rect2(c * STEP, _floors[c] - _pile[c], STEP + 1.0, _pile[c]), Color(0.92, 0.96, 1.0, fade * grow))
+			draw_rect(Rect2(c * STEP, _floors[c] - _pile[c], STEP + 1.0, _pile[c]),
+				Color(0.92, 0.96, 1.0, fade * grow))
 	for body in _chill:
 		if is_instance_valid(body):
 			_draw_frost(body, float(_chill[body]) / CHILL_TO_FREEZE)
 
 
-## Frost creeping up a body from its feet as the cold takes hold: pixel squares of ice that crowd in and climb as the chill grows, so the
+## Frost creeping up a body from its feet as the cold takes hold: pixel squares of ice that crowd in
+## and climb as the chill grows, so the
 ## freezing is seen coming.
 func _draw_frost(body: Node2D, share: float) -> void:
 	if share < FROST_FROM:
@@ -327,9 +368,12 @@ func _draw_frost(body: Node2D, share: float) -> void:
 		var across := fmod(float(k * 53 + seed_at * 17), 100.0) / 100.0 - 0.5
 		var at := feet + Vector2(roundf(across * 30.0), -roundf(row * height))
 		var size := 4.0 if k % 3 == 0 else 2.0
-		draw_rect(Rect2(at - Vector2.ONE, Vector2(size + 2.0, size + 2.0)), Color(0.16, 0.38, 0.72, 0.85))  # an edge of deep blue, so it stands out from the flakes
+		# an edge of deep blue, so it stands out from the flakes
+		draw_rect(Rect2(at - Vector2.ONE, Vector2(size + 2.0, size + 2.0)), Color(0.16, 0.38, 0.72, 0.85))
 		draw_rect(Rect2(at, Vector2(size, size)), Color(0.6, 0.92, 1.0, 1.0))
-	draw_rect(Rect2(feet + Vector2(-17.0, -3.0), Vector2(34.0, 3.0)), Color(0.6, 0.92, 1.0, 0.9 * reach))  # a rim of ice round the feet that thickens
+	# a rim of ice round the feet that thickens
+	draw_rect(Rect2(feet + Vector2(-17.0, -3.0), Vector2(34.0, 3.0)),
+		Color(0.6, 0.92, 1.0, 0.9 * reach))
 
 
 ## Where the snow reaches, left and right, in the world.

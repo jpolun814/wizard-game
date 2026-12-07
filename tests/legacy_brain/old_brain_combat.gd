@@ -30,12 +30,12 @@ func attack(to_player: Vector2, sees: bool) -> bool:
 	var gap := absf(to_player.x)
 	var still: bool = foe.velocity.length() < 30.0
 	var stuck: bool = brain.held(foe)
-	var grounded: bool = foe.stands()
+	var grounded: bool = WizardNet.stands(foe)
 	var closing: bool = signf(foe.velocity.x) == signf(-to_player.x) and absf(foe.velocity.x) > 60.0
 	var aim_ok := absf(to_player.normalized().x) > 0.4  # a near-vertical stroke is a poor flick
 	var scores := {
 		"Ignite": (2.0 if gap > 140.0 else 0.8) if sees and aim_ok else 0.0,
-		"Frostbolt": (0.4 if foe.is_slowed() else 1.6) if sees else 0.0,
+		"Frostbolt": (0.4 if WizardStatus.is_slowed(foe) else 1.6) if sees else 0.0,
 		"Spark": 2.2 if still or stuck else 1.0,
 		"Stonefall": 3.0 if stuck else (1.8 if still else 0.5),
 		"Icicles": 2.0 if ceiling_over(brain.sight.seen_center(foe)) else 0.0,  # they hang from a ceiling, wherever there is one over you
@@ -214,7 +214,7 @@ func choose_defence(eta: float) -> String:
 
 func choose_repel() -> String:
 	var options := {}
-	if brain.ready_to_cast("Geyser") and brain.opponent.stands():
+	if brain.ready_to_cast("Geyser") and WizardNet.stands(brain.opponent):
 		options["geyser"] = 1.0
 	if brain.ready_to_cast("Tide Surf"):
 		options["surf"] = 0.9
@@ -363,7 +363,7 @@ func own_walkers_near(reach: float) -> int:
 ## A werewolf's turn: straight at the rival, and a swipe once they are in reach.
 func wolf(to_player: Vector2, sees: bool) -> void:
 	var near := absf(to_player.x) < WildShape.CLAW_REACH * 0.8
-	wizard.walk(0.0 if near else signf(to_player.x) * Wizard.SPEED * WildShape.SPEED)
+	WizardMotion.walk(wizard, 0.0 if near else signf(to_player.x) * Wizard.SPEED * WildShape.speed)
 	wizard.facing = signf(to_player.x) if to_player.x != 0.0 else wizard.facing
 	if sees and absf(to_player.x) < WildShape.CLAW_REACH and absf(to_player.y) < 60.0:
 		wizard.bear.claw()

@@ -1,8 +1,10 @@
 class_name HuntersMark
 extends Node
 
-## Hunter's Mark: the scent of the nearest other wizard. An arrow at the edge of the screen points to them (see EdgeArrows, which looks for
-## everything in the "hunts" group) while the scent lasts, and follows whoever is nearest as they move. Only the one who cast it sees it.
+## Hunter's Mark: the scent of the nearest other wizard. An arrow at the edge of the screen points
+## to them (see EdgeArrows, which looks for
+## everything in the "hunts" group) while the scent lasts, and follows whoever is nearest as they
+## move. Only the one who cast it sees it.
 
 const SECONDS := 20.0
 
@@ -13,7 +15,9 @@ var _age := 0.0
 
 ## The nearest living wizard to a point, other than the one given, or null when nobody else is left.
 static func nearest_other(tree: SceneTree, point: Vector2, not_this: Wizard) -> Wizard:
-	var in_sight := SpellTargets.wizards(tree).filter(func(wizard: Wizard) -> bool: return wizard != not_this and wizard.is_seen_by(not_this))  # a faded wizard is found only by the one who hexed it
+	# a faded wizard is found only by the one who hexed it
+	var in_sight := (SpellTargets.wizards(tree).filter(func(wizard: Wizard) -> bool:
+			return wizard != not_this and WizardStatus.is_seen_by(wizard, not_this)))
 	return SpellTargets.nearest_to(in_sight, point) as Wizard
 
 

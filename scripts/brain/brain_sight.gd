@@ -1,22 +1,34 @@
 class_name BrainSight
 extends RefCounted
 
-## What an AI wizard knows of the others from what its eyes have shown it: where each was last seen, the shadow it takes for a rival, and the shots it sees
-## coming. A person looks at one thing at a time and takes in the rest a moment late, and so does this.
+## What an AI wizard knows of the others from what its eyes have shown it: where each was last seen,
+## the shadow it takes for a rival, and the shots it sees
+## coming. A person looks at one thing at a time and takes in the rest a moment late, and so does
+## this.
 
-const REMEMBER := 8.0         # seconds a rival gone out of sight is still thought to be where it was last seen
+# seconds a rival gone out of sight is still thought to be where it was last seen
+const REMEMBER := 8.0
 const ATTENTION_CONE := 0.8  # radians either side of the way to its rival that it watches closely
 const WARY_SIZE := 110.0   # a stroke this long on the screen is a shape, not a flick
 const WARY_REACH := 60.0   # how far to the side of a stroke's span it still counts as being over it
-const READ_SHARE := 0.7      # how much of a rival's stroke must show on the screen before it is known for the spell it is
-const LOSE_TRACK := 1.2  # seconds out of sight before a shadow it knew for one is no longer known (see notice_decoys)
-const ATTENTION_LAG := 0.25 # seconds before it takes in a shot from elsewhere (on top of the time it takes to answer it)
+# how much of a rival's stroke must show on the screen before it is known for the spell it is
+const READ_SHARE := 0.7
+# seconds out of sight before a shadow it knew for one is no longer known (see notice_decoys)
+const LOSE_TRACK := 1.2
+# seconds before it takes in a shot from elsewhere (on top of the time it takes to answer it)
+const ATTENTION_LAG := 0.25
 
-var first_seen := {}             # shot instance id -> the time on clock it first came on its screen (see noticed)
-var lure: Decoy                 # a shadow it takes for a rival, and deals with as if it were them (see notice_decoys)
-var shadows := {}                # decoy instance id -> true when it knows it for a shadow, false when it is fooled
-var unseen := {}                # decoy instance id -> seconds it has been out of its sight since it last saw it
-var known := {}                # rival instance id -> {"wizard", "at" (feet when last seen), "age" (seconds since)} (see look_about)
+# shot instance id -> the time on clock it first came on its screen (see noticed)
+var first_seen := {}
+# a shadow it takes for a rival, and deals with as if it were them (see notice_decoys)
+var lure: Decoy
+# decoy instance id -> true when it knows it for a shadow, false when it is fooled
+var shadows := {}
+# decoy instance id -> seconds it has been out of its sight since it last saw it
+var unseen := {}
+# rival instance id -> {"wizard", "at" (feet when last seen), "age" (seconds since)} (see
+# look_about)
+var known := {}
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -27,9 +39,12 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## What it knows of the others, as a person knows it: where each was when it last saw them. A rival on its screen and in plain sight is seen
-## where they are; one that goes out of sight is thought to be where it was last seen, and is forgotten after a while. A brain.scent (Hunter's Mark) shows
-## them wherever they are, as it would show a person. The Chant of the Scrying Eye does not: a person's window shows someone, but not where they are.
+## What it knows of the others, as a person knows it: where each was when it last saw them. A rival
+## on its screen and in plain sight is seen
+## where they are; one that goes out of sight is thought to be where it was last seen, and is
+## forgotten after a while. A brain.scent (Hunter's Mark) shows
+## them wherever they are, as it would show a person. The Chant of the Scrying Eye does not: a
+## person's window shows someone, but not where they are.
 func look_about(delta: float) -> void:
 	for other: Wizard in SpellTargets.wizards(wizard.get_tree()):
 		if other == wizard:
@@ -41,11 +56,14 @@ func look_about(delta: float) -> void:
 			known[id]["age"] += delta
 	for id in known.keys():
 		var entry: Dictionary = known[id]
-		if entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"]) or (entry["wizard"].dead and brain.eyes_see(entry["wizard"])):  # (it learns of a death only by seeing it)
+		# (it learns of a death only by seeing it)
+		if (entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"])
+				or (entry["wizard"].dead and brain.eyes_see(entry["wizard"]))):
 			known.erase(id)
 
 
-## Where it thinks its rival stands: where they are when it sees them, where it last saw them, or where the shadow it takes for them stands.
+## Where it thinks its rival stands: where they are when it sees them, where it last saw them, or
+## where the shadow it takes for them stands.
 func foe_feet() -> Vector2:
 	if not is_instance_valid(brain.foe()):
 		return wizard.global_position
@@ -60,19 +78,24 @@ func seen_feet(other: Wizard) -> Vector2:
 		return lure.global_position
 	var entry: Dictionary = known.get(other.get_instance_id(), {})
 	if entry.is_empty():
-		return other.global_position if brain.eyes_see(other) else wizard.global_position  # (one it knows nothing of is not to be found)
+		# (one it knows nothing of is not to be found)
+		return other.global_position if brain.eyes_see(other) else wizard.global_position
 	return entry["at"] if entry["age"] > 0.0 else other.global_position
 
 
 ## The middle of a rival's body, where it thinks they stand.
 func seen_center(other: Wizard) -> Vector2:
-	return seen_feet(other) + other.center_offset()
+	return seen_feet(other) + WizardShow.center_offset()
 
 
-## A Decoy looks like any wizard to everyone but its caster. It takes one for its caster unless it saw it come out of nothing, or it is its own;
-## the nearest figure it sees, real or shadow, is the one it deals with. A shadow that wears through is known for what it was.
-## A shadow it watched appear is known for one only while it keeps it in view: a person who looks away, or loses it behind a wall, for more than a moment can
-## no longer say which figure is the shadow and which the wizard (owner, 2026-11-24: the AI told the decoy from the caster far too easily).
+## A Decoy looks like any wizard to everyone but its caster. It takes one for its caster unless it
+## saw it come out of nothing, or it is its own;
+## the nearest figure it sees, real or shadow, is the one it deals with. A shadow that wears through
+## is known for what it was.
+## A shadow it watched appear is known for one only while it keeps it in view: a person who looks
+## away, or loses it behind a wall, for more than a moment can
+## no longer say which figure is the shadow and which the wizard (owner, 2026-11-24: the AI told the
+## decoy from the caster far too easily).
 func notice_decoys(delta: float) -> void:
 	if lure != null and (not is_instance_valid(lure) or lure.is_dead()):
 		lure = null
@@ -103,13 +126,15 @@ func notice_decoys(delta: float) -> void:
 			best = decoy
 	lure = best
 	if lure != null:
-		known[lure.caster.get_instance_id()] = {"wizard": lure.caster, "at": lure.global_position, "age": 0.0}
+		known[lure.caster.get_instance_id()] = {"wizard": lure.caster, "at": lure.global_position,
+			"age": 0.0}
 	if shadows.size() > 64:
 		shadows.clear()
 		unseen.clear()
 
 
-## The nearest of the other wizards it knows of (sees, or saw a little while ago), or null when it knows of none.
+## The nearest of the other wizards it knows of (sees, or saw a little while ago), or null when it
+## knows of none.
 func nearest_foe() -> Wizard:
 	var best: Wizard = null
 	var best_gap := INF
@@ -122,7 +147,8 @@ func nearest_foe() -> Wizard:
 	return best
 
 
-## Attention: a person watches the rival they are fighting, and takes in what comes from elsewhere a moment late. A shot from the side of its rival is
+## Attention: a person watches the rival they are fighting, and takes in what comes from elsewhere a
+## moment late. A shot from the side of its rival is
 ## seen at once; one from anywhere else only after it has been on the screen a little while.
 func noticed(node: Node2D) -> bool:
 	var id := node.get_instance_id()

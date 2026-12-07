@@ -1,17 +1,22 @@
 class_name LibraryScreen
 extends Control
 
-## The library: what this machine remembers of the matches played on it (see Library), kept as a shelf of tomes, one for each school and one of
-## incantations, with the chronicle of matches and the credits (see Credits). A tome opens as the spellbook does: a page to each spell with its shape drawn out, and in the margin how often it was found, cast
-## and won with, and how truly it is drawn. A page never found or cast is left blank with a torn corner, so the shelf does not give away what
-## there is to find. Ribbons along the edge of an open tome choose which kind of world the counts are of.
+## The library: what this machine remembers of the matches played on it (see Library), kept as a
+## shelf of tomes, one for each school and one of
+## incantations, with the chronicle of matches and the credits (see Credits). A tome opens as the
+## spellbook does: a page to each spell with its shape drawn out, and in the margin how often it was
+## found, cast
+## and won with, and how truly it is drawn. A page never found or cast is left blank with a torn
+## corner, so the shelf does not give away what
+## there is to find. Ribbons along the edge of an open tome choose which kind of world the counts
+## are of.
 
 const MENU := "res://scenes/menu.tscn"
 
-var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 const PAGE_COLOR := Color("#ffe9a0")
 const DIM := Color(0.62, 0.58, 0.72)
-const WORLDS := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals", "ocean", "sky"]
+const WORLDS := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals",
+	"ocean", "sky"]
 const CHANTS := "chants"
 const CHRONICLE := "chronicle"
 const CREDITS := "credits"
@@ -22,6 +27,7 @@ const PIXEL := 3.0                     # one art pixel is this many screen pixel
 const TOME_ART := Vector2(24.0, 60.0)  # a tome's spine in art pixels
 const RIBBON_SIZE := Vector2(132.0, 44.0)
 
+var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var _data: Dictionary
 var _world := ""              # the kind of world the counts are of, or "" for every kind
 var _tome := ""               # the tome being read: a school, CHANTS, or "" when none is open
@@ -88,11 +94,13 @@ func _on_back() -> void:
 func _refresh() -> void:
 	_data = Library.stats_for(_world)
 	if _tome != "":
-		_spread = mini(_spread, ceili(_pages_of(_tome).size() / 2.0) - 1)  # a filter can leave fewer pages
+		# a filter can leave fewer pages
+		_spread = mini(_spread, ceili(_pages_of(_tome).size() / 2.0) - 1)
 		_show_spread()
 
 
-## The first page of the Chronicle: what was played and won on this machine, and how much of the book is known, written as lines of a ledger.
+## The first page of the Chronicle: what was played and won on this machine, and how much of the
+## book is known, written as lines of a ledger.
 func _write_summary(area: Control) -> void:
 	var known := 0
 	var every := Pages.every()
@@ -101,9 +109,11 @@ func _write_summary(area: Control) -> void:
 			known += 1
 	var figures: Array = []
 	if _world == "":
-		figures = [["Matches played", str(int(_data["matches"]))], ["Matches won", str(int(_data["wins"]))]]
+		figures = [["Matches played", str(int(_data["matches"]))],
+			["Matches won", str(int(_data["wins"]))]]
 	else:
-		figures = [["Matches played here", str(int(_data["worlds"]))], ["Matches won here", str(int(_data["wins"]))]]
+		figures = [["Matches played here", str(int(_data["worlds"]))],
+			["Matches won here", str(int(_data["wins"]))]]
 	figures.append(["Pages known", "%d of %d" % [known, every.size()]])
 	if _world == "":
 		figures.append(["Title", Library.title()])
@@ -184,8 +194,8 @@ func _pages_in_order(tome: String) -> Array[String]:
 			if page.begins_with("chant:"):
 				out.append(page)
 	else:
-		for spell_name: String in SpellData.SPELLS:
-			if SpellData.SPELLS[spell_name].school == tome:
+		for spell_name: String in SpellData.spells:
+			if SpellData.spells[spell_name].school == tome:
 				out.append(spell_name)
 	return out
 
@@ -198,14 +208,17 @@ func _tome_name(tome: String) -> String:
 	return "Incantations" if tome == CHANTS else SpellData.school_name(tome)
 
 
-## The bookcase, drawn in pixels (tools/make_library_art.py) and scaled up whole. Books of no name stand among the named tomes, and the books do
-## not all stand in one line: they lean, lie in stacks and differ in height. A named tome is a button that is drawn a little way out when pointed at.
+## The bookcase, drawn in pixels (tools/make_library_art.py) and scaled up whole. Books of no name
+## stand among the named tomes, and the books do
+## not all stand in one line: they lean, lie in stacks and differ in height. A named tome is a
+## button that is drawn a little way out when pointed at.
 func _build_shelf() -> void:
 	_shelf = Control.new()
 	_shelf.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shelf)
-	# The case with the named tomes stands in the middle of the screen, and more cases continue on either side as far as the screen goes, whatever
+	# The case with the named tomes stands in the middle of the screen, and more cases continue on
+	# either side as far as the screen goes, whatever
 	# its width, filled with books that cannot be taken down.
 	var case_width := CASE_ART.x * PIXEL
 	var middle := (get_viewport_rect().size.x - case_width) * 0.5
@@ -225,8 +238,10 @@ func _build_shelf() -> void:
 		_fill_case(origin, _rows_of_case(k), rng)
 
 
-## What stands on each board of a case: "f" a book of no name, "s0".."s2" a stack lying flat, "l" a book leaning (the next must be a tall tome
-## to lean on), or the name of a tome. The middle case has the tomes; the others have only books of no name.
+## What stands on each board of a case: "f" a book of no name, "s0".."s2" a stack lying flat, "l" a
+## book leaning (the next must be a tall tome
+## to lean on), or the name of a tome. The middle case has the tomes; the others have only books of
+## no name.
 func _rows_of_case(k: int) -> Array:
 	if k == 0:
 		return [
@@ -270,7 +285,8 @@ func _stand(item: String, foot: Vector2, origin: Vector2, rng: RandomNumberGener
 		var w := float(book.texture.get_width())
 		book.position = origin + (foot - Vector2(0.0, h)) * PIXEL
 		if item == "l":  # leaning on its neighbor: it turns about its foot
-			book.pivot_offset = Vector2(w * PIXEL, h * PIXEL)  # it rests on its lower right corner, its top against the tome beside it
+			# it rests on its lower right corner, its top against the tome beside it
+			book.pivot_offset = Vector2(w * PIXEL, h * PIXEL)
 			book.rotation_degrees = LEAN
 		_shelf.add_child(book)
 		return w + (h * sin(deg_to_rad(LEAN)) if item == "l" else 0.0)
@@ -289,7 +305,8 @@ func _picture(file: String) -> TextureRect:
 	return rect
 
 
-## A named tome standing on a board: its spine, its name running down it, and a click that takes it down to read.
+## A named tome standing on a board: its spine, its name running down it, and a click that takes it
+## down to read.
 func _make_tome(tome: String, at: Vector2) -> Button:
 	var button := Button.new()
 	button.name = "Tome_" + tome
@@ -300,7 +317,8 @@ func _make_tome(tome: String, at: Vector2) -> Button:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var pages := _pages_of(tome)
 	var found := pages.filter(func(p: String) -> bool: return _known(p)).size()
-	button.tooltip_text = _tome_name(tome) if tome in [CHRONICLE, CREDITS] else "%s: %d of %d" % [_tome_name(tome), found, pages.size()]
+	button.tooltip_text = _tome_name(tome) if tome in [CHRONICLE,
+		CREDITS] else "%s: %d of %d" % [_tome_name(tome), found, pages.size()]
 	var spine := _picture("tome_%s.png" % tome)
 	button.add_child(spine)
 	# The name runs down the spine, top to bottom, in the panel between the gold rings.
@@ -314,14 +332,16 @@ func _make_tome(tome: String, at: Vector2) -> Button:
 	name_label.position = Vector2(TOME_ART.x * PIXEL * 0.5 + 13.0, panel_top)
 	button.add_child(name_label)
 	button.pressed.connect(open_tome.bind(tome))
-	button.mouse_entered.connect(func() -> void: create_tween().tween_property(button, "position:y", at.y - 18.0, 0.1))
-	button.mouse_exited.connect(func() -> void: create_tween().tween_property(button, "position:y", at.y, 0.1))
+	button.mouse_entered.connect(func() -> void: create_tween().tween_property(button, "position:y",
+		at.y - 18.0, 0.1))
+	button.mouse_exited.connect(func() -> void: create_tween().tween_property(button, "position:y",
+		at.y, 0.1))
 	return button
 
 
 func _school_mask(school: String) -> int:
-	for spell_name in SpellData.SPELLS:
-		var s: Spell = SpellData.SPELLS[spell_name]
+	for spell_name in SpellData.spells:
+		var s: Spell = SpellData.spells[spell_name]
 		if s.school == school:
 			return s.buttons
 	return 0
@@ -360,10 +380,12 @@ func _build_reading() -> void:
 	_ribbons = Control.new()
 	_ribbons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reading.add_child(_ribbons)
-	var options: Array = [["", "All"]] + WORLDS.map(func(b: String) -> Array: return [b, str(SurfaceGen.LOOKS[b]["title"]).trim_prefix("The ")])
+	var options: Array = [["", "All"]] + WORLDS.map(func(b: String) -> Array: return [b,
+		str(SurfaceGen.LOOKS[b]["title"]).trim_prefix("The ")])
 	var edge := _book.position.x + 845.0
 	for k in options.size():
-		_ribbons.add_child(_make_ribbon(options[k][0], options[k][1], Vector2(edge, 110.0 + k * (RIBBON_SIZE.y + 8.0))))
+		_ribbons.add_child(_make_ribbon(options[k][0], options[k][1],
+			Vector2(edge, 110.0 + k * (RIBBON_SIZE.y + 8.0))))
 	for side in [-1, 1]:
 		var arrow := Button.new()
 		arrow.text = "<" if side < 0 else ">"
@@ -377,7 +399,8 @@ func _build_reading() -> void:
 		arrow.size = Vector2(44.0, 44.0)
 		var page: Rect2 = Spellbook.PAGES[0 if side < 0 else 1]
 		var middle := _book.position.x + (page.position.x + page.size.x * 0.5) * Spellbook.SCALE
-		arrow.position = Vector2(middle + (-80.0 if side < 0 else 36.0), _book.position.y + page.end.y * Spellbook.SCALE - 54.0)
+		arrow.position = Vector2(middle + (-80.0 if side < 0 else 36.0),
+			_book.position.y + page.end.y * Spellbook.SCALE - 54.0)
 		arrow.pressed.connect(_turn.bind(side))
 		_reading.add_child(arrow)
 
@@ -468,7 +491,8 @@ func _show_spread() -> void:
 			_write_page(area, pages[index])
 
 
-## One page of the tome: its name, its drawing and what it says if it is known, with the counts in the margin; blank and torn if not.
+## One page of the tome: its name, its drawing and what it says if it is known, with the counts in
+## the margin; blank and torn if not.
 func _write_page(area: Control, page: String) -> void:
 	if page.begins_with("credits:"):
 		_write_credits(area, int(page.get_slice(":", 1)))
@@ -496,20 +520,24 @@ func _write_page(area: Control, page: String) -> void:
 	var heading := VBoxContainer.new()
 	heading.add_theme_constant_override("separation", 0)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fitted := Lettering.size_near(38)  # a name sits on one line: a size smaller if it would not fit the page
-	while fitted > Lettering.GRID and Lettering.FACE.get_string_size(Pages.title_of(page), HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > area.size.x:
+	# a name sits on one line: a size smaller if it would not fit the page
+	var fitted := Lettering.size_near(38)
+	while fitted > Lettering.GRID and Lettering.FACE.get_string_size(Pages.title_of(page),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > area.size.x:
 		fitted -= Lettering.GRID
 	heading.add_child(_ink(Pages.title_of(page), fitted, Spellbook.TEXT_INK, true))
 	top.add_child(heading)
 	column.add_child(top)
 	if chant:
 		var id := page.trim_prefix("chant:")
-		column.add_child(_ink("“%s”" % RitualInput.RITUALS[id]["text"], 26, Spellbook.TEXT_INK, false, true))
+		column.add_child(_ink("“%s”" % RitualInput.RITUALS[id]["text"], 26, Spellbook.TEXT_INK, false,
+			true))
 		column.add_child(_ink(Spellbook.ritual_effect(id), 20, Spellbook.SUBTLE, false, true))
 	else:
-		var spell: Spell = SpellData.SPELLS[page]
+		var spell: Spell = SpellData.spells[page]
 		var gesture: String = spell.gesture
-		var picture := StrokePreview.new(GestureTemplates.preview_points(gesture), GestureTemplates.preview_ground(gesture), 176.0, true)
+		var picture := StrokePreview.new(GestureTemplates.preview_points(gesture),
+			GestureTemplates.preview_ground(gesture), 176.0, true)
 		column.add_child(picture)
 		column.add_child(_ink(spell.effect, 22, Spellbook.TEXT_INK, false, true))
 	var gap := Control.new()
@@ -518,7 +546,8 @@ func _write_page(area: Control, page: String) -> void:
 	var rows := [["Found", "pages"], ["Cast", "casts"], ["Won with", "won_with"]]
 	if not chant:
 		rows.append(["Accuracy", "accuracy"])
-	var figures := VBoxContainer.new()  # the counts, with the page's mouse or key at their right, as the spellbook's foot has it
+	# the counts, with the page's mouse or key at their right, as the spellbook's foot has it
+	var figures := VBoxContainer.new()
 	figures.add_theme_constant_override("separation", 6)
 	figures.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for entry in rows:
@@ -529,7 +558,9 @@ func _write_page(area: Control, page: String) -> void:
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(count)
 		figures.add_child(row)
-	var corner: Control = KeyCap.new("Enter") if chant else MouseIcon.new(SpellData.SPELLS[page].buttons, SpellData.SCHOOL_COLORS[SpellData.SPELLS[page].school])
+	var corner: Control = (KeyCap.new("Enter") if chant
+		else MouseIcon.new(SpellData.spells[page].buttons,
+			SpellData.SCHOOL_COLORS[SpellData.spells[page].school]))
 	corner.size_flags_vertical = Control.SIZE_SHRINK_END
 	var base := HBoxContainer.new()
 	base.add_theme_constant_override("separation", 14)
@@ -541,7 +572,8 @@ func _write_page(area: Control, page: String) -> void:
 	column.add_child(foot)
 
 
-## One page of the credits: names under their headings, or, past the names, a page of license notices that is scrolled with the wheel.
+## One page of the credits: names under their headings, or, past the names, a page of license
+## notices that is scrolled with the wheel.
 func _write_credits(area: Control, index: int) -> void:
 	var column := VBoxContainer.new()
 	column.size = area.size
@@ -565,7 +597,8 @@ func _write_credits(area: Control, index: int) -> void:
 	column.add_child(text)
 
 
-## One match of the Chronicle: how it ended, when, where it went and what was done, with the damage dealt and taken drawn out over its length.
+## One match of the Chronicle: how it ended, when, where it went and what was done, with the damage
+## dealt and taken drawn out over its length.
 func _write_match(area: Control, index: int) -> void:
 	var told := Library.history(_world)
 	if index >= told.size():
@@ -579,15 +612,19 @@ func _write_match(area: Control, index: int) -> void:
 	area.add_child(column)
 	var heading := VBoxContainer.new()
 	heading.add_theme_constant_override("separation", 0)
-	heading.add_child(_ink("Victory" if won else "Eliminated", Lettering.size_near(40), Spellbook.HEADING if won else Spellbook.TEXT_INK, true))
+	heading.add_child(_ink("Victory" if won else "Eliminated", Lettering.size_near(40),
+		Spellbook.HEADING if won else Spellbook.TEXT_INK, true))
 	column.add_child(heading)
 	var online := " with friends" if bool(m.get("online", false)) else ""
-	column.add_child(_ink("%s of %d%s, %s" % [_ordinal(int(m.get("place", 0))), int(m.get("field", 0)), online, _date(int(m.get("when", 0)))], 20, Spellbook.SUBTLE, false, true))
-	var sections: Array = []  # each world of the match, where it began (as a share of the whole) and what it is called
+	column.add_child(_ink("%s of %d%s, %s" % [_ordinal(int(m.get("place", 0))), int(m.get("field", 0)),
+		online, _date(int(m.get("when", 0)))], 20, Spellbook.SUBTLE, false, true))
+	# each world of the match, where it began (as a share of the whole) and what it is called
+	var sections: Array = []
 	var total := maxf(float(m.get("seconds", 0)), 1.0)
 	for stage: Array in m.get("stages", []):
 		var biome := str(stage[0])
-		var title := str(SurfaceGen.LOOKS[biome]["title"]).trim_prefix("The ") if SurfaceGen.LOOKS.has(biome) else biome
+		var title := (str(SurfaceGen.LOOKS[biome]["title"]).trim_prefix("The ")
+			if SurfaceGen.LOOKS.has(biome) else biome)
 		sections.append([title, clampf(float(stage[1]) / total, 0.0, 1.0)])
 	var trace := MatchTrace.new(m.get("dealt_line", []), m.get("taken_line", []), sections)
 	trace.custom_minimum_size = Vector2(0.0, 120.0)
@@ -623,7 +660,8 @@ static func _clock(seconds: int) -> String:
 
 
 static func _ordinal(n: int) -> String:
-	var tail: String = "th" if (n % 100) in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+	var tail: String = "th" if (n % 100) in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10,
+		"th")
 	return "%d%s" % [n, tail]
 
 
@@ -633,7 +671,8 @@ static func _date(unix: int) -> String:
 	return "%d %s %d" % [d["day"], months[int(d["month"]) - 1], d["year"]]
 
 
-## One count in a page's margin: a number, or for accuracy the average as a percentage ("-" before any cast could be judged).
+## One count in a page's margin: a number, or for accuracy the average as a percentage ("-" before
+## any cast could be judged).
 func _figure(page: String, table: String) -> String:
 	if table == "accuracy":
 		var average := Library.average_accuracy(page)

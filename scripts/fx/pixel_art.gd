@@ -1,7 +1,9 @@
 class_name PixelArt
 
-## The size and frame count of each strip in art/fx. The effects' lines are the ones tools/make_effect_art.py prints (tornado and portal: their own tools).
-## CHARACTERS: each one's frame size in pixels, and the box around its body measured from its anchor (the
+## The size and frame count of each strip in art/fx. The effects' lines are the ones
+## tools/make_effect_art.py prints (tornado and portal: their own tools).
+## CHARACTERS: each one's frame size in pixels, and the box around its body measured from its anchor
+## (the
 ## bottom middle of the frame). FX: each effect strip's frame size and count.
 
 const CHARACTERS := {

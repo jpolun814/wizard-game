@@ -347,7 +347,7 @@ func harms_at(point: Vector2, still := false) -> bool:
 			continue
 		var does: Dictionary = node.peril_at(point)
 		var harm: float = does.get("still", does.get("harm", 0.0)) if still else does.get("harm", 0.0)
-		if harm > 0.0 and not wizard.proof_against(does.get("kind", "")):
+		if harm > 0.0 and not WizardStatus.proof_against(wizard, does.get("kind", "")):
 			return true
 	return false
 
@@ -683,7 +683,7 @@ func kit_want(pickup: PagePickup) -> float:
 	var best := 1.0
 	for school: String in pickup.schools():
 		var held := 0
-		for spell: Spell in SpellData.SPELLS.values():
+		for spell: Spell in SpellData.spells.values():
 			if spell.school == school and wizard.ledger.knows_spell(spell.spell_name):
 				held += 1
 		best = maxf(best, 1.0 + 0.6 / (1.0 + held))

@@ -1,22 +1,30 @@
 class_name GestureLibrary
 extends RefCounted
 
-## The example strokes the recognizer compares a drawing with, made ready once and shared by every caster. A shape's examples are:
+## The example strokes the recognizer compares a drawing with, made ready once and shared by every
+## caster. A shape's examples are:
 ##  - the pictures it is drawn from (GestureTemplates);
-##  - those pictures mirrored, turned or repeated, where a hand may draw it so ($Q does not turn a stroke itself);
-##  - strokes drawn by a person, in res://data/gestures (the $1 recognizer's XML format, written by tests/tools/gesture_collect.gd).
+## - those pictures mirrored, turned or repeated, where a hand may draw it so ($Q does not turn a
+## stroke itself);
+## - strokes drawn by a person, in res://data/gestures (the $1 recognizer's XML format, written by
+## tests/tools/gesture_collect.gd).
 ## To make a shape read better, add drawings of it there.
 
 const SAMPLES := "res://data/gestures"
-const BAKED := "res://data/gesture_clouds.bin"  # the examples made ready ahead of time by tools/bake_gestures.gd; made on the spot where it is missing
+# the examples made ready ahead of time by tools/bake_gestures.gd; made on the spot where it is
+# missing
+const BAKED := "res://data/gesture_clouds.bin"
 const NEAR := 1.0  # $Q distance at which two examples score alike (1.0): the second is not kept
 const SPACING := 2.0  # a picture's points are filled in as closely as a mouse would give them
 const LINE_AT_END := ["vine", "pads", "oil", "sphere"]
 
 ## Shapes that read the same mirrored left to right.
-const MIRRORED := ["circle", "pit", "stick", "icicles", "stalagmite", "spiral", "smoke", "flare", "wave", "geyser", "vine", "swell", "tornado", "bramble", "jaws", "pads", "oil",
-	"tree", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs", "question", "earthquake", "feather", "hailstorm", "sphere", "cloud"]
-## Shapes that may be drawn pointing any way: how many directions they are given in. A line looks the same both ways along it, so half a turn covers it.
+const MIRRORED := ["circle", "pit", "stick", "icicles", "stalagmite", "spiral", "smoke", "flare",
+	"wave", "geyser", "vine", "swell", "tornado", "bramble", "jaws", "pads", "oil",
+	"tree", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs", "question",
+		"earthquake", "feather", "hailstorm", "sphere", "cloud"]
+## Shapes that may be drawn pointing any way: how many directions they are given in. A line looks
+## the same both ways along it, so half a turn covers it.
 const AIMED := {"flick": 16, "cone": 16, "arrow": 16, "circle_push": 16, "silence": 16}
 
 static var _baked_read := false
@@ -27,7 +35,8 @@ static var _drawn := {}  # gesture -> Array of PackedVector2Array, the person's 
 static var _pictures := {}  # gesture -> a recognizer holding its book picture alone
 
 
-## A recognizer holding the examples of these gestures. Every straight-line gesture is read as "flick" (see StrokeReader.settle).
+## A recognizer holding the examples of these gestures. Every straight-line gesture is read as
+## "flick" (see StrokeReader.settle).
 static func recognizer(gestures: Array) -> QRecognizer:
 	var wanted: Array[String] = []
 	for gesture: String in gestures:
@@ -75,13 +84,15 @@ static func _make(gestures: Array[String]) -> void:
 	made.resize(shapes.size())
 	var one := func(i: int) -> void:
 		made[i] = QRecognizer.make_cloud(shapes[i][0], shapes[i][1])
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one, shapes.size()))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one,
+		shapes.size()))
 	for i in shapes.size():
 		if made[i] != null and not _has_near(_clouds[shapes[i][0]], made[i]):
 			_clouds[shapes[i][0]].append(made[i])
 
 
-## An example within a hair of one already held adds nothing but time (the leader algorithm of clustering: keep one of each cluster).
+## An example within a hair of one already held adds nothing but time (the leader algorithm of
+## clustering: keep one of each cluster).
 static func _has_near(held: Array, cloud: QRecognizer.Cloud) -> bool:
 	for other: QRecognizer.Cloud in held:
 		if QRecognizer._cloud_match(cloud, other, NEAR) < NEAR:
@@ -89,7 +100,8 @@ static func _has_near(held: Array, cloud: QRecognizer.Cloud) -> bool:
 	return false
 
 
-## Writes every shape's examples, made ready, to the file the game loads them from (FileAccess.store_var, compressed).
+## Writes every shape's examples, made ready, to the file the game loads them from
+## (FileAccess.store_var, compressed).
 static func bake(gestures: Array[String]) -> void:
 	_clouds.clear()
 	_recognizers.clear()
@@ -106,7 +118,8 @@ static func bake(gestures: Array[String]) -> void:
 	file.store_var({"made_from": made_from, "clouds": out})
 
 
-## A mark of all the strokes the examples of these gestures are made from, to tell whether the saved file is of them.
+## A mark of all the strokes the examples of these gestures are made from, to tell whether the saved
+## file is of them.
 static func inputs(gestures: Array[String]) -> int:
 	_load_drawn()
 	var all: Array = []
@@ -118,8 +131,8 @@ static func inputs(gestures: Array[String]) -> int:
 ## Every gesture a spell is drawn with, as the examples are kept (all straight lines as "flick").
 static func all_gestures() -> Array[String]:
 	var out: Array[String] = []
-	for spell_name: String in SpellData.SPELLS:
-		var gesture: String = SpellData.SPELLS[spell_name].gesture
+	for spell_name: String in SpellData.spells:
+		var gesture: String = SpellData.spells[spell_name].gesture
 		var name := "flick" if gesture in ["wall", "stone_wall", "flick_toward"] else gesture
 		if not name in out:
 			out.append(name)
@@ -188,12 +201,16 @@ static func _examples(gesture: String) -> Array:
 	return out
 
 
-## The same shape with the part whose size is the drawer's choice drawn at other sizes. $Q takes no account of a shape's overall size, but a longer
+## The same shape with the part whose size is the drawer's choice drawn at other sizes. $Q takes no
+## account of a shape's overall size, but a longer
 ## line on the same leaf, or a wider breath, is to it a different shape.
 static func _sizes(gesture: String, preview: PackedVector2Array) -> Array:
 	var out: Array = []
-	if gesture in LINE_AT_END:  # the straight line a shape ends with is as long as wanted: the vine as tall as the climb, the pads' line as wide as the water
-		var corners := StrokeMeasure.corners(preview, GestureTemplates.bounds(preview).size.length() * StrokeReader.CORNER_SHARE)
+	# the straight line a shape ends with is as long as wanted: the vine as tall as the climb, the
+	# pads' line as wide as the water
+	if gesture in LINE_AT_END:
+		var corners := StrokeMeasure.corners(preview,
+			GestureTemplates.bounds(preview).size.length() * StrokeReader.CORNER_SHARE)
 		var join := corners[-2]
 		for times: float in [0.5, 0.7, 1.5, 2.0, 2.7, 3.5]:
 			var other := preview.duplicate()
@@ -207,10 +224,12 @@ static func _sizes(gesture: String, preview: PackedVector2Array) -> Array:
 		for teeth in [2, 3, 4, 5]:
 			for high: float in [14.0, 22.0, 36.0, 55.0]:
 				out.append(GestureTemplates.sawtooth(teeth, 40.0, high))
-	if gesture == "cone":  # a narrow breath or a wide one, its two sides not always as long as each other
+	# a narrow breath or a wide one, its two sides not always as long as each other
+	if gesture == "cone":
 		for half: float in [18.0, 28.0, 45.0, 58.0]:
 			for short: float in [0.65, 1.0]:
-				out.append(PackedVector2Array([Vector2.from_angle(deg_to_rad(-half)) * 100.0, Vector2.ZERO, Vector2.from_angle(deg_to_rad(half)) * 100.0 * short]))
+				out.append(PackedVector2Array([Vector2.from_angle(deg_to_rad(-half)) * 100.0, Vector2.ZERO,
+					Vector2.from_angle(deg_to_rad(half)) * 100.0 * short]))
 	if not AIMED.has(gesture):  # any shape may be drawn wider or narrower than its picture
 		for times: float in [0.75, 1.35, 1.7]:
 			out.append(Transform2D(Vector2(times, 0), Vector2(0, 1), Vector2.ZERO) * preview)
@@ -244,7 +263,8 @@ static func _load_drawn() -> void:
 			if xml.get_node_name() == "Gesture":
 				gesture = xml.get_named_attribute_value("Name")
 			elif xml.get_node_name() == "Point":
-				points.append(Vector2(float(xml.get_named_attribute_value("X")), float(xml.get_named_attribute_value("Y"))))
+				points.append(Vector2(float(xml.get_named_attribute_value("X")),
+					float(xml.get_named_attribute_value("Y"))))
 		if gesture in ["wall", "stone_wall", "flick_toward"]:
 			gesture = "flick"
 		if not _drawn.has(gesture):

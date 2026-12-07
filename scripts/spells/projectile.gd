@@ -1,26 +1,37 @@
 class_name Projectile
 extends SpellEffect
 
-## A shot that flies from the caster: the base of Ignite's Fireball, Frostbolt's IceSpear, the Pebble and the Thorn. It hits the first body or
+## A shot that flies from the caster: the base of Ignite's Fireball, Frostbolt's IceSpear, the
+## Pebble and the Thorn. It hits the first body or
 ## wall in its way. It can't hit the one who cast it until it has flown out of their body.
 
-const SKY_LIFT := 1000.0  # in the open sky the air stands still while the wizards fall through it, so a shot rises, ever faster, against the fall (px/s each second)
-const CLEAR_CHECK_AFTER := 0.3  # (it leaves the staff's gem, not the body's middle, so a runner would otherwise catch up with their own shot at once)  # the overlaps of a new shot are not known until a few physics frames have passed
+# in the open sky the air stands still while the wizards fall through it, so a shot rises, ever
+# faster, against the fall (px/s each second)
+const SKY_LIFT := 1000.0
+# (it leaves the staff's gem, not the body's middle, so a runner would otherwise catch up with their
+# own shot at once) # the overlaps of a new shot are not known until a few physics frames have
+# passed
+const CLEAR_CHECK_AFTER := 0.3
+
+const HALF_THICK := 6.0  # half the thickness of the thickest shot's box
 
 var aim := Vector2.RIGHT
+# the gem of the staff it leaves, in the world; until it has flown clear of it, the part of the
+# picture behind it is not drawn
+var emerge_from := Vector2.INF
 var _pulled := Vector2.ZERO  # a pull (a Black Hole's) bends the flight, on top of the aim
 var _spent := false
-var _drag := 1.0  # how much of its way it covers this frame: a wind that holds it back (Headwind) sets it lower, each frame it blows
+# how much of its way it covers this frame: a wind that holds it back (Headwind) sets it lower, each
+# frame it blows
+var _drag := 1.0
 var _lift := 0.0  # how fast the fall has left it behind, upward
 var _clear := false  # it has flown out of its caster's body: from then on it can hit the caster too
 var _trail: CPUParticles2D
-var emerge_from := Vector2.INF  # the gem of the staff it leaves, in the world; until it has flown clear of it, the part of the picture behind it is not drawn
-const HALF_THICK := 6.0  # half the thickness of the thickest shot's box
-
 var _emerging: Array = []  # [sprite, the material it had]
 
 
-## What every shot does when it is cast: it flies along the aim, joins the groups that wind and holes in the world look for, and gets hurt by what it hits.
+## What every shot does when it is cast: it flies along the aim, joins the groups that wind and
+## holes in the world look for, and gets hurt by what it hits.
 func _launch(aim_angle: float, box: Vector2) -> void:
 	aim = Vector2.from_angle(aim_angle)
 	add_to_group("projectiles")
@@ -32,7 +43,8 @@ func _launch(aim_angle: float, box: Vector2) -> void:
 	body_entered.connect(_on_hit)
 
 
-## Whether it lands on a wizard even in the moment of safety after a hit: a volley of thorns, each of which counts.
+## Whether it lands on a wizard even in the moment of safety after a hit: a volley of thorns, each
+## of which counts.
 func lands_through_grace() -> bool:
 	return false
 
@@ -66,14 +78,16 @@ func _act(delta: float) -> void:
 	_emerge()
 	if _age >= CLEAR_CHECK_AFTER and not _clear and not get_overlapping_bodies().has(caster):
 		_clear = true
-	if is_instance_valid(caster) and caster is Wizard and caster.flying:  # (the one who fired it may be gone: a fallen wizard fades away)
+	# (the one who fired it may be gone: a fallen wizard fades away)
+	if is_instance_valid(caster) and caster is Wizard and caster.flying:
 		_lift += SKY_LIFT * delta
 	position += (velocity() + _pulled + Vector2(0.0, -_lift)) * delta * _drag
 	_drag = 1.0
 	rotation = aim.angle()
 
 
-## While a shot is still leaving the staff, its pictures are cut off at the gem, so it comes out of the staff and is not seen lying over the wizard.
+## While a shot is still leaving the staff, its pictures are cut off at the gem, so it comes out of
+## the staff and is not seen lying over the wizard.
 func _emerge() -> void:
 	if emerge_from == Vector2.INF:
 		return
@@ -84,8 +98,11 @@ func _emerge() -> void:
 			for child in get_children():
 				if child is Sprite2D or child is AnimatedSprite2D:
 					var shaded := ShaderMaterial.new()
-					var additive := child.material is CanvasItemMaterial and (child.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
-					shaded.shader = load("res://scripts/fx/emerge_add.gdshader" if additive else "res://scripts/fx/emerge.gdshader")
+					var additive := (child.material is CanvasItemMaterial
+							and (child.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD)
+					shaded.shader = load(
+						"res://scripts/fx/emerge_add.gdshader" if additive else "res://scripts/fx/emerge.gdshader"
+					)
 					shaded.set_shader_parameter("gem", emerge_from)
 					shaded.set_shader_parameter("way", aim)
 					_emerging.append([child, child.material])
@@ -121,9 +138,12 @@ func _on_hit(body: Node2D) -> void:
 	_finish()
 
 
-## What a wizard is dealt: the hit, which a thorn's volley lets land through the moment of safety that follows a blow.
+## What a wizard is dealt: the hit, which a thorn's volley lets land through the moment of safety
+## that follows a blow.
 func _hurt_wizard(wizard: Wizard) -> void:
-	wizard.take_damage(damage(), not lands_through_grace(), true, null if lands_through_grace() else self, self)  # (a shot is one cast, one blow: it has a safety of its own)
+	# (a shot is one cast, one blow: it has a safety of its own)
+	wizard.take_damage(damage(), not lands_through_grace(), true,
+		null if lands_through_grace() else self, self)
 
 
 ## What a creature is dealt.

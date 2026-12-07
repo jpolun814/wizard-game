@@ -23,6 +23,74 @@ AbyssOwl (the interface skin). The code under MIT and BSD licences at the end mu
 | `art/particles/`, and `art/particles_px/` (the same cut to chunky pixels by `tools/pixelate_particles.py`); `rain_streak.png` in both is our own (`tools/prepare_rain.py`) | [Kenney – Particle Pack](https://kenney.nl/assets/particle-pack) | CC0 1.0 |
 | `art/ui/mouse/` (the plain mouse, and the lit part of its left, right and scroll versions as masks) | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | CC0 1.0 |
 
+## Files credited by path
+
+Each picture below is named by its path, so the credits check can find it. Our own pictures are drawn by the script named (run it again to rebuild the picture).
+
+| Where in the project | Made by or from | License |
+|---|---|---|
+| `art/backgrounds/mountains/near.png` | `tools/make_mountain_ranges.py` | our own: drawn for the game by the script named |
+| `art/backgrounds/ocean/*` | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz (darkened by `tools/prepare_ocean_art.py`) | CC-BY 3.0 |
+| `art/fx/beam_segments.png` | `tools/make_bolt_art.py` | our own: drawn for the game by the script named |
+| `art/fx/blast_ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/blast_small.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/bubbles.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/cracks.png` | `tools/wizard_parts/cracks.py` | our own: drawn for the game by the script named |
+| `art/fx/dark_orb_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/ember.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/feathers.png` | `tools/wizard_parts/feathers.py` | our own: drawn for the game by the script named |
+| `art/fx/fireball.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/hailstone.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
+| `art/fx/hex_mark.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
+| `art/fx/ice_burst_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/ice_shard*.png` | `tools/make_spell_art.py` | our own: drawn for the game by the script named |
+| `art/fx/insect.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
+| `art/fx/laser_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/lightning_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/magic_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/moon_beam.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
+| `art/fx/pebble.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
+| `art/fx/question_mark.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
+| `art/fx/ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/scythe.png` | `tools/make_scythe.py` | our own: drawn for the game by the script named |
+| `art/fx/shield.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/vortex.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/fx/water_*.png` | `tools/wizard_parts/water.py` | our own: drawn for the game by the script named |
+| `art/fx/wind_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
+| `art/mobs/giant/*` | `tools/wizard_parts/giant.py` | our own: drawn for the game by the script named |
+| `art/mobs/goblin/*` | `tools/wizard_parts/goblin.py` | our own: drawn for the game by the script named |
+| `art/mobs/knight/*` | `tools/wizard_parts/knight.py` | our own: drawn for the game by the script named |
+| `art/mobs/sentinel/*` | `tools/wizard_parts/sentinel.py` | our own: drawn for the game by the script named |
+| `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
+| `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/crypt_pillar.png` | `tools/wizard_parts/scenery.py` | our own: drawn for the game by the script named |
+| `art/props/crystal_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
+| `art/props/door.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/dusk_vine.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/flytrap.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/gargoyle.png` | `tools/wizard_parts/scenery.py` | our own: drawn for the game by the script named |
+| `art/props/hammer.png` | `tools/make_prop_art.py` | our own: drawn for the game by the script named |
+| `art/props/jungle_vine.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/kelp.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/lectern_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/lily_pad.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/magic_mirror.png` | `tools/make_prop_art.py` | our own: drawn for the game by the script named |
+| `art/props/page_*` | [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
+| `art/props/plank.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/quicksand.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/rock_spike_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/shipwreck*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/props/spellbook.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
+| `art/CREDITS.md` | this list (text, not a picture) | none |
+| `art/aseprite/Sprite-0001.aseprite` | the owner's own (an Aseprite file, not used by the game) | the owner's own |
+| `art/tiles/ice.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/tiles/lip_*` | `tools/prepare_earth.py` | our own: drawn for the game by the script named |
+| `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
+| `art/ui/skins/gothic/*` | [Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) by AbyssOwl (free version, cut by `tools/build_ui_skin.py`) | free: commercial and non-commercial use; credit to AbyssOwl required for commercial projects |
+| `art/ui/wand_turns.png` | `tools/make_prop_art.py` (baked from `art/ui/wand_cursor.png`) | our own: drawn for the game by the script named |
+
 ## Fonts
 
 | File | Font | License |
@@ -95,10 +163,10 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `book_open`, `book_close`, `page` | [Kenney – RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 1.0 |
 | `summon` (creatures, epilogue) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
 | `mend` (the heals and healing chants: `magical_1`, `tools/make_heal_sounds.py`) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
-| `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
+| `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `blow`, `blow_last` (the epilogue's blows: `stones_01`, per `tools/prepare_art.py`), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
 | `hurt`, `die` (the other) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
-| `step_*`, `land_*`, `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
+| `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
 | the `fire`, `dark_whoosh`, `portal_open`, `whoosh` (Gust, Featherfall, Push) and `summon` (Insect Plague) cut by `tools/make_pack_sounds.py` | NOX SOUND's Essentials Series | CC0 |
 | `ice` (arena, coating, Geyser, ice plug, pond) | [Freeze spell](https://opengameart.org/content/freeze-spell-0) | CC0 |
 | `shatter` (Frostbolt, Hailstorm, creatures), `explosion`, `misfire`, `game_over` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck | CC0 |

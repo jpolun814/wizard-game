@@ -1,11 +1,14 @@
 class_name Casting
 extends RefCounted
 
-## What happens when a wizard's stroke has been read, the person's or a brain's: the same rules for both. The place or the spell may refuse it, it is paid for, and
-## then it goes off. A stroke that means nothing is a misfire. Reached as `arena.casting`. What tells a person that a cast came to nothing is said at the
+## What happens when a wizard's stroke has been read, the person's or a brain's: the same rules for
+## both. The place or the spell may refuse it, it is paid for, and
+## then it goes off. A stroke that means nothing is a misfire. Reached as `arena.casting`. What
+## tells a person that a cast came to nothing is said at the
 ## pointer; a rival's wizard has nobody to tell.
 
-## Told to anyone who watches (an AI wizard learns what its rivals cast): a wizard has cast a spell, from where, aimed which way.
+## Told to anyone who watches (an AI wizard learns what its rivals cast): a wizard has cast a spell,
+## from where, aimed which way.
 signal cast_made(spell: String, origin: Vector2, aim: float, caster: Wizard)
 
 const PERFECT := 0.95  # accuracy a cast needs for the flourish
@@ -19,47 +22,56 @@ func _init(owner_arena: Arena) -> void:
 
 
 ## The person's stroke has been read.
-func by_person(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary) -> void:
+func by_person(spell: String, targeting: String, origin: Vector2, aim: float,
+	info: Dictionary) -> void:
 	by(spell, targeting, origin, aim, info, arena.player)
 	if not arena.player.ledger.knows_spell(spell):
 		misfire_puff()  # a spell whose page has not been found is a shape that matches nothing
 
 
 ## A wizard's stroke has been read. It pays for the spell first.
-func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary, wizard: Wizard) -> void:
+func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
+	wizard: Wizard) -> void:
 	if not is_instance_valid(wizard) or wizard.dead:
 		return
 	var person := wizard == arena.player
 	if person:
-		wizard.play_cast_release()
+		WizardShow.play_cast_release(wizard)
 	if not wizard.ledger.knows_spell(spell) or wizard.fainted or wizard.is_frozen():
 		return
-	var label_at := arena.get_global_mouse_position() + Vector2(0, -22) if person else wizard.center() + Vector2(0, -60)
+	var label_at := arena.get_global_mouse_position() + Vector2(0,
+		-22) if person else wizard.center() + Vector2(0, -60)
 	var refusal: Dictionary = _refusal(spell, info, aim, origin, wizard)
 	if not refusal.is_empty():
 		if person:
 			_say(refusal["text"], refusal["color"], label_at, wizard, refusal["sound"])
 		return
-	var spell_data: Spell = SpellData.SPELLS[spell]
+	var spell_data: Spell = SpellData.spells[spell]
 	var cost := spell_data.cost_for(info)
 	if not spell_data.pays_max():
 		var tether := Leech.held_by(arena.get_tree(), wizard)
-		if tether != null and is_instance_valid(tether.target):  # on a tether, half of it falls on the other end
+		# on a tether, half of it falls on the other end
+		if tether != null and is_instance_valid(tether.target):
 			info = info.duplicate()
-			info["leeched"] = String(tether.target.name)  # (said to every machine with the cast: the tether may have snapped on one and not yet on another)
+			# (said to every machine with the cast: the tether may have snapped on one and not yet on
+			# another)
+			info["leeched"] = String(tether.target.name)
 			cost *= 1.0 - Leech.SHARE
 	var color := spell_data.glow()
-	var paid := wizard.pay_max(cost) if spell_data.pays_max() else wizard.spend(cost)
+	var paid := WizardBody.pay_max(wizard,
+		cost) if spell_data.pays_max() else WizardBody.spend(wizard, cost)
 	if not paid:
 		# Blood is never spent to the last drop. Said to whoever the wizard is, not only to a person.
-		_say("Not enough max stamina" if spell_data.pays_max() else "Not enough stamina", Color("#ff8080"), label_at, wizard, true, 1.15)
+		_say("Not enough max stamina" if spell_data.pays_max() else "Not enough stamina",
+			Color("#ff8080"), label_at, wizard, true, 1.15)
 		if person and arena.hud != null:
-			arena.hud.stamina_bar.alarm()  # the bar flares red: the shape was right, there was not enough to cast it
+			# the bar flares red: the shape was right, there was not enough to cast it
+			arena.hud.stamina_bar.alarm()
 		if person and arena.is_in_group(&"world"):
 			arena.state.stats.miss()
 		return
 	wizard.last_spell = spell
-	wizard.show_cast(spell, _toward(targeting, origin, aim, wizard))
+	WizardShow.show_cast(wizard, spell, _toward(targeting, origin, aim, wizard))
 	cast_made.emit(spell, origin, aim, wizard)
 	if person:
 		FloatText.spawn(arena, label_at, spell, color.lightened(0.25), 0.9)
@@ -68,30 +80,38 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	_everywhere(spell, targeting, origin, aim, info, wizard)
 
 
-## Why this cast does not go off, as {text, color, sound}: the place forbids it (no ground to work on in the sky, no fire under the sea), or it finds no one to
+## Why this cast does not go off, as {text, color, sound}: the place forbids it (no ground to work
+## on in the sky, no fire under the sea), or it finds no one to
 ## aim at. Nothing is paid then. An empty dictionary means nothing is wrong.
-func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2, wizard: Wizard) -> Dictionary:
+func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
+	wizard: Wizard) -> Dictionary:
 	if spell == "Icicles" and arena.spawner.shapes.icicle_spots(info).is_empty():
 		return {"text": "No ceiling", "color": Color("#dff6ff"), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	if spell == "Faint" and AimedSpells.blood_target(arena.get_tree(), origin) == null:
-		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}  # nothing is paid for a cut that finds no one
+		# nothing is paid for a cut that finds no one
+		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
 	if spell == "Leech" and Leech.pick(arena.get_tree(), wizard, aim) == null:
-		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}  # nothing is paid for a tether that finds no one
+		# nothing is paid for a tether that finds no one
+		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
 	return {}
 
 
-func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool, size := 0.9) -> void:
+func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool,
+	size := 0.9) -> void:
 	FloatText.spawn(arena, at, text, color, size)
 	if sound:
 		Sfx.cue("casting", "misfire", wizard.center(), -6.0)
 
 
-## A cast goes off on every machine of a network game, sent by the one that drives the wizard: the same spell in the same place, with the same throw of the dice
-## for whatever it scatters. Each machine then decides what it does to the wizards that machine drives.
-func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary, wizard: Wizard) -> void:
+## A cast goes off on every machine of a network game, sent by the one that drives the wizard: the
+## same spell in the same place, with the same throw of the dice
+## for whatever it scatters. Each machine then decides what it does to the wizards that machine
+## drives.
+func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
+	wizard: Wizard) -> void:
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	Net.send(arena, &"spawn_seen", [spell, targeting, origin, aim, info, String(wizard.name), luck])
 	arena.state.dice.cast(luck)
@@ -99,9 +119,11 @@ func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, 
 
 
 ## Another machine's cast arrives: only the machine that drives a wizard casts for it.
-func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary, wizard_name: String, luck: int) -> void:
+func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
+	wizard_name: String, luck: int) -> void:
 	var wizard := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard == null or wizard.get_multiplayer_authority() != arena.multiplayer.get_remote_sender_id():
+	if (wizard == null
+		or wizard.get_multiplayer_authority() != arena.multiplayer.get_remote_sender_id()):
 		return
 	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
@@ -109,32 +131,37 @@ func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: D
 
 ## The person drew a stroke that means nothing.
 func misfire() -> void:
-	arena.player.drain(MISFIRE_COST)
+	WizardBody.drain(arena.player, MISFIRE_COST)
 	misfire_puff()
 
 
-## A brain's wizard drew a stroke that means nothing: it pays what a person pays (no word is drawn: no person reads it).
+## A brain's wizard drew a stroke that means nothing: it pays what a person pays (no word is drawn:
+## no person reads it).
 func misfire_by(wizard: Wizard) -> void:
 	if not is_instance_valid(wizard) or wizard.dead:
 		return
-	wizard.drain(MISFIRE_COST)
+	WizardBody.drain(wizard, MISFIRE_COST)
 	Sfx.cue("casting", "misfire", wizard.center(), -6.0)
 
 
-## What a shape or a chant that means nothing does: a puff, a sound and one word, so a player with the sound off still knows.
+## What a shape or a chant that means nothing does: a puff, a sound and one word, so a player with
+## the sound off still knows.
 func misfire_puff() -> void:
 	if arena.is_in_group(&"world"):
 		arena.state.stats.miss()  # a stroke that matched nothing is a try that did not go off
 	var at := arena.get_global_mouse_position()
 	Sfx.cue("casting", "misfire", arena.player.center())
 	Fx.burst(arena, at, Color(0.6, 0.6, 0.65), 8, 80.0, 0.3)
-	FloatText.spawn(arena, at + Vector2(0, -22), "Misfire", Color(0.75, 0.75, 0.82), 0.9)  # for a player with the sound off
+	# for a player with the sound off
+	FloatText.spawn(arena, at + Vector2(0, -22), "Misfire", Color(0.75, 0.75, 0.82), 0.9)
 
 
-## A perfect cast: a ring of the school's light opens round the wizard, sparks fly off it and a gold "Perfect" rises.
+## A perfect cast: a ring of the school's light opens round the wizard, sparks fly off it and a gold
+## "Perfect" rises.
 func _flourish(color: Color) -> void:
 	var at: Vector2 = arena.player.center()
-	# A ring of light in the school's color, opening round the wizard. It is a white texture, so the tint is the school's.
+	# A ring of light in the school's color, opening round the wizard. It is a white texture, so the
+	# tint is the school's.
 	var ring := Sprite2D.new()
 	ring.texture = Fx.tex("circle_03")
 	ring.material = Fx.additive()
@@ -144,7 +171,8 @@ func _flourish(color: Color) -> void:
 	ring.scale = Vector2.ONE * (30.0 / Fx.TEX_SIZE)
 	arena.add_child(ring)
 	var open := arena.create_tween().set_parallel(true)
-	open.tween_property(ring, "scale", Vector2.ONE * (150.0 / Fx.TEX_SIZE), 0.45).set_ease(Tween.EASE_OUT)
+	open.tween_property(ring, "scale", Vector2.ONE * (150.0 / Fx.TEX_SIZE),
+		0.45).set_ease(Tween.EASE_OUT)
 	open.tween_property(ring, "modulate:a", 0.0, 0.45)
 	open.chain().tween_callback(ring.queue_free)
 	Fx.burst(arena, at, color.lightened(0.6), 14, 170.0, 0.5, true, "star_04")
@@ -152,7 +180,8 @@ func _flourish(color: Color) -> void:
 	Sfx.cue("casting", "rustle", at, -6.0)
 
 
-## Which way a spell goes from the wizard, as a sign (0 when it goes nowhere in particular): where it was aimed, or where it was put.
+## Which way a spell goes from the wizard, as a sign (0 when it goes nowhere in particular): where
+## it was aimed, or where it was put.
 func _toward(targeting: String, origin: Vector2, aim: float, wizard: Wizard) -> float:
 	var gap := origin.x - wizard.global_position.x
 	if targeting in ["directional", "pointed", "angled", "cone"]:

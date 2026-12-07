@@ -1,0 +1,99 @@
+class_name WizardNet
+extends RefCounted
+
+## What another machine sees of a wizard, and the machine that drives it: who plays it, what it is
+## called on the network, what it is sent as, and the likeness that follows it on the other
+## machines.
+
+## Each function takes the wizard it is about (`w`) first. These were Wizard's own methods; the
+## replication rules are unchanged.
+
+
+## The name a person's wizard has in a network game, the same on every machine.
+static func name_for(peer_id: int) -> String:
+	return "Wizard%d" % peer_id
+
+
+## True for the wizard this machine's person plays: the keys and the mouse drive it, and the camera,
+## book and bar are its.
+static func is_person(w: Wizard) -> bool:
+	return w.brain == null and w.is_multiplayer_authority()
+
+
+## True while the wizard stands on something. A likeness is not moved by physics here, so it says
+## what its own machine says.
+static func stands(w: Wizard) -> bool:
+	return w.marks & Wizard.GROUNDED != 0 if w.is_likeness() else w.is_on_floor()
+
+
+## What chance does to this wizard (see Dice).
+static func dice(w: Wizard) -> RandomNumberGenerator:
+	if w.dice_rng == null or w.dice_of != Dice.at(w).begun:
+		w.dice_rng = Dice.at(w).of(["wizard", String(w.name)])
+		w.dice_of = Dice.at(w).begun
+	return w.dice_rng
+
+
+## Shows this wizard to the other machines in the same scene: a MultiplayerSynchronizer sends what
+## they need to draw it from the
+## machine that drives it, many times a second. Things that change now and then are sent only when
+## they change.
+static func share(w: Wizard) -> void:
+	var config := SceneReplicationConfig.new()
+	for property in ["net_position", "velocity", "facing", "stamina", "max_stamina", "cast_color",
+		"casting"]:
+		config.add_property(NodePath(".:" + property))
+		config.property_set_replication_mode(NodePath(".:" + property),
+			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "visible", "modulate",
+		"look", "palette", "shown_words", "look_dir"]:
+		config.add_property(NodePath(".:" + property))
+		config.property_set_replication_mode(NodePath(".:" + property),
+			SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	var sync := MultiplayerSynchronizer.new()
+	sync.name = "Sync"
+	sync.root_path = NodePath("..")
+	sync.replication_config = config
+	# nothing is sent to a machine that has not got this scene yet
+	sync.add_visibility_filter(Net.is_here)
+	# a node added later does not take its parent's driver by itself
+	sync.set_multiplayer_authority(w.get_multiplayer_authority())
+	w.add_child(sync)
+
+
+## On the machine that drives the wizard: what the others are sent (see share).
+static func tell_others(w: Wizard) -> void:
+	w.net_position = w.global_position
+	w.marks = (
+		(Wizard.FROZEN if w.is_frozen() else 0)
+		| (Wizard.SHIELDED if WizardStatus.has_shield(w) else 0)
+		| (Wizard.OBSIDIAN if w.obsidian_time > 0.0 else 0)
+		| (Wizard.STUCK if w.stuck_time > 0.0 else 0)
+		| (Wizard.GROUNDED if w.is_on_floor() else 0)
+		| (Wizard.ROOTED if WizardStatus.is_rooted(w) else 0)
+		| (Wizard.SLOWED if WizardStatus.is_slowed(w) else 0)
+		| (Wizard.FADED if w.fade_time > 0.0 else 0)
+		| (Wizard.VEILED if w.veil > 0 else 0)
+		| (Wizard.WILD if w.bear.on else 0)
+		| (Wizard.GOLEM if w.golem.shown else 0)
+		| (Wizard.WET if w.wet_time > 0.0 else 0)
+		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
+		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
+	if w.brain != null:
+		w.shown_stroke = w.pen.so_far()
+
+
+## A likeness glides to where its wizard is, or jumps there when it went far at once, and falls when
+## its wizard does.
+static func follow(w: Wizard) -> void:
+	w.bear.follow(w.marks & Wizard.WILD != 0)
+	w.golem.follow(w.marks & Wizard.GOLEM != 0)
+	if w.global_position.distance_to(w.net_position) > Wizard.SNAP:
+		w.global_position = w.net_position
+		w.reset_physics_interpolation()
+	else:
+		w.global_position = w.global_position.lerp(w.net_position, Wizard.GLIDE)
+	if w.dead:
+		WizardBody.pass_away(w)
+	w.queue_redraw()
+	w.barrier.show_for(1.0 if WizardStatus.has_shield(w) else 0.0)

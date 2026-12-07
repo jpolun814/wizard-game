@@ -1,13 +1,19 @@
 class_name SnowCloud
 extends Node2D
 
-## A cloud of the snowy peaks, drifting past on the wind. It passes in front of whoever is in it, so they cannot be seen until it has gone by. Snow
-## falls from it, and where it falls on the ground, drifts of it settle and lie for a while (see SnowDrift).
+## A cloud of the snowy peaks, drifting past on the wind. It passes in front of whoever is in it, so
+## they cannot be seen until it has gone by. Snow
+## falls from it, and where it falls on the ground, drifts of it settle and lie for a while (see
+## SnowDrift).
 
 const LAY_EVERY := 26.0   # pixels the cloud moves between one drift and the next
-const NEAR := 1500.0      # a cloud farther than this from a wizard lays no snow: nobody is there to see it, and the ground is not made there yet
+# a cloud farther than this from a wizard lays no snow: nobody is there to see it, and the ground is
+# not made there yet
+const NEAR := 1500.0
 
-const PICTURES := [preload("res://art/props/cloud_snow_big_peak.png"), preload("res://art/props/cloud_snow_small_1_peak.png"), preload("res://art/props/cloud_snow_small_2_peak.png")]
+const PICTURES := [preload("res://art/props/cloud_snow_big_peak.png"),
+	preload("res://art/props/cloud_snow_small_1_peak.png"),
+	preload("res://art/props/cloud_snow_small_2_peak.png")]
 
 var drift := 30.0      # pixels a second, to the right
 var left := 0.0        # where it comes back round to, at the world's edges
@@ -59,14 +65,16 @@ func _process_body(delta: float) -> void:
 		position.x = left
 
 
-## Lets a drift of snow settle on the ground under the cloud, if there is ground to be seen there and the cloud is near a wizard.
+## Lets a drift of snow settle on the ground under the cloud, if there is ground to be seen there
+## and the cloud is near a wizard.
 func _lay_snow() -> void:
 	if SnowDrift.count(get_tree()) >= SnowDrift.MOST:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null or absf(player.global_position.x - global_position.x) > NEAR:
 		return
-	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0.0, 1400.0))
+	var query := PhysicsRayQueryParameters2D.create(global_position,
+		global_position + Vector2(0.0, 1400.0))
 	query.collision_mask = 1  # the ground
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or absf(hit["normal"].x) > 0.5:  # not on a steep slope, where snow would not lie

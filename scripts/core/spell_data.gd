@@ -16,7 +16,8 @@ const SCHOOL_COLORS := {
 	"Blood": Color("#c4162f"),
 }
 
-## What the player reads for each school. The ids above stay as they are, because they also name an element (what hurts, what freezes,
+## What the player reads for each school. The ids above stay as they are, because they also name an
+## element (what hurts, what freezes,
 ## what a mob is made of); only the screen shows these names.
 const SCHOOL_NAMES := {
 	"Fire": "Pyromancy",
@@ -39,12 +40,19 @@ const SCHOOL_BUTTONS := {
 	"Blood": LEFT | RIGHT | MIDDLE,  # the school that is paid for in maximum stamina
 }
 
-## Every fast spell, by name, each a Spell resource read from res://data/spells/. The caster, arena and spellbook all read from here.
+## How a rival sees an attack come, by how it reaches one: "straight" along a line at them, "above"
+## from over their head, "near" only from close by.
+const COMES := {"straight": ["shot", "lob", "roll", "ray"], "above": ["sky", "roof"],
+	"near": ["front", "around", "spray"]}
+
+
+## Every fast spell, by name, each a Spell resource read from res://data/spells/. The caster, arena
+## and spellbook all read from here.
 ## Each gesture is a picture of what the spell does.
-static var SPELLS: Dictionary = _load_spells()
+static var spells: Dictionary = _load_spells()
 
 ## The farthest a Shadow Step carries the caster, in pixels.
-static var STEP_MAX: float = SPELLS["Shadow Step"].effect_of("carry")["most"]
+static var step_max: float = spells["Shadow Step"].effect_of("carry")["most"]
 
 
 ## The name of a school as the player reads it.
@@ -62,10 +70,11 @@ static func _load_spells() -> Dictionary:
 	return out
 
 
-## mouse button -> gesture -> {spell, targeting}, built from SPELLS for quick lookup.
-## The buttons of the school whose color a trail has: a person reads the school of a stroke from the color it is drawn in.
+## mouse button -> gesture -> {spell, targeting}, built from spells for quick lookup.
+## The buttons of the school whose color a trail has: a person reads the school of a stroke from the
+## color it is drawn in.
 static func buttons_of_color(color: Color) -> int:
-	for spell: Spell in SPELLS.values():
+	for spell: Spell in spells.values():
 		if SCHOOL_COLORS[spell.school].is_equal_approx(color):
 			return spell.buttons
 	return 0
@@ -73,8 +82,8 @@ static func buttons_of_color(color: Color) -> int:
 
 static func bindings() -> Dictionary:
 	var out := {}
-	for spell_name in SPELLS:
-		var spell: Spell = SPELLS[spell_name]
+	for spell_name in spells:
+		var spell: Spell = spells[spell_name]
 		if not out.has(spell.buttons):
 			out[spell.buttons] = {}
 		out[spell.buttons][spell.gesture] = {"spell": spell_name, "targeting": spell.targeting}
@@ -105,57 +114,61 @@ static func button_name(mask: int) -> String:
 	return " + ".join(names)
 
 
-## The spells that strike down a kind of thing in a wizard's way, and those that keep a watcher's shots off: each spell says so itself (`Spell.clears`, `covers`).
+## The spells that strike down a kind of thing in a wizard's way, and those that keep a watcher's
+## shots off: each spell says so itself (`Spell.clears`, `covers`).
 static func that_clear(kind: String) -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].clears.has(kind))
+	return spells.keys().filter(func(n: String) -> bool: return spells[n].clears.has(kind))
 
 
 static func that_cover() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].covers != "")
+	return spells.keys().filter(func(n: String) -> bool: return spells[n].covers != "")
 
 
 ## The spells that do something to a body used against, as their data says (`Spell.strikes`).
 static func that_strike() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].strikes.is_empty())
+	return spells.keys().filter(func(n: String) -> bool: return not spells[n].strikes.is_empty())
 
 
 ## The spells cast for one's own sake, as their data says (`Spell.helps`).
 static func that_help() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].helps.is_empty())
+	return spells.keys().filter(func(n: String) -> bool: return not spells[n].helps.is_empty())
 
 
-## What answers a shot or a rival too close, found from what the spells do (`Spell.parts`): one that turns what flies along its way, one that puts up a shield, one that carries
+## What answers a shot or a rival too close, found from what the spells do (`Spell.parts`): one that
+## turns what flies along its way, one that puts up a shield, one that carries
 ## the caster off, one that drives the caster up, one that lets the caster fall slowly.
 static func that_turn_shots() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return not Spell.among(SPELLS[n].parts.filter(func(p: Dictionary) -> bool: return p.get("shape", "") == "along"), "turn").is_empty())
+	return (spells.keys().filter(func(n: String) -> bool:
+			return not Spell.among(spells[n].parts.filter(func(p: Dictionary) -> bool: return p.get("shape",
+			"") == "along"), "turn").is_empty()))
 
 
 static func that_shield() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].covers == "shield")
+	return spells.keys().filter(func(n: String) -> bool: return spells[n].covers == "shield")
 
 
 static func that_carry() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return not SPELLS[n].effect_of("carry").is_empty())
+	return (spells.keys().filter(func(n: String) -> bool:
+			return not spells[n].effect_of("carry").is_empty()))
 
 
 static func that_lift_caster() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool:
-		var drive: Dictionary = SPELLS[n].effect_of("drive")
+	return spells.keys().filter(func(n: String) -> bool:
+		var drive: Dictionary = spells[n].effect_of("drive")
 		return drive.get("way", "") == "up" and drive.get("where", "") == "self")
 
 
 static func that_slow_a_fall() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].effect_of("state").get("state", "") == "featherlight")
-
-
-## How a rival sees an attack come, by how it reaches one: "straight" along a line at them, "above" from over their head, "near" only from close by.
-const COMES := {"straight": ["shot", "lob", "roll", "ray"], "above": ["sky", "roof"], "near": ["front", "around", "spray"]}
+	return spells.keys().filter(func(n: String) -> bool:
+		return spells[n].effect_of("state").get("state", "") == "featherlight")
 
 
 static func that_come(way: String) -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].strikes.get("by", "") in COMES[way])
+	return spells.keys().filter(func(n: String) -> bool: return spells[n].strikes.get("by",
+		"") in COMES[way])
 
 
 ## The attacks a Barrier turns away: what is thrown.
 static func that_are_thrown() -> Array:
-	return SPELLS.keys().filter(func(n: String) -> bool: return SPELLS[n].strikes.get("by", "") in ["shot", "lob"])
+	return spells.keys().filter(func(n: String) -> bool: return spells[n].strikes.get("by",
+		"") in ["shot", "lob"])

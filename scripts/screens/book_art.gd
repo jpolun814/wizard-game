@@ -1,7 +1,8 @@
 class_name BookArt
 extends Control
 
-## The book itself, one frame of its sheet at a time. play() runs a list of frames, then calls back. The sheet is drawn finer than the layout: each frame is
+## The book itself, one frame of its sheet at a time. play() runs a list of frames, then calls back.
+## The sheet is drawn finer than the layout: each frame is
 ## Spellbook.FRAME * Spellbook.DETAIL pixels and is shown at the size of Spellbook.FRAME * pixel.
 
 var frame := Spellbook.OPEN

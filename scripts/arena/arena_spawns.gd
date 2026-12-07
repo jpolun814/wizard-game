@@ -1,0 +1,51 @@
+class_name ArenaSpawns
+extends RefCounted
+
+## Makes the wizards and creatures that stand in an arena: a person who plays on another machine,
+## a wizard that a brain plays, and the mobs that the worlds, the labs and the tutorials put down.
+## They are made here and not in Arena, which keeps the scene's own doing. Each takes the arena it
+## stands in, which it adds them to.
+
+
+## A likeness of a person who plays on another machine, standing at a point (see Net).
+static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
+	var wizard: Wizard = Arena.WIZARD_SCENE.instantiate()
+	wizard.name = WizardNet.name_for(peer_id)
+	wizard.peer = peer_id
+	wizard.look = Net.look_of(peer_id)
+	wizard.palette = Net.palette_of(peer_id)
+	wizard.position = feet
+	arena.add_child(wizard)
+	WizardNet.share(wizard)
+	return wizard
+
+
+## A wizard that a brain plays, in a look made of parts, standing at a point on the ground. One with
+## a name of its own is a seat of a match, which a network game shows on every machine (see World).
+static func add_wizard(arena: Arena, look: String, feet: Vector2, seat_name := "") -> Wizard:
+	var wizard: Wizard = Arena.WIZARD_SCENE.instantiate()
+	wizard.look = look
+	wizard.human = false
+	wizard.position = feet
+	if seat_name != "":
+		wizard.name = seat_name
+	wizard.brain = arena.new_brain(wizard)  # (after its place and name, which its dice come from)
+	wizard.flying = arena.flies()
+	wizard.fly_box = arena.fly_box()
+	arena.add_child(wizard)
+	if seat_name != "" and Net.online():
+		WizardNet.share(wizard)
+	return wizard
+
+
+## A creature standing at a point. A kind that is a wizard (a giant's or a golem's role) is made as
+## a wizard.
+static func add_mob(arena: Arena, kind: String, feet: Vector2) -> Node2D:
+	if Mob.kinds[kind].role == "wizard":
+		return add_wizard(arena, PartsLook.seeded_look(kind.hash()), feet)
+	var mob := Arena.MOB_SCENE.instantiate()
+	mob.kind = kind
+	mob.player = arena.player
+	mob.position = feet
+	arena.add_child(mob)
+	return mob

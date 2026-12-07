@@ -1,25 +1,33 @@
 class_name PartFrames
 extends RefCounted
 
-## The art of a custom wizard: for each part, a SpriteFrames over a trimmed texture atlas (res://art/parts/<slot>/<variant>.res, made by tools/wizard_parts/atlas.py
-## and tools/make_part_frames.gd; manifest.json there says what the parts are). A wizard is its parts stacked as sprites (see PartsSprite): nothing is composed here.
+## The art of a custom wizard: for each part, a SpriteFrames over a trimmed texture atlas
+## (res://art/parts/<slot>/<variant>.res, made by tools/wizard_parts/atlas.py
+## and tools/make_part_frames.gd; manifest.json there says what the parts are). A wizard is its
+## parts stacked as sprites (see PartsSprite): nothing is composed here.
 
 const DIR := "res://art/parts/"
-## Where a frame is drawn from the wizard's feet: its middle is half a frame up, less the one row under the boots that the art leaves empty (the first wizard's boots
-## were on the bottom row, these are on the one above), so the boots stand on the ground and not over it.
+## Where a frame is drawn from the wizard's feet: its middle is half a frame up, less the one row
+## under the boots that the art leaves empty (the first wizard's boots
+## were on the bottom row, these are on the one above), so the boots stand on the ground and not
+## over it.
 const OFFSET := Vector2(0.0, -68.0)
-## What a weapon may move in its own way, and what a weapon with no way of its own plays instead. Its own is the animation called <kind>_<weapon>, found by name
+## What a weapon may move in its own way, and what a weapon with no way of its own plays instead.
+## Its own is the animation called <kind>_<weapon>, found by name
 ## (tools/wizard_parts/weapon_anims: one file per weapon).
 const WEAPON_KINDS := {"lift": "", "draw": "cast", "release": "release"}
 
 static var _manifest: Dictionary
 static var _clock: SpriteFrames
 
-static var _tips := {}  # weapon -> animation -> the place a shot leaves it in each frame (tips.json, written by the rig)
+# weapon -> animation -> the place a shot leaves it in each frame (tips.json, written by the rig)
+static var _tips := {}
 
 
-## Where a shot leaves a weapon in one frame of an animation, from the middle of the picture (x runs forward when the wizard faces right), or null where the
-## wizard holds nothing (the shot then leaves the mouth). The rig knows this exactly (`head_point` in tools/wizard_parts/parts.py); nothing is guessed from the picture.
+## Where a shot leaves a weapon in one frame of an animation, from the middle of the picture (x runs
+## forward when the wizard faces right), or null where the
+## wizard holds nothing (the shot then leaves the mouth). The rig knows this exactly (`head_point`
+## in tools/wizard_parts/parts.py); nothing is guessed from the picture.
 static func tip_of(weapon: String, anim: String, frame: int) -> Variant:
 	if _tips.is_empty():
 		_tips = JSON.parse_string(FileAccess.get_file_as_string(DIR + "tips.json"))
@@ -30,7 +38,8 @@ static func tip_of(weapon: String, anim: String, frame: int) -> Variant:
 	return null if spot == null else Vector2(spot[0], spot[1])
 
 
-## The animation a weapon plays for one of WEAPON_KINDS: its own where it has one, else the shared one ("" where there is none to play).
+## The animation a weapon plays for one of WEAPON_KINDS: its own where it has one, else the shared
+## one ("" where there is none to play).
 static func weapon_anim(weapon: String, kind: String) -> String:
 	var own := "%s_%s" % [kind, weapon]
 	return own if (manifest()["animations"] as Dictionary).has(own) else str(WEAPON_KINDS[kind])
@@ -54,7 +63,8 @@ static func layer_path(slot: Dictionary, config: Dictionary) -> String:
 	for option: String in slot["depends_on"]:
 		values.append(config[option])
 	var key := "-".join(values)
-	key = (slot.get("alias", {}) as Dictionary).get(key, key)  # choices that draw the same picture share a file
+	# choices that draw the same picture share a file
+	key = (slot.get("alias", {}) as Dictionary).get(key, key)
 	if not (slot["variants"] as Array).has(key):
 		return ""
 	return DIR + name + "/" + key + ".res"
@@ -73,12 +83,14 @@ static func layers(look: String) -> Array[SpriteFrames]:
 	return parts
 
 
-## The magic layer of a weapon: the gem, its glow and every effect, in key grays (see magic_ramp.gdshader).
+## The magic layer of a weapon: the gem, its glow and every effect, in key grays (see
+## magic_ramp.gdshader).
 static func magic(weapon: String) -> SpriteFrames:
 	return load(DIR + "magic/" + weapon + ".res")
 
 
-## Every animation with its length, speed and looping, and no pictures: what the body of a wizard made of parts plays while its parts follow it.
+## Every animation with its length, speed and looping, and no pictures: what the body of a wizard
+## made of parts plays while its parts follow it.
 static func clock() -> SpriteFrames:
 	if _clock == null:
 		_clock = SpriteFrames.new()
@@ -93,7 +105,9 @@ static func clock() -> SpriteFrames:
 	return _clock
 
 
-## The ramp of four colors that turns the magic layer's key grays into a color: nearly white at the heart of a glow, down to a deep shade at its edge.
+## The ramp of four colors that turns the magic layer's key grays into a color: nearly white at the
+## heart of a glow, down to a deep shade at its edge.
 ## (The one formula the art was made with: see docs/handoff/19_character_creator.md.)
 static func ramp(color: Color) -> Array[Color]:
-	return [color.lerp(Color.WHITE, 0.75), color.lerp(Color.WHITE, 0.35), color, Color(color.r * 0.5, color.g * 0.5, color.b * 0.5)]
+	return [color.lerp(Color.WHITE, 0.75), color.lerp(Color.WHITE, 0.35), color,
+		Color(color.r * 0.5, color.g * 0.5, color.b * 0.5)]

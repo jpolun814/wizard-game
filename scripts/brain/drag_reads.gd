@@ -1,25 +1,37 @@
 class_name DragReads
 extends RefCounted
 
-## Whether the game reads a straight stroke, bent by a view that moved while it was drawn, as the spell it was meant for: worked out ahead of time for every
-## shape such a stroke can take (a lookup table), since planning a way asks it hundreds of times over and each reading takes milliseconds.
-## The stroke is its middle and its end from where it began; the table goes by their two angles and how much longer the whole is than its first half.
-## A shape past the table's ends is read the first time it is asked, the same way (as the stroke at the middle of its cell), and the answer is kept for every wizard. Made by tools/bake_drag_reads.gd; `drag_reads_test` fails when it is out of date.
+## Whether the game reads a straight stroke, bent by a view that moved while it was drawn, as the
+## spell it was meant for: worked out ahead of time for every
+## shape such a stroke can take (a lookup table), since planning a way asks it hundreds of times
+## over and each reading takes milliseconds.
+## The stroke is its middle and its end from where it began; the table goes by their two angles and
+## how much longer the whole is than its first half.
+## A shape past the table's ends is read the first time it is asked, the same way (as the stroke at
+## the middle of its cell), and the answer is kept for every wizard. Made by
+## tools/bake_drag_reads.gd; `drag_reads_test` fails when it is out of date.
 
 const FILE := "res://data/drag_reads.bin"
-const ASKED_FILE := "user://drag_reads_asked.bin"   # what was read as it was wanted, kept from one match to the next (a cache; the table is not changed by it)
+# what was read as it was wanted, kept from one match to the next (a cache; the table is not changed
+# by it)
+const ASKED_FILE := "user://drag_reads_asked.bin"
 const SAVE_EVERY := 600           # physics frames at most between two savings of it
 const TURN := 2.0                  # degrees to a step of angle
 const TURNS := int(360.0 / TURN)
 const RATIO := 0.1                 # a step of the ratio
-const RATIO_FIRST := 10            # in steps: 1.0 (a computing and storage budget: next to every stroke drawn in recorded matches lies between)
+# in steps: 1.0 (a computing and storage budget: next to every stroke drawn in recorded matches lies
+# between)
+const RATIO_FIRST := 10
 const RATIOS := 21                 # to 3.0
-const MIDDLE := 100.0              # how long the first half is drawn when it is read: the reader takes no account of a shape's size
+# how long the first half is drawn when it is read: the reader takes no account of a shape's size
+const MIDDLE := 100.0
 
 static var _read := false
 static var made_from := 0          # the mark the saved file carries (see mark)
-static var _tables := {}           # spell name -> PackedByteArray, a byte for each shape: 1 where it reads as the spell
-static var _asked := {}            # spell name -> {shape: whether it reads}: what was not in the table, read when it was first wanted
+# spell name -> PackedByteArray, a byte for each shape: 1 where it reads as the spell
+static var _tables := {}
+# spell name -> {shape: whether it reads}: what was not in the table, read when it was first wanted
+static var _asked := {}
 static var _reader: StrokeReader
 static var _bindings := {}
 static var _warm := false
@@ -27,20 +39,26 @@ static var _saved_at := 0
 static var _unsaved := false
 
 
-## The spells a body is carried by along a straight stroke of its own: the ones whose strokes get dragged.
+## The spells a body is carried by along a straight stroke of its own: the ones whose strokes get
+## dragged.
 static func spells() -> Array[String]:
 	var out: Array[String] = []
-	for spell_name: String in SpellData.SPELLS:
-		var spell: Spell = SpellData.SPELLS[spell_name]
-		if spell.gesture == "flick" and spell.parts.any(func(part: Dictionary) -> bool: return part.get("where", "") == "self" and part.get("does", []).any(func(one: Dictionary) -> bool: return one.get("do", "") == "carry")):
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		if (spell.gesture == "flick"
+				and spell.parts.any(func(part: Dictionary) -> bool: return part.get("where",
+				"") == "self" and part.get("does",
+				[]).any(func(one: Dictionary) -> bool: return one.get("do", "") == "carry"))):
 			out.append(spell_name)
 	out.sort()
 	return out
 
 
-## The shape a stroke is, as steps: [first angle, second angle, ratio]. Past the table when the ratio's is out of range.
+## The shape a stroke is, as steps: [first angle, second angle, ratio]. Past the table when the
+## ratio's is out of range.
 static func shape(middle: Vector2, end: Vector2) -> Vector3i:
-	return Vector3i(posmod(roundi(rad_to_deg(middle.angle()) / TURN), TURNS), posmod(roundi(rad_to_deg(end.angle()) / TURN), TURNS),
+	return Vector3i(posmod(roundi(rad_to_deg(middle.angle()) / TURN), TURNS),
+		posmod(roundi(rad_to_deg(end.angle()) / TURN), TURNS),
 		roundi(end.length() / maxf(middle.length(), 0.001) / RATIO))
 
 
@@ -63,7 +81,8 @@ static func at(spell_name: String, of: Vector3i) -> int:
 	return _tables[spell_name][i] if i >= 0 and _tables.has(spell_name) else -1
 
 
-## Everything that takes time to get ready, done when a match is being made and not in the middle of it: the table, the reader, and what earlier matches read.
+## Everything that takes time to get ready, done when a match is being made and not in the middle of
+## it: the table, the reader, and what earlier matches read.
 static func warm() -> void:
 	if _warm:
 		return
@@ -78,7 +97,8 @@ static func warm() -> void:
 			_asked = saved["asked"]
 
 
-## Whether a shape reads as the spell: from the table where it is in it, and otherwise read now (about 20 ms) and kept, so that no shape is read twice by anyone.
+## Whether a shape reads as the spell: from the table where it is in it, and otherwise read now
+## (about 20 ms) and kept, so that no shape is read twice by anyone.
 static func reads(spell_name: String, of: Vector3i) -> bool:
 	var saved := at(spell_name, of)
 	if saved >= 0:
@@ -86,12 +106,14 @@ static func reads(spell_name: String, of: Vector3i) -> bool:
 	var kept: Dictionary = _asked.get_or_add(spell_name, {})
 	if not kept.has(of):
 		warm()
-		kept[of] = Caster.reads(_reader, _bindings[SpellData.SPELLS[spell_name].buttons], stroke(of), spell_name, Caster.TOLERANCE)
+		kept[of] = Caster.reads(_reader, _bindings[SpellData.spells[spell_name].buttons], stroke(of),
+			spell_name, Caster.TOLERANCE)
 		_unsaved = true
 	return kept[of]
 
 
-## Keeps what was read for the next match, when it has grown and it is some time since it was last kept.
+## Keeps what was read for the next match, when it has grown and it is some time since it was last
+## kept.
 static func keep() -> void:
 	if not _unsaved or Engine.get_physics_frames() - _saved_at < SAVE_EVERY:
 		return
@@ -102,15 +124,17 @@ static func keep() -> void:
 		file.store_var({"made_from": mark(), "asked": _asked})
 
 
-## A mark of all that a reading depends on, to tell whether the saved file is of it: the examples, which shapes share each spell's buttons, and the table's own steps.
+## A mark of all that a reading depends on, to tell whether the saved file is of it: the examples,
+## which shapes share each spell's buttons, and the table's own steps.
 static func mark() -> int:
 	var by := {}
 	var bindings := SpellData.bindings()
 	for spell_name in spells():
-		var gestures: Array = bindings[SpellData.SPELLS[spell_name].buttons].keys()
+		var gestures: Array = bindings[SpellData.spells[spell_name].buttons].keys()
 		gestures.sort()
 		by[spell_name] = gestures
-	return hash(var_to_bytes([GestureLibrary.inputs(GestureLibrary.all_gestures()), by, Caster.TOLERANCE, TURN, RATIO, RATIO_FIRST, RATIOS, MIDDLE]))
+	return hash(var_to_bytes([GestureLibrary.inputs(GestureLibrary.all_gestures()), by,
+		Caster.TOLERANCE, TURN, RATIO, RATIO_FIRST, RATIOS, MIDDLE]))
 
 
 static func save(tables: Dictionary) -> void:

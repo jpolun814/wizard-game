@@ -1,52 +1,90 @@
 class_name Pages
 extends RefCounted
 
-## The pages of the game: a few spells to start each wizard with (see deal), and a page for each of the rest lying somewhere on the map.
-## What a wizard holds is their Ledger. A page is a spell's name, or "chant:" and a chant's id (the Mark and the Return share one page,
+## The pages of the game: a few spells to start each wizard with (see deal), and a page for each of
+## the rest lying somewhere on the map.
+## What a wizard holds is their Ledger. A page is a spell's name, or "chant:" and a chant's id (the
+## Mark and the Return share one page,
 ## the Mark's).
 ##
-## Where they lie: three lie in the open near the start. Every page that opens a gate is in a hall outside the locked areas, so the way on is never shut behind itself. Pages
+## Where they lie: three lie in the open near the start. Every page that opens a gate is in a hall
+## outside the locked areas, so the way on is never shut behind itself. Pages
 ## that open no gate may also lie in the locked areas, as the reward for getting in.
 
-## What every wizard starts with: one spell to attack, one to move, one to defend and one way to heal, each drawn by chance from its own list, and the
+## What every wizard starts with: one spell to attack, one to move, one to defend and one way to
+## heal, each drawn by chance from its own list, and the
 ## incantation of the rift. Every spell in these lists works alone.
-const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Spore Puff", "Firewall", "Stalagmite", "Bramble", "Flytrap",
-		"Barbs", "Pebble", "Hailstorm", "Thorn Whip", "Insect Plague", "Flaming Sphere", "Thunderclap", "Raise Dead",
+const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Spore Puff",
+	"Firewall", "Stalagmite", "Bramble", "Flytrap",
+		"Barbs", "Pebble", "Hailstorm", "Thorn Whip", "Insect Plague", "Flaming Sphere", "Thunderclap",
+			"Raise Dead",
 		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe"]
-## The attacks a wizard can start with (see deal): the ones that are worth a first page alone. Harsher spells (Supernova, Flaming Sphere) and weaker ones
+## The attacks a wizard can start with (see deal): the ones that are worth a first page alone.
+## Harsher spells (Supernova, Flaming Sphere) and weaker ones
 ## (Hailstorm, Thorn Whip) are found, not dealt.
-const RANGED := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Barbs", "Pebble", "Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage"]
-const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado", "Great Oak", "Rocket Jump", "Featherfall", "Tide Surf"]
-const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Eclipse", "Sneak", "Blizzard", "Ice Prison", "Mudslide", "Silence", "Crimson Veil", "Obsidian Armor"]
-## The ways to heal a wizard may start with (owner, 2026-11-22: every wizard starts with at least one, and not every wizard with the long chant): the quick ones and the ones
-## that go on over time, one dealt to each, as many as there are wizards in a match (eight). The long chants and the risky ones (Restoration, Long Rest, Second Chance and Gamble) are found, not dealt.
-const HEALS := ["chant:mending", "chant:rest", "chant:recovery", "chant:stitch", "Cauterize", "Breathe", "Mud Mask", "Healing Spring"]
-## What a wizard is dealt of each kind, in the order of the lists in `deal`: an attack, a way to move, a defense and a heal.
+const RANGED := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Barbs", "Pebble",
+	"Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage"]
+const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado", "Great Oak",
+	"Rocket Jump", "Featherfall", "Tide Surf"]
+const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Eclipse", "Sneak",
+	"Blizzard", "Ice Prison", "Mudslide", "Silence", "Crimson Veil", "Obsidian Armor"]
+## The ways to heal a wizard may start with (owner, 2026-11-22: every wizard starts with at least
+## one, and not every wizard with the long chant): the quick ones and the ones
+## that go on over time, one dealt to each, as many as there are wizards in a match (eight). The
+## long chants and the risky ones (Restoration, Long Rest, Second Chance and Gamble) are found, not
+## dealt.
+const HEALS := ["chant:mending", "chant:rest", "chant:recovery", "chant:stitch", "Cauterize",
+	"Breathe", "Mud Mask", "Healing Spring"]
+## What a wizard is dealt of each kind, in the order of the lists in `deal`: an attack, a way to
+## move, a defense and a heal.
 const EACH := [1, 1, 1, 1]
 ## The incantation every wizard starts with, whatever else: the Rift.
 const CHANTS := ["chant:rift"]
-## The spells that light the dark, by the game's own lighting: four that are a light (a Flare, a Glowcap, a Moonbeam, Dancing Lights), Fire Breath (it carries a light), and
-## the three that are a fire (Ignite's ball, a Firewall, a Flaming Sphere), since `World` lights every fire while it burns. Ten (Spark and Jolt flash the whole screen like lightning, owner 2026-11-22; Supernova glows greatly but is not counted), enough for the eight seats of a match.
-const LIGHT_MAKERS := ["Flare", "Glowcap", "Moonbeam", "Dancing Lights", "Fire Breath", "Ignite", "Firewall", "Flaming Sphere", "Spark", "Jolt"]
-## The worlds that are dark where the wizards start, so each of them starts with a page that lights it (owner, 2026-11-22).
+## The spells that light the dark, by the game's own lighting: four that are a light (a Flare, a
+## Glowcap, a Moonbeam, Dancing Lights), Fire Breath (it carries a light), and
+## the three that are a fire (Ignite's ball, a Firewall, a Flaming Sphere), since `World` lights
+## every fire while it burns. Ten (Spark and Jolt flash the whole screen like lightning, owner
+## 2026-11-22; Supernova glows greatly but is not counted), enough for the eight seats of a match.
+const LIGHT_MAKERS := ["Flare", "Glowcap", "Moonbeam", "Dancing Lights", "Fire Breath", "Ignite",
+	"Firewall", "Flaming Sphere", "Spark", "Jolt"]
+## The worlds that are dark where the wizards start, so each of them starts with a page that lights
+## it (owner, 2026-11-22).
 const DARK_START := ["underground"]
 ## Spells that open no gate, and chants that do not: the ones that may lie in a locked area.
-const LOCKABLE := ["Frostbolt", "Icicles", "Ice Prison", "Blizzard", "Stonefall", "Mudslide", "Earthquake", "Stalagmite", "Bramble", "Spore Puff",
-		"Flytrap", "Hex", "Black Hole", "Tide Surf", "Crimson Veil", "Adrenaline", "Faint", "Vacuum", "Fight or Flight", "Sneak", "Hunter's Mark", "Wild Shape", "Barbs", "Pebble", "Hailstorm", "Featherfall", "Thunderclap", "Thorn Whip", "Insect Plague", "Leech", "Raise Dead", "Immortal Snail", "Golem", "Mirage", "Eldritch Blast", "Hemorrhage", "Supernova", "Scythe", "chant:boundless", "chant:double_jump", "chant:haste", "chant:dowsing", "chant:scrying_eye", "chant:darkvision", "Dancing Lights", "Jolt", "Bathe", "Headwind", "Cauterize", "Healing Spring", "Breathe", "Mud Mask", "chant:mending", "chant:rest", "chant:recovery", "chant:stitch", "chant:gamble", "chant:long_rest", "chant:second_chance", "chant:restoration"]
-## How many pages lie in a world of each biome, in a world 1000 tiles wide: the ones with little height to spread through (a volcano's
-## slopes, the portal fields) hold fewer than those with room to climb or dig. Smaller worlds hold fewer (see count_for). The pages that
-## are not laid are simply not in that world: nothing carries over. Which pages each world lays is settled when the match begins (see allotment).
-const PER_WORLD := {"graveyard": 16, "mountains": 16, "jungle": 18, "ashlands": 12, "castle": 18, "underground": 20, "portals": 10, "ocean": 14, "sky": 14}
+const LOCKABLE := ["Frostbolt", "Icicles", "Ice Prison", "Blizzard", "Stonefall", "Mudslide",
+	"Earthquake", "Stalagmite", "Bramble", "Spore Puff",
+		"Flytrap", "Hex", "Black Hole", "Tide Surf", "Crimson Veil", "Adrenaline", "Faint", "Vacuum",
+			"Fight or Flight", "Sneak", "Hunter's Mark", "Wild Shape", "Barbs", "Pebble", "Hailstorm",
+			"Featherfall", "Thunderclap", "Thorn Whip", "Insect Plague", "Leech", "Raise Dead",
+			"Immortal Snail", "Golem", "Mirage", "Eldritch Blast", "Hemorrhage", "Supernova", "Scythe",
+			"chant:boundless", "chant:double_jump", "chant:haste", "chant:dowsing", "chant:scrying_eye",
+			"chant:darkvision", "Dancing Lights", "Jolt", "Bathe", "Headwind", "Cauterize", "Healing Spring",
+			"Breathe", "Mud Mask", "chant:mending", "chant:rest", "chant:recovery", "chant:stitch",
+			"chant:gamble", "chant:long_rest", "chant:second_chance", "chant:restoration"]
+## How many pages lie in a world of each biome, in a world 1000 tiles wide: the ones with little
+## height to spread through (a volcano's
+## slopes, the portal fields) hold fewer than those with room to climb or dig. Smaller worlds hold
+## fewer (see count_for). The pages that
+## are not laid are simply not in that world: nothing carries over. Which pages each world lays is
+## settled when the match begins (see allotment).
+const PER_WORLD := {"graveyard": 16, "mountains": 16, "jungle": 18, "ashlands": 12, "castle": 18,
+	"underground": 20, "portals": 10, "ocean": 14, "sky": 14}
 const LEAST := 6  # however small the world
-## Which pages a world is likely to lay (owner, 2026-11-21): a page's weight in the draw for that world. A key is a spell's name, a chant's page ("chant:id") or
-## "school:" and a school; the spell's own entry beats its school's, and a page with none weighs 1. The Deep is dark, so light is found there; the others lean
-## gently to the school that fits the place. Weight is a lean and not a promise: the draw is still chance, and a page may lie in any world.
-## Worlds with no water in them (a pond or a flood gate): a spell that works on water has nothing to work on there.
+## Which pages a world is likely to lay (owner, 2026-11-21): a page's weight in the draw for that
+## world. A key is a spell's name, a chant's page ("chant:id") or
+## "school:" and a school; the spell's own entry beats its school's, and a page with none weighs 1.
+## The Deep is dark, so light is found there; the others lean
+## gently to the school that fits the place. Weight is a lean and not a promise: the draw is still
+## chance, and a page may lie in any world.
+## Worlds with no water in them (a pond or a flood gate): a spell that works on water has nothing to
+## work on there.
 const DRY := ["graveyard", "mountains", "ashlands", "portals", "sky"]
 const NEEDS_CEILING := ["Icicles"]
 const NEEDS_WATER :=["Lily Pads"]  # (Frost Bridge freezes ground too, so it is needed nowhere)
 const LEAN := {
-	"underground": {"Flare": 6.0, "Glowcap": 6.0, "Moonbeam": 6.0, "Dancing Lights": 6.0, "chant:darkvision": 6.0, "Fire Breath": 3.0, "Ignite": 3.0, "Firewall": 3.0, "Flaming Sphere": 3.0, "Supernova": 2.0, "Spark": 2.0, "school:Earth": 1.5},
+	"underground": {"Flare": 6.0, "Glowcap": 6.0, "Moonbeam": 6.0, "Dancing Lights": 6.0,
+		"chant:darkvision": 6.0, "Fire Breath": 3.0, "Ignite": 3.0, "Firewall": 3.0,
+		"Flaming Sphere": 3.0, "Supernova": 2.0, "Spark": 2.0, "school:Earth": 1.5},
 	"ashlands": {"school:Fire": 2.0},
 	"mountains": {"school:Water": 1.5, "school:Air": 1.5},
 	"jungle": {"school:Flora": 2.0},
@@ -56,18 +94,18 @@ const LEAN := {
 	"sky": {"school:Air": 2.0},
 }
 const MIN_APART := 40  # columns between two pages lying out in the open of a world with no halls
-const ON_SURFACE := 3  # pages that lie out in the open near the start, so the first one is found within a minute
-## Where in a castle they lie: a column from its west end, and the height of the floor in rows (the cellar's is below the ground, so negative).
-## Deepest and highest first, then the middle floors, so the few of a small match go to the places hardest to reach.
-const CASTLE_SPOTS := [Vector2i(76, 44), Vector2i(15, -11), Vector2i(7, 44), Vector2i(65, -11), Vector2i(50, 33), Vector2i(32, -11), Vector2i(24, 33), Vector2i(33, 22), Vector2i(59, 22), Vector2i(7, 11), Vector2i(76, 11), Vector2i(50, 22), Vector2i(24, 11), Vector2i(59, 33)]
+# pages that lie out in the open near the start, so the first one is found within a minute
+const ON_SURFACE := 3
+## Where in a castle they lie: a column from its west end, and the height of the floor in rows (the
+## cellar's is below the ground, so negative).
+## Deepest and highest first, then the middle floors, so the few of a small match go to the places
+## hardest to reach.
+const CASTLE_SPOTS := [Vector2i(76, 44), Vector2i(15, -11), Vector2i(7, 44), Vector2i(65, -11),
+	Vector2i(50, 33), Vector2i(32, -11), Vector2i(24, 33), Vector2i(33, 22), Vector2i(59, 22),
+	Vector2i(7, 11), Vector2i(76, 11), Vector2i(50, 22), Vector2i(24, 11), Vector2i(59, 33)]
 
-## How many pages lie in a world of this biome and width in tiles.
-static func count_for(biome: String, width: int) -> int:
-	var base: int = PER_WORLD.get(biome, 14)
-	return maxi(LEAST, roundi(base * (0.4 + 0.6 * clampf(width / 1000.0, 0.0, 1.0))))
-
-
-## The spells and chants that get a wizard past each crossing that no one clears. The world sees to it that a page of one of them can be found (the AI works its
+## The spells and chants that get a wizard past each crossing that no one clears. The world sees to
+## it that a page of one of them can be found (the AI works its
 ## own way over from what each spell does, and reads none of this).
 const CROSSERS := {
 	"chasm": ["Shadow Step", "chant:double_jump", "leap:air", "Obsidian Armor"],
@@ -79,16 +117,27 @@ const CROSSERS := {
 }
 
 
+## How many pages lie in a world of this biome and width in tiles.
+static func count_for(biome: String, width: int) -> int:
+	var base: int = PER_WORLD.get(biome, 14)
+	return maxi(LEAST, roundi(base * (0.4 + 0.6 * clampf(width / 1000.0, 0.0, 1.0))))
+
+
 ## The pages that open a kind of gate.
 static func openers_of(kind: String) -> Array:
 	return SpellData.that_clear(kind) + CROSSERS.get(kind, [])
 
 
-## Settles, when a match begins, which pages lie in which world of it. The wizards are dealt their own starting pages (see deal), and each world is
-## given pages of its own from the others, no page in two places, so no page can lie in a world once a wizard holds it and no two wizards
-## start alike. Some pages are given to no one. `counts` is how many pages each world lays, in order, and `biomes` (the same length, or empty for no leaning)
-## the biome of each, whose LEAN makes some pages likelier there. Returns {"worlds": a list of pages for each world, "spare": the pages given to no one}.
-static func allotment(match_seed: int, wizards: int, counts: Array[int], biomes: Array = []) -> Dictionary:
+## Settles, when a match begins, which pages lie in which world of it. The wizards are dealt their
+## own starting pages (see deal), and each world is
+## given pages of its own from the others, no page in two places, so no page can lie in a world once
+## a wizard holds it and no two wizards
+## start alike. Some pages are given to no one. `counts` is how many pages each world lays, in
+## order, and `biomes` (the same length, or empty for no leaning)
+## the biome of each, whose LEAN makes some pages likelier there. Returns {"worlds": a list of pages
+## for each world, "spare": the pages given to no one}.
+static func allotment(match_seed: int, wizards: int, counts: Array[int],
+	biomes: Array = []) -> Dictionary:
 	var dealt := deal(match_seed + 31, wizards, EACH, biomes[0] if not biomes.is_empty() else "")
 	var pool: Array[String] = []
 	for page in every():
@@ -120,8 +169,10 @@ static func allotment(match_seed: int, wizards: int, counts: Array[int], biomes:
 	return {"worlds": worlds, "spare": spare}
 
 
-## The pages that can never lie in a world of this biome, because they could not be used there (owner, 2026-11-21): the sky has no ground, so what needs ground
-## or carries a wizard through the air is left out of it (the same lists as `SpellLimits`, which refuses them there), and a world with no water holds no page that works on water.
+## The pages that can never lie in a world of this biome, because they could not be used there
+## (owner, 2026-11-21): the sky has no ground, so what needs ground
+## or carries a wizard through the air is left out of it (the same lists as `SpellLimits`, which
+## refuses them there), and a world with no water holds no page that works on water.
 static func unusable_in(biome: String) -> Array:
 	var out: Array = []
 	if biome == "sky":
@@ -134,9 +185,11 @@ static func unusable_in(biome: String) -> Array:
 	return out
 
 
-## `count` pages from the pool, each likelier the heavier its weight (a draw without putting back: a page's score is a random number raised to
+## `count` pages from the pool, each likelier the heavier its weight (a draw without putting back: a
+## page's score is a random number raised to
 ## one over its weight, and the highest scores are taken).
-static func _leaning_draw(pool: Array[String], count: int, lean: Dictionary, rng: RandomNumberGenerator) -> Array[String]:
+static func _leaning_draw(pool: Array[String], count: int, lean: Dictionary,
+	rng: RandomNumberGenerator) -> Array[String]:
 	var scored: Array = []
 	for page in pool:
 		scored.append([pow(maxf(rng.randf(), 0.0001), 1.0 / weight_of(page, lean)), page])
@@ -151,18 +204,22 @@ static func _leaning_draw(pool: Array[String], count: int, lean: Dictionary, rng
 static func weight_of(page: String, lean: Dictionary) -> float:
 	if lean.has(page):
 		return lean[page]
-	var spell: Spell = SpellData.SPELLS.get(page)
+	var spell: Spell = SpellData.spells.get(page)
 	if spell != null and lean.has("school:" + spell.school):
 		return lean["school:" + spell.school]
 	return 1.0
 
 
-## A world's allotted pages, with a page that opens each kind of gate it has swapped in from the spare ones where it has none (and no wizard holds one).
-static func with_openers(allotted: Array[String], spare: Array[String], held: Array[Ledger], gate_kinds: Array) -> Array[String]:
+## A world's allotted pages, with a page that opens each kind of gate it has swapped in from the
+## spare ones where it has none (and no wizard holds one).
+static func with_openers(allotted: Array[String], spare: Array[String], held: Array[Ledger],
+	gate_kinds: Array) -> Array[String]:
 	var kept := allotted.duplicate()
 	for kind: String in gate_kinds:
 		var wanted := openers_of(kind)
-		if wanted.is_empty() or kept.any(func(p: String) -> bool: return wanted.has(p)) or held.any(func(l: Ledger) -> bool: return wanted.any(func(p: String) -> bool: return l.knows(p))):
+		if (wanted.is_empty() or kept.any(func(p: String) -> bool:
+				return wanted.has(p)) or held.any(func(l: Ledger) -> bool:
+				return wanted.any(func(p: String) -> bool: return l.knows(p)))):
 			continue
 		var extra: Array = spare.filter(func(p: String) -> bool: return wanted.has(p))
 		if extra.is_empty() or kept.is_empty():
@@ -172,8 +229,10 @@ static func with_openers(allotted: Array[String], spare: Array[String], held: Ar
 	return kept
 
 
-## Deals each wizard their starting pages, the same way for the same seed. Wizards are given different spells where the lists are long enough
-## (a list shorter than the wizards repeats), so a wizard's starter spell is theirs alone, with no page of it on the map for another to find.
+## Deals each wizard their starting pages, the same way for the same seed. Wizards are given
+## different spells where the lists are long enough
+## (a list shorter than the wizards repeats), so a wizard's starter spell is theirs alone, with no
+## page of it on the map for another to find.
 static func deal(seed_value: int, wizards: int, each := EACH, first_biome := "") -> Array[Ledger]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -187,13 +246,19 @@ static func deal(seed_value: int, wizards: int, each := EACH, first_biome := "")
 		var starters := []
 		for kind in shuffled.size():
 			var copy: Array = shuffled[kind]
-			for j in int(each[kind]):  # (each wizard takes its own run of the shuffled list, so no two are dealt the same page while the list holds out)
+			# (each wizard takes its own run of the shuffled list, so no two are dealt the same page while
+			# the list holds out)
+			for j in int(each[kind]):
 				starters.append(copy[(k * int(each[kind]) + j) % copy.size()])
 		hands.append(starters)
-	if DARK_START.has(first_biome):  # a wizard that has no light is given one that no one else holds, so no page lies in two hands (one each: a seat of eight needs eight)
-		var free: Array = LIGHT_MAKERS.filter(func(page: String) -> bool: return not hands.any(func(hand: Array) -> bool: return hand.has(page)))
+	# a wizard that has no light is given one that no one else holds, so no page lies in two hands (one
+	# each: a seat of eight needs eight)
+	if DARK_START.has(first_biome):
+		var free: Array = (LIGHT_MAKERS.filter(func(page: String) -> bool:
+				return not hands.any(func(hand: Array) -> bool: return hand.has(page))))
 		for k in wizards:
-			if not (hands[k] as Array).any(func(page: String) -> bool: return LIGHT_MAKERS.has(page)) and not free.is_empty():
+			if (not (hands[k] as Array).any(func(page: String) -> bool: return LIGHT_MAKERS.has(page))
+					and not free.is_empty()):
 				hands[k].append(free.pop_front())
 	var out: Array[Ledger] = []
 	for starters: Array in hands:
@@ -202,7 +267,8 @@ static func deal(seed_value: int, wizards: int, each := EACH, first_biome := "")
 	return out
 
 
-## Ledgers with nothing in them, one for each wizard: nobody starts a match with a spell (see cluster_of for where the pages they would
+## Ledgers with nothing in them, one for each wizard: nobody starts a match with a spell (see
+## cluster_of for where the pages they would
 ## have been dealt lie instead).
 static func start_empty(wizards: int) -> Array[Ledger]:
 	var out: Array[Ledger] = []
@@ -211,13 +277,16 @@ static func start_empty(wizards: int) -> Array[Ledger]:
 	return out
 
 
-## What the wizards of a match start with (and lie as the clusters at their spawns): `deal`, with a light for each if the first world (`first_biome`) is dark.
+## What the wizards of a match start with (and lie as the clusters at their spawns): `deal`, with a
+## light for each if the first world (`first_biome`) is dark.
 static func starting_deal(match_seed: int, wizards: int, first_biome := "") -> Array[Ledger]:
 	return deal(match_seed + 31, wizards, EACH, first_biome)
 
 
-## The pages that lie in a cluster by the spawn of a seat, in the first world of a match: the ones the seat would have been dealt (see deal).
-static func cluster_of(match_seed: int, seat: int, wizards: int, first_biome := "") -> Array[String]:
+## The pages that lie in a cluster by the spawn of a seat, in the first world of a match: the ones
+## the seat would have been dealt (see deal).
+static func cluster_of(match_seed: int, seat: int, wizards: int,
+	first_biome := "") -> Array[String]:
 	var out: Array[String] = []
 	out.assign(starting_deal(match_seed, wizards, first_biome)[seat].pages.keys())
 	return out
@@ -226,7 +295,7 @@ static func cluster_of(match_seed: int, seat: int, wizards: int, first_biome := 
 ## Every page there is.
 static func every() -> Array[String]:
 	var out: Array[String] = []
-	for spell in SpellData.SPELLS:
+	for spell in SpellData.spells:
 		out.append(spell)
 	for id in RitualInput.RITUALS:
 		out.append("chant:" + id)
@@ -240,9 +309,19 @@ static func title_of(page: String) -> String:
 	return page
 
 
-## Where each page lies: [{"page", "room": a room's id}], from the graph and a rng. The pages the wizards start with are left off the map.
-## `allotted` is the world's own pages from the match's allotment; without it every page no one was dealt lies in the world.
-static func plan(graph: WorldGraph, rng: RandomNumberGenerator, dealt: Array[Ledger], allotted: Array = [], gate_kinds := [], spare: Array[String] = [], held: Array[Ledger] = []) -> Array:
+## Where each page lies: [{"page", "room": a room's id}], from the graph and a rng. The pages the
+## wizards start with are left off the map.
+## `allotted` is the world's own pages from the match's allotment; without it every page no one was
+## dealt lies in the world.
+static func plan(
+	graph: WorldGraph,
+	rng: RandomNumberGenerator,
+	dealt: Array[Ledger],
+	allotted: Array = [],
+	gate_kinds := [],
+	spare: Array[String] = [],
+	held: Array[Ledger] = []
+) -> Array:
 	var items := _pages_to_lay(dealt, allotted, gate_kinds, spare, held)
 	var lockable: Array[String] = []
 	var open: Array[String] = []
@@ -254,23 +333,29 @@ static func plan(graph: WorldGraph, rng: RandomNumberGenerator, dealt: Array[Led
 	_shuffle(lockable, rng)
 	_shuffle(open, rng)
 	var placed := []
-	var spots: Array[Vector2] = []  # where pages already lie, in tiles, so the next one goes as far from them as it can
+	# where pages already lie, in tiles, so the next one goes as far from them as it can
+	var spots: Array[Vector2] = []
 	var rest: Array[String] = open + lockable
 	_shuffle(rest, rng)
 	var castles: Array = graph.surface["castles"]
-	var outdoors: Array[int] = []  # none lie out of doors in the castle world, which has no out of doors
+	# none lie out of doors in the castle world, which has no out of doors
+	var outdoors: Array[int] = []
 	if castles.is_empty():
-		outdoors = _surface_columns(graph, mini(ON_SURFACE, rest.size()))  # late in a match few pages are left
+		# late in a match few pages are left
+		outdoors = _surface_columns(graph, mini(ON_SURFACE, rest.size()))
 	for column in outdoors:
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})  # room 0 is the surface
 		spots.append(Vector2(column, 0))
-	if not castles.is_empty():  # the pages up in the castles are shared out among them, one to a castle before any has a second; in the castle world they all lie there
+	# the pages up in the castles are shared out among them, one to a castle before any has a second;
+	# in the castle world they all lie there
+	if not castles.is_empty():
 		for k in rest.size():
 			var castle_at: int = castles[k % castles.size()]
 			var spot: Vector2i = CASTLE_SPOTS[(k / castles.size()) % CASTLE_SPOTS.size()]
 			placed.append({"page": rest.pop_back(), "room": 0, "castle": spot, "castle_x": castle_at})
 			spots.append(Vector2(castle_at + spot.x, 0))
-	# The locked areas: only pages that open no gate lie in them, one to a room, as the reward for getting in.
+	# The locked areas: only pages that open no gate lie in them, one to a room, as the reward for
+	# getting in.
 	var inner_rooms := []
 	for lock: Dictionary in graph.locks:
 		inner_rooms.append_array(lock["rooms"])
@@ -290,13 +375,16 @@ static func plan(graph: WorldGraph, rng: RandomNumberGenerator, dealt: Array[Led
 	for room in graph.rooms:
 		if room["lock"] == -1 and not room.has("surface"):
 			free.append(room["id"])
-	if free.is_empty():  # a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest out in the open, spread along it
+	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest
+	# out in the open, spread along it
+	if free.is_empty():
 		_lay_in_the_open(graph, rest, outdoors, placed)
 		return placed
 	var open_halls := free.duplicate()
 	while not rest.is_empty():
 		if open_halls.is_empty():
-			open_halls = free.duplicate()  # more pages than halls: the second round doubles up, as far apart as can be
+			# more pages than halls: the second round doubles up, as far apart as can be
+			open_halls = free.duplicate()
 		var room := _farthest(graph, open_halls, spots)
 		open_halls.erase(room)
 		placed.append({"page": rest.pop_back(), "room": room})
@@ -304,8 +392,10 @@ static func plan(graph: WorldGraph, rng: RandomNumberGenerator, dealt: Array[Led
 	return placed
 
 
-## The pages this world lays: its own from the match's allotment (with the ones that open its gates), or, with no allotment, every page no one was dealt.
-static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Array, spare: Array[String], held: Array[Ledger]) -> Array[String]:
+## The pages this world lays: its own from the match's allotment (with the ones that open its
+## gates), or, with no allotment, every page no one was dealt.
+static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Array,
+	spare: Array[String], held: Array[Ledger]) -> Array[String]:
 	var items: Array[String] = []
 	if not allotted.is_empty():
 		var mine: Array[String] = []
@@ -318,16 +408,21 @@ static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Arr
 	return items
 
 
-## A world with no caves: some pages lie at the landmarks (a volcano's rim, a mountain's top), the rest out in the open, spread along the world.
+## A world with no caves: some pages lie at the landmarks (a volcano's rim, a mountain's top), the
+## rest out in the open, spread along the world.
 ## `rest` is what is still to be laid; `outdoors` the columns already taken.
-static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: Array[int], placed: Array) -> void:
+static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: Array[int],
+	placed: Array) -> void:
 	var landmarks: Array = graph.surface["landmarks"]
-	var in_trees: bool = not graph.surface["trees"].is_empty()  # the jungle's pages are nearly all up in its trees, spread along them
+	# the jungle's pages are nearly all up in its trees, spread along them
+	var in_trees: bool = not graph.surface["trees"].is_empty()
 	var wanted := mini(landmarks.size(), rest.size() * 3 / 4 if in_trees else rest.size() / 2)
-	var taken: Array[int] = outdoors.duplicate()  # where pages lie so far: out in the open, none lies close to another
+	# where pages lie so far: out in the open, none lies close to another
+	var taken: Array[int] = outdoors.duplicate()
 	if in_trees:
 		for k in wanted:
-			placed.append({"page": rest.pop_back(), "room": 0, "x": landmarks[k * landmarks.size() / wanted]})
+			placed.append({"page": rest.pop_back(), "room": 0,
+				"x": landmarks[k * landmarks.size() / wanted]})
 	else:
 		for landmark: int in landmarks:
 			if placed.size() - outdoors.size() >= wanted:
@@ -342,7 +437,8 @@ static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: A
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})
 
 
-## The room, of those given, whose middle is farthest from every spot already taken (the first when nothing is).
+## The room, of those given, whose middle is farthest from every spot already taken (the first when
+## nothing is).
 static func _farthest(graph: WorldGraph, candidates: Array, spots: Array[Vector2]) -> int:
 	var best: int = candidates[0]
 	var best_gap := -1.0
@@ -357,7 +453,8 @@ static func _farthest(graph: WorldGraph, candidates: Array, spots: Array[Vector2
 	return best
 
 
-## Columns of open ground close to the start, away from the castle and the pools, a stretch apart, nearest first.
+## Columns of open ground close to the start, away from the castle and the pools, a stretch apart,
+## nearest first.
 static func _surface_columns(graph: WorldGraph, count: int) -> Array[int]:
 	var out: Array[int] = []
 	var start: int = graph.surface["start"]
@@ -385,9 +482,11 @@ static func _spread_columns(graph: WorldGraph, count: int) -> Array[int]:
 		for pond: Dictionary in graph.surface["ponds"]:
 			if column >= pond["a"] - 4 and column <= pond["b"] + 4:
 				column = pond["b"] + 5
-		for castle: int in graph.surface["castles"]:  # not in the stone: on whichever side of the castle is the nearer
+		# not in the stone: on whichever side of the castle is the nearer
+		for castle: int in graph.surface["castles"]:
 			if column >= castle - 4 and column <= castle + SurfaceGen.CASTLE_WIDTH + 4:
-				column = castle - 5 if column - castle < SurfaceGen.CASTLE_WIDTH / 2 else castle + SurfaceGen.CASTLE_WIDTH + 5
+				column = (castle - 5 if column - castle < SurfaceGen.CASTLE_WIDTH / 2 else castle
+						+ SurfaceGen.CASTLE_WIDTH + 5)
 		for pit: Dictionary in graph.surface["mud"] + graph.surface["thorns"]:
 			if column >= pit["a"] - 2 and column <= pit["b"] + 2:
 				column = pit["b"] + 3
@@ -403,12 +502,14 @@ static func _far_from(column: int, taken: Array[int]) -> bool:
 	return true
 
 
-## The column, or the nearest one to it, to either side, that is far enough from the pages already lying and not in the way of a pool or a pit.
+## The column, or the nearest one to it, to either side, that is far enough from the pages already
+## lying and not in the way of a pool or a pit.
 static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> int:
 	for step in range(0, 200, 4):
 		for side in [1, -1]:
 			var moved: int = column + step * side
-			if moved > SurfaceGen.MARGIN + 6 and moved < graph.size.x - SurfaceGen.MARGIN - 6 and _far_from(moved, taken) and not in_the_way(graph, moved):
+			if (moved > SurfaceGen.MARGIN + 6 and moved < graph.size.x - SurfaceGen.MARGIN - 6
+					and _far_from(moved, taken) and not in_the_way(graph, moved)):
 				return moved
 	return column
 

@@ -1,8 +1,10 @@
 class_name FloatText
 extends Label
 
-## A short piece of text that pops up in the world, rises and fades: damage numbers, "Resisted", the name of a
-## spell that was just cast. It uses the game's chunky display font with a dark outline so it reads over anything.
+## A short piece of text that pops up in the world, rises and fades: damage numbers, "Resisted", the
+## name of a
+## spell that was just cast. It uses the game's chunky display font with a dark outline so it reads
+## over anything.
 
 const LIFE := 0.8
 
@@ -10,7 +12,8 @@ static var _font: Font
 
 
 ## Shows text centerd on a world point. size scales the text: 1 is a normal damage number.
-static func spawn(parent: Node, at: Vector2, text: String, color: Color, size := 1.0, life := LIFE) -> FloatText:
+static func spawn(parent: Node, at: Vector2, text: String, color: Color, size := 1.0,
+	life := LIFE) -> FloatText:
 	if parent == null:
 		return null
 	var label := FloatText.new()
@@ -31,13 +34,15 @@ static func spawn(parent: Node, at: Vector2, text: String, color: Color, size :=
 	var tween := label.create_tween()
 	tween.tween_property(label, "scale", Vector2.ONE * 0.62, 0.08)
 	tween.tween_property(label, "scale", Vector2.ONE * 0.5, 0.1)
-	tween.parallel().tween_property(label, "position:y", label.position.y - 26.0, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.parallel().tween_property(label, "position:y", label.position.y - 26.0,
+		life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, life * 0.5).set_delay(life * 0.5)
 	tween.tween_callback(label.queue_free)
 	return label
 
 
-## How wide a piece of text spawned at this size is drawn once it has settled (`spawn` rests it at half scale), so a picture can sit beside it.
+## How wide a piece of text spawned at this size is drawn once it has settled (`spawn` rests it at
+## half scale), so a picture can sit beside it.
 static func width_of(text: String, size := 1.0) -> float:
 	return font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(22 * size)).x * 0.5
 

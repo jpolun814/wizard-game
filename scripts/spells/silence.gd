@@ -1,7 +1,8 @@
 class_name Silence
 extends Node2D
 
-## Silence: a ring of the world where no sound is made. Whoever stands in it can cast nothing, spell or chant, until they step out or it
+## Silence: a ring of the world where no sound is made. Whoever stands in it can cast nothing, spell
+## or chant, until they step out or it
 ## fades.
 
 const RADIUS := 200.0

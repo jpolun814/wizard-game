@@ -19,7 +19,7 @@ func _ready() -> void:
 	var player: Wizard = get_tree().get_first_node_in_group("player")
 	player.facing = 1.0
 	var feet := player.global_position
-	var dummy: Mob = lab.add_mob("dummy", feet + Vector2(420.0, 0.0))
+	var dummy: Mob = ArenaSpawns.add_mob(lab, "dummy", feet + Vector2(420.0, 0.0))
 	dummy.max_hp = 5000
 	dummy.hp = 5000
 	await get_tree().create_timer(1.8).timeout

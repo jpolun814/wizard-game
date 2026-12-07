@@ -1,18 +1,33 @@
 class_name Elements
 extends Node
 
-## The laws of the world, in one place, so that a thing does what it does because of WHAT it is and never because of which spell it came from.
-## Water puts fire out, wherever the water came from (a pond, a jet, a geyser, a snowstorm, a wave, a splash of ice) and whatever the fire is (a fireball,
+## The laws of the world, in one place, so that a thing does what it does because of WHAT it is and
+## never because of which spell it came from.
+## Water puts fire out, wherever the water came from (a pond, a jet, a geyser, a snowstorm, a wave,
+## a splash of ice) and whatever the fire is (a fireball,
 ## a wall of flame, a breath, a rolling sphere, burning ground, a flare).
 ##
 ## How a thing takes part:
-##   water   joins the group "waters" and answers `wets(point) -> bool`: is there water at this point now?
-##   fire    joins the group "fires" and answers `quench()` (it goes out); a shot of fire has no `quench` and is simply ended.
-##           `flame_points() -> PackedVector2Array` says where its flames are (the node's own position when it has none).
-## The laws are worked here and only here (this node runs in every world), and what a person sees and hears of one (the steam, the hiss) is the same
-## whoever is the cause. A spell that makes water makes it a source of water: it does not go looking for fires. One that happens at a single moment
+## water joins the group "waters" and answers `wets(point) -> bool`: is there water at this point
+## now?
+## fire joins the group "fires" and answers `quench()` (it goes out); a shot of fire has no `quench`
+## and is simply ended.
+## `flame_points() -> PackedVector2Array` says where its flames are (the node's own position when it
+## has none).
+## The laws are worked here and only here (this node runs in every world), and what a person sees
+## and hears of one (the steam, the hiss) is the same
+## whoever is the cause. A spell that makes water makes it a source of water: it does not go looking
+## for fires. One that happens at a single moment
 ## (a splash of ice, an eruption) calls `splash`.
-## (The coating of a wizard's body is the same kind of law: `Coating`, `Wizard.wet_time`, `oiled_time`: the state decides, never the spell that gave it.)
+## (The coating of a wizard's body is the same kind of law: `Coating`, `Wizard.wet_time`,
+## `oiled_time`: the state decides, never the spell that gave it.)
+
+
+## Rain puts out a fire it falls on (owner, 2026-12-04): a downpour that is on (a squall with
+## `rain`, at or above RAIN_LEVEL), where nothing overhead keeps the
+## flame dry. Whatever the fire is, as for water.
+const RAIN_LEVEL := 0.35  # how strong a downpour must be to put fires out
+const SHELTER := 900.0    # how far up the rain is looked for a roof over a flame
 
 
 func _physics_process(_delta: float) -> void:
@@ -43,12 +58,6 @@ static func lightning(tree: SceneTree, from: Vector2, to: Vector2) -> void:
 				shoal.shock(from.lerp(to, float(k) / steps))
 
 
-## Rain puts out a fire it falls on (owner, 2026-12-04): a downpour that is on (a squall with `rain`, at or above RAIN_LEVEL), where nothing overhead keeps the
-## flame dry. Whatever the fire is, as for water.
-const RAIN_LEVEL := 0.35  # how strong a downpour must be to put fires out
-const SHELTER := 900.0    # how far up the rain is looked for a roof over a flame
-
-
 static func rained_on(tree: SceneTree, world: World2D, point: Vector2) -> bool:
 	for squall: Squall in tree.get_nodes_in_group("squalls"):
 		if squall.rain and squall.level() > RAIN_LEVEL:
@@ -72,7 +81,8 @@ static func wet_at(tree: SceneTree, point: Vector2) -> bool:
 	return _wet(tree.get_nodes_in_group("waters"), point)
 
 
-## Moving air (the group "winds", each answering `blows_at(point)`) thins every cloud it passes through away (smoke, snow, spores, a storm: anything that
+## Moving air (the group "winds", each answering `blows_at(point)`) thins every cloud it passes
+## through away (smoke, snow, spores, a storm: anything that
 ## answers `dissipate()`, and `extent()` (its rectangle) or `span()`) and puts a flare out.
 func _blow(tree: SceneTree) -> void:
 	var winds := tree.get_nodes_in_group("winds")
@@ -88,7 +98,8 @@ func _blow(tree: SceneTree) -> void:
 			put_out(flare, flare.global_position)
 
 
-## Whether any wind blows at any part of a cloud. A cloud says where it is with `extent()` (a rectangle in the world); one that does not is taken to lie along
+## Whether any wind blows at any part of a cloud. A cloud says where it is with `extent()` (a
+## rectangle in the world); one that does not is taken to lie along
 ## its `span()` at the height of its own node.
 static func _cloud_blown(winds: Array, cloud: Node2D) -> bool:
 	var area := Rect2(cloud.global_position, Vector2.ZERO)
@@ -117,10 +128,12 @@ static func _blown(winds: Array, point: Vector2) -> bool:
 	return false
 
 
-## True when water that soaks a body is at this point: any liquid water. (Snow puts out a fire but does not soak a body: a source says so with `soaks`.)
+## True when water that soaks a body is at this point: any liquid water. (Snow puts out a fire but
+## does not soak a body: a source says so with `soaks`.)
 static func soaked_at(tree: SceneTree, point: Vector2) -> bool:
 	for source: Node in tree.get_nodes_in_group("waters"):
-		if is_instance_valid(source) and source.wets(point) and (not source.has_method("soaks") or source.soaks()):
+		if (is_instance_valid(source) and source.wets(point)
+				and (not source.has_method("soaks") or source.soaks())):
 			return true
 	return false
 
@@ -132,7 +145,8 @@ static func _wet(sources: Array, point: Vector2) -> bool:
 	return false
 
 
-## A burst of water or cold at one moment (ice shattering, an eruption): every fire with a flame within `radius` goes out. True if any did.
+## A burst of water or cold at one moment (ice shattering, an eruption): every fire with a flame
+## within `radius` goes out. True if any did.
 static func splash(tree: SceneTree, at: Vector2, radius: float) -> bool:
 	var out := false
 	for fire: Node2D in burning(tree):
@@ -144,7 +158,8 @@ static func splash(tree: SceneTree, at: Vector2, radius: float) -> bool:
 	return out
 
 
-## Every flame in the world that can be put out: fires, and the small flames of flares (which light nothing, so they are not "fires").
+## Every flame in the world that can be put out: fires, and the small flames of flares (which light
+## nothing, so they are not "fires").
 static func burning(tree: SceneTree) -> Array[Node2D]:
 	var all: Array[Node2D] = []
 	for group in ["fires", "flares"]:
@@ -154,13 +169,15 @@ static func burning(tree: SceneTree) -> Array[Node2D]:
 	return all
 
 
-## A Barrier turns away every shot that meets it, whatever the shot is (anything in the group "shots"). The shot says how it is turned: it can `reflect(heading)`
-## (sent off in a random direction) or be `deflected()` (stopped dead). True when the body had a shield and the shot was dealt with.
+## A Barrier turns away every shot that meets it, whatever the shot is (anything in the group
+## "shots"). The shot says how it is turned: it can `reflect(heading)`
+## (sent off in a random direction) or be `deflected()` (stopped dead). True when the body had a
+## shield and the shot was dealt with.
 static func shield_turns(shot: Node, body: Node) -> bool:
-	if not (body.is_in_group("wizards") and body.has_shield()):
+	if not (body.is_in_group("wizards") and WizardStatus.has_shield((body as Wizard))):
 		return false
 	if shot.has_method("reflect"):
-		shot.reflect(Vector2.from_angle((body as Wizard).dice().randf() * TAU))
+		shot.reflect(Vector2.from_angle(WizardNet.dice((body as Wizard)).randf() * TAU))
 	elif shot.has_method("deflected"):
 		shot.deflected()
 	else:
@@ -168,7 +185,8 @@ static func shield_turns(shot: Node, body: Node) -> bool:
 	return true
 
 
-## Whether a fire can be put out at all: it knows how to go out, or it is a shot, which is simply ended.
+## Whether a fire can be put out at all: it knows how to go out, or it is a shot, which is simply
+## ended.
 static func can_go_out(fire: Node) -> bool:
 	if fire.has_method("is_flame") and not fire.is_flame():
 		return false  # a light that is no flame (the sight a chant gives) has nothing to go out
@@ -187,7 +205,7 @@ static func put_out(fire: Node2D, at: Vector2) -> void:
 	Sfx.cue("quench", "steam", at)
 	if fire.has_method("quench"):
 		fire.quench()
-	elif fire is SpellEffect:
-		fire.end()
+	elif fire.has_method("end"):
+		fire.end()  # a spell's effect ends where it is; judged by what it can do, not by its class
 	else:
 		fire.queue_free()

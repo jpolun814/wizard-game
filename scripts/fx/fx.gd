@@ -1,7 +1,8 @@
 class_name Fx
 extends RefCounted
 
-## Shared visual effects for spells and hits, built from Kenney's particle textures (art/particles). Each helper
+## Shared visual effects for spells and hits, built from Kenney's particle textures (art/particles).
+## Each helper
 ## makes a short-lived effect and cleans it up when it is done.
 
 ## Particle textures are 128 px; these turn a wanted size in pixels into a particle scale.
@@ -14,31 +15,37 @@ static var _textures := {}
 static var _pixel_drop: ImageTexture
 
 
-## A drop of water in pixel art: a few square pixels, pale with a bright speck at the top left and a darker foot, the way the rest of the game's water is
+## A drop of water in pixel art: a few square pixels, pale with a bright speck at the top left and a
+## darker foot, the way the rest of the game's water is
 ## drawn. It is the spray of the Geyser and the Water Jet.
 static func pixel_drop() -> ImageTexture:
 	if _pixel_drop == null:
 		var image := Image.create(4, 5, false, Image.FORMAT_RGBA8)
 		var pale := Color(0.78, 0.92, 1.0)
 		var deep := Color(0.5, 0.74, 0.9)
-		for cell in [Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2)]:
+		for cell in [Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1),
+			Vector2i(3, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2)]:
 			image.set_pixelv(cell, pale)
-		for cell in [Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(1, 4), Vector2i(2, 4)]:
+		for cell in [Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(1, 4),
+			Vector2i(2, 4)]:
 			image.set_pixelv(cell, deep)
 		image.set_pixel(1, 1, Color(1.0, 1.0, 1.0))
 		_pixel_drop = ImageTexture.create_from_image(image)
 	return _pixel_drop
 
 
-## A particle texture in its original soft form, for big smooth shapes (a ring that spreads across a screen) that the chunky pixel cut of `tex` makes coarse.
+## A particle texture in its original soft form, for big smooth shapes (a ring that spreads across a
+## screen) that the chunky pixel cut of `tex` makes coarse.
 static func soft(texture_name: String) -> Texture2D:
 	if not _textures.has("soft:" + texture_name):
 		_textures["soft:" + texture_name] = load("res://art/particles/%s.png" % texture_name)
 	return _textures["soft:" + texture_name]
 
 
-## Gives a light the soft round falloff it should have: the chunky pixel cut of `tex` is stepped into bands, and a light is a big thing (hundreds of pixels across), so those steps
-## showed as blocks in the dark (owner, 2026-11-23: "the glow is very pixely"). A light's texture is also smoothed when it is made larger, not left as hard squares.
+## Gives a light the soft round falloff it should have: the chunky pixel cut of `tex` is stepped
+## into bands, and a light is a big thing (hundreds of pixels across), so those steps
+## showed as blocks in the dark (owner, 2026-11-23: "the glow is very pixely"). A light's texture is
+## also smoothed when it is made larger, not left as hard squares.
 static func lamp(light: PointLight2D) -> void:
 	light.texture = soft("light_01")
 	light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -60,7 +67,8 @@ static func fade_ramp(color: Color) -> Gradient:
 ## A color that starts white-hot, turns to the color, and fades out. Fire and magic burn like this.
 static func hot_ramp(color: Color) -> Gradient:
 	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(1, 1, 0.92, 1), color, Color(color.r * 0.6, color.g * 0.6, color.b * 0.6, 0.0)])
+	g.colors = PackedColorArray([Color(1, 1, 0.92, 1), color,
+		Color(color.r * 0.6, color.g * 0.6, color.b * 0.6, 0.0)])
 	g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	return g
 
@@ -72,9 +80,11 @@ static func additive() -> CanvasItemMaterial:
 	return m
 
 
-## One burst of sparks at a point, cleaned up when it finishes. Glowing bursts add light; the others are solid
+## One burst of sparks at a point, cleaned up when it finishes. Glowing bursts add light; the others
+## are solid
 ## little stars, so they read on bright backgrounds too.
-static func burst(parent: Node, pos: Vector2, color: Color, amount := 18, speed := 140.0, lifetime := 0.5, glow := false, texture := "") -> CPUParticles2D:
+static func burst(parent: Node, pos: Vector2, color: Color, amount := 18, speed := 140.0,
+	lifetime := 0.5, glow := false, texture := "") -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -101,7 +111,8 @@ static func burst(parent: Node, pos: Vector2, color: Color, amount := 18, speed 
 
 ## Continuous sparks that leave a trail in the world. Add it to a moving node with local_coords off,
 ## so the particles stay where they were released.
-static func trail(color: Color, amount := 60, lifetime := 0.35, spread := 20.0, gravity := Vector2.ZERO, texture := "circle_05", size := 7.0) -> CPUParticles2D:
+static func trail(color: Color, amount := 60, lifetime := 0.35, spread := 20.0,
+	gravity := Vector2.ZERO, texture := "circle_05", size := 7.0) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.amount = amount
 	p.lifetime = lifetime
@@ -126,7 +137,8 @@ static func trail(color: Color, amount := 60, lifetime := 0.35, spread := 20.0, 
 
 ## A single sprite that grows, turns and fades out: an impact flash, a shockwave ring, a puff.
 ## size is its width in pixels at the start; grow is how much bigger it ends.
-static func pop(parent: Node, pos: Vector2, texture: String, color: Color, size := 40.0, life := 0.3, grow := 1.8, spin := 0.0, glow := true, smooth := false) -> Sprite2D:
+static func pop(parent: Node, pos: Vector2, texture: String, color: Color, size := 40.0,
+	life := 0.3, grow := 1.8, spin := 0.0, glow := true, smooth := false) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = soft(texture) if smooth else tex(texture)
 	s.global_position = pos
@@ -139,7 +151,8 @@ static func pop(parent: Node, pos: Vector2, texture: String, color: Color, size 
 	parent.add_child(s)
 	var tween := s.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(s, "scale", s.scale * grow, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(s, "scale", s.scale * grow,
+		life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(s, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
 	if spin != 0.0:
 		tween.tween_property(s, "rotation", s.rotation + spin * life, life)
@@ -155,7 +168,8 @@ static func impact(parent: Node, pos: Vector2, color: Color, size := 40.0) -> vo
 
 
 ## Puffs of smoke rising and spreading. Not glowing, so they darken what is behind them.
-static func smoke(parent: Node, pos: Vector2, color: Color, amount := 6, size := 26.0, rise := 40.0) -> void:
+static func smoke(parent: Node, pos: Vector2, color: Color, amount := 6, size := 26.0,
+	rise := 40.0) -> void:
 	var p := CPUParticles2D.new()
 	p.one_shot = true
 	p.explosiveness = 0.85
@@ -214,11 +228,16 @@ static func debris(parent: Node, pos: Vector2, color: Color, amount := 10, speed
 
 ## Concentric circles that read as a glowing orb. Call from a _draw().
 static func draw_orb(canvas: CanvasItem, radius: float, color: Color, core := Color.WHITE) -> void:
-	canvas.draw_texture_rect(soft("circle_05"), Rect2(-Vector2.ONE * radius * 3.0, Vector2.ONE * radius * 6.0), false, Color(color.r, color.g, color.b, 0.55))
+	canvas.draw_texture_rect(soft("circle_05"),
+		Rect2(-Vector2.ONE * radius * 3.0, Vector2.ONE * radius * 6.0), false,
+		Color(color.r, color.g, color.b, 0.55))
 	canvas.draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.85))
 	canvas.draw_circle(Vector2.ZERO, radius * 0.5, Color(core.r, core.g, core.b, 0.95))
 
 
-## Draws a glow (in the smooth texture: a halo cut to a few bands shows as rings) centered on a point from inside a _draw(). The canvas should use additive blending.
-static func draw_glow(canvas: CanvasItem, at: Vector2, radius: float, color: Color, texture := "circle_05") -> void:
-	canvas.draw_texture_rect(soft(texture), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
+## Draws a glow (in the smooth texture: a halo cut to a few bands shows as rings) centered on a
+## point from inside a _draw(). The canvas should use additive blending.
+static func draw_glow(canvas: CanvasItem, at: Vector2, radius: float, color: Color,
+	texture := "circle_05") -> void:
+	canvas.draw_texture_rect(soft(texture),
+		Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)

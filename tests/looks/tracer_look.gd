@@ -16,7 +16,7 @@ func _ready() -> void:
 	var player: Wizard = lab.player
 	player.ledger.learn_all()
 	player.facing = 1.0
-	player.play_cast_release()
+	WizardShow.play_cast_release(player)
 	await get_tree().create_timer(1.5).timeout
 	lab.spawn_spell("Silence", "positional", player.global_position + Vector2(260.0, -20.0), 0.0, {"radius": 100.0}, player)
 	for k in 6:

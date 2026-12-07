@@ -1,8 +1,10 @@
 class_name EldritchBlast
 extends Node2D
 
-## Eldritch Blast: a beam of crackling dark energy that leaves the caster along the arrow and strikes the first thing in its way at once. Ground and stone
-## stop it; it reaches only so far. It is not a shot that can be turned or dodged once loosed: the cover to take is a wall, or the distance.
+## Eldritch Blast: a beam of crackling dark energy that leaves the caster along the arrow and
+## strikes the first thing in its way at once. Ground and stone
+## stop it; it reaches only so far. It is not a shot that can be turned or dodged once loosed: the
+## cover to take is a wall, or the distance.
 
 const RANGE := 640.0
 const HARM := 16
@@ -13,13 +15,15 @@ var caster: Wizard
 var aim := 0.0
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
 
 func _ready() -> void:
-	var from: Vector2 = caster.launch_tip() if is_instance_valid(caster) else global_position  # the beam leaves the gem of the staff
+	# the beam leaves the gem of the staff
+	var from: Vector2 = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
 	var way := Vector2.from_angle(aim)
 	var stop := _first_wall(from, way)
 	var target: Node2D = null
@@ -58,7 +62,8 @@ func _body_radius(body: Node2D) -> float:
 	return 16.0 if body.is_in_group("wizards") else 14.0
 
 
-## The beam: a rope of dark energy, drawn for the game, laid from the staff to where it struck, with a glow at its start.
+## The beam: a rope of dark energy, drawn for the game, laid from the staff to where it struck, with
+## a glow at its start.
 func _show_beam(from: Vector2, tip: Vector2) -> void:
 	BoltLine.lay(get_parent(), from, tip, BoltLine.BEAMS, 0.4)
 	Fx.pop(get_parent(), from, "circle_05", COLOR, 40.0, 0.25, 1.4)

@@ -1,9 +1,12 @@
 class_name SporePuff
 extends Node2D
 
-## Spore Puff: a cone drawn like Fire Breath's, with its point where the spores leave you and its mouth the way they
-## should drift. Every spore leaves the caster's mouth at once, in one burst, and then hangs and drifts. Whoever breathes
-## them takes damage a little at a time, whoever released them. Ground and walls stop them. Wind (Tornado, Gust) and water
+## Spore Puff: a cone drawn like Fire Breath's, with its point where the spores leave you and its
+## mouth the way they
+## should drift. Every spore leaves the caster's mouth at once, in one burst, and then hangs and
+## drifts. Whoever breathes
+## them takes damage a little at a time, whoever released them. Ground and walls stop them. Wind
+## (Tornado, Gust) and water
 ## clear them.
 
 const PUFFS := 24          # the spores of one cast, all let go together
@@ -19,7 +22,8 @@ const DRAG := 1.4           # they slow quickly, then hang in the air
 const LIFE := 4.5           # how long one puff lives
 const FADE := 0.7           # how long it takes to thin away when the wind takes it
 
-var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var dice: RandomNumberGenerator
 var caster: Wizard
 var aim := 0.0
 var spread := 0.8
@@ -40,8 +44,11 @@ func _ready() -> void:
 	add_to_group("danger")
 	position = Vector2.ZERO  # the puffs live in world space
 	z_index = 3
-	if not (is_finite(aim) and is_finite(spread) and is_finite(reach)):  # (a cone drawn with no width or length, or one that arrived over the network spoiled: it pours straight ahead)
-		push_warning("Spore Puff: a cone with aim %s, spread %s, reach %s: poured straight ahead" % [aim, spread, reach])
+	# (a cone drawn with no width or length, or one that arrived over the network spoiled: it pours
+	# straight ahead)
+	if not (is_finite(aim) and is_finite(spread) and is_finite(reach)):
+		push_warning("Spore Puff: a cone with aim %s, spread %s, reach %s: poured straight ahead" % [aim,
+			spread, reach])
 		aim = 0.0 if not is_finite(aim) else aim
 		spread = MIN_SPREAD if not is_finite(spread) else spread
 		reach = MIN_REACH if not is_finite(reach) else reach
@@ -82,34 +89,54 @@ func _facing() -> float:
 
 
 func _mouth_position() -> Vector2:
-	var at: Vector2 = caster.mouth() if is_instance_valid(caster) else _mouth
+	var at: Vector2 = WizardShow.mouth(caster) if is_instance_valid(caster) else _mouth
 	if not at.is_finite():
-		push_warning("Spore Puff: the caster's mouth is at %s: the spores pour from where the last ones did" % at)
+		push_warning(
+			"Spore Puff: the caster's mouth is at %s: the spores pour from where the last ones did" % at
+		)
 		return _mouth
 	return at
 
 
-## The way the spores leave the mouth now, mirrored to face wherever the wizard faces, as Fire Breath does.
+## The way the spores leave the mouth now, mirrored to face wherever the wizard faces, as Fire
+## Breath does.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
 	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
 
 
 func _spawn_puff() -> void:
-	var velocity := _direction().rotated(dice.randf_range(-0.5, 0.5) * spread) * SPEED * (reach / 160.0) * dice.randf_range(0.7, 1.1)
-	_puffs.append({"pos": _mouth, "vel": velocity, "born": _mouth, "age": 0.0, "size": dice.randf_range(0.8, 1.25), "stopped": false})
+	var velocity := _direction().rotated(dice.randf_range(-0.5,
+		0.5) * spread) * SPEED * (reach / 160.0) * dice.randf_range(0.7, 1.1)
+	_puffs.append({"pos": _mouth, "vel": velocity, "born": _mouth, "age": 0.0,
+		"size": dice.randf_range(0.8, 1.25), "stopped": false})
 
 
-## Each puff drifts on, slowing, until it hangs in the air; a wall or the ground stops it where it hits.
+## Each puff drifts on, slowing, until it hangs in the air; a wall or the ground stops it where it
+## hits.
 func _move_puffs(delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	for puff in _puffs:
 		puff["age"] += delta
 		var step: Vector2 = puff["vel"] * delta
-		if not _reported_bad_puff and not (puff["pos"].is_finite() and puff["vel"].is_finite() and step.is_finite()):
-			# diagnostic only (no fix yet): the first puff that goes not finite is reported once, with what it was and where the cast came from
+		if (not _reported_bad_puff
+				and not (puff["pos"].is_finite() and puff["vel"].is_finite() and step.is_finite())):
+			# diagnostic only (no fix yet): the first puff that goes not finite is reported once, with what
+			# it was and where the cast came from
 			_reported_bad_puff = true
-			push_warning("Spore Puff DIAGNOSTIC: puff pos %s vel %s age %s step %s; caster %s at %s facing %s, aim %s, spread %s, reach %s, mouth %s, spores left %d" % [puff["pos"], puff["vel"], puff["age"], step, caster.name if is_instance_valid(caster) else "none", caster.global_position if is_instance_valid(caster) else Vector2.ZERO, caster.facing if is_instance_valid(caster) else 0.0, aim, spread, reach, _mouth, _puffs.size()])
+			push_warning(
+				(
+					"Spore Puff DIAGNOSTIC: puff pos %s vel %s age %s step %s; caster %s at %s "
+					+ "facing %s, aim %s, spread %s, reach %s, mouth %s, spores left %d"
+				)
+				% [
+					puff["pos"], puff["vel"], puff["age"], step,
+					caster.name if is_instance_valid(caster) else "none",
+					caster.global_position if is_instance_valid(caster) else Vector2.ZERO,
+					caster.facing if is_instance_valid(caster) else 0.0,
+					aim, spread, reach, _mouth, _puffs.size()
+				]
+			)
 		var query := PhysicsRayQueryParameters2D.create(puff["pos"], puff["pos"] + step)
 		query.collision_mask = 1
 		var hit := space.intersect_ray(query)
@@ -126,7 +153,8 @@ func _radius(puff: Dictionary) -> float:
 	return lerpf(10.0, 30.0, clampf(puff["age"] / 1.2, 0.0, 1.0)) * puff["size"]
 
 
-## Poisons everyone a puff is touching. A puff still close to where it left the mouth cannot hurt the caster, as with any shot.
+## Poisons everyone a puff is touching. A puff still close to where it left the mouth cannot hurt
+## the caster, as with any shot.
 func _poison() -> void:
 	for body in SpellTargets.all(get_tree()):
 		var middle := SpellTargets.center_of(body)
@@ -138,7 +166,7 @@ func _poison() -> void:
 					break  # whoever holds their breath is not poisoned
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
 				if body is Wizard:
-					body.apply_debuff("tangle", SLOW_SECONDS)  # choking, they can barely walk
+					body.apply_debuff("slow", SLOW_SECONDS)  # choking, they can barely walk
 				elif body is Mob:
 					body.apply_slow(SLOW_SECONDS)
 				break
@@ -181,17 +209,20 @@ func danger_at(point: Vector2) -> bool:
 	return false
 
 
-## Each puff is a soft green cloud that grows as it drifts and thins out towards the end of its life.
+## Each puff is a soft green cloud that grows as it drifts and thins out towards the end of its
+## life.
 func _draw() -> void:
 	for puff in _puffs:
 		var t: float = clampf(puff["age"] / LIFE, 0.0, 1.0)
 		var color := Color(0.45, 0.8, 0.3, 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0)))
 		var half := _radius(puff) * 1.6
-		draw_set_transform(puff["pos"], puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0), Vector2.ONE)
+		draw_set_transform(puff["pos"], puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0),
+			Vector2.ONE)
 		draw_texture_rect(_texture, Rect2(-half, -half, half * 2.0, half * 2.0), false, color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self

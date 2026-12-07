@@ -1,13 +1,16 @@
 class_name Eclipse
 extends Node2D
 
-## Eclipse: the whole world goes dark, as long as an earthquake lasts. Everyone sees only what is close to them, so no one can pick out anyone
+## Eclipse: the whole world goes dark, as long as an earthquake lasts. Everyone sees only what is
+## close to them, so no one can pick out anyone
 ## beyond a few steps. A flare lights its patch of the dark and cuts through.
 
 const LIFE := 6.0  # as long as an Earthquake
 const DEEPEN := 1.8  # seconds the dark takes to settle in full
 const SIGHT := 90.0  # how far you can see inside an eclipse
-const VEIL_LIGHTS := 16  # the most lit patches the veil cuts out of the dark at once (the nearest to the one watching, when there are more)
+# the most lit patches the veil cuts out of the dark at once (the nearest to the one watching, when
+# there are more)
+const VEIL_LIGHTS := 16
 const VEIL_SHADER := """
 shader_type canvas_item;
 uniform vec2 size;
@@ -65,7 +68,8 @@ func _make_veil() -> void:
 	_veil.visible = false
 
 
-## Fades the veil in as the dark settles and out as it lifts, and keeps the ring on the watched wizard and the holes on the lit patches.
+## Fades the veil in as the dark settles and out as it lifts, and keeps the ring on the watched
+## wizard and the holes on the lit patches.
 func _update_veil(delta: float) -> void:
 	var watched := get_tree().get_first_node_in_group("player") as Wizard
 	var inside := watched != null and not watched.dead
@@ -81,25 +85,32 @@ func _update_veil(delta: float) -> void:
 	var material := _veil.material as ShaderMaterial
 	material.set_shader_parameter("size", screen)
 	material.set_shader_parameter("center", to_screen * watched.center())
-	var sees_far := false  # Darkvision is not a light: it only widens the ring the watched wizard sees in, as far as a flare's light would have reached
+	# Darkvision is not a light: it only widens the ring the watched wizard sees in, as far as a
+	# flare's light would have reached
+	var sees_far := false
 	for flare: Flare in get_tree().get_nodes_in_group("flares"):
-		sees_far = sees_far or (flare.unseen and flare.caster == watched and not flare.is_queued_for_deletion())
+		sees_far = sees_far or (flare.unseen and flare.caster == watched
+			and not flare.is_queued_for_deletion())
 	material.set_shader_parameter("radius", (Flare.LIGHT_RADIUS if sees_far else SIGHT) * zoom)
-	material.set_shader_parameter("strength", _veil_strength * (1.0 - ScreenFlash.lifting(get_tree())))  # (a flash of lightning lifts the dark: the world is seen as it is)
+	# (a flash of lightning lifts the dark: the world is seen as it is)
+	material.set_shader_parameter("strength", _veil_strength * (1.0 - ScreenFlash.lifting(get_tree())))
 	var lights: Array[Vector4] = []
 	for flare: Flare in get_tree().get_nodes_in_group("flares"):
 		if not flare.unseen:  # (sight cuts no hole of its own: it widened the ring above)
 			lights.append(_light_hole(to_screen, flare.global_position, Flare.LIGHT_RADIUS))
 	for light in get_tree().get_nodes_in_group("lights"):
 		lights.append(_light_hole(to_screen, light.global_position, light.light_radius))
-	# Whatever glows in any other dark (a fireball, a wall of fire, lava: the world gives each a light of its own) glows in this one too.
+	# Whatever glows in any other dark (a fireball, a wall of fire, lava: the world gives each a light
+	# of its own) glows in this one too.
 	for glow in get_tree().get_nodes_in_group("fires"):
 		for child in glow.get_children():
 			if child is PointLight2D and child.visible and child.texture != null:
 				var lamp: PointLight2D = child
-				lights.append(_light_hole(to_screen, lamp.global_position, lamp.texture_scale * lamp.texture.get_width() * 0.5))
+				lights.append(_light_hole(to_screen, lamp.global_position,
+					lamp.texture_scale * lamp.texture.get_width() * 0.5))
 	var watched_spot: Vector2 = to_screen * watched.center()
-	lights.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x, a.y).distance_to(watched_spot) < Vector2(b.x, b.y).distance_to(watched_spot))
+	lights.sort_custom(func(a: Vector4, b: Vector4) -> bool: return Vector2(a.x,
+		a.y).distance_to(watched_spot) < Vector2(b.x, b.y).distance_to(watched_spot))
 	while lights.size() < VEIL_LIGHTS:
 		lights.append(Vector4(-10000.0, -10000.0, 1.0, 0.0))  # nowhere on the screen
 	material.set_shader_parameter("lights", lights.slice(0, VEIL_LIGHTS))

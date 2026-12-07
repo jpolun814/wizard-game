@@ -1,7 +1,8 @@
 class_name SpikeBed
 extends Area2D
 
-## Strips of rock spikes standing on a passage's floor, in the dark: nobody sees them until a light (a flare, a fire) falls on them,
+## Strips of rock spikes standing on a passage's floor, in the dark: nobody sees them until a light
+## (a flare, a fire) falls on them,
 ## and then they are seen for a while. Whoever touches them is cut, and a jump clears them.
 
 const DAMAGE := 30
@@ -10,14 +11,16 @@ const REMEMBER := 8.0    # seconds they stay in view after the light has gone
 const GAP := 0.8         # seconds before the same body is cut again
 const SPRITES := ["rock_spike_bed_1", "rock_spike_bed_2", "rock_spike_bed_3"]
 
-var rock: Texture2D     # the ground's own earth: the spikes are tinted to its colors, whatever world they stand in
+const SINK := 6.0
+# the ground's own earth: the spikes are tinted to its colors, whatever world they stand in
+var rock: Texture2D
 var always_seen := false  # spikes at the bottom of a pit are in plain sight, lit or not
-var strips: Array = []  # {"x": first column, "width": columns, "floors": the floor's row in each of them}
+# {"x": first column, "width": columns, "floors": the floor's row in each of them}
+var strips: Array = []
 var _tint := Color(0.62, 0.6, 0.68)
 var _seen := 0.0
 var _hurt := {}  # body -> seconds until it can be cut again
 var _sprites: Array[Sprite2D] = []
-const SINK := 6.0
 var _boxes: Array[Rect2] = []
 
 
@@ -35,7 +38,8 @@ func _ready() -> void:
 		for row in floors:
 			low = mini(low, row)
 			high = maxi(high, row)
-		var box := Rect2(strip["x"] * t, low * t - HEIGHT, strip["width"] * t, (high - low) * t + HEIGHT + 4.0)
+		var box := Rect2(strip["x"] * t, low * t - HEIGHT, strip["width"] * t,
+			(high - low) * t + HEIGHT + 4.0)
 		_boxes.append(box)
 		for k in floors.size():  # a shape for each column, so the spikes follow a slope
 			var shape := CollisionShape2D.new()
@@ -51,7 +55,8 @@ func _ready() -> void:
 			sprite.texture = load("res://art/props/%s.png" % SPRITES[rng.randi() % SPRITES.size()])
 			sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 0.8)  # it stands on the floor
 			sprite.flip_h = rng.randf() < 0.5
-			sprite.position = Vector2(x, row * t + SINK)  # its foot is under the ground's own tiles, so it grows out of the rock
+			# its foot is under the ground's own tiles, so it grows out of the rock
+			sprite.position = Vector2(x, row * t + SINK)
 			sprite.modulate = Color(_tint, 0.0)
 			sprite.z_index = -1
 			add_child(sprite)
@@ -78,7 +83,8 @@ func _physics_process(delta: float) -> void:
 			Fx.burst(get_parent(), SpellTargets.center_of(body), Color("#b04040"), 6, 90.0, 0.3)
 
 
-## What to multiply the gray spike art by so it looks cut from the ground's own rock: the earth's average color, scaled up to the art's brightness.
+## What to multiply the gray spike art by so it looks cut from the ground's own rock: the earth's
+## average color, scaled up to the art's brightness.
 static func _tint_of(earth: Texture2D) -> Color:
 	var fallback := Color(0.62, 0.6, 0.68)
 	if earth == null:

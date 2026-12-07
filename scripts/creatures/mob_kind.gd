@@ -1,8 +1,9 @@
 class_name MobKind
 extends Resource
 
-## One kind of enemy, as data: how tough, fast and hard-hitting it is, its school and weakness, its art and what it shoots. Each
-## lives in its own file in res://data/mobs/ and Mob.KINDS finds them by scanning that folder.
+## One kind of enemy, as data: how tough, fast and hard-hitting it is, its school and weakness, its
+## art and what it shoots. Each
+## lives in its own file in res://data/mobs/ and Mob.kinds finds them by scanning that folder.
 
 @export var id := ""                 ## the name the game summons it by
 @export var sort_order := 0          ## where it comes in the summon menu
@@ -18,4 +19,5 @@ extends Resource
 @export var damage := 0
 @export var speed := 1.0
 @export var effect := ""             ## the special behavior: burning, explode, smash, dummy...
-@export var shot := {}               ## what a ranged or flying one fires: interval, damage and the flags it needs
+## what a ranged or flying one fires: interval, damage and the flags it needs
+@export var shot := {}

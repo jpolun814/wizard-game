@@ -1,8 +1,11 @@
 class_name Supernova
 extends Node2D
 
-## Supernova: a small sun that appears where it was drawn and hangs there for a little while. It sets whoever is close alight (the burn is all the harm it does until it blows up) and pulls everything
-## toward it, a little, so running is hard. Then it blows up: everything near is hurt and thrown away from the middle. The caster is hurt and thrown
+## Supernova: a small sun that appears where it was drawn and hangs there for a little while. It
+## sets whoever is close alight (the burn is all the harm it does until it blows up) and pulls
+## everything
+## toward it, a little, so running is hard. Then it blows up: everything near is hurt and thrown
+## away from the middle. The caster is hurt and thrown
 ## like anyone else (spells have no sides). Walls and ceilings still stop what it pulls.
 
 const SUN: Texture2D = preload("res://art/fx/sun_big.png")
@@ -11,7 +14,8 @@ const HANG := 5.0             # seconds it hangs there before it blows
 const BLAST := 0.5            # seconds the explosion shows
 const BURN_RADIUS := 170.0    # who is close enough to be set alight while it hangs
 const BURN_GAP := 0.5         # how often it lights them afresh
-const HOLD := 1500.0          # a wizard sheds this much pull each second, so a pull under it is not felt at all
+# a wizard sheds this much pull each second, so a pull under it is not felt at all
+const HOLD := 1500.0
 const PULL := 1500.0          # the pull at the sun itself; less the farther off
 const REACH := 560.0          # how far the pull reaches
 const EXPLODE_RADIUS := 320.0
@@ -27,7 +31,8 @@ var _sun: Sprite2D
 var _glow := 0.0
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
@@ -58,7 +63,8 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	var grown := clampf(_age / RISE, 0.0, 1.0)
-	var closing := clampf((_age - (RISE + HANG - 0.7)) / 0.7, 0.0, 1.0)  # it shrinks and whitens just before it goes
+	# it shrinks and whitens just before it goes
+	var closing := clampf((_age - (RISE + HANG - 0.7)) / 0.7, 0.0, 1.0)
 	_sun.scale = Vector2.ONE * grown * (1.0 - 0.35 * closing) * (1.0 + 0.06 * sin(_age * 15.0))
 	_sun.modulate = Color(1.0, 1.0 - 0.3 * closing, 1.0 - 0.7 * closing, grown)
 	_glow = grown
@@ -75,22 +81,26 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if not _exploded:
-		Fx.draw_glow(self, Vector2.ZERO, BURN_RADIUS * 2.4, Color(1.0, 0.4, 0.1, 0.16 * _glow))  # (owner, 2026-11-22: a major glow, though not one of the lights the dark is lit by)
+		# (owner, 2026-11-22: a major glow, though not one of the lights the dark is lit by)
+		Fx.draw_glow(self, Vector2.ZERO, BURN_RADIUS * 2.4, Color(1.0, 0.4, 0.1, 0.16 * _glow))
 		Fx.draw_glow(self, Vector2.ZERO, BURN_RADIUS * 1.3, Color(1.0, 0.55, 0.2, 0.3 * _glow))
 		Fx.draw_glow(self, Vector2.ZERO, BURN_RADIUS * 0.6, Color(1.0, 0.85, 0.5, 0.45 * _glow))
 
 
-## Everything near is drawn toward the sun, less the farther off it is. A wall or the ground still stops what is pulled.
+## Everything near is drawn toward the sun, less the farther off it is. A wall or the ground still
+## stops what is pulled.
 func _pull(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):
 		var to_sun: Vector2 = global_position - SpellTargets.center_of(body)
 		var gap: float = to_sun.length()
 		if gap > REACH or gap < 8.0:
 			continue
-		var strength := HOLD + PULL * (1.0 - gap / REACH)  # more than a body sheds each second, so the closer, the faster it is carried in
+		# more than a body sheds each second, so the closer, the faster it is carried in
+		var strength := HOLD + PULL * (1.0 - gap / REACH)
 		if body is Wizard:
 			if absf(to_sun.x) > 6.0:
-				body.pull(Vector2(signf(to_sun.x) * strength, 0.0), delta)  # across, not up: a wizard held in the air would hang there
+				# across, not up: a wizard held in the air would hang there
+				body.pull(Vector2(signf(to_sun.x) * strength, 0.0), delta)
 		else:
 			body.pull(to_sun.normalized() * strength, delta)
 	for shot in get_tree().get_nodes_in_group("shots"):
@@ -100,7 +110,8 @@ func _pull(delta: float) -> void:
 			shot.pull(to_sun.normalized() * PULL * (1.0 - gap / REACH), delta)
 
 
-## Whoever is close is alight (the law of fire: not the wet, nor what fire cannot hurt), and the burn is the harm.
+## Whoever is close is alight (the law of fire: not the wet, nor what fire cannot hurt), and the
+## burn is the harm.
 func _scorch() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if SpellTargets.center_of(body).distance_to(global_position) <= BURN_RADIUS:
@@ -120,17 +131,22 @@ func _explode() -> void:
 		var away := (at - global_position).normalized() if gap > 1.0 else Vector2.UP
 		var share := 1.0 - 0.5 * gap / EXPLODE_RADIUS
 		if body.is_in_group("mobs"):
-			body.knock_back(Vector2(away.x * KNOCK * share, minf(away.y * KNOCK * share, LIFT * share)))  # thrown first: the blow may be its last
+			# thrown first: the blow may be its last
+			body.knock_back(Vector2(away.x * KNOCK * share, minf(away.y * KNOCK * share, LIFT * share)))
 		else:
-			body.push(Vector2(away.x * KNOCK * share * 0.9, minf(away.y * KNOCK * share * 0.9, LIFT * share)))
+			body.push(Vector2(away.x * KNOCK * share * 0.9,
+				minf(away.y * KNOCK * share * 0.9, LIFT * share)))
 		SpellTargets.hurt(body, EXPLODE_DAMAGE, "Fire", false, false, self)
 	for shot in tree.get_nodes_in_group("shots"):
 		var from: Vector2 = shot.global_position
 		if from.distance_to(global_position) <= EXPLODE_RADIUS and shot.has_method("reflect"):
-			shot.reflect((from - global_position).normalized() if from.distance_to(global_position) > 1.0 else Vector2.UP)
+			shot.reflect((from
+				- global_position).normalized() if from.distance_to(global_position) > 1.0 else Vector2.UP)
 	var fire: Color = SpellData.SCHOOL_COLORS["Fire"]
-	Fx.pop(get_parent(), global_position, "circle_03", fire.lightened(0.2), EXPLODE_RADIUS * 2.0, 0.5, 1.3, 0.0, true, true)
-	Fx.pop(get_parent(), global_position, "circle_05", Color(1.0, 0.9, 0.6), EXPLODE_RADIUS * 0.9, 0.25, 1.6, 0.0, true, true)
+	Fx.pop(get_parent(), global_position, "circle_03", fire.lightened(0.2), EXPLODE_RADIUS * 2.0, 0.5,
+		1.3, 0.0, true, true)
+	Fx.pop(get_parent(), global_position, "circle_05", Color(1.0, 0.9, 0.6), EXPLODE_RADIUS * 0.9,
+		0.25, 1.6, 0.0, true, true)
 	Fx.burst(get_parent(), global_position, fire, 40, 420.0, 0.7, true)
 	Sfx.cue("Supernova", "explosion", global_position)
 	GameCamera.shake_scene(tree, 0.9)

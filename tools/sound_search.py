@@ -45,17 +45,22 @@ def embed_audio(files, model, proc, torch):
     out = []
     for i in range(0, len(files), 16):
         batch = [clip(f) for f in files[i:i + 16]]
-        inputs = proc(audios=batch, sampling_rate=RATE, return_tensors="pt")
+        inputs = proc(audio=batch, sampling_rate=RATE, return_tensors="pt")
         with torch.no_grad():
-            e = model.get_audio_features(**inputs)
+            e = as_tensor(model.get_audio_features(**inputs))
         out.append(torch.nn.functional.normalize(e, dim=-1).numpy())
         print("  %d/%d" % (min(i + 16, len(files)), len(files)), file=sys.stderr)
     return np.concatenate(out)
 
 
+def as_tensor(e):
+    # newer transformers returns an output object holding the vector; older returns the vector itself
+    return e if hasattr(e, "norm") else e.pooler_output
+
+
 def embed_text(texts, model, proc, torch):
     with torch.no_grad():
-        e = model.get_text_features(**proc(text=texts, return_tensors="pt", padding=True))
+        e = as_tensor(model.get_text_features(**proc(text=texts, return_tensors="pt", padding=True)))
     return torch.nn.functional.normalize(e, dim=-1).numpy()
 
 

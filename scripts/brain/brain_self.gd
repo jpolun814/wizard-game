@@ -1,9 +1,12 @@
 class_name SelfModel
 extends RefCounted
 
-## What a spell or a chant cast for oneself is worth just now, in points of maximum stamina, worked out from what it does (`Spell.helps`, `heal`, `lasts`,
-## `absorbs`, `blows`, `covers`; a chant's `helps` in `RitualInput.RITUALS`) and from the same threats and attacks every other choice is scored by. A protection
-## is worth the harm it keeps off, a heal what it gives back before something ends it, a gift what it adds to what the wizard can do. Nothing here names a spell
+## What a spell or a chant cast for oneself is worth just now, in points of maximum stamina, worked
+## out from what it does (`Spell.helps`, `heal`, `lasts`,
+## `absorbs`, `blows`, `covers`; a chant's `helps` in `RitualInput.RITUALS`) and from the same
+## threats and attacks every other choice is scored by. A protection
+## is worth the harm it keeps off, a heal what it gives back before something ends it, a gift what
+## it adds to what the wizard can do. Nothing here names a spell
 ## or a chant.
 
 var brain: WizardBrain
@@ -15,9 +18,11 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## The harm a second coming at it: what the model expects, or what has in fact been coming of late, whichever is more.
+## The harm a second coming at it: what the model expects, or what has in fact been coming of late,
+## whichever is more.
 func incoming() -> float:
-	return maxf(brain.threat.rate_at(wizard.global_position), wizard.mending.recent_loss() / Mending.RECOVERY_WINDOW)
+	return maxf(brain.threat.rate_at(wizard.global_position),
+		wizard.mending.recent_loss() / Mending.RECOVERY_WINDOW)
 
 
 ## How often a blow lands on it (a second).
@@ -37,7 +42,7 @@ func _horizon(seconds: float) -> float:
 
 ## What casting it is worth.
 func spell_value(spell_name: String) -> float:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	if still_stands(spell):
 		return 0.0
 	var helps := spell.helps
@@ -49,13 +54,16 @@ func spell_value(spell_name: String) -> float:
 		total += _spell_heal(spell, deficit)
 	if "featherlight" == spell.effect_of("state").get("state", ""):
 		total += _soft_landing()
-	if spell.covers == "shield" and not wizard.has_shield():
-		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0, ThreatModel.SHIELDED)) * _horizon(spell.cover_lasts)
+	if spell.covers == "shield" and not WizardStatus.has_shield(wizard):
+		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
+			ThreatModel.SHIELDED)) * _horizon(spell.cover_lasts)
 		total += brain.threat.still_hit(feet, INF) if not brain.picture.shots.is_empty() else 0.0
 	if spell.covers == "screen":
 		var lasting := _horizon(spell.cover_lasts)
-		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0, ThreatModel.NEEDS_SIGHT)) * lasting
-		total -= brain.threat.my_rate * w * lasting * float(BrainPriors.data()["hit"]["all"]["aim"])  # it cannot be seen out of either
+		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
+			ThreatModel.NEEDS_SIGHT)) * lasting
+		# it cannot be seen out of either
+		total -= brain.threat.my_rate * w * lasting * float(BrainPriors.data()["hit"]["all"]["aim"])
 	if spell.covers == "lure":
 		total += incoming() * _horizon(spell.lasts) * spell.absorbs
 	elif spell.blows > 0:
@@ -63,9 +71,11 @@ func spell_value(spell_name: String) -> float:
 			var blows := minf(_hit_rate() * BrainPriors.num("fight_seconds"), float(spell.blows))
 			total += blows * brain.threat.mean_blow() * spell.absorbs
 	elif spell.absorbs > 0.0 and not ("sturdy" in spell.applies and wizard.obsidian_time > 0.0):
-		total += incoming() * _horizon(spell.lasts if spell.lasts > 0.0 else float(helps.get("slows_near", 0.0))) * spell.absorbs
+		total += incoming() * _horizon(spell.lasts if spell.lasts > 0.0 else float(helps.get("slows_near",
+			0.0))) * spell.absorbs
 	if helps.has("wall") and not brain.picture.foes.is_empty():
-		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0, ThreatModel.STRAIGHT)) * _horizon(INF)
+		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
+			ThreatModel.STRAIGHT)) * _horizon(INF)
 	return total + gifts_value(helps)
 
 
@@ -76,10 +86,12 @@ func chant_value(id: String) -> float:
 		var states: Array = []
 		for part: Dictionary in RitualInput.RITUALS[id].get("parts", []):
 			for one: Dictionary in part["does"]:
-				if one.get("state", "") == "skystep" and wizard.air_jump_time <= 0.0:
+				if one.get("state", "") == "extra_jump" and wizard.air_jump_time <= 0.0:
 					states.append(part["for"])
 		# one more jump in the air is one more way out of a blow's path
-		return incoming() * _horizon(float(states[0])) * float(BodyStates.TABLE["skystep"]["air_jump"]) * (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])) if not states.is_empty() else 0.0
+		return (incoming() * _horizon(float(states[0]))
+				* float(BodyStates.TABLE["extra_jump"]["air_jump"])
+				* (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])) if not states.is_empty() else 0.0)
 	return gifts_value(helps)
 
 
@@ -95,24 +107,36 @@ func gifts_value(helps: Dictionary) -> float:
 	if helps.has("heal_rate") and wizard.mending.kind == "":
 		var rate: float = helps["heal_rate"]
 		var wanted := minf(deficit / rate, float(helps["heal_for"]))
-		var had := _unbroken(wanted) if helps.get("still", false) or helps.get("sleeps", false) else wanted
+		var had := _unbroken(wanted) if helps.get("still", false) or helps.get("sleeps",
+			false) else wanted
 		total += rate * had
 		if helps.get("sleeps", false):  # asleep it cannot get out of the way of anything
 			total -= incoming() * had * (1.0 - aim)
 		if helps.get("still", false):
-			total -= (brain.threat.rate_at(wizard.global_position, 0.0) - brain.threat.rate_at(wizard.global_position)) * had
+			total -= (brain.threat.rate_at(wizard.global_position,
+				0.0) - brain.threat.rate_at(wizard.global_position)) * had
 	if helps.has("gives_back"):
 		total += minf(minf(wizard.mending.recent_loss(), float(helps["gives_back"])), deficit)
 	if helps.has("per_hit"):
-		total += minf(float(helps["per_hit"]) * BrainPriors.num("cast_rate") * aim * float(helps["for"]) * (1.0 if not brain.picture.foes.is_empty() else 0.0), deficit)
+		total += minf(
+			float(helps["per_hit"]) * BrainPriors.num("cast_rate") * aim * float(helps["for"])
+			* (1.0 if not brain.picture.foes.is_empty() else 0.0),
+			deficit
+		)
 	if helps.has("stake"):
 		var odds: float = helps["odds"]
-		total += odds * minf(float(helps["stake"]), deficit) - (1.0 - odds) * minf(float(helps["stake"]), wizard.max_stamina)
+		total += odds * minf(float(helps["stake"]), deficit) - (1.0 - odds) * minf(float(helps["stake"]),
+			wizard.max_stamina)
 	if helps.has("rescue") and not wizard.mending.is_armed():
 		var dies := 1.0 - exp(-incoming() * fight / maxf(wizard.max_stamina, 1.0))
 		total += dies * float(helps["rescue"]) * Wizard.MAX_STAMINA
 	if helps.has("endless") and wizard.infinite_time <= 0.0:
-		total += (brain.stamina_value.value(wizard.max_stamina) - brain.stamina_value.value(wizard.stamina)) + _more_harm(brain.threat.my_rate * w * float(helps["endless"]) * (1.0 - clampf(wizard.stamina / maxf(wizard.max_stamina, 1.0), 0.0, 1.0)))
+		total += (
+			brain.stamina_value.value(wizard.max_stamina) - brain.stamina_value.value(wizard.stamina)
+		) + _more_harm(
+			brain.threat.my_rate * w * float(helps["endless"])
+			* (1.0 - clampf(wizard.stamina / maxf(wizard.max_stamina, 1.0), 0.0, 1.0))
+		)
 	if helps.has("washes"):
 		total += _wash()
 	if helps.has("light"):
@@ -120,26 +144,35 @@ func gifts_value(helps: Dictionary) -> float:
 	if helps.has("haste") and wizard.haste_time <= 0.0:
 		var seconds := _horizon(float(helps["haste"]))
 		var pace := Wizard.SPEED * BodyStates.pace("hasted")
-		total += (brain.threat.rate_at(wizard.global_position, Wizard.SPEED) - brain.threat.rate_at(wizard.global_position, pace)) * seconds
-		total += brain.goals.rate * float(helps["haste"]) * (1.0 - 1.0 / BodyStates.pace("hasted")) if brain.goal != "" else 0.0
-	if helps.has("takes") and wizard.adrenaline_time <= 0.0:  # less of every blow gets through, for as long as it is hurried
+		total += (brain.threat.rate_at(wizard.global_position,
+			Wizard.SPEED) - brain.threat.rate_at(wizard.global_position, pace)) * seconds
+		total += (brain.goals.rate * float(helps["haste"]) * (1.0 - 1.0 / BodyStates.pace("hasted"))
+				if brain.goal != "" else 0.0)
+	# less of every blow gets through, for as long as it is hurried
+	if helps.has("takes") and wizard.adrenaline_time <= 0.0:
 		total += incoming() * _horizon(float(helps["haste"])) * (1.0 - float(helps["takes"]))
 	if helps.has("deals") and wizard.adrenaline_time <= 0.0:  # and its own land harder
-		total += _more_harm(brain.threat.my_rate * w * _horizon(float(helps["haste"])) * (float(helps["deals"]) - 1.0))
+		total += _more_harm(
+			brain.threat.my_rate * w * _horizon(float(helps["haste"])) * (float(helps["deals"]) - 1.0)
+		)
 	if helps.has("hides") and wizard.fade_time <= 0.0:
 		total += incoming() * _horizon(float(helps["hides"]))
 		if not brain.picture.foes.is_empty():
-			total += brain.threat.my_rate * w / BrainPriors.num("cast_rate") * (1.0 - aim)  # one blow they have no warning of
-	if helps.has("claws") and not wizard.shifted() and not brain.picture.foes.is_empty():
+			# one blow they have no warning of
+			total += brain.threat.my_rate * w / BrainPriors.num("cast_rate") * (1.0 - aim)
+	if helps.has("claws") and not WizardShow.shifted(wizard) and not brain.picture.foes.is_empty():
 		var near := 0.0
 		for foe: Dictionary in brain.picture.foes:
-			near = maxf(near, BrainPriors.lands("moving", float(foe["dist"]) / (Wizard.SPEED * WildShape.SPEED), 0.0))
+			near = maxf(near,
+				BrainPriors.lands("moving", float(foe["dist"]) / (Wizard.SPEED * WildShape.speed), 0.0))
 		var shape := _unbroken(fight)
-		total += float(helps["claws"]) * w * near * aim * shape / WildShape.CLAW_COOLDOWN - brain.threat.my_rate * w * shape + brain.threat.mean_blow()
+		total += (float(helps["claws"]) * w * near * aim * shape / WildShape.CLAW_COOLDOWN
+			- brain.threat.my_rate * w * shape + brain.threat.mean_blow())
 	return total
 
 
-## Harm it would add to what it does, which is never more than all the rivals it knows of have left to lose.
+## Harm it would add to what it does, which is never more than all the rivals it knows of have left
+## to lose.
 func _more_harm(points: float) -> float:
 	return minf(points, brain.picture.to_be_had())
 
@@ -166,7 +199,8 @@ func _soft_landing() -> float:
 		return 0.0
 	var drop: float = brain.ground.drop_below()
 	var down := wizard.global_position + Vector2(0.0, drop - 6.0)
-	return brain.threat.hazard_at(down) * AttackModel.reaction_median() if brain.danger.hurts_at(down) else 0.0
+	return (brain.threat.hazard_at(down) * AttackModel.reaction_median() if brain.danger.hurts_at(down)
+			else 0.0)
 
 
 ## What of what is on it water takes off, in what it would otherwise cost.
@@ -183,25 +217,31 @@ func _wash() -> float:
 	return total
 
 
-## A light in the dark is worth what the dark keeps it from doing, for as long as the light shows it the way.
+## A light in the dark is worth what the dark keeps it from doing, for as long as the light shows it
+## the way.
 func _light(helps: Dictionary) -> float:
 	if not brain.picture.dark:
 		return 0.0
 	var at_them: bool = helps.get("at_them", false)
 	if at_them and brain.picture.foes.is_empty():
 		return 0.0
-	var places: Array = brain.picture.foes.map(func(foe: Dictionary) -> Vector2: return foe["center"]) if at_them else [wizard.center()]
-	if places.all(func(where: Vector2) -> bool: return SpellTargets.lit_near(wizard.get_tree(), where, 0.0)):
+	var places: Array = (brain.picture.foes.map(func(foe: Dictionary) -> Vector2:
+			return foe["center"]) if at_them else [wizard.center()])
+	if places.all(func(where: Vector2) -> bool: return SpellTargets.lit_near(wizard.get_tree(), where,
+		0.0)):
 		return 0.0
 	var seconds := float(helps["light"])
 	var speed := wizard.velocity.length()
 	if helps.has("reach") and not at_them and speed > 0.0 and not helps.get("follows", false):
 		seconds = minf(seconds, float(helps["reach"]) * SpellTargets.LIT_SHARE / speed)
 	var blind := 1.0 - wizard.eyes.light_level()
-	return blind * (brain.goals.fight_rate() + brain.threat.hazard_at(wizard.global_position) + brain.goals.rate) * minf(seconds, BrainPriors.num("fight_seconds"))
+	return (blind
+			* (brain.goals.fight_rate() + brain.threat.hazard_at(wizard.global_position)
+			+ brain.goals.rate) * minf(seconds, BrainPriors.num("fight_seconds")))
 
 
-## Whether what its last cast of this put into the world is still doing its work, so that another would add nothing: it is looked for, not timed.
+## Whether what its last cast of this put into the world is still doing its work, so that another
+## would add nothing: it is looked for, not timed.
 func still_stands(spell: Spell) -> bool:
 	if spell.helps.has("light") and not spell.helps.get("follows", false):
 		return false
@@ -214,7 +254,8 @@ func still_stands(spell: Spell) -> bool:
 			continue
 		var at: Vector2 = (thing as Node2D).global_position
 		if spell.helps.has("wall"):
-			if brain.picture.foes.any(func(foe: Dictionary) -> bool: return (at.x - wizard.global_position.x) * (at.x - (foe["center"] as Vector2).x) < 0.0):
+			if (brain.picture.foes.any(func(foe: Dictionary) -> bool: return (at.x
+					- wizard.global_position.x) * (at.x - (foe["center"] as Vector2).x) < 0.0)):
 				return true
 		elif wizard.eyes.on_screen(at):
 			return true

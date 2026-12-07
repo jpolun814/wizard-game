@@ -1,8 +1,11 @@
 class_name OilSlick
 extends Node2D
 
-## Oil Slick: a drop and a line drawn along the ground. A pool of oil spreads where the line was: whoever crosses it slips (cannot stop or turn quickly, as on ice) and is left oiled. It does no harm, until
-## a fire touches it: then the whole slick goes up at once, in patches of burning ground, and whoever is in it burns (and an oiled wizard burns twice as long).
+## Oil Slick: a drop and a line drawn along the ground. A pool of oil spreads where the line was:
+## whoever crosses it slips (cannot stop or turn quickly, as on ice) and is left oiled. It does no
+## harm, until
+## a fire touches it: then the whole slick goes up at once, in patches of burning ground, and
+## whoever is in it burns (and an oiled wizard burns twice as long).
 ## Water washes it away (Elements).
 
 const LIFE := 60.0
@@ -18,9 +21,12 @@ const BURN_LIFE := 4.5   # how long the ground burns
 var width := 140.0
 var caster: Wizard
 var _age := 0.0
-var _left := 0.0   # where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does not hang past them)
+# where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does
+# not hang past them)
+var _left := 0.0
 var _right := 0.0
-var _surface := PackedFloat32Array()  # the ground's height under the pool, sampled across it, relative to its middle
+# the ground's height under the pool, sampled across it, relative to its middle
+var _surface := PackedFloat32Array()
 var _lit := false
 
 
@@ -36,7 +42,8 @@ func _ready() -> void:
 	Fx.burst(get_parent(), global_position, Color(0.1, 0.08, 0.12, 0.9), 8, 90.0, 0.5, false)
 
 
-## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see SpellTargets.ground_run.
+## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see
+## SpellTargets.ground_run.
 func _lay_on_ground() -> void:
 	var run := SpellTargets.ground_run(get_world_2d(), global_position, width, SAMPLES)
 	var first := SAMPLES / 2
@@ -47,7 +54,8 @@ func _lay_on_ground() -> void:
 			last = maxi(last, i)
 	_surface.resize(SAMPLES)
 	for i in SAMPLES:
-		_surface[i] = run[clampi(i, first, last)]  # what lies past either end is the end's height, so the pool's edge is level
+		# what lies past either end is the end's height, so the pool's edge is level
+		_surface[i] = run[clampi(i, first, last)]
 	_left = lerpf(-width * 0.5, width * 0.5, float(first) / (SAMPLES - 1))
 	_right = lerpf(-width * 0.5, width * 0.5, float(last) / (SAMPLES - 1))
 	if _right - _left < 24.0:  # nowhere to lie: a small patch where it was cast
@@ -58,13 +66,16 @@ func _lay_on_ground() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
-	if SpellTargets.fire_touching(get_tree(), Rect2(global_position + Vector2(_left, -DEPTH * 2.0 + _surface_at(0.0)), Vector2(_right - _left, DEPTH * 3.0))):
+	if SpellTargets.fire_touching(get_tree(),
+		Rect2(global_position + Vector2(_left, -DEPTH * 2.0 + _surface_at(0.0)),
+		Vector2(_right - _left, DEPTH * 3.0))):
 		_go_up()
 		return
 	for body in SpellTargets.all(get_tree()):
 		if not _caught(body):
 			continue
-		Substances.oil(body)  # whoever or whatever is in it (and it is slippery under foot: see OilSlick.under)
+		# whoever or whatever is in it (and it is slippery under foot: see OilSlick.under)
+		Substances.oil(body)
 	if _age >= LIFE:
 		queue_free()
 
@@ -93,7 +104,8 @@ func _go_up() -> void:
 	Sfx.cue("Oil Slick", "fire", global_position, -2.0)
 	var count := maxi(2, int(ceilf(width / PATCH)))
 	for k in count:
-		var x := lerpf(-width * 0.5 + PATCH * 0.5, width * 0.5 - PATCH * 0.5, float(k) / maxf(count - 1, 1))
+		var x := lerpf(-width * 0.5 + PATCH * 0.5, width * 0.5 - PATCH * 0.5,
+			float(k) / maxf(count - 1, 1))
 		Hazard.place(get_parent(), global_position + Vector2(x, _surface_at(x)), PATCH + 6.0, BURN_LIFE)
 	for body in SpellTargets.all(get_tree()):
 		if _caught(body):
@@ -101,16 +113,19 @@ func _go_up() -> void:
 	queue_free()
 
 
-## True when a point is on any slick of oil: over it, and at the height of the ground it lies on (not on a floor above it or below it).
+## True when a point is on any slick of oil: over it, and at the height of the ground it lies on
+## (not on a floor above it or below it).
 static func under(tree: SceneTree, point: Vector2) -> bool:
 	for slick: OilSlick in tree.get_nodes_in_group("oil_slicks"):
 		var local_x := point.x - slick.global_position.x
-		if local_x >= slick._left and local_x <= slick._right and absf(point.y - (slick.global_position.y + slick._surface_at(local_x))) < DEPTH:
+		if (local_x >= slick._left and local_x <= slick._right
+				and absf(point.y - (slick.global_position.y + slick._surface_at(local_x))) < DEPTH):
 			return true
 	return false
 
 
-## Where the slick lies, from end to end, for the laws of the world (Elements: water washes oil away, whatever the water is).
+## Where the slick lies, from end to end, for the laws of the world (Elements: water washes oil
+## away, whatever the water is).
 func lies_at() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for k in 5:
@@ -125,7 +140,8 @@ func wash_away() -> void:
 	queue_free()
 
 
-## The pool: the quicksand's art made black, drawn as a band that follows the ground, with a pale sheen along its top.
+## The pool: the quicksand's art made black, drawn as a band that follows the ground, with a pale
+## sheen along its top.
 func _draw() -> void:
 	if _surface.is_empty():
 		return
@@ -148,4 +164,6 @@ func _draw() -> void:
 		shade.append(Color(0.1, 0.09, 0.13, 0.95 * fade))
 	draw_polygon(top + bottom, shade, uvs + bottom_uvs, SAND)
 	for i in SAMPLES - 1:
-		draw_line(top[i] + Vector2(0, 1.0), top[i + 1] + Vector2(0, 1.0), Color(0.55, 0.5, 0.75, 0.55 * fade), 1.0)  # the sheen
+		# the sheen
+		draw_line(top[i] + Vector2(0, 1.0), top[i + 1] + Vector2(0, 1.0),
+			Color(0.55, 0.5, 0.75, 0.55 * fade), 1.0)

@@ -1,10 +1,14 @@
 class_name WizardRoute
 extends RefCounted
 
-## A wizard's way along a path of tiles from WorldNav: which way to walk, how fast, and when to jump, each frame. A tile in the path is a
-## place to stand; the move between two of them is a walk (to the next column, level or a tile up), a fall off an edge, or a jump (up a wall,
-## or across a gap), as Walkways describes them. A jump is made from the middle of the tile it starts from, at the speed that lands it on the middle of
-## the next. When the wizard stops making headway the route says so, and the one who owns it finds another.
+## A wizard's way along a path of tiles from WorldNav: which way to walk, how fast, and when to
+## jump, each frame. A tile in the path is a
+## place to stand; the move between two of them is a walk (to the next column, level or a tile up),
+## a fall off an edge, or a jump (up a wall,
+## or across a gap), as Walkways describes them. A jump is made from the middle of the tile it
+## starts from, at the speed that lands it on the middle of
+## the next. When the wizard stops making headway the route says so, and the one who owns it finds
+## another.
 
 const TILE := float(ArenaGen.TILE)
 const WALK := 300.0         # a wizard's walking speed
@@ -15,12 +19,21 @@ const LEAN := 10.0          # pixels past the middle of a tile that a jump aims 
 const ARRIVE_X := 18.0      # how close to the middle of a tile counts as being at it
 const RIDGE_OVER := 72.0  # and how far the ground there may be from the tile's floor
 const ARRIVE_Y := 28.0
-const CLIMB_ROWS := 8        # a move up this many rows is a vine, or a stair if it goes as far across
+# a move up this many rows is a vine, or a stair if it goes as far across
+const CLIMB_ROWS := 8
+
+## True while it stands at the landing of a swinging stair, waiting for it to come.
+var waiting_for_stair := false
+## The two landings of the stair it waits at, {"from": tile, "to": tile}, while it waits (empty when
+## it does not).
+var waiting_way := {}
+
 
 var _path: Array[Vector2i] = []
 var _next := 0
 var _stuck := 0.0
-var _gave_up_route := {}  # tile -> times the way to it has been given up (see BrainMoves.wait); forgotten once it gets there
+# tile -> times the way to it has been given up (see BrainMoves.wait); forgotten once it gets there
+var _gave_up_route := {}
 var _gave_up_stair := {}  # the same for the far landing of a swinging stair
 var _best := INF
 var _air_speed := WALK
@@ -28,15 +41,16 @@ var _jumped := false  # this move's jump has been made, and the wizard is not do
 var _short := false   # this jump has been recorded as fallen short
 var _leap_for := 0.0  # seconds since it was made
 var _hop := 0.0
-var _ride := WorldNav.NONE  # the landing it is crossing a swinging stair to: once begun, it is carried through whatever else the wizard decides
+# the landing it is crossing a swinging stair to: once begun, it is carried through whatever else
+# the wizard decides
+var _ride := WorldNav.NONE
 var _ride_from := 0           # the row it began from
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var _ride_time := 0.0
 
-## True while it stands at the landing of a swinging stair, waiting for it to come.
-var waiting_for_stair := false
-## The two landings of the stair it waits at, {"from": tile, "to": tile}, while it waits (empty when it does not).
-var waiting_way := {}
+var _body_id := 0
+var _body: CharacterBody2D  # (the same body, for the recorder to find its world by)
+var _answers := 0.0
 
 
 ## Sets out along a path (its first tile is where the wizard stands).
@@ -54,7 +68,8 @@ func clear() -> void:
 	_next = 0
 
 
-## The tile a number of moves on from the one it is going to (0 is that one), or (-1, -1) when the path is not so long.
+## The tile a number of moves on from the one it is going to (0 is that one), or (-1, -1) when the
+## path is not so long.
 func ahead(moves: int) -> Vector2i:
 	return _path[_next + moves] if _next + moves < _path.size() else WorldNav.NONE
 
@@ -71,13 +86,15 @@ func leap_to() -> Vector2i:
 	return _path[_next] if _next < _path.size() else WorldNav.NONE
 
 
-## Where the leap comes down that takes the way over this place, or WorldNav.NONE where it is gone over on foot (what lies on the ground under a leap is nothing to it).
+## Where the leap comes down that takes the way over this place, or WorldNav.NONE where it is gone
+## over on foot (what lies on the ground under a leap is nothing to it).
 func leap_over(x: float) -> Vector2i:
 	var column := floori(x / TILE)
 	for k in range(maxi(_next, 1), mini(_next + 8, _path.size())):
 		var from := _path[k - 1]
 		var to := _path[k]
-		if absi(to.x - from.x) >= 2 and to.y - from.y < absi(to.x - from.x) and column > mini(from.x, to.x) and column < maxi(from.x, to.x):
+		if absi(to.x - from.x) >= 2 and to.y - from.y < absi(to.x - from.x) and column > mini(from.x,
+			to.x) and column < maxi(from.x, to.x):
 			return to
 	return WorldNav.NONE
 
@@ -95,7 +112,8 @@ func done() -> bool:
 func status() -> String:
 	if done():
 		return "no route"
-	return "from %s to %s, %d left, stuck %.1fs" % [str(_path[_next - 1]), str(_path[_next]), _path.size() - _next, _stuck]
+	return "from %s to %s, %d left, stuck %.1fs" % [str(_path[_next - 1]), str(_path[_next]),
+		_path.size() - _next, _stuck]
 
 
 ## The tile the path ends at, or (-1, -1) with no path.
@@ -113,17 +131,14 @@ func goal() -> Vector2i:
 	return _path[_path.size() - 1] if not _path.is_empty() else WorldNav.NONE
 
 
-var _body_id := 0
-var _body: CharacterBody2D  # (the same body, for the recorder to find its world by)
-var _answers := 0.0
-
-
-## What the body should do this frame: {"dir": -1, 0 or 1, "speed", "jump": leave the ground now, "replan": it is getting nowhere}.
+## What the body should do this frame: {"dir": -1, 0 or 1, "speed", "jump": leave the ground now,
+## "replan": it is getting nowhere}.
 func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	_body_id = body.get_instance_id()  # (for the recorder)
 	_body = body
 	_answers = _answer(body)
-	var out := {"dir": 0.0, "speed": WALK, "jump": false, "replan": false, "climb": false, "let_go": false, "drop": false}
+	var out := {"dir": 0.0, "speed": WALK, "jump": false, "replan": false, "climb": false,
+		"let_go": false, "drop": false}
 	waiting_for_stair = false
 	waiting_way = {}
 	if _jumped:
@@ -131,22 +146,11 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	_hop = maxf(_hop - delta, 0.0)
 	var feet := body.global_position
 	var grounded := body.is_on_floor()
-	if _ride != WorldNav.NONE:  # across a swinging stair: walk to the far landing, whatever has been decided since
-		var along := (_ride.x + 0.5) * TILE - feet.x
-		out["dir"] = 0.0 if absf(along) < 4.0 else signf(along)
-		_ride_time += delta
-		if _reached(feet, _ride):
-			MatchRecorder.event(body, "move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": true})
-			_gave_up_stair.erase(_ride)
-		var gave_up: bool = _ride_time > BrainMoves.wait("stair", SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / WALK + _answers, int(_gave_up_stair.get(_ride, 0)))  # a swing, and the walk across
-		if gave_up:
-			_gave_up_stair[_ride] = int(_gave_up_stair.get(_ride, 0)) + 1
-			MatchRecorder.event(body, "move", {"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01), "ok": false})
-		if _reached(feet, _ride) or feet.y > float(maxi(_ride_from, _ride.y) + 4) * TILE or gave_up:  # arrived, thrown off, or it never boarded
-			_ride = WorldNav.NONE
-		_stuck = 0.0
-		return out
-	while _next < _path.size() and (grounded or not _jumped) and _reached(feet, _path[_next]):  # after a jump, it has to be down
+	# across a swinging stair: walk to the far landing, whatever has been decided since
+	if _ride != WorldNav.NONE:
+		return _ride_steer(body, feet, delta, out)
+	# after a jump, it has to be down
+	while _next < _path.size() and (grounded or not _jumped) and _reached(feet, _path[_next]):
 		if _jumped:
 			if not _short:
 				out["landed"] = [_path[_next - 1], _path[_next]]
@@ -163,11 +167,14 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	var from := _path[_next - 1]
 	var across := absi(goal_tile.x - from.x)
 	var down := goal_tile.y - from.y
-	if SwingStair.is_a_way(body.get_tree(), from, goal_tile):  # a stair that swings: wait at the landing until it has come, then walk across it
-		var at_landing := absf(feet.x - (from.x + 0.5) * TILE) < TILE * 2.5 and absf(feet.y - (from.y + 1) * TILE) < TILE * 1.5
+	# a stair that swings: wait at the landing until it has come, then walk across it
+	if SwingStair.is_a_way(body.get_tree(), from, goal_tile):
+		var at_landing := absf(feet.x - (from.x + 0.5) * TILE) < TILE * 2.5 and absf(feet.y - (from.y
+			+ 1) * TILE) < TILE * 1.5
 		if not at_landing:
 			out["replan"] = true  # it is somewhere else, and has to find its way back to the landing
-		elif SwingStair.is_joined(body.get_tree(), from, goal_tile, Vector2(goal_tile - from).length() * TILE / WALK + _answer(body)):
+		elif SwingStair.is_joined(body.get_tree(), from, goal_tile,
+			Vector2(goal_tile - from).length() * TILE / WALK + _answer(body)):
 			_ride = goal_tile
 			_ride_from = from.y
 			_ride_time = 0.0
@@ -182,25 +189,69 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	if absi(down) >= CLIMB_ROWS and across == absi(down):  # a stair: walk its slope
 		out["dir"] = signf((goal_tile.x + 0.5) * TILE - feet.x)
 		return _track(out, feet, goal_tile, delta)
-	var leaps := (across >= 2 and down < across) or down <= -2  # not a step, a slope or a fall (a drop as deep as it is wide is walked off the edge: it needs no jump)
+	return _leap_or_walk(body, feet, grounded, delta, out, from, goal_tile, across, down)
+
+
+## The walk across a swinging stair: the way along it, and what happens when it is thrown
+## off or never boarded.
+func _ride_steer(body: CharacterBody2D, feet: Vector2, delta: float, out: Dictionary) -> Dictionary:
+	var along := (_ride.x + 0.5) * TILE - feet.x
+	out["dir"] = 0.0 if absf(along) < 4.0 else signf(along)
+	_ride_time += delta
+	if _reached(feet, _ride):
+		MatchRecorder.event(body, "move",
+			{"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01),
+			"ok": true})
+		_gave_up_stair.erase(_ride)
+	# a swing, and the walk across
+	var gave_up: bool = _ride_time > BrainMoves.wait("stair",
+		SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / WALK + _answers,
+		int(_gave_up_stair.get(_ride, 0)))
+	if gave_up:
+		_gave_up_stair[_ride] = int(_gave_up_stair.get(_ride, 0)) + 1
+		MatchRecorder.event(body, "move",
+			{"id": body.get_instance_id(), "stage": "stair", "lasted": snappedf(_ride_time, 0.01),
+			"ok": false})
+	# arrived, thrown off, or it never boarded
+	if _reached(feet, _ride) or feet.y > float(maxi(_ride_from, _ride.y) + 4) * TILE or gave_up:
+		_ride = WorldNav.NONE
+	_stuck = 0.0
+	return out
+
+
+## The leap or walk to the next tile of the way, once the stairs and climbs are set aside.
+func _leap_or_walk(body: CharacterBody2D, feet: Vector2, grounded: bool, delta: float,
+		out: Dictionary, from: Vector2i, goal_tile: Vector2i, across: int, down: int) -> Dictionary:
+	# not a step, a slope or a fall (a drop as deep as it is wide is walked off the edge: it needs no
+	# jump)
+	var leaps := (across >= 2 and down < across) or down <= -2
 	var goal_x := (goal_tile.x + 0.5) * TILE
-	if _jumped and not _short and feet.y > float(maxi(from.y, goal_tile.y) + 2) * TILE:  # below both ends of it: it has not made it
+	# below both ends of it: it has not made it
+	if _jumped and not _short and feet.y > float(maxi(from.y, goal_tile.y) + 2) * TILE:
 		_short = true
 		out["fell"] = [from, goal_tile, _leap_for]
 		_note_leap(false)
 	if leaps:
-		goal_x += signf(goal_tile.x - from.x) * LEAN  # the edge of a ledge is rounded off: land a little way in
+		# the edge of a ledge is rounded off: land a little way in
+		goal_x += signf(goal_tile.x - from.x) * LEAN
 	var gap := goal_x - feet.x
 	out["dir"] = 0.0 if absf(gap) < 4.0 else signf(gap)
-	if grounded and not leaps and _stuck > _airtime() and absf(gap) < ARRIVE_X and absf(feet.y - float(goal_tile.y + 1) * TILE) < RIDGE_OVER:
-		_next += 1  # it stands over the very tile, on ground a little off the tile's floor (a ridge of the peaks runs above its tiles): it is there
+	if (grounded and not leaps and _stuck > _airtime() and absf(gap) < ARRIVE_X
+			and absf(feet.y - float(goal_tile.y + 1) * TILE) < RIDGE_OVER):
+		# it stands over the very tile, on ground a little off the tile's floor (a ridge of the peaks runs
+		# above its tiles): it is there
+		_next += 1
 		_stuck = 0.0
 		_best = INF
 		return out
-	if grounded and down >= 2 and across <= 1 and _stuck > _answer(body) and feet.y < float(goal_tile.y) * TILE - 24.0:
+	if (grounded and down >= 2 and across <= 1 and _stuck > _answer(body)
+			and feet.y < float(goal_tile.y) * TILE - 24.0):
 		out["drop"] = true  # the way down lies through the wooden platform it stands on
-	if grounded and out["dir"] == 0.0 and _stuck > _answer(body) and feet.y < float(goal_tile.y) * TILE - 24.0:
-		out["drop"] = true  # it stands straight over where it is going, on something the map has not got there (a branch of a great tree)
+	if (grounded and out["dir"] == 0.0 and _stuck > _answer(body) and feet.y < float(goal_tile.y)
+		* TILE - 24.0):
+		# it stands straight over where it is going, on something the map has not got there (a branch of a
+		# great tree)
+		out["drop"] = true
 	var held: bool = body is Wizard and (body.tangle_time > 0.0 or body.sink_time > 0.0)
 	if grounded and leaps and held:
 		_jumped = false  # a tangled body cannot jump: the leap is still to be made
@@ -232,12 +283,16 @@ func _airtime() -> float:
 
 ## Seconds whoever steers takes to answer what it sees.
 func _answer(body: CharacterBody2D) -> float:
-	return (body as Wizard).brain.reaction_time() if body is Wizard and (body as Wizard).brain != null and (body as Wizard).brain.has_method("reaction_time") else _airtime()
+	return ((body as Wizard).brain.reaction_time() if body is Wizard and (body as Wizard).brain != null
+			and (body as Wizard).brain.has_method("reaction_time") else _airtime())
 
 
-## Up a rope ladder or a jungle vine: walk to its foot, climb until the feet are near the floor above, then hop off onto it.
-func _climb(feet: Vector2, grounded: bool, from: Vector2i, goal_tile: Vector2i, out: Dictionary) -> void:
-	var ladder_x := float(from.x + (1 if goal_tile.x < from.x else 0)) * TILE  # a rope ladder hangs on the edge between two columns
+## Up a rope ladder or a jungle vine: walk to its foot, climb until the feet are near the floor
+## above, then hop off onto it.
+func _climb(feet: Vector2, grounded: bool, from: Vector2i, goal_tile: Vector2i,
+	out: Dictionary) -> void:
+	# a rope ladder hangs on the edge between two columns
+	var ladder_x := float(from.x + (1 if goal_tile.x < from.x else 0)) * TILE
 	if absi(goal_tile.x - from.x) == 2:
 		ladder_x = (from.x + 0.5) * TILE  # a vine hangs in the middle of its column
 	var floor_y := float(goal_tile.y + 1) * TILE
@@ -252,21 +307,27 @@ func _climb(feet: Vector2, grounded: bool, from: Vector2i, goal_tile: Vector2i, 
 
 ## For the record: how the leap to the tile in hand came out, and its size.
 func _note_leap(ok: bool) -> void:
-	MatchRecorder.event(_body, "move", {"id": _body_id, "from": [_path[_next - 1].x, _path[_next - 1].y], "stage": "leap", "ok": ok, "across": absi(_path[_next].x - _path[_next - 1].x), "up": _path[_next - 1].y - _path[_next].y})
+	MatchRecorder.event(_body, "move",
+		{"id": _body_id, "from": [_path[_next - 1].x, _path[_next - 1].y], "stage": "leap", "ok": ok,
+		"across": absi(_path[_next].x - _path[_next - 1].x), "up": _path[_next - 1].y - _path[_next].y})
 
 
-## Notes whether the wizard is getting closer to the tile it is going to, and says so when it is not.
+## Notes whether the wizard is getting closer to the tile it is going to, and says so when it is
+## not.
 func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -> Dictionary:
 	var gap := (goal_tile.x + 0.5) * TILE - feet.x
 	var progress := absf(gap) + absf(feet.y - (goal_tile.y + 1) * TILE) * 0.5
 	if progress < _best - 3.0:
 		if _stuck > 0.1 and _best < INF:
-			MatchRecorder.event(_body, "move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": true})  # it was held up and got on again
+			# it was held up and got on again
+			MatchRecorder.event(_body, "move",
+				{"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": true})
 		_best = progress
 		_stuck = 0.0
 	else:
 		_stuck += delta
-		var leg_of_it := Vector2(goal_tile - _path[_next - 1]).length() * TILE / WALK + _airtime()  # the move to the next tile, with the time a leap is in the air
+		# the move to the next tile, with the time a leap is in the air
+		var leg_of_it := Vector2(goal_tile - _path[_next - 1]).length() * TILE / WALK + _airtime()
 		if _stuck > BrainMoves.wait("route", leg_of_it + _answers, int(_gave_up_route.get(goal_tile, 0))):
 			_gave_up_route[goal_tile] = int(_gave_up_route.get(goal_tile, 0)) + 1
 			out["replan"] = true
@@ -274,16 +335,19 @@ func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -
 				_short = true
 				out["fell"] = [_path[_next - 1], goal_tile, _leap_for]
 				_note_leap(false)
-			MatchRecorder.event(_body, "move", {"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": false})
+			MatchRecorder.event(_body, "move",
+				{"id": _body_id, "stage": "route", "lasted": snappedf(_stuck, 0.01), "ok": false})
 			_stuck = 0.0
 	return out
 
 
 func _reached(feet: Vector2, tile: Vector2i) -> bool:
-	return absf(feet.x - (tile.x + 0.5) * TILE) < ARRIVE_X and absf(feet.y - (tile.y + 1) * TILE) < ARRIVE_Y
+	return (absf(feet.x - (tile.x + 0.5) * TILE) < ARRIVE_X
+			and absf(feet.y - (tile.y + 1) * TILE) < ARRIVE_Y)
 
 
-## How fast to go across so that a jump lands in the middle of its tile: the distance over the time in the air, which is up and down
+## How fast to go across so that a jump lands in the middle of its tile: the distance over the time
+## in the air, which is up and down
 ## again to the height of the landing (rise is in pixels, positive when the landing is higher).
 func _air_speed_for(distance: float, rise: float) -> float:
 	var apex_room := JUMP_SPEED * JUMP_SPEED - 2.0 * _gravity * rise

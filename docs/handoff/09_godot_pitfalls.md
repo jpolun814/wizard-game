@@ -10,7 +10,7 @@
 - **Do not free a node another machine still sends to.** A likeness that freed itself after its death fade, while the host's wizard
   still existed, gave "Node not found ... /Sync" on every packet. Likenesses only fade; they go with their scene.
 - **Say you are leaving a scene before you leave it.** A machine that frees its scene first gets the packets already sent to it
-  ("Ignoring sync data ... missing node"). `_leave_network_scene` runs as the screen fades.
+  ("Ignoring sync data ... missing node"). `MatchHost.leave_network_scene` runs as the screen fades.
 - **`Input.parse_input_event` does not move the pointer** that `get_global_mouse_position` reads; `Input.warp_mouse` does.
 - **Typed arrays do not survive an rpc.** An `Array[int]` argument arrives as a plain `Array`: take `Array` and `assign` it.
 
@@ -84,6 +84,14 @@
   one letter per line. Turn autowrap off for short words (the old Enter keycap bug).
 - **Growing containers.** Containers grow to fit their children. For fixed-size pages, use plain Controls with
   `clip_contents` and fixed sizes, and split content across pages.
+
+- **"Parser bug: Trying to check compatibility of unset value type" (Godot 4.7.2).** Seen after the Wizard split.
+  The error names no line, and it cascades: `wizard.tscn` fails to load and about 55 scripts fail with it. The
+  trigger was one static helper, `WizardStatus.shifted(w)`, whose body read `w.bear.on or w.golem.on`. Each
+  member was typed (`WildShape`, `GolemForm`, `var on: bool`), and the explicit type on the variables did not
+  remove it. The workaround was to move `shifted` into `WizardShow`, which reads the same members with no error.
+  This is an engine bug, not a code error: do not "fix" it by changing types. If a helper that reads `bear` or
+  `golem` from `WizardStatus` brings it back, move that helper to `WizardShow` or `WizardMotion` too.
 
 ## Python tooling on this machine (Windows)
 

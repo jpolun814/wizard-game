@@ -1,16 +1,21 @@
 class_name DancingLights
 extends Node2D
 
-## Dancing Lights: colorful lights that pop up and fade close around the caster, one place after another, for as long as the spell lasts. Each light is itself
-## what shines (a light in the dark, see `Mote`), so the dark is lit where they are and nowhere else. They are lights and nothing more: they burn nothing, and
-## water and wind do not put them out. One set each: a new cast replaces the old. They go when the caster falls.
+## Dancing Lights: colorful lights that pop up and fade close around the caster, one place after
+## another, for as long as the spell lasts. Each light is itself
+## what shines (a light in the dark, see `Mote`), so the dark is lit where they are and nowhere
+## else. They are lights and nothing more: they burn nothing, and
+## water and wind do not put them out. One set each: a new cast replaces the old. They go when the
+## caster falls.
 
 const SPAWN_EVERY := 0.2    # seconds between one light appearing and the next
 const NEAR := 24.0          # how close to the caster a light may appear, and how far
 const FAR := 90.0
-const COLORS := [Color("#ff6fae"), Color("#6fd8ff"), Color("#ffe36f"), Color("#8fff8f"), Color("#c18fff"), Color("#ff9a5a")]
+const COLORS := [Color("#ff6fae"), Color("#6fd8ff"), Color("#ffe36f"), Color("#8fff8f"),
+	Color("#c18fff"), Color("#ff9a5a")]
 
-var dice: RandomNumberGenerator  # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+# the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var dice: RandomNumberGenerator
 var caster: Wizard  # set by the arena before it enters the tree
 var _age := 0.0
 var _next := 0.0
@@ -27,7 +32,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= float(SpellData.SPELLS["Dancing Lights"].helps["light"]) or (is_instance_valid(caster) and caster.dead):
+	if (_age >= float(SpellData.spells["Dancing Lights"].helps["light"])
+			or (is_instance_valid(caster) and caster.dead)):
 		queue_free()
 		return
 	if is_instance_valid(caster):
@@ -43,11 +49,14 @@ func _appear() -> void:
 	var mote := Mote.new()
 	mote.color = COLORS[dice.randi() % COLORS.size()]
 	get_parent().add_child(mote)
-	mote.global_position = global_position + Vector2.from_angle(dice.randf() * TAU) * dice.randf_range(NEAR, FAR) * Vector2(1.0, 0.8) + Vector2(0.0, -10.0)
-	Sfx.cue("Dancing Lights", "twinkle", mote.global_position, -5.0, 0.12)  # every light that pops up twinkles, each a little differently
+	mote.global_position = (global_position + Vector2.from_angle(dice.randf() * TAU)
+		* dice.randf_range(NEAR, FAR) * Vector2(1.0, 0.8) + Vector2(0.0, -10.0))
+	# every light that pops up twinkles, each a little differently
+	Sfx.cue("Dancing Lights", "twinkle", mote.global_position, -5.0, 0.12)
 
 
-## One of the lights: it swells and fades, and the glow it gives is the light it throws (in a dark place a real light, and for the Eclipse and for sight in the dark
+## One of the lights: it swells and fades, and the glow it gives is the light it throws (in a dark
+## place a real light, and for the Eclipse and for sight in the dark
 ## a light as a Glowcap is). It drifts up a little as it goes.
 class Mote extends Node2D:
 	const LIFE := 1.6
@@ -89,6 +98,9 @@ class Mote extends Node2D:
 
 	func _draw() -> void:
 		var shine := _shine()
-		Fx.draw_glow(self, Vector2.ZERO, GLOW * (0.6 + 0.4 * shine), Color(color.r, color.g, color.b, 0.55 * shine))
-		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.3 * (0.6 + 0.4 * shine), Color(1.0, 1.0, 1.0, 0.9 * shine))
-		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.7, Color(color.r, color.g, color.b, 0.35 * shine), "flare_01")
+		Fx.draw_glow(self, Vector2.ZERO, GLOW * (0.6 + 0.4 * shine),
+			Color(color.r, color.g, color.b, 0.55 * shine))
+		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.3 * (0.6 + 0.4 * shine),
+			Color(1.0, 1.0, 1.0, 0.9 * shine))
+		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.7, Color(color.r, color.g, color.b, 0.35 * shine),
+			"flare_01")

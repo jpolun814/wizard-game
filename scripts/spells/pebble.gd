@@ -1,7 +1,8 @@
 class_name Pebble
 extends Projectile
 
-## Pebble: a small stone, slung along the drawn line. Unlike a fireball or an ice spear it falls as it flies, so it can be lobbed over a wall.
+## Pebble: a small stone, slung along the drawn line. Unlike a fireball or an ice spear it falls as
+## it flies, so it can be lobbed over a wall.
 ## It hits the first body or the ground in its way.
 
 const SPEED := 1050.0

@@ -1,13 +1,15 @@
 class_name RopeLadder
 extends Node2D
 
-## A rope or vine hanging from a place above down to the ground, climbed like a ladder (W climbs, S goes down, a sideways key or Space lets
+## A rope or vine hanging from a place above down to the ground, climbed like a ladder (W climbs, S
+## goes down, a sideways key or Space lets
 ## go). Its origin is at its foot, in the middle.
 
 const GRAB_WIDTH := 22.0
 
 var height := 352.0  # from the lower floor up to the upper one
-var texture: Texture2D  # the picture of what it is made of, tiled down its length: set by whoever hangs it
+# the picture of what it is made of, tiled down its length: set by whoever hangs it
+var texture: Texture2D
 
 var sway := false  # a jungle vine swings a little in the wind
 var _sprite: Sprite2D
@@ -29,7 +31,8 @@ func _ready() -> void:
 	add_child(sprite)
 	_sprite = sprite
 	set_process(sway)
-	_top = global_position + Vector2(0, -height - 24.0)  # the climber lets go with their feet just over the upper floor
+	# the climber lets go with their feet just over the upper floor
+	_top = global_position + Vector2(0, -height - 24.0)
 	_bottom = global_position
 
 
@@ -45,9 +48,11 @@ func _process_body(delta: float) -> void:
 	_sprite.skew = sin(_t * 0.9) * 0.025  # the picture hangs from its top, so the foot of it swings
 
 
-## True when a point (the climber's hands) is on the ladder: close enough across, and between its top and the lower floor.
+## True when a point (the climber's hands) is on the ladder: close enough across, and between its
+## top and the lower floor.
 func can_grab(point: Vector2) -> bool:
-	return absf(point.x - _top.x) <= GRAB_WIDTH and point.y >= _top.y - 4.0 and point.y <= _bottom.y + 12.0
+	return (absf(point.x - _top.x) <= GRAB_WIDTH and point.y >= _top.y - 4.0 and point.y <= _bottom.y
+		+ 12.0)
 
 
 func vine_x() -> float:

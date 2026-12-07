@@ -1,9 +1,12 @@
 class_name LavaBall
 extends Area2D
 
-## A ball of molten rock thrown by a volcano. It flies in an arc, and where it lands the ground or platform catches
-## fire and anything close by is burned. A ball that strikes someone lands on them. It is a shot like any other: a
-## Gust, Push or Tornado turns it, a Black Hole swallows it, a Barrier stops it, and a stone wall takes the
+## A ball of molten rock thrown by a volcano. It flies in an arc, and where it lands the ground or
+## platform catches
+## fire and anything close by is burned. A ball that strikes someone lands on them. It is a shot
+## like any other: a
+## Gust, Push or Tornado turns it, a Black Hole swallows it, a Barrier stops it, and a stone wall
+## takes the
 ## blow. Lava burns whoever it lands on, the caster included.
 
 const GRAVITY := 900.0
@@ -14,7 +17,9 @@ const FIRE_SECONDS := 5.0
 const LIFE := 6.0  # one thrown off the map is gone after this
 
 var velocity := Vector2.ZERO
-var burns_ground := true  # the ash storm's rain only burns where it strikes: the ground does not stay alight, so a dodged lump leaves safe ground
+# the ash storm's rain only burns where it strikes: the ground does not stay alight, so a dodged
+# lump leaves safe ground
+var burns_ground := true
 var _age := 0.0
 var _drag := 1.0  # how much of its way it covers this frame: a wind holds it back (see `hinder`)
 var _spent := false
@@ -38,7 +43,8 @@ func _ready() -> void:
 	circle.radius = 6.0
 	shape.shape = circle
 	add_child(shape)
-	collision_mask = 6  # the player and enemies; the ground is found by ray, so a fast ball never skips through it
+	# the player and enemies; the ground is found by ray, so a fast ball never skips through it
+	collision_mask = 6
 	body_entered.connect(_on_body)
 	# The pixel fireball, its head on the node and its tail streaming behind.
 	var sprite := PixelFx.sprite("fireball", 18.0)
@@ -75,7 +81,8 @@ func _on_body(body: Node2D) -> void:
 	_land(SpellTargets.ground_below(get_world_2d(), global_position), global_position)
 
 
-## The lava lands: the ground under it catches fire, and anything close to where it struck is burned.
+## The lava lands: the ground under it catches fire, and anything close to where it struck is
+## burned.
 func _land(ground: Vector2, struck := Vector2.INF) -> void:
 	if _spent:
 		return
@@ -84,7 +91,8 @@ func _land(ground: Vector2, struck := Vector2.INF) -> void:
 		struck = ground
 	if burns_ground:
 		Hazard.place(get_parent(), ground, FIRE_WIDTH, FIRE_SECONDS)
-	SpellTargets.hurt_within(get_tree(), struck + Vector2(0, -12), REACH, DAMAGE, "Fire", true, true, self)
+	SpellTargets.hurt_within(get_tree(), struck + Vector2(0, -12), REACH, DAMAGE, "Fire", true, true,
+		self)
 	PixelFx.play(get_parent(), struck, "blast_small", 20.0, 1.0, Color.WHITE, true)
 	Sfx.cue("lava_ball", "fire", struck, -6.0)
 	queue_free()
@@ -121,6 +129,7 @@ func _draw() -> void:
 	Fx.draw_glow(self, Vector2.ZERO, 16.0, Color(1.0, 0.5, 0.15, 0.4))
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 3.0, "size": 0.0, "shot": true}]

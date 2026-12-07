@@ -1,11 +1,14 @@
 class_name Crypt
 extends Node2D
 
-## A small stone tomb of the graveyard: a dark doorway between two pillars of grave fire and two gargoyles, with a page lying in front of it and a skeleton on guard (the
-## world raises the guard). It is only to be seen: its origin is on the ground at the middle of the doorway.
+## A small stone tomb of the graveyard: a dark doorway between two pillars of grave fire and two
+## gargoyles, with a page lying in front of it and a skeleton on guard (the
+## world raises the guard). It is only to be seen: its origin is on the ground at the middle of the
+## doorway.
 
 const DOOR := preload("res://art/props/door.png")
-const GARGOYLE := preload("res://art/props/gargoyle.png")      # (both drawn by tools/wizard_parts/scenery.py)
+# (both drawn by tools/wizard_parts/scenery.py)
+const GARGOYLE := preload("res://art/props/gargoyle.png")
 const PILLAR := preload("res://art/props/crypt_pillar.png")
 
 

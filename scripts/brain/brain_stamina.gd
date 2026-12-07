@@ -1,15 +1,21 @@
 class_name StaminaValue
 extends RefCounted
 
-## What stamina is worth: the textbook single-resource dynamic program of revenue management (Talluri & van Ryzin), worked by value iteration. A "stage" is one
-## chance to cast (the hands are free again once a cast has been seen to and drawn); what is on offer at a stage is drawn from the chances this wizard has itself had of late (each a set of {cost, worth}); between stages stamina
-## comes back by the game's rule. V(s) is what s stamina can be expected to bring before the fight ends, and the price of a cast is V(s) - V(s - cost).
+## What stamina is worth: the textbook single-resource dynamic program of revenue management
+## (Talluri & van Ryzin), worked by value iteration. A "stage" is one
+## chance to cast (the hands are free again once a cast has been seen to and drawn); what is on
+## offer at a stage is drawn from the chances this wizard has itself had of late (each a set of
+## {cost, worth}); between stages stamina
+## comes back by the game's rule. V(s) is what s stamina can be expected to bring before the fight
+## ends, and the price of a cast is V(s) - V(s - cost).
 ## Nothing is held back by rule: a cast is made when its worth is more than its price.
 
 const STEP := 10.0       # the grid of stamina the program is worked on (a resolution, not a weight)
 const KEPT_OFFERS := 48  # how many recent chances are remembered
 const SWEEPS := 8        # sweeps of value iteration at the most each time it is brought up to date
-const SETTLED := 0.5     # and none after one that moved no value by more than this many points (the usual stopping rule; a computing budget)
+# and none after one that moved no value by more than this many points (the usual stopping rule; a
+# computing budget)
+const SETTLED := 0.5
 
 var wizard: Object  # the body (its stamina, max_stamina and infinite_time are all that is read)
 var _offers: Array = []  # each: Array of [cost, worth]
@@ -36,11 +42,13 @@ func has_offers() -> bool:
 	return not _offers.is_empty()
 
 
-## Value iteration, warm-started from what it held. `ceiling` is all there is to be had (points): no store of stamina brings more than that.
+## Value iteration, warm-started from what it held. `ceiling` is all there is to be had (points): no
+## store of stamina brings more than that.
 func update(stage: float, ceiling := INF) -> void:
 	if _offers.is_empty():
 		return
-	var keeps := exp(-stage / BrainPriors.num("fight_seconds"))  # the chance the fight goes on to the next
+	# the chance the fight goes on to the next
+	var keeps := exp(-stage / BrainPriors.num("fight_seconds"))
 	var back_idle := Wizard.STAMINA_REGEN * stage
 	var back_spent := Wizard.STAMINA_REGEN * maxf(stage - Wizard.REGEN_DELAY, 0.0)
 	var most: float = wizard.max_stamina
@@ -64,7 +72,8 @@ func update(stage: float, ceiling := INF) -> void:
 					if cost <= s:
 						var at := clampf(minf(s - cost + back_spent, most) / STEP, 0.0, top)
 						var low := int(at)
-						var worth: float = float(pair[1]) + keeps * (_v[low] + (_v[mini(low + 1, size - 1)] - _v[low]) * (at - low))
+						var worth: float = float(pair[1]) + keeps * (_v[low] + (_v[mini(low + 1,
+							size - 1)] - _v[low]) * (at - low))
 						if worth > best:
 							best = worth
 				total += best

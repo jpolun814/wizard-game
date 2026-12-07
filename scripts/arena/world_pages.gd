@@ -1,7 +1,8 @@
 class_name WorldPages
 extends RefCounted
 
-## The pages of a world: where they lie (the map's, the clusters the wizards start by, the sky's rising ones), the book a fallen wizard leaves, and the
+## The pages of a world: where they lie (the map's, the clusters the wizards start by, the sky's
+## rising ones), the book a fallen wizard leaves, and the
 ## host's reminder of which still lie.
 
 ## How many tiles apart the pages of a cluster lie, and the farthest from the spawn they may lie.
@@ -9,18 +10,20 @@ const CLUSTER_GAP := 3
 const CLUSTER_REACH := 30
 const PAGES_TOLD_EVERY := 3.0
 
-var _told := 0.0
-
 var world: World
 
+
+var _told := 0.0
 
 func _init(owner: World) -> void:
 	world = owner
 
 
-## The spellbook of the run: only the starter spells are known, and a page for each of the others lies in a hall of the map.
+## The spellbook of the run: only the starter spells are known, and a page for each of the others
+## lies in a hall of the map.
 func lay() -> void:
-	world.ledgers = world.state.ledgers if world.carried else Pages.start_empty(World.WIZARDS)  # nobody starts with a spell: the pages they would have started with lie by their spawn
+	# nobody starts with a spell: the pages they would have started with lie by their spawn
+	world.ledgers = world.state.ledgers if world.carried else Pages.start_empty(World.WIZARDS)
 	world.state.ledgers = world.ledgers
 	world.player.ledger = world.ledgers[world.my_seat()]
 	world.spellbook.refresh()
@@ -30,11 +33,17 @@ func lay() -> void:
 	for entry in world.gates:
 		if not gate_kinds.has(entry["kind"]):
 			gate_kinds.append(entry["kind"])
-	# What lies in a world was settled when the match began: each world has pages of its own, apart from the ones the wizards were dealt.
+	# What lies in a world was settled when the match began: each world has pages of its own, apart
+	# from the ones the wizards were dealt.
 	var allotment := world.state.page_allotment(World.WIZARDS)
 	var spare: Array[String] = []
 	spare.assign(allotment["spare"])
-	var layout := Pages.plan(world.graph, rng, Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)), allotment["worlds"][world.state.stage], gate_kinds, spare, world.ledgers if world.carried else Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)))  # (the pages in the clusters count as held, for the gates' openers)
+	# (the pages in the clusters count as held, for the gates' openers)
+	var layout := Pages.plan(world.graph, rng,
+		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)),
+		allotment["worlds"][world.state.stage], gate_kinds, spare,
+		world.ledgers if world.carried else Pages.starting_deal(world.state.seed_base, World.WIZARDS,
+		world.state.biome_of(0)))
 	if world.flies():
 		_lay_sky(layout)
 		if not world.carried:
@@ -47,20 +56,26 @@ func lay() -> void:
 		var pickup := PagePickup.new()
 		pickup.name = "Page%d" % index  # the same on every machine, so the host can say which was read
 		pickup.page = entry["page"]
-		if entry.has("castle"):  # up in the castle: a column from its west end, and the floor's height in rows
+		# up in the castle: a column from its west end, and the floor's height in rows
+		if entry.has("castle"):
 			var spot: Vector2i = entry["castle"]
 			var castle_at: int = entry["castle_x"]
-			pickup.position = Vector2((castle_at + spot.x + 0.5) * World.TILE, (WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
+			pickup.position = Vector2((castle_at + spot.x + 0.5) * World.TILE,
+				(WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
 			world.add_child(pickup)
 			continue
 		if entry.has("x"):  # out on the surface, near the start
 			var column: int = entry["x"]
 			var tree := _tree_at(column)
 			if not tree.is_empty():  # on the branch of a great tree
-				pickup.position = Vector2((column + 0.5) * World.TILE, world.graph.surface["floor"][column] * float(World.TILE) + 2.0) + JungleTree.perch(tree["size"], tree["mirror"])
+				pickup.position = Vector2(
+					(column + 0.5) * World.TILE,
+					world.graph.surface["floor"][column] * float(World.TILE) + 2.0
+				) + JungleTree.perch(tree["size"], tree["mirror"])
 				world.add_child(pickup)
 				continue
-			pickup.position = world.floor_under(Vector2((column + 0.5) * World.TILE, world.graph.surface["floor"][column] * World.TILE - 40.0))
+			pickup.position = world.floor_under(Vector2((column + 0.5) * World.TILE,
+				world.graph.surface["floor"][column] * World.TILE - 40.0))
 			world.add_child(pickup)
 			continue
 		var spot := world.stand_at(world.markers[room])
@@ -73,7 +88,8 @@ func lay() -> void:
 		_lay_clusters(layout.size())
 
 
-## The sky's pages: each starts somewhere in the air and rises through the falling wizards, round and round (FallingPage).
+## The sky's pages: each starts somewhere in the air and rises through the falling wizards, round
+## and round (FallingPage).
 func _lay_sky(layout: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 7933
@@ -84,14 +100,17 @@ func _lay_sky(layout: Array) -> void:
 		pickup.page = layout[index]["page"]
 		pickup.rate = rng.randf_range(FallingPage.RATE_LEAST, FallingPage.RATE_MOST)
 		var shown_at := rng.randf_range(box.position.y + 120.0, box.end.y - 120.0)
-		pickup.home = Vector2(rng.randf_range(box.position.x + 600.0, box.end.x - 600.0), shown_at + PagePickup.FLOAT)
+		pickup.home = Vector2(rng.randf_range(box.position.x + 600.0, box.end.x - 600.0),
+			shown_at + PagePickup.FLOAT)
 		pickup.box = box
 		world.scenery.timed.append(pickup)
 		world.add_child(pickup)
 
 
-## In the first world, the pages each wizard would have started with lie together by their spawn, fanned out like cards, a short walk away on level
-## ground, so nobody needs a spell to reach them. `first` numbers the pages after the ones the map already has.
+## In the first world, the pages each wizard would have started with lie together by their spawn,
+## fanned out like cards, a short walk away on level
+## ground, so nobody needs a spell to reach them. `first` numbers the pages after the ones the map
+## already has.
 func _lay_clusters(first: int) -> void:
 	var places := world.places()
 	var index := first
@@ -112,7 +131,8 @@ func _lay_clusters(first: int) -> void:
 			world.scenery.timed.append(floating)
 			world.add_child(floating)
 			continue
-		var pickup := PagePickup.new()  # all of a wizard's first pages lie together, fanned out like cards, and one read takes them all
+		# all of a wizard's first pages lie together, fanned out like cards, and one read takes them all
+		var pickup := PagePickup.new()
 		pickup.name = "Page%d" % index  # the same on every machine, so the host can say which was read
 		index += 1
 		pickup.page = pages[0]
@@ -122,8 +142,10 @@ func _lay_clusters(first: int) -> void:
 		world.add_child(pickup)
 
 
-## Where `count` pages may lie by a spawn: on the ground a wizard can walk to without a jump, nearest first, a few tiles apart. A spawn with
-## too little room round it gets the rest set down on the last spot, a little to one side of each other.
+## Where `count` pages may lie by a spawn: on the ground a wizard can walk to without a jump,
+## nearest first, a few tiles apart. A spawn with
+## too little room round it gets the rest set down on the last spot, a little to one side of each
+## other.
 func _cluster_spots(origin: Vector2, count: int) -> Array[Vector2]:
 	var feet := world.floor_under(origin - Vector2(0.0, 8.0))
 	var column := floori(origin.x / World.TILE)
@@ -135,13 +157,20 @@ func _cluster_spots(origin: Vector2, count: int) -> Array[Vector2]:
 			var floor_at := world.floor_under(Vector2((at + 0.5) * World.TILE, last.y - 8.0))
 			if absf(floor_at.y - last.y) > World.TILE or absf(floor_at.y - feet.y) > World.TILE * 3.0:
 				break  # a step too high, or a drop, ends the walk
-			if world.in_rock(Vector2(floor_at.x, floor_at.y - 24.0)) or world.in_rock(Vector2(floor_at.x, floor_at.y - 56.0)):
+			if world.in_rock(Vector2(floor_at.x, floor_at.y - 24.0)) or world.in_rock(Vector2(floor_at.x,
+				floor_at.y - 56.0)):
 				break  # a wall, or a low ceiling
-			if absf(floor_at.y - world.graph.surface["floor"][clampi(at, 0, world.graph.surface["floor"].size() - 1)] * float(World.TILE)) < World.TILE * 2.5 and Pages.in_the_way(world.graph, at):
+			var floors: Array = world.graph.surface["floor"]
+			if (
+				absf(floor_at.y - floors[clampi(at, 0, floors.size() - 1)] * float(World.TILE))
+				< World.TILE * 2.5
+				and Pages.in_the_way(world.graph, at)
+			):
 				break  # a pool, a pit of mud or a thicket
 			last = floor_at
 			reachable.append(floor_at)
-	reachable.sort_custom(func(a: Vector2, b: Vector2) -> bool: return absf(a.x - origin.x) < absf(b.x - origin.x))
+	reachable.sort_custom(func(a: Vector2,
+		b: Vector2) -> bool: return absf(a.x - origin.x) < absf(b.x - origin.x))
 	var out: Array[Vector2] = []
 	for spot in reachable:
 		var gap_ok := true
@@ -151,7 +180,8 @@ func _cluster_spots(origin: Vector2, count: int) -> Array[Vector2]:
 			out.append(spot)
 		if out.size() == count:
 			break
-	while out.size() < count:  # no room: the rest lie on the spots there are, or on the spawn's own floor
+	# no room: the rest lie on the spots there are, or on the spawn's own floor
+	while out.size() < count:
 		var base := out[out.size() % maxi(out.size(), 1)] if not out.is_empty() else feet
 		out.append(base + Vector2((out.size() % 3 - 1) * 48.0, 0.0))
 	return out
@@ -163,14 +193,19 @@ func drop(wizard: Wizard) -> void:
 		held.append(each)
 	if held.is_empty():
 		return
-	var spot := wizard.global_position + Vector2(0.0, 40.0) if world.flies() else world.on_ridge(wizard.global_position, world.floor_under(wizard.global_position))  # on a ridge, the book lies on it; in the sky it hangs where they fell
+	# on a ridge, the book lies on it; in the sky it hangs where they fell
+	var spot := wizard.global_position + Vector2(0.0,
+		40.0) if world.flies() else MountainRidges.on_ridge(world.get_tree(), wizard.global_position,
+		world.floor_under(wizard.global_position))
 	var name := "Spoils" + String(wizard.name)
 	lay_spoils(name, held, spot)
 	Net.send(world, &"_lay_spoils", [name, held, spot])
 
 
-## The host says every few seconds which pages still lie, because a page read while a machine was still loading the world is never heard of
-## there, and would lie on its screen for ever, out of reach. A machine takes off the ground any page that is not on the list.
+## The host says every few seconds which pages still lie, because a page read while a machine was
+## still loading the world is never heard of
+## there, and would lie on its screen for ever, out of reach. A machine takes off the ground any
+## page that is not on the list.
 func tell_left(delta: float) -> void:
 	_told += delta
 	if _told < PAGES_TOLD_EVERY or not Net.online():

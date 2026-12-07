@@ -1,37 +1,54 @@
 class_name BrainExplore
 extends RefCounted
 
-## Where an AI wizard looks when it does not know where the pages are: the squares of the world it has been to, the places it picks to go and see, the portals it can reach, and the ground it will plan through. A room is no different from a world: it knows what it has seen.
+## Where an AI wizard looks when it does not know where the pages are: the squares of the world it
+## has been to, the places it picks to go and see, the portals it can reach, and the ground it will
+## plan through. A room is no different from a world: it knows what it has seen.
 
 
-var explored := {}              # the squares it need not go and look at again ((x / 16, y / 12) -> true): emptied when there is nowhere left to look
-var seen := {}                  # the squares it has had on its screen: what it knows the ground of. Never emptied, and written by its eyes alone
+# tiles: the squares it remembers having looked at (the grain of its map)
+const SQUARE := Vector2i(16, 12)
+const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+# path and walk-back searches for the spots of one frame's thinking: each is a search through the
+# map, so this bounds a frame's cost
+const CANDIDATES_A_THINK := 4
+const PICK_NO := 0
+const PICK_YES := 1
+const PICK_THINKING := 2
+# how far past the edge of what it has looked at it goes on seeking a square it can get to (a
+# computing budget)
+const RINGS := 12
+
+# the squares it need not go and look at again ((x / 16, y / 12) -> true): emptied when there is
+# nowhere left to look
+var explored := {}
+# the squares it has had on its screen: what it knows the ground of. Never emptied, and written by
+# its eyes alone
+var seen := {}
 var sight_timer := 0.0
+var brain: WizardBrain
+var wizard: Wizard
+
+
 var _job := {}  # the search for somewhere to explore, between frames (see choose_explore)
 var _pick := {}  # the spots of one ring being weighed, between frames (see _go_to_one_of)
 var _stands := {}                # square -> the place to stand nearest its middle
 var _stands_of := -1             # the version of the map of ways they were found on
-
-const SQUARE := Vector2i(16, 12)  # tiles: the squares it remembers having looked at (the grain of its map)
-const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
-const CANDIDATES_A_THINK := 4  # path and walk-back searches for the spots of one frame's thinking: each is a search through the map, so this bounds a frame's cost
-const PICK_NO := 0
-const PICK_YES := 1
-const PICK_THINKING := 2
-const RINGS := 12                 # how far past the edge of what it has looked at it goes on seeking a square it can get to (a computing budget)
-
-var brain: WizardBrain
-var wizard: Wizard
-
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
 
 
-## Goes to look at what it has not: frontier-based exploration (Yamauchi, 1997), which makes for the nearest boundary between the known and the unknown. When no
+## Goes to look at what it has not: frontier-based exploration (Yamauchi, 1997), which makes for the
+## nearest boundary between the known and the unknown. When no
 ## square on the boundary can be got to, the ring of squares past it is tried, and so on out.
 func choose_explore(start: Vector2i) -> bool:
+	# The spot it walked to is looked at now. A walk counts as arrived within ARRIVE_X of a tile's
+	# middle (WizardRoute), but the tile the wizard stands in is the floor of its feet, so a spot it
+	# stopped on at the edge would be chosen again from where it stands, forever.
+	if brain.goal == "explore" and brain.route.done() and brain.route.last() != WorldNav.NONE:
+		explored[square_at(brain.route.last())] = true
 	if _job.is_empty() or _job["start"] != start:
 		_job = {"start": start, "round": 0, "out": 0, "ring": frontier(), "taken": {}}
 	while _job["round"] < 2:
@@ -48,7 +65,8 @@ func choose_explore(start: Vector2i) -> bool:
 		var found := _go_to_one_of(ring, start)
 		PerfTimer.end(&"explore_spots")
 		if found == PICK_THINKING:
-			return true  # (still weighing the spots: it stands while it does, and goes on from here next time)
+			# (still weighing the spots: it stands while it does, and goes on from here next time)
+			return true
 		if found == PICK_YES:
 			_job = {}
 			return true
@@ -60,7 +78,8 @@ func choose_explore(start: Vector2i) -> bool:
 	return false
 
 
-## Whether there is ground it has never had on its screen, with somewhere to stand, against ground it has: a frontier. With none, frontier exploration is over.
+## Whether there is ground it has never had on its screen, with somewhere to stand, against ground
+## it has: a frontier. With none, frontier exploration is over.
 func ground_left() -> bool:
 	if wizard.nav == null:  # a room with no map of ways has no ground to look over
 		return false
@@ -98,7 +117,8 @@ func look_afresh() -> void:
 	note_sights(0.0)
 
 
-## Sets out for the nearest by the way of these squares, if it can get to any. The spots are weighed a few at a time (see CANDIDATES_A_THINK), so that no
+## Sets out for the nearest by the way of these squares, if it can get to any. The spots are weighed
+## a few at a time (see CANDIDATES_A_THINK), so that no
 ## frame holds all of them: PICK_THINKING until they have all been weighed.
 func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 	if _pick.is_empty() or _pick["start"] != start:
@@ -107,7 +127,10 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 			var tile := _stand_in(square)
 			if tile != WorldNav.NONE and tile != start and not explored.has(square_at(tile)):
 				spots.append(tile)
-		spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - start).length_squared() < Vector2(b - start).length_squared())
+		spots.sort_custom(
+			func(a: Vector2i, b: Vector2i) -> bool:
+				return Vector2(a - start).length_squared() < Vector2(b - start).length_squared()
+		)
 		_pick = {"start": start, "spots": spots, "at": 0, "path": [], "cost": INF}
 	var spots: Array[Vector2i] = _pick["spots"]
 	var searches := 0
@@ -124,7 +147,8 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 			_pick["cost"] = weighed["cost"]
 			_pick["path"] = weighed["path"]
 	var best_path: Array[Vector2i] = []
-	best_path.assign(_pick["path"])  # (the search keeps its way untyped: it is typed here, where it is taken)
+	# (the search keeps its way untyped: it is typed here, where it is taken)
+	best_path.assign(_pick["path"])
 	_pick = {}
 	if best_path.is_empty():
 		return PICK_NO
@@ -133,22 +157,28 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 	return PICK_YES
 
 
-## One spot's way from where it stands, and what it costs: {path, cost, searches}, with an empty path when it is not to be gone to. `searches`
+## One spot's way from where it stands, and what it costs: {path, cost, searches}, with an empty
+## path when it is not to be gone to. `searches`
 ## counts the path and walk-back searches it took, which are what cost a frame.
-func _weigh(tile: Vector2i, start: Vector2i, best_cost: float) -> Dictionary:
+func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	var out := {"path": [] as Array[Vector2i], "cost": INF, "searches": 0}
 	var point := Vector2((tile.x + 0.5) * WizardRoute.TILE, (tile.y + 1) * WizardRoute.TILE)
 	if brain.notice.known(&"wrecks").any(func(w: Node2D) -> bool: return Wreck.under(w, point)):
-		return out  # (a wreck is taken in at a glance: its page and its air are sought for themselves, its hold is not searched square by square)
-	if tile.y > start.y + int(brain.ground.jump_rise() / WizardRoute.TILE) and seen.has(square_at(tile)):
+		# (a wreck is taken in at a glance: its page and its air are sought for themselves, its hold is
+		# not searched square by square)
+		return out
+	if (tile.y > start.y + int(brain.ground.jump_rise() / WizardRoute.TILE)
+			and seen.has(square_at(tile))):
 		out["searches"] += 1
 		PerfTimer.begin(&"explore_walks_back")
 		var back := brain.gates.walks_back(tile, start)
 		PerfTimer.end(&"explore_walks_back")
 		if not back:
-			return out  # (nobody drops somewhere they cannot get back from to look at what they have already seen)
+			# (nobody drops somewhere they cannot get back from to look at what they have already seen)
+			return out
 	PerfTimer.begin(&"explore_path")
-	var path: Array[Vector2i] = brain.travel.known_path(start, tile)  # (over ground it has seen: a search of the whole map, then a throw-away, was a spike)
+	# (over ground it has seen: a search of the whole map, then a throw-away, was a spike)
+	var path: Array[Vector2i] = brain.travel.known_path(start, tile)
 	PerfTimer.end(&"explore_path")
 	out["searches"] += 1
 	if path.is_empty():
@@ -158,7 +188,9 @@ func _weigh(tile: Vector2i, start: Vector2i, best_cost: float) -> Dictionary:
 	PerfTimer.end(&"explore_harm")
 	if harm >= wizard.max_stamina:
 		return out  # (nothing is learned by one who dies on the way)
-	var lost := float(brain.goals.lost.get(square_at(tile), 0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)  # (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
+	# (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
+	var lost := float(brain.goals.lost.get(square_at(tile),
+		0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)
 	out["cost"] = WorldNav.length(path) + lost * Wizard.SPEED / WizardRoute.TILE
 	out["path"] = path
 	return out
@@ -180,7 +212,8 @@ func note_sights(delta: float) -> void:
 	sight_timer = 0.4
 	var at := wizard.center()
 	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
-		if wizard.eyes.rect().grow(WizardBrain.PAGE_GLOW).has_point(pickup.global_position) and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position):
+		if (wizard.eyes.rect().grow(WizardBrain.PAGE_GLOW).has_point(pickup.global_position)
+				and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position)):
 			brain.seen_pages[pickup.get_instance_id()] = true
 			brain.notice.mark(pickup)
 	brain.notice.look()
@@ -208,22 +241,27 @@ func square_at(tile: Vector2i) -> Vector2i:
 	return square_of(Vector2(tile * WizardRoute.TILE))
 
 
-## Whether a way to an unexplored square goes only over ground it has seen, and the square itself or ground next to where it stands: a person
-## exploring knows the ground they have seen, not the ground beyond, so they go to the edge of what they know and look. (The map of the ways is
+## Whether a way to an unexplored square goes only over ground it has seen, and the square itself or
+## ground next to where it stands: a person
+## exploring knows the ground they have seen, not the ground beyond, so they go to the edge of what
+## they know and look. (The map of the ways is
 ## the whole world's; this keeps the brain to the part a person would know.)
 func through_known(path: Array[Vector2i], start: Vector2i, target: Vector2i) -> bool:
 	var here := square_of(Vector2(start.x * WizardRoute.TILE, start.y * WizardRoute.TILE))
 	var there := square_of(Vector2(target.x * WizardRoute.TILE, target.y * WizardRoute.TILE))
 	for tile in path:
 		var sq := square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))
-		if seen.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1) or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1):
+		if (seen.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1)
+				or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1)):
 			continue
 		return false
 	return true
 
 
-## The squares a way may go through when it is looked for over ground it has seen: what it has seen, and the ground next to where it stands and where
-## it is bound (the same allowance `through_known` makes). A search over these squares only is the search a person would make, and far smaller.
+## The squares a way may go through when it is looked for over ground it has seen: what it has seen,
+## and the ground next to where it stands and where
+## it is bound (the same allowance `through_known` makes). A search over these squares only is the
+## search a person would make, and far smaller.
 func known_mask(start: Vector2i, target: Vector2i) -> Dictionary:
 	var only := seen.duplicate()
 	var here := square_at(start)
@@ -235,14 +273,16 @@ func known_mask(start: Vector2i, target: Vector2i) -> Dictionary:
 	return only
 
 
-## As far toward a place as the ground it has seen takes it: of the places it can walk to over ground it has seen, the one nearest the place. Empty when none
+## As far toward a place as the ground it has seen takes it: of the places it can walk to over
+## ground it has seen, the one nearest the place. Empty when none
 ## is nearer than where it stands.
 func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var only := seen.duplicate()
 	var here := square_at(from)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
-			only[here + Vector2i(dx, dy)] = true  # (the ground next to where it stands, as `through_known` has it)
+			# (the ground next to where it stands, as `through_known` has it)
+			only[here + Vector2i(dx, dy)] = true
 	var path := brain.travel.raw_path(from, to, only)
 	while not path.is_empty() and not seen.has(square_at(path[-1])):
 		path.pop_back()
@@ -251,7 +291,8 @@ func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return path
 
 
-## How much longer a portal is expected to stay open. How long one stays is known to anyone who has seen a few, but not how old one is when first seen: with any
+## How much longer a portal is expected to stay open. How long one stays is known to anyone who has
+## seen a few, but not how old one is when first seen: with any
 ## age as likely as another, one that has been known for t has (LIFETIME - t) / 2 left on average.
 func _left_open(portal: Dictionary) -> float:
 	return maxf(PortalField.LIFETIME - brain.notice.known_for(portal["id"]), 0.0) * 0.5
@@ -263,7 +304,11 @@ func nearest_portal(start: Vector2i) -> Dictionary:
 	for portal: Dictionary in brain.notice.portals():
 		if portal["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
 			continue
-		var path: Array[Vector2i] = brain.travel.find_path(start, wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"]))))
-		if not path.is_empty() and _left_open(portal) * Wizard.SPEED > WorldNav.length(path) * WizardRoute.TILE and (best.is_empty() or WorldNav.length(path) < WorldNav.length(best["path"])):  # (open long enough to be walked to)
+		var path: Array[Vector2i] = brain.travel.find_path(start,
+			wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"]))))
+		# (open long enough to be walked to)
+		if (not path.is_empty() and _left_open(portal) * Wizard.SPEED > WorldNav.length(path)
+				* WizardRoute.TILE and (best.is_empty()
+				or WorldNav.length(path) < WorldNav.length(best["path"]))):
 			best = {"portal": portal, "path": path}
 	return best

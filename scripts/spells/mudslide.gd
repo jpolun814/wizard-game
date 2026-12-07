@@ -1,7 +1,8 @@
 class_name Mudslide
 extends Node2D
 
-## Mudslide: a U drawn over the ground, the shape of a pit. The ground under it turns to churning sand. Anyone who
+## Mudslide: a U drawn over the ground, the shape of a pit. The ground under it turns to churning
+## sand. Anyone who
 ## walks into it is dragged down: slowed to a crawl and hurt a little at a time.
 ## A wider U makes a wider pit.
 
@@ -12,20 +13,26 @@ const MAX_WIDTH := 240.0
 const DRY_SECONDS := 2.5  # fire beside the pit this long bakes it dry
 const DEPTH := 18.0  # how far above the surface feet can be and still be caught
 
-var width := 100.0
-var planted_ground := PackedFloat32Array()  # for a pit the world digs (the jungle's): the ground's height at SAMPLES points across it, relative to its middle, so it need not look at the ground
-var _age := 0.0
-var _dried := 0.0
-var _tick := 0.0
-var _left := 0.0   # where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does not hang past them)
-var _right := 0.0
-var _surface := PackedFloat32Array()  # the ground's height under the pit, sampled across it, relative to the pit
 const SAND := preload("res://art/props/quicksand.png")
 const SAMPLES := 17  # ground heights taken across the pit, so the mud follows the slope
 const SINK_DEPTH := 14.0  # how deep the mud is drawn under its surface
-const DUG_SINK_DEPTH := 30.0  # and how deep in a pit the world has dug, which fades into the dark of the ground
+# and how deep in a pit the world has dug, which fades into the dark of the ground
+const DUG_SINK_DEPTH := 30.0
 
 
+var width := 100.0
+# for a pit the world digs (the jungle's): the ground's height at SAMPLES points across it, relative
+# to its middle, so it need not look at the ground
+var planted_ground := PackedFloat32Array()
+var _age := 0.0
+var _dried := 0.0
+var _tick := 0.0
+# where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does
+# not hang past them)
+var _left := 0.0
+var _right := 0.0
+# the ground's height under the pit, sampled across it, relative to the pit
+var _surface := PackedFloat32Array()
 func _ready() -> void:
 	width = clampf(width, MIN_WIDTH, MAX_WIDTH)
 	var dug := not planted_ground.is_empty()
@@ -66,12 +73,14 @@ func _ready() -> void:
 	var bubble_count := maxi(1, int((_right - _left) / 50.0))
 	for i in bubble_count:
 		var bubbles := PixelFx.sprite("bubbles", 16.0 + i * 2.5)
-		bubbles.position = Vector2(_left + (i + 0.5) * (_right - _left) / bubble_count, _surface_at(_left + (i + 0.5) * (_right - _left) / bubble_count) - 10.0)
+		bubbles.position = Vector2(_left + (i + 0.5) * (_right - _left) / bubble_count,
+			_surface_at(_left + (i + 0.5) * (_right - _left) / bubble_count) - 10.0)
 		bubbles.frame = (i * 17) % 32
 		add_child(bubbles)
 
 
-## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see SpellTargets.ground_run.
+## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see
+## SpellTargets.ground_run.
 func _lay_on_ground() -> void:
 	var run := SpellTargets.ground_run(get_world_2d(), global_position, width, SAMPLES)
 	var first := SAMPLES / 2
@@ -82,7 +91,8 @@ func _lay_on_ground() -> void:
 			last = maxi(last, i)
 	_surface.resize(SAMPLES)
 	for i in SAMPLES:
-		_surface[i] = run[clampi(i, first, last)]  # what lies past either end is the end's height, so the pool's edge is level
+		# what lies past either end is the end's height, so the pool's edge is level
+		_surface[i] = run[clampi(i, first, last)]
 	_left = lerpf(-width * 0.5, width * 0.5, float(first) / (SAMPLES - 1))
 	_right = lerpf(-width * 0.5, width * 0.5, float(last) / (SAMPLES - 1))
 	if _right - _left < 24.0:  # nowhere to lie: a small patch where it was cast
@@ -92,7 +102,9 @@ func _lay_on_ground() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if SpellTargets.fire_heat_near(get_tree(), Rect2(global_position + Vector2(_left, -DEPTH), Vector2(_right - _left, DEPTH * 2.0)), 10.0) > 0.0:
+	if SpellTargets.fire_heat_near(get_tree(),
+		Rect2(global_position + Vector2(_left, -DEPTH),
+		Vector2(_right - _left, DEPTH * 2.0)), 10.0) > 0.0:
 		_dried += delta  # fire bakes the mud hard
 		if _dried >= DRY_SECONDS:
 			Fx.smoke(get_parent(), global_position, Color(0.75, 0.62, 0.42, 0.6), 6, 26.0, 40.0)
@@ -110,7 +122,8 @@ func _physics_process(delta: float) -> void:
 			body.apply_slow(0.3)
 			body.apply_no_jump(0.3)  # the sand holds them down: slowed, and unable to jump
 		else:
-			body.apply_debuff("sink", 0.3)  # you can walk, slowly, but not jump out
+			body.apply_debuff("slow", 0.3)  # you walk slowly ...
+			body.apply_debuff("sink", 0.3)  # ... and cannot jump out
 	if _age >= LIFE:
 		queue_free()
 
@@ -125,7 +138,8 @@ func _caught(body: Node2D) -> bool:
 	return feet.y >= surface - DEPTH and feet.y <= surface + 6.0
 
 
-## The ground's height (relative to the pit) at a point across it, from the samples taken when the pit was made.
+## The ground's height (relative to the pit) at a point across it, from the samples taken when the
+## pit was made.
 func _surface_at(local_x: float) -> float:
 	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (SAMPLES - 1)
 	var i := mini(int(t), SAMPLES - 2)
@@ -134,10 +148,12 @@ func _surface_at(local_x: float) -> float:
 
 func danger_at(point: Vector2) -> bool:
 	var local_x := point.x - global_position.x
-	return local_x >= _left - 10.0 and local_x <= _right + 10.0 and absf(point.y - (global_position.y + _surface_at(local_x))) < 50.0
+	return (local_x >= _left - 10.0 and local_x <= _right + 10.0
+			and absf(point.y - (global_position.y + _surface_at(local_x))) < 50.0)
 
 
-## The ground turned to pixel-art sand. The mud is drawn as a band that follows the sampled slope of the ground,
+## The ground turned to pixel-art sand. The mud is drawn as a band that follows the sampled slope of
+## the ground,
 ## sliding slowly sideways as it churns.
 func _draw() -> void:
 	if _surface.is_empty():
@@ -172,7 +188,8 @@ func _draw() -> void:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": 0.0, "pace": BodyStates.pace("mired"), "jump": BodyStates.jumps("mired")} if danger_at(point) else {}
+	return {"harm": 0.0, "pace": BodyStates.pace("mired"),
+		"jump": BodyStates.jumps("mired")} if danger_at(point) else {}
 
 
 func peril_box() -> Rect2:

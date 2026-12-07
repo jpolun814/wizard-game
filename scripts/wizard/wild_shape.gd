@@ -1,20 +1,27 @@
 class_name WildShape
 extends RefCounted
 
-## Wild Shape: a wizard who has become a brown bear. Their own stamina is put aside, the bear has a pool of its own, and it can only run, jump and claw. When
-## the pool is gone, from time, swipes or blows, the wizard is back with what they had. Reached as `wizard.bear`.
+## Wild Shape: a wizard who has become a brown bear. Their own stamina is put aside, the bear has a
+## pool of its own, and it can only run, jump and claw. When
+## the pool is gone, from time, swipes or blows, the wizard is back with what they had. Reached as
+## `wizard.bear`.
 
-const STAMINA := 1.0   # the bear has a pool of strength of its own, and the wizard keeps theirs aside: a single blow ends the shape, and nothing else does
-static var SPEED := Motion.number("Wild Shape", "body", "pace")    # how much faster a bear runs
+# the bear has a pool of strength of its own, and the wizard keeps theirs aside: a single blow ends
+# the shape, and nothing else does
+const STAMINA := 1.0
 const CLAW_DAMAGE := 12
-const CLAW_COOLDOWN := 8.0 / 12.0  # a swipe is the whole of rearing up, striking and coming down on all fours again (bear.py's "release")
+# a swipe is the whole of rearing up, striking and coming down on all fours again (bear.py's
+# "release")
+const CLAW_COOLDOWN := 8.0 / 12.0
 const CLAW_REACH := 80.0   # from the middle of the body, to the front
 const HEIGHT := 60.0       # how far above or below its middle a swipe still reaches
 const CLAW_DELAY := 4.0 / 12.0     # the paw lands this long after the bear starts to rear up
 
-var on := false  # the wizard has taken the shape of a bear
+static var speed := Motion.number("Wild Shape", "body", "pace")    # how much faster a bear runs
+var on: bool = false  # the wizard has taken the shape of a bear
 var wizard: Wizard
-var _kept_stamina := 0.0  # what stamina and most stamina the wizard had before, which they have again when the shape is gone
+# what stamina and most stamina the wizard had before, which they have again when the shape is gone
+var _kept_stamina := 0.0
 var _kept_max := 0.0
 var _claw_cool := 0.0
 var _claw_in := -1.0  # time until a swipe that has begun lands
@@ -38,7 +45,7 @@ func begin() -> void:
 	wizard.pen.drop()
 	_claw_cool = 0.0
 	_claw_in = -1.0
-	wizard.dress()
+	WizardShow.dress(wizard)
 	Fx.burst(wizard.get_parent(), wizard.center(), Color(0.55, 0.5, 0.7), 18, 160.0, 0.5, true)
 	Sfx.cue("Wild Shape", "summon", wizard.center())
 
@@ -51,7 +58,7 @@ func end() -> void:
 	wizard.max_stamina = _kept_max
 	wizard.stamina = minf(_kept_stamina, wizard.max_stamina)
 	_claw_in = -1.0
-	wizard.dress()
+	WizardShow.dress(wizard)
 	Fx.burst(wizard.get_parent(), wizard.center(), Color(0.55, 0.5, 0.7), 18, 160.0, 0.5, true)
 
 
@@ -59,7 +66,7 @@ func end() -> void:
 func follow(shown: bool) -> void:
 	if on != shown:
 		on = shown
-		wizard.dress()
+		WizardShow.dress(wizard)
 
 
 ## Off the bottom of the map: nothing turns back from this.
@@ -73,7 +80,8 @@ func mend(amount: int) -> void:
 	_kept_stamina = minf(_kept_stamina + amount, _kept_max)
 
 
-## What a werebear's frame does: a click of the left button swipes, a swipe lands a moment after it begins.
+## What a werebear's frame does: a click of the left button swipes, a swipe lands a moment after it
+## begins.
 func tick(delta: float) -> void:
 	_claw_cool -= delta
 	if _claw_in >= 0.0:
@@ -86,7 +94,8 @@ func tick(delta: float) -> void:
 	_was_left = left
 
 
-## True while it is up on its hind legs for a swipe: it cannot walk, turn or jump until it is down on all fours.
+## True while it is up on its hind legs for a swipe: it cannot walk, turn or jump until it is down
+## on all fours.
 func reared() -> bool:
 	return on and _claw_cool > 0.0
 
@@ -97,7 +106,7 @@ func claw() -> void:
 		return
 	_claw_cool = CLAW_COOLDOWN
 	_claw_in = CLAW_DELAY
-	wizard.rear_up(CLAW_COOLDOWN)
+	WizardShow.rear_up(wizard, CLAW_COOLDOWN)
 
 
 ## The claws reach whoever is in front of the wizard, close enough, and in the open.

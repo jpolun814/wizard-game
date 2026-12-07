@@ -1,21 +1,33 @@
 class_name GestureTemplates
 
 ## Reference shapes the recognizer matches against, plus the simpler shapes the spellbook draws.
-## The AI wizards draw their spells from the same preview shapes, so every shape here must be one the caster
+## The AI wizards draw their spells from the same preview shapes, so every shape here must be one
+## the caster
 ## recognises (tests/checks/test_gestures.gd checks that).
 
-## Recognizer template name -> gesture name. Several templates can share a gesture. A circle counts the same
+## Recognizer template name -> gesture name. Several templates can share a gesture. A circle counts
+## the same
 ## whichever way round it is drawn.
-const ALIASES := {"shield_0": "shield", "shield_0r": "shield", "shield_1": "shield", "shield_1r": "shield", "shield_2": "shield", "shield_2r": "shield", "shield_3": "shield", "shield_3r": "shield", "shield_4": "shield", "shield_4r": "shield", "line": "flick", "zig_tall": "zigzag",
+const ALIASES := {"shield_0": "shield", "shield_0r": "shield", "shield_1": "shield",
+	"shield_1r": "shield", "shield_2": "shield", "shield_2r": "shield", "shield_3": "shield",
+	"shield_3r": "shield", "shield_4": "shield", "shield_4r": "shield", "line": "flick",
+	"zig_tall": "zigzag",
 	"circle_cw": "circle", "circle_ccw": "circle", "flame_cw": "flare", "flame_ccw": "flare",
-	"eight_top_cw": "eight", "eight_top_ccw": "eight", "eight_mid_cw": "eight", "eight_mid_ccw": "eight",
+	"eight_top_cw": "eight", "eight_top_ccw": "eight", "eight_mid_cw": "eight",
+		"eight_mid_ccw": "eight",
 	"vine_cw": "vine", "vine_ccw": "vine", "vine_cw_r": "vine", "vine_ccw_r": "vine",
-	"star_0": "pentagram", "star_1": "pentagram", "star_2": "pentagram", "star_3": "pentagram", "star_4": "pentagram",
-	"star_0r": "pentagram", "star_1r": "pentagram", "star_2r": "pentagram", "star_3r": "pentagram", "star_4r": "pentagram",
+	"star_0": "pentagram", "star_1": "pentagram", "star_2": "pentagram", "star_3": "pentagram",
+		"star_4": "pentagram",
+	"star_0r": "pentagram", "star_1r": "pentagram", "star_2r": "pentagram", "star_3r": "pentagram",
+		"star_4r": "pentagram",
 	"crescent_cw": "crescent", "crescent_ccw": "crescent",
 	"eclipse_a": "eclipse", "eclipse_b": "eclipse", "eclipse_c": "eclipse", "eclipse_d": "eclipse",
-	"stick_b": "stick", "stick_c": "stick", "stick_d": "stick", "lungs_a": "lungs", "lungs_b": "lungs", "lungs_c": "lungs", "lungs_d": "lungs", "lungs_e": "lungs", "lungs_f": "lungs",
-	"silence_cw": "silence", "silence_ccw": "silence", "peace_a": "peace", "peace_b": "peace", "peace_c": "peace", "peace_d": "peace", "spring_r": "spring", "cross_r": "cross", "question_r": "question", "earthquake_r": "earthquake", "arrow_r2": "arrow", "arrow_l": "arrow", "arrow_l2": "arrow"}
+	"stick_b": "stick", "stick_c": "stick", "stick_d": "stick", "lungs_a": "lungs", "lungs_b": "lungs",
+		"lungs_c": "lungs", "lungs_d": "lungs", "lungs_e": "lungs", "lungs_f": "lungs",
+	"silence_cw": "silence", "silence_ccw": "silence", "peace_a": "peace", "peace_b": "peace",
+		"peace_c": "peace", "peace_d": "peace", "spring_r": "spring", "cross_r": "cross",
+		"question_r": "question", "earthquake_r": "earthquake", "arrow_r2": "arrow", "arrow_l": "arrow",
+		"arrow_l2": "arrow"}
 
 
 ## Templates for the $1 recognizer.
@@ -36,10 +48,14 @@ static func recognizer_templates() -> Dictionary:
 		"earthquake_r": _double_arrow(true),
 		"circle_cw": _ring(false),
 		"circle_ccw": _ring(true),
-		"zig_tall": PackedVector2Array([Vector2(0, 0), Vector2(-40, 40), Vector2(0, 80), Vector2(-40, 120)]),
+		"zig_tall": PackedVector2Array([Vector2(0, 0), Vector2(-40, 40), Vector2(0, 80),
+			Vector2(-40, 120)]),
 		"stonefall": _circle_and_drop(),
-		"cross": PackedVector2Array([Vector2(0, 0), Vector2(100, 100), Vector2(50, 50), Vector2(100, 0), Vector2(0, 100)]),
-		"cross_r": PackedVector2Array([Vector2(100, 0), Vector2(0, 100), Vector2(50, 50), Vector2(0, 0), Vector2(100, 100)]),  # the same X, begun the other way round (a mirror)
+		"cross": PackedVector2Array([Vector2(0, 0), Vector2(100, 100), Vector2(50, 50), Vector2(100, 0),
+			Vector2(0, 100)]),
+		# the same X, begun the other way round (a mirror)
+		"cross_r": PackedVector2Array([Vector2(100, 0), Vector2(0, 100), Vector2(50, 50), Vector2(0, 0),
+			Vector2(100, 100)]),
 		"flame_cw": _flame(false),
 		"flame_ccw": _flame(true),
 		"eight_top_cw": _eight(0.0, false),
@@ -116,9 +132,11 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 		"tornado":
 			return _coil_down()
 		"stalagmite":
-			return PackedVector2Array([Vector2(-40, 30), Vector2(-20, -40), Vector2(0, 30), Vector2(20, -40), Vector2(40, 30)])
+			return PackedVector2Array([Vector2(-40, 30), Vector2(-20, -40), Vector2(0, 30), Vector2(20, -40),
+				Vector2(40, 30)])
 		"icicles":
-			return PackedVector2Array([Vector2(-40, -30), Vector2(-20, 40), Vector2(0, -30), Vector2(20, 40), Vector2(40, -30)])
+			return PackedVector2Array([Vector2(-40, -30), Vector2(-20, 40), Vector2(0, -30), Vector2(20, 40),
+				Vector2(40, -30)])
 		"snowfall":
 			return _star_and_line()
 		"circle_push":
@@ -154,7 +172,8 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 		"bramble":
 			return _sawtooth(3, 40.0, 22.0)
 		"jaws":
-			return PackedVector2Array([Vector2(-30, -40), Vector2(-15, 40), Vector2(0, -5), Vector2(15, 40), Vector2(30, -40)])
+			return PackedVector2Array([Vector2(-30, -40), Vector2(-15, 40), Vector2(0, -5), Vector2(15, 40),
+				Vector2(30, -40)])
 		"pads":
 			return _circle_and_level_line()
 		"oil":
@@ -202,7 +221,8 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 	return PackedVector2Array()
 
 
-## Where the ground sits in a gesture's picture (its y), for spells that must be drawn starting on something solid,
+## Where the ground sits in a gesture's picture (its y), for spells that must be drawn starting on
+## something solid,
 ## or NAN for spells drawn anywhere. The spellbook draws the ground there.
 static func preview_ground(gesture: String) -> float:
 	match gesture:
@@ -211,7 +231,8 @@ static func preview_ground(gesture: String) -> float:
 	return NAN
 
 
-## A ring (the cloud), then a line out from its top (as far as the cloud runs), then a line down (the hail): a Hailstorm.
+## A ring (the cloud), then a line out from its top (as far as the cloud runs), then a line down
+## (the hail): a Hailstorm.
 static func _ring_and_hail() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(33):
@@ -223,7 +244,8 @@ static func _ring_and_hail() -> PackedVector2Array:
 	return pts
 
 
-## A feather drifting down, in one stroke: three sweeps across (right, back left, right again), each bent down in the middle and ending lower than it began.
+## A feather drifting down, in one stroke: three sweeps across (right, back left, right again), each
+## bent down in the middle and ending lower than it began.
 static func _feather_stroke() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for k in 3:
@@ -235,7 +257,8 @@ static func _feather_stroke() -> PackedVector2Array:
 	return pts
 
 
-## A ring drawn from its bottom, then a level line out along the ground from there: a ball set rolling.
+## A ring drawn from its bottom, then a level line out along the ground from there: a ball set
+## rolling.
 static func _ball_and_roll() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(33):
@@ -245,7 +268,8 @@ static func _ball_and_roll() -> PackedVector2Array:
 	return pts
 
 
-## A tall box drawn in one go: down the left side, along the bottom, up the right and back across the top.
+## A tall box drawn in one go: down the left side, along the bottom, up the right and back across
+## the top.
 static func _portrait_stroke() -> PackedVector2Array:
 	var corners := [Vector2(0, 0), Vector2(0, 100), Vector2(52, 100), Vector2(52, 0), Vector2(-2, 0)]
 	var pts := PackedVector2Array()
@@ -256,15 +280,18 @@ static func _portrait_stroke() -> PackedVector2Array:
 	return pts
 
 
-## The peace sign, in one stroke: the ring round from its top, a line down through the middle and out the bottom, back up to the middle, then out to one
-## lower side and back and out to the other. ccw draws the ring the other way round; right_first goes out to the right foot before the left.
+## The peace sign, in one stroke: the ring round from its top, a line down through the middle and
+## out the bottom, back up to the middle, then out to one
+## lower side and back and out to the other. ccw draws the ring the other way round; right_first
+## goes out to the right foot before the left.
 static func _peace(ccw: bool, right_first: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var direction := -1.0 if ccw else 1.0
 	for i in 33:
 		pts.append(Vector2.from_angle(-PI * 0.5 + direction * TAU * i / 32.0) * 42.0)
 	var side := 1.0 if right_first else -1.0
-	var corners := [Vector2(0, 42), Vector2(0, 0), Vector2(side * 30.0, 30.0), Vector2(0, 0), Vector2(-side * 30.0, 30.0)]
+	var corners := [Vector2(0, 42), Vector2(0, 0), Vector2(side * 30.0, 30.0), Vector2(0, 0),
+		Vector2(-side * 30.0, 30.0)]
 	for corner: Vector2 in corners:
 		var from: Vector2 = pts[pts.size() - 1]
 		for i in range(1, 7):
@@ -272,7 +299,8 @@ static func _peace(ccw: bool, right_first: bool) -> PackedVector2Array:
 	return pts
 
 
-## A spring, in one stroke: the basin (a U, begun at its left rim), back along its top to the middle, and the water rising from there. mirror begins at the right rim.
+## A spring, in one stroke: the basin (a U, begun at its left rim), back along its top to the
+## middle, and the water rising from there. mirror begins at the right rim.
 static func _spring(mirror: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 21:
@@ -288,9 +316,11 @@ static func _spring(mirror: bool) -> PackedVector2Array:
 	return pts
 
 
-## A cross: down the stem from the top, back up to the bar, then across it one way and back the other.
+## A cross: down the stem from the top, back up to the bar, then across it one way and back the
+## other.
 static func _cross_stroke() -> PackedVector2Array:
-	var corners := [Vector2(0, -50), Vector2(0, 50), Vector2(0, -22), Vector2(-30, -22), Vector2(30, -22)]
+	var corners := [Vector2(0, -50), Vector2(0, 50), Vector2(0, -22), Vector2(-30, -22),
+		Vector2(30, -22)]
 	var pts := PackedVector2Array()
 	for k in corners.size() - 1:
 		for i in range(8):
@@ -299,7 +329,8 @@ static func _cross_stroke() -> PackedVector2Array:
 	return pts
 
 
-## A five-pointed star drawn in one swift stroke, crossing itself, then a level line out of its top point.
+## A five-pointed star drawn in one swift stroke, crossing itself, then a level line out of its top
+## point.
 static func _star_and_line() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for k in [0, 2, 4, 1, 3, 0]:
@@ -316,7 +347,8 @@ static func _ring(ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## A circle drawn in one stroke, then a line leaving its top and ending at line_end (y, in the same space).
+## A circle drawn in one stroke, then a line leaving its top and ending at line_end (y, in the same
+## space).
 static func _circle_and_line(line_end: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(33):
@@ -365,7 +397,8 @@ static func _cone(length: float, half_angle: float) -> PackedVector2Array:
 
 
 ## A U: down one side, round the bottom and up the other. The pit the ground falls into.
-## A stick figure in one stroke: the head (a ring begun at its lowest point), the body straight down from it, out to one foot, back up to the hip and out to the other.
+## A stick figure in one stroke: the head (a ring begun at its lowest point), the body straight down
+## from it, out to one foot, back up to the hip and out to the other.
 ## ccw draws the head the other way round; legs_right_first starts with the right foot.
 static func _stick(ccw: bool, legs_right_first: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -373,7 +406,8 @@ static func _stick(ccw: bool, legs_right_first: bool) -> PackedVector2Array:
 		var a := PI * 0.5 + TAU * i / 16.0 * (-1.0 if ccw else 1.0)
 		pts.append(Vector2(cos(a) * 16.0, -48.0 + sin(a) * 16.0))
 	var first := 1.0 if legs_right_first else -1.0
-	for p in [Vector2(0, 0), Vector2(0, 36), Vector2(first * 26.0, 78), Vector2(0, 36), Vector2(-first * 26.0, 78)]:
+	for p in [Vector2(0, 0), Vector2(0, 36), Vector2(first * 26.0, 78), Vector2(0, 36),
+		Vector2(-first * 26.0, 78)]:
 		pts.append(p)
 	return pts
 
@@ -386,12 +420,15 @@ static func _pit(width: float, depth: float) -> PackedVector2Array:
 	return pts
 
 
-## An arrow with a head at both ends, in one stroke: the head at the left, the shaft across, then the head at the right. reversed starts at the
+## An arrow with a head at both ends, in one stroke: the head at the left, the shaft across, then
+## the head at the right. reversed starts at the
 ## right-hand head. The ground pulled both ways.
 static func _double_arrow(reversed: bool) -> PackedVector2Array:
-	var pts := PackedVector2Array([Vector2(-30, -22), Vector2(-60, 0), Vector2(-30, 22), Vector2(-60, 0), Vector2(60, 0), Vector2(30, -22), Vector2(60, 0), Vector2(30, 22)])
+	var pts := PackedVector2Array([Vector2(-30, -22), Vector2(-60, 0), Vector2(-30, 22),
+		Vector2(-60, 0), Vector2(60, 0), Vector2(30, -22), Vector2(60, 0), Vector2(30, 22)])
 	if reversed:
-		pts = PackedVector2Array([Vector2(30, -22), Vector2(60, 0), Vector2(30, 22), Vector2(60, 0), Vector2(-60, 0), Vector2(-30, -22), Vector2(-60, 0), Vector2(-30, 22)])
+		pts = PackedVector2Array([Vector2(30, -22), Vector2(60, 0), Vector2(30, 22), Vector2(60, 0),
+			Vector2(-60, 0), Vector2(-30, -22), Vector2(-60, 0), Vector2(-30, 22)])
 	return pts
 
 
@@ -405,7 +442,8 @@ static func _flame(ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## A figure of eight, standing up. start 0 begins at the top of the upper loop; PI/2 begins at the crossing.
+## A figure of eight, standing up. start 0 begins at the top of the upper loop; PI/2 begins at the
+## crossing.
 static func _eight(start: float, ccw: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 49:
@@ -415,12 +453,15 @@ static func _eight(start: float, ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## An arrow pointing up, in one stroke: the shaft from the bottom to the tip, then down one side of the head and back, and down the other.
+## An arrow pointing up, in one stroke: the shaft from the bottom to the tip, then down one side of
+## the head and back, and down the other.
 static func _arrow_up() -> PackedVector2Array:
-	return PackedVector2Array([Vector2(0, 60), Vector2(0, -60), Vector2(-30, -26), Vector2(0, -60), Vector2(30, -26)])
+	return PackedVector2Array([Vector2(0, 60), Vector2(0, -60), Vector2(-30, -26), Vector2(0, -60),
+		Vector2(30, -26)])
 
 
-## The top of a question mark, in one stroke: up and over in a hook, then down toward the middle. mirror is the same hook the other way round.
+## The top of a question mark, in one stroke: up and over in a hook, then down toward the middle.
+## mirror is the same hook the other way round.
 static func _question(mirror: bool) -> PackedVector2Array:
 	var side := -1.0 if mirror else 1.0
 	var pts := PackedVector2Array()
@@ -432,14 +473,17 @@ static func _question(mirror: bool) -> PackedVector2Array:
 	return pts
 
 
-## An arrow pointing sideways, in one stroke: the shaft to the tip, then back along one side of the head and back, and along the other.
+## An arrow pointing sideways, in one stroke: the shaft to the tip, then back along one side of the
+## head and back, and along the other.
 static func _arrow_side(left: bool, up_first: bool) -> PackedVector2Array:
 	var d := -1.0 if left else 1.0
 	var side := -32.0 if up_first else 32.0
-	return PackedVector2Array([Vector2(-60.0 * d, 0), Vector2(60.0 * d, 0), Vector2(20.0 * d, side), Vector2(60.0 * d, 0), Vector2(20.0 * d, -side)])
+	return PackedVector2Array([Vector2(-60.0 * d, 0), Vector2(60.0 * d, 0), Vector2(20.0 * d, side),
+		Vector2(60.0 * d, 0), Vector2(20.0 * d, -side)])
 
 
-## A ring with a slash through it, the sign for "do not enter": round once, then straight across the middle and out the far side.
+## A ring with a slash through it, the sign for "do not enter": round once, then straight across the
+## middle and out the far side.
 static func _slashed_ring(ccw: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var direction := -1.0 if ccw else 1.0
@@ -452,9 +496,12 @@ static func _slashed_ring(ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## Two lungs: an infinity sign lying on its side, drawn in one stroke back to where it began. mirror starts on the left loop instead of the right,
-## and start is how far round the sign it begins (0 is the outer edge of a loop; the crossing in the middle makes a poor place to start, since
-## the recognizer turns a stroke by the line from its start to its middle). Starting downward instead of upward, or going the other way
+## Two lungs: an infinity sign lying on its side, drawn in one stroke back to where it began. mirror
+## starts on the left loop instead of the right,
+## and start is how far round the sign it begins (0 is the outer edge of a loop; the crossing in the
+## middle makes a poor place to start, since
+## the recognizer turns a stroke by the line from its start to its middle). Starting downward
+## instead of upward, or going the other way
 ## round, is this shape turned half way round.
 static func _lungs(mirror: bool, start: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -467,7 +514,8 @@ static func _lungs(mirror: bool, start: float) -> PackedVector2Array:
 	return pts
 
 
-## A five-pointed star drawn in one stroke without lifting: from a point, straight to the point two along, and so on
+## A five-pointed star drawn in one stroke without lifting: from a point, straight to the point two
+## along, and so on
 ## round until it closes. start picks which point it begins at, ccw the way round.
 static func _pentagram(start: int, ccw: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -477,10 +525,12 @@ static func _pentagram(start: int, ccw: bool) -> PackedVector2Array:
 	return pts
 
 
-## The outline of a heater shield in one stroke: a flat top, two straight sides and a point at the bottom. It is closed, so it can be begun at any of its five
+## The outline of a heater shield in one stroke: a flat top, two straight sides and a point at the
+## bottom. It is closed, so it can be begun at any of its five
 ## corners and drawn either way round (a template for each).
 static func _shield(start: int, ccw: bool) -> PackedVector2Array:
-	var corners := [Vector2(-40, -50), Vector2(40, -50), Vector2(40, 0), Vector2(0, 60), Vector2(-40, 0)]
+	var corners := [Vector2(-40, -50), Vector2(40, -50), Vector2(40, 0), Vector2(0, 60),
+		Vector2(-40, 0)]
 	var path: Array[Vector2] = []
 	for edge in 5:
 		var from: Vector2 = corners[(start + edge) % 5]
@@ -499,7 +549,8 @@ static func _shield(start: int, ccw: bool) -> PackedVector2Array:
 	return PackedVector2Array(path)
 
 
-## A line along the ground and then a line up from its end, in one stroke: the width of the wall, then the height of the flames.
+## A line along the ground and then a line up from its end, in one stroke: the width of the wall,
+## then the height of the flames.
 static func _across_and_up() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(13):
@@ -509,14 +560,16 @@ static func _across_and_up() -> PackedVector2Array:
 	return pts
 
 
-## The moon over the sun, in one stroke: the outline of a crescent, drawn from its top tip round the outside to the bottom tip and back up the inside.
+## The moon over the sun, in one stroke: the outline of a crescent, drawn from its top tip round the
+## outside to the bottom tip and back up the inside.
 ## flipped begins at the bottom tip; mirrored bows to the right instead of the left.
 static func _eclipse(flipped: bool, mirrored: bool) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(21):
 		var a := deg_to_rad(-90.0 - 180.0 * i / 20.0)
 		pts.append(Vector2(cos(a), sin(a)) * 50.0)
-	var center := Vector2(52.5, 0.0)  # the inner edge is a wider circle through the same two tips, so the crescent has points
+	# the inner edge is a wider circle through the same two tips, so the crescent has points
+	var center := Vector2(52.5, 0.0)
 	var from := (Vector2(0.0, 50.0) - center).angle()
 	var to := (Vector2(0.0, -50.0) - center).angle() + TAU
 	for i in range(1, 21):
@@ -554,8 +607,10 @@ static func _sine(width: float, height: float, waves: float) -> PackedVector2Arr
 	return pts
 
 
-## A leaf and the vine growing from it: an almond lying on its side, drawn from its left point along the top to its right point and back along the
-## bottom, then a straight line up from the left point. ccw draws the bottom first; mirrored begins at the right point instead.
+## A leaf and the vine growing from it: an almond lying on its side, drawn from its left point along
+## the top to its right point and back along the
+## bottom, then a straight line up from the left point. ccw draws the bottom first; mirrored begins
+## at the right point instead.
 static func _leaf_and_stem(ccw: bool, mirrored := false) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var side := -1.0 if ccw else 1.0
@@ -573,12 +628,14 @@ static func _leaf_and_stem(ccw: bool, mirrored := false) -> PackedVector2Array:
 	return pts
 
 
-## A big wave: a long, gentle rise that steepens toward a crest, then the crest curling over forward and down.
+## A big wave: a long, gentle rise that steepens toward a crest, then the crest curling over forward
+## and down.
 static func _swell() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 25:
 		var t := float(i) / 24.0
-		pts.append(Vector2(-90.0 + 150.0 * t, 50.0 - 90.0 * (t * t * (3.0 - 2.0 * t))))  # flat at both ends, steepest between
+		# flat at both ends, steepest between
+		pts.append(Vector2(-90.0 + 150.0 * t, 50.0 - 90.0 * (t * t * (3.0 - 2.0 * t))))
 	for i in range(1, 25):
 		var a := deg_to_rad(-90.0 + 200.0 * i / 24.0)
 		pts.append(Vector2(60.0, -15.0) + Vector2(cos(a), sin(a)) * 25.0)
@@ -608,7 +665,8 @@ static func _sawtooth(teeth: int, tooth_width: float, height: float) -> PackedVe
 
 
 ## A pad drawn as a ring, then a level line out of its top across where the pads are to grow.
-## A drop of oil, a loop that comes to a point at the top, and then a level line along from the point: the slick spreading.
+## A drop of oil, a loop that comes to a point at the top, and then a level line along from the
+## point: the slick spreading.
 static func _drop_and_level_line() -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(33):

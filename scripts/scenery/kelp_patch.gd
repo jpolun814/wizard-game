@@ -1,21 +1,28 @@
 class_name KelpPatch
 extends Node2D
 
-## A stand of kelp on the sea floor (chapter 20): single strands, drawn in front of whoever is among them, with gaps between so that a person can still see
-## their own wizard. The drawing is all there is to the hiding for a person; for a brain's eyes the patch is a sight blocker (see `blocks`), which
-## does the same for them: a wizard in the kelp is not made out from far off. It slows whoever wades through it, as the Mudslide does.
-## The strands are the jungle's hanging vine turned the right way up and dyed; the world's own colors do the rest.
+## A stand of kelp on the sea floor (chapter 20): single strands, drawn in front of whoever is among
+## them, with gaps between so that a person can still see
+## their own wizard. The drawing is all there is to the hiding for a person; for a brain's eyes the
+## patch is a sight blocker (see `blocks`), which
+## does the same for them: a wizard in the kelp is not made out from far off. It slows whoever wades
+## through it, as the Mudslide does.
+## The strands are the jungle's hanging vine turned the right way up and dyed; the world's own
+## colors do the rest.
 
 const VINE := preload("res://art/props/kelp.png")
-const SEEN_FROM := 260.0       # a wizard among the kelp is made out from this far, and not from further
+# a wizard among the kelp is made out from this far, and not from further
+const SEEN_FROM := 260.0
 const SLOW_FOR := 0.35         # seconds of slowness each check gives
 const TINT := Color(0.16, 0.42, 0.36, 0.92)
 
-var bases: Array[Vector2] = []  # where each strand stands: the world position of its foot (set before it enters the tree)
+# where each strand stands: the world position of its foot (set before it enters the tree)
+var bases: Array[Vector2] = []
 var seed_value := 0
 var _area := Rect2()
 var _strands: Array[Sprite2D] = []
-var _phases := PackedFloat32Array()  # where each strand is in its sway, so that no two sway together
+# where each strand is in its sway, so that no two sway together
+var _phases := PackedFloat32Array()
 var _t := 0.0
 var _check := 0.0
 
@@ -76,7 +83,8 @@ func area() -> Rect2:
 	return _area
 
 
-## True when a sight line from one point to another is cut by the patch: one of its ends is among the strands and they are far apart.
+## True when a sight line from one point to another is cut by the patch: one of its ends is among
+## the strands and they are far apart.
 func blocks(from: Vector2, to: Vector2) -> bool:
 	if from.distance_to(to) <= SEEN_FROM:
 		return false

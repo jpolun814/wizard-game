@@ -1,16 +1,18 @@
 class_name Mirage
 extends PagePickup
 
-## Mirage: a page that is not there. It floats and glows like the real thing, in the color of some school, and wavers faintly. Every wizard
-## believes it is one they have not read. It fades the moment anyone comes near (the one who made it too) and leaves nothing behind. A wizard
+## Mirage: a page that is not there. It floats and glows like the real thing, in the color of some
+## school, and wavers faintly. Every wizard
+## believes it is one they have not read. It fades the moment anyone comes near (the one who made it
+## too) and leaves nothing behind. A wizard
 ## run by a brain that has watched one fade learns to see the waver, and stops going for them.
+
+enum {COMING, STEADY, GOING, HIDDEN, ENDING}
 
 const NEAR := 96.0          # how close anyone must come for it to fade: right up to it
 const WITNESS := 700.0      # a brain this close when one fades learns from it
 const FADE := 1.4           # seconds it takes to go, shimmering
 const APPEAR := 1.5         # seconds it takes to come, shimmering
-
-enum {COMING, STEADY, GOING, HIDDEN, ENDING}
 
 const LIFE := 30.0          # seconds before it shimmers away for good
 
@@ -23,8 +25,9 @@ var _fading := false        # not there to be had: going, gone from sight, or en
 ## What the spell makes: a mirage of a page of some spell, floating over the ground at a point.
 static func conjure(parent: Node, feet: Vector2) -> Mirage:
 	var mirage := Mirage.new()
-	var names: Array = SpellData.SPELLS.keys()
-	mirage.page = names[Dice.at(parent).branch().randi() % names.size()]  # (the cast's dice, so it looks the same on every machine)
+	var names: Array = SpellData.spells.keys()
+	# (the cast's dice, so it looks the same on every machine)
+	mirage.page = names[Dice.at(parent).branch().randi() % names.size()]
 	mirage.position = feet
 	parent.add_child(mirage)
 	return mirage
@@ -61,7 +64,8 @@ func _someone_near() -> bool:
 	return false
 
 
-## It shimmers in and then stands steady. Someone coming near makes it shimmer out; when they have left it shimmers back in. After LIFE seconds it shimmers out for good.
+## It shimmers in and then stands steady. Someone coming near makes it shimmer out; when they have
+## left it shimmers back in. After LIFE seconds it shimmers out for good.
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_age += delta

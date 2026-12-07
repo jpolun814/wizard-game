@@ -1,13 +1,17 @@
 class_name RoomScan
 extends RefCounted
 
-## What a wizard can make out of a room it has not been told about: the ground (a map of the ways), and, standing on it, what bars the way and what spell
-## answers it. It reads only the ground and the things in the room (thorns, gas, walls, water, eyes), so any room built from the same parts is understood the
-## same way. It hands over what a match's world does (see World.closed_gates and World.crossings: no creatures), and the brain learns of it as it does in a world (BrainNotice).
+## What a wizard can make out of a room it has not been told about: the ground (a map of the ways),
+## and, standing on it, what bars the way and what spell
+## answers it. It reads only the ground and the things in the room (thorns, gas, walls, water,
+## eyes), so any room built from the same parts is understood the
+## same way. It hands over what a match's world does (see World.closed_gates and World.crossings: no
+## creatures), and the brain learns of it as it does in a world (BrainNotice).
 
 const SHEER := 5        # rows: a step up this high in one column is a face no jump climbs
 const PIT_DEPTH := 3    # rows below both rims: a pit
-const THICKET_GAP := int(2.0 * AttackModel.HALF_BODY / WizardRoute.TILE) + 1  # columns: thorns closer than a body is wide leave nowhere to stand between them
+# columns: thorns closer than a body is wide leave nowhere to stand between them
+const THICKET_GAP := int(2.0 * AttackModel.HALF_BODY / WizardRoute.TILE) + 1
 
 var origin := Vector2i.ZERO
 var grid: TileGrid
@@ -15,7 +19,8 @@ var barred := {}          # tiles (in the grid's own numbering) no one stands in
 var tolls := {}           # key -> tiles
 var links := []
 var crossings: Array[Dictionary] = []   # {"kind", "key", "span": Rect2, "post"}
-var gates: Array[Dictionary] = []       # {"kind", "outside": the tile beside the thing, on the near side, "nodes": [..], "first", "last"}
+# {"kind", "outside": the tile beside the thing, on the near side, "nodes": [..], "first", "last"}
+var gates: Array[Dictionary] = []
 var signature := ""       # changes when something that bars the way has gone
 
 
@@ -26,7 +31,7 @@ static func read(tree: SceneTree, cells: Dictionary, start: Vector2i) -> RoomSca
 	return scan
 
 
-func _read(tree: SceneTree, cells: Dictionary, start: Vector2i) -> void:
+func _read(tree: SceneTree, cells: Dictionary, _start: Vector2i) -> void:
 	var low := Vector2i(1 << 30, 1 << 30)
 	var high := Vector2i(-(1 << 30), -(1 << 30))
 	for cell: Vector2i in cells:
@@ -41,7 +46,8 @@ func _read(tree: SceneTree, cells: Dictionary, start: Vector2i) -> void:
 	var floors := {}  # column -> the row of its floor
 	for col in range(first, last + 1):
 		floors[col] = roundi(ArenaGen.surface_y(cells, col) / float(ArenaGen.TILE))
-	var plain := WorldNav.new()  # the room with nothing in it but its ground: which places a wizard can walk between
+	# the room with nothing in it but its ground: which places a wizard can walk between
+	var plain := WorldNav.new()
 	plain.origin = origin
 	plain.build(grid, grid.size.y)
 	_things(tree, floors)
@@ -101,10 +107,12 @@ func _thicket(run: Array, thorns: Dictionary, floors: Dictionary) -> void:
 				nodes.append(node)
 		barred[_floor_tile(col, floors) - origin] = true
 		barred[_floor_tile(col, floors) + Vector2i(0, -1) - origin] = true
-	gates.append({"kind": "brambles", "outside": _floor_tile(run[0] - 1, floors) + Vector2i(0, 1), "nodes": nodes, "first": run[0], "last": run[-1]})
+	gates.append({"kind": "brambles", "outside": _floor_tile(run[0] - 1, floors) + Vector2i(0, 1),
+		"nodes": nodes, "first": run[0], "last": run[-1]})
 
 
-## Gas is cleared by fire or wind; it can also be walked through with the breath held (a crossing). Banks lying together are one gate.
+## Gas is cleared by fire or wind; it can also be walked through with the breath held (a crossing).
+## Banks lying together are one gate.
 func _gas_bank(node: GasBank, floors: Dictionary) -> void:
 	var first := floori(node.box.position.x / float(ArenaGen.TILE))
 	var last := floori((node.box.end.x - 1.0) / float(ArenaGen.TILE))
@@ -113,7 +121,8 @@ func _gas_bank(node: GasBank, floors: Dictionary) -> void:
 		if other["kind"] == "gas" and first <= int(other["last"]) + 1 and last >= int(other["first"]) - 1:
 			gate = other
 	if gate.is_empty():
-		gate = {"kind": "gas", "outside": Vector2i(first - 1, int(floors.get(first - 1, 0))), "nodes": [], "first": first, "last": last}
+		gate = {"kind": "gas", "outside": Vector2i(first - 1, int(floors.get(first - 1, 0))), "nodes": [],
+			"first": first, "last": last}
 		gates.append(gate)
 	gate["nodes"].append(node)
 	gate["first"] = mini(int(gate["first"]), first)
@@ -122,14 +131,17 @@ func _gas_bank(node: GasBank, floors: Dictionary) -> void:
 
 
 ## A wall of brick is broken by stone or a quake, or climbed over by a lift.
-func _wall(node: RockWall, floors: Dictionary) -> void:
+func _wall(node: RockWall, _floors: Dictionary) -> void:
 	var columns: Array = node.columns
 	if columns.is_empty():
 		return
-	gates.append({"kind": "wall", "outside": Vector2i(int(columns[0]["x"]) - 1, int(columns[0]["bottom"])), "nodes": [node], "first": int(columns[0]["x"]), "last": int(columns[-1]["x"]), "columns": columns})
+	gates.append({"kind": "wall",
+		"outside": Vector2i(int(columns[0]["x"]) - 1, int(columns[0]["bottom"])), "nodes": [node],
+		"first": int(columns[0]["x"]), "last": int(columns[-1]["x"]), "columns": columns})
 
 
-## Eyes and turrets shoot whoever they see, a long way. Those whose sight overlaps are one place to cross, hidden from or covered against.
+## Eyes and turrets shoot whoever they see, a long way. Those whose sight overlaps are one place to
+## cross, hidden from or covered against.
 func _watchers(shooters: Array, floors: Dictionary) -> void:
 	var groups: Array = []  # each {"posts": [...], "first": column, "last": column}
 	for node in shooters:
@@ -154,10 +166,15 @@ func _watchers(shooters: Array, floors: Dictionary) -> void:
 		var post: Node2D = group["posts"][0]
 		var key := "gate %s" % str(Vector2i(int(group["first"]), int(floors.get(int(group["first"]), 0))))
 		tolls[key] = tiles
-		crossings.append({"kind": "sentinel", "key": key, "span": Rect2(Vector2(int(group["first"]), int(floors.get(int(group["first"]), 0)) - 4) * float(ArenaGen.TILE), Vector2(int(group["last"]) - int(group["first"]) + 1, 4) * float(ArenaGen.TILE)), "post": post, "posts": group["posts"].size()})
+		crossings.append({"kind": "sentinel", "key": key,
+			"span": Rect2(Vector2(int(group["first"]),
+			int(floors.get(int(group["first"]), 0)) - 4) * float(ArenaGen.TILE),
+			Vector2(int(group["last"]) - int(group["first"]) + 1, 4) * float(ArenaGen.TILE)), "post": post,
+			"posts": group["posts"].size()})
 
 
-## Water with fish in it, however shallow: no one wades it. It is crossed on a way laid over it, like a pit.
+## Water with fish in it, however shallow: no one wades it. It is crossed on a way laid over it,
+## like a pit.
 func _shoals(tree: SceneTree, floors: Dictionary) -> void:
 	for node: Node in tree.get_nodes_in_group("shoals"):
 		if not (node is Piranhas) or not node.alive():
@@ -166,7 +183,11 @@ func _shoals(tree: SceneTree, floors: Dictionary) -> void:
 		var last := floori((node.water.end.x - 1.0) / float(ArenaGen.TILE))
 		var known := false
 		for crossing in crossings:
-			if crossing["kind"] in ["piranhas", "flood", "chasm"] and crossing.has("fill") and first <= (crossing["fill"] as Rect2i).end.x and last >= (crossing["fill"] as Rect2i).position.x:
+			if (
+				crossing["kind"] in ["piranhas", "flood", "chasm"] and crossing.has("fill")
+				and first <= (crossing["fill"] as Rect2i).end.x
+				and last >= (crossing["fill"] as Rect2i).position.x
+			):
 				known = true
 		if known:
 			continue
@@ -177,11 +198,14 @@ func _shoals(tree: SceneTree, floors: Dictionary) -> void:
 		for x in range(span.position.x, span.end.x):
 			tiles.append(Vector2i(x, rim - 1))
 		tolls[key] = tiles
-		crossings.append({"kind": "piranhas", "key": key, "span": Rect2(Vector2(span.position) * float(ArenaGen.TILE), Vector2(span.size.x, 3) * float(ArenaGen.TILE)), "post": null, "fill": span})
+		crossings.append({"kind": "piranhas", "key": key,
+			"span": Rect2(Vector2(span.position) * float(ArenaGen.TILE),
+			Vector2(span.size.x, 3) * float(ArenaGen.TILE)), "post": null, "fill": span})
 
 
-## Steep faces and pits: where the ground itself stops a wizard on foot, and a spell is what gets it over.
-func _faces_and_pits(tree: SceneTree, floors: Dictionary, plain: WorldNav) -> void:
+## Steep faces and pits: where the ground itself stops a wizard on foot, and a spell is what gets it
+## over.
+func _faces_and_pits(tree: SceneTree, floors: Dictionary, _plain: WorldNav) -> void:
 	var cols: Array = floors.keys()
 	cols.sort()
 	var c := 0
@@ -201,10 +225,13 @@ func _face(col: int, floors: Dictionary, rise: int) -> void:
 	var key := "gate %s" % str(Vector2i(col, int(floors[col])))
 	links.append({"key": key, "left": foot, "right": foot, "top_left": top, "top_right": top})
 	tolls[key] = [top]
-	crossings.append({"kind": "wall", "key": key, "span": Rect2(Vector2(col + 1, int(floors[col + 1])) * float(ArenaGen.TILE), Vector2(1, rise) * float(ArenaGen.TILE)), "post": null})
+	crossings.append({"kind": "wall", "key": key,
+		"span": Rect2(Vector2(col + 1, int(floors[col + 1])) * float(ArenaGen.TILE),
+		Vector2(1, rise) * float(ArenaGen.TILE)), "post": null})
 
 
-## A pit: a run of columns lower than the ground before it, that the ground comes back up out of, deeper than a step. A wizard crosses it by a way over, or the water in it.
+## A pit: a run of columns lower than the ground before it, that the ground comes back up out of,
+## deeper than a step. A wizard crosses it by a way over, or the water in it.
 func _pit(tree: SceneTree, cols: Array, at: int, floors: Dictionary) -> int:
 	var left: int = cols[at]
 	var rim := int(floors[left])
@@ -225,7 +252,8 @@ func _pit(tree: SceneTree, cols: Array, at: int, floors: Dictionary) -> int:
 			if pond_first >= left and pond_first <= right:
 				wet = true
 	for node: Node in tree.get_nodes_in_group("shoals"):
-		if node is Piranhas and node.alive() and floori(node.water.position.x / float(ArenaGen.TILE)) in range(left, right + 1):
+		if (node is Piranhas and node.alive()
+				and floori(node.water.position.x / float(ArenaGen.TILE)) in range(left, right + 1)):
 			fish = true
 	var kind := "piranhas" if fish else ("flood" if wet else "chasm")
 	var key := "gate %s" % str(Vector2i(left, rim))
@@ -233,11 +261,15 @@ func _pit(tree: SceneTree, cols: Array, at: int, floors: Dictionary) -> int:
 	for x in range(span.position.x, span.end.x):
 		tiles.append(Vector2i(x, span.position.y - 1))
 	tolls[key] = tiles
-	crossings.append({"kind": kind, "key": key, "span": Rect2(Vector2(span.position) * float(ArenaGen.TILE), Vector2(span.size.x, deepest - span.position.y + 1) * float(ArenaGen.TILE)), "post": null, "fill": span})
+	crossings.append({"kind": kind, "key": key,
+		"span": Rect2(Vector2(span.position) * float(ArenaGen.TILE),
+		Vector2(span.size.x, deepest - span.position.y + 1) * float(ArenaGen.TILE)), "post": null,
+		"fill": span})
 	return end - 1
 
 
-## Gas and walls are crossings as well as gates: the toll tiles are the ones a wizard stands on to cross them.
+## Gas and walls are crossings as well as gates: the toll tiles are the ones a wizard stands on to
+## cross them.
 func _finish(floors: Dictionary) -> void:
 	for gate in gates:
 		var key := "gate %s" % str(gate["outside"])
@@ -247,18 +279,28 @@ func _finish(floors: Dictionary) -> void:
 				tiles.append(Vector2i(col, int(floors.get(col, 0)) - 1))
 			tolls[key] = tiles
 			var first := int(gate["first"])
-			crossings.append({"kind": "gas", "key": key, "span": Rect2(Vector2(first, int(floors.get(first, 0)) - 1) * float(ArenaGen.TILE), Vector2(int(gate["last"]) - first + 1, 1) * float(ArenaGen.TILE)), "post": null})
+			crossings.append({"kind": "gas", "key": key,
+				"span": Rect2(Vector2(first, int(floors.get(first, 0)) - 1) * float(ArenaGen.TILE),
+				Vector2(int(gate["last"]) - first + 1, 1) * float(ArenaGen.TILE)), "post": null})
 		elif gate["kind"] == "wall":
 			var columns: Array = gate["columns"]
 			var tiles: Array[Vector2i] = []
 			for column: Dictionary in columns:
 				tiles.append(Vector2i(column["x"], int(column["top"]) - 1))
 			tolls[key] = tiles
-			links.append({"key": key, "left": Vector2i(int(columns[0]["x"]) - 1, int(columns[0]["bottom"]) - 1), "right": Vector2i(int(columns[-1]["x"]) + 1, int(columns[-1]["bottom"]) - 1), "top_left": tiles[0], "top_right": tiles[-1]})
-			crossings.append({"kind": "wall", "key": key, "span": Rect2(Vector2(int(columns[0]["x"]), int(columns[0]["top"])) * float(ArenaGen.TILE), Vector2(columns.size(), int(columns[0]["bottom"]) - int(columns[0]["top"])) * float(ArenaGen.TILE)), "post": null, "solid": columns})
+			links.append({"key": key,
+				"left": Vector2i(int(columns[0]["x"]) - 1, int(columns[0]["bottom"]) - 1),
+				"right": Vector2i(int(columns[-1]["x"]) + 1, int(columns[-1]["bottom"]) - 1),
+				"top_left": tiles[0], "top_right": tiles[-1]})
+			crossings.append({"kind": "wall", "key": key,
+				"span": Rect2(Vector2(int(columns[0]["x"]), int(columns[0]["top"])) * float(ArenaGen.TILE),
+				Vector2(columns.size(),
+				int(columns[0]["bottom"]) - int(columns[0]["top"])) * float(ArenaGen.TILE)), "post": null,
+				"solid": columns})
 
 
-## The wizards' map of the ways: the room with its pits bridged and its walls solid, so that a path over each is open to whoever holds a spell for it.
+## The wizards' map of the ways: the room with its pits bridged and its walls solid, so that a path
+## over each is open to whoever holds a spell for it.
 func build_nav(nav: WorldNav, start: Vector2i) -> void:
 	var cells := grid.duplicate()
 	for crossing in crossings:
@@ -279,4 +321,6 @@ func build_nav(nav: WorldNav, start: Vector2i) -> void:
 			out[side] = link[side] - origin
 		return out)
 	nav.build(cells, grid.size.y, barred, start - origin, local_tolls, local_links)
-	nav.ground_is(grid.duplicate(), grid.size.y, barred, [])  # and the ground as it really is, for whoever plans its moves over it: a pit is not floored there, as in a match's world
+	# and the ground as it really is, for whoever plans its moves over it: a pit is not floored there,
+	# as in a match's world
+	nav.ground_is(grid.duplicate(), grid.size.y, barred, [])

@@ -1,13 +1,19 @@
 extends Node
 
-## The music, available everywhere as Music. Each place has a track of its own: the first screen, the waiting room, and each biome a world can be.
-## A screen says where the player now is (Music.play_for("menu")) and the track there fades in as the last one fades out; a place with no track
-## fades to quiet. A screen that does not say (the Library, the loading screen, the cut-scenes) leaves the track that was playing.
-## Music is this machine's alone: in a network game each person hears the place they are in. It plays on the Music bus, which the
+## The music, available everywhere as Music. Each place has a track of its own: the first screen,
+## the waiting room, and each biome a world can be.
+## A screen says where the player now is (Music.play_for("menu")) and the track there fades in as
+## the last one fades out; a place with no track
+## fades to quiet. A screen that does not say (the Library, the loading screen, the cut-scenes)
+## leaves the track that was playing.
+## Music is this machine's alone: in a network game each person hears the place they are in. It
+## plays on the Music bus, which the
 ## settings' Music slider and M (mute, on the master bus) both reach.
 
-## Place -> track (a file in res://music, made by tools/make_music.py) and how loud it plays, in decibels, so every track sits at about the
-## same loudness. Which place plays which track is the owner's choice (2026-11-20). Places not here are quiet: the biomes the owner has not
+## Place -> track (a file in res://music, made by tools/make_music.py) and how loud it plays, in
+## decibels, so every track sits at about the
+## same loudness. Which place plays which track is the owner's choice (2026-11-20). Places not here
+## are quiet: the biomes the owner has not
 ## chosen a track for yet. The tutorial plays the waiting room's (it is a Lab).
 const TRACKS := {
 	"menu": {"file": "invincibility", "db": 5.6},
@@ -20,14 +26,17 @@ const TRACKS := {
 	"castle": {"file": "dread_march", "db": 2.5},
 	"ocean": {"file": "veil_of_eternal_nightfall", "db": 0.6},
 }
-## Whether the music plays at all. Off while it is not ready (owner, 2026-11-20): the tracks and this script stay, but nothing is heard and builds leave the tracks out
-## (`export_presets.cfg`). Which track goes where is written down in docs/music_plan.md. A test turns it on for itself.
-var in_the_game := false
-const LEVEL := -10.0  # every track is played this far under the sound effects, so a spell is never lost under the music
+# every track is played this far under the sound effects, so a spell is never lost under the music
+const LEVEL := -10.0
 const FADE := 1.5     # seconds a track takes to fade in or out
 const SILENT := -60.0
 const BUS := &"Music"
 
+## Whether the music plays at all. Off while it is not ready (owner, 2026-11-20): the tracks and
+## this script stay, but nothing is heard and builds leave the tracks out
+## (`export_presets.cfg`). Which track goes where is written down in docs/music_plan.md. A test
+## turns it on for itself.
+var in_the_game := false
 var place := ""  # where the music is for now
 var _now: AudioStreamPlayer  # the track playing, or fading in
 var _streams := {}  # file -> AudioStream, loaded the first time it is wanted
@@ -46,7 +55,8 @@ func _exit_tree() -> void:
 	_now = null
 
 
-## The player is now in this place: its track fades in, unless it is the one already playing (the waiting room and the portal fields share
+## The player is now in this place: its track fades in, unless it is the one already playing (the
+## waiting room and the portal fields share
 ## one, and a track goes on, rather than starting again, from one to the other).
 func play_for(where: String) -> void:
 	place = where
@@ -88,7 +98,8 @@ func _stream(file: String) -> AudioStream:
 
 func _fade(player: AudioStreamPlayer, to_db: float, then_stop := false) -> void:
 	if player.has_meta("tween"):
-		(player.get_meta("tween") as Tween).kill()  # a fade begun before (a track fading out that is wanted again) gives way to this one
+		# a fade begun before (a track fading out that is wanted again) gives way to this one
+		(player.get_meta("tween") as Tween).kill()
 	var tween := player.create_tween()
 	player.set_meta("tween", tween)
 	tween.tween_property(player, "volume_db", to_db, FADE)

@@ -1,33 +1,53 @@
 class_name PartsLook
 extends RefCounted
 
-## A wizard made of parts: skin, outfit and its color, hair, beard, hat and a weapon. The whole choice is kept as one String, the look, which is what
-## the game passes around everywhere (the settings, the network, the epilogue). "parts:3:" and then the values in ORDER, joined with dots. (Looks of "parts:1:" and "parts:2:", from before the voices, the trim and the boots were chosen, are still read: see `decode`.)
-## The parts themselves, and what each can be, are in res://art/parts/manifest.json (see PartFrames).
+## A wizard made of parts: skin, outfit and its color, hair, beard, hat and a weapon. The whole
+## choice is kept as one String, the look, which is what
+## the game passes around everywhere (the settings, the network, the epilogue). "parts:3:" and then
+## the values in ORDER, joined with dots. (Looks of "parts:1:" and "parts:2:", from before the
+## voices, the trim and the boots were chosen, are still read: see `decode`.)
+## The parts themselves, and what each can be, are in res://art/parts/manifest.json (see
+## PartFrames).
 
 const PREFIX := "parts:3:"
-const ORDER := ["skin", "outfit", "color", "trim", "hair", "hair_color", "beard", "beard_color", "hat", "hat_color", "boots", "weapon", "voice"]
+const ORDER := ["skin", "outfit", "color", "trim", "hair", "hair_color", "beard", "beard_color",
+	"hat", "hat_color", "boots", "weapon", "voice"]
 ## The orders of the looks of the older games, and what each is missing.
-const ORDER_2 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat", "hat_color", "weapon", "voice"]
-const ORDER_1 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat", "hat_color", "weapon"]
+const ORDER_2 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat",
+	"hat_color", "weapon", "voice"]
+const ORDER_1 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat",
+	"hat_color", "weapon"]
 ## Beards that were taken out because they looked like another, and the one each is read as.
 const BEARD_NOW := {"braided": "short", "wispy": "goatee"}
-## Values of the other options that were taken out for the same reason, and the one each is read as: option -> {old value -> value now}.
-const TAKEN_OUT := {"outfit": {"ceremonial": "robe"}, "hair": {"straight": "long"}, "weapon": {"staff_root": "staff_branch", "sickle": "scythe", "carved_wand": "wand"}, "beard": {"forked": "short", "soul_patch": "none"}}
-## What an outfit of the older games was edged in: gold, but silver (here the nearest, ivory) for these colors.
+## Values of the other options that were taken out for the same reason, and the one each is read as:
+## option -> {old value -> value now}.
+const TAKEN_OUT := {"outfit": {"ceremonial": "robe"}, "hair": {"straight": "long"},
+	"weapon": {"staff_root": "staff_branch", "sickle": "scythe", "carved_wand": "wand"},
+	"beard": {"forked": "short", "soul_patch": "none"}}
+## What an outfit of the older games was edged in: gold, but silver (here the nearest, ivory) for
+## these colors.
 const SILVER_TRIMMED := ["charcoal", "black", "lavender", "gold"]
-## The voices (not art, so not in the manifest): the sounds a wizard makes when it jumps and when it is hurt. See WizardLook.jump_sound and hurt_sound.
+## The voices (not art, so not in the manifest): the sounds a wizard makes when it jumps and when it
+## is hurt. See WizardLook.jump_sound and hurt_sound.
 ## voice_1 and voice_3 are men, voice_4 and voice_5 women (NOX SOUND's Voices Essentials, CC0).
-## (There is no voice_2: it was taken out, and a look that had it speaks with voice_1. The numbers a player sees are counted without the gap.)
+## (There is no voice_2: it was taken out, and a look that had it speaks with voice_1. The numbers a
+## player sees are counted without the gap.)
 const VOICES := ["voice_1", "voice_3", "voice_4", "voice_5"]
 const DEFAULT := {
-	"skin": "tan", "outfit": "coat", "color": "blue", "trim": "charcoal", "hair": "short", "hair_color": "auburn", "beard": "short",
-	"beard_color": "auburn", "hat": "wide", "hat_color": "blue", "boots": "brown", "weapon": "staff_orb", "voice": "voice_1",
+	"skin": "tan", "outfit": "coat", "color": "blue", "trim": "charcoal", "hair": "short",
+		"hair_color": "auburn", "beard": "short",
+	"beard_color": "auburn", "hat": "wide", "hat_color": "blue", "boots": "brown",
+		"weapon": "staff_orb", "voice": "voice_1",
 }
 
 
-const HAT_NO_COLOR := ["none", "skull", "laurel", "flower_crown", "antlers", "halo", "ram_horns"]  # hats with no color of their own (keep in step with tools/wizard_parts/parts.py)
-const DEFAULT_LOOK := "parts:3:tan.coat.blue.charcoal.short.auburn.short.auburn.wide.blue.brown.staff_orb.voice_1"  # DEFAULT, written down
+# hats with no color of their own (keep in step with tools/wizard_parts/parts.py)
+const HAT_NO_COLOR := ["none", "skull", "laurel", "flower_crown", "antlers", "halo", "ram_horns"]
+# DEFAULT, written down
+const DEFAULT_LOOK := (
+	"parts:3:tan.coat.blue.charcoal.short.auburn.short.auburn.wide.blue.brown.staff_orb."
+	+ "voice_1"
+)
 
 
 ## Every option and the values it can have: the parts' (from the manifest) and the voices.
@@ -51,7 +71,8 @@ static func is_parts(look: String) -> bool:
 	return look.begins_with("parts:")
 
 
-## True for a look made of parts whose every value is one the parts have. A look arrives over the network, so this is what is trusted.
+## True for a look made of parts whose every value is one the parts have. A look arrives over the
+## network, so this is what is trusted.
 static func is_valid(look: String) -> bool:
 	return not decode(look).is_empty()
 
@@ -64,7 +85,8 @@ static func encode(config: Dictionary) -> String:
 	return PREFIX + ".".join(values)
 
 
-## The choice in a look, as option -> value, or empty when the look is not one of parts or holds a value there is no part for.
+## The choice in a look, as option -> value, or empty when the look is not one of parts or holds a
+## value there is no part for.
 static func decode(look: String) -> Dictionary:
 	var values: PackedStringArray
 	var order: Array = ORDER
@@ -89,11 +111,13 @@ static func decode(look: String) -> Dictionary:
 	for option: String in TAKEN_OUT:
 		if config.has(option):
 			config[option] = (TAKEN_OUT[option] as Dictionary).get(config[option], config[option])
-	if order != ORDER:  # a look from an older game: what it had not yet chosen is what it was drawn with
+	# a look from an older game: what it had not yet chosen is what it was drawn with
+	if order != ORDER:
 		config["trim"] = "ivory" if SILVER_TRIMMED.has(config["color"]) else "gold"
 		config["boots"] = "brown"
 		config["beard"] = BEARD_NOW.get(config["beard"], config["beard"])
-		config["beard_color"] = config["beard_color"] if (options["beard_color"] as Array).has(config["beard_color"]) else config["hair_color"]
+		config["beard_color"] = (config["beard_color"]
+			if (options["beard_color"] as Array).has(config["beard_color"]) else config["hair_color"])
 		if not config.has("voice"):
 			config["voice"] = VOICES[0]
 	for option: String in ORDER:
@@ -118,7 +142,8 @@ static func tied(config: Dictionary) -> Dictionary:
 	return config
 
 
-## The look of a wizard nobody chose (a seat's, a brain's): the same on every machine for the same seed.
+## The look of a wizard nobody chose (a seat's, a brain's): the same on every machine for the same
+## seed.
 static func seeded_look(seed_value: int) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

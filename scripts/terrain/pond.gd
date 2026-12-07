@@ -1,77 +1,113 @@
 class_name Pond
 extends Area2D
 
-## A pool sunk into the ground, of water or of lava. Its origin is the top-left corner of the surface.
-## Walkers wade through water slowly. Lava burns whoever is in it, and sets plants alight. Frost Bridge freezes the
-## water's surface into ice you can walk across; fire melts it again. A lily pad floats on water and burns on lava.
-## Water puts out any fire shot that falls into it. The pool is drawn behind the ground, so only the hollow shows.
-## Once someone comes near, the liquid is a LiquidGrid: it really flows, so a pit dug beside it fills and the pool's level drops.
+## A pool sunk into the ground, of water or of lava. Its origin is the top-left corner of the
+## surface.
+## Walkers wade through water slowly. Lava burns whoever is in it, and sets plants alight. Frost
+## Bridge freezes the
+## water's surface into ice you can walk across; fire melts it again. A lily pad floats on water and
+## burns on lava.
+## Water puts out any fire shot that falls into it. The pool is drawn behind the ground, so only the
+## hollow shows.
+## Once someone comes near, the liquid is a LiquidGrid: it really flows, so a pit dug beside it
+## fills and the pool's level drops.
 
 const ICE_THICKNESS := 14.0
-static var ICE_SECONDS := Motion.number("Frost Bridge", "floor", "for")
-const EDGE := 28.0  # how far past its columns the fill reaches, to meet the smoothed edges of the hollow
+# how far past its columns the fill reaches, to meet the smoothed edges of the hollow
+const EDGE := 28.0
 const TICK := 0.5
 const LAVA_DAMAGE := 8
 const ICE_TEXTURE := preload("res://art/props/ice_fill.png")
-const SIDE := 160.0       # how far to either side of the pool the liquid can spread, if the ground there is dug away
+# how far to either side of the pool the liquid can spread, if the ground there is dug away
+const SIDE := 160.0
 const HEADROOM := 32.0    # room above the surface, for liquid pushed up
-const LOOSE_HEADROOM := 96.0  # and above a puddle, which has no pool under it: the water poured in lands high in the grid
+# and above a puddle, which has no pool under it: the water poured in lands high in the grid
+const LOOSE_HEADROOM := 96.0
 const BELOW := 160.0      # and below the bed
-const RIM_OVERLAP := 12.0 # how far liquid runs under the ground beside it, to hide the gap between a square cell and the smooth edge of the ground
-const WATER_TOP := Color(0.15, 0.34, 0.5)     # the colors of water: lighter at the surface, darker below, with a bright edge
+# how far liquid runs under the ground beside it, to hide the gap between a square cell and the
+# smooth edge of the ground
+const RIM_OVERLAP := 12.0
+# the colors of water: lighter at the surface, darker below, with a bright edge
+const WATER_TOP := Color(0.15, 0.34, 0.5)
 const WATER_BOTTOM := Color(0.05, 0.1, 0.24)
 const WATER_RIM := Color(0.6, 0.78, 0.88)
-const WATER_TINT := Color(0.55, 0.75, 1.0)    # what the liquid does to the light of whatever is in it (see _veil)
+# what the liquid does to the light of whatever is in it (see _veil)
+const WATER_TINT := Color(0.55, 0.75, 1.0)
 const LAVA_TINT := Color(1.0, 0.55, 0.3)
 const VEIL_LAYER := 6  # over the creatures and what they carry, under the interface
-const SEA_CLEAR_TOP := 0.45     # how much of the deep sea's color covers what lies behind it, at the surface and at the bottom
+# how much of the deep sea's color covers what lies behind it, at the surface and at the bottom
+const SEA_CLEAR_TOP := 0.45
 const SEA_CLEAR_BOTTOM := 0.8
-const READ_CELLS := 256   # the most cells of new ground read in a frame, so that a pool spreading never stalls the game
+# the most cells of new ground read in a frame, so that a pool spreading never stalls the game
+const READ_CELLS := 256
 const GROW := 12           # cells added at an edge the liquid has run up to
 const EDGE_WET := 0.05     # how much liquid at the edge of its grid makes it grow
-const MOST_COLS := 360     # the biggest a pool's grid can grow, so liquid spreading over a plain ends somewhere
+# the biggest a pool's grid can grow, so liquid spreading over a plain ends somewhere
+const MOST_COLS := 360
 const MOST_ROWS := 120
 const ROWS_A_FRAME := 2   # rows of ground a pool reads in a frame while its liquid is being made
-const WATER_STEP := 1.0 / 30.0  # seconds between rounds of flow: water, which takes two steps a round
+# seconds between rounds of flow: water, which takes two steps a round
+const WATER_STEP := 1.0 / 30.0
 const COOL_SECONDS := 75.0  # how long poured lava takes to cool to a crust
 const CRUST := Color(0.16, 0.1, 0.1)
 const LAVA_STEP := 1.0 / 14.0   # and lava, which is a little slower to move and takes one
-const LAVA_REDRAW_GAP := 0.12  # the most often flowing lava works its drawn shapes out again: it costs more than the flow itself
+# the most often flowing lava works its drawn shapes out again: it costs more than the flow itself
+const LAVA_REDRAW_GAP := 0.12
 
-const SWIM_DEPTH := 44.0   # how far under the surface of a sea the feet of a wizard are when it swims rather than wades
+# how far under the surface of a sea the feet of a wizard are when it swims rather than wades
+const SWIM_DEPTH := 44.0
+static var ice_seconds := Motion.number("Frost Bridge", "floor", "for")
 var width := 200.0
 var depth := 90.0
-var deep := false  # the sea of the ocean world (chapter 20): fixed water over the whole world, which never flows, and a wizard out of its depth in it swims
+# the sea of the ocean world (chapter 20): fixed water over the whole world, which never flows, and
+# a wizard out of its depth in it swims
+var deep := false
 var lava := false
-var cools := false  # lava from a volcano's eruption: it dulls as it cools, burns the whole time, and is gone when cold
+# lava from a volcano's eruption: it dulls as it cools, burns the whole time, and is gone when cold
+var cools := false
 var loose := false  # a puddle made by a spell, not a pool the world was dug with: it starts empty
 var ground: Terrain  # the ground the pool sits in; when given, the liquid flows over it
 var grid: LiquidGrid  # the flowing liquid, made when the pool first comes into view
+# outlines of the open air, in world pixels: when given, the pool fills only the hollow
+var clip: Array = []
 var _to_read: Array[Rect2] = []  # strips of new ground still to be read, a few cells at a time
-var _making: LiquidGrid  # a grid whose ground is being read a few rows a frame, before it takes over
+# a grid whose ground is being read a few rows a frame, before it takes over
+var _making: LiquidGrid
 var _making_row := 0
-var clip: Array = []  # outlines of the open air, in world pixels: when given, the pool fills only the hollow
-var _slabs: Array[Dictionary] = []  # each {"body": StaticBody2D, "x0": float, "x1": float, "y": float (the water's surface), "age": float}
+# each {"body": StaticBody2D, "x0": float, "x1": float, "y": float (the water's surface), "age":
+# float}
+var _slabs: Array[Dictionary] = []
 var _tick := 0.0
 var _t := 0.0
-var _pieces: Array = []  # the pool's fill, cut to the hollow it sits in: worked out once, since the cave never changes
-var _seen := true        # false while the pool is off screen: nothing about it is drawn or animated then
+# the pool's fill, cut to the hollow it sits in: worked out once, since the cave never changes
+var _pieces: Array = []
+# false while the pool is off screen: nothing about it is drawn or animated then
+var _seen := true
 var _flow_clock := 0.0
-var _walls_read := {}  # stone wall id -> the box it was read as, the last time the liquid looked at the walls
-var _heat_grid: LiquidGrid        # the grid the last answer of heat_points() was worked out from, and its version then
+# stone wall id -> the box it was read as, the last time the liquid looked at the walls
+var _walls_read := {}
+# the grid the last answer of _heat_spots() was worked out from, and its version then
+var _heat_grid: LiquidGrid
 var _heat_version := -1
 var _heat_points := PackedVector2Array()
 var _heat := 1.0         # how molten cooling lava still is: 1 is fresh, 0 is crust
-var _reach: CollisionShape2D  # the area that finds the bodies near the liquid, kept as big as the grid
+# the area that finds the bodies near the liquid, kept as big as the grid
+var _reach: CollisionShape2D
 var _watch: VisibleOnScreenNotifier2D
-var _runs: Array = []    # the grid's liquid as columns of stretches, worked out again when it changes
+# the grid's liquid as columns of stretches, worked out again when it changes
+var _runs: Array = []
 var _runs_version := -1
 var _runs_made := -1.0  # when the drawn shapes were last worked out, by _t
-var _mesh: ArrayMesh      # the liquid as one mesh of colored triangles, worked out when it changes, so drawing it each frame is one command
-var _veil: Node2D         # in front of everything in the liquid, tinting it as the liquid does: whatever lies under the surface takes its color
+# the liquid as one mesh of colored triangles, worked out when it changes, so drawing it each frame
+# is one command
+var _mesh: ArrayMesh
+# in front of everything in the liquid, tinting it as the liquid does: whatever lies under the
+# surface takes its color
+var _veil: Node2D
 var _veil_mesh: ArrayMesh # the liquid's shape, for the veil
 var _edges: Array = []    # and the bright edges of its open surface: each {"line", "phase"}
-var _air: Array = []      # the open air round the liquid, cut to its space, for cutting the liquid to the ground
+# the open air round the liquid, cut to its space, for cutting the liquid to the ground
+var _air: Array = []
 var _air_area := Rect2()
 var _air_dirty := true
 
@@ -110,7 +146,7 @@ func _ready() -> void:
 	_watch = notifier
 	notifier.screen_entered.connect(func() -> void:
 		_seen = true
-		begin_grid()
+		_begin_grid()
 		queue_redraw())
 	notifier.screen_exited.connect(func() -> void: _seen = false)
 	add_child(notifier)
@@ -139,7 +175,8 @@ func _physics_process(delta: float) -> void:
 			continue  # an air pocket of a wreck: the water does not reach there
 		if body is Wizard:
 			body.soak(surface_at(body.global_position.x), molten())
-		if deep and body is Wizard and body.global_position.y - surface_at(body.global_position.x) > SWIM_DEPTH:
+		if (deep and body is Wizard and body.global_position.y
+				- surface_at(body.global_position.x) > SWIM_DEPTH):
 			body.swim()  # out of its depth: it swims (see Wizard.swim)
 		if molten():
 			if tick:
@@ -167,42 +204,50 @@ func molten() -> bool:
 	return lava
 
 
-## Where the lava is, for what it heats: the top of each column that still holds it. A pool the liquid has run out of heats nothing,
+## Where the lava is, for what it heats: the top of each column that still holds it. A pool the
+## liquid has run out of heats nothing,
 ## and one it has run into heats where it now lies, not where the pool was first dug.
-func heat_points() -> PackedVector2Array:
+func _heat_spots() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if grid == null:
 		points.append(global_position + Vector2(width * 0.5, 0.0))
 		return points
 	if grid == _heat_grid and grid.version == _heat_version:
-		return _heat_points  # asked many times a frame by everything that checks for fire, but the liquid only changes now and then
+		# asked many times a frame by everything that checks for fire, but the liquid only changes now and
+		# then
+		return _heat_points
 	var wet := grid.wet_columns()
 	for c in range(wet.x, wet.y + 1):
 		var runs: Array = grid.runs_in(c)
 		if not runs.is_empty():
-			points.append(Vector2(grid.origin.x + (c + 0.5) * LiquidGrid.CELL, (runs[0][0] + runs[0][1]) * 0.5))
+			points.append(Vector2(grid.origin.x + (c + 0.5) * LiquidGrid.CELL,
+				(runs[0][0] + runs[0][1]) * 0.5))
 	_heat_grid = grid
 	_heat_version = grid.version
 	_heat_points = points
 	return points
 
 
-## The space the liquid can reach: the pool itself, and room round it for liquid to spread into if the ground there is dug away. Once the liquid
+## The space the liquid can reach: the pool itself, and room round it for liquid to spread into if
+## the ground there is dug away. Once the liquid
 ## is flowing this is its grid, which grows wherever the liquid runs up to its edge.
 func region() -> Rect2:
 	if grid != null and grid.cols > 0:
 		return grid.world_rect()
 	var above := LOOSE_HEADROOM if loose else HEADROOM
-	return Rect2(global_position + Vector2(-SIDE, -above), Vector2(width + SIDE * 2.0, depth + above + BELOW))
+	return Rect2(global_position + Vector2(-SIDE, -above),
+		Vector2(width + SIDE * 2.0, depth + above + BELOW))
 
 
-## Keeps the area that finds nearby bodies, and the rectangle that says when the liquid is on screen, as big as the space the liquid has.
+## Keeps the area that finds nearby bodies, and the rectangle that says when the liquid is on
+## screen, as big as the space the liquid has.
 func _fit_reach() -> void:
 	var space := region()
 	(_reach.shape as RectangleShape2D).size = space.size
 	_reach.position = space.position - global_position + space.size * 0.5
 	if _watch != null:
-		_watch.rect = Rect2(space.position - global_position - Vector2(16.0, 32.0), space.size + Vector2(32.0, 48.0))
+		_watch.rect = Rect2(space.position - global_position - Vector2(16.0, 32.0),
+			space.size + Vector2(32.0, 48.0))
 
 
 ## True where the liquid cannot go: the ground, or a slab of a stone wall.
@@ -217,7 +262,8 @@ func _solid(point: Vector2) -> bool:
 	return false
 
 
-## A stone wall that has been raised or has crumbled since the liquid last looked is read again where it stands, so that liquid is stopped by a
+## A stone wall that has been raised or has crumbled since the liquid last looked is read again
+## where it stands, so that liquid is stopped by a
 ## wall the way it is by any ground, and runs on where one has gone.
 func _look_at_walls() -> void:
 	if grid == null:
@@ -246,8 +292,9 @@ func ensure_grid() -> void:
 		grid.fill(Rect2(global_position + Vector2(-EDGE, 0.0), Vector2(width + EDGE * 2.0, depth)))
 
 
-## Starts making the liquid a few rows of ground a frame, so that a pool coming into view never stalls the game. It takes over when it is ready.
-func begin_grid() -> void:
+## Starts making the liquid a few rows of ground a frame, so that a pool coming into view never
+## stalls the game. It takes over when it is ready.
+func _begin_grid() -> void:
 	if grid != null or _making != null or ground == null:
 		return
 	_making = LiquidGrid.new()
@@ -269,7 +316,8 @@ func _make_a_little() -> void:
 	grid.wake()
 
 
-## The liquid's steps are worked out on another core while the rest of the game goes on, and taken in at the next step's time (see
+## The liquid's steps are worked out on another core while the rest of the game goes on, and taken
+## in at the next step's time (see
 ## `LiquidGrid.step_later`), so a big pool of lava never stalls a frame.
 func _flow(delta: float) -> void:
 	if grid == null:
@@ -291,7 +339,8 @@ func _exit_tree() -> void:
 		grid.settle()  # a core must not be left working on a grid that is going
 
 
-## Puts a strip of new ground on the list to be read, cut into pieces small enough to read in one frame each.
+## Puts a strip of new ground on the list to be read, cut into pieces small enough to read in one
+## frame each.
 func _read_later(area: Rect2) -> void:
 	var cell := LiquidGrid.CELL
 	var cols := ceili(area.size.x / cell)
@@ -301,11 +350,13 @@ func _read_later(area: Rect2) -> void:
 	elif cols >= rows:
 		var step := maxi(READ_CELLS / maxi(rows, 1), 1)
 		for c in range(0, cols, step):
-			_to_read.append(Rect2(area.position + Vector2(c * cell, 0.0), Vector2(minf(step, cols - c) * cell, area.size.y)))
+			_to_read.append(Rect2(area.position + Vector2(c * cell, 0.0),
+				Vector2(minf(step, cols - c) * cell, area.size.y)))
 	else:
 		var step := maxi(READ_CELLS / maxi(cols, 1), 1)
 		for r in range(0, rows, step):
-			_to_read.append(Rect2(area.position + Vector2(0.0, r * cell), Vector2(area.size.x, minf(step, rows - r) * cell)))
+			_to_read.append(Rect2(area.position + Vector2(0.0, r * cell),
+				Vector2(area.size.x, minf(step, rows - r) * cell)))
 
 
 ## Reads the next piece of new ground, if there is one.
@@ -314,7 +365,8 @@ func _read_a_little() -> void:
 		grid.read_ground(_solid, _to_read.pop_front())
 
 
-## Liquid that has run to the edge of its grid gets more room there, as far as the ground lets it go.
+## Liquid that has run to the edge of its grid gets more room there, as far as the ground lets it
+## go.
 func _make_room() -> void:
 	if not _to_read.is_empty():
 		return  # the last strip is still being read
@@ -330,15 +382,18 @@ func _make_room() -> void:
 	var before := grid.world_rect()
 	grid.grow(left, right, up, down)
 	var after := grid.world_rect()
-	# Only the strips that were added are read, a little each frame (the new cells are ground until they are read, so the liquid waits for them).
+	# Only the strips that were added are read, a little each frame (the new cells are ground until
+	# they are read, so the liquid waits for them).
 	if left > 0:
 		_read_later(Rect2(after.position, Vector2(left * LiquidGrid.CELL, after.size.y)))
 	if right > 0:
-		_read_later(Rect2(Vector2(before.end.x, after.position.y), Vector2(right * LiquidGrid.CELL, after.size.y)))
+		_read_later(Rect2(Vector2(before.end.x, after.position.y),
+			Vector2(right * LiquidGrid.CELL, after.size.y)))
 	if up > 0:
 		_read_later(Rect2(after.position, Vector2(after.size.x, up * LiquidGrid.CELL)))
 	if down > 0:
-		_read_later(Rect2(Vector2(after.position.x, before.end.y), Vector2(after.size.x, down * LiquidGrid.CELL)))
+		_read_later(Rect2(Vector2(after.position.x, before.end.y),
+			Vector2(after.size.x, down * LiquidGrid.CELL)))
 	_fit_reach()
 
 
@@ -362,14 +417,17 @@ func wet_at(point: Vector2) -> bool:
 	return Rect2(global_position, Vector2(width, depth)).has_point(point)
 
 
-## The surface of this pool's water at an x that lies over it, or INF: not lava, and nothing at an x the pool does not span. A flowing pool answers from its grid, the sea of the
-## ocean (fixed water that never flows, so it has no grid) from the top of its box: a wave or a lily pad rides the one as it rides the other.
+## The surface of this pool's water at an x that lies over it, or INF: not lava, and nothing at an x
+## the pool does not span. A flowing pool answers from its grid, the sea of the
+## ocean (fixed water that never flows, so it has no grid) from the top of its box: a wave or a lily
+## pad rides the one as it rides the other.
 func level_at(x: float) -> float:
 	if lava:
 		return INF
 	if grid != null:
 		return grid.surface_at(x)
-	if x >= global_position.x and x <= global_position.x + width:  # nobody has seen it yet, so its liquid has not begun to flow: it lies as it was dug
+	# nobody has seen it yet, so its liquid has not begun to flow: it lies as it was dug
+	if x >= global_position.x and x <= global_position.x + width:
 		return global_position.y
 	return INF
 
@@ -398,79 +456,14 @@ func pour(point: Vector2, amount: float) -> float:
 	return put
 
 
-## Takes liquid out from the surface down within a rectangle of the world, up to an amount. Returns how much came out.
-func draw_off(area: Rect2, amount: float) -> float:
-	if grid == null:
-		return 0.0
-	return grid.take(area, amount)
-
-
-## The pool whose liquid has room at a point of the world, or null if there is none.
-static func water_near(tree: SceneTree, point: Vector2) -> Pond:
-	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		if not pond.lava and pond.region().has_point(point):
-			return pond
-	return null
-
-
-## The height of the water's surface at an x, when there is water within `reach` of a height `near` (a pad drawn there floats on it); INF if not.
+## The height of the water's surface at an x, when there is water within `reach` of a height `near`
+## (a pad drawn there floats on it); INF if not.
 static func surface_near(tree: SceneTree, x: float, near: float, reach: float) -> float:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
 		var level := pond.level_at(x)
 		if level < INF and absf(level - near) <= reach:
 			return level
 	return INF
-
-
-## The surface of water at this x that lies at the height `y` or below it, no further below than `reach` (INF when there is none): what a thing drawn over
-## a pool settles on. Water above `y` does not count, so nothing floats on a pool that lies over its head.
-static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> float:
-	var best := INF
-	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
-		if level < INF and level >= y - 6.0 and level - y <= reach and level < best:
-			best = level
-	return best
-
-
-## The puddle of lava that has room at a point of the world, or null if there is none. A pool the world was dug with is not one
-## to join: lava poured beside it makes a puddle of its own, which flows into the pool if the ground slopes that way.
-static func lava_near(tree: SceneTree, point: Vector2) -> Pond:
-	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		if pond.lava and pond.loose and pond.region().has_point(point):
-			return pond
-	return null
-
-
-## Water (or lava) spilt at a point: it joins the pool there, or, where there is none, makes a puddle of its own that runs over the ground.
-static func spill(parent: Node, ground: Terrain, point: Vector2, amount: float, molten := false) -> Pond:
-	var pond := lava_near(parent.get_tree(), point) if molten else water_near(parent.get_tree(), point)
-	if pond == null:
-		pond = Pond.new()
-		pond.lava = molten
-		pond.loose = true
-		pond.width = 32.0
-		pond.depth = 64.0
-		pond.ground = ground
-		pond.position = point - Vector2(16.0, 0.0)
-		parent.add_child(pond)
-	pond.pour(point, amount)
-	return pond
-
-
-## The stretch of liquid in the column at this x, as the heights of its top and bottom (the tallest, if there are several); (0, 0) when it is dry.
-## Before the liquid flows it is the pool as it was dug.
-func wet_span(x: float) -> Vector2:
-	if grid == null:
-		return Vector2(global_position.y, global_position.y + depth) if x >= global_position.x and x <= global_position.x + width else Vector2.ZERO
-	var c := floori((x - grid.origin.x) / LiquidGrid.CELL)
-	if c < 0 or c >= grid.cols:
-		return Vector2.ZERO
-	var best := Vector2.ZERO
-	for run: Array in grid.runs_in(c):
-		if run[1] - run[0] > best.y - best.x:
-			best = Vector2(run[0], run[1])
-	return best
 
 
 ## True when a body is in the liquid: its feet or its middle are.
@@ -499,19 +492,23 @@ func covers(point: Vector2) -> bool:
 ## True when the body stands on frozen water rather than in it.
 func _on_ice(body: Node2D) -> bool:
 	for slab in _slabs:
-		if body.global_position.x >= slab["x0"] and body.global_position.x <= slab["x1"] and body.global_position.y <= slab["y"] + 6.0:
+		if (body.global_position.x >= slab["x0"] and body.global_position.x <= slab["x1"]
+				and body.global_position.y <= slab["y"] + 6.0):
 			return true
 	return false
 
 
-## Freezes the surface between two x positions, as far as the pond reaches. Returns false for lava, which does not freeze.
+## Freezes the surface between two x positions, as far as the pond reaches. Returns false for lava,
+## which does not freeze.
 func freeze_span(x0: float, x1: float) -> bool:
 	if lava:
 		return false
 	var left := maxf(x0, global_position.x)
 	var right := minf(x1, global_position.x + width)
 	var level := global_position.y
-	if grid != null:  # where the liquid flows, the ice lies on the surface as it is now, as far as that surface stays level
+	# where the liquid flows, the ice lies on the surface as it is now, as far as that surface stays
+	# level
+	if grid != null:
 		var middle := (x0 + x1) * 0.5
 		level = grid.surface_at(middle)
 		if level == INF:
@@ -531,7 +528,8 @@ func freeze_span(x0: float, x1: float) -> bool:
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(right - left, ICE_THICKNESS)
 	shape.shape = rect
-	shape.position = Vector2((left + right) * 0.5 - global_position.x, level - global_position.y + ICE_THICKNESS * 0.5)
+	shape.position = Vector2((left + right) * 0.5 - global_position.x,
+		level - global_position.y + ICE_THICKNESS * 0.5)
 	body.add_child(shape)
 	add_child(body)
 	_slabs.append({"body": body, "x0": left, "x1": right, "y": level, "age": 0.0})
@@ -546,7 +544,7 @@ func _age_ice(delta: float) -> void:
 		var slab: Dictionary = _slabs[i]
 		slab["age"] += delta
 		var box := Rect2(slab["x0"], slab["y"], slab["x1"] - slab["x0"], ICE_THICKNESS)
-		if slab["age"] >= ICE_SECONDS or SpellTargets.fire_touching(get_tree(), box):
+		if slab["age"] >= ice_seconds or SpellTargets.fire_touching(get_tree(), box):
 			slab["body"].queue_free()
 			Fx.smoke(get_parent(), box.get_center(), Color(0.85, 0.95, 1.0, 0.5), 5, 24.0, 30.0)
 			_slabs.remove_at(i)
@@ -556,14 +554,19 @@ func _age_ice(delta: float) -> void:
 
 func danger_at(point: Vector2) -> bool:
 	if grid != null:
-		return molten() and (grid.wet_at(point + Vector2(0.0, 20.0)) or wet_at(point) or wet_at(point + Vector2(0.0, -4.0)))  # (lava lying over the ground is in it, as well as lava a step below)
-	return molten() and point.x >= global_position.x and point.x <= global_position.x + width and point.y > global_position.y - 20.0 and point.y < global_position.y + depth
+		# (lava lying over the ground is in it, as well as lava a step below)
+		return molten() and (grid.wet_at(point + Vector2(0.0,
+			20.0)) or wet_at(point) or wet_at(point + Vector2(0.0, -4.0)))
+	return (molten() and point.x >= global_position.x and point.x <= global_position.x + width
+			and point.y > global_position.y - 20.0 and point.y < global_position.y + depth)
 
 
 ## The pool's fill, cut to the open air round it when there are cave outlines to cut it to.
 func _hollow() -> Array:
-	# A little wider than the pool: the smoothed edges of the hollow bulge past the columns it is dug in, and the fill is cut to the hollow anyway.
-	var fill := PackedVector2Array([Vector2(-EDGE, 2), Vector2(width + EDGE, 2), Vector2(width + EDGE, depth), Vector2(-EDGE, depth)])
+	# A little wider than the pool: the smoothed edges of the hollow bulge past the columns it is dug
+	# in, and the fill is cut to the hollow anyway.
+	var fill := PackedVector2Array([Vector2(-EDGE, 2), Vector2(width + EDGE, 2),
+		Vector2(width + EDGE, depth), Vector2(-EDGE, depth)])
 	if clip.is_empty():
 		return [fill]
 	var window := Rect2(global_position - Vector2(16.0, 16.0), Vector2(width + 32.0, depth + 32.0))
@@ -573,7 +576,9 @@ func _hollow() -> Array:
 		for point in outline:
 			bounds = bounds.expand(point)
 		if not bounds.intersects(window):
-			continue  # an outline whose box misses this pool cannot cut it (its points are far apart, so its box is what counts)
+			# an outline whose box misses this pool cannot cut it (its points are far apart, so its box is
+			# what counts)
+			continue
 		var local := PackedVector2Array()
 		for point in outline:
 			local.append(point - global_position)
@@ -582,7 +587,8 @@ func _hollow() -> Array:
 	return pieces
 
 
-## The pool: a solid fill, lighter at the surface, with a moving bright edge, and ice where it is frozen.
+## The pool: a solid fill, lighter at the surface, with a moving bright edge, and ice where it is
+## frozen.
 func _draw() -> void:
 	var top := Color(0.92, 0.4, 0.1) if lava else WATER_TOP
 	var bottom := Color(0.4, 0.07, 0.05) if lava else WATER_BOTTOM
@@ -613,7 +619,8 @@ func _draw() -> void:
 	for i in int((width + EDGE * 2.0) / 8.0) + 1:
 		var x := minf(i * 8.0, width + EDGE * 2.0) - EDGE
 		surface.append(Vector2(x, 1.0 + sin(_t * 2.0 + x * 0.08) * 1.5))
-	for part: PackedVector2Array in _pieces:  # the bright edge only where there is hollow for it, never over the ground
+	# the bright edge only where there is hollow for it, never over the ground
+	for part: PackedVector2Array in _pieces:
 		for line: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon(surface, part):
 			draw_polyline(line, rim, 2.0)
 	_draw_ice()
@@ -623,12 +630,15 @@ func _tint() -> Color:
 	return LAVA_TINT if lava else WATER_TINT
 
 
-## The color to paint the pool so that it comes out as the color wanted once the veil has been over it.
+## The color to paint the pool so that it comes out as the color wanted once the veil has been over
+## it.
 func _before_veil(color: Color, tint: Color) -> Color:
-	return Color(minf(color.r / tint.r, 1.0), minf(color.g / tint.g, 1.0), minf(color.b / tint.b, 1.0), color.a)
+	return Color(minf(color.r / tint.r, 1.0), minf(color.g / tint.g, 1.0), minf(color.b / tint.b, 1.0),
+		color.a)
 
 
-## The veil: the shape of the liquid, multiplied over everything drawn before it, so a stone, a creature, a page or a spark in the liquid looks to be in it.
+## The veil: the shape of the liquid, multiplied over everything drawn before it, so a stone, a
+## creature, a page or a spark in the liquid looks to be in it.
 func _draw_veil() -> void:
 	var tint := _tint()
 	if grid == null:
@@ -640,11 +650,13 @@ func _draw_veil() -> void:
 
 func _draw_ice() -> void:
 	for slab in _slabs:
-		var rect := Rect2(slab["x0"] - global_position.x, slab["y"] - global_position.y, slab["x1"] - slab["x0"], ICE_THICKNESS)
+		var rect := Rect2(slab["x0"] - global_position.x, slab["y"] - global_position.y,
+			slab["x1"] - slab["x0"], ICE_THICKNESS)
 		draw_texture_rect(ICE_TEXTURE, rect, true, Color(0.85, 0.95, 1.0))
 
 
-## The height of the open surface in a column beside one being drawn, when it is near enough to run on from it; the height given when it is not.
+## The height of the open surface in a column beside one being drawn, when it is near enough to run
+## on from it; the height given when it is not.
 func _surface_beside(c: int, height: float) -> float:
 	if c < 0 or c >= _runs.size() or _runs[c] == null:
 		return height
@@ -655,10 +667,13 @@ func _surface_beside(c: int, height: float) -> float:
 	return height
 
 
-## The flowing liquid: each column's stretches of it as a block shaded from the surface down, and a bright edge on the open surface. Where
-## the liquid lies against the ground it is cut to the smooth edge of the ground, so a slope looks as smooth with liquid on it as without.
+## The flowing liquid: each column's stretches of it as a block shaded from the surface down, and a
+## bright edge on the open surface. Where
+## the liquid lies against the ground it is cut to the smooth edge of the ground, so a slope looks
+## as smooth with liquid on it as without.
 func _draw_liquid(top: Color, bottom: Color, rim: Color) -> void:
-	if (_runs_version != grid.version and _t - _runs_made >= (LAVA_REDRAW_GAP if lava else 0.0)) or _air_dirty:
+	if ((_runs_version != grid.version and _t - _runs_made >= (LAVA_REDRAW_GAP if lava else 0.0))
+			or _air_dirty):
 		_runs_version = grid.version
 		_runs_made = _t
 		_runs = []
@@ -676,7 +691,8 @@ func _draw_liquid(top: Color, bottom: Color, rim: Color) -> void:
 
 
 ## Adds the triangles of a piece of liquid to a mesh being built, and says whether it had any.
-func _triangulate(piece: PackedVector2Array, points: PackedVector2Array, indices: PackedInt32Array) -> bool:
+func _triangulate(piece: PackedVector2Array, points: PackedVector2Array,
+	indices: PackedInt32Array) -> bool:
 	if Geometry2D.is_polygon_clockwise(piece) or piece.size() < 3:
 		return false
 	var triangles := Geometry2D.triangulate_polygon(piece)
@@ -688,9 +704,11 @@ func _triangulate(piece: PackedVector2Array, points: PackedVector2Array, indices
 	return true
 
 
-## The veil where the ground is not cut to the liquid: the ground is drawn over the liquid, but the veil lies over everything, so it is made of small squares and
+## The veil where the ground is not cut to the liquid: the ground is drawn over the liquid, but the
+## veil lies over everything, so it is made of small squares and
 ## leaves out those that lie in the ground, or the ground beside a pool comes out tinted.
-func _veil_open_squares(outline: PackedVector2Array, points: PackedVector2Array, indices: PackedInt32Array) -> void:
+func _veil_open_squares(outline: PackedVector2Array, points: PackedVector2Array,
+	indices: PackedInt32Array) -> void:
 	var box := Rect2(outline[0], Vector2.ZERO)
 	for point in outline:
 		box = box.expand(point)
@@ -701,13 +719,16 @@ func _veil_open_squares(outline: PackedVector2Array, points: PackedVector2Array,
 		while x < box.end.x:
 			var at := global_position + Vector2(x + step * 0.5, y + step * 0.5)
 			if ground == null or not ground.solid_at(at):
-				_triangulate(PackedVector2Array([Vector2(x, y), Vector2(x + step, y), Vector2(x + step, y + step), Vector2(x, y + step)]), points, indices)
+				_triangulate(PackedVector2Array([Vector2(x, y), Vector2(x + step, y),
+					Vector2(x + step, y + step), Vector2(x, y + step)]), points, indices)
 			x += step
 		y += step
 
 
-## Works out the polygons of the liquid from its columns. Runs that lie against the ground reach into it by a whole cell and are then cut
-## to the air, so nothing of them shows but the part in the open; the rest are plain blocks. An open surface meets the surface of the column
+## Works out the polygons of the liquid from its columns. Runs that lie against the ground reach
+## into it by a whole cell and are then cut
+## to the air, so nothing of them shows but the part in the open; the rest are plain blocks. An open
+## surface meets the surface of the column
 ## beside it halfway, so the top runs on in a slope instead of a staircase of cells.
 func _build_shapes(top: Color, bottom: Color) -> void:
 	_edges = []
@@ -736,7 +757,8 @@ func _build_shapes(top: Color, bottom: Color) -> void:
 			if run[2]:
 				top_left = (y0 + _surface_beside(c - 1, y0)) * 0.5 if not run[3] else y0
 				top_right = (y0 + _surface_beside(c + 1, y0)) * 0.5 if not run[4] else y0
-			var outline := PackedVector2Array([Vector2(left, top_left), Vector2(right, top_right), Vector2(right, low), Vector2(left, low)])
+			var outline := PackedVector2Array([Vector2(left, top_left), Vector2(right, top_right),
+				Vector2(right, low), Vector2(left, low)])
 			var pieces: Array = [outline]
 			if against and not air.is_empty():
 				pieces = []
@@ -780,8 +802,10 @@ func _build_shapes(top: Color, bottom: Color) -> void:
 		_veil_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 
-## The open air round the liquid, as polygons in the pool's own coordinates, or none where the ground has no smooth edge of its own (the
-## waiting room's, which is drawn over the liquid). Made again when the ground changes or the liquid's space grows.
+## The open air round the liquid, as polygons in the pool's own coordinates, or none where the
+## ground has no smooth edge of its own (the
+## waiting room's, which is drawn over the liquid). Made again when the ground changes or the
+## liquid's space grows.
 func _air_pieces() -> Array:
 	if ground == null or not ground.tiled or grid == null:
 		return []
@@ -790,7 +814,8 @@ func _air_pieces() -> Array:
 		_air_dirty = false
 		_air_area = area
 		_air = []
-		var window := PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)])
+		var window := PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end,
+			Vector2(area.position.x, area.end.y)])
 		for outline: PackedVector2Array in ground.air_in(area):
 			for piece: PackedVector2Array in Geometry2D.intersect_polygons(outline, window):
 				var local := PackedVector2Array()
@@ -800,11 +825,13 @@ func _air_pieces() -> Array:
 	return _air
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it burns, how hot, how big, and whether it is a shot.
+## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []
-	for point in heat_points():
-		fires.append({"at": point, "heat": 1.0, "size": LiquidGrid.CELL if grid != null else width * 0.5, "shot": false})
+	for point in _heat_spots():
+		fires.append({"at": point, "heat": 1.0, "size": LiquidGrid.CELL if grid != null else width * 0.5,
+			"shot": false})
 	return fires
 
 
@@ -815,8 +842,15 @@ func is_water() -> bool:
 ## What going through it does (see Perils): lava burns; water only slows.
 func peril_at(point: Vector2) -> Dictionary:
 	if not molten():
-		return {"harm": 0.0, "pace": BodyStates.pace("slowed")} if wet_at(point) else {}  # water does no harm, but slows whoever is in it
-	return {"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat", "after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE} if danger_at(point) else {}
+		# water does no harm, but slows whoever is in it
+		return {"harm": 0.0, "pace": BodyStates.pace("slowed")} if wet_at(point) else {}
+	return (
+		{
+			"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat",
+			"after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE
+		}
+		if danger_at(point) else {}
+	)
 
 
 func peril_kind() -> String:

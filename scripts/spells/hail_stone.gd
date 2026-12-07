@@ -1,7 +1,8 @@
 class_name HailStone
 extends Area2D
 
-## One stone of a Hailstorm, falling. It stops at the first ground or platform it meets, and hurts the first body it meets before that. It is a shot like any other
+## One stone of a Hailstorm, falling. It stops at the first ground or platform it meets, and hurts
+## the first body it meets before that. It is a shot like any other
 ## (the group "shots"): wind holds it back or turns it, a hole pulls it, a Barrier turns it away.
 
 const FALL_SPEED := 640.0
@@ -12,7 +13,8 @@ var caster: Node
 var _spent := false
 var _age := 0.0
 var _v := Vector2(0.0, FALL_SPEED)  # where it is going, each second
-var _drag := 1.0                    # how much of its way it covers this frame (a wind holds it back)
+# how much of its way it covers this frame (a wind holds it back)
+var _drag := 1.0
 var _pulled := Vector2.ZERO         # a pull on it this frame
 
 

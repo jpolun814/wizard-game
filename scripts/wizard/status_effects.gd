@@ -1,8 +1,10 @@
 class_name StatusEffects
 extends Node
 
-## The timed conditions on a body (slowed, hasted, muted, shielded...). Each one is a Timer node that counts itself down
-## in the physics step, so nothing has to decrement it by hand: ask has() or left(), and start() to set or lengthen one.
+## The timed conditions on a body (slowed, hasted, muted, shielded...). Each one is a Timer node
+## that counts itself down
+## in the physics step, so nothing has to decrement it by hand: ask has() or left(), and start() to
+## set or lengthen one.
 
 ## A condition has run out on its own (not been cleared).
 signal ended(status: StringName)

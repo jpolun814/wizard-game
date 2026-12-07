@@ -3,12 +3,12 @@ extends Control
 
 ## The stroke being drawn, glowing, and fading when it is let go.
 
+var cell := Spellbook.CELL   # screen pixels to one pixel of the book's art, as for `MenuSign`
+
 var _points := PackedVector2Array()
 var _fade := 0.0
 var _letting_go := false
 var _flare := 0.0
-var cell := Spellbook.CELL   # screen pixels to one pixel of the book's art, as for `MenuSign`
-
 func set_stroke(points: PackedVector2Array) -> void:
 	_points = points.duplicate()
 	_fade = 1.0

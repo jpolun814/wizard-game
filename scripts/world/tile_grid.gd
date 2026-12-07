@@ -1,8 +1,10 @@
 class_name TileGrid
 extends RefCounted
 
-## The tiles of a world, one byte each in a packed array (0 is open air, otherwise the material plus one). A world is hundreds
-## of thousands of tiles, which a Dictionary of cells would hold far too slowly and in far too much memory.
+## The tiles of a world, one byte each in a packed array (0 is open air, otherwise the material plus
+## one). A world is hundreds
+## of thousands of tiles, which a Dictionary of cells would hold far too slowly and in far too much
+## memory.
 
 var size := Vector2i.ZERO
 var data := PackedByteArray()

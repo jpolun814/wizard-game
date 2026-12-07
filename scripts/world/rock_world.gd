@@ -1,12 +1,17 @@
 class_name RockWorld
 extends Node2D
 
-## A world's rock, drawn and made solid in square chunks. The outlines between rock and air (see Contour) are cut at the chunk
-## edges once, and then only the chunks near a player are drawn: each is a canvas item of its own, so the engine skips the
-## ones off screen, and a chunk is made when someone comes near and freed when they leave. Collision is one concave shape per
+## A world's rock, drawn and made solid in square chunks. The outlines between rock and air (see
+## Contour) are cut at the chunk
+## edges once, and then only the chunks near a player are drawn: each is a canvas item of its own,
+## so the engine skips the
+## ones off screen, and a chunk is made when someone comes near and freed when they leave. Collision
+## is one concave shape per
 ## chunk on a single static body, so a body is only ever tested against the outlines round it.
 
-signal dug(pit: PackedVector2Array)  # a pit has been cut: the shape taken away, for whatever is painted over the rock (the castle's brick)
+# a pit has been cut: the shape taken away, for whatever is painted over the rock (the castle's
+# brick)
+signal dug(pit: PackedVector2Array)
 
 const CHUNK := 32         # tiles along a chunk's side
 const NEAR := 2           # chunks round a watcher that are drawn
@@ -20,20 +25,24 @@ const WALL_TINT := Color(1.0, 0.9, 1.0, 0.3)
 
 var earth: Texture2D
 var grass_texture: Texture2D       # the grass where no biome says otherwise
-var grass_spans: Array = []         # [{"a": first pixel, "b": last pixel, "texture"}]: each biome has grass of its own
+# [{"a": first pixel, "b": last pixel, "texture"}]: each biome has grass of its own
+var grass_spans: Array = []
 var sky := PackedVector2Array()  # everything above the surface's ground, a polygon
 
 var _px := float(CHUNK * ArenaGen.TILE)
 var _air: Array = []      # outlines of open air, each with its bounds: {"points", "box"}
 var _islands: Array = []  # outlines of rock standing in air
 var _segments := {}       # chunk -> PackedVector2Array of segment ends, in pairs
-var _grass_back := {}     # chunk -> PackedVector2Array of three per band: its two ends, and how far along the surface they are
+# chunk -> PackedVector2Array of three per band: its two ends, and how far along the surface they
+# are
+var _grass_back := {}
 var _grass_front := {}
 var _built := {}          # chunk -> [nodes]
 var _wanted: Array[Vector2i] = []  # chunks to make, nearest first
 var _watchers: Array[Vector2i] = []
 var _sky_low := 0.0
-var _loops: Array = []  # the outlines the world was cut from, kept so a pit can be dug in one and the world cut again
+# the outlines the world was cut from, kept so a pit can be dug in one and the world cut again
+var _loops: Array = []
 var _body: StaticBody2D  # the rock's collision
 
 
@@ -57,7 +66,8 @@ func setup(loops: Array) -> void:
 	_build_collision()
 
 
-## The outlines of open air that come near a rectangle of the world, as they are now (a pit dug since the world was made is in them).
+## The outlines of open air that come near a rectangle of the world, as they are now (a pit dug
+## since the world was made is in them).
 func air_in(area: Rect2) -> Array:
 	var out := []
 	for entry: Dictionary in _air:
@@ -66,8 +76,10 @@ func air_in(area: Rect2) -> Array:
 	return out
 
 
-## True where a point is inside rock. The edge of the world counts as rock (see Contour), so outside every outline is rock, inside a cave's outline
-## is air, and inside an outline of rock standing in that air is rock again: each outline the point is inside turns it over.
+## True where a point is inside rock. The edge of the world counts as rock (see Contour), so outside
+## every outline is rock, inside a cave's outline
+## is air, and inside an outline of rock standing in that air is rock again: each outline the point
+## is inside turns it over.
 func solid_at(point: Vector2) -> bool:
 	var inside := true
 	for entry: Dictionary in _islands:
@@ -121,11 +133,14 @@ func _build_collision() -> void:
 		_body.add_child(holder)
 
 
-## Digs a pit into the open ground at a point: the stretch of the surface within `half_width` of it sinks to a bowl `depth` deep. The outline
-## the rock is cut from is changed and the world is cut again from it, so the ground is drawn and solid as the pit. False when there is no
+## Digs a pit into the open ground at a point: the stretch of the surface within `half_width` of it
+## sinks to a bowl `depth` deep. The outline
+## the rock is cut from is changed and the world is cut again from it, so the ground is drawn and
+## solid as the pit. False when there is no
 ## open ground there to dig.
 func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
-	var way := -1.0 if _faces_down_near(at) else 1.0  # a pit sinks into the ground below; under a roof it is dug up into the rock above
+	# a pit sinks into the ground below; under a roof it is dug up into the rock above
+	var way := -1.0 if _faces_down_near(at) else 1.0
 	var span := _pit_span(at, half_width, way)
 	var left := span.x
 	var right := span.y
@@ -134,7 +149,8 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	var best_loop := _loop_near(at)
 	if best_loop < 0:
 		return false
-	var points := _densified(_loops[best_loop], 8.0)  # long straight runs have only their ends, and a pit is narrower than that
+	# long straight runs have only their ends, and a pit is narrower than that
+	var points := _densified(_loops[best_loop], 8.0)
 	var count := points.size()
 	var best_index := 0
 	var best_distance := INF
@@ -143,12 +159,15 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 		if distance < best_distance:
 			best_distance = distance
 			best_index = k
-	# The run of the outline along the surface, either side of the point, that lies within the pit's width.
+	# The run of the outline along the surface, either side of the point, that lies within the pit's
+	# width.
 	var first := best_index
-	while first - 1 >= 0 and absf(points[first - 1].x - at.x) <= half_width and absf(points[first - 1].y - at.y) <= 40.0 and best_index - first < 40:
+	while (first - 1 >= 0 and absf(points[first - 1].x - at.x) <= half_width
+			and absf(points[first - 1].y - at.y) <= 40.0 and best_index - first < 40):
 		first -= 1
 	var last := best_index
-	while last + 1 < count and absf(points[last + 1].x - at.x) <= half_width and absf(points[last + 1].y - at.y) <= 40.0 and last - best_index < 40:
+	while (last + 1 < count and absf(points[last + 1].x - at.x) <= half_width
+			and absf(points[last + 1].y - at.y) <= 40.0 and last - best_index < 40):
 		last += 1
 	if last - first < 4:
 		return false
@@ -158,9 +177,11 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	var near := a if left_to_right else b
 	var far := b if left_to_right else a
 	var bowl := _bowl_between(near, far, depth, profile, way, left_to_right)
-	# The pit is joined to the outline as a shape, not spliced in along the surface: a pit beside another one then runs into it, and no thin wall is
+	# The pit is joined to the outline as a shape, not spliced in along the surface: a pit beside
+	# another one then runs into it, and no thin wall is
 	# left standing between them.
-	# Its sides rise above the highest of the surface it was dug in, so that no sliver of the ground is left standing over the line the bowl was drawn along
+	# Its sides rise above the highest of the surface it was dug in, so that no sliver of the ground is
+	# left standing over the line the bowl was drawn along
 	# (the surface is rounded at an edge, and a chord from one end to the other runs under it).
 	var top := bowl[0].y
 	for k in range(first, last + 1):
@@ -171,7 +192,8 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	pit.append(Vector2(bowl[bowl.size() - 1].x, top))
 	var outline: PackedVector2Array = _loops[best_loop]
 	var is_air := Contour.area(outline) < 0.0
-	var pieces := Geometry2D.merge_polygons(outline, pit) if is_air else Geometry2D.clip_polygons(outline, pit)
+	var pieces := Geometry2D.merge_polygons(outline,
+		pit) if is_air else Geometry2D.clip_polygons(outline, pit)
 	if pieces.is_empty():
 		return false
 	dug.emit(pit)
@@ -188,9 +210,11 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	return true
 
 
-## How far a pit really reaches: rock too thin to stand between this pit and another one beside it goes too, so the pit reaches across to the other. Returns (left, right) in x.
+## How far a pit really reaches: rock too thin to stand between this pit and another one beside it
+## goes too, so the pit reaches across to the other. Returns (left, right) in x.
 func _pit_span(at: Vector2, half_width: float, way: float) -> Vector2:
-	# Rock too thin to stand between this pit and another one beside it goes too: the pit reaches across to the other.
+	# Rock too thin to stand between this pit and another one beside it goes too: the pit reaches
+	# across to the other.
 	var left := at.x - half_width
 	var right := at.x + half_width
 	for step in range(0, int(THIN_WALL), 4):
@@ -208,22 +232,26 @@ func _pit_span(at: Vector2, half_width: float, way: float) -> Vector2:
 	return Vector2(left, right)
 
 
-## The outline (an index into `_loops`) whose edge lies nearest a point, within 48 px; -1 when none does.
+## The outline (an index into `_loops`) whose edge lies nearest a point, within 48 px; -1 when none
+## does.
 func _loop_near(at: Vector2) -> int:
 	var best_loop := -1
 	var best_distance := 48.0
 	for l in _loops.size():
 		var outline: PackedVector2Array = _loops[l]
 		for k in outline.size():
-			var distance := Geometry2D.get_closest_point_to_segment(at, outline[k], outline[(k + 1) % outline.size()]).distance_to(at)
+			var distance := Geometry2D.get_closest_point_to_segment(at, outline[k],
+				outline[(k + 1) % outline.size()]).distance_to(at)
 			if distance < best_distance:
 				best_distance = distance
 				best_loop = l
 	return best_loop
 
 
-## The floor of a pit from one end of its surface to the other: steep walls and a flat floor, or the drawn U, sunk `way` (down into the ground, or up into a roof).
-func _bowl_between(near: Vector2, far: Vector2, depth: float, profile: PackedFloat32Array, way: float, left_to_right: bool) -> PackedVector2Array:
+## The floor of a pit from one end of its surface to the other: steep walls and a flat floor, or the
+## drawn U, sunk `way` (down into the ground, or up into a roof).
+func _bowl_between(near: Vector2, far: Vector2, depth: float, profile: PackedFloat32Array,
+	way: float, left_to_right: bool) -> PackedVector2Array:
 	var bowl := PackedVector2Array()
 	var steps := 16 if not profile.is_empty() else 8
 	for s in steps + 1:
@@ -236,7 +264,8 @@ func _bowl_between(near: Vector2, far: Vector2, depth: float, profile: PackedFlo
 	return bowl
 
 
-## True when the outline nearest a point, within reach, has its air below it there: the underside of a roof. Whether it bounds a hollow or a
+## True when the outline nearest a point, within reach, has its air below it there: the underside of
+## a roof. Whether it bounds a hollow or a
 ## slab of rock standing in the air, the air is on the left of the way it runs.
 func _faces_down_near(at: Vector2) -> bool:
 	var best := 48.0
@@ -251,7 +280,8 @@ func _faces_down_near(at: Vector2) -> bool:
 	return down
 
 
-## Pieces of air with every other body of air they touch joined in, so that two outlines never cross.
+## Pieces of air with every other body of air they touch joined in, so that two outlines never
+## cross.
 func _joined_to_other_air(pieces: Array) -> Array:
 	var out := pieces.duplicate()
 	var joined := true
@@ -309,7 +339,8 @@ func _rebuild() -> void:
 	watch(seen, true)
 
 
-## The stretches of an outline that face up, where the air is above the rock, cut into bands by chunk. The grass texture runs
+## The stretches of an outline that face up, where the air is above the rock, cut into bands by
+## chunk. The grass texture runs
 ## along the surface, so a slope is not stretched.
 func _find_grass(points: PackedVector2Array, into: Dictionary) -> void:
 	var count := points.size()
@@ -380,7 +411,8 @@ func _distance(key: Vector2i) -> int:
 
 
 func _in_world(key: Vector2i) -> bool:
-	return key.x >= 0 and key.y >= 0 and key.x * _px < ArenaGen.of(self).world_size.x * ArenaGen.TILE and key.y * _px < ArenaGen.of(self).world_size.y * ArenaGen.TILE
+	return (key.x >= 0 and key.y >= 0 and key.x * _px < ArenaGen.of(self).world_size.x * ArenaGen.TILE
+			and key.y * _px < ArenaGen.of(self).world_size.y * ArenaGen.TILE)
 
 
 func _make(key: Vector2i) -> void:
@@ -409,10 +441,12 @@ func _rect_of(key: Vector2i) -> Rect2:
 
 
 static func _rectangle(rect: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y)])
 
 
-## Paints a chunk. The back is the cave's air, with its sky, rim and grass; the front is the rock standing in the air. Returns
+## Paints a chunk. The back is the cave's air, with its sky, rim and grass; the front is the rock
+## standing in the air. Returns
 ## what the drawing uses, which must be kept as long as it is shown.
 func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 	var keep := []
@@ -433,7 +467,8 @@ func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 				if Contour.area(piece) > 1.0:
 					var uvs := PackedVector2Array()
 					for point in piece:
-						uvs.append(point / earth.get_size())  # the same picture, in the same place, as the rock behind
+						# the same picture, in the same place, as the rock behind
+						uvs.append(point / earth.get_size())
 					canvas.draw_polygon(piece, PackedColorArray([Color.WHITE]), uvs, earth)
 			else:
 				_paint_air(canvas, piece, rect)
@@ -441,7 +476,8 @@ func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 		closed.append(points[0])
 		for line: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon(closed, window):
 			canvas.draw_polyline(line, RIM, 3.0)
-	var bands: PackedVector2Array = (_grass_front if front else _grass_back).get(key, PackedVector2Array())
+	var bands: PackedVector2Array = (_grass_front if front else _grass_back).get(key,
+		PackedVector2Array())
 	if not bands.is_empty() and grass_texture != null:
 		keep.append_array(_paint_grass(canvas, bands))
 	return keep
@@ -449,23 +485,27 @@ func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 
 func _in_air(point: Vector2) -> bool:
 	for entry: Dictionary in _air:
-		if (entry["box"] as Rect2).has_point(point) and Geometry2D.is_point_in_polygon(point, entry["points"]):
+		if (entry["box"] as Rect2).has_point(point) and Geometry2D.is_point_in_polygon(point,
+			entry["points"]):
 			return true
 	return false
 
 
 func _paint_air(canvas: CanvasItem, piece: PackedVector2Array, rect: Rect2) -> void:
 	var t := float(ArenaGen.TILE)
-	# The open sky above the ground is not painted: the biome's backdrop shows there. Only the cave's air under it has a back wall.
+	# The open sky above the ground is not painted: the biome's backdrop shows there. Only the cave's
+	# air under it has a back wall.
 	var parts: Array = [piece]
 	if not sky.is_empty() and rect.position.y < _sky_low:
 		parts = Geometry2D.clip_polygons(piece, sky)
 	for part: PackedVector2Array in parts:
-		if absf(Contour.area(part)) < 1.0 or Geometry2D.triangulate_polygon(part).is_empty():  # a sliver cannot be triangulated
+		# a sliver cannot be triangulated
+		if absf(Contour.area(part)) < 1.0 or Geometry2D.triangulate_polygon(part).is_empty():
 			continue
 		var uvs := PackedVector2Array()
 		for p in part:
-			uvs.append(p / (t * 2.0))  # the cave's back wall: the same rock, bigger and dimmer, so it sits behind the near rock
+			# the cave's back wall: the same rock, bigger and dimmer, so it sits behind the near rock
+			uvs.append(p / (t * 2.0))
 		canvas.draw_colored_polygon(part, WALL)
 		canvas.draw_polygon(part, PackedColorArray([WALL_TINT]), uvs, earth)
 
@@ -480,13 +520,17 @@ func _paint_grass(canvas: CanvasItem, bands: PackedVector2Array) -> Array:
 		var along: Vector2 = bands[k + 2]
 		var texture := _grass_at((a + b) * 0.5)
 		if not made.has(texture):
-			made[texture] = {"points": PackedVector2Array(), "uvs": PackedVector2Array(), "index": PackedInt32Array()}
+			made[texture] = {"points": PackedVector2Array(), "uvs": PackedVector2Array(),
+				"index": PackedInt32Array()}
 		var group: Dictionary = made[texture]
 		var first: int = group["points"].size()
 		group["points"].append_array(PackedVector2Array([a, b, b + drop, a + drop]))
 		var size := texture.get_size()  # a lip is one picture, as deep as the band
-		group["uvs"].append_array(PackedVector2Array([Vector2(along.x / size.x, 0.0), Vector2(along.y / size.x, 0.0), Vector2(along.y / size.x, BAND / size.y), Vector2(along.x / size.x, BAND / size.y)]))
-		group["index"].append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
+		group["uvs"].append_array(PackedVector2Array([Vector2(along.x / size.x, 0.0),
+			Vector2(along.y / size.x, 0.0), Vector2(along.y / size.x, BAND / size.y),
+			Vector2(along.x / size.x, BAND / size.y)]))
+		group["index"].append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2,
+			first + 3]))
 	var meshes := []
 	for texture: Texture2D in made:
 		var arrays := []

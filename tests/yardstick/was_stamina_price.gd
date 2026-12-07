@@ -33,7 +33,7 @@ func watch(foe: Wizard) -> void:
 
 ## Whether a rival cannot answer well just now, as anyone watching would see.
 func open(foe: Wizard) -> bool:
-	return foe.is_frozen() or foe.is_rooted() or foe.fainted or foe.daze_time > 0.0 or brain.profile.chanting(foe) or brain.profile.recovering(foe)
+	return foe.is_frozen() or WizardStatus.is_rooted(foe) or foe.fainted or foe.daze_time > 0.0 or brain.profile.chanting(foe) or brain.profile.recovering(foe)
 
 
 ## What is likely to be lost later by casting this now.
@@ -55,7 +55,7 @@ func needs(foe: Wizard) -> Array[Dictionary]:
 	var watched: float = brain.clock - float(_met.get(id, brain.clock)) + WasSpellFacts.CYCLE
 	var attacks := 1  # a rival is taken to attack before one is seen: this belief counts as one attack in one cycle, and what is seen soon outweighs it (Gamma-Poisson)
 	for seen_spell: String in brain.profile.seen.get(id, {}):
-		if SpellData.SPELLS.has(seen_spell) and not SpellData.SPELLS[seen_spell].strikes.is_empty():
+		if SpellData.spells.has(seen_spell) and not SpellData.spells[seen_spell].strikes.is_empty():
 			attacks += int(brain.profile.seen[id][seen_spell]["n"])
 	var theirs := possible(_mine(), brain.profile.seen.get(id, {}))
 	var out: Array[Dictionary] = [
@@ -75,7 +75,7 @@ static func possible(mine: Array, seen: Dictionary) -> Dictionary:
 	for spell_name: String in pool:
 		out[spell_name] = 1.0 / pool.size()
 	for spell_name: String in seen:
-		if SpellData.SPELLS.has(spell_name) and not SpellData.SPELLS[spell_name].strikes.is_empty():
+		if SpellData.spells.has(spell_name) and not SpellData.spells[spell_name].strikes.is_empty():
 			out[spell_name] = float(out.get(spell_name, 0.0)) + float(seen[spell_name]["n"])
 	var total := 0.0
 	for spell_name: String in out:
@@ -99,7 +99,7 @@ static func share_thrown(theirs: Dictionary) -> float:
 static func cheapest(theirs: Dictionary) -> float:
 	var least := INF
 	for spell_name: String in theirs:
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		least = minf(least, 0.0 if spell.pays_max() else spell.cost)
 	return 0.0 if least == INF else least
 
@@ -123,7 +123,7 @@ func answer_cost() -> float:
 func _answers(thrown := 1.0) -> Array:
 	var out: Array = []
 	for spell_name: String in SpellData.that_shield() + SpellData.that_turn_shots() + SpellData.that_carry():
-		var spell: Spell = SpellData.SPELLS[spell_name]
+		var spell: Spell = SpellData.spells[spell_name]
 		if brain.knows(spell_name) and not spell.pays_max():
 			var share := thrown if spell_name in SpellData.that_turn_shots() else 1.0
 			out.append([spell.cost, WasSpellFacts.TYPICAL_BLOW * (spell.absorbs if spell.absorbs > 0.0 else 1.0) * share])

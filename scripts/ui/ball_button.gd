@@ -1,7 +1,8 @@
 class_name BallButton
 extends Button
 
-## The button on the screen that brings the stats back: a little crystal ball on its stand, the same ball the stats screen looks into. It stirs when the
+## The button on the screen that brings the stats back: a little crystal ball on its stand, the same
+## ball the stats screen looks into. It stirs when the
 ## pointer is over it. It is an interface piece, so it is made here and not from a picture.
 
 const MIST: Shader = preload("res://scripts/ui/crystal_ball.gdshader")

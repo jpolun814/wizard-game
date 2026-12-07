@@ -52,7 +52,7 @@ func can_draw(spell_name: String) -> bool:
 
 ## The stroke of a spell, worked out from how it is aimed (`Spell.targeting`, `gesture`) and where its shape is drawn (`Spell.drawn`). `facing` is the way toward whoever it is meant for.
 func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var how := spell.drawn
 	var foe: Wizard = brain.foe()
 	if how.has("at"):
@@ -201,7 +201,7 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		stand_still()  # and draws it once it has stopped (see draw_when_still)
 		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy, "from": wizard.global_position}
 		return false
-	var data: Spell = SpellData.SPELLS[spell_name]
+	var data: Spell = SpellData.spells[spell_name]
 	var mask: int = data.buttons
 	draw_time = maxf(draw_time, WasBrainStrokes.quickest_stroke(spell_name) * minf(brain.slow, 1.0))  # never quicker than people draw it (only the top two levels a little quicker)
 	if mask & (mask - 1) != 0:
@@ -282,7 +282,7 @@ func shaken(points: PackedVector2Array) -> PackedVector2Array:
 
 ## The stroke of a spell it casts for itself.
 func tend_stroke(spell_name: String, to_player: Vector2) -> PackedVector2Array:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	if spell.gesture == "flick":  # thrown straight ahead, to light the way
 		var side: float = wizard.facing if wizard.facing != 0.0 else 1.0
 		return WasBrainStrokes.line(wizard.center() + Vector2(side * 12.0, -6.0), wizard.center() + Vector2(side * 102.0, -6.0))
@@ -331,7 +331,7 @@ func fitted(stroke: PackedVector2Array, edge := 10.0) -> PackedVector2Array:
 
 ## The stroke of a spell that strikes a point.
 func gate_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
-	var spell: Spell = SpellData.SPELLS[spell_name]
+	var spell: Spell = SpellData.spells[spell_name]
 	var from: Vector2 = wizard.center()
 	var side := signf(point.x - from.x)
 	if spell.targeting == "cone":

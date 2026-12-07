@@ -90,7 +90,7 @@ func cross(crossing: Dictionary) -> bool:
 		"chant:deep_breath":
 			return cross_by_breath(crossing, spell_name, span, dir)
 		"Shadow Step":
-			cross_by_leap(crossing, span, dir, 2.0 * SpellData.SPELLS[spell_name].cost, {"steps": clampi(ceili((span.size.x - 200.0) / 300.0), OldWizardBrain.LEAP_STEPS, 5)})
+			cross_by_leap(crossing, span, dir, 2.0 * SpellData.spells[spell_name].cost, {"steps": clampi(ceili((span.size.x - 200.0) / 300.0), OldWizardBrain.LEAP_STEPS, 5)})
 		"chant:double_jump":
 			if at_the_edge(span, dir) and wizard.is_on_floor() and (wizard.air_jump_time > 0.0 or brain.chant.type_then_say("double_jump")):
 				start_leap(crossing, span, dir, {"steps": 0, "double": true})
@@ -99,7 +99,7 @@ func cross(crossing: Dictionary) -> bool:
 		"Lily Pads":
 			cross_by_pads(crossing, spell_name, span, dir)
 		_:  # a bridge across the whole of it
-			if wizard.stamina >= SpellData.SPELLS[spell_name].cost:
+			if wizard.stamina >= SpellData.spells[spell_name].cost:
 				brain.hand.begin_cast(spell_name, brain.hand.bridge_stroke(spell_name, span), OldWizardBrain.ATTACK_DRAW)
 				brain.settle = OldWizardBrain.SETTLE
 				bridged[crossing["key"]] = OldWizardBrain.LASTS[spell_name]
@@ -137,7 +137,7 @@ func cross_by_lift(crossing: Dictionary, spell_name: String, span: Rect2, dir: i
 	var face := span.position.x - 36.0 if dir > 0 else span.end.x + 36.0
 	if absf(face - wizard.global_position.x) > 12.0:
 		cross_run = clampf(face - wizard.global_position.x, -OldWizardBrain.WALK_SPEED, OldWizardBrain.WALK_SPEED)
-	elif wizard.is_on_floor() and wizard.stamina >= SpellData.SPELLS[spell_name].cost and not brain.moves.begin_lift(spell_name, crossing["key"], dir, span):
+	elif wizard.is_on_floor() and wizard.stamina >= SpellData.spells[spell_name].cost and not brain.moves.begin_lift(spell_name, crossing["key"], dir, span):
 		return false
 	return true
 
@@ -146,7 +146,7 @@ func cross_by_lift(crossing: Dictionary, spell_name: String, span: Rect2, dir: i
 func cross_by_wading(crossing: Dictionary, spell_name: String, span: Rect2, dir: int) -> void:
 	if not at_the_edge(span, dir):
 		return
-	if wizard.is_on_floor() and wizard.stamina >= SpellData.SPELLS[spell_name].cost + SpellData.SPELLS[way_up()].cost:
+	if wizard.is_on_floor() and wizard.stamina >= SpellData.spells[spell_name].cost + SpellData.spells[way_up()].cost:
 		brain.hand.begin_cast(spell_name, OldBrainStrokes.offset(GestureTemplates.preview_points("circle"), wizard.center(), 0.8), OldWizardBrain.QUICK_DRAW)
 		brain.moves.wade = {"dir": dir, "key": crossing["key"], "span": span, "stage": 0, "waited": 0.0}
 
@@ -182,14 +182,14 @@ func cross_by_air(crossing: Dictionary, span: Rect2, dir: int) -> void:
 			air.append(helper)
 	var cost := 0.0
 	for helper in air:
-		cost += SpellData.SPELLS[helper].cost
+		cost += SpellData.spells[helper].cost
 	if wizard.stamina >= cost:
 		start_leap(crossing, span, dir, {"steps": 0, "helpers": air})
 
 
 ## A row of pads at a time, as far as it reaches, and the next when it has come to the end of that.
 func cross_by_pads(crossing: Dictionary, spell_name: String, span: Rect2, dir: int) -> void:
-	if wizard.stamina < SpellData.SPELLS[spell_name].cost:
+	if wizard.stamina < SpellData.spells[spell_name].cost:
 		return
 	var reach := span.grow_individual(WizardRoute.TILE, 0.0, WizardRoute.TILE, 0.0)  # pads run a tile onto the bank at each end
 	var near := reach.position.x if dir > 0 else reach.end.x
@@ -210,7 +210,7 @@ func cross_by_pads(crossing: Dictionary, spell_name: String, span: Rect2, dir: i
 ## Draws what keeps a sentinel from hitting it: smoke over the statue, or a Barrier, or a Decoy. The name of the spell, or "" when it can do none.
 func cover(post: Node2D, many := false) -> String:
 	for spell_name: String in (OldWizardBrain.COVER_ALL if many else OldWizardBrain.COVERS):  # (a screen over one shooter does nothing against the rest: a shield goes with the wizard)
-		if not brain.knows(spell_name) or wizard.stamina < SpellData.SPELLS[spell_name].cost:
+		if not brain.knows(spell_name) or wizard.stamina < SpellData.spells[spell_name].cost:
 			continue
 		var around: Vector2 = wizard.center()
 		match spell_name:
@@ -325,7 +325,7 @@ func creature_ahead() -> Dictionary:
 ## The spell it will clear this kind of gate with: one it knows and can pay for, or "".
 func clearing_spell(kind: String) -> String:
 	for spell_name: String in OldWizardBrain.CLEARS.get(kind, []):
-		if brain.knows(spell_name) and wizard.stamina >= SpellData.SPELLS[spell_name].cost:
+		if brain.knows(spell_name) and wizard.stamina >= SpellData.spells[spell_name].cost:
 			return spell_name
 	return ""
 

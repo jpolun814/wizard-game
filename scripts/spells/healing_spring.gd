@@ -1,9 +1,12 @@
 class_name HealingSpring
 extends Node2D
 
-## Healing Spring: clear water wells up out of the ground into a basin, and stays for the rest of the world. Anyone who stands in it mends a little at a time
-## (through the same allowance as every other heal over time: `Mending.pour`), the caster's rivals as readily as the caster. A wizard has one spring at a
-## time: a new one takes the place of the old. It is water, so the world's laws treat it as water (the group "waters": whoever stands in it is wet, and a flame
+## Healing Spring: clear water wells up out of the ground into a basin, and stays for the rest of
+## the world. Anyone who stands in it mends a little at a time
+## (through the same allowance as every other heal over time: `Mending.pour`), the caster's rivals
+## as readily as the caster. A wizard has one spring at a
+## time: a new one takes the place of the old. It is water, so the world's laws treat it as water
+## (the group "waters": whoever stands in it is wet, and a flame
 ## in it goes out), and it asks for ground to well up from.
 
 const GIVES := 2.0         # maximum stamina a second, to each wizard standing in it
@@ -18,7 +21,8 @@ var _spray: CPUParticles2D
 var _age := 0.0
 
 
-## Where the spring lies, and the wizards who may stand in it: for the caster's wells and for the tests.
+## Where the spring lies, and the wizards who may stand in it: for the caster's wells and for the
+## tests.
 static func of(tree: SceneTree, wizard: Wizard) -> HealingSpring:
 	for spring: HealingSpring in tree.get_nodes_in_group("springs"):
 		if is_instance_valid(spring) and spring.caster == wizard and not spring.is_queued_for_deletion():
@@ -32,7 +36,8 @@ func _ready() -> void:
 	add_to_group("waters")
 	z_index = 1
 	for old: HealingSpring in get_tree().get_nodes_in_group("springs"):
-		if old != self and is_instance_valid(old) and old.caster == caster and not old.is_queued_for_deletion():
+		if (old != self and is_instance_valid(old) and old.caster == caster
+				and not old.is_queued_for_deletion()):
 			old.queue_free()  # one spring to a wizard
 	_picture = load(ART)
 	_spray = CPUParticles2D.new()
@@ -61,12 +66,15 @@ func _physics_process(delta: float) -> void:
 
 ## True when a point at someone's feet is in the spring.
 func standing_in(feet: Vector2) -> bool:
-	return absf(feet.x - global_position.x) <= HALF_WIDTH and feet.y <= global_position.y + 6.0 and feet.y >= global_position.y - REACH
+	return (absf(feet.x - global_position.x) <= HALF_WIDTH and feet.y <= global_position.y + 6.0
+			and feet.y >= global_position.y - REACH)
 
 
-## The water is wet where the basin and its spray are (the law of waters: `Elements`): a wizard standing in it is wet to the head.
+## The water is wet where the basin and its spray are (the law of waters: `Elements`): a wizard
+## standing in it is wet to the head.
 func wets(point: Vector2) -> bool:
-	return absf(point.x - global_position.x) <= HALF_WIDTH and point.y >= global_position.y - SPRAY and point.y <= global_position.y + 4.0
+	return (absf(point.x - global_position.x) <= HALF_WIDTH and point.y >= global_position.y - SPRAY
+			and point.y <= global_position.y + 4.0)
 
 
 func _draw() -> void:
@@ -74,7 +82,9 @@ func _draw() -> void:
 		return
 	var size := _picture.get_size()
 	var rise := minf(_age / 0.6, 1.0)  # the water wells up at first
-	draw_texture_rect(_picture, Rect2(Vector2(-size.x * 0.5, -size.y) + Vector2(0.0, (1.0 - rise) * 6.0), size), false, Color(1, 1, 1, rise))
+	draw_texture_rect(_picture,
+		Rect2(Vector2(-size.x * 0.5, -size.y) + Vector2(0.0, (1.0 - rise) * 6.0), size), false,
+		Color(1, 1, 1, rise))
 
 
 func danger_at(_point: Vector2) -> bool:

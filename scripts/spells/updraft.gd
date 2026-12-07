@@ -1,15 +1,17 @@
 class_name Updraft
 extends Node2D
 
-## Updraft: a column of rising air that stands where it was drawn for the rest of the world. Anyone who walks into it is carried up, and
+## Updraft: a column of rising air that stands where it was drawn for the rest of the world. Anyone
+## who walks into it is carried up, and
 ## the wind lets go of them at the top. Any number can be raised.
 
-static var RISE := Motion.of("Updraft", "lift")
-static var WIDTH: float = RISE["wide"]
-static var HEIGHT: float = RISE["high"]
-
 const STREAKS := 7
-var _streaks: Array[AnimatedSprite2D] = []  # gusts of the same pale wind as a Gust and a Push, climbing the column
+static var lift := Motion.of("Updraft", "lift")
+static var width: float = lift["wide"]
+static var height: float = lift["high"]
+
+# gusts of the same pale wind as a Gust and a Push, climbing the column
+var _streaks: Array[AnimatedSprite2D] = []
 
 
 func _ready() -> void:
@@ -29,23 +31,23 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	for i in _streaks.size():
-		var rise := fmod(Time.get_ticks_msec() * 0.00035 * HEIGHT + i * HEIGHT / STREAKS, HEIGHT)
-		_streaks[i].position = Vector2(((i * 37) % int(WIDTH * 0.8)) - WIDTH * 0.4, -rise)
-		_streaks[i].modulate = Color(SpellData.SCHOOL_COLORS["Air"], 0.8 * (1.0 - rise / HEIGHT))
+		var rise := fmod(Time.get_ticks_msec() * 0.00035 * height + i * height / STREAKS, height)
+		_streaks[i].position = Vector2(((i * 37) % int(width * 0.8)) - width * 0.4, -rise)
+		_streaks[i].modulate = Color(SpellData.SCHOOL_COLORS["Air"], 0.8 * (1.0 - rise / height))
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not _holds(body):
 			continue
 		if body is Wizard and body.is_likeness():
 			continue  # the machine that plays them lifts them
-		body.velocity.y = Motion.lifted(RISE, body.velocity.y, delta)
+		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)
 		if body is Wizard:
-			body.free_from_ground()
+			WizardMotion.free_from_ground((body as Wizard))
 
 
 ## True for a body standing in the column.
 func _holds(body: Node2D) -> bool:
 	var at := SpellTargets.center_of(body) - global_position
-	return absf(at.x) <= WIDTH * 0.5 and at.y <= 30.0 and at.y >= -HEIGHT
+	return absf(at.x) <= width * 0.5 and at.y <= 30.0 and at.y >= -height
 
 
 func danger_at(_point: Vector2) -> bool:

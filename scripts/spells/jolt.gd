@@ -1,8 +1,10 @@
 class_name Jolt
 extends Node2D
 
-## Jolt: a bolt of lightning that leaves the staff along the stroke and strikes the first thing in its way at once. Ground and stone stop it. It is lightning, and
-## so it is in the group "lightning", which is all the world needs to know to strike a wet body harder (`Damage`). Whoever it strikes is hurried on for a moment.
+## Jolt: a bolt of lightning that leaves the staff along the stroke and strikes the first thing in
+## its way at once. Ground and stone stop it. It is lightning, and
+## so it is in the group "lightning", which is all the world needs to know to strike a wet body
+## harder (`Damage`). Whoever it strikes is hurried on for a moment.
 
 const RANGE := 520.0
 const HARM := 14
@@ -10,24 +12,26 @@ const WIDTH := 18.0
 const HASTE_SECONDS := 1.5
 const COLOR := Color("#ffe85a")
 
-var _tip := Vector2.ZERO
 var caster: Wizard
 var aim := 0.0
 
 
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a moment, and another spell can (see Wizard.take_damage).
+var _tip := Vector2.ZERO
+## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
+## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
 
-## Where the bolt struck, as fire (SpellTargets.fire_points): the moment of it, as for any lightning.
+## Where the bolt struck, as fire (SpellTargets.fire_points): the moment of it, as for any
+## lightning.
 func fire_profile() -> Array:
 	return [{"at": _tip, "heat": 3.0, "size": 14.0, "shot": true}]
 
 
 func _ready() -> void:
 	add_to_group("lightning")
-	var from: Vector2 = caster.launch_tip() if is_instance_valid(caster) else global_position
+	var from: Vector2 = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
 	var way := Vector2.from_angle(aim)
 	var along := _first_wall(from, way)
 	var target: Node2D = null
@@ -49,7 +53,7 @@ func _ready() -> void:
 	if target != null:
 		SpellTargets.hurt(target, HARM, "Fire", false, false, self)
 		if is_instance_valid(target) and target is Wizard and not target.dead:
-			target.grant_haste(HASTE_SECONDS)  # the jolt sets them off
+			WizardStatus.grant_haste((target as Wizard), HASTE_SECONDS)  # the jolt sets them off
 		Fx.burst(get_parent(), tip, COLOR, 14, 170.0, 0.4, true)
 		Fx.impact(get_parent(), tip, COLOR, 34.0)
 	else:
@@ -66,7 +70,8 @@ func _first_wall(from: Vector2, way: Vector2) -> float:
 	return from.distance_to(hit["position"]) if not hit.is_empty() else RANGE
 
 
-## The bolt: forked lightning, drawn for the game, laid from the staff to where it struck, with a glow at its start.
+## The bolt: forked lightning, drawn for the game, laid from the staff to where it struck, with a
+## glow at its start.
 func _show_bolt(from: Vector2, tip: Vector2) -> void:
 	BoltLine.lay(get_parent(), from, tip, BoltLine.BOLTS, 0.28)
 	ScreenFlash.strike(get_tree(), tip, 0.4)

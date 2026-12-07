@@ -1,8 +1,10 @@
 class_name GolemRise
 extends Node2D
 
-## The ground growing up around a wizard who is becoming a Golem: spires of the world's own stone climb out of the earth in a ring (some in front of the wizard,
-## some behind), close over them, and then, while the golem gets to its feet inside, crumble back into the ground. Pure scenery: it hurts nothing and
+## The ground growing up around a wizard who is becoming a Golem: spires of the world's own stone
+## climb out of the earth in a ring (some in front of the wizard,
+## some behind), close over them, and then, while the golem gets to its feet inside, crumble back
+## into the ground. Pure scenery: it hurts nothing and
 ## the wizard's own timers (GolemForm) decide when it is over.
 
 const SPIRES := 9
@@ -15,7 +17,8 @@ var _grow := 0.55
 var _total := 1.15
 
 
-## Raises the stone at `at`, of `earth`, for `total` seconds (the first part growing, the rest falling away).
+## Raises the stone at `at`, of `earth`, for `total` seconds (the first part growing, the rest
+## falling away).
 static func spawn(parent: Node, at: Vector2, earth: Texture2D, total: float) -> void:
 	if parent == null:
 		return

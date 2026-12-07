@@ -1,8 +1,10 @@
 class_name Sparring
 extends Lab
 
-## The sparring room: a small flat room about a screen wide, reached by the portal of the chosen level in the waiting room. A sparring partner
-## fights the person at that level and nothing else is in the room. The portal back to the waiting room stays open, and whoever falls comes
+## The sparring room: a small flat room about a screen wide, reached by the portal of the chosen
+## level in the waiting room. A sparring partner
+## fights the person at that level and nothing else is in the room. The portal back to the waiting
+## room stays open, and whoever falls comes
 ## back on their feet beside it. There are no rounds: a fall is not the end of anything.
 
 const CHUNKS := 6               # the room: a screen and a bit wide
@@ -15,7 +17,8 @@ const WAITING_ROOM := "res://scenes/lab.tscn"
 const SCENE := "res://scenes/sparring.tscn"
 
 
-var hold_partner := false  # the checks of the AI put the partner where a drill needs it, and the room leaves it there
+# the checks of the AI put the partner where a drill needs it, and the room leaves it there
+var hold_partner := false
 var _partner: Wizard
 var _partner_wait := 0.0
 var _wake_in := WAKE_AFTER
@@ -84,7 +87,8 @@ func _spawn_partner() -> void:
 	if _partner != null and is_instance_valid(_partner):
 		_partner.queue_free()  # (never two)
 	var feet := Vector2(ArenaGen.column_x(SPAR_COL), ArenaGen.surface_y(_cells, SPAR_COL))
-	_partner = add_wizard(PartsLook.seeded_look(2024), feet)  # (its own look: not the player's)
+	# (its own look: not the player's)
+	_partner = ArenaSpawns.add_wizard(self, PartsLook.seeded_look(2024), feet)
 	_partner.ledger = Ledger.new()
 	_partner.ledger.learn_all()
 	_partner.nav = nav
@@ -92,7 +96,8 @@ func _spawn_partner() -> void:
 	_partner.brain.set_level(state.sparring_level if state.sparring_level > 0 else 1)
 	_partner.brain.dormant = true
 	_wake_in = WAKE_AFTER
-	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE), floori(feet.y / ArenaGen.TILE) - 1))
+	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE),
+		floori(feet.y / ArenaGen.TILE) - 1))
 
 
 func _process(delta: float) -> void:
@@ -100,7 +105,8 @@ func _process(delta: float) -> void:
 	_watch_the_partner(delta)
 
 
-## The partner fights as soon as the person has been in the room a moment, and comes back to its place whenever it has fallen.
+## The partner fights as soon as the person has been in the room a moment, and comes back to its
+## place whenever it has fallen.
 func _watch_the_partner(delta: float) -> void:
 	if hold_partner:
 		return
@@ -133,8 +139,10 @@ func _respawn_player() -> void:
 func _add_exit() -> void:
 	_exit = FieldPortal.new()
 	_exit.lifetime = INF
-	# Set into the wall, as the waiting room's is: centered on its inner face, and drawn in front of the stone.
-	_exit.position = Vector2(ArenaGen.column_x(EXIT_COL) + ArenaGen.TILE * 0.5, ArenaGen.surface_y(_cells, EXIT_COL + 1) - PORTAL_HEIGHT)
+	# Set into the wall, as the waiting room's is: centered on its inner face, and drawn in front of
+	# the stone.
+	_exit.position = Vector2(ArenaGen.column_x(EXIT_COL) + ArenaGen.TILE * 0.5,
+		ArenaGen.surface_y(_cells, EXIT_COL + 1) - PORTAL_HEIGHT)
 	_exit.z_index = 2
 	_exit.tint = PortalField.tint_of(1)  # the portal world's own colors
 	add_child(_exit)

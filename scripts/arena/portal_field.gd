@@ -1,18 +1,28 @@
 class_name PortalField
 extends Node2D
 
-## The portal world's portals. Every INTERVAL seconds a handful open on the ground (the ring opens), stay open for LIFETIME, and close (the ring shuts). Anyone who steps
-## into one comes out of another that is open. Which open, where and how many all come from the world's seed and age, so every
-## machine of a match sees the same portals at the same moment. The first wave is never fewer than two; each later one brings none to eight, spread from one end of the world to the other.
-## Some hang in the air, but the first of every wave stands on the ground and some of the rest can be jumped to, so there is always a way in.
+## The portal world's portals. Every INTERVAL seconds a handful open on the ground (the ring opens),
+## stay open for LIFETIME, and close (the ring shuts). Anyone who steps
+## into one comes out of another that is open. Which open, where and how many all come from the
+## world's seed and age, so every
+## machine of a match sees the same portals at the same moment. The first wave is never fewer than
+## two; each later one brings none to eight, spread from one end of the world to the other.
+## Some hang in the air, but the first of every wave stands on the ground and some of the rest can
+## be jumped to, so there is always a way in.
 ## Each portal has a color of its own: no two that are open at once share a hue.
-## Every portal leads to one portal and always the same one (owner, 2026-11-21): the portals of a wave are joined in pairs, first to second, third to
-## fourth, and they open and close together, so a pair is always both open. A wave's odd portal out leads to the wave's first (and the first does not lead
-## back to it). Should a partner not be open (a lone portal, or one the spacing dropped), the way out is any other open portal, as it used to be.
+## Every portal leads to one portal and always the same one (owner, 2026-11-21): the portals of a
+## wave are joined in pairs, first to second, third to
+## fourth, and they open and close together, so a pair is always both open. A wave's odd portal out
+## leads to the wave's first (and the first does not lead
+## back to it). Should a partner not be open (a lone portal, or one the spacing dropped), the way
+## out is any other open portal, as it used to be.
+
+signal carried(body: Node2D)  # someone has gone in at one and come out of another
 
 const INTERVAL := 5.0
 const LIFETIME := 15.0     # three intervals
-const JUMPABLE := 90.0     # a portal hung no higher than this above the ground can be reached by jumping
+# a portal hung no higher than this above the ground can be reached by jumping
+const JUMPABLE := 90.0
 const HIGHEST := 200.0     # and the highest one hangs this high
 const FIRST_WAVE := 2
 const MOST_NEW := 8
@@ -22,18 +32,16 @@ const SHOT_COOLDOWN := 0.4  # seconds before a shot that came out may go in agai
 const SPACING := 90.0      # the least distance between two open portals
 const HUES := 24           # as many as can be open at once (three waves of eight)
 
-signal carried(body: Node2D)  # someone has gone in at one and come out of another
-
 var seed_value := 0
 var seconds := 0.0         # the world's age: the world sets it each frame
 var floors: PackedInt32Array
 var tile := 32.0
 var margin := 40           # columns at either end of the world where none open
 
+var stable := false        # the match is decided: the portals carry no one any more
 var _open := {}            # portal id -> FieldPortal
 var _recent := {}          # body -> seconds left before it may go in again
 var _had_rivals := false   # more than one wizard has stood in this world
-var stable := false        # the match is decided: the portals carry no one any more
 var _since_count := 0.0
 
 
@@ -71,7 +79,9 @@ func schedule(age: float) -> Array[Dictionary]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value * 17 + wave * 104729
 		var count := wave_size(wave)
-		var strips: Array[int] = []  # every wave gets a stretch of the world to each portal, in an order the seed shuffles: they are spread from one end to the other
+		# every wave gets a stretch of the world to each portal, in an order the seed shuffles: they are
+		# spread from one end to the other
+		var strips: Array[int] = []
 		for k in count:
 			strips.append(k)
 		for k in range(count - 1, 0, -1):
@@ -87,9 +97,12 @@ func schedule(age: float) -> Array[Dictionary]:
 			var column := rng.randi_range(low, mini(low + share - 1, last))
 			var chance := rng.randf()
 			var lift := 0.0
-			if k > 0 and chance > 0.5:  # the first of a wave stands on the ground; of the others, half hang in the air
-				lift = rng.randf_range(40.0, JUMPABLE) if chance < 0.75 else rng.randf_range(JUMPABLE + 30.0, HIGHEST)
-			out.append({"id": _id_of(wave, k), "wave": wave, "x": (column + 0.5) * tile, "born": wave * INTERVAL, "column": column, "lift": lift})
+			# the first of a wave stands on the ground; of the others, half hang in the air
+			if k > 0 and chance > 0.5:
+				lift = rng.randf_range(40.0, JUMPABLE) if chance < 0.75 else rng.randf_range(JUMPABLE + 30.0,
+					HIGHEST)
+			out.append({"id": _id_of(wave, k), "wave": wave, "x": (column + 0.5) * tile,
+				"born": wave * INTERVAL, "column": column, "lift": lift})
 	return _paired(_spread(out))
 
 
@@ -112,7 +125,8 @@ func _paired(list: Array[Dictionary]) -> Array[Dictionary]:
 	return list
 
 
-## A portal that would open on top of an older one is dropped, so two are never too close to tell apart.
+## A portal that would open on top of an older one is dropped, so two are never too close to tell
+## apart.
 func _spread(list: Array[Dictionary]) -> Array[Dictionary]:
 	var kept: Array[Dictionary] = []
 	for portal in list:
@@ -129,7 +143,8 @@ func _id_of(wave: int, k: int) -> int:
 	return wave * 8 + k
 
 
-## The color of a portal: the hues are dealt round in turn, so the ones open together are all different.
+## The color of a portal: the hues are dealt round in turn, so the ones open together are all
+## different.
 static func tint_of(id: int) -> Color:
 	var order := (id * 5) % HUES  # five is coprime to twelve: neighbors in time are far apart in hue
 	return Color.from_hsv(float(order) / HUES, 0.9, 1.0)
@@ -162,14 +177,16 @@ func _sync() -> void:
 		portal.lifetime = LIFETIME
 		portal.age = seconds - entry["born"]
 		portal.lift = entry["lift"]
-		portal.position = Vector2(entry["x"], floors[entry["column"]] * tile - Portal.RY - 4.0 - entry["lift"])
+		portal.position = Vector2(entry["x"],
+			floors[entry["column"]] * tile - Portal.RY - 4.0 - entry["lift"])
 		portal.entered.connect(_on_entered)
 		add_child(portal)
 		portal.open()
 		_open[id] = portal
 
 
-## A shot that flies into a portal comes out of another one, flying the way it was going. (A shot is not a body, so the portal itself does not notice it.)
+## A shot that flies into a portal comes out of another one, flying the way it was going. (A shot is
+## not a body, so the portal itself does not notice it.)
 func _physics_process(_delta: float) -> void:
 	var portals := open_portals()
 	if portals.size() < 2 or stable:
@@ -190,16 +207,20 @@ func _physics_process(_delta: float) -> void:
 			break
 
 
-## The portal that this one leads to: its partner, while that is open, and else any other that is open (null when none is).
+## The portal that this one leads to: its partner, while that is open, and else any other that is
+## open (null when none is).
 func exit_of(portal: FieldPortal) -> FieldPortal:
 	var partner: FieldPortal = _open.get(portal.partner)
 	if partner != null and is_instance_valid(partner) and not partner.is_closing():
 		return partner
-	var others := open_portals().filter(func(p: FieldPortal) -> bool: return p != portal and not p.is_closing())
+	var others := open_portals().filter(func(p: FieldPortal) -> bool:
+		return p != portal and not p.is_closing())
 	if others.is_empty():
 		return null
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value + int(seconds * 10.0) + portal.id * 7919  # (its number in the schedule, which every machine of a match has the same: what an object is called in memory is not)
+	# (its number in the schedule, which every machine of a match has the same: what an object is
+	# called in memory is not)
+	rng.seed = seed_value + int(seconds * 10.0) + portal.id * 7919
 	return others[rng.randi_range(0, others.size() - 1)]
 
 

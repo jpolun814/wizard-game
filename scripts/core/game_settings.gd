@@ -1,11 +1,13 @@
 class_name GameSettings
 extends RefCounted
 
-## What this machine's player has chosen about sound, the window and the cut-scenes, kept in `user://options.cfg` so it is there next time.
-## Everything here is about the one machine: in a network game each person plays by their own choices. Nothing reads the file until `load_saved`
-## is called (the sound autoload does it at start-up), so the tests, which never call it, always see the plain defaults.
+## What this machine's player has chosen about sound, the window and the cut-scenes, kept in
+## `user://options.cfg` so it is there next time.
+## Everything here is about the one machine: in a network game each person plays by their own
+## choices. Nothing reads the file until `load_saved`
+## is called (the sound autoload does it at start-up), so the tests, which never call it, always see
+## the plain defaults.
 
-static var path := "user://options.cfg"  # (a test points it somewhere else)
 const WINDOWED := 0
 const FULLSCREEN := 1
 const BORDERLESS := 2
@@ -14,12 +16,19 @@ const DEFAULTS := {
 	"master": 1.0, "effects": 1.0, "music": 1.0,
 	"window": WINDOWED, "vsync": true, "frame_cap": 0,
 	"skip_opening": false, "skip_ending": false,
-	"perf_counter": false,  # the small fps counter in the corner (K turns it on and off; see PerfRecorder)
-	"share_logs": true,  # after a match in a network game, how this person played is sent to the machine that keeps the game (see MatchRecorder)
-	"wall_level": 0,  # the level the person last set on the waiting room's wall of crystals, so it is there when they come back (0: none yet, the rating is used)
-	"look": "", "palette": 0,  # the wizard this person plays (see WizardLook); no look chosen yet is ""
+	# the small fps counter in the corner (K turns it on and off; see PerfRecorder)
+	"perf_counter": false,
+	# after a match in a network game, how this person played is sent to the machine that keeps the
+	# game (see MatchRecorder)
+	"share_logs": true,
+	# the level the person last set on the waiting room's wall of crystals, so it is there when they
+	# come back (0: none yet, the rating is used)
+	"wall_level": 0,
+	# the wizard this person plays (see WizardLook); no look chosen yet is ""
+	"look": "", "palette": 0,
 }
 
+static var path := "user://options.cfg"  # (a test points it somewhere else)
 static var values: Dictionary = DEFAULTS.duplicate()
 static var _window_applied := -1  # the screen choice last put to work; -1 before any
 
@@ -34,7 +43,8 @@ static func set_value(key: String, value: Variant) -> void:
 	save()
 
 
-## How skilled an AI wizard is before it is given a level (see WizardBrain.skill and BrainLevel: the waiting room's wall sets the level, and there is no setting for it).
+## How skilled an AI wizard is before it is given a level (see WizardBrain.skill and BrainLevel: the
+## waiting room's wall sets the level, and there is no setting for it).
 static func rival_skill() -> float:
 	return 0.65
 
@@ -58,7 +68,8 @@ static func load_saved(force := false) -> void:
 	apply()
 
 
-## A saved choice is used only if it is the kind of value the choice is (a damaged or hand-edited file may hold text where a volume goes): otherwise the default stands.
+## A saved choice is used only if it is the kind of value the choice is (a damaged or hand-edited
+## file may hold text where a volume goes): otherwise the default stands.
 static func _of_the_right_kind(value: Variant, default: Variant) -> Variant:
 	if typeof(value) == typeof(default):
 		return value
@@ -75,7 +86,8 @@ static func _under_test() -> bool:
 
 
 static func save() -> void:
-	if _under_test() and path == "user://options.cfg":  # a test must never write over what the person at this machine chose
+	# a test must never write over what the person at this machine chose
+	if _under_test() and path == "user://options.cfg":
 		return
 	var file := ConfigFile.new()
 	for key: String in values:
@@ -83,7 +95,8 @@ static func save() -> void:
 	file.save(path)
 
 
-## Puts the choices to work: the volumes on the sound buses, the window's mode, and whether frames wait for the screen.
+## Puts the choices to work: the volumes on the sound buses, the window's mode, and whether frames
+## wait for the screen.
 static func apply() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(get_value("master")), 0.0001)))
 	var effects := AudioServer.get_bus_index("SFX")
@@ -93,7 +106,9 @@ static func apply() -> void:
 	if music >= 0:
 		AudioServer.set_bus_volume_db(music, linear_to_db(maxf(float(get_value("music")), 0.0001)))
 	var wanted := int(get_value("window"))
-	if wanted != _window_applied:  # only a change to the screen choice touches the window: a window the player maximised stays as it is
+	# only a change to the screen choice touches the window: a window the player maximised stays as it
+	# is
+	if wanted != _window_applied:
 		var mode := DisplayServer.WINDOW_MODE_WINDOWED
 		if wanted == FULLSCREEN:
 			mode = DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -103,4 +118,6 @@ static func apply() -> void:
 			DisplayServer.window_set_mode(mode)
 		_window_applied = wanted
 	Engine.max_fps = int(FRAME_CAPS[clampi(int(get_value("frame_cap")), 0, FRAME_CAPS.size() - 1)])
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_value("vsync") else DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if get_value("vsync") else DisplayServer.VSYNC_DISABLED
+	)
