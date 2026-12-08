@@ -6,9 +6,12 @@ description: Builds art/parts from the Python rig, or takes it from the cache
 runs:
   using: composite
   steps:
-    - uses: actions/cache@v4
+    - uses: actions/cache@v5
       id: art
       with:
+        # save even when a later step of the job fails: the art is good either way, and a failed
+        # test run must not make every next run draw it again (about 40 minutes)
+        save-always: true
         path: |
           art/parts
           art/mobs/skeleton
@@ -19,7 +22,7 @@ runs:
           art/chars/bear
         key: wizard-art-${{ hashFiles('tools/wizard_parts/**/*.py', 'tools/make_part_frames.gd') }}
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       if: steps.art.outputs.cache-hit != 'true'
       with:
         python-version: "3.12"

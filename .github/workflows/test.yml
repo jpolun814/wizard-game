@@ -28,12 +28,14 @@ jobs:
           chmod +x godot
           rm godot.zip
 
-      - uses: actions/setup-python@v5  # (a Python of its own: the checks run with python -I, which does not look in a user's site-packages)
+      - uses: actions/setup-python@v6  # (a Python of its own: the checks run with python -I, which does not look in a user's site-packages)
         with:
           python-version: "3.12"
 
       - name: Python packages for the static checks
         run: pip install --isolated numpy soundfile pillow
+
+      - uses: astral-sh/setup-uv@v7  # tools/test.py runs gdlint and the PEP 723 scans through uv
 
       - uses: ./.github/actions/wizard-art  # (before the import: the art it draws is among the assets)
 
