@@ -221,7 +221,7 @@ If a test cannot see something, the cheapest fix is a one-line read function in 
 
 ## 10. The owner's helper does the rest (not you)
 
-After you finish, the owner's helper (a stronger model) will: rewrite the test sections of `CLAUDE.md` and `07_testing.md` and archive `07b_testing_reference.md`; point the pre-commit hook and `.github/workflows/test.yml` at the new suite (the owner sees both changes first); and run the reviewer checklist below. You do none of these.
+After you finish, the owner's helper (a stronger model) will: rewrite the test sections of `CLAUDE.md` and `07_testing.md` and archive `07b_testing_reference.md`; point the pre-commit hook and `.github/workflows/ci.yml` at the new suite (the owner sees both changes first); and run the reviewer checklist below. You do none of these.
 
 ## 11. Reviewer checklist (for the stronger model at the end)
 
