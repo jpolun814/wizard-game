@@ -11,7 +11,9 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(func() -> void: print("join check: connection failed"))
 	var err := Net.join("127.0.0.1")
 	print("join check: join asked, returned %d" % err)
-	await get_tree().create_timer(HOLD_SECONDS).timeout
+	await get_tree().create_timer(3.0).timeout
+	print("join check: in the room: scene '%s', roster %s, me %d" % [Net.scene, str(Net.roster), multiplayer.get_unique_id()])
+	await get_tree().create_timer(HOLD_SECONDS - 3.0).timeout
 	var status := multiplayer.multiplayer_peer.get_connection_status() if multiplayer.multiplayer_peer != null else -1
 	var kept := status == MultiplayerPeer.CONNECTION_CONNECTED
 	print("join check: kept after %d seconds: %s (status %d, id %d)" % [int(HOLD_SECONDS), str(kept), status, multiplayer.get_unique_id()])
