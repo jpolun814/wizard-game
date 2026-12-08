@@ -111,10 +111,20 @@ var _clock := 0.0
 @onready var _options: Button = $Box/Main/Settings
 @onready var _box: VBoxContainer = $Box
 
+## The build this is, in the corner, small and dim: so a report says which build it came from.
+func _show_build() -> void:
+	var label := Label.new()
+	label.text = "build " + BuildId.ID
+	label.modulate = Color(1, 1, 1, 0.45)
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	add_child(label)
+
+
 func _ready() -> void:
 	if Net.online():
 		Net.leave()  # back here from a game: this machine plays alone again until it hosts or joins
 	Music.play_for("menu")
+	_show_build()
 	_status.text = Net.farewell
 	Net.farewell = ""
 	var settings := ConfigFile.new()

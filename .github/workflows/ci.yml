@@ -17,6 +17,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * *"  # every night, for the soak run below
 
 permissions:
   contents: read  # the release job alone asks for write
@@ -136,6 +138,45 @@ jobs:
           GODOT: ${{ github.workspace }}/godot
         run: python tools/test.py --unit
 
+  soak:
+    # the long match (tests/soak): nightly and on demand, not on every push, because it takes a while
+    needs: art
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get Godot
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          rm godot.zip
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wizard-art
+
+      - name: Unpack the art
+        run: tar -xzf wizard-art.tar.gz
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Play the long matches
+        env:
+          GODOT: ${{ github.workspace }}/godot
+        run: python tools/test.py --layer soak
+
   windows:
     # the release is published only when the tests pass
     needs: [art, test]
@@ -174,6 +215,9 @@ jobs:
         run: |
           ./godot --headless --path . tests/checks/parts_check.tscn 2>&1 | tee parts.txt
           grep -q "parts_check: PASSED" parts.txt
+
+      - name: Write the build's name into the game
+        run: sed -i "s/const ID := \"dev\"/const ID := \"${GITHUB_SHA::7}\"/" scripts/core/build_id.gd && grep -q "${GITHUB_SHA::7}" scripts/core/build_id.gd
 
       - name: Export the game
         run: |
@@ -223,6 +267,9 @@ jobs:
 
       - name: Import the assets
         run: ./godot --headless --path . --import
+
+      - name: Write the build's name into the game
+        run: sed -i "s/const ID := \"dev\"/const ID := \"${GITHUB_SHA::7}\"/" scripts/core/build_id.gd && grep -q "${GITHUB_SHA::7}" scripts/core/build_id.gd
 
       - name: Export the Linux server
         run: |
