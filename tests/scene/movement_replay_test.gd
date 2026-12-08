@@ -1,0 +1,250 @@
+extends GdUnitTestSuite
+## Layer: scene (a real world, the game's own terrain, a person's wizard driven by a tape).
+## Stage 3 probe (docs/handoff/29_authoritative_server.md, Stage 3 first slice; design note 29b section 4): can a wizard's body be advanced
+## several ticks inside ONE physics frame and end in exactly the state it reaches when each tick gets its own frame? Prediction and
+## replay of unacknowledged inputs need that. The bar is exact equality (the game is deterministic); no tolerance is used here.
+##
+## Four runs per scenario, each in its own world (two worlds in one physics space would touch each other):
+##   mirror  one tick per physics frame, through WizardStep.tick (the movement steps, one game function)
+##   real    one tick per physics frame, with the wizard's own _physics_process (the tape plays through it)
+##   group2  the mirror, two ticks inside each physics frame
+##   group4  the mirror, four ticks inside each physics frame
+## `real` must equal `mirror` (the body's own tick and the shared function agree on these scenarios). `group2` and `group4` must equal `mirror` at every
+## group's end.
+##
+## Covered: a walk on flat ground, a jump with its landing, and a walk left over a slope (the test counts the ticks in the air, on a
+## slope and against a wall, and fails if a scenario did not reach the thing it is for).
+## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
+## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
+
+const SETTLE := 60            # frames the world runs before the tape starts, so the wizard stands on the ground
+const WALK_RIGHT_TICKS := 40
+const JUMP_TICKS := 96      # long enough for the jump to come down and walk on (divisible by 2 and 4)
+const WALK_LEFT_TICKS := 88   # divisible by 2 and 4, so both groupings end on a whole group
+
+var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
+
+
+# -- the tapes ---------------------------------------------------------------
+
+func _walk_right() -> Array[InputRecord]:
+	return SuiteTape.walk(1.0, WALK_RIGHT_TICKS)
+
+
+func _jump_then_walk() -> Array[InputRecord]:
+	var tape := SuiteTape.jump(1)  # the jump key goes down on the first tick; the body stands
+	tape.append_array(SuiteTape.walk(1.0, JUMP_TICKS - 1))
+	return tape
+
+
+func _walk_left() -> Array[InputRecord]:
+	return SuiteTape.walk(-1.0, WALK_LEFT_TICKS)
+
+
+# -- the copy of the movement steps -----------------------------------------
+
+# -- what is compared --------------------------------------------------------
+
+## The state a replay has to get right: where the body is and how it moves, what it touches, and the counters and timers the steps read
+## and change. Every value is compared exactly.
+static func snapshot(w: Wizard) -> Dictionary:
+	return WizardState.snapshot(w)  # (the game's copy: see WizardState)
+
+
+## The fields of two snapshots that differ, with how far apart they are (a vector's length, a number's difference, 0 when a flag or
+## the Dictionary differs in kind).
+static func differences(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in a:
+		var x: Variant = a[key]
+		var y: Variant = b[key]
+		if x == y:
+			continue
+		if x is Vector2 and y is Vector2:
+			out[key] = (x as Vector2).distance_to(y)
+		elif (x is float or x is int) and (y is float or y is int):
+			out[key] = absf(float(x) - float(y))
+		else:
+			out[key] = 0.0
+	return out
+
+
+# -- running a scenario in its own world ------------------------------------
+
+## Opens a world, lets it settle, and leaves the person's wizard as the only one that moves on its own tape. Returns the wizard.
+## `own_process` keeps the wizard's own _physics_process running (the real run); otherwise the test's loop drives the body.
+func _open_world(own_process: bool) -> Array:
+	var state := MatchState.new()
+	state.next_seed = OS.get_environment("WIZARD_SEED").to_int()
+	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	await SuiteRoom.frames(self, SETTLE)
+	var person: Wizard = null
+	for wizard: Wizard in SpellTargets.wizards(host.get_tree()):
+		if WizardNet.is_person(wizard):
+			person = wizard
+	assert_object(person).override_failure_message("the world has no person's wizard to drive").is_not_null()
+	for wizard: Wizard in SpellTargets.wizards(host.get_tree()):
+		if wizard != person:
+			wizard.brain = null  # (the others stand still: this probe is about one body)
+	person.infinite_time = 0.0
+	person.set_physics_process(own_process)
+	return [host, person]
+
+
+## Plays a tape one tick per physics frame with the copy (`group` 1), or `group` ticks inside each physics frame. Returns the snapshot
+## after each tick (group 1) or after each group's last tick.
+func _play(tape: Array[InputRecord], group: int) -> Array:
+	var opened := await _open_world(false)
+	var host: MatchHost = opened[0]
+	var w: Wizard = opened[1]
+	var snaps: Array = []
+	var index := 0
+	while index < tape.size():
+		await w.get_tree().physics_frame
+		for j in group:
+			# (a copy: the step clears a record's edges as the body reads them, and the same tape is played again by the other runs)
+			WizardStep.tick(w, tape[index + j].duplicate(), _delta)
+		index += group
+		snaps.append(snapshot(w))
+	host.queue_free()
+	await SuiteRoom.frames(self, 2)
+	return snaps
+
+
+## Plays a tape through the wizard's own _physics_process, one tick per physics frame. Returns the snapshot after each tick.
+func _play_real(tape: Array[InputRecord]) -> Array:
+	var opened := await _open_world(true)
+	var host: MatchHost = opened[0]
+	var w: Wizard = opened[1]
+	SuiteTape.give(w, tape)
+	var snaps: Array = []
+	# (the body has taken its tick before the test resumes, so the snapshot after each resume is the state after one more tick)
+	for i in tape.size():
+		await w.get_tree().physics_frame
+		snaps.append(snapshot(w))
+	host.queue_free()
+	await SuiteRoom.frames(self, 2)
+	return snaps
+
+
+## How much of a run's time the body spent in the air, against a wall, and on ground that is not flat. Used to make sure a scenario
+## reached what it is for.
+static func coverage(snaps: Array) -> Dictionary:
+	var air := 0
+	var wall := 0
+	var slope := 0
+	var landed := 0
+	var was_air := false
+	for snap: Dictionary in snaps:
+		if not snap["on_floor"]:
+			air += 1
+			was_air = true
+		elif was_air:
+			landed += 1
+			was_air = false
+		if snap["on_wall"]:
+			wall += 1
+		if snap["on_floor"] and (snap["floor_normal"] as Vector2).x != 0.0:
+			slope += 1
+	return {"air": air, "wall": wall, "slope": slope, "landed": landed}
+
+
+## Compares two runs tick by tick (or group by group) and returns the problems in plain words, one per tick that differs.
+static func compare(label: String, expected: Array, actual: Array, every: int) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for i in actual.size():
+		var at := (i + 1) * every - 1
+		var diff := differences(expected[at], actual[i])
+		if not diff.is_empty():
+			var names := ", ".join(diff.keys())
+			var largest := 0.0
+			for key: String in diff:
+				largest = maxf(largest, float(diff[key]))
+			problems.append("%s: tick %d differs in %s (largest gap %.6f)" % [label, at, names, largest])
+	return problems
+
+
+## Runs one scenario through all four runs and assert once, with every problem named.
+func _check(tape: Array[InputRecord], what: String) -> Dictionary:
+	var mirror := await _play(tape, 1)
+	var real := await _play_real(tape)
+	var two := await _play(tape, 2)
+	var four := await _play(tape, 4)
+	var seen := coverage(mirror)
+	print("PROGRESS %s: %d ticks, air %d, wall %d, slope %d, landed %d" % [what, mirror.size(),
+		seen["air"], seen["wall"], seen["slope"], seen["landed"]])
+	var problems := PackedStringArray()
+	problems.append_array(compare("real _physics_process vs the copy", mirror, real, 1))
+	problems.append_array(compare("two ticks per frame vs one", mirror, two, 2))
+	problems.append_array(compare("four ticks per frame vs one", mirror, four, 4))
+	assert_int(problems.size()).override_failure_message("%s: %d differences (first: %s). Coverage: %s" % [what, problems.size(),
+		problems[0] if not problems.is_empty() else "", seen]).is_equal(0)
+	return seen
+
+
+func test_a_walk_on_flat_ground_is_the_same_in_one_frame_as_in_many() -> void:
+	var seen := await _check(_walk_right(), "walk right")
+	assert_int(seen["air"]).override_failure_message("the walk scenario left the ground, so it is not a flat walk").is_equal(0)
+
+
+func test_a_jump_and_its_landing_is_the_same_in_one_frame_as_in_many() -> void:
+	var seen := await _check(_jump_then_walk(), "jump then walk")
+	# (the scenario must reach the air and come down: otherwise it proves nothing about jumping)
+	assert_int(seen["air"]).override_failure_message("the jump scenario never left the ground").is_greater(0)
+	assert_int(seen["landed"]).override_failure_message("the jump scenario never landed").is_greater(0)
+
+
+func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
+	var seen := await _check(_walk_left(), "walk left")
+	assert_int(seen["slope"]).override_failure_message("the walk left never stood on a slope").is_greater(0)
+
+
+## Sets the body back to a snapshot (the game's copy, WizardState.restore).
+static func restore(w: Wizard, snap: Dictionary) -> void:
+	WizardState.restore(w, snap)
+
+
+## Diverges a body on one tape, sets it back to tick `start - 1` of the reference run, and replays ticks `start` .. `start + group - 1` of
+## the scenario inside ONE physics frame. Returns the fields that differ from the reference after the replay, with the gaps.
+func _restore_run(diverge: Array[InputRecord], scenario: Array[InputRecord], reference: Array, start: int, group: int) -> Dictionary:
+	var opened := await _open_world(false)
+	var host: MatchHost = opened[0]
+	var w: Wizard = opened[1]
+	for rec: InputRecord in diverge:
+		await w.get_tree().physics_frame
+		WizardStep.tick(w, rec.duplicate(), _delta)
+	restore(w, reference[start - 1])
+	WizardStep.refresh_contact(w)  # (the contact the body is left with is refreshed before the replay reads it)
+	await w.get_tree().physics_frame
+	for j in group:
+		WizardStep.tick(w, scenario[start + j].duplicate(), _delta)
+	var after := snapshot(w)
+	host.queue_free()
+	await SuiteRoom.frames(self, 2)
+	return differences(reference[start + group - 1], after)
+
+
+func _restore_check(scenario: Array[InputRecord], start: int, group: int, what: String, diverge: Array[InputRecord]) -> void:
+	var reference := await _play(scenario, 1)
+	var gaps := await _restore_run(diverge, scenario, reference, start, group)
+	var names := ", ".join(gaps.keys())
+	print("PROGRESS restore %s at tick %d, %d ticks in one frame: %d fields differ (%s)" % [what, start, group, gaps.size(), names])
+	for key: String in gaps:
+		print("PROGRESS   %s gap %s" % [key, str(gaps[key])])
+	assert_int(gaps.size()).override_failure_message("restore %s: %d fields differ after the replay: %s" % [what, gaps.size(), names]).is_equal(0)
+
+
+func test_a_body_set_back_on_the_ground_replays_the_same_in_one_frame() -> void:
+	await _restore_check(_walk_right(), 16, 4, "on the ground, walking", SuiteTape.walk(-1.0, 30))
+
+
+## The snap a server gives: the client's body has landed while the server's is in the air, so the contact the body is left with is wrong.
+func test_a_body_that_landed_set_back_in_the_air_replays_the_same_in_one_frame() -> void:
+	await _restore_check(_jump_then_walk(), 20, 4, "in the air, from a landed body", SuiteTape.walk(-1.0, 30))
+
+
+## Control for the case above: the diverged body is also in the air when it is set back, so the contact it is left with is right.
+func test_a_body_in_the_air_set_back_in_the_air_replays_the_same_in_one_frame() -> void:
+	var diverge := SuiteTape.jump(1)
+	diverge.append_array(SuiteTape.walk(-1.0, 20))
+	await _restore_check(_jump_then_walk(), 20, 4, "in the air, from an airborne body", diverge)

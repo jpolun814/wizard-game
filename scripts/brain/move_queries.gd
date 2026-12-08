@@ -81,7 +81,7 @@ static func spells_held(brain: WizardBrain) -> Array[Spell]:
 			spells.append(spell)
 	for id: String in RitualInput.RITUALS:
 		if RitualInput.RITUALS[id].has("parts") and brain.wizard.ledger.knows_chant(id):
-			spells.append(MoveWorld.said(id))
+			spells.append(MoveWorld.said(brain.wizard, id))
 	return spells
 
 ## Whether it holds any spell that moves it, or makes or unmakes what is in its way: whether a

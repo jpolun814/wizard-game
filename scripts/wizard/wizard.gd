@@ -173,6 +173,9 @@ var tape_in: Array[InputRecord] = []:
 		tape_in = value
 		tape_at = 0
 var tape_on := false  # whether tape_out is being kept
+# under --netserver, on this person's own machine: the records the server has not applied yet, which
+# are replayed when a snapshot corrects the wizard (see WizardPredict)
+var unacked: Array[InputRecord] = []
 var vine: VineHold = VineHold.new(self)  # the vine (Liana) the wizard is hanging on, if any
 var pen: Pen = Pen.new(self)  # the stroke a brain's wizard is drawing
 var eyes: Eyes                      # the screen a person in this wizard's place would have
@@ -181,6 +184,8 @@ var stamina := MAX_STAMINA
 var max_stamina := MAX_STAMINA
 # the pages in the wizard's book: all of them in the waiting room, the ones found in a world
 var ledger: Ledger = Ledger.complete()
+# true while a replay runs the steps again: no sound or particles (see WizardStep)
+var replaying := false
 var movement_enabled := true  # the arena turns this off while a typing box or the spellbook is open
 var infinite_time: float: # Blessing of the Wellspring: stamina does not run out while this lasts
 	get: return status.left(&"infinite")
@@ -627,6 +632,12 @@ func _draw() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Net.netserver and WizardNet.is_mine(self):
+		# the server drives this person's wizard; this machine predicts it (see WizardPredict)
+		WizardPredict.step(self, delta)
+		coat.tick(delta)
+		bubbles.tick()
+		return
 	if is_likeness():
 		WizardNet.follow(self)
 		coat.tick(delta)
@@ -659,33 +670,8 @@ func _physics_process(delta: float) -> void:
 	hand_read = false
 	if pad.reads():
 		WizardHand.read_underfoot(self)
-	WizardBody.tick_timers(self, delta)
-	WizardMotion.fall(self, delta)
-	var can_move := movement_enabled and root_time <= 0.0 and not dead and not fainted
-	vine.tick(delta)
-	if can_move and is_on_floor() and pad.drops():
-		drop_time = 0.3
-	drop_time -= delta
-	set_collision_mask_value(5, drop_time <= 0.0)
-	if can_move and vine.climb():
-		air_vx = 0.0  # hanging on a vine there is no sideways speed to carry
-		placed_at = global_position  # (the vine moved the wizard itself)
-		_end_tick()
-		return
-	PerfTimer.begin(&"steer")
-	WizardMotion.steer(self, delta, can_move)
-	PerfTimer.end(&"steer")
-	WizardMotion.shoved(self, delta, can_move)
-	PerfTimer.begin(&"move_on")
-	WizardMotion.move_on(self, delta)
-	PerfTimer.end(&"move_on")
-	_end_tick()
-
-
-## The tick is done: it turned the wizard the way it went, and what it asked as an edge is spent.
-func _end_tick() -> void:
-	WizardMotion.turn_with_the_walk(self)
-	pad.end_tick()
+	# the movement itself is one function, shared with replay and prediction (see WizardStep)
+	WizardStep.tick(self, pad.record, delta)
 
 
 ## Out of its depth in a sea (see Pond.deep): the water holds the wizard up for a moment, and the
@@ -781,7 +767,10 @@ func _show_interrupt() -> void:
 
 
 func _enter_tree() -> void:
-	set_multiplayer_authority(peer if peer != 0 else multiplayer.get_unique_id())
+	var driver := peer if peer != 0 else multiplayer.get_unique_id()
+	if Net.netserver and peer != 0:
+		driver = 1  # under --netserver the server drives every person's wizard (see WizardPredict)
+	set_multiplayer_authority(driver)
 
 
 ## A blow shakes the screen of whoever plays this wizard, and nobody else's (owner, 2026-11-12: a

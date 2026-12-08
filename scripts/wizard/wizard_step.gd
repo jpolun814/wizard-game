@@ -1,0 +1,54 @@
+class_name WizardStep
+extends RefCounted
+
+## One tick of a wizard's movement, as one function, so that the body, the server, client
+## prediction and replay all run the same steps. Stage 3 of
+## docs/handoff/29_authoritative_server.md depends on it: a replay of unacknowledged inputs is
+## just this function called again.
+##
+## Before the tick the body has its record (from a person's keys, a brain, a tape, or a replay);
+## this function takes the record it is given into the pad, so the caller can pass any record.
+## What is NOT in this function, and stays in Wizard._physics_process: the eyes, the hand
+## (strokes), the chant box, the brain's thinking, the watch and the death from falling off the
+## map. Those do not move the body's own state.
+##
+## A replay sets `Wizard.replaying`, and then sound and particles are skipped (they would play
+## once per replayed tick). Stamina, spending, timers and every other field of the body still
+## change, because they are the predicted state.
+
+
+## Runs one tick of movement with `record` as the wizard's request for it.
+static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
+	w.pad.take(record)
+	WizardBody.tick_timers(w, delta)
+	WizardMotion.fall(w, delta)
+	var can_move := w.movement_enabled and w.root_time <= 0.0 and not w.dead and not w.fainted
+	w.vine.tick(delta)
+	if can_move and w.is_on_floor() and w.pad.drops():
+		w.drop_time = 0.3  # the drop lasts 0.3 s: the wizard passes through a wooden platform
+	w.drop_time -= delta
+	w.set_collision_mask_value(5, w.drop_time <= 0.0)
+	if can_move and w.vine.climb():
+		w.air_vx = 0.0  # hanging on a vine there is no sideways speed to carry
+		w.placed_at = w.global_position  # (the vine moved the wizard itself)
+		WizardMotion.turn_with_the_walk(w)
+		w.pad.end_tick()
+		return
+	WizardMotion.steer(w, delta, can_move)
+	WizardMotion.shoved(w, delta, can_move)
+	WizardMotion.move_on(w, delta)
+	WizardMotion.turn_with_the_walk(w)
+	w.pad.end_tick()
+
+
+## After a restore to an earlier state the body's contact with the ground and walls is whatever it
+## was before the restore: the engine sets it only in a move, and the first tick of a replay reads
+## it before it moves. This runs one slide with no velocity to refresh that contact, then puts the
+## velocity back. (A slide can still push the body out of an overlap; the replay's exact bar is
+## what shows whether it does.) Believed to be the usual approach in rollback addons (netfox);
+## NOT yet checked against its source.
+static func refresh_contact(w: Wizard) -> void:
+	var was := w.velocity
+	w.velocity = Vector2.ZERO
+	w.move_and_slide()
+	w.velocity = was

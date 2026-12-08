@@ -104,14 +104,16 @@ static func steer(w: Wizard, delta: float, can_move: bool) -> void:
 			w.velocity.y = Wizard.JUMP_VELOCITY * w.jump_strength * (GolemForm.jump if w.golem.on else 1.0)
 			w.jump_buffer = 0.0
 			w.coyote = 0.0
-			Sfx.speak(w, WizardLook.jump_sound(w.look), w.global_position)
+			if not w.replaying:  # (a replay plays no sound or particles)
+				Sfx.speak(w, WizardLook.jump_sound(w.look), w.global_position)
 		elif (w.jump_buffer > 0.0 and w.air_jump_time > 0.0 and w.air_jump_ready and w.sink_time <= 0.0
 				and w.tangle_time <= 0.0 and not w.golem.on and not w.is_on_floor()):
 			# The second leap: a jump in the air, free of stamina, once per landing.
 			w.velocity.y = Wizard.JUMP_VELOCITY * float(BodyStates.TABLE["extra_jump"]["air_jump"])
 			w.jump_buffer = 0.0
 			w.air_jump_ready = false
-			Sfx.speak(w, WizardLook.jump_sound(w.look), w.global_position)
+			if not w.replaying:  # (a replay plays no sound or particles)
+				Sfx.speak(w, WizardLook.jump_sound(w.look), w.global_position)
 		# Letting go of jump early cuts the jump short, so small hops are easy.
 		if (w.pad.jump_released() and w.velocity.y < Wizard.JUMP_VELOCITY * 0.4
 				and w.swim_time <= 0.0 and not w.flying):
@@ -159,7 +161,8 @@ static func fall(w: Wizard, delta: float) -> void:
 			w.feather_motes -= delta
 			if w.feather_motes <= 0.0:
 				w.feather_motes = 0.35
-				Fx.burst(w.get_parent(), w.center() + Vector2(0, -20), Color(0.92, 0.95, 1.0), 2, 25.0, 0.8,
+				if not w.replaying:  # (a replay plays no sound or particles)
+					Fx.burst(w.get_parent(), w.center() + Vector2(0, -20), Color(0.92, 0.95, 1.0), 2, 25.0, 0.8,
 					false,
 					"star_04")
 	if w.rocket_time > 0.0:
@@ -215,7 +218,9 @@ static func move_on(w: Wizard, delta: float) -> void:
 	get_out_of_rock(w, delta, was_at)
 	if (w.is_on_floor() and fell_at > Wizard.LAND_SPEED and not w.flying and w.swim_time <= 0.0
 			and w.surf_time <= 0.0):
-		Sfx.cue("wizard", "land_mud" if w.sink_time > 0.0 else ground_sound(w, "land"), w.global_position,
+		if not w.replaying:  # (a replay plays no sound or particles)
+			Sfx.cue("wizard", "land_mud" if w.sink_time > 0.0 else ground_sound(w, "land"),
+				w.global_position,
 			minf((fell_at - Wizard.LAND_SPEED) / 400.0, 1.0) * 4.0)
 	if w.is_on_wall():
 		w.air_vx = 0.0  # a wall stops the sideways speed it was carrying
@@ -239,7 +244,8 @@ static func move_on(w: Wizard, delta: float) -> void:
 		if w.step <= 0.0:
 			w.step = Wizard.STEP_EVERY
 			# in mud, a squelch
-			Sfx.cue("wizard", "step_mud" if w.sink_time > 0.0 else ground_sound(w, "step"),
+			if not w.replaying:  # (a replay plays no sound or particles)
+				Sfx.cue("wizard", "step_mud" if w.sink_time > 0.0 else ground_sound(w, "step"),
 				w.global_position)
 
 

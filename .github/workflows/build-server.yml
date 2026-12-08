@@ -1,0 +1,67 @@
+# Builds the dedicated server (no window, no player) for Linux and Windows on GitHub's own machines.
+# The programs are kept as workflow artifacts (downloads from the run page). They are not published as a
+# release, so the "latest" release stays the player's Windows game. Mac is not built here yet: its
+# export preset is not finished (codesigning is not set up).
+# Runs on every push to main, and from the Actions tab ("Run workflow").
+
+name: Build dedicated server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-server
+  cancel-in-progress: true  # a newer push makes an older build pointless
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q templates.tpz
+          mv templates/* "$templates/"
+          rm -rf godot.zip templates.tpz templates
+
+      - uses: ./.github/actions/wizard-art  # (before the import: the art it draws is among the assets)
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Export the Linux server
+        run: |
+          mkdir -p build/linux
+          ./godot --headless --verbose --path . --export-release "Linux Dedicated Server" build/linux/WizardServer.x86_64 > export-linux.log 2>&1 || { grep -v "Storing File" export-linux.log | tail -n 80; exit 1; }
+          test -f build/linux/WizardServer.x86_64
+
+      - name: Export the Windows server
+        run: |
+          mkdir -p build/windows
+          ./godot --headless --verbose --path . --export-release "Windows Dedicated Server" build/windows/WizardServer.exe > export-windows.log 2>&1 || { grep -v "Storing File" export-windows.log | tail -n 80; exit 1; }
+          test -f build/windows/WizardServer.exe
+
+      - name: Keep the builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: wizard-server-${{ github.sha }}
+          path: |
+            build/linux/WizardServer.x86_64
+            build/windows/WizardServer.exe
+          if-no-files-found: error

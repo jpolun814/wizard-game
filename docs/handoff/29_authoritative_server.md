@@ -158,3 +158,97 @@ The server's authority and the abuse limits protect **the owner's own server** f
 ## Reporting
 
 Say how long a stage will take before starting. Report every 15 minutes. At the end of each stage, give: what changed (file by file), what you proved and how, what you did not check, the list of standard-answer picks you made, and a hand-play checklist the owner can walk through on two real machines. You cannot hear sound or feel the controls: say so.
+
+## Stage 3 as built (in progress; written 2026-12-07)
+
+Build order and proofs follow the owner's instruction "build": code first, compile-only, tests after the Stage 3 code is finished (memory `build-all-before-testing`). Checks put off until then are listed under "Deferred checks".
+
+### Slice 1: one movement step in game code (built, not yet tested)
+- **Built:** `scripts/wizard/wizard_step.gd` (`WizardStep`): `tick(w, record, delta)` is the whole movement (timers, fall, vine, drop, steer, shoved, move_on, turn, end of tick). `Wizard._physics_process` calls it with `pad.record` after its input, hand, chant box and brain. The old `_end_tick` helper was removed (no other caller). `WizardStep.refresh_contact(w)` runs one slide with zero velocity and puts the velocity back, to refresh contact after a restore.
+- **Silent replay:** `Wizard.replaying` (default false). Five sound or particle calls in `wizard_motion.gd` (two jump sounds, the feather burst, two landing and step cues) are skipped while it is true. Stamina, spending and timers still run.
+- **Probe, changed:** `tests/scene/movement_replay_test.gd` now calls `WizardStep.tick` (its own copy is gone), and its restore run calls `WizardStep.refresh_contact` after the restore.
+- **Compile:** `godot --headless --import` and `--quit-after 200` show no parse errors.
+- **Before this slice (probe results, from the last run before the refactor):**
+  - Real `_physics_process` equals the copy, and two or four ticks per frame equal one tick per frame, exactly, for: a flat walk, a jump with landing, a slope walk.
+  - Restore on the ground: exact. Restore airborne from an airborne body: exact. Restore airborne from a landed body: six fields differ (position 1.09 px, velocity 16.3, coyote 0.43, stamina 0.002, `placed_at`, `was_last`). The cause is contact state, which a restore cannot set.
+- **Expected effect of the refresh:** the landed case should go green if the zero-velocity slide sets contact correctly and does not push the body. Unverified.
+
+### Predicted-state list (what the client keeps per tick and a snap must restore)
+From the probe's snapshot (all settable by name in `restore`): `global_position`, `velocity`, `air_vx`, `shove`, `slide`, `coyote`, `jump_buffer`, `jump_strength`, `air_jump_ready`, `air_jump_time`, `stamina`, `placed_at`, `stepping`, `launched`, `drop_time`, `step`, `swim_time`, `sink_time`, `tangle_time`, `surf_time`, `surf_dir`, `grace`, `source_grace`, `facing`, `flying`, `fly_box`, `fainted`, `faint_left`, `dead`, `drawn`, `max_stamina`, `infinite_time`, `firm`, `firm_for`, `wedged`, `was_last`, `since_spend`, `veil_cool`, `feather_time`, `feather_motes`, `rock_about`, `rock_look`, `rage_time`, `shield_time`, `rocket_time`, `fear_time`, `wind`.
+Not in the snapshot, each needs a decision: `bear` (wild shape), `golem`, `lungs`, `mending`, `barrier`, the vine hold (`vine`), `pen`, the chant box, the hand (strokes). Contact (`is_on_floor`, `is_on_wall`, floor normal) is not settable: it comes from the last move (handled by `refresh_contact`, unverified).
+
+### Picks made (where chapter 29 left it to the builder)
+- The movement step is one static function (`WizardStep.tick`), not a node. Replay and prediction call it again.
+- Replay silences sound and particles with a flag on the body (`Wizard.replaying`), not by separate code.
+- Contact is refreshed by a zero-velocity slide after a restore (the cheapest standard way; netfox is believed to use it, not yet checked).
+
+### Environment checks (2026-12-07)
+- **Linux host:** WSL has only the `docker-desktop` distribution (no Linux shell). Docker 27.4 is installed, so a Linux container can run the Linux build. The owner should know: no native Linux machine is here.
+- **Export templates:** `%APPDATA%\Godot\export_templates\` is empty. Linux and Windows exports need the 4.7.2 templates. Not downloaded yet (needs the owner's go-ahead: a large download).
+- **Test peer:** `tests/support/steady_peer.gd` (`SteadyPeer`, a `MultiplayerPeerExtension`) is the line the old net checks used. Simulated latency and loss should wrap a peer the same way, counting ticks and drawing from `Dice`.
+
+### Slice 2: the connection rules and the export presets (built, not yet tested)
+- **Protocol check:** `scripts/core/net_join.gd` (`NetJoin`): `PROTOCOL := 1`, `hello()`, `accepts(data)`, `new_uuid()`, words `OK` and `REFUSED`. Handshake order: the joiner sends its hello on `peer_authenticating` and does not complete yet; the host checks it in `Net._on_hello` (`auth_callback`); on a pass the host sends `"ok"` and completes its side; the joiner completes on `"ok"` (`Net._on_host_auth`). On a mismatch the host sends `"update the game"` and disconnects; `Net._drop` keeps that reason in `farewell` (flag `_refused`) so the first screen shows it, not "The host has left the game." Standard path: `SceneMultiplayer` authentication (https://docs.godotengine.org/en/4.7/tutorials/networking/high_level_multiplayer.html).
+- **Old host/join path (owner to know):** the handshake is on for `host()` and `join()` in the old mode too. Every join now waits for `"ok"`, and `auth_timeout` (3 s default) would end a stalled join. Nothing guards this; only the owner's two-machine play shows it works (owner chose hand play, option b).
+- **Hidden ids:** `Net.connections` (peer id -> `{uuid, address}`), set when a hello passes, erased on disconnect. Logged to the server output with the address. Ids come from `Crypto.generate_random_bytes`, not `Dice`: a seed is known to every machine, so a seeded id would identify nobody. **Owner to confirm** this exception to rule 8.
+- **Flag:** `--netserver` is not wired yet. It stays unused until the authoritative server path exists (Stage 3 Slice 3 onward), so it cannot become a second name for the old `--server` mode. `--server` is unchanged.
+- **Presets (written by hand, not yet produced by Godot):** `export_presets.cfg` gains `Linux Dedicated Server` (preset 2, `build/linux/WizardServer.x86_64`, embedded pack like Windows) and `macOS Dedicated Server` (preset 3, `build/mac/WizardServer.zip`, `runnable=false`, not run; its codesign and notarization keys are guesses). The Windows server preset already existed. Godot must rewrite these; see deferred checks.
+- **Not done in Slice 2:** `Seat<k>` node names (no spawn uses seat-named nodes yet; belongs with Slice 6 spawns); a person's wizard name from the AI's list (names are a later slice).
+- **Compile:** `godot --headless --import` and `--quit-after 200` show no parse errors (2026-12-07).
+- **Unverified:** whether the host's `send_auth` refusal reaches the joiner before the disconnect; whether `peer_authenticating` still fires on the joiner once `auth_callback` is set there. Both are checked only by the deferred checks below.
+- **Compile after the fixes:** `--import` and `--quit-after 200` again, no parse errors; no line over 100 characters.
+
+### Slice 3: the input channel and abuse limits (built, not yet tested)
+- **Codec and limits:** `scripts/core/net_input.gd` (`NetInput`). A packet is `var_to_bytes` of the last `RECORDS_PER_PACKET` (4) records as `InputRecord.to_data()` dictionaries. `decode` returns null (ignored, never a kick) for: a packet over 4096 bytes, not a list, more than 4 records, a record with an unknown field, a field of the wrong kind, or a value out of range (`FIELDS` table; walk, fly, decoy in -1 to 1; buttons 0 to 7; typed at most 64 letters; cursor at most 240 points).
+- **Rate:** `NetInput.Gate` admits at most 90 packets in any second (client sends 60). A packet past that disconnects the sender (`multiplayer.disconnect_peer`), logged with its uuid. Time comes from `Time.get_ticks_msec()`; nothing is random.
+- **RPC:** `Net.receive_records` (`@rpc("any_peer", "call_remote", "unreliable_ordered")`). The server takes it only from a sender in `Net.connections`, from the host only. Kept in `Net.inbox` (peer id -> last records). `Net.send_records(recent)` is the client's call (its last four records). Malformed packets are logged and dropped.
+- **Not yet hooked up:** nothing calls `Net.send_records` from a person's keys, and nothing reads `Net.inbox` into a wizard's pad. Both belong with Slice 5 (prediction) and the server's wizard wiring. The server does not yet run a match from these records.
+- **Compile:** `--import` and `--quit-after 200`: no parse errors. No line over 100 characters.
+
+### Slice 4: snapshots and the interpolation buffer (built, not yet tested)
+- **Codec:** `scripts/core/net_snapshot.gd` (`NetSnapshot`). `encode(tick, bodies)` packs `{tick, bodies}` where `bodies` maps seat (int) to `[position, velocity]`. `decode` returns null for: a packet over 8192 bytes, no tick or bodies, a non-integer tick, more than 8 bodies, a seat that is not an integer, a body that is not two vectors, or a number that is not finite.
+- **Rate:** the server sends every `SEND_EVERY` (3) ticks: 20 a second on a 60-tick simulation.
+- **Buffer:** `NetSnapshot.Buffer` keeps the newest 8 snapshots, drops late or repeated ones, and `at_delay()` blends each seat between the two snapshots around the newest tick minus `DELAY_TICKS` (6 ticks, two snapshot gaps, 100 ms). Before the oldest it returns the oldest; after the newest it returns the newest and does not guess past it. A seat in only one snapshot is taken as it is.
+- **Not yet hooked up:** no server sends snapshots (no timer, no wizard positions read from a match) and no client draws from `at_delay()`. The probe that feeds a buffer a moving body, and checks the blend and the edges, is deferred.
+- **Compile:** `--import`, `--quit-after 200`, and a force-load of `net_snapshot.gd`, `net_input.gd` and `net_join.gd` (`scratchpad/probe/load_check.gd`): all load, no errors.
+
+### Slice 5: the end-to-end path under --netserver (built, not yet tested)
+Scope, as built: the server drives each person's wizard from the records they send; the person's own machine predicts its own wizard and corrects from the server's snapshots. Other wizards are still drawn by the existing MultiplayerSynchronizer, not from `NetSnapshot.Buffer` (the buffer is fed, `Net.snaps`, but nothing draws from it yet). Casting, strokes and chants are not yet sent to the server, so a person's spells do not work over the wire until Slice 6.
+- **Server (`--netserver`):** `Net._physics_process` counts the server's ticks and every `SEND_EVERY` (3) sends each person `NetSnapshot.encode(tick, ack, WizardState.snapshot(own), bodies)`. `ack` is the last of that person's records the server applied. `Net.next_record(peer)` gives the wizard's record for a tick: the oldest unapplied record from `inbox`, or the last one applied with its edges cleared when none came. `WizardHand.take_input` uses it for a person's wizard on the server.
+- **Authority:** under `--netserver` a person's wizard is driven by the server (`Wizard._enter_tree`, driver 1). `WizardNet.is_person` keeps the old answer: `is_mine` (`peer == Net.my_id()`) when the wizard has a peer id, else the old authority test (the arena's own player, peer 0). `WizardNet.is_mine` is new.
+- **Client:** the arena's own player gets `peer = my_id` and authority 1 before it is shared (`arena.gd`, `_ready`, only when not the host). Each frame `Wizard._physics_process` calls `WizardPredict.step`: the keys become a record, `WizardStep.tick` runs with it, the record is kept in `Wizard.unacked` (cap 64), and `Net.send_records` sends the last four.
+- **Reconcile:** `Net.receive_snapshot` (rpc from the server only) calls `WizardPredict.reconcile`: drop records up to `ack`, `WizardState.restore`, `WizardStep.refresh_contact`, replay the rest with `replaying = true`, reset interpolation, and print `client: snapped N px at input K` when the body moved (any amount above 0.01 px).
+- **State moved:** `WizardState` (`scripts/wizard/wizard_state.gd`) now holds the predicted-state snapshot and restore; `tests/scene/movement_replay_test.gd` calls it instead of its own copy.
+- **Synchronizer conflict (known, not fixed):** the server's MultiplayerSynchronizer still sends `velocity`, `stamina` and others to the person's own wizard, which overwrites the predicted value between snapshots. The reconcile corrects it every three ticks. Whether that is visible is for play to say.
+- **Compile:** `--import` and `--quit-after 300`: no parse errors; no line over 100 characters.
+
+### Slice 7: the waiting room and match flow (checked, reused, not rebuilt)
+- `--netserver` sets `Net.dedicated`, so it takes the existing dedicated path: the server opens the lab (the waiting room) and waits. `lab.gd` starts a match only when every person in the room has touched the book (`_stepped_in`, `_start_if_all_in`), with no timer, and a server with nobody in the room does not begin. Empty seats are played by brains (`world_seats.gd`, `give_player_to_a_brain`). Nothing in `scripts/brain/` was touched, so standing order 1's reading was not needed for this slice.
+- Not done: the match end returns to the waiting room, which `match_end.gd` already handles under `Net.dedicated`; it has not been checked under `--netserver` with real clients.
+
+### Slice 8: simulated latency and loss (built, not yet tested)
+- **Search (standing order 2):** no built-in network conditioner in Godot 4 (ENet exposes its own statistics only). Standard third-party options: LaggyMultiplayerPeer (a GDExtension, Godot 4.4+, a binary that needs an owner's go-ahead) and netfox's network simulator (an addon the owner set aside in `29b_server_design_note.md`). Sources: https://godotengine.org/qa/44311/simulate-network-latency-packet-between-client-server-peers and https://foxssake.github.io/netfox/latest/netfox.extras/guides/network-simulator. Neither was adopted; a small wrapper was written instead.
+- **Wrapper:** `tests/support/lag_peer.gd` (`LagPeer`, a `MultiplayerPeerExtension` around the game's own peer). Delay in polls (one a frame, so 50 ms is three polls at 60 frames). Loss only on unreliable modes (ENet resends reliable packets below this line). Loss draws from a generator seeded by `Dice.salt`.
+- **Switch:** `WIZARD_LAG_MS` and `WIZARD_LOSS` in the environment; `Net._lagged` wraps the peer in `host()` and `join()` only when one is set. Nothing changes without them.
+- **Not verified:** the wrapper is not loaded by the main parse (it loads only when the environment sets the switch), so its parse is checked by the tests, not yet. `MultiplayerPeer.refuse_new_connections` is assumed to exist on the wrapped peer; check when run.
+
+### Slice 6: spells as spawned puppets (NOT STARTED; the plan may be simpler than written)
+Left for the morning. The planned work (every spell's cast, damage and state moved to a spawned node the server owns, seen by clients through a MultiplayerSpawner) touches every spell script, and nothing from it has been written.
+- **Finding to check first:** strokes (`buttons`, `cursor`) and chant keys (`typed`, `enter`) are already in `InputRecord` and so in the packet. The server's `WizardHand.read_hand` and `use_chant_box` read them from the record, so a person's spells may already be cast on the server, and the existing `Net.send` path sets them off on the clients (chapter 11). If that holds, puppets may not be needed for the first proof. This is a hypothesis, not tested.
+- **Gap found while writing Slice 5:** the predicted branch in `Wizard._physics_process` skips `WizardHand.read_hand` and `use_chant_box`, so a person's own stroke and chant box are not shown on their own screen under `--netserver`. Fixing it needs care: `read_hand` also casts, and a cast run on the client as well as the server would happen twice. Not fixed.
+
+### Deferred checks (memory: tests wait until the Stage 3 code is finished)
+- The build-first rule holds until Slice 6 is finished (or cut from the plan by the owner). Tests are the next work after that, in this order: `tests/scene/movement_replay_test.gd` (all four; the landed-restore case must go green or the snap rate will be every landing); `tests/unit/net_input_test.gd` and `tests/unit/net_snapshot_test.gd`, written from `31_new_test_suite.md`; the scripted client over `LagPeer` against a local `--netserver`; `python tools/test.py --full`.
+- **Blocked, not done:** the export check (Linux and Windows exports, the macOS preset) needs the Godot 4.7.2 export templates, which the owner has not approved downloading. Linux via Docker is also the owner's choice. Nothing was downloaded.
+- Slice 4: `tests/unit/net_snapshot_test.gd` (to write): round trip; decode null for oversize, wrong tick type, more than 8 bodies, a non-vector body, a NaN; buffer blends at the midpoint (exact), returns the oldest before its range and the newest after it, drops a repeated tick.
+- Slice 3: `tests/unit/net_input_test.gd` (to write): round trip of records; malformed packets return null (not a list, a wrong-kind field, out of range, too big, too many records); `Gate` admits 90 in a second and refuses the 91st, admits again after 1000 ms.
+- `tests/scene/movement_replay_test.gd`, all four tests (the refactor and the contact refresh are not yet run).
+- Slice 2: a joiner on a matching protocol gets in; a joiner with another protocol is refused with the message; a hello that is not JSON is refused; each connected peer gets a distinct uuid in the server log.
+- Export: open the export dialog (or `--export-release` once templates arrive) for the Linux, Windows and macOS server presets, let Godot rewrite `export_presets.cfg`, and diff it against the hand-written version. Run the Linux and Windows exports (Linux via Docker once the owner decides; templates need the owner's go-ahead). The macOS preset is not run.
+- Old host/join with the handshake: two machines on matching protocol join; a stale build is refused with "update the game" on the first screen.
+- `python tools/test.py --full` after the code list is empty.
+- The gdlint run for the new `wizard_step.gd`, `net_join.gd` and the edited `net.gd` (lint is part of `--fast`). Lines were checked by hand against 100 characters.
+
+### Sources
+- Godot `CharacterBody2D` class reference: https://docs.godotengine.org/en/4.7/classes/class_characterbody2d.html (the 4.7 page; a search returned the 4.2 page at the same path, and the notes say floor getters are valid only after `move_and_slide()`).
+- netfox (rollback addon): not yet read; the contact-refresh approach is from memory and must be checked at https://github.com/foxssake/netfox before it is cited.

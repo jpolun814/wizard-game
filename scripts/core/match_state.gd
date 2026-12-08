@@ -95,6 +95,9 @@ var plan_budget := PlanBudget.new(PlanBudget.MATCH_TICK)
 # the chance of this match: its seed, and the throw each cast gives (see Dice)
 var dice := Dice.new()
 var stats := MatchStats.new()  # what the person at this machine did in the match so far
+# chant id -> its Spell (MoveWorld.said). Kept with the match host; harmless if it outlives a world,
+# as the data behind it is constant.
+var chants := {}
 var vitals: Array[Dictionary] = []  # each wizard's, in the same order: {"alive", "max", "stamina"}
 
 

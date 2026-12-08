@@ -3,12 +3,7 @@ extends RefCounted
 
 ## What the wizard can read of the world from where it stands, for its moves: the ground it has
 ## seen, where it may stand, and which stroke casts what. Each takes the MoveDo it is for (`go`) and
-## reads its wizard and brain. They keep nothing but the chants made so far (`_chants`), so
-## they are static.
-
-# id -> the Spell that stands for it: each chant is made once and kept
-static var _chants := {}
-
+## reads its wizard and brain. The chants made so far are kept on the match, not here.
 
 ## The ground for a way between two tiles: the world's, and when something solid it can see stands
 ## there that the world's ground has not got, the piece round about
@@ -155,14 +150,25 @@ static func spot(go: MoveDo, tile: Vector2i) -> float:
 			x -= dir * MoveDo.EDGE
 	return x
 
-static func said(id: String) -> Spell:
-	if not _chants.has(id):
-		var spell := Spell.new()
-		spell.spell_name = MoveDo.CHANT + id
-		spell.cost = 0.0
-		spell.parts.assign(RitualInput.RITUALS[id]["parts"])
-		_chants[id] = spell
-	return _chants[id]
+## The Spell that stands for a chant. Each is made once and kept on the match's state (see
+## MatchState.chants); it is built only from constant chant data, so keeping it is harmless.
+static func said(wizard: Wizard, id: String) -> Spell:
+	var arena := Arena.of(wizard)
+	if arena == null:
+		return _chant_spell(id)  # (no match: nothing is kept)
+	MatchHost.hold_state(arena)
+	var kept: Dictionary = arena.state.chants
+	if not kept.has(id):
+		kept[id] = _chant_spell(id)
+	return kept[id]
+
+
+static func _chant_spell(id: String) -> Spell:
+	var spell := Spell.new()
+	spell.spell_name = MoveDo.CHANT + id
+	spell.cost = 0.0
+	spell.parts.assign(RitualInput.RITUALS[id]["parts"])
+	return spell
 
 static func dear(cast: Dictionary) -> float:
 	var spell: Spell = cast["spell"]

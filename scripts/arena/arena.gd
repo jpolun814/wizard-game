@@ -84,6 +84,11 @@ func _ready() -> void:
 		# In a network game each wizard is named after the machine that drives it, so it is at the same
 		# path on every machine.
 		player.name = WizardNet.name_for(Net.my_id())
+		if Net.netserver and not Net.is_host():
+			# under --netserver this machine's person is named by its peer id, and the server drives it
+			# (see WizardPredict); the server's own arena has no person of its own to set
+			player.peer = Net.my_id()
+			player.set_multiplayer_authority(1)
 	player.look = Net.look_of(Net.my_id())
 	player.palette = Net.palette_of(Net.my_id())
 	# A new random arena each run, in the level's land. Build it before anything that reads the

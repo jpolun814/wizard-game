@@ -17,7 +17,18 @@ static func name_for(peer_id: int) -> String:
 ## True for the wizard this machine's person plays: the keys and the mouse drive it, and the camera,
 ## book and bar are its.
 static func is_person(w: Wizard) -> bool:
-	return w.brain == null and w.is_multiplayer_authority()
+	if w.brain != null:
+		return false
+	# a person's wizard is named by its peer id; the one with no peer id (the arena's own) is this
+	# machine's when this machine drives it. Same answer as before --netserver, where the server drives
+	# every person's wizard and so cannot be the test.
+	return is_mine(w) if w.peer != 0 else w.is_multiplayer_authority()
+
+
+## True for the wizard this machine's person plays, whoever drives it: under --netserver the server
+## drives it, and this machine predicts it (see WizardPredict).
+static func is_mine(w: Wizard) -> bool:
+	return w.brain == null and w.peer != 0 and w.peer == Net.my_id()
 
 
 ## True while the wizard stands on something. A likeness is not moved by physics here, so it says
