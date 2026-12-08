@@ -37,7 +37,7 @@ static func decode(bytes: PackedByteArray) -> Variant:
 			return null
 	if typeof(plain["tick"]) != TYPE_INT or typeof(plain["ack"]) != TYPE_INT:
 		return null
-	if not (plain["own"] is Dictionary):
+	if not (plain["own"] is Dictionary) or not _finite(plain["own"]):
 		return null
 	var bodies: Variant = plain["bodies"]
 	if not (bodies is Dictionary) or (bodies as Dictionary).size() > MAX_BODIES:
@@ -55,6 +55,25 @@ static func decode(bytes: PackedByteArray) -> Variant:
 			return null
 		out[seat] = [pos, vel]
 	return {"tick": plain["tick"], "ack": plain["ack"], "own": plain["own"], "bodies": out}
+
+
+## True when every number in a value (nested dictionaries and arrays included) is finite.
+static func _finite(value: Variant) -> bool:
+	if value is float:
+		return is_finite(value)
+	if value is Vector2:
+		return is_finite(value.x) and is_finite(value.y)
+	if value is Dictionary:
+		for key: Variant in value:
+			if not _finite(value[key]):
+				return false
+		return true
+	if value is Array:
+		for item: Variant in value:
+			if not _finite(item):
+				return false
+		return true
+	return true
 
 
 ## The snapshots a client holds, oldest first, and the drawing of the world between them.

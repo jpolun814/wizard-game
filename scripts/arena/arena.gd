@@ -129,6 +129,8 @@ func _ready() -> void:
 	_build_overlays()
 
 	caster = Caster.new()
+	# under --netserver the server casts this machine's person's strokes; here they are only drawn
+	caster.casts = not (Net.netserver and not Net.is_host())
 	add_child(caster)
 	caster.cast_resolved.connect(casting.by_person)
 	caster.misfired.connect(casting.misfire)

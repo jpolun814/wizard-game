@@ -20,6 +20,11 @@ const SNAP_LOG_PX := 0.01  # a correction smaller than this is not logged
 static func step(w: Wizard, delta: float) -> void:
 	w.input_tick += 1
 	var rec := w.keys.record(w.input_tick)
+	# the same steps, in the same order, as the server takes them (use_chant_box, then read_hand):
+	# the record that is sent is the one this machine shows, so the two stay the same
+	w.pad.take(rec)
+	WizardHand.use_chant_box(w)
+	WizardHand.read_hand(w)
 	w.unacked.append(rec)
 	while w.unacked.size() > KEPT:
 		w.unacked.pop_front()

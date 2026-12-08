@@ -31,6 +31,9 @@ var ground_check := Callable()  # set by the arena: true when a point is on soli
 # screen areas (HUD modules) where a press doesn't start a cast
 var blocked_rects: Array[Rect2] = []
 var enabled := true  # whether a stroke is read at all (not while a typing box or the book is open)
+# false where the server casts this person's strokes: the stroke is still drawn here, but
+# nothing is cast twice
+var casts := true
 var reader := StrokeReader.new()  # what a stroke was, once it is drawn
 # how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
 # Hemorrhage)
@@ -201,7 +204,8 @@ func _end() -> void:
 	var reading := reader.read(relative, _origin, options)
 	reader.settle(reading, relative, options, _stroke, anchor, ground_check)
 	stroke_read.emit(mask, _stroke, reading.gesture, reading.score)
-	_resolve(relative, options, reading)
+	if casts:
+		_resolve(relative, options, reading)
 
 
 ## What a stroke seen on the screen would be taken for, without casting anything: {"spell",
