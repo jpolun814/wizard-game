@@ -533,7 +533,7 @@ func _start_for(peer_id: int) -> Vector2:
 func _title() -> String:
 	var lines := "Waiting room"
 	if Net.online() and Net.is_host():
-		var addresses := Net.local_addresses()
+		var addresses := NetAddresses.local()
 		if not addresses.is_empty():
 			lines += "\nGive your friends this address: " + ", ".join(addresses)
 	return lines

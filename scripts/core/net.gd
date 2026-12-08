@@ -26,8 +26,6 @@ signal disconnected(reason: String)  # the game we joined is gone, or could not 
 const PORT := 24565
 const MENU := "res://scenes/menu.tscn"
 const GIVE_UP_MS := 8000  # a host that has not answered for this long is taken to be gone
-const VIRTUAL_CARDS := ["vethernet", "virtual", "vmware", "vbox", "hyper-v", "wsl", "loopback",
-	"docker", "tailscale", "zerotier"]
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
 ## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's
@@ -81,7 +79,7 @@ var _ticks := 0
 ## The port a game is opened and joined on: the usual one, unless the environment says otherwise
 ## (WIZARD_PORT), so that several
 ## checks of two machines can run side by side on one computer.
-static func port() -> int:
+static func _port() -> int:
 	var named := OS.get_environment("WIZARD_PORT")
 	return named.to_int() if named != "" else PORT
 
@@ -115,11 +113,11 @@ func _start_dedicated() -> void:
 		Engine.max_fps = 60  # (a window-less game would otherwise run flat out)
 	var error := host()
 	if error != OK:
-		print("server: could not open port %d (error %d)" % [port(), error])
+		print("server: could not open port %d (error %d)" % [_port(), error])
 		get_tree().quit(1)
 		return
-	print("server: waiting for wizards on port %d" % port())
-	for address: String in local_addresses():
+	print("server: waiting for wizards on port %d" % _port())
+	for address: String in NetAddresses.local():
 		# (typed in the Join box; the port is the default one unless WIZARD_PORT says otherwise)
 		print("server: friends on this network join at %s" % address)
 	print("server: on this computer, join at 127.0.0.1")
@@ -146,13 +144,13 @@ func _open_the_router() -> void:
 			+ "the router may have it switched off") % found
 		)
 		return
-	var mapped := upnp.add_port_mapping(port(), port(), "Wizard game", "UDP")
+	var mapped := upnp.add_port_mapping(_port(), _port(), "Wizard game", "UDP")
 	if mapped != UPNP.UPNP_RESULT_SUCCESS:
-		print("server: the router refused to open port %d (error %d)" % [port(), mapped])
+		print("server: the router refused to open port %d (error %d)" % [_port(), mapped])
 		return
 	_upnp = upnp
 	var address := upnp.query_external_address()
-	print("server: port %d is open on the router. Join at %s:%d" % [port(), address, port()])
+	print("server: port %d is open on the router. Join at %s:%d" % [_port(), address, _port()])
 	print(
 		"server: (if that address starts with 10., 100.64 to 100.127, 172.16 to 172.31 or 192.168., "
 		+ "the line is shared and it will not work from outside)"
@@ -163,7 +161,7 @@ func _exit_tree() -> void:
 	if _upnp_thread != null:
 		_upnp_thread.wait_to_finish()
 	if _upnp != null:
-		_upnp.delete_port_mapping(port(), "UDP")  # the router forgets it
+		_upnp.delete_port_mapping(_port(), "UDP")  # the router forgets it
 
 
 ## True while this machine hosts a game or is in one.
@@ -193,7 +191,7 @@ func host() -> Error:
 		peer = _steady_line().serve(SEATS - 1)
 	else:
 		var enet := ENetMultiplayerPeer.new()
-		var error := enet.create_server(port(), SEATS - 1)
+		var error := enet.create_server(_port(), SEATS - 1)
 		if error != OK:
 			return error
 		peer = enet
@@ -212,7 +210,7 @@ func host() -> Error:
 ## connected_to_server on the MultiplayerAPI or as disconnected here.
 func join(address: String) -> Error:
 	var host_name := address.strip_edges()
-	var use_port := port()
+	var use_port := _port()
 	# an address with a port; an IPv6 address has more than one colon and no port here
 	if host_name.count(":") == 1:
 		use_port = host_name.get_slice(":", 1).to_int()
@@ -271,19 +269,6 @@ func leave() -> void:
 ## cards, leaving out the loopback and
 ## the virtual adapters that programs such as WSL, Hyper-V or VirtualBox add, which nobody else can
 ## reach.
-func local_addresses() -> Array[String]:
-	var found: Array[String] = []
-	for card: Dictionary in IP.get_local_interfaces():
-		var card_name: String = (card["friendly"] + " " + card["name"]).to_lower()
-		if VIRTUAL_CARDS.any(func(word: String) -> bool: return card_name.contains(word)):
-			continue
-		for address: String in card["addresses"]:
-			if (address.count(".") == 3 and not address.begins_with("127.")
-					and not address.begins_with("169.254.")):
-				found.append(address)
-	return found
-
-
 ## A person's seat: their place in the roster, or -1 for someone not in it.
 func seat_of(peer: int) -> int:
 	return roster.find(peer)
@@ -401,6 +386,12 @@ func peers_here() -> Array[int]:
 		if _scenes[peer] == scene and scene != "" and peer != my_id():
 			out.append(peer)
 	return out
+
+
+## True when a peer is in the same scene as this machine. The wizards' synchronizers use it as their
+## visibility filter (wizard_net.gd): nothing is sent to a machine that has not got this scene yet.
+func is_here(peer: int) -> bool:
+	return scene != "" and _scenes.get(peer, "") == scene
 
 
 ## Calls a method of a node on every other machine in this scene. The node must be at the same path
