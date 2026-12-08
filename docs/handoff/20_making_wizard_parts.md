@@ -339,7 +339,7 @@ Frame 1 of the release is where a shot leaves from. Update the count in `parts_c
 ### 7.2 What is in the repository
 
 `art/parts`, `art_source/parts_sheets` (all but `reference/`) and the preview GIFs and test character are **not committed**: `rebuild_all.py` makes them
-(2026-11-28). The pipeline draws `art/parts` itself (`.github/actions/wizard-art`) and runs `parts_check` against the committed `reference/`. So after changing
+(2026-11-28). The pipeline draws `art/parts` itself (the `art` job of `.github/workflows/ci.yml`, cached and handed to the other jobs as an artifact) and runs `parts_check` against the committed `reference/`. So after changing
 how a wizard looks, run `rebuild_all.py` and **commit the refreshed `reference/`** with the code, or the pipeline's build fails.
 
 ---

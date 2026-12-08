@@ -1,0 +1,245 @@
+# One workflow for everything GitHub builds. Each job runs on a fresh machine, so the wizard art (about
+# 40 minutes to draw) is drawn once, in the `art` job, and handed to the others as a workflow artifact.
+#
+#   art      draws the art (or restores it from the cache) and packs it into one archive
+#   test     unit tests and static checks: every push and pull request
+#   windows  the Windows game: exported, checked, and published as the "latest" release; main only
+#   server   the dedicated server for Linux and Windows, kept as downloads; main only
+#
+# The art cache is restored, and saved only when the art was drawn, with separate restore and save
+# steps: the save runs even when a later step fails (actions/cache: "Always save cache").
+# Node 24 action versions throughout (Node 20 is deprecated on the runners).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read  # the release job alone asks for write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true  # a newer push makes an older run pointless
+
+env:
+  GODOT_VERSION: 4.7.2
+  # the part of the art the game reads; the same paths are cached and packed
+  ART_PATHS: |
+    art/parts
+    art/mobs/skeleton
+    art/mobs/knight
+    art/mobs/giant
+    art/mobs/goblin
+    art/mobs/sentinel
+    art/chars/bear
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: "Get Godot (the editor only: the art needs no export templates)"
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          rm godot.zip
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Restore the drawn art
+        id: restore
+        uses: actions/cache/restore@v5
+        with:
+          # the key holds the drawing code: a change to it draws the art again
+          key: wizard-art-${{ runner.os }}-${{ env.GODOT_VERSION }}-${{ hashFiles('tools/wizard_parts/**/*.py', 'tools/make_part_frames.gd') }}
+          path: ${{ env.ART_PATHS }}
+
+      - name: Draw the parts and make their atlases
+        id: draw
+        if: steps.restore.outputs.cache-hit != 'true'
+        env:
+          GODOT: ${{ github.workspace }}/godot
+        run: |
+          pip install --isolated numpy==1.26.4 pillow==11.3.0
+          python tools/wizard_parts/rebuild_all.py --game-only
+
+      - name: Save the drawn art
+        # saved even if a later step of this job fails: the next run must not draw it again
+        if: always() && steps.draw.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+          path: ${{ env.ART_PATHS }}
+
+      - name: Pack the art into one archive
+        run: tar -czf wizard-art.tar.gz art/parts art/mobs/skeleton art/mobs/knight art/mobs/giant art/mobs/goblin art/mobs/sentinel art/chars/bear
+
+      - name: Share the art with the other jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: wizard-art
+          path: wizard-art.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    needs: art
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get Godot
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          rm godot.zip
+
+      - uses: actions/setup-python@v6  # (a Python of its own: the checks run with python -I, which does not look in a user's site-packages)
+        with:
+          python-version: "3.12"
+
+      - name: Python packages for the static checks
+        run: pip install --isolated numpy soundfile pillow
+
+      - uses: astral-sh/setup-uv@v7  # tools/test.py runs gdlint and the PEP 723 scans through uv
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wizard-art
+
+      - name: Unpack the art
+        run: tar -xzf wizard-art.tar.gz
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Parse every script
+        run: |
+          ./godot --headless --path . --quit-after 200 2>&1 | tee parse.txt
+          ! grep -E "SCRIPT ERROR|Parse Error" parse.txt
+
+      - name: Unit tests and static checks
+        env:
+          GODOT: ${{ github.workspace }}/godot
+        run: python tools/test.py --unit
+
+  windows:
+    needs: art
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # to publish the release
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q templates.tpz
+          mv templates/* "$templates/"
+          rm -rf godot.zip templates.tpz templates
+          chmod +x godot
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wizard-art
+
+      - name: Unpack the art
+        run: tar -xzf wizard-art.tar.gz
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Check the drawn art matches the reference
+        run: |
+          ./godot --headless --path . tests/checks/parts_check.tscn 2>&1 | tee parts.txt
+          grep -q "parts_check: PASSED" parts.txt
+
+      - name: Export the game
+        run: |
+          mkdir -p build
+          ./godot --headless --verbose --path . --export-release "Windows Desktop" build/WizardGame.exe > export.log 2>&1 || { grep -v "Storing File" export.log | tail -n 80; exit 1; }
+          test -f build/WizardGame.exe
+          # The short commit hash goes in the file name, so a download says which build it is.
+          mv build/WizardGame.exe "build/WizardGame-${GITHUB_SHA::7}.exe"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest "build/WizardGame-${GITHUB_SHA::7}.exe" \
+            --target "$GITHUB_SHA" \
+            --title "Build ${GITHUB_SHA::7}" \
+            --notes "Built from ${GITHUB_SHA::7}. Download WizardGame-${GITHUB_SHA::7}.exe and run it. Windows may say it protected your PC: click More info, then Run anyway."
+
+  server:
+    needs: art
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q templates.tpz
+          mv templates/* "$templates/"
+          rm -rf godot.zip templates.tpz templates
+          chmod +x godot
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wizard-art
+
+      - name: Unpack the art
+        run: tar -xzf wizard-art.tar.gz
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Export the Linux server
+        run: |
+          mkdir -p build/linux
+          ./godot --headless --verbose --path . --export-release "Linux Dedicated Server" build/linux/WizardServer.x86_64 > export-linux.log 2>&1 || { grep -v "Storing File" export-linux.log | tail -n 80; exit 1; }
+          test -f build/linux/WizardServer.x86_64
+
+      - name: Export the Windows server
+        run: |
+          mkdir -p build/windows
+          ./godot --headless --verbose --path . --export-release "Windows Dedicated Server" build/windows/WizardServer.exe > export-windows.log 2>&1 || { grep -v "Storing File" export-windows.log | tail -n 80; exit 1; }
+          test -f build/windows/WizardServer.exe
+
+      - name: Keep the builds
+        uses: actions/upload-artifact@v7
+        with:
+          name: wizard-server-${{ github.sha }}
+          path: |
+            build/linux/WizardServer.x86_64
+            build/windows/WizardServer.exe
+          if-no-files-found: error
