@@ -632,7 +632,7 @@ func _draw() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Net.netserver and WizardNet.is_mine(self):
+	if Net.server_drives and WizardNet.is_mine(self):
 		# the server drives this person's wizard; this machine predicts it (see WizardPredict)
 		WizardPredict.step(self, delta)
 		coat.tick(delta)
@@ -646,6 +646,9 @@ func _physics_process(delta: float) -> void:
 	PerfTimer.begin(&"eyes")
 	eyes.follow(delta)
 	PerfTimer.end(&"eyes")
+	if Net.netserver and brain == null and peer != 0 and is_multiplayer_authority():
+		WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
+		return
 	var taped := WizardHand.take_input(self)
 	if pad.record.watch_next:
 		watch_asked.emit()
@@ -768,7 +771,7 @@ func _show_interrupt() -> void:
 
 func _enter_tree() -> void:
 	var driver := peer if peer != 0 else multiplayer.get_unique_id()
-	if Net.netserver and peer != 0:
+	if Net.server_drives and peer != 0:
 		driver = 1  # under --netserver the server drives every person's wizard (see WizardPredict)
 	set_multiplayer_authority(driver)
 

@@ -5,11 +5,12 @@ extends RefCounted
 ## Slice 3 of docs/handoff/29_authoritative_server.md). A client sends its last few records in
 ## every packet, so one lost packet does not lose a tick: the next one carries it again. A packet
 ## that is too big, has a field of the wrong kind, or asks for a value out of range is ignored. A
-## client that sends packets faster than MAX_PACKETS_PER_SECOND is disconnected: the abuse limit.
+## client that sends packets faster than the limit below is disconnected: the abuse limit.
 
 const RECORDS_PER_PACKET := 4  # the client sends its last this many records in each packet
 const MAX_BYTES := 4096  # a packet bigger than this is refused before it is read
-const MAX_PACKETS_PER_SECOND := 90  # the client sends 60 a second; 90 leaves room for a burst
+const MAX_PACKETS_PER_SECOND := 90  # the client sends 60 a second
+const BURST := 150  # more than an honest backlog after a hitch of a second or so, less than a flood
 const MAX_CURSOR_POINTS := 240  # mouse samples in one tick: far more than a person can draw
 const MAX_TYPED := 64  # letters typed in one tick
 
@@ -43,9 +44,29 @@ const FIELDS := {
 ## packet needs no engine objects.
 static func encode(records: Array) -> PackedByteArray:
 	var plain: Array = []
+	var blank := InputRecord.new().to_data()
 	for rec: InputRecord in records:
-		plain.append(rec.to_data())
+		plain.append(compact(rec.to_data(), blank))
 	return var_to_bytes(plain)
+
+
+## A record without the fields that are at their default. Most fields are at their default most of
+## the time, and each field name costs bytes: four full records are about 1900 bytes, more than one
+## packet can carry (ENet's MTU is about 1392), so a packet is split and a lost part loses it whole.
+## The tick always stays. from_data fills the missing fields back in from the same defaults.
+static func compact(data: Dictionary, blank: Dictionary) -> Dictionary:
+	var out := {"tick": data["tick"]}
+	for key: String in data:
+		if key != "tick" and data[key] != blank.get(key):
+			out[key] = data[key]
+	return out
+
+
+## One person's waiting records, made when first asked for.
+static func queue_in(queues: Dictionary, peer: int) -> Queue:
+	if not queues.has(peer):
+		queues[peer] = Queue.new()
+	return queues[peer]
 
 
 ## The records in a packet, or null when the packet is not one (too big, not a list, a record with
@@ -86,21 +107,74 @@ static func well_formed(data: Variant) -> bool:
 	return true
 
 
-## Counts the packets one client sends in the last second. Time is passed in, so a check can run it
-## on a fixed clock.
+## The abuse limit, as a token bucket (https://en.wikipedia.org/wiki/Token_bucket): a packet takes
+## a token, tokens come back at MAX_PACKETS_PER_SECOND, and BURST of them can be saved up. Packets
+## are counted when the server reads them, not when they were sent, so after a hitch an honest
+## client's backlog arrives all at once; a fixed count in each second took that for a flood. Time is
+## passed in, so a check can run it on a fixed clock.
 class Gate:
 	extends RefCounted
 
-	var _times: Array[int] = []
+	var _tokens := float(BURST)
+	var _last_msec := -1
 
-	## True when this packet is within the limit. A packet past it is refused and not counted.
+	## True when this packet is within the limit. A packet past it is refused and takes nothing.
 	func admit(now_msec: int) -> bool:
-		var recent: Array[int] = []
-		for when: int in _times:
-			if now_msec - when < 1000:
-				recent.append(when)
-		_times = recent
-		if _times.size() >= MAX_PACKETS_PER_SECOND:
+		if _last_msec >= 0:
+			var back := (now_msec - _last_msec) * MAX_PACKETS_PER_SECOND / 1000.0
+			_tokens = minf(_tokens + back, float(BURST))
+		_last_msec = now_msec
+		if _tokens < 1.0:
 			return false
-		_times.append(now_msec)
+		_tokens -= 1.0
 		return true
+
+
+## One person's records waiting on the server, and which of them to run this tick. It is Source's
+## rule (CBasePlayer::PhysicsSimulate and sv_maxusrcmdprocessticks, src/game/server/player.cpp in
+## github.com/ValveSoftware/source-sdk-2013): a person's time budget gains one tick for each server
+## tick, and as many waiting records run as the budget covers. So records that come late are made up
+## at once, and a client that sends records faster than time passes gains nothing by it. A tick with
+## no record does not move the wizard, until the person has been quiet for QUIET_TICKS (Source's
+## sv_player_usercommand_timeout).
+class Queue:
+	extends RefCounted
+
+	const QUIET_TICKS := 180  # three seconds: then the wizard goes on with nothing held
+
+	var applied := 0  # the tick of the last record run
+	var _waiting: Array[InputRecord] = []
+	var _budget := 0
+	var _quiet := 0
+
+	## A packet's records: those not seen yet join the queue (each is sent several times).
+	func add(records: Array) -> void:
+		for rec: InputRecord in records:
+			var newest := applied if _waiting.is_empty() else _waiting[-1].tick
+			if rec.tick > newest:
+				_waiting.append(rec)
+		# no more than a full budget can run, and what may be left standing (see take)
+		while _waiting.size() > Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET:
+			_waiting.pop_front()
+
+	## The records to run this server tick, in order. Call once a tick.
+	func take() -> Array[InputRecord]:
+		# the cap is the most steps the engine itself makes up in one frame after a hitch
+		_budget = mini(_budget + 1, Engine.max_physics_steps_per_frame)
+		var out: Array[InputRecord] = []
+		while _budget > 0 and not _waiting.is_empty():
+			var rec: InputRecord = _waiting.pop_front()
+			applied = rec.tick
+			_budget -= 1
+			out.append(rec)
+		# What there is no time left for would stand in the queue for ever, as delay: it builds up
+		# when the server itself stalls (its engine drops the time, the clients go on). Only a
+		# packet's worth is kept; older records are dropped.
+		while _waiting.size() > RECORDS_PER_PACKET:
+			_waiting.pop_front()
+		_quiet = 0 if not out.is_empty() else _quiet + 1
+		if _quiet > QUIET_TICKS:
+			var nothing := InputRecord.new()
+			nothing.tick = applied
+			out.append(nothing)
+		return out

@@ -17,7 +17,7 @@ func test_a_snapshot_comes_back_as_it_went_out() -> void:
 
 
 func test_a_packet_that_is_not_a_snapshot_is_refused() -> void:
-	assert_bool(NetSnapshot.decode(var_to_bytes([1, 2, 3])) == null).is_true()
+	assert_bool(NetSnapshot.decode(var_to_bytes([1, 2, 3]).compress(FileAccess.COMPRESSION_DEFLATE)) == null).is_true()
 
 
 func test_a_nan_number_is_refused() -> void:
@@ -32,3 +32,17 @@ func test_a_late_snapshot_is_not_kept() -> void:
 	buffer.add({"tick": 24, "bodies": {}})
 	buffer.add({"tick": 30, "bodies": {}})
 	assert_int(buffer._snaps.size()).is_equal(1)
+
+
+## A wizard that has not stood anywhere yet (falling in, or flying) says so with Vector2.INF.
+func test_a_wizard_that_has_not_stood_yet_is_not_refused() -> void:
+	var own := _own()
+	own["firm"] = Vector2.INF
+	var got: Variant = NetSnapshot.decode(NetSnapshot.encode(30, 7, own, {}))
+	assert_bool(got != null and got["own"]["firm"] == Vector2.INF).is_true()
+
+
+func test_an_infinite_position_is_still_refused() -> void:
+	var own := _own()
+	own["position"] = Vector2.INF
+	assert_bool(NetSnapshot.decode(NetSnapshot.encode(30, 7, own, {})) == null).is_true()

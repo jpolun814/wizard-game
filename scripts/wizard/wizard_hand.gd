@@ -34,10 +34,6 @@ static func ensure_caster(w: Wizard) -> Caster:
 ## True when the tick's record came off a tape, so that nothing more is thought or read for it.
 static func take_input(w: Wizard) -> bool:
 	w.input_tick += 1
-	if Net.netserver and w.brain == null and w.peer != 0 and w.is_multiplayer_authority():
-		# the server plays a person's wizard from the records that person sent (see Net.next_record)
-		w.pad.take(Net.next_record(w.peer))
-		return false
 	if w.tape_at < w.tape_in.size():
 		w.pad.take(w.tape_in[w.tape_at].duplicate())
 		w.pad.record.tick = w.input_tick
@@ -50,6 +46,23 @@ static func take_input(w: Wizard) -> bool:
 	else:
 		w.pad.take(w.keys.record(w.input_tick))
 	return false
+
+
+## A person's wizard on the dedicated server: a whole tick for each of their records that is due
+## (NetInput.Queue), none, one or several. Each does all a tick does, so a late stroke or chant is
+## not lost.
+static func serve(w: Wizard, delta: float) -> void:
+	for rec: InputRecord in NetInput.queue_in(Net.queues, w.peer).take():
+		w.input_tick += 1
+		w.pad.take(rec)
+		if rec.watch_next:
+			w.watch_asked.emit()
+		keep_input(w)
+		use_chant_box(w)
+		read_hand(w)
+		if w.pad.reads():
+			read_underfoot(w)
+		WizardStep.tick(w, w.pad.record, delta)
 
 
 ## The hand on the mouse: this tick's buttons and cursor are read as a stroke, by the caster that

@@ -25,7 +25,11 @@ signal disconnected(reason: String)  # the game we joined is gone, or could not 
 
 const PORT := 24565
 const MENU := "res://scenes/menu.tscn"
-const GIVE_UP_MS := 8000  # a host that has not answered for this long is taken to be gone
+const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this long is not there
+# once connected, how long the other machine may be silent. Building a world stops a machine
+# answering for several seconds, longer on a slow one; 30 s is ENet's own longest, and in line with
+# other games. A game that is quit says so at once: this is only for one that vanishes.
+const SILENT_MS := 30000
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
 ## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's
@@ -54,14 +58,25 @@ var dedicated := false
 # peer id -> {"uuid", "address"}: the hidden id and address the server keeps for each connection it
 # let in (a Steam login can later be attached to the uuid). Only the server fills it.
 var connections := {}
-# peer id -> the last records that person sent (NetInput), for the server to take as their keys; the
-# server is the only one that fills it. _gates counts each person's packets for the rate limit.
-var inbox := {}
-# --netserver (Stage 3). The server counts its own ticks, and per person keeps the last input record
-# it applied (applied: peer -> that record's tick) and the record it repeats when none has come
-# (_held). snaps is what a client has been sent, for drawing the others (not yet drawn from it).
+# peer id -> that person's records waiting to be run (NetInput.Queue); only the server fills it.
+# _gates counts each person's packets for the rate limit.
+var queues := {}
+# --netserver (Stage 3). snaps is what a client has been sent, for drawing the others (not yet drawn
+# from it).
 var netserver := false
-var applied := {}
+# true on the dedicated server (--netserver) and on a person's machine joined to one: the server
+# drives each person's wizard, so the person's machine predicts it and sends its records. A joining
+# machine learns this from the server's answer to its hello (NetJoin.OK_SERVER).
+var server_drives := false
+# the record count of this person's own wizard. It belongs to the person, not to the wizard: the
+# wizard changes when the match begins (the waiting room's wizard is left behind), and the server
+# keeps one order of records per person, so a count that restarted would be ignored as old.
+var input_ticks := 0
+# the last of this person's records the server has applied, as the newest snapshot says (the ack)
+var acked := 0
+## The server's position for this person's wizard, from the newest snapshot. The wizard on screen is
+## this plus the moves not yet confirmed, so a check of the server reads this, not the screen.
+var own_position := Vector2.ZERO
 var snaps := NetSnapshot.Buffer.new()
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
@@ -72,7 +87,6 @@ var _upnp_thread: Thread
 # it has it
 var _logs_sent := {}
 var _gates := {}
-var _held := {}
 var _ticks := 0
 
 
@@ -97,6 +111,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--netserver"):
 		# the authoritative server (Stage 3): it drives every person's wizard from the records they send
 		netserver = true
+		server_drives = true
 		dedicated = true
 		Library.dedicated = true
 		_start_dedicated.call_deferred()
@@ -182,10 +197,8 @@ func my_id() -> int:
 func host() -> Error:
 	var peer: MultiplayerPeer
 	connections = {}
-	inbox = {}
+	queues = {}
 	_gates = {}
-	applied = {}
-	_held = {}
 	_ticks = 0
 	if SteadyRun.on:
 		peer = _steady_line().serve(SEATS - 1)
@@ -195,7 +208,8 @@ func host() -> Error:
 		if error != OK:
 			return error
 		peer = enet
-	peer = _lagged(peer)
+	if not netserver:  # a check's lag is put on the joining machine alone, which delays both ways
+		peer = _lagged(peer)
 	multiplayer.multiplayer_peer = peer
 	multiplayer.refuse_new_connections = false
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
@@ -258,11 +272,12 @@ func leave() -> void:
 	roster = []
 	_scenes = {}
 	connections = {}
-	inbox = {}
+	queues = {}
 	_gates = {}
-	applied = {}
-	_held = {}
 	scene = ""
+	server_drives = netserver
+	input_ticks = 0
+	acked = 0
 
 
 ## The addresses others on this network can reach the host at: the IPv4 ones of its real network
@@ -466,10 +481,8 @@ func _on_peer_connected(peer: int) -> void:
 	if scene != "":
 		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
 	_said_style.rpc_id(peer, look_of(my_id()), palette_of(my_id()))  # and who this person is playing
-	if is_host() and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-		# a friend whose game is gone is known in seconds
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer).set_timeout(0,
-			GIVE_UP_MS / 2, GIVE_UP_MS)
+	if is_host() or peer == 1:  # (each end of a line waits for the other)
+		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):
 		roster.append(peer)
 		_set_roster.rpc(roster)
@@ -489,7 +502,8 @@ func _on_peer_authenticating(peer: int) -> void:
 ## refusal, so the joiner shows why it was turned away.
 func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 	var word := data.get_string_from_utf8()
-	if word == NetJoin.OK:
+	if word == NetJoin.OK or word == NetJoin.OK_SERVER:
+		server_drives = word == NetJoin.OK_SERVER
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
 	elif word == NetJoin.REFUSED:
 		_refused = true  # the host disconnects next; _drop keeps this reason for the first screen
@@ -506,8 +520,17 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
-	scene_mp.send_auth(peer, NetJoin.OK.to_utf8_buffer())
+	scene_mp.send_auth(peer, (NetJoin.OK_SERVER if netserver else NetJoin.OK).to_utf8_buffer())
 	scene_mp.complete_auth(peer)
+
+
+## Gives the machine at the other end of a line time to build a world (SILENT_MS).
+func _be_patient_with(peer: int) -> void:
+	var line := multiplayer.multiplayer_peer
+	if line.has_method(&"inner"):  # a check's lagging line wraps the real one (LagPeer)
+		line = line.call(&"inner")
+	if line is ENetMultiplayerPeer:
+		(line as ENetMultiplayerPeer).get_peer(peer).set_timeout(0, SILENT_MS, SILENT_MS)
 
 
 ## The address a connection came from, for the server log. Empty when the peer is not over ENet.
@@ -521,10 +544,12 @@ func _address_of(peer: int) -> String:
 ## their own wizard and of the others, with the last input record it has applied for them
 ## (WizardPredict). Each snapshot is taken between two ticks, so all of it is of one moment.
 func _physics_process(_delta: float) -> void:
-	if netserver and not is_host():
+	if server_drives and not is_host():
 		# a person's own machine: its records (kept by WizardPredict) go to the server every tick
 		var own := _wizard_of(my_id())
-		if own != null:
+		# (a line that has just closed still has this machine's wizard for a moment)
+		var up := multiplayer.multiplayer_peer.get_connection_status()
+		if own != null and up == MultiplayerPeer.CONNECTION_CONNECTED:
 			_send_records(own.unacked)
 		return
 	if not netserver or not is_host():
@@ -541,7 +566,8 @@ func _physics_process(_delta: float) -> void:
 		var wizard := _wizard_of(peer)
 		if wizard == null:
 			continue
-		var packet := NetSnapshot.encode(_ticks, applied.get(peer, 0), WizardState.snapshot(wizard),
+		var done := NetInput.queue_in(queues, peer).applied
+		var packet := NetSnapshot.encode(_ticks, done, WizardState.snapshot(wizard),
 			bodies)
 		_receive_snapshot.rpc_id(peer, packet)
 
@@ -554,28 +580,6 @@ func _wizard_of(peer: int) -> Wizard:
 	return shown.current.find_child(WizardNet.name_for(peer), true, false) as Wizard
 
 
-## The server's record for a person's next tick (under --netserver). It is the oldest record the
-## person has sent that the server has not applied yet. When none has come (a late or lost packet,
-## NetInput keeps the last four to cover a few), the last record applied is repeated with its edges
-## cleared, so held keys go on and a press is not taken twice.
-func next_record(peer: int) -> InputRecord:
-	var done: int = applied.get(peer, 0)
-	var best: InputRecord = null
-	for rec: InputRecord in inbox.get(peer, []):
-		if rec.tick > done and (best == null or rec.tick < best.tick):
-			best = rec
-	if best != null:
-		applied[peer] = best.tick
-		_held[peer] = best.duplicate()
-		return best.duplicate()
-	var held: InputRecord = _held.get(peer, InputRecord.new())
-	var repeat := held.duplicate()
-	repeat.clear_edges()
-	repeat.tick = done
-	_held[peer] = repeat
-	return repeat.duplicate()
-
-
 ## A client's side of the server's snapshot: the others are kept (snaps) and this machine's own
 ## wizard is corrected from it (WizardPredict.reconcile). Only the server may send one.
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -584,6 +588,9 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 	if snap == null:
 		return
 	snaps.add({"tick": snap["tick"], "bodies": snap["bodies"]})
+	acked = snap["ack"]
+	# the server's own word on this person's wizard; a check reads it (see own_position)
+	own_position = snap["own"]["position"]
 	var mine := _wizard_of(my_id())
 	if mine != null:
 		WizardPredict.reconcile(mine, snap["own"], snap["ack"])
@@ -599,16 +606,17 @@ func _receive_records(packet: PackedByteArray) -> void:
 		return
 	if not _gates.has(sender):
 		_gates[sender] = NetInput.Gate.new()
-	if not (_gates[sender] as NetInput.Gate).admit(Time.get_ticks_msec()):
-		print("server: disconnected %s: more than %d packets a second"
-			% [connections[sender]["uuid"], NetInput.MAX_PACKETS_PER_SECOND])
-		(multiplayer as SceneMultiplayer).disconnect_peer(sender)
+	# a steady run keeps the game's time, not the clock's
+	var now := (Engine.get_physics_frames() * 1000 / Engine.physics_ticks_per_second if SteadyRun.on
+		else Time.get_ticks_msec())
+	if not (_gates[sender] as NetInput.Gate).admit(now):
+		kick(sender, "more than %d packets a second" % NetInput.MAX_PACKETS_PER_SECOND)
 		return
 	var records: Variant = NetInput.decode(packet)
 	if records == null:
 		print("server: ignored a malformed input packet from %s" % connections[sender]["uuid"])
 		return
-	inbox[sender] = records
+	NetInput.queue_in(queues, sender).add(records)
 
 
 ## The joined person's side: sends its last few records to the server in one packet.
@@ -616,13 +624,20 @@ func _send_records(recent: Array) -> void:
 	_receive_records.rpc_id(1, NetInput.encode(recent.slice(-NetInput.RECORDS_PER_PACKET)))
 
 
+## The host's one way of dropping a person, with the reason in its log. SceneMultiplayer says
+## nothing of a peer it is told to drop, so the leaving is done here.
+func kick(peer: int, why: String) -> void:
+	if connections.has(peer):
+		print("server: disconnected %s: %s" % [connections[peer]["uuid"], why])
+	(multiplayer as SceneMultiplayer).disconnect_peer(peer)
+	_on_peer_disconnected(peer)
+
+
 func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
 	_styles.erase(peer)
-	inbox.erase(peer)
+	queues.erase(peer)
 	_gates.erase(peer)
-	applied.erase(peer)
-	_held.erase(peer)
 	if connections.has(peer):
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)

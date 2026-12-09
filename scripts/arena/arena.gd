@@ -84,7 +84,7 @@ func _ready() -> void:
 		# In a network game each wizard is named after the machine that drives it, so it is at the same
 		# path on every machine.
 		player.name = WizardNet.name_for(Net.my_id())
-		if Net.netserver and not Net.is_host():
+		if Net.server_drives and not Net.is_host():
 			# under --netserver this machine's person is named by its peer id, and the server drives it
 			# (see WizardPredict); the server's own arena has no person of its own to set
 			player.peer = Net.my_id()
@@ -130,7 +130,7 @@ func _ready() -> void:
 
 	caster = Caster.new()
 	# under --netserver the server casts this machine's person's strokes; here they are only drawn
-	caster.casts = not (Net.netserver and not Net.is_host())
+	caster.casts = not (Net.server_drives and not Net.is_host())
 	add_child(caster)
 	caster.cast_resolved.connect(casting.by_person)
 	caster.misfired.connect(casting.misfire)
@@ -156,6 +156,8 @@ func _ready() -> void:
 	_begin_encounter(camera)
 	if Net.online():
 		WizardNet.share(player)
+		# (before the others hear we are here: the host's word to begin finds it)
+		await _hold_start()
 		Net.enter_scene(_scene_name())  # only now is anything about this scene sent here
 		Net.scenes_changed.connect(_peers_changed)
 		_peers_changed()
@@ -164,6 +166,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Library.flush()
 	MatchHost.leave_network_scene()
+
+
+## In a network game, a world waits for everyone (see StartHold). The waiting room does not.
+func _hold_start() -> void:
+	pass
 
 
 ## What this scene is called in a network game: each machine says which one it is in (see

@@ -286,6 +286,16 @@ func _dead_at(places: PackedVector2Array, faces: PackedFloat32Array,
 	creatures.receive(places, faces, swings)
 
 
+func _hold_start() -> void:
+	var hold := StartHold.new()
+	hold.name = "StartHold"  # the same path on every machine, for its one message
+	add_child(hold)
+	# a world's first frame can take seconds to draw; this machine is not "in" until it is past, as
+	# the loading screen lets itself be drawn before the world blocks it
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 ## Each world of a match is a scene of its own in a network game, so nothing about one is sent to a
 ## machine still in the last.
 func _scene_name() -> String:

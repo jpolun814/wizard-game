@@ -52,3 +52,81 @@ func test_too_many_cursor_points_are_refused() -> void:
 		points.append(Vector2(i, i))
 	rec.cursor = points
 	assert_bool(NetInput.well_formed(rec.to_data())).is_false()
+
+
+func test_an_honest_client_is_let_through_when_a_hitch_delivers_its_packets_at_once() -> void:
+	var gate := NetInput.Gate.new()
+	var refused := 0
+	for tick in range(60):  # a second of ordinary play, one packet a tick
+		refused += 0 if gate.admit(tick * 1000 / 60) else 1
+	for i in range(140):  # then everything sent while the server was busy, read in one go
+		refused += 0 if gate.admit(2400) else 1
+	assert_int(refused).is_equal(0)
+
+
+func test_a_flood_is_refused() -> void:
+	var gate := NetInput.Gate.new()
+	var admitted := 0
+	for i in range(200):
+		admitted += 1 if gate.admit(1000) else 0
+	assert_int(admitted).is_equal(NetInput.BURST)
+
+
+func test_a_client_that_stays_over_the_rate_runs_out() -> void:
+	var gate := NetInput.Gate.new()
+	var refused := false
+	for i in range(1200):  # 200 a second for six seconds
+		refused = refused or not gate.admit(i * 5)
+	assert_bool(refused).is_true()
+
+
+func _records(from: int, to: int) -> Array:
+	var out: Array = []
+	for tick in range(from, to + 1):
+		var rec := InputRecord.new()
+		rec.tick = tick
+		out.append(rec)
+	return out
+
+
+func test_records_that_come_late_are_all_run_at_once() -> void:
+	var queue := NetInput.Queue.new()
+	for tick in 3:
+		assert_int(queue.take().size()).is_equal(0)
+	queue.add(_records(1, 4))
+	var ran := queue.take()
+	assert_int(ran.size()).is_equal(4)
+	assert_int(ran[0].tick).is_equal(1)
+	assert_int(queue.applied).is_equal(4)
+
+
+func test_a_record_sent_again_is_run_once() -> void:
+	var queue := NetInput.Queue.new()
+	queue.add(_records(1, 2))
+	queue.add(_records(1, 3))
+	var ran := queue.take()
+	queue.add(_records(2, 3))
+	ran.append_array(queue.take())
+	ran.append_array(queue.take())
+	assert_int(ran.size()).is_equal(3)
+
+
+func test_records_sent_faster_than_time_passes_gain_nothing() -> void:
+	var queue := NetInput.Queue.new()
+	var ran := 0
+	var ticks := 600
+	for tick in ticks:
+		queue.add(_records(tick * 4 + 1, tick * 4 + 4))
+		ran += queue.take().size()
+	assert_int(ran).is_less_equal(ticks + Engine.max_physics_steps_per_frame)
+
+
+func test_a_server_that_stalled_does_not_stay_behind() -> void:
+	var queue := NetInput.Queue.new()
+	queue.add(_records(1, 60))  # a second of records read at once, with no time saved up
+	var newest := 60
+	for tick in 30:
+		queue.take()
+		newest += 1
+		queue.add(_records(newest, newest))
+	assert_int(newest - queue.applied).is_less_equal(NetInput.RECORDS_PER_PACKET + 1)

@@ -20,16 +20,23 @@ const KEEP := 8  # snapshots a client holds at once
 ## client's own wizard's state (WizardState.snapshot); `bodies` holds every other wizard, keyed by
 ## its peer id, as [position, velocity].
 static func encode(tick: int, ack: int, own: Dictionary, bodies: Dictionary) -> PackedByteArray:
-	return var_to_bytes({"tick": tick, "ack": ack, "own": own, "bodies": bodies})
+	# packed with the engine's own compression: plain, it is bigger than one packet (about 1392
+	# bytes), and a snapshot split in two is lost when either half is
+	return var_to_bytes({"tick": tick, "ack": ack, "own": own, "bodies": bodies}).compress(
+		FileAccess.COMPRESSION_DEFLATE)
 
 
 ## The snapshot in a packet as {"tick", "ack", "own", "bodies"}, or null when the packet is not one:
 ## too big, not a dictionary, no whole-number tick or ack, no own state, a body that is not two
 ## vectors, or a number that is not finite. A bad snapshot is dropped, never used.
 static func decode(bytes: PackedByteArray) -> Variant:
-	if bytes.size() > MAX_BYTES:
+	if bytes.is_empty() or bytes.size() > MAX_BYTES:
 		return null
-	var plain: Variant = bytes_to_var(bytes)
+	# (unpacked to MAX_BYTES and no further, whatever the packet claims)
+	var unpacked := bytes.decompress_dynamic(MAX_BYTES, FileAccess.COMPRESSION_DEFLATE)
+	if unpacked.is_empty():
+		return null
+	var plain: Variant = bytes_to_var(unpacked)
 	if not (plain is Dictionary):
 		return null
 	for key: String in ["tick", "ack", "own", "bodies"]:
@@ -37,7 +44,7 @@ static func decode(bytes: PackedByteArray) -> Variant:
 			return null
 	if typeof(plain["tick"]) != TYPE_INT or typeof(plain["ack"]) != TYPE_INT:
 		return null
-	if not (plain["own"] is Dictionary) or not _finite(plain["own"]):
+	if not (plain["own"] is Dictionary) or not _own_finite(plain["own"]):
 		return null
 	var bodies: Variant = plain["bodies"]
 	if not (bodies is Dictionary) or (bodies as Dictionary).size() > MAX_BODIES:
@@ -55,6 +62,15 @@ static func decode(bytes: PackedByteArray) -> Variant:
 			return null
 		out[seat] = [pos, vel]
 	return {"tick": plain["tick"], "ack": plain["ack"], "own": plain["own"], "bodies": out}
+
+
+## The own state's numbers are finite, except that `firm` (where the wizard last stood firmly) is
+## Vector2.INF until it has stood anywhere: a wizard still falling in, or one that flies, has that.
+static func _own_finite(own: Dictionary) -> bool:
+	var rest := own.duplicate()
+	if rest.get("firm") is Vector2 and rest["firm"] == Vector2.INF:
+		rest.erase("firm")
+	return _finite(rest)
 
 
 ## True when every number in a value (nested dictionaries and arrays included) is finite.

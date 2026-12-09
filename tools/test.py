@@ -51,9 +51,9 @@ HANG_SECONDS = 300  # a job that prints nothing for this long is hung
 KEEP_RUNS = 12  # how many run folders are kept in reports/suite/
 GD_LAYERS = ["unit", "audit", "scene", "spells", "determinism", "soak"]
 FAST_LAYERS = ["static", "lint", "unit", "audit"]
-LAYER_ORDER = ["static", "lint"] + GD_LAYERS
+LAYER_ORDER = ["static", "lint"] + GD_LAYERS + ["network"]
 # What a job probably costs in seconds before this machine has measured it (the real times, once seen, are kept in reports/suite/times.json).
-GUESS = {"static": 3, "lint": 20, "unit": 8, "audit": 8, "scene": 20, "spells": 60, "determinism": 30, "soak": 120}
+GUESS = {"static": 3, "lint": 20, "unit": 8, "audit": 8, "scene": 20, "spells": 60, "determinism": 30, "soak": 120, "network": 90}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 # A suite that is slow because it loops over a list can be cut into one job for each item, to run side by side: `suite name: (environment variable, values)`.
 # Each job gets one value in that variable, and the suite reads it (see tests/soak/biome_soak_test.gd). A suite named here is still one file.
@@ -106,6 +106,8 @@ def find_jobs(full):
                     jobs.append(Job(layer, "%s[%s]" % (base, value), "gd", suite, {variable: value}))
             else:
                 jobs.append(Job(layer, base, "gd", suite))
+    # the checks of two copies of the game talking (a person and the dedicated server), run frame by frame together by tools/run_checks.py
+    jobs.append(Job("network", "network/server_checks", "net", ROOT / "tools" / "run_checks.py"))
     return jobs
 
 
@@ -137,6 +139,8 @@ def choose(jobs, args):
         keep = []
         for j in chosen:
             if j.layer in FAST_LAYERS:
+                keep.append(j)
+            elif j.kind == "net" and any(t.lower().startswith(("net", "start_hold", "starthold", "steady", "lag", "wizard_hand", "wizardhand", "wizard_step", "wizardstep", "wizard_predict", "wizardpredict")) for t in tokens):
                 keep.append(j)
             elif j.kind == "gd" and any(t in j.path.read_text(encoding="utf-8", errors="replace") for t in tokens):
                 keep.append(j)
@@ -230,6 +234,18 @@ def run_job(job, run_dir, seed, ignored):
             job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
         elif code != 0:
             job.problems.extend(lines[:20] or ["exit code %d with no output" % code])
+    elif job.kind == "net":
+        argv = [sys.executable, str(job.path), "--full", "_check", "--seeds", "%d-%d" % (seed, seed)]
+        env.pop("WIZARD_SEED")  # (the runner gives each copy its own settings)
+        env["CHECK_OUT"] = str(run_dir / "reports" / safe)
+        os.makedirs(env["CHECK_OUT"], exist_ok=True)
+        code, hung = run_process(argv, env, log_file, ROOT)
+        text = log_file.read_text(encoding="utf-8", errors="replace")
+        job.tests = len(re.findall(r"^(?:ok|FAILED)\s", text, re.M))
+        if hung:
+            job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
+        elif code != 0 or job.tests == 0:
+            job.problems.extend([l for l in text.splitlines() if l.startswith("FAILED")][:8] or ["exit code %d, no checks ran" % code])
     elif job.kind == "lint":
         argv = ["uv", "run", "--isolated", "--with", "gdtoolkit", "gdlint", "scripts"]
         code, hung = run_process(argv, env, log_file, ROOT)

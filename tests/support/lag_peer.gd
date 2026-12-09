@@ -41,10 +41,19 @@ static func maybe_wrap(inner: MultiplayerPeer) -> MultiplayerPeer:
 		return inner
 	var wrapped := LagPeer.new()
 	wrapped._inner = inner
+	# SceneMultiplayer learns of a connection and of a leaving peer from these signals, which the inner
+	# peer emits when it polls; this line lets the wrapper say them too, or no handshake is ever begun.
+	inner.peer_connected.connect(func(id: int) -> void: wrapped.emit_signal("peer_connected", id))
+	inner.peer_disconnected.connect(func(id: int) -> void: wrapped.emit_signal("peer_disconnected", id))
 	wrapped._delay = roundi(lag_ms / POLL_MS)
 	wrapped._loss = clampf(loss, 0.0, 1.0)
 	wrapped._rng.seed = hash([Dice.salt, "lag"])
 	return wrapped
+
+
+## The line this one wraps, for what only that line can be asked (its timeouts).
+func inner() -> MultiplayerPeer:
+	return _inner
 
 
 func _poll() -> void:

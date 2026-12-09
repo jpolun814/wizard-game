@@ -36,7 +36,15 @@ GODOT = steady.GODOT
 CHECKS = []   # (none: every check was removed on 2026-12-05, to be built again from scratch)
 
 # Slower checks, or ones that need arguments: run with --full. (route_check goes on to more moves than the quick set's.)
-SLOW = []
+SLOW = [
+    # a person against the dedicated server (docs/handoff/29_authoritative_server.md, steps 1 to 3): join, play, lag and loss, impossible input
+    ("match_check", "net", "netserver,join"),
+    ("match_check:lag50", "net", "netserver,join"),
+    ("match_check:lag100", "net", "netserver,join"),
+    ("match_check:lag150", "net", "netserver,join"),
+    ("impossible_check", "net", "netserver,join"),
+    ("stall_check", "net", "netserver,join good,join stall"),
+]
 
 
 STARTUP = 6.0   # seconds a copy of the game takes to start and load the project: what a batch pays once and not once for each check
@@ -61,7 +69,8 @@ def pack(pool, times):
     return [g[1] for g in sorted(groups, key=lambda g: -g[0]) if g[1]]
 
 
-NET_ENV = {}  # what every copy of a network check is told besides its role
+NET_ENV = {"match_check:lag%d" % ms: {"WIZARD_LAG_MS": str(ms), "WIZARD_LOSS": "0.05"}  # what every copy of a network check is told besides its role
+           for ms in (50, 100, 150)}
 
 
 def log_folder():
@@ -109,8 +118,8 @@ def commands_of(check, project):
     if kind == "scene":
         return [start + [test_file(base, "tscn")] + (["--"] + args.split() if args else [])], []
     roles = args.split(",")
-    commands = [start + ["--", "--server"] if role == "server" else start + [test_file(base, "tscn"), "--", "role=" + role.split(" ")[0]] + role.split(" ")[1:] for role in roles]
-    return commands, [k for k, role in enumerate(roles) if role == "server"]
+    commands = [start + ["--", "--" + role] if role in ("server", "netserver") else start + [test_file(base, "tscn"), "--", "role=" + role.split(" ")[0]] + role.split(" ")[1:] for role in roles]
+    return commands, [k for k, role in enumerate(roles) if role in ("server", "netserver")]
 
 
 SAID = re.compile(r"^\s*(PASS|FAIL)\b|\b(ok|PASS|PASSED|passed|FAILED)\b", re.M)

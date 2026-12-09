@@ -86,6 +86,8 @@ func _meet(peer: int, at: int) -> void:
 func _lose(peer: int) -> void:
 	_peer_of.erase(_copy_of.get(peer, -1))
 	_copy_of.erase(peer)
+	# what a gone peer had sent and was not read yet is dropped, as ENet drops it
+	_packets = _packets.filter(func(packet: Array) -> bool: return packet[0] != peer)
 	peer_disconnected.emit(peer)
 	if peer == SERVER:
 		_end()
