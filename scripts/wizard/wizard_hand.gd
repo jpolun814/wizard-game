@@ -10,6 +10,7 @@ extends RefCounted
 ## does yours.
 static func make_caster(w: Wizard) -> void:
 	w.caster = Caster.new()
+	w.caster.casts = SpellTargets.decides()  # (on a person's machine under the server it only draws)
 	w.add_child(w.caster)
 	w.caster.set_process(false)
 	w.caster.ground_check = Callable(w.get_parent(), "_is_ground_at")
