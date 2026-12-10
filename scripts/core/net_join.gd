@@ -25,8 +25,17 @@ static func hello() -> PackedByteArray:
 ## True when a connection's hello is this game's protocol. Anything else (not JSON, another shape,
 ## another number) is refused: a malformed hello is never let in.
 static func accepts(data: PackedByteArray) -> bool:
-	var parsed = JSON.parse_string(data.get_string_from_utf8())
-	return parsed is Dictionary and parsed.get("protocol") == PROTOCOL
+	var json := JSON.new()
+	# (parse_string would print an engine error for each bad hello)
+	if json.parse(data.get_string_from_utf8()) != Error.OK:
+		return false
+	var parsed: Variant = json.data
+	if not parsed is Dictionary:
+		return false
+	var number: Variant = parsed.get("protocol")
+	# (a number only: comparing text with a number is a script error, and a hello is what a
+	# stranger sends)
+	return (number is int or number is float) and number == PROTOCOL
 
 
 ## A hidden id for one connection: 128 random bits in the usual 8-4-4-4-12 layout. It comes from the

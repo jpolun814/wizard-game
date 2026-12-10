@@ -242,17 +242,17 @@ Scope, as built: the server drives each person's wizard from the records they se
 - **Known drift that harms no one** (the person's copy of a spell runs its own timers and may differ in look from the server's, never in what it does to anyone): nodes a spell adds later (a storm's hail) outlive the server's end; a pit in a mountain ridge (`MountainRidges.dig`) is the person's own copy's; the turret's shots on the waiting room's turret are each machine's own; a hit looks different on a person's screen because targets there are interpolated; a machine joining after a pit was dug is not told of it.
 - **Aim:** strokes carry world positions near the predicted wizard; shown to hold at 150 ms with 5% loss (`cast_check:lag150`); a stroke far from the server's wizard is not tested.
 
-### Deferred checks (memory: tests wait until the Stage 3 code is finished)
-- The build-first rule holds until Slice 6 is finished (or cut from the plan by the owner). Tests are the next work after that, in this order: `tests/scene/movement_replay_test.gd` (all four; the landed-restore case must go green or the snap rate will be every landing); `tests/unit/net_input_test.gd` and `tests/unit/net_snapshot_test.gd`, written from `31_new_test_suite.md`; the scripted client over `LagPeer` against a local `--netserver`; `python tools/test.py --full`.
-- **Blocked, not done:** the export check (Linux and Windows exports, the macOS preset) needs the Godot 4.7.2 export templates, which the owner has not approved downloading. Linux via Docker is also the owner's choice. Nothing was downloaded.
-- Slice 4: `tests/unit/net_snapshot_test.gd` (to write): round trip; decode null for oversize, wrong tick type, more than 8 bodies, a non-vector body, a NaN; buffer blends at the midpoint (exact), returns the oldest before its range and the newest after it, drops a repeated tick.
-- Slice 3: `tests/unit/net_input_test.gd` (to write): round trip of records; malformed packets return null (not a list, a wrong-kind field, out of range, too big, too many records); `Gate` admits 90 in a second and refuses the 91st, admits again after 1000 ms.
-- `tests/scene/movement_replay_test.gd`, all four tests (the refactor and the contact refresh are not yet run).
-- Slice 2: a joiner on a matching protocol gets in; a joiner with another protocol is refused with the message; a hello that is not JSON is refused; each connected peer gets a distinct uuid in the server log.
-- Export: open the export dialog (or `--export-release` once templates arrive) for the Linux, Windows and macOS server presets, let Godot rewrite `export_presets.cfg`, and diff it against the hand-written version. Run the Linux and Windows exports (Linux via Docker once the owner decides; templates need the owner's go-ahead). The macOS preset is not run.
-- Old host/join with the handshake: two machines on matching protocol join; a stale build is refused with "update the game" on the first screen.
-- `python tools/test.py --full` after the code list is empty.
-- The gdlint run for the new `wizard_step.gd`, `net_join.gd` and the edited `net.gd` (lint is part of `--fast`). Lines were checked by hand against 100 characters.
+### Deferred checks (tidied 2026-12-10: what is done, and what is left)
+**Done:**
+- `tests/scene/movement_replay_test.gd` (all six tests), `tests/unit/net_input_test.gd` (round trip, malformed packets, too many records, out of range, the `Gate` flood, late and repeated records), `tests/unit/net_snapshot_test.gd` (round trip, not-a-snapshot, NaN, infinite, late snapshot), `tests/scene/net_served_wizard_test.gd`, `net_snapshot_wizard_test.gd`, `net_served_page_test.gd`, `cast_sender_test.gd`, `cast_despawn_test.gd`, `terrain_dug_test.gd`.
+- Slice 2's door rules, `tests/unit/net_join_test.gd`: a hello on this protocol is let in; another protocol, text that is not JSON, JSON that is not an object, no protocol, a protocol given as text, an empty hello are refused; the hidden ids have the usual shape and do not repeat. **It found two bugs, both fixed in `NetJoin.accepts`:** a hello with `"protocol": "1"` raised a script error on the server (text compared with a number), and every bad hello printed an engine error (`JSON.parse_string`; now `JSON.new().parse`).
+- The scripted client over `LagPeer` against a local `--netserver`: `match_check:lag50/100/150`, `cast_check:lag150`. `python tools/test.py` (63 jobs, lint included) and `--full` (69 jobs, all nine soak biomes, 311 s) are green (2026-12-10).
+- The Linux export (`--export-release "Linux Dedicated Server"`; the templates are installed) and its run in Docker with `match_check`, `impossible_check`, `cast_check` (Update 17).
+**Still to do:**
+- **Two separate machines** joining one server (the owner's check, with a stale build refused with "update the game" on the first screen; the refusal itself runs in a lockstep check of the join but has not been seen on a second machine).
+- The Windows and macOS export presets: not run; the Windows one is built by CI (`.github/workflows/ci.yml`).
+- Each connected peer's distinct id appears in the server log (`server: connected <uuid> from <address>`): seen in Docker runs, not asserted by a test.
+- Old host/join with the handshake between two machines (person-hosted game).
 
 ### Sources
 - Godot `CharacterBody2D` class reference: https://docs.godotengine.org/en/4.7/classes/class_characterbody2d.html (the 4.7 page; a search returned the 4.2 page at the same path, and the notes say floor getters are valid only after `move_and_slide()`).
