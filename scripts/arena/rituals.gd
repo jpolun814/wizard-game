@@ -52,6 +52,7 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	if not speaker.ledger.knows_chant(id):
 		if mine:
 			arena.casting.misfire_puff()
+		arena.casting.tell(speaker, "misfire")
 		return false
 	# Stopping a chant partway lets the words fade harmlessly; only a garbled chant backfires.
 	if speaker.lungs.holding() or unfinished:
@@ -65,9 +66,10 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 		return mine and acc >= RitualInput.BACKFIRE_BELOW
 
 	if id == "rift" and (speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST):
+		var too_weak := "Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired."
 		if mine:
-			arena.hud.show_message("Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired.",
-				Color("#ffb86b"))
+			arena.hud.show_message(too_weak, Color("#ffb86b"))
+		arena.casting.tell(speaker, "message", too_weak, Color("#ffb86b"))
 		Sfx.cue("rituals", "misfire", speaker.center(), -6.0)
 		return false
 	var power := RitualInput.power_for(acc)

@@ -414,10 +414,20 @@ static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 
 
 func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
+	if not SpellTargets.decides():
+		return false  # (a puppet's spell: the server digs, and tells this machine what it dug)
 	PerfTimer.begin(&"terrain")
 	var dug := _dig(at, half_width, depth, profile)
 	PerfTimer.end(&"terrain")
+	if dug and Net.server_drives:
+		Net.send(self, &"dug", [at, half_width, depth, profile])
 	return dug
+
+
+## The server tells a person's machine that it dug here.
+@rpc("authority", "call_remote", "reliable")
+func dug(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> void:
+	_dig(at, half_width, depth, profile)
 
 
 ## The digging itself (`dig` times it).

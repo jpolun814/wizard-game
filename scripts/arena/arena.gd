@@ -34,6 +34,7 @@ var insight := InsightTip.new(self)  # the hover tooltip Insight shows over an e
 var revealed := {"minimap": false, "insight": false, "scrying_eye": false}
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
+var casts := CastSpawn.new(self)  # how a cast reaches the machines the dedicated server plays for
 var rituals := Rituals.new(self)  # the chants
 
 var casting := Casting.new(self)  # what happens when a stroke has been read
@@ -79,6 +80,7 @@ func lights_now(every: int) -> Array:
 
 
 func _ready() -> void:
+	add_child(casts)
 	MatchHost.hold_state(self)
 	if Net.online():
 		# In a network game each wizard is named after the machine that drives it, so it is at the same
@@ -103,6 +105,7 @@ func _ready() -> void:
 	move_child(backdrop, 0)
 	backdrop.build(ArenaGen.BIOMES[biome]["backdrop"])
 	_ground = Terrain.new()
+	_ground.name = &"Ground"  # (the same on every machine: see Terrain.dug)
 	_ground.gen = gen
 	_ground.tiled = tiled_ground
 	add_child(_ground)
@@ -130,7 +133,7 @@ func _ready() -> void:
 
 	caster = Caster.new()
 	# under --netserver the server casts this machine's person's strokes; here they are only drawn
-	caster.casts = not (Net.server_drives and not Net.is_host())
+	caster.casts = SpellTargets.decides()
 	add_child(caster)
 	caster.cast_resolved.connect(casting.by_person)
 	caster.misfired.connect(casting.misfire)
@@ -436,6 +439,12 @@ func _visible_hud_rects() -> Array[Rect2]:
 func spawn_seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard_name: String, luck: int) -> void:
 	casting.seen(spell, targeting, origin, aim, info, wizard_name, luck)
+
+
+## The server tells this machine's person that a cast came to nothing (see Casting.tell).
+@rpc("authority", "call_remote", "reliable")
+func told(kind: String, text: String, color: Color, sound: bool, size: float) -> void:
+	casting.told(kind, text, color, sound, size)
 
 
 ## The ground the wizards stand on, for the spells that dig it or cut into it.

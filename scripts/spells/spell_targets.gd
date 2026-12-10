@@ -64,10 +64,19 @@ static func hit_source_of(by: Node) -> Object:
 ## Hurts the body. Enemies take school damage (weak, resisted); a wizard, whoever plays it, takes it
 ## plain. A shot's hurt
 ## (shot true) is stopped by a wizard's Barrier, as every shot is.
+## Whether this machine decides what a spell does to the world. On a person's machine under the
+## dedicated server it does not: the server's spell does the harm and the person's copy is only
+## the picture of it (a puppet), so a blow is never dealt twice.
+static func decides() -> bool:
+	return not (Net.server_drives and not Net.is_host())
+
+
 static func hurt(body: Node, amount: int, school: String, shot := false, lava := false,
 	by: Node = null) -> void:
 	if not affects(body):
 		return
+	if not decides():
+		return  # (a puppet's blow: the server deals the real one)
 	var striker := striker_of(by)
 	if striker != null and striker.adrenaline_time > 0.0:
 		amount = roundi(amount * Wizard.ADRENALINE_DEALT)  # blood racing in the one who struck

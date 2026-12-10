@@ -602,7 +602,7 @@ func _sees(target: Node2D) -> bool:
 ## A frozen enemy hit by force or earth shatters out of the ice and takes extra.
 ## A Barrier negates only a projectile (shot true); anything else gets through it.
 func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
-	if _dead or _spawn > 0.0 or puppet:
+	if _dead or _spawn > 0.0 or puppet or not SpellTargets.decides():
 		return
 	var data: MobKind = kinds[kind]
 	var dealt := amount
@@ -744,6 +744,8 @@ func apply_slow(seconds: float) -> void:
 ## Encases the enemy in ice: it cannot move or attack until it thaws or something shatters it.
 ## Returns false for ice enemies, which shrug it off.
 func freeze(seconds: float) -> bool:
+	if not SpellTargets.decides():
+		return true  # (a puppet's spell: the server does this to the body)
 	if kinds[kind].school == "Water" or _dead:
 		return false
 	_frozen_time = maxf(_frozen_time, seconds)
@@ -777,6 +779,8 @@ func body_extent() -> Vector2:
 
 
 func knock_back(impulse: Vector2) -> void:
+	if not SpellTargets.decides():
+		return  # (a puppet's spell: the server does this to the body)
 	if _frozen_time > 0.0:
 		impulse *= 0.4  # a block of ice is heavy
 	if kinds[kind].effect == "smash":

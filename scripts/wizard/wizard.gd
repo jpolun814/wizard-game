@@ -426,6 +426,8 @@ func center() -> Vector2:
 
 ## Encases the player in ice: rooted for the same time an enemy stays frozen.
 func freeze(seconds: float) -> bool:
+	if not SpellTargets.decides():
+		return true  # (a puppet's spell: the server does this to the body)
 	frozen_time = maxf(frozen_time, seconds)
 	root_time = maxf(root_time, seconds)
 	return true

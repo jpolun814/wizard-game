@@ -71,6 +71,8 @@ func _say() -> void:
 	cancel()
 	if words.strip_edges().is_empty():
 		return  # Enter on an empty box just closes it
+	if Net.server_drives and not Net.is_host():
+		return  # the server says this chant, from the same record (see WizardPredict)
 	var arena := wizard.get_parent() as Arena
 	assert(arena != null, "a chant is said in an arena")
 	var graded := RitualInput.grade(words)

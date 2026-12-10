@@ -34,10 +34,9 @@ static func ensure_caster(w: Wizard) -> Caster:
 ## True when the tick's record came off a tape, so that nothing more is thought or read for it.
 static func take_input(w: Wizard) -> bool:
 	w.input_tick += 1
-	if w.tape_at < w.tape_in.size():
-		w.pad.take(w.tape_in[w.tape_at].duplicate())
-		w.pad.record.tick = w.input_tick
-		w.tape_at += 1
+	var taped := tape_record(w)
+	if taped != null:
+		w.pad.take(taped)
 		return true
 	if w.brain != null:
 		# (a brain fills in the record it has, as it thinks; what is asked of it between ticks stays for
@@ -48,10 +47,22 @@ static func take_input(w: Wizard) -> bool:
 	return false
 
 
+## The next record off the tape this wizard is being played from (checks give one), numbered as this
+## tick, or null when it has none left.
+static func tape_record(w: Wizard) -> InputRecord:
+	if w.tape_at >= w.tape_in.size():
+		return null
+	var rec := w.tape_in[w.tape_at].duplicate()
+	rec.tick = w.input_tick
+	w.tape_at += 1
+	return rec
+
+
 ## A person's wizard on the dedicated server: a whole tick for each of their records that is due
 ## (NetInput.Queue), none, one or several. Each does all a tick does, so a late stroke or chant is
 ## not lost.
 static func serve(w: Wizard, delta: float) -> void:
+	ensure_caster(w)  # (their strokes are read here, and the arena's own caster is not theirs)
 	for rec: InputRecord in NetInput.queue_in(Net.queues, w.peer).take():
 		w.input_tick += 1
 		w.pad.take(rec)

@@ -65,6 +65,12 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"rocket_time": w.rocket_time,
 		"fear_time": w.fear_time,
 		"wind": w.wind,
+		# what a spell did to the body, which the server decides (see SpellTargets.decides)
+		"frozen_time": w.frozen_time,
+		"root_time": w.root_time,
+		"wet_time": w.wet_time,
+		"burning_time": w.burning_time,
+		"oiled_time": w.oiled_time,
 	}
 
 

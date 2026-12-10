@@ -249,6 +249,29 @@ func _add_targets() -> void:
 		var mob := ArenaSpawns.add_mob(self, entry[0],
 			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col)))
 		mob.facing = -1.0
+		if Net.server_drives:
+			_share_target(mob, col)
+
+
+## Under the dedicated server the server's dummies are the real ones: a person's machine shows them,
+## with the health the server says (a person-hosted game keeps its own copies).
+func _share_target(mob: Mob, col: int) -> void:
+	mob.name = "Target%d" % col
+	if mob.kind == "turret":
+		return  # (it shoots: each machine's own turret shows its shots, which harm no one there)
+	mob.puppet = not Net.is_host()
+	mob.net_position = mob.global_position  # (they stand where they are put)
+	var shown := MultiplayerSynchronizer.new()
+	shown.name = &"Shown"
+	var config := SceneReplicationConfig.new()
+	config.add_property(NodePath(":hp"))
+	config.property_set_replication_mode(NodePath(":hp"),
+		SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	shown.replication_config = config
+	# (told only to machines that are in this room: the server comes here first)
+	shown.add_visibility_filter(func(peer: int) -> bool: return Net.is_here(peer))
+	Net.scenes_changed.connect(shown.update_visibility)
+	mob.add_child(shown)
 
 
 ## Opens the portal to the sparring room at the level said. A new level replaces the old portal.

@@ -21,6 +21,36 @@ func _init(owner_arena: Arena) -> void:
 	arena = owner_arena
 
 
+## True for a person whose wizard the dedicated server plays: what tells them a cast came to
+## nothing is sent to their machine, since the server has no screen of theirs.
+func is_remote(wizard: Wizard) -> bool:
+	return Net.netserver and wizard.brain == null and wizard.peer != 0
+
+
+## The same words and puffs a person gets at their own pointer, sent to a person's machine
+## (`Arena.told`). `kind` is "misfire", "said" (text, color, sound, size), "alarm" (the stamina bar
+## flares) or "message" (the book's line at the top).
+func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
+	size := 0.9) -> void:
+	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
+		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size)
+
+
+## What a person's machine does when told (see `tell`).
+func told(kind: String, text: String, color: Color, sound: bool, size: float) -> void:
+	match kind:
+		"misfire":
+			misfire_puff()
+		"said":
+			_say(text, color, arena.get_global_mouse_position() + Vector2(0, -22), arena.player,
+				sound, size)
+		"alarm":
+			if arena.hud != null:
+				arena.hud.stamina_bar.alarm()
+		"message":
+			arena.hud.show_message(text, color)
+
+
 ## The person's stroke has been read.
 func by_person(spell: String, targeting: String, origin: Vector2, aim: float,
 	info: Dictionary) -> void:
@@ -37,13 +67,16 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	var person := wizard == arena.player
 	if person:
 		WizardShow.play_cast_release(wizard)
-	if not wizard.ledger.knows_spell(spell) or wizard.fainted or wizard.is_frozen():
+	if not wizard.ledger.knows_spell(spell):
+		tell(wizard, "misfire")  # (a person at their own machine gets this from by_person)
+		return
+	if wizard.fainted or wizard.is_frozen():
 		return
 	var label_at := arena.get_global_mouse_position() + Vector2(0,
 		-22) if person else wizard.center() + Vector2(0, -60)
 	var refusal: Dictionary = _refusal(spell, info, aim, origin, wizard)
 	if not refusal.is_empty():
-		if person:
+		if person or is_remote(wizard):
 			_say(refusal["text"], refusal["color"], label_at, wizard, refusal["sound"])
 		return
 	var spell_data: Spell = SpellData.spells[spell]
@@ -67,6 +100,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 		if person and arena.hud != null:
 			# the bar flares red: the shape was right, there was not enough to cast it
 			arena.hud.stamina_bar.alarm()
+		tell(wizard, "alarm")
 		if person and arena.is_in_group(&"world"):
 			arena.state.stats.miss()
 		return
@@ -101,6 +135,9 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 
 func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool,
 	size := 0.9) -> void:
+	if is_remote(wizard):
+		tell(wizard, "said", text, color, sound, size)
+		return
 	FloatText.spawn(arena, at, text, color, size)
 	if sound:
 		Sfx.cue("casting", "misfire", wizard.center(), -6.0)
@@ -113,17 +150,33 @@ func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool,
 func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard: Wizard) -> void:
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
+	if Net.server_drives:
+		casts_to_persons(spell, targeting, origin, aim, info, wizard, luck)
+		return
 	Net.send(arena, &"spawn_seen", [spell, targeting, origin, aim, info, String(wizard.name), luck])
 	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
+
+
+## Under the dedicated server a cast is one spawned node (see CastSpawn): it runs the recipe here
+## too, so nothing else is done for it.
+func casts_to_persons(spell: String, targeting: String, origin: Vector2, aim: float,
+	info: Dictionary, wizard: Wizard, luck: int) -> void:
+	arena.casts.spawn_cast(spell, targeting, origin, aim, info, wizard, luck)
+
+
+## Whether a machine may say a cast for a wizard: only the one that drives it. On the dedicated
+## server that is the server itself, so a person's machine that says a cast for anyone is not
+## believed.
+static func may_cast_for(wizard: Wizard, sender: int) -> bool:
+	return wizard.get_multiplayer_authority() == sender
 
 
 ## Another machine's cast arrives: only the machine that drives a wizard casts for it.
 func seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard_name: String, luck: int) -> void:
 	var wizard := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
-	if (wizard == null
-		or wizard.get_multiplayer_authority() != arena.multiplayer.get_remote_sender_id()):
+	if wizard == null or not may_cast_for(wizard, arena.multiplayer.get_remote_sender_id()):
 		return
 	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
@@ -142,6 +195,7 @@ func misfire_by(wizard: Wizard) -> void:
 		return
 	WizardBody.drain(wizard, MISFIRE_COST)
 	Sfx.cue("casting", "misfire", wizard.center(), -6.0)
+	tell(wizard, "misfire")
 
 
 ## What a shape or a chant that means nothing does: a puff, a sound and one word, so a player with

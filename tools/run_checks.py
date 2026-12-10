@@ -44,6 +44,8 @@ SLOW = [
     ("match_check:lag150", "net", "netserver,join"),
     ("impossible_check", "net", "netserver,join"),
     ("stall_check", "net", "netserver,join good,join stall"),
+    ("cast_check", "net", "netserver,join"),
+    ("cast_check:lag150", "net", "netserver,join"),
 ]
 
 
@@ -71,6 +73,7 @@ def pack(pool, times):
 
 NET_ENV = {"match_check:lag%d" % ms: {"WIZARD_LAG_MS": str(ms), "WIZARD_LOSS": "0.05"}  # what every copy of a network check is told besides its role
            for ms in (50, 100, 150)}
+NET_ENV["cast_check:lag150"] = {"WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 
 
 def log_folder():

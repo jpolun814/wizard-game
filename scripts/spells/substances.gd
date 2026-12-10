@@ -33,6 +33,8 @@ static func alive(body: Node) -> bool:
 
 ## Water on the body. It puts out any flame on it.
 static func soak(body: Node, seconds := WET_SECONDS) -> void:
+	if not SpellTargets.decides():
+		return  # (a puppet's spell: the server does this to the body)
 	if not alive(body):
 		return
 	if body.burning_time > 0.0:
@@ -43,6 +45,8 @@ static func soak(body: Node, seconds := WET_SECONDS) -> void:
 ## Fire on the body for as long as the fire's flames last. A wet body cannot be lit. Oil on the body
 ## burns longer, and burns away.
 static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void:
+	if not SpellTargets.decides():
+		return  # (a puppet's spell: the server does this to the body)
 	if (not alive(body) or body.wet_time > 0.0
 			or (body is Mob and immune_to(body, Damage.HEAT))):
 		return
