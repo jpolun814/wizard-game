@@ -105,6 +105,10 @@ func _process(delta: float) -> void:
 ## One of the wizards still standing other than the one at this machine, at random, or null when
 ## there is no one.
 func _someone() -> Wizard:
+	if Net.server_drives and not Net.is_host():
+		# under the dedicated server it chooses (Interest.scry) and tells of their view
+		var target: String = arena.reveal.eye_target
+		return arena.get_node_or_null(NodePath(target)) as Wizard if target != "" else null
 	var others: Array = []
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard != arena.player:

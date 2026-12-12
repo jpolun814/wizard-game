@@ -71,6 +71,18 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"wet_time": w.wet_time,
 		"burning_time": w.burning_time,
 		"oiled_time": w.oiled_time,
+		# what slows or quickens the walk (WizardMotion.walking_speed reads them): a pond slows whoever
+		# wades in it, and only the server puts that on a person
+		"slow_time": w.slow_time,
+		"haste_time": w.haste_time,
+		"obsidian_time": w.obsidian_time,
+		"daze_time": w.daze_time,
+		"stuck_time": w.stuck_time,
+		"bear_on": w.bear.on,  # (the shape changes the pace and the jump, and a machine that does not
+		"world_ticks": World.ticks_of(w.get_tree()),  # (what moves in it moves by this clock)
+		"golem_on": w.golem.on,  # follow its own copy has to be told)
+		# who the wizard is made to flee from (Fight or Flight), by name: a wizard cannot go in a packet
+		"afraid_of": String(w.afraid_of.name) if is_instance_valid(w.afraid_of) else "",
 	}
 
 
@@ -82,5 +94,15 @@ static func restore(w: Wizard, snap: Dictionary) -> void:
 			continue
 		if key == "position":
 			w.global_position = snap[key]
+		elif key == "bear_on":
+			w.bear.follow(snap[key])
+		elif key == "world_ticks":
+			World.set_ticks(w.get_tree(), int(snap[key]))
+		elif key == "golem_on":
+			w.golem.follow(snap[key])
+		elif key == "afraid_of":
+			var scene := w.get_parent()
+			w.afraid_of = (scene.get_node_or_null(NodePath(String(snap[key]))) as Wizard
+				if scene != null else null)
 		else:
 			w.set(key, snap[key])

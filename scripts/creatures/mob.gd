@@ -297,8 +297,10 @@ func _physics_process(delta: float) -> void:
 		_visual.play("idle")
 	_cooldown -= delta
 	_since_hit += delta
-	if kinds[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays:
-		hp = max_hp  # a dummy heals as soon as you stop
+	if (kinds[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays
+			and SpellTargets.decides()):
+		hp = max_hp  # a dummy heals as soon as you stop (where the blows are decided: elsewhere
+		# its health is the server's word, and a copy that mended itself undid every word of it)
 	_knock_x = move_toward(_knock_x, 0.0, KNOCK_DECAY * delta)
 	_drift = _drift.move_toward(Vector2.ZERO, 900.0 * delta)
 	if _frozen_time > 0.0:
@@ -395,6 +397,7 @@ func _walk(delta: float) -> void:
 func _glide(delta: float) -> void:
 	if _dead:
 		return
+	modulate.a = 1.0  # (the summoning fade-in is the host's own frame; a copy never runs it)
 	var step := net_position - global_position
 	global_position = net_position if step.length() > 160.0 else global_position + step * minf(1.0,
 		delta * 14.0)

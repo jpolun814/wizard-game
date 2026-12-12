@@ -45,6 +45,7 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	add_to_group("waters")
 	_life = INF
 	add_to_group("lasting")
+	add_to_group("touchers")
 	add_to_group("danger")
 	_floors = _measure_ground()
 	_pile.resize(_floors.size())
@@ -65,6 +66,13 @@ func wets(point: Vector2) -> bool:
 	return point.distance_to(global_position + Vector2(_width() * 0.5, 60.0)) < _width() * 0.5 + 20.0
 
 
+## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
+## for every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if _snowed_on(body):
+		body.apply_debuff("slow", SLOW_SECONDS)
+
+
 func _act(delta: float) -> void:
 	_grow_pile(delta)
 	var inside := {}
@@ -83,7 +91,7 @@ func _act(delta: float) -> void:
 			if body.is_in_group("mobs"):
 				body.apply_slow(SLOW_SECONDS)
 			else:
-				body.apply_debuff("slow", SLOW_SECONDS)
+				touch(body)
 	_take_the_cold(inside, delta)
 
 
@@ -389,3 +397,6 @@ func dissipate() -> void:
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, 1.2)
 	fade.tween_callback(queue_free)
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

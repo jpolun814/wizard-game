@@ -61,6 +61,9 @@ const DIRECTIONAL := ["directional", "pointed", "raised"]
 ## the caster, or beside them to be shot at instead
 @export var covers := ""
 @export var cover_lasts := 0.0         ## seconds that cover lasts
+## true for a spell only the one who cast it may see (a Hex's star): the dedicated server sends it
+## to the caster alone (see Interest.audience)
+@export var secret := false
 ## What it does to a body it is used against, as the figures in its own script have it (nothing for
 ## a spell that is not used against one). The AI wizards work its worth out of this
 ## (`AttackModel`); what follows from the laws (heat sets alight, the wet take lightning hard, force

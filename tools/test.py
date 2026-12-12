@@ -107,7 +107,10 @@ def find_jobs(full):
             else:
                 jobs.append(Job(layer, base, "gd", suite))
     # the checks of two copies of the game talking (a person and the dedicated server), run frame by frame together by tools/run_checks.py
-    jobs.append(Job("network", "network/server_checks", "net", ROOT / "tools" / "run_checks.py"))
+    # in two jobs, so that the sweep (three games of about 30 s) and the rest run side by side and not one after the other
+    sweep = "sweep_check,sweep_check:push,sweep_check:ground,sweep_check:more,sweep_check:w0,sweep_check:w1,sweep_check:w2,sweep_check:w3,sweep_check:w4,sweep_check:s0,sweep_check:s1,sweep_check:g0,sweep_check:b_ocean,sweep_check:b_mountains,sweep_check:b_castle,sweep_check:b_portals,sweep_check:b_sky,sweep_check:push_lag,sweep_check:more_lag,sweep_check:w1_lag,sweep_check:sphere_hills,sweep_check:w4_lag,sweep_check:b_mountains_lag"
+    jobs.append(Job("network", "network/server_checks", "net", ROOT / "tools" / "run_checks.py", {"NET_SKIP": sweep}))
+    jobs.append(Job("network", "network/server_sweep", "net", ROOT / "tools" / "run_checks.py", {"NET_ONLY": "sweep_check"}))
     return jobs
 
 
@@ -235,7 +238,9 @@ def run_job(job, run_dir, seed, ignored):
         elif code != 0:
             job.problems.extend(lines[:20] or ["exit code %d with no output" % code])
     elif job.kind == "net":
-        argv = [sys.executable, str(job.path), "--full", "_check", "--seeds", "%d-%d" % (seed, seed)]
+        argv = [sys.executable, str(job.path), "--full", job.env.get("NET_ONLY", "_check"), "--seeds", "%d-%d" % (seed, seed)]
+        if "NET_SKIP" in job.env:
+            argv += ["--skip", job.env["NET_SKIP"]]
         env.pop("WIZARD_SEED")  # (the runner gives each copy its own settings)
         env["CHECK_OUT"] = str(run_dir / "reports" / safe)
         os.makedirs(env["CHECK_OUT"], exist_ok=True)

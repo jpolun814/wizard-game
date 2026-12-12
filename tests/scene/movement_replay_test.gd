@@ -56,6 +56,8 @@ static func snapshot(w: Wizard) -> Dictionary:
 static func differences(a: Dictionary, b: Dictionary) -> Dictionary:
 	var out := {}
 	for key: String in a:
+		if key == "world_ticks":
+			continue  # (the world's own clock: a run that groups ticks into frames lets the world count frames)
 		var x: Variant = a[key]
 		var y: Variant = b[key]
 		if x == y:
@@ -248,3 +250,66 @@ func test_a_body_in_the_air_set_back_in_the_air_replays_the_same_in_one_frame() 
 	var diverge := SuiteTape.jump(1)
 	diverge.append_array(SuiteTape.walk(-1.0, 20))
 	await _restore_check(_jump_then_walk(), 20, 4, "in the air, from an airborne body", diverge)
+
+
+## What slows the walk is the server's to put on a person (a pond slows whoever wades in it), and the machine replays the body with what the server says:
+## a body set back to a snapshot of a slowed one walks at the slowed pace, or it runs ahead of the server by a few pixels at every snapshot and is
+## pulled back (the jitter the owner saw wading, 2026-12-11).
+func test_a_body_set_back_to_a_slowed_snapshot_walks_the_slowed_pace() -> void:
+	var opened := await _open_world(false)
+	var w: Wizard = opened[1]
+	var free := WizardMotion.walking_speed(w)
+	for field: String in ["slow_time", "haste_time", "obsidian_time", "daze_time", "stuck_time"]:
+		w.set(field, 0.3)
+		var held := snapshot(w)
+		w.set(field, 0.0)
+		assert_float(float(held.get(field, -1.0))).override_failure_message("%s is in the snapshot of a body" % field).is_equal(0.3)
+		restore(w, held)
+		assert_float(float(w.get(field))).override_failure_message("%s is set back with the body" % field).is_equal(0.3)
+		w.set(field, 0.0)
+	w.slow_time = 0.3
+	assert_float(WizardMotion.walking_speed(w)).override_failure_message("a slowed body walks slower").is_less(free)
+	(opened[0] as MatchHost).queue_free()
+	await SuiteRoom.frames(self, 2)
+
+
+## The shape a wizard has taken changes how it walks (a bear runs faster), and the person's own copy is not told of it by anything but the
+## server's word of the body: set back to a snapshot of a bear, the body is a bear.
+func test_a_body_set_back_to_a_bears_snapshot_is_a_bear() -> void:
+	var opened := await _open_world(false)
+	var w: Wizard = opened[1]
+	var held := snapshot(w)
+	held["bear_on"] = true
+	restore(w, held)
+	assert_bool(w.bear.on).override_failure_message("the bear shape is set back with the body").is_true()
+	held["bear_on"] = false
+	restore(w, held)
+	assert_bool(w.bear.on).is_false()
+	(opened[0] as MatchHost).queue_free()
+	await SuiteRoom.frames(self, 2)
+
+
+## Time stuck in the ground is counted in the tick, as the rest, so that a machine that plays a tick twice counts it twice: not by the frame
+## (it ran down by the frame's length, which is not a tick's).
+func test_time_stuck_in_the_ground_is_counted_in_the_tick() -> void:
+	var opened := await _open_world(false)
+	var w: Wizard = opened[1]
+	w.stuck_time = 1.0
+	WizardBody.tick_timers(w, 0.25)
+	assert_float(w.stuck_time).override_failure_message("a tick takes its length off").is_equal(0.75)
+	(opened[0] as MatchHost).queue_free()
+	await SuiteRoom.frames(self, 2)
+
+
+## What moves in the world (the wind, the swinging stairs, the snow) moves by the world's clock, which the server tells
+## a person's machine in the word of their body: a body set back to a snapshot sets the clock too.
+func test_a_body_set_back_takes_the_servers_world_clock() -> void:
+	var opened := await _open_world(false)
+	var w: Wizard = opened[1]
+	var held := snapshot(w)
+	var told := World.ticks_of(w.get_tree()) + 50
+	held["world_ticks"] = told
+	restore(w, held)
+	assert_int(World.ticks_of(w.get_tree())).override_failure_message("the world's clock is set back with the body").is_equal(told)
+	(opened[0] as MatchHost).queue_free()
+	await SuiteRoom.frames(self, 2)

@@ -103,3 +103,4 @@
   Python edit to a file and run it.
 - **Downloads.** Use `python -I` for anything that reads downloaded files, and keep downloads in their own scratch
   folder.
+- **A pool task nobody waited for hangs the window on quit.** `WorkerThreadPool.add_task` needs a matching `wait_for_task_completion` before the game ends (`JsonLog.wait()` in `Net._exit_tree`). A headless run does not show it; only a window does: run the real path (first screen, Play alone, Esc, Quit) in a window with a time limit.

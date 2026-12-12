@@ -8,6 +8,8 @@ extends RefCounted
 ## Each function takes the wizard it is about (`w`) first. These were Wizard's own methods; the
 ## replication rules are unchanged.
 
+const STROKE_STEP := 8.0  # the points of a stroke the other machines are sent are this far apart
+
 
 ## The name a person's wizard has in a network game, the same on every machine.
 static func name_for(peer_id: int) -> String:
@@ -51,8 +53,13 @@ static func dice(w: Wizard) -> RandomNumberGenerator:
 ## they change.
 static func share(w: Wizard) -> void:
 	var config := SceneReplicationConfig.new()
-	for property in ["net_position", "velocity", "facing", "stamina", "max_stamina", "cast_color",
-		"casting"]:
+	# (under the dedicated server a rival's stamina is private: Insight asks, see RevealNet)
+	var always := ["net_position", "net_velocity", "net_facing", "stamina", "max_stamina",
+		"cast_color", "casting"]
+	if Net.server_drives:
+		always.erase("stamina")
+		always.erase("max_stamina")
+	for property: String in always:
 		config.add_property(NodePath(".:" + property))
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
@@ -65,8 +72,11 @@ static func share(w: Wizard) -> void:
 	sync.name = "Sync"
 	sync.root_path = NodePath("..")
 	sync.replication_config = config
-	# nothing is sent to a machine that has not got this scene yet
-	sync.add_visibility_filter(Net.is_here)
+	# nothing is sent to a machine that has not got this scene yet, and under the dedicated server
+	# nothing of a wizard that machine's person could not see (see Interest)
+	# (a person's own wizard stays in the sync: the rpcs to their machine go through the node)
+	sync.add_visibility_filter(
+		func(peer: int) -> bool: return Net.is_here(peer) and Net.interest.tells(peer, w))
 	# a node added later does not take its parent's driver by itself
 	sync.set_multiplayer_authority(w.get_multiplayer_authority())
 	w.add_child(sync)
@@ -75,6 +85,8 @@ static func share(w: Wizard) -> void:
 ## On the machine that drives the wizard: what the others are sent (see share).
 static func tell_others(w: Wizard) -> void:
 	w.net_position = w.global_position
+	w.net_velocity = w.velocity
+	w.net_facing = w.facing
 	w.marks = (
 		(Wizard.FROZEN if w.is_frozen() else 0)
 		| (Wizard.SHIELDED if WizardStatus.has_shield(w) else 0)
@@ -92,6 +104,22 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
+	elif Net.netserver:
+		# a person's stroke, read here by the server, is shown to everyone who sees them draw it
+		var hand := WizardHand.hand_of(w)
+		w.shown_stroke = thinned(hand.stroke()) if hand != null else PackedVector2Array()
+
+
+## A stroke with its points at least STROKE_STEP apart, which is all a likeness needs to draw it: a
+## long stroke is sent every few ticks, and its end is where the pointer is now.
+static func thinned(points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point in points:
+		if out.is_empty() or point.distance_to(out[out.size() - 1]) >= STROKE_STEP:
+			out.append(point)
+	if not points.is_empty() and out[out.size() - 1] != points[points.size() - 1]:
+		out.append(points[points.size() - 1])
+	return out
 
 
 ## A likeness glides to where its wizard is, or jumps there when it went far at once, and falls when
@@ -99,6 +127,8 @@ static func tell_others(w: Wizard) -> void:
 static func follow(w: Wizard) -> void:
 	w.bear.follow(w.marks & Wizard.WILD != 0)
 	w.golem.follow(w.marks & Wizard.GOLEM != 0)
+	w.velocity = w.net_velocity  # (what its animation reads)
+	w.facing = w.net_facing
 	if w.global_position.distance_to(w.net_position) > Wizard.SNAP:
 		w.global_position = w.net_position
 		w.reset_physics_interpolation()

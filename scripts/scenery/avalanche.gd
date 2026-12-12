@@ -21,7 +21,7 @@ const SHAKE_REACH := 2200.0  # how far off the ground still shakes under a wizar
 
 var floors := PackedInt32Array()
 var seed_value := 0
-var seconds := 0.0  # the world's age: the world sets it each frame
+var seconds := 0.0  # the world's age in ticks, in seconds (World.seconds_of)
 
 var _slot := -1
 var _from := 0         # the column it starts at
@@ -34,6 +34,7 @@ var _rumbled := -1  # the slot whose rumble has been heard
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("touchers")
 
 
 ## Works out where the avalanche of a slot of time begins and where it runs.
@@ -75,6 +76,7 @@ func _physics_process(delta: float) -> void:
 
 ## The body of _physics_process (the wrapper above times it for the performance recorder).
 func _physics_body(delta: float) -> void:
+	seconds = World.seconds_of(get_tree())
 	if seconds < FIRST:
 		return
 	var slot := int((seconds - FIRST) / PERIOD)
@@ -94,11 +96,9 @@ func _physics_body(delta: float) -> void:
 			Fx.smoke(get_parent(), top + Vector2(Dice.looks.randf_range(-60.0, 60.0), -10.0),
 				Color(0.95, 0.97, 1.0, 0.7), 2, 30.0, 30.0)
 		return
-	var traveled := (into - WARNING) * SPEED
-	if traveled > _length * tile:
+	var front := _front_at(into)
+	if front == Vector2.INF:
 		return
-	var column := clampi(_from + _way * int(traveled / tile), 0, floors.size() - 1)
-	var front := Vector2(top.x + _way * traveled, floors[column] * tile)
 	_shake(front, 0.08)
 	if _smoke <= 0.0:
 		_smoke = 0.05
@@ -107,13 +107,40 @@ func _physics_body(delta: float) -> void:
 			Color(0.96, 0.98, 1.0, 0.85), 4, 80.0, 30.0)
 		Fx.burst(get_parent(), front + Vector2(0.0, -30.0), Color(0.95, 0.98, 1.0), 8, 220.0, 0.7, true)
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		var at := wizard.global_position
-		if (absf(at.x - front.x) < REACH and at.y < front.y + 20.0 and at.y > front.y - HEIGHT
-				and not wizard.is_likeness()):
+		if not wizard.is_likeness() and _caught(wizard, front):
 			wizard.push(Vector2(_way * PUSH, 0.0))
 			if not _hit.has(wizard):
 				_hit[wizard] = true
 				SpellTargets.hurt(wizard, DAMAGE, "Air")
+
+
+## Where the front of the snow is, a time into the slot (infinite when it is not running).
+func _front_at(into: float) -> Vector2:
+	if into < WARNING:
+		return Vector2.INF
+	var tile := float(ArenaGen.TILE)
+	var traveled := (into - WARNING) * SPEED
+	if traveled > _length * tile:
+		return Vector2.INF
+	var column := clampi(_from + _way * int(traveled / tile), 0, floors.size() - 1)
+	return Vector2(((_from + 0.5) * tile) + _way * traveled, floors[column] * tile)
+
+
+## Whether a wizard is in the snow's way, where the front is.
+func _caught(wizard: Wizard, front: Vector2) -> bool:
+	var at := wizard.global_position
+	return absf(at.x - front.x) < REACH and at.y < front.y + 20.0 and at.y > front.y - HEIGHT
+
+
+## The push on a person's own wizard on their machine (the group "touchers"): the server's snow
+## shoves them every tick it is on them, and their machine asks again for every tick it plays over,
+## by the world's clock, which the replay counts on a tick at a time.
+func touch(wizard: Wizard) -> void:
+	if seconds < FIRST or _slot < 0:
+		return
+	var front := _front_at(World.seconds_of(get_tree()) - FIRST - _slot * PERIOD)
+	if front != Vector2.INF and _caught(wizard, front):
+		wizard.push(Vector2(_way * PUSH, 0.0))
 
 
 ## The ground shakes the screen of anyone near enough: the more the closer.
@@ -132,3 +159,6 @@ func danger_at(point: Vector2) -> bool:
 	var gone := (into - WARNING) * SPEED
 	return (gone <= _length * float(ArenaGen.TILE) and absf(point.x - (start_x + _way * gone)) < REACH
 			+ 60.0)
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

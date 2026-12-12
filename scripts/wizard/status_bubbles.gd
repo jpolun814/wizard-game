@@ -123,6 +123,8 @@ func _states(drawn: bool) -> Dictionary:
 	if wizard.dead:
 		return states
 	if wizard.is_likeness():
+		if WizardNet.is_mine(wizard):
+			return wizard.told_states.duplicate()  # (the server decides all of them: see Net)
 		var marks := wizard.marks
 		if marks & Wizard.FROZEN:
 			states["frozen"] = -1.0

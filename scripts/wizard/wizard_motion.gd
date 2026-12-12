@@ -252,7 +252,7 @@ static func move_on(w: Wizard, delta: float) -> void:
 ## Squeezed into rock (by a stair swinging shut, say), a body falls or stands there and goes
 ## nowhere: it is put back where it last stood firmly, in the open.
 static func get_out_of_rock(w: Wizard, delta: float, was_at: Vector2) -> void:
-	if w.flying or w.drawn or w.is_likeness():
+	if w.flying or w.drawn or (w.is_likeness() and not WizardNet.is_mine(w)):
 		return
 	# put somewhere far off (a portal, a Rift): what went before is not where it belongs (a step
 	# through the shadows goes less far)

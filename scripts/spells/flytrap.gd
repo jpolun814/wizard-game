@@ -43,6 +43,7 @@ func spell_owner() -> String:
 func _ready() -> void:
 	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
 	add_to_group("danger")
+	add_to_group("timed")
 	_picture = AnimatedSprite2D.new()
 	_picture.sprite_frames = _frames()
 	_picture.offset = Vector2(0, FRAME * 0.5 - SOIL)

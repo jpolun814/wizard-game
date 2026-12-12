@@ -56,7 +56,19 @@ func share(delta: float) -> void:
 		places.append(mob.global_position if here else Vector2.ZERO)
 		faces.append(mob.facing if here else 1.0)
 		swings.append(1 if here and mob.is_drawing_back() else 0)
-	Net.send(world, &"_dead_at", [places, faces, swings])
+	if not Net.netserver:
+		Net.send(world, &"_dead_at", [places, faces, swings])
+		return
+	# under the dedicated server each person is told only of the dead in their window (and its
+	# margin); one out of it reads as not here, and keeps the place it was last seen (see Interest)
+	var views := Net.interest.views(world, Net.interest.persons)
+	for peer: int in Net.peers_here():
+		var windows: Array = views.get(peer, [])
+		var near := PackedVector2Array()
+		for place in places:
+			near.append(place if windows.any(func(w: Rect2) -> bool: return w.has_point(place))
+				else Vector2.ZERO)
+		world.rpc_id(peer, &"_dead_at", near, faces, swings)
 
 
 ## What the host says of the dead: each is put where the host's one is, and faces and strikes as it

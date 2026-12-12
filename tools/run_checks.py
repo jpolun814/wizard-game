@@ -46,6 +46,38 @@ SLOW = [
     ("stall_check", "net", "netserver,join good,join stall"),
     ("cast_check", "net", "netserver,join"),
     ("cast_check:lag150", "net", "netserver,join"),
+    ("cast_check:turret", "net", "netserver,join"),
+    ("cast_check:turret_lag", "net", "netserver,join"),
+    ("cast_check:every0", "net", "netserver,join"),
+    ("cast_check:every1", "net", "netserver,join"),
+    ("cast_check:every2", "net", "netserver,join"),
+    # what the server tells a person of the wizards around them (Stage 4): a faded wizard is not sent, and is again once it shows
+    ("interest_check", "net", "netserver,join mover,join watcher"),
+    # what the server does to a person that their machine has to know too (the sweep in the same chapter): one game, the person walking while it does each in turn
+    ("sweep_check", "net", "netserver,join"),
+    ("sweep_check:ground", "net", "netserver,join"),
+    ("sweep_check:push", "net", "netserver,join"),
+    ("sweep_check:w0", "net", "netserver,join"),
+    ("sweep_check:w1", "net", "netserver,join"),
+    ("sweep_check:w2", "net", "netserver,join"),
+    ("sweep_check:w3", "net", "netserver,join"),
+    ("sweep_check:w4", "net", "netserver,join"),
+    ("sweep_check:spring", "net", "netserver,join"),
+    ("sweep_check:s0", "net", "netserver,join"),
+    ("sweep_check:s1", "net", "netserver,join"),
+    ("sweep_check:g0", "net", "netserver,join"),
+    ("sweep_check:push_lag", "net", "netserver,join"),
+    ("sweep_check:more_lag", "net", "netserver,join"),
+    ("sweep_check:w1_lag", "net", "netserver,join"),
+    ("sweep_check:sphere_hills", "net", "netserver,join"),
+    ("sweep_check:w4_lag", "net", "netserver,join"),
+    ("sweep_check:b_mountains_lag", "net", "netserver,join"),
+    ("sweep_check:b_ocean", "net", "netserver,join"),
+    ("sweep_check:b_mountains", "net", "netserver,join"),
+    ("sweep_check:b_castle", "net", "netserver,join"),
+    ("sweep_check:b_portals", "net", "netserver,join"),
+    ("sweep_check:b_sky", "net", "netserver,join"),
+    ("sweep_check:more", "net", "netserver,join"),  # (a second game: the world collapses about a minute in, which ends what a longer list would measure)
 ]
 
 
@@ -73,7 +105,29 @@ def pack(pool, times):
 
 NET_ENV = {"match_check:lag%d" % ms: {"WIZARD_LAG_MS": str(ms), "WIZARD_LOSS": "0.05"}  # what every copy of a network check is told besides its role
            for ms in (50, 100, 150)}
+NET_ENV["cast_check:turret"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/turret_server.gd", "WIZARD_TURRET": "1"}
+NET_ENV["cast_check:turret_lag"] = dict(NET_ENV["cast_check:turret"], WIZARD_LAG_MS="150", WIZARD_LOSS="0.05")
+for shard in range(3):
+    NET_ENV["cast_check:every%d" % shard] = {"WIZARD_SERVER_PROBE": "res://tests/checks/every_server.gd", "WIZARD_EVERY": "%d/3" % shard, "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:lag150"] = {"WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
+NET_ENV["sweep_check"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "calm,clap,bleed,flight"}
+NET_ENV["sweep_check:push"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "blizzard,geyser,headwind,liana,flytrap"}
+NET_ENV["sweep_check:w0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "push,waterjet,tide,tornado"}
+NET_ENV["sweep_check:w1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "scythe,oak,sphere,quake"}
+NET_ENV["sweep_check:w2"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "icespear,prison,whip,oil"}
+NET_ENV["sweep_check:w3"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sinkhole,updraft,vacuum"}
+NET_ENV["sweep_check:w4"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "stonefall,insects,stomp"}
+NET_ENV["sweep_check:spring"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "spring"}
+NET_ENV["sweep_check:s0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "rocketjump,shadowstep,featherfall,wildshape"}
+NET_ENV["sweep_check:s1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "tidesurf,adrenaline,obsidian,sneak"}
+for _b in ("ocean", "mountains", "castle", "portals", "sky"):
+    NET_ENV["sweep_check:b_" + _b] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "calm,stair" if _b == "castle" else "calm", "WIZARD_BIOME": _b}
+NET_ENV["sweep_check:sphere_hills"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sphere", "WIZARD_BIOME": "mountains", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
+NET_ENV["sweep_check:g0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "frostbridge,icemelt,stonewall,mob"}
+NET_ENV["sweep_check:ground"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "bramble,mud,gust,blackhole"}
+NET_ENV["sweep_check:more"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "spore,supernova"}
+for _n in ("push", "more", "w1", "w4", "b_mountains"):
+    NET_ENV["sweep_check:%s_lag" % _n] = dict(NET_ENV["sweep_check:" + ("b_mountains" if _n == "b_mountains" else _n)], WIZARD_LAG_MS="150", WIZARD_LOSS="0.05")
 
 
 def log_folder():

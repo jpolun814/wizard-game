@@ -21,6 +21,7 @@ const SPEED := 260.0
 const DRAG := 1.4           # they slow quickly, then hang in the air
 const LIFE := 4.5           # how long one puff lives
 const FADE := 0.7           # how long it takes to thin away when the wind takes it
+const TRAIL := 90  # ticks of where the puffs were kept
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
@@ -33,6 +34,8 @@ var _tick := 0.0
 var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
+## Where the puffs were at each of the last ticks, newest last, for a replay to ask where they were.
+var _trail: Array = []
 var _puffs: Array = []  # each is {pos, vel, born, age, size, stopped}
 var _reported_bad_puff := false  # the diagnostic in _move_puffs speaks once per cast
 var _texture: Texture2D
@@ -42,6 +45,7 @@ func _ready() -> void:
 	add_to_group("clouds")
 	add_to_group("lasting")
 	add_to_group("danger")
+	add_to_group("touchers")
 	position = Vector2.ZERO  # the puffs live in world space
 	z_index = 3
 	# (a cone drawn with no width or length, or one that arrived over the network spoiled: it pours
@@ -73,9 +77,14 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_move_puffs(delta)
+	_trail.append({"puffs": _puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()),
+		"fired": false})
+	if _trail.size() > TRAIL:
+		_trail.pop_front()
 	_tick -= delta
 	if _tick <= 0.0 and not _puffs.is_empty():
 		_tick = TICK
+		_trail[-1]["fired"] = true
 		_poison()
 	if _puffs.is_empty():
 		queue_free()
@@ -153,6 +162,29 @@ func _radius(puff: Dictionary) -> float:
 	return lerpf(10.0, 30.0, clampf(puff["age"] / 1.2, 0.0, 1.0)) * puff["size"]
 
 
+## Whether a wizard is in a puff, and so choking, so they can barely walk (the group "touchers"):
+## a person's machine asks again for every tick it plays over, since this node does not run in a
+## replay.
+func touch(body: Wizard) -> void:
+	var middle := SpellTargets.center_of(body)
+	var then: Array = _puffs
+	if body.replaying and body.replay_back > 0 and body.replay_back < _trail.size():
+		# (where they were at that tick, and whether the node breathed on anyone then: it does so
+		# every half second, not every tick, and a slow asked again at every tick of a replay would
+		# be a longer one than the server's)
+		var then_tick: Dictionary = _trail[_trail.size() - 1 - body.replay_back]
+		if not then_tick["fired"]:
+			return
+		then = then_tick["puffs"]
+	for puff in then:
+		if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
+			continue
+		if middle.distance_to(puff["pos"]) <= _radius(puff) + 8.0:
+			if not body.lungs.holding():
+				body.apply_debuff("slow", SLOW_SECONDS)
+			return
+
+
 ## Poisons everyone a puff is touching. A puff still close to where it left the mouth cannot hurt
 ## the caster, as with any shot.
 func _poison() -> void:
@@ -166,7 +198,7 @@ func _poison() -> void:
 					break  # whoever holds their breath is not poisoned
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
 				if body is Wizard:
-					body.apply_debuff("slow", SLOW_SECONDS)  # choking, they can barely walk
+					touch(body)
 				elif body is Mob:
 					body.apply_slow(SLOW_SECONDS)
 				break
@@ -226,3 +258,6 @@ func _draw() -> void:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## Rewind: its own record (`_trail`) says where the puffs were and whether it breathed.

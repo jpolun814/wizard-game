@@ -25,6 +25,7 @@ var _collapsed := false
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("pullers")
 	z_index = 3
 	Sfx.cue("Black Hole", "dark_whoosh", global_position)
 	# Motes drawn in from all round, spiralling as they fall toward the middle.
@@ -73,11 +74,19 @@ func _physics_process(delta: float) -> void:
 ## you as hard as at anyone.
 func _pull(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):
-		var force := _force_at(SpellTargets.center_of(body))
+		var force := pull_on(body)
 		if force != Vector2.ZERO:
 			body.pull(force, delta)
 	for shot in get_tree().get_nodes_in_group("shots"):
 		shot.pull(_force_at(shot.global_position), delta)
+
+
+## What it pulls a body with (the group "pullers"): a person's machine asks it again for every tick
+## it plays over, since this node does not run in a replay.
+func pull_on(body: Node2D) -> Vector2:
+	if _age >= LIFE:
+		return Vector2.ZERO  # (it has begun to close)
+	return _force_at(SpellTargets.center_of(body))
 
 
 func _force_at(point: Vector2) -> Vector2:
@@ -98,3 +107,12 @@ func _swallow_shots() -> void:
 
 func danger_at(point: Vector2) -> bool:
 	return point.distance_to(global_position) < DANGER_RADIUS
+
+
+## What a replay needs of this node as it was on a tick (see Rewind): how old it is.
+func rewind_state() -> Dictionary:
+	return {"age": _age}
+
+
+func rewind_to(state: Dictionary) -> void:
+	_age = state["age"]

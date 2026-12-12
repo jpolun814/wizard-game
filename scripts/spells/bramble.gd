@@ -7,6 +7,7 @@ extends FloraSpell
 ## safe. Fire
 ## burns it away. The world has the same thorns growing over stretches of its floor.
 
+const SLOW_FOR := 0.3  # how long the thorns hold a walker back after the last step in them
 const STEP := 0.3     # seconds between one footfall and the next while walking
 const DAMAGE := 8     # what each footfall costs
 const HEIGHT := 34.0  # how high the thorns stand, which is how high you have to jump
@@ -30,6 +31,7 @@ func spell_owner() -> String:
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("touchers")
 	var planted := not planted_ground.is_empty()
 	if planted:
 		_surface.append_array(planted_ground)
@@ -72,6 +74,13 @@ func _ready() -> void:
 		Sfx.cue("Bramble", "rustle", _surface[0], -6.0)  # a rustle of leaves
 
 
+## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
+## for every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if _caught(body):
+		body.apply_debuff("slow", SLOW_FOR)
+
+
 func _physics_process(delta: float) -> void:
 	var caught := []
 	for body in SpellTargets.all(get_tree()):
@@ -81,7 +90,7 @@ func _physics_process(delta: float) -> void:
 		if body.is_in_group("mobs"):
 			body.apply_slow(0.3)
 		else:
-			body.apply_debuff("slow", 0.3)
+			touch(body)
 		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left
 		# alone.
 		if absf(body.velocity.x) > 10.0 and body.is_on_floor():
@@ -157,3 +166,6 @@ func goes_in() -> float:
 
 func undone_by() -> Array:
 	return Perils.PLANT
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

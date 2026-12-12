@@ -61,7 +61,7 @@ func _flaming_sphere(c: SpellCast) -> void:
 	ball.caster = c.caster
 	ball.direction = c.side()
 	# conjured at the gem, and it drops to the ground and rolls
-	ball.global_position = WizardShow.launch_tip(c.caster) + Vector2(ball.direction * 14.0, 6.0)
+	ball.global_position = c.gem() + Vector2(ball.direction * 14.0, 6.0)
 	c.add(ball)
 
 
@@ -203,6 +203,10 @@ func _hunters_mark(c: SpellCast) -> void:
 		if c.caster.brain != null:
 			# a brain has no arrow to follow: the scent shows it a wizard who has faded from sight
 			c.caster.brain.catch_scent(HuntersMark.SECONDS)
+		elif Net.netserver and c.caster.peer != 0:
+			# a person's mark under the dedicated server: their own machine draws the arrow, and the
+			# server must go on telling it of the one it points to (see Interest.hunt)
+			Net.interest.hunt(c.caster.peer, HuntersMark.SECONDS)
 		return
 	if HuntersMark.nearest_other(_arena.get_tree(), _arena.player.center(), _arena.player) == null:
 		return

@@ -38,6 +38,8 @@ func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound 
 
 ## What a person's machine does when told (see `tell`).
 func told(kind: String, text: String, color: Color, sound: bool, size: float) -> void:
+	if kind == "misfire" or kind == "said" or kind == "alarm":
+		arena.casts.reject_predicted()  # (the server did not cast what was cast here ahead of it)
 	match kind:
 		"misfire":
 			misfire_puff()
@@ -49,14 +51,56 @@ func told(kind: String, text: String, color: Color, sound: bool, size: float) ->
 				arena.hud.stamina_bar.alarm()
 		"message":
 			arena.hud.show_message(text, color)
+		"reveal":
+			arena.revealed[text] = true  # (said once, it holds: the server keeps the ledger)
+			arena.player.ledger.settle(text)
+
+
+## The server dropped the stroke it was reading for this person (a blow broke it): the one drawn
+## here is dropped, and a cast made ahead of a record the server had not yet read never was.
+func broken(applied: int) -> void:
+	arena.caster.clear_stroke()
+	arena.casts.reject_after(applied)
 
 
 ## The person's stroke has been read.
 func by_person(spell: String, targeting: String, origin: Vector2, aim: float,
 	info: Dictionary) -> void:
+	if not SpellTargets.decides():
+		predict(spell, targeting, origin, aim, info)
+		return
 	by(spell, targeting, origin, aim, info, arena.player)
 	if not arena.player.ledger.knows_spell(spell):
 		misfire_puff()  # a spell whose page has not been found is a shape that matches nothing
+
+
+## The person's stroke, read on their own machine while the dedicated server casts it: the same
+## spell is made here at once, paid for as the server will pay, and the server's cast then takes
+## its place (see CastSpawn.predict). Everything that can say no is the server's to say (a spell
+## it refuses, or cannot pay for, is told to this machine as `tell` does, and what was made here
+## goes), and the cases that need the server's own state (a tether, a Necromancy page) wait for it.
+func predict(spell: String, targeting: String, origin: Vector2, aim: float,
+	info: Dictionary) -> void:
+	var wizard := arena.player
+	if wizard.dead or wizard.fainted or wizard.is_frozen() or not wizard.ledger.knows_spell(spell):
+		return
+	if not _refusal(spell, info, aim, origin, wizard).is_empty():
+		return
+	var spell_data: Spell = SpellData.spells[spell]
+	var cost := spell_data.cost_for(info)
+	if spell_data.pays_max() or Leech.held_by(arena.get_tree(), wizard) != null:
+		return
+	if wizard.stamina < cost and wizard.infinite_time <= 0.0:
+		return
+	if wizard.infinite_time <= 0.0:
+		# (what `WizardBody.spend` takes: it leaves a person's own copy alone, the server pays
+		# for it and the snapshot says so; here the same sum is made ahead of it)
+		wizard.stamina = maxf(wizard.stamina - cost, 0.0)
+		wizard.since_spend = 0.0
+	wizard.last_spell = spell
+	info["gem"] = WizardShow.launch_tip(wizard)
+	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
+	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
 
 
 ## A wizard's stroke has been read. It pays for the spell first.
@@ -107,6 +151,10 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	wizard.last_spell = spell
 	WizardShow.show_cast(wizard, spell, _toward(targeting, origin, aim, wizard))
 	cast_made.emit(spell, origin, aim, wizard)
+	# where the staff's gem is now that the wizard has turned to cast: every machine shows the shot
+	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
+	# picture off at a gem on the other side of the body)
+	info["gem"] = WizardShow.launch_tip(wizard)
 	if person:
 		FloatText.spawn(arena, label_at, spell, color.lightened(0.25), 0.9)
 		if info.get("accuracy", 0.0) >= PERFECT:

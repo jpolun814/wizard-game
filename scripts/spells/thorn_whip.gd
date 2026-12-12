@@ -103,7 +103,7 @@ func _flame_along(length: float) -> bool:
 func _grab(thing: Node2D) -> void:
 	_holds_page = thing.is_in_group("pages")
 	if not _holds_page and thing.is_in_group("mobs"):
-		if thing.is_frozen() or thing.KINDS[thing.kind].effect == "smash":
+		if thing.is_frozen() or Mob.kinds[thing.kind].effect == "smash":
 			FloatText.spawn(get_parent(), SpellTargets.center_of(thing) + Vector2(0, -30), "Too heavy",
 				Color(0.85, 0.9, 0.7), 0.8)
 			_length = _from.distance_to(SpellTargets.center_of(thing))

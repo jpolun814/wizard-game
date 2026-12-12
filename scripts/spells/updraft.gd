@@ -17,6 +17,7 @@ var _streaks: Array[AnimatedSprite2D] = []
 func _ready() -> void:
 	add_to_group("lasting")
 	add_to_group("updrafts")
+	add_to_group("touchers")
 	global_position = SpellTargets.ground_below(get_world_2d(), global_position + Vector2(0.0, -30.0))
 	z_index = 2
 	for i in STREAKS:
@@ -37,11 +38,19 @@ func _physics_process(delta: float) -> void:
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not _holds(body):
 			continue
-		if body is Wizard and body.is_likeness():
+		if body is Wizard and body.is_likeness() and not WizardNet.is_mine(body):
 			continue  # the machine that plays them lifts them
 		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)
 		if body is Wizard:
 			WizardMotion.free_from_ground((body as Wizard))
+
+
+## The lift on a wizard in the column (the group "touchers"): a person's machine asks again for
+## every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if _holds(body):
+		body.velocity.y = Motion.lifted(lift, body.velocity.y, WizardPredict.DELTA)
+		WizardMotion.free_from_ground(body)
 
 
 ## True for a body standing in the column.
@@ -52,3 +61,6 @@ func _holds(body: Node2D) -> bool:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

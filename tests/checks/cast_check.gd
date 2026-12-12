@@ -10,9 +10,22 @@ const MENU_WAITING_ROOM := "res://scenes/lab.tscn"
 const STROKE_POINTS_PER_TICK := 40  # a tick's cursor samples (a packet holds at most NetInput.MAX_CURSOR_POINTS)
 
 var _failures := 0
+var _watched: Mob = null  # a creature whose health is read after its own frame (see _physics_process)
+var _watched_low := 0
+var _watched_frames_hurt := 0
+
+
+## After every creature's own frame (the lowest priority runs last): what a frame leaves a creature's
+## health at is what is drawn, and a copy that mends itself in that frame shows no hurt at all.
+func _physics_process(_delta: float) -> void:
+	if _watched != null:
+		_watched_low = mini(_watched_low, _watched.hp)
+		if _watched.hp < _watched.max_hp:
+			_watched_frames_hurt += 1
 
 
 func _ready() -> void:
+	process_physics_priority = 100
 	await get_tree().process_frame
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var host := get_tree().get_first_node_in_group(&"match_host") as MatchHost
@@ -30,6 +43,18 @@ func _ready() -> void:
 	var unsettled := await CheckWait.still(get_tree(), wizard)
 	if unsettled != "":
 		_end("FAILED %s" % unsettled)
+		return
+	# the person's trail is drawn by the arena's caster, which reads their hand; a caster made on the wizard
+	# (the play recorder once made one) is read first and never drawn, so no stroke showed on this screen
+	# (a steady run records nothing, so this holds there with or without that fix: it guards the
+	# structure, and a free-running client shows the recorder's part)
+	_verdict(wizard.caster == null and WizardHand.hand_of(wizard) == arena.caster,
+		"the person's strokes are read, and drawn, by the arena's caster")
+	if OS.get_environment("WIZARD_TURRET") != "":
+		await _turret_hurt()
+		return
+	if OS.get_environment("WIZARD_EVERY") != "":
+		await _every_spell(arena, wizard)
 		return
 	var spell := _attack_of(wizard)
 	if spell == null:
@@ -63,6 +88,10 @@ func _ready() -> void:
 	get_tree().physics_frame.disconnect(dummy_watch)
 	print("cast check: the dummy's health on this screen fell from %d to %d" % [dummy.max_hp, hp_lowest])
 	_verdict(hp_lowest < dummy.max_hp, "a dummy the server hurt shows its hurt on this screen")
+	# the turret keeps its own copy here (it shoots), but its health must follow the server's as the
+	# dummies' does, or a screen that hits it can never hurt it
+	var turret := get_tree().get_nodes_in_group("mobs").filter(func(m: Node) -> bool: return m.kind == "turret")[0] as Mob
+	_verdict(turret.get_node_or_null("Shown") != null, "the waiting room's turret shows the server's health for it")
 	# the same flick drawn while walking right: the server's wizard is a way behind this one (the latency), and the stroke must still read
 	# as that spell and go the way it was drawn
 	await get_tree().create_timer(1.5).timeout  # (the pause after a spell is over)
@@ -162,8 +191,8 @@ func _attack_of(wizard: Wizard) -> Spell:
 
 
 ## The records of a stroke of this spell, in front of the wizard: the buttons held and the cursor's way, then the buttons let go.
-func _stroke_of(wizard: Wizard, spell: Spell, low := false) -> Array[InputRecord]:
-	var spot := wizard.center() + Vector2(150.0 * wizard.facing, 30.0 if low else -20.0)
+func _stroke_of(wizard: Wizard, spell: Spell, low := false, ahead := 150.0) -> Array[InputRecord]:
+	var spot := wizard.center() + Vector2(ahead * wizard.facing, 30.0 if low else -20.0)
 	var points := BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), spot, float(spell.drawn.get("size", 1.0)))
 	var out: Array[InputRecord] = []
 	for start in range(0, points.size(), STROKE_POINTS_PER_TICK):
@@ -244,6 +273,130 @@ func _play(wizard: Wizard, records: Array[InputRecord]) -> void:
 	wizard.tape_at = 0
 	while wizard.tape_at < records.size():
 		await get_tree().physics_frame
+
+
+## Every spell, drawn here as a person draws it (WIZARD_EVERY is "shard/of": 0/3 draws every third
+## spell, so the work is shared). Each must be cast once here (the cast made ahead and the server's
+## are one) and paid for once; a spell paid in maximum stamina is the server's alone, and is only
+## counted. What the body was taken back by is printed for each, so a spell that hurts the body
+## shows up by name.
+func _every_spell(arena: Arena, wizard: Wizard) -> void:
+	var parts := OS.get_environment("WIZARD_EVERY").split("/")
+	var shard := int(parts[0])
+	var of := maxi(int(parts[1]), 1) if parts.size() > 1 else 1
+	var names: Array = SpellData.spells.keys()
+	names.sort()
+	var said: Array[String] = []  # the words shown on this screen (a refusal says one)
+	arena.child_entered_tree.connect(func(n: Node) -> void:
+		if n is FloatText:
+			said.append((n as FloatText).text))
+	var index := -1
+	for name: String in names:
+		var spell: Spell = SpellData.spells[name]
+		if spell.gesture == "" or spell.buttons == 0:
+			continue
+		index += 1
+		if OS.get_environment("WIZARD_ONLY") != "" and not name in OS.get_environment("WIZARD_ONLY").split(","):
+			continue
+		if index % of != shard and OS.get_environment("WIZARD_ONLY") == "":
+			continue
+		var ready: Variant = await _wait_for(func() -> Variant:
+			return true if not wizard.dead and not wizard.fainted and wizard.stamina >= spell.cost else null)
+		if ready == null:
+			_verdict(false, "%s: the wizard could not draw it (dead %s, fainted %s, stamina %.0f)" % [
+				name, wizard.dead, wizard.fainted, wizard.stamina])
+			continue
+		var stamina_before := wizard.stamina
+		var casts_before := wizard.casts_made
+		var snapped_before := Net.snapped_px
+		var frame_before := Engine.get_physics_frames()
+		said.clear()
+		await _play(wizard, _stroke_of(wizard, spell, spell.targeting == "positional"))
+		# (the cast is the server's, and arrives after the round trip: wait for it, then for a second
+		# cast that should not come)
+		for waited in 240:
+			if wizard.casts_made > casts_before:
+				break
+			await get_tree().physics_frame
+		var low := await _lowest_for(wizard, 1.0)
+		await get_tree().create_timer(1.0).timeout
+		var casts := wizard.casts_made - casts_before
+		var paid := stamina_before - low.x
+		var regained := Wizard.STAMINA_REGEN * float(int(low.y) - frame_before) / float(
+			Engine.physics_ticks_per_second)
+		var corrected := Net.snapped_px - snapped_before
+		print("every spell: %s: cast %d, paid %.1f (+%.1f regained) of %.1f, body taken back %.2f px (the server moves the person between casts), said %s" % [
+			name, casts, paid, regained, spell.cost, corrected, str(said)])
+		var refused: Array[String] = ["Aim at someone", "No ceiling"]
+		var said_no := said.any(func(word: String) -> bool: return word in refused)
+		if said_no:
+			# a spell with nothing to act on says so: refused before the cast (the one made ahead is
+			# undone: none counted) or in its own recipe (counted, once)
+			_verdict(casts <= 1, "%s, refused, is not cast twice here (%d)" % [name, casts])
+			continue
+		_verdict(casts == 1, "%s is cast once here (%d)" % [name, casts])
+		if spell.pays_max() or name == "Wild Shape":
+			continue  # (paid in greatest stamina, or in the stamina of a bear)
+		var priced_by_size := spell.size_from != Spell.Size.NONE
+		_verdict(paid + regained >= (1.0 if priced_by_size else spell.cost - 0.5) and paid < spell.cost * 1.9,
+			"%s is paid for once (%.1f of %.1f)" % [name, paid + regained, spell.cost])
+	_end("PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
+
+
+## The server (tests/checks/turret_server.gd) stands this person before the room's turret; a stroke
+## drawn at it must hurt it, and this screen must show that.
+func _turret_hurt() -> void:
+	var turret := get_tree().get_nodes_in_group("mobs").filter(
+		func(m: Node) -> bool: return m.kind == "turret")[0] as Mob
+	var wizard := (get_tree().get_first_node_in_group(&"match_host") as MatchHost).current.get("player") as Wizard
+	await _wait_for(func() -> Variant:
+		return true if absf(wizard.global_position.x - turret.global_position.x) < 200.0 else null)
+	await get_tree().create_timer(1.0).timeout
+	# every creature the server has in the room is drawn here (a copy that stayed at the start of its
+	# summoning fade was clear: shots stopped on it with nothing to be seen)
+	var clear: Array[String] = []
+	for m: Node in get_tree().get_nodes_in_group("mobs"):
+		if (m as Mob).modulate.a < 0.9:
+			clear.append((m as Mob).name)
+	_verdict(clear.is_empty(), "every creature of the waiting room is drawn here (clear: %s)" % str(clear))
+	_watched = turret
+	_watched_low = turret.hp
+	for name in ["Fire Breath", "Spark", "Frostbolt"]:
+		await _play(wizard, _stroke_of(wizard, SpellData.spells[name]))
+		await get_tree().create_timer(3.0).timeout
+	_watched = null
+	_verdict(_watched_low < turret.max_hp and _watched_frames_hurt >= 30,
+		"the turret the server hurt shows its hurt on this screen, and keeps it (%d of %d, %d frames)" % [
+			_watched_low, turret.max_hp, _watched_frames_hurt])
+	# a lift cast on oneself (the owner's 10 px correction): its corrections are the walk's
+	await get_tree().create_timer(3.0).timeout
+	var before := Net.snapped_px
+	await _play(wizard, _stroke_of(wizard, SpellData.spells["Updraft"], true, 0.0))
+	await get_tree().create_timer(4.0).timeout
+	var corrected := Net.snapped_px - before
+	_verdict(corrected < _self_cast_bar(), "a lift cast on oneself is corrected by %.2f px" % corrected)
+	# a cast made here ahead of the server that the server never makes (a refused one): it goes
+	var arena := (get_tree().get_first_node_in_group(&"match_host") as MatchHost).current as Arena
+	var casts_before := wizard.casts_made
+	var strays: Array = []
+	arena.child_entered_tree.connect(func(n: Node) -> void:
+		if n.has_method(&"danger_at"):
+			strays.append(n))
+	arena.casts.predict("Updraft", "positional", wizard.global_position + Vector2(300.0, 0.0), 0.0,
+		{}, wizard, 7)
+	var made_here := strays.size()
+	for tick in CastSpawn.PREDICTION_TICKS + 30:
+		await get_tree().physics_frame
+	var left := strays.filter(func(n: Variant) -> bool: return is_instance_valid(n) and not (n as Node).is_queued_for_deletion())
+	_verdict(made_here >= 1 and left.is_empty() and wizard.casts_made == casts_before,
+		"a cast made here that the server never answers is taken away (%d made, %d left, casts %d to %d)" % [
+			made_here, left.size(), casts_before, wizard.casts_made])
+	_end("PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
+
+
+## What a person's own cast may be corrected by: the bar of the lag the check runs under.
+func _self_cast_bar() -> float:
+	return 130.0 if OS.get_environment("WIZARD_LAG_MS") != "" else 8.0
 
 
 func _verdict(ok: bool, what: String) -> void:

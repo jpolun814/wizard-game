@@ -89,15 +89,35 @@ func _records(from: int, to: int) -> Array:
 	return out
 
 
-func test_records_that_come_late_are_all_run_at_once() -> void:
+func test_records_that_come_late_run_one_a_tick_not_all_at_once() -> void:
 	var queue := NetInput.Queue.new()
 	for tick in 3:
 		assert_int(queue.take().size()).is_equal(0)
 	queue.add(_records(1, 4))
 	var ran := queue.take()
-	assert_int(ran.size()).is_equal(4)
+	assert_int(ran.size()).is_equal(1)  # (a person's time moves with the world's: one record a tick)
 	assert_int(ran[0].tick).is_equal(1)
-	assert_int(queue.applied).is_equal(4)
+	assert_int(queue.applied).is_equal(1)
+
+
+func test_nothing_runs_until_a_few_records_are_waiting_and_then_one_a_tick() -> void:
+	var queue := NetInput.Queue.new()
+	queue.add(_records(1, 1))
+	assert_int(queue.take().size()).is_equal(0)  # (kept back, so that a late packet has a record to run)
+	queue.add(_records(2, 2))
+	assert_int(queue.take().size()).is_equal(1)
+	for tick in 20:
+		queue.add(_records(3 + tick, 3 + tick))
+		assert_int(queue.take().size()).is_equal(1)
+
+
+func test_a_backlog_is_run_two_a_tick_until_it_is_the_held_few() -> void:
+	var queue := NetInput.Queue.new()
+	queue.add(_records(1, 4))
+	queue.take()
+	queue.add(_records(5, 8))
+	while queue.applied < 8:
+		assert_int(queue.take().size()).is_between(1, 2)
 
 
 func test_a_record_sent_again_is_run_once() -> void:

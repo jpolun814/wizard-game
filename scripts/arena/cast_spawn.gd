@@ -8,11 +8,22 @@ extends Node
 ## over it frees the node, which ends the copies on every machine (`_on_despawned`). A machine that
 ## is not the server has no way to spawn one, so a forged cast has nothing to arrive by. Only the
 ## machines that were in the scene when the cast was made are sent it (a `CastNode`'s visibility),
-## so a machine arriving later is not shown old spells starting over.
+## so a machine arriving later is not shown old spells starting over. Which of them is decided by
+## `Interest.audience`: a spell only its caster sees goes to the caster alone, a passing one to the
+## people it can reach.
+
+# the groups of nodes that are played forward when they arrive late (see _catch_up): what they do to
+# a walk each tick (touchers, pullers) and what happens to a person at a moment they decide (timed)
+const CATCHING_UP := ["touchers", "pullers", "timed"]
+
+const PREDICTION_TICKS := 150  # a cast made ahead that the server has not answered goes after this
+const PREDICTION_MATCH := 2  # ticks the server's cast may be from the tick it was made ahead on
 
 var arena: Arena
 var _spawner := MultiplayerSpawner.new()
 var _holder := Node.new()
+# the person's casts made here ahead of the server: {"spell", "tick", "luck", "made", "origin"}
+var _predicted: Array[Dictionary] = []
 
 
 func _init(owner_arena: Arena) -> void:
@@ -30,8 +41,85 @@ func _init(owner_arena: Arena) -> void:
 ## The server makes a cast, here and on the machines that are in this scene.
 func spawn_cast(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard: Wizard, luck: int) -> void:
-	_spawner.spawn([spell, targeting, origin, aim, info, String(wizard.name), luck,
-		Net.peers_here()])
+	var heard := Net.interest.audience(arena, SpellData.spells.get(spell), origin, wizard.peer,
+		Net.peers_here(), Net.interest.persons)
+	# (how far along each person's own records the server was when it cast: see _catch_up)
+	var then := {}
+	for peer: int in Net.peers_here():
+		# (a cast made before this tick's records are taken is a record behind the count; tried
+		# only when a record is waiting, and a flytrap under 5% loss was then 100 px, not 0)
+		var queue := NetInput.queue_in(Net.queues, peer)
+		var ahead := queue.taken_frame != Engine.get_physics_frames()
+		then[peer] = queue.applied + (1 if ahead else 0)
+	_spawner.spawn([spell, targeting, origin, aim, info, String(wizard.name), luck, heard, then])
+
+
+## The person's own cast, made here at once from their stroke, as the server will make it from the
+## same records (Unreal's gameplay abilities predict the same way: the client acts with a key the
+## server's answer carries back, and a refused one is undone; docs: FPredictionKey in the 4.27 API,
+## and the GASDocumentation prediction chapter). The key is the spell and the tick of the record
+## that
+## made it: the server's cast says the tick it made it on (`then`), and `_make` takes this over.
+func predict(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
+	wizard: Wizard, luck: int) -> void:
+	wizard.made.erase(spell)
+	arena.state.dice.cast(luck)
+	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
+	var made: Array = wizard.made.get(spell, [])
+	for node: Variant in made:
+		if is_instance_valid(node):
+			# (a replay of ticks before this one must not be given what was made after them)
+			(node as Node).set_meta(&"made_at", wizard.input_tick)
+	_predicted.append({"spell": spell, "tick": wizard.input_tick, "luck": luck, "made": made,
+		"origin": origin})
+
+
+## The server did not make the cast (it said so to this machine, or said nothing in time): what was
+## made ahead of it ends, and the count of casts goes back, so the next cast has the server's luck.
+func reject_predicted() -> void:
+	if _predicted.is_empty():
+		return
+	_end_predicted(_predicted.pop_back())
+
+
+## The server dropped a stroke: every cast made ahead of a record it had not read is undone.
+func reject_after(applied: int) -> void:
+	for entry: Dictionary in _predicted.duplicate():
+		if int(entry["tick"]) > applied:
+			_predicted.erase(entry)
+			_end_predicted(entry)
+
+
+func _end_predicted(entry: Dictionary) -> void:
+	for node: Variant in entry["made"]:
+		if not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
+			continue
+		if (node as Node).has_method(&"end"):
+			node.call(&"end")
+		else:
+			(node as Node).queue_free()
+	if arena.player != null:
+		arena.player.casts_made = maxi(arena.player.casts_made - 1, 0)
+
+
+func _physics_process(_delta: float) -> void:
+	while (not _predicted.is_empty()
+			and Net.input_ticks - int(_predicted[0]["tick"]) > PREDICTION_TICKS):
+		_end_predicted(_predicted.pop_front())
+
+
+## The one cast made ahead that is the server's cast too: the same spell, on the tick it names, with
+## the same luck. Nothing when there is none (the server's cast is then made here whole).
+func _take_predicted(data: Array) -> Dictionary:
+	if _predicted.is_empty() or arena.player == null:
+		return {}
+	var tick := int((data[8] as Dictionary).get(Net.my_id(), -1000))
+	for entry: Dictionary in _predicted:
+		if (entry["spell"] == data[0] and entry["luck"] == int(data[6])
+				and absi(int(entry["tick"]) - tick) <= PREDICTION_MATCH):
+			_predicted.erase(entry)
+			return entry
+	return {}
 
 
 ## Runs on every machine, the server included: the same recipe, once.
@@ -39,13 +127,42 @@ func _make(data: Array) -> Node:
 	var cast := CastNode.new()
 	cast.visible_to = data[7]
 	var wizard := arena.get_node_or_null(NodePath(String(data[5]))) as Wizard
+	var ahead := _take_predicted(data) if wizard == arena.player else {}
+	if not ahead.is_empty():
+		cast.made = ahead["made"]  # (made on this machine already, on the tick the server made it)
+		return cast
 	if wizard != null:
 		wizard.made.erase(String(data[0]))  # (a cast that fizzles makes nothing: not the last one's)
 	arena.state.dice.cast(int(data[6]))
 	if wizard != null:
 		arena.spawn_spell(String(data[0]), String(data[1]), data[2], float(data[3]), data[4], wizard)
 		cast.made = wizard.made.get(String(data[0]), [])
+		_catch_up(cast.made, data[8])
 	return cast
+
+
+## On a person's machine the world runs ahead of the server by the records of theirs not yet
+## answered (their wizard is that far ahead), and a cast that reaches them was made that long ago.
+## What it does to a walk every tick (a slow, a pull) is played that many ticks forward at once, so
+## it is at the same point as the server's when the person's prediction meets it (as in Unreal's
+## networking, which advances a replicated object by the latency, and in netfox's rollback).
+func _catch_up(made: Array, then: Dictionary) -> void:
+	if Net.is_host() or arena.player == null:
+		return
+	# (the server cast when it had applied this many of this person's records, and the person has
+	# played on from there: those are the ticks it is behind by. A cast is made in a wizard's own
+	# step, after the record of the tick was taken, so the node first acts in the next tick, and the
+	# count already holds the cast's tick. A node must not be made before the records are taken: the
+	# sweep's offsets 0 and 1 differ by a tick for one made before and one made after)
+	var late := maxi(Net.input_ticks - int(then.get(Net.my_id(), Net.input_ticks)), 0)
+	for node: Node in made:
+		if not is_instance_valid(node):
+			continue
+		if node.has_method(&"catch_up"):
+			node.call(&"catch_up", late)  # (one that must not act on bodies while it runs ahead)
+		elif CATCHING_UP.any(func(group: String) -> bool: return node.is_in_group(group)):
+			for tick in late:
+				node._physics_process(WizardPredict.DELTA)
 
 
 ## Another machine's cast is over: what it made here ends too.

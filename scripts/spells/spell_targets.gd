@@ -121,8 +121,20 @@ static func nearest_to(bodies: Array, point: Vector2, within := INF) -> Node2D:
 	return best
 
 
-## The wizards still standing: the player, and every other wizard that is not beaten.
+## The wizards still standing that this machine can make out: the player, and every other wizard
+## that is not beaten. A likeness the dedicated server has stopped telling this machine of is left
+## out (`Wizard.out_of_sight`): its copy stands where it was last seen, and nothing here may pick it
+## as a target or point at it. What counts who is left is `standing`.
 static func wizards(tree: SceneTree) -> Array:
+	var out := []
+	for wizard: Wizard in tree.get_nodes_in_group("wizards"):
+		if not wizard.dead and not wizard.out_of_sight:
+			out.append(wizard)
+	return out
+
+
+## Every wizard that has not fallen, seen or not: who is left in the match.
+static func standing(tree: SceneTree) -> Array:
 	var out := []
 	for wizard: Wizard in tree.get_nodes_in_group("wizards"):
 		if not wizard.dead:

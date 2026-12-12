@@ -95,7 +95,7 @@ func _simple_effect(c: SpellCast) -> void:
 		effect.wall_texture = _arena.earth_texture()
 	if effect is Projectile and c.caster is Wizard:
 		# it comes out of the gem of the staff (see Projectile._emerge)
-		effect.emerge_from = WizardShow.launch_tip(c.caster)
+		effect.emerge_from = c.gem()
 	c.add(effect)
 	effect.setup(c.spell, origin, c.aim)
 
@@ -106,7 +106,7 @@ func _simple_effect(c: SpellCast) -> void:
 ## instead.
 func _muzzle(c: SpellCast) -> Vector2:
 	var body := c.caster.center()
-	var gem := WizardShow.launch_tip(c.caster) + Vector2.from_angle(c.aim) * 8.0
+	var gem := c.gem() + Vector2.from_angle(c.aim) * 8.0
 	var edge := body + Vector2.from_angle(c.aim) * 26.0
 	var query := PhysicsRayQueryParameters2D.create(body, gem)
 	query.collision_mask = 1

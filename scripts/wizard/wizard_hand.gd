@@ -91,15 +91,15 @@ static func read_hand(w: Wizard) -> void:
 		w.cast_color = hand.drawing_color()
 
 
-## The caster that reads this wizard's strokes: its own, or the arena's for the person whose screen
-## it is. Nothing when it has not drawn yet.
+## The caster that reads this wizard's strokes: the arena's for the person whose screen it is, else
+## its own. Nothing when it has not drawn yet. The person's own hand comes first: a caster made on
+## their wizard (Fight or Flight makes one, to cast for them) never draws, so reading their strokes
+## into it left no trail on their screen for the rest of the world.
 static func hand_of(w: Wizard) -> Caster:
-	if w.caster != null:
-		return w.caster
 	var arena := w.get_parent() as Arena
-	if arena != null and arena.player == w:
+	if arena != null and arena.player == w and w.brain == null and arena.caster != null:
 		return arena.caster
-	return null
+	return w.caster
 
 
 ## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena
@@ -123,16 +123,7 @@ static func use_chant_box(w: Wizard) -> void:
 	w.chant_box.apply(w.pad.record)
 	w.shown_words = w.chant_box.text if w.chant_box.open else ""
 	if w.chant_box.open:
-		var held := w.pad.record
-		held.walk = 0.0
-		held.fly = 0.0
-		held.climb = false
-		held.jump = false
-		held.drop = false
-		held.punch = false
-		held.read = false
-		held.buttons = 0
-		held.cursor = PackedVector2Array()
+		w.pad.record.hands_down()
 
 
 ## The brain's turn: a spell it is drawing goes off when the stroke is done (every frame), and then

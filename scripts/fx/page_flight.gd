@@ -125,8 +125,9 @@ static func claim_row(parent: Node) -> int:
 	return row
 
 
-## Gives a row back, once its name has gone.
-static func release_row(parent: Node, row: int) -> void:
+## Gives a row back, once its name has gone. The scene may be gone by then, and a freed object
+## does not pass as a `Node` argument, so the parent is not typed: it is asked about first.
+static func release_row(parent: Variant, row: int) -> void:
 	if not is_instance_valid(parent):
 		return
 	var used: Array = parent.get_meta(ROWS_META, [])

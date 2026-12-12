@@ -14,6 +14,7 @@ signal debuff_applied(kind: String)
 signal died
 # a fallen person clicked to watch the next wizard (the record of the tick says so)
 signal watch_asked
+signal cast_broken(applied: int)  # the server dropped this person's stroke (see _show_interrupt)
 
 const SPEED := 300.0
 const JUMP_VELOCITY := -520.0
@@ -123,6 +124,11 @@ const FADE_ALPHA := 0.35  # how much of a veiled wizard shows
 const GLIDE := 0.45  # how much of the way to where it really is a likeness moves each physics frame
 const SNAP := 160.0  # farther than this, and it is put there at once (a step, a portal, a rift)
 
+## The debuffs that change how the body walks. Under the dedicated server the person's own wizard on
+## their machine is a guess at the server's one, and it takes these from the world as the server's
+## does (a thicket, a pond): else it walks free until the server's word arrives and is pulled back.
+const WALKING_DEBUFFS := ["slow", "sink", "tangle", "root"]
+
 
 # how long the black glass holds
 static var obsidian_seconds: float = Motion.number("Obsidian Armor", "state", "for")
@@ -186,6 +192,9 @@ var max_stamina := MAX_STAMINA
 var ledger: Ledger = Ledger.complete()
 # true while a replay runs the steps again: no sound or particles (see WizardStep)
 var replaying := false
+## While replaying: how many ticks before the present the tick being played is (a node of the world
+## that moves is asked where it was then).
+var replay_back := 0
 var movement_enabled := true  # the arena turns this off while a typing box or the spellbook is open
 var infinite_time: float: # Blessing of the Wellspring: stamina does not run out while this lasts
 	get: return status.left(&"infinite")
@@ -274,6 +283,9 @@ var blind_time: float: # the caster's gesture trail is hidden while above zero
 	get: return status.left(&"blind")
 	set(seconds): status.set_left(&"blind", seconds)
 var dead := false
+# a likeness the server has stopped telling this machine about (out of view, or hidden by a
+# rule: see Interest): it is not drawn here
+var out_of_sight := false
 var facing := 1.0
 # which way a wizard made of parts is drawn facing, when that is not the way it goes (a pull, a
 # shove: the animation has them come from the front); 0 is the way it faces
@@ -301,6 +313,18 @@ var peer := 0
 var human := true
 # where the driving machine has the wizard; a likeness glides there
 var net_position := Vector2.ZERO
+# the server's newest word on this person's own wizard ({"own", "ack"}), made in its next physics
+# tick (see WizardPredict.step); {} when there is none
+var correction := {}
+# the status bubbles the server says this person's wizard has (name -> seconds left); {} when it
+# says none (see StatusBubbles)
+var told_states := {}
+var predicted := {}
+# how fast and which way it is going there, for a likeness's animation. Sent in place of `velocity`
+# and `facing` themselves: on a person's own machine under the dedicated server those are predicted,
+# and a synchronizer writing them every frame undid the prediction (the jitter of 2026-12-11)
+var net_velocity := Vector2.ZERO
+var net_facing := 1.0
 var shown_anim := &"idle"  # the animation the driving machine plays
 # the chant being typed so far, shown over the head for others to read (as a stroke is for others to
 # read); empty when none
@@ -581,7 +605,8 @@ func soak(surface_y: float, lava: bool) -> void:
 
 
 func apply_debuff(kind: String, seconds: float) -> void:
-	if dead or is_likeness():
+	var guessing := is_likeness() and WizardNet.is_mine(self) and kind in WALKING_DEBUFFS
+	if dead or (is_likeness() and not guessing):
 		return
 	match kind:
 		"mute":
@@ -600,7 +625,8 @@ func apply_debuff(kind: String, seconds: float) -> void:
 			sink_time = maxf(sink_time, seconds)
 		"tangle":
 			tangle_time = maxf(tangle_time, seconds)
-	debuff_applied.emit(kind)
+	if not guessing:
+		debuff_applied.emit(kind)
 
 
 ## True while the wizard stands in a ring of Silence, or is dazed by thunder: they can cast nothing.
@@ -687,7 +713,7 @@ func swim() -> void:
 
 ## A Push on the caster: they are shoved along the line for a moment.
 func pull(force: Vector2, delta: float) -> void:
-	if is_likeness():
+	if is_likeness() and not WizardNet.is_mine(self):
 		return
 	WizardMotion.free_from_ground(self)
 	if WizardMotion.in_free_air(self):
@@ -702,8 +728,10 @@ func pull(force: Vector2, delta: float) -> void:
 		pose.pulled(force)
 
 
+## A shove from a thing in the world (a geyser's jet). The person's own copy takes it too, as it
+## takes a slow, so the throw is not met only when the server's word arrives.
 func push(impulse: Vector2) -> void:
-	if is_likeness():
+	if is_likeness() and not WizardNet.is_mine(self):
 		return
 	WizardMotion.free_from_ground(self)
 	launched = true
@@ -716,7 +744,7 @@ func push(impulse: Vector2) -> void:
 ## cannot move or jump
 ## until it lets go.
 func stick_in_ground(seconds: float) -> void:
-	if is_likeness():
+	if is_likeness() and not WizardNet.is_mine(self):
 		return
 	apply_debuff("root", seconds)
 	stuck_time = maxf(stuck_time, seconds)
@@ -736,10 +764,6 @@ func _process(delta: float) -> void:
 		# sunk in the ground, as on the machine that drives it
 		WizardShow.set_keep(self, 0.7 if marks & STUCK != 0 else 2.0)
 		sprite.position = Vector2(0, 57) if marks & STUCK != 0 else Vector2.ZERO
-	if stuck_time > 0.0:
-		stuck_time -= delta
-		if stuck_time <= 0.0:
-			WizardMotion.unstick(self)
 	WizardShow.animate(self, delta)
 	overlay.queue_redraw()
 
@@ -757,11 +781,16 @@ func _interrupt_cast() -> void:
 	if hand != null:
 		hand.clear_stroke()
 	_show_interrupt()
-	Net.send(self, &"_show_interrupt")
+	# (how many of this person's records the server had read: what it has not read it never cast)
+	Net.send(self, &"_show_interrupt", [NetInput.queue_in(Net.queues, peer).applied
+		if Net.netserver and peer > 1 else -1])
 
 
 @rpc("authority", "call_remote", "reliable")
-func _show_interrupt() -> void:
+func _show_interrupt(applied := -1) -> void:
+	if applied >= 0 and WizardNet.is_mine(self) and is_likeness():
+		# (the stroke drawn here, and any cast made ahead of it, is dropped too)
+		cast_broken.emit(applied)
 	Fx.burst(get_parent(), center() + Vector2(facing * 14.0, -16.0), cast_color, 14, 140.0, 0.4, true)
 	FloatText.spawn(get_parent(), center() + Vector2(0, -44), "Interrupted!", Color("#d9b8ff"), 0.9)
 	Sfx.cue("wizard", "misfire", center())

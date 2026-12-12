@@ -123,7 +123,6 @@ func _life_mountains() -> void:
 	slide.floors = floors
 	slide.seed_value = world.seed_value + 41
 	world.add_child(slide)
-	timed.append(slide)
 	# a second range behind the ground, to climb over and drop down from
 	var ridges := MountainRidges.new()
 	ridges.floors = floors

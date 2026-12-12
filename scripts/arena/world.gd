@@ -34,6 +34,12 @@ var spawn_tiles: Array[Vector2i] = []
 # the match goes on from a world that collapsed: its ledgers and wizards come with it
 var carried := false
 var stage_time := 0.0     # seconds in this world
+## Physics ticks this world has run: the clock of what moves in it by a tick (the wind, the swinging
+## stairs, the snow). A person's machine takes it from the server's word of their body and counts
+## it on with each tick it plays over, so what moves is where the server has it for every tick.
+var ticks := 0
+
+
 var leaving := false      # the portal has given way
 var seat_work := WorldSeats.new(self)
 # every wizard of the match by seat (see my_seat), the player's own among them; null where one was
@@ -92,6 +98,7 @@ func _build_map() -> Variant:
 	gates = built["gates"]
 	_built = built
 	add_to_group(&"world")
+	process_physics_priority = -2  # (its clock goes on before anything that moves by it)
 	castle_x = built["castle"]
 	gen.world_size = built["size"]
 	scenery.sea_plan = built["surface"]["sea"]
@@ -428,6 +435,36 @@ func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
 	return start
 
 
+## The world's ticks, in seconds, for what moves by them (zero when there is no world).
+static func seconds_of(tree: SceneTree) -> float:
+	var world := tree.get_first_node_in_group(&"world") as World
+	return float(world.ticks) * WizardPredict.DELTA if world != null else 0.0
+
+
+## The world's ticks, for the server to tell a person's machine.
+static func ticks_of(tree: SceneTree) -> int:
+	var world := tree.get_first_node_in_group(&"world") as World
+	return world.ticks if world != null else 0
+
+
+## Sets the world's ticks: a person's machine takes the server's.
+static func set_ticks(tree: SceneTree, told: int) -> void:
+	var world := tree.get_first_node_in_group(&"world") as World
+	if world != null and told > 0:
+		world.ticks = told
+
+
+## Counts a tick on, as a replay of a person's records does for each one it plays.
+static func count_tick(tree: SceneTree) -> void:
+	var world := tree.get_first_node_in_group(&"world") as World
+	if world != null:
+		world.ticks += 1
+
+
+func _physics_process(_delta: float) -> void:
+	ticks += 1
+
+
 ## If the wizard ever ends up inside rock, or falls out of the world, they are put back on the last
 ## firm ground.
 func _process(delta: float) -> void:
@@ -460,7 +497,10 @@ func _process(delta: float) -> void:
 		return
 	if stages.pulling:
 		return  # drawn up into the portal: the ground has no say
-	if _body_in_rock(player.global_position) or player.global_position.y > gen.world_size.y * TILE:
+	# (a person's wizard under the dedicated server is put back by the server's own rescue, which
+	# every tick of theirs runs: this machine's, a few times a second, moved the body by itself)
+	if not player.is_likeness() and (_body_in_rock(player.global_position)
+			or player.global_position.y > gen.world_size.y * TILE):
 		_buried += delta
 		if _buried > 0.2:
 			player.global_position = safe_spot

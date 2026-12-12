@@ -59,6 +59,7 @@ var _tip_cut := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("swing_stairs")
+	add_to_group("movers")
 	collision_layer = 16
 	collision_mask = 0
 	sync_to_physics = false
@@ -84,9 +85,16 @@ func _physics_process(delta: float) -> void:
 	PerfTimer.end(&"scenery")
 
 
+## Where it is at a time of the world's clock, for a replay of a person's records to put it as it
+## was for each tick it plays over (the group "movers": what carries or stops a body).
+func place_at(now: float) -> void:
+	seconds = now
+	_place(_end_at(seconds))
+
+
 ## The body of _physics_process (the wrapper above times it for the performance recorder).
 func _physics_body(delta: float) -> void:
-	seconds += delta
+	seconds = World.seconds_of(get_tree())
 	_place(_end_at(seconds))
 	_sound(delta)
 

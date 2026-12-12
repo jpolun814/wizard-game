@@ -15,6 +15,10 @@ static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
 	wizard.look = Net.look_of(peer_id)
 	wizard.palette = Net.palette_of(peer_id)
 	wizard.position = feet
+	# (in the open sky nobody stands: the server's copy of a person must fly as theirs does, or it
+	# falls to the rock under the world, and their machine, told so, falls with it)
+	wizard.flying = arena.flies()
+	wizard.fly_box = arena.fly_box()
 	arena.add_child(wizard)
 	WizardNet.share(wizard)
 	return wizard

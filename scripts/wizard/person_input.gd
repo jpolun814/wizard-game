@@ -118,5 +118,10 @@ func record(tick: int) -> InputRecord:
 			and arena.caster.pointer_blocked()):
 		rec.buttons = 0  # a press that begins over a module of the screen is the screen's, not a stroke's
 		rec.cursor = PackedVector2Array()
+	if arena != null and arena.hud != null and (arena.hud.is_paused() or not _wizard.movement_enabled):
+		# the pause menu is up and the game goes on (a network game does not stop), or the wizard waits at
+		# the waiting room's book: the arena has taken this person's movement away (`Arena`'s `busy`, the
+		# lab's `_on_book_touched`), so the keys held for it are not a walk
+		rec.hands_down()
 	return rec
 

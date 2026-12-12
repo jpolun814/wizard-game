@@ -34,6 +34,10 @@ var enabled := true  # whether a stroke is read at all (not while a typing box o
 # false where the server casts this person's strokes: the stroke is still drawn here, but
 # nothing is cast twice
 var casts := true
+# true where the server casts this person's strokes and this machine casts them ahead of it (see
+# CastSpawn.predict): a stroke that reads as a spell is cast here at once; one that means nothing is
+# left to the server to say so
+var predicts := false
 var reader := StrokeReader.new()  # what a stroke was, once it is drawn
 # how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
 # Hemorrhage)
@@ -204,7 +208,7 @@ func _end() -> void:
 	var reading := reader.read(relative, _origin, options)
 	reader.settle(reading, relative, options, _stroke, anchor, ground_check)
 	stroke_read.emit(mask, _stroke, reading.gesture, reading.score)
-	if casts:
+	if casts or predicts:
 		_resolve(relative, options, reading)
 
 
@@ -251,7 +255,8 @@ func _resolve(relative: PackedVector2Array, options: Dictionary, reading: Stroke
 	# A cast that works shows its name where it was drawn (the arena does that), so only failures are
 	# reported here.
 	if reading.score < tolerance or entry == null:
-		misfired.emit()
+		if casts:
+			misfired.emit()
 		return
 	var run := relative[relative.size() - 1] - relative[0]
 	var aim := 0.0

@@ -25,6 +25,12 @@ const FREEZE_WET := 1.5         # how much longer ice holds a wet body
 const CHILL_WET := 2.0          # how much faster a snowstorm freezes a wet body
 
 
+## A person's own wizard on their machine, which the server drives: what it keeps going by itself
+## is only what the server will do too.
+static func _mine(body: Node) -> bool:
+	return body is Wizard and body.is_likeness() and WizardNet.is_mine(body) and not body.dead
+
+
 static func alive(body: Node) -> bool:
 	return (is_instance_valid(body) and not (body.has_method("is_dead") and body.is_dead())
 			and not ("dead" in body and body.dead) and not (body.has_method("is_likeness")
@@ -34,7 +40,11 @@ static func alive(body: Node) -> bool:
 ## Water on the body. It puts out any flame on it.
 static func soak(body: Node, seconds := WET_SECONDS) -> void:
 	if not SpellTargets.decides():
-		return  # (a puppet's spell: the server does this to the body)
+		# (a puppet's spell: the server does this to the body; a person's own machine only keeps
+		# the wet going as the server will, or its count would run down between the server's words)
+		if _mine(body):
+			body.wet_time = maxf(body.wet_time, seconds)
+		return
 	if not alive(body):
 		return
 	if body.burning_time > 0.0:
@@ -46,7 +56,12 @@ static func soak(body: Node, seconds := WET_SECONDS) -> void:
 ## burns longer, and burns away.
 static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void:
 	if not SpellTargets.decides():
-		return  # (a puppet's spell: the server does this to the body)
+		# (the server does this to the body; a person's own machine keeps the burn going as the
+		# server does while they stand in the fire, or its count would run down between its words)
+		if _mine(body) and body.wet_time <= 0.0:
+			body.burning_time = maxf(body.burning_time,
+				seconds * (OILED_BURN if body.oiled_time > 0.0 else 1.0))
+		return
 	if (not alive(body) or body.wet_time > 0.0
 			or (body is Mob and immune_to(body, Damage.HEAT))):
 		return
@@ -61,7 +76,7 @@ static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void
 
 ## Oil on the body.
 static func oil(body: Node, seconds := OIL_SECONDS) -> void:
-	if alive(body):
+	if alive(body) or (not SpellTargets.decides() and _mine(body)):
 		body.oiled_time = maxf(body.oiled_time, seconds)
 
 

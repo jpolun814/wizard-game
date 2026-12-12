@@ -116,7 +116,8 @@ func begin(seed_value: int) -> void:
 	stage = 0
 	seed_base = seed_value
 	pending = false
-	forced_biome = first_biome
+	# (a check can name the first world's biome in the environment, as WIZARD_HURRY names a pace)
+	forced_biome = first_biome if first_biome != "" else OS.get_environment("WIZARD_BIOME")
 	first_biome = ""
 	ledgers = []
 	vitals = []

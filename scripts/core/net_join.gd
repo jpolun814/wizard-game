@@ -7,7 +7,10 @@ extends RefCounted
 
 ## Bump when a message changes shape. A game with another number is refused at the door, with a
 ## clear "update the game", instead of failing part way through a match.
-const PROTOCOL := 1
+## 2 (2026-12-11): a wizard's replicated properties (stamina left out) and the snapshot's lists
+## changed with Stage 4; the release built from the commit before it joined a server that has them
+## and froze, so it must be refused at the door.
+const PROTOCOL := 2
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

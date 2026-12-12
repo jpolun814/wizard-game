@@ -113,6 +113,7 @@ var _air_dirty := true
 
 
 func _ready() -> void:
+	add_to_group("touchers")
 	add_to_group("slippery")  # (only where it is frozen: see `covers`)
 	if not lava:
 		add_to_group("waters")
@@ -154,6 +155,19 @@ func _ready() -> void:
 	_seen = false  # the notifier tells when it is on screen
 
 
+## What being in this water does to a wizard's walk (the group "touchers"): a person's machine asks
+## again for every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if molten() or _on_ice(body) or not holds(body):
+		return
+	if deep and AirPocket.holds(get_tree(), SpellTargets.center_of(body)):
+		return
+	body.soak(surface_at(body.global_position.x), false)  # (the lungs: a replay would drown them)
+	if deep and body.global_position.y - surface_at(body.global_position.x) > SWIM_DEPTH:
+		body.swim()
+	body.apply_debuff("slow", 0.3)
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_tick -= delta
@@ -184,7 +198,7 @@ func _physics_process(delta: float) -> void:
 		elif body.is_in_group("mobs"):
 			body.apply_slow(0.3)
 		else:
-			body.apply_debuff("slow", 0.3)
+			touch(body)
 	_age_ice(delta)
 	_cool(delta)
 
@@ -863,3 +877,6 @@ func peril_box() -> Rect2:
 
 func undone_by() -> Array:
 	return []
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

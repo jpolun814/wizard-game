@@ -24,6 +24,7 @@ func _ready() -> void:
 		if other != self and other.caster == caster:
 			other.queue_free()  # one each: a new one replaces the old
 	add_to_group("headwinds")
+	add_to_group("touchers")
 	add_to_group("lasting")
 	z_index = 4
 	global_position = SpellTargets.center_of(caster) if is_instance_valid(caster) else global_position
@@ -57,6 +58,13 @@ func _layer() -> void:
 	swell.tween_callback(player.queue_free)
 
 
+## What the wind does to a wizard's walk (the group "touchers"): a person's machine asks again, for
+## every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if body != caster and SpellTargets.center_of(body).distance_to(global_position) <= RADIUS:
+		body.slow_time = maxf(body.slow_time, SLOW_FOR)
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if _age >= SECONDS or (is_instance_valid(caster) and caster.dead):
@@ -68,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		if body == caster or SpellTargets.center_of(body).distance_to(global_position) > RADIUS:
 			continue
 		if body is Wizard:
-			body.slow_time = maxf(body.slow_time, SLOW_FOR)
+			touch(body)
 		elif body.has_method("apply_slow"):
 			body.apply_slow(SLOW_FOR)
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
@@ -124,3 +132,13 @@ func _blow() -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What a replay needs of this node as it was on a tick (see Rewind): where it is, since it
+## follows its caster.
+func rewind_state() -> Dictionary:
+	return {"pos": global_position}
+
+
+func rewind_to(state: Dictionary) -> void:
+	global_position = state["pos"]

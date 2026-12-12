@@ -170,6 +170,11 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 	w.rage_time = maxf(w.rage_time - delta, 0.0)
 	w.fear_time = maxf(w.fear_time - delta, 0.0)
 	w.swim_time = maxf(w.swim_time - delta, 0.0)
+	if w.stuck_time > 0.0:
+		# (counted in the tick, as the rest: a replay and a server count the same ticks)
+		w.stuck_time -= delta
+		if w.stuck_time <= 0.0:
+			WizardMotion.unstick(w)
 	if w.is_on_floor():
 		w.air_jump_ready = true
 	if w.infinite_time > 0.0:

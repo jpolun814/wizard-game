@@ -18,10 +18,14 @@ var _age := 0.0
 var _beat := 0.0
 var _side := 1.0
 var _walls_fallen := false
+# the knock it gave a person's own wizard, by the tick of theirs it came on (see touch)
+var _knocked := {}
 
 
 func _ready() -> void:
 	add_to_group("earthquakes")
+	add_to_group("timed")
+	add_to_group("touchers")
 	GameCamera.shake_scene(get_tree(), 0.6)
 	Sfx.cue("Earthquake", "rumble", null, 0.0)
 
@@ -29,6 +33,14 @@ func _ready() -> void:
 ## True while an earthquake is shaking the ground.
 static func is_shaking(tree: SceneTree) -> bool:
 	return tree.get_first_node_in_group("earthquakes") != null
+
+
+## A beat's knock on a person's own wizard in a replay (the group "touchers"): this node does not
+## run there, so the knock it gave on a tick of theirs is given again on that tick.
+func touch(body: Wizard) -> void:
+	var tick := body.input_tick - body.replay_back
+	if body.replaying and _knocked.has(tick):
+		body.push(Vector2(_knocked[tick], 0.0))
 
 
 func _physics_process(delta: float) -> void:
@@ -54,5 +66,11 @@ func _physics_process(delta: float) -> void:
 		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 			if not wizard.dead and wizard.is_on_floor():
 				wizard.push(Vector2(_side * KNOCK, 0.0))
+				if WizardNet.is_mine(wizard):
+					_knocked[wizard.input_tick] = _side * KNOCK
+					_knocked.erase(wizard.input_tick - WizardPredict.KEPT)
 	if _age >= SECONDS:
 		queue_free()
+
+
+## Rewind: its own record (`_knocked`) says on which ticks it knocked.

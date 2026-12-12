@@ -11,7 +11,13 @@ const CALM_ROWS := 8.0     # rows above the plains where the wind is still nothi
 const FULL_ROWS := 36.0    # and where it blows its hardest
 const GUST := 0.27         # how quickly it changes its mind
 
-var seconds := 0.0  # how long it has blown
+var seconds := 0.0  # how long it has blown: the world's ticks, in seconds
+
+
+func _ready() -> void:
+	add_to_group("gales")
+	# before the wizards' step, so the wind is the one of the tick that is played, as a replay has it
+	process_physics_priority = -1
 
 
 ## How hard the wind blows at a height, from 0 to 1.
@@ -32,8 +38,16 @@ func _physics_process(delta: float) -> void:
 
 
 ## The body of _physics_process (the wrapper above times it for the performance recorder).
-func _physics_body(delta: float) -> void:
-	seconds += delta
+func _physics_body(_delta: float) -> void:
+	seconds = World.seconds_of(get_tree())
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if SpellTargets.affects(wizard) and not wizard.is_likeness():
+		var driven := not wizard.is_likeness() or WizardNet.is_mine(wizard)
+		if SpellTargets.affects(wizard) and driven:
 			wizard.wind = push_at(wizard.global_position.y, seconds)
+
+
+## The wind on a person's own wizard for a tick of a replay (this node does not run in one): by the
+## world's clock, which the replay has counted on for this tick.
+static func blow_on(wizard: Wizard) -> void:
+	if wizard.get_tree().get_first_node_in_group("gales") != null:
+		wizard.wind = push_at(wizard.global_position.y, World.seconds_of(wizard.get_tree()))

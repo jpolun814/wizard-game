@@ -171,6 +171,8 @@ func _close() -> void:
 
 
 static func _send(packed: String) -> void:
+	if not is_instance_valid(Net):
+		return  # (the game is closing, and the log stays on this machine)
 	Net.send_play_log(packed.get_file(), FileAccess.get_file_as_bytes(packed), packed)
 
 
@@ -276,7 +278,11 @@ func _process(delta: float) -> void:
 ## The person at this machine, if there is one: where the hand is and what it presses.
 func _person() -> Wizard:
 	var w := get_tree().get_first_node_in_group("player") as Wizard
-	return w if is_instance_valid(w) and w.brain == null and not w.is_likeness() else null
+	# (under the dedicated server the person's own wizard is driven from the server, so the engine
+	# calls it a likeness: it is still the person's)
+	var theirs := is_instance_valid(w) and w.brain == null and (
+		not w.is_likeness() or WizardNet.is_mine(w))
+	return w if theirs else null
 
 
 func _hands() -> void:
@@ -348,7 +354,9 @@ func _hook_new_wizards() -> void:
 	for w: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if not is_instance_valid(w) or _hooked.has(w.get_instance_id()):
 			continue
-		if w == person:  # (the person's own hooks are above; the wizard's caster is not theirs to use)
+		# (the person's own hooks are above; the wizard's caster is not theirs to use: one made on it
+		# is read before the arena's, and its trail is never drawn)
+		if w == person or WizardNet.is_mine(w):
 			_hooked[w.get_instance_id()] = true
 			w.died.connect(func() -> void: _write_fall(w))
 			continue

@@ -60,7 +60,13 @@ func _put_out() -> void:
 ## Every physics frame: the bites of a burn, water putting a flame out, and the show of each.
 func tick(delta: float) -> void:
 	var burning := wizard.is_burning()
-	if not wizard.is_likeness():
+	if WizardNet.is_mine(wizard) and wizard.is_likeness():
+		# the person's own wizard on a dedicated server: the server does the burning and the
+		# bites, but the water is a law of the world, and a body that stands in it is wet here too, as
+		# it is there (else its wet time runs down on this machine and is put back at every snapshot)
+		if Elements.soaked_at(wizard.get_tree(), wizard.center()):
+			soak(3.0)
+	elif not wizard.is_likeness():
 		if Elements.soaked_at(wizard.get_tree(), wizard.center()):
 			# any water that touches the body, from whatever spell or pond it comes: a burn is put out at
 			# once

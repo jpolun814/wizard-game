@@ -146,6 +146,7 @@ func _sinkhole(c: SpellCast) -> void:
 ## is how fast it falls.
 func _stonefall(c: SpellCast) -> void:
 	var boulder := Boulder.new()
+	boulder.name = Boulder.name_for(c.caster, c.caster.casts_made)
 	boulder.earth = _arena.earth_texture()
 	boulder.caster = c.caster
 	var hangs_at := c.origin

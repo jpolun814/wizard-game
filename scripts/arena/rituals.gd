@@ -60,10 +60,7 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	WizardStatus.break_sneak(speaker)
 	speaker.ledger.mark_cast("chant:" + id)
 	if data["kind"] == "toggle":
-		if mine:
-			toggle(data, acc)
-		# (what a toggle shows is on the person's own screen)
-		return mine and acc >= RitualInput.BACKFIRE_BELOW
+		return _toggled(speaker, data, acc)
 
 	if id == "rift" and (speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST):
 		var too_weak := "Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired."
@@ -89,6 +86,24 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 			if mine:
 				_dowse()
 	return true
+
+
+## A chant that shows a screen has been said. At the person's own machine it shows there; for a
+## person under the dedicated server the server keeps it said and their machine is told to show it.
+## True when it took.
+func _toggled(speaker: Wizard, data: Dictionary, acc: float) -> bool:
+	var took := acc >= RitualInput.BACKFIRE_BELOW
+	if speaker == arena.player:
+		toggle(data, acc)
+		return took
+	if took and arena.casting.is_remote(speaker):
+		var module := String(data["module"])
+		speaker.ledger.settle(module)
+		if module == "scrying_eye":
+			arena.reveal.scryers[String(speaker.name)] = true  # (for this world only)
+		arena.casting.tell(speaker, "reveal", module)
+		return true
+	return false
 
 
 ## The chants that give their speaker something, for a while or (see Ledger.LASTING) for the rest of

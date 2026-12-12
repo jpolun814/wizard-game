@@ -11,7 +11,6 @@ signal page_taken(reader: Wizard, names: Array)
 const MOB_SCENE := preload("res://scenes/mob.tscn")
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 const TILE := ArenaGen.TILE
-const STROKE_STEP := 8.0  # the points of a stroke the other machines are sent are this far apart
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var gen := ArenaGen.new()  # the shape of this scene's ground (see ArenaGen)
@@ -32,6 +31,7 @@ var grayed := false
 var insight := InsightTip.new(self)  # the hover tooltip Insight shows over an enemy
 ## The minimap is hidden until its chant brings it into view. Health and stamina are always shown.
 var revealed := {"minimap": false, "insight": false, "scrying_eye": false}
+var reveal := RevealNet.new()  # what the server tells a person of rivals (see RevealNet)
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
 var casts := CastSpawn.new(self)  # how a cast reaches the machines the dedicated server plays for
@@ -40,6 +40,8 @@ var rituals := Rituals.new(self)  # the chants
 var casting := Casting.new(self)  # what happens when a stroke has been read
 # true when the ground is tiles all the way, as in a generated world; set by _build_map
 var tiled_ground := false
+# the part of the world a screen may show: the camera's limits (see Interest)
+var view_limits := Rect2()
 
 var _lights: Array = []  # (see lights_now)
 var _lights_frame := -1000
@@ -81,6 +83,7 @@ func lights_now(every: int) -> Array:
 
 func _ready() -> void:
 	add_child(casts)
+	add_child(reveal)
 	MatchHost.hold_state(self)
 	if Net.online():
 		# In a network game each wizard is named after the machine that drives it, so it is at the same
@@ -123,6 +126,9 @@ func _ready() -> void:
 		camera.limit_right = (gen.right_wall + 1) * TILE - TILE / 2
 		# the ground ends here; never look below it
 		camera.limit_bottom = (ArenaGen.GROUND_ROW + ArenaGen.DEPTH) * TILE
+	# what a screen here may show, kept for the server's own sums (it has no camera: see Interest)
+	view_limits = Rect2(Vector2(camera.limit_left, camera.limit_top),
+		Vector2(camera.limit_right - camera.limit_left, camera.limit_bottom - camera.limit_top))
 
 	add_child(Elements.new())  # the laws of fire and water (see Elements)
 	hud = preload("res://scenes/hud.tscn").instantiate()
@@ -134,8 +140,10 @@ func _ready() -> void:
 	caster = Caster.new()
 	# under --netserver the server casts this machine's person's strokes; here they are only drawn
 	caster.casts = SpellTargets.decides()
+	caster.predicts = not caster.casts
 	add_child(caster)
 	caster.cast_resolved.connect(casting.by_person)
+	player.cast_broken.connect(casting.broken)
 	caster.misfired.connect(casting.misfire)
 	caster.ground_check = _is_ground_at
 
@@ -373,27 +381,21 @@ func _process(_delta: float) -> void:
 	caster.hide_trail = WizardStatus.is_blind(player)
 	if Net.online():
 		# the others see the stroke being drawn, as you see theirs
-		player.shown_stroke = _thinned(caster.stroke())
+		player.shown_stroke = WizardNet.thinned(caster.stroke())
 	for module: String in revealed:
 		# a later world of the match keeps what was said in an earlier one
 		revealed[module] = revealed[module] or player.ledger.is_settled(module)
 	if player.ledger.is_settled("darkvision") and not player.dead and not rituals.has_sight(player):
 		rituals.give_sight(player)  # the chant was said in an earlier world: it holds
+	if Net.netserver:
+		# (and for each person the server plays: their light is the server's to keep)
+		for person: Wizard in get_tree().get_nodes_in_group("wizards"):
+			if (casting.is_remote(person) and person.ledger.is_settled("darkvision")
+					and not person.dead and not rituals.has_sight(person)):
+				rituals.give_sight(person)
 	_minimap.visible = revealed["minimap"]
 	_eye.visible = revealed["scrying_eye"]
 	insight.update()
-
-
-## A stroke with its points at least STROKE_STEP apart, which is all a likeness needs to draw it: a
-## fraction of what is sent.
-func _thinned(points: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for point in points:
-		if out.is_empty() or point.distance_to(out[out.size() - 1]) >= STROKE_STEP:
-			out.append(point)
-	if not points.is_empty() and out[out.size() - 1] != points[points.size() - 1]:
-		out.append(points[points.size() - 1])  # the end is where the pointer is now
-	return out
 
 
 ## The minimap and the Insight tooltip, which their chants reveal.
@@ -480,7 +482,8 @@ func spawn_spell(spell: String, targeting: String, origin: Vector2, aim: float, 
 ## Eye. Every machine shows it.
 func eye_on(wizard: Wizard, on: bool) -> void:
 	show_eye(String(wizard.name), on)
-	Net.send(self, &"show_eye", [String(wizard.name), on])
+	if not Net.server_drives:  # (under the dedicated server it is the server that knows who watches)
+		Net.send(self, &"show_eye", [String(wizard.name), on])
 
 
 @rpc("any_peer", "call_remote", "reliable")

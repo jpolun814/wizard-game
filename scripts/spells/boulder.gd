@@ -32,6 +32,35 @@ var _clock := 0.0
 var _last_bump := {}  # when each body was last bumped, so one push does not hurt it every frame
 
 
+## The name a boulder has on every machine (the caster's name and the number of their cast), so the
+## server can tell a person's machine where its boulder is.
+static func name_for(by: Wizard, cast_number: int) -> StringName:
+	return StringName("Boulder_%s_%d" % [by.name, cast_number])
+
+
+## What the server tells a person's machine of each boulder near it: its name, then where it is, how
+## it is turned and how it moves.
+static func states_near(tree: SceneTree, point: Vector2, reach: float) -> Dictionary:
+	var out := {}
+	for rock: Node in tree.get_nodes_in_group("rocks"):
+		if rock is Boulder and rock.global_position.distance_to(point) <= reach:
+			out[String(rock.name)] = [rock.global_position, rock.rotation, rock.linear_velocity]
+	return out
+
+
+## A person's machine puts its copy of a boulder where the server has it: a loose boulder is a thing
+## the person walks into, and two machines' physics never roll one the same way. The copy is held
+## still by the engine between one word and the next, and moved by each. `ahead` is how many seconds
+## this person's wizard is in front of the server's.
+func follow(where: Vector2, turned: float, moving: Vector2, ahead: float) -> void:
+	if not freeze:
+		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		freeze = true
+	global_position = where + moving * ahead  # (where it will be when the person's record gets there)
+	rotation = turned
+	linear_velocity = moving
+
+
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:

@@ -39,6 +39,8 @@ func hit_source() -> Object:
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("pullers")
+	add_to_group("timed")
 	z_index = 3
 	_sun = Sprite2D.new()
 	_sun.texture = SUN
@@ -87,22 +89,32 @@ func _draw() -> void:
 		Fx.draw_glow(self, Vector2.ZERO, BURN_RADIUS * 0.6, Color(1.0, 0.85, 0.5, 0.45 * _glow))
 
 
+## What it pulls a body with, or nothing (the group "pullers": a person's machine asks it again for
+## every tick it plays over, since this node does not run in a replay). More than a body sheds each
+## second, so the closer, the faster it is carried in.
+func pull_on(body: Node2D) -> Vector2:
+	if _age < RISE or _age >= RISE + HANG:
+		return Vector2.ZERO  # (it pulls only while it hangs full)
+	var to_sun: Vector2 = global_position - SpellTargets.center_of(body)
+	var gap: float = to_sun.length()
+	if gap > REACH or gap < 8.0:
+		return Vector2.ZERO
+	var strength := HOLD + PULL * (1.0 - gap / REACH)
+	if body is Wizard:
+		if absf(to_sun.x) > 6.0:
+			# across, not up: a wizard held in the air would hang there
+			return Vector2(signf(to_sun.x) * strength, 0.0)
+		return Vector2.ZERO
+	return to_sun.normalized() * strength
+
+
 ## Everything near is drawn toward the sun, less the farther off it is. A wall or the ground still
 ## stops what is pulled.
 func _pull(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):
-		var to_sun: Vector2 = global_position - SpellTargets.center_of(body)
-		var gap: float = to_sun.length()
-		if gap > REACH or gap < 8.0:
-			continue
-		# more than a body sheds each second, so the closer, the faster it is carried in
-		var strength := HOLD + PULL * (1.0 - gap / REACH)
-		if body is Wizard:
-			if absf(to_sun.x) > 6.0:
-				# across, not up: a wizard held in the air would hang there
-				body.pull(Vector2(signf(to_sun.x) * strength, 0.0), delta)
-		else:
-			body.pull(to_sun.normalized() * strength, delta)
+		var force := pull_on(body)
+		if force != Vector2.ZERO:
+			body.pull(force, delta)
 	for shot in get_tree().get_nodes_in_group("shots"):
 		var to_sun: Vector2 = global_position - shot.global_position
 		var gap: float = to_sun.length()
@@ -154,3 +166,13 @@ func _explode() -> void:
 
 func danger_at(point: Vector2) -> bool:
 	return point.distance_to(global_position) < DANGER_RADIUS
+
+
+## What a replay needs of this node as it was on a tick (see Rewind): how old it is and where.
+func rewind_state() -> Dictionary:
+	return {"age": _age, "pos": global_position}
+
+
+func rewind_to(state: Dictionary) -> void:
+	_age = state["age"]
+	global_position = state["pos"]

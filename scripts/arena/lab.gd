@@ -254,13 +254,15 @@ func _add_targets() -> void:
 
 
 ## Under the dedicated server the server's dummies are the real ones: a person's machine shows them,
-## with the health the server says (a person-hosted game keeps its own copies).
+## with the health the server says (a person-hosted game keeps its own copies). The turret is a
+## dummy too, but it shoots, so each machine keeps its own turret to show its shots (they harm no
+## one there); only its health follows the server's, or it would take no harm on a screen that
+## hits it.
 func _share_target(mob: Mob, col: int) -> void:
 	mob.name = "Target%d" % col
-	if mob.kind == "turret":
-		return  # (it shoots: each machine's own turret shows its shots, which harm no one there)
-	mob.puppet = not Net.is_host()
-	mob.net_position = mob.global_position  # (they stand where they are put)
+	if mob.kind != "turret":
+		mob.puppet = not Net.is_host()
+		mob.net_position = mob.global_position  # (they stand where they are put)
 	var shown := MultiplayerSynchronizer.new()
 	shown.name = &"Shown"
 	var config := SceneReplicationConfig.new()
@@ -568,7 +570,10 @@ func _meet_people() -> void:
 		if peer != 0 and peer != Net.my_id() and get_node_or_null(WizardNet.name_for(peer)) == null:
 			ArenaSpawns.add_person(self, peer, _start_for(peer))
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if wizard.human and wizard.is_likeness() and not Net.roster.has(wizard.peer):
+		# (under the dedicated server the server drives every person's wizard, so a person who has gone
+		# leaves theirs here too: left standing it would go on being sent to those who stay)
+		if (wizard.human and wizard != player and (wizard.is_likeness() or Net.netserver)
+				and not Net.roster.has(wizard.peer)):
 			wizard.queue_free()
 			_touched.erase(wizard.peer)
 	if Net.is_host():

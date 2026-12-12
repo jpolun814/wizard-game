@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	_since_count += delta
 	if _since_count >= 0.5 and not stable:
 		_since_count = 0.0
-		var standing := SpellTargets.wizards(get_tree()).size()
+		var standing := SpellTargets.standing(get_tree()).size()
 		if standing > 1:
 			_had_rivals = true
 		elif _had_rivals:

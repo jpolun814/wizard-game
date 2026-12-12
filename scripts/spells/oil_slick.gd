@@ -36,6 +36,7 @@ func _ready() -> void:
 	_lay_on_ground()
 	add_to_group("lasting")
 	add_to_group("oil_slicks")
+	add_to_group("touchers")
 	z_index = 1
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	Sfx.cue("Oil Slick", "mud", global_position, -6.0)
@@ -66,7 +67,8 @@ func _lay_on_ground() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
-	if SpellTargets.fire_touching(get_tree(),
+	# (a person's copy of the server's slick is not lit by this machine's fire: the server lights it)
+	if SpellTargets.decides() and SpellTargets.fire_touching(get_tree(),
 		Rect2(global_position + Vector2(_left, -DEPTH * 2.0 + _surface_at(0.0)),
 		Vector2(_right - _left, DEPTH * 3.0))):
 		_go_up()
@@ -78,6 +80,13 @@ func _physics_process(delta: float) -> void:
 		Substances.oil(body)
 	if _age >= LIFE:
 		queue_free()
+
+
+## The oil on a person's own wizard in a replay (the group "touchers"): the slick keeps them oiled
+## for every tick they stand in it, and this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if _caught(body):
+		Substances.oil(body)
 
 
 ## True for anyone standing in the slick.
@@ -167,3 +176,6 @@ func _draw() -> void:
 		# the sheen
 		draw_line(top[i] + Vector2(0, 1.0), top[i + 1] + Vector2(0, 1.0),
 			Color(0.55, 0.5, 0.75, 0.55 * fade), 1.0)
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

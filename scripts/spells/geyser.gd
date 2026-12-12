@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_to_group("lasting")
 	add_to_group("danger")
 	add_to_group("waters")
+	add_to_group("timed")
 	z_index = 3
 	material = ShaderMaterial.new()  # shaded in dithered bands, like the pools
 	(material as ShaderMaterial).shader = preload("res://scripts/terrain/pixel_liquid.gdshader")

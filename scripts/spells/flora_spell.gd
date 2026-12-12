@@ -23,7 +23,8 @@ func _burn(delta: float, box: Rect2) -> void:
 	if _gone:
 		return
 	if _burning <= 0.0:
-		if SpellTargets.fire_touching(get_tree(), box):
+		# (a person's copy of the server's plant is not lit by this machine's fire: the server does)
+		if SpellTargets.decides() and SpellTargets.fire_touching(get_tree(), box):
 			_ignite(box)
 		return
 	_burning += delta

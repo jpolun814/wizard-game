@@ -59,7 +59,7 @@ func _blow(body: Node2D, _delta: float) -> void:
 		return
 	var along := Vector2(_aim.x, 0.0)
 	if body.is_in_group("mobs"):
-		if body.KINDS[body.kind].effect != "smash":  # (a giant does not move)
+		if Mob.kinds[body.kind].effect != "smash":  # (a giant does not move)
 			body.knock_back(Motion.thrown(wind, along, "creatures"))
 	else:
 		body.push(Motion.thrown(wind, along))

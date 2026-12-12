@@ -124,9 +124,14 @@ func follow_watched() -> void:
 		spectating = false
 		world.end_run()  # the last of the world.rivals fell too: nobody is left to watch
 		return
+	world.player.velocity = Vector2.ZERO
+	if Net.server_drives and not Net.watching.is_empty():
+		# the server picks whom a fallen person watches, and sends only what that wizard's screen
+		# shows: the wizards here that are out of sight are stale, so the view goes where it says
+		world.player.global_position = Net.watching[1]
+		return
 	_watched = _watched % living.size()
 	world.player.global_position = living[_watched].global_position
-	world.player.velocity = Vector2.ZERO
 
 
 func count_wizards(delta: float) -> void:
@@ -134,7 +139,7 @@ func count_wizards(delta: float) -> void:
 	if _since_count < 0.5 or won:
 		return
 	_since_count = 0.0
-	var standing := SpellTargets.wizards(world.get_tree())
+	var standing := SpellTargets.standing(world.get_tree())
 	if standing.size() == 1 and standing[0] == world.player and not Net.dedicated:
 		won = true
 		world.hud.banner("Last wizard standing", "You win")

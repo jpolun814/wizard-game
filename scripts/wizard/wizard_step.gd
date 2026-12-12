@@ -19,6 +19,11 @@ extends RefCounted
 
 ## Runs one tick of movement with `record` as the wizard's request for it.
 static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
+	if w.replaying:
+		World.count_tick(w.get_tree())  # (the world's clock goes on first, as in a live tick)
+		MountainGale.blow_on(w)
+		for mover: Node in w.get_tree().get_nodes_in_group("movers"):
+			mover.place_at(World.seconds_of(w.get_tree()))
 	w.pad.take(record)
 	WizardBody.tick_timers(w, delta)
 	WizardMotion.fall(w, delta)
@@ -38,6 +43,24 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 	WizardMotion.shoved(w, delta, can_move)
 	WizardMotion.move_on(w, delta)
 	WizardMotion.turn_with_the_walk(w)
+	if w.replaying:
+		# the world's pulls (a black hole) do not run in a replay: they are asked again, each tick, after
+		# the step as the node's own turn comes after the wizard's
+		# (each node is asked as it was on the tick played over: see Rewind)
+		var played := w.input_tick - w.replay_back
+		for puller: Node in w.get_tree().get_nodes_in_group("pullers"):
+			if Rewind.at(puller, played):
+				var force: Vector2 = puller.pull_on(w)
+				if force != Vector2.ZERO:
+					w.pull(force, delta)
+			Rewind.back(puller)
+		for toucher: Node in w.get_tree().get_nodes_in_group("touchers"):
+			if Rewind.at(toucher, played):
+				toucher.touch(w)
+			Rewind.back(toucher)
+		# (the engine counts the conditions down in its own step, after the wizard's, and a replay
+		# takes none: counted here, at the end, the tick sees the same time left as it did live)
+		w.status.advance(delta)
 	w.pad.end_tick()
 
 
@@ -49,6 +72,8 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 ## NOT yet checked against its source.
 static func refresh_contact(w: Wizard) -> void:
 	var was := w.velocity
+	var at := w.global_position
 	w.velocity = Vector2.ZERO
 	w.move_and_slide()
 	w.velocity = was
+	w.global_position = at  # (the slide's own push and floor snap are not part of the replay)

@@ -46,6 +46,25 @@ var decoy := 0.0                    # -1 to 1: the way a shadow cast by this wiz
 
 
 ## The same record, copied.
+## Nothing of the body's or the hand's is asked of this tick: the keys that were held while a typing
+## box or the pause menu had the person's attention are not sent as a walk the server would take and
+## this machine would not.
+func hands_down() -> void:
+	walk = 0.0
+	fly = 0.0
+	climb = false
+	jump = false
+	jump_released = false
+	down = false
+	drop = false
+	dive = false
+	let_go = false
+	punch = false
+	read = false
+	buttons = 0
+	cursor = PackedVector2Array()
+
+
 func duplicate() -> InputRecord:
 	var copy := InputRecord.new()
 	copy.tick = tick

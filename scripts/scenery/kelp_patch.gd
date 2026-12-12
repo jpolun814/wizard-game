@@ -30,6 +30,7 @@ var _check := 0.0
 func _ready() -> void:
 	z_index = 2  # in front of the wizards, behind the pages
 	add_to_group("sight_blockers")
+	add_to_group("touchers")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var tall := float(VINE.get_height())
@@ -74,8 +75,15 @@ func _physics_body(delta: float) -> void:
 		return
 	_check = 0.2
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if not wizard.dead and _area.has_point(wizard.center()):
-			wizard.apply_debuff("slow", SLOW_FOR)
+		if not wizard.dead:
+			touch(wizard)
+
+
+## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
+## for every tick it plays over, since this node does not run in a replay.
+func touch(wizard: Wizard) -> void:
+	if _area.has_point(wizard.center()):
+		wizard.apply_debuff("slow", SLOW_FOR)
 
 
 ## The room the patch takes up, in the world.
@@ -91,3 +99,4 @@ func blocks(from: Vector2, to: Vector2) -> bool:
 	return _area.has_point(from) or _area.has_point(to)
 
 
+## Rewind: nothing it reads changes (its place and reach are fixed).

@@ -38,6 +38,8 @@ var caster: Wizard
 var _rolled := 0.0
 var _climbing := 0.0
 var _burnt := {}               # who it has burned lately -> seconds until it can again
+# the ticks of a person's own wizard that it struck: their machine plays them over (see touch)
+var _struck := {}
 var _out := false
 var _turn := 0.0               # the turn of the ball, for the glow of its heart
 var _sun: Sprite2D
@@ -57,6 +59,7 @@ func _ready() -> void:
 	add_to_group("shots")
 	add_to_group("danger")
 	add_to_group("ground_watchers")
+	add_to_group("touchers")
 	collision_layer = 0
 	collision_mask = 1 | 16
 	floor_snap_length = 14.0
@@ -104,6 +107,14 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+## Rolls on for ticks it has missed, without striking anyone on the way: it is played forward on a
+## person's machine to where the server's is (see CastSpawn), and the person is not where they were.
+func catch_up(ticks: int) -> void:
+	for tick in ticks:
+		_age += WizardPredict.DELTA
+		_move(WizardPredict.DELTA)
+
+
 ## Rolls on, climbs a wall that blocks it, falls when there is nothing under it.
 func _move(delta: float) -> void:
 	var before := global_position
@@ -129,6 +140,14 @@ func _move(delta: float) -> void:
 	_rolled += global_position.distance_to(before)
 
 
+## The knock on a person's own wizard in a replay (the group "touchers"): this node does not run
+## there, so a blow it struck on a tick of theirs is struck again on that tick, or the replay would
+## play the walk without it and the next word from the server would take the body back.
+func touch(body: Wizard) -> void:
+	if body.replaying and _struck.has(body.input_tick - body.replay_back):
+		body.push(Vector2(direction * KNOCK.x, KNOCK.y))
+
+
 ## Strikes every wizard and enemy it touches, hard, and throws them off ahead of it. Once in a while
 ## for each.
 func _burn() -> void:
@@ -146,6 +165,9 @@ func _burn() -> void:
 				body.knock_back(throw)
 			elif body is Wizard:
 				body.push(throw)
+				if WizardNet.is_mine(body):
+					_struck[body.input_tick] = true
+					_struck.erase(body.input_tick - WizardPredict.KEPT)
 
 
 func _under_rain() -> bool:
@@ -220,3 +242,6 @@ func reflect(way: Vector2) -> void:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## Rewind: its own record (`_struck`) says on which ticks it struck.

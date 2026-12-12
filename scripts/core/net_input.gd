@@ -141,10 +141,13 @@ class Queue:
 	extends RefCounted
 
 	const QUIET_TICKS := 180  # three seconds: then the wizard goes on with nothing held
+	const HELD := 2  # records kept waiting, so a late packet does not run two in one tick
 
 	var applied := 0  # the tick of the last record run
+	var taken_frame := -1  # the physics frame the records were last taken in (see take)
 	var _waiting: Array[InputRecord] = []
 	var _budget := 0
+	var _primed := false
 	var _quiet := 0
 
 	## A packet's records: those not seen yet join the queue (each is sent several times).
@@ -161,7 +164,15 @@ class Queue:
 	func take() -> Array[InputRecord]:
 		# the cap is the most steps the engine itself makes up in one frame after a hitch
 		_budget = mini(_budget + 1, Engine.max_physics_steps_per_frame)
+		taken_frame = Engine.get_physics_frames()
 		var out: Array[InputRecord] = []
+		if not _primed:
+			_primed = _waiting.size() >= HELD
+			if not _primed and _quiet <= QUIET_TICKS:
+				_quiet += 1
+				return out
+		# one record a tick while it can; two when the line has built up (a late packet's worth)
+		_budget = mini(_budget, 2 if _waiting.size() > HELD + 2 else 1)
 		while _budget > 0 and not _waiting.is_empty():
 			var rec: InputRecord = _waiting.pop_front()
 			applied = rec.tick

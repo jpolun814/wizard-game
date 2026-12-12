@@ -30,6 +30,7 @@ const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this
 # answering for several seconds, longer on a slow one; 30 s is ENet's own longest, and in line with
 # other games. A game that is quit says so at once: this is only for one that vanishes.
 const SILENT_MS := 30000
+const ROCK_REACH := 1500.0  # px: the boulders a person is told of are the ones this near them
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
 ## Where the machine that keeps the game stores the logs sent to it. It is not the folder a person's
@@ -74,10 +75,26 @@ var server_drives := false
 var input_ticks := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
+## How far every correction of this person's wizard has moved it, added up
+## (WizardPredict.reconcile):
+## a check reads the rise over a stretch of play. With nothing but this person's own records in the
+## world the prediction and the server agree, so the rise is small.
+var snapped_px := 0.0
+## How many of the server's words on this person's wizard were taken back and played again, and how
+## many left it alone because the machine already agreed (WizardPredict.agrees).
+var snaps_applied := 0
+var ticks_replayed := 0  # physics ticks played again over all the corrections (the cost of them)
+var snaps_skipped := 0
 ## The server's position for this person's wizard, from the newest snapshot. The wizard on screen is
 ## this plus the moves not yet confirmed, so a check of the server reads this, not the screen.
 var own_position := Vector2.ZERO
 var snaps := NetSnapshot.Buffer.new()
+## What the dedicated server tells each person of the wizards and spells around them (see Interest).
+var interest := Interest.new()
+## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
+## them the view of, where it is] (empty while they live).
+var watching: Array = []
+var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
 var _styles := {}  # peer id -> [look, palette]: the wizard each other person has chosen to play
@@ -88,6 +105,10 @@ var _upnp_thread: Thread
 var _logs_sent := {}
 var _gates := {}
 var _ticks := 0
+var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person has been sent
+var _held := NetSnapshot.Held.new()  # on a person's machine: the snapshots to take deltas from
+var _sent_bytes := 0
+var _sent_count := 0
 
 
 ## The port a game is opened and joined on: the usual one, unless the environment says otherwise
@@ -96,6 +117,16 @@ var _ticks := 0
 static func _port() -> int:
 	var named := OS.get_environment("WIZARD_PORT")
 	return named.to_int() if named != "" else PORT
+
+
+## A check can run a script of its own in the server (WIZARD_SERVER_PROBE, a path in the project):
+## it does to a person's wizard what the check is about, as the server's own code would.
+func _add_probe() -> void:
+	var path := OS.get_environment("WIZARD_SERVER_PROBE")
+	if path != "":
+		var probe := Node.new()
+		probe.set_script(load(path))
+		add_child(probe)
 
 
 func _ready() -> void:
@@ -111,10 +142,12 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--netserver"):
 		# the authoritative server (Stage 3): it drives every person's wizard from the records they send
 		netserver = true
+		interest.active = true
 		server_drives = true
 		dedicated = true
 		Library.dedicated = true
 		_start_dedicated.call_deferred()
+		_add_probe.call_deferred()
 	elif OS.get_cmdline_user_args().has("--server"):
 		dedicated = true
 		Library.dedicated = true
@@ -139,7 +172,8 @@ func _start_dedicated() -> void:
 	if OS.get_cmdline_user_args().has("--upnp"):
 		_upnp_thread = Thread.new()
 		_upnp_thread.start(_open_the_router)
-	roster_changed.connect(func() -> void: print("server: %d in the room" % roster.size()))
+	roster_changed.connect(func() -> void: print("server: %d in the room" % roster.filter(
+		func(peer: int) -> bool: return peer > 1).size()))  # (the server's own seat is not a person)
 	_the_host().go("res://scenes/lab.tscn")
 
 
@@ -173,6 +207,11 @@ func _open_the_router() -> void:
 
 
 func _exit_tree() -> void:
+	# Every pool task must be waited for before the game ends: the recorders' logs are packed on the
+	# pool when a world is left, and a task still on the list at shutdown made the window hang when
+	# it was closed (2026-12-11; a headless run does not show it). This autoload leaves the tree
+	# after the worlds, so every log is closed by now.
+	JsonLog.wait()
 	if _upnp_thread != null:
 		_upnp_thread.wait_to_finish()
 	if _upnp != null:
@@ -416,6 +455,9 @@ func send(node: Node, method: StringName, args: Array = []) -> void:
 	if not online():
 		return
 	for peer in peers_here():
+		# (a machine the server tells nothing of a wizard cannot be called on it: the engine refuses)
+		if node is Wizard and not interest.tells(peer, node):
+			continue
 		node.callv(&"rpc_id", [peer, method] + args)
 
 
@@ -557,19 +599,49 @@ func _physics_process(_delta: float) -> void:
 	_ticks += 1
 	if _ticks % NetSnapshot.SEND_EVERY != 0:
 		return
-	var bodies := {}
+	var persons := {}
 	for peer: int in connections:
-		var wizard := _wizard_of(peer)
-		if wizard != null:
-			bodies[peer] = [wizard.global_position, wizard.velocity]
-	for peer: int in connections:
-		var wizard := _wizard_of(peer)
-		if wizard == null:
-			continue
+		var person := _wizard_of(peer)
+		if person != null:
+			persons[peer] = person
+	var arena := _the_host().current as Arena if _the_host() != null else null
+	if arena == null:
+		return
+	for peer: int in persons:
+		var asker: Wizard = persons[peer]
+		var asked := interest.asked.bind(peer)
+		if not asker.watch_asked.is_connected(asked):
+			asker.watch_asked.connect(asked)
+	interest.refresh(arena, persons)
+	arena.reveal.tell(interest, persons)
+	var fallen := Interest.fallen_in(arena)
+	for peer: int in persons:
+		var wizard: Wizard = persons[peer]
+		# the persons this one is told of, and only them
+		var bodies := {}
+		for other: int in persons:
+			var body: Wizard = persons[other]
+			if interest.tells(peer, body):
+				bodies[other] = [body.global_position, body.velocity]
 		var done := NetInput.queue_in(queues, peer).applied
-		var packet := NetSnapshot.encode(_ticks, done, WizardState.snapshot(wizard),
-			bodies)
+		if not _lines.has(peer):
+			_lines[peer] = NetSnapshot.Line.new()
+		var packet := (_lines[peer] as NetSnapshot.Line).pack(NetSnapshot.plain(_ticks, done,
+			WizardState.snapshot(wizard), bodies,
+			PackedStringArray((interest.seen.get(peer, {}) as Dictionary).keys()), fallen,
+			interest.watch.get(peer, []),
+			Boulder.states_near(arena.get_tree(), wizard.global_position, ROCK_REACH),
+			wizard.bubbles.states()))
 		_receive_snapshot.rpc_id(peer, packet)
+		_sent_bytes += packet.size()
+		_sent_count += 1
+	# (what a snapshot costs: a line every 20 seconds in the server's log, for the bandwidth budget)
+	if _ticks % 1200 == 0 and _sent_count > 0:
+		print("server: %d snapshots in the last 20 seconds, %.0f bytes each, %.0f bytes a second a person"
+			% [_sent_count, float(_sent_bytes) / _sent_count, float(_sent_bytes) / 20.0
+			/ maxf(float(persons.size()), 1.0)])
+		_sent_bytes = 0
+		_sent_count = 0
 
 
 ## The person's wizard, by its peer id, in the match on show here (null when there is none yet).
@@ -584,16 +656,49 @@ func _wizard_of(peer: int) -> Wizard:
 ## wizard is corrected from it (WizardPredict.reconcile). Only the server may send one.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_snapshot(packet: PackedByteArray) -> void:
-	var snap: Variant = NetSnapshot.decode(packet)
+	var snap: Variant = NetSnapshot.decode(packet, _held.snaps)
 	if snap == null:
 		return
+	_held.keep(snap)
+	if not is_host():
+		_receive_snapshot_ack.rpc_id(1, snap["tick"])
 	snaps.add({"tick": snap["tick"], "bodies": snap["bodies"]})
 	acked = snap["ack"]
 	# the server's own word on this person's wizard; a check reads it (see own_position)
 	own_position = snap["own"]["position"]
+	watching = snap["watch"]
+	var shown := _the_host()
+	if shown != null and shown.current is Arena:
+		Interest.apply(shown.current as Arena, snap["shown"], snap["fallen"])
+		for rock_name: String in snap["rocks"]:
+			var rock := shown.current.get_node_or_null(NodePath(rock_name)) as Boulder
+			if rock != null:
+				var told: Array = snap["rocks"][rock_name]
+				rock.follow(told[0], told[1], told[2],
+					WizardPredict.DELTA * maxf(float(input_ticks - int(snap["ack"])), 0.0))
 	var mine := _wizard_of(my_id())
 	if mine != null:
-		WizardPredict.reconcile(mine, snap["own"], snap["ack"])
+		mine.told_states = snap["states"]  # (what the bubbles show of this wizard: see StatusBubbles)
+	# (a fallen wizard has nothing left to predict: its screen follows the wizard it is given, and
+	# snapping the body back to the corpse every snapshot would pull the camera with it)
+	if mine != null and not mine.dead:
+		# (kept for the next physics tick: a replay run here, between ticks, would move the body by the
+		# length of the frame, not of a tick: see WizardPredict.step)
+		mine.correction = {"own": snap["own"], "ack": snap["ack"]}
+		_fall_told = null
+	elif mine != null and _fall_told != mine:
+		# the server's word that this person's wizard has fallen is all this machine has (the blow
+		# was struck there): the fall happens here now, so the stats and the watching begin
+		_fall_told = mine
+		mine.died.emit()
+
+
+## A person says which snapshot it holds, so the server can send what changed since it.
+@rpc("any_peer", "call_remote", "unreliable")
+func _receive_snapshot_ack(tick: int) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if is_host() and _lines.has(sender):
+		(_lines[sender] as NetSnapshot.Line).ack(tick)
 
 
 ## A joined person's input records, sent in each packet. Only the server takes them: a machine that
@@ -638,6 +743,8 @@ func _on_peer_disconnected(peer: int) -> void:
 	_styles.erase(peer)
 	queues.erase(peer)
 	_gates.erase(peer)
+	_lines.erase(peer)
+	interest.forget(peer)
 	if connections.has(peer):
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)

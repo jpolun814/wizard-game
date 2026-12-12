@@ -46,6 +46,7 @@ func _ready() -> void:
 		_lay_on_ground()
 	add_to_group("danger")
 	add_to_group("lasting")
+	add_to_group("touchers")
 	z_index = 1
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	if not dug:
@@ -100,6 +101,14 @@ func _lay_on_ground() -> void:
 		_right = 12.0
 
 
+## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
+## for every tick it plays over, since this node does not run in a replay.
+func touch(body: Wizard) -> void:
+	if _caught(body):
+		body.apply_debuff("slow", 0.3)  # you walk slowly ...
+		body.apply_debuff("sink", 0.3)  # ... and cannot jump out
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if SpellTargets.fire_heat_near(get_tree(),
@@ -122,8 +131,7 @@ func _physics_process(delta: float) -> void:
 			body.apply_slow(0.3)
 			body.apply_no_jump(0.3)  # the sand holds them down: slowed, and unable to jump
 		else:
-			body.apply_debuff("slow", 0.3)  # you walk slowly ...
-			body.apply_debuff("sink", 0.3)  # ... and cannot jump out
+			touch(body)
 	if _age >= LIFE:
 		queue_free()
 
@@ -198,3 +206,6 @@ func peril_box() -> Rect2:
 
 func undone_by() -> Array:
 	return []
+
+
+## Rewind: nothing it reads changes (its place and reach are fixed).

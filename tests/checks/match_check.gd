@@ -21,6 +21,12 @@ const SETTLE_SECONDS := 1.5
 # have gone on taking records during the wait, or a stopped server would read low at the start.
 const APPLY_MARGIN_TICKS := 3
 const SNAPSHOT_TICKS := 3
+# With no lag, the client and the server run the same records through the same code, so the server
+# should hardly ever move the predicted wizard. What is left is one correction at the match's start (the
+# records the client counted in the waiting room reach the new wizard on the server, about 5 px of fall)
+# and tiny ones from timers that frames, not ticks, count. A property sync that wrote `velocity` back
+# every frame made it 34 px and more (2026-12-11).
+const NO_LAG_CORRECTION_PX := 8.0
 
 
 func _ready() -> void:
@@ -64,6 +70,8 @@ func _ready() -> void:
 		print("match check: FAILED this machine is not driven by the server (the join did not say so)")
 		get_tree().quit(1)
 		return
+	Net.snapped_px = 0.0
+	var corrections_from := Net.snapped_px
 	Input.action_press("move_right")
 	var gaps: Array[float] = []  # distance between the view and the server's own wizard, each half second
 	for step in range(int(WALK_SECONDS * 2)):
@@ -73,6 +81,12 @@ func _ready() -> void:
 			gaps.append(wizard.global_position.distance_to(body))
 		print("match check: t=%.1f wizard at %s, walk held %s" % [(step + 1) * 0.5, str(wizard.global_position), str(Input.get_axis("move_left", "move_right"))])
 	Input.action_release("move_right")
+	var corrected: float = Net.snapped_px - corrections_from
+	print("match check: corrections while walking: %.2f px in all (allowed %.0f with no lag)" % [corrected, NO_LAG_CORRECTION_PX])
+	print("match check: the server's word on this wizard: %d taken back and played again, %d left alone" % [Net.snaps_applied, Net.snaps_skipped])
+	if OS.get_environment("WIZARD_LAG_MS").to_int() == 0 and corrected > NO_LAG_CORRECTION_PX:
+		failures += 1
+		print("match check: FAILED the server keeps correcting this machine's prediction with no lag")
 	var moved: float = (wizard.global_position - start).length()
 	var got_snapshots := Net.snaps.at_delay().size() > 0
 	print("match check: walked %.1f px" % moved)
