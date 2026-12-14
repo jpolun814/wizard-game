@@ -39,7 +39,7 @@ const TORN_PULL := 2600.0  # and once it tears, it draws at everything
 const GOLD := Color("#ffe9a0")
 const SKIP_HINT_AFTER := 1.0
 ## The sixteen wizards, in two lists. WIZARDS are the eight of the match, in the looks and colors
-## they will wear in the world (`Net.style_of_seat`), and they are
+## they will wear in the world (`Net.looks.style_of_seat`), and they are
 ## the ones who live to see the portal tear. EXTRAS are eight more, each a look in a set of colors
 ## no one of the match wears, and they fall in the fight.
 ## "to" is where it stands in the ring round the pile, "mode" how it comes (run in from the side, or
@@ -271,10 +271,10 @@ func _build_wizards() -> void:
 ## ones that will stand in the world.
 func _seat_styles() -> Array:
 	var mine := maxi(Net.seat_of(Net.my_id()), 0) if Net.online() else 0
-	var out := [Net.style_of_seat(mine)]
+	var out := [Net.looks.style_of_seat(mine)]
 	for seat in Net.SEATS:
 		if seat != mine:
-			out.append(Net.style_of_seat(seat))
+			out.append(Net.looks.style_of_seat(seat))
 	return out
 
 

@@ -91,13 +91,13 @@ var own_position := Vector2.ZERO
 var snaps := NetSnapshot.Buffer.new()
 ## What the dedicated server tells each person of the wizards and spells around them (see Interest).
 var interest := Interest.new()
+var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one made for the seat
 ## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
-var _styles := {}  # peer id -> [look, palette]: the wizard each other person has chosen to play
 var _upnp: UPNP
 var _upnp_thread: Thread
 # the name a log was sent under -> where it lies on this machine, until the one that keeps it says
@@ -328,80 +328,16 @@ func seat_of(peer: int) -> int:
 	return roster.find(peer)
 
 
-## The look a person's wizard wears: the one they made, or until they have, the first seat's (the
-## host's, or the one person's playing alone) starting look and
-## the others' made up from their seat, so that two people who have not chosen yet do not look
-## alike. (A look saved by an older game, of the found figures, is not one.)
-func look_of(peer: int) -> String:
-	var chosen := ""
-	if peer == my_id():
-		chosen = str(GameSettings.get_value("look"))
-	elif _styles.has(peer):
-		chosen = _styles[peer][0]
-	if WizardLook.is_look(chosen):
-		return chosen
-	var seat := seat_of(peer)
-	return PartsLook.default_look() if seat <= 0 else _seat_look(seat, 0)
-
-
-## A look made up for a seat, the same on every machine for the same match: attempt is how many
-## times it has been made again to get away from another look.
-func _seat_look(seat: int, attempt: int) -> String:
-	return (PartsLook.seeded_look((_the_host().state.seed_base if _the_host() != null
-			else 0) * 131 + seat * 7919 + attempt * 104729 + 17))
-
-
-## The set of colors a person's wizard wears: none, a wizard made of parts is colored by its parts.
-func palette_of(_peer: int) -> int:
-	return 0
-
-
-## The person in a seat (their peer id), or 0 when a brain has it.
-func _person_in_seat(seat: int) -> int:
-	if online():
-		return roster[seat] if seat < roster.size() else 0
-	return my_id() if seat == 0 else 0
-
-
-## The look and colors the wizard in a seat wears, a person's or a brain's.
-func style_of_seat(seat: int) -> Dictionary:
-	var person := _person_in_seat(seat)
-	if person > 0:
-		return {"look": look_of(person), "palette": palette_of(person)}
-	return {"look": rival_look(seat), "palette": rival_palette(seat)}
-
-
-## The look a brain's wizard in a seat wears: made up from the match and the seat, so every machine
-## makes the same, and made again if a person already wears it.
-func rival_look(seat: int) -> String:
-	var taken: Array[String] = []
-	for s in SEATS:
-		var person := _person_in_seat(s)
-		if person > 0:
-			taken.append(look_of(person))
-	var look := _seat_look(seat, 0)
-	var attempt := 1
-	while taken.has(look) and attempt < 10:
-		look = _seat_look(seat, attempt)
-		attempt += 1
-	return look
-
-
-## The set of colors a brain's wizard in a seat wears: none (see palette_of).
-func rival_palette(_seat: int) -> int:
-	return 0
-
-
 ## This person has chosen a wizard (or this machine has just joined): everyone else is told which.
 func say_style() -> void:
 	if online():
-		_said_style.rpc(look_of(my_id()), palette_of(my_id()))
+		_said_style.rpc(looks.look_of(my_id()), looks.palette_of(my_id()))
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _said_style(look: String, palette: int) -> void:
 	if WizardLook.is_look(look) and palette >= 0 and palette < WizardLook.PALETTES.size():
-		_styles[multiplayer.get_remote_sender_id()] = [look, palette]
+		looks.chose(multiplayer.get_remote_sender_id(), look, palette)
 
 
 ## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
@@ -522,7 +458,8 @@ func _said_scene(name: String) -> void:
 func _on_peer_connected(peer: int) -> void:
 	if scene != "":
 		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
-	_said_style.rpc_id(peer, look_of(my_id()), palette_of(my_id()))  # and who this person is playing
+	# and who this person is playing
+	_said_style.rpc_id(peer, looks.look_of(my_id()), looks.palette_of(my_id()))
 	if is_host() or peer == 1:  # (each end of a line waits for the other)
 		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):
@@ -740,7 +677,7 @@ func kick(peer: int, why: String) -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
-	_styles.erase(peer)
+	looks.forget(peer)
 	queues.erase(peer)
 	_gates.erase(peer)
 	_lines.erase(peer)

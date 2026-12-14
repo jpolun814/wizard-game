@@ -353,7 +353,7 @@ func _arrow(text: String, action: Callable) -> Button:
 
 ## The wizard this person is making: what they chose, or what they start with.
 func _current() -> String:
-	return Net.look_of(Net.my_id())
+	return Net.looks.look_of(Net.my_id())
 
 
 ## Moves an option to the next value, or the one before it (it comes round).

@@ -80,8 +80,9 @@ func spawn() -> void:
 		elif Net.online() and not Net.is_host():
 			wizard = _brains_likeness(seat, places[seat])
 		else:
-			wizard = ArenaSpawns.add_wizard(world, Net.rival_look(seat), places[seat], "Rival%d" % seat)
-			wizard.palette = Net.rival_palette(seat)
+			wizard = ArenaSpawns.add_wizard(world, Net.looks.rival_look(seat), places[seat],
+				"Rival%d" % seat)
+			wizard.palette = Net.looks.rival_palette(seat)
 			wizard.nav = world.nav
 			if state.has("max"):
 				wizard.max_stamina = state["max"]
@@ -111,8 +112,8 @@ func _brains_likeness(seat: int, feet: Vector2) -> Wizard:
 	wizard.name = "Rival%d" % seat
 	wizard.peer = 1
 	wizard.human = false
-	wizard.look = Net.rival_look(seat)
-	wizard.palette = Net.rival_palette(seat)
+	wizard.look = Net.looks.rival_look(seat)
+	wizard.palette = Net.looks.rival_palette(seat)
 	wizard.position = feet
 	world.add_child(wizard)
 	WizardNet.share(wizard)

@@ -105,8 +105,8 @@ func _ready() -> void:
 			# (see WizardPredict); the server's own arena has no person of its own to set
 			player.peer = Net.my_id()
 			player.set_multiplayer_authority(1)
-	player.look = Net.look_of(Net.my_id())
-	player.palette = Net.palette_of(Net.my_id())
+	player.look = Net.looks.look_of(Net.my_id())
+	player.palette = Net.looks.palette_of(Net.my_id())
 	# A new random arena each run, in the level's land. Build it before anything that reads the
 	# terrain.
 	state.dice.begin(_seed_of_place())

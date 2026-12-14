@@ -3,6 +3,7 @@
 Godot 4.7.2 and GDScript. The main scene is `scenes/menu.tscn`, the first screen (play alone, host, join), which leads to
 `scenes/lab.tscn`, the waiting room. Its portal opens `scenes/world.tscn`, a generated world. Two autoloads: `Sfx` (`scripts/core/sfx.gd`)
 and `Net` (`scripts/core/net.gd`, network play: see `11_network_play.md`).
+`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `palette_of`, `style_of_seat`, `rival_look`, `rival_palette`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
 The viewport is 1280x720, with stretch mode `canvas_items`.
 
 ## Where the scripts live (`scripts/`)
