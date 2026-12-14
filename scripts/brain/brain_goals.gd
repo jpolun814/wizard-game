@@ -430,47 +430,36 @@ func _level_gain(pickup: SeenPage) -> float:
 
 ## The same for any spells by their names: what each known one would gain from a level more.
 func _level_gain_of(names: Array, bonus := 0, new := false) -> float:
-	var known := []
-	var up := {}
 	var gain := 0.0
-	var missing := Wizard.MAX_STAMINA - wizard.max_stamina
 	for name: String in names:
 		# (a spell not held is worked at level 1 when `new` asks for it, as it would be learned)
-		if not wizard.ledger.knows_spell(name) and not new:
-			continue
-		var spell: Spell = SpellData.spells[name]
 		var held := wizard.ledger.knows_spell(name)
-		var level := (wizard.ledger.level(name) if held else 1) + bonus  # (a familiar's levels)
-		if not spell.strikes.is_empty():
-			known.append(name)
-			up[name] = level + 1
-		elif spell.heals():
-			# (a heal is worth what it gives, raw, as in `school_value`)
-			gain += (maxf(SpellFacts.net_heal(name, false, missing, false, level + 1), 0.0)
-				- maxf(SpellFacts.net_heal(name, false, missing, false, level), 0.0))
-	# a level takes 2% off a spell's stamina cost (Spell.cost_at), priced as the brain prices a cast
-	for name: String in names:
-		if not wizard.ledger.knows_spell(name) and not new:
+		if not held and not new:
 			continue
-		var spell_c: Spell = SpellData.spells[name]
-		var base := wizard.ledger.level(name) if wizard.ledger.knows_spell(name) else 1
-		var casts_c := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
-		gain += (brain.stamina_value.price(spell_c.cost_at({}, base))
-			- brain.stamina_value.price(spell_c.cost_at({}, base + bonus + 1))) * casts_c
-	# a level changes what a spell's states last (slow, freeze, throw): AttackModel.states_worth
-	for name: String in known:
-		var spell_s: Spell = SpellData.spells[name]
-		var body := _work_body()
-		var rate := BrainPriors.num("harm_rate")
-		var base_s := wizard.ledger.level(name) if wizard.ledger.knows_spell(name) else 1
-		var casts_s := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
-		gain += (AttackModel.states_worth(spell_s, body, rate, rate, base_s + bonus + 1)
-			- AttackModel.states_worth(spell_s, body, rate, rate, base_s)) * casts_s
-	if not known.is_empty():
-		var blows := _kit_blow(known, up) - _kit_blow(known)
-		gain += (blows * BrainPriors.num("cast_rate") * brain.threat.worth_now()
-			* BrainPriors.num("fight_seconds") * BrainPriors.num("fights"))
+		var base := wizard.ledger.level(name) if held else 1
+		gain += _spell_worth(name, base + bonus + 1) - _spell_worth(name, base)
 	return gain
+
+
+## What a spell is worth to hold at `level`, over the casts it gets in the fights: what one
+## cast does
+## (its blow against the made-up rival, and the states it puts on a body, in the caster's points),
+## less what the cast costs, times the casts. The kit-max (_kit_blow over the whole kit) is not used
+## here: a spell is worth what it does, not what it adds to the blows already held.
+func _spell_worth(name: String, level: int) -> float:
+	var spell: Spell = SpellData.spells[name]
+	var casts := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
+	if spell.strikes.is_empty():
+		# (not an attack: judged in a fight, or what the self model gives it, less its cost)
+		var seen: Array = _cast_worth.get(name, [])
+		var per := float(seen[0]) / float(seen[1]) if not seen.is_empty() \
+			else maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0)
+		return per * casts
+	var rate := BrainPriors.num("harm_rate")
+	var per_cast := _kit_blow([name], {name: level}) * brain.threat.worth_now()
+	per_cast += AttackModel.states_worth(spell, _work_body(), rate, rate, level)
+	per_cast -= brain.stamina_value.price(spell.cost_at({}, level))
+	return per_cast * casts
 
 
 ## What a sealed page is worth to this wizard (33_familiars.md step 8; the picture's sources are
@@ -887,11 +876,6 @@ func school_value(school: String) -> float:
 			turn += 1
 	if _school.has(school) and brain.clock < float(_school_at.get(school, 0.0)):
 		return _school[school]
-	var held := []
-	for name: String in SpellData.that_strike():
-		if wizard.ledger.knows_spell(name):
-			held.append(name)
-	var now := _kit_blow(held)
 	var gain := 0.0
 	var count := 0
 	for name: String in SpellData.spells:
@@ -899,23 +883,7 @@ func school_value(school: String) -> float:
 		if spell.school != school or wizard.ledger.knows_spell(name):
 			continue
 		count += 1
-		if not spell.strikes.is_empty():
-			var with := held.duplicate()
-			with.append(name)
-			gain += ((_kit_blow(with) - now) * BrainPriors.num("cast_rate") * brain.threat.worth_now()
-					* BrainPriors.num("fight_seconds") * BrainPriors.num("fights"))
-		elif spell.heals():
-			# (a page need not be cast: it is never worth less than nothing)
-			gain += maxf(SpellFacts.net_heal(name, false, Wizard.MAX_STAMINA - wizard.max_stamina), 0.0)
-		else:
-			# (none yet: what it would be worth this moment)
-			# (worked out only when it has not been judged in a fight: `get` with the sum as its
-			# default worked it out every time)
-			var seen: Array = _cast_worth.get(name, [])
-			if seen.is_empty():
-				seen = [maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0), 1]
-			gain += (float(seen[0]) / float(seen[1]) * BrainPriors.casts_per_fight(name)
-					* BrainPriors.num("fights"))
+		gain += _spell_worth(name, 1)  # (an unheld spell is worked at level 1, as it would be learned)
 	_school[school] = gain / count if count > 0 else 0.0
 	# (each school is due at its own time, one after another through the span, so that a look
 	# works out one or two, not all seven at once: that was a 9 ms tick every few seconds)
