@@ -56,12 +56,14 @@ static func keep(w: Wizard) -> void:
 		return
 	var want: String = w.ledger.familiar if w.ledger != null and not w.dead else ""
 	# (the meta is read only when it is there: reading or removing a key that is not set logs an error
-	# each frame)
+	# each frame). It is checked before the cast: casting a freed body is an error, and _let_go keeps
+	# a freed body off the wizard in the first place.
 	var have: Familiar = null
 	if w.has_meta(&"familiar"):
-		have = w.get_meta(&"familiar") as Familiar
-	if w.has_meta(&"familiar") and (have == null or not is_instance_valid(have)
-			or have.school != want):
+		var kept: Variant = w.get_meta(&"familiar")
+		if is_instance_valid(kept):
+			have = kept as Familiar
+	if w.has_meta(&"familiar") and (have == null or have.school != want):
 		if have != null and is_instance_valid(have):
 			have.queue_free()
 		w.remove_meta(&"familiar")
@@ -104,6 +106,7 @@ func _ready() -> void:
 	# a familiar cannot be hit or pushed, and nothing that burns, hurts or touches a wizard counts it
 	collision_layer = 0
 	collision_mask = 1 if not floats else 0  # the ground (layer 1) only: a walker stands on it
+	tree_exiting.connect(_let_go)  # however it goes (leader dead, arena torn down), the wizard lets go
 	# a body to stand on the ground with: without one a walker falls through every floor (a
 	# CharacterBody2D with no shape is never on the floor). Its layer is 0, so nothing hits it;
 	# only the ground is in its mask.
@@ -174,6 +177,14 @@ func _goal() -> Vector2:
 
 
 ## True once the wizard has died (or its decoy has gone).
+## Takes this familiar off its wizard's meta when it leaves the tree, so the wizard never holds a
+## freed body. Only if the meta is this familiar: a newer familiar on the same wizard is left alone.
+func _let_go() -> void:
+	if wizard != null and is_instance_valid(wizard) and wizard.has_meta(&"familiar") \
+			and wizard.get_meta(&"familiar") == self:
+		wizard.remove_meta(&"familiar")
+
+
 func _leader_gone() -> bool:
 	if wizard == null or not is_instance_valid(wizard) or wizard.is_queued_for_deletion():
 		return true

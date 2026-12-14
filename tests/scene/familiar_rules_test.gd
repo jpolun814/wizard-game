@@ -30,6 +30,53 @@ func test_a_faded_wizards_familiar_fades_and_its_light_goes_out() -> void:
 	assert_bool(light.enabled).override_failure_message("the faded wizard's familiar still lights the room").is_false()
 
 
+## A familiar that goes (freed from outside, as the arena's teardown does) must not stay on its wizard as a
+## reference: the next keep makes a new one. Before the fix, keep cast the freed body and stopped there.
+func test_a_familiar_that_is_freed_is_replaced_by_the_next_keep() -> void:
+	var state := MatchState.new()
+	state.first_biome = "jungle"
+	state.next_seed = 1
+	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	await SuiteRoom.frames(self, 30)
+	var world := host.current as World
+	var wizard: Wizard = world.player
+	wizard.ledger = Ledger.new()
+	wizard.ledger.set_familiar("Fire")
+	Familiar.keep(wizard)
+	await SuiteRoom.frames(self, 2)
+	var first := wizard.get_meta(&"familiar") as Familiar
+	first.queue_free()
+	await SuiteRoom.frames(self, 2)
+	Familiar.keep(wizard)
+	await SuiteRoom.frames(self, 2)
+	var again: Variant = wizard.get_meta(&"familiar") if wizard.has_meta(&"familiar") else null
+	assert_bool(is_instance_valid(again)) \
+		.override_failure_message("after the familiar was freed, the next keep made no new familiar").is_true()
+	assert_bool(again == first) \
+		.override_failure_message("the wizard still holds the freed familiar").is_false()
+
+
+## A dead wizard's familiar goes on its own (it leaves when its leader is dead), and the wizard must not keep it.
+func test_a_dead_wizards_familiar_leaves_no_reference_on_the_wizard() -> void:
+	var state := MatchState.new()
+	state.first_biome = "jungle"
+	state.next_seed = 1
+	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	await SuiteRoom.frames(self, 30)
+	var world := host.current as World
+	var wizard: Wizard = world.player
+	wizard.ledger = Ledger.new()
+	wizard.ledger.set_familiar("Fire")
+	Familiar.keep(wizard)
+	await SuiteRoom.frames(self, 2)
+	wizard.dead = true
+	await SuiteRoom.frames(self, 3)
+	Familiar.keep(wizard)  # a dead wizard keeps no familiar
+	await SuiteRoom.frames(self, 2)
+	assert_bool(wizard.has_meta(&"familiar")) \
+		.override_failure_message("a dead wizard still holds a familiar reference").is_false()
+
+
 func test_no_spell_can_hit_a_familiar() -> void:
 	var familiar := _familiar_for(_wizard_node(), "Water")
 	# the groups a spell searches for what it can hurt, and the body it can touch
