@@ -37,6 +37,7 @@ var _cast_worth := {}
 ## book
 ## changes (keyed by the kind, the biome, the familiar and the book's version).
 var _sealed_cache := {}
+var _future_cache := {}
 var _others: Array = []
 var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
@@ -348,6 +349,9 @@ func _pages(start: Vector2i) -> void:
 		var value := 0.0
 		if pickup.bottle() != "":
 			value = _bond_value(pickup.bottle())
+			# worth nothing or less: not walked to (the read refuses it: BrainTravel._worth_reading)
+			if value <= 0.0:
+				continue
 		elif pickup.sealed() != "":
 			value = _sealed_value(pickup)  # what it may hold, by the draw's odds (see _sealed_value)
 		elif not pickup.new_pages(wizard.ledger).is_empty():
@@ -387,7 +391,28 @@ func _bond_value(school: String) -> float:
 	var current: String = wizard.ledger.familiar
 	if current != "":
 		gain += _level_gain_of(_known_of(current), -Ledger.FAMILIAR_LEVELS - 1)
-	return gain
+	# the pages still to come, drawn with a lean to the school (one worth per familiar: antisymmetric)
+	return gain + _future_worth(school) - _future_worth(current)
+
+
+## The pages still to come, each worth its draw with that lean (estimate_priors "future_pages").
+func _future_worth(familiar: String) -> float:
+	var key := str([familiar, _biome(), wizard.ledger.version])
+	if not _future_cache.has(key):
+		var pages := BrainPriors.num("future_pages")
+		_future_cache[key] = pages * _expected_lean(_usable_pages(), familiar, true)
+	return _future_cache[key]
+
+
+## _expected_lean, where a familiar adds its levels to every spell of its school.
+## The made-up rival a kit and its states are worked against: the picture of itself, nothing on it.
+func _work_body() -> Dictionary:
+	var target: Dictionary = brain.picture.me.duplicate()
+	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
+		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
+		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "slowed": false,
+		"strength": Wizard.MAX_STAMINA, "left": {}, "vel": Vector2(Wizard.SPEED, 0.0)}, true)
+	return target
 
 
 ## The spells this wizard knows of a school, by name.
@@ -404,16 +429,18 @@ func _level_gain(pickup: SeenPage) -> float:
 
 
 ## The same for any spells by their names: what each known one would gain from a level more.
-func _level_gain_of(names: Array, bonus := 0) -> float:
+func _level_gain_of(names: Array, bonus := 0, new := false) -> float:
 	var known := []
 	var up := {}
 	var gain := 0.0
 	var missing := Wizard.MAX_STAMINA - wizard.max_stamina
 	for name: String in names:
-		if not wizard.ledger.knows_spell(name):
+		# (a spell not held is worked at level 1 when `new` asks for it, as it would be learned)
+		if not wizard.ledger.knows_spell(name) and not new:
 			continue
 		var spell: Spell = SpellData.spells[name]
-		var level := wizard.ledger.level(name) + bonus  # (a familiar's levels, when asked for)
+		var held := wizard.ledger.knows_spell(name)
+		var level := (wizard.ledger.level(name) if held else 1) + bonus  # (a familiar's levels)
 		if not spell.strikes.is_empty():
 			known.append(name)
 			up[name] = level + 1
@@ -421,6 +448,24 @@ func _level_gain_of(names: Array, bonus := 0) -> float:
 			# (a heal is worth what it gives, raw, as in `school_value`)
 			gain += (maxf(SpellFacts.net_heal(name, false, missing, false, level + 1), 0.0)
 				- maxf(SpellFacts.net_heal(name, false, missing, false, level), 0.0))
+	# a level takes 2% off a spell's stamina cost (Spell.cost_at), priced as the brain prices a cast
+	for name: String in names:
+		if not wizard.ledger.knows_spell(name) and not new:
+			continue
+		var spell_c: Spell = SpellData.spells[name]
+		var base := wizard.ledger.level(name) if wizard.ledger.knows_spell(name) else 1
+		var casts_c := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
+		gain += (brain.stamina_value.price(spell_c.cost_at({}, base))
+			- brain.stamina_value.price(spell_c.cost_at({}, base + bonus + 1))) * casts_c
+	# a level changes what a spell's states last (slow, freeze, throw): AttackModel.states_worth
+	for name: String in known:
+		var spell_s: Spell = SpellData.spells[name]
+		var body := _work_body()
+		var rate := BrainPriors.num("harm_rate")
+		var base_s := wizard.ledger.level(name) if wizard.ledger.knows_spell(name) else 1
+		var casts_s := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
+		gain += (AttackModel.states_worth(spell_s, body, rate, rate, base_s + bonus + 1)
+			- AttackModel.states_worth(spell_s, body, rate, rate, base_s)) * casts_s
 	if not known.is_empty():
 		var blows := _kit_blow(known, up) - _kit_blow(known)
 		gain += (blows * BrainPriors.num("cast_rate") * brain.threat.worth_now()
@@ -453,10 +498,7 @@ func _sealed_value(pickup: SeenPage) -> float:
 ## Cached by `_sealed_value`: the same for every page of a kind until the book changes.
 func _worth_of_sealed(kind: String) -> float:
 	var banned := Pages.unusable_in(_biome())
-	var usable: Array = []
-	for name in Pages.every():
-		if not banned.has(name):
-			usable.append(name)
+	var usable := _usable_pages()
 	if kind == "start":
 		var total := 0.0
 		for list: Array in [Pages.RANGED, Pages.MOVES, Pages.DEFENCES, Pages.HEALS]:
@@ -473,9 +515,24 @@ func _worth_of_sealed(kind: String) -> float:
 
 ## The worth of a page drawn from these candidates, by the familiar's lean (see `_sealed_value`).
 func _expected_of(pool: Array) -> float:
+	return _expected_lean(pool, wizard.ledger.familiar)
+
+
+## Every page this world can lay for this wizard's biome (the biome bans some).
+func _usable_pages() -> Array:
+	var banned := Pages.unusable_in(_biome())
+	var out: Array = []
+	for name in Pages.every():
+		if not banned.has(name):
+			out.append(name)
+	return out
+
+
+## The worth of a page drawn from `pool` with a familiar of `familiar` ("" for none): the draw leans
+## to its school with Pages.FAMILIAR_ODDS.
+func _expected_lean(pool: Array, familiar: String, levels := false) -> float:
 	var own: Array = []
 	var rest: Array = []
-	var familiar: String = wizard.ledger.familiar
 	for name: String in pool:
 		if familiar != "" and PagePickup.schools_of(name, []).has(familiar):
 			own.append(name)
@@ -484,16 +541,23 @@ func _expected_of(pool: Array) -> float:
 	if own.is_empty():
 		return _mean_worth(rest)
 	if rest.is_empty():
-		return _mean_worth(own)
-	return Pages.FAMILIAR_ODDS * _mean_worth(own) + (1.0 - Pages.FAMILIAR_ODDS) * _mean_worth(rest)
+		return _mean_worth(own, levels)
+	var own_mean := _mean_worth(own, levels)
+	return Pages.FAMILIAR_ODDS * own_mean + (1.0 - Pages.FAMILIAR_ODDS) * _mean_worth(rest)
 
 
-func _mean_worth(names: Array) -> float:
+func _mean_worth(names: Array, levels := false) -> float:
 	if names.is_empty():
 		return 0.0
 	var total := 0.0
 	for name: String in names:
-		total += _page_worth(name)
+		var worth := _page_worth(name)
+		if levels and not name.begins_with("chant:"):
+			# a familiar adds its levels to the spell, held or not: held, it gains them; unheld, it is
+			# worth its school plus them from level 1
+			var gain := _level_gain_of([name], Ledger.FAMILIAR_LEVELS - 1, true)
+			worth = gain if wizard.ledger.knows(name) else worth + gain
+		total += worth
 	return total / names.size()
 
 
@@ -890,11 +954,7 @@ func _kit_blow(names: Array, levels := {}) -> float:
 
 
 func _work_kit_blow(names: Array, levels: Dictionary) -> float:
-	var target: Dictionary = brain.picture.me.duplicate()
-	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
-		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
-		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "slowed": false,
-		"strength": Wizard.MAX_STAMINA, "left": {}, "vel": Vector2(Wizard.SPEED, 0.0)}, true)
+	var target := _work_body()
 	var bands := BrainPriors.distances()
 	var total := 0.0
 	for gap: float in bands:

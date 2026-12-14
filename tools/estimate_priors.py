@@ -27,6 +27,7 @@ Reads MatchRecorder logs of matches and duels (not the waiting room). Only count
   casts_per_fight  casts of a spell made in fights, for each fight of a wizard who held it (held by the end of the world's record, so a page found late counts
                    fights before it)
 """
+import bisect
 import collections
 import glob
 import json
@@ -140,6 +141,8 @@ def main():
     rows_of_casts, share = [], collections.Counter()
     held_casts, held_fights = collections.Counter(), collections.Counter()  # by spell, over the wizards who held it
     casts_engaged = harm = engaged = alone = pages_alone = 0.0
+    remain_total = remain_n = 0.0  # seconds left to each living second: to its death or its world's end
+    future_total = 0.0  # pages a wizard still reads after each of its living seconds, in its world
     harm_all, casts_all = 0.0, 0
     stretches = []
     shots_at = {"person": [], "brain": [], "still": [], "moving": [], "busy": []}
@@ -164,6 +167,10 @@ def main():
                 if world == "Lab":
                     break
             elif k == "wizard" and r.get("anim") != "death":
+                # a row with no position (net_2026-12-08T09-38-34_w1 has one) is skipped: no spot to measure from
+                if "x" not in r or "y" not in r:
+                    continue
+
                 wizards[r["id"]].append((r["t"], r["x"], r["y"], r.get("kind"), r.get("vx", 0), r.get("vy", 0)))
             elif k == "book":
                 books[r["id"]].update(r["pages"])
@@ -213,6 +220,14 @@ def main():
             seconds = sorted({int(row[0]) for row in wizards[wid]})
             engaged += len(near[wid])
             alone += len(seconds) - len(near[wid])
+            # a wizard who dies reads nothing more, so its horizon ends at its last living second; a
+            # wizard alive at the end is cut off at the end of the world's log (a per-world horizon)
+            remain_total += sum(seconds[-1] - s for s in seconds)
+            remain_n += len(seconds)
+            # the pages it reads after each living second: the direct expectation a brain needs (no rate to scale)
+            reads = sorted(t for t, rid, x, y in pages if rid == wid)
+            for s in seconds:
+                future_total += len(reads) - bisect.bisect_right(reads, s)
             last = start = None
             for s in sorted(near[wid]):
                 if last is None or s - last > BREAK:
@@ -335,6 +350,8 @@ def main():
         "harm_per_cast": round(harm_all / casts_all, 3),
         "fight_seconds": round(statistics.mean(stretches), 2),
         "page_rate": round(pages_alone / alone, 5),
+        "remaining_seconds": round(remain_total / remain_n, 2) if remain_n else 0.0,
+        "future_pages": round(future_total / remain_n, 4) if remain_n else 0.0,
         "meet_rate": round(len(stretches) / alone, 5),
         "concentration": round(concentration(rows_of_casts, base), 3),
         "cast_rate_var": round(rate_var, 5),
