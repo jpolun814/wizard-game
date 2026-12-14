@@ -16,3 +16,4 @@ strikes = {
 "lasts": 2.0
 }
 drawn = {"at": "ground", "off": Vector2(90, -60), "flip": true, "size": 0.8}
+levels = {"seconds": 3.0}

@@ -87,7 +87,7 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 	if not _refusal(spell, info, aim, origin, wizard).is_empty():
 		return
 	var spell_data: Spell = SpellData.spells[spell]
-	var cost := spell_data.cost_for(info)
+	var cost := spell_data.cost_at(info, wizard.ledger.level(spell))
 	if spell_data.pays_max() or Leech.held_by(arena.get_tree(), wizard) != null:
 		return
 	if wizard.stamina < cost and wizard.infinite_time <= 0.0:
@@ -124,7 +124,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 			_say(refusal["text"], refusal["color"], label_at, wizard, refusal["sound"])
 		return
 	var spell_data: Spell = SpellData.spells[spell]
-	var cost := spell_data.cost_for(info)
+	var cost := spell_data.cost_at(info, wizard.ledger.level(spell))
 	if not spell_data.pays_max():
 		var tether := Leech.held_by(arena.get_tree(), wizard)
 		# on a tether, half of it falls on the other end

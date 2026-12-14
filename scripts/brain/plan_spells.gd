@@ -16,17 +16,22 @@ var states: Array[Dictionary] = []  # the spells that leave a state on the body
 
 
 ## What the spells held do to a body, as their data says it.
-func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float) -> void:
+## `levels` gives each spell's level in the book that casts it (a spell not in it is at level
+## 1): what it does, and what it costs, is read at that level (`Spell.parts_at`, `Spell.cost_at`).
+func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float,
+	levels: Dictionary = {}) -> void:
 	for spell: Spell in spells:
-		var dear := dear_of(spell)
+		var level := int(levels.get(spell.spell_name, 1))
+		var dear := dear_of(spell, level)
 		if dear + keep > most:
 			continue
-		var base := {"spell": spell, "cost": dear, "draw": draw.call(spell)}
-		for part in spell.parts:
+		var base := {"spell": spell, "cost": dear, "draw": draw.call(spell), "level": level}
+		for part: Dictionary in spell.parts_at(level):
 			var lasts: float = part.get("for", INF)
 			if not spell.made_of.is_empty() and part["where"] in ["shot", "ray", "spray", "place"]:
 				var reach: float = part.get("reach", part.get("long", MovePlan.SIGHT))
-				touches.append({"spell": spell, "cost": dear, "draw": base["draw"], "where": part["where"],
+				touches.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
+					"where": part["where"],
 					"reach": reach, "made_of": spell.made_of})
 			for one: Dictionary in part["does"]:
 				var effect := part.duplicate()
@@ -42,22 +47,24 @@ func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float)
 					"drive":
 						if part["where"] == "self" and one.get("way", "") == "up":
 							launches.append(move)
-						elif part["where"] == "self" and one.get("way", "") == "level" and floats(spell):
-							rides.append({"spell": spell, "cost": dear, "draw": base["draw"],
+						elif part["where"] == "self" and one.get("way", "") == "level" and floats(spell, level):
+							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
 								"speed": float(one["speed"]), "lasts": lasts, "laid": false})
 					"solid":
 						# a slab from the ground, as the stroke leans: walked up like a ramp
 						if spell.targeting == "raised":
 							var long: float = one["most"]
-							stands.append({"spell": spell, "cost": dear_of_long(spell, long), "draw": base["draw"],
+							stands.append({"spell": spell, "cost": dear_of_long(spell, long, level),
+								"draw": base["draw"], "level": level,
 								"after": 0.6, "long": long, "half": float(one["thick"]) * 0.5})
 					"floor":
 						for ledge: Array in one.get("ledges", []):
 							if float(ledge[0]) <= MovePlan.STEP_UP and part.get("needs", "") == "ground":
-								stands.append({"spell": spell, "cost": dear, "draw": base["draw"],
+								stands.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
 									"after": float(part.get("after", 0.0)) + 0.2, "ledge": ledge})
 						if part["where"] == "place" and part.get("needs", "") == "water":
-							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "speed": pace,
+							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
+								"speed": pace,
 								"lasts": lasts, "laid": true, "wide": float(one.get("wide", 0.0)),
 								"after": float(part.get("after", 0.0))})
 					"lift":
@@ -75,22 +82,22 @@ func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float)
 							states.append(move)
 
 ## Whether a spell carries a floor over water along with whoever casts it.
-static func floats(spell: Spell) -> bool:
-	for part in spell.parts:
+static func floats(spell: Spell, level := 1) -> bool:
+	for part: Dictionary in spell.parts_at(level):
 		for one: Dictionary in part["does"]:
 			if one["do"] == "floor" and part["where"] == "with" and one.get("over", "") == "water":
 				return true
 	return false
 
 ## The price of a spell drawn so long.
-static func dear_of_long(spell: Spell, long: float) -> float:
-	return spell.cost_for({"line": PackedVector2Array([Vector2.ZERO, Vector2(long, 0.0)]),
-		"length": long, "reach": long})
+static func dear_of_long(spell: Spell, long: float, level := 1) -> float:
+	return spell.cost_at({"line": PackedVector2Array([Vector2.ZERO, Vector2(long, 0.0)]),
+		"length": long, "reach": long}, level)
 
 ## The price of a spell drawn at its ordinary size.
-static func dear_of(spell: Spell) -> float:
-	return spell.cost_for({"radius": spell.size_unit, "length": SpellData.step_max,
-		"line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
+static func dear_of(spell: Spell, level := 1) -> float:
+	return spell.cost_at({"radius": spell.size_unit, "length": SpellData.step_max,
+		"line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])}, level)
 
 static func moves_better(state: String) -> bool:
 	var does: Dictionary = BodyStates.TABLE.get(state, {})

@@ -9,9 +9,22 @@ extends Area2D
 
 var spell := ""
 var caster: Node  # who cast it; a few shots pass their caster by at first (see Projectile)
+# the spell's level when cast: set before `setup` (see `SpellCast.level`)
+var level := 1
+# per target, the fraction of a hit still owed: kept for the effect's life (see WholeHits)
+var owed := {}
 var _age := 0.0
 var _life := 1.0
 var _tick := 0.0
+
+
+## A number this effect grows with the spell's level (see `Spell.grown`). Read it in `_begin`, after
+## `setup` has named the spell.
+func grown(key: String, base: float) -> float:
+	# (an effect made with no spell's name, such as a storm's bolt, has nothing to grow: its base)
+	if not SpellData.spells.has(spell):
+		return base
+	return SpellData.spells[spell].grown(key, base, level)
 
 
 ## Places the effect where it was cast, facing the way it was drawn, and starts it.
@@ -62,9 +75,11 @@ func _add_shape(shape: Shape2D, at := Vector2.ZERO) -> void:
 	add_child(holder)
 
 
-func _damage_overlapping(amount: int) -> void:
+func _damage_overlapping(amount: float) -> void:
 	for body in get_overlapping_bodies():
-		SpellTargets.hurt(body, amount, _school(), false, false, self)
+		var whole := WholeHits.take(owed, body, amount)
+		if whole > 0:
+			SpellTargets.hurt(body, whole, _school(), false, false, self)
 
 
 ## The school this spell belongs to, which decides what enemies resist or are weak to.

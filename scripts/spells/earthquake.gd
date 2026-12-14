@@ -14,6 +14,8 @@ const QUAKE_BLOW := 12.0     # what each beat takes off it
 const WALLS_FALL_AT := 1.0   # seconds in, when the walls raised anywhere in the world come down
 
 var caster: Wizard  # who cast it
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var knock := KNOCK  # grown with the level in _ready
 var _age := 0.0
 var _beat := 0.0
 var _side := 1.0
@@ -21,8 +23,8 @@ var _walls_fallen := false
 # the knock it gave a person's own wizard, by the tick of theirs it came on (see touch)
 var _knocked := {}
 
-
 func _ready() -> void:
+	knock = Spell.grown_for("Earthquake", "knock", KNOCK, level)
 	add_to_group("earthquakes")
 	add_to_group("timed")
 	add_to_group("touchers")
@@ -58,16 +60,16 @@ func _physics_process(delta: float) -> void:
 		_side = -_side
 		for mob in get_tree().get_nodes_in_group("mobs"):
 			if not mob.is_dead():
-				mob.knock_back(Vector2(_side * KNOCK, 0.0))
+				mob.knock_back(Vector2(_side * knock, 0.0))
 		# the whole world shakes: a wall of brick or a plug of ice is worn down wherever it stands
 		for thing in get_tree().get_nodes_in_group("breakables"):
 			if thing is IcePlug or thing is RockWall:
 				thing.take_blow_near(thing.covers_center(), QUAKE_BLOW)
 		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 			if not wizard.dead and wizard.is_on_floor():
-				wizard.push(Vector2(_side * KNOCK, 0.0))
+				wizard.push(Vector2(_side * knock, 0.0))
 				if WizardNet.is_mine(wizard):
-					_knocked[wizard.input_tick] = _side * KNOCK
+					_knocked[wizard.input_tick] = _side * knock
 					_knocked.erase(wizard.input_tick - WizardPredict.KEPT)
 	if _age >= SECONDS:
 		queue_free()

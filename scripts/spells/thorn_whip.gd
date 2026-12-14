@@ -32,11 +32,15 @@ var _held: Node2D             # what it has hold of, if anything
 # where the held body was a frame ago, to know how fast it is being dragged
 var _last_at := Vector2.ZERO
 var _holds_page := false
+var _harm := HARM  # the bite and the yank are grown at the start (see _begin)
+var _yank := YANK
 var _burnt := false
 var _bitten := false
 
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
+	_harm = roundi(grown("harm", HARM))
+	_yank = grown("yank", YANK)
 	_dir = Vector2.from_angle(aim_angle)
 	# the lash leaves the gem of the staff
 	_from = (WizardShow.launch_tip((caster as Wizard)) if caster is Wizard
@@ -118,12 +122,12 @@ func _act(delta: float) -> void:
 		return  # the lash has not reached it yet
 	if not _bitten and not _holds_page:
 		_bitten = true
-		SpellTargets.hurt(_held, HARM, "Flora", false, false, self)
+		SpellTargets.hurt(_held, _harm, "Flora", false, false, self)
 		Fx.burst(get_parent(), SpellTargets.center_of(_held), Color("#8fd35a"), 6, 70.0, 0.3, false)
 		if _held is Wizard and is_instance_valid(caster):
 			# a yank, not a tug
 			_held.push((caster.global_position + Vector2(0.0,
-				-20.0) - SpellTargets.center_of(_held)).normalized() * YANK)
+				-20.0) - SpellTargets.center_of(_held)).normalized() * _yank)
 	var home: Vector2 = caster.global_position + Vector2(0.0,
 		-20.0) if is_instance_valid(caster) else _from
 	if _holds_page:

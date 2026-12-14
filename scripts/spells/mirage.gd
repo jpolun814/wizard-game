@@ -16,6 +16,8 @@ const APPEAR := 1.5         # seconds it takes to come, shimmering
 
 const LIFE := 30.0          # seconds before it shimmers away for good
 
+# how long it lasts: the cast's grown time (see conjure)
+var life := LIFE
 var _state := COMING
 var _vis := 0.0             # how much of it is there, 0 to 1
 var _age := 0.0
@@ -23,11 +25,14 @@ var _fading := false        # not there to be had: going, gone from sight, or en
 
 
 ## What the spell makes: a mirage of a page of some spell, floating over the ground at a point.
-static func conjure(parent: Node, feet: Vector2) -> Mirage:
+static func conjure(parent: Node, feet: Vector2, seconds := LIFE) -> Mirage:
 	var mirage := Mirage.new()
+	mirage.life = seconds
 	var names: Array = SpellData.spells.keys()
 	# (the cast's dice, so it looks the same on every machine)
 	mirage.page = names[Dice.at(parent).branch().randi() % names.size()]
+	# it looks exactly like a sealed page (parchment, no school), or it would give itself away
+	mirage.sealed = "open"
 	mirage.position = feet
 	parent.add_child(mirage)
 	return mirage
@@ -38,6 +43,12 @@ func gives(_ledger: Ledger) -> bool:
 	return not _fading
 
 
+## A Mirage carries no page to the other machines: reading it gives nothing (`take` fades it), so
+## nothing about it is sent, and a machine that never had it cannot learn a page from it.
+func pages_here() -> Array[String]:
+	return []
+
+
 func new_pages(_ledger: Ledger) -> Array[String]:
 	var out: Array[String] = []
 	if not _fading:
@@ -45,8 +56,16 @@ func new_pages(_ledger: Ledger) -> Array[String]:
 	return out
 
 
+## What an AI wizard that sees it keeps of it: that it is wanted by everyone, and whether it was
+## fading.
+func sight_facts() -> Dictionary:
+	var out := super.sight_facts()
+	out["fading"] = _fading
+	return out
+
+
 ## There is nothing to read: whoever reaches it finds it gone.
-func take(_ledger: Ledger) -> String:
+func take(_ledger: Ledger, _names: Array = []) -> String:
 	_fade()
 	return ""
 
@@ -70,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_age += delta
 	var near := _someone_near()
-	if _age >= LIFE and _state != ENDING:
+	if _age >= life and _state != ENDING:
 		_state = ENDING
 		_fading = true
 		remove_from_group("pages")

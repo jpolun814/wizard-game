@@ -31,7 +31,7 @@ func _earthquake(c: SpellCast) -> void:
 
 
 func _mirage(c: SpellCast) -> void:
-	Mirage.conjure(_arena, _arena.landing(c.origin))
+	Mirage.conjure(_arena, _arena.landing(c.origin), c.grown("seconds", Mirage.LIFE))
 
 
 func _black_hole(c: SpellCast) -> void:
@@ -50,9 +50,11 @@ func _firewall(c: SpellCast) -> void:
 	var x_to := line[1].x
 	var columns := maxi(1, ceili(absf(x_to - x_from) / Firewall.SPACING))
 	var wall := RefCounted.new()  # (the columns of one wall hit as one source)
+	var wall_owed := {}  # the fractions of a hit the wall still owes each body: shared by its columns
 	for i in columns:
 		var column := Firewall.new()
 		column.cast_source = wall
+		column.owed = wall_owed
 		c.add(column)
 		# looking for the ground from a little over the line, so that a stroke drawn in the ground still
 		# stands the wall on it
@@ -129,7 +131,8 @@ func _sinkhole(c: SpellCast) -> void:
 	var drawn := c.line()
 	if drawn.size() > 1:
 		var ridges: MountainRidges = _arena.get_tree().get_first_node_in_group("ridges") as MountainRidges
-		var fit := Sinkhole.fit(_arena.get_world_2d(), drawn, 17, ridges)
+		var pit := Motion.of_level("Sinkhole", "pit", c.level)
+		var fit := Sinkhole.fit(_arena.get_world_2d(), drawn, pit, 17, ridges)
 		hole.ridge = fit["ridge"]
 		hole.half_width = fit["half_width"]
 		hole.depth = fit["depth"]
@@ -172,7 +175,9 @@ func _raise_dead(c: SpellCast) -> void:
 	risen.position = feet
 	risen.set_multiplayer_authority(master.get_multiplayer_authority())
 	_arena.add_child(risen)
-	risen.max_hp = RAISED_HEALTH
-	risen.hp = RAISED_HEALTH
+	var health := roundi(c.grown("health", RAISED_HEALTH))
+	risen.max_hp = health
+	risen.hp = health
+	risen.hit_bonus = roundi(c.grown("harm", 0.0))
 	Fx.burst(_arena, feet, SpellData.SCHOOL_COLORS["Blood"], 12, 110.0, 0.5, true)
 	Sfx.cue("Raise Dead", "rise", feet, -4.0)

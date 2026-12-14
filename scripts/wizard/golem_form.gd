@@ -41,10 +41,11 @@ const ANIMATIONS := {
 const FRAMES := "res://art/mobs/golem"
 
 static var form := Motion.of("Golem", "body")
-static var duration: float = form["for"]   # seconds the stone stays on, after it has risen
 static var speed: float = form["pace"]       # how much of a wizard's walking pace a golem has
 static var jump: float = form["jump"]        # how much of a wizard's jump a golem has
 static var taken: float = form["takes"]       # the share of every blow that gets through the stone
+# seconds the stone stays on, after it has risen: read at the cast's level in begin
+var duration := 0.0
 var on: bool = false     # the wizard is a golem now (or is becoming one)
 var shown: bool = false  # the golem is drawn: the ground has grown up and fallen away
 var wizard: Wizard
@@ -67,7 +68,8 @@ func _init(owner_wizard: Wizard) -> void:
 
 
 ## The ground grows up around the wizard, and a golem stands up out of it.
-func begin() -> void:
+func begin(spell_level := 1) -> void:
+	duration = Motion.number_level("Golem", "body", "for", spell_level)
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.bear.end()

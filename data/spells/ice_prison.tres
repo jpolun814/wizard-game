@@ -25,3 +25,5 @@ strikes = {
 "sight": true
 }
 drawn = {"at": "foe", "lead": [0.6, 0.0], "size": 0.8}
+levels = {"seconds": 0.25}
+levels_strikes = {"states.frozen": 0.25}

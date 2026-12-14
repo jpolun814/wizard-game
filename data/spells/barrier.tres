@@ -11,5 +11,6 @@ cost = 35.0
 effect = "Protect yourself from projectiles by blowing them away."
 sounds = {"barrier": "barrier__barrier"}
 covers = "shield"
-cover_lasts = 5.0
+cover_lasts = 6.0
 drawn = {"at": "self", "size": 0.8}
+levels = {"seconds": 0.5}

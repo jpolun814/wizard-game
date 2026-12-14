@@ -28,12 +28,15 @@ void fragment() {
 }
 """
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var life := LIFE  # grown with the level in _ready
 var _age := 0.0
 var _veil: ColorRect  # the darkness over the screen of the one watching
 var _veil_strength := 0.0
 
 
 func _ready() -> void:
+	life = Spell.grown_for("Eclipse", "seconds", LIFE, level)
 	add_to_group("eclipses")
 	add_to_group("lasting")
 	_make_veil()
@@ -43,7 +46,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	_update_veil(delta)
-	if _age >= LIFE:
+	if _age >= life:
 		queue_free()
 
 
@@ -73,7 +76,7 @@ func _make_veil() -> void:
 func _update_veil(delta: float) -> void:
 	var watched := get_tree().get_first_node_in_group("player") as Wizard
 	var inside := watched != null and not watched.dead
-	var fade := clampf(_age / DEEPEN, 0.0, 1.0) * clampf((LIFE - _age) / 1.0, 0.0, 1.0)
+	var fade := clampf(_age / DEEPEN, 0.0, 1.0) * clampf((life - _age) / 1.0, 0.0, 1.0)
 	_veil_strength = move_toward(_veil_strength, fade if inside else 0.0, delta * 3.0)
 	_veil.visible = _veil_strength > 0.0 and ScreenFlash.lifting(get_tree()) < 1.0
 	if not _veil.visible:

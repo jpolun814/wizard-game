@@ -12,3 +12,5 @@ effect = "Show an arrow pointing to the nearest wizard."
 sounds = {"heartbeat": "hunter_s_mark__heartbeat"}
 drawn = {"at": "self", "size": 0.6}
 helps = {"finds": 20.0}
+levels = {"seconds": 2.0}
+levels_helps = {"finds": 2.0}

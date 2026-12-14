@@ -12,7 +12,12 @@ const HEAD := 42.0
 const KNOCK := 420.0  # how hard a fireball pushes what it hits
 
 
+var harm: float = HARM  # grown with the level in _begin
+
+
 func _begin(origin: Vector2, aim_angle: float) -> void:
+	harm = grown("harm", HARM)
+	scale = Vector2.ONE * Spell.grown_for("Ignite", "size", 1.0, level)
 	material = Fx.additive()  # fire adds light to what is behind it; ice is solid, with no glow
 	add_to_group("fires")
 	_life = FLIGHT
@@ -26,16 +31,18 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	# The shot itself: the fire bolt (tools/make_spell_art.py), its head on the node and its tail
 	# streaming behind.
 	var shot := AnimatedSprite2D.new()
-	shot.sprite_frames = PixelFx.square_frames("fire_bolt", 16.0, true)
-	shot.offset = Vector2(-HEAD, 0.0)
-	shot.scale = Vector2.ONE
+	# the 2x art (tools/make_spell_art.py) is shown at half size; its offset is in its own
+	# pixels, so it doubles too
+	shot.sprite_frames = PixelFx.square_frames("fire_bolt_x2", 16.0, true)
+	shot.offset = Vector2(-HEAD * 2.0, 0.0)
+	shot.scale = Vector2(0.5, 0.5)
 	shot.play("default")
 	add_child(shot)
 	Sfx.cue("Ignite", "cast", origin)
 
 
 func damage() -> int:
-	return HARM
+	return roundi(harm)
 
 
 func velocity() -> Vector2:
@@ -59,7 +66,8 @@ func _hurt_mob(mob: Mob) -> void:
 
 ## Fire bursts into sparks and a puff of smoke.
 func _impact_effect() -> void:
-	PixelFx.play_square(get_parent(), global_position, "fire_bolt_hit", 18.0, 1.0, aim.angle())
+	PixelFx.play_square(get_parent(), global_position, "fire_bolt_hit_x2", 18.0,
+		0.5 * scale.x, aim.angle())
 	# a fireball that hits a snowbank bites a piece out of it
 	Blizzard.melt_at(get_tree(), global_position)
 	Fx.smoke(get_parent(), global_position, Color(0.3, 0.25, 0.25, 0.4), 3, 18.0, 30.0)

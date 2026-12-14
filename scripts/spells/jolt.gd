@@ -14,8 +14,8 @@ const COLOR := Color("#ffe85a")
 
 var caster: Wizard
 var aim := 0.0
-
-
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var harm := HARM  # grown with the level in _ready
 var _tip := Vector2.ZERO
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
 ## moment, and another spell can (see Wizard.take_damage).
@@ -29,7 +29,10 @@ func fire_profile() -> Array:
 	return [{"at": _tip, "heat": 3.0, "size": 14.0, "shot": true}]
 
 
+
+
 func _ready() -> void:
+	harm = roundi(Spell.grown_for("Jolt", "harm", HARM, level))
 	add_to_group("lightning")
 	var from: Vector2 = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
 	var way := Vector2.from_angle(aim)
@@ -51,7 +54,7 @@ func _ready() -> void:
 	_tip = tip
 	add_to_group("fires")  # lightning sets plants alight
 	if target != null:
-		SpellTargets.hurt(target, HARM, "Fire", false, false, self)
+		SpellTargets.hurt(target, harm, "Fire", false, false, self)
 		if is_instance_valid(target) and target is Wizard and not target.dead:
 			WizardStatus.grant_haste((target as Wizard), HASTE_SECONDS)  # the jolt sets them off
 		Fx.burst(get_parent(), tip, COLOR, 14, 170.0, 0.4, true)

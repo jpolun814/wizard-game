@@ -66,9 +66,9 @@ def strip(name, frames):
     print(name, len(frames), "frames of", side)
 
 
-def fire_bolt():
-    """Flies to the right: a round hot head whose nose is at x 90 of 96, and a ragged tail behind it. Four frames that go round."""
-    n = 2
+def fire_bolt(n=2, tag=""):
+    """Flies to the right: a round hot head whose nose is at x 90 of 96, and a ragged tail behind it. Four frames that go round.
+    `n` is the detail (2 today, 4 for the 2x art, drawn fresh at that detail)."""
     side, px, py = grid(n)
     x, y = px / n, py / n  # in design units
     frames = []
@@ -82,12 +82,12 @@ def fire_bolt():
         heat = d * (0.55 + 0.45 * t) + wave * (0.55 - 0.4 * t) + np.where(t > 0.75, 0.2, 0.0)
         heat[(x < 13) | (x > 45) | (half <= 0)] = -1
         frames.append(burn(heat))
-    strip("fire_bolt", frames)
+    strip("fire_bolt" + tag, frames)
 
 
-def fire_bolt_hit():
-    """The bolt bursting where it lands (flying to the right): a flash that throws tongues back the way it came, then breaks into embers."""
-    n = 2
+def fire_bolt_hit(n=2, tag=""):
+    """The bolt bursting where it lands (flying to the right): a flash that throws tongues back the way it came, then breaks into embers.
+    `n` is the detail (2 today, 4 for the 2x art)."""
     side, px, py = grid(n)
     x, y = px / n, py / n
     r = np.hypot(x - 28, y - 24)
@@ -101,7 +101,7 @@ def fire_bolt_hit():
         heat[r < hole * (0.8 + 0.35 * grain(px, py, side, 9))] = -1
         heat[r >= reach] = -1
         frames.append(burn(heat))
-    strip("fire_bolt_hit", frames)
+    strip("fire_bolt_hit" + tag, frames)
 
 
 def jet_frame(n, phase, grown, dying):
@@ -165,32 +165,36 @@ def spike(d, base, tip, wide, color):
     d.polygon([(base[0] + side[0], base[1] + side[1]), tip, (base[0] - side[0], base[1] - side[1])], fill=color)
 
 
-def ice_shard():
+def ice_shard(s=1, tag=""):
     """A long twisted lance of ice flying right, its point at x 37, with barbs raked back and a ribbon of cold curling off its tail. The twist
-    turns as it flies. Ten frames that go round."""
+    turns as it flies. Ten frames that go round. Drawn in the design's 48 px at `s` times the detail (2 for the 2x art)."""
+    side = SIDE * s
+    yy_, xx_ = np.mgrid[0:side, 0:side].astype(float)
+    xx, yy = xx_ / s, yy_ / s  # design units (today's 1x art is drawn on these exact corners)
     frames = []
     for k in range(10):
-        px = np.zeros((SIDE, SIDE, 4), np.uint8)
+        px = np.zeros((side, side, 4), np.uint8)
         turn = k / 10.0
         # the cold behind it: a thin ribbon that waves and breaks up
         for x in range(1, 10):
             y = int(round(23.5 + math.sin((x / 9.0 + turn) * math.tau) * (1.0 + (9 - x) * 0.25)))
             if (x + k) % 5 != 0:
-                px[y, x] = (*ICE_LIGHT, int(70 + x * 18))
+                color_a = int(70 + x * 18)
+                px[y * s:(y + 1) * s, x * s:(x + 1) * s] = (*ICE_LIGHT, color_a)
                 if x > 6:
-                    px[y + 1, x] = (*ICE_MID, int(40 + x * 15))
+                    px[(y + 1) * s:(y + 2) * s, x * s:(x + 1) * s] = (*ICE_MID, int(40 + x * 15))
         t = np.clip((xx - 7) / 30.0, 0, 1)
         half = np.where(t < 0.3, 0.6 + t / 0.3 * 2.4, 3.0 * (1 - (t - 0.3) / 0.7))
-        off = yy + 0.5 - 24
+        off = yy + 0.5 / s - 24  # (the lance's middle row is the row 24 and a half down)
         body = (xx >= 7) & (xx <= 37) & (np.abs(off) <= np.maximum(half, 0.5))
         stripe = ((xx + off * 1.7) / 7.0 - turn * 2.0) % 1.0  # the twist: slanting faces that travel round it
         for low, high, color in ((0.0, 0.18, ICE_WHITE), (0.18, 0.5, ICE_LIGHT), (0.5, 0.78, ICE_MID), (0.78, 1.0, ICE_DEEP)):
             px[body & (stripe >= low) & (stripe < high)] = (*color, 255)
         im = Image.fromarray(px)
         d = ImageDraw.Draw(im)
-        spike(d, (21, 22), (17, 19), 0.8, ICE_LIGHT)  # the barbs
-        spike(d, (17, 26), (13, 29), 0.8, ICE_MID)
-        d.line([(34, 23), (37, 23)], fill=ICE_WHITE)
+        spike(d, (21 * s, 22 * s), (17 * s, 19 * s), 0.8 * s, ICE_LIGHT)  # the barbs
+        spike(d, (17 * s, 26 * s), (13 * s, 29 * s), 0.8 * s, ICE_MID)
+        d.line([(34 * s, 23 * s), (37 * s, 23 * s)], fill=ICE_WHITE, width=s)
         solid = np.array(im)
         full = solid[..., 3] == 255
         near = np.zeros_like(full)
@@ -200,22 +204,24 @@ def ice_shard():
         near[:, :-1] |= full[:, 1:]
         solid[near & ~full & (xx >= 7)] = (*ICE_EDGE, 255)
         frames.append(Image.fromarray(solid))
-    strip("ice_shard", frames)
+    strip("ice_shard" + tag, frames)
 
 
-def ice_shard_hit():
-    """The lance breaking: frost crystals grow out from where it struck, snap off at the root, and come apart into falling snow."""
+def ice_shard_hit(s=1, tag=""):
+    """The lance breaking: frost crystals grow out from where it struck, snap off at the root, and come apart into falling snow.
+    Drawn in the design's 48 px at `s` times the detail (2 for the 2x art)."""
     rand = random.Random(7)
     arms = [(i * math.tau / 6 + 0.2 + rand.uniform(-0.15, 0.15), rand.uniform(12, 18)) for i in range(6)]
     motes = [(rand.uniform(-math.pi, math.pi), rand.uniform(4, 19), rand.uniform(0.6, 1.4)) for _ in range(26)]
     centre = (26, 24)
+    side = SIDE * s
 
     def along(a, r):
         return (centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r)
 
     frames = []
     for k, (grown, cut) in enumerate([(0.45, 0.0), (0.85, 0.0), (1.0, 0.0), (1.0, 0.35), (1.0, 0.7), (None, None), (None, None)]):
-        im = Image.new("RGBA", (SIDE, SIDE))
+        im = Image.new("RGBA", (side, side))
         d = ImageDraw.Draw(im)
         if grown is not None:
             for a, far in arms:
@@ -223,15 +229,17 @@ def ice_shard_hit():
                 drop = (0, cut * cut * 8)
                 root, tip = along(a, r * cut * 0.9 + 1), along(a, r)
                 root, tip = (root[0], root[1] + drop[1]), (tip[0], tip[1] + drop[1])
-                d.line([root, tip], fill=ICE_LIGHT, width=2)
-                d.line([root, tip], fill=ICE_WHITE)
+                root, tip = (root[0] * s, root[1] * s), (tip[0] * s, tip[1] * s)
+                d.line([root, tip], fill=ICE_LIGHT, width=2 * s)
+                d.line([root, tip], fill=ICE_WHITE, width=s)
                 for part in (0.45, 0.7):  # side shoots
                     if part > cut:
                         at = along(a, r * part)
                         for lean in (-0.9, 0.9):
-                            d.line([(at[0], at[1] + drop[1]), (at[0] + math.cos(a + lean) * r * 0.28, at[1] + drop[1] + math.sin(a + lean) * r * 0.28)], fill=ICE_MID)
+                            end = (at[0] + math.cos(a + lean) * r * 0.28, at[1] + drop[1] + math.sin(a + lean) * r * 0.28)
+                            d.line([(at[0] * s, (at[1] + drop[1]) * s), (end[0] * s, end[1] * s)], fill=ICE_MID, width=s)
             if cut == 0.0:
-                d.ellipse([22, 20, 30, 28], fill=ICE_WHITE, outline=ICE_LIGHT)
+                d.ellipse([22 * s, 20 * s, 30 * s, 28 * s], fill=ICE_WHITE, outline=ICE_LIGHT, width=s)
         if k >= 2:
             t = (k - 1) / 6.0
             for a, far, weight in motes:
@@ -239,12 +247,13 @@ def ice_shard_hit():
                 y += 11 * t * t * weight
                 color = ICE_WHITE if weight > 1.0 else ICE_LIGHT
                 alpha = int(255 - 190 * t)
-                if 0 <= x < SIDE - 1 and 0 <= y < SIDE - 1:
+                x, y = x * s, y * s
+                if 0 <= x < side - 1 and 0 <= y < side - 1:
                     d.point((x, y), fill=(*color, alpha))
                     if weight > 1.15 and k < 6:
-                        d.point([(x + 1, y), (x, y + 1), (x - 1, y), (x, y - 1)], fill=(*ICE_MID, alpha))
+                        d.point([(x + s, y), (x, y + s), (x - s, y), (x, y - s)], fill=(*ICE_MID, alpha))
         frames.append(im)
-    strip("ice_shard_hit", frames)
+    strip("ice_shard_hit" + tag, frames)
 
 
 if __name__ == "__main__":
@@ -254,3 +263,8 @@ if __name__ == "__main__":
     fire_jet_hit()
     ice_shard()
     ice_shard_hit()
+    # the 2x art the spells show scaled down by half (see 32b step 5, the size rule): drawn again at twice the detail
+    fire_bolt(4, "_x2")
+    fire_bolt_hit(4, "_x2")
+    ice_shard(2, "_x2")
+    ice_shard_hit(2, "_x2")

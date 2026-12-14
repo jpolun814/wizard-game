@@ -28,3 +28,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "foe", "off": Vector2(20, -120), "size": 1.0}
+levels = {"harm": 0.5}
+levels_strikes = {"harm": 0.5}

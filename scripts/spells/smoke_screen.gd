@@ -16,6 +16,8 @@ const THICKEN := 5.0  # seconds the smoke takes to build up to all it will be
 const FADE := 0.7    # how long it takes to thin away when the wind takes it
 
 # the drawn line, in world points; set before the smoke enters the tree
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var life := LIFE  # grown with the level in _ready
 var line := PackedVector2Array()
 var _age := 0.0
 var _region := Rect2()  # the box the smoke fills
@@ -27,6 +29,7 @@ var _bank: Array = []
 
 
 func _ready() -> void:
+	life = Spell.grown_for("Smoke Screen", "seconds", LIFE, level)
 	add_to_group("clouds")
 	add_to_group("lasting")
 	add_to_group("sight_blockers")
@@ -82,9 +85,9 @@ func _physics_process(delta: float) -> void:
 		if _thinning < 0.0:
 			queue_free()
 		return
-	if _age >= LIFE - 2.0:
+	if _age >= life - 2.0:
 		_emitter.emitting = false
-	if _age >= LIFE:
+	if _age >= life:
 		queue_free()
 
 

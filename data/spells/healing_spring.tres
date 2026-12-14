@@ -16,3 +16,4 @@ span = 15
 made_of = Array[String](["water"])
 drawn = {"at": "ground", "off": Vector2(0, -40), "size": 0.8}
 helps = {"stays": true}
+levels_heal = {"gives": 0.2}

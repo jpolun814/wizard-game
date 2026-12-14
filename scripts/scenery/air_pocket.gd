@@ -16,6 +16,11 @@ func _ready() -> void:
 
 
 ## True when a point of the world lies in the room of the pocket.
+## What an AI wizard that sees it keeps of it (`Sighting`).
+func sight_facts() -> Dictionary:
+	return {"size": size}
+
+
 func has_point(point: Vector2) -> bool:
 	return Rect2(global_position + Vector2(-size.x * 0.5, -size.y), size).has_point(point)
 

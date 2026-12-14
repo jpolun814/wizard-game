@@ -211,8 +211,8 @@ func _wash() -> float:
 		total += curse.left() * incoming() * (Hex.BONUS - 1.0)
 	if Hemorrhage.on(wizard.get_tree(), wizard) != null:
 		total += Hemorrhage.SECONDS * 0.5 * Hemorrhage.HARM / Hemorrhage.TICK
-	for snail: InvincibleSnail in brain.notice.known(&"snails"):
-		if snail.target == wizard:
+	for snail: Sighting in brain.notice.known(&"snails"):
+		if snail.facts.get("target") == wizard:
 			total += wizard.max_stamina  # a snail on its heels is death
 	return total
 

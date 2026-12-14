@@ -16,16 +16,19 @@ const BLADE: Texture2D = preload("res://art/fx/scythe.png")
 
 var caster: Wizard
 var facing := 1.0
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var harm := HARM  # grown with the level in _ready
 var _age := 0.0
-
-
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
 
+
+
 func _ready() -> void:
+	harm = roundi(Spell.grown_for("Scythe", "harm", HARM, level))
 	add_to_group("danger")
 	if is_instance_valid(caster):
 		facing = caster.facing
@@ -47,7 +50,7 @@ func _swing() -> void:
 		var at := SpellTargets.center_of(body)
 		if not _reaches(at) or _sheltered(at):
 			continue
-		SpellTargets.hurt(body, HARM, "Blood", false, false, self)
+		SpellTargets.hurt(body, harm, "Blood", false, false, self)
 		var push := Vector2(facing * KNOCK, -60.0)
 		if body is Mob:  # (not the group: a mob the blow has just beaten has left it)
 			body.knock_back(push)

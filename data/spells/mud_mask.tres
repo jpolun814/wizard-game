@@ -15,3 +15,4 @@ sounds = {"mend": "mud_mask__mend"}
 span = 20
 drawn = {"at": "self", "size": 0.8}
 helps = {"self": true}
+levels_heal = {"gives": 0.2}

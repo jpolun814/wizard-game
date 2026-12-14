@@ -18,3 +18,5 @@ sounds = {"whoosh": "push__whoosh"}
 parts = Array[Dictionary]([{"where": "place", "shape": "circle", "after": 0.05, "does": [{"do": "throw", "way": "stroke", "speed": 1120.0}, {"do": "turn", "way": "stroke"}]}])
 made_of = Array[String](["wind"])
 strikes = {"by": "target", "half": 30.0, "after": 0.05, "throw": 1120.0, "way": "away"}
+levels = {"throw.speed": 60.0}
+levels_strikes = {"throw": 60.0}

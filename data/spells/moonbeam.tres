@@ -13,3 +13,5 @@ sounds = {"dark_whoosh": "moonbeam__dark_whoosh"}
 made_of = Array[String](["light"])
 drawn = {"at": "feet", "off": Vector2(0, -30), "size": 0.8}
 helps = {"light": 30.0, "at_them": true, "reach": 230.0}
+levels = {"seconds": 3.0, "light": "10%"}
+levels_helps = {"light": 3.0, "reach": "10%"}

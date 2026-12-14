@@ -54,6 +54,8 @@ const CHANTS := ["mending", "rest", "recovery", "stitch", "gamble", "long_rest",
 var wizard: Wizard
 var kind := ""            # the heal over time that is on the wizard, or "" when none is
 var _left := 0.0
+# the rate of the heal over time that is on, a second: a spell's grown rate, or the chant's own
+var _rate := 0.0
 var _still := 0.0
 var _casts_at_start := 0
 var _room := CAP          # what is left of this second's allowance
@@ -106,7 +108,7 @@ func tick(delta: float) -> void:
 			pour(float(spec["rate"]) * delta)
 		"breathe", "mud_mask":
 			_left -= delta
-			pour(float(spec["rate"]) * delta)
+			pour(_rate * delta)
 			if _left <= 0.0:
 				end()
 				return
@@ -129,12 +131,13 @@ func tick(delta: float) -> void:
 
 
 ## A heal over time begins and takes the place of any other. Sleep puts the wizard down.
-func begin(which: String) -> void:
+func begin(which: String, rate := -1.0) -> void:
 	if wizard.dead or wizard.is_likeness():
 		return
 	if kind != "":
 		end()
 	kind = which
+	_rate = float(OVER_TIME[which]["rate"]) if rate < 0.0 else rate
 	_left = float(OVER_TIME[which]["seconds"])
 	_still = 0.0
 	_casts_at_start = wizard.casts_made

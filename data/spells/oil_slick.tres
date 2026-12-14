@@ -24,3 +24,5 @@ strikes = {
 "states": {"oiled": 10.0}
 }
 drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(-40, -40), "size": 1.0}
+levels = {"seconds": 5.0}
+levels_strikes = {"lasts": 5.0}

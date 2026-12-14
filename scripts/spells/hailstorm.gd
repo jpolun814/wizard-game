@@ -16,13 +16,14 @@ const FALL_DANGER := 520.0    # how far under the cloud the stones may be met
 var dice: RandomNumberGenerator
 # the cloud's line, from where it was drawn: its two ends, in the world
 var line := PackedVector2Array()
+var _harm := 0.0  # what each stone deals, grown with the level in _begin
 var _left := 0.0
 var _right := 0.0
 var _y := 0.0
 var _dissipating := false
 
-
 func _begin(_origin: Vector2, _aim_angle: float) -> void:
+	_harm = grown("harm", HailStone.HARM)
 	add_to_group("clouds")
 	add_to_group("danger")
 	_life = SECONDS
@@ -39,6 +40,8 @@ func _act(delta: float) -> void:
 		_tick += EVERY
 		var stone := HailStone.new()
 		stone.caster = caster
+		stone.harm = _harm
+		stone.owed = owed
 		get_parent().add_child(stone)
 		stone.global_position = Vector2(dice.randf_range(_left, _right), _y + 8.0)
 

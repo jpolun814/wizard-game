@@ -19,8 +19,6 @@ extends RefCounted
 
 const WALK_SPEED := 300.0
 const SWIM_ARRIVE := 48.0     # pixels from the place it swims to at which it has got there
-# a page shines: its glow shows at the edge of the screen when it lies this far past it
-const PAGE_GLOW := 120.0
 # seconds a new page is looked at before its spell is drawn (the middle half of the recordings)
 const READ_MIN := 0.87
 const READ_MAX := 1.55
@@ -66,6 +64,7 @@ var hands: HandOptions
 var places: BrainPlaces
 var goals: BrainGoals
 var belief: BrainBelief
+var creatures: CreatureBelief
 var picture: BrainPicture
 var attack: AttackModel
 var threat: ThreatModel
@@ -131,6 +130,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	notice = BrainNotice.new(self, body)
 	ground = BrainGround.new(self, body)
 	belief = BrainBelief.new(self, body)
+	creatures = CreatureBelief.new(self, body)
 	picture = BrainPicture.new(self, body)
 	attack = AttackModel.new(self, body)
 	threat = ThreatModel.new(self, body)
@@ -292,6 +292,7 @@ func _sense(delta: float) -> void:
 	sight.notice_decoys(delta)
 	opponent = sight.lure.caster if sight.lure != null else sight.nearest_foe()
 	picture.refresh()
+	goals.feel_the_shaking()
 	if _value_in <= 0.0:
 		_value_in = VALUE_EVERY
 		stamina_value.update(reaction_time() + draw_time(hands.chose), picture.to_be_had())
@@ -394,21 +395,22 @@ func drag_gravity() -> float:
 ## skilled wizard leads them well.
 func predict(seconds: float) -> Vector2:
 	var other: Wizard = opponent
-	var lead: Vector2 = other.velocity * seconds * skill
+	var moving := sight.seen_velocity(other)
+	var lead: Vector2 = moving * seconds * skill
 	var here: Vector2 = sight.seen_center(other)
 	if WizardNet.stands(other):
 		lead.y = 0.0
 	# a rival in the air comes down: where it will be is on the arc of its jump, and no lower than the
 	# ground under it
 	else:
-		var rise: float = other.velocity.y * seconds + 0.5 * other.gravity * seconds * seconds
+		var rise: float = moving.y * seconds + 0.5 * other.gravity * seconds * seconds
 		var floor_at := SpellTargets.ground_below(wizard.get_world_2d(), here + Vector2(lead.x, 0.0),
 			900.0)
 		lead.y = minf(rise, floor_at.y - 22.0 - here.y)
 	# one that mostly steps the same way from a shot is led there: with that share of the odds it runs
 	# that way once it has had time to react
 	var lean := belief.dodge_lean(other)
-	lead.x += ((lean * Wizard.SPEED - absf(lean) * other.velocity.x)
+	lead.x += ((lean * Wizard.SPEED - absf(lean) * moving.x)
 			* maxf(seconds - AttackModel.reaction_median(), 0.0) * skill)
 	return here + lead
 
@@ -428,10 +430,10 @@ func _note_new_pages(delta: float) -> void:
 	var pages: Dictionary = wizard.ledger.pages
 	# a book handed over whole (a new match, the waiting room's): its pages are known already
 	var fresh := wizard.ledger != _ledger_noted
-	if pages.size() == _pages_noted and not fresh:
+	if wizard.ledger.version == _pages_noted and not fresh:
 		return
 	_ledger_noted = wizard.ledger
-	_pages_noted = pages.size()
+	_pages_noted = wizard.ledger.version
 	for page in pages:
 		if not _read_until.has(page):
 			_read_until[page] = 0.0 if fresh else clock + rng.randf_range(READ_MIN, READ_MAX)
@@ -459,6 +461,8 @@ func ready_to_cast(spell_name: String) -> bool:
 	if _read_until.get(spell_name, 0.0) > clock:
 		return false  # a page just read: it is still looking at the picture
 	var spell: Spell = SpellData.spells[spell_name]
+	# the cost at the caster's own level, as the game charges it (scripts/arena/casting.gd)
+	var cost := spell.cost_at({}, wizard.ledger.level(spell_name))
 	if spell.pays_max():
-		return wizard.max_stamina > spell.cost
-	return wizard.stamina >= spell.cost
+		return wizard.max_stamina > cost
+	return wizard.stamina >= cost

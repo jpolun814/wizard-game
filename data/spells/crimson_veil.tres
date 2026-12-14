@@ -15,3 +15,4 @@ applies = Array[String](["veiled"])
 sounds = {"blood": "crimson_veil__blood", "glass": "crimson_veil__glass"}
 drawn = {"at": "self", "size": 0.8}
 helps = {"self": true}
+levels = {"blows": 1.0}

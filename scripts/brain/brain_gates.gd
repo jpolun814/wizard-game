@@ -36,7 +36,7 @@ func _ordered(names: Array) -> Array:
 	var out := names.filter(brain.knows)
 	var cost := func(name: String) -> float:
 		return (
-			brain.stamina_value.price(SpellData.spells[name].cost)
+			brain.stamina_value.price(SpellData.spells[name].cost_at({}, wizard.ledger.level(name)))
 			+ brain.goals.rate * brain.draw_time(name)
 		)
 	out.sort_custom(func(a: String, b: String) -> bool: return cost.call(a) < cost.call(b))
@@ -190,9 +190,12 @@ func look_from(here: Vector2i) -> Vector2i:
 	return best
 
 
-## Whether there is a walk from one tile back to another.
+## Whether there is a walk from one tile back to another, over ground it has seen (a person does not
+## count on ground they have not looked at).
 func walks_back(from: Vector2i, to: Vector2i) -> bool:
 	var ground := wizard.nav.ground()
+	var here := brain.explore.square_at(from)
+	var there := brain.explore.square_at(to)
 	var open: Array[Vector2i] = [from]
 	var met := {from: true}
 	while not open.is_empty() and met.size() < WALK_BACK_MOST:
@@ -200,10 +203,17 @@ func walks_back(from: Vector2i, to: Vector2i) -> bool:
 		if at == to:
 			return true
 		for next in ground.steps(at):
-			if not met.has(next):
+			if not met.has(next) and _seen_or_beside(brain.explore.square_at(next), here, there):
 				met[next] = true
 				open.append(next)
 	return false
+
+
+## Whether a square has been seen, or is next to where the walk starts or ends (as `known_beside`).
+func _seen_or_beside(square: Vector2i, here: Vector2i, there: Vector2i) -> bool:
+	return (brain.explore.seen.has(square)
+		or maxi(absi(square.x - here.x), absi(square.y - here.y)) <= 1
+		or maxi(absi(square.x - there.x), absi(square.y - there.y)) <= 1)
 
 
 func _give_up_crossing(key: String) -> void:
@@ -261,7 +271,8 @@ func _cover_score(name: String, posts: int) -> float:
 	var under := 2.0 * Sentinel.RANGE / Wizard.SPEED  # seconds to go through what one sees
 	var stops := minf(spell.cover_lasts,
 		under) * Sentinel.DAMAGE / Sentinel.INTERVAL * (1.0 if spell.covers == "screen" else float(posts))
-	return (stops + brain.self_model.spell_value(name) - brain.stamina_value.price(spell.cost)
+	return (stops + brain.self_model.spell_value(name)
+			- brain.stamina_value.price(spell.cost_at({}, wizard.ledger.level(name)))
 			- brain.goals.rate * brain.draw_time(name))
 
 
@@ -277,7 +288,7 @@ func cover(post: Node2D, posts := 1) -> String:
 		var spell: Spell = SpellData.spells[spell_name]
 		if score[spell_name] <= 0.0:
 			break  # (they are in order: the rest cost more than they save too)
-		if wizard.stamina < spell.cost:
+		if wizard.stamina < spell.cost_at({}, wizard.ledger.level(spell_name)):
 			continue
 		var around: Vector2 = wizard.center()
 		var shape := GestureTemplates.preview_points(spell.gesture)
@@ -343,10 +354,11 @@ func work_gate() -> float:
 ## The speed at which it must walk back before it strikes there: what falls out of the sky on the
 ## one who called it is not drawn close to itself. 0 when it stands clear.
 func stand_clear(spell: Spell, target: Vector2) -> float:
-	if not (spell.strikes.get("hits_caster", false) and spell.strikes.get("by", "") == "sky"):
+	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
+	if not (does.get("hits_caster", false) and does.get("by", "") == "sky"):
 		return 0.0
 	# (kept clear by as far as it goes before it can answer what rolls its way)
-	var room := float(spell.strikes["half"]) + MoveBody.HALF + Wizard.SPEED * brain.reaction_time()
+	var room := float(does["half"]) + MoveBody.HALF + Wizard.SPEED * brain.reaction_time()
 	var across := target.x - wizard.global_position.x
 	if absf(across) >= room:
 		return 0.0
@@ -369,7 +381,8 @@ func gate_open(entry: Dictionary) -> bool:
 ## The spell it will clear this kind of gate with: one it knows and can pay for, or "".
 func clearing_spell(kind: String) -> String:
 	for spell_name: String in _ordered(SpellData.that_clear(kind)):
-		if brain.knows(spell_name) and wizard.stamina >= SpellData.spells[spell_name].cost:
+		if brain.knows(spell_name) and wizard.stamina >= SpellData.spells[spell_name].cost_at(
+			{}, wizard.ledger.level(spell_name)):
 			return spell_name
 	return ""
 
@@ -390,8 +403,7 @@ func clear_gate(target: Vector2) -> float:
 		brain.goals.failed(gate_key(goal_gate))
 		brain.goal = ""
 		return 0.0
-	var gone: int = goal_gate["entry"].get("gone", []).count(true)
-	gate_gone = gone
+	gate_gone = brain.notice.gate_pieces_gone(goal_gate["entry"], target)
 	# it sees what that did before the next
 	brain.cast_cooldown = (brain.draw_time(spell_name) + brain.reaction_time()
 		+ SpellData.spells[spell_name].span)

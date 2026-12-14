@@ -1,5 +1,7 @@
 # 16. Open work
 
+> **2026-12-14: open bugs and failing tests now live in GitHub issues** (`jpolun814/wizard-game`, issues #1 to #25; standing order 7 in `CLAUDE.md`). Search them with `gh issue list`. The detail below is the old copy, kept until each entry is replaced by its issue number; when they differ, the issue is the one that is kept up to date.
+
 What the owner has asked for or decided that is not built yet, and what is known to be wrong. Everything finished has been taken out of this list; the history
 is in git. Any player-facing line follows section 0 of `CLAUDE.md`, and no new spell is built without the owner approving the idea first.
 
@@ -77,3 +79,24 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
 - **`spark` has lost its electric snap** (it is thunder alone now, since the synthesized crack was taken out); listen to it, and if it is flat find a CC0 recording of a crackle.
 - **Unverified by ear:** all the NOX sounds (the four voices, the footsteps for each ground, the camp fire, the waterfall for the Water Jet and the Geyser, the drone for Raise Dead, the cloth for pages) were chosen by analysis; the quiet ones (`cast_fire`, `fire_hit`, `gravity`, `summon`) were raised by ear-less guess.
 
+
+## The AI and rivals' levels (2026-12-13, from 32b step 10)
+
+- **The brain does not model rivals' levels.** It judges a rival's spells at level 1 and never reads a rival's ledger (`AttackModel.harm_to`'s default). Learning rivals' levels from what it sees (copies picked up in view, spells cast at a higher strength) is later work.
+- **`AttackModel.states_worth` still reads base `strikes`** for the states a spell puts on, so a level's longer hold is not yet in the brain's picture for the brain's own casts (the damage part is level-aware).
+
+## Level work: open at the end of 2026-12-13
+- Body physics differs by 0.0015 px at a slope landing between one tick per frame and four (seed 2, world pinned to 1 by a probe that is now reverted). Cause not found; see `31b_bugs_found.md`.
+- The movement replay on seed 3 fails: a pond's slow and sink reach the real run a tick before the copy. Open; see `31b_bugs_found.md`.
+- The network sweep on seed 3 failed three early checks in one full run and passes alone. Cause not found; see `31b_bugs_found.md`.
+- The AI's own-cast reads now use each spell's level: can-cast check, hand price, gate price, planner costs. Rivals are still read at level 1 (`brain_threat.gd`, `brain_belief.gd`), by design (the owner's rule for rivals' levels is not built).
+- Spore Puff's cone is grown inside its own effect script (`spore_puff.gd`); the brain reads only pellets and spread for Barbs, which has no level for them.
+- Rivals' levels are not shown on screen (the pickup line spawns over the person's own wizard only) and the brain reads a rival at level 1, as step 10.4 of 32b says (honest default, per 28_server_bot_audit.md).
+
+## Spell levels: status at the owner's close (2026-12-13)
+
+- **Levels are built and the owner accepted them** after a full game ("the levels are good"). Charging is not built (32 section 12).
+- **Open, duplicate Ignite fireballs (owner-reported, still seen 2026-12-13).** Standing still in a multiplayer waiting room, one Ignite cast shows two Fireballs. The owner's game log (`net_2026-12-13T21-39-48_w1`) records two Fireball spawns per Ignite cast, about 0.1 s apart at the same spot, both removed at the muzzle. The cast record count is one per stroke. `scripts/arena/cast_spawn.gd` (`_take_predicted`, `_make`) is unchanged from HEAD, so the matching code predates the level work. `tools/run_checks.py cast_check` passes all variants, so it does not cover the standing-still case. Next step: a standing-still cast check with a temporary print in `_make`/`_take_predicted`. See `31b_bugs_found.md`.
+- **Open, mouse on page at high levels.** No test yet that each drawn spell's mouse and level mark stay on the page at level 2 and level 10. Bathe's status row is now one full-width row above the foot lines (owner chose one row).
+- **Open, `loop_measures` (32 step 11).** It reads only `match_` files; the owner's game logs are `net_` files, so it has not been run on a real match.
+- **Left red by the owner:** `scene/movement_replay_test` on seed 3 (pond timing); `resources_exist` until the level art is committed.

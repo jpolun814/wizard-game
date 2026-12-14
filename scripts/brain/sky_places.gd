@@ -22,7 +22,7 @@ func choose() -> void:
 		var way := Vector2.RIGHT.rotated(TAU * k / WAYS)
 		for far: float in OUT:
 			var there := here + way * far
-			if wizard.fly_box.size != Vector2.ZERO and not wizard.fly_box.has_point(there):
+			if not (brain as SkyBrain).air_box().has_point(there):
 				continue
 			_add_air(there, horizon, Wizard.FLY_SPEED)
 	var best: Dictionary = scored[0]
@@ -46,8 +46,8 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 
 ## A thundercloud stings and strikes whoever is in it.
 func _storm(feet: Vector2) -> float:
-	for cloud: SkyCloud in brain.notice.known(&"thunderclouds"):
-		if (cloud.region().grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet)
+	for cloud: Sighting in brain.notice.known(&"thunderclouds"):
+		if ((cloud.facts["region"] as Rect2).grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet)
 				and wizard.eyes.on_screen(feet)):
 			return SkyCloud.CRACKLE / SkyCloud.CRACKLE_EVERY
 	return 0.0

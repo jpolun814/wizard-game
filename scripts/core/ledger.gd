@@ -11,8 +11,19 @@ extends RefCounted
 const LASTING := ["minimap", "insight", "double_jump", "haste", "darkvision"]
 
 
+## How many levels a familiar adds to each known spell of its school (33_familiars.md: +3).
+const FAMILIAR_LEVELS := 3
+
 var everything := false  # the waiting room: no page is missing
-var pages := {}          # page -> true
+# the school (Fire, Water, Air, Earth, Flora, Shadow, Blood) of the familiar this wizard bonded
+# with, or "" for none. Read by level(); set through set_familiar, which tells the AI's caches.
+var familiar := ""
+var pages := {}          # page -> how many copies are held (an int; 1 for a page held once)
+# bumped on every change to the book, including a second copy of a page that is already held (the
+# count of pages does not change then, so the AI's caches watch this instead)
+var version := 0
+# page -> level, set by the F1 debug panel only (see set_test_level); never set in a real match
+var test_levels := {}
 # page -> true, for the spells and chants this wizard has cast or said this game (the book marks the
 # ones that are still new)
 var cast := {}
@@ -34,7 +45,7 @@ static func complete() -> Ledger:
 static func of(starters: Array) -> Ledger:
 	var ledger := Ledger.new()
 	for page in starters:
-		ledger.pages[page] = true
+		ledger.pages[page] = 1
 	return ledger
 
 
@@ -71,13 +82,60 @@ func has_cast(page: String) -> bool:
 	return cast.has(page)
 
 
+## One more copy of a page. A second copy raises the spell's level (level = copies).
 func learn(page: String) -> void:
-	pages[page] = true
+	pages[page] = int(pages.get(page, 0)) + 1
+	version += 1
 
 
 func learn_all() -> void:
 	for page in Pages.every():
-		pages[page] = true
+		pages[page] = 1
+	version += 1
+
+
+## How many copies of a page are held: the real count, or 1 for the waiting room, where every page
+## is held once. It never reads test_levels (that is for the F1 panel only, see level).
+func copies(page: String) -> int:
+	if everything:
+		return 1
+	return int(pages.get(page, 0))
+
+
+## A spell's level: 0 when the page is not known, and otherwise its copies (at least 1), plus
+## FAMILIAR_LEVELS for a spell of the familiar's school. A page the F1 panel set (test_levels) gives
+## that level instead, but only a page the ledger already knows.
+func level(page: String) -> int:
+	if not knows(page):
+		return 0
+	if test_levels.has(page):
+		return int(test_levels[page])
+	var base := maxi(1, copies(page))
+	if is_familiar_spell(page):
+		base += FAMILIAR_LEVELS
+	return base
+
+
+## Whether a page is a spell of the school this wizard's familiar belongs to. Chants have no school
+## here, so they never get the bonus.
+func is_familiar_spell(page: String) -> bool:
+	if familiar == "" or not SpellData.spells.has(page):
+		return false
+	return SpellData.spells[page].school == familiar
+
+
+## Bonds this wizard with a familiar of a school ("" sends it away). The AI's caches watch
+## `version`,
+## so they must hear about it.
+func set_familiar(school: String) -> void:
+	familiar = school
+	version += 1
+
+
+## For the F1 debug panel: sets a page's level directly, and tells the AI's caches the book changed.
+func set_test_level(page: String, value: int) -> void:
+	test_levels[page] = value
+	version += 1
 
 
 ## How many pages are held.

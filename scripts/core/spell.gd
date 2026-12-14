@@ -16,6 +16,53 @@ enum Size { NONE, RADIUS, REACH, LINE_WIDTH, LINE_SPAN, LENGTH, STEP_LENGTH, ARE
 ## an arrow points), and `raised` from where it began, on the ground (a wall).
 const DIRECTIONAL := ["directional", "pointed", "raised"]
 
+## The words after each growth key's number on a seal's tooltip (draft: the owner confirms them, see
+## docs/handoff/32b_levels_build.md step 7). A key that starts with "%" is a fraction, shown as a
+## percent.
+const LEVEL_WORDS := {
+	"seconds": " s",
+	"slow_seconds": " s slow",
+	"harm": " dmg",
+	"damage": " dmg",
+	"size": "% size",
+	"light": " light",
+	"reach": " reach",
+	"health": " health",
+	"stamina": " max stamina",
+	"spread": "% spread",
+	"count": " more",
+	"blows": " blows",
+	"bonus": " bonus",
+	"throw.speed": " throw speed",
+	"throw.creatures": " creatures thrown",
+	"throw.things": " things thrown",
+	"throw.aside": " thrown aside",
+	"state.for": " s",
+	"for": " s",
+	"floor.for": " s",
+	"body.for": " s",
+	"yank": " yank",
+	"knock": " knock",
+	"pull": " pull",
+	"push": " push",
+	"shot_pace": "% faster",
+	"share": " share",
+	"pit.deep_most": " deep",
+	"pit.deep_least": " deep",
+	"mired": " mired",
+	"lift.speed": " lift speed",
+	"lift.pull": " lift pull",
+	"length": " length",
+	"insects": " insects",
+	"height": "% height",
+	"drive.speed": " drive speed",
+	"daze": " daze",
+	"crush": " crush",
+	"chill_to_freeze": " s to freeze",
+	"burn": " burn",
+	"bite": " bite",
+}
+
 @export var spell_name := ""
 @export_enum("Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood") var school := "Fire"
 @export var gesture := ""
@@ -125,6 +172,18 @@ const DIRECTIONAL := ["directional", "pointed", "raised"]
 ## the SpellEffect script that makes it, for spells placed as one effect; a path, so reading a spell
 ## never compiles it
 @export_file("*.gd") var effect_path := ""
+## What one level adds to each thing it grows, under the key its effect code reads it by ("harm",
+## "seconds", and the parts keys "throw.speed", "for", "state.for"). A number is a flat amount a
+## level; a String ending in "%" is that share of the base a level (see `grown`). Nothing here
+## changes the base, which stays in the script or in `parts`.
+@export var levels := {}
+## The same steps for what the AI reads (`strikes_at`, `helps_at`, `heal_at`), under the names of
+## the `strikes`, `helps` and `heal` keys; a state is "states.<name>". The AI's facts and the
+## game's numbers must move together, so these are kept beside the game's own steps and checked
+## against them.
+@export var levels_strikes := {}
+@export var levels_helps := {}
+@export var levels_heal := {}
 
 
 ## The mouse buttons that cast it: its school's.
@@ -170,9 +229,10 @@ func pays_max() -> bool:
 
 ## What the spellbook says it costs: "30 stamina", or "30 max stamina" for a spell paid in maximum
 ## stamina; a range when the size drawn sets the price.
-func cost_line() -> String:
+## The cost line at `level`: each level above 1 takes 2% off the base cost (see cost_at).
+func cost_line(level := 1) -> String:
 	var what := "max stamina" if pays_max() else "stamina"
-	var span := cost_span()
+	var span := cost_span() * maxf(0.0, 1.0 - 0.02 * float(maxi(level, 1) - 1))
 	if roundi(span.x) == roundi(span.y):
 		return "%d %s" % [roundi(span.x), what]
 	return "%d to %d %s" % [roundi(span.x), roundi(span.y), what]
@@ -197,8 +257,10 @@ func cost_span() -> Vector2:
 
 
 ## What the spellbook says it deals ("14 dmg/sec", "30 dmg"), or nothing when it deals no damage.
-func damage_line() -> String:
-	return damage
+## The damage line at `level`: the number in `damage` grown by its damage step (see `levels`).
+func damage_line(level := 1) -> String:
+	var key := "damage" if levels.has("damage") else "harm"
+	return _with_number_grown(damage, key, level)
 
 
 ## True for a spell that heals.
@@ -207,8 +269,75 @@ func heals() -> bool:
 
 
 ## What a spell that heals mends, written where the damage of the others is.
-func heal_line() -> String:
-	return heal
+## What a spell that heals mends at `level`, written as its heal line.
+func heal_line(level := 1) -> String:
+	if heal_base() == 0.0:
+		return heal
+	return heal.replace(_first_number(heal), _shown(heal_at(level)))
+
+
+## The first number in `text` as text, or "" when it has none.
+func _first_number(text: String) -> String:
+	var found := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?").search(text)
+	return found.get_string() if found != null else ""
+
+
+## `text` with its first number replaced by that number grown to `level` under `key`.
+func _with_number_grown(text: String, key: String, level: int) -> String:
+	var number := _first_number(text)
+	if number == "" or not levels.has(key):
+		return text
+	return text.replace(number, _shown(grown(key, float(number), level)))
+
+
+
+## The lines of a page seal's tooltip at `level`: "Level N", then each growth at that level,
+## then the stamina the level takes off. Nothing at level 1, where there is no seal. Every key of
+## `levels` must be in LEVEL_WORDS.
+## in LEVEL_WORDS: the test `every_growth_key_in_the_data_has_words` checks it.
+func level_lines(level: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if level < 2:
+		return out
+	out.append("Level %d" % level)
+	for key: String in levels:
+		var words: String = LEVEL_WORDS.get(key, " " + key.replace("_", " ").replace(".", " "))
+		# the gain is read off grown itself, the same function that grows the number in the game: from a
+		# base of 1, a share ("10%" a level) comes out as its fraction, and a plain step as its own number
+		var gain := grown(key, 1.0, level) - 1.0
+		if levels[key] is String:
+			out.append(_line(gain * 100.0, words, true))
+		elif words.begins_with("%"):
+			out.append(_line(gain * 100.0, words, false))
+		else:
+			out.append(_line(gain, words, false))
+	if cost > 0.0:
+		var what := "max stamina" if pays_max() else "stamina"
+		# 2% a level, but never more than all of it (the cost is zero from level 51, see cost_at)
+		var off := minf(2.0 * float(maxi(level, 1) - 1), 100.0)
+		out.append("\u2212%s%% %s" % [_trim(off), what])
+	return out
+
+
+## One tooltip line: the number with its sign, then its words. A share (percent) is written with its
+## "%" here; a word that starts with "%" already carries it.
+func _line(number: float, words: String, share: bool) -> String:
+	var sign_text := "+" if number >= 0.0 else "\u2212"
+	var mark := "%" if share and not words.begins_with("%") else ""
+	return "%s%s%s%s" % [sign_text, _trim(absf(number)), mark, words]
+
+
+## A number with up to two decimal places, no trailing zeros.
+func _trim(value: float) -> String:
+	var text := "%.2f" % value
+	while text.ends_with("0"):
+		text = text.left(text.length() - 1)
+	return text.trim_suffix(".")
+
+
+## A grown number as the page shows it: whole, or one decimal place.
+func _shown(value: float) -> String:
+	return str(roundi(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 
 
 ## What it costs when drawn this big. info is what the gesture measured: radius, reach, line,
@@ -241,3 +370,113 @@ func cost_for(info: Dictionary) -> float:
 	if measure <= 0.0:
 		return cost
 	return roundf(cost * clampf(measure / size_unit, size_min, size_max))
+
+
+## What one step is for a key, given the base it grows from: a flat step is its own number, and a
+## "%" step is that share of the base (so "10%" on a base of 30 is 3).
+func _step(table: Dictionary, key: String, base: float) -> float:
+	if not table.has(key):
+		return 0.0
+	var step: Variant = table[key]
+	if step is String:
+		return float(String(step).trim_suffix("%")) / 100.0 * base
+	return float(step)
+
+
+## The number at `level`: the base, plus one step for each level above the first. `table` is one of
+## `levels`, `levels_strikes`, `levels_helps` or `levels_heal`.
+func _grown_by(table: Dictionary, key: String, base: float, level: int) -> float:
+	return base + _step(table, key, base) * float(maxi(level, 1) - 1)
+
+
+## A number a spell grows: `base` at level 1, and each level above it adds its step (see `levels`).
+func grown(key: String, base: float, level: int) -> float:
+	return _grown_by(levels, key, base, level)
+
+
+## A whole-number count a spell grows (thorns, attacks stopped, bites): rounded to the nearest
+## whole number, so only counts use it (see `grown`). The same as `grown`, for an effect that has
+## only its spell's name (a node made by a recipe): a spell that is not in the data (a storm's
+## bolt) keeps its base.
+static func grown_for(spell_name: String, key: String, base: float, level: int) -> float:
+	if not SpellData.spells.has(spell_name):
+		return base
+	return SpellData.spells[spell_name].grown(key, base, level)
+
+
+func grown_int(key: String, base: int, level: int) -> int:
+	return roundi(grown(key, float(base), level))
+
+
+## The `strikes` the AI reads, at `level`: a deep copy with every number a level grows set to its
+## grown value. A state's clock is "states.<name>".
+func strikes_at(level: int) -> Dictionary:
+	return _facts_at(strikes, levels_strikes, level)
+
+
+## The `helps` the AI reads, at `level` (see `strikes_at`).
+func helps_at(level: int) -> Dictionary:
+	return _facts_at(helps, levels_helps, level)
+
+
+## Each number in `facts` that `table` grows, at `level`. A key is either a top-level number, or
+## "states.<name>" for a state inside "states".
+func _facts_at(facts: Dictionary, table: Dictionary, level: int) -> Dictionary:
+	var out: Dictionary = facts.duplicate(true)
+	for key: String in table:
+		if key.begins_with("states."):
+			var state := key.trim_prefix("states.")
+			var states: Dictionary = out.get("states", {})
+			if states.has(state):
+				states[state] = _grown_by(table, key, float(states[state]), level)
+		elif out.has(key):
+			out[key] = _grown_by(table, key, float(out[key]), level)
+	return out
+
+
+## The first number written in `heal` ("+55 max stamina" gives 55), or 0 for a spell that does
+## not heal.
+func heal_base() -> float:
+	var found := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?").search(heal)
+	return float(found.get_string()) if found != null else 0.0
+
+
+## How much a healing spell mends at `level`: its base number in `heal`, grown by `levels_heal`
+## under "gives".
+func heal_at(level: int) -> float:
+	return _grown_by(levels_heal, "gives", heal_base(), level)
+
+
+## What it costs at `level` when drawn this big: the cost of the stroke, less 2% of it for each
+## level above the first, down to nothing at level 51 (no floor before that). `info` is what the
+## gesture measured (see `cost_for`).
+func cost_at(info: Dictionary, level: int) -> float:
+	return cost_for(info) * maxf(0.0, 1.0 - 0.02 * float(maxi(level, 1) - 1))
+
+
+## The parts of this spell at `level`: a deep copy with each number that `levels` grows set to
+## its grown value. A key "a.b" grows field b of each effect `a` in a part (or the part's own b
+## when that effect has no b); "for" alone grows every part's own duration. Other keys are not
+## parts keys and are left to the effect code (see `grown`).
+func parts_at(level: int) -> Array:
+	var out: Array = parts.duplicate(true)
+	if level <= 1:
+		return out
+	for key: String in levels:
+		if key == "for":
+			for part: Dictionary in out:
+				if part.has("for"):
+					part["for"] = _grown_by(levels, key, float(part["for"]), level)
+		elif key.contains("."):
+			var pieces := key.split(".")
+			var do_name := pieces[0]
+			var field := pieces[1]
+			for part: Dictionary in out:
+				for one: Dictionary in part.get("does", []):
+					if one.get("do", "") != do_name:
+						continue
+					if one.has(field):
+						one[field] = _grown_by(levels, key, float(one[field]), level)
+					elif part.has(field):
+						part[field] = _grown_by(levels, key, float(part[field]), level)
+	return out

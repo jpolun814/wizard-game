@@ -60,7 +60,7 @@ static func stamina_of_way(legs: Array[PlanLeg]) -> float:
 		total += leg.spent
 		for cast: Dictionary in leg.casts:
 			if (cast["spell"] as Spell).pays_max():
-				total -= PlanSpells.dear_of(cast["spell"])
+				total -= PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
 	return maxf(total, 0.0)
 
 ## The maximum stamina the way's casts take.
@@ -69,7 +69,7 @@ static func max_of_way(legs: Array[PlanLeg]) -> float:
 	for leg in legs:
 		for cast: Dictionary in leg.casts:
 			if (cast["spell"] as Spell).pays_max():
-				total += PlanSpells.dear_of(cast["spell"])
+				total += PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
 	return total
 
 
@@ -92,7 +92,7 @@ static func can_go_by_spells(brain: WizardBrain) -> bool:
 	# (the whole kit is built, not just its spells: building it notes the rings it knows of as seen
 	# (BrainNotice.known), and the AI's memory depends on that, so this must not be cut down)
 	for spell: Spell in MoveWorld.kit(brain.go)["spells"]:
-		for part in spell.parts:
+		for part: Dictionary in spell.parts_at(brain.wizard.ledger.level(spell.spell_name)):
 			for one: Dictionary in part["does"]:
 				if ((one["do"] in MoveDo.GOES_BY and part["where"] != "target")
 						or (one["do"] == "state" and part["where"] == "self"

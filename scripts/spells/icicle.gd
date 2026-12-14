@@ -22,11 +22,13 @@ const ICE := preload("res://art/props/ice_fill.png")  # the ice the picture is s
 var polygon := PackedVector2Array()
 var _picture: ImageTexture
 var _melted := 0.0  # heat taken in from steady fire toward the next slice
+var _damage: float = DAMAGE  # grown with the level in _begin
 # shots that have already melted a slice; shrinking the ice makes a shot inside it touch it again
 var _struck := {}
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
+	_damage = grown("damage", DAMAGE)
 	_life = INF
 	add_to_group("lasting")
 	add_to_group("danger")
@@ -52,7 +54,7 @@ func _act(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = TICK
-		_damage_overlapping(DAMAGE)
+		_damage_overlapping(_damage)
 
 
 ## A flame thrown at the ice (a fireball, a ball of lava, any shot of fire) that strikes it melts a

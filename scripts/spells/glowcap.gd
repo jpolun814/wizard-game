@@ -16,15 +16,18 @@ const EAT_HEIGHT := 30.0  # and how far above the ground it is eaten from: a jum
 const FEED := 1       # how much it raises a wizard's most stamina
 
 var caster: Wizard  # set by the arena before it enters the tree
-var light_radius: float = SpellData.spells["Glowcap"].helps["reach"]
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var light_radius := 0.0  # the reach of the light, grown with the level in _ready
 # how long it burns ("light") and how far it shows what is hidden ("reach"; a flare's is 380)
-var _helps: Dictionary = SpellData.spells["Glowcap"].helps
+var _helps: Dictionary = {}  # the spell's helps at this level, set in _ready
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
 
 
 func _ready() -> void:
+	_helps = SpellData.spells["Glowcap"].helps_at(level)
+	light_radius = float(_helps["reach"])
 	for other in get_tree().get_nodes_in_group("glowcaps"):
 		if other != self and other.caster == caster:
 			other.queue_free()  # one cap each: a new one replaces the old

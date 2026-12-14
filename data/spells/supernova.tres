@@ -23,3 +23,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "foe", "lead": [1.0, 0.0], "size": 0.8}
+levels = {"damage": 4.0}
+levels_strikes = {"harm": 4.0}

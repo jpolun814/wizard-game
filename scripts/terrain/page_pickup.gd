@@ -2,11 +2,14 @@ class_name PagePickup
 extends Node2D
 
 ## A page of the spellbook that floats and bobs a little above the floor, outlined in the glow of
-## its school. Standing under it and pressing
-## Tab reads it into the spellbook, and the page is gone; a page the book already has is not taken,
-## but the book opens at it. Its origin is
-## the floor beneath it.
+## its school. Standing under it and pressing Tab reads it into the spellbook, and the page is gone.
+## A page the book already has is read too: it is one more copy, which raises that spell's level
+## (level = copies), and a line floats up over the reader. A pile (`spoils`) holds every copy a
+## dead wizard had. Its origin is the floor beneath it.
 
+## How far the outer halo of a page reaches (px): its light is seen from the edge of the
+## screen when it lies this far past it (an AI wizard looks no farther).
+const GLOW_REACH := 150.0
 const REACH_X := 36.0
 const REACH_Y := 220.0
 const FLOAT := 112.0  # how high it floats over the floor
@@ -24,10 +27,22 @@ const TUMBLE_FRAMES := 12
 const BOOK := preload("res://art/props/spellbook.png")
 const OUTLINE := preload("res://scripts/terrain/page_outline.gdshader")
 const CHANT_COLOR := Color("#ffe9a0")
+# the look of a sealed page: no school shows on it, so a page cannot be told by its color
+const PARCHMENT := Color("#f2e2b0")
 const CHIME_NEAR := 500.0  # a page chimes once when the wizard comes this close
 const CHIME_FAR := 720.0   # and again only after they have gone this far from it
 
 var page := ""
+# A sealed page does not say which page it is until someone reads it (owner, 2026-12-13: a
+# familiar's school can lean the draw). "" is a fixed page, as before; otherwise one of "open" and
+# "locked" (one page from the world's bag for that), "copy" and "stack" (one spell, a stack being
+# `count` copies of it) or "start" (one wizard's starting pile). WorldPages.draw makes the draw.
+var sealed := ""
+# how many pages a sealed pickup holds before it is read (a stack: 3; a starting pile: its four, the
+# light page if dark, and the chants). Not used for a fixed page.
+var count := 1
+
+
 # a dead wizard's whole book, lying together: reading it reads every page in it, and `page` is the
 # first of them
 var spoils: Array[String] = []
@@ -45,10 +60,20 @@ var _chimed := false
 var _cards: Array[Sprite2D] = []  # the pages of a fan
 
 
+## True when reading this pickup draws its pages from the world's bags (a sealed page). A Mirage
+## looks
+## sealed but draws nothing: it fades on being read (see Mirage).
+func drawn_on_read() -> bool:
+	return sealed != "" and not self is Mirage
+
+
 func _ready() -> void:
 	add_to_group("pages")
 	z_index = 3
-	if SpellData.spells.has(page) and (spoils.is_empty() or fan):
+	if sealed != "":
+		_glow = PARCHMENT
+		_color = PARCHMENT.lightened(0.1)
+	elif SpellData.spells.has(page) and (spoils.is_empty() or fan):
 		_glow = SpellData.SCHOOL_COLORS[SpellData.spells[page].school]
 		_color = _glow.lightened(0.2)
 	_t = Dice.looks.randf() * TAU
@@ -72,21 +97,27 @@ func _ready() -> void:
 	_hint.visible = false
 	add_child(_hint)
 	material = Fx.additive()  # the halo below adds light to what is behind it
+	PagePickup.glow_of(self, _glow, FLOAT)
+
+
+## The light a page or a familiar's bottle gives off, and the motes of its color that drift up off
+## it. Shared by both, so a bottle glows exactly as a school page does (33b step 4).
+static func glow_of(owner_node: Node2D, glow: Color, height: float) -> void:
 	var light := PointLight2D.new()  # and lights the dark round it, in the school's color
 	light.texture = Fx.soft("light_01")
 	light.texture_scale = 420.0 / Fx.TEX_SIZE
-	light.color = _glow
+	light.color = glow
 	light.energy = 0.9
-	light.position = Vector2(0, -FLOAT)
-	add_child(light)
+	light.position = Vector2(0, -height)
+	owner_node.add_child(light)
 	# motes of its color drifting up off it
-	var sparks := Fx.trail(_glow, 14, 1.4, 25.0, Vector2(0, -18), "star_04", 9.0)
+	var sparks := Fx.trail(glow, 14, 1.4, 25.0, Vector2(0, -18), "star_04", 9.0)
 	sparks.local_coords = true
-	sparks.position = Vector2(0, -FLOAT)
+	sparks.position = Vector2(0, -height)
 	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 	sparks.emission_sphere_radius = 22.0
 	sparks.material = Fx.additive()
-	add_child(sparks)
+	owner_node.add_child(sparks)
 	sparks.emitting = true
 
 
@@ -100,7 +131,12 @@ func _outlined(color: Color) -> ShaderMaterial:
 
 ## How far the card at this place in the hand leans, in radians, left to right.
 func _lean_of(index: int) -> float:
-	return (float(index) - float(spoils.size() - 1) * 0.5) * 0.17
+	return (float(index) - float(_card_count() - 1) * 0.5) * 0.17
+
+
+## How many cards a fan shows: its spoils, or for a sealed pile the pages it holds before the draw.
+func _card_count() -> int:
+	return count if sealed != "" else spoils.size()
 
 
 ## The pages of a fan lie spread like a hand of cards, each leaning a little more than the one
@@ -108,8 +144,7 @@ func _lean_of(index: int) -> float:
 ## `_sprite` is only the holder that bobs and sways, with the cards hanging from it.
 func _fan_out() -> void:
 	_sprite.texture = null
-	var count := spoils.size()
-	for k in count:
+	for k in _card_count():
 		var lean := _lean_of(k)
 		var card := Sprite2D.new()
 		card.texture = RUSTLE
@@ -119,7 +154,7 @@ func _fan_out() -> void:
 		card.position = Vector2(lean * 70.0, lean * lean * 60.0)
 		card.z_index = k  # later cards over earlier ones
 		var school_color: Color = (SpellData.SCHOOL_COLORS[SpellData.spells[spoils[k]].school]
-			if SpellData.spells.has(spoils[k]) else CHANT_COLOR)
+			if sealed == "" and SpellData.spells.has(spoils[k]) else PARCHMENT)
 		card.material = _outlined(school_color.lightened(0.2))
 		_sprite.add_child(card)
 		_cards.append(card)
@@ -157,7 +192,8 @@ func _physics_process(delta: float) -> void:
 ## A soft chime as the wizard comes near, so a page is not walked past unheard.
 func _chime() -> void:
 	var wizard := get_tree().get_first_node_in_group("player") as Node2D
-	if wizard == null or wizard.dead or wizard.ledger.knows(page):
+	# a sealed page does not say what it is, so it always chimes: a known page never gives itself away
+	if wizard == null or wizard.dead or (sealed == "" and wizard.ledger.knows(page)):
 		return
 	var far := SpellTargets.center_of(wizard).distance_to(global_position + Vector2(0, -FLOAT))
 	if not _chimed and far < CHIME_NEAR:
@@ -180,15 +216,30 @@ func is_under(wizard: Node2D) -> bool:
 
 ## True when a body whose middle is here is under the page.
 func reaches(at: Vector2) -> bool:
-	return (absf(at.x - global_position.x) < REACH_X and at.y > global_position.y - REACH_Y
-			and at.y < global_position.y + 30.0)
+	return PagePickup.reached_from(global_position, at)
 
 
-## The schools its pages are outlined in, which anyone who looks at it sees (a chant is outlined in
-## no school's color, and is left out).
+## True when a body whose middle is `at` is under a page lying at `place` (a page it
+## remembers is asked this too: `SeenPage`).
+static func reached_from(place: Vector2, at: Vector2) -> bool:
+	return (absf(at.x - place.x) < REACH_X and at.y > place.y - REACH_Y
+			and at.y < place.y + 30.0)
+
+
+## The schools its pages are outlined in, which anyone who looks at it sees (a chant is
+## outlined in no school's color, and is left out).
 func schools() -> Array[String]:
+	if sealed != "":
+		return []  # a sealed page is parchment, in no school's color
+	return PagePickup.schools_of(page, spoils)
+
+
+
+
+## The same for any page or book (what `SeenPage` remembers).
+static func schools_of(first: String, book: Array[String]) -> Array[String]:
 	var out: Array[String] = []
-	for each: String in (spoils if not spoils.is_empty() else [page]):
+	for each: String in (book if not book.is_empty() else [first]):
 		if SpellData.spells.has(each) and not out.has(SpellData.spells[each].school):
 			out.append(SpellData.spells[each].school)
 	return out
@@ -196,41 +247,111 @@ func schools() -> Array[String]:
 
 ## The pages here that a ledger does not hold yet.
 func new_pages(ledger: Ledger) -> Array[String]:
+	if sealed != "":
+		return []  # not known until it is read: the names come with the read (see `take`)
+	return PagePickup.new_in(ledger, page, spoils)
+
+
+## The same for any page or book (what `SeenPage` remembers). Each name is listed once, however many
+## copies lie there: the AI and the pile's cards count pages, not copies.
+static func new_in(ledger: Ledger, first: String, book: Array[String]) -> Array[String]:
 	var out: Array[String] = []
-	for each: String in (spoils if not spoils.is_empty() else [page]):
-		if not ledger.knows(each):
+	for each: String in (book if not book.is_empty() else [first]):
+		if not ledger.knows(each) and not out.has(each):
 			out.append(each)
 	return out
 
 
-## True when there is something here for the ledger to read.
+## Every page read from this pickup, one name per copy (`spoils` when it is a pile, else its page).
+func pages_here() -> Array[String]:
+	var out: Array[String] = []
+	if sealed != "":
+		return out  # what it holds is drawn when it is read (see WorldPages.draw)
+	if spoils.is_empty():
+		out.append(page)
+	else:
+		out.assign(spoils)
+	return out
+
+
+## What an AI wizard that has set eyes on this page keeps of it (`BrainNotice`,
+## `Sighting`): all a person sees of a page, which does not change once it lies there.
+func sight_facts() -> Dictionary:
+	return {"page": page, "spoils": spoils, "mirage": self is Mirage, "sealed": sealed, "count": count}
+
+
+## True when there is something here for the ledger to read: any page, new or already held, since a
+## copy of a known page raises its level. The waiting room holds every page, so it reads nothing.
 func gives(ledger: Ledger) -> bool:
-	return not new_pages(ledger).is_empty()
+	return not ledger.everything and (sealed != "" or not pages_here().is_empty())
 
 
-## Reads the pages into a wizard's ledger and takes them off the ground, unless the book had them
-## already. Returns the first page
-## that was new, or this one when none was.
-func take(ledger: Ledger) -> String:
-	var fresh := new_pages(ledger)
+## The spells a page or book holds that are spells (each of a book's, or the one page's).
+func spells_on() -> Array[String]:
+	return spells_of(page, spoils)
+
+
+static func spells_of(first: String, book: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for each: String in (book if not book.is_empty() else [first]):
+		if SpellData.spells.has(each):
+			out.append(each)
+	return out
+
+
+## Reads every page here into a wizard's ledger (each copy counts) and takes them off the ground.
+## Returns the first page that was new, or this one's first page when all were held already. A spell
+## whose level rose floats its name and new level up over the reader; a spell read for the first
+## time gets no line.
+## `names` are the pages read, one name per copy, as the host drew them. A sealed page has none of
+## its
+## own, so it must be given them; a fixed page reads its own when none are given.
+func take(ledger: Ledger, names: Array = []) -> String:
+	var here: Array[String] = []
+	if names.is_empty():
+		here = pages_here()
+	else:
+		here.assign(names)
+	var fresh: Array[String] = []
+	for each in here:
+		if not ledger.knows(each) and not fresh.has(each):
+			fresh.append(each)
+	var before := {}  # page -> its level before this read
+	for each in here:
+		before[each] = ledger.level(each)
+	var reader := get_tree().get_first_node_in_group("player") as Wizard
+	var reader_body: Wizard = null  # the wizard whose book this is, on this machine
+	for w: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if is_instance_valid(w) and w.ledger == ledger:
+			reader_body = w
+	var reader_id := reader_body.get_instance_id() if reader_body != null else 0
+	for each in here:
+		ledger.learn(each)
+		MatchRecorder.event(self, "page",
+			{"id": reader_id, "page": each, "x": int(global_position.x), "y": int(global_position.y)})
+	for each in fresh:
+		if reader != null and reader.ledger == ledger:
+			# a page the person at this machine found
+			Library.record_page(each,
+				(get_parent() as Arena).state.current_biome() if get_parent() is Arena else "")
+	if reader_body != null:
+		var line := 0
+		var shown := {}  # spells already given a line: a pile of copies gets one line each
+		for each in here:
+			if before[each] == 0 or not SpellData.spells.has(each) or shown.has(each):
+				continue
+			shown[each] = true
+			var at := reader_body.global_position + Vector2(0, -90.0 - 18.0 * line)
+			var color: Color = SpellData.SCHOOL_COLORS[SpellData.spells[each].school]
+			FloatText.spawn(get_parent(), at, "%s %d" % [each, ledger.level(each)], color)
+			line += 1
+	Fx.burst(get_parent(), global_position + Vector2(0, -FLOAT), _color, 14, 130.0, 0.5, true)
+	queue_free()
+	# (a sealed pickup whose bag ran out holds nothing to give: it is taken all the same, and says so
+	# as "")
 	if not fresh.is_empty():
-		var reader := get_tree().get_first_node_in_group("player") as Wizard
-		for each in fresh:
-			ledger.learn(each)
-			var reader_id := 0
-			for w: Wizard in get_tree().get_nodes_in_group("wizards"):
-				if is_instance_valid(w) and w.ledger == ledger:
-					reader_id = w.get_instance_id()
-			MatchRecorder.event(self, "page",
-				{"id": reader_id, "page": each, "x": int(global_position.x), "y": int(global_position.y)})
-			if reader != null and reader.ledger == ledger:
-				# a page the person at this machine found
-				Library.record_page(each,
-					(get_parent() as Arena).state.current_biome() if get_parent() is Arena else "")
-		Fx.burst(get_parent(), global_position + Vector2(0, -FLOAT), _color, 14, 130.0, 0.5, true)
-		queue_free()
 		return fresh[0]
-	return page
+	return here[0] if not here.is_empty() else ""
 
 
 ## The page the wizard stands under, or null. Where several lie within reach (a dropped book beside
@@ -262,7 +383,7 @@ static func under(tree: SceneTree, wizard: Wizard) -> PagePickup:
 
 func _draw() -> void:
 	# the light seen from afar
-	Fx.draw_glow(self, Vector2(0, -FLOAT), 150.0 + sin(_t * 2.0) * 10.0,
+	Fx.draw_glow(self, Vector2(0, -FLOAT), GLOW_REACH + sin(_t * 2.0) * 10.0,
 		Color(_glow.r, _glow.g, _glow.b, 0.22))
 	Fx.draw_glow(self, Vector2(0, -FLOAT), 70.0 + sin(_t * 2.6) * 6.0,
 		Color(_glow.r, _glow.g, _glow.b, 0.3))

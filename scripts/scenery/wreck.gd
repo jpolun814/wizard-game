@@ -46,14 +46,14 @@ var _ship: Texture2D  # which of the two pictures this wreck wears, from its see
 ## True when a point lies in or under a wreck: on the floor across its length, up to its decks.
 static func covers(tree: SceneTree, point: Vector2) -> bool:
 	for wreck: Node2D in tree.get_nodes_in_group("wrecks"):
-		if under(wreck, point):
+		if under(wreck.global_position, point):
 			return true
 	return false
 
 
-## The same for one wreck.
-static func under(wreck: Node2D, point: Vector2) -> bool:
-	var local := point - wreck.global_position
+## The same for one wreck, lying at `place` (an AI wizard asks it of where it saw one).
+static func under(place: Vector2, point: Vector2) -> bool:
+	var local := point - place
 	return absf(local.x) < ORIGIN.x and local.y > -ORIGIN.y + 40.0 and local.y < 80.0
 
 

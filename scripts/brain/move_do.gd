@@ -274,7 +274,7 @@ func _begin_thought(from: Vector2i, to: Vector2i) -> void:
 	var seen := MoveWorld.ground_seen(self, from, there)
 	PerfTimer.end(&"planner_ground")
 	_plan = MovePlan.new(seen, from, there, MoveWorld.kit(self))
-	_plans[to] = {"plan": _plan, "from": from, "book": wizard.ledger.pages.size()}
+	_plans[to] = {"plan": _plan, "from": from, "book": wizard.ledger.version}
 
 
 ## A frame's thinking, and the forgetting.
@@ -335,7 +335,8 @@ func get_out() -> bool:
 			return false
 		_no_way.erase(best)
 		desperate = true
-		_out_plan = MovePlan.new(wizard.nav.ground(), here, best, MoveWorld.kit(self))
+		_out_plan = MovePlan.new(MoveWorld.ground_seen(self, here, best), here, best,
+			MoveWorld.kit(self))  # (over the ground it has seen, as every way is)
 		desperate = false
 		_out_from = here
 		_out_to = best
@@ -422,7 +423,7 @@ func has_thought(to: Vector2i) -> bool:
 	for leg in (kept["plan"] as MovePlan).legs():
 		spent += leg.spent
 	# thought with other pages, or with more stamina than it has now
-	if kept["book"] != wizard.ledger.pages.size() or spent > wizard.stamina:
+	if kept["book"] != wizard.ledger.version or spent > wizard.stamina:
 		_plans.erase(to)
 		return false
 	_turn_to(to, kept)
@@ -698,8 +699,8 @@ func _settle(leg: PlanLeg, delta: float) -> float:
 ## the ground.
 func _settle_cast(leg: PlanLeg) -> float:
 	if not leg.casts.is_empty() and wizard.silenced():
-		if (brain.notice.known(&"silences").any(func(ring: Silence) -> bool:
-				return ring.mutes(wizard.center()))):
+		if (brain.notice.known(&"silences").any(func(ring: Sighting) -> bool:
+				return Silence.mutes_from(ring.global_position, wizard.center()))):
 			# (it thinks again: a way is not planned to cast from inside a ring it knows of)
 			return _miss("nothing can be cast here")
 		_waited = 0.0  # (a daze passes)

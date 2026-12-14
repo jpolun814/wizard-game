@@ -13,3 +13,5 @@ applies = Array[String](["adrenaline"])
 sounds = {"heartbeat": "adrenaline__heartbeat"}
 drawn = {"at": "self", "size": 0.6}
 helps = {"deals": 1.5, "haste": 10.0, "takes": 0.6}
+levels = {"seconds": 1.0}
+levels_helps = {"haste": 1.0}

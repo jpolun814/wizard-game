@@ -21,10 +21,31 @@ static func ground_seen(go: MoveDo, from: Vector2i, to: Vector2i) -> MoveMap:
 	query.collision_mask = 1
 	var space := go.wizard.get_world_2d().direct_space_state
 	var more: Array[Vector2i] = []
+	# rock it has not seen is not counted on: a place to stand or a wall is only what it has looked
+	# at (docs/handoff/28_server_bot_audit.md, R101)
+	var unseen := {}
 	for x in range(box.position.x, box.end.x):
 		for y in range(box.position.y, box.end.y):
 			var middle := (Vector2(x, y) + Vector2(0.5, 0.5)) * MoveMap.TILE
-			if not view.has_point(middle) or ground.solid(Vector2i(x, y)):
+			if not MoveQueries.knows(go.brain, middle):
+				if ground.solid(Vector2i(x, y)) and Vector2i(x, y) != from and Vector2i(x, y) != to:
+					unseen[Vector2i(x, y)] = true
+				continue
+			var tile := Vector2i(x, y)
+			if not view.has_point(middle):
+				# (off its screen, the ground is as it was when it last looked)
+				var was: Variant = go.brain.explore.rock.get(tile)
+				if was == null:
+					# (a tile of a seen square that no screen it noted ever showed is not seen)
+					if ground.solid(tile) and tile != from and tile != to:
+						unseen[tile] = true
+				elif bool(was) != ground.solid(tile):
+					if bool(was):
+						more.append(tile)
+					else:
+						unseen[tile] = true
+				continue
+			if ground.solid(tile):
 				continue
 			query.transform = Transform2D(0.0, middle)
 			# (the ground's own rock is smooth and spills past its tiles at a face: it is not something
@@ -33,7 +54,7 @@ static func ground_seen(go: MoveDo, from: Vector2i, to: Vector2i) -> MoveMap:
 					4).any(func(hit: Dictionary) -> bool:
 					return not (hit["collider"] as Node).is_in_group(&"ground_bodies"))):
 				more.append(Vector2i(x, y))
-	return ground if more.is_empty() else ground.with_more(box, more)
+	return ground if more.is_empty() and unseen.is_empty() else ground.with_more(box, more, unseen)
 
 ## The stroke of a cast drawn by its gesture, from the middle of the wizard and its feet.
 static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: Vector2,
@@ -189,8 +210,13 @@ static func leaps(leg: PlanLeg) -> bool:
 
 static func kit(go: MoveDo) -> Dictionary:
 	var spells := MoveQueries.spells_held(go.brain)
+	# each spell's level in the book it casts from (a chant is not levelled: 1)
+	var levels := {}
+	for spell: Spell in spells:
+		levels[spell.spell_name] = maxi(1, go.wizard.ledger.level(spell.spell_name))
 	var out := {"failed": go.failed, "silences": go.brain.notice.known(&"silences"),
 		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen, "spells": spells,
+		"levels": levels,
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
 		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),
 		"keep": 0.0}

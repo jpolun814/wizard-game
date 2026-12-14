@@ -22,3 +22,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, -30), "size": 0.8}
+levels = {"bite": 0.67}
+levels_strikes = {"harm": 2.0}

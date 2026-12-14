@@ -14,9 +14,10 @@ extends RefCounted
 ## The method is a shared per-update iteration budget for the path queue of a crowd (Recast/Detour's
 ## dtPathQueue::update, see docs/handoff/30_jungle_lag.md).
 
-# the whole match's thinking in one physics tick: two wizards' worth (a single thinker's is
-# MoveDo.THOUGHT)
-const MATCH_TICK := 2.0 * MoveDo.THOUGHT
+# the whole match's thinking in one physics tick: one wizard's worth (a single thinker's is
+# MoveDo.THOUGHT). Two wizards' worth let a busy jungle's worst frame of planning reach 27 ms; one
+# keeps it to about 12 ms (docs/handoff/29_authoritative_server.md, Stage 5)
+const MATCH_TICK := 1.0 * MoveDo.THOUGHT
 
 var _per_tick: float          # the total this budget gives in one physics tick
 var _frame := -1              # the physics tick the figures below are for

@@ -110,12 +110,12 @@ func climbs(from: Vector2i, to: Vector2i) -> bool:
 ## something solid standing there that the ground has not got (a raised
 ## wall, a block of ice). A piece is small, so it is made when wanted; the whole map is never
 ## changed by what one wizard sees.
-func with_more(box: Rect2i, more: Array[Vector2i]) -> MoveMap:
+func with_more(box: Rect2i, more: Array[Vector2i], unseen := {}) -> MoveMap:
 	var cells := TileGrid.new(box.size)
 	for r in box.size.y:
 		for c in box.size.x:
 			var tile := box.position + Vector2i(c, r)
-			if solid(tile) or more.has(tile):
+			if (solid(tile) and not unseen.has(tile)) or more.has(tile):
 				cells.put(Vector2i(c, r), ArenaGen.STONE)
 	var climbs := []
 	for from: Vector2i in _climbs:

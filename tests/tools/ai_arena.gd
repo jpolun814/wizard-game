@@ -296,15 +296,33 @@ func _water_pages() -> Array:
 	return [lying, by_fish, by_water]
 
 
+## The levels a wizard has in all its spells, and the copies it has picked up beyond the first of each page.
+func _total_levels(w: Wizard) -> int:
+	var total := 0
+	for page: String in w.ledger.pages:
+		total += w.ledger.level(page)
+	return total
+
+
+func _copies_picked(w: Wizard) -> int:
+	var picked := 0
+	for page: String in w.ledger.pages:
+		picked += maxi(0, int(w.ledger.pages[page]) - 1)
+	return picked
+
+
 func _finish() -> void:
 	_done = true
-	var line := {"mode": mode, "seed": seed_value, "old": old_seats, "levels": levels, "seconds": snappedf(_clock, 0.1), "worlds": _worlds, "taken": _taken, "fell": {}, "stamina": {}, "book": _duel_book, "deaths": _deaths, "pages": {}, "water_pages": _water_pages(), "bait_taken": bait and not is_instance_valid(_bait_page)}
+	var line := {"mode": mode, "seed": seed_value, "old": old_seats, "levels": levels, "seconds": snappedf(_clock, 0.1), "worlds": _worlds, "taken": _taken, "fell": {}, "stamina": {}, "book": _duel_book, "deaths": _deaths, "pages": {}, "total_levels": {}, "copies": {}, "water_pages": _water_pages(), "bait_taken": bait and not is_instance_valid(_bait_page)}
 	for k in 8:
 		if k >= _playing():
 			continue
 		var w: Wizard = _seats[k] if k < _seats.size() else null
 		line["fell"][str(k)] = snappedf(_fell[k], 0.1) if _fell.has(k) else -1.0
 		line["pages"][str(k)] = w.ledger.pages.size() if is_instance_valid(w) else -1
+		# each spell's level is its copies held (at least 1); a copy picked up is one level more than its first
+		line["total_levels"][str(k)] = _total_levels(w) if is_instance_valid(w) else 0
+		line["copies"][str(k)] = _copies_picked(w) if is_instance_valid(w) else 0
 		line["stamina"][str(k)] = int(w.stamina + w.max_stamina) if is_instance_valid(w) and not w.dead else 0  # (stamina and what is left of the maximum: the one who has lost less is ahead when time runs out)
 	if _log != null:
 		_log.close()

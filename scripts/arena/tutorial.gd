@@ -16,7 +16,11 @@ extends Lab
 # water too wide to jump, shallow enough to wade, and full of piranhas
 const POND_SPAN := Vector2i(24, 44)
 const POND_ROWS := 2.0
-const CHUNKS := 125  # the room is wide, so that the places are far apart
+# the room is wide, so that the places are far apart. It is 33 chunks wider than before: the two
+# veil rows (docs/handoff/32b_levels_build.md step 8) went in after the first turret stretch, and
+# every later place moved on by 118 columns; the corpse candle's row (ROW_C, 33b step 7) moved
+# them on by 72 more; the portal stands at the far wall
+const CHUNKS := 158
 const WORDS := Color("#efe3cf")
 const MENU := "res://scenes/menu.tscn"
 
@@ -28,56 +32,57 @@ const PAGE_SPOTS := [
 	[-2, ["Faint"]],
 	[17, ["Frost Bridge", "Lily Pads", "Spark"]],
 	[52, ["Barrier", "Stone Wall", "Smoke Screen"]],
-	[108, ["Ignite", "Fire Breath"]],
-	[158, ["Liana"]],
-	[176, ["chant:double_jump"]],
-	[206, ["Flare", "Glowcap"]],
-	[281, ["Rocket Jump", "Featherfall", "Push"]],
-	[318, ["Earthquake", "Stonefall"]],
-	[332, ["Eclipse", "Decoy"]],
-	[373, ["Gust", "Tornado"]],
+	[298, ["Ignite", "Fire Breath"]],
+	[348, ["Liana"]],
+	[366, ["chant:double_jump"]],
+	[396, ["Flare", "Glowcap"]],
+	[471, ["Rocket Jump", "Featherfall", "Push"]],
+	[508, ["Earthquake", "Stonefall"]],
+	[522, ["Eclipse", "Decoy"]],
+	[563, ["Gust", "Tornado"]],
 	[SLOW_PAGES, ["Blizzard", "Mudslide"]],
 ]
 # where whoever falls is on their feet again: the start of the place they were working on
-const STARTS := [-31, -22, 0, 12, 47, 104, 154, 172, 204, 278, 316, 328, 334, 371, 408, 440, 494,
-	552, 616, 662]
+const STARTS := [-31, -22, 0, 12, 47, 108, 157, 216, 294, 344, 362, 394, 468, 506, 518, 524, 561,
+	598,
+	630, 684, 742, 806, 852]
 const HINT_UNTIL := -21.0   # the keys to walk and jump show until the wizard has gone this far
 # from here on the ground is this many rows higher than before: too high to jump, a vine climbs it
-const CLIFF_COL := 165
+const CLIFF_COL := 355
 const CLIFF_ROWS := 7.0
 # a gap too wide for one jump and not for two (the chant of the double jump)
-const CHANT_GAP := Vector2i(186, 199)
+const CHANT_GAP := Vector2i(376, 389)
 const CHANT_GAP_ROWS := 4.0
 # a pit far too wide to jump, on the high ground: the spells listed carry a jump across it
-const GAP_SPAN := Vector2i(288, 313)
+const GAP_SPAN := Vector2i(478, 503)
 const GAP_ROWS_DOWN := 4.0
-const THICKET_SPAN := Vector2i(118, 150)   # thorns across the way, far too long to walk through
-const THICKET_DARK := Vector2i(258, 270)   # thorns at the end of the dark stretch
+const THICKET_SPAN := Vector2i(308, 340)   # thorns across the way, far too long to walk through
+const THICKET_DARK := Vector2i(448, 460)   # thorns at the end of the dark stretch
 # a wall of brick three columns thick and ten rows high: no jump clears it, and an earthquake or a
 # boulder brings it down
-const WALL_COL := 324
+const WALL_COL := 514
 # (a rocket jump lifts a wizard about fifteen rows, so a wall that can be rocket-jumped is not tall
 # enough)
 const WALL_ROWS := 26
 # an eye that shoots whoever it sees, over a stretch with thorns at the far end of it
-const SENTINEL_COL := 354
+const SENTINEL_COL := 544
 const SENTINEL_REACH := 480.0
-const SENTINEL_ZONE := Vector2i(340, 366)
-const GAS_SPAN := Vector2i(380, 403)    # three banks of poison gas
+const SENTINEL_ZONE := Vector2i(530, 556)
+const GAS_SPAN := Vector2i(570, 593)    # three banks of poison gas
 const GAS_HEIGHT := 7
-const PIT_TWO := Vector2i(410, 435)     # a second pit, for the same leap
+const PIT_TWO := Vector2i(600, 625)     # a second pit, for the same leap
 # a pond of piranhas in the dark, for the light and the Spark together
-const POND_TWO := Vector2i(458, 476)
-const DARK_POND := Vector2i(440, 486)
+const POND_TWO := Vector2i(648, 666)
+const DARK_POND := Vector2i(630, 676)
 const THICKETS := [THICKET_SPAN, THICKET_DARK]
 ## The last place before the gauntlet teaches slowing: one skeleton that runs faster than a wizard
 ## can stands guard over a stretch of level ground, and the
 ## pages that answer it (a Blizzard and a Mudslide) lie at its foot. One blow from it is a death, as
 ## a giant's is: it cannot be outrun, so it is slowed (the snow or the mud laid
 ## ahead of the wizard, not under them) and then shot.
-const SLOW_PAGES := 496
-const SLOW_POST := 530   # where the fast skeleton stands
-const SLOW_ZONE := Vector2i(508, 548)   # a blow struck here is a death
+const SLOW_PAGES := 686
+const SLOW_POST := 720   # where the fast skeleton stands
+const SLOW_ZONE := Vector2i(698, 738)   # a blow struck here is a death
 
 ## The gauntlet at the end: the gates the room has taught, but not one after another: each place
 ## puts several together, so that the wizard has to know which
@@ -88,27 +93,51 @@ const SLOW_ZONE := Vector2i(508, 548)   # a blow struck here is a death
 ## with gas behind it and an eye past that. A gap that lands in thorns, then a pit that lands in
 ## more thorns. There are no pages here: what is needed has been
 ## read, and it is for the wizard to know what to use and when.
-const TURRETS_TWO := [570, 576]
-const TURRET_ZONE_TWO := Vector2i(564, 616)
-const PIT_THREE := Vector2i(584, 609)  # a leap, under the turrets' fire
-const POND_THREE := Vector2i(620, 641)
-const THICKET_FOUR := Vector2i(644, 656)   # on the far bank, with skeletons standing in it
+const TURRETS_TWO := [760, 766]
+const TURRET_ZONE_TWO := Vector2i(754, 806)
+const PIT_THREE := Vector2i(774, 799)  # a leap, under the turrets' fire
+const POND_THREE := Vector2i(810, 831)
+const THICKET_FOUR := Vector2i(834, 846)   # on the far bank, with skeletons standing in it
 # the last gate: a gap for the double jump, and then the way out
-const CHANT_GAP_TWO := Vector2i(664, 677)
+const CHANT_GAP_TWO := Vector2i(854, 867)
 # standing in the thorns at their posts, who fight whoever comes near
-const SKELETONS := [647, 650, 653]
-const GAUNTLET_FROM := 552
+const SKELETONS := [837, 840, 843]
+const GAUNTLET_FROM := 742
 const GAUNTLET_PITS := [[PIT_THREE, GAP_ROWS_DOWN], [CHANT_GAP_TWO, CHANT_GAP_ROWS]]
 const GAUNTLET_THICKETS := [THICKET_FOUR]
 const GAUNTLET_ZONES := [TURRET_ZONE_TWO, POND_THREE, THICKET_FOUR]
 const DARK_COLOR := Color(0.03, 0.03, 0.05)   # as dark as it is far under the ground in a match
 const THICKET_LAYERS := 10
 # where it is dark: the spikes in it are seen only by a light
-const DARK_SPAN := Vector2i(210, 272)
+const DARK_SPAN := Vector2i(400, 462)
 # the first column of each strip of spikes, each three columns wide
-const SPIKE_STRIPS := [216, 228, 240]
+const SPIKE_STRIPS := [406, 418, 430]
 const TURRETS := [70, 80, 90]   # (they see 15 columns, so no page lies within sight of them)
 const TURRET_ZONE := Vector2i(60, 106)
+# the two veil rows, after the first turret stretch (docs/handoff/32b_levels_build.md step 8). Each
+# turret fires its first shot ROW_FIRST_SHOT seconds after a wizard comes into sight: its bolt meets
+# a wizard still walking toward it, so each turret lands one blow. Its sight is 15 columns, so no
+# page lies within sight of a turret. Turrets are 6 columns apart: their blows land 0.64 s apart
+# (Crimson Veil's cooldown is 0.5 s).
+const ROW_FIRST_SHOT := 0.6
+const ROW_A_START := 108
+const ROW_A_PAGE := 112
+const ROW_A_TURRETS := [130, 136]
+const ROW_A_ZONE := Vector2i(115, 151)
+const ROW_B_START := 157
+const ROW_B_PAGE := 160
+const ROW_B_TURRETS := [178, 184, 190, 196]
+const ROW_B_ZONE := Vector2i(163, 211)
+# the third veil row, after Row B (33b step 7): a Necromancy bottle lies before it. Seven turrets,
+# six
+# columns apart as the rows before, so their bolts land 0.64 s apart. Crimson Veil at level 4 stops
+# five blows (2 plus its level less one); with the corpse candle's three levels it stops eight,
+# enough
+# for all seven. Without the candle the sixth bolt gets through.
+const ROW_C_BOTTLE := 214
+const ROW_C_START := 216
+const ROW_C_TURRETS := [236, 242, 248, 254, 260, 266, 272]
+const ROW_C_ZONE := Vector2i(221, 287)
 const DUMMY_COL := -6       # in the way at the first place: a target to practice on
 const GIANT_ZONE := Vector2i(2, 12)   # a blow from the giant here is a death
 # in the way at the second: it holds its place and fights whoever comes near (it has too much
@@ -190,24 +219,57 @@ func _begin_encounter(camera: Camera2D) -> void:
 	for spot: Array in PAGE_SPOTS:
 		_lay_pages(Vector2(ArenaGen.column_x(spot[0]), ArenaGen.surface_y(_cells, spot[0])), spot[1],
 			spot == PAGE_SPOTS[0])
+	# the veil lessons: one page before Row A, a stack of three before Row B (lesson pages are kept)
+	_lay_pages(Vector2(ArenaGen.column_x(ROW_A_PAGE), ArenaGen.surface_y(_cells, ROW_A_PAGE)),
+		["Crimson Veil"], false, true)
+	_lay_pages(Vector2(ArenaGen.column_x(ROW_B_PAGE), ArenaGen.surface_y(_cells, ROW_B_PAGE)),
+		["Crimson Veil", "Crimson Veil", "Crimson Veil"], false, true)
+	# the corpse candle lesson: a Necromancy bottle lies before Row C; its familiar is the way through
+	_lay_bottle(ROW_C_BOTTLE, "Blood")
+
+
+## A familiar's bottle lying on the ground at a column (the tutorial's own, not one of a world's).
+func _lay_bottle(col: int, school: String) -> void:
+	var bottle := FamiliarBottle.new()
+	bottle.school = school
+	bottle.name = "TutorialBottle%d" % col  # the same on every machine
+	bottle.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
+	bottle.rate = 0.0
+	# a bond does not use it up: a fall in Row C is retried with the bottle still there
+	bottle.endless = true
+	bottle.position = bottle.home
+	add_child(bottle)
 
 
 ## Lays pages on the ground at a point: one page, or several fanned out like cards.
-func _lay_pages(at: Vector2, names: Array, hinted := false) -> void:
+func _lay_pages(at: Vector2, names: Array, hinted := false, lesson := false) -> void:
 	var page := PagePickup.new()
 	page.always_hint = hinted  # the first pages say what to press from afar
 	page.page = names[0]
 	if names.size() > 1:
 		page.spoils.assign(names)
 		page.fan = true
+	if lesson:
+		# a lesson's own pages (a stack of copies for the levels lesson) are never taken away below
+		page.set_meta(&"lesson_page", true)
 	page.position = at
 	add_child(page)
+
+
+## A page the book already holds is nothing to read, so it is taken away (the Burn Plants place lays
+## Ignite again, for whoever skipped it). A lesson's own pages stay.
+func _clear_spare_pages() -> void:
+	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
+		if pickup.is_queued_for_deletion() or pickup.has_meta(&"lesson_page"):
+			continue
+		if pickup.new_pages(player.ledger).is_empty():
+			pickup.queue_free()
 
 
 ## A fan with a page in it that the book already has is laid out again with only what is new.
 func _trim_fans() -> void:
 	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
-		if pickup.is_queued_for_deletion() or pickup.spoils.is_empty():
+		if pickup.is_queued_for_deletion() or pickup.spoils.is_empty() or pickup.has_meta(&"lesson_page"):
 			continue
 		var fresh := pickup.new_pages(player.ledger)
 		if not fresh.is_empty() and fresh.size() < pickup.spoils.size():
@@ -287,10 +349,12 @@ func _add_targets() -> void:
 			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))) as Mob
 		skeleton.guards = true
 		skeleton.post_x = skeleton.global_position.x
-	for col: int in TURRETS + TURRETS_TWO:
+	for col: int in TURRETS + TURRETS_TWO + ROW_A_TURRETS + ROW_B_TURRETS + ROW_C_TURRETS:
 		var turret := ArenaSpawns.add_mob(self, "turret",
 			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col)))
 		turret.facing = -1.0
+		if col in ROW_A_TURRETS or col in ROW_B_TURRETS or col in ROW_C_TURRETS:
+			turret.first_shot = ROW_FIRST_SHOT
 
 
 ## A wall of brick across the way, brought down by a quake or a boulder.
@@ -457,14 +521,6 @@ func _process(delta: float) -> void:
 		_hint = null
 
 
-## A page the book already holds is nothing to read, so it is taken away (the Burn Plants place lays
-## Ignite again, for whoever skipped it).
-func _clear_spare_pages() -> void:
-	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
-		if not pickup.is_queued_for_deletion() and not pickup.gives(player.ledger):
-			pickup.queue_free()
-
-
 ## Whoever has fallen into the pond or the pit is put back on its near edge, where they came from.
 func _rescue_from_pits(column: float) -> void:
 	for pit: Array in [[CHANT_GAP, CHANT_GAP_ROWS], [GAP_SPAN, GAP_ROWS_DOWN],
@@ -502,7 +558,7 @@ func _strike_down() -> void:
 		return
 	var pits := all_pits().map(func(pit: Array) -> Vector2i: return pit[0])
 	for zone: Vector2i in [TURRET_ZONE, GIANT_ZONE, POND_SPAN, DARK_SPAN, SENTINEL_ZONE, GAS_SPAN,
-		POND_TWO, SLOW_ZONE] + THICKETS + GAUNTLET_ZONES + pits:
+		POND_TWO, SLOW_ZONE, ROW_A_ZONE, ROW_B_ZONE, ROW_C_ZONE] + THICKETS + GAUNTLET_ZONES + pits:
 		if column >= zone.x and column <= zone.y:
 			player.take_damage(1000, false)
 			return

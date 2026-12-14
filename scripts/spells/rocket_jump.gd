@@ -5,11 +5,12 @@ extends RefCounted
 ## at first and then faster and faster, high into the air.
 ## This holds what the cast does; the climb itself is in Wizard (see rocket_time).
 
-static var drive := Motion.of("Rocket Jump", "drive")  # (about 480 px of height in all)
-static var burn: float = drive["for"]  # seconds the flame pours and the climb quickens
-
-
-static func cast(caster: Wizard) -> void:
+## The drive is read at the cast's level (about 480 px of height in all at level 1) and kept on the
+## wizard, which does the climb (see Wizard.rocket_drive).
+static func cast(caster: Wizard, level: int = 1) -> void:
+	var drive := Motion.of_level("Rocket Jump", "drive", level)
+	var burn := float(drive["for"])  # seconds the flame pours and the climb quickens
+	caster.rocket_drive = drive
 	var feet: Vector2 = caster.global_position
 	# a small puff of flame as it lights
 	Fx.burst(caster.get_parent(), feet, Color("#ff8a2a"), 40, 200.0, 0.7, true, "flame_05")

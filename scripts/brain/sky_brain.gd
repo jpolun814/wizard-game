@@ -6,6 +6,12 @@ extends WizardBrain
 ## (any way through the air: `SkyPlaces`) and the errands it can have (no map of ways: `SkyGoals`)
 ## are its own.
 
+# where it has felt the end of the sky (the sky has no walls to see: it simply stops there)
+var _felt_left := -INF
+var _felt_right := INF
+var _felt_top := -INF
+var _felt_bottom := INF
+
 
 func _new_places() -> BrainPlaces:
 	return SkyPlaces.new(self, wizard)
@@ -23,6 +29,7 @@ func think(delta: float) -> void:
 	picture.forget_gone()
 	_run_clocks(delta)
 	_sense(delta)
+	feel_the_edge()
 	travel.read_page_underfoot()
 	if chant.is_typing():
 		chant.while_typing()
@@ -42,8 +49,33 @@ func think(delta: float) -> void:
 		turn_to_rival()
 
 
-## The screen does not fall with a wizard that flies, so the view's own motion is all that bends a
-## stroke here (see BrainHand.drag_ok).
+## What it has felt: the end of the sky pushed it back, as a wall does a walker.
+func feel_the_edge() -> void:
+	var at := wizard.global_position
+	if wizard.edge_touch.x > 0.0:
+		_felt_right = at.x
+	elif wizard.edge_touch.x < 0.0:
+		_felt_left = at.x
+	if wizard.edge_touch.y > 0.0:
+		_felt_bottom = at.y
+	elif wizard.edge_touch.y < 0.0:
+		_felt_top = at.y
+
+
+## The room it takes the sky to have: as far as the screen can show the world (what a
+## person sees the view stop at), and no farther than an end it has felt. The edge itself
+## is not read.
+func air_box() -> Rect2:
+	var shown: Rect2 = (wizard.get_parent() as Arena).view_limits
+	var left := maxf(shown.position.x, _felt_left)
+	var top := maxf(shown.position.y, _felt_top)
+	var right := minf(shown.end.x, _felt_right)
+	var bottom := minf(shown.end.y, _felt_bottom)
+	return Rect2(left, top, maxf(right - left, 1.0), maxf(bottom - top, 1.0))
+
+
+## The screen does not fall with a wizard that flies, so the view's own motion is all that
+## bends a stroke here (see BrainHand.drag_ok).
 func drag_gravity() -> float:
 	return 0.0
 

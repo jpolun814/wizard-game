@@ -16,9 +16,10 @@ const PALE := Color(0.72, 0.82, 1.0)
 # the column of light, soft and feathered, made for the game (tools/make_marks.py)
 const BEAM := preload("res://art/fx/moon_beam.png")
 
-var light_radius: float = SpellData.spells["Moonbeam"].helps["reach"]
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var light_radius := 0.0  # the reach of the light, grown with the level in _ready
 # how long it lasts ("light") and how far it shows ("reach": dimmer and narrower than a flare's)
-var _helps: Dictionary = SpellData.spells["Moonbeam"].helps
+var _helps: Dictionary = {}  # the spell's helps at this level, set in _ready
 var _age := 0.0
 # for each strip, how far down the ground is under it, from the beam's foot
 var _floors := PackedFloat32Array()
@@ -26,6 +27,8 @@ var _look := 0.0
 
 
 func _ready() -> void:
+	_helps = SpellData.spells["Moonbeam"].helps_at(level)
+	light_radius = float(_helps["reach"])
 	add_to_group("moonbeams")
 	add_to_group("lights")
 	add_to_group("lasting")

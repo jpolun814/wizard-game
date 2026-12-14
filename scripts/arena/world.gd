@@ -33,6 +33,16 @@ var start_tile := Vector2i.ZERO
 var spawn_tiles: Array[Vector2i] = []
 # the match goes on from a world that collapsed: its ledgers and wizards come with it
 var carried := false
+# the copies of spells this world laid, and the ones its allotment made (Pages._lay_copies); both
+# are written to the match record
+var copies_laid := 0
+var copies_made := 0
+# the columns of every page this world laid with a column of its own, and of its copies alone (the
+# open-world spacing test reads them)
+# set once the pages are laid: a match recorder that starts later writes their copies
+var pages_laid := false
+var layout_columns := []
+var copy_columns := []
 var stage_time := 0.0     # seconds in this world
 ## Physics ticks this world has run: the clock of what moves in it by a tick (the wind, the swinging
 ## stairs, the snow). A person's machine takes it from the server's word of their body and counts
@@ -349,6 +359,13 @@ func _pages_left(names: Array) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
 	pages.lay_spoils(pickup_name, held, spot)
+
+
+## A fallen wizard's familiar lies in a bottle apart from the book (WorldPages.drop); the wizard
+## keeps no familiar on any machine after this.
+@rpc("authority", "call_remote", "reliable")
+func _lay_bottle(bottle_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
+	pages.lay_bottle(bottle_name, school, spot, wizard_name)
 
 
 ## The first world is entered by falling out of a portal that opens in the air over where the wizard

@@ -12,6 +12,9 @@ const REACH := 80.0
 const TREMOR := 9.0  # how far a bleeding hand wanders from the line it draws, in pixels
 
 var target: Node2D  # set by the arena, which finds who was cut
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var harm: float = HARM  # grown with the level in _ready
+var owed := {}  # the fraction of a bleed tick still owed (see WholeHits)
 var _age := 0.0
 var _clock := 0.0
 var _drip: CPUParticles2D
@@ -56,6 +59,7 @@ func left() -> float:
 
 
 func _ready() -> void:
+	harm = Spell.grown_for("Hemorrhage", "harm", HARM, level)
 	add_to_group("wounds")
 	add_to_group("lasting")
 	z_index = 9
@@ -85,7 +89,9 @@ func _physics_process(delta: float) -> void:
 	_clock -= delta
 	if _clock <= 0.0:
 		_clock = TICK
-		SpellTargets.hurt(target, HARM, "Blood", false, false, self)
+		var whole := WholeHits.take(owed, target, harm)
+		if whole > 0:
+			SpellTargets.hurt(target, whole, "Blood", false, false, self)
 		Fx.burst(get_parent(), global_position, Color("#c4162f"), 9, 90.0, 0.5, false)
 
 

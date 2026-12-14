@@ -15,7 +15,7 @@
 Layers (folders under tests/): static (Python scans of the files), lint (gdlint, default rules), unit and audit and scene and spells and determinism and
 soak (gdUnit4 suites, `*_test.gd`, each file is one job).
 
-Standard tools only: gdUnit4 (addons/gdUnit4) runs the suites headless and writes JUnit XML; gdlint (gdtoolkit) is run through uv. This file reads the XML,
+Standard tools only: gdUnit4 (addons/gdUnit4) runs the suites headless and writes JUnit XML; gdlint (gdtoolkit, pinned to 4.5.0: 4.8.0 adds rules that flag untouched code) is run through uv. This file reads the XML,
 so it needs nothing but the Python standard library. Read docs/handoff/31_new_test_suite.md before you change it.
 
 What it guarantees (the chapter says why):
@@ -252,7 +252,7 @@ def run_job(job, run_dir, seed, ignored):
         elif code != 0 or job.tests == 0:
             job.problems.extend([l for l in text.splitlines() if l.startswith("FAILED")][:8] or ["exit code %d, no checks ran" % code])
     elif job.kind == "lint":
-        argv = ["uv", "run", "--isolated", "--with", "gdtoolkit", "gdlint", "scripts"]
+        argv = ["uv", "run", "--isolated", "--with", "gdtoolkit==4.5.0", "gdlint", "scripts"]
         code, hung = run_process(argv, env, log_file, ROOT)
         text = log_file.read_text(encoding="utf-8", errors="replace")
         if hung:

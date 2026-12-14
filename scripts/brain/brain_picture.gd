@@ -62,7 +62,7 @@ func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
 	var body := shows.duplicate()
 	body.merge({
 		"w": other, "feet": feet, "center": feet + WizardShow.center_offset(), "seen": seen,
-		"vel": other.velocity if seen else Vector2.ZERO,
+		"vel": brain.sight.seen_velocity(other) if seen else Vector2.ZERO,
 		"grounded": WizardNet.stands(other) if seen else true,
 		"drawing": seen and other.pen.active(),
 		"chanting": seen and not own and brain.belief.chanting(other),
@@ -161,8 +161,10 @@ func _look_at_foes() -> void:
 			continue
 		var other: Wizard = entry["wizard"]
 		var feet: Vector2 = brain.sight.seen_feet(other)
-		var seen: bool = float(entry["age"]) <= 0.0 and brain.danger.clear_line(wizard.center(),
-			feet + WizardShow.center_offset())
+		# (an arrow's edge point is not a rival in view: only a look at the body, or at the shadow
+		# taken for it, is seeing)
+		var seen: bool = (float(entry["age"]) <= 0.0 and entry.get("body", true)
+			and brain.danger.clear_line(wizard.center(), feet + WizardShow.center_offset()))
 		var body := body_of(other, feet, seen)
 		body["age"] = float(entry["age"])
 		body["dist"] = wizard.center().distance_to(body["center"])
@@ -181,7 +183,7 @@ func _look_at_mobs() -> void:
 		mobs.append({"mob": mob, "feet": mob.global_position, "center": mob.center(),
 			"harm": float(maxi(kind.damage, int(kind.shot.get("damage", 0)))),
 			"speed": kind.speed, "ranged": kind.role == "ranged",
-				"every": float(kind.shot.get("interval", 0.0)), "hp": float(mob.hp)})
+				"every": float(kind.shot.get("interval", 0.0)), "hp": brain.creatures.hp_of(mob)})
 
 
 ## Whether a body with its middle there is out of the way of a shot going `dir` from `from`.
@@ -247,12 +249,17 @@ func _look_at_what_comes() -> void:
 				and not (wizard.ledger.knows_spell(spell_name) or brain.belief.seen_casting(foe, spell_name))):
 			spell_name = ""  # a spell it does not know is not known by its shape: only where the stroke lies
 		strokes.append({"spell": spell_name, "rect": GestureTemplates.bounds(points),
-			"left": foe.pen.time_left(), "foe": entry, "id": foe.pen.number})
+			"left": stroke_left(spell_name, foe.get_instance_id() * 31 + foe.pen.number),
+			"foe": entry, "id": foe.pen.number})
 
 
-## Whether the world is dark.
+## How much of a rival's stroke it takes to be left: what a stroke of that spell usually takes, less
+## the time it has watched this one (it cannot read the pen's own clock).
+func stroke_left(spell_name: String, key: int) -> float:
+	var usual := BrainStrokes.usual_stroke(spell_name, BrainStrokes.untimed_stroke("median"))
+	return maxf(usual - (brain.clock - float(_seen_at.get(key, brain.clock))), 0.0)
+
+
+## Whether it is dark where it stands: the light on its own screen, which is all a person has.
 func in_dark() -> bool:
-	for node in brain.wizard.get_tree().get_nodes_in_group("darkness"):
-		if node is CanvasModulate and node.visible and node.color.get_luminance() < 0.5:
-			return true
-	return false
+	return wizard.eyes.light_level() < 0.5

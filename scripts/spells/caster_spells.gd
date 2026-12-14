@@ -35,25 +35,25 @@ func recipes() -> Dictionary:
 
 ## The wounds are seared shut.
 func _cauterize(c: SpellCast) -> void:
-	SelfMending.cauterize(c.caster)
+	SelfMending.cauterize(c.caster, SpellData.spells["Cauterize"].heal_at(c.level))
 
 
 ## The wizard breathes deeply and mends.
 func _breathe(c: SpellCast) -> void:
-	SelfMending.breathe(c.caster)
+	SelfMending.breathe(c.caster, SpellData.spells["Breathe"].heal_at(c.level))
 
 
 ## The wizard is covered in healing mud.
 func _mud_mask(c: SpellCast) -> void:
-	SelfMending.mud_mask(c.caster)
+	SelfMending.mud_mask(c.caster, SpellData.spells["Mud Mask"].heal_at(c.level))
 
 
 func _featherfall(c: SpellCast) -> void:
-	Featherfall.cast(c.caster)
+	Featherfall.cast(c.caster, c.level)
 
 
 func _rocket_jump(c: SpellCast) -> void:
-	RocketJump.cast(c.caster)
+	RocketJump.cast(c.caster, c.level)
 
 
 func _flaming_sphere(c: SpellCast) -> void:
@@ -67,7 +67,7 @@ func _flaming_sphere(c: SpellCast) -> void:
 
 ## Barrier wraps the caster rather than appearing somewhere in the world.
 func _barrier(c: SpellCast) -> void:
-	WizardStatus.raise_shield(c.caster, BARRIER_SECONDS)
+	WizardStatus.raise_shield(c.caster, c.grown("seconds", BARRIER_SECONDS))
 
 
 ## The fire pours out of the caster, toward the cone's open end.
@@ -173,27 +173,28 @@ func _sneak(c: SpellCast) -> void:
 
 
 func _obsidian_armor(c: SpellCast) -> void:
-	WizardStatus.raise_obsidian(c.caster, Wizard.obsidian_seconds)
+	WizardStatus.raise_obsidian(c.caster,
+		Motion.number_level("Obsidian Armor", "state", "for", c.level))
 	Fx.burst(_arena, c.caster.center(), Color(0.45, 0.4, 0.6), 16, 120.0, 0.5, true)
 	Sfx.cue("Obsidian Armor", "glass", c.caster.center())
 
 
 func _wild_shape(c: SpellCast) -> void:
-	c.caster.bear.begin()
+	c.caster.bear.begin(c.grown("stamina", WildShape.STAMINA))
 
 
 func _golem(c: SpellCast) -> void:
-	c.caster.golem.begin()
+	c.caster.golem.begin(c.level)
 
 
 func _adrenaline(c: SpellCast) -> void:
-	WizardStatus.grant_adrenaline(c.caster, 10.0)
+	WizardStatus.grant_adrenaline(c.caster, c.grown("seconds", 10.0))
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 14, 150.0, 0.5, true)
 	Sfx.cue("Adrenaline", "heartbeat", c.caster.center())
 
 
 func _crimson_veil(c: SpellCast) -> void:
-	c.caster.veil = Wizard.VEIL_BLOWS
+	c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 16, 120.0, 0.5, true)
 	Sfx.cue("Crimson Veil", "blood", c.caster.center(), -4.0)
 
@@ -202,11 +203,11 @@ func _hunters_mark(c: SpellCast) -> void:
 	if c.caster != _arena.player:
 		if c.caster.brain != null:
 			# a brain has no arrow to follow: the scent shows it a wizard who has faded from sight
-			c.caster.brain.catch_scent(HuntersMark.SECONDS)
+			c.caster.brain.catch_scent(c.grown("seconds", HuntersMark.SECONDS))
 		elif Net.netserver and c.caster.peer != 0:
 			# a person's mark under the dedicated server: their own machine draws the arrow, and the
 			# server must go on telling it of the one it points to (see Interest.hunt)
-			Net.interest.hunt(c.caster.peer, HuntersMark.SECONDS)
+			Net.interest.hunt(c.caster.peer, c.grown("seconds", HuntersMark.SECONDS))
 		return
 	if HuntersMark.nearest_other(_arena.get_tree(), _arena.player.center(), _arena.player) == null:
 		return
@@ -225,8 +226,9 @@ func _shadow_step(c: SpellCast) -> void:
 	var caster := c.caster
 	var dir := Vector2.from_angle(c.aim)
 	var start: Vector2 = caster.global_position
-	var end := start + dir * Motion.carried(Motion.of("Shadow Step", "carry"),
-		float(c.info.get("length", 0.0)))
+	# the longest step: the carry's most, grown with the level (see Spell.levels "reach")
+	var most := c.grown("reach", float(Motion.of("Shadow Step", "carry")["most"]))
+	var end := start + dir * minf(float(c.info.get("length", 0.0)), most)
 	var query := PhysicsRayQueryParameters2D.create(start + Vector2(0, -20), end + Vector2(0, -20))
 	query.collision_mask = 1
 	var hit := _arena.get_world_2d().direct_space_state.intersect_ray(query)
@@ -243,14 +245,11 @@ func _shadow_step(c: SpellCast) -> void:
 		if closest.distance_to(middle) <= 24.0:
 			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow")
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
-	Fx.pop(_arena, start + Vector2(0, -24), "twirl_02", color, 60.0, 0.3, 0.3, 8.0)
-	Fx.burst(_arena, start + Vector2(0, -24), color, 12, 120.0, 0.25, true)
 	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end
 	caster.reset_physics_interpolation()
 	caster.velocity = Vector2.ZERO
-	Fx.pop(_arena, end + Vector2(0, -24), "twirl_02", color, 24.0, 0.3, 2.4, -8.0)
-	Fx.burst(_arena, end + Vector2(0, -24), color, 12, 120.0, 0.25, true)
+	Fx.step_swirl(_arena, start, end, color, 60.0, 24.0, 12, 120.0)
 	Sfx.cue("Shadow Step", "dark_whoosh", end, -2.0)  # a low whoosh like the other Shadow spells
 
 

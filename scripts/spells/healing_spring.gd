@@ -16,6 +16,9 @@ const SPRAY := 64.0        # how high the water plays: whoever stands in the bas
 const ART := "res://art/props/healing_spring.png"
 
 var caster: Wizard  # set by the arena before it enters the tree
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+# the maximum stamina a second, grown with the level in _ready (the spell's heal)
+var gives := GIVES
 var _picture: Texture2D
 var _spray: CPUParticles2D
 var _age := 0.0
@@ -31,6 +34,7 @@ static func of(tree: SceneTree, wizard: Wizard) -> HealingSpring:
 
 
 func _ready() -> void:
+	gives = SpellData.spells["Healing Spring"].heal_at(level)
 	add_to_group("lasting")
 	add_to_group("springs")
 	add_to_group("waters")
@@ -60,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if is_instance_valid(wizard) and not wizard.dead and standing_in(wizard.global_position):
-			wizard.mending.pour(GIVES * delta)
+			wizard.mending.pour(gives * delta)
 	queue_redraw()
 
 

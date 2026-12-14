@@ -22,12 +22,14 @@ const HARD_LIMIT := 20.0        # the longest it lasts
 const INSECTS := 16
 const ART := preload("res://art/fx/insect.png")
 
+var insects := INSECTS  # grown with the level in _begin
 var _idle := 0.0
 var _dispersing := false
 var _target: Wizard
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
+	insects = roundi(grown("insects", INSECTS))
 	add_to_group("danger")
 	_life = HARD_LIMIT
 	var shape := CircleShape2D.new()
@@ -171,7 +173,7 @@ func danger_at(point: Vector2) -> bool:
 
 func _draw() -> void:
 	var frame_width := ART.get_width() / 2
-	for k in INSECTS:
+	for k in insects:
 		var phase := float(k) * 2.399  # spread round, no two alike
 		var round_it := _age * (2.2 + 0.3 * float(k % 4)) + phase
 		var at := Vector2(cos(round_it),

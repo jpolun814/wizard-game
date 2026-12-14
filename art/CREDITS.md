@@ -31,6 +31,20 @@ Each picture below is named by its path, so the credits check can find it. Our o
 |---|---|---|
 | `art/backgrounds/mountains/near.png` | `tools/make_mountain_ranges.py` | our own: drawn for the game by the script named |
 | `art/backgrounds/ocean/*` | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz (darkened by `tools/prepare_ocean_art.py`) | CC-BY 3.0 |
+| `art/familiars/air_sylph.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/blood_corpse_candle.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_air.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_blood.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_earth.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_fire.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_flora.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_shadow.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/bottle_water.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/earth_gnome.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/fire_salamander.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/flora_mandrake.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/shadow_black_dog.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
+| `art/familiars/water_undine.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
 | `art/fx/beam_segments.png` | `tools/make_bolt_art.py` | our own: drawn for the game by the script named |
 | `art/fx/blast_ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
 | `art/fx/blast_small.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
@@ -49,7 +63,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/fx/lightning_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
 | `art/fx/magic_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
 | `art/fx/moon_beam.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
-| `art/fx/pebble.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
+| `art/fx/pebble.png`, `art/fx/pebble_x2.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
 | `art/fx/question_mark.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
 | `art/fx/ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
 | `art/fx/scythe.png` | `tools/make_scythe.py` | our own: drawn for the game by the script named |
@@ -88,6 +102,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/tiles/lip_*` | `tools/prepare_earth.py` | our own: drawn for the game by the script named |
 | `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
+| `art/ui/level_arrow.png` | `tools/wizard_parts/level_arrow.py` | our own: drawn for the game by the script named |
 | `art/ui/skins/gothic/*` | [Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) by AbyssOwl (free version, cut by `tools/build_ui_skin.py`) | free: commercial and non-commercial use; credit to AbyssOwl required for commercial projects |
 | `art/ui/wand_turns.png` | `tools/make_prop_art.py` (baked from `art/ui/wand_cursor.png`) | our own: drawn for the game by the script named |
 
@@ -116,8 +131,8 @@ Drawn for the game by scripts in `tools/` (run the script again to rebuild the p
 | `art/mobs/golem` | `tools/wizard_parts/golem.py` |
 | `art/mobs/snail`, `art/mobs/piranha_small` | `tools/wizard_parts/props.py` |
 | Spell and creature effects: `art/fx/fire_<height>`, `fire_wall`, `fireball`, `ember`, `magic_bolt`, `laser_bolt`, `blast_ring`, `blast_small`, `dark_orb_*`, `wind_bolt`, `shield`, `vortex`, `ring`, `lightning_*`, `ice_burst_*`, `bubbles` | `tools/make_effect_art.py` |
-| `art/fx/fire_bolt`, `fire_bolt_hit`, `fire_jet_3` to `_6`, `fire_jet_hit`, `ice_shard`, `ice_shard_hit` | `tools/make_spell_art.py` |
-| `art/fx/tornado`; `art/fx/portal_purple`; `art/fx/sun`, `sun_big` (the Flaming Sphere, Supernova) | `tools/make_tornado_art.py`; `tools/make_portal_art.py`; `tools/make_sun_art.py` |
+| `art/fx/fire_bolt`, `art/fx/fire_bolt_hit`, `art/fx/fire_bolt_x2`, `art/fx/fire_bolt_hit_x2`, `art/fx/fire_jet_3` to `_6`, `fire_jet_hit`, `ice_shard`, `ice_shard_hit` | `tools/make_spell_art.py` |
+| `art/fx/tornado`; `art/fx/portal_purple`; `art/fx/sun`, `art/fx/sun_x2`, `art/fx/sun_big` (the Flaming Sphere, Supernova) | `tools/make_tornado_art.py`; `tools/make_portal_art.py`; `tools/make_sun_art.py` |
 | `art/fx/thorn`, `pebble`, `hailstone`, `insect`; `hex_mark`, `question_mark`, `moon_beam`; `scythe` | `tools/make_shot_art.py`; `tools/make_marks.py`; `tools/make_scythe.py` |
 | `art/fx/bolt_segments`, `beam_segments` (Jolt, Eldritch Blast); `water_stream`, `water_mound` | `tools/make_bolt_art.py`; `tools/wizard_parts/water.py` |
 | `art/fx/status_icons`, `feathers`, `cracks` | `tools/wizard_parts/status_icons.py`, `feathers.py`, `cracks.py` |
@@ -165,6 +180,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `mend` (the heals and healing chants: `magical_1`, `tools/make_heal_sounds.py`) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
 | `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `blow`, `blow_last` (the epilogue's blows: `stones_01`, per `tools/prepare_art.py`), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
 | `hurt`, `die` (the other) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
+| `bond` (a wizard bonds with a familiar: `audio/familiar_bottle__bond.wav`, the file `cute_01`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck, chosen by the owner 2026-12-14 | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
 | the `fire`, `dark_whoosh`, `portal_open`, `whoosh` (Gust, Featherfall, Push) and `summon` (Insect Plague) cut by `tools/make_pack_sounds.py` | NOX SOUND's Essentials Series | CC0 |

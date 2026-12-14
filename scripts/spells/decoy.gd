@@ -19,6 +19,8 @@ const HINT_TIMES := 4
 const HINT_SECONDS := 8.0  # how long the words stay if the decoy is not moved
 
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var seconds := SECONDS  # grown with the level in _ready
 var hp := HEALTH
 # true on the machine of the wizard who cast it: only they see it as a ghost, the rest see a wizard
 var mine := false
@@ -46,6 +48,7 @@ static func nearest(tree: SceneTree, point: Vector2, within: float) -> Decoy:
 
 
 func _ready() -> void:
+	seconds = Spell.grown_for("Decoy", "seconds", SECONDS, level)
 	add_to_group("decoys")
 	add_to_group("lasting")
 	_body = PartsSprite.new()
@@ -53,6 +56,9 @@ func _ready() -> void:
 	_body.tint(Color(0.5, 0.35, 0.75, 0.0))
 	_body.play("idle")
 	add_child(_body)
+	# a caster with a familiar has a copy of it that follows the decoy (33_familiars.md)
+	if caster != null and caster.ledger != null and caster.ledger.familiar != "":
+		Familiar.for_decoy.bind(self, caster.ledger.familiar).call_deferred()
 	if magic != null:
 		_magic = magic
 		# a decoy is a shadow: its staff shows the school it was made with
@@ -91,14 +97,14 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_walk(delta)
 	_tend_hint()
-	var alpha := clampf(_age / 0.3, 0.0, 1.0) * clampf((SECONDS - _age) / 0.8, 0.0, 1.0)
+	var alpha := clampf(_age / 0.3, 0.0, 1.0) * clampf((seconds - _age) / 0.8, 0.0, 1.0)
 	if not mine:
 		_body.tint(Color.WHITE)  # to everyone else it is a wizard like any other
 	else:
 		_body.tint(Color(1.0, 1.0, 1.0, 0.9) if _flash > 0.0 else Color(0.5, 0.35, 0.75, 0.75 * alpha))
 	if _magic != null:
 		_magic.mirror(_body)
-	if _age >= SECONDS:
+	if _age >= seconds:
 		_vanish()
 
 

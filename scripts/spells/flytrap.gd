@@ -24,6 +24,9 @@ const LURKING := 0.3
 const LURKING_TINT := Color(0.5, 0.58, 0.46, 0.7)
 const SOIL := 102.0  # the row of a frame the plant's foot stands on
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var bite: float = BITE_DAMAGE  # grown with the level in _ready
+var owed := {}  # per victim, the fraction of a bite still owed (see WholeHits)
 var _state := "growing"  # growing, waiting, holding
 var _age := 0.0
 var _victim: Node2D
@@ -33,14 +36,13 @@ var _hold := 0.0
 var _picture: AnimatedSprite2D
 var _sunk := 0.0
 var _facing := -1.0  # which way the mouth points: the art faces left
-
-
 ## Whose sounds it makes (see FloraSpell).
 func spell_owner() -> String:
 	return "Flytrap"
 
 
 func _ready() -> void:
+	bite = Spell.grown_for("Flytrap", "bite", BITE_DAMAGE, level)
 	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
 	add_to_group("danger")
 	add_to_group("timed")
@@ -153,7 +155,9 @@ func _snap(prey: Node2D) -> void:
 func _bite() -> void:
 	_bites += 1
 	_bite_clock = BITE_GAP
-	SpellTargets.hurt(_victim, BITE_DAMAGE, "Flora", false, false, self)
+	var whole := WholeHits.take(owed, _victim, bite)
+	if whole > 0:
+		SpellTargets.hurt(_victim, whole, "Flora", false, false, self)
 	Fx.burst(get_parent(), global_position + Vector2(0, -20), Color("#c04050"), 8, 90.0, 0.4)
 	Sfx.cue("Flytrap", "chomp", global_position, -4.0)
 	var chomp := create_tween()  # it chews: the head bulges and sinks back

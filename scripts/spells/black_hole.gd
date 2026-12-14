@@ -19,11 +19,14 @@ const DANGER_RADIUS := 200.0  # the AI wizards keep this far from the middle
 const SHOW_RADIUS := 140.0
 const DARK := Color(0.55, 0.35, 0.8)
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var pull := PULL  # grown with the level in _ready
 var _age := 0.0
 var _collapsed := false
 
 
 func _ready() -> void:
+	pull = Spell.grown_for("Black Hole", "pull", PULL, level)
 	add_to_group("danger")
 	add_to_group("pullers")
 	z_index = 3
@@ -94,7 +97,7 @@ func _force_at(point: Vector2) -> Vector2:
 	var distance := to_middle.length()
 	if distance > REACH or distance < 4.0:
 		return Vector2.ZERO
-	return to_middle.normalized() * PULL * pow(1.0 - distance / REACH, 3.0)
+	return to_middle.normalized() * pull * pow(1.0 - distance / REACH, 3.0)
 
 
 ## Any shot that comes close spirals in and is gone.

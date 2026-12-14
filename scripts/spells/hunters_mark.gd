@@ -8,6 +8,8 @@ extends Node
 
 const SECONDS := 20.0
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var seconds := SECONDS  # grown with the level in _ready
 var caster: Wizard
 var target: Wizard  # whoever is nearest now
 var _age := 0.0
@@ -21,7 +23,19 @@ static func nearest_other(tree: SceneTree, point: Vector2, not_this: Wizard) -> 
 	return SpellTargets.nearest_to(in_sight, point) as Wizard
 
 
+## What the arrow shows and no more: who it points at and the way to them (a unit vector). An AI
+## wizard that has caught the scent is given this, as a person is given the arrow; it is never given
+## where they stand. Empty when nobody is left to point at.
+static func arrow(tree: SceneTree, caster: Wizard) -> Dictionary:
+	var other := nearest_other(tree, caster.center(), caster)
+	if other == null:
+		return {}
+	var way := other.center() - caster.center()
+	return {"wizard": other, "way": way.normalized() if way.length() > 0.0 else Vector2.RIGHT}
+
+
 func _ready() -> void:
+	seconds = Spell.grown_for("Hunter's Mark", "seconds", SECONDS, level)
 	add_to_group("hunts")
 	_follow()
 
@@ -29,7 +43,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_age += delta
 	_follow()
-	if _age >= SECONDS or not is_instance_valid(caster) or caster.dead:
+	if _age >= seconds or not is_instance_valid(caster) or caster.dead:
 		queue_free()
 
 

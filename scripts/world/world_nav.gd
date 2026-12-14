@@ -211,7 +211,7 @@ func nearest(tile: Vector2i, standing := false) -> Vector2i:
 ## to the point nearest `to` that it can get to (`AStar2D.get_id_path`'s partial path, with the
 ## engine's neighbor filter).
 func path(from: Vector2i, to: Vector2i, shut := [], without := [], toll := Callable(), only := {},
-	grain := Vector2i.ONE) -> Array[Vector2i]:
+	grain := Vector2i.ONE, also := {}) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	from -= origin
 	to -= origin
@@ -226,12 +226,15 @@ func path(from: Vector2i, to: Vector2i, shut := [], without := [], toll := Calla
 	_astar.toll = toll
 	_astar.origin = origin
 	_astar.only = only
+	_astar.also = also
 	_astar.grain = grain
-	_astar.neighbor_filter_enabled = not only.is_empty()
-	for id in _astar.get_id_path(_id(from), _id(to), not only.is_empty()):
+	var limited := not (only.is_empty() and also.is_empty())
+	_astar.neighbor_filter_enabled = limited
+	for id in _astar.get_id_path(_id(from), _id(to), limited):
 		out.append(_tile(id) + origin)
 	_astar.neighbor_filter_enabled = false
 	_astar.only = {}
+	_astar.also = {}
 	_astar.toll = Callable()
 	for tile: Vector2i in without:
 		if _astar.has_point(_id(tile - origin)):
@@ -290,12 +293,15 @@ class _Search extends AStar2D:
 	var toll := Callable()
 	var origin := Vector2i.ZERO
 	var only := {}
+	# squares besides `only` it may go through (kept apart so `only` need not be copied)
+	var also := {}
 	var grain := Vector2i.ONE
 
 	## True for a point the search is not to go through (asked only while `only` limits it).
 	func _filter_neighbor(_from_id: int, id: int) -> bool:
 		var tile := Vector2i(id % width, id / width) + origin
-		return not only.has(Vector2i(floori(float(tile.x) / grain.x), floori(float(tile.y) / grain.y)))
+		var square := Vector2i(floori(float(tile.x) / grain.x), floori(float(tile.y) / grain.y))
+		return not (only.has(square) or also.has(square))
 
 	func _compute_cost(from_id: int, to_id: int) -> float:
 		var dx := absi(from_id % width - to_id % width)

@@ -56,7 +56,6 @@ const LAVA_REDRAW_GAP := 0.12
 
 # how far under the surface of a sea the feet of a wizard are when it swims rather than wades
 const SWIM_DEPTH := 44.0
-static var ice_seconds := Motion.number("Frost Bridge", "floor", "for")
 var width := 200.0
 var depth := 90.0
 # the sea of the ocean world (chapter 20): fixed water over the whole world, which never flows, and
@@ -75,7 +74,7 @@ var _to_read: Array[Rect2] = []  # strips of new ground still to be read, a few 
 var _making: LiquidGrid
 var _making_row := 0
 # each {"body": StaticBody2D, "x0": float, "x1": float, "y": float (the water's surface), "age":
-# float}
+# float, "thaws": float (the seconds it lasts)}
 var _slabs: Array[Dictionary] = []
 var _tick := 0.0
 var _t := 0.0
@@ -512,9 +511,9 @@ func _on_ice(body: Node2D) -> bool:
 	return false
 
 
-## Freezes the surface between two x positions, as far as the pond reaches. Returns false for lava,
-## which does not freeze.
-func freeze_span(x0: float, x1: float) -> bool:
+## Freezes the surface between two x positions, as far as the pond reaches, for `seconds` before it
+## thaws (a Frost Bridge's grown time). Returns false for lava, which does not freeze.
+func freeze_span(x0: float, x1: float, seconds: float) -> bool:
 	if lava:
 		return false
 	var left := maxf(x0, global_position.x)
@@ -546,7 +545,7 @@ func freeze_span(x0: float, x1: float) -> bool:
 		level - global_position.y + ICE_THICKNESS * 0.5)
 	body.add_child(shape)
 	add_child(body)
-	_slabs.append({"body": body, "x0": left, "x1": right, "y": level, "age": 0.0})
+	_slabs.append({"body": body, "x0": left, "x1": right, "y": level, "age": 0.0, "thaws": seconds})
 	Sfx.cue("pond", "ice", Vector2((left + right) * 0.5, level))
 	Shatter.spawn(get_parent(), Vector2((left + right) * 0.5, level), Color("#cdeeff"))
 	return true
@@ -558,7 +557,7 @@ func _age_ice(delta: float) -> void:
 		var slab: Dictionary = _slabs[i]
 		slab["age"] += delta
 		var box := Rect2(slab["x0"], slab["y"], slab["x1"] - slab["x0"], ICE_THICKNESS)
-		if slab["age"] >= ice_seconds or SpellTargets.fire_touching(get_tree(), box):
+		if slab["age"] >= float(slab["thaws"]) or SpellTargets.fire_touching(get_tree(), box):
 			slab["body"].queue_free()
 			Fx.smoke(get_parent(), box.get_center(), Color(0.85, 0.95, 1.0, 0.5), 5, 24.0, 30.0)
 			_slabs.remove_at(i)

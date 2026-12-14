@@ -18,6 +18,17 @@ static func number(spell_name: String, term: String, key: String) -> float:
 	return float(of(spell_name, term)[key])
 
 
+## The effect of this kind at a spell's `level`: the same as `of`, with the numbers the level grows
+## (see `Spell.parts_at`). Level 1 gives what `of` gives.
+static func of_level(spell_name: String, term: String, level: int) -> Dictionary:
+	return Spell.among(SpellData.spells[spell_name].parts_at(level), term)
+
+
+## One number of an effect of a spell at its `level` (see `of_level`).
+static func number_level(spell_name: String, term: String, key: String, level: int) -> float:
+	return float(of_level(spell_name, term, level)[key])
+
+
 ## drive: how fast it takes the body along at this many seconds since it began. It is at `speed` all
 ## the while, or, where it `grows`, climbs to that by its end.
 static func drive_speed(drive: Dictionary, since: float) -> float:

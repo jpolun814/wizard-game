@@ -19,3 +19,5 @@ strikes = {
 "harm": 16.0
 }
 drawn = {"lead": 0.4, "size": 0.8}
+levels = {"harm": 2.0}
+levels_strikes = {"harm": 2.0}

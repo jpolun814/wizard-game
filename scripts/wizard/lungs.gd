@@ -16,6 +16,7 @@ var wizard: Wizard
 # seconds of air left while the breath is held without the Blessing of the Deep Breath
 var air := BREATH
 var smothered := false  # the air is drawn out of the wizard's lungs (Vacuum sets and clears this)
+var _smother_rate := DROWN_RATE  # what a smothering drains a second: Vacuum's, grown with its level
 var _time := 0.0
 var _surface := INF  # the height of the surface of that liquid
 var _lava := false
@@ -59,8 +60,9 @@ func holding() -> bool:
 
 ## The air is drawn out of the wizard's lungs, or let back in. They hold their breath as they do
 ## under water, with what air they have.
-func smother(on: bool) -> void:
+func smother(on: bool, rate := DROWN_RATE) -> void:
 	smothered = on
+	_smother_rate = rate
 
 
 ## The chant cannot be said under water, so the lungs are full when it takes hold, and breathing
@@ -84,6 +86,6 @@ func tick(delta: float) -> void:
 		if air > 0.0:
 			air = maxf(air - delta, 0.0)
 		else:
-			WizardBody.drown(wizard, DROWN_RATE * delta)
+			WizardBody.drown(wizard, (_smother_rate if smothered else DROWN_RATE) * delta)
 	else:
 		air = minf(air + delta * BREATH * 2.0, BREATH)

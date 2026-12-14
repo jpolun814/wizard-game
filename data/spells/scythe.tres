@@ -21,3 +21,5 @@ strikes = {
 "way": "away"
 }
 drawn = {"at": "self", "off": Vector2(40, 0), "flip": true, "size": 0.8}
+levels = {"harm": 4.0}
+levels_strikes = {"harm": 4.0}

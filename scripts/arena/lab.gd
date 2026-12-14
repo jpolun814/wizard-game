@@ -36,6 +36,14 @@ const LEVEL_TINT := 2
 const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
 # the chant's page comes up here, beside the wall (the level can be said anywhere in the room)
 const LEVEL_COLS := Vector2i(-35, -28)
+## The waiting room and the spell lab have all seven familiars' bottles in a row, to try. They are
+## endless: bonding uses none up (33_familiars.md).
+## The columns are free of the lab's pit (-11 to -2), pond (3 to 13), overhang (14 to 20), the
+## dummies
+## (16, 18, 20, 25, 31, 33) and the podium (29 when the person starts on the far side). Seven do not
+## fit
+## at three columns apart; this row is packed. Checked by a screenshot, not by a test.
+const BOTTLE_COLS := [21, 22, 23, 24, 26, 27, 28]
 
 ## What the brains of this room are told about it, as a world tells them (see RoomScan): the map of
 ## the ways, and the gates and crossings in it. Kept up to date:
@@ -218,6 +226,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	player.add_child(_player_light)
 	hud.set_title(_title())
 	_place_lectern()
+	_place_bottles()
 	if Net.dedicated:
 		# the server has nobody to touch the book: the match begins when the people who joined have
 		_touched[Net.my_id()] = true
@@ -424,6 +433,19 @@ func _open_likeness() -> void:
 ## The middle column of the stairs, in from the wall at the far end of the room.
 func _podium_col() -> int:
 	return gen.right_wall - 7
+
+
+func _place_bottles() -> void:
+	for k in Pages.SCHOOLS.size():
+		var col: int = BOTTLE_COLS[k]
+		var bottle := FamiliarBottle.new()
+		bottle.school = Pages.SCHOOLS[k]
+		bottle.endless = true
+		bottle.name = "Bottle%d" % k  # the same on every machine
+		bottle.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
+		bottle.rate = 0.0
+		bottle.position = bottle.home
+		add_child(bottle)
 
 
 ## The book stands on its stand at the far end of the room.

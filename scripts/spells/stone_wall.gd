@@ -30,7 +30,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	rotation = aim_angle
 	_length = clampf(wall_length, min_length, max_length) if wall_length > 0.0 else LENGTH
 	global_position = origin  # the node sits at the foot of the wall; its body lies along local x
-	_max_health = _length * 0.45
+	_max_health = _length * 0.45 * grown("health", 1.0)
 	_health = _max_health
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cut_faces()

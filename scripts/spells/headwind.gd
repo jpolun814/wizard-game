@@ -12,6 +12,8 @@ const RADIUS := 170.0
 const SHOT_PACE := 0.4   # how much of its way a shot covers in the wind
 const SLOW_FOR := 0.25   # seconds of slowing given each moment a wizard or creature is in it
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var shot_pace := SHOT_PACE  # grown with the level in _ready
 var caster: Wizard  # set by the arena before it enters the tree
 var _age := 0.0
 var _puff := 0.0
@@ -20,6 +22,7 @@ var _layering := 0.0
 
 
 func _ready() -> void:
+	shot_pace = maxf(0.1, Spell.grown_for("Headwind", "shot_pace", SHOT_PACE, level))
 	for other in get_tree().get_nodes_in_group("headwinds"):
 		if other != self and other.caster == caster:
 			other.queue_free()  # one each: a new one replaces the old
@@ -82,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
 		if (shot.has_method("hinder") and shot.global_position.distance_to(global_position) <= RADIUS
 				and not _is_the_casters(shot)):
-			shot.hinder(SHOT_PACE)
+			shot.hinder(shot_pace)
 	_layering -= delta
 	if _layering <= 0.0:
 		# a new layer before the last has gone: the howl never stops

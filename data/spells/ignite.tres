@@ -28,3 +28,5 @@ strikes = {
 "way": "away"
 }
 helps = {"light": 1.0}
+levels = {"harm": 0.5, "size": 0.03}
+levels_strikes = {"harm": 0.5, "half": "3%"}

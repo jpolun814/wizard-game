@@ -19,3 +19,5 @@ strikes = {
 "harm": 8.0
 }
 drawn = {"at": "ground", "off": Vector2(70, -40), "flip": true, "size": 0.8}
+levels = {"health": 5.0, "harm": 1.0}
+levels_strikes = {"harm": 1.0}

@@ -5,10 +5,11 @@ extends SpellEffect
 ## spores are blown clear,
 ## and wizards and creatures are shoved sideways (never up: only Push lifts). A giant does not move.
 
-static var wind := Motion.of("Gust", "throw")
-static var life: float = wind["for"]
-static var length: float = wind["long"]
-static var width: float = wind["wide"]
+# the gust's own term and its size, read at this gust's level in _begin (a level grows its speed)
+var wind: Dictionary = {}
+var life := 0.0
+var length := 0.0
+var width := 0.0
 
 var _aim := Vector2.RIGHT
 var _turned := {}  # shots already turned, so each is sent along once
@@ -16,6 +17,10 @@ var _streaks: Array[AnimatedSprite2D] = []
 
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
+	wind = Motion.of_level("Gust", "throw", level)
+	life = float(wind["for"])
+	length = float(wind["long"])
+	width = float(wind["wide"])
 	add_to_group("winds")  # moving air, to everything that is scattered or blown by it
 	_life = life
 	_aim = Vector2.from_angle(aim_angle)

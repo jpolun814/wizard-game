@@ -16,11 +16,14 @@ const WIZARD_BLOCK := Vector2(68.0, 104.0)
 const ROOM := Vector2(26.0, 22.0)  # how much bigger than a walker its block is
 
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var freeze_seconds := FREEZE_SECONDS  # grown with the level in _ready
 var rect := Rect2()   # the box as drawn, in world space; set before adding to the tree
 var _age := 0.0
 var _life := 0.6
 var _encased := []     # each body in ice: {"body", "block": the picture of its block of ice}
 func _ready() -> void:
+	freeze_seconds = Spell.grown_for("Ice Prison", "seconds", FREEZE_SECONDS, level)
 	var size := rect.size.clamp(Vector2.ONE * MIN_SIZE, Vector2.ONE * MAX_SIZE)
 	rect = Rect2(rect.get_center() - size * 0.5, size)
 	global_position = rect.get_center()
@@ -36,7 +39,7 @@ func _ready() -> void:
 	Sfx.cue("Ice Prison", "ice", global_position)
 	for body in caught:
 		# ice holds a wet body longer, whoever it is
-		var seconds: float = Substances.frozen_for(body, FREEZE_SECONDS)
+		var seconds: float = Substances.frozen_for(body, freeze_seconds)
 		if body.is_in_group("mobs"):
 			if not body.freeze(seconds):
 				FloatText.spawn(get_parent(), body.center() + Vector2(0, -30), "Immune", Color("#bfe9ff"), 0.8)

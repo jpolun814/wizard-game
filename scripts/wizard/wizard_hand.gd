@@ -6,10 +6,15 @@ extends RefCounted
 ## strokes. Each function takes the wizard it is about (`w`) first. These were Wizard's own methods.
 
 
+## Ticks a brain's stroke is read behind its release (see Caster.read_lag).
+const READ_LAG := 4
+
+
 ## A brain's wizard casts from strokes of its own, never from the mouse: the arena reads them as it
 ## does yours.
 static func make_caster(w: Wizard) -> void:
 	w.caster = Caster.new()
+	w.caster.read_lag = READ_LAG if w.brain != null else 0
 	w.caster.casts = SpellTargets.decides()  # (on a person's machine under the server it only draws)
 	w.add_child(w.caster)
 	w.caster.set_process(false)
@@ -108,6 +113,11 @@ static func read_underfoot(w: Wizard) -> void:
 	var lying := PagePickup.under(w.get_tree(), w)
 	if lying != null and lying.gives(w.ledger):
 		w.get_parent().read_page(lying, w)
+		return
+	# a page first: a bottle is bonded only when no page is there to read
+	var bottle := FamiliarBottle.bottle_underfoot(w.get_tree(), w)
+	if bottle != null:
+		w.get_parent().read_page(bottle, w)
 
 
 ## The record of this tick as the body took it, kept when a check asks for it.
@@ -126,9 +136,33 @@ static func use_chant_box(w: Wizard) -> void:
 		w.pad.record.hands_down()
 
 
-## The brain's turn: a spell it is drawing goes off when the stroke is done (every frame), and then
-## it decides what to do next (every few).
-static func think(w: Wizard, delta: float) -> void:
+## The first half of a tick for a wizard that thinks: the record of the tick is taken, and a stroke
+## it has let go of is cast. Minds does this for every brain's wizard before any thinks.
+static func mind_first(w: Wizard, delta: float) -> void:
+	w.taped = take_input(w)
+	if w.pad.record.watch_next:
+		w.watch_asked.emit()
+	if (w.brain != null
+			and w.global_position.y > (ArenaGen.of(w).world_size.y * float(ArenaGen.TILE)
+			if ArenaGen.of(w).world_size.y > 0 else Wizard.FALL_LIMIT) and not w.dead):
+		w.bear.lose()
+		w.golem.lose()
+		w.max_stamina = 0.0  # off the bottom of the map
+		WizardBody.check_death(w)
+	if w.brain != null and not w.dead and not w.taped:
+		draw_on(w, delta)
+
+
+## The second half: the brain decides what to do next.
+static func mind_then(w: Wizard, delta: float) -> void:
+	if w.brain != null and not w.dead and not w.taped:
+		think(w, delta)
+
+
+## The brain's hand moves first: a spell it is drawing goes off when the stroke is done (every
+## frame). Every brain's hand does this before any of them thinks (see Minds), so that no one
+## thinks over a cast that another's order in the tree happened to make first.
+static func draw_on(w: Wizard, delta: float) -> void:
 	if w.fainted or w.is_frozen():
 		return
 	w.pen.tick(delta)
@@ -136,6 +170,12 @@ static func think(w: Wizard, delta: float) -> void:
 	# what to do next knowing where the cast left it
 	read_hand(w)
 	w.hand_read = true
+
+
+## Then it decides what to do next (every few frames), over a world no other brain has yet moved.
+static func think(w: Wizard, delta: float) -> void:
+	if w.fainted or w.is_frozen():
+		return
 	PerfTimer.begin(&"brains")
 	w.brain.think(delta)
 	PerfTimer.end(&"brains")

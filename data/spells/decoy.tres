@@ -16,3 +16,4 @@ covers = "lure"
 cover_lasts = 3.0
 drawn = {"at": "self", "off": Vector2(-50, 0), "flip": true, "size": 0.7}
 helps = {"self": true}
+levels = {"seconds": 2.0}

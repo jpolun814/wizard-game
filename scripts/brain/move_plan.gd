@@ -131,7 +131,7 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_pace = kit.get("pace", Wizard.SPEED)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
-		_keep, _most, _pace)
+		_keep, _most, _pace, kit.get("levels", {}))
 	for move in _spells.carries:
 		_carry_names += "+" + PlanWays.id_of(move)
 	var start := PlanPlace.new()
@@ -244,9 +244,9 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 					if ride["laid"]:  # a stretch at a time, as much as it can draw at once
 						var stretches := ceilf((cast["span"] as Rect2).size.x / LAID_AT_ONCE)
 						var long := minf((cast["span"] as Rect2).size.x, LAID_AT_ONCE)
-						dear = float(ride["spell"].cost_for({"line": PackedVector2Array([Vector2.ZERO,
+						dear = float(ride["spell"].cost_at({"line": PackedVector2Array([Vector2.ZERO,
 							Vector2(long, 0.0)]), "length": long, "rect": Rect2(0.0, 0.0, long, 8.0),
-							"radius": long * 0.5})) * stretches
+							"radius": long * 0.5}, int(ride.get("level", 1)))) * stretches
 						leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
 					_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
 					break
@@ -553,7 +553,7 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 					continue
 				goes += drag[1]
 			var length := minf(goes.length(), most)
-			var dear: float = move["spell"].cost_for({"length": length})
+			var dear: float = move["spell"].cost_at({"length": length}, int(move.get("level", 1)))
 			var ends := body.copy()
 			ends.carried(goes.normalized(), length)
 			if ends.at.distance_to(body.at) < 40.0:
@@ -847,7 +847,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	var paid := 0.0
 	for cast: Dictionary in leg.casts:
 		if (cast["spell"] as Spell).pays_max():
-			paid += PlanSpells.dear_of(cast["spell"])
+			paid += PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
 	leg.spent = spent
 	var price := here.price + seconds
 	price += PlanWays.stamina_seconds(maxf(spent - paid, 0.0), _stamina_price, _per_harm)

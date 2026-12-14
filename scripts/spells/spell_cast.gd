@@ -12,6 +12,8 @@ var origin: Vector2
 var aim: float
 var info: Dictionary
 var caster: Wizard
+## the spell's level for this caster (1 when no ledger says otherwise: see `SpellSpawner.spawn`)
+var level := 1
 
 
 func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector2, angle: float,
@@ -57,5 +59,19 @@ func side() -> float:
 
 
 ## Puts what the spell made into the world.
+## Adds a node a recipe made for this cast. A node that declares `level` is given the cast's level
+## first, so it can read its grown numbers in `_ready` (it is not yet in the tree).
 func add(node: Node) -> void:
+	if "level" in node:
+		node.set("level", level)
 	arena.add_child(node)
+
+
+## A number this spell grows with its level, from its base (see `Spell.grown`).
+func grown(key: String, base: float) -> float:
+	return SpellData.spells[spell].grown(key, base, level)
+
+
+## A whole-number count this spell grows with its level (see `Spell.grown_int`).
+func grown_int(key: String, base: int) -> int:
+	return SpellData.spells[spell].grown_int(key, base, level)

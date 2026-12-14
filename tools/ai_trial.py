@@ -80,7 +80,9 @@ def play(rung, change, seed, old, need, logs):
     fell = {int(k): (v if v >= 0 else 1e9 + left[int(k)]) for k, v in result["fell"].items() if int(k) < r["players"]}  # (still standing at the end: ahead of all who fell, and among themselves by what they had left)
     order = sorted(fell, key=lambda seat: -fell[seat])
     return {"places": {seat: place for place, seat in enumerate(order, 1)}, "game_seconds": result["seconds"], "wall": time.time() - started, "tag": tag,
-            "taken": {int(k): v for k, v in result.get("taken", {}).items()}, "deaths": result.get("deaths", [])}
+            "taken": {int(k): v for k, v in result.get("taken", {}).items()}, "deaths": result.get("deaths", []),
+            "total_levels": {int(k): v for k, v in result.get("total_levels", {}).items()},
+            "copies": {int(k): v for k, v in result.get("copies", {}).items()}}
 
 
 def score(game, new, old, players):
@@ -169,6 +171,31 @@ def run(rung, change, max_pairs, first_seed, delta, need, logs):
                         causes[death["cause"]] = causes.get(death["cause"], 0) + 1
         if count:
             print("  %s: damage taken %.0f per wizard per game; how they fell: %s" % (label, taken / count, ", ".join("%s %d" % kv for kv in sorted(causes.items(), key=lambda kv: -kv[1])) or "none"))
+    # (c) copies and levels (docs/handoff/32b_levels_build.md step 10): per group, the copies it picked up and its
+    # mean total of spell levels; and, once for all games, how often the wizard with the most levels finished first
+    for label, side in (("WITH the change", 0), ("WITHOUT it", 1)):
+        copies, levels, seats_n = 0, 0, 0
+        for k in range(n):
+            for j, g in enumerate(games[2 * k:2 * k + 2]):
+                group = new_seats if (j == 0) == (side == 0) else old_seats
+                copies += sum(g["copies"].get(seat, 0) for seat in group)
+                levels += sum(g["total_levels"].get(seat, 0) for seat in group)
+                seats_n += len(group)
+        if seats_n:
+            print("  %s: copies picked up %.2f per wizard per game; total levels %.1f per wizard"
+                  % (label, copies / seats_n, levels / seats_n), flush=True)
+    top_first, top_games = 0, 0
+    for g in games:
+        if not g["total_levels"]:
+            continue
+        best = max(g["total_levels"].values())
+        tops = [seat for seat, v in g["total_levels"].items() if v == best]
+        if len(tops) == 1 and tops[0] in g["places"]:
+            top_games += 1
+            top_first += 1 if g["places"][tops[0]] == 1 else 0
+    if top_games:
+        print("  the wizard with the most levels finished first in %d of %d games (ties left out)"
+              % (top_first, top_games), flush=True)
     os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
     worst_logs = [os.path.join(OUT, "logs", g["tag"]) for k in sorted(range(n), key=lambda k: gains[k])[:3] for g in games[2 * k:2 * k + 2]] if logs else []  # (e)
     with open(HISTORY, "a", encoding="utf-8") as out:

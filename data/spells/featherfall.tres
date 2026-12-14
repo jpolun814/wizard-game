@@ -12,3 +12,4 @@ effect = "Fall slowly, as light as a feather."
 sounds = {"whoosh": "featherfall__whoosh"}
 parts = Array[Dictionary]([{"where": "self", "for": 15.0, "does": [{"do": "state", "state": "featherlight"}]}])
 drawn = {"at": "self", "size": 0.9}
+levels = {"state.for": "10%"}

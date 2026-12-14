@@ -13,3 +13,5 @@ sounds = {"twinkle": "dancing_lights__twinkle"}
 made_of = Array[String](["light"])
 drawn = {"at": "self", "off": Vector2(0, -40), "size": 0.9}
 helps = {"light": 25.0, "follows": true, "draw": 1.1}
+levels = {"seconds": 2.5, "light": "10%"}
+levels_helps = {"light": 2.5}

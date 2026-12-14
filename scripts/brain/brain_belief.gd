@@ -70,14 +70,15 @@ func tick(delta: float) -> void:
 
 ## Which way they step while a shot of its own comes at them, counted once for each shot.
 func _watch_dodging(other: Wizard, row: Dictionary) -> void:
-	if absf(other.velocity.x) < BrainPriors.MOVING or not wizard.eyes.sees_node(other):
+	var moving := brain.sight.seen_velocity(other)
+	if absf(moving.x) < BrainPriors.MOVING or not wizard.eyes.sees_node(other):
 		return
 	for shot in wizard.get_tree().get_nodes_in_group("projectiles"):
 		if (shot.caster != wizard or absf(shot.velocity().y) >= absf(shot.velocity().x)
 				or row["dodged"].has(shot.get_instance_id())):
 			continue
 		if (other.center() - shot.global_position).dot(shot.velocity()) > 0.0:
-			row["dodged"][shot.get_instance_id()] = signf(other.velocity.x)
+			row["dodged"][shot.get_instance_id()] = signf(moving.x)
 
 
 ## From -1 (always left) to 1 (always right): the difference of the two ways' shares by the rule of
@@ -254,4 +255,4 @@ func chant_of(other: Wizard) -> String:
 
 ## A rival typing a chant: the words are over their head.
 func chanting(other: Wizard) -> bool:
-	return is_instance_valid(other) and other.shown_words != ""
+	return is_instance_valid(other) and brain.eyes_see(other) and other.shown_words != ""

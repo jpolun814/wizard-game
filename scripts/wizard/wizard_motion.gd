@@ -167,7 +167,8 @@ static func fall(w: Wizard, delta: float) -> void:
 					"star_04")
 	if w.rocket_time > 0.0:
 		# a rocket: barely off the ground at first, then quicker and quicker
-		w.velocity.y = -Motion.drive_speed(RocketJump.drive, RocketJump.burn - w.rocket_time)
+		var drive := w.rocket_drive
+		w.velocity.y = -Motion.drive_speed(drive, float(drive["for"]) - w.rocket_time)
 		if w.is_on_ceiling():
 			w.rocket_time = 0.0
 	w.coyote = Wizard.COYOTE_TIME if w.is_on_floor() else w.coyote - delta
@@ -229,8 +230,10 @@ static func move_on(w: Wizard, delta: float) -> void:
 	w.global_position.x = clampf(w.global_position.x, ArenaGen.of(w).left_edge() + 12.0,
 		ArenaGen.of(w).right_edge() - 12.0)
 	# the sky has no walls, but a wizard that reaches the end of it simply stops
+	w.edge_touch = Vector2.ZERO
 	if w.flying and w.fly_box.size != Vector2.ZERO:
 		var held := w.global_position.clamp(w.fly_box.position, w.fly_box.end)
+		w.edge_touch = Vector2(signf(w.global_position.x - held.x), signf(w.global_position.y - held.y))
 		if not is_equal_approx(held.y, w.global_position.y):
 			w.velocity.y = 0.0
 		w.global_position = held

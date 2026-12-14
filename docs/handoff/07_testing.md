@@ -42,5 +42,5 @@ project for each process; the new one does not: the project is 1.4 GB. Do not ed
 ## The minimum after any change
 
 1. `python tools/test.py` (or `--changed` while you work). After adding or changing any png, ogg or wav run `godot --headless --path . --import` first.
-2. Put what is red, and why, in your report. `docs/handoff/31b_bugs_found.md` lists what the tests found.
+2. Put what is red, and why, in your report. Open bugs and red tests are GitHub issues (`gh issue list`); `docs/handoff/31b_bugs_found.md` is the history of closed ones.
 3. Say plainly what no test can see (sound, how the controls feel, how anything looks: pictures are no longer compared; look at them yourself).

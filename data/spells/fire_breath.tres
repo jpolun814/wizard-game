@@ -30,3 +30,5 @@ strikes = {
 "every": 0.2,
 "harm": 3.0
 }
+levels = {"damage": 0.3}
+levels_strikes = {"harm": 0.3}

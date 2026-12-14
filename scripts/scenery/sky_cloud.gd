@@ -86,6 +86,11 @@ func _place() -> void:
 	global_position = Vector2(x, y)
 
 
+## What an AI wizard that sees it keeps of it (`Sighting`): the room it took up.
+func sight_facts() -> Dictionary:
+	return {"region": region()}
+
+
 ## The room the cloud takes up now: a little less than its picture, which has soft edges.
 func region() -> Rect2:
 	var size := _sprite.texture.get_size() * 0.78

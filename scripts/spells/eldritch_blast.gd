@@ -14,6 +14,9 @@ const COLOR := Color("#9a6ad0")
 var caster: Wizard
 var aim := 0.0
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var harm := HARM  # grown with the level in _ready
+
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
 ## moment, and another spell can (see Wizard.take_damage).
@@ -21,7 +24,10 @@ func hit_source() -> Object:
 	return self
 
 
+
+
 func _ready() -> void:
+	harm = roundi(Spell.grown_for("Eldritch Blast", "harm", HARM, level))
 	# the beam leaves the gem of the staff
 	var from: Vector2 = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
 	var way := Vector2.from_angle(aim)
@@ -41,7 +47,7 @@ func _ready() -> void:
 	var tip := from + way * along
 	_show_beam(from, tip)
 	if target != null:
-		SpellTargets.hurt(target, HARM, "Shadow", false, false, self)
+		SpellTargets.hurt(target, harm, "Shadow", false, false, self)
 		Fx.burst(get_parent(), tip, COLOR, 14, 160.0, 0.4, true)
 		Fx.impact(get_parent(), tip, COLOR, 36.0)
 	else:

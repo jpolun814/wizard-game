@@ -10,13 +10,14 @@ const HARM := 5
 const ART := preload("res://art/fx/hailstone.png")
 
 var caster: Node
+var harm := float(HARM)
+var owed := {}
 var _spent := false
 var _age := 0.0
 var _v := Vector2(0.0, FALL_SPEED)  # where it is going, each second
 # how much of its way it covers this frame (a wind holds it back)
 var _drag := 1.0
 var _pulled := Vector2.ZERO         # a pull on it this frame
-
 
 func _ready() -> void:
 	add_to_group("shots")
@@ -34,8 +35,12 @@ func _ready() -> void:
 	body_entered.connect(_on_hit)
 
 
+## What a stone deals: the storm's grown harm (set by the Hailstorm), rounded for the damage call.
+## The fractions the storm's stones still owe each body (shared by the stones of one storm).
+
+
 func damage() -> int:
-	return HARM
+	return roundi(harm)
 
 
 func _physics_process(delta: float) -> void:
@@ -58,13 +63,13 @@ func _on_hit(body: Node2D) -> void:
 		if Elements.shield_turns(self, body):
 			return
 		MatchStats.of(self).strike(self)
-		body.take_damage(HARM, true, true, null, self)
+		body.take_damage(WholeHits.take(owed, body, harm), true, true, null, self)
 	elif body.is_in_group("mobs"):
 		if body.is_dead():
 			_spent = false
 			return
 		MatchStats.of(self).strike(self)
-		body.take_damage(HARM, "Water", true, self)
+		body.take_damage(WholeHits.take(owed, body, harm), "Water", true, self)
 	_shatter()
 
 

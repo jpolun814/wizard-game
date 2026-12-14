@@ -7,9 +7,6 @@ extends RefCounted
 const FEATHERS := preload("res://art/fx/feathers.png")
 
 
-static var seconds := Motion.number("Featherfall", "state", "for")
-
-
 ## The feathers that float about a wizard while the spell lasts: pale slivers that sway and sink
 ## slowly, in a ring round the wizard's middle. The wizard turns it on and off.
 static func drift() -> CPUParticles2D:
@@ -50,8 +47,8 @@ static func drift() -> CPUParticles2D:
 	return feathers
 
 
-static func cast(caster: Wizard) -> void:
-	caster.feather_time = seconds
+static func cast(caster: Wizard, level: int = 1) -> void:
+	caster.feather_time = Motion.number_level("Featherfall", "state", "for", level)
 	Fx.burst(caster.get_parent(), caster.center(), Color(0.92, 0.95, 1.0), 10, 60.0, 0.9, false,
 		"star_04")
 	Sfx.cue("Featherfall", "whoosh", caster.center(), -8.0)

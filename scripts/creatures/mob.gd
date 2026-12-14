@@ -10,6 +10,10 @@ extends CharacterBody2D
 ## stays sharp. Its origin is at its feet, so it stands exactly on the ground. Every attack is
 ## telegraphed: walkers wind up, shooters charge a glow.
 
+## A blow that took this much off it: the number that floats up over it, which anyone who sees it
+## sees (an AI wizard counts them to learn how much a creature takes).
+signal hurt(dealt: int)
+
 const SPEED := 80.0
 # a creature's fall or blast shakes only the screens of those this near (not every screen in the
 # world)
@@ -52,6 +56,8 @@ const CREATURE_ANIMATIONS := {
 ## res://data/mobs/ in the order they are meant to be listed.
 static var kinds: Dictionary = _load_kinds()
 var kind := "basic"  # set before the mob enters the tree
+# what a raised skeleton hits harder by: Raise Dead grows it with the level (0 for any other mob)
+var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
 var player: Node2D
 # a knight at its post: it stands still until a wizard comes near, then fights them, and walks back
@@ -82,6 +88,13 @@ var faint_stays := false  # a Faint on it is not slept off (the tutorial's skele
 # a practice dummy that can be beaten: it falls and stays down (the tutorial's)
 var felled_stays := false
 var facing := 1.0
+## When a shooter fires first, in seconds from when a wizard comes into its sight. Setting it
+## replaces the seeded draw made in _ready; a place that needs a known number of blows (the
+## tutorial's veil rows) sets it.
+var first_shot := -1.0:
+	set(seconds):
+		first_shot = seconds
+		_shot_timer = seconds
 var wet_time: float: # water on the body (see Substances: the same laws as a wizard's)
 	get: return _status.left(&"wet")
 	set(seconds): _status.set_left(&"wet", seconds)
@@ -633,6 +646,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 		hp = max_hp  # a dummy is never beaten: it stands up again
 	_flash = 1.0
 	var weak := dealt > amount
+	hurt.emit(dealt)
 	FloatText.spawn(get_parent(), text_at, "%d%s" % [dealt, "!" if weak else ""],
 		Color("#ff9a3a") if weak else Color("#fff0a0"), 1.25 if weak else 1.0)
 	# Sparks take the spell's color, not the enemy's.
@@ -701,13 +715,13 @@ func is_drawing_back() -> bool:
 
 
 ## A Faint: all the stamina goes and the enemy drops to the ground for Wizard.FAINT_TIME seconds.
-func faint() -> void:
+func faint(seconds := Wizard.FAINT_TIME) -> void:
 	if _dead or _fainted:
 		return
 	_fainted = true
 	_lie_side = facing
 	stamina = 0.0
-	_faint_left = Wizard.FAINT_TIME
+	_faint_left = seconds
 	_windup = 0.0
 	_charge = 0.0
 	FloatText.spawn(get_parent(), center() + Vector2(0, -_body_size.y * 0.5 - 6.0), "Fainted",
@@ -805,14 +819,14 @@ func _attack() -> void:
 	if target != player:
 		if target is Mob and target.puppet:
 			# the machine that drives it decides what the blow does
-			Net.send(target, &"_struck_by_the_dead", [data.damage])
+			Net.send(target, &"_struck_by_the_dead", [data.damage + hit_bonus])
 		else:
-			Mob._blow_by(target, data.damage, self)  # a decoy takes the blow
+			Mob._blow_by(target, data.damage + hit_bonus, self)  # a decoy takes the blow
 		Sfx.cue("mob_" + kind, "whoosh", target.center(), -6.0)
 		return
 	var impulse := Vector2(signf(player.global_position.x - global_position.x) * 420.0,
 		-160.0) if data.effect == "knockback" else Vector2.ZERO
-	_strike(player, data.damage, impulse)
+	_strike(player, data.damage + hit_bonus, impulse)
 	Sfx.cue("mob_" + kind, "rocks" if data.school == "Earth" else "whoosh", player.center(), -6.0)
 
 

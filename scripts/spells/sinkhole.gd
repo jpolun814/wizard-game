@@ -15,10 +15,6 @@ static var pit := Motion.of("Sinkhole", "pit")
 # and the narrowest and widest a drawn U can make it
 static var least: float = pit["half_least"]
 static var most: float = pit["half_most"]
-static var shallowest: float = pit["deep_least"]
-# a wizard's jump clears a little more than this, so nobody can be left at the bottom of a pit with
-# straight sides
-static var deepest_limit: float = pit["deep_most"]
 static var warning: float = pit["after"]   # seconds the ground trembles before it gives way
 
 var ground: Terrain
@@ -50,8 +46,13 @@ static func profile_of(drawn: PackedVector2Array, count: int) -> PackedFloat32Ar
 ## drawn, so the pit is as deep at each place as the line sinks below the ground there. A U drawn
 ## wholly in the open air has no ground to
 ## sink below, so it is let down until its top rests on the ground and its own height is the depth.
-static func fit(world: World2D, drawn: PackedVector2Array, count := 17,
+## `pit_term` is the pit at the cast's level (`Motion.of_level`): its depth limits grow with it.
+static func fit(world: World2D, drawn: PackedVector2Array, pit_term: Dictionary, count := 17,
 	ridges: MountainRidges = null) -> Dictionary:
+	# a wizard's jump clears a little more than the deepest limit, so nobody can be left at the bottom
+	# of a pit with straight sides
+	var shallowest := float(pit_term["deep_least"])
+	var deepest_limit := float(pit_term["deep_most"])
 	var box := GestureTemplates.bounds(drawn)
 	var lows := _lows(drawn, count)
 	var half := clampf(box.size.x * 0.5, least, most)

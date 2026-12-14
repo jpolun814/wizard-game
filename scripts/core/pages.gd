@@ -70,6 +70,17 @@ const LOCKABLE := ["Frostbolt", "Icicles", "Ice Prison", "Blizzard", "Stonefall"
 const PER_WORLD := {"graveyard": 16, "mountains": 16, "jungle": 18, "ashlands": 12, "castle": 18,
 	"underground": 20, "portals": 10, "ocean": 14, "sky": 14}
 const LEAST := 6  # however small the world
+# Copies (owner, 2026-12-13): a world lays this share of its unique pages again, as copies of spells
+# drawn from every spell it can use. One copy in every STACK_EVERY pages is a stack:
+# STACK_SIZE copies lying fanned on one spot. A copy with no spot left is dropped (see _lay_copies).
+const COPY_SHARE := 1.0
+const STACK_SIZE := 3
+# A reader with a familiar draws from its school this share of the time (owner, 2026-12-13: about a
+# quarter of pages). The rest of the draw is as it was.
+const FAMILIAR_ODDS := 0.25
+const STACK_EVERY := 10.0
+# added to the match's seed for the copies' own dice (drawn after the uniques)
+const COPY_SEED := 12289
 ## Which pages a world is likely to lay (owner, 2026-11-21): a page's weight in the draw for that
 ## world. A key is a spell's name, a chant's page ("chant:id") or
 ## "school:" and a school; the spell's own entry beats its school's, and a page with none weighs 1.
@@ -78,6 +89,8 @@ const LEAST := 6  # however small the world
 ## chance, and a page may lie in any world.
 ## Worlds with no water in them (a pond or a flood gate): a spell that works on water has nothing to
 ## work on there.
+## The schools a familiar can come from (the ids SpellData uses).
+const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
 const DRY := ["graveyard", "mountains", "ashlands", "portals", "sky"]
 const NEEDS_CEILING := ["Icicles"]
 const NEEDS_WATER :=["Lily Pads"]  # (Frost Bridge freezes ground too, so it is needed nowhere)
@@ -164,9 +177,36 @@ static func allotment(match_seed: int, wizards: int, counts: Array[int],
 		for page in mine:
 			pool.erase(page)
 		worlds.append(mine)
+	# Copies are drawn after every unique page, from their own dice, so the unique pages do not move.
+	# A copy is a string: "copy:" + spell for a single, "stack:" + spell for one of a stack
+	# (stacks first).
+	var copy_rng := RandomNumberGenerator.new()
+	copy_rng.seed = match_seed + COPY_SEED
+	for k in worlds.size():
+		var biome: String = biomes[k] if k < biomes.size() else ""
+		var banned := unusable_in(biome)
+		var drawn: Array[String] = []
+		for name: String in SpellData.spells.keys():
+			if not banned.has(name):
+				drawn.append(name)
+		drawn.sort()
+		var unique: int = worlds[k].size()
+		var copies := roundi(COPY_SHARE * unique)
+		var stacks := mini(maxi(1, floori((unique + copies) / STACK_EVERY)), copies / STACK_SIZE)
+		var made: Array[String] = []
+		for s in stacks:
+			made.append("stack:" + drawn[copy_rng.randi() % drawn.size()])
+		for s in copies - stacks * STACK_SIZE:
+			made.append("copy:" + drawn[copy_rng.randi() % drawn.size()])
+		worlds[k].append_array(made)
 	var spare: Array[String] = []
 	spare.assign(pool)
 	return {"worlds": worlds, "spare": spare}
+
+
+## Whether an allotted entry is a copy ("copy:" or "stack:" prefix), not a unique page.
+static func is_copy(entry: String) -> bool:
+	return entry.begins_with("copy:") or entry.begins_with("stack:")
 
 
 ## The pages that can never lie in a world of this biome, because they could not be used there
@@ -323,6 +363,10 @@ static func plan(
 	held: Array[Ledger] = []
 ) -> Array:
 	var items := _pages_to_lay(dealt, allotted, gate_kinds, spare, held)
+	var copies: Array[String] = []
+	for entry: String in allotted:
+		if is_copy(entry):
+			copies.append(entry)
 	var lockable: Array[String] = []
 	var open: Array[String] = []
 	for page in items:
@@ -375,10 +419,15 @@ static func plan(
 	for room in graph.rooms:
 		if room["lock"] == -1 and not room.has("surface"):
 			free.append(room["id"])
+	# The bottles of the familiars come before the copies, so a copy is the one dropped for lack of a
+	# spot, never a bottle (33_familiars.md). They are laid by the same rule as the copies.
+	var lays: Array[String] = _bottle_names(rng)
+	lays.append_array(copies)
 	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest
 	# out in the open, spread along it
 	if free.is_empty():
 		_lay_in_the_open(graph, rest, outdoors, placed)
+		_lay_copies(graph, lays, placed)
 		return placed
 	var open_halls := free.duplicate()
 	while not rest.is_empty():
@@ -389,7 +438,143 @@ static func plan(
 		open_halls.erase(room)
 		placed.append({"page": rest.pop_back(), "room": room})
 		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
+	_lay_copies(graph, lays, placed)
 	return placed
+
+
+## One familiar's bottle for each school and one more, its school picked by the plan's own rng (so
+## the same seed lays the same bottles). Named "bottle:" and the school, as copies are "copy:".
+static func _bottle_names(rng: RandomNumberGenerator) -> Array[String]:
+	var out: Array[String] = []
+	for school in SCHOOLS:
+		out.append("bottle:" + school)
+	out.append("bottle:" + SCHOOLS[rng.randi() % SCHOOLS.size()])
+	return out
+
+
+## The copies of this world, after its unique pages. Each goes to a hall that no page took yet, as
+## far from the pages as a hall can be (the same rule as the uniques), and only one page to a
+## hall: a copy is never crowded in or merged into another. A copy with no hall left is dropped.
+## Stacks come first.
+## Uses no dice: the order is fixed by the allotment.
+static func _lay_copies(graph: WorldGraph, copies: Array[String], placed: Array) -> void:
+	if copies.is_empty():
+		return
+	# the castle world: its castle spots not yet taken, in the order the uniques took them
+	var castles: Array = graph.surface["castles"]
+	if not castles.is_empty():
+		_lay_copies_in_castles(castles, copies, placed)
+		return
+	var halls := []
+	for room in graph.rooms:
+		if room["lock"] == -1 and not room.has("surface"):
+			halls.append(room["id"])
+	if halls.is_empty():
+		_lay_copies_in_the_open(graph, copies, placed)
+		return
+	var used := {}
+	var spots: Array[Vector2] = []
+	for entry: Dictionary in placed:
+		# (surface entries also say room 0, so they are told apart first)
+		if entry.has("x"):
+			spots.append(Vector2(entry["x"], 0.0))
+		elif entry.has("castle"):
+			spots.append(Vector2(entry["castle_x"] + (entry["castle"] as Vector2i).x, 0.0))
+		else:
+			used[entry["room"]] = true
+			spots.append(Vector2(graph.rooms[entry["room"]]["cx"], graph.rooms[entry["room"]]["cy"]))
+	var free := []
+	for room in halls:
+		if not used.has(room):
+			free.append(room)
+	for entry_name in copies:
+		if free.is_empty():
+			break  # no hall is left for this copy or any after it: they are dropped
+		var room := _farthest(graph, free, spots)
+		free.erase(room)
+		_add_copy(placed, entry_name, {"room": room})
+		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
+
+
+## A copy's entry: its page, its place (the keys of `where`), and whether it is one of a stack.
+static func _add_copy(placed: Array, entry_name: String, where: Dictionary) -> void:
+	if entry_name.begins_with("bottle:"):
+		var bottle := {"page": "", "bottle": entry_name.get_slice(":", 1), "copy": false, "stack": false}
+		bottle.merge(where)
+		placed.append(bottle)
+		return
+	var is_stack := entry_name.begins_with("stack:")
+	var entry := {"page": entry_name.get_slice(":", 1), "copy": not is_stack, "stack": is_stack}
+	entry.merge(where)
+	placed.append(entry)
+
+
+## The castle world's copies: the castle spots (castle column and spot) the uniques did not take,
+## in the same order the uniques took them.
+static func _lay_copies_in_castles(castles: Array, copies: Array[String], placed: Array) -> void:
+	var taken := {}
+	for entry: Dictionary in placed:
+		if entry.has("castle"):
+			taken[str([entry["castle_x"], entry["castle"]])] = true
+	var open_spots := []
+	for k in castles.size() * CASTLE_SPOTS.size():
+		var castle_at: int = castles[k % castles.size()]
+		var spot: Vector2i = CASTLE_SPOTS[(k / castles.size()) % CASTLE_SPOTS.size()]
+		if not taken.has(str([castle_at, spot])):
+			open_spots.append([castle_at, spot])
+	for entry_name in copies:
+		if open_spots.is_empty():
+			break  # every castle spot is taken: the rest are dropped
+		var where: Array = open_spots.pop_front()
+		_add_copy(placed, entry_name, {"room": 0, "castle": where[1], "castle_x": where[0]})
+
+
+## A world with no caves: its copies lie out in the open, on the columns the uniques did not take,
+## as far from every page as the ground allows, and never where the uniques may not lie (MIN_APART
+## and in_the_way, the same rules as _moved_apart). The lowest column wins a tie, so no dice
+## are used.
+static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
+	placed: Array) -> void:
+	var taken: Array[int] = []
+	for entry: Dictionary in placed:
+		if entry.has("x"):
+			taken.append(entry["x"])
+	# a world of trees lays its pages at the landmarks (see _lay_in_the_open), so its copies take the
+	# landmarks nothing took yet first; only when they are all taken does the spacing rule apply
+	var landmarks: Array = graph.surface["landmarks"]
+	var in_trees: bool = not (graph.surface["trees"] as Array).is_empty()
+	var first := SurfaceGen.MARGIN + 6
+	var last: int = graph.size.x - SurfaceGen.MARGIN - 6
+	for entry_name in copies:
+		var best := -1
+		if in_trees:
+			best = _farthest_column(taken, landmarks)
+		if best < 0:
+			best = _farthest_column(taken, range(first, last), graph)
+		if best < 0:
+			break  # no column is left that a page may lie on: the rest are dropped
+		_add_copy(placed, entry_name, {"room": 0, "x": best})
+		taken.append(best)
+
+
+## The column of those given that is farthest from every taken column, the lowest on a tie. When
+## `graph` is given, a column a page may not lie on (MIN_APART, or in the way of a pond or
+## thicket) is never chosen. -1 when none is left.
+static func _farthest_column(taken: Array[int], columns, graph: WorldGraph = null) -> int:
+	var best := -1
+	var best_gap := -1.0
+	for column: int in columns:
+		if taken.has(column):
+			continue
+		if graph != null and (not _far_from(column, taken) or in_the_way(graph, column)):
+			continue
+		var gap := 1.0e9
+		for other in taken:
+			gap = minf(gap, float(absi(column - other)))
+		if gap > best_gap:
+			best_gap = gap
+			best = column
+	return best
 
 
 ## The pages this world lays: its own from the match's allotment (with the ones that open its
@@ -399,7 +584,9 @@ static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Arr
 	var items: Array[String] = []
 	if not allotted.is_empty():
 		var mine: Array[String] = []
-		mine.assign(allotted)
+		for entry: String in allotted:
+			if not is_copy(entry):  # (copies are laid after the uniques, in plan)
+				mine.append(entry)
 		items = with_openers(mine, spare, held, gate_kinds)
 	else:
 		for page in every():

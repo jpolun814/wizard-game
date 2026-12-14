@@ -9,13 +9,17 @@ const SPEED := 1050.0
 const HARM := 5
 const FLIGHT := 2.5
 const FALL := 760.0          # pixels a second it gains downward, every second
-const ART := preload("res://art/fx/pebble.png")
+const ART := preload("res://art/fx/pebble_x2.png")  # the 2x art, shown at half size
+
+var harm: float = HARM  # grown with the level in _begin
 
 var _v := Vector2.ZERO
 var _picture: Sprite2D
 
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
+	harm = grown("harm", HARM)
+	scale = Vector2.ONE * Spell.grown_for("Pebble", "size", 1.0, level)
 	aim = Vector2.from_angle(aim_angle)
 	_v = aim * SPEED
 	add_to_group("projectiles")
@@ -28,12 +32,13 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_picture = Sprite2D.new()
 	_picture.texture = ART
 	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_picture.scale = Vector2(0.5, 0.5)
 	add_child(_picture)
 	Sfx.cue("Pebble", "whoosh", origin, -4.0)
 
 
 func damage() -> int:
-	return HARM
+	return roundi(harm)
 
 
 func velocity() -> Vector2:

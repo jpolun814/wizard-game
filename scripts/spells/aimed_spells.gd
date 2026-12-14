@@ -64,7 +64,7 @@ func _invincible_snail(c: SpellCast) -> void:
 func _faint(c: SpellCast) -> void:
 	var down := blood_target(_arena.get_tree(), c.origin)
 	if down != null:
-		down.faint()
+		down.faint(c.grown("seconds", Wizard.FAINT_TIME))
 		Sfx.cue("Faint", "land", SpellTargets.center_of(down))
 		Fx.burst(_arena, SpellTargets.center_of(down), Color(0.55, 0.1, 0.2), 14, 100.0, 0.6, true)
 

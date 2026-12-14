@@ -22,13 +22,15 @@ const LIFT := 1.6     # how much liquid a burst lifts (a cell holds 1)
 const SPRING := 1.6   # and how much comes up from below the first time, where there was none
 const SCALD := 1      # damage a second to whoever is in the column
 
-static var jet := Motion.of("Geyser", "throw")
-static var warning: float = jet["after"]
-static var rest: float = jet["again"] - LIFE  # the quiet before the ground starts to bubble again
-static var width: float = jet["wide"]
-static var throw_gap: float = jet["every"]  # and between throws
-static var column_height: float = jet["high"]
-static var sink_start: float = warning + jet["for"]  # when the column starts to sink
+# the spell's level when cast (SpellCast.add sets it)
+var level := 1
+var jet: Dictionary = {}
+var warning := 0.0
+var rest := 0.0  # the quiet before the ground starts to bubble again
+var width := 0.0
+var throw_gap := 0.0  # and between throws
+var column_height := 0.0
+var sink_start := 0.0  # when the column starts to sink
 var ground: Terrain  # the ground the geyser stands in; the water it spills runs over it
 var _age := 0.0
 # the game seconds since it was cast (its age begins again with each burst); it stands still while
@@ -46,6 +48,13 @@ var _riders := {}
 
 
 func _ready() -> void:
+	jet = Motion.of_level("Geyser", "throw", level)
+	warning = jet["after"]
+	rest = jet["again"] - LIFE
+	width = jet["wide"]
+	throw_gap = jet["every"]
+	column_height = jet["high"]
+	sink_start = warning + jet["for"]
 	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
 	add_to_group("lasting")
 	add_to_group("danger")

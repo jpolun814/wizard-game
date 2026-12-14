@@ -29,6 +29,9 @@ const DRAG := 1.2          # puffs slow as they spread out
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
 var caster: Wizard
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var damage: float = DAMAGE  # grown with the level in _ready
+var owed := {}  # per body, the fraction of a tick still owed (see WholeHits)
 var aim := 0.0             # the drawn direction, for the way the caster faced when casting
 var spread := 0.8
 var reach := 160.0
@@ -47,6 +50,7 @@ var _light: PointLight2D   # and it lights the dark round the mouth
 
 
 func _ready() -> void:
+	damage = Spell.grown_for("Fire Breath", "damage", DAMAGE, level)
 	add_to_group("fires")
 	# (a cone drawn with no width or length: it pours straight ahead)
 	if is_nan(aim) or is_nan(spread) or is_nan(reach):
@@ -203,7 +207,9 @@ func _burn() -> void:
 		var middle := SpellTargets.center_of(body)
 		for puff in _puffs:
 			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
-				SpellTargets.hurt(body, DAMAGE, "Fire", false, false, self)
+				var whole := WholeHits.take(owed, body, damage)
+				if whole > 0:
+					SpellTargets.hurt(body, whole, "Fire", false, false, self)
 				# and the flame lashes the one it burns
 				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())
 				break

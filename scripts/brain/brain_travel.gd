@@ -9,7 +9,7 @@ const NO_WAY := 1.0e7
 
 var dash := 0.0               # seconds it runs on across lava, whatever it does to it
 var last_feet := Vector2.INF
-var goal_page: PagePickup
+var goal_page: SeenPage  # the page it is after, as it last saw it
 var goal_portal: Dictionary = {}  # {"id", "at", "lift"} (see BrainNotice.portals)
 # it stands on something the map does not hold, over ground that it does
 var off_map := false
@@ -85,7 +85,9 @@ func travel(delta: float) -> float:
 		off_map_check = 0.4
 		var here := brain.tile_of(wizard.global_position)
 		var known: Vector2i = wizard.nav.nearest(here, true)
-		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
+		# (the ground it measures against is ground it has seen)
+		off_map = (known != WorldNav.NONE and MoveQueries.knows(brain, MoveMap.feet(known))
+			and known.y - here.y >= 3 and absi(known.x - here.x) <= 6)
 	if off_map and wizard.is_on_floor():
 		wizard.pad.drop_through()
 	PerfTimer.begin(&"route_walk")
@@ -119,10 +121,11 @@ func _note_progress(delta: float) -> void:
 	if brain.go.active():
 		left = brain.go.legs_left()
 	elif brain.goal == "gate" and brain.route.done():
-		left = -float((brain.gates.goal_gate["entry"].get("gone", []) as Array).count(true))
+		var entry: Dictionary = brain.gates.goal_gate["entry"]
+		left = -float(brain.notice.gate_pieces_gone(entry, brain.the_world().gate_target(entry)))
 	elif not brain.route.done():
 		left = brain.route.remaining()
-	elif brain.goal == "page" and is_instance_valid(goal_page):
+	elif brain.goal == "page" and _page_believed():
 		left = wizard.global_position.distance_to(goal_page.global_position) / WizardRoute.TILE
 	brain.goals.note_progress(delta, left)
 
@@ -143,7 +146,7 @@ func _at_the_goal(_delta: float) -> float:
 			brain.goals.failed(goal_portal["id"])  # it has come to the portal and nothing came of it
 		brain.goal = ""
 	if (brain.goal == "page" and brain.route.done() and not goal_lost()
-		and is_instance_valid(goal_page)):
+		and _page_believed()):
 		var short: Vector2 = goal_page.global_position - wizard.global_position
 		if absf(short.x) > PagePickup.REACH_X and wizard.eyes.on_screen(goal_page.global_position):
 			# the way ends a little short of it (the ground it lies on is not on the map): the last steps are
@@ -151,7 +154,7 @@ func _at_the_goal(_delta: float) -> float:
 			return signf(short.x) * WizardBrain.WALK_SPEED
 		if wizard.eyes.on_screen(goal_page.global_position):
 			# it has come to the place, and the page is not to be had from there
-			brain.goals.failed(goal_page.get_instance_id())
+			brain.goals.failed(goal_page.node_id)
 			brain.goal = ""
 		else:
 			brain.goals.choose()  # its way stopped at the edge of what it knew: it looks again from there
@@ -482,7 +485,7 @@ func swim(delta: float) -> float:
 ## Where its journey goes, swimming: the page it wants, or the end of its route (a place to look at,
 ## the rival it hunts). INF when it has none.
 func _swim_goal() -> Vector2:
-	if brain.goal == "page" and is_instance_valid(goal_page):
+	if brain.goal == "page" and _page_believed():
 		return goal_page.global_position + Vector2(0.0, -20.0)
 	if not brain.route.done():
 		var end := brain.route.last()
@@ -526,8 +529,8 @@ func _nearest_air(here: Vector2) -> Vector2:
 		if (dx == 0.0 or brain.danger.clear_line(here, below)) and brain.danger.clear_line(below, over):
 			best = over
 			break
-	for pocket: AirPocket in brain.notice.known(&"air_pockets"):
-		var inside := pocket.global_position + Vector2(0.0, -pocket.size.y * 0.5)
+	for pocket: Sighting in brain.notice.known(&"air_pockets"):
+		var inside := pocket.global_position + Vector2(0.0, -(pocket.facts["size"] as Vector2).y * 0.5)
 		if not brain.danger.clear_line(here, inside):
 			# (a pocket behind a wreck's hull is no use: it is reached round the hull, not through it)
 			continue
@@ -547,16 +550,16 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	# whole map first, then threw it away
 	# when it went over ground it had not seen, which cost a full search a look (and one of them spiked
 	# a frame to 40 ms or more).
-	var known := raw_path(from, to, brain.explore.known_mask(from, to))
+	var known := raw_path(from, to, brain.explore.seen, brain.explore.known_beside(from, to))
 	if not known.is_empty() and known[-1] == to:
 		return known
 	return brain.explore.toward_known(from, to)
 
 
-## The way from one tile to another over ground it has seen only (see BrainExplore.known_mask), or
+## The way from one tile to another over ground it has seen only (see BrainExplore.known_beside), or
 ## no way when that search does not reach the place.
 func known_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var way := raw_path(from, to, brain.explore.known_mask(from, to))
+	var way := raw_path(from, to, brain.explore.seen, brain.explore.known_beside(from, to))
 	return way if not way.is_empty() and way[-1] == to else no_path()
 
 
@@ -567,14 +570,15 @@ func no_path() -> Array[Vector2i]:
 
 ## A search of the map's ways, remembered while it stands on the same tile and the ground is the
 ## same: one look asks for the same way many times over.
-func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary) -> Array[Vector2i]:
+func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
+		also := {}) -> Array[Vector2i]:
 	var perils: Array = brain.notice.perils_known()
 	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, from, perils.size(),
 		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size()]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
-	var key := [to, shut, not only.is_empty()]
+	var key := [to, shut, not (only.is_empty() and also.is_empty())]
 	if not _ways.has(key):
 		# the time that a tile of walking is worth is the same for every edge of one search: it is worked
 		# out once here, not per edge in _toll
@@ -583,7 +587,7 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary) -> A
 		_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
 		_ways[key] = wizard.nav.path(from, to, shut, [],
 			_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
-			BrainExplore.SQUARE)
+			BrainExplore.SQUARE, also)
 		_toll_rate = -1.0
 	var out: Array[Vector2i] = (_ways[key] as Array[Vector2i]).duplicate()
 	return out
@@ -630,7 +634,7 @@ func _harm_of(from: Vector2i, to: Vector2i) -> float:
 
 ## The way from one tile to another that it can walk, over the whole world's map: not over a
 ## crossing it has seen and holds no spell for.
-func raw_path(from: Vector2i, to: Vector2i, only := {}) -> Array[Vector2i]:
+func raw_path(from: Vector2i, to: Vector2i, only := {}, also := {}) -> Array[Vector2i]:
 	var shut := []
 	var failed := []
 	# tiles more that the crossings it has fallen short of are expected to cost: after n falls and no
@@ -643,10 +647,10 @@ func raw_path(from: Vector2i, to: Vector2i, only := {}) -> Array[Vector2i]:
 			failed.append(crossing["key"])
 			extra += (float(int(brain.gates.cannot[crossing["key"]]) + 1)
 				* (crossing["span"] as Rect2).size.x / WizardRoute.TILE)
-	var path: Array[Vector2i] = _searched(from, to, shut, only)
+	var path: Array[Vector2i] = _searched(from, to, shut, only, also)
 	if failed.is_empty() or path.is_empty():
 		return path
-	var round_about: Array[Vector2i] = _searched(from, to, shut + failed, only)
+	var round_about: Array[Vector2i] = _searched(from, to, shut + failed, only, also)
 	if (not round_about.is_empty() and round_about[-1] == path[-1] and round_about != path
 			and round_about.size() <= path.size() + extra):
 		return round_about
@@ -668,27 +672,52 @@ func make_for(start: Vector2i, to: Vector2i) -> bool:
 
 ## The page it was going to has gone: someone else read it, or it has it already.
 func goal_lost() -> bool:
-	if (brain.goal == "page" and brain.wise_to_mirages and is_instance_valid(goal_page)
-			and goal_page is Mirage):
+	if (brain.goal == "page" and brain.wise_to_mirages and _page_believed()
+			and goal_page.mirage()):
 		return true
 	if brain.goal == "portal":
 		return goal_portal.is_empty() or not brain.notice.portal_there(goal_portal)
 	return (brain.goal == "page"
-			and (not is_instance_valid(goal_page) or not goal_page.gives(wizard.ledger)))
+			and (not _page_believed() or not goal_page.gives(wizard.ledger)))
+
+
+## Whether the page it is after is still there as far as it has seen: it has not looked at the place
+## and found it gone.
+func _page_believed() -> bool:
+	return goal_page != null and goal_page.believed
 
 
 ## Reads the page it stands under, if it does not have it.
 ## Whether a body standing on this tile would be under the page, which is how a page is taken.
-func takes_from(stand: Vector2i, pickup: PagePickup) -> bool:
+func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
 	return pickup.reaches(MoveMap.feet(stand) + wizard.center() - wizard.global_position)
 
 
 func read_page_underfoot() -> void:
-	for pickup: PagePickup in brain.notice.known(&"pages"):
-		if pickup.gives(wizard.ledger) and pickup.is_under(wizard):
+	# (a bottle is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
+	for pickup: SeenPage in brain.notice.known(&"pages") + brain.notice.known(&"bottles"):
+		if pickup.gives(wizard.ledger) and pickup.is_under(wizard) and _worth_reading(pickup):
+			# standing on the place of a page it believes in, the body must find that very page (or
+			# its bottle) to read it. If it finds nothing, or another thing, the page it believes in
+			# is gone: it forgets it, or it would Tab at this place for ever (the sky soak's stall)
+			var found: Node = PagePickup.under(wizard.get_tree(), wizard)
+			if found == null:
+				found = FamiliarBottle.bottle_underfoot(wizard.get_tree(), wizard)
+			if found == null or found.get_instance_id() != pickup.node_id:
+				brain.notice.forget_thing(pickup.node_id)
+				continue
 			wizard.pad.read()  # Tab: the body reads the page under it
 			brain.goal = ""
 			return
+
+
+## A bottle is read (bonded) only when the brain's own bond value for its school is above zero:
+## the same score that chose it (BrainGoals._bond_value). A page is always worth reading.
+func _worth_reading(pickup: SeenPage) -> bool:
+	var school := pickup.bottle()
+	if school == "":
+		return true
+	return brain.goals._bond_value(school) > 0.0
 
 
 ## Stands under the portal it is after and jumps until it is carried off. Returns the speed to go
@@ -705,6 +734,9 @@ func _jump_for_portal() -> float:
 ## on getting nowhere is counted with the errand.
 func _stuck_on_goal() -> void:
 	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position), true)
+	if start != WorldNav.NONE and not MoveQueries.knows(brain, MoveMap.feet(start)):
+		# (a place it has not seen is not one to start from)
+		start = brain.tile_of(wizard.global_position)
 	var path: Array[Vector2i] = find_path(start, brain.route.goal())
 	if path.is_empty():
 		brain.goals.failed(brain.goals.current_key())

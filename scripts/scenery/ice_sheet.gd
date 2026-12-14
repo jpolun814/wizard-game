@@ -5,9 +5,8 @@ extends Node2D
 ## cannot stop or turn quickly: they slide.
 ## Its origin is the top-left of the stretch it covers.
 
-# a sheet laid by a spell thaws after this long (the peaks' own sheets never do)
-static var melt_seconds: float = Spell.among(SpellData.spells["Frost Bridge"].parts, "slick",
-	"ground")["for"]
+# a sheet laid by a spell thaws after this long (the peaks' own sheets never do): set by the spell
+var melt_seconds := 0.0
 
 var width := 160.0
 var thaws := false  # laid by a spell: it thaws by itself, and fire melts it

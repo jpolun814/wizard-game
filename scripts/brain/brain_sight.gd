@@ -46,19 +46,33 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 ## them wherever they are, as it would show a person. The Chant of the Scrying Eye does not: a
 ## person's window shows someone, but not where they are.
 func look_about(delta: float) -> void:
+	# (the scent is an arrow: the way to the nearest rival, which it follows to the screen's edge)
+	var arrow: Dictionary = HuntersMark.arrow(wizard.get_tree(), wizard) if brain.scent > 0.0 else {}
 	for other: Wizard in SpellTargets.wizards(wizard.get_tree()):
 		if other == wizard:
 			continue
 		var id := other.get_instance_id()
-		if (brain.eyes_see(other) or brain.scent > 0.0) and not (lure != null and lure.caster == other):
-			known[id] = {"wizard": other, "at": other.global_position, "age": 0.0}
+		var scented: bool = not arrow.is_empty() and arrow["wizard"] == other
+		if (brain.eyes_see(other) or scented) and not (lure != null and lure.caster == other):
+			# (how it moves is what it saw it do between its last two looks, not the body's own figure)
+			# (only between two looks at the body itself: an arrow's edge point is not the body)
+			var before: Dictionary = known.get(id, {})
+			var moving: Vector2 = before.get("vel", Vector2.ZERO)
+			if brain.eyes_see(other):
+				if before.get("body", false) and before.get("age", 1.0) == 0.0 and delta > 0.0:
+					moving = (other.global_position - (before["at"] as Vector2)) / delta
+				known[id] = {"wizard": other, "at": other.global_position, "age": 0.0, "vel": moving,
+					"body": true}
+			else:
+				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - WizardShow.center_offset(),
+					"age": 0.0, "vel": moving, "body": false}
 		elif known.has(id):
 			known[id]["age"] += delta
 	for id in known.keys():
 		var entry: Dictionary = known[id]
-		# (it learns of a death only by seeing it)
+		# (it learns of a death only by seeing the fallen body: `sees_wizard` is false for the dead)
 		if (entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"])
-				or (entry["wizard"].dead and brain.eyes_see(entry["wizard"]))):
+				or (entry["wizard"].dead and wizard.eyes.sees_point(entry["wizard"].center()))):
 			known.erase(id)
 
 
@@ -80,7 +94,28 @@ func seen_feet(other: Wizard) -> Vector2:
 	if entry.is_empty():
 		# (one it knows nothing of is not to be found)
 		return other.global_position if brain.eyes_see(other) else wizard.global_position
-	return entry["at"] if entry["age"] > 0.0 else other.global_position
+	# (a rival in plain sight is where they are; one the arrow points to is where the arrow leaves
+	# the screen)
+	var in_view: bool = entry["age"] <= 0.0 and entry.get("body", false)
+	return other.global_position if in_view else entry["at"]
+
+
+## Where a way from the middle of its screen leaves the screen: all an arrow at the edge shows.
+func _edge_along(way: Vector2) -> Vector2:
+	var view := wizard.eyes.rect()
+	var from := wizard.eyes.center()
+	var reach := INF
+	if absf(way.x) > 0.001:
+		reach = minf(reach, ((view.end.x if way.x > 0.0 else view.position.x) - from.x) / way.x)
+	if absf(way.y) > 0.001:
+		reach = minf(reach, ((view.end.y if way.y > 0.0 else view.position.y) - from.y) / way.y)
+	return from + way * maxf(reach, 0.0)
+
+
+## How a rival moves, as it saw them go between its last two looks (what it last saw, for one out of
+## sight).
+func seen_velocity(other: Wizard) -> Vector2:
+	return known.get(other.get_instance_id(), {}).get("vel", Vector2.ZERO)
 
 
 ## The middle of a rival's body, where it thinks they stand.

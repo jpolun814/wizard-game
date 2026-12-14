@@ -28,3 +28,5 @@ strikes = {
 "throw": 760.0,
 "way": "away"
 }
+levels = {"push": 50.0}
+levels_strikes = {"throw": 50.0}

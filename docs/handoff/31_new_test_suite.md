@@ -52,7 +52,7 @@ Files in `tests/` that are not yours (old leftovers, never touch or run them): `
 **Never:**
 1. Run a git command that changes anything: no `commit`, `push`, `reset`, `checkout`, `clean`, `stash`, `restore`. Only read-only git (`status`, `diff`, `log`).
 2. Delete or edit a file outside the new suite. The new suite is: `tests/static/`, `tests/unit/`, `tests/audit/`, `tests/scene/`, `tests/spells/`, `tests/determinism/`, `tests/soak/`,
-   `tests/support/suite_*.gd`, `tests/engine_error_ignore.txt`, `tools/test.py`, and `docs/handoff/31b_bugs_found.md`. The only other edits allowed are the two kinds in section 6.
+   `tests/support/suite_*.gd`, `tests/engine_error_ignore.txt`, and `tools/test.py`. The only other edits allowed are the two kinds in section 6.
 3. Edit anything under `scripts/brain/`. Not even one line to fix a crash. Put it in the bug list.
 4. Loosen, skip, delete, or add a retry or a longer wait to a test to make it pass. A red test stays red.
 5. Run `tools/run_checks.py` or the old `tools/test.py` (it has been replaced; the old one is in `docs/archive/`).
@@ -109,7 +109,7 @@ To run one gdUnit4 file by hand (rare): see how the runner builds the command in
 - `static/resources_exist`: `res://data/ai/moves.json` does not exist, named at `scripts/brain/brain_moves.gd:10` (the brain: bug list).
 - `lint/gdlint`: 6,016 problems with gdlint's default rules (the owner chose default rules and "must pass"). Nobody fixes these in this job.
 
-- On seeds 2 and 3 (`--seed 2`, `--seed 3`) one soak job each fails: `Rival3` has no progress for 20 game seconds, at almost the same spot both times. Logged in `31b_bugs_found.md`; not yours to fix.
+- On seeds 2 and 3 (`--seed 2`, `--seed 3`) one soak job each fails: `Rival3` has no progress for 20 game seconds, at almost the same spot both times. Logged as a GitHub issue; not yours to fix.
 
 Before you start step A, run `python tools/test.py` (seed 1) and check you see exactly those two red and everything else green (19 jobs, about 95 seconds). If not, stop and tell the owner.
 
@@ -125,9 +125,9 @@ Before you start step A, run `python tools/test.py` (seed 1) and check you see e
 
 - The failure text is an engine message such as `Invalid call`, `Nonexistent function`, `Identifier not declared`, `Trying to assign`, a parse error, or a null access
   **inside your test file**: it is a **test fault**. Fix the test.
-- The failure text is your own message saying a rule was broken ("Ignite: its own picture was cast as [] ..."): it is a **game finding**. Leave the test red and add an
-  entry to `docs/handoff/31b_bugs_found.md` (format in that file).
-- A script error **inside a game script** (the log shows `scripts/...` in the backtrace) is a crash: fix it if section 6 allows, else bug list.
+- The failure text is your own message saying a rule was broken ("Ignite: its own picture was cast as [] ..."): it is a **game finding**. Leave the test red and open a
+  GitHub issue (`gh issue create`, standing order 7 in `CLAUDE.md`): the exact error, `file:line`, the seed and command, the rule broken, what was ruled out.
+- A script error **inside a game script** (the log shows `scripts/...` in the backtrace) is a crash: fix it if section 6 allows, else a GitHub issue.
 - If you are not sure which: ask the owner in chat.
 
 ## 8. The work: do the steps in order, one at a time
@@ -232,6 +232,6 @@ After you finish, the owner's helper (a stronger model) will: rewrite the test s
 5. No test was loosened: for each test the report says was changed after it failed, read the diff and check the bar is the same or stricter.
 6. Spot-check five tests: does each assert a rule the owner stated (CLAUDE.md or a spell's data), not a number? Does each name the failing item in its message?
 7. `tests/engine_error_ignore.txt` has only shutdown noise, each with a reason.
-8. `docs/handoff/31b_bugs_found.md` has an entry for every red test with the exact error and `file:line`.
+8. Every red test has a GitHub issue with the exact error and `file:line` (standing order 7).
 9. Real saves untouched: the newest file in `%APPDATA%\Godot\app_userdata\wizard-game\` is older than the start of the run.
 10. The report says what no test can see (sound quality, how the controls feel).

@@ -22,3 +22,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "over", "lead": [0.6, 0.0], "off": Vector2(0, -120), "size": 1.0}
+levels = {"knock": 16.0}
+levels_strikes = {"throw": 16.0}

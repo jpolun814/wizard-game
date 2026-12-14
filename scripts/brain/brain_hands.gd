@@ -85,11 +85,12 @@ func cost_of(spell_name: String) -> float:
 ## The price of paying for it: stamina by what it would have brought later; blood is the wizard's
 ## own strength, point for point.
 func _price(spell: Spell, dist: float) -> float:
+	var level: int = wizard.ledger.level(spell.spell_name)  # the cost falls with the caster's level
 	if spell.pays_max():
-		return spell.cost
-	var cost := spell.cost
+		return spell.cost_at({}, level)
+	var cost := spell.cost_at({}, level)
 	if spell.size_from == Spell.Size.STEP_LENGTH:  # it costs by how far it carries
-		cost = spell.cost_for({"length": dist + AttackModel.HALF_BODY * 2.0})
+		cost = spell.cost_at({"length": dist + AttackModel.HALF_BODY * 2.0}, level)
 	return brain.stamina_value.price(cost)
 
 
@@ -124,7 +125,7 @@ func _note_chances(out: Array[Dictionary]) -> void:
 		if option["kind"] == "attack":
 			later = float(option["harm"]) * float(option["chance"]) * brain.threat.worth_of(option["foe"])
 		if later > 0.0:
-			offer.append([spell.cost, later])
+			offer.append([spell.cost_at({}, wizard.ledger.level(spell.spell_name)), later])
 	# getting somewhere is a use of stamina too: by its spells, by a leap, through a gate
 	offer.append_array(brain.uses.values())
 	if not offer.is_empty():
@@ -134,7 +135,7 @@ func _note_chances(out: Array[Dictionary]) -> void:
 func _attacks(out: Array[Dictionary], ready: Array) -> void:
 	for foe: Dictionary in brain.picture.foes:
 		var target: Wizard = foe["w"]
-		if target.dead:
+		if target.dead and wizard.eyes.sees_point(target.center()):  # (a death is learned by seeing it)
 			continue
 		for name: String in ready:
 			if not brain.hand.can_draw(name, foe):
@@ -167,7 +168,7 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			continue
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
-			var does := spell.strikes
+			var does := spell.strikes_at(wizard.ledger.level(name))
 			var dist := wizard.center().distance_to(mob["center"])
 			var harm: float = does.get("harm", 0.0)
 			var states: Dictionary = does.get("states", {})
@@ -343,14 +344,14 @@ func _do(option: Dictionary) -> bool:
 			stroke = brain.hand.stroke_for(name,
 				1.0) if spell.covers == "shield" else brain.hand.tend_stroke(name,
 				(worst["center"] - wizard.center()) if not worst.is_empty() else Vector2.ZERO)
-			draw = maxf(draw, float(spell.helps.get("draw", 0.0)))
+			draw = maxf(draw, float(spell.helps_at(wizard.ledger.level(name)).get("draw", 0.0)))
 	if not brain.hand.begin_cast(name, stroke, draw, option["kind"] in ["attack", "mob"]):
 		return false
 	chose = name
 	if spell.strikes.get("by", "") == "bait":
 		brain.baits.laid(brain.clock)
 	if option["kind"] == "attack":
-		var does: Dictionary = spell.strikes
+		var does: Dictionary = spell.strikes_at(wizard.ledger.level(spell.spell_name))
 		var flies := (float((option["foe"] as Dictionary)["dist"]) / float(does["speed"])
 			if float(does.get("speed", 0.0)) > 0.0 else 0.0)
 		brain.belief.note_my_cast(option["foe"]["w"], option.get("chance", 0.0),

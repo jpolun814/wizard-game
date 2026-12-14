@@ -130,9 +130,10 @@ func plan() -> Dictionary:
 	return plan_of(stage)
 
 
-## The kind of world being played now.
+## The biome of the stage the match is on. A forced biome (the F1 panel, a test) is the world
+## that is really running, so it wins here as it does in `plan_of`.
 func current_biome() -> String:
-	return biome_of(stage)
+	return forced_biome if forced_biome != "" else biome_of(stage)
 
 
 ## The same for any stage of this match.

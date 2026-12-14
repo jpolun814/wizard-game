@@ -24,20 +24,23 @@ const KNOCK := 1700.0          # how hard a body is thrown at the middle; less t
 const LIFT := -480.0
 const DANGER_RADIUS := 360.0  # the AI wizards keep this far away
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var explode_damage := EXPLODE_DAMAGE  # grown with the level in _ready
 var _age := 0.0
 var _burn := 0.0
 var _exploded := false
 var _sun: Sprite2D
 var _glow := 0.0
-
-
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
 
 
+
+
 func _ready() -> void:
+	explode_damage = roundi(Spell.grown_for("Supernova", "damage", EXPLODE_DAMAGE, level))
 	add_to_group("danger")
 	add_to_group("pullers")
 	add_to_group("timed")
@@ -148,7 +151,7 @@ func _explode() -> void:
 		else:
 			body.push(Vector2(away.x * KNOCK * share * 0.9,
 				minf(away.y * KNOCK * share * 0.9, LIFT * share)))
-		SpellTargets.hurt(body, EXPLODE_DAMAGE, "Fire", false, false, self)
+		SpellTargets.hurt(body, explode_damage, "Fire", false, false, self)
 	for shot in tree.get_nodes_in_group("shots"):
 		var from: Vector2 = shot.global_position
 		if from.distance_to(global_position) <= EXPLODE_RADIUS and shot.has_method("reflect"):

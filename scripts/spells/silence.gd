@@ -8,6 +8,8 @@ extends Node2D
 const RADIUS := 200.0
 const LIFE := 12.0
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var life := LIFE  # grown with the level in _ready
 var _age := 0.0
 var _ring: Sprite2D
 
@@ -22,10 +24,16 @@ static func covers(tree: SceneTree, point: Vector2) -> bool:
 
 ## Whether this ring takes in a point.
 func mutes(point: Vector2) -> bool:
-	return global_position.distance_to(point) <= RADIUS
+	return Silence.mutes_from(global_position, point)
+
+
+## Whether a ring lying at `place` takes in a point (an AI wizard asks it of where it saw one).
+static func mutes_from(place: Vector2, point: Vector2) -> bool:
+	return place.distance_to(point) <= RADIUS
 
 
 func _ready() -> void:
+	life = Spell.grown_for("Silence", "seconds", LIFE, level)
 	add_to_group("silences")
 	add_to_group("lasting")
 	z_index = 2
@@ -55,8 +63,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	_ring.modulate.a = 0.8 * clampf(minf(_age / 0.4, (LIFE - _age) / 1.0), 0.0, 1.0)
-	if _age >= LIFE:
+	_ring.modulate.a = 0.8 * clampf(minf(_age / 0.4, (life - _age) / 1.0), 0.0, 1.0)
+	if _age >= life:
 		queue_free()
 
 

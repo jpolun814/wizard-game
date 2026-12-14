@@ -14,6 +14,8 @@ sounds = {"heartbeat": "fight_or_flight__heartbeat"}
 strikes = {
 "by": "target",
 "half": 90.0,
-"states": {"confused": 3.0, "fleeing": 3.0}
+"states": {"confused": 6.0, "fleeing": 6.0}
 }
 drawn = {"at": "foe", "size": 0.6}
+levels = {"seconds": 0.25}
+levels_strikes = {"states.confused": 0.25, "states.fleeing": 0.25}

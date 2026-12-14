@@ -130,8 +130,6 @@ const SNAP := 160.0  # farther than this, and it is put there at once (a step, a
 const WALKING_DEBUFFS := ["slow", "sink", "tangle", "root"]
 
 
-# how long the black glass holds
-static var obsidian_seconds: float = Motion.number("Obsidian Armor", "state", "for")
 # how fast a wave carries the wizard
 static var surf: Dictionary = Motion.of("Tide Surf", "drive")
 # the fastest a wizard falls under a Featherfall, in pixels a second
@@ -141,6 +139,10 @@ var swim_time := 0.0         # above zero while the wizard is out of its depth i
 var flying := false
 # where a flying wizard's feet may be: it stops at the edge of it. Empty: anywhere
 var fly_box := Rect2()
+# the way the end of the sky pushed it back on its last move, as is_on_wall() says for a
+# wall: +1 for the right or bottom end, -1 for the left or top, 0 for neither (see
+# WizardMotion)
+var edge_touch := Vector2.ZERO
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var look := PartsLook.DEFAULT_LOOK:  # which wizard this is: what it is made of (see PartsLook)
 	set(value):
@@ -250,6 +252,8 @@ var fade_time: float: # Sneak: the wizard shows only faintly while this lasts
 var rocket_time: float:
 	get: return status.left(&"rocket")
 	set(seconds): status.set_left(&"rocket", seconds)
+# the Rocket Jump in use: its drive, read at the level it was cast at (see RocketJump.cast)
+var rocket_drive := {}
 var feather_time: float: # Featherfall: the wizard falls as slowly as a feather while this lasts
 	get: return status.left(&"feather")
 	set(seconds): status.set_left(&"feather", seconds)
@@ -336,6 +340,10 @@ var marks := 0
 var feather_motes := 0.0
 # the caster has read this tick's record already (a brain's, before it thinks)
 var hand_read := false
+# Minds took this tick's thinking for it already (see Minds), so the body's own turn goes
+# straight to its step
+var minded := false
+var taped := false  # this tick's record came off a tape
 var tape_at := 0  # how many ticks of tape_in have been taken
 # the physics ticks this wizard has been asked for something in: the tick number of its records
 var input_tick := 0
@@ -636,13 +644,13 @@ func silenced() -> bool:
 
 ## A Faint: all the stamina goes, and the wizard drops for FAINT_TIME seconds. They stand up with
 ## GET_UP stamina.
-func faint() -> void:
+func faint(seconds := FAINT_TIME) -> void:
 	if dead or fainted or is_likeness():
 		return
 	bear.end()  # the bear is knocked out of the wizard
 	golem.end()
 	fainted = true
-	faint_left = FAINT_TIME
+	faint_left = seconds
 	stamina = 0.0
 	since_spend = 0.0
 	pen.drop()
@@ -671,26 +679,18 @@ func _physics_process(delta: float) -> void:
 		coat.tick(delta)
 		bubbles.tick()
 		return
-	PerfTimer.begin(&"eyes")
-	eyes.follow(delta)
-	PerfTimer.end(&"eyes")
-	if Net.netserver and brain == null and peer != 0 and is_multiplayer_authority():
-		WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
-		return
-	var taped := WizardHand.take_input(self)
-	if pad.record.watch_next:
-		watch_asked.emit()
-	if (brain != null
-			and global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE)
-			if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT) and not dead):
-		bear.lose()
-		golem.lose()
-		max_stamina = 0.0  # off the bottom of the map
-		WizardBody.check_death(self)
-	if brain != null and not dead and not taped:
-		WizardHand.think(self, delta)
-	# down, or in a block of ice: nothing is drawn and no step is taken, whoever's hand the record came
-	# from
+	if not minded:
+		PerfTimer.begin(&"eyes")
+		eyes.follow(delta)
+		PerfTimer.end(&"eyes")
+		if Net.netserver and brain == null and peer != 0 and is_multiplayer_authority():
+			WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
+			return
+		WizardHand.mind_first(self, delta)
+		WizardHand.mind_then(self, delta)
+	minded = false
+	# down, or in a block of ice: nothing is drawn and no step is taken, whoever's hand
+	# the record came from
 	if brain != null and (fainted or is_frozen()):
 		pen.drop()
 		pad.walk = 0.0

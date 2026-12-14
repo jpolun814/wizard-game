@@ -15,8 +15,9 @@ MID = (SIZE - 1) / 2.0
 RAMP = [(120, 24, 10), (190, 50, 12), (240, 100, 20), (255, 150, 36), (255, 200, 80), (255, 238, 170)]  # cool to hot
 
 
-def heat(x, y):
-    dx, dy = x - MID, y - MID
+def heat(x, y, scale=1):
+    # (design units: 32 px of the 1x sun; a 2x sun is the same design drawn at twice the detail)
+    dx, dy = (x + 0.5) / scale - 16.0, (y + 0.5) / scale - 16.0
     r = math.hypot(dx, dy)
     angle = math.atan2(dy, dx)
     edge = 13.6 + 1.1 * math.sin(3.0 * angle + 0.6) + 0.7 * math.sin(7.0 * angle)  # a rim that is not quite round, as fire is not
@@ -28,15 +29,17 @@ def heat(x, y):
     return base * 0.85 + (arms - 0.5) * 0.45, r, edge
 
 
-def main():
-    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    for y in range(SIZE):
-        for x in range(SIZE):
-            h, r, edge = heat(x, y)
+def main(scale=1, name="sun.png"):
+    """scale 1 is the Flaming Sphere as today (32 px); scale 2 is its 2x art (64 px), drawn again at twice the detail."""
+    size = SIZE * scale
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for y in range(size):
+        for x in range(size):
+            h, r, edge = heat(x, y, scale)
             if h is None:
                 continue
             if r > edge:
-                if (x + y) % 2 == 0 and r < edge + 1.0:
+                if (x + y) % 2 == 0 and r < edge + 1.0 / scale:
                     img.putpixel((x, y), RAMP[0] + (255,))  # the rim breaks up into a dither
                 continue
             level = max(0.0, min(0.999, h)) * len(RAMP)
@@ -44,8 +47,9 @@ def main():
             if (x + y) % 2 == 0 and level - idx > 0.65 and idx + 1 < len(RAMP):
                 idx += 1  # a dither where two bands meet
             img.putpixel((x, y), RAMP[idx] + (255,))
-    img.save(OUT)
-    print("wrote", OUT)
+    path = os.path.join(os.path.dirname(OUT), name)
+    img.save(path)
+    print("wrote", path)
 
 
 def great():
@@ -80,4 +84,5 @@ def great():
 
 if __name__ == "__main__":
     main()
+    main(2, "sun_x2.png")
     great()

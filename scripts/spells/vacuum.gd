@@ -14,10 +14,9 @@ const LONGEST := 14.0
 
 var target: Wizard  # set by the arena, which finds who is under the sign
 var caster: Wizard
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var _age := 0.0
 var _bubble: Sprite2D
-
-
 ## Whoever is closest to a point, if they are near enough to be under the sign. Only wizards
 ## breathe.
 static func nearest_under(tree: SceneTree, point: Vector2) -> Wizard:
@@ -31,10 +30,12 @@ static func release(tree: SceneTree, by: Wizard) -> void:
 			vacuum.queue_free()
 
 
+
 func _ready() -> void:
 	add_to_group("vacuums")
+	var rate := Spell.grown_for("Vacuum", "harm", Lungs.DROWN_RATE, level)
 	z_index = 9
-	target.lungs.smother(true)
+	target.lungs.smother(true, rate)
 	if caster != null:
 		caster.damaged.connect(_on_caster_hurt)
 	_bubble = Sprite2D.new()

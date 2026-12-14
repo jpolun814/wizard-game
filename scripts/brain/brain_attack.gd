@@ -76,10 +76,12 @@ static func time_in(does: Dictionary, target: Dictionary) -> float:
 	return minf(lasts, float(target["held_for"]) + out)
 
 
-## The harm one cast does to a body it finds, with what the laws make of it for the state the body
-## is in.
-static func harm_to(spell: Spell, target: Dictionary, dist: float) -> float:
-	var does := spell.strikes
+## The harm one cast does to a body it finds, with what the laws make of it for the state the
+## body is in. `level` is the spell's level in the book that casts it: the brain's own casts pass
+## their level, and a rival's spell is read at level 1 (the brain never reads a rival's book; 32b
+## step 10).
+static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -> float:
+	var does := spell.strikes_at(level)
 	var total: float = does.get("harm", 0.0)
 	if total <= 0.0:
 		return 0.0
@@ -127,8 +129,9 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float) -> float:
 ## the harm a second that body could do the caster (kept from it
 ## while it cannot cast), `ours` the harm a second the caster could do it (more of which lands while
 ## it cannot get away), both already in the caster's points.
-static func states_worth(spell: Spell, target: Dictionary, theirs: float, ours: float) -> float:
-	var does := spell.strikes
+static func states_worth(spell: Spell, target: Dictionary, theirs: float, ours: float,
+	level := 1) -> float:
+	var does := spell.strikes_at(level)
 	var worth := 0.0
 	var states: Dictionary = does.get("states", {})
 	var misses := 1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])
@@ -162,7 +165,7 @@ static func _already(target: Dictionary, state: String) -> float:
 ## Whether the spell can reach a rival from where the wizard stands, as things are.
 func possible(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
-	var does := spell.strikes
+	var does := spell.strikes_at(wizard.ledger.level(spell_name))
 	var by: String = does["by"]
 	var dist: float = foe["dist"]
 	var target: Vector2 = foe["center"]
@@ -196,7 +199,8 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 			ok = foe["grounded"] and not WizardShow.shifted(wizard)
 		"creature":
 			if float(does["harm"]) >= Wizard.MAX_STAMINA:  # a hunter that kills at a touch: one at a time
-				ok = not brain.notice.known(&"snails").any(func(n: Node) -> bool: return n.caster == wizard)
+				ok = not brain.notice.known(&"snails").any(
+					func(n: Sighting) -> bool: return n.facts.get("caster") == wizard)
 			else:
 				ok = foe["grounded"]
 		"bait":
@@ -210,9 +214,10 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 ## Whether what its last cast of this put down still lies where the rival is, so that another would
 ## add nothing: looked for, not timed.
 func still_there(spell: Spell, foe: Dictionary) -> bool:
-	if float(spell.strikes.get("lasts", 0.0)) <= 0.0 or not spell.strikes["by"] in ON_THE_SPOT:
+	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
+	if float(does.get("lasts", 0.0)) <= 0.0 or not does["by"] in ON_THE_SPOT:
 		return false
-	var half := float(spell.strikes.get("half", 0.0)) + HALF_BODY
+	var half := float(does.get("half", 0.0)) + HALF_BODY
 	for thing: Variant in wizard.made.get(spell.spell_name, []):
 		if (
 			is_instance_valid(thing) and thing is Node2D and not (thing as Node).is_queued_for_deletion()
@@ -231,7 +236,8 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 	var spell: Spell = SpellData.spells[spell_name]
 	if not possible(spell_name, foe) or still_there(spell, foe):
 		return none
-	var does := spell.strikes
+	var level := wizard.ledger.level(spell_name)
+	var does := spell.strikes_at(level)
 	var other: Wizard = foe["w"]
 	var dist: float = foe["dist"]
 	var w: float = brain.threat.worth_of(foe)
@@ -239,10 +245,10 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 	var ours: float = brain.threat.my_rate * w
 	var warned := warning(does, dist, draw)
 	var chance := minf(landing(does, warned, foe) * brain.belief.hit_factor(other, does["by"]), 1.0)
-	var harm := harm_to(spell, foe, dist)
+	var harm := harm_to(spell, foe, dist, wizard.ledger.level(spell_name))
 	if does["by"] == "creature":  # what it has raised already will take some of what they have left
 		harm = minf(harm, maxf(float(foe["strength"]) - own_raised() * float(does["harm"]), 0.0))
-	var total := harm * w + states_worth(spell, foe, theirs, ours)
+	var total := harm * w + states_worth(spell, foe, theirs, ours, level)
 	if harm >= float(foe["strength"]):  # it would end them: all they would have done is saved
 		total += theirs * BrainPriors.num("fight_seconds")
 	if does.has("shares_cost"):
@@ -264,7 +270,7 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 ## What being thrown does: into lava; off their stroke or chant; into the air, where they cannot get
 ## away; nearer or farther, by what they could do from there.
 func _thrown(spell: Spell, foe: Dictionary, theirs: float, ours: float, w: float) -> float:
-	var does := spell.strikes
+	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
 	var worth := 0.0
 	var thrown: float = does.get("throw", 0.0)
 	var way: String = does.get("way", "")
@@ -308,7 +314,8 @@ func _thrown(spell: Spell, foe: Dictionary, theirs: float, ours: float, w: float
 ## What a soaking or an oil slick adds to the best blow it holds that follows; water on a burning
 ## body puts the fire out, to its own loss.
 func _setup(spell_name: String, foe: Dictionary, ready: Array, w: float) -> float:
-	var states: Dictionary = SpellData.spells[spell_name].strikes.get("states", {})
+	var own_level := wizard.ledger.level(spell_name)
+	var states: Dictionary = SpellData.spells[spell_name].strikes_at(own_level).get("states", {})
 	var best := 0.0
 	for state: String in ["wet", "oiled"]:
 		if not states.has(state) or foe[state] or (state == "oiled" and foe["wet"]):
@@ -319,9 +326,10 @@ func _setup(spell_name: String, foe: Dictionary, ready: Array, w: float) -> floa
 		var odds := exp(-1.0 / (float(states[state]) * BrainPriors.num("cast_rate")))
 		for follow: String in ready:
 			if follow != spell_name and possible(follow, foe):
-				var does: Dictionary = SpellData.spells[follow].strikes
+				var does: Dictionary = SpellData.spells[follow].strikes_at(wizard.ledger.level(follow))
+				var level := wizard.ledger.level(follow)
 				var more := harm_to(SpellData.spells[follow], then,
-					foe["dist"]) - harm_to(SpellData.spells[follow], foe, foe["dist"])
+					foe["dist"], level) - harm_to(SpellData.spells[follow], foe, foe["dist"], level)
 				best = maxf(best,
 					more * w * landing(does, warning(does, foe["dist"], brain.draw_time(follow)), foe) * odds)
 	if states.has("wet") and foe["burning"]:
@@ -332,7 +340,8 @@ func _setup(spell_name: String, foe: Dictionary, ready: Array, w: float) -> floa
 ## What it would do to its caster. It knows the stroke from the start, so it is caught only if it
 ## cannot walk clear in the warning there is.
 func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> float:
-	var does := spell.strikes
+	var level := wizard.ledger.level(spell.spell_name)
+	var does := spell.strikes_at(level)
 	var cost := 0.0
 	var mine: float = ((foe["center"] as Vector2).distance_to(wizard.center())
 		if does["by"] in ON_THE_SPOT else 0.0)
@@ -340,7 +349,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 		var me: Dictionary = brain.picture.me
 		var clear := (float(does["half"]) + HALF_BODY - mine) / maxf(BrainPicture.pace_of(me), 1.0)
 		var caught := 1.0 if warned < clear else 0.0
-		cost += (harm_to(spell, me, mine) + states_worth(spell, me, theirs, theirs)) * caught
+		cost += (harm_to(spell, me, mine, level)
+			+ states_worth(spell, me, theirs, theirs, level)) * caught
 	if ("fire" in spell.made_of and wizard.is_oiled() and does["by"] in ON_THE_SPOT
 			and mine < float(does.get("half", 0.0)) + HALF_BODY):
 		cost += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS

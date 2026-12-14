@@ -12,6 +12,8 @@ const REACH := 70.0  # how close to the star's middle someone must be to be mark
 # a pentagram in pixels, made for the game (tools/make_marks.py)
 const MARK := preload("res://art/fx/hex_mark.png")
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var bonus := BONUS  # grown with the level in _ready
 var target: Node2D  # set by the arena, which finds who is under the star
 # who cast it: only the caster sees the curse on the hexed, and only the caster's blows are hexed
 # (owner, 2026-12-04)
@@ -53,7 +55,7 @@ static func multiplier(tree: SceneTree, body: Node, by: Node) -> float:
 		return 1.0
 	for hex: Hex in tree.get_nodes_in_group("hexes"):
 		if hex.target == body and is_instance_valid(hex.caster) and hex.caster == striker:
-			return BONUS
+			return hex.bonus
 	return 1.0
 
 
@@ -63,6 +65,7 @@ static func nearest_under(tree: SceneTree, point: Vector2) -> Node2D:
 
 
 func _ready() -> void:
+	bonus = Spell.grown_for("Hex", "bonus", BONUS, level)
 	add_to_group("hexes")
 	add_to_group("lasting")
 	z_index = 9

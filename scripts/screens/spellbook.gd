@@ -33,6 +33,10 @@ const DETAIL := 2.5
 # screen pixels to one pixel of the book's art: what the strokes, the mouse and every drawn thing on
 # a page is snapped to
 const CELL := SCALE / DETAIL
+const LEVEL_ARROW: Texture2D = preload("res://art/ui/level_arrow.png")
+# the arrow's head is this share of its height (see level_arrow.py)
+const LEVEL_HEAD_SHARE := 13.0 / 19.0
+const LEVEL_FONT_SIZE := 16  # small enough that two digits fit in the arrowhead
 # the book's frames: 0 closed, 1-2 opening, 3 open, 4-7 a page turning over
 const OPEN := 3
 const TURN := [4, 5, 6, 7]     # the frames of a leaf turning over, right to left
@@ -353,6 +357,42 @@ func _fill(column: VBoxContainer, builder: Callable) -> void:
 	builder.call(column)
 
 
+## The level mark of a spell at level 2 or more: a small up arrow with its level beside it, and
+## the level's bonuses as its tooltip (Spell.level_lines). Null at level 1, where there is no mark.
+func _level_mark(spell_name: String, s: Spell, level: int) -> Control:
+	var lines := s.level_lines(level)
+	if lines.is_empty():
+		return null
+	var drawn := LEVEL_ARROW.get_size() * CELL  # the drawing's own pixels, at the mouse's grain (CELL)
+	var mark := Control.new()
+	mark.custom_minimum_size = drawn
+	mark.mouse_filter = Control.MOUSE_FILTER_STOP
+	mark.add_to_group(&"page_level_marks")  # the mark's spell, for the scene test
+	mark.set_meta(&"spell", spell_name)
+	mark.tooltip_text = "\n".join(lines)
+	var picture := TextureRect.new()
+	picture.texture = LEVEL_ARROW
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_child(picture)
+	# the level, written in the arrowhead near its base (the head is widest there),
+	# in dark green, which reads on the light green arrow
+	var number := Label.new()
+	number.text = str(level)
+	number.position = Vector2.ZERO
+	number.size = Vector2(drawn.x, drawn.y * LEVEL_HEAD_SHARE)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	number.add_theme_font_override("font", _text_font)
+	number.add_theme_font_size_override("font_size", LEVEL_FONT_SIZE)
+	number.add_theme_color_override("font_color", Color("#16331c"))
+	mark.add_child(number)
+	return mark
+
+
 func _ink(text: String, size := 24, color := TEXT_INK) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -455,6 +495,7 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	var heading := _heading(spell_name, 42, PAGES[0].size.x * SCALE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
+	var mark := _level_mark(spell_name, s, _ledger().level(spell_name))
 	column.add_child(top)
 	if _is_new(spell_name):
 		column.add_child(_new_badge())
@@ -463,8 +504,13 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 		GestureTemplates.preview_ground(gesture), 176.0, true)
 	column.add_child(preview)
 	column.add_child(_ink(s.effect, 22, TEXT_INK))
-	_foot(column, [s.heal_line() if s.heals() else s.damage_line(), s.cost_line()], s.applies,
-		s.removes, MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school]))
+	var level := _ledger().level(spell_name)
+	var mouse := MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school])
+	mouse.set_meta(&"spell", spell_name)  # the page's spell, for the scene test
+	_foot(column, [s.heal_line(level) if s.heals() else s.damage_line(level), s.cost_line(level)],
+		s.applies,
+		s.removes, mouse,
+		mark)
 
 
 ## True for a spell or chant that this wizard has not cast yet this game (in the waiting room every
@@ -532,6 +578,7 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 ## with a red cross over it). The mouse resting on one says what the
 ## state does.
 func _status_row(applies: Array, removes: Array) -> HBoxContainer:
+	# one row of icons across the foot, so a spell with many states still leaves room for the mouse
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	for name: String in applies:
@@ -578,25 +625,31 @@ func _status_picture(name: String) -> AtlasTexture:
 ## look: damage first, then cost.
 ## Lines that are empty are left out.
 func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
-	corner: Control = null) -> void:
+	corner: Control = null, mark: Control = null) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)
 	var block := VBoxContainer.new()
 	block.add_theme_constant_override("separation", 6)
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# the states run the full width of the foot, above the lines, so the level mark and the mouse
+	# keep their room beside the damage and cost lines
 	if not applies.is_empty() or not removes.is_empty():
-		block.add_child(_status_row(applies, removes))
+		column.add_child(_status_row(applies, removes))
 	for line: String in lines:
 		if line != "":
 			block.add_child(_ink(line, 20, SUBTLE if line == lines[lines.size() - 1] else TEXT_INK))
-	if corner == null:
+	if corner == null and mark == null:
 		column.add_child(block)
 	else:  # a picture at the right of the foot, level with its last line (the spell's mouse)
 		var row := HBoxContainer.new()
 		row.add_child(block)
-		corner.size_flags_vertical = Control.SIZE_SHRINK_END
-		row.add_child(corner)
+		if mark != null:  # the level mark beside the damage and cost lines
+			mark.size_flags_vertical = Control.SIZE_SHRINK_END
+			row.add_child(mark)
+		if corner != null:
+			corner.size_flags_vertical = Control.SIZE_SHRINK_END
+			row.add_child(corner)
 		column.add_child(row)
 	var margin := Control.new()
 	margin.custom_minimum_size = Vector2(0, 38)  # the room the page number takes

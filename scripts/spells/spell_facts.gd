@@ -81,10 +81,15 @@ static func harm_after(spell_name: String, wet: bool) -> float:
 ## mended at once and over the span (never more than was missing), less
 ## what burns off afterwards (twice over if oiled). Below nothing when it costs more than there was
 ## to mend. Zero for a spell that does not heal.
-static func net_heal(spell_name: String, wet: bool, missing: float, oiled := false) -> float:
+## `level` is the spell's level in the book that casts it: its healing grows as `Spell.heal_at`
+## says.
+static func net_heal(spell_name: String, wet: bool, missing: float, oiled := false,
+		level := 1) -> float:
 	var spell: Spell = SpellData.spells[spell_name]
 	var parts := parse_heal(spell.heal)
 	var given: float = parts["at_once"] + parts["per_sec"] * spell.span
+	if level > 1 and spell.heal_base() > 0.0:
+		given *= spell.heal_at(level) / spell.heal_base()
 	return minf(given, missing) - harm_after(spell_name, wet) * (2.0 if oiled else 1.0)
 
 

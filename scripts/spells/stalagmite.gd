@@ -13,10 +13,11 @@ const RISE := 0.3  # seconds it takes to grow
 # setup
 var polygon := PackedVector2Array()
 var rock: Texture2D  # the biome's earth, which the spike is made of; set by the arena before setup
+var _damage: float = DAMAGE  # grown with the level in _begin
 var _picture: ImageTexture
 
-
 func _begin(origin: Vector2, _aim_angle: float) -> void:
+	_damage = grown("damage", DAMAGE)
 	_life = INF
 	add_to_group("lasting")
 	add_to_group("danger")
@@ -38,7 +39,7 @@ func _act(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = TICK
-		_damage_overlapping(DAMAGE)
+		_damage_overlapping(_damage)
 
 
 ## A spire of the ground's own stone with spurs beside it, rough and lit from the left (see

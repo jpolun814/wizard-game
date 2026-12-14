@@ -20,3 +20,4 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, 20), "size": 0.8}
+levels = {"pit.deep_least": "10%", "pit.deep_most": "10%"}

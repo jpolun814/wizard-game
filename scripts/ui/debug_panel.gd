@@ -41,6 +41,8 @@ func _ready() -> void:
 	tools.add_child(_button("Clear enemies", func() -> void: ArenaDebug.clear_enemies(arena)))
 	tools.add_child(_button("Refill", _refill))
 	tools.add_child(_button("All spells", func() -> void: ArenaDebug.learn_every_page(arena)))
+	_levels_row(column)
+	_familiar_row(column)
 	var world := arena as World  # only a match has gates, worlds and an ending
 	if world == null:
 		return
@@ -90,6 +92,87 @@ func _ready() -> void:
 			var button := _button(SurfaceGen.LOOKS[biome]["title"], world.stages.go_to_biome.bind(biome))
 			button.custom_minimum_size = Vector2(160, 0)
 			biomes.add_child(button)
+
+
+## The spell levels row (docs/handoff/32b_levels_build.md step 9): a spell, a level from 1 to 60,
+## and what it sets: the person's own ledger, or every AI wizard's (only where they know the
+## spell). Not shown in a network game, where the server decides levels.
+## Gives the person's wizard, or every AI wizard, a familiar of a school, or none (33_familiars.md).
+## Hidden
+## in a network game, as the level row is.
+func _familiar_row(column: VBoxContainer) -> void:
+	if Net.online():
+		return
+	var heading := Label.new()
+	heading.text = "Familiar (test)"
+	heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(heading)
+	var row := HFlowContainer.new()
+	column.add_child(row)
+	for school: String in Pages.SCHOOLS:
+		row.add_child(_button(SpellData.school_name(school) + " for me",
+			_set_familiar.bind(school, true)))
+	row.add_child(_button("No familiar for me", _set_familiar.bind("", true)))
+	row.add_child(_button("Familiars for AI", _set_familiar.bind(Pages.SCHOOLS[0], false)))
+	row.add_child(_button("No familiars for AI", _set_familiar.bind("", false)))
+
+
+## Bonds the person's wizard (or every AI wizard) with a familiar of this school, or sends it away.
+func _set_familiar(school: String, mine: bool) -> void:
+	if mine:
+		arena.player.ledger.set_familiar(school)
+		arena.spellbook.refresh()
+		return
+	for wizard: Wizard in get_tree().get_nodes_in_group(&"wizards"):
+		if wizard != arena.player and wizard.ledger != null:
+			wizard.ledger.set_familiar(school)
+
+
+func _levels_row(column: VBoxContainer) -> void:
+	if Net.online():
+		return
+	var heading := Label.new()
+	heading.text = "Spell level (test)"
+	heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(heading)
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	var picker := OptionButton.new()
+	var names: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		if SpellData.spells[spell_name].gesture != "":  # the spells that are drawn
+			names.append(spell_name)
+	names.sort()
+	for spell_name in names:
+		picker.add_item(spell_name)
+	picker.select(0)
+	row.add_child(picker)
+	var number := SpinBox.new()
+	number.min_value = 1
+	number.max_value = 60
+	number.step = 1
+	number.value = 1
+	row.add_child(number)
+	row.add_child(_button("Set mine", func() -> void:
+		set_level(picker.get_item_text(picker.selected), int(number.value), true)))
+	row.add_child(_button("Set AI", func() -> void:
+		set_level(picker.get_item_text(picker.selected), int(number.value), false)))
+
+
+## Sets a spell's level for the person (mine) or for every AI wizard that knows it. A spell the
+## person does not know is not given a level: the panel says so over their wizard.
+func set_level(spell_name: String, level: int, mine: bool) -> void:
+	if mine:
+		if arena.player.ledger.knows(spell_name):
+			arena.player.ledger.set_test_level(spell_name, level)
+		else:
+			FloatText.spawn(arena, arena.player.center() + Vector2(0.0, -24.0), "Not known",
+				Color("#ff6b7a"), 1.0)
+		return
+	for wizard: Wizard in get_tree().get_nodes_in_group(&"wizards"):
+		if wizard != arena.player and wizard.ledger != null \
+				and wizard.ledger.knows(spell_name):
+			wizard.ledger.set_test_level(spell_name, level)
 
 
 ## Puts the panel away and ends the match for real: the person wins (every other wizard is beaten)

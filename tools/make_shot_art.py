@@ -4,8 +4,10 @@ size the game shows it, one art pixel to one world pixel. Never edit the PNGs by
 No outside source.
 Run:  python tools/make_shot_art.py   (then `godot --headless --path . --import`)
 """
-from PIL import Image
+import math
 import os
+
+from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "fx")
 
@@ -87,3 +89,40 @@ for name, rows in SPRITES.items():
                 image.putpixel((x, y), KEY[ch])
     image.save(os.path.join(OUT, name + ".png"))
     print("wrote", name, image.size)
+
+
+def pebble_x2():
+    """The Pebble's 2x art: the same stone (a round grey rock lit from the top left) drawn at 24 x 16, so it is fresh detail, not
+    an enlarged 12 x 8 picture. Shown at half size it is the 1x pebble."""
+    w, h = 24, 16
+    cx, cy, rx, ry = 11.5, 7.5, 11.0, 7.0
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for y in range(h):
+        for x in range(w):
+            nx, ny = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            r = math.hypot(nx, ny)
+            if r > 1.0:
+                continue
+            if r > 0.86:
+                image.putpixel((x, y), KEY["q"])  # the outline of the stone
+                continue
+            # lit from the top left, with a little grain so the face is not smooth
+            grain = 0.07 * math.sin(x * 2.9 + y * 1.7) * math.sin(y * 3.1 - x * 0.9)
+            light = -0.55 * nx - 0.7 * ny + grain
+            if light > 0.55:
+                color = KEY["y"]
+            elif light > 0.25:
+                color = KEY["h"]
+            elif light > -0.05:
+                color = KEY["w"]
+            elif light > -0.35:
+                color = KEY["s"]
+            else:
+                color = KEY["q"]
+            image.putpixel((x, y), color)
+    image.save(os.path.join(OUT, "pebble_x2.png"))
+    print("wrote pebble_x2", image.size)
+
+
+if __name__ == "__main__":
+    pebble_x2()

@@ -15,6 +15,9 @@ const SPACING := 26.0
 const SPRITES := ["bramble_1", "bramble_2", "bramble_3"]
 
 # the drawn line, in world points; set before the thicket enters the tree
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var damage: float = DAMAGE  # grown with the level in _ready
+var owed := {}  # per body, the fraction of a footfall still owed (see WholeHits)
 var line := PackedVector2Array()
 # for a thicket the world grows: the ground it stands on, a point every SPACING, so nothing is
 # looked up
@@ -30,6 +33,7 @@ func spell_owner() -> String:
 
 
 func _ready() -> void:
+	damage = Spell.grown_for("Bramble", "damage", DAMAGE, level)
 	add_to_group("danger")
 	add_to_group("touchers")
 	var planted := not planted_ground.is_empty()
@@ -99,12 +103,13 @@ func _physics_process(delta: float) -> void:
 				_stride[body] = 0.0
 				if not _footfall(body):
 					continue
+				var whole := WholeHits.take(owed, body, damage)
 				if body.is_in_group("wizards"):
 					MatchStats.of(self).strike(self)
 					# every footfall counts: the wizard's pause after a hit would let some through
-					body.take_damage(DAMAGE, false, false, null, self)
+					body.take_damage(whole, false, false, null, self)
 				else:
-					SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
+					SpellTargets.hurt(body, whole, "Flora", false, false, self)
 	for body in _stride.keys():
 		if not caught.has(body):
 			_stride.erase(body)
@@ -150,7 +155,7 @@ func danger_at(point: Vector2) -> bool:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": DAMAGE / STEP, "still": 0.0, "shared": "thorns",
+	return {"harm": damage / STEP, "still": 0.0, "shared": "thorns",
 		"pace": BodyStates.pace("tangled"),
 		"jump": BodyStates.jumps("tangled")} if danger_at(point) else {}
 

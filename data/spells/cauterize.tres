@@ -14,3 +14,4 @@ applies = Array[String](["burning"])
 sounds = {"mend": "cauterize__mend"}
 drawn = {"at": "self", "size": 0.8}
 helps = {"self": true}
+levels_heal = {"gives": 5.0}

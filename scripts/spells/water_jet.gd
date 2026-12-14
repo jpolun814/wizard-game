@@ -28,6 +28,8 @@ var caster: Wizard
 var aim := 0.0
 var spread := 0.5
 var reach := 190.0
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var push := PUSH  # grown with the level in _ready
 var _age := 0.0
 var _tick := 0.0
 var _emit := 0.0
@@ -37,8 +39,8 @@ var _drops: Array = []  # each is {pos, vel, age, life, size, stopped}
 var _turned := {}       # the shots already turned, so each is turned once
 var _ended := -1.0
 
-
 func _ready() -> void:
+	push = Spell.grown_for("Water Jet", "push", PUSH, level)
 	if is_nan(aim) or is_nan(spread) or is_nan(reach):
 		aim = 0.0 if is_nan(aim) else aim
 		spread = MIN_SPREAD if is_nan(spread) else spread
@@ -151,14 +153,14 @@ func _work() -> void:
 			if body.is_in_group("mobs"):
 				body.knock_back(heading * MOB_PUSH)
 			else:
-				body.push(Vector2(heading.x * PUSH, minf(heading.y * PUSH, 0.0) - PUSH_UP))
+				body.push(Vector2(heading.x * push, minf(heading.y * push, 0.0) - PUSH_UP))
 			break
 	var tree := get_tree()
 	for drop in _drops:
 		var at: Vector2 = drop["pos"]
 		for rock in tree.get_nodes_in_group("rocks"):
 			if rock.global_position.distance_to(at) < _radius(drop) + 20.0:
-				rock.push(heading * PUSH)
+				rock.push(heading * push)
 		for shot in tree.get_nodes_in_group("shots"):
 			if not is_instance_valid(shot) or shot.global_position.distance_to(at) > _radius(drop) + 14.0:
 				continue

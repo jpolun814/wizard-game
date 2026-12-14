@@ -19,7 +19,8 @@ const CLIMB := 130.0           # how fast it goes up a wall
 const CLIMB_LIMIT := 4.0
 const RADIUS := 14.0
 const TOUCH := 18.0  # how far past its own radius it burns a body's middle
-const SUN: Texture2D = preload("res://art/fx/sun.png")  # the ball is a sun, which turns as it rolls
+# the ball is a sun, which turns as it rolls; the 2x art, shown at half size
+const SUN: Texture2D = preload("res://art/fx/sun_x2.png")
 # how far it rolls before it burns out: about a hundred and thirty tiles
 const REACH := 4300.0
 # a knock and a blow, and they burn on after it: the sphere rolls on and leaves them behind
@@ -33,8 +34,15 @@ const KNOCK := Vector2(430.0, -430.0)
 const STEEP := 0.8
 const PUFF_GAP := 0.07         # seconds between the licks of flame it leaves behind
 
+# the spell's level when cast (SpellCast.add sets it), and its burn grown with it in _ready
+var level := 1
+var burn := BURN
+
 var direction := 1.0
 var caster: Wizard
+# the ball's radius at its level: RADIUS grown by the size step (set in _ready). The shape is
+# sized, not the body scaled.
+var radius := RADIUS
 var _rolled := 0.0
 var _climbing := 0.0
 var _burnt := {}               # who it has burned lately -> seconds until it can again
@@ -50,6 +58,9 @@ var _pulled := Vector2.ZERO    # a pull on it this frame
 
 
 func _ready() -> void:
+	burn = roundi(Spell.grown_for("Flaming Sphere", "burn", BURN, level))
+	# the size step grows the collision circle and the picture together; the body itself is not scaled
+	radius = RADIUS * Spell.grown_for("Flaming Sphere", "size", 1.0, level)
 	# fire adds light to what is behind it: its glow is drawn on this node, as the Firewall's and the
 	# lava's are
 	material = Fx.additive()
@@ -67,7 +78,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
+	circle.radius = radius
 	shape.shape = circle
 	add_child(shape)
 	_sun = Sprite2D.new()
@@ -95,15 +106,16 @@ func _physics_process(delta: float) -> void:
 			_burnt.erase(who)
 	_move(delta)
 	_burn()
-	_turn += direction * delta * SPEED / RADIUS
+	_turn += direction * delta * SPEED / radius
 	_sun.rotation = _turn
 	_puff -= delta
 	if _puff <= 0.0:
 		_puff = PUFF_GAP
 		# a lick of flame is left behind it
-		PixelFx.play(get_parent(), global_position + Vector2(-direction * 7.0, RADIUS * 0.5), "fire_32",
+		PixelFx.play(get_parent(), global_position + Vector2(-direction * 7.0, radius * 0.5), "fire_32",
 			14.0, 1.0, Color(1.0, 1.0, 1.0, 0.9), true, false, true)
-	_sun.scale = Vector2.ONE * (1.0 + 0.07 * sin(_age * 17.0))  # it flares and sinks
+	# it flares and sinks; the 2x picture is shown at half size, times the size step
+	_sun.scale = Vector2.ONE * 0.5 * (radius / RADIUS) * (1.0 + 0.07 * sin(_age * 17.0))
 	queue_redraw()
 
 
@@ -154,12 +166,12 @@ func _burn() -> void:
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or _burnt.has(body.get_instance_id()):
 			continue
-		if SpellTargets.center_of(body).distance_to(global_position) < RADIUS + TOUCH:
+		if SpellTargets.center_of(body).distance_to(global_position) < radius + TOUCH:
 			if body is Wizard and Elements.shield_turns(self, body):  # a Barrier turns it away, as any shot
 				_burnt[body.get_instance_id()] = BURN_GAP
 				continue
 			_burnt[body.get_instance_id()] = BURN_GAP
-			SpellTargets.hurt(body, BURN, "Fire", false, true, self)
+			SpellTargets.hurt(body, burn, "Fire", false, true, self)
 			var throw := Vector2(direction * KNOCK.x, KNOCK.y)
 			if body is Mob:
 				body.knock_back(throw)
@@ -201,13 +213,13 @@ func _go_out(steam: bool) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _out and point.distance_to(global_position) < RADIUS + 20.0
+	return not _out and point.distance_to(global_position) < radius + 20.0
 
 
 func _draw() -> void:
-	Fx.draw_glow(self, Vector2.ZERO, RADIUS * 3.0, Color(1.0, 0.45, 0.1, 0.28))
-	Fx.draw_glow(self, Vector2.ZERO, RADIUS * 1.7, Color(1.0, 0.6, 0.2, 0.55))
-	Fx.draw_glow(self, Vector2.from_angle(_turn) * RADIUS * 0.35, RADIUS * 0.8,
+	Fx.draw_glow(self, Vector2.ZERO, radius * 3.0, Color(1.0, 0.45, 0.1, 0.28))
+	Fx.draw_glow(self, Vector2.ZERO, radius * 1.7, Color(1.0, 0.6, 0.2, 0.55))
+	Fx.draw_glow(self, Vector2.from_angle(_turn) * radius * 0.35, radius * 0.8,
 		Color(1.0, 0.9, 0.5, 0.8))
 
 

@@ -18,6 +18,8 @@ const SAND := preload("res://art/props/quicksand.png")
 const PATCH := 40.0      # the width of each burning patch of ground when it goes up
 const BURN_LIFE := 4.5   # how long the ground burns
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var life := LIFE  # grown with the level in _ready
 var width := 140.0
 var caster: Wizard
 var _age := 0.0
@@ -31,6 +33,7 @@ var _lit := false
 
 
 func _ready() -> void:
+	life = Spell.grown_for("Oil Slick", "seconds", LIFE, level)
 	width = clampf(width, MIN_WIDTH, MAX_WIDTH)
 	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
 	_lay_on_ground()
@@ -78,7 +81,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		# whoever or whatever is in it (and it is slippery under foot: see OilSlick.under)
 		Substances.oil(body)
-	if _age >= LIFE:
+	if _age >= life:
 		queue_free()
 
 
@@ -155,7 +158,7 @@ func _draw() -> void:
 	if _surface.is_empty():
 		return
 	var grow := clampf(_age / 0.4, 0.0, 1.0)
-	var fade := clampf((LIFE - _age) / 1.0, 0.0, 1.0)
+	var fade := clampf((life - _age) / 1.0, 0.0, 1.0)
 	var scroll := fmod(_age * 2.0, SAND.get_width())
 	var top := PackedVector2Array()
 	var uvs := PackedVector2Array()

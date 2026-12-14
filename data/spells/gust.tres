@@ -17,3 +17,5 @@ made_of = Array[String](["wind"])
 clears = Array[String](["gas"])
 strike_reach = 7
 strikes = {"by": "front", "half": 340.0, "lasts": 0.7, "throw": 434.0, "way": "away"}
+levels = {"throw.speed": 30.0, "throw.creatures": "7%", "throw.things": "7%"}
+levels_strikes = {"throw": 30.0}

@@ -239,3 +239,22 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 
 ## Hit windows (the safety after a blow), 2026-11-24
 `Wizard.take_damage(amount, grace_hit, projectile, source)`. A blow with no `source` shares one window of `HURT_GRACE` (0.5 s = 30 physics frames) as before. A blow whose `source` is set (SpellTargets.hurt asks the striking node for `hit_source()`) has a window of its own: that source cannot hit that wizard again for 0.5 s, and other sources can, so a Boulder and a burn both land (Smash-style per-attack windows). A spell opts in by `func hit_source() -> Object: return self`, and **only if one cast is one node**: opted in now are Boulder, Eldritch Blast, Jolt, Scythe, Supernova, Fire Breath, Flaming Sphere, Flytrap, Geyser, Great Oak, Hemorrhage, Spore Puff and Tornado. Firewall columns share one source per wall (`Firewall.cast_source`, made in `_firewall`), and every Fireball, Ice Spear and Pebble is its own source (`Projectile._hurt_wizard`). Thorns (Barbs) and Bramble footfalls deliberately take no window at all (each one counts). Burns, gas and closing walls use `grace_hit=false` and ignore windows. The punch (`scripts/wizard/punch.gd`) starts none. `hit_source_check` guards it. The blink while safe still follows only the common window.
+
+## Spell levels and copies (2026-12-13)
+- `Spell.levels`, `levels_strikes`, `levels_helps`, `levels_heal`; readers `strikes_at`, `helps_at`, `heal_at`, `cost_at`, `parts_at`, `grown`, `grown_for`, `damage_line`, `heal_line`, `cost_line`, `level_lines`. Data: `data/spells/*.tres`.
+- `Ledger.level(page)` (0 unknown), `set_test_level`, `version`. Copies: `Pages` (`_lay_copies_in_the_open`), `World.copies_laid`, `copy_columns`, `pages_laid`.
+- Level mark: `scripts/screens/spellbook.gd` `_level_mark`; art `tools/wizard_parts/level_arrow.py` -> `art/ui/level_arrow.png`.
+- Debug panel levels row: `scripts/ui/debug_panel.gd` `_levels_row`, `set_level`.
+- Brain reads: `brain_attack.gd` (`harm_to`, `states_worth`, `level`), `brain_goals.gd` (`_kit_blow`, `_level_gain`), `plan_spells.gd` (`learn`, `dear_of`), `brain_hands.gd` (`_price`), `wizard_brain.gd` (`ready_to_cast`).
+- Tests: `tests/scene/level_mark_test.gd`, `tests/unit/level_lines_test.gd`, `tests/unit/spell_levels_test.gd`, `tests/unit/brain_levels_test.gd`, `tests/scene/debug_levels_panel_test.gd`, `tests/scene/spell_levels_cast_test.gd`, `tests/scene/levels_pickup_test.gd`, `tests/scene/page_copies_world_test.gd`, `tests/scene/open_copies_spacing_test.gd`, `tests/unit/page_copies_test.gd`, `tests/scene/veil_rows_test.gd`. Tools: `tests/tools/copies_diag`, `turret_probe`, `level_mark_shots`, `blizzard_level_shot`, `level_words_dump`.
+
+## Familiars (2026-12-13, docs/handoff/33_familiars.md and 33b)
+- `ledger.gd`: `familiar` (the school bonded, or ""), `set_familiar`, `FAMILIAR_LEVELS` (+3 on known spells of that school).
+- `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school a quarter of the time), `_bottle_names` (one bottle per school, plus one, in the plan).
+- `world_pages.gd`: sealed pages (`PagePickup.sealed`) are drawn from bags when read (`draw`, `choose`); `drop` lays a fallen wizard's bottle (`lay_bottle`).
+- `arena.gd`: `bond` (host decides, `_bonded` replayed to late machines through `_bonds_done`).
+- `familiar_bottle.gd` (`FamiliarBottle`, a `FallingPage` in group `bottles`, not `pages`): bonded with Tab (`WizardHand.read_underfoot`).
+- `wizard/familiar.gd` (`Familiar`): the body that follows its wizard (or a decoy); `keep_all` makes it each frame; it is in group `familiars` and `lights` for the three that glow.
+- The brain: bottles are sighted in `brain_explore.gd` and scored as a bond in `brain_goals.gd` (`_bond_value`) and `sky_goals.gd`.
+- Tutorial: Row C, the corpse candle's bottle (`Tutorial.ROW_C_BOTTLE`).
+- Tests: `tests/unit/ledger_familiar_test.gd`, `tests/unit/page_draw_test.gd`, `tests/scene/page_draw_world_test.gd`, `tests/scene/familiar_follow_test.gd`, `tests/scene/familiar_bottle_test.gd`, `tests/scene/veil_row_c_test.gd`.

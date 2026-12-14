@@ -19,3 +19,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "foe", "size": 0.6}
+levels = {"seconds": 1.0}
+levels_strikes = {"lasts": 1.0}

@@ -10,6 +10,10 @@ extends RefCounted
 
 const EVERY := 1.0       # seconds between looks (a computing budget)
 const BANDS_EVERY := 5.0
+# what one search of the ground it has seen takes of the match's budget (see PlanBudget): a search
+# was timed at 6 to 15 ms in a busy jungle, a unit of the budget at about 0.2 ms
+# (60 units starved a wizard in the ocean soak: a search then needs the whole tick)
+const SEARCH_UNITS := 30.0
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -22,17 +26,27 @@ var _best := {}          # errand -> the least that has been left of its way
 var _last_key: Variant = null
 var _fails := {}         # errand -> tries of it that came to nothing
 var _next := 0.0
+var _shaking_in := 0     # the world (instance id) whose shaking it first felt
+var _shaking_at := 0.0   # its clock when it first felt it
 var _hunted := 0         # the rival (instance id) it last set out after
 var _school := {}        # school -> what one more page of it is worth, as last worked out
-var _school_at := -99.0
+var _school_at := {}      # school -> the clock it is next due to be worked out again
 # spell name -> [sum, count] of what casting it was judged worth, in its fights
 var _cast_worth := {}
+## The same kind of page is worth the same, so `_sealed_value` keeps each kind's worth until the
+## book
+## changes (keyed by the kind, the biome, the familiar and the book's version).
+var _sealed_cache := {}
 var _others: Array = []
 var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
 
 
 var _blows := {}  # spell names -> what _kit_blow came to
+var _credit := 0.0       # what it has been granted toward its next search
+# page (instance id) or place -> the way last found to it: {"from", "to", "path"}
+var _page_ways := {}
+var _page_turn := 0      # which page it looks at first, so that none waits for ever
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -165,7 +179,7 @@ func _score(value: float, seconds: float, key: Variant = null) -> float:
 	var world := wizard.get_parent() as World
 	# (how long the shaking lasts is known only to one who has been through it in an earlier world)
 	if (world != null and world.state.stage > 0 and world.stages.collapsing()
-			and seconds > world.stages.seconds_left()):
+			and seconds > shaking_left()):
 		return 0.0  # the world will have given way before it got there
 	var tries := (float(_fails.get(key, 0)) + 2.0) / 2.0
 	return (value
@@ -173,11 +187,28 @@ func _score(value: float, seconds: float, key: Variant = null) -> float:
 			+ BrainMoves.held_left(float(lost.get(key, 0.0)))))
 
 
+## Takes note of the moment the world first shakes under it, every tick: a person feels it begin.
+func feel_the_shaking() -> void:
+	var world := wizard.get_parent() as World
+	if (world != null and world.stages.collapsing()
+			and _shaking_in != world.get_instance_id()):
+		_shaking_in = world.get_instance_id()
+		_shaking_at = brain.clock
+
+
+## How long a shaking world has left to it as far as it knows: how long a warning lasts it has
+## learned in an earlier world, and it counts from the moment it felt this one begin to shake (never
+## the world's own clock: a person has no such clock, docs/handoff/23_movement_planning.md 27a).
+func shaking_left() -> float:
+	feel_the_shaking()
+	return maxf(MatchState.WARNING - (brain.clock - _shaking_at), 0.0)
+
+
 ## The name an errand is remembered by.
 func key_of(option: Dictionary) -> Variant:
 	match option["kind"]:
 		"page":
-			return (option["page"] as PagePickup).get_instance_id()
+			return (option["page"] as SeenPage).node_id
 		"portal":
 			return option["portal"]["id"]
 		"foe":
@@ -191,8 +222,8 @@ func key_of(option: Dictionary) -> Variant:
 func current_key() -> Variant:
 	match brain.goal:
 		"page":
-			return (brain.travel.goal_page.get_instance_id() if is_instance_valid(brain.travel.goal_page)
-					else null)
+			return (brain.travel.goal_page.node_id if brain.travel.goal_page != null
+					and brain.travel.goal_page.believed else null)
 		"portal":
 			return brain.travel.goal_portal.get("id")
 		"foe":
@@ -269,33 +300,68 @@ func _risk(feet: Vector2) -> float:
 	return (brain.threat.rate_at(feet) + brain.threat.hazard_at(feet)) / BrainPriors.num("cast_rate")
 
 
+## The way to a page (or a place to look at) over the ground it has seen. A search is paid for
+## out of the match's budget, as
+## planning is, so a busy world does not have every brain search for every page in one tick (time
+## slicing): when it has not been granted enough it goes on with the way it last found (null when it
+## has found none).
+func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
+	var kept: Dictionary = _page_ways.get(id, {})
+	if not kept.is_empty() and kept["from"] == start and kept["to"] == stand:
+		return kept["path"]
+	_credit += brain.plan_budget.take(brain, SEARCH_UNITS - _credit)
+	if _credit >= SEARCH_UNITS:
+		_credit -= SEARCH_UNITS
+		if _page_ways.size() > 64:
+			_page_ways.clear()
+		var found: Array[Vector2i] = brain.travel.known_path(start, stand)
+		_page_ways[id] = {"from": start, "to": stand, "path": found}
+		return found
+	return kept.get("path")
+
+
 func _pages(start: Vector2i) -> void:
-	for pickup: PagePickup in brain.notice.known(&"pages"):
-		if (not pickup.gives(wizard.ledger) or (pickup is Mirage and brain.wise_to_mirages)
-				or not brain.seen_pages.has(pickup.get_instance_id())):
+	# a bottle is a bond, scored as a page is (see _bond_value), and is read the same way
+	var pages: Array = brain.notice.known(&"pages") + brain.notice.known(&"bottles")
+	_page_turn += 1
+	for k in pages.size():
+		var pickup: SeenPage = pages[(k + _page_turn) % pages.size()]
+		if (not pickup.gives(wizard.ledger) or (pickup.mirage() and brain.wise_to_mirages)
+				or not brain.seen_pages.has(pickup.node_id)):
 			continue
 		var tile := brain.tile_of(pickup.global_position)
 		var stand: Vector2i = wizard.nav.nearest(tile)
 		var path: Array[Vector2i] = []
 		if brain.travel.takes_from(stand, pickup):
-			path = brain.travel.known_path(start, stand)
+			var searched: Variant = paid_path(start, stand, pickup.node_id)
+			if searched == null:
+				continue  # (not searched for yet: it is weighed when the budget allows)
+			path = searched
 			if path.is_empty() and stand == start:
 				path = [start]
 		var known := not path.is_empty()
 		# (nothing is known of the harm or the leaps over ground it has not seen)
 		var seen_way: Array[Vector2i] = path if known else brain.travel.no_path()
 		var tiles := WorldNav.length(path) if known else Vector2(stand - start).length()
+		# a page of spells it does not hold is worth what they would do (by school); a copy of one
+		# it holds is worth the level it adds
 		var value := 0.0
-		for school: String in pickup.schools():
-			value += school_value(school)
-		if pickup.schools().is_empty():
-			value = _chant_value() * pickup.new_pages(wizard.ledger).size()
-		else:
-			value *= maxf(float(pickup.new_pages(wizard.ledger).size()) / pickup.schools().size(), 1.0)
+		if pickup.bottle() != "":
+			value = _bond_value(pickup.bottle())
+		elif pickup.sealed() != "":
+			value = _sealed_value(pickup)  # what it may hold, by the draw's odds (see _sealed_value)
+		elif not pickup.new_pages(wizard.ledger).is_empty():
+			for school: String in pickup.schools():
+				value += school_value(school)
+			if pickup.schools().is_empty():
+				value = _chant_value() * pickup.new_pages(wizard.ledger).size()
+			else:
+				value *= maxf(float(pickup.new_pages(wizard.ledger).size()) / pickup.schools().size(), 1.0)
+		value += _level_gain(pickup) if pickup.sealed() == "" else 0.0
 		value -= _risk(pickup.global_position)
 		var harm := _walk_harm(seen_way)
 		var spent := _leap_price(seen_way)
-		var key := pickup.get_instance_id()
+		var key := pickup.node_id
 		if not path.is_empty():
 			scored.append({"kind": "page", "page": pickup, "stand": stand, "path": seen_way, "spells": false,
 				"value": value - harm - spent, "gross": value, "harm": harm,
@@ -305,10 +371,159 @@ func _pages(start: Vector2i) -> void:
 			_page_by_spells(pickup, stand, value, _seconds(tiles), not path.is_empty())
 
 
+## What one more level of the spells a page holds is worth to this wizard: the blow the spells
+## it knows would do at one level up, less the blow they do now, in the same picture a page of
+## new spells is valued in (`school_value`), so a copy of a known spell is weighed by what it adds.
+## What bonding with a familiar of `school` is worth (33_familiars.md step 8): the three levels it
+## adds to
+## the spells this wizard knows of that school, less what the familiar it has now gives up if it is
+## swapped. Both are the same level gain the page scoring uses, counted over the three levels.
+func _bond_value(school: String) -> float:
+	# `_level_gain_of(names, bonus)` is the gain from a spell's level now to its level plus bonus
+	# plus one. The school it bonds gains FAMILIAR_LEVELS levels: bonus FAMILIAR_LEVELS - 1. The
+	# familiar it gives up takes those levels away: a negative bonus of FAMILIAR_LEVELS + 1, whose
+	# gain is negative.
+	var gain := _level_gain_of(_known_of(school), Ledger.FAMILIAR_LEVELS - 1)
+	var current: String = wizard.ledger.familiar
+	if current != "":
+		gain += _level_gain_of(_known_of(current), -Ledger.FAMILIAR_LEVELS - 1)
+	return gain
+
+
+## The spells this wizard knows of a school, by name.
+func _known_of(school: String) -> Array:
+	var out := []
+	for name: String in SpellData.spells:
+		if wizard.ledger.knows_spell(name) and SpellData.spells[name].school == school:
+			out.append(name)
+	return out
+
+
+func _level_gain(pickup: SeenPage) -> float:
+	return _level_gain_of(pickup.spells_on())
+
+
+## The same for any spells by their names: what each known one would gain from a level more.
+func _level_gain_of(names: Array, bonus := 0) -> float:
+	var known := []
+	var up := {}
+	var gain := 0.0
+	var missing := Wizard.MAX_STAMINA - wizard.max_stamina
+	for name: String in names:
+		if not wizard.ledger.knows_spell(name):
+			continue
+		var spell: Spell = SpellData.spells[name]
+		var level := wizard.ledger.level(name) + bonus  # (a familiar's levels, when asked for)
+		if not spell.strikes.is_empty():
+			known.append(name)
+			up[name] = level + 1
+		elif spell.heals():
+			# (a heal is worth what it gives, raw, as in `school_value`)
+			gain += (maxf(SpellFacts.net_heal(name, false, missing, false, level + 1), 0.0)
+				- maxf(SpellFacts.net_heal(name, false, missing, false, level), 0.0))
+	if not known.is_empty():
+		var blows := _kit_blow(known, up) - _kit_blow(known)
+		gain += (blows * BrainPriors.num("cast_rate") * brain.threat.worth_now()
+			* BrainPriors.num("fight_seconds") * BrainPriors.num("fights"))
+	return gain
+
+
+## What a sealed page is worth to this wizard (33_familiars.md step 8; the picture's sources are
+## 23 s.27 and 27a: a page's worth is what the picture gives, with no figure of its own). A sealed
+## page
+## does not say what it holds, so it is worth the expectation over what it may hold: the spells the
+## world can use for a copy or a stack, and every page the world can use for any other. A starting
+## pile holds one starter of each kind. Each candidate is worth what that page would be to this
+## wizard
+## (`_page_worth`). A familiar leans the draw to its school (Pages.FAMILIAR_ODDS), as it does the
+## draw.
+func _sealed_value(pickup: SeenPage) -> float:
+	var kind := pickup.sealed()
+	var key := [kind, _biome(), wizard.ledger.familiar, wizard.ledger.version]
+	if _sealed_cache.has(str(key)):
+		var cached: float = _sealed_cache[str(key)]
+		return cached * pickup.count() if kind == "stack" else cached
+	var worth := _worth_of_sealed(kind)
+	_sealed_cache[str(key)] = worth
+	return worth * pickup.count() if kind == "stack" else worth
+
+
+## The worth of one sealed page of this kind (see `_sealed_value`; a stack is one page of its
+## three).
+## Cached by `_sealed_value`: the same for every page of a kind until the book changes.
+func _worth_of_sealed(kind: String) -> float:
+	var banned := Pages.unusable_in(_biome())
+	var usable: Array = []
+	for name in Pages.every():
+		if not banned.has(name):
+			usable.append(name)
+	if kind == "start":
+		var total := 0.0
+		for list: Array in [Pages.RANGED, Pages.MOVES, Pages.DEFENCES, Pages.HEALS]:
+			var starters: Array = []
+			for name in list:
+				if not banned.has(name):
+					starters.append(name)
+			total += _expected_of(starters)
+		return total
+	if kind == "copy" or kind == "stack":
+		return _expected_of(usable.filter(func(name: String) -> bool: return SpellData.spells.has(name)))
+	return _expected_of(usable)
+
+
+## The worth of a page drawn from these candidates, by the familiar's lean (see `_sealed_value`).
+func _expected_of(pool: Array) -> float:
+	var own: Array = []
+	var rest: Array = []
+	var familiar: String = wizard.ledger.familiar
+	for name: String in pool:
+		if familiar != "" and PagePickup.schools_of(name, []).has(familiar):
+			own.append(name)
+		else:
+			rest.append(name)
+	if own.is_empty():
+		return _mean_worth(rest)
+	if rest.is_empty():
+		return _mean_worth(own)
+	return Pages.FAMILIAR_ODDS * _mean_worth(own) + (1.0 - Pages.FAMILIAR_ODDS) * _mean_worth(rest)
+
+
+func _mean_worth(names: Array) -> float:
+	if names.is_empty():
+		return 0.0
+	var total := 0.0
+	for name: String in names:
+		total += _page_worth(name)
+	return total / names.size()
+
+
+## What one page would be worth to this wizard: a new spell is its school's worth; a spell held is
+## what a
+## level more gains; a chant is its worth when not yet said, and nothing once it is held (chants do
+## not
+## level).
+func _page_worth(name: String) -> float:
+	if name.begins_with("chant:"):
+		if wizard.ledger.knows(name):
+			return 0.0
+		return maxf(brain.self_model.chant_value(name.trim_prefix("chant:")), 0.0)
+	if wizard.ledger.knows(name):
+		return _level_gain_of([name])
+	return school_value(SpellData.spells[name].school)
+
+
+## The biome of the world this wizard is in ("" when there is none).
+func _biome() -> String:
+	var arena := wizard.get_parent() as Arena
+	if arena == null or arena.state == null:
+		return ""
+	return arena.state.current_biome()
+
+
 ## The page by a way its spells make. Until the way has been thought out its price is not known, and
 ## it is weighed as costing nothing, so that it gets thought of;
 ## after that, its stamina and the blood it takes are counted against the page.
-func _page_by_spells(pickup: PagePickup, stand: Vector2i, value: float, seconds: float,
+func _page_by_spells(pickup: SeenPage, stand: Vector2i, value: float, seconds: float,
 	walkable: bool) -> void:
 	var tile := MoveQueries.stand_near(brain, pickup.global_position,
 		ceili(PagePickup.REACH_X / WizardRoute.TILE))
@@ -323,7 +538,7 @@ func _page_by_spells(pickup: PagePickup, stand: Vector2i, value: float, seconds:
 		seconds = MoveQueries.seconds_of_way(brain.go.way_legs())
 	scored.append({"kind": "page", "page": pickup, "stand": stand, "path": brain.travel.no_path(),
 		"spells": true, "value": value, "cost": cost,
-		"rate": _score(value - cost, seconds, pickup.get_instance_id())})
+		"rate": _score(value - cost, seconds, pickup.node_id)})
 
 
 ## The way on foot over ground it has seen; empty with none.
@@ -389,10 +604,10 @@ func _gates(start: Vector2i) -> void:
 			continue
 		var way := _known_way(start, stand)
 		var harm := _walk_harm(way)
-		var gross: float = (_mean_page_value()
-			- brain.stamina_value.price(SpellData.spells[spell_name].cost))
+		var cost: float = SpellData.spells[spell_name].cost_at({}, wizard.ledger.level(spell_name))
+		var gross: float = _mean_page_value() - brain.stamina_value.price(cost)
 		var value := gross - harm - _leap_price(way)
-		_want_for("gate", SpellData.spells[spell_name].cost, _mean_page_value())
+		_want_for("gate", cost, _mean_page_value())
 		scored.append({"kind": "gate", "gate": gate, "stand": stand, "value": value, "gross": gross,
 			"harm": harm,
 			"rate": _score(value, _seconds(_way_tiles(way, start, stand)) + brain.draw_time(spell_name),
@@ -401,7 +616,7 @@ func _gates(start: Vector2i) -> void:
 
 ## A room's way out: what lies past it is as unknown as any page, and it is the only way on.
 func _way_out(start: Vector2i) -> void:
-	for exit: Node2D in brain.notice.known(&"exit_points").slice(0, 1):
+	for exit: Sighting in brain.notice.known(&"exit_points").slice(0, 1):
 		var to: Vector2i = wizard.nav.nearest(brain.tile_of(exit.global_position))
 		var way := _known_way(start, to)
 		var harm := _walk_harm(way)
@@ -449,7 +664,7 @@ func _take(start: Vector2i, option: Dictionary) -> bool:
 ## A page: by a way on foot, or by a way worked out with its spells when there is none on foot.
 func _take_page(start: Vector2i, option: Dictionary) -> bool:
 	if option["spells"]:  # no way there on foot: a way by its spells
-		var tile := MoveQueries.stand_near(brain, (option["page"] as PagePickup).global_position,
+		var tile := MoveQueries.stand_near(brain, (option["page"] as SeenPage).global_position,
 			ceili(PagePickup.REACH_X / WizardRoute.TILE))
 		if tile == WorldNav.NONE or brain.go.ask_before(tile):
 			failed(key_of(option))
@@ -595,12 +810,18 @@ func _follow(path: Array) -> void:
 ## fought at, for the fights a world usually brings; what a heal in it would give back; and for the
 ## rest, what it has judged casting each to be worth in its fights, times the casts a fight those
 ## who hold it make.
+
+
 func school_value(school: String) -> float:
-	if brain.clock - _school_at > BANDS_EVERY or wizard.ledger.pages.size() != _school_book:
-		_school_book = wizard.ledger.pages.size()
-		_school = {}
-		_school_at = brain.clock
-	if _school.has(school):
+	if wizard.ledger.version != _school_book:
+		# a page was read: each school is worked out again, one after another a second apart (all
+		# at once was a 9 ms tick), and what it had is what it goes on with until its turn
+		_school_book = wizard.ledger.version
+		var turn := 0
+		for known: String in SpellData.SCHOOL_BUTTONS:
+			_school_at[known] = minf(float(_school_at.get(known, 0.0)), brain.clock + float(turn))
+			turn += 1
+	if _school.has(school) and brain.clock < float(_school_at.get(school, 0.0)):
 		return _school[school]
 	var held := []
 	for name: String in SpellData.that_strike():
@@ -624,11 +845,18 @@ func school_value(school: String) -> float:
 			gain += maxf(SpellFacts.net_heal(name, false, Wizard.MAX_STAMINA - wizard.max_stamina), 0.0)
 		else:
 			# (none yet: what it would be worth this moment)
-			var seen: Array = _cast_worth.get(name,
-				[maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0), 1])
+			# (worked out only when it has not been judged in a fight: `get` with the sum as its
+			# default worked it out every time)
+			var seen: Array = _cast_worth.get(name, [])
+			if seen.is_empty():
+				seen = [maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0), 1]
 			gain += (float(seen[0]) / float(seen[1]) * BrainPriors.casts_per_fight(name)
 					* BrainPriors.num("fights"))
 	_school[school] = gain / count if count > 0 else 0.0
+	# (each school is due at its own time, one after another through the span, so that a look
+	# works out one or two, not all seven at once: that was a 9 ms tick every few seconds)
+	var turn := float(SpellData.SCHOOL_BUTTONS.keys().find(school)) / SpellData.SCHOOL_BUTTONS.size()
+	_school_at[school] = brain.clock + BANDS_EVERY * (1.0 + turn) * 0.5
 	return _school[school]
 
 
@@ -650,15 +878,18 @@ func sample_casting() -> void:
 
 ## What the best blow of a kit does on average against a whole rival at the distances fights are
 ## fought at.
-func _kit_blow(names: Array) -> float:
-	var key := ",".join(PackedStringArray(names))
-	# (nothing but the names goes into it: the body it is worked against is a made-up one)
+func _kit_blow(names: Array, levels := {}) -> float:
+	# (the names, the levels and the book's version go into the key: the body it is worked against is a
+	# made-up one, and a copy of a page changes the levels)
+	var key := ",".join(PackedStringArray(names)) + str(levels) + "|%d" % wizard.ledger.version
 	if not _blows.has(key):
-		_blows[key] = _work_kit_blow(names)
+		if _blows.size() > 512:
+			_blows.clear()
+		_blows[key] = _work_kit_blow(names, levels)
 	return _blows[key]
 
 
-func _work_kit_blow(names: Array) -> float:
+func _work_kit_blow(names: Array, levels: Dictionary) -> float:
 	var target: Dictionary = brain.picture.me.duplicate()
 	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
 		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
@@ -670,12 +901,14 @@ func _work_kit_blow(names: Array) -> float:
 		var best := 0.0
 		for name: String in names:
 			var spell: Spell = SpellData.spells[name]
-			var does := spell.strikes
+			# (a spell not yet known is worked at level 1, as it would be learned)
+			var level := int(levels.get(name, maxi(1, wizard.ledger.level(name))))
+			var does := spell.strikes_at(level)
 			if gap > float(does.get("reach",
 				does.get("half", 0.0) if does["by"] in ["front", "around"] else INF)):
 				continue
 			best = maxf(best,
-				AttackModel.harm_to(spell, target, gap) * AttackModel.landing(does,
+				AttackModel.harm_to(spell, target, gap, level) * AttackModel.landing(does,
 				AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), target))
 		total += best * float(bands[gap])
 	return total

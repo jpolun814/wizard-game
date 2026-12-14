@@ -18,3 +18,4 @@ strikes = {
 "states": {"hexed": 30.0}
 }
 drawn = {"at": "foe", "lead": [0.0, 0.3], "size": 0.5}
+levels = {"bonus": 0.05}

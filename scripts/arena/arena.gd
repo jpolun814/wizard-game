@@ -52,8 +52,19 @@ var _cells: Variant = {}  # the generated arena's tiles: a Dictionary (see Arena
 var _ground: Terrain
 
 
-# the pages read in this scene so far, for a machine that comes in late
-var _taken_pages: Array[String] = []
+# the pages read in this scene so far, for a machine that comes in late every read so far, as
+# {pickup, wizard, pages}: a machine that missed the read is sent it, pages and all, so its book
+# counts the same copies (see `_pages_gone`)
+var _taken_reads: Array = []
+# familiar bonds made in this world (the host's list, sent to a machine that comes in late, like
+# _taken_reads), and the bottles already bonded on this machine (a bond is applied once)
+var _bonds_done: Array = []
+var _applied_bonds := {}
+# the host's count of bonds, so each bond has an id of its own (an endless bottle is bonded again)
+var _bond_serial := 0
+# the pickup names already read here: a read is counted once on each machine, however many messages
+# carry it
+var _applied_reads := {}
 var _told_peers: Array[int] = []      # the machines already told which are gone
 @onready var player: Wizard = $Player
 ## The ground of this world, for whoever needs to look at it (the match recorder draws its outline).
@@ -142,6 +153,7 @@ func _ready() -> void:
 	caster.casts = SpellTargets.decides()
 	caster.predicts = not caster.casts
 	add_child(caster)
+	add_child(Minds.new())  # the brains think before anything moves (see Minds)
 	caster.cast_resolved.connect(casting.by_person)
 	player.cast_broken.connect(casting.broken)
 	caster.misfired.connect(casting.misfire)
@@ -199,11 +211,25 @@ func _on_page_found(_page: String) -> void:
 ## two never read the same one: a
 ## person on another machine asks it, and the page is read on every machine once it answers.
 func read_page(pickup: PagePickup, wizard: Wizard) -> void:
+	# a familiar's bottle is bonded, not read: the same Tab, and the same host decides (see _bond)
+	if pickup is FamiliarBottle:
+		_bond(pickup as FamiliarBottle, wizard)
+		return
 	if Net.online() and not Net.is_host():
 		_ask_to_read.rpc_id(1, String(pickup.name))
 		return
-	_page_read(String(pickup.name), String(wizard.name))
-	Net.send(self, &"_page_read", [String(pickup.name), String(wizard.name)])
+	# a pickup is read once: a second ask for it, before the first read has freed it, draws nothing
+	if _applied_reads.has(String(pickup.name)):
+		return
+	# the pages travel with the read, one name per copy, so a machine that has not got the pickup
+	# (it is still loading) still counts every copy the wizard took. A sealed pickup has no pages of
+	# its
+	# own: the host draws them now, leaning to the reader's familiar (see WorldPages.draw)
+	var carried: Array = pickup.pages_here()
+	if pickup.drawn_on_read():
+		carried = (self as World).pages.draw(pickup, wizard.ledger)
+	_page_read(String(pickup.name), String(wizard.name), carried)
+	Net.send(self, &"_page_read", [String(pickup.name), String(wizard.name), carried])
 
 
 ## On the host: a person on another machine asks to read a page. Someone else may have read it
@@ -227,49 +253,150 @@ func _peers_changed() -> void:
 	for peer in here:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
-			if not _taken_pages.is_empty():
-				_pages_gone.rpc_id(peer, _taken_pages)
+			if not _taken_reads.is_empty():
+				_pages_gone.rpc_id(peer, _taken_reads)
+			if not _bonds_done.is_empty():
+				_bonds_gone.rpc_id(peer, _bonds_done)
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
 
 
+## On a machine that came into the scene late: the reads it missed, each with its wizard and pages,
+## so its books count the copies and the pickups go.
 @rpc("authority", "call_remote", "reliable")
-func _pages_gone(names: Array) -> void:
-	for pickup_name: String in names:
-		var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
-		if pickup != null and not pickup.is_queued_for_deletion():
-			pickup.queue_free()
+func _pages_gone(reads: Array) -> void:
+	for read: Dictionary in reads:
+		_learn_read(String(read["pickup"]), String(read["wizard"]), read["pages"])
+
+
+## Counts a read that this machine did not take from a pickup it saw (a late machine, or one with no
+## pickup node): every copy goes into the wizard's book, once, and the pickup, if here, goes.
+func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void:
+	if _applied_reads.has(pickup_name):
+		return
+	_applied_reads[pickup_name] = true
+	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
+	if wizard != null:
+		for each: String in pages:
+			wizard.ledger.learn(each)
+	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
+	if pickup != null and not pickup.is_queued_for_deletion():
+		pickup.queue_free()
+	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": pages})
+
+
+## A wizard reads the bottle it stands under: it bonds with that familiar (33_familiars.md). As for
+## a
+## page, the host decides: a person on another machine asks it, and the bond is made on every
+## machine.
+func _bond(bottle: FamiliarBottle, wizard: Wizard) -> void:
+	if Net.online() and not Net.is_host():
+		_ask_to_bond.rpc_id(1, String(bottle.name))
+		return
+	_bond_serial += 1
+	var id := "bond%d" % _bond_serial
+	_bonded(id, String(bottle.name), String(wizard.name), bottle.school, bottle.global_position)
+	Net.send(self, &"_bonded", [id, String(bottle.name), String(wizard.name), bottle.school,
+		bottle.global_position])
+
+
+## On the host: a person on another machine asks to bond with a bottle. Someone else may have had it
+## first.
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_to_bond(bottle_name: String) -> void:
+	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
+	var bottle := get_node_or_null(NodePath(bottle_name)) as FamiliarBottle
+	if (asker == null or asker.dead or bottle == null or bottle.is_queued_for_deletion()
+			or not bottle.gives(asker.ledger) or not bottle.is_under(asker)):
+		return
+	_bond(bottle, asker)
+
+
+## On every machine: a wizard is bonded with the familiar of a bottle. The bottle goes; the familiar
+## the
+## wizard had before (if any) is put back in a bottle on the same spot, for anyone to take.
+@rpc("authority", "call_remote", "reliable")
+func _bonded(id: String, bottle_name: String, wizard_name: String, school: String,
+		at: Vector2) -> void:
+	if _applied_bonds.has(id):
+		return
+	_applied_bonds[id] = true
+	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
+	var bottle := get_node_or_null(NodePath(bottle_name)) as FamiliarBottle
+	if wizard == null:
+		return
+	_bonds_done.append({"id": id, "bottle": bottle_name, "wizard": wizard_name, "school": school,
+		"at": at})
+	var old: String = wizard.ledger.familiar
+	wizard.ledger.set_familiar(school)
+	MatchRecorder.event(self, "familiar", {"id": wizard.get_instance_id(), "school": school,
+		"from": old,
+		"x": int(at.x), "y": int(at.y)})
+	# the bonding sound, chosen by the owner (data/sounds.json, familiar_bottle; the file is cute_01)
+	Sfx.cue("familiar_bottle", "bond", at, -6.0)
+	if bottle != null and not bottle.endless:
+		bottle.queue_free()
+	# the familiar put aside is left in a bottle on the spot, but never in the waiting room or the lab,
+	# where the bottles are endless and none is used up
+	if old != "" and not (bottle != null and bottle.endless):
+		var left := FamiliarBottle.new()
+		left.school = old
+		left.name = bottle_name + "_old"  # the same name on every machine
+		left.home = at  # it stays where the bond was made (no drift, even in the sky)
+		left.rate = 0.0
+		left.position = at
+		add_child(left)
+	if wizard == player:
+		spellbook.refresh()
+
+
+## On a machine that came into the scene late: the bonds made in it, so its books and bottles agree.
+@rpc("authority", "call_remote", "reliable")
+func _bonds_gone(bonds: Array) -> void:
+	for bond_made: Dictionary in bonds:
+		_bonded(String(bond_made["id"]), String(bond_made["bottle"]), String(bond_made["wizard"]),
+			String(bond_made["school"]), bond_made["at"])
 
 
 ## A page is read into a wizard's book and taken off the ground. The person whose wizard it is sees
-## it go into their book.
+## it go into their book. `pages` is every copy the pickup holds: a machine without the pickup still
+## learns them, so every machine's book counts the same.
 @rpc("authority", "call_remote", "reliable")
-func _page_read(pickup_name: String, wizard_name: String) -> void:
+func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> void:
+	if _applied_reads.has(pickup_name):
+		return
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	if pickup == null or wizard == null:
+	if wizard == null:
 		return
-	var fresh := pickup.gives(wizard.ledger)
-	var coming := pickup.new_pages(wizard.ledger)
+	if pickup == null:
+		_learn_read(pickup_name, wizard_name, pages)
+		return
+	_applied_reads[pickup_name] = true
+	# the pages read: the ones the host sent (a sealed pickup holds none of its own), else its own
+	var read_names: Array = pages if not pages.is_empty() else pickup.pages_here()
+	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": read_names})
+	var coming: Array[String] = pickup.new_pages(wizard.ledger)
+	if pickup.drawn_on_read():
+		coming = []
+		for each: String in read_names:
+			if not wizard.ledger.knows(each) and not coming.has(each):
+				coming.append(each)
 	var from := pickup.global_position + Vector2(0.0, -PagePickup.FLOAT)
-	var page := pickup.take(wizard.ledger)
-	if pickup.is_queued_for_deletion() and not _taken_pages.has(pickup_name):
-		# (kept to tell a machine that comes into the scene late, see `_peers_changed`)
-		_taken_pages.append(pickup_name)
-	if fresh:
+	var page := pickup.take(wizard.ledger, read_names)
+	# only a page the book did not have yet flies in and is named: a copy of a known spell shows its
+	# new level as a line over the reader instead (`PagePickup.take`)
+	if not coming.is_empty():
 		page_taken.emit(wizard, coming)
 		if wizard == player:
 			# each page flies to the person's wizard, one at a time, and its name and drawing rise beside
 			# them (a rival's read shows nothing)
 			PageFlight.send(self, from, wizard, coming)
-	if wizard == player:
-		if fresh:
-			# takes the page into the book (it does not open: the names rising beside the wizard are what to
-			# read)
-			_on_page_found(page)
-		else:
-			spellbook.show_page(page)  # a page the book already has: the book opens at it
+	if wizard == player and not coming.is_empty():
+		# takes the page into the book (it does not open: the names rising beside the wizard are what to
+		# read)
+		_on_page_found(page)
 
 
 ## The land the map is in.
@@ -367,6 +494,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	# every wizard has the familiar its book says it has (a bond, a death or a new world changes it)
+	Familiar.keep_all(self)
 	# Casting and movement pause while the ritual box is open, so typing doesn't move or cast.
 	# The spellbook doesn't pause anything, so it can stay open while you play.
 	# In a network game the menu does not stop the world, so it stops the wizard instead.

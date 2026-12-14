@@ -19,7 +19,9 @@ var cast_source: Object
 var _flames: Array[AnimatedSprite2D] = []
 var _embers: CPUParticles2D
 var _lit := false
+var _damage: float = DAMAGE  # grown with the level in _begin
 func _begin(origin: Vector2, _aim_angle: float) -> void:
+	_damage = grown("damage", DAMAGE)
 	material = Fx.additive()  # fire adds light to what is behind it
 	_life = WARN + LIFE
 	global_position = SpellTargets.ground_below(get_world_2d(), origin + Vector2(0, -20)) - Vector2(0,
@@ -70,7 +72,7 @@ func _act(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = TICK
-		_damage_overlapping(DAMAGE)
+		_damage_overlapping(_damage)
 
 
 ## Put out by water or cold: the wall dies at once.

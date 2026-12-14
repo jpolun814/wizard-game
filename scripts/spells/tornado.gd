@@ -17,9 +17,11 @@ const TIP := 135.0  # the funnel's narrow end is this far below its middle
 # the last moments: the birth played backwards, the funnel sinks back into the ground
 const DIE_TIME := 1.1
 
-static var fling := Motion.of("Tornado", "throw")
-static var life: float = fling["for"]
-static var fling_gap: float = fling["every"]    # seconds before it can throw the same one again
+# the spell's level when cast (SpellCast.add sets it)
+var level := 1
+var fling: Dictionary = {}
+var life := 0.0
+var fling_gap := 0.0  # seconds before it can throw the same one again
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
 # a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
@@ -34,6 +36,9 @@ var _shots := {}
 
 
 func _ready() -> void:
+	fling = Motion.of_level("Tornado", "throw", level)
+	life = fling["for"]
+	fling_gap = fling["every"]
 	# The funnel's tip rests on the ground.
 	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -40),
 		global_position + Vector2(0, 800))

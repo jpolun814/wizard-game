@@ -12,8 +12,10 @@ const SINK_SECONDS := 1.0
 const PAD_FLOAT_REACH := 320.0
 const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
-static var seconds := Motion.number("Lily Pads", "floor", "for")
-static var pad_width := Motion.number("Lily Pads", "floor", "wide")
+# the spell's level when cast (SpellCast.add sets it)
+var level := 1
+var seconds := 0.0
+var pad_width := 0.0
 # the drawn line, in world points; set before the pads enter the tree
 var line := PackedVector2Array()
 # for checks only: leaves are laid where the line is drawn, with no pool under it (a check has no
@@ -32,6 +34,8 @@ func spell_owner() -> String:
 
 
 func _ready() -> void:
+	seconds = Motion.number_level("Lily Pads", "floor", "for", level)
+	pad_width = Motion.number_level("Lily Pads", "floor", "wide", level)
 	add_to_group("lily_pads")
 	var span := GestureTemplates.bounds(line)
 	var count := clampi(roundi(span.size.x / (pad_width + 8.0)), 2, 8)

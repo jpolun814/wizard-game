@@ -73,6 +73,12 @@ func _process(delta: float) -> void:
 
 
 ## True once it has begun to close, so nobody is sent to come out of it.
+## What an AI wizard that sees it keeps of it (`Sighting`): where it hangs, and whether it was
+## closing.
+func sight_facts() -> Dictionary:
+	return {"closing": _closing, "lift": lift}
+
+
 func is_closing() -> bool:
 	return _closing
 

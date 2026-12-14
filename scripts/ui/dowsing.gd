@@ -19,6 +19,9 @@ static func nearest_unread(tree: SceneTree, point: Vector2, held: Ledger) -> Pag
 
 ## True when reading the page would teach the ledger something.
 static func unread(page: PagePickup, held: Ledger) -> bool:
+	# a sealed page does not say what it holds, so it teaches something to any book not complete
+	if page.sealed != "":
+		return page.gives(held)
 	if page.spoils.is_empty():
 		return not held.knows(page.page)
 	return page.spoils.any(func(each: String) -> bool: return not held.knows(each))

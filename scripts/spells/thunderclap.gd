@@ -9,10 +9,14 @@ const RADIUS := 230.0
 const KNOCK := 560.0   # how hard a body is thrown, at the middle; less toward the edge
 const LIFT := -260.0
 const DAZE := 4.0      # seconds
+var _knock := KNOCK  # grown with the level in _begin
+var _daze := DAZE
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
 	_life = 0.5
+	_knock = grown("knock", KNOCK)
+	_daze = grown("daze", DAZE)
 	var middle: Vector2 = caster.center() if is_instance_valid(caster) else origin
 	global_position = middle
 	var tree := get_tree()
@@ -25,13 +29,13 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 			continue
 		var away := (at - middle).normalized() if gap > 1.0 else Vector2.UP
 		var share := 1.0 - 0.5 * gap / RADIUS
-		var throw := Vector2(away.x * KNOCK * share, minf(away.y * KNOCK * share, LIFT * share))
+		var throw := Vector2(away.x * _knock * share, minf(away.y * _knock * share, LIFT * share))
 		if body.is_in_group("mobs"):
 			body.knock_back(throw)
-			body.apply_slow(DAZE)
+			body.apply_slow(_daze)
 		else:
 			body.push(throw * 0.6)
-			body.apply_debuff("daze", DAZE)
+			body.apply_debuff("daze", _daze)
 	var pale: Color = SpellData.SCHOOL_COLORS["Air"]
 	Fx.pop(get_parent(), middle, "circle_03", pale.lightened(0.3), RADIUS * 2.0, 0.5, 1.3, 0.0, true,
 		true)

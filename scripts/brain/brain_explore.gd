@@ -25,6 +25,9 @@ var explored := {}
 # the squares it has had on its screen: what it knows the ground of. Never emptied, and written by
 # its eyes alone
 var seen := {}
+# tile -> whether it was rock when its screen last showed it (a gate cleared or ground dug while it
+# looked away is not known to it: see MoveWorld.ground_seen)
+var rock := {}
 var sight_timer := 0.0
 var brain: WizardBrain
 var wizard: Wizard
@@ -163,7 +166,8 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	var out := {"path": [] as Array[Vector2i], "cost": INF, "searches": 0}
 	var point := Vector2((tile.x + 0.5) * WizardRoute.TILE, (tile.y + 1) * WizardRoute.TILE)
-	if brain.notice.known(&"wrecks").any(func(w: Node2D) -> bool: return Wreck.under(w, point)):
+	if brain.notice.known(&"wrecks").any(
+			func(w: Sighting) -> bool: return Wreck.under(w.global_position, point)):
 		# (a wreck is taken in at a glance: its page and its air are sought for themselves, its hold is
 		# not searched square by square)
 		return out
@@ -178,7 +182,11 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 			return out
 	PerfTimer.begin(&"explore_path")
 	# (over ground it has seen: a search of the whole map, then a throw-away, was a spike)
-	var path: Array[Vector2i] = brain.travel.known_path(start, tile)
+	var paid: Variant = brain.goals.paid_path(start, tile, tile)
+	if paid == null:
+		PerfTimer.end(&"explore_path")
+		return out  # (not searched for yet: the match's budget does not allow it this time)
+	var path: Array[Vector2i] = paid
 	PerfTimer.end(&"explore_path")
 	out["searches"] += 1
 	if path.is_empty():
@@ -211,8 +219,14 @@ func note_sights(delta: float) -> void:
 		return
 	sight_timer = 0.4
 	var at := wizard.center()
-	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
-		if (wizard.eyes.rect().grow(WizardBrain.PAGE_GLOW).has_point(pickup.global_position)
+	# (a familiar's bottle is seen as a page is: it is bonded from the same list, see
+	# BrainGoals._bond_value)
+	var sights: Array = wizard.get_tree().get_nodes_in_group("pages")
+	sights.append_array(wizard.get_tree().get_nodes_in_group("bottles"))
+	for pickup: PagePickup in sights:
+		# (the halo is drawn round the page where it floats, not at its foot)
+		if (wizard.eyes.rect().grow(PagePickup.GLOW_REACH).has_point(
+				pickup.global_position + Vector2(0.0, -PagePickup.FLOAT))
 				and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position)):
 			brain.seen_pages[pickup.get_instance_id()] = true
 			brain.notice.mark(pickup)
@@ -229,8 +243,20 @@ func note_sights(delta: float) -> void:
 			if view.has_point((Vector2(sx, sy) + Vector2(0.5, 0.5)) * square):
 				explored[Vector2i(sx, sy)] = true
 				seen[Vector2i(sx, sy)] = true
+	_note_rock(view)
 	if brain.seen_pages.size() > 400:
 		brain.seen_pages.clear()
+
+
+## What its screen shows of the ground: which tiles are rock now.
+func _note_rock(view: Rect2) -> void:
+	if wizard.nav == null or not wizard.nav.has_ground():
+		return
+	var ground := wizard.nav.ground()
+	var tile := float(WizardRoute.TILE)
+	for x in range(floori(view.position.x / tile), ceili(view.end.x / tile)):
+		for y in range(floori(view.position.y / tile), ceili(view.end.y / tile)):
+			rock[Vector2i(x, y)] = ground.solid(Vector2i(x, y))
 
 
 func square_of(point: Vector2) -> Vector2i:
@@ -262,28 +288,30 @@ func through_known(path: Array[Vector2i], start: Vector2i, target: Vector2i) -> 
 ## and the ground next to where it stands and where
 ## it is bound (the same allowance `through_known` makes). A search over these squares only is the
 ## search a person would make, and far smaller.
-func known_mask(start: Vector2i, target: Vector2i) -> Dictionary:
-	var only := seen.duplicate()
+## The squares are `seen` and what this gives: only the ground beside the two ends, so `seen` is not
+## copied for each search (it grows with the match).
+func known_beside(start: Vector2i, target: Vector2i) -> Dictionary:
+	var also := {}
 	var here := square_at(start)
 	var there := square_at(target)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
-			only[here + Vector2i(dx, dy)] = true
-			only[there + Vector2i(dx, dy)] = true
-	return only
+			also[here + Vector2i(dx, dy)] = true
+			also[there + Vector2i(dx, dy)] = true
+	return also
 
 
 ## As far toward a place as the ground it has seen takes it: of the places it can walk to over
 ## ground it has seen, the one nearest the place. Empty when none
 ## is nearer than where it stands.
 func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var only := seen.duplicate()
+	var also := {}
 	var here := square_at(from)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			# (the ground next to where it stands, as `through_known` has it)
-			only[here + Vector2i(dx, dy)] = true
-	var path := brain.travel.raw_path(from, to, only)
+			also[here + Vector2i(dx, dy)] = true
+	var path := brain.travel.raw_path(from, to, seen, also)
 	while not path.is_empty() and not seen.has(square_at(path[-1])):
 		path.pop_back()
 	if path.size() < 2 or Vector2(to - path[-1]).length() >= Vector2(to - from).length() - 1.0:

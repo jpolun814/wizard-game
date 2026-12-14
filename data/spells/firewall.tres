@@ -32,3 +32,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "between", "part": 0.5, "off": Vector2(-50, -40), "flip": true, "mirror": true, "size": 0.8}
+levels = {"damage": 0.25}
+levels_strikes = {"harm": 0.25}

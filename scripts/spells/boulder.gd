@@ -18,6 +18,12 @@ const RUNNING_SLOWEST := 120.0  # a boulder rolling slower than this hurts no on
 const BREAKING_BLOW := 60.0  # what it takes off a wall or a plug of ice where it lands
 const HEALTH := 63.0  # the same as a default stone wall (45% of its length)
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+# what a blow takes off, times this: Stonefall's harm, grown with the level (1.0 at level 1)
+var harm_factor := 1.0
+# the rock's radius: RADIUS, grown with the size step in _ready (see Spell.levels "size")
+var radius := RADIUS
+
 var earth: Texture2D  # the world's earth, which the boulder is cut from; set by the arena
 var caster: Wizard    # who cast it (a wind it was cast into does not slow it)
 var _pace := 1.0      # how much of its way a wind lets it cover
@@ -68,6 +74,8 @@ func hit_source() -> Object:
 
 
 func _ready() -> void:
+	harm_factor = Spell.grown_for("Stonefall", "harm", 1.0, level)
+	radius = RADIUS * Spell.grown_for("Stonefall", "size", 1.0, level)
 	add_to_group("rocks")
 	add_to_group("breakables")
 	collision_layer = 1  # solid, like the ground: walkers and shots meet it
@@ -87,20 +95,20 @@ func _ready() -> void:
 	body_entered.connect(_on_contact)
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
+	circle.radius = radius
 	shape.shape = circle
 	add_child(shape)
 	var sprite := Sprite2D.new()
 	if earth == null:
 		earth = load("res://art/tiles/earth_cemetery.png")
-	sprite.texture = RockArt.boulder(earth, RADIUS, int(global_position.x))
+	sprite.texture = RockArt.boulder(earth, radius, int(global_position.x))
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.scale = Vector2.ONE * float(RockArt.BLOCK)  # whole blocks keep the pixels crisp
 	add_child(sprite)
 	var strike_zone := Area2D.new()
 	var zone := CollisionShape2D.new()
 	var reach := CircleShape2D.new()
-	reach.radius = RADIUS + 4.0
+	reach.radius = radius + 4.0
 	zone.shape = reach
 	strike_zone.add_child(zone)
 	strike_zone.collision_mask = 1  # shots live on layer 1
@@ -162,12 +170,12 @@ func _on_contact(body: Node) -> void:
 	for thing in get_tree().get_nodes_in_group("breakables"):
 		# it breaks a plug of ice, or brings a wall down, where it lands
 		if thing is IcePlug or thing is RockWall:
-			thing.take_blow_near(global_position + Vector2(0, RADIUS), BREAKING_BLOW)
+			thing.take_blow_near(global_position + Vector2(0, radius), BREAKING_BLOW)
 
 
 ## What a blow takes off: more the faster it was moving.
 func _blow() -> int:
-	return clampi(roundi(_speed / SPEED_PER_DAMAGE), 0, MOST_DAMAGE)
+	return clampi(roundi(_speed / SPEED_PER_DAMAGE * harm_factor), 0, MOST_DAMAGE)
 
 
 ## A Push shoves it like anything else that is loose.
@@ -185,7 +193,7 @@ func _on_struck(area: Area2D) -> void:
 
 ## A club swung near the boulder takes its blow. True when the swing reached it.
 func take_blow_near(point: Vector2, damage: float) -> bool:
-	if global_position.distance_to(point) > RADIUS + 22.0:
+	if global_position.distance_to(point) > radius + 22.0:
 		return false
 	_take_blow(damage, point)
 	return true

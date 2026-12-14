@@ -27,3 +27,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "foe", "off": Vector2(-30, -70), "size": 0.8}
+levels = {"chill_to_freeze": -0.25}
+levels_strikes = {"freezes_after": -0.25}

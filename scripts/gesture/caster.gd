@@ -39,6 +39,12 @@ var casts := true
 # left to the server to say so
 var predicts := false
 var reader := StrokeReader.new()  # what a stroke was, once it is drawn
+# How many ticks a stroke's reading may run behind its release, on a worker thread (0: read at
+# once, as a person's is). A brain's hand has it: reading a stroke costs 20 to 45 ms, more than a
+# tick, and a match of brains reads many. It is a count of ticks, so a match played again from its
+# seed casts on the same tick whatever the machine; the tick waits for the reading if it is not
+# done (Godot's WorkerThreadPool, the engine's own way: see its class reference).
+var read_lag := 0
 # how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
 # Hemorrhage)
 var tremor := 0.0
@@ -61,6 +67,8 @@ var _ended_ms := 0  # when the last stroke was released, so it can fade
 # once, as reading costs time
 var _glimpsed_key := []
 var _glimpsed := {}
+# the one stroke being read on a worker: its reader, reading, stroke and the ticks left
+var _pending := {}
 
 
 func _ready() -> void:
@@ -80,6 +88,10 @@ func _ready() -> void:
 ## each position while one is held, and is read in the tick they are all let go (the positions of
 ## that tick are the last of it).
 func read(record: InputRecord) -> void:
+	if not _pending.is_empty():
+		_pending["left"] = int(_pending["left"]) - 1
+		if int(_pending["left"]) <= 0:
+			_conclude_pending()
 	if not enabled:
 		return
 	var held := record.buttons
@@ -204,12 +216,53 @@ func _end() -> void:
 		return
 
 	var options: Dictionary = _bindings.get(mask, {})
+	if read_lag > 0:
+		_conclude_pending()  # (one at a time: a reader is one stroke's)
+		var mine := StrokeReader.new()
+		mine.wall_tolerance_deg = wall_tolerance_deg
+		var job := {"reader": mine, "reading": null, "mask": mask, "relative": relative,
+			"options": options, "left": read_lag, "anchor": anchor, "stroke": _stroke.duplicate(),
+			"origin": _origin}
+		var origin := _origin
+		job["task"] = WorkerThreadPool.add_task(func() -> void:
+			job["reading"] = mine.read(relative, origin, options))
+		_pending = job
+		return
 	reader.wall_tolerance_deg = wall_tolerance_deg
-	var reading := reader.read(relative, _origin, options)
-	reader.settle(reading, relative, options, _stroke, anchor, ground_check)
+	_conclude(mask, relative, options, reader.read(relative, _origin, options), anchor)
+
+
+## What a stroke read is taken for: judged by the game's rules, reported, and cast.
+func _conclude(mask: int, relative: PackedVector2Array, options: Dictionary,
+	reading: StrokeReading, anchor_then: Vector2) -> void:
+	reader.settle(reading, relative, options, _stroke, anchor_then, ground_check)
 	stroke_read.emit(mask, _stroke, reading.gesture, reading.score)
 	if casts or predicts:
 		_resolve(relative, options, reading)
+
+
+## The stroke read on a worker, waited for and taken. It is concluded as it was drawn, whatever has
+## been begun since.
+func _conclude_pending() -> void:
+	if _pending.is_empty():
+		return
+	var job := _pending
+	_pending = {}
+	WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+	var kept_stroke := _stroke
+	var kept_origin := _origin
+	_stroke = job["stroke"]
+	_origin = job["origin"]
+	reader = job["reader"]
+	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"])
+	_stroke = kept_stroke
+	_origin = kept_origin
+
+
+func _exit_tree() -> void:
+	if not _pending.is_empty():
+		WorkerThreadPool.wait_for_task_completion(int(_pending["task"]))
+		_pending = {}
 
 
 ## What a stroke seen on the screen would be taken for, without casting anything: {"spell",

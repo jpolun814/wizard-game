@@ -33,15 +33,16 @@ func _init(owner_wizard: Wizard) -> void:
 
 
 ## The wizard becomes a bear.
-func begin() -> void:
+## The bear's stamina: `stamina_now` is the cast's grown value (STAMINA at level 1).
+func begin(stamina_now := STAMINA) -> void:
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.golem.end()
 	on = true
 	_kept_stamina = wizard.stamina
 	_kept_max = wizard.max_stamina
-	wizard.max_stamina = STAMINA
-	wizard.stamina = STAMINA
+	wizard.max_stamina = stamina_now
+	wizard.stamina = stamina_now
 	wizard.pen.drop()
 	_claw_cool = 0.0
 	_claw_in = -1.0

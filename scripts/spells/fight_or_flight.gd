@@ -19,6 +19,8 @@ const FLIGHT := Color("#d8ecff")
 const QUESTION := preload("res://art/fx/question_mark.png")
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var seconds := SECONDS  # grown with the level in _ready
 var dice: RandomNumberGenerator
 var target: Wizard
 var caster: Wizard
@@ -34,6 +36,7 @@ static func nearest_under(tree: SceneTree, point: Vector2) -> Wizard:
 
 
 func _ready() -> void:
+	seconds = Spell.grown_for("Fight or Flight", "seconds", SECONDS, level)
 	add_to_group("lasting")
 	fights = dice.randf() < 0.5
 	z_index = 9
@@ -50,15 +53,15 @@ func _ready() -> void:
 	if target.is_likeness():
 		return  # the machine that plays them does the rest
 	if fights:
-		target.rage_time = SECONDS
+		target.rage_time = seconds
 	else:
 		target.afraid_of = caster
-		target.fear_time = SECONDS
+		target.fear_time = seconds
 
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if not is_instance_valid(target) or target.dead or _age >= SECONDS:
+	if not is_instance_valid(target) or target.dead or _age >= seconds:
 		queue_free()
 		return
 	global_position = target.center() + Vector2(0.0, -46.0)

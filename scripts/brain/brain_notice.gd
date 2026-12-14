@@ -10,6 +10,10 @@ extends RefCounted
 
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
 const AGAIN := 20  # physics frames between gatherings of what harms (a computing budget)
+# the groups it keeps a record of for as long as it believes in a thing (see `known`)
+const KEPT: Array[StringName] = [&"pages", &"bottles", &"snails", &"wrecks", &"exit_points",
+	&"air_pockets",
+	&"thunderclouds", &"field_portals", &"silences"]
 
 # where things that harm have been seen for the first time since this was last looked at
 var news: Array[Rect2] = []
@@ -21,6 +25,7 @@ var wizard: Wizard
 # clock)
 var _seen := {}
 var _open := {}  # gate name -> whether it was open when last looked at
+var _pieces := {}  # a gate's place -> how many of its pieces had gone when last looked at
 var _perils := {}  # instance id -> Remembered: what harms or hinders over an area (Perils)
 var _portals := {} # instance id -> {"id", "at", "lift"}: each portal it believes still open
 var _gates := {}   # gate name -> the gate, as it was handed over when last known to stand
@@ -34,8 +39,10 @@ var _sees := {}                 # point -> whether it can see it
 var _at := {}                   # point -> `perils_at`'s answer
 var _boxes: Array[Rect2] = []   # every place anything that harms could be answered of
 var _boxed := false
-var _groups := {}               # group -> [all of it, those it has set eyes on]
+var _groups := {}               # group -> the things of it that bear on places (see `bearing_on`)
 var _worked := {}               # what others have worked out from these (see `worked`)
+var _kept := {}                 # group -> {instance id -> Sighting}: what it last saw of each thing
+var _known := {}                # group -> `known`'s answer for this frame
 
 ## A thing that harms over an area, as it was when last before its eyes: where its screen shows a
 ## place it answers from what is there, and elsewhere from this.
@@ -158,6 +165,7 @@ func _forget() -> void:
 	_boxed = false
 	_groups.clear()
 	_worked.clear()
+	_known.clear()
 
 
 func _fresh() -> void:
@@ -249,19 +257,17 @@ func perils_at(point: Vector2) -> Array[Dictionary]:
 	return out
 
 
-## The things of a group that bear on a place: all of them where it can see the place, and where it
-## cannot, those it has set eyes on.
-func bearing_on(group: StringName, point: Vector2) -> Array:
+## The things of a group that bear on a place: those it has set eyes on, and those on its screen
+## now (a thing off its screen that it has never seen does not bear on a place for it, even one it
+## can see).
+func bearing_on(group: StringName, _point: Vector2) -> Array:
 	_fresh()
 	if not _groups.has(group):
-		var all := wizard.get_tree().get_nodes_in_group(group)
-		_groups[group] = [all,
-			all.filter(func(node: Node) -> bool: return _seen.has(node.get_instance_id()))]
-	var pair: Array = _groups[group]
-	# (with every one of them known, it makes no matter what it can see)
-	if pair[0].size() == pair[1].size() or _sees_at(point):
-		return pair[0]
-	return pair[1]
+		_groups[group] = wizard.get_tree().get_nodes_in_group(group).filter(
+			func(node: Node) -> bool:
+				return (_seen.has(node.get_instance_id())
+					or (node is Node2D and wizard.eyes.sees_node(node as Node2D))))
+	return _groups[group]
 
 
 ## The obstacles still standing that it knows of.
@@ -292,19 +298,54 @@ func crossings() -> Array[Dictionary]:
 	return out
 
 
-## The things of a group that it knows of: on its screen now, or set eyes on before. Every part that
-## decides asks here, never the world itself.
+## The things of a group that it knows of, as it last saw each: a `Sighting` of a thing on its
+## screen now is what the thing is now, and of one it has looked away from is what it was when it
+## looked. A thing that has been taken, has faded or has moved out of sight is believed to be there
+## still until it sees the place without it (a person looking away does not see a page read). Every
+## part that decides asks here, never the world itself.
 func known(group: StringName) -> Array:
-	var out := []
+	_fresh()
+	if _known.has(group):
+		return _known[group]
+	var held: Dictionary = _kept.get_or_add(group, {})
+	var shown := {}
 	for node: Node in wizard.get_tree().get_nodes_in_group(group):
+		if node is Node2D and not wizard.eyes.sees_node(node as Node2D):
+			continue
 		var id := node.get_instance_id()
-		if not _seen.has(id):
-			if node is Node2D and not wizard.eyes.sees_node(node as Node2D):
-				continue
-			_seen[id] = brain.clock
-			_forget()
-		out.append(node)
+		if not held.has(id):
+			held[id] = _record(node)
+		(held[id] as Sighting).look(node)
+		shown[id] = true
+	for id: int in held.keys():
+		if not shown.has(id) and wizard.eyes.sees_point((held[id] as Sighting).sight_point):
+			(held[id] as Sighting).believed = false  # (it has looked at the place, and it is not there)
+			held.erase(id)
+	var out := held.values()
+	_known[group] = out
 	return out
+
+
+## Drops what it believes of a thing it has stood on and found gone (a page read away while it
+## looked
+## the other way is believed until then: see `known`). Wherever the thing was kept.
+func forget_thing(id: int) -> void:
+	for group: StringName in _kept.keys():
+		var held: Dictionary = _kept[group]
+		if held.has(id):
+			(held[id] as Sighting).believed = false
+			held.erase(id)
+	_known.clear()
+
+
+## Starts what it keeps of a thing it has set eyes on.
+func _record(node: Node) -> Sighting:
+	var row: Sighting = SeenPage.new() if node is PagePickup else Sighting.new()
+	row.node_id = node.get_instance_id()
+	if not _seen.has(row.node_id):
+		_seen[row.node_id] = brain.clock
+		_forget()
+	return row
 
 
 ## A thing noticed some other way than by lying on its screen (a page by its glow).
@@ -312,6 +353,12 @@ func mark(node: Node) -> void:
 	if not _seen.has(node.get_instance_id()):
 		_seen[node.get_instance_id()] = brain.clock
 		_forget()
+	for group: StringName in KEPT:
+		var held: Dictionary = _kept.get_or_add(group, {})
+		if node.is_in_group(group) and not held.has(node.get_instance_id()):
+			var row := _record(node)
+			row.look(node)
+			held[row.node_id] = row
 
 
 ## Whether a gate is open, as far as it has seen: one it is not looking at is as it was when it last
@@ -323,13 +370,21 @@ func gate_open(_entry: Dictionary, target: Vector2, live: bool) -> bool:
 	return _open.get(key, false)
 
 
+## How many pieces of a gate have gone, as far as it has seen: a gate it is not looking at is as it
+## was when it last did (a person sees the pieces fall, not the count).
+func gate_pieces_gone(entry: Dictionary, target: Vector2) -> int:
+	if wizard.eyes.sees_point(target):
+		_pieces[target] = (entry.get("gone", []) as Array).count(true)
+	return _pieces.get(target, 0)
+
+
 ## The portals it believes open, as {"id", "at", "lift"}: one that has closed out of its sight is
 ## still there to it until it sees the place.
 func portals() -> Array:
-	for portal: FieldPortal in known(&"field_portals"):
-		var id := portal.get_instance_id()
-		if not portal.is_closing():
-			_portals[id] = {"id": id, "at": portal.global_position, "lift": portal.lift}
+	for portal: Sighting in known(&"field_portals"):
+		if not portal.facts.get("closing", false):
+			_portals[portal.node_id] = {"id": portal.node_id, "at": portal.global_position,
+				"lift": portal.facts.get("lift", 0.0)}
 	for id: int in _portals.keys():
 		if not portal_there(_portals[id]):
 			_portals.erase(id)

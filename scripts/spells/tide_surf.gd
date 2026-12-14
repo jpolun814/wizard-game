@@ -12,7 +12,6 @@ extends Node2D
 
 const WATER := 2.0           # how much liquid the wave carries (a cell holds 1)
 const LENGTH := 150.0        # how far the wave reaches behind its crest
-const HEIGHT := 44.0         # how tall the crest stands
 const FOAM := Color(0.92, 0.98, 1.0, 0.9)
 
 ## The wave is the pond's own water, heaped up and moving: a low surge drawn with the pond's colors,
@@ -41,11 +40,15 @@ const GROUND_STEP := 8.0  # the distance between the points where the ground is 
 const STEP := 4.0        # the distance between the points of its outline
 
 
-static var ridden := Motion.of("Tide Surf", "drive")
-static var shoved := Motion.of("Tide Surf", "throw")
-static var seconds: float = ridden["for"]
-static var shove_ahead: float = shoved["ahead"]          # how far ahead of the caster it shoves
-static var shove_gap: float = shoved["every"]       # seconds before it shoves the same one again
+# the spell's level when cast (SpellCast.add sets it)
+var level := 1
+# how far the wave reaches behind its crest: LENGTH, grown with the level in _ready
+var wave_length := LENGTH
+var ridden: Dictionary = {}
+var shoved: Dictionary = {}
+var seconds := 0.0
+var shove_ahead := 0.0  # how far ahead of the caster it shoves
+var shove_gap := 0.0  # seconds before it shoves the same one again
 var caster: Wizard  # set by the arena before it enters the tree
 var ground: Terrain      # the ground the water will run over when the ride ends
 var direction := 1.0
@@ -69,6 +72,12 @@ var _sound: AudioStreamPlayer2D  # the sea, heard for as long as the ride lasts
 
 
 func _ready() -> void:
+	wave_length = Spell.grown_for("Tide Surf", "length", LENGTH, level)
+	ridden = Motion.of_level("Tide Surf", "drive", level)
+	shoved = Motion.of_level("Tide Surf", "throw", level)
+	seconds = ridden["for"]
+	shove_ahead = shoved["ahead"]
+	shove_gap = shoved["every"]
 	_ready_look()
 	_skin = StaticBody2D.new()
 	_skin.top_level = true
@@ -114,7 +123,7 @@ func _ready() -> void:
 ## (Elements puts out whatever burns there).
 func wets(point: Vector2) -> bool:
 	return point.distance_to(global_position + Vector2(direction * 40.0,
-		-30.0)) < 60.0 or (absf(point.x - global_position.x) < LENGTH * 0.5
+		-30.0)) < 60.0 or (absf(point.x - global_position.x) < wave_length * 0.5
 		and absf(point.y - global_position.y) < 60.0)
 
 
@@ -228,7 +237,7 @@ func _ground_at(x: float) -> float:
 
 ## The wave takes up the water at the caster's feet, and makes up what is missing from below.
 func _take_up() -> float:
-	var area := Rect2(global_position + Vector2(-LENGTH * 0.5, -40.0), Vector2(LENGTH, 60.0))
+	var area := Rect2(global_position + Vector2(-wave_length * 0.5, -40.0), Vector2(wave_length, 60.0))
 	var got := 0.0
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if not pond.lava and pond.grid != null and pond.region().intersects(area):

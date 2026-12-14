@@ -7,8 +7,9 @@ extends SpellEffect
 
 const LIFE := 0.5
 # (it lifts the caster well above a jump, which is about 140 px)
-static var shove := Motion.of("Push", "throw")
-static var delay: float = shove["after"]
+# the shove and its delay, read at this zone's level in _begin (a level grows the shove's speed)
+var shove: Dictionary = {}
+var delay := 0.0
 
 var zone_radius := 40.0  # set by the arena from the drawn circle
 var aim := Vector2.RIGHT
@@ -16,6 +17,8 @@ var _pushed := false
 
 
 func _begin(origin: Vector2, aim_angle: float) -> void:
+	shove = Motion.of_level("Push", "throw", level)
+	delay = float(shove["after"])
 	add_to_group("winds")
 	aim = Vector2.from_angle(aim_angle)
 	_life = LIFE

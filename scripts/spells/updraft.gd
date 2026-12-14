@@ -6,15 +6,20 @@ extends Node2D
 ## the wind lets go of them at the top. Any number can be raised.
 
 const STREAKS := 7
-static var lift := Motion.of("Updraft", "lift")
-static var width: float = lift["wide"]
-static var height: float = lift["high"]
+# the spell's level when cast (SpellCast.add sets it)
+var level := 1
+var lift: Dictionary = {}
+var width := 0.0
+var height := 0.0
 
 # gusts of the same pale wind as a Gust and a Push, climbing the column
 var _streaks: Array[AnimatedSprite2D] = []
 
 
 func _ready() -> void:
+	lift = Motion.of_level("Updraft", "lift", level)
+	width = lift["wide"]
+	height = lift["high"]
 	add_to_group("lasting")
 	add_to_group("updrafts")
 	add_to_group("touchers")

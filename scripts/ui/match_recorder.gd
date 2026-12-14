@@ -25,7 +25,10 @@ extends Node
 ## states a wizard's states changed (hexed, silenced, wet ...): id, states {state: seconds left, -1
 ## for no clock}
 ##   chant        a person or an AI finished a chant: id ritual accuracy unfinished
-##   book         a wizard's pages, when they change: id pages
+##   book         a wizard's pages, when they change: id pages levels (page -> how many copies)
+##                and familiar (its school, or "" for none; 33_familiars.md)
+##   familiar     a bond or a swap: wizard (its id), school (the new one), from (the one it had, or
+##                ""), at (x y)
 ##   cast         a spell went off: id spell targeting x y aim stamina
 ## misfire a stroke matched nothing: id; stroke one of the person's strokes as drawn: id buttons
 ## gesture score points
@@ -140,6 +143,11 @@ func _ready() -> void:
 	_write("head",
 		{"seed": arena.state.seed_base, "stage": arena.state.stage, "world": String(arena.name),
 		"biome": str(arena.get("grade_biome"))})
+	# the pages may have been laid before this recorder came to be (it is added at the end of
+	# the arena's start): their copies are written now, so the record is never lost
+	if arena is World and (arena as World).pages_laid:
+		var laid := arena as World
+		_write("copies", {"laid": laid.copies_laid, "made": laid.copies_made})
 	_terrain()
 	_forget_old()
 
@@ -457,9 +465,12 @@ func _wizards() -> void:
 			_states[id] = states
 			_write("states", {"id": id, "states": states})
 		var book := _book_of(w)
-		if _books.get(id, []) != book:
-			_books[id] = book
-			_write("book", {"id": id, "pages": book})
+		var levels := _levels_of(w, book)
+		# (a copy of a page already held changes the levels, not the names, so both are compared)
+		var familiar: String = w.ledger.familiar  # the school of the familiar bonded ("" for none)
+		if _books.get(id, {}) != {"pages": book, "levels": levels, "familiar": familiar}:
+			_books[id] = {"pages": book, "levels": levels, "familiar": familiar}
+			_write("book", {"id": id, "pages": book, "levels": levels, "familiar": familiar})
 
 
 ## The states a wizard is in, as the status bubbles know them: {"hexed": 6.2, "wet": -1.0} (-1 is a
@@ -480,6 +491,14 @@ func _book_of(w: Wizard) -> Array:
 	var names := w.ledger.pages.keys()
 	names.sort()
 	return names
+
+
+## How many copies of each page in the book are held: {page: copies}, for the pages of `_book_of`.
+func _levels_of(w: Wizard, names: Array) -> Dictionary:
+	var out := {}
+	for name: String in names:
+		out[name] = w.ledger.copies(name)
+	return out
 
 
 func _shots() -> void:

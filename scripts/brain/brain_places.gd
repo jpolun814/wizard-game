@@ -73,8 +73,7 @@ func choose() -> void:
 		for side: float in [-1.0, 1.0]:
 			for far: float in STEPS:
 				var dx := side * far
-				if (here.x + dx < ArenaGen.of(wizard).left_edge() + 40.0 or here.x
-						+ dx > ArenaGen.of(wizard).right_edge() - 40.0 or not brain.ground.walkable(dx)):
+				if not brain.ground.walkable(dx):
 					continue
 				var there: Vector2 = brain.ground.over_ground(dx) + Vector2(0.0, 10.0)
 				_add_place({"kind": "walk", "x": there.x}, there, far / Wizard.SPEED, 0.0, horizon, false)
@@ -123,8 +122,10 @@ func _note_blows() -> void:
 		var w: float = brain.threat.worth_of(foe)
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
-			var worth := AttackModel.harm_to(spell, foe, foe["dist"]) * w + AttackModel.states_worth(spell,
-				foe, brain.threat.rate_from(foe, wizard.global_position), brain.threat.my_rate * w)
+			var level := wizard.ledger.level(name)
+			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
+				+ AttackModel.states_worth(spell, foe, brain.threat.rate_from(foe, wizard.global_position),
+				brain.threat.my_rate * w, level))
 			if worth > 0.0:
 				rows.append({"does": spell.strikes, "worth": worth, "draw": brain.draw_time(name)})
 		_blows.append({"foe": foe, "rows": rows})
@@ -315,14 +316,23 @@ func _way_on() -> bool:
 		return false
 	if not brain.route.done() or brain.go.active() or brain.goal == "gate" or brain.goal == "portal":
 		return true
-	return (brain.goal == "page" and is_instance_valid(brain.travel.goal_page)
+	return (brain.goal == "page" and brain.travel.goal_page != null
+			and brain.travel.goal_page.believed
 			and wizard.eyes.on_screen(brain.travel.goal_page.global_position))
 
 
+## Whether there is water where it would stand: a place in plain sight shows its water, and a pond
+## it has seen is remembered where it was (water that came and went while it looked away is not
+## known).
 func _water_at(feet: Vector2) -> bool:
-	for water in brain.notice.known(&"waters"):
-		if is_instance_valid(water) and water.has_method("wets") and water.wets(feet + Vector2(0.0,
-			10.0)):
+	var point := feet + Vector2(0.0, 10.0)
+	if wizard.eyes.sees_point(point):
+		for water in wizard.get_tree().get_nodes_in_group("waters"):
+			if is_instance_valid(water) and water.has_method("wets") and water.wets(point):
+				return true
+		return false
+	for row: BrainNotice.Remembered in brain.notice.perils_known():
+		if row.water and row.box.has_point(point) and point.y >= row.level:
 			return true
 	return false
 

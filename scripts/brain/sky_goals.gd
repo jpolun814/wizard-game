@@ -16,7 +16,7 @@ func next_point() -> Vector2:
 func tick() -> void:
 	if brain.clock >= _next or brain.travel.goal_lost():
 		choose()
-	if brain.goal == "page" and is_instance_valid(brain.travel.goal_page):
+	if brain.goal == "page" and brain.travel.goal_page != null and brain.travel.goal_page.believed:
 		_target = brain.travel.goal_page.global_position + Vector2(0.0, -PagePickup.FLOAT)
 
 
@@ -25,18 +25,28 @@ func choose() -> void:
 	brain.explore.note_sights(0.0)
 	scored = []
 	var here := wizard.global_position
-	for pickup: PagePickup in brain.notice.known(&"pages"):
-		if (not pickup.gives(wizard.ledger) or (pickup is Mirage and brain.wise_to_mirages)
-				or not brain.seen_pages.has(pickup.get_instance_id())):
+	# a bottle is a bond, scored and read as a page is (BrainGoals._bond_value)
+	for pickup: SeenPage in brain.notice.known(&"pages") + brain.notice.known(&"bottles"):
+		if (not pickup.gives(wizard.ledger) or (pickup.mirage() and brain.wise_to_mirages)
+				or not brain.seen_pages.has(pickup.node_id)):
 			continue
+		# as on the ground (BrainGoals._pages): what a page of new spells would do, or what a
+		# copy of a known spell adds
 		var value := 0.0
-		for school: String in pickup.schools():
-			value += school_value(school)
-		if pickup.schools().is_empty():
-			value = _chant_value()
+		if pickup.bottle() != "":
+			value = _bond_value(pickup.bottle())
+		elif pickup.sealed() != "":
+			value = _sealed_value(pickup)  # what it may hold, by the draw's odds (see _sealed_value)
+		elif not pickup.new_pages(wizard.ledger).is_empty():
+			for school: String in pickup.schools():
+				value += school_value(school)
+			if pickup.schools().is_empty():
+				value = _chant_value()
+		if pickup.bottle() == "" and pickup.sealed() == "":
+			value += _level_gain(pickup)
 		scored.append({"kind": "page", "page": pickup,
 			"rate": _score(value - _risk(pickup.global_position),
-			here.distance_to(pickup.global_position) / Wizard.FLY_SPEED, pickup.get_instance_id())})
+			here.distance_to(pickup.global_position) / Wizard.FLY_SPEED, pickup.node_id)})
 	for foe: Dictionary in brain.picture.foes:
 		var value := fight_value(foe)
 		scored.append({"kind": "foe", "at": foe["center"], "foe": (foe["w"] as Wizard).get_instance_id(),
@@ -65,14 +75,13 @@ func choose() -> void:
 ## ground).
 func _explore_point() -> Vector2:
 	var here := wizard.global_position
-	var box := wizard.fly_box
+	var box := (brain as SkyBrain).air_box()
 	for round in 2:
 		var best := Vector2.INF
 		for square in brain.explore.frontier():
 			var spot := (Vector2(square) + Vector2(0.5,
 				0.5)) * Vector2(BrainExplore.SQUARE) * WizardRoute.TILE
-			if box.size != Vector2.ZERO:
-				spot = spot.clamp(box.position, box.end)
+			spot = spot.clamp(box.position, box.end)
 			if (not brain.explore.explored.has(brain.explore.square_of(spot))
 					and here.distance_squared_to(spot) < here.distance_squared_to(best)):
 				best = spot

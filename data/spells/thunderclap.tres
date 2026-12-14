@@ -20,3 +20,5 @@ strikes = {
 "way": "away"
 }
 drawn = {"at": "self", "off": Vector2(0, -30), "size": 0.8}
+levels = {"knock": 40.0, "daze": 0.25}
+levels_strikes = {"throw": 24.0, "states.dazed": 0.25}

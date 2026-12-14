@@ -17,6 +17,7 @@ const LONGEST := 24.0      # seconds it lasts at most
 const SHARE := 0.5         # the share of a spell's cost that falls on the one on the tether
 const BEAD := 16.0         # the gap between the beads of the tether
 
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var caster: Wizard
 var target: Wizard
 var _age := 0.0
@@ -62,10 +63,10 @@ static func held_by(tree: SceneTree, wizard: Wizard) -> Leech:
 ## pays nothing). Whether there was a tether is the caster's machine's to
 ## say, which paid the first half (see Casting.by): each end looking for itself could charge one
 ## spell one and a half times, or half.
-static func charge(target: Wizard, cost: float) -> void:
+static func charge(target: Wizard, cost: float, share: float = SHARE) -> void:
 	if target == null or target.dead:
 		return
-	WizardBody.drain(target, cost * SHARE)
+	WizardBody.drain(target, cost * share)
 	Fx.burst(target.get_parent(), target.center(), SpellData.SCHOOL_COLORS["Blood"], 6, 70.0, 0.4,
 		true)
 

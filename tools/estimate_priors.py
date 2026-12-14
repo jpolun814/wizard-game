@@ -23,6 +23,7 @@ Reads MatchRecorder logs of matches and duels (not the waiting room). Only count
   hit still/moving/busy   the same fit for a target standing still, walking, or in the middle of a stroke
   distances        how far apart wizards in a fight are: the share of seconds in each band, by the band's middle
   fights           stretches of play with another wizard near that one wizard has in a world
+  creature_hp      how tough a creature is taken to be before one of its kind is seen hurt: the median of the hit points each creature first showed in the logs
   casts_per_fight  casts of a spell made in fights, for each fight of a wizard who held it (held by the end of the world's record, so a page found late counts
                    fights before it)
 """
@@ -115,6 +116,20 @@ def on_target_spells():
         if name and strikes and '"by": "target"' in strikes.group(1) and re.search(r'"harm": [1-9]', strikes.group(1)):
             out.add(name.group(1))
     return out
+
+
+def creature_hp(files):
+    """The median of the hit points each creature (a `Mob` object record) first showed in a log: what a creature is likely to be worth before one of its kind has been seen hurt."""
+    first = {}
+    for path in files:
+        if not os.path.basename(path).startswith(("match_", "net_", "ai_", "duel_")):
+            continue
+        for r in log_reader.read(path):
+            if r.get("type") == "head" and r.get("world") == "Lab":
+                break
+            if r.get("type") == "object" and r.get("class") == "Mob" and "hp" in r:
+                first.setdefault((path, r["id"]), r["hp"])
+    return float(statistics.median(first.values())) if first else None
 
 
 def main():
@@ -327,6 +342,7 @@ def main():
         "on_target": round((sum(blood for spell, blood in target_casts if spell.replace(" ", "") in harm_named) + 1.0) / (sum(1 for spell, blood in target_casts if spell.replace(" ", "") in harm_named) + 2.0), 4),
         "distances": {str(k): round(v / total_bands, 4) for k, v in sorted(bands.items())},
         "fights": round(statistics.mean(fights), 2),
+        "creature_hp": creature_hp(files),
         "spell_share": {k: round(v, 5) for k, v in sorted(base.items())},
         "casts_per_fight": {k: round(held_casts[k] / n, 4) for k, n in sorted(held_fights.items()) if n},
         "hit": dict({k: fit_hits(v) for k, v in shots_at.items() if v}, all=fit_hits(shots_at["person"] + shots_at["brain"])),

@@ -101,10 +101,11 @@ func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector
 func _flick(spell: Spell, facing: float) -> PackedVector2Array:
 	var start: Vector2 = wizard.center() + Vector2(facing * 12.0, -6.0)
 	var seen := brain.sight.seen_center(brain.foe())
-	var speed: float = spell.strikes.get("speed", 0.0)
+	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
+	var speed: float = does.get("speed", 0.0)
 	var flight := start.distance_to(seen) / speed if speed > 0.0 else 0.0
 	var target := brain.predict(flight)
-	var fall: float = spell.strikes.get("fall", 0.0)
+	var fall: float = does.get("fall", 0.0)
 	target.y -= 0.5 * fall * flight * flight
 	var aim := (target - start).angle() + brain.rng.randfn(0.0,
 		(0.1 if fall > 0.0 else 0.16) * (1.0 - brain.skill) * brain.clumsy)
@@ -415,7 +416,5 @@ func gate_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 
 ## The height of the ground under a point.
 func ground_under(point: Vector2) -> float:
-	var query := PhysicsRayQueryParameters2D.create(point + Vector2(0, -40), point + Vector2(0, 400))
-	query.collision_mask = 1
-	var hit := wizard.get_world_2d().direct_space_state.intersect_ray(query)
+	var hit := brain.ground.look_along(point + Vector2(0, -40), point + Vector2(0, 400), 1)
 	return hit["position"].y if not hit.is_empty() else point.y

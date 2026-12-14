@@ -177,6 +177,9 @@
   "summon": "mob_turret__summon",
   "whoosh": "mob_turret__whoosh"
  },
+ "familiar_bottle": {
+  "bond": "familiar_bottle__bond"
+ },
  "page_pickup": {
   "rustle": "page_pickup__rustle"
  },

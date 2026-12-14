@@ -26,3 +26,5 @@ strikes = {
 "hits_caster": true
 }
 drawn = {"at": "between", "part": 0.45, "off": Vector2(0, -90), "size": 0.9}
+levels = {"throw.speed": 50.0, "throw.aside": "6%"}
+levels_strikes = {"throw": 50.0}

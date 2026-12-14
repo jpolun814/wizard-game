@@ -18,3 +18,5 @@ parts = Array[Dictionary]([{"where": "place", "needs": "ground", "wide": 46.0, "
 made_of = Array[String](["water"])
 drawn = {"at": "feet", "off": Vector2(0, -24), "size": 0.6}
 strikes = {"by": "ground", "half": 31.0, "after": 0.7, "throw": 1000.0, "way": "up", "harm": 1.0, "states": {"wet": 8.0}}
+levels = {"throw.speed": 60.0, "throw.creatures": "6%"}
+levels_strikes = {"throw": 60.0}

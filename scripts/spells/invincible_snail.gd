@@ -82,6 +82,11 @@ static func arrive(world: World) -> void:
 	world.state.snails = []
 
 
+## What an AI wizard that sees it keeps of it (`Sighting`): who sent it and whom it hunts.
+func sight_facts() -> Dictionary:
+	return {"caster": caster, "target": target}
+
+
 func _ready() -> void:
 	add_to_group("snails")
 	add_to_group("danger")

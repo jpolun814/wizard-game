@@ -16,12 +16,15 @@ const COLORS := [Color("#ff6fae"), Color("#6fd8ff"), Color("#ffe36f"), Color("#8
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var caster: Wizard  # set by the arena before it enters the tree
+# how long the lights stay: the spell's helps time, grown with the level in _ready
+var _seconds := 0.0
 var _age := 0.0
 var _next := 0.0
 
-
 func _ready() -> void:
+	_seconds = float(SpellData.spells["Dancing Lights"].helps_at(level)["light"])
 	for other in get_tree().get_nodes_in_group("dancing_lights"):
 		if other != self and other.caster == caster:
 			other.queue_free()  # one set each: a new one replaces the old
@@ -32,7 +35,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if (_age >= float(SpellData.spells["Dancing Lights"].helps["light"])
+	if (_age >= _seconds
 			or (is_instance_valid(caster) and caster.dead)):
 		queue_free()
 		return
@@ -47,6 +50,8 @@ func _physics_process(delta: float) -> void:
 ## Somewhere close round the caster, a light comes up and goes out again.
 func _appear() -> void:
 	var mote := Mote.new()
+	mote.light_radius = Spell.grown_for("Dancing Lights", "light", Mote.LIGHT_RADIUS, level)
+	mote.light_radius = Spell.grown_for("Dancing Lights", "light", Mote.LIGHT_RADIUS, level)
 	mote.color = COLORS[dice.randi() % COLORS.size()]
 	get_parent().add_child(mote)
 	mote.global_position = (global_position + Vector2.from_angle(dice.randf() * TAU)

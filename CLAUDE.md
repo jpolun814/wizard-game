@@ -12,6 +12,7 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 4. **Causes, not symptoms.** For a class of problem ("flaky", "keeps happening") sweep the whole codebase for the pattern first and fix the class together. Tests are deterministic (seed, fixed frames); there is no flaky test and no retry. If a test differs between runs or between seeds (`python tools/test.py --seed 2`), the test or the game is wrong: find out which. Never loosen a bar or add a wait. Try a change on the tests it touches (`python tools/test.py --changed`) before a full run. Say how long a job will take and report every ~15 minutes.
 5. **Never commit, push or delete the owner's files without being asked.** No `git checkout .`, `git reset --hard`, `git clean`. Commit on `main` only when asked. Keep `art_source/enemies/` and `art/wizard_parts/`. User logs in `user://` are real play data.
 6. **Fail openly.** Never pass off a shortcut or a hand-moved number as done. Say what you could not verify (you cannot hear sound or feel controls).
+7. **Bugs and failing tests become GitHub issues (2026-12-14).** Every bug found and every red test that stays red gets an issue on `jpolun814/wizard-game` (`gh issue create`), so the work lives there, not in the notes. Search first (`gh issue list --search "<words>"`) to avoid a duplicate. Each issue says what fails, the exact error, the file and line, the seed and command, the rule it breaks, what was ruled out, and the next step. Mark whether it was checked today or only carried from a note. The repo is public: write repo-relative paths only, and no personal details. Notes keep a short pointer to the issue, not the detail. When a fix lands, close the issue with the commit.
 
 ## Chapters (`docs/handoff/`): read the one for your job
 
@@ -24,13 +25,13 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `05_audio.md` | touch sound (`Sfx.cue(owner, event)`) |
 | `06_enemies_and_ai.md` | touch creatures or AI wizards |
 | `07_testing.md` | say anything is done (short): the one command, the layers, the rules every test follows |
-| `31_new_test_suite.md`, `31b_bugs_found.md` | write or extend a test: the full recipe, the work list and the hard rules (it is written for a small model to follow). The bug list is what the tests found |
+| `31_new_test_suite.md`, `31b_bugs_found.md` | write or extend a test: the full recipe, the work list and the hard rules (it is written for a small model to follow). The bug history is what the tests found; open bugs are GitHub issues |
 | `08_working_with_the_owner.md` | reply to the owner |
 | `09_godot_pitfalls.md` | debug something strange |
 | `11_network_play.md` | touch anything a second machine must see |
 | `12_liquids.md` | touch water or lava |
 | `13_special_worlds.md` | touch portal fields, ocean or sky |
-| `16_open_work.md` | pick the next job; known failures |
+| `16_open_work.md` | pick the next job (open bugs: GitHub issues, `gh issue list`) |
 | `17_redesign_plan.md` (its last section), `18_human_limits.md`, `23_movement_planning.md` (only sections 27 and 27a; the rest is design history that code comments point into), `25_ai_decisions.md` (to measure a change: `python tools/ai_trial.py`, read its header) | touch the AI (`scripts/brain/`) |
 | `19_character_creator.md` (its top, "As built", first), `20_making_wizard_parts.md` (the recipe you need, not the whole file) | touch how a wizard looks or moves; make wizard art |
 | `21_spell_numbers.md`, `24_spell_terms.md` | add a spell or change how the AI judges one |
@@ -38,6 +39,9 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `27_performance_tracking.md` | add performance tracking (planned, not built) |
 | `28_server_bot_audit.md` | make the AI a server seat: what it reads and writes that a player could not |
 | `29_authoritative_server.md` | build the dedicated server (planned, not built; the owner's decisions and stages) |
+| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built 2026-12-13; charging not built: why the loop felt flat, from the owner's logs) |
+| `32b_levels_build.md` | build spell levels (step-by-step handoff; charging comes after) |
+| `33_familiars.md`, `33b_familiars_build.md` | familiars and pages decided at pickup (approved 2026-12-13; being built, not finished: the open items are in the build handoff) |
 | `30_jungle_lag.md` | fix the jungle lag (diagnosed, not fixed: the planner's budget, an int bug, the physics catch-up spiral) |
 
 ## Run, test and look
@@ -79,7 +83,7 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 2. **Never build a spell the owner has not approved as an idea.** Propose first (the thing, school, gesture, why it is not like an existing spell, the line next to the nearest confirmed one). Names are words people already say. No near-duplicates. New spells go to the smallest school (goal 12 each); light is not one school's job.
 3. **The world has laws; spells only make things.** Water puts out fire from any source, oil lengthens any fire, lightning shocks the wet, force shatters ice. Written once in `Elements`, `Damage`, `Substances`; they act on what a thing IS (groups, wet/burning/oiled), never on which spell made it. Never `if node is Fireball` or `if school == "Fire"` in an interaction. Nothing in the brain names a spell: spell facts live in spell data (`Spell.strikes`, `helps`, `drawn`, `BodyStates.TABLE`) and the AI reads them.
 4. **No code-drawn pictures** for world objects. Real pixel art from free sources, credited in `art/CREDITS.md` (CC0, CC-BY or any free licence; tell the owner before using share-alike or non-commercial). You may draw pixel art only as a Python script in `tools/` writing a PNG into `art/` (`tools/wizard_parts/`), original not a redraw, drawn at the size shown. Say which you drew. **Never make sounds** or AI-generated music; find free ones (NOX SOUND Essentials, CC0, first). If nothing free fits, ask.
-5. **One pixel size:** 1 art pixel = 1 world pixel, camera zoom 1.5, nearest filter, whole-number scales only, 16 px tiles composed 2x2.
+5. **One pixel size:** 1 art pixel = 1 world pixel, camera zoom 1.5, nearest filter, whole-number scales only, 16 px tiles composed 2x2. Exception: a spell may grow smoothly with its power (owner, 2026-12-13; `32_charging_and_levels.md`).
 6. **Don't make things solid or harmful unless the real analogue would be** (Firewall is passable, Barrier touches only projectiles, Black Hole does no damage, Stonefall hits everyone under it, the caster included).
 7. **Consistency within a role** (all melee enemies are skeletons; schools are shown by outline and tint, not by creature).
 8. **Everything left to chance comes from the world's seed.** Nothing in `scripts/` calls `randf()`, `randi()`, `pick_random()` or `shuffle()`; use `Dice` (its top says which). `tests/static/dice_only.py` fails on any other roll.

@@ -23,6 +23,8 @@ static var ledge_list: Array = Motion.of("Great Oak", "floor")["ledges"]
 static var grow_seconds := Motion.number("Great Oak", "floor", "after")
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var crush := CRUSH_DAMAGE  # grown with the level in _ready
 var _health := HEALTH
 var _state := "growing"  # growing, standing, creaking, falling, fallen
 var _t := 0.0
@@ -30,14 +32,15 @@ var _lean := 1.0  # which way it falls: 1 to the right, -1 to the left
 var _statics: Array[StaticBody2D] = []
 var _crushed := {}  # bodies the falling trunk has already hit
 var _picture: Node2D
-
-
 ## Whose sounds it makes (see FloraSpell).
 func spell_owner() -> String:
 	return "Great Oak"
 
 
+
+
 func _ready() -> void:
+	crush = roundi(Spell.grown_for("Great Oak", "crush", CRUSH_DAMAGE, level))
 	add_to_group("oaks")
 	burn_seconds = 3.0
 	add_to_group("breakables")
@@ -161,7 +164,7 @@ func _crush() -> void:
 		var local := to_local(SpellTargets.center_of(body))
 		if local.y <= 20.0 and local.y >= -HEIGHT and absf(local.x) <= WIDTH:
 			_crushed[body] = true
-			SpellTargets.hurt(body, CRUSH_DAMAGE, "Flora", false, false, self)
+			SpellTargets.hurt(body, crush, "Flora", false, false, self)
 			if body is Mob:
 				# (asked of the kind of thing it is: an enemy the fall just killed has left its group)
 				body.knock_back(Vector2(_lean * 360.0, -120.0))

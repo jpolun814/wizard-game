@@ -12,12 +12,13 @@ const WIDTH := 26.0  # how wide the strike is where it hits: a little wider than
 const SKY := 420.0  # the strike starts this far above where it lands
 
 var landing := Vector2.ZERO  # where it comes down, for the flames it lights
+var damage := DAMAGE  # the blow, grown with the spell's level (see _begin)
 var _struck := false
-
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
 	material = Fx.additive()  # lightning adds light to what is behind it
 	_life = LIFE
+	damage = roundi(grown("damage", DAMAGE))
 	# Under a roof the strike comes down from the roof, not from the sky above it.
 	# in the open it comes from the sky over the stroke
 	var start := Vector2(origin.x, maxf(origin.y - SKY, ArenaGen.WALL_TOP * ArenaGen.TILE))
@@ -69,7 +70,7 @@ func _shock_pond(ground: Vector2) -> void:
 func _act(_delta: float) -> void:
 	if not _struck and _age > 0.05:
 		_struck = true
-		_damage_overlapping(DAMAGE)
+		_damage_overlapping(damage)
 
 
 ## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it

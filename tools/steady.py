@@ -266,6 +266,10 @@ def environment(folder, name, seed, trace=""):
     for left in ("WIZARD_PORT", "WIZARD_HUB", "WIZARD_COPY", "WIZARD_HURRY", "WIZARD_TRACE"):
         env.pop(left, None)
     env["APPDATA" if WINDOWS else "XDG_DATA_HOME"] = home
+    # one folder for the copies of this run to pass a message through (a check that needs two copies to
+    # agree on a moment, such as a late joiner after a bond); each copy's own save folder is its own
+    env["WIZARD_SHARED"] = os.path.join(folder, "shared")
+    os.makedirs(env["WIZARD_SHARED"], exist_ok=True)
     if trace:
         env["WIZARD_TRACE"] = trace
     return env

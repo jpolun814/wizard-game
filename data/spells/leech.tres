@@ -18,3 +18,5 @@ strikes = {
 "lasts": 24.0,
 "shares_cost": 0.5
 }
+levels = {"share": 0.05}
+levels_strikes = {"shares_cost": 0.05}

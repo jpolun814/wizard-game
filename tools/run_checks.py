@@ -44,6 +44,8 @@ SLOW = [
     ("match_check:lag150", "net", "netserver,join"),
     ("impossible_check", "net", "netserver,join"),
     ("stall_check", "net", "netserver,join good,join stall"),
+    ("familiar_check", "net", "netserver,join"),
+    ("familiar_check:late", "net", "netserver,join with_late,join late"),
     ("cast_check", "net", "netserver,join"),
     ("cast_check:lag150", "net", "netserver,join"),
     ("cast_check:turret", "net", "netserver,join"),

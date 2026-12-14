@@ -20,3 +20,5 @@ strikes = {
 "harm": 40.0
 }
 drawn = {"at": "self", "size": 0.7}
+levels = {"body.for": 1.0}
+levels_strikes = {"lasts": 1.0}

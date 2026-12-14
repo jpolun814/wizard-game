@@ -25,3 +25,5 @@ strikes = {
 "harm": 10.0,
 "states": {"slowed": 2.0}
 }
+levels = {"slow_seconds": 0.25, "size": 0.03}
+levels_strikes = {"states.slowed": 0.25, "half": "3%"}

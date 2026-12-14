@@ -31,6 +31,10 @@ func _init(arena: Arena) -> void:
 func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	caster_node: Wizard) -> void:
 	var cast := SpellCast.new(_arena, spell, targeting, origin, aim, info, caster_node)
+	# a level is the copies the caster holds (a likeness, a test or the lab casts with no ledger:
+	# level 1)
+	if caster_node != null and is_instance_valid(caster_node) and caster_node.ledger != null:
+		cast.level = maxi(1, caster_node.ledger.level(spell))
 	_record(cast)
 	_trace_from_staff(cast)
 	var made: Array = []
@@ -62,8 +66,11 @@ func _record(c: SpellCast) -> void:
 		Vacuum.release(_arena.get_tree(), caster)
 	if c.info.has("leeched"):
 		# the other end of a tether pays its half
+		# the share is the Leech spell's, grown by the level the caster holds it at (never over 1.0)
+		var share := minf(1.0, Spell.grown_for("Leech", "share", Leech.SHARE,
+			caster.ledger.level("Leech") if is_instance_valid(caster) and caster.ledger != null else 1))
 		Leech.charge(_arena.get_node_or_null(NodePath(String(c.info["leeched"]))) as Wizard,
-			SpellData.spells[c.spell].cost_for(c.info))
+			SpellData.spells[c.spell].cost_at(c.info, c.level), share)
 
 
 ## A spell that appears somewhere else (a stone that rises, a storm that gathers) is sent there from
@@ -88,6 +95,7 @@ func _simple_effect(c: SpellCast) -> void:
 		origin = _muzzle(c)
 	var effect := _new_effect(c.spell)
 	effect.caster = c.caster
+	effect.level = c.level
 	if effect is PushZone:
 		effect.zone_radius = c.info.get("radius", 0.0)
 	elif effect is StoneWall:

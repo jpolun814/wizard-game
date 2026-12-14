@@ -248,8 +248,8 @@ func _physics_process(delta: float) -> void:
 				if v is Object or v is Callable:
 					continue
 				print("PROBE ", prop["name"], " = ", str(v).substr(0, 160))
-		if b.travel.goal_page != null and is_instance_valid(b.travel.goal_page):
-			print("PROBE page at ", b.travel.goal_page.global_position / 32.0, " ", b.travel.goal_page.name, " spoils ", b.travel.goal_page.spoils.size())
+		if b.travel.goal_page != null and b.travel.goal_page.believed:
+			print("PROBE page at ", b.travel.goal_page.global_position / 32.0, " ", b.travel.goal_page.node_id, " spoils ", b.travel.goal_page.spoils().size())
 		print("PROBE pos ", _wizards[int(_probe.x)].global_position / 32.0, " floor ", _wizards[int(_probe.x)].is_on_floor())
 	if _fight_dir != "" and _camera != null:
 		_fight_t -= delta

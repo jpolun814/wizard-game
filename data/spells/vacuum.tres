@@ -23,3 +23,5 @@ strikes = {
 "kept_up": true
 }
 drawn = {"at": "foe", "size": 0.5}
+levels = {"harm": 0.5}
+levels_strikes = {"harm": 0.5}

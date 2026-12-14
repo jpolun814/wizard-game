@@ -28,6 +28,7 @@ const CLOUDS := [preload("res://art/props/cloud_snow_big.png"),
 		preload("res://art/props/cloud_snow_small_2.png")]
 
 # the band along the drawn line, from its left end; set before setup
+var chill_to_freeze := CHILL_TO_FREEZE  # grown with the level in _begin
 var polygon := PackedVector2Array()
 var _floors := PackedFloat32Array()  # the ground under each column, relative to the line
 var _pile := PackedFloat32Array()  # how deep the landed snow is in each column
@@ -41,6 +42,7 @@ var _frozen_here := {}
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
+	chill_to_freeze = maxf(0.25, grown("chill_to_freeze", CHILL_TO_FREEZE))
 	add_to_group("clouds")
 	add_to_group("waters")
 	_life = INF
@@ -114,7 +116,7 @@ func _take_the_cold(inside: Dictionary, delta: float) -> void:
 		# the cold bites a wet body sooner
 		_chill[body] = float(_chill.get(body,
 			0.0)) + delta * (Coating.CHILL_WET if body is Wizard and body.is_wet() else 1.0)
-		if float(_chill[body]) >= CHILL_TO_FREEZE:
+		if float(_chill[body]) >= chill_to_freeze:
 			_freeze(body)
 	for body in _chill.keys():
 		if not is_instance_valid(body):
@@ -357,7 +359,7 @@ func _draw() -> void:
 				Color(0.92, 0.96, 1.0, fade * grow))
 	for body in _chill:
 		if is_instance_valid(body):
-			_draw_frost(body, float(_chill[body]) / CHILL_TO_FREEZE)
+			_draw_frost(body, float(_chill[body]) / chill_to_freeze)
 
 
 ## Frost creeping up a body from its feet as the cold takes hold: pixel squares of ice that crowd in

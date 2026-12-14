@@ -19,36 +19,55 @@ func jump_rise() -> float:
 	return Wizard.JUMP_VELOCITY * Wizard.JUMP_VELOCITY / (2.0 * wizard.gravity)
 
 
-## The point just over the ground at a distance sideways from the wizard.
+## A line along the ground or up a wall, as far as the screen shows it and no farther: a person sees
+## the ground only where it is on the screen (docs/handoff/28_server_bot_audit.md, R50 to R54, R93).
+## The hit as the physics gives it, or an empty one when nothing solid is seen along it. The line
+## starts at `from` (moved to the screen's edge when it lies beyond) and ends at `to` or where the
+## screen ends.
+func look_along(from: Vector2, to: Vector2, mask: int, exclude: Array[RID] = []) -> Dictionary:
+	var view := wizard.eyes.rect()
+	var start := from.clamp(view.position, view.end)
+	var end := to.clamp(view.position, view.end)
+	if start.is_equal_approx(end):
+		return {}
+	var query := PhysicsRayQueryParameters2D.create(start, end, mask)
+	query.exclude = exclude
+	return wizard.get_world_2d().direct_space_state.intersect_ray(query)
+
+
+## The point just over the ground at a distance sideways from the wizard (where the screen ends, the
+## ground of the last column it shows; where it sees none, the foot of the screen).
 func over_ground(dx: float) -> Vector2:
 	var from := Vector2(wizard.global_position.x + dx, wizard.global_position.y - 140.0)
-	var ground := SpellTargets.ground_below(wizard.get_world_2d(), from, 420.0)
-	return Vector2(from.x, ground.y - 10.0)
+	var seen := wizard.eyes.rect()
+	var column := clampf(from.x, seen.position.x, seen.end.x)
+	var down := Vector2(column, clampf(from.y, seen.position.y, seen.end.y))
+	var hit := look_along(down, down + Vector2(0.0, 420.0), 1 | 16)
+	var ground_y: float = hit["position"].y if not hit.is_empty() else minf(down.y + 420.0, seen.end.y)
+	return Vector2(from.x, ground_y - 10.0)
 
 
-## Whether something solid stands over a point, so that what comes from the sky stops short of it.
+## Whether something solid stands over a point, so that what comes from the sky stops short of it
+## (a point off the screen is not seen to be covered).
 func covered_at(middle: Vector2) -> bool:
+	if not wizard.eyes.on_screen(middle):
+		return false
 	var top := middle + Vector2(0, -50)
-	var query := PhysicsRayQueryParameters2D.create(top + Vector2(0, -240), top)
-	query.collision_mask = 1 | 16
-	return not wizard.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	return not look_along(top + Vector2(0, -240), top, 1 | 16).is_empty()
 
 
 ## Whether there is a ceiling over a point that an icicle could hang from.
 func ceiling_over(point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(point,
-		point + Vector2(0.0, -ShapeSpells.ICICLE_REACH))
-	query.collision_mask = 1
-	var hit := wizard.get_world_2d().direct_space_state.intersect_ray(query)
+	if not wizard.eyes.on_screen(point):
+		return false
+	var hit := look_along(point, point + Vector2(0.0, -ShapeSpells.ICICLE_REACH), 1)
 	return not hit.is_empty() and hit["normal"].y > 0.3
 
 
 ## How far it would fall from here before it met ground or a platform.
 func drop_below() -> float:
 	var from := wizard.global_position
-	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, 2000.0), 1 | 16)
-	query.exclude = [wizard.get_rid()]
-	var hit := wizard.get_world_2d().direct_space_state.intersect_ray(query)
+	var hit := look_along(from, from + Vector2(0.0, 2000.0), 1 | 16, [wizard.get_rid()])
 	return 2000.0 if hit.is_empty() else from.distance_to(hit["position"])
 
 
@@ -65,8 +84,10 @@ func bad_drop(dx: float) -> bool:
 func lava_beyond(feet: Vector2, far: float) -> bool:
 	var away := signf(feet.x - wizard.global_position.x)
 	for k in range(1, int(far / ArenaGen.TILE) + 1):
-		if away != 0.0 and brain.danger.lethal_at(Vector2(feet.x + away * k * ArenaGen.TILE,
-			feet.y - 6.0)):
+		var there := Vector2(feet.x + away * k * ArenaGen.TILE, feet.y - 6.0)
+		if not wizard.eyes.on_screen(there):
+			break  # (what lies past the screen is not seen)
+		if away != 0.0 and brain.danger.lethal_at(there):
 			return true
 	return false
 
@@ -102,6 +123,9 @@ func walkable(dx: float) -> bool:
 	var height := wizard.global_position.y
 	var rise := jump_rise()
 	while x <= absf(dx):
+		var abeam := Vector2(wizard.global_position.x + side * x, wizard.global_position.y)
+		if not wizard.eyes.on_screen(abeam):
+			break  # (what lies past the screen is not seen: nothing there is known to bar the way)
 		var spot := over_ground(side * x)
 		if height - spot.y > rise or (spot.y - height > jump_rise() and bad_drop(side * x)):
 			return false

@@ -24,6 +24,9 @@ const FADE := 0.7           # how long it takes to thin away when the wind takes
 const TRAIL := 90  # ticks of where the puffs were kept
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var min_spread := MIN_SPREAD  # the cone's narrowest and widest, grown with the level in _ready
+var max_spread := MAX_SPREAD
 var dice: RandomNumberGenerator
 var caster: Wizard
 var aim := 0.0
@@ -42,6 +45,8 @@ var _texture: Texture2D
 
 
 func _ready() -> void:
+	min_spread = Spell.grown_for("Spore Puff", "spread", MIN_SPREAD, level)
+	max_spread = Spell.grown_for("Spore Puff", "spread", MAX_SPREAD, level)
 	add_to_group("clouds")
 	add_to_group("lasting")
 	add_to_group("danger")
@@ -54,9 +59,9 @@ func _ready() -> void:
 		push_warning("Spore Puff: a cone with aim %s, spread %s, reach %s: poured straight ahead" % [aim,
 			spread, reach])
 		aim = 0.0 if not is_finite(aim) else aim
-		spread = MIN_SPREAD if not is_finite(spread) else spread
+		spread = min_spread if not is_finite(spread) else spread
 		reach = MIN_REACH if not is_finite(reach) else reach
-	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
+	spread = clampf(spread, min_spread, max_spread)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	_texture = Fx.tex("smoke_01")
 	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
