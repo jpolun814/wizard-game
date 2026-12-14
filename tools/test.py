@@ -258,8 +258,15 @@ def run_job(job, run_dir, seed, ignored):
         if hung:
             job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
         elif code != 0:
+            # gdlint prints one "path.gd:line: Error: message (rule)" line per problem, then a summary line;
+            # show the first ones here so a red run says what is wrong without opening the log
+            found = [l.strip() for l in text.splitlines() if re.search(r"\.gd:\d+:", l)]
+            for line in found[:20]:
+                job.problems.append(line[:220])
+            if len(found) > 20:
+                job.problems.append("... and %d more (see the log)" % (len(found) - 20))
             last = [l for l in text.splitlines() if l.strip()][-1:] or ["gdlint failed with no output"]
-            job.problems.append(last[0] + "  (see the log for each one; the rules are gdlint's defaults)")
+            job.problems.append(last[0] + "  (the rules are gdlint's defaults; full output: the log)")
     else:
         appdata = run_dir / "appdata" / safe
         appdata.mkdir(parents=True, exist_ok=True)
