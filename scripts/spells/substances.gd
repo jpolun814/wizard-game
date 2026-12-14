@@ -125,7 +125,7 @@ static func relieve(body: Node) -> void:
 		put_out(body)
 	body.oiled_time = 0.0
 	for state in ["slow_time", "daze_time", "sink_time", "tangle_time", "rage_time", "fear_time",
-		"mute_time", "root_time", "blind_time"]:
+		"root_time"]:
 		if state in body:
 			body.set(state, 0.0)
 	if body.has_method("thaw"):

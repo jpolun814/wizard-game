@@ -180,19 +180,15 @@ func test_the_persons_own_copy_takes_what_changes_the_pace_and_nothing_else() ->
 	person.set_multiplayer_authority(2)
 	person.dead = false
 	person.slow_time = 0.0
-	person.mute_time = 0.0
 	assert_bool(person.is_likeness()).override_failure_message("this wizard is driven from elsewhere").is_true()
 	person.apply_debuff("slow", 0.3)
-	person.apply_debuff("mute", 5.0)
 	person.launched = false
 	person.push(Vector2(0.0, -500.0))
 	var thrown := person.launched
 	var slowed := person.slow_time > 0.0
-	var muted := person.mute_time > 0.0
 	person.set_multiplayer_authority(Net.my_id())
 	person.slow_time = 0.0
 	assert_bool(slowed).override_failure_message("a slow is taken").is_true()
-	assert_bool(muted).override_failure_message("a mute is not").is_false()
 	assert_bool(thrown).override_failure_message("a shove from the world is taken").is_true()
 	person.launched = false
 

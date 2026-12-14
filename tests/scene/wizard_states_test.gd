@@ -41,7 +41,6 @@ const PUBLIC_WAYS := {
 	"slowed": "slow",       # apply_debuff("slow", ...)
 	"dazed": "daze",        # apply_debuff("daze", ...)
 	"tangled": "tangle",    # apply_debuff("tangle", ...)
-	"silenced": "mute",     # apply_debuff("mute", ...): the silence of a muted wizard
 	"hasted": "haste",      # grant_haste
 	"frozen": "freeze",     # freeze
 	"unconscious": "faint",  # faint
@@ -59,7 +58,6 @@ func test_every_state_with_a_public_way_shows_on_the_bubbles() -> void:
 			"slow": wizard.apply_debuff("slow", 5.0)
 			"daze": wizard.apply_debuff("daze", 5.0)
 			"tangle": wizard.apply_debuff("tangle", 5.0)
-			"mute": wizard.apply_debuff("mute", 5.0)
 			"haste": WizardStatus.grant_haste(wizard, 5.0)
 			"freeze": wizard.freeze(5.0)
 			"faint": wizard.faint()

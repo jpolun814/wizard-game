@@ -151,8 +151,7 @@ func _states(drawn: bool) -> Dictionary:
 		viewer)
 	if hex != null:
 		states["hexed"] = hex.left()
-	# A wizard muted by a spell is silenced too, as one inside a Silence zone is.
-	if Silence.covers(tree, wizard.center()) or wizard.mute_time > 0.0:
+	if Silence.covers(tree, wizard.center()):
 		states["silenced"] = -1.0
 	if wizard.lungs.holding() and not wizard.is_frozen():
 		# seconds of breath left
