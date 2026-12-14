@@ -5,12 +5,11 @@ extends CutScene
 ## running through a cathedral hall at night to
 ## the spellbook, bound and glowing, hanging over the floor of the hall. Other wizards arrive,
 ## sixteen in all, each in a color of its own, and every one
-## of them reaches for it. The pull of so many tears it apart: its pages burst loose and, with the
-## book unbound, a portal opens in the ceiling and
-## begins to come apart. They fight for the pages: bolts meet in the air and burst, and the blasts
-## of those that land knock the pages about, and
-## the portal takes the ones that are thrown high. Wizards fall one after another until the eight of
-## the match are left. Then the portal tears wide and pulls those eight
+## of them reaches for it. They fight for the pages: bolts meet in the air and burst, and the blasts
+## of those that land knock the pages about. The fight is what tears the book open: once it is well
+## under way, its pages burst loose and, with the book unbound, a portal opens in the ceiling and
+## begins to come apart, and the portal takes the pages that are thrown high. Wizards fall one after
+## another until the eight of the match are left. Then the portal tears wide and pulls those eight
 ## up into it, still firing at one another as they are lifted, in a bloom of light.
 ## The camera runs beside the first wizard, pulls back to show the ring, cuts in close on the duel,
 ## and looks up at the tear.
