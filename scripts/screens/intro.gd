@@ -152,7 +152,9 @@ func _ready() -> void:
 		_cue(at, _pulse.bind(0.4))
 	for k in _all.size():  # each draws on the others, one after another
 		_cue(4.9 + k * 0.035, _draw_on_the_others.bind(k))
-	_cue(5.7, _the_hall_cracks)  # the book gives way only once the first shots have been fired
+	# the book gives way only once the fight is well under way: the first run of shots has been
+	# fired and the first clash is still to come, so the fight reads as the cause of the crack
+	_cue(7.3, _the_hall_cracks)
 	for event: Dictionary in FIGHT:
 		match event["kind"]:
 			"clash":
