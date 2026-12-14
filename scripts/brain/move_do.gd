@@ -25,10 +25,6 @@ const LAID_FOR := 0.4          # seconds it gives a floor to be there
 const SCREEN_EDGE := 10.0
 const GOES_BY := ["carry", "drive", "throw", "lift", "climb", "floor", "solid", "touch"]
 const CHANT := "chant:"
-# tiles off it supposes the ground goes on again, past what it has seen: the farthest it can reach
-# is tried first
-const SUPPOSE := [44, 36, 28, 20]
-const SUPPOSE_ROOM := Vector2i(8, 22)  # tiles it pictures behind it, and over its head
 # tiles round a way that are looked over for solid things standing there
 const AROUND := Vector2i(10, 12)
 # how much bigger than its picture it draws a vine, to grow it taller than a wall
@@ -58,14 +54,6 @@ var _nearest := INF
 var _neared := 0.0
 # the longest it went on in the stage in hand without coming nearer and then did (for the record)
 var _stall := 0.0
-var _plan: MovePlan           # the way in hand: one found, or one into what it has not seen
-# tile -> {"plan", "from"}: ways asked for and not yet taken up, so one asked of elsewhere does not
-# throw another away
-var _plans := {}
-var _plan_to := WorldNav.NONE
-# tile -> [where it stood, its stamina] when it found no way there: it is not thought about again
-# from there with no more
-var _no_way := {}
 var _legs: Array[PlanLeg] = []
 var _at := 0
 var _from := WorldNav.NONE     # the tile the leg in hand began on
@@ -84,6 +72,7 @@ var _next_out := 0
 # where a way out came to nothing: it is not tried again from there
 var _out_failed_at := WorldNav.NONE
 # the way out being thought of, a little each frame (see get_out), and where it starts and is for
+var _planner: MovePlanner
 var _out_plan: MovePlan = null
 var _out_from := WorldNav.NONE
 var _out_to := WorldNav.NONE
@@ -96,16 +85,12 @@ var _missed := false
 # tile a leg goes to -> {step -> times it has given that step of it up}
 var _given_up := {}
 var _stage_for := 0.0           # seconds the stage of the leg it is on has lasted
-# the thought of a way into what it has not seen: {"from", "dir", "next" (of SUPPOSE)}
-var _over := {}
-var _no_over := {}              # [from, dir] -> its stamina when it found no such way
 # the side (-1 or 1) the way it is on goes into what it had not seen, or 0
 var _leaping := 0
 # strokes of its ways since it last stood where it meant to: {"key" (PlanWays.cast_key)}
 var _tried: Array[Dictionary] = []
 
 
-var _plan_from := WorldNav.NONE
 
 
 var _lean_from := -1
@@ -114,6 +99,7 @@ var _lean_from := -1
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
+	_planner = MovePlanner.new(self)
 	# (its own death ends its way: it is connected here, so that `_fell` need not be public)
 	body.died.connect(_fell)
 
@@ -121,95 +107,43 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 # --- thinking
 # --------------------------------------------------------------------------------------------------
 
-## Whether there is a way to a tile by its spells: "found", "none", or "thinking" (ask again: it
-## goes on thinking in `tick_thought`).
 func ask(to: Vector2i) -> String:
-	if ask_before(to) or not wizard.nav.has_ground():
-		return "none"
-	var here := MoveWorld.standing_on(self)
-	if here == WorldNav.NONE:
-		return "thinking"
-	var kept: Dictionary = _plans.get(to, {})
-	# (one thought from where it no longer stands is thought again: what was worked out is remembered,
-	# so it is quick)
-	if kept.is_empty() or kept["from"] != here:
-		# one thing is thought of at a time: a thing asked while another is thought of is asked again
-		if not thinking():
-			_begin_thought(here, to)
-		return "thinking"
-	var plan: MovePlan = kept["plan"]
-	if not plan.finished:
-		return "thinking"
-	if not plan.found:
-		_remember_no_way(to)
-		_plans.erase(to)
-		return "none"
-	_turn_to(to, kept)
-	return "found"
+	return _planner.ask(to)
 
-
-## The way it has thought of to here becomes the one in hand (what `set_out` takes up, and what its
-## seconds and price are asked of).
-func _turn_to(to: Vector2i, kept: Dictionary) -> void:
-	_over = {}
-	_plan = kept["plan"]
-	_plan_to = to
-	_plan_from = kept["from"]
-
-
-## Whether it can set out toward a side (-1 or 1) over what it cannot see the far side of: "found",
-## "none", or "thinking". It supposes the ground goes on again
-## somewhere past what it has seen (MoveMap.supposing), and looks for a way there by its spells, the
-## farthest first, as a person throws themself as far as they can
-## and looks for the landing on the way.
 func ask_over(dir: int) -> String:
-	if not wizard.nav.has_ground():
-		return "none"
-	var here := MoveWorld.standing_on(self)
-	if here == WorldNav.NONE:
-		return "thinking"
-	if wizard.stamina <= float(_no_over.get([here, dir], -1.0)):
-		return "none"
-	if _over.is_empty() or _over["dir"] != dir or _over["from"] != here:
-		_over = {"from": here, "dir": dir, "next": 0}
-		_plan = null
-	if _plan == null:
-		var seen: Callable = MoveWorld.kit(self)["knows"]
-		while _plan == null and int(_over["next"]) < SUPPOSE.size():
-			var there := Vector2i(here.x + dir * (int(SUPPOSE[_over["next"]]) + 2), here.y)
-			_over["next"] = int(_over["next"]) + 1
-			if not seen.call(there):
-				_begin_over(here, there, dir, seen)
-		if _plan == null:
-			_over = {}
-			_no_over[[here, dir]] = wizard.stamina
-			return "none"
-	if not _plan.finished or not _plan.found:
-		if _plan.finished:
-			_plan = null  # it found no way: the plan is dropped, and the thinking starts again
-		return "thinking"
-	return "found"
+	return _planner.ask_over(dir)
+
+func ask_before(to: Vector2i) -> bool:
+	return _planner.ask_before(to)
+
+func has_thought(to: Vector2i) -> bool:
+	return _planner.has_thought(to)
+
+func thinking() -> bool:
+	return _planner.thinking()
+
+func tick_thought(delta: float) -> void:
+	_planner.tick_thought(delta)
+
+func forget_thoughts() -> void:
+	_planner.forget_thoughts()
+
+func by_spells() -> bool:
+	return _planner.by_spells()
 
 
-func _begin_over(from: Vector2i, to: Vector2i, dir: int, seen: Callable) -> void:
-	var ground := wizard.nav.ground()
-	var back := from.x - dir * SUPPOSE_ROOM.x
-	var on := to.x + dir * SUPPOSE_ROOM.x
-	var top := from.y - SUPPOSE_ROOM.y
-	var box := Rect2i(mini(back, on), top, absi(on - back) + 1, ground.origin.y + ground.height - top)
-	var with := MoveWorld.kit(self)
-	with.erase("knows")  # (all of what it supposes is there to be thought about)
-	_plan_to = to
-	_plan_from = from
-	_plan = MovePlan.new(ground.supposing(box, seen, dir, to.x - dir * 2, from.y), from, to, with)
+
+
+
+
+
+
 
 
 ## It has fallen: what it drew on its way lately had a part in it, and is not trusted again.
 func _fell() -> void:
 	_distrust_lately()
-	_plan = null
-	_plans.clear()
-	_over = {}
+	_planner.fell()
 	stop()
 
 
@@ -220,73 +154,28 @@ func _distrust_lately() -> void:
 	_tried.clear()
 
 
-## Something new stands in the world: what was thought without it is thought again when next asked.
-func forget_thoughts() -> void:
-	_plans.clear()
 
 
 
 
-func thinking() -> bool:
-	return _thought() != null
 
 
-## The way it is still working out, if any.
-func _thought() -> MovePlan:
-	if _plan != null and not _plan.finished:
-		return _plan
-	for kept: Dictionary in _plans.values():
-		if not (kept["plan"] as MovePlan).finished:
-			return kept["plan"]
-	return null
 
 
-## It has thought of going there lately, and there is no way.
-func ask_before(to: Vector2i) -> bool:
-	if not _no_way.has(to):
-		return false
-	var was: Array = _no_way[to]
-	# (a ring that has faded may have been what shut it)
-	return (was[0] == MoveWorld.standing_on(self) and wizard.stamina <= float(was[1])
-			and was[2] == brain.notice.known(&"silences").size())
 
 
-func _remember_no_way(to: Vector2i) -> void:
-	_no_way[to] = [MoveWorld.standing_on(self), wizard.stamina, brain.notice.known(&"silences").size()]
 
 
 ## The ground has changed: what had no way may have one.
 func forget_failures() -> void:
-	_plans.clear()
-	_no_way.clear()
-	_no_over.clear()
+	_planner.forget_failures()
 	_given_up.clear()
 	_out_failed_at = WorldNav.NONE
 	_out_plan = null
 
 
-func _begin_thought(from: Vector2i, to: Vector2i) -> void:
-	_over = {}
-	_plan_to = to
-	_plan_from = from
-	var there := MoveWorld.toward(self, to, from)
-	PerfTimer.begin(&"planner_ground")
-	var seen := MoveWorld.ground_seen(self, from, there)
-	PerfTimer.end(&"planner_ground")
-	_plan = MovePlan.new(seen, from, there, MoveWorld.kit(self))
-	_plans[to] = {"plan": _plan, "from": from, "book": wizard.ledger.version}
 
 
-## A frame's thinking, and the forgetting.
-func tick_thought(_delta: float) -> void:
-	var plan := _thought()
-	if plan != null and not active():
-		# (its share of what the match may think about in this tick)
-		var grant := brain.plan_budget.take(brain, THOUGHT)
-		if grant > 0.0:
-			PerfTimer.begin(&"planner")
-			plan.work(grant)
-			PerfTimer.end(&"planner")
 
 
 ## The legs of the way it is on, for the sums of what the way costs (see MoveQueries).
@@ -296,7 +185,7 @@ func way_ahead() -> Array[PlanLeg]:
 
 
 func way_legs() -> Array[PlanLeg]:
-	return _legs if _plan == null else _plan.legs()
+	return _legs if _planner.in_hand == null else _planner.in_hand.legs()
 
 
 
@@ -333,7 +222,7 @@ func get_out() -> bool:
 				best = there
 		if best == WorldNav.NONE:
 			return false
-		_no_way.erase(best)
+		_planner.no_way.erase(best)
 		desperate = true
 		_out_plan = MovePlan.new(MoveWorld.ground_seen(self, here, best), here, best,
 			MoveWorld.kit(self))  # (over the ground it has seen, as every way is)
@@ -360,29 +249,16 @@ func get_out() -> bool:
 	_out_plan = null
 	if not plan.found:
 		return false
-	_plan_from = here
-	_plan_to = best
+	_planner.plan_from = here
+	_planner.plan_to = best
 	goal = best
-	_plan = plan
+	_planner.in_hand = plan
 	desperate = true
 	_take_up(plan)
 	desperate = active()
 	return active()
 
 
-## Whether the way it has found casts anything before it comes to a stair (else it is the way it is
-## on already).
-func by_spells() -> bool:
-	if _plan == null:
-		return false
-	var from := _plan_from
-	for leg in _plan.legs():
-		if not leg.casts.is_empty():
-			return true
-		if leg.kind != "fly" and wizard.nav.ground().climbs(from, leg.to):
-			return false
-		from = leg.to
-	return false
 
 
 # --- going
@@ -413,34 +289,19 @@ func legs_left() -> float:
 	return float(_legs.size() - _at)
 
 
-## Whether it has thought out a way to this tile and found one.
-func has_thought(to: Vector2i) -> bool:
-	var kept: Dictionary = _plans.get(to, {})
-	if (kept.is_empty() or not (kept["plan"] as MovePlan).finished
-			or not (kept["plan"] as MovePlan).found):
-		return false
-	var spent := 0.0
-	for leg in (kept["plan"] as MovePlan).legs():
-		spent += leg.spent
-	# thought with other pages, or with more stamina than it has now
-	if kept["book"] != wizard.ledger.version or spent > wizard.stamina:
-		_plans.erase(to)
-		return false
-	_turn_to(to, kept)
-	return true
 
 
 ## Sets out on the way it has found (see ask).
 func set_out() -> void:
 	# thought from where it no longer is: it is thought again when next asked
-	if _plan_from != WorldNav.NONE and not _can_settle_at(_plan_from):
-		_plans.erase(_plan_to)
+	if _planner.plan_from != WorldNav.NONE and not _can_settle_at(_planner.plan_from):
+		_planner.plans.erase(_planner.plan_to)
 		return
-	var into: int = _over.get("dir", 0)
-	goal = _plan_to
-	_take_up(_plan)
+	var into: int = _planner.over.get("dir", 0)
+	goal = _planner.plan_to
+	_take_up(_planner.in_hand)
 	_leaping = into
-	_over = {}
+	_planner.over = {}
 
 
 func stop() -> void:
@@ -460,10 +321,10 @@ func stop() -> void:
 func _take_up(plan: MovePlan) -> void:
 	_legs = plan.legs()
 	_at = 0
-	_from = _plan_from
+	_from = _planner.plan_from
 	_stage = ""
-	_plan = null
-	_plans.clear()  # (what it was thought with has changed by the time it has been gone)
+	_planner.in_hand = null
+	_planner.plans.clear()  # (what it was thought with has changed by the time it has been gone)
 	if told:
 		for leg in _legs:
 			if leg.kind == "fly" or leg == _legs[-1]:
@@ -640,7 +501,7 @@ func _walk(delta: float) -> float:
 		stop()
 		return 0.0
 	if braving and wizard.max_stamina < _bears:  # it hurts more than the way is worth: it gives it up
-		_remember_no_way(goal)
+		_planner.remember_no_way(goal)
 		brain.goal = ""
 		stop()
 		return 0.0
@@ -988,7 +849,7 @@ func _miss(why: String) -> float:
 		print("      miss: %s" % why)
 	MatchRecorder.event(wizard, "astray", {"id": wizard.get_instance_id(), "why": why})
 	# (what failed is no longer trusted, in ways thought of before as much as in this one)
-	_plans.clear()
+	_planner.plans.clear()
 	stop()
 	var key: Variant = brain.goals.current_key()
 	if key != null:
