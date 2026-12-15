@@ -22,7 +22,7 @@ func _lightning_spells() -> Array[String]:
 ## Spark strikes only physical bodies (its shape's overlaps), and a SuiteMob has none: so Spark is judged on a real creature, by the health it
 ## loses. The creature is given time to rise first (Mob._spawn), so the blow is not wasted on its spawn invulnerability.
 func _spark_harm(wet: bool) -> int:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -49,7 +49,7 @@ func _spark_harm(wet: bool) -> int:
 ## One spell at one creature, wet or dry. Returns the harm the creature took.
 func _harm_from(spell_name: String, wet: bool) -> int:
 	var spell: Spell = SpellData.spells[spell_name]
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -96,7 +96,7 @@ func test_lightning_harms_a_wet_creature_more_than_a_dry_one() -> void:
 
 func test_force_shatters_a_frozen_creature_and_thaws_it() -> void:
 	# Shattering is the creature's own law (Mob.take_damage): a real basic creature, frozen and not, takes the same Earth blow (a force blow).
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var frozen: Mob = load("res://scenes/mob.tscn").instantiate()
