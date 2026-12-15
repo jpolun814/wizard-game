@@ -239,7 +239,7 @@ After you finish, the owner's helper (a stronger model) will: rewrite the test s
 ## Design the room, do not fit the test to a seed (the stage, 2026-12-15, #62)
 
 A scene test describes the room it needs, and the room is built for that test. It is not a seeded world the test is then fitted to. Three
-kinds of test, and each names its kind in its header:
+kinds of test. A stage file names the stage in its header; a seeded-world file says why the world is its subject:
 
 - **U, unit:** a rule over data or plain values, with no tree. Example: `unit/spell_reach_test.gd` (which spells pass to a person, how far they carry).
 - **D, designed room:** the test opens `res://tests/support/suite_stage.tscn` through `SuiteRoom.open`, or builds its own room with `SuiteRoom.open_node`,
@@ -262,7 +262,7 @@ feature goes through the game's own public path (the way `Arena._begin_encounter
 scene. Its header says so. Do not turn it into a stage test.
 
 **Players and state.** A test that needs a rival, a bottle or a network role sets it up in its own file, in plain view, and puts back what it
-changed before it asserts. The stage's `_on_player_died` does not revive anyone and does not end the run (base Arena behavior). The lab's heal-back
+changed before it asserts. On the stage nobody is revived when the caster dies: base `Arena._on_player_died` calls `end_run()`, which turns casting off, cancels the chant box and shows game over, and casting stays off for the rest of that test. The lab's heal-back
 (`heals_wounds`) and unlimited stamina (`WizardStatus.grant_unlimited`) are lab behaviors: a test that relies on one sets it itself.
 
 **Verdicts, not vacuous passes.** When a test loops over things in the room (creature kinds, bubbles, sounds), it asserts that it judged something
