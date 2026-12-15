@@ -52,6 +52,7 @@ SLOW = [
     ("cast_check:turret_lag", "net", "netserver,join"),
     ("cast_check:still", "net", "netserver,join"),
     ("cast_check:still_lag", "net", "netserver,join"),
+    ("cast_check:still_idle", "net", "netserver,join"),
     ("cast_check:every0", "net", "netserver,join"),
     ("cast_check:every1", "net", "netserver,join"),
     ("cast_check:every2", "net", "netserver,join"),
@@ -114,6 +115,7 @@ NET_ENV["cast_check:turret_lag"] = dict(NET_ENV["cast_check:turret"], WIZARD_LAG
 for shard in range(3):
     NET_ENV["cast_check:every%d" % shard] = {"WIZARD_SERVER_PROBE": "res://tests/checks/every_server.gd", "WIZARD_EVERY": "%d/3" % shard, "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:still"] = {"WIZARD_STILL": "1"}
+NET_ENV["cast_check:still_idle"] = {"WIZARD_STILL": "idle", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:still_lag"] = {"WIZARD_STILL": "1", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:lag150"] = {"WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["sweep_check"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "calm,clap,bleed,flight"}

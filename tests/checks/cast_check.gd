@@ -193,8 +193,10 @@ func _ready() -> void:
 func _still_cast(wizard: Wizard) -> void:
 	var spell: Spell = SpellData.spells["Ignite"]
 	var before := wizard.casts_made
+	# "idle" leaves a gap longer than the server's quiet time (NetInput.Queue.QUIET_TICKS, three seconds)
+	var gap := 4.0 if OS.get_environment("WIZARD_STILL") == "idle" else 1.0
 	for cast in STILL_CASTS:
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(gap).timeout
 		await _play(wizard, _stroke_of(wizard, spell, false, 150.0, HUMAN_POINTS_PER_TICK))
 	await get_tree().create_timer(1.5).timeout
 	var casts := wizard.casts_made - before
