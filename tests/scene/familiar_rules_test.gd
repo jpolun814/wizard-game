@@ -7,8 +7,8 @@ extends GdUnitTestSuite
 func test_a_faded_wizards_familiar_fades_and_its_light_goes_out() -> void:
 	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as Arena
-	var wizard: Wizard = world.player
+	var arena := host.current as Arena
+	var wizard: Wizard = arena.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
 	Familiar.keep(wizard)  # the body the arena makes from the ledger, every frame
@@ -32,8 +32,8 @@ func test_a_faded_wizards_familiar_fades_and_its_light_goes_out() -> void:
 func test_a_familiar_that_is_freed_is_replaced_by_the_next_keep() -> void:
 	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as Arena
-	var wizard: Wizard = world.player
+	var arena := host.current as Arena
+	var wizard: Wizard = arena.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
 	Familiar.keep(wizard)
@@ -54,8 +54,8 @@ func test_a_familiar_that_is_freed_is_replaced_by_the_next_keep() -> void:
 func test_a_dead_wizards_familiar_leaves_no_reference_on_the_wizard() -> void:
 	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as Arena
-	var wizard: Wizard = world.player
+	var arena := host.current as Arena
+	var wizard: Wizard = arena.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
 	Familiar.keep(wizard)
