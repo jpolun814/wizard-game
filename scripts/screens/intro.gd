@@ -20,9 +20,9 @@ const LOADING := "res://scenes/loading.tscn"
 const FLOOR_Y := float(ArenaGen.GROUND_Y)
 const PILE_X := -16.0
 const PORTAL_X := -16.0  # the portal is in the ceiling, right over the pile
-# the top of the stairs: where the book, the pages and the pedestal are
-const PILE_Y := FLOOR_Y - Podium.TOP_ROWS * float(Podium.TILE)
-const PORTAL_HEIGHT := 260.0  # how far over the top of the stairs
+# the floor: where the book, the pages and the pedestal stand (no stairs in the intro)
+const PILE_Y := FLOOR_Y
+const PORTAL_HEIGHT := 260.0  # how far over the floor the portal hangs
 const PORTAL_SCALE := 1.5  # the ring a half again as large as the ones in play, for the cutscene
 const TORN_SCALE := 2.5    # and torn wide, five
 const PAGES_IN_PILE := 26
@@ -238,8 +238,6 @@ func _build_pile(rng: RandomNumberGenerator) -> void:
 		page.visible = false  # it is still in the book
 		add_child(page)
 		_pile.append(page)
-	# the marble stairs the pedestal stands on, as in the waiting room
-	add_child(Podium.new(PILE_X, FLOOR_Y))
 	# the book the person touched in the waiting room, on the stand it stood on
 	_lectern = Lectern.new()
 	_lectern.position = Vector2(PILE_X, PILE_Y)
@@ -410,9 +408,9 @@ func _arrive(wizard: IntroWizard, entry: Dictionary) -> void:
 			wizard.here = true
 
 
-## The height of the ground at an x position: the floor, or the stairs the pedestal stands on.
-func _ground_at(x: float) -> float:
-	return Podium.top_at(x, PILE_X, FLOOR_Y)
+## The height of the ground at an x position: the floor (there are no stairs in the intro).
+func _ground_at(_x: float) -> float:
+	return FLOOR_Y
 
 
 ## Puts a wizard at an x position: on the floor of its row of the crowd, or, for one that stands on
