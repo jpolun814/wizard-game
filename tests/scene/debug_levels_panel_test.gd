@@ -42,14 +42,14 @@ func test_a_spell_the_person_does_not_know_gets_no_level_from_the_panel() -> voi
 
 
 func test_set_ai_sets_the_level_on_every_ai_wizard_that_knows_the_spell() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = 2  # (two AI wizards with brains, as a match gives them)
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, 60)
-	var world := host.current as World
+	var arena := host.current as Arena
 	var others: Array = []
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		if wizard != world.player:
+		if wizard != arena.player:
 			others.append(wizard)
 	assert_bool(others.size() >= 2).override_failure_message("the match has fewer than two AI wizards").is_true()
 	if others.size() < 2:
@@ -58,7 +58,7 @@ func test_set_ai_sets_the_level_on_every_ai_wizard_that_knows_the_spell() -> voi
 	var stranger: Wizard = others[1]
 	knower.ledger = Ledger.of(["Blizzard"])
 	stranger.ledger = Ledger.of(["Spark"])
-	world.debug_panel.set_level("Blizzard", 12, false)
+	arena.debug_panel.set_level("Blizzard", 12, false)
 	assert_int(knower.ledger.level("Blizzard")).override_failure_message(
 		"Set AI did not reach an AI wizard that knows Blizzard").is_equal(12)
 	assert_bool(stranger.ledger.knows("Blizzard")).override_failure_message(
