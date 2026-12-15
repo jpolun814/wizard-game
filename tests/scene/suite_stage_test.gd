@@ -170,3 +170,25 @@ func test_bottles_are_made_one_for_each_school_asked_and_none_are_endless() -> v
 		schools.append(bottle.school)
 		assert_bool(bottle.endless).override_failure_message("a stage bottle (%s) is endless: a bond would not use it up" % bottle.school).is_false()
 	assert_array(schools).override_failure_message("the bottles are %s, not Fire and Water" % str(schools)).contains_exactly(["Fire", "Water"])
+
+
+## Each rival stands on the floor, inside the room, and within the stated gap of the caster (either side).
+func test_each_rival_stands_on_the_floor_beside_the_caster() -> void:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = 3
+	var host := await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var arena := host.current as Arena
+	var caster := arena.player
+	var reach := float(3 / 2 + 1) * SuiteStage.RIVAL_GAP + 1.0  # three rivals: two on one side at most
+	var problems: Array[String] = []
+	for wizard: Wizard in SpellTargets.wizards(arena.get_tree()):
+		if wizard == caster:
+			continue
+		var below := wizard.global_position + Vector2(0.0, 40.0)
+		if not arena.terrain().solid_at(below):
+			problems.append("a rival at x %.0f has no ground under it" % wizard.global_position.x)
+		if absf(wizard.global_position.x - caster.global_position.x) > reach:
+			problems.append("a rival at x %.0f is more than %.0f px from the caster at x %.0f" % [wizard.global_position.x, reach, caster.global_position.x])
+	assert_array(problems).override_failure_message("rivals misplaced: %s" % str(problems)).is_empty()
+	assert_int(SpellTargets.wizards(arena.get_tree()).size()).is_equal(4)

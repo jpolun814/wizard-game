@@ -77,7 +77,7 @@ func _begin_encounter(_camera: Camera2D) -> void:
 			add_child(pond)
 	for i in rivals:
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var feet := Vector2(side * RIVAL_GAP * (i / 2 + 1), player.global_position.y)
+		var feet := Vector2(player.global_position.x + side * RIVAL_GAP * (i / 2 + 1), player.global_position.y)
 		ArenaSpawns.add_wizard(self, player.look, feet)
 	for i in bottles.size():
 		var bottle := FamiliarBottle.new()
