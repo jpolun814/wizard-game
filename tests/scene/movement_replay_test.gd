@@ -16,6 +16,7 @@ extends GdUnitTestSuite
 ## slope and against a wall, and fails if a scenario did not reach the thing it is for).
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
+## Stays on a real world: the walk down the world's own slopes and into its ponds is the subject (a stage slope is a follow-up on #62).
 
 const SETTLE := 60            # frames the world runs before the tape starts, so the wizard stands on the ground
 const WALK_RIGHT_TICKS := 40
