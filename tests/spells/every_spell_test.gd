@@ -160,6 +160,13 @@ func _watch(spell_name: String) -> Dictionary:
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
+	# The sparring room's own AI wizards stand still too (their brains sleep, and the partner is held asleep): one that casts during
+	# another spell's turn would have its flames counted as this spell's (see the cleanup check). The test's rival is stopped below.
+	for other: Node in get_tree().get_nodes_in_group(&"wizards"):
+		if other is Wizard and other != wizard and (other as Wizard).brain != null:
+			(other as Wizard).brain.dormant = true
+	if arena is Sparring:
+		(arena as Sparring).hold_partner = true
 	ArenaDebug.learn_every_page(arena)
 	wizard.infinite_time = 0.0  # (the waiting room grants unlimited stamina: a cost can only be seen with that taken away)
 	wizard.stamina = wizard.max_stamina
