@@ -19,6 +19,24 @@ extends RefCounted
 ## world whose seed was not set by the test is the seed's own world. The host is freed when the test that opened it ends (gdUnit4's
 ## `auto_free`); opened in `before()`, it is freed when the file ends.
 static func open(test: Node, scene_path: String, state: MatchState = null) -> MatchHost:
+	var host := _host_for(test, state)
+	host.go(scene_path)
+	await frames(test, 2)  # (the host shows the scene once the frame is over, and the scene readies itself in the next)
+	return host
+
+
+## Opens a scene the test has already made and set up (for a room it designs: see SuiteStage), the same way `open` opens one by path.
+## Set the scene's fields before calling this; they are read when it readies.
+static func open_node(test: Node, scene: Node, state: MatchState = null) -> MatchHost:
+	var host := _host_for(test, state)
+	host.show_node(scene)
+	await frames(test, 2)
+	return host
+
+
+## Makes the host the scene is shown in, resets the dice to the runner's seed (a scene that pins its own dice does so when it enters the
+## tree), and puts the host under the test.
+static func _host_for(test: Node, state: MatchState) -> MatchHost:
 	var seed_value := OS.get_environment("WIZARD_SEED").to_int()
 	Dice.reset(seed_value)
 	var host := MatchHost.new()
@@ -29,8 +47,6 @@ static func open(test: Node, scene_path: String, state: MatchState = null) -> Ma
 	test.add_child(host)
 	if test.has_method("auto_free"):
 		test.auto_free(host)
-	host.go(scene_path)
-	await frames(test, 2)  # (the host shows the scene once the frame is over, and the scene readies itself in the next)
 	return host
 
 

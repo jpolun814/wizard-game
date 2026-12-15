@@ -28,7 +28,7 @@ func _garbled(text: String) -> String:
 
 ## Says the words in a room of its own and returns what the wizard shows afterwards.
 func _say(id: String, words: String) -> Dictionary:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
