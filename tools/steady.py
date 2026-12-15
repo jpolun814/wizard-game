@@ -266,10 +266,6 @@ def environment(folder, name, seed, trace=""):
     for left in ("WIZARD_PORT", "WIZARD_HUB", "WIZARD_COPY", "WIZARD_HURRY", "WIZARD_TRACE"):
         env.pop(left, None)
     env["APPDATA" if WINDOWS else "XDG_DATA_HOME"] = home
-    # one folder for the copies of this run to pass a message through (a check that needs two copies to
-    # agree on a moment, such as a late joiner after a bond); each copy's own save folder is its own
-    env["WIZARD_SHARED"] = os.path.join(folder, "shared")
-    os.makedirs(env["WIZARD_SHARED"], exist_ok=True)
     if trace:
         env["WIZARD_TRACE"] = trace
     return env
@@ -295,19 +291,18 @@ def run_copies(commands, folder, name, project, seed, trace="", extra=None, last
     job, hub = Job(), Hub(len(commands)) if len(commands) > 1 else None
     started = time.time()
     logs, homes, stuck = [], [], ""
-    # the shared folder starts empty: a check's flag from an earlier run in this folder must not be taken for this run's
-    shared = os.path.join(folder, "shared")
-    os.makedirs(shared, exist_ok=True)
-    for name in os.listdir(shared):  # (not ignore_errors: a file that cannot be removed stops the run here, loudly)
-        path = os.path.join(shared, name)
-        if os.path.isdir(path):
-            shutil.rmtree(path)
-        else:
-            os.remove(path)
+    # This call's own shared folder, empty: checks run side by side in one run folder, so the folder is per call (named by its label),
+    # and a flag from an earlier call of the same check must not be taken for this one's.
+    shared = os.path.join(folder, "shared", name)
+    if os.path.isdir(shared):
+        shutil.rmtree(shared)  # (no ignore_errors: a folder that cannot be cleared stops the run here, loudly)
+    os.makedirs(shared)
     try:
         for k, command in enumerate(commands):
             part = name if len(commands) == 1 else "%s_%d" % (name, k)
             env = environment(folder, part, seed, trace if len(commands) == 1 or not trace else "%s.%d" % (trace, k))
+            env["WIZARD_SHARED"] = shared  # one folder for the copies of this call to pass a message through (a check that needs two copies
+            # to agree on a moment, such as a late joiner after a bond); each copy's own save folder is its own (see environment)
             env.update(extra or {})
             homes.append(os.path.join(folder, "home", part))
             if hub:
