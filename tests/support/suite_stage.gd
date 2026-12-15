@@ -12,7 +12,7 @@ extends Arena
 ## Open it through SuiteRoom.open(self, "res://tests/support/suite_stage.tscn"). The caster is the `Player` child (the same node the lab
 ## has), placed where the lab places it.
 
-## How many chunks wide the stage is. The lab is 12; a test's caster and rivals need a little room either side.
+## How many chunks wide the stage is. A test that needs a different width says so in its own file: the room is not a shared number.
 const WIDTH_CHUNKS := 12
 ## The one seed every die on the stage is thrown from (see the header). Any number; it is pinned so the stage never depends on the run.
 const SEED := 1
