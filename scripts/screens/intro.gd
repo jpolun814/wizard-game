@@ -98,6 +98,7 @@ const FIGHT := [
 	{"at": 8.8, "kind": "clash", "a": 0, "b": 4},
 	{"at": 8.9, "kind": "hit", "a": 6, "b": 3},
 ]
+const CRACK_AT := 7.3  # seconds: the book gives way once the fight is under way
 const END := 14.1  # seconds, from the first frame to the world
 
 ## The sounds of the shots: a real attack spell cast each time (see `_cast_sound`).
@@ -153,8 +154,11 @@ func _ready() -> void:
 		_cue(4.9 + k * 0.035, _draw_on_the_others.bind(k))
 	# the book gives way only once the fight is well under way: the first run of shots has been
 	# fired and the first clash is still to come, so the fight reads as the cause of the crack
-	_cue(7.3, _the_hall_cracks)
+	_cue(CRACK_AT, _the_hall_cracks)
 	for event: Dictionary in FIGHT:
+		# every shot and clash before the crack rocks the book, so the fight is seen to move it first
+		if float(event["at"]) < CRACK_AT:
+			_cue(event["at"], _rock_book)
 		match event["kind"]:
 			"clash":
 				_cue(event["at"], _clash.bind(event["a"], event["b"]))
@@ -421,6 +425,17 @@ func _stand_at(x: float, wizard: IntroWizard) -> void:
 func _staff(index: int) -> Vector2:
 	var wizard := _all[index]
 	return wizard.position + Vector2(wizard.face * 38.0, -62.0)
+
+
+## The book rocks on its stand as a fight goes past it, before it gives way: a swing one way,
+## back the other, and settles. It is a sway, not a crack, so it reads as the fight pushing on it.
+func _rock_book() -> void:
+	if _opened or _book == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(_book, "rotation", 0.07, 0.12).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", -0.05, 0.16).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", 0.0, 0.2).set_trans(Tween.TRANS_SINE)
 
 
 ## The portal surges: it flares, the hall shakes, and everyone flinches from it.
