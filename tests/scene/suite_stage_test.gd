@@ -62,10 +62,37 @@ func test_the_caster_stands_on_the_floor() -> void:
 func test_the_stage_ground_does_not_depend_on_the_run_seed() -> void:
 	var before := await _open()
 	var first := _tops_of(before)
+	var luck_first := before.state.dice.luck_of("probe", 0)
 	var saved := OS.get_environment("WIZARD_SEED")
 	OS.set_environment("WIZARD_SEED", "999")
 	var after := await _open()
 	var second := _tops_of(after)
+	var luck_second := after.state.dice.luck_of("probe", 0)
 	OS.set_environment("WIZARD_SEED", saved)
 	assert_bool(first == second).override_failure_message(
 		"the stage ground changed with the run's seed (WIZARD_SEED 999 gave a different map)").is_true()
+	assert_int(luck_second).override_failure_message(
+		"the stage's spell luck changed with the run's seed (%d, then %d): the pinned dice are not pinned" % [luck_first, luck_second]) \
+		.is_equal(luck_first)
+
+
+func test_a_stage_opened_with_a_ceiling_has_rock_overhead_and_one_without_has_none() -> void:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.ceiling_reach = 3
+	var host := await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var arena := host.current as Arena
+	var caster_column := floori(arena.player.global_position.x / float(ArenaGen.TILE))
+	var missing := PackedStringArray()
+	for col in range(caster_column - 3, caster_column + 4):
+		for row in [-3, -2]:
+			if arena.map_cells().get(Vector2i(col, row), -1) != ArenaGen.STONE:
+				missing.append("(%d, %d)" % [col, row])
+	assert_array(missing).override_failure_message("the ceiling is missing rock at %s" % str(missing)).is_empty()
+	var plain := await _open()
+	var plain_rock := 0
+	for col in range(caster_column - 3, caster_column + 4):
+		for row in [-3, -2]:
+			if plain.map_cells().get(Vector2i(col, row), -1) == ArenaGen.STONE:
+				plain_rock += 1
+	assert_int(plain_rock).override_failure_message("a stage with no ceiling has %d rock cells overhead" % plain_rock).is_equal(0)

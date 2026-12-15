@@ -16,6 +16,8 @@ extends Arena
 const WIDTH_CHUNKS := 12
 ## The one seed every die on the stage is thrown from (see the header). Any number; it is pinned so the stage never depends on the run.
 const SEED := 1
+## Set before the stage is shown (see SuiteRoom.open_node): a rock ceiling over the caster, this many columns either side. Negative means none.
+var ceiling_reach := -1
 
 
 func _enter_tree() -> void:
@@ -30,7 +32,14 @@ func _enter_tree() -> void:
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)  # all zeros: level ground
-	return gen.build(_rng, heights)
+	var cells: Dictionary = gen.build(_rng, heights)
+	if ceiling_reach >= 0:
+		# a slab of rock overhead, the width of `ceiling_reach` columns either side of the caster (Icicles hang from one)
+		var caster_column := floori(player.global_position.x / float(ArenaGen.TILE))
+		for col in range(caster_column - ceiling_reach, caster_column + ceiling_reach + 1):
+			for row in [-3, -2]:
+				cells[Vector2i(col, row)] = ArenaGen.STONE
+	return cells
 
 
 ## The place's seed is pinned (see the header), so `state.dice` and everything drawn from it are the same on every run.
