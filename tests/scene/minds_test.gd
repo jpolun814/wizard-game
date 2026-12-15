@@ -48,6 +48,11 @@ func _watch_pair(swap: bool) -> Dictionary:
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var before := {pair[0]: pair[0].global_position, pair[1]: pair[1].global_position}
 	var last := {}  # each wizard -> the record it had of the other at the last tick, to tell a new look from an old one
+	# A look already in a brain's record before the watch began (the rivals see each other while the room settles) has no `before` to
+	# be judged against, so it is not counted as a look of this watch: seed `last` with it, and count only looks made during the watch.
+	for k in 2:
+		var me0 := pair[k]
+		last[me0] = me0.brain.sight.known.get(pair[1 - k].get_instance_id(), {})
 	for tick in 120:
 		await SuiteRoom.frames(self, 1)
 		for k in 2:
