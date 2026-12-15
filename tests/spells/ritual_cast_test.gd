@@ -18,7 +18,7 @@ func _chants_to_try() -> Array[String]:
 
 ## Says one chant in a room of its own and returns {"took": bool, "spoken": how many chants the box says it has said}.
 func _say(id: String) -> Dictionary:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
