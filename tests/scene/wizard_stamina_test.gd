@@ -8,7 +8,7 @@ const SETTLE_FRAMES := 90
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard: Wizard = (host.current as Arena).player
 	wizard.infinite_time = 0.0
