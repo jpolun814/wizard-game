@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		if body == caster or SpellTargets.center_of(body).distance_to(global_position) > RADIUS:
 			continue
 		if body is Wizard:
-			touch(body)
+			continue  # (a wizard's wind is put on by WizardStep, on every tick: see touch)
 		elif body.has_method("apply_slow"):
 			body.apply_slow(SLOW_FOR)
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):

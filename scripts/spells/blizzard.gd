@@ -71,7 +71,8 @@ func wets(point: Vector2) -> bool:
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
 ## for every tick it plays over, since this node does not run in a replay.
 func touch(body: Wizard) -> void:
-	if _snowed_on(body):
+	# the slow on a wizard in the snow: overlapping the cloud (as _act finds it) or snowed on
+	if (SpellTargets.affects(body) and get_overlapping_bodies().has(body)) or _snowed_on(body):
 		body.apply_debuff("slow", SLOW_SECONDS)
 
 
@@ -83,17 +84,13 @@ func _act(delta: float) -> void:
 			continue
 		if body.is_in_group("mobs"):
 			body.apply_slow(SLOW_SECONDS)
-		else:
-			body.apply_debuff("slow", SLOW_SECONDS)
-		inside[body] = true
+		inside[body] = true  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 	for body in SpellTargets.all(get_tree()):
 		if not inside.has(body) and SpellTargets.affects(body) and _snowed_on(body):
 			# the snow falls the whole way down to the ground, not only where the clouds are
 			inside[body] = true
 			if body.is_in_group("mobs"):
 				body.apply_slow(SLOW_SECONDS)
-			else:
-				touch(body)
 	_take_the_cold(inside, delta)
 
 

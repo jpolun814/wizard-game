@@ -93,8 +93,8 @@ func _physics_process(delta: float) -> void:
 		caught.append(body)
 		if body.is_in_group("mobs"):
 			body.apply_slow(0.3)
-		else:
-			touch(body)
+		elif not body is Wizard:
+			touch(body)  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left
 		# alone.
 		if absf(body.velocity.x) > 10.0 and body.is_on_floor():

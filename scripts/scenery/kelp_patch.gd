@@ -24,7 +24,6 @@ var _strands: Array[Sprite2D] = []
 # where each strand is in its sway, so that no two sway together
 var _phases := PackedFloat32Array()
 var _t := 0.0
-var _check := 0.0
 
 
 func _ready() -> void:
@@ -62,27 +61,12 @@ func _process_body(delta: float) -> void:
 		_strands[i].rotation = sin(_t * 1.1 + _phases[i]) * 0.07  # (it sways from its foot)
 
 
-func _physics_process(delta: float) -> void:
-	PerfTimer.begin(&"scenery")
-	_physics_body(delta)
-	PerfTimer.end(&"scenery")
-
-
-## The body of _physics_process (the wrapper above times it for the performance recorder).
-func _physics_body(delta: float) -> void:
-	_check -= delta
-	if _check > 0.0:
-		return
-	_check = 0.2
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if not wizard.dead:
-			touch(wizard)
-
-
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
 ## for every tick it plays over, since this node does not run in a replay.
 func touch(wizard: Wizard) -> void:
-	if _area.has_point(wizard.center()):
+	# a dead wizard is not slowed; WizardStep calls this on every tick, so the slow is set on each tick
+	# the wizard stands in the kelp (apply_debuff keeps the larger time: this holds it at its maximum)
+	if not wizard.dead and _area.has_point(wizard.center()):
 		wizard.apply_debuff("slow", SLOW_FOR)
 
 

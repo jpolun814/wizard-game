@@ -163,6 +163,11 @@ func _catch_up(made: Array, then: Dictionary) -> void:
 		elif CATCHING_UP.any(func(group: String) -> bool: return node.is_in_group(group)):
 			for tick in late:
 				node._physics_process(WizardPredict.DELTA)
+				# a toucher's effect on a wizard is made by WizardStep on each tick, not in this node's
+				# physics: so each late tick makes the touches here, as its physics did (issue #3)
+				if node.is_in_group("touchers"):
+					for wizard: Wizard in node.get_tree().get_nodes_in_group("wizards"):
+						node.touch(wizard)
 
 
 ## Another machine's cast is over: what it made here ends too.

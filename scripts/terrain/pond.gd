@@ -199,8 +199,8 @@ func _physics_process(delta: float) -> void:
 				SpellTargets.hurt(body, LAVA_DAMAGE, "Fire", false, true)
 		elif body.is_in_group("mobs"):
 			body.apply_slow(0.3)
-		else:
-			touch(body)
+		elif not body is Wizard:
+			touch(body)  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 	_age_ice(delta)
 	_cool(delta)
 

@@ -45,14 +45,16 @@ func _physics_process(delta: float) -> void:
 			continue
 		if body is Wizard and body.is_likeness() and not WizardNet.is_mine(body):
 			continue  # the machine that plays them lifts them
-		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)
 		if body is Wizard:
-			WizardMotion.free_from_ground((body as Wizard))
+			continue  # (a wizard is lifted by WizardStep, on every tick: see touch)
+		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)
 
 
 ## The lift on a wizard in the column (the group "touchers"): a person's machine asks again for
 ## every tick it plays over, since this node does not run in a replay.
 func touch(body: Wizard) -> void:
+	if body.is_likeness() and not WizardNet.is_mine(body):
+		return  # (the machine that plays them lifts them)
 	if _holds(body):
 		body.velocity.y = Motion.lifted(lift, body.velocity.y, WizardPredict.DELTA)
 		WizardMotion.free_from_ground(body)

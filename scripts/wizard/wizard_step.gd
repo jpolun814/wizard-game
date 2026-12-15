@@ -61,6 +61,13 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 		# (the engine counts the conditions down in its own step, after the wizard's, and a replay
 		# takes none: counted here, at the end, the tick sees the same time left as it did live)
 		w.status.advance(delta)
+	else:
+		# the touchers' effects on this body go in the same place on a live tick and on a replayed
+		# one: a toucher that did them in its own physics step landed a tick apart from the replay
+		# (issue #3). Each touch sets its effect to a maximum, so a repeat in the same tick changes
+		# nothing.
+		for toucher: Node in w.get_tree().get_nodes_in_group("touchers"):
+			toucher.touch(w)
 	w.pad.end_tick()
 
 

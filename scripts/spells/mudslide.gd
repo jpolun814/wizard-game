@@ -130,8 +130,8 @@ func _physics_process(delta: float) -> void:
 		if body.is_in_group("mobs"):
 			body.apply_slow(0.3)
 			body.apply_no_jump(0.3)  # the sand holds them down: slowed, and unable to jump
-		else:
-			touch(body)
+		elif not body is Wizard:
+			touch(body)  # (a wizard is touched by WizardStep, on every tick: see touch)
 	if _age >= LIFE:
 		queue_free()
 

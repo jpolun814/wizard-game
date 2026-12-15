@@ -108,7 +108,6 @@ func _physics_body(delta: float) -> void:
 		Fx.burst(get_parent(), front + Vector2(0.0, -30.0), Color(0.95, 0.98, 1.0), 8, 220.0, 0.7, true)
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if not wizard.is_likeness() and _caught(wizard, front):
-			wizard.push(Vector2(_way * PUSH, 0.0))
 			if not _hit.has(wizard):
 				_hit[wizard] = true
 				SpellTargets.hurt(wizard, DAMAGE, "Air")
@@ -136,6 +135,8 @@ func _caught(wizard: Wizard, front: Vector2) -> bool:
 ## shoves them every tick it is on them, and their machine asks again for every tick it plays over,
 ## by the world's clock, which the replay counts on a tick at a time.
 func touch(wizard: Wizard) -> void:
+	if wizard.is_likeness():
+		return  # (the machine that plays them shoves them)
 	if seconds < FIRST or _slot < 0:
 		return
 	var front := _front_at(World.seconds_of(get_tree()) - FIRST - _slot * PERIOD)

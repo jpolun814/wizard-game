@@ -202,9 +202,7 @@ func _poison() -> void:
 				if body is Wizard and body.lungs.holding():
 					break  # whoever holds their breath is not poisoned
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
-				if body is Wizard:
-					touch(body)
-				elif body is Mob:
+				if body is Mob:  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 					body.apply_slow(SLOW_SECONDS)
 				break
 

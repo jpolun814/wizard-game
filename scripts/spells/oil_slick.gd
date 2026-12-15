@@ -79,6 +79,8 @@ func _physics_process(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):
 		if not _caught(body):
 			continue
+		if body is Wizard:
+			continue  # (a wizard is oiled by WizardStep, on every tick: see touch)
 		# whoever or whatever is in it (and it is slippery under foot: see OilSlick.under)
 		Substances.oil(body)
 	if _age >= life:
