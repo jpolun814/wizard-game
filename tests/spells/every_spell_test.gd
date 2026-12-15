@@ -24,7 +24,8 @@ const MAX_EFFECTS := 600       # (spell_effects: the longest watch for a spell t
 const MAX_FRAMES := 2400       # 40 seconds of game time: the longest spell (Decoy, 24 seconds) plus its 5 (spell_cleanup_long_test.gd)
 const GROUPS := ["shots", "clouds", "fires"]
 const NEEDS_A_RIVAL := ["Faint", "Leech"]  # someone near the stroke, in sight, in front
-const NEEDS_A_CEILING := ["Icicles"]       # rock overhead: the waiting room has a slab for it (Lab.CEILING)
+const NEEDS_A_CEILING := ["Icicles"]       # rock overhead: the stage builds a slab for it (SuiteStage.ceiling_reach)
+const CEILING_REACH := 6                    # columns either side of the caster for that slab
 
 var seen := {}  # spell name -> what _watch saw (filled once, in before(); every test reads it)
 
@@ -52,14 +53,17 @@ func _seconds_of(spell: Spell) -> float:
 	var longest := maxf(spell.span, spell.lasts)
 	for part in spell.parts:
 		longest = maxf(longest, float(part.get("after", 0.0)) + float(part.get("for", 0.0)))
-	longest = maxf(longest, float(spell.strikes.get("after", 0.0)) + float(spell.strikes.get("for", 0.0)))
+	# A state a strike applies starts its clock when the strike lands, so its seconds come after the strike's own (after + for), not beside it.
+	var strike := float(spell.strikes.get("after", 0.0)) + float(spell.strikes.get("for", 0.0))
+	longest = maxf(longest, strike)
+	var state := 0.0
 	if spell.applies.has("burning"):
-		longest = maxf(longest, Substances.BURN_SECONDS)
+		state = maxf(state, Substances.BURN_SECONDS)
 	if spell.applies.has("wet"):
-		longest = maxf(longest, Substances.WET_SECONDS)
+		state = maxf(state, Substances.WET_SECONDS)
 	if spell.applies.has("frozen"):
-		longest = maxf(longest, Blizzard.CHILL_TO_FREEZE)  # the cold takes hold after this long in the snow
-	return longest
+		state = maxf(state, Blizzard.CHILL_TO_FREEZE)  # the cold takes hold after this long in the snow
+	return maxf(longest, strike + state)
 
 
 ## Every node under a node, the node itself included.
@@ -92,20 +96,6 @@ func _made_by(spell: Spell, ids_before: Dictionary, near: Vector2) -> Node2D:
 		if best != null:
 			return best
 	return best
-
-
-## The side of the caster (-110 or 110 px) with no fire within 260 px of the place a spell is cast to: the lab has its own flames, and a slick
-## or a spell laid in one of them lights at once, which is the world's law and not the spell's.
-func _clear_side(wizard: Wizard) -> float:
-	for side in [-110.0, 110.0]:
-		var spot := wizard.center() + Vector2(side, 0.0)
-		var clear := true
-		for fire in get_tree().get_nodes_in_group("fires"):
-			if fire is Node2D and (fire as Node2D).global_position.distance_to(spot) < 260.0:  # (an oil slick can be 300 px wide)
-				clear = false
-		if clear:
-			return side
-	return -110.0
 
 
 ## Where a spell reaches, for the rival to stand in: the first thing it made, then the nearest point the made thing says is in its reach
@@ -150,17 +140,22 @@ func _watch(spell_name: String) -> Dictionary:
 	var effects_window := WATCH_FRAMES
 	if spell.applies.size() > 0:
 		effects_window = clampi(ceili((_seconds_of(spell) + 3.0) * 60.0), WATCH_FRAMES, MAX_EFFECTS)
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host: MatchHost
+	if NEEDS_A_CEILING.has(spell_name):
+		var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+		stage.ceiling_reach = CEILING_REACH
+		host = await SuiteRoom.open_node(self, stage)
+	else:
+		host = await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
 	ArenaDebug.learn_every_page(arena)
-	wizard.infinite_time = 0.0  # (the waiting room grants unlimited stamina: a cost can only be seen with that taken away)
+	wizard.infinite_time = 0.0  # (a cost can only be seen with unlimited stamina taken away)
 	wizard.stamina = wizard.max_stamina
-	# An oil slick is cast on the side of the caster with no fire near it: in front of the lab's lava it lights at once (oil meets fire), and
-	# that is the world's law, not the spell's. Every other spell is cast at a rival in front. A spell that applies a state, or needs someone in
-	# sight, gets a rival, held still on the spot the test puts it (on what the spell makes, below).
-	var side := _clear_side(wizard) if spell.made_of.has("oil") else 110.0
+	# Every spell is cast in front of the caster. A spell that applies a state, or needs someone in sight, gets a rival, held still on the spot
+	# the test puts it (on what the spell makes, below).
+	var side := 110.0
 	var in_front := wizard.center() + Vector2(side, 0.0)
 	var rival: Wizard = null
 	if NEEDS_A_RIVAL.has(spell_name) or spell.applies.size() > 0:
@@ -169,9 +164,6 @@ func _watch(spell_name: String) -> Dictionary:
 		await SuiteRoom.frames(self, 2)
 		if not spell.made_of.has("oil"):
 			in_front = rival.center()
-	if NEEDS_A_CEILING.has(spell_name):
-		var span: Vector2i = Lab.CEILING + Vector2i(Lab.SHIFT, Lab.SHIFT)  # (a person on their own: the room is moved right)
-		in_front.x = ArenaGen.column_x((span.x + span.y) / 2)
 
 	# Before the cast: what the cleanup check must not count (what was there already), and the states and stamina to compare against.
 	var before_cast := {}
@@ -259,7 +251,9 @@ func _watch(spell_name: String) -> Dictionary:
 			continue
 		if node.is_in_group("lasting"):
 			lasting = true
-		left.append(node.get_class() + (" " + node.name if node.name != "" else ""))
+		var kind: String = node.get_script().get_global_name() if node.get_script() != null else ""
+		var owner_name: String = str(node.get_parent().name) if node.get_parent() != null else ""
+		left.append("%s %s (class %s, parent %s, groups %s)" % [node.get_class(), node.name, kind, owner_name, str(node.get_groups())])
 	if is_instance_valid(host):
 		host.queue_free()  # (a room of its own for each spell: nothing one casts reaches the next)
 	await SuiteRoom.frames(self, 1)
