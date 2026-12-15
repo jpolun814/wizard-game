@@ -50,3 +50,24 @@ func _arena() -> Arena:
 	var arena: Arena = host.current
 	arena.player.infinite_time = 1.0e9
 	return arena
+
+
+## The real Tab press, through the spellbook's own input handler (the direct read_underfoot calls above
+## skip it). With a bottle underfoot and no page, Tab must bond it, not open the book.
+func test_a_real_tab_press_over_a_bottle_bonds_it_and_does_not_open_the_book() -> void:
+	var arena := await _arena()
+	var wizard: Wizard = arena.player
+	wizard.ledger = Ledger.of([])
+	var bottle := arena.get_node("TutorialBottle%d" % Tutorial.ROW_C_BOTTLE) as FamiliarBottle
+	wizard.global_position = arena.ground_below(Vector2(bottle.global_position.x, 0.0))
+	await SuiteRoom.frames(self, 5)
+	var press := InputEventAction.new()
+	press.action = "book"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await SuiteRoom.frames(self, 3)
+	assert_bool(arena.spellbook.visible) \
+		.override_failure_message("Tab over a bottle opened the spellbook instead of bonding the bottle").is_false()
+	assert_str(wizard.ledger.familiar) \
+		.override_failure_message("Tab over a bottle did not bond it: familiar is '%s'" % wizard.ledger.familiar) \
+		.is_equal(bottle.school)

@@ -5,12 +5,11 @@ extends CutScene
 ## running through a cathedral hall at night to
 ## the spellbook, bound and glowing, hanging over the floor of the hall. Other wizards arrive,
 ## sixteen in all, each in a color of its own, and every one
-## of them reaches for it. The pull of so many tears it apart: its pages burst loose and, with the
-## book unbound, a portal opens in the ceiling and
-## begins to come apart. They fight for the pages: bolts meet in the air and burst, and the blasts
-## of those that land knock the pages about, and
-## the portal takes the ones that are thrown high. Wizards fall one after another until the eight of
-## the match are left. Then the portal tears wide and pulls those eight
+## of them reaches for it. They fight for the pages: bolts meet in the air and burst, and the blasts
+## of those that land knock the pages about. The fight is what tears the book open: once it is well
+## under way, its pages burst loose and, with the book unbound, a portal opens in the ceiling and
+## begins to come apart, and the portal takes the pages that are thrown high. Wizards fall one after
+## another until the eight of the match are left. Then the portal tears wide and pulls those eight
 ## up into it, still firing at one another as they are lifted, in a bloom of light.
 ## The camera runs beside the first wizard, pulls back to show the ring, cuts in close on the duel,
 ## and looks up at the tear.
@@ -21,9 +20,9 @@ const LOADING := "res://scenes/loading.tscn"
 const FLOOR_Y := float(ArenaGen.GROUND_Y)
 const PILE_X := -16.0
 const PORTAL_X := -16.0  # the portal is in the ceiling, right over the pile
-# the top of the stairs: where the book, the pages and the pedestal are
-const PILE_Y := FLOOR_Y - Podium.TOP_ROWS * float(Podium.TILE)
-const PORTAL_HEIGHT := 260.0  # how far over the top of the stairs
+# the floor: where the book, the pages and the pedestal stand (no stairs in the intro)
+const PILE_Y := FLOOR_Y
+const PORTAL_HEIGHT := 260.0  # how far over the floor the portal hangs
 const PORTAL_SCALE := 1.5  # the ring a half again as large as the ones in play, for the cutscene
 const TORN_SCALE := 2.5    # and torn wide, five
 const PAGES_IN_PILE := 26
@@ -39,7 +38,7 @@ const TORN_PULL := 2600.0  # and once it tears, it draws at everything
 const GOLD := Color("#ffe9a0")
 const SKIP_HINT_AFTER := 1.0
 ## The sixteen wizards, in two lists. WIZARDS are the eight of the match, in the looks and colors
-## they will wear in the world (`Net.style_of_seat`), and they are
+## they will wear in the world (`Net.looks.style_of_seat`), and they are
 ## the ones who live to see the portal tear. EXTRAS are eight more, each a look in a set of colors
 ## no one of the match wears, and they fall in the fight.
 ## "to" is where it stands in the ring round the pile, "mode" how it comes (run in from the side, or
@@ -99,6 +98,7 @@ const FIGHT := [
 	{"at": 8.8, "kind": "clash", "a": 0, "b": 4},
 	{"at": 8.9, "kind": "hit", "a": 6, "b": 3},
 ]
+const CRACK_AT := 7.3  # seconds: the book gives way once the fight is under way
 const END := 14.1  # seconds, from the first frame to the world
 
 ## The sounds of the shots: a real attack spell cast each time (see `_cast_sound`).
@@ -152,8 +152,13 @@ func _ready() -> void:
 		_cue(at, _pulse.bind(0.4))
 	for k in _all.size():  # each draws on the others, one after another
 		_cue(4.9 + k * 0.035, _draw_on_the_others.bind(k))
-	_cue(5.7, _the_hall_cracks)  # the book gives way only once the first shots have been fired
+	# the book gives way only once the fight is well under way: the first run of shots has been
+	# fired and the first clash is still to come, so the fight reads as the cause of the crack
+	_cue(CRACK_AT, _the_hall_cracks)
 	for event: Dictionary in FIGHT:
+		# every shot and clash before the crack rocks the book, so the fight is seen to move it first
+		if float(event["at"]) < CRACK_AT:
+			_cue(event["at"], _rock_book)
 		match event["kind"]:
 			"clash":
 				_cue(event["at"], _clash.bind(event["a"], event["b"]))
@@ -233,8 +238,6 @@ func _build_pile(rng: RandomNumberGenerator) -> void:
 		page.visible = false  # it is still in the book
 		add_child(page)
 		_pile.append(page)
-	# the marble stairs the pedestal stands on, as in the waiting room
-	add_child(Podium.new(PILE_X, FLOOR_Y))
 	# the book the person touched in the waiting room, on the stand it stood on
 	_lectern = Lectern.new()
 	_lectern.position = Vector2(PILE_X, PILE_Y)
@@ -271,10 +274,10 @@ func _build_wizards() -> void:
 ## ones that will stand in the world.
 func _seat_styles() -> Array:
 	var mine := maxi(Net.seat_of(Net.my_id()), 0) if Net.online() else 0
-	var out := [Net.style_of_seat(mine)]
+	var out := [Net.looks.style_of_seat(mine)]
 	for seat in Net.SEATS:
 		if seat != mine:
-			out.append(Net.style_of_seat(seat))
+			out.append(Net.looks.style_of_seat(seat))
 	return out
 
 
@@ -405,9 +408,9 @@ func _arrive(wizard: IntroWizard, entry: Dictionary) -> void:
 			wizard.here = true
 
 
-## The height of the ground at an x position: the floor, or the stairs the pedestal stands on.
-func _ground_at(x: float) -> float:
-	return Podium.top_at(x, PILE_X, FLOOR_Y)
+## The height of the ground at an x position: the floor (there are no stairs in the intro).
+func _ground_at(_x: float) -> float:
+	return FLOOR_Y
 
 
 ## Puts a wizard at an x position: on the floor of its row of the crowd, or, for one that stands on
@@ -420,6 +423,18 @@ func _stand_at(x: float, wizard: IntroWizard) -> void:
 func _staff(index: int) -> Vector2:
 	var wizard := _all[index]
 	return wizard.position + Vector2(wizard.face * 38.0, -62.0)
+
+
+## The book rocks on its stand as a fight goes past it, before it gives way: a swing one way,
+## back the other, and settles. It is a sway, not a crack, so it reads as the fight pushing on it.
+func _rock_book() -> void:
+	if _opened or _book == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(_book, "rotation", 0.14, 0.12).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", -0.1, 0.16).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", 0.06, 0.14).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", 0.0, 0.2).set_trans(Tween.TRANS_SINE)
 
 
 ## The portal surges: it flares, the hall shakes, and everyone flinches from it.

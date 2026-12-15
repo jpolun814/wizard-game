@@ -10,7 +10,6 @@ extends CharacterBody2D
 ## Each is made of parts (see PartsLook): the look is the whole choice, written as one String.
 
 signal damaged(amount: int)
-signal debuff_applied(kind: String)
 signal died
 # a fallen person clicked to watch the next wizard (the record of the tick says so)
 signal watch_asked
@@ -268,9 +267,6 @@ var mending: Mending = Mending.new(self)
 var air_jump_ready := false
 # the push of the air along the ground, set every frame by the world that has wind (the snowy peaks)
 var wind := 0.0
-var mute_time: float: # no rituals while above zero
-	get: return status.left(&"mute")
-	set(seconds): status.set_left(&"mute", seconds)
 var daze_time: float: # a Thunderclap: slow, and no spell or chant, while above zero
 	get: return status.left(&"daze")
 	set(seconds): status.set_left(&"daze", seconds)
@@ -283,9 +279,6 @@ var afraid_of: Wizard
 var root_time: float: # no walking or jumping while above zero
 	get: return status.left(&"root")
 	set(seconds): status.set_left(&"root", seconds)
-var blind_time: float: # the caster's gesture trail is hidden while above zero
-	get: return status.left(&"blind")
-	set(seconds): status.set_left(&"blind", seconds)
 var dead := false
 # a likeness the server has stopped telling this machine about (out of view, or hidden by a
 # rule: see Interest): it is not drawn here
@@ -337,6 +330,9 @@ var shown_words := ""
 var shown_stroke := PackedVector2Array()
 # FROZEN, SHIELDED, OBSIDIAN, STUCK, GROUNDED, ROOTED and SLOWED, as the driving machine has them
 var marks := 0
+# the status bubbles the driving machine sends the others: every state it is in, name -> seconds
+# left (-1 for a state with no clock). Hexed is never sent (see WizardNet.shown_states_of)
+var shown_states := {}
 var feather_motes := 0.0
 # the caster has read this tick's record already (a brain's, before it thinks)
 var hand_read := false
@@ -617,12 +613,8 @@ func apply_debuff(kind: String, seconds: float) -> void:
 	if dead or (is_likeness() and not guessing):
 		return
 	match kind:
-		"mute":
-			mute_time = maxf(mute_time, seconds)
 		"root":
 			root_time = maxf(root_time, seconds)
-		"blind":
-			blind_time = maxf(blind_time, seconds)
 		"slow":
 			slow_time = maxf(slow_time, seconds)
 		"daze":
@@ -633,8 +625,6 @@ func apply_debuff(kind: String, seconds: float) -> void:
 			sink_time = maxf(sink_time, seconds)
 		"tangle":
 			tangle_time = maxf(tangle_time, seconds)
-	if not guessing:
-		debuff_applied.emit(kind)
 
 
 ## True while the wizard stands in a ring of Silence, or is dazed by thunder: they can cast nothing.

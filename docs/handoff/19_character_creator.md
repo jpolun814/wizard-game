@@ -40,7 +40,7 @@ Done and in the game. What differs from the plan below:
   `MagicLayer` (the gem and effects, shader `magic_ramp.gdshader`), `WizardPose` (which of the 58 animations: the first rule that holds wins),
   `CastStyles` (spell -> casting animation; `throw` is only Pebble and Barbs, owner 2026-11-17, and Icicles is `cast_sky`; Ignite, Frostbolt and Flaming Sphere use `release`), `Wizard.look_dir` (a visual facing for pulls and shoves, synced), `WizardLook.dress_sprite` (cut-scenes, decoys, menu).
 - **The seven found figures are gone from play** (`WizardLook.LOOKS` and the art stay in the files; `WizardLook.is_look` accepts only parts looks; an old saved look is ignored). Palettes are unused.
-  Looks of brains come from `Net.rival_look` (seeded by `MatchState.seed_base` and the seat). The first seat starts as `PartsLook.DEFAULT_LOOK`.
+  Looks of brains come from `Net.looks.rival_look` (seeded by `MatchState.seed_base` and the seat). The first seat starts as `PartsLook.DEFAULT_LOOK`.
 - **Feet:** the art's boots are one row above the bottom of the frame, so `PartFrames.OFFSET` is -68, not -69.
 - **Cost (2026-11-28):** nothing is composed at run time. Eight different looks load in about 0.8 s (shared parts once) and their atlases take about 50 MB of texture memory; drawing eight wizards of 22 layers took 0.63 ms a frame on the owner's machine (0.45 ms as one picture each).
 - **Shaders on a wizard measure places from the sprite's own middle (`VERTEX`), never by `UV`:** a part's picture is a piece of an atlas.
@@ -374,7 +374,7 @@ victory -> idle; walk -> run. Remote machines need the same fallback, since `sho
 - **The in-frame offsets:** the airborne animations (`fall`, `float`, `rocket`, `fly`, `swim`, `knockback`) lift the body
   a little inside the frame, like the original wizard's `fall` (about 12 px). The physics body doesn't move; that's intended.
 - **Network:** never send the config as anything but the look string; validate it (`PartsLook.decode` returning empty
-  -> fall back to the seat's look, as `Net.look_of` does now).
+  -> fall back to the seat's look, as `Net.looks.look_of` does now).
 - **Old saves:** a saved `"look"` of `"wizard"` etc. must still load (keep the old looks or map them to a parts preset).
 
 ---
@@ -388,7 +388,7 @@ Add checks (headless where possible):
 3. **Composite matches the reference:** compose `art_source/parts_sheets/reference/test_character.json`'s config and compare a few frames to
    `reference/test_character_sheet.png` (body slots; recolor magic "amber" with the manifest ramp to compare everything).
 4. **Look strings round-trip:** `decode(encode(c)) == c` for random configs; garbage strings decode to empty; `is_look`
-   accepts parts strings; `Net.look_of` falls back on an invalid one.
+   accepts parts strings; `Net.looks.look_of` falls back on an invalid one.
 5. **Every animation in the manifest exists in the built SpriteFrames** with the right count, fps and loop.
 6. **Two machines** (the game's network test procedure): a player picks a custom look; the other machine sees the same
    figure, the same animations and the magic colors changing with the spell.
