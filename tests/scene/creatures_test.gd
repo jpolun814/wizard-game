@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (a real waiting room; every creature kind in data/mobs/ is put into it and handed the world's laws and blows).
+## Layer: scene (a real wizard on the test stage; every creature kind in data/mobs/ is put into it and handed the world's laws and blows).
 ## Here: each kind is made the way the game makes one (a Mob, `kind` set before it enters the tree), soaked, set alight, and struck with each
 ## kind of blow the laws name. The rule: nothing throws a script error, and every creature falls when it is harmed enough, except one whose
 ## data says it never falls. Rules, not numbers: the test harms a creature until it falls; it never reads or writes a figure of the game's.
@@ -20,11 +20,13 @@ func _kinds() -> PackedStringArray:
 
 
 func test_every_creature_kind_can_be_hurt_by_every_school_and_dies() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var problems := PackedStringArray()
+	var judged := 0
 	for kind in _kinds():
+		judged += 1
 		print("PROGRESS creature %s" % kind)  # (the runner kills a job whose log is silent for five minutes)
 		var mob: Mob = load("res://scenes/mob.tscn").instantiate()
 		mob.kind = kind
@@ -50,6 +52,9 @@ func test_every_creature_kind_can_be_hurt_by_every_school_and_dies() -> void:
 			problems.append("%s: still alive after %d blows (health %d)" % [kind, MAX_BLOWS, mob.hp])
 		mob.queue_free()
 		await SuiteRoom.frames(self, 2)
+	# A loop over nothing passes: the kinds must be found, and every one of the data files judged.
+	assert_int(judged).override_failure_message("no creature kinds were judged (data/mobs has %d)" % _kinds().size()).is_equal(_kinds().size())
+	assert_int(judged).override_failure_message("the data has no creature kinds to judge").is_greater(0)
 	assert_array(problems) \
 		.override_failure_message("%d creature kinds cannot be killed:\n  %s" % [problems.size(), "\n  ".join(problems)]) \
 		.is_empty()
