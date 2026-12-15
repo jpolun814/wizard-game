@@ -15,7 +15,6 @@ const BOND_FLAG := "familiar_bonded.txt"
 const LATE_DONE := "familiar_late_done.txt"
 # the shelf's open side: the last floor column past its right end. The overhang for icicles covers the left end, so a
 # column cast there hits stone; the room's right wall is at column 36 (not widened online), so 36 is outside it.
-const SIDE_COL := Lab.SHELF.y + 1
 const LIFT_FRAMES := 240  # frames the rise is watched for, after the cast
 const LIFT_ABOVE := 48.0  # how far above the bottle the wizard must be to have cleared the shelf
 const REBUILT := "FAILED the waiting room was rebuilt during the walk: the wizard's node was freed"
@@ -69,9 +68,10 @@ func _ready() -> void:
 	if not is_instance_valid(wizard):
 		_end(REBUILT)
 		return
-	if not await _walk_to(SIDE_COL * float(ArenaGen.TILE), wizard):
+	var side_x := (_platform_end(lab) + 2.5) * float(ArenaGen.TILE)  # the middle of the first clear column past its right end
+	if not await _walk_to(side_x, wizard):
 		_end("FAILED the wizard did not walk to the open side of the %s bottle's shelf: it is at %.0f, the side at %.0f"
-			% [school, wizard.global_position.x, SIDE_COL * float(ArenaGen.TILE)])
+			% [school, wizard.global_position.x, side_x])
 		return
 	if not is_instance_valid(wizard):
 		_end(REBUILT)
@@ -174,6 +174,17 @@ func _write(path: String, text: String) -> void:
 
 
 ## Plays the records as the wizard's own keys, one a tick, and waits for them to be taken.
+## The last column the mirror's platform stands on, read from the room (the overhang and the platform are one
+## stone roof, and the room's layout moves them, so no number is kept here).
+func _platform_end(lab: Node) -> int:
+	var cells: Dictionary = lab.get("_cells")
+	var last := -1000
+	for key: Vector2i in cells.keys():
+		if key.y == Lab.SHELF_ROW and cells[key] == ArenaGen.STONE and key.x < lab.gen.right_wall:
+			last = maxi(last, key.x)  # (the room's right wall is stone on these rows too: not the platform)
+	return last
+
+
 ## The waiting room's bottle that the walk is aiming at, looked up again each time: the node held from the start
 ## can be freed when the room is rebuilt, so it is never kept.
 func _lab_bottle() -> FamiliarBottle:

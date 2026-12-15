@@ -97,19 +97,26 @@ func _build_map() -> Variant:
 
 ## A stretch of the old room, moved to where it is in this one.
 func _at(span: Vector2i) -> Vector2i:
-	return span + Vector2i(SHIFT, SHIFT) if _on_its_own() else span
+	return span + Vector2i(SHIFT, SHIFT) if _wide_room() else span
 
 
-## The room is wider than the others when it holds the court (its own ground is the only one that is
-## wider: see `gen`).
+## The waiting room is wider than the others (its own ground is the only one that is wider: see
+## `gen`). A network game has the same room as one person does, so the same places and the same walk
+## to them (the platform, the book and the overhang in `_build_map`).
 func _widen() -> void:
-	if _on_its_own():
+	if _wide_room():
 		gen.chunk_count = ArenaGen.CHUNK_COUNT + EXTRA_CHUNKS
 		gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * gen.chunk_count
 
 
 ## The waiting room of one person: the sparring court is there (a network game has the old room, and
 ## the match's level comes from the ratings).
+## Every waiting room has the wide layout, on its own or in a network game (issue #57: the bonding
+## check could not reach the mirror's platform in the narrow one).
+func _wide_room() -> bool:
+	return _scene_name() == "lab" and not state.plain_room
+
+
 func _on_its_own() -> bool:
 	return _scene_name() == "lab" and not Net.online() and not state.plain_room
 
