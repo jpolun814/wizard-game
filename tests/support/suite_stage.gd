@@ -77,7 +77,8 @@ func _begin_encounter(_camera: Camera2D) -> void:
 			add_child(pond)
 	for i in rivals:
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var feet := Vector2(player.global_position.x + side * RIVAL_GAP * (i / 2 + 1), player.global_position.y)
+		var x := player.global_position.x + side * RIVAL_GAP * (i / 2 + 1)
+		var feet := ground_below(Vector2(x, 0.0))  # on the ground, as a match's wizards stand (not at the caster's height)
 		ArenaSpawns.add_wizard(self, player.look, feet)
 	for i in bottles.size():
 		var bottle := FamiliarBottle.new()

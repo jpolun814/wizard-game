@@ -176,8 +176,7 @@ func test_bottles_are_made_one_for_each_school_asked_and_none_are_endless() -> v
 func test_each_rival_stands_on_the_floor_beside_the_caster() -> void:
 	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
 	stage.rivals = 3
-	var host := await SuiteRoom.open_node(self, stage)
-	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var host := await SuiteRoom.open_node(self, stage)  # checked where they are placed: the rivals walk once the frames run
 	var arena := host.current as Arena
 	var caster := arena.player
 	var reach := float(3 / 2 + 1) * SuiteStage.RIVAL_GAP + 1.0  # three rivals: two on one side at most
@@ -188,6 +187,9 @@ func test_each_rival_stands_on_the_floor_beside_the_caster() -> void:
 		var below := wizard.global_position + Vector2(0.0, 40.0)
 		if not arena.terrain().solid_at(below):
 			problems.append("a rival at x %.0f has no ground under it" % wizard.global_position.x)
+		var stood := arena.ground_below(wizard.global_position)
+		if wizard.global_position.distance_to(stood) > 1.0:
+			problems.append("a rival at (%.0f, %.0f) stands %.0f px off the ground" % [wizard.global_position.x, wizard.global_position.y, wizard.global_position.distance_to(stood)])
 		if absf(wizard.global_position.x - caster.global_position.x) > reach:
 			problems.append("a rival at x %.0f is more than %.0f px from the caster at x %.0f" % [wizard.global_position.x, reach, caster.global_position.x])
 	assert_array(problems).override_failure_message("rivals misplaced: %s" % str(problems)).is_empty()
