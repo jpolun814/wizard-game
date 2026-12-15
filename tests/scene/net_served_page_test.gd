@@ -1,28 +1,27 @@
 extends GdUnitTestSuite
-## Layer: scene. A person's wizard on the dedicated server learns a page it reads standing under it, from the records the person sent
+## Layer: scene, on the stage (a designed page under the caster). A person's wizard on the dedicated server learns a page it reads standing under it, from the records the person sent
 ## (WizardHand.serve -> read_underfoot -> Arena.read_page), so that what the person is dealt in a match is in the ledger the server casts from.
 
 const PEER := 7
 
 
 func test_a_person_the_server_plays_learns_a_page_it_reads() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, 60)
-	var wizard: Wizard = null
-	for each: Wizard in SpellTargets.wizards(get_tree()):
-		if WizardNet.is_person(each):
-			wizard = each
-	assert_object(wizard).override_failure_message("no person in the world").is_not_null()
-	var pages := get_tree().get_nodes_in_group("pages")
-	var page: PagePickup = null
-	for each in pages:
-		if is_instance_valid(each) and each.gives(wizard.ledger):
-			page = each
-			break
-	assert_object(page).override_failure_message("no page lies there that the book lacks").is_not_null()
-	wizard.global_position = page.global_position + Vector2(0.0, -20.0)
+	var arena := host.current as Arena
+	var wizard: Wizard = arena.player  # the caster is the person (no brain)
+	assert_bool(WizardNet.is_person(wizard)).override_failure_message("the stage's caster is not a person").is_true()
+	wizard.ledger = Ledger.of([])
+	var spell := String(SpellData.spells.keys()[0])
+	var page := PagePickup.new()
+	page.page = spell
+	page.spoils.assign([spell])
+	var spot := arena.ground_below(Vector2(wizard.global_position.x + 60.0, 0.0))
+	page.position = spot
+	arena.add_child(page)
+	assert_bool(page.gives(wizard.ledger)).override_failure_message("the page on the stage is one the book already has").is_true()
+	wizard.global_position = spot + Vector2(0.0, -20.0)
 	await SuiteRoom.frames(self, 30)  # (it falls onto the page)
 	Net.netserver = true
 	wizard.peer = PEER
