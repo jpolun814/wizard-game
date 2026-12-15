@@ -31,9 +31,9 @@ func _other_spell() -> String:
 
 
 func test_a_fan_of_copies_of_a_known_spell_raises_its_level_by_every_copy() -> void:
-	var world := await _stage(0)
-	assert_object(world).override_failure_message("no stage is running").is_not_null()
-	var player := world.player
+	var arena := await _stage(0)
+	assert_object(arena).override_failure_message("no stage is running").is_not_null()
+	var player := arena.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
 	var pickup := PagePickup.new()
@@ -41,8 +41,8 @@ func test_a_fan_of_copies_of_a_known_spell_raises_its_level_by_every_copy() -> v
 	pickup.spoils.assign([spell, spell, spell])
 	pickup.fan = true
 	pickup.position = player.global_position + Vector2(0.0, -10.0)
-	world.add_child(pickup)
-	world.read_page(pickup, player)
+	arena.add_child(pickup)
+	arena.read_page(pickup, player)
 	assert_int(player.ledger.level(spell)) \
 		.override_failure_message("a fan of 3 copies of %s, read by a book holding one, made level %d, not 4" % [spell, player.ledger.level(spell)]) \
 		.is_equal(4)
@@ -52,16 +52,16 @@ func test_a_fan_of_copies_of_a_known_spell_raises_its_level_by_every_copy() -> v
 
 
 func test_a_read_that_arrives_before_the_pickup_is_there_still_counts_every_copy() -> void:
-	var world := await _stage(1)
-	var rival := world.player
+	var arena := await _stage(1)
+	var rival := arena.player
 	for each: Wizard in SpellTargets.wizards(get_tree()):
-		if each != world.player:
+		if each != arena.player:
 			rival = each
 			break
 	var spell := _other_spell()
 	rival.ledger = Ledger.new()
 	# this machine has no pickup of that name yet: the read carries its copies, so the book still counts them
-	world._page_read("NoPickupHere", String(rival.name), [spell, spell, spell])
+	arena._page_read("NoPickupHere", String(rival.name), [spell, spell, spell])
 	assert_int(rival.ledger.copies(spell)) \
 		.override_failure_message("a read of 3 copies with no pickup here left %d copies in the book" % rival.ledger.copies(spell)) \
 		.is_equal(3)
@@ -72,15 +72,15 @@ func test_a_fallen_wizards_pile_holds_every_copy_and_the_next_reader_gets_them_a
 	state.first_biome = "graveyard"
 	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
 	await SuiteRoom.frames(self, 30)
-	var world := _world()
-	var fallen: Wizard = world.player
+	var arena := _world()
+	var fallen: Wizard = arena.player
 	var spell := _spell()
 	fallen.ledger = Ledger.new()
 	for _i in 4:
 		fallen.ledger.learn(spell)
-	world.pages.drop(fallen)
+	arena.pages.drop(fallen)
 	var pile: PagePickup = null
-	for each in world.get_children():
+	for each in arena.get_children():
 		if each is PagePickup and String(each.name) == "Spoils" + String(fallen.name):
 			pile = each
 	assert_object(pile).override_failure_message("the fallen wizard left no pile").is_not_null()
@@ -94,15 +94,15 @@ func test_a_fallen_wizards_pile_holds_every_copy_and_the_next_reader_gets_them_a
 			reader = each
 			break
 	reader.ledger = Ledger.new()
-	world.read_page(pile, reader)
+	arena.read_page(pile, reader)
 	assert_int(reader.ledger.copies(spell)) \
 		.override_failure_message("the reader took %d copies of %s from the pile, not 4" % [reader.ledger.copies(spell), spell]) \
 		.is_equal(4)
 
 
 func test_a_known_spells_new_level_floats_over_the_reader_once() -> void:
-	var world := await _stage(0)
-	var player := world.player
+	var arena := await _stage(0)
+	var player := arena.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
 	var pickup := PagePickup.new()
@@ -110,10 +110,10 @@ func test_a_known_spells_new_level_floats_over_the_reader_once() -> void:
 	pickup.spoils.assign([spell, spell])
 	pickup.fan = true
 	pickup.position = player.global_position + Vector2(0.0, -10.0)
-	world.add_child(pickup)
-	world.read_page(pickup, player)
+	arena.add_child(pickup)
+	arena.read_page(pickup, player)
 	var lines := []
-	for each in world.get_children():
+	for each in arena.get_children():
 		if each is FloatText and (each as FloatText).text.begins_with(spell):
 			lines.append((each as FloatText).text)
 	assert_int(lines.size()) \
@@ -125,25 +125,25 @@ func test_a_known_spells_new_level_floats_over_the_reader_once() -> void:
 
 
 func test_a_mirage_of_a_known_spell_tempts_but_never_raises_a_level() -> void:
-	var world := await _stage(0)
-	var player := world.player
+	var arena := await _stage(0)
+	var player := arena.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
 	var mirage := Mirage.new()
 	mirage.page = spell
 	mirage.position = player.global_position + Vector2(0.0, -10.0)
-	world.add_child(mirage)
-	world.read_page(mirage, player)
+	arena.add_child(mirage)
+	arena.read_page(mirage, player)
 	assert_int(player.ledger.level(spell)) \
 		.override_failure_message("a Mirage of %s raised the level to %d: a fake must never give a level" % [spell, player.ledger.level(spell)]) \
 		.is_equal(1)
 
 
 func test_a_mirage_read_carries_no_pages_to_a_machine_without_it() -> void:
-	var world := await _stage(1)
-	var rival := world.player
+	var arena := await _stage(1)
+	var rival := arena.player
 	for each: Wizard in SpellTargets.wizards(get_tree()):
-		if each != world.player:
+		if each != arena.player:
 			rival = each
 			break
 	var spell := _other_spell()
@@ -151,7 +151,7 @@ func test_a_mirage_read_carries_no_pages_to_a_machine_without_it() -> void:
 	var mirage := Mirage.new()
 	mirage.page = spell
 	# the other machines are sent what a Mirage carries: nothing
-	world._page_read("NoMirageHere", String(rival.name), mirage.pages_here())
+	arena._page_read("NoMirageHere", String(rival.name), mirage.pages_here())
 	mirage.free()  # (never put in the tree, so nothing else frees it)
 	assert_int(rival.ledger.count()) \
 		.override_failure_message("a Mirage read taught a machine without it %d pages: a fake must never give one" % rival.ledger.count()) \
@@ -159,8 +159,8 @@ func test_a_mirage_read_carries_no_pages_to_a_machine_without_it() -> void:
 
 
 func test_a_read_is_counted_once_even_when_it_arrives_twice() -> void:
-	var world := await _stage(0)
-	var player := world.player
+	var arena := await _stage(0)
+	var player := arena.player
 	var spell := _spell()
 	player.ledger = Ledger.new()
 	var pickup := PagePickup.new()
@@ -168,10 +168,10 @@ func test_a_read_is_counted_once_even_when_it_arrives_twice() -> void:
 	pickup.spoils.assign([spell, spell])
 	pickup.fan = true
 	pickup.position = player.global_position + Vector2(0.0, -10.0)
-	world.add_child(pickup)
+	arena.add_child(pickup)
 	var pickup_name := String(pickup.name)
-	world.read_page(pickup, player)
-	world._page_read(pickup_name, String(player.name), [spell, spell])
+	arena.read_page(pickup, player)
+	arena._page_read(pickup_name, String(player.name), [spell, spell])
 	assert_int(player.ledger.copies(spell)) \
 		.override_failure_message("a read of 2 copies that arrived twice made %d copies, not 2" % player.ledger.copies(spell)) \
 		.is_equal(2)
