@@ -41,7 +41,7 @@ func test_the_stage_ground_is_flat_across_its_whole_width() -> void:
 func test_the_stage_holds_nothing_but_the_caster() -> void:
 	var arena := await _open()
 	var problems := PackedStringArray()
-	for group in ["mobs", "fires", "clouds", "shots", "rocks", "pages", "lasting", "ponds"]:
+	for group in ["mobs", "fires", "clouds", "shots", "rocks", "pages", "lasting", "ponds", "bottles"]:
 		var count := arena.get_tree().get_nodes_in_group(group).size()
 		if count != 0:
 			problems.append("%d node(s) in group '%s'" % [count, group])
@@ -154,3 +154,19 @@ func test_a_plain_stage_has_only_the_caster() -> void:
 	var arena := await _open()
 	assert_int(SpellTargets.wizards(arena.get_tree()).size()) \
 		.override_failure_message("a plain stage has %d wizards, not only the caster" % SpellTargets.wizards(arena.get_tree()).size()).is_equal(1)
+
+
+## Bottles are made one for each school asked, on the ground, and not endless: a bond uses one up. A plain stage has none.
+func test_bottles_are_made_one_for_each_school_asked_and_none_are_endless() -> void:
+	var asked: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	asked.bottles = PackedStringArray(["Fire", "Water"])
+	var host := await SuiteRoom.open_node(self, asked)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var arena := host.current as Arena
+	var made := arena.get_tree().get_nodes_in_group("bottles")
+	assert_int(made.size()).override_failure_message("two schools asked, %d bottles in the room" % made.size()).is_equal(2)
+	var schools: Array = []
+	for bottle: FamiliarBottle in made:
+		schools.append(bottle.school)
+		assert_bool(bottle.endless).override_failure_message("a stage bottle (%s) is endless: a bond would not use it up" % bottle.school).is_false()
+	assert_array(schools).override_failure_message("the bottles are %s, not Fire and Water" % str(schools)).contains_exactly(["Fire", "Water"])

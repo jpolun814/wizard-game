@@ -29,6 +29,11 @@ const POOL_WIDTH := 7
 ## either side of the caster, alternating, RIVAL_GAP px apart and nearer the caster than the pools. Zero by default.
 var rivals := 0
 const RIVAL_GAP := 60.0
+## Familiar bottles to lay on the ground, one for each school named (a school's id, as the lab names them), in a row to the caster's right,
+## past the pools. Made the way the lab makes its bottles, but not endless: a bond uses the bottle up, as it does in a match.
+var bottles := PackedStringArray()
+const BOTTLE_FAR := 20  # tiles from the caster to the first bottle: clear of the pools
+const BOTTLE_STEP := 4  # tiles between two bottles
 
 
 func _enter_tree() -> void:
@@ -74,6 +79,16 @@ func _begin_encounter(_camera: Camera2D) -> void:
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var feet := Vector2(side * RIVAL_GAP * (i / 2 + 1), player.global_position.y)
 		ArenaSpawns.add_wizard(self, player.look, feet)
+	for i in bottles.size():
+		var bottle := FamiliarBottle.new()
+		bottle.school = bottles[i]
+		bottle.endless = false
+		bottle.name = "StageBottle%d" % i  # the same on every machine
+		var x := player.global_position.x + float(BOTTLE_FAR + i * BOTTLE_STEP) * float(ArenaGen.TILE)
+		bottle.home = ground_below(Vector2(x, 0.0))
+		bottle.rate = 0.0
+		bottle.position = bottle.home
+		add_child(bottle)
 
 
 ## The columns a pool spans: lava to the caster's left, water to its right, never over the caster's own column.
