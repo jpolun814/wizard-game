@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (a real waiting room with a real wizard). The laws of water and fire on the wizard's own body, not a stand-in:
+## Layer: scene (a real wizard on the test stage). The laws of water and fire on the wizard's own body, not a stand-in:
 ## wet then set alight does not burn; burning then soaked stops burning.
 ## Not covered yet (said in the report): every state in BodyStates.TABLE put on and cleared through the way the game applies it. The game's
 ## public way for most of them is the strikes/helps data of a spell (Wizard.apply_debuff covers only some kinds), so the chapter's "ask if there
@@ -9,7 +9,7 @@ const SETTLE_FRAMES := 90
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard: Wizard = (host.current as Arena).player
 	wizard.infinite_time = 0.0
