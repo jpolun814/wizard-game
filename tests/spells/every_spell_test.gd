@@ -24,6 +24,9 @@ const MAX_EFFECTS := 600       # (spell_effects: the longest watch for a spell t
 const MAX_FRAMES := 2400       # 40 seconds of game time: the longest spell (Decoy, 24 seconds) plus its 5 (spell_cleanup_long_test.gd)
 const GROUPS := ["shots", "clouds", "fires"]
 const NEEDS_A_RIVAL := ["Faint", "Leech"]  # someone near the stroke, in sight, in front
+# Flaming Sphere climbs walls and turns back until it has rolled its full reach (4300 px, about 25 s on flat ground).
+# Its cleanup window is shorter, so it is counted as lasting here (owner, 2026-12-14). Its cleanup is not checked by this test.
+const LASTING_BY_DESIGN := ["Flaming Sphere"]
 const NEEDS_A_CEILING := ["Icicles"]       # rock overhead: the waiting room has a slab for it (Lab.CEILING)
 
 var seen := {}  # spell name -> what _watch saw (filled once, in before(); every test reads it)
@@ -150,7 +153,10 @@ func _watch(spell_name: String) -> Dictionary:
 	var effects_window := WATCH_FRAMES
 	if spell.applies.size() > 0:
 		effects_window = clampi(ceili((_seconds_of(spell) + 3.0) * 60.0), WATCH_FRAMES, MAX_EFFECTS)
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	# A flat room for every spell (the sparring room: no pond, lava or fires to light or wet anything). Icicles hang from
+	# rock, so it keeps the waiting room, the one room with an overhead slab.
+	var scene := "res://scenes/lab.tscn" if NEEDS_A_CEILING.has(spell_name) else "res://scenes/sparring.tscn"
+	var host := await SuiteRoom.open(self, scene)
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -257,7 +263,7 @@ func _watch(spell_name: String) -> Dictionary:
 	for node in made_nodes.values():
 		if not is_instance_valid(node) or node.is_queued_for_deletion() or not node.is_inside_tree() or not _in_a_group(node):
 			continue
-		if node.is_in_group("lasting"):
+		if node.is_in_group("lasting") or LASTING_BY_DESIGN.has(spell_name):
 			lasting = true
 		left.append(node.get_class() + (" " + node.name if node.name != "" else ""))
 	if is_instance_valid(host):
