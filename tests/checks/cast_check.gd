@@ -8,6 +8,7 @@ extends Node
 const WAIT_SECONDS := 80.0
 const MENU_WAITING_ROOM := "res://scenes/lab.tscn"
 const STROKE_POINTS_PER_TICK := 40  # a tick's cursor samples (a packet holds at most NetInput.MAX_CURSOR_POINTS)
+const DONE_FLAG := "cast_still_done.txt"  # written by the joiner when its standing casts are judged
 const STILL_CASTS := 5  # strokes drawn standing still in one run (the owner's log had ten casts in one sitting)
 const HUMAN_POINTS_PER_TICK := 3  # a stroke drawn at a person's pace: a few samples a tick, over many ticks (issue #5)
 
@@ -34,7 +35,12 @@ func _ready() -> void:
 	Net.roster_changed.connect(func() -> void:
 		if Net.seat_of(multiplayer.get_unique_id()) >= 0 and not host.current is Lab:
 			host.go(MENU_WAITING_ROOM))
-	Net.join("127.0.0.1")
+	# a player hosts the room (role=host) or joins it: a hosted room sends a cast peer to peer, not through the dedicated server
+	var host_role := "role=host" in OS.get_cmdline_user_args()
+	if host_role:
+		Net.host()
+	else:
+		Net.join("127.0.0.1")
 	var lab: Node = await _wait_for(func() -> Node: return host.current if host.current is Lab else null)
 	if lab == null:
 		_end("FAILED never reached the waiting room")
@@ -42,6 +48,9 @@ func _ready() -> void:
 	# (the waiting room: every page is known there, so any spell can be drawn; nothing a wizard is dealt in a match is needed)
 	var wizard := lab.get("player") as Wizard
 	var arena := lab as Arena
+	if host_role:
+		await _host_until_done()
+		return
 	var unsettled := await CheckWait.still(get_tree(), wizard)
 	if unsettled != "":
 		_end("FAILED %s" % unsettled)
@@ -201,8 +210,25 @@ func _still_cast(wizard: Wizard) -> void:
 	await get_tree().create_timer(1.5).timeout
 	var casts := wizard.casts_made - before
 	print("cast check: standing still, %d Ignites drawn at a human pace: spawned here %d" % [STILL_CASTS, casts])
+	var flag := FileAccess.open(_shared(DONE_FLAG), FileAccess.WRITE)
+	if flag != null:
+		flag.store_string("done")
 	_verdict(casts == STILL_CASTS, "each stroke standing still is spawned here once (%d of %d)" % [casts, STILL_CASTS])
 	_end("PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
+
+
+## The host of a hosted room waits in it until the joiner has played its stroke (the joiner writes DONE_FLAG).
+func _host_until_done() -> void:
+	var limit := get_tree().create_timer(WAIT_SECONDS * 2.0)
+	while limit.time_left > 0.0 and not FileAccess.file_exists(_shared(DONE_FLAG)):
+		await get_tree().process_frame
+	var joined := FileAccess.file_exists(_shared(DONE_FLAG))
+	print("cast check: host stayed in its room while the joiner cast: %s" % str(joined))
+	_end("PASSED" if joined else "FAILED the joiner never finished")
+
+
+func _shared(name: String) -> String:
+	return OS.get_environment("WIZARD_SHARED").path_join(name)
 
 
 func _attack_of(wizard: Wizard) -> Spell:
