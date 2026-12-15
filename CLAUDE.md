@@ -1,5 +1,7 @@
 # Read this first, every session
 
+> **!!! HAIKU MODELS: YOU DO NOT DECIDE ANYTHING. EVER. !!!** Haiku is for implementation only. Every question about what to do next, how to implement something, what an error message means, what to change, whether a result is fine, whether to commit, or whether to stop **must go to the `advisor` tool first**. Do not plan, do not think ahead, do not weigh options, do not diagnose. Carry out exactly the step the advisor gives you, then ask again. If the advisor is unavailable, STOP and say so. Full rule: the `haiku-asks-advisor` skill.
+
 A Godot 4.7.2 / GDScript last-wizard-standing duel built by one owner over many sessions. Eight identical wizards (you and seven AI, or friends over a network with AI in empty seats) race through four shrinking generated worlds for spellbook pages and fight. You cast by drawing shapes with the mouse buttons (fast spells) or typing pseudo-Latin chants (rituals). Dark gothic pixel art; the owner's words: "sick as hell", "not a fan of the cartoony style".
 
 The previous 678-line version of this file is archived in `docs/archive/28_claude_md_archive_2026-12-04.md` (the full spell tables, healing rules, wording-rule history, biome lists). Look there only if a chapter below does not answer. **Do not read `docs/archive/` unless the owner asks** (finished plans and old copies, kept only so nothing is lost). `docs/original_vision.md` is the first design document: intent only; trust code and this file.
