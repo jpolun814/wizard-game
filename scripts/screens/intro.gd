@@ -433,8 +433,9 @@ func _rock_book() -> void:
 	if _opened or _book == null:
 		return
 	var tween := create_tween()
-	tween.tween_property(_book, "rotation", 0.07, 0.12).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(_book, "rotation", -0.05, 0.16).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", 0.14, 0.12).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", -0.1, 0.16).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_book, "rotation", 0.06, 0.14).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(_book, "rotation", 0.0, 0.2).set_trans(Tween.TRANS_SINE)
 
 
