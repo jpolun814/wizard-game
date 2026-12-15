@@ -235,3 +235,36 @@ After you finish, the owner's helper (a stronger model) will: rewrite the test s
 8. Every red test has a GitHub issue with the exact error and `file:line` (standing order 7).
 9. Real saves untouched: the newest file in `%APPDATA%\Godot\app_userdata\wizard-game\` is older than the start of the run.
 10. The report says what no test can see (sound quality, how the controls feel).
+
+## Design the room, do not fit the test to a seed (the stage, 2026-12-15, #62)
+
+A scene test describes the room it needs, and the room is built for that test. It is not a seeded world the test is then fitted to. Three
+kinds of test, and each names its kind in its header:
+
+- **U, unit:** a rule over data or plain values, with no tree. Example: `unit/spell_reach_test.gd` (which spells pass to a person, how far they carry).
+- **D, designed room:** the test opens `res://tests/support/suite_stage.tscn` through `SuiteRoom.open`, or builds its own room with `SuiteRoom.open_node`,
+  and sets up in plain view what it judges. The stage is the waiting room with nothing in it: flat ground, the caster, nothing else.
+- **W, seeded world:** kept only where generation or the world itself is the thing under test (world generation, determinism, soak).
+  Its file says so in its header.
+
+**The stage.** `SuiteStage` (`tests/support/suite_stage.gd`) pins its own dice (`SEED`, `Dice.reset`), so the runner's `WIZARD_SEED` does not
+reach it. Its ground is built from zero heights with no chunks, so no seed is drawn for it. `tests/scene/suite_stage_test.gd` proves this:
+the ground is flat, the stage holds nothing, the caster stands on the floor, the ground and the spell luck do not change with the run's seed,
+and the opt-ins below are what they claim.
+
+**Opt-ins.** A test asks for a feature before the stage is shown, through `SuiteRoom.open_node` (`stage.ceiling_reach = 6`, `stage.pools = true`).
+Each opt-in has a proof in `suite_stage_test.gd` that fails when the feature is removed. Run the proof once with the feature taken out to see it
+go red, then restore the file. Current opt-ins: `ceiling_reach` (rock overhead, for Icicles) and `pools` (a water pond and a lava pit, each in a
+basin; the basins are checked to be hollow and to hold liquid, after `Pond.ensure_grid()`). A new opt-in follows the same pattern, and a new
+feature goes through the game's own public path (the way `Arena._begin_encounter` and `lab.gd` make a pond).
+
+**Authored scenes.** A test whose subject is an authored scene (`screens_load`, `veil_rows`, `veil_row_c`, or the tutorial's own rows) keeps that
+scene. Its header says so. Do not turn it into a stage test.
+
+**Players and state.** A test that needs a rival, a bottle or a network role sets it up in its own file, in plain view, and puts back what it
+changed before it asserts. The stage's `_on_player_died` does not revive anyone and does not end the run (base Arena behavior). The lab's heal-back
+(`heals_wounds`) and unlimited stamina (`WizardStatus.grant_unlimited`) are lab behaviors: a test that relies on one sets it itself.
+
+**Verdicts, not vacuous passes.** When a test loops over things in the room (creature kinds, bubbles, sounds), it asserts that it judged something
+(more than zero, or the expected count). A check that cannot fail measures nothing. A negative check (no arrow, not wet) has a control on the same
+page that must pass first.

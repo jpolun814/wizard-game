@@ -44,3 +44,7 @@ project for each process; the new one does not: the project is 1.4 GB. Do not ed
 1. `python tools/test.py` (or `--changed` while you work). After adding or changing any png, ogg or wav run `godot --headless --path . --import` first.
 2. Put what is red, and why, in your report. Open bugs and red tests are GitHub issues (`gh issue list`); `docs/handoff/31b_bugs_found.md` is the history of closed ones.
 3. Say plainly what no test can see (sound, how the controls feel, how anything looks: pictures are no longer compared; look at them yourself).
+
+4. Scene tests describe the room they need (a unit test if it needs no tree, a designed room on `tests/support/suite_stage.tscn` otherwise, a
+   seeded world only where the world is the subject). Do not fit a test to a seeded world or to the waiting room. The rules, the opt-ins and their
+   proofs are in `31_new_test_suite.md`, "Design the room".
