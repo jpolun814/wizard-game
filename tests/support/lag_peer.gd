@@ -26,6 +26,7 @@ var _rng := RandomNumberGenerator.new()
 var _polls := 0
 var _waiting_in: Array = []   # [due poll, from, channel, mode, bytes], as received
 var _ready_in: Array = []     # [from, channel, mode, bytes], due and waiting to be read
+var _leaving: Array = []      # peers the inner line has dropped, not yet said gone here
 var _waiting_out: Array = []  # [due poll, to, channel, mode, bytes], as the game sent them
 var _target := 0
 var _channel := 0
@@ -44,7 +45,8 @@ static func maybe_wrap(inner: MultiplayerPeer) -> MultiplayerPeer:
 	# SceneMultiplayer learns of a connection and of a leaving peer from these signals, which the inner
 	# peer emits when it polls; this line lets the wrapper say them too, or no handshake is ever begun.
 	inner.peer_connected.connect(func(id: int) -> void: wrapped.emit_signal("peer_connected", id))
-	inner.peer_disconnected.connect(func(id: int) -> void: wrapped.emit_signal("peer_disconnected", id))
+	# a leaving peer is said gone only after the packets it sent before leaving have been handed on (see _said_gone)
+	inner.peer_disconnected.connect(func(id: int) -> void: wrapped._leaving.append(id))
 	wrapped._delay = roundi(lag_ms / POLL_MS)
 	wrapped._loss = clampf(loss, 0.0, 1.0)
 	wrapped._rng.seed = hash([Dice.salt, "lag"])
@@ -73,10 +75,30 @@ func _poll() -> void:
 		if item[0] <= _polls:
 			_ready_in.append(item.slice(1))
 			_waiting_in.erase(item)
+	_said_gone()
 	for item: Array in _waiting_out.duplicate():
 		if item[0] <= _polls:
 			_send_now(item[1], item[2], item[3], item[4])
 			_waiting_out.erase(item)
+
+
+## Says a dropped peer gone once none of its packets are still held here. Early, SceneMultiplayer would
+## drop the peer from its list and then refuse the packets that were already on their way (an engine error).
+func _said_gone() -> void:
+	for id: int in _leaving.duplicate():
+		if not _holds_packets_from(id):
+			_leaving.erase(id)
+			emit_signal("peer_disconnected", id)
+
+
+func _holds_packets_from(id: int) -> bool:
+	for item: Array in _waiting_in:
+		if item[1] == id:
+			return true
+	for item: Array in _ready_in:
+		if item[0] == id:
+			return true
+	return false
 
 
 func _send_now(to: int, channel: int, mode: TransferMode, bytes: PackedByteArray) -> void:

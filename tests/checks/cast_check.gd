@@ -38,6 +38,10 @@ func _ready() -> void:
 	# a player hosts the room (role=host) or joins it: a hosted room sends a cast peer to peer, not through the dedicated server
 	var host_role := "role=host" in OS.get_cmdline_user_args()
 	if host_role:
+		# the copies of a job share one folder: a flag an earlier check left there would end this room at once (the joiner
+		# writes the flag only after it has joined, which is after this)
+		if FileAccess.file_exists(_shared(DONE_FLAG)):
+			DirAccess.remove_absolute(_shared(DONE_FLAG))
 		Net.host()
 	else:
 		Net.join("127.0.0.1")
