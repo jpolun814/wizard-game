@@ -20,7 +20,7 @@ func _wizard(arena: Arena, at: Vector2) -> Wizard:
 
 ## The wizard to look through, the arena it is in, and a place in its view with no one near.
 func _room() -> Array:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena := host.current as Arena
 	return [arena, arena.player]
@@ -261,7 +261,9 @@ func test_a_scrying_eye_tells_the_person_of_the_watched_wizards_window_and_keeps
 	var arena: Arena = room[0]
 	var person: Wizard = room[1]
 	var limits := arena.view_limits
-	assert_float(limits.size.x).override_failure_message("the room is wide enough to be out of view in").is_greater(3000.0)
+	# The far wizard below stands out of the eye's window only if the room is wider than the window on both sides of the eye (a rule of the
+	# eye and the margin, not a figure of the room's width).
+	assert_float(limits.size.x).override_failure_message("the room is too narrow to hold a wizard out of the eye's window").is_greater(2.0 * (Eyes.HALF.x + Net.interest.margin()))
 	person.global_position = Vector2(limits.position.x + 300.0, person.global_position.y)
 	var far := _wizard(arena, Vector2(limits.end.x - 300.0, person.global_position.y))
 	var by_far := _wizard(arena, far.global_position - Vector2(120.0, 0.0))
