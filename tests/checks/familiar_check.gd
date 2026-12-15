@@ -9,8 +9,8 @@ const WAIT_SECONDS := 80.0
 const MENU_WAITING_ROOM := "res://scenes/lab.tscn"
 const AFTER_TICKS := 120  # ticks after the bond, for a second bond to arrive
 # The late-joiner pair (tools/run_checks.py, familiar_check:late): the bonder writes its bond into the run's shared
-# folder (WIZARD_SHARED, set by tools/steady.py), and the late copy joins only after it has seen that file written
-# after it launched (an older file is from an earlier run). Each copy's own save folder is its own, so it cannot be used.
+# folder (WIZARD_SHARED, set by tools/steady.py), and the late copy joins only after it has seen that file. tools/steady.py
+# empties that folder before its copies start, so a file there is from this run. Each copy's own save folder is its own.
 const BOND_FLAG := "familiar_bonded.txt"
 const LATE_DONE := "familiar_late_done.txt"
 
@@ -23,14 +23,13 @@ const WALK_TICKS := 900  # a cap on the walk: a walk that does not arrive fails,
 func _ready() -> void:
 	await get_tree().process_frame
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var launched := Time.get_unix_time_from_system()
 	var late := "late" in OS.get_cmdline_user_args()
 	var host := get_tree().get_first_node_in_group(&"match_host") as MatchHost
 	Net.roster_changed.connect(func() -> void:
 		if Net.seat_of(multiplayer.get_unique_id()) >= 0 and not host.current is Lab:
 			host.go(MENU_WAITING_ROOM))
 	if late:
-		await _late_copy(host, launched)
+		await _late_copy(host)
 		return
 	Net.join("127.0.0.1")
 	var lab: Node = await _wait_for(func() -> Node: return host.current if host.current is Lab else null)
@@ -98,8 +97,8 @@ func _ready() -> void:
 		return
 	# the bond, for the late copy to join after; this copy stays until that copy has seen it (or its cap runs out)
 	if "with_late" in OS.get_cmdline_user_args():
-		_write(_shared(BOND_FLAG), "%s %f" % [bottle.school, Time.get_unix_time_from_system()])
-		var heard: Variant = await _wait_file(_shared(LATE_DONE), launched)
+		_write(_shared(BOND_FLAG), bottle.school)
+		var heard: Variant = await _wait_file(_shared(LATE_DONE))
 		if heard == null:
 			_end("FAILED the late copy never reported that it saw the bond")
 			return
@@ -108,8 +107,8 @@ func _ready() -> void:
 
 ## The copy that joins after the bond: it waits for the bonder's file, joins, and must find the bonder's
 ## wizard already holding the familiar (the server's replay to a new machine, Arena._bonds_gone).
-func _late_copy(host: MatchHost, launched: float) -> void:
-	var said: Variant = await _wait_file(_shared(BOND_FLAG), launched)
+func _late_copy(host: MatchHost) -> void:
+	var said: Variant = await _wait_file(_shared(BOND_FLAG))
 	if said == null:
 		_end("FAILED the bonder never wrote its bond")
 		return
@@ -124,22 +123,23 @@ func _late_copy(host: MatchHost, launched: float) -> void:
 			if w is Wizard and w != lab.get("player") and (w as Wizard).ledger.familiar == school:
 				return true
 		return null)
-	_write(_shared(LATE_DONE), "saw %s %f" % [school, Time.get_unix_time_from_system()])
+	_write(_shared(LATE_DONE), "saw %s" % school)
 	if seen == null:
 		_end("FAILED the late joiner does not see the bonder's familiar (%s): the replay did not reach it" % school)
 		return
 	_end("PASSED late joiner sees %s" % school)
 
 
-## Waits for a file written after `since` (an older one is from an earlier run). Returns its first word, or null at the cap.
-func _wait_file(path: String, since: float) -> Variant:
+## Waits for the file to be written (the run's shared folder starts empty, so any file there is this run's). Returns its first word,
+## or null at the cap.
+func _wait_file(path: String) -> Variant:
 	var found: Variant = await _wait_for(func() -> Variant:
 		if not FileAccess.file_exists(path):
 			return null
-		var parts := FileAccess.get_file_as_string(path).split(" ")
-		if parts.size() < 2 or float(parts[parts.size() - 1]) < since:
-			return null
-		return parts[0])
+		var text := FileAccess.get_file_as_string(path)
+		if text == "":
+			return null  # (written but not yet filled in)
+		return text.split(" ")[0])
 	return found
 
 

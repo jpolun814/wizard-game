@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 LAYERS = ["unit", "audit", "scene", "spells", "determinism", "soak"]
-REAL_CLOCK = re.compile(r"\bTime\.get_ticks_(msec|usec)\s*\(|\bOS\.delay_(msec|usec|sec)\s*\(")
+REAL_CLOCK = re.compile(r"\bTime\.get_(ticks|unix_time|datetime|date|time)_\w*\s*\(|\bOS\.delay_(msec|usec|sec)\s*\(")
 TIMER = re.compile(r"\bcreate_timer\s*\(")
 
 

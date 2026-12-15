@@ -295,6 +295,15 @@ def run_copies(commands, folder, name, project, seed, trace="", extra=None, last
     job, hub = Job(), Hub(len(commands)) if len(commands) > 1 else None
     started = time.time()
     logs, homes, stuck = [], [], ""
+    # the shared folder starts empty: a check's flag from an earlier run in this folder must not be taken for this run's
+    shared = os.path.join(folder, "shared")
+    os.makedirs(shared, exist_ok=True)
+    for name in os.listdir(shared):  # (not ignore_errors: a file that cannot be removed stops the run here, loudly)
+        path = os.path.join(shared, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
     try:
         for k, command in enumerate(commands):
             part = name if len(commands) == 1 else "%s_%d" % (name, k)
