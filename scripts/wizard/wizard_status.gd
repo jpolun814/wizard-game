@@ -35,13 +35,9 @@ static func is_seen_by(w: Wizard, viewer: Node) -> bool:
 	return not is_faded(w) or (w.is_inside_tree() and Hex.on_for(w.get_tree(), w, viewer) != null)
 
 
-static func is_blind(w: Wizard) -> bool:
-	return w.blind_time > 0.0
-
-
-## True while the wizard can cast nothing by a rite: muted, fainted, or silenced.
+## True while the wizard can cast nothing by a rite: fainted, or silenced.
 static func is_muted(w: Wizard) -> bool:
-	return w.mute_time > 0.0 or w.fainted or w.silenced()
+	return w.fainted or w.silenced()
 
 
 static func is_rooted(w: Wizard) -> bool:
@@ -50,14 +46,6 @@ static func is_rooted(w: Wizard) -> bool:
 
 static func is_slowed(w: Wizard) -> bool:
 	return w.marks & Wizard.SLOWED != 0 if w.is_likeness() else w.slow_time > 0.0
-
-
-## What the status line of the HUD says for this wizard: the words of its conditions.
-static func status_text(w: Wizard) -> String:
-	var parts: Array[String] = []
-	if w.mute_time > 0.0:
-		parts.append("Muted")
-	return "   ".join(parts)
 
 
 ## Whether a kind of harm that lies in the way does nothing to it now.

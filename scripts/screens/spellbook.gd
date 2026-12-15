@@ -225,9 +225,14 @@ func _input(event: InputEvent) -> void:
 		var lying := PagePickup.underfoot(get_tree()) if not visible else null
 		if lying != null:
 			_read(lying)
+			get_viewport().set_input_as_handled()
+		elif not visible and _bottle_underfoot():
+			# a familiar's bottle is bonded by this same Tab, in the wizard's own tick (see
+			# WizardHand.read_underfoot): the book stays shut and the event is left alone
+			pass
 		else:
 			_toggle()
-		get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 	elif visible and event.is_action_pressed("ui_right"):
 		_turn(SHIFT_LEAVES if event.shift_pressed else 1)
 		get_viewport().set_input_as_handled()
@@ -243,6 +248,13 @@ func _input(event: InputEvent) -> void:
 func _read(lying: PagePickup) -> void:
 	if not lying.gives(_ledger()):
 		show_page(lying.page)
+
+
+## True when a bottle the player's wizard can bond is underfoot. Bottles are not in the "pages"
+## group, so PagePickup.underfoot does not see them.
+func _bottle_underfoot() -> bool:
+	var wizard := get_tree().get_first_node_in_group("player") as Wizard
+	return FamiliarBottle.bottle_underfoot(get_tree(), wizard) != null
 
 
 ## Opens the book at a page.

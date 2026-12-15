@@ -26,7 +26,6 @@ const MIN_POINTS := 6  # a trail shorter than this is no stroke to be read
 @export var tolerance := TOLERANCE
 @export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
 var anchor := Vector2.ZERO
-var hide_trail := false  # set while the player is blinded
 var ground_check := Callable()  # set by the arena: true when a point is on solid ground
 # screen areas (HUD modules) where a press doesn't start a cast
 var blocked_rects: Array[Rect2] = []
@@ -123,7 +122,7 @@ func _process(_delta: float) -> void:
 ## While a stroke is being drawn, sparks follow the cursor in the school's color.
 func _update_emitter() -> void:
 	var drawing := _active_mask != 0
-	_emitter.emitting = drawing and not hide_trail
+	_emitter.emitting = drawing
 	if drawing and not _stroke.is_empty():
 		_emitter.global_position = _stroke[_stroke.size() - 1]
 		_stroke_color = _school_color(_active_mask)
@@ -369,9 +368,6 @@ func _stroke_alpha() -> float:
 
 
 func _draw() -> void:
-	# Blindness hides the trail, but the gesture still counts. You have to draw from memory.
-	if hide_trail:
-		return
 	if _stroke.size() >= 2:
 		# A glow in the school's color, with a bright core, so the stroke reads as magic.
 		var c := _stroke_color

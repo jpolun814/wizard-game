@@ -215,7 +215,7 @@ func _dress() -> void:
 		add_child(range_rect)
 		_ranges.append(range_rect)
 	_wizard = PartsSprite.new()
-	var look := Net.look_of(Net.my_id())  # the wizard the person has made stands by the title
+	var look := Net.looks.look_of(Net.my_id())  # the wizard the person has made stands by the title
 	_wizard.wear(look)
 	_wizard.scale = Vector2(PIXEL + 1, PIXEL + 1)
 	_wizard.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # whole pixels, sharp, not smoothed up
