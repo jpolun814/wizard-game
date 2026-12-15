@@ -11,7 +11,7 @@ class Ender:
 
 
 func test_what_a_despawned_cast_made_ends_on_this_machine() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 5)
 	var arena := host.current as Arena
 	var ender := Ender.new()
