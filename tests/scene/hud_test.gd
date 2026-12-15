@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (the waiting room's HUD, with a real wizard). Two rules: the stamina bar shows the stamina the wizard has (a bar that lies is a
+## Layer: scene (the HUD on the test stage, with a real wizard). Two rules: the stamina bar shows the stamina the wizard has (a bar that lies is a
 ## bar that misleads), and every status bubble has a tooltip that is a short fragment with no full stop (CLAUDE.md, status tooltips).
 ## Rules, not numbers: the test compares the bar with the wizard, never with a figure of the game's.
 
@@ -8,7 +8,7 @@ const SHOWN_FRAMES := 3  # the bar catches up in the frame after the stamina cha
 
 
 func _room() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	return host.current as Arena
 
@@ -18,7 +18,7 @@ func test_the_stamina_bar_follows_the_wizards_stamina() -> void:
 	var wizard := arena.player
 	wizard.infinite_time = 0.0
 	var huds := arena.find_children("*", "Hud", true, false)
-	assert_int(huds.size()).override_failure_message("the waiting room has no HUD (no Hud node under the arena)").is_greater(0)
+	assert_int(huds.size()).override_failure_message("the stage has no HUD (no Hud node under the arena)").is_greater(0)
 	if huds.is_empty():
 		return
 	var bar: HudBar = (huds[0] as Hud).stamina_bar
