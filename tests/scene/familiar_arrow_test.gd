@@ -22,6 +22,13 @@ func test_other_school_spell_shows_no_arrow_at_one_copy() -> void:
 	var book := await _book()
 	var wizard: Wizard = _player()
 	wizard.ledger.learn("Frostbolt")  # Water
+	# The control first: with a Water familiar the same page does show the arrow, so an empty book cannot pass the Fire check below.
+	wizard.ledger.set_familiar("Water")
+	book.refresh()
+	book.show_page("Frostbolt")
+	await SuiteRoom.frames(self, 5)
+	assert_int(_marks_of(book, "Frostbolt").size()) \
+		.override_failure_message("control: a Water spell with a Water familiar should show the arrow (the book shows no mark at all)").is_equal(1)
 	wizard.ledger.set_familiar("Fire")
 	book.refresh()
 	book.show_page("Frostbolt")
@@ -31,7 +38,7 @@ func test_other_school_spell_shows_no_arrow_at_one_copy() -> void:
 
 
 func _book() -> Node:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena: Arena = host.current
 	arena.player.ledger = Ledger.of([])
