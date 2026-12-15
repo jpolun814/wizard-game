@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: spells. Every spell is cast ONCE, in a waiting room of its own (a real caster in a real scene, opened as the game opens one: SuiteRoom,
+## Layer: spells. Every spell is cast ONCE, on a stage of its own (a real caster in a real scene, opened as the game opens one: SuiteRoom,
 ## under a MatchHost), and watched for the longest window any of its checks needs. Then six tests each read what was seen and judge ONE rule over
 ## every spell:
 ##  1. Every spell's own picture casts that spell: its picture, drawn with its school's buttons, is read as THAT spell (`Casting.cast_made` names it).
