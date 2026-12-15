@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## next world takes them when it is carried (WorldPages: world.ledgers = state.ledgers). This opens that next world
 ## the way a carried match does and checks the bonded wizard still has its familiar and its body. Header limit: the
 ## collapse's own screen fade is not run here; the hand-over it makes is.
+## Stays on a real world: the subject is the next world taking the carried ledgers (the world's side of a collapse).
 
 
 func test_a_bonded_familiar_goes_on_into_the_next_world() -> void:

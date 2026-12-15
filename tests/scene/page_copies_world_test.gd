@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## its first world (first_biome; the seed comes from WIZARD_SEED, so --seed 2 and --seed 3 give other worlds). Every number
 ## is read from the opened world: its biome, the copies its allotment made, and the copies it laid. The jungle has room,
 ## so it must lay every copy it was given. Proves the count. Where the copies lie is the unit test's and the page dump's.
+## Stays on a real world: the count of copies it laid is the world's own (copies_made, copies_laid).
 
 
 func test_the_jungle_lays_every_copy_its_allotment_made() -> void:

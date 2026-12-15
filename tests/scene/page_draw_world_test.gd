@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## Layer: scene. What a sealed page draws in a real world (docs/handoff/33b_familiars_build.md step 2). The draw is keyed
 ## by the match, the stage and the pickup, so the same seed draws the same pages. Header limit: this proves the rules of
 ## the draw (no page twice, nothing the biome cannot use, the start pile's shape), not the odds over many runs.
+## Stays on a real world: the draw is the world's own (WorldPages.draw) and reads the world's biome plan.
 
 
 func test_the_same_seed_draws_the_same_pages() -> void:

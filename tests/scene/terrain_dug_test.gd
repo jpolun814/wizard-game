@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Layer: scene. A pit the server dug (Terrain.dug) is dug in the ground of a match world on a person's machine too: the ground there
 ## is tiles (a rock world), not the waiting room's line of heights, and a person's own spell digs nothing (Terrain.dig).
+## Stays on a real world: the subject is the match world's own ground (tiles), which the stage does not have.
 
 
 func _solid_count(ground: Terrain, around: Vector2) -> int:
