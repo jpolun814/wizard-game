@@ -5,10 +5,21 @@ extends GdUnitTestSuite
 ## still counts every copy (the other machine's view); a known spell's new level floats over the reader.
 ## Two machines are simulated in one process: the same read message is applied to two ledgers.
 ## Proves the counts. It does not prove how the float text looks or how the pile feels to pick up.
+## Six of the seven run on the stage (a designed room, SuiteStage: a rival for the two that read onto one). The fallen wizard's pile
+## stays on a real world: its drop is WorldPages' own rule, and the stage has no pages.
 
 
 func _world() -> World:
 	return get_tree().get_first_node_in_group(&"world") as World
+
+
+## The stage, with `rivals` AI wizards in it, opened and settled.
+func _stage(rivals: int) -> Arena:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = rivals
+	var host := await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, 30)
+	return host.current as Arena
 
 
 func _spell() -> String:
@@ -20,12 +31,8 @@ func _other_spell() -> String:
 
 
 func test_a_fan_of_copies_of_a_known_spell_raises_its_level_by_every_copy() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
-	assert_object(world).override_failure_message("no world is running").is_not_null()
+	var world := await _stage(0)
+	assert_object(world).override_failure_message("no stage is running").is_not_null()
 	var player := world.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
@@ -45,11 +52,7 @@ func test_a_fan_of_copies_of_a_known_spell_raises_its_level_by_every_copy() -> v
 
 
 func test_a_read_that_arrives_before_the_pickup_is_there_still_counts_every_copy() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
+	var world := await _stage(1)
 	var rival := world.player
 	for each: Wizard in SpellTargets.wizards(get_tree()):
 		if each != world.player:
@@ -98,11 +101,7 @@ func test_a_fallen_wizards_pile_holds_every_copy_and_the_next_reader_gets_them_a
 
 
 func test_a_known_spells_new_level_floats_over_the_reader_once() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
+	var world := await _stage(0)
 	var player := world.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
@@ -126,11 +125,7 @@ func test_a_known_spells_new_level_floats_over_the_reader_once() -> void:
 
 
 func test_a_mirage_of_a_known_spell_tempts_but_never_raises_a_level() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
+	var world := await _stage(0)
 	var player := world.player
 	var spell := _spell()
 	player.ledger = Ledger.of([spell])
@@ -145,11 +140,7 @@ func test_a_mirage_of_a_known_spell_tempts_but_never_raises_a_level() -> void:
 
 
 func test_a_mirage_read_carries_no_pages_to_a_machine_without_it() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
+	var world := await _stage(1)
 	var rival := world.player
 	for each: Wizard in SpellTargets.wizards(get_tree()):
 		if each != world.player:
@@ -168,11 +159,7 @@ func test_a_mirage_read_carries_no_pages_to_a_machine_without_it() -> void:
 
 
 func test_a_read_is_counted_once_even_when_it_arrives_twice() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, 30)
-	var world := _world()
+	var world := await _stage(0)
 	var player := world.player
 	var spell := _spell()
 	player.ledger = Ledger.new()
