@@ -63,8 +63,8 @@ static func share(w: Wizard) -> void:
 		config.add_property(NodePath(".:" + property))
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "visible", "modulate",
-		"look", "palette", "shown_words", "look_dir"]:
+	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "shown_states",
+		"visible", "modulate", "look", "palette", "shown_words", "look_dir"]:
 		config.add_property(NodePath(".:" + property))
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
@@ -102,12 +102,28 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.WET if w.wet_time > 0.0 else 0)
 		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
 		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
+	w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
 	elif Net.netserver:
 		# a person's stroke, read here by the server, is shown to everyone who sees them draw it
 		var hand := WizardHand.hand_of(w)
 		w.shown_stroke = thinned(hand.stroke()) if hand != null else PackedVector2Array()
+
+
+## What the other machines are sent of this wizard's status bubbles: every state it is in, with its
+## seconds left rounded to a tenth (so a clock is sent when it moves a tenth, not every frame). A
+## curse is left out: it is drawn only for its caster and the hexed one (see StatusBubbles), and a
+## synchronizer cannot pick who gets a key.
+static func shown_states_of(w: Wizard) -> Dictionary:
+	var out := {}
+	var now := w.bubbles.states()
+	for name: String in now:
+		if name == "hexed":
+			continue
+		var seconds := float(now[name])
+		out[name] = snappedf(seconds, 0.1) if seconds > 0.0 and seconds < 1.0e8 else -1.0
+	return out
 
 
 ## A stroke with its points at least STROKE_STEP apart, which is all a likeness needs to draw it: a

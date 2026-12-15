@@ -337,6 +337,9 @@ var shown_words := ""
 var shown_stroke := PackedVector2Array()
 # FROZEN, SHIELDED, OBSIDIAN, STUCK, GROUNDED, ROOTED and SLOWED, as the driving machine has them
 var marks := 0
+# the status bubbles the driving machine sends the others: every state it is in, name -> seconds
+# left (-1 for a state with no clock). Hexed is never sent (see WizardNet.shown_states_of)
+var shown_states := {}
 var feather_motes := 0.0
 # the caster has read this tick's record already (a brain's, before it thinks)
 var hand_read := false

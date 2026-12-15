@@ -7,8 +7,8 @@ extends RefCounted
 ## clock has a ring round its bubble that empties like a clock winding
 ## down. Holding the breath is one of them, and when its ring is empty it turns into choking.
 ## Reached as `wizard.bubbles`.
-## A copy of a wizard on another machine can only show what the marks carry: frozen, slowed, veiled,
-## wet, burning and oiled.
+## A copy of a wizard on another machine shows what the driving machine sends (`shown_states`):
+## every state but a curse, which only its caster and the hexed one see.
 
 const ICONS := preload("res://art/fx/status_icons.png")
 const ORDER := ["frozen", "slowed", "tangled", "mired", "dazed", "hexed", "silenced",
@@ -125,20 +125,7 @@ func _states(drawn: bool) -> Dictionary:
 	if wizard.is_likeness():
 		if WizardNet.is_mine(wizard):
 			return wizard.told_states.duplicate()  # (the server decides all of them: see Net)
-		var marks := wizard.marks
-		if marks & Wizard.FROZEN:
-			states["frozen"] = -1.0
-		if marks & Wizard.SLOWED:
-			states["slowed"] = -1.0
-		if marks & Wizard.VEILED:
-			states["veiled"] = -1.0
-		if marks & Wizard.WET:
-			states["wet"] = -1.0
-		if marks & Wizard.BURNING:
-			states["burning"] = -1.0
-		if marks & Wizard.OILED:
-			states["oiled"] = -1.0
-		return states
+		return wizard.shown_states.duplicate()
 	var tree := wizard.get_tree()
 	if wizard.is_frozen():
 		states["frozen"] = WizardBody.frozen_left(wizard)
