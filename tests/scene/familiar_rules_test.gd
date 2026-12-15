@@ -5,12 +5,9 @@ extends GdUnitTestSuite
 
 
 func test_a_faded_wizards_familiar_fades_and_its_light_goes_out() -> void:
-	var state := MatchState.new()
-	state.first_biome = "jungle"
-	state.next_seed = 1
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as World
+	var world := host.current as Arena
 	var wizard: Wizard = world.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
@@ -33,12 +30,9 @@ func test_a_faded_wizards_familiar_fades_and_its_light_goes_out() -> void:
 ## A familiar that goes (freed from outside, as the arena's teardown does) must not stay on its wizard as a
 ## reference: the next keep makes a new one. Before the fix, keep cast the freed body and stopped there.
 func test_a_familiar_that_is_freed_is_replaced_by_the_next_keep() -> void:
-	var state := MatchState.new()
-	state.first_biome = "jungle"
-	state.next_seed = 1
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as World
+	var world := host.current as Arena
 	var wizard: Wizard = world.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
@@ -58,12 +52,9 @@ func test_a_familiar_that_is_freed_is_replaced_by_the_next_keep() -> void:
 
 ## A dead wizard's familiar goes on its own (it leaves when its leader is dead), and the wizard must not keep it.
 func test_a_dead_wizards_familiar_leaves_no_reference_on_the_wizard() -> void:
-	var state := MatchState.new()
-	state.first_biome = "jungle"
-	state.next_seed = 1
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var host := await SuiteRoom.open_node(self, _stage())
 	await SuiteRoom.frames(self, 30)
-	var world := host.current as World
+	var world := host.current as Arena
 	var wizard: Wizard = world.player
 	wizard.ledger = Ledger.new()
 	wizard.ledger.set_familiar("Fire")
@@ -121,6 +112,11 @@ func test_a_walker_stops_at_a_drop_and_does_not_walk_off_it() -> void:
 
 
 ## A wizard stand-in: a plain node at the place a wizard is, facing right (a familiar of a plain node is a decoy's).
+## The stage: a flat room with the caster in it, nothing else (a familiar's rules do not need a world).
+func _stage() -> SuiteStage:
+	return load("res://tests/support/suite_stage.tscn").instantiate()
+
+
 func _wizard_node() -> Node2D:
 	var wizard := Node2D.new()
 	wizard.position = Vector2(0.0, -20.0)
