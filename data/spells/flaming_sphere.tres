@@ -15,11 +15,12 @@ applies = Array[String](["burning"])
 sounds = {"fire": "flaming_sphere__fire"}
 span = 5
 made_of = Array[String](["fire", "shot"])
-parts = Array[Dictionary]([{"where": "shot", "needs": "ground", "reach": 1200.0, "does": [{"do": "touch"}]}])
+lasts = 26.0
+parts = Array[Dictionary]([{"where": "shot", "needs": "ground", "reach": 4300.0, "does": [{"do": "touch"}]}])
 strikes = {
 "by": "roll",
 "speed": 170.0,
-"reach": 900.0,
+"reach": 4300.0,
 "half": 14.0,
 "harm": 10.0,
 "throw": 600.0,
