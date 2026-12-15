@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## Layer: scene (the match's own rules: its worlds shrink, a page on the floor is picked up, and the last wizard standing wins).
-## Here: the four worlds of a match get narrower and the last one has no time limit (`MatchState.STAGES`); a page on the floor is taken by a
-## wizard that reads it standing under it (`ledger.count()` rises); and in a real world, when every wizard but the person's is beaten, the
-## match is won (`MatchEnd.won`). Rules, not numbers: the test reads the stages and checks they shrink, never a width of the game's.
+## Here: a page on the floor is taken by a wizard that reads it standing under it (`ledger.count()` rises); and in a real world, when every
+## wizard but the person's is beaten, the match is won (`MatchEnd.won`). The worlds' shrinking is in tests/unit/match_stages_test.gd.
+## Both stay on a real world: the pages on the floor are the world's own, and the win is the world's match end.
 ## One world serves the file, opened once in before() (docs/handoff/32_faster_tests.md, step 5). Its wizards' brains are off: no brain thinks
 ## here (this file tests the match's rules, not the AI; the soak tests the AI). The page test runs before the win test, which is written last,
 ## since tests run in the order they are written and the win test beats every rival, the page test's included.
@@ -27,18 +27,6 @@ func before() -> void:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard != person:
 			wizard.brain = null  # (no brain thinks: this file tests the match's rules, the soak tests the AI)
-
-
-func test_the_match_worlds_shrink_and_the_last_has_no_time_limit() -> void:
-	var problems := PackedStringArray()
-	var stages := MatchState.STAGES
-	for index in range(1, stages.size()):
-		if stages[index]["width"] >= stages[index - 1]["width"]:
-			problems.append("world %d is %s wide, not narrower than world %d (%s)" % [index + 1, stages[index]["width"], index, stages[index - 1]["width"]])
-	var last: Dictionary = stages[stages.size() - 1]
-	if last["seconds"] != 0.0:
-		problems.append("the last world has a time limit of %s, not none (0.0)" % str(last["seconds"]))
-	assert_array(problems).override_failure_message("the match's worlds are wrong:\n  %s" % "\n  ".join(problems)).is_empty()
 
 
 func test_every_page_on_the_floor_is_picked_up_by_a_wizard_that_reads_it_standing_under_it() -> void:
