@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 
 func test_level_mark_shows_at_level_two_and_not_at_level_one() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena: Arena = host.current
 	var book := arena.spellbook
@@ -42,7 +42,7 @@ func _marks_of(book: Node, spell_name: String) -> Array:
 ## The page's foot lines change with the level: the cost line the page shows at level 4 is the one the spell
 ## gives at level 4, and not the one it showed at level 1.
 func test_the_foot_lines_change_with_the_level() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena: Arena = host.current
 	var book := arena.spellbook
@@ -75,7 +75,7 @@ func _labels_saying(book: Node, text: String) -> Array:
 ## page (its eight states left no room for the mouse). Nothing here checks the layout beyond these two
 ## rectangles.
 func test_every_spell_page_keeps_its_mark_and_mouse_on_the_page_at_high_levels() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena: Arena = host.current
 	var book := arena.spellbook
