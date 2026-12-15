@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## the other way (value(S holding C) == -value(C holding S)), for every pair of schools and for "no familiar".
 ## The read gate (BrainTravel._worth_reading) relies on this: a swap back must never be worth reading when the
 ## swap out was. A break here is the way issue #27 (the swap loop) comes back. Deterministic: a fixed ledger
-## in a real jungle world, no seed beyond 1.
+## on the stage with one AI rival (SuiteStage.rivals): an identity over the bond's numbers, not a property of the jungle.
 
 const EPS := 0.0001
 const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
@@ -11,19 +11,20 @@ const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
 
 func test_the_bond_value_is_antisymmetric_for_every_pair_of_schools() -> void:
 	Net.dedicated = true  # the seats play themselves, as in the soak
-	var state := MatchState.new()
-	state.first_biome = "jungle"
-	state.next_seed = 1
-	state.level = BrainLevel.LEVELS
-	state.random_start = false
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = 1
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, 2)
-	var world := host.current as World
-	var rival := world.get_node_or_null("Rival1") as Wizard
-	assert_object(rival).override_failure_message("the jungle has no Rival1 to test").is_not_null()
+	var arena := host.current as Arena
+	var rival: Wizard = null
+	for wizard: Wizard in SpellTargets.wizards(arena.get_tree()):
+		if wizard != arena.player:
+			rival = wizard
+	assert_object(rival).override_failure_message("the stage has no AI rival to test").is_not_null()
 	if rival == null:
 		Net.dedicated = false
 		return
+	rival.brain.set_level(BrainLevel.LEVELS)  # (the top level, as the world's own run was set)
 	# two attacks of each school the wizard knows, so every school has a level to gain
 	var known: Array = []
 	for school: String in SCHOOLS:
