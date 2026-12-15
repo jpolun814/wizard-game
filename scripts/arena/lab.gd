@@ -502,8 +502,13 @@ func _on_book_touched(body: Node2D) -> void:
 		hud.set_title("Waiting room\nWait for the others to touch the book")
 
 
+## The waiting room takes the fixed seed, so every machine in a network game has the same luck
+## (see ROOM_SEED). The sparring room (a lab too) keeps a fresh seed, as before: its rival must not
+## repeat one fixed luck.
 func _seed_of_place() -> int:
-	return ROOM_SEED
+	if _scene_name() == "lab":
+		return ROOM_SEED
+	return Dice.fresh()
 
 
 ## Into the world, everyone at once. The world takes a few seconds to build, and the window cannot
