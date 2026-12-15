@@ -234,6 +234,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if Net.online():
 		Net.set_open(true)  # friends may join while the host is in the waiting room
 		Net.roster_changed.connect(_meet_people)
+		Net.styles_changed.connect(_wear_looks)
 		_meet_people()
 
 
@@ -584,6 +585,15 @@ func _title() -> String:
 		if not addresses.is_empty():
 			lines += "\nGive your friends this address: " + ", ".join(addresses)
 	return lines
+
+
+## Each person's likeness wears the wizard they chose. A likeness made before that choice arrived
+## took a random look when it was made (see Net.look_of), so it is dressed again here.
+func _wear_looks() -> void:
+	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if wizard.human and wizard != player and wizard.is_likeness() and wizard.peer > 0:
+			wizard.look = Net.look_of(wizard.peer)
+			wizard.palette = Net.palette_of(wizard.peer)
 
 
 ## Everyone in the game stands in the room, and anyone who has left is gone from it.

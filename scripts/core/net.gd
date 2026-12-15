@@ -21,6 +21,7 @@ extends Node
 
 signal roster_changed
 signal scenes_changed
+signal styles_changed  # a person's chosen wizard arrived: a likeness already standing may need it
 signal disconnected(reason: String)  # the game we joined is gone, or could not be reached
 
 const PORT := 24565
@@ -402,6 +403,8 @@ func say_style() -> void:
 func _said_style(look: String, palette: int) -> void:
 	if WizardLook.is_look(look) and palette >= 0 and palette < WizardLook.PALETTES.size():
 		_styles[multiplayer.get_remote_sender_id()] = [look, palette]
+		# (a likeness made before this arrived wore a random look: see Lab._wear_looks)
+		styles_changed.emit()
 
 
 ## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
