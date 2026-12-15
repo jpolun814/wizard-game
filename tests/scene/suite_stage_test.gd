@@ -41,7 +41,7 @@ func test_the_stage_ground_is_flat_across_its_whole_width() -> void:
 func test_the_stage_holds_nothing_but_the_caster() -> void:
 	var arena := await _open()
 	var problems := PackedStringArray()
-	for group in ["mobs", "fires", "clouds", "shots", "rocks", "pages", "lasting"]:
+	for group in ["mobs", "fires", "clouds", "shots", "rocks", "pages", "lasting", "ponds"]:
 		var count := arena.get_tree().get_nodes_in_group(group).size()
 		if count != 0:
 			problems.append("%d node(s) in group '%s'" % [count, group])
@@ -96,3 +96,40 @@ func test_a_stage_opened_with_a_ceiling_has_rock_overhead_and_one_without_has_no
 			if plain.map_cells().get(Vector2i(col, row), -1) == ArenaGen.STONE:
 				plain_rock += 1
 	assert_int(plain_rock).override_failure_message("a stage with no ceiling has %d rock cells overhead" % plain_rock).is_equal(0)
+
+
+## A pool with `pools` set is a hollow basin in the ground that holds its liquid. Two things are checked, and both can fail: the middle of
+## each basin is open (no rock there), and the pool holds liquid at that point once its grid is made. Without the basin the rock is solid
+## there, so the first check fails.
+func test_pools_are_hollow_basins_that_hold_their_liquid() -> void:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.pools = true
+	var host := await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var arena := host.current as Arena
+	var problems := PackedStringArray()
+	for lava in [false, true]:
+		var name := "lava" if lava else "water"
+		var pond := _pond_of(arena, lava)
+		if pond == null:
+			problems.append("no %s pond in the group 'ponds'" % name)
+			continue
+		pond.ensure_grid()  # (wet_at answers from the pool's rectangle until its grid is made, so the grid is made first)
+		await SuiteRoom.frames(self, SETTLE_FRAMES)
+		var middle := Vector2(pond.global_position.x + pond.width / 2.0,
+			pond.global_position.y + SuiteStage.POOL_ROWS * ArenaGen.TILE / 2.0)
+		if arena.terrain().solid_at(middle):
+			problems.append("the %s basin is rock at its middle %s: no hollow was dug" % [name, str(middle)])
+		if not pond.wet_at(middle):
+			problems.append("the %s pond holds no liquid at %s" % [name, str(middle)])
+	assert_array(problems) \
+		.override_failure_message("the pools are not basins that hold their liquid:\n  %s" % "\n  ".join(problems)) \
+		.is_empty()
+
+
+func _pond_of(arena: Arena, lava: bool) -> Pond:
+	for node in arena.get_tree().get_nodes_in_group("ponds"):
+		var pond := node as Pond
+		if pond != null and pond.lava == lava:
+			return pond
+	return null
