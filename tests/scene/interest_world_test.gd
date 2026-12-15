@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## is) and the screen follows the wizard the server gives the view of, not the stale copies of the ones out of sight.
 ## The machine is made a person's machine by handing its own `_receive_snapshot` the packets the server would send; the world is the offline one, so the
 ## wizards are given the synchronizer node the server's wizards have (Interest tells wizards of a network game by it).
+## Stays on a real world for now (2026-12-15): it mixes networked tests that could move to the stage with world-only ones (gates, underground light, darkvision), and the move is planned per test on #62.
 
 const SETTLE_FRAMES := 60
 

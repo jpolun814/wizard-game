@@ -277,3 +277,5 @@ changed before it asserts. On the stage nobody is revived when the caster dies: 
 **Verdicts, not vacuous passes.** When a test loops over things in the room (creature kinds, bubbles, sounds), it asserts that it judged something
 (more than zero, or the expected count). A check that cannot fail measures nothing. A negative check (no arrow, not wet) has a control on the same
 page that must pass first.
+
+A test that watches what a brain sees counts only the looks it makes after it takes its reference positions: a look already in a record when the watch begins (the rivals on the stage see each other while the room settles) has no `before` to be judged against. See `tests/scene/minds_test.gd`.
