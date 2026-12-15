@@ -1,18 +1,18 @@
 extends GdUnitTestSuite
 ## Layer: scene. The F1 panel's spell levels row (docs/handoff/32b_levels_build.md step 9). Set Blizzard to 30 from the panel
-## and cast it in the lab: it freezes at the floor of a quarter second (5 s less a quarter second for each level from 2 on, and
+## and cast it on the test stage: it freezes at the floor of a quarter second (5 s less a quarter second for each level from 2 on, and
 ## never under 0.25 s). The panel's "Set mine" needs a spell the person knows; a spell they do not know shows "Not known" and
 ## gives no level. "Set AI" sets the level on every AI wizard that knows the spell.
 
 
-func _lab() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+func _stage() -> Arena:
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 60)
 	return host.current
 
 
 func test_blizzard_at_level_thirty_from_the_panel_freezes_at_once() -> void:
-	var arena := await _lab()
+	var arena := await _stage()
 	var wizard: Wizard = arena.player
 	wizard.ledger = Ledger.of(["Blizzard"])
 	arena.debug_panel.set_level("Blizzard", 30, true)
@@ -32,7 +32,7 @@ func test_blizzard_at_level_thirty_from_the_panel_freezes_at_once() -> void:
 
 
 func test_a_spell_the_person_does_not_know_gets_no_level_from_the_panel() -> void:
-	var arena := await _lab()
+	var arena := await _stage()
 	var wizard: Wizard = arena.player
 	wizard.ledger = Ledger.of(["Spark"])
 	arena.debug_panel.set_level("Blizzard", 30, true)
