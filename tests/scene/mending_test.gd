@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: unit (rules, with one wizard made in the waiting room). CLAUDE.md rule 11: healing is always maximum stamina (`Wizard.heal`, through
+## Layer: scene (rules, with one wizard on the test stage). CLAUDE.md rule 11: healing is always maximum stamina (`Wizard.heal`, through
 ## `Mending` in scripts/wizard/mending.gd). Here: a heal raises the maximum, never above the cap, and never lowers it. Rules, not numbers: the
 ## test reads the cap (`Wizard.MAX_STAMINA`) and never writes a heal figure of the game's own.
 
@@ -7,7 +7,7 @@ const SETTLE_FRAMES := 30
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard: Wizard = (host.current as Arena).player
 	wizard.infinite_time = 0.0
