@@ -24,7 +24,6 @@ var host: MatchHost  # the scene's host, for leaving the game (see MatchHost)
 var _feedback_time := 0.0
 
 @onready var stamina_bar: HudBar = $StaminaBar
-@onready var _status: Label = $Status
 @onready var _feedback: Label = $Feedback
 @onready var _title_label: Label = $Title
 @onready var _banner: Label = $Banner
@@ -86,7 +85,6 @@ func _process(delta: float) -> void:
 		stamina_bar.fill = stamina_bar.fill.lerp(_color_of_last_spell(), minf(1.0, delta * 8.0))
 		stamina_bar.sheen = move_toward(stamina_bar.sheen, 1.0 if unlimited else 0.0, delta * 3.0)
 		stamina_bar.set_value(player.stamina, player.max_stamina, player.MAX_STAMINA)
-		_status.text = WizardStatus.status_text(player)
 	_feedback_time -= delta
 	_feedback.modulate.a = clampf(_feedback_time / 0.6, 0.0, 1.0)
 

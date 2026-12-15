@@ -167,7 +167,6 @@ func _ready() -> void:
 	MatchRecorder.attach(self)
 	# how the game ran, frame by frame, beside that match log (see PerfRecorder)
 	PerfRecorder.attach(self)
-	player.debuff_applied.connect(_on_debuff_applied)
 	player.died.connect(_on_player_died)
 
 	spellbook = Spellbook.new()
@@ -507,7 +506,6 @@ func _process(_delta: float) -> void:
 	player.movement_enabled = not busy
 	caster.anchor = player.center()
 	caster.blocked_rects = _visible_hud_rects()
-	caster.hide_trail = WizardStatus.is_blind(player)
 	if Net.online():
 		# the others see the stroke being drawn, as you see theirs
 		player.shown_stroke = WizardNet.thinned(caster.stroke())
@@ -636,13 +634,6 @@ func rift_spot(from: Vector2, who: Wizard) -> Vector2:
 
 func _on_player_damaged(_amount: int) -> void:
 	player.chant_box.cancel()
-
-
-func _on_debuff_applied(kind: String) -> void:
-	match kind:
-		"mute":
-			player.chant_box.cancel()
-			hud.show_message("Wait for your voice to return.", Color.ORANGE)
 
 
 ## True when a point is on or just above solid ground, within one tile. Platforms count.
