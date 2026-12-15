@@ -258,6 +258,15 @@ go red, then restore the file. Current opt-ins: `ceiling_reach` (rock overhead, 
 basin; the basins are checked to be hollow and to hold liquid, after `Pond.ensure_grid()`). A new opt-in follows the same pattern, and a new
 feature goes through the game's own public path (the way `Arena._begin_encounter` and `lab.gd` make a pond).
 
+Two more opt-ins, both made through public calls:
+- `rivals` (a number): AI wizards with brains, made by `ArenaSpawns.add_wizard`, which takes the brain from the arena's `new_brain` as a match
+  does. They are placed on the ground, alternating either side of the caster, `RIVAL_GAP` px apart. Their brains read the gates about them from
+  the stage, which answers with none. The proof checks each rival stands on the ground, inside the room and within the gap, at the moment it is placed.
+  A rival walks once frames run, so a test that looks at placement checks right after the room opens. A brain that thinks in sight of another
+  from the start is a setup choice the test must make on purpose: the stage's rivals start in sight of each other.
+- `bottles` (a list of schools): familiar bottles on the ground to the caster's right, past the pools, one per school named, made the way
+  the lab makes its bottles but not endless (a bond uses the bottle up). The proof checks one per school asked and none endless.
+
 **Authored scenes.** A test whose subject is an authored scene (`screens_load`, `veil_rows`, `veil_row_c`, or the tutorial's own rows) keeps that
 scene. Its header says so. Do not turn it into a stage test.
 
