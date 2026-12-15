@@ -133,3 +133,24 @@ func _pond_of(arena: Arena, lava: bool) -> Pond:
 		if pond != null and pond.lava == lava:
 			return pond
 	return null
+
+
+## Rivals are AI wizards with brains, as many as asked. Without the rivals' creation the count is one, so this fails if the opt-in does nothing.
+func test_rivals_are_ai_wizards_with_brains_as_many_as_asked_and_none_otherwise() -> void:
+	var asked: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	asked.rivals = 2
+	var host := await SuiteRoom.open_node(self, asked)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var arena := host.current as Arena
+	var wizards := SpellTargets.wizards(arena.get_tree())
+	assert_int(wizards.size()).override_failure_message("two rivals asked, %d wizards in the room (want 3: the caster and two)" % wizards.size()).is_equal(3)
+	for wizard: Wizard in wizards:
+		if wizard != arena.player:
+			assert_bool(wizard.brain != null).override_failure_message("a rival has no brain: it would stand still as the caster does").is_true()
+			assert_bool(wizard.human).override_failure_message("a rival is marked as a person").is_false()
+
+
+func test_a_plain_stage_has_only_the_caster() -> void:
+	var arena := await _open()
+	assert_int(SpellTargets.wizards(arena.get_tree()).size()) \
+		.override_failure_message("a plain stage has %d wizards, not only the caster" % SpellTargets.wizards(arena.get_tree()).size()).is_equal(1)

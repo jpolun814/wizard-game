@@ -25,6 +25,10 @@ var pools := false
 const POOL_ROWS := 3.0
 const POOL_NEAR := 6
 const POOL_WIDTH := 7
+## AI rivals to put in the room, each with its own brain as a match gives one (ArenaSpawns.add_wizard, the public way). They stand on
+## either side of the caster, alternating, RIVAL_GAP px apart and nearer the caster than the pools. Zero by default.
+var rivals := 0
+const RIVAL_GAP := 60.0
 
 
 func _enter_tree() -> void:
@@ -56,17 +60,20 @@ func _build_map() -> Variant:
 
 ## The pools are made once the room is built, at the point a match makes its own ponds (Arena._begin_encounter), each over its basin.
 func _begin_encounter(_camera: Camera2D) -> void:
-	if not pools:
-		return
-	for lava in [false, true]:
-		var span := _pool_span(lava)
-		var pond := Pond.new()
-		pond.lava = lava
-		pond.width = (span.y - span.x + 1) * float(ArenaGen.TILE)
-		pond.depth = POOL_ROWS * ArenaGen.TILE + 16.0
-		pond.position = Vector2(span.x * float(ArenaGen.TILE), ArenaGen.GROUND_Y)
-		pond.ground = _ground
-		add_child(pond)
+	if pools:
+		for lava in [false, true]:
+			var span := _pool_span(lava)
+			var pond := Pond.new()
+			pond.lava = lava
+			pond.width = (span.y - span.x + 1) * float(ArenaGen.TILE)
+			pond.depth = POOL_ROWS * ArenaGen.TILE + 16.0
+			pond.position = Vector2(span.x * float(ArenaGen.TILE), ArenaGen.GROUND_Y)
+			pond.ground = _ground
+			add_child(pond)
+	for i in rivals:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var feet := Vector2(side * RIVAL_GAP * (i / 2 + 1), player.global_position.y)
+		ArenaSpawns.add_wizard(self, player.look, feet)
 
 
 ## The columns a pool spans: lava to the caster's left, water to its right, never over the caster's own column.
@@ -75,6 +82,22 @@ func _pool_span(lava: bool) -> Vector2i:
 	if lava:
 		return Vector2i(caster_column - POOL_NEAR - POOL_WIDTH + 1, caster_column - POOL_NEAR)
 	return Vector2i(caster_column + POOL_NEAR, caster_column + POOL_NEAR + POOL_WIDTH - 1)
+
+
+## The brains of the rivals read the gates about them from this node (the group `gate_source`, which the stage joins). The stage has no
+## gates, so it answers with none: the same methods the lab answers with, each over an empty room.
+func closed_gates() -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	return none
+
+
+func crossings() -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	return none
+
+
+func gate_target(entry: Dictionary) -> Vector2:
+	return Vector2(entry["outside"] * ArenaGen.TILE)  # (never asked on the stage: there are no gates to ask about)
 
 
 ## The place's seed is pinned (see the header), so `state.dice` and everything drawn from it are the same on every run.
