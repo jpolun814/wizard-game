@@ -26,7 +26,6 @@ func test_every_creature_kind_can_be_hurt_by_every_school_and_dies() -> void:
 	var problems := PackedStringArray()
 	var judged := 0
 	for kind in _kinds():
-		judged += 1
 		print("PROGRESS creature %s" % kind)  # (the runner kills a job whose log is silent for five minutes)
 		var mob: Mob = load("res://scenes/mob.tscn").instantiate()
 		mob.kind = kind
@@ -50,6 +49,7 @@ func test_every_creature_kind_can_be_hurt_by_every_school_and_dies() -> void:
 			problems.append("%s: its data says it never falls, but it died" % kind)
 		elif not never_falls and not mob.is_dead():
 			problems.append("%s: still alive after %d blows (health %d)" % [kind, MAX_BLOWS, mob.hp])
+		judged += 1  # counted only once the kind's verdict is in: a kind skipped by an early exit is not judged
 		mob.queue_free()
 		await SuiteRoom.frames(self, 2)
 	# A loop over nothing passes: the kinds must be found, and every one of the data files judged.
