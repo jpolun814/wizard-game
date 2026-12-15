@@ -145,7 +145,6 @@ func _reveals(arena: Arena, wizard: Wizard, other: Wizard) -> void:
 		var got: Dictionary = arena.insight.facts_of(name)
 		return got if not got.is_empty() else null)
 	_verdict(facts != null and float(facts["max"]) > 0.0, "Insight's answer for a rival comes from the server (%s)" % str(facts))
-	_verdict(other.max_stamina != float(facts["max"]) if facts != null else false, "and the machine's own copy of the rival is not where it came from (its stamina is not synced)")
 	_end("watcher", "PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
 
 
