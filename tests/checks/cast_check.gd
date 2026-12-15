@@ -8,6 +8,8 @@ extends Node
 const WAIT_SECONDS := 80.0
 const MENU_WAITING_ROOM := "res://scenes/lab.tscn"
 const STROKE_POINTS_PER_TICK := 40  # a tick's cursor samples (a packet holds at most NetInput.MAX_CURSOR_POINTS)
+const STILL_CASTS := 5  # strokes drawn standing still in one run (the owner's log had ten casts in one sitting)
+const HUMAN_POINTS_PER_TICK := 3  # a stroke drawn at a person's pace: a few samples a tick, over many ticks (issue #5)
 
 var _failures := 0
 var _watched: Mob = null  # a creature whose health is read after its own frame (see _physics_process)
@@ -50,6 +52,9 @@ func _ready() -> void:
 	# structure, and a free-running client shows the recorder's part)
 	_verdict(wizard.caster == null and WizardHand.hand_of(wizard) == arena.caster,
 		"the person's strokes are read, and drawn, by the arena's caster")
+	if OS.get_environment("WIZARD_STILL") != "":
+		await _still_cast(wizard)
+		return
 	if OS.get_environment("WIZARD_TURRET") != "":
 		await _turret_hurt()
 		return
@@ -183,6 +188,21 @@ func _ready() -> void:
 
 
 ## The attack this wizard was dealt, or null.
+## One Ignite drawn standing still, at a person's own pace: the stroke spread over many ticks, as a hand draws it. It must be
+## spawned on this screen once (issue #5: a standing-still Ignite made two Fireballs on a networked waiting room).
+func _still_cast(wizard: Wizard) -> void:
+	var spell: Spell = SpellData.spells["Ignite"]
+	var before := wizard.casts_made
+	for cast in STILL_CASTS:
+		await get_tree().create_timer(1.0).timeout
+		await _play(wizard, _stroke_of(wizard, spell, false, 150.0, HUMAN_POINTS_PER_TICK))
+	await get_tree().create_timer(1.5).timeout
+	var casts := wizard.casts_made - before
+	print("cast check: standing still, %d Ignites drawn at a human pace: spawned here %d" % [STILL_CASTS, casts])
+	_verdict(casts == STILL_CASTS, "each stroke standing still is spawned here once (%d of %d)" % [casts, STILL_CASTS])
+	_end("PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
+
+
 func _attack_of(wizard: Wizard) -> Spell:
 	for name: String in Pages.RANGED:
 		if wizard.ledger.knows_spell(name):
@@ -191,14 +211,15 @@ func _attack_of(wizard: Wizard) -> Spell:
 
 
 ## The records of a stroke of this spell, in front of the wizard: the buttons held and the cursor's way, then the buttons let go.
-func _stroke_of(wizard: Wizard, spell: Spell, low := false, ahead := 150.0) -> Array[InputRecord]:
+func _stroke_of(wizard: Wizard, spell: Spell, low := false, ahead := 150.0,
+		per_tick := STROKE_POINTS_PER_TICK) -> Array[InputRecord]:
 	var spot := wizard.center() + Vector2(ahead * wizard.facing, 30.0 if low else -20.0)
 	var points := BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), spot, float(spell.drawn.get("size", 1.0)))
 	var out: Array[InputRecord] = []
-	for start in range(0, points.size(), STROKE_POINTS_PER_TICK):
+	for start in range(0, points.size(), per_tick):
 		var rec := InputRecord.new()
 		rec.buttons = spell.buttons
-		rec.cursor = points.slice(start, start + STROKE_POINTS_PER_TICK)
+		rec.cursor = points.slice(start, start + per_tick)
 		out.append(rec)
 	out.append(InputRecord.new())  # the buttons let go: the stroke is read
 	return out
