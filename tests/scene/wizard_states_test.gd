@@ -70,3 +70,36 @@ func test_every_state_with_a_public_way_shows_on_the_bubbles() -> void:
 		wizard.get_parent().queue_free()
 		await SuiteRoom.frames(self, 2)
 	assert_array(problems).override_failure_message("%d states do not show:\n  %s" % [problems.size(), "\n  ".join(problems)]).is_empty()
+
+
+## What the other machines are sent (Wizard.shown_states): every state with a public way to put it on,
+## with its clock where it has one. A machine that is not the driver shows exactly this (see StatusBubbles).
+func test_the_driving_machine_sends_every_state_with_its_clock() -> void:
+	var problems := PackedStringArray()
+	for state in PUBLIC_WAYS:
+		var wizard := await _wizard()
+		match PUBLIC_WAYS[state]:
+			"slow": wizard.apply_debuff("slow", 5.0)
+			"daze": wizard.apply_debuff("daze", 5.0)
+			"tangle": wizard.apply_debuff("tangle", 5.0)
+			"mute": wizard.apply_debuff("mute", 5.0)
+			"haste": WizardStatus.grant_haste(wizard, 5.0)
+			"freeze": wizard.freeze(5.0)
+			"faint": wizard.faint()
+			"soak": Substances.soak(wizard)
+			"ignite": Substances.ignite(wizard)
+			"oil": Substances.oil(wizard)
+		await SuiteRoom.frames(self, 3)
+		if not wizard.shown_states.has(state):
+			problems.append("%s: not sent to the other machines (sent: %s)" % [state, str(wizard.shown_states.keys())])
+		wizard.get_parent().queue_free()
+		await SuiteRoom.frames(self, 2)
+	assert_array(problems).override_failure_message("%d states are not sent:\n  %s" % [problems.size(), "\n  ".join(problems)]).is_empty()
+
+
+func test_a_timed_state_is_sent_with_its_seconds_left() -> void:
+	var wizard := await _wizard()
+	wizard.apply_debuff("slow", 5.0)
+	await SuiteRoom.frames(self, 3)
+	var left: float = wizard.shown_states.get("slowed", -2.0)
+	assert_float(left).override_failure_message("slowed was sent as %s, not about 5 seconds" % left).is_between(4.0, 5.0)
