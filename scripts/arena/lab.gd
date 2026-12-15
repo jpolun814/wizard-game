@@ -38,12 +38,18 @@ const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
 const LEVEL_COLS := Vector2i(-35, -28)
 ## The waiting room and the spell lab have all seven familiars' bottles in a row, to try. They are
 ## endless: bonding uses none up (33_familiars.md).
-## The columns are free of the lab's pit (-11 to -2), pond (3 to 13), overhang (14 to 20), the
-## dummies
-## (16, 18, 20, 25, 31, 33) and the podium (29 when the person starts on the far side). Seven do not
-## fit
-## at three columns apart; this row is packed. Checked by a screenshot, not by a test.
-const BOTTLE_COLS := [21, 22, 23, 24, 26, 27, 28]
+## The bottles stand on a stone shelf raised above the ground (owner, 2026-12-14: rule 10 is changed
+## for these two rooms only), two columns apart, so they do not crowd each other. The shelf is in
+## the air over the dummies and the podium, which stand on the ground below it.
+## The shelf's top sits this many rows above the floor under it, in every column, so it follows the
+## floor's dip at columns 22 to 30. Three rows is within one jump (a jump from the floor rises about
+## 4.3 tiles at the default gravity 980: Wizard.JUMP_VELOCITY).
+const SHELF_RISE := 3
+## Over the pond the shelf's top is this row: above the water, whose top is the ground line (row 6),
+## and within one jump of it (6 - 2 rows = 128 px, under the 138 px jump).
+const SHELF_OVER_WATER := 2
+const SHELF := Vector2i(20, 34)  # the first and last column of the shelf
+const BOTTLE_COLS := [21, 23, 25, 27, 29, 31, 33]
 
 ## What the brains of this room are told about it, as a world tells them (see RoomScan): the map of
 ## the ways, and the gates and crossings in it. Kept up to date:
@@ -89,7 +95,21 @@ func _build_map() -> Variant:
 	for col in range(_at(CEILING).x, _at(CEILING).y + 1):
 		for row in [-3, -2]:
 			cells[Vector2i(col, row)] = ArenaGen.STONE  # a slab overhead, for icicles to hang from
+	for col in range(SHELF.x, SHELF.y + 1):
+		var top := shelf_top(cells, col)
+		for row in [top, top + 1]:
+			cells[Vector2i(col, row)] = ArenaGen.STONE  # the bottles' shelf, two rows thick
 	return cells
+
+
+## The row a column's shelf starts on: SHELF_RISE rows above the floor under that column. Used by
+## both the build and the bottles, so each bottle stands on its own column's shelf.
+func shelf_top(cells: Dictionary, col: int) -> int:
+	# over the pond the shelf stays above the water: the water's top is the flat ground line, and a
+	# shelf in the water would stop a wizard in it from getting wet (see terrain_test)
+	if col >= _at(POND).x and col <= _at(POND).y:
+		return SHELF_OVER_WATER
+	return ArenaGen.surface_row(cells, col) - SHELF_RISE
 
 
 ## A stretch of the old room, moved to where it is in this one.
@@ -442,7 +462,8 @@ func _place_bottles() -> void:
 		bottle.school = Pages.SCHOOLS[k]
 		bottle.endless = true
 		bottle.name = "Bottle%d" % k  # the same on every machine
-		bottle.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
+		# (on the shelf: its top edge is the shelf's, so the bottle stands on it)
+		bottle.home = Vector2(ArenaGen.column_x(col), shelf_top(_cells, col) * float(ArenaGen.TILE))
 		bottle.rate = 0.0
 		bottle.position = bottle.home
 		add_child(bottle)

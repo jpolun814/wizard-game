@@ -89,7 +89,7 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 7. **Consistency within a role** (all melee enemies are skeletons; schools are shown by outline and tint, not by creature).
 8. **Everything left to chance comes from the world's seed.** Nothing in `scripts/` calls `randf()`, `randi()`, `pick_random()` or `shuffle()`; use `Dice` (its top says which). `tests/static/dice_only.py` fails on any other roll.
 9. **Don't change what they didn't ask about.** Fix the named things, check nothing broke, report briefly. When the owner reverses one rule, make the smallest change that does it.
-10. **No floating or one-way platforms;** map pieces stand on ground or hang from rock. When unsure, ask the owner one clear question rather than guessing big.
+10. **No floating or one-way platforms;** map pieces stand on ground or hang from rock. When unsure, ask the owner one clear question rather than guessing big. Exception (owner, 2026-12-14): the waiting room and spell lab (`scripts/arena/lab.gd`) have a raised stone shelf that holds the familiar bottles; no other floating platform is allowed.
 11. **Healing is always maximum stamina** (`Wizard.heal`, via `Mending` in `scripts/wizard/mending.gd`). Every wizard starts with a different heal (`Pages.HEALS`). Laws are in `Mending`.
 12. **Once cast, a spell has no team:** it hurts whoever it touches, the caster included. Exceptions: a shot cannot hit its own caster while still inside their body, and a Raise Dead skeleton never attacks its master (`SpellTargets`).
 
