@@ -12,7 +12,8 @@ extends GdUnitTestSuite
 ## `real` must equal `mirror` (the body's own tick and the shared function agree on these scenarios). `group2` and `group4` must equal `mirror` at every
 ## group's end.
 ##
-## Covered: a walk on flat ground, a jump with its landing, and a walk left over a slope (the test counts the ticks in the air, on a
+## Covered: a walk on flat ground, a jump with its landing, a walk right into a pond (the wading is asked each tick in a replay, as
+## WizardStep asks the touchers; issue #3), and a walk left over a slope (the test counts the ticks in the air, on a
 ## slope and against a wall, and fails if a scenario did not reach the thing it is for).
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
@@ -23,12 +24,14 @@ extends GdUnitTestSuite
 
 const SETTLE := 60            # frames the world runs before the tape starts, so the wizard stands on the ground
 const WALK_RIGHT_TICKS := 40
+const POND_WALK_TICKS := 60  # a walk right into the basin: it reaches the water about tick 38 (the walk runs about 5 px a tick) and stays in it
 const JUMP_TICKS := 96      # long enough for the jump to come down and walk on (divisible by 2 and 4)
 const WALK_LEFT_TICKS := 88   # divisible by 2 and 4, so both groupings end on a whole group
 const SLOPE := 0.5  # rows the ground falls per tile for the walk left: a walk of 88 ticks goes well down it
 
 var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
 var _slope := 0.0  # the stage's slope for the next run (0 is flat); a test sets it before it plays
+var _pools := false  # the stage's basins (a water pond and a lava pool) for the next run; a test sets it before it plays
 
 
 # -- the tapes ---------------------------------------------------------------
@@ -84,6 +87,7 @@ static func differences(a: Dictionary, b: Dictionary) -> Dictionary:
 func _open_stage(own_process: bool) -> Array:
 	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
 	stage.slope = _slope
+	stage.pools = _pools
 	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, SETTLE)
 	var w: Wizard = stage.player
@@ -122,11 +126,21 @@ func _play(tape: Array[InputRecord], group: int) -> Array:
 	var index := 0
 	while index < tape.size():
 		await w.get_tree().physics_frame
+		# (a snapshot is taken at the start of the next frame, after this frame's other nodes: the same point the game records a tick at,
+		# "this frame's world" after the wizard's step (WizardPredict.step), so a pond's wading that lands in the frame is in it)
+		if index > 0:
+			snaps.append(snapshot(w))
 		for j in group:
 			# (a copy: the step clears a record's edges as the body reads them, and the same tape is played again by the other runs)
+			# more than one tick in a frame is a replay: the ticks run as WizardPredict.reconcile runs them (replaying on, so the touchers are asked each tick)
+			w.replaying = group > 1
+			w.replay_back = group - 1 - j
 			WizardStep.tick(w, tape[index + j].duplicate(), _delta)
+		w.replaying = false
+		w.replay_back = 0
 		index += group
-		snaps.append(snapshot(w))
+	await w.get_tree().physics_frame
+	snaps.append(snapshot(w))
 	host.queue_free()
 	await SuiteRoom.frames(self, 2)
 	return snaps
@@ -155,8 +169,11 @@ static func coverage(snaps: Array) -> Dictionary:
 	var wall := 0
 	var slope := 0
 	var landed := 0
+	var wet := 0
 	var was_air := false
 	for snap: Dictionary in snaps:
+		if float(snap["slow_time"]) > 0.0:
+			wet += 1
 		if not snap["on_floor"]:
 			air += 1
 			was_air = true
@@ -167,7 +184,7 @@ static func coverage(snaps: Array) -> Dictionary:
 			wall += 1
 		if snap["on_floor"] and (snap["floor_normal"] as Vector2).x != 0.0:
 			slope += 1
-	return {"air": air, "wall": wall, "slope": slope, "landed": landed}
+	return {"air": air, "wall": wall, "slope": slope, "landed": landed, "wet": wet}
 
 
 ## Compares two runs tick by tick (or group by group) and returns the problems in plain words, one per tick that differs.
@@ -213,6 +230,15 @@ func test_a_jump_and_its_landing_is_the_same_in_one_frame_as_in_many() -> void:
 	# (the scenario must reach the air and come down: otherwise it proves nothing about jumping)
 	assert_int(seen["air"]).override_failure_message("the jump scenario never left the ground").is_greater(0)
 	assert_int(seen["landed"]).override_failure_message("the jump scenario never landed").is_greater(0)
+
+
+## A walk right into a pond (the stage's basins: the water is on the right, the lava on the left). The pond soaks and slows a body
+## from its own process, so the copy and the real run must see the wading on the same tick (issue #3).
+func test_a_walk_into_a_pond_is_the_same_in_one_frame_as_in_many() -> void:
+	_pools = true
+	var seen := await _check(SuiteTape.walk(1.0, POND_WALK_TICKS), "walk into a pond")
+	_pools = false
+	assert_int(seen["wet"]).override_failure_message("the walk never reached the water").is_greater(0)
 
 
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
