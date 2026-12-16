@@ -14,7 +14,6 @@ const PAGES := [
 		["Art", [
 			"ansimuz: GothicVania Cemetery, Swamp and Church (CC0)",
 			"ansimuz: Underwater Fantasy (CC-BY 3.0), darkened",
-			"Foxel Games: Pixel Art Book (CC0)",
 			"Kenney: Particle Pack (CC0)",
 			"AbyssOwl: Gothic Pixel UI",
 		]],
