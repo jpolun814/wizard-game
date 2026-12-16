@@ -110,12 +110,10 @@ def build_atlas(spec, downloads, dst):
     atlas.save(dst, optimize=True)
 
 
-def build_ice(downloads, props, tiles):
-    """The church's cut stone, recolored, for ice blocks; and one plain block of it to fill shapes with."""
+def build_ice(tiles):
+    """The church's cut stone, recolored, for ice blocks. The ice fill itself is drawn by make_ice_fill.py, not from the pack."""
     ramp = ((18, 58, 96), (228, 248, 255))
     recolor(Image.open(os.path.join(tiles, "stone.png")).convert("RGBA"), ramp).save(os.path.join(tiles, "ice.png"), optimize=True)
-    church = Image.open(os.path.join(downloads, CHURCH + "tileset.png")).convert("RGBA")
-    recolor(church.crop((64, 112, 96, 144)), ramp).save(os.path.join(props, "ice_fill.png"), optimize=True)
 
 
 def main():
@@ -124,9 +122,7 @@ def main():
     os.makedirs(tiles, exist_ok=True)
     for name, spec in TILESETS.items():
         build_atlas(spec, downloads, os.path.join(tiles, name + ".png"))
-    props = os.path.join(ROOT, "art", "props")
-    os.makedirs(props, exist_ok=True)
-    build_ice(downloads, props, tiles)
+    build_ice(tiles)
     for place, layers in BACKDROPS.items():
         out = os.path.join(ROOT, "art", "backgrounds", place)
         os.makedirs(out, exist_ok=True)

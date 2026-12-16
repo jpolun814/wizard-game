@@ -133,7 +133,7 @@ The packs come from different artists, so three things tie them together:
 - **Earth.** `tools/prepare_earth.py` makes every ground: stones with seams, but the jungle's is soil (`dirt()`), and the peaks' high rock is a pack of snow with drifts along the ridges (`earth_snow.png`, `lip_snow.png`). Loose rock (`RockArt`) samples the ground's own texels at the same scale, so a wall looks like what it grew from.
 - **Grade.** `Grade.for_biome` gives each biome a cast on the shared grade: shadows pulled toward its colour, lights tinted a little.
 - **Fire.** `Flames.lay` scatters flames over a burning plant, a patch of burning ground or a lava lake: uneven sizes, heights and leans, a glow, and embers. Never lay flames in a row or a grid.
-- **Ice and snow.** `RockArt.ice_block` (Ice Prison, round wizards and mobs: the old `ice_fill` overlay is no longer drawn), `RockArt.ice_sheet` (the peaks' ice), `SnowDrift` (laid by `SnowCloud`; cosmetic and not solid). `art/props/ice_fill.png` is now unused; keep it until the owner says it can go.
+- **Ice and snow.** `RockArt.ice_block` (Ice Prison, round wizards and mobs: the old `ice_fill` overlay is no longer drawn), `RockArt.ice_sheet` (the peaks' ice), `SnowDrift` (laid by `SnowCloud`; cosmetic and not solid). `art/props/ice_fill.png` is used by the icicle (`scripts/spells/icicle.gd`), the ice plug (`scripts/terrain/ice_plug.gd`) and the pond's ice (`scripts/terrain/pond.gd`); `tools/make_ice_fill.py` draws it.
 - **Jungle.** Every tree has ledges and a vine (no small ones); the painted backdrop is hazed so the trees to climb stand out; fish face the way they swim; mud and thorns follow the drawn ground (`Terrain.surface_near`).
 
 ## Fonts (decided with the owner, 2026-11-04)
