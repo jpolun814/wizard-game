@@ -16,8 +16,9 @@ extends GdUnitTestSuite
 ## slope and against a wall, and fails if a scenario did not reach the thing it is for).
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
-## The slope is the stage's (SuiteStage.slope: one uniform 26.57 degree ramp, built by the game's ArenaGen and terrain). Its case is RED until
-## the grouping gap on it is fixed (issue #73: two ticks per frame differ from one by 0.000321 px at tick 53). ONLY the clock test
+## The slope is the stage's (SuiteStage.slope: a hilltop the caster stands on, then a ramp down to the left that stops at the world's dip limit,
+## built by the game's ArenaGen and terrain; issue #74 was a ramp that drew below the terrain). Its case is RED until the grouping gap on it is
+## fixed (issue #73: two ticks per frame differ from one by 0.000122 px at tick 52 on the rebuilt room). ONLY the clock test
 ## (test_a_body_set_back_takes_the_servers_world_clock) stays on a real world: the world's clock is its subject, and the stage has no clock.
 
 const SETTLE := 60            # frames the world runs before the tape starts, so the wizard stands on the ground

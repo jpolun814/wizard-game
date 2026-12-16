@@ -34,11 +34,13 @@ const RIVAL_GAP := 60.0
 var bottles := PackedStringArray()
 const BOTTLE_FAR := 20  # tiles from the caster to the first bottle: clear of the pools
 const BOTTLE_STEP := 4  # tiles between two bottles
-## Set before the stage is shown: the ground falls this many rows per tile going left from SLOPE_FROM tiles left of the caster (0 is flat).
-## It goes through the same ArenaGen build and the same terrain collision (strips per row) a match's ground does. The heights round to whole rows
-## (ArenaGen._top_of), so the ramp is one uniform stair: one row down every two tiles, a 26.57 degree slope. A world's slopes come at many angles.
+## Set before the stage is shown: a hilltop the caster stands on (PLATEAU rows above the flat line, a hill a world can make), with the ground
+## falling this many rows per tile going left from SLOPE_FROM tiles left of the caster (0 is flat). The fall stops at ArenaGen.MAX_DIP, the
+## lowest a world's ground drops (a deeper ramp draws below the terrain's fill and its polygon is invalid: issue #74). It goes through the same
+## ArenaGen build and the same terrain collision (strips per row) a match's ground does. The heights round to whole rows (ArenaGen._top_of).
 var slope := 0.0
 const SLOPE_FROM := 4  # tiles of flat ground the caster stands on before the slope starts
+const PLATEAU := -3.0  # rows above the flat line the caster stands on (a hill; ArenaGen's hills reach about 3.5 rows up)
 
 
 func _enter_tree() -> void:
@@ -59,9 +61,13 @@ func _build_map() -> Variant:
 			for col in range(span.x, span.y + 1):
 				heights[col - ArenaGen.FIRST_COL] = POOL_ROWS  # the basin: dug down from the ground line, as the lab digs its pit
 	if slope > 0.0:
-		var from := floori(player.global_position.x / float(ArenaGen.TILE)) - SLOPE_FROM
+		var caster := floori(player.global_position.x / float(ArenaGen.TILE))
+		var from := caster - SLOPE_FROM
+		for col in range(from, caster + SLOPE_FROM + 1):
+			heights[col - ArenaGen.FIRST_COL] = PLATEAU  # the hilltop under the caster and four tiles either side
 		for col in range(ArenaGen.FIRST_COL, from):
-			heights[col - ArenaGen.FIRST_COL] = slope * float(from - col)  # lower to the left: a walk left goes down
+			heights[col - ArenaGen.FIRST_COL] = minf(PLATEAU + slope * float(from - col), ArenaGen.MAX_DIP)  # down to the left, to the world's limit
+		player.position.y += PLATEAU * float(ArenaGen.TILE)  # the caster starts over the hilltop, as it starts over the flat ground (0 rows)
 	var cells: Dictionary = gen.build(_rng, heights)
 	if ceiling_reach >= 0:
 		# a slab of rock overhead, the width of `ceiling_reach` columns either side of the caster (Icicles hang from one)
