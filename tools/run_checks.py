@@ -64,7 +64,6 @@ SLOW = [
     ("sweep_check:w0", "net", "netserver,join"),
     ("sweep_check:w1", "net", "netserver,join"),
     ("sweep_check:w2", "net", "netserver,join"),
-    ("sweep_check:w3", "net", "netserver,join"),
     ("sweep_check:w4", "net", "netserver,join"),
     ("sweep_check:dig", "net", "netserver,join"),  # (the one server-made ground change over a real link: the sinkhole; the dig arrives as a message, which a stage test cannot see)
     ("sweep_check:spring", "net", "netserver,join"),
@@ -120,7 +119,6 @@ NET_ENV["sweep_check:push"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_
 NET_ENV["sweep_check:w0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "push,waterjet,tide,tornado"}
 NET_ENV["sweep_check:w1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "scythe,oak,sphere,quake"}
 NET_ENV["sweep_check:w2"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "icespear,prison,whip,oil"}
-NET_ENV["sweep_check:w3"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sinkhole,updraft,vacuum"}
 NET_ENV["sweep_check:w4"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "stonefall,insects,stomp"}
 NET_ENV["sweep_check:dig"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sinkhole"}
 NET_ENV["sweep_check:spring"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "spring"}

@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Layer: scene (SuiteStage: flat ground, one wizard, a rival whose AI is off; no world). The in-process form of the effects
-## sweep_check:w3 judged over a link (sinkhole, updraft, vacuum). Each case is one effect, placed the way the match places it,
+## the sweep_check:w3 cases (sinkhole, updraft, vacuum), which the old network check judged over a link before it was removed. Each case is one effect, placed the way the match places it,
 ## and is run in two roles:
 ##   server   the server's copy of a person: the wizard's peer is another id, so WizardNet.is_mine is false
 ##   person   the person's own machine: peer = Net.my_id(), as the spawn code gives it, so WizardNet.is_mine is true

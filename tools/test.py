@@ -108,7 +108,7 @@ def find_jobs(full):
                 jobs.append(Job(layer, base, "gd", suite))
     # the checks of two copies of the game talking (a person and the dedicated server), run frame by frame together by tools/run_checks.py
     # in two jobs, so that the sweep (three games of about 30 s) and the rest run side by side and not one after the other
-    sweep = "sweep_check,sweep_check:push,sweep_check:ground,sweep_check:more,sweep_check:w0,sweep_check:w1,sweep_check:w2,sweep_check:w3,sweep_check:w4,sweep_check:dig,sweep_check:spring,sweep_check:s0,sweep_check:s1,sweep_check:g0,sweep_check:b_ocean,sweep_check:b_mountains,sweep_check:b_castle,sweep_check:b_portals,sweep_check:b_sky,sweep_check:push_lag,sweep_check:more_lag,sweep_check:w1_lag,sweep_check:sphere_hills,sweep_check:w4_lag,sweep_check:b_mountains_lag"
+    sweep = "sweep_check,sweep_check:push,sweep_check:ground,sweep_check:more,sweep_check:w0,sweep_check:w1,sweep_check:w2,sweep_check:w4,sweep_check:dig,sweep_check:spring,sweep_check:s0,sweep_check:s1,sweep_check:g0,sweep_check:b_ocean,sweep_check:b_mountains,sweep_check:b_castle,sweep_check:b_portals,sweep_check:b_sky,sweep_check:push_lag,sweep_check:more_lag,sweep_check:w1_lag,sweep_check:sphere_hills,sweep_check:w4_lag,sweep_check:b_mountains_lag"
     jobs.append(Job("network", "network/server_checks", "net", ROOT / "tools" / "run_checks.py", {"NET_SKIP": sweep}))
     jobs.append(Job("network", "network/server_sweep", "net", ROOT / "tools" / "run_checks.py", {"NET_ONLY": "sweep_check"}))
     return jobs
