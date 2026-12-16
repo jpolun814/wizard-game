@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (a real world, the game's own terrain, a person's wizard driven by a tape).
+## Layer: scene (the test stage, a wizard driven by a tape; the stage's slope is the game's own ground generator, SuiteStage.slope).
 ## Stage 3 probe (docs/handoff/29_authoritative_server.md, Stage 3 first slice; design note 29b section 4): can a wizard's body be advanced
 ## several ticks inside ONE physics frame and end in exactly the state it reaches when each tick gets its own frame? Prediction and
 ## replay of unacknowledged inputs need that. The bar is exact equality (the game is deterministic); no tolerance is used here.
@@ -16,14 +16,18 @@ extends GdUnitTestSuite
 ## slope and against a wall, and fails if a scenario did not reach the thing it is for).
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
-## Stays on a real world: the walk down the world's own slopes and into its ponds is the subject (a stage slope is a follow-up on #62).
+## The slope is the stage's (SuiteStage.slope: one uniform 26.57 degree ramp, built by the game's ArenaGen and terrain). Its case is RED until
+## the grouping gap on it is fixed (issue #73: two ticks per frame differ from one by 0.000321 px at tick 53). ONLY the clock test
+## (test_a_body_set_back_takes_the_servers_world_clock) stays on a real world: the world's clock is its subject, and the stage has no clock.
 
 const SETTLE := 60            # frames the world runs before the tape starts, so the wizard stands on the ground
 const WALK_RIGHT_TICKS := 40
 const JUMP_TICKS := 96      # long enough for the jump to come down and walk on (divisible by 2 and 4)
 const WALK_LEFT_TICKS := 88   # divisible by 2 and 4, so both groupings end on a whole group
+const SLOPE := 0.5  # rows the ground falls per tile for the walk left: a walk of 88 ticks goes well down it
 
 var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
+var _slope := 0.0  # the stage's slope for the next run (0 is flat); a test sets it before it plays
 
 
 # -- the tapes ---------------------------------------------------------------
@@ -74,8 +78,21 @@ static func differences(a: Dictionary, b: Dictionary) -> Dictionary:
 
 # -- running a scenario in its own world ------------------------------------
 
-## Opens a world, lets it settle, and leaves the person's wizard as the only one that moves on its own tape. Returns the wizard.
-## `own_process` keeps the wizard's own _physics_process running (the real run); otherwise the test's loop drives the body.
+## Opens the test stage (with the slope `_slope` sets), lets it settle, and leaves its caster as the only wizard that moves on its own tape.
+## Returns [host, caster]. `own_process` keeps the caster's own _physics_process running (the real run); otherwise the test's loop drives it.
+func _open_stage(own_process: bool) -> Array:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.slope = _slope
+	var host := await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, SETTLE)
+	var w: Wizard = stage.player
+	w.infinite_time = 0.0
+	w.set_physics_process(own_process)
+	return [host, w]
+
+
+## For the clock test only: opens a real world, lets it settle, and leaves the person's wizard as the only one that moves on its own tape.
+## Returns [host, person]. `own_process` keeps the wizard's own _physics_process running.
 func _open_world(own_process: bool) -> Array:
 	var state := MatchState.new()
 	state.next_seed = OS.get_environment("WIZARD_SEED").to_int()
@@ -97,7 +114,7 @@ func _open_world(own_process: bool) -> Array:
 ## Plays a tape one tick per physics frame with the copy (`group` 1), or `group` ticks inside each physics frame. Returns the snapshot
 ## after each tick (group 1) or after each group's last tick.
 func _play(tape: Array[InputRecord], group: int) -> Array:
-	var opened := await _open_world(false)
+	var opened := await _open_stage(false)
 	var host: MatchHost = opened[0]
 	var w: Wizard = opened[1]
 	var snaps: Array = []
@@ -116,7 +133,7 @@ func _play(tape: Array[InputRecord], group: int) -> Array:
 
 ## Plays a tape through the wizard's own _physics_process, one tick per physics frame. Returns the snapshot after each tick.
 func _play_real(tape: Array[InputRecord]) -> Array:
-	var opened := await _open_world(true)
+	var opened := await _open_stage(true)
 	var host: MatchHost = opened[0]
 	var w: Wizard = opened[1]
 	SuiteTape.give(w, tape)
@@ -198,7 +215,9 @@ func test_a_jump_and_its_landing_is_the_same_in_one_frame_as_in_many() -> void:
 
 
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
+	_slope = SLOPE
 	var seen := await _check(_walk_left(), "walk left")
+	_slope = 0.0
 	assert_int(seen["slope"]).override_failure_message("the walk left never stood on a slope").is_greater(0)
 
 
@@ -210,7 +229,7 @@ static func restore(w: Wizard, snap: Dictionary) -> void:
 ## Diverges a body on one tape, sets it back to tick `start - 1` of the reference run, and replays ticks `start` .. `start + group - 1` of
 ## the scenario inside ONE physics frame. Returns the fields that differ from the reference after the replay, with the gaps.
 func _restore_run(diverge: Array[InputRecord], scenario: Array[InputRecord], reference: Array, start: int, group: int) -> Dictionary:
-	var opened := await _open_world(false)
+	var opened := await _open_stage(false)
 	var host: MatchHost = opened[0]
 	var w: Wizard = opened[1]
 	for rec: InputRecord in diverge:
@@ -257,7 +276,7 @@ func test_a_body_in_the_air_set_back_in_the_air_replays_the_same_in_one_frame() 
 ## a body set back to a snapshot of a slowed one walks at the slowed pace, or it runs ahead of the server by a few pixels at every snapshot and is
 ## pulled back (the jitter the owner saw wading, 2026-12-11).
 func test_a_body_set_back_to_a_slowed_snapshot_walks_the_slowed_pace() -> void:
-	var opened := await _open_world(false)
+	var opened := await _open_stage(false)
 	var w: Wizard = opened[1]
 	var free := WizardMotion.walking_speed(w)
 	for field: String in ["slow_time", "haste_time", "obsidian_time", "daze_time", "stuck_time"]:
@@ -277,7 +296,7 @@ func test_a_body_set_back_to_a_slowed_snapshot_walks_the_slowed_pace() -> void:
 ## The shape a wizard has taken changes how it walks (a bear runs faster), and the person's own copy is not told of it by anything but the
 ## server's word of the body: set back to a snapshot of a bear, the body is a bear.
 func test_a_body_set_back_to_a_bears_snapshot_is_a_bear() -> void:
-	var opened := await _open_world(false)
+	var opened := await _open_stage(false)
 	var w: Wizard = opened[1]
 	var held := snapshot(w)
 	held["bear_on"] = true
@@ -293,7 +312,7 @@ func test_a_body_set_back_to_a_bears_snapshot_is_a_bear() -> void:
 ## Time stuck in the ground is counted in the tick, as the rest, so that a machine that plays a tick twice counts it twice: not by the frame
 ## (it ran down by the frame's length, which is not a tick's).
 func test_time_stuck_in_the_ground_is_counted_in_the_tick() -> void:
-	var opened := await _open_world(false)
+	var opened := await _open_stage(false)
 	var w: Wizard = opened[1]
 	w.stuck_time = 1.0
 	WizardBody.tick_timers(w, 0.25)

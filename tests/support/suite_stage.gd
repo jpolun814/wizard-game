@@ -34,6 +34,11 @@ const RIVAL_GAP := 60.0
 var bottles := PackedStringArray()
 const BOTTLE_FAR := 20  # tiles from the caster to the first bottle: clear of the pools
 const BOTTLE_STEP := 4  # tiles between two bottles
+## Set before the stage is shown: the ground falls this many rows per tile going left from SLOPE_FROM tiles left of the caster (0 is flat).
+## It goes through the same ArenaGen build and the same terrain collision (strips per row) a match's ground does. The heights round to whole rows
+## (ArenaGen._top_of), so the ramp is one uniform stair: one row down every two tiles, a 26.57 degree slope. A world's slopes come at many angles.
+var slope := 0.0
+const SLOPE_FROM := 4  # tiles of flat ground the caster stands on before the slope starts
 
 
 func _enter_tree() -> void:
@@ -53,6 +58,10 @@ func _build_map() -> Variant:
 			var span := _pool_span(lava)
 			for col in range(span.x, span.y + 1):
 				heights[col - ArenaGen.FIRST_COL] = POOL_ROWS  # the basin: dug down from the ground line, as the lab digs its pit
+	if slope > 0.0:
+		var from := floori(player.global_position.x / float(ArenaGen.TILE)) - SLOPE_FROM
+		for col in range(ArenaGen.FIRST_COL, from):
+			heights[col - ArenaGen.FIRST_COL] = slope * float(from - col)  # lower to the left: a walk left goes down
 	var cells: Dictionary = gen.build(_rng, heights)
 	if ceiling_reach >= 0:
 		# a slab of rock overhead, the width of `ceiling_reach` columns either side of the caster (Icicles hang from one)
