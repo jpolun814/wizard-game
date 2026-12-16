@@ -1,4 +1,4 @@
-"""Makes the mountains', tundra's and ashlands' backdrops from the graveyard's (GothicVania Cemetery by ansimuz, CC0).
+"""Makes the mountains' and ashlands' backdrops from the graveyard's (GothicVania Cemetery by ansimuz, CC0).
 
 Each place keeps the pictures' pixel art and gets its own colors: a picture's brightness is mapped onto a palette, so the
 blood moon becomes a pale moon over the peaks, a hazy sun over the snow, or a smoulder over the ash. The far crags get
@@ -78,19 +78,8 @@ save(recolor(sky, [(0.0, "#070b18"), (0.35, "#1b2744"), (0.7, "#4a628f"), (1.0, 
 save(crags(far, "#6f82a6", "#171d30", snow=("#f2f7ff", "#a9bdd9")), "mountains", "far.png")
 save(recolor(near, [(0.0, "#080b14"), (0.6, "#1b2438"), (1.0, "#53668c")]), "mountains", "near.png")
 
-# Tundra: a pale low sun in a teal sky, ice-white ridges, snow-covered ground with the graveyard's bare trees standing in it.
-save(recolor(sky, [(0.0, "#08202c"), (0.4, "#1f5a6e"), (0.75, "#86c4d4"), (1.0, "#f4fcff")]), "tundra", "sky.png")
-save(crags(far, "#c9e4ee", "#4a7a90", snow=("#ffffff", "#cfe9f2")), "tundra", "far.png")
-save(recolor(near, [(0.0, "#1c3345"), (0.5, "#5a8aa3"), (1.0, "#f2fbff")], lift=0.25), "tundra", "near.png")
-
 # Ashlands: a smouldering red sky, black crags edged with ember, ash-dark hills.
 save(recolor(sky, [(0.0, "#0d0305"), (0.4, "#4a0f0c"), (0.75, "#b8350f"), (1.0, "#ffb347")]), "ashlands", "sky.png")
 save(crags(far, "#1c0807", "#040102", rim="#ff6a1f"), "ashlands", "far.png")
 save(recolor(near, [(0.0, "#070203"), (0.6, "#2a0c08"), (1.0, "#7a2a14")]), "ashlands", "near.png")
 print("done")
-
-# Snow: the ice tiles (church stone, recolored) brightened to snow, for the mountains' high ground and the tundra's floor.
-ice = np.asarray(Image.open("art/tiles/ice.png").convert("RGBA")).astype(np.float32) / 255.0
-snow = recolor(ice, [(0.0, "#a3b9d6"), (0.5, "#e2edf9"), (1.0, "#ffffff")])
-Image.fromarray((np.clip(snow, 0, 1) * 255).astype(np.uint8)).save("art/tiles/snow.png")
-print("snow tiles done")

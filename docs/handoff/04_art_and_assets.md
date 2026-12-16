@@ -26,32 +26,9 @@
   projectiles; avoid it for characters.
 - **Non-uniform scale:** avoid it. Only the tornado's flattened whirlwind rings use it.
 
-## Where the current art comes from (all CC0; see `art/CREDITS.md`)
+## Where the current art comes from
 
-| What | Pack | Where |
-|---|---|---|
-| Player wizard | LuizMelo, Wizard Pack | luizmelo.itch.io/wizard-pack |
-| Dark wizard | LuizMelo, Evil Wizard 2 | luizmelo.itch.io/evil-wizard-2 |
-| Pyre wizard, bone wizard | LuizMelo, Evil Wizard and Evil Wizard 3 | luizmelo.itch.io/evil-wizard, luizmelo.itch.io/evil-wizard-3 |
-| Goblin | LuizMelo, Monsters Creatures Fantasy (plus v1.2 and v1.3 attack add-ons in the same zip set) | luizmelo.itch.io/monsters-creatures-fantasy |
-| Cemetery | ansimuz, GothicVania Cemetery | ansimuz.itch.io/gothicvania-cemetery |
-| Swamp | ansimuz, GothicVania Swamp | opengameart.org/content/gotthicvania-swamp |
-| Church, stone, the ice recolour | ansimuz, GothicVania Church | opengameart.org/content/gothicvania-church-pack |
-| Wooden planks, crates | ansimuz, GothicVania Town | ansimuz.itch.io/gothicvania-town |
-| Fireball, ice spear, thunder orb | StarsteelGaming, Spell Effects | opengameart.org/content/spell-effects-by-starsteelgaming |
-| Bolts, orbs, rock, shield, wind bolt | DevWizard, Pixel Art Spells | opengameart.org/content/pixel-art-spells |
-| Lightning strike | Remedyn, Lighting Strike | opengameart.org/content/lighting-strike |
-| Explosions | ansimuz, Animated Explosions | opengameart.org/content/animated-explosions |
-| Flames | BenHickling, Animated Fire | opengameart.org/content/animated-fire |
-| Vortex, ring, slash, ice burst, freeze, wind, bubbles | CodeManu, Free Pixel Effects Pack | opengameart.org/content/free-pixel-effects-pack |
-| Purple portal | Purple Portal Sprite Sheet (source to confirm) | art/fx/portal_purple |
-| Rock spikes | Kamioo, Pixel Icicles | kamioo.itch.io/pixel-icicles |
-| Clouds | DustDFG, Pixel Art Clouds | opengameart.org/node/159981 |
-| Giant | ansimuz, Gothicvania Legacy Collection (Ogre) | ansimuz.itch.io/gothicvania-patreon-collection |
-| Spellbook | Foxel Games, Pixel Art Book | foxeldev.itch.io/pixelbooks |
-| Fonts | Jersey 15 and Jacquard 24 (OFL) | fonts.google.com, via github.com/google/fonts raw files |
-| Soft glows, sparks, smoke under the pixel FX | Kenney, Particle Pack | kenney.nl/assets/particle-pack |
-| The character creator's wizard parts (`art/parts`, `art_source/parts_sheets`) | Generated in this repo by `tools/wizard_parts/` (an IK rig painting shaded shapes, 2026-11-17); original, the owner's. Only the style of the LuizMelo player wizard was matched, nothing traced or recolored | chapter 20 |
+`art/CREDITS.md` is the list of every outside source and what each file is made from. It was checked against the files on 2026-12-16. The table that used to be here named packs that the credits list already marks as our own scripts' work (LuizMelo, StarsteelGaming, DevWizard, Remedyn, BenHickling, CodeManu, Kamioo, DustDFG); it was stale and has been removed.
 
 **Also worth checking for more:**
 - More LuizMelo packs ("Hero Knight", "Fantasy Warrior", "Medieval King", "Martial Hero", "Huntress").
@@ -140,4 +117,4 @@ The packs come from different artists, so three things tie them together:
 
 - **Olde Tome** (`fonts/OldeTome.ttf`, used through `Lettering.FACE` = `fonts/olde_tome.tres`, which falls back to Jersey 15 for the few letters it lacks): titles, spell and school names, headings, buttons made of words, banners, the plaque. It is a pixel font on a grid of 22 pixels to the em, so **use only sizes that suit it: 22, 44, 66, 88** (`Lettering.size_near` rounds to them; the home screen's choices use 33, a deliberate compromise to fit the page). **Its digits are blank**: never put a number in it (the stats screen draws "#3 of 4" in Jersey 15). Its K and H are easy to misread at small sizes ("Keep" looks like "Reep").
 - **Jersey 15** (`fonts/Jersey15-Regular.ttf`): everything small or numeric: spell descriptions in the book, the controls list, tooltips, the stamina bar and edge arrows, the stats screen's numbers and chart text, damage numbers.
-- Pirata One and Jacquard 24 are no longer used (still in `fonts/`).
+- Pirata One and Jacquard 24 are no longer used (Jacquard 24 was removed 2026-12-16 with its credit; see `art/CREDITS.md`).

@@ -19,7 +19,7 @@ const PAGES := [
 			"AbyssOwl: Gothic Pixel UI",
 		]],
 		["Fonts", [
-			"Jersey 15 and Jacquard 24 by The Soft Type Project (SIL Open Font License)",
+			"Jersey 15 by The Soft Type Project (SIL Open Font License)",
 			"Olde Tome by LadyLiefy",
 		]],
 	],
@@ -57,7 +57,7 @@ const PAGES := [
 	],
 ]
 const Q_NOTICE := "res://data/q_license.txt"
-const FONT_LICENSES := ["res://fonts/OFL-Jersey15.txt", "res://fonts/OFL-Jacquard24.txt"]
+const FONT_LICENSES := ["res://fonts/OFL-Jersey15.txt"]
 
 
 ## The license pages that follow the names, each long enough to be scrolled: [heading, text].

@@ -2,7 +2,7 @@
 
 Where every picture, font, sound, piece of music and borrowed piece of code comes from, and what its terms are. CC0 assets need no
 credit, but are listed anyway so you always know where a file came from. Downloaded packs are not kept in the repo.
-Last checked against the files in the project: 2026-11-29. The game shows the credits to players in the Library's Credits tome
+Last checked against the files in the project: 2026-12-16. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
 **Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops) and, for a commercial release,
@@ -14,8 +14,8 @@ AbyssOwl (the interface skin). The code under MIT and BSD licences at the end mu
 |---|---|---|
 | `art/tiles/cemetery.png`, `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
 | `art/tiles/swamp.png`, `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
-| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/`, `art/props/ice_fill.png` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
-| `art/tiles/snow.png`, `art/backgrounds/tundra/`, `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
+| `art/tiles/church.png`, `stone.png`, `art/backgrounds/church/`, `art/props/ice_fill.png` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
 | `art/tiles/ash.png` | the Cemetery tiles by ansimuz, turned to ember crust over basalt (`tools/prepare_ash_tiles.py`) | CC0 1.0 |
 | `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
 | `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
@@ -98,7 +98,6 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/props/spellbook.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/CREDITS.md` | this list (text, not a picture) | none |
 | `art/aseprite/Sprite-0001.aseprite` | the owner's own (an Aseprite file, not used by the game) | the owner's own |
-| `art/tiles/ice.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/tiles/lip_*` | `tools/prepare_earth.py` | our own: drawn for the game by the script named |
 | `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
@@ -112,7 +111,6 @@ Each picture below is named by its path, so the credits check can find it. Our o
 |---|---|---|
 | `fonts/Jersey15-Regular.ttf` (HUD, damage numbers) | [Jersey 15](https://fonts.google.com/specimen/Jersey+15) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jersey15.txt`) |
 | `fonts/OldeTome.ttf` (titles, spell names, headings) | [Olde Tome](https://ladyliefy.itch.io/olde-tome) by LadyLiefy | free to use, pay-what-you-want (the itch.io page names no licence; the owner downloaded it from there) |
-| `fonts/Jacquard24-Regular.ttf` (titles) | [Jacquard 24](https://fonts.google.com/specimen/Jacquard+24) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jacquard24.txt`) |
 
 ## Interface skin (art/ui/skins/gothic/, cut by tools/build_ui_skin.py; the game's theme is ui/theme_gothic.tres)
 

@@ -1,4 +1,4 @@
-"""Builds the art that still comes from ansimuz's GothicVania packs (CC0, see art/CREDITS.md): the ground tiles, the ice made from the stone, and the backdrops
+"""Builds the art that still comes from ansimuz's GothicVania packs (CC0, see art/CREDITS.md): the ground tiles, the ice block, and the backdrops
 of the graveyard, the jungle and the castle. Everything else is drawn by the game's own scripts, so nothing here writes over it.
 
     python tools/prepare_gothic_art.py <downloads dir>
@@ -110,11 +110,10 @@ def build_atlas(spec, downloads, dst):
     atlas.save(dst, optimize=True)
 
 
-def build_ice(downloads, props, tiles):
-    """The church's cut stone, recolored, for ice blocks; and one plain block of it to fill shapes with."""
+def build_ice(downloads, props):
+    """One plain block of the church's cut stone, recolored to ice, to fill shapes with."""
     ramp = ((18, 58, 96), (228, 248, 255))
-    recolor(Image.open(os.path.join(tiles, "stone.png")).convert("RGBA"), ramp).save(os.path.join(tiles, "ice.png"), optimize=True)
-    church = Image.open(os.path.join(downloads, CHURCH + "tileset.png")).convert("RGBA")
+    church =Image.open(os.path.join(downloads, CHURCH + "tileset.png")).convert("RGBA")
     recolor(church.crop((64, 112, 96, 144)), ramp).save(os.path.join(props, "ice_fill.png"), optimize=True)
 
 
@@ -126,7 +125,7 @@ def main():
         build_atlas(spec, downloads, os.path.join(tiles, name + ".png"))
     props = os.path.join(ROOT, "art", "props")
     os.makedirs(props, exist_ok=True)
-    build_ice(downloads, props, tiles)
+    build_ice(downloads, props)
     for place, layers in BACKDROPS.items():
         out = os.path.join(ROOT, "art", "backgrounds", place)
         os.makedirs(out, exist_ok=True)
