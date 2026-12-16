@@ -24,8 +24,7 @@ def main() -> None:
     out = os.path.join(ROOT, "art", "particles_px")
     os.makedirs(out, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(ROOT, "art", "particles", "*.png"))):
-        # circle_05, smoke_01, star_04 and spark_04 are our own, drawn by tools/make_particle_dot.py,
-        # tools/make_smoke_puff.py, tools/make_star_sparkle.py and tools/make_spark_bolt.py:
+        # circle_05, smoke_01, star_04 and spark_04 are our own, drawn by tools/make_particles.py:
         # never cut them from the pack copy
         if os.path.basename(path) in ("circle_05.png", "smoke_01.png", "star_04.png", "spark_04.png"):
             continue

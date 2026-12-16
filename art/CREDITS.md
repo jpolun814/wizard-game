@@ -75,10 +75,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/mobs/goblin/*` | `tools/wizard_parts/goblin.py` | our own: drawn for the game by the script named |
 | `art/mobs/knight/*` | `tools/wizard_parts/knight.py` | our own: drawn for the game by the script named |
 | `art/mobs/sentinel/*` | `tools/wizard_parts/sentinel.py` | our own: drawn for the game by the script named |
-| `art/particles_px/circle_05.png` | `tools/make_particle_dot.py` | our own: drawn for the game by the script named |
-| `art/particles_px/smoke_01.png` | `tools/make_smoke_puff.py` | our own: drawn for the game by the script named |
-| `art/particles_px/star_04.png` | `tools/make_star_sparkle.py` | our own: drawn for the game by the script named |
-| `art/particles_px/spark_04.png` | `tools/make_spark_bolt.py` | our own: drawn for the game by the script named |
+| `art/particles_px/circle_05.png`, `smoke_01.png`, `star_04.png`, `spark_04.png` | `tools/make_particles.py` | our own: drawn for the game by the script named |
 | `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
 | `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
