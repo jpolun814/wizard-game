@@ -1,17 +1,32 @@
 class_name EffectRoles
 extends RefCounted
 ## Runs one effect in one role on its own fresh stage (SuiteStage, one wizard, the rivals' brains off), and replays a correction
-## of it the way WizardPredict does. The effect tests (tests/scene/sweep_effects_replay_test.gd and the files after it) place the
-## effect and make the assertions; this returns what was seen and does not judge it. Role: `peer` is the wizard's id for the run:
-## 2 is the server's copy of a person (WizardNet.is_mine false), Net.my_id() is the person's own machine (is_mine true).
-## Both roles keep this machine's authority: on the stage a body without authority is not driven at all, so code gated on
-## is_likeness() is not compared here (see the header of sweep_effects_replay_test.gd).
+## of it the way WizardPredict does it. The effect tests (tests/scene/sweep_effects_replay_test.gd and the files after it) place the
+## effect and make the assertions; this returns what was seen and does not judge it.
+##
+## Roles. `peer` is the wizard's id for the run: 2 is the server's copy of a person (WizardNet.is_mine false). The person's own
+## machine is the "seat" run (options.seat): a SeatPeer makes this machine the id 2 that is not the server, Net.server_drives is on,
+## and the wizard is the person's, so its own physics goes through WizardPredict.step, as on a person's machine. The seat is taken
+## before the effect is placed (so decides() is false when the effect is made), and its counters start again just before the walk.
+##
+## The feed (options.feed = the server run's record): each frame the server's own snapshot for that frame is handed to the real
+## receive path (Net._receive_snapshot), as the server's packet would be, with no delay. Net's counters (snapped_px, snaps_applied,
+## snaps_skipped) are read by the caller. Without the feed the person run is the plain two-role comparison (the w3 cases).
+##
+## Limit (without the feed): both roles keep this machine's authority, so code gated on is_likeness() is not compared. The seat run
+## with the feed is the one place a person's wizard is a likeness of the server's word.
+##
+## options.probe: a Callable(wizard) -> bool run each frame on the run's wizard; the results come back as record["probe"].
 
 const Replay := preload("res://tests/scene/movement_replay_test.gd")
 const SETTLE_FRAMES := 90
 
 var _test: GdUnitTestSuite
 var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
+var _kept_peer: MultiplayerPeer = null
+var _kept_drives := false
+# what the feed writes on Net (an autoload shared by every test in a pack), saved when a seat is taken and put back when it is given up
+var _kept_net := {}
 
 
 func _init(test: GdUnitTestSuite) -> void:
@@ -20,10 +35,21 @@ func _init(test: GdUnitTestSuite) -> void:
 
 ## One live run. `place` (a Callable taking arena, wizard, rival) puts the effect on the stage and returns the node that acts, or
 ## null. `dig_tick` and `dig_args`: when the server's dig is handed to this machine, the receiver is called right after that tick's
-## snapshot with those arguments (the person's run only; -1 and [] for none). Returns: snaps (one per tick), probes ([air, holding]
-## per tick), changed_tick (the snapshot index the ground changed in, or -1), args (the dig's arguments, for the person's run),
-## solid (solid samples around the start), effect, wizard, terrain, arena, host.
-func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int) -> Dictionary:
+## snapshot with those arguments (-1 and [] for none). `options`: "seat" (bool: this is the person's machine), "walk" (bool: the
+## person walks right and left a second each), "feed" (the server run's record, see above). Returns: snaps (one per tick, the
+## Replay snapshot), probes ([air, holding] per tick), own (WizardState.snapshot per tick), states (the states the server sends per
+## tick), snapped (Net.snapped_px per tick, for the person's run), changed_tick, args, solid, effect, wizard, terrain, host.
+func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int, options: Dictionary = {}) -> Dictionary:
+	var seat: bool = options.get("seat", false)
+	if seat:
+		peer = SeatPeer.ID
+	# (every Net field the feed writes is saved before any of them is zeroed, for every run: close puts them back)
+	_kept_net = {"acked": Net.acked, "own_position": Net.own_position, "snaps": Net.snaps, "watching": Net.watching.duplicate(),
+		"fall_told": Net._fall_told if is_instance_valid(Net._fall_told) else null, "held": Net._held, "input_ticks": Net.input_ticks, "snapped_px": Net.snapped_px,
+		"snaps_applied": Net.snaps_applied, "snaps_skipped": Net.snaps_skipped}
+	Net.snapped_px = 0.0
+	Net.snaps_applied = 0
+	Net.snaps_skipped = 0
 	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
 	stage.rivals = 1
 	var host := await SuiteRoom.open_node(_test, stage)
@@ -36,32 +62,76 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int)
 	await SuiteRoom.frames(_test, SETTLE_FRAMES)
 	var wizard := arena.player
 	wizard.infinite_time = 0.0
+	if seat:
+		# the person's machine is in place before anything is cast on it: a cast that arrives while decides() is still true would hurt
+		# the person here too (a second server), where a match's person only gets the server's word
+		_kept_peer = Net.multiplayer.multiplayer_peer
+		_kept_drives = Net.server_drives
+		Net.snaps = NetSnapshot.Buffer.new()  # (the feed's own buffers: the person's copies are not the ones another test reads)
+		Net._held = NetSnapshot.Held.new()
+		Net.acked = 0
+		Net.watching = []
+		Net._fall_told = null
+		Net.multiplayer.multiplayer_peer = SeatPeer.new()
+		Net.server_drives = true
+		wizard.name = WizardNet.name_for(peer)  # (the feed finds the person's wizard by this name, as Net does)
+		_test.assert_bool(SpellTargets.decides()).override_failure_message("a seat run places its effect while decides() is true: the person's machine would act as a server").is_false()
 	wizard.peer = peer
 	var start := wizard.global_position
 	var effect = place.call(arena, wizard, rival_of(arena, wizard))
-	if peer == Net.my_id() and effect != null and "ground" in effect:
+	if peer == Net.my_id() and effect != null and "ground" in effect and not seat:
 		effect.ground = null  # (this machine's own dig returns early: the server's dig arrives through Terrain.dug)
 		effect.ridge = null
 	await SuiteRoom.frames(_test, 2)
 	var terrain := arena.terrain()
-	var record := {"changed_tick": -1, "args": [], "host": host, "wizard": wizard, "terrain": terrain, "effect": effect, "arena": arena}
+	var record := {"changed_tick": -1, "args": [], "host": host, "wizard": wizard, "terrain": terrain, "effect": effect, "seat": seat}
 	var tape: Array[InputRecord] = []
 	for tick in ticks:
-		tape.append(InputRecord.new())
+		tape.append(walk_record(tick) if options.get("walk", false) else InputRecord.new())
 	SuiteTape.give(wizard, tape)
 	wizard.set_physics_process(true)
+	if seat:
+		# the steps taken in the frames before the walk (the seat is in place by then) must not be counted: the feed's acks are numbered
+		# from the walk, so the counters and the prediction buffers start again here
+		Net.input_ticks = 0
+		wizard.input_tick = 0
+		wizard.predicted.clear()
+		wizard.unacked.clear()
+		Net.snapped_px = 0.0
+		Net.snaps_applied = 0
+		Net.snaps_skipped = 0
 	var snaps: Array = []
 	var probes: Array = []
+	var owns: Array = []
+	var states: Array = []
+	var snapped: Array = []
+	var applied: Array = []
+	var skipped: Array = []
+	var bubbles: Array = []
+	var probed: Array = []
 	var seen := [-1]
 	var on_change := func(_area: Rect2) -> void:
 		if seen[0] < 0 and effect != null and is_instance_valid(effect) and "half_width" in effect:
 			seen[0] = snaps.size() - 1  # (the last snapshot appended: the change came in the frame after it)
 			record["args"] = [effect.global_position, effect.half_width, effect.depth, effect.profile]
 	terrain.changed.connect(on_change)
+	var feed: Dictionary = options.get("feed", {})
 	for tick in ticks:
 		await wizard.get_tree().physics_frame
 		snaps.append(Replay.snapshot(wizard))
 		probes.append([wizard.lungs.air, wizard.lungs.holding()])
+		owns.append(WizardState.snapshot(wizard))
+		states.append(WizardNet.shown_states_of(wizard))
+		snapped.append(Net.snapped_px)
+		applied.append(Net.snaps_applied)
+		skipped.append(Net.snaps_skipped)
+		if options.has("probe"):
+			probed.append(bool((options["probe"] as Callable).call(wizard)))
+		bubbles.append(wizard.bubbles.names().duplicate())  # (a copy: names() is the live list, cleared when the state ends)
+		if seat and not feed.is_empty() and tick < (feed["own"] as Array).size():
+			# the server's word for the frame just run: its state after input tick tick+1, sent as the server sends it
+			Net._receive_snapshot(NetSnapshot.encode(tick, tick + 1, feed["own"][tick], {}, PackedStringArray(),
+				PackedStringArray(), [], {}, feed["states"][tick]))
 		# (the server's sinkhole digs after the wizard's tick in its frame, so the person's machine is handed the dig right
 		# after the same snapshot)
 		if tick == dig_tick and not dig_args.is_empty():
@@ -71,13 +141,42 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int)
 	record["changed_tick"] = seen[0]
 	record["snaps"] = snaps
 	record["probes"] = probes
+	record["own"] = owns
+	record["states"] = states
+	record["snapped"] = snapped
+	record["applied_at"] = applied
+	record["skipped_at"] = skipped
+	record["bubbles"] = bubbles
+	record["probe"] = probed
+	record["applied"] = Net.snaps_applied
+	record["skipped"] = Net.snaps_skipped
 	record["solid"] = solid_count(terrain, start)  # (the same spot in both roles: where the body began, not where it ended)
 	return record
 
 
-## Ends a run: the wizard stops being a person's and its host is freed.
+## One record of a walk: right for a second, then left for a second, as sweep_check walks (so the walk stays on the ground it began on).
+static func walk_record(tick: int) -> InputRecord:
+	var rec := InputRecord.new()
+	rec.walk = 1.0 if (tick / 60) % 2 == 0 else -1.0
+	return rec
+
+
+## Ends a run: the wizard stops being a person's and its host is freed. A seat run also gives back the peer and the server flag it changed.
 func close(run_record: Dictionary) -> void:
 	(run_record["wizard"] as Wizard).peer = 0
+	if run_record.get("seat", false):
+		Net.multiplayer.multiplayer_peer = _kept_peer
+		Net.server_drives = _kept_drives
+	Net.acked = _kept_net["acked"]
+	Net.own_position = _kept_net["own_position"]
+	Net.snaps = _kept_net["snaps"]
+	Net.watching = _kept_net["watching"]
+	Net._fall_told = _kept_net["fall_told"] if is_instance_valid(_kept_net["fall_told"]) else null  # (a wizard of an earlier run may be freed by now)
+	Net._held = _kept_net["held"]
+	Net.input_ticks = _kept_net["input_ticks"]
+	Net.snapped_px = _kept_net["snapped_px"]
+	Net.snaps_applied = _kept_net["snaps_applied"]
+	Net.snaps_skipped = _kept_net["snaps_skipped"]
 	(run_record["host"] as MatchHost).queue_free()
 	await SuiteRoom.frames(_test, 2)
 

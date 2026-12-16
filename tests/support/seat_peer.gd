@@ -1,5 +1,7 @@
 class_name SeatPeer
 extends MultiplayerPeerExtension
+
+const ID := 2  # the seat's id: not the server's (1), so is_host() is false
 ## A peer that is only an identity, for a test that plays a person's machine in one process: this machine's id is 2, it is
 ## connected, and nothing is ever sent. With it installed, multiplayer.is_server() is false, as on a person's machine. A
 ## real link is not made: that stays a network check.
@@ -8,7 +10,7 @@ func _get_connection_status() -> ConnectionStatus:
 	return CONNECTION_CONNECTED
 
 func _get_unique_id() -> int:
-	return 2
+	return ID
 
 func _get_packet_script() -> PackedByteArray:
 	return PackedByteArray()
@@ -28,8 +30,15 @@ func _get_packet_mode() -> TransferMode:
 func _is_server() -> bool:
 	return false
 
+var _announced := false
+
+
+## The server (id 1) is connected to this seat, as on a person's machine: the engine only sends a call to a peer it has been told
+## is connected, so the first poll says so (the acknowledgment of a snapshot is an RPC to the server).
 func _poll() -> void:
-	pass
+	if not _announced:
+		_announced = true
+		peer_connected.emit(1)
 
 func _close() -> void:
 	pass
