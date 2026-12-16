@@ -14,7 +14,8 @@ extends GdUnitTestSuite
 ##
 ## Covered: a walk on flat ground, a jump with its landing, a walk right into a pond (the wading is asked each tick in a replay, as
 ## WizardStep asks the touchers; issue #3), and a walk left over a slope (the test counts the ticks in the air, on a
-## slope and against a wall, and fails if a scenario did not reach the thing it is for).
+## slope and against a wall, and fails if a scenario did not reach the thing it is for). A slow that ends inside a walk is the same in a
+## replayed run as in a live one (a condition counted down twice in a replay ends early: issue #75).
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
 ## The slope is the stage's (SuiteStage.slope: a hilltop the caster stands on, then a ramp down to the left that stops at the world's dip limit,
@@ -32,6 +33,7 @@ const SLOPE := 0.5  # rows the ground falls per tile for the walk left: a walk o
 var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
 var _slope := 0.0  # the stage's slope for the next run (0 is flat); a test sets it before it plays
 var _pools := false  # the stage's basins (a water pond and a lava pool) for the next run; a test sets it before it plays
+var _slow_for := 0.0  # seconds of slow the body starts with, set once and never refreshed (0 is none); a test sets it before it plays
 
 
 # -- the tapes ---------------------------------------------------------------
@@ -92,6 +94,8 @@ func _open_stage(own_process: bool) -> Array:
 	await SuiteRoom.frames(self, SETTLE)
 	var w: Wizard = stage.player
 	w.infinite_time = 0.0
+	if _slow_for > 0.0:
+		w.status.start(&"slow", _slow_for)  # (set after the settle, the same way for every run)
 	w.set_physics_process(own_process)
 	return [host, w]
 
@@ -125,22 +129,20 @@ func _play(tape: Array[InputRecord], group: int) -> Array:
 	var snaps: Array = []
 	var index := 0
 	while index < tape.size():
-		await w.get_tree().physics_frame
-		# (a snapshot is taken at the start of the next frame, after this frame's other nodes: the same point the game records a tick at,
-		# "this frame's world" after the wizard's step (WizardPredict.step), so a pond's wading that lands in the frame is in it)
-		if index > 0:
-			snaps.append(snapshot(w))
 		for j in group:
 			# (a copy: the step clears a record's edges as the body reads them, and the same tape is played again by the other runs)
-			# more than one tick in a frame is a replay: the ticks run as WizardPredict.reconcile runs them (replaying on, so the touchers are asked each tick)
-			w.replaying = group > 1
+			# a frame with a correction is its replayed ticks, then one live tick (WizardPredict.step: reconcile, then the tick): the
+			# replayed ticks run with replaying on and the last does not, so the engine's countdown counts once, for the live tick
+			w.replaying = j < group - 1
 			w.replay_back = group - 1 - j
 			WizardStep.tick(w, tape[index + j].duplicate(), _delta)
 		w.replaying = false
 		w.replay_back = 0
 		index += group
-	await w.get_tree().physics_frame
-	snaps.append(snapshot(w))
+		# (the snapshot is taken on the physics frame's signal, after this frame's other nodes: the same point the live run's is, so
+		# a timer that counts in the frame is counted the same in both; a pond's wading that lands in the frame is in it)
+		await w.get_tree().physics_frame
+		snaps.append(snapshot(w))
 	host.queue_free()
 	await SuiteRoom.frames(self, 2)
 	return snaps
@@ -169,11 +171,11 @@ static func coverage(snaps: Array) -> Dictionary:
 	var wall := 0
 	var slope := 0
 	var landed := 0
-	var wet := 0
+	var slowed := 0
 	var was_air := false
 	for snap: Dictionary in snaps:
 		if float(snap["slow_time"]) > 0.0:
-			wet += 1
+			slowed += 1
 		if not snap["on_floor"]:
 			air += 1
 			was_air = true
@@ -184,7 +186,7 @@ static func coverage(snaps: Array) -> Dictionary:
 			wall += 1
 		if snap["on_floor"] and (snap["floor_normal"] as Vector2).x != 0.0:
 			slope += 1
-	return {"air": air, "wall": wall, "slope": slope, "landed": landed, "wet": wet}
+	return {"air": air, "wall": wall, "slope": slope, "landed": landed, "slowed": slowed}
 
 
 ## Compares two runs tick by tick (or group by group) and returns the problems in plain words, one per tick that differs.
@@ -238,7 +240,7 @@ func test_a_walk_into_a_pond_is_the_same_in_one_frame_as_in_many() -> void:
 	_pools = true
 	var seen := await _check(SuiteTape.walk(1.0, POND_WALK_TICKS), "walk into a pond")
 	_pools = false
-	assert_int(seen["wet"]).override_failure_message("the walk never reached the water").is_greater(0)
+	assert_int(seen["slowed"]).override_failure_message("the walk never reached the water").is_greater(0)
 
 
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
@@ -297,6 +299,18 @@ func test_a_body_in_the_air_set_back_in_the_air_replays_the_same_in_one_frame() 
 	var diverge := SuiteTape.jump(1)
 	diverge.append_array(SuiteTape.walk(-1.0, 20))
 	await _restore_check(_jump_then_walk(), 20, 4, "in the air, from an airborne body", diverge)
+
+
+## A condition that is counted down only by the engine (and, in a replay, by the step) must end on the same tick in a replayed run as in a live
+## one. Nothing here refreshes it (no pond), so a replay that counts it down twice ends it early and the runs part.
+const SLOW_FOR := 0.5  # ends about tick 30 of the 40-tick walk: inside it
+
+
+func test_a_condition_counted_down_in_a_replay_ends_when_it_does_live() -> void:
+	_slow_for = SLOW_FOR
+	var seen := await _check(_walk_right(), "a slowed walk")
+	_slow_for = 0.0
+	assert_int(seen["slowed"]).override_failure_message("the slow never ended inside the walk").is_between(1, WALK_RIGHT_TICKS - 1)
 
 
 ## What slows the walk is the server's to put on a person (a pond slows whoever wades in it), and the machine replays the body with what the server says:
