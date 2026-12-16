@@ -80,6 +80,13 @@ func test_a_client_that_stays_over_the_rate_runs_out() -> void:
 	assert_bool(refused).is_true()
 
 
+func test_a_refused_client_is_admitted_again_after_a_pause() -> void:
+	var gate := NetInput.Gate.new()
+	for i in range(200):  # a flood empties the bucket
+		gate.admit(1000)
+	assert_bool(gate.admit(1000)).is_false()
+	assert_bool(gate.admit(3000)).is_true()  # two seconds later the bucket has refilled
+
 func _records(from: int, to: int) -> Array:
 	var out: Array = []
 	for tick in range(from, to + 1):
