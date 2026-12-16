@@ -3,13 +3,14 @@ extends GdUnitTestSuite
 ## and its calm walk as the alignment proof), in one process. The server's copy of the person is run first, with the spell cast at it
 ## the way sweep_server casts it. Then the person's own machine is run as a seat (SeatPeer: not the server, so decides() is false, and
 ## Net.server_drives on, so its own physics is WizardPredict.step). The person's machine gets the same cast the server gets, through
-## casts_to_persons, as a match does: its hurt is switched off by decides(), and the rest of what the server decided (the daze, the fear,
+## CastSpawn._make, the spawn function the spawner calls on every machine (the arrival path of a cast): its hurt is switched off by decides(), and the rest of what the server decided (the daze, the fear,
 ## the bleed's slow, the stamina) arrives only as the server's own snapshot of each frame, handed to Net._receive_snapshot as the packet
-## would be (no delay: the sweep has no lag here).
+## would be (no delay: the sweep has no lag here, so CastSpawn._catch_up is not exercised: see the guard in _arrival).
 ## The bar is sweep_check's, preloaded from its file (BAR_PX, HEARD, END, MOVED_PX, TAKEN_BACK_SHARE, SHOWS): from HEARD to END
 ## the person's machine may be corrected by no more than BAR_PX in all; the person must walk MOVED_PX in that time; no more than
 ## TAKEN_BACK_SHARE of the server's words may be taken back; and the state's bubble must be drawn on the person's machine.
-## Header limits: one effect per run, cast at the first frame (sweep_check casts after 30 frames), no lag. The bar is measured at the
+## Header limits: one effect per run, cast at the first frame (sweep_check casts after 30 frames), no lag (so the catch-up is not tested here: _arrival refuses a spell that
+## would need it). The bar is measured at the
 ## same frames as sweep_check measures it, counted from the first frame. The rival is named the same on both machines (a fear names its
 ## caster by name in the snapshot).
 
@@ -52,7 +53,14 @@ func _arrival(spell: String, targeting: String, luck: int) -> Callable:
 			"accuracy": 1.0, "line": line, "length": 120.0}
 		info["gem"] = WizardShow.launch_tip(rival)
 		var data := [spell, targeting, at, 0.0, info, CASTER, luck, [SeatPeer.ID], {SeatPeer.ID: 0}]
-		arena.casts.call(&"_make", data)  # (the spawner's spawn function, called directly: the spawner needs a second peer to deliver it)
+		var cast := arena.casts.call(&"_make", data) as CastNode  # (the spawn function, called directly: the spawner needs a second peer to deliver it)
+		# the spawner adds what its spawn function returns under its spawn_path, as in a match: the cast is then freed with the arena
+		var spawner := arena.casts.find_child("Spawner", false, false) as MultiplayerSpawner
+		spawner.get_node(spawner.spawn_path).add_child(cast)
+		# the guard: a spell whose nodes catch up is not tested with no lag, so it must not be cast here
+		for made: Node in cast.made:
+			var needs := made.has_method(&"catch_up") or CastSpawn.CATCHING_UP.any(func(g: String) -> bool: return made.is_in_group(g))
+			assert_bool(needs).override_failure_message("%s makes a node that catches up (%s), and the fed test runs with no lag, so its catch-up is not exercised here" % [spell, made.name]).is_false()
 		return null
 
 

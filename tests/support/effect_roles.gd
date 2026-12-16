@@ -47,6 +47,7 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 	_kept_net = {"acked": Net.acked, "own_position": Net.own_position, "snaps": Net.snaps, "watching": Net.watching.duplicate(),
 		"fall_told": Net._fall_told if is_instance_valid(Net._fall_told) else null, "held": Net._held, "input_ticks": Net.input_ticks, "snapped_px": Net.snapped_px,
 		"snaps_applied": Net.snaps_applied, "snaps_skipped": Net.snaps_skipped}
+	Net.input_ticks = 0  # (the catch-up count of a cast placed here starts from 0, whatever earlier files left behind)
 	Net.snapped_px = 0.0
 	Net.snaps_applied = 0
 	Net.snaps_skipped = 0
