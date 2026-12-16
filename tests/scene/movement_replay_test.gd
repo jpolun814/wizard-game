@@ -264,11 +264,18 @@ func _restore_run(diverge: Array[InputRecord], scenario: Array[InputRecord], ref
 	for rec: InputRecord in diverge:
 		await w.get_tree().physics_frame
 		WizardStep.tick(w, rec.duplicate(), _delta)
+	# the correction comes at the start of a frame, as WizardPredict.step does it: the body is set back, then the ticks from the record
+	# on are replayed in that one frame, the last one live (reconcile's shape), and the snapshot is taken on the frame's signal
+	await w.get_tree().physics_frame
 	restore(w, reference[start - 1])
 	WizardStep.refresh_contact(w)  # (the contact the body is left with is refreshed before the replay reads it)
-	await w.get_tree().physics_frame
 	for j in group:
+		w.replaying = j < group - 1
+		w.replay_back = group - 1 - j
 		WizardStep.tick(w, scenario[start + j].duplicate(), _delta)
+	w.replaying = false
+	w.replay_back = 0
+	await w.get_tree().physics_frame
 	var after := snapshot(w)
 	host.queue_free()
 	await SuiteRoom.frames(self, 2)
@@ -311,6 +318,13 @@ func test_a_condition_counted_down_in_a_replay_ends_when_it_does_live() -> void:
 	var seen := await _check(_walk_right(), "a slowed walk")
 	_slow_for = 0.0
 	assert_int(seen["slowed"]).override_failure_message("the slow never ended inside the walk").is_between(1, WALK_RIGHT_TICKS - 1)
+
+
+## The same for a set-back body that is slowed (issue #75: the countdown is restored, then counted once per replayed tick).
+func test_a_slowed_body_set_back_replays_the_same_in_one_frame() -> void:
+	_slow_for = SLOW_FOR
+	await _restore_check(_walk_right(), 20, 4, "slowed, walking", SuiteTape.walk(-1.0, 30))
+	_slow_for = 0.0
 
 
 ## What slows the walk is the server's to put on a person (a pond slows whoever wades in it), and the machine replays the body with what the server says:

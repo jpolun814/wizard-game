@@ -214,16 +214,19 @@ func replay(run_record: Dictionary, effect_physics_off: Array, restore_at: int, 
 	for node: Node in effect_physics_off:
 		if is_instance_valid(node):
 			node.set_physics_process(false)
+	# the correction comes at the start of a frame, as WizardPredict.step does it: the body is set back, the ticks from restore_at
+	# on are replayed in that one frame with the last one live (reconcile's shape), and the snapshot is taken on the frame's signal
+	await wizard.get_tree().physics_frame
 	Replay.restore(wizard, snaps[restore_at - 1])
 	WizardStep.refresh_contact(wizard)
 	wizard.set_physics_process(false)
-	wizard.replaying = true
 	for tick in range(restore_at, ticks):
-		await wizard.get_tree().physics_frame
+		wizard.replaying = tick < ticks - 1
 		wizard.replay_back = ticks - 1 - tick
 		WizardStep.tick(wizard, InputRecord.new(), _delta)
 	wizard.replaying = false
 	wizard.replay_back = 0
+	await wizard.get_tree().physics_frame
 	return Replay.differences(snaps[ticks - 1], Replay.snapshot(wizard))
 
 
