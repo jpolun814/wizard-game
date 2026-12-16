@@ -144,11 +144,7 @@ Drawn for the game by scripts in `tools/` (run the script again to rebuild the p
 | `art/tiles/earth_*`, `lip_*` | `tools/prepare_earth.py` |
 | `art/aseprite/plaque.aseprite`; `art_source/enemies/` and `art/wizard_parts/` (no longer drawn by the game) | the owner's own art |
 
-Some of these replaced downloaded pictures, which stay credited here: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
-(opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand one from nikllamadev's
-[Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha one from "Cute Fish Sprites"
-by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book one was ours all along (`art_source/props/before/book_ui.png`, owner, 2026-12-16), not Foxel's. Earlier pictures are in
-`art_source/props/` and in the repository's history.
+Pictures that were replaced by our own art. None of them ships now; the pack originals were removed from the repository in the 2026-12-16 cleanup and remain in its history. Their credits are kept as a record: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm) (opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand replaced one from nikllamadev's [Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha replaced one from "Cute Fish Sprites" by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0). The open book was never a pack picture: it is our own drawing (`art_source/props/before/book_ui.png`, now kept only as the source of `art/props/page.png`).
 
 ## Music (music/, made by tools/make_music.py from each pack's loop versions)
 
