@@ -31,6 +31,29 @@ func before() -> void:
 		wizard.add_child(sync)
 
 
+# The autoload Net outlives this file: each test puts back what it found (the server flag, the netserver flag, the watch list and the
+# Interest), so a test that sets the server's word on for itself leaves nothing for the next one.
+var _kept_drives := false
+var _kept_netserver := false
+var _kept_watching: Array = []
+var _kept_interest: Interest = null
+
+
+func before_test() -> void:
+	_kept_drives = Net.server_drives
+	_kept_netserver = Net.netserver
+	_kept_watching = Net.watching.duplicate()
+	_kept_interest = Net.interest
+	Net.interest = Interest.new()
+
+
+func after_test() -> void:
+	Net.server_drives = _kept_drives
+	Net.netserver = _kept_netserver
+	Net.watching = _kept_watching
+	Net.interest = _kept_interest
+
+
 func after() -> void:
 	Net.watching = []
 	Net.server_drives = false
