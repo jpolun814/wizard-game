@@ -7,6 +7,22 @@ extends GdUnitTestSuite
 const PEER_A := 7
 const PEER_B := 8
 
+# The autoload Net outlives this file: each test gets a fresh Interest and puts back the one it found, and the netserver flag,
+# so no test leaves a person's view, or a server's flag, for the next one (a leftover person made minds_test see a rival it did not expect).
+var _kept_interest: Interest = null
+var _kept_netserver := false
+
+
+func before_test() -> void:
+	_kept_interest = Net.interest
+	_kept_netserver = Net.netserver
+	Net.interest = Interest.new()
+
+
+func after_test() -> void:
+	Net.interest = _kept_interest
+	Net.netserver = _kept_netserver
+
 
 ## A wizard of its own, standing where it is put, that nothing moves.
 func _wizard(arena: Arena, at: Vector2) -> Wizard:
