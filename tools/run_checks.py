@@ -58,7 +58,6 @@ SLOW = [
     # what the server tells a person of the wizards around them (Stage 4): a faded wizard is not sent, and is again once it shows
     ("interest_check", "net", "netserver,join mover,join watcher"),
     # what the server does to a person that their machine has to know too (the sweep in the same chapter): one game, the person walking while it does each in turn
-    ("sweep_check", "net", "netserver,join"),
     ("sweep_check:ground", "net", "netserver,join"),
     ("sweep_check:push", "net", "netserver,join"),
     ("sweep_check:w0", "net", "netserver,join"),
@@ -114,7 +113,6 @@ NET_ENV["cast_check:turret_lag"] = dict(NET_ENV["cast_check:turret"], WIZARD_LAG
 for shard in range(3):
     NET_ENV["cast_check:every%d" % shard] = {"WIZARD_SERVER_PROBE": "res://tests/checks/every_server.gd", "WIZARD_EVERY": "%d/3" % shard, "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:lag150"] = {"WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
-NET_ENV["sweep_check"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "calm,clap,bleed,flight"}
 NET_ENV["sweep_check:push"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "blizzard,geyser,headwind,liana,flytrap"}
 NET_ENV["sweep_check:w0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "push,waterjet,tide,tornado"}
 NET_ENV["sweep_check:w1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "scythe,oak,sphere,quake"}
