@@ -24,8 +24,9 @@ def main() -> None:
     out = os.path.join(ROOT, "art", "particles_px")
     os.makedirs(out, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(ROOT, "art", "particles", "*.png"))):
-        # circle_05 is our own dot, drawn by tools/make_particle_dot.py: never cut it from the pack copy
-        if os.path.basename(path) == "circle_05.png":
+        # circle_05 and smoke_01 are our own, drawn by tools/make_particle_dot.py and tools/make_smoke_puff.py:
+        # never cut them from the pack copy
+        if os.path.basename(path) in ("circle_05.png", "smoke_01.png"):
             continue
         image = Image.open(path).convert("RGBA")
         size = image.size
