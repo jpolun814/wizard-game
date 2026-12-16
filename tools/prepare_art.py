@@ -17,9 +17,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-PARTICLES = ["circle_05", "dirt_01", "dirt_02", "flame_05", "flare_01", "light_01", "magic_02",
+PARTICLES = ["dirt_01", "dirt_02", "flame_05", "flare_01", "magic_02",
              "scorch_02", "smoke_01", "smoke_02", "smoke_04", "smoke_07", "spark_01", "spark_04", "star_04",
-             "trace_01", "twirl_01", "twirl_02", "circle_01", "circle_02", "circle_03", "slash_01"]
+             "trace_01", "twirl_01", "twirl_02", "circle_01", "circle_02", "slash_01"]
 
 # Sound name in the game -> file in the downloads folder.
 # spark, blink, fire_breath and ritual_ok are made by tools/make_sounds.py (the NOX ones by tools/make_nox_sounds.py); the rest come from
