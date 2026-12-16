@@ -124,7 +124,7 @@ Drawn for the game by scripts in `tools/` (run the script again to rebuild the p
 
 | What | Made by |
 |---|---|
-| `art/parts/` (the wizards: skin, outfit, hair, beard, hat, weapon, the magic layer and their animations) | generated procedurally by an agent under the owner's close watch; the generator is in `wizard-azure/creator`, outside this repo; `tools/wizard_parts/atlas.py` and `tools/make_part_frames.gd` make the atlases. Only the style was matched to a downloaded wizard the game no longer has |
+| `art/parts/` (the wizards: skin, outfit, hair, beard, hat, weapon, the magic layer and their animations) | drawn by our own code in this repo: `tools/wizard_parts/rebuild_all.py` runs the pipeline (`build.py` and the slot modules draw the sheets, `atlas.py` and `tools/make_part_frames.gd` make the atlases). Generated, and built by an agent under the owner's close watch. Only the style was matched to a downloaded wizard the game no longer has |
 | `art/mobs/skeleton`, `knight`, `giant`, `goblin`, `sentinel`, and `art/chars/bear` (not in the repository; the pipeline draws them) | `tools/wizard_parts/` (`skeleton.py`, `knight.py`, `giant.py`, `goblin.py`, `sentinel.py`, `bear.py`) |
 | `art/mobs/golem` | `tools/wizard_parts/golem.py` |
 | `art/mobs/snail`, `art/mobs/piranha_small` | `tools/wizard_parts/props.py` |
