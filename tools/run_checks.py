@@ -45,6 +45,8 @@ SLOW = [
     ("impossible_check", "net", "netserver,join"),
     ("stall_check", "net", "netserver,join good,join stall"),
     ("familiar_check", "net", "netserver,join"),
+    # a joined person's wizard wears the look they chose, on the other machine (issue #30)
+    ("look_check", "net", "netserver,join chooser,join watcher"),
     ("familiar_check:late", "net", "netserver,join with_late,join late"),
     ("cast_check", "net", "netserver,join"),
     ("cast_check:lag150", "net", "netserver,join"),

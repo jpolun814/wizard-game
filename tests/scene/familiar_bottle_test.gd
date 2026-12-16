@@ -45,6 +45,37 @@ func test_a_bottle_is_not_a_page_for_the_brain_or_the_pages_group() -> void:
 	assert_bool(bottle.is_in_group("bottles")).override_failure_message("a bottle is not in the bottles group the brain reads").is_true()
 
 
+## The real Tab press, through the spellbook's own input handler (the direct reads above skip it). With a bottle
+## underfoot and no page, Tab must bond it, not open the book.
+func test_a_real_tab_press_over_a_bottle_bonds_it_and_does_not_open_the_book() -> void:
+	var arena := await _arena()
+	var wizard: Wizard = arena.player
+	wizard.ledger = Ledger.of([])
+	var bottle := _bottle(arena)
+	var school := bottle.school  # read before the bond: a bond frees a bottle that is not endless
+	wizard.global_position = arena.ground_below(Vector2(bottle.global_position.x, 0.0))
+	await SuiteRoom.frames(self, 5)
+	var press := InputEventAction.new()
+	press.action = "book"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await SuiteRoom.frames(self, 3)
+	assert_bool(arena.spellbook.visible) \
+		.override_failure_message("Tab over a bottle opened the spellbook instead of bonding the bottle").is_false()
+	assert_str(wizard.ledger.familiar) \
+		.override_failure_message("Tab over a bottle did not bond it: familiar is '%s'" % wizard.ledger.familiar) \
+		.is_equal(school)
+
+
+## Lets go of Tab after the test, even when an assertion failed, so the key is not still held for the next test.
+func after_test() -> void:
+	var release := InputEventAction.new()
+	release.action = "book"
+	release.pressed = false
+	Input.parse_input_event(release)
+	await SuiteRoom.frames(self, 2)
+
+
 func _arena() -> Arena:
 	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
 	stage.bottles = PackedStringArray(["Fire"])
