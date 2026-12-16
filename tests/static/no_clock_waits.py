@@ -9,7 +9,7 @@ Two kinds of call are banned:
 The network checks in tests/checks/ may use `create_timer`. They run with `--fixed-fps 60`, where a timer counts game frames, and the
 network copies run in lockstep (scripts/core/steady_run.gd). Owner decision 2026-12-15 (#64): timers are allowed here because every
 launch of these checks uses `--fixed-fps 60` (tools/run_checks.py), so a timer counts frames, not seconds.
-tests/looks/ and tests/tools/ are not layers and are not scanned. tests/yardstick/ is kept by the owner and not run.
+tests/tools/ is not a layer and is not scanned. tests/yardstick/ is kept by the owner and not run.
 
 Run alone:  python -I tests/static/no_clock_waits.py     (exit code 0 means none; each break prints "path:line: the line")
 Standard library only.

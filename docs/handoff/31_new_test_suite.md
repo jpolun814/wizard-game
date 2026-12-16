@@ -27,7 +27,7 @@ python tools/test.py            everything (the owner's one command). Today: 11 
 Helpers you use (all in `tests/support/`, all written, read each once): `suite_room.gd` (`SuiteRoom.open`, `SuiteRoom.frames`), `suite_tape.gd` (`SuiteTape.walk`,
 `.jump`, `.say`, `.give`), `suite_body.gd` (`SuiteBody`, a stand-in body for the laws). `tests/support/check.gd` and `steady_peer.gd` are old leftovers: **never use them.**
 
-Files in `tests/` that are not yours (old leftovers, never touch or run them): `looks/`, `reference/`, `yardstick/`, `tools/`, `parts_picture.gd`.
+Files in `tests/` that are not yours (old leftovers, never touch or run them): `yardstick/`, `tools/`, `parts_picture.gd`.
 
 ## 2. Facts about this machine (checked, do not re-derive)
 

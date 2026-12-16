@@ -74,7 +74,6 @@ Water puts fire out by three separate rules, not one law: a pond ends any fire s
 ```
 "$GODOT" --headless -s tests/checks/test_liquid.gd                                  # the grid alone: falls, levels, joins vessels, fills a pit, keeps its liquid, how fast
 "$GODOT" --headless --fixed-fps 60 --path . tests/checks/liquid_world_check.tscn -- seed=3   # every pool of a world is made and keeps its liquid; a pit dug beside one fills (seeds 3, 5, 7, 12 have pools)
-"$GODOT" --fixed-fps 60 --path . tests/looks/liquid_look.tscn -- out=DIR           # the waiting room's pond before and after a pit, as pictures (needs a window)
 ```
 
 ## Steps on another core (`LiquidGrid.step_later`)

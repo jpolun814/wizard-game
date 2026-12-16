@@ -45,7 +45,6 @@ Done and in the game. What differs from the plan below:
 - **Cost (2026-11-28):** nothing is composed at run time. Eight different looks load in about 0.8 s (shared parts once) and their atlases take about 50 MB of texture memory; drawing eight wizards of 22 layers took 0.63 ms a frame on the owner's machine (0.45 ms as one picture each).
 - **Shaders on a wizard measure places from the sprite's own middle (`VERTEX`), never by `UV`:** a part's picture is a piece of an atlas.
 - **Checks:** `parts_check` (files, options, pixel match with the art's reference, look strings, all 58 animations), `pose_check` (the state -> animation table, the magic keeping to the body).
-  Pictures: `tests/looks/parts_look.tscn -- out=DIR scenario=lineup|anims|magic|memory` and `parts_game_look.tscn`.
 - **Animations never played:** `inhale` (nothing to time it with before Fire Breath/Spore Puff) and `sucked_in` (nothing in the game consumes a wizard). Cast styles are in `CastStyles`.
 
 ---

@@ -18,13 +18,12 @@ machine of a match sees the same ones.
 - Stepping into one (`FieldPortal.entered`) puts the wizard out of another open portal, picked at random; `COOLDOWN` (1 s) stops a wizard going straight back in.
   A shot that flies into one comes out of another, flying the same way.
 - The AI uses them (goal "portal") when there is no page to go for, or when one is nearer than the page. It goes only to ones on the ground.
-- Checks: `tests/checks/portal_world_check.tscn`, `tests/looks/portal_colors_look.tscn -- out=DIR`.
+- Checks: `tests/checks/portal_world_check.tscn`.
 
 ## The ocean (`ocean`, "The Drowned Sea")
 
 A sea over the whole world, mostly under water (owner, 2026-11-12: "primarily an underwater world, with *some* very sparse islands and driftwood. and shipwrecks too").
-Breath is the only pressure: no damage from depth, and a fire spell cast under water is paid for and goes out in steam. Check: `tests/checks/ocean_world_check.tscn`; pictures from the player's own view:
-`tests/looks/ocean_look.tscn -- out=DIR`.
+Breath is the only pressure: no damage from depth, and a fire spell cast under water is paid for and goes out in steam. Check: `tests/checks/ocean_world_check.tscn`.
 
 - **The ground:** a rolling floor 12 to 19 rows under the sea (`SurfaceGen._offsets`), of sand (`earth_seabed`, `lip_seabed`), and very few islands (`_sea_islands`: the
   middle one and one or two more, `ISLANDS_MOST`). `surface["sea"]` holds {row, depth, islands, wrecks, landmarks}.
