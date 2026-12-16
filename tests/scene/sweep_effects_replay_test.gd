@@ -6,8 +6,8 @@ extends GdUnitTestSuite
 ##            receiver call the machine gets (Terrain.dug), because the machine's own dig returns early
 ## Both roles must agree tick by tick, and a body set back inside the effect and replayed must reach the same state.
 ## Each role runs on a fresh stage, so the ground one role digs cannot reach the other (movement_replay_test does the same).
-## Header limit: one effect per case, flat ground, one wizard in the room. A correction across the moment of a dig is not
-## covered: the replay starts after the dig.
+## Header limit: one effect per case, flat ground, one wizard in the room. A sinkhole's replay starts five ticks after its dig
+## (so the first ticks of the fall are replayed); a correction from before the dig is not covered.
 
 const Replay := preload("res://tests/scene/movement_replay_test.gd")
 const SETTLE_FRAMES := 90
@@ -24,8 +24,13 @@ func _run(peer: int, place: Callable, dig_tick: int, dig_args: Array) -> Diction
 	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
 	stage.rivals = 1
 	var host := await SuiteRoom.open_node(self, stage)
-	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena := host.current as Arena
+	# (the rivals' brains go before the settle frames: an awake AI rival cast a Golem on itself during them, and its quake
+	# then hurt the person's wizard in one run only)
+	for other: Node in arena.get_tree().get_nodes_in_group("wizards"):
+		if other is Wizard and other != arena.player:
+			(other as Wizard).brain = null
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard := arena.player
 	wizard.infinite_time = 0.0
 	wizard.peer = peer
@@ -51,14 +56,16 @@ func _run(peer: int, place: Callable, dig_tick: int, dig_args: Array) -> Diction
 	var seen := [-1]
 	var on_change := func(_area: Rect2) -> void:
 		if seen[0] < 0 and effect != null and is_instance_valid(effect) and "half_width" in effect:
-			seen[0] = snaps.size()
+			seen[0] = snaps.size() - 1  # (the last snapshot appended: the change came in the frame after it)
 			record["args"] = [effect.global_position, effect.half_width, effect.depth, effect.profile]
 	terrain.changed.connect(on_change)
 	for tick in TICKS:
 		await wizard.get_tree().physics_frame
-		if tick == dig_tick - 1 and not dig_args.is_empty():
-			terrain.dug(dig_args[0], dig_args[1], dig_args[2], dig_args[3])
 		snaps.append(Replay.snapshot(wizard))
+		# (the server's changed signal fires in the frame after the last snapshot appended, so the dig is recorded as that
+		# snapshot's index; the person's machine is handed the dig right after the same snapshot)
+		if tick == dig_tick and not dig_args.is_empty():
+			terrain.dug(dig_args[0], dig_args[1], dig_args[2], dig_args[3])
 	wizard.set_physics_process(false)
 	terrain.changed.disconnect(on_change)
 	record["changed_tick"] = seen[0]
@@ -123,7 +130,7 @@ func _check_roles(what: String, place: Callable, dig: bool) -> void:
 	assert_int(problems.size()).override_failure_message(
 		"%s: the person's machine and the server disagree (%d ticks differ; first: %s)" % [
 			what, problems.size(), problems[0] if not problems.is_empty() else ""]).is_equal(0)
-	var restore_at := maxi(RESTORE_AT, dig_tick + 30) if dig else RESTORE_AT  # (after the fall has landed: a replay does not redo a landing's damage)
+	var restore_at := maxi(RESTORE_AT, dig_tick + 5) if dig else RESTORE_AT
 	var effect_node: Node = person["effect"]
 	var gaps := await _replay_matches(person, [effect_node] if effect_node != null else [], restore_at)
 	var names := ", ".join(PackedStringArray(gaps.keys()))
