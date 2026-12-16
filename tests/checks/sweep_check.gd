@@ -73,7 +73,7 @@ func _ready() -> void:
 	var sense := func() -> void:
 		var tick := Net.input_ticks - began
 		var which := (tick - FIRST) / PERIOD
-		if tick >= FIRST and which < scenarios.size() and _took_hold(scenarios[which], wizard, tick < FIRST + which * PERIOD + int(STANDS_FIRST.get(scenarios[which], 0))):
+		if tick >= FIRST and which < scenarios.size() and took_hold(scenarios[which], wizard, tick < FIRST + which * PERIOD + int(STANDS_FIRST.get(scenarios[which], 0)), get_tree()):
 			seen[which] = true
 		# (the bubble and the body's change are each seen at some time, not at the same tick: a smothered
 		# wizard is not pulled in the moment it is told it is holding its breath)
@@ -88,14 +88,16 @@ func _ready() -> void:
 		# (a second to the right and a second back, so that the walk stays on the ground it began on)
 		var wanted := "move_right" if (tick / 60) % 2 == 0 else "move_left"
 		var other := "move_left" if wanted == "move_right" else "move_right"
-		var climbing := which >= 0 and which < scenarios.size() and scenarios[which] == "liana" and tick >= FIRST + which * PERIOD
-		climbing = climbing and tick < FIRST + which * PERIOD + CLIMB_TICKS  # (then a walk to the side lets go of the vine)
-		if climbing:
+		# (what the person does in this scenario's time: the rule is tape_kind, which the fed tests read too)
+		var kind := "walk"
+		if which >= 0 and which < scenarios.size():
+			kind = tape_kind(scenarios[which], tick - FIRST - which * PERIOD)
+		if kind == "climb":
 			# (this one is climbed: the person stands at the vine and holds up)
 			Input.action_release("move_right")
 			Input.action_release("move_left")
 			Input.action_press("move_up")
-		elif which >= 0 and which < scenarios.size() and tick < FIRST + which * PERIOD + int(STANDS_FIRST.get(scenarios[which], 0)):
+		elif kind == "stand":
 			Input.action_release("move_right")
 			Input.action_release("move_left")
 		elif tick >= FIRST and not Input.is_action_pressed(wanted):
@@ -148,7 +150,9 @@ func _ready() -> void:
 
 
 ## What the machine's own copy of the wizard shows when the thing was done to it (state the server sent).
-func _took_hold(scenario: String, w: Wizard, standing: bool) -> bool:
+## Whether the effect has taken hold on this wizard, as the check reads it. Static, so a fed test on a person's machine asks the same
+## question (tests/scene/sweep_fed_test.gd and sweep_fed_push_test.gd); the tree is the one the wizard is in.
+static func took_hold(scenario: String, w: Wizard, standing: bool, tree: SceneTree) -> bool:
 	match scenario:
 		"calm":
 			# (in the open sky the server must have the person flying, as their machine does: both falling
@@ -157,7 +161,7 @@ func _took_hold(scenario: String, w: Wizard, standing: bool) -> bool:
 		"alight":
 			return w.burning_time > 0.0
 		"bleed":
-			return Hemorrhage.on(get_tree(), w) != null
+			return Hemorrhage.on(tree, w) != null
 		"mud":
 			return w.sink_time > 0.0
 		"liana":
@@ -171,25 +175,25 @@ func _took_hold(scenario: String, w: Wizard, standing: bool) -> bool:
 		"spore":
 			return w.slow_time > 0.0
 		"frostbridge", "icemelt":
-			return IceSheet.under(get_tree(), w.global_position)
+			return IceSheet.under(tree, w.global_position)
 		"stair":
-			return get_tree().get_nodes_in_group("world").any(func(world: Node) -> bool:
+			return tree.get_nodes_in_group("world").any(func(world: Node) -> bool:
 				return world.get_children().any(func(node: Node) -> bool:
 					return node is SwingStair and node.ends.any(func(end: Vector2) -> bool:
 						return end.distance_to(w.global_position) < 300.0)))
 		"stonewall":
-			return w.is_on_wall() or _anything(w, standing)
+			return w.is_on_wall() or anything(w, standing)
 		"stonefall":
-			return get_tree().get_nodes_in_group("rocks").any(
+			return tree.get_nodes_in_group("rocks").any(
 				func(rock: Node2D) -> bool: return rock.global_position.distance_to(w.global_position) < 400.0)
 		"rocketjump", "shadowstep", "featherfall", "wildshape", "tidesurf", "adrenaline", "obsidian", "sneak":
-			return _anything(w, standing) or w.haste_time > 0.0 or w.obsidian_time > 0.0 or w.feather_time > 0.0
+			return anything(w, standing) or w.haste_time > 0.0 or w.obsidian_time > 0.0 or w.feather_time > 0.0
 		"mob":
-			return _anything(w, standing)
+			return anything(w, standing)
 		"stomp":
 			return w.stuck_time > 0.0 or w.root_time > 0.0
 		"push", "waterjet", "tide", "tornado", "scythe", "oak", "sphere", "quake", "icespear", "prison", "whip", "oil", "sinkhole", "updraft", "vacuum", "insects":
-			return _anything(w, standing)
+			return anything(w, standing)
 		"spring":
 			return w.bubbles.names().has("wet") and w.stamina > 0.0
 		"geyser":
@@ -206,7 +210,17 @@ func _took_hold(scenario: String, w: Wizard, standing: bool) -> bool:
 
 
 ## Whatever the world can do to a walk, as the machine's copy shows it.
-func _anything(w: Wizard, standing: bool) -> bool:
+## What the person does `since` ticks after the scenario's first hold (negative before it): "climb" a vine, "stand" still, or "walk".
+## Static, so the check's key presses and a fed test's tape are the same rule.
+static func tape_kind(scenario: String, since: int) -> String:
+	if scenario == "liana" and since >= 0 and since < CLIMB_TICKS:
+		return "climb"
+	if since < int(STANDS_FIRST.get(scenario, 0)):
+		return "stand"
+	return "walk"
+
+
+static func anything(w: Wizard, standing: bool) -> bool:
 	return (w.launched or w.slow_time > 0.0 or w.root_time > 0.0 or w.stuck_time > 0.0
 		or w.daze_time > 0.0 or w.sink_time > 0.0 or w.velocity.length() > 400.0
 		or (standing and w.velocity.length() > 60.0))

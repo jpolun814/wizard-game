@@ -84,26 +84,15 @@ func _physics_process(_delta: float) -> void:
 	_next += 1
 
 
-func _fire(person: Wizard, scenario: String) -> void:
-	# what the last one made is taken away first: a tree that falls ten seconds on would strike
-	# in this one's time, and what is looked at here is what this one does
-	for creature: Node in _put:
-		if is_instance_valid(creature):
-			creature.queue_free()
-	_put.clear()
-	for kind: Variant in _rival.made.keys() + person.made.keys():
-		for node: Variant in _rival.made.get(kind, []) + person.made.get(kind, []):
-			if is_instance_valid(node) and not (node as Node).is_queued_for_deletion():
-				(node as Node).queue_free()
-	var arena := person.get_parent() as Arena
-	var rival := _rival
-	rival.global_position = person.global_position + Vector2(-float(APART.get(scenario, 50.0)), 0.0)  # (Thunderclap is centered on its caster)
-	var at := person.center()
-	var line := PackedVector2Array([at + Vector2(-60, 40), at + Vector2(0, 40), at + Vector2(60, 40)])
-	var info := {"rect": Rect2(at + Vector2(-60, -40), Vector2(120, 80)), "start": at, "extent": Vector2(120, 80),
-		"accuracy": 1.0, "line": line, "length": 120.0}
+## The casts that are only a spell and its targeting (and, for Liana, the line its vine is drawn on), as sweep_server casts them.
+## Static, so the fed tests on a person's machine cast exactly what the server casts. Returns [] for the rest, which _fire does itself.
+## Whether the rival stays where it cast (headwind's wind blows from there); every other caster goes back to its home after the cast.
+static func stays(scenario: String) -> bool:
+	return scenario == "headwind"
+
+
+static func cast_of(scenario: String, at: Vector2, info: Dictionary) -> Array:
 	var spell := ""
-	var by: Wizard = rival  # (whoever casts: the person's own spells are cast by them)
 	var targeting := "positional"
 	match scenario:
 		"bleed":
@@ -195,97 +184,126 @@ func _fire(person: Wizard, scenario: String) -> void:
 		"insects":
 			spell = "Insect Plague"
 			targeting = "positional"
-		"stomp":
-			# a giant's blow, as the server alone lands it (the creature is gone at once: what is
-			# looked at is what the person's machine does with the word of it)
-			var giant := ArenaSpawns.add_mob(arena, "giant", person.global_position + Vector2(-90.0, 0.0))
-			giant.facing = 1
-			giant.player = person
-			giant.stomp.land()
-			giant.queue_free()
-			print("SWEEP server: Stomp on ", person.name, " at tick ", person.input_tick)
-			return
-		"rocketjump":
-			spell = "Rocket Jump"
-			targeting = "positional"
-			by = person
-		"shadowstep":
-			spell = "Shadow Step"
-			targeting = "directional"
-			by = person
-		"featherfall":
-			spell = "Featherfall"
-			targeting = "positional"
-			by = person
-		"wildshape":
-			spell = "Wild Shape"
-			targeting = "positional"
-			by = person
-		"tidesurf":
-			spell = "Tide Surf"
-			targeting = "directional"
-			by = person
-		"adrenaline":
-			spell = "Adrenaline"
-			targeting = "positional"
-			by = person
-		"obsidian":
-			spell = "Obsidian Armor"
-			targeting = "positional"
-			by = person
-		"sneak":
-			spell = "Sneak"
-			targeting = "positional"
-			by = person
 		"frostbridge":
 			spell = "Frost Bridge"
 			targeting = "shape"
-		"icemelt":
-			spell = "Frost Bridge"
-			targeting = "shape"
-			_burn_at = person.input_tick + 45  # (the fire comes to the ice a moment later)
-		"stonewall":
-			spell = "Stone Wall"
-			targeting = "raised"
-			info["rect"] = Rect2(at + Vector2(40, -80), Vector2(40, 120))
-			info["start"] = at + Vector2(60, 0)
-		"stair":
-			# the person is put on the free end of the nearest swinging stair, which carries them
-			var nearest: SwingStair = null
-			for node: Node in arena.get_children():
-				if node is SwingStair and (nearest == null or node.global_position.distance_to(
-						person.global_position) < nearest.global_position.distance_to(person.global_position)):
-					nearest = node
-			if nearest == null:
-				print("SWEEP no swinging stair in this world")
-				return
-			person.global_position = nearest.ends[0] + Vector2(0.0, -24.0)
-			person.velocity = Vector2.ZERO
-			print("SWEEP server: Stair on ", person.name, " at tick ", person.input_tick)
-			return
-		"mob":
-			# a creature's blow, as the server alone lands it (its knock reaches the person's machine
-			# as a word from the server); it goes on, and is taken away with the rest before the next
-			var skeleton := ArenaSpawns.add_mob(arena, "basic", person.global_position + Vector2(-60.0, 0.0))
-			skeleton.player = person
-			_put.append(skeleton)
-			print("SWEEP server: Mob on ", person.name, " at tick ", person.input_tick)
-			return
 		"mud":
 			spell = "Mudslide"
 			targeting = "shape"
-		"alight":
-			person.burning_time = 3.5
-			return  # (alight, as a walk through a fire leaves them)
-		"calm":
-			return  # (nothing is done: how much the walk is corrected by itself, turning back each second)
 		_:
-			print("SWEEP unknown scenario ", scenario)
-			return
+			return []
+	return [spell, targeting]
+
+
+func _fire(person: Wizard, scenario: String) -> void:
+	# what the last one made is taken away first: a tree that falls ten seconds on would strike
+	# in this one's time, and what is looked at here is what this one does
+	for creature: Node in _put:
+		if is_instance_valid(creature):
+			creature.queue_free()
+	_put.clear()
+	for kind: Variant in _rival.made.keys() + person.made.keys():
+		for node: Variant in _rival.made.get(kind, []) + person.made.get(kind, []):
+			if is_instance_valid(node) and not (node as Node).is_queued_for_deletion():
+				(node as Node).queue_free()
+	var arena := person.get_parent() as Arena
+	var rival := _rival
+	rival.global_position = person.global_position + Vector2(-float(APART.get(scenario, 50.0)), 0.0)  # (Thunderclap is centered on its caster)
+	var at := person.center()
+	var line := PackedVector2Array([at + Vector2(-60, 40), at + Vector2(0, 40), at + Vector2(60, 40)])
+	var info := {"rect": Rect2(at + Vector2(-60, -40), Vector2(120, 80)), "start": at, "extent": Vector2(120, 80),
+		"accuracy": 1.0, "line": line, "length": 120.0}
+	var by: Wizard = rival  # (whoever casts: the person's own spells are cast by them)
+	var pair := cast_of(scenario, at, info)
+	var spell: String = pair[0] if not pair.is_empty() else ""
+	var targeting: String = pair[1] if not pair.is_empty() else "positional"
+	if pair.is_empty():
+		match scenario:
+			"stomp":
+				# a giant's blow, as the server alone lands it (the creature is gone at once: what is
+				# looked at is what the person's machine does with the word of it)
+				var giant := ArenaSpawns.add_mob(arena, "giant", person.global_position + Vector2(-90.0, 0.0))
+				giant.facing = 1
+				giant.player = person
+				giant.stomp.land()
+				giant.queue_free()
+				print("SWEEP server: Stomp on ", person.name, " at tick ", person.input_tick)
+				return
+			"rocketjump":
+				spell = "Rocket Jump"
+				targeting = "positional"
+				by = person
+			"shadowstep":
+				spell = "Shadow Step"
+				targeting = "directional"
+				by = person
+			"featherfall":
+				spell = "Featherfall"
+				targeting = "positional"
+				by = person
+			"wildshape":
+				spell = "Wild Shape"
+				targeting = "positional"
+				by = person
+			"tidesurf":
+				spell = "Tide Surf"
+				targeting = "directional"
+				by = person
+			"adrenaline":
+				spell = "Adrenaline"
+				targeting = "positional"
+				by = person
+			"obsidian":
+				spell = "Obsidian Armor"
+				targeting = "positional"
+				by = person
+			"sneak":
+				spell = "Sneak"
+				targeting = "positional"
+				by = person
+			"icemelt":
+				spell = "Frost Bridge"
+				targeting = "shape"
+				_burn_at = person.input_tick + 45  # (the fire comes to the ice a moment later)
+			"stonewall":
+				spell = "Stone Wall"
+				targeting = "raised"
+				info["rect"] = Rect2(at + Vector2(40, -80), Vector2(40, 120))
+				info["start"] = at + Vector2(60, 0)
+			"stair":
+				# the person is put on the free end of the nearest swinging stair, which carries them
+				var nearest: SwingStair = null
+				for node: Node in arena.get_children():
+					if node is SwingStair and (nearest == null or node.global_position.distance_to(
+							person.global_position) < nearest.global_position.distance_to(person.global_position)):
+						nearest = node
+				if nearest == null:
+					print("SWEEP no swinging stair in this world")
+					return
+				person.global_position = nearest.ends[0] + Vector2(0.0, -24.0)
+				person.velocity = Vector2.ZERO
+				print("SWEEP server: Stair on ", person.name, " at tick ", person.input_tick)
+				return
+			"mob":
+				# a creature's blow, as the server alone lands it (its knock reaches the person's machine
+				# as a word from the server); it goes on, and is taken away with the rest before the next
+				var skeleton := ArenaSpawns.add_mob(arena, "basic", person.global_position + Vector2(-60.0, 0.0))
+				skeleton.player = person
+				_put.append(skeleton)
+				print("SWEEP server: Mob on ", person.name, " at tick ", person.input_tick)
+				return
+			"alight":
+				person.burning_time = 3.5
+				return  # (alight, as a walk through a fire leaves them)
+			"calm":
+				return  # (nothing is done: how much the walk is corrected by itself, turning back each second)
+			_:
+				print("SWEEP unknown scenario ", scenario)
+				return
 	info["gem"] = WizardShow.launch_tip(by)  # (as Casting.cast says it, for every machine to start there)
 	print("SWEEP server: ", spell, " on ", person.name, " at tick ", person.input_tick)
 	arena.casting.casts_to_persons(spell, targeting, at, 0.0, info, by, int(LUCK.get(scenario, 0)))
-	if scenario == "headwind":
+	if stays(scenario):
 		return  # (the wind blows from where the rival stands: it stays)
 	rival.global_position = _at_home  # (and no further: left beside the person it fights them)
 

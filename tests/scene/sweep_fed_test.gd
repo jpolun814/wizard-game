@@ -109,12 +109,12 @@ func _check(what: String, spell: String, targeting: String, luck: int, state: St
 func _hold_probe(state: String) -> Callable:
 	match state:
 		"clap":
-			return func(w: Wizard) -> bool: return w.daze_time > 0.0
+			return func(w: Wizard, _tick: int) -> bool: return w.daze_time > 0.0
 		"flight":
-			return func(w: Wizard) -> bool: return w.fear_time > 0.0
+			return func(w: Wizard, _tick: int) -> bool: return w.fear_time > 0.0
 		"bleed":
-			return func(w: Wizard) -> bool: return Hemorrhage.on(w.get_tree(), w) != null
-	return func(_w: Wizard) -> bool: return true
+			return func(w: Wizard, _tick: int) -> bool: return Hemorrhage.on(w.get_tree(), w) != null
+	return func(_w: Wizard, _tick: int) -> bool: return true
 
 
 ## Sweep_check's calm walk, no effect: the alignment that every fed case rests on (corrections must be zero: nothing is decided by the server).

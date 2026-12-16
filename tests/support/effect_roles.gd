@@ -13,12 +13,16 @@ extends RefCounted
 ## receive path (Net._receive_snapshot), as the server's packet would be, with no delay. Net's counters (snapped_px, snaps_applied,
 ## snaps_skipped) are read by the caller. Without the feed the person run is the plain two-role comparison (the w3 cases).
 ##
+## Cadence (options.feed with options.delay): the server sends a snapshot only on its send ticks, NetSnapshot.SEND_EVERY (Net: _ticks %
+## SEND_EVERY == 0). The seat is fed a server frame only on those frames, so the share bar's denominator is the link's, not one per tick.
+## The walk starts at phase 0 of the server's count.
 ## Limit (without the feed): both roles keep this machine's authority, so code gated on is_likeness() is not compared. The seat run
 ## with the feed is the one place a person's wizard is a likeness of the server's word.
 ##
 ## options.probe: a Callable(wizard) -> bool run each frame on the run's wizard; the results come back as record["probe"].
 
 const Replay := preload("res://tests/scene/movement_replay_test.gd")
+const SweepCheck := preload("res://tests/checks/sweep_check.gd")
 const SETTLE_FRAMES := 90
 
 var _test: GdUnitTestSuite
@@ -79,7 +83,8 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 		_test.assert_bool(SpellTargets.decides()).override_failure_message("a seat run places its effect while decides() is true: the person's machine would act as a server").is_false()
 	wizard.peer = peer
 	var start := wizard.global_position
-	var effect = place.call(arena, wizard, rival_of(arena, wizard))
+	var cast_at: int = options.get("cast_at", -1)  # (a cast placed inside the walk, after that tick's frame, as a server's cast is)
+	var effect = null if cast_at >= 0 else place.call(arena, wizard, rival_of(arena, wizard))
 	if peer == Net.my_id() and effect != null and "ground" in effect and not seat:
 		effect.ground = null  # (this machine's own dig returns early: the server's dig arrives through Terrain.dug)
 		effect.ridge = null
@@ -88,7 +93,10 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 	var record := {"changed_tick": -1, "args": [], "host": host, "wizard": wizard, "terrain": terrain, "effect": effect, "seat": seat}
 	var tape: Array[InputRecord] = []
 	for tick in ticks:
-		tape.append(walk_record(tick) if options.get("walk", false) else InputRecord.new())
+		if options.has("tape"):
+			tape.append((options["tape"] as Callable).call(tick))
+		else:
+			tape.append(walk_record(tick) if options.get("walk", false) else InputRecord.new())
 	SuiteTape.give(wizard, tape)
 	wizard.set_physics_process(true)
 	if seat:
@@ -109,6 +117,7 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 	var applied: Array = []
 	var skipped: Array = []
 	var bubbles: Array = []
+	var rivals: Array = []  # where the rival stands each tick: a seat's rival follows the server's (options.rival_feed)
 	var probed: Array = []
 	var seen := [-1]
 	var on_change := func(_area: Rect2) -> void:
@@ -127,12 +136,25 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 		applied.append(Net.snaps_applied)
 		skipped.append(Net.snaps_skipped)
 		if options.has("probe"):
-			probed.append(bool((options["probe"] as Callable).call(wizard)))
+			probed.append(bool((options["probe"] as Callable).call(wizard, tick)))
+		rivals.append(rival_of(arena, wizard).global_position)
 		bubbles.append(wizard.bubbles.names().duplicate())  # (a copy: names() is the live list, cleared when the state ends)
-		if seat and not feed.is_empty() and tick < (feed["own"] as Array).size():
-			# the server's word for the frame just run: its state after input tick tick+1, sent as the server sends it
-			Net._receive_snapshot(NetSnapshot.encode(tick, tick + 1, feed["own"][tick], {}, PackedStringArray(),
-				PackedStringArray(), [], {}, feed["states"][tick]))
+		if tick == cast_at:  # (after this tick's record: the placement that matches the real link for every push scenario, see sweep_fed_push_test)
+			effect = place.call(arena, wizard, rival_of(arena, wizard))
+			record["effect"] = effect
+		var arrival: Dictionary = options.get("arrival", {})
+		if seat and arrival.has("at") and tick == int(arrival["at"]):
+			(arrival["call"] as Callable).call(arena, wizard, rival_of(arena, wizard))
+		# the server's word for the frame sent `delay` ticks ago: a link that is that many ticks late (options.delay)
+		var src: int = tick - int(options.get("delay", 0))
+		# the server sends a snapshot only on its own send ticks (Net: _ticks % NetSnapshot.SEND_EVERY == 0). The walk starts on
+		# tick 0 of the server's count (phase 0): the send ticks are the walk's frames that are multiples of SEND_EVERY.
+		var sent: bool = src >= 0 and src % NetSnapshot.SEND_EVERY == 0
+		if seat and options.has("rival_feed") and sent and src < (options["rival_feed"] as Array).size():
+			rival_of(arena, wizard).global_position = (options["rival_feed"] as Array)[src]
+		if seat and not feed.is_empty() and sent and src < (feed["own"] as Array).size():
+			Net._receive_snapshot(NetSnapshot.encode(src, src + 1, feed["own"][src], {}, PackedStringArray(),
+				PackedStringArray(), [], {}, feed["states"][src]))
 		# (the server's sinkhole digs after the wizard's tick in its frame, so the person's machine is handed the dig right
 		# after the same snapshot)
 		if tick == dig_tick and not dig_args.is_empty():
@@ -148,6 +170,7 @@ func run(peer: int, place: Callable, dig_tick: int, dig_args: Array, ticks: int,
 	record["applied_at"] = applied
 	record["skipped_at"] = skipped
 	record["bubbles"] = bubbles
+	record["rival"] = rivals
 	record["probe"] = probed
 	record["applied"] = Net.snaps_applied
 	record["skipped"] = Net.snaps_skipped
@@ -227,3 +250,23 @@ static func rival_of(arena: Arena, wizard: Wizard) -> Wizard:
 		if other is Wizard and other != wizard:
 			return other as Wizard
 	return null
+
+
+## The bar as sweep_check judges it, between two ticks of a run: the corrections in px (from `from` to `to`), the walk in px, the
+## share of the server's words taken back in that time, and whether the state's bubble was drawn (only states in SweepCheck.SHOWS).
+## One rule for every fed case, so a fed test and the old check cannot judge the same run differently.
+static func judge(person: Dictionary, from: int, to: int, state: String) -> Dictionary:
+	var snapped: Array = person["snapped"]
+	var owns: Array = person["own"]
+	var steady := float(snapped[to - 1]) - float(snapped[from - 1])
+	var walked := 0.0
+	for t in range(from, to):
+		walked += (owns[t]["position"] as Vector2).distance_to(owns[t - 1]["position"] as Vector2)
+	var taken := int(person["applied_at"][to - 1]) - int(person["applied_at"][from - 1])
+	var words := taken + int(person["skipped_at"][to - 1]) - int(person["skipped_at"][from - 1])
+	var shown := not SweepCheck.SHOWS.has(state)  # (a state with no bubble in the check has nothing to show)
+	for names: Array in person["bubbles"]:
+		if names.has(SweepCheck.SHOWS.get(state, "")):
+			shown = true
+			break
+	return {"steady": steady, "walked": walked, "share": float(taken) / float(maxi(words, 1)), "shown": shown}
