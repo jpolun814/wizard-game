@@ -19,7 +19,7 @@ AbyssOwl (the interface skin). The code under MIT and BSD licences at the end mu
 | `art/tiles/ash.png` | the Cemetery tiles by ansimuz, turned to ember crust over basalt (`tools/prepare_ash_tiles.py`) | CC0 1.0 |
 | `art/tiles/castle_brick.png` | the Church hall's stonework by ansimuz, recoloured and tiled (`tools/prepare_castle_brick.py`) | CC0 1.0 |
 | `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
-| `art/props/page.png` and the strips made from it, `page_flutter`, `page_rustle`, `page_tumble`, `page_tumble_small` | cut from [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
+| `art/props/page.png` and the strips made from it, `page_flutter`, `page_rustle`, `page_tumble`, `page_tumble_small` | our own: drawn from our old book sheet (`art_source/props/before/book_ui.png`) by `tools/prepare_page.py`; the strips by `tools/prepare_page_frames.py` | our own |
 | `art/particles/`, and `art/particles_px/` (the same cut to chunky pixels by `tools/pixelate_particles.py`); `rain_streak.png` in both is our own (`tools/prepare_rain.py`) | [Kenney – Particle Pack](https://kenney.nl/assets/particle-pack) | CC0 1.0 |
 
 ## Files credited by path
@@ -89,7 +89,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/props/lectern_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/lily_pad.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/magic_mirror.png` | `tools/make_prop_art.py` | our own: drawn for the game by the script named |
-| `art/props/page_*` | [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
+| `art/props/page_*` | our own: the strips made from `art/props/page.png` by `tools/prepare_page_frames.py` | our own |
 | `art/props/plank.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/quicksand.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/rock_spike_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
@@ -147,7 +147,7 @@ Drawn for the game by scripts in `tools/` (run the script again to rebuild the p
 Some of these replaced downloaded pictures, which stay credited here: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
 (opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand one from nikllamadev's
 [Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha one from "Cute Fish Sprites"
-by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book one from Foxel Games (CC0). Earlier pictures are in
+by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book one was ours all along (`art_source/props/before/book_ui.png`, owner, 2026-12-16), not Foxel's. Earlier pictures are in
 `art_source/props/` and in the repository's history.
 
 ## Music (music/, made by tools/make_music.py from each pack's loop versions)
