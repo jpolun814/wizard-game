@@ -32,7 +32,7 @@ static func step(w: Wizard, delta: float) -> void:
 	if w.input_tick > 0:
 		# what the body is in after the last tick AND this frame's world (a hole's pull, the snow's slow
 		# come after the wizard's own step, as in the server's snapshot, which is taken before a tick)
-		w.predicted[w.input_tick] = WizardState.snapshot(w)
+		w.predicted[w.input_tick] = WizardState.kept(w)
 		w.predicted.erase(w.input_tick - KEPT)
 	if not w.correction.is_empty():
 		var waiting := w.correction
@@ -110,6 +110,9 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> float:
 	Net.snaps_applied += 1
 	Net.ticks_replayed += w.unacked.size()
 	var differed: Array = differing(w.predicted[ack], own) if w.predicted.has(ack) else ["(none kept)"]
+	# the parts' timers come from the record kept for this tick (the packet has none); then the packet
+	if w.predicted.has(ack):
+		WizardState.restore_parts(w, w.predicted[ack])
 	WizardState.restore(w, own)
 	WizardStep.refresh_contact(w)
 	w.replaying = true
@@ -117,7 +120,7 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> float:
 		var rec: InputRecord = w.unacked[index]
 		w.replay_back = w.unacked.size() - 1 - index  # (how far back from now this tick is)
 		WizardStep.tick(w, rec.duplicate(), DELTA)
-		w.predicted[rec.tick] = WizardState.snapshot(w)  # (what was kept for these ticks is no longer so)
+		w.predicted[rec.tick] = WizardState.kept(w)  # (what was kept for these ticks is no longer so)
 	w.replaying = false
 	w.replay_back = 0
 	var gap := before.distance_to(w.global_position)

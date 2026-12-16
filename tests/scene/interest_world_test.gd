@@ -150,7 +150,7 @@ func test_keys_held_by_a_wizard_waiting_at_the_book_are_not_sent_as_a_walk() -> 
 func test_only_a_large_difference_from_the_server_is_corrected() -> void:
 	person.unacked.clear()
 	var here := person.global_position
-	person.predicted[7] = WizardState.snapshot(person)
+	person.predicted[7] = WizardState.kept(person)
 	var near := WizardState.snapshot(person)
 	near["position"] = here + Vector2(WizardPredict.POSITION_ROOM * 0.8, 0.0)
 	var skipped := Net.snaps_skipped
@@ -164,7 +164,7 @@ func test_only_a_large_difference_from_the_server_is_corrected() -> void:
 	assert_int(Net.snaps_applied).override_failure_message("a difference past it is corrected").is_equal(applied + 1)
 	assert_vector(person.global_position).override_failure_message("and the body is put where the server says").is_equal(far["position"])
 	var slow := WizardState.snapshot(person)
-	person.predicted[8] = WizardState.snapshot(person)
+	person.predicted[8] = WizardState.kept(person)
 	slow["slow_time"] = 0.3  # (a pond the server has put the body in: not a place, but it changes every step after it)
 	applied = Net.snaps_applied
 	WizardPredict.reconcile(person, slow, 8)
@@ -181,8 +181,8 @@ func test_the_history_is_the_replayed_one_after_a_correction() -> void:
 	var rec := InputRecord.new()
 	rec.tick = 11
 	person.unacked.append(rec)
-	person.predicted[10] = WizardState.snapshot(person)
-	person.predicted[11] = WizardState.snapshot(person)  # (what was kept before: here)
+	person.predicted[10] = WizardState.kept(person)
+	person.predicted[11] = WizardState.kept(person)  # (what was kept before: here)
 	var far := WizardState.snapshot(person)
 	far["position"] = here + Vector2(0.0, -40.0)
 	WizardPredict.reconcile(person, far, 10)

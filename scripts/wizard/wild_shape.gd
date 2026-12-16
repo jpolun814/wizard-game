@@ -83,6 +83,27 @@ func mend(amount: int) -> void:
 
 ## What a werebear's frame does: a click of the left button swipes, a swipe lands a moment after it
 ## begins.
+## The bear's claw timers, as plain values for a snapshot (WizardState). Its shape is in the
+## snapshot as bear_on.
+func timers() -> Dictionary:
+	return {
+		"kept_stamina": _kept_stamina,
+		"kept_max": _kept_max,
+		"claw_cool": _claw_cool,
+		"claw_in": _claw_in,
+		"was_left": _was_left
+	}
+
+
+## Sets the timers back to what timers() gave.
+func set_timers(t: Dictionary) -> void:
+	_kept_stamina = t["kept_stamina"]
+	_kept_max = t["kept_max"]
+	_claw_cool = t["claw_cool"]
+	_claw_in = t["claw_in"]
+	_was_left = t["was_left"]
+
+
 func tick(delta: float) -> void:
 	_claw_cool -= delta
 	if _claw_in >= 0.0:

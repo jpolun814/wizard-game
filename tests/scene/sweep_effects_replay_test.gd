@@ -15,14 +15,14 @@ extends GdUnitTestSuite
 ## Header limits: one effect per case, flat ground, one wizard in the room. The sinkhole's replay starts five ticks after its dig
 ## (so the first ticks of the fall are replayed); a correction from before the dig is not covered. The vacuum's replay starts
 ## inside the smother: breath ticks inside WizardStep.tick (wizard_step.gd, then wizard_body.gd tick_timers), so the drowning is
-## replayed too. The vacuum's replay half is red on purpose: a correction does not restore breath (issue #72).
+## replayed too. A correction restores the breath the body was kept with (the parts' timers come from the record, not the packet:
+## WizardState.kept and restore_parts; issue #72). The reconcile case below drives the game's own correction, WizardPredict.reconcile.
 
 const Replay := preload("res://tests/scene/movement_replay_test.gd")
 const SHORT_TICKS := 120
 const RESTORE_AT := 40  # the replay starts here (for the updraft: the body has risen into the column by then)
 const NO_REPLAY := -2  # the replay half is skipped for this case
 const REPLAY_MUST_MATCH := -1  # the replay half must match
-# any other number is a known bug (its issue): the replay half stays red on purpose until the owner decides that issue
 
 var _roles: EffectRoles
 
@@ -33,7 +33,7 @@ func before_test() -> void:
 
 ## Runs the server's copy and the person's copy and asserts they agree; then replays a correction of the person's copy unless skipped.
 ## `dig`: the server's run must change the ground, and the person's machine is handed that dig. `expect_air`: the run must leave the
-## ground. `expect_drown`: the run must run out of breath and hold it. `replay`: NO_REPLAY, REPLAY_MUST_MATCH or an issue number.
+## ground. `expect_drown`: the run must run out of breath and hold it. `replay`: NO_REPLAY or REPLAY_MUST_MATCH.
 func _check_roles(what: String, place: Callable, dig: bool, expect_air: bool, expect_drown: bool, ticks: int, restore_at: int, replay: int) -> void:
 	var server := await _roles.run(2, place, -1, [], ticks)
 	var server_snaps: Array = server["snaps"]
@@ -79,9 +79,8 @@ func _check_roles(what: String, place: Callable, dig: bool, expect_air: bool, ex
 	var gaps := await _roles.replay(person, [effect_node] if effect_node != null else [], replay_from, ticks)
 	var names := ", ".join(PackedStringArray(gaps.keys()))
 	await _roles.close(person)
-	var known := "" if replay == REPLAY_MUST_MATCH else " (a known bug, red on purpose until #%d is decided)" % replay
 	assert_int(gaps.size()).override_failure_message(
-		"%s: a body set back inside it replays %d fields differently: %s%s" % [what, gaps.size(), names, known]).is_equal(0)
+		"%s: a body set back inside it replays %d fields differently: %s" % [what, gaps.size(), names]).is_equal(0)
 
 
 func _place_updraft(arena: Arena, wizard: Wizard, _rival: Wizard) -> Node:
@@ -131,6 +130,46 @@ func test_vacuum_the_server_and_the_persons_machine_agree_on_breath_and_drowning
 	await _check_roles("vacuum", _place_vacuum, false, false, true, _vacuum_ticks(), RESTORE_AT, NO_REPLAY)
 
 
-## RED ON PURPOSE: a correction does not restore breath (issue #72). Stays red until the owner decides how to fix it.
-func test_vacuum_a_replay_of_a_correction_matches_known_breath_bug_72() -> void:
-	await _check_roles("vacuum", _place_vacuum, false, false, true, _vacuum_ticks(), RESTORE_AT, 72)
+## A correction set back to a kept record replays the breath the record holds (the harness's copy of the restore; issue #72).
+func test_vacuum_a_replay_of_a_correction_matches() -> void:
+	await _check_roles("vacuum", _place_vacuum, false, false, true, _vacuum_ticks(), RESTORE_AT, REPLAY_MUST_MATCH)
+
+
+## The game's own correction (WizardPredict.reconcile), not the harness's restore: a person's machine is set back to the server's
+## packet at tick 10, the breath is drawn out as it plays, and the replay must reach the state the run that was never corrected
+## reached. The correction is forced by a flag the record holds and the packet does not (the flag is compared exactly, and the
+## restore takes the packet's value, so the replay itself is not changed). Issue #72: before the parts were kept, the breath
+## the body had at tick 10 was not put back, and the replay drew breath from where the body had been left.
+func test_a_correction_through_reconcile_replays_the_breath_it_was_kept_with() -> void:
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	await SuiteRoom.open_node(self, stage)
+	await SuiteRoom.frames(self, Replay.SETTLE)
+	var w: Wizard = stage.player
+	w.infinite_time = 0.0
+	w.set_physics_process(false)
+	w.unacked.clear()
+	w.predicted.clear()
+	w.lungs.air = 2.0
+	w.lungs.smother(true)
+	w.predicted[10] = WizardState.kept(w)
+	var packet := WizardState.snapshot(w)
+	for tick in range(11, 31):
+		var rec := InputRecord.new()
+		rec.tick = tick
+		w.unacked.append(rec)
+	# the reference: the body played straight through, nothing corrected
+	w.replaying = true
+	for rec: InputRecord in w.unacked:
+		WizardStep.tick(w, rec.duplicate(), WizardPredict.DELTA)
+	w.replaying = false
+	var reference := WizardState.kept(w)
+	# the correction: the record at tick 10 holds a flag the packet does not, so the machine must take the body back
+	w.predicted[10]["launched"] = not bool(w.predicted[10]["launched"])
+	var applied := Net.snaps_applied
+	WizardPredict.reconcile(w, packet, 10)
+	assert_int(Net.snaps_applied).override_failure_message("the forced difference did not start a correction").is_equal(applied + 1)
+	var differed := Replay.differences(reference, WizardState.kept(w))
+	assert_bool(differed.is_empty()).override_failure_message(
+		"the replay after a correction differs from the run that was never corrected: %s" % str(differed)).is_true()
+	w.predicted.clear()
+	w.unacked.clear()

@@ -24,6 +24,20 @@ func _init(owner_wizard: Wizard) -> void:
 
 ## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is)
 ## swings, and a swing lands a moment after it begins.
+## The punch's timers, as plain values for a snapshot (WizardState).
+func timers() -> Dictionary:
+	return {
+		"cool": _cool,
+		"land_in": _land_in
+	}
+
+
+## Sets the timers back to what timers() gave.
+func set_timers(t: Dictionary) -> void:
+	_cool = t["cool"]
+	_land_in = t["land_in"]
+
+
 func tick(delta: float) -> void:
 	_cool -= delta
 	if _land_in >= 0.0:

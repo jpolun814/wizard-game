@@ -11,6 +11,18 @@ extends RefCounted
 ## has them; WizardStep.refresh_contact then refreshes them.
 const NOT_SETTABLE := ["on_floor", "on_wall", "floor_normal"]
 
+## The parts of the body that keep timers of their own (each part's timers() and set_timers()).
+## They are not in the packet (snapshot): a correction sets them back from the record each tick
+## kept (kept()), so the server's packet and the comparison stay as they are.
+const PARTS := {
+	"lungs": "lungs",
+	"mending": "mending",
+	"punch": "punch",
+	"wild_shape": "bear",
+	"golem": "golem",
+	"coating": "coat",
+}
+
 
 ## The state as a dictionary of plain values (vectors, numbers, flags, arrays).
 static func snapshot(w: Wizard) -> Dictionary:
@@ -86,11 +98,23 @@ static func snapshot(w: Wizard) -> Dictionary:
 	}
 
 
+## What is kept for one tick: the snapshot, plus each part's timers as "part.field" keys (the
+## replay and the correction use it).
+static func kept(w: Wizard) -> Dictionary:
+	var out := snapshot(w)
+	for part: String in PARTS:
+		var timers: Dictionary = w.get(PARTS[part]).timers()
+		for field: String in timers:
+			out["%s.%s" % [part, field]] = timers[field]
+	return out
+
+
 ## Sets the body back to a snapshot: every field that can be set, by its name (`position` is the
-## body's global position). Contact is left alone (see NOT_SETTABLE).
+## body's global position). Contact is left alone (see NOT_SETTABLE). Arrays and dictionaries are
+## copied, so a later tick never writes into the snapshot's own containers.
 static func restore(w: Wizard, snap: Dictionary) -> void:
 	for key: String in snap:
-		if key in NOT_SETTABLE:
+		if key in NOT_SETTABLE or "." in key:
 			continue
 		if key == "position":
 			w.global_position = snap[key]
@@ -105,4 +129,22 @@ static func restore(w: Wizard, snap: Dictionary) -> void:
 			w.afraid_of = (scene.get_node_or_null(NodePath(String(snap[key]))) as Wizard
 				if scene != null else null)
 		else:
-			w.set(key, snap[key])
+			var value: Variant = snap[key]
+			if value is Array or value is Dictionary:
+				value = value.duplicate(true)
+			w.set(key, value)
+	restore_parts(w, snap)
+
+
+## Sets back the parts' timers that a kept record has (its "part.field" keys). A packet has
+## none, so this leaves them alone.
+static func restore_parts(w: Wizard, snap: Dictionary) -> void:
+	var parts := {}
+	for key: String in snap:
+		if "." in key:
+			var bits := key.split(".")
+			if not parts.has(bits[0]):
+				parts[bits[0]] = {}
+			parts[bits[0]][bits[1]] = snap[key]
+	for part: String in parts:
+		w.get(PARTS[part]).set_timers(parts[part])

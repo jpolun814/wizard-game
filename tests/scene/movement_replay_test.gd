@@ -53,7 +53,7 @@ func _walk_left() -> Array[InputRecord]:
 ## The state a replay has to get right: where the body is and how it moves, what it touches, and the counters and timers the steps read
 ## and change. Every value is compared exactly.
 static func snapshot(w: Wizard) -> Dictionary:
-	return WizardState.snapshot(w)  # (the game's copy: see WizardState)
+	return WizardState.kept(w)  # (the game's copy: see WizardState; the parts' timers are kept too)
 
 
 ## The fields of two snapshots that differ, with how far apart they are (a vector's length, a number's difference, 0 when a flag or
