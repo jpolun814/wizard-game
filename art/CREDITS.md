@@ -20,7 +20,7 @@ AbyssOwl (the interface skin). The code under MIT and BSD licences at the end mu
 | `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
 | `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
 | `art/props/page.png` and the strips made from it, `page_flutter`, `page_rustle`, `page_tumble`, `page_tumble_small` | cut from [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
-| `art/particles/`, and `art/particles_px/` (the same cut to chunky pixels by `tools/pixelate_particles.py`), except `circle_05.png`, `smoke_01.png`, `star_04.png` and `spark_04.png` in `art/particles_px/`; `rain_streak.png` in both is our own (`tools/prepare_rain.py`) | [Kenney – Particle Pack](https://kenney.nl/assets/particle-pack) | CC0 1.0 |
+| `art/particles/`, and `art/particles_px/` (the same cut to chunky pixels by `tools/pixelate_particles.py`), except `circle_05.png`, `smoke_01.png`, `star_04.png`, `spark_04.png` and `smoke_04.png` in `art/particles_px/`; `rain_streak.png` in both is our own (`tools/prepare_rain.py`) | [Kenney – Particle Pack](https://kenney.nl/assets/particle-pack) | CC0 1.0 |
 | `art/ui/mouse/` (the plain mouse, and the lit part of its left, right and scroll versions as masks) | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | CC0 1.0 |
 
 ## Files credited by path
@@ -75,7 +75,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/mobs/goblin/*` | `tools/wizard_parts/goblin.py` | our own: drawn for the game by the script named |
 | `art/mobs/knight/*` | `tools/wizard_parts/knight.py` | our own: drawn for the game by the script named |
 | `art/mobs/sentinel/*` | `tools/wizard_parts/sentinel.py` | our own: drawn for the game by the script named |
-| `art/particles_px/circle_05.png`, `smoke_01.png`, `star_04.png`, `spark_04.png` | `tools/make_particles.py` | our own: drawn for the game by the script named |
+| `art/particles_px/circle_05.png`, `smoke_01.png`, `star_04.png`, `spark_04.png`, `smoke_04.png` | `tools/make_particles.py` | our own: drawn for the game by the script named |
 | `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
 | `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |

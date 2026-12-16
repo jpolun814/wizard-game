@@ -1,4 +1,4 @@
-"""Draws our own pixel particles for the game: art/particles_px/ circle_05, smoke_01, star_04 and spark_04.
+"""Draws our own pixel particles for the game: art/particles_px/ circle_05, smoke_01, star_04, spark_04 and smoke_04.
 
 Our own drawings, not pack pictures. Each one is drawn on a small grid and stored at 128 x 128 by
 nearest-neighbour scaling, the canvas the game expects. Colours are grey with alpha only, because the
@@ -9,6 +9,7 @@ picture it replaces, so it keeps its size on screen.
   smoke_01   a cloud of soft lumps (Smoke Screen, fog, geyser steam, mist banks)
   star_04    a four-point sparkle (ice, thunder and pickup bursts)
   spark_04   a jagged bolt fleck (Spark and the storm sparks)
+  smoke_04   a dusty puff (Tornado, gas banks, rocket jumps, the smoke plume)
 
 Run: uv run --isolated --with pillow python -I tools/make_particles.py
 """
@@ -143,11 +144,41 @@ def draw_spark() -> Image.Image:
     return finish(image)
 
 
+PUFF_GREYS = [51, 102, 153, 204]  # the four grey levels the Kenney puff used
+PUFF_BLOCK = 2  # the grey is chosen per 2 x 2 block, so the puff is mottled, not flat
+
+
+def draw_puff(seed: int = 3, lumps: int = 7) -> Image.Image:
+    """A dusty puff: overlapping discs, each 2 x 2 block a random one of four greys."""
+    n = 32
+    rng = random.Random(seed)
+    discs = []
+    for _ in range(lumps):
+        angle = rng.uniform(0, math.tau)
+        dist = rng.uniform(0, 7)
+        discs.append((15.5 + math.cos(angle) * dist, 15.5 + math.sin(angle) * dist,
+                      rng.uniform(4.5, 7.5)))
+    blocks = {}
+    for by in range(0, n, PUFF_BLOCK):
+        for bx in range(0, n, PUFF_BLOCK):
+            blocks[(bx, by)] = rng.choice(PUFF_GREYS)
+    image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    for y in range(n):
+        for x in range(n):
+            reach = min(math.hypot(x - cx, y - cy) / r for cx, cy, r in discs)
+            if reach > 1.0:
+                continue
+            grey = blocks[((x // PUFF_BLOCK) * PUFF_BLOCK, (y // PUFF_BLOCK) * PUFF_BLOCK)]
+            image.putpixel((x, y), (grey, grey, grey, 170 if reach < 0.8 else 85))
+    return finish(image)
+
+
 TEXTURES = {
     "circle_05.png": draw_dot,
     "smoke_01.png": draw_smoke,
     "star_04.png": draw_star,
     "spark_04.png": draw_spark,
+    "smoke_04.png": draw_puff,
 }
 
 
