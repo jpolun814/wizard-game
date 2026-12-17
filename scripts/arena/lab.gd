@@ -38,12 +38,12 @@ const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
 const LEVEL_COLS := Vector2i(-35, -28)
 ## The waiting room and the spell lab have all seven familiars' bottles in a row, to try. They are
 ## endless: bonding uses none up (33_familiars.md).
-## The columns are free of the lab's pit (-11 to -2), pond (3 to 13), overhang (14 to 20), the
-## dummies
-## (16, 18, 20, 25, 31, 33) and the podium (29 when the person starts on the far side). Seven do not
-## fit
-## at three columns apart; this row is packed. Checked by a screenshot, not by a test.
-const BOTTLE_COLS := [21, 22, 23, 24, 26, 27, 28]
+## The bottles stand on a stone shelf at the height of the magic mirror's slab (owner, 2026-12-14:
+## rule 10 is changed for these two rooms only). The slab is extended left to hold all seven, two
+## columns apart. A wizard gets up to them by casting, so their height is not measured by jumps.
+const SHELF_ROW := -3  # the top row of the slab, the same rows as the mirror's slab
+const SHELF := Vector2i(20, 34)  # the first and last column of the slab's extension
+const BOTTLE_COLS := [21, 23, 25, 27, 29, 31, 33]
 
 ## What the brains of this room are told about it, as a world tells them (see RoomScan): the map of
 ## the ways, and the gates and crossings in it. Kept up to date:
@@ -89,24 +89,34 @@ func _build_map() -> Variant:
 	for col in range(_at(CEILING).x, _at(CEILING).y + 1):
 		for row in [-3, -2]:
 			cells[Vector2i(col, row)] = ArenaGen.STONE  # a slab overhead, for icicles to hang from
+	for col in range(SHELF.x, SHELF.y + 1):
+		for row in [SHELF_ROW, SHELF_ROW + 1]:
+			cells[Vector2i(col, row)] = ArenaGen.STONE  # the mirror's slab, extended left
 	return cells
 
 
 ## A stretch of the old room, moved to where it is in this one.
 func _at(span: Vector2i) -> Vector2i:
-	return span + Vector2i(SHIFT, SHIFT) if _on_its_own() else span
+	return span + Vector2i(SHIFT, SHIFT) if _wide_room() else span
 
 
-## The room is wider than the others when it holds the court (its own ground is the only one that is
-## wider: see `gen`).
+## The waiting room is wider than the others (its own ground is the only one that is wider: see
+## `gen`). A network game has the same room as one person does, so the same places and the same walk
+## to them (the platform, the book and the overhang in `_build_map`).
 func _widen() -> void:
-	if _on_its_own():
+	if _wide_room():
 		gen.chunk_count = ArenaGen.CHUNK_COUNT + EXTRA_CHUNKS
 		gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * gen.chunk_count
 
 
 ## The waiting room of one person: the sparring court is there (a network game has the old room, and
 ## the match's level comes from the ratings).
+## Every waiting room has the wide layout, on its own or in a network game (issue #57: the bonding
+## check could not reach the mirror's platform in the narrow one).
+func _wide_room() -> bool:
+	return _scene_name() == "lab" and not state.plain_room
+
+
 func _on_its_own() -> bool:
 	return _scene_name() == "lab" and not Net.online() and not state.plain_room
 
@@ -234,6 +244,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if Net.online():
 		Net.set_open(true)  # friends may join while the host is in the waiting room
 		Net.roster_changed.connect(_meet_people)
+		Net.styles_changed.connect(_wear_looks)
 		_meet_people()
 
 
@@ -442,7 +453,8 @@ func _place_bottles() -> void:
 		bottle.school = Pages.SCHOOLS[k]
 		bottle.endless = true
 		bottle.name = "Bottle%d" % k  # the same on every machine
-		bottle.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
+		# (on the slab: its top edge is SHELF_ROW's, so the bottle stands on it)
+		bottle.home = Vector2(ArenaGen.column_x(col), SHELF_ROW * float(ArenaGen.TILE))
 		bottle.rate = 0.0
 		bottle.position = bottle.home
 		add_child(bottle)
@@ -584,6 +596,15 @@ func _title() -> String:
 		if not addresses.is_empty():
 			lines += "\nGive your friends this address: " + ", ".join(addresses)
 	return lines
+
+
+## Each person's likeness wears the wizard they chose. A likeness made before that choice arrived
+## took a random look when it was made (see NetLooks.look_of), so it is dressed again here.
+func _wear_looks() -> void:
+	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if wizard.human and wizard != player and wizard.is_likeness() and wizard.peer > 0:
+			wizard.look = Net.looks.look_of(wizard.peer)
+			wizard.palette = Net.looks.palette_of(wizard.peer)
 
 
 ## Everyone in the game stands in the room, and anyone who has left is gone from it.
