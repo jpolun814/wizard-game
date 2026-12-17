@@ -50,7 +50,9 @@
 | Giant | ansimuz, Gothicvania Legacy Collection (Ogre) | ansimuz.itch.io/gothicvania-patreon-collection |
 | Spellbook | Foxel Games, Pixel Art Book | foxeldev.itch.io/pixelbooks |
 | Fonts | Jersey 15 and Jacquard 24 (OFL) | fonts.google.com, via github.com/google/fonts raw files |
-| Soft glows, sparks, smoke under the pixel FX | Kenney, Particle Pack | kenney.nl/assets/particle-pack |
+| Round glows (`light_01`, `circle_05`, `circle_03`): radial gradients, `Fx.glow` / `Fx.smooth` | ours: `tools/make_soft_glows.gd` (the engine's own gradient) | - |
+| Smoke clouds and the slash, soft (`smoke_01`, `smoke_04`, `slash_01`) | ours: `tools/make_particles.py` | - |
+| All other particle textures, pixel (`art/particles_px/`) and soft (`art/particles/`): dirt, scorch, flame, magic orbs, spark, trace, twirl, smoke, slash, rain streak | ours: `tools/make_particles.py`, `tools/prepare_rain.py` | - |
 | The character creator's wizard parts (`art/parts`, `art_source/parts_sheets`) | Generated in this repo by `tools/wizard_parts/` (an IK rig painting shaded shapes, 2026-11-17); original, the owner's. Only the style of the LuizMelo player wizard was matched, nothing traced or recolored | chapter 20 |
 
 **Also worth checking for more:**
@@ -93,7 +95,7 @@
   portals, spikes or bolts.
 - **Allowed:**
   - Interface elements: health bars, the gesture trail, drop shadows, another wizard's stroke as it is drawn.
-  - Light (`Fx.draw_glow` soft textures).
+  - Light (`Fx.draw_glow`, the round gradient glows).
   - Tiny pixel squares for snowflakes and shards.
   - Pixel-art textures drawn with `draw_texture*`, including filling a drawn polygon with a pixel texture, as
     Icicles do.

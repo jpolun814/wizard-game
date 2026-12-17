@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Particle textures are 128 px; these turn a wanted size in pixels into a particle scale.
 const TEX_SIZE := 128.0
+# The round glows, which are gradients, not the soft PNGs (see glow() and smooth()).
+const GLOW_NAMES := ["circle_02", "circle_03", "circle_05", "light_01"]
 
 static var _textures := {}
 
@@ -34,12 +36,28 @@ static func pixel_drop() -> ImageTexture:
 	return _pixel_drop
 
 
-## A particle texture in its original soft form, for big smooth shapes (a ring that spreads across a
-## screen) that the chunky pixel cut of `tex` makes coarse.
+## A particle texture in its soft form (smooth, not the chunky pixel cut of `tex`),
+## for big shapes such as a ring that spreads across a screen,
+## where the pixel cut would look coarse.
 static func soft(texture_name: String) -> Texture2D:
 	if not _textures.has("soft:" + texture_name):
 		_textures["soft:" + texture_name] = load("res://art/particles/%s.png" % texture_name)
 	return _textures["soft:" + texture_name]
+
+
+## The round glows are radial gradients (tools/make_soft_glows.gd): smooth at any size, unlike the
+## pixel cut of `tex`, which steps into bands when it is drawn large.
+static func glow(texture_name: String) -> Texture2D:
+	if not _textures.has("glow:" + texture_name):
+		_textures["glow:" + texture_name] = load("res://art/particles/%s.tres" % texture_name)
+	return _textures["glow:" + texture_name]
+
+
+## The smooth form of any particle texture: a round glow is its gradient, the rest their soft PNG.
+static func smooth(texture_name: String) -> Texture2D:
+	if texture_name in GLOW_NAMES:
+		return glow(texture_name)
+	return soft(texture_name)
 
 
 ## Gives a light the soft round falloff it should have: the chunky pixel cut of `tex` is stepped
@@ -47,7 +65,7 @@ static func soft(texture_name: String) -> Texture2D:
 ## showed as blocks in the dark (owner, 2026-11-23: "the glow is very pixely"). A light's texture is
 ## also smoothed when it is made larger, not left as hard squares.
 static func lamp(light: PointLight2D) -> void:
-	light.texture = soft("light_01")
+	light.texture = glow("light_01")
 	light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
@@ -151,7 +169,7 @@ static func step_swirl(parent: Node, start: Vector2, end: Vector2, color: Color,
 static func pop(parent: Node, pos: Vector2, texture: String, color: Color, size := 40.0,
 	life := 0.3, grow := 1.8, spin := 0.0, glow := true, smooth := false) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = soft(texture) if smooth else tex(texture)
+	s.texture = Fx.smooth(texture) if smooth else tex(texture)
 	s.global_position = pos
 	s.modulate = color
 	s.rotation = Dice.looks.randf() * TAU if spin != 0.0 else 0.0
@@ -239,7 +257,7 @@ static func debris(parent: Node, pos: Vector2, color: Color, amount := 10, speed
 
 ## Concentric circles that read as a glowing orb. Call from a _draw().
 static func draw_orb(canvas: CanvasItem, radius: float, color: Color, core := Color.WHITE) -> void:
-	canvas.draw_texture_rect(soft("circle_05"),
+	canvas.draw_texture_rect(glow("circle_05"),
 		Rect2(-Vector2.ONE * radius * 3.0, Vector2.ONE * radius * 6.0), false,
 		Color(color.r, color.g, color.b, 0.55))
 	canvas.draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.85))
@@ -250,5 +268,5 @@ static func draw_orb(canvas: CanvasItem, radius: float, color: Color, core := Co
 ## point from inside a _draw(). The canvas should use additive blending.
 static func draw_glow(canvas: CanvasItem, at: Vector2, radius: float, color: Color,
 	texture := "circle_05") -> void:
-	canvas.draw_texture_rect(soft(texture),
+	canvas.draw_texture_rect(smooth(texture),
 		Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
