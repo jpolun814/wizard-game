@@ -26,7 +26,7 @@ func test_every_creature_kind_can_be_hurt_by_every_school_and_dies() -> void:
 	var problems := PackedStringArray()
 	var judged := 0
 	for kind in _kinds():
-		print("PROGRESS creature %s" % kind)  # (the runner kills a job whose log is silent for five minutes)
+		print("PROGRESS creature %s" % kind)
 		var mob: Mob = load("res://scenes/mob.tscn").instantiate()
 		mob.kind = kind
 		arena.add_child(mob)

@@ -142,7 +142,7 @@ func test_each_element_law_holds_for_every_spell_made_of_it() -> void:
 	var count := 0
 	for law_name in LAWS:
 		for spell_name in _spells_with(law_name):
-			print("PROGRESS %s against %s" % [spell_name, LAWS[law_name]["lane"]])  # (the runner kills a silent job after five minutes)
+			print("PROGRESS %s against %s" % [spell_name, LAWS[law_name]["lane"]])
 			count += 1
 			var problem: String
 			if spell_name == "Bathe":

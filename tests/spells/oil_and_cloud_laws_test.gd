@@ -149,7 +149,7 @@ func _cloud_row(spell_name: String) -> String:
 
 func test_oil_oils_whoever_stands_in_it_and_oiled_burns_longer() -> void:
 	var problems := PackedStringArray()
-	print("PROGRESS oil slick")  # (the runner kills a silent job after five minutes)
+	print("PROGRESS oil slick")
 	var problem: String = await _oil_row("Oil Slick")
 	if problem != "":
 		problems.append(problem)

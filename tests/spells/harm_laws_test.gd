@@ -76,7 +76,7 @@ func test_lightning_harms_a_wet_creature_more_than_a_dry_one() -> void:
 	var problems := PackedStringArray()
 	var names := _lightning_spells()
 	for spell_name in names:
-		print("PROGRESS lightning %s" % spell_name)  # (the runner kills a silent job after five minutes)
+		print("PROGRESS lightning %s" % spell_name)
 		var dry := 0
 		var wet := 0
 		if spell_name == "Spark":

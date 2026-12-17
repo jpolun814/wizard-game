@@ -54,7 +54,7 @@ func _say(id: String, words: String) -> Dictionary:
 func test_a_chant_said_well_grants_what_it_says_and_said_badly_backfires() -> void:
 	var problems := PackedStringArray()
 	for id in GRANTS:
-		print("PROGRESS chant %s" % id)  # (the runner kills a silent job after five minutes)
+		print("PROGRESS chant %s" % id)
 		var text: String = RitualInput.RITUALS[id]["text"]
 		var garbled := _garbled(text)
 		if RitualInput.accuracy(garbled, text) >= RitualInput.BACKFIRE_BELOW:

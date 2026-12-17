@@ -32,7 +32,7 @@ var seen := {}  # spell name -> what _watch saw (filled once, in before(); every
 
 func before() -> void:
 	for spell_name in _spells_to_try():
-		print("PROGRESS casting %s" % spell_name)  # (the runner kills a job whose log is silent for five minutes: a long loop must say where it is)
+		print("PROGRESS casting %s" % spell_name)  # (a long loop says where it is, for a reader of the log)
 		seen[spell_name] = await _watch(spell_name)
 
 
