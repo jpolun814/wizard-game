@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 GRID = 32
 # Files in art/particles that are ours, drawn by tools/make_particles.py: never cut from the pack copy.
-OUR_OWN = ("dirt_01.png", "dirt_02.png", "scorch_02.png", "circle_01.png", "circle_02.png", "circle_05.png", "flare_01.png", "smoke_01.png", "smoke_04.png", "slash_01.png", "star_04.png", "spark_04.png")
+OUR_OWN = ("dirt_01.png", "dirt_02.png", "scorch_02.png", "magic_02.png", "trace_01.png", "spark_01.png", "flame_05.png", "circle_01.png", "circle_02.png", "circle_05.png", "flare_01.png", "smoke_01.png", "smoke_04.png", "slash_01.png", "star_04.png", "spark_04.png")
 ALPHA_LEVELS = 4    # opacity in this many steps (0 is clear)
 COLOR_LEVELS = 6
 

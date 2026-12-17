@@ -255,30 +255,108 @@ def draw_flare_grid() -> Image.Image:
     return grid_draw(cell)
 
 
-def draw_speckle(seed: int, radius: float, density: float, greys=(102, 153, 204)) -> Image.Image:
-    """A cloud of dirt: each block inside the disc is a speck with chance `density`, one of two greys."""
+def draw_speckle(seed: int, radius: float, density: float, falloff: float = 1.0,
+                 greys=(102, 153, 204)) -> Image.Image:
+    """A cloud of dirt: specks are dense in the middle and thin out to a ragged edge.
+
+    A block at distance r from the centre has chance density * (1 - r / radius) ** falloff of being
+    a speck, so there is no hard round edge. Each speck is one of the greys, alpha 85 or 170.
+    """
     rng = random.Random(seed)
 
     def cell(gx, gy):
-        if math.hypot(gx + 0.5 - 16, gy + 0.5 - 16) >= radius:
+        r = math.hypot(gx + 0.5 - 16, gy + 0.5 - 16)
+        if r >= radius:
             return 0, 0
-        if rng.random() >= density:
+        chance = density * (1.0 - r / radius) ** falloff
+        if rng.random() >= chance:
             return 0, 0
         return rng.choice(greys), rng.choice((85, 170))
 
     return grid_draw(cell)
 
 
-def draw_scorch(core: float = 3.0, halo: float = 7.0) -> Image.Image:
-    """A burn mark: a bright core that fades out through a grey haze, with no speckle."""
+def draw_scorch(seed: int = 4, core: float = 2.0, halo: float = 7.0, density: float = 0.5) -> Image.Image:
+    """A burn mark: a bright core with a ragged grey haze of specks that thin out with distance."""
+    rng = random.Random(seed)
 
     def cell(gx, gy):
         r = math.hypot(gx + 0.5 - 16, gy + 0.5 - 16)
         if r < core:
             return 255, 255
-        if r < halo:
-            return 153, 85 if r > core + 1.5 else 170
+        if r >= halo:
+            return 0, 0
+        chance = density * (1.0 - (r - core) / (halo - core))
+        if rng.random() >= chance:
+            return 0, 0
+        return 153, rng.choice((85, 170))
+
+    return grid_draw(cell)
+
+
+def draw_orb_ring(ring_r: float = 10.0, orb_r: float = 2.0) -> Image.Image:
+    """Eight dim orbs in a ring: each orb is a flat disc, and each orb has its own grey (cycled)."""
+    greys = (51, 102, 153)
+    centres = [(16 + math.cos(k * math.tau / 8) * ring_r, 16 + math.sin(k * math.tau / 8) * ring_r)
+               for k in range(8)]
+
+    def cell(gx, gy):
+        for k, (cx, cy) in enumerate(centres):
+            if math.hypot(gx + 0.5 - cx, gy + 0.5 - cy) < orb_r:
+                return greys[k % 3], 85
         return 0, 0
+
+    return grid_draw(cell)
+
+
+def draw_trace(half_length: float = 6.0) -> Image.Image:
+    """A thin vertical trail one block wide: bright at its middle, stepping down to dim at both ends."""
+
+    def cell(gx, gy):
+        if gx != 15:
+            return 0, 0
+        d = abs(gy + 0.5 - 16) / half_length
+        if d >= 1.0:
+            return 0, 0
+        return (204, 170) if d < 0.5 else (153, 85)
+
+    return grid_draw(cell)
+
+
+def draw_spark_streak(half_length: float = 13.0) -> Image.Image:
+    """A single diagonal streak from lower left to upper right: white in the middle, dimmer at its ends."""
+    ax, ay, bx, by = 16 - half_length * 0.7071, 16 + half_length * 0.7071, 16 + half_length * 0.7071, 16 - half_length * 0.7071
+    dx, dy = bx - ax, by - ay
+    length_sq = dx * dx + dy * dy
+
+    def cell(gx, gy):
+        px, py = gx + 0.5, gy + 0.5
+        t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length_sq))
+        near = math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+        if near >= 1.0:
+            return 0, 0
+        if abs(t - 0.5) < 0.2:
+            return 255, 255
+        return (255, 170) if abs(t - 0.5) < 0.35 else (204, 85)
+
+    return grid_draw(cell)
+
+
+def draw_flame(half_width: float = 3.0, top: float = 10.0, bottom: float = 30.0) -> Image.Image:
+    """A flame tongue: a teardrop, widest a third of the way up from its base, a point at the top,
+    with a small white core and grey edges."""
+
+    def cell(gx, gy):
+        t = (gy + 0.5 - top) / (bottom - top)  # 0 at the tip, 1 at the base
+        if t < 0 or t > 1:
+            return 0, 0
+        half = half_width * math.sin(math.pi * (t ** 0.8)) ** 0.8
+        d = abs(gx + 0.5 - 16)
+        if d >= half:
+            return 0, 0
+        if d < half * 0.3 and t > 0.4:
+            return 255, 255
+        return (204, 170) if d < half * 0.7 else (153, 85)
 
     return grid_draw(cell)
 
@@ -502,9 +580,14 @@ TEXTURES = {
     "flare_01.png": draw_flare_grid,
     "light_01.png": lambda: pixel_cut(radial(glow_stops("light_01"))),
     # the ground and burn shapes, drawn on the grid: a speckle cloud of dirt (seeded) and a burn mark
-    "dirt_01.png": lambda: draw_speckle(1, 10.5, 0.6),
-    "dirt_02.png": lambda: draw_speckle(2, 12.5, 0.4),
-    "scorch_02.png": lambda: draw_scorch(2.0, 7.0),
+    "dirt_01.png": lambda: draw_speckle(1, 12.0, 1.0, 1.0),
+    "dirt_02.png": lambda: draw_speckle(2, 13.0, 1.0, 1.0),
+    "scorch_02.png": lambda: draw_scorch(4, 2.0, 8.0, 1.0),
+    # the streaks and the flame: drawn on the grid
+    "magic_02.png": lambda: draw_orb_ring(9.0, 2.5),
+    "trace_01.png": lambda: draw_trace(10.0),
+    "spark_01.png": lambda: draw_spark_streak(13.0),
+    "flame_05.png": lambda: draw_flame(3.5, 8.0, 24.0),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.
