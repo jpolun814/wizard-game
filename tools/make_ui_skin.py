@@ -27,8 +27,8 @@ PLATE_TOP = (74, 60, 108)        # the plate, lit at the top
 PLATE_BOTTOM = (42, 33, 64)      # the plate, shaded at the bottom
 GEM = (138, 92, 214, 255)        # the violet gem
 GEM_LIGHT = (201, 168, 255, 255)
-PARCHMENT_TOP = (150, 138, 128)  # a dim parchment for the reading panels
-PARCHMENT_BOTTOM = (112, 102, 100)
+PARCHMENT_TOP = (168, 150, 132)  # a dim parchment for the reading panels, a third of the way toward the menu book's page (215, 181, 148)
+PARCHMENT_BOTTOM = (128, 114, 104)
 
 
 def mix(a, b, t):
