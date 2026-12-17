@@ -1,5 +1,5 @@
 {
- "_about": "Stops for the round glows. Each glow is [distance / 64, alpha] with white colour; 64 px is the canvas radius. Read by tools/make_soft_glows.gd (gradient .tres) and tools/make_particles.py (pixel set). circle_01, circle_02 and flare_01 were fitted to their Kenney originals on main by a radial profile; flare_01 is only its round core, its horizontal streak is drawn separately.",
+ "_about": "Stops for the round glows. Each glow is [distance / 64, alpha, grey]; 64 px is the canvas radius. circle_05, light_01 and circle_03 are the approved gradients (art/particles/*.tres). circle_01, circle_02 and flare_01_core (and flare_01_streak) are TRACES: their stops were measured from Kenney's original pictures on main, one stop per pixel of radius, so they reproduce those pictures and are NOT our own design yet. Replacing them needs a designed profile that passes the pixel gate too (see the open issue for #71).",
  "circle_05": [
   [
    0.0,
