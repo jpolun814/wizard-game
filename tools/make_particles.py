@@ -197,35 +197,62 @@ def radial(stops: list) -> Image.Image:
     return image
 
 
-def stop_value(stops: list, d: float) -> float:
-    """Alpha at distance d (0..1) from a [distance, alpha] stop table, linearly between stops."""
-    for s0, s1 in zip(stops, stops[1:]):
-        if s0[0] <= d <= s1[0]:
-            t = 0.0 if s1[0] == s0[0] else (d - s0[0]) / (s1[0] - s0[0])
-            return s0[1] + (s1[1] - s0[1]) * t
-    return 0.0
+def grid_round(cell) -> Image.Image:
+    """Draw on the 32 x 32 grid: cell(gx, gy) gives (grey, alpha) for one block; alpha is 0, 85, 170 or 255."""
+    small = Image.new("RGBA", (PIXEL_GRID, PIXEL_GRID), (0, 0, 0, 0))
+    for gy in range(PIXEL_GRID):
+        for gx in range(PIXEL_GRID):
+            grey, alpha = cell(gx, gy)
+            if alpha:
+                small.putpixel((gx, gy), (grey, grey, grey, alpha))
+    return finish(small)
 
 
-def draw_flare() -> Image.Image:
-    """The lens flare: a round core, and a thin horizontal streak on the two middle rows.
+def draw_disc() -> Image.Image:
+    """A dim round disc with a slightly brighter rim: a flat fill, one block of rim at its edge."""
+    radius = 13.0  # in blocks; the disc is 26 blocks across
 
-    The core is the radial stops of flare_01_core; the streak is the measured row profile of the
-    original (flare_01_streak, distance from the centre along the row). It is 4 px tall, the height
-    of one pixel-cut block, so the pixel cut keeps its brightness (a 2 px line halves in the cut).
-    """
-    image = radial(glow_stops("flare_01_core"))
-    px = image.load()
-    streak = glow_stops("flare_01_streak")
-    for y in (62, 63, 64, 65):
-        for x in range(CANVAS):
-            d = abs(x + 0.5 - 64.0) / 64.0
-            if d >= 1.0:
-                continue
-            alpha = stop_value(streak, d) * 255.0
-            r, g, b, a = px[x, y]
-            if alpha > a:
-                px[x, y] = (255, 255, 255, int(round(alpha)))
-    return image
+    def cell(gx, gy):
+        r = math.hypot(gx + 0.5 - 16, gy + 0.5 - 16)
+        if r < radius - 1:
+            return 51, 85
+        if r < radius:
+            return 153, 85
+        return 0, 0
+
+    return grid_round(cell)
+
+
+def draw_halo_ring() -> Image.Image:
+    """A bright hollow ring with a soft halo outside it: the ring, then two steps of fading halo."""
+
+    def cell(gx, gy):
+        r = math.hypot(gx + 0.5 - 16, gy + 0.5 - 16)
+        if 9.0 <= r < 10.0:
+            return 255, 255
+        if 10.0 <= r < 11.0:
+            return 204, 85
+        return 0, 0
+
+    return grid_round(cell)
+
+
+def draw_flare_grid() -> Image.Image:
+    """A small bright core with a one-block-tall streak across it, stepping down in brightness along its length."""
+
+    def cell(gx, gy):
+        dx, dy = abs(gx - 15.5), abs(gy - 15.5)
+        if dy < 1 and dx < 1:
+            return 204, 170
+        if dy < 1 and dx < 3:
+            return 204, 170 if dx < 2 else 85
+        if dy < 1 and dx < 6:
+            return 153, 85
+        if max(dx, dy) < 2:
+            return 153, 85
+        return 0, 0
+
+    return grid_round(cell)
 
 
 HOLE_SEED = 5
@@ -441,10 +468,11 @@ TEXTURES = {
     # the soft slash cut to pixels; shape 2.5 keeps its footprint through the 4 x 4 cut (see the gate)
     "slash_01.png": lambda: pixel_cut(draw_soft_slash(shape=2.5)),
     # the round glows: the pixel cut of their fitted stops (light_01 is still the pack's; see the notes)
-    "circle_01.png": lambda: pixel_cut(radial(glow_stops("circle_01"))),
-    "circle_02.png": lambda: pixel_cut(radial(glow_stops("circle_02"))),
+    "circle_01.png": draw_disc,
+    "circle_02.png": draw_halo_ring,
     "circle_03.png": lambda: pixel_cut(radial(glow_stops("circle_03"))),
-    "flare_01.png": lambda: pixel_cut(draw_flare()),
+    "flare_01.png": draw_flare_grid,
+    "light_01.png": lambda: pixel_cut(radial(glow_stops("light_01"))),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.
