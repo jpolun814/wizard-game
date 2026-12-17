@@ -16,6 +16,12 @@ extends GdUnitTestSuite
 ## WizardStep asks the touchers; issue #3), and a walk left over a slope (the test counts the ticks in the air, on a
 ## slope and against a wall, and fails if a scenario did not reach the thing it is for). A slow that ends inside a walk is the same in a
 ## replayed run as in a live one (a condition counted down twice in a replay ends early: issue #75).
+## The slope case's grouped runs are compared inside the engine's slack, not exactly (issue #73; the owner's decision on 2026-12-16 was to
+## settle it here). A grouped run on a slope leaves a position 1 to 3 float32 steps off the one-per-frame run, and a floor normal about
+## 2e-4 off (measured 2026-12-16, seeds 1 and 2), from the same inputs; both are inside the body's own contact slack: position within CharacterBody2D.safe_margin (0.08 px,
+## https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.h#L115), normal within FLOOR_ANGLE_THRESHOLD
+## (0.01 rad, https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.cpp#L41). The real run and the copy
+## stay exact, and so does every other case. The slope-gated mutant (a 0.25 px nudge on odd frames) is 0.25 px, so it is past the slack and red.
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
 ## The slope is the stage's (SuiteStage.slope: a hilltop the caster stands on, then a ramp down to the left that stops at the world's dip limit,
@@ -32,6 +38,12 @@ const SLOPE := 0.5  # rows the ground falls per tile for the walk left: a walk o
 
 var _delta := 1.0 / float(maxi(Engine.physics_ticks_per_second, 1))
 var _slope := 0.0  # the stage's slope for the next run (0 is flat); a test sets it before it plays
+## The engine's contact slack, read by the slope case only (see _outside_slack). The margin is the wizard's own safe margin, read at
+## run time (CharacterBody2D default 0.08 px: https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.h#L115).
+## The floor angle is the engine's FLOOR_ANGLE_THRESHOLD, 0.01 rad, a C macro this test cannot read, so it is typed here with its source
+## (https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.cpp#L41).
+const FLOOR_ANGLE := 0.01
+var _margin := 0.0  # the wizard's safe margin, set when a stage opens
 var _pools := false  # the stage's basins (a water pond and a lava pool) for the next run; a test sets it before it plays
 var _slow_for := 0.0  # seconds of slow the body starts with, set once and never refreshed (0 is none); a test sets it before it plays
 
@@ -93,6 +105,7 @@ func _open_stage(own_process: bool) -> Array:
 	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, SETTLE)
 	var w: Wizard = stage.player
+	_margin = w.get_safe_margin()
 	w.infinite_time = 0.0
 	if _slow_for > 0.0:
 		w.status.start(&"slow", _slow_for)  # (set after the settle, the same way for every run)
@@ -189,6 +202,36 @@ static func coverage(snaps: Array) -> Dictionary:
 	return {"air": air, "wall": wall, "slope": slope, "landed": landed, "slowed": slowed}
 
 
+## The problems of a grouped run against the one-per-frame run, with the differences inside the engine's slack taken out (see _outside_slack).
+func _compare_within_slack(label: String, expected: Array, actual: Array, every: int) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for i in actual.size():
+		var at := (i + 1) * every - 1
+		var diff := _outside_slack(expected[at], actual[i], differences(expected[at], actual[i]))
+		if not diff.is_empty():
+			var names := ", ".join(diff.keys())
+			var largest := 0.0
+			for key: String in diff:
+				largest = maxf(largest, float(diff[key]))
+			problems.append("%s: tick %d differs in %s (largest gap %.6f)" % [label, at, names, largest])
+	return problems
+
+
+## What differs by more than the engine's slack. A position within the safe margin, and a floor normal within the floor angle, is the same
+## contact to the engine: it is the place the body is held to, not a different one. Anything else differs as before.
+func _outside_slack(a: Dictionary, b: Dictionary, diff: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in diff:
+		var same := false
+		if key in ["position", "placed_at", "was_last"]:
+			same = (a[key] as Vector2).distance_to(b[key] as Vector2) <= _margin
+		elif key == "floor_normal":
+			same = (a[key] as Vector2).angle_to(b[key] as Vector2) <= FLOOR_ANGLE
+		if not same:
+			out[key] = diff[key]
+	return out
+
+
 ## Compares two runs tick by tick (or group by group) and returns the problems in plain words, one per tick that differs.
 static func compare(label: String, expected: Array, actual: Array, every: int) -> PackedStringArray:
 	var problems := PackedStringArray()
@@ -205,7 +248,7 @@ static func compare(label: String, expected: Array, actual: Array, every: int) -
 
 
 ## Runs one scenario through all four runs and assert once, with every problem named.
-func _check(tape: Array[InputRecord], what: String) -> Dictionary:
+func _check(tape: Array[InputRecord], what: String, slack := false) -> Dictionary:
 	var mirror := await _play(tape, 1)
 	var real := await _play_real(tape)
 	var two := await _play(tape, 2)
@@ -215,8 +258,12 @@ func _check(tape: Array[InputRecord], what: String) -> Dictionary:
 		seen["air"], seen["wall"], seen["slope"], seen["landed"]])
 	var problems := PackedStringArray()
 	problems.append_array(compare("real _physics_process vs the copy", mirror, real, 1))
-	problems.append_array(compare("two ticks per frame vs one", mirror, two, 2))
-	problems.append_array(compare("four ticks per frame vs one", mirror, four, 4))
+	if slack:
+		problems.append_array(_compare_within_slack("two ticks per frame vs one", mirror, two, 2))
+		problems.append_array(_compare_within_slack("four ticks per frame vs one", mirror, four, 4))
+	else:
+		problems.append_array(compare("two ticks per frame vs one", mirror, two, 2))
+		problems.append_array(compare("four ticks per frame vs one", mirror, four, 4))
 	assert_int(problems.size()).override_failure_message("%s: %d differences (first: %s). Coverage: %s" % [what, problems.size(),
 		problems[0] if not problems.is_empty() else "", seen]).is_equal(0)
 	return seen
@@ -245,7 +292,8 @@ func test_a_walk_into_a_pond_is_the_same_in_one_frame_as_in_many() -> void:
 
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
 	_slope = SLOPE
-	var seen := await _check(_walk_left(), "walk left")
+	# the grouped runs may differ inside the engine's slack (see FLOOR_ANGLE and _outside_slack); the real run and the copy do not
+	var seen := await _check(_walk_left(), "walk left", true)
 	_slope = 0.0
 	assert_int(seen["slope"]).override_failure_message("the walk left never stood on a slope").is_greater(0)
 
