@@ -321,7 +321,7 @@ def main():
         "slider_fill": (fill_piece(), (3, 3, 3, 3)),
     }
     button = (34, 14, 34, 14)
-    wiring = skin_wiring(button, (30, 28, 30, 28), (30, 30, 30, 30), (30, 28, 30, 28), (14, 8, 14, 8), (16, 6, 16, 6), 14)
+    wiring = skin_wiring(button, (30, 28, 30, 28), (30, 30, 30, 30), (30, 28, 30, 28), (14, 8, 14, 8), (16, 6, 16, 6), (14, 6))
     wiring["styles"]["sk_drop"] = ("dropdown", (16, 11, 16, 11))
     wiring["styles"]["sk_drop_hover"] = ("dropdown_hover", (16, 11, 16, 11))
     wiring["assign"] = [a for a in wiring["assign"] if not a.startswith("OptionButton/styles/")] + [
