@@ -600,12 +600,14 @@ TEXTURES = {
     "smoke_04.png": draw_puff,
     # the soft slash cut to pixels; shape 2.5 keeps its footprint through the 4 x 4 cut (see the gate)
     "slash_01.png": lambda: pixel_cut(draw_soft_slash(shape=2.5)),
-    # the round glows: the pixel cut of their fitted stops (light_01 is still the pack's; see the notes)
+    # the round glows: the pixel cut of their fitted stops. light_01 has its own pixel stops with a
+    # wider faint halo, so the light shaft keeps the spread and brightness of the pack's picture; the
+    # soft light_01.tres (the lamp) is unchanged.
     "circle_01.png": draw_disc,
     "circle_02.png": draw_halo_ring,
     "circle_03.png": lambda: pixel_cut(radial(glow_stops("circle_03"))),
     "flare_01.png": draw_flare_grid,
-    "light_01.png": lambda: pixel_cut(radial(glow_stops("light_01"))),
+    "light_01.png": lambda: pixel_cut(radial(glow_stops("light_01_pixel"))),
     # the ground and burn shapes, drawn on the grid: a speckle cloud of dirt (seeded) and a burn mark
     "dirt_01.png": lambda: draw_speckle(1, 12.0, 1.0, 1.0),
     "dirt_02.png": lambda: draw_speckle(2, 13.0, 1.0, 1.0),
