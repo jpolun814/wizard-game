@@ -50,7 +50,9 @@
 | Giant | ansimuz, Gothicvania Legacy Collection (Ogre) | ansimuz.itch.io/gothicvania-patreon-collection |
 | Spellbook | Foxel Games, Pixel Art Book | foxeldev.itch.io/pixelbooks |
 | Fonts | Jersey 15 and Jacquard 24 (OFL) | fonts.google.com, via github.com/google/fonts raw files |
-| Soft glows, sparks, smoke under the pixel FX | Kenney, Particle Pack | kenney.nl/assets/particle-pack |
+| Round glows (`light_01`, `circle_05`, `circle_03`): radial gradients, `Fx.glow` / `Fx.smooth` | ours: `tools/make_soft_glows.gd` (the engine's own gradient) | - |
+| Smoke clouds and the slash, soft (`smoke_01`, `smoke_04`, `slash_01`) | ours: `tools/make_particles.py` | - |
+| All other particle textures, pixel (`art/particles_px/`) and soft (`art/particles/`): dirt, scorch, flame, magic orbs, spark, trace, twirl, smoke, slash, rain streak | ours: `tools/make_particles.py`, `tools/prepare_rain.py` | - |
 | The character creator's wizard parts (`art/parts`, `art_source/parts_sheets`) | Generated in this repo by `tools/wizard_parts/` (an IK rig painting shaded shapes, 2026-11-17); original, the owner's. Only the style of the LuizMelo player wizard was matched, nothing traced or recolored | chapter 20 |
 
 **Also worth checking for more:**
@@ -93,7 +95,7 @@
   portals, spikes or bolts.
 - **Allowed:**
   - Interface elements: health bars, the gesture trail, drop shadows, another wizard's stroke as it is drawn.
-  - Light (`Fx.draw_glow` soft textures).
+  - Light (`Fx.draw_glow`, the round gradient glows).
   - Tiny pixel squares for snowflakes and shards.
   - Pixel-art textures drawn with `draw_texture*`, including filling a drawn polygon with a pixel texture, as
     Icicles do.
@@ -133,7 +135,7 @@ The packs come from different artists, so three things tie them together:
 - **Earth.** `tools/prepare_earth.py` makes every ground: stones with seams, but the jungle's is soil (`dirt()`), and the peaks' high rock is a pack of snow with drifts along the ridges (`earth_snow.png`, `lip_snow.png`). Loose rock (`RockArt`) samples the ground's own texels at the same scale, so a wall looks like what it grew from.
 - **Grade.** `Grade.for_biome` gives each biome a cast on the shared grade: shadows pulled toward its colour, lights tinted a little.
 - **Fire.** `Flames.lay` scatters flames over a burning plant, a patch of burning ground or a lava lake: uneven sizes, heights and leans, a glow, and embers. Never lay flames in a row or a grid.
-- **Ice and snow.** `RockArt.ice_block` (Ice Prison, round wizards and mobs: the old `ice_fill` overlay is no longer drawn), `RockArt.ice_sheet` (the peaks' ice), `SnowDrift` (laid by `SnowCloud`; cosmetic and not solid). `art/props/ice_fill.png` is now unused; keep it until the owner says it can go.
+- **Ice and snow.** `RockArt.ice_block` (Ice Prison, round wizards and mobs: the old `ice_fill` overlay is no longer drawn), `RockArt.ice_sheet` (the peaks' ice), `SnowDrift` (laid by `SnowCloud`; cosmetic and not solid). `art/props/ice_fill.png` is used by the icicle (`scripts/spells/icicle.gd`), the ice plug (`scripts/terrain/ice_plug.gd`) and the pond's ice (`scripts/terrain/pond.gd`); `tools/make_ice_fill.py` draws it.
 - **Jungle.** Every tree has ledges and a vine (no small ones); the painted backdrop is hazed so the trees to climb stand out; fish face the way they swim; mud and thorns follow the drawn ground (`Terrain.surface_near`).
 
 ## Fonts (decided with the owner, 2026-11-04)

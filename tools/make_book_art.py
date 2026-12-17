@@ -96,11 +96,32 @@ def paper_page(side: int) -> tuple:
     return rgb, inside
 
 
+def rounded_outline(x0: float, y0: float, x1: float, y1: float, r: float, steps: int = 6) -> list:
+    """The outline of a rectangle with its corners rounded to radius r (clockwise, for a polygon)."""
+    pts = []
+    for cx, cy, a0, a1 in ((x1 - r, y0 + r, -90, 0), (x1 - r, y1 - r, 0, 90), (x0 + r, y1 - r, 90, 180), (x0 + r, y0 + r, 180, 270)):
+        for k in range(steps + 1):
+            a = math.radians(a0 + (a1 - a0) * k / steps)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def gilt_corner(cv, x: float, y: float, fx: int, fy: int, r: float, band: float = 5.0) -> None:
+    """A gilt band round one corner of a cover of corner radius r, with a rivet at its middle. (x, y) is the corner, (fx, fy) points inward."""
+    cx, cy = x + fx * r, y + fy * r          # the centre of the corner's arc
+    mid = math.atan2(-fy, -fx)               # the direction of the corner from that centre
+    angles = [mid + (k / 8.0 - 0.5) * math.pi / 2 for k in range(9)]
+    outer = [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in angles]
+    inner = [(cx + (r - band) * math.cos(a), cy + (r - band) * math.sin(a)) for a in reversed(angles)]
+    cv.paint(cv.poly(outer + inner), props.GILT, hi=0.75, lo=-0.1, inner_outline=False)
+    rx, ry = cx + (r - band / 2) * math.cos(mid), cy + (r - band / 2) * math.sin(mid)
+    cv.px[int(round(ry)), int(round(rx)), :3] = props.GILT[3]
+
+
 def build_open() -> Image.Image:
     cv = props.canvas(W, H)
     # The cover: black-red leather, lit from the upper left.
-    cover = cv.poly([(BOOK_X0 + 12, BOOK_Y0), (BOOK_X1 - 12, BOOK_Y0), (BOOK_X1, BOOK_Y0 + 12), (BOOK_X1, BOOK_Y1 - 12), (BOOK_X1 - 12, BOOK_Y1),
-                     (BOOK_X0 + 12, BOOK_Y1), (BOOK_X0, BOOK_Y1 - 12), (BOOK_X0, BOOK_Y0 + 12)])
+    cover = cv.poly(rounded_outline(BOOK_X0, BOOK_Y0, BOOK_X1, BOOK_Y1, 12))
     # Leather: a soft gradient (lighter at the upper left), a lit top and left edge and a shaded bottom and right edge, and a grain of worn flecks.
     mask = cover[0]
     yy0, xx0 = np.mgrid[0:H, 0:W]
@@ -153,13 +174,9 @@ def build_open() -> Image.Image:
         px[PAPER_Y0 - 2:PAPER_Y1 + STACK + 2, x, :3] = FOLD if abs(x - CENTER_X) < 2 else FOLD * 1.5
         px[PAPER_Y0 - 2:PAPER_Y1 + STACK + 2, x, 3] = 255
     cv.px = np.clip(px, 0, 255).astype(np.uint8)
-    # Gilt corners on the cover, each a small bracket with a rivet.
+    # Gilt corners on the cover, each a band that follows the rounded corner, with a rivet.
     for x, y, fx, fy in ((BOOK_X0, BOOK_Y0, 1, 1), (BOOK_X1, BOOK_Y0, -1, 1), (BOOK_X0, BOOK_Y1, 1, -1), (BOOK_X1, BOOK_Y1, -1, -1)):
-        s = 27
-        cv.paint(cv.poly([(x - 3 * fx, y - 3 * fy), (x + s * fx, y - 3 * fy), (x + s * fx, y + 5 * fy), (x + 5 * fx, y + 5 * fy), (x + 5 * fx, y + s * fy), (x - 3 * fx, y + s * fy)]),
-                 props.GILT, hi=0.75, lo=-0.1, inner_outline=False)
-        cv.px[y + 11 * fy, x + 11 * fx, :3] = props.GILT[3]
-        cv.px[y + 3 * fy, x + 3 * fx, :3] = props.GILT[0]
+        gilt_corner(cv, x, y, fx, fy, 12)
     cv.selout()
     return Image.fromarray(cv.px, "RGBA")
 
@@ -184,7 +201,7 @@ def build_cover_front(with_block: bool) -> Image.Image:
     With `with_block`, the page block shows along the fore-edge and the foot, as in the closed book."""
     cv = props.canvas(W, H)
     x0, x1, y0, y1 = CLOSED_X0, CLOSED_X1, BOOK_Y0, CLOSED_Y1
-    cover = cv.poly([(x0, y0 + 6), (x0 + 6, y0), (x1 - 6, y0), (x1, y0 + 6), (x1, y1 - 6), (x1 - 6, y1), (x0 + 6, y1), (x0, y1 - 6)])
+    cover = cv.poly(rounded_outline(x0, y0, x1, y1, 8))
     yy, xx = np.mgrid[0:H, 0:W]
     lit = np.clip(1.0 - ((xx - x0) / (x1 - x0) * 0.6 + (yy - y0) / (y1 - y0) * 0.4), 0, 1)
     base = np.array(props.LEATHER[1], float)[None, None, :] + (np.array(props.LEATHER[0], float) - np.array(props.LEATHER[1], float))[None, None, :] * (lit[..., None] * 0.55 - 0.1)
@@ -218,12 +235,9 @@ def build_cover_front(with_block: bool) -> Image.Image:
     cv.paint(cv.ellipse((mid, 272), 13, 15), props.IRONP, hi=0.4, lo=-0.1)
     cv.px[266:279, int(mid) - 1:int(mid) + 1, :3] = props.IRONP[3]
     cv.paint(cv.ellipse((mid, 272), 4, 4), props.IRONP, hi=0.9, lo=0.5)
-    # Gilt brackets on the four corners of the cover.
-    for x, y, fx, fy in ((x0 + 18, y0, 1, 1), (x1, y0, -1, 1), (x0 + 18, y1, 1, -1), (x1, y1, -1, -1)):
-        s_ = 26
-        cv.paint(cv.poly([(x - 3 * fx, y - 3 * fy), (x + s_ * fx, y - 3 * fy), (x + s_ * fx, y + 5 * fy), (x + 5 * fx, y + 5 * fy), (x + 5 * fx, y + s_ * fy), (x - 3 * fx, y + s_ * fy)]),
-                 props.GILT, hi=0.75, lo=-0.1, inner_outline=False)
-        cv.px[y + 10 * fy, x + 10 * fx, :3] = props.GILT[3]
+    # Gilt bands on the four corners of the cover, following its rounded corners.
+    for x, y, fx, fy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+        gilt_corner(cv, x, y, fx, fy, 8)
     px = cv.px
     if with_block:
         out = px.astype(float)

@@ -135,7 +135,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	if LIGHTS.has(school):
 		_light = PointLight2D.new()
-		_light.texture = Fx.soft("light_01")
+		_light.texture = Fx.glow("light_01")
 		_light.texture_scale = LIGHT_REACH / Fx.TEX_SIZE
 		_light.color = LIGHTS[school]
 		_light.energy = LIGHT_ENERGY

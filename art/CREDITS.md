@@ -5,8 +5,7 @@ credit, but are listed anyway so you always know where a file came from. Downloa
 Last checked against the files in the project: 2026-11-29. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
-**Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops) and, for a commercial release,
-AbyssOwl (the interface skin). The code under MIT and BSD licences at the end must keep its notices.
+**Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops). The code under MIT and BSD licences at the end must keep its notices.
 
 ## Art from other people
 
@@ -14,13 +13,13 @@ AbyssOwl (the interface skin). The code under MIT and BSD licences at the end mu
 |---|---|---|
 | `art/tiles/cemetery.png`, `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
 | `art/tiles/swamp.png`, `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
-| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/`, `art/props/ice_fill.png` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/tiles/snow.png`, `art/backgrounds/tundra/`, `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
 | `art/tiles/ash.png` | the Cemetery tiles by ansimuz, turned to ember crust over basalt (`tools/prepare_ash_tiles.py`) | CC0 1.0 |
 | `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
 | `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
 | `art/props/page.png` and the strips made from it, `page_flutter`, `page_rustle`, `page_tumble`, `page_tumble_small` | cut from [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
-| `art/particles/`, and `art/particles_px/` (the same cut to chunky pixels by `tools/pixelate_particles.py`); `rain_streak.png` in both is our own (`tools/prepare_rain.py`) | [Kenney – Particle Pack](https://kenney.nl/assets/particle-pack) | CC0 1.0 |
+| `art/particles/rain_streak.png`, `art/particles_px/rain_streak.png` | `tools/prepare_rain.py` | our own: drawn for the game by the script named |
 | `art/ui/mouse/` (the plain mouse, and the lit part of its left, right and scroll versions as masks) | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | CC0 1.0 |
 
 ## Files credited by path
@@ -75,6 +74,12 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/mobs/goblin/*` | `tools/wizard_parts/goblin.py` | our own: drawn for the game by the script named |
 | `art/mobs/knight/*` | `tools/wizard_parts/knight.py` | our own: drawn for the game by the script named |
 | `art/mobs/sentinel/*` | `tools/wizard_parts/sentinel.py` | our own: drawn for the game by the script named |
+| `art/particles_px/circle_01.png`; `art/particles_px/circle_02.png`; `art/particles_px/circle_03.png`; `art/particles_px/circle_05.png`; `art/particles_px/dirt_01.png`; `art/particles_px/dirt_02.png`; `art/particles_px/flame_05.png`; `art/particles_px/flare_01.png`; `art/particles_px/light_01.png`; `art/particles_px/magic_02.png`; `art/particles_px/scorch_02.png`; `art/particles_px/slash_01.png`; `art/particles_px/smoke_01.png`; `art/particles_px/smoke_02.png`; `art/particles_px/smoke_04.png`; `art/particles_px/smoke_07.png`; `art/particles_px/spark_01.png`; `art/particles_px/spark_04.png`; `art/particles_px/star_04.png`; `art/particles_px/trace_01.png`; `art/particles_px/twirl_01.png`; `art/particles_px/twirl_02.png`; `art/particles/smoke_01.png`; `art/particles/smoke_04.png`; `art/particles/slash_01.png` | `tools/make_particles.py` | our own: drawn for the game by the script named |
+| `art/particles/circle_05.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
+| `art/particles/light_01.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
+| `art/particles/circle_02.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
+| `art/particles/circle_03.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
+| `art/props/ice_fill.png` | `tools/make_ice_fill.py` | our own: drawn for the game by the script named |
 | `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
 | `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
@@ -103,7 +108,6 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
 | `art/ui/level_arrow.png` | `tools/wizard_parts/level_arrow.py` | our own: drawn for the game by the script named |
-| `art/ui/skins/gothic/*` | [Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) by AbyssOwl (free version, cut by `tools/build_ui_skin.py`) | free: commercial and non-commercial use; credit to AbyssOwl required for commercial projects |
 | `art/ui/wand_turns.png` | `tools/make_prop_art.py` (baked from `art/ui/wand_cursor.png`) | our own: drawn for the game by the script named |
 
 ## Fonts
@@ -114,18 +118,13 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `fonts/OldeTome.ttf` (titles, spell names, headings) | [Olde Tome](https://ladyliefy.itch.io/olde-tome) by LadyLiefy | free to use, pay-what-you-want (the itch.io page names no licence; the owner downloaded it from there) |
 | `fonts/Jacquard24-Regular.ttf` (titles) | [Jacquard 24](https://fonts.google.com/specimen/Jacquard+24) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jacquard24.txt`) |
 
-## Interface skin (art/ui/skins/gothic/, cut by tools/build_ui_skin.py; the game's theme is ui/theme_gothic.tres)
-
-[Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) (free version) by AbyssOwl. Commercial and non-commercial use; edits allowed; **credit to AbyssOwl required for commercial projects**; no resale; not to be used to train AI; no generative AI. Redistribution is not addressed beyond the ban on resale.
-
-Used as pieces cut from the pack: the gold ornate plaque (buttons and the stamina bar), the plain gold frame tile (panels, dropdowns, text fields), the corner bracket, the check toggles and the slider handle. The empty insides of its frames are filled with the game's own dark ink, and hover and pressed looks are made by brightening and darkening.
-
 ## Our own art
 
 Drawn for the game by scripts in `tools/` (run the script again to rebuild the picture). No outside art unless the line says so.
 
 | What | Made by |
 |---|---|
+| `art/ui/skins/gothic/*` (the interface skin: buttons, panels, fields, bars, check boxes, slider; the game's theme is `ui/theme_gothic.tres`) | drawn for the game by `tools/make_ui_skin.py` (run it again to rebuild the pieces and the theme). Replaces the pack pieces, so no outside art remains |
 | `art/parts/` (the wizards: skin, outfit, hair, beard, hat, weapon, the magic layer and their animations) | generated procedurally by an agent under the owner's close watch; the generator is in `wizard-azure/creator`, outside this repo; `tools/wizard_parts/atlas.py` and `tools/make_part_frames.gd` make the atlases. Only the style was matched to a downloaded wizard the game no longer has |
 | `art/mobs/skeleton`, `knight`, `giant`, `goblin`, `sentinel`, and `art/chars/bear` (not in the repository; the pipeline draws them) | `tools/wizard_parts/` (`skeleton.py`, `knight.py`, `giant.py`, `goblin.py`, `sentinel.py`, `bear.py`) |
 | `art/mobs/golem` | `tools/wizard_parts/golem.py` |

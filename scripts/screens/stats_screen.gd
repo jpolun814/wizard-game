@@ -14,6 +14,8 @@ const TEXT := Color("#f0e6d0")
 const DIM := Color("#a89cc0")
 const BRASS := Color("#c9a45a")
 const BRASS_DARK := Color("#6e5426")
+const ARROW_RIGHT: Texture2D = preload("res://art/ui/skins/gothic/page_arrow_right.png")
+const ARROW_LEFT: Texture2D = preload("res://art/ui/skins/gothic/page_arrow_left.png")
 const GRID := Color(1, 1, 1, 0.1)
 const DEALT := Color("#ff8a3d")
 const TAKEN := Color("#e0485a")
@@ -209,13 +211,13 @@ func _draw_face() -> void:
 	_draw_reading(view)
 
 
-## A triangle pointing the way a page turns.
+## A page-turn arrow, pixel art drawn by tools/make_ui_skin.py: it points the way a page turns.
+## The picture is 36 x 52, centered on the box; it is drawn at whole pixels so the pixel art stays
+## sharp.
 func _arrow(box: Rect2, way: int) -> void:
-	var over := box.has_point(_pointer)
-	var middle := box.get_center()
-	var points := PackedVector2Array([middle + Vector2(-way * 18.0, -26.0),
-		middle + Vector2(way * 18.0, 0.0), middle + Vector2(-way * 18.0, 26.0)])
-	_face.draw_colored_polygon(points, TEXT if over else BRASS)
+	var tex := ARROW_RIGHT if way > 0 else ARROW_LEFT
+	var at := (box.get_center() - tex.get_size() * 0.5).round()
+	_face.draw_texture(tex, at)
 
 
 ## The first page: how it ended.

@@ -11,7 +11,7 @@ func _init(key_name: String) -> void:
 	cap.bg_color = Color("#e9d7bb")  # parchment-toned, like the mouse
 	cap.border_color = Color(0.08, 0.04, 0.08)
 	cap.set_border_width_all(2)
-	cap.set_corner_radius_all(3)
+	cap.set_corner_radius_all(6)  # rounded like the skin's buttons (a 3 px radius read as square)
 	cap.content_margin_left = 6.0
 	cap.content_margin_right = 6.0
 	cap.content_margin_top = 2.0

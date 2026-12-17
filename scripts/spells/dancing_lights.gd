@@ -107,5 +107,8 @@ class Mote extends Node2D:
 			Color(color.r, color.g, color.b, 0.55 * shine))
 		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.3 * (0.6 + 0.4 * shine),
 			Color(1.0, 1.0, 1.0, 0.9 * shine))
-		Fx.draw_glow(self, Vector2.ZERO, GLOW * 0.7, Color(color.r, color.g, color.b, 0.35 * shine),
-			"flare_01")
+		# the pixel flare: draw_glow would read the smooth set, which no longer has a flare
+		var flare_size := GLOW * 0.7
+		var flare_rect := Rect2(-Vector2.ONE * flare_size, Vector2.ONE * flare_size * 2.0)
+		draw_texture_rect(Fx.tex("flare_01"), flare_rect, false,
+			Color(color.r, color.g, color.b, 0.35 * shine))

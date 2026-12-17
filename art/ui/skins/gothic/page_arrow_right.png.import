@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dra2aj8q3kiyf"
-path="res://.godot/imported/smoke_02.png-35bd4fa93a88762efd39cdabd4bd3bce.ctex"
+uid="uid://c3xudslu1yexh"
+path="res://.godot/imported/page_arrow_right.png-207aa4d3b1918da339aa7bc0f1448fbb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/particles/smoke_02.png"
-dest_files=["res://.godot/imported/smoke_02.png-35bd4fa93a88762efd39cdabd4bd3bce.ctex"]
+source_file="res://art/ui/skins/gothic/page_arrow_right.png"
+dest_files=["res://.godot/imported/page_arrow_right.png-207aa4d3b1918da339aa7bc0f1448fbb.ctex"]
 
 [params]
 

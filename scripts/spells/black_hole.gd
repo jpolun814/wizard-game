@@ -15,8 +15,6 @@ const REACH := 2600.0
 const PULL := 4500.0
 const SWALLOW_RADIUS := 120.0 # shots this close are swallowed
 const DANGER_RADIUS := 200.0  # the AI wizards keep this far from the middle
-# the size of the knot and its swirl of motes, which is all the eye can take in
-const SHOW_RADIUS := 140.0
 const DARK := Color(0.55, 0.35, 0.8)
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
@@ -31,23 +29,6 @@ func _ready() -> void:
 	add_to_group("pullers")
 	z_index = 3
 	Sfx.cue("Black Hole", "dark_whoosh", global_position)
-	# Motes drawn in from all round, spiralling as they fall toward the middle.
-	var p := CPUParticles2D.new()
-	p.amount = 40
-	p.lifetime = 0.7
-	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE
-	p.emission_sphere_radius = SHOW_RADIUS
-	p.radial_accel_min = -SHOW_RADIUS * 4.0
-	p.radial_accel_max = -SHOW_RADIUS * 3.0
-	p.tangential_accel_min = 120.0
-	p.tangential_accel_max = 200.0
-	p.gravity = Vector2.ZERO
-	p.texture = Fx.tex("circle_05")
-	p.scale_amount_min = 5.0 / Fx.TEX_SIZE
-	p.scale_amount_max = 10.0 / Fx.TEX_SIZE
-	p.color_ramp = Fx.fade_ramp(Color(0.35, 0.2, 0.55, 0.9))
-	add_child(p)
-	p.emitting = true
 	# The knot itself: the pixel-art vortex, at a whole number of times its size. It is drawn dark (not
 	# as light), so it
 	# reads as a hole rather than a glow.

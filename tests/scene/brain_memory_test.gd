@@ -650,7 +650,7 @@ func test_light_from_off_the_screen_counts_only_where_it_reaches_the_screen() ->
 	var view := first.eyes.rect()
 	var edge := Vector2(view.end.x - 10.0, view.get_center().y)
 	var light := PointLight2D.new()
-	light.texture = Fx.soft("light_01")
+	light.texture = Fx.glow("light_01")
 	light.texture_scale = 100.0 / Fx.TEX_SIZE
 	world.add_child(light)
 	light.global_position = edge + Vector2(AWAY, 0.0)

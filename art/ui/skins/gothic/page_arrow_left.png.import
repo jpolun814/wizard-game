@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqf0c0mlrqoki"
-path="res://.godot/imported/dirt_02.png-57adaeb91df3f51c77b1490a521e0571.ctex"
+uid="uid://dxvgkijvnixek"
+path="res://.godot/imported/page_arrow_left.png-b40689e90820bb00611bc1d667a2056a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/particles/dirt_02.png"
-dest_files=["res://.godot/imported/dirt_02.png-57adaeb91df3f51c77b1490a521e0571.ctex"]
+source_file="res://art/ui/skins/gothic/page_arrow_left.png"
+dest_files=["res://.godot/imported/page_arrow_left.png-b40689e90820bb00611bc1d667a2056a.ctex"]
 
 [params]
 
