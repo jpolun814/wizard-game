@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## Layer: scene. A brain with a Water spellbook, in a real jungle world, walks to the Water bottle lying near it and bonds
 ## it, and leaves a Fire bottle lying farther off (docs/handoff/33b_familiars_build.md step 8, the done-when: "a brain walks
-## to its strongest school's bottle and leaves a worse one"). The bottles lie at the rival's own height, where it stands.
+## to its strongest school's bottle and leaves a worse one"). The bottles lie on the floor under their x, as a
+## dropped bottle does (see the laying below).
 ## The bond value comes only from the brain's own picture (BrainGoals._bond_value): nothing here sets it. Header limit: one
 ## seed; a red result here is a finding about the valuation, not a reason to change the test. Rival2 stands in view (2026-12-14).
 
@@ -37,8 +38,10 @@ func test_a_water_brain_bonds_the_water_bottle_and_leaves_the_fire_one() -> void
 	assert_object(foe).override_failure_message("the jungle has no Rival2 to put in view").is_not_null()
 	if foe != null:
 		foe.global_position = Vector2(rival.global_position.x + 220.0, rival.global_position.y)
-	var near := Vector2(rival.global_position.x + 90.0, rival.global_position.y)
-	var far := Vector2(rival.global_position.x - 500.0, rival.global_position.y)
+	# on the floor under each x, found as a dropped bottle is (WorldPages.lay_bottle's spot starts from
+	# world.floor_under, 8 px above, as _cluster_spots does). At the rival's height they hung in the air.
+	var near := world.floor_under(Vector2(rival.global_position.x + 90.0, rival.global_position.y - 8.0))
+	var far := world.floor_under(Vector2(rival.global_position.x - 500.0, rival.global_position.y - 8.0))
 	world.pages.lay_bottle("TestWater", "Water", near, rival.name)
 	world.pages.lay_bottle("TestFire", "Fire", far, rival.name)
 	await SuiteRoom.frames(self, 2)
