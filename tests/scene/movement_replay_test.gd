@@ -302,6 +302,19 @@ func test_the_floor_slack_is_the_same_turned_either_way() -> void:
 		assert_bool(out.has("floor_normal")).override_failure_message("a normal turned %.3f rad is outside the floor angle" % turn).is_true()
 
 
+## A jump off the flat, landing on the slope and walking down it: the landing is the moment the grouped runs can differ by a
+## float step (issue #4). The slack is on, as for the slope walk, and the case must reach the air, land, and stand on the slope.
+func test_a_jump_landing_on_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
+	_slope = SLOPE
+	var tape := SuiteTape.jump(1)  # the jump key goes down on the first tick, as the flat jump does
+	tape.append_array(SuiteTape.walk(-1.0, JUMP_TICKS - 1))
+	var seen := await _check(tape, "jump onto the slope", true)
+	_slope = 0.0
+	assert_int(seen["air"]).override_failure_message("the jump never left the ground").is_greater(0)
+	assert_int(seen["landed"]).override_failure_message("the jump never landed").is_greater(0)
+	assert_int(seen["slope"]).override_failure_message("the jump never landed on the slope").is_greater(0)
+
+
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
 	_slope = SLOPE
 	# the grouped runs may differ inside the engine's slack (see FLOOR_ANGLE and _outside_slack); the real run and the copy do not
