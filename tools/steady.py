@@ -285,6 +285,30 @@ def begin(job, command, env, project, log):
         job.procs.remove(proc)
 
 
+class Watch:
+    """Judges a running job stuck by the work it has done and by how long it has stood still, never by the clock: a busy
+    computer makes a job slower and not stuck. Call check() every couple of seconds while the job runs; it returns why the
+    job is stuck, or "" while it is not. Both test tools use this one judge (tools/test.py and steady.run_copies)."""
+
+    def __init__(self, job, logs, most_work=None, after_error=True):
+        self.job, self.logs, self.most_work, self.after_error = job, logs, most_work, after_error
+        self.worked, self.moved_at, self.broke_at = 0.0, time.time(), 0.0
+
+    def check(self):
+        work = self.job.work()
+        if work - self.worked > 0.05:
+            self.worked, self.moved_at = work, time.time()
+        if self.after_error and not self.broke_at and any(b"SCRIPT ERROR" in open(path, "rb").read() for path in self.logs):
+            self.broke_at = work  # (a script that failed may have been the check itself, which then never ends)
+        if self.broke_at and work > self.broke_at + AFTER_ERROR:
+            return "stuck: a script failed, and it did not end"
+        if self.most_work is not None and work > self.most_work:
+            return "stuck: it has used %.0f seconds of processor time" % work
+        if time.time() - self.moved_at > MOST_STILL:
+            return "stuck: it has stood still, waiting for something that does not come"
+        return ""
+
+
 def run_copies(commands, folder, name, project, seed, trace="", extra=None, lasting=(), most_work=MOST_WORK):
     """Runs the commands (one a copy) to their end. Returns (the exit code of each, what each printed, why they were stopped or "", seconds). A copy whose number is in
     `lasting` (a server) is stopped when all the others have ended, and its exit code is 0."""
@@ -309,23 +333,13 @@ def run_copies(commands, folder, name, project, seed, trace="", extra=None, last
                 env.update(WIZARD_HUB=str(hub.port), WIZARD_COPY=str(k))
             logs.append(os.path.join(folder, "out_%s.txt" % part))
             begin(job, command, env, project, logs[-1])
-        worked, moved_at, looked_at, broke_at = 0.0, time.time(), time.time(), 0.0
+        watch, looked_at = Watch(job, logs, most_work), time.time()
         while any(proc.poll() is None for k, proc in enumerate(job.procs) if k not in lasting):
             time.sleep(0.05)
             if time.time() - looked_at < 2.0:
                 continue
             looked_at = time.time()
-            work = job.work()
-            if work - worked > 0.05:
-                worked, moved_at = work, looked_at
-            if not broke_at and any(b"SCRIPT ERROR" in open(path, "rb").read() for path in logs):
-                broke_at = work  # (a script that failed may have been the check itself, which then never ends)
-            if broke_at and work > broke_at + AFTER_ERROR:
-                stuck = "stuck: a script failed, and it did not end"
-            elif work > most_work:
-                stuck = "stuck: it has used %.0f seconds of processor time" % work
-            elif looked_at - moved_at > MOST_STILL:
-                stuck = "stuck: it has stood still, waiting for something that does not come"
+            stuck = watch.check()
             if stuck:
                 break
         codes = [proc.poll() for proc in job.procs]

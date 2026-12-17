@@ -36,7 +36,7 @@ level; fails on an error, a wizard that makes no progress for 20 game seconds, a
 ## Every job is isolated
 
 Each Godot process the runner starts has its own empty save folder (`APPDATA` points at a new one), so a test cannot touch the owner's real saves; and starts from one seed
-(`WIZARD_SEED`) with frames of fixed length (`--fixed-fps 60`). A job that prints nothing for five minutes is killed as hung. (The old runner also made a private copy of the
+(`WIZARD_SEED`) with frames of fixed length (`--fixed-fps 60`). A job is stuck only when it has stood still for a while (no processor time) or has used far more processor time than it can need; the clock never decides it (tools/steady.py, `Watch`), so a busy computer makes a run slower, not red. (The old runner also made a private copy of the
 project for each process; the new one does not: the project is 1.4 GB. Do not edit scripts while a run is going.)
 
 ## The minimum after any change
