@@ -13,7 +13,7 @@ styles and the spellbook do not need changes. Nine-patch margins are written int
 import math
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -101,8 +101,7 @@ def button_piece(state):
         spiral(d, mirror(9), 8, 3.8, 1.6, SILVER_LIGHT, math.pi * 0.5, 1 if side == 0 else -1)
         spiral(d, mirror(9), 24, 3.8, 1.6, SILVER_LIGHT, -math.pi * 0.5, -1 if side == 0 else 1)
         g = mirror(3)
-        d.ellipse((g - 3, 13, g + 3, 19), fill=GEM, outline=INK)
-        image.putpixel((g - 1 if side == 0 else g + 1, 14), GEM_LIGHT)
+        image.alpha_composite(gem_art("diamond", 7), (g - 3, 13))  # the diamond gem, centered on the end
     return image
 
 
@@ -152,8 +151,8 @@ def corner_ornament(image, r, style):
         for y0, sy in ((0, 1), (h - 1, -1)):
             gx, gy = x0 + sx * on_rim, y0 + sy * on_rim
             if style in ("scroll", "gem"):
-                d.ellipse((gx - 2.5, gy - 2.5, gx + 2.5, gy + 2.5), fill=GEM, outline=INK)
-                image.putpixel((int(gx - 1), int(gy - 1)), GEM_LIGHT)
+                gem = gem_art("diamond", 7)  # the diamond gem, centered on the rim
+                image.alpha_composite(gem, (int(round(gx - 3.5)), int(round(gy - 3.5))))
             if style == "scroll":
                 cx, cy = x0 + sx * inward, y0 + sy * inward
                 start = math.atan2(sy, sx) + math.pi
@@ -187,7 +186,7 @@ def grabber_piece():
     """8 x 22: a slider's handle, a silver pill with a violet gem."""
     image = rounded_piece(8, 22, 4, SILVER_DARK, SILVER, rule=False)
     d = ImageDraw.Draw(image)
-    d.ellipse((1, 8, 6, 13), fill=GEM, outline=INK)
+    image.alpha_composite(gem_art("diamond", 5), (1, 8))
     return image
 
 
@@ -196,8 +195,7 @@ def check_piece(on):
     image = rounded_piece(28, 28, 14, PLATE_TOP, PLATE_BOTTOM, rule=False)
     if on:
         d = ImageDraw.Draw(image)
-        d.ellipse((8, 8, 19, 19), fill=GEM, outline=INK)
-        d.point((11, 10), fill=GEM_LIGHT)
+        image.alpha_composite(gem_art("diamond", 9), (9, 9))
     return image
 
 
@@ -209,6 +207,90 @@ def track_piece():
 def fill_piece():
     """8 x 8: the slider's filled part, a violet pill (round, so it fits the rounded track)."""
     return rounded_piece(8, 8, 4, GEM[:3], GEM[:3], rule=False)
+
+
+GEM_RAMP = [(240, 222, 255), (201, 168, 255), (138, 92, 214), (92, 52, 160), (56, 30, 100)]  # light to dark
+SILVER_BODY_TOP = (206, 209, 222, 255)   # a page arrow's silver fill, lit at the top
+SILVER_BODY_LOW = (150, 153, 170, 255)   # shaded at the foot
+SILVER_RIM = (122, 125, 146, 255)        # the rim round the fill: darker, so it reads against it
+
+
+def gem_art(cut: str, size: int = 11) -> Image.Image:
+    """A violet gem in pixels: a faceted outline, a 5-step light ramp top-left to bottom-right, and a white
+    sparkle. `cut` picks the outline: 'oval' (a round brilliant), 'diamond' (a lozenge) or 'octagon' (flat
+    table, set in a silver bezel)."""
+    bezel = cut == "octagon"
+    total = size + (2 if bezel else 0)
+    image = Image.new("RGBA", (total, total), (0, 0, 0, 0))
+    px = image.load()
+    c = (total - 1) / 2.0
+    r = (size - 1) / 2.0
+
+    def inside(x, y, rr):
+        dx, dy = x - c, y - c
+        if cut == "diamond":
+            return abs(dx) + abs(dy) <= rr
+        if cut == "octagon":
+            return max(abs(dx), abs(dy)) <= rr and abs(dx) + abs(dy) <= 1.45 * rr
+        return dx * dx + dy * dy <= (rr + 0.4) ** 2
+
+    if bezel:  # the silver setting round the stone
+        for y in range(total):
+            for x in range(total):
+                if inside(x, y, r + 1.6) and not inside(x, y, r - 0.1):
+                    px[x, y] = SILVER_RIM
+    for y in range(total):
+        for x in range(total):
+            if not inside(x, y, r):
+                continue
+            dx, dy = x - c, y - c
+            t = (dx + dy + 2 * r) / (4 * r)       # 0 top-left, 1 bottom-right
+            tone = GEM_RAMP[min(4, max(0, int((1 - t) * 5)))]
+            if cut != "diamond" and (abs(dx) < 0.6 or abs(dy) < 0.6):
+                tone = GEM_RAMP[min(4, max(0, GEM_RAMP.index(tone) + 1))]  # a facet line, one step darker
+            px[x, y] = tone + (255,)
+            if not inside(x + 1, y, r) or not inside(x - 1, y, r) or not inside(x, y + 1, r) or not inside(x, y - 1, r):
+                px[x, y] = INK
+    spark = (int(round(c - r * 0.45)), int(round(c - r * 0.45)))
+    px[spark] = (255, 255, 255, 255)
+    return image
+
+
+def arrow_art(gem_cut: str, way: int = 1) -> Image.Image:
+    """A page arrow in pixels, pointing right (way 1) or left (way -1): a silver fill shaded top to foot, a
+    darker rim, an ink outline, two scrolls curling from the base corners, and the gem in the belly. Drawn
+    at the size the stats screen shows it, 36 x 52."""
+    w, h = 36, 52
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = image.load()
+
+    def inside(x, y, shrink=0.0):
+        if y < shrink or y > h - 1 - shrink:
+            return False
+        half = (h - 1) / 2.0
+        reach = (w - 1 - 2 * shrink) * (1 - abs(y - half) / half)
+        return x >= shrink and x <= shrink + reach
+
+    for y in range(h):
+        for x in range(w):
+            if not inside(x, y):
+                continue
+            edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge:
+                px[x, y] = INK
+            elif not inside(x, y, 1.0):
+                px[x, y] = SILVER_RIM
+            else:
+                t = y / (h - 1)
+                px[x, y] = tuple(int(SILVER_BODY_TOP[i] * (1 - t) + SILVER_BODY_LOW[i] * t) for i in range(3)) + (255,)
+    d = ImageDraw.Draw(image)
+    for side in (1, -1):  # a scroll at each base corner, curling into the arrow
+        spiral(d, 4, (h - 1) / 2 + side * 16, 3.2, 1.4, SILVER_BODY_TOP, math.pi * 0.5, side)
+    gem = gem_art(gem_cut)
+    image.alpha_composite(gem, (int(w * 0.45 - gem.width / 2), int(h / 2 - gem.height / 2)))
+    if way < 0:
+        image = ImageOps.mirror(image)
+    return image
 
 
 # --- writing the theme: the game's theme.tres with these pieces' styles in it ----------------------------
@@ -328,6 +410,10 @@ def main():
         'OptionButton/styles/normal = SubResource("sk_drop")', 'OptionButton/styles/hover = SubResource("sk_drop_hover")',
         'OptionButton/styles/pressed = SubResource("sk_drop_hover")', 'OptionButton/styles/focus = SubResource("sk_drop_hover")']
     build("gothic", pieces, wiring)
+    # the stats screen's page arrows: pictures of their own, not theme pieces
+    folder = os.path.join(ROOT, "art", "ui", "skins", "gothic")
+    arrow_art("diamond", 1).save(os.path.join(folder, "page_arrow_right.png"))
+    arrow_art("diamond", -1).save(os.path.join(folder, "page_arrow_left.png"))
 
 
 if __name__ == "__main__":
