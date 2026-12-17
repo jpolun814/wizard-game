@@ -522,14 +522,14 @@ PUFF_GREYS = [51, 102, 153, 204]  # the four grey levels the Kenney puff used
 PUFF_BLOCK = 2  # the grey is chosen per 2 x 2 block, so the puff is mottled, not flat
 
 
-def draw_puff(smooth: bool = False, greys=PUFF_GREYS, spread: float = 1.0) -> Image.Image:
+def draw_puff(smooth: bool = False, greys=PUFF_GREYS, spread: float = 1.0, seed: int = 3) -> Image.Image:
     """A dusty puff: overlapping discs, each 2 x 2 block a random one of four greys.
 
     The pixel version has hard edges and two alpha steps. The smooth version has the same discs and
     greys, with the alpha fading out over the last fifth of each disc and the picture scaled up
     smoothly, for the soft smoke.
     """
-    n, seed, lumps = 32, 3, 7
+    n, lumps = 32, 7
     rng = random.Random(seed)
     discs = []
     for _ in range(lumps):
@@ -618,6 +618,9 @@ TEXTURES = {
     # the swirls: one polar drawer, at main's angles so a spinning twirl turns the same way
     "twirl_01.png": lambda: draw_twirl(210, 180, 10.0, 14.0, (0.15, 0.7), (0.3, 0.5)),
     "twirl_02.png": lambda: draw_twirl(270, 120, 10.0, 14.0, (0.25, 0.75)),
+    # the clouds: draw_puff with its own seed and spread (smoke_07 is the veil's haze)
+    "smoke_02.png": lambda: draw_puff(False, PUFF_GREYS, 0.95, 4),
+    "smoke_07.png": lambda: draw_puff(False, PUFF_GREYS, 1.2, 9),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.
