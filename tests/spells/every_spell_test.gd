@@ -150,6 +150,11 @@ func _watch(spell_name: String) -> Dictionary:
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
+	# Any AI wizard on the stage stands still too (its brain sleeps): one that casts during another spell's turn would have its
+	# flames counted as this spell's (see the cleanup check).
+	for other: Node in get_tree().get_nodes_in_group(&"wizards"):
+		if other is Wizard and other != wizard and (other as Wizard).brain != null:
+			(other as Wizard).brain.dormant = true
 	ArenaDebug.learn_every_page(arena)
 	wizard.infinite_time = 0.0  # (a cost can only be seen with unlimited stamina taken away)
 	wizard.stamina = wizard.max_stamina

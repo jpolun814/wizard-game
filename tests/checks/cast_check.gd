@@ -8,6 +8,9 @@ extends Node
 const WAIT_SECONDS := 80.0
 const MENU_WAITING_ROOM := "res://scenes/lab.tscn"
 const STROKE_POINTS_PER_TICK := 40  # a tick's cursor samples (a packet holds at most NetInput.MAX_CURSOR_POINTS)
+const DONE_FLAG := "cast_still_done.txt"  # written by the joiner when its standing casts are judged
+const STILL_CASTS := 5  # strokes drawn standing still in one run (the owner's log had ten casts in one sitting)
+const HUMAN_POINTS_PER_TICK := 3  # a stroke drawn at a person's pace: a few samples a tick, over many ticks (issue #5)
 
 var _failures := 0
 var _watched: Mob = null  # a creature whose health is read after its own frame (see _physics_process)
@@ -32,7 +35,16 @@ func _ready() -> void:
 	Net.roster_changed.connect(func() -> void:
 		if Net.seat_of(multiplayer.get_unique_id()) >= 0 and not host.current is Lab:
 			host.go(MENU_WAITING_ROOM))
-	Net.join("127.0.0.1")
+	# a player hosts the room (role=host) or joins it: a hosted room sends a cast peer to peer, not through the dedicated server
+	var host_role := "role=host" in OS.get_cmdline_user_args()
+	if host_role:
+		# the copies of a job share one folder: a flag an earlier check left there would end this room at once (the joiner
+		# writes the flag only after it has joined, which is after this)
+		if FileAccess.file_exists(_shared(DONE_FLAG)):
+			DirAccess.remove_absolute(_shared(DONE_FLAG))
+		Net.host()
+	else:
+		Net.join("127.0.0.1")
 	var lab: Node = await _wait_for(func() -> Node: return host.current if host.current is Lab else null)
 	if lab == null:
 		_end("FAILED never reached the waiting room")
@@ -40,6 +52,9 @@ func _ready() -> void:
 	# (the waiting room: every page is known there, so any spell can be drawn; nothing a wizard is dealt in a match is needed)
 	var wizard := lab.get("player") as Wizard
 	var arena := lab as Arena
+	if host_role:
+		await _host_until_done()
+		return
 	var unsettled := await CheckWait.still(get_tree(), wizard)
 	if unsettled != "":
 		_end("FAILED %s" % unsettled)
@@ -50,6 +65,9 @@ func _ready() -> void:
 	# structure, and a free-running client shows the recorder's part)
 	_verdict(wizard.caster == null and WizardHand.hand_of(wizard) == arena.caster,
 		"the person's strokes are read, and drawn, by the arena's caster")
+	if OS.get_environment("WIZARD_STILL") != "":
+		await _still_cast(wizard)
+		return
 	if OS.get_environment("WIZARD_TURRET") != "":
 		await _turret_hurt()
 		return
@@ -183,6 +201,40 @@ func _ready() -> void:
 
 
 ## The attack this wizard was dealt, or null.
+## One Ignite drawn standing still, at a person's own pace: the stroke spread over many ticks, as a hand draws it. It must be
+## spawned on this screen once (issue #5: a standing-still Ignite made two Fireballs on a networked waiting room).
+func _still_cast(wizard: Wizard) -> void:
+	var spell: Spell = SpellData.spells["Ignite"]
+	var before := wizard.casts_made
+	# "idle" leaves a gap longer than the server's quiet time (NetInput.Queue.QUIET_TICKS, three seconds)
+	var gap := 4.0 if OS.get_environment("WIZARD_STILL") == "idle" else 1.0
+	for cast in STILL_CASTS:
+		await get_tree().create_timer(gap).timeout
+		await _play(wizard, _stroke_of(wizard, spell, false, 150.0, HUMAN_POINTS_PER_TICK))
+	await get_tree().create_timer(1.5).timeout
+	var casts := wizard.casts_made - before
+	print("cast check: standing still, %d Ignites drawn at a human pace: spawned here %d" % [STILL_CASTS, casts])
+	var flag := FileAccess.open(_shared(DONE_FLAG), FileAccess.WRITE)
+	if flag != null:
+		flag.store_string("done")
+	_verdict(casts == STILL_CASTS, "each stroke standing still is spawned here once (%d of %d)" % [casts, STILL_CASTS])
+	_end("PASSED" if _failures == 0 else "FAILED (%d)" % _failures)
+
+
+## The host of a hosted room waits in it until the joiner has played its stroke (the joiner writes DONE_FLAG).
+func _host_until_done() -> void:
+	var limit := get_tree().create_timer(WAIT_SECONDS * 2.0)
+	while limit.time_left > 0.0 and not FileAccess.file_exists(_shared(DONE_FLAG)):
+		await get_tree().process_frame
+	var joined := FileAccess.file_exists(_shared(DONE_FLAG))
+	print("cast check: host stayed in its room while the joiner cast: %s" % str(joined))
+	_end("PASSED" if joined else "FAILED the joiner never finished")
+
+
+func _shared(name: String) -> String:
+	return OS.get_environment("WIZARD_SHARED").path_join(name)
+
+
 func _attack_of(wizard: Wizard) -> Spell:
 	for name: String in Pages.RANGED:
 		if wizard.ledger.knows_spell(name):
@@ -191,14 +243,15 @@ func _attack_of(wizard: Wizard) -> Spell:
 
 
 ## The records of a stroke of this spell, in front of the wizard: the buttons held and the cursor's way, then the buttons let go.
-func _stroke_of(wizard: Wizard, spell: Spell, low := false, ahead := 150.0) -> Array[InputRecord]:
+func _stroke_of(wizard: Wizard, spell: Spell, low := false, ahead := 150.0,
+		per_tick := STROKE_POINTS_PER_TICK) -> Array[InputRecord]:
 	var spot := wizard.center() + Vector2(ahead * wizard.facing, 30.0 if low else -20.0)
 	var points := BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), spot, float(spell.drawn.get("size", 1.0)))
 	var out: Array[InputRecord] = []
-	for start in range(0, points.size(), STROKE_POINTS_PER_TICK):
+	for start in range(0, points.size(), per_tick):
 		var rec := InputRecord.new()
 		rec.buttons = spell.buttons
-		rec.cursor = points.slice(start, start + STROKE_POINTS_PER_TICK)
+		rec.cursor = points.slice(start, start + per_tick)
 		out.append(rec)
 	out.append(InputRecord.new())  # the buttons let go: the stroke is read
 	return out
