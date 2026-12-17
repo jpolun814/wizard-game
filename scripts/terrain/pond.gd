@@ -13,6 +13,9 @@ extends Area2D
 ## fills and the pool's level drops.
 
 const ICE_THICKNESS := 14.0
+# the bottom of a slab of ice is one rounded curve from its top corners down to its middle:
+# steep at the ends, so it slopes in all the way, and smooth at the bottom, so it has no point
+const ICE_BOTTOM_POWER := 0.6
 # how far past its columns the fill reaches, to meet the smoothed edges of the hollow
 const EDGE := 28.0
 const TICK := 0.5
@@ -665,7 +668,32 @@ func _draw_ice() -> void:
 	for slab in _slabs:
 		var rect := Rect2(slab["x0"] - global_position.x, slab["y"] - global_position.y,
 			slab["x1"] - slab["x0"], ICE_THICKNESS)
-		draw_texture_rect(ICE_TEXTURE, rect, true, Color(0.85, 0.95, 1.0))
+		_draw_slab(rect)
+
+
+## One slab of ice: a flat top and a rounded, slanted bottom. It is a polygon filled with the ice
+## picture, which repeats across it (the pond repeats its texture), so the outline can be any shape
+## without a seam. Points are whole pixels so the edge stays crisp.
+func _draw_slab(rect: Rect2) -> void:
+	# top edge left to right, then the curved bottom back from right to left
+	var points := PackedVector2Array()
+	points.append(rect.position)
+	points.append(Vector2(rect.end.x, rect.position.y))
+	var mid := rect.position.x + rect.size.x * 0.5
+	var half := rect.size.x * 0.5
+	var steps := 24
+	for i in range(steps + 1):
+		var u := 1.0 - 2.0 * float(i) / steps  # from the right end (1) to the left end (-1)
+		var drop := pow(1.0 - u * u, ICE_BOTTOM_POWER) * rect.size.y
+		points.append(Vector2(mid + u * half, rect.position.y + drop))
+	for i in points.size():
+		points[i] = Vector2(roundf(points[i].x), roundf(points[i].y))
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	for p in points:
+		uvs.append((p - rect.position) / Vector2(ICE_TEXTURE.get_size()))
+		colors.append(Color(0.85, 0.95, 1.0))
+	draw_polygon(points, colors, uvs, ICE_TEXTURE)
 
 
 ## The height of the open surface in a column beside one being drawn, when it is near enough to run

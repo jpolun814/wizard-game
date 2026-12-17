@@ -219,7 +219,8 @@ static func spike(source: Texture2D, width: float, height: float, up: bool, ice:
 			var shade := 1.2 - lit * 0.5  # the left of a spire is lit, the right in shadow
 			var color: Color
 			if ice:
-				color = Color(0.62 + base.r * 0.3, 0.8 + base.g * 0.15, 0.95, 0.92)
+				# bluer than the pale texture alone, so icicles read as ice on pale and dark backgrounds
+				color = Color(0.5 + base.r * 0.2, 0.74 + base.g * 0.14, 0.96, 0.92)
 				if absf(lit + 0.45) < 0.14:
 					color = Color(0.95, 0.99, 1.0, 0.95)  # the bright streak
 				elif lit > 0.3:

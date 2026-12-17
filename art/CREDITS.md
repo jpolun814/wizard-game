@@ -13,7 +13,7 @@ Last checked against the files in the project: 2026-11-29. The game shows the cr
 |---|---|---|
 | `art/tiles/cemetery.png`, `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
 | `art/tiles/swamp.png`, `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
-| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/`, `art/props/ice_fill.png` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/tiles/snow.png`, `art/backgrounds/tundra/`, `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
 | `art/tiles/ash.png` | the Cemetery tiles by ansimuz, turned to ember crust over basalt (`tools/prepare_ash_tiles.py`) | CC0 1.0 |
 | `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
@@ -79,6 +79,7 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/particles/light_01.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
 | `art/particles/circle_02.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
 | `art/particles/circle_03.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
+| `art/props/ice_fill.png` | `tools/make_ice_fill.py` | our own: drawn for the game by the script named |
 | `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
 | `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
 | `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
