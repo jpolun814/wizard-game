@@ -16,7 +16,6 @@ const PAGES := [
 			"ansimuz: Underwater Fantasy (CC-BY 3.0), darkened",
 			"Foxel Games: Pixel Art Book (CC0)",
 			"Kenney: Particle Pack and Input Prompts (CC0)",
-			"AbyssOwl: Gothic Pixel UI",
 		]],
 		["Fonts", [
 			"Jersey 15 and Jacquard 24 by The Soft Type Project (SIL Open Font License)",

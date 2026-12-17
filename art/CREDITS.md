@@ -5,8 +5,7 @@ credit, but are listed anyway so you always know where a file came from. Downloa
 Last checked against the files in the project: 2026-11-29. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
-**Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops) and, for a commercial release,
-AbyssOwl (the interface skin). The code under MIT and BSD licences at the end must keep its notices.
+**Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops). The code under MIT and BSD licences at the end must keep its notices.
 
 ## Art from other people
 
@@ -103,7 +102,6 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
 | `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
 | `art/ui/level_arrow.png` | `tools/wizard_parts/level_arrow.py` | our own: drawn for the game by the script named |
-| `art/ui/skins/gothic/*` | [Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) by AbyssOwl (free version, cut by `tools/build_ui_skin.py`) | free: commercial and non-commercial use; credit to AbyssOwl required for commercial projects |
 | `art/ui/wand_turns.png` | `tools/make_prop_art.py` (baked from `art/ui/wand_cursor.png`) | our own: drawn for the game by the script named |
 
 ## Fonts
@@ -114,18 +112,13 @@ Each picture below is named by its path, so the credits check can find it. Our o
 | `fonts/OldeTome.ttf` (titles, spell names, headings) | [Olde Tome](https://ladyliefy.itch.io/olde-tome) by LadyLiefy | free to use, pay-what-you-want (the itch.io page names no licence; the owner downloaded it from there) |
 | `fonts/Jacquard24-Regular.ttf` (titles) | [Jacquard 24](https://fonts.google.com/specimen/Jacquard+24) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jacquard24.txt`) |
 
-## Interface skin (art/ui/skins/gothic/, cut by tools/build_ui_skin.py; the game's theme is ui/theme_gothic.tres)
-
-[Gothic Pixel UI](https://abyssowl.itch.io/gothic-pixel-ui) (free version) by AbyssOwl. Commercial and non-commercial use; edits allowed; **credit to AbyssOwl required for commercial projects**; no resale; not to be used to train AI; no generative AI. Redistribution is not addressed beyond the ban on resale.
-
-Used as pieces cut from the pack: the gold ornate plaque (buttons and the stamina bar), the plain gold frame tile (panels, dropdowns, text fields), the corner bracket, the check toggles and the slider handle. The empty insides of its frames are filled with the game's own dark ink, and hover and pressed looks are made by brightening and darkening.
-
 ## Our own art
 
 Drawn for the game by scripts in `tools/` (run the script again to rebuild the picture). No outside art unless the line says so.
 
 | What | Made by |
 |---|---|
+| `art/ui/skins/gothic/*` (the interface skin: buttons, panels, fields, bars, check boxes, slider; the game's theme is `ui/theme_gothic.tres`) | drawn for the game by `tools/make_ui_skin.py` (run it again to rebuild the pieces and the theme). Replaces the pack pieces, so no outside art remains |
 | `art/parts/` (the wizards: skin, outfit, hair, beard, hat, weapon, the magic layer and their animations) | generated procedurally by an agent under the owner's close watch; the generator is in `wizard-azure/creator`, outside this repo; `tools/wizard_parts/atlas.py` and `tools/make_part_frames.gd` make the atlases. Only the style was matched to a downloaded wizard the game no longer has |
 | `art/mobs/skeleton`, `knight`, `giant`, `goblin`, `sentinel`, and `art/chars/bear` (not in the repository; the pipeline draws them) | `tools/wizard_parts/` (`skeleton.py`, `knight.py`, `giant.py`, `goblin.py`, `sentinel.py`, `bear.py`) |
 | `art/mobs/golem` | `tools/wizard_parts/golem.py` |
