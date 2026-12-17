@@ -197,7 +197,7 @@ def radial(stops: list) -> Image.Image:
     return image
 
 
-def grid_round(cell) -> Image.Image:
+def grid_draw(cell) -> Image.Image:
     """Draw on the 32 x 32 grid: cell(gx, gy) gives (grey, alpha) for one block; alpha is 0, 85, 170 or 255."""
     small = Image.new("RGBA", (PIXEL_GRID, PIXEL_GRID), (0, 0, 0, 0))
     for gy in range(PIXEL_GRID):
@@ -220,7 +220,7 @@ def draw_disc() -> Image.Image:
             return 153, 85
         return 0, 0
 
-    return grid_round(cell)
+    return grid_draw(cell)
 
 
 def draw_halo_ring() -> Image.Image:
@@ -234,7 +234,7 @@ def draw_halo_ring() -> Image.Image:
             return 204, 85
         return 0, 0
 
-    return grid_round(cell)
+    return grid_draw(cell)
 
 
 def draw_flare_grid() -> Image.Image:
@@ -252,7 +252,35 @@ def draw_flare_grid() -> Image.Image:
             return 153, 85
         return 0, 0
 
-    return grid_round(cell)
+    return grid_draw(cell)
+
+
+def draw_speckle(seed: int, radius: float, density: float, greys=(102, 153, 204)) -> Image.Image:
+    """A cloud of dirt: each block inside the disc is a speck with chance `density`, one of two greys."""
+    rng = random.Random(seed)
+
+    def cell(gx, gy):
+        if math.hypot(gx + 0.5 - 16, gy + 0.5 - 16) >= radius:
+            return 0, 0
+        if rng.random() >= density:
+            return 0, 0
+        return rng.choice(greys), rng.choice((85, 170))
+
+    return grid_draw(cell)
+
+
+def draw_scorch(core: float = 3.0, halo: float = 7.0) -> Image.Image:
+    """A burn mark: a bright core that fades out through a grey haze, with no speckle."""
+
+    def cell(gx, gy):
+        r = math.hypot(gx + 0.5 - 16, gy + 0.5 - 16)
+        if r < core:
+            return 255, 255
+        if r < halo:
+            return 153, 85 if r > core + 1.5 else 170
+        return 0, 0
+
+    return grid_draw(cell)
 
 
 HOLE_SEED = 5
@@ -473,6 +501,10 @@ TEXTURES = {
     "circle_03.png": lambda: pixel_cut(radial(glow_stops("circle_03"))),
     "flare_01.png": draw_flare_grid,
     "light_01.png": lambda: pixel_cut(radial(glow_stops("light_01"))),
+    # the ground and burn shapes, drawn on the grid: a speckle cloud of dirt (seeded) and a burn mark
+    "dirt_01.png": lambda: draw_speckle(1, 10.5, 0.6),
+    "dirt_02.png": lambda: draw_speckle(2, 12.5, 0.4),
+    "scorch_02.png": lambda: draw_scorch(2.0, 7.0),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.

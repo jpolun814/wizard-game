@@ -17,8 +17,8 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-PARTICLES = ["dirt_01", "dirt_02", "flame_05", "magic_02",
-             "scorch_02", "smoke_02", "smoke_07", "spark_01", "spark_04", "star_04",
+PARTICLES = ["flame_05", "magic_02",
+             "smoke_02", "smoke_07", "spark_01", "spark_04", "star_04",
              "trace_01", "twirl_01", "twirl_02"]
 
 # Sound name in the game -> file in the downloads folder.
