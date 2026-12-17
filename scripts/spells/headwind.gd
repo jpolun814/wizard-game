@@ -129,7 +129,7 @@ func _blow() -> void:
 		_ring = Dice.looks.randf_range(0.3, 1.0)
 		var shock := Fx.pop(get_parent(), global_position, "circle_02", Color(0.85, 0.93, 1.0, 0.6),
 			RADIUS * Dice.looks.randf_range(0.4, 0.7), Dice.looks.randf_range(0.4, 0.7), 3.4, 0.0, true,
-			false)
+			true)
 		shock.z_index = 4
 
 

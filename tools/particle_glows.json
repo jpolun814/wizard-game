@@ -1,5 +1,5 @@
 {
- "_about": "Stops for the approved round gradients: [distance / 64, alpha, grey], 64 px being the canvas radius. circle_05, light_01 and circle_03 are read by tools/make_soft_glows.gd (art/particles/*.tres) and, for the pixel set, by tools/make_particles.py. circle_01, circle_02 and flare_01 are drawn on the 32 grid in tools/make_particles.py (no stops).",
+ "_about": "Stops for the round gradients: [distance / 64, alpha] (grey 1 when absent), 64 px being the canvas radius. circle_02, circle_03, circle_05 and light_01 are GradientTexture2D resources (art/particles/*.tres), written by tools/make_soft_glows.gd; circle_03, circle_05 and light_01 are also cut into the pixel set by tools/make_particles.py. circle_01 and flare_01 are drawn on the grid in tools/make_particles.py (no stops).",
  "circle_05": [
   [
    0.0,
@@ -84,6 +84,40 @@
   [
    0.9375,
    0.0
+  ],
+  [
+   1.0,
+   0.0
+  ]
+ ],
+ "circle_02": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   0.5,
+   0.0
+  ],
+  [
+   0.56,
+   0.5
+  ],
+  [
+   0.6,
+   0.95
+  ],
+  [
+   0.66,
+   0.5
+  ],
+  [
+   0.7,
+   0.2
+  ],
+  [
+   0.8,
+   0.04
   ],
   [
    1.0,

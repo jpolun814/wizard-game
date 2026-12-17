@@ -8,7 +8,7 @@ extends RefCounted
 ## Particle textures are 128 px; these turn a wanted size in pixels into a particle scale.
 const TEX_SIZE := 128.0
 # The round glows, which are gradients, not the soft PNGs (see glow() and smooth()).
-const GLOW_NAMES := ["circle_03", "circle_05", "light_01"]
+const GLOW_NAMES := ["circle_02", "circle_03", "circle_05", "light_01"]
 
 static var _textures := {}
 

@@ -14,7 +14,7 @@ const RADIUS := 64.0
 
 # The stops are in tools/particle_glows.json, shared with the pixel set (tools/make_particles.py).
 const STOPS_FILE := "res://tools/particle_glows.json"
-const GLOW_NAMES := ["circle_05", "light_01", "circle_03"]
+const GLOW_NAMES := ["circle_02", "circle_05", "light_01", "circle_03"]
 
 
 func _init() -> void:
