@@ -1,4 +1,5 @@
-"""Draws our own pixel particles for the game: art/particles_px/ circle_05, smoke_01, star_04, spark_04 and smoke_04.
+"""Draws our own particles for the game: the pixel set in art/particles_px/ (circle_05, smoke_01, star_04,
+spark_04, smoke_04) and the soft set in art/particles/ (smoke_01, smoke_04, slash_01).
 
 Our own drawings, not pack pictures. Each one is drawn on a small grid and stored at 128 x 128 by
 nearest-neighbour scaling, the canvas the game expects. Colours are grey with alpha only, because the
@@ -17,7 +18,7 @@ import math
 import os
 import random
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "art", "particles_px")
@@ -73,9 +74,9 @@ def smoke_density(x: float, y: float, cloud) -> float:
     return best
 
 
-def draw_smoke() -> Image.Image:
-    """A cloud of nine soft lumps from a fixed seed, with a faint mottle; mid-light grey."""
-    n, lumps, seed, levels = 64, 9, 12, 12
+def cloud_grid(levels: int) -> Image.Image:
+    """The 64 x 64 cloud of nine soft lumps from a fixed seed, with a faint mottle, alpha in `levels`."""
+    n, lumps, seed = 64, 9, 12
     colour = (235, 235, 235)
     cloud = smoke_lumps(seed, lumps)
     image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
@@ -86,7 +87,24 @@ def draw_smoke() -> Image.Image:
                 continue
             mottle = 0.88 + 0.24 * (((x * 7919 + y * 104729 + seed * 31) % 97) / 97.0)
             image.putpixel((x, y), colour + (step(min(a * mottle, 1.0), levels),))
-    return finish(image)
+    return image
+
+
+def draw_smoke() -> Image.Image:
+    """The pixel cloud: 12 alpha steps, hard pixel edges."""
+    return finish(cloud_grid(12))
+
+
+def draw_soft_smoke() -> Image.Image:
+    """The same cloud with smooth alpha and smooth edges, for the soft (non-pixel) smoke.
+
+    Its peak alpha is 188, the Kenney cloud's peak, so it is not brighter than the picture it replaces.
+    """
+    # The mottle repeats in diagonal stripes on the 64 grid; a light blur hides them once scaled up.
+    image = cloud_grid(256).resize((CANVAS, CANVAS), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
+    alpha = image.getchannel("A").point(lambda a: int(round(a * 188 / 255)))
+    image.putalpha(alpha)
+    return image
 
 
 STAR_CENTRE = 15.5
@@ -148,9 +166,14 @@ PUFF_GREYS = [51, 102, 153, 204]  # the four grey levels the Kenney puff used
 PUFF_BLOCK = 2  # the grey is chosen per 2 x 2 block, so the puff is mottled, not flat
 
 
-def draw_puff(seed: int = 3, lumps: int = 7) -> Image.Image:
-    """A dusty puff: overlapping discs, each 2 x 2 block a random one of four greys."""
-    n = 32
+def draw_puff(smooth: bool = False) -> Image.Image:
+    """A dusty puff: overlapping discs, each 2 x 2 block a random one of four greys.
+
+    The pixel version has hard edges and two alpha steps. The smooth version has the same discs and
+    greys, with the alpha fading out over the last fifth of each disc and the picture scaled up
+    smoothly, for the soft smoke.
+    """
+    n, seed, lumps = 32, 3, 7
     rng = random.Random(seed)
     discs = []
     for _ in range(lumps):
@@ -169,10 +192,42 @@ def draw_puff(seed: int = 3, lumps: int = 7) -> Image.Image:
             if reach > 1.0:
                 continue
             grey = blocks[((x // PUFF_BLOCK) * PUFF_BLOCK, (y // PUFF_BLOCK) * PUFF_BLOCK)]
-            image.putpixel((x, y), (grey, grey, grey, 170 if reach < 0.8 else 85))
+            if smooth:
+                alpha = 170 * min((1.0 - reach) / 0.2, 1.0)
+            else:
+                alpha = 170 if reach < 0.8 else 85
+            image.putpixel((x, y), (grey, grey, grey, int(round(alpha))))
+    if smooth:
+        # Scaled up, then softened, so the blocks of grey do not show as squares.
+        return image.resize((CANVAS, CANVAS), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
     return finish(image)
 
 
+def draw_soft_slash() -> Image.Image:
+    """A soft crescent: the bright arc of a slash, thick at its middle and thin at both ends."""
+    image = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    px = image.load()
+    outer_c, outer_r = (64.0, 36.0), 60.0
+    inner_c, inner_r = (64.0, 22.0), 55.0
+    for y in range(CANVAS):
+        for x in range(CANVAS):
+            px_, py_ = x + 0.5, y + 0.5
+            d_out = math.hypot(px_ - outer_c[0], py_ - outer_c[1]) - outer_r
+            d_in = inner_r - math.hypot(px_ - inner_c[0], py_ - inner_c[1])
+            band = min(-d_out, -d_in)  # inside the outer circle and outside the inner one
+            if band <= 0.0:
+                continue
+            fade = min(band / 5.0, 1.0)  # soft edges, about 5 px wide
+            # brightest at the bottom of the arc, dimmer towards the two ends
+            along = max(0.0, (py_ - 40.0) / 60.0)
+            ends = min(max(1.0 - abs(px_ - 64.0) / 42.0, 0.0), 1.0)
+            alpha = 210 * fade * min(along + 0.25, 1.0) * ends
+            if alpha > 1.0:
+                px[x, y] = (235, 235, 235, int(round(alpha)))
+    return image
+
+
+# The pixel set, in art/particles_px.
 TEXTURES = {
     "circle_05.png": draw_dot,
     "smoke_01.png": draw_smoke,
@@ -181,11 +236,23 @@ TEXTURES = {
     "smoke_04.png": draw_puff,
 }
 
+# The soft set in art/particles: smooth clouds and the slash, not pixel art.
+SOFT_OUT_DIR = os.path.join(ROOT, "art", "particles")
+SOFT_TEXTURES = {
+    "smoke_01.png": draw_soft_smoke,
+    "smoke_04.png": lambda: draw_puff(smooth=True),
+    "slash_01.png": draw_soft_slash,
+}
+
 
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, draw in TEXTURES.items():
         path = os.path.join(OUT_DIR, name)
+        draw().save(path, optimize=True)
+        print("wrote", path)
+    for name, draw in SOFT_TEXTURES.items():
+        path = os.path.join(SOFT_OUT_DIR, name)
         draw().save(path, optimize=True)
         print("wrote", path)
 

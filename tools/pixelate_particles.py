@@ -11,6 +11,8 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 GRID = 32
+# Files in art/particles that are ours, drawn by tools/make_particles.py: never cut from the pack copy.
+OUR_OWN = ("circle_05.png", "smoke_01.png", "smoke_04.png", "slash_01.png", "star_04.png", "spark_04.png")
 ALPHA_LEVELS = 4    # opacity in this many steps (0 is clear)
 COLOR_LEVELS = 6
 
@@ -24,9 +26,9 @@ def main() -> None:
     out = os.path.join(ROOT, "art", "particles_px")
     os.makedirs(out, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(ROOT, "art", "particles", "*.png"))):
-        # circle_05, smoke_01, star_04, spark_04 and smoke_04 are our own, drawn by tools/make_particles.py:
+        # the pixel set and the soft clouds and slash are our own, drawn by tools/make_particles.py:
         # never cut them from the pack copy
-        if os.path.basename(path) in ("circle_05.png", "smoke_01.png", "star_04.png", "spark_04.png", "smoke_04.png"):
+        if os.path.basename(path) in OUR_OWN:
             continue
         image = Image.open(path).convert("RGBA")
         size = image.size
