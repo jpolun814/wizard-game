@@ -52,15 +52,18 @@ def draw_dot() -> Image.Image:
     return finish(image)
 
 
-def smoke_lumps(seed: int, count: int):
-    """Soft lumps that make up the cloud: centre x, centre y, radius, strength."""
+def smoke_lumps(seed: int, count: int, spread: float = 1.0):
+    """Soft lumps that make up the cloud: centre x, centre y, radius, strength.
+
+    `spread` pushes the lumps out from the centre and grows them; 1.0 is the pixel cloud.
+    """
     rng = random.Random(seed)
     out = []
     for _ in range(count):
         angle = rng.uniform(0, math.tau)
-        dist = rng.uniform(0, 12)
+        dist = rng.uniform(0, 12) * spread
         out.append((31.5 + math.cos(angle) * dist, 31.5 + math.sin(angle) * dist * 0.7,
-                    rng.uniform(9, 16), rng.uniform(0.7, 1.0)))
+                    rng.uniform(9, 16) * spread, rng.uniform(0.7, 1.0)))
     return out
 
 
@@ -74,11 +77,10 @@ def smoke_density(x: float, y: float, cloud) -> float:
     return best
 
 
-def cloud_grid(levels: int) -> Image.Image:
+def cloud_grid(levels: int, colour=(235, 235, 235), spread: float = 1.0) -> Image.Image:
     """The 64 x 64 cloud of nine soft lumps from a fixed seed, with a faint mottle, alpha in `levels`."""
     n, lumps, seed = 64, 9, 12
-    colour = (235, 235, 235)
-    cloud = smoke_lumps(seed, lumps)
+    cloud = smoke_lumps(seed, lumps, spread)
     image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     for y in range(n):
         for x in range(n):
@@ -95,16 +97,97 @@ def draw_smoke() -> Image.Image:
     return finish(cloud_grid(12))
 
 
+# Kenney's soft originals on main, measured: the alpha peak, the brightest colour and the total alpha
+# mass (sum of alpha x brightest colour / 255). The soft set is fitted to these so it keeps their weight.
+SOFT_TARGETS = {
+    "smoke_01": {"peak": 188, "rgb": 206, "mass": 179956.0},
+    "smoke_04": {"peak": 199, "rgb": 216, "mass": 345567.6},
+    "slash_01": {"peak": 210, "rgb": 223, "mass": 110102.7},
+}
+
+
+def mass_of(image: Image.Image) -> float:
+    """Total alpha weight of a picture: sum of alpha x brightest colour / 255."""
+    total = 0.0
+    for r, g, b, a in image.getdata():
+        if a:
+            total += a * max(r, g, b) / 255.0
+    return total
+
+
+HOLE_SEED = 5
+
+
+def hole_noise(size: int = CANVAS) -> list:
+    """A smooth seeded noise field, 0..1 with a maximum of 1, for holes in a soft cloud.
+
+    Two random grids (8 x 8 and 16 x 16) are scaled up smoothly and averaged, so the holes are
+    of a few sizes, the way Kenney's clouds are, rather than one bubble pattern.
+    """
+    rng = random.Random(HOLE_SEED)
+    fields = []
+    for cells in (8, 16):
+        grid = Image.new("F", (cells, cells))
+        grid.putdata([rng.random() for _ in range(cells * cells)])
+        fields.append(grid.resize((size, size), Image.BICUBIC))
+    values = [(a + b) / 2 for a, b in zip(fields[0].getdata(), fields[1].getdata())]
+    top = max(values)
+    return [v / top for v in values]
+
+
+def fit_alpha(image: Image.Image, peak: int, mass: float, shape: float = 1.0) -> Image.Image:
+    """Keep the outline, but set the peak alpha to `peak` and the alpha weight to `mass`.
+
+    The alpha is raised to `shape` (above 1 it thins the faint haze, which shrinks the footprint),
+    then multiplied by hole_noise raised to a power k: a bigger k makes more holes and so lowers the
+    weight. k is found by bisection over 0..6, then the result is checked: if its weight misses
+    `mass` by more than 2%, it raises, so a shape that cannot reach its target is never saved quietly.
+    """
+    alpha = image.getchannel("A")
+    top = max(alpha.getextrema()[1], 1)
+    unit = [(a / top) ** shape for a in alpha.getdata()]
+    colours = [max(r, g, b) / 255.0 for r, g, b, _ in image.getdata()]
+    noise = hole_noise(image.width)
+
+    def values_for(k: float) -> list:
+        raw = [u * (n ** k) if u > 0 else 0.0 for u, n in zip(unit, noise)]
+        scale = peak / max(max(raw), 1e-9)
+        return [int(round(v * scale)) for v in raw]
+
+    def weight(k: float) -> float:
+        return sum(v * c for v, c in zip(values_for(k), colours))
+
+    low, high = 0.0, 6.0
+    for _ in range(40):
+        mid = (low + high) / 2
+        if weight(mid) > mass:
+            low = mid
+        else:
+            high = mid
+    k = (low + high) / 2
+    got = weight(k)
+    if abs(got / mass - 1.0) > 0.02:
+        raise ValueError("fit_alpha: weight %.0f misses the target %.0f by more than 2%%" % (got, mass))
+    out = image.copy()
+    out.putalpha(Image.frombytes("L", image.size, bytes(values_for(k))))
+    return out
+
+
+# How far the soft cloud's lumps are spread (see smoke_lumps); chosen so the cloud's visible
+# footprint matches Kenney's soft cloud.
+SOFT_SMOKE_SPREAD = 1.4
+
+
 def draw_soft_smoke() -> Image.Image:
     """The same cloud with smooth alpha and smooth edges, for the soft (non-pixel) smoke.
 
-    Its peak alpha is 188, the Kenney cloud's peak, so it is not brighter than the picture it replaces.
+    Fitted to Kenney's soft cloud: its peak alpha, its brightest colour and its total alpha mass.
     """
+    target = SOFT_TARGETS["smoke_01"]
     # The mottle repeats in diagonal stripes on the 64 grid; a light blur hides them once scaled up.
-    image = cloud_grid(256).resize((CANVAS, CANVAS), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
-    alpha = image.getchannel("A").point(lambda a: int(round(a * 188 / 255)))
-    image.putalpha(alpha)
-    return image
+    image = cloud_grid(256, colour=(target["rgb"],) * 3, spread=SOFT_SMOKE_SPREAD)
+    image = image.resize((CANVAS, CANVAS), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
+    return fit_alpha(image, target["peak"], target["mass"])
 
 
 STAR_CENTRE = 15.5
@@ -166,7 +249,7 @@ PUFF_GREYS = [51, 102, 153, 204]  # the four grey levels the Kenney puff used
 PUFF_BLOCK = 2  # the grey is chosen per 2 x 2 block, so the puff is mottled, not flat
 
 
-def draw_puff(smooth: bool = False) -> Image.Image:
+def draw_puff(smooth: bool = False, greys=PUFF_GREYS, spread: float = 1.0) -> Image.Image:
     """A dusty puff: overlapping discs, each 2 x 2 block a random one of four greys.
 
     The pixel version has hard edges and two alpha steps. The smooth version has the same discs and
@@ -178,13 +261,13 @@ def draw_puff(smooth: bool = False) -> Image.Image:
     discs = []
     for _ in range(lumps):
         angle = rng.uniform(0, math.tau)
-        dist = rng.uniform(0, 7)
+        dist = rng.uniform(0, 7) * spread
         discs.append((15.5 + math.cos(angle) * dist, 15.5 + math.sin(angle) * dist,
-                      rng.uniform(4.5, 7.5)))
+                      rng.uniform(4.5, 7.5) * spread))
     blocks = {}
     for by in range(0, n, PUFF_BLOCK):
         for bx in range(0, n, PUFF_BLOCK):
-            blocks[(bx, by)] = rng.choice(PUFF_GREYS)
+            blocks[(bx, by)] = rng.choice(greys)
     image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     for y in range(n):
         for x in range(n):
@@ -198,8 +281,10 @@ def draw_puff(smooth: bool = False) -> Image.Image:
                 alpha = 170 if reach < 0.8 else 85
             image.putpixel((x, y), (grey, grey, grey, int(round(alpha))))
     if smooth:
-        # Scaled up, then softened, so the blocks of grey do not show as squares.
-        return image.resize((CANVAS, CANVAS), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
+        # Scaled up and softened, so the blocks of grey do not show as squares.
+        soft = image.resize((CANVAS, CANVAS), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
+        target = SOFT_TARGETS["smoke_04"]
+        return fit_alpha(soft, target["peak"], target["mass"])
     return finish(image)
 
 
@@ -220,11 +305,12 @@ def draw_soft_slash() -> Image.Image:
             fade = min(band / 5.0, 1.0)  # soft edges, about 5 px wide
             # brightest at the bottom of the arc, dimmer towards the two ends
             along = max(0.0, (py_ - 40.0) / 60.0)
-            ends = min(max(1.0 - abs(px_ - 64.0) / 42.0, 0.0), 1.0)
-            alpha = 210 * fade * min(along + 0.25, 1.0) * ends
+            alpha = 255 * fade * min(along, 1.0)
             if alpha > 1.0:
-                px[x, y] = (235, 235, 235, int(round(alpha)))
-    return image
+                px[x, y] = (223, 223, 223, int(round(alpha)))
+    target = SOFT_TARGETS["slash_01"]
+    # shape 2.6 thins the arc's faint edges so its footprint matches Kenney's (box 0.93 on the gate)
+    return fit_alpha(image, target["peak"], target["mass"], shape=2.6)
 
 
 # The pixel set, in art/particles_px.
