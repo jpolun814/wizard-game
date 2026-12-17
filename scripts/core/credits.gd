@@ -15,7 +15,7 @@ const PAGES := [
 			"ansimuz: GothicVania Cemetery, Swamp and Church (CC0)",
 			"ansimuz: Underwater Fantasy (CC-BY 3.0), darkened",
 			"Foxel Games: Pixel Art Book (CC0)",
-			"Kenney: Particle Pack and Input Prompts (CC0)",
+			"Kenney: Input Prompts (CC0)",
 			"AbyssOwl: Gothic Pixel UI",
 		]],
 		["Fonts", [

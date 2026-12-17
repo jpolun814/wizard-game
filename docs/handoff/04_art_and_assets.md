@@ -52,7 +52,7 @@
 | Fonts | Jersey 15 and Jacquard 24 (OFL) | fonts.google.com, via github.com/google/fonts raw files |
 | Round glows (`light_01`, `circle_05`, `circle_03`): radial gradients, `Fx.glow` / `Fx.smooth` | ours: `tools/make_soft_glows.gd` (the engine's own gradient) | - |
 | Smoke clouds and the slash, soft (`smoke_01`, `smoke_04`, `slash_01`) | ours: `tools/make_particles.py` | - |
-| The pixel FX still cut from the pack (`dirt_*`, `flame_05`, `magic_02`, `spark_01`, `twirl_*`, ...) | Kenney, Particle Pack | kenney.nl/assets/particle-pack |
+| All other particle textures, pixel (`art/particles_px/`) and soft (`art/particles/`): dirt, scorch, flame, magic orbs, spark, trace, twirl, smoke, slash, rain streak | ours: `tools/make_particles.py`, `tools/prepare_rain.py` | - |
 | The character creator's wizard parts (`art/parts`, `art_source/parts_sheets`) | Generated in this repo by `tools/wizard_parts/` (an IK rig painting shaded shapes, 2026-11-17); original, the owner's. Only the style of the LuizMelo player wizard was matched, nothing traced or recolored | chapter 20 |
 
 **Also worth checking for more:**

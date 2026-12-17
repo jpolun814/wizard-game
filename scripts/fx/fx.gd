@@ -36,8 +36,9 @@ static func pixel_drop() -> ImageTexture:
 	return _pixel_drop
 
 
-## A particle texture in its original soft form, for big smooth shapes (a ring that spreads across a
-## screen) that the chunky pixel cut of `tex` makes coarse.
+## A particle texture in its soft form (smooth, not the chunky pixel cut of `tex`),
+## for big shapes such as a ring that spreads across a screen,
+## where the pixel cut would look coarse.
 static func soft(texture_name: String) -> Texture2D:
 	if not _textures.has("soft:" + texture_name):
 		_textures["soft:" + texture_name] = load("res://art/particles/%s.png" % texture_name)
