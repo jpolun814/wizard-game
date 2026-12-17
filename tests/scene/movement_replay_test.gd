@@ -20,7 +20,8 @@ extends GdUnitTestSuite
 ## settle it here). A grouped run on a slope leaves a position 1 to 3 float32 steps off the one-per-frame run, and a floor normal about
 ## 2e-4 off (measured 2026-12-16, seeds 1 and 2), from the same inputs; both are inside the body's own contact slack: position within CharacterBody2D.safe_margin (0.08 px,
 ## https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.h#L115), normal within FLOOR_ANGLE_THRESHOLD
-## (0.01 rad, https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.cpp#L41). The real run and the copy
+## (0.01 rad, https://github.com/godotengine/godot/blob/4.7.2-stable/scene/2d/physics/character_body_2d.cpp#L41; the turn is unsigned).
+## The fields that differ are position, placed_at and was_last (the position kind) and floor_normal, in seeds 1 and 2. The real run and the copy
 ## stay exact, and so does every other case. The slope-gated mutant (a 0.25 px nudge on odd frames) is 0.25 px, so it is past the slack and red.
 ## NOT covered here: a walk into a wall (no scenario reached one), water (Pond, sink and swim), vines (climbing), wooden platforms
 ## (drop-through), moving ground, and the stamina spent by spells. Those are the next probes; see the report.
@@ -226,7 +227,7 @@ func _outside_slack(a: Dictionary, b: Dictionary, diff: Dictionary) -> Dictionar
 		if key in ["position", "placed_at", "was_last"]:
 			same = (a[key] as Vector2).distance_to(b[key] as Vector2) <= _margin
 		elif key == "floor_normal":
-			same = (a[key] as Vector2).angle_to(b[key] as Vector2) <= FLOOR_ANGLE
+			same = absf((a[key] as Vector2).angle_to(b[key] as Vector2)) <= FLOOR_ANGLE  # (unsigned: a turn either way)
 		if not same:
 			out[key] = diff[key]
 	return out
@@ -288,6 +289,17 @@ func test_a_walk_into_a_pond_is_the_same_in_one_frame_as_in_many() -> void:
 	var seen := await _check(SuiteTape.walk(1.0, POND_WALK_TICKS), "walk into a pond")
 	_pools = false
 	assert_int(seen["slowed"]).override_failure_message("the walk never reached the water").is_greater(0)
+
+
+## The slack is a size of angle, whichever way the normal is turned: a turn of 0.005 rad either way is the same floor, and 0.5 rad is not.
+func test_the_floor_slack_is_the_same_turned_either_way() -> void:
+	var up := Vector2(0.0, -1.0)
+	for turn: float in [0.005, -0.005]:
+		var out := _outside_slack({"floor_normal": up}, {"floor_normal": up.rotated(turn)}, {"floor_normal": up.distance_to(up.rotated(turn))})
+		assert_bool(out.has("floor_normal")).override_failure_message("a normal turned %.3f rad is inside the floor angle" % turn).is_false()
+	for turn: float in [0.5, -0.5]:
+		var out := _outside_slack({"floor_normal": up}, {"floor_normal": up.rotated(turn)}, {"floor_normal": up.distance_to(up.rotated(turn))})
+		assert_bool(out.has("floor_normal")).override_failure_message("a normal turned %.3f rad is outside the floor angle" % turn).is_true()
 
 
 func test_a_walk_down_a_slope_is_the_same_in_one_frame_as_in_many() -> void:
