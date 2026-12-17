@@ -757,6 +757,7 @@ func _plan_spells() -> void:
 		["Headwind", 14, func(f: Vector2) -> PackedVector2Array: return _stroke("earthquake", f + Vector2(110, -90)), [0.9]],
 		["Hemorrhage", 14, func(f: Vector2) -> PackedVector2Array: return _stroke("flare", f + Vector2(110, -90)), [0.9]],
 		["Dancing Lights", 14, func(f: Vector2) -> PackedVector2Array: return _stroke("pentagram", f + Vector2(110, -90)), [0.9]],
+		["Rocket Jump", 14, func(f: Vector2) -> PackedVector2Array: return _stroke("rocket", f + Vector2(110, -90)), [0.9]],
 		["Frost Bridge", 1, func(f: Vector2) -> PackedVector2Array: return _stroke("wave", Vector2(ArenaGen.column_x(8), f.y - 20.0), 1.5), [0.6, 1.5]],
 		["Geyser", 14, func(f: Vector2) -> PackedVector2Array: return _stroke("geyser", f + Vector2(0, -50), 0.8), [0.4, 0.95, 1.2]],
 		["Push", 14, func(f: Vector2) -> PackedVector2Array: return _push_stroke(f + Vector2(60, -30)), [0.35]],
