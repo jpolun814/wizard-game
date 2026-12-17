@@ -361,6 +361,33 @@ def draw_flame(half_width: float = 3.0, top: float = 10.0, bottom: float = 30.0)
     return grid_draw(cell)
 
 
+def draw_twirl(start: float, sweep: float, r_in: float, r_out: float,
+               bright: tuple = (0.15, 0.7), core: tuple = (0.3, 0.5)) -> Image.Image:
+    """A swirl arc in polar coordinates about the centre: from `start` degrees through `sweep` degrees.
+
+    The arc is in the same place and runs the same way as main's, so a spinning twirl turns the same
+    way. The outer edge is brighter, and the middle of the arc (`bright`, as fractions of the sweep)
+    is brighter than its two dim tails.
+    """
+
+    def cell(gx, gy):
+        dx, dy = gx + 0.5 - 16, gy + 0.5 - 16
+        r = math.hypot(dx, dy)
+        if not (r_in <= r < r_out):
+            return 0, 0
+        t = ((math.degrees(math.atan2(dy, dx)) - start) % 360.0) / sweep
+        if t > 1.0:
+            return 0, 0
+        strong = bright[0] <= t <= bright[1]
+        if r >= (r_in + r_out) / 2:
+            if core[0] <= t <= core[1]:
+                return 255, 255  # the white tip of the swirl
+            return (204, 170) if strong else (204, 85)
+        return (153, 85)
+
+    return grid_draw(cell)
+
+
 HOLE_SEED = 5
 
 
@@ -588,6 +615,9 @@ TEXTURES = {
     "trace_01.png": lambda: draw_trace(10.0),
     "spark_01.png": lambda: draw_spark_streak(13.0),
     "flame_05.png": lambda: draw_flame(3.5, 8.0, 24.0),
+    # the swirls: one polar drawer, at main's angles so a spinning twirl turns the same way
+    "twirl_01.png": lambda: draw_twirl(210, 180, 10.0, 14.0, (0.15, 0.7), (0.3, 0.5)),
+    "twirl_02.png": lambda: draw_twirl(270, 120, 10.0, 14.0, (0.25, 0.75)),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.
