@@ -336,8 +336,12 @@ def draw_puff(smooth: bool = False, greys=PUFF_GREYS, spread: float = 1.0) -> Im
     return finish(image)
 
 
-def draw_soft_slash() -> Image.Image:
-    """A soft crescent: the bright arc of a slash, thick at its middle and thin at both ends."""
+def draw_soft_slash(shape: float = 2.75) -> Image.Image:
+    """A soft crescent: the bright arc of a slash, thick at its middle and thin at both ends.
+
+    `shape` is the fit's alpha power (see fit_alpha); the pixel slash uses a lower one, because the
+    4 x 4 cut thins the faint edge.
+    """
     image = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     px = image.load()
     outer_c, outer_r = (64.0, 36.0), 60.0
@@ -359,7 +363,7 @@ def draw_soft_slash() -> Image.Image:
     target = SOFT_TARGETS["slash_01"]
     # shape 2.75 thins the arc's faint edges so its footprint is close to Kenney's (box 0.83 on the gate);
     # above about 2.75 the weight without holes falls under the target and the fit raises
-    return fit_alpha(image, target["peak"], target["mass"], shape=2.75)
+    return fit_alpha(image, target["peak"], target["mass"], shape=shape)
 
 
 # The pixel set, in art/particles_px.
@@ -369,6 +373,8 @@ TEXTURES = {
     "star_04.png": draw_star,
     "spark_04.png": draw_spark,
     "smoke_04.png": draw_puff,
+    # the soft slash cut to pixels; shape 2.5 keeps its footprint through the 4 x 4 cut (see the gate)
+    "slash_01.png": lambda: pixel_cut(draw_soft_slash(shape=2.5)),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.
