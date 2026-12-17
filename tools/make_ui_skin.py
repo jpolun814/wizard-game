@@ -106,81 +106,109 @@ def button_piece(state):
     return image
 
 
-def panel_piece(width, height, top, bottom, rim=SILVER, corner=16, scrolls=True):
-    """A rectangle with rounded corners, a silver rim and two scrolls at the top corners."""
-    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def inside_round(x, y, w, h, r, k=0):
+    """Is pixel (x, y) inside a rounded rectangle of corner radius r, shrunk by k on every side?"""
+    if x < k or y < k or x >= w - k or y >= h - k:
+        return False
+    rr = max(r - k, 0)
+    px, py = x + 0.5, y + 0.5
+    dx = max(k + rr - px, px - (w - k - rr), 0.0)
+    dy = max(k + rr - py, py - (h - k - rr), 0.0)
+    return dx * dx + dy * dy <= rr * rr
+
+
+def rim_pixels(w, h, r, k=0):
+    """The pixels on the edge of the rounded shape (inside, with an outside neighbour)."""
+    return [(x, y) for y in range(h) for x in range(w)
+            if inside_round(x, y, w, h, r, k) and any(not inside_round(x + dx, y + dy, w, h, r, k) for dx, dy in N4)]
+
+
+def rounded_piece(w, h, r, top, bottom, rule=True):
+    """A rounded plate: the violet gradient inside, a silver rim on the edge, and (for big pieces) a dark rule inside it."""
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = image.load()
-    for y in range(height):
-        for x in range(width):
-            cx = min(x, width - 1 - x)
-            cy = min(y, height - 1 - y)
-            if cx < corner and cy < corner and math.hypot(corner - cx - 0.5, corner - cy - 0.5) > corner:
-                continue
-            px[x, y] = plate_at(y, height, 0.0, top, bottom)
-    d = ImageDraw.Draw(image)
-    d.rectangle((0, 0, width - 1, height - 1), outline=INK)
-    d.rectangle((1, 1, width - 2, height - 2), outline=rim)   # the silver rim
-    d.rectangle((2, 2, width - 3, height - 3), outline=SILVER_DARK)  # a second, dark rule inside it
-    if scrolls and width >= 64:
-        # a scroll at each corner, curling in toward the middle, with a violet gem where the rules meet
-        for x0, sign_x in ((corner, 1), (width - corner - 1, -1)):
-            for y0, sign_y in ((corner, 1), (height - corner - 1, -1)):
-                spiral(d, x0, y0, 4.2, 1.6, SILVER_LIGHT, math.pi * 0.5 if sign_y > 0 else -math.pi * 0.5, sign_x * sign_y)
-                d.point((x0 + sign_x * 3, y0 + sign_y * 3), fill=GEM)
-        for x in range(corner + 8, width - corner - 8, 8):  # beads along the top and bottom rules
-            d.point((x, 1), fill=SILVER_SHINE)
-            d.point((x, height - 2), fill=SILVER_SHINE)
+    for y in range(h):
+        for x in range(w):
+            if inside_round(x, y, w, h, r):
+                px[x, y] = plate_at(y, h, 0.0, top, bottom)
+    for x, y in rim_pixels(w, h, r):  # the rim is lit on top and shaded underneath
+        px[x, y] = SILVER_LIGHT if y < h / 2 else SILVER
+    if rule and w >= 24 and h >= 24:
+        for x, y in rim_pixels(w, h, r, 2):
+            px[x, y] = SILVER_DARK
     return image
 
 
-def small_frame(width, height, fill, top_light=SILVER_LIGHT):
-    """A small silver-rimmed box (field, dropdown, bar body)."""
-    image = Image.new("RGBA", (width, height), fill + (255,))
+def corner_ornament(image, r, style):
+    """Each corner of a panel: `scroll` is a scroll with a gem on the rim, `gem` only the gem, `bead` a row of beads on the rim's arc."""
+    w, h = image.size
     d = ImageDraw.Draw(image)
-    d.rectangle((0, 0, width - 1, height - 1), outline=INK)
-    d.rectangle((1, 1, width - 2, height - 2), outline=SILVER)
-    d.line((2, 1, width - 3, 1), fill=top_light)
+    on_rim = r - r / math.sqrt(2)  # where the rim's arc crosses the corner diagonal
+    inward = r * 0.55              # where the scroll's centre sits, further in
+    for x0, sx in ((0, 1), (w - 1, -1)):
+        for y0, sy in ((0, 1), (h - 1, -1)):
+            gx, gy = x0 + sx * on_rim, y0 + sy * on_rim
+            if style in ("scroll", "gem"):
+                d.ellipse((gx - 2.5, gy - 2.5, gx + 2.5, gy + 2.5), fill=GEM, outline=INK)
+                image.putpixel((int(gx - 1), int(gy - 1)), GEM_LIGHT)
+            if style == "scroll":
+                cx, cy = x0 + sx * inward, y0 + sy * inward
+                start = math.atan2(sy, sx) + math.pi
+                spiral(d, cx, cy, 3.4, 1.5, SILVER_LIGHT, start, sx * sy)
+            if style == "bead":
+                for t in range(1, 6):
+                    a = t * (math.pi / 2) / 6
+                    bx = x0 + sx * (r - r * math.cos(a))
+                    by = y0 + sy * (r - r * math.sin(a))
+                    d.point((bx, by), fill=SILVER_SHINE)
+
+
+def panel_piece(width, height, top, bottom, r=18, style="scroll", scrolls=True):
+    """A big plate: rounded corners, the rim, an ornament on each corner and beads along the top and bottom."""
+    image = rounded_piece(width, height, r, top, bottom)
+    if scrolls:
+        corner_ornament(image, r, style)
+        d = ImageDraw.Draw(image)
+        for x in range(r + 6, width - r - 6, 8):
+            d.point((x, 4), fill=SILVER_SHINE)
+            d.point((x, height - 5), fill=SILVER_SHINE)
     return image
+
+
+def small_frame(width, height, fill, r=10):
+    """A small rounded box (field, dropdown, bar body): one flat colour with the rim."""
+    return rounded_piece(width, height, r, fill, fill, rule=False)
 
 
 def grabber_piece():
-    """8 x 22: a slider's handle, a silver bar with a violet centre."""
-    image = Image.new("RGBA", (8, 22), (0, 0, 0, 0))
+    """8 x 22: a slider's handle, a silver pill with a violet gem."""
+    image = rounded_piece(8, 22, 4, SILVER_DARK, SILVER, rule=False)
     d = ImageDraw.Draw(image)
-    d.rectangle((0, 0, 7, 21), fill=SILVER_DARK)
-    d.rectangle((1, 1, 6, 20), fill=SILVER)
-    d.line((2, 2, 5, 2), fill=SILVER_LIGHT)
-    d.rectangle((2, 9, 5, 12), fill=GEM)
-    d.point((3, 10), fill=GEM_LIGHT)
-    d.rectangle((0, 0, 7, 21), outline=INK)
+    d.ellipse((1, 8, 6, 13), fill=GEM, outline=INK)
     return image
 
 
 def check_piece(on):
-    """28 x 28: a checkbox, a silver frame with a violet gem when ticked."""
-    image = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
-    d = ImageDraw.Draw(image)
-    d.rectangle((0, 0, 27, 27), fill=INK)
-    d.rectangle((1, 1, 26, 26), outline=SILVER)
-    d.rectangle((2, 2, 25, 25), fill=PLATE_BOTTOM + (255,))
+    """28 x 28: a round check box, a silver ring, with a violet gem inside when ticked."""
+    image = rounded_piece(28, 28, 14, PLATE_TOP, PLATE_BOTTOM, rule=False)
     if on:
+        d = ImageDraw.Draw(image)
         d.ellipse((8, 8, 19, 19), fill=GEM, outline=INK)
         d.point((11, 10), fill=GEM_LIGHT)
     return image
 
 
 def track_piece():
-    """16 x 12: a slider's track, a dark groove with a silver rim."""
-    image = Image.new("RGBA", (16, 12), INK)
-    d = ImageDraw.Draw(image)
-    d.rectangle((1, 1, 14, 10), outline=SILVER)
-    d.rectangle((2, 2, 13, 9), fill=PLATE_BOTTOM + (255,))
-    return image
+    """16 x 12: a slider's track, a dark pill with a silver rim."""
+    return rounded_piece(16, 12, 5, PLATE_BOTTOM, PLATE_BOTTOM, rule=False)
 
 
 def fill_piece():
-    """3 x 3: the slider's filled part, violet."""
-    return Image.new("RGBA", (3, 3), GEM)
+    """8 x 8: the slider's filled part, a violet pill (round, so it fits the rounded track)."""
+    return rounded_piece(8, 8, 4, GEM[:3], GEM[:3], rule=False)
 
 
 # --- writing the theme: the game's theme.tres with these pieces' styles in it ----------------------------
@@ -278,22 +306,22 @@ def main():
         "button": (button_piece(0), (22, 4, 22, 4)),
         "button_hover": (button_piece(1), (22, 4, 22, 4)),
         "button_pressed": (button_piece(2), (22, 4, 22, 4)),
-        "field": (small_frame(32, 32, (14, 10, 22)), (8, 8, 8, 8)),
-        "dropdown": (small_frame(32, 32, PLATE_BOTTOM), (8, 8, 8, 8)),
-        "dropdown_hover": (small_frame(32, 32, PLATE_TOP), (8, 8, 8, 8)),
-        "bar_body": (small_frame(32, 32, (16, 12, 26)), (8, 8, 8, 8)),
-        "panel_hint": (panel_piece(200, 116, PLATE_TOP, PLATE_BOTTOM, corner=10), (14, 14, 14, 14)),
-        "panel_plate": (panel_piece(510, 640, PLATE_TOP, PLATE_BOTTOM), (14, 14, 14, 14)),
-        "parchment": (panel_piece(510, 330, PARCHMENT_TOP, PARCHMENT_BOTTOM, corner=12), (14, 14, 14, 14)),
-        "panel_chant": (panel_piece(620, 64, PLATE_TOP, PLATE_BOTTOM, corner=8, scrolls=False), (8, 8, 8, 8)),
+        "field": (small_frame(32, 32, (14, 10, 22), r=10), (11, 11, 11, 11)),
+        "dropdown": (small_frame(32, 32, PLATE_BOTTOM, r=10), (11, 11, 11, 11)),
+        "dropdown_hover": (small_frame(32, 32, PLATE_TOP, r=10), (11, 11, 11, 11)),
+        "bar_body": (small_frame(32, 32, (16, 12, 26), r=14), (15, 15, 15, 15)),
+        "panel_hint": (panel_piece(200, 116, PLATE_TOP, PLATE_BOTTOM, r=14), (16, 16, 16, 16)),
+        "panel_plate": (panel_piece(510, 640, PLATE_TOP, PLATE_BOTTOM), (20, 20, 20, 20)),
+        "parchment": (panel_piece(510, 330, PARCHMENT_TOP, PARCHMENT_BOTTOM), (20, 20, 20, 20)),
+        "panel_chant": (panel_piece(620, 64, PLATE_TOP, PLATE_BOTTOM, r=16, scrolls=False), (18, 18, 18, 18)),
         "grabber": (grabber_piece(), (0, 0, 0, 0)),
         "check_off": (check_piece(False), (0, 0, 0, 0)),
         "check_on": (check_piece(True), (0, 0, 0, 0)),
-        "slider_track": (track_piece(), (4, 4, 4, 4)),
-        "slider_fill": (fill_piece(), (1, 1, 1, 1)),
+        "slider_track": (track_piece(), (5, 5, 5, 5)),
+        "slider_fill": (fill_piece(), (3, 3, 3, 3)),
     }
     button = (34, 14, 34, 14)
-    wiring = skin_wiring(button, (30, 28, 30, 28), (30, 30, 30, 30), (30, 28, 30, 28), (14, 8, 14, 8), (16, 6, 16, 6), 6)
+    wiring = skin_wiring(button, (30, 28, 30, 28), (30, 30, 30, 30), (30, 28, 30, 28), (14, 8, 14, 8), (16, 6, 16, 6), 14)
     wiring["styles"]["sk_drop"] = ("dropdown", (16, 11, 16, 11))
     wiring["styles"]["sk_drop_hover"] = ("dropdown_hover", (16, 11, 16, 11))
     wiring["assign"] = [a for a in wiring["assign"] if not a.startswith("OptionButton/styles/")] + [
