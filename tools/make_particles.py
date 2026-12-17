@@ -14,6 +14,7 @@ picture it replaces, so it keeps its size on screen.
 
 Run: uv run --isolated --with pillow python -I tools/make_particles.py
 """
+import json
 import math
 import os
 import random
@@ -161,6 +162,70 @@ def pixel_cut(image: Image.Image) -> Image.Image:
                       snap(int(b / a), PIXEL_COLOUR_LEVELS))
             small.putpixel((gx, gy), colour + (alpha,))
     return small.resize(size, Image.NEAREST)
+
+
+GLOW_STOPS_FILE = os.path.join(ROOT, "tools", "particle_glows.json")
+
+
+def glow_stops(name: str) -> list:
+    """The stop table for a round glow, from tools/particle_glows.json (shared with make_soft_glows.gd)."""
+    with open(GLOW_STOPS_FILE, encoding="utf-8") as f:
+        return json.load(f)[name]
+
+
+def radial(stops: list) -> Image.Image:
+    """A 128 px round picture from stops [distance / 64, alpha, grey], the same reading as the engine's gradient.
+
+    grey (0..1) is optional; a stop without it is white. Between stops both values are interpolated.
+    """
+    image = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    px = image.load()
+    for y in range(CANVAS):
+        for x in range(CANVAS):
+            r = math.hypot(x + 0.5 - 64.0, y + 0.5 - 64.0) / 64.0
+            if r >= 1.0:
+                continue
+            for s0, s1 in zip(stops, stops[1:]):
+                if s0[0] <= r <= s1[0]:
+                    t = 0.0 if s1[0] == s0[0] else (r - s0[0]) / (s1[0] - s0[0])
+                    alpha = s0[1] + (s1[1] - s0[1]) * t
+                    grey = (s0[2] if len(s0) > 2 else 1.0) * (1 - t) + (s1[2] if len(s1) > 2 else 1.0) * t
+                    if alpha > 0:
+                        level = int(round(grey * 255))
+                        px[x, y] = (level, level, level, int(round(alpha * 255)))
+                    break
+    return image
+
+
+def stop_value(stops: list, d: float) -> float:
+    """Alpha at distance d (0..1) from a [distance, alpha] stop table, linearly between stops."""
+    for s0, s1 in zip(stops, stops[1:]):
+        if s0[0] <= d <= s1[0]:
+            t = 0.0 if s1[0] == s0[0] else (d - s0[0]) / (s1[0] - s0[0])
+            return s0[1] + (s1[1] - s0[1]) * t
+    return 0.0
+
+
+def draw_flare() -> Image.Image:
+    """The lens flare: a round core, and a thin horizontal streak on the two middle rows.
+
+    The core is the radial stops of flare_01_core; the streak is the measured row profile of the
+    original (flare_01_streak, distance from the centre along the row). It is 4 px tall, the height
+    of one pixel-cut block, so the pixel cut keeps its brightness (a 2 px line halves in the cut).
+    """
+    image = radial(glow_stops("flare_01_core"))
+    px = image.load()
+    streak = glow_stops("flare_01_streak")
+    for y in (62, 63, 64, 65):
+        for x in range(CANVAS):
+            d = abs(x + 0.5 - 64.0) / 64.0
+            if d >= 1.0:
+                continue
+            alpha = stop_value(streak, d) * 255.0
+            r, g, b, a = px[x, y]
+            if alpha > a:
+                px[x, y] = (255, 255, 255, int(round(alpha)))
+    return image
 
 
 HOLE_SEED = 5
@@ -375,6 +440,11 @@ TEXTURES = {
     "smoke_04.png": draw_puff,
     # the soft slash cut to pixels; shape 2.5 keeps its footprint through the 4 x 4 cut (see the gate)
     "slash_01.png": lambda: pixel_cut(draw_soft_slash(shape=2.5)),
+    # the round glows: the pixel cut of their fitted stops (light_01 is still the pack's; see the notes)
+    "circle_01.png": lambda: pixel_cut(radial(glow_stops("circle_01"))),
+    "circle_02.png": lambda: pixel_cut(radial(glow_stops("circle_02"))),
+    "circle_03.png": lambda: pixel_cut(radial(glow_stops("circle_03"))),
+    "flare_01.png": lambda: pixel_cut(draw_flare()),
 }
 
 # The soft set in art/particles: smooth clouds and the slash, not pixel art.

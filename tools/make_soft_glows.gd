@@ -12,22 +12,18 @@ extends SceneTree
 const SIZE := 128
 const RADIUS := 64.0
 
-# Each glow: its name, and its stops as [offset, alpha]. The circle_03 ring needs more stops than the
-# others because its bright halo sits in a narrow band just outside a hollow centre.
-const GLOWS := {
-	"circle_05": [[0.0, 0.93], [0.25, 0.76], [0.375, 0.33], [0.5, 0.08], [0.75, 0.02], [1.0, 0.0]],
-	"light_01": [[0.0, 0.98], [0.25, 0.49], [0.5, 0.15], [0.75, 0.08], [1.0, 0.0]],
-	"circle_03": [[0.0, 0.0], [0.5, 0.0], [0.5625, 0.09], [0.625, 0.45], [0.6875, 0.58],
-		[0.75, 0.91], [0.8125, 0.59], [0.875, 0.22], [0.9375, 0.0], [1.0, 0.0]],
-}
+# The stops are in tools/particle_glows.json, shared with the pixel set (tools/make_particles.py).
+const STOPS_FILE := "res://tools/particle_glows.json"
+const GLOW_NAMES := ["circle_05", "light_01", "circle_03"]
 
 
 func _init() -> void:
-	for glow_name in GLOWS:
+	var all_stops = JSON.parse_string(FileAccess.get_file_as_string(STOPS_FILE))
+	for glow_name in GLOW_NAMES:
 		var gradient := Gradient.new()
 		var offsets := PackedFloat32Array()
 		var colours := PackedColorArray()
-		for stop in GLOWS[glow_name]:
+		for stop in all_stops[glow_name]:
 			offsets.append(stop[0])
 			colours.append(Color(1.0, 1.0, 1.0, stop[1]))
 		gradient.offsets = offsets
