@@ -115,6 +115,54 @@ def mass_of(image: Image.Image) -> float:
     return total
 
 
+PIXEL_GRID = 32      # the cut is 32 x 32 blocks, drawn back at 128
+PIXEL_ALPHA_LEVELS = 4   # opacity in this many steps (0 is clear)
+PIXEL_COLOUR_LEVELS = 6
+
+
+def snap(value: int, levels: int) -> int:
+    """Round a 0..255 value to the nearest of `levels` even steps."""
+    step = 255.0 / (levels - 1)
+    return int(round(round(value / step) * step))
+
+
+def pixel_cut(image: Image.Image) -> Image.Image:
+    """Cut a soft picture into chunky pixels: 32 x 32 blocks, few alpha and colour levels.
+
+    Each block is the premultiplied average of its cells, so clear edges do not drag their colour
+    in. The result is drawn back at the same size, with hard pixel edges. This is the pipeline
+    that made the pack's pixel set, moved here so every pixel texture comes from one helper.
+    """
+    image = image.convert("RGBA")
+    size = image.size
+    px = image.load()
+    small = Image.new("RGBA", (PIXEL_GRID, PIXEL_GRID))
+    w, h = size[0] // PIXEL_GRID, size[1] // PIXEL_GRID
+    for gy in range(PIXEL_GRID):
+        for gx in range(PIXEL_GRID):
+            bx, by = gx * size[0] // PIXEL_GRID, gy * size[1] // PIXEL_GRID
+            r = g = b = a = 0.0
+            for y in range(by, by + h):
+                for x in range(bx, bx + w):
+                    pr, pg, pb, pa = px[x, y]
+                    r += pr * pa
+                    g += pg * pa
+                    b += pb * pa
+                    a += pa
+            count = w * h
+            if a <= 0:
+                small.putpixel((gx, gy), (0, 0, 0, 0))
+                continue
+            alpha = snap(int(a / count), PIXEL_ALPHA_LEVELS)
+            if alpha == 0:
+                small.putpixel((gx, gy), (0, 0, 0, 0))
+                continue
+            colour = (snap(int(r / a), PIXEL_COLOUR_LEVELS), snap(int(g / a), PIXEL_COLOUR_LEVELS),
+                      snap(int(b / a), PIXEL_COLOUR_LEVELS))
+            small.putpixel((gx, gy), colour + (alpha,))
+    return small.resize(size, Image.NEAREST)
+
+
 HOLE_SEED = 5
 
 
@@ -175,7 +223,7 @@ def fit_alpha(image: Image.Image, peak: int, mass: float, shape: float = 1.0) ->
 
 # How far the soft cloud's lumps are spread (see smoke_lumps); chosen so the cloud's visible
 # footprint matches Kenney's soft cloud.
-SOFT_SMOKE_SPREAD = 1.4
+SOFT_SMOKE_SPREAD = 1.3
 
 
 def draw_soft_smoke() -> Image.Image:
@@ -309,8 +357,9 @@ def draw_soft_slash() -> Image.Image:
             if alpha > 1.0:
                 px[x, y] = (223, 223, 223, int(round(alpha)))
     target = SOFT_TARGETS["slash_01"]
-    # shape 2.6 thins the arc's faint edges so its footprint matches Kenney's (box 0.93 on the gate)
-    return fit_alpha(image, target["peak"], target["mass"], shape=2.6)
+    # shape 2.75 thins the arc's faint edges so its footprint is close to Kenney's (box 0.83 on the gate);
+    # above about 2.75 the weight without holes falls under the target and the fit raises
+    return fit_alpha(image, target["peak"], target["mass"], shape=2.75)
 
 
 # The pixel set, in art/particles_px.
