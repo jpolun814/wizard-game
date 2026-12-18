@@ -16,6 +16,15 @@ enum Size { NONE, RADIUS, REACH, LINE_WIDTH, LINE_SPAN, LENGTH, STEP_LENGTH, ARE
 ## an arrow points), and `raised` from where it began, on the ground (a wall).
 const DIRECTIONAL := ["directional", "pointed", "raised"]
 
+## Every level's step is multiplied by this, so each level feels bigger (owner, 2026-12-18: levels
+## are rare, so each should matter more). One number here, not an edit to each spell's data, so the
+## game's numbers and the AI's facts (`levels_strikes` and the rest) move together.
+const LEVEL_STEP_SCALE := 2.0
+
+## Each level above the first takes this share off a spell's stamina cost (doubled from 2% with
+## LEVEL_STEP_SCALE). Read by cost_at, cost_line and the level tooltip, so they agree.
+const COST_OFF_PER_LEVEL := 0.04
+
 ## The words after each growth key's number on a seal's tooltip (draft: the owner confirms them, see
 ## docs/handoff/32b_levels_build.md step 7). A key that starts with "%" is a fraction, shown as a
 ## percent.
@@ -229,10 +238,11 @@ func pays_max() -> bool:
 
 ## What the spellbook says it costs: "30 stamina", or "30 max stamina" for a spell paid in maximum
 ## stamina; a range when the size drawn sets the price.
-## The cost line at `level`: each level above 1 takes 2% off the base cost (see cost_at).
+## The cost line at `level`: each level above 1 takes COST_OFF_PER_LEVEL off the base cost
+## (see cost_at).
 func cost_line(level := 1) -> String:
 	var what := "max stamina" if pays_max() else "stamina"
-	var span := cost_span() * maxf(0.0, 1.0 - 0.02 * float(maxi(level, 1) - 1))
+	var span := cost_span() * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
 	if roundi(span.x) == roundi(span.y):
 		return "%d %s" % [roundi(span.x), what]
 	return "%d to %d %s" % [roundi(span.x), roundi(span.y), what]
@@ -313,8 +323,8 @@ func level_lines(level: int) -> PackedStringArray:
 			out.append(_line(gain, words, false))
 	if cost > 0.0:
 		var what := "max stamina" if pays_max() else "stamina"
-		# 2% a level, but never more than all of it (the cost is zero from level 51, see cost_at)
-		var off := minf(2.0 * float(maxi(level, 1) - 1), 100.0)
+		# COST_OFF_PER_LEVEL a level, but never more than all of it (zero from level 26, see cost_at)
+		var off := minf(COST_OFF_PER_LEVEL * 100.0 * float(maxi(level, 1) - 1), 100.0)
 		out.append("\u2212%s%% %s" % [_trim(off), what])
 	return out
 
@@ -373,14 +383,14 @@ func cost_for(info: Dictionary) -> float:
 
 
 ## What one step is for a key, given the base it grows from: a flat step is its own number, and a
-## "%" step is that share of the base (so "10%" on a base of 30 is 3).
+## "%" step is that share of the base (so "10%" on a base of 30 is 3, before LEVEL_STEP_SCALE).
 func _step(table: Dictionary, key: String, base: float) -> float:
 	if not table.has(key):
 		return 0.0
 	var step: Variant = table[key]
 	if step is String:
-		return float(String(step).trim_suffix("%")) / 100.0 * base
-	return float(step)
+		return float(String(step).trim_suffix("%")) / 100.0 * base * LEVEL_STEP_SCALE
+	return float(step) * LEVEL_STEP_SCALE
 
 
 ## The number at `level`: the base, plus one step for each level above the first. `table` is one of
@@ -447,11 +457,11 @@ func heal_at(level: int) -> float:
 	return _grown_by(levels_heal, "gives", heal_base(), level)
 
 
-## What it costs at `level` when drawn this big: the cost of the stroke, less 2% of it for each
-## level above the first, down to nothing at level 51 (no floor before that). `info` is what the
-## gesture measured (see `cost_for`).
+## What it costs at `level` when drawn this big: the cost of the stroke, less COST_OFF_PER_LEVEL of
+## it for each level above the first, down to nothing at level 26 (no floor before that). `info` is
+## what the gesture measured (see `cost_for`).
 func cost_at(info: Dictionary, level: int) -> float:
-	return cost_for(info) * maxf(0.0, 1.0 - 0.02 * float(maxi(level, 1) - 1))
+	return cost_for(info) * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
 
 
 ## The parts of this spell at `level`: a deep copy with each number that `levels` grows set to

@@ -30,7 +30,7 @@ Related ideas raised but **not decided** here: a dodge on one key, a short vulne
 
 **Levels**
 - Each copy of a page picked up raises that spell one level. There is **no level cap**.
-- **Each spell has its own step** (owner, 2026-12-13), in its own units: +1 attack stopped for Crimson Veil, +2 for Wild Shape's bear, +3 damage for Spark, and so on (section 9). This replaced an earlier flat +5% for every spell. Stamina cost drops by 2% of base per level, with **no floor**: zero would only come at level 51.
+- **Each spell has its own step** (owner, 2026-12-13), in its own units: +1 attack stopped for Crimson Veil, +2 for Wild Shape's bear, +3 damage for Spark, and so on (section 9). This replaced an earlier flat +5% for every spell. Stamina cost drops by 4% of base per level (2% until 2026-12-18, doubled by the owner's request that levels feel bigger), with **no floor**: zero comes at level 26.
 - Charging speed does **not** change with level. A level makes each step worth more, so a full charge takes the same time at every level.
 - **Every drawn spell levels:** damage, healing, crowd control, movement and so on. **Chants (typed rituals) don't level.**
 - For a spell that does no damage, a level improves **its main effect**. Section 9 proposes what that is for each spell.
@@ -58,7 +58,7 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
 | Time per step | 0.8 s (full charge 2.4 s) | Charges can be prepared before a fight because holding is free, so the step time mostly sets how fast a fight escalates. Fights last a median 10 s, so this allows 2–3 full charges in one |
 | Strength by step | Quick release 50%, then 100%, 150%, full 200% of today's spell | A quick release is a poke. Today's strength needs one step, and full is double |
 | Per level | Each spell's own step (section 9) | The owner's choice, drafted spell by spell |
-| Cost per level | −2% of base | The owner's choice |
+| Cost per level | −4% of base (was −2%, doubled 2026-12-18) | The owner's choice |
 | Outline ring | 2 px of school colour, then a 1 px dark border, per step | Countable at camera zoom 1.5 |
 
 ## 4. Rules for charging
@@ -85,9 +85,9 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
 ## 5. Rules for levels and pages
 
 1. **Copies:** each wizard's `Ledger` counts copies per spell, not just which spells it knows. Level = copies. The first copy is level 1, starting pages included.
-2. **Formulas:** `cost(L) = max(0, base × (1 − 0.02 × (L − 1)))`. The strength formula is in section 4, and section 9 gives each spell's step.
+2. **Formulas:** `cost(L) = max(0, base × (1 − 0.04 × (L − 1)))` (0.04 is `Spell.COST_OFF_PER_LEVEL`, doubled from 0.02 on 2026-12-18). Every level step is also multiplied by `Spell.LEVEL_STEP_SCALE` (2.0). The strength formula is in section 4, and section 9 gives each spell's step.
 3. **Size:** a spell whose "what grows" includes size grows **smoothly**: its node's scale follows the formula below, with no size tiers (owner, 2026-12-13). This is an exception to CLAUDE.md rule 5, which otherwise allows whole-number scales only.
-   - **Size** = `(1 + 0.03 × (L − 1)) × sqrt(step_factor)` against today's size. A level adds 3% size (section 9), and a charge adds the square root of its strength factor, so a charge's area follows its strength.
+   - **Size** = `(1 + 0.06 × (L − 1)) × sqrt(step_factor)` against today's size. A level adds 6% size since 2026-12-18 (section 9's 3%, doubled by `LEVEL_STEP_SCALE`; the example numbers below are the old 3% ones), and a charge adds the square root of its strength factor, so a charge's area follows its strength.
    - That gives 0.71x for a quick release at level 1, 1.41x for a level-1 full charge, 1.84x for a level-11 full charge, and 2.64x for a level-30 full charge.
    - **Art is drawn big and scaled down** (owner, 2026-12-13). Each growing spell's art is drawn at **2x today's shown size**, its largest reasonable size, and displayed scaled down. This covers full charges up to about level 15. Past that it scales up slightly and may look a little blocky, which is accepted.
    - **Filtering:** these spells use `CanvasItem.texture_filter = NEAREST_WITH_MIPMAPS`, and their textures are imported with mipmaps. Plain nearest filtering at an in-between scale drops pixels and makes detail flicker as the spell grows; mipmaps are the engine's standard fix. The rest of the game keeps plain nearest filtering.
@@ -123,7 +123,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 
 ## 9. Per-spell table (approved 2026-12-13; steps are starting values)
 
-**What grows** is what a level grows. For a spell that charges, holding the charge grows the same thing. **Per level** is that spell's own step (owner, 2026-12-13: "each spell should get level increases that make sense for that spell in particular"), in the spell's own units. Steps are set so a stack of 3 can be felt and a level in the 20s or 30s makes a story. Every level also lowers the stamina cost by 2% of base. "Today" values come from the spell's `.tres` (`strikes`, `helps`, `heal`, `blows`, `lasts`, `cover_lasts`). A step given as a percentage is for a value kept in the spell's script; read the base there when building.
+**What grows** is what a level grows. For a spell that charges, holding the charge grows the same thing. **Per level** is that spell's own step (owner, 2026-12-13: "each spell should get level increases that make sense for that spell in particular"), in the spell's own units. Steps are set so a stack of 3 can be felt and a level in the 20s or 30s makes a story. Every level also lowers the stamina cost by 4% of base (`Spell.COST_OFF_PER_LEVEL`). **Level steps are doubled in the game** (`Spell.LEVEL_STEP_SCALE` = 2, owner request 2026-12-18): the step values below are the original numbers, and each one is multiplied by 2 in `Spell._step`, so the data files were not edited. "Today" values come from the spell's `.tres` (`strikes`, `helps`, `heal`, `blows`, `lasts`, `cover_lasts`). A step given as a percentage is for a value kept in the spell's script; read the base there when building.
 
 **Rules used (owner, 2026-12-13):**
 - **Never what the stroke sets:** a spell never grows what its stroke already decides. That covers width, span, reach, radius, length, area, step length and number of pieces (`Spell.size_from`), and anything drawn as its own picture (a tree, a vine, a pit, a tornado).
