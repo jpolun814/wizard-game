@@ -81,10 +81,7 @@
 ## The pipeline
 
 - **Most art is drawn by the project's own scripts** (`tools/make_*.py`, `tools/wizard_parts/`): run the script again to rebuild a picture. `art/CREDITS.md` says which script makes what.
-- **`tools/prepare_gothic_art.py`** builds only what still comes from the GothicVania packs: the ground tiles, the ice and the backdrops of the graveyard, jungle and castle.
-  - Each biome names the 16 px tiles that play each **role** (TL, T, TR, L, C, R, BL, B, BR, D).
-  - Each 32 px atlas piece is composed from four of them (`LAYOUT`).
-  - The atlas layout is 4x5 pieces of 64 px (a 32 px art piece at 2x), with 4 px extruded padding, read by `terrain.gd`.
+- **`tools/prepare_gothic_art.py`** builds only the backdrops that still come from the GothicVania packs: the graveyard, the jungle and the castle. The ground is `tools/prepare_earth.py`'s.
 - **Effect frame sizes** are in `PixelArt.FX` (`scripts/fx/pixel_art.gd`), and `PixelFx.frames(name)` builds the animation.
 - **Re-running a pack script:** download the packs into one scratch folder with the folder names its docstring lists (`tools/itch_download.py` for itch pages, curl for OpenGameArt), run it,
   run `godot --import`, and check screenshots.
@@ -119,7 +116,7 @@ The packs come from different artists, so three things tie them together:
   the world's first biome; the lip follows each biome's span. Change a ramp in the script, run it, then `godot --import`.
 - **The grade.** `Grade` (`scripts/ui/grade.gd`, `grade.gdshader`) is a layer over every world and under the interface: shadows pulled toward
   one deep violet, colours drawn a little together, lights warmed a touch, corners darkened. Tune it there, not per biome.
-- **Pixel size.** The earth and lip are drawn with 2x2 blocks, like the other tiles.
+- **Pixel size.** The earth and lip are drawn one art pixel to one world pixel, like every other picture (not enlarged).
 
 ### Loose rock, vines and glow (second cohesion pass)
 

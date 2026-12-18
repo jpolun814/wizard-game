@@ -89,8 +89,3 @@ save(crags(far, "#1c0807", "#040102", rim="#ff6a1f"), "ashlands", "far.png")
 save(recolor(near, [(0.0, "#070203"), (0.6, "#2a0c08"), (1.0, "#7a2a14")]), "ashlands", "near.png")
 print("done")
 
-# Snow: the ice tiles (church stone, recolored) brightened to snow, for the mountains' high ground and the tundra's floor.
-ice = np.asarray(Image.open("art/tiles/ice.png").convert("RGBA")).astype(np.float32) / 255.0
-snow = recolor(ice, [(0.0, "#a3b9d6"), (0.5, "#e2edf9"), (1.0, "#ffffff")])
-Image.fromarray((np.clip(snow, 0, 1) * 255).astype(np.uint8)).save("art/tiles/snow.png")
-print("snow tiles done")

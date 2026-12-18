@@ -1,7 +1,7 @@
 # Asset credits
 
-Where every picture, font, sound, piece of music and borrowed piece of code comes from, and what its terms are. CC0 assets need no
-credit, but are listed anyway so you always know where a file came from. Downloaded packs are not kept in the repo.
+Credits for the work of other people: every picture, font, sound, piece of music and borrowed piece of code that someone else made,
+and the terms it is used under. Our own work is not listed here. Downloaded packs are not kept in the repo.
 Last checked against the files in the project: 2026-11-29. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
@@ -11,104 +11,29 @@ Last checked against the files in the project: 2026-11-29. The game shows the cr
 
 | Where in the project | Source | License |
 |---|---|---|
-| `art/tiles/cemetery.png`, `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
-| `art/tiles/swamp.png`, `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
-| `art/tiles/church.png`, `stone.png`, `ice.png`, `art/backgrounds/church/` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
-| `art/tiles/snow.png`, `art/backgrounds/tundra/`, `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
-| `art/tiles/ash.png` | the Cemetery tiles by ansimuz, turned to ember crust over basalt (`tools/prepare_ash_tiles.py`) | CC0 1.0 |
+| `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
+| `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
+| `art/backgrounds/church/` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
+| `art/backgrounds/tundra/`, `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
 | `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
 | `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
 | `art/props/page.png` and the strips made from it, `page_flutter`, `page_rustle`, `page_tumble`, `page_tumble_small` | cut from [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
-| `art/particles/rain_streak.png`, `art/particles_px/rain_streak.png` | `tools/prepare_rain.py` | our own: drawn for the game by the script named |
 | `art/ui/mouse/` (the plain mouse, and the lit part of its left, right and scroll versions as masks) | [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney | CC0 1.0 |
 
 ## Files credited by path
 
-Each picture below is named by its path, so the credits check can find it. Our own pictures are drawn by the script named (run it again to rebuild the picture).
+Each picture below is named by its path, so the credits check can find it.
 
 | Where in the project | Made by or from | License |
 |---|---|---|
-| `art/backgrounds/mountains/near.png` | `tools/make_mountain_ranges.py` | our own: drawn for the game by the script named |
 | `art/backgrounds/ocean/*` | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz (darkened by `tools/prepare_ocean_art.py`) | CC-BY 3.0 |
-| `art/familiars/air_sylph.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/blood_corpse_candle.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_air.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_blood.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_earth.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_fire.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_flora.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_shadow.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/bottle_water.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/earth_gnome.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/fire_salamander.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/flora_mandrake.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/shadow_black_dog.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/familiars/water_undine.png` | `tools/make_familiar_art.py` | our own: drawn for the game by the script named |
-| `art/fx/beam_segments.png` | `tools/make_bolt_art.py` | our own: drawn for the game by the script named |
-| `art/fx/blast_ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/blast_small.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/bubbles.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/cracks.png` | `tools/wizard_parts/cracks.py` | our own: drawn for the game by the script named |
-| `art/fx/dark_orb_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/ember.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/feathers.png` | `tools/wizard_parts/feathers.py` | our own: drawn for the game by the script named |
-| `art/fx/fireball.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/hailstone.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
-| `art/fx/hex_mark.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
-| `art/fx/ice_burst_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/ice_shard*.png` | `tools/make_spell_art.py` | our own: drawn for the game by the script named |
-| `art/fx/insect.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
-| `art/fx/laser_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/lightning_*` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/magic_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/moon_beam.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
-| `art/fx/pebble.png`, `art/fx/pebble_x2.png` | `tools/make_shot_art.py` | our own: drawn for the game by the script named |
-| `art/fx/question_mark.png` | `tools/make_marks.py` | our own: drawn for the game by the script named |
-| `art/fx/ring.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/scythe.png` | `tools/make_scythe.py` | our own: drawn for the game by the script named |
-| `art/fx/shield.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/vortex.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/fx/water_*.png` | `tools/wizard_parts/water.py` | our own: drawn for the game by the script named |
-| `art/fx/wind_bolt.png` | `tools/make_effect_art.py` | our own: drawn for the game by the script named |
-| `art/mobs/giant/*` | `tools/wizard_parts/giant.py` | our own: drawn for the game by the script named |
-| `art/mobs/goblin/*` | `tools/wizard_parts/goblin.py` | our own: drawn for the game by the script named |
-| `art/mobs/knight/*` | `tools/wizard_parts/knight.py` | our own: drawn for the game by the script named |
-| `art/mobs/sentinel/*` | `tools/wizard_parts/sentinel.py` | our own: drawn for the game by the script named |
-| `art/particles_px/circle_01.png`; `art/particles_px/circle_02.png`; `art/particles_px/circle_03.png`; `art/particles_px/circle_05.png`; `art/particles_px/dirt_01.png`; `art/particles_px/dirt_02.png`; `art/particles_px/flame_05.png`; `art/particles_px/flare_01.png`; `art/particles_px/light_01.png`; `art/particles_px/magic_02.png`; `art/particles_px/scorch_02.png`; `art/particles_px/slash_01.png`; `art/particles_px/smoke_01.png`; `art/particles_px/smoke_02.png`; `art/particles_px/smoke_04.png`; `art/particles_px/smoke_07.png`; `art/particles_px/spark_01.png`; `art/particles_px/spark_04.png`; `art/particles_px/star_04.png`; `art/particles_px/trace_01.png`; `art/particles_px/twirl_01.png`; `art/particles_px/twirl_02.png`; `art/particles/smoke_01.png`; `art/particles/smoke_04.png`; `art/particles/slash_01.png` | `tools/make_particles.py` | our own: drawn for the game by the script named |
-| `art/particles/circle_05.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
-| `art/particles/light_01.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
-| `art/particles/circle_02.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
-| `art/particles/circle_03.tres` | `tools/make_soft_glows.gd` | our own: made by the engine as a radial gradient by the script named |
-| `art/props/ice_fill.png` | `tools/make_ice_fill.py` | our own: drawn for the game by the script named |
-| `art/props/bird_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
-| `art/props/bramble_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/cloud_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/crypt_pillar.png` | `tools/wizard_parts/scenery.py` | our own: drawn for the game by the script named |
-| `art/props/crystal_*` | `tools/prepare_biome_critters.py` | our own: drawn for the game by the script named |
-| `art/props/door.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/dusk_vine.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/flytrap.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/gargoyle.png` | `tools/wizard_parts/scenery.py` | our own: drawn for the game by the script named |
-| `art/props/hammer.png` | `tools/make_prop_art.py` | our own: drawn for the game by the script named |
-| `art/props/jungle_vine.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/kelp.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/lectern_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/lily_pad.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/magic_mirror.png` | `tools/make_prop_art.py` | our own: drawn for the game by the script named |
 | `art/props/page_*` | [Pixel Art Book](https://foxeldev.itch.io/pixelbooks) by Foxel Games | CC0 1.0 |
-| `art/props/plank.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/quicksand.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/rock_spike_*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/shipwreck*` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/props/spellbook.png` | `tools/wizard_parts/props.py` | our own: drawn for the game by the script named |
-| `art/CREDITS.md` | this list (text, not a picture) | none |
-| `art/aseprite/Sprite-0001.aseprite` | the owner's own (an Aseprite file, not used by the game) | the owner's own |
-| `art/tiles/ice.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
-| `art/tiles/lip_*` | `tools/prepare_earth.py` | our own: drawn for the game by the script named |
-| `art/tiles/stone.png` | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
-| `art/ui/book_frame.png` | `tools/make_book_art.py` | our own: drawn for the game by the script named |
-| `art/ui/level_arrow.png` | `tools/wizard_parts/level_arrow.py` | our own: drawn for the game by the script named |
-| `art/ui/wand_turns.png` | `tools/make_prop_art.py` (baked from `art/ui/wand_cursor.png`) | our own: drawn for the game by the script named |
+
+Some of these replaced downloaded pictures, which stay credited here: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
+(opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand one from nikllamadev's
+[Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha one from "Cute Fish Sprites"
+by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book one from Foxel Games (CC0). Earlier pictures are in
+`art_source/props/` and in the repository's history.
 
 ## Fonts
 
@@ -116,39 +41,6 @@ Each picture below is named by its path, so the credits check can find it. Our o
 |---|---|---|
 | `fonts/Jersey15-Regular.ttf` (HUD, damage numbers) | [Jersey 15](https://fonts.google.com/specimen/Jersey+15) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jersey15.txt`) |
 | `fonts/OldeTome.ttf` (titles, spell names, headings) | [Olde Tome](https://ladyliefy.itch.io/olde-tome) by LadyLiefy | free to use, pay-what-you-want (the itch.io page names no licence; the owner downloaded it from there) |
-
-## Our own art
-
-Drawn for the game by scripts in `tools/` (run the script again to rebuild the picture). No outside art unless the line says so.
-
-| What | Made by |
-|---|---|
-| `art/ui/skins/gothic/*` (the interface skin: buttons, panels, fields, bars, check boxes, slider; the game's theme is `ui/theme_gothic.tres`) | drawn for the game by `tools/make_ui_skin.py` (run it again to rebuild the pieces and the theme). Replaces the pack pieces, so no outside art remains |
-| `art/parts/` (the wizards: skin, outfit, hair, beard, hat, weapon, the magic layer and their animations) | generated procedurally by an agent under the owner's close watch; the generator is in `wizard-azure/creator`, outside this repo; `tools/wizard_parts/atlas.py` and `tools/make_part_frames.gd` make the atlases. Only the style was matched to a downloaded wizard the game no longer has |
-| `art/mobs/skeleton`, `knight`, `giant`, `goblin`, `sentinel`, and `art/chars/bear` (not in the repository; the pipeline draws them) | `tools/wizard_parts/` (`skeleton.py`, `knight.py`, `giant.py`, `goblin.py`, `sentinel.py`, `bear.py`) |
-| `art/mobs/golem` | `tools/wizard_parts/golem.py` |
-| `art/mobs/snail`, `art/mobs/piranha_small` | `tools/wizard_parts/props.py` |
-| Spell and creature effects: `art/fx/fire_<height>`, `fire_wall`, `fireball`, `ember`, `magic_bolt`, `laser_bolt`, `blast_ring`, `blast_small`, `dark_orb_*`, `wind_bolt`, `shield`, `vortex`, `ring`, `lightning_*`, `ice_burst_*`, `bubbles` | `tools/make_effect_art.py` |
-| `art/fx/fire_bolt`, `art/fx/fire_bolt_hit`, `art/fx/fire_bolt_x2`, `art/fx/fire_bolt_hit_x2`, `art/fx/fire_jet_3` to `_6`, `fire_jet_hit`, `ice_shard`, `ice_shard_hit` | `tools/make_spell_art.py` |
-| `art/fx/tornado`; `art/fx/portal_purple`; `art/fx/sun`, `art/fx/sun_x2`, `art/fx/sun_big` (the Flaming Sphere, Supernova) | `tools/make_tornado_art.py`; `tools/make_portal_art.py`; `tools/make_sun_art.py` |
-| `art/fx/thorn`, `pebble`, `hailstone`, `insect`; `hex_mark`, `question_mark`, `moon_beam`; `scythe` | `tools/make_shot_art.py`; `tools/make_marks.py`; `tools/make_scythe.py` |
-| `art/fx/bolt_segments`, `beam_segments` (Jolt, Eldritch Blast); `water_stream`, `water_mound` | `tools/make_bolt_art.py`; `tools/wizard_parts/water.py` |
-| `art/fx/status_icons`, `feathers`, `cracks` | `tools/wizard_parts/status_icons.py`, `feathers.py`, `cracks.py` |
-| `art/props/great_oak*`, `jungle_vine`, `dusk_vine`, `flytrap`, `bramble_*`, `cloud_*`, `kelp`, `door`, `lectern_stand`, `lectern_plaque`, `spellbook`, `lily_pad`, `plank`, `quicksand`, `rock_spike_*`, `shipwreck*`; `art/tiles/podium_marble.png`; `art/backgrounds/ocean/wrecks_*` | `tools/wizard_parts/props.py` |
-| `art/props/glowcap`, `hammer`, `magic_mirror`; `art/ui/wand_cursor.png` and `wand_turns.png` (baked from it) | `tools/make_prop_art.py` |
-| The graveyard's stonework: `art/props/grave_*`, `gargoyle`, `crypt_pillar` | `tools/wizard_parts/scenery.py` |
-| `art/props/healing_spring` | `tools/spring_art.py` |
-| `art/props/bat_*`, `bird_*`, `crystal_*` | `tools/prepare_biome_critters.py` |
-| `art/ui/book.png`, `book_frame.png`; `art/ui/library/` | `tools/make_book_art.py`; `tools/make_library_art.py` |
-| `art/backgrounds/mountains/far.png`, `near.png` | `tools/make_mountain_ranges.py` |
-| `art/tiles/earth_*`, `lip_*` | `tools/prepare_earth.py` |
-| `art/aseprite/plaque.aseprite`; `art_source/enemies/` and `art/wizard_parts/` (no longer drawn by the game) | the owner's own art |
-
-Some of these replaced downloaded pictures, which stay credited here: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
-(opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand one from nikllamadev's
-[Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha one from "Cute Fish Sprites"
-by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book one from Foxel Games (CC0). Earlier pictures are in
-`art_source/props/` and in the repository's history.
 
 ## Music (music/, made by tools/make_music.py from each pack's loop versions)
 

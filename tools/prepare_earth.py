@@ -3,12 +3,12 @@
 The atlases from the packs only have a thin lit band and then black, so the rock read as bare navy with stripes of
 pattern. Here every biome gets one seamless, hand-ramped piece of rock of its own: stones with dark seams, a lit top
 edge and a shaded underside, all from the same four-step ramp so that every world's ground looks like part of one game.
-Art pixels are drawn 2x2 in the world, like the rest of the tiles.
+Art pixels are drawn one to one in the world: one art pixel is one world pixel, never enlarged.
 """
 import random
 from PIL import Image
 
-SIZE = 64        # art pixels along a side; drawn at 2x, so 128 world pixels, before it repeats
+SIZE = 128       # art pixels along a side: drawn 1 art pixel = 1 world pixel, so 128 world pixels before it repeats
 CELLS = 5        # stones along a side
 
 # seam, shade, mid, light, glint
@@ -55,49 +55,47 @@ def make(name: str, ramp: list[str], seed: int) -> None:
             d1, cx, cy, tone = best[0]
             d2 = best[1][0]
             edge = d2 - d1
-            if edge < 1.6:
+            if edge < 3.2:
                 px[x, y] = cols[0]
                 continue
             # lit from above and the left: the top-left of a stone is lighter, its underside darker
             lit = ((cx - x) * 0.5 + (cy - y) * 1.0) / step
             level = tone + (1 if lit > 0.28 else 0) - (1 if lit < -0.3 else 0)
-            if edge < 3.0 and lit > 0:
+            if edge < 6.0 and lit > 0:
                 level += 1
             if rng.random() < 0.05:
                 level += rng.choice([-1, 1])
             px[x, y] = cols[max(1, min(4, level))]
-    img = img.resize((SIZE * 2, SIZE * 2), Image.NEAREST)
     img.save(f"art/tiles/earth_{name}.png")
     print("wrote", name)
 
 
 def lip(name: str, ramp: list[str], seed: int) -> None:
-    """A strip 64 art pixels wide and 12 tall: tufts standing up from a band of moss with a ragged lower edge."""
+    """A strip 128 art pixels wide and 24 tall: tufts standing up from a band of moss with a ragged lower edge."""
     rng = random.Random(seed)
     cols = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for c in ramp]
-    w, h = 64, 12
+    w, h = 128, 24
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
-    base = 4                       # first row of the solid moss
+    base = 8                       # first row of the solid moss
     heights = [base] * w
     x = 0
     while x < w:                   # tufts: a blade rises a few rows over two or three columns
-        run = rng.randint(2, 3)
-        rise = rng.randint(0, 4)
+        run = rng.randint(4, 6)
+        rise = rng.randint(0, 8)
         for k in range(run):
             heights[(x + k) % w] = base - rise + (1 if k == run - 1 and rise > 1 else 0)
         x += run
     for x in range(w):
-        drip = base + 4 + rng.choice([0, 1, 2, 3, 3])
+        drip = base + 8 + rng.choice([0, 2, 4, 6, 6])
         for y in range(max(0, heights[x]), min(h, drip)):
             depth = y - heights[x]
-            c = 2 if depth == 0 else (1 if depth < 3 else 0)
+            c = 2 if depth == 0 else (1 if depth < 6 else 0)
             if y < base and depth == 0:
                 c = 3
-            if y >= base + 2 and rng.random() < 0.3:
+            if y >= base + 4 and rng.random() < 0.3:
                 c = 0
             px[x, y] = cols[c]
-    img = img.resize((w * 2, h * 2), Image.NEAREST)
     img.save(f"art/tiles/lip_{name}.png")
     print("wrote lip", name)
 
@@ -132,17 +130,16 @@ def dirt(name: str, ramp: list[str], seed: int) -> None:
             if rng.random() < 0.07:
                 level += rng.choice([-1, 1])
             px[x, y] = cols[max(0, min(4, level))]
-    for _ in range(SIZE // 2):  # pebbles: a lit pixel pair with a shadow beside it
+    for _ in range(SIZE):  # pebbles: a lit pixel pair with a shadow beside it
         x, y = rng.randrange(SIZE), rng.randrange(SIZE)
         px[x, y] = cols[4]
         px[(x + 1) % SIZE, y] = cols[3]
         px[(x + 1) % SIZE, (y + 1) % SIZE] = cols[0]
-    for _ in range(SIZE // 6):  # roots: a short dark thread
+    for _ in range(SIZE * 2 // 3):  # roots: a short dark thread
         x, y = rng.randrange(SIZE), rng.randrange(SIZE)
         way = rng.choice([-1, 1])
-        for k in range(rng.randint(4, 9)):
-            px[(x + k * way) % SIZE, (y + k // 3) % SIZE] = cols[0]
-    img = img.resize((SIZE * 2, SIZE * 2), Image.NEAREST)
+        for k in range(rng.randint(8, 18)):
+            px[(x + k * way) % SIZE, (y + k // 6) % SIZE] = cols[0]
     img.save(f"art/tiles/earth_{name}.png")
     print("wrote dirt", name)
 
@@ -182,9 +179,8 @@ def snowpack(seed: int, ramp: list[str] = SNOW, name: str = "snow") -> None:
             if rng.random() < 0.03:
                 level -= 1
             px[x, y] = cols[max(1, min(3, level))]
-    for _ in range(SIZE // 3):  # glints
+    for _ in range(SIZE * 4 // 3):  # glints
         px[rng.randrange(SIZE), rng.randrange(SIZE)] = cols[4]
-    img = img.resize((SIZE * 2, SIZE * 2), Image.NEAREST)
     img.save(f"art/tiles/earth_{name}.png")
     print("wrote snowpack", name)
 
@@ -194,31 +190,30 @@ def snow_lip(seed: int, ramp: list[str] = SNOW, name: str = "snow") -> None:
     Given the sand ramp, it is the rippled top of the sea floor."""
     rng = random.Random(seed)
     cols = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for c in ramp]
-    w, h = 64, 14
+    w, h = 128, 28
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
-    heights = [5.0] * w
+    heights = [10.0] * w
     for _ in range(7):  # rounded mounds of drift, wrapped round the strip
-        center, radius, rise = rng.uniform(0, w), rng.uniform(4, 9), rng.uniform(1.5, 4.5)
+        center, radius, rise = rng.uniform(0, w), rng.uniform(8, 18), rng.uniform(3, 9)
         for x in range(w):
             d = min(abs(x - center), w - abs(x - center))
             if d < radius:
-                heights[x] = min(heights[x], 5.0 - rise * (1 - (d / radius) ** 2) ** 0.5)
+                heights[x] = min(heights[x], 10.0 - rise * (1 - (d / radius) ** 2) ** 0.5)
     for x in range(w):
-        drip = 9 + rng.choice([0, 1, 1, 2, 3])
+        drip = 18 + rng.choice([0, 2, 2, 4, 6])
         top = int(round(heights[x]))
         for y in range(max(0, top), min(h, drip)):
             depth = y - top
             if depth == 0:
                 c = 4 if rng.random() < 0.25 else 3
-            elif depth < 3:
+            elif depth < 6:
                 c = 2
-            elif depth < 5:
+            elif depth < 10:
                 c = 1
             else:
                 c = 0
             px[x, y] = cols[c]
-    img = img.resize((w * 2, h * 2), Image.NEAREST)
     img.save(f"art/tiles/lip_{name}.png")
     print("wrote lip", name)
 

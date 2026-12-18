@@ -1,11 +1,9 @@
 class_name Terrain
 extends Node2D
 
-## The arena's ground, drawn from ansimuz's GothicVania tiles and made solid. Each cell picks the
-## tile piece that fits
-## its neighbors (a top edge, a corner, a ledge end, the deep earth further down), so the ground
-## reads as shapes
-## rather than a grid. Every piece is pixel art at the same size as the characters.
+## The arena's ground and rock, drawn and made solid. The ground is one smooth surface of the
+## biome's earth with a grass lip; stone is drawn as blocks of stone (see `_draw_stone_cell`).
+## The art is pixel art at the same size as the characters.
 ## Collision is built from long strips, one per run of solid cells in a row, so characters slide
 ## along the ground
 ## without catching on the seams between tiles. Platforms are one-way: you jump up through them and
@@ -21,31 +19,6 @@ extends Node2D
 ## listen, so they can flow into the new hollow.
 signal about_to_change(area: Rect2)
 signal changed(area: Rect2)
-const ATLAS_TILE := 64   # a tile's size in the atlas image
-const ATLAS_PAD := 4     # the repeated border around each tile in the atlas
-const ATLAS_CELL := ATLAS_TILE + ATLAS_PAD * 2
-
-## Atlas positions of each tile piece, as laid out by tools/prepare_gothic_art.py.
-const TOP_LEFT := Vector2i(0, 0)
-const TOP := Vector2i(1, 0)
-const TOP_RIGHT := Vector2i(2, 0)
-const SINGLE := Vector2i(3, 0)
-const LEFT := Vector2i(0, 1)
-const CENTER := Vector2i(1, 1)
-const RIGHT := Vector2i(2, 1)
-const LEDGE_LEFT := Vector2i(3, 1)
-const BOTTOM_LEFT := Vector2i(0, 2)
-const BOTTOM := Vector2i(1, 2)
-const BOTTOM_RIGHT := Vector2i(2, 2)
-const LEDGE_MIDDLE := Vector2i(3, 2)
-const COLUMN_TOP := Vector2i(0, 3)
-const COLUMN_MIDDLE := Vector2i(1, 3)
-const COLUMN_BOTTOM := Vector2i(2, 3)
-const LEDGE_RIGHT := Vector2i(3, 3)
-const DEEP_LEFT := Vector2i(0, 4)
-const DEEP := Vector2i(1, 4)
-const DEEP_RIGHT := Vector2i(2, 4)
-const DEEP_SINGLE := Vector2i(3, 4)
 
 const GRASS_BAND := 24.0  # how deep the grass along the top of the ground is, in world pixels
 # pixels between two of the waiting room's ground heights: fine enough for a pit to keep the shape
@@ -75,7 +48,6 @@ var stone_earth: Texture2D
 # is drawn
 var lip: Texture2D
 var earth_texture: Texture2D  # the biome's plain earth, which repeats under the surface
-var _textures := {}  # material -> atlas texture
 # the ground's top edge height every EDGE_STEP pixels, left to right
 var _edges := PackedFloat32Array()
 var _rock_world: RockWorld
@@ -92,8 +64,6 @@ func build(map_cells: Variant, biome_name: String) -> void:
 	cells = map_cells
 	biome = biome_name
 	var tiles: String = ArenaGen.BIOMES[biome]["tiles"]
-	_textures[ArenaGen.GROUND] = load("res://art/tiles/%s.png" % tiles)
-	_textures[ArenaGen.STONE] = load("res://art/tiles/stone.png")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	earth_tiles = gen.biome_spans[0]["tiles"] if tiled and not gen.biome_spans.is_empty() else tiles
 	lip = load("res://art/tiles/lip_%s.png" % earth_tiles)
@@ -140,12 +110,6 @@ func _draw() -> void:
 			continue  # the ground is drawn as one smooth surface, see _draw_ground
 		if material == ArenaGen.STONE:
 			_draw_stone_cell(cell)
-			continue
-		var piece := _piece_for(cell, material)
-		var source := Rect2(Vector2(piece * ATLAS_CELL + Vector2i(ATLAS_PAD, ATLAS_PAD)),
-			Vector2(ATLAS_TILE, ATLAS_TILE))
-		draw_texture_rect_region(_textures[material],
-			Rect2(Vector2(cell) * ArenaGen.TILE, Vector2.ONE * ArenaGen.TILE), source)
 
 
 ## A cell of the waiting room's rock (a slab overhead, the walls): the same stones as the ground,
@@ -170,63 +134,6 @@ func _draw_stone_cell(cell: Vector2i) -> void:
 		draw_rect(Rect2(at, Vector2(4.0, t)), rim)
 	if not _same(cell + Vector2i.RIGHT, ArenaGen.STONE):
 		draw_rect(Rect2(at + Vector2(t - 4.0, 0.0), Vector2(4.0, t)), rim)
-
-
-## Which tile piece a cell shows. Cells only join up with cells of the same material, so a stone
-## pillar
-## standing on the ground still gets its own rounded top and bottom.
-## The piece for a cell with no neighbor above or below: a lone block, or a ledge.
-func _ledge_piece(left: bool, right: bool) -> Vector2i:
-	if not left and not right:
-		return SINGLE
-	if not left:
-		return LEDGE_LEFT
-	if not right:
-		return LEDGE_RIGHT
-	return LEDGE_MIDDLE
-
-
-## The piece for a cell with no neighbor left or right: a column's top, bottom or middle.
-func _column_piece(cell: Vector2i, material: int, up: bool, down: bool) -> Vector2i:
-	if not up:
-		return COLUMN_TOP
-	if not down:
-		return COLUMN_BOTTOM
-	return DEEP_SINGLE if _same(cell + Vector2i.UP * 2, material) else COLUMN_MIDDLE
-
-
-func _piece_for(cell: Vector2i, material: int) -> Vector2i:
-	var up := _same(cell + Vector2i.UP, material)
-	var down := _same(cell + Vector2i.DOWN, material)
-	var left := _same(cell + Vector2i.LEFT, material)
-	var right := _same(cell + Vector2i.RIGHT, material)
-	# The ground runs off the bottom of the map, and the side walls run off the top, so those edges
-	# never round off.
-	if material == ArenaGen.GROUND and cell.y >= ArenaGen.GROUND_ROW + ArenaGen.DEPTH:
-		down = true
-	if cell.x == ArenaGen.LEFT_WALL or cell.x == gen.right_wall:
-		up = up or cell.y == ArenaGen.WALL_TOP
-		down = true
-		left = true
-		right = true
-	if material == ArenaGen.GROUND:
-		# The ground meets the walls at both ends of the map, so it carries on under them.
-		# A neighbor that has ground just under this row joins on too: on a slope the next column's top is
-		# one row lower,
-		# and without this every step would get a rounded end and read as a separate block.
-		left = left or cells.has(cell + Vector2i.LEFT) or cells.has(cell + Vector2i.LEFT + Vector2i.DOWN)
-		right = (right or cells.has(cell + Vector2i.RIGHT)
-			or cells.has(cell + Vector2i.RIGHT + Vector2i.DOWN))
-	if not up and not down:
-		return _ledge_piece(left, right)
-	if not left and not right:
-		return _column_piece(cell, material, up, down)
-	var row := 0 if not up else (2 if not down else 1)
-	var col := 0 if not left else (2 if not right else 1)
-	# Two or more cells under the surface is the plain deep earth.
-	if row == 1 and _same(cell + Vector2i.UP * 2, material):
-		row = 4
-	return Vector2i(col, row)
 
 
 func _same(cell: Vector2i, material: int) -> bool:

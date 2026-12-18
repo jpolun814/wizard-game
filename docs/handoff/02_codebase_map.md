@@ -157,7 +157,7 @@ never block each other.
 ### Visuals
 - **`terrain.gd`:** the ground is one smooth surface: `_build_edges` takes the column tops, `_draw_ground` fills it
   with the biome's earth and a grass band, and `_build_collision` adds one sloped block per column. Stone, pillars
-  and platforms are still drawn and collided cell by cell (`_piece_for`, merged strips, wooden planks).
+  and platforms are still drawn and collided cell by cell (merged strips, wooden planks).
 - **`backdrop.gd`:** `PLACES`, the per-biome sky and Parallax2D layers. Vertical scroll is 1.
 - **`pixel_fx.gd`:** `PixelFx.frames`, `sprite` and `play` for the strips in `art/fx`.
 - **`char_frames.gd`:** builds a SpriteFrames from `<anim>_<n>.png` files, cached per folder.
@@ -177,7 +177,7 @@ never block each other.
 - **`music.gd`** (autoload `Music`): `Music.play_for(place)` crossfades to that place's track (`TRACKS`, files in `music/`), on the Music bus. See `05_audio.md`, "Music".
 
 ## Tools (`tools/`)
-- **`prepare_gothic_art.py`:** builds the ground tiles and backdrops that still come from the GothicVania packs. See its docstring for the folders it expects.
+- **`prepare_gothic_art.py`:** builds the backdrops that still come from the GothicVania packs. See its docstring for the folders it expects.
 - **`prepare_art.py`:** Kenney particles and most sounds.
 - **`make_sounds.py`:** the layered spark, blink, push and fire_breath sounds.
 - **`itch_download.py`:** fetches free itch.io pages.
