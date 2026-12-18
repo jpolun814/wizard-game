@@ -634,6 +634,40 @@ SOFT_TEXTURES = {
 }
 
 
+# The menu's motes: small round orbs of light that drift out from the words and signs of the menu.
+# Each is drawn at the size it is shown (one art pixel to one screen pixel, scaled by whole numbers
+# in the menu), so no pixel is lost. A bright lilac core with a faint outer halo, so it reads as
+# light
+# on the pale parchment; a dark rim made the earlier motes look like specks of dirt.
+MOTE_CORE = (252, 240, 255)
+MOTE_MID = (214, 168, 255)
+MOTE_HALO = (176, 120, 255)
+
+
+def draw_mote(size: int) -> Image.Image:
+    """A round orb `size` pixels across: bright centre, lilac body, faint violet halo outside it."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    centre = (size - 1) / 2.0
+    for y in range(size):
+        for x in range(size):
+            dist = math.hypot(x - centre, y - centre)
+            if dist <= size / 2.0 - 1.5:
+                colour, alpha = MOTE_CORE, 255
+            elif dist <= size / 2.0 - 0.5:
+                colour, alpha = MOTE_MID, 230
+            elif dist <= size / 2.0 + 0.5:
+                colour, alpha = MOTE_HALO, 90
+            else:
+                continue
+            image.putpixel((x, y), colour + (alpha,))
+    return image
+
+
+MENU_TEXTURES = {
+    "mote_5.png": lambda: draw_mote(5),
+}
+
+
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, draw in TEXTURES.items():
@@ -642,6 +676,10 @@ def main() -> None:
         print("wrote", path)
     for name, draw in SOFT_TEXTURES.items():
         path = os.path.join(SOFT_OUT_DIR, name)
+        draw().save(path, optimize=True)
+        print("wrote", path)
+    for name, draw in MENU_TEXTURES.items():
+        path = os.path.join(OUT_DIR, name)
         draw().save(path, optimize=True)
         print("wrote", path)
 

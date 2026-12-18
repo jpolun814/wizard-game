@@ -57,6 +57,11 @@ const SIGNS := {  # the recognizer's templates that count as each sign
 	"arrow": ["arrow", "arrow_r2", "arrow_l", "arrow_l2"], "question": ["question", "question_r"]}
 # how well a stroke must match a sign to choose it: $Q's score, as for a spell (Caster.tolerance)
 const LEAST_SCORE := 0.34
+# the cog is hard to draw by hand, so its bar is lower. Measured: a rough cog (points jittered up
+# to 8 px in a 100 px sign) scores a median 0.31, so the shared bar missed most of them. At 0.2 a
+# rough cog is accepted about nine times in ten, but at jitter 12 px some other signs score above
+# 0.2 as a cog.
+const LEAST_SCORE_BY_SIGN := {"menu_gear": 0.2}
 # how tall for its width each of the menu's own signs is given
 const PROPORTIONS := [0.6, 1.0, 1.6, 2.0]
 const LEAST_STROKE := 60.0  # a stroke shorter than this is a click, not a drawing
@@ -80,6 +85,7 @@ var _book: BookArt
 var _demo: MenuSign
 var _ink: MenuInk   # the stroke being drawn
 var _pointed: Button  # that inscription
+var _glow_ramp := 0.0  # 0 to 1: how far the pointed choice's light has come up
 var _recognizer := QRecognizer.new()
 var _signs: Dictionary = {}  # Button -> the name of its sign
 var _small_signs: Dictionary = {}  # Button -> the little drawing of its sign beside it
@@ -181,6 +187,8 @@ func _process(delta: float) -> void:
 	# a line with nothing in it takes no room, so the choices stand in the middle of the page
 	_status.visible = _status.text != ""
 	if _pointed != null and _pointed.is_visible_in_tree():
+		# the light comes up over about half a second, rather than at once when the pointer arrives
+		_glow_ramp = minf(_glow_ramp + delta * 2.0, 1.0)
 		_glow_on(_pointed)
 	if _title != null:
 		_title.modulate.a = 0.9 + sin(_clock * 1.6) * 0.1  # the title's glow breathes
@@ -380,25 +388,101 @@ func _point_at(button: Button) -> void:
 	if _pointed != null and _pointed != button:
 		_unglow(_pointed)
 	_pointed = button
+	_glow_ramp = 0.0  # a new choice's light starts dark and comes up
 	_show_sign(_signs[button])
 
 
-## The choice being pointed at glows, as if the words were lit from inside: a soft violet halo that
-## breathes. Only the words change; the glow is the font's own outline and shadow.
+## The school each menu sign stands for, so each choice's motes take that school's colour.
+const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
+	"gear": "Earth", "quit": "Shadow"}
+## How far the motes start outside the gesture and the word, in pixels, so they do not come off the
+## letters themselves.
+const MOTE_START_GAP := 8.0
+
+
+## The choice being pointed at gives off motes: small orbs that drift out from one outline round its
+## sign and its word together. They are our own pixel art (art/particles_px/mote_5.png), drawn at
+## the size they show, and tinted with the school's colour.
 func _glow_on(button: Button) -> void:
-	var pulse := 0.85 + 0.15 * sin(_clock * 3.0)
-	var light := Color(0.78, 0.6, 1.0)
-	button.add_theme_color_override("font_outline_color", Color(light, 0.55 * pulse))
-	button.add_theme_constant_override("outline_size", 8)
-	button.add_theme_color_override("font_shadow_color", Color(light, 0.7 * pulse))
-	button.add_theme_constant_override("shadow_size", 12)
+	var sign_beside: MenuSign = _small_signs[button]
+	var colour: Color = SpellData.SCHOOL_COLORS[SCHOOL_OF_SIGN.get(_signs[button], "Air")]
+	_light(_motes_for(button, sign_beside, colour))
+
+
+## Turns the field of motes on, fading in with the choice.
+func _light(field: Node2D) -> void:
+	field.modulate.a = _glow_ramp
+	for emitter: CPUParticles2D in field.get_children():
+		emitter.emitting = _glow_ramp > 0.0
+
+
+## The rectangle the motes come out of: the sign and the word, joined, grown by the start gap.
+func _motes_rect(button: Button, sign_beside: MenuSign) -> Rect2:
+	var font := button.get_theme_font("font")
+	var width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		button.get_theme_font_size("font_size")).x
+	var word := Rect2(button.position, Vector2(width, button.size.y))
+	var gesture := Rect2(sign_beside.position, sign_beside.size)
+	return word.merge(gesture).grow(MOTE_START_GAP)
+
+
+## The motes of one choice: a single field on the choice's row, so the sign and the word share one
+## outline. Four emitters, one on each side of that outline, each sending its motes out and away
+## from it. They are drawn behind the letters, and made once, then switched on and off as the choice
+## is pointed at.
+func _motes_for(button: Button, sign_beside: MenuSign, colour: Color) -> Node2D:
+	var row := button.get_parent() as Control
+	var field := row.get_node_or_null("Motes") as Node2D
+	if field != null:
+		return field
+	field = Node2D.new()
+	field.name = "Motes"
+	field.show_behind_parent = true  # the motes rise from behind the letters, never over them
+	row.add_child(field)
+	var outline := _motes_rect(button, sign_beside)
+	var centre := outline.get_center()
+	var half := outline.size * 0.5
+	# where each side sits on the outline, and the way its motes go
+	var sides := [
+		[Vector2(0.0, -half.y), Vector2(half.x, 0.0), Vector2.UP],
+		[Vector2(0.0, half.y), Vector2(half.x, 0.0), Vector2.DOWN],
+		[Vector2(-half.x, 0.0), Vector2(0.0, half.y), Vector2.LEFT],
+		[Vector2(half.x, 0.0), Vector2(0.0, half.y), Vector2.RIGHT],
+	]
+	for side: Array in sides:
+		var emitter := CPUParticles2D.new()
+		emitter.texture = Fx.tex("mote_5")
+		emitter.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # the art is pixels, not smoothed
+		emitter.modulate = colour  # the art's core is near white, so this sets the school's colour
+		emitter.position = centre + side[0]
+		emitter.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		emitter.emission_rect_extents = side[1]
+		emitter.amount = 2
+		emitter.lifetime = 2.2
+		emitter.lifetime_randomness = 0.8  # lives vary a lot, so the emitters do not beat together
+		emitter.direction = side[2]
+		emitter.spread = 35.0
+		emitter.initial_velocity_min = 7.0
+		emitter.initial_velocity_max = 14.0
+		emitter.gravity = Vector2.ZERO
+		emitter.scale_amount_min = Spellbook.CELL  # whole screen pixels per art pixel
+		emitter.scale_amount_max = Spellbook.CELL
+		# the field is already drifting when the choice lights up, so the first motes are not a
+		# synchronised burst; randomness varies each mote's path
+		emitter.preprocess = 1.2
+		emitter.randomness = 0.6
+		# the art carries the shape; this sets how faint the mote starts and fades
+		emitter.color_ramp = Fx.fade_ramp(Color(1.0, 1.0, 1.0, 0.55))
+		emitter.emitting = false
+		field.add_child(emitter)
+	return field
 
 
 func _unglow(button: Button) -> void:
-	button.remove_theme_color_override("font_outline_color")
-	button.remove_theme_constant_override("outline_size")
-	button.remove_theme_color_override("font_shadow_color")
-	button.remove_theme_constant_override("shadow_size")
+	var field := button.get_parent().get_node_or_null("Motes") as Node2D
+	if field != null:
+		for emitter: CPUParticles2D in field.get_children():
+			emitter.emitting = false
 
 
 func _show_sign(sign_name: String) -> void:
@@ -467,7 +551,7 @@ func _read_stroke() -> void:
 	for sign_name: String in live.values():
 		accepted.append_array(SIGNS[sign_name])
 	var result := _recognizer.recognize(drawn, accepted)
-	if result["score"] < LEAST_SCORE:
+	if result["score"] < LEAST_SCORE_BY_SIGN.get(result["name"], LEAST_SCORE):
 		return
 	for button: Button in live:
 		if SIGNS[live[button]].has(result["name"]):
