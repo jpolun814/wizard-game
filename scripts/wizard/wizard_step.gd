@@ -6,7 +6,7 @@ extends RefCounted
 ## docs/handoff/29_authoritative_server.md depends on it: a replay of unacknowledged inputs is
 ## just this function called again.
 ##
-## Before the tick the body has its record (from a person's keys, a brain, a tape, or a replay);
+## Before the tick the body has its record (from a person's keys, a brain, or a replay);
 ## this function takes the record it is given into the pad, so the caller can pass any record.
 ## What is NOT in this function, and stays in Wizard._physics_process: the eyes, the hand
 ## (strokes), the chant box, the brain's thinking, the watch and the death from falling off the

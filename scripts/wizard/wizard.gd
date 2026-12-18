@@ -171,15 +171,6 @@ var pad: Pad = Pad.new(self)
 # where a chant is typed and said, by a person's keys or a brain's
 var chant_box: ChantBox = ChantBox.new(self)
 var keys: PersonInput = PersonInput.new(self)  # a person's keys and mouse, made into that record
-# when a check keeps it: the record of every tick, as the body took it
-var tape_out: Array[InputRecord] = []
-# when a check plays a run back: the records the body takes in place of keys or thinking, one a tick
-var tape_in: Array[InputRecord] = []:
-	set(value):
-		# a new tape starts from its first record (a test gives one tape after another to the same body)
-		tape_in = value
-		tape_at = 0
-var tape_on := false  # whether tape_out is being kept
 # under --netserver, on this person's own machine: the records the server has not applied yet, which
 # are replayed when a snapshot corrects the wizard (see WizardPredict)
 var unacked: Array[InputRecord] = []
@@ -339,8 +330,6 @@ var hand_read := false
 # Minds took this tick's thinking for it already (see Minds), so the body's own turn goes
 # straight to its step
 var minded := false
-var taped := false  # this tick's record came off a tape
-var tape_at := 0  # how many ticks of tape_in have been taken
 # the physics ticks this wizard has been asked for something in: the tick number of its records
 var input_tick := 0
 var jump_strength := 1.0  # how much of a full jump was asked for
@@ -685,7 +674,6 @@ func _physics_process(delta: float) -> void:
 	if brain != null and (fainted or is_frozen()):
 		pen.drop()
 		pad.walk = 0.0
-	WizardHand.keep_input(self)
 	WizardHand.use_chant_box(self)
 	if not hand_read:
 		WizardHand.read_hand(self)

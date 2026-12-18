@@ -40,9 +40,7 @@ static func step(w: Wizard, delta: float) -> void:
 		reconcile(w, waiting["own"], waiting["ack"])
 	Net.input_ticks += 1  # the person's count, kept across the scene change (see Net.input_ticks)
 	w.input_tick = Net.input_ticks
-	var rec := WizardHand.tape_record(w)  # (a check plays a tape; a person plays their keys)
-	if rec == null:
-		rec = w.keys.record(w.input_tick)
+	var rec := w.keys.record(w.input_tick)
 	# the same steps, in the same order, as the server takes them (use_chant_box, then read_hand):
 	# the record that is sent is the one this machine shows, so the two stay the same
 	w.pad.take(rec)

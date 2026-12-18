@@ -1,8 +1,8 @@
 class_name WizardHand
 extends RefCounted
 
-## What a wizard's hand does each physics tick: which record of keys or mouse it reads (a tape, a
-## brain's, or a person's), the stroke it draws, the chant box and the spell caster that reads its
+## What a wizard's hand does each physics tick: which record of keys or mouse it reads (a brain's or a
+## person's), the stroke it draws, the chant box and the spell caster that reads its
 ## strokes. Each function takes the wizard it is about (`w`) first. These were Wizard's own methods.
 
 
@@ -33,35 +33,17 @@ static func ensure_caster(w: Wizard) -> Caster:
 	return w.caster
 
 
-## The record of this tick, from wherever this wizard's hand is: a tape being played back (until it
-## runs out), a brain's (which it fills in as it thinks, after this),
-## or a person's keys.
+## The record of this tick, from wherever this wizard's hand is: a brain's (which it fills in as it
+## thinks, after this), or a person's keys.
 ## Everything the body does with its controls this tick it reads from `pad`, which holds it.
-## True when the tick's record came off a tape, so that nothing more is thought or read for it.
-static func take_input(w: Wizard) -> bool:
+static func take_input(w: Wizard) -> void:
 	w.input_tick += 1
-	var taped := tape_record(w)
-	if taped != null:
-		w.pad.take(taped)
-		return true
 	if w.brain != null:
 		# (a brain fills in the record it has, as it thinks; what is asked of it between ticks stays for
 		# this one)
 		w.pad.record.tick = w.input_tick
 	else:
 		w.pad.take(w.keys.record(w.input_tick))
-	return false
-
-
-## The next record off the tape this wizard is being played from (checks give one), numbered as this
-## tick, or null when it has none left.
-static func tape_record(w: Wizard) -> InputRecord:
-	if w.tape_at >= w.tape_in.size():
-		return null
-	var rec := w.tape_in[w.tape_at].duplicate()
-	rec.tick = w.input_tick
-	w.tape_at += 1
-	return rec
 
 
 ## A person's wizard on the dedicated server: a whole tick for each of their records that is due
@@ -74,7 +56,6 @@ static func serve(w: Wizard, delta: float) -> void:
 		w.pad.take(rec)
 		if rec.watch_next:
 			w.watch_asked.emit()
-		keep_input(w)
 		use_chant_box(w)
 		read_hand(w)
 		if w.pad.reads():
@@ -120,12 +101,6 @@ static func read_underfoot(w: Wizard) -> void:
 		w.get_parent().read_page(bottle, w)
 
 
-## The record of this tick as the body took it, kept when a check asks for it.
-static func keep_input(w: Wizard) -> void:
-	if w.tape_on:
-		w.tape_out.append(w.pad.record.duplicate())
-
-
 ## The typed keys of the tick go into the chant box, and what is said is said. With the box open
 ## every key is a letter: the body stands, does not jump and draws nothing,
 ## as a person's would; the words show over the head for others to read.
@@ -139,7 +114,7 @@ static func use_chant_box(w: Wizard) -> void:
 ## The first half of a tick for a wizard that thinks: the record of the tick is taken, and a stroke
 ## it has let go of is cast. Minds does this for every brain's wizard before any thinks.
 static func mind_first(w: Wizard, delta: float) -> void:
-	w.taped = take_input(w)
+	take_input(w)
 	if w.pad.record.watch_next:
 		w.watch_asked.emit()
 	if (w.brain != null
@@ -149,13 +124,13 @@ static func mind_first(w: Wizard, delta: float) -> void:
 		w.golem.lose()
 		w.max_stamina = 0.0  # off the bottom of the map
 		WizardBody.check_death(w)
-	if w.brain != null and not w.dead and not w.taped:
+	if w.brain != null and not w.dead:
 		draw_on(w, delta)
 
 
 ## The second half: the brain decides what to do next.
 static func mind_then(w: Wizard, delta: float) -> void:
-	if w.brain != null and not w.dead and not w.taped:
+	if w.brain != null and not w.dead:
 		think(w, delta)
 
 
