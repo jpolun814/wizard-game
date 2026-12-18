@@ -67,14 +67,14 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 | `art_source/parts_sheets/` | **The generator's output:** `<slot>/<variant>.png` sheets + `manifest.json` + `reference/` (the test character the game's check compares to). Ignored by Godot (`art_source/.gdignore`). |
 | `art/parts/` | What the game loads: for each sheet a trimmed texture atlas `<slot>/<variant>.png` and its `SpriteFrames` `<variant>.res`, plus copies of `manifest.json` and `tips.json`. |
 | `art_source/wizard_parts_preview/` | `gifs/` (one GIF per animation, `all_animations.gif`, `lineup_mix_and_match.gif`, `spell_colors.gif`) and `test_character/` (config, composed sheet, layered `.aseprite`). |
-| `scripts/wizard/parts_look.gd`, `part_frames.gd`, `scripts/fx/magic_ramp.gdshader`, `tests/checks/parts_check.gd` | The game side (chapter 19). |
+| `scripts/wizard/parts_look.gd`, `part_frames.gd`, `scripts/fx/magic_ramp.gdshader`, `tests/checks/parts_check.gd` (removed 2026-12-18) | The game side (chapter 19). |
 | `art/chars/wizard/` | The sample wizard: the style reference. Look, don't copy. |
 
 ---
 
 ## 2. Setup and the commands
 
-**Setup (once):** Python 3.9+ with `pip install pillow numpy`. Godot is the one `tools/run_checks.py` uses
+**Setup (once):** Python 3.9+ with `pip install pillow numpy`. Godot is the one the test suite (removed 2026-12-18) uses
 (`GODOT` environment variable, default `C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`).
 Aseprite (optional, for the layered file) is at `C:/Users/Jordan Polun/Desktop/aseprite/build/bin/aseprite.exe`
 (`ASEPRITE` variable). Run the tools from `tools/wizard_parts/` (they also work from elsewhere). Don't use `python -I`
@@ -98,7 +98,7 @@ It does, in order (each step's command is printed):
 6. Copies the test character's sheet + config to `art_source/parts_sheets/reference/` (the game's check compares pixel for pixel).
 7. `layered.lua` (Aseprite) writes `test_character.aseprite`, one layer per slot, every animation tagged.
 8. `edge_check.py`.
-9. `tests/checks/parts_check.tscn`, the game's own check (must say `parts_check: PASSED`).
+9. `tests/checks/parts_check.tscn` (removed 2026-12-18), the game's own check (must say `parts_check: PASSED`).
 
 **While working, don't rebuild; preview:**
 
@@ -405,7 +405,7 @@ A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (o
 4. `rebuild_all.py` ends with `parts_check: PASSED` (update its counts if you added files/animations).
 5. The GIFs in `art_source/wizard_parts_preview/gifs/` play right: loops join, one-shots end cleanly.
 6. Show the owner the GIFs (`all_animations.gif`, the changed animation's GIF, `lineup_mix_and_match.gif`).
-7. `python tools/run_checks.py` (the game's quick set) if you touched any game code.
+7. the test suite (removed 2026-12-18) (the game's quick set) if you touched any game code.
 
 ---
 
@@ -432,4 +432,4 @@ A player's look is saved and sent as `"parts:3:" + values in PartsLook.ORDER` (o
 
 The great tree, the vines, the flytrap, the piranha and the bramble are drawn by the same rig: `python tools/wizard_parts/props.py [tree vine piranha flytrap bramble]`. Never edit their PNGs by hand. The tree's boughs must stay where `JungleTree.LEDGES` puts its ledges (each has a moss strip on top, and no leaves are drawn over it). Editable `.aseprite` copies of an earlier draw are in `art_source/props/aseprite/`.
 
-The same `props.py` draws the marble stairs under the spellbook (`python tools/wizard_parts/props.py podium` -> `art/tiles/podium_marble.png`, laid out as `Podium` lays its columns), the nine world-colored trees (`great_oak_<biome>.png`; the Great Oak spell picks by `ArenaGen.biome_name_at`, and the waiting room uses the portal fields' colors) and the flytrap's eight frames (three waiting, three lunging, two spitting; `Flytrap` swallows whoever steps on it and spits them out, `tests/checks/flytrap_check.tscn`).
+The same `props.py` draws the marble stairs under the spellbook (`python tools/wizard_parts/props.py podium` -> `art/tiles/podium_marble.png`, laid out as `Podium` lays its columns), the nine world-colored trees (`great_oak_<biome>.png`; the Great Oak spell picks by `ArenaGen.biome_name_at`, and the waiting room uses the portal fields' colors) and the flytrap's eight frames (three waiting, three lunging, two spitting; `Flytrap` swallows whoever steps on it and spits them out, `tests/checks/flytrap_check.tscn` (removed 2026-12-18)).

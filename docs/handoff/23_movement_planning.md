@@ -110,7 +110,7 @@ rather than run trials to learn about it or go digging around the place... we ju
 
 - **Data** holds everything true of one spell: what it does, how much, how far, how long, where it is cast, what stops it. **Code** holds only the laws, each written once for all spells, and
   how a spell looks and sounds. The game and the AI read the same data; no figure is kept twice (`speed`, `warning` and others are copies of script constants today, kept equal by
-  `tests/unit/spell_facts_test.gd`).
+  `tests/unit/spell_facts_test.gd` (removed 2026-12-18)).
 - **The measure, to be made a check that may only go down:** spell names quoted in `scripts/brain`. On 2026-11-25: 643, on 305 lines, all 75 spells (264 in `brain_combat`, 180 in
   `wizard_brain`, 78 in `brain_hand`). 30 of the 75 spells have no figures in their data at all. The goal is none, and no gaps. Chants are the same job (`RitualInput.RITUALS`).
 - **What data cannot give:** a kind of effect no spell has had before needs one new law, and the AI one way to value it; after that every spell of the kind is free.
@@ -118,11 +118,11 @@ rather than run trials to learn about it or go digging around the place... we ju
 
 ## 9. Stage 0, done (2026-11-25): the tests that fail today
 
-- **`tests/checks/movement_drills.tscn`** (24 drills, run by hand for now, not in the suite: most are meant to fail until stage 3). Bare rooms with gaps, ledges, pits, a loft over open air and thorns, a page, and
+- **`tests/checks/movement_drills.tscn` (removed 2026-12-18)** (24 drills, run by hand for now, not in the suite: most are meant to fail until stage 3). Bare rooms with gaps, ledges, pits, a loft over open air and thorns, a page, and
   the spells named; nothing labelled. A script with the real body and spells proves that 22 have a way (the other two have none, and the AI must refuse them). **The AI passes 5 of 24**: walking, jumping, three
   columns of thorns, and the two it must refuse. In all 19 it fails it stands still 97 to 100% of the time with no goal. With `labelled=1` (the room names its pits and faces, `RoomScan`) it passes the same 5. Why it
   does no better there was not looked into; the rooms of the game, whose labels are used (`tutorial_ai_check`), are built differently.
-- **`tests/unit/brain_names_test.gd`**: spell names quoted in `scripts/brain` may only go down from 643 (shown to fail when the limit is lower).
+- **`tests/unit/brain_names_test.gd` (removed 2026-12-18)**: spell names quoted in `scripts/brain` may only go down from 643 (shown to fail when the limit is lower).
 - **`tools/still_share.py`**: the share of time AI wizards stand still, from logs or from worlds it plays. Baselines: the owner's 37 worlds of 2026-11-24, before any change: castle 47%, jungle 45%, all 26%.
   Simulated, 120 s, 4 times each, with the map fix of `22` in: castle (seed 10042159) 34% still, 21% for nothing, longest 52 s; jungle (seed 6337254) 42% still, 27% for nothing, longest 97 s.
   So **the map fix did not end the standing still** (a 60 s run once made it look so). The two sets are not a before and after: they differ in seeds, length and who plays.
@@ -137,7 +137,7 @@ rather than run trials to learn about it or go digging around the place... we ju
   game moves the body by them, and the planner is to predict by them. **`BodyStates`** (`scripts/wizard/body_states.gd`) says once what each state does to how a body moves. The scripts' old names for these figures
   (`Geyser.WARNING`, `SpellData.step_max`, `Wizard.FEATHER_FALL`...) are read from the data: tests and the frozen brain still use them.
 - **Checks:** `movement_paths_check` (quick set): 72 paths, recorded before anything was moved over, all the same after; it notices a change of 1%. Where a spell is *meant* to move differently: run it with
-  `update=1 only=NAME` and look. `tests/unit/spell_parts_test.gd`: every part is in the shared terms with the numbers it needs. Changing one number in the data was shown to change the play of eleven spells.
+  `update=1 only=NAME` and look. `tests/unit/spell_parts_test.gd` (removed 2026-12-18): every part is in the shared terms with the numbers it needs. Changing one number in the data was shown to change the play of eleven spells.
 - **The full suite:** 150 checks, one failed (`movement_paths_check`, for Tornado, whose throws hung on other dice; the check now sets its dice, and was recorded again from the old script; it passes).
 - **Left of stage 1:** Frost Bridge, the chants that move (double jump, haste), what pulls and drags (Black Hole, Supernova, Thorn Whip, Water Jet, Thunderclap, Flytrap), how steep a stroke may be, and what is thrown
   other than a wizard (recorded nowhere yet). What Great Oak, Lily Pads, Stone Wall and Sinkhole leave is not in the recorded paths.
@@ -153,17 +153,17 @@ rather than run trials to learn about it or go digging around the place... we ju
 - **`MoveMap`** (`scripts/brain/move_map.gd`): the ground as tiles, the moves on foot, the edges of floors, and `edges`: what each spell does from each place, worked out once and kept for all the world's wizards.
   **`MoveBody`**: a body pictured moving by `Motion`'s laws. **`MovePlan`**: the search. Nothing in them names a spell. `work(units)` goes on a little at a time; the work is counted, not timed, so that the game stays
   the same on every machine.
-- **Checks:** `tests/unit/move_body_test.gd` sets the pictured body against the real casts recorded by `movement_paths_check` (walk, jump, drive, lift, throw, carry, slow fall: within 26 px, up to 70 late in a Geyser's fall,
-  where the real one is a little higher). `tests/unit/move_plan_test.gd`: **all 24 drills right** (a way in 22, none in the two refusals); a spell made up in the test is used, and refused when too weak; only seen ground; prices.
+- **Checks:** `tests/unit/move_body_test.gd` (removed 2026-12-18) sets the pictured body against the real casts recorded by `movement_paths_check` (walk, jump, drive, lift, throw, carry, slow fall: within 26 px, up to 70 late in a Geyser's fall,
+  where the real one is a little higher). `tests/unit/move_plan_test.gd` (removed 2026-12-18): **all 24 drills right** (a way in 22, none in the two refusals); a spell made up in the test is used, and refused when too weak; only seen ground; prices.
   **A way on paper is not a way walked**: that the real body can follow it is what stage 3 proves.
-- **In real worlds** (`tests/tools/plan_cost.tscn`, places wizards start to one of the four nearest pages, four random movement spells): a way in every one of 24 plans in each of six biomes and the two castle seeds; on foot alone
+- **In real worlds** (`tests/tools/plan_cost.tscn` (removed 2026-12-18), places wizards start to one of the four nearest pages, four random movement spells): a way in every one of 24 plans in each of six biomes and the two castle seeds; on foot alone
   9 of 24 and 7 of 24 in the castles (no stairs in this map yet: it is tiles only). Lava and thorns are not in the map yet either, so "on foot" in the open worlds may cross them.
 - **Cost.** At first 4,400 ms a plan. Now in the open worlds median about 10 to 20 ms, worst about 230; in the castle median about 200 to 260 ms, worst about 1.1 s; the same thought again 40 ms. The longest single slice asked to be
   a millisecond: 6 to 7 ms, most far less. So with 2 ms a frame shared by eight wizards, a castle's first thoughts take some seconds and later ones a few frames.
 - **What the planner does not use yet:** what leaves a floor (Great Oak, Lily Pads, Frost Bridge, Stone Wall) or a pit, what drives along the ground (Tide Surf), other bodies (Wild Shape, Golem), what throws to a side by chance
   (Tornado) or only ahead (Gust).
 - **To come in stage 3:** stairs, vines and other moves the world has (`links`, `climbs`) with the wait for them as a price; hazards as a bar until stage 4 prices them; planks; the map kept right when ground is dug or walls raised.
-- **Found on the way:** `tests/tools/ai_arena` ignores `biome=` and `mode=duel`'s choice of a flat world: `World` begins the match anew, which clears `MatchState.forced_biome` (asked for jungle and for ashlands, got a castle both
+- **Found on the way:** `tests/tools/ai_arena` (removed 2026-12-18) ignores `biome=` and `mode=duel`'s choice of a flat world: `World` begins the match anew, which clears `MatchState.forced_biome` (asked for jungle and for ashlands, got a castle both
   times). So the duel trials of `ai_trial` were fought in whatever world the seed gave. And an AI wizard hops at a seam in level ground now and then (recorded after a Shadow Step).
 
 ## 12. Stage 3, first part (2026-11-25): an AI wizard goes by its plans
@@ -253,7 +253,7 @@ The owner: "Falls cause no damage in this game so make sure the AI knows that", 
 - **Rooms lied to the planner:** it was given the room's bridged map, so a pit or pond looked like floor (`RoomScan.build_nav` now gives it the real ground too, as a match's world does).
 - **Strokes off the screen** were refused and tried again unchanged: the vine is sized to the screen, and a stroke at a gate is moved onto it (`BrainHand.fitted`).
 - **Rounded cliff tops:** it climbs higher when its vine stands off from where planned, and lands in from an edge.
-- **Result, wrong after a first fall (see section 21)** (`tests/checks/tutorial_ai_check.tscn -- seconds=900`, `WIZARD_SEED` 1 to 5): 4 of 5 reach the exit in 362 to 380 s, put back 3 to 6 times (the giant once each run, the second pit, the stretch where one blow is death). Seed 2 stays at the brick wall (column 322).
+- **Result, wrong after a first fall (see section 21)** (`tests/checks/tutorial_ai_check.tscn -- seconds=900` (removed 2026-12-18), `WIZARD_SEED` 1 to 5): 4 of 5 reach the exit in 362 to 380 s, put back 3 to 6 times (the giant once each run, the second pit, the stretch where one blow is death). Seed 2 stays at the brick wall (column 322).
 - **What it has that a person does not:** `RoomScan` hands it the whole room (where every obstacle is). It has no wish to hurry, and does not remember what killed it.
 
 ## 20. The gauntlet (2026-11-28)
@@ -264,7 +264,7 @@ The owner: "Falls cause no damage in this game so make sure the AI knows that", 
 
 - **Do not make it pass.** Fix faults of the course (something that cannot be done or reached); leave the AI's choices alone until the owner has judged them.
 - **Records:** every run in `user://gauntlet_logs` (MatchRecorder, plus `gauntlet` records). `python -I tools/gauntlet_report.py [--runs] [--out FILE]` sets the runs side by side, place by place.
-- **AI runs:** `tests/checks/gauntlet_ai_check.tscn -- seconds=1200 level=9` (by hand; `start=N` for one place; `WIZARD_SEED=n`). Runs in a check (`WIZARD_CHECK`) are not recorded.
+- **AI runs:** `tests/checks/gauntlet_ai_check.tscn -- seconds=1200 level=9` (removed 2026-12-18) (by hand; `start=N` for one place; `WIZARD_SEED=n`). Runs in a check (`WIZARD_CHECK`) are not recorded.
 - **Unfair to the person:** the AI is handed the whole room's layout (`RoomScan`); a person sees a screen.
 - **Course limits:** ground stands between 7 and -4 rows from the flat line; no drop that the ground later climbs back out of (it is read as a pit).
 
@@ -278,7 +278,7 @@ The owner, on the runs: "No AIs were able to get past it? Sounds like they need 
 - **It dropped boulders on its own head.** What falls from the sky and hits its caster (`strikes`) is not cast from closer than its width and two tiles (`BrainGates.stand_clear`).
 - **A fall made it untouchable.** A brain's wizard brought back by a room's `revive` kept the collision layer of the fallen (`_pass_away` changes it a moment later than `revive` put it back), so the book did not see it finish and area harm passed through. Every AI run of a room before this (the tutorial's too, section 19) is better than the truth from its first fall on.
 - **Two script errors** found by the runs: a creature fended off was recorded as a gate with no place (`outside`); a shot whose caster had been removed (a fallen AI wizard fades) errored every frame, in matches too.
-- **Measured after (level 9, `WIZARD_SEED` 1 to 6, 1200 s):** all six reach the book, in 6:02 to 19:08, put back 2 to 9 times (before: none; four were put back 25 to 87 times at the last pit, two stood worn out at the first cliff). The tutorial: 5 of 5 in 251 to 258 s, put back 15 to 17 times (these replace section 19's figures, taken while it was untouchable after a fall). It still repeats what just killed it: seven falls running at the tutorial's first eye.
+- **Measured after (level 9, seeds 1 to 6, 1200 s):** all six reach the book, in 6:02 to 19:08, put back 2 to 9 times (before: none; four were put back 25 to 87 times at the last pit, two stood worn out at the first cliff). The tutorial: 5 of 5 in 251 to 258 s, put back 15 to 17 times (these replace section 19's figures, taken while it was untouchable after a fall). It still repeats what just killed it: seven falls running at the tutorial's first eye.
 - Checked by `gauntlet_sense_check`. Still open: choosing among clearing spells is still cheapest first (measured, the three gas answers each take about 2 casts, so nothing shows it is wrong yet); a wizard worn to almost no stamina can stand where it is for the rest of a run.
 
 ## 24. No typed waits on self-help spells (2026-11-29)

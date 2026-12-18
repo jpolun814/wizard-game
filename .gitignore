@@ -10,7 +10,7 @@ __pycache__/
 tools/sound_index.npz
 /reports/
 
-# The wizards' part art is drawn by tools/wizard_parts/rebuild_all.py (the pipeline does it: .github/actions/wizard-art).
+# The wizards' part art is drawn by tools/wizard_parts/rebuild_all.py (the pipeline does it).
 /art/parts/
 /art/mobs/skeleton/
 /art/mobs/knight/

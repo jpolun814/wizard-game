@@ -6,11 +6,11 @@ Written for a small model. Follow the steps in order. Every step says which file
 
 ## 0. Rules for this whole job
 
-- **Read first:** `CLAUDE.md` (all of it), `docs/handoff/07_testing.md` and `31_new_test_suite.md` (how tests are written), and `02_codebase_map.md`.
+- **Read first:** `CLAUDE.md` (all of it), the test chapters (removed 2026-12-18), and `02_codebase_map.md`.
 - **Never commit, push or delete** the owner's files unless asked. No `git checkout .`, no `git reset --hard`, no `git clean`.
-- **After each step:** run `python tools/test.py --changed`. At the end, run the full `python tools/test.py`. Report what's red and why. Don't loosen a test or add a wait to make it pass.
+- **After each step:** run the test suite (removed 2026-12-18). At the end, run the full the test suite (removed 2026-12-18). Report what's red and why. Don't loosen a test or add a wait to make it pass.
 - **After adding a `class_name` or any art:** run `"$GODOT" --headless --path . --import`. Then check that everything parses with `"$GODOT" --headless --path . --quit-after 200` and grep the output for `SCRIPT ERROR`. `$GODOT` is set in `CLAUDE.md`.
-- **Randomness:** every random choice comes from the world's seed. Read the top of `scripts/core/dice.gd` and `tests/static/dice_only.py` first, and roll the way they allow. `Pages.allotment` already does this for pages; follow its pattern. Never call `randf()`, `randi()`, `pick_random()` or `shuffle()` directly.
+- **Randomness:** every random choice comes from the world's seed. Read the top of `scripts/core/dice.gd` and `tests/static/dice_only.py` (removed 2026-12-18) first, and roll the way they allow. `Pages.allotment` already does this for pages; follow its pattern. Never call `randf()`, `randi()`, `pick_random()` or `shuffle()` directly.
 - **Checkpoints:** when a step says to stop for the owner, carry on with the steps after it that don't depend on the answer, and come back to finish once they answer. Never sit idle.
 - **Player-facing words:** the floating "Stonefall 4" text and the seal tooltip lines are drafts. Show the owner the full list before calling them final (`CLAUDE.md`, "Player-facing words").
 - **The AI (`scripts/brain/`):** standing order 1 applies. Before changing any file there, read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and write in your report which step of the plan your change is. No new hand-set weights, waits or thresholds.
@@ -67,7 +67,7 @@ The owner decided (2026-12-13) that **what the game does** is the base. Where a 
 8. Search for every place that writes `ledger.pages[...] = true`, or reads the values as booleans: `grep -rn "pages\[" scripts tests`. Fix each one.
 9. Chants: `learn` still counts them, but nothing reads a chant's level.
 
-**Done when:** a new unit test, `tests/unit/ledger_copies_test.gd`, passes. It checks that learning a page 3 times gives `level() == 3`, that `of()` gives level 1, that an unknown page has level 0, that the waiting-room ledger gives 1, and that `test_levels` overrides. Follow the recipe in `31_new_test_suite.md`.
+**Done when:** a new unit test, `tests/unit/ledger_copies_test.gd` (removed 2026-12-18), passes. It checks that learning a page 3 times gives `level() == 3`, that `of()` gives level 1, that an unknown page has level 0, that the waiting-room ledger gives 1, and that `test_levels` overrides. (the test chapter went 2026-12-18.)
 
 ## 4. Picking up and dropping copies
 
@@ -83,11 +83,11 @@ The owner decided (2026-12-13) that **what the game does** is the base. Where a 
 4. **Network (must be done before step 5).** Read `11_network_play.md` and `29_authoritative_server.md`. The dedicated server predicts casts and rewinds them, so every machine must agree on every wizard's copy counts; if they don't, cost and effect will differ between client and server and casts will roll back.
    - Find every place a ledger is changed on one machine and told to another (page reads, spoils, starting ledgers, late joiners' catch-up snapshot).
    - Make sure each one carries the counts, not just page names.
-   - Write a net test, following the existing ones in `tests/` (`grep -rln Net tests`), that reads a stack on one machine and checks the other machine's ledger has the same counts.
+   - Write a net test, following the existing ones in `tests/` (removed 2026-12-18) (`grep -rln Net tests`), that reads a stack on one machine and checks the other machine's ledger has the same counts.
 5. The tooltip and seal in the spellbook come in step 7.
 6. **`scripts/ui/match_recorder.gd`:** the `book` record (around line 480) gets a new field, `levels`, a Dictionary of page → copies. Update the record list in the file's top comment.
 
-**Done when:** the net test passes, and a test, `tests/scene/levels_pickup_test.gd`, passes. It checks that:
+**Done when:** the net test passes, and a test, `tests/scene/levels_pickup_test.gd` (removed 2026-12-18), passes. It checks that:
 - picking up a 3-copy fan of a known spell raises its level by 3;
 - a fallen wizard's spoils hold every copy;
 - a page known before reading no longer stops the pickup.
@@ -251,7 +251,7 @@ The owner decided (2026-12-13) that **what the game does** is the base. Where a 
    - Step 10 uses these.
 
 **Done when:**
-- A unit test, `tests/unit/spell_levels_test.gd`, passes. It checks `grown` (flat and `%` steps) and `grown_int`, `parts_at` (`throw.speed`, bare `for`, `state.for`), the `_owed` carry (Fire Breath at level 2 deals 3, 3, 3, 4 across four ticks), `cost_at`, that the cost reaches 0 only at level 51, and that every spell named in the table has a non-empty `levels` (except Bathe, Immortal Snail, Liana and Sneak).
+- A unit test, `tests/unit/spell_levels_test.gd` (removed 2026-12-18), passes. It checks `grown` (flat and `%` steps) and `grown_int`, `parts_at` (`throw.speed`, bare `for`, `state.for`), the `_owed` carry (Fire Breath at level 2 deals 3, 3, 3, 4 across four ticks), `cost_at`, that the cost reaches 0 only at level 51, and that every spell named in the table has a non-empty `levels` (except Bathe, Immortal Snail, Liana and Sneak).
 - For 5 spells chosen from different schools (Spark, Crimson Veil, Wild Shape, Blizzard, Barbs), a scene test casts at level 1 and level 5 and checks the number that should grow did, and nothing else. It also checks that, at level 5, `strikes_at(5)` matches what the game was measured doing, so the AI's facts and the game can't drift apart.
 
 ## 6. Duplicates and stacks in the world
@@ -274,7 +274,7 @@ The owner decided (2026-12-13) that **what the game does** is the base. Where a 
    - Record the number laid in the world's `head` record, or a new `copies` field, so the measurement tool can see it.
 7. **Waiting room and lab:** no copies there.
 
-**Done when:** a unit test, `tests/unit/page_copies_test.gd`, passes. It checks that:
+**Done when:** a unit test, `tests/unit/page_copies_test.gd` (removed 2026-12-18), passes. It checks that:
 - the same seed gives the same lists;
 - each world's total is at most twice its unique count, and exactly twice where there is room (check one roomy world: the jungle);
 - the stack count follows the rule;
@@ -342,7 +342,7 @@ Read the required brain documents first, and name which plan step this is.
 
 ## 11. Finish
 
-1. Run the full `python tools/test.py` and report what's red and why.
+1. Run the full the test suite (removed 2026-12-18) and report what's red and why.
 2. Run `tools/loop_measures.py` on any new matches the owner plays, and add the numbers to section 15 of `32_charging_and_levels.md` under "After levels".
 3. Update `CLAUDE.md`'s chapter table if anything moved, and `02_codebase_map.md` for new files (`ledger` counts, `Spell.levels`, `wax_seal.py`).
 4. Report briefly to the owner:

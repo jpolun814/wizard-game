@@ -131,7 +131,7 @@ No option is worth more than there is to be had: an attack, at most all the stre
 hurry), at most their strength; the value of stamina, at most all the rivals' strength. Stamina is kept for harm, which can be done again, not for a curse or a
 hold, which is not had twice over.
 
-## Weak in the drills (`tests/checks/ai_drills_check.tscn`, 2026-11-30; not run since, so some may be mended)
+## Weak in the drills (2026-11-30; the drills' check went with the test suite on 2026-12-18, so some may be mended)
 
 Each of these is weighed in the score; what the drills showed is that it seldom wins.
 
@@ -280,6 +280,6 @@ The best score seen over a minute, in points of max stamina. Worth is what the c
 
 ### Looking and deciding at a person's rate (2026-12-01)
 - `WizardBrain.think` now looks and decides every `THINK_EVERY` (6) physics frames, 100 ms, each wizard on its own frame (time slicing); the feet (`_think_quickly`) run every frame, and so does the planner's thinking (`go.tick_thought`, a fixed small amount a frame, so no frame has much of it). Reaction time stays a separate delay applied to what the brain is shown (`BrainPicture`).
-- Every second frame gave the same drills as every frame (56 of 60). Every sixth frame passes 58 of 60 only when the drill set-up also marks a page as noticed (`brain.notice.mark`); without that line 19 of 60 pass, because a page placed by the drill is never noticed. That line is NOT in `tests/checks/movement_drills.gd` yet: it is the owner's check and waits for their OK.
+- Every second frame gave the same drills as every frame (56 of 60). Every sixth frame passes 58 of 60 only when the drill set-up also marks a page as noticed (`brain.notice.mark`); without that line 19 of 60 pass, because a page placed by the drill is never noticed. That line is NOT in the drill set-up yet: it waits for the owner's OK.
 - `limits_check` asks the brain 2 to 3 frames after a change; at a 100 ms rate the brain has not yet looked, so two of its lines fail ("it thinks them where it last saw them", "a spell whose page was just read is not drawn at once"). The game is right in play (it only casts from its own thinking); the checks need to wait a thinking period. Also waits for OK.
 - Time per frame of all brains on four 45 s matches: mean 14.0 ms before this work, 3.8 to 8.5 ms now; worst frame 145 ms to 96 to 176 ms.

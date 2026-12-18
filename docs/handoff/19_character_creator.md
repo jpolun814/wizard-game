@@ -8,7 +8,7 @@
 - Hats: `top_hat`, `bowler`, `fez`, `bard_cap`, `tricorn`, `jester`, `goggles`, `plague_mask`, `antlers` (no color of its own: in `HAT_NO_COLOR` here and in `PartsLook`), `headdress`. Those with a band or a second color take the trim (`HAT_TRIMMED`).
 - Outfits: `waistcoat`, `tuxedo`, `trench`, `doublet`, `alchemist`, `habit`, `desert`, `parka`, `plague_coat`, `witch_dress`, `druid`, `shaman` (bare chest and legs, in `SLEEVELESS` and `BARE_LEGS`), `vampire` (collar standing wide behind the head, a cape to the ankles lined in the trim's color).
 - Hair: `slicked`, `pompadour`, `undercut`, `bangs`, `curls`, `afro`, `dreadlocks`, `topknot`, `space_buns`, `braid_long`. Beards: `pencil`, `soul_patch`, `van_dyke`, `mutton_chops`, `forked`, `dwarf`.
-**A trap for the next part:** a body layer leaves out anything painted in the trim's own ramp, and `GOLD` and `SILVER` are the default trims of many colors, so a part painted in them vanishes for those colors. The new fixed metals are their own ramps (`BRASS`, `STEEL`, ...). `tests/checks/parts_check.gd` lists which layers are meant to be empty for each outfit and hat: a new one needs a line there.
+**A trap for the next part:** a body layer leaves out anything painted in the trim's own ramp, and `GOLD` and `SILVER` are the default trims of many colors, so a part painted in them vanishes for those colors. The new fixed metals are their own ramps (`BRASS`, `STEEL`, ...). A parts check used to list which layers are meant to be empty for each outfit and hat; it went with the tests on 2026-12-18, so check a new outfit or hat's empty layers by eye.
 
 # TRIM, BOOTS, BARE OUTFITS AND THE MAGIC MIRROR (2026-11-18)
 **Later the same day (owner): an outfit has two colors only, its cloth and its trim, and the trim is chosen from the same 12 colors.** What used to be a second cloth color (a coat's flaps, a robe's front panel, a tunic's neck and belt, a toga's folds) and the trousers are now in the trim's color (`col["second"] = col["trim"]` in `draw_slot`; `far_leg` and `near_leg` depend on `trim`). There is no table of second or trouser colors any more. The default wizard's trim is charcoal.
@@ -55,7 +55,7 @@ Done and in the game. What differs from the plan below:
 **From:** the art session that made the parts. Everything it made now lives in this repo; **how to make or change parts
 and animations is chapter 20** (`docs/handoff/20_making_wizard_parts.md`).
 **Status (2026-11-17):** the art is finished. The integration below was begun (`scripts/wizard/parts_look.gd`,
-`scripts/wizard/part_frames.gd`, `art/parts/`, `tests/checks/parts_check.gd`); read the code for what
+`scripts/wizard/part_frames.gd`, `art/parts/`); read the code for what
 is done. Follow the game's own `CLAUDE.md` first (wording rules, testing, network play); where this file and the game's docs
 disagree, the game's docs win, and tell the owner.
 
@@ -378,7 +378,7 @@ victory -> idle; walk -> run. Remote machines need the same fallback, since `sho
 
 ---
 
-## 9. Testing (see the game's `docs/handoff/07_testing.md`; it defines what "done" means)
+## 9. Testing (the testing chapter went with the suite (removed 2026-12-18))
 
 Add checks (headless where possible):
 1. **Every variant file exists and has the manifest's size:** for each slot, each name in `variants` loads and is 2286 x 3726.

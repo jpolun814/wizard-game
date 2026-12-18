@@ -261,7 +261,7 @@ Settled on 2026-12-13:
 
 **Levels first** (owner, 2026-12-13): build levels, duplicates and the level mark (steps 1–3), and let the owner play and measure them. Only then build charging (steps 4–6), so it's clear which change does what.
 
-Refactor one thing at a time and run the checks after each step (`python tools/test.py --changed`, then the full suite).
+Refactor one thing at a time and run the parse check after each step (CLAUDE.md, Run and look).
 1. Port the measurements to `tools/` and record the "before" numbers.
 2. The ledger counts copies, and levels change cost and power in spell data. Update the page's foot lines, and add the level mark (a small up arrow, changed from a wax seal by the owner 2026-12-13) with its tooltip. The art is drawn by a script in `tools/` at the size shown, or a free credited one.
 3. Deal 2x the pages with stacks, and make spoils drop every copy.

@@ -6,9 +6,9 @@ The owner asked for the fix. Items 1 and 2 of "Proposed fix" are built; item 3 i
 
 - **Item 1, the int bug:** `MovePlan.effort` is a float (`scripts/brain/move_plan.gd`). Flights are now charged in full, so a flight costs about as much time per unit as any other work (before, a flight's steps were dropped).
 - **Item 2, one budget for the match:** `scripts/brain/plan_budget.gd` (`PlanBudget`). The match holds one (`MatchState.plan_budget`, `MATCH_TICK` = two wizards' worth, 120 units a physics tick). Each thinking wizard asks for a share: the total split between the wizards who asked in the tick before, so a lone thinker still gets 60 as before and a crowd of eight gets 15 each. `MoveDo.tick_thought` and the way out (`get_out`) both take from it. A brain made with no match (tests, a single brain) has its own budget of one wizard's worth, so it plays as before. Counted, not timed: the match plays the same on any machine. Standing order 1: this is a compute cap, not a weight in any decision; a plan can only come out slower, never a different choice.
-- **Measured** (headless, seed 15058962, 40 s, `tests/tools/perf.tscn ... track=1`, three runs each, before then after). The planner's worst single frame: jungle 25.6, 15.9, 15.5 ms before; 9.6, 9.6, 9.6 ms after. Graveyard (one run each): 18.2 before, 11.4 after. The planner's average per frame hardly moved (jungle about 1.5 ms before and after). Headless did not reproduce the owner's windowed 8-wizard stutter (the physics ticks stayed at 60 a second: no catch-up spiral), so the stutter itself is **not yet verified fixed**.
-- **Checks:** `tests/unit` 114 tests pass. `run_checks` on the brain checks: `brain_spells_check` fails on the same seeds before and after, and fails **fewer** "the brain cast it" lines after (seed 2: 1 against 4; seed 3: 0 against 4). The others that fail are the same before and after (heal, punch, controls, gestures, laws, spell sweep, room sense, behind wall, dither, hit source, new spells: the owner's work in progress, not this change). `test_nav` and `mob_sweep_check` failed once in a 101-check run at `-j 4` and pass alone at `-j 1`, deterministic under `--twice`. `movement_paths_check` and `route_check` pass `--twice`.
-- **Not done:** `tools/ai_trial.py` was not run: it compares the brain with the pre-rewrite yardstick, not with the code before this change, so it cannot measure this. A before-and-after match test of this change is still owed. Static checks stopped `tools/test.py` at `resource_check.py` (`tests/tools/batch_run.tscn` points at an untracked `batch_run.gd`, the owner's file); not touched.
+- **Measured** (headless, seed 15058962, 40 s, `tests/tools/perf.tscn ... track=1` (removed 2026-12-18), three runs each, before then after). The planner's worst single frame: jungle 25.6, 15.9, 15.5 ms before; 9.6, 9.6, 9.6 ms after. Graveyard (one run each): 18.2 before, 11.4 after. The planner's average per frame hardly moved (jungle about 1.5 ms before and after). Headless did not reproduce the owner's windowed 8-wizard stutter (the physics ticks stayed at 60 a second: no catch-up spiral), so the stutter itself is **not yet verified fixed**.
+- **Checks:** `tests/unit` (removed 2026-12-18) 114 tests pass. `run_checks` on the brain checks: `brain_spells_check` fails on the same seeds before and after, and fails **fewer** "the brain cast it" lines after (seed 2: 1 against 4; seed 3: 0 against 4). The others that fail are the same before and after (heal, punch, controls, gestures, laws, spell sweep, room sense, behind wall, dither, hit source, new spells: the owner's work in progress, not this change). `test_nav` and `mob_sweep_check` failed once in a 101-check run at `-j 4` and pass alone at `-j 1`, deterministic under `--twice`. `movement_paths_check` and `route_check` pass `--twice`.
+- **Not done:** `tools/ai_trial.py` was not run: it compares the brain with the pre-rewrite yardstick, not with the code before this change, so it cannot measure this. A before-and-after match test of this change is still owed. Static checks stopped the test suite (removed 2026-12-18) at `resource_check.py` (`tests/tools/batch_run.tscn` (removed 2026-12-18) points at an untracked `batch_run.gd`, the owner's file); not touched.
 - **Item 3 (owner's call):** `max_physics_steps_per_frame` (default 8) is unchanged. Lowering it trades the catch-up spiral for slower play under load.
 
 
@@ -99,15 +99,8 @@ The jungle world of today was seed **15058962** (first record of `match_2026-12-
 
 ## Evidence 2: a headless A/B on the same seed
 
-`tests/tools/perf.tscn` runs a real world with the AI awake (the player walks right). Same seed, 40 s, 8 wizards, the first world forced with `biome=`:
+`tests/tools/perf.tscn` (removed 2026-12-18) runs a real world with the AI awake (the player walks right). Same seed, 40 s, 8 wizards, the first world forced with `biome=`:
 
-```
-GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
-"$GODOT" --headless --path . tests/tools/perf.tscn -- seed=15058962 seconds=40                  # jungle
-"$GODOT" --headless --path . tests/tools/perf.tscn -- seed=15058962 biome=graveyard seconds=40
-"$GODOT" --headless --path . tests/tools/perf.tscn -- seed=15058962 biome=mountains seconds=40
-"$GODOT" --headless --path . tests/tools/perf.tscn -- seed=15058962 biome=ashlands seconds=40
-```
 
 With temporary timers in `MovePlan` (removed; the patch script is described under "How to probe again"), totals over 40 s:
 
@@ -140,7 +133,7 @@ Headless frame times do **not** separate the jungle from the graveyard (frames o
 `MovePlan.work(budget)` counts "effort" so the game is the same on any machine. Its comment says "about 20 is a millisecond's"; measured overall it is about **40-47 units per ms** headless on this machine, so the budget is roughly honest for places and edges. But:
 
 - **Flights:** `_fly_now` adds `2` per flight, then `(body.time - clock) / MoveBody.STEP * FLIGHT_STEP_EFFORT` per loop step (`FLIGHT_STEP_EFFORT := 0.1`). `var effort := 0` (line 80) is an **int**. Verified in Godot 4.7.2 with a scratch script: 50 times `effort += 0.1` leaves `effort` at **0**, and `+= 2.1` adds 2. So each one-step tick (the `body.tick(dir)` branch for driven, lifted or jetted bodies) is charged nothing, and the `body.fly()` branch loses its fraction. Measured: untimed-path flights were charged **8.1 units/ms** in the jungle (1.7 in the graveyard) against ~45 for everything else; the summed step charge that was lost was 6,552 units in 40 s in the jungle. **One flight took 18.9 ms** while charged ~2-3 units.
-- `tests/tools/plan_cost.tscn` (plans alone, fixed movers, no perils) reports "the longest slice of those asked for 20 units of work": 4.8 ms jungle, 3.0 graveyard, 4.4 mountains, 3.2 castle, so a 20-unit slice can be 5x the comment's 1 ms in any biome. Alone, plan sizes were not jungle-specific (median 42 ms jungle, 31 graveyard, 43 mountains, 216 castle): the jungle's extra comes from what a real match feeds the planner (the spells held, the perils, `knows`).
+- `tests/tools/plan_cost.tscn` (removed 2026-12-18) (plans alone, fixed movers, no perils) reports "the longest slice of those asked for 20 units of work": 4.8 ms jungle, 3.0 graveyard, 4.4 mountains, 3.2 castle, so a 20-unit slice can be 5x the comment's 1 ms in any biome. Alone, plan sizes were not jungle-specific (median 42 ms jungle, 31 graveyard, 43 mountains, 216 castle): the jungle's extra comes from what a real match feeds the planner (the spells held, the perils, `knows`).
 - Also uncharged, but small in measurements: `PlanPerils.on` cache misses (jungle 97-206 ms per 40 s, one miss up to 5 ms; graveyard 2 ms), `_ground_seen` (`planner_ground`, small), `_worst_peril` (calls `peril_at` on every peril).
 
 ## Evidence 4: the budget is per wizard, and the tick spiral
@@ -173,17 +166,17 @@ Estimate given to the owner: about 30 min to build 1 and 2, about 1.5 h to prove
 ### Proof for the fix
 - The headless A/B above on seed 15058962 (jungle, graveyard): the planner's worst single tick, and the worst frame, before and after. Target from item 8: physics under 16 ms on average, worst frame under 33 ms with the AI awake.
 - A windowed run of the jungle (`--audio-driver Dummy`, AI awake, `track=1` attaches `PerfRecorder`) and `read_perf.py` on it.
-- `python tools/run_checks.py --twice` on the brain checks (determinism), `python tools/test.py`.
+- the test suite (removed 2026-12-18) on the brain checks (determinism), the test suite (removed 2026-12-18).
 - `tools/ai_trial.py` before and after (read its header) to show play is no worse.
 - Ask the owner to play a match whose first world is the jungle and press L when it stutters.
 
 ## How to probe again
 
 The investigation patched `scripts/brain/move_plan.gd` with a Python script (then restored the file from a copy). To repeat it:
-- Add a static dictionary of `[count, total usec, max usec, effort]` per name, and a static `probe_report()` that returns and clears it; print it once a second from `tests/tools/perf.gd`'s `_report()`.
+- Add a static dictionary of `[count, total usec, max usec, effort]` per name, and a static `probe_report()` that returns and clears it; print it once a second from `tests/tools/perf.gd` (removed 2026-12-18)'s `_report()`.
 - Time: each `work()` call (top level only; `_walk.work` nests), each `_todo` item, each `_from_ground` / `_from_air`, each `_fly_now` (and which branch: `drive`/`lifts`/`jets` non-empty means ticked), each `PlanPerils.on` cache miss; record `_near_peril` results, plans begun, and how each plan ends (goal reached, places cap, heap empty; spells or walk-only).
 - Also record the effort a flight *should* be charged (`(end time - begin time) / MoveBody.STEP * FLIGHT_STEP_EFFORT`) beside what it was charged.
 - Back up both files first and restore them by copy; never `git checkout`.
 - The scratch scripts used are in the session scratchpad (`instrument.py`, `sumprobe.py`) and may be gone; the description above is enough to rewrite them.
 
-Useful tools that already exist: `tools/read_perf.py`, `tools/perf_chart.py`, `tools/log_reader.py` (`read(path)` is a generator), `tests/tools/perf.tscn` (options `seed=`, `biome=`, `seconds=`, `mode=noai,...`, `track=1`), `tests/tools/plan_cost.tscn` (`seed=`, `biome=`, `plans=`, `spells=`, `show=1`).
+Useful tools that already exist: `tools/read_perf.py`, `tools/perf_chart.py`, `tools/log_reader.py` (`read(path)` is a generator), `tests/tools/perf.tscn` (removed 2026-12-18) (options `seed=`, `biome=`, `seconds=`, `mode=noai,...`, `track=1`), `tests/tools/plan_cost.tscn` (removed 2026-12-18) (`seed=`, `biome=`, `plans=`, `spells=`, `show=1`).

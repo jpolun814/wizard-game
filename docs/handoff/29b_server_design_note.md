@@ -89,7 +89,7 @@ The key fact: **on the new server every wizard's authority is the server.** The 
 | Eruption `_wake(seed)` | eruption.gd:64, 99 | the host wakes a volcano | A synchronizer on the crater (state, phase, seed) filtered by interest; lava balls are spawned state. |
 | `Dice.cast(luck)` on every machine | casting.gd:94-106 | the same rolls everywhere | Server only. Clients roll nothing that changes an outcome (`Dice.looks` stays local, visual). |
 
-The `SteadyPeer` test line (`tests/support/steady_peer.gd`) and the checks `net_check`, `net_match_check`, `net_crowd_check`, `net_hazard_check`, `dedicated_check` test the old mode; they keep running until Stage 6 removes it.
+The old network checks (`SteadyPeer` and the `net_*` and `dedicated_check` runs) went with the test suite on 2026-12-18; Stage 6 removes the old mode.
 
 ## 4. Prediction and correction (movement and the cast pose)
 
@@ -216,7 +216,7 @@ Estimates are for an agent working with checks, in working days, and are uncerta
 
 ## Not verified
 
-- Nothing was run except the baseline (`python tools/test.py`, `python tools/run_checks.py`; results in the report to the owner, not here).
+- Nothing was run except the baseline (the test suite, since removed; results in the report to the owner, not here).
 - The game_camera answer is from reading code; it was not probed.
 - Line numbers are as of 2026-12-05. Another session may be editing `scripts/brain/` and `wizard.gd`; re-grep before acting on any.
 - The estimates are judgment, not measurement.

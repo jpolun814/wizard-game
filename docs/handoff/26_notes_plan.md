@@ -14,7 +14,7 @@ Decided (owner): only the caster can see a faded (Sneak) hexed wizard, and only 
 - `BrainPicture` (`brain_picture.gd:69-72`) reports `hexed` for every foe; it must report it only when this brain's wizard is the caster.
 - Network (`11_network_play.md`): a likeness must carry who hexed whom. Follow what is there for other marks; trust the client as the project does.
 - The Hexed bubble is shown only to the caster (owner). Other wizards' screens show no "hexed" sign. Check `StatusBubbles` and the network marks for the same leak. `edge_arrows.gd` points at whoever is hexed: it must point only for the caster (owner). A hexed creature gives the +50% only to the caster too (owner). The Hex gives the caster nothing else (owner). The tooltip already says "Cannot hide from whoever cast it".
-- Proof: a new check (three wizards: A hexes B, B sneaks, C looks). C must not see B, A must; A's hit does 1.5x, C's does 1x; A dies, the Hex is gone. Then `python tools/run_checks.py` for network checks.
+- Proof: a new check (three wizards: A hexes B, B sneaks, C looks). C must not see B, A must; A's hit does 1.5x, C's does 1x; A dies, the Hex is gone. Then the test suite (removed 2026-12-18) for network checks.
 
 ## 2. The brain stops naming spells (owner: small changes allowed)
 
@@ -22,12 +22,12 @@ Say in your report which step of `17_redesign_plan.md` (last section) you are do
 
 - Today the brain names `Hex`, `Hemorrhage`, `InvincibleSnail`: `brain_self.gd:175-182` (`_wash`), `brain_attack.gd:101` and `:169`, `brain_hand.gd:283`, `brain_picture.gd:69`.
 - Move each figure (bonus damage taken, bleed rate and duration, tremor, "a snail on its heels is death") into `BodyStates.TABLE` or the spell's `.tres`, and make the brain read them by state name (`hexed`, `bleeding`, `pursued`).
-- Proof: add a test that fails if any file in `scripts/brain/` names a spell class; `python tools/test.py --unit`; the brain checks; `--twice` on them. Any change in choices must be explained in the report.
+- Proof: add a test that fails if any file in `scripts/brain/` names a spell class; the test suite (removed 2026-12-18); the brain checks; `--twice` on them. Any change in choices must be explained in the report.
 
 ## 3. Thunderclap is a zigzag (owner)
 
 - `data/spells/thunderclap.tres`: gesture `"thunderclap"` becomes `"zigzag"` (the same tall zigzag as Spark). The Air button has no other zigzag. Cost stays 35.
-- Delete the old Thunderclap shape from `GestureTemplates` and the AI's drawing of it (owner: no second way to cast), add the zigzag preview for it, update `tests/checks/test_gestures.gd`, and the AI's drawing (`Spell.drawn`).
+- Delete the old Thunderclap shape from `GestureTemplates` and the AI's drawing of it (owner: no second way to cast), add the zigzag preview for it, update `tests/checks/test_gestures.gd` (removed 2026-12-18), and the AI's drawing (`Spell.drawn`).
 - Proof: `test_gestures`.
 
 ## 4. A page's gesture drawn on pickup (owner)
@@ -61,7 +61,7 @@ Built from what exists: `Squall` (timed dark overlay), `ScreenFlash.strike`, `Sp
 
 Evidence so far: with the AI asleep, portals and jungle held 60 fps, but each had a worst frame near 19.4 ms every second against about 16.7 ms in the castle. With the AI awake, jungle physics peaked at 210 ms (the planner, `MovePlan.work`, `THOUGHT := 60`).
 
-- Use `tests/tools/perf.tscn` (`biome=NAME` needs adding; the scratch copy used `MatchState.first_biome`). Run windowed, with `--audio-driver Dummy`.
+- Use `tests/tools/perf.tscn` (removed 2026-12-18) (`biome=NAME` needs adding; the scratch copy used `MatchState.first_biome`). Run windowed, with `--audio-driver Dummy`.
 - Bisect by hiding portal fields, scenery, the HUD; use Godot's own profiler and monitors; compare to the castle. Report the frame-time spread, not just the worst frame.
 - Find the cause before changing anything. Report it to the owner with the number it explains.
 - Separately: spore puff NaN warnings (`spore_puff.gd:110`): add a diagnostic that reports the first puff whose position or velocity is not finite and where it came from. Do not guess a fix.
@@ -97,7 +97,7 @@ None yet. Add new ones here.
 
 # Exact steps for a small model (the owner will use Haiku for every session)
 
-Rules for every session: read `CLAUDE.md` and this chapter first. Do only the items of your session. Say what you are about to change before you change it. After each item run its proof, then `python tools/test.py` (the quick set), and report in a few lines. Never loosen a test, add a retry or a longer wait. Never commit. If a step below does not match the code you find, STOP and tell the owner what you found. Look at every screenshot you take. Say what only the owner can judge (how it plays, how it sounds). Use the pattern `GODOT=...` from `CLAUDE.md` section 3 for the engine. Report every 15 minutes.
+Rules for every session: read `CLAUDE.md` and this chapter first. Do only the items of your session. Say what you are about to change before you change it. After each item run its proof, then the test suite (removed 2026-12-18) (the quick set), and report in a few lines. Never loosen a test, add a retry or a longer wait. Never commit. If a step below does not match the code you find, STOP and tell the owner what you found. Look at every screenshot you take. Say what only the owner can judge (how it plays, how it sounds). Use the pattern `GODOT=...` from `CLAUDE.md` section 3 for the engine. Report every 15 minutes.
 
 ## Session A: items 1 and 9 (Hex private, air-pocket test)
 
@@ -107,7 +107,7 @@ Rules for every session: read `CLAUDE.md` and this chapter first. Do only the it
 - Item 9 (air-pocket test) is dropped. The hold under a wreck is solid terrain (`World.in_rock`), so a wizard cannot stand in it. No `air_pocket_check`.
 - The bubble is drawn only to the caster and the hexed wizard (`StatusBubbles.drawn()`); the match recorder logs the true state (`states()`).
 - The old 50 px bump (`Wizard.UNSEEN_BUMP`) is removed: `Wizard.is_seen_by(viewer)` replaces `is_seen_from`.
-- Proof: `tests/checks/hex_private_check` (registered; twelve checks), with `limits_check` and `sneak_check` updated to the new sight rule.
+- Proof: `tests/checks/hex_private_check` (removed 2026-12-18) (registered; twelve checks), with `limits_check` and `sneak_check` updated to the new sight rule.
 
 
 Facts found in the code (2026-12-04), so you need not search:
@@ -117,7 +117,7 @@ Facts found in the code (2026-12-04), so you need not search:
 - Sight: `Wizard.is_seen_from(point)` (`wizard.gd`, near line 784) is `not is_faded() or center().distance_to(point) < UNSEEN_BUMP or Hex.multiplier(...) > 1.0`. Callers: `scripts/brain/eyes.gd` (`sees_wizard`), `scripts/creatures/mob.gd` (the loop that picks `player`), `scripts/spells/hunters_mark.gd` (`nearest_other`), `scripts/spells/insect_plague.gd` (`_nearest_wizard`).
 - Bubble: `scripts/wizard/status_bubbles.gd` `var hex := Hex.on(tree, wizard)` sets `states["hexed"]`. Brain's picture: `scripts/brain/brain_picture.gd` `_showing` uses `Hex.on(...)` and `.left()`.
 - Arrows: `scenes/hud.tscn` has an `EdgeArrows` node whose `group = &"hexes"`; `scripts/ui/edge_arrows.gd` `_draw` loops the group and skips the player's own body (`named.is_in_group("player")`).
-- Existing test to change: `tests/checks/limits_check.gd` lines 74-79 make a `Hex` on `me` and expect the brain to see a faded wizard ("a hexed one is: the dark star floats over them"). It must now set `hex.caster = brain's wizard` for the "seen" case and add a case with a different caster that is NOT seen. Also look at `tests/checks/brain_spells_check.gd` and `spell_sweep_check.gd`, which cast Hex.
+- Existing test to change: `tests/checks/limits_check.gd` (removed 2026-12-18) lines 74-79 make a `Hex` on `me` and expect the brain to see a faded wizard ("a hexed one is: the dark star floats over them"). It must now set `hex.caster = brain's wizard` for the "seen" case and add a case with a different caster that is NOT seen. Also look at `tests/checks/brain_spells_check.gd` (removed 2026-12-18) and `spell_sweep_check.gd`, which cast Hex.
 
 Steps:
 1. `Hex`: add `var caster: Wizard`. In `_hex` set `hex.caster = c.caster` (check the type of `c.caster`). In `_physics_process` free the Hex if `not is_instance_valid(caster) or caster.dead` (owner: the Hex ends with its caster).
@@ -128,9 +128,9 @@ Steps:
 6. Bubble: in `status_bubbles.gd` show `hexed` only when the viewer (the person at this machine, or this wizard) is the caster or is the hexed wizard themselves. Same for `brain_picture._showing`: `hexed` only when the wizard that holds this brain cast it. The recorder (`match_recorder.gd`) logs states for every wizard and may keep reading the true state.
 7. Arrows: in `edge_arrows.gd` `_draw`, for `group == &"hexes"` skip a Hex whose `caster` is not the person's wizard (`get_tree().get_first_node_in_group("player")`). Do it by a generic hook: skip a `thing` that has a `caster` property that is a valid Wizard other than the player.
 8. Network: read `docs/handoff/11_network_play.md`. Find how a cast spell reaches the other machines. If a Hex exists on every machine, `caster` must be set there too. If it does not, say so in your report and stop for the owner. (A likeness's `take_damage` returns early, so the driving machine decides the damage.)
-9. Tests: change `tests/checks/limits_check.gd` as described; add `tests/checks/hex_private_check.gd` (+ `.tscn`, and register it in `tools/run_checks.py` the way the others are): three wizards A, B, C. A hexes B. B is faded. Assert: A sees B, C does not; A's blow on B does 1.5 times, C's does 1 times; B's bubble is shown for A and B and not for C; kill A, the Hex is gone. Also assert that a faded wizard 10 px away is not seen by a wizard with no Hex (the bump is gone).
+9. Tests: change `tests/checks/limits_check.gd` (removed 2026-12-18) as described; add `tests/checks/hex_private_check.gd` (removed 2026-12-18) (+ `.tscn`, and register it in the test suite (removed 2026-12-18) the way the others are): three wizards A, B, C. A hexes B. B is faded. Assert: A sees B, C does not; A's blow on B does 1.5 times, C's does 1 times; B's bubble is shown for A and B and not for C; kill A, the Hex is gone. Also assert that a faded wizard 10 px away is not seen by a wizard with no Hex (the bump is gone).
 10. (Dropped by the owner, 2026-12-04: see the decisions above.)
-11. Proof: `python tools/run_checks.py --twice hex_private_check`, then the same for the other changed checks, then `python tools/test.py`, then `python tools/run_checks.py` for the network checks. Report the output.
+11. Proof: the test suite (removed 2026-12-18), then the same for the other changed checks, then the test suite (removed 2026-12-18), then the test suite (removed 2026-12-18) for the network checks. Report the output.
 
 ## Session B: item 2 (the brain stops naming spells)
 
@@ -141,16 +141,16 @@ First say which step of `17_redesign_plan.md` (its last section) and sections 27
 Steps:
 1. Read `BodyStates.TABLE` and the code that reads it. List every place in `scripts/brain/` that names a spell class (`grep -nE "Hex|Hemorrhage|InvincibleSnail|Fireball|Leech|Vacuum" scripts/brain/*.gd`) and say how you will replace each.
 2. Move each figure into `BodyStates.TABLE` or the spell's `.tres` (`Spell.strikes` / `applies`), and make the brain read it by state name. Keep names out of the brain.
-3. Add `tests/unit/brain_names_test.gd` (follow the form of the other tests in `tests/unit/`): it reads every `scripts/brain/*.gd` and fails if one contains a spell class name taken from `SpellData` (names of files in `scripts/spells/` as classes). Prove it can fail: run it once with a name left in, and show the failure, then remove the name.
-4. Run `python tools/test.py --unit`, then the brain checks (`brain_spells_check`, `limits_check`, `ai_drills_check` may already fail for known reasons in `16_open_work.md`: compare with a run BEFORE your change and report only the differences), and `--twice` on each.
+3. Add `tests/unit/brain_names_test.gd` (removed 2026-12-18) (follow the form of the other tests in `tests/unit/` (removed 2026-12-18)): it reads every `scripts/brain/*.gd` and fails if one contains a spell class name taken from `SpellData` (names of files in `scripts/spells/` as classes). Prove it can fail: run it once with a name left in, and show the failure, then remove the name.
+4. Run the test suite (removed 2026-12-18), then the brain checks (`brain_spells_check`, `limits_check`, `ai_drills_check` may already fail for known reasons in `16_open_work.md`: compare with a run BEFORE your change and report only the differences), and `--twice` on each.
 5. Report any difference in choices on fixed seeds and the reason (the spell's data and the old number differing).
 
 ## Session C: items 3, 4, 5, 6 (small changes)
 
 ### Item 3 Thunderclap zigzag
 - `data/spells/thunderclap.tres`: `gesture = "thunderclap"` becomes `gesture = "zigzag"`; `effect` becomes `"A clap of thunder that throws back and dazes everyone near you."` (owner confirmed). Cost stays 35.
-- `scripts/gesture/gesture_templates.gd`: delete the `"thunderclap"` case in `preview_points` (about line 194) and `_cloud_and_bolt()` (about line 228) if nothing else uses it (`grep -rn "_cloud_and_bolt\|\"thunderclap\"" scripts tests tools`). Other users: `tests/checks/test_gestures.gd` lines 153-155 (three near-misses that use the old shape: delete them, and add near-misses only if needed), `tests/legacy_brain/old_brain_hand.gd` line 159 (a frozen old brain; change it to `"zigzag"` so it still runs, and say so), and the AI: `scripts/brain/brain_hand.gd` (it draws from `preview_points` through `Spell.drawn`; read how `Spell.drawn` names the gesture and make Thunderclap's the zigzag), also `scripts/wizard/cast_styles.gd` and `scripts/core/pages.gd` mention Thunderclap: read them and change only what names the old gesture.
-- RISK: the Air button (middle) also has Featherfall (three wide, bent sweeps). Test that a Spark-shaped zigzag drawn on the middle button now casts Thunderclap and that a Featherfall stroke still casts Featherfall. If `tests/checks/test_gestures.gd` shows a clash, STOP and tell the owner (they chose: stop and tell).
+- `scripts/gesture/gesture_templates.gd`: delete the `"thunderclap"` case in `preview_points` (about line 194) and `_cloud_and_bolt()` (about line 228) if nothing else uses it (`grep -rn "_cloud_and_bolt\|\"thunderclap\"" scripts tests tools`). Other users: `tests/checks/test_gestures.gd` (removed 2026-12-18) lines 153-155 (three near-misses that use the old shape: delete them, and add near-misses only if needed), `tests/legacy_brain/old_brain_hand.gd` (removed 2026-12-18) line 159 (a frozen old brain; change it to `"zigzag"` so it still runs, and say so), and the AI: `scripts/brain/brain_hand.gd` (it draws from `preview_points` through `Spell.drawn`; read how `Spell.drawn` names the gesture and make Thunderclap's the zigzag), also `scripts/wizard/cast_styles.gd` and `scripts/core/pages.gd` mention Thunderclap: read them and change only what names the old gesture.
+- RISK: the Air button (middle) also has Featherfall (three wide, bent sweeps). Test that a Spark-shaped zigzag drawn on the middle button now casts Thunderclap and that a Featherfall stroke still casts Featherfall. If `tests/checks/test_gestures.gd` (removed 2026-12-18) shows a clash, STOP and tell the owner (they chose: stop and tell).
 - The book's picture is made from the gesture; look at the Thunderclap page and check the line fits.
 
 ### Item 4 Page gesture drawing on pickup
@@ -191,7 +191,7 @@ Wait in the jungle for a storm: is it dark enough, are the flashes sporadic, is 
 
 Facts: with the AI asleep, portals and jungle each showed a worst frame near 19.4 ms every second against about 16.7 ms in the castle; with the AI awake, jungle physics reached 210 ms once. The planner is `MovePlan.work` with `THOUGHT := 60` in `scripts/brain/move_do.gd`. The edge cache misses (keys use exact body state), so caching will not do. The owner feels regular small hitches and big freezes, in portals and jungle, target 60 fps on vsync with the worst frame under about 20 ms. The owner allows a windowed run with `--audio-driver Dummy`.
 Steps:
-1. Perf probe: `tests/tools/perf.tscn` takes `scene=`, `seed=`, `mode=`, `still=1`. It does not take a biome. Add `biome=NAME` (set `MatchState.first_biome = NAME` before the scene loads) to `tests/tools/perf.gd`.
+1. Perf probe: `tests/tools/perf.tscn` (removed 2026-12-18) takes `scene=`, `seed=`, `mode=`, `still=1`. It does not take a biome. Add `biome=NAME` (set `MatchState.first_biome = NAME` before the scene loads) to `tests/tools/perf.gd` (removed 2026-12-18).
 2. Run portals, jungle, castle with the AI asleep (`mode=noai`) and awake; record every frame's time (not just the worst per second): extend the probe to print the count of frames over 20 ms and over 33 ms each second.
 3. Bisect: hide in turn the portal fields, the scenery (`world_scenery.gd`), the HUD, the weather layer (`Squall`, `EmberRain`, the jungle rain), light nodes; use Godot's profiler (`Performance` monitors and `--verbose`) not custom tools. The portal world has `FieldPortal` nodes: read them. Report which removal removes the hitches.
 4. Do not change anything for the visuals without the owner (numbers first, then ask).

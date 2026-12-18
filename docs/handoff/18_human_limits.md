@@ -2,7 +2,7 @@
 
 **Read this before adding or changing anything in `scripts/brain/`.** The owner's rule (2026-11-07, 2026-11-09, restated 2026-11-14): the AI may play *better* than a
 person, but only by better choices. It has a person's eyes, memory, hands, reaction and attention, and it knows nothing a person at that screen could not know.
-It was forgotten once, in an idea list (2026-11-14); `tests/checks/knowledge_check.gd` now fails on the commonest breaches, and this chapter is the full list.
+It was forgotten once, in an idea list (2026-11-14); no test checks the commonest breaches now (the tests went 2026-12-18), and this chapter is the full list.
 
 **Amended 2026-11-15 (owner): the numbers may stretch, the abilities may not.** The recorded people (`data/ai/human_limits.json`) are a sample, not a ceiling: no expert has had
 the practice yet. So the top two levels (`BrainLevel`: `slow` and `clumsy` below 1, a longer `memory`) may react, draw and type quicker, aim truer and remember longer than the best
@@ -45,7 +45,7 @@ The same holds in every room (the tutorial, the waiting room, a duel) as in a ma
 
 ## How the rules are kept
 - `Eyes`, `BrainSight`, `BrainBelief` and `BrainPicture` are the doors to another wizard: a rival is read through them.
-- `tests/checks/knowledge_check.gd` (in the quick set) fails when a brain script reads a rival's stamina, book or kind, lists all wizards, or reads the match's clock. Lines it
-  already knew of are listed in its `KNOWN` (`BrainSight.look_about` and `BrainBelief.tick` go through every wizard, to learn only of those their eyes see): **fix those, never add to the list.**
-- `tests/checks/limits_check` holds the stroke and chant limits. Any new idea is read against this list before it is built. Ideas that failed it: counting who is
+- No test checks these now (the tests went 2026-12-18): a brain script that reads a rival's stamina, book or kind, lists all wizards, or reads the match's clock. Lines it
+  already knew of were listed in its `KNOWN` (`BrainSight.look_about` and `BrainBelief.tick` go through every wizard, to learn only of those their eyes see): **fix those, never add to the list.**
+- The stroke and chant limits are in the code and this chapter; no test checks them now. Any new idea is read against this list before it is built. Ideas that failed it: counting who is
   left alive (pace by number alive; the last-two endgame); treating a rival as person or AI; random mistakes at low skill; sound cues from off the screen.

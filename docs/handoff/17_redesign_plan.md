@@ -30,7 +30,7 @@ Done, each with the quick set green and the full set showing only the known fail
 - **Movement modes in `Wizard`** (walking, swimming, flying, wild) are still branches in `_fall` and `_steer`.
 - **The caster's detector table.** `StrokeReader._read_shapes` claims in an order that is the order the detectors rule each other out; each detector is now asked once, up front (`_detect`). It could become a table only if each row said what it rules out.
 
-**Watch the AI by eye before going further** (`tests/tools/arena_sim.tscn -- seed=7 seconds=300 watch=1`, in a window). The checks prove the brain still casts, crosses and fights; only the owner can say it still looks like a person.
+**Watch the AI by eye before going further** (`ai_tools/arena/ai_arena.tscn -- mode=duel seed=7`, in a window). No test proves the brain still casts, crosses and fights now (the tests went 2026-12-18); only the owner can say it still looks like a person.
 
 ## What is already done
 
@@ -48,7 +48,7 @@ Done, each with the quick set green and the full set showing only the known fail
 ## Ground rules for every step
 
 - **Behaviour does not change.** A refactor that fixes a bug or adds a feature is two changes: make them apart.
-- **One move at a time, then `python tools/run_checks.py`** (the quick set, 56 checks, about 100 seconds). Run the `--full` set after a whole file is done. Known failures are in
+- **One move at a time, then the parse check** (CLAUDE.md, Run and look). Known failures are in
   `16_open_work.md`; a new one is a regression.
 - **Public names, not reaching.** When a moved piece needs something from its owner, make that a public method of the owner (as `Arena.landing` and `Arena.ground_below` now are). Do
   not read another class's `_underscore` members.
@@ -233,4 +233,4 @@ Old drills that test removed switches are shown to the owner before any change.
 ## Done in one rewrite (2026-11-30)
 
 The owner asked for the whole rewrite at once instead of the steps above. What was built, where each method comes from and what is still outside the one score is in
-`25_ai_decisions.md`. The steps and the table above describe the brain that was replaced (`tests/yardstick/` holds it).
+`25_ai_decisions.md`. The steps and the table above describe the brain that was replaced (`ai_tools/yardstick/` holds it).

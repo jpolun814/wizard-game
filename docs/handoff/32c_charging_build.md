@@ -105,7 +105,7 @@ Each step: the files, what to change, and "done when". Steps C1 to C4 can be don
 
 - **Files:** `scripts/gesture/caster.gd`.
 - **Change:** add `const TICKS_PER_STEP` computed as `round(STEP_SECONDS * Engine.physics_ticks_per_second)`, with `const STEP_SECONDS := 1.0` and a `##` note that it is the owner's choice (2026-12-18), tunable after play. Add `var _held_ticks := 0`: set to 0 when the first button goes down (`_begin`), and added to once per `read` tick while `_active_mask != 0`. Add `static func steps_for(ticks: int) -> int: return mini(3, ticks / TICKS_PER_STEP)`. In `_resolve` (or where `info` is built for the cast), add `info["steps"] = steps_for(_held_ticks)`.
-- **Done when:** (a) parse check passes; (b) a scene check (new `tests/` is gone, so write `docs/handoff/32_measure/charge_steps_check.gd` as a scene script) feeds `Caster.read` a stream of `InputRecord`s with the button held for 0.99 s, 1.00 s, 3.00 s and 10 s, and asserts steps 0, 1, 3, 3; (c) the report lists the values.
+- **Done when:** (a) parse check passes; (b) a scene script (`docs/handoff/32_measure/charge_steps_check.gd`, to be written) feeds `Caster.read` a stream of `InputRecord`s with the button held for 0.99 s, 1.00 s, 3.00 s and 10 s, and asserts steps 0, 1, 3, 3; (c) the report lists the values.
 
 ### C3. Strength by steps
 

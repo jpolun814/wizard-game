@@ -6,9 +6,9 @@ Written for a small model. Follow the steps in order. When something isn't cover
 
 ## 0. Rules for this whole job
 
-- **Read first:** `CLAUDE.md`, `07_testing.md`, `31_new_test_suite.md`, `02_codebase_map.md`, `11_network_play.md`, `29_authoritative_server.md`, `28_server_bot_audit.md`.
+- **Read first:** `CLAUDE.md`, `02_codebase_map.md`, `11_network_play.md`, `29_authoritative_server.md`, `28_server_bot_audit.md`.
 - **Never commit, push or delete** the owner's files unless asked.
-- **After each step:** `python tools/test.py --changed`. At the end, the full `python tools/test.py`. Report what's red and why. Don't loosen a test or add a wait.
+- **After each step:** the test suite (removed 2026-12-18). At the end, the full the test suite (removed 2026-12-18). Report what's red and why. Don't loosen a test or add a wait.
 - **After adding a `class_name` or art:** `"$GODOT" --headless --path . --import`, then `--quit-after 200` and grep for `SCRIPT ERROR`.
 - **Randomness:** only through `Dice` (read the top of `scripts/core/dice.gd`).
 - **Player-facing words:** "Press Tab to bond" is confirmed. Any other new line is a draft: show the owner.
@@ -26,7 +26,7 @@ Written for a small model. Follow the steps in order. When something isn't cover
 6. `MatchState.ledgers` already carries ledgers to the next world, so the familiar comes along. Check that a new match starts with none.
 7. **Every place that builds, copies or sends a ledger must carry `familiar`**, as `32b_levels_build.md` step 4.4 required for copy counts: `Ledger.of`, starting ledgers, anything that serializes a ledger, the late joiner's catch-up, the dedicated server's state and the `book` record. The list of bonds made in this world is not enough: a bond from world 1 must reach a machine that joins in world 2. Add a net test for exactly that.
 
-**Done when:** `tests/unit/ledger_familiar_test.gd` passes: +3 only for known spells of the school; unknown stays 0; chants unchanged; `copies` unchanged; `version` bumps; the waiting-room ledger (`everything`) gives 4; setting "" removes it.
+**Done when:** `tests/unit/ledger_familiar_test.gd` (removed 2026-12-18) passes: +3 only for known spells of the school; unknown stays 0; chants unchanged; `copies` unchanged; `version` bumps; the waiting-room ledger (`everything`) gives 4; setting "" removes it.
 
 ## 2. Pages decided at pickup
 
@@ -34,7 +34,7 @@ Written for a small model. Follow the steps in order. When something isn't cover
 
 Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pages lie and what each world holds. What changes is that a laid spot no longer says which page it is.
 
-0. **Tests this turns red on purpose.** First `grep -rn "\.page\b\|schools()\|sight_facts\|cluster_of\|starting_deal" tests/` and list the tests. Update them to the new rule; don't loosen them.
+0. **Old tests (the suite went 2026-12-18).** First `grep -rn "\.page\b\|schools()\|sight_facts\|cluster_of\|starting_deal" code/` and list the callers. Update them to the new rule.
 
 1. **Sealed spots.** `PagePickup` gets `var sealed := ""`, one of: "" (fixed, as today), "open", "locked", "copy", "stack", "start".
    - From `plan`'s layout: a unique page in a locked room is "locked", any other unique page "open", a single copy "copy", a stack "stack".
@@ -62,7 +62,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 8. **Mirage** (`scripts/spells/mirage.gd`) must look exactly like a sealed page, or it gives itself away.
 9. `tell_left`, `drop` and the F1 tools: check each for code that reads `pickup.page` on a sealed pickup.
 
-**Done when:** `tests/unit/page_draw_test.gd` passes: same seed, same draws; no unique page comes out twice; locked spots only give locked pages; a start pile is one of each kind and no two piles share an attack, move, defense or heal; dark starts have a light; with a familiar, a coin roll just under `FAMILIAR_ODDS` draws from the school's side and one just over draws from the rest (pass the roll in, so no seed can fail this; if you also count many draws, make the band 5 standard deviations wide and say why); nothing unusable in the biome is drawn. A net test (follow the existing ones) reads a sealed page on one machine and checks both ledgers match.
+**Done when:** `tests/unit/page_draw_test.gd` (removed 2026-12-18) passes: same seed, same draws; no unique page comes out twice; locked spots only give locked pages; a start pile is one of each kind and no two piles share an attack, move, defense or heal; dark starts have a light; with a familiar, a coin roll just under `FAMILIAR_ODDS` draws from the school's side and one just over draws from the rest (pass the roll in, so no seed can fail this; if you also count many draws, make the band 5 standard deviations wide and say why); nothing unusable in the biome is drawn. A net test (follow the existing ones) reads a sealed page on one machine and checks both ledgers match.
 
 ## 3. The familiar's body
 
@@ -73,14 +73,14 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 - **Walkers** (salamander, undine, gnome, mandrake, black dog): head for a spot 40 px behind the wizard at up to `Wizard.SPEED`, with gravity, stepping up rises of one tile (32 px), never jumping. They don't walk off into water, lava or a drop. The undine also walks on water (not lava).
 - **Floaters** (sylph, corpse candle, and everyone in the sky world): hover 34 px above the wizard's feet, 40 px behind, easing toward it. They pass through terrain.
 - **Teleport:** when farther than 430 px (half a screen: 1280 / 1.5 / 2), move to the solid spot behind the wizard. If there is none (wizard in the air, over liquid, on a vine), wait until there is. Call `reset_physics_interpolation()`.
-- **Effect:** make one helper, `Fx.step_swirl(parent, from, to, color, size)`, out of `_shadow_step`'s lines in `scripts/spells/caster_spells.gd` (the two `Fx.pop` and two `Fx.burst`), and use it in both places. Shadow Step must look as before. For familiars: out pop size 40, in pop size 16, bursts of 10 at speed 90, color `SpellData.SCHOOL_COLORS[school]`. Sound: the `dark_whoosh` file, registered as a familiar cue (`tests/static/sound_cues_registered.py`).
+- **Effect:** make one helper, `Fx.step_swirl(parent, from, to, color, size)`, out of `_shadow_step`'s lines in `scripts/spells/caster_spells.gd` (the two `Fx.pop` and two `Fx.burst`), and use it in both places. Shadow Step must look as before. For familiars: out pop size 40, in pop size 16, bursts of 10 at speed 90, color `SpellData.SCHOOL_COLORS[school]`. Sound: the `dark_whoosh` file, registered as a familiar cue (`tests/static/sound_cues_registered.py` (removed 2026-12-18)).
 - **Picture:** `AnimatedSprite2D` from the strip, 10 frames a second moving, 5 standing, flipped to face the way it goes.
 - **Light** (salamander, sylph, corpse candle): a `PointLight2D`, `Fx.soft("light_01")`, `texture_scale = 220.0 / Fx.TEX_SIZE`, colors (1.0, 0.51, 0.12), (0.75, 0.84, 1.0), (0.86, 0.12, 0.2). Check `Eyes._lights_now` picks it up, so the AI sees by it too. Set the energy by eye in an underground world and show the owner.
 - **Hidden:** it is seen exactly when its wizard is (`WizardStatus.is_seen_by` / `is_faded`): fade it and switch its light off with them.
 - **Decoy** (`scripts/spells/decoy.gd`): when its caster has a familiar, make a copy that follows the decoy.
 - **Death:** the body goes; the bottle appears (step 4). **Wild Shape, Golem, Fight or Flight:** nothing changes.
 
-**Done when:** `tests/scene/familiar_follow_test.gd` passes: it follows; it doesn't jump when the wizard does; past 430 px it teleports; over a gap it waits; a floater never teleports for a jump; a spell that hurts everything in a circle doesn't touch it; a faded wizard's familiar is faded.
+**Done when:** `tests/scene/familiar_follow_test.gd` (removed 2026-12-18) passes: it follows; it doesn't jump when the wizard does; past 430 px it teleports; over a gap it waits; a floater never teleports for a jump; a spell that hurts everything in a circle doesn't touch it; a faded wizard's familiar is faded.
 
 ## 4. Bottles
 
@@ -94,7 +94,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 - **Fallen wizard** (`WorldPages.drop`): if they had a familiar, lay its bottle at least 3 tiles to one side of the pile, on floor a wizard can walk to (see `_cluster_spots`); in the sky, hang it apart. Then `set_familiar("")`.
 - **Waiting room and lab:** seven bottles in a row, endless (bonding doesn't use one up, and no old bottle is left).
 
-**Done when:** `tests/scene/familiar_bottle_test.gd` passes: 8 bottles with every school; none within 3 tiles of a page; bonding sets the ledger; swapping leaves the old bottle; a death leaves pile and bottle in separate reach; Tab with both in reach reads the page. A net test bonds on a client and checks host and client agree, and a late joiner too.
+**Done when:** `tests/scene/familiar_bottle_test.gd` (removed 2026-12-18) passes: 8 bottles with every school; none within 3 tiles of a page; bonding sets the ledger; swapping leaves the old bottle; a death leaves pile and bottle in separate reach; Tab with both in reach reads the page. A net test bonds on a client and checks host and client agree, and a late joiner too.
 
 ## 5. Spellbook and text
 
