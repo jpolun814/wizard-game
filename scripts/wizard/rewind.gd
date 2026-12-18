@@ -11,8 +11,7 @@ extends RefCounted
 ## A node in the group "touchers" or "pullers" whose hook reads what changes (an age, a place)
 ## gives `rewind_state()`, a dictionary of it, and `rewind_to(state)`, which sets it back. One whose
 ## hook reads nothing that changes, or keeps its own record by tick, says so in a line that starts
-## `## Rewind:`. `tests/static/rewinds_what_acts_on_a_body.py` fails on a script with a hook and
-## neither.
+## `## Rewind:`.
 
 const GROUPS: Array[StringName] = [&"touchers", &"pullers"]
 const KEPT := 240  # ticks of history for each node (what the person's records are kept for)

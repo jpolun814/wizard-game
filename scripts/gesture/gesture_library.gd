@@ -7,7 +7,7 @@ extends RefCounted
 ## - those pictures mirrored, turned or repeated, where a hand may draw it so ($Q does not turn a
 ## stroke itself);
 ## - strokes drawn by a person, in res://data/gestures (the $1 recognizer's XML format, written by
-## tests/tools/gesture_collect.gd).
+## an earlier tool).
 ## To make a shape read better, add drawings of it there.
 
 const SAMPLES := "res://data/gestures"

@@ -16,7 +16,7 @@ FIGHT_SECONDS = 60
 
 def play(dice, **asked):
     words = ["%s=%s" % (k, str(v).replace(" ", "%")) for k, v in asked.items()] + ["dice=%d" % dice]
-    done = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "tests/tools/facts_probe.tscn", "--"] + words,
+    done = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/facts_probe.tscn", "--"] + words,
                           capture_output=True, text=True, timeout=240)
     for line in done.stdout.splitlines():
         if line.startswith("PROBE "):

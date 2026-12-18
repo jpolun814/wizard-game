@@ -76,18 +76,6 @@ godot --path .                       # run the game (the main scene is the menu)
 godot --headless --path . --import   # after adding or moving assets, or adding a class_name
 ```
 
-### Tests
-
-```
-python tools/run_checks.py           # the quick set, about two minutes
-python tools/run_checks.py --full    # everything, about six minutes
-python tools/run_checks.py name ...  # only the checks with these names
-```
-
-Checks live in `tests/checks/` (they pass or fail) and `tests/tools/` (simulations and measurements). `docs/handoff/07_testing.md` says what each one proves.
-
-`tests/checks/tutorial_ai_check.tscn` lets an AI wizard walk the whole tutorial. It is too long for either set, and it is known to stop at the first pond of piranhas (see `docs/handoff/16_open_work.md`).
-
 ### Running a server
 
 ```
@@ -115,22 +103,3 @@ Some rules worth knowing before you add anything:
 - Anything a player reads follows the wording rules at the top of `CLAUDE.md`.
 - The gesture code in `scripts/gesture/` knows nothing about spells, so it can run under `-s` where the autoloads are missing.
 
-### Making a GIF
-
-It needs a window and a fixed frame rate, and `tools/make_gif.py` puts the saved pictures together.
-
-A match, played by the AI:
-
-```
-godot --fixed-fps 60 --path . tests/tools/arena_sim.tscn -- seed=3 seconds=45 duel=1 plain=1 zoom=2.2 "a=Ignite,Fire Breath" "b=Frostbolt,Barrier" frames=OUT_DIR every=5
-```
-
-`duel=1` puts two wizards face to face with the spells named in `a=` and `b=`, and the rest of the match is put away. `plain=1` leaves off the color grade, which tints the picture. Different `seed` values give different first worlds.
-
-Then:
-
-```
-python tools/make_gif.py OUT_DIR clip.gif --fps 14 --width 440 --crop 120,150,1160,720
-```
-
-All the pictures share one palette and nothing is dithered, so the pixel art stays clean. `--crop` keeps the part of each picture that shows the action, which makes the file smaller.

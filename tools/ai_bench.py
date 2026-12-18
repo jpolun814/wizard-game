@@ -1,4 +1,4 @@
-"""Sets the AI wizards' current brain against the frozen old one (tests/yardstick) in many games at once and adds up who wins.
+"""Sets the AI wizards' current brain against the frozen old one (ai_tools/yardstick) in many games at once and adds up who wins.
 
     python tools/ai_bench.py duel 24            24 duels, the new brain against the old, sides swapped every other game
     python tools/ai_bench.py royale 12          12 whole matches of eight, new and old seated alternately (the seats swap every other game)
@@ -24,7 +24,7 @@ def run(args, name):
     path = os.path.join(OUT, name + ".jsonl")
     if os.path.exists(path):
         os.remove(path)
-    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "tests/tools/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
+    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
     if not os.path.exists(path):
         return None
     with open(path) as f:

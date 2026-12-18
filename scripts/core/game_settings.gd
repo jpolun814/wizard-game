@@ -58,7 +58,7 @@ static func skip_ending() -> bool:
 
 
 static func load_saved(force := false) -> void:
-	if not force and _under_test():
+	if not force and _under_tool():
 		apply()  # a test sees the plain defaults, not what the person at this machine has chosen
 		return
 	var file := ConfigFile.new()
@@ -78,16 +78,16 @@ static func _of_the_right_kind(value: Variant, default: Variant) -> Variant:
 	return default
 
 
-static func _under_test() -> bool:
+static func _under_tool() -> bool:
 	for arg in OS.get_cmdline_args():
-		if arg.contains("tests/"):
+		if arg.contains("ai_tools/"):
 			return true
 	return false
 
 
 static func save() -> void:
 	# a test must never write over what the person at this machine chose
-	if _under_test() and path == "user://options.cfg":
+	if _under_tool() and path == "user://options.cfg":
 		return
 	var file := ConfigFile.new()
 	for key: String in values:

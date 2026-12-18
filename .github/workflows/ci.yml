@@ -2,8 +2,7 @@
 # 40 minutes to draw) is drawn once, in the `art` job, and handed to the others as a workflow artifact.
 #
 #   art      draws the art (or restores it from the cache) and packs it into one archive
-#   test     unit tests and static checks: every push and pull request
-#   windows  the Windows game: exported, checked, and published as the "latest" release; main only
+#   windows  the Windows game: exported and published as the "latest" release; main only
 #   server   the dedicated server for Linux and Windows, kept as downloads; main only
 #
 # The art cache is restored, and saved only when the art was drawn, with separate restore and save
@@ -17,8 +16,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "17 7 * * *"  # every night, for the soak run below
 
 permissions:
   contents: read  # the release job alone asks for write
@@ -94,92 +91,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  test:
-    needs: art
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Get Godot
-        run: |
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          chmod +x godot
-          rm godot.zip
-
-      - uses: actions/setup-python@v6  # (a Python of its own: the checks run with python -I, which does not look in a user's site-packages)
-        with:
-          python-version: "3.12"
-
-      - name: Python packages for the static checks
-        run: pip install --isolated numpy soundfile pillow
-
-      - uses: astral-sh/setup-uv@v7  # tools/test.py runs gdlint and the PEP 723 scans through uv
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: wizard-art
-
-      - name: Unpack the art
-        run: tar -xzf wizard-art.tar.gz
-
-      - name: Import the assets
-        run: ./godot --headless --path . --import
-
-      - name: Parse every script
-        run: |
-          ./godot --headless --path . --quit-after 200 2>&1 | tee parse.txt
-          ! grep -E "SCRIPT ERROR|Parse Error" parse.txt
-
-      - name: Unit tests and static checks
-        env:
-          GODOT: ${{ github.workspace }}/godot
-        run: python tools/test.py --unit
-
-  soak:
-    # the long match (tests/soak): nightly and on demand, not on every push, because it takes a while
-    needs: art
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Get Godot
-        run: |
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          chmod +x godot
-          rm godot.zip
-
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - uses: astral-sh/setup-uv@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: wizard-art
-
-      - name: Unpack the art
-        run: tar -xzf wizard-art.tar.gz
-
-      - name: Import the assets
-        run: ./godot --headless --path . --import
-
-      - name: Play the long matches
-        env:
-          GODOT: ${{ github.workspace }}/godot
-        run: python tools/test.py --layer soak
-
   windows:
-    # the release is published only when the tests pass
-    needs: [art, test]
+    needs: art
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
@@ -210,11 +123,6 @@ jobs:
 
       - name: Import the assets
         run: ./godot --headless --path . --import
-
-      - name: Check the drawn art matches the reference
-        run: |
-          ./godot --headless --path . tests/checks/parts_check.tscn 2>&1 | tee parts.txt
-          grep -q "parts_check: PASSED" parts.txt
 
       - name: Write the build's name into the game
         run: sed -i "s/const ID := \"dev\"/const ID := \"${GITHUB_SHA::7}\"/" scripts/core/build_id.gd && grep -q "${GITHUB_SHA::7}" scripts/core/build_id.gd

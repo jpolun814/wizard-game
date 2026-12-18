@@ -65,7 +65,7 @@ const RECENT_KEEP := 3
 ## True where a benchmark or a check wants a recording (the game itself records only matches someone
 ## plays).
 static var force := false
-## True where a run of simulated games (tests/tools/ai_arena.gd) has not asked for a recording: it
+## True where a run of simulated games (ai_tools/arena/ai_arena.gd) has not asked for a recording: it
 ## must not fill the person's own folder of matches.
 static var silent := false
 static var folder := "user://match_logs"

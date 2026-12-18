@@ -1,4 +1,4 @@
-"""Sets the AI brain against the one before the 2026-11-30 rewrite (tests/yardstick), in three rungs of growing cost, and stops as soon as the answer is clear.
+"""Sets the AI brain against the one before the 2026-11-30 rewrite (ai_tools/yardstick), in three rungs of growing cost, and stops as soon as the answer is clear.
 
     python tools/ai_trial.py duel before         1 against 1 on a small flat world: fighting alone (spell choice, aim, dodging)
     python tools/ai_trial.py quad before         2 against 2 in a match of four on worlds half as wide (three-way fights exist here)
@@ -69,7 +69,7 @@ def play(rung, change, seed, old, need, logs):
         args.append("matchlog=" + os.path.join(OUT, "logs", tag))
     started = time.time()
     try:
-        subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "tests/tools/ai_arena.tscn", "--"] + args,
+        subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1500)
     except subprocess.TimeoutExpired:
         return None

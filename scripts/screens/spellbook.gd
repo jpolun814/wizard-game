@@ -122,7 +122,7 @@ func _build_pages() -> void:
 		for ritual_id in RitualInput.RITUALS:
 			_add_chant_page(ritual_id)
 		return
-	if not get_parent() is Tutorial:
+	if not (get_parent() != null and get_parent().is_in_group(&"tutorial")):
 		for school in SCHOOLS:
 			for page: String in _ledger().pages:
 				if SpellData.spells.has(page) and SpellData.spells[page].school == school:

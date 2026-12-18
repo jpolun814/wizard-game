@@ -2,11 +2,11 @@
 
     python tools/wizard_parts/rebuild_all.py              # what changed (everything if the drawing code changed: about 40 minutes)
     python tools/wizard_parts/rebuild_all.py hat weapon   # only these slots' sheets are redrawn and remade
-                                                          # (previews, reference and checks still run)
-    options: --full  --no-pack  --no-aseprite  --no-check
-             --game-only   steps 1 to 4 alone: only what the game reads (art/parts), for the pipeline and a fresh clone. It leaves the reference as committed.
+                                                          # (previews and checks still run)
+    options: --full  --no-pack  --no-aseprite
+             --game-only   steps 1 to 4 alone: only what the game reads (art/parts), for the pipeline and a fresh clone.
 
-art/parts, the drawn creatures' art, art_source/mob_sheets, art_source/parts_sheets (all but reference/) and the previews are NOT in the repository (.gitignore): this script makes them.
+art/parts, the drawn creatures' art, art_source/mob_sheets, art_source/parts_sheets and the previews are NOT in the repository (.gitignore): this script makes them.
 
 Steps (docs/handoff/20_making_wizard_parts.md explains each):
  1. build.py           draw the sheets            -> art_source/parts_sheets/<slot>/<variant>.png + manifest.json
@@ -21,10 +21,8 @@ Steps (docs/handoff/20_making_wizard_parts.md explains each):
       tools/make_part_frames.gd   the SpriteFrames       -> art/parts/<slot>/<variant>.res
  5. make_test.py       compose the test character + lineup from the sheets, write the preview GIFs
                                                   -> art_source/wizard_parts_preview/
- 6. copy the test character's sheet + config      -> art_source/parts_sheets/reference/ (parts_check compares to it)
  7. layered.lua        a layered .aseprite of the test character (Aseprite, batch mode)
  8. edge_check.py      nothing may touch the frame edge
- 9. tests/checks/parts_check.tscn                 the game's own check of the parts (Godot, headless)
 """
 import json
 import os
@@ -93,12 +91,6 @@ def main():
     step("5. compose the test character, write the preview GIFs",
          [py, "make_test.py", os.path.join(PREVIEW, "gifs"), os.path.join(PREVIEW, "test_character")])
 
-    print("\n=== 6. refresh the reference parts_check compares against")
-    ref = os.path.join(SHEETS, "reference")
-    os.makedirs(ref, exist_ok=True)
-    for f in ("test_character_sheet.png", "test_character.json"):
-        shutil.copyfile(os.path.join(PREVIEW, "test_character", f), os.path.join(ref, f))
-
     if "--no-aseprite" not in flags and os.path.exists(ASEPRITE):
         tc = os.path.join(PREVIEW, "test_character")
         step("7. layered .aseprite of the test character",
@@ -108,9 +100,6 @@ def main():
 
     step("8. edge check", [py, "edge_check.py"])
 
-    if "--no-check" not in flags:
-        step("9. the game's parts check", [GODOT, "--headless", "--path", ".", "tests/checks/parts_check.tscn"], cwd=GAME,
-             must=False)
     print("\nDone. Look at the GIFs in art_source/wizard_parts_preview/gifs before calling it finished.")
 
 

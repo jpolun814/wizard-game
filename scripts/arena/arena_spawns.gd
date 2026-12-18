@@ -1,6 +1,9 @@
 class_name ArenaSpawns
 extends RefCounted
 
+# the wizard's scene: made here, so that Arena can name it without this file reading Arena while it compiles
+const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
+
 ## Makes the wizards and creatures that stand in an arena: a person who plays on another machine,
 ## a wizard that a brain plays, and the mobs that the worlds, the labs and the tutorials put down.
 ## They are made here and not in Arena, which keeps the scene's own doing. Each takes the arena it
@@ -9,7 +12,7 @@ extends RefCounted
 
 ## A likeness of a person who plays on another machine, standing at a point (see Net).
 static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
-	var wizard: Wizard = Arena.WIZARD_SCENE.instantiate()
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
 	wizard.name = WizardNet.name_for(peer_id)
 	wizard.peer = peer_id
 	wizard.look = Net.looks.look_of(peer_id)
@@ -27,7 +30,7 @@ static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
 ## A wizard that a brain plays, in a look made of parts, standing at a point on the ground. One with
 ## a name of its own is a seat of a match, which a network game shows on every machine (see World).
 static func add_wizard(arena: Arena, look: String, feet: Vector2, seat_name := "") -> Wizard:
-	var wizard: Wizard = Arena.WIZARD_SCENE.instantiate()
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
 	wizard.look = look
 	wizard.human = false
 	wizard.position = feet

@@ -55,13 +55,11 @@ static func stats() -> Dictionary:
 static func _counts() -> bool:
 	if force:
 		return true
-	# (the test runner marks every program it starts: a check that moves to the real waiting room or
-	# world is still a check)
-	if dedicated or OS.get_environment("WIZARD_CHECK") != "":
+	if dedicated:
 		return false
 	var scene := MatchHost.shown(Engine.get_main_loop() as SceneTree)
 	# the tutorial is not a match
-	return (scene != null and not scene.scene_file_path.begins_with("res://tests/")
+	return (scene != null and not scene.scene_file_path.begins_with("res://ai_tools/")
 			and not scene.scene_file_path.ends_with("tutorial.tscn"))
 
 
