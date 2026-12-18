@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (the waiting room, with the wizard's own camera; then the minimap, which its chant brings into view).
+## Layer: scene (the test stage, with the wizard's own camera; then the minimap, which its chant brings into view).
 ## Here: the camera zooms to the game's zoom (the one the art is drawn for: CLAUDE.md rule 5) and follows the wizard when it walks, and the
 ## chant "Rite of the Land" (minimap) makes the minimap visible. Rules, not numbers: the test reads the zoom the art is drawn for from
 ## the constant in the code's own comment (1.5), and compares the camera with the wizard, never with a camera figure of the game's.
@@ -9,7 +9,7 @@ const WALK_FRAMES := 60
 
 
 func _room() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	return host.current as Arena
 

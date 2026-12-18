@@ -52,20 +52,23 @@ SLOW = [
     ("cast_check:lag150", "net", "netserver,join"),
     ("cast_check:turret", "net", "netserver,join"),
     ("cast_check:turret_lag", "net", "netserver,join"),
+    ("cast_check:still", "net", "netserver,join"),
+    ("cast_check:still_lag", "net", "netserver,join"),
+    ("cast_check:still_idle", "net", "netserver,join"),
+    ("cast_check:host_still", "net", "host,join"),
     ("cast_check:every0", "net", "netserver,join"),
     ("cast_check:every1", "net", "netserver,join"),
     ("cast_check:every2", "net", "netserver,join"),
     # what the server tells a person of the wizards around them (Stage 4): a faded wizard is not sent, and is again once it shows
     ("interest_check", "net", "netserver,join mover,join watcher"),
     # what the server does to a person that their machine has to know too (the sweep in the same chapter): one game, the person walking while it does each in turn
-    ("sweep_check", "net", "netserver,join"),
     ("sweep_check:ground", "net", "netserver,join"),
     ("sweep_check:push", "net", "netserver,join"),
     ("sweep_check:w0", "net", "netserver,join"),
     ("sweep_check:w1", "net", "netserver,join"),
     ("sweep_check:w2", "net", "netserver,join"),
-    ("sweep_check:w3", "net", "netserver,join"),
     ("sweep_check:w4", "net", "netserver,join"),
+    ("sweep_check:dig", "net", "netserver,join"),  # (the one server-made ground change over a real link: the sinkhole; the dig arrives as a message, which a stage test cannot see)
     ("sweep_check:spring", "net", "netserver,join"),
     ("sweep_check:s0", "net", "netserver,join"),
     ("sweep_check:s1", "net", "netserver,join"),
@@ -113,14 +116,17 @@ NET_ENV["cast_check:turret"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/turre
 NET_ENV["cast_check:turret_lag"] = dict(NET_ENV["cast_check:turret"], WIZARD_LAG_MS="150", WIZARD_LOSS="0.05")
 for shard in range(3):
     NET_ENV["cast_check:every%d" % shard] = {"WIZARD_SERVER_PROBE": "res://tests/checks/every_server.gd", "WIZARD_EVERY": "%d/3" % shard, "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
+NET_ENV["cast_check:still"] = {"WIZARD_STILL": "1"}
+NET_ENV["cast_check:still_idle"] = {"WIZARD_STILL": "idle", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
+NET_ENV["cast_check:host_still"] = {"WIZARD_STILL": "1", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
+NET_ENV["cast_check:still_lag"] = {"WIZARD_STILL": "1", "WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
 NET_ENV["cast_check:lag150"] = {"WIZARD_LAG_MS": "150", "WIZARD_LOSS": "0.05"}
-NET_ENV["sweep_check"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "calm,clap,bleed,flight"}
 NET_ENV["sweep_check:push"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "blizzard,geyser,headwind,liana,flytrap"}
 NET_ENV["sweep_check:w0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "push,waterjet,tide,tornado"}
 NET_ENV["sweep_check:w1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "scythe,oak,sphere,quake"}
 NET_ENV["sweep_check:w2"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "icespear,prison,whip,oil"}
-NET_ENV["sweep_check:w3"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sinkhole,updraft,vacuum"}
 NET_ENV["sweep_check:w4"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "stonefall,insects,stomp"}
+NET_ENV["sweep_check:dig"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "sinkhole"}
 NET_ENV["sweep_check:spring"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "spring"}
 NET_ENV["sweep_check:s0"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "rocketjump,shadowstep,featherfall,wildshape"}
 NET_ENV["sweep_check:s1"] = {"WIZARD_SERVER_PROBE": "res://tests/checks/sweep_server.gd", "WIZARD_SCENARIO": "tidesurf,adrenaline,obsidian,sneak"}

@@ -92,6 +92,43 @@ func left() -> float:
 
 
 ## Once a frame, from the wizard.
+## The heal over time and its clocks, as plain values for a snapshot (WizardState), so a replay
+## mends as the server did.
+func timers() -> Dictionary:
+	return {
+		"kind": kind,
+		"left": _left,
+		"rate": _rate,
+		"still": _still,
+		"casts_at_start": _casts_at_start,
+		"room": _room,
+		"poured_at": _poured_at,
+		"carry": _carry,
+		"clock": _clock,
+		"losses": _losses.duplicate(true),
+		"safe_at": _safe_at,
+		"safe_known": _safe_known,
+		"safe_wait": _safe_wait
+	}
+
+
+## Sets the timers back to what timers() gave.
+func set_timers(t: Dictionary) -> void:
+	kind = t["kind"]
+	_left = t["left"]
+	_rate = t["rate"]
+	_still = t["still"]
+	_casts_at_start = t["casts_at_start"]
+	_room = t["room"]
+	_poured_at = t["poured_at"]
+	_carry = t["carry"]
+	_clock = t["clock"]
+	_losses = t["losses"].duplicate(true)
+	_safe_at = t["safe_at"]
+	_safe_known = t["safe_known"]
+	_safe_wait = t["safe_wait"]
+
+
 func tick(delta: float) -> void:
 	_clock += delta
 	_room = minf(_room + CAP * delta, CAP)

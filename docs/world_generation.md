@@ -18,7 +18,6 @@ The layout below is the first version (360 by 170 tiles). The full-size world is
 
 ## Tests
 - `tests/checks/test_world.gd -- seeds=N pic=S out=DIR`: determinism, every hall reachable, depth, and a negative check (walls across the surface must cut halls off).
-- `tests/looks/showcase.tscn -- scenario=cave`: snapshots of the start, the castle, a lake and lava, and the steepest tunnel walked with only the walk key.
 
 ## Update: a sprawling, chunked world
 

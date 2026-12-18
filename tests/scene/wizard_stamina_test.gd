@@ -1,14 +1,14 @@
 extends GdUnitTestSuite
-## Layer: scene (a real waiting room, run frame by frame). Stamina is what a cast costs and what a wizard has left to cast with.
+## Layer: scene (a real wizard on the test stage, run frame by frame). Stamina is what a cast costs and what a wizard has left to cast with.
 ## Here: spending takes stamina down by what was asked, refuses what is not there (and then changes nothing), never goes past the maximum, and
 ## comes back over time when nothing is spent. Rules, not numbers: the test reads the stamina the wizard has, never a regeneration figure.
-## The waiting room grants unlimited stamina, so `infinite_time` is set to zero first (a cost can only be seen with that taken away).
+## The stage starts with no unlimited stamina, but `infinite_time` is still set to zero, so the test states that it is judging a cost (a cost can only be seen with that taken away).
 
 const SETTLE_FRAMES := 90
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard: Wizard = (host.current as Arena).player
 	wizard.infinite_time = 0.0

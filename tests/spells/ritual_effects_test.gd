@@ -28,7 +28,7 @@ func _garbled(text: String) -> String:
 
 ## Says the words in a room of its own and returns what the wizard shows afterwards.
 func _say(id: String, words: String) -> Dictionary:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -54,7 +54,7 @@ func _say(id: String, words: String) -> Dictionary:
 func test_a_chant_said_well_grants_what_it_says_and_said_badly_backfires() -> void:
 	var problems := PackedStringArray()
 	for id in GRANTS:
-		print("PROGRESS chant %s" % id)  # (the runner kills a silent job after five minutes)
+		print("PROGRESS chant %s" % id)
 		var text: String = RitualInput.RITUALS[id]["text"]
 		var garbled := _garbled(text)
 		if RitualInput.accuracy(garbled, text) >= RitualInput.BACKFIRE_BELOW:

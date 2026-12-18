@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 ## must not set it. A ring placed in sight is the control: it must be set, or the probe is blind and the first check
 ## proves nothing.
 ## Rules, not numbers: the ring is placed far outside the wizard's screen, and then in its sight.
+## Stays on a real world: the brain's map of ways (wizard.nav, a WorldNav) is built only by the world (world.gd), and the stage has none,
+## so MoveQueries.can_go_by_spells would answer 'no way' before it looked at any ring.
 ## One world serves the file, opened once in before() (docs/handoff/32_faster_tests.md, step 5). Two of its wizards keep
 ## their brains, one for each test, since this file tests the brain's memory; every other wizard's brain is turned off.
 ## Each test uses its own wizard, and removes its own ring when it ends.

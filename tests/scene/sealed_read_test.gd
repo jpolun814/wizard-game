@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## the read gives pages from a pile. It does NOT cover the brain's belief in a freed pile: that path is
 ## brain_travel.read_page_underfoot, and the sky soak (soak/biome_soak_test[sky]) is what fails when it breaks (a
 ## mutation check with forget_thing disabled: the soak went red, this test stayed green). Nor the look of the flight.
+## Stays on a real world: a sealed pile is drawn from the world's own starting bags (Arena.read_page calls the world's
+## WorldPages.draw, which the stage does not have), so the world is the subject here.
 
 
 func test_tab_on_a_starting_pile_on_the_ground_gives_pages() -> void:

@@ -13,7 +13,6 @@
 The new pieces are drawn at 1x (one art pixel is one world pixel), finer than the 2x the rest of the UI art uses; the owner approved the button at this size. Drawing them at 2x is the owner's call. A new screen takes the look by using one of the type variations in `ui/theme.tres`; a panel built in code
 with a `StyleBoxFlat` will not (that is how the pause sheet, settings plate, chant box and tutorial hints were moved onto the theme).
 
-Pictures of every screen under a theme: `godot --path . --audio-driver Dummy tests/looks/ui_look.tscn -- theme=project out=DIR` (`theme=res://ui/other.tres` merges another theme over the project's).
 
 ## Not skinned yet
 

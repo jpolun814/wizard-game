@@ -144,6 +144,41 @@ func anim() -> String:
 
 ## What a golem's frame does: the clock runs, the buttons swing, a swing lands a moment after it
 ## begins, and a landing shakes the ground.
+## The golem's timers, as plain values for a snapshot (WizardState). Its shape is in the snapshot
+## as golem_on.
+func timers() -> Dictionary:
+	return {
+		"rise": _rise,
+		"left": _left,
+		"slam_cool": _slam_cool,
+		"slam_in": _slam_in,
+		"smash_cool": _smash_cool,
+		"smash_in": _smash_in,
+		"smash_left": _smash_left,
+		"land_left": _land_left,
+		"stand_left": _stand_left,
+		"fall_speed": _fall_speed,
+		"was_left": _was_left,
+		"was_right": _was_right
+	}
+
+
+## Sets the timers back to what timers() gave.
+func set_timers(t: Dictionary) -> void:
+	_rise = t["rise"]
+	_left = t["left"]
+	_slam_cool = t["slam_cool"]
+	_slam_in = t["slam_in"]
+	_smash_cool = t["smash_cool"]
+	_smash_in = t["smash_in"]
+	_smash_left = t["smash_left"]
+	_land_left = t["land_left"]
+	_stand_left = t["stand_left"]
+	_fall_speed = t["fall_speed"]
+	_was_left = t["was_left"]
+	_was_right = t["was_right"]
+
+
 func tick(delta: float) -> void:
 	if not shown:
 		_rise -= delta

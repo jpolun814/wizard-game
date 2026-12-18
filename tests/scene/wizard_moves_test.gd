@@ -9,7 +9,7 @@ const SETTLE_FRAMES := 90  # the wizard is dropped into the room and lands in th
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	return (host.current as Arena).player
 

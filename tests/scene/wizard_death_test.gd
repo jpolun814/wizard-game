@@ -1,37 +1,30 @@
 extends GdUnitTestSuite
-## Layer: scene (a real world, not the waiting room: in the waiting room whoever falls is on their feet again at once, by design, scripts/arena/lab.gd).
+## Layer: scene (on the stage, not the waiting room: in the waiting room whoever falls is on their feet again at once, by design, scripts/arena/lab.gd).
 ## A wizard dies when its maximum stamina is gone (`Wizard._check_death`).
 ## Here: a wizard drained to no maximum stamina is dead, the `died` signal is sent once, and a dead wizard does not walk when it is handed a tape.
 ## Rules, not numbers: the test takes away the whole maximum, never a figure of the game's.
 ##
-## One world serves the file, opened once in before() (docs/handoff/32_faster_tests.md, step 5). The two wizards the tests are about are rivals,
-## not the person's: a person's death may end the match. Every other wizard's brain is turned off (no brain thinks here: this file tests the
-## death, the soak tests the AI). The person is found before any brain is turned off, because `is_person()` means "no brain".
+## One stage serves the file, opened once in before() with two AI rivals (SuiteStage.rivals). The two wizards the tests are about are the
+## rivals, not the caster: the caster is the person, and nothing here kills the person. The rivals keep their brains: a dead one does not
+## think, and a live one is only drained by the test. The stage holds no other wizard.
 
 const SETTLE_FRAMES := 90
 const STILL_STEP := 30   # frames in one window that is looked at for a dead body to be still
 const STILL_CAP := 600   # frames a dead body is given to come to rest (10 seconds of game time): after that the test fails
 const STILL_PX := 1.0    # a body is at rest when it moves no more than this in one window (the same tolerance as the walk bar below)
 
-var subjects: Array = []  # the two rivals the tests are about, in the order the world gives them
+var subjects: Array = []  # the two rivals the tests are about, in the order the stage makes them
 
 
 func before() -> void:
-	var state := MatchState.new()
-	state.first_biome = "graveyard"
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = 2
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
-	var person: Wizard = null
-	for wizard: Wizard in SpellTargets.wizards(host.get_tree()):
-		if WizardNet.is_person(wizard):
-			person = wizard
-	for wizard: Wizard in SpellTargets.wizards(host.get_tree()):
-		if wizard == person:
-			continue
-		if subjects.size() < 2:
-			subjects.append(wizard)  # (these two keep their brains: a dead one does not think, and a live one is only drained by the test)
-		else:
-			wizard.brain = null  # (no brain thinks: this file tests the death, the soak tests the AI)
+	var arena := host.current as Arena
+	for wizard: Wizard in SpellTargets.wizards(arena.get_tree()):
+		if wizard != arena.player:
+			subjects.append(wizard)
 
 
 func _subject(index: int) -> Wizard:

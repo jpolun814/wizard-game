@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## is) and the screen follows the wizard the server gives the view of, not the stale copies of the ones out of sight.
 ## The machine is made a person's machine by handing its own `_receive_snapshot` the packets the server would send; the world is the offline one, so the
 ## wizards are given the synchronizer node the server's wizards have (Interest tells wizards of a network game by it).
+## Stays on a real world for now (2026-12-15): it mixes networked tests that could move to the stage with world-only ones (gates, underground light, darkvision), and the move is planned per test on #62.
 
 const SETTLE_FRAMES := 60
 
@@ -28,6 +29,29 @@ func before() -> void:
 		var sync := Node.new()
 		sync.name = &"Sync"
 		wizard.add_child(sync)
+
+
+# The autoload Net outlives this file: each test puts back what it found (the server flag, the netserver flag, the watch list and the
+# Interest), so a test that sets the server's word on for itself leaves nothing for the next one.
+var _kept_drives := false
+var _kept_netserver := false
+var _kept_watching: Array = []
+var _kept_interest: Interest = null
+
+
+func before_test() -> void:
+	_kept_drives = Net.server_drives
+	_kept_netserver = Net.netserver
+	_kept_watching = Net.watching.duplicate()
+	_kept_interest = Net.interest
+	Net.interest = Interest.new()
+
+
+func after_test() -> void:
+	Net.server_drives = _kept_drives
+	Net.netserver = _kept_netserver
+	Net.watching = _kept_watching
+	Net.interest = _kept_interest
 
 
 func after() -> void:
@@ -126,7 +150,7 @@ func test_keys_held_by_a_wizard_waiting_at_the_book_are_not_sent_as_a_walk() -> 
 func test_only_a_large_difference_from_the_server_is_corrected() -> void:
 	person.unacked.clear()
 	var here := person.global_position
-	person.predicted[7] = WizardState.snapshot(person)
+	person.predicted[7] = WizardState.kept(person)
 	var near := WizardState.snapshot(person)
 	near["position"] = here + Vector2(WizardPredict.POSITION_ROOM * 0.8, 0.0)
 	var skipped := Net.snaps_skipped
@@ -140,7 +164,7 @@ func test_only_a_large_difference_from_the_server_is_corrected() -> void:
 	assert_int(Net.snaps_applied).override_failure_message("a difference past it is corrected").is_equal(applied + 1)
 	assert_vector(person.global_position).override_failure_message("and the body is put where the server says").is_equal(far["position"])
 	var slow := WizardState.snapshot(person)
-	person.predicted[8] = WizardState.snapshot(person)
+	person.predicted[8] = WizardState.kept(person)
 	slow["slow_time"] = 0.3  # (a pond the server has put the body in: not a place, but it changes every step after it)
 	applied = Net.snaps_applied
 	WizardPredict.reconcile(person, slow, 8)
@@ -157,8 +181,8 @@ func test_the_history_is_the_replayed_one_after_a_correction() -> void:
 	var rec := InputRecord.new()
 	rec.tick = 11
 	person.unacked.append(rec)
-	person.predicted[10] = WizardState.snapshot(person)
-	person.predicted[11] = WizardState.snapshot(person)  # (what was kept before: here)
+	person.predicted[10] = WizardState.kept(person)
+	person.predicted[11] = WizardState.kept(person)  # (what was kept before: here)
 	var far := WizardState.snapshot(person)
 	far["position"] = here + Vector2(0.0, -40.0)
 	WizardPredict.reconcile(person, far, 10)

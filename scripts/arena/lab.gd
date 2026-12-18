@@ -27,6 +27,10 @@ const HEAL_AFTER := 4.0
 const SHIFT := 18
 # three for the court, and one more at the right end, for the stairs the book stands on
 const EXTRA_CHUNKS := 4
+## The waiting room's seed is one number on every machine: a cast's luck is made from it, so the
+## person's machine and the server must agree (issue #5). Not drawn from Dice.fresh(): each process
+## draws on its own.
+const ROOM_SEED := 1
 const SOLO_START_COL := -10   # where a person on their own starts
 ## The chant that sets the level of the sparring room: the portal to it stands at LEVEL_COL, and the
 ## words are listened for across LEVEL_COLS.
@@ -496,6 +500,15 @@ func _on_book_touched(body: Node2D) -> void:
 		_stepped_in.rpc_id(1, Library.rating())
 	if _waiting_for().size() > 0:
 		hud.set_title("Waiting room\nWait for the others to touch the book")
+
+
+## The waiting room takes the fixed seed, so every machine in a network game has the same luck
+## (see ROOM_SEED). The sparring room (a lab too) keeps a fresh seed, as before: its rival must not
+## repeat one fixed luck.
+func _seed_of_place() -> int:
+	if _scene_name() == "lab":
+		return ROOM_SEED
+	return Dice.fresh()
 
 
 ## Into the world, everyone at once. The world takes a few seconds to build, and the window cannot

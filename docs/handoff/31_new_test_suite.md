@@ -27,7 +27,7 @@ python tools/test.py            everything (the owner's one command). Today: 11 
 Helpers you use (all in `tests/support/`, all written, read each once): `suite_room.gd` (`SuiteRoom.open`, `SuiteRoom.frames`), `suite_tape.gd` (`SuiteTape.walk`,
 `.jump`, `.say`, `.give`), `suite_body.gd` (`SuiteBody`, a stand-in body for the laws). `tests/support/check.gd` and `steady_peer.gd` are old leftovers: **never use them.**
 
-Files in `tests/` that are not yours (old leftovers, never touch or run them): `looks/`, `reference/`, `yardstick/`, `legacy_brain/`, `tools/`, `parts_picture.gd`.
+Files in `tests/` that are not yours (old leftovers, never touch or run them): `yardstick/`, `tools/`, `parts_picture.gd`.
 
 ## 2. Facts about this machine (checked, do not re-derive)
 
@@ -235,3 +235,47 @@ After you finish, the owner's helper (a stronger model) will: rewrite the test s
 8. Every red test has a GitHub issue with the exact error and `file:line` (standing order 7).
 9. Real saves untouched: the newest file in `%APPDATA%\Godot\app_userdata\wizard-game\` is older than the start of the run.
 10. The report says what no test can see (sound quality, how the controls feel).
+
+## Design the room, do not fit the test to a seed (the stage, 2026-12-15, #62)
+
+A scene test describes the room it needs, and the room is built for that test. It is not a seeded world the test is then fitted to. Three
+kinds of test. A stage file names the stage in its header; a seeded-world file says why the world is its subject:
+
+- **U, unit:** a rule over data or plain values, with no tree. Example: `unit/spell_reach_test.gd` (which spells pass to a person, how far they carry).
+- **D, designed room:** the test opens `res://tests/support/suite_stage.tscn` through `SuiteRoom.open`, or builds its own room with `SuiteRoom.open_node`,
+  and sets up in plain view what it judges. The stage is the waiting room with nothing in it: flat ground, the caster, nothing else.
+- **W, seeded world:** kept only where generation or the world itself is the thing under test (world generation, determinism, soak).
+  Its file says so in its header.
+
+**The stage.** `SuiteStage` (`tests/support/suite_stage.gd`) pins its own dice (`SEED`, `Dice.reset`), so the runner's `WIZARD_SEED` does not
+reach it. Its ground is built from zero heights with no chunks, so no seed is drawn for it. `tests/scene/suite_stage_test.gd` proves this:
+the ground is flat, the stage holds nothing, the caster stands on the floor, the ground and the spell luck do not change with the run's seed,
+and the opt-ins below are what they claim.
+
+**Opt-ins.** A test asks for a feature before the stage is shown, through `SuiteRoom.open_node` (`stage.ceiling_reach = 6`, `stage.pools = true`).
+Each opt-in has a proof in `suite_stage_test.gd` that fails when the feature is removed. Run the proof once with the feature taken out to see it
+go red, then restore the file. Current opt-ins: `ceiling_reach` (rock overhead, for Icicles) and `pools` (a water pond and a lava pit, each in a
+basin; the basins are checked to be hollow and to hold liquid, after `Pond.ensure_grid()`). A new opt-in follows the same pattern, and a new
+feature goes through the game's own public path (the way `Arena._begin_encounter` and `lab.gd` make a pond).
+
+Two more opt-ins, both made through public calls:
+- `rivals` (a number): AI wizards with brains, made by `ArenaSpawns.add_wizard`, which takes the brain from the arena's `new_brain` as a match
+  does. They are placed on the ground, alternating either side of the caster, `RIVAL_GAP` px apart. Their brains read the gates about them from
+  the stage, which answers with none. The proof checks each rival stands on the ground, inside the room and within the gap, at the moment it is placed.
+  A rival walks once frames run, so a test that looks at placement checks right after the room opens. A brain that thinks in sight of another
+  from the start is a setup choice the test must make on purpose: the stage's rivals start in sight of each other.
+- `bottles` (a list of schools): familiar bottles on the ground to the caster's right, past the pools, one per school named, made the way
+  the lab makes its bottles but not endless (a bond uses the bottle up). The proof checks one per school asked and none endless.
+
+**Authored scenes.** A test whose subject is an authored scene (`screens_load`, `veil_rows`, `veil_row_c`, or the tutorial's own rows) keeps that
+scene. Its header says so. Do not turn it into a stage test.
+
+**Players and state.** A test that needs a rival, a bottle or a network role sets it up in its own file, in plain view, and puts back what it
+changed before it asserts. On the stage nobody is revived when the caster dies: base `Arena._on_player_died` calls `end_run()`, which turns casting off, cancels the chant box and shows game over, and casting stays off for the rest of that test. The lab's heal-back
+(`heals_wounds`) and unlimited stamina (`WizardStatus.grant_unlimited`) are lab behaviors: a test that relies on one sets it itself.
+
+**Verdicts, not vacuous passes.** When a test loops over things in the room (creature kinds, bubbles, sounds), it asserts that it judged something
+(more than zero, or the expected count). A check that cannot fail measures nothing. A negative check (no arrow, not wet) has a control on the same
+page that must pass first.
+
+A test that watches what a brain sees counts only the looks it makes after it takes its reference positions: a look already in a record when the watch begins (the rivals on the stage see each other while the room settles) has no `before` to be judged against. See `tests/scene/minds_test.gd`.

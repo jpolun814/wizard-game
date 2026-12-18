@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## its copies lie out in the open, and each must stand at least Pages.MIN_APART columns from every other page. The world is
 ## opened the way a match opens its first world (WIZARD_SEED drives the seed). The graveyard must lay copies, or the test proves
 ## nothing.
+## Stays on a real world: the copies are laid by the world from its seed and biome (world.copy_columns, state.plan).
 
 
 func test_open_world_copies_keep_their_distance_from_every_page() -> void:

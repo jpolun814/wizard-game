@@ -8,7 +8,7 @@ extends GdUnitTestSuite
 
 
 func _cast_at(spell_name: String, level: int) -> Dictionary:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 60)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player

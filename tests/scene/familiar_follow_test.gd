@@ -1,10 +1,7 @@
 extends GdUnitTestSuite
-## Layer: scene. A familiar follows its wizard (docs/handoff/33b_familiars_build.md step 3). Header limit: this proves where
+## Layer: scene, on the stage with one bottle (SuiteStage.bottles). A familiar follows its wizard (docs/handoff/33b_familiars_build.md step 3). Header limit: this proves where
 ## the body goes, not how the walk looks. The familiar is a body made from the wizard's ledger (Familiar.keep), so the
 ## bond is made through the real Arena.bond, not by hand.
-
-const TUTORIAL_BOTTLE_COL := Tutorial.ROW_C_BOTTLE
-
 
 func test_a_bonded_wizard_has_a_familiar_that_follows_it() -> void:
 	var arena := await _bonded_arena()
@@ -40,13 +37,15 @@ func test_a_bonded_wizard_is_the_only_owner_of_its_familiar() -> void:
 
 
 func _bonded_arena() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/tutorial.tscn")
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.bottles = PackedStringArray(["Fire"])
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, 60)
 	var arena: Arena = host.current
 	arena.player.infinite_time = 1.0e9
 	arena.player.ledger = Ledger.of([])
-	var bottle := arena.get_node("TutorialBottle%d" % TUTORIAL_BOTTLE_COL) as FamiliarBottle
-	arena.player.global_position = arena.ground_below(Vector2(ArenaGen.column_x(TUTORIAL_BOTTLE_COL), 0.0))
+	var bottle := arena.get_tree().get_nodes_in_group("bottles")[0] as FamiliarBottle
+	arena.player.global_position = arena.ground_below(Vector2(bottle.global_position.x, 0.0))
 	await SuiteRoom.frames(self, 5)
 	arena.read_page(bottle, arena.player)
 	await SuiteRoom.frames(self, 10)

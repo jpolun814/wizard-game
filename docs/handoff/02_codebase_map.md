@@ -90,7 +90,6 @@ never block each other.
 - **`lab.gd`** (`scenes/lab.tscn`, the waiting room the first screen leads to): extends `Arena` and overrides its `_where_are_we`,
   `_build_map` and `_begin_encounter`. A long map with a lava pit, a gap, a pond, dummies and a turret; infinite
   stamina, health that comes back, night on N, reset on R. Its portal starts a match in `scenes/world.tscn`; the worlds are described below.
-  `tests/looks/showcase.gd` with `scenario=spells` casts every spell here and photographs it.
 
 ### Casting
 - **`gesture/caster.gd`:** hold buttons, record points, release, then `_end()`; draws the trail.
@@ -197,7 +196,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - **Other:** `intro.gd` (the cut-scene), `weather.gd`. `scripts/arena/podium.gd` is the stairs the spellbook's pedestal stands on, in the waiting room (`Lab._place_lectern`) and the cut-scene (`Intro`); its stone is `art/tiles/podium_marble.png`.
 
 ## Tests (`tests/`)
-- **Three folders:** `checks/` holds every pass-or-fail check (`tools/run_checks.py` runs them), `looks/` the scripts that take pictures (they need a window) and `tools/` the simulations, the performance runs and the measuring scripts.
+- **Two folders:** `checks/` holds every pass-or-fail check (`tools/run_checks.py` runs them) and `tools/` the simulations, the performance runs and the measuring scripts.
 - **`test_gestures.gd`:** every spellbook picture, at three sizes, shaky and mirrored, plus rotated cones.
 - **`showcase.gd` / `showcase.tscn`:** scripted scenes that save screenshots. See `07b_testing_reference.md`.
 
@@ -235,7 +234,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - `wizard.gd`: `swim_time`/`swim()`, `flying`/`fly_box`, `WizardMotion.fly(w, delta)` (the flight itself), constants `SWIM_*`, `FLY_*`. `arena.gd`: `flies()`, `fly_box()`, `_new_brain()` (World overrides them). `arena_gen.gd`: `air_rows` (the minimap's rows in the sky).
 - `surface_gen.gd`: the `ocean` and `sky` biomes (`_sea_islands`, `_sea_of`, `_build_sky`, `SEA_*`, `SKY_*`); `match_state.gd` `LATER_BIOMES` deals them in after the first world.
 
-- **The AI level wall (2026-11-15):** `scripts/brain/brain_level.gd` (the nine levels; `BrainLevel.match_level` is set by the waiting room and read by `World.new_brain`), `scripts/arena/level_wall.gd` + `level_crystal.gd` (nine crystals in the waiting room that only a person's shot lights; `Projectile._on_hit` calls `struck`), `Lab` (the wider room, the sparring partner that sleeps unless the player is in its section, the network match's level from the players' ratings). The old Easy/Normal/Hard Settings row was removed (2026-11-15). Check: `level_wall_check`; picture: `tests/looks/level_wall_look.tscn`. Results of the levels: `docs/ai_levels.md`.
+- **The AI level wall (2026-11-15):** `scripts/brain/brain_level.gd` (the nine levels; `BrainLevel.match_level` is set by the waiting room and read by `World.new_brain`), `scripts/arena/level_wall.gd` + `level_crystal.gd` (nine crystals in the waiting room that only a person's shot lights; `Projectile._on_hit` calls `struck`), `Lab` (the wider room, the sparring partner that sleeps unless the player is in its section, the network match's level from the players' ratings). The old Easy/Normal/Hard Settings row was removed (2026-11-15). Check: `level_wall_check`. Results of the levels: `docs/ai_levels.md`.
 
 | `Elements`, `Damage`, `Substances` (`scripts/spells/`) | the laws of the world (water and fire, wind, Barrier, kinds of blow, what clings to any body): see handoff 03, "The world has laws" |
 

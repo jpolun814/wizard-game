@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## Layer: scene. What a familiar does to the world when its wizard falls, or is swapped for another (33_familiars.md,
 ## the world's side: WorldPages.drop and Arena._bonded). Each test opens a real world and drives the same functions a
 ## fall or a Tab reaches. Header limit: this covers the bottles' names, schools and places, not how a player sees them.
+## Stays on a real world: the subject is the world's own bottles and pages (world.pages.drop, world.pages.lay_bottle).
 
 const PAGE_CLEAR := 48.0  # three tiles of 16 px (the spot a fallen bottle is laid at keeps this far from any page)
 

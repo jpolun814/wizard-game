@@ -6,7 +6,7 @@ const ONE_PACKET := 1392  # what one ENet packet carries; more is split, and los
 
 
 func _wizard() -> Wizard:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 60)
 	return (host.current as Arena).player
 

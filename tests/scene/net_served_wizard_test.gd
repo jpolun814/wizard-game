@@ -7,7 +7,7 @@ const FRAMES := 120
 
 
 func test_records_sent_four_times_too_fast_do_not_speed_the_wizard_up() -> void:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 60)
 	var wizard := (host.current as Arena).player
 	var was_peer := wizard.peer

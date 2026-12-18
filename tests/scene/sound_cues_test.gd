@@ -1,12 +1,12 @@
 extends GdUnitTestSuite
-## Layer: scene (a real waiting room, run frame by frame; the game's own record of the sounds it asks for, `Sfx.recording`).
+## Layer: scene (a real wizard on the test stage, run frame by frame; the game's own record of the sounds it asks for, `Sfx.recording`).
 ## Here: a jump, a punch and a chant said each ask for a sound. Header limit: this proves a cue was asked for, not how it sounds.
 
 const SETTLE_FRAMES := 90
 
 
 func _room() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	return host.current as Arena
 

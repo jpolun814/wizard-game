@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## (`reaches`, a method of that node), and the group of the thing it acts on (`lane`: "fires" for a flame, "flares" for a flare). The thing is a
 ## stand-in (tests/support/suite_flame.gd), so the law is judged on what the thing IS, not on which spell made it.
 ## Done so far: water (puts a flame out) and wind (puts a flare out). Not done: ice, lightning, oil, cloud (rain), until the owner says how each is judged.
-## Water from the lab's own pond does not count, and a control room with a wind in it is not judged. A failing line names the spell.
+## A failing line names the spell. The room is the stage, so no pond or wind of the room can reach a control point.
 
 const LAWS := {
 	"water": {"group": "waters", "reaches": "wets", "lane": "fires"},
@@ -51,7 +51,7 @@ func _cast(spell_name: String, wizard: Wizard) -> void:
 ## One spell against one law, and its control. Returns "" when the law holds, else the line that says what broke.
 func _against(law_name: String, spell_name: String) -> String:
 	var law: Dictionary = LAWS[law_name]
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -90,19 +90,9 @@ func _against(law_name: String, spell_name: String) -> String:
 	if not acted:
 		return "%s: its %s reached a %s at (%.0f, %.0f) and it stayed lit" % [spell_name, law_name, law["lane"], point.x, point.y]
 	# The control: the same thing at the same point, nothing cast on it. It must be left alone.
-	var control := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var control := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var room: Arena = control.current
-	# The lab's own pond is water too: a control point that the lab's water (or its wind) reaches cannot be judged.
-	var lab_has := false
-	for source in get_tree().get_nodes_in_group(law["group"]):
-		if not source.is_in_group("ponds"):
-			lab_has = true
-	var lab_reaches := law_name == "water" and Elements.wet_at(get_tree(), point)
-	if lab_has or lab_reaches:
-		control.queue_free()
-		await SuiteRoom.frames(self, 1)
-		return "%s: the control cannot be judged: the lab's own %s reaches the point (%.0f, %.0f)" % [spell_name, law["group"], point.x, point.y]
 	var lone := SuiteFlame.new()
 	lone.lane = law["lane"]
 	lone.global_position = point
@@ -119,7 +109,7 @@ func _against(law_name: String, spell_name: String) -> String:
 ## Bathe makes its caster wet: its water is on the body, not in a node, so its row is the wizard itself. The caster is set alight, Bathe is cast,
 ## and the flame must go out; a control wizard, alight with nothing cast on it, must stay alight.
 func _bathe_on_the_caster(spell_name: String) -> String:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var wizard: Wizard = (host.current as Arena).player
 	ArenaDebug.learn_every_page(host.current as Arena)
@@ -133,7 +123,7 @@ func _bathe_on_the_caster(spell_name: String) -> String:
 	await SuiteRoom.frames(self, 1)
 	if not out:
 		return "%s: the caster was set alight and cast it, and it did not go out (or the caster is not wet)" % spell_name
-	var control := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var control := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var lone: Wizard = (control.current as Arena).player
 	lone.infinite_time = 0.0
@@ -152,7 +142,7 @@ func test_each_element_law_holds_for_every_spell_made_of_it() -> void:
 	var count := 0
 	for law_name in LAWS:
 		for spell_name in _spells_with(law_name):
-			print("PROGRESS %s against %s" % [spell_name, LAWS[law_name]["lane"]])  # (the runner kills a silent job after five minutes)
+			print("PROGRESS %s against %s" % [spell_name, LAWS[law_name]["lane"]])
 			count += 1
 			var problem: String
 			if spell_name == "Bathe":

@@ -58,6 +58,23 @@ func _put_out() -> void:
 
 
 ## Every physics frame: the bites of a burn, water putting a flame out, and the show of each.
+## The coat's timers, as plain values for a snapshot (WizardState). Whose fire it is (_by) is a
+## wizard and is not sent.
+func timers() -> Dictionary:
+	return {
+		"burn_in": _burn_in,
+		"show_in": _show_in,
+		"rain": _rain
+	}
+
+
+## Sets the timers back to what timers() gave.
+func set_timers(t: Dictionary) -> void:
+	_burn_in = t["burn_in"]
+	_show_in = t["show_in"]
+	_rain = t["rain"]
+
+
 func tick(delta: float) -> void:
 	var burning := wizard.is_burning()
 	if WizardNet.is_mine(wizard) and wizard.is_likeness():

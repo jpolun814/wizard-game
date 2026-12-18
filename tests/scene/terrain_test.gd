@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Layer: scene (the waiting room has a pond and a pit of lava, built by scripts/arena/lab.gd and held in the group "ponds").
+## Layer: scene (the test stage with `pools` set: a pond and a pit of lava, each in a basin dug for it, held in the group "ponds").
 ## Here: a wizard that stands in the pond is wet; one that stands in the lava is set alight. The laws are the game's: water wets and lava burns,
 ## whatever stands in them. Rules, not numbers: nothing pins how long the wet or the burn lasts.
 ## Limit: this proves the body is wet or alight, not how the water or the fire looks or sounds.
@@ -9,7 +9,9 @@ const IN_IT_FRAMES := 60
 
 
 func _room() -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.pools = true
+	var host := await SuiteRoom.open_node(self, stage)
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	return host.current as Arena
 
@@ -35,7 +37,7 @@ func test_a_wizard_standing_on_the_ground_is_on_the_floor() -> void:
 func test_a_wizard_in_the_pond_is_wet() -> void:
 	var arena := await _room()
 	var pond := _pit(arena, false)
-	assert_object(pond).override_failure_message("the waiting room has no pond (no Pond with lava = false in the group \"ponds\")").is_not_null()
+	assert_object(pond).override_failure_message("the stage has no pond (no Pond with lava = false in the group \"ponds\")").is_not_null()
 	if pond == null:
 		return
 	var wizard := arena.player
@@ -50,7 +52,7 @@ func test_a_wizard_in_the_pond_is_wet() -> void:
 func test_a_wizard_in_the_lava_is_set_alight() -> void:
 	var arena := await _room()
 	var pit := _pit(arena, true)
-	assert_object(pit).override_failure_message("the waiting room has no lava pit (no Pond with lava = true in the group \"ponds\")").is_not_null()
+	assert_object(pit).override_failure_message("the stage has no lava pit (no Pond with lava = true in the group \"ponds\")").is_not_null()
 	if pit == null:
 		return
 	var wizard := arena.player

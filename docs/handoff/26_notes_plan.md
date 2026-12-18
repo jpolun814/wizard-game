@@ -28,7 +28,7 @@ Say in your report which step of `17_redesign_plan.md` (last section) you are do
 
 - `data/spells/thunderclap.tres`: gesture `"thunderclap"` becomes `"zigzag"` (the same tall zigzag as Spark). The Air button has no other zigzag. Cost stays 35.
 - Delete the old Thunderclap shape from `GestureTemplates` and the AI's drawing of it (owner: no second way to cast), add the zigzag preview for it, update `tests/checks/test_gestures.gd`, and the AI's drawing (`Spell.drawn`).
-- Proof: `test_gestures`, and the book page picture (`tests/looks`).
+- Proof: `test_gestures`.
 
 ## 4. A page's gesture drawn on pickup (owner)
 
@@ -151,13 +151,13 @@ Steps:
 - `data/spells/thunderclap.tres`: `gesture = "thunderclap"` becomes `gesture = "zigzag"`; `effect` becomes `"A clap of thunder that throws back and dazes everyone near you."` (owner confirmed). Cost stays 35.
 - `scripts/gesture/gesture_templates.gd`: delete the `"thunderclap"` case in `preview_points` (about line 194) and `_cloud_and_bolt()` (about line 228) if nothing else uses it (`grep -rn "_cloud_and_bolt\|\"thunderclap\"" scripts tests tools`). Other users: `tests/checks/test_gestures.gd` lines 153-155 (three near-misses that use the old shape: delete them, and add near-misses only if needed), `tests/legacy_brain/old_brain_hand.gd` line 159 (a frozen old brain; change it to `"zigzag"` so it still runs, and say so), and the AI: `scripts/brain/brain_hand.gd` (it draws from `preview_points` through `Spell.drawn`; read how `Spell.drawn` names the gesture and make Thunderclap's the zigzag), also `scripts/wizard/cast_styles.gd` and `scripts/core/pages.gd` mention Thunderclap: read them and change only what names the old gesture.
 - RISK: the Air button (middle) also has Featherfall (three wide, bent sweeps). Test that a Spark-shaped zigzag drawn on the middle button now casts Thunderclap and that a Featherfall stroke still casts Featherfall. If `tests/checks/test_gestures.gd` shows a clash, STOP and tell the owner (they chose: stop and tell).
-- The book's picture is made from the gesture; look at the Thunderclap page with the book look scene (find it in `tests/looks/`) and check the line fits.
+- The book's picture is made from the gesture; look at the Thunderclap page and check the line fits.
 
 ### Item 4 Page gesture drawing on pickup
 - `scripts/arena/arena.gd` around line 205 calls `PageFlight.send(self, from, wizard, coming)` for every wizard that reads. Owner: only the person's own pickups show anything (names included); rivals' pickups show nothing. So call `PageFlight.send` only when `wizard == player` (or the person's wizard on this machine; check how `player` is set in a network game: it is the person at this machine). The page's flight itself is fine to hide too (the owner said nothing at all).
 - `scripts/fx/page_flight.gd` `_arrive`: after the `FloatText.spawn(...)` for the name, add a small drawing of the page's gesture beside the name: about 24 px tall, in `color`, for `NAME_LIFE`. Get the points with `GestureTemplates.preview_points(<the gesture name of the page>)` (a spell's gesture is in `SpellData.spells[page].gesture`; a chant has none, so draw nothing for a chant). The book already draws these pictures: find how (search `preview_points` in `scripts/`), and reuse that routine rather than drawing your own. It is an interface drawing, so a line drawing is allowed. Put it as a small `Node2D` or `Line2D` child with a tween that fades it out, positioned at the same row as the name (`NAME_ROWS` rows, `15 px` apart) and to the right of the name, so rows do not overlap.
 - Fallen wizard's book: read through the same `PageFlight` path; it shows the drawing too.
-- Proof: a look scene screenshot (`tests/looks/`, needs a window, `--audio-driver Dummy`) with several pages arriving at once; look at it. And a check that a rival's pickup creates no `PageFlight`.
+- Proof: a check that a rival's pickup creates no `PageFlight`.
 
 ### Item 5 Crystals beside the start portal
 - `scripts/arena/lab.gd`: `TOWER := Vector2i(-36, -34)` is the tall wall with the crystals, at the far left of the court (`COURT := Vector2i(-36, -12)`, `SECTION := Vector2i(-34, -16)`). `_add_sparring_section` builds the wall with `_levels.build(face_x, _floor_y(...), start, 1.0)`. The start portal is `_lectern` (see `hud.point_to_portal(_lectern)` near line 452). Move the wall to the lectern's side away from the court (owner), clear of fights, keeping the partner always in the court.

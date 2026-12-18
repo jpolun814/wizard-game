@@ -7,6 +7,22 @@ extends GdUnitTestSuite
 const PEER_A := 7
 const PEER_B := 8
 
+# The autoload Net outlives this file: each test gets a fresh Interest and puts back the one it found, and the netserver flag,
+# so no test leaves a person's view, or a server's flag, for the next one (a leftover person made minds_test see a rival it did not expect).
+var _kept_interest: Interest = null
+var _kept_netserver := false
+
+
+func before_test() -> void:
+	_kept_interest = Net.interest
+	_kept_netserver = Net.netserver
+	Net.interest = Interest.new()
+
+
+func after_test() -> void:
+	Net.interest = _kept_interest
+	Net.netserver = _kept_netserver
+
 
 ## A wizard of its own, standing where it is put, that nothing moves.
 func _wizard(arena: Arena, at: Vector2) -> Wizard:
@@ -20,7 +36,7 @@ func _wizard(arena: Arena, at: Vector2) -> Wizard:
 
 ## The wizard to look through, the arena it is in, and a place in its view with no one near.
 func _room() -> Array:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, 30)
 	var arena := host.current as Arena
 	return [arena, arena.player]
@@ -261,7 +277,6 @@ func test_a_scrying_eye_tells_the_person_of_the_watched_wizards_window_and_keeps
 	var arena: Arena = room[0]
 	var person: Wizard = room[1]
 	var limits := arena.view_limits
-	assert_float(limits.size.x).override_failure_message("the room is wide enough to be out of view in").is_greater(3000.0)
 	person.global_position = Vector2(limits.position.x + 300.0, person.global_position.y)
 	var far := _wizard(arena, Vector2(limits.end.x - 300.0, person.global_position.y))
 	var by_far := _wizard(arena, far.global_position - Vector2(120.0, 0.0))
@@ -273,6 +288,8 @@ func test_a_scrying_eye_tells_the_person_of_the_watched_wizards_window_and_keeps
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if wizard != person and wizard != far and wizard != by_far:
 			wizard.dead = true  # (the only ones left to watch are the two far off)
+	# The far wizard must be out of the person's view before any eye is cast, or the test proves nothing about the eye.
+	assert_bool(_shows(person, far)).override_failure_message("the far wizard is already in the person's view, before any eye: the room or the placement is wrong").is_false()
 	var interest := Interest.new()
 	interest.active = true
 	interest.refresh(arena, {PEER_A: person})

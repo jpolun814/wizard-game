@@ -61,13 +61,32 @@ func reload() -> void:
 	go(current.scene_file_path)
 
 
+## For tests: shows a scene the test has already made, the way go() shows one
+## loaded by path. The test sets its fields before it calls this, so they are
+## set before the scene readies.
+func show_node(scene: Node) -> void:
+	_show_node.call_deferred(scene)
+
+
+func _show_node(scene: Node) -> void:
+	_retire_current()
+	_show(scene)
+
+
 func _swap(path: String) -> void:
+	_retire_current()
+	_show((load(path) as PackedScene).instantiate())
+
+
+func _retire_current() -> void:
 	if current != null:
 		var old := current
 		current = null
 		remove_child(old)
 		old.free()
-	var scene := (load(path) as PackedScene).instantiate()
+
+
+func _show(scene: Node) -> void:
 	if "host" in scene:
 		scene.host = self
 	current = scene

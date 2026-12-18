@@ -19,18 +19,16 @@ func after_test() -> void:
 ## the last tick, whichever of them is first in the tree (`known[...]["at"]` is taken while thinking). With the brains thinking one after another
 ## in their wizards' own turns, the later one would know the earlier one's place a step on.
 func _watch_pair(swap: bool) -> Dictionary:
-	var state := MatchState.new()
-	state.first_biome = "jungle"
-	state.next_seed = 1
-	state.level = BrainLevel.LEVELS
-	state.random_start = false
-	var host := await SuiteRoom.open(self, "res://scenes/world.tscn", state)
-	await SuiteRoom.frames(self, SETTLE_FRAMES)
+	var stage: SuiteStage = load("res://tests/support/suite_stage.tscn").instantiate()
+	stage.rivals = 2
+	var host := await SuiteRoom.open_node(self, stage)
 	var arena := host.current as Arena
 	var pair: Array[Wizard] = []
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.brain != null and pair.size() < 2:
 			pair.append(wizard)
+	for wizard in pair:
+		wizard.brain.set_level(BrainLevel.LEVELS)
 	var result := {"looks": 0, "late": 0, "moved": 0}
 	if pair.size() < 2:
 		host.queue_free()
@@ -47,8 +45,14 @@ func _watch_pair(swap: bool) -> Dictionary:
 		arena.move_child(late, low)
 		arena.move_child(early, high)
 	pair[1].global_position = pair[0].global_position + Vector2(90.0, 0.0)
+	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var before := {pair[0]: pair[0].global_position, pair[1]: pair[1].global_position}
 	var last := {}  # each wizard -> the record it had of the other at the last tick, to tell a new look from an old one
+	# A look already in a brain's record before the watch began (the rivals see each other while the room settles) has no `before` to
+	# be judged against, so it is not counted as a look of this watch: seed `last` with it, and count only looks made during the watch.
+	for k in 2:
+		var me0 := pair[k]
+		last[me0] = me0.brain.sight.known.get(pair[1 - k].get_instance_id(), {})
 	for tick in 120:
 		await SuiteRoom.frames(self, 1)
 		for k in 2:

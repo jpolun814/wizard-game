@@ -18,7 +18,7 @@ func _chants_to_try() -> Array[String]:
 
 ## Says one chant in a room of its own and returns {"took": bool, "spoken": how many chants the box says it has said}.
 func _say(id: String) -> Dictionary:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	var wizard: Wizard = arena.player
@@ -34,7 +34,7 @@ func _say(id: String) -> Dictionary:
 func test_every_chant_said_as_written_takes() -> void:
 	var problems := PackedStringArray()
 	for id in _chants_to_try():
-		print("PROGRESS saying %s" % id)  # (the runner kills a job whose log is silent for five minutes: a long loop must say where it is)
+		print("PROGRESS saying %s" % id)  # (a long loop says where it is, for a reader of the log)
 		var result: Dictionary = await _say(id)
 		if result["spoken"] != 1:
 			problems.append("%s: the box says %d chants were said, not one (the words '%s' were not taken as a chant)" % [id, result["spoken"], RitualInput.RITUALS[id]["text"]])

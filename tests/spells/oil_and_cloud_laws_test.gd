@@ -13,18 +13,16 @@ const GRID := 8.0
 const SEARCH := 20
 
 
-func _cast_in_front(spell_name: String, wizard: Wizard, behind := false) -> void:
+func _cast_in_front(spell_name: String, wizard: Wizard) -> void:
 	var spell: Spell = SpellData.spells[spell_name]
 	var picture := GestureTemplates.preview_points(spell.gesture)
-	# Behind the caster for a slick: in front of the lab's own lava, a slick lights at once (oil meets fire), which is right for the game
-	# and says nothing about the slick's own law.
-	var side := -110.0 if behind else 110.0
+	var side := 110.0
 	var stroke := BrainStrokes.offset(picture, wizard.center() + Vector2(side, 0.0), 1.0)
 	WizardHand.ensure_caster(wizard).cast_stroke(SpellData.SCHOOL_BUTTONS[spell.school], stroke)
 
 
 func _room(wizard_setup := true) -> Arena:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	if wizard_setup:
@@ -50,13 +48,13 @@ func _reached(sources: Array, method: String) -> Vector2:
 
 ## An oil slick: the real spell lays it, a creature stands on it, and the creature is judged oiled. Returns "" when the law holds.
 func _oil_row(spell_name: String) -> String:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	ArenaDebug.learn_every_page(arena)
 	arena.player.infinite_time = 0.0
 	arena.player.stamina = arena.player.max_stamina
-	_cast_in_front(spell_name, arena.player, true)
+	_cast_in_front(spell_name, arena.player)
 	var slick: Node2D = null
 	for frame in WAIT_FRAMES:
 		await SuiteRoom.frames(self, 1)
@@ -103,7 +101,7 @@ func _oil_row(spell_name: String) -> String:
 
 ## A cloud (a stand-in) and a real wind: the wind must thin the cloud away. Returns "" when the law holds.
 func _cloud_row(spell_name: String) -> String:
-	var host := await SuiteRoom.open(self, "res://scenes/lab.tscn")
+	var host := await SuiteRoom.open(self, "res://tests/support/suite_stage.tscn")
 	await SuiteRoom.frames(self, SETTLE_FRAMES)
 	var arena: Arena = host.current
 	ArenaDebug.learn_every_page(arena)
@@ -151,7 +149,7 @@ func _cloud_row(spell_name: String) -> String:
 
 func test_oil_oils_whoever_stands_in_it_and_oiled_burns_longer() -> void:
 	var problems := PackedStringArray()
-	print("PROGRESS oil slick")  # (the runner kills a silent job after five minutes)
+	print("PROGRESS oil slick")
 	var problem: String = await _oil_row("Oil Slick")
 	if problem != "":
 		problems.append(problem)

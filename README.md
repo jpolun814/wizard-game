@@ -84,7 +84,7 @@ python tools/run_checks.py --full    # everything, about six minutes
 python tools/run_checks.py name ...  # only the checks with these names
 ```
 
-Checks live in `tests/checks/` (they pass or fail), `tests/looks/` (they take screenshots for a person to look at, and need a window) and `tests/tools/` (simulations and measurements). `docs/handoff/07_testing.md` says what each one proves.
+Checks live in `tests/checks/` (they pass or fail) and `tests/tools/` (simulations and measurements). `docs/handoff/07_testing.md` says what each one proves.
 
 `tests/checks/tutorial_ai_check.tscn` lets an AI wizard walk the whole tutorial. It is too long for either set, and it is known to stop at the first pond of piranhas (see `docs/handoff/16_open_work.md`).
 
@@ -117,7 +117,7 @@ Some rules worth knowing before you add anything:
 
 ### Making a GIF
 
-Both ways need a window and a fixed frame rate, and `tools/make_gif.py` puts the saved pictures together.
+It needs a window and a fixed frame rate, and `tools/make_gif.py` puts the saved pictures together.
 
 A match, played by the AI:
 
@@ -126,12 +126,6 @@ godot --fixed-fps 60 --path . tests/tools/arena_sim.tscn -- seed=3 seconds=45 du
 ```
 
 `duel=1` puts two wizards face to face with the spells named in `a=` and `b=`, and the rest of the match is put away. `plain=1` leaves off the color grade, which tints the picture. Different `seed` values give different first worlds.
-
-A scripted feature, with the wizard drawing the strokes on screen (`WORLD_SEED` picks the place):
-
-```
-WORLD_SEED=0 godot --fixed-fps 60 --path . tests/looks/showcase.tscn -- scenario=reel reel=draw film=1 every=3 out=OUT_DIR
-```
 
 Then:
 

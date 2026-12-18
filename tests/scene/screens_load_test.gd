@@ -22,7 +22,7 @@ func before() -> void:
 func test_every_whole_screen_opens_and_shows_something() -> void:
 	var problems := PackedStringArray()
 	for screen in SCREENS:
-		print("PROGRESS screen %s" % screen)  # (the runner kills a job whose log is silent for five minutes)
+		print("PROGRESS screen %s" % screen)
 		var host := await SuiteRoom.open(self, "res://scenes/%s.tscn" % screen)
 		await SuiteRoom.frames(self, FRAMES)
 		if host.current == null:

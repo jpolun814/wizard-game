@@ -36,7 +36,7 @@ level; fails on an error, a wizard that makes no progress for 20 game seconds, a
 ## Every job is isolated
 
 Each Godot process the runner starts has its own empty save folder (`APPDATA` points at a new one), so a test cannot touch the owner's real saves; and starts from one seed
-(`WIZARD_SEED`) with frames of fixed length (`--fixed-fps 60`). A job that prints nothing for five minutes is killed as hung. (The old runner also made a private copy of the
+(`WIZARD_SEED`) with frames of fixed length (`--fixed-fps 60`). A job is stuck only when it has stood still for a while (no processor time) or has used far more processor time than it can need; the clock never decides it (tools/steady.py, `Watch`), so a busy computer makes a run slower, not red. (The old runner also made a private copy of the
 project for each process; the new one does not: the project is 1.4 GB. Do not edit scripts while a run is going.)
 
 ## The minimum after any change
@@ -44,3 +44,7 @@ project for each process; the new one does not: the project is 1.4 GB. Do not ed
 1. `python tools/test.py` (or `--changed` while you work). After adding or changing any png, ogg or wav run `godot --headless --path . --import` first.
 2. Put what is red, and why, in your report. Open bugs and red tests are GitHub issues (`gh issue list`); `docs/handoff/31b_bugs_found.md` is the history of closed ones.
 3. Say plainly what no test can see (sound, how the controls feel, how anything looks: pictures are no longer compared; look at them yourself).
+
+4. Scene tests describe the room they need (a unit test if it needs no tree, a designed room on `tests/support/suite_stage.tscn` otherwise, a
+   seeded world only where the world is the subject). Do not fit a test to a seeded world or to the waiting room. The rules, the opt-ins and their
+   proofs are in `31_new_test_suite.md`, "Design the room".

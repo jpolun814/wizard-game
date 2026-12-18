@@ -22,7 +22,7 @@ What it guarantees (the chapter says why):
 - Every Godot process gets its own empty save folder (APPDATA is pointed at a folder of its own), so a test can never touch the person's real saves.
   The files of a pack share one process and one save folder: a file that writes a save cleans it up after itself.
 - Every process starts from one seed (WIZARD_SEED) and fixed-length frames (--fixed-fps 60), so a run comes out the same every time.
-- A job that prints nothing for five minutes is a hung job: it is killed and counted as a failure. That is a guard against a hang, not a judge of speed.
+- A job that has stood still (no processor time) for a while, or has used far more processor time than it can need, is stuck: it is killed and counted as a failure. The clock never decides it, so a busy computer makes a run slower, not red (tools/steady.py, Watch).
 - A SCRIPT ERROR or an engine ERROR line anywhere in a job's output fails the job, unless it is in tests/engine_error_ignore.txt with a reason.
 - A suite that ran no test at all fails.
 - A red layer never stops the run: every layer always runs, and every failure is listed. The exit code is the number of failed jobs (at most 125).
@@ -41,13 +41,14 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import steady  # the one judge of a stuck job (work and stillness), shared with the steady runner
+
 ROOT = Path(__file__).resolve().parent.parent
 GODOT = os.environ.get(
     "GODOT",
     r"C:\Users\Jordan Polun\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe",
 )
 BUDGET_SECONDS = 600  # the whole suite has to fit in this
-HANG_SECONDS = 300  # a job that prints nothing for this long is hung
 KEEP_RUNS = 12  # how many run folders are kept in reports/suite/
 GD_LAYERS = ["unit", "audit", "scene", "spells", "determinism", "soak"]
 FAST_LAYERS = ["static", "lint", "unit", "audit"]
@@ -108,7 +109,7 @@ def find_jobs(full):
                 jobs.append(Job(layer, base, "gd", suite))
     # the checks of two copies of the game talking (a person and the dedicated server), run frame by frame together by tools/run_checks.py
     # in two jobs, so that the sweep (three games of about 30 s) and the rest run side by side and not one after the other
-    sweep = "sweep_check,sweep_check:push,sweep_check:ground,sweep_check:more,sweep_check:w0,sweep_check:w1,sweep_check:w2,sweep_check:w3,sweep_check:w4,sweep_check:s0,sweep_check:s1,sweep_check:g0,sweep_check:b_ocean,sweep_check:b_mountains,sweep_check:b_castle,sweep_check:b_portals,sweep_check:b_sky,sweep_check:push_lag,sweep_check:more_lag,sweep_check:w1_lag,sweep_check:sphere_hills,sweep_check:w4_lag,sweep_check:b_mountains_lag"
+    sweep = "sweep_check:push,sweep_check:ground,sweep_check:more,sweep_check:w0,sweep_check:w1,sweep_check:w2,sweep_check:w4,sweep_check:dig,sweep_check:spring,sweep_check:s0,sweep_check:s1,sweep_check:g0,sweep_check:b_ocean,sweep_check:b_mountains,sweep_check:b_castle,sweep_check:b_portals,sweep_check:b_sky,sweep_check:push_lag,sweep_check:more_lag,sweep_check:w1_lag,sweep_check:sphere_hills,sweep_check:w4_lag,sweep_check:b_mountains_lag"
     jobs.append(Job("network", "network/server_checks", "net", ROOT / "tools" / "run_checks.py", {"NET_SKIP": sweep}))
     jobs.append(Job("network", "network/server_sweep", "net", ROOT / "tools" / "run_checks.py", {"NET_ONLY": "sweep_check"}))
     return jobs
@@ -175,25 +176,29 @@ def error_lines(text, ignored):
     return found
 
 
-def run_process(argv, env, log_file, cwd):
-    """Runs a command with its output in a file, and kills it if the file does not grow for HANG_SECONDS. Returns (exit code, hung)."""
-    with open(log_file, "wb") as out:
-        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT)
-        last_size, last_change = -1, time.time()
+def run_process(argv, env, log_file, cwd, most_work=None):
+    """Runs a command with its output in a file, judged by steady.Watch (work and stillness, not the clock). Returns (exit code, why it was stopped or "")."""
+    if argv[0] == GODOT:
+        argv = [steady.GODOT] + argv[1:]  # (the console program only starts the other one: steady.py says why, and the job must hold the program that runs)
+    job = steady.Job()
+    proc = job.start(argv, env, cwd, log_file)
+    watch = steady.Watch(job, [log_file], most_work, after_error=False)  # (a script error stops Godot at its debugger, see below)
+    try:
         while proc.poll() is None:
             time.sleep(1.0)
             size = log_file.stat().st_size
             if broke_into_debugger(log_file, size):
                 proc.kill()  # Godot (a debug run) stops at its debugger on a script error and waits there for ever
                 proc.wait()
-                return -8, False
-            if size != last_size:
-                last_size, last_change = size, time.time()
-            elif time.time() - last_change > HANG_SECONDS:
+                return -8, ""
+            stuck = watch.check()
+            if stuck:
                 proc.kill()
                 proc.wait()
-                return -9, True
-        return proc.returncode, False
+                return -9, stuck
+        return proc.returncode, ""
+    finally:
+        job.close()
 
 
 def broke_into_debugger(log_file, size):
@@ -230,11 +235,11 @@ def run_job(job, run_dir, seed, ignored):
             argv = ["uv", "run", "--isolated", "--script", str(job.path)]
         else:
             argv = [sys.executable, "-I", str(job.path)]
-        code, hung = run_process(argv, env, log_file, ROOT)
+        code, stuck = run_process(argv, env, log_file, ROOT)
         text = log_file.read_text(encoding="utf-8", errors="replace")
         lines = [l for l in text.splitlines() if l.strip()]
-        if hung:
-            job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
+        if stuck:
+            job.problems.append(stuck)
         elif code != 0:
             job.problems.extend(lines[:20] or ["exit code %d with no output" % code])
     elif job.kind == "net":
@@ -244,19 +249,19 @@ def run_job(job, run_dir, seed, ignored):
         env.pop("WIZARD_SEED")  # (the runner gives each copy its own settings)
         env["CHECK_OUT"] = str(run_dir / "reports" / safe)
         os.makedirs(env["CHECK_OUT"], exist_ok=True)
-        code, hung = run_process(argv, env, log_file, ROOT)
+        code, stuck = run_process(argv, env, log_file, ROOT)
         text = log_file.read_text(encoding="utf-8", errors="replace")
         job.tests = len(re.findall(r"^(?:ok|FAILED)\s", text, re.M))
-        if hung:
-            job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
+        if stuck:
+            job.problems.append(stuck)
         elif code != 0 or job.tests == 0:
             job.problems.extend([l for l in text.splitlines() if l.startswith("FAILED")][:8] or ["exit code %d, no checks ran" % code])
     elif job.kind == "lint":
         argv = ["uv", "run", "--isolated", "--with", "gdtoolkit==4.5.0", "gdlint", "scripts"]
-        code, hung = run_process(argv, env, log_file, ROOT)
+        code, stuck = run_process(argv, env, log_file, ROOT)
         text = log_file.read_text(encoding="utf-8", errors="replace")
-        if hung:
-            job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
+        if stuck:
+            job.problems.append(stuck)
         elif code != 0:
             # gdlint prints one "path.gd:line: Error: message (rule)" line per problem, then a summary line;
             # show the first ones here so a red run says what is wrong without opening the log
@@ -272,10 +277,10 @@ def run_job(job, run_dir, seed, ignored):
         appdata.mkdir(parents=True, exist_ok=True)
         env["APPDATA"] = str(appdata)  # Godot's user:// lives under it: an empty save folder of this job's own
         reports = run_dir / "reports" / safe
-        code, hung = run_process(gdunit_argv([job], reports), env, log_file, ROOT)
+        code, stuck = run_process(gdunit_argv([job], reports), env, log_file, ROOT, steady.MOST_WORK)
         text = ANSI.sub("", log_file.read_text(encoding="utf-8", errors="replace"))
-        if hung:
-            job.problems.append("hung: no output for %d seconds" % HANG_SECONDS)
+        if stuck:
+            job.problems.append(stuck)
         if code == -8:
             reason = [l for l in text.splitlines() if "Debugger Break" in l][:1] or ["Debugger Break"]
             job.problems.append("a script error stopped Godot at its debugger (it waits there for ever): " + reason[0].strip()[:220])
@@ -323,7 +328,7 @@ def make_packs(jobs, alone):
 def run_pack(pack, run_dir, seed, ignored):
     """Runs every file of a pack in one Godot process and gives each file its own verdict, as if it had run alone.
 
-    If the process gave no report (a script error stopped Godot at its debugger, or it was killed as hung), the files have no verdicts. Then
+    If the process gave no report (a script error stopped Godot at its debugger, or it was killed as stuck), the files have no verdicts. Then
     every file that did not hang is run in a process of its own, as --alone does, so each gets its own verdict and the one at fault is named
     by its own job. That is not a retry: nothing in the first process gave a verdict, and a red file stays red."""
     started = time.time()
@@ -336,23 +341,23 @@ def run_pack(pack, run_dir, seed, ignored):
     appdata.mkdir(parents=True, exist_ok=True)
     env["APPDATA"] = str(appdata)  # one empty save folder for the pack: a file that writes a save must clean it up (chapter 32)
     reports = run_dir / "reports" / safe
-    code, hung = run_process(gdunit_argv(pack.members, reports), env, log_file, ROOT)
+    code, stuck = run_process(gdunit_argv(pack.members, reports), env, log_file, ROOT, steady.MOST_WORK)
     text = ANSI.sub("", log_file.read_text(encoding="utf-8", errors="replace"))
     by_res = {res_path(m): m for m in pack.members}
     files = sorted(reports.rglob("results.xml"))
-    if hung or code == -8 or not files:
+    if stuck or code == -8 or not files:
         begun = SUITE_STARTED.findall(text)
-        stuck = by_res.get(begun[-1]) if (hung and begun) else None
-        if stuck is not None:
-            stuck.problems.append("hung: no output for %d seconds (it was running in %s: see that log)" % (HANG_SECONDS, pack.name))
-            stuck.log = str(log_file)
-        elif hung:
+        culprit = by_res.get(begun[-1]) if (stuck and begun) else None
+        if culprit is not None:
+            culprit.problems.append("%s (it was running in %s: see that log)" % (stuck, pack.name))
+            culprit.log = str(log_file)
+        elif stuck:
             for m in pack.members:
-                m.problems.append("hung before any file began, in %s: read its log" % pack.name)
+                m.problems.append("stuck before any file began, in %s: read its log" % pack.name)
                 m.log = str(log_file)
-        if not hung or stuck is not None:
+        if not stuck or culprit is not None:
             for m in pack.members:
-                if m is not stuck:
+                if m is not culprit:
                     run_job(m, run_dir, seed, ignored)
         pack.seconds = time.time() - started
         return
