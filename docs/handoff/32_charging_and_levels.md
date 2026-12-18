@@ -1,6 +1,6 @@
 # 32. Charging and spell levels (proposal, 2026-12-13)
 
-**Status:** the design was agreed with the owner in conversation on 2026-12-13. The design and the per-spell table (section 9) are approved, and the numbers are starting values to tune. The tooltip words (section 6) are still drafts. **Levels are built (2026-12-13); charging is not built.** Build levels first (section 12) when the owner asks.
+**Status:** the design was agreed with the owner in conversation on 2026-12-13. The design and the per-spell table (section 9) are approved, and the numbers are starting values to tune. The tooltip words (section 6) are still drafts. **Levels are built (2026-12-13) and complete (owner, 2026-12-18); charging is not built.** The charging rules were revised by the owner on 2026-12-18: the current plan is `32c_charging_build.md`, which overrides section 4 of this file, and its step time (1 s, not the 0.8 s of section 3). Build charging from `32c` once the owner says so.
 
 ## 1. Why
 
@@ -63,6 +63,8 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
 
 ## 4. Rules for charging
 
+> **Superseded in part, 2026-12-18.** The owner changed the charge model: the clock starts when the buttons go down, the cursor may move, the spell is read at release (as today), and the cost is paid at release. The rules below were written before that. **The current rules are in `32c_charging_build.md` (sections 2 and 4), and they win over this section.** Where the text below says otherwise (the still cursor, the settle time, the cost paid at the start, a frozen stroke, the rings only showing a charge, the rivals seeing only the school and rings, the cursor steering a held spell), it is history.
+
 1. A wizard draws a spell's shape and keeps the button(s) down with the cursor still. After a settle time (start at 0.25 s, to tell a held end from a pause at a corner), the stroke so far is read as it would be on release.
    - **If it reads as a chargeable spell, charging begins.** The spell's stamina cost is paid now (owner, 2026-12-13: "pay at start"), so a wizard can't start a charge they can't afford, and nothing can fail at release. If they can't afford it, nothing happens: no charge, nothing paid, and the stroke goes on as if they had only paused.
    - **If it reads as anything else** (a spell that can't charge, or no match), nothing happens and the stroke goes on as today.
@@ -71,7 +73,7 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
      - A placed spell (one whose stroke picks a spot) keeps the spot the stroke chose; holding only adds power.
 2. Each step takes the step time. The outline gains a ring at each step, and a sound marks each step, with a clearer one at full.
 3. On release the charged spell casts, scaled by the step reached. **There is no cancel** (owner, 2026-12-13): once charging has begun, it ends only by release or by a blow that breaks it, and a broken charge loses the cost already paid.
-4. **What rivals see:** the outline shows only the school (known from the buttons) and the number of rings. Rivals know "Pyromancy, 2 rings", not "Ignite". The game knows the spell from the moment charging begins, but it doesn't show it.
+4. **What rivals see:** The outline shows only the school (known from the buttons) and the number of rings. Rivals know "Pyromancy, 2 rings", not "Ignite". The game knows the spell from the moment charging begins, but it doesn't show it.
    - **Darkness and invisibility** (owner, 2026-12-13): the outline glows, so it gives a charging wizard away in darkness and smoke. Sneak's invisibility hides it along with the body.
 5. While charging, the wizard counts as casting: stamina doesn't come back (`REGEN_DELAY` restarts on release), and a blow of 6 or more breaks the charge (`_interrupt_cast`).
 6. The wizard moves normally while charging. The owner did not choose slower movement.

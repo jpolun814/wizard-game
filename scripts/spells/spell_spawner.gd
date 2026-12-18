@@ -35,6 +35,7 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 	# level 1)
 	if caster_node != null and is_instance_valid(caster_node) and caster_node.ledger != null:
 		cast.level = maxi(1, caster_node.ledger.level(spell))
+	cast.level = Caster.level_for(cast.level, info)  # a charged cast is one level higher (and cheaper)
 	_record(cast)
 	_trace_from_staff(cast)
 	var made: Array = []

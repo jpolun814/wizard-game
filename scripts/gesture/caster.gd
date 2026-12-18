@@ -22,6 +22,7 @@ const PUSH_RADIUS := 75.0  # a Push is one size, wherever its line points (owner
 const MIN_STROKE_LENGTH := 20.0  # shorter strokes are ignored as clicks
 const MIN_POINT_SPACING := 2.0
 const MIN_POINTS := 6  # a trail shorter than this is no stroke to be read
+const CHARGE_SECONDS := 4.0  # a stroke whose buttons are held this long is cast one level higher (a charge)
 
 @export var tolerance := TOLERANCE
 @export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
@@ -57,6 +58,7 @@ var _bindings: Dictionary
 var _stroke := PackedVector2Array()  # world-space points for drawing
 var _origin := Vector2.ZERO
 var _active_mask := 0  # every button held at any point during this stroke, as SpellData bits
+var _held_ticks := 0  # the ticks this stroke's buttons were down, for the charge
 var _stroke_color := Color.WHITE
 var _emitter: CPUParticles2D
 var _ended_ms := 0  # when the last stroke was released, so it can fade
@@ -102,9 +104,12 @@ func read(record: InputRecord) -> void:
 		if held != 0 and not samples.is_empty():
 			_begin(samples[0])
 			_active_mask = held
+			_held_ticks = 1
 			for k in range(1, samples.size()):
 				_extend(samples[k])
 		return
+	if held != 0:
+		_held_ticks += 1
 	for point in samples:
 		_extend(point)
 	if held != 0:
@@ -202,6 +207,7 @@ func _extend(at: Vector2) -> void:
 
 func _end() -> void:
 	var mask := _active_mask
+	var held_ticks := _held_ticks
 	_ended_ms = Time.get_ticks_msec()
 	_active_mask = 0
 
@@ -221,19 +227,20 @@ func _end() -> void:
 		mine.wall_tolerance_deg = wall_tolerance_deg
 		var job := {"reader": mine, "reading": null, "mask": mask, "relative": relative,
 			"options": options, "left": read_lag, "anchor": anchor, "stroke": _stroke.duplicate(),
-			"origin": _origin}
+			"origin": _origin, "held": held_ticks}
 		var origin := _origin
 		job["task"] = WorkerThreadPool.add_task(func() -> void:
 			job["reading"] = mine.read(relative, origin, options))
 		_pending = job
 		return
 	reader.wall_tolerance_deg = wall_tolerance_deg
-	_conclude(mask, relative, options, reader.read(relative, _origin, options), anchor)
+	_conclude(mask, relative, options, reader.read(relative, _origin, options), anchor, held_ticks)
 
 
 ## What a stroke read is taken for: judged by the game's rules, reported, and cast.
 func _conclude(mask: int, relative: PackedVector2Array, options: Dictionary,
-	reading: StrokeReading, anchor_then: Vector2) -> void:
+	reading: StrokeReading, anchor_then: Vector2, held_ticks: int) -> void:
+	reading.info["held"] = held_ticks  # how long the buttons were down, for the charge (see charged)
 	reader.settle(reading, relative, options, _stroke, anchor_then, ground_check)
 	stroke_read.emit(mask, _stroke, reading.gesture, reading.score)
 	if casts or predicts:
@@ -253,7 +260,7 @@ func _conclude_pending() -> void:
 	_stroke = job["stroke"]
 	_origin = job["origin"]
 	reader = job["reader"]
-	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"])
+	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"], int(job["held"]))
 	_stroke = kept_stroke
 	_origin = kept_origin
 
@@ -412,3 +419,13 @@ func cast_stroke(mask: int, points: PackedVector2Array) -> void:
 		var fade := create_tween()
 		fade.tween_method(func(_k: float) -> void: queue_redraw(), 0.0, 1.0, 0.5)
 		fade.tween_callback(clear_stroke)
+
+
+## Whether a cast was charged: its buttons were held for CHARGE_SECONDS, so it is cast one level higher.
+static func charged(info: Dictionary) -> bool:
+	return int(info.get("held", 0)) >= int(CHARGE_SECONDS * Engine.physics_ticks_per_second)
+
+
+## The level a cast is made and paid at: the caster's level for the spell, one higher when it is charged.
+static func level_for(level: int, info: Dictionary) -> int:
+	return level + (1 if charged(info) else 0)

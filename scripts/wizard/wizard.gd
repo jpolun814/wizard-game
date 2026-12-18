@@ -410,6 +410,7 @@ func _ready() -> void:
 	eyes = Eyes.new(self)
 	add_child(status)
 	add_child(bubbles.layer())
+	add_child(CastingGlow.new(self))
 	feathers = Featherfall.drift()
 	add_child(feathers)
 	status.ended.connect(func(which: StringName) -> void:

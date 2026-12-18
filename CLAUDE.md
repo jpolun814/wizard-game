@@ -40,8 +40,9 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `27_performance_tracking.md` | add performance tracking (planned, not built) |
 | `28_server_bot_audit.md` | make the AI a server seat: what it reads and writes that a player could not |
 | `29_authoritative_server.md` | build the dedicated server (planned, not built; the owner's decisions and stages) |
-| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built 2026-12-13; charging not built: why the loop felt flat, from the owner's logs) |
-| `32b_levels_build.md` | build spell levels (step-by-step handoff; charging comes after) |
+| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built and complete 2026-12-18; charging not built: why the loop felt flat, from the owner's logs; its section 4 is overridden by 32c) |
+| `32b_levels_build.md` | build spell levels (step-by-step handoff; levels are done) |
+| `32c_charging_build.md` | build charging (the owner's 2026-12-18 answers; status: ready once the owner says to build) |
 | `33_familiars.md`, `33b_familiars_build.md` | familiars and pages decided at pickup (approved 2026-12-13; being built, not finished: the open items are in the build handoff) |
 | `30_jungle_lag.md` | fix the jungle lag (diagnosed, not fixed: the planner's budget, an int bug, the physics catch-up spiral) |
 
