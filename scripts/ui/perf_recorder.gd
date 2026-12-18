@@ -40,7 +40,7 @@ const OVER := [20.0, 25.0, 33.0]  # the gaps (ms) whose share of frames the perf
 const COUNTED := ["portal", "page", "cast", "hit", "fall"]
 const KEYS_NOTE := "L: lag marked   K: fps counter"
 
-## True where a check wants a recording (the game itself records only matches someone plays).
+## True where an AI tool wants a recording (the game itself records only matches someone plays).
 static var force := false
 ## True where a run of simulated games has not asked for a recording: it must not fill the person's
 ## folder.

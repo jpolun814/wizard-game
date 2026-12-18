@@ -37,7 +37,7 @@ static func step(w: Wizard, delta: float) -> void:
 	if not w.correction.is_empty():
 		var waiting := w.correction
 		w.correction = {}
-		Net.snapped_px += reconcile(w, waiting["own"], waiting["ack"])
+		reconcile(w, waiting["own"], waiting["ack"])
 	Net.input_ticks += 1  # the person's count, kept across the scene change (see Net.input_ticks)
 	w.input_tick = Net.input_ticks
 	var rec := WizardHand.tape_record(w)  # (a check plays a tape; a person plays their keys)
@@ -94,9 +94,8 @@ static func differing(mine: Dictionary, server: Dictionary) -> Array[String]:
 ## The server's state of this wizard after its record `ack` (WizardState.snapshot): the wizard
 ## goes back to it, the contact is refreshed (the engine sets contact only in a move), and the
 ## records the server has not applied are replayed with no sound or particles (Wizard.replaying).
-## A correction that moved the body is logged, and its size is given back (nothing when the body
-## was left alone).
-static func reconcile(w: Wizard, own: Dictionary, ack: int) -> float:
+## A correction that moved the body is logged (nothing is logged when the body was left alone).
+static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
 	while not w.unacked.is_empty() and w.unacked[0].tick <= ack:
 		w.unacked.pop_front()
 	var before := w.global_position
@@ -105,10 +104,7 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> float:
 		# back and played again (Rocket League does the same: "compare server physics to recorded
 		# history", and only a "large difference requires correction", Jared Cone, GDC 2018 slides,
 		# https://media.gdcvault.com/gdc2018/presentations/Cone_Jared_It_Is_Rocket.pdf)
-		Net.snaps_skipped += 1
-		return 0.0  # (nothing moved: a gap inside the room is not counted again at every snapshot)
-	Net.snaps_applied += 1
-	Net.ticks_replayed += w.unacked.size()
+		return  # (nothing moved: a gap inside the room is not logged again at every snapshot)
 	var differed: Array = differing(w.predicted[ack], own) if w.predicted.has(ack) else ["(none kept)"]
 	# the parts' timers come from the record kept for this tick (the packet has none); then the packet
 	if w.predicted.has(ack):
@@ -130,4 +126,3 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> float:
 		w.reset_physics_interpolation()
 		print("client: snapped %.2f px at input %d, differed: %s" % [gap, ack,
 			", ".join(PackedStringArray(differed))])
-	return gap

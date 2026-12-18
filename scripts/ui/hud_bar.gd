@@ -27,12 +27,6 @@ func set_value(value: float, maximum: float, cap := -1.0) -> void:
 	_cap = cap if cap > 0.0 else maximum
 
 
-## For tests: the value the bar was last given (what it is drawing as full or empty), so a test can
-## check the bar follows its source.
-func value_shown() -> float:
-	return _value
-
-
 func _ready() -> void:
 	_rest_x = position.x
 

@@ -365,7 +365,7 @@ func _pages(start: Vector2i) -> void:
 
 
 ## The valuation lives in BrainWorth (brain_worth.gd). These keep the names its own steps, SkyGoals
-## and the tests call it by.
+## and the AI tools call it by.
 func _bond_value(school: String) -> float:
 	return worth.bond_value(school)
 

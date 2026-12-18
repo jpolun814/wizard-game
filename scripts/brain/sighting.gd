@@ -6,7 +6,7 @@ extends RefCounted
 ## close; they believe the thing is as they last saw it until they look at the place again and it is
 ## not there (`BrainNotice.known` makes these, and drops one only when its place is seen without
 ## it).
-## `knowledge_check` fails on a brain that reads a node of the world instead.
+## A brain must not read a node of the world instead: no test checks this now.
 
 var node_id := 0                   # the thing's instance id: its name while it is believed
 var global_position := Vector2.ZERO  # where it was when last seen

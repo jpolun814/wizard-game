@@ -4,7 +4,7 @@ extends RefCounted
 ## The state of a wizard's body that movement reads and changes, as plain data: what the server
 ## sends a client as the truth of its own wizard, what a client keeps for each tick it predicts, and
 ## what a replay sets back (Stage 3, Slices 1 and 5 of docs/handoff/29_authoritative_server.md). The
-## list is the predicted-state list in that chapter; the movement replay probe checks it.
+## list is the predicted-state list in that chapter; no test checks it now.
 
 ## The keys of a snapshot that a restore cannot set: contact with the ground and walls comes from
 ## the body's last move, and the engine gives no way to set it. A restore leaves them as the body

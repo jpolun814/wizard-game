@@ -19,7 +19,7 @@ const MARGIN := 70.0
 const TICK := 0.5
 const DAMAGE := 4
 
-var state: MatchState  # the match it closes in on (its clock may be hurried, for a test)
+var state: MatchState  # the match it closes in on (an AI tool may hurry its clock)
 
 
 var _age := 0.0

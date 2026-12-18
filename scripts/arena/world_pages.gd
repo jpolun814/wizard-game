@@ -308,9 +308,8 @@ func _spell_for_copy(school: String, dice: RandomNumberGenerator) -> String:
 	return choose(usable, school, dice.randf(), dice.randf())
 
 
-## The biome this world is running. `plan()` is the one that honors a forced first biome (a test's,
-## or
-## WIZARD_BIOME); `current_biome()` reads the seed alone.
+## The biome this world is running. `plan()` is the one that honors a forced first biome (an AI
+## tool's); `current_biome()` reads the seed alone.
 func _biome() -> String:
 	return world.state.plan()["biome"]
 

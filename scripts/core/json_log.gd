@@ -87,7 +87,7 @@ static func pack_leftovers(folder: String) -> void:
 			pack_in_background(plain)
 
 
-## Waits until every log being packed is done (for a check that reads one).
+## Waits until every log being packed is done (for a tool that reads one).
 static func wait() -> void:
 	for plain: String in _packing.keys():
 		WorkerThreadPool.wait_for_task_completion(_packing[plain])

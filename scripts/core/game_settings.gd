@@ -5,7 +5,7 @@ extends RefCounted
 ## `user://options.cfg` so it is there next time.
 ## Everything here is about the one machine: in a network game each person plays by their own
 ## choices. Nothing reads the file until `load_saved`
-## is called (the sound autoload does it at start-up), so the tests, which never call it, always see
+## is called (the sound autoload does it at start-up), so an AI tool, which never calls it, always sees
 ## the plain defaults.
 
 const WINDOWED := 0
@@ -28,7 +28,7 @@ const DEFAULTS := {
 	"look": "", "palette": 0,
 }
 
-static var path := "user://options.cfg"  # (a test points it somewhere else)
+const path := "user://options.cfg"  # the file the choices are kept in
 static var values: Dictionary = DEFAULTS.duplicate()
 static var _window_applied := -1  # the screen choice last put to work; -1 before any
 
@@ -59,7 +59,7 @@ static func skip_ending() -> bool:
 
 static func load_saved(force := false) -> void:
 	if not force and _under_tool():
-		apply()  # a test sees the plain defaults, not what the person at this machine has chosen
+		apply()  # an AI tool sees the plain defaults, not what the person at this machine has chosen
 		return
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
@@ -86,7 +86,7 @@ static func _under_tool() -> bool:
 
 
 static func save() -> void:
-	# a test must never write over what the person at this machine chose
+	# an AI tool must never write over what the person at this machine chose
 	if _under_tool() and path == "user://options.cfg":
 		return
 	var file := ConfigFile.new()

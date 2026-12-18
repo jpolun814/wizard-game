@@ -38,7 +38,7 @@ var carried := false
 var copies_laid := 0
 var copies_made := 0
 # the columns of every page this world laid with a column of its own, and of its copies alone (the
-# open-world spacing test reads them)
+# no test reads them now)
 # set once the pages are laid: a match recorder that starts later writes their copies
 var pages_laid := false
 var layout_columns := []

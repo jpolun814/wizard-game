@@ -113,7 +113,7 @@ const SLOWED := 64
 const FADED := 128
 const VEILED := 256
 const WILD := 512
-# the stone when the world has none to show (a test, a lab)
+# the stone when the world has none to show (an AI tool, a lab)
 const GOLEM_EARTH := preload("res://art/tiles/earth_cemetery.png")
 const GOLEM := 8192
 const WET := 1024
@@ -288,7 +288,7 @@ var facing := 1.0
 # shove: the animation has them come from the front); 0 is the way it faces
 var look_dir := 0.0
 var casting := false      # true while the caster has a stroke in progress (set by the arena)
-var casts_made := 0       # the spells this wizard has cast, for the tests that watch a match
+var casts_made := 0       # the spells this wizard has cast (each cast's luck is drawn from this count)
 # spell -> the nodes its last cast of it put into the world (some may be gone since)
 var made := {}
 # the portal of a collapsing world is carrying the wizard up: they cast and fight, but cannot walk

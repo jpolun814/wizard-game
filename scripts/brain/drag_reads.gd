@@ -9,7 +9,7 @@ extends RefCounted
 ## how much longer the whole is than its first half.
 ## A shape past the table's ends is read the first time it is asked, the same way (as the stroke at
 ## the middle of its cell), and the answer is kept for every wizard. Made by
-## tools/bake_drag_reads.gd; `drag_reads_test` fails when it is out of date.
+## tools/bake_drag_reads.gd; rerun it when the table changes.
 
 const FILE := "res://data/drag_reads.bin"
 # what was read as it was wanted, kept from one match to the next (a cache; the table is not changed

@@ -25,7 +25,7 @@ var _age := 0.0
 
 
 ## Where the spring lies, and the wizards who may stand in it: for the caster's wells and for the
-## tests.
+## AI tools.
 static func of(tree: SceneTree, wizard: Wizard) -> HealingSpring:
 	for spring: HealingSpring in tree.get_nodes_in_group("springs"):
 		if is_instance_valid(spring) and spring.caster == wizard and not spring.is_queued_for_deletion():

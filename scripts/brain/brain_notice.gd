@@ -6,7 +6,7 @@ extends RefCounted
 ## lists (`closed_gates`, `crossings`); the brain reads them only through here, and knows of nothing
 ## in them until it has been on its screen in plain sight, as a
 ## person would (`Eyes.sees_point`: nothing off the screen, behind smoke or unlit in the dark).
-## `knowledge_check` fails on a read that goes round this.
+## A read that goes round this is a bug; no test checks that now.
 
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
 const AGAIN := 20  # physics frames between gatherings of what harms (a computing budget)

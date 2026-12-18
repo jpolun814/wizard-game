@@ -1,7 +1,7 @@
 class_name ArenaDebug
 extends RefCounted
 
-## The F1 panel's and the test suite's shortcuts in an arena: clear the enemies, summon one on the
+## The F1 panel's shortcuts in an arena: clear the enemies, summon one on the
 ## far side of the player, and learn every spell. They are not part of a match, so they live
 ## apart from Arena.
 

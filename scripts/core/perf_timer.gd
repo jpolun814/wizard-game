@@ -65,7 +65,7 @@ static func last_seconds(name: StringName) -> float:
 	return float(_last.get(name, 0)) / 1000000.0
 
 
-## Forgets everything between two attachments of a recorder (a check may attach more than one).
+## Forgets everything between two attachments of a recorder (a tool may attach more than one).
 static func reset() -> void:
 	_stack.clear()
 	_frame.clear()

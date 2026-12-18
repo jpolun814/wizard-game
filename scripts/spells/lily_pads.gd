@@ -18,9 +18,6 @@ var seconds := 0.0
 var pad_width := 0.0
 # the drawn line, in world points; set before the pads enter the tree
 var line := PackedVector2Array()
-# for checks only: leaves are laid where the line is drawn, with no pool under it (a check has no
-# pond to float them on)
-var on_dry_ground := false
 var _age := 0.0
 var _sinking := -1.0  # counts up once the pads have begun to sink
 var _pads: Array[Node2D] = []
@@ -45,7 +42,7 @@ func _ready() -> void:
 		var x := span.position.x + (i + 0.5) * span.size.x / count
 		var y := _line_height_at(x)
 		var water := PondQueries.surface_below(get_tree(), x, y, PAD_FLOAT_REACH)
-		if water == INF and not on_dry_ground:
+		if water == INF:
 			continue  # there is no water under this part of the line: no leaf grows there
 		# a leaf floats on the water as it is now, not at the height it was drawn
 		y = (water if water < INF else y) - 2.0

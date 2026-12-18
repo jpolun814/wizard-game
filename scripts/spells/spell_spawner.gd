@@ -31,7 +31,7 @@ func _init(arena: Arena) -> void:
 func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	caster_node: Wizard) -> void:
 	var cast := SpellCast.new(_arena, spell, targeting, origin, aim, info, caster_node)
-	# a level is the copies the caster holds (a likeness, a test or the lab casts with no ledger:
+	# a level is the copies the caster holds (a likeness, an AI tool or the lab casts with no ledger:
 	# level 1)
 	if caster_node != null and is_instance_valid(caster_node) and caster_node.ledger != null:
 		cast.level = maxi(1, caster_node.ledger.level(spell))

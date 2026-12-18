@@ -17,7 +17,7 @@ extends Node
 
 const GAP := 0.05
 const REACH := 140.0
-# (a check writes its rounds elsewhere, so they are never taken for a person's)
+# (an AI tool writes its rounds elsewhere, so they are never taken for a person's)
 static var folder := "user://duel_logs"
 
 var _log: JsonLog

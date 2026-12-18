@@ -111,7 +111,7 @@ static func well_formed(data: Variant) -> bool:
 ## a token, tokens come back at MAX_PACKETS_PER_SECOND, and BURST of them can be saved up. Packets
 ## are counted when the server reads them, not when they were sent, so after a hitch an honest
 ## client's backlog arrives all at once; a fixed count in each second took that for a flood. Time is
-## passed in, so a check can run it on a fixed clock.
+## passed in, so an AI tool can run it on a fixed clock.
 class Gate:
 	extends RefCounted
 

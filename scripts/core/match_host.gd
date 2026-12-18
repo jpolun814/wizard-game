@@ -15,7 +15,7 @@ signal changed(scene: Node)
 
 const MENU := "res://scenes/menu.tscn"
 
-## The scene to show first when this node is made the game's own main scene. A test that makes a
+## The scene to show first when this node is made the game's own main scene. An AI tool that makes a
 ## host of its own leaves it empty.
 @export var first := ""
 
@@ -36,7 +36,7 @@ static func leave_network_scene() -> void:
 		Net.enter_scene("")
 
 
-## The scene on show in this tree: the host's, or (a test that runs a scene of its own) the tree's
+## The scene on show in this tree: the host's, or (a scene that runs on its own) the tree's
 ## own.
 static func shown(tree: SceneTree) -> Node:
 	var host := tree.get_first_node_in_group(&"match_host") as MatchHost
@@ -59,18 +59,6 @@ func go(path: String) -> void:
 ## Shows this scene again, made anew.
 func reload() -> void:
 	go(current.scene_file_path)
-
-
-## For tests: shows a scene the test has already made, the way go() shows one
-## loaded by path. The test sets its fields before it calls this, so they are
-## set before the scene readies.
-func show_node(scene: Node) -> void:
-	_show_node.call_deferred(scene)
-
-
-func _show_node(scene: Node) -> void:
-	_retire_current()
-	_show(scene)
 
 
 func _swap(path: String) -> void:

@@ -57,7 +57,7 @@ static func options_of_all() -> Dictionary:
 	return options
 
 
-## What a person starting out wears: the test character the art was made with.
+## What a person starting out wears: the character the art was first made with.
 static func default_config() -> Dictionary:
 	return DEFAULT.duplicate()
 

@@ -8,7 +8,7 @@ signal finished  # the scene is over, and the next one is about to load
 
 var next_scene := ""
 # what shows the scene, and carries a match from scene to scene (see MatchHost) # where it goes when
-# it is over; empty to stay on (a test does that)
+# it is over; empty to stay on
 var host: MatchHost
 var _t := 0.0
 var _cues: Array = []  # [seconds, Callable], in order

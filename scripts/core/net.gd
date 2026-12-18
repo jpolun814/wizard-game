@@ -76,19 +76,6 @@ var server_drives := false
 var input_ticks := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
-## How far every correction of this person's wizard has moved it, added up
-## (WizardPredict.reconcile):
-## a check reads the rise over a stretch of play. With nothing but this person's own records in the
-## world the prediction and the server agree, so the rise is small.
-var snapped_px := 0.0
-## How many of the server's words on this person's wizard were taken back and played again, and how
-## many left it alone because the machine already agreed (WizardPredict.agrees).
-var snaps_applied := 0
-var ticks_replayed := 0  # physics ticks played again over all the corrections (the cost of them)
-var snaps_skipped := 0
-## The server's position for this person's wizard, from the newest snapshot. The wizard on screen is
-## this plus the moves not yet confirmed, so a check of the server reads this, not the screen.
-var own_position := Vector2.ZERO
 var snaps := NetSnapshot.Buffer.new()
 ## What the dedicated server tells each person of the wizards and spells around them (see Interest).
 var interest := Interest.new()
@@ -114,20 +101,11 @@ var _sent_count := 0
 
 ## The port a game is opened and joined on: the usual one, unless the environment says otherwise
 ## (WIZARD_PORT), so that several
-## checks of two machines can run side by side on one computer.
+## copies of the game can run side by side on one computer.
 static func _port() -> int:
 	var named := OS.get_environment("WIZARD_PORT")
 	return named.to_int() if named != "" else PORT
 
-
-## A check can run a script of its own in the server (WIZARD_SERVER_PROBE, a path in the project):
-## it does to a person's wizard what the check is about, as the server's own code would.
-func _add_probe() -> void:
-	var path := OS.get_environment("WIZARD_SERVER_PROBE")
-	if path != "":
-		var probe := Node.new()
-		probe.set_script(load(path))
-		add_child(probe)
 
 
 func _ready() -> void:
@@ -148,7 +126,6 @@ func _ready() -> void:
 		dedicated = true
 		Library.dedicated = true
 		_start_dedicated.call_deferred()
-		_add_probe.call_deferred()
 	elif OS.get_cmdline_user_args().has("--server"):
 		dedicated = true
 		Library.dedicated = true
@@ -578,8 +555,6 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 		_receive_snapshot_ack.rpc_id(1, snap["tick"])
 	snaps.add({"tick": snap["tick"], "bodies": snap["bodies"]})
 	acked = snap["ack"]
-	# the server's own word on this person's wizard; a check reads it (see own_position)
-	own_position = snap["own"]["position"]
 	watching = snap["watch"]
 	var shown := _the_host()
 	if shown != null and shown.current is Arena:

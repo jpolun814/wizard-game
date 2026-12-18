@@ -379,8 +379,6 @@ func _level_mark(spell_name: String, s: Spell, level: int) -> Control:
 	var mark := Control.new()
 	mark.custom_minimum_size = drawn
 	mark.mouse_filter = Control.MOUSE_FILTER_STOP
-	mark.add_to_group(&"page_level_marks")  # the mark's spell, for the scene test
-	mark.set_meta(&"spell", spell_name)
 	mark.tooltip_text = "\n".join(lines)
 	var picture := TextureRect.new()
 	picture.texture = LEVEL_ARROW
@@ -518,7 +516,6 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	column.add_child(_ink(s.effect, 22, TEXT_INK))
 	var level := _ledger().level(spell_name)
 	var mouse := MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school])
-	mouse.set_meta(&"spell", spell_name)  # the page's spell, for the scene test
 	_foot(column, [s.heal_line(level) if s.heals() else s.damage_line(level), s.cost_line(level)],
 		s.applies,
 		s.removes, mouse,

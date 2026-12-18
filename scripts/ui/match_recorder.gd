@@ -3,7 +3,7 @@ extends Node
 
 ## Writes down a whole match, for everyone in it, so that it can be read afterwards or played back:
 ## the AI's own decisions are in it too. One file a world, in
-## user://match_logs/ (a check or a benchmark may write elsewhere, see `folder`), as a `JsonLog`.
+## user://match_logs/ (an AI tool or a benchmark may write elsewhere, see `folder`), as a `JsonLog`.
 ## The folder is kept under `BUDGET` bytes: the oldest files go
 ## first. Every record has `t` (seconds since the world began) and `type`:
 ##   head         the match: seed, stage, world, biome
@@ -62,7 +62,7 @@ const RECENT_KINDS := ["cast", "hit", "fall", "page", "heal", "chant", "misfire"
 	"douse", "walls"]
 const RECENT_KEEP := 3
 
-## True where a benchmark or a check wants a recording (the game itself records only matches someone
+## True where a benchmark or an AI tool wants a recording (the game itself records only matches someone
 ## plays).
 static var force := false
 ## True where a run of simulated games (ai_tools/arena/ai_arena.gd) has not asked for a recording: it
@@ -88,7 +88,7 @@ var _books := {}    # wizard instance id -> the book as last written
 var _known := {}    # object instance id -> true, for what has been written as new
 
 
-## Called by each world as it is built. A match someone plays is always recorded; a check is not,
+## Called by each world as it is built. A match someone plays is always recorded; an AI tool is not,
 ## unless it set `force`.
 static func attach(to_arena: Node) -> void:
 	if silent and not force:

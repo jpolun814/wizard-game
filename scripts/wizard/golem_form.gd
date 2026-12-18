@@ -125,7 +125,7 @@ func lose() -> void:
 	shown = false
 
 
-## The time left, for the AI and the tests.
+## The time left, for the AI and the status bubbles.
 func time_left() -> float:
 	return _left if on else 0.0
 

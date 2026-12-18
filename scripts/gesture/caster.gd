@@ -404,7 +404,7 @@ static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2
 	return entry != null and reading.score >= least and entry.spell == spell_name
 
 
-## Casts a stroke that was not drawn with the mouse (a spell's own, for a check or for Fight or
+## Casts a stroke that was not drawn with the mouse (a spell's own, for Fight or
 ## Flight), read as a drawn one is, from its first position to its last.
 ## It does not go through `read`: the points are taken as they are given, with none dropped for
 ## lying close together.

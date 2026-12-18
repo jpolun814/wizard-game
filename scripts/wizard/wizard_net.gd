@@ -23,7 +23,7 @@ static func is_person(w: Wizard) -> bool:
 		return false
 	# a person's wizard is named by its peer id; the one with no peer id (the arena's own) is this
 	# machine's when this machine drives it. Same answer as before --netserver, where the server drives
-	# every person's wizard and so cannot be the test.
+	# every person's wizard and so cannot be the arena's own one.
 	return is_mine(w) if w.peer != 0 else w.is_multiplayer_authority()
 
 

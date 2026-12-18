@@ -17,7 +17,7 @@ const WAITING_ROOM := "res://scenes/lab.tscn"
 const SCENE := "res://scenes/sparring.tscn"
 
 
-# the checks of the AI put the partner where a drill needs it, and the room leaves it there
+# the AI tools put the partner where a drill needs it, and the room leaves it there
 var hold_partner := false
 var _partner: Wizard
 var _partner_wait := 0.0

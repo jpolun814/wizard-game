@@ -157,7 +157,6 @@ func _draw_shape(page: String, color: Color, at: Vector2) -> void:
 	line.end_cap_mode = Line2D.LINE_CAP_ROUND
 	line.z_index = 50
 	line.position = at
-	line.add_to_group("page_shapes")  # (a check finds them here)
 	get_parent().add_child(line)
 	var fade := line.create_tween()
 	# it rises with the name

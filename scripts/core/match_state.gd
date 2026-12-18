@@ -37,18 +37,17 @@ const SKY_SHARE := 0.35
 # swimming is slow and a screen sees little through the water)
 const OCEAN_SHARE := 0.5
 const HEIGHT := 380  # every world is this deep, in tiles
-const MIN_TEST_WIDTH := 160  # the narrowest world a smaller test match is made
+const MIN_TEST_WIDTH := 160  # the narrowest world a smaller AI-tool match is made
 const WARNING := 18.0 # seconds of shaking and a warning before a world collapses
 
-# a test shortens the time in a world by this much (a program of its own, like a dedicated server,
-# is told so by WIZARD_HURRY)
-var hurry := _hurry_asked()
+# an AI tool shortens the time in a world by this much (1.0 is the real pace)
+var hurry := 1.0
 var stage := 0
-# a test of the AI plays its matches in smaller worlds by this much (tools/ai_ladder.py: four
+# an AI tool plays its matches in smaller worlds by this much (tools/ai_ladder.py: four
 # wizards in half the room), never under MIN_TEST_WIDTH
 var width_scale := 1.0
 var seed_base := 0
-# for a test: the next match to begin begins in this biome, whatever its seed would deal
+# for an AI tool: the next match to begin begins in this biome, whatever its seed would deal
 var first_biome := ""
 # the F1 panel's choice of biome for the world being built, whatever the seed would deal (empty: the
 # seed's own)
@@ -73,10 +72,10 @@ var decoy_hints := 0  # how many times the person has been told to move a decoy 
 # the seed the next world is built from (the waiting room's portal sets it before the world loads;
 # -1: a random one)
 var next_seed := -1
-# the player starts at any one of the starting places; the showcase and tests turn this off to see
+# the player starts at any one of the starting places; the showcase and the AI tools turn this off to see
 # the same place each time
 var random_start := true
-# the first world is entered by falling out of a portal; tests that need the wizards standing on
+# the first world is entered by falling out of a portal; AI tools that need the wizards standing on
 # their places turn this off
 var arrive_by_portal := true
 # the waiting room is the old one, with the dummies and without the sparring court (the showcase
@@ -109,18 +108,12 @@ func current_level() -> int:
 	return level if level > 0 else BrainLevel.DEFAULT
 
 
-static func _hurry_asked() -> float:
-	var named := OS.get_environment("WIZARD_HURRY")
-	return named.to_float() if named.is_valid_float() and named.to_float() > 0.0 else 1.0
-
-
 ## Starts a match whose first world is built from this seed.
 func begin(seed_value: int) -> void:
 	stage = 0
 	seed_base = seed_value
 	pending = false
-	# (a check can name the first world's biome in the environment, as WIZARD_HURRY names a pace)
-	forced_biome = first_biome if first_biome != "" else OS.get_environment("WIZARD_BIOME")
+	forced_biome = first_biome
 	first_biome = ""
 	ledgers = []
 	vitals = []
@@ -133,7 +126,7 @@ func plan() -> Dictionary:
 	return plan_of(stage)
 
 
-## The biome of the stage the match is on. A forced biome (the F1 panel, a test) is the world
+## The biome of the stage the match is on. A forced biome (the F1 panel, an AI tool) is the world
 ## that is really running, so it wins here as it does in `plan_of`.
 func current_biome() -> String:
 	return forced_biome if forced_biome != "" else biome_of(stage)

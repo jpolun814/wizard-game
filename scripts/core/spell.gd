@@ -304,7 +304,7 @@ func _with_number_grown(text: String, key: String, level: int) -> String:
 ## The lines of a page seal's tooltip at `level`: "Level N", then each growth at that level,
 ## then the stamina the level takes off. Nothing at level 1, where there is no seal. Every key of
 ## `levels` must be in LEVEL_WORDS.
-## in LEVEL_WORDS: the test `every_growth_key_in_the_data_has_words` checks it.
+## in LEVEL_WORDS. No test checks this now.
 func level_lines(level: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	if level < 2:

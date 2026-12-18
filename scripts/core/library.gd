@@ -30,11 +30,9 @@ const MAX_HISTORY := 5000
 # milliseconds: casts come thick and fast, so they are written out in batches
 const SAVE_EVERY := 4000
 
-static var path := PATH  # a test points this at a file of its own, so it never touches the real one
+const path := PATH  # the file the records are kept in
 # a dedicated server (see Net.dedicated) plays no match of its own: nothing it sees is recorded
 static var dedicated := false
-# a test of this class turns it on, so its records are kept (with `path` set to a file of its own)
-static var force := false
 static var _data: Dictionary = {}
 static var _loaded := false
 static var _dirty := false
@@ -50,11 +48,9 @@ static func stats() -> Dictionary:
 	return _data
 
 
-## True when a real game is being played, and not one of the tests that run worlds to see how they
-## behave.
+## True when a real game is being played, and not one of the AI tools that run worlds to see how
+## they behave.
 static func _counts() -> bool:
-	if force:
-		return true
 	if dedicated:
 		return false
 	var scene := MatchHost.shown(Engine.get_main_loop() as SceneTree)
@@ -63,7 +59,7 @@ static func _counts() -> bool:
 			and not scene.scene_file_path.ends_with("tutorial.tscn"))
 
 
-## Whether this is a match someone is playing, and not one of the tests.
+## Whether this is a match someone is playing, and not one of the AI tools.
 static func real_match() -> bool:
 	return _counts()
 
@@ -209,19 +205,6 @@ static func rating() -> float:
 static func flush() -> void:
 	if _dirty:
 		_save()
-
-
-## Reads from another file than the real one, or the real one again (used by tests).
-static func use_file(file_path: String) -> void:
-	path = file_path
-	_loaded = false
-
-
-## Forgets everything (used by tests; there is no button for it).
-static func clear() -> void:
-	_data = _blank()
-	_loaded = true
-	_save()
 
 
 ## The counts for one kind of world, or for all of them when none is named.

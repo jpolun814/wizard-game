@@ -34,8 +34,8 @@ const BUS := &"Music"
 
 ## Whether the music plays at all. Off while it is not ready (owner, 2026-11-20): the tracks and
 ## this script stay, but nothing is heard and builds leave the tracks out
-## (`export_presets.cfg`). Which track goes where is written down in docs/music_plan.md. A test
-## turns it on for itself.
+## (`export_presets.cfg`). Which track goes where is written down in docs/music_plan.md. A tool
+## that needs the music turns it on for itself.
 var in_the_game := false
 var place := ""  # where the music is for now
 var _now: AudioStreamPlayer  # the track playing, or fading in
@@ -80,11 +80,6 @@ func play_for(where: String) -> void:
 	player.play()
 	_fade(player, LEVEL + float(wanted["db"]))
 	_now = player
-
-
-## The track playing now ("" when none), for a check.
-func playing() -> String:
-	return "" if _now == null else String(_now.get_meta("file"))
 
 
 func _stream(file: String) -> AudioStream:

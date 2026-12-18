@@ -28,8 +28,7 @@ func recipes() -> Dictionary:
 	}
 
 
-## Places a shape spell by name, as the arena does when it is cast (and as a check does, to put one
-## where it wants).
+## Places a shape spell by name, as the arena does when it is cast.
 func place(spell: String, info: Dictionary) -> void:
 	if recipes().has(spell):
 		recipes()[spell].call(SpellCast.new(_arena, spell, "shape", Vector2.ZERO, 0.0, info, null))

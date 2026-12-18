@@ -26,7 +26,7 @@ var _asked_before := 1        # how many asked in the tick before: the divisor o
 var _left := 0.0              # what is still unspent this tick
 
 
-## A budget of `per_tick` a physics tick. A wizard with no match (a test, a single brain) has its
+## A budget of `per_tick` a physics tick. A wizard with no match (an AI tool, a single brain) has its
 ## own, of one wizard's worth.
 func _init(per_tick: float = MoveDo.THOUGHT) -> void:
 	_per_tick = per_tick
