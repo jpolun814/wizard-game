@@ -183,19 +183,15 @@ def small_frame(width, height, fill, r=10):
 
 
 def grabber_piece():
-    """8 x 22: a slider's handle, a silver pill with a violet gem."""
-    image = rounded_piece(8, 22, 4, SILVER_DARK, SILVER, rule=False)
-    d = ImageDraw.Draw(image)
-    image.alpha_composite(gem_art("diamond", 5), (1, 8))
-    return image
+    """26 x 26: a slider's handle, the diamond gem alone (no plate behind it)."""
+    return gem_art("diamond", 26)
 
 
 def check_piece(on):
-    """28 x 28: a round check box, a silver ring, with a violet gem inside when ticked."""
+    """28 x 28: a round check box, a silver ring, with the diamond gem filling it when ticked."""
     image = rounded_piece(28, 28, 14, PLATE_TOP, PLATE_BOTTOM, rule=False)
     if on:
-        d = ImageDraw.Draw(image)
-        image.alpha_composite(gem_art("diamond", 9), (9, 9))
+        image.alpha_composite(gem_art("diamond", 22), (3, 3))
     return image
 
 
@@ -215,10 +211,42 @@ SILVER_BODY_LOW = (150, 153, 170, 255)   # shaded at the foot
 SILVER_RIM = (122, 125, 146, 255)        # the rim round the fill: darker, so it reads against it
 
 
+def diamond_gem(size: int) -> Image.Image:
+    """A violet diamond lozenge cut into facets: a bright table in the middle, four facets lit from the
+    top-left, a dark edge and a white sparkle. A gradient alone read as three flat colors at 17 to 26 px."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = image.load()
+    c = (size - 1) / 2.0
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x - c, y - c
+            if abs(dx) + abs(dy) > c:
+                continue
+            if abs(dx) + abs(dy) > c - 1.0:
+                px[x, y] = INK  # the outline
+                continue
+            if abs(dx) + abs(dy) <= c * 0.42:
+                tone = GEM_RAMP[0]  # the table, the brightest
+            elif abs(abs(dx) - abs(dy)) < 0.9:
+                tone = GEM_RAMP[3]  # the facet edges, a step dark
+            elif dx < 0 and dy < 0:
+                tone = GEM_RAMP[1]
+            elif dx > 0 and dy < 0 or dx < 0:
+                tone = GEM_RAMP[2]
+            else:
+                tone = GEM_RAMP[4]
+            px[x, y] = tone + (255,)
+    sparkle = int(round(c - c * 0.5))
+    px[(sparkle, sparkle)] = (255, 255, 255, 255)
+    return image
+
+
 def gem_art(cut: str, size: int = 11) -> Image.Image:
     """A violet gem in pixels: a faceted outline, a 5-step light ramp top-left to bottom-right, and a white
-    sparkle. `cut` picks the outline: 'oval' (a round brilliant), 'diamond' (a lozenge) or 'octagon' (flat
-    table, set in a silver bezel)."""
+    sparkle. `cut` picks the outline: 'oval' (a round brilliant), 'diamond' (a lozenge, faceted by
+    diamond_gem) or 'octagon' (flat table, set in a silver bezel)."""
+    if cut == "diamond":
+        return diamond_gem(size)
     bezel = cut == "octagon"
     total = size + (2 if bezel else 0)
     image = Image.new("RGBA", (total, total), (0, 0, 0, 0))

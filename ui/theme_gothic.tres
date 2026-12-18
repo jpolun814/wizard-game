@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=15 format=3]
+[gd_resource type="Theme" load_steps=14 format=3]
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/button.png" id="skin_button"]
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/button_hover.png" id="skin_button_hover"]
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/button_pressed.png" id="skin_button_pressed"]
@@ -17,7 +17,6 @@
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/slider_fill.png" id="skin_slider_fill"]
 
 [ext_resource type="FontFile" path="res://fonts/Jersey15-Regular.ttf" id="1"]
-[ext_resource type="FontFile" path="res://fonts/Jacquard24-Regular.ttf" id="2"]
 [ext_resource type="FontVariation" path="res://fonts/olde_tome.tres" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="button"]
@@ -354,9 +353,9 @@ Heading/colors/font_outline_color = Color(0.12, 0.02, 0.2, 1)
 Heading/colors/font_shadow_color = Color(0.8, 0.1, 0.35, 0.55)
 Inscription/base_type = &"Button"
 Inscription/colors/font_color = Color(0.227, 0.114, 0.102, 1)
-Inscription/colors/font_hover_color = Color(0.431, 0.078, 0.125, 1)
+Inscription/colors/font_hover_color = Color(0.227, 0.114, 0.102, 1)
 Inscription/colors/font_pressed_color = Color(0.75, 0.35, 0.1, 1)
-Inscription/colors/font_focus_color = Color(0.431, 0.078, 0.125, 1)
+Inscription/colors/font_focus_color = Color(0.227, 0.114, 0.102, 1)
 Inscription/colors/font_disabled_color = Color(0.42, 0.33, 0.28, 0.6)
 Inscription/fonts/font = ExtResource("3")
 Inscription/font_sizes/font_size = 33
@@ -367,9 +366,9 @@ Inscription/styles/focus = SubResource("inscription")
 Inscription/styles/disabled = SubResource("inscription")
 InscriptionBack/base_type = &"Button"
 InscriptionBack/colors/font_color = Color(0.42, 0.267, 0.204, 1)
-InscriptionBack/colors/font_hover_color = Color(0.431, 0.078, 0.125, 1)
+InscriptionBack/colors/font_hover_color = Color(0.227, 0.114, 0.102, 1)
 InscriptionBack/colors/font_pressed_color = Color(0.75, 0.35, 0.1, 1)
-InscriptionBack/colors/font_focus_color = Color(0.431, 0.078, 0.125, 1)
+InscriptionBack/colors/font_focus_color = Color(0.227, 0.114, 0.102, 1)
 InscriptionBack/colors/font_disabled_color = Color(0.42, 0.33, 0.28, 0.6)
 InscriptionBack/fonts/font = ExtResource("3")
 InscriptionBack/font_sizes/font_size = 33

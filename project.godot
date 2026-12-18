@@ -21,6 +21,7 @@ Sfx="*res://scripts/core/sfx.gd"
 Music="*res://scripts/core/music.gd"
 Net="*res://scripts/core/net.gd"
 WandCursor="*res://scripts/ui/wand_cursor.gd"
+LivingSkin="*res://scripts/ui/living_skin.gd"
 Warmup="*res://scripts/core/warmup.gd"
 
 [compression]

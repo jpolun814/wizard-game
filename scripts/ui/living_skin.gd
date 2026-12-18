@@ -1,0 +1,46 @@
+extends Node
+## The skin's living touch: every button's end gems glow and dim, and a lilac light washes over
+## it (ui/living_button.gdshader). Each button gets its own material, so the shader knows the
+## button's size; a button that changes size is told again.
+
+const SHADER := preload("res://ui/living_button.gdshader")
+
+
+func _ready() -> void:
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is Button:
+		# deferred, so a screen that gives its own touch (its _ready runs first) is seen here
+		node.ready.connect(_attach_later.bind(node), CONNECT_ONE_SHOT)
+
+
+func _attach_later(button: Button) -> void:
+	_attach.call_deferred(button)
+
+
+func _attach(button: Button) -> void:
+	if button.has_meta("own_touch"):
+		return
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("active", 0.0)
+	button.material = material
+	_fit(button)
+	button.resized.connect(_fit.bind(button))
+	# the living touch shows only while the pointer is on this button, eased in and out
+	button.mouse_entered.connect(_ease.bind(button, 1.0))
+	button.mouse_exited.connect(_ease.bind(button, 0.0))
+
+
+func _ease(button: Button, to: float) -> void:
+	var material := button.material as ShaderMaterial
+	var tween := button.create_tween()
+	var from: Variant = material.get_shader_parameter("active")
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter("active", value),
+		from, to, 0.25)
+
+
+func _fit(button: Button) -> void:
+	(button.material as ShaderMaterial).set_shader_parameter("size", button.size)

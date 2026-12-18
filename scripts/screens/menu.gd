@@ -79,7 +79,6 @@ var _book: BookArt
 # again
 var _demo: MenuSign
 var _ink: MenuInk   # the stroke being drawn
-var _mark: MenuMark  # the ink marking the inscription the pointer or the keyboard is on
 var _pointed: Button  # that inscription
 var _recognizer := QRecognizer.new()
 var _signs: Dictionary = {}  # Button -> the name of its sign
@@ -181,10 +180,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	# a line with nothing in it takes no room, so the choices stand in the middle of the page
 	_status.visible = _status.text != ""
-	if _mark != null:
-		var on := (_pointed != null and _pointed.is_visible_in_tree() and _box.visible
-			and not _pointed.disabled)
-		_mark.target = _pointed.get_global_rect() if on else Rect2()
+	if _pointed != null and _pointed.is_visible_in_tree():
+		_glow_on(_pointed)
 	if _title != null:
 		_title.modulate.a = 0.9 + sin(_clock * 1.6) * 0.1  # the title's glow breathes
 	if _wizard != null:
@@ -251,9 +248,6 @@ func _dress() -> void:
 	_demo.animated = true
 	_demo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_demo)
-	_mark = MenuMark.new()
-	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_mark)
 	_ink = MenuInk.new()
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ink)
@@ -270,7 +264,6 @@ func _dress() -> void:
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title)
 	move_child(_wizard, _demo.get_index() + 1)  # the wizard stands in front of the book, not behind it
-	move_child(_mark, get_child_count() - 1)
 	move_child(_box, get_child_count() - 1)  # the inscriptions stay on top of it all
 	move_child(_ink, get_child_count() - 1)  # and the stroke over them
 
@@ -317,9 +310,6 @@ func _lay_out() -> void:
 		small.cell = _demo.cell
 	_ink.position = Vector2.ZERO
 	_ink.size = window
-	_mark.position = Vector2.ZERO
-	_mark.size = window
-	_mark.cell = _pixel
 	# in halves of the font's grid, to grow with the page and fill it
 	var letters := Lettering.GRID / 2 * maxi(2, roundi(_pixel * 0.72))
 	for button: Button in _signs:
@@ -387,8 +377,28 @@ func _live() -> Dictionary:
 ## The pointer or the keyboard has come to an inscription: the left page draws its sign and the ink
 ## marks it.
 func _point_at(button: Button) -> void:
+	if _pointed != null and _pointed != button:
+		_unglow(_pointed)
 	_pointed = button
 	_show_sign(_signs[button])
+
+
+## The choice being pointed at glows, as if the words were lit from inside: a soft violet halo that
+## breathes. Only the words change; the glow is the font's own outline and shadow.
+func _glow_on(button: Button) -> void:
+	var pulse := 0.85 + 0.15 * sin(_clock * 3.0)
+	var light := Color(0.78, 0.6, 1.0)
+	button.add_theme_color_override("font_outline_color", Color(light, 0.55 * pulse))
+	button.add_theme_constant_override("outline_size", 8)
+	button.add_theme_color_override("font_shadow_color", Color(light, 0.7 * pulse))
+	button.add_theme_constant_override("shadow_size", 12)
+
+
+func _unglow(button: Button) -> void:
+	button.remove_theme_color_override("font_outline_color")
+	button.remove_theme_constant_override("outline_size")
+	button.remove_theme_color_override("font_shadow_color")
+	button.remove_theme_constant_override("shadow_size")
 
 
 func _show_sign(sign_name: String) -> void:
@@ -419,6 +429,7 @@ func _write_signs() -> void:
 		row.move_child(small, 0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.set_meta("own_touch", true)  # no gems here: the skin's living touch skips this choice
 		button.focus_entered.connect(_point_at.bind(button))
 		button.mouse_entered.connect(_point_at.bind(button))
 		_small_signs[button] = small
