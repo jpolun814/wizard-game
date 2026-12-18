@@ -162,7 +162,7 @@ func count_wizards(delta: float) -> void:
 		)
 	elif standing.size() <= 1 and Net.online() and Net.is_host():
 		won = true
-		# no winner, or a test: everyone just goes back to the waiting room
+		# no winner: everyone just goes back to the waiting room
 		world.get_tree().create_timer(BACK_TO_ROOM).timeout.connect(back_to_room)
 
 
