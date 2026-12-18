@@ -1,7 +1,7 @@
 class_name Spellbook
 extends CanvasLayer
 
-## A pixel-art spellbook held up in front of you (Foxel Games' Pixel Art Book, drawn five times its
+## A pixel-art spellbook held up in front of you (our own book art, drawn five times its
 ## size). Tab opens
 ## or closes it, and it falls open and shut; Left and Right turn the pages, which flip over. It
 ## doesn't pause

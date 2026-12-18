@@ -48,7 +48,7 @@
 | Rock spikes | Kamioo, Pixel Icicles | kamioo.itch.io/pixel-icicles |
 | Clouds | DustDFG, Pixel Art Clouds | opengameart.org/node/159981 |
 | Giant | ansimuz, Gothicvania Legacy Collection (Ogre) | ansimuz.itch.io/gothicvania-patreon-collection |
-| Spellbook | Foxel Games, Pixel Art Book | foxeldev.itch.io/pixelbooks |
+| Spellbook | ours: drawn from the old book sheet (`tools/prepare_page.py`) | - |
 | Fonts | Jersey 15 (OFL) and Olde Tome | fonts.google.com, via github.com/google/fonts raw files |
 | Round glows (`light_01`, `circle_05`, `circle_03`): radial gradients, `Fx.glow` / `Fx.smooth` | ours: `tools/make_soft_glows.gd` (the engine's own gradient) | - |
 | Smoke clouds and the slash, soft (`smoke_01`, `smoke_04`, `slash_01`) | ours: `tools/make_particles.py` | - |
