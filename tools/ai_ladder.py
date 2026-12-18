@@ -2,7 +2,7 @@
 
     python tools/ai_ladder.py GAMES_PER_PAIR GAMES_VS_OLD OUTFILE
 
-A pair is played in duels (tests/tools/ai_arena.tscn, mode=duel, lv=A,B), the seats swapped every other game. In the table, a row is a level and a column is
+A pair is played in duels (ai_tools/arena/ai_arena.tscn, mode=duel, lv=A,B), the seats swapped every other game. In the table, a row is a level and a column is
 the level it plays: the cell is the row's share of the damage dealt (0.50 is an even match), and its win-loss-draw in games. Results are cached in BENCH_OUT, so a
 run that stops can be run again and carries on. BENCH_SEED sets the first seed.
 """
@@ -25,7 +25,7 @@ def run(args, name):
     if os.path.exists(path):
         with open(path) as f:
             return json.loads(f.readline())
-    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "tests/tools/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
+    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
     if not os.path.exists(path):
         return None
     with open(path) as f:

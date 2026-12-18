@@ -1,5 +1,5 @@
-"""Makes tests/yardstick/: a frozen copy of the AI wizards' deciding code, every class renamed with a "Was" in front, so that a changed brain can be set
-against the one it replaced (tests/tools/ai_arena.tscn). The copy is taken from a commit, not from the working files, so it can be made again exactly.
+"""Makes ai_tools/yardstick/: a frozen copy of the AI wizards' deciding code, every class renamed with a "Was" in front, so that a changed brain can be set
+against the one it replaced (ai_tools/arena/ai_arena.tscn). The copy is taken from a commit, not from the working files, so it can be made again exactly.
 Made once from the commit before the 2026-11-30 rewrite of the AI's decisions; do not move it, or the opponent moves.
 
     python tools/make_yardstick.py COMMIT
@@ -35,7 +35,7 @@ def main():
     for path, text in texts.items():
         text = text.replace('var key := "%d %s', 'var key := "was %d %s')  # (the cache in the shared map holds each planner's own kind of entry)
         with open(os.path.join(OUT, "was_" + os.path.basename(path)), "w", encoding="utf-8", newline="") as f:
-            f.write(pattern.sub(lambda m: "Was" + m.group(1), text).replace("res://data/ai/knobs.json", "res://tests/yardstick/knobs.json"))
+            f.write(pattern.sub(lambda m: "Was" + m.group(1), text).replace("res://data/ai/knobs.json", "res://ai_tools/yardstick/knobs.json"))
     with open(os.path.join(OUT, "knobs.json"), "w", encoding="utf-8", newline="") as f:  # its stored settings, which the new brain has none of
         f.write(git("show", "%s:data/ai/knobs.json" % commit))
     print("wrote %d files from %s to %s (%d classes renamed)" % (len(texts), commit, OUT, len(classes)))

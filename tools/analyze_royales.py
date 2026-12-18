@@ -1,4 +1,4 @@
-"""Looks across many match logs (written with matchlog=DIR by tests/tools/ai_arena.gd, or by the game) for what the AI wizards do and how it goes for them.
+"""Looks across many match logs (written with matchlog=DIR by ai_tools/arena/ai_arena.gd, or by the game) for what the AI wizards do and how it goes for them.
 
     python -I tools/analyze_royales.py DIR [DIR ...]
 

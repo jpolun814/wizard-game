@@ -17,9 +17,6 @@ const OK := "ok"  # the host's word that the hello passed: the joiner completes 
 const OK_SERVER := "ok, dedicated server"
 
 
-static var _steady_ids := 0
-
-
 ## The hello a joining game sends first: its protocol number, as JSON text.
 static func hello() -> PackedByteArray:
 	return JSON.stringify({"protocol": PROTOCOL}).to_utf8_buffer()
@@ -45,9 +42,6 @@ static func accepts(data: PackedByteArray) -> bool:
 ## operating system's source (Crypto), not from Dice: Dice is seeded from the world, and a seed is
 ## known to every machine, so an id it could make would not hide anyone.
 static func new_uuid() -> String:
-	if SteadyRun.on:  # a steady run prints the same every time
-		_steady_ids += 1
-		return "00000000-0000-0000-0000-%012d" % _steady_ids
 	var hex := Crypto.new().generate_random_bytes(16).hex_encode()
 	return "%s-%s-%s-%s-%s" % [
 		hex.substr(0, 8), hex.substr(8, 4), hex.substr(12, 4), hex.substr(16, 4), hex.substr(20, 12),

@@ -158,8 +158,7 @@ func _ready() -> void:
 ## Opens the game for others and goes to the waiting room, with nobody at the machine. Quits at once
 ## if the port is taken.
 func _start_dedicated() -> void:
-	if not SteadyRun.on:
-		Engine.max_fps = 60  # (a window-less game would otherwise run flat out)
+	Engine.max_fps = 60  # (a window-less game would otherwise run flat out)
 	var error := host()
 	if error != OK:
 		print("server: could not open port %d (error %d)" % [_port(), error])
@@ -240,16 +239,11 @@ func host() -> Error:
 	queues = {}
 	_gates = {}
 	_ticks = 0
-	if SteadyRun.on:
-		peer = _steady_line().serve(SEATS - 1)
-	else:
-		var enet := ENetMultiplayerPeer.new()
-		var error := enet.create_server(_port(), SEATS - 1)
-		if error != OK:
-			return error
-		peer = enet
-	if not netserver:  # a check's lag is put on the joining machine alone, which delays both ways
-		peer = _lagged(peer)
+	var enet := ENetMultiplayerPeer.new()
+	var error := enet.create_server(_port(), SEATS - 1)
+	if error != OK:
+		return error
+	peer = enet
 	multiplayer.multiplayer_peer = peer
 	multiplayer.refuse_new_connections = false
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
@@ -273,35 +267,17 @@ func join(address: String) -> Error:
 		return ERR_INVALID_PARAMETER
 	var peer: MultiplayerPeer
 	(multiplayer as SceneMultiplayer).auth_callback = _on_host_auth  # the host's refusal, if any
-	if SteadyRun.on:
-		peer = _steady_line().call_up()
-	else:
-		var enet := ENetMultiplayerPeer.new()
-		var error := enet.create_client(host_name, use_port)
-		if error != OK:
-			return error
-		# a wrong address, or a host that is gone, is known in seconds, not half a minute
-		enet.get_peer(1).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)
-		peer = enet
-	peer = _lagged(peer)
+	var enet := ENetMultiplayerPeer.new()
+	var error := enet.create_client(host_name, use_port)
+	if error != OK:
+		return error
+	# a wrong address, or a host that is gone, is known in seconds, not half a minute
+	enet.get_peer(1).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)
+	peer = enet
 	multiplayer.multiplayer_peer = peer
 	roster = []
 	_scenes = {}
 	return OK
-
-
-## A check that sets WIZARD_LAG_MS or WIZARD_LOSS runs the game over a line that delays and drops
-## packets (tests/support/lag_peer.gd). Nothing changes for a game without them.
-static func _lagged(peer: MultiplayerPeer) -> MultiplayerPeer:
-	if OS.get_environment("WIZARD_LAG_MS") == "" and OS.get_environment("WIZARD_LOSS") == "":
-		return peer
-	return (load("res://tests/support/lag_peer.gd") as GDScript).maybe_wrap(peer)
-
-
-## The line the copies of the game in a network check talk over (it is in tests/support, which a
-## built game does not need).
-static func _steady_line() -> GDScript:
-	return load("res://tests/support/steady_peer.gd")
 
 
 ## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone.
@@ -509,8 +485,6 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 ## Gives the machine at the other end of a line time to build a world (SILENT_MS).
 func _be_patient_with(peer: int) -> void:
 	var line := multiplayer.multiplayer_peer
-	if line.has_method(&"inner"):  # a check's lagging line wraps the real one (LagPeer)
-		line = line.call(&"inner")
 	if line is ENetMultiplayerPeer:
 		(line as ENetMultiplayerPeer).get_peer(peer).set_timeout(0, SILENT_MS, SILENT_MS)
 
@@ -651,9 +625,7 @@ func _receive_records(packet: PackedByteArray) -> void:
 		return
 	if not _gates.has(sender):
 		_gates[sender] = NetInput.Gate.new()
-	# a steady run keeps the game's time, not the clock's
-	var now := (Engine.get_physics_frames() * 1000 / Engine.physics_ticks_per_second if SteadyRun.on
-		else Time.get_ticks_msec())
+	var now := Time.get_ticks_msec()
 	if not (_gates[sender] as NetInput.Gate).admit(now):
 		kick(sender, "more than %d packets a second" % NetInput.MAX_PACKETS_PER_SECOND)
 		return

@@ -167,6 +167,9 @@ var _gauntlet_thorns: Array[Bramble] = []
 
 
 func _init() -> void:
+	# the spellbook finds the tutorial by this group, not by its class: a class check here would
+	# make the spellbook and the arena wait on each other while they compile
+	add_to_group(&"tutorial")
 	heals_wounds = false
 	gen.chunk_count = CHUNKS
 	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS

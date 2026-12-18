@@ -257,8 +257,7 @@ func _start_sound() -> void:
 	_sound.max_distance = Sfx.MAX_DISTANCE
 	_sound.attenuation = 0.6
 	add_child(_sound)
-	if not SteadyRun.on:
-		_sound.play()
+	_sound.play()
 
 
 func _end(crashed := false) -> void:

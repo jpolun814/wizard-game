@@ -9,7 +9,7 @@ extends Node2D
 signal page_taken(reader: Wizard, names: Array)
 
 const MOB_SCENE := preload("res://scenes/mob.tscn")
-const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
+const WIZARD_SCENE := ArenaSpawns.WIZARD_SCENE
 const TILE := ArenaGen.TILE
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)

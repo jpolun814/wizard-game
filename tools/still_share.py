@@ -93,7 +93,7 @@ def play(seeds, times, seconds, out):
             seed, k = jobs.pop(0)
             folder = os.path.join(out, "%s_%d" % (seed.replace("/", "_"), k))
             os.makedirs(folder, exist_ok=True)
-            running.append(subprocess.Popen([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "tests/tools/ai_arena.tscn", "--", "mode=royale", "seed=" + seed.split("/")[0], "biome=" + (seed.split("/") + [""])[1], "dice=%d" % k, "seconds=%d" % seconds,
+            running.append(subprocess.Popen([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--", "mode=royale", "seed=" + seed.split("/")[0], "biome=" + (seed.split("/") + [""])[1], "dice=%d" % k, "seconds=%d" % seconds,
                                              "lv=9,9,9,9,9,9,9,9", "players=8", "matchlog=" + folder, "result=" + os.path.join(folder, "result.jsonl")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         running[0].wait()
         running = [job for job in running if job.poll() is None]

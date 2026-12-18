@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Everything left to chance comes from the world's seed (the owner, 2026-11-25). Nothing in the
 ## game calls `randf()`, `randi()`, `pick_random()` or `shuffle()` of its own
-## (tests/unit/dice_test.gd): it takes its dice from here.
+## it takes its dice from here.
 ##
 ##   (each match owns one Dice, `state.dice`, and everything in it asks `Dice.at(node)`)
 ## Dice.of([who, what...]) dice of their own for one thing in the world (a creature, a volcano, a
@@ -19,8 +19,9 @@ extends RefCounted
 ## The dice of one thing do not hang on another's, or a spark more on a slow machine would change
 ## who is hit.
 
-# 0 in a game; a test's runs are told apart by it (see SteadyRun)
-static var salt := OS.get_environment("WIZARD_SEED").to_int()
+# 0 in a game; Dice.reset sets it, so that a run started again (the AI tools play many games in one
+# process) throws its own dice
+static var salt := 0
 static var looks := _any()
 static var _fresh := _any()
 
@@ -66,7 +67,7 @@ static func fresh() -> int:
 	return _fresh.randi()
 
 
-## For a test: everything is thrown anew from this number (with the world's seed, when one begins).
+## For the AI tools, which play many games in one process: everything is thrown anew from this number (with the world's seed, when one begins).
 ## A match already in play (`in_play`) begins its throws over again as well.
 static func reset(number: int, in_play: Dice = null) -> void:
 	salt = number
@@ -89,8 +90,5 @@ static func at(node: Node) -> Dice:
 
 static func _any() -> RandomNumberGenerator:
 	var dice := RandomNumberGenerator.new()
-	if OS.get_environment("WIZARD_SEED") != "":  # a steady run comes out the same every time
-		dice.seed = hash(OS.get_environment("WIZARD_SEED").to_int())
-	else:
-		dice.randomize()
+	dice.randomize()
 	return dice

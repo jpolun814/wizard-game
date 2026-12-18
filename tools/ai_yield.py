@@ -1,4 +1,4 @@
-"""Reads the logs of tests/tools/ai_arena.tscn duels (log=FILE) and prints, for each spell, how often it was cast and how much damage came soon after it
+"""Reads the logs of ai_tools/arena/ai_arena.tscn duels (log=FILE) and prints, for each spell, how often it was cast and how much damage came soon after it
 (the damage the other wizard took within a few seconds of the cast): a rough yield, for finding the spells the AI wastes its strength on.
 
     python tools/ai_yield.py DIR       (the folder holds d<seed>.jsonl.zst and res<seed>.jsonl)

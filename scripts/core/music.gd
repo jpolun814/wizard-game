@@ -77,8 +77,7 @@ func play_for(where: String) -> void:
 	player.volume_db = SILENT
 	player.set_meta("file", wanted["file"])
 	add_child(player)
-	if not SteadyRun.on:
-		player.play()
+	player.play()
 	_fade(player, LEVEL + float(wanted["db"]))
 	_now = player
 

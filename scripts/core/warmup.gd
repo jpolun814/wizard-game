@@ -19,10 +19,6 @@ var _kept: Array = []
 
 
 func _ready() -> void:
-	if SteadyRun.on:
-		set_process(false)
-		# (nothing is loaded on other cores in a test: what finished first would be a matter of luck)
-		return
 	for folder in FOLDERS:
 		_queue(folder)
 	set_process(not _waiting.is_empty() or not _scripts.is_empty())
