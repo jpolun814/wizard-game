@@ -212,6 +212,11 @@ func _dig(heights: PackedFloat32Array, span: Vector2i, rows: float) -> void:
 
 func _begin_encounter(camera: Camera2D) -> void:
 	player.position = _start_for(Net.my_id())
+	# a familiar bonded in the other room comes too (the room is a new scene, so its ledger is new);
+	# set_familiar, not a plain assignment, so the AI's caches hear of it
+	if state.room_familiar != "":
+		player.ledger.set_familiar(state.room_familiar)
+		state.room_familiar = ""
 	camera.reset_smoothing()
 	WizardStatus.grant_unlimited(player, 1.0e9)  # nothing here costs stamina
 	player.damaged.connect(func(_amount: int) -> void: _since_hurt = 0.0)
@@ -340,6 +345,7 @@ func _on_level_portal_entered(_portal: FieldPortal, body: Node2D, level: int) ->
 		return
 	_leaving = true
 	state.sparring_level = level
+	state.room_familiar = player.ledger.familiar
 	host.go(Sparring.SCENE)
 
 

@@ -63,6 +63,9 @@ var level := 0
 # the level the sparring partner plays at, set by the waiting room before the room is entered (0:
 # the lowest)
 var sparring_level := 0
+# the familiar the person had when they walked between the waiting room and the sparring room, so
+# the bond goes with them (read and cleared by the room entered; "" for none)
+var room_familiar := ""
 var duel_wins := 0
 var duel_losses := 0
 var duel_round := 0

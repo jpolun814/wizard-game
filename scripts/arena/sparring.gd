@@ -155,4 +155,5 @@ func _on_exit_entered(_portal: FieldPortal, body: Node2D) -> void:
 	if body != player or _leaving:
 		return
 	_leaving = true
+	state.room_familiar = player.ledger.familiar
 	host.go(WAITING_ROOM)
