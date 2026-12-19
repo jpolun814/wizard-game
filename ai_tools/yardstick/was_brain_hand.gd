@@ -270,8 +270,8 @@ func handed(points: PackedVector2Array) -> PackedVector2Array:
 ## screen, see Eyes.shake), each point of the wizard's stroke is nudged by the shake, as a person's stroke is nudged by the shaking view.
 func shaken(points: PackedVector2Array) -> PackedVector2Array:
 	var px := wizard.eyes.shake_px() if wizard.eyes != null else 0.0
-	if wizard.drained_time > 0.0:
-		px = maxf(px, Hemorrhage.TREMOR)  # a drained hand shakes too
+	if wizard.is_inside_tree() and Hemorrhage.on(wizard.get_tree(), wizard) != null:
+		px = maxf(px, Hemorrhage.TREMOR)  # a bleeding hand shakes too (as scripts/brain/brain_hand.gd)
 	if px < 0.5:
 		return points
 	var shaken := PackedVector2Array()

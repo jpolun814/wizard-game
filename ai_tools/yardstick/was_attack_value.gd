@@ -258,7 +258,8 @@ func _already(foe: Wizard, state: String) -> float:
 		"smothered":
 			return 99.0 if foe.lungs.smothered else 0.0
 		"drained":
-			return foe.drained_time
+			var bleed := Hemorrhage.on(wizard.get_tree(), foe)  # bleeding is the drain now (scripts/spells/hemorrhage.gd)
+			return bleed.left() if bleed != null else 0.0
 	return 0.0
 
 
