@@ -275,10 +275,13 @@ func _show_as_wizard_does() -> void:
 	if not wizard is Wizard:
 		return  # a decoy's familiar is seen as the decoy is
 	var faded := WizardStatus.is_faded(wizard as Wizard)
-	_sprite.visible = not WizardStatus.is_unseen(wizard as Wizard)
+	# a wizard this screen is not told of (out of its view) is not drawn, so its familiar must not be
+	# either: it would stand alone where the wizard was last seen (issue #35)
+	var out: bool = (wizard as Wizard).out_of_sight
+	_sprite.visible = not WizardStatus.is_unseen(wizard as Wizard) and not out
 	_sprite.modulate.a = Wizard.FADE_ALPHA if faded else 1.0
 	if _light != null:
-		_light.enabled = not faded
+		_light.enabled = not faded and not out
 
 
 ## The picture: the walk while it moves, the stand while it waits, turned the way it goes.
