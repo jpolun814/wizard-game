@@ -1,0 +1,157 @@
+extends GutTest
+
+const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
+
+var _lab: Lab
+var _rival: Wizard
+
+
+func before_all() -> void:
+	_lab = TestStage.open(self)
+	await wait_physics_frames(3)
+	_rival = WIZARD_SCENE.instantiate()
+	_rival.name = "BehaviorRival"
+	_rival.human = false
+	_lab.add_child(_rival)
+	_rival.global_position = TestStage.floor_spot(_lab, -6)
+
+
+func after_all() -> void:
+	TestStage.close(_lab)
+
+
+func _reset_both() -> Vector2:
+	var spot := TestStage.floor_spot(_lab, -10)
+	TestStage.reset_wizard(_lab.player, spot)
+	TestStage.reset_wizard(_rival, spot + Vector2(110.0, 0.0))
+	_rival.facing = -1.0
+	TestStage.clear_transient(_lab)
+	return spot
+
+
+func test_stamina_deduction_refusal_and_blood_cost() -> void:
+	var spot := _reset_both()
+	var w := _lab.player
+	w.infinite_time = 0.0
+	w.stamina = 80.0
+	var info := SpellSweep.info_for("Ignite", w, spot)
+	_lab.casting.by("Ignite", "directional", w.center(), 0.0, info, w)
+	var expected_cost: float = SpellData.spells["Ignite"].cost_at(info, 1)
+	assert_almost_eq(w.stamina, 80.0 - expected_cost, 1.0)
+
+	# Insufficient stamina refuses the cast.
+	w.last_spell = ""
+	w.stamina = 1.0
+	_lab.casting.by("Ignite", "directional", w.center(), 0.0, info, w)
+	assert_eq(w.last_spell, "")
+
+	# Blood spell deducts max_stamina.
+	_reset_both()
+	w.infinite_time = 0.0
+	var b_info := SpellSweep.info_for("Adrenaline", w, spot)
+	_lab.casting.by("Adrenaline", "self", w.center(), 0.0, b_info, w)
+	assert_lt(w.max_stamina, Wizard.MAX_STAMINA)
+
+
+func test_ignite_damages_and_barrier_blocks_shot() -> void:
+	var spot := _reset_both()
+	var w := _lab.player
+	var info := SpellSweep.info_for("Ignite", w, spot)
+	_lab.casting.by("Ignite", "directional", w.center(), 0.0, info, w)
+	await wait_physics_frames(18)
+	assert_lt(_rival.max_stamina, Wizard.MAX_STAMINA)
+	assert_gt(_rival.burning_time, 0.0)
+
+	# Barrier blocks incoming Ignite shot.
+	spot = _reset_both()
+	_rival.shield_time = 5.0
+	info = SpellSweep.info_for("Ignite", w, spot)
+	_lab.casting.by("Ignite", "directional", w.center(), 0.0, info, w)
+	await wait_physics_frames(18)
+	assert_almost_eq(_rival.max_stamina, Wizard.MAX_STAMINA, 0.01)
+
+
+func test_frostbolt_shadow_step_and_push_effects() -> void:
+	var spot := _reset_both()
+	var w := _lab.player
+	var f_info := SpellSweep.info_for("Frostbolt", w, spot)
+	_lab.casting.by("Frostbolt", "directional", w.center(), 0.0, f_info, w)
+	await wait_physics_frames(18)
+	assert_true(_rival.slow_time > 0.0 or _rival.max_stamina < Wizard.MAX_STAMINA)
+
+	spot = _reset_both()
+	var start_x := w.global_position.x
+	var s_info := SpellSweep.info_for("Shadow Step", w, spot)
+	_lab.casting.by("Shadow Step", "directional", w.center(), 0.0, s_info, w)
+	await wait_physics_frames(4)
+	assert_gt(w.global_position.x, start_x + 40.0)
+
+	spot = _reset_both()
+	var rival_start := _rival.global_position
+	var p_info := SpellSweep.info_for("Push", w, spot)
+	var p_origin := _rival.center() - Vector2(20.0, 0.0)
+	_lab.casting.by("Push", "positional", p_origin, 0.0, p_info, w)
+	await wait_physics_frames(6)
+	assert_true(
+		_rival.global_position.distance_to(rival_start) > 5.0
+		or _rival.velocity.length() > 10.0
+	)
+
+
+func test_leech_splits_stamina_cost_to_tethered_rival() -> void:
+	var spot := _reset_both()
+	var w := _lab.player
+	w.infinite_time = 0.0
+	_rival.infinite_time = 0.0
+	w.stamina = Wizard.MAX_STAMINA
+	_rival.stamina = Wizard.MAX_STAMINA
+	var l_info := SpellSweep.info_for("Leech", w, spot)
+	_lab.casting.by("Leech", "directional", w.center(), 0.0, l_info, w)
+	await wait_physics_frames(2)
+	var i_info := SpellSweep.info_for("Ignite", w, spot)
+	_lab.casting.by("Ignite", "directional", w.center(), 0.0, i_info, w)
+	await wait_physics_frames(2)
+	assert_lt(_rival.stamina, Wizard.MAX_STAMINA)
+
+
+func test_mending_second_chance_forms_and_chant_box() -> void:
+	var spot := _reset_both()
+	var w := _lab.player
+	w.max_stamina = 100.0
+	w.stamina = 100.0
+	w.mending.say("mending", 1.0)
+	assert_gt(w.max_stamina, 100.0)
+
+	w.mending.arm()
+	w.take_damage(300)
+	assert_false(w.dead)
+	assert_gt(w.max_stamina, 0.0)
+
+	# Wild Shape & Golem forms + intentional stone breath lock.
+	w.bear.begin()
+	assert_true(w.bear.on)
+	w.bear.end()
+	assert_false(w.bear.on)
+	w.golem.begin()
+	assert_true(w.golem.on)
+	assert_true(w.lungs.holding())
+	w.golem.end()
+	assert_false(w.golem.on)
+
+	# ChantBox typing via InputRecord (including backspace).
+	TestStage.reset_wizard(w, spot)
+	var r_open := InputRecord.new()
+	r_open.enter = true
+	w.chant_box.apply(r_open)
+	assert_true(w.chant_box.open)
+	var r_type := InputRecord.new()
+	r_type.typed = "sana mex" + InputRecord.BACKSPACE
+	w.chant_box.apply(r_type)
+	assert_eq(w.chant_box.text, "sana me")
+	var before_spoken := w.chant_box.spoken
+	var r_send := InputRecord.new()
+	r_send.enter = true
+	w.chant_box.apply(r_send)
+	assert_false(w.chant_box.open)
+	assert_eq(w.chant_box.spoken, before_spoken + 1)
+	assert_true(w.chant_box.took)

@@ -283,7 +283,7 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
 
 def run_soak(
     name: str, godot: str, biomes: list[str], seed: int, collapse_last: bool,
-    run_dir: Path, log_dir: Path, ignores: list[str], timeout: int = 180,
+    run_dir: Path, log_dir: Path, ignores: list[str], brawl: bool = False, timeout: int = 180,
 ) -> JobResult:
     started = time.perf_counter()
     log_path = log_dir / f"{name}.log"
@@ -297,6 +297,7 @@ def run_soak(
         "players=4",
         "width=0.45",
         f"collapse_last={'1' if collapse_last else '0'}",
+        f"brawl={'1' if brawl else '0'}",
     ]
     try:
         proc = subprocess.run(
@@ -313,13 +314,20 @@ def run_soak(
     ok_biomes = re.findall(r"SOAK_BIOME OK (\S+)", combined)
     missing = [b for b in biomes if b not in ok_biomes]
     has_pass = "SOAK PASS" in combined
-    passed = proc.returncode == 0 and has_pass and not missing and not eng_errs
+    brawl_ok = (not brawl) or ("SOAK_BRAWL OK" in combined)
+    passed = proc.returncode == 0 and has_pass and brawl_ok and not missing and not eng_errs
     if passed:
         summary = f"{len(ok_biomes)}/{len(biomes)} biomes ok (seed {seed})"
+        if brawl:
+            brawl_match = re.search(r"SOAK_BRAWL OK .*?casts=(\d+)", combined)
+            if brawl_match:
+                summary += f", brawl {brawl_match.group(1)} casts"
     else:
         parts: list[str] = []
         if missing:
             parts.append(f"missing biomes: {', '.join(missing)}")
+        if not brawl_ok:
+            parts.append("missing SOAK_BRAWL OK")
         if eng_errs:
             parts.append(f"{len(eng_errs)} engine/script errors (first: {eng_errs[0][:90]})")
         if not has_pass:
@@ -351,7 +359,7 @@ def build_jobs(
             "soak_a", godot, SOAK_A_LIST, seed, False, run_dir, log_dir, ignores
         )),
         ("soak_b", "soak", lambda: run_soak(
-            "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores
+            "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores, brawl=True
         )),
     ]
 

@@ -86,7 +86,9 @@ func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
 			start_x, own.global_position.x
 		])
 		return false
-	if Net.acked <= start_ack:
+	var acked_move := await _wait_until(tree, 120, func() -> bool:
+		return Net.acked > start_ack)
+	if not acked_move:
 		_finish("Net.acked did not advance (%d -> %d)" % [start_ack, Net.acked])
 		return false
 	print("NET_STEP OK move x=%.1f->%.1f ack=%d->%d" % [
@@ -101,6 +103,9 @@ func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
 		"gem": own.center() + Vector2(16.0, -8.0),
 	}
 	lab.casting.by_person("Ignite", "directional", own.center(), 0.0, cast_info)
+	if own.last_spell != "Ignite":
+		_finish("expected client own.last_spell == 'Ignite' (got '%s')" % own.last_spell)
+		return false
 	for _i in 20:
 		await tree.physics_frame
 	print("NET_STEP OK cast")
@@ -121,11 +126,27 @@ func _step_world(tree: SceneTree, lab: Lab) -> bool:
 	if world_own == null or not world_own.global_position.is_finite():
 		_finish("client wizard missing or non-finite in World")
 		return false
+	var world_start_x := world_own.global_position.x
+	Input.action_press("move_right")
+	for _i in 20:
+		await tree.physics_frame
+	Input.action_release("move_right")
+	for _i in 15:
+		await tree.physics_frame
+	world_own = _own_wizard()
+	if world_own == null or not world_own.global_position.is_finite():
+		_finish("client wizard invalid after moving in World")
+		return false
+	if world_own.global_position.x <= world_start_x + 5.0:
+		_finish("client wizard did not move in World (%.1f -> %.1f)" % [
+			world_start_x, world_own.global_position.x
+		])
+		return false
 	if Net.acked <= ack_before_world:
 		_finish("Net.acked did not advance in World (%d -> %d)" % [ack_before_world, Net.acked])
 		return false
-	print("NET_STEP OK world ack=%d->%d pos=%s" % [
-		ack_before_world, Net.acked, world_own.global_position
+	print("NET_STEP OK world ack=%d->%d x=%.1f->%.1f" % [
+		ack_before_world, Net.acked, world_start_x, world_own.global_position.x
 	])
 	return true
 

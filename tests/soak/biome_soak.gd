@@ -9,6 +9,7 @@ var _seconds := 9.0
 var _players := 4
 var _width := 0.45
 var _collapse_last := false
+var _brawl := false
 var _failed := false
 
 
@@ -36,6 +37,8 @@ func _parse_args() -> void:
 			_width = float(arg.substr(6))
 		elif arg.begins_with("collapse_last="):
 			_collapse_last = arg.substr(14) == "1"
+		elif arg.begins_with("brawl="):
+			_brawl = arg.substr(6) == "1"
 	if _biomes.is_empty():
 		_biomes.assign(SurfaceGen.BIOMES)
 
@@ -61,10 +64,8 @@ func _run() -> void:
 			_fail("requested biome %s but loaded %s" % [biome, world.state.current_biome()])
 			break
 		_setup_bots(world)
+		var start_casts := _total_casts(world)
 		var ticks := int(_seconds * 60.0)
-		var casts := 0
-		world.casting.cast_made.connect(func(_s: String, _o: Vector2, _a: float, _w: Wizard) -> void:
-			casts += 1)
 		for tick in ticks:
 			await tree.physics_frame
 			if not is_instance_valid(world):
@@ -73,6 +74,7 @@ func _run() -> void:
 				break
 		if _failed:
 			break
+		var casts := _total_casts(world) - start_casts
 		var nodes := tree.get_node_count()
 		if _collapse_last and idx == _biomes.size() - 1 and is_instance_valid(world):
 			var before_time := world.stage_time
@@ -83,11 +85,72 @@ func _run() -> void:
 				_fail("biome %s: stage_time went backwards" % biome)
 				break
 		print("SOAK_BIOME OK %s ticks=%d casts=%d nodes=%d" % [biome, ticks, casts, nodes])
+	if not _failed and _brawl:
+		await _run_brawl(tree)
 	if _failed:
 		tree.quit(1)
 		return
 	print("SOAK PASS")
 	tree.quit(0)
+
+
+func _run_brawl(tree: SceneTree) -> void:
+	var state := _host.state
+	state.hurry = 1.0
+	state.pending = false
+	state.arrive_by_portal = false
+	state.random_start = false
+	state.width_scale = _width
+	state.first_biome = "graveyard"
+	state.next_seed = _seed + 99
+	_host.go(WORLD_SCENE)
+	var world := await _wait_for_world(tree)
+	if world == null:
+		_fail("brawl: world failed to load")
+		return
+	_setup_bots(world)
+	var base := world.player.global_position
+	for k in mini(_players, world.seats.size()):
+		var w: Wizard = world.seats[k]
+		if w == null or not is_instance_valid(w):
+			continue
+		w.global_position = world.ground_below(base + Vector2(float(k) * 90.0 - 135.0, -200.0))
+		w.velocity = Vector2.ZERO
+		w.eyes.snap()
+		w.ledger = Ledger.of(["Ignite", "Frostbolt", "Push", "Barrier"])
+		w.infinite_time = 0.0
+		w.stamina = Wizard.MAX_STAMINA
+		w.max_stamina = Wizard.MAX_STAMINA
+	var start_casts := _total_casts(world)
+	var ticks := 600
+	for tick in ticks:
+		await tree.physics_frame
+		if not is_instance_valid(world):
+			break
+		if tick % 30 == 0 and not _check_world(world, "brawl", tick):
+			return
+	var casts := _total_casts(world) - start_casts
+	if casts <= 0:
+		var info := []
+		for k in mini(_players, world.seats.size()):
+			var w: Wizard = world.seats[k]
+			if w != null and is_instance_valid(w):
+				info.append("s%d(dead=%s,pos=%s,hp=%.0f,cm=%d)" % [
+					k, w.dead, w.global_position, w.max_stamina, w.casts_made
+				])
+		_fail("brawl: expected AI casts > 0; " + " ".join(info))
+		return
+	print("SOAK_BRAWL OK ticks=%d casts=%d nodes=%d" % [ticks, casts, tree.get_node_count()])
+
+
+func _total_casts(world: World) -> int:
+	if not is_instance_valid(world):
+		return 0
+	var total := 0
+	for w: Wizard in world.seats:
+		if w != null and is_instance_valid(w):
+			total += w.casts_made
+	return total
 
 
 func _wait_for_world(tree: SceneTree) -> World:

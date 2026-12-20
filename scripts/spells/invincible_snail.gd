@@ -5,14 +5,15 @@ extends CharacterBody2D
 ## them, very slowly, and never stops. Whatever it touches dies at once, and
 ## nothing harms it. It is stopped only by the world: a wall in its way, a pit it falls into, a gap
 ## it cannot cross, or the one it hunts falling, which makes it fade away.
-## It goes with its quarry from world to world (see `carry_on` and `arrive`), appearing in the exact
-## middle of the new one.
+## It goes with its quarry from world to world (see `carry_on` and `arrive`), appearing near the
+## middle of the new one, clear of every starting wizard.
 
 const SPEED := 50.0  # a sixth of a wizard's walking pace (300)
 # how near, across and up, the middle of a wizard must be to the snail's middle to be touched
 const KILL_REACH := Vector2(14.0, 48.0)
 const REACH := 70.0  # how close to the ring's middle someone must be to be the one hunted
 const DANGER := 48.0
+const ARRIVE_CLEAR := 160.0  # minimum gap from any starting wizard when arriving in a new world
 const SHOVE_DRAG := 1500.0  # how fast a shove dies away, px/s each second
 const FRAMES := [preload("res://art/mobs/snail/frame_0.png"),
 	preload("res://art/mobs/snail/frame_1.png"), preload("res://art/mobs/snail/frame_2.png"),
@@ -66,20 +67,64 @@ static func carry_on(world: World) -> Array[Dictionary]:
 	return out
 
 
-## In the new world of a match: every snail that was crawling arrives in the exact middle of it.
+## In the new world of a match: every snail that was crawling arrives near the middle of it,
+## stepping to the nearest column clear of every starting wizard so none is touched on arrival.
 static func arrive(world: World) -> void:
-	var tile := float(World.TILE)
-	var column := int(world.gen.world_size.x * 0.5)
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	var sky: bool = world.state.plan()["biome"] == "sky"
 	for each: Dictionary in world.state.snails:
-		var hunted: Wizard = world.seats[each["seat"]] if each["seat"] < world.seats.size() else null
+		var seat: int = each["seat"]
+		var hunted: Wizard = (world.seats[seat]
+			if seat >= 0 and seat < world.seats.size() else null)
 		if hunted == null or not SpellTargets.affects(hunted):
 			continue
-		var y := hunted.global_position.y if sky else float(floors[clampi(column, 0,
-			floors.size() - 1)]) * tile - 24.0
-		conjure(world, Vector2((column + 0.5) * tile, y), hunted, null, true)
+		var at := _arrive_spot(world, hunted, sky, floors)
+		conjure(world, at, hunted, null, true)
 	world.state.snails = []
+
+
+static func _arrive_spot(world: World, hunted: Wizard, sky: bool,
+	floors: PackedInt32Array) -> Vector2:
+	var tile := float(World.TILE)
+	var mid := int(world.gen.world_size.x * 0.5)
+	var low := SurfaceGen.MARGIN
+	var high := maxi(low, int(world.gen.world_size.x) - 1 - SurfaceGen.MARGIN)
+	var living: Array[Wizard] = []
+	for seat: Wizard in world.seats:
+		if seat != null and SpellTargets.affects(seat):
+			living.append(seat)
+	var best_spot := _spot_at(mid, hunted, sky, floors, tile)
+	var best_gap := -1.0
+	var max_step := maxi(mid - low, high - mid)
+	for step: int in range(max_step + 1):
+		var candidates: Array[int] = [mid]
+		if step > 0:
+			candidates = [mid + step, mid - step]
+		for col: int in candidates:
+			if col < low or col > high:
+				continue
+			var spot := _spot_at(col, hunted, sky, floors, tile)
+			var gap := _nearest_wizard_gap(spot, living)
+			if gap >= ARRIVE_CLEAR:
+				return spot
+			if gap > best_gap:
+				best_gap = gap
+				best_spot = spot
+	return best_spot
+
+
+static func _spot_at(column: int, hunted: Wizard, sky: bool,
+	floors: PackedInt32Array, tile: float) -> Vector2:
+	var y := hunted.global_position.y if sky else float(
+		floors[clampi(column, 0, floors.size() - 1)]) * tile - 24.0
+	return Vector2((column + 0.5) * tile, y)
+
+
+static func _nearest_wizard_gap(spot: Vector2, living: Array[Wizard]) -> float:
+	var gap := INF
+	for wizard: Wizard in living:
+		gap = minf(gap, spot.distance_to(SpellTargets.center_of(wizard)))
+	return gap
 
 
 ## What an AI wizard that sees it keeps of it (`Sighting`): who sent it and whom it hunts.
