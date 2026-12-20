@@ -81,11 +81,19 @@ def find_engine_errors(text: str, ignores: list[str]) -> list[str]:
 
 
 def isolated_env(run_dir: Path, job_name: str, extra: dict[str, str] | None = None) -> dict[str, str]:
-    appdata = run_dir / job_name / "appdata"
-    appdata.mkdir(parents=True, exist_ok=True)
+    job_dir = run_dir / job_name
+    appdata = job_dir / "appdata"
+    xdg_data = job_dir / "xdg_data"
+    xdg_config = job_dir / "xdg_config"
+    xdg_cache = job_dir / "xdg_cache"
+    for d in (appdata, xdg_data, xdg_config, xdg_cache):
+        d.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["APPDATA"] = str(appdata)
     env["LOCALAPPDATA"] = str(appdata)
+    env["XDG_DATA_HOME"] = str(xdg_data)
+    env["XDG_CONFIG_HOME"] = str(xdg_config)
+    env["XDG_CACHE_HOME"] = str(xdg_cache)
     if extra:
         env.update(extra)
     return env
@@ -97,7 +105,7 @@ def pick_free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def run_static(run_dir: Path) -> JobResult:
+def run_static(log_dir: Path) -> JobResult:
     started = time.perf_counter()
     sys.path.insert(0, str(ROOT / "tools"))
     import test_static
@@ -110,7 +118,7 @@ def run_static(run_dir: Path) -> JobResult:
             lines.extend(f"  {e}" for e in errs[:20])
         else:
             lines.append(f"PASS static/{name}")
-    log_path = run_dir / "static.log"
+    log_path = log_dir / "static.log"
     log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     summary = f"{len(results) - failed}/{len(results)} checks passed"
     if failed:
@@ -119,9 +127,9 @@ def run_static(run_dir: Path) -> JobResult:
     return JobResult("static", "static", failed == 0, time.perf_counter() - started, summary, log_path)
 
 
-def run_lint(run_dir: Path) -> JobResult:
+def run_lint(log_dir: Path) -> JobResult:
     started = time.perf_counter()
-    log_path = run_dir / "lint.log"
+    log_path = log_dir / "lint.log"
     cmd = ["uv", "run", "--isolated", "--with", "gdtoolkit", "gdlint", "scripts/", "tests/"]
     try:
         proc = subprocess.run(
@@ -142,10 +150,11 @@ def run_lint(run_dir: Path) -> JobResult:
 
 
 def run_gut(
-    name: str, layer: str, godot: str, dirs: str, run_dir: Path, ignores: list[str], timeout: int = 180
+    name: str, layer: str, godot: str, dirs: str, run_dir: Path, log_dir: Path,
+    ignores: list[str], timeout: int = 180
 ) -> JobResult:
     started = time.perf_counter()
-    log_path = run_dir / f"{name}.log"
+    log_path = log_dir / f"{name}.log"
     env = isolated_env(run_dir, name)
     cmd = [
         godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
@@ -204,12 +213,12 @@ def _stop_process(proc: subprocess.Popen | None) -> None:
         proc.wait(timeout=5)
 
 
-def run_net(godot: str, run_dir: Path, ignores: list[str]) -> JobResult:
+def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> JobResult:
     started = time.perf_counter()
     port = pick_free_port()
-    srv_log = run_dir / "net_server.log"
-    cli_log = run_dir / "net_client.log"
-    combined_log = run_dir / "net.log"
+    srv_log = log_dir / "net_server.log"
+    cli_log = log_dir / "net_client.log"
+    combined_log = log_dir / "net.log"
     srv_env = isolated_env(run_dir, "net_server", {"WIZARD_PORT": str(port)})
     cli_env = isolated_env(run_dir, "net_client", {"WIZARD_PORT": str(port)})
     srv_proc: subprocess.Popen | None = None
@@ -274,10 +283,10 @@ def run_net(godot: str, run_dir: Path, ignores: list[str]) -> JobResult:
 
 def run_soak(
     name: str, godot: str, biomes: list[str], seed: int, collapse_last: bool,
-    run_dir: Path, ignores: list[str], timeout: int = 180,
+    run_dir: Path, log_dir: Path, ignores: list[str], timeout: int = 180,
 ) -> JobResult:
     started = time.perf_counter()
-    log_path = run_dir / f"{name}.log"
+    log_path = log_dir / f"{name}.log"
     env = isolated_env(run_dir, name)
     cmd = [
         godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
@@ -321,25 +330,28 @@ def run_soak(
     return JobResult(name, "soak", passed, time.perf_counter() - started, summary, log_path)
 
 
-def build_jobs(godot: str, run_dir: Path, ignores: list[str], seed: int) -> list[tuple[str, str, callable]]:
+def build_jobs(
+    godot: str, run_dir: Path, log_dir: Path, ignores: list[str], seed: int
+) -> list[tuple[str, str, callable]]:
     return [
-        ("static", "static", lambda: run_static(run_dir)),
-        ("lint", "lint", lambda: run_lint(run_dir)),
+        ("static", "static", lambda: run_static(log_dir)),
+        ("lint", "lint", lambda: run_lint(log_dir)),
         ("unit_audit", "unit", lambda: run_gut(
-            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit", run_dir, ignores
+            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",
+            run_dir, log_dir, ignores,
         )),
         ("scene_a", "scene", lambda: run_gut(
-            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, ignores
+            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, log_dir, ignores
         )),
         ("scene_b", "scene", lambda: run_gut(
-            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, ignores
+            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, log_dir, ignores
         )),
-        ("net", "net", lambda: run_net(godot, run_dir, ignores)),
+        ("net", "net", lambda: run_net(godot, run_dir, log_dir, ignores)),
         ("soak_a", "soak", lambda: run_soak(
-            "soak_a", godot, SOAK_A_LIST, seed, False, run_dir, ignores
+            "soak_a", godot, SOAK_A_LIST, seed, False, run_dir, log_dir, ignores
         )),
         ("soak_b", "soak", lambda: run_soak(
-            "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, ignores
+            "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores
         )),
     ]
 
@@ -351,6 +363,7 @@ def main() -> int:
         "--layer", choices=["static", "lint", "unit", "scene", "net", "soak"], help="Run one layer."
     )
     parser.add_argument("--seed", type=int, default=1, help="Seed for soak jobs (default 1).")
+    parser.add_argument("--log-dir", default="", help="Directory to write job .log files into.")
     parser.add_argument("filter", nargs="?", default="", help="Substring filter for job names.")
     args = parser.parse_args()
 
@@ -359,8 +372,10 @@ def main() -> int:
     stamp = time.strftime("%Y%m%d_%H%M%S")
     run_dir = Path(tempfile.gettempdir()) / "wizard_tests" / f"run_{stamp}"
     run_dir.mkdir(parents=True, exist_ok=True)
+    log_dir = Path(args.log_dir).resolve() if args.log_dir else run_dir
+    log_dir.mkdir(parents=True, exist_ok=True)
 
-    jobs = build_jobs(godot, run_dir, ignores, args.seed)
+    jobs = build_jobs(godot, run_dir, log_dir, ignores, args.seed)
     if args.fast:
         jobs = [j for j in jobs if j[1] in ("static", "lint", "unit")]
     if args.layer:
@@ -372,7 +387,7 @@ def main() -> int:
         return 1
 
     workers = min(6, max(1, os.cpu_count() or 6), len(jobs))
-    print(f"Running {len(jobs)} jobs (max {workers} parallel, seed {args.seed}) -> {run_dir}")
+    print(f"Running {len(jobs)} jobs (max {workers} parallel, seed {args.seed}) -> {log_dir}")
     wall_start = time.perf_counter()
     results: list[JobResult] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:

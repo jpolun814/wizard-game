@@ -2,6 +2,7 @@
 # 40 minutes to draw) is drawn once, in the `art` job, and handed to the others as a workflow artifact.
 #
 #   art      draws the art (or restores it from the cache) and packs it into one archive
+#   test     runs tools/test.py (static, lint, unit/audit, scene, ENet loopback, 9-biome soak)
 #   windows  the Windows game: exported and published as the "latest" release; main only
 #   server   the dedicated server for Linux and Windows, kept as downloads; main only
 #
@@ -91,8 +92,55 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  windows:
+  test:
     needs: art
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: "Get Godot (the editor only: tests need no export templates)"
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          rm godot.zip
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install uv (for gdlint)
+        run: pip install --isolated uv
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wizard-art
+
+      - name: Unpack the art
+        run: tar -xzf wizard-art.tar.gz
+
+      - name: Import the assets
+        run: ./godot --headless --path . --import
+
+      - name: Run full test suite
+        env:
+          GODOT: ${{ github.workspace }}/godot
+        run: python tools/test.py --log-dir test-logs
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-${{ github.run_id }}
+          path: test-logs
+          retention-days: 7
+          if-no-files-found: ignore
+
+  windows:
+    needs: [art, test]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
@@ -146,7 +194,7 @@ jobs:
             --notes "Built from ${GITHUB_SHA::7}. Download WizardGame-${GITHUB_SHA::7}.exe and run it. Windows may say it protected your PC: click More info, then Run anyway."
 
   server:
-    needs: art
+    needs: [art, test]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
