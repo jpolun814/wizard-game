@@ -2,31 +2,16 @@
 
 Credits for the work of other people: every picture, font, sound, piece of music and borrowed piece of code that someone else made,
 and the terms it is used under. Our own work is not listed here. Downloaded packs are not kept in the repo.
-Last checked against the files in the project: 2026-12-18. The game shows the credits to players in the Library's Credits tome
+Last checked against the files in the project: 2026-12-20. The game shows the credits to players in the Library's Credits tome
 (`scripts/core/credits.gd`): add a new source there too.
 
-**Credit is required for:** Underwater Fantasy by ansimuz (CC-BY 3.0, the ocean's backdrops). The code under MIT and BSD licences at the end must keep its notices.
+**Credit is required for:** The code under MIT and BSD licences at the end must keep its notices. All in-game art is now our own.
 
 ## Art from other people
 
-| Where in the project | Source | License |
-|---|---|---|
-| `art/backgrounds/cemetery/` | [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by ansimuz | CC0 1.0 |
-| `art/backgrounds/swamp/` | [GothicVania Swamp](https://opengameart.org/content/gotthicvania-swamp) by ansimuz | CC0 1.0 |
-| `art/backgrounds/church/` (some recoloured) | [GothicVania Church](https://opengameart.org/content/gothicvania-church-pack) by ansimuz | CC0 1.0 |
-| `art/backgrounds/ashlands/`, `art/backgrounds/mountains/sky.png` | recoloured from the Cemetery and Church art by ansimuz (`tools/prepare_biome_backdrops.py`) | CC0 1.0 |
-| `art/tiles/castle_brick.png` | made in the colours of the Church hall's stonework (`tools/prepare_castle_brick.py`) | CC0 1.0 |
-| `art/backgrounds/ocean/far.png`, `sand.png`, `rocks.png`, `weeds.png` (darkened toward teal, `tools/prepare_ocean_art.py`) | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz. Credit: "Underwater Fantasy by ansimuz" | CC-BY 3.0 |
+None. All outside pictures (GothicVania Cemetery/Swamp/Church, Underwater Fantasy, Foxel Pixel Art Book, Kenney Particle Pack & Input Prompts, AbyssOwl Gothic Pixel UI) have been replaced.
 
-## Files credited by path
-
-Each picture below is named by its path, so the credits check can find it.
-
-| Where in the project | Made by or from | License |
-|---|---|---|
-| `art/backgrounds/ocean/*` | [Underwater Fantasy](https://opengameart.org/content/underwater-fantasy) by ansimuz (darkened by `tools/prepare_ocean_art.py`) | CC-BY 3.0 |
-
-Some of these replaced downloaded pictures, which stay credited here: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
+Some of our current art replaced downloaded pictures, which stay noted here for history: the door replaced one from "LPC Animated Doors" by Lanea Zimmerman (Sharm)
 (opengameart.org/content/lpc-animated-doors, CC-BY 3.0); the lectern's stand one from nikllamadev's
 [Dungeon Castle pixel art pack](https://nikllamadev.itch.io/dungeon-castle-pixel-art-asset-pack-free) (CC-BY 4.0); the piranha one from "Cute Fish Sprites"
 by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); the open book is ours, not Foxel's. Earlier pictures are in

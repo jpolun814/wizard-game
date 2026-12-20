@@ -11,10 +11,6 @@ extends RefCounted
 ## The tome's pages of names, in order: each page is a list of [heading, lines].
 const PAGES := [
 	[
-		["Art", [
-			"ansimuz: GothicVania Cemetery, Swamp and Church (CC0)",
-			"ansimuz: Underwater Fantasy (CC-BY 3.0), darkened",
-		]],
 		["Fonts", [
 			"Jersey 15 by The Soft Type Project (SIL Open Font License)",
 			"Olde Tome by LadyLiefy",

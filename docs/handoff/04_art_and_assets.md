@@ -36,7 +36,7 @@
 | Goblin | LuizMelo, Monsters Creatures Fantasy (plus v1.2 and v1.3 attack add-ons in the same zip set) | luizmelo.itch.io/monsters-creatures-fantasy |
 | Cemetery | ansimuz, GothicVania Cemetery | ansimuz.itch.io/gothicvania-cemetery |
 | Swamp | ansimuz, GothicVania Swamp | opengameart.org/content/gotthicvania-swamp |
-| Church, stone, the ice recolour | ansimuz, GothicVania Church | opengameart.org/content/gothicvania-church-pack |
+| Church, stone | ansimuz, GothicVania Church | opengameart.org/content/gothicvania-church-pack |
 | Wooden planks, crates | ansimuz, GothicVania Town | ansimuz.itch.io/gothicvania-town |
 | Fireball, ice spear, thunder orb | StarsteelGaming, Spell Effects | opengameart.org/content/spell-effects-by-starsteelgaming |
 | Bolts, orbs, rock, shield, wind bolt | DevWizard, Pixel Art Spells | opengameart.org/content/pixel-art-spells |
