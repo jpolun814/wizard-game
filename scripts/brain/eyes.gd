@@ -42,6 +42,8 @@ var _started := false
 var _followed := -100  # the physics frame the view last followed the wizard on
 # how hard this screen shakes (GameCamera's measure): the hand drawing on it shakes with it
 var _trauma := 0.0
+var _lights_frame := -1
+var _lights_cached: Array = []  # per-frame unpacked [pos, reach, reach_sq] for this bot only
 
 
 func _init(owner: Wizard) -> void:
@@ -148,20 +150,26 @@ func lit(point: Vector2) -> bool:
 ## The lights that shine on any part of an area, each as [where, how far it reaches]: found once,
 ## for many points to be asked of (see lit_by).
 func lights_near(area: Rect2) -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame != _lights_frame:
+		_lights_frame = frame
+		_lights_cached = []
+		for light in _lights_now():  # (untyped: one may have gone since the list was made)
+			if (is_instance_valid(light) and light.enabled and light.is_visible_in_tree()
+					and light.texture != null):
+				var reach: float = light.texture_scale * float(light.texture.get_width()) * 0.5 * LIGHT_REACH
+				_lights_cached.append([light.global_position, reach, reach * reach])
 	var out: Array = []
-	for light in _lights_now():  # (untyped: one may have gone since the list was made)
-		if (is_instance_valid(light) and light.enabled and light.is_visible_in_tree()
-				and light.texture != null):
-			var reach: float = light.texture_scale * float(light.texture.get_width()) * 0.5 * LIGHT_REACH
-			if area.grow(reach).has_point(light.global_position):
-				out.append([light.global_position, reach])
+	for entry: Array in _lights_cached:
+		if area.grow(float(entry[1])).has_point(entry[0] as Vector2):
+			out.append(entry)
 	return out
 
 
 ## True when one of these lights (from lights_near) shines on a point.
 static func lit_by(lights: Array, point: Vector2) -> bool:
 	for light: Array in lights:
-		if (light[0] as Vector2).distance_to(point) < float(light[1]):
+		if (light[0] as Vector2).distance_squared_to(point) < float(light[2]):
 			return true
 	return false
 

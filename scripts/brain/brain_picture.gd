@@ -174,8 +174,10 @@ func _look_at_foes() -> void:
 
 func _look_at_mobs() -> void:
 	mobs = []
+	var view := wizard.eyes.rect().grow(64.0)
 	for mob: Mob in wizard.get_tree().get_nodes_in_group("mobs"):
-		if mob.is_dead() or mob.is_fainted() or mob.master == wizard or not wizard.eyes.sees_node(mob):
+		if (mob.is_dead() or mob.is_fainted() or mob.master == wizard
+				or not view.has_point(mob.global_position) or not wizard.eyes.sees_node(mob)):
 			continue
 		var kind: MobKind = Mob.kinds[mob.kind]
 		if kind.damage <= 0 and kind.shot.is_empty():
@@ -201,8 +203,10 @@ func _look_at_what_comes() -> void:
 	strokes = []
 	stones = []
 	var here := wizard.center()
+	var view := wizard.eyes.rect().grow(64.0)
 	for node in wizard.get_tree().get_nodes_in_group("projectiles"):
-		if (node.caster == wizard or not wizard.eyes.sees_node(node) or not brain.sight.noticed(node)
+		if (node.caster == wizard or not view.has_point(node.global_position)
+				or not wizard.eyes.sees_node(node) or not brain.sight.noticed(node)
 				or not taken_in(node.get_instance_id())):
 			continue
 		var velocity: Vector2 = node.velocity()

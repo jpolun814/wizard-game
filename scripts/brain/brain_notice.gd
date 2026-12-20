@@ -275,11 +275,13 @@ func gates() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var world := brain.the_world()
 	if world != null:
-		for gate: Dictionary in world.closed_gates():
-			if _seen.has(_gate_mark(gate)):
-				_gates[_gate_mark(gate)] = gate
-		var standing: Array = world.closed_gates().map(func(gate: Dictionary) -> Variant:
-			return _gate_mark(gate))
+		var closed: Array = world.closed_gates()
+		var standing := {}
+		for gate: Dictionary in closed:
+			var mark: Variant = _gate_mark(gate)
+			standing[mark] = true
+			if _seen.has(mark):
+				_gates[mark] = gate
 		for mark_of: Variant in _gates.keys():
 			if not standing.has(mark_of) and wizard.eyes.sees_point(_gates[mark_of]["target"]):
 				_gates.erase(mark_of)

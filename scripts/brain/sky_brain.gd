@@ -22,6 +22,17 @@ func _new_goals() -> BrainGoals:
 
 
 func think(delta: float) -> void:
+	if _think_phase < 0:
+		_think_phase = String(wizard.name).hash() % THINK_EVERY
+	_unthought += delta
+	if (Engine.get_physics_frames() + _think_phase) % THINK_EVERY == 0:
+		_think_slowly(_unthought)
+		_unthought = 0.0
+	_think_quickly(delta)
+
+
+func _think_slowly(delta: float) -> void:
+	_feet_free = false
 	if dormant:
 		wizard.pad.walk = 0.0
 		wizard.pen.drop()
@@ -29,8 +40,6 @@ func think(delta: float) -> void:
 	picture.forget_gone()
 	_run_clocks(delta)
 	_sense(delta)
-	chant.type_tick(delta)
-	go.tick_thought(delta)
 	feel_the_edge()
 	travel.read_page_underfoot()
 	if chant.is_typing():
@@ -38,6 +47,14 @@ func think(delta: float) -> void:
 		return
 	goals.tick()
 	_use_hands()
+	_feet_free = true
+
+
+func _think_quickly(delta: float) -> void:
+	chant.type_tick(delta)
+	go.tick_thought(delta)
+	if not _feet_free:
+		return
 	var way := Vector2.ZERO
 	if settle <= 0.0 and not hand.hold_still > 0.0:
 		places.step(delta)

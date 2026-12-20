@@ -87,6 +87,7 @@ var _worth := 1.0
 # what the thinking about the things in the way keeps (see PlanPerils)
 # the spell tables, filled once from the spells held (see PlanSpells)
 var _spells: PlanSpells
+var _spells_sig := ""  # cached once per plan for _edge_key()
 var _peril: PlanPerils  # set first in _init, once the states exist
 var _sink: Array[PlanEdge] = []
 # the flights of the edge being worked out, queued to run one at a time (see _edge_job)
@@ -427,13 +428,15 @@ func _edge_key(here: PlanPlace, what: String) -> String:
 	for k in _spells.states.size():
 		if here.buffs & (1 << k) != 0:
 			states += String(_spells.states[k]["state"])
-	var levels := ""
-	for group in [_spells.carries, _spells.launches, _spells.stands, _spells.rides, _spells.climbs,
-		_spells.touches, _spells.states]:
-		for move: Dictionary in group:
-			levels += "%d:%d," % [move["spell"].get_instance_id(), int(move.get("level", 1))]
+	if _spells_sig == "":
+		var sig := ""
+		for group in [_spells.carries, _spells.launches, _spells.stands, _spells.rides,
+			_spells.climbs, _spells.touches, _spells.states]:
+			for move: Dictionary in group:
+				sig += "%d:%d," % [move["spell"].get_instance_id(), int(move.get("level", 1))]
+		_spells_sig = sig if sig != "" else "-"
 	return "%d %s %s %d %s" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2,
-		what, states, int(_pace), levels]
+		what, states, int(_pace), _spells_sig]
 
 
 ## One edge's work, in pieces. Its flights (see _fly) are each a piece of work of their own, so the
