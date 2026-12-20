@@ -1,5 +1,7 @@
 # 32c. Building charging (handoff, 2026-12-18; status: planning, batch 6 open)
 
+**Owner, 2026-12-19: keep the 4 s +1 level.** A stroke held 4 s casts one level higher, whatever copies the wizard holds, at the higher cost. This is the build that is in the code now (`scripts/gesture/caster.gd`, `CHARGE_SECONDS`; `Caster.level_for`) and the owner says it works exactly as wanted. The four strength steps (0.5 to 2.0) and the ring plan below are **not** being built. Sections below that describe steps are superseded by this line until they are rewritten.
+
 **Owner, 2026-12-18: the held glow is built (look only: one ring, as thick as the second ring was, grows over the first second and flares when complete; a light in the school colour grows with it). Strength steps and stamina still wait; the owner is deciding two levels (normal, and twice at 3 s) against the four steps below.**
 
 This is the build plan for **charging only**. The design and its reasons are in `32_charging_and_levels.md`. Where this file and that one disagree, **this file wins**: section 4 lists every change to the design, with its date.
