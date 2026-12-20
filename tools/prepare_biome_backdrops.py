@@ -73,10 +73,7 @@ sky = load("sky.png")
 far = load("far.png")
 near = load("near.png")
 
-# Mountains: a cold twilight, a pale moon, tall gray-blue peaks capped with snow.
-save(recolor(sky, [(0.0, "#070b18"), (0.35, "#1b2744"), (0.7, "#4a628f"), (1.0, "#e8f0ff")]), "mountains", "sky.png")
-save(crags(far, "#6f82a6", "#171d30", snow=("#f2f7ff", "#a9bdd9")), "mountains", "far.png")
-save(recolor(near, [(0.0, "#080b14"), (0.6, "#1b2438"), (1.0, "#53668c")]), "mountains", "near.png")
+# The mountains place is no longer made here: tools/make_backdrops.py draws its sky and far layer.
 
 # Ashlands: a smouldering red sky, black crags edged with ember, ash-dark hills.
 save(recolor(sky, [(0.0, "#0d0305"), (0.4, "#4a0f0c"), (0.75, "#b8350f"), (1.0, "#ffb347")]), "ashlands", "sky.png")

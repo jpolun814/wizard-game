@@ -23,21 +23,26 @@ const PLACES := {
 		["res://art/backgrounds/cemetery/far.png", Vector2(0.12, 1.0), 214.0, 0.0, false, 1.0],
 		["res://art/backgrounds/cemetery/near.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
 	]},
+	# The graveyard world: the same marble and moon with every hue taken out, and dark stones with
+	# no color. The magenta cemetery stays for the waiting room, the castle, the portal fields and the Deep.
+	"graveyard": {"sky": "res://art/backgrounds/cemetery/sky_grey.png", "fill": Color("#0d0d0d"), "layers": [
+		["res://art/backgrounds/cemetery/far_grey.png", Vector2(0.12, 1.0), 214.0, 0.0, false, 1.0],
+		["res://art/backgrounds/cemetery/near_grey.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
+	]},
 	"jungle": {"sky": "", "fill": Color("#1b6642"), "layers": [
-		["res://art/backgrounds/swamp/sky.png", Vector2(0.05, 1.0), 200.0, 0.0, true, 2.0],
-		["res://art/backgrounds/swamp/woods.png", Vector2(0.22, 1.0), 290.0, 0.0, false, 2.0],
-		["res://art/backgrounds/swamp/near.png", Vector2(0.45, 1.0), 260.0, 0.0, false, 2.0],
+		["res://art/backgrounds/swamp/sky.png", Vector2(0.05, 1.0), 200.0, 0.0, true, 1.0],
+		["res://art/backgrounds/swamp/woods.png", Vector2(0.22, 1.0), 290.0, 0.0, false, 1.0],
+		["res://art/backgrounds/swamp/near.png", Vector2(0.45, 1.0), 260.0, 0.0, false, 1.0],
 	]},
 	# The surface biomes of the generated world, each with a sky and two ranges of scenery of its own.
-	# The far range is drawn big, so it
-	# reads as mountains; the near one is the ground's own horizon.
+	# The far range is the snowy peaks, drawn at the size the game shows (zoom 1); the near one is the ground's own horizon.
 	"mountains": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"),
 		"layers": [
-		["res://art/backgrounds/mountains/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 1.8],
+		["res://art/backgrounds/mountains/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 1.0],
 	]},
 	"ashlands": {"sky": "res://art/backgrounds/ashlands/sky.png", "fill": Color("#1a0606"), "layers": [
-		["res://art/backgrounds/ashlands/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 2.1],
-		["res://art/backgrounds/ashlands/near.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.2],
+		["res://art/backgrounds/ashlands/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ashlands/near.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
 	]},
 	# The open sky: nothing but the sky, since there is no ground for scenery to stand on. The clouds
 	# that go by are real ones in the world (SkyCloud).
@@ -47,15 +52,15 @@ const PLACES := {
 	# is the surface of the sea (FLOOR + a row, SurfaceGen.SEA_ROW), so above the water there is only
 	# sky; the deep sea is drawn over them, see-through.
 	"ocean": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"), "layers": [
-		["res://art/backgrounds/ocean/far.png", Vector2(0.08, 1.0), 638.0, 0.0, false, 2.0],
-		["res://art/backgrounds/ocean/wrecks_far.png", Vector2(0.12, 1.0), 638.0, 0.0, false, 2.0],
-		["res://art/backgrounds/ocean/sand.png", Vector2(0.18, 1.0), 638.0, 0.0, false, 2.0],
-		["res://art/backgrounds/ocean/wrecks_mid.png", Vector2(0.24, 1.0), 638.0, 0.0, false, 2.0],
-		["res://art/backgrounds/ocean/rocks.png", Vector2(0.3, 1.0), 638.0, 0.0, false, 2.0],
-		["res://art/backgrounds/ocean/weeds.png", Vector2(0.45, 1.0), 638.0, 0.0, false, 2.0],
+		["res://art/backgrounds/ocean/far.png", Vector2(0.08, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/wrecks_far.png", Vector2(0.12, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/sand.png", Vector2(0.18, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/wrecks_mid.png", Vector2(0.24, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/rocks.png", Vector2(0.3, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/weeds.png", Vector2(0.45, 1.0), 638.0, 0.0, false, 1.0],
 	]},
 	"church": {"sky": "", "fill": Color("#272638"), "layers": [
-		["res://art/backgrounds/church/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 2.0],
+		["res://art/backgrounds/church/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
 	]},
 }
 

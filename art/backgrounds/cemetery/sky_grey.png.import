@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://14my2h0u68uv"
-path="res://.godot/imported/near.png-07d286c0e1f593b76059b181fccf7470.ctex"
+uid="uid://kpf0j277dgub"
+path="res://.godot/imported/sky_grey.png-e816e0c71404709ece77225410a9df63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/backgrounds/church/near.png"
-dest_files=["res://.godot/imported/near.png-07d286c0e1f593b76059b181fccf7470.ctex"]
+source_file="res://art/backgrounds/cemetery/sky_grey.png"
+dest_files=["res://.godot/imported/sky_grey.png-e816e0c71404709ece77225410a9df63.ctex"]
 
 [params]
 

@@ -7,7 +7,7 @@ const RIM := Color("#0d0916")
 const WALL := Color("#3a2e50")
 const STONE_FILL := Color(0.25, 0.16, 0.36)
 const HALL := Color(0.12, 0.11, 0.18)
-const HALL_TILES := 9  # rows the hall's picture is stretched over: the hall's full height
+const HALL_TILES := 18  # rows the hall's picture is stretched over: the hall's full height (its picture is 384 px tall, twice the old 192, so the castle's scale stays 1.5)
 const STRIP := 640.0  # how wide the strips are that stone is cut into round a room
 # the air inside the stone that is only a window, in square pixels: larger is a room
 const WINDOW_AREA_MOST := 12.0 * 32.0 * 32.0

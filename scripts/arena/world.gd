@@ -148,7 +148,7 @@ func _set_up_backdrops() -> void:
 		if child is Backdrop:
 			child.queue_free()  # the one the arena made, which has no ground of its own to stand on
 	var ground_y := float(SurfaceGen.BASE_ROW * TILE)
-	for place in ["cemetery", "jungle", "mountains", "ashlands", "sky", "ocean"]:
+	for place in ["cemetery", "graveyard", "jungle", "mountains", "ashlands", "sky", "ocean"]:
 		var backdrop := Backdrop.new()
 		add_child(backdrop)
 		move_child(backdrop, 0)

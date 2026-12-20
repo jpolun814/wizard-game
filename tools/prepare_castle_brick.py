@@ -1,6 +1,6 @@
-"""Makes art/tiles/castle_brick.png: the wall of the castle, a running bond of dark blue-violet bricks in the palette of the
-church hall's stonework (art/backgrounds/church/hall.png, Gothicvania Church by ansimuz, CC0). The tile repeats in both
-directions. Run with: python -I tools/prepare_castle_brick.py"""
+"""Makes art/tiles/castle_brick.png: the wall of the castle, a running bond of dark blue-violet bricks in the palette of
+the castle hall's stonework (art/backgrounds/church/hall.png). The tile repeats in both directions.
+Run with: python -I tools/prepare_castle_brick.py"""
 import os
 import random
 import sys
@@ -15,13 +15,13 @@ SIZE = 64
 BRICK_W = 16
 BRICK_H = 8
 
-# The stone of the hall's columns: its most common mid-tones, darkest to lightest.
+# The stone of the hall's lower wall: its most common mid-tones, darkest to lightest.
 hall = Image.open(HALL).convert("RGBA")
 counts = {}
-for x in range(215, 255):
-    for y in range(90, 190):
+for x in range(0, hall.width):
+    for y in range(int(hall.height * 0.72), hall.height):
         r, g, b, a = hall.getpixel((x, y))
-        if a == 255 and 40 < r + g + b < 520 and b > r + 8:
+        if a == 255 and 40 < r + g + b < 420 and b >= r:
             counts[(r, g, b)] = counts.get((r, g, b), 0) + 1
 palette = sorted(counts, key=lambda c: -counts[c])[:8]
 palette.sort(key=sum)

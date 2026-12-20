@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ca34p2te3ex1n"
-path="res://.godot/imported/gargoyle.png-04dcf65b2f83e130e7eff74d06362c2f.ctex"
+uid="uid://cypu1c6lwweke"
+path="res://.godot/imported/far_grey.png-11dc66554d02e8b11bb3675c33cfeb25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/backgrounds/church/gargoyle.png"
-dest_files=["res://.godot/imported/gargoyle.png-04dcf65b2f83e130e7eff74d06362c2f.ctex"]
+source_file="res://art/backgrounds/cemetery/far_grey.png"
+dest_files=["res://.godot/imported/far_grey.png-11dc66554d02e8b11bb3675c33cfeb25.ctex"]
 
 [params]
 

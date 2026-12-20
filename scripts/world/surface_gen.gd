@@ -64,7 +64,7 @@ const TREE_GAP_MOST := 5
 const LOOKS := {
 	# dark, with rain and a fog
 	"graveyard": {"title": "The Graveyard", "tiles": "cemetery", "weather": ["rain", "fog"],
-		"backdrop": "cemetery", "tint": Color(0.6, 0.62, 0.68)},
+		"backdrop": "graveyard", "tint": Color(0.6, 0.62, 0.68)},
 	"mountains": {"title": "The Snowy Peaks", "tiles": "stone", "snow": 26,
 		"weather": ["snow", "blizzard"], "backdrop": "mountains", "tint": Color(0.82, 0.86, 0.98)},
 	"jungle": {"title": "The Jungle", "tiles": "swamp", "weather": ["fireflies", "rain"],
