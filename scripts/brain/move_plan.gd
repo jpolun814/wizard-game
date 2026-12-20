@@ -427,8 +427,13 @@ func _edge_key(here: PlanPlace, what: String) -> String:
 	for k in _spells.states.size():
 		if here.buffs & (1 << k) != 0:
 			states += String(_spells.states[k]["state"])
-	return "%d %s %s %d" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2, what,
-		states, int(_pace)]
+	var levels := ""
+	for group in [_spells.carries, _spells.launches, _spells.stands, _spells.rides, _spells.climbs,
+		_spells.touches, _spells.states]:
+		for move: Dictionary in group:
+			levels += "%d:%d," % [move["spell"].get_instance_id(), int(move.get("level", 1))]
+	return "%d %s %s %d %s" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2,
+		what, states, int(_pace), levels]
 
 
 ## One edge's work, in pieces. Its flights (see _fly) are each a piece of work of their own, so the

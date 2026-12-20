@@ -68,6 +68,10 @@ func _place_lectern() -> void:
 	pass
 
 
+func _place_bottles() -> void:
+	pass
+
+
 func _begin_encounter(camera: Camera2D) -> void:
 	super(camera)
 	hud.set_title("Sparring")

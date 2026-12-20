@@ -31,6 +31,7 @@ var grayed := false
 var insight := InsightTip.new(self)  # the hover tooltip Insight shows over an enemy
 ## The minimap is hidden until its chant brings it into view. Health and stamina are always shown.
 var revealed := {"minimap": false, "insight": false, "scrying_eye": false}
+var _hidden_by_user := {}  # modules the player manually clicked to hide
 var reveal := RevealNet.new()  # what the server tells a person of rivals (see RevealNet)
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
@@ -510,8 +511,9 @@ func _process(_delta: float) -> void:
 		# the others see the stroke being drawn, as you see theirs
 		player.shown_stroke = WizardNet.thinned(caster.stroke())
 	for module: String in revealed:
-		# a later world of the match keeps what was said in an earlier one
-		revealed[module] = revealed[module] or player.ledger.is_settled(module)
+		# a later world of the match keeps what was said in an earlier one (unless the player hid it)
+		if not _hidden_by_user.get(module, false):
+			revealed[module] = revealed[module] or player.ledger.is_settled(module)
 	if player.ledger.is_settled("darkvision") and not player.dead and not rituals.has_sight(player):
 		rituals.give_sight(player)  # the chant was said in an earlier world: it holds
 	if Net.netserver:
@@ -550,6 +552,7 @@ func _on_hud_clicked(event: InputEvent, module: String) -> void:
 	if click == null or not click.pressed:
 		return
 	revealed[module] = false
+	_hidden_by_user[module] = true
 
 
 ## The visible HUD modules on screen. The caster ignores presses that start over them.

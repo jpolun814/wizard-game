@@ -54,13 +54,18 @@ static func recognizer(gestures: Array) -> QRecognizer:
 	return _recognizers[key]
 
 
-## How close a stroke is to the spell's picture in the book, from 0 to 1.
+## How close a stroke is to any valid example of the gesture (including mirrored/rotated variants),
+## from 0 to 1.
 static func likeness(stroke: QRecognizer.Cloud, gesture: String) -> float:
 	if not _pictures.has(gesture):
+		_make([gesture])
 		var judge := QRecognizer.new()
-		var picture := GestureTemplates.preview_points(gesture)
-		if picture.size() >= 2:
-			judge.add_template(gesture, _filled(picture))
+		if _clouds.has(gesture) and not _clouds[gesture].is_empty():
+			judge.add_clouds(_clouds[gesture])
+		else:
+			var picture := GestureTemplates.preview_points(gesture)
+			if picture.size() >= 2:
+				judge.add_template(gesture, _filled(picture))
 		_pictures[gesture] = judge
 	return _pictures[gesture].recognize_cloud(stroke).score
 

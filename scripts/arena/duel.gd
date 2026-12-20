@@ -45,6 +45,10 @@ func _set_width() -> void:
 	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
 
 
+func _scene_name() -> String:
+	return "duel"
+
+
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)

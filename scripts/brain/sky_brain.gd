@@ -29,6 +29,8 @@ func think(delta: float) -> void:
 	picture.forget_gone()
 	_run_clocks(delta)
 	_sense(delta)
+	chant.type_tick(delta)
+	go.tick_thought(delta)
 	feel_the_edge()
 	travel.read_page_underfoot()
 	if chant.is_typing():

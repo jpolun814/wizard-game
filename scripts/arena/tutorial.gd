@@ -290,6 +290,10 @@ func _dig_into(heights: PackedFloat32Array, span: Vector2i, base: float, rows: f
 		heights[col - ArenaGen.FIRST_COL] = base + rows * t * t * (3.0 - 2.0 * t)
 
 
+func _place_bottles() -> void:
+	pass
+
+
 func _add_ponds() -> void:
 	_shoal = _add_pond(POND_SPAN, CLIFF_ROWS)
 	_shoal_two = _add_pond(POND_TWO, 0.0)

@@ -283,7 +283,7 @@ func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
 		relative.append(p - world_points[0])
 	if StrokeMeasure.length(relative) < MIN_STROKE_LENGTH:
 		return {}
-	var key := [mask, world_points[0]]  # one stroke, however much more of it shows later
+	var key := [mask, world_points[0], world_points.size()]  # re-read as the stroke evolves
 	if key == _glimpsed_key:
 		return _glimpsed.duplicate()
 	_glimpsed_key = key
@@ -409,6 +409,9 @@ static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2
 ## It does not go through `read`: the points are taken as they are given, with none dropped for
 ## lying close together.
 func cast_stroke(mask: int, points: PackedVector2Array) -> void:
+	_strokes += 1
+	_held_ticks = 0
+	_dice = null
 	_stroke = points
 	_origin = points[0]
 	_active_mask = mask
