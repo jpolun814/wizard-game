@@ -11,12 +11,6 @@ extends RefCounted
 ## The tome's pages of names, in order: each page is a list of [heading, lines].
 const PAGES := [
 	[
-		["Fonts", [
-			"Jersey 15 by The Soft Type Project (SIL Open Font License)",
-			"Olde Tome by LadyLiefy",
-		]],
-	],
-	[
 		["Music", [
 			"Francesco Pirrone: Free Epic Fantasy Music Pack",
 			"alkakrab: Dark Fantasy Boss Battle Tracks and Fairytale Magical Fantasy Tracks",
@@ -50,7 +44,7 @@ const PAGES := [
 	],
 ]
 const Q_NOTICE := "res://data/q_license.txt"
-const FONT_LICENSES := ["res://fonts/OFL-Jersey15.txt"]
+const FONT_LICENSES: Array[String] = []
 
 
 ## The license pages that follow the names, each long enough to be scrolled: [heading, text].

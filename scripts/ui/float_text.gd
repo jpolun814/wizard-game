@@ -50,7 +50,7 @@ static func width_of(text: String, size := 1.0) -> float:
 ## The display font, loaded once.
 static func font() -> Font:
 	if _font == null:
-		var pixel: FontFile = load("res://fonts/Jersey15-Regular.ttf")
+		var pixel: FontFile = load("res://fonts/grimoire_sans.fnt")
 		pixel.antialiasing = TextServer.FONT_ANTIALIASING_NONE  # a pixel font stays crisp
 		_font = pixel
 	return _font

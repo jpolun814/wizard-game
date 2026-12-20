@@ -16,7 +16,7 @@
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/slider_track.png" id="skin_slider_track"]
 [ext_resource type="Texture2D" path="res://art/ui/skins/gothic/slider_fill.png" id="skin_slider_fill"]
 
-[ext_resource type="FontFile" path="res://fonts/Jersey15-Regular.ttf" id="1"]
+[ext_resource type="FontFile" path="res://fonts/grimoire_sans.fnt" id="1"]
 [ext_resource type="FontVariation" path="res://fonts/olde_tome.tres" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="button"]

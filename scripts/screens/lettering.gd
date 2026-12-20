@@ -9,9 +9,9 @@ extends RefCounted
 ## the screens that set text of their own.
 
 const FACE := preload("res://fonts/olde_tome.tres")
-const GRID := 22
+const GRID := 26
 # the interface's plain pixel font: numbers and small words
-const PIXEL := preload("res://fonts/Jersey15-Regular.ttf")
+const PIXEL := preload("res://fonts/grimoire_sans.fnt")
 const GOLD := Color("#c89a3c")  # the gold of a panel's edge and of its headings
 
 

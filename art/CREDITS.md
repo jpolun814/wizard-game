@@ -19,10 +19,7 @@ by chips8688 (https://opengameart.org/content/cute-fish-sprites, OGA-BY 3.0); th
 
 ## Fonts
 
-| File | Font | License |
-|---|---|---|
-| `fonts/Jersey15-Regular.ttf` (HUD, damage numbers) | [Jersey 15](https://fonts.google.com/specimen/Jersey+15) by The Soft Type Project (scfried) | OFL 1.1 (`fonts/OFL-Jersey15.txt`) |
-| `fonts/OldeTome.ttf` (titles, spell names, headings) | [Olde Tome](https://ladyliefy.itch.io/olde-tome) by LadyLiefy | free to use, pay-what-you-want (the itch.io page names no licence; the owner downloaded it from there) |
+None from other people. Both fonts (`fonts/aetheric.fnt` and `fonts/grimoire_sans.fnt`) are drawn by `tools/make_fonts.py`.
 
 ## Music (music/, made by tools/make_music.py from each pack's loop versions)
 

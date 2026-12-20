@@ -52,7 +52,7 @@ const OPEN_MIDDLE := Vector2(90.5, 83.5)  # the middle of the open book in its f
 const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
 
 # the face the text of the book is written in (names and headings are in Lettering.FACE)
-const FACE_FILES := ["res://fonts/Jersey15-Regular.ttf"]
+const FACE_FILES := ["res://fonts/grimoire_sans.fnt"]
 const STATUS_ICON := 27.0  # a status picture on a page, three times its 9 pixels
 ## The state a chant gives whoever says it.
 const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "mending",
