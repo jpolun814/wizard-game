@@ -1,0 +1,120 @@
+extends GutTest
+
+const DUEL_SCENE := preload("res://scenes/duel.tscn")
+const SPARRING_SCENE := preload("res://scenes/sparring.tscn")
+const TUTORIAL_SCENE := preload("res://scenes/tutorial.tscn")
+const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
+
+var _lab: Lab
+
+
+func before_all() -> void:
+	_lab = TestStage.open(self)
+	await wait_physics_frames(3)
+
+
+func after_all() -> void:
+	TestStage.close(_lab)
+
+
+func test_splash_extinguishes_fire_and_force_shatters_frozen() -> void:
+	var spot := TestStage.floor_spot(_lab, -10)
+	var wizard := _lab.player
+	TestStage.reset_wizard(wizard, spot)
+	var fire := Firewall.new()
+	_lab.add_child(fire)
+	fire.setup("Firewall", spot + Vector2(30.0, 0.0), 0.0)
+	await wait_physics_frames(2)
+	var put_out := Elements.splash(_lab.get_tree(), spot + Vector2(30.0, -20.0), 140.0)
+	assert_true(put_out, "Water splash must put out nearby fire")
+	fire.queue_free()
+
+	var victim: Wizard = WIZARD_SCENE.instantiate()
+	victim.human = false
+	_lab.add_child(victim)
+	victim.global_position = spot + Vector2(80.0, 0.0)
+	await wait_physics_frames(2)
+	victim.frozen_time = 3.0
+	var hp_before := victim.max_stamina
+	SpellTargets.hurt(victim, 20, "Air")
+	var dealt := hp_before - victim.max_stamina
+	assert_almost_eq(dealt, float(roundi(20 * Damage.SHATTER)), 1.0)
+	assert_false(victim.is_frozen(), "Force blow must shatter ice")
+	victim.queue_free()
+
+
+func test_familiar_spawns_and_removes_with_ledger() -> void:
+	var wizard := _lab.player
+	TestStage.reset_wizard(wizard, TestStage.floor_spot(_lab, -10))
+	wizard.ledger.set_familiar("Fire")
+	Familiar.keep(wizard)
+	await wait_physics_frames(1)
+	assert_true(wizard.has_meta(&"familiar"))
+	var fam: Familiar = wizard.get_meta(&"familiar")
+	assert_not_null(fam)
+	assert_eq(fam.school, "Fire")
+
+	wizard.ledger.set_familiar("")
+	Familiar.keep(wizard)
+	await wait_physics_frames(2)
+	assert_false(wizard.has_meta(&"familiar"))
+
+
+func test_minimap_click_hide_persists_until_rechanted() -> void:
+	var wizard := _lab.player
+	wizard.ledger.settle("minimap")
+	_lab.revealed["minimap"] = true
+	await wait_physics_frames(2)
+	var minimap: Control = null
+	for child: Node in _lab.hud.get_children():
+		if child is Minimap:
+			minimap = child as Control
+			break
+	assert_not_null(minimap)
+	assert_true(minimap.visible)
+
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	minimap.gui_input.emit(click)
+	await wait_physics_frames(4)
+	assert_false(minimap.visible, "Clicked minimap must stay hidden")
+
+
+func test_duel_sparring_and_tutorial_have_clean_setup() -> void:
+	var duel := _open_sub(DUEL_SCENE)
+	await wait_physics_frames(3)
+	assert_eq(duel.get_script(), load("res://scripts/arena/duel.gd"))
+	duel.get_parent().queue_free()
+	await wait_physics_frames(1)
+
+	var sparring := _open_sub(SPARRING_SCENE)
+	await wait_physics_frames(3)
+	assert_eq(_count_bottles(sparring), 0, "Sparring must not spawn Lab familiar bottles")
+	sparring.get_parent().queue_free()
+	await wait_physics_frames(1)
+
+	var tutorial := _open_sub(TUTORIAL_SCENE)
+	await wait_physics_frames(3)
+	assert_lte(_count_bottles(tutorial), 1, "Tutorial must not leak Lab's 7 familiar bottles")
+	tutorial.get_parent().queue_free()
+	await wait_physics_frames(1)
+
+
+func _open_sub(scene: PackedScene) -> Lab:
+	var host := MatchHost.new()
+	add_child(host)
+	var room: Lab = scene.instantiate()
+	room.host = host
+	room.state = host.state
+	host.current = room
+	host.add_child(room)
+	return room
+
+
+func _count_bottles(node: Node) -> int:
+	var count := 0
+	for child: Node in node.get_children():
+		if child is FamiliarBottle:
+			count += 1
+	return count

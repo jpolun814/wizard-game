@@ -1,0 +1,66 @@
+extends GutTest
+
+
+func test_all_spells_have_valid_metadata_and_unique_gestures() -> void:
+	assert_gt(SpellData.spells.size(), 50, "Expected full spell roster")
+	var problems: Array[String] = []
+	var seen_bindings := {}
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		_check_spell_fields(spell_name, spell, problems)
+		var bind_key := "%d:%s" % [spell.buttons, spell.gesture]
+		if seen_bindings.has(bind_key):
+			problems.append("%s duplicates (%s) of %s" % [
+				spell_name, bind_key, seen_bindings[bind_key]
+			])
+		else:
+			seen_bindings[bind_key] = spell_name
+	assert_eq(problems.size(), 0, "Spell audit failed:\n%s" % "\n".join(problems))
+
+
+func test_all_spell_effect_paths_and_sounds_resolve() -> void:
+	var problems: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		if spell.effect_path != "":
+			if not ResourceLoader.exists(spell.effect_path):
+				problems.append("%s: missing effect_path %s" % [spell_name, spell.effect_path])
+			elif ResourceLoader.load(spell.effect_path) == null:
+				problems.append("%s: failed to load %s" % [spell_name, spell.effect_path])
+		for event: String in spell.sounds:
+			if Sfx.sound_of(spell_name, event) == "":
+				problems.append("%s: sound event '%s' not resolved by Sfx" % [spell_name, event])
+	assert_eq(problems.size(), 0, "Spell resource audit failed:\n%s" % "\n".join(problems))
+
+
+func test_all_spell_text_lines_format_cleanly() -> void:
+	var problems: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		if spell.cost_line(1) == "":
+			problems.append("%s: empty cost_line(1)" % spell_name)
+		var _dmg := spell.damage_line(1)
+		var _heal := spell.heal_line(1)
+		var _lvl := spell.level_lines(2)
+	assert_eq(problems.size(), 0, "Spell text audit failed:\n%s" % "\n".join(problems))
+
+
+func _check_spell_fields(spell_name: String, spell: Spell, problems: Array[String]) -> void:
+	if spell.spell_name != spell_name:
+		problems.append("%s: mismatched spell_name '%s'" % [spell_name, spell.spell_name])
+	if spell.effect.strip_edges() == "":
+		problems.append("%s: empty effect description" % spell_name)
+	if spell.cost < 0.0:
+		problems.append("%s: negative cost %s" % [spell_name, str(spell.cost)])
+	if not SpellData.SCHOOL_COLORS.has(spell.school):
+		problems.append("%s: unknown school '%s'" % [spell_name, spell.school])
+	if not SpellData.SCHOOL_BUTTONS.has(spell.school):
+		problems.append("%s: school '%s' missing button mapping" % [spell_name, spell.school])
+	elif spell.buttons != SpellData.SCHOOL_BUTTONS[spell.school]:
+		problems.append("%s: buttons %d != school mapping %d" % [
+			spell_name, spell.buttons, SpellData.SCHOOL_BUTTONS[spell.school]
+		])
+	if spell.gesture == "":
+		problems.append("%s: empty gesture" % spell_name)
+	elif GestureTemplates.preview_points(spell.gesture).is_empty():
+		problems.append("%s: missing preview_points for gesture '%s'" % [spell_name, spell.gesture])

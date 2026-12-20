@@ -222,7 +222,7 @@ func _grow_pile(delta: float) -> void:
 	melt.resize(_pile.size())
 	melt.fill(0.0)
 	var reach := Rect2(global_position + Vector2(-50, -100), Vector2(_width() + 100, 230))
-	for fire in SpellTargets.fire_points(get_tree()):
+	for fire in FireQueries.fire_points(get_tree()):
 		if not reach.has_point(fire["at"]):
 			continue
 		var x: float = fire["at"].x - global_position.x

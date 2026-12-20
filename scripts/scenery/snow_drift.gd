@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 ## The body of _physics_process (the wrapper above times it for the performance recorder).
 func _physics_body(delta: float) -> void:
 	_age += delta
-	if _age < LIFE - 2.0 and _age > SETTLE and SpellTargets.fire_touching(get_tree(),
+	if _age < LIFE - 2.0 and _age > SETTLE and FireQueries.fire_touching(get_tree(),
 		Rect2(global_position + Vector2(-width * 0.5, -height), Vector2(width, height + 4.0))):
 		_age = LIFE - 2.0  # melts
 	if _age >= LIFE:

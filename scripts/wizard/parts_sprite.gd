@@ -70,11 +70,13 @@ func shade(with: Material) -> void:
 
 
 ## A material for the whole picture of the parts, drawn after the layers (the casting outline, see
-## CastingGlow). It is on the group, not on each layer, so the outline goes round the body's silhouette.
+## CastingGlow). It is on the group, not on each layer, so the outline goes round the body's
+## silhouette.
 ## A figure that is not made of parts has no group, so it gets no outline.
 func outline(with: Material) -> void:
 	_group.material = with
-	# A CanvasGroup only draws as far as its children plus this margin, so the outer rings (up to 10 art
+	# A CanvasGroup only draws as far as its children plus this margin, so the outer rings
+	# (up to 10 art
 	# pixels out) would be cut off square without it.
 	_group.fit_margin = 12.0
 

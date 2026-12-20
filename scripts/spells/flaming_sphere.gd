@@ -7,7 +7,7 @@ extends CharacterBody2D
 ## water, in rain, or after a long roll.
 ## It is drawn as a swirling ball of fire that turns as it rolls, that leaves licks of flame behind
 ## it. It is a fire like any other: it lights, melts and is avoided by everything else (see
-## SpellTargets.fire_points), and water quenches it.
+## FireQueries.fire_points), and water quenches it.
 ## It is a "ground_watchers" thing, so the world keeps the rock round it made even when no wizard is
 ## near (see World._process).
 
@@ -223,7 +223,7 @@ func _draw() -> void:
 		Color(1.0, 0.9, 0.5, 0.8))
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 2.0, "size": 16.0, "shot": false}]

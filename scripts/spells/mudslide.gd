@@ -111,7 +111,7 @@ func touch(body: Wizard) -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if SpellTargets.fire_heat_near(get_tree(),
+	if FireQueries.fire_heat_near(get_tree(),
 		Rect2(global_position + Vector2(_left, -DEPTH),
 		Vector2(_right - _left, DEPTH * 2.0)), 10.0) > 0.0:
 		_dried += delta  # fire bakes the mud hard

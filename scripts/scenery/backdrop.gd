@@ -24,8 +24,10 @@ const PLACES := {
 		["res://art/backgrounds/cemetery/near.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
 	]},
 	# The graveyard world: the same marble and moon with every hue taken out, and dark stones with
-	# no color. The magenta cemetery stays for the waiting room, the castle, the portal fields and the Deep.
-	"graveyard": {"sky": "res://art/backgrounds/cemetery/sky_grey.png", "fill": Color("#0d0d0d"), "layers": [
+	# no color. The magenta cemetery stays for the waiting room, the castle, the portal fields and
+	# the Deep.
+	"graveyard": {"sky": "res://art/backgrounds/cemetery/sky_grey.png", "fill": Color("#0d0d0d"),
+		"layers": [
 		["res://art/backgrounds/cemetery/far_grey.png", Vector2(0.12, 1.0), 214.0, 0.0, false, 1.0],
 		["res://art/backgrounds/cemetery/near_grey.png", Vector2(0.35, 1.0), 222.0, 0.0, false, 1.0],
 	]},
@@ -35,7 +37,8 @@ const PLACES := {
 		["res://art/backgrounds/swamp/near.png", Vector2(0.45, 1.0), 260.0, 0.0, false, 1.0],
 	]},
 	# The surface biomes of the generated world, each with a sky and two ranges of scenery of its own.
-	# The far range is the snowy peaks, drawn at the size the game shows (zoom 1); the near one is the ground's own horizon.
+	# The far range is the snowy peaks, drawn at the size the game shows (zoom 1); the near one is
+	# the ground's own horizon.
 	"mountains": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"),
 		"layers": [
 		["res://art/backgrounds/mountains/far.png", Vector2(0.10, 1.0), 214.0, 0.0, false, 1.0],

@@ -47,7 +47,7 @@ func _ready() -> void:
 	if world == null:
 		return
 	tools.add_child(_button("Rift into locked areas", func() -> void: world.gate_work.open_all()))
-	tools.add_child(_button("The ending", func() -> void: world.go_to_epilogue()))
+	tools.add_child(_button("The ending", func() -> void: world.match_end.go_to_epilogue()))
 	# the match ends: every other wizard falls, or the person does
 	tools.add_child(_button("Win game", func() -> void: _end_the_match(true)))
 	tools.add_child(_button("Lose game", func() -> void: _end_the_match(false)))
@@ -181,9 +181,9 @@ func _end_the_match(won: bool) -> void:
 	visible = false
 	var world := arena as World
 	if won:
-		world.debug_win()
+		world.match_end.debug_win()
 	else:
-		world.debug_lose()
+		world.match_end.debug_lose()
 
 
 func _button(text: String, action: Callable) -> Button:

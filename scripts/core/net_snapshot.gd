@@ -129,6 +129,25 @@ static func _patched(delta: Dictionary, held: Dictionary) -> Variant:
 ## that is not a name and a place, or a number that is not finite. A bad snapshot is dropped, never
 ## used.
 static func decode(bytes: PackedByteArray, held := {}) -> Variant:
+	var plain: Variant = _unpack(bytes, held)
+	if plain == null or not _header_ok(plain):
+		return null
+	var bodies: Variant = _bodies_from(plain["bodies"])
+	if bodies == null:
+		return null
+	var shown: Variant = plain.get("shown", PackedStringArray())
+	var fallen: Variant = plain.get("fallen", PackedStringArray())
+	var watch: Variant = plain.get("watch", [])
+	var rocks: Variant = plain.get("rocks", {})
+	var states: Variant = plain.get("states", {})
+	if (not _names(shown) or not _names(fallen) or not _watch_ok(watch)
+			or not _rocks_ok(rocks) or not _states_ok(states)):
+		return null
+	return {"tick": plain["tick"], "ack": plain["ack"], "own": plain["own"], "bodies": bodies,
+		"shown": shown, "fallen": fallen, "watch": watch, "rocks": rocks, "states": states}
+
+
+static func _unpack(bytes: PackedByteArray, held: Dictionary) -> Variant:
 	if bytes.is_empty() or bytes.size() > MAX_BYTES:
 		return null
 	# (unpacked to MAX_BYTES and no further, whatever the packet claims)
@@ -141,22 +160,25 @@ static func decode(bytes: PackedByteArray, held := {}) -> Variant:
 	if plain.has("base") and plain.has("tick") and plain.has("ack"):
 		# a delta: made whole from the baseline this machine holds (none: it is dropped, and the
 		# server goes on from the snapshot this machine last acknowledged)
-		plain = _patched(plain, held)
-		if plain == null:
-			return null
+		return _patched(plain, held)
+	return plain
+
+
+static func _header_ok(plain: Dictionary) -> bool:
 	for key: String in ["tick", "ack", "own", "bodies"]:
 		if not plain.has(key):
-			return null
+			return false
 	if typeof(plain["tick"]) != TYPE_INT or typeof(plain["ack"]) != TYPE_INT:
-		return null
-	if not (plain["own"] is Dictionary) or not _own_finite(plain["own"]):
-		return null
-	var bodies: Variant = plain["bodies"]
-	if not (bodies is Dictionary) or (bodies as Dictionary).size() > MAX_BODIES:
+		return false
+	return plain["own"] is Dictionary and _own_finite(plain["own"])
+
+
+static func _bodies_from(raw: Variant) -> Variant:
+	if not (raw is Dictionary) or (raw as Dictionary).size() > MAX_BODIES:
 		return null
 	var out := {}
-	for seat: Variant in bodies:
-		var body: Variant = bodies[seat]
+	for seat: Variant in raw:
+		var body: Variant = raw[seat]
 		if typeof(seat) != TYPE_INT or not (body is Array) or (body as Array).size() != 2:
 			return null
 		var pos: Variant = body[0]
@@ -166,23 +188,14 @@ static func decode(bytes: PackedByteArray, held := {}) -> Variant:
 		if not (is_finite(pos.x) and is_finite(pos.y) and is_finite(vel.x) and is_finite(vel.y)):
 			return null
 		out[seat] = [pos, vel]
-	var shown: Variant = plain.get("shown", PackedStringArray())
-	var fallen: Variant = plain.get("fallen", PackedStringArray())
-	if not _names(shown) or not _names(fallen):
-		return null
-	var watch: Variant = plain.get("watch", [])
-	if not (watch is Array) or not ((watch as Array).is_empty() or (
-			(watch as Array).size() == 2 and (watch[0] is String) and (watch[0] as String).length()
-			<= MAX_NAME and typeof(watch[1]) == TYPE_VECTOR2 and _finite(watch[1]))):
-		return null
-	var rocks: Variant = plain.get("rocks", {})
-	if not _rocks_ok(rocks):
-		return null
-	var states: Variant = plain.get("states", {})
-	if not _states_ok(states):
-		return null
-	return {"tick": plain["tick"], "ack": plain["ack"], "own": plain["own"], "bodies": out,
-		"shown": shown, "fallen": fallen, "watch": watch, "rocks": rocks, "states": states}
+	return out
+
+
+static func _watch_ok(watch: Variant) -> bool:
+	return (watch is Array and ((watch as Array).is_empty() or (
+		(watch as Array).size() == 2 and (watch[0] is String)
+		and (watch[0] as String).length() <= MAX_NAME
+		and typeof(watch[1]) == TYPE_VECTOR2 and _finite(watch[1]))))
 
 
 ## True when a value is a person's status bubbles: a few short names, each with the seconds it has
@@ -237,21 +250,22 @@ static func _own_finite(own: Dictionary) -> bool:
 
 ## True when every number in a value (nested dictionaries and arrays included) is finite.
 static func _finite(value: Variant) -> bool:
+	var ok := true
 	if value is float:
-		return is_finite(value)
-	if value is Vector2:
-		return is_finite(value.x) and is_finite(value.y)
-	if value is Dictionary:
+		ok = is_finite(value)
+	elif value is Vector2:
+		ok = is_finite(value.x) and is_finite(value.y)
+	elif value is Dictionary:
 		for key: Variant in value:
 			if not _finite(value[key]):
-				return false
-		return true
-	if value is Array:
+				ok = false
+				break
+	elif value is Array:
 		for item: Variant in value:
 			if not _finite(item):
-				return false
-		return true
-	return true
+				ok = false
+				break
+	return ok
 
 
 ## What the server has sent one person and which of it that person has acknowledged: the baseline

@@ -1,0 +1,3 @@
+# Benign Godot headless shutdown lines ignored by tools/test.py error scanning.
+# Keep this list minimal; never ignore SCRIPT ERROR, Parse Error, or runtime ERROR: lines.
+resources still in use at exit (run with --verbose for details).

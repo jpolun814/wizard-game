@@ -5,7 +5,8 @@ extends RefCounted
 ## `user://options.cfg` so it is there next time.
 ## Everything here is about the one machine: in a network game each person plays by their own
 ## choices. Nothing reads the file until `load_saved`
-## is called (the sound autoload does it at start-up), so an AI tool, which never calls it, always sees
+## is called (the sound autoload does it at start-up), so an AI tool, which never calls it, always
+## sees
 ## the plain defaults.
 
 const WINDOWED := 0
@@ -28,7 +29,7 @@ const DEFAULTS := {
 	"look": "", "palette": 0,
 }
 
-const path := "user://options.cfg"  # the file the choices are kept in
+const PATH := "user://options.cfg"  # the file the choices are kept in
 static var values: Dictionary = DEFAULTS.duplicate()
 static var _window_applied := -1  # the screen choice last put to work; -1 before any
 
@@ -62,7 +63,7 @@ static func load_saved(force := false) -> void:
 		apply()  # an AI tool sees the plain defaults, not what the person at this machine has chosen
 		return
 	var file := ConfigFile.new()
-	if file.load(path) == OK:
+	if file.load(PATH) == OK:
 		for key: String in DEFAULTS:
 			values[key] = _of_the_right_kind(file.get_value("options", key, DEFAULTS[key]), DEFAULTS[key])
 	apply()
@@ -87,12 +88,12 @@ static func _under_tool() -> bool:
 
 static func save() -> void:
 	# an AI tool must never write over what the person at this machine chose
-	if _under_tool() and path == "user://options.cfg":
+	if _under_tool() and PATH == "user://options.cfg":
 		return
 	var file := ConfigFile.new()
 	for key: String in values:
 		file.set_value("options", key, values[key])
-	file.save(path)
+	file.save(PATH)
 
 
 ## Puts the choices to work: the volumes on the sound buses, the window's mode, and whether frames

@@ -253,24 +253,25 @@ func recent_loss() -> float:
 ## the figure, a rate where it goes on over time, "up to" where
 ## it may give less than that. Nothing for a chant that does not heal.
 static func line_of(id: String) -> String:
+	var out := ""
 	match id:
 		"mending":
-			return "+%d max stamina" % roundi(MENDING_GIVES)
+			out = "+%d max stamina" % roundi(MENDING_GIVES)
 		"rest":
-			return "+%d max stamina/sec" % roundi(float(OVER_TIME["rest"]["rate"]))
+			out = "+%d max stamina/sec" % roundi(float(OVER_TIME["rest"]["rate"]))
 		"recovery":
-			return "up to +%d max stamina" % roundi(RECOVERY_MOST)
+			out = "up to +%d max stamina" % roundi(RECOVERY_MOST)
 		"stitch":
-			return "+%d max stamina/hit" % roundi(STITCH_PER_HIT)
+			out = "+%d max stamina/hit" % roundi(STITCH_PER_HIT)
 		"gamble":
-			return "+%d max stamina or -%d max stamina" % [roundi(GAMBLE_STAKE), roundi(GAMBLE_STAKE)]
+			out = "+%d max stamina or -%d max stamina" % [roundi(GAMBLE_STAKE), roundi(GAMBLE_STAKE)]
 		"long_rest":
-			return "+%d max stamina/sec" % roundi(SLEEP_RATE)
+			out = "+%d max stamina/sec" % roundi(SLEEP_RATE)
 		"second_chance":
-			return "+%d max stamina" % roundi(Wizard.MAX_STAMINA * SECOND_CHANCE_SHARE)
+			out = "+%d max stamina" % roundi(Wizard.MAX_STAMINA * SECOND_CHANCE_SHARE)
 		"restoration":
-			return "up to +%d max stamina" % roundi(RESTORATION_GIVES)
-	return ""
+			out = "up to +%d max stamina" % roundi(RESTORATION_GIVES)
+	return out
 
 
 ## A healing chant is said, as well as it was said (power, 0 to 1). The ones that begin something

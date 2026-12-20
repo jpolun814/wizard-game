@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bcu1ghhp5wcbf"
+path="res://.godot/imported/grimoire_sans.fnt-767e847a6831fb58e82a565608994f1b.fontdata"
+
+[deps]
+
+source_file="res://fonts/grimoire_sans.fnt"
+dest_files=["res://.godot/imported/grimoire_sans.fnt-767e847a6831fb58e82a565608994f1b.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

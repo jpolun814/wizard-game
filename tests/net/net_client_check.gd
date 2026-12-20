@@ -1,0 +1,171 @@
+extends Node
+
+const LAB_SCENE := "res://scenes/lab.tscn"
+
+var _host: MatchHost
+
+
+func _ready() -> void:
+	Engine.max_fps = 60
+	MatchRecorder.silent = true
+	_host = MatchHost.new()
+	# Match scenes/main.tscn's node path (/root/Main/...) so Godot RPCs resolve identically.
+	_host.name = "Main"
+	_start.call_deferred()
+
+
+func _start() -> void:
+	get_tree().root.add_child(_host)
+	await _run()
+
+
+func _run() -> void:
+	var tree := get_tree()
+	if not await _step_connect(tree):
+		return
+	var lab := await _step_enter_lab(tree)
+	if lab == null:
+		return
+	if not await _step_move_and_cast(tree, lab):
+		return
+	if not await _step_world(tree, lab):
+		return
+	await _step_disconnect(tree)
+
+
+func _step_connect(tree: SceneTree) -> bool:
+	var err := Net.join("127.0.0.1")
+	if err != OK:
+		_finish("Net.join failed with error %d" % err)
+		return false
+	var joined := await _wait_until(tree, 600, func() -> bool:
+		return Net.online() and Net.seat_of(Net.my_id()) >= 0)
+	if not joined:
+		_finish("timed out waiting for auth and seat assignment")
+		return false
+	if not Net.server_drives:
+		_finish("expected Net.server_drives == true on --netserver connection")
+		return false
+	print("NET_STEP OK connect seat=%d peer=%d" % [Net.seat_of(Net.my_id()), Net.my_id()])
+	return true
+
+
+func _step_enter_lab(tree: SceneTree) -> Lab:
+	_host.go(LAB_SCENE)
+	var in_lab := await _wait_until(tree, 600, func() -> bool:
+		return _host.current is Lab and _own_wizard() != null)
+	if not in_lab:
+		_finish("timed out entering Lab or spawning client wizard")
+		return null
+	var got_snap := await _wait_until(tree, 300, func() -> bool:
+		return Net.acked > 0)
+	if not got_snap:
+		_finish("no snapshot ack received in Lab")
+		return null
+	var own := _own_wizard()
+	print("NET_STEP OK lab start_x=%.1f ack=%d" % [own.global_position.x, Net.acked])
+	return _host.current as Lab
+
+
+func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
+	var own := _own_wizard()
+	var start_x := own.global_position.x
+	var start_ack := Net.acked
+	Input.action_press("move_right")
+	for _i in 30:
+		await tree.physics_frame
+	Input.action_release("move_right")
+	for _i in 20:
+		await tree.physics_frame
+	own = _own_wizard()
+	if own == null or not own.global_position.is_finite():
+		_finish("client wizard invalid after movement")
+		return false
+	if own.global_position.x <= start_x + 20.0:
+		_finish("client wizard did not move right (%.1f -> %.1f)" % [
+			start_x, own.global_position.x
+		])
+		return false
+	if Net.acked <= start_ack:
+		_finish("Net.acked did not advance (%d -> %d)" % [start_ack, Net.acked])
+		return false
+	print("NET_STEP OK move x=%.1f->%.1f ack=%d->%d" % [
+		start_x, own.global_position.x, start_ack, Net.acked
+	])
+
+	if not own.ledger.knows_spell("Ignite"):
+		own.ledger.learn("Ignite")
+	var cast_info := {
+		"scale": 1.0,
+		"accuracy": 0.96,
+		"gem": own.center() + Vector2(16.0, -8.0),
+	}
+	lab.casting.by_person("Ignite", "directional", own.center(), 0.0, cast_info)
+	for _i in 20:
+		await tree.physics_frame
+	print("NET_STEP OK cast")
+	return true
+
+
+func _step_world(tree: SceneTree, lab: Lab) -> bool:
+	var ack_before_world := Net.acked
+	lab.rpc_id(1, &"_tune", 7)
+	lab.rpc_id(1, &"_stepped_in", 1.0)
+	var entered_world := await _wait_for_world(tree, 2400)
+	if not entered_world:
+		_finish("timed out waiting for World after _stepped_in (current=%s)" % str(_host.current))
+		return false
+	for _i in 30:
+		await tree.physics_frame
+	var world_own := _own_wizard()
+	if world_own == null or not world_own.global_position.is_finite():
+		_finish("client wizard missing or non-finite in World")
+		return false
+	if Net.acked <= ack_before_world:
+		_finish("Net.acked did not advance in World (%d -> %d)" % [ack_before_world, Net.acked])
+		return false
+	print("NET_STEP OK world ack=%d->%d pos=%s" % [
+		ack_before_world, Net.acked, world_own.global_position
+	])
+	return true
+
+
+func _step_disconnect(tree: SceneTree) -> void:
+	Net.leave()
+	for _i in 10:
+		await tree.physics_frame
+	if Net.online():
+		_finish("Net.online() stayed true after Net.leave()")
+		return
+	print("NET_CHECK PASS")
+	tree.quit(0)
+
+
+func _wait_for_world(tree: SceneTree, max_ticks: int) -> bool:
+	for _i in max_ticks:
+		await tree.physics_frame
+		if _host.current is World:
+			return true
+	return false
+
+
+func _own_wizard() -> Wizard:
+	if _host.current == null:
+		return null
+	return _host.current.get_node_or_null(NodePath(WizardNet.name_for(Net.my_id()))) as Wizard
+
+
+func _wait_until(tree: SceneTree, max_ticks: int, pred: Callable) -> bool:
+	for _i in max_ticks:
+		if pred.call():
+			return true
+		await tree.physics_frame
+	return bool(pred.call())
+
+
+func _finish(error_msg: String) -> void:
+	push_error("NET_CHECK FAIL: " + error_msg)
+	print("NET_CHECK FAIL: " + error_msg)
+	if Net.online():
+		Net.leave()
+	get_tree().quit(1)

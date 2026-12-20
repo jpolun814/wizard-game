@@ -39,7 +39,7 @@ func _physics_body(delta: float) -> void:
 	if not thaws:
 		return
 	_age += delta
-	if _age >= melt_seconds or SpellTargets.fire_touching(get_tree(), _area):
+	if _age >= melt_seconds or FireQueries.fire_touching(get_tree(), _area):
 		Fx.smoke(get_parent(), _area.get_center(), Color(0.85, 0.95, 1.0, 0.5), 5, 24.0, 30.0)
 		queue_free()
 

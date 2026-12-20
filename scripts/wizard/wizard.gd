@@ -279,7 +279,8 @@ var facing := 1.0
 # shove: the animation has them come from the front); 0 is the way it faces
 var look_dir := 0.0
 var casting := false      # true while the caster has a stroke in progress (set by the arena)
-var casts_made := 0       # the spells this wizard has cast (each cast's luck is drawn from this count)
+# the spells this wizard has cast (each cast's luck is drawn from this count)
+var casts_made := 0
 # spell -> the nodes its last cast of it put into the world (some may be gone since)
 var made := {}
 # the portal of a collapsing world is carrying the wizard up: they cast and fight, but cannot walk

@@ -1,24 +1,28 @@
 class_name CastingGlow
 extends Node2D
 
-## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the colour of the school
-## being drawn. It grows outward over the first three seconds held, then pulses white while held. The drawing is a
-## shader on the body's group (scripts/fx/casting_outline.gdshader), so it follows the silhouette, not each
-## part. It also gives off light in the school's colour while held, like a Glowcap, and the light grows in
-## step with the ring: in the dark the light is a real light, so rivals and the AI can see the caster
-## (owner, 2026-12-18). It shows whoever holds the buttons, the person and the AI alike, because it follows
-## `casting` and `cast_color` (which the network already sends to every machine). It hides with a faded body
-## (Sneak), so an invisible wizard does not give itself away. A figure that is not made of parts has no group,
+## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the colour of
+## the school being drawn. It grows outward over the first three seconds held, then pulses white
+## while held. The drawing is a shader on the body's group (scripts/fx/casting_outline.gdshader),
+## so it follows the silhouette, not each part. It also gives off light in the school's colour while
+## held, like a Glowcap, and the light grows in step with the ring: in the dark the light is a real
+## light, so rivals and the AI can see the caster (owner, 2026-12-18). It shows whoever holds the
+## buttons, the person and the AI alike, because it follows `casting` and `cast_color` (which the
+## network already sends to every machine). It hides with a faded body (Sneak), so an invisible
+## wizard does not give itself away. A figure that is not made of parts has no group,
 ## so it gets no ring.
 
 const FADE_SECONDS := 0.1  # so a quick cast (0.2 s) does not flicker on and off
 const GROW_SECONDS := 4.0  # the time the ring takes to reach its full width
-const PULSE_SECONDS := 0.6  # once the ring is full, a white pulse runs through it this often while held
-const LIGHT_RADIUS := 200.0  # how far the held light reaches, like a Glowcap's (for SpellTargets.lit_near)
+# once the ring is full, a white pulse runs through it this often while held
+const PULSE_SECONDS := 0.6
+# how far the held light reaches, like a Glowcap's (for SpellTargets.lit_near)
+const LIGHT_RADIUS := 200.0
 const LIGHT_ENERGY := 0.9  # the light at full strength, like a Glowcap's
 const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so grey
 const FLARE_AMOUNT_WHITE := 0.85  # how much of the white the pulse brings in at its peak
-const FLARE_AMOUNT_GREY := 0.85  # the same as white: the grey colour is right, so the pulse is what changes
+# the same as white: the grey colour is right, so the pulse is what changes
+const FLARE_AMOUNT_GREY := 0.85
 const OUTLINE := preload("res://scripts/fx/casting_outline.gdshader")
 
 var wizard: Wizard
@@ -57,7 +61,8 @@ func _process(delta: float) -> void:
 	var c := wizard.cast_color
 	_material.set_shader_parameter("ring_color", Color(c.r, c.g, c.b, 1.0))
 	_material.set_shader_parameter("strength", _shown)
-	_material.set_shader_parameter("art_pixel", wizard.get_viewport().get_canvas_transform().get_scale().x)
+	var art_px := wizard.get_viewport().get_canvas_transform().get_scale().x
+	_material.set_shader_parameter("art_pixel", art_px)
 	_material.set_shader_parameter("ring_grown", grown)
 	_material.set_shader_parameter("flare", _pulse())
 	# Air is already pale, so its pulse flashes grey: white would not show on it
@@ -68,8 +73,9 @@ func _process(delta: float) -> void:
 
 
 ## The light: made once there is a darkness to light, lit only while the wizard holds a stroke. Its
-## brightness follows the ring's growth, so it grows with the outline. It stays where the body's middle is,
-## and joins the "lights" group only while lit, so the rivals and the AI see the caster in the dark only
+## brightness follows the ring's growth, so it grows with the outline. It stays where the body's
+## middle is, and joins the "lights" group only while lit, so the rivals and the AI see the caster
+## in the dark only
 ## when it shines.
 func _update_light(color: Color, grown: float) -> void:
 	if _light == null and _shown > 0.0 and get_tree().get_first_node_in_group("darkness") != null:
@@ -88,7 +94,8 @@ func _update_light(color: Color, grown: float) -> void:
 		_light.energy = LIGHT_ENERGY * _shown * grown
 
 
-## The pulse: once the ring is full it swells toward its tint and back, once every PULSE_SECONDS, for as long as the
+## The pulse: once the ring is full it swells toward its tint and back, once every PULSE_SECONDS,
+## for as long as the
 ## buttons are held. Zero while the ring is still growing.
 func _pulse() -> float:
 	if _since_full < 0.0:

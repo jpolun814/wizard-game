@@ -25,6 +25,16 @@ static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> 
 			best = level
 	return best
 
+
+## The height of the water's surface at an x, when there is water within `reach` of a height `near`
+## (a pad drawn there floats on it); INF if not.
+static func surface_near(tree: SceneTree, x: float, near: float, reach: float) -> float:
+	for pond: Pond in tree.get_nodes_in_group("ponds"):
+		var level := pond.level_at(x)
+		if level < INF and absf(level - near) <= reach:
+			return level
+	return INF
+
 ## Water (or lava) spilt at a point: it joins the pool there, or, where there is none, makes a
 ## puddle of its own that runs over the ground.
 static func spill(parent: Node, ground: Terrain, point: Vector2, amount: float,

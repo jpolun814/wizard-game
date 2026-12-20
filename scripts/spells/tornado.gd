@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 		_dying = true
 		_funnel.sprite_frames = PixelFx.frames("tornado", 14.0, false, 0, 15)
 		_funnel.play_backwards("default")
-	if not ablaze and _age > 0.4 and SpellTargets.fire_heat_near(get_tree(),
+	if not ablaze and _age > 0.4 and FireQueries.fire_heat_near(get_tree(),
 		Rect2(global_position + Vector2(-70.0, -110.0), Vector2(140.0, 240.0)), 10.0) > 0.0:
 		_catch_fire()
 	if ablaze:
@@ -195,7 +195,7 @@ func blows_at(point: Vector2) -> bool:
 	return absf(point.x - global_position.x) <= 40.0 and below >= -220.0 and below <= 140.0
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []

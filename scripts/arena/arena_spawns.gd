@@ -1,7 +1,8 @@
 class_name ArenaSpawns
 extends RefCounted
 
-# the wizard's scene: made here, so that Arena can name it without this file reading Arena while it compiles
+# the wizard's scene: made here, so that Arena can name it without this file reading Arena while it
+# compiles
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 
 ## Makes the wizards and creatures that stand in an arena: a person who plays on another machine,

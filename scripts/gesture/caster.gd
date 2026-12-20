@@ -22,7 +22,8 @@ const PUSH_RADIUS := 75.0  # a Push is one size, wherever its line points (owner
 const MIN_STROKE_LENGTH := 20.0  # shorter strokes are ignored as clicks
 const MIN_POINT_SPACING := 2.0
 const MIN_POINTS := 6  # a trail shorter than this is no stroke to be read
-const CHARGE_SECONDS := 4.0  # a stroke whose buttons are held this long is cast one level higher (a charge)
+# a stroke whose buttons are held this long is cast one level higher (a charge)
+const CHARGE_SECONDS := 4.0
 
 @export var tolerance := TOLERANCE
 @export var wall_tolerance_deg := 20.0  # straight strokes this close to vertical are walls
@@ -260,7 +261,8 @@ func _conclude_pending() -> void:
 	_stroke = job["stroke"]
 	_origin = job["origin"]
 	reader = job["reader"]
-	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"], int(job["held"]))
+	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"],
+		int(job["held"]))
 	_stroke = kept_stroke
 	_origin = kept_origin
 
@@ -424,11 +426,13 @@ func cast_stroke(mask: int, points: PackedVector2Array) -> void:
 		fade.tween_callback(clear_stroke)
 
 
-## Whether a cast was charged: its buttons were held for CHARGE_SECONDS, so it is cast one level higher.
+## Whether a cast was charged: its buttons were held for CHARGE_SECONDS, so it is cast one level
+## higher.
 static func charged(info: Dictionary) -> bool:
 	return int(info.get("held", 0)) >= int(CHARGE_SECONDS * Engine.physics_ticks_per_second)
 
 
-## The level a cast is made and paid at: the caster's level for the spell, one higher when it is charged.
+## The level a cast is made and paid at: the caster's level for the spell, one higher when it is
+## charged.
 static func level_for(level: int, info: Dictionary) -> int:
 	return level + (1 if charged(info) else 0)

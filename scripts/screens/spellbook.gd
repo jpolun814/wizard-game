@@ -24,6 +24,26 @@ const HEADING := Color("#6e1420")
 const SUBTLE := Color("#6b4434")
 const PAPER_DARK := Color("#b88f72")
 const SCALE := 5.0             # one pixel of the book is this many screen pixels
+const RITUAL_EFFECTS := {
+	"minimap": "Reveal a map of the world.",
+	"insight": "See how strong creatures are and what spells wizards know.",
+	"boundless": "Gain unlimited stamina for a short amount of time.",
+	"double_jump": "Jump again in mid-air.",
+	"rift": "Teleport to a random location. WARNING: this can be devastating.",
+	"haste": "Run faster.",
+	"deep_breath": "Hold your breath.",
+	"darkvision": "See better in the dark.",
+	"scrying_eye": "Spy on another wizard.",
+	"dowsing": "Show the way to the nearest page you have not read.",
+	"mending": "Regain a little max stamina.",
+	"rest": "Regain max stamina while standing still.",
+	"recovery": "Heal back any max stamina lost over the last 10 seconds.",
+	"stitch": "Regain max stamina whenever you hit someone, for 15 seconds.",
+	"gamble": "A 3 in 4 chance to heal, and a 1 in 4 chance to take damage.",
+	"long_rest": "Go to sleep until your max stamina is full.",
+	"second_chance": "Come back to life the next time you die.",
+	"restoration": "Regain a lot of max stamina.",
+}
 # the book's frame in LAYOUT units, which every place the book is used (the pages, the menu, the
 # library) is measured in
 const FRAME := Vector2(190, 160)
@@ -371,7 +391,7 @@ func _fill(column: VBoxContainer, builder: Callable) -> void:
 
 ## The level mark of a spell at level 2 or more: a small up arrow with its level beside it, and
 ## the level's bonuses as its tooltip (Spell.level_lines). Null at level 1, where there is no mark.
-func _level_mark(spell_name: String, s: Spell, level: int) -> Control:
+func _level_mark(s: Spell, level: int) -> Control:
 	var lines := s.level_lines(level)
 	if lines.is_empty():
 		return null
@@ -505,7 +525,7 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	var heading := _heading(spell_name, 42, PAGES[0].size.x * SCALE)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
-	var mark := _level_mark(spell_name, s, _ledger().level(spell_name))
+	var mark := _level_mark(s, _ledger().level(spell_name))
 	column.add_child(top)
 	if _is_new(spell_name):
 		column.add_child(_new_badge())
@@ -666,44 +686,7 @@ func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
 
 
 static func ritual_effect(ritual_id: String) -> String:
-	match ritual_id:
-		"minimap":
-			return "Reveal a map of the world."
-		"insight":
-			return "See how strong creatures are and what spells wizards know."
-		"boundless":
-			return "Gain unlimited stamina for a short amount of time."
-		"double_jump":
-			return "Jump again in mid-air."
-		"rift":
-			return "Teleport to a random location. WARNING: this can be devastating."
-		"haste":
-			return "Run faster."
-		"deep_breath":
-			return "Hold your breath."
-		"darkvision":
-			return "See better in the dark."
-		"scrying_eye":
-			return "Spy on another wizard."
-		"dowsing":
-			return "Show the way to the nearest page you have not read."
-		"mending":
-			return "Regain a little max stamina."
-		"rest":
-			return "Regain max stamina while standing still."
-		"recovery":
-			return "Heal back any max stamina lost over the last 10 seconds."
-		"stitch":
-			return "Regain max stamina whenever you hit someone, for 15 seconds."
-		"gamble":
-			return "A 3 in 4 chance to heal, and a 1 in 4 chance to take damage."
-		"long_rest":
-			return "Go to sleep until your max stamina is full."
-		"second_chance":
-			return "Come back to life the next time you die."
-		"restoration":
-			return "Regain a lot of max stamina."
-	return ""
+	return String(RITUAL_EFFECTS.get(ritual_id, ""))
 
 
 func _page_blank(_column: VBoxContainer) -> void:

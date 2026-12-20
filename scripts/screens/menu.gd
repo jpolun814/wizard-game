@@ -73,6 +73,12 @@ const LEFT_PAGE := Rect2(25, 30, 57, 100)
 const RIGHT_PAGE := Rect2(98, 30, 58, 100)
 const PIXEL := 3  # whole-number scale for the pixel art
 const TITLE_FONT := Lettering.FACE
+## The school each menu sign stands for, so each choice's motes take that school's colour.
+const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
+	"gear": "Earth", "quit": "Shadow"}
+## How far the motes start outside the gesture and the word, in pixels, so they do not come off the
+## letters themselves.
+const MOTE_START_GAP := 8.0
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var _ranges: Array[TextureRect] = []  # the far and near scenery, farthest first, along the bottom
@@ -390,14 +396,6 @@ func _point_at(button: Button) -> void:
 	_pointed = button
 	_glow_ramp = 0.0  # a new choice's light starts dark and comes up
 	_show_sign(_signs[button])
-
-
-## The school each menu sign stands for, so each choice's motes take that school's colour.
-const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
-	"gear": "Earth", "quit": "Shadow"}
-## How far the motes start outside the gesture and the word, in pixels, so they do not come off the
-## letters themselves.
-const MOTE_START_GAP := 8.0
 
 
 ## The choice being pointed at gives off motes: small orbs that drift out from one outline round its

@@ -1,0 +1,403 @@
+"""Unified parallel test runner for wizard-game.
+
+Usage:
+    python tools/test.py                  full suite (parallel across up to 6 cores)
+    python tools/test.py --fast           static + lint + unit/audit
+    python tools/test.py --layer scene    one layer (static|lint|unit|scene|net|soak)
+    python tools/test.py --seed 2         seed for soak jobs (default 1)
+    python tools/test.py soak             substring filter on job names
+"""
+
+import argparse
+import concurrent.futures
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_GODOT = (
+    Path.home()
+    / "Downloads"
+    / "Godot_v4.7.2-stable_win64.exe"
+    / "Godot_v4.7.2-stable_win64_console.exe"
+)
+ERROR_PATTERNS = re.compile(r"\b(?:SCRIPT ERROR|Parse Error|ERROR:)")
+IGNORE_FILE = ROOT / "tests" / "engine_error_ignore.txt"
+SOAK_A_BIOMES = "graveyard,mountains,ashlands,castle,portals"
+SOAK_B_BIOMES = "jungle,underground,ocean,sky"
+SOAK_A_LIST = SOAK_A_BIOMES.split(",")
+SOAK_B_LIST = SOAK_B_BIOMES.split(",")
+
+
+@dataclass
+class JobResult:
+    name: str
+    layer: str
+    passed: bool
+    duration: float
+    summary: str
+    log_path: Path | None = None
+
+
+def find_godot() -> str:
+    env_godot = os.environ.get("GODOT")
+    if env_godot:
+        return env_godot
+    if DEFAULT_GODOT.exists():
+        return str(DEFAULT_GODOT)
+    found = shutil.which("godot") or shutil.which("godot4")
+    if found:
+        return found
+    sys.exit("Godot executable not found. Set GODOT environment variable.")
+
+
+def load_ignore_patterns() -> list[str]:
+    if not IGNORE_FILE.exists():
+        return []
+    out: list[str] = []
+    for line in IGNORE_FILE.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            out.append(stripped)
+    return out
+
+
+def find_engine_errors(text: str, ignores: list[str]) -> list[str]:
+    hits: list[str] = []
+    for line in text.splitlines():
+        if not ERROR_PATTERNS.search(line):
+            continue
+        if any(pat in line for pat in ignores):
+            continue
+        hits.append(line.strip())
+    return hits
+
+
+def isolated_env(run_dir: Path, job_name: str, extra: dict[str, str] | None = None) -> dict[str, str]:
+    appdata = run_dir / job_name / "appdata"
+    appdata.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["APPDATA"] = str(appdata)
+    env["LOCALAPPDATA"] = str(appdata)
+    if extra:
+        env.update(extra)
+    return env
+
+
+def pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def run_static(run_dir: Path) -> JobResult:
+    started = time.perf_counter()
+    sys.path.insert(0, str(ROOT / "tools"))
+    import test_static
+
+    failed, results = test_static.run_all(ROOT)
+    lines: list[str] = []
+    for name, errs in results:
+        if errs:
+            lines.append(f"FAIL static/{name} ({len(errs)} issues)")
+            lines.extend(f"  {e}" for e in errs[:20])
+        else:
+            lines.append(f"PASS static/{name}")
+    log_path = run_dir / "static.log"
+    log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    summary = f"{len(results) - failed}/{len(results)} checks passed"
+    if failed:
+        bad = [n for n, errs in results if errs]
+        summary += f" (failed: {', '.join(bad)})"
+    return JobResult("static", "static", failed == 0, time.perf_counter() - started, summary, log_path)
+
+
+def run_lint(run_dir: Path) -> JobResult:
+    started = time.perf_counter()
+    log_path = run_dir / "lint.log"
+    cmd = ["uv", "run", "--isolated", "--with", "gdtoolkit", "gdlint", "scripts/", "tests/"]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=ROOT, capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace"
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        log_path.write_text(str(exc), encoding="utf-8")
+        return JobResult("lint", "lint", False, time.perf_counter() - started, str(exc), log_path)
+    combined = proc.stdout + proc.stderr
+    log_path.write_text(combined, encoding="utf-8")
+    err_lines = [ln for ln in combined.splitlines() if ": Error:" in ln]
+    test_errs = [ln for ln in err_lines if ln.replace("\\", "/").startswith("tests/")]
+    if proc.returncode == 0:
+        summary = "0 lint errors (scripts/ and tests/)"
+    else:
+        summary = f"{len(err_lines)} errors ({len(test_errs)} in tests/)"
+    return JobResult("lint", "lint", proc.returncode == 0, time.perf_counter() - started, summary, log_path)
+
+
+def run_gut(
+    name: str, layer: str, godot: str, dirs: str, run_dir: Path, ignores: list[str], timeout: int = 180
+) -> JobResult:
+    started = time.perf_counter()
+    log_path = run_dir / f"{name}.log"
+    env = isolated_env(run_dir, name)
+    cmd = [
+        godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
+        "-s", "res://addons/gut/gut_cmdln.gd", f"-gdir={dirs}", "-gexit",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=ROOT, env=env, capture_output=True, text=True,
+            timeout=timeout, encoding="utf-8", errors="replace",
+        )
+    except subprocess.TimeoutExpired as exc:
+        text = (exc.stdout or "") + (exc.stderr or "")
+        log_path.write_text(text, encoding="utf-8")
+        return JobResult(name, layer, False, time.perf_counter() - started, f"timeout after {timeout}s", log_path)
+    combined = proc.stdout + proc.stderr
+    log_path.write_text(combined, encoding="utf-8")
+    eng_errs = find_engine_errors(combined, ignores)
+    m_tests = re.search(r"Tests\s+(\d+)", combined)
+    m_pass = re.search(r"Passing Tests\s+(\d+)", combined)
+    m_fail = re.search(r"Failing Tests\s+(\d+)", combined)
+    detail = ""
+    if m_tests and m_pass:
+        detail = f"{m_pass.group(1)}/{m_tests.group(1)} passed"
+    elif m_fail:
+        detail = f"{m_fail.group(1)} failed"
+    passed = proc.returncode == 0 and not eng_errs
+    if not passed:
+        if eng_errs:
+            detail = f"{detail}; {len(eng_errs)} engine/script errors (first: {eng_errs[0][:90]})"
+        elif proc.returncode != 0:
+            detail = f"{detail or 'failed'} (exit {proc.returncode})"
+    return JobResult(name, layer, passed, time.perf_counter() - started, detail or "ok", log_path)
+
+
+def _wait_for_server_ready(log_path: Path, proc: subprocess.Popen, timeout: float = 30.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            return False
+        if log_path.exists():
+            content = log_path.read_text(encoding="utf-8", errors="replace")
+            if "server: waiting for wizards on port" in content:
+                return True
+        time.sleep(0.2)
+    return False
+
+
+def _stop_process(proc: subprocess.Popen | None) -> None:
+    if proc is None or proc.poll() is not None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def run_net(godot: str, run_dir: Path, ignores: list[str]) -> JobResult:
+    started = time.perf_counter()
+    port = pick_free_port()
+    srv_log = run_dir / "net_server.log"
+    cli_log = run_dir / "net_client.log"
+    combined_log = run_dir / "net.log"
+    srv_env = isolated_env(run_dir, "net_server", {"WIZARD_PORT": str(port)})
+    cli_env = isolated_env(run_dir, "net_client", {"WIZARD_PORT": str(port)})
+    srv_proc: subprocess.Popen | None = None
+    try:
+        with srv_log.open("w", encoding="utf-8", errors="replace") as sf:
+            srv_proc = subprocess.Popen(
+                # No --fixed-fps here: NetInput.Gate uses wall-clock msec, and the server sets max_fps=60.
+                [godot, "--headless", "--path", str(ROOT), "--", "--netserver"],
+                cwd=ROOT, env=srv_env, stdout=sf, stderr=subprocess.STDOUT, text=True,
+            )
+            if not _wait_for_server_ready(srv_log, srv_proc, timeout=30.0):
+                _stop_process(srv_proc)
+                srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
+                combined_log.write_text("=== SERVER ===\n" + srv_text, encoding="utf-8")
+                return JobResult(
+                    "net", "net", False, time.perf_counter() - started,
+                    "server did not become ready within 30s", combined_log,
+                )
+            cli_cmd = [
+                godot, "--headless", "--path", str(ROOT),
+                "res://tests/net/net_client_check.tscn",
+            ]
+            cli_proc = subprocess.run(
+                cli_cmd, cwd=ROOT, env=cli_env, capture_output=True, text=True,
+                timeout=150, encoding="utf-8", errors="replace",
+            )
+            cli_text = cli_proc.stdout + cli_proc.stderr
+            cli_log.write_text(cli_text, encoding="utf-8")
+    except subprocess.TimeoutExpired as exc:
+        _stop_process(srv_proc)
+        cli_text = (exc.stdout or "") + (exc.stderr or "")
+        srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
+        combined_log.write_text(f"=== SERVER ===\n{srv_text}\n=== CLIENT ===\n{cli_text}", encoding="utf-8")
+        return JobResult("net", "net", False, time.perf_counter() - started, "client timeout (120s)", combined_log)
+    finally:
+        _stop_process(srv_proc)
+
+    srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
+    cli_text = cli_log.read_text(encoding="utf-8", errors="replace") if cli_log.exists() else ""
+    combined_log.write_text(
+        f"=== SERVER (port {port}) ===\n{srv_text}\n=== CLIENT ===\n{cli_text}", encoding="utf-8"
+    )
+    srv_errs = find_engine_errors(srv_text, ignores)
+    cli_errs = find_engine_errors(cli_text, ignores)
+    has_pass = "NET_CHECK PASS" in cli_text
+    passed = cli_proc.returncode == 0 and has_pass and not srv_errs and not cli_errs
+    if passed:
+        summary = f"ENet loopback ok (port {port}, 0 server/client errors)"
+    else:
+        parts: list[str] = []
+        if not has_pass:
+            parts.append("missing NET_CHECK PASS")
+        if cli_proc.returncode != 0:
+            parts.append(f"client exit {cli_proc.returncode}")
+        if srv_errs:
+            parts.append(f"{len(srv_errs)} server errors")
+        if cli_errs:
+            parts.append(f"{len(cli_errs)} client errors")
+        summary = "; ".join(parts)
+    return JobResult("net", "net", passed, time.perf_counter() - started, summary, combined_log)
+
+
+def run_soak(
+    name: str, godot: str, biomes: list[str], seed: int, collapse_last: bool,
+    run_dir: Path, ignores: list[str], timeout: int = 180,
+) -> JobResult:
+    started = time.perf_counter()
+    log_path = run_dir / f"{name}.log"
+    env = isolated_env(run_dir, name)
+    cmd = [
+        godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
+        "res://tests/soak/biome_soak.tscn", "--",
+        f"biomes={','.join(biomes)}",
+        f"seed={seed}",
+        "seconds=9",
+        "players=4",
+        "width=0.45",
+        f"collapse_last={'1' if collapse_last else '0'}",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=ROOT, env=env, capture_output=True, text=True,
+            timeout=timeout, encoding="utf-8", errors="replace",
+        )
+    except subprocess.TimeoutExpired as exc:
+        text = (exc.stdout or "") + (exc.stderr or "")
+        log_path.write_text(text, encoding="utf-8")
+        return JobResult(name, "soak", False, time.perf_counter() - started, f"timeout after {timeout}s", log_path)
+    combined = proc.stdout + proc.stderr
+    log_path.write_text(combined, encoding="utf-8")
+    eng_errs = find_engine_errors(combined, ignores)
+    ok_biomes = re.findall(r"SOAK_BIOME OK (\S+)", combined)
+    missing = [b for b in biomes if b not in ok_biomes]
+    has_pass = "SOAK PASS" in combined
+    passed = proc.returncode == 0 and has_pass and not missing and not eng_errs
+    if passed:
+        summary = f"{len(ok_biomes)}/{len(biomes)} biomes ok (seed {seed})"
+    else:
+        parts: list[str] = []
+        if missing:
+            parts.append(f"missing biomes: {', '.join(missing)}")
+        if eng_errs:
+            parts.append(f"{len(eng_errs)} engine/script errors (first: {eng_errs[0][:90]})")
+        if not has_pass:
+            parts.append("missing SOAK PASS")
+        if proc.returncode != 0:
+            parts.append(f"exit {proc.returncode}")
+        summary = "; ".join(parts)
+    return JobResult(name, "soak", passed, time.perf_counter() - started, summary, log_path)
+
+
+def build_jobs(godot: str, run_dir: Path, ignores: list[str], seed: int) -> list[tuple[str, str, callable]]:
+    return [
+        ("static", "static", lambda: run_static(run_dir)),
+        ("lint", "lint", lambda: run_lint(run_dir)),
+        ("unit_audit", "unit", lambda: run_gut(
+            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit", run_dir, ignores
+        )),
+        ("scene_a", "scene", lambda: run_gut(
+            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, ignores
+        )),
+        ("scene_b", "scene", lambda: run_gut(
+            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, ignores
+        )),
+        ("net", "net", lambda: run_net(godot, run_dir, ignores)),
+        ("soak_a", "soak", lambda: run_soak(
+            "soak_a", godot, SOAK_A_LIST, seed, False, run_dir, ignores
+        )),
+        ("soak_b", "soak", lambda: run_soak(
+            "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, ignores
+        )),
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run wizard-game automated test suite.")
+    parser.add_argument("--fast", action="store_true", help="Run static, lint, and unit/audit only.")
+    parser.add_argument(
+        "--layer", choices=["static", "lint", "unit", "scene", "net", "soak"], help="Run one layer."
+    )
+    parser.add_argument("--seed", type=int, default=1, help="Seed for soak jobs (default 1).")
+    parser.add_argument("filter", nargs="?", default="", help="Substring filter for job names.")
+    args = parser.parse_args()
+
+    godot = find_godot()
+    ignores = load_ignore_patterns()
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    run_dir = Path(tempfile.gettempdir()) / "wizard_tests" / f"run_{stamp}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    jobs = build_jobs(godot, run_dir, ignores, args.seed)
+    if args.fast:
+        jobs = [j for j in jobs if j[1] in ("static", "lint", "unit")]
+    if args.layer:
+        jobs = [j for j in jobs if j[1] == args.layer]
+    if args.filter:
+        jobs = [j for j in jobs if args.filter.lower() in j[0].lower()]
+    if not jobs:
+        print("No jobs matched filters.")
+        return 1
+
+    workers = min(6, max(1, os.cpu_count() or 6), len(jobs))
+    print(f"Running {len(jobs)} jobs (max {workers} parallel, seed {args.seed}) -> {run_dir}")
+    wall_start = time.perf_counter()
+    results: list[JobResult] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        future_map = {pool.submit(fn): name for name, _layer, fn in jobs}
+        for fut in concurrent.futures.as_completed(future_map):
+            res = fut.result()
+            results.append(res)
+            tag = "PASS" if res.passed else "FAIL"
+            print(f"  [{tag}] {res.name:<12} ({res.duration:5.1f}s) {res.summary}", flush=True)
+    wall = time.perf_counter() - wall_start
+
+    results.sort(key=lambda r: r.name)
+    failed = [r for r in results if not r.passed]
+    print("\n=== Summary ===")
+    for res in results:
+        tag = "PASS" if res.passed else "FAIL"
+        line = f"  {tag:<4} {res.name:<12} {res.duration:5.1f}s  {res.summary}"
+        print(line)
+        if not res.passed and res.log_path:
+            print(f"       log: {res.log_path}")
+    slowest = sorted(results, key=lambda r: -r.duration)[:3]
+    print("Slowest: " + ", ".join(f"{r.name} ({r.duration:.1f}s)" for r in slowest))
+    print(f"Total: {len(results) - len(failed)}/{len(results)} passed in {wall:.1f}s wall")
+    return len(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,6 +19,9 @@ var _kept: Array = []
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
 	for folder in FOLDERS:
 		_queue(folder)
 	set_process(not _waiting.is_empty() or not _scripts.is_empty())

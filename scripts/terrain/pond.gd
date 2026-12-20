@@ -472,16 +472,6 @@ func pour(point: Vector2, amount: float) -> float:
 	return put
 
 
-## The height of the water's surface at an x, when there is water within `reach` of a height `near`
-## (a pad drawn there floats on it); INF if not.
-static func surface_near(tree: SceneTree, x: float, near: float, reach: float) -> float:
-	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
-		if level < INF and absf(level - near) <= reach:
-			return level
-	return INF
-
-
 ## True when a body is in the liquid: its feet or its middle are.
 func holds(body: Node2D) -> bool:
 	return wet_at(body.global_position + Vector2(0.0, -4.0)) or wet_at(SpellTargets.center_of(body))
@@ -560,7 +550,7 @@ func _age_ice(delta: float) -> void:
 		var slab: Dictionary = _slabs[i]
 		slab["age"] += delta
 		var box := Rect2(slab["x0"], slab["y"], slab["x1"] - slab["x0"], ICE_THICKNESS)
-		if slab["age"] >= float(slab["thaws"]) or SpellTargets.fire_touching(get_tree(), box):
+		if slab["age"] >= float(slab["thaws"]) or FireQueries.fire_touching(get_tree(), box):
 			slab["body"].queue_free()
 			Fx.smoke(get_parent(), box.get_center(), Color(0.85, 0.95, 1.0, 0.5), 5, 24.0, 30.0)
 			_slabs.remove_at(i)
@@ -866,7 +856,7 @@ func _air_pieces() -> Array:
 	return _air
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []

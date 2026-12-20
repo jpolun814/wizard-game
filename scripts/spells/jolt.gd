@@ -23,7 +23,7 @@ func hit_source() -> Object:
 	return self
 
 
-## Where the bolt struck, as fire (SpellTargets.fire_points): the moment of it, as for any
+## Where the bolt struck, as fire (FireQueries.fire_points): the moment of it, as for any
 ## lightning.
 func fire_profile() -> Array:
 	return [{"at": _tip, "heat": 3.0, "size": 14.0, "shot": true}]

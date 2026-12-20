@@ -123,7 +123,7 @@ func _struck_in_the_air() -> bool:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
 		if shot.global_position.distance_to(global_position) < RADIUS + 12.0:
 			return true
-	for fire: Dictionary in SpellTargets.fire_points(get_tree()):
+	for fire: Dictionary in FireQueries.fire_points(get_tree()):
 		if ((fire["at"] as Vector2).distance_to(global_position) < RADIUS + 14.0
 			+ maxf(float(fire["size"]), 0.0)):
 			return true

@@ -1,0 +1,39 @@
+extends GutTest
+
+
+func test_autoloads_loaded() -> void:
+	assert_not_null(get_node_or_null("/root/Sfx"), "Sfx autoload missing")
+	assert_not_null(get_node_or_null("/root/Net"), "Net autoload missing")
+	assert_not_null(get_node_or_null("/root/Music"), "Music autoload missing")
+
+
+func test_all_scripts_load_without_error() -> void:
+	var paths: Array[String] = []
+	_collect_files("res://scripts", ".gd", paths)
+	assert_gt(paths.size(), 100, "Expected project scripts to be enumerated")
+	var broken: Array[String] = []
+	for path in paths:
+		var res := ResourceLoader.load(path)
+		if res == null:
+			broken.append(path)
+	assert_eq(broken.size(), 0, "Scripts failed to load: %s" % ", ".join(broken))
+
+
+func test_all_scenes_load_without_error() -> void:
+	var paths: Array[String] = []
+	_collect_files("res://scenes", ".tscn", paths)
+	assert_gt(paths.size(), 3, "Expected project scenes to be enumerated")
+	var broken: Array[String] = []
+	for path in paths:
+		var res := ResourceLoader.load(path)
+		if res == null:
+			broken.append(path)
+	assert_eq(broken.size(), 0, "Scenes failed to load: %s" % ", ".join(broken))
+
+
+func _collect_files(folder: String, suffix: String, out: Array[String]) -> void:
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(suffix):
+			out.append(folder.path_join(file))
+	for sub in DirAccess.get_directories_at(folder):
+		_collect_files(folder.path_join(sub), suffix, out)

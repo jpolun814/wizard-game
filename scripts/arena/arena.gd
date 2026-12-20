@@ -31,7 +31,6 @@ var grayed := false
 var insight := InsightTip.new(self)  # the hover tooltip Insight shows over an enemy
 ## The minimap is hidden until its chant brings it into view. Health and stamina are always shown.
 var revealed := {"minimap": false, "insight": false, "scrying_eye": false}
-var _hidden_by_user := {}  # modules the player manually clicked to hide
 var reveal := RevealNet.new()  # what the server tells a person of rivals (see RevealNet)
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
@@ -46,6 +45,7 @@ var view_limits := Rect2()
 
 var _lights: Array = []  # (see lights_now)
 var _lights_frame := -1000
+var _hidden_by_user := {}  # modules the player manually clicked to hide
 var _minimap: Minimap
 var _eye: ScryingEye  # the window of the Chant of the Scrying Eye, bottom right
 var _rng := RandomNumberGenerator.new()
@@ -68,9 +68,6 @@ var _bond_serial := 0
 var _applied_reads := {}
 var _told_peers: Array[int] = []      # the machines already told which are gone
 @onready var player: Wizard = $Player
-## The ground of this world, for whoever needs to look at it (the match recorder draws its outline).
-func ground() -> Terrain:
-	return _ground
 
 
 ## The scene a node stands in, found by going up from it: nothing when it stands in none.

@@ -45,7 +45,7 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 
 
 func _act(delta: float) -> void:
-	_melted += SpellTargets.fire_heat_near(get_tree(), _ice_box(), MELT_REACH) * MELT_RATE * delta
+	_melted += FireQueries.fire_heat_near(get_tree(), _ice_box(), MELT_REACH) * MELT_RATE * delta
 	if _melted >= MELT_STEP:
 		_melted -= MELT_STEP
 		_melt_slice()

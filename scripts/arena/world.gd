@@ -673,21 +673,6 @@ func _on_player_died() -> void:
 	match_end.on_player_died()
 
 
-## The F1 panel's way to a won match.
-func debug_win() -> void:
-	match_end.debug_win()
-
-
-## The F1 panel's way to a lost match.
-func debug_lose() -> void:
-	match_end.debug_lose()
-
-
-## The F1 panel's way to the ending: the player's own wizard has won.
-func go_to_epilogue() -> void:
-	match_end.go_to_epilogue()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	match_end.input(event)
 

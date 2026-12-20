@@ -784,7 +784,6 @@ func _pick_gates(rng: RandomNumberGenerator) -> void:
 		inner["inward"] = signi((inner["pb"].x - inner["pa"].x) * (1 if inside_b else -1))
 		# What bars the way: the kind used least so far among those the passage has room for, so a world
 		# has a mix of them.
-		var link: Dictionary = links[lock["link"]]
 		var fits := _gate_fits(lock["link"], lock["rooms"])
 		var least := 99
 		for kind in fits:

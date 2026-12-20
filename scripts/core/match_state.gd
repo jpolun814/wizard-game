@@ -72,7 +72,8 @@ var decoy_hints := 0  # how many times the person has been told to move a decoy 
 # the seed the next world is built from (the waiting room's portal sets it before the world loads;
 # -1: a random one)
 var next_seed := -1
-# the player starts at any one of the starting places; the showcase and the AI tools turn this off to see
+# the player starts at any one of the starting places; the showcase and the AI tools turn this off
+# to see
 # the same place each time
 var random_start := true
 # the first world is entered by falling out of a portal; AI tools that need the wizards standing on

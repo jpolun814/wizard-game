@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
 	# (a person's copy of the server's slick is not lit by this machine's fire: the server lights it)
-	if SpellTargets.decides() and SpellTargets.fire_touching(get_tree(),
+	if SpellTargets.decides() and FireQueries.fire_touching(get_tree(),
 		Rect2(global_position + Vector2(_left, -DEPTH * 2.0 + _surface_at(0.0)),
 		Vector2(_right - _left, DEPTH * 3.0))):
 		_go_up()

@@ -67,7 +67,8 @@ static func fresh() -> int:
 	return _fresh.randi()
 
 
-## For the AI tools, which play many games in one process: everything is thrown anew from this number (with the world's seed, when one begins).
+## For the AI tools, which play many games in one process: everything is thrown anew from this
+## number (with the world's seed, when one begins).
 ## A match already in play (`in_play`) begins its throws over again as well.
 static func reset(number: int, in_play: Dice = null) -> void:
 	salt = number

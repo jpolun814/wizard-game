@@ -346,7 +346,6 @@ func coming() -> Array[Dictionary]:
 ## now (points).
 func still_hit(feet: Vector2, within: float, rising := false) -> float:
 	var total := 0.0
-	var here := wizard.global_position
 	for thing: Dictionary in coming():
 		var eta: float = thing["eta"]
 		var escaped := false

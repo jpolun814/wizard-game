@@ -30,7 +30,6 @@ const MAX_HISTORY := 5000
 # milliseconds: casts come thick and fast, so they are written out in batches
 const SAVE_EVERY := 4000
 
-const path := PATH  # the file the records are kept in
 # a dedicated server (see Net.dedicated) plays no match of its own: nothing it sees is recorded
 static var dedicated := false
 static var _data: Dictionary = {}
@@ -244,9 +243,9 @@ static func _load() -> void:
 		return
 	_loaded = true
 	_data = _blank()
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(PATH):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if parsed is Dictionary:
 		for key: String in _data:
 			if not parsed.has(key):
@@ -282,7 +281,7 @@ static func _carry_over(old: String, fresh: String) -> void:
 
 
 static func _save() -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(_data))
 	_dirty = false

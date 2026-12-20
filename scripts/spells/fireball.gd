@@ -74,7 +74,7 @@ func _impact_effect() -> void:
 	Sfx.cue("Ignite", "fire", global_position)
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 3.0, "size": 0.0, "shot": true}]

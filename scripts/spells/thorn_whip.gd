@@ -90,7 +90,7 @@ func _first_thing() -> Dictionary:
 
 ## True when a flame lies on the whip's line: it burns away to there, and takes hold of nothing.
 func _flame_along(length: float) -> bool:
-	for fire: Dictionary in SpellTargets.fire_points(get_tree()):
+	for fire: Dictionary in FireQueries.fire_points(get_tree()):
 		var at: Vector2 = fire["at"]
 		var along := (at - _from).dot(_dir)
 		if along < 0.0 or along > length:

@@ -99,7 +99,7 @@ func danger_at(point: Vector2) -> bool:
 		* 0.5 + 10.0)
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	var fires := []

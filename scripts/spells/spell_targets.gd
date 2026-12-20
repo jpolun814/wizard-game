@@ -18,12 +18,6 @@ const RUN_STEP_DOWN := 34.0
 const LIT_SHARE := 0.6  # the share of a light's reach within which a thing counts as plainly lit
 
 
-static var _fires: Array = []
-static var _fires_frame := -1
-static var _fires_count := -1
-static var _fires_tree: SceneTree
-
-
 ## True when a spell can hurt the body: a wizard, or an enemy, still standing.
 # (no type: a body freed a moment ago must reach the check below, and a typed argument refuses it
 # before that, as an error every frame)
@@ -257,40 +251,6 @@ static func solid_below(world: World2D, point: Vector2, reach := 800.0) -> Vecto
 	return hit["position"] if not hit.is_empty() else Vector2(point.x, ArenaGen.GROUND_Y)
 
 
-## Every fire burning, as {at: where it is, heat: how fiercely it melts, size: how far it reaches
-## past that point,
-## shot: true for a fireball or ball of lava in flight}. Burning ground and a firewall are steady
-## heat; a fireball or a
-## ball of lava is three times as hot; each puff of breath is a small flame.
-static func fire_points(tree: SceneTree) -> Array:
-	# Everything that cares about fire asks this many times a frame, and a great pool of lava is
-	# hundreds of points, so the answer is kept for
-	# the frame (and thrown away when a fire is lit or put out in it).
-	var frame := Engine.get_physics_frames()
-	var count := tree.get_nodes_in_group("fires").size()
-	if frame == _fires_frame and count == _fires_count and tree == _fires_tree:
-		return _fires
-	var fires := []
-	for node in tree.get_nodes_in_group("fires"):
-		if node.has_method("fire_profile"):
-			fires.append_array(node.fire_profile())
-	_fires = fires
-	_fires_frame = frame
-	_fires_count = count
-	_fires_tree = tree
-	return fires
-
-
-## True when any fire, a fireball in flight included, touches a box in the world. Plants burn from
-## it.
-static func fire_touching(tree: SceneTree, box: Rect2) -> bool:
-	for fire in fire_points(tree):
-		var at: Vector2 = fire["at"]
-		if at.distance_to(at.clamp(box.position, box.end)) < maxf(fire["size"], 0.0) + 8.0:
-			return true
-	return false
-
-
 ## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke
 ## blocks any line of sight
 ## through it. Inside an eclipse you only see what is close, unless a flare lights the spot.
@@ -313,7 +273,7 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 	for light in tree.get_nodes_in_group("lights"):
 		if light.global_position.distance_to(point) < light.light_radius * LIT_SHARE + reach:
 			return true
-	for fire in fire_points(tree):
+	for fire in FireQueries.fire_points(tree):
 		if fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0):
 			return true
 	return false
@@ -327,20 +287,6 @@ static func _lit_by_flare(tree: SceneTree, point: Vector2) -> bool:
 		if light.global_position.distance_to(point) < light.light_radius:
 			return true
 	return false
-
-
-## The heat of the hottest steady fire (not a shot in flight) within reach of a box in the world, or
-## 0 if none is.
-static func fire_heat_near(tree: SceneTree, box: Rect2, reach: float) -> float:
-	var heat := 0.0
-	for fire in fire_points(tree):
-		if fire["shot"]:
-			continue
-		var at: Vector2 = fire["at"]
-		var nearest := at.clamp(box.position, box.end)
-		if at.distance_to(nearest) < reach + fire["size"]:
-			heat = maxf(heat, fire["heat"])
-	return heat
 
 
 ## How much a shot that touched something hurts it: an enemy's bolt or one of the spell projectiles.

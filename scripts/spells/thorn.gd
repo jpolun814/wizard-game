@@ -40,7 +40,7 @@ func velocity() -> Vector2:
 
 func _act(delta: float) -> void:
 	super._act(delta)
-	for fire: Dictionary in SpellTargets.fire_points(get_tree()):
+	for fire: Dictionary in FireQueries.fire_points(get_tree()):
 		if global_position.distance_to(fire["at"]) < BURN_REACH + float(fire["size"]):
 			Fx.burst(get_parent(), global_position, Color("#ff9a40"), 4, 60.0, 0.3, true)
 			_finish()  # burnt up in the air

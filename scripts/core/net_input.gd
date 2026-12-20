@@ -72,7 +72,7 @@ static func queue_in(queues: Dictionary, peer: int) -> Queue:
 ## The records in a packet, or null when the packet is not one (too big, not a list, a record with
 ## a field of the wrong kind or out of range). Null means the packet is ignored, never a kick.
 static func decode(bytes: PackedByteArray) -> Variant:
-	if bytes.size() > MAX_BYTES:
+	if bytes.size() < 4 or bytes.size() > MAX_BYTES:
 		return null
 	var plain: Variant = bytes_to_var(bytes)
 	if not (plain is Array) or (plain as Array).size() > RECORDS_PER_PACKET:
@@ -90,21 +90,24 @@ static func well_formed(data: Variant) -> bool:
 	if not (data is Dictionary):
 		return false
 	for key: Variant in data:
-		if not FIELDS.has(key):
-			return false
-		var value: Variant = data[key]
-		var rule: Array = FIELDS[key]
-		if typeof(value) != rule[0]:
-			# an int is a fine float, and a float is never an int
-			if not (rule[0] == TYPE_FLOAT and typeof(value) == TYPE_INT):
-				return false
-		if rule.size() == 3 and (float(value) < rule[1] or float(value) > rule[2]):
+		if not _field_ok(key, data[key]):
 			return false
 	if data.has("typed") and String(data["typed"]).length() > MAX_TYPED:
 		return false
 	if data.has("cursor") and (data["cursor"] as PackedVector2Array).size() > MAX_CURSOR_POINTS:
 		return false
 	return true
+
+
+static func _field_ok(key: Variant, value: Variant) -> bool:
+	if not FIELDS.has(key):
+		return false
+	var rule: Array = FIELDS[key]
+	if typeof(value) != rule[0]:
+		# an int is a fine float, and a float is never an int
+		if not (rule[0] == TYPE_FLOAT and typeof(value) == TYPE_INT):
+			return false
+	return rule.size() != 3 or (float(value) >= rule[1] and float(value) <= rule[2])
 
 
 ## The abuse limit, as a token bucket (https://en.wikipedia.org/wiki/Token_bucket): a packet takes

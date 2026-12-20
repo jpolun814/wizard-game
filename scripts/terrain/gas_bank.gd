@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 
 ## True when a fire touches the gas.
 func _burning() -> bool:
-	for fire in SpellTargets.fire_points(get_tree()):
+	for fire in FireQueries.fire_points(get_tree()):
 		var at: Vector2 = fire["at"]
 		for point in _points:
 			if at.distance_to(point) < maxf(fire["size"], 0.0) + 36.0:

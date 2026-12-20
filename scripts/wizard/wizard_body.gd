@@ -179,7 +179,8 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 		w.air_jump_ready = true
 	if w.infinite_time > 0.0:
 		w.stamina = w.max_stamina
-	# a hold stops stamina coming back from its first moment (owner, 2026-12-18): while the buttons are down the
+	# a hold stops stamina coming back from its first moment (owner, 2026-12-18): while the buttons
+	# are down the
 	# delay is kept at zero, so it runs its full REGEN_DELAY after the release
 	if w.casting:
 		w.since_spend = 0.0

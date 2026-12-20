@@ -160,7 +160,6 @@ static func allotment(match_seed: int, wizards: int, counts: Array[int],
 	rng.seed = match_seed + 8191
 	_shuffle(pool, rng)
 	var worlds: Array = []
-	var taken := 0
 	for k in counts.size():
 		var mine: Array[String] = []
 		var biome: String = biomes[k] if k < biomes.size() else ""

@@ -114,111 +114,112 @@ static func recognizer_templates() -> Dictionary:
 
 ## Points the spellbook draws for each gesture, so the picture shows the direction that matters.
 static func preview_points(gesture: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
 	match gesture:
 		"flick":
-			return PackedVector2Array([Vector2(0, 0), Vector2(100, 0)])
+			out = PackedVector2Array([Vector2(0, 0), Vector2(100, 0)])
 		"flick_toward":
-			return PackedVector2Array([Vector2(100, 0), Vector2(0, 0)])
+			out = PackedVector2Array([Vector2(100, 0), Vector2(0, 0)])
 		"wall":
-			return PackedVector2Array([Vector2(0, -50), Vector2(0, 50)])
+			out = PackedVector2Array([Vector2(0, -50), Vector2(0, 50)])
 		"circle", "circle_cw":
-			return _ring(false)
+			out = _ring(false)
 		"circle_ccw":
-			return _ring(true)
+			out = _ring(true)
 		"zigzag":
-			return recognizer_templates()["zig_tall"]
+			out = recognizer_templates()["zig_tall"]
 		"stonefall":
-			return recognizer_templates()["stonefall"]
+			out = recognizer_templates()["stonefall"]
 		"tornado":
-			return _coil_down()
+			out = _coil_down()
 		"stalagmite":
-			return PackedVector2Array([Vector2(-40, 30), Vector2(-20, -40), Vector2(0, 30), Vector2(20, -40),
+			out = PackedVector2Array([Vector2(-40, 30), Vector2(-20, -40), Vector2(0, 30), Vector2(20, -40),
 				Vector2(40, 30)])
 		"icicles":
-			return PackedVector2Array([Vector2(-40, -30), Vector2(-20, 40), Vector2(0, -30), Vector2(20, 40),
+			out = PackedVector2Array([Vector2(-40, -30), Vector2(-20, 40), Vector2(0, -30), Vector2(20, 40),
 				Vector2(40, -30)])
 		"snowfall":
-			return _star_and_line()
+			out = _star_and_line()
 		"circle_push":
-			return _circle_and_line(-140.0)  # the line runs out and away from the circle
+			out = _circle_and_line(-140.0)  # the line runs out and away from the circle
 		"stone_wall":
-			return PackedVector2Array([Vector2(0, 100), Vector2(100, 20)])
+			out = PackedVector2Array([Vector2(0, 100), Vector2(100, 20)])
 		"cross":
-			return recognizer_templates()["cross"]
+			out = recognizer_templates()["cross"]
 		"spiral":
-			return _spiral(60.0, 2.0)
+			out = _spiral(60.0, 2.0)
 		"cloud":
-			return _cloud(4, 160.0, 26.0)
+			out = _cloud(4, 160.0, 26.0)
 		"earthquake":
-			return _double_arrow(false)
+			out = _double_arrow(false)
 		"pit":
-			return _pit(90.0, 60.0)
+			out = _pit(90.0, 60.0)
 		"stick":
-			return _stick(false, false)
+			out = _stick(false, false)
 		"cone":
-			return _cone(80.0, 0.5)
+			out = _cone(80.0, 0.5)
 		"smoke":
-			return _wavy_rise()
+			out = _wavy_rise()
 		"flare":
-			return _flame(false)
+			out = _flame(false)
 		"wave":
-			return _sine(180.0, 12.0, 3.0)
+			out = _sine(180.0, 12.0, 3.0)
 		"geyser":
-			return _arrow_up()
+			out = _arrow_up()
 		"vine":
-			return _leaf_and_stem(false)
+			out = _leaf_and_stem(false)
 		"swell":
-			return _swell()
+			out = _swell()
 		"bramble":
-			return _sawtooth(3, 40.0, 22.0)
+			out = _sawtooth(3, 40.0, 22.0)
 		"jaws":
-			return PackedVector2Array([Vector2(-30, -40), Vector2(-15, 40), Vector2(0, -5), Vector2(15, 40),
+			out = PackedVector2Array([Vector2(-30, -40), Vector2(-15, 40), Vector2(0, -5), Vector2(15, 40),
 				Vector2(30, -40)])
 		"pads":
-			return _circle_and_level_line()
+			out = _circle_and_level_line()
 		"oil":
-			return _drop_and_level_line()
+			out = _drop_and_level_line()
 		"tree":
-			return _lollipop()
+			out = _lollipop()
 		"eight":
-			return _eight(0.0, false)
+			out = _eight(0.0, false)
 		"crescent":
-			return _crescent(false)
+			out = _crescent(false)
 		"eclipse":
-			return _eclipse(false, false)
+			out = _eclipse(false, false)
 		"flame_wall":
-			return _across_and_up()
+			out = _across_and_up()
 		"shield":
-			return _shield(0, false)
+			out = _shield(0, false)
 		"pentagram":
-			return _pentagram(0, false)
+			out = _pentagram(0, false)
 		"lungs":
-			return _lungs(false, 0.0)
+			out = _lungs(false, 0.0)
 		"updraft":
-			return _arrow_up()
+			out = _arrow_up()
 		"question":
-			return _question(false)
+			out = _question(false)
 		"arrow":
-			return _arrow_side(false, false)
+			out = _arrow_side(false, false)
 		"silence":
-			return _slashed_ring(false)
+			out = _slashed_ring(false)
 		"hailstorm":
-			return _ring_and_hail()
+			out = _ring_and_hail()
 		"feather":
-			return _feather_stroke()
+			out = _feather_stroke()
 		"sphere":
-			return _ball_and_roll()
+			out = _ball_and_roll()
 		"latin_cross":
-			return _cross_stroke()
+			out = _cross_stroke()
 		"rocket":
-			return _arrow_up()
+			out = _arrow_up()
 		"portrait":
-			return _portrait_stroke()
+			out = _portrait_stroke()
 		"peace":
-			return _peace(false, false)
+			out = _peace(false, false)
 		"spring":
-			return _spring(false)
-	return PackedVector2Array()
+			out = _spring(false)
+	return out
 
 
 ## Where the ground sits in a gesture's picture (its y), for spells that must be drawn starting on

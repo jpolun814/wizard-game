@@ -129,7 +129,7 @@ func _draw() -> void:
 	Fx.draw_glow(self, Vector2.ZERO, 16.0, Color(1.0, 0.5, 0.15, 0.4))
 
 
-## What this fire is to everything else that cares about fire (SpellTargets.fire_points): where it
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:
 	return [{"at": global_position, "heat": 3.0, "size": 0.0, "shot": true}]

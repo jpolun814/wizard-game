@@ -511,7 +511,6 @@ func _paint_air(canvas: CanvasItem, piece: PackedVector2Array, rect: Rect2) -> v
 
 
 func _paint_grass(canvas: CanvasItem, bands: PackedVector2Array) -> Array:
-	var t := float(ArenaGen.TILE)
 	var drop := Vector2(0.0, BAND)
 	var made := {}  # texture -> {"points", "uvs", "index"}
 	for k in range(0, bands.size(), 3):

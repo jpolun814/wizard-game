@@ -63,7 +63,8 @@ func follow(delta: float) -> void:
 	_at += (target - _at) * minf(SMOOTHING * delta, 1.0)
 
 
-## The view jumps to the wizard at once, as it does on the first step: for a wizard an AI tool has just
+## The view jumps to the wizard at once, as it does on the first step: for a wizard an AI tool has
+## just
 ## put somewhere new, whose view would
 ## otherwise slide after it (and leave it off its own screen for a moment).
 func snap() -> void:

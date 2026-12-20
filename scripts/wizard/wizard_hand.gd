@@ -1,7 +1,8 @@
 class_name WizardHand
 extends RefCounted
 
-## What a wizard's hand does each physics tick: which record of keys or mouse it reads (a brain's or a
+## What a wizard's hand does each physics tick: which record of keys or mouse it reads (a brain's
+## or a
 ## person's), the stroke it draws, the chant box and the spell caster that reads its
 ## strokes. Each function takes the wizard it is about (`w`) first. These were Wizard's own methods.
 
