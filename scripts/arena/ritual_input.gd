@@ -83,6 +83,11 @@ var asked_escape := false  # and Esc
 
 
 var _line: LineEdit
+var _box: PanelContainer
+var _conduit: Control
+var _pulses: Array[float] = []  # 0..1 progress of inward energy pulses from both side crystals
+var _flash := 0.0
+var _clock := 0.0
 var _shows := false  # the wizard's box was open at the last look
 ## What a chant does, as a spell's `parts` say it (see Spell): the first effect of this kind, or
 ## nothing.
@@ -101,6 +106,7 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(620, 0)
 	box.position = Vector2((view.x - 620.0) * 0.5, view.y - 120.0)
 	add_child(box)
+	_box = box
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -109,7 +115,15 @@ func _ready() -> void:
 	_line.custom_minimum_size = Vector2(596, 32)
 	_line.placeholder_text = "incantation..."
 	_line.text_submitted.connect(_on_submit)
+	_line.text_changed.connect(_on_typed)
 	column.add_child(_line)
+
+	_conduit = Control.new()
+	_conduit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_conduit.position = box.position
+	_conduit.size = Vector2(620.0, 56.0)
+	_conduit.draw.connect(_draw_conduit)
+	add_child(_conduit)
 
 
 ## The words in the box on the screen as they stand, or nothing while it is shut.
@@ -148,9 +162,55 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _process(delta: float) -> void:
+	if not visible and _flash <= 0.0:
+		return
+	_clock += delta
+	_flash = maxf(_flash - delta * 2.6, 0.0)
+	var kept: Array[float] = []
+	for p: float in _pulses:
+		var nxt := p + delta * 2.1
+		if nxt < 1.0:
+			kept.append(nxt)
+	_pulses = kept
+	if _conduit != null:
+		_conduit.position = _box.position
+		_conduit.size = _box.size
+		_conduit.queue_redraw()
+
+
+func _on_typed(_text: String) -> void:
+	if _pulses.size() < 6:
+		_pulses.append(0.0)
+
+
+func _draw_conduit() -> void:
+	var w := _conduit.size.x
+	var h := _conduit.size.y
+	var cy := h * 0.5
+	var aura := Color(0.57, 0.73, 1.0)
+	var beat := 0.5 + 0.5 * sin(_clock * 4.0)
+	# Soft breathing rim aura along the chant conduit while open.
+	_conduit.draw_rect(Rect2(Vector2(2.0, 2.0), Vector2(w - 4.0, h - 4.0)),
+		Color(aura, 0.14 + 0.14 * beat), false, 2.0)
+	# Inward-racing cyan-violet energy pulses triggered by each typed syllable.
+	for p: float in _pulses:
+		var alpha := sin(p * PI)
+		var x_left := lerpf(16.0, w * 0.5, p)
+		var x_right := lerpf(w - 16.0, w * 0.5, p)
+		_conduit.draw_circle(Vector2(x_left, cy), 8.0, Color(aura, alpha * 0.35))
+		_conduit.draw_circle(Vector2(x_left, cy), 3.0, Color(1.0, 0.98, 0.92, alpha * 0.85))
+		_conduit.draw_circle(Vector2(x_right, cy), 8.0, Color(aura, alpha * 0.35))
+		_conduit.draw_circle(Vector2(x_right, cy), 3.0, Color(1.0, 0.98, 0.92, alpha * 0.85))
+	if _flash > 0.0:
+		_conduit.draw_rect(Rect2(Vector2.ZERO, _conduit.size),
+			Color(0.84, 0.92, 1.0, _flash * 0.45))
+
+
 ## Enter on the words. What is said in the waiting room is heard here and is not a chant; any other
 ## words go to the wizard's box with the Enter key.
 func _on_submit(words: String) -> void:
+	_flash = 1.0
 	if hears(words):
 		return
 	asked_enter = true

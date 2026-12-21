@@ -19,6 +19,7 @@ var _max := 1.0
 # the most the bar could ever show: what a hit takes off the most is drawn as a dark gap at its end
 var _cap := 1.0
 var _chip := 1.0  # the share shown by the draining chunk
+var _clock := 0.0
 
 
 func set_value(value: float, maximum: float, cap := -1.0) -> void:
@@ -37,6 +38,7 @@ func alarm() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	_alarm = move_toward(_alarm, 0.0, delta * 0.9)
 	# it shakes as it flares, and settles
 	position.x = _rest_x + (sin(Time.get_ticks_msec() * 0.06) * 7.0 * _alarm if _alarm > 0.0 else 0.0)
@@ -68,10 +70,14 @@ func _draw() -> void:
 		draw_rect(Rect2(inner.position, Vector2(roundf(inner.size.x * _chip), inner.size.y)),
 			Color(0.95, 0.85, 0.75, 0.7))
 	if share > 0.0:
-		_draw_fill(Rect2(inner.position, Vector2(roundf(inner.size.x * share), inner.size.y)), inner)
+		var fill_rect := Rect2(inner.position, Vector2(roundf(inner.size.x * share), inner.size.y))
+		_draw_fill(fill_rect, inner)
 		if sheen > 0.0:
-			draw_rect(Rect2(inner.position, Vector2(roundf(inner.size.x * share), inner.size.y)),
-				Color(1.0, 1.0, 1.0, 0.4 * sheen))
+			draw_rect(fill_rect, Color(1.0, 1.0, 1.0, 0.4 * sheen))
+		# Soft low-resource breathing edge glow when the bar drops to 25% or below.
+		if share <= 0.25 and _alarm <= 0.0:
+			var warn := (0.5 + 0.5 * sin(_clock * 6.0)) * (1.0 - share / 0.25)
+			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.36, 0.42, 0.42 * warn), false, 2.0)
 	if _alarm > 0.0:
 		var pulse := 0.5 + 0.5 * sin(_alarm * 26.0)  # it blinks while it fades
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.08, 0.5 * _alarm * pulse))
@@ -107,6 +113,21 @@ func _draw_fill(rect: Rect2, inner: Rect2) -> void:
 		var x := roundf(inner.position.x + inner.size.x * k / 10.0)
 		if x < rect.position.x + rect.size.x - 1.0:
 			draw_rect(Rect2(Vector2(x, rect.position.y), Vector2(1.0, rect.size.y)), tick)
-	if rect.size.x > 3.0:  # the end of the fill glows
-		draw_rect(Rect2(Vector2(rect.position.x + rect.size.x - 2.0, rect.position.y),
-			Vector2(2.0, rect.size.y)), fill.lightened(0.7))
+	# Gentle flowing aether sheen sweeping along the filled bar.
+	if rect.size.x > 16.0:
+		var sweep_u := fposmod(_clock * 0.28, 1.4) - 0.2
+		var sweep_x := rect.position.x + rect.size.x * sweep_u
+		var band_w := minf(48.0, rect.size.x * 0.35)
+		var b_left := maxf(rect.position.x, sweep_x - band_w * 0.5)
+		var b_right := minf(rect.position.x + rect.size.x, sweep_x + band_w * 0.5)
+		if b_right > b_left:
+			draw_rect(Rect2(Vector2(b_left, rect.position.y),
+				Vector2(b_right - b_left, rect.size.y)), Color(0.84, 0.94, 1.0, 0.16))
+	if rect.size.x > 3.0:  # luminous crystal tip right at the fill edge
+		var tip_x := rect.position.x + rect.size.x
+		var tip_y := rect.position.y + rect.size.y * 0.5
+		var pulse := 0.78 + 0.22 * sin(_clock * 4.2)
+		draw_rect(Rect2(Vector2(tip_x - 2.0, rect.position.y),
+			Vector2(2.0, rect.size.y)), fill.lightened(0.75))
+		draw_circle(Vector2(tip_x - 1.0, tip_y), 5.0 * pulse, Color(fill.lightened(0.65), 0.35))
+		draw_circle(Vector2(tip_x - 1.0, tip_y), 2.0, Color(1.0, 0.98, 0.92, 0.9))

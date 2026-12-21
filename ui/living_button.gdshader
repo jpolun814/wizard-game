@@ -1,31 +1,43 @@
 shader_type canvas_item;
 
-// The skin's living touch on a button (see scripts/ui/living_skin.gd): the two gems at the
-// ends glow and dim, and a soft lilac light washes across from left to right, again and again.
-// The button's own size is handed in, so the gems sit at its ends whatever its width.
+// B1 Enchanted Aether & Silver living touch on buttons (scripts/ui/living_skin.gd):
+// side mana crystals breathe cyan-violet, a diagonal silver-aether sheen sweeps smoothly
+// across on hover/focus, and a radial mana ripple expands briefly on press.
 
 uniform vec2 size = vec2(100.0, 40.0);
-uniform float pulse_seconds = 3.0;  // one glow and dim of the gems
-uniform float wash_seconds = 5.0;   // one lilac light across the button
-uniform float active = 0.0;      // 0 at rest, 1 while the pointer is on the button (eased by living_skin.gd)
+uniform float pulse_seconds = 2.8;
+uniform float wash_seconds = 3.8;
+uniform float active = 0.0;      // 0 at rest, 1 while hovered or focused
+uniform float ripple = 0.0;      // 0..1 expanding press burst (1 = off / finished)
 
 varying vec2 at;
 
 void vertex() {
-	at = VERTEX;  // where on the button this pixel is, in its own pixels
+	at = VERTEX;
 }
 
 void fragment() {
-	vec4 c = COLOR;  // the button as drawn, before the living touch
+	vec4 c = COLOR;
 	float pulse = 0.5 + 0.5 * sin(TIME * 6.2831853 / pulse_seconds);
-	// the gems: a band at each end, mid height
-	float from_end = min(at.x, size.x - at.x) / size.x;
-	float gem = smoothstep(0.17, 0.08, from_end) * step(abs(at.y - size.y * 0.5), size.y * 0.3);
-	c.rgb += gem * pulse * active * vec3(0.30, 0.18, 0.40) * c.a;
-	// the wash: a soft band of lilac light moving across
-	float along = fract(TIME / wash_seconds) * 1.5 - 0.25;
-	float d = at.x / size.x - along;
-	float band = exp(-d * d * 50.0);
-	c.rgb = mix(c.rgb, vec3(0.79, 0.66, 1.0), band * active * 0.35 * c.a);
+	// Glowing side mana crystals (cyan-violet B1 aura).
+	float from_end = min(at.x, size.x - at.x) / max(size.x, 1.0);
+	float gem = smoothstep(0.18, 0.07, from_end) * step(abs(at.y - size.y * 0.5), size.y * 0.34);
+	c.rgb += gem * (0.35 + 0.65 * pulse) * active * vec3(0.24, 0.34, 0.56) * c.a;
+	// Subtle silver-aether diagonal shimmer sweep.
+	float along = fract(TIME / wash_seconds) * 1.6 - 0.3;
+	float u = (at.x + at.y * 0.35) / max(size.x, 1.0) - along;
+	float band = exp(-u * u * 42.0);
+	c.rgb = mix(c.rgb, vec3(0.76, 0.88, 1.0), band * active * 0.32 * c.a);
+	// Subtle breathing border rim glow when active.
+	float edge_x = min(at.x, size.x - at.x);
+	float edge_y = min(at.y, size.y - at.y);
+	float rim = smoothstep(4.0, 0.5, min(edge_x, edge_y));
+	c.rgb += rim * (0.55 + 0.45 * pulse) * active * vec3(0.18, 0.24, 0.42) * c.a;
+	// Expanding radial mana ripple on click/press.
+	if (ripple < 1.0 && ripple > 0.0) {
+		float dist = length((at - size * 0.5) / max(size * 0.5, vec2(1.0)));
+		float ring = exp(-pow(dist - ripple * 1.4, 2.0) * 32.0);
+		c.rgb += ring * (1.0 - ripple) * vec3(0.55, 0.72, 1.0) * c.a;
+	}
 	COLOR = c;
 }

@@ -26,12 +26,25 @@ func _attach(button: Button) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("active", 0.0)
+	material.set_shader_parameter("ripple", 0.0)
 	button.material = material
 	_fit(button)
 	button.resized.connect(_fit.bind(button))
-	# the living touch shows only while the pointer is on this button, eased in and out
+	# the living touch responds smoothly to both mouse hover and keyboard focus
 	button.mouse_entered.connect(_ease.bind(button, 1.0))
 	button.mouse_exited.connect(_ease.bind(button, 0.0))
+	button.focus_entered.connect(_ease.bind(button, 1.0))
+	button.focus_exited.connect(_ease.bind(button, 0.0))
+	button.pressed.connect(_ripple.bind(button))
+
+
+func _ripple(button: Button) -> void:
+	var material := button.material as ShaderMaterial
+	if material == null:
+		return
+	var tween := button.create_tween()
+	tween.tween_method(func(value: float) -> void: material.set_shader_parameter("ripple", value),
+		0.01, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _ease(button: Button, to: float) -> void:
