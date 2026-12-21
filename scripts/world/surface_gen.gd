@@ -71,7 +71,7 @@ const LOOKS := {
 		"backdrop": "jungle", "tint": Color(0.8, 1.0, 0.82)},
 	"ashlands": {"title": "The Ashlands", "tiles": "ash", "weather": ["ash", "embers"],
 		"backdrop": "ashlands", "tint": Color(1.12, 0.78, 0.7)},
-	"castle": {"title": "The Castle", "tiles": "church", "backdrop": "cemetery",
+	"castle": {"title": "The Castle", "tiles": "church", "backdrop": "castle",
 		"tint": Color(0.9, 0.92, 1.08)},
 	# level and quiet: the portals are the whole of it
 	"portals": {"title": "The Portal Fields", "tiles": "cemetery", "backdrop": "cemetery",
