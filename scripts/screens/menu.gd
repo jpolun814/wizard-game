@@ -297,11 +297,12 @@ func _lay_out() -> void:
 	_embers.emission_rect_extents = Vector2(window.x * 0.5, 4.0)
 	_title.position = Vector2(0.0, window.y * 0.04)
 	_title.size = Vector2(window.x, 110.0)
-	# The open book sits low and in the middle, under the title, at a whole number of screen pixels to
-	# a pixel of its picture.
-	_pixel = clampi(floori((window.y - 150.0) / BOOK_ART.size.y), 3, 8)
+	# The open book sits low and in the middle, under the title, a smidge larger so the inscriptions
+	# breathe while keeping their own size steady.
+	var text_px := clampi(floori((window.y - 150.0) / BOOK_ART.size.y), 3, 8)
+	_pixel = clampi(floori((window.y - 110.0) / BOOK_ART.size.y), 3, 9)
 	var origin := Vector2((window.x - BOOK_ART.size.x * _pixel) * 0.5 - BOOK_ART.position.x * _pixel,
-		window.y - 30.0 - BOOK_ART.end.y * _pixel).floor()
+		window.y - 20.0 - BOOK_ART.end.y * _pixel).floor()
 	_book.pixel = _pixel
 	_book.position = origin
 	_book.size = Spellbook.FRAME * _pixel
@@ -322,14 +323,14 @@ func _lay_out() -> void:
 	# the signs are laid in pixels of the book they are drawn on
 	_demo.cell = _pixel / Spellbook.DETAIL
 	_ink.cell = _demo.cell
-	var small_size := Vector2(5.5, 7.5) * _pixel
+	var small_size := Vector2(5.5, 7.5) * text_px
 	for small: MenuSign in _small_signs.values():
 		small.cell = _demo.cell
 		small.custom_minimum_size = small_size
 	_ink.position = Vector2.ZERO
 	_ink.size = window
-	# Fit the inscription font size so the widest choice and 6-row page always stay inside the book.
-	var letters := Lettering.GRID / 2 * maxi(2, roundi(_pixel * 0.65))
+	# Keep text size tied to text_px and ensure the widest choice and 6-row page always fit.
+	var letters := Lettering.GRID / 2 * maxi(2, roundi(text_px * 0.65))
 	var sample_font := _single_player.get_theme_font("font")
 	var avail_w := _box.size.x - small_size.x - 14.0
 	while letters > 16:

@@ -10,6 +10,7 @@ extends Control
 
 const MAX_CELL := 3.0      # pixels per tile, for small maps
 const MAX_WIDTH := 320.0   # the minimap never gets wider than this
+const MAX_HEIGHT := 180.0  # or taller than this, so it stays a compact corner map
 const MARGIN := 16.0
 const FRAME := 8.0        # how far the skinned frame stands out round the map
 const SKY_ROWS := 40       # rows of sky kept above the highest ground
@@ -91,7 +92,7 @@ func _ready() -> void:
 	image.generate_mipmaps()
 	_picture = ImageTexture.create_from_image(image)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_cell = minf(MAX_CELL, MAX_WIDTH / cols)
+	_cell = minf(MAX_CELL, minf(MAX_WIDTH / cols, MAX_HEIGHT / rows))
 	custom_minimum_size = Vector2(cols * _cell, rows * _cell)
 	size = custom_minimum_size
 	_place()

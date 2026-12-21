@@ -566,11 +566,13 @@ func _new_badge() -> HBoxContainer:
 	badge.add_theme_constant_override("separation", 8)
 	badge.alignment = BoxContainer.ALIGNMENT_CENTER
 	badge.add_child(_sparkle())
-	var word := _ink("NEW!", 22, NEW_GOLD)
+	var word := _ink("NEW!", 24, Color("#ffe05a"))
 	word.autowrap_mode = TextServer.AUTOWRAP_OFF
 	word.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	word.add_theme_color_override("font_outline_color", INK)
-	word.add_theme_constant_override("outline_size", 5)
+	word.add_theme_constant_override("outline_size", 7)
+	word.add_theme_color_override("font_shadow_color", Color(INK, 0.85))
+	word.add_theme_constant_override("shadow_offset_y", 2)
 	badge.add_child(word)
 	badge.add_child(_sparkle())
 	return badge
@@ -607,7 +609,7 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 	column.add_child(top)
 	if _is_new("chant:" + ritual_id):
 		column.add_child(_new_badge())
-	column.add_child(_ink("“%s”" % r["text"], 26, TEXT_INK))
+	column.add_child(_ink("\"%s\"" % r["text"], 26, TEXT_INK))
 	column.add_child(_ink(ritual_effect(ritual_id), 20, TEXT_INK))
 	_foot(column, [ritual_heal_line(ritual_id), ritual_cost_line(ritual_id)],
 		[CHANT_STATES[ritual_id]] if CHANT_STATES.has(ritual_id) else [], [], KeyCap.new("Enter"))

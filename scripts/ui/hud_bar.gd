@@ -86,11 +86,13 @@ func _draw() -> void:
 	var font: Font = Lettering.PIXEL
 	if title != "":
 		var text := "%s  %d / %d" % [title, roundi(_value), roundi(_max)]
-		var font_size := int(size.y * 0.78)
-		var at := Vector2(10, size.y * 0.5 + font_size * 0.32)
+		var font_size := maxi(12, int(inner.size.y * 0.72))
+		var baseline := inner.position.y + (inner.size.y + font.get_ascent(font_size)
+			- font.get_descent(font_size)) * 0.5
+		var at := Vector2(inner.position.x + 8.0, baseline)
 		draw_string(font, at + Vector2(1.0, 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
 			Color(0.02, 0.01, 0.04, 0.92))
-		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6,
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5,
 			Color(0.02, 0.01, 0.04, 0.98))
 		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#fff6e6"))
 

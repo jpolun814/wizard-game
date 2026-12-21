@@ -530,7 +530,7 @@ func _write_page(area: Control, page: String) -> void:
 	column.add_child(top)
 	if chant:
 		var id := page.trim_prefix("chant:")
-		column.add_child(_ink("“%s”" % RitualInput.RITUALS[id]["text"], 26, Spellbook.TEXT_INK, false,
+		column.add_child(_ink("\"%s\"" % RitualInput.RITUALS[id]["text"], 26, Spellbook.TEXT_INK, false,
 			true))
 		column.add_child(_ink(Spellbook.ritual_effect(id), 20, Spellbook.SUBTLE, false, true))
 	else:
