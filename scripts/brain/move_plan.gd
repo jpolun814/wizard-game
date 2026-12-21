@@ -60,7 +60,6 @@ var map: MoveMap
 var goal := Vector2i.ZERO
 var found := false
 var finished := false
-var cancelled := false
 var places := 0                    # how many it has looked out from
 var flights := 0
 # how much work it has done (see work). A float: a flight's steps are fractions of a unit, which an
@@ -288,9 +287,6 @@ func on_foot() -> bool:
 func work(budget := 1 << 40) -> bool:
 	var until := effort + budget
 	if _walk != null:
-		if cancelled:
-			_walk.cancelled = true
-			return true
 		var before := _walk.effort
 		var walked := _walk.work(budget)
 		effort += _walk.effort - before
@@ -306,7 +302,7 @@ func work(budget := 1 << 40) -> bool:
 			_walk_over()
 			return finished
 		_walk_over()
-	while not finished and not cancelled:
+	while not finished:
 		if not _todo.is_empty():
 			(_todo.pop_back() as Callable).call()
 			effort += 1
