@@ -74,10 +74,6 @@ func _draw() -> void:
 		_draw_fill(fill_rect, inner)
 		if sheen > 0.0:
 			draw_rect(fill_rect, Color(1.0, 1.0, 1.0, 0.4 * sheen))
-		# Soft low-resource breathing edge glow when the bar drops to 25% or below.
-		if share <= 0.25 and _alarm <= 0.0:
-			var warn := (0.5 + 0.5 * sin(_clock * 6.0)) * (1.0 - share / 0.25)
-			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.36, 0.42, 0.42 * warn), false, 2.0)
 	if _alarm > 0.0:
 		var pulse := 0.5 + 0.5 * sin(_alarm * 26.0)  # it blinks while it fades
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.1, 0.08, 0.5 * _alarm * pulse))
@@ -97,37 +93,39 @@ func _draw() -> void:
 		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#f3e6d2"))
 
 
-## The fill as a rounded bar of light: a bright top edge, a lit body, a shaded belly and a dark
-## underside, a bright rim where it ends, and faint ticks at every tenth of the
-## most it can hold, so it reads as a gauge and not a flat slab.
+## The fill as alchemical potion liquid: shaded bands, subtle rising bubbles, faint tenth ticks,
+## a gentle lantern-flicker when low, and a curved meniscus highlight at the leading edge.
 func _draw_fill(rect: Rect2, inner: Rect2) -> void:
-	var bands := [[0.0, 0.12, fill.lightened(0.6)], [0.12, 0.34, fill.lightened(0.25)],
-		[0.34, 0.62, fill], [0.62, 0.84, fill.darkened(0.2)], [0.84, 1.0, fill.darkened(0.45)]]
+	var share := clampf(_value / _cap, 0.0, 1.0)
+	var base := fill
+	if share <= 0.25 and _alarm <= 0.0:
+		var flick := 0.78 + 0.22 * sin(_clock * 9.0)
+		base = Color(fill.r * flick, fill.g * flick, fill.b * flick, fill.a)
+	var bands := [[0.0, 0.14, base.lightened(0.55)], [0.14, 0.36, base.lightened(0.22)],
+		[0.36, 0.64, base], [0.64, 0.85, base.darkened(0.22)], [0.85, 1.0, base.darkened(0.45)]]
 	for band: Array in bands:
 		var top := roundf(rect.size.y * band[0])
 		var bottom := roundf(rect.size.y * band[1])
 		draw_rect(Rect2(rect.position + Vector2(0.0, top), Vector2(rect.size.x, maxf(1.0, bottom - top))),
 			band[2])
-	var tick := Color(0.0, 0.0, 0.0, 0.13)
+	var tick := Color(0.0, 0.0, 0.0, 0.12)
 	for k in range(1, 10):
 		var x := roundf(inner.position.x + inner.size.x * k / 10.0)
 		if x < rect.position.x + rect.size.x - 1.0:
 			draw_rect(Rect2(Vector2(x, rect.position.y), Vector2(1.0, rect.size.y)), tick)
-	# Gentle flowing aether sheen sweeping along the filled bar.
-	if rect.size.x > 16.0:
-		var sweep_u := fposmod(_clock * 0.28, 1.4) - 0.2
-		var sweep_x := rect.position.x + rect.size.x * sweep_u
-		var band_w := minf(48.0, rect.size.x * 0.35)
-		var b_left := maxf(rect.position.x, sweep_x - band_w * 0.5)
-		var b_right := minf(rect.position.x + rect.size.x, sweep_x + band_w * 0.5)
-		if b_right > b_left:
-			draw_rect(Rect2(Vector2(b_left, rect.position.y),
-				Vector2(b_right - b_left, rect.size.y)), Color(0.84, 0.94, 1.0, 0.16))
-	if rect.size.x > 3.0:  # luminous crystal tip right at the fill edge
-		var tip_x := rect.position.x + rect.size.x
-		var tip_y := rect.position.y + rect.size.y * 0.5
-		var pulse := 0.78 + 0.22 * sin(_clock * 4.2)
-		draw_rect(Rect2(Vector2(tip_x - 2.0, rect.position.y),
-			Vector2(2.0, rect.size.y)), fill.lightened(0.75))
-		draw_circle(Vector2(tip_x - 1.0, tip_y), 5.0 * pulse, Color(fill.lightened(0.65), 0.35))
-		draw_circle(Vector2(tip_x - 1.0, tip_y), 2.0, Color(1.0, 0.98, 0.92, 0.9))
+	# Slow rising potion bubbles inside the filled liquid.
+	if rect.size.x > 18.0 and rect.size.y > 8.0:
+		for i in 8:
+			var bx_u := fmod(float(i) * 0.37 + 0.11, 0.92) + 0.04
+			var bx := rect.position.x + rect.size.x * bx_u
+			var life := fposmod(_clock * 0.55 + float(i) * 0.29, 1.0)
+			var by := rect.position.y + rect.size.y - 2.0 - life * (rect.size.y - 4.0)
+			var br := 1.2 if i % 2 == 0 else 2.0
+			var ba := 0.58 * sin(life * PI)
+			if ba > 0.08:
+				draw_arc(Vector2(bx, by), br, 0.0, TAU, 8, Color(1.0, 0.96, 0.98, ba), 1.0)
+	# Curved glowing meniscus highlight at the fill edge.
+	if rect.size.x > 4.0:
+		var edge := Vector2(rect.position.x + rect.size.x - 2.0, rect.position.y + rect.size.y * 0.5)
+		draw_arc(edge, rect.size.y * 0.42, -PI * 0.42, PI * 0.42, 8,
+			Color(base.lightened(0.8), 0.9), 2.0)
