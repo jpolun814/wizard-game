@@ -3,7 +3,7 @@ extends Node
 ## Scratch check: the wizard stands in the lab's pond, holds a charge to full, and the whole screen is saved.
 ## Pictures go to OUT as water_*.png.
 
-const OUT := "C:/Users/Jordan Polun/AppData/Local/Temp/claude/s/635867581260/scratchpad"
+const OUT := "res://tmp_shots/glow_water"
 const SCHOOL := Color(0.3, 0.6, 1.0)
 
 var _t := 0.0

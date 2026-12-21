@@ -2,7 +2,7 @@
 
 The owner wants the game to run on an always-on server in the cloud, where AI wizards and people are seated the same way, as in other multiplayer games. This chapter is the plan and the owner's decisions. A cheaper model builds it, in stages. **Read it whole before touching anything.**
 
-Read first: `CLAUDE.md`, `11_network_play.md` (how it works today), `28_server_bot_audit.md` (what the AI needs before it can be a server seat), `27_performance_tracking.md` (the logging that must go on working), and `18_human_limits.md`. The research stage (Stage 0) comes before any building.
+Read first: `AGENTS.md`, `11_network_play.md` (how it works today), `28_server_bot_audit.md` (what the AI needs before it can be a server seat), `27_performance_tracking.md` (the logging that must go on working), and `18_human_limits.md`. The research stage (Stage 0) comes before any building.
 
 ## What the owner decided (2026-12-05)
 
@@ -110,7 +110,7 @@ Steps, in order, each measured (time of the full set before and after) and each 
 5. **Remember results that cannot have changed** only if step 4's tracing can prove the check's inputs are the same (a pass is kept against a fingerprint of every file the check loaded plus the seed); otherwise do not. A check that was skipped is reported as skipped, never as passed.
 6. **Share the work better.** Start the longest first (the runner already does); split any check longer than about a minute into shards that run side by side, the way `soak_check` and `brain_spells_check` already are; give the runner no more parallel copies than the machine can run at full speed (more than 6 on 6 cores slows everything).
 7. **Only then**, and only with proof, shorten what a slow check simulates (see above).
-8. **Two documented commands:** the fast set while building, and the full set at the end of a stage, with the time each takes, (the testing chapter went 2026-12-18) and in `CLAUDE.md`'s "Run, test and look" section. Say plainly what the full set now takes, and what it cannot go below on this PC. If the target of 10 minutes is not reachable without losing coverage, **stop and tell the owner what is** and what each further step would cost in coverage.
+8. **Two documented commands:** the fast set while building, and the full set at the end of a stage, with the time each takes, (the testing chapter went 2026-12-18) and in `AGENTS.md`'s "Run, test and look" section. Say plainly what the full set now takes, and what it cannot go below on this PC. If the target of 10 minutes is not reachable without losing coverage, **stop and tell the owner what is** and what each further step would cost in coverage.
 
 Proof: the same checks, with the same results, in less time. Run the full set before and after on a quiet machine and show the two lists of results are identical (a check that failed before fails after, and a check that passed passes), with the times. Put a bug back into three different checks (one fast, one slow, one in a batch) and show each still fails.
 

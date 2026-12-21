@@ -123,7 +123,7 @@ where it makes sense for both, and two spells on one button combination never sh
 ## The spell pool
 
 Every spell, its shape, its counter and its gate tags are in `docs/spell_pool.md`. Design
-each new spell with the checklist in `CLAUDE.md` §6, and expect the owner to veto physics they find unfair.
+each new spell with the checklist in `AGENTS.md` §6, and expect the owner to veto physics they find unfair.
 
 ## Rituals (typed)
 

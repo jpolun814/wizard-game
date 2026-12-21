@@ -5,7 +5,7 @@ extends Node
 ## on a stroke and takes pictures at fixed times into the hold, then the dark, then a faded (Sneak) body.
 ## Pictures go to OUT.
 
-const OUT := "C:/Users/Jordan Polun/AppData/Local/Temp/claude/s/635867581260/scratchpad"
+const OUT := "res://tmp_shots/glow_shot"
 const HALF := 150  # half the crop size, in screen pixels
 const BOX := Vector2(1288.0, 790.0)  # the wizard's body on screen in the lab at start
 const SCHOOL := Color("#d8e4ee")  # Air

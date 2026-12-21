@@ -14,7 +14,7 @@ The owner asked for the fix. Items 1 and 2 of "Proposed fix" are built; item 3 i
 
 The owner played a match on 2026-12-05 (logs stamped `2026-12-05T12-30-39`): every world ran smoothly except the jungle. Several earlier sessions benchmarked this without finding the cause. This chapter is the diagnosis, the evidence, what was ruled out, and the proposed fix. **No code was changed.** The temporary probes used in the investigation were removed (`git diff` was clean afterwards).
 
-Before touching `scripts/brain/` for the fix, follow standing order 1 in `CLAUDE.md` (read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and say which plan step the work is). The fix below is about computing budget, not about what the AI decides, but it will shift timing slightly. This continues `26_notes_plan.md` item 8 / Session E (the planner part: "charge `MovePlan` work ... so it ... cannot spike").
+Before touching `scripts/brain/` for the fix, follow standing order 1 in `AGENTS.md` (read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and say which plan step the work is). The fix below is about computing budget, not about what the AI decides, but it will shift timing slightly. This continues `26_notes_plan.md` item 8 / Session E (the planner part: "charge `MovePlan` work ... so it ... cannot spike").
 
 ## The finding in one paragraph
 

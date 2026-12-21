@@ -194,6 +194,6 @@ Families used for the reasoning: cheap and weak harassment (Pebble, Barbs, Frost
 
 ## Attacking spells kept from the overnight batch (2026-11-06)
 
-Shadow Bolt (Shadow, arrow; now Eldritch Blast, a beam) and Hemorrhage (Blood; now drawn as a drop of blood) were kept; the owner vetoed Wind Cutter, Sandblast, Sleet, Meteor, Strangler Vine and Steam Burst on 2026-11-07 and they were removed. The lessons are in `CLAUDE.md` section 6 ("Inventing a spell").
+Shadow Bolt (Shadow, arrow; now Eldritch Blast, a beam) and Hemorrhage (Blood; now drawn as a drop of blood) were kept; the owner vetoed Wind Cutter, Sandblast, Sleet, Meteor, Strangler Vine and Steam Burst on 2026-11-07 and they were removed. The lessons are in `AGENTS.md` section 6 ("Inventing a spell").
 
 Approved by the owner 2026-11-07: Supernova (Fire, a circle with a line struck through it) and Scythe (Blood, a crescent). Hemorrhage's gesture moved from the crescent to the drop-of-blood flame shape to free the crescent. Still open: Wild Shape (Druidry: the wizard becomes a bear, a different stamina pool, claw swipes only; the owner's idea, needs art and decisions), Molotov (wording unsettled).

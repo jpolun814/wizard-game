@@ -4,7 +4,7 @@ extends RefCounted
 ## Whole points of damage for an effect that hits again and again, where each hit is worth a
 ## fraction (a tick of 3.3 at level 2). The fraction a target is owed is kept per target, so over
 ## the hits the whole damage comes out at the full share: 3.3 a tick gives 3, 3, 3, then 4. One
-## helper for every repeated-hit effect (CLAUDE.md, "one helper, not copies"). The effect keeps
+## helper for every repeated-hit effect (AGENTS.md, "one helper, not copies"). The effect keeps
 ## its own `owed` dictionary for as long as it lasts, so the fraction outlives each single hit.
 
 

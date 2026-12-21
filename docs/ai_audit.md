@@ -2,7 +2,7 @@
 
 For the session working on `scripts/brain/`. An auditing session checks the brain against the owner's rules about every 10 minutes and records findings here. It edits only this file.
 
-**Rules checked:** the AI rule at the top of `CLAUDE.md`; `docs/handoff/25_ai_decisions.md`; the end of `17_redesign_plan.md`; `23_movement_planning.md` sections 27 and 27a;
+**Rules checked:** the AI rule at the top of `AGENTS.md`; `docs/handoff/25_ai_decisions.md`; the end of `17_redesign_plan.md`; `23_movement_planning.md` sections 27 and 27a;
 `18_human_limits.md`.
 
 **How to use it:** fix or answer each OPEN item. Don't mark items fixed yourself; the next pass does that. If you disagree, or a rule can't be met, tell the owner.
@@ -55,7 +55,7 @@ The other 7 are real: `move_do.gd:16,24,809`, `move_plan.gd:10,28`, `room_scan.g
 - **C5 OPEN.** The plan asks for a check that fails when a decision reads the world behind the picture's back, or a source is read by nothing. None exists. Direct reads
   now: `brain_goals`, `sky_goals` (pages), `brain_self`, `brain_attack` (snails, hex), `brain_places` (waters), `sky_places` (clouds). Chapter 25 admits only some.
 
-### D. Tests changed along with the rewrite (CLAUDE.md 0a; plan: old drills are shown to the owner before any change)
+### D. Tests changed along with the rewrite (AGENTS.md 0a; plan: old drills are shown to the owner before any change)
 
 - **D1 OPEN, owner to confirm.** `ai_drills_check.gd`: rewritten, `TRIALS` 16 to 4, controls changed from "idea switched off" to "fact absent".
 - **D2 OPEN.** `ai_drills_check.gd:312` (`kit_pages`): the bar was loosened from "greater by more than 0.2" to "greater by anything".
@@ -67,7 +67,7 @@ The other 7 are real: `move_do.gd:16,24,809`, `move_plan.gd:10,28`, `room_scan.g
 
 ### E. Documents
 
-- **E1 OPEN.** `17_redesign_plan.md:157` says "NOT BUILT"; its last section says it was built. `CLAUDE.md` still asks agents to name a step of that replaced plan.
+- **E1 OPEN.** `17_redesign_plan.md:157` says "NOT BUILT"; its last section says it was built. `AGENTS.md` still asks agents to name a step of that replaced plan.
 - **E2 WITHDRAWN (pass 2).** The `brain_places.gd` header is not contradicted by `SWIM_HOLD`, which nothing runs.
 
 ### In order
@@ -126,7 +126,7 @@ No code, test, data or tool changes since pass 2. `ai_rules_check.py --all`: the
 Used the pass to read `eyes`, and the costing and knowledge parts of `move_do` and `move_plan` (not every line of them; `move_map`, `move_body`, `room_scan` and
 `brain_strokes` only outlined). No game checks were run.
 
-### The planner has a currency of its own (CLAUDE.md: one score for every possible action)
+### The planner has a currency of its own (AGENTS.md: one score for every possible action)
 
 - **G1 OPEN. This is the largest gap found in movement.** `move_plan.gd` prices a way in **seconds**, not in points of maximum stamina: stamina spent is counted as the
   time to get it back (`937`: `spent / Wizard.STAMINA_REGEN`), never through `StaminaValue`; harm is turned into seconds by a typed rate (`26`: `HARM := 0.5`,
@@ -225,7 +225,7 @@ No file under `scripts/`, `tests/` or `docs/` has changed since about 09:27. `ai
 - B2, B3, B5, B6, B7, B8, B9, B10, B11, C1, C3, C4, C5, F1, F2, G2, G3. Ch. 25 now lists most of these as outside the score. **Listing a gap does not close it**,
   and the owner has not approved any of them as exceptions.
 - D1, D4, D5, D6: await the owner.
-- E1's rest: `CLAUDE.md` still asks for the step of the replaced plan. Its text is the owner's to change.
+- E1's rest: `AGENTS.md` still asks for the step of the replaced plan. Its text is the owner's to change.
 
 ### New, minor
 

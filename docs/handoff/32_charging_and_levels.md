@@ -88,7 +88,7 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
 
 1. **Copies:** each wizard's `Ledger` counts copies per spell, not just which spells it knows. Level = copies. The first copy is level 1, starting pages included.
 2. **Formulas:** `cost(L) = max(0, base × (1 − 0.04 × (L − 1)))` (0.04 is `Spell.COST_OFF_PER_LEVEL`, doubled from 0.02 on 2026-12-18). Every level step is also multiplied by `Spell.LEVEL_STEP_SCALE` (2.0). The strength formula is in section 4, and section 9 gives each spell's step.
-3. **Size:** a spell whose "what grows" includes size grows **smoothly**: its node's scale follows the formula below, with no size tiers (owner, 2026-12-13). This is an exception to CLAUDE.md rule 5, which otherwise allows whole-number scales only.
+3. **Size:** a spell whose "what grows" includes size grows **smoothly**: its node's scale follows the formula below, with no size tiers (owner, 2026-12-13). This is an exception to AGENTS.md rule 5, which otherwise allows whole-number scales only.
    - **Size** = `(1 + 0.06 × (L − 1)) × sqrt(step_factor)` against today's size. A level adds 6% size since 2026-12-18 (section 9's 3%, doubled by `LEVEL_STEP_SCALE`; the example numbers below are the old 3% ones), and a charge adds the square root of its strength factor, so a charge's area follows its strength.
    - That gives 0.71x for a quick release at level 1, 1.41x for a level-1 full charge, 1.84x for a level-11 full charge, and 2.64x for a level-30 full charge.
    - **Art is drawn big and scaled down** (owner, 2026-12-13). Each growing spell's art is drawn at **2x today's shown size**, its largest reasonable size, and displayed scaled down. This covers full charges up to about level 15. Past that it scales up slightly and may look a little blocky, which is accepted.
@@ -101,7 +101,7 @@ The owner asked me to choose these myself, then tune them with AI-only matches a
 
 ## 6. What players see (wording drafts, not final)
 
-Player-facing words need the owner's confirmation (CLAUDE.md "Player-facing words"; read `01_feedback_log.md` first). These are drafts:
+Player-facing words need the owner's confirmation (AGENTS.md "Player-facing words"; read `01_feedback_log.md` first). These are drafts:
 - **Level mark:** shows the number only, for example "4".
 - **Seal tooltip:** names what actually grows (owner, 2026-12-13): "Level 4", "+0.75 s slow", "+9% size", "−6% stamina" for Frostbolt; "Freezes 0.75 s sooner" for Blizzard. Each spell's words come from its "level grows" entry in section 9. These are short fragments with no full stops, as the status tooltip rule requires. The exact words for each spell are drafts until the owner confirms them.
 - **Foot lines:** the existing `damage_line` and `cost_line` show the levelled numbers.
@@ -261,7 +261,7 @@ Settled on 2026-12-13:
 
 **Levels first** (owner, 2026-12-13): build levels, duplicates and the level mark (steps 1–3), and let the owner play and measure them. Only then build charging (steps 4–6), so it's clear which change does what.
 
-Refactor one thing at a time and run the parse check after each step (CLAUDE.md, Run and look).
+Refactor one thing at a time and run the parse check after each step (AGENTS.md, Run and look).
 1. Port the measurements to `tools/` and record the "before" numbers.
 2. The ledger counts copies, and levels change cost and power in spell data. Update the page's foot lines, and add the level mark (a small up arrow, changed from a wax seal by the owner 2026-12-13) with its tooltip. The art is drawn by a script in `tools/` at the size shown, or a free credited one.
 3. Deal 2x the pages with stacks, and make spoils drop every copy.

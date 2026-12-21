@@ -21,7 +21,7 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 | Necromancy (Blood) | corpse candle | `blood_corpse_candle.png` | floats | yes |
 
 - Salamander, undine, sylph and gnome are Paracelsus's four elemental spirits ([summary](https://en.wikipedia.org/wiki/A_Book_on_Nymphs,_Sylphs,_Pygmies,_and_Salamanders,_and_on_the_Other_Spirits)). The other three come from folklore.
-- **Each school has its own creature on purpose.** `CLAUDE.md` rule 7 (schools shown by outline and tint) doesn't apply; don't "fix" it.
+- **Each school has its own creature on purpose.** `AGENTS.md` rule 7 (schools shown by outline and tint) doesn't apply; don't "fix" it.
 - The owner leans cute over severe for these: they asked for the black dog and undine "a smidge cuter".
 - All art is our own, drawn by `tools/make_familiar_art.py`: strips of 8 frames, 48x40 each, facing right, feet 2 px above the bottom edge. Bottles are `bottle_<school id in lower case>.png`, 24x30.
 

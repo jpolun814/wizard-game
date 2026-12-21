@@ -6,13 +6,13 @@ Written for a small model. Follow the steps in order. Every step says which file
 
 ## 0. Rules for this whole job
 
-- **Read first:** `CLAUDE.md` (all of it), the test chapters (removed 2026-12-18), and `02_codebase_map.md`.
+- **Read first:** `AGENTS.md` (all of it), the test chapters (removed 2026-12-18), and `02_codebase_map.md`.
 - **Never commit, push or delete** the owner's files unless asked. No `git checkout .`, no `git reset --hard`, no `git clean`.
 - **After each step:** run the test suite (removed 2026-12-18). At the end, run the full the test suite (removed 2026-12-18). Report what's red and why. Don't loosen a test or add a wait to make it pass.
-- **After adding a `class_name` or any art:** run `"$GODOT" --headless --path . --import`. Then check that everything parses with `"$GODOT" --headless --path . --quit-after 200` and grep the output for `SCRIPT ERROR`. `$GODOT` is set in `CLAUDE.md`.
+- **After adding a `class_name` or any art:** run `"$GODOT" --headless --path . --import`. Then check that everything parses with `"$GODOT" --headless --path . --quit-after 200` and grep the output for `SCRIPT ERROR`. `$GODOT` is set in `AGENTS.md`.
 - **Randomness:** every random choice comes from the world's seed. Read the top of `scripts/core/dice.gd` and `tests/static/dice_only.py` (removed 2026-12-18) first, and roll the way they allow. `Pages.allotment` already does this for pages; follow its pattern. Never call `randf()`, `randi()`, `pick_random()` or `shuffle()` directly.
 - **Checkpoints:** when a step says to stop for the owner, carry on with the steps after it that don't depend on the answer, and come back to finish once they answer. Never sit idle.
-- **Player-facing words:** the floating "Stonefall 4" text and the seal tooltip lines are drafts. Show the owner the full list before calling them final (`CLAUDE.md`, "Player-facing words").
+- **Player-facing words:** the floating "Stonefall 4" text and the seal tooltip lines are drafts. Show the owner the full list before calling them final (`AGENTS.md`, "Player-facing words").
 - **The AI (`scripts/brain/`):** standing order 1 applies. Before changing any file there, read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and write in your report which step of the plan your change is. No new hand-set weights, waits or thresholds.
 - **Fail openly:** say what you couldn't check.
 
@@ -344,7 +344,7 @@ Read the required brain documents first, and name which plan step this is.
 
 1. Run the full the test suite (removed 2026-12-18) and report what's red and why.
 2. Run `tools/loop_measures.py` on any new matches the owner plays, and add the numbers to section 15 of `32_charging_and_levels.md` under "After levels".
-3. Update `CLAUDE.md`'s chapter table if anything moved, and `02_codebase_map.md` for new files (`ledger` counts, `Spell.levels`, `wax_seal.py`).
+3. Update `AGENTS.md`'s chapter table if anything moved, and `02_codebase_map.md` for new files (`ledger` counts, `Spell.levels`, `wax_seal.py`).
 4. Report briefly to the owner:
    - what was built;
    - the three seal screenshots, if not already picked;

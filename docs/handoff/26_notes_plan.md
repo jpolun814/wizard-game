@@ -1,6 +1,6 @@
 # 26. The plan from the owner's notes (2026-12-04)
 
-Written so a smaller model can carry it out. Owner's answers are marked (owner). Do the items **one at a time, in this order**, run the item's proof, report in a few lines, and stop on any failure. Do **not commit** unless the owner asks. Read `CLAUDE.md` and `07_testing.md` first. Check-ins every 15 minutes.
+Written so a smaller model can carry it out. Owner's answers are marked (owner). Do the items **one at a time, in this order**, run the item's proof, report in a few lines, and stop on any failure. Do **not commit** unless the owner asks. Read `AGENTS.md` and `07_testing.md` first. Check-ins every 15 minutes.
 
 Not a bug (do nothing): an AI chanting or breathing spores inside a wreck's air pocket (`AirPocket`): the wizard is not under water there. Only add the test in item 9.
 
@@ -52,7 +52,7 @@ Say in your report which step of `17_redesign_plan.md` (last section) you are do
 Built from what exists: `Squall` (timed dark overlay), `ScreenFlash.strike`, `SparkStrike`.
 
 - A storm in the jungle: darker, like the caves (the Eclipse's darkness, `ScreenFlash.lifting` lifts it during a flash). Strikes land at random places on the world, each marked by a brief warning, stopped by a roof as Spark is, and by the law (`Damage`) a wet body takes more.
-- Every roll from `Dice`; storm times and strike places from the world's age and seed, so all machines see the same ones (`CLAUDE.md` rule 15).
+- Every roll from `Dice`; storm times and strike places from the world's age and seed, so all machines see the same ones (`AGENTS.md` rule 15).
 - Timing (owner): storms of about 30 s, starting about 90 s apart (a squall's `period`/`length`/`delay`). Strike damage is Spark's (use its constant, do not copy the number).
 - The AI must see strikes as danger (`danger_at`) and lightning lights the world for its sight.
 - Proof: a determinism check, a check that a strike hurts one under open sky and not one under a roof, a screenshot via the `life` showcase (`WORLD_SEED=0`).
@@ -95,9 +95,9 @@ None yet. Add new ones here.
 
 ---
 
-# Exact steps for a small model (the owner will use Haiku for every session)
+# Exact steps for a smaller model
 
-Rules for every session: read `CLAUDE.md` and this chapter first. Do only the items of your session. Say what you are about to change before you change it. After each item run its proof, then the test suite (removed 2026-12-18) (the quick set), and report in a few lines. Never loosen a test, add a retry or a longer wait. Never commit. If a step below does not match the code you find, STOP and tell the owner what you found. Look at every screenshot you take. Say what only the owner can judge (how it plays, how it sounds). Use the pattern `GODOT=...` from `CLAUDE.md` section 3 for the engine. Report every 15 minutes.
+Rules for every session: read `AGENTS.md` and this chapter first. Do only the items of your session. Say what you are about to change before you change it. After each item run its proof, then the test suite (removed 2026-12-18) (the quick set), and report in a few lines. Never loosen a test, add a retry or a longer wait. Never commit. If a step below does not match the code you find, STOP and tell the owner what you found. Look at every screenshot you take. Say what only the owner can judge (how it plays, how it sounds). Use the pattern `GODOT=...` from `AGENTS.md` section 3 for the engine. Report every 15 minutes.
 
 ## Session A: items 1 and 9 (Hex private, air-pocket test)
 
@@ -134,7 +134,7 @@ Steps:
 
 ## Session B: item 2 (the brain stops naming spells)
 
-First say which step of `17_redesign_plan.md` (its last section) and sections 27 and 27a of `23_movement_planning.md` this is (CLAUDE.md requires it). Facts found:
+First say which step of `17_redesign_plan.md` (its last section) and sections 27 and 27a of `23_movement_planning.md` this is (AGENTS.md requires it). Facts found:
 - Spell names in `scripts/brain/`: `brain_self.gd` lines 175-182 (`_wash`: `Hex.on(...)`, `curse.left() * incoming() * (Hex.BONUS - 1.0)`, `Hemorrhage.on(...)`, `Hemorrhage.SECONDS * 0.5 * Hemorrhage.HARM / Hemorrhage.TICK`, and a loop over `brain.notice.known(&"snails")` adding `wizard.max_stamina`); `brain_attack.gd` line ~101 (`total *= Hex.BONUS`) and line ~169 (the snail's `n.caster == wizard`); `brain_hand.gd` line ~283 (`Hemorrhage.TREMOR`); `brain_picture.gd` line ~69 (`Hex.on`).
 - `BodyStates.TABLE` (`scripts/wizard/body_states.gd`) already has `"hexed": {"takes": 1.5}`: it is the place for per-state facts. Read the whole file first and follow its form. Add what is missing under the state names `bleeding` (harm per tick, tick seconds, seconds), `drained` (the tremor in pixels), `pursued` (a snail on the heels: lethal).
 - The owner decided: the true figure from the spell's data wins over the old hard-coded one; small changes in AI choices are allowed, but report any difference. Also keep Hex's new rule (Session A): the +50% is for the caster only, so the brain counts `hexed` on a foe only for its own Hex and on itself never as its own bonus (a hex on the brain's own wizard is the rival's, so its `takes` counts against it).
@@ -176,7 +176,7 @@ Cast Thunderclap with a zigzag on the Air button; cast Featherfall and Spark and
 Facts: `Squall` (`scripts/scenery/squall.gd`) is a `CanvasLayer` that darkens the view on a timetable of the world's age (`period`, `length`, `delay`, `tint`, `strength`, `level()`); the jungle sets it in `scripts/arena/world_scenery.gd` (`rain = true`, `period = 75.0`, `length = 20.0`, `delay = 28.0`, `strength = 0.45`). `ScreenFlash.strike(tree, point, strength := 1.0)` flashes (`scripts/fx/screen_flash.gd`; Jolt calls it with 0.4); `ScreenFlash.lifting(tree)` lifts the Eclipse dark. `SparkStrike` (`scripts/spells/spark_strike.gd`) is the bolt: it stops at the first platform or ground and calls `ScreenFlash.strike(get_tree(), ground)`.
 Owner's design: storms of about 30 s starting about 90 s apart, much darker (as in the caves), strikes anywhere in the world, uniformly, one about every second on average but irregular (gaps from 0.2 s to 5 s), each with a warning of about 0.6 s, stopped by a roof like Spark, Spark's damage, wet takes more (the law of lightning in `Damage`, not a rule of its own), may light a fire on dry ground (law of heat), full screen flash for every strike whatever the distance, the game's existing thunder and rain sounds only (make none).
 Steps:
-1. Read `squall.gd`, `world_scenery.gd` (the jungle part), `spark_strike.gd`, `screen_flash.gd`, `eclipse.gd`, and `CLAUDE.md` rule 15 (dice) and `scripts/core/dice.gd`.
+1. Read `squall.gd`, `world_scenery.gd` (the jungle part), `spark_strike.gd`, `screen_flash.gd`, `eclipse.gd`, and `AGENTS.md` rule 15 (dice) and `scripts/core/dice.gd`.
 2. Make a `Thunderstorm` script (`scripts/scenery/thunderstorm.gd`) that reads the world's age from the squall (so storm times are the same on every machine) and, while a storm is on, schedules strikes. The next strike's gap must be a function of the world's seed and the strike's index (a fixed pseudo-random sequence, e.g. `RandomNumberGenerator` seeded from the world seed and the strike number), so every machine gets the same strikes without any message. Gap: uniformly irregular, mean about 1 s, between 0.2 s and 5 s (for example an exponential draw clamped to that range). Place: a uniform column over the world's width, from the same sequence.
 3. A strike: 0.6 s warning (a flicker/mark where it will hit: reuse the telegraph the game uses for other falling things, look at `Boulder`'s shadow and Spark), then call the same code as `SparkStrike` for the bolt, its damage (use Spark's constant, do not copy the number), roof test and the flash; apply the flash at full strength for every strike.
 4. Darkness: set the jungle squall's `strength` higher during a storm (try 0.8) or add a stronger veil during a storm only; the flash must lift it (`ScreenFlash.lifting`). Look at screenshots in a storm and out of it.
@@ -203,7 +203,7 @@ Play the portal world and the jungle: are the hitches and freezes gone? Do the A
 
 ## Starting prompts (paste one per session)
 
-Common first lines for every session: "Read CLAUDE.md and docs/handoff/26_notes_plan.md. Work only on the items named below, one at a time. Follow the 'Exact steps' for your session. Do not commit. Stop and tell me if a step does not match the code. Report every 15 minutes."
+Common first lines for every session: "Read AGENTS.md and docs/handoff/26_notes_plan.md. Work only on the items named below, one at a time. Follow the 'Exact steps' for your session. Do not commit. Stop and tell me if a step does not match the code. Report every 15 minutes."
 
 - **A:** "Session A: Hex private to its caster (item 1) and the air-pocket test (item 9)."
 - **B:** "Session B: item 2, the brain stops naming spells. Start by saying which step of 17_redesign_plan.md you are doing. Do session A first (it must be finished)."

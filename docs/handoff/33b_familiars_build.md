@@ -6,7 +6,7 @@ Written for a small model. Follow the steps in order. When something isn't cover
 
 ## 0. Rules for this whole job
 
-- **Read first:** `CLAUDE.md`, `02_codebase_map.md`, `11_network_play.md`, `29_authoritative_server.md`, `28_server_bot_audit.md`.
+- **Read first:** `AGENTS.md`, `02_codebase_map.md`, `11_network_play.md`, `29_authoritative_server.md`, `28_server_bot_audit.md`.
 - **Never commit, push or delete** the owner's files unless asked.
 - **After each step:** the test suite (removed 2026-12-18). At the end, the full the test suite (removed 2026-12-18). Report what's red and why. Don't loosen a test or add a wait.
 - **After adding a `class_name` or art:** `"$GODOT" --headless --path . --import`, then `--quit-after 200` and grep for `SCRIPT ERROR`.
@@ -135,7 +135,7 @@ Read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_mo
 - `MatchRecorder`: add `familiar` events (bond, swap, drop: wizard, school, place) and the familiar in the `book` record. Record the drawn name in each `page` event. Update the record list at the top of the file.
 - `tools/loop_measures.py`: add the share of casts in the familiar's school, and the top spell's share with and without a familiar.
 - Bonding chime: pick two free soft chimes (NOX SOUND Essentials, CC0, first), and **the owner chooses**. Never make a sound.
-- Update `02_codebase_map.md`, `art/CREDITS.md` (sound), and `CLAUDE.md`'s table.
+- Update `02_codebase_map.md`, `art/CREDITS.md` (sound), and `AGENTS.md`'s table.
 - Screenshots with a window (`--audio-driver Dummy`): each familiar in a graveyard and underground.
 - Report: what was built, the choices listed at the end of `33_familiars.md`, and what you couldn't check (sound, feel).
 

@@ -4,7 +4,7 @@
 
 Goal (owner, the server plan): the AI wizards run on a dedicated server and play as a connected person would. They read only what a player at that wizard could know, and act only by sending the inputs a person would send, one command per tick (the Valve Source server-side bot model, https://developer.valvesoftware.com/wiki/Server-Side_Bots).
 
-Chapters read for this audit: `CLAUDE.md`, `11_network_play.md`, `06_enemies_and_ai.md`, `18_human_limits.md`, and the last section of `17_redesign_plan.md` ("Done in one rewrite"). Not read: `23_movement_planning.md` sections 27 and 27a, and `25_ai_decisions.md`. See "Not checked" at the end.
+Chapters read for this audit: `AGENTS.md`, `11_network_play.md`, `06_enemies_and_ai.md`, `18_human_limits.md`, and the last section of `17_redesign_plan.md` ("Done in one rewrite"). Not read: `23_movement_planning.md` sections 27 and 27a, and `25_ai_decisions.md`. See "Not checked" at the end.
 
 ---
 

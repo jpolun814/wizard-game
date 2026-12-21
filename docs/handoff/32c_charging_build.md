@@ -12,7 +12,7 @@ This is the build plan for **charging only**. The design and its reasons are in 
 
 ## 0. Rules for the whole job
 
-- Read `CLAUDE.md` (all of it), `docs/handoff/02_codebase_map.md`, `docs/handoff/09_godot_pitfalls.md`, `docs/handoff/11_network_play.md` and `docs/handoff/29_authoritative_server.md`.
+- Read `AGENTS.md` (all of it), `docs/handoff/02_codebase_map.md`, `docs/handoff/09_godot_pitfalls.md`, `docs/handoff/11_network_play.md` and `docs/handoff/29_authoritative_server.md`.
 - **Standing order 1 (the AI):** before touching `scripts/brain/`, read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and name the plan step in the report. The AI gets no "charge when" rule and no new weight, wait or threshold. Its facts come from spell data and what it can see (doc 28).
 - **Rule 3 (nothing in the brain names a spell):** which spells charge is spell data (step C1), never a list in code.
 - **Never commit, push or delete** the owner's files unless asked.
@@ -119,7 +119,7 @@ Each step: the files, what to change, and "done when". Steps C1 to C4 can be don
 
 - **Files:** the five spells that grow with size (Flaming Sphere, Frostbolt, Ignite, Pebble, Stonefall) and their scripts (`32b` step 5, item 6 for the art); `scripts/wizard/` for the rings (new script `scripts/wizard/charge_rings.gd`, `class_name ChargeRings`, extending `Node2D`, child of the wizard).
 - **Size change:** the node's scale is multiplied by `sqrt(factor)`. Check the 2x art covers the smallest size: a quick release is 0.71 × 0.5 = 0.35 of the 2x art, shown smaller, with mipmaps (design section 4, rule 3). It is fine, but say so in the report.
-- **Rings:** one silhouette for all of the wizard's layers. First, check `CanvasGroup` (https://docs.godotengine.org/en/stable/classes/class_canvasgroup.html): whether it can wrap `parts_sprite.gd` layers and `magic_layer.gd` without changing the scene tree. If it cannot, stop and tell the owner, because a per-layer outline would ring the hat, robe and staff apart. Draw the rings as one outline in the school's colour, one ring per step, growing outward over its 1 s, with a thin dark border between rings. Check how `Flare` and `Glowcap` stay visible in darkness and copy that. The ring art, if drawn, is by a script in `tools/wizard_parts/` (CLAUDE.md rule 4).
+- **Rings:** one silhouette for all of the wizard's layers. First, check `CanvasGroup` (https://docs.godotengine.org/en/stable/classes/class_canvasgroup.html): whether it can wrap `parts_sprite.gd` layers and `magic_layer.gd` without changing the scene tree. If it cannot, stop and tell the owner, because a per-layer outline would ring the hat, robe and staff apart. Draw the rings as one outline in the school's colour, one ring per step, growing outward over its 1 s, with a thin dark border between rings. Check how `Flare` and `Glowcap` stay visible in darkness and copy that. The ring art, if drawn, is by a script in `tools/wizard_parts/` (AGENTS.md rule 4).
 - **Done when:** (a) parse check; (b) a windowed GIF of a wizard holding 0, 1, 2, 3 rings, showing the outward growth and the school colour; (c) a screenshot in darkness.
 
 ### C5. Recipe-based directional spells

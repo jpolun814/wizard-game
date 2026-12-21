@@ -56,10 +56,10 @@ Done and in the game. What differs from the plan below:
 and animations is chapter 20** (`docs/handoff/20_making_wizard_parts.md`).
 **Status (2026-11-17):** the art is finished. The integration below was begun (`scripts/wizard/parts_look.gd`,
 `scripts/wizard/part_frames.gd`, `art/parts/`); read the code for what
-is done. Follow the game's own `CLAUDE.md` first (wording rules, testing, network play); where this file and the game's docs
+is done. Follow the game's own `AGENTS.md` first (wording rules, testing, network play); where this file and the game's docs
 disagree, the game's docs win, and tell the owner.
 
-Suggested: copy this file into the game as `docs/handoff/19_character_creator.md` and add it to the chapter table in `CLAUDE.md`.
+Suggested: copy this file into the game as `docs/handoff/19_character_creator.md` and add it to the chapter table in `AGENTS.md`.
 
 ---
 
@@ -166,7 +166,7 @@ The order matters (for example the near hand must cover the weapon). Never reord
 | `weapon` | staff_orb, staff_crystal, staff_branch, wand, scepter |
 
 That is 6 x 3 x 6 x 5 x 6 x 4 x 6 x 5 x 6 x 5 = over 23 million combinations from 203 files. **Every combination is
-valid**; there are no forbidden pairs. The player-facing names are for you to write (follow section 0 of `CLAUDE.md`:
+valid**; there are no forbidden pairs. The player-facing names are for you to write (follow section 0 of `AGENTS.md`:
 American spelling, "Gray", "Color"). Suggested: Skin, Outfit (Coat / Robe / Tunic), Robe color, Hair, Hair color,
 Beard, Beard color, Hat (None / Pointed hat / Witch hat / Hood / Circlet), Hat color, Weapon (Orb staff / Crystal
 staff / Branch staff / Wand / Scepter).
@@ -245,7 +245,7 @@ It saves to `GameSettings` and tells everyone (`Net`). Keep that flow; change wh
   `HAIRS[...][1]`, `SKINS[...][1]`) or sample the part sheets.
 - On every change: `GameSettings.set_value("look", PartsLook.encode(config))`, re-dress the wizard, and announce the style
   to the other machines exactly as the panel does now.
-- Wording: follow `CLAUDE.md` section 0 (player-facing words). Labels are short nouns; buttons imperative.
+- Wording: follow `AGENTS.md` section 0 (player-facing words). Labels are short nouns; buttons imperative.
 
 ---
 

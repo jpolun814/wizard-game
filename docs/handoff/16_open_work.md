@@ -1,9 +1,9 @@
 # 16. Open work
 
-> **2026-12-14: open bugs and failing tests now live in GitHub issues** (`jpolun814/wizard-game`, issues #1 to #25; standing order 7 in `CLAUDE.md`). Search them with `gh issue list`. The detail below is the old copy, kept until each entry is replaced by its issue number; when they differ, the issue is the one that is kept up to date.
+> **2026-12-14: open bugs and failing tests now live in GitHub issues** (`jpolun814/wizard-game`, issues #1 to #25; standing order 7 in `AGENTS.md`). Search them with `gh issue list`. The detail below is the old copy, kept until each entry is replaced by its issue number; when they differ, the issue is the one that is kept up to date.
 
 What the owner has asked for or decided that is not built yet, and what is known to be wrong. Everything finished has been taken out of this list; the history
-is in git. Any player-facing line follows section 0 of `CLAUDE.md`, and no new spell is built without the owner approving the idea first.
+is in git. Any player-facing line follows section 0 of `AGENTS.md`, and no new spell is built without the owner approving the idea first.
 
 ## Measuring the AI
 
@@ -20,7 +20,7 @@ The plan of `23_movement_planning.md` is built (sections 15 and 16). Left:
 
 ## Waiting on the owner
 
-- **More attacking spells** (about 60% of spells able to do damage was the aim): on hold. Propose ideas as `CLAUDE.md` section 6 says; build only what the owner picks.
+- **More attacking spells** (about 60% of spells able to do damage was the aim): on hold. Propose ideas as `AGENTS.md` section 6 says; build only what the owner picks.
 
 ## Bugs and known failures
 

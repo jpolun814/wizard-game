@@ -95,11 +95,11 @@ This opens a host with nobody at it, on UDP port 24565 (set `WIZARD_PORT` to cha
 | `tools/` | Python scripts that cut and recolor the art, and the check runner |
 | `docs/` | Design notes, and `docs/handoff/` with one chapter per area of the code |
 
-To read about a part of the code before changing it, start with `CLAUDE.md` (the rules the project keeps and why) and then the chapter in `docs/handoff/` for that area. `02_codebase_map.md` has every script.
+To read about a part of the code before changing it, start with `AGENTS.md` (the rules the project keeps and why) and then the chapter in `docs/handoff/` for that area. `02_codebase_map.md` has every script.
 
 Some rules worth knowing before you add anything:
 
 - Every spell is its own script, and the spell's resource names it. Don't add a branch on a spell's name to a shared script.
-- Anything a player reads follows the wording rules at the top of `CLAUDE.md`.
+- Anything a player reads follows the wording rules at the top of `AGENTS.md`.
 - The gesture code in `scripts/gesture/` knows nothing about spells, so it can run under `-s` where the autoloads are missing.
 

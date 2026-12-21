@@ -48,7 +48,7 @@ Done, each with the quick set green and the full set showing only the known fail
 ## Ground rules for every step
 
 - **Behaviour does not change.** A refactor that fixes a bug or adds a feature is two changes: make them apart.
-- **One move at a time, then the parse check** (CLAUDE.md, Run and look). Known failures are in
+- **One move at a time, then the parse check** (AGENTS.md, Run and look). Known failures are in
   `16_open_work.md`; a new one is a regression.
 - **Public names, not reaching.** When a moved piece needs something from its owner, make that a public method of the owner (as `Arena.landing` and `Arena.ground_below` now are). Do
   not read another class's `_underscore` members.
@@ -77,12 +77,12 @@ other files unchanged: GDScript has no partial classes, and a base class cannot 
 | `BrainMend` (done: `brain.mend`) | `_mend`, `_tend`, the chant typing (`_type_then_say`, `_open_chant`, `_break_typing`), the bonfire |
 
 - `_attack_stroke` and `_cross` should stop being branches on a spell's name or a gate's kind: a spell (or a gate) knows how the AI casts it, in a table or on its own `Spell`
-  resource, as `CLAUDE.md` section 9 already asks for the effects.
+  resource, as `AGENTS.md` section 9 already asks for the effects.
 - The constants go with the skill that uses them. The magic numbers that are really a person's limits stay in `data/ai/human_limits.json`.
 - `SkyBrain` (the same job in the sky) should use the same skills where they apply (sight, hand, mend) and not a second copy.
 - Do the pure, state-free helpers first (the line and offset helpers, `_drift_table`, `_quickest_stroke`, `_densify`): they move as `static` functions and need no new fields.
 - The safety net is wide: `brain_spells_check`, `brains_start_check`, `route_check`, `cross_check`, `gate_check`, `tutorial_ai_check` (fails already), `arena_sim`, and the sims in
-  `CLAUDE.md` section 12. After the brain is touched, run all of them, and watch a sim by eye: the owner judges the AI by what looks like a person.
+  `AGENTS.md` section 12. After the brain is touched, run all of them, and watch a sim by eye: the owner judges the AI by what looks like a person.
 
 ## `scripts/arena/world.gd` (1,775 lines, 93 functions, 44 variables)
 
@@ -120,7 +120,7 @@ three others'", which was true once.
 **The shape to aim for.**
 
 - **`WizardStatus`:** the timed effects, each one a small object with `tick`, `blocks_cast`, `speed_factor`, `damage_factor` and `ends`, held in one list, instead of one field and one `if` per effect. A new effect becomes one class, which
-  is what `CLAUDE.md` section 9 asks of spells.
+  is what `AGENTS.md` section 9 asks of spells.
 - **Movement modes:** walking, swimming, flying and climbing as separate small pieces chosen each frame, so `_physics_process` is a few lines that pick one.
 - **`WizardLook`** (it exists for the figure) takes the animation and the overlays.
 - `take_damage`, stamina and the wounds stay in `Wizard`: they are the body.
@@ -134,7 +134,7 @@ three others'", which was true once.
 flames, the Firewall's up-and-out, the sizes and costs, the targeting types), and hands the result on. Every spell that needed a special read added a branch to it.
 
 **The shape to aim for.** `_end` as a short list of steps (read the stroke, resolve the spell, measure it, pay, hand it on), with each special read as an entry in the detector table
-(`scripts/gesture/`) rather than a branch. The gesture code must stay free of the spells and of autoloads (it loads under `-s`; `CLAUDE.md` section 9). The safety net is `test_gestures` (784
+(`scripts/gesture/`) rather than a branch. The gesture code must stay free of the spells and of autoloads (it loads under `-s`; `AGENTS.md` section 9). The safety net is `test_gestures` (784
 checks), `pieces_check`, `ritual_check`, `group_*_check` and the brain's stroke checks.
 
 ## Order
@@ -144,7 +144,7 @@ checks), `pieces_check`, `ritual_check`, `group_*_check` and the brain's stroke 
 3. `Wizard`: the status list first; movement modes after.
 4. `Caster._end`.
 
-After each file: update the map in `02_codebase_map.md`, the line counts above, and `CLAUDE.md` where it names a function that moved.
+After each file: update the map in `02_codebase_map.md`, the line counts above, and `AGENTS.md` where it names a function that moved.
 
 ## Smaller things seen on the way (not part of the redesign)
 
