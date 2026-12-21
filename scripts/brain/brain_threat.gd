@@ -92,13 +92,14 @@ func refresh() -> void:
 		var table := []
 		for name: String in spells:
 			var spell: Spell = SpellData.spells[name]
-			if not spell.pays_max() and spell.cost > stamina:
+			var level := brain.belief.spell_level(other, name)
+			if not spell.pays_max() and spell.cost_at({}, level) > stamina:
 				continue
-			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]))
-			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs)
+			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]), level)
+			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs, level)
 			if harm + states <= 0.0:
 				continue
-			table.append({"spell": spell, "does": spell.strikes, "p": float(spells[name]),
+			table.append({"spell": spell, "does": spell.strikes_at(level), "p": float(spells[name]),
 				"points": harm + states,
 				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
 		_tables[other.get_instance_id()] = table
@@ -334,9 +335,10 @@ func coming() -> Array[Dictionary]:
 				continue
 		else:
 			var me_body: Dictionary = brain.picture.me
+			var level := brain.belief.spell_level(stroke["foe"]["w"], name)
 			points = AttackModel.harm_to(SpellData.spells[name], me_body,
-				0.0) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
-				rate_from(stroke["foe"], wizard.global_position))
+				0.0, level) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
+				rate_from(stroke["foe"], wizard.global_position), level)
 		out.append({"eta": float(stroke["left"]) + float(does.get("after", 0.0)), "points": points,
 			"x": rect.get_center().x, "half": maxf(rect.size.x * 0.5, half), "kind": "stroke"})
 	return out

@@ -37,6 +37,7 @@ var _gave_up_route := {}
 var _gave_up_stair := {}  # the same for the far landing of a swinging stair
 var _best := INF
 var _air_speed := WALK
+var _air_dir := 0.0
 var _jumped := false  # this move's jump has been made, and the wizard is not down yet
 var _short := false   # this jump has been recorded as fallen short
 var _leap_for := 0.0  # seconds since it was made
@@ -263,10 +264,12 @@ func _leap_or_walk(body: CharacterBody2D, feet: Vector2, grounded: bool, delta: 
 		out["jump"] = true
 		out["speed"] = _air_speed_for(absf(gap), float(from.y - goal_tile.y) * TILE)
 		_air_speed = out["speed"]
+		_air_dir = out["dir"]
 		_jumped = true
 		_short = false
 		_leap_for = 0.0
 	elif not grounded and _jumped:
+		out["dir"] = _air_dir
 		out["speed"] = _air_speed
 	elif not grounded and body.velocity.y >= 0.0:
 		out["speed"] = FALL_SPEED  # off an edge: drop beside it, not far out over what is below

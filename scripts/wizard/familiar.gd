@@ -4,9 +4,10 @@ extends CharacterBody2D
 ## A familiar: the elemental spirit a wizard bonded with from a bottle (33_familiars.md). It follows
 ## its wizard about, one body per wizard whose ledger has a familiar (`Familiar.keep`). Walkers
 ## (tortoise, mandrake) run after it on the ground and never jump, and
-## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every familiar in the sky)
-## hover beside it and pass through the ground. A familiar is nothing a spell can hit: it is in no
-## danger group, so nothing hurts, pushes or puts it out, and it is not a wizard.
+## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every
+## familiar in the sky) hover beside it and pass through the ground. A familiar is nothing a spell
+## can hit: it is in no danger group, so nothing hurts, pushes or puts it out, and it is not a
+## wizard.
 
 const BEHIND := 40.0        # px behind the wizard it waits
 const FLOAT_HEIGHT := 34.0  # px above the wizard's feet, for a floater
@@ -254,7 +255,8 @@ func _ground_at(point: Vector2) -> bool:
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
-## True when a walker may not step into this place: lava is never walked on, and water is not either.
+## True when a walker may not step into this place: lava is never walked on, and water is not
+## either.
 func _liquid_blocks(point: Vector2) -> bool:
 	for pond: Node in get_tree().get_nodes_in_group("ponds"):
 		if pond.has_method("wet_at") and pond.wet_at(point) and pond.lava:

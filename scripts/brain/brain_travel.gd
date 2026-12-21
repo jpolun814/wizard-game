@@ -267,36 +267,48 @@ func _out_of_harm_step() -> Variant:
 	return null
 
 
-## Starting or keeping a dash over harm that lies ahead, and the steering itself.
+## Starting or keeping a dash over harm that lies ahead, and applying the steering controls.
 func _dash_or_steer(steer: Dictionary) -> float:
+	var override := _dash_for_harm(steer)
+	if not is_nan(override):
+		return override
+	return _apply_steer(steer)
+
+
+func _dash_for_harm(steer: Dictionary) -> float:
 	var ahead := signf(steer["dir"])
-	if ahead != 0.0 and wizard.is_on_floor() and dash <= 0.0:
-		# how far it goes before it can answer what it sees
-		var stop := Wizard.SPEED * brain.reaction_time()
-		var into: bool = steer["jump"] and _lands_in_harm()  # the leap it is about to make
-		var clear := ahead == _clear_dir and brain.clock < _clear_until and not into
-		var near := not clear and (_harm_ahead(ahead * stop * 0.5) or _harm_ahead(ahead * stop))
-		if not clear and (near or into or _harm_ahead(ahead * (stop + 2.0 * AttackModel.HALF_BODY))):
-			# harm lies on the way. One sum for all of it: it goes on when what that would take is less than
-			# what not going on would cost
-			var harm := _harm_to_go()
-			var at := ahead * (stop + 2.0 * AttackModel.HALF_BODY)
-			for off: float in [ahead * stop * 0.5, ahead * stop]:
-				if _harm_ahead(off):
-					at = off
-					break
-			if harm < wizard.max_stamina and harm < _cost_of_stopping(at, into):
-				dash = (stop + 2.0 * AttackModel.HALF_BODY) / Wizard.SPEED
-			else:
-				brain.route.hold_leap()
-				brain.route.wait()
-				if _take_another_way():
-					return 0.0
-				return -ahead * WizardBrain.WALK_SPEED * 0.8 if near else 0.0
-		elif not clear and not into:
-			_clear_dir = ahead
-			_clear_until = (brain.clock + float(WizardBrain.THINK_EVERY)
-				/ float(Engine.physics_ticks_per_second))
+	if ahead == 0.0 or not wizard.is_on_floor() or dash > 0.0:
+		return NAN
+	# how far it goes before it can answer what it sees
+	var stop := Wizard.SPEED * brain.reaction_time()
+	var into: bool = steer["jump"] and _lands_in_harm()  # the leap it is about to make
+	var clear := ahead == _clear_dir and brain.clock < _clear_until and not into
+	var near := not clear and (_harm_ahead(ahead * stop * 0.5) or _harm_ahead(ahead * stop))
+	if not clear and (near or into or _harm_ahead(ahead * (stop + 2.0 * AttackModel.HALF_BODY))):
+		# harm lies on the way. One sum for all of it: it goes on when what that would take is less than
+		# what not going on would cost
+		var harm := _harm_to_go()
+		var at := ahead * (stop + 2.0 * AttackModel.HALF_BODY)
+		for off: float in [ahead * stop * 0.5, ahead * stop]:
+			if _harm_ahead(off):
+				at = off
+				break
+		if harm < wizard.max_stamina and harm < _cost_of_stopping(at, into):
+			dash = (stop + 2.0 * AttackModel.HALF_BODY) / Wizard.SPEED
+			return NAN
+		brain.route.hold_leap()
+		brain.route.wait()
+		if _take_another_way():
+			return 0.0
+		return -ahead * WizardBrain.WALK_SPEED * 0.8 if near else 0.0
+	if not clear and not into:
+		_clear_dir = ahead
+		_clear_until = (brain.clock + float(WizardBrain.THINK_EVERY)
+			/ float(Engine.physics_ticks_per_second))
+	return NAN
+
+
+func _apply_steer(steer: Dictionary) -> float:
 	if steer["drop"]:
 		wizard.pad.drop_through()
 	if steer["jump"] and wizard.is_on_floor():

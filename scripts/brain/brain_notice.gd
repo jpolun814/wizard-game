@@ -38,6 +38,8 @@ var _from := Vector2.INF
 var _sees := {}                 # point -> whether it can see it
 var _at := {}                   # point -> `perils_at`'s answer
 var _boxes: Array[Rect2] = []   # every place anything that harms could be answered of
+var _live_nodes: Array[Node] = []
+var _live_boxes: Array[Rect2] = []
 var _boxed := false
 var _groups := {}               # group -> the things of it that bear on places (see `bearing_on`)
 var _worked := {}               # what others have worked out from these (see `worked`)
@@ -162,6 +164,8 @@ func _forget() -> void:
 	_sees.clear()
 	_at.clear()
 	_boxes.clear()
+	_live_nodes.clear()
+	_live_boxes.clear()
 	_boxed = false
 	_groups.clear()
 	_worked.clear()
@@ -170,10 +174,15 @@ func _forget() -> void:
 
 func _fresh() -> void:
 	var now := Engine.get_physics_frames()
-	if now != _frame or wizard.global_position != _from:
+	if now != _frame:
 		_frame = now
 		_from = wizard.global_position
 		_forget()
+	elif wizard.global_position != _from:
+		_from = wizard.global_position
+		_sees.clear()
+		_at.clear()
+		_worked.clear()
 
 
 ## Somewhere to keep what is worked out about places from what is asked here, for as long as these
@@ -194,9 +203,15 @@ func _sees_at(point: Vector2) -> bool:
 func _near_any(point: Vector2) -> bool:
 	if not _boxed:
 		_boxed = true
+		_boxes.clear()
+		_live_nodes.clear()
+		_live_boxes.clear()
 		for node in _gathered():
 			if is_instance_valid(node) and not node.is_queued_for_deletion():
-				_boxes.append((node.peril_box() as Rect2).grow(8.0))
+				var box: Rect2 = (node.peril_box() as Rect2).grow(8.0)
+				_live_nodes.append(node)
+				_live_boxes.append(box)
+				_boxes.append(box)
 		for row: Remembered in _perils.values():
 			_boxes.append(row.box)
 	for box in _boxes:
@@ -243,9 +258,10 @@ func perils_at(point: Vector2) -> Array[Dictionary]:
 	if not _near_any(point):
 		return out
 	if _sees_at(point):
-		for node in _gathered():
-			if (is_instance_valid(node) and not node.is_queued_for_deletion()
-					and (node.peril_box() as Rect2).grow(8.0).has_point(point)):
+		for i in _live_nodes.size():
+			var node := _live_nodes[i]
+			if (_live_boxes[i].has_point(point) and is_instance_valid(node)
+					and not node.is_queued_for_deletion()):
 				var does: Dictionary = node.peril_at(point)
 				if not does.is_empty():
 					out.append(does)

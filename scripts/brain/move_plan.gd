@@ -199,12 +199,15 @@ func _open(from: Vector2, to: Vector2) -> bool:
 ## Along the top of water to the bank at the far side: on a wave that carries it, or on a floor laid
 ## there.
 func _ride(here: PlanPlace, ride: Dictionary) -> void:
+	var can_dry: bool = not ride["laid"] and float(ride["speed"]) > _pace
 	for dir: int in [1, -1]:
 		var row := here.tile.y
 		var most := int(float(ride["speed"]) * float(ride["lasts"]) * 0.8 / MoveMap.TILE)
 		var wet_from := INF
 		var wet_to := INF
 		var level := 0.0
+		var dry_end := WorldNav.NONE
+		var dry_k := 0
 		for k in range(1, mini(most, RIDE_MOST)):
 			var x := here.tile.x + dir * k
 			var mid := (x + 0.5) * MoveMap.TILE
@@ -251,6 +254,9 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 						leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
 					_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
 					break
+				if can_dry:
+					dry_end = dry
+					dry_k = k
 			elif top < INF and not map.solid(Vector2i(x, row)):
 				if wet_from == INF:
 					if k > RIDE_FROM:
@@ -260,6 +266,18 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 				wet_to = mid
 			else:
 				break
+		if can_dry and wet_from == INF and dry_end != WorldNav.NONE:
+			var ride_seconds: float = (float(ride["draw"]) + SETTLE
+				+ dry_k * MoveMap.TILE / float(ride["speed"]))
+			if ride_seconds < dry_k * MoveMap.TILE / _pace:
+				var leg := PlanLeg.new()
+				leg.kind = "ride"
+				leg.to = dry_end
+				leg.seconds = ride_seconds
+				leg.casts.append({"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
+					"at": MoveMap.feet(here.tile), "when": 0.0})
+				leg.holds.append({"dir": float(dir), "from": 0.0})
+				_come(here, dry_end, null, leg, ride_seconds, ride["cost"], here.buffs)
 
 
 ## Whether there is a way on foot alone, over ground that costs nothing: then spells are only a

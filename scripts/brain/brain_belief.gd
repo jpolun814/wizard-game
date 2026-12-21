@@ -28,7 +28,8 @@ func record(other: Wizard) -> Dictionary:
 	var id := other.get_instance_id()
 	if not _rivals.has(id):
 		_rivals[id] = {
-			"casts": {}, "total": 0, "holds": {}, "blows": 0, "at_me": 0, "seen_for": 0.0,
+			"casts": {}, "total": 0, "holds": {}, "copies": {}, "familiar": "", "blows": 0,
+			"at_me": 0, "seen_for": 0.0,
 				"stamina": Wizard.MAX_STAMINA, "since_spent": 99.0, "strength": Wizard.MAX_STAMINA, "hits": 0.0,
 				"expected": 0.0, "by": {},
 			"dodged": {}, "cast_at": -99.0, "dear_at": -99.0, "pending": [],
@@ -58,6 +59,7 @@ func tick(delta: float) -> void:
 		var seen := wizard.eyes.sees_wizard(other)
 		if seen:
 			row["seen_for"] += delta
+			row["familiar"] = _seen_familiar(other)
 		row["since_spent"] += delta
 		if row["since_spent"] >= Wizard.REGEN_DELAY:
 			row["stamina"] = minf(row["stamina"] + Wizard.STAMINA_REGEN * delta, row["strength"])
@@ -97,6 +99,27 @@ func _page_taken_by(reader: Wizard, names: Array) -> void:
 	for name: String in names:
 		if SpellData.spells.has(name):
 			row["holds"][name] = true
+			row["copies"][name] = int(row["copies"].get(name, 0)) + 1
+
+
+## What level this rival is believed to hold `spell_name` at, from copies seen picked up and any
+## familiar seen beside them (never by reading their ledger).
+func spell_level(other: Wizard, spell_name: String) -> int:
+	if not is_instance_valid(other) or not SpellData.spells.has(spell_name):
+		return 1
+	var row := record(other)
+	var base := maxi(1, int(row["copies"].get(spell_name, 0)))
+	var fam: String = row["familiar"]
+	if fam != "" and SpellData.spells[spell_name].school == fam:
+		return base + Ledger.FAMILIAR_LEVELS
+	return base
+
+
+func _seen_familiar(other: Wizard) -> String:
+	for node in wizard.get_tree().get_nodes_in_group("familiars"):
+		if node is Familiar and node.wizard == other:
+			return node.school
+	return ""
 
 
 func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) -> void:
