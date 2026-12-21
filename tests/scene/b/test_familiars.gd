@@ -169,6 +169,24 @@ func test_world_bottles_swap_drop_and_carry() -> void:
 	if spoils != null:
 		assert_gt(fallen.global_position.distance_to(spoils.global_position), ArenaGen.TILE)
 
+	# Late joiner receives _bonds_gone replay: wizard bonds and bottle is consumed.
+	var replay_bottle := FamiliarBottle.new()
+	replay_bottle.name = "BottleReplayTest"
+	replay_bottle.school = "Air"
+	replay_bottle.global_position = w1.player.global_position
+	w1.add_child(replay_bottle)
+	w1.player.ledger.set_familiar("")
+	w1.call("_bonds_gone", [{
+		"id": "late_bond_1",
+		"bottle": "BottleReplayTest",
+		"wizard": String(w1.player.name),
+		"school": "Air",
+		"at": replay_bottle.global_position,
+	}])
+	await wait_physics_frames(2)
+	assert_eq(w1.player.ledger.familiar, "Air")
+	assert_true(not is_instance_valid(replay_bottle) or replay_bottle.is_queued_for_deletion())
+
 	# A world-1 bond carries into world 2.
 	w1.ledgers[w1.my_seat()] = w1.player.ledger
 	var vitals: Array[Dictionary] = []
@@ -182,7 +200,7 @@ func test_world_bottles_swap_drop_and_carry() -> void:
 	var w2 := await _wait_world(host, w1)
 	assert_not_null(w2)
 	await wait_physics_frames(4)
-	assert_eq(w2.player.ledger.familiar, swap_school)
+	assert_eq(w2.player.ledger.familiar, "Air")
 
 	host.queue_free()
 	await wait_physics_frames(2)

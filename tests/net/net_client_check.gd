@@ -30,6 +30,8 @@ func _run() -> void:
 		return
 	if not await _step_world(tree, lab):
 		return
+	if not await _step_sealed_page(tree):
+		return
 	await _step_disconnect(tree)
 
 
@@ -147,6 +149,34 @@ func _step_world(tree: SceneTree, lab: Lab) -> bool:
 		return false
 	print("NET_STEP OK world ack=%d->%d x=%.1f->%.1f" % [
 		ack_before_world, Net.acked, world_start_x, world_own.global_position.x
+	])
+	return true
+
+
+func _step_sealed_page(tree: SceneTree) -> bool:
+	var world_own := _own_wizard()
+	# Client reads a sealed page and verifies its ledger updates from the host's draw.
+	var sealed_page: PagePickup = null
+	for node: Node in tree.get_nodes_in_group("pages"):
+		if node is PagePickup and not node is FamiliarBottle:
+			var p := node as PagePickup
+			if p.sealed != "" and p.gives(world_own.ledger):
+				sealed_page = p
+				break
+	if sealed_page == null:
+		_finish("no sealed page found in World for client read check")
+		return false
+	var ver_before := world_own.ledger.version
+	var sealed_name := String(sealed_page.name)
+	(_host.current as World).rpc_id(1, &"_ask_to_read", sealed_name)
+	var read_ok := await _wait_until(tree, 180, func() -> bool:
+		var w := _own_wizard()
+		return w != null and w.ledger.version > ver_before)
+	if not read_ok:
+		_finish("client ledger did not update after reading sealed page %s" % sealed_name)
+		return false
+	print("NET_STEP OK sealed_page=%s ledger_v=%d->%d" % [
+		sealed_name, ver_before, _own_wizard().ledger.version
 	])
 	return true
 
