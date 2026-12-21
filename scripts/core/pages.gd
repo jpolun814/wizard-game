@@ -488,6 +488,10 @@ static func _lay_copies(graph: WorldGraph, copies: Array[String], placed: Array)
 			free.append(room)
 	for entry_name in copies:
 		if free.is_empty():
+			# bottles are never dropped when cave halls run out: lay remaining ones on the surface
+			if entry_name.begins_with("bottle:"):
+				_lay_copies_in_the_open(graph, [entry_name], placed)
+				continue
 			break  # no hall is left for this copy or any after it: they are dropped
 		var room := _farthest(graph, free, spots)
 		free.erase(room)
@@ -550,6 +554,10 @@ static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 			best = _farthest_column(taken, landmarks)
 		if best < 0:
 			best = _farthest_column(taken, range(first, last), graph)
+		if best < 0 and entry_name.begins_with("bottle:"):
+			# bottles are never dropped for lack of 40-tile spacing: pick the farthest column at least
+			# 3 tiles from every other pickup (33_familiars.md)
+			best = _farthest_column(taken, range(first, last), graph, WorldPages.CLUSTER_GAP)
 		if best < 0:
 			break  # no column is left that a page may lie on: the rest are dropped
 		_add_copy(placed, entry_name, {"room": 0, "x": best})
@@ -559,13 +567,14 @@ static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 ## The column of those given that is farthest from every taken column, the lowest on a tie. When
 ## `graph` is given, a column a page may not lie on (MIN_APART, or in the way of a pond or
 ## thicket) is never chosen. -1 when none is left.
-static func _farthest_column(taken: Array[int], columns, graph: WorldGraph = null) -> int:
+static func _farthest_column(taken: Array[int], columns, graph: WorldGraph = null,
+	min_apart := MIN_APART) -> int:
 	var best := -1
 	var best_gap := -1.0
 	for column: int in columns:
 		if taken.has(column):
 			continue
-		if graph != null and (not _far_from(column, taken) or in_the_way(graph, column)):
+		if graph != null and (not _far_from(column, taken, min_apart) or in_the_way(graph, column)):
 			continue
 		var gap := 1.0e9
 		for other in taken:
@@ -681,9 +690,9 @@ static func _spread_columns(graph: WorldGraph, count: int) -> Array[int]:
 
 
 ## True when a column is at least MIN_APART from every one of these.
-static func _far_from(column: int, taken: Array[int]) -> bool:
+static func _far_from(column: int, taken: Array[int], min_apart := MIN_APART) -> bool:
 	for other in taken:
-		if absi(column - other) < MIN_APART:
+		if absi(column - other) < min_apart:
 			return false
 	return true
 

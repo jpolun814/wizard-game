@@ -224,7 +224,7 @@ func _lay_clusters(first: int) -> void:
 		pickup.name = "Page%d" % index  # the same on every machine, so the host can say which was read
 		index += 1
 		_seal_start(pickup)
-		pickup.position = _cluster_spots(places[seat], 1)[0]
+		pickup.position = _cluster_spots(places[seat], 1, CLUSTER_GAP - 1, false, true)[0]
 		world.add_child(pickup)
 
 
@@ -371,7 +371,7 @@ static func _school_of(page: String) -> String:
 ## too little room round it gets the rest set down on the last spot, a little to one side of each
 ## other.
 func _cluster_spots(origin: Vector2, count: int, apart := CLUSTER_GAP - 1,
-		clear_of_pages := false) -> Array[Vector2]:
+		clear_of_pages := false, clear_of_bottles := false) -> Array[Vector2]:
 	var feet := world.floor_under(origin - Vector2(0.0, 8.0))
 	var column := floori(origin.x / World.TILE)
 	var reachable: Array[Vector2] = []  # the floor at each column a wizard can walk to, nearest first
@@ -404,7 +404,8 @@ func _cluster_spots(origin: Vector2, count: int, apart := CLUSTER_GAP - 1,
 		# a familiar's bottle lies away from every page too (33_familiars.md), not only from its book; a
 		# pickup of a seat does not (its spot is unchanged)
 		if gap_ok and absf(spot.x - origin.x) >= apart * World.TILE \
-				and (not clear_of_pages or _clear_of_pages(spot)):
+				and (not clear_of_pages or _clear_of_pages(spot)) \
+				and (not clear_of_bottles or _clear_of_bottles(spot)):
 			out.append(spot)
 		if out.size() == count:
 			break
@@ -432,6 +433,15 @@ func _clear_of_pages(point: Vector2) -> bool:
 	for pickup: Node in world.get_tree().get_nodes_in_group("pages"):
 		if pickup.get_parent() == world and is_instance_valid(pickup) \
 				and (pickup as Node2D).global_position.distance_to(point) < CLUSTER_GAP * World.TILE:
+			return false
+	return true
+
+
+## True when no familiar bottle of this world lies within CLUSTER_GAP tiles of `point`.
+func _clear_of_bottles(point: Vector2) -> bool:
+	for bottle: Node in world.get_tree().get_nodes_in_group("bottles"):
+		if bottle.get_parent() == world and is_instance_valid(bottle) \
+				and (bottle as Node2D).global_position.distance_to(point) < CLUSTER_GAP * World.TILE:
 			return false
 	return true
 

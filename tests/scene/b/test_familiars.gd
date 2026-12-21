@@ -1,0 +1,200 @@
+extends GutTest
+
+const WORLD_SCENE := preload("res://scenes/world.tscn")
+
+
+func test_familiar_fades_and_ignores_circle_area_spell() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var w := lab.player
+	TestStage.reset_wizard(w, TestStage.floor_spot(lab, -10))
+	w.ledger = Ledger.of(["Ignite"])
+	w.ledger.set_familiar("Fire")
+	Familiar.keep(w)
+	await wait_physics_frames(3)
+
+	assert_true(w.has_meta(&"familiar"))
+	var fam := w.get_meta(&"familiar") as Familiar
+	assert_not_null(fam)
+	assert_eq(fam.collision_layer, 0)
+	assert_false(fam.is_in_group("wizards"))
+	assert_false(SpellTargets.affects(fam))
+
+	# A circle-area spell right on the familiar does not touch or remove it.
+	SpellTargets.hurt_within(lab.get_tree(), fam.global_position, 120.0, 50, "Fire")
+	await wait_physics_frames(2)
+	assert_true(is_instance_valid(fam))
+	assert_false(fam.is_queued_for_deletion())
+
+	# Fading the wizard fades its familiar and turns off its light.
+	w.fade_time = 2.0
+	await wait_physics_frames(2)
+	var sprite := fam.get("_sprite") as AnimatedSprite2D
+	var light := fam.get("_light") as PointLight2D
+	assert_almost_eq(sprite.modulate.a, Wizard.FADE_ALPHA, 0.01)
+	assert_not_null(light)
+	assert_false(light.enabled)
+	w.fade_time = 0.0
+	await wait_physics_frames(2)
+	assert_almost_eq(sprite.modulate.a, 1.0, 0.01)
+	assert_true(light.enabled)
+
+	TestStage.close(lab)
+
+
+func test_walker_familiar_waits_at_gap() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var spot := TestStage.floor_spot(lab, -10)
+	var start := spot + Vector2(-400.0, -400.0)
+	var w := lab.player
+	TestStage.reset_wizard(w, start)
+	w.ledger = Ledger.of([])
+	w.ledger.set_familiar("Earth")
+
+	# Two elevated platforms separated by a 96 px gap (narrower than TELEPORT_FAR).
+	var left_plat := StaticBody2D.new()
+	left_plat.collision_layer = 1
+	var left_shape := CollisionShape2D.new()
+	var left_rect := RectangleShape2D.new()
+	left_rect.size = Vector2(120.0, 32.0)
+	left_shape.shape = left_rect
+	left_plat.add_child(left_shape)
+	left_plat.global_position = start + Vector2(0.0, 16.0)
+	lab.add_child(left_plat)
+
+	var right_plat := StaticBody2D.new()
+	right_plat.collision_layer = 1
+	var right_shape := CollisionShape2D.new()
+	var right_rect := RectangleShape2D.new()
+	right_rect.size = Vector2(120.0, 32.0)
+	right_shape.shape = right_rect
+	right_plat.add_child(right_shape)
+	right_plat.global_position = start + Vector2(216.0, 16.0)
+	lab.add_child(right_plat)
+
+	Familiar.keep(w)
+	await wait_physics_frames(4)
+	var fam := w.get_meta(&"familiar") as Familiar
+	assert_not_null(fam)
+	fam.global_position = start + Vector2(0.0, -1.0)
+	# Place wizard on the right platform, facing right so goal is still across the gap.
+	w.global_position = start + Vector2(236.0, -1.0)
+	w.facing = 1
+	var gap_left_edge := start.x + 60.0
+	await wait_physics_frames(45)
+	assert_lt(fam.global_position.x, gap_left_edge + 12.0, "walker should stop at gap edge")
+	assert_lt(fam.global_position.y, start.y + 40.0, "walker should not walk off into the gap")
+
+	left_plat.queue_free()
+	right_plat.queue_free()
+	TestStage.close(lab)
+
+
+func test_world_bottles_swap_drop_and_carry() -> void:
+	MatchRecorder.silent = true
+	var host := MatchHost.new()
+	add_child(host)
+	var state := host.state
+	state.arrive_by_portal = false
+	state.random_start = false
+	state.width_scale = 1.0
+	state.first_biome = "graveyard"
+	state.next_seed = 77
+	host.go(WORLD_SCENE.resource_path)
+	var w1 := await _wait_world(host)
+	assert_not_null(w1)
+	await wait_physics_frames(4)
+
+	# Every school has a bottle in the world, and none lies within 3 tiles of a page.
+	var bottles: Array[FamiliarBottle] = []
+	var pages: Array[PagePickup] = []
+	var schools := {}
+	for node: Node in get_tree().get_nodes_in_group("bottles"):
+		if node is FamiliarBottle:
+			var b := node as FamiliarBottle
+			bottles.append(b)
+			schools[b.school] = true
+	for node: Node in get_tree().get_nodes_in_group("pages"):
+		if node is PagePickup and not node is FamiliarBottle:
+			pages.append(node as PagePickup)
+	for school: String in SpellData.SCHOOL_BUTTONS:
+		assert_true(schools.has(school), "world missing familiar bottle for %s" % school)
+	assert_gt(bottles.size(), 0, "expected bottles in world")
+	var min_gap := 3.0 * ArenaGen.TILE
+	for b: FamiliarBottle in bottles:
+		for p: PagePickup in pages:
+			assert_gte(
+				b.global_position.distance_to(p.global_position),
+				min_gap - 1.0,
+				"%s bottle too close to page %s" % [b.school, p.name]
+			)
+	if bottles.size() < 2:
+		host.queue_free()
+		return
+
+	# Swapping in a world leaves <name>_old behind.
+	w1.player.ledger.set_familiar("Fire")
+	var swap_bottle := bottles[0]
+	var swap_school := swap_bottle.school
+	if swap_school == "Fire":
+		swap_bottle = bottles[1]
+		swap_school = swap_bottle.school
+	var swap_name := String(swap_bottle.name)
+	var swap_at := swap_bottle.global_position
+	w1.call("_bonded", "test_swap_1", swap_name, String(w1.player.name), swap_school, swap_at)
+	assert_eq(w1.player.ledger.familiar, swap_school)
+	var old_bottle := w1.get_node_or_null(NodePath(swap_name + "_old")) as FamiliarBottle
+	assert_not_null(old_bottle, "swap in a world must leave <name>_old bottle")
+	assert_eq(old_bottle.school, "Fire")
+
+	# Dying lays a bottle apart from the book and clears the familiar.
+	var rival: Wizard = null
+	for r: Wizard in w1.rivals:
+		if is_instance_valid(r) and not r.dead:
+			rival = r
+			break
+	assert_not_null(rival)
+	rival.ledger = Ledger.of(["Ignite"])
+	rival.ledger.set_familiar("Blood")
+	w1.pages.drop(rival)
+	await wait_physics_frames(2)
+	assert_eq(rival.ledger.familiar, "")
+	var spoils := w1.get_node_or_null(NodePath("Spoils" + String(rival.name))) as PagePickup
+	var fallen := w1.get_node_or_null(
+		NodePath("Bottle" + String(rival.name) + "_fallen")
+	) as FamiliarBottle
+	assert_not_null(fallen, "death must lay a fallen familiar bottle")
+	assert_eq(fallen.school, "Blood")
+	if spoils != null:
+		assert_gt(fallen.global_position.distance_to(spoils.global_position), ArenaGen.TILE)
+
+	# A world-1 bond carries into world 2.
+	w1.ledgers[w1.my_seat()] = w1.player.ledger
+	var vitals: Array[Dictionary] = []
+	for seat: Wizard in w1.seats:
+		if is_instance_valid(seat):
+			vitals.append({"alive": not seat.dead, "max": seat.max_stamina, "stamina": seat.stamina})
+		else:
+			vitals.append({"alive": false, "max": 0.0, "stamina": 0.0})
+	state.next_seed = state.advance(w1.ledgers, vitals, Incantation.seed_count())
+	host.go(WORLD_SCENE.resource_path)
+	var w2 := await _wait_world(host, w1)
+	assert_not_null(w2)
+	await wait_physics_frames(4)
+	assert_eq(w2.player.ledger.familiar, swap_school)
+
+	host.queue_free()
+	await wait_physics_frames(2)
+
+
+func _wait_world(host: MatchHost, previous: Node = null) -> World:
+	for _i in 300:
+		if (
+			is_instance_valid(host.current)
+			and host.current != previous
+			and host.current is World
+		):
+			return host.current as World
+		await wait_physics_frames(1)
+	return null
