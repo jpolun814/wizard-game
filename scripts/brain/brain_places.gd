@@ -194,7 +194,7 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 	if travel > 0.0:
 		var mid := here.lerp(there, 0.5)
 		harm += brain.threat.rate_at(mid, Wizard.SPEED) * travel
-		if not leaping:
+		if not leaping and absf(there.x - here.x) > 64.0:
 			harm += brain.threat.hazard_at(mid) * travel
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
 	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)

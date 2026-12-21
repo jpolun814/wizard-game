@@ -591,24 +591,29 @@ func no_path() -> Array[Vector2i]:
 func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 		also := {}) -> Array[Vector2i]:
 	var perils: Array = brain.notice.perils_known()
-	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, from, perils.size(),
+	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(),
 		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size()]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
 	var key := [to, shut, not (only.is_empty() and also.is_empty())]
-	if not _ways.has(key):
-		# the time that a tile of walking is worth is the same for every edge of one search: it is worked
-		# out once here, not per edge in _toll
-		# (which asked the explorer whether any ground is left, a loop over all it has seen, for each edge
-		# it weighed)
-		_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
-		_ways[key] = wizard.nav.path(from, to, shut, [],
-			_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
-			BrainExplore.SQUARE, also)
-		_toll_rate = -1.0
-	var out: Array[Vector2i] = (_ways[key] as Array[Vector2i]).duplicate()
-	return out
+	if _ways.has(key):
+		var cached: Array = _ways[key]
+		if not cached.is_empty():
+			var idx := cached.find(from)
+			if idx >= 0:
+				var sliced: Array[Vector2i] = []
+				sliced.assign(cached.slice(idx))
+				return sliced
+	# the time that a tile of walking is worth is the same for every edge of one search: it is worked
+	# out once here, not per edge in _toll
+	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
+	var found: Array[Vector2i] = wizard.nav.path(from, to, shut, [],
+		_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
+		BrainExplore.SQUARE, also)
+	_toll_rate = -1.0
+	_ways[key] = found
+	return found.duplicate()
 
 
 ## What a move would take from it, as tiles of walking, for what it knows of there. The harm is

@@ -300,7 +300,7 @@ func _risk(feet: Vector2) -> float:
 func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
 	var kept: Dictionary = _page_ways.get(id, {})
 	if (not kept.is_empty() and kept["to"] == stand
-			and Vector2(start - (kept["from"] as Vector2i)).length() <= 2.0):
+			and Vector2(start - (kept["from"] as Vector2i)).length() <= 4.0):
 		return kept["path"]
 	_credit += brain.plan_budget.take(brain, SEARCH_UNITS - _credit)
 	if _credit >= SEARCH_UNITS:
