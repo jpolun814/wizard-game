@@ -8,7 +8,7 @@ extends RefCounted
 
 # each thing in the way: its node, box, edge, and how it is undone
 var items: Array[Dictionary] = []
-var waters: Array[Object] = []  # the things in the way that are water
+var waters: Array[Dictionary] = []  # snapshotted water perils: {"box": Rect2, "level": float}
 var states: Array  # the states the moves of this plan leave on a body (see MovePlan._learn)
 var _on_cache := {}  # tile -> what is on it, read once (see on)
 
@@ -17,7 +17,9 @@ func _init(shared_states: Array) -> void:
 	states = shared_states
 
 
-## What lies in the way, the nearest to the way there first.
+## What lies in the way, the nearest to the way there first. Snapshots all peril properties into
+## plain Rect2 / Dictionary / float data on the main thread so search never touches live Nodes
+## (safe for WorkerThreadPool and much faster during expansion).
 func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 	var a := MoveMap.feet(from)
 	var b := MoveMap.feet(goal)
@@ -29,9 +31,10 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 	var sorted := nodes.duplicate()
 	sorted.sort_custom(func(one: Object, two: Object) -> bool: return far[one] < far[two])
 	for node: Object in sorted:
-		if node.has_method("is_water") and node.is_water():
-			waters.append(node)
 		var whole: Rect2 = node.peril_box()
+		if node.has_method("is_water") and node.is_water():
+			var level: float = node.surface_at(whole.get_center().x)
+			waters.append({"box": whole, "level": level})
 		# (one that a strike undoes only in part is so many parts, each with a strike of its own)
 		var strike: float = node.undone_reach() if node.has_method("undone_reach") else INF
 		var parts := 1
@@ -42,25 +45,24 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 				whole.size.x / parts, whole.size.y)
 			var edge := box.grow_individual(20.0 if k == 0 else 0.0, 20.0, 20.0 if k == parts - 1 else 0.0,
 				20.0)
+			var does: Dictionary = node.peril_at(box.get_center())
+			var row: Array = []
+			if not does.is_empty():
+				row = [items.size(), float(does["harm"]), float(does["pace"]), does.get("jump", true),
+					float(does.get("after", 0.0)), String(does.get("shared", "")),
+					String(does.get("kind", ""))]
 			items.append({"node": node, "box": box, "edge": edge, "undone": node.undone_by(),
-				"middle": strike != INF})
+				"middle": strike != INF, "does": row})
 
-## What goes on at a tile: each thing in the way that is there.
+## What goes on at a tile: each thing in the way that is there (reads only snapshotted data).
 func on(tile: Vector2i) -> Array:
 	if not _on_cache.has(tile):
 		var found := []
 		var feet := MoveMap.feet(tile) + Vector2(0.0, -6.0)
 		for k in items.size():
-			# (it thinks over many frames, and a flow may be gone by then)
-			if is_instance_valid(items[k]["node"]) and (items[k]["edge"] as Rect2).has_point(feet):
-				var does: Dictionary = {}
-				for off: Vector2 in [Vector2.ZERO, Vector2(-14.0, 0.0), Vector2(14.0, 0.0),
-					Vector2(0.0, -20.0)]:
-					if does.is_empty():
-						does = items[k]["node"].peril_at(feet + off)
-				if not does.is_empty():
-					found.append([k, float(does["harm"]), float(does["pace"]), does.get("jump", true),
-						float(does.get("after", 0.0)), String(does.get("shared", "")), String(does.get("kind", ""))])
+			var row: Array = items[k]["does"]
+			if not row.is_empty() and (items[k]["edge"] as Rect2).has_point(feet):
+				found.append(row)
 		_on_cache[tile] = found
 	return _on_cache[tile]
 
@@ -133,9 +135,9 @@ func near(tile: Vector2i, buffs: int) -> bool:
 ## The harm of the worst thing in the way that it knows of: what it takes where chance may set it
 ## down in one.
 func worst() -> float:
-	var worst := 0.0
+	var best := 0.0
 	for one: Dictionary in items:
-		if is_instance_valid(one["node"]):
-			worst = maxf(worst,
-				float(one["node"].peril_at((one["box"] as Rect2).get_center()).get("harm", 0.0)))
-	return worst
+		var row: Array = one["does"]
+		if not row.is_empty():
+			best = maxf(best, float(row[1]))
+	return best

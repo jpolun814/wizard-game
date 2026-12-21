@@ -213,12 +213,10 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 			var mid := (x + 0.5) * MoveMap.TILE
 			var feet := MoveMap.feet(Vector2i(x, row)).y
 			var top := INF
-			for water in _peril.waters:
-				if not is_instance_valid(water):
-					continue
-				var box: Rect2 = water.peril_box()
+			for water: Dictionary in _peril.waters:
+				var box: Rect2 = water["box"]
 				if mid > box.position.x and mid < box.end.x:
-					var at: float = water.surface_at(mid)
+					var at: float = water["level"]
 					if at > feet - 10.0 and at < feet + 52.0:
 						top = minf(top, at)
 			var dry := WorldNav.NONE
