@@ -14,6 +14,7 @@ var wizard: Wizard
 var scores := {}        # name -> score, as last weighed (what the drills and the recorder read)
 var worths := {}        # name -> what it was worth before its price
 var chose := ""         # the last spell or chant begun
+var _stroke_cache := {} # "name|errand" -> cached _stroke_cost for one weigh() pass
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -47,10 +48,14 @@ func weigh() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	scores = {}
 	worths = {}
+	_stroke_cache.clear()
 	if WizardShow.shifted(wizard):
 		_shape_blows(out)
 		return out
-	var ready := SpellData.that_strike().filter(brain.ready_to_cast)
+	var ready := []
+	for name: String in SpellData.that_strike():
+		if brain.ready_to_cast(name):
+			ready.append(name)
 	_attacks(out, ready)
 	_note_rate(out)
 	_creatures(out, ready)
@@ -68,12 +73,16 @@ func weigh() -> Array[Dictionary]:
 ## drag a stroke drawn on the move. The seconds are lost to its
 ## errand, unless the stroke is the errand: a blow at a rival it set out to fight.
 func _stroke_cost(spell_name: String, on_errand := false) -> float:
+	var key := spell_name + ("|1" if on_errand else "|0")
+	if _stroke_cache.has(key):
+		return _stroke_cache[key]
 	var draw := brain.draw_time(spell_name)
 	var cost := 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
 	if not brain.hand.drag_ok(spell_name, draw):
 		cost += maxf(brain.threat.rate_at(wizard.global_position,
 			0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * draw
 		cost += brain.places.lost_by_standing() * minf(draw * BrainPriors.num("cast_rate"), 1.0)
+	_stroke_cache[key] = cost
 	return cost
 
 
@@ -191,7 +200,11 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 
 
 func _for_itself(out: Array[Dictionary]) -> void:
-	for name: String in SpellData.spells:
+	var pool: Array = (SpellData.spells.keys() if wizard.ledger.everything
+		else wizard.ledger.pages.keys())
+	for name: String in pool:
+		if not SpellData.spells.has(name):
+			continue
 		var spell: Spell = SpellData.spells[name]
 		var slows_fall: bool = spell.effect_of("state").get("state", "") == "featherlight"
 		if ((spell.helps.is_empty() and not spell.heals() and spell.covers != "shield" and not slows_fall)
@@ -208,6 +221,9 @@ func _for_itself(out: Array[Dictionary]) -> void:
 ## Against what is on its way: blown back at whoever sent it, or slipped away from. (A shield is
 ## weighed with the spells for itself; a step or a leap with the feet.)
 func _defences(out: Array[Dictionary]) -> void:
+	if (brain.picture.shots.is_empty() and brain.picture.foes.is_empty()
+			and brain.picture.strokes.is_empty() and brain.picture.stones.is_empty()):
+		return
 	var here: float = brain.threat.still_hit(wizard.global_position, 0.0)
 	for name: String in SpellData.that_turn_shots():
 		if not brain.ready_to_cast(name):

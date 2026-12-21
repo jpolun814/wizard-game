@@ -69,12 +69,14 @@ func travel(delta: float) -> float:
 	if not is_nan(at_goal):
 		return at_goal
 	if goal_lost():
-		brain.goals.choose()
+		brain.goal = ""
+		if brain.allow_slow:
+			brain.goals.choose()
 	if wizard.swim_time > 0.0:
 		return swim(delta)
 	# (a wizard in the air cannot stop for it; after the goal is chosen, so that a gate on the way is
 	# seen before the first step towards it)
-	if brain.goal != "" and not brain.route.done() and wizard.is_on_floor():
+	if brain.allow_slow and brain.goal != "" and not brain.route.done() and wizard.is_on_floor():
 		var crossing := brain.gates.crossing_ahead()
 		if not crossing.is_empty() and brain.gates.cross(crossing):
 			return 0.0
@@ -134,7 +136,8 @@ func _note_progress(delta: float) -> void:
 ## gate to work). The speed to
 ## walk at when it does one of them, and NAN when it has not come to anything.
 func _at_the_goal(_delta: float) -> float:
-	read_page_underfoot()
+	if brain.allow_slow:
+		read_page_underfoot()
 	# a portal has carried it off: the way it was going is no use
 	if last_feet.distance_to(wizard.global_position) > 250.0 and last_feet != Vector2.INF:
 		brain.goal = ""
@@ -157,7 +160,9 @@ func _at_the_goal(_delta: float) -> float:
 			brain.goals.failed(goal_page.node_id)
 			brain.goal = ""
 		else:
-			brain.goals.choose()  # its way stopped at the edge of what it knew: it looks again from there
+			brain.goal = ""
+			if brain.allow_slow:
+				brain.goals.choose()  # its way stopped at the edge of what it knew: look again on its turn
 	if brain.goal == "gate":
 		if brain.gates.gate_open(brain.gates.goal_gate["entry"]):
 			brain.goal = ""
@@ -201,9 +206,10 @@ func _follow_route(delta: float) -> float:
 	var stopped = _explore_stop()
 	if stopped != null:
 		return stopped
-	var backed = _out_of_harm_step()
-	if backed != null:
-		return backed
+	if brain.allow_slow:
+		var backed = _out_of_harm_step()
+		if backed != null:
+			return backed
 	return _dash_or_steer(steer)
 
 

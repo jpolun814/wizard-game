@@ -22,6 +22,7 @@ var dark := false
 
 var _last := {}              # rival id -> what was last seen on them, and when
 var _seen_at := {}           # thing id -> clock when first on its screen
+var _glimpses := {}          # stroke key -> {"count": int, "spell": String}
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -247,13 +248,23 @@ func _look_at_what_comes() -> void:
 			continue
 		var mask := (SpellData.buttons_of_color(foe.cast_color)
 			if foe.pen.drawn_share() >= BrainSight.READ_SHARE else 0)
-		var glimpse := wizard.caster.glimpse(mask, points) if mask != 0 else {}
-		var spell_name: String = glimpse.get("spell", "")
+		var stroke_key := foe.get_instance_id() * 31 + foe.pen.number
+		var spell_name := ""
+		if mask != 0:
+			var cached: Dictionary = _glimpses.get(stroke_key, {})
+			if not cached.is_empty() and points.size() - int(cached["count"]) < 4:
+				spell_name = cached["spell"]
+			else:
+				var glimpse := wizard.caster.glimpse(mask, points)
+				spell_name = glimpse.get("spell", "")
+				if _glimpses.size() > 64:
+					_glimpses.clear()
+				_glimpses[stroke_key] = {"count": points.size(), "spell": spell_name}
 		if (spell_name != ""
 				and not (wizard.ledger.knows_spell(spell_name) or brain.belief.seen_casting(foe, spell_name))):
 			spell_name = ""  # a spell it does not know is not known by its shape: only where the stroke lies
 		strokes.append({"spell": spell_name, "rect": GestureTemplates.bounds(points),
-			"left": stroke_left(spell_name, foe.get_instance_id() * 31 + foe.pen.number),
+			"left": stroke_left(spell_name, stroke_key),
 			"foe": entry, "id": foe.pen.number})
 
 

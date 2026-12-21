@@ -192,11 +192,10 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 	var harm := 0.0
 	PerfTimer.begin(&"places_harm")
 	if travel > 0.0:
-		harm += brain.threat.rate_at(here.lerp(there, 0.5), Wizard.SPEED) * travel
-		var samples := maxi(int(absf(there.x - here.x) / SAMPLE), 1)
-		for i in range(1, samples + 1):
-			if not leaping:
-				harm += brain.threat.hazard_at(here.lerp(there, float(i) / samples)) * travel / samples
+		var mid := here.lerp(there, 0.5)
+		harm += brain.threat.rate_at(mid, Wizard.SPEED) * travel
+		if not leaping:
+			harm += brain.threat.hazard_at(mid) * travel
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
 	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)
 	PerfTimer.end(&"places_harm")

@@ -94,6 +94,25 @@ func in_danger(point: Vector2) -> bool:
 	return false
 
 
+## Single-pass replacement for calling known_rate, lethal_at, and in_danger separately on a point:
+## returns Vector3(known_rate, 1.0 if lethal else 0.0, 1.0 if in_danger else 0.0).
+func danger_summary(point: Vector2) -> Vector3:
+	var rate := 0.0
+	var lethal := 0.0
+	var any := 0.0
+	for node in brain.notice.bearing_on(&"danger", point):
+		if not node.danger_at(point):
+			continue
+		any = 1.0
+		if node.has_method("harm_a_second"):
+			rate = maxf(rate, node.harm_a_second())
+		if (node is Eruption and node.is_awake()) or (node is Pond and node.cools and node.molten()):
+			lethal = 1.0
+	if lethal == 0.0 and in_shoal(point):
+		lethal = 1.0
+	return Vector3(rate, lethal, any)
+
+
 func clear_line(from: Vector2, to: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(from, to)
 	query.collision_mask = 1

@@ -11,8 +11,8 @@ extends RefCounted
 ## Nothing is held back by rule: a cast is made when its worth is more than its price.
 
 const STEP := 10.0       # the grid of stamina the program is worked on (a resolution, not a weight)
-const KEPT_OFFERS := 48  # how many recent chances are remembered
-const SWEEPS := 8        # sweeps of value iteration at the most each time it is brought up to date
+const KEPT_OFFERS := 24  # how many recent chances are remembered (warm-started value iteration)
+const SWEEPS := 4        # sweeps of value iteration at the most each time it is brought up to date
 # and none after one that moved no value by more than this many points (the usual stopping rule; a
 # computing budget)
 const SETTLED := 0.5
@@ -72,8 +72,9 @@ func update(stage: float, ceiling := INF) -> void:
 					if cost <= s:
 						var at := clampf(minf(s - cost + back_spent, most) / STEP, 0.0, top)
 						var low := int(at)
-						var worth: float = float(pair[1]) + keeps * (_v[low] + (_v[mini(low + 1,
-							size - 1)] - _v[low]) * (at - low))
+						var v_low := _v[low]
+						var worth: float = float(pair[1]) + keeps * (v_low + (_v[mini(low + 1,
+							size - 1)] - v_low) * (at - low))
 						if worth > best:
 							best = worth
 				total += best

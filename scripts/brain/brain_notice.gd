@@ -193,9 +193,10 @@ func worked() -> Dictionary:
 
 
 func _sees_at(point: Vector2) -> bool:
-	if not _sees.has(point):
-		_sees[point] = wizard.eyes.sees_point(point)
-	return _sees[point]
+	var key := Vector2i(floori(point.x / 24.0), floori(point.y / 24.0))
+	if not _sees.has(key):
+		_sees[key] = wizard.eyes.sees_point(point)
+	return _sees[key]
 
 
 ## Whether anything that harms, seen or remembered, takes in a place at all: asked first, as most
@@ -251,10 +252,11 @@ func perils_known() -> Array:
 ## it can see the place, and from memory when not.
 func perils_at(point: Vector2) -> Array[Dictionary]:
 	_fresh()
-	if _at.has(point):
-		return _at[point]
+	var key := Vector2i(floori(point.x / 24.0), floori(point.y / 24.0))
+	if _at.has(key):
+		return _at[key]
 	var out: Array[Dictionary] = []
-	_at[point] = out
+	_at[key] = out
 	if not _near_any(point):
 		return out
 	if _sees_at(point):

@@ -20,7 +20,7 @@ const NEEDS_SIGHT := ["shot", "spray", "ray", "front", "dash"]
 
 # pixels of distance it does not tell apart in what a rival could do (a resolution: a computing
 # budget)
-const GRAIN := 16.0
+const GRAIN := 32.0
 
 
 var brain: WizardBrain
@@ -265,7 +265,8 @@ func walk_harm(path: Array[Vector2i]) -> float:
 ## What is lost for having got into what is at a place at all.
 func entry_at(feet: Vector2) -> float:
 	var worked: Dictionary = brain.notice.worked()
-	var key := Vector3(feet.x, feet.y, 2.0)  # (2: what getting in takes; 0 and 1 are hazard_at's)
+	# (2: what getting in takes; 0 and 1 are hazard_at's; 24 px grain matches BrainNotice)
+	var key := Vector3i(floori(feet.x / 24.0), floori(feet.y / 24.0), 2)
 	if worked.has(key):
 		return worked[key]
 	var most := 0.0
@@ -280,7 +281,7 @@ func entry_at(feet: Vector2) -> float:
 ## thorns, spikes, piranhas, gas.
 func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	var worked: Dictionary = brain.notice.worked()
-	var key := Vector3(feet.x, feet.y, 1.0 if spread_entry else 0.0)
+	var key := Vector3i(floori(feet.x / 24.0), floori(feet.y / 24.0), 1 if spread_entry else 0)
 	if worked.has(key):
 		return worked[key]
 	var harm := 0.0
@@ -292,10 +293,11 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 			float(does.get("harm",
 			0.0)) + (float(does.get("after",
 			0.0)) / BrainPriors.num("fight_seconds") if spread_entry else 0.0))
-	harm = maxf(harm, brain.danger.known_rate(point))
-	if harm <= 0.0 and brain.danger.lethal_at(point):
+	var summary := brain.danger.danger_summary(point)
+	harm = maxf(harm, summary.x)
+	if harm <= 0.0 and summary.y > 0.0:
 		harm = float(Pond.LAVA_DAMAGE) / Pond.TICK
-	elif harm <= 0.0 and brain.danger.in_danger(point):
+	elif harm <= 0.0 and summary.z > 0.0:
 		# (a thing that goes on harming strikes once in each moment of grace)
 		harm = BrainPriors.num("harm_per_cast") / Wizard.HURT_GRACE
 	worked[key] = harm

@@ -24,7 +24,7 @@ const READ_MIN := 0.87
 const READ_MAX := 1.55
 # seconds between weighings of what its hands could do (a computing budget)
 const LOOK_EVERY := 0.1
-const VALUE_EVERY := 0.5      # and between workings of what stamina is worth
+const VALUE_EVERY := 1.0      # and between workings of what stamina is worth (warm-started)
 
 ## How many frames it waits between its looking and deciding (its feet are used every frame): six, a
 ## tenth of a second. People take in a scene and choose what to do a
