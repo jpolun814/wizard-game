@@ -114,6 +114,10 @@ static func steer(w: Wizard, delta: float, can_move: bool) -> void:
 			w.air_jump_ready = false
 			if not w.replaying:  # (a replay plays no sound or particles)
 				Sfx.speak(w, WizardLook.jump_sound(w.look), w.global_position)
+				ArcaneFx.burst_sparks(w.get_parent(), w.global_position + Vector2(0, -4),
+					Color(0.82, 0.92, 1.0), 10, 58.0, 0.44, 4.6, 12.0, 7)
+				Fx.pop(w.get_parent(), w.global_position + Vector2(0, -2), "magic_02",
+					Color(1.0, 0.94, 0.72), 46.0, 0.35, 1.0, 1.5)
 		# Letting go of jump early cuts the jump short, so small hops are easy.
 		if (w.pad.jump_released() and w.velocity.y < Wizard.JUMP_VELOCITY * 0.4
 				and w.swim_time <= 0.0 and not w.flying):

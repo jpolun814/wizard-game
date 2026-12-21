@@ -30,6 +30,7 @@ var light_radius := LIGHT_RADIUS  # for SpellTargets.lit_near, which asks every 
 var _shown := 0.0  # 0 when off, 1 when fully on
 var _held := 0.0  # seconds the buttons have been down
 var _since_full := -1.0  # seconds since the ring was full, or -1 while it is still growing
+var _clock := 0.0  # drives orbiting sparks and counter-rotating arcane arcs while charged
 var _material := ShaderMaterial.new()
 var _light: PointLight2D  # made when there is darkness to light; it exists only while held
 
@@ -37,6 +38,7 @@ var _light: PointLight2D  # made when there is darkness to light; it exists only
 func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
 	position = WizardShow.center_offset()  # about the middle of the body
+	z_index = 6
 	_material.shader = OUTLINE
 	_material.set_shader_parameter("strength", 0.0)
 
@@ -70,6 +72,40 @@ func _process(delta: float) -> void:
 	_material.set_shader_parameter("flare_tint", FLARE_GREY if air else Color.WHITE)
 	_material.set_shader_parameter("flare_amount", FLARE_AMOUNT_GREY if air else FLARE_AMOUNT_WHITE)
 	_update_light(c, grown)
+	if _shown > 0.01 and grown > 0.15:
+		_clock += delta
+		queue_redraw()
+	elif _clock != 0.0:
+		_clock = 0.0
+		queue_redraw()
+
+
+## Orbiting diamond starburst sparks and counter-rotating dashed arcane rings around a charging
+## wizard; ramps subtly while growing and bursts into full arcane resonance once fully charged.
+func _draw() -> void:
+	if _shown <= 0.01:
+		return
+	var grown := clampf(_held / GROW_SECONDS, 0.0, 1.0)
+	if grown <= 0.15:
+		return
+	var c := wizard.cast_color
+	var full := _since_full >= 0.0
+	var strength := _shown * smoothstep(0.15, 1.0, grown)
+	var phase := _clock * (3.1 if full else 1.7)
+	# Subtle outer and inner counter-rotating dashed arcane rings while charging/charged.
+	var outer_r := 32.0 + 4.0 * grown
+	var ring_a := strength * (0.72 if full else 0.34)
+	ArcaneFx.draw_orbit_ring(self, Vector2.ZERO, outer_r, phase, 6, 28.0,
+		Color(c.r, c.g, c.b, ring_a), 1.6)
+	if full:
+		var pulse := _pulse()
+		ArcaneFx.draw_orbit_ring(self, Vector2.ZERO, 24.0 + pulse * 3.0, -phase * 1.4, 4, 42.0,
+			Color(1.0, 0.96, 0.84, strength * (0.55 + 0.3 * pulse)), 1.2)
+		ArcaneFx.draw_orbit_sparks(self, Vector2.ZERO, 38.0, 26.0, phase * 0.95, 6, c,
+			4.6 + pulse * 1.4, strength)
+	else:
+		ArcaneFx.draw_orbit_sparks(self, Vector2.ZERO, 34.0, 22.0, phase * 0.9, 3, c,
+			3.2, strength * 0.7)
 
 
 ## The light: made once there is a darkness to light, lit only while the wizard holds a stroke. Its

@@ -3,8 +3,8 @@ extends CharacterBody2D
 
 ## A familiar: the elemental spirit a wizard bonded with from a bottle (33_familiars.md). It follows
 ## its wizard about, one body per wizard whose ledger has a familiar (`Familiar.keep`). Walkers
-## (salamander, undine, gnome, mandrake, black dog) run after it on the ground and never jump, and
-## a rise of one tile they step up. Floaters (sylph, corpse candle, and every familiar in the sky)
+## (tortoise, mandrake) run after it on the ground and never jump, and
+## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every familiar in the sky)
 ## hover beside it and pass through the ground. A familiar is nothing a spell can hit: it is in no
 ## danger group, so nothing hurts, pushes or puts it out, and it is not a wizard.
 
@@ -21,16 +21,16 @@ const LIGHT_REACH := 220.0  # px, the light a familiar gives off when it gives o
 
 # the strip (8 frames, 48x40, facing right) of each school's spirit, and whether it floats
 const PICTURE := {
-	"Fire": preload("res://art/familiars/fire_salamander.png"),
-	"Water": preload("res://art/familiars/water_undine.png"),
+	"Fire": preload("res://art/familiars/fire_drake.png"),
+	"Water": preload("res://art/familiars/water_jelly.png"),
 	"Air": preload("res://art/familiars/air_sylph.png"),
-	"Earth": preload("res://art/familiars/earth_gnome.png"),
+	"Earth": preload("res://art/familiars/earth_tortoise.png"),
 	"Flora": preload("res://art/familiars/flora_mandrake.png"),
-	"Shadow": preload("res://art/familiars/shadow_black_dog.png"),
+	"Shadow": preload("res://art/familiars/shadow_raven.png"),
 	"Blood": preload("res://art/familiars/blood_corpse_candle.png"),
 }
-const FLOATS := ["Air", "Blood"]
-# the light of the three that give light (the salamander, the sylph and the corpse candle)
+const FLOATS := ["Fire", "Water", "Air", "Shadow", "Blood"]
+# the light of the three that give light (the drake, the sylph and the corpse candle)
 const LIGHTS := {
 	"Fire": Color(1.0, 0.51, 0.12),
 	"Air": Color(0.75, 0.84, 1.0),
@@ -47,6 +47,8 @@ var wizard: Node2D
 var floats := false        # a floater (see above), or a walker
 var _sprite: AnimatedSprite2D
 var _light: PointLight2D
+var _motes: CPUParticles2D
+var _bond_clock := 0.0
 
 
 ## Gives a wizard the familiar its ledger says it has, and takes away one it no longer has. Called
@@ -142,6 +144,18 @@ func _ready() -> void:
 		_light.position = Vector2(0, -FRAME.y * 0.5)
 		add_child(_light)
 		add_to_group("lights")  # Eclipse veils it, as it does a Glowcap (the world's laws)
+	# Subtle school-colored ambient motes so every familiar feels like a living spirit.
+	var col: Color = SpellData.SCHOOL_COLORS[school]
+	_motes = Fx.trail(col.lightened(0.18), 6, 1.35, 14.0, Vector2(0, -14), "star_04", 6.5)
+	_motes.local_coords = false
+	_motes.position = Vector2(0, -FRAME.y * 0.45)
+	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_motes.emission_sphere_radius = 12.0
+	_motes.material = Fx.additive()
+	add_child(_motes)
+	_motes.emitting = true
+	ArcaneFx.burst_sparks(get_parent(), global_position + Vector2(0, -FRAME.y * 0.45), col,
+		8, 48.0, 0.5, 4.2, -16.0, 7)
 
 
 func _physics_process(delta: float) -> void:
@@ -165,6 +179,18 @@ func _physics_process(delta: float) -> void:
 		_walk(goal, delta)
 	_show_as_wizard_does()
 	_set_picture()
+	_bond_clock += delta
+	if _sprite.visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _sprite == null or not _sprite.visible:
+		return
+	var col: Color = SpellData.SCHOOL_COLORS[school]
+	var center := Vector2(0, -FRAME.y * 0.5 + 2.0)
+	var a := (0.6 if floats else 0.42) * _sprite.modulate.a
+	ArcaneFx.draw_orbit_sparks(self, center, 22.0, 14.0, _bond_clock * 1.9, 2, col, 3.2, a)
 
 
 ## The place it waits: beside its wizard, on the side away from where the wizard faces (a floater
@@ -228,8 +254,7 @@ func _ground_at(point: Vector2) -> bool:
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
-## True when a walker may not step into this place: lava is never walked on, and water only by the
-## undine (which walks on it).
+## True when a walker may not step into this place: lava is never walked on, and water is not either.
 func _liquid_blocks(point: Vector2) -> bool:
 	for pond: Node in get_tree().get_nodes_in_group("ponds"):
 		if pond.has_method("wet_at") and pond.wet_at(point) and pond.lava:
@@ -282,6 +307,8 @@ func _show_as_wizard_does() -> void:
 	_sprite.modulate.a = Wizard.FADE_ALPHA if faded else 1.0
 	if _light != null:
 		_light.enabled = not faded and not out
+	if _motes != null:
+		_motes.emitting = not faded and not out
 
 
 ## The picture: the walk while it moves, the stand while it waits, turned the way it goes.

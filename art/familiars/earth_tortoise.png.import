@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpbkrlvtgbi5j"
-path="res://.godot/imported/shadow_black_dog.png-4d505199bb8694c4801fa2ee1b4cb692.ctex"
+uid="uid://50srtxlu4y05"
+path="res://.godot/imported/earth_tortoise.png-071ba6dfe4f0bbbf4ac86950ce6b8bec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/shadow_black_dog.png"
-dest_files=["res://.godot/imported/shadow_black_dog.png-4d505199bb8694c4801fa2ee1b4cb692.ctex"]
+source_file="res://art/familiars/earth_tortoise.png"
+dest_files=["res://.godot/imported/earth_tortoise.png-071ba6dfe4f0bbbf4ac86950ce6b8bec.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dg2a1hvxhgd6w"
-path="res://.godot/imported/water_undine.png-c43e1437a7676b1b5651f5498ba9356c.ctex"
+uid="uid://3yg1p308n333"
+path="res://.godot/imported/water_jelly.png-643b5cb0b3711213d0eae4f2b8c508fb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/water_undine.png"
-dest_files=["res://.godot/imported/water_undine.png-c43e1437a7676b1b5651f5498ba9356c.ctex"]
+source_file="res://art/familiars/water_jelly.png"
+dest_files=["res://.godot/imported/water_jelly.png-643b5cb0b3711213d0eae4f2b8c508fb.ctex"]
 
 [params]
 

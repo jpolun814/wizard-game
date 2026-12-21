@@ -346,6 +346,9 @@ func take(ledger: Ledger, names: Array = []) -> String:
 			FloatText.spawn(get_parent(), at, "%s %d" % [each, ledger.level(each)], color)
 			line += 1
 	Fx.burst(get_parent(), global_position + Vector2(0, -FLOAT), _color, 14, 130.0, 0.5, true)
+	if reader_body != null:
+		ArcaneFx.burst_sparks(get_parent(), reader_body.center(), _color, 10, 56.0, 0.55, 4.6,
+			-22.0, 8)
 	queue_free()
 	# (a sealed pickup whose bag ran out holds nothing to give: it is taken all the same, and says so
 	# as "")

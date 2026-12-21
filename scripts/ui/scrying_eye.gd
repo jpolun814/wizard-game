@@ -27,6 +27,7 @@ var _camera: Camera2D
 var _pick_time := 0.0
 var _window := SubViewportContainer.new()
 var _dressed := false      # the window has been given the color of the world it shows
+var _clock := 0.0
 
 
 func _ready() -> void:
@@ -89,6 +90,7 @@ func _on_shown_or_hidden() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	_clock += delta
 	if not is_instance_valid(watched) or watched.dead:
 		_watch(null)
 		_pick_time -= delta
@@ -135,3 +137,8 @@ func _draw() -> void:
 		draw_circle(middle, SIZE * 0.5, Color(0.04, 0.02, 0.06, 0.85))  # no one to watch: a dark glass
 	draw_arc(middle, SIZE * 0.5 - 1.0, 0.0, TAU, 64, RING, 3.0, false)
 	draw_arc(middle, SIZE * 0.5 - 4.0, 0.0, TAU, 64, Color(0.1, 0.06, 0.12, 0.8), 2.0, false)
+	var aura := Color(0.72, 0.58, 1.0)
+	ArcaneFx.draw_orbit_ring(self, middle, SIZE * 0.5 + 4.0, _clock * 0.7, 6, 26.0,
+		Color(aura.r, aura.g, aura.b, 0.52), 1.5)
+	ArcaneFx.draw_orbit_sparks(self, middle, SIZE * 0.5 + 4.0, SIZE * 0.5 + 4.0, -_clock * 0.9,
+		4, RING.lerp(aura, 0.45), 4.0, 0.85)

@@ -16,6 +16,8 @@ var _color := Color.WHITE
 var _head: Sprite2D
 var _trail: Sprite2D
 var _age := 0.0
+var _spark_timer := 0.0
+var _burst := false
 # whose staff it leaves: the streak begins at the gem as the staff is thrust out, wherever that is a
 # moment after the cast
 var _wizard: Wizard
@@ -66,5 +68,12 @@ func _process(delta: float) -> void:
 	_trail.rotation = (_to - _from).angle()
 	_trail.scale = Vector2(length / Fx.TEX_SIZE, 7.0 / Fx.TEX_SIZE)
 	_trail.modulate.a = 0.55 * (1.0 - maxf(_age - TRAVEL * 0.5, 0.0) / (TRAVEL * 1.2))
+	_spark_timer += delta
+	if _age < TRAVEL and _spark_timer >= 0.035:
+		_spark_timer = 0.0
+		ArcaneFx.burst_sparks(get_parent(), spot, _color, 2, 28.0, 0.28, 3.6, -12.0, 7)
+	if not _burst and t >= 1.0:
+		_burst = true
+		ArcaneFx.burst_sparks(get_parent(), _to, _color, 6, 52.0, 0.36, 4.4, -10.0, 7)
 	if _age >= TRAVEL * 1.8:
 		queue_free()

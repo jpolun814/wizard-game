@@ -106,8 +106,12 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 8)
 	box.add_child(column)
 	_line = LineEdit.new()
-	_line.custom_minimum_size = Vector2(596, 32)
+	_line.custom_minimum_size = Vector2(596, 36)
 	_line.placeholder_text = "incantation..."
+	_line.add_theme_font_override("font", Lettering.FACE)
+	_line.add_theme_font_size_override("font_size", Lettering.size_near(26))
+	_line.add_theme_color_override("font_color", Color("#ffeec2"))
+	_line.add_theme_color_override("font_placeholder_color", Color(0.85, 0.78, 0.62, 0.5))
 	_line.text_submitted.connect(_on_submit)
 	column.add_child(_line)
 

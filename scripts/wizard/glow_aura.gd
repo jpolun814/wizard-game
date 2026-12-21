@@ -50,3 +50,10 @@ func _draw() -> void:
 	Fx.draw_glow(self, Vector2.ZERO, LIGHT_RADIUS * 0.3 * breath,
 		Color(GREEN.r, GREEN.g, GREEN.b, 0.16 * fade))
 	Fx.draw_glow(self, Vector2.ZERO, 30.0 * breath, Color(GREEN.r, GREEN.g, GREEN.b, 0.22 * fade))
+	# Lazy orbiting green spore/firefly starburst motes.
+	for i in 5:
+		var ang := _age * 1.15 + float(i) * TAU / 5.0
+		var r := 34.0 + 10.0 * sin(_age * 1.7 + float(i) * 2.1)
+		var pos := Vector2(cos(ang) * r, sin(ang) * r * 0.72 + sin(_age * 2.4 + float(i)) * 5.0)
+		var twinkle := 0.6 + 0.4 * sin(_age * 3.8 + float(i) * 1.9)
+		ArcaneFx.draw_spark(self, pos, 3.6 + 1.2 * twinkle, GREEN, fade * twinkle * 0.9)

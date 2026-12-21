@@ -152,6 +152,8 @@ func show_chant(speaker_name: String) -> void:
 	Sfx.cue("rituals", "chant", speaker.center())
 	Fx.pop(arena, speaker.global_position + Vector2(0, -2), "magic_02", Color(1.0, 0.9, 0.6), 80.0,
 		0.8, 1.3, 2.0)
+	ArcaneFx.burst_sparks(arena, speaker.center(), Color(1.0, 0.88, 0.52), 10, 62.0, 0.62, 4.8,
+		-30.0, 8)
 
 
 ## A little eye floats over a wizard while another watches them through the Chant of the Scrying

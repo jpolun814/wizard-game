@@ -31,6 +31,8 @@ var book: Sprite2D
 var second_words: Label  # the words on the second plaque, once it is up
 # what shows the book is no ordinary book: a violet glow behind it and violet smoke rising from it
 var _aura: BookAura
+var _plaque_glint := 0.0
+var _glint_clock := 0.0
 
 
 func _ready() -> void:
@@ -61,6 +63,29 @@ func _ready() -> void:
 	plaque.z_index = 1
 	add_child(plaque)
 	add_child(_lettered(NOTICE_LINES, PLAQUE_AT, WORDS_SIZE, 2))
+
+
+func _process(delta: float) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var near := player != null and player.global_position.distance_to(global_position) < 160.0
+	_plaque_glint = move_toward(_plaque_glint, 1.0 if near else 0.0, delta * 3.0)
+	if _plaque_glint > 0.01:
+		_glint_clock += delta
+		queue_redraw()
+	elif _glint_clock != 0.0:
+		_glint_clock = 0.0
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _plaque_glint <= 0.01:
+		return
+	var twinkle := 0.6 + 0.4 * sin(_glint_clock * 3.4)
+	var a := _plaque_glint * twinkle
+	ArcaneFx.draw_spark(self, PLAQUE_AT + Vector2(-21.0, -9.0), 4.0 * a + 1.0,
+		Color(1.0, 0.86, 0.44), a * 0.85)
+	ArcaneFx.draw_spark(self, PLAQUE_AT + Vector2(21.0, 9.0), 3.4 * a + 1.0,
+		Color(1.0, 0.86, 0.44), a * 0.75)
 
 
 ## Dark letters on a gold plaque, drawn large and shrunk so that they are clear when the camera

@@ -33,6 +33,8 @@ var _shown_step := -1
 var _cache := {}
 var _angle := POINTER  # degrees, 0 is the tip straight up and a turn to the right is positive
 var _target := POINTER
+var _spark_wait := 0.0
+var _last_mouse := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -71,6 +73,22 @@ func _process(delta: float) -> void:
 	var step := _step_of(_angle)
 	if _held != _shown_mask or step != _shown_step:
 		_apply(_held, step)
+	var mouse := get_viewport().get_mouse_position()
+	_spark_wait = maxf(_spark_wait - delta, 0.0)
+	if wizard != null and _held != 0 and (menu == null or not menu.is_paused()) \
+			and _spark_wait <= 0.0 and mouse.distance_to(_last_mouse) > 4.0:
+		_spark_wait = 0.045
+		var world_at: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * mouse
+		ArcaneFx.burst_sparks(wizard.get_parent(), world_at, _color_of(_held), 1, 18.0, 0.32,
+			3.8, -22.0, 12)
+	_last_mouse = mouse
+
+
+func _color_of(mask: int) -> Color:
+	for school: String in SpellData.SCHOOL_BUTTONS:
+		if SpellData.SCHOOL_BUTTONS[school] == mask:
+			return SpellData.SCHOOL_COLORS[school]
+	return Color(0.8, 0.85, 1.0)
 
 
 ## The wand turned to a step, with its jewel in the color of a set of buttons: what the sheet holds

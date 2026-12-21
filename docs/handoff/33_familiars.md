@@ -12,12 +12,12 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 
 | School (code id) | Spirit | Picture (`art/familiars/`) | How it moves | Gives off light |
 |---|---|---|---|---|
-| Pyromancy (Fire) | salamander | `fire_salamander.png` | walks | yes |
-| Aquamagy (Water) | undine: a small mermaid riding a wave | `water_undine.png` | walks, and rides across water | no |
+| Pyromancy (Fire) | drake | `fire_drake.png` | floats | yes |
+| Aquamagy (Water) | jelly | `water_jelly.png` | floats | no |
 | Aerokinesis (Air) | sylph | `air_sylph.png` | floats | yes |
-| Terramancy (Earth) | gnome, white beard and big nose | `earth_gnome.png` | walks | no |
+| Terramancy (Earth) | tortoise | `earth_tortoise.png` | walks | no |
 | Druidry (Flora) | mandrake | `flora_mandrake.png` | walks (its picture hops) | no |
-| Umbramancy (Shadow) | black dog | `shadow_black_dog.png` | walks | no |
+| Umbramancy (Shadow) | raven | `shadow_raven.png` | floats | no |
 | Necromancy (Blood) | corpse candle | `blood_corpse_candle.png` | floats | yes |
 
 - Salamander, undine, sylph and gnome are Paracelsus's four elemental spirits ([summary](https://en.wikipedia.org/wiki/A_Book_on_Nymphs,_Sylphs,_Pygmies,_and_Salamanders,_and_on_the_Other_Spirits)). The other three come from folklore.
@@ -51,7 +51,7 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 - **Walkers never jump.** A walker more than about half a screen behind teleports to its wizard. It stays on solid ground: over water, lava, a jump or a vine it waits, then teleports.
 - In the sky world every familiar floats beside its wizard.
 - The teleport is Shadow Step's effect (swirl and spark burst at both ends), in the familiar's school color. All seven use it.
-- The salamander, sylph and corpse candle light their surroundings a little in dark worlds. So rivals can see by it too.
+- The drake, sylph and corpse candle light their surroundings a little in dark worlds. So rivals can see by it too.
 
 **Elsewhere**
 - The waiting room and spell lab have all seven bottles to try.

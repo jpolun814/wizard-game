@@ -44,6 +44,7 @@ var _center := Vector2.ZERO
 var _radius := 200.0
 var _left_arrow := Rect2()
 var _right_arrow := Rect2()
+var _orbit_time := 0.0
 
 
 ## Builds the screen from what MatchStats holds now. `place` is where the person came (1 is the
@@ -115,6 +116,12 @@ func _redraw() -> void:
 		_face.queue_redraw()
 
 
+func _process(delta: float) -> void:
+	if visible and _face != null:
+		_orbit_time += delta
+		_face.queue_redraw()
+
+
 func _close() -> void:
 	visible = false
 	dismissed.emit()
@@ -178,9 +185,16 @@ func _draw() -> void:
 
 
 func _draw_face() -> void:
+	var f := _face
+	var aura := Color(0.68, 0.56, 1.0)
+	ArcaneFx.draw_orbit_ring(f, _center, _radius + 14.0, _orbit_time * 0.42, 8, 22.0,
+		Color(aura.r, aura.g, aura.b, 0.42), 1.6)
+	ArcaneFx.draw_orbit_ring(f, _center, _radius + 24.0, -_orbit_time * 0.28, 4, 38.0,
+		Color(BRASS.r, BRASS.g, BRASS.b, 0.36), 1.2)
+	ArcaneFx.draw_orbit_sparks(f, _center, _radius + 18.0, _radius + 18.0, _orbit_time * 0.55,
+		6, aura.lerp(BRASS, 0.35), 4.8, 0.82)
 	if data.series.is_empty():
 		return
-	var f := _face
 	var view := get_viewport_rect().size
 	_charts.clear()
 	f.draw_string(HEAD, Vector2(0.0, _center.y - _radius - 22.0), PAGES[_page],

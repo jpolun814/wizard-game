@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpym4w2773j7d"
-path="res://.godot/imported/earth_gnome.png-58621ae142cda365dd37d74c4e9f7bb5.ctex"
+uid="uid://dcundsba5b148"
+path="res://.godot/imported/shadow_raven.png-dd0fdc0acf4605403246e2e801981aed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/earth_gnome.png"
-dest_files=["res://.godot/imported/earth_gnome.png-58621ae142cda365dd37d74c4e9f7bb5.ctex"]
+source_file="res://art/familiars/shadow_raven.png"
+dest_files=["res://.godot/imported/shadow_raven.png-dd0fdc0acf4605403246e2e801981aed.ctex"]
 
 [params]
 
