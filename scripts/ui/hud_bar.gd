@@ -88,9 +88,11 @@ func _draw() -> void:
 		var text := "%s  %d / %d" % [title, roundi(_value), roundi(_max)]
 		var font_size := int(size.y * 0.78)
 		var at := Vector2(10, size.y * 0.5 + font_size * 0.32)
-		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4,
-			Color(0.03, 0.01, 0.04, 0.95))
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#f3e6d2"))
+		draw_string(font, at + Vector2(1.0, 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+			Color(0.02, 0.01, 0.04, 0.92))
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6,
+			Color(0.02, 0.01, 0.04, 0.98))
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#fff6e6"))
 
 
 ## The fill as alchemical potion liquid: shaded bands, subtle rising bubbles, faint tenth ticks,
@@ -98,23 +100,27 @@ func _draw() -> void:
 func _draw_fill(rect: Rect2, inner: Rect2) -> void:
 	var share := clampf(_value / _cap, 0.0, 1.0)
 	var base := fill
+	var bright_fill := base.get_luminance() > 0.58
 	if share <= 0.25 and _alarm <= 0.0:
 		var flick := 0.78 + 0.22 * sin(_clock * 9.0)
 		base = Color(fill.r * flick, fill.g * flick, fill.b * flick, fill.a)
-	var bands := [[0.0, 0.14, base.lightened(0.55)], [0.14, 0.36, base.lightened(0.22)],
+	var hi_band := base.lightened(0.22 if bright_fill else 0.55)
+	var mid_hi := base.lightened(0.08 if bright_fill else 0.22)
+	var bands := [[0.0, 0.14, hi_band], [0.14, 0.36, mid_hi],
 		[0.36, 0.64, base], [0.64, 0.85, base.darkened(0.22)], [0.85, 1.0, base.darkened(0.45)]]
 	for band: Array in bands:
 		var top := roundf(rect.size.y * band[0])
 		var bottom := roundf(rect.size.y * band[1])
 		draw_rect(Rect2(rect.position + Vector2(0.0, top), Vector2(rect.size.x, maxf(1.0, bottom - top))),
 			band[2])
-	var tick := Color(0.0, 0.0, 0.0, 0.12)
+	var tick := Color(0.0, 0.0, 0.0, 0.16 if bright_fill else 0.12)
 	for k in range(1, 10):
 		var x := roundf(inner.position.x + inner.size.x * k / 10.0)
 		if x < rect.position.x + rect.size.x - 1.0:
 			draw_rect(Rect2(Vector2(x, rect.position.y), Vector2(1.0, rect.size.y)), tick)
 	# Slow rising potion bubbles inside the filled liquid.
 	if rect.size.x > 18.0 and rect.size.y > 8.0:
+		var bubble_rgb := Color(0.22, 0.32, 0.45) if bright_fill else Color(1.0, 0.96, 0.98)
 		for i in 8:
 			var bx_u := fmod(float(i) * 0.37 + 0.11, 0.92) + 0.04
 			var bx := rect.position.x + rect.size.x * bx_u
@@ -123,7 +129,7 @@ func _draw_fill(rect: Rect2, inner: Rect2) -> void:
 			var br := 1.2 if i % 2 == 0 else 2.0
 			var ba := 0.58 * sin(life * PI)
 			if ba > 0.08:
-				draw_arc(Vector2(bx, by), br, 0.0, TAU, 8, Color(1.0, 0.96, 0.98, ba), 1.0)
+				draw_arc(Vector2(bx, by), br, 0.0, TAU, 8, Color(bubble_rgb, ba), 1.0)
 	# Curved glowing meniscus highlight at the fill edge.
 	if rect.size.x > 4.0:
 		var edge := Vector2(rect.position.x + rect.size.x - 2.0, rect.position.y + rect.size.y * 0.5)

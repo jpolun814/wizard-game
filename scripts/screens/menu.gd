@@ -310,23 +310,39 @@ func _lay_out() -> void:
 	# The writing keeps a margin all round, as a page's does: the inscriptions lie between 5 pixels of
 	# the book below the top of the parchment and 5 above its foot,
 	# with as much room kept at the outer edge as at the spine.
-	_box.position = origin + Vector2(RIGHT_PAGE.position.x + 0.5, 35.0) * _pixel
-	_box.size = Vector2(RIGHT_PAGE.size.x - 8.0, 90.0) * _pixel
+	_box.position = origin + Vector2(RIGHT_PAGE.position.x + 0.5, 34.0) * _pixel
+	_box.size = Vector2(RIGHT_PAGE.size.x - 6.0, 92.0) * _pixel
+	var sep := _pixel * 3
 	for page: VBoxContainer in [_main, _single, _multi]:
-		page.add_theme_constant_override("separation", _pixel * 4)
+		page.add_theme_constant_override("separation", sep)
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_status.custom_minimum_size.x = (RIGHT_PAGE.size.x - 8.0) * _pixel
+	_status.custom_minimum_size.x = (RIGHT_PAGE.size.x - 6.0) * _pixel
 	_demo.position = origin + LEFT_PAGE.position * _pixel + Vector2(0.0, 8.0 * _pixel)
 	_demo.size = Vector2(LEFT_PAGE.size.x * _pixel, (LEFT_PAGE.size.y - 16.0) * _pixel)
 	# the signs are laid in pixels of the book they are drawn on
 	_demo.cell = _pixel / Spellbook.DETAIL
 	_ink.cell = _demo.cell
+	var small_size := Vector2(5.5, 7.5) * _pixel
 	for small: MenuSign in _small_signs.values():
 		small.cell = _demo.cell
+		small.custom_minimum_size = small_size
 	_ink.position = Vector2.ZERO
 	_ink.size = window
-	# in halves of the font's grid, to grow with the page and fill it
-	var letters := Lettering.GRID / 2 * maxi(2, roundi(_pixel * 0.72))
+	# Fit the inscription font size so the widest choice and 6-row page always stay inside the book.
+	var letters := Lettering.GRID / 2 * maxi(2, roundi(_pixel * 0.65))
+	var sample_font := _single_player.get_theme_font("font")
+	var avail_w := _box.size.x - small_size.x - 14.0
+	while letters > 16:
+		var fits := 6.0 * (sample_font.get_height(letters) + 6.0) + 5.0 * float(sep) <= _box.size.y
+		if fits:
+			for button: Button in _signs:
+				if sample_font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					letters).x > avail_w:
+					fits = false
+					break
+		if fits:
+			break
+		letters -= 2
 	for button: Button in _signs:
 		button.add_theme_font_size_override("font_size", letters)
 

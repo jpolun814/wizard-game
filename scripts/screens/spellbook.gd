@@ -434,23 +434,23 @@ func _ink(text: String, size := 24, color := TEXT_INK) -> Label:
 
 
 ## A label in the heading hand, for headings and names.
-func _title_label(text: String, size: int, color := TEXT_INK) -> Label:
+func _title_label(text: String, size: int, color := TEXT_INK, snap_grid := true) -> Label:
 	var label := _ink(text, size, color)
 	label.add_theme_font_override("font", _title_font)
-	label.add_theme_font_size_override("font_size", Lettering.size_near(size))
+	label.add_theme_font_size_override("font_size", Lettering.size_near(size) if snap_grid else size)
 	return label
 
 
-## A heading in the title hand. A name that would not fit the room beside the page's mouse or key on
-## one line is set a size smaller, so no name takes two.
+## A heading in the title hand. Steps down smoothly when needed so longer spell names like
+## "Flaming Sphere" stay legible instead of dropping by a full 26 px step.
 func _heading(text: String, size := 44, room := 0.0) -> VBoxContainer:
 	var block := VBoxContainer.new()
 	block.add_theme_constant_override("separation", 0)
 	var fitted := Lettering.size_near(size)
-	while room > 0.0 and fitted > Lettering.GRID and _title_font.get_string_size(text,
+	while room > 0.0 and fitted > 24 and _title_font.get_string_size(text,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > room:
-		fitted -= Lettering.GRID
-	var label := _title_label(text, fitted, TEXT_INK)
+		fitted -= 3
+	var label := _title_label(text, fitted, TEXT_INK, false)
 	if room > 0.0:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	block.add_child(label)
@@ -474,11 +474,11 @@ func _school_mask(school: String) -> int:
 
 
 ## A row showing a school's mouse with its buttons lit, next to the school's name.
-func _school_row(school: String, mouse_scale := 1.0) -> HBoxContainer:
+func _school_row(school: String, mouse_scale := 1.0, name_size := 36) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 12)
 	row.add_child(MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school], mouse_scale))
-	var name := _title_label(SpellData.school_name(school), 44, TEXT_INK)
+	var name := _title_label(SpellData.school_name(school), name_size, TEXT_INK, false)
 	# a short name must keep its full width, or the row mis-centers
 	name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -487,15 +487,25 @@ func _school_row(school: String, mouse_scale := 1.0) -> HBoxContainer:
 
 
 func _page_contents(column: VBoxContainer) -> void:
-	# The cheat sheet: each school's mouse with the buttons that cast it lit, and the school's name.
-	# The rows share one
-	# column, so the mice line up, and the whole sheet sits in the middle of the page, up and down and
-	# across.
+	# The cheat sheet: fit every school's full title ("Aerokinesis", "Umbramancy", etc.) inside
+	# the page width so nothing clips at the margins.
+	var room := PAGES[0].size.x * SCALE - 52.0
+	var name_size := 38
+	while name_size > 22:
+		var fits := true
+		for school in SCHOOLS:
+			if _title_font.get_string_size(SpellData.school_name(school),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > room:
+				fits = false
+				break
+		if fits:
+			break
+		name_size -= 2
 	var sheet := VBoxContainer.new()
-	sheet.add_theme_constant_override("separation", 12)
+	sheet.add_theme_constant_override("separation", 10)
 	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for school in SCHOOLS:
-		var row := _school_row(school, 1.0)
+		var row := _school_row(school, 0.85, name_size)
 		row.alignment = BoxContainer.ALIGNMENT_BEGIN
 		sheet.add_child(row)
 	var center := CenterContainer.new()
