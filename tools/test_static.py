@@ -201,12 +201,53 @@ def check_no_test_backdoors(root: Path = ROOT) -> list[str]:
     return errors
 
 
+def check_brain_no_spell_names(root: Path = ROOT) -> list[str]:
+    """Nothing in scripts/brain/ may name a spell as a quoted string literal."""
+    errors: list[str] = []
+    spells_dir = root / "data" / "spells"
+    brain_dir = root / "scripts" / "brain"
+    if not spells_dir.exists() or not brain_dir.exists():
+        return errors
+    names: set[str] = set()
+    name_re = re.compile(r'spell_name\s*=\s*"([^"]+)"')
+    for path in sorted(spells_dir.glob("*.tres")):
+        m = name_re.search(path.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            names.add(m.group(1))
+    if not names:
+        return errors
+    for path in sorted(brain_dir.glob("*.gd")):
+        rel_file = path.relative_to(root).as_posix()
+        for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            code = _strip_gd_comment(line)
+            for name in sorted(names):
+                if f'"{name}"' in code or f"'{name}'" in code:
+                    errors.append(f'{rel_file}:{lineno}: quoted spell name "{name}"')
+    return errors
+
+
+def check_no_gdlint_disable(root: Path = ROOT) -> list[str]:
+    """No script may suppress gdlint rules with # gdlint:disable (standing order 8)."""
+    errors: list[str] = []
+    scripts_dir = root / "scripts"
+    if not scripts_dir.exists():
+        return errors
+    for path in sorted(scripts_dir.rglob("*.gd")):
+        rel_file = path.relative_to(root).as_posix()
+        for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+            if "gdlint:disable" in line:
+                errors.append(f"{rel_file}:{lineno}: gdlint:disable comment forbidden")
+    return errors
+
+
 CHECKS = (
     ("res_paths", check_res_paths),
     ("dice_rule", check_dice_rule),
     ("world_laws", check_world_laws),
     ("sound_registry", check_sound_registry),
     ("no_test_backdoors", check_no_test_backdoors),
+    ("brain_no_spell_names", check_brain_no_spell_names),
+    ("no_gdlint_disable", check_no_gdlint_disable),
 )
 
 

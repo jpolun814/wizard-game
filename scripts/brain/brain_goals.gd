@@ -42,6 +42,8 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
 	worth = BrainWorth.new(owner, body)
+	# Spread each wizard's periodic goal refresh across EVERY so 16-31 don't spike on one tick.
+	_next = float(body.get_index() % 16) * (EVERY / 16.0)
 
 
 ## Where its feet are bound, for places to be judged against: the next stretch of its way. INF with
@@ -297,7 +299,8 @@ func _risk(feet: Vector2) -> float:
 ## has found none).
 func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
 	var kept: Dictionary = _page_ways.get(id, {})
-	if not kept.is_empty() and kept["from"] == start and kept["to"] == stand:
+	if (not kept.is_empty() and kept["to"] == stand
+			and Vector2(start - (kept["from"] as Vector2i)).length() <= 2.0):
 		return kept["path"]
 	_credit += brain.plan_budget.take(brain, SEARCH_UNITS - _credit)
 	if _credit >= SEARCH_UNITS:

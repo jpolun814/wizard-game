@@ -9,11 +9,14 @@ const WORLD := "res://scenes/world.tscn"
 const SCREEN := "res://scenes/loading.tscn"
 const AETHER := Color(0.57, 0.73, 1.0)
 const GOLD := Color(1.0, 0.88, 0.57)
+const MIN_SHOW := 0.25  # keep the astrolabe visible briefly even on a fast cached load
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var _astrolabe: Control
 var _clock := 0.0
 var _quiet := false
+var _requested := false
+var _switching := false
 
 
 func _ready() -> void:
@@ -31,17 +34,32 @@ func _ready() -> void:
 		move_child(_astrolabe, $Box.get_index())
 	var words: Label = $Box/Words
 	words.text = Incantation.words_for(host.state.next_seed) if host.state.next_seed >= 0 else ""
-	# two frames, so the screen is on the display before the world blocks it
-	await get_tree().process_frame
-	await get_tree().process_frame
-	host.go(WORLD)
+	var err := ResourceLoader.load_threaded_request(WORLD, "PackedScene")
+	_requested = err == OK
+	if not _requested:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		host.go(WORLD)
 
 
 func _process(delta: float) -> void:
-	if _quiet or _astrolabe == null:
-		return
 	_clock += delta
-	_astrolabe.queue_redraw()
+	if not _quiet and _astrolabe != null:
+		_astrolabe.queue_redraw()
+	if not _requested or _switching:
+		return
+	var status := ResourceLoader.load_threaded_get_status(WORLD)
+	if status == ResourceLoader.THREAD_LOAD_LOADED and (_quiet or _clock >= MIN_SHOW):
+		_switching = true
+		var packed := ResourceLoader.load_threaded_get(WORLD) as PackedScene
+		if packed != null:
+			host.go_packed(packed)
+		else:
+			host.go(WORLD)
+	elif (status == ResourceLoader.THREAD_LOAD_FAILED
+			or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE):
+		_switching = true
+		host.go(WORLD)
 
 
 func _draw_astrolabe() -> void:

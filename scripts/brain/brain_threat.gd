@@ -68,11 +68,13 @@ func _state() -> Array:
 ## Works out, once for each decision, what each rival could do to this body as it is now.
 func refresh() -> void:
 	var now := Engine.get_physics_frames()
+	var cooldown := roundi(AttackModel.reaction_median() * Engine.physics_ticks_per_second)
+	if not _tables.is_empty() and now >= _looked and now - _looked < cooldown:
+		# (what they could do is judged afresh no quicker than a thing can be answered)
+		return
 	var of := _state()
-	if (of == _of and now >= _looked and now
-			- _looked < roundi(AttackModel.reaction_median() * Engine.physics_ticks_per_second)):
-		# (what they could do is judged afresh no quicker than a thing can be answered, or at once when
-		# what it depends on changes)
+	if of == _of and now >= _looked and not _tables.is_empty():
+		_looked = now
 		return
 	_looked = now
 	_of = of
@@ -86,6 +88,8 @@ func refresh() -> void:
 	var mine := maxf(my_rate, 0.0)
 	for foe: Dictionary in brain.picture.foes:
 		_all += float(foe["strength"])
+		if _in_reach(float(foe["dist"])) <= 0.0:
+			continue
 		var other: Wizard = foe["w"]
 		var spells: Dictionary = brain.belief.spells_of(other)
 		var stamina: float = foe["stamina"]
@@ -153,7 +157,14 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		return 0.0
 	var clear_way := _clear(other.get_instance_id(), at, point)
 	var over := _over(point)
-	var key := [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1], pace, blocked]
+	var key: Variant = (
+		"%d|%d|%d|%d|%d" % [other.get_instance_id(), int(dist / GRAIN),
+			(1 if clear_way else 0) | (2 if over[0] else 0) | (4 if over[1] else 0),
+			int(pace), 0]
+		if blocked.is_empty()
+		else [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1],
+			pace, blocked]
+	)
 	if _harms.has(key):
 		return _harms[key]
 	var target: Dictionary = brain.picture.me

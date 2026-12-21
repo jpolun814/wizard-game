@@ -28,10 +28,18 @@ func test_ritual_accuracy_power_and_grade() -> void:
 
 
 func test_caster_charged_and_level_for() -> void:
+	var need := int(Caster.CHARGE_SECONDS * Engine.physics_ticks_per_second)
 	assert_false(Caster.charged({}))
-	assert_eq(Caster.level_for(2, {}), 2)
-	assert_true(Caster.charged({"held": int(Caster.CHARGE_SECONDS * 60.0)}))
-	assert_eq(Caster.level_for(2, {"held": int(Caster.CHARGE_SECONDS * 60.0)}), 3)
+	assert_false(Caster.charged({"held": need - 1}))
+	assert_eq(Caster.level_for(2, {"held": need - 1}), 2)
+	assert_true(Caster.charged({"held": need}))
+	assert_eq(Caster.level_for(2, {"held": need}), 3)
+	var spell: Spell = SpellData.spells["Ignite"]
+	var base_cost := spell.cost_at({}, 1)
+	var charged_level := Caster.level_for(1, {"held": need})
+	assert_eq(charged_level, 2)
+	assert_almost_eq(spell.cost_at({}, charged_level), spell.cost_at({}, 2), 0.001)
+	assert_ne(spell.cost_at({}, charged_level), base_cost, "Charged level cost differs from level 1")
 
 
 func test_caster_glimpse_updates_as_stroke_grows() -> void:

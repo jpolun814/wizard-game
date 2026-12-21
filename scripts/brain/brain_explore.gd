@@ -11,7 +11,7 @@ const SQUARE := Vector2i(16, 12)
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 # path and walk-back searches for the spots of one frame's thinking: each is a search through the
 # map, so this bounds a frame's cost
-const CANDIDATES_A_THINK := 4
+const CANDIDATES_A_THINK := 1  # one A* search per think keeps spikes small with 15-31 AI wizards
 const PICK_NO := 0
 const PICK_YES := 1
 const PICK_THINKING := 2

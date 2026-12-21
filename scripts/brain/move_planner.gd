@@ -177,6 +177,8 @@ func _begin_thought(from: Vector2i, to: Vector2i) -> void:
 
 ## A frame's thinking, and the forgetting.
 func tick_thought(_delta: float) -> void:
+	if not _go.brain.allow_slow:
+		return
 	var plan := _thought()
 	if plan != null and not _go.active():
 		# (its share of what the match may think about in this tick)

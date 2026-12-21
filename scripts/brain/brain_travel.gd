@@ -707,8 +707,12 @@ func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
 
 func read_page_underfoot() -> void:
 	# (a bottle is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
-	for pickup: SeenPage in brain.notice.known(&"pages") + brain.notice.known(&"bottles"):
-		if pickup.gives(wizard.ledger) and pickup.is_under(wizard) and _worth_reading(pickup):
+	for group: StringName in [&"pages", &"bottles"]:
+		for pickup: SeenPage in brain.notice.known(group):
+			if not pickup.is_under(wizard):
+				continue
+			if not pickup.gives(wizard.ledger) or not _worth_reading(pickup):
+				continue
 			# standing on the place of a page it believes in, the body must find that very page (or
 			# its bottle) to read it. If it finds nothing, or another thing, the page it believes in
 			# is gone: it forgets it, or it would Tab at this place for ever (the sky soak's stall)

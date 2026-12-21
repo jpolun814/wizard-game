@@ -22,12 +22,12 @@ func _new_goals() -> BrainGoals:
 
 
 func think(delta: float) -> void:
-	if _think_phase < 0:
-		_think_phase = String(wizard.name).hash() % THINK_EVERY
 	_unthought += delta
-	if (Engine.get_physics_frames() + _think_phase) % THINK_EVERY == 0:
+	_slow_wait += 1
+	if allow_slow and _slow_wait >= THINK_EVERY:
 		_think_slowly(_unthought)
 		_unthought = 0.0
+		_slow_wait = 0
 	_think_quickly(delta)
 
 

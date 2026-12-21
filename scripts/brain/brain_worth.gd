@@ -22,6 +22,10 @@ var _others: Array = []
 var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
 var _blows := {}  # spell names -> what kit_blow came to
+var _spell_worth_cache := {}  # "name|level" -> cached spell_worth (cleared on book/clock)
+var _bond_cache := {}         # [school, biome, familiar, version] -> cached bond_value
+var _worth_book := -1
+var _worth_until := -1.0
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -36,17 +40,31 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 ## adds to
 ## the spells this wizard knows of that school, less what the familiar it has now gives up if it is
 ## swapped. Both are the same level gain the page scoring uses, counted over the three levels.
+func _sync_worth_cache() -> void:
+	if wizard.ledger.version != _worth_book or brain.clock >= _worth_until:
+		_worth_book = wizard.ledger.version
+		_worth_until = brain.clock + BrainGoals.BANDS_EVERY
+		_spell_worth_cache.clear()
+		_bond_cache.clear()
+
+
 func bond_value(school: String) -> float:
+	_sync_worth_cache()
+	var current: String = wizard.ledger.familiar
+	var key := "%s|%s|%s|%d" % [school, _biome(), current, wizard.ledger.version]
+	if _bond_cache.has(key):
+		return _bond_cache[key]
 	# `level_gain_of(names, bonus)` is the gain from a spell's level now to its level plus bonus
 	# plus one. The school it bonds gains FAMILIAR_LEVELS levels: bonus FAMILIAR_LEVELS - 1. The
 	# familiar it gives up takes those levels away: a negative bonus of FAMILIAR_LEVELS + 1, whose
 	# gain is negative.
 	var gain := level_gain_of(known_of(school), Ledger.FAMILIAR_LEVELS - 1)
-	var current: String = wizard.ledger.familiar
 	if current != "":
 		gain += level_gain_of(known_of(current), -Ledger.FAMILIAR_LEVELS - 1)
 	# the pages still to come, drawn with a lean to the school (one worth per familiar: antisymmetric)
-	return gain + future_worth(school) - future_worth(current)
+	var result := gain + future_worth(school) - future_worth(current)
+	_bond_cache[key] = result
+	return result
 
 
 ## The pages still to come, each worth its draw with that lean (estimate_priors "future_pages").
@@ -101,6 +119,10 @@ func level_gain_of(names: Array, bonus := 0, new := false) -> float:
 ## less what the cast costs, times the casts. The kit-max (kit_blow over the whole kit) is not used
 ## here: a spell is worth what it does, not what it adds to the blows already held.
 func spell_worth(name: String, level: int) -> float:
+	_sync_worth_cache()
+	var cache_key := "%s|%d" % [name, level]
+	if _spell_worth_cache.has(cache_key):
+		return _spell_worth_cache[cache_key]
 	var spell: Spell = SpellData.spells[name]
 	var casts := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
 	if spell.strikes.is_empty():
@@ -108,7 +130,9 @@ func spell_worth(name: String, level: int) -> float:
 		var seen: Array = cast_worth.get(name, [])
 		var per := float(seen[0]) / float(seen[1]) if not seen.is_empty() \
 			else maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0)
-		return per * casts
+		var non_attack := per * casts
+		_spell_worth_cache[cache_key] = non_attack
+		return non_attack
 	var rate := BrainPriors.num("harm_rate")
 	var per_cast := kit_blow([name], {name: level}) * brain.threat.worth_now()
 	var body := work_body()
@@ -123,7 +147,9 @@ func spell_worth(name: String, level: int) -> float:
 	else:
 		per_cast += AttackModel.states_worth(spell, body, rate, rate, level)
 	per_cast -= brain.stamina_value.price(spell.cost_at({}, level))
-	return per_cast * casts
+	var result := per_cast * casts
+	_spell_worth_cache[cache_key] = result
+	return result
 
 
 ## What a sealed page is worth to this wizard (33_familiars.md step 8; the picture's sources are

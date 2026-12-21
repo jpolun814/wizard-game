@@ -14,6 +14,12 @@ extends Node
 
 ## The physics priority: before the default 0 of every wizard and spell.
 const PRIORITY := -10
+## At most this many AI wizards run _think_slowly / places.choose per physics tick (round-robin).
+## At 16 AIs each thinks every ~266 ms (3.8 Hz), matching human choice-reaction speed while keeping
+## per-tick AI cost O(1).
+const SLOW_PER_TICK := 1
+
+var _cursor := 0
 
 
 func _init() -> void:
@@ -27,9 +33,16 @@ func _physics_process(delta: float) -> void:
 				or (Net.server_drives and WizardNet.is_mine(wizard))):
 			continue
 		turn.append(wizard)
+	var granted := {}
+	if not turn.is_empty():
+		var count := mini(SLOW_PER_TICK, turn.size())
+		for i in count:
+			granted[turn[(_cursor + i) % turn.size()].get_instance_id()] = true
+		_cursor = (_cursor + count) % turn.size()
 	for wizard in turn:
 		wizard.eyes.follow(delta)
 		WizardHand.mind_first(wizard, delta)
 	for wizard in turn:
+		wizard.brain.allow_slow = granted.has(wizard.get_instance_id())
 		WizardHand.mind_then(wizard, delta)
 		wizard.minded = true

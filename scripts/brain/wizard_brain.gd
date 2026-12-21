@@ -90,6 +90,8 @@ var settle := 0.0
 # what the thinking about ways may take each physics tick, shared with the match's other wizards
 # (see PlanBudget)
 var plan_budget: PlanBudget
+# granted round-robin by Minds so per-tick AI cost stays O(1)
+var allow_slow := true
 # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
 var scent := 0.0
 
@@ -105,7 +107,7 @@ var _value_in := 0.0
 var _nav_version := -1
 var _hurt_age := 99.0            # seconds since it was last hurt
 var _unthought := 0.0   # the time since it last looked and decided
-var _think_phase := -1  # which frame of the few is its own
+var _slow_wait := 0     # ticks since last _think_slowly (enforces THINK_EVERY minimum)
 
 
 var _feet_free := false   # whether the last thinking left the feet to be used
@@ -197,12 +199,12 @@ func _typing_disturbed() -> bool:
 
 
 func think(delta: float) -> void:
-	if _think_phase < 0:
-		_think_phase = String(wizard.name).hash() % THINK_EVERY
 	_unthought += delta
-	if (Engine.get_physics_frames() + _think_phase) % THINK_EVERY == 0:
+	_slow_wait += 1
+	if allow_slow and _slow_wait >= THINK_EVERY:
 		_think_slowly(_unthought)
 		_unthought = 0.0
+		_slow_wait = 0
 	_think_quickly(delta)
 
 
@@ -303,8 +305,8 @@ func _sense(delta: float) -> void:
 func _use_hands() -> void:
 	if cast_cooldown > 0.0 or wizard.pen.active() or not hand.pending.is_empty() or go.committed():
 		return
-	# it sees what it did before the next
-	cast_cooldown = reaction_time() if hands.choose() else LOOK_EVERY
+	hands.choose()
+	cast_cooldown = reaction_time()
 
 
 ## The feet: a way by its spells that it is in the middle of, standing while it must, or the best

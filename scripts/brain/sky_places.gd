@@ -36,9 +36,8 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 	var here := wizard.global_position
 	var travel := minf(here.distance_to(there) / Wizard.FLY_SPEED, horizon)
 	var stay := horizon - travel
-	var harm := (brain.threat.rate_at(here.lerp(there, 0.5),
-		Wizard.FLY_SPEED) + _storm(here.lerp(there, 0.5))) * travel
-	harm += (brain.threat.rate_at(there, pace) + brain.threat.hazard_at(there) + _storm(there)) * stay
+	var dest_rate := brain.threat.rate_at(there, pace)
+	var harm := (dest_rate + _storm(there)) * horizon + brain.threat.hazard_at(there) * stay
 	harm += brain.threat.still_hit(there, travel, false)
 	var score: float = offense_from(there) * stay - harm + _toward_goal(there)
 	scored.append({"kind": "air", "there": there, "score": score})

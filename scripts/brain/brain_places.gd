@@ -24,7 +24,6 @@ var choice := {"kind": "stay"}
 var scored: Array[Dictionary] = []          # the places last weighed (what the drills read)
 
 var _until := 0.0
-var _seen_coming := 0
 var _weave := 1.0
 var _weave_until := 0.0
 var _spell_there := Vector2.ZERO             # where the way by its spells it last weighed ends
@@ -38,19 +37,18 @@ var _blows: Array = []
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
+	# Stagger initial place evaluation so 16-31 AI wizards don't all run choose() on tick 0.
+	_until = float(body.get_index() % 16) * (0.25 / 16.0)
 
 
 ## The speed to walk at this frame; leaps as it must.
 func step(delta: float) -> float:
-	var coming: int = (brain.picture.shots.size() + brain.picture.stones.size()
-		+ brain.picture.strokes.size())
-	if brain.clock >= _until or coming > _seen_coming:
+	if brain.allow_slow and brain.clock >= _until:
 		PerfTimer.begin(&"places_choose")
 		choose()
 		PerfTimer.end(&"places_choose")
 		# no one changes their mind quicker than they can answer a thing
 		_until = brain.clock + brain.reaction_time()
-	_seen_coming = coming
 	PerfTimer.begin(&"places_carry")
 	var carried := _carry_out(delta)
 	PerfTimer.end(&"places_carry")
@@ -120,15 +118,16 @@ func _note_blows() -> void:
 	for foe: Dictionary in brain.picture.foes:
 		var rows := []
 		var w: float = brain.threat.worth_of(foe)
+		var theirs := brain.threat.rate_from(foe, wizard.global_position)
+		var open_sky := not brain.ground.covered_at(foe["center"])
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
 			var level := wizard.ledger.level(name)
 			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
-				+ AttackModel.states_worth(spell, foe, brain.threat.rate_from(foe, wizard.global_position),
-				brain.threat.my_rate * w, level))
+				+ AttackModel.states_worth(spell, foe, theirs, brain.threat.my_rate * w, level))
 			if worth > 0.0:
 				rows.append({"does": spell.strikes, "worth": worth, "draw": brain.draw_time(name)})
-		_blows.append({"foe": foe, "rows": rows})
+		_blows.append({"foe": foe, "rows": rows, "open_sky": open_sky})
 
 
 ## What it would give up by staying where it is instead of making for the best place it last found.
@@ -165,8 +164,11 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 			continue
 		var to: Vector2 = foe["center"]
 		var dist := from.distance_to(to)
-		var clear: bool = brain.danger.clear_line(from, to) and (once_there or wizard.eyes.on_screen(to))
-		var open_sky: bool = not brain.ground.covered_at(to)
+		var in_view := once_there or wizard.eyes.on_screen(to)
+		var clear := false
+		if in_view:
+			clear = brain.danger.clear_line(from, to)
+		var open_sky: bool = entry.get("open_sky", false)
 		for row: Dictionary in entry["rows"]:
 			var does: Dictionary = row["does"]
 			var by: String = does["by"]

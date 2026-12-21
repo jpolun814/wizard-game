@@ -101,5 +101,4 @@ func collapse() -> void:
 	MatchHost.leave_network_scene()
 	Sfx.cue("world_stages", "portal_enter", world.player.center(), -2.0)
 	ScreenFade.to_black(world, 0.7, func() -> void:
-		world.state.quiet_loading = true
 		world.host.go(Loading.SCREEN))

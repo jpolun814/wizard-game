@@ -56,6 +56,11 @@ func go(path: String) -> void:
 	_swap.call_deferred(path)
 
 
+## Shows a PackedScene that was already loaded (for example via ResourceLoader.load_threaded_get).
+func go_packed(packed: PackedScene) -> void:
+	_swap_packed.call_deferred(packed)
+
+
 ## Shows this scene again, made anew.
 func reload() -> void:
 	go(current.scene_file_path)
@@ -64,6 +69,11 @@ func reload() -> void:
 func _swap(path: String) -> void:
 	_retire_current()
 	_show((load(path) as PackedScene).instantiate())
+
+
+func _swap_packed(packed: PackedScene) -> void:
+	_retire_current()
+	_show(packed.instantiate())
 
 
 func _retire_current() -> void:
