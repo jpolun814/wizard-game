@@ -65,8 +65,11 @@ static func move_of(leg: PlanLeg) -> String:
 
 ## Whether a point is inside a ring that mutes casting (see PlanWays.muted).
 static func muted(point: Vector2, silences: Array) -> bool:
-	return silences.any(func(ring: Sighting) -> bool:
-		return Silence.mutes_from(ring.global_position, point))
+	for ring in silences:
+		var at: Vector2 = ring if ring is Vector2 else (ring as Sighting).global_position
+		if Silence.mutes_from(at, point):
+			return true
+	return false
 
 
 ## What stamina spent costs a way, in seconds: its price in points over what a second is worth.

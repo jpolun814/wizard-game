@@ -95,6 +95,24 @@ func value(stamina: float) -> float:
 
 ## The price of spending this much now: what the stamina left would have brought less.
 func price(cost: float) -> float:
-	if cost <= 0.0 or wizard.infinite_time > 0.0:
+	return price_from(_v, wizard.stamina, wizard.infinite_time > 0.0, cost)
+
+
+## Snapshot copy of the value-iteration table for thread-safe planning.
+func snapshot_v() -> PackedFloat32Array:
+	return _v.duplicate()
+
+
+## Pure-data price calculation from a snapshotted value table (safe on WorkerThreadPool).
+static func price_from(v: PackedFloat32Array, cur_stamina: float, infinite: bool,
+		cost: float) -> float:
+	if cost <= 0.0 or infinite or v.is_empty():
 		return 0.0
-	return maxf(value(wizard.stamina) - value(maxf(wizard.stamina - cost, 0.0)), 0.0)
+	var top := v.size() - 1.0
+	var a := clampf(cur_stamina / STEP, 0.0, top)
+	var al := int(floor(a))
+	var v_now := lerpf(v[al], v[mini(al + 1, v.size() - 1)], a - al)
+	var b := clampf(maxf(cur_stamina - cost, 0.0) / STEP, 0.0, top)
+	var bl := int(floor(b))
+	var v_after := lerpf(v[bl], v[mini(bl + 1, v.size() - 1)], b - bl)
+	return maxf(v_now - v_after, 0.0)

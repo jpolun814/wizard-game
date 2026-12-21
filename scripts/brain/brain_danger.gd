@@ -101,6 +101,8 @@ func danger_summary(point: Vector2) -> Vector3:
 	var lethal := 0.0
 	var any := 0.0
 	for node in brain.notice.bearing_on(&"danger", point):
+		if node.has_method("peril_box") and not (node.peril_box() as Rect2).has_point(point):
+			continue
 		if not node.danger_at(point):
 			continue
 		any = 1.0

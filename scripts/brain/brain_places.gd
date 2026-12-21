@@ -245,7 +245,8 @@ func _add_spell_way(horizon: float) -> void:
 	for foe: Dictionary in brain.picture.foes:
 		targets.append(foe["feet"])
 	var start: Vector2i = wizard.nav.nearest(brain.tile_of(here), true)
-	for k in targets.size():
+	# Probe at most 2 targets per refresh so spell-way checks never burst many A* calls on one tick.
+	for k in mini(targets.size(), 2):
 		_spell_turn = (_spell_turn + 1) % targets.size()
 		var tile := MoveQueries.stand_near(brain, targets[_spell_turn], PAST)
 		if (tile == WorldNav.NONE or brain.go.ask_before(tile) or start == WorldNav.NONE

@@ -214,9 +214,12 @@ static func kit(go: MoveDo) -> Dictionary:
 	var levels := {}
 	for spell: Spell in spells:
 		levels[spell.spell_name] = maxi(1, go.wizard.ledger.level(spell.spell_name))
-	var out := {"failed": go.failed, "silences": go.brain.notice.known(&"silences"),
-		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen, "spells": spells,
-		"levels": levels,
+	var silence_pts: Array[Vector2] = []
+	for ring: Sighting in go.brain.notice.known(&"silences"):
+		silence_pts.append(ring.global_position)
+	var out := {"failed": go.failed.duplicate(), "silence_pts": silence_pts,
+		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen.duplicate(),
+		"spells": spells, "levels": levels,
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
 		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),
 		"keep": 0.0}
@@ -225,19 +228,17 @@ static func kit(go: MoveDo) -> Dictionary:
 				node.peril_kind()))))
 	# points a second of its way is worth
 	out["second"] = maxf(go.brain.goals.rate, go.brain.goals.explore_rate())
-	out["stamina_price"] = go.brain.stamina_value.price
-	out["reads"] = go.wizard.caster.reads_as
+	out["stam_v"] = go.brain.stamina_value.snapshot_v()
+	out["stam_cur"] = go.wizard.stamina
+	out["stam_inf"] = go.wizard.infinite_time > 0.0
+	out["read_bindings"] = SpellData.bindings()
+	out["read_tol"] = go.wizard.caster.tolerance
 	# the share of all it has that getting there is worth
 	out["worth"] = (1.0 if go.desperate
 			else clampf(go.brain.goals.rate * (BrainPriors.num("fight_seconds")
 			+ go.brain.goals.lost_now()) / maxf(go.wizard.max_stamina, 1.0), 0.0, 1.0))
-	var view := go.wizard.eyes.rect()  # what is on its screen now, and what it has seen before
-	var seen: Dictionary = go.brain.explore.seen
-	out["knows"] = func(tile: Vector2i) -> bool:
-		return (
-			view.has_point(MoveMap.feet(tile))
-			or seen.has(go.brain.explore.square_of(MoveMap.feet(tile)))
-		)
+	out["knows_view"] = go.wizard.eyes.rect()
+	out["knows_seen"] = go.brain.explore.seen.duplicate()
 	return out
 
 

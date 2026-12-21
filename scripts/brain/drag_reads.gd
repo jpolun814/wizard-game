@@ -37,6 +37,7 @@ static var _bindings := {}
 static var _warm := false
 static var _saved_at := 0
 static var _unsaved := false
+static var _mutex := Mutex.new()
 
 
 ## The spells a body is carried by along a straight stroke of its own: the ones whose strokes get
@@ -103,13 +104,16 @@ static func reads(spell_name: String, of: Vector3i) -> bool:
 	var saved := at(spell_name, of)
 	if saved >= 0:
 		return saved == 1
+	_mutex.lock()
 	var kept: Dictionary = _asked.get_or_add(spell_name, {})
 	if not kept.has(of):
 		warm()
 		kept[of] = Caster.reads(_reader, _bindings[SpellData.spells[spell_name].buttons], stroke(of),
 			spell_name, Caster.TOLERANCE)
 		_unsaved = true
-	return kept[of]
+	var out: bool = kept[of]
+	_mutex.unlock()
+	return out
 
 
 ## Keeps what was read for the next match, when it has grown and it is some time since it was last
@@ -118,10 +122,13 @@ static func keep() -> void:
 	if not _unsaved or Engine.get_physics_frames() - _saved_at < SAVE_EVERY:
 		return
 	_saved_at = Engine.get_physics_frames()
+	_mutex.lock()
+	var snapshot := _asked.duplicate(true)
 	_unsaved = false
+	_mutex.unlock()
 	var file := FileAccess.open(ASKED_FILE, FileAccess.WRITE)
 	if file != null:
-		file.store_var({"made_from": mark(), "asked": _asked})
+		file.store_var({"made_from": mark(), "asked": snapshot})
 
 
 ## A mark of all that a reading depends on, to tell whether the saved file is of it: the examples,

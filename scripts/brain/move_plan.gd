@@ -60,6 +60,7 @@ var map: MoveMap
 var goal := Vector2i.ZERO
 var found := false
 var finished := false
+var cancelled := false
 var places := 0                    # how many it has looked out from
 var flights := 0
 # how much work it has done (see work). A float: a flight's steps are fractions of a unit, which an
@@ -72,17 +73,14 @@ var _most := Wizard.MAX_STAMINA
 var _fallen := {}   # leaps it has fallen short of (see BrainTravel.leap_again)
 # casts that did not carry it where it reckoned (see cast_key): it does not trust to them again
 var _failed := {}
-var _knows := Callable()           # whether it has seen a tile
+var _kit: PlanKit
 # what standing on a tile costs, in seconds (thorns, lava), where that is asked
 var _price := Callable()
 var _pace := Wizard.SPEED
 var _per_harm := 0.0          # seconds a point of its own strength is worth
-var _stamina_price := Callable()  # what spending so much stamina costs, in points
-var _reads := Callable()          # whether the game reads a stroke as the spell it was meant for
-var _silences: Array = []          # the rings it knows of where nothing can be cast
+# rings it knows of where nothing can be cast (Sighting or Vector2)
+var _silences: Array = []
 var _middle := Vector2.ZERO        # from a body's feet to where it casts from
-# [spell, the angles of the middle and the end of a dragged stroke] -> that, remembered
-var _read := {}
 var _worth := 1.0
 # what the thinking about the things in the way keeps (see PlanPerils)
 # the spell tables, filled once from the spells held (see PlanSpells)
@@ -121,13 +119,11 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_most = kit.get("most", Wizard.MAX_STAMINA)
 	_failed = kit.get("failed", {})
 	_fallen = kit.get("fallen", {})
-	_knows = kit.get("knows", Callable())
+	_kit = PlanKit.new(kit)
 	_price = kit.get("price", Callable())
 	_worth = kit.get("worth", 1.0)
 	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
-	_stamina_price = kit.get("stamina_price", Callable())
-	_reads = kit.get("reads", Callable())
-	_silences = kit.get("silences", [])
+	_silences = kit.get("silence_pts", kit.get("silences", []))
 	_middle = kit.get("middle", Vector2.ZERO)
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_pace = kit.get("pace", Wizard.SPEED)
@@ -292,6 +288,9 @@ func on_foot() -> bool:
 func work(budget := 1 << 40) -> bool:
 	var until := effort + budget
 	if _walk != null:
+		if cancelled:
+			_walk.cancelled = true
+			return true
 		var before := _walk.effort
 		var walked := _walk.work(budget)
 		effort += _walk.effort - before
@@ -307,7 +306,7 @@ func work(budget := 1 << 40) -> bool:
 			_walk_over()
 			return finished
 		_walk_over()
-	while not finished:
+	while not finished and not cancelled:
 		if not _todo.is_empty():
 			(_todo.pop_back() as Callable).call()
 			effort += 1
@@ -598,25 +597,13 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 ## Whether the game would read a spell's shape turned to point a way as that spell (asked once for
 ## each two degrees).
 func _read_pointed(spell: Spell, angle: float) -> bool:
-	if not _reads.is_valid():
-		return true
-	var key := [spell.spell_name, "turned", roundi(rad_to_deg(angle) * 0.5)]
-	if not _read.has(key):
-		var shape := GestureTemplates.preview_points(spell.gesture)
-		var turn := angle - (shape[shape.size() - 1] - shape[0]).angle()
-		var drawn := PackedVector2Array()
-		for point in shape:
-			drawn.append((point - shape[0]).rotated(turn))
-		_read[key] = _reads.call(spell.spell_name, spell.buttons, BrainStrokes.densify(drawn))
-	return _read[key]
+	return _kit.read_pointed(spell, angle)
 
 
 ## Whether the game would read a straight stroke bent through `middle` to `end` as the spell (asked
 ## once for each pair of angles, to two degrees).
 func _read_dragged(spell: Spell, middle: Vector2, end: Vector2) -> bool:
-	if not _reads.is_valid():
-		return true
-	return DragReads.reads(spell.spell_name, DragReads.shape(middle, end))
+	return _kit.read_dragged(spell, middle, end)
 
 
 ## Cast where it stands, and then up: it may lean either way at any height on the way, or at the
@@ -854,7 +841,7 @@ func _can_weigh(leg: PlanLeg, tile: Vector2i, body: MoveBody) -> bool:
 		return false
 	if body == null and not map.can_stand(tile):
 		return false
-	if _knows.is_valid() and not _knows.call(tile):
+	if not _kit.knows_tile(tile):
 		return false
 	return true
 
@@ -874,7 +861,8 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 			paid += PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
 	leg.spent = spent
 	var price := here.price + seconds
-	price += PlanWays.stamina_seconds(maxf(spent - paid, 0.0), _stamina_price, _per_harm)
+	var stam_cost := maxf(spent - paid, 0.0)
+	price += _kit.stamina_seconds(stam_cost, _per_harm)
 	if body == null and _price.is_valid():
 		price += _price.call(tile)
 	var hurt := leg.hurt + paid
