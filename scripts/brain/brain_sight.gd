@@ -53,12 +53,13 @@ func look_about(delta: float) -> void:
 			continue
 		var id := other.get_instance_id()
 		var scented: bool = not arrow.is_empty() and arrow["wizard"] == other
-		if (brain.eyes_see(other) or scented) and not (lure != null and lure.caster == other):
+		var sees := brain.eyes_see(other)
+		if (sees or scented) and not (lure != null and lure.caster == other):
 			# (how it moves is what it saw it do between its last two looks, not the body's own figure)
 			# (only between two looks at the body itself: an arrow's edge point is not the body)
 			var before: Dictionary = known.get(id, {})
 			var moving: Vector2 = before.get("vel", Vector2.ZERO)
-			if brain.eyes_see(other):
+			if sees:
 				if before.get("body", false) and before.get("age", 1.0) == 0.0 and delta > 0.0:
 					moving = (other.global_position - (before["at"] as Vector2)) / delta
 				known[id] = {"wizard": other, "at": other.global_position, "age": 0.0, "vel": moving,

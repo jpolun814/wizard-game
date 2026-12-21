@@ -217,8 +217,12 @@ func _think_slowly(delta: float) -> void:
 		wizard.pen.drop()
 		return
 	picture.forget_gone()
+	PerfTimer.begin(&"brain_clocks")
 	_run_clocks(delta)
+	PerfTimer.end(&"brain_clocks")
+	PerfTimer.begin(&"brain_sense")
 	_sense(delta)
+	PerfTimer.end(&"brain_sense")
 	# the chant box is open: it can only type, or close the box to do something else (see
 	# BrainChant.while_typing)
 	if chant.is_typing():
@@ -226,7 +230,9 @@ func _think_slowly(delta: float) -> void:
 		return
 	_heed_news()
 	goals.tick()
+	PerfTimer.begin(&"brain_hands")
 	_use_hands()
+	PerfTimer.end(&"brain_hands")
 	_feet_free = true
 
 

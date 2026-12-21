@@ -162,10 +162,9 @@ func _look_at_foes() -> void:
 			continue
 		var other: Wizard = entry["wizard"]
 		var feet: Vector2 = brain.sight.seen_feet(other)
-		# (an arrow's edge point is not a rival in view: only a look at the body, or at the shadow
-		# taken for it, is seeing)
-		var seen: bool = (float(entry["age"]) <= 0.0 and entry.get("body", true)
-			and brain.danger.clear_line(wizard.center(), feet + WizardShow.center_offset()))
+		# `look_about()` already proved line of sight via `eyes_see(other)` when age == 0 and
+		# body == true.
+		var seen: bool = float(entry["age"]) <= 0.0 and entry.get("body", true)
 		var body := body_of(other, feet, seen)
 		body["age"] = float(entry["age"])
 		body["dist"] = wizard.center().distance_to(body["center"])

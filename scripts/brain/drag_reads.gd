@@ -37,6 +37,8 @@ static var _bindings := {}
 static var _warm := false
 static var _saved_at := 0
 static var _unsaved := false
+static var _cached_mark := 0
+static var _has_mark := false
 static var _mutex := Mutex.new()
 
 
@@ -94,8 +96,15 @@ static func warm() -> void:
 	var file := FileAccess.open(ASKED_FILE, FileAccess.READ)
 	if file != null:
 		var saved: Variant = file.get_var()
-		if saved is Dictionary and saved.get("made_from", 0) == mark():
+		if saved is Dictionary and saved.get("made_from", 0) == _mark_cached():
 			_asked = saved["asked"]
+
+
+static func _mark_cached() -> int:
+	if not _has_mark:
+		_cached_mark = mark()
+		_has_mark = true
+	return _cached_mark
 
 
 ## Whether a shape reads as the spell: from the table where it is in it, and otherwise read now
@@ -122,13 +131,13 @@ static func keep() -> void:
 	if not _unsaved or Engine.get_physics_frames() - _saved_at < SAVE_EVERY:
 		return
 	_saved_at = Engine.get_physics_frames()
+	var stamp := _mark_cached()
 	_mutex.lock()
-	var snapshot := _asked.duplicate(true)
 	_unsaved = false
-	_mutex.unlock()
 	var file := FileAccess.open(ASKED_FILE, FileAccess.WRITE)
 	if file != null:
-		file.store_var({"made_from": mark(), "asked": snapshot})
+		file.store_var({"made_from": stamp, "asked": _asked})
+	_mutex.unlock()
 
 
 ## A mark of all that a reading depends on, to tell whether the saved file is of it: the examples,

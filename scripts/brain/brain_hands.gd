@@ -147,6 +147,9 @@ func _attacks(out: Array[Dictionary], ready: Array) -> void:
 		if target.dead and wizard.eyes.sees_point(target.center()):  # (a death is learned by seeing it)
 			continue
 		for name: String in ready:
+			var by: String = SpellData.spells[name].strikes.get("by", "")
+			if not foe["seen"] and by in ThreatModel.NEEDS_SIGHT:
+				continue
 			if not brain.hand.can_draw(name, foe):
 				continue
 			var draw := brain.draw_time(name)
@@ -239,6 +242,8 @@ func _defences(out: Array[Dictionary]) -> void:
 				{"kind": "turn", "name": name,
 				"score": worth - _price(SpellData.spells[name], 0.0) - _stroke_cost(name), "worth": worth,
 				"dir": shot["dir"], "time": draw})
+	var here_rate: float = brain.threat.rate_at(wizard.global_position)
+	var here_hazard: float = brain.threat.hazard_at(wizard.global_position)
 	for name: String in SpellData.that_carry():
 		if not brain.ready_to_cast(name):
 			continue
@@ -248,9 +253,9 @@ func _defences(out: Array[Dictionary]) -> void:
 			var there: Vector2 = brain.ground.over_ground(side * far) + Vector2(0.0, 10.0)
 			if there.y - wizard.global_position.y > brain.ground.jump_rise():
 				continue
-			var worth: float = ((brain.threat.rate_at(wizard.global_position) - brain.threat.rate_at(there))
+			var worth: float = ((here_rate - brain.threat.rate_at(there))
 					/ BrainPriors.num("cast_rate") + here - brain.threat.still_hit(there, draw))
-			worth += ((brain.threat.hazard_at(wizard.global_position) - brain.threat.hazard_at(there))
+			worth += ((here_hazard - brain.threat.hazard_at(there))
 					* AttackModel.reaction_median())
 			_add(out,
 				{"kind": "carry", "name": name,
@@ -263,6 +268,8 @@ func _chants(out: Array[Dictionary]) -> void:
 	if (not wizard.is_on_floor() or wizard.lungs.holding() or wizard.lungs.submerged()
 			or wizard.silenced() or brain.chant.is_typing() or brain.go.committed()):
 		return
+	var exposed: float = brain.threat.rate_at(wizard.global_position,
+		0.0) + brain.threat.hazard_at(wizard.global_position)
 	for id: String in RitualInput.RITUALS:
 		if (not wizard.ledger.knows_chant(id) or wizard.ledger.is_settled(id)
 				or brain.chant.said_failed.has(id)):
@@ -271,8 +278,6 @@ func _chants(out: Array[Dictionary]) -> void:
 		if worth <= 0.0:
 			continue
 		var seconds := brain.chant.typing_time(id) + BrainChant.STOPPING
-		var exposed: float = brain.threat.rate_at(wizard.global_position,
-			0.0) + brain.threat.hazard_at(wizard.global_position)
 		# a blow while typing loses the words
 		var broken := 1.0 - exp(-exposed / BrainPriors.num("harm_per_cast") * seconds)
 		var score: float = worth * (1.0 - broken) - exposed * seconds - brain.goals.rate * seconds
