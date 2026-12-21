@@ -167,7 +167,8 @@ def main():
                 if world == "Lab":
                     break
             elif k == "wizard" and r.get("anim") != "death":
-                # a row with no position (net_2026-12-08T09-38-34_w1 has one) is skipped: no spot to measure from
+                # historical log net_2026-12-08T09-38-34_w1 has one row spliced by two local
+                # processes writing the same filename ("level": 0, "x": 16144 -> "lev": 16144)
                 if "x" not in r or "y" not in r:
                     continue
 
