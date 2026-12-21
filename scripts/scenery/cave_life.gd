@@ -54,8 +54,23 @@ func _ready() -> void:
 	var column := first_column + 8
 	var last := first_column + floors.size() - 8
 	while column < last:
+		var idx := column - first_column
+		var floor_row := floors[idx]
+		# skip steep edges and narrow ledges so crystals never overhang empty air
+		if (idx <= 0 or idx >= floors.size() - 1 or absi(floors[idx - 1] - floor_row) > 1
+				or absi(floors[idx + 1] - floor_row) > 1):
+			column += rng.randi_range(4, 8)
+			continue
 		var x := (column + 0.5) * tile
-		var ground := float(floors[column - first_column]) * tile
+		var ground := float(floor_row) * tile
+		# verify actual carved terrain under the crystal's base so shafts/pits never leave it floating
+		var parent := get_parent()
+		if parent != null and parent.has_method("in_rock"):
+			if (not parent.in_rock(Vector2(x - 16.0, ground + tile * 0.5))
+					or not parent.in_rock(Vector2(x, ground + tile * 0.5))
+					or not parent.in_rock(Vector2(x + 16.0, ground + tile * 0.5))):
+				column += rng.randi_range(4, 8)
+				continue
 		var crystal := Sprite2D.new()
 		crystal.texture = load(CRYSTALS[rng.randi() % CRYSTALS.size()])
 		crystal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

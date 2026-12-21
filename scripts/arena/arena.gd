@@ -115,7 +115,7 @@ func _ready() -> void:
 	var backdrop := Backdrop.new()
 	add_child(backdrop)
 	move_child(backdrop, 0)
-	backdrop.build(ArenaGen.BIOMES[biome]["backdrop"])
+	backdrop.build(ArenaGen.BIOMES[biome]["backdrop"], _backdrop_ground_y())
 	_ground = Terrain.new()
 	_ground.name = &"Ground"  # (the same on every machine: see Terrain.dug)
 	_ground.gen = gen
@@ -416,6 +416,10 @@ func _surface_under(point: Vector2) -> Vector2:
 
 func _biome() -> String:
 	return ArenaGen.WAITING_ROOM_BIOME
+
+
+func _backdrop_ground_y() -> float:
+	return -1.0
 
 
 ## Where the player is, for the music (see Music.TRACKS). Asked once the map is built, so a world

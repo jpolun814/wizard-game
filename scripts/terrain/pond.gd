@@ -571,8 +571,9 @@ func danger_at(point: Vector2) -> bool:
 func _hollow() -> Array:
 	# A little wider than the pool: the smoothed edges of the hollow bulge past the columns it is dug
 	# in, and the fill is cut to the hollow anyway.
-	var fill := PackedVector2Array([Vector2(-EDGE, 2), Vector2(width + EDGE, 2),
-		Vector2(width + EDGE, depth), Vector2(-EDGE, depth)])
+	var pad := 0.0 if deep else EDGE
+	var fill := PackedVector2Array([Vector2(-pad, 2), Vector2(width + pad, 2),
+		Vector2(width + pad, depth), Vector2(-pad, depth)])
 	if clip.is_empty():
 		return [fill]
 	var window := Rect2(global_position - Vector2(16.0, 16.0), Vector2(width + 32.0, depth + 32.0))
@@ -622,8 +623,9 @@ func _draw() -> void:
 			colors.append(top.lerp(bottom, clampf(point.y / depth, 0.0, 1.0)))
 		draw_polygon(part, colors)
 	var surface := PackedVector2Array()
-	for i in int((width + EDGE * 2.0) / 8.0) + 1:
-		var x := minf(i * 8.0, width + EDGE * 2.0) - EDGE
+	var pad := 0.0 if deep else EDGE
+	for i in int((width + pad * 2.0) / 8.0) + 1:
+		var x := minf(i * 8.0, width + pad * 2.0) - pad
 		surface.append(Vector2(x, 1.0 + sin(_t * 2.0 + x * 0.08) * 1.5))
 	# the bright edge only where there is hollow for it, never over the ground
 	for part: PackedVector2Array in _pieces:

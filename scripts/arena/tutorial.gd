@@ -175,6 +175,10 @@ func _init() -> void:
 	gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * CHUNKS
 
 
+func _backdrop_ground_y() -> float:
+	return Backdrop.FLOOR + CLIFF_ROWS * ArenaGen.TILE
+
+
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)

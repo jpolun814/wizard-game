@@ -324,7 +324,12 @@ func _make_tome(tome: String, at: Vector2) -> Button:
 	# The name runs down the spine, top to bottom, in the panel between the gold rings.
 	var panel_top := 10.0 * PIXEL
 	var panel_length := (TOME_ART.y - 20.0) * PIXEL
-	var name_label := _ink(_tome_name(tome), 22, Color("#f0d282"), true)
+	var title := _tome_name(tome)
+	var title_size := 22
+	while title_size > 12 and Lettering.FACE.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		title_size).x > panel_length - 12.0:
+		title_size -= 2
+	var name_label := _ink(title, title_size, Color("#f0d282"), true)
 	name_label.size = Vector2(panel_length, 26.0)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

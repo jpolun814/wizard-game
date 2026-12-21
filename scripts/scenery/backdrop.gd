@@ -88,7 +88,7 @@ func build(backdrop: String, ground_y := -1.0) -> void:
 			# set on the plains: from a high peak only the sky shows, as a peak should
 			bottom += ground_y - FLOOR
 		parallax.repeat_size = Vector2(size.x, 0)
-		parallax.repeat_times = ceili(2400.0 / size.x)
+		parallax.repeat_times = ceili(4096.0 / size.x) + 2
 		parallax.autoscroll = Vector2(layer[3], 0)
 		add_child(parallax)
 		var top: float = bottom - size.y
