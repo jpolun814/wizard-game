@@ -75,3 +75,23 @@ func test_pages_familiar_school_weight_exists() -> void:
 	assert_lt(Pages.FAMILIAR_ODDS, 1.0)
 	var all_pages := Pages.every()
 	assert_gt(all_pages.size(), SpellData.spells.size())
+
+
+func test_blizzard_freeze_scales_with_level_using_still_share() -> void:
+	var share := BrainPriors.num("still_share")
+	assert_gt(share, 0.0)
+	assert_lt(share, 1.0)
+	var blizzard: Spell = SpellData.spells["Blizzard"]
+	var moving := {"wet": false, "oiled": false, "burn_left": 0.0, "burning": false,
+		"frozen": false, "held": false, "held_for": 0.0, "hexed": false, "stone": false,
+		"bear": false, "veil": 0, "submerged": false, "drawing": false, "chanting": false,
+		"dazed": false, "slowed": false, "strength": Wizard.MAX_STAMINA, "left": {},
+		"vel": Vector2(Wizard.SPEED, 0.0)}
+	var still := moving.duplicate()
+	still["vel"] = Vector2.ZERO
+	var rate := BrainPriors.num("harm_rate")
+	var w1 := (share * AttackModel.states_worth(blizzard, still, rate, rate, 1)
+		+ (1.0 - share) * AttackModel.states_worth(blizzard, moving, rate, rate, 1))
+	var w4 := (share * AttackModel.states_worth(blizzard, still, rate, rate, 4)
+		+ (1.0 - share) * AttackModel.states_worth(blizzard, moving, rate, rate, 4))
+	assert_gt(w4, w1)

@@ -141,6 +141,7 @@ def main():
     rows_of_casts, share = [], collections.Counter()
     held_casts, held_fights = collections.Counter(), collections.Counter()  # by spell, over the wizards who held it
     casts_engaged = harm = engaged = alone = pages_alone = 0.0
+    still_rows = engaged_rows = 0
     remain_total = remain_n = 0.0  # seconds left to each living second: to its death or its world's end
     future_total = 0.0  # pages a wizard still reads after each of its living seconds, in its world
     harm_all, casts_all = 0.0, 0
@@ -221,6 +222,11 @@ def main():
             seconds = sorted({int(row[0]) for row in wizards[wid]})
             engaged += len(near[wid])
             alone += len(seconds) - len(near[wid])
+            for rt, x, y, kind, vx, vy in wizards[wid]:
+                if int(rt) in near[wid]:
+                    engaged_rows += 1
+                    if math.hypot(vx, vy) <= measure_people.MOVING:
+                        still_rows += 1
             # a wizard who dies reads nothing more, so its horizon ends at its last living second; a
             # wizard alive at the end is cut off at the end of the world's log (a per-world horizon)
             remain_total += sum(seconds[-1] - s for s in seconds)
@@ -347,6 +353,7 @@ def main():
     out = {
         "from": {"logs": used, "casts": int(total), "engaged_seconds": int(engaged), "alone_seconds": int(alone)},
         "cast_rate": round(casts_engaged / engaged, 4),
+        "still_share": round(still_rows / engaged_rows, 4) if engaged_rows else 0.0,
         "harm_rate": round(harm / engaged, 3),
         "harm_per_cast": round(harm_all / casts_all, 3),
         "fight_seconds": round(statistics.mean(stretches), 2),

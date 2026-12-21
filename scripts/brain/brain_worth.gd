@@ -111,7 +111,17 @@ func spell_worth(name: String, level: int) -> float:
 		return per * casts
 	var rate := BrainPriors.num("harm_rate")
 	var per_cast := kit_blow([name], {name: level}) * brain.threat.worth_now()
-	per_cast += AttackModel.states_worth(spell, work_body(), rate, rate, level)
+	var body := work_body()
+	var does := spell.strikes_at(level)
+	if does.has("freezes_after"):
+		# average over still and moving rivals using the measured share of engaged seconds spent still
+		var still_share := clampf(BrainPriors.num("still_share"), 0.0, 1.0)
+		var still := body.duplicate()
+		still["vel"] = Vector2.ZERO
+		per_cast += still_share * AttackModel.states_worth(spell, still, rate, rate, level)
+		per_cast += (1.0 - still_share) * AttackModel.states_worth(spell, body, rate, rate, level)
+	else:
+		per_cast += AttackModel.states_worth(spell, body, rate, rate, level)
 	per_cast -= brain.stamina_value.price(spell.cost_at({}, level))
 	return per_cast * casts
 
