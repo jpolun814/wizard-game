@@ -55,12 +55,8 @@ const PLACES := {
 	# is the surface of the sea (FLOOR + a row, SurfaceGen.SEA_ROW), so above the water there is only
 	# sky; the deep sea is drawn over them, see-through.
 	"ocean": {"sky": "res://art/backgrounds/mountains/sky.png", "fill": Color("#101828"), "layers": [
-		["res://art/backgrounds/ocean/far.png", Vector2(0.08, 1.0), 638.0, 0.0, false, 1.0],
-		["res://art/backgrounds/ocean/wrecks_far.png", Vector2(0.12, 1.0), 638.0, 0.0, false, 1.0],
-		["res://art/backgrounds/ocean/sand.png", Vector2(0.18, 1.0), 638.0, 0.0, false, 1.0],
-		["res://art/backgrounds/ocean/wrecks_mid.png", Vector2(0.24, 1.0), 638.0, 0.0, false, 1.0],
-		["res://art/backgrounds/ocean/rocks.png", Vector2(0.3, 1.0), 638.0, 0.0, false, 1.0],
-		["res://art/backgrounds/ocean/weeds.png", Vector2(0.45, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/far.png", Vector2(0.10, 1.0), 638.0, 0.0, false, 1.0],
+		["res://art/backgrounds/ocean/weeds.png", Vector2(0.35, 1.0), 638.0, 0.0, false, 1.0],
 	]},
 	"church": {"sky": "", "fill": Color("#272638"), "layers": [
 		["res://art/backgrounds/church/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
