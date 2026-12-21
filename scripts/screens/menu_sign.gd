@@ -9,7 +9,10 @@ extends Control
 var gesture := ""
 var animated := false
 var cell := Spellbook.CELL   # screen pixels to one pixel of the art
+var hover := 0.0             # 0..1: how brightly the hovered choice's sign kindles
+var tint := Menu.GLOW        # the school color for hover glow and animated pen halo
 var _clock := 0.0
+var _pulse := 0.0
 var _flare := 0.0
 
 func restart() -> void:
@@ -22,6 +25,9 @@ func flare() -> void:
 func _process(delta: float) -> void:
 	if animated and visible:
 		_clock += delta
+		queue_redraw()
+	if hover > 0.01 and visible:
+		_pulse += delta
 		queue_redraw()
 	if _flare > 0.0:
 		_flare = maxf(_flare - delta * 2.0, 0.0)
@@ -48,15 +54,26 @@ func _draw() -> void:
 		head = shown[shown.size() - 1]
 	if shown.size() >= 2:
 		var line := PixelInk.along(shown, cell)
-		if animated:
-			# the drawn-out sign is a cell broader
-			PixelInk.fill(self, PixelInk.bleed(line), cell, Color(Menu.INK, 0.38))
-		PixelInk.fill(self, line, cell, Color(Menu.INK, 0.82))
+		if hover > 0.01:
+			var beat := 0.8 + 0.2 * sin(_pulse * 5.0)
+			var glow_a := hover * beat
+			var halo_in := PixelInk.bleed(line)
+			PixelInk.fill(self, PixelInk.bleed(halo_in), cell, Color(tint, glow_a * 0.28), halo_in)
+			PixelInk.fill(self, halo_in, cell, Color(tint, glow_a * 0.65), line)
+			PixelInk.fill(self, line, cell, Color(Menu.INK, 0.82).lerp(
+				Color(tint.lightened(0.45), 1.0), hover * 0.65))
+		else:
+			if animated:
+				# the drawn-out sign is a cell broader
+				PixelInk.fill(self, PixelInk.bleed(line), cell, Color(tint, 0.32))
+			PixelInk.fill(self, line, cell, Color(Menu.INK, 0.82))
 	if animated:
-		# the pen: a small block of light, with a halo a cell wide
+		# the pen: a luminous ember of the hovered choice's school color
 		var dot := PixelInk.block(head, 1, cell)
-		PixelInk.fill(self, PixelInk.bleed(dot), cell, Color(Menu.GLOW, 0.35))
-		PixelInk.fill(self, dot, cell, Color(1.0, 0.92, 0.6, 0.9))
+		var ring := PixelInk.bleed(dot)
+		PixelInk.fill(self, PixelInk.bleed(ring), cell, Color(tint, 0.28), ring)
+		PixelInk.fill(self, ring, cell, Color(tint, 0.62), dot)
+		PixelInk.fill(self, dot, cell, Color(1.0, 0.96, 0.78, 0.95))
 	if _flare > 0.0:
 		var whole := PixelInk.along(fitted, cell)
 		var halo := PixelInk.bleed(whole)
