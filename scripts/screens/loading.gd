@@ -1,9 +1,9 @@
 class_name Loading
 extends Control
 
-## Shown while the world builds, which takes a few seconds and stops the window drawing: the screen
-## is drawn first, then the world is loaded, so the wait shows the seed's incantation framed inside
-## a counter-rotating astrolabe spell circle instead of a blank window.
+## Shown while the world is loaded and built: the seed's incantation framed inside a
+## counter-rotating astrolabe spell circle. The world is built a step a frame underneath, so the
+## circle keeps turning (see MatchHost.go_under_cover).
 
 const WORLD := "res://scenes/world.tscn"
 const SCREEN := "res://scenes/loading.tscn"
@@ -14,52 +14,62 @@ const MIN_SHOW := 0.25  # keep the astrolabe visible briefly even on a fast cach
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var _astrolabe: Control
 var _clock := 0.0
-var _quiet := false
 var _requested := false
 var _switching := false
+# the pictures the person's own wizard wears, read ahead: it is dressed as the world is added
+var _art := PackedStringArray()
 
 
 func _ready() -> void:
-	if host.state.quiet_loading:
-		host.state.quiet_loading = false
-		_quiet = true
-		$Box.hide()
-		$Dark.color = Color.BLACK
-	else:
-		_astrolabe = Control.new()
-		_astrolabe.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_astrolabe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_astrolabe.draw.connect(_draw_astrolabe)
-		add_child(_astrolabe)
-		move_child(_astrolabe, $Box.get_index())
+	_astrolabe = Control.new()
+	_astrolabe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_astrolabe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_astrolabe.draw.connect(_draw_astrolabe)
+	add_child(_astrolabe)
+	move_child(_astrolabe, $Box.get_index())
 	var words: Label = $Box/Words
-	words.text = Incantation.words_for(host.state.next_seed) if host.state.next_seed >= 0 else ""
+	words.text = Incantation.words_for(host.state.settle_seed())
 	var err := ResourceLoader.load_threaded_request(WORLD, "PackedScene")
 	_requested = err == OK
 	if not _requested:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		host.go(WORLD)
+		return
+	for look: String in [PartsLook.DEFAULT_LOOK, Net.looks.look_of(Net.my_id())]:
+		for path in PartFrames.files(look):
+			if not _art.has(path) and ResourceLoader.load_threaded_request(path) == OK:
+				_art.append(path)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if not _quiet and _astrolabe != null:
-		_astrolabe.queue_redraw()
-	if not _requested or _switching:
+	_astrolabe.queue_redraw()
+	if not _requested or _switching or _clock < MIN_SHOW:
 		return
+	for path in _art:
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
 	var status := ResourceLoader.load_threaded_get_status(WORLD)
-	if status == ResourceLoader.THREAD_LOAD_LOADED and (_quiet or _clock >= MIN_SHOW):
-		_switching = true
-		var packed := ResourceLoader.load_threaded_get(WORLD) as PackedScene
-		if packed != null:
-			host.go_packed(packed)
-		else:
-			host.go(WORLD)
-	elif (status == ResourceLoader.THREAD_LOAD_FAILED
-			or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE):
-		_switching = true
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	_switching = true
+	var packed: PackedScene = null
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		packed = ResourceLoader.load_threaded_get(WORLD) as PackedScene
+	if packed != null:
+		var held: Array[Resource] = []
+		for path in _art:
+			held.append(ResourceLoader.load_threaded_get(path))
+		host.go_under_cover(packed, held)
+	else:
 		host.go(WORLD)
+
+
+## While it covers a world being built, nothing pressed reaches the world. The mouse still moves.
+func _input(event: InputEvent) -> void:
+	if _switching and not event is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
 
 
 func _draw_astrolabe() -> void:

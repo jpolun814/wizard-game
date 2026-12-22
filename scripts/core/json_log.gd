@@ -73,6 +73,46 @@ static func pack_in_background(plain: String, then := Callable()) -> void:
 		_packing[plain] = WorkerThreadPool.add_task(_pack.bind(plain, then), false, "pack a log")
 
 
+## Keeps the logs of one kind in a folder under a number of bytes, removing the oldest first. It
+## looks at every file, so it runs on a thread: hundreds of logs stalled the start of a world.
+static func keep_under(folder: String, prefix: String, budget: int) -> void:
+	_collect()
+	var key := "%s/%s*" % [folder, prefix]
+	if not _packing.has(key):
+		_packing[key] = WorkerThreadPool.add_task(_forget_old.bind(folder, prefix, budget), false,
+			"forget old logs")
+
+
+static func _forget_old(folder: String, prefix: String, budget: int) -> void:
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		return
+	var files: Array = []
+	var total := 0
+	for name in dir.get_files():
+		if not name.begins_with(prefix) or not (name.ends_with(PLAIN) or name.ends_with(PACKED)):
+			continue
+		var path := "%s/%s" % [folder, name]
+		var size := _size_of(path)
+		files.append([FileAccess.get_modified_time(path), path, size])
+		total += size
+	files.sort()
+	var i := 0
+	while total > budget and i < files.size():
+		DirAccess.remove_absolute(files[i][1])
+		total -= int(files[i][2])
+		i += 1
+
+
+static func _size_of(path: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return 0
+	var n := f.get_length()
+	f.close()
+	return n
+
+
 ## Packs the plain logs a program that stopped early left in a folder.
 static func pack_leftovers(folder: String) -> void:
 	_collect()

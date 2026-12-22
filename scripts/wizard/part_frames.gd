@@ -73,20 +73,40 @@ static func layer_path(slot: Dictionary, config: Dictionary) -> String:
 ## The frames of every part of a look's body, back to front.
 static func layers(look: String) -> Array[SpriteFrames]:
 	var parts: Array[SpriteFrames] = []
+	for path: String in _layer_paths(look):
+		parts.append(load(path))
+	return parts
+
+
+## Every file a wizard of this look wears, for loading ahead.
+static func files(look: String) -> PackedStringArray:
+	var paths := _layer_paths(look)
+	var config := PartsLook.decode(look)
+	if not config.is_empty():
+		paths.append(_magic_path(config["weapon"]))
+	return paths
+
+
+static func _layer_paths(look: String) -> PackedStringArray:
+	var paths := PackedStringArray()
 	var config := PartsLook.decode(look)
 	for slot: Dictionary in manifest()["slots"]:
 		if slot["name"] == manifest()["magic"]["slot"]:
 			continue
 		var path := layer_path(slot, config)
 		if path != "":
-			parts.append(load(path))
-	return parts
+			paths.append(path)
+	return paths
+
+
+static func _magic_path(weapon: String) -> String:
+	return DIR + "magic/" + weapon + ".res"
 
 
 ## The magic layer of a weapon: the gem, its glow and every effect, in key grays (see
 ## magic_ramp.gdshader).
 static func magic(weapon: String) -> SpriteFrames:
-	return load(DIR + "magic/" + weapon + ".res")
+	return load(_magic_path(weapon))
 
 
 ## Every animation with its length, speed and looping, and no pictures: what the body of a wizard

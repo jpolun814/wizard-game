@@ -85,8 +85,6 @@ var arrive_by_portal := true
 # the waiting room is the old one, with the dummies and without the sparring court (the showcase
 # scenarios try spells on the dummies at fixed places)
 var plain_room := false
-# the portal gave way: the loading screen stays black, with no words, while the next world builds
-var quiet_loading := false
 var winner_look := "wizard"  # set before the epilogue loads: which wizard won
 var winner_palette := 0  # and the colors they wore
 var record_stamp := ""  # the name the logs of this match share (see MatchRecorder.stem_for)
@@ -110,6 +108,13 @@ var vitals: Array[Dictionary] = []  # each wizard's, in the same order: {"alive"
 ## The level the wizards of a match play at: the one set in the waiting room, or the usual one.
 func current_level() -> int:
 	return level if level > 0 else BrainLevel.DEFAULT
+
+
+## The seed the next world is built from, chosen by chance now if nothing has chosen it.
+func settle_seed() -> int:
+	if next_seed < 0:
+		next_seed = Dice.fresh() % Incantation.seed_count()
+	return next_seed
 
 
 ## Starts a match whose first world is built from this seed.

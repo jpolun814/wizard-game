@@ -92,6 +92,25 @@ func lights_now(every: int) -> Array:
 
 
 func _ready() -> void:
+	for step: Callable in _build_steps():
+		step.call()
+	if Net.online():
+		await _join_network()
+
+
+## What makes the scene, in order. An arena runs them all at once; a world under the loading screen
+## runs one a frame (see World).
+func _build_steps() -> Array[Callable]:
+	var steps: Array[Callable] = [_enter]
+	steps.append_array(_map_steps())
+	steps.append(_raise_scenery)
+	steps.append_array(_ground_steps())
+	steps.append_array([_frame_view, _add_hud, _add_hands, _add_records, _add_books])
+	steps.append_array(_encounter_steps())
+	return steps
+
+
+func _enter() -> void:
 	add_child(casts)
 	add_child(reveal)
 	MatchHost.hold_state(self)
@@ -110,22 +129,52 @@ func _ready() -> void:
 	# terrain.
 	state.dice.begin(_seed_of_place())
 	_rng = state.dice.of(["arena"])
-	var biome := _biome()
+
+
+func _map_steps() -> Array[Callable]:
+	return [_lay_map]
+
+
+func _lay_map() -> void:
 	_cells = _build_map()
 	Music.play_for(_music_place())
+
+
+func _ground_steps() -> Array[Callable]:
+	return [_raise_ground]
+
+
+func _raise_scenery() -> void:
+	var biome := _biome()
 	var backdrop := Backdrop.new()
 	add_child(backdrop)
 	move_child(backdrop, 0)
 	backdrop.build(ArenaGen.BIOMES[biome]["backdrop"], _backdrop_ground_y())
+
+
+func _outlines() -> Dictionary:
+	return {}
+
+
+func _raise_ground() -> void:
+	var biome := _biome()
 	_ground = Terrain.new()
 	_ground.name = &"Ground"  # (the same on every machine: see Terrain.dug)
 	_ground.gen = gen
 	_ground.tiled = tiled_ground
 	add_child(_ground)
 	move_child(_ground, 1)
+	_ground.outlines = _outlines()
 	_ground.build(_cells, biome)
+
+
+func _camera() -> Camera2D:
+	return player.get_node("Camera2D")
+
+
+func _frame_view() -> void:
 	# The camera follows the player but never shows past the walls at either end of the map.
-	var camera: Camera2D = player.get_node("Camera2D")
+	var camera := _camera()
 	if gen.world_size.x > 0:
 		camera.limit_left = 0
 		camera.limit_top = 0
@@ -140,6 +189,8 @@ func _ready() -> void:
 	view_limits = Rect2(Vector2(camera.limit_left, camera.limit_top),
 		Vector2(camera.limit_right - camera.limit_left, camera.limit_bottom - camera.limit_top))
 
+
+func _add_hud() -> void:
 	add_child(Elements.new())  # the laws of fire and water (see Elements)
 	hud = preload("res://scenes/hud.tscn").instantiate()
 	hud.player = player
@@ -147,6 +198,8 @@ func _ready() -> void:
 	add_child(hud)
 	_build_overlays()
 
+
+func _add_hands() -> void:
 	caster = Caster.new()
 	# under --netserver the server casts this machine's person's strokes; here they are only drawn
 	caster.casts = SpellTargets.decides()
@@ -161,6 +214,9 @@ func _ready() -> void:
 	ritual = RitualInput.new()
 	add_child(ritual)
 	player.damaged.connect(_on_player_damaged)
+
+
+func _add_records() -> void:
 	# every wizard and everything in the world, and the person's hands, for reading a match afterwards
 	# (see MatchRecorder)
 	MatchRecorder.attach(self)
@@ -168,20 +224,26 @@ func _ready() -> void:
 	PerfRecorder.attach(self)
 	player.died.connect(_on_player_died)
 
+
+func _add_books() -> void:
 	spellbook = Spellbook.new()
 	add_child(spellbook)
 	debug_panel = DebugPanel.new()
 	debug_panel.arena = self
 	add_child(debug_panel)
 
-	_begin_encounter(camera)
-	if Net.online():
-		WizardNet.share(player)
-		# (before the others hear we are here: the host's word to begin finds it)
-		await _hold_start()
-		Net.enter_scene(_scene_name())  # only now is anything about this scene sent here
-		Net.scenes_changed.connect(_peers_changed)
-		_peers_changed()
+
+func _encounter_steps() -> Array[Callable]:
+	return [func() -> void: _begin_encounter(_camera())]
+
+
+func _join_network() -> void:
+	WizardNet.share(player)
+	# (before the others hear we are here: the host's word to begin finds it)
+	await _hold_start()
+	Net.enter_scene(_scene_name())  # only now is anything about this scene sent here
+	Net.scenes_changed.connect(_peers_changed)
+	_peers_changed()
 
 
 func _exit_tree() -> void:

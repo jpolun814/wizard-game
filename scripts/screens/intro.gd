@@ -134,6 +134,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if host != null:
+		host.prepare_world()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	_build_hall(rng)

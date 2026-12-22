@@ -195,7 +195,9 @@ func _step_disconnect(tree: SceneTree) -> void:
 func _wait_for_world(tree: SceneTree, max_ticks: int) -> bool:
 	for _i in max_ticks:
 		await tree.physics_frame
-		if _host.current is World:
+		# (the world is the current screen from the first frame of its building: see WorldBuild.done)
+		var world := _host.current as World
+		if world != null and world.building.done and not tree.paused:
 			return true
 	return false
 

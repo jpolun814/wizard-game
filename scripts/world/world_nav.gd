@@ -94,12 +94,20 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 ## is; origin and all else as here.
 func for_leaps(leap: Vector3i, floors: Callable) -> WorldNav:
 	if not _nimble.has(leap):
+		keep_leaps(leap, floors.call())
+	return _nimble[leap]
+
+
+## Makes the map for_leaps gives, for floors already found. A world being built does this on a
+## thread, with nothing else asking of this map.
+func keep_leaps(leap: Vector3i, floors: Array) -> void:
+	if not _nimble.has(leap):
 		var cells: TileGrid = _built_of[0].duplicate()
 		var blocked: Dictionary = _built_of[2].duplicate()
 		for key: String in _tolls:  # a shut gate bars the way to it
 			for id: int in _tolls[key]:
 				blocked[_tile(id)] = true
-		for tile: Vector2i in floors.call():
+		for tile: Vector2i in floors:
 			if cells.inside(tile):
 				cells.put(tile, 0)
 		var map := WorldNav.new()
@@ -107,7 +115,6 @@ func for_leaps(leap: Vector3i, floors: Callable) -> WorldNav:
 		map._leap = leap
 		map.build(cells, _built_of[1], blocked, _built_of[3], {}, [], [], _built_of[4])
 		_nimble[leap] = map
-	return _nimble[leap]
 
 
 ## Whether anyone has said what the ground here is made of.

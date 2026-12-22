@@ -57,38 +57,41 @@ func places() -> Array[Vector2]:
 	return out
 
 
-## The other wizards, each at its seat's place holding the pages its seat was dealt: the people on
-## other machines, and brains in the
-## seats nobody took. The host plays the brains; every other machine has a likeness of each.
-func spawn() -> void:
+## The wizard of one seat, at its seat's place holding the pages its seat was dealt: the player's
+## own, the people on other machines, and brains in the seats nobody took. The host plays the
+## brains; every other machine has a likeness of each. Asked for seat by seat, in order.
+func spawn_seat(seat: int) -> void:
 	var places := places()
-	for seat in world.WIZARDS:
-		if seat == my_seat():
-			world.seats.append(world.player)
-			continue
-		var state: Dictionary = world.state.vitals[seat] if world.carried else {"alive": true}
-		var person := Net.roster[seat] if Net.online() and seat < Net.roster.size() else -1
-		# a seat whose person left, or a brain beaten in an earlier world
-		if person == 0 or (person < 0 and not state["alive"]):
-			world.seats.append(null)
-			continue
-		var wizard: Wizard
-		if person > 0:
-			wizard = ArenaSpawns.add_person(world, person, places[seat])
-			if not state["alive"]:
-				WizardBody.stay_fallen(wizard)  # beaten in an earlier world: it watches, unseen
-		elif Net.online() and not Net.is_host():
-			wizard = _brains_likeness(seat, places[seat])
-		else:
-			wizard = ArenaSpawns.add_wizard(world, Net.looks.rival_look(seat), places[seat],
-				"Rival%d" % seat)
-			wizard.palette = Net.looks.rival_palette(seat)
-			wizard.nav = world.nav
-			if state.has("max"):
-				wizard.max_stamina = state["max"]
-				wizard.stamina = state["stamina"]
-		wizard.ledger = world.ledgers[seat]
-		world.seats.append(wizard)
+	if seat == my_seat():
+		world.seats.append(world.player)
+		return
+	var state: Dictionary = world.state.vitals[seat] if world.carried else {"alive": true}
+	var person := Net.roster[seat] if Net.online() and seat < Net.roster.size() else -1
+	# a seat whose person left, or a brain beaten in an earlier world
+	if person == 0 or (person < 0 and not state["alive"]):
+		world.seats.append(null)
+		return
+	var wizard: Wizard
+	if person > 0:
+		wizard = ArenaSpawns.add_person(world, person, places[seat])
+		if not state["alive"]:
+			WizardBody.stay_fallen(wizard)  # beaten in an earlier world: it watches, unseen
+	elif Net.online() and not Net.is_host():
+		wizard = _brains_likeness(seat, places[seat])
+	else:
+		wizard = ArenaSpawns.add_wizard(world, Net.looks.rival_look(seat), places[seat],
+			"Rival%d" % seat)
+		wizard.palette = Net.looks.rival_palette(seat)
+		wizard.nav = world.nav
+		if state.has("max"):
+			wizard.max_stamina = state["max"]
+			wizard.stamina = state["stamina"]
+	wizard.ledger = world.ledgers[seat]
+	world.seats.append(wizard)
+
+
+## Once every seat has its wizard.
+func watch_roster() -> void:
 	for wizard in world.seats:
 		if wizard != world.player:
 			world.rivals.append(wizard)

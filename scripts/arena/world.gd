@@ -49,6 +49,7 @@ var ticks := 0
 
 
 var leaving := false      # the portal has given way
+var building := WorldBuild.new(self)
 var seat_work := WorldSeats.new(self)
 # every wizard of the match by seat (see my_seat), the player's own among them; null where one was
 # beaten in an earlier world
@@ -69,6 +70,9 @@ var _dug_tiles := {}
 var _built: Dictionary
 var _planks := []  # the castle's swinging stairs: [{"hinge", "ends", "ways"}]
 var _weather: Array[Weather] = []
+var _gen: WorldGen  # the tiles and ways, while they are being made
+var _rock := {}  # the outlines of rock and stone, traced with them
+var _leap_task := -1
 var _dark: CanvasModulate
 var _backdrops := {}  # place -> Backdrop
 var _buried := 0.0              # how long the wizard has been inside rock
@@ -85,8 +89,35 @@ func _seed_of_place() -> int:
 	return seed_value
 
 
-## The world's tiles, built from the seed. Everything the generator decides comes from this one rng.
-func _build_map() -> Variant:
+func _ready() -> void:
+	await building.run(_build_steps())
+	if Net.online():
+		await _join_network()
+	building.finish()
+
+
+func _exit_tree() -> void:
+	if _gen != null:
+		_gen.wait()
+	_finish_leaps()
+	super()
+
+
+func _outlines() -> Dictionary:
+	return _rock
+
+
+func _ground_steps() -> Array[Callable]:
+	return building.ground_steps(_raise_ground, func() -> Node: return _ground)
+
+
+func _map_steps() -> Array[Callable]:
+	return [_start_map, building.read_art, _take_map]
+
+
+## The match's part of a new world, and the making of its tiles and ways: on a thread under the
+## loading screen, unless the opening already had them made.
+func _start_map() -> void:
 	# a world the last one collapsed into: the match goes on, rather than begins
 	carried = state.pending
 	state.pending = false
@@ -95,10 +126,25 @@ func _build_map() -> Variant:
 		Library.record_match_begun()
 	var stage := state.plan()
 	Library.record_world_entered(stage["biome"])
-	var world_size := Vector2i(stage["width"], MatchState.HEIGHT)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var built := WorldBuilder.make(rng, stage["biome"], stage["caves"], world_size)
+	var made: WorldGen = host.take_gen(seed_value, stage) if host != null else null
+	if made == null:
+		made = WorldGen.new(seed_value, stage)
+		if building.sliced:
+			made.start()
+		else:
+			made.run()
+	_gen = made
+	building.wait_for(_gen.done)
+
+
+## The world's tiles, built from the seed, taken into the scene.
+func _take_map() -> void:
+	_gen.wait()
+	building.hold_art()
+	var built := _gen.built
+	nav = _gen.nav
+	_rock = _gen.outlines
+	_gen = null
 	graph = built["graph"]
 	markers = built["markers"]
 	_ponds = built["ponds"]
@@ -129,33 +175,39 @@ func _build_map() -> Variant:
 	# (among great trees the player's place is one of the wizards' places, on a branch or not)
 	if graph.surface.has("wizard_spots") or (state.random_start and not Net.online()):
 		start_tile = spawn_tiles[state.dice.of(["start"]).randi() % spawn_tiles.size()]
-	var shut := WorldBuilder.shut(built)
-	nav = WorldNav.new()
-	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], {}, [], shut["climbs"],
-		spawn_tiles.slice(1))
-	_say_the_ground(built)
-	return built["cells"]
-
+	_cells = built["cells"]
+	if not building.sliced:
+		Music.play_for(_music_place())
 
 
 ## Each biome has a backdrop of its own, all of them in place at once and one shown at a time:
 ## walking from one biome to the next
-## fades the sky and scenery of the one into the other, as Terraria does.
-func _set_up_backdrops() -> void:
-	for child in get_children():
-		if child is Backdrop:
-			child.queue_free()  # the one the arena made, which has no ground of its own to stand on
+## fades the sky and scenery of the one into the other, as Terraria does. One step a backdrop.
+func _backdrop_steps() -> Array[Callable]:
+	var steps: Array[Callable] = [func() -> void:
+		for child in get_children():
+			if child is Backdrop:
+				child.queue_free()]  # the one the arena made, which has no ground to stand on
 	var ground_y := float(SurfaceGen.BASE_ROW * TILE)
-	for place in [
+	for place: String in [
 		"cemetery", "graveyard", "jungle", "mountains", "ashlands", "castle", "portals", "sky",
 		"ocean"
 	]:
-		var backdrop := Backdrop.new()
-		add_child(backdrop)
-		move_child(backdrop, 0)
-		backdrop.build(place, ground_y)
-		backdrop.set_opacity(0.0)
-		_backdrops[place] = backdrop
+		steps.append(_add_backdrop.bind(place, ground_y))
+	steps.append(_show_backdrop_and_weather)
+	return steps
+
+
+func _add_backdrop(place: String, ground_y: float) -> void:
+	var backdrop := Backdrop.new()
+	add_child(backdrop)
+	move_child(backdrop, 0)
+	backdrop.build(place, ground_y)
+	backdrop.set_opacity(0.0)
+	_backdrops[place] = backdrop
+
+
+func _show_backdrop_and_weather() -> void:
 	var here := _backdrop_here()
 	_backdrops[here].set_opacity(1.0)
 	for i in 2:  # up to two kinds of weather at once: ash and the embers over it
@@ -209,18 +261,35 @@ func _fade_backdrops(delta: float) -> void:
 		backdrop.set_opacity(move_toward(amount, 1.0 if place == here else 0.0, delta * 0.7))
 
 
-func _begin_encounter(camera: Camera2D) -> void:
+func _encounter_steps() -> Array[Callable]:
+	var steps: Array[Callable] = [_lay_pages, _place_player]
+	for seat in WIZARDS:
+		steps.append(seat_work.spawn_seat.bind(seat))  # a wizard a step
+	steps.append_array([_settle_wizards, _look_at_start])
+	steps.append_array(_backdrop_steps())
+	steps.append_array([_fill_waters, _map_leaps, _keep_leaps, _raise_life, _finish_encounter])
+	return steps
+
+
+func _lay_pages() -> void:
+	var camera := _camera()
 	# the ocean: the view rests lower, so that the sea floor and the wrecks on it are on screen from
 	# mid-water (it does not move from place to place)
 	if not scenery.sea_plan.is_empty():
 		(camera as GameCamera).set_rest_offset(Vector2(0.0, SEA_VIEW))
 	pages.lay()
+
+
+func _place_player() -> void:
 	_restore_player()
 	player.flying = flies()
 	player.fly_box = fly_box()
 	player.position = places()[my_seat()]
 	safe_spot = player.position
-	seat_work.spawn()
+
+
+func _settle_wizards() -> void:
+	seat_work.watch_roster()
 	if Net.dedicated:
 		seat_work.give_player_to_a_brain()
 	if not carried and state.arrive_by_portal and not flies():
@@ -230,20 +299,56 @@ func _begin_encounter(camera: Camera2D) -> void:
 	_stay_out()
 	# snails that were crawling after someone arrive in the middle of this world
 	InvincibleSnail.arrive(self)
+
+
+func _look_at_start() -> void:
+	building.drop_art()
+	var camera := _camera()
 	_ground.watch([player.position], true)  # the rock round the start is drawn before the first frame
 	camera.reset_smoothing()
-	_set_up_backdrops()
+
+
+func _fill_waters() -> void:
 	hud.set_title("")
 	hud.set_pause_note("World: " + Incantation.words_for(seed_value))
 	_ground.changed.connect(_on_ground_dug)
 	_fill_ponds()
-	Hound.map_of.call_deferred(self)  # (made now, so no cast of a Bloodhound waits for it)
+
+
+## The map a Bloodhound runs is made as the world is, so no cast waits for it.
+func _map_leaps() -> void:
+	if not building.sliced:
+		Hound.map_of.call_deferred(self)
+		return
+	if not nav.has_ground():
+		return
+	var ways := nav
+	var floors := Hound.water_tiles(get_tree())
+	_leap_task = WorkerThreadPool.add_task(func() -> void: ways.keep_leaps(Hound.LEAP, floors),
+		false, "bloodhound map")
+	building.wait_for(func() -> bool: return WorkerThreadPool.is_task_completed(_leap_task))
+
+
+func _keep_leaps() -> void:
+	_finish_leaps()
+
+
+func _finish_leaps() -> void:
+	if _leap_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_leap_task)
+		_leap_task = -1
+
+
+func _raise_life() -> void:
 	scenery.lay_landmarks()
 	creatures.raise()
 	scenery.plant_graves()
 	scenery.grow_trees()
 	scenery.raise_the_gale()
 	scenery.raise_biome_life()
+
+
+func _finish_encounter() -> void:
 	if state.stage == MatchState.STAGES.size() - 1:
 		var walls := ClosingWalls.new()
 		walls.state = state
@@ -610,7 +715,7 @@ func build_nav() -> void:
 		cells.erase(tile)
 	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], {}, [], shut["climbs"],
 		spawn_tiles.slice(1))
-	_say_the_ground(_built)
+	WorldGen.say_ground(nav, _built)
 
 
 ## The ground has been dug (a Sinkhole): the tiles it took away are open air to the wizards' map,
@@ -683,16 +788,6 @@ func _end_with_epilogue(look: String, palette: int) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _back_to_room() -> void:
 	match_end.back_to_room()
-
-
-## The ground as it is, for the AI wizards' working out of ways (WorldNav.ground): what bars the way
-## bars it.
-func _say_the_ground(built: Dictionary) -> void:
-	var bare := WorldBuilder.shut(built)
-	nav.ground_is(bare["cells"], built["size"].y, {}, bare["climbs"])
-	# built now, while the world is made: the first look at a way over spells built it in play (about
-	# 40 ms, one hitch)
-	nav.ground()
 
 
 ## A Rift sets the wizard down in another hall, picked by chance.

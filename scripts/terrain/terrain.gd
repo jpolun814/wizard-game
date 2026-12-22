@@ -35,6 +35,7 @@ var gen: ArenaGen
 var tiled := false
 # the traced outlines of the open air, in world pixels; pools are drawn only inside them
 var air_loops: Array = []
+var outlines := {}  # the outlines of rock and stone, where they were traced ahead (see WorldGen)
 var cells: Variant = {}  # a Dictionary of cells (the waiting room) or a TileGrid (a world)
 var biome := "cemetery"
 # the tile set of the world's first biome, which names its earth and its grassy lip
@@ -252,7 +253,7 @@ func surface_near(x: float, y: float) -> float:
 func _build_contour() -> void:
 	var size := gen.world_size
 	var t := float(ArenaGen.TILE)
-	var loops := Contour.trace(cells, false)
+	var loops: Array = outlines["rock"] if outlines.has("rock") else Contour.trace(cells, false)
 	var rock := CaveDraw.new()
 	rock.kind = "rock"
 	rock.z_index = -11
@@ -295,7 +296,7 @@ func _build_contour() -> void:
 			inside.chunk = chunk
 			inside.earth = earth_texture
 			add_child(inside)
-	var stone_loops := Contour.trace(cells, true)
+	var stone_loops: Array = outlines["stone"] if outlines.has("stone") else Contour.trace(cells, true)
 	if not stone_loops.is_empty():
 		var bricks := CaveDraw.new()  # the castle: the rough stone of the ground, with dark windows
 		bricks.z_index = 0  # over the rock's own front, which is drawn over the earth under it

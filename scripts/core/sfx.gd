@@ -41,6 +41,8 @@ var _hush := 0.0
 var _hush_check := 0.0
 var _hushed := false  # whether the listener was found in a Silence at the last look
 var _voices := {}     # instance id of a speaker -> the voice sound it is making now
+var _holding := false
+var _held: Array[Node] = []
 
 
 func _ready() -> void:
@@ -125,8 +127,25 @@ func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_spread := 0
 	player.finished.connect(_done.bind(player))
 	_live += 1
 	add_child(player)
-	player.play()
+	if _holding:
+		_held.append(player)
+	else:
+		player.play()
 	return player
+
+
+## Keeps the sounds asked for from now on until release: a world built under the loading screen
+## is heard when it is seen.
+func hold() -> void:
+	_holding = true
+
+
+func release() -> void:
+	_holding = false
+	for player: Node in _held:
+		if is_instance_valid(player):
+			player.play()
+	_held.clear()
 
 
 ## A voice: the cry or grunt of a wizard. One voice never speaks over itself: while a sound is

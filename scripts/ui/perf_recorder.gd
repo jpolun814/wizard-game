@@ -103,7 +103,7 @@ func _ready() -> void:
 	PerfTimer.reset()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	JsonLog.pack_leftovers(folder)
-	_forget_old()
+	JsonLog.keep_under(folder, "perf_", budget)
 	var stem := MatchRecorder.stem_for(arena)
 	_path = "%s/perf_%s" % [folder, stem]
 	_log = JsonLog.create(_path)
@@ -390,36 +390,3 @@ func _frame_fields(frame: Dictionary) -> Dictionary:
 func _write(type: String, fields := {}) -> void:
 	if _log != null:
 		_log.write(_now(), type, fields)
-
-
-## The folder is kept under `budget`: the oldest perf files are removed first (copied from
-## MatchRecorder._forget_old; the budgets are separate).
-func _forget_old() -> void:
-	var dir := DirAccess.open(folder)
-	if dir == null:
-		return
-	var files: Array = []
-	var total := 0
-	for name in dir.get_files():
-		if (not name.begins_with("perf_")
-				or not (name.ends_with(JsonLog.PLAIN) or name.ends_with(JsonLog.PACKED))):
-			continue
-		var path := "%s/%s" % [folder, name]
-		var size := _size_of(path)
-		files.append([FileAccess.get_modified_time(path), path, size])
-		total += size
-	files.sort()
-	var i := 0
-	while total > budget and i < files.size():
-		DirAccess.remove_absolute(files[i][1])
-		total -= int(files[i][2])
-		i += 1
-
-
-static func _size_of(path: String) -> int:
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return 0
-	var n := f.get_length()
-	f.close()
-	return n

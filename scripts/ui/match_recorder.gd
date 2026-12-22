@@ -156,7 +156,7 @@ func _ready() -> void:
 		var laid := arena as World
 		_write("copies", {"laid": laid.copies_laid, "made": laid.copies_made})
 	_terrain()
-	_forget_old()
+	JsonLog.keep_under(folder, "match_", BUDGET)
 
 
 func _exit_tree() -> void:
@@ -584,35 +584,3 @@ func _write(type: String, fields := {}) -> void:
 			state.record_recent.pop_front()
 	if _log != null:
 		_log.write(_clock, type, fields)
-
-
-## The folder is kept under the budget: the oldest files are removed first.
-func _forget_old() -> void:
-	var dir := DirAccess.open(folder)
-	if dir == null:
-		return
-	var files: Array = []
-	var total := 0
-	for name in dir.get_files():
-		if (not name.begins_with("match_")
-				or not (name.ends_with(JsonLog.PLAIN) or name.ends_with(JsonLog.PACKED))):
-			continue
-		var path := "%s/%s" % [folder, name]
-		var size := _size_of(path)
-		files.append([FileAccess.get_modified_time(path), path, size])
-		total += size
-	files.sort()
-	var i := 0
-	while total > BUDGET and i < files.size():
-		DirAccess.remove_absolute(files[i][1])
-		total -= int(files[i][2])
-		i += 1
-
-
-static func _size_of(path: String) -> int:
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return 0
-	var n := f.get_length()
-	f.close()
-	return n
