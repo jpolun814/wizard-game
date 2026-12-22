@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Berry Bush"
+school = "Flora"
+gesture = "circle"
+cost = 15.0
+effect = "A bush of healing berries sprouts up at your feet."
+heal = "+10 max stamina/berry"
+sounds = {"eat": "berry_bush__eat", "fire": "berry_bush__fire", "rustle": "berry_bush__rustle"}
+made_of = Array[String](["plant"])
+drawn = {"at": "self", "off": Vector2(60, 0), "flip": true, "size": 0.6}
+helps = {"servings": 3}
+levels = {"stamina": 0.5}
+levels_heal = {"gives": 0.5}

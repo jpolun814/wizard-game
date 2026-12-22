@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MobKind" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/mob_kind.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hound"
+sort_order = 21
+display_name = "Bloodhound"
+desc = "Fetches pages."
+role = "melee"
+art = "hound"
+hp = 10
+damage = 0
+summonable = false

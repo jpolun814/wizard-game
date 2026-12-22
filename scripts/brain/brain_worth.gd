@@ -281,6 +281,14 @@ func school_value(school: String) -> float:
 			turn += 1
 	if _school.has(school) and brain.clock < float(_school_at.get(school, 0.0)):
 		return _school[school]
+	# A spell may itself be worth what pages are worth (a fetched page), and so ask for this school
+	# again before it is worked out: it is answered with the last figure for it (0 the first time),
+	# one step of value iteration, set before the sum so the asking ends there.
+	# (each school is due at its own time, one after another through the span, so that a look
+	# works out one or two, not all seven at once: that was a 9 ms tick every few seconds)
+	var turn := float(SpellData.SCHOOL_BUTTONS.keys().find(school)) / SpellData.SCHOOL_BUTTONS.size()
+	_school[school] = _school.get(school, 0.0)
+	_school_at[school] = brain.clock + BrainGoals.BANDS_EVERY * (1.0 + turn) * 0.5
 	var gain := 0.0
 	var count := 0
 	for name: String in SpellData.spells:
@@ -290,10 +298,6 @@ func school_value(school: String) -> float:
 		count += 1
 		gain += spell_worth(name, 1)  # (an unheld spell is worked at level 1, as it would be learned)
 	_school[school] = gain / count if count > 0 else 0.0
-	# (each school is due at its own time, one after another through the span, so that a look
-	# works out one or two, not all seven at once: that was a 9 ms tick every few seconds)
-	var turn := float(SpellData.SCHOOL_BUTTONS.keys().find(school)) / SpellData.SCHOOL_BUTTONS.size()
-	_school_at[school] = brain.clock + BrainGoals.BANDS_EVERY * (1.0 + turn) * 0.5
 	return _school[school]
 
 

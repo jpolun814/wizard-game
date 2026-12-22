@@ -52,6 +52,8 @@ func spell_value(spell_name: String) -> float:
 	var feet := wizard.global_position
 	if spell.heals():
 		total += _spell_heal(spell, deficit)
+	if helps.has("fetches"):
+		total += _fetched_page()
 	if "featherlight" == spell.effect_of("state").get("state", ""):
 		total += _soft_landing()
 	if spell.covers == "shield" and not WizardStatus.has_shield(wizard):
@@ -171,6 +173,18 @@ func gifts_value(helps: Dictionary) -> float:
 	return total
 
 
+## A page brought to it: worth a page as pages go, while there may be one to bring (on ground it
+## knows of or has yet to look over) and no hound of its own is out fetching.
+func _fetched_page() -> float:
+	var out := wizard.get_tree().get_nodes_in_group("hounds").any(
+		func(hound: Hound) -> bool: return hound.caster == wizard)
+	if out or not (brain.explore.ground_left()
+			or brain.notice.known(&"pages").any(func(seen: SeenPage) -> bool:
+				return seen.gives(wizard.ledger))):
+		return 0.0
+	return brain.goals.worth.mean_page_value()
+
+
 ## Harm it would add to what it does, which is never more than all the rivals it knows of have left
 ## to lose.
 func _more_harm(points: float) -> float:
@@ -183,6 +197,9 @@ func _spell_heal(spell: Spell, deficit: float) -> float:
 	if "burning" in spell.applies and (wet or wizard.burning_time > 0.0):
 		return 0.0  # a sear does nothing on a wet body, and nothing more on a burning one
 	var net := SpellFacts.net_heal(spell.spell_name, wet, deficit, wizard.is_oiled())
+	if helps.has("servings"):  # food left to be eaten: worth what no food it knows of would mend
+		var all := float(helps["servings"]) * spell.heal_at(wizard.ledger.level(spell.spell_name))
+		return clampf(deficit - brain.notice.food_held(), 0.0, all)
 	if helps.get("stays", false):  # a thing left in the world: had for as long as it stays by it
 		if HealingSpring.of(wizard.get_tree(), wizard) != null:
 			return 0.0

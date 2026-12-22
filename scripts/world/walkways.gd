@@ -14,6 +14,10 @@ extends RefCounted
 var _w := 0
 var _h := 0
 var _bottom := 0
+# how far it jumps: a wizard's figures unless a nimbler body asks for its own
+var _rows := WorldBuilder.JUMP_ROWS
+var _cols := WorldBuilder.JUMP_COLS
+var _far := WorldBuilder.JUMP_FAR
 var _solid := PackedByteArray()
 var _clear_at := PackedByteArray()  # WorldBuilder.HEADROOM clear tiles from here up
 var _stand := PackedByteArray()     # clear, supported from below, and not in lava
@@ -21,7 +25,11 @@ var _stand := PackedByteArray()     # clear, supported from below, and not in la
 
 ## cells is the world's TileGrid; bottom the row below which a fall does not count; hazards the
 ## tiles ({Vector2i: true}) one cannot stand in.
-func _init(cells: TileGrid, bottom: int, hazards := {}) -> void:
+func _init(cells: TileGrid, bottom: int, hazards := {}, leap := Vector3i.ZERO) -> void:
+	if leap != Vector3i.ZERO:  # rows, columns, and columns on the level
+		_rows = leap.x
+		_cols = leap.y
+		_far = leap.z
 	_w = cells.size.x
 	_h = cells.size.y
 	_bottom = bottom
@@ -95,11 +103,11 @@ func moves(at: Vector2i) -> Array[Vector2i]:
 			if r < _bottom and _stand[r * _w + c] == 1:
 				found.append(Vector2i(c, r))
 	# Jumps: up to JUMP_ROWS higher, across at the same height, or down to a lower landing.
-	for height in range(-WorldBuilder.JUMP_ROWS, WorldBuilder.JUMP_ROWS + 1):
+	for height in range(-_rows, _rows + 1):
 		var target_row: int = at.y - height
 		if target_row < 0 or target_row >= _h:
 			continue
-		var span := WorldBuilder.JUMP_FAR if absi(height) <= 1 else WorldBuilder.JUMP_COLS
+		var span := _far if absi(height) <= 1 else _cols
 		for dc in range(-span, span + 1):
 			if dc == 0 and height <= 0:
 				continue

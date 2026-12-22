@@ -179,6 +179,10 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = _circle_and_level_line()
 		"oil":
 			out = _drop_and_level_line()
+		"bone":
+			out = _bone()
+		"mushroom":
+			out = _stalk_and_cap()
 		"eight":
 			out = _eight(0.0, false)
 		"crescent":
@@ -684,6 +688,30 @@ static func _circle_and_level_line() -> PackedVector2Array:
 		pts.append(Vector2(14.0 * i, -36.0))
 	return pts
 
+
+
+## A mushroom: a stalk drawn up, then a round cap drawn round the top of it.
+static func _stalk_and_cap() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 9:
+		pts.append(Vector2(0, 70.0 - 70.0 * i / 8.0))  # the stalk, up from y = 70 to y = 0
+	for i in range(1, 49):
+		var a := PI * 0.5 + TAU * i / 48.0
+		pts.append(Vector2(0, -35.0) + Vector2(cos(a), sin(a)) * 35.0)
+	return pts
+
+
+## The outline of a dog's bone: a shaft with a pair of knobs at each end, drawn in one line.
+static func _bone() -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(-34, -10)])
+	# [the knob's middle, from what angle to what, going round it]
+	for knob: Array in [[Vector2(40, -13), 180.0, 440.0], [Vector2(40, 13), -80.0, 180.0],
+			[Vector2(-40, 13), 0.0, 260.0], [Vector2(-40, -13), 100.0, 360.0]]:
+		for i in 15:
+			var a := deg_to_rad(lerpf(knob[1], knob[2], i / 14.0))
+			pts.append(knob[0] + Vector2(cos(a), sin(a)) * 13.0)
+	pts.append(Vector2(-34, -10))
+	return pts
 
 
 ## The box a stroke fits in.

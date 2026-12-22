@@ -21,7 +21,7 @@ const LINE_AT_END := ["vine", "pads", "oil", "sphere"]
 ## Shapes that read the same mirrored left to right.
 const MIRRORED := ["circle", "pit", "stick", "icicles", "stalagmite", "spiral", "smoke", "flare",
 	"wave", "geyser", "vine", "swell", "tornado", "bramble", "jaws", "pads", "oil",
-	"eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs", "question",
+	"mushroom", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs", "question",
 		"earthquake", "feather", "hailstorm", "sphere", "cloud"]
 ## Shapes that may be drawn pointing any way: how many directions they are given in. A line looks
 ## the same both ways along it, so half a turn covers it.

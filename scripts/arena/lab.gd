@@ -52,7 +52,6 @@ const BOTTLE_COLS := [21, 23, 25, 27, 29, 31, 33]
 ## What the brains of this room are told about it, as a world tells them (see RoomScan): the map of
 ## the ways, and the gates and crossings in it. Kept up to date:
 ## when something that bars the way has gone, the map is made again.
-var nav := WorldNav.new()
 ## Whether lost maximum stamina grows back by itself. The tutorial turns this off, so a Necromancy
 ## spell's cost is seen and kept.
 var heals_wounds := true
@@ -81,6 +80,10 @@ var _scan_start := Vector2i.ZERO
 
 ## The ground: flat, with a pit for lava, a gap and a pond's bed, each with gentle sides so it can
 ## be walked out of.
+func _init() -> void:
+	nav = WorldNav.new()
+
+
 func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
@@ -119,6 +122,7 @@ func _widen() -> void:
 ## check could not reach the mirror's platform in the narrow one).
 func _wide_room() -> bool:
 	return _scene_name() == "lab" and not state.plain_room
+
 
 
 func _on_its_own() -> bool:

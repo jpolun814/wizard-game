@@ -13,7 +13,7 @@ const AGAIN := 20  # physics frames between gatherings of what harms (a computin
 # the groups it keeps a record of for as long as it believes in a thing (see `known`)
 const KEPT: Array[StringName] = [&"pages", &"bottles", &"snails", &"wrecks", &"exit_points",
 	&"air_pockets",
-	&"thunderclouds", &"field_portals", &"silences"]
+	&"thunderclouds", &"field_portals", &"silences", &"food"]
 
 # where things that harm have been seen for the first time since this was last looked at
 var news: Array[Rect2] = []
@@ -318,6 +318,14 @@ func crossings() -> Array[Dictionary]:
 	return out
 
 
+## The maximum stamina the food it knows of would give it, if it ate it all.
+func food_held() -> float:
+	var total := 0.0
+	for food: SeenPage in known(&"food"):
+		total += food.feeds()
+	return total
+
+
 ## The things of a group that it knows of, as it last saw each: a `Sighting` of a thing on its
 ## screen now is what the thing is now, and of one it has looked away from is what it was when it
 ## looked. A thing that has been taken, has faded or has moved out of sight is believed to be there
@@ -360,7 +368,8 @@ func forget_thing(id: int) -> void:
 
 ## Starts what it keeps of a thing it has set eyes on.
 func _record(node: Node) -> Sighting:
-	var row: Sighting = SeenPage.new() if node is PagePickup else Sighting.new()
+	var row: Sighting = (SeenPage.new() if node is PagePickup or node.is_in_group(&"food")
+			else Sighting.new())
 	row.node_id = node.get_instance_id()
 	if not _seen.has(row.node_id):
 		_seen[row.node_id] = brain.clock

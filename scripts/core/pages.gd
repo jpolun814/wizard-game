@@ -34,7 +34,7 @@ const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Ec
 ## long chants and the risky ones (Restoration, Long Rest, Second Chance and Gamble) are found, not
 ## dealt.
 const HEALS := ["chant:mending", "chant:rest", "chant:recovery", "chant:stitch", "Cauterize",
-	"Breathe", "Mud Mask", "Healing Spring"]
+	"Breathe", "Mud Mask", "Healing Spring", "Berry Bush"]
 ## What a wizard is dealt of each kind, in the order of the lists in `deal`: an attack, a way to
 ## move, a defense and a heal.
 const EACH := [1, 1, 1, 1]
@@ -59,7 +59,7 @@ const LOCKABLE := ["Frostbolt", "Icicles", "Ice Prison", "Blizzard", "Stonefall"
 			"Immortal Snail", "Golem", "Mirage", "Eldritch Blast", "Hemorrhage", "Supernova", "Scythe",
 			"chant:boundless", "chant:double_jump", "chant:haste", "chant:dowsing", "chant:scrying_eye",
 			"chant:darkvision", "Dancing Lights", "Jolt", "Bathe", "Headwind", "Cauterize", "Healing Spring",
-			"Breathe", "Mud Mask", "chant:mending", "chant:rest", "chant:recovery", "chant:stitch",
+			"Breathe", "Mud Mask", "Berry Bush", "Eagle", "Bloodhound", "chant:mending", "chant:rest", "chant:recovery", "chant:stitch",
 			"chant:gamble", "chant:long_rest", "chant:second_chance", "chant:restoration"]
 ## How many pages lie in a world of each biome, in a world 1000 tiles wide: the ones with little
 ## height to spread through (a volcano's

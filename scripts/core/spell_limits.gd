@@ -12,7 +12,8 @@ extends RefCounted
 ## on.
 const NEEDS_GROUND := ["Stone Wall", "Stalagmite", "Sinkhole", "Bramble", "Flaming Sphere",
 	"Mudslide", "Liana", "Flytrap", "Lily Pads", "Frost Bridge",
-		"Geyser", "Tide Surf", "Earthquake", "Raise Dead", "Glowcap", "Moonbeam", "Healing Spring"]
+		"Geyser", "Tide Surf", "Earthquake", "Raise Dead", "Glowcap", "Moonbeam", "Healing Spring",
+			"Berry Bush", "Bloodhound"]
 ## Spells that carry a wizard through the air, which a wizard that flies already does.
 const NOT_NEEDED_IN_THE_AIR := ["Updraft", "Featherfall", "Rocket Jump"]
 

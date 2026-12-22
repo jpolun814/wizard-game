@@ -139,6 +139,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 |---|---|---|---|
 | Barbs | Druidry | number of thorns | +1 thorn (5 today) |
 | Blizzard | Aquamagy | how fast it freezes | freezes 0.25 s sooner (5 s today; never under 0.25 s) |
+| Berry Bush | Druidry | max stamina a berry mends | +1 (10 today) |
 | Bramble | Druidry | damage | +1 a step (8 today) |
 | Earthquake | Terramancy | how hard it throws people | +16 throw (160 today) |
 | Eldritch Blast | Umbramancy | damage | +2 (16 today) |
@@ -184,6 +185,8 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Eclipse | Umbramancy | how long it lasts | +0.5 s (5 s today) |
 | Faint | Necromancy | how long they stay down | +0.25 s (4 s today) |
 | Featherfall | Aerokinesis | how long it lasts | +10% |
+| Bloodhound | Necromancy | its health | +5 (10 today) |
+| Eagle | Druidry | how far it carries | +10% (430 px today) |
 | Fight or Flight | Necromancy | how long it lasts | +0.25 s (3 s today) |
 | Flare | Pyromancy | how bright it is (it already burns until its caster falls) | +20 px light (380 today) |
 | Flytrap | Druidry | damage | +2 (24 today) |

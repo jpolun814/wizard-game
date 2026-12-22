@@ -718,7 +718,7 @@ func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
 
 func read_page_underfoot() -> void:
 	# (a bottle is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
-	for group: StringName in [&"pages", &"bottles"]:
+	for group: StringName in [&"pages", &"bottles", &"food"]:
 		for pickup: SeenPage in brain.notice.known(group):
 			if not pickup.is_under(wizard):
 				continue
@@ -730,7 +730,13 @@ func read_page_underfoot() -> void:
 			var found: Node = PagePickup.under(wizard.get_tree(), wizard)
 			if found == null:
 				found = FamiliarBottle.bottle_underfoot(wizard.get_tree(), wizard)
-			if found == null or found.get_instance_id() != pickup.node_id:
+			if group == &"food":
+				# (a page or a bottle there takes the Tab first)
+				if WizardHand.tab_has_a_read(wizard):
+					continue
+				found = WizardHand.food_underfoot(wizard)
+			# (one bush is as good as another: two may stand on the same spot)
+			if found == null or (group != &"food" and found.get_instance_id() != pickup.node_id):
 				brain.notice.forget_thing(pickup.node_id)
 				continue
 			wizard.pad.read()  # Tab: the body reads the page under it
@@ -741,6 +747,8 @@ func read_page_underfoot() -> void:
 ## A bottle is read (bonded) only when the brain's own bond value for its school is above zero:
 ## the same score that chose it (BrainGoals._bond_value). A page is always worth reading.
 func _worth_reading(pickup: SeenPage) -> bool:
+	if pickup.servings() > 0:
+		return wizard.max_stamina < Wizard.MAX_STAMINA  # something to mend
 	var school := pickup.bottle()
 	if school == "":
 		return true

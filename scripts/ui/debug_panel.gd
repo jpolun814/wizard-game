@@ -35,6 +35,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(grid)
 	for kind in Mob.kinds:
+		if not Mob.kinds[kind].summonable:
+			continue
 		grid.add_child(_button(Mob.kinds[kind].display_name, _summon.bind(kind)))
 	var tools := HBoxContainer.new()
 	column.add_child(tools)

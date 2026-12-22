@@ -6,7 +6,7 @@
 script = ExtResource("1_w6acx")
 spell_name = "Glowcap"
 school = "Flora"
-gesture = "circle"
+gesture = "mushroom"
 cost = 14.0
 effect = "Grow a glowing mushroom that lights up the dark."
 sounds = {"rustle": "glowcap__rustle"}

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Eagle"
+school = "Flora"
+gesture = "pit"
+targeting = "shape"
+cost = 30.0
+effect = "Send an eagle to snatch someone up and drop them somewhere else."
+applies = Array[String](["dazed"])
+damage = "1 dmg"
+sounds = {"swoop": "eagle__swoop"}
+strikes = {"by": "target", "half": 36.0, "after": 0.35, "harm": 1.0, "throw": 215.0, "lasts": 2.0, "way": "away", "states": {"dazed": 2.0}}
+drawn = {"at": "foe", "size": 0.6, "flip": true, "mirror": true}
+levels = {"reach": "5%"}
+levels_strikes = {"throw": "5%"}

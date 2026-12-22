@@ -19,7 +19,7 @@ const STYLES := {
 	# the staff driven into the ground
 	"Earthquake": "cast_ground", "Stalagmite": "cast_ground", "Stone Wall": "cast_ground",
 		"Sinkhole": "cast_ground", "Geyser": "cast_ground",
-	"Bramble": "cast_ground", "Glowcap": "cast_ground",
+	"Bramble": "cast_ground", "Glowcap": "cast_ground", "Berry Bush": "cast_ground",
 		"Flytrap": "cast_ground", "Liana": "cast_ground",
 	"Mudslide": "cast_ground", "Lily Pads": "cast_ground", "Frost Bridge": "cast_ground",
 		"Firewall": "cast_ground",
@@ -28,6 +28,7 @@ const STYLES := {
 		"Golem": "empower", "Barrier": "empower", "Hunter's Mark": "empower",
 	"Thunderclap": "clap",
 	"Raise Dead": "summon", "Immortal Snail": "summon", "Decoy": "summon", "Insect Plague": "summon",
+	"Eagle": "summon", "Bloodhound": "summon",
 		"Mirage": "summon",
 	"Hex": "curse", "Hemorrhage": "curse", "Faint": "curse", "Fight or Flight": "curse",
 		"Silence": "curse",

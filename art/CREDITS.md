@@ -49,6 +49,9 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `mend` (the heals and healing chants: `magical_1`, `tools/make_heal_sounds.py`) | [Magic spell SFX](https://opengameart.org/content/magic-spell-sfx) by JaggedStone | CC0 |
 | `cast` (Ignite), `fire` (Ignite, Smoke Screen), `rocks` (creatures and most stone things), `blow`, `blow_last` (the epilogue's blows: `stones_01`, per `tools/prepare_art.py`), `die` (one of the two) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
 | `hurt`, `die` (the other) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
+| `berry_bush__eat` (`eat_01`); its `fire` and `rustle` are copies of Bramble's | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck; Bramble's are NOX SOUND's | CC0 |
+| `eagle__swoop` (a copy of Gust's whoosh), `mob_eagle__shatter` (a copy of the skeleton's `shatter_1`, from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)), `mob_eagle__hurt` and `__die` (`hurt_02`, `hurt_03`) | NOX SOUND and [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
+| `bloodhound__bark` and `__take` (`barking_01`, `barking_02`), `mob_hound__hurt` and `__die` (`hurt_04`, `hurt_05`), `mob_hound__shatter` (a copy of the skeleton's `shatter_1`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck and [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | CC0 |
 | `bond` (a wizard bonds with a familiar: `audio/familiar_bottle__bond.wav`, the file `cute_01`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck, chosen by the owner 2026-12-14 | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
@@ -87,3 +90,5 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `scripts/gesture/q_recognizer.gd` | the [$Q recognizer](https://depts.washington.edu/acelab/proj/dollar/qdollar.html) by Magrofuoco, Wobbrock, Vatavu and Anthony, ported to GDScript | New BSD (the notice is in the file) |
 | `addons/gdUnit4/` (tests only) | gdUnit4 by Mike Schulze | MIT (`addons/gdUnit4/LICENSE`) |
 | the game engine | [Godot](https://godotengine.org/license/) | MIT (a game built with it must carry its notice) |
+
+`art/props/berry_bush_0.png` to `_3.png` (the Berry Bush) `art/mobs/eagle.png`, `art/mobs/hound.png` and `art/props/page_carried.png` are drawn for this game by `tools/make_prop_art.py`.

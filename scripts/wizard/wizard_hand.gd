@@ -90,7 +90,8 @@ static func hand_of(w: Wizard) -> Caster:
 
 
 ## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena
-## says who gets a page: see `Arena.read_page`).
+## says who gets a page: see `Arena.read_page`). With none to read, a familiar's bottle is bonded,
+## and with none of those a berry is eaten.
 static func read_underfoot(w: Wizard) -> void:
 	var lying := PagePickup.under(w.get_tree(), w)
 	if lying != null and lying.gives(w.ledger):
@@ -100,6 +101,28 @@ static func read_underfoot(w: Wizard) -> void:
 	var bottle := FamiliarBottle.bottle_underfoot(w.get_tree(), w)
 	if bottle != null:
 		w.get_parent().read_page(bottle, w)
+		return
+	var food := food_underfoot(w)
+	if food != null:
+		food.eat(w)
+
+
+## Whether Tab has a page to read or a bottle to bond where this wizard stands, which come before
+## anything to eat.
+static func tab_has_a_read(w: Wizard) -> bool:
+	var lying := PagePickup.under(w.get_tree(), w)
+	return ((lying != null and lying.gives(w.ledger))
+		or FamiliarBottle.bottle_underfoot(w.get_tree(), w) != null)
+
+
+## The thing to eat that this wizard stands beside (the group "food"), or null.
+static func food_underfoot(w: Wizard) -> Node2D:
+	if w == null or w.dead:
+		return null
+	for food: Node2D in w.get_tree().get_nodes_in_group("food"):
+		if food.is_under(w):
+			return food
+	return null
 
 
 ## The typed keys of the tick go into the chant box, and what is said is said. With the box open

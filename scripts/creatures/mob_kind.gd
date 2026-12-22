@@ -10,6 +10,8 @@ extends Resource
 @export var display_name := ""
 @export_multiline var desc := ""     ## what the debug panel and Insight say about it
 @export_enum("melee", "ranged", "wizard") var role := "melee"
+## false for one only a spell makes, which the debug panel does not summon
+@export var summonable := true
 @export var art := "skeleton"        ## the folder of frames in art/chars or art/mobs
 @export var scale := 1.0
 @export var hp := 30

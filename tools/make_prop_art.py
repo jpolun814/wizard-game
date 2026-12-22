@@ -1,4 +1,4 @@
-"""Draws four small pictures: the Glowcap mushroom, the epilogue's hammer, the magic mirror and the wand cursor. Never edit those PNGs by
+"""Draws small pictures: the Berry Bush, the Glowcap mushroom, the epilogue's hammer, the magic mirror and the wand cursor. Never edit those PNGs by
 hand: change this file and run it. After changing the wand, bake its turns again.
 
     python tools/make_prop_art.py                      # all of them
@@ -206,7 +206,147 @@ def wand():
     outlined(im, (0, 0, 0)).save(os.path.join(ART, "ui", "wand_cursor.png"))
 
 
-JOBS = {"glowcap": glowcap, "hammer": hammer, "mirror": mirror, "wand": wand}
+def berry_bush():
+    """Four 40 x 32 pictures: the Berry Bush with three, two, one and no berries. Bare forked twigs with small pointed leaves set on them one by one, ragged at the
+    edge, the dark ones behind and the few lit ones at the upper left."""
+    wood, wood_dark = (104, 78, 70), (60, 42, 46)
+    deep, dark, mid, light = (22, 46, 42), (32, 66, 48), (54, 96, 56), (104, 138, 74)
+    berry, berry_dark, shine = (172, 28, 70), (96, 14, 56), (242, 132, 156)
+    spots = [(9, 17), (27, 10), (23, 21)]  # where the berries hang: the last one is eaten last
+    # the leaves lie the same way in all four: a fixed scatter (a golden-angle spiral) inside a low, wide dome
+    leaves = []
+    for k in range(125):
+        turn, out = k * 2.39996, math.sqrt((k + 0.5) / 125)
+        x = 20 + math.cos(turn) * out * 17.5 + math.sin(k * 5.1) * 1.2
+        y = 16 + math.sin(turn) * out * 11.5 + math.cos(k * 3.7) * 1.2
+        leaves.append((int(round(x)), int(round(y)), (k * 7) % 4))
+    shapes = [((0, 0), (1, 0), (2, 1), (1, 1)), ((0, 0), (-1, 0), (-2, 1), (-1, 1)), ((0, 0), (0, -1), (1, -1), (0, 1)), ((0, 0), (1, 0), (-1, 0), (0, -1))]
+    for left in range(4):
+        im = blank(40, 32)
+        d = ImageDraw.Draw(im)
+
+        def leaf(x, y, way, color):
+            for dx, dy in shapes[way]:
+                im.putpixel((min(max(x + dx, 1), 38), min(max(y + dy, 1), 30)), (*color, 255))
+
+        for x, y, way in leaves[::2]:  # the leaves behind the twigs
+            leaf(x, y + 1, way, deep)
+        for points in (((18, 31), (16, 24), (10, 20), (6, 13)), ((21, 31), (23, 23), (30, 19), (34, 12)), ((19, 31), (19, 19), (15, 11), (16, 5)),
+                       ((20, 22), (26, 14), (25, 6)), ((12, 21), (5, 22))):
+            d.line(list(points), fill=wood)
+        d.line([(19, 31), (19, 25)], fill=wood)
+        d.line([(20, 31), (20, 25)], fill=wood_dark)
+        for k, (x, y, way) in enumerate(leaves):
+            if y > 25 or k % 9 == 4:  # the foot shows its stems, and there are gaps to see through
+                continue
+            lit = (x - 20) * 0.6 + (y - 16)
+            leaf(x, y, way, light if lit < -9 and k % 2 else mid if lit < 1 and k % 3 else dark)
+        for x, y in spots[:left]:
+            for bx, by in ((x, y), (x + 3, y + 1), (x + 1, y + 3)):  # a hanging cluster of three
+                d.rectangle([bx, by, bx + 1, by + 1], fill=berry)
+                d.point((bx + 1, by + 1), fill=berry_dark)
+                d.point((bx, by), fill=shine)
+        outlined(im, (10, 20, 24)).save(os.path.join(ART, "props", "berry_bush_%d.png" % left))
+
+
+def eagle():
+    """Three 64 x 40 frames side by side: an eagle seen from the side, flying right, its wings up, level and down, talons hanging open at the bottom edge."""
+    black, dark, brown, warm = (30, 20, 26), (56, 36, 36), (90, 58, 46), (132, 92, 60)
+    pale, pale_dark, gold, gold_dark = (214, 204, 182), (148, 134, 126), (222, 164, 60), (150, 96, 40)
+    sheet = blank(64 * 3, 40)
+    for frame, lift in enumerate((-17, -4, 12)):
+        im = blank(64, 40)
+        d = ImageDraw.Draw(im)
+
+        def wing(shift, base, edge, feather):
+            tip = (8 + shift, 20 + lift)
+            d.polygon([(38 + shift, 19), (30 + shift, 21 + lift // 3), (tip[0] + 6, tip[1] - 1), tip, (tip[0] + 6, tip[1] + 5), (24 + shift, 23 + lift // 2), (28 + shift, 25)], fill=base)
+            d.line([(38 + shift, 19), (30 + shift, 21 + lift // 3), (tip[0] + 6, tip[1] - 1)], fill=edge)
+            for k in range(5):  # the long flight feathers, apart at the ends
+                x, y = tip[0] + 1 + k * 3, tip[1] + 2 + k
+                d.line([(x, y), (x - 5, y + 2 + (1 if lift > 0 else 0))], fill=feather)
+
+        wing(7, black, dark, black)  # the far wing
+        d.polygon([(22, 21), (9, 20), (7, 24), (10, 27), (23, 26)], fill=dark)  # the tail
+        for y in (21, 23, 25):
+            d.line([(8, y), (18, y)], fill=black)
+        d.ellipse([19, 17, 45, 29], fill=brown)
+        d.ellipse([22, 23, 41, 29], fill=dark)
+        for x, y in ((26, 20), (31, 19), (36, 22), (29, 23)):
+            d.line([(x, y), (x + 2, y)], fill=warm)
+        d.ellipse([40, 13, 51, 23], fill=pale)  # the head
+        d.line([(41, 22), (48, 22)], fill=pale_dark)
+        d.polygon([(50, 16), (56, 18), (55, 22), (53, 20), (50, 20)], fill=gold)  # the hooked beak
+        d.point((55, 21), fill=gold_dark)
+        d.rectangle([46, 16, 47, 17], fill=black)
+        d.line([(44, 15), (49, 15)], fill=pale_dark)  # the brow
+        for x in (28, 35):  # legs and open talons
+            d.line([(x, 28), (x + 1, 34)], fill=gold_dark, width=2)
+            d.line([(x + 1, 34), (x - 2, 37), (x - 2, 39)], fill=gold)
+            d.line([(x + 1, 34), (x + 4, 36), (x + 3, 39)], fill=gold)
+        wing(0, brown, warm, dark)  # the near wing
+        sheet.alpha_composite(outlined(im, (12, 8, 14)), (frame * 64, 0))
+    sheet.save(os.path.join(ART, "mobs", "eagle.png"))
+
+
+def hound():
+    """Four 44 x 30 frames side by side: a bloodhound running, seen from the side, facing right: long ears, loose jowls, a heavy nose, ribs and a whip tail."""
+    black, dark, coat, light = (26, 18, 22), (64, 34, 30), (112, 56, 38), (150, 84, 52)
+    nose, eye, claw = (20, 14, 18), (206, 60, 52), (210, 196, 176)
+    sheet = blank(44 * 4, 30)
+    # each frame: the feet of the far fore, near fore, far hind and near hind legs, and the body's lift
+    strides = (((36, 27), (40, 25), (6, 25), (3, 27), 0), ((32, 28), (34, 28), (13, 28), (10, 28), 1),
+               ((27, 25), (25, 27), (22, 27), (20, 25), -1), ((31, 28), (33, 26), (12, 26), (15, 28), 0))
+    for k, (ff, nf, fh, nh, lift) in enumerate(strides):
+        im = blank(44, 30)
+        d = ImageDraw.Draw(im)
+
+        def leg(hip, foot, colour, hind):
+            knee = ((hip[0] + foot[0]) // 2 + (-4 if hind else 1), (hip[1] + foot[1]) // 2 + 1)
+            d.line([hip, knee], fill=colour, width=3)
+            d.line([knee, foot], fill=colour, width=2)
+            d.line([foot, (foot[0] + 2, foot[1])], fill=colour)
+
+        y = -lift
+        leg((29, 18 + y), ff, dark, False)
+        leg((13, 17 + y), fh, dark, True)
+        d.line([(10, 13 + y), (5, 9 + y), (4, 4 + y)], fill=coat, width=2)  # the tail
+        d.ellipse([9, 10 + y, 22, 21 + y], fill=coat)  # the haunch
+        d.ellipse([20, 9 + y, 33, 22 + y], fill=coat)  # the deep chest
+        d.rectangle([15, 11 + y, 26, 18 + y], fill=coat)
+        d.line([(12, 11 + y), (29, 10 + y)], fill=light)
+        for x in (22, 25, 28):
+            d.line([(x, 15 + y), (x - 1, 18 + y)], fill=dark)  # ribs
+        d.polygon([(29, 11 + y), (33, 5 + y), (38, 7 + y), (33, 17 + y)], fill=coat)  # the neck
+        d.ellipse([31, 3 + y, 40, 12 + y], fill=coat)  # the skull
+        d.polygon([(37, 6 + y), (43, 9 + y), (43, 12 + y), (38, 13 + y)], fill=light)  # the muzzle
+        d.line([(38, 14 + y), (40, 14 + y)], fill=dark)  # the jowl
+        d.rectangle([42, 8 + y, 43, 10 + y], fill=nose)
+        d.point((37, 6 + y), fill=eye)
+        d.polygon([(33, 5 + y), (36, 7 + y), (34, 15 + y), (31, 17 + y), (31, 10 + y)], fill=dark)  # the long ear
+        d.line([(32, 9 + y), (32, 15 + y)], fill=black)
+        leg((27, 19 + y), nf, coat, False)
+        leg((12, 18 + y), nh, coat, True)
+        for foot in (nf, nh):
+            d.point((foot[0] + 3, foot[1]), fill=claw)
+        sheet.alpha_composite(outlined(im, (12, 8, 14)), (k * 44, 0))
+    sheet.save(os.path.join(ART, "mobs", "hound.png"))
+
+
+def page_carried():
+    """A 12 x 15 page as a dog holds it: parchment with a few lines of writing and a turned corner."""
+    paper, shade, ink, edge = (232, 150, 100), (190, 108, 76), (80, 40, 40), (30, 16, 20)
+    im = blank(12, 15)
+    d = ImageDraw.Draw(im)
+    d.polygon([(2, 1), (7, 1), (10, 4), (10, 13), (2, 13)], fill=paper)
+    d.polygon([(7, 1), (10, 4), (7, 4)], fill=shade)
+    d.line([(9, 6), (9, 12)], fill=shade)
+    for y, end in ((5, 7), (7, 8), (9, 6), (11, 8)):
+        d.line([(3, y), (end, y)], fill=ink)
+    outlined(im, edge).save(os.path.join(ART, "props", "page_carried.png"))
+
+
+JOBS = {"page_carried": page_carried, "hound": hound, "berry_bush": berry_bush, "eagle": eagle, "glowcap": glowcap, "hammer": hammer, "mirror": mirror, "wand": wand}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):

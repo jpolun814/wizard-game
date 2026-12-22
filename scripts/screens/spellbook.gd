@@ -243,13 +243,16 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("book"):
 		var lying := PagePickup.underfoot(get_tree()) if not visible else null
-		if lying != null:
+		if lying != null and lying.gives(_ledger()):
 			_read(lying)
 			get_viewport().set_input_as_handled()
-		elif not visible and _bottle_underfoot():
-			# a familiar's bottle is bonded by this same Tab, in the wizard's own tick (see
-			# WizardHand.read_underfoot): the book stays shut and the event is left alone
+		elif not visible and _bottle_or_food_underfoot():
+			# a familiar's bottle is bonded, and a berry eaten, by this same Tab, in the wizard's own
+			# tick (see WizardHand.read_underfoot): the book stays shut and the event is left alone
 			pass
+		elif lying != null:
+			_read(lying)
+			get_viewport().set_input_as_handled()
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
@@ -270,11 +273,12 @@ func _read(lying: PagePickup) -> void:
 		show_page(lying.page)
 
 
-## True when a bottle the player's wizard can bond is underfoot. Bottles are not in the "pages"
-## group, so PagePickup.underfoot does not see them.
-func _bottle_underfoot() -> bool:
+## True when a bottle the player's wizard can bond, or something to eat, is underfoot. Neither is in
+## the "pages" group, so PagePickup.underfoot does not see them.
+func _bottle_or_food_underfoot() -> bool:
 	var wizard := get_tree().get_first_node_in_group("player") as Wizard
-	return FamiliarBottle.bottle_underfoot(get_tree(), wizard) != null
+	return (FamiliarBottle.bottle_underfoot(get_tree(), wizard) != null
+		or WizardHand.food_underfoot(wizard) != null)
 
 
 ## Opens the book at a page.

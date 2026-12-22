@@ -257,5 +257,27 @@
  "world_stages": {
   "portal_enter": "world_stages__portal_enter",
   "thunder": "world_stages__thunder"
+ },
+ "Berry Bush": {
+  "eat": "berry_bush__eat",
+  "fire": "berry_bush__fire",
+  "rustle": "berry_bush__rustle"
+ },
+ "Eagle": {
+  "swoop": "eagle__swoop"
+ },
+ "mob_eagle": {
+  "die": "mob_eagle__die",
+  "hurt": "mob_eagle__hurt",
+  "shatter": "mob_eagle__shatter"
+ },
+ "Bloodhound": {
+  "bark": "bloodhound__bark",
+  "take": "bloodhound__take"
+ },
+ "mob_hound": {
+  "die": "mob_hound__die",
+  "hurt": "mob_hound__hurt",
+  "shatter": "mob_hound__shatter"
  }
 }

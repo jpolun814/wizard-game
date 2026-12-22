@@ -14,6 +14,7 @@ const TILE := ArenaGen.TILE
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var gen := ArenaGen.new()  # the shape of this scene's ground (see ArenaGen)
+var nav: WorldNav  # the ways about this scene on foot, where it has them
 var recorder: MatchRecorder  # the match log of this world, while one is written (see MatchRecorder)
 var perf: PerfRecorder  # and the performance log beside it
 # what the match carries from world to world (the host's; a scene run alone has one of its own)
@@ -660,8 +661,7 @@ func _is_ground_at(point: Vector2) -> bool:
 	return false
 
 
-## The surface directly below a point (the floor or a platform), so things placed there sit on the
-## ground.
+
 func ground_below(point: Vector2) -> Vector2:
 	return MountainRidges.on_ridge(get_tree(), point, SpellTargets.ground_below(get_world_2d(), point))
 

@@ -27,6 +27,8 @@ const TUMBLE_FRAMES := 12
 const BOOK := preload("res://art/props/spellbook.png")
 const OUTLINE := preload("res://scripts/terrain/page_outline.gdshader")
 const CHANT_COLOR := Color("#ffe9a0")
+# a page held in a hound's mouth, drawn at its size (tools/make_prop_art.py)
+const CARRIED := preload("res://art/props/page_carried.png")
 # the look of a sealed page: no school shows on it, so a page cannot be told by its color
 const PARCHMENT := Color("#f2e2b0")
 const CHIME_NEAR := 500.0  # a page chimes once when the wizard comes this close
@@ -58,6 +60,8 @@ var _color := CHANT_COLOR  # the outline
 var _glow := CHANT_COLOR   # the light, in the school's own color
 var _chimed := false
 var _cards: Array[Sprite2D] = []  # the pages of a fan
+var _carried := false  # held in a mouth: small, still and unlit (see set_carried)
+var _lying: Texture2D  # what it looked like before it was taken up
 
 
 ## True when reading this pickup draws its pages from the world's bags (a sealed page). A Mirage
@@ -173,8 +177,8 @@ func _physics_process(delta: float) -> void:
 	for card in _cards:
 		# (no two cards stir together)
 		card.frame = (int(_t * FLUTTER_RATE) + card.z_index * 5) % FLUTTER_FRAMES
-	_sprite.position = Vector2(0.0, -FLOAT + sin(_t * 2.0) * 6.0)
-	_sprite.rotation = sin(_t * 1.3) * 0.06
+	_sprite.position = Vector2(0.0, -FLOAT + (0.0 if _carried else sin(_t * 2.0) * 6.0))
+	_sprite.rotation = 0.0 if _carried else sin(_t * 1.3) * 0.06
 	var strength := 0.75 + 0.25 * sin(_t * 3.0)
 	if _cards.is_empty():
 		(_sprite.material as ShaderMaterial).set_shader_parameter("strength", strength)
@@ -384,7 +388,28 @@ static func under(tree: SceneTree, wizard: Wizard) -> PagePickup:
 	return best
 
 
+## Taken up in a creature's mouth, it is a small page with no light of its own; put down, it is as
+## it was. Its origin stays FLOAT under where it is seen.
+func set_carried(held: bool) -> void:
+	if held == _carried:
+		return
+	_carried = held
+	if held:
+		_lying = _sprite.texture
+	_sprite.texture = CARRIED if held else _lying
+	_sprite.hframes = FLUTTER_FRAMES if _sprite.texture == FLUTTER else 1
+	_sprite.frame = 0
+	for card in _cards:
+		card.visible = not held
+	for child in get_children():
+		if child is PointLight2D or child is CPUParticles2D:
+			child.visible = not held
+	queue_redraw()
+
+
 func _draw() -> void:
+	if _carried:
+		return
 	# the light seen from afar
 	Fx.draw_glow(self, Vector2(0, -FLOAT), GLOW_REACH + sin(_t * 2.0) * 10.0,
 		Color(_glow.r, _glow.g, _glow.b, 0.22))

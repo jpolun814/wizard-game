@@ -25,6 +25,16 @@ func gives_bottle(ledger: Ledger) -> bool:
 	return bottle() != ledger.familiar and not ledger.everything
 
 
+## How many servings of food are left on a thing it has seen (a bush's berries), or 0 for a page.
+func servings() -> int:
+	return int(facts.get("servings", 0))
+
+
+## The maximum stamina all the food left on it would give.
+func feeds() -> float:
+	return float(servings()) * float(facts.get("gives", 0.0))
+
+
 ## How many pages a sealed page holds (a stack: three).
 func count() -> int:
 	return int(facts.get("count", 1))
@@ -60,6 +70,8 @@ func new_pages(ledger: Ledger) -> Array[String]:
 ## The game's rule (`PagePickup.gives`): a page is wanted unless the reader holds everything. A copy
 ## of a spell it knows is wanted too: it adds a level.
 func gives(ledger: Ledger) -> bool:
+	if facts.has("servings"):
+		return servings() > 0  # (what it is worth to eat is weighed apart)
 	if bottle() != "":
 		return gives_bottle(ledger)
 	if mirage():
@@ -78,6 +90,10 @@ func spells_on() -> Array[String]:
 
 ## Whether a body whose middle is here would be under the page.
 func reaches(at: Vector2) -> bool:
+	if facts.has("reach"):
+		var off: Vector2 = at - (global_position + Vector2(0.0, -float(facts["middle"])))
+		var reach: Vector2 = facts["reach"]
+		return absf(off.x) < reach.x and absf(off.y) < reach.y
 	return PagePickup.reached_from(global_position, at)
 
 

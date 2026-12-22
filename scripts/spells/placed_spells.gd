@@ -21,6 +21,7 @@ func recipes() -> Dictionary:
 		"Flytrap": _flytrap, "Eclipse": _eclipse, "Decoy": _decoy, "Glowcap": _glowcap,
 			"Moonbeam": _moonbeam, "Sinkhole": _sinkhole, "Silence": _silence,
 		"Updraft": _updraft, "Stonefall": _stonefall, "Healing Spring": _healing_spring,
+		"Berry Bush": _berry_bush, "Eagle": _eagle, "Bloodhound": _bloodhound,
 	}
 
 
@@ -97,6 +98,53 @@ func _glowcap(c: SpellCast) -> void:
 	cap.caster = c.caster
 	cap.position = _arena.ground_below(c.origin)
 	c.add(cap)
+
+
+## It sprouts at the caster's feet, not where the circle was drawn: the machine that made the cast
+## says where they stood, so every machine grows it on the same spot.
+func _berry_bush(c: SpellCast) -> void:
+	var bush := BerryBush.new()
+	bush.caster = c.caster
+	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.caster.casts_made]
+	var feet: Vector2 = c.info.get("feet", c.caster.global_position)
+	bush.position = _arena.ground_below(feet + Vector2(0.0, -8.0))
+	c.add(bush)
+
+
+## The eagle comes in over where the U began and takes whoever the cast named (see `Eagle.pick`):
+## with no one in the U it does not come, and the stamina is spent all the same.
+func _eagle(c: SpellCast) -> void:
+	var line := c.line()
+	var name: String = c.info.get("rider", Eagle.pick(_arena.get_tree(), line))
+	var rider := _arena.get_node_or_null(NodePath(name)) as Wizard if name != "" else null
+	if rider == null:
+		if c.caster == _arena.player:
+			FloatText.spawn(_arena, c.caster.center() + Vector2(0, -60), "Misfire", Color.GRAY, 0.9)
+			Sfx.cue("casting", "misfire", c.caster.center(), -6.0)
+		return
+	var eagle: Eagle = load(Eagle.SCENE).instantiate()
+	eagle.name = "Eagle_%s_%d" % [c.caster.name, c.caster.casts_made]
+	eagle.caster = c.caster
+	eagle.rider = rider
+	var dx := line[line.size() - 1].x - line[0].x
+	eagle.side = signf(dx) if dx != 0.0 else c.caster.facing
+	eagle.position = line[0] + Vector2(0.0, -80.0)
+	eagle.puppet = rider.is_likeness()
+	eagle.set_multiplayer_authority(rider.get_multiplayer_authority())
+	c.add(eagle)
+
+
+## The hound rises where its master stands and runs their errand; like a raised skeleton it is
+## driven by the master's machine and only shown on the others.
+func _bloodhound(c: SpellCast) -> void:
+	var master := c.caster
+	var hound: Hound = load(Hound.SCENE).instantiate()
+	hound.name = "Hound_%s_%d" % [master.name, master.casts_made]
+	hound.caster = master
+	hound.puppet = master.is_likeness()
+	hound.set_multiplayer_authority(master.get_multiplayer_authority())
+	hound.position = _arena.ground_below(c.info["feet"] + Vector2(0.0, -8.0))
+	c.add(hound)
 
 
 func _moonbeam(c: SpellCast) -> void:

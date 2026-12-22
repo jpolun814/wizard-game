@@ -27,7 +27,6 @@ var graph: WorldGraph
 var markers := {}
 var gates := []
 var castle_x := -1  # the first column of the first castle on the surface, or -1 when there is none
-var nav: WorldNav  # the ways about the world on foot, with every gate shut
 var start_tile := Vector2i.ZERO
 # the starting places, far apart; the player takes one and a wizard each of the others
 var spawn_tiles: Array[Vector2i] = []
@@ -141,6 +140,7 @@ func _build_map() -> Variant:
 	return built["cells"]
 
 
+
 ## Each biome has a backdrop of its own, all of them in place at once and one shown at a time:
 ## walking from one biome to the next
 ## fades the sky and scenery of the one into the other, as Terraria does.
@@ -240,6 +240,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	hud.set_pause_note("World: " + Incantation.words_for(seed_value))
 	_ground.changed.connect(_on_ground_dug)
 	_fill_ponds()
+	Hound.map_of.call_deferred(self)  # (made now, so no cast of a Bloodhound waits for it)
 	scenery.lay_landmarks()
 	creatures.raise()
 	scenery.plant_graves()

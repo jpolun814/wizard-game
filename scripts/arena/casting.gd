@@ -99,6 +99,10 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 		wizard.since_spend = 0.0
 	wizard.last_spell = spell
 	info["gem"] = WizardShow.launch_tip(wizard)
+	info["feet"] = wizard.global_position  # for what grows at them
+	if spell == "Eagle":
+		# (said with the cast, so every machine sends it after the same wizard)
+		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
 
@@ -155,6 +159,10 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
 	# picture off at a gem on the other side of the body)
 	info["gem"] = WizardShow.launch_tip(wizard)
+	info["feet"] = wizard.global_position  # for what grows at them
+	if spell == "Eagle":
+		# (said with the cast, so every machine sends it after the same wizard)
+		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
 	if person:
 		FloatText.spawn(arena, label_at, spell, color.lightened(0.25), 0.9)
 		if info.get("accuracy", 0.0) >= PERFECT:
@@ -178,6 +186,8 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	if spell == "Leech" and Leech.pick(arena.get_tree(), wizard, aim) == null:
 		# nothing is paid for a tether that finds no one
 		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
+	if spell == "Bloodhound" and Hound.pick(arena.get_tree(), wizard, wizard.global_position) == null:
+		return {"text": "Nothing left to find.", "color": Color("#ffe9a0"), "sound": true}
 	return {}
 
 

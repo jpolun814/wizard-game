@@ -28,6 +28,9 @@ var _ground: MoveMap
 var _ground_of := {}   # what it is made of, when it is first asked for
 var _tolls := {}  # key -> the ids of the tiles that cross a gate a wizard needs a spell to pass
 var _toll_at := {}  # id -> key
+var _built_of: Array = []   # what `build` was last given
+var _leap := Vector3i.ZERO  # how far the one it is for jumps (zero: as a wizard)
+var _nimble := {}           # leap -> the map made for it (see `for_leaps`)
 
 
 ## Builds the map of the ways. blocked is {Vector2i: true}: tiles that bar the way (lava, a gate),
@@ -36,6 +39,8 @@ var _toll_at := {}  # id -> key
 ## into a pit with no way out would be there for good.
 func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -1), tolls := {},
 	links := [], climbs := [], more_anchors := []) -> void:
+	_built_of = [cells, bottom, blocked, anchor, more_anchors]
+	_nimble.clear()
 	_astar.clear()
 	_tolls.clear()
 	_toll_at.clear()
@@ -43,7 +48,7 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 	ground_is(cells, bottom, blocked, climbs)
 	_width = cells.size.x
 	_astar.width = _width
-	_ways = Walkways.new(cells, bottom, blocked)
+	_ways = Walkways.new(cells, bottom, blocked, _leap)
 	var tiles := _ways.standing()
 	var out := {}  # id -> the ids it leads to
 	var back := {}  # id -> the ids that lead to it
@@ -81,6 +86,28 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 				_toll_at[_id(tile)] = key
 				# (a crossing is walked only when a path is asked for it: see path)
 				_astar.set_point_disabled(_id(tile), true)
+
+
+## The same ground for a body that jumps farther than a wizard (rows, columns, columns on the
+## level) and does not climb, cross a gate or wait for a lift. `floors` are tiles of open air it
+## can also stand on top of (water it swims). Made when first asked for, and again after the map
+## is; origin and all else as here.
+func for_leaps(leap: Vector3i, floors: Callable) -> WorldNav:
+	if not _nimble.has(leap):
+		var cells: TileGrid = _built_of[0].duplicate()
+		var blocked: Dictionary = _built_of[2].duplicate()
+		for key: String in _tolls:  # a shut gate bars the way to it
+			for id: int in _tolls[key]:
+				blocked[_tile(id)] = true
+		for tile: Vector2i in floors.call():
+			if cells.inside(tile):
+				cells.put(tile, 0)
+		var map := WorldNav.new()
+		map.origin = origin
+		map._leap = leap
+		map.build(cells, _built_of[1], blocked, _built_of[3], {}, [], [], _built_of[4])
+		_nimble[leap] = map
+	return _nimble[leap]
 
 
 ## Whether anyone has said what the ground here is made of.

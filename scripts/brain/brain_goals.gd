@@ -315,12 +315,13 @@ func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
 
 func _pages(start: Vector2i) -> void:
 	# a bottle is a bond, scored as a page is (see _bond_value), and is read the same way
-	var pages: Array = brain.notice.known(&"pages") + brain.notice.known(&"bottles")
+	var pages: Array = (brain.notice.known(&"pages") + brain.notice.known(&"bottles")
+			+ brain.notice.known(&"food"))
 	_page_turn += 1
 	for k in pages.size():
 		var pickup: SeenPage = pages[(k + _page_turn) % pages.size()]
 		if (not pickup.gives(wizard.ledger) or (pickup.mirage() and brain.wise_to_mirages)
-				or not brain.seen_pages.has(pickup.node_id)):
+				or (pickup.servings() == 0 and not brain.seen_pages.has(pickup.node_id))):
 			continue
 		var tile := brain.tile_of(pickup.global_position)
 		var stand: Vector2i = wizard.nav.nearest(tile)
@@ -339,7 +340,12 @@ func _pages(start: Vector2i) -> void:
 		# a page of spells it does not hold is worth what they would do (by school); a copy of one
 		# it holds is worth the level it adds
 		var value := 0.0
-		if pickup.bottle() != "":
+		if pickup.servings() > 0:
+			# food is worth what it would mend of what is missing
+			value = minf(pickup.feeds(), Wizard.MAX_STAMINA - wizard.max_stamina)
+			if value <= 0.0:
+				continue
+		elif pickup.bottle() != "":
 			value = _bond_value(pickup.bottle())
 			# worth nothing or less: not walked to (the read refuses it: BrainTravel._worth_reading)
 			if value <= 0.0:
@@ -353,7 +359,7 @@ func _pages(start: Vector2i) -> void:
 				value = _chant_value() * pickup.new_pages(wizard.ledger).size()
 			else:
 				value *= maxf(float(pickup.new_pages(wizard.ledger).size()) / pickup.schools().size(), 1.0)
-		value += _level_gain(pickup) if pickup.sealed() == "" else 0.0
+		value += _level_gain(pickup) if pickup.sealed() == "" and pickup.servings() == 0 else 0.0
 		value -= _risk(pickup.global_position)
 		var harm := _walk_harm(seen_way)
 		var spent := _leap_price(seen_way)

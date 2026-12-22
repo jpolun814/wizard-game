@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Bloodhound"
+school = "Blood"
+gesture = "bone"
+targeting = "positional"
+cost = 10.0
+effect = "A bloodhound sniffs out a page and brings it back."
+sounds = {"bark": "bloodhound__bark", "take": "bloodhound__take"}
+drawn = {"at": "ground", "off": Vector2(70, -16), "flip": true, "size": 0.6}
+helps = {"fetches": 1}
+levels = {"health": 2.5}
