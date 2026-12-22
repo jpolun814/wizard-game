@@ -50,10 +50,9 @@ const PLACES := {
 	# The open sky: nothing but the sky, since there is no ground for scenery to stand on. The clouds
 	# that go by are real ones in the world (SkyCloud).
 	"sky": {"sky": "res://art/backgrounds/sky/sky.png", "fill": Color("#0e1322"), "layers": []},
-	# The castle: a dark gothic great hall interior with pointed arches, ribbed pillars, lancet
-	# windows, tattered banners, and small amber sconces.
+	# The castle: a cathedral wall with pointed arches, ribbed pillars and amber leaded windows.
 	"castle": {"sky": "", "fill": Color("#181626"), "layers": [
-		["res://art/backgrounds/castle/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
+		["res://art/backgrounds/church/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
 	]},
 	# The portal fields: a calm astral twilight horizon with a faint concentric astrolabe ring
 	# reflected in still dusk water, kept quiet behind the brightly colored active portals.

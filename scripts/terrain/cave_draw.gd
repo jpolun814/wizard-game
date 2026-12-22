@@ -15,7 +15,7 @@ const STRIP := 640.0  # how wide the strips are that stone is cut into round a r
 const WINDOW_AREA_MOST := 12.0 * 32.0 * 32.0
 const BLEED := 14.0  # how far the painting of a room runs under the stone round it
 const SNOW_FADE := 640.0  # pixels over which snow thins out below the snow line
-const HALL_PICTURE := preload("res://art/backgrounds/castle/hall.png")
+const HALL_PICTURE := preload("res://art/backgrounds/church/hall.png")
 var kind := "rock"     # "rock", "hall" or "solid"
 # a hall is painted in pieces of Terrain.HALL_CHUNK columns: this is the one this paints
 var chunk := -1
@@ -166,7 +166,7 @@ func _draw_rock() -> void:
 ## The inside of a cathedral, drawn behind the castle's rooms.
 func _draw_hall() -> void:
 	var t := float(ArenaGen.TILE)
-	# The inside of a cathedral, from the church backdrop: columns, windows and candles, as tall as the
+	# The inside of a cathedral, from the castle backdrop: columns and windows, as tall as the
 	# hall's tallest part,
 	# standing on the floor, so a low stretch of hall shows only the bottom of the picture.
 	var picture: Texture2D = HALL_PICTURE
