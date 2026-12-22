@@ -330,7 +330,8 @@ func step_later(times: int) -> void:
 	_job_times = times
 	_job_from = mass
 	_job_band = _band
-	_task = WorkerThreadPool.add_task(_work)
+	# (high priority, as all work the game waits for: a low one queues behind the logs' tidying)
+	_task = WorkerThreadPool.add_task(_work, true)
 
 
 ## Whether steps are being worked out on another core.

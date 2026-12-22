@@ -90,7 +90,7 @@ static func _make(gestures: Array[String]) -> void:
 	var one := func(i: int) -> void:
 		made[i] = QRecognizer.make_cloud(shapes[i][0], shapes[i][1])
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one,
-		shapes.size()))
+		shapes.size(), -1, true))  # (waited for: high priority)
 	for i in shapes.size():
 		if made[i] != null and not _has_near(_clouds[shapes[i][0]], made[i]):
 			_clouds[shapes[i][0]].append(made[i])

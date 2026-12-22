@@ -231,7 +231,7 @@ func _end() -> void:
 			"origin": _origin, "held": held_ticks}
 		var origin := _origin
 		job["task"] = WorkerThreadPool.add_task(func() -> void:
-			job["reading"] = mine.read(relative, origin, options))
+			job["reading"] = mine.read(relative, origin, options), true)  # (waited for: high)
 		_pending = job
 		return
 	reader.wall_tolerance_deg = wall_tolerance_deg
