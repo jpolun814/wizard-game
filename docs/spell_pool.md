@@ -88,7 +88,6 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 | Bramble | low sawtooth row of thorns | a thicket that slows to a crawl and pricks with every step | fire | block path | 14-28 |
 | Spore Puff | cone, `<` (as Fire Breath, on the Flora buttons) | poison spores poured from your mouth that drift and linger | Gust clears it | | 14-26 |
 | Liana | leaf and line: an almond on its point, then a line up from it | a vine that grows to a ledge or ceiling; climb it, or ride it across a gap | fire burns it | reach height, cross gap | 12-24 |
-| Great Oak | tall trunk drawn up, ending in a big round crown | branches you can stand on; a wall until broken; then it falls ("Timber!") and crushes everything beneath it, you included | fire, Earthquake, Stonefall; it creaks and leans before it falls | reach height, block path | 45-60 |
 | Flytrap | open jaws, a tall narrow W | a trap: waits up to a minute, snaps on whatever steps in | jump or fly over, burn it | trap | 18-34 |
 | Lily Pads | a row of flat ovals | floating leaves that carry you across water or a pit, then sink | lava burns them | cross gap | 12-24 |
 
@@ -126,19 +125,19 @@ nothing is paid for a Faint that finds no one. There is no bleeding. Blood is mo
 ## Gate tags and who can answer them
 
 - **cross gap:** Frost Bridge, Gust, Liana, Lily Pads, Shadow Step
-- **reach height:** Push, Geyser, Liana, Great Oak
+- **reach height:** Push, Geyser, Liana
 - **break stone:** Stonefall, Earthquake
 - **burn growth:** Ignite, Firewall, Fire Breath 
 - **freeze water:** Frost Bridge
 - **light darkness:** Flare, Glowcap, Moonbeam (dimmer)
 - **bypass guards:** Decoy, Eclipse, Smoke Screen (conceal)
-- **block path:** Stone Wall, Icicles, Bramble, Great Oak
+- **block path:** Stone Wall, Icicles, Bramble
 
 ## Physical interactions
 
-- Fire burns every Flora spell, and Bramble, Great Oak, Liana and Flytrap are all gates a fire spell can open.
+- Fire burns every Flora spell, and Bramble, Liana and Flytrap are all gates a fire spell can open.
 - Fire melts Icicles, Blizzard and Frost Bridge.
-- Great Oak, Flytrap and Stonefall hurt anyone beneath them. Spells have no teams.
+- Flytrap and Stonefall hurt anyone beneath them. Spells have no teams.
 
 ## Placeholders
 
@@ -146,7 +145,7 @@ These work, but their pictures are stand-ins for pixel art from a free pack, whi
 
 - **Pond (water and lava), Geyser column:** shapes drawn in code. The Geyser
   now carries real splash sprites (DevWizard) for their foam; the water bodies are still code.
-- **Great Oak:** done, a living tree from GothicVania Bridge (ansimuz). **Bramble, Flytrap:** bushes and ferns (the Flytrap is
+- **Bramble, Flytrap:** bushes and ferns (the Flytrap is
   tinted red). **Lily Pads:** the swamp vine laid flat. **Barrier:** the old force bubble, now a faint pale ball with a twirl texture turning round it. **Liana:** the swamp vine hung upright.
 - **Smoke Screen, Spore Puff, Eclipse:** Kenney soft smoke particles.
 - **Sounds:** none of the new spells has a sound of its own; they borrow the nearest existing one (`push`, `quake`, `earth`,
@@ -155,7 +154,7 @@ These work, but their pictures are stand-ins for pixel art from a free pack, whi
 ## Shape risks (all tested at three sizes, tilted, stretched and shaky: `tests/checks/test_gestures.gd`)
 
 - Water: Geyser (a closed triangle with a vent line) against Icicles (open Vs). Icicles also need a ceiling overhead, so the lab has a slab for them.
-- Flora: Liana (an almond, then a line up) against Great Oak (a trunk ending in a crown loop): separated by which comes first, the loop or the line. Also Flytrap (W) against Bramble (sawtooth): separate by count of peaks.
+- Flora: Flytrap (W) against Bramble (sawtooth): separate by count of peaks.
 - Shadow: Hex (a star that winds inward) against Black Hole (spiral): a star is ruled out of the spiral detector first.
 - Air: Tornado (a tall coil) against Black Hole (a spiral): the coil goes down and is narrow, the spiral winds inward.
 
@@ -165,7 +164,7 @@ These work, but their pictures are stand-ins for pixel art from a free pack, whi
   Push.
 - Whether Air needs more spells (it has 5 and no damage).
 - How loud each spell is, if noise is used.
-- Whether Growth (a cheap vine ladder) comes back, if Liana and Great Oak are not enough.
+- Whether Growth (a cheap vine ladder) comes back, if Liana is not enough.
 
 ## Cut
 - **Tsunami** (2026-10-25): cut. Its gesture lives on as `swell`, the shape of Tide Surf, Leech and Thorn Whip.
@@ -190,7 +189,7 @@ The owner asked for costs and damage to follow how strong a spell sounds and how
 | Black Hole | 80 to 70 | same |
 | Sinkhole | 40 to 35 | same |
 
-Families used for the reasoning: cheap and weak harassment (Pebble, Barbs, Frostbolt, Ignite, Icicles, Stalagmite, Bramble, Spore Puff, Thorn Whip, Firewall); cheap and strong but close (Fire Breath, Scythe); dear and strong from anywhere (Spark, Stonefall, Hailstorm, Great Oak); area and zone control; control with no damage; defence and stealth. Untested in play: the AI casts when stamina is at least the cost, so Spark will be cast less often.
+Families used for the reasoning: cheap and weak harassment (Pebble, Barbs, Frostbolt, Ignite, Icicles, Stalagmite, Bramble, Spore Puff, Thorn Whip, Firewall); cheap and strong but close (Fire Breath, Scythe); dear and strong from anywhere (Spark, Stonefall, Hailstorm); area and zone control; control with no damage; defence and stealth. Untested in play: the AI casts when stamina is at least the cost, so Spark will be cast less often.
 
 ## Attacking spells kept from the overnight batch (2026-11-06)
 

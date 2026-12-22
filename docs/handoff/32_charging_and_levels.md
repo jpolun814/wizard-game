@@ -190,7 +190,6 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Frost Bridge | Aquamagy | how long the ice lasts | +10% |
 | Glowcap | Druidry | how bright it is and how long it lasts | +15 px light (300 today), +5 s (60 s today) |
 | Golem | Terramancy | how long it lasts | +1 s (10 s today) |
-| Great Oak | Druidry | damage | +3 (35 today) |
 | Headwind | Aerokinesis | how much it slows | +5% slower |
 | Healing Spring | Aquamagy | max stamina regained each tick | +0.2 a second (2 today) |
 | Hemorrhage | Necromancy | damage | +0.5 a tick (5 today) |
@@ -219,7 +218,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Wild Shape | Druidry | how much the bear can take before the wizard turns back | +2 (1 today: one blow ends it) |
 
 **Decided in drafting:**
-- **No charge for the big commitments:** Supernova and Great Oak don't charge; they are already big, dear commitments.
+- **No charge for the big commitments:** Supernova doesn't charge; it is already a big, dear commitment.
 - **Immortal Snail and Sneak** only get cheaper: a faster instant-kill snail would break the game, and nothing about Sneak grows naturally.
 - **Earthquake** grows how hard it throws, not how far it reaches: it already shakes the whole world (`half` 2000).
 - **Frostbolt's slow** grows in length: today it is a fixed-strength slow for 2 s.

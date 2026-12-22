@@ -91,7 +91,7 @@ const USES := {
 	"Stone Wall": "tend", "Smoke Screen": "tend", "Decoy": "tend", "Eclipse": "tend", "Crimson Veil": "tend", "Obsidian Armor": "tend, and a way through lava",
 	"Adrenaline": "tend", "Wild Shape": "tend, and fights as a bear", "Sneak": "tend", "Hunter's Mark": "tend", "Flare": "tend", "Dancing Lights": "tend", "Bathe": "tend", "Headwind": "tend", "Jolt": "attack", "Glowcap": "tend", "Moonbeam": "tend",
 		"Cauterize": "tend", "Breathe": "tend", "Mud Mask": "tend", "Healing Spring": "tend",
-	"Featherfall": "tend, in a long fall", "Updraft": "a way up", "Great Oak": "a way up", "Liana": "a way up", "Frost Bridge": "a way over water", "Lily Pads": "a way over water",
+	"Featherfall": "tend, in a long fall", "Updraft": "a way up", "Liana": "a way up", "Frost Bridge": "a way over water", "Lily Pads": "a way over water",
 }
 
 var wizard: Wizard            # the body it plays

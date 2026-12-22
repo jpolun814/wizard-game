@@ -27,7 +27,7 @@ CUTS = [  # owner, event, pack, recording, start, seconds, fade in, fade out
     # fire: the crackle of a big fire, a different stretch for each
     ("Firewall", "fire", "nox", FIRE, 0.5, 1.2, 0.05, 0.4), ("Flaming Sphere", "fire", "nox", FIRE, 2.0, 1.0, 0.05, 0.4),
     ("Bramble", "fire", "nox", FIRE, 3.2, 0.9, 0.05, 0.3), ("Liana", "fire", "nox", FIRE, 4.3, 0.9, 0.05, 0.3),
-    ("Lily Pads", "fire", "nox", FIRE, 5.4, 0.8, 0.05, 0.3), ("Great Oak", "fire", "nox", FIRE, 1.0, 1.4, 0.1, 0.5),
+    ("Lily Pads", "fire", "nox", FIRE, 5.4, 0.8, 0.05, 0.3),
     ("Flytrap", "fire", "nox", FIRE, 6.4, 0.8, 0.05, 0.3), ("Supernova", "fire", "nox", FIRE, 0.0, 1.8, 0.05, 0.6),
     ("Oil Slick", "fire", "nox", FIRE, 7.4, 1.0, 0.05, 0.4), ("lava_ball", "fire", "nox", FIRE, 2.8, 0.7, 0.03, 0.3),
     ("gas_bank", "fire", "nox", FIRE, 4.0, 0.8, 0.05, 0.3), ("coating", "fire", "nox", FIRE, 5.0, 0.6, 0.03, 0.3),

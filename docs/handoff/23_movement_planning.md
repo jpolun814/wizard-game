@@ -32,7 +32,7 @@ Today it cannot: `rocket_jump.tres` says only what it costs, and the numbers tha
 | throws whoever is in a place | speed and way, when | Geyser, Push, Tornado |
 | lifts whoever stays in a place | pull, top speed, width, height | Updraft |
 | changes how the body moves for a time | fall speed, pace, jump, how long | Featherfall, Wild Shape, Haste, double jump |
-| leaves something to climb or stand on | size, how long to grow, how long it lasts | Liana, Great Oak, Frost Bridge, Lily Pads, Stone Wall |
+| leaves something to climb or stand on | size, how long to grow, how long it lasts | Liana, Frost Bridge, Lily Pads, Stone Wall |
 | lets the body bear something | what, how long | Obsidian Armor, Deep Breath |
 
 **The game moves the body from those same numbers**, by one law for each row, and the AI works out the path with the same law. Nothing is written down twice, so retuning a spell
@@ -132,7 +132,7 @@ rather than run trials to learn about it or go digging around the place... we ju
 
 ## 10. Stage 1, first part (2026-11-25): the movement of 17 spells is in their data
 
-- **`Spell.parts`** (the `.tres` files) holds it, in the terms of chapter 24: Shadow Step, Rocket Jump, Featherfall, Updraft, Push, Gust, Geyser, Tornado, Tide Surf, Liana, Great Oak, Lily Pads, Stone Wall, Sinkhole,
+- **`Spell.parts`** (the `.tres` files) holds it, in the terms of chapter 24: Shadow Step, Rocket Jump, Featherfall, Updraft, Push, Gust, Geyser, Tornado, Tide Surf, Liana, Lily Pads, Stone Wall, Sinkhole,
   Wild Shape, Golem, Obsidian Armor. `Spell.effect_of(term)` gives an effect with its part's where and when. **`Motion`** (`scripts/spells/motion.gd`) is the laws that turn the numbers into movement: the
   game moves the body by them, and the planner is to predict by them. **`BodyStates`** (`scripts/wizard/body_states.gd`) says once what each state does to how a body moves. The scripts' old names for these figures
   (`Geyser.WARNING`, `SpellData.step_max`, `Wizard.FEATHER_FALL`...) are read from the data: tests and the frozen brain still use them.
@@ -140,7 +140,7 @@ rather than run trials to learn about it or go digging around the place... we ju
   `update=1 only=NAME` and look. `tests/unit/spell_parts_test.gd` (removed 2026-12-18): every part is in the shared terms with the numbers it needs. Changing one number in the data was shown to change the play of eleven spells.
 - **The full suite:** 150 checks, one failed (`movement_paths_check`, for Tornado, whose throws hung on other dice; the check now sets its dice, and was recorded again from the old script; it passes).
 - **Left of stage 1:** Frost Bridge, the chants that move (double jump, haste), what pulls and drags (Black Hole, Supernova, Thorn Whip, Water Jet, Thunderclap, Flytrap), how steep a stroke may be, and what is thrown
-  other than a wizard (recorded nowhere yet). What Great Oak, Lily Pads, Stone Wall and Sinkhole leave is not in the recorded paths.
+  other than a wizard (recorded nowhere yet). What Lily Pads, Stone Wall and Sinkhole leave is not in the recorded paths.
 - **Found on the way:** an AI asks for a pace of 300 (`WizardBrain.WALK_SPEED`), and `Pad.walking` holds it to that, so Haste, Adrenaline, Jolt and Wild Shape make no AI faster. To be mended by the planner, which must
   ask for what the body can do; a jump's reach is worked out from the speed, so it is not a matter of changing the constant.
 - **Second part, the same day:** Frost Bridge (two parts: on water, on ground), Skystep and Swift Feet (`RitualInput.RITUALS[id]["parts"]`, `RitualInput.effect_of`). How steep a flick may be is no spell's own: within 20
@@ -160,7 +160,7 @@ rather than run trials to learn about it or go digging around the place... we ju
   9 of 24 and 7 of 24 in the castles (no stairs in this map yet: it is tiles only). Lava and thorns are not in the map yet either, so "on foot" in the open worlds may cross them.
 - **Cost.** At first 4,400 ms a plan. Now in the open worlds median about 10 to 20 ms, worst about 230; in the castle median about 200 to 260 ms, worst about 1.1 s; the same thought again 40 ms. The longest single slice asked to be
   a millisecond: 6 to 7 ms, most far less. So with 2 ms a frame shared by eight wizards, a castle's first thoughts take some seconds and later ones a few frames.
-- **What the planner does not use yet:** what leaves a floor (Great Oak, Lily Pads, Frost Bridge, Stone Wall) or a pit, what drives along the ground (Tide Surf), other bodies (Wild Shape, Golem), what throws to a side by chance
+- **What the planner does not use yet:** what leaves a floor (Lily Pads, Frost Bridge, Stone Wall) or a pit, what drives along the ground (Tide Surf), other bodies (Wild Shape, Golem), what throws to a side by chance
   (Tornado) or only ahead (Gust).
 - **To come in stage 3:** stairs, vines and other moves the world has (`links`, `climbs`) with the wait for them as a price; hazards as a bar until stage 4 prices them; planks; the map kept right when ground is dug or walls raised.
 - **Found on the way:** `tests/tools/ai_arena` (removed 2026-12-18) ignores `biome=` and `mode=duel`'s choice of a flat world: `World` begins the match anew, which clears `MatchState.forced_biome` (asked for jungle and for ashlands, got a castle both
@@ -200,7 +200,7 @@ Nothing here pairs a spell with a thing. A thing in the way says what it does; a
 
 **What the measurements taught.** A goal at the bottom of a pond was the cause of nearly all the worst bites (it "arrived" there). A body slowed by water was thought to leap nine tiles. Wizards stood on branches of great trees that the map of the ways has not got, straight over their next step, for ever: they drop now (`WizardRoute.steer`). A wizard jammed in rock and struggling is put back where it last stood (`Wizard._get_out_of_rock`); it must never move one that stands quietly (the world's tiles call some open ground rock: it yanked a person's wizard in `raise_dead_check`).
 
-**Final figures** (castle and jungle, four matches each, for nothing): castle 24% to 9%, jungle 27% to 13%. Bites 24 against 34, pages 487 against 441, falls 27 against 19. On a fresh sample (seeds 521 to 524, eight matches each way, 2026-11-25) falls were 18 and 18, bites 5 against 19 and harm from the world's thorns 460 against 1070, so the first difference was chance. Thorns say `still: 0` (they prick only a walker): a wizard that stands in them keeps quiet and thinks, rather than bolting (one lost 192 in two seconds to four stacked thickets of its own). **Something to stand on, leapt from** (later that day): a slab raised as the stroke leans (Stone Wall: a ramp at 36 degrees, or a plank over a gap) and a branch no more than 112 px up (Great Oak) are mounted and leapt from (`MovePlan._stand_on`, `MoveDo._mount`). Left out on purpose: Gust (a shove too weak to carry anyone), Sinkhole (a pit with a floor), Wild Shape (one-hit health for a pace the AI's walking cannot use) and Golem (half harm at half pace is no gain, and it jumps low). A stroke that says only which way and how far is drawn where it fits on the screen (`MoveDo._on_its_screen`): that was the whole of the failing drill "loft: Shadow Step". All 50 drills pass.
+**Final figures** (castle and jungle, four matches each, for nothing): castle 24% to 9%, jungle 27% to 13%. Bites 24 against 34, pages 487 against 441, falls 27 against 19. On a fresh sample (seeds 521 to 524, eight matches each way, 2026-11-25) falls were 18 and 18, bites 5 against 19 and harm from the world's thorns 460 against 1070, so the first difference was chance. Thorns say `still: 0` (they prick only a walker): a wizard that stands in them keeps quiet and thinks, rather than bolting (one lost 192 in two seconds to four stacked thickets of its own). **Something to stand on, leapt from** (later that day): a slab raised as the stroke leans (Stone Wall: a ramp at 36 degrees, or a plank over a gap) and a branch no more than 112 px up are mounted and leapt from (`MovePlan._stand_on`, `MoveDo._mount`). Left out on purpose: Gust (a shove too weak to carry anyone), Sinkhole (a pit with a floor), Wild Shape (one-hit health for a pace the AI's walking cannot use) and Golem (half harm at half pace is no gain, and it jumps low). A stroke that says only which way and how far is drawn where it fits on the screen (`MoveDo._on_its_screen`): that was the whole of the failing drill "loft: Shadow Step". All 50 drills pass.
 
 ## 15. Stages 5 and 6: the chase and the crossings (2026-11-27)
 
@@ -229,13 +229,13 @@ The owner: "Get the AI to choose what to do based on the stats and numbers and d
 - **Gone:** the table and every list of names that went with it (`WORTH`, `PLACED`, `SHOTS`, `OWN_HARM`, `_cleverness`, `_combos`, `_laws`, `_thrift`, `_by_numbers`), the old attack sums in `SpellFacts`, and the spell figures `speed`, `warning`, `hold`, `share`, `reach` (seven `warning` figures were untrue, chapter 24 section 3). Spell names quoted in `scripts/brain`: 504 to 257.
 - **Measured** (`quad reason`, 30 pairs, against the old table): won 62% of games, damage taken 187 against 206, places +0.12 +- 0.17. Not proven better by places; not worse.
 - **Two drills now check their titles from the spells' data** instead of a hand-picked list of names: "throws little at a rival it has seen raise a Barrier" and "turns to blows that break the ice".
-- **Not covered:** how each is drawn and aimed (`BrainHand`); heals, defenses and the quick answers; spells with no attack stroke (Great Oak, Geyser, Gust, Push, Shadow Step). The figures at the top of `AttackValue` are judgments.
+- **Not covered:** how each is drawn and aimed (`BrainHand`); heals, defenses and the quick answers; spells with no attack stroke (Geyser, Gust, Push, Shadow Step). The figures at the top of `AttackValue` are judgments.
 
 ## 18. Heals, defenses, answers and strokes from the spells' data (2026-11-28)
 
 The owner: "keep going with those things you said you didn't do yet."
 
-- **Four more attacks** weighed: Push, Gust, Geyser, Shadow Step (`by` "dash"). Great Oak is left out: it harms nobody until it is knocked down.
+- **Four more attacks** weighed: Push, Gust, Geyser, Shadow Step (`by` "dash").
 - **Self-help spells** say what they do (`Spell.helps`, rest times included) and `HelpValue` values them in the attacks' points. The hand weights, `TEND_REST`, `SPRAYS` and the old heal and defense sums are gone.
 - **Answers** to a shot (turn it, shield, be carried off) are found from `Spell.parts` and `covers`; to a rival too close, from the seconds each spell buys and what it does to them.
 - **Strokes:** where each shape is drawn is `Spell.drawn`; `BrainHand` has no spell names. Compared side by side with the old code, every attack and self-cast stroke was the same; one gate-crossing stroke moved 10 pixels.

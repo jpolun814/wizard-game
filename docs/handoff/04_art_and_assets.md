@@ -121,7 +121,7 @@ The packs come from different artists, so three things tie them together:
 ### Loose rock, vines and glow (second cohesion pass)
 
 - `RockArt` (`scripts/terrain/rock_art.gd`) cuts boulders, stone walls, stalagmites, icicles and Ice Prison blocks from the world's own earth texture, brightened so they read over the ground. Nothing loose is a plain polygon with a texture on it.
-- Vines use `art/props/dusk_vine.png` (drawn by `tools/wizard_parts/props.py`) so they share the Great Oak's colours; the Great Oak's trunk is walk-through, its ledges are solid.
+- Vines use `art/props/dusk_vine.png` (drawn by `tools/wizard_parts/props.py`).
 - Air spells (Gust, Push, Updraft) all take `SpellData.SCHOOL_COLORS["Air"]`.
 - Glowcap grows from the ground; a wizard who walks into it eats it (`GlowAura` gives the glow). The spellbook line must not say so.
 

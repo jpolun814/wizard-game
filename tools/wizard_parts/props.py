@@ -2,9 +2,9 @@
 each edge taking the material's own dark tone (selout). Run it from anywhere:
 
     python tools/wizard_parts/props.py            # all of them
-    python tools/wizard_parts/props.py tree vine  # some
+    python tools/wizard_parts/props.py vine lily  # some
 
-It writes art/props/great_oak.png (the great tree and the Great Oak spell), jungle_vine.png, dusk_vine.png, flytrap.png,
+It writes art/props/jungle_vine.png, dusk_vine.png, flytrap.png,
 bramble_1..3.png and art/mobs/piranha_small/frame_0..3.png. Never edit those PNGs by hand: change this file and run it.
 """
 import math
@@ -27,10 +27,6 @@ def dim(rmp, k):
     return [tuple(int(c * k * (0.9 + 0.1 * n / 3.0)) if not isinstance(c, float) else c * k for c in col) for n, col in enumerate(rmp)]
 
 
-BARK = ramp("#8a6a4c", "#5c4232", "#38261e", "#180e12")
-MOSS = dim(ramp("#c4e888", "#80b45c", "#477a44", "#1c3a28"), 0.62)
-LEAF_FAR = ramp("#2c6048", "#214a3a", "#16322c", "#0a1a18")
-LEAF_NEAR = dim(ramp("#6aa466", "#468256", "#2c5a44", "#14301f"), 0.7)
 VINE = dim(ramp("#b4dc94", "#68a468", "#34684c", "#143028"), 0.62)
 BONE = ramp("#f4ecd0", "#cfc2a0", "#8e8068", "#463c3c")
 CANE = ramp("#8a5a68", "#5c3450", "#38203c", "#1a0e22")
@@ -110,145 +106,6 @@ def limb(pts, radii, samples=8):
 def curve(p0, p1, p2, n=24):
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
             for t in (i / n for i in range(n + 1))]
-
-
-def cluster(cv, cx, cy, r, seed, rmp, squash=0.8, lobes=9):
-    """A clump of leaves: the union of several ellipses, shaded as ONE mass from its middle (so the lit side is lit all across it)."""
-    rng = random.Random(seed)
-    mask = np.zeros(rig.xx.shape, bool)
-    for _ in range(lobes):
-        c = (cx + rng.uniform(-r, r) * 0.8, cy + rng.uniform(-r, r) * 0.45)
-        m, _ = cv.ellipse(c, r * rng.uniform(0.38, 0.62), r * squash * rng.uniform(0.38, 0.62))
-        mask |= m
-    m, _ = cv.ellipse((cx, cy), r * 0.8, r * squash * 0.8)
-    mask |= m
-    s = ((rig.xx - cx) * rig.LIGHT[0] + (rig.yy - cy) * rig.LIGHT[1]) / r
-    s = s + 0.12 * np.sin(rig.xx * 1.7 + seed) * np.sin(rig.yy * 1.9 + seed * 0.7)  # a ragged edge to the light, so it is not a clean gradient
-    cv.paint((mask, s), rmp, hi=0.35, lo=-0.15)
-    if rig.K > 1:  # drawn fine: single leaves over the mass, each lit as the mass is where it lies
-        for _ in range(int(r * r * squash * 0.22)):
-            a, d = rng.uniform(0, math.tau), math.sqrt(rng.random()) * 1.04
-            at = (cx + math.cos(a) * r * d, cy + math.sin(a) * r * squash * d)
-            lit = ((at[0] - cx) * rig.LIGHT[0] + (at[1] - cy) * rig.LIGHT[1]) / r + rng.uniform(-0.25, 0.25)
-            tone = 0 if lit > 0.3 else 1 if lit > -0.2 else 2
-            k, turn = rig.K, rng.uniform(-1.2, 1.2)
-            x0, y0 = max(int((at[0] - 3) * k), 0), max(int((at[1] - 3) * k), 0)
-            window = (slice(y0, max(int((at[1] + 4) * k), 0)), slice(x0, max(int((at[0] + 4) * k), 0)))
-            dx, dy = rig.xx[window] - at[0], rig.yy[window] - at[1]
-            cr, sr = math.cos(turn), math.sin(turn)
-            leaf = ((dx * cr + dy * sr) / 1.7) ** 2 + ((-dx * sr + dy * cr) / 0.9) ** 2 <= 1.0
-            under = ((dx - 0.5) / 1.5) ** 2 + ((dy - 0.8) / 0.8) ** 2 <= 1.0
-            px = cv.px[window]
-            px[under & mask[window] & ~leaf, :3] = rmp[3]
-            px[leaf, :3] = rmp[tone]
-            px[leaf, 3] = 255
-
-
-# ------------------------------------------------------------------- the great tree
-GROUND, FOOT = 232, 92
-LEDGES = [[30, -36, -10], [112, -44, -12], [156, 36, 88], [212, -26, 44]]  # must match JungleTree.LEDGES
-
-
-# The tree takes the colors of the world it grows in: bark, the strip on top of each bough (where you stand), far leaves, near leaves.
-THEMES = {
-    "jungle": (BARK, MOSS, LEAF_FAR, LEAF_NEAR),
-    "graveyard": (ramp("#7a6a7c", "#4c3e54", "#2c2236", "#120c1c"), ramp("#b8c49a", "#7c8c6e", "#4a5a52", "#222e30"),
-                  ramp("#3c3050", "#2a2240", "#1a1430", "#0c0818"), ramp("#6a5a74", "#4a3e5c", "#322a44", "#181226")),
-    "mountains": (ramp("#8a8a98", "#5c5c70", "#383848", "#181824"), ramp("#f4faff", "#c4dcf0", "#8ab0d0", "#46688a"),
-                  ramp("#244a50", "#1a3840", "#10262e", "#08141a"), ramp("#4a8088", "#32606c", "#204450", "#102430")),
-    "ashlands": (ramp("#5c4c4c", "#382c30", "#201820", "#0c080c"), ramp("#ffc060", "#e8782c", "#a83c1c", "#501408"),
-                 ramp("#4a2c2c", "#341e22", "#221218", "#10080c"), ramp("#8a4a38", "#643028", "#42201e", "#220e10")),
-    "castle": (ramp("#847a74", "#585054", "#383038", "#181418"), ramp("#d4d8a8", "#98a47c", "#5c6e58", "#2a3830"),
-               ramp("#2c4038", "#20322e", "#142220", "#0a1412"), ramp("#587860", "#3c5c4c", "#284236", "#142620")),
-    "underground": (ramp("#6a6678", "#44425a", "#2a2a40", "#10101c"), ramp("#a8f4ec", "#5cc4c0", "#2c8490", "#124050"),
-                    ramp("#1c3c58", "#142c46", "#0c1c30", "#060e1c"), ramp("#3a8aa8", "#2a6a88", "#1c4a66", "#0e2840")),
-    "portals": (ramp("#6c5688", "#443468", "#2a1e48", "#100a24"), ramp("#a8fcff", "#5cc8f0", "#3480cc", "#1a3a84"),
-                ramp("#4a2c78", "#361e5c", "#241442", "#120a24"), ramp("#a05cc8", "#7a3ca4", "#542878", "#2c1444")),
-    "ocean": (ramp("#a89c88", "#7a6e62", "#4e4448", "#241c24"), ramp("#c8fff0", "#78d4c8", "#3c9aa0", "#18505e"),
-              ramp("#1c5058", "#143c48", "#0c2834", "#06141e"), ramp("#48a49c", "#32807e", "#205c60", "#103840")),
-    "sky": (ramp("#c4b8c0", "#928490", "#625468", "#322838"), ramp("#fffce0", "#f4dc90", "#d4a85c", "#8a5c34"),
-            ramp("#6c88b8", "#506c9c", "#38507c", "#1e3050"), ramp("#a4c4e0", "#78a0c8", "#547ca8", "#345480")),
-}
-
-
-def make_tree():
-    for name, (bark, moss, far, near) in THEMES.items():
-        global BARK, MOSS, LEAF_FAR, LEAF_NEAR
-        BARK, MOSS, LEAF_FAR, LEAF_NEAR = dim(bark, 0.85), dim(moss, 0.6), dim(far, 0.85), dim(near, 0.68)
-        if name == "jungle":
-            draw_tree(os.path.join(ART, "props", "great_oak.png"))
-        rig.fine(2)  # the big tree (the spell, and the larger of the jungle's) is drawn twice as fine, not enlarged
-        draw_tree(os.path.join(ART, "props", "great_oak_big.png" if name == "jungle" else "great_oak_big_%s.png" % name))
-        rig.K = 1
-
-
-def draw_tree(out_path):
-    cv = canvas(208, 234)
-    far = [(100, 6, 34), (60, 14, 28), (140, 12, 30), (30, 40, 26), (172, 38, 28), (20, 84, 24), (186, 90, 22), (44, 62, 22), (156, 64, 22),
-           (14, 130, 22), (188, 128, 18), (30, 160, 20), (176, 164, 20), (16, 196, 16), (190, 200, 14), (70, 92, 14), (120, 98, 16),
-           (56, 150, 14), (130, 140, 14), (62, 214, 12), (122, 206, 14)]
-    for i, (x, y, r) in enumerate(far):
-        cluster(cv, x, y, r, i * 31 + 5, LEAF_FAR)
-    near = [(30, 54, 10), (170, 56, 10), (184, 106, 9), (58, 22, 12), (146, 24, 12), (178, 144, 9)]
-    for i, (x, y, r) in enumerate(near):
-        cluster(cv, x, y, r, i * 17 + 3, LEAF_NEAR, squash=0.75)
-    # the trunk: one shaded shape, flaring into roots at the foot
-    path = [(FOOT + 6 * math.sin(y / 31.0) + 2 * math.sin(y / 11.0), y) for y in range(GROUND + 4, 4, -10)]
-    radii = [13.0 + 22.0 * math.exp(-(GROUND - p[1]) / 20.0) + 2.5 * math.sin(p[1] / 17.0) + 2.0 * (1 - (GROUND - p[1]) / 230.0) for p in path]
-    cv.paint(limb(path, radii), BARK, hi=0.35, lo=-0.2)
-    for sgn in (-1, 1):  # roots
-        for reach, rise in ((40, 12), (28, 7), (52, 5)):
-            pts = curve((FOOT + sgn * 10, GROUND - rise), (FOOT + sgn * reach * 0.6, GROUND - 2), (FOOT + sgn * reach, GROUND + 3))
-            cv.paint(limb(pts, [rise * 0.7 + 2, rise * 0.45 + 1.5, 2.0]), BARK, hi=0.35, lo=-0.2)
-    rng = random.Random(4)
-    for _ in range(46):  # bark furrows: thin dark runs down the trunk
-        y = rng.randint(14, GROUND - 24)
-        c = FOOT + 6 * math.sin(y / 31.0)
-        x = c + rng.uniform(-11, 11)
-        m, _ = cv.capsule((x, y), (x + rng.uniform(-1, 1), y + rng.randint(5, 14)), 0.55)
-        cv.px[m & (cv.px[..., 3] > 0), :3] = BARK[2]
-    for _ in range(260 if rig.K > 1 else 0):  # drawn fine: the small cracks and ridges of the bark between the furrows
-        y = rng.uniform(14, GROUND - 20)
-        x = FOOT + 6 * math.sin(y / 31.0) + rng.uniform(-13, 13)
-        m, _ = cv.capsule((x, y), (x + rng.uniform(-0.6, 0.6), y + rng.uniform(1.5, 5)), 0.3)
-        cv.px[m & (cv.px[..., 3] > 0), :3] = BARK[0 if rng.random() < 0.3 else 2]
-    for ky, kr in ((170, 5.0), (60, 4.0), (126, 3.4)):  # knot holes in the trunk, dark and deep
-        kx = FOOT + 6 * math.sin(ky / 31.0) + (3 if ky == 60 else -2)
-        cv.paint(cv.ellipse((kx, ky), kr * 0.8, kr * 1.3), ramp("#241830", "#120a1c", "#0a0612", "#06030a"), hi=0.9, lo=0.5)
-    for h, left, right in LEDGES:
-        top = GROUND - h
-        if right <= 4:
-            root, tip = right + 14, left
-        elif left >= -4:
-            root, tip = left - 14, right
-        else:
-            root, tip = left, right
-        a, b = (FOOT + root, top + 8), (FOOT + tip, top + 7)
-        mid = ((a[0] + b[0]) / 2, top + 7)
-        cv.paint(limb([a, mid, b], [8.0 if root != left or right <= 4 or left >= -4 else 6.0, 6.5, 4.4]), BARK, hi=0.3, lo=-0.25)
-        brace = [(FOOT + root, top + 22), (FOOT + root * 0.6 + tip * 0.0, top + 14), (a[0] + (tip - root) * 0.25, top + 9)]
-        cv.paint(limb(brace, [4.0, 3.2, 2.4]), BARK, hi=0.3, lo=-0.25)
-        # the standing surface: a strip of moss along the top, lit, ragged below
-        cv.paint(cv.capsule((a[0], top + 1.3), (b[0], top + 1.3), 2.0), MOSS, hi=0.2, lo=-0.5)
-        for x in range(int(min(a[0], b[0])), int(max(a[0], b[0])), 4):  # tufts of moss over the edge
-            m, _ = cv.capsule((x, top + 3), (x + rng.uniform(-1, 1), top + rng.randint(5, 8)), 0.8)
-            cv.px[m, :3] = MOSS[1 + rng.randint(0, 1)]
-            cv.px[m, 3] = 255
-        for x in range(int(min(a[0], b[0])) + 3, int(max(a[0], b[0])) - 2, 9):  # leaves hanging under
-            cv.paint(cv.ellipse((x, top + 15 + rng.randint(0, 3)), 2.2, 3.4, 0.4), LEAF_NEAR)
-        tipx = b[0]
-        cluster(cv, tipx, top - 20, 10, h, LEAF_NEAR, squash=0.6, lobes=6)  # leaves above the tip, clear of the surface
-        sg = 1 if tip > root else -1
-        for j in range(3):  # dead twigs jutting from the bough, bare and crooked
-            tx = tipx - sg * (4 + j * 11)
-            pts = curve((tx, top + 5), (tx + sg * 3, top - 5 - j * 3), (tx + sg * (6 + j * 2), top - 14 - j * 5), 6)
-            cv.paint(limb(pts, [1.6, 1.1, 0.6, 0.5, 0.5, 0.4, 0.4]), BARK, hi=0.3, lo=-0.2)
-        for j in range(5):  # long strands of grey moss hanging from the bough
-            mx = min(a[0], b[0]) + 6 + j * (abs(b[0] - a[0]) - 10) / 4.0
-            ln = rng.randint(12, 26)
-            cv.paint(limb([(mx, top + 11), (mx + rng.uniform(-1.5, 1.5), top + 11 + ln * 0.5), (mx + rng.uniform(-2, 2), top + 11 + ln)], [1.5, 1.2, 0.5]), LEAF_NEAR, hi=0.3, lo=-0.2)
-    cluster(cv, FOOT, 6, 26, 77, LEAF_NEAR, squash=0.6)
-    cv.save(out_path)
 
 
 # ------------------------------------------------------------------- the vines
@@ -1001,7 +858,7 @@ def make_snail():
 
 
 
-JOBS = {"tree": make_tree, "vine": make_vines, "piranha": make_piranha, "flytrap": make_flytrap, "bramble": make_bramble, "podium": make_podium, "lectern": make_lectern, "plaque": make_plaque, "book": make_book, "lily": make_lily, "plank": make_plank, "quicksand": make_quicksand, "spikes": make_spikes, "door": make_door, "ship": make_shipwrecks, "shipbg": make_wreck_backdrops, "clouds": make_clouds, "snail": make_snail}
+JOBS = {"vine": make_vines, "piranha": make_piranha, "flytrap": make_flytrap, "bramble": make_bramble, "podium": make_podium, "lectern": make_lectern, "plaque": make_plaque, "book": make_book, "lily": make_lily, "plank": make_plank, "quicksand": make_quicksand, "spikes": make_spikes, "door": make_door, "ship": make_shipwrecks, "shipbg": make_wreck_backdrops, "clouds": make_clouds, "snail": make_snail}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):

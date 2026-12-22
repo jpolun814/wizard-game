@@ -299,7 +299,7 @@ face the sprite toward whatever hit them. `turn` squeezes the figure thin; flip 
 | thaw | 4 | 12 | no | the moment the ice breaks or melts. Its shards are in the magic layer: give it an ice ramp |
 | pulled | 6 | 10 | yes | being pulled (`pull()`: Black Hole, Supernova's pull, Thorn Whip's drag) while on the ground |
 | sucked_in | 6 | 12 | no | consumed by a Black Hole, if the game has that moment. Spins, stretches, shrinks and fades by itself |
-| knockback | 4 | 12 | yes | flung by `push()` (Gust, Push, Geyser, Earthquake, Scythe, Great Oak, Supernova, Flaming Sphere) while airborne from it |
+| knockback | 4 | 12 | yes | flung by `push()` (Gust, Push, Geyser, Earthquake, Scythe, Supernova, Flaming Sphere) while airborne from it |
 | get_up | 5 | 10 | no | after a knockback lands hard (optional), from lying face down |
 | dazed | 6 | 8 | yes | `daze_time > 0` (Thunderclap). Stars in the magic layer: yellow ramp |
 | wake | 5 | 6 | no | when a Faint ends (`fainted` goes false). Starts from `death`'s last pose, so it follows on cleanly |
@@ -313,7 +313,7 @@ face the sprite toward whatever hit them. `turn` squeezes the figure thin; flip 
 | inhale | 3 | 10 | no | before Fire Breath / Spore Puff |
 | exhale | 4 | 12 | yes | while Fire Breath / Spore Puff pours out |
 | cast_sky | 6 | 14 | no | Spark, Stonefall, Moonbeam, Hailstorm, Blizzard, Eclipse, Supernova |
-| cast_ground | 6 | 14 | no | Earthquake, Stalagmite, Stone Wall, Sinkhole, Geyser, Bramble, Great Oak, Glowcap, Flytrap, Liana, Mudslide, Lily Pads, Frost Bridge |
+| cast_ground | 6 | 14 | no | Earthquake, Stalagmite, Stone Wall, Sinkhole, Geyser, Bramble, Glowcap, Flytrap, Liana, Mudslide, Lily Pads, Frost Bridge |
 | beam | 4 | 12 | yes | while a beam lasts: Eldritch Blast, Leech's tether. No beam in the frames, only a glow at the tip |
 | throw | 6 | 14 | no | Pebble, Barbs, Ignite, Frostbolt, Flaming Sphere, Icicles |
 | sweep | 6 | 14 | no | Thorn Whip, Scythe, Gust, Push, Tornado |

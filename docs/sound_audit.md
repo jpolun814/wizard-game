@@ -32,7 +32,6 @@ Read it as leads: the model hears real recordings of clear things (thunder, a he
 | lab / book_open | a heavy book opening | 0.06 | 1338 | 0.30 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav; 0.30 oga/slime_10.ogg; 0.29 Piano_stinger_dissonent.wav |
 | library / book_open | a heavy book opening | 0.06 | 1338 | 0.30 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav; 0.30 oga/slime_10.ogg; 0.29 Piano_stinger_dissonent.wav |
 | spellbook / book_open | a heavy book opening | 0.06 | 1338 | 0.30 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav; 0.30 oga/slime_10.ogg; 0.29 Piano_stinger_dissonent.wav |
-| Great Oak / rocks | a heavy tree trunk crashing down, wood and earth thud | 0.18 | 1318 | 0.68 Rock Wall 1.wav; 0.68 Rock Wall 1.ogg; 0.66 Ice Wall 1.wav |
 | mob_basic / rocks | a heavy stone blow | 0.17 | 1315 | 0.52 Rock Meteor Swarm 1.wav; 0.52 Rock Meteor Swarm 1.ogg; 0.52 Creepy_ambience_5.wav |
 | Smoke Screen / fire | smoke billowing out, a soft hiss | -0.01 | 1301 | 0.36 Gas Stove_running.wav; 0.30 Match_striking.wav; 0.29 400 Sounds Pack/white_noise_long.wav |
 | Mirage / glass | a glassy shimmer fading away | -0.01 | 1295 | 0.37 Piano_stinger_dissonent.wav; 0.36 Distant Yell_Echo and Reverb_2.wav; 0.33 oga/sfx100v2_misc_12.ogg |
@@ -63,12 +62,10 @@ Read it as leads: the model hears real recordings of clear things (thunder, a he
 | Geyser / wind | steam hissing | 0.10 | 586 | 0.65 oga/sfx100v2_loop_ambient_01.ogg; 0.52 oga/sfx100v2_air_01.ogg; 0.51 damage_3_sean.wav |
 | page_pickup / rustle | a soft rustle of a page being picked up | 0.02 | 575 | 0.25 oga/book_04.ogg; 0.23 oga/LEGIT_FIR_Fire_Staff 17-Audio.wav; 0.21 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav |
 | enemy_bolt / whoosh | a magical bolt flying past | 0.22 | 573 | 0.46 NOX/Footsteps_Iceland_Walk_Gravel_Wet_Mono_04.wav; 0.46 oga/monster_01.ogg; 0.45 NOX/Voice_Male_V2_Sigh_Mono_06.wav |
-| Great Oak / rustle | leaves rustling as a huge tree grows | 0.08 | 561 | 0.46 Forest Day Storm.wav; 0.46 Forest Day Storm.ogg; 0.45 Forest Day Rain.wav |
 | wizard / land_gravel | a person landing on gravel after a jump | 0.30 | 548 | 0.56 NOX/Footsteps_Gravel_Walk_08.wav; 0.55 NOX/Footsteps_Gravel_Run_08.wav; 0.55 NOX/Footsteps_Sand_Walk_12.wav |
 | Insect Plague / hurt | a small insect buzz | 0.04 | 539 | 0.29 oga/alien_03.ogg; 0.22 oga/spring_08.ogg; 0.22 greeting_5_ian.wav |
 | Push / whoosh | a strong blast of air pushing, a heavy whoomph | 0.20 | 492 | 0.45 NOX/Ambiance_Sea_Strong_Reynisdrangar_Loop_Stereo.wav; 0.44 NOX/Ambiance_Sea_Strong_Kirkjufjara_Far_Loop_Stereo_02.wav; 0.44 NOX/Atmosphere_Drone_Hum_Eerie_Loop_Stereo.wav |
 | Wild Shape / hurt | a wolf claw swipe and growl | 0.21 | 477 | 0.55 Zombie_8.wav; 0.48 oga/bug_04.ogg; 0.48 NOX/Voice_Male_V2_Attack_Mono_02.wav |
-| Great Oak / rumble | a deep rumble as a tree crashes to the ground | 0.19 | 456 | 0.58 oga/LEGIT_FIR_Fire_Staff 17-Audio.wav; 0.56 oga/LEGIT_FIR_Fire_Staff 19-Audio.wav; 0.53 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav |
 | Pebble / rocks | a small stone hitting the ground | 0.22 | 448 | 0.51 oga/sfx100v2_stones_02.ogg; 0.47 NOX/Footsteps_Gravel_Run_10.wav; 0.45 oga/bfh1_rock_falling_06.ogg |
 | casting / rustle | a soft cloth rustle | 0.07 | 438 | 0.25 oga/sfx100v2_loop_ambient_03.ogg; 0.23 oga/LEGIT_FIR_Fire_Staff 18-Audio.wav; 0.22 oga/sfx100v2_thunder_01.ogg |
 | epilogue / rustle | a soft cloth rustle | 0.07 | 438 | 0.25 oga/sfx100v2_loop_ambient_03.ogg; 0.23 oga/LEGIT_FIR_Fire_Staff 18-Audio.wav; 0.22 oga/sfx100v2_thunder_01.ogg |
@@ -181,7 +178,6 @@ Read it as leads: the model hears real recordings of clear things (thunder, a he
 | Flytrap / fire | a plant catching fire | 0.48 | 9 | 0.59 NOX/Ambiance_Firecamp_Small_Loop_Mono.wav; 0.59 NOX/Ambiance_Fire_Big_Loop_Mono.wav; 0.55 Light Torch with Starting Loop 2.wav |
 | Supernova / fire | a roaring blaze of burning fire | 0.52 | 9 | 0.61 NOX/Ambiance_Fire_Big_Loop_Mono.wav; 0.59 NOX/Ambiance_Firecamp_Medium_Loop_Mono.wav; 0.58 NOX/Ambiance_Firecamp_Small_Loop_Mono.wav |
 | Immortal Snail / summon | a slow snail appearing, a slimy wet sound | 0.49 | 7 | 0.55 Gore_mushy.wav; 0.54 400 Sounds Pack/splat_quick.wav; 0.53 oga/bug_04.ogg |
-| Great Oak / fire | a tree catching fire | 0.52 | 6 | 0.59 NOX/Ambiance_Firecamp_Small_Loop_Mono.wav; 0.58 NOX/Ambiance_Fire_Big_Loop_Mono.wav; 0.54 Light Torch with Starting Loop 2.wav |
 | intro / dark_whoosh | a deep dark whoosh, a low sinister sound | 0.42 | 5 | 0.54 oga/creature_monster_03.ogg; 0.53 Creepy_ambience_5.wav; 0.48 Drone_doom.wav |
 | Firewall / fire | fire igniting with a whoomph | 0.58 | 4 | 0.61 NOX/Ambiance_Fire_Big_Loop_Mono.wav; 0.60 oga/LEGIT_FIR_Fire_Staff 19-Audio.wav; 0.59 oga/LEGIT_FIR_Fire_Staff 1-Audio.wav |
 | Stone Wall / rocks | a heavy slab of stone rising from the ground, a rock wall | 0.64 | 4 | 0.66 Rock Wall 2.wav; 0.66 Rock Wall 2.ogg; 0.64 Rock Wall 1.wav |

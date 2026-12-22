@@ -14,7 +14,7 @@ The old step-by-step testing plan was out of date after the 2026-11-30 brain rew
 The plan of `23_movement_planning.md` is built (sections 15 and 16). Left:
 
 1. A few things are still chosen by name in the brain: chants (which to say, and when), the ways over gates and chasms, standing under a roof, and the spam test opponent. `brain_names_test` holds the count of quoted spell names (83); it may only fall.
-1a. Attacks, self-help spells and the answers to a shot or a rival too close are valued from what they do (chapter 23, sections 17 and 18). The figures about bodies and fights at the top of `AttackValue` and `HelpValue` are judgments not yet tuned against matches. Great Oak is not weighed (it harms nobody until something knocks it down). Falls do no damage, yet the AI still shoves rivals off ledges: the owner is to say whether it should.
+1a. Attacks, self-help spells and the answers to a shot or a rival too close are valued from what they do (chapter 23, sections 17 and 18). The figures about bodies and fights at the top of `AttackValue` and `HelpValue` are judgments not yet tuned against matches. Falls do no damage, yet the AI still shoves rivals off ledges: the owner is to say whether it should.
 2. Seen in the measurements: castle stands at stairs, a wizard held by a mob without answering.
 3. With Rocket Jump, a cornered wizard has usually spent it already on the old get-away reflex, and comes down where it may not want to.
 

@@ -145,7 +145,6 @@ through `Wizard`. There are 22 states.
 | Bramble | place on ground along a line, 34 high · until burned, each step (0.3 s): harm 8 piercing; state tangled while in it | plant |
 | Flytrap | place on ground, 28 px · waits 60 s; one body, 3 s: state swallowed 3 s; harm 8 piercing, 3 times; throw out 280, 240 up | plant |
 | Glowcap | place on ground · for 60 s: light 300 px **+** place 20 px · once, whoever touches it: heal 1 | light |
-| Great Oak | place on ground · grows 0.8 s, until worn (220): floor ledges 60, 224, 312, 424 px up **+** place where it falls, 88 wide · after 1.3 + 0.9 s: harm 35 piercing; throw 360 | plant |
 | Insect Plague | creature hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each 0.66 s: harm 2 piercing |  |
 | Liana | place on ground · until burned: climb 90-420 px | plant |
 | Lily Pads | place on water under a line · for 8 s: floor | plant |
