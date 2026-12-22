@@ -13,7 +13,7 @@ The world's dangers are mostly the other wizards. The creatures are few, and eac
 | `earth_melee`, `runner` (`effect` "knockback") | the tutorial | skeletons whose blow knocks a wizard back; the runners are fast |
 | the wizard looks (`dark_wizard`, `pyre_wizard` and the rest, role `wizard`) | every match | not creatures: these files give each wizard figure its Insight name and line |
 
-The sentinel (`Sentinel`, an eye that shoots a laser) is a gate of the world, not a `Mob`. Piranhas (`Piranhas`) are a shoal in a pond.
+The sentinel (`Sentinel`, an eye that shoots a laser) is not a `Mob` (the tutorial has one). Piranhas (`Piranhas`) are a shoal in a pond.
 
 ## Design rules for creatures
 
@@ -48,12 +48,10 @@ The owner wants them indistinguishable from people (the section on playing like 
   `WizardRoute` follows a path: when to jump, how fast, when it is stuck. In the ocean a wizard out of its depth swims straight for its goal instead (`BrainTravel.swim`).
 - **Exploring:** in a match it knows only the pages it has seen (`BrainExplore.note_sights`) and walks to unexplored squares (`BrainExplore.choose_explore`), and it plans only through ground it
   has seen (`BrainExplore.toward_known`).
-- **Gates it clears** (a spell's data says what it `clears`): with no page to be had it goes to the nearest gate a spell it holds can clear (fire for thorns, gas and ice; stone for a wall and ice)
-  and strikes until it is gone. `WorldGates.watch` marks the gate open and builds the ways again.
-- **Gates it crosses:** `WorldBuilder.shut(world, true)` leaves chasms, floods, piranha pits and sentinels open in the ways and lists the tiles that cross each
-  (`tolls`); `WorldNav.path` goes round them for a wizard with nothing that could serve (`BrainGates.may_cross`). At the near edge the wizard asks its planner for a
-  way to the far side (`BrainGates.cross_by_plan`), or to a place it can look from. No crossing has code of its own. A sentinel is the exception: it hides behind a
-  cover (a spell whose data says `covers`). The pages a world must hold to open a crossing are `Pages.CROSSERS`, which the AI does not read.
+- **Gates** (waiting room and tutorial only since 2026-12-22, #93; the AI's code for them goes in #94): it strikes a gate a spell it
+  holds can clear (a spell's data says what it `clears`) until it is gone.
+- **Crossings:** it asks its planner for a way to the far side (`BrainGates.cross_by_plan`), or to a place it can look from.
+  A sentinel is the exception: it hides behind a cover (a spell whose data says `covers`).
 - **Rooms built by hand** (the waiting room, the tutorial) are read the same way by `RoomScan` (the section "The AI reads any room" below).
 - Tests: `tests/checks/test_nav.gd` (removed 2026-12-18), `tests/checks/route_check.tscn` (removed 2026-12-18), `tests/checks/cross_check.tscn` (removed 2026-12-18), `tests/checks/gate_check.tscn` (removed 2026-12-18), `tests/checks/sentinel_check.tscn` (removed 2026-12-18), `tests/tools/arena_sim.tscn` (removed 2026-12-18) (AI-only matches).
 
@@ -65,7 +63,7 @@ the master drives the skeleton, named `Raised_<master>_<cast count>` on every ma
 
 ## The AI reads any room
 
-The brain used to plan only from a match world's gate lists. `scripts/brain/room_scan.gd` (`RoomScan.read`) now reads a hand-built room the same way: its ground, plus live thorns, gas, brick walls, ponds with fish, turrets, eyes, creatures, deep pits and sheer cliffs, and gives the same gates and crossings a World does. A room hosts it by joining group `gate_source` (the `Lab` and so the `Tutorial` do; it rescans every 0.5 s) and puts its exit in group `exit_points`. `WorldNav` has an `origin` (rooms run in negative columns) and `WorldNav.NONE` for "no tile". New brain skills: clearing creatures, Faint on giants, Barrier against several shooters, the double-jump chant, a rocket plus Featherfall leap, striking tall walls at the foot, gas banks, walking to the exit. The brain has no code for the tutorial itself: change the tutorial and the same wizard should still finish it (`tests/checks/tutorial_ai_check.tscn` (removed 2026-12-18)). The tutorial keeps lost maximum stamina (`Lab.heals_wounds = false`) and its gauntlet is shorter, with no second giant, dark stage, wall-gas-eye stage or last pit. Not yet general: spike beds are not read as hazards, and match worlds were left as they were.
+`scripts/brain/room_scan.gd` (`RoomScan.read`) now reads a hand-built room the same way: its ground, plus live thorns, gas, brick walls, ponds with fish, turrets, eyes, creatures, deep pits and sheer cliffs, and gives the gates and crossings. A room hosts it by joining group `gate_source` (the `Lab` and so the `Tutorial` do; it rescans every 0.5 s) and puts its exit in group `exit_points`. `WorldNav` has an `origin` (rooms run in negative columns) and `WorldNav.NONE` for "no tile". New brain skills: clearing creatures, Faint on giants, Barrier against several shooters, the double-jump chant, a rocket plus Featherfall leap, striking tall walls at the foot, gas banks, walking to the exit. The brain has no code for the tutorial itself: change the tutorial and the same wizard should still finish it (`tests/checks/tutorial_ai_check.tscn` (removed 2026-12-18)). The tutorial keeps lost maximum stamina (`Lab.heals_wounds = false`) and its gauntlet is shorter, with no second giant, dark stage, wall-gas-eye stage or last pit. Not yet general: spike beds are not read as hazards.
 
 ## How the AI is made to play like a person
 

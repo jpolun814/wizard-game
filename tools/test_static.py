@@ -23,7 +23,7 @@ SCHOOL_BRANCH_RE = re.compile(
 SPELL_IS_RE = re.compile(r"\bis\s+([A-Z][A-Za-z0-9_]*)\b")
 ALLOWED_LAW_TYPES = frozenset({
     "Node", "Node2D", "CharacterBody2D", "RigidBody2D", "StaticBody2D", "Area2D",
-    "Wizard", "Mob", "Boulder", "Decoy", "BarrierBubble", "IcePlug", "Piranhas",
+    "Wizard", "Mob", "Boulder", "Decoy", "BarrierBubble", "Piranhas",
     "Array", "Dictionary", "String", "StringName", "Vector2", "Variant", "Object",
     "Spell", "Element", "Projectile", "Cloud",
 })

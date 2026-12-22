@@ -40,9 +40,6 @@ const JUMP_COLS := 4
 # how far a jump at (nearly) the same height reaches: a ramp's pit is jumped across
 const JUMP_FAR := 9
 
-## The gates that are crossed rather than cleared: a spell lets a wizard past, and the gate is as it
-## was behind them.
-const CROSSINGS := ["chasm", "flood", "piranhas", "sentinel", "wall", "gas"]
 const ATTEMPTS := 8  # worlds tried before an unsound one is accepted anyway
 
 
@@ -76,8 +73,7 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var carved := []
 	for tunnel in tunnels:
 		carved.append(_carve_tunnel(cells, tunnel["from"], tunnel["to"], tunnel["slope"],
-			tunnel["surface_x"], rng,
-			tunnel["gate"] in ["chasm", "flood", "brambles", "dark", "gas", "piranhas"]))
+			tunnel["surface_x"], rng))
 	var markers := {}
 	for room in graph.rooms:
 		markers[room["id"]] = _marker(profiles[room["id"]], plans[room["id"]])
@@ -106,20 +102,13 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var built := _raise_castles(cells, graph, castles, markers)
 	var hall: Array = built["hall"]
 	var planks: Array = built["planks"]
-	# What bars each gated tunnel is made in it: a lava chasm, a stretch of thorns or a sheer wall.
-	var gates := []
-	for k in tunnels.size():
-		if tunnels[k]["lock"] >= 0:
-			var gate := GateBuilder.make_gate(cells, tunnels[k], carved[k], ponds, hazards, profiles[0])
-			gate["lock"] = tunnels[k]["lock"]
-			gates.append(gate)
 	return {"cells": cells, "size": size, "markers": markers, "start": markers[graph.start],
 		"ponds": ponds,
 			"hazards": hazards, "castle": castles[0] if not castles.is_empty() else -1, "castles": castles,
 				"roofed": graph.surface["roofed"], "hall": hall, "planks": planks, "profiles": profiles,
 				"sky": {"xl": profiles[0]["xl"], "floor": profiles[0]["floor"],
 				"roof_top": _roof_top(profiles[0])},
-			"surface": graph.surface, "gates": gates, "spawns": spawns}
+			"surface": graph.surface, "spawns": spawns}
 
 
 ## What each hall wants of the ground (its plan: the stretches kept level, the pits, the shafts, the
@@ -138,9 +127,8 @@ static func _plan_halls(graph: WorldGraph) -> Dictionary:
 		elif link.get("inside_b", false):
 			inside_x = link["pb"].x
 		tunnels.append({"from": link["pa"], "to": link["pb"], "slope": link["slope"],
-			"surface_x": inside_x, "lock": link["lock"], "inward": link.get("inward", 1),
-				"lid": inside_x >= 0, "row": link["pa"].y if link.get("inside_a", false) else link["pb"].y,
-				"gate": graph.locks[link["lock"]]["gate"] if link["lock"] >= 0 else ""})
+			"surface_x": inside_x, "lid": inside_x >= 0,
+			"row": link["pa"].y if link.get("inside_a", false) else link["pb"].y})
 		for end in [[link["a"], link["pa"], link.get("inside_a", false)],
 			[link["b"], link["pb"], link.get("inside_b", false)]]:
 			var room: Dictionary = graph.rooms[end[0]]
@@ -470,7 +458,7 @@ static func _carve_hall(cells: TileGrid, profile: Dictionary) -> void:
 ## ceiling a little over
 ## the wizard's head that rises and falls, and a few wider chambers on the way.
 static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: float,
-	surface_x: int, rng: RandomNumberGenerator, flat_gate := false) -> Dictionary:
+	surface_x: int, rng: RandomNumberGenerator) -> Dictionary:
 	var a := from if from.x < to.x else to
 	var b := to if from.x < to.x else from
 	var run := b.x - a.x
@@ -479,17 +467,13 @@ static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: 
 	var need := int(ceil(absf(dy) * slope))
 	var ramp := maxi(need, mini(run - flat * 2, need + rng.randi_range(0, 10)))
 	var ramp_start := flat + rng.randi_range(0, maxi(0, run - flat * 2 - ramp))
-	if flat_gate:
-		# a chasm needs a long level floor: the climb is done at one end and the rest lies flat
-		ramp = need
-		ramp_start = 0 if rng.randf() < 0.5 else run - ramp
 	if surface_x >= 0:
 		# a ramp from the middle of a floor drops at once, as steep as a walker can climb, so its pit
 		# stays short
 		ramp = need
 		ramp_start = 0 if surface_x == a.x else run - ramp
 	# a ramp under a lid is straight, so the lid and the floor keep their distance
-	var wiggle_amp := rng.randf_range(0.0, 1.4) if surface_x < 0 and not flat_gate else 0.0
+	var wiggle_amp := rng.randf_range(0.0, 1.4) if surface_x < 0 else 0.0
 	var wiggle_period := rng.randf_range(9.0, 16.0)
 	var wiggle_phase := rng.randf() * TAU
 	var height := float(PASSAGE_HEIGHT) + 1.0
@@ -634,86 +618,16 @@ static func standing(cells: TileGrid, c: int, r: int, hazards := {}) -> bool:
 	return clear(cells, c, r) and supported(cells, c, r) and not hazards.has(Vector2i(c, r))
 
 
-## What a crossing is called on a wizard's list of what it has given up, and in the ways about the
-## world.
-static func toll_key(gate: Dictionary) -> String:
-	return "gate %s" % str(gate["outside"])
-
-
-## The world as it is before any gate is opened, for a wizard to find its way about: {"cells": a
-## TileGrid in which ice and walls are as solid as rock,
-## "barred": the tiles no one stands in or walks through (lava, thorns, the stretch a trap covers),
-## "tolls": with `crossings`, the tiles one
-## stands on to cross each of those gates, by toll_key, "links": the ways up onto a wall and down
-## from it}. Takes what build() returns. With `crossings` a pit is bridged and a sentinel's passage
-## is
-## open in the map, for a wizard to say which of them it can pass (see WorldNav.path); without it
-## they bar the way.
-static func shut(world: Dictionary, crossings := false) -> Dictionary:
+## The world as a wizard finds its way about it: {"cells": a TileGrid with the boughs as rock,
+## "barred": the tiles no one stands in or walks through (lava, thorns), "climbs": see _climbs_of}.
+## Takes what build() returns.
+static func shut(world: Dictionary) -> Dictionary:
 	var cells: TileGrid = world["cells"].duplicate()
 	var trees: Array = world["graph"].surface["trees"]
 	var floors: PackedInt32Array = world["graph"].surface["floor"]
 	_stone_in_the_trees(cells, trees, floors)
 	var barred: Dictionary = world["hazards"].duplicate()
-	var tolls := {}
-	# {"key", "left", "right", "top_left", "top_right"}: where a wizard lifted over a wall goes up
-	# from, and comes down to
-	var links := []
-	for gate in world["gates"]:
-		if gate.get("open", false):
-			continue  # a gate that has been cleared bars nothing
-		if crossings and gate["kind"] in CROSSINGS:
-			var tiles: Array[Vector2i] = []
-			if gate["kind"] == "sentinel":
-				tiles.assign(gate["blocks"])
-			# the gas stays as it is, and what is left of it is walked through, holding the breath
-			elif gate["kind"] == "gas":
-				var per: int = gate.get("per", 0)
-				var gone: Array = gate.get("gone", [])
-				for k in gate["blocks"].size():
-					if not (per > 0 and gone.size() > k / per and gone[k / per]):
-						tiles.append(gate["blocks"][k])
-			# the wall stands as rock, and the places to stand on top of it are the toll: a lift gets one up
-			# there
-			elif gate["kind"] == "wall":
-				for cell: Vector2i in gate["blocks"]:
-					cells.put(cell, ArenaGen.GROUND)
-				for column: Dictionary in gate["columns"]:
-					tiles.append(Vector2i(column["x"], column["top"] - 1))
-				var first: Dictionary = gate["columns"][0]
-				var last: Dictionary = gate["columns"][gate["columns"].size() - 1]
-				links.append({"key": toll_key(gate), "left": Vector2i(first["x"] - 1, first["bottom"] - 1),
-					"right": Vector2i(last["x"] + 1, last["bottom"] - 1), "top_left": tiles[0],
-					"top_right": tiles[tiles.size() - 1]})
-			else:
-				for step: Dictionary in gate["solve"]:
-					var rect: Rect2i = step["rect"]
-					cells.fill_rect(rect, step["with"])
-					for x in range(rect.position.x, rect.end.x):
-						tiles.append(Vector2i(x, rect.position.y - 1))
-			tolls[toll_key(gate)] = tiles
-			continue
-		# a gate of thorns or gas is cleared a piece at a time: this many columns each
-		var per: int = gate.get("per", 0)
-		var gone: Array = gate.get("gone", [])
-		# only the strips bar the way: they are narrow, and a wizard jumps them
-		if gate["kind"] == "dark":
-			for strip: Dictionary in gate["strips"]:
-				for k in strip["floors"].size():
-					barred[Vector2i(strip["x"] + k, strip["floors"][k] - 1)] = true
-			continue
-		for part in 2:  # the thorns, then the rest of what bars the way
-			var list: Array = gate["thorns"] if part == 0 else gate["blocks"]
-			for k in list.size():
-				if per > 0 and gone.size() > k / per and gone[k / per]:
-					continue
-				var cell: Vector2i = list[k]
-				if part == 1 and (gate["kind"] == "ice" or gate["kind"] == "wall"):
-					cells.put(cell, ArenaGen.GROUND)
-				else:
-					barred[cell] = true
-	var climbs := _climbs_of(world, trees, floors)
-	return {"cells": cells, "barred": barred, "tolls": tolls, "links": links, "climbs": climbs}
+	return {"cells": cells, "barred": barred, "climbs": _climbs_of(world, trees, floors)}
 
 
 ## For the map of the ways: every modular bough, canopy crown, and rope bridge is stone to stand
@@ -744,21 +658,6 @@ static func _climbs_of(world: Dictionary, trees: Array, floors: PackedInt32Array
 	return climbs
 
 
-## Every tile the wizard can stand on that can be reached from a starting tile by walking, stepping
-## up one tile, falling
-## and jumping up to JUMP_ROWS rows (see Walkways). Standing in lava does not count.
-static func reachable(cells: TileGrid, start: Vector2i, bottom: int, hazards := {}) -> Dictionary:
-	var ways := Walkways.new(cells, bottom, hazards)
-	var seen := {start: true}
-	var queue: Array[Vector2i] = [start]
-	while not queue.is_empty():
-		for next in ways.moves(queue.pop_back()):
-			if not seen.has(next):
-				seen[next] = true
-				queue.append(next)
-	return seen
-
-
 ## A whole world for a surface biome: the graph of its halls, built into tiles, with "graph" added
 ## to what build() returns. A world is thrown
 ## away if it is not sound (see sound) and the next is built from the rng as it stands, so the same
@@ -777,23 +676,15 @@ static func make(rng: RandomNumberGenerator, biome: String, caves: bool,
 
 
 ## True when the tiles are what the graph says they are. The graph is made of halls joined by
-## tunnels, but two tunnels can be cut through each
-## other, and then two things go wrong that only the tiles show: a locked area can be walked into
-## with every gate in place (there is a way round
-## the gate), and a hall can be dropped into with no way back out (the wizards' map, which keeps
-## only the ways one can return by, leaves it out).
+## tunnels, but two tunnels can be cut through each other, and then a hall can be dropped into with
+## no way back out (the wizards' map, which keeps only the ways one can return by, leaves it out).
 static func sound(built: Dictionary, graph: WorldGraph) -> bool:
 	var closed := shut(built)
-	var seen := reachable(closed["cells"], built["start"], built["size"].y, closed["barred"])
-	for lock in graph.locks:
-		for id in lock["rooms"]:
-			if seen.has(built["markers"][id]):
-				return false
 	var spawns: Array[Vector2i] = built["spawns"]
 	var nav := WorldNav.new()
 	# (with its vines, or one starting up a tree could not come back to where they stood)
 	nav.build(closed["cells"], built["size"].y, closed["barred"], spawns[0], {}, [], closed["climbs"])
 	for room in graph.rooms:
-		if room["lock"] == -1 and not nav.can_stand(built["markers"][room["id"]]):
+		if not nav.can_stand(built["markers"][room["id"]]):
 			return false
 	return true

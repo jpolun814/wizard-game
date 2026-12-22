@@ -36,8 +36,8 @@ const CHIME_FAR := 720.0   # and again only after they have gone this far from i
 
 var page := ""
 # A sealed page does not say which page it is until someone reads it (owner, 2026-12-13: a
-# familiar's school can lean the draw). "" is a fixed page, as before; otherwise one of "open" and
-# "locked" (one page from the world's bag for that), "copy" and "stack" (one spell, a stack being
+# familiar's school can lean the draw). "" is a fixed page, as before; otherwise "open" (one page
+# from the world's bag), "copy" and "stack" (one spell, a stack being
 # `count` copies of it) or "start" (one wizard's starting pile). WorldPages.draw makes the draw.
 var sealed := ""
 # how many pages a sealed pickup holds before it is read (a stack: 3; a starting pile: its four, the

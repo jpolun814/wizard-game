@@ -374,7 +374,7 @@ func gate_open(entry: Dictionary) -> bool:
 		var mob = entry["mob"]
 		live = not is_instance_valid(mob) or mob.is_dead() or mob.is_fainted()
 	else:
-		live = WorldGates.is_cleared(entry)
+		live = RoomScan.is_cleared(entry)
 	return brain.notice.gate_open(entry, brain.the_world().gate_target(entry), live)
 
 

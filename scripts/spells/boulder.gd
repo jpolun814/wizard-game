@@ -15,7 +15,7 @@ const SPEED_PER_DAMAGE := 24.0
 const MOST_DAMAGE := 100
 const RECENT_STEPS := 4
 const RUNNING_SLOWEST := 120.0  # a boulder rolling slower than this hurts no one it bumps
-const BREAKING_BLOW := 60.0  # what it takes off a wall or a plug of ice where it lands
+const BREAKING_BLOW := 60.0  # what it takes off a wall where it lands
 const HEALTH := 63.0  # the same as a default stone wall (45% of its length)
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
@@ -168,8 +168,8 @@ func _on_contact(body: Node) -> void:
 	Sfx.cue("Stonefall", "rumble", global_position)
 	GameCamera.shake_scene(get_tree(), 0.5)
 	for thing in get_tree().get_nodes_in_group("breakables"):
-		# it breaks a plug of ice, or brings a wall down, where it lands
-		if thing is IcePlug or thing is RockWall:
+		# it brings a wall down where it lands
+		if thing is RockWall:
 			thing.take_blow_near(global_position + Vector2(0, radius), BREAKING_BLOW)
 
 

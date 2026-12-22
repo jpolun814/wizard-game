@@ -1,8 +1,8 @@
 class_name BreakableBlock
 extends StaticBody2D
-## A block of whole columns that bars a passage and is as solid as rock until it is worn away: the
-## plug of ice (IcePlug) and the wall of brick (RockWall).
-## This holds what they share: the columns, the box round them, their health, and being shaken by an
+## A block of whole columns that bars a passage and is as solid as rock until it is worn away, as
+## the wall of brick (RockWall) is.
+## This holds: the columns, the box round them, their health, and being shaken by an
 ## earthquake.
 
 # {"x": column, "top": first row of the block, "bottom": the floor's row}, in tiles

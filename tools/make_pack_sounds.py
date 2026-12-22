@@ -51,7 +51,6 @@ CUTS = [  # owner, event, pack, recording, start, seconds, fade in, fade out
     # stone, ice, rain, insects
     ("Stone Wall", "rocks", "p400", "Materials/stone_push_long", 0.0, 2.48, 0.05, 0.4),
     ("Ice Prison", "shatter", "oga", "bfh1_glass_breaking_01", 0.0, 3.0, 0.0, 0.3), ("ice_block", "shatter", "oga", "bfh1_glass_breaking_02", 0.0, 3.0, 0.0, 0.3),
-    ("ice_plug", "shatter", "oga", "bfh1_glass_breaking_03", 0.0, 3.0, 0.0, 0.3),
     ("Hailstorm", "shatter", "nox", "Ambiance_Rain_Strong_Loop_Stereo", 4.0, 0.9, 0.05, 0.4),
     ("Insect Plague", "summon", "nox", "Ambiance_Night_Loop_Stereo", 5.0, 1.5, 0.2, 0.5),
 ]

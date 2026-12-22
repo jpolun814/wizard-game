@@ -7,7 +7,7 @@ Friends play together over a network: one hosts, the others join by address. It 
 
 - Connect over the same home network, or over the internet by typing the host's IP (the host forwards UDP port `24565`). A relay
   (Steam and the like) may come later; nothing here stops it.
-- One player hosts, and the host's game is the referee for the shared things (pages, the collapse, gates, the end of the match).
+- One player hosts, and the host's game is the referee for the shared things (pages, the collapse, the end of the match).
 - Brains (AI wizards) fill the seats nobody takes, up to four.
 - A Host / Join screen, then everyone shares the waiting room and touches the book on its stand; the match starts when the last person has.
 - Friends only for now: each machine is trusted to read its own person's strokes and to say what happened to its own wizard.
@@ -22,7 +22,7 @@ Friends play together over a network: one hosts, the others join by address. It 
 | A wizard on another machine | `scripts/wizard/wizard.gd` (`share`, `is_person`, `is_likeness`, `_follow`, `_tell_others`) | a *likeness*: the same `Wizard` scene with a `MultiplayerSynchronizer` added, driven by the machine that owns it |
 | Casting | `arena.casting.by` -> `_everywhere` / `arena.spawn_seen` | the driving machine pays for the spell, then every machine spawns the same spell from the same origin with the same random seed |
 | Waiting room | `scripts/arena/lab.gd` (`_meet_people`, `_stepped_in`, `_go`) | likenesses of everyone, the host's address in the title, the portal waits for every person |
-| A match | `scripts/arena/world.gd` (`my_seat`, `places` (in `WorldSeats`, `world.seat_work`: `spawn`, `watch_falls`), `_begin_collapse`, `_gates_cleared`, `_back_to_room`) | seats, brains on the host, pages, books of the fallen, the collapse, gates, the end |
+| A match | `scripts/arena/world.gd` (`my_seat`, `places` (in `WorldSeats`, `world.seat_work`: `spawn`, `watch_falls`), `_begin_collapse`, `_back_to_room`) | seats, brains on the host, pages, books of the fallen, the collapse, the end |
 
 **Who drives what.** Every wizard has a multiplayer authority: a person's wizard is driven by that person's machine; a brain's by the
 host. Only the driving machine moves the wizard and changes its stamina, status and death. On the other machines the same node is a
@@ -39,7 +39,7 @@ and chants are one-off rpcs (`_show_hurt`, `_show_interrupt`, `show_chant`).
 
 **Names are paths.** Godot finds a node on another machine by its path, so every shared node has a name that is the same everywhere:
 `Wizard<peer id>` for a person's, `Rival<seat>` for a brain's, `Page<k>` for a page laid from the seed, `Spoils<wizard>` for a fallen
-wizard's book, `Gate<g>_<k>` for a piece of a gate. Anything new that must be shared needs a name like these, set before it is
+wizard's book, Anything new that must be shared needs a name like these, set before it is
 added or right after.
 
 **Scenes.** Each machine says which scene it is in (`Net.enter_scene`: `lab`, `world0`, `world1`...); synchronizers have a
@@ -47,7 +47,7 @@ visibility filter (`Net.is_here`) and `Net.send` only calls machines in the same
 have the nodes yet. A machine says it is leaving (`MatchHost.leave_network_scene`) as its screen fades, before the scene is freed.
 
 **The host decides:** who reads a page (`read_page` -> `_ask_to_read` -> `_page_read`), when a wizard has fallen and drops its book
-(`_watch_falls`), when the collapse begins (`_begin_collapse`), which gate pieces are gone (`_gates_cleared`), and when the match is
+(`_watch_falls`), when the collapse begins (`_begin_collapse`), and when the match is
 over (`_back_to_room`, ten seconds after one wizard is left). Everything that follows from the seed (the world, the pages, who holds
 what, where each seat starts) every machine works out for itself.
 
@@ -71,9 +71,9 @@ so its waits end before the other copy has answered. The waiting-room test with 
   set to Private and this was run in an administrator PowerShell:
   `New-NetFirewallRule -DisplayName "Wizard Game" -Direction Inbound -Protocol UDP -LocalPort 24565 -Action Allow -Profile Private`.
   Only the host needs it; joining goes out, which Windows allows.
-- **Hazards and gates run on every machine.** Sentinels, piranhas, thorns, gas and spells' own objects (stone walls, trees, ice) are
-  simulated by each machine for itself, so in a close call they can disagree for a moment. Gates follow the host's (a piece gone there
-  is removed everywhere), but a piece gone on a client and not on the host stays gone on that client only.
+- **Hazards run on every machine.** Sentinels, piranhas, thorns, gas and spells' own objects (stone walls, trees, ice) are
+  simulated by each machine for itself, so in a close call they can disagree for a moment: a piece gone
+  on a client and not on the host stays gone on that client only.
 - **The waiting room's dummies and turret are each machine's own;** the turret shoots at whoever is on that screen.
 - **Hits are decided by the one who is hit.** A fireball that hits a likeness on your screen but missed on its owner's did nothing.
   This is the friendly choice (nobody is hit by something they dodged on their own screen); strangers would need the host to decide.

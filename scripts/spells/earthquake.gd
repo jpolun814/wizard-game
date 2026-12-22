@@ -61,9 +61,9 @@ func _physics_process(delta: float) -> void:
 		for mob in get_tree().get_nodes_in_group("mobs"):
 			if not mob.is_dead():
 				mob.knock_back(Vector2(_side * knock, 0.0))
-		# the whole world shakes: a wall of brick or a plug of ice is worn down wherever it stands
+		# the whole world shakes: a wall of brick is worn down wherever it stands
 		for thing in get_tree().get_nodes_in_group("breakables"):
-			if thing is IcePlug or thing is RockWall:
+			if thing is RockWall:
 				thing.take_blow_near(thing.covers_center(), QUAKE_BLOW)
 		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 			if not wizard.dead and wizard.is_on_floor():

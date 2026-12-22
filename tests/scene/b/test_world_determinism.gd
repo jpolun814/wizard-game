@@ -20,8 +20,6 @@ func test_all_nine_biomes_generate_deterministically() -> void:
 			problems.append("%s: markers mismatch" % biome)
 		if (a["ponds"] as Array).size() != (b["ponds"] as Array).size():
 			problems.append("%s: ponds count mismatch" % biome)
-		if (a["gates"] as Array).size() != (b["gates"] as Array).size():
-			problems.append("%s: gates count mismatch" % biome)
 		if (a["markers"] as Dictionary).is_empty():
 			problems.append("%s: no markers generated" % biome)
 		var cells_a: TileGrid = a["cells"]

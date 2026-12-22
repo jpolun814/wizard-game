@@ -123,8 +123,6 @@
  "library/click": "a short soft interface click",
  "likeness_panel/click": "a short soft interface click",
  "ice_block/shatter": "a block of ice shattering",
- "ice_plug/ice": "water freezing solid",
- "ice_plug/shatter": "ice breaking apart",
  "pond/ice": "water freezing over, a crackling cold",
  "intro/blink": "a quick magical teleport blink",
  "intro/explosion": "an explosion",

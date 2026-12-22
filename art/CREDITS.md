@@ -56,7 +56,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
 | the `fire`, `dark_whoosh`, `portal_open`, `whoosh` (Gust, Featherfall, Push) and `summon` (Insect Plague) cut by `tools/make_pack_sounds.py` | NOX SOUND's Essentials Series | CC0 |
-| `ice` (arena, coating, Geyser, ice plug, pond) | [Freeze spell](https://opengameart.org/content/freeze-spell-0) | CC0 |
+| `ice` (arena, coating, Geyser, pond) | [Freeze spell](https://opengameart.org/content/freeze-spell-0) | CC0 |
 | `shatter` (Frostbolt, Hailstorm, creatures), `explosion`, `misfire`, `game_over` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck | CC0 |
 | `thunder` | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck | CC0 |
 | `volcano` | [Fireball 1](https://opengameart.org/content/fireball-1) (Julien Matthey) | CC0 |

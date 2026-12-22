@@ -45,25 +45,13 @@ func _ready() -> void:
 	tools.add_child(_button("All spells", func() -> void: ArenaDebug.learn_every_page(arena)))
 	_levels_row(column)
 	_familiar_row(column)
-	var world := arena as World  # only a match has gates, worlds and an ending
+	var world := arena as World  # only a match has worlds and an ending
 	if world == null:
 		return
-	tools.add_child(_button("Rift into locked areas", func() -> void: world.gate_work.open_all()))
 	tools.add_child(_button("The ending", func() -> void: world.match_end.go_to_epilogue()))
 	# the match ends: every other wizard falls, or the person does
 	tools.add_child(_button("Win game", func() -> void: _end_the_match(true)))
 	tools.add_child(_button("Lose game", func() -> void: _end_the_match(false)))
-	var gates_heading := Label.new()
-	gates_heading.text = "Go to a gate (each press, the next one)"
-	gates_heading.add_theme_font_size_override("font_size", 13)
-	column.add_child(gates_heading)
-	var gates := GridContainer.new()
-	gates.columns = 3
-	gates.add_theme_constant_override("h_separation", 4)
-	gates.add_theme_constant_override("v_separation", 4)
-	column.add_child(gates)
-	for kind: String in world.gate_work.kinds():
-		gates.add_child(_button(kind.capitalize(), world.gate_work.go_to.bind(kind)))
 	if not Net.online():  # in a network game the host's clock moves everyone together
 		var heading := Label.new()
 		heading.text = "Go to a world of the match"

@@ -72,11 +72,8 @@ func test_wind_clears_smoke_and_puts_out_flare() -> void:
 	await wait_physics_frames(1)
 
 
-func test_fire_queries_and_ice_plug_damage() -> void:
+func test_fire_queries() -> void:
 	var spot := TestStage.floor_spot(_lab, -10)
-	var plug := IcePlug.new()
-	plug.columns = [{"x": -10, "top": 2, "bottom": 6}]
-	_lab.add_child(plug)
 	var fire := Firewall.new()
 	_lab.add_child(fire)
 	fire.setup("Firewall", spot + Vector2(8.0, 0.0), 0.0)
@@ -84,10 +81,7 @@ func test_fire_queries_and_ice_plug_damage() -> void:
 	var box := Rect2(spot + Vector2(-24.0, -120.0), Vector2(48.0, 120.0))
 	assert_true(FireQueries.fire_touching(_lab.get_tree(), box))
 	assert_gt(FireQueries.fire_heat_near(_lab.get_tree(), box, 16.0), 0.0)
-	assert_true(plug.take_blow_near(spot + Vector2(0.0, -48.0), 100.0))
 	fire.queue_free()
-	if is_instance_valid(plug):
-		plug.queue_free()
 	await wait_physics_frames(1)
 
 

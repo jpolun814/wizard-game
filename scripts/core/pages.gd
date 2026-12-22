@@ -7,9 +7,7 @@ extends RefCounted
 ## Mark and the Return share one page,
 ## the Mark's).
 ##
-## Where they lie: three lie in the open near the start. Every page that opens a gate is in a hall
-## outside the locked areas, so the way on is never shut behind itself. Pages
-## that open no gate may also lie in the locked areas, as the reward for getting in.
+## Where they lie: three lie in the open near the start, the rest spread through the world.
 
 ## What every wizard starts with: one spell to attack, one to move, one to defend and one way to
 ## heal, each drawn by chance from its own list, and the
@@ -50,17 +48,6 @@ const LIGHT_MAKERS := ["Flare", "Glowcap", "Moonbeam", "Dancing Lights", "Fire B
 ## The worlds that are dark where the wizards start, so each of them starts with a page that lights
 ## it (owner, 2026-11-22).
 const DARK_START := ["underground"]
-## Spells that open no gate, and chants that do not: the ones that may lie in a locked area.
-const LOCKABLE := ["Frostbolt", "Icicles", "Ice Prison", "Blizzard", "Stonefall", "Mudslide",
-	"Earthquake", "Stalagmite", "Bramble", "Spore Puff",
-		"Flytrap", "Hex", "Black Hole", "Tide Surf", "Crimson Veil", "Adrenaline", "Faint", "Vacuum",
-			"Fight or Flight", "Sneak", "Hunter's Mark", "Wild Shape", "Barbs", "Pebble", "Hailstorm",
-			"Featherfall", "Thunderclap", "Thorn Whip", "Insect Plague", "Leech", "Raise Dead",
-			"Immortal Snail", "Golem", "Mirage", "Eldritch Blast", "Hemorrhage", "Supernova", "Scythe",
-			"chant:boundless", "chant:double_jump", "chant:haste", "chant:dowsing", "chant:scrying_eye",
-			"chant:darkvision", "Dancing Lights", "Jolt", "Bathe", "Headwind", "Cauterize", "Healing Spring",
-			"Breathe", "Mud Mask", "Berry Bush", "Eagle", "Bloodhound", "chant:mending", "chant:rest", "chant:recovery", "chant:stitch",
-			"chant:gamble", "chant:long_rest", "chant:second_chance", "chant:restoration"]
 ## How many pages lie in a world of each biome, in a world 1000 tiles wide: the ones with little
 ## height to spread through (a volcano's
 ## slopes, the portal fields) hold fewer than those with room to climb or dig. Smaller worlds hold
@@ -117,28 +104,10 @@ const CASTLE_SPOTS := [Vector2i(76, 44), Vector2i(15, -11), Vector2i(7, 44), Vec
 	Vector2i(50, 33), Vector2i(32, -11), Vector2i(24, 33), Vector2i(33, 22), Vector2i(59, 22),
 	Vector2i(7, 11), Vector2i(76, 11), Vector2i(50, 22), Vector2i(24, 11), Vector2i(59, 33)]
 
-## The spells and chants that get a wizard past each crossing that no one clears. The world sees to
-## it that a page of one of them can be found (the AI works its
-## own way over from what each spell does, and reads none of this).
-const CROSSERS := {
-	"chasm": ["Shadow Step", "chant:double_jump", "leap:air", "Obsidian Armor"],
-	"flood": ["Frost Bridge", "Lily Pads", "Shadow Step"],
-	"piranhas": ["Frost Bridge", "Lily Pads", "Shadow Step"],
-	"sentinel": ["Smoke Screen", "Eclipse", "Barrier", "Decoy"],
-	"wall": ["Geyser", "Rocket Jump", "Push", "Updraft", "Liana", "Tornado"],
-	"gas": ["chant:deep_breath"],
-}
-
-
 ## How many pages lie in a world of this biome and width in tiles.
 static func count_for(biome: String, width: int) -> int:
 	var base: int = PER_WORLD.get(biome, 14)
 	return maxi(LEAST, roundi(base * (0.4 + 0.6 * clampf(width / 1000.0, 0.0, 1.0))))
-
-
-## The pages that open a kind of gate.
-static func openers_of(kind: String) -> Array:
-	return SpellData.that_clear(kind) + CROSSERS.get(kind, [])
 
 
 ## Settles, when a match begins, which pages lie in which world of it. The wizards are dealt their
@@ -249,25 +218,6 @@ static func weight_of(page: String, lean: Dictionary) -> float:
 	return 1.0
 
 
-## A world's allotted pages, with a page that opens each kind of gate it has swapped in from the
-## spare ones where it has none (and no wizard holds one).
-static func with_openers(allotted: Array[String], spare: Array[String], held: Array[Ledger],
-	gate_kinds: Array) -> Array[String]:
-	var kept := allotted.duplicate()
-	for kind: String in gate_kinds:
-		var wanted := openers_of(kind)
-		if (wanted.is_empty() or kept.any(func(p: String) -> bool:
-				return wanted.has(p)) or held.any(func(l: Ledger) -> bool:
-				return wanted.any(func(p: String) -> bool: return l.knows(p)))):
-			continue
-		var extra: Array = spare.filter(func(p: String) -> bool: return wanted.has(p))
-		if extra.is_empty() or kept.is_empty():
-			continue
-		kept.pop_back()
-		kept.append(extra[0])
-	return kept
-
-
 ## Deals each wizard their starting pages, the same way for the same seed. Wizards are given
 ## different spells where the lists are long enough
 ## (a list shorter than the wizards repeats), so a wizard's starter spell is theirs alone, with no
@@ -356,29 +306,16 @@ static func plan(
 	graph: WorldGraph,
 	rng: RandomNumberGenerator,
 	dealt: Array[Ledger],
-	allotted: Array = [],
-	gate_kinds := [],
-	spare: Array[String] = [],
-	held: Array[Ledger] = []
+	allotted: Array = []
 ) -> Array:
-	var items := _pages_to_lay(dealt, allotted, gate_kinds, spare, held)
+	var rest := _pages_to_lay(dealt, allotted)  # what is still to be laid
 	var copies: Array[String] = []
 	for entry: String in allotted:
 		if is_copy(entry):
 			copies.append(entry)
-	var lockable: Array[String] = []
-	var open: Array[String] = []
-	for page in items:
-		if LOCKABLE.has(page):
-			lockable.append(page)
-		else:
-			open.append(page)
-	_shuffle(lockable, rng)
-	_shuffle(open, rng)
 	var placed := []
 	# where pages already lie, in tiles, so the next one goes as far from them as it can
 	var spots: Array[Vector2] = []
-	var rest: Array[String] = open + lockable
 	_shuffle(rest, rng)
 	var castles: Array = graph.surface["castles"]
 	# none lie out of doors in the castle world, which has no out of doors
@@ -397,26 +334,9 @@ static func plan(
 			var spot: Vector2i = CASTLE_SPOTS[(k / castles.size()) % CASTLE_SPOTS.size()]
 			placed.append({"page": rest.pop_back(), "room": 0, "castle": spot, "castle_x": castle_at})
 			spots.append(Vector2(castle_at + spot.x, 0))
-	# The locked areas: only pages that open no gate lie in them, one to a room, as the reward for
-	# getting in.
-	var inner_rooms := []
-	for lock: Dictionary in graph.locks:
-		inner_rooms.append_array(lock["rooms"])
-	_shuffle(inner_rooms, rng)
-	for page in lockable.duplicate():
-		if not rest.has(page):
-			lockable.erase(page)  # already out on the surface or in the castle
-	_shuffle(lockable, rng)
-	while not inner_rooms.is_empty() and not lockable.is_empty():
-		var room := _farthest(graph, inner_rooms, spots)
-		inner_rooms.erase(room)
-		var page: String = lockable.pop_back()
-		rest.erase(page)
-		placed.append({"page": page, "room": room})
-		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
-	var free := []  # the halls outside every locked area, off the surface
+	var free := []  # the halls, off the surface
 	for room in graph.rooms:
-		if room["lock"] == -1 and not room.has("surface"):
+		if not room.has("surface"):
 			free.append(room["id"])
 	# The bottles of the familiars come before the copies, so a copy is the one dropped for lack of a
 	# spot, never a bottle (33_familiars.md). They are laid by the same rule as the copies.
@@ -521,7 +441,7 @@ static func _lay_copies(graph: WorldGraph, copies: Array[String], placed: Array)
 		return
 	var halls := []
 	for room in graph.rooms:
-		if room["lock"] == -1 and not room.has("surface"):
+		if not room.has("surface"):
 			halls.append(room["id"])
 	if halls.is_empty():
 		_lay_copies_in_the_open(graph, copies, placed)
@@ -632,17 +552,14 @@ static func _farthest_column(taken: Array[int], columns, graph: WorldGraph = nul
 	return best
 
 
-## The pages this world lays: its own from the match's allotment (with the ones that open its
-## gates), or, with no allotment, every page no one was dealt.
-static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Array,
-	spare: Array[String], held: Array[Ledger]) -> Array[String]:
+## The pages this world lays: its own from the match's allotment, or, with no allotment, every page
+## no one was dealt.
+static func _pages_to_lay(dealt: Array[Ledger], allotted: Array) -> Array[String]:
 	var items: Array[String] = []
 	if not allotted.is_empty():
-		var mine: Array[String] = []
 		for entry: String in allotted:
 			if not is_copy(entry):  # (copies are laid after the uniques, in plan)
-				mine.append(entry)
-		items = with_openers(mine, spare, held, gate_kinds)
+				items.append(entry)
 	else:
 		for page in every():
 			if not dealt.any(func(ledger: Ledger) -> bool: return ledger.knows(page)):

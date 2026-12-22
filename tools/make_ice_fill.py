@@ -1,8 +1,8 @@
-"""Draws art/props/ice_fill.png: the glacial ice that pond, ice plug and icicle are shaded from.
+"""Draws art/props/ice_fill.png: the glacial ice that pond and icicle are shaded from.
 
 Our own drawing (no pack picture is read). Smooth periodic noise on a 32x32 torus gives
 clear blue-cyan ice; diagonal sheen streaks run across it. Everything wraps at the
-edges, so the tile repeats without seams, which pond.gd and ice_plug.gd rely on.
+edges, so the tile repeats without seams, which pond.gd relies on.
 A fixed seed makes the output identical every run.
 Run: uv run --isolated --with pillow python -I tools/make_ice_fill.py
 """

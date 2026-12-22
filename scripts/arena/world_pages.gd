@@ -19,12 +19,10 @@ const PAGES_TOLD_EVERY := 3.0
 
 var world: World
 
-# The bags of a world (filled by `lay`, emptied by `draw`): the unique pages of its open halls and
-# of
-# its locked rooms, and for the first world's starting piles, one bag for each kind of starter
-# (attack, move, defense, heal) and the light pages that were dealt on top of those.
+# The bags of a world (filled by `lay`, emptied by `draw`): its unique pages, and for the first
+# world's starting piles, one bag for each kind of starter (attack, move, defense, heal) and the
+# light pages that were dealt on top of those.
 var open_bag: Array[String] = []
-var locked_bag: Array[String] = []
 var start_bags: Array = [[], [], [], []]
 var light_bag: Array[String] = []
 
@@ -44,26 +42,16 @@ func lay() -> void:
 	world.spellbook.refresh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 7919  # the pages come from the seed, apart from the rest of the map
-	var gate_kinds := []
-	for entry in world.gates:
-		if not gate_kinds.has(entry["kind"]):
-			gate_kinds.append(entry["kind"])
 	# What lies in a world was settled when the match began: each world has pages of its own, apart
 	# from the ones the wizards were dealt.
 	var allotment := world.state.page_allotment(World.WIZARDS)
-	var spare: Array[String] = []
-	spare.assign(allotment["spare"])
-	# (the pages in the clusters count as held, for the gates' openers)
 	world.copies_laid = 0
 	var layout := Pages.plan(world.graph, rng,
 		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)),
-		allotment["worlds"][world.state.stage], gate_kinds, spare,
-		world.ledgers if world.carried else Pages.starting_deal(world.state.seed_base, World.WIZARDS,
-		world.state.biome_of(0)))
+		allotment["worlds"][world.state.stage])
 	world.layout_columns = []
 	world.copy_columns = []
 	open_bag = []
-	locked_bag = []
 	for entry: Dictionary in layout:
 		if entry.has("x"):
 			world.layout_columns.append(entry["x"])
@@ -72,7 +60,7 @@ func lay() -> void:
 			if entry.has("x"):
 				world.copy_columns.append(entry["x"])
 		if not (entry.get("copy", false) or entry.get("stack", false) or entry.has("bottle")):
-			_bag_of_entry(entry).append(entry["page"])
+			open_bag.append(entry["page"])
 	# how many copies the allotment gave this world: the measurements see the ones dropped for lack
 	# of a spot
 	world.copies_made = 0
@@ -132,8 +120,7 @@ static func _node_for(entry: Dictionary, sky: bool) -> PagePickup:
 
 
 ## The kind of sealed spot a layout entry is, and the page it holds: a copy or a stack draws one of
-## every spell the world can use, a unique page in a locked room draws from the locked bag, and any
-## other unique page from the open bag.
+## every spell the world can use, and a unique page draws from the open bag.
 static func _kind_of(entry: Dictionary) -> String:
 	if entry.get("stack", false):
 		return "stack"
@@ -142,32 +129,12 @@ static func _kind_of(entry: Dictionary) -> String:
 	return "open"
 
 
-## The bag a unique page of a layout entry goes into (see `lay`).
-func _bag_of_entry(entry: Dictionary) -> Array[String]:
-	if _is_locked(entry):
-		return locked_bag
-	return open_bag
-
-
-## True when a layout entry lies in a locked room (a room behind a lock), not out in the open.
-func _is_locked(entry: Dictionary) -> bool:
-	if not entry.has("room"):
-		return false
-	var rooms: Array = world.graph.rooms
-	var id: int = entry["room"]
-	if id < 0 or id >= rooms.size():
-		return false
-	return int(rooms[id]["lock"]) != -1
-
-
 ## Seals a pickup to its layout entry: it keeps no page name of its own. A stack holds three copies
 ## and lies fanned; the rest are one page.
 func _seal(pickup: PagePickup, entry: Dictionary) -> void:
 	if entry.has("bottle"):
 		return  # a bottle is not a page: it is bonded, not read (see FamiliarBottle)
 	pickup.sealed = _kind_of(entry)
-	if pickup.sealed == "open" and _is_locked(entry):
-		pickup.sealed = "locked"
 	if pickup.sealed == "stack":
 		pickup.count = Pages.STACK_SIZE
 		pickup.fan = true
@@ -271,8 +238,6 @@ func draw(pickup: PagePickup, ledger: Ledger) -> Array[String]:
 	match pickup.sealed:
 		"open":
 			out.append(_take_from(open_bag, school, dice, "open bag"))
-		"locked":
-			out.append(_take_from(locked_bag, school, dice, "locked bag"))
 		"copy":
 			out.append(_spell_for_copy(school, dice))
 		"stack":

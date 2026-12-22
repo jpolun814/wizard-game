@@ -239,7 +239,7 @@ func lay_landmarks() -> void:
 			mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud
 		world.add_child(mud)
 	for thicket: Dictionary in world.graph.surface["thorns"]:
-		grow_thorns({"floors": floors.slice(thicket["a"], thicket["b"] + 1), "first": thicket["a"]})
+		grow_thorns(floors.slice(thicket["a"], thicket["b"] + 1), thicket["a"])
 
 
 ## The graveyard's tombstones: one now and then along the whole ground, from the seed, leaning a
@@ -453,11 +453,7 @@ func wash_out_the_color() -> void:
 ## Thorns over a stretch of a passage's floor, grown in thickets a few tiles long, so fire burns one
 ## thicket at a time and a way
 ## can be burnt through them. They are the thorns of the Bramble spell.
-func grow_thorns(entry: Dictionary) -> void:
-	entry["nodes"] = []
-	entry["per"] = THORN_CHUNK
-	var floors: PackedInt32Array = entry["floors"]
-	var first: int = entry["first"]
+func grow_thorns(floors: PackedInt32Array, first: int) -> void:
 	var t := float(World.TILE)
 	var chunk := THORN_CHUNK
 	for start in range(0, floors.size(), chunk):
@@ -471,17 +467,5 @@ func grow_thorns(entry: Dictionary) -> void:
 		var thorns := Bramble.new()
 		thorns.planted_ground = points
 		world.add_child(thorns)
-		entry["nodes"].append(thorns)
 
 
-## Banks of gas along a passage, each from the floor to the roof.
-func spread_gas(entry: Dictionary) -> void:
-	entry["nodes"] = []
-	entry["per"] = GateBuilder.GAS_BANK
-	for bank: Dictionary in entry["banks"]:
-		var gas := GasBank.new()
-		gas.column = bank["x"]
-		gas.floors = bank["floors"]
-		gas.tops = bank["tops"]
-		world.add_child(gas)
-		entry["nodes"].append(gas)

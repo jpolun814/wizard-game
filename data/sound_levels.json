@@ -71,8 +71,6 @@
  "hud__click": -10.0,
  "hunter_s_mark__heartbeat": -15.5,
  "ice_block__shatter": -1.5,
- "ice_plug__ice": -6.0,
- "ice_plug__shatter": -0.5,
  "ice_prison__ice": -2.5,
  "ice_prison__shatter": -2.0,
  "icicles__shatter": -0.5,

@@ -286,7 +286,7 @@ func _land(strength: float) -> void:
 
 ## The ground shaken where something heavy came down: the screens near it shake, dust and rock fly
 ## up, and whoever stands on the ground close by is thrown up
-## and hurt a little, and a wall or a plug of ice there is knocked about. `strength` is 1 for an
+## and hurt a little, and a wall there is knocked about. `strength` is 1 for an
 ## ordinary landing.
 func _quake(at: Vector2, strength: float) -> void:
 	var tree := wizard.get_tree()
@@ -312,7 +312,7 @@ func _quake(at: Vector2, strength: float) -> void:
 		elif body.has_method("knock_back"):
 			body.knock_back(throw)
 	for thing in tree.get_nodes_in_group("breakables"):
-		if thing is IcePlug or thing is RockWall:
+		if thing is RockWall:
 			thing.shake(at, reach * 1.2, 14.0 * strength)
 
 

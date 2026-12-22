@@ -295,7 +295,7 @@ func gate_open(entry: Dictionary) -> bool:
 	if entry.has("mob"):
 		var mob = entry["mob"]
 		return not is_instance_valid(mob) or mob.is_dead() or mob.is_fainted()
-	return WorldGates.is_cleared(entry)
+	return RoomScan.is_cleared(entry)
 
 
 func _strike_reach(spell_name: String, otherwise: int) -> int:

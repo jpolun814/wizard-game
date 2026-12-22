@@ -3,7 +3,7 @@ extends Arena
 
 ## A generated world: a web of halls joined by tunnels, built from a seed (see WorldGraph and
 ## WorldBuilder).
-## Enemies, pages and gates come later. The player
+## Enemies and pages come later. The player
 ## starts in the start hall and can walk to every other one. The seed is shown on screen as its
 ## incantation.
 
@@ -25,7 +25,6 @@ var seed_value := 0
 var ledgers: Array[Ledger] = []  # the pages each wizard holds, the player's first
 var graph: WorldGraph
 var markers := {}
-var gates := []
 var castle_x := -1  # the first column of the first castle on the surface, or -1 when there is none
 var start_tile := Vector2i.ZERO
 # the starting places, far apart; the player takes one and a wizard each of the others
@@ -58,7 +57,6 @@ var rivals: Array[Wizard] = []  # the same, without the player's own
 var creatures := WorldCreatures.new(self)
 var scenery := WorldScenery.new(self)
 var pages := WorldPages.new(self)
-var gate_work := WorldGates.new(self)
 var match_end := MatchEnd.new(self)
 var stages := WorldStages.new(self)
 var safe_spot := Vector2.ZERO  # the last place the wizard stood on firm ground
@@ -67,7 +65,7 @@ var _nav_waiting := false
 # the tiles of the ground that pits have taken away, so the map of the ways can be made again
 # without them
 var _dug_tiles := {}
-# what the generator made, kept to build the ways again when a gate is cleared
+# what the generator made, kept to build the ways again when the ground is dug
 var _built: Dictionary
 var _planks := []  # the castle's swinging stairs: [{"hinge", "ends", "ways"}]
 var _weather: Array[Weather] = []
@@ -104,7 +102,6 @@ func _build_map() -> Variant:
 	graph = built["graph"]
 	markers = built["markers"]
 	_ponds = built["ponds"]
-	gates = built["gates"]
 	_built = built
 	add_to_group(&"world")
 	process_physics_priority = -2  # (its clock goes on before anything that moves by it)
@@ -132,10 +129,10 @@ func _build_map() -> Variant:
 	# (among great trees the player's place is one of the wizards' places, on a branch or not)
 	if graph.surface.has("wizard_spots") or (state.random_start and not Net.online()):
 		start_tile = spawn_tiles[state.dice.of(["start"]).randi() % spawn_tiles.size()]
-	var shut := WorldBuilder.shut(built, true)
+	var shut := WorldBuilder.shut(built)
 	nav = WorldNav.new()
-	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"],
-		shut["links"], shut["climbs"], spawn_tiles.slice(1))
+	nav.build(shut["cells"], built["size"].y, shut["barred"], spawn_tiles[0], {}, [], shut["climbs"],
+		spawn_tiles.slice(1))
 	_say_the_ground(built)
 	return built["cells"]
 
@@ -259,8 +256,6 @@ func _begin_encounter(camera: Camera2D) -> void:
 	else:
 		state.stats.carry_on(player, state)
 	_hang_swing_stairs()
-	gate_work.raise_pieces()
-	gate_work.name_pieces()
 	_dark = CanvasModulate.new()  # under the ground it is dark; only fire and the flare light the way
 	_dark.add_to_group("darkness")
 	add_child(_dark)
@@ -516,7 +511,6 @@ func _process(delta: float) -> void:
 		seat_work.watch_falls()
 		pages.tell_left(delta)
 	stages.watch(delta)
-	gate_work.watch(delta)
 	if player.dead:
 		match_end.follow_watched()
 		return
@@ -607,15 +601,15 @@ func _begin_collapse() -> void:
 	stages.begin()
 
 
-## The wizards' map of the ways, built again from the world as it is now: the gates that are still
-## shut, and the ground as it has been dug.
+## The wizards' map of the ways, built again from the world as it is now, with the ground as it has
+## been dug.
 func build_nav() -> void:
-	var shut := WorldBuilder.shut(_built, true)
+	var shut := WorldBuilder.shut(_built)
 	var cells: TileGrid = shut["cells"]
 	for tile: Vector2i in _dug_tiles:
 		cells.erase(tile)
-	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], shut["tolls"], shut["links"],
-		shut["climbs"], spawn_tiles.slice(1))
+	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], {}, [], shut["climbs"],
+		spawn_tiles.slice(1))
 	_say_the_ground(_built)
 
 
@@ -646,24 +640,17 @@ func _on_ground_dug(area: Rect2) -> void:
 			build_nav())
 
 
-@rpc("authority", "call_remote", "reliable")
-func _gates_cleared(names: Array) -> void:
-	gate_work.receive_cleared(names)
-
-
-## The gates that spells can clear and have not yet (see WorldGates.closed).
+## Worlds have no gates: the AI still asks (its gate handling goes in issue #94).
 func closed_gates() -> Array[Dictionary]:
-	return gate_work.closed()
+	return []
 
 
-## The gates that a spell lets a wizard past, and does not clear (see WorldGates.crossings).
 func crossings() -> Array[Dictionary]:
-	return gate_work.crossings()
+	return []
 
 
-## The point of a gate to strike (see WorldGates.target).
-func gate_target(entry: Dictionary) -> Vector2:
-	return gate_work.target(entry)
+func gate_target(_entry: Dictionary) -> Vector2:
+	return Vector2.ZERO
 
 
 ## The wizards still in the match, other than the player.
@@ -699,26 +686,19 @@ func _back_to_room() -> void:
 
 
 ## The ground as it is, for the AI wizards' working out of ways (WorldNav.ground): what bars the way
-## bars it, and no crossing has a floor it has not got.
+## bars it.
 func _say_the_ground(built: Dictionary) -> void:
-	var bare := WorldBuilder.shut(built, false)
-	var barred := {}  # what can only be gone round (what merely harms is no bar: see Perils)
-	for gate: Dictionary in built["gates"]:
-		if not gate.get("open", false) and gate["kind"] in ["sentinel", "flood"]:
-			for cell: Vector2i in gate["blocks"]:
-				barred[cell] = true
-	nav.ground_is(bare["cells"], built["size"].y, barred, bare["climbs"])
+	var bare := WorldBuilder.shut(built)
+	nav.ground_is(bare["cells"], built["size"].y, {}, bare["climbs"])
 	# built now, while the world is made: the first look at a way over spells built it in play (about
 	# 40 ms, one hitch)
 	nav.ground()
 
 
-## A Rift sets the wizard down in another hall, picked by chance, and none behind a gate.
+## A Rift sets the wizard down in another hall, picked by chance.
 func rift_spot(from: Vector2, who: Wizard) -> Vector2:
 	var spots: Array[Vector2] = []
 	for room in graph.rooms:
-		if room["lock"] != -1 and not gate_work.opened:
-			continue
 		var spot := stand_at(markers[room["id"]])
 		if spot.distance_to(from) > 400.0:
 			spots.append(spot)

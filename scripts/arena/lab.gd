@@ -170,7 +170,7 @@ func closed_gates() -> Array[Dictionary]:
 	if _scan == null:
 		return out
 	for gate in _scan.gates:
-		if WorldGates.is_cleared(gate):
+		if RoomScan.is_cleared(gate):
 			continue
 		out.append({"kind": gate["kind"], "outside": gate["outside"], "target": gate_target(gate),
 			"entry": gate})

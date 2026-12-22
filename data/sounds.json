@@ -46,10 +46,6 @@
  "ice_block": {
   "shatter": "ice_block__shatter"
  },
- "ice_plug": {
-  "ice": "ice_plug__ice",
-  "shatter": "ice_plug__shatter"
- },
  "intro": {
   "blink": "intro__blink",
   "explosion": "intro__explosion",

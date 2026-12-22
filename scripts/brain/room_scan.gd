@@ -324,3 +324,13 @@ func build_nav(nav: WorldNav, start: Vector2i) -> void:
 	# and the ground as it really is, for whoever plans its moves over it: a pit is not floored there,
 	# as in a match's world
 	nav.ground_is(grid.duplicate(), grid.size.y, barred, [])
+
+
+## Whether a gate of a room has been cleared: it is marked open, or it was made of pieces and none
+## is left standing.
+static func is_cleared(entry: Dictionary) -> bool:
+	var nodes: Array = entry.get("nodes", [])
+	# (untyped: a piece may be gone)
+	return (entry.get("open",
+			false) or (not nodes.is_empty() and not nodes.any(func(node) -> bool:
+			return is_instance_valid(node) and not node.is_queued_for_deletion())))
