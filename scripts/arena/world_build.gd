@@ -24,16 +24,21 @@ func _init(world: World) -> void:
 	_world = world
 
 
-func run(steps: Array[Callable]) -> void:
+## False when the world was left before it was all there: nothing more is to be done with it.
+func run(steps: Array[Callable]) -> bool:
 	for step: Callable in steps:
 		step.call()
-		if sliced:
-			await _world.get_tree().process_frame
-			while _waiting.is_valid() and not _waiting.call():
-				await _world.get_tree().process_frame
-			_waiting = Callable()
+		if not sliced:
+			continue
+		if not await _next_frame():
+			return false
+		while _waiting.is_valid() and not _waiting.call():
+			if not await _next_frame():
+				return false
+		_waiting = Callable()
 	if sliced:
 		_world.get_tree().paused = false  # (a network game pauses it again until everyone is in)
+	return true
 
 
 func finish() -> void:
@@ -92,6 +97,16 @@ func ground_steps(raise_ground: Callable, ground: Callable) -> Array[Callable]:
 func uncover() -> void:
 	Sfx.release()
 	Music.play_for(String(_world.state.plan()["biome"]))
+
+
+# This outlives a world that is left while it is being built, so each frame it looks whether the
+# world is still there. (What is waited for holds this object, so it is let go of too.)
+func _next_frame() -> bool:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	if is_instance_valid(_world) and _world.is_inside_tree():
+		return true
+	_waiting = Callable()
+	return false
 
 
 # Shows one picture, and goes on showing one a frame while any is left.

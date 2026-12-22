@@ -90,7 +90,8 @@ func _seed_of_place() -> int:
 
 
 func _ready() -> void:
-	await building.run(_build_steps())
+	if not await building.run(_build_steps()):
+		return
 	if Net.online():
 		await _join_network()
 	building.finish()
