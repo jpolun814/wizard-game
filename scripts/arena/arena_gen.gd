@@ -40,8 +40,9 @@ const CHUNKS := [
 ## Each level has its own look: the biome's ground tiles, the backdrop behind it and the things
 ## standing about on
 ## the ground (art/props, drawn at their own pixel size).
-const WAITING_ROOM_BIOME := "cemetery"  # the waiting room, and the cut-scene that follows it
+const WAITING_ROOM_BIOME := "waiting_room"  # the waiting room, and the cut-scene that follows it
 const BIOMES := {
+	"waiting_room": {"tiles": "waiting_room", "backdrop": "waiting_room"},
 	"cemetery": {"tiles": "cemetery", "backdrop": "cemetery"},
 	"jungle": {"tiles": "swamp", "backdrop": "jungle"},
 	"church": {"tiles": "church", "backdrop": "church"},

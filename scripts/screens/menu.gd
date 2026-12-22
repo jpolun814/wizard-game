@@ -18,7 +18,7 @@ const LIBRARY := "res://scenes/library.tscn"
 # remembers the last address typed, so a friend's game is one click away next time
 const SETTINGS := "user://settings.cfg"
 
-const SCENERY := "res://art/backgrounds/cemetery/"
+const SCENERY := "res://art/backgrounds/waiting_room/sky.png"
 ## The sign of each choice is a picture of what it means: one stroke for one player, an 8 for a game
 ## of eight (the spell Mud Mask's figure of eight), a 2 for a duel, a closed book for the library,
 ## a house for hosting a game, an arrow for going on (to play, or to join a game), a question mark
@@ -82,7 +82,6 @@ const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "
 const MOTE_START_GAP := 6.0
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
-var _ranges: Array[TextureRect] = []  # the far and near scenery, farthest first, along the bottom
 var _wizard: PartsSprite
 var _embers: CPUParticles2D
 var _title: Label
@@ -203,29 +202,16 @@ func _process(delta: float) -> void:
 		_wizard.position.y += sin(_clock * 2.0) * 0.15  # and the wizard hovers a little
 
 
-## The first screen has the graveyard under its blood moon behind it, a wizard standing watch,
-## embers drifting up, and the game's name.
+## The first screen has the waiting room's misty gothic hills at dusk behind it, a wizard standing
+## watch, embers drifting up, and the game's name.
 func _dress() -> void:
 	var sky := TextureRect.new()
-	sky.texture = load(SCENERY + "sky.png")
+	sky.texture = load(SCENERY)
 	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sky.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(sky)
-	for file in ["far.png", "near.png"]:
-		var range_rect := TextureRect.new()
-		var whole: Texture2D = load(SCENERY + file)
-		# without the top row of pixels, which is a pale line across the screen
-		var trimmed := AtlasTexture.new()
-		trimmed.atlas = whole
-		trimmed.region = Rect2(0, 1, whole.get_width(), whole.get_height() - 1)
-		range_rect.texture = trimmed
-		range_rect.stretch_mode = TextureRect.STRETCH_TILE
-		range_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		range_rect.scale = Vector2(PIXEL, PIXEL)
-		add_child(range_rect)
-		_ranges.append(range_rect)
 	_wizard = PartsSprite.new()
 	var look := Net.looks.look_of(Net.my_id())  # the wizard the person has made stands by the title
 	_wizard.wear(look)
@@ -283,14 +269,10 @@ func _dress() -> void:
 	move_child(_ink, get_child_count() - 1)  # and the stroke over them
 
 
-## Sets everything to the window's size: the scenery along the bottom, the wizard at the left, the
+## Sets everything to the window's size: the wizard at the left, the
 ## title across the top.
 func _lay_out() -> void:
 	var window := size
-	for k in _ranges.size():
-		var texture := _ranges[k].texture
-		_ranges[k].size = Vector2(ceil(window.x / PIXEL) + 1.0, texture.get_height())
-		_ranges[k].position = Vector2(0.0, window.y - texture.get_height() * PIXEL)
 	# (its origin is at its feet: they stand low, among the graves)
 	_wizard.position = Vector2(window.x * 0.11, window.y - 44.0)
 	_embers.position = Vector2(window.x * 0.5, window.y)

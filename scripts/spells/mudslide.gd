@@ -21,6 +21,7 @@ const DUG_SINK_DEPTH := 30.0
 
 
 var width := 100.0
+var custom_texture: Texture2D
 # for a pit the world digs (the jungle's): the ground's height at SAMPLES points across it, relative
 # to its middle, so it need not look at the ground
 var planted_ground := PackedFloat32Array()
@@ -34,8 +35,9 @@ var _right := 0.0
 # the ground's height under the pit, sampled across it, relative to the pit
 var _surface := PackedFloat32Array()
 func _ready() -> void:
-	width = clampf(width, MIN_WIDTH, MAX_WIDTH)
 	var dug := not planted_ground.is_empty()
+	if not dug:
+		width = clampf(width, MIN_WIDTH, MAX_WIDTH)
 	if dug:
 		_surface = planted_ground
 		_left = -width * 0.5
@@ -47,11 +49,13 @@ func _ready() -> void:
 	add_to_group("danger")
 	add_to_group("lasting")
 	add_to_group("touchers")
-	z_index = 1
+	z_index = -10 if custom_texture != null else 1
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	if not dug:
 		Sfx.cue("Mudslide", "mud", global_position, -4.0)
 		Fx.debris(get_parent(), global_position, Color("#c8a46a"), 10, 160.0)
+	if custom_texture != null:
+		return
 	# Grains of sand bubbling up from the pit.
 	var p := CPUParticles2D.new()
 	p.amount = maxi(int((_right - _left) / 6.0), 3)
@@ -149,8 +153,9 @@ func _caught(body: Node2D) -> bool:
 ## The ground's height (relative to the pit) at a point across it, from the samples taken when the
 ## pit was made.
 func _surface_at(local_x: float) -> float:
-	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (SAMPLES - 1)
-	var i := mini(int(t), SAMPLES - 2)
+	var count := _surface.size()
+	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (count - 1)
+	var i := mini(int(t), count - 2)
 	return lerpf(_surface[i], _surface[i + 1], t - i)
 
 
@@ -168,30 +173,28 @@ func _draw() -> void:
 		return
 	var grow := clampf(_age / 0.3, 0.0, 1.0)
 	var fade := clampf((LIFE - _age) / 0.6, 0.0, 1.0)
-	var scroll := fmod(_age * 6.0, SAND.get_width())
-	var top := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var edge := PackedVector2Array()
-	for i in SAMPLES:
-		var x := lerpf(_left * grow, _right * grow, float(i) / (SAMPLES - 1))
-		var y := _surface_at(x) - 1.0
-		top.append(Vector2(x, y))
-		uvs.append(Vector2((x + scroll) / SAND.get_width(), 0.0))
+	var tex: Texture2D = custom_texture if custom_texture != null else SAND
+	var scroll := fmod(_age * 6.0, tex.get_width())
+	var count := _surface.size()
 	var sink := DUG_SINK_DEPTH if not planted_ground.is_empty() else SINK_DEPTH
-	var bottom := PackedVector2Array()
-	var bottom_uvs := PackedVector2Array()
-	for i in range(SAMPLES - 1, -1, -1):
-		var p := top[i] + Vector2(0, sink)
-		bottom.append(p)
-		bottom_uvs.append(Vector2(uvs[i].x, minf(sink, SAND.get_height()) / SAND.get_height()))
-	edge = top + bottom
-	var all_uvs := uvs + bottom_uvs
-	var shade := PackedColorArray()  # a dug pit is deep: lit on top, and sinking into darkness
-	for i in SAMPLES:
-		shade.append(Color(1, 1, 1, fade))
-	for i in SAMPLES:
-		shade.append(Color(0.35, 0.3, 0.25, fade) if sink > SINK_DEPTH else Color(1, 1, 1, fade))
-	draw_polygon(edge, shade, all_uvs, SAND)
+	var bottom_shade := Color(0.35, 0.3, 0.25, fade) if sink > SINK_DEPTH else Color(1, 1, 1, fade)
+	var top_shade := Color(1, 1, 1, fade)
+	var v_bottom := minf(sink, tex.get_height()) / tex.get_height()
+	# Draw each column span as its own convex quad so concave hills never warp polygon UVs.
+	for i in range(count - 1):
+		var x0 := lerpf(_left * grow, _right * grow, float(i) / maxf(float(count - 1), 1.0))
+		var x1 := lerpf(_left * grow, _right * grow, float(i + 1) / maxf(float(count - 1), 1.0))
+		var y0 := _surface_at(x0) - 1.0
+		var y1 := _surface_at(x1) - 1.0
+		var u0 := (x0 + scroll) / tex.get_width()
+		var u1 := (x1 + scroll) / tex.get_width()
+		draw_polygon(
+			PackedVector2Array([Vector2(x0, y0), Vector2(x1, y1), Vector2(x1, y1 + sink),
+				Vector2(x0, y0 + sink)]),
+			PackedColorArray([top_shade, top_shade, bottom_shade, bottom_shade]),
+			PackedVector2Array([Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, v_bottom),
+				Vector2(u0, v_bottom)]),
+			tex)
 
 
 ## What going through it does (see Perils).
@@ -201,7 +204,16 @@ func peril_at(point: Vector2) -> Dictionary:
 
 
 func peril_box() -> Rect2:
-	return Rect2(global_position - Vector2(160.0, 60.0), Vector2(320.0, 120.0))
+	if _surface.is_empty():
+		return Rect2(global_position - Vector2(160.0, 60.0), Vector2(320.0, 120.0))
+	var lo := INF
+	var hi := -INF
+	for h: float in _surface:
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	var min_x := global_position.x + _left - 16.0
+	var max_x := global_position.x + _right + 16.0
+	return Rect2(min_x, global_position.y + lo - 60.0, max_x - min_x, (hi - lo) + 120.0)
 
 
 func undone_by() -> Array:

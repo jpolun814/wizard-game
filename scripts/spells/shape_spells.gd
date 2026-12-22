@@ -22,7 +22,7 @@ func recipes() -> Dictionary:
 	return {
 		"Icicles": _icicles, "Stalagmite": _stalagmites, "Tornado": _tornado, "Blizzard": _blizzard,
 			"Smoke Screen": _smoke_screen, "Frost Bridge": _frost_bridge,
-		"Geyser": _geyser, "Bramble": _bramble, "Liana": _liana, "Great Oak": _great_oak,
+		"Geyser": _geyser, "Bramble": _bramble, "Liana": _liana,
 			"Lily Pads": _lily_pads, "Oil Slick": _oil_slick, "Mudslide": _mudslide, "Hailstorm": _hailstorm,
 		"Ice Prison": _ice_prison,
 	}
@@ -105,13 +105,6 @@ func _liana(c: SpellCast) -> void:
 	var vine := Liana.new()
 	vine.line = c.line()
 	c.add(vine)
-
-
-func _great_oak(c: SpellCast) -> void:
-	var oak := GreatOak.new()
-	oak.dice = _arena.state.dice.branch()
-	oak.position = _arena.landing(c.line()[0])  # the trunk's foot
-	c.add(oak)
 
 
 func _lily_pads(c: SpellCast) -> void:

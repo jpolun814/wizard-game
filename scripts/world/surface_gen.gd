@@ -57,10 +57,8 @@ const SKY_FLOOR_ROW := 160
 ## tinted, and the
 ## things standing about on it.
 const CRYPT_SPACING := 80  # columns between one crypt and the next
-# columns between one great tree and the next: a thick wood, where the crowns and ledges run into
-# each other
-const TREE_GAP_LEAST := 3
-const TREE_GAP_MOST := 5
+# Narrow vertical jungle: massive world-trees dominating the entire map width.
+const MUD_STRIP := 8  # columns of the jungle's muddy floor that dry as one (two of its picture)
 const LOOKS := {
 	# dark, with rain and a fog
 	"graveyard": {"title": "The Graveyard", "tiles": "cemetery", "weather": ["rain", "fog"],
@@ -74,7 +72,7 @@ const LOOKS := {
 	"castle": {"title": "The Castle", "tiles": "church", "backdrop": "castle",
 		"tint": Color(0.9, 0.92, 1.08)},
 	# level and quiet: the portals are the whole of it
-	"portals": {"title": "The Portal Fields", "tiles": "cemetery", "backdrop": "cemetery",
+	"portals": {"title": "The Portal Fields", "tiles": "cemetery", "backdrop": "portals",
 		"tint": Color(0.72, 0.66, 0.9)},
 	# a dark sea under the night sky: the scenery is under the water, and the floor is weedy rock
 	"ocean": {"title": "The Drowned Sea", "tiles": "seabed", "backdrop": "ocean",
@@ -172,10 +170,10 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	var trees := []
 	if biome == "jungle":
 		_lay_jungle_hazards(width, ponds, mud, thorns, rng)
-		trees = _plant_trees(floor_row, [ponds, mud, thorns], starts, rng)
+		trees = _plant_trees(floor_row, [ponds], starts, rng)
 	var crypts := _place_crypts(floor_row, [ponds], starts) if biome == "graveyard" else []
 	var sea := {}
-	var landmarks := _landmarks(biome, floor_row, craters, trees, crypts)
+	var landmarks := _landmarks(biome, floor_row, craters, crypts)
 	if biome == "ocean":
 		sea = _sea_of(floor_row, islands, starts, rng)
 		landmarks = sea["landmarks"]
@@ -321,73 +319,45 @@ static func _on_a_volcano(craters: Array, from: int, to: int) -> bool:
 	return false
 
 
-## Where the jungle's pits of mud and thickets of thorns lie: a handful of each, on separate
-## stretches of ground, away from the pools,
-## the start and the places the others start from.
-static func _lay_jungle_hazards(width: int, ponds: Array, mud: Array, thorns: Array,
-	rng: RandomNumberGenerator) -> void:
-	var taken := []  # [first, last] columns
-	for pond in ponds:
-		taken.append([pond["a"] - 4, pond["b"] + 4])
-	taken.append([width / 2 - START_FLAT - 4, width / 2 + START_FLAT + 4])
-	for k in 4:  # the starting places of the other wizards
-		var spot := roundi(width * (k + 0.5) / 4.0)
-		taken.append([spot - 8, spot + 8])
-	var each := maxi(3, width / 130)
-	for kind in 2:
-		for k in each:
-			for attempt in 40:
-				var length := rng.randi_range(6, 7) if kind == 0 else rng.randi_range(3, 5)
-				var a := rng.randi_range(MARGIN + 14, width - MARGIN - 1 - length - 14)
-				var overlaps := false
-				for span in taken:
-					overlaps = overlaps or (a <= span[1] + 3 and a + length - 1 >= span[0] - 3)
-				if overlaps:
-					continue
-				taken.append([a, a + length - 1])
-				(mud if kind == 0 else thorns).append({"a": a, "b": a + length - 1})
-				break
+## The jungle floor is continuous mud between pools with no thorn spikes, so wizards climb the
+## vines into the treetops and fight across the boughs, crowns, and bridges.
+static func _lay_jungle_hazards(width: int, ponds: Array, mud: Array, _thorns: Array,
+	_rng: RandomNumberGenerator) -> void:
+	var sorted_ponds := ponds.duplicate()
+	sorted_ponds.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["a"] < y["a"])
+	var cursor := MARGIN
+	for pond: Dictionary in sorted_ponds:
+		var stop := int(pond["a"]) - 1
+		_mud_floor(mud, cursor, stop)
+		cursor = maxi(cursor, int(pond["b"]) + 1)
+	_mud_floor(mud, cursor, width - MARGIN - 1)
+
+
+## A stretch of the muddy floor, in strips of its own, so that a fire bakes only what it is beside.
+static func _mud_floor(mud: Array, first: int, last: int) -> void:
+	for a in range(first, last + 1, MUD_STRIP):
+		mud.append({"a": a, "b": mini(a + MUD_STRIP - 1, last), "floor": true})
 
 
 ## The jungle's great trees, a wood of them along the ground where it is level and clear of the
 ## pits, the pools and the places the
 ## wizards start from: [{"column", "size": 2 or 3 times the picture, "mirror"}]. The large ones have
 ## a branch with a vine to climb to it.
-static func _plant_trees(floor_row: PackedInt32Array, hazards: Array, starts: Array,
+static func _plant_trees(floor_row: PackedInt32Array, _hazards: Array, _starts: Array,
 	rng: RandomNumberGenerator) -> Array:
-	var avoid := []  # [first, last] columns that the foot of a trunk and its vine keep out of
-	for list: Array in hazards:
-		for entry: Dictionary in list:
-			# a tree may stand close to a pit or a pool: only its roots and vine need the ground
-			avoid.append([entry["a"] - 2, entry["b"] + 2])
-	var open_starts := []  # and the places the wizards start from are kept clear all round
-	for column: int in starts:
-		open_starts.append([column - 12, column + 12])
+	var width := floor_row.size()
+	var usable := width - MARGIN * 2
+	var count := 2 if usable >= 56 else 1
 	var out := []
-	var column := MARGIN + 14
-	while column < floor_row.size() - MARGIN - 14:
-		var roll := rng.randf()
-		# large, or larger still: every tree has ledges to hop up and a vine to climb
-		var tree_size := 2 if roll < 0.55 else 3
-		var mirror := rng.randf() < 0.5
-		var spot := JungleTree.layout(tree_size, mirror)
-		var clear: bool = (absi(floor_row[column + spot["vine"]] - floor_row[column]) <= 3
-				and absi(floor_row[column + spot["vine"] / 2] - floor_row[column]) <= 2)
-		for c in range(column - JungleTree.FOOTPRINT, column + JungleTree.FOOTPRINT + 1):
-			# the roots do not hang more than a few rows over a drop
-			clear = clear and floor_row[c] - floor_row[column] <= 4
-		for span: Array in avoid:
-			if ((column + 1 >= span[0] and column - 1 <= span[1])
-					or (column + spot["vine"] >= span[0] and column + spot["vine"] <= span[1])):
-				clear = false
-		for span: Array in open_starts:
-			if column + 11 >= span[0] and column - 11 <= span[1]:
-				clear = false
-		if not clear:
-			column += 1
-			continue
-		out.append({"column": column, "size": tree_size, "mirror": mirror})
-		column += rng.randi_range(TREE_GAP_LEAST, TREE_GAP_MOST)
+	for i in count:
+		var column := clampi(
+			MARGIN + roundi(float(usable) * (float(i) + 0.5) / float(count)),
+			MARGIN + 10, width - MARGIN - 11
+		)
+		# Extremely tall 8-9 tier world-trees (1792-2016 px tall) dominating the vertical arena.
+		var tree_size := 8 if rng.randf() < 0.5 else 9
+		var mirror := (i % 2 == 1)
+		out.append(JungleTree.grow(column, tree_size, mirror, floor_row, rng))
 	return out
 
 
@@ -415,14 +385,11 @@ static func _place_crypts(floor_row: PackedInt32Array, hazards: Array, starts: A
 
 ## Columns of level ground worth going to: the rim of each volcano, and the top of each mountain
 ## peak.
-static func _landmarks(biome: String, floor_row: PackedInt32Array, craters: Array, trees: Array,
+static func _landmarks(biome: String, floor_row: PackedInt32Array, craters: Array,
 	crypts: Array) -> Array[int]:
 	var out: Array[int] = []
 	for column: int in crypts:
 		out.append(column)  # a page lies in each crypt
-	for tree: Dictionary in trees:
-		if tree["size"] >= 2:
-			out.append(tree["column"])  # a page lies on the branch of each large tree
 	for crater in craters:
 		out.append(crater["x"] - RIM + 1)
 		out.append(crater["x"] + RIM - 1)

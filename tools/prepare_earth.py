@@ -18,6 +18,7 @@ RAMPS = {
     "swamp": ["#110c07", "#231910", "#382818", "#51392a", "#74543a"],  # soil, not rock: see dirt()
     "ash": ["#080505", "#130d0d", "#201515", "#33201e", "#522b22"],
     "church": ["#0a0813", "#14121f", "#1f1d33", "#2e2c48", "#423f62"],
+    "waiting_room": ["#0c0e14", "#161b25", "#252c3b", "#373f50", "#524b59"],
 }
 
 # the grassy lip along every surface: blade dark, blade, blade light, and the moss under it
@@ -27,6 +28,7 @@ LIPS = {
     "swamp": ["#101c14", "#1d3322", "#33513a", "#5a7a4a"],
     "ash": ["#2a1010", "#4a1a14", "#7a2c1c", "#b0502a"],
     "church": ["#14121f", "#22203a", "#37345a", "#55527f"],
+    "waiting_room": ["#12181f", "#1e2b33", "#31434c", "#4d5e64"],
 }
 
 

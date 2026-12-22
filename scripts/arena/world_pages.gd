@@ -102,16 +102,12 @@ func lay() -> void:
 				(WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
 			world.add_child(pickup)
 			continue
+		if entry.has("perch"):  # up in a great tree
+			pickup.position = entry["perch"]  # among great trees: on a branch, or on the ground
+			world.add_child(pickup)
+			continue
 		if entry.has("x"):  # out on the surface, near the start
 			var column: int = entry["x"]
-			var tree := _tree_at(column)
-			if not tree.is_empty():  # on the branch of a great tree
-				pickup.position = Vector2(
-					(column + 0.5) * World.TILE,
-					world.graph.surface["floor"][column] * float(World.TILE) + 2.0
-				) + JungleTree.perch(tree["size"], tree["mirror"])
-				world.add_child(pickup)
-				continue
 			pickup.position = world.floor_under(Vector2((column + 0.5) * World.TILE,
 				world.graph.surface["floor"][column] * World.TILE - 40.0))
 			world.add_child(pickup)
@@ -224,7 +220,11 @@ func _lay_clusters(first: int) -> void:
 		pickup.name = "Page%d" % index  # the same on every machine, so the host can say which was read
 		index += 1
 		_seal_start(pickup)
-		pickup.position = _cluster_spots(places[seat], 1, CLUSTER_GAP - 1, false, true)[0]
+		var spots: Dictionary = world.graph.surface.get("wizard_spots", {})
+		var tile := Vector2i(floori(places[seat].x / World.TILE), roundi(places[seat].y / World.TILE) - 1)
+		# (among great trees each place says where: the walk along the ground does not know a branch)
+		pickup.position = (spots[tile] if spots.has(tile)
+			else _cluster_spots(places[seat], 1, CLUSTER_GAP - 1, false, true)[0])
 		world.add_child(pickup)
 
 
@@ -492,14 +492,6 @@ func tell_left(delta: float) -> void:
 		if not pickup is Mirage and not pickup.is_queued_for_deletion():
 			names.append(String(pickup.name))
 	Net.send(world, &"_pages_left", [names])
-
-
-## The large jungle tree that stands at this column, or an empty dictionary.
-func _tree_at(column: int) -> Dictionary:
-	for tree: Dictionary in world.graph.surface["trees"]:
-		if tree["column"] == column and tree["size"] >= 2:
-			return tree
-	return {}
 
 
 func left(names: Array) -> void:

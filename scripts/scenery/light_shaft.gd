@@ -11,10 +11,11 @@ var _t := 0.0
 func _ready() -> void:
 	texture = Fx.tex("light_01")
 	material = Fx.additive()
-	z_index = 3
+	# Sit behind the trees and horizon ground as a broad soft mist glow instead of foreground bars.
+	z_index = -13
 	rotation = 0.22
-	scale = Vector2(0.9, 5.5)
-	modulate = Color(0.85, 1.0, 0.7, 0.1)
+	scale = Vector2(1.8, 3.8)
+	modulate = Color(0.75, 1.0, 0.7, 0.055)
 
 
 func _process(delta: float) -> void:

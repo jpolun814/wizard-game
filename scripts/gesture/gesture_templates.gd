@@ -179,8 +179,6 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = _circle_and_level_line()
 		"oil":
 			out = _drop_and_level_line()
-		"tree":
-			out = _lollipop()
 		"eight":
 			out = _eight(0.0, false)
 		"crescent":
@@ -686,16 +684,6 @@ static func _circle_and_level_line() -> PackedVector2Array:
 		pts.append(Vector2(14.0 * i, -36.0))
 	return pts
 
-
-## A tree: a trunk drawn up, then a round crown drawn round the top of it.
-static func _lollipop() -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 9:
-		pts.append(Vector2(0, 70.0 - 70.0 * i / 8.0))  # the trunk, up from y = 70 to y = 0
-	for i in range(1, 49):
-		var a := PI * 0.5 + TAU * i / 48.0
-		pts.append(Vector2(0, -35.0) + Vector2(cos(a), sin(a)) * 35.0)
-	return pts
 
 
 ## The box a stroke fits in.

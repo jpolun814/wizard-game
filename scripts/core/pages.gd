@@ -24,7 +24,7 @@ const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "S
 ## (Hailstorm, Thorn Whip) are found, not dealt.
 const RANGED := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Barbs", "Pebble",
 	"Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage"]
-const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado", "Great Oak",
+const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado",
 	"Rocket Jump", "Featherfall", "Tide Surf"]
 const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Eclipse", "Sneak",
 	"Blizzard", "Ice Prison", "Mudslide", "Silence", "Crimson Veil", "Obsidian Armor"]
@@ -125,7 +125,7 @@ const CROSSERS := {
 	"flood": ["Frost Bridge", "Lily Pads", "Shadow Step"],
 	"piranhas": ["Frost Bridge", "Lily Pads", "Shadow Step"],
 	"sentinel": ["Smoke Screen", "Eclipse", "Barrier", "Decoy"],
-	"wall": ["Geyser", "Rocket Jump", "Push", "Updraft", "Liana", "Great Oak", "Tornado"],
+	"wall": ["Geyser", "Rocket Jump", "Push", "Updraft", "Liana", "Tornado"],
 	"gas": ["chant:deep_breath"],
 }
 
@@ -426,6 +426,15 @@ static func plan(
 	# out in the open, spread along it
 	if free.is_empty():
 		_lay_in_the_open(graph, rest, outdoors, placed)
+		if not (graph.surface["trees"] as Array).is_empty():
+			# among great trees everything may lie anywhere: all take their places from one set
+			while not rest.is_empty():
+				placed.append({"page": rest.pop_back(), "room": 0, "x": 0})
+			for entry_name in lays:
+				_add_copy(placed, entry_name, {"room": 0, "x": 0})
+			_lay_about_the_trees(graph, placed)
+			return placed
+		_lay_in_the_open(graph, rest, outdoors, placed)
 		_lay_copies(graph, lays, placed)
 		return placed
 	var open_halls := free.duplicate()
@@ -439,6 +448,52 @@ static func plan(
 		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
 	_lay_copies(graph, lays, placed)
 	return placed
+
+
+## In a world of great trees pages and bottles lie on the branches or on the ground, each as far
+## from the rest as the places allow, and none where a wizard starts: "perch" is where one lies, in
+## pixels. Uses no dice.
+static func _lay_about_the_trees(graph: WorldGraph, placed: Array) -> void:
+	var tile := float(ArenaGen.TILE)
+	var free := _places_among_trees(graph)
+	var taken: Array[Vector2] = []
+	for entry: Dictionary in placed.duplicate():
+		if free.is_empty():
+			if entry.get("copy", false) or entry.get("stack", false):
+				placed.erase(entry)  # no place is left: it is dropped, as one with no hall is
+			continue
+		var best := free[0]
+		var best_gap := -1.0
+		for spot in free:
+			var gap := 1.0e9
+			for other in taken:
+				gap = minf(gap, spot.distance_to(other))
+			if gap > best_gap:
+				best_gap = gap
+				best = spot
+		free.erase(best)
+		taken.append(best)
+		entry["perch"] = best
+		entry["x"] = floori(best.x / tile)
+
+
+## Every place among the trees where something may lie, in pixels: on the boughs and on the ground,
+## away from where the wizards start.
+static func _places_among_trees(graph: WorldGraph) -> Array[Vector2]:
+	var tile := float(ArenaGen.TILE)
+	var floors: PackedInt32Array = graph.surface["floor"]
+	var trees: Array = graph.surface["trees"]
+	var all: Array[Vector2] = []
+	for tree: Dictionary in trees:
+		var column: int = tree["column"]
+		for lie in JungleTree.lies(tree):
+			all.append(Vector2((column + lie.x + 0.5) * tile, floors[column] * tile + 2.0 - lie.y))
+	for column in JungleTree.ground_columns(trees, floors.size()):
+		if not in_the_way(graph, column):
+			all.append(Vector2((column + 0.5) * tile, floors[column] * tile + 2.0))
+	var stacks: Array = graph.surface.get("wizard_spots", {}).values()
+	return all.filter(func(spot: Vector2) -> bool:
+		return stacks.all(func(stack: Vector2) -> bool: return stack.distance_to(spot) > tile * 4))
 
 
 ## One familiar's bottle for each school and one more, its school picked by the plan's own rng (so
@@ -542,18 +597,10 @@ static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 	for entry: Dictionary in placed:
 		if entry.has("x"):
 			taken.append(entry["x"])
-	# a world of trees lays its pages at the landmarks (see _lay_in_the_open), so its copies take the
-	# landmarks nothing took yet first; only when they are all taken does the spacing rule apply
-	var landmarks: Array = graph.surface["landmarks"]
-	var in_trees: bool = not (graph.surface["trees"] as Array).is_empty()
 	var first := SurfaceGen.MARGIN + 6
 	var last: int = graph.size.x - SurfaceGen.MARGIN - 6
 	for entry_name in copies:
-		var best := -1
-		if in_trees:
-			best = _farthest_column(taken, landmarks)
-		if best < 0:
-			best = _farthest_column(taken, range(first, last), graph)
+		var best := _farthest_column(taken, range(first, last), graph)
 		if best < 0 and entry_name.begins_with("bottle:"):
 			# bottles are never dropped for lack of 40-tile spacing: pick the farthest column at least
 			# 3 tiles from every other pickup (33_familiars.md)
@@ -609,26 +656,18 @@ static func _pages_to_lay(dealt: Array[Ledger], allotted: Array, gate_kinds: Arr
 static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: Array[int],
 	placed: Array) -> void:
 	var landmarks: Array = graph.surface["landmarks"]
-	# the jungle's pages are nearly all up in its trees, spread along them
-	var in_trees: bool = not graph.surface["trees"].is_empty()
-	var wanted := mini(landmarks.size(), rest.size() * 3 / 4 if in_trees else rest.size() / 2)
+	var wanted := mini(landmarks.size(), rest.size() / 2)
 	# where pages lie so far: out in the open, none lies close to another
 	var taken: Array[int] = outdoors.duplicate()
-	if in_trees:
-		for k in wanted:
-			placed.append({"page": rest.pop_back(), "room": 0,
-				"x": landmarks[k * landmarks.size() / wanted]})
-	else:
-		for landmark: int in landmarks:
-			if placed.size() - outdoors.size() >= wanted:
-				break
-			if _far_from(landmark, taken):
-				placed.append({"page": rest.pop_back(), "room": 0, "x": landmark})
-				taken.append(landmark)
+	for landmark: int in landmarks:
+		if placed.size() - outdoors.size() >= wanted:
+			break
+		if _far_from(landmark, taken):
+			placed.append({"page": rest.pop_back(), "room": 0, "x": landmark})
+			taken.append(landmark)
 	for column in _spread_columns(graph, rest.size()):
-		if not in_trees:
-			column = _moved_apart(graph, column, taken)
-			taken.append(column)
+		column = _moved_apart(graph, column, taken)
+		taken.append(column)
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})
 
 
@@ -656,7 +695,8 @@ static func _surface_columns(graph: WorldGraph, count: int) -> Array[int]:
 	var castles: Array = graph.surface["castles"]
 	for step in 40:
 		var column := start + (step / 2 + 1) * 28 * (1 if step % 2 == 0 else -1)
-		var clear := true
+		var clear := (column >= SurfaceGen.MARGIN + 6
+			and column < graph.size.x - SurfaceGen.MARGIN - 6)  # (a narrow world ends soon)
 		for castle: int in castles:
 			clear = clear and (column < castle - 6 or column > castle + SurfaceGen.CASTLE_WIDTH + 6)
 		clear = clear and not in_the_way(graph, column)
@@ -682,10 +722,10 @@ static func _spread_columns(graph: WorldGraph, count: int) -> Array[int]:
 			if column >= castle - 4 and column <= castle + SurfaceGen.CASTLE_WIDTH + 4:
 				column = (castle - 5 if column - castle < SurfaceGen.CASTLE_WIDTH / 2 else castle
 						+ SurfaceGen.CASTLE_WIDTH + 5)
-		for pit: Dictionary in graph.surface["mud"] + graph.surface["thorns"]:
+		for pit: Dictionary in _pits(graph):
 			if column >= pit["a"] - 2 and column <= pit["b"] + 2:
 				column = pit["b"] + 3
-		out.append(column)
+		out.append(mini(column, graph.size.x - SurfaceGen.MARGIN - 1))
 	return out
 
 
@@ -709,12 +749,22 @@ static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> i
 	return column
 
 
+## The pits of mud and the thickets. (The jungle's floor, mud from end to end, is not one: it is
+## the ground, and a page lies on it.)
+static func _pits(graph: WorldGraph) -> Array:
+	var mud: Array = graph.surface["mud"].filter(func(pit: Dictionary) -> bool:
+		return not pit.get("floor", false))
+	return mud + graph.surface["thorns"]
+
+
 ## True when a page could not lie at the column: in a pool, or in a pit of mud or a thicket.
 static func in_the_way(graph: WorldGraph, column: int) -> bool:
 	for span: Dictionary in graph.surface["ponds"]:
 		if column >= span["a"] - 4 and column <= span["b"] + 4:
 			return true
-	for span: Dictionary in graph.surface["mud"] + graph.surface["thorns"]:
+	for span: Dictionary in _pits(graph):
+		if span.get("floor", false):
+			continue
 		if column >= span["a"] - 2 and column <= span["b"] + 2:
 			return true
 	return false

@@ -130,7 +130,8 @@ func _build_map() -> Variant:
 	tiled_ground = true
 	start_tile = built["start"]
 	spawn_tiles = built["spawns"]
-	if state.random_start and not Net.online():
+	# (among great trees the player's place is one of the wizards' places, on a branch or not)
+	if graph.surface.has("wizard_spots") or (state.random_start and not Net.online()):
 		start_tile = spawn_tiles[state.dice.of(["start"]).randi() % spawn_tiles.size()]
 	var shut := WorldBuilder.shut(built, true)
 	nav = WorldNav.new()
@@ -149,7 +150,8 @@ func _set_up_backdrops() -> void:
 			child.queue_free()  # the one the arena made, which has no ground of its own to stand on
 	var ground_y := float(SurfaceGen.BASE_ROW * TILE)
 	for place in [
-		"cemetery", "graveyard", "jungle", "mountains", "ashlands", "castle", "sky", "ocean"
+		"cemetery", "graveyard", "jungle", "mountains", "ashlands", "castle", "portals", "sky",
+		"ocean"
 	]:
 		var backdrop := Backdrop.new()
 		add_child(backdrop)
@@ -375,10 +377,13 @@ func _lay_bottle(bottle_name: String, school: String, spot: Vector2, wizard_name
 func _drop_from_portal(wizard: Node2D) -> void:
 	var feet := wizard.global_position
 	var height := 0.0
+	# (and under the next branch up, or the wizard would land on that one instead)
+	var wood := JungleTree.wood(graph.surface.get("trees", []), graph.surface["floor"])
 	while height < DROP_HEIGHT and not in_rock(feet + Vector2(0.0,
 		-height - 16.0 - TILE)) and not in_rock(feet + Vector2(0.0,
 		-height - 16.0 - TILE) + Vector2(-20.0,
-		0.0)) and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE) + Vector2(20.0, 0.0)):
+		0.0)) and not in_rock(feet + Vector2(0.0, -height - 16.0 - TILE) + Vector2(20.0, 0.0)) \
+		and not wood.has(Vector2i(((feet + Vector2(0.0, -height - 17.0)) / TILE).floor())):
 		height += 16.0
 	if height < 48.0:
 		return  # no room to fall in: the wizard simply stands there

@@ -15,7 +15,7 @@ const STRIP := 640.0  # how wide the strips are that stone is cut into round a r
 const WINDOW_AREA_MOST := 12.0 * 32.0 * 32.0
 const BLEED := 14.0  # how far the painting of a room runs under the stone round it
 const SNOW_FADE := 640.0  # pixels over which snow thins out below the snow line
-const HALL_PICTURE := preload("res://art/backgrounds/church/hall.png")
+const HALL_PICTURE := preload("res://art/backgrounds/castle/hall.png")
 var kind := "rock"     # "rock", "hall" or "solid"
 # a hall is painted in pieces of Terrain.HALL_CHUNK columns: this is the one this paints
 var chunk := -1

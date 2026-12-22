@@ -94,6 +94,15 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 		# on the flat ground behind the way down, not in its trench
 		var x: int = spawn["x"] - spawn["side"] * 5
 		spawns.append(Vector2i(x, sky_floor[x - profiles[0]["xl"]] - 1))
+	# in a world of great trees they may start on the branches as well as on the ground
+	var trees: Array = graph.surface.get("trees", [])
+	if not trees.is_empty():
+		var floors: PackedInt32Array = graph.surface["floor"]
+		var ground: Array[int] = []
+		ground.assign(JungleTree.ground_columns(trees, floors.size()).filter(
+			func(column: int) -> bool: return not Pages.in_the_way(graph, column)))
+		graph.surface["wizard_spots"] = JungleTree.starts(trees, floors, WorldGraph.PLAYERS, ground)
+		spawns.assign(graph.surface["wizard_spots"].keys())
 	var built := _raise_castles(cells, graph, castles, markers)
 	var hall: Array = built["hall"]
 	var planks: Array = built["planks"]
@@ -707,18 +716,11 @@ static func shut(world: Dictionary, crossings := false) -> Dictionary:
 	return {"cells": cells, "barred": barred, "tolls": tolls, "links": links, "climbs": climbs}
 
 
-## For the map of the ways: the high ledge of a large jungle tree is stone to stand on, and so are
-## the rope bridges between the trees.
+## For the map of the ways: every modular bough, canopy crown, and rope bridge is stone to stand
+## on.
 static func _stone_in_the_trees(cells: TileGrid, trees: Array, floors: PackedInt32Array) -> void:
-	# the high ledge of a large jungle tree is stone to stand on, as far as the map of the ways goes
-	for tree: Dictionary in trees:
-		if tree["size"] >= 2:
-			var spot := JungleTree.layout(tree["size"], tree["mirror"])
-			for k in range(spot["first"], spot["last"] + 1):
-				cells.put(Vector2i(tree["column"] + k, floors[tree["column"]] - spot["rows"]), ArenaGen.STONE)
-	for bridge: Dictionary in JungleTree.bridges(trees, floors):  # and the rope bridges between them
-		for column in range(bridge["first"], bridge["last"] + 1):
-			cells.put(Vector2i(column, bridge["row"]), ArenaGen.STONE)
+	for cell: Vector2i in JungleTree.wood(trees, floors):
+		cells.put(cell, ArenaGen.STONE)
 
 
 ## The moves that are not a walk or a jump: {"from", "to"}, up a vine from the ground under it to
@@ -731,16 +733,14 @@ static func _climbs_of(world: Dictionary, trees: Array, floors: PackedInt32Array
 		for way: Dictionary in plank["ways"]:
 			climbs.append({"from": way["from"], "to": way["to"], "swing": true})
 			climbs.append({"from": way["to"], "to": way["from"], "swing": true})
-	# up a vine to the ledge: from the ground under it to two columns in along the ledge (two columns
+	# up a vine: from the place under it to two columns along the bough it hangs from (two columns
 	# across, which marks it as a vine)
 	for tree: Dictionary in trees:
-		if tree["size"] >= 2:
-			var at: int = tree["column"]
-			var spot := JungleTree.layout(tree["size"], tree["mirror"])
-			var vine: int = at + spot["vine"]
-			var in_along: int = vine + (2 if tree["mirror"] else -2)
-			climbs.append({"from": Vector2i(vine, floors[vine] - 1),
-				"to": Vector2i(in_along, floors[at] - spot["rows"] - 1)})
+		var foot := Vector2i(tree["column"], floors[tree["column"]] - 1)
+		for vine: Dictionary in tree["vines"]:
+			var from: Vector2i = vine["from"]
+			var to: Vector2i = vine["to"]
+			climbs.append({"from": foot + Vector2i(from.x, -from.y), "to": foot + Vector2i(to.x, -to.y)})
 	return climbs
 
 
@@ -791,7 +791,8 @@ static func sound(built: Dictionary, graph: WorldGraph) -> bool:
 				return false
 	var spawns: Array[Vector2i] = built["spawns"]
 	var nav := WorldNav.new()
-	nav.build(closed["cells"], built["size"].y, closed["barred"], spawns[0])
+	# (with its vines, or one starting up a tree could not come back to where they stood)
+	nav.build(closed["cells"], built["size"].y, closed["barred"], spawns[0], {}, [], closed["climbs"])
 	for room in graph.rooms:
 		if room["lock"] == -1 and not nav.can_stand(built["markers"][room["id"]]):
 			return false

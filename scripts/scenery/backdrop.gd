@@ -55,6 +55,10 @@ const PLACES := {
 	"castle": {"sky": "", "fill": Color("#181626"), "layers": [
 		["res://art/backgrounds/castle/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
 	]},
+	# The portal fields: a calm astral twilight horizon with a faint concentric astrolabe ring
+	# reflected in still dusk water, kept quiet behind the brightly colored active portals.
+	"portals": {"sky": "res://art/backgrounds/portals/sky.png", "fill": Color("#41466b"),
+		"layers": []},
 	# The ocean: the night sky over the sea, and the scenery under it, from ansimuz's Underwater
 	# Fantasy (tools/prepare_ocean_art.py). Each layer's top
 	# is the surface of the sea (FLOOR + a row, SurfaceGen.SEA_ROW), so above the water there is only
@@ -63,6 +67,10 @@ const PLACES := {
 		["res://art/backgrounds/ocean/far.png", Vector2(0.10, 1.0), 638.0, 0.0, false, 1.0],
 		["res://art/backgrounds/ocean/weeds.png", Vector2(0.35, 1.0), 638.0, 0.0, false, 1.0],
 	]},
+	# The waiting room and cut-scene: misty gothic pine hills at dusk with a distant spire, kept as
+	# a fixed sky so the spire stays one landmark behind the training ground.
+	"waiting_room": {"sky": "res://art/backgrounds/waiting_room/sky.png", "fill": Color("#12161f"),
+		"layers": []},
 	"church": {"sky": "", "fill": Color("#272638"), "layers": [
 		["res://art/backgrounds/church/hall.png", Vector2(0.3, 1.0), 212.0, 0.0, true, 1.0],
 	]},
@@ -116,7 +124,7 @@ func build(backdrop: String, ground_y := -1.0) -> void:
 		var above := image.get_pixel(image.get_width() / 2, 0)
 		var below := image.get_pixel(image.get_width() / 2, image.get_height() - 1)
 		if layer[4] and above.a > 0.9:
-			_band(parallax, Rect2(0.0, top - 600.0, size.x, 600.0), above)
+			_band(parallax, Rect2(0.0, top - 3200.0, size.x, 3200.0), above)
 		if below.a > 0.9:
 			_band(parallax, Rect2(0.0, bottom - 1.0, size.x, 6000.0), below)
 

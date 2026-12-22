@@ -24,6 +24,9 @@ const STAGES := [
 # the biomes dealt in after the others are shuffled, in the order they were added (see biome_of)
 const LATER_BIOMES := ["portals", "ocean", "sky"]
 const CASTLE_SHARE := 0.6  # the share of a stage's width that a castle world takes
+const JUNGLE_SHARE := 0.095  # ultra-narrow vertical arena dominated by giant world-trees
+# (the later, smaller stages would not hold one tree and its boughs)
+const JUNGLE_LEAST := 56
 # and the underground (owner, 2026-11-21: too wide, wizards were not going down; narrower again
 # 2026-11-29: hard to find people and pages): cut through with halls, so it too is built tall
 const UNDERGROUND_SHARE := 0.4
@@ -142,6 +145,8 @@ func plan_of(at: int) -> Dictionary:
 	if biome == "castle":
 		# a castle world is built tall, and takes less width than the rest
 		plan["width"] = roundi(plan["width"] * CASTLE_SHARE)
+	elif biome == "jungle":
+		plan["width"] = _jungle_width(plan["width"])
 	elif biome == "underground":
 		plan["width"] = roundi(plan["width"] * UNDERGROUND_SHARE)
 	elif biome == "sky":
@@ -206,10 +211,14 @@ func page_counts() -> Array[int]:
 	for at in STAGES.size():
 		var biome := biome_of(at)
 		var width: int = STAGES[at]["width"]
-		out.append(Pages.count_for(biome,
-			roundi(width * (CASTLE_SHARE if biome == "castle" else UNDERGROUND_PAGES_SHARE
+		out.append(Pages.count_for(biome, _jungle_width(width) if biome == "jungle"
+			else roundi(width * (CASTLE_SHARE if biome == "castle" else UNDERGROUND_PAGES_SHARE
 			if biome == "underground" else 1.0))))
 	return out
+
+
+static func _jungle_width(stage_width: int) -> int:
+	return maxi(roundi(stage_width * JUNGLE_SHARE), JUNGLE_LEAST)
 
 
 ## The pages of each world of this match, and the spare ones, settled by its seed: see

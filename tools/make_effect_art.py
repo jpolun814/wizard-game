@@ -336,25 +336,67 @@ def shield():
 
 
 def vortex():
-    """The black hole's swirl, 300 px across: arms of matter winding in to a black middle. Violet-white for the game to darken."""
+    """The black hole's singularity, 300 px across: a dark void eye wrapped in shredded violet dust
+    streams, ordered Bayer dither, and a broken glowing photon ring. Violet-white for the game to darken."""
     side, count = 300, 24
-    x, y = grid(side, side)
-    r = np.hypot(x - 150, y - 150) / 118.0
-    a = np.arctan2(y - 150, x - 150)
-    colors = [(240, 224, 255), (190, 160, 232), (132, 98, 188), (84, 52, 134), (46, 24, 84)]
+    # Render at 150x150 and upscale nearest 2x for cohesive gothic pixel density.
+    h = side // 2
+    x, y = grid(h, h)
+    r = np.hypot(x - h * 0.5, y - h * 0.5) / (h * 0.41)
+    a = np.arctan2(y - h * 0.5, x - h * 0.5)
+    colors = [
+        (244, 232, 255),
+        (188, 150, 236),
+        (124, 82, 184),
+        (72, 42, 128),
+        (38, 18, 70),
+    ]
+    bayer = np.array([
+        [0, 8, 2, 10],
+        [12, 4, 14, 6],
+        [3, 11, 1, 9],
+        [15, 7, 13, 5],
+    ], dtype=float) / 16.0
+    by = np.arange(h)[:, None] & 3
+    bx = np.arange(h)[None, :] & 3
+    dither = (bayer[by, bx] - 0.5) * 0.14
     frames = []
     for k in range(count):
         t = k / count
-        wind = a / TAU + np.log(np.maximum(r, 0.05)) * 0.55  # a logarithmic spiral
-        arms = np.sin((wind * 3 - t) * TAU)  # three arms; one step of one arm per loop
-        torn = noise(wind * 18 - t * 6, r * 7, 1, 1, 5, repeat_x=6) * 0.7 + noise(wind * 48 - t * 12, r * 18, 1, 1, 6, repeat_x=12) * 0.35
-        body = smooth(1.22, 0.45, r)  # thins out at the edge
-        value = (arms * 0.45 + torn * 0.8 + 0.5) * body + smooth(0.5, 0.24, r) * 0.55
-        value[r > 1.2] = 0
-        px = cut(value, colors, (0.98, 0.78, 0.57, 0.38, 0.23))
-        px[r < 0.2] = (10, 4, 20, 255)
-        px[(r >= 0.2) & (r < 0.225)] = (*colors[0], 255)
-        frames.append(px)
+        ang_loop = t * TAU
+        # Logarithmic inflow warped by asymmetric noise so arms break into torn filaments
+        wind = a / TAU + np.log(np.maximum(r, 0.06)) * 0.62
+        warp = noise(
+            np.cos(a) * (1.8 + r * 2.4) + np.cos(ang_loop) * 0.8,
+            np.sin(a) * (1.8 + r * 2.4) + np.sin(ang_loop) * 0.8,
+            1.1, 1.1, 19, repeat_x=12, repeat_y=12,
+        )
+        # Mix 2 broad arms + 5 finer shredded streaks that cycle seamlessly once per loop
+        broad = np.sin((wind * 2.0 - t) * TAU + warp * 2.6)
+        shred = np.sin((wind * 5.0 - t * 2.0) * TAU + warp * 3.8)
+        dust = noise(wind * 20.0 - t * 6.0, r * 8.5, 1.0, 1.0, 5, repeat_x=6, repeat_y=12)
+        grit = noise(wind * 42.0 - t * 12.0, r * 18.0, 1.0, 1.0, 13, repeat_x=12, repeat_y=16)
+
+        fade_out = smooth(1.16, 0.42, r)
+        accretion = (0.38 * broad + 0.30 * shred + 0.46 * dust + 0.24 * grit + 0.48) * fade_out
+
+        # Uneven glowing photon ring cradling the dark event horizon
+        horizon_r = 0.21 + 0.022 * np.sin(a * 3.0 - ang_loop) + 0.018 * warp
+        photon = np.exp(-((r - horizon_r - 0.03) / 0.055) ** 2) * (0.72 + 0.42 * np.sin(a - ang_loop + warp))
+
+        value = accretion + photon * 0.85 + dither
+        value[r > 1.16] = 0.0
+        px = cut(value, colors, (0.98, 0.74, 0.52, 0.34, 0.19))
+
+        # Pitch-dark abyss eye with ragged edge rather than a sterile circle
+        void = r < horizon_r
+        px[void] = (8, 3, 18, 255)
+        # Broken pale sparks skimming the event horizon
+        glint = (r >= horizon_r) & (r < horizon_r + 0.022) & ((photon + dust * 0.3) > 0.72)
+        px[glint] = (*colors[0], 255)
+
+        big = np.array(Image.fromarray(px).resize((side, side), Image.NEAREST))
+        frames.append(big)
     strip("vortex", frames)
 
 

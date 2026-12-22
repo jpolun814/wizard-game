@@ -12,6 +12,7 @@ var height := 352.0  # from the lower floor up to the upper one
 var texture: Texture2D
 
 var sway := false  # a jungle vine swings a little in the wind
+var overhang := 56.0  # how far its picture goes on above the upper floor
 var _sprite: Sprite2D
 var _t := Dice.looks.randf() * TAU
 var _top := Vector2.ZERO
@@ -25,9 +26,9 @@ func _ready() -> void:
 	sprite.texture = texture
 	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	sprite.region_enabled = true
-	sprite.region_rect = Rect2(0, 0, texture.get_width(), height + 56.0)
+	sprite.region_rect = Rect2(0, 0, texture.get_width(), height + overhang)
 	sprite.centered = false
-	sprite.position = Vector2(-texture.get_width() * 0.5, -height - 56.0)
+	sprite.position = Vector2(-texture.get_width() * 0.5, -height - overhang)
 	add_child(sprite)
 	_sprite = sprite
 	set_process(sway)

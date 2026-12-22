@@ -184,7 +184,10 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 		if at_landing:
 			waiting_way = {"from": from, "to": goal_tile}
 		return out
-	if -down >= CLIMB_ROWS and across <= 2:
+	# (the map marks a short vine as one: two columns across)
+	var vine: bool = (down < 0 and across == 2 and body is Wizard and body.nav != null
+		and body.nav.ground().climbs(from, goal_tile))
+	if vine or (-down >= CLIMB_ROWS and across <= 2):
 		_climb(feet, grounded, from, goal_tile, out)
 		return _track(out, feet, goal_tile, delta)
 	if absi(down) >= CLIMB_ROWS and across == absi(down):  # a stair: walk its slope

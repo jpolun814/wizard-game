@@ -10,6 +10,7 @@ const GRAVES := ["grave_1", "grave_2", "grave_3", "grave_4"]
 const SEA_LENGTH := 1536.0  # how long each length of the sea is
 const START_RAFT := 160.0   # how wide the driftwood a wizard starts on is
 const THORN_CHUNK := 5  # tiles of floor in a thicket of the world
+const SWAMP_MUD := preload("res://art/props/jungle/swamp_mud.png")
 
 var gale: MountainGale  # the snowy peaks' wind, when this world has it
 var squall: Squall  # the jungle's downpours or the ashlands' ash storms, when this world has them
@@ -80,24 +81,22 @@ func _life_jungle() -> void:
 	for k in trees.size():
 		var tree: Dictionary = trees[k]
 		var column: int = tree["column"]
-		perches.append(Vector2((column + 0.5) * tile, floors[column] * tile - 230.0 * tree["size"] * 0.9))
-		if k % 3 == 1:
-			var shaft := LightShaft.new()
-			shaft.position = Vector2((column + 0.5) * tile + 70.0, floors[column] * tile - 260.0)
-			shaft.phase = k
-			world.add_child(shaft)
+		var top_y := floors[column] * tile + JungleTree.perch(tree["size"]).y
+		perches.append(Vector2((column + 0.5) * tile, top_y))
 	var birds := CritterFlock.new()
 	birds.perches = perches
 	birds.seed_value = world.seed_value + 29
 	world.add_child(birds)
+	_raise_back_grove(floors, tile)
 	for bridge: Dictionary in JungleTree.bridges(trees, floors):
 		var span := CanopyBridge.new()
-		span.width = (bridge["last"] - bridge["first"] + 1) * tile
-		span.position = Vector2(
-			bridge["first"] * tile,
-			floors[bridge["tree"]] * tile + 2.0
-			- JungleTree.LEDGES[JungleTree.VINE_LEDGE][0] * float(tree_size(bridge["tree"]))
-		)
+		var a: Vector2i = bridge["a"]
+		var b: Vector2i = bridge["b"]
+		# from tip to tip, turned to lie along the two
+		var from := Vector2(a.x * tile, a.y * tile + 2.0)
+		var along := Vector2((b.x + 1) * tile, b.y * tile + 2.0) - from
+		span.position = from
+		span.end = along
 		world.add_child(span)
 	squall = Squall.new()
 	squall.rain = true
@@ -222,16 +221,22 @@ func lay_landmarks() -> void:
 		var middle: int = (pit["a"] + pit["b"]) / 2
 		mud.width = (pit["b"] - pit["a"] + 1) * t
 		mud.position = Vector2((pit["a"] + pit["b"] + 1) * 0.5 * t, floors[middle] * t)
+		var samples := maxi(Mudslide.SAMPLES, int(pit["b"] - pit["a"]) + 1) if pit.get("floor",
+			false) else Mudslide.SAMPLES
 		var heights := PackedFloat32Array()
-		for i in Mudslide.SAMPLES:
-			var column := clampi(pit["a"] + roundi(float(pit["b"] - pit["a"]) * i / (Mudslide.SAMPLES - 1)),
+		for i in samples:
+			var column := clampi(pit["a"] + roundi(float(pit["b"] - pit["a"]) * i / (samples - 1)),
 				0, floors.size() - 1)
 			var x := mud.position.x + lerpf(-mud.width * 0.5, mud.width * 0.5,
-				float(i) / (Mudslide.SAMPLES - 1))
+				float(i) / (samples - 1))
 			# the ground as drawn, which is rounded off, not the row's own top
 			heights.append(world.terrain().surface_near(x, floors[column] * t) - mud.position.y)
 		mud.planted_ground = heights
-		mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud, not the sand of the spell
+		if pit.get("floor", false):
+			mud.custom_texture = SWAMP_MUD
+			mud.z_index = -10
+		else:
+			mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud
 		world.add_child(mud)
 	for thicket: Dictionary in world.graph.surface["thorns"]:
 		grow_thorns({"floors": floors.slice(thicket["a"], thicket["b"] + 1), "first": thicket["a"]})
@@ -268,8 +273,8 @@ func grow_trees() -> void:
 		var tree := JungleTree.new()
 		tree.size = entry["size"]
 		tree.mirror = entry["mirror"]
-		tree.vine_ground = float(floors[column + JungleTree.layout(tree.size,
-			tree.mirror)["vine"]] - floors[column]) * World.TILE
+		tree.boughs = entry["boughs"]
+		tree.vines = entry["vines"]
 		tree.position = Vector2((column + 0.5) * World.TILE, floors[column] * float(World.TILE) + 2.0)
 		var lowest := floors[column]
 		for c in range(column - JungleTree.FOOTPRINT, column + JungleTree.FOOTPRINT + 1):
@@ -385,12 +390,55 @@ func raise_clouds() -> void:
 		world.add_child(cloud)
 
 
-## How large the great tree standing in a column is (1 to 3 times its picture).
-func tree_size(column: int) -> int:
-	for tree: Dictionary in world.graph.surface["trees"]:
-		if tree["column"] == column:
-			return tree["size"]
-	return 2
+## Shadowed colossal background trunks and crowns behind the climbable trees so the forest feels
+## deep and enveloping without adding extra collisions or nav nodes.
+func _raise_back_grove(floors: PackedInt32Array, tile: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.seed_value + 4409
+	# Soft misty silhouette so the background forest recedes into depth behind playable trees.
+	var shade := Color(0.16, 0.34, 0.27, 0.34)
+	var col := SurfaceGen.MARGIN + 8
+	while col < floors.size() - SurfaceGen.MARGIN - 8:
+		var base_y := floors[col] * tile + 12.0
+		var x := (col + 0.5) * tile
+		var base_tex: Texture2D = JungleTree.TRUNK_BASES[rng.randi() % 2]
+		var base := Sprite2D.new()
+		base.texture = base_tex
+		base.flip_h = rng.randf() < 0.5
+		base.modulate = shade
+		base.z_index = -15
+		base.position = Vector2(x, base_y - base_tex.get_height() * 0.5)
+		world.add_child(base)
+		var crown_tex: Texture2D = JungleTree.CROWNS[rng.randi() % 2]
+		var tiers := rng.randi_range(8, 10)
+		var total_h := float(tiers * JungleTree.STEP_ROWS * JungleTree.TILE)
+		# Stop translucent trunk below the crown so overlapping alpha never forms a dark square.
+		var trunk_top := total_h - crown_tex.get_height() * 0.45
+		var covered := float(base_tex.get_height())
+		while covered < trunk_top:
+			var mid_tex: Texture2D = JungleTree.TRUNK_MIDS[rng.randi() % 2]
+			var draw_h := minf(float(mid_tex.get_height()), trunk_top - covered)
+			var mid := Sprite2D.new()
+			mid.texture = mid_tex
+			if draw_h < float(mid_tex.get_height()):
+				mid.region_enabled = true
+				mid.region_rect = Rect2(0.0, float(mid_tex.get_height()) - draw_h,
+					float(mid_tex.get_width()), draw_h)
+			mid.flip_h = base.flip_h
+			mid.modulate = shade
+			mid.z_index = -15
+			mid.position = Vector2(x, base_y - covered - draw_h * 0.5)
+			world.add_child(mid)
+			covered += draw_h
+		var crown := Sprite2D.new()
+		crown.texture = crown_tex
+		crown.flip_h = base.flip_h
+		crown.modulate = shade
+		crown.z_index = -14
+		crown.position = Vector2(x,
+			base_y - total_h - JungleTree.CROWN_DECK_Y + crown_tex.get_height() * 0.5)
+		world.add_child(crown)
+		col += rng.randi_range(16, 26)
 
 
 ## The graveyard is seen in gray: a layer over the world, under the interface, that takes the color
