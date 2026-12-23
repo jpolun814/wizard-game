@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 			# upward, to either side by chance
 			var impulse := Vector2(dice.randf_range(-1.0, 1.0) * float(fling["aside"]),
 				0.0) + Motion.thrown(fling, Vector2.UP) * dice.randf_range(fling["least"], 1.0)
-			if body.is_in_group("mobs"):
+			if body is Mob:
 				body.knock_back(impulse)
 			else:
 				body.push(impulse)

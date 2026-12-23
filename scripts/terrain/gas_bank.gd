@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body):
 			continue
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.take_damage(DAMAGE, "Flora")
 		elif not body.lungs.holding():  # whoever holds their breath is not poisoned
 			body.take_damage(DAMAGE, false, true)  # no grace between breaths, but a Barrier keeps it off

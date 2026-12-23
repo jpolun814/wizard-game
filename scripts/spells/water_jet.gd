@@ -150,7 +150,7 @@ func _work() -> void:
 		for drop in _drops:
 			if drop["stopped"] or middle.distance_to(drop["pos"]) > _radius(drop) + 16.0:
 				continue
-			if body.is_in_group("mobs"):
+			if body is Mob:
 				body.knock_back(heading * MOB_PUSH)
 			else:
 				body.push(Vector2(heading.x * push, minf(heading.y * push, 0.0) - PUSH_UP))

@@ -158,7 +158,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		_shoved[body] = shove_gap
 		var impulse := Motion.thrown(shoved, Vector2(direction, 0.0)) + Vector2(0.0, -float(shoved["up"]))
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.knock_back(impulse)
 		else:
 			body.push(impulse)

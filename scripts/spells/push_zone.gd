@@ -49,7 +49,7 @@ func _push_everything() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if not (_inside(SpellTargets.center_of(body)) or _inside(body.global_position)):
 			continue
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.knock_back(Motion.thrown(shove, aim))
 		else:
 			body.push(Motion.thrown(shove, aim))

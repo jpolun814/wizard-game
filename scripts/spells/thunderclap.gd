@@ -30,7 +30,7 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 		var away := (at - middle).normalized() if gap > 1.0 else Vector2.UP
 		var share := 1.0 - 0.5 * gap / RADIUS
 		var throw := Vector2(away.x * _knock * share, minf(away.y * _knock * share, LIFT * share))
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.knock_back(throw)
 			body.apply_slow(_daze)
 		else:

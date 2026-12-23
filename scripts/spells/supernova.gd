@@ -145,7 +145,7 @@ func _explode() -> void:
 			continue
 		var away := (at - global_position).normalized() if gap > 1.0 else Vector2.UP
 		var share := 1.0 - 0.5 * gap / EXPLODE_RADIUS
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			# thrown first: the blow may be its last
 			body.knock_back(Vector2(away.x * KNOCK * share, minf(away.y * KNOCK * share, LIFT * share)))
 		else:

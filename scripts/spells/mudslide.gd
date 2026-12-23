@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	for body in SpellTargets.all(get_tree()):
 		if not _caught(body):
 			continue
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.apply_slow(0.3)
 			body.apply_no_jump(0.3)  # the sand holds them down: slowed, and unable to jump
 		elif not body is Wizard:

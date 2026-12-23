@@ -64,7 +64,7 @@ func _on_hit(body: Node2D) -> void:
 			return
 		MatchStats.of(self).strike(self)
 		body.take_damage(WholeHits.take(owed, body, harm), true, true, null, self)
-	elif body.is_in_group("mobs"):
+	elif body is Mob:
 		if body.is_dead():
 			_spent = false
 			return

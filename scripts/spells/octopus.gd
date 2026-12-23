@@ -201,7 +201,7 @@ func _lash_bodies() -> void:
 		MatchStats.of(self).strike(self)
 		SpellTargets.hurt(body, HARM, "Water", false, false, self)
 		Substances.soak(body)
-		if body.is_in_group("mobs"):
+		if body is Mob:  # (not the group: a mob the blow has just beaten has left it)
 			body.knock_back(away * SHOVE)
 		else:
 			body.push(away * SHOVE)

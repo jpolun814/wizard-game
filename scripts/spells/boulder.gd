@@ -149,7 +149,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 ## ground, it hurts whoever is under it in the same proportion: a boulder drawn high lands hard, and
 ## one drawn on the ground hardly hurts.
 func _on_contact(body: Node) -> void:
-	if body.is_in_group("mobs") or body.is_in_group("wizards"):
+	if body is Mob or body.is_in_group("wizards"):
 		if _speed < RUNNING_SLOWEST or _clock - float(_last_bump.get(body, -10.0)) < BUMP_GAP:
 			return
 		_last_bump[body] = _clock

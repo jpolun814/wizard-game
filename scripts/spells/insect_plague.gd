@@ -90,7 +90,7 @@ func _sting() -> void:
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
 		MatchStats.of(self).strike(self)
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.take_damage(STING, _school(), false, self)
 		else:
 			body.take_damage(STING, false, false, null, self)

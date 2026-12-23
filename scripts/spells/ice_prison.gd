@@ -40,13 +40,13 @@ func _ready() -> void:
 	for body in caught:
 		# ice holds a wet body longer, whoever it is
 		var seconds: float = Substances.frozen_for(body, freeze_seconds)
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			if not body.freeze(seconds):
 				FloatText.spawn(get_parent(), body.center() + Vector2(0, -30), "Immune", Color("#bfe9ff"), 0.8)
 				continue
 		elif not body.freeze(seconds):
 			continue
-		var block_size: Vector2 = body.body_extent() + ROOM if body.is_in_group("mobs") else WIZARD_BLOCK
+		var block_size: Vector2 = body.body_extent() + ROOM if body is Mob else WIZARD_BLOCK
 		_encased.append({"body": body,
 			"block": RockArt.ice_block(block_size.x, block_size.y,
 			int(global_position.x) + _encased.size())})

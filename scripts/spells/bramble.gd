@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		if not _caught(body):
 			continue
 		caught.append(body)
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.apply_slow(0.3)
 		elif not body is Wizard:
 			touch(body)  # (a wizard's slow is put on by WizardStep, on every tick: see touch)

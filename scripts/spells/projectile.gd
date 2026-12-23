@@ -132,7 +132,7 @@ func _on_hit(body: Node2D) -> void:
 		_spent = true
 		MatchStats.of(self).strike(self)
 		_hurt_wizard(body)
-	elif body.is_in_group("mobs"):
+	elif body is Mob:
 		if body.is_dead():
 			return
 		_spent = true

@@ -82,14 +82,14 @@ func _act(delta: float) -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body):
 			continue
-		if body.is_in_group("mobs"):
+		if body is Mob:
 			body.apply_slow(SLOW_SECONDS)
 		inside[body] = true  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 	for body in SpellTargets.all(get_tree()):
 		if not inside.has(body) and SpellTargets.affects(body) and _snowed_on(body):
 			# the snow falls the whole way down to the ground, not only where the clouds are
 			inside[body] = true
-			if body.is_in_group("mobs"):
+			if body is Mob:
 				body.apply_slow(SLOW_SECONDS)
 	_take_the_cold(inside, delta)
 
@@ -127,7 +127,7 @@ func _take_the_cold(inside: Dictionary, delta: float) -> void:
 ## True while the cold cannot take hold of this body: its ice has only just thawed, or it is made of
 ## ice itself.
 func _is_immune(body: Node2D) -> bool:
-	if body.is_in_group("mobs") and body.shrugs_off_cold():
+	if body is Mob and body.shrugs_off_cold():
 		return true
 	return Engine.get_physics_frames() < int(body.get_meta("cold_immune_until", 0))
 

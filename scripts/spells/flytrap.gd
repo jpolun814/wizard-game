@@ -136,7 +136,7 @@ func _snap(prey: Node2D) -> void:
 	_hold = 0.0
 	_bites = 0
 	_bite_clock = 0.0
-	if prey.is_in_group("mobs"):
+	if prey is Mob:
 		prey.apply_root(HOLD_SECONDS)
 	else:
 		prey.apply_debuff("root", HOLD_SECONDS)
