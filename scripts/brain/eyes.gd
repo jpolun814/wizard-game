@@ -28,7 +28,7 @@ const WINDOW := Vector2(1280.0, 720.0)
 const ZOOM := 1.5
 # where the view rests over the feet (the wizard scene's camera offset)
 const REST := Vector2(0.0, -150.0)
-const SMOOTHING := 7.0
+const SMOOTHING := BrainStrokes.VIEW_SMOOTHING
 const HALF := WINDOW / ZOOM * 0.5       # half the world a screen shows: about 427 x 240 px
 # an unlit place at least this bright is made out; in darker, only what a light falls on
 const SEEN_UNLIT := 0.12
@@ -89,6 +89,14 @@ func shake_px() -> float:
 ## stroke drawn over that time will take. The view lags behind the wizard, so it starts slowly and
 ## catches up.
 func slide_over(seconds: float, velocity: Vector2, gravity: float) -> Vector2:
+	var path := slide_path(seconds, velocity, gravity)
+	return path[-1] if not path.is_empty() else Vector2.ZERO
+
+
+## Every point of that slide, a physics step apart, from where the view is now: on a jump the view
+## goes up and comes back, and a stroke is bent by all of it, not only by where the view ends.
+func slide_path(seconds: float, velocity: Vector2, gravity: float) -> PackedVector2Array:
+	var path := PackedVector2Array()
 	var step := 1.0 / 60.0
 	center()  # (brings a view that has not been following up to date)
 	var view := _at - wizard.global_position  # the camera relative to where the wizard is now
@@ -98,7 +106,8 @@ func slide_over(seconds: float, velocity: Vector2, gravity: float) -> Vector2:
 		t += step
 		var body := Vector2(velocity.x * t, velocity.y * t + 0.5 * gravity * t * t)
 		view += (body - view) * minf(SMOOTHING * step, 1.0)
-	return view - start
+		path.append(view - start)
+	return path
 
 
 ## The middle of the screen, in the world.

@@ -733,27 +733,19 @@ func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: f
 				var begins := marks[k] - draw
 				marks.remove_at(k)
 				var from := PlanWays.view_then(view_at, begins)
-				if not _steady(from, body.view):
-					continue
 				var drag: Array[Vector2] = [PlanWays.view_then(view_at, begins + draw * 0.5) - from,
 					body.view - from]
+				if not (_steady(drag[0]) and _steady(drag[1])):
+					continue
 				for move in _spells.carries:
 					_carry_on(body, move, casts, holds, spent, seconds + since - float(move["draw"]), drag)
 
 
-## Whether a stroke begun with the view at one place and ended with it at another keeps its shape
-## (BrainHand.drag_ok: how much each shape stands has been measured).
-func _steady(from: Vector2, to: Vector2) -> bool:
+## Whether a stroke keeps its shape with the view having slid this far since it was begun
+## (BrainStrokes.stands_slide: how much each shape stands has been measured).
+func _steady(slide: Vector2) -> bool:
 	var stands: Dictionary = BrainStrokes.drift_table().get(_spells.carries[0]["spell"].spell_name, {})
-	if not stands.has("right"):
-		return true
-	var slide := to - from
-	return (
-		absf(slide.x) <= float(stands["right"] if slide.x >= 0.0 else stands["left"])
-		* BrainHand.DRAG_MARGIN
-		and absf(slide.y) <= float(stands["down"] if slide.y >= 0.0 else stands["up"])
-		* BrainHand.DRAG_MARGIN
-	)
+	return not stands.has("right") or BrainStrokes.stands_slide(stands, slide)
 
 
 # --- the search's own

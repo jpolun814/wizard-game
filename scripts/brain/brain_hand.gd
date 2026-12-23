@@ -12,7 +12,6 @@ const CHORD_GAP_MAX := 0.05
 
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
 
-const DRAG_MARGIN := 0.7  # it keeps well inside what a shape stands
 # the steepest a shape that must stay near level is tilted (the examples go this far)
 const TILT_MOST := PI / 4.0
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
@@ -34,9 +33,12 @@ func tick(delta: float) -> void:
 	draw_when_still()
 
 
-## It stands still for a moment, to draw a stroke the view would drag.
+## It stands still for a moment, to draw a stroke the view would drag. In the air it cannot stop
+## before it has come down, so the moment is that much longer.
 func stand_still() -> void:
 	hold_still = HOLD_STILL
+	if brain.drag_gravity() > 0.0 and wizard.swim_time <= 0.0:
+		hold_still += WizardMotion.air_time(wizard)
 
 
 ## The gesture for an attack, drawn where the spell should land.
@@ -110,7 +112,8 @@ func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector
 				out = StrokeMeasure.far_way(shape)
 				way = out.angle() + clampf(angle_difference(out.angle(), way), -TILT_MOST, TILT_MOST)
 			way -= out.angle()
-		return BrainStrokes.offset(turned(shape, way), wizard.center(), how.get("size", 0.8))
+		return BrainStrokes.offset(turned(shape, way), wizard.center(),
+			BrainStrokes.drawn_size(spell))
 	return _flick(spell, facing)
 
 
@@ -163,12 +166,11 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 				spot = Vector2(lerpf(wizard.global_position.x, feet.x, how["part"]), feet.y)
 	var off: Vector2 = how.get("off", Vector2.ZERO)
 	spot += Vector2(off.x * (facing if how.get("flip", false) else 1.0), off.y)
-	if how.has("tall"):  # a wave deep enough not to be read as a flick on the same buttons
+	if how.has("tall"):
 		var wave := PackedVector2Array()
-		for i in 61:
-			wave.append(spot + Vector2(180.0 * i / 60.0 - 90.0,
-				float(how["tall"]) * sin(TAU * 3.0 * i / 60.0)))
-		return BrainStrokes.densify(wave)
+		for point in BrainStrokes.drawn_shape(spell):
+			wave.append(spot + point)
+		return wave
 	var shape := GestureTemplates.preview_points(spell.gesture)
 	if how.get("mirror", false):
 		shape = facing_flipped(shape, facing)
@@ -273,12 +275,10 @@ func drag_ok(spell_name: String, draw_time: float) -> bool:
 	var row: Dictionary = BrainStrokes.drift_table().get(spell_name, {})
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
-	var slide := wizard.eyes.slide_over(draw_time, wizard.velocity, brain.drag_gravity())
-	if slide.length() < 1.0:  # the screen is still: it moves by less than a pixel
-		return true
-	var allow_x: float = row["right"] if slide.x >= 0.0 else row["left"]
-	var allow_y: float = row["down"] if slide.y >= 0.0 else row["up"]
-	return absf(slide.x) <= allow_x * DRAG_MARGIN and absf(slide.y) <= allow_y * DRAG_MARGIN
+	for slide in wizard.eyes.slide_path(draw_time, wizard.velocity, brain.drag_gravity()):
+		if not BrainStrokes.stands_slide(row, slide):
+			return false
+	return true
 
 
 ## A stroke it has stopped to draw is drawn once it is still enough, where it meant it to be (moved
@@ -303,6 +303,7 @@ func draw_when_still() -> void:
 	var draw_time: float = pending["time"]
 	var sloppy: bool = pending["sloppy"]
 	pending = {}
+	hold_still = minf(hold_still, HOLD_STILL)  # the wait for coming down is over
 	begin_cast(spell_name, stroke, draw_time, sloppy)
 
 

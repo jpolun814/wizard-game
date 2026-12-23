@@ -6,6 +6,9 @@ extends RefCounted
 ## the quickest a person draws each spell.
 
 const DRIFT_FILE := "res://data/ai/stroke_drift.json"
+# how quickly the view catches up with its wizard: the wizard scene's camera smoothing
+const VIEW_SMOOTHING := 7.0
+const DRAG_MARGIN := 0.7  # it keeps well inside what a shape stands
 # what people's bodies were measured to do (tools/measure_human.py)
 const HUMAN_FILE := "res://data/ai/human_limits.json"
 
@@ -71,6 +74,40 @@ static func skilled_stroke(spell_name: String, skill: float, slow := 1.0) -> flo
 		# (no one has been recorded drawing it: its quick end is as the others' is to their middle)
 		quick = usual * untimed_stroke() / untimed_stroke("median")
 	return lerpf(usual, minf(quick, usual), clampf(skill, 0.0, 1.0)) * (1.0 + minf(slow, 1.0)) * 0.5
+
+
+## How big the hand draws a spell's picture: what its data says where it is put down or pointed, and
+## full size for the rest.
+static func drawn_size(spell: Spell) -> float:
+	if spell.drawn.has("at"):
+		return spell.drawn.get("size", 1.0)
+	if spell.targeting == "pointed" and spell.gesture != "swell":
+		return spell.drawn.get("size", 0.8)
+	return 1.0
+
+
+## The shape the hand draws for a spell, at the size it draws it, wherever it then puts it: what a
+## slide of the view must be measured against (ai_tools/measure_drift.gd). A smaller stroke stands
+## less of one.
+static func drawn_shape(spell: Spell) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if spell.drawn.has("tall"):  # a wave deep enough not to be read as a flick on the same buttons
+		for i in 61:
+			out.append(Vector2(180.0 * i / 60.0 - 90.0,
+				float(spell.drawn["tall"]) * sin(TAU * 3.0 * i / 60.0)))
+		return densify(out)
+	for point in GestureTemplates.preview_points(spell.gesture):
+		out.append(point * drawn_size(spell))
+	return out
+
+
+## Whether a shape, by its row of the drift table, stands the view having slid this far.
+static func stands_slide(row: Dictionary, slide: Vector2) -> bool:
+	if slide.length() < 1.0:  # the screen is still: it moves by less than a pixel
+		return true
+	var allow_x: float = row["right"] if slide.x >= 0.0 else row["left"]
+	var allow_y: float = row["down"] if slide.y >= 0.0 else row["up"]
+	return absf(slide.x) <= allow_x * DRAG_MARGIN and absf(slide.y) <= allow_y * DRAG_MARGIN
 
 
 static func line(a: Vector2, b: Vector2) -> PackedVector2Array:

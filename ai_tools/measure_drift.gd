@@ -6,11 +6,12 @@ extends SceneTree
 ## has their stroke smeared along the way they went, though their hand drew the shape cleanly on the
 ## screen. This draws every spell's picture at an even pace while the view slides a given distance
 ## (left, right, up or down), and finds the largest slide each spell survives. The answer is a
-## distance in world pixels over the whole stroke, so it holds for any drawing speed: a walk of
-## 300 px/s during a 0.8 s stroke is a slide of 240 px.
+## distance in world pixels over the whole stroke: a walk of 300 px/s during a 0.8 s stroke is a
+## slide of 240 px. The view does not always slide evenly: after a wizard stops it catches up fast at
+## first and slower after, which bends a stroke more. Each distance must be survived both ways.
 ##
 ## A new spell or a changed gesture can take over another spell's dragged shape, so run it after
-## either one and keep the whole table. It takes about four minutes.
+## either one and keep the whole table. It takes about fifteen minutes.
 ##
 ## Run from the project folder:
 ##     godot --headless --path . -s ai_tools/measure_drift.gd [-- out=data/ai/stroke_drift.json]
@@ -48,9 +49,11 @@ func _process(_delta: float) -> bool:
 	names.sort()
 	for spell_name: String in names:
 		var s: Spell = SpellData.spells[spell_name]
-		var shape := _densify(GestureTemplates.preview_points(s.gesture))
+		var ways := _as_drawn(s)
+		var shape := ways[0]
 		var row := {"size": GestureTemplates.bounds(shape).size.length()}
-		if not _reads(spell_name, s, shape, Vector2.ZERO):
+		if ways.any(func(way_round: PackedVector2Array) -> bool:
+				return not _reads(spell_name, s, way_round, Vector2.ZERO)):
 			# the picture itself is not read here (it needs a world: a ceiling, water); no figure for it
 			row["clean"] = false
 			table[spell_name] = row
@@ -60,7 +63,8 @@ func _process(_delta: float) -> bool:
 		for dir_name: String in DIRECTIONS:
 			var slide := 0.0
 			var way: Vector2 = DIRECTIONS[dir_name]
-			while slide + STEP <= LIMIT and _reads(spell_name, s, shape, way * (slide + STEP)):
+			while slide + STEP <= LIMIT and ways.all(func(way_round: PackedVector2Array) -> bool:
+					return _reads_dragged(spell_name, s, way_round, way * (slide + STEP))):
 				slide += STEP
 			row[dir_name] = slide
 			line += "  %s %3.0f" % [dir_name, slide]
@@ -73,8 +77,31 @@ func _process(_delta: float) -> bool:
 	return true
 
 
-## True when the stroke, dragged this far in all by the time it ends, is still read as the spell.
-func _reads(spell_name: String, s: Spell, shape: PackedVector2Array, slide: Vector2) -> bool:
+## The strokes the hand draws for a spell: its shape at the size it draws it, and both ways round
+## where it mirrors it to face a rival (see BrainHand).
+func _as_drawn(s: Spell) -> Array[PackedVector2Array]:
+	var ways: Array[PackedVector2Array] = [_densify(BrainStrokes.drawn_shape(s))]
+	if s.drawn.get("mirror", false) or s.gesture in GestureLibrary.TILTED:
+		var flipped := PackedVector2Array()
+		for point in ways[0]:
+			flipped.append(Vector2(-point.x, point.y))
+		ways.append(flipped)
+	return ways
+
+
+## True when the stroke is still read after a slide this far, whether the view slid evenly or was
+## catching up over the usual time of this spell's stroke.
+func _reads_dragged(spell_name: String, s: Spell, shape: PackedVector2Array,
+	slide: Vector2) -> bool:
+	var seconds := BrainStrokes.usual_stroke(spell_name, BrainStrokes.untimed_stroke("median"))
+	return (_reads(spell_name, s, shape, slide)
+		and _reads(spell_name, s, shape, slide, seconds))
+
+
+## True when the stroke, dragged this far in all by the time it ends, is still read as the spell. With
+## `catching_up` seconds, the view slides as a camera catching up over that long does.
+func _reads(spell_name: String, s: Spell, shape: PackedVector2Array, slide: Vector2,
+	catching_up := 0.0) -> bool:
 	var offset := Vector2(0, -260)
 	if s.gesture == "stone_wall":
 		offset = Vector2(0, GROUND_Y - shape[0].y - 4.0)
@@ -88,6 +115,10 @@ func _reads(spell_name: String, s: Spell, shape: PackedVector2Array, slide: Vect
 			walked += shape[i].distance_to(shape[i - 1])
 		# the hand moves at an even pace, so the view has slid this share of the way
 		var t := walked / maxf(length, 1.0)
+		if catching_up > 0.0:
+			var ticks := catching_up * 60.0
+			var keeps := 1.0 - BrainStrokes.VIEW_SMOOTHING / 60.0  # the share of its lag the view keeps each tick
+			t = (1.0 - pow(keeps, ticks * t)) / (1.0 - pow(keeps, ticks))
 		world.append(shape[i] + offset + slide * t)
 	_cast = ""
 	_caster.cast_stroke(s.buttons, world)
