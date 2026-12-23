@@ -326,7 +326,7 @@ func _map_leaps() -> void:
 	var ways := nav
 	var floors := Hound.water_tiles(get_tree())
 	_leap_task = WorkerThreadPool.add_task(func() -> void: ways.keep_leaps(Hound.LEAP, floors),
-		false, "bloodhound map")
+		true, "bloodhound map")  # (waited for: high)
 	building.wait_for(func() -> bool: return WorkerThreadPool.is_task_completed(_leap_task))
 
 

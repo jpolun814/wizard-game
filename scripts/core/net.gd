@@ -184,9 +184,9 @@ func _open_the_router() -> void:
 
 
 func _exit_tree() -> void:
-	# Every pool task must be waited for before the game ends: the recorders' logs are packed on the
-	# pool when a world is left, and a task still on the list at shutdown made the window hang when
-	# it was closed (2026-12-11; a headless run does not show it). This autoload leaves the tree
+	# The logs' thread must be waited for before the game ends: the recorders' logs are packed on it
+	# when a world is left (on the pool, a task not waited for at shutdown made the window hang when
+	# it was closed, 2026-12-11; a headless run does not show it). This autoload leaves the tree
 	# after the worlds, so every log is closed by now.
 	JsonLog.wait()
 	if _upnp_thread != null:

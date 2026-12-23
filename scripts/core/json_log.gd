@@ -4,7 +4,7 @@ extends RefCounted
 ## A log in JSON Lines (jsonlines.org): one JSON object to a line, each with `t` (seconds), `type`
 ## and that type's own named fields. It is written plain, so
 ## a log cut short keeps every whole line, and once closed it is packed with Zstandard
-## (`.jsonl.zst`) on a worker thread: the level is high (the project setting
+## (`.jsonl.zst`) in the background (see LogWorker): the level is high (the project setting
 ## compression/formats/zstd/compression_level) and takes some seconds on a long match, which must
 ## not stop the game. `tools/log_reader.py` reads both.
 
@@ -15,7 +15,6 @@ const PACKED := ".jsonl.zst"
 const LEFT_BEHIND := 120
 
 static var _open := {}     # path -> true, for the logs this program is writing
-static var _packing := {}  # path -> the worker task packing it
 
 var path := ""
 var _file: FileAccess
@@ -68,19 +67,13 @@ func close(then := Callable()) -> void:
 
 
 static func pack_in_background(plain: String, then := Callable()) -> void:
-	_collect()
-	if not _packing.has(plain):
-		_packing[plain] = WorkerThreadPool.add_task(_pack.bind(plain, then), false, "pack a log")
+	LogWorker.add(plain, _pack.bind(plain, then))
 
 
 ## Keeps the logs of one kind in a folder under a number of bytes, removing the oldest first. It
 ## looks at every file, so it runs on a thread: hundreds of logs stalled the start of a world.
 static func keep_under(folder: String, prefix: String, budget: int) -> void:
-	_collect()
-	var key := "%s/%s*" % [folder, prefix]
-	if not _packing.has(key):
-		_packing[key] = WorkerThreadPool.add_task(_forget_old.bind(folder, prefix, budget), false,
-			"forget old logs")
+	LogWorker.add("%s/%s*" % [folder, prefix], _forget_old.bind(folder, prefix, budget))
 
 
 static func _forget_old(folder: String, prefix: String, budget: int) -> void:
@@ -115,7 +108,6 @@ static func _size_of(path: String) -> int:
 
 ## Packs the plain logs a program that stopped early left in a folder.
 static func pack_leftovers(folder: String) -> void:
-	_collect()
 	var dir := DirAccess.open(folder)
 	if dir == null:
 		return
@@ -129,9 +121,7 @@ static func pack_leftovers(folder: String) -> void:
 
 ## Waits until every log being packed is done (for a tool that reads one).
 static func wait() -> void:
-	for plain: String in _packing.keys():
-		WorkerThreadPool.wait_for_task_completion(_packing[plain])
-	_packing.clear()
+	LogWorker.wait()
 
 
 ## The records of a log, plain or packed. A line not yet ended (the log is still being written, or
@@ -167,13 +157,6 @@ static func _unpacked_size(frame: PackedByteArray) -> int:
 		2:
 			return frame.decode_u32(at)
 	return frame.decode_u64(at)
-
-
-static func _collect() -> void:
-	for plain: String in _packing.keys():
-		if WorkerThreadPool.is_task_completed(_packing[plain]):
-			WorkerThreadPool.wait_for_task_completion(_packing[plain])
-			_packing.erase(plain)
 
 
 ## The packed file is written beside the plain one under another name and renamed when it is whole,

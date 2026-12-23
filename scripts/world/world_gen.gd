@@ -34,7 +34,7 @@ func matches(from_seed: int, plan: Dictionary) -> bool:
 
 ## Makes it on a worker thread.
 func start() -> void:
-	_task = WorkerThreadPool.add_task(run, false, "world generation")
+	_task = WorkerThreadPool.add_task(run, true, "world generation")  # (waited for: high)
 
 
 ## False while a worker thread is still at it.
