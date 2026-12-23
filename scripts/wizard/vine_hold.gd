@@ -9,6 +9,8 @@ const RETRY := 0.3  # after letting go, a vine cannot be grabbed again for this 
 
 var wizard: Wizard
 var _vine: Node2D  # the vine the wizard is hanging on, if any
+# the wizard has hold of `_vine`: a vine that burned away is a freed node, and that compares as null
+var _holds := false
 var _cooldown := 0.0
 var _moved := 0.0  # above zero for a moment after the wizard last climbed up or down
 
@@ -37,21 +39,23 @@ func climb() -> bool:
 	var pad := wizard.pad
 	var hands := wizard.global_position + Vector2(0, -20)
 	var sideways := pad.sideways()
-	if _vine != null and (not is_instance_valid(_vine) or not _vine.can_grab(hands)):
-		# the top of the vine: the wizard steps off it, at a walking pace the way a key leans
-		_vine = null
+	if _holds and (not is_instance_valid(_vine) or not _vine.can_grab(hands)):
+		# the top of the vine, or it is gone: the wizard steps off it, at a walking pace the way a key
+		# leans
+		_let_go()
 		WizardMotion.carry(wizard, sideways * Wizard.SPEED)
 	var up := pad.record.climb
 	var down := pad.record.down
 	var letting_go := pad.record.let_go
-	if _vine == null:
+	if not _holds:
 		if _cooldown > 0.0 or not up:
 			return false
 		for vine in wizard.get_tree().get_nodes_in_group("climbables"):
 			if vine.can_grab(hands):
 				_vine = vine
+				_holds = true
 				break
-		if _vine == null:
+		if not _holds:
 			return false
 	if letting_go or absf(sideways) > 0.5:
 		# Let go: a hop off the vine in the way the wizard was leaning.
@@ -59,11 +63,11 @@ func climb() -> bool:
 			Wizard.JUMP_VELOCITY * 0.6 if letting_go else 0.0)
 		# the push off the vine is the speed it goes on with through the air
 		WizardMotion.carry(wizard, sideways * Wizard.SPEED)
-		_vine = null
+		_let_go()
 		_cooldown = RETRY
 		return false
 	if down and wizard.is_on_floor():
-		_vine = null
+		_let_go()
 		_cooldown = RETRY
 		return false
 	# at once, not a slide onto the vine
@@ -75,3 +79,8 @@ func climb() -> bool:
 		_moved = 0.15
 	wizard.move_and_slide()
 	return true
+
+
+func _let_go() -> void:
+	_vine = null
+	_holds = false

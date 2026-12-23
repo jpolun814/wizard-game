@@ -78,7 +78,10 @@ var net_facing := 1.0
 var net_swing := false  # the host's is drawing back to strike
 # the wizard who raised this one from the dead (Raise Dead), or null for any other: it never attacks
 # its master, and fights the dead another wizard raised
-var master: Wizard
+var master: Wizard:
+	set(wizard):
+		master = wizard
+		_was_raised = wizard != null
 var hp := 30
 var max_hp := 30
 # a Faint takes all of it; it comes back as a wizard's does, and the enemy stands up when there is
@@ -109,6 +112,8 @@ var oiled_time: float: # oil on the body: a fire that takes hold burns twice as 
 var rises := false
 var _dice: RandomNumberGenerator  # its own (see Dice)
 var _swing_seen := false  # a puppet: the host's was drawing back at the last news
+# it has, or had, a master: one who has left the game is a freed node, and that compares as null
+var _was_raised := false
 var _foe: Mob       # a dead another wizard raised, which it has picked to fight
 var _master_sync := 0.0
 var _prey_time := 0.0
@@ -277,14 +282,16 @@ func center() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if _was_raised and (not is_instance_valid(master) or master.dead) and not _dead:
+		# it was held up by its master's will: when the master is beaten, or leaves the game, it falls
+		# (on every machine: the one that drove it may be the one that left)
+		_die()
+		return
 	if puppet:
 		_glide(delta)
 		return
 	if roams or guards:
 		_pick_prey(delta)
-	if master != null and (not is_instance_valid(master) or master.dead) and not _dead:
-		_die()  # it was held up by its master's will: when the master is beaten it falls
-		return
 	_share_raised(delta)
 	if _spawn <= 0.0:
 		Substances.live(self, delta)
