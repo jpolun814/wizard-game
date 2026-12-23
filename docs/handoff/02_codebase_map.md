@@ -255,11 +255,11 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 
 ## Familiars (2026-12-13, docs/handoff/33_familiars.md and 33b)
 - `ledger.gd`: `familiar` (the school bonded, or ""), `set_familiar`, `FAMILIAR_LEVELS` (+3 on known spells of that school).
-- `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school 40% of the time), `_bottle_names` (one bottle per school, plus one, in the plan).
-- `world_pages.gd`: sealed pages (`PagePickup.sealed`) are drawn from bags when read (`draw`, `choose`); `drop` lays a fallen wizard's bottle (`lay_bottle`).
+- `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school 40% of the time), `_bell_names` (one bell per school, plus one, in the plan).
+- `world_pages.gd`: sealed pages (`PagePickup.sealed`) are drawn from bags when read (`draw`, `choose`); `drop` lays a fallen wizard's bell (`lay_bell`).
 - `arena.gd`: `bond` (host decides, `_bonded` replayed to late machines through `_bonds_done`).
-- `familiar_bottle.gd` (`FamiliarBottle`, a `FallingPage` in group `bottles`, not `pages`): bonded with Tab (`WizardHand.read_underfoot`).
+- `familiar_bell.gd` (`FamiliarBell`, a `FallingPage` in group `bells`, not `pages`): bonded with Tab (`WizardHand.read_underfoot`).
 - `wizard/familiar.gd` (`Familiar`): the body that follows its wizard (or a decoy); `keep_all` makes it each frame; it is in group `familiars` and `lights` for the three that glow.
-- The brain: bottles are sighted in `brain_explore.gd` and scored as a bond in `brain_goals.gd` (`_bond_value`) and `sky_goals.gd`.
-- Tutorial: Row C, the corpse candle's bottle (`Tutorial.ROW_C_BOTTLE`).
+- The brain: bells are sighted in `brain_explore.gd` and scored as a bond in `brain_goals.gd` (`_bond_value`) and `sky_goals.gd`.
+- Tutorial: Row C, the corpse candle's bell (`Tutorial.ROW_C_BELL`).
 - Tests: `tests/unit/ledger_familiar_test.gd` (removed 2026-12-18), `tests/unit/page_draw_test.gd` (removed 2026-12-18), `tests/scene/page_draw_world_test.gd` (removed 2026-12-18), `tests/scene/familiar_follow_test.gd` (removed 2026-12-18), `tests/scene/familiar_bottle_test.gd` (removed 2026-12-18), `tests/scene/veil_row_c_test.gd` (removed 2026-12-18).

@@ -336,9 +336,9 @@ static func plan(
 			var spot: Vector2i = CASTLE_SPOTS[(k / castles.size()) % CASTLE_SPOTS.size()]
 			placed.append({"page": rest.pop_back(), "room": 0, "castle": spot, "castle_x": castle_at})
 	var caves := graph.rooms.any(func(room: Dictionary) -> bool: return not room.has("surface"))
-	# The bottles of the familiars come before the copies, so a copy is the one dropped for lack of a
-	# spot, never a bottle (33_familiars.md). They are laid by the same rule as the copies.
-	var lays: Array[String] = _bottle_names(rng)
+	# The bells of the familiars come before the copies, so a copy is the one dropped for lack of a
+	# spot, never a bell (33_familiars.md). They are laid by the same rule as the copies.
+	var lays: Array[String] = _bell_names(rng)
 	lays.append_array(copies)
 	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest
 	# out in the open, spread along it
@@ -362,7 +362,7 @@ static func plan(
 	return placed
 
 
-## The pages, then the bottles and copies, scattered about the cave floors (see CaveSpots).
+## The pages, then the bells and copies, scattered about the cave floors (see CaveSpots).
 static func _lay_in_the_caves(graph: WorldGraph, rest: Array[String], lays: Array[String],
 	placed: Array, rng: RandomNumberGenerator) -> void:
 	var spots: Array[Vector2i] = graph.surface["cave_spots"]
@@ -376,7 +376,7 @@ static func _lay_in_the_caves(graph: WorldGraph, rest: Array[String], lays: Arra
 			_add_copy(placed, lays.pop_front(), {"room": 0, "cave": tile})
 
 
-## In a world of great trees pages and bottles lie on the branches or on the ground, each as far
+## In a world of great trees pages and bells lie on the branches or on the ground, each as far
 ## from the rest as the places allow, and none where a wizard starts: "perch" is where one lies, in
 ## pixels. Uses no dice.
 static func _lay_about_the_trees(graph: WorldGraph, placed: Array) -> void:
@@ -422,13 +422,13 @@ static func _places_among_trees(graph: WorldGraph) -> Array[Vector2]:
 		return stacks.all(func(stack: Vector2) -> bool: return stack.distance_to(spot) > tile * 4))
 
 
-## One familiar's bottle for each school and one more, its school picked by the plan's own rng (so
-## the same seed lays the same bottles). Named "bottle:" and the school, as copies are "copy:".
-static func _bottle_names(rng: RandomNumberGenerator) -> Array[String]:
+## One familiar's bell for each school and one more, its school picked by the plan's own rng (so
+## the same seed lays the same bells). Named "bell:" and the school, as copies are "copy:".
+static func _bell_names(rng: RandomNumberGenerator) -> Array[String]:
 	var out: Array[String] = []
 	for school in SCHOOLS:
-		out.append("bottle:" + school)
-	out.append("bottle:" + SCHOOLS[rng.randi() % SCHOOLS.size()])
+		out.append("bell:" + school)
+	out.append("bell:" + SCHOOLS[rng.randi() % SCHOOLS.size()])
 	return out
 
 
@@ -446,10 +446,10 @@ static func _lay_copies(graph: WorldGraph, copies: Array[String], placed: Array)
 
 ## A copy's entry: its page, its place (the keys of `where`), and whether it is one of a stack.
 static func _add_copy(placed: Array, entry_name: String, where: Dictionary) -> void:
-	if entry_name.begins_with("bottle:"):
-		var bottle := {"page": "", "bottle": entry_name.get_slice(":", 1), "copy": false, "stack": false}
-		bottle.merge(where)
-		placed.append(bottle)
+	if entry_name.begins_with("bell:"):
+		var bell := {"page": "", "bell": entry_name.get_slice(":", 1), "copy": false, "stack": false}
+		bell.merge(where)
+		placed.append(bell)
 		return
 	var is_stack := entry_name.begins_with("stack:")
 	var entry := {"page": entry_name.get_slice(":", 1), "copy": not is_stack, "stack": is_stack}
@@ -491,8 +491,8 @@ static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 	var last: int = graph.size.x - SurfaceGen.MARGIN - 6
 	for entry_name in copies:
 		var best := _farthest_column(taken, range(first, last), graph)
-		if best < 0 and entry_name.begins_with("bottle:"):
-			# bottles are never dropped for lack of 40-tile spacing: pick the farthest column at least
+		if best < 0 and entry_name.begins_with("bell:"):
+			# bells are never dropped for lack of 40-tile spacing: pick the farthest column at least
 			# 3 tiles from every other pickup (33_familiars.md)
 			best = _farthest_column(taken, range(first, last), graph, WorldPages.CLUSTER_GAP)
 		if best < 0:

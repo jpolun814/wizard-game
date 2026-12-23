@@ -512,32 +512,84 @@ def corpse_candle(t):
     return img
 
 
-# each school's color, as SpellData.SCHOOL_COLORS
-SCHOOLS = {
-    "fire": (255, 106, 42), "water": (127, 216, 255), "air": (216, 228, 238),
-    "earth": (184, 134, 74), "flora": (111, 207, 106), "shadow": (122, 90, 160),
+# The hand bell a familiar answers to, one picture for each school: dark iron, lit from the top
+# left, with a turned wooden handle and two enameled bands in the school's color. One clear pixel
+# all round for the outline the game draws.
+BELL_INK = {
+    "k": (22, 18, 28, 255),
+    "d": (52, 48, 64, 255), "m": (88, 84, 104, 255), "l": (132, 130, 150, 255),
+    "h": (196, 194, 212, 255),
+    "w": (58, 36, 30, 255), "W": (96, 62, 44, 255), "L": (146, 102, 66, 255),
+    "v": (10, 7, 14, 255),  # the mouth
+}
+BELL_ART = [
+    "........................",
+    ".........kkkkkk.........",
+    "........kLLWWWwk........",
+    "........kLWWWWwk........",
+    ".........kLWWwk.........",
+    "........kLLWWWwk........",
+    ".......kLLWWWWwwk.......",
+    "........kLWWWWwk........",
+    ".........kLWWwk.........",
+    ".........khlmdk.........",
+    ".........kkkkkk.........",
+    ".........khlmdk.........",
+    "........khllmmdk........",
+    ".......khllmmmmdk.......",
+    ".......khlmmmmmdk.......",
+    ".......kddldlddlk.......",
+    ".......khlmmmmmdk.......",
+    ".......khlmmmmmdk.......",
+    "......khllmmmmmmdk......",
+    "......khlmmmmmmddk......",
+    ".....khllmmmmmmmddk.....",
+    "....khllmmmmmmmmmddk....",
+    "...khhlllllmmmmmmmddk...",
+    "..khllmmmmmmmmmmddddk...",
+    "..kkkkkkkkkkkkkkkkkkkk..",
+    "....kvvvvvvvvvvvvvvk....",
+    "......kkvvkhlkvvkk......",
+    "..........kmdk..........",
+    "...........kk...........",
+    "........................",
+]
+
+# The bands' colors: SpellData.SCHOOL_COLORS pushed further apart, as paint on metal has no glow to tell them by
+BANDS = {
+    "fire": (255, 106, 42), "water": (60, 160, 255), "air": (216, 228, 238),
+    "earth": (170, 112, 52), "flora": (90, 200, 80), "shadow": (140, 80, 200),
     "blood": (196, 22, 47),
 }
+BAND_ROWS = (16, 17, 18, 23, 24)
 
 
-def bottle(color):
-    """The sealed round flask a familiar waits in, a mist of its school's color inside."""
-    glass, edge, shine = (58, 70, 92, 255), (132, 152, 180, 255), (222, 236, 250, 255)
-    cork, wax = (150, 104, 62, 255), (150, 30, 40, 255)
-    light = tuple(min(255, v + 90) for v in color) + (255,)
-    full = tuple(color) + (255,)
+def bell(color):
+    """The bell with its bands enameled in this color, in the metal's own four steps of light."""
+    shade = lambda f: tuple(min(255, int(v * f)) for v in color) + (255,)
+    enamel = {
+        "d": shade(0.42), "m": shade(0.68), "l": shade(0.95),
+        "h": tuple(int(v + (255 - v) * 0.55) for v in color) + (255,),
+    }
     img = Image.new("RGBA", (24, 30), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rectangle((9, 6, 14, 13), fill=glass, outline=edge)
-    d.ellipse((3, 11, 20, 28), fill=glass, outline=edge)
-    d.ellipse((8, 18, 16, 25), fill=full)
-    d.ellipse((10, 20, 13, 23), fill=light)
-    d.point((15, 17), fill=full)
-    d.rectangle((9, 2, 14, 6), fill=cork)
-    d.rectangle((8, 6, 15, 7), fill=wax)
-    d.point((10, 8), fill=wax)
-    d.line((6, 16, 6, 20), fill=shine)
+    for y, row in enumerate(BELL_ART):
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            ink = BELL_INK[ch]
+            if y in BAND_ROWS and ch in enamel:
+                # (the engraved line inside the wide band is enameled over)
+                ink = enamel["m" if ch == "d" and 16 <= y <= 18 and 7 < x < 16 else ch]
+            img.putpixel((x, y), ink)
     return img
+
+
+def write_bells():
+    os.makedirs(OUT, exist_ok=True)
+    for school, color in BANDS.items():
+        path = os.path.join(OUT, "bell_%s.png" % school)
+        bell(color).save(path)
+        print("wrote", path)
 
 
 def main():
@@ -553,11 +605,7 @@ def main():
         path = os.path.join(OUT, "%s.png" % name)
         strip.save(path)
         print("wrote", path)
-
-    for school, color in SCHOOLS.items():
-        path = os.path.join(OUT, "bottle_%s.png" % school)
-        bottle(color).save(path)
-        print("wrote", path)
+    write_bells()
 
 
 if __name__ == "__main__":

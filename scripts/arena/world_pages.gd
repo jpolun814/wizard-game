@@ -59,7 +59,7 @@ func lay() -> void:
 			world.copies_laid += 1
 			if entry.has("x"):
 				world.copy_columns.append(entry["x"])
-		if not (entry.get("copy", false) or entry.get("stack", false) or entry.has("bottle")):
+		if not (entry.get("copy", false) or entry.get("stack", false) or entry.has("bell")):
 			open_bag.append(entry["page"])
 	# how many copies the allotment gave this world: the measurements see the ones dropped for lack
 	# of a spot
@@ -78,7 +78,7 @@ func lay() -> void:
 		var entry: Dictionary = layout[index]
 		var pickup := _node_for(entry, false)
 		# the same on every machine
-		pickup.name = ("Bottle%d" if entry.has("bottle") else "Page%d") % index
+		pickup.name = ("Bell%d" if entry.has("bell") else "Page%d") % index
 		_seal(pickup, entry)
 		# up in the castle: a column from its west end, and the floor's height in rows
 		if entry.has("castle"):
@@ -104,12 +104,12 @@ func lay() -> void:
 		_lay_clusters(layout.size())
 
 
-## The node a layout entry lies as: a familiar's bottle, a sky page (which falls), or a ground page.
+## The node a layout entry lies as: a familiar's bell, a sky page (which falls), or a ground page.
 static func _node_for(entry: Dictionary, sky: bool) -> PagePickup:
-	if entry.has("bottle"):
-		var bottle := FamiliarBottle.new()
-		bottle.school = entry["bottle"]
-		return bottle
+	if entry.has("bell"):
+		var bell := FamiliarBell.new()
+		bell.school = entry["bell"]
+		return bell
 	return FallingPage.new() if sky else PagePickup.new()
 
 
@@ -126,8 +126,8 @@ static func _kind_of(entry: Dictionary) -> String:
 ## Seals a pickup to its layout entry: it keeps no page name of its own. A stack holds three copies
 ## and lies fanned; the rest are one page.
 func _seal(pickup: PagePickup, entry: Dictionary) -> void:
-	if entry.has("bottle"):
-		return  # a bottle is not a page: it is bonded, not read (see FamiliarBottle)
+	if entry.has("bell"):
+		return  # a bell is not a page: it is bonded, not read (see FamiliarBell)
 	pickup.sealed = _kind_of(entry)
 	if pickup.sealed == "stack":
 		pickup.count = Pages.STACK_SIZE
@@ -145,7 +145,7 @@ func _lay_sky(layout: Array) -> void:
 	for index in layout.size():
 		var pickup := _node_for(layout[index], true) as FallingPage
 		# the same on every machine
-		pickup.name = ("Bottle%d" if layout[index].has("bottle") else "Page%d") % index
+		pickup.name = ("Bell%d" if layout[index].has("bell") else "Page%d") % index
 		_seal(pickup, layout[index])
 		pickup.rate = rng.randf_range(FallingPage.RATE_LEAST, FallingPage.RATE_MOST)
 		var shown_at := rng.randf_range(box.position.y + 120.0, box.end.y - 120.0)
@@ -330,7 +330,7 @@ static func _school_of(page: String) -> String:
 ## too little room round it gets the rest set down on the last spot, a little to one side of each
 ## other.
 func _cluster_spots(origin: Vector2, count: int, apart := CLUSTER_GAP - 1,
-		clear_of_pages := false, clear_of_bottles := false) -> Array[Vector2]:
+		clear_of_pages := false, clear_of_bells := false) -> Array[Vector2]:
 	var feet := world.floor_under(origin - Vector2(0.0, 8.0))
 	var column := floori(origin.x / World.TILE)
 	var reachable: Array[Vector2] = []  # the floor at each column a wizard can walk to, nearest first
@@ -360,15 +360,15 @@ func _cluster_spots(origin: Vector2, count: int, apart := CLUSTER_GAP - 1,
 		var gap_ok := true
 		for other in out:
 			gap_ok = gap_ok and absf(other.x - spot.x) >= CLUSTER_GAP * World.TILE - 1.0
-		# a familiar's bottle lies away from every page too (33_familiars.md), not only from its book; a
+		# a familiar's bell lies away from every page too (33_familiars.md), not only from its book; a
 		# pickup of a seat does not (its spot is unchanged)
 		if gap_ok and absf(spot.x - origin.x) >= apart * World.TILE \
 				and (not clear_of_pages or _clear_of_pages(spot)) \
-				and (not clear_of_bottles or _clear_of_bottles(spot)):
+				and (not clear_of_bells or _clear_of_bells(spot)):
 			out.append(spot)
 		if out.size() == count:
 			break
-	# no room: the rest lie on the spots there are, or on the spawn's own floor. A bottle takes the
+	# no room: the rest lie on the spots there are, or on the spawn's own floor. A bell takes the
 	# next reachable spot that is clear of pages (the search above checked each one's floor, walls and
 	# pools); if there is none, the old offset is used.
 	while out.size() < count:
@@ -396,11 +396,11 @@ func _clear_of_pages(point: Vector2) -> bool:
 	return true
 
 
-## True when no familiar bottle of this world lies within CLUSTER_GAP tiles of `point`.
-func _clear_of_bottles(point: Vector2) -> bool:
-	for bottle: Node in world.get_tree().get_nodes_in_group("bottles"):
-		if bottle.get_parent() == world and is_instance_valid(bottle) \
-				and (bottle as Node2D).global_position.distance_to(point) < CLUSTER_GAP * World.TILE:
+## True when no familiar bell of this world lies within CLUSTER_GAP tiles of `point`.
+func _clear_of_bells(point: Vector2) -> bool:
+	for bell: Node in world.get_tree().get_nodes_in_group("bells"):
+		if bell.get_parent() == world and is_instance_valid(bell) \
+				and (bell as Node2D).global_position.distance_to(point) < CLUSTER_GAP * World.TILE:
 			return false
 	return true
 
@@ -419,7 +419,7 @@ func drop(wizard: Wizard) -> void:
 	if not held.is_empty():
 		lay_spoils(name, held, spot)
 		Net.send(world, &"_lay_spoils", [name, held, spot])
-	# the familiar's bottle lies apart from the book, so a player can take it or leave it
+	# the familiar's bell lies apart from the book, so a player can take it or leave it
 	# (33_familiars.md)
 	var school: String = wizard.ledger.familiar
 	if school != "":
@@ -429,12 +429,12 @@ func drop(wizard: Wizard) -> void:
 		else:
 			# on the floor a wizard can walk to, 3 tiles or more off, and off every page
 			at = _cluster_spots(spot, 1, 3, true)[0]
-		var bottle_name := "Bottle" + String(wizard.name) + "_fallen"
+		var bell_name := "Bell" + String(wizard.name) + "_fallen"
 		MatchRecorder.event(world, "familiar", {"id": wizard.get_instance_id(), "school": "",
 			"from": school,
 			"x": int(at.x), "y": int(at.y)})
-		lay_bottle(bottle_name, school, at, String(wizard.name))
-		Net.send(world, &"_lay_bottle", [bottle_name, school, at, String(wizard.name)])
+		lay_bell(bell_name, school, at, String(wizard.name))
+		Net.send(world, &"_lay_bell", [bell_name, school, at, String(wizard.name)])
 
 
 ## The host says every few seconds which pages still lie, because a page read while a machine was
@@ -460,17 +460,17 @@ func left(names: Array) -> void:
 
 
 
-## A fallen wizard's familiar lies in a bottle (see drop). The fallen wizard, on every machine, has
+## A fallen wizard's familiar leaves its bell (see drop). The fallen wizard, on every machine, has
 ## no
 ## familiar after this: its bond went with it.
-func lay_bottle(bottle_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
-	var bottle := FamiliarBottle.new()
-	bottle.school = school
-	bottle.name = bottle_name
-	bottle.home = spot  # it lies there (a sky bottle hangs there too: no drift)
-	bottle.rate = 0.0
-	bottle.position = spot
-	world.add_child(bottle)
+func lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
+	var bell := FamiliarBell.new()
+	bell.school = school
+	bell.name = bell_name
+	bell.home = spot  # it lies there (a sky bell hangs there too: no drift)
+	bell.rate = 0.0
+	bell.position = spot
+	world.add_child(bell)
 	var fallen := world.get_node_or_null(NodePath(wizard_name)) as Wizard
 	if fallen != null:
 		fallen.ledger.set_familiar("")

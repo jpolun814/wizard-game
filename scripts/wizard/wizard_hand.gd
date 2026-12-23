@@ -90,29 +90,29 @@ static func hand_of(w: Wizard) -> Caster:
 
 
 ## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena
-## says who gets a page: see `Arena.read_page`). With none to read, a familiar's bottle is bonded,
+## says who gets a page: see `Arena.read_page`). With none to read, a familiar's bell is bonded,
 ## and with none of those a berry is eaten.
 static func read_underfoot(w: Wizard) -> void:
 	var lying := PagePickup.under(w.get_tree(), w)
 	if lying != null and lying.gives(w.ledger):
 		w.get_parent().read_page(lying, w)
 		return
-	# a page first: a bottle is bonded only when no page is there to read
-	var bottle := FamiliarBottle.bottle_underfoot(w.get_tree(), w)
-	if bottle != null:
-		w.get_parent().read_page(bottle, w)
+	# a page first: a bell is bonded only when no page is there to read
+	var bell := FamiliarBell.bell_underfoot(w.get_tree(), w)
+	if bell != null:
+		w.get_parent().read_page(bell, w)
 		return
 	var food := food_underfoot(w)
 	if food != null:
 		food.eat(w)
 
 
-## Whether Tab has a page to read or a bottle to bond where this wizard stands, which come before
+## Whether Tab has a page to read or a bell to bond where this wizard stands, which come before
 ## anything to eat.
 static func tab_has_a_read(w: Wizard) -> bool:
 	var lying := PagePickup.under(w.get_tree(), w)
 	return ((lying != null and lying.gives(w.ledger))
-		or FamiliarBottle.bottle_underfoot(w.get_tree(), w) != null)
+		or FamiliarBell.bell_underfoot(w.get_tree(), w) != null)
 
 
 ## The thing to eat that this wizard stands beside (the group "food"), or null.

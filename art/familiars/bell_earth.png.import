@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfanpc5n63h6y"
-path="res://.godot/imported/bottle_blood.png-2e8c5c21ac7e874c55385c5919c8befe.ctex"
+uid="uid://bu2isd1abky8e"
+path="res://.godot/imported/bell_earth.png-70a897a957794cf53536483d01ac529d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/bottle_blood.png"
-dest_files=["res://.godot/imported/bottle_blood.png-2e8c5c21ac7e874c55385c5919c8befe.ctex"]
+source_file="res://art/familiars/bell_earth.png"
+dest_files=["res://.godot/imported/bell_earth.png-70a897a957794cf53536483d01ac529d.ctex"]
 
 [params]
 

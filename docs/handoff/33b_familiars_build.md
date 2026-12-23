@@ -78,23 +78,23 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 - **Light** (salamander, sylph, corpse candle): a `PointLight2D`, `Fx.soft("light_01")`, `texture_scale = 220.0 / Fx.TEX_SIZE`, colors (1.0, 0.51, 0.12), (0.75, 0.84, 1.0), (0.86, 0.12, 0.2). Check `Eyes._lights_now` picks it up, so the AI sees by it too. Set the energy by eye in an underground world and show the owner.
 - **Hidden:** it is seen exactly when its wizard is (`WizardStatus.is_seen_by` / `is_faded`): fade it and switch its light off with them.
 - **Decoy** (`scripts/spells/decoy.gd`): when its caster has a familiar, make a copy that follows the decoy.
-- **Death:** the body goes; the bottle appears (step 4). **Wild Shape, Golem, Fight or Flight:** nothing changes.
+- **Death:** the body goes; the bell appears (step 4). **Wild Shape, Golem, Fight or Flight:** nothing changes.
 
 **Done when:** `tests/scene/familiar_follow_test.gd` (removed 2026-12-18) passes: it follows; it doesn't jump when the wizard does; past 430 px it teleports; over a gap it waits; a floater never teleports for a jump; a spell that hurts everything in a circle doesn't touch it; a faded wizard's familiar is faded.
 
-## 4. Bottles
+## 4. Bells
 
-**New:** `scripts/terrain/familiar_bottle.gd` (`class_name FamiliarBottle`, group `"bottles"`), with `var school`.
+**New:** `scripts/terrain/familiar_bell.gd` (`class_name FamiliarBell`, group `"bells"`), with `var school`.
 
-- Picture: `art/familiars/bottle_<school>.png`. It bobs, glows, sheds motes and is outlined in its school's color exactly as a school page does today. Move that code from `PagePickup._ready` into one shared helper first.
+- Picture: `art/familiars/bell_<school>.png`. It bobs, glows, sheds motes and is outlined in its school's color as a school page does, but more gently (33_familiars.md). Move that code from `PagePickup._ready` into one shared helper first.
 - Reach: the same as a page (`PagePickup.reached_from`). Under it: "Press Tab to bond". For the school the wizard already has, no words show and Tab does nothing.
-- **Tab** (`WizardHand.read_underfoot`): a page underfoot first; otherwise a bottle.
-- **Host decides**, as for pages: an ask-to-bond RPC like `_ask_to_read`, then `_bonded` on every machine, and a list of done bonds for late machines like `_taken_reads`. The bonder's ledger gets `set_familiar`, the bottle goes, and if they had a familiar its bottle is laid on the floor at that spot.
-- **In a world:** after the unique pages and **before the copies**, lay 8 bottles (copies already run out of spots and get dropped; a copy must be dropped rather than a bottle, in castles' `CASTLE_SPOTS` too): one of each school and one more picked by the world's dice. Place them as copies are placed (`Pages._lay_copies`: halls and open ground, as far from everything as can be), never within 3 tiles of a page or another bottle. Sky world: they drift like `FallingPage`.
-- **Fallen wizard** (`WorldPages.drop`): if they had a familiar, lay its bottle at least 3 tiles to one side of the pile, on floor a wizard can walk to (see `_cluster_spots`); in the sky, hang it apart. Then `set_familiar("")`.
-- **Waiting room and lab:** seven bottles in a row, endless (bonding doesn't use one up, and no old bottle is left).
+- **Tab** (`WizardHand.read_underfoot`): a page underfoot first; otherwise a bell.
+- **Host decides**, as for pages: an ask-to-bond RPC like `_ask_to_read`, then `_bonded` on every machine, and a list of done bonds for late machines like `_taken_reads`. The bonder's ledger gets `set_familiar`, the bell goes, and if they had a familiar its bell is laid on the floor at that spot.
+- **In a world:** after the unique pages and **before the copies**, lay 8 bells (copies already run out of spots and get dropped; a copy must be dropped rather than a bell, in castles' `CASTLE_SPOTS` too): one of each school and one more picked by the world's dice. Place them as copies are placed (`Pages._lay_copies`: halls and open ground, as far from everything as can be), never within 3 tiles of a page or another bell. Sky world: they drift like `FallingPage`.
+- **Fallen wizard** (`WorldPages.drop`): if they had a familiar, lay its bell at least 3 tiles to one side of the pile, on floor a wizard can walk to (see `_cluster_spots`); in the sky, hang it apart. Then `set_familiar("")`.
+- **Waiting room and lab:** seven bells in a row, endless (bonding doesn't use one up, and no old bell is left).
 
-**Done when:** `tests/scene/familiar_bottle_test.gd` (removed 2026-12-18) passes: 8 bottles with every school; none within 3 tiles of a page; bonding sets the ledger; swapping leaves the old bottle; a death leaves pile and bottle in separate reach; Tab with both in reach reads the page. A net test bonds on a client and checks host and client agree, and a late joiner too.
+**Done when:** `tests/scene/familiar_bottle_test.gd` (removed 2026-12-18) passes: 8 bells with every school; none within 3 tiles of a page; bonding sets the ledger; swapping leaves the old bell; a death leaves pile and bell in separate reach; Tab with both in reach reads the page. A net test bonds on a client and checks host and client agree, and a late joiner too.
 
 ## 5. Spellbook and text
 
@@ -110,7 +110,7 @@ Covered by step 4. Add to the F1 panel (`scripts/ui/debug_panel.gd`): set a fami
 
 **File:** `scripts/arena/tutorial.gd`. It teaches through the world: no popups, no new words.
 
-- After veil Row B, lay a Necromancy bottle, then **Row C: 7 turrets**, built and spaced exactly as rows A and B (6 columns apart, so bolts are more than 0.5 s apart).
+- After veil Row B, lay a Necromancy bell, then **Row C: 7 turrets**, built and spaced exactly as rows A and B (6 columns apart, so bolts are more than 0.5 s apart).
 - The counts: after Row B the player has Crimson Veil at level 4, which stops 5. With the candle it is level 7, which stops 8. Seven bolts pass only with the candle. Recheck these against `Wizard.VEIL_BLOWS` and the spell's `levels`.
 - Seven bolts take about 4.5 s to run through: check that Crimson Veil lasts long enough for that, not only that it stops enough blows.
 - Later columns and `STARTS` move along; follow how the veil rows were inserted.
@@ -126,9 +126,9 @@ Read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_mo
 - **Sealed pages:** `sight_facts()` of a sealed pickup (and of a Mirage) says only that it is sealed, and how many it holds. The brain never reads the bags. Its value is the average, over that set, of what `_take_page`'s scoring gives a new spell or a level (`brain_goals.gd` ~line 340, `sky_goals.gd` ~line 36), weighted by the draw rules for its own familiar.
 - **Bonding** is one more thing it can go and do, scored in the same picture as a page: the value of +3 levels on its known spells of that school, minus what it gives up if it swaps.
 - **Rivals:** it may read a familiar it can see, and judge that rival's spells of that school 3 levels up. It never reads a rival's ledger.
-- A bottle it has seen is remembered like a page (`Sighting`).
+- A bell it has seen is remembered like a page (`Sighting`).
 
-**Done when:** `python tools/ai_trial.py` runs; a test shows a brain walking to the bottle of its strongest school and leaving a worse one; the report says how often AI wizards bonded.
+**Done when:** `python tools/ai_trial.py` runs; a test shows a brain walking to the bell of its strongest school and leaving a worse one; the report says how often AI wizards bonded.
 
 ## 9. Recording and finish
 

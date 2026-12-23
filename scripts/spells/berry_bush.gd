@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		if _withered >= WITHER_SECONDS:
 			queue_free()
 	var player := get_tree().get_first_node_in_group("player") as Wizard
-	# (a page or a bottle under the same spot takes the Tab first)
+	# (a page or a bell under the same spot takes the Tab first)
 	_hint.visible = (player != null and not player.dead and is_under(player)
 		and not WizardHand.tab_has_a_read(player))
 

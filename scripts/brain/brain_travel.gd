@@ -699,21 +699,21 @@ func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
 
 
 func read_page_underfoot() -> void:
-	# (a bottle is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
-	for group: StringName in [&"pages", &"bottles", &"food"]:
+	# (a bell is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
+	for group: StringName in [&"pages", &"bells", &"food"]:
 		for pickup: SeenPage in brain.notice.known(group):
 			if not pickup.is_under(wizard):
 				continue
 			if not pickup.gives(wizard.ledger) or not _worth_reading(pickup):
 				continue
 			# standing on the place of a page it believes in, the body must find that very page (or
-			# its bottle) to read it. If it finds nothing, or another thing, the page it believes in
+			# its bell) to read it. If it finds nothing, or another thing, the page it believes in
 			# is gone: it forgets it, or it would Tab at this place for ever (the sky soak's stall)
 			var found: Node = PagePickup.under(wizard.get_tree(), wizard)
 			if found == null:
-				found = FamiliarBottle.bottle_underfoot(wizard.get_tree(), wizard)
+				found = FamiliarBell.bell_underfoot(wizard.get_tree(), wizard)
 			if group == &"food":
-				# (a page or a bottle there takes the Tab first)
+				# (a page or a bell there takes the Tab first)
 				if WizardHand.tab_has_a_read(wizard):
 					continue
 				found = WizardHand.food_underfoot(wizard)
@@ -726,12 +726,12 @@ func read_page_underfoot() -> void:
 			return
 
 
-## A bottle is read (bonded) only when the brain's own bond value for its school is above zero:
+## A bell is read (bonded) only when the brain's own bond value for its school is above zero:
 ## the same score that chose it (BrainGoals._bond_value). A page is always worth reading.
 func _worth_reading(pickup: SeenPage) -> bool:
 	if pickup.servings() > 0:
 		return wizard.max_stamina < Wizard.MAX_STAMINA  # something to mend
-	var school := pickup.bottle()
+	var school := pickup.bell()
 	if school == "":
 		return true
 	return brain.goals._bond_value(school) > 0.0

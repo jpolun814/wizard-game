@@ -104,14 +104,15 @@ func _ready() -> void:
 	PagePickup.glow_of(self, _glow, FLOAT)
 
 
-## The light a page or a familiar's bottle gives off, and the motes of its color that drift up off
-## it. Shared by both, so a bottle glows exactly as a school page does (33b step 4).
-static func glow_of(owner_node: Node2D, glow: Color, height: float) -> void:
+## The light a page or a familiar's bell gives off, and the motes of its color that drift up off
+## it. Shared by both (33b step
+## 4); a bell asks for less `energy`, so its school's color does not burn to white.
+static func glow_of(owner_node: Node2D, glow: Color, height: float, energy := 0.9) -> void:
 	var light := PointLight2D.new()  # and lights the dark round it, in the school's color
 	light.texture = Fx.glow("light_01")
 	light.texture_scale = 420.0 / Fx.TEX_SIZE
 	light.color = glow
-	light.energy = 0.9
+	light.energy = energy
 	light.position = Vector2(0, -height)
 	owner_node.add_child(light)
 	# motes of its color drifting up off it

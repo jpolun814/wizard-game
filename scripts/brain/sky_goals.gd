@@ -25,16 +25,16 @@ func choose() -> void:
 	brain.explore.note_sights(0.0)
 	scored = []
 	var here := wizard.global_position
-	# a bottle is a bond, scored and read as a page is (BrainGoals._bond_value)
-	for pickup: SeenPage in brain.notice.known(&"pages") + brain.notice.known(&"bottles"):
+	# a bell is a bond, scored and read as a page is (BrainGoals._bond_value)
+	for pickup: SeenPage in brain.notice.known(&"pages") + brain.notice.known(&"bells"):
 		if (not pickup.gives(wizard.ledger) or (pickup.mirage() and brain.wise_to_mirages)
 				or not brain.seen_pages.has(pickup.node_id)):
 			continue
 		# as on the ground (BrainGoals._pages): what a page of new spells would do, or what a
 		# copy of a known spell adds
 		var value := 0.0
-		if pickup.bottle() != "":
-			value = _bond_value(pickup.bottle())
+		if pickup.bell() != "":
+			value = _bond_value(pickup.bell())
 		elif pickup.sealed() != "":
 			value = _sealed_value(pickup)  # what it may hold, by the draw's odds (see _sealed_value)
 		elif not pickup.new_pages(wizard.ledger).is_empty():
@@ -42,7 +42,7 @@ func choose() -> void:
 				value += school_value(school)
 			if pickup.schools().is_empty():
 				value = _chant_value()
-		if pickup.bottle() == "" and pickup.sealed() == "":
+		if pickup.bell() == "" and pickup.sealed() == "":
 			value += _level_gain(pickup)
 		scored.append({"kind": "page", "page": pickup,
 			"rate": _score(value - _risk(pickup.global_position),

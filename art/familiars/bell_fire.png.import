@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtmktm34mbto7"
-path="res://.godot/imported/bottle_water.png-8b09aa8b609cc7fe91e37dc1e5ea02ff.ctex"
+uid="uid://dtjyllyts26y3"
+path="res://.godot/imported/bell_fire.png-fa9c97e8ccdd9f914962cca45c2c305b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/bottle_water.png"
-dest_files=["res://.godot/imported/bottle_water.png-8b09aa8b609cc7fe91e37dc1e5ea02ff.ctex"]
+source_file="res://art/familiars/bell_fire.png"
+dest_files=["res://.godot/imported/bell_fire.png-fa9c97e8ccdd9f914962cca45c2c305b.ctex"]
 
 [params]
 

@@ -91,7 +91,7 @@ func test_walker_familiar_waits_at_gap() -> void:
 	TestStage.close(lab)
 
 
-func test_world_bottles_swap_drop_and_carry() -> void:
+func test_world_bells_swap_drop_and_carry() -> void:
 	MatchRecorder.silent = true
 	var host := MatchHost.new()
 	add_child(host)
@@ -106,49 +106,49 @@ func test_world_bottles_swap_drop_and_carry() -> void:
 	assert_not_null(w1)
 	await wait_physics_frames(4)
 
-	# Every school has a bottle in the world, and none lies within 3 tiles of a page.
-	var bottles: Array[FamiliarBottle] = []
+	# Every school has a bell in the world, and none lies within 3 tiles of a page.
+	var bells: Array[FamiliarBell] = []
 	var pages: Array[PagePickup] = []
 	var schools := {}
-	for node: Node in get_tree().get_nodes_in_group("bottles"):
-		if node is FamiliarBottle:
-			var b := node as FamiliarBottle
-			bottles.append(b)
+	for node: Node in get_tree().get_nodes_in_group("bells"):
+		if node is FamiliarBell:
+			var b := node as FamiliarBell
+			bells.append(b)
 			schools[b.school] = true
 	for node: Node in get_tree().get_nodes_in_group("pages"):
-		if node is PagePickup and not node is FamiliarBottle:
+		if node is PagePickup and not node is FamiliarBell:
 			pages.append(node as PagePickup)
 	for school: String in SpellData.SCHOOL_BUTTONS:
-		assert_true(schools.has(school), "world missing familiar bottle for %s" % school)
-	assert_gt(bottles.size(), 0, "expected bottles in world")
+		assert_true(schools.has(school), "world missing familiar bell for %s" % school)
+	assert_gt(bells.size(), 0, "expected bells in world")
 	var min_gap := 3.0 * ArenaGen.TILE
-	for b: FamiliarBottle in bottles:
+	for b: FamiliarBell in bells:
 		for p: PagePickup in pages:
 			assert_gte(
 				b.global_position.distance_to(p.global_position),
 				min_gap - 1.0,
-				"%s bottle too close to page %s" % [b.school, p.name]
+				"%s bell too close to page %s" % [b.school, p.name]
 			)
-	if bottles.size() < 2:
+	if bells.size() < 2:
 		host.queue_free()
 		return
 
 	# Swapping in a world leaves <name>_old behind.
 	w1.player.ledger.set_familiar("Fire")
-	var swap_bottle := bottles[0]
-	var swap_school := swap_bottle.school
+	var swap_bell := bells[0]
+	var swap_school := swap_bell.school
 	if swap_school == "Fire":
-		swap_bottle = bottles[1]
-		swap_school = swap_bottle.school
-	var swap_name := String(swap_bottle.name)
-	var swap_at := swap_bottle.global_position
+		swap_bell = bells[1]
+		swap_school = swap_bell.school
+	var swap_name := String(swap_bell.name)
+	var swap_at := swap_bell.global_position
 	w1.call("_bonded", "test_swap_1", swap_name, String(w1.player.name), swap_school, swap_at)
 	assert_eq(w1.player.ledger.familiar, swap_school)
-	var old_bottle := w1.get_node_or_null(NodePath(swap_name + "_old")) as FamiliarBottle
-	assert_not_null(old_bottle, "swap in a world must leave <name>_old bottle")
-	assert_eq(old_bottle.school, "Fire")
+	var old_bell := w1.get_node_or_null(NodePath(swap_name + "_old")) as FamiliarBell
+	assert_not_null(old_bell, "swap in a world must leave <name>_old bell")
+	assert_eq(old_bell.school, "Fire")
 
-	# Dying lays a bottle apart from the book and clears the familiar.
+	# Dying lays a bell apart from the book and clears the familiar.
 	var rival: Wizard = null
 	for r: Wizard in w1.rivals:
 		if is_instance_valid(r) and not r.dead:
@@ -162,30 +162,30 @@ func test_world_bottles_swap_drop_and_carry() -> void:
 	assert_eq(rival.ledger.familiar, "")
 	var spoils := w1.get_node_or_null(NodePath("Spoils" + String(rival.name))) as PagePickup
 	var fallen := w1.get_node_or_null(
-		NodePath("Bottle" + String(rival.name) + "_fallen")
-	) as FamiliarBottle
-	assert_not_null(fallen, "death must lay a fallen familiar bottle")
+		NodePath("Bell" + String(rival.name) + "_fallen")
+	) as FamiliarBell
+	assert_not_null(fallen, "death must lay a fallen familiar bell")
 	assert_eq(fallen.school, "Blood")
 	if spoils != null:
 		assert_gt(fallen.global_position.distance_to(spoils.global_position), ArenaGen.TILE)
 
-	# Late joiner receives _bonds_gone replay: wizard bonds and bottle is consumed.
-	var replay_bottle := FamiliarBottle.new()
-	replay_bottle.name = "BottleReplayTest"
-	replay_bottle.school = "Air"
-	replay_bottle.global_position = w1.player.global_position
-	w1.add_child(replay_bottle)
+	# Late joiner receives _bonds_gone replay: wizard bonds and bell is consumed.
+	var replay_bell := FamiliarBell.new()
+	replay_bell.name = "BellReplayTest"
+	replay_bell.school = "Air"
+	replay_bell.global_position = w1.player.global_position
+	w1.add_child(replay_bell)
 	w1.player.ledger.set_familiar("")
 	w1.call("_bonds_gone", [{
 		"id": "late_bond_1",
-		"bottle": "BottleReplayTest",
+		"bell": "BellReplayTest",
 		"wizard": String(w1.player.name),
 		"school": "Air",
-		"at": replay_bottle.global_position,
+		"at": replay_bell.global_position,
 	}])
 	await wait_physics_frames(2)
 	assert_eq(w1.player.ledger.familiar, "Air")
-	assert_true(not is_instance_valid(replay_bottle) or replay_bottle.is_queued_for_deletion())
+	assert_true(not is_instance_valid(replay_bell) or replay_bell.is_queued_for_deletion())
 
 	# A world-1 bond carries into world 2.
 	w1.ledgers[w1.my_seat()] = w1.player.ledger

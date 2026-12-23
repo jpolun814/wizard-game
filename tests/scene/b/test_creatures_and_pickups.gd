@@ -62,7 +62,7 @@ func test_piranhas_shocked_and_sentinel_los() -> void:
 	await wait_physics_frames(1)
 
 
-func test_page_pickup_copies_and_familiar_bottle() -> void:
+func test_page_pickup_copies_and_familiar_bell() -> void:
 	var spot := TestStage.floor_spot(_lab, -10)
 	var w := _lab.player
 	TestStage.reset_wizard(w, spot)
@@ -85,12 +85,12 @@ func test_page_pickup_copies_and_familiar_bottle() -> void:
 	_lab.read_page(page2, w)
 	assert_eq(w.ledger.level("Ignite"), 2)
 
-	var bottle := FamiliarBottle.new()
-	bottle.school = "Water"
-	_lab.add_child(bottle)
-	bottle.global_position = spot
+	var bell := FamiliarBell.new()
+	bell.school = "Water"
+	_lab.add_child(bell)
+	bell.global_position = spot
 	await wait_physics_frames(2)
-	assert_true(bottle.is_under(w))
-	assert_true(bottle.gives(w.ledger))
-	bottle.queue_free()
+	assert_true(bell.is_under(w))
+	assert_true(bell.gives(w.ledger))
+	bell.queue_free()
 	await wait_physics_frames(1)

@@ -59,10 +59,10 @@ var _ground: Terrain
 # counts the same copies (see `_pages_gone`)
 var _taken_reads: Array = []
 # familiar bonds made in this world (the host's list, sent to a machine that comes in late, like
-# _taken_reads), and the bottles already bonded on this machine (a bond is applied once)
+# _taken_reads), and the bells already bonded on this machine (a bond is applied once)
 var _bonds_done: Array = []
 var _applied_bonds := {}
-# the host's count of bonds, so each bond has an id of its own (an endless bottle is bonded again)
+# the host's count of bonds, so each bond has an id of its own (an endless bell is bonded again)
 var _bond_serial := 0
 # the pickup names already read here: a read is counted once on each machine, however many messages
 # carry it
@@ -271,9 +271,9 @@ func _on_page_found(_page: String) -> void:
 ## two never read the same one: a
 ## person on another machine asks it, and the page is read on every machine once it answers.
 func read_page(pickup: PagePickup, wizard: Wizard) -> void:
-	# a familiar's bottle is bonded, not read: the same Tab, and the same host decides (see _bond)
-	if pickup is FamiliarBottle:
-		_bond(pickup as FamiliarBottle, wizard)
+	# a familiar's bell is bonded, not read: the same Tab, and the same host decides (see _bond)
+	if pickup is FamiliarBell:
+		_bond(pickup as FamiliarBell, wizard)
 		return
 	if Net.online() and not Net.is_host():
 		_ask_to_read.rpc_id(1, String(pickup.name))
@@ -346,63 +346,63 @@ func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void
 	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": pages})
 
 
-## A wizard reads the bottle it stands under: it bonds with that familiar (33_familiars.md). As for
+## A wizard reads the bell it stands under: it bonds with that familiar (33_familiars.md). As for
 ## a
 ## page, the host decides: a person on another machine asks it, and the bond is made on every
 ## machine.
-func _bond(bottle: FamiliarBottle, wizard: Wizard) -> void:
+func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 	if Net.online() and not Net.is_host():
-		_ask_to_bond.rpc_id(1, String(bottle.name))
+		_ask_to_bond.rpc_id(1, String(bell.name))
 		return
 	_bond_serial += 1
 	var id := "bond%d" % _bond_serial
-	_bonded(id, String(bottle.name), String(wizard.name), bottle.school, bottle.global_position)
-	Net.send(self, &"_bonded", [id, String(bottle.name), String(wizard.name), bottle.school,
-		bottle.global_position])
+	_bonded(id, String(bell.name), String(wizard.name), bell.school, bell.global_position)
+	Net.send(self, &"_bonded", [id, String(bell.name), String(wizard.name), bell.school,
+		bell.global_position])
 
 
-## On the host: a person on another machine asks to bond with a bottle. Someone else may have had it
+## On the host: a person on another machine asks to bond with a bell. Someone else may have had it
 ## first.
 @rpc("any_peer", "call_remote", "reliable")
-func _ask_to_bond(bottle_name: String) -> void:
+func _ask_to_bond(bell_name: String) -> void:
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	var bottle := get_node_or_null(NodePath(bottle_name)) as FamiliarBottle
-	if (asker == null or asker.dead or bottle == null or bottle.is_queued_for_deletion()
-			or not bottle.gives(asker.ledger) or not bottle.is_under(asker)):
+	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
+	if (asker == null or asker.dead or bell == null or bell.is_queued_for_deletion()
+			or not bell.gives(asker.ledger) or not bell.is_under(asker)):
 		return
-	_bond(bottle, asker)
+	_bond(bell, asker)
 
 
-## On every machine: a wizard is bonded with the familiar of a bottle. The bottle goes; the familiar
+## On every machine: a wizard is bonded with the familiar of a bell. The bell goes; the familiar
 ## the
-## wizard had before (if any) is put back in a bottle on the same spot, for anyone to take.
+## wizard had before (if any) has its bell put down on the same spot, for anyone to take.
 @rpc("authority", "call_remote", "reliable")
-func _bonded(id: String, bottle_name: String, wizard_name: String, school: String,
+func _bonded(id: String, bell_name: String, wizard_name: String, school: String,
 		at: Vector2) -> void:
 	if _applied_bonds.has(id):
 		return
 	_applied_bonds[id] = true
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	var bottle := get_node_or_null(NodePath(bottle_name)) as FamiliarBottle
+	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
 	if wizard == null:
 		return
-	_bonds_done.append({"id": id, "bottle": bottle_name, "wizard": wizard_name, "school": school,
+	_bonds_done.append({"id": id, "bell": bell_name, "wizard": wizard_name, "school": school,
 		"at": at})
 	var old: String = wizard.ledger.familiar
 	wizard.ledger.set_familiar(school)
 	MatchRecorder.event(self, "familiar", {"id": wizard.get_instance_id(), "school": school,
 		"from": old,
 		"x": int(at.x), "y": int(at.y)})
-	# the bonding sound, chosen by the owner (data/sounds.json, familiar_bottle; the file is cute_01)
-	Sfx.cue("familiar_bottle", "bond", at, -6.0)
-	if bottle != null and not bottle.endless:
-		bottle.queue_free()
-	# the familiar put aside is left in a bottle on the spot, but never in the waiting room or the lab,
-	# where the bottles are endless and none is used up
-	if old != "" and not (bottle != null and bottle.endless):
-		var left := FamiliarBottle.new()
+	# the bonding sound, chosen by the owner (data/sounds.json, familiar_bell; the file is cute_01)
+	Sfx.cue("familiar_bell", "bond", at, -6.0)
+	if bell != null and not bell.endless:
+		bell.queue_free()
+	# the familiar put aside leaves its bell on the spot, but never in the waiting room or the lab,
+	# where the bells are endless and none is used up
+	if old != "" and not (bell != null and bell.endless):
+		var left := FamiliarBell.new()
 		left.school = old
-		left.name = bottle_name + "_old"  # the same name on every machine
+		left.name = bell_name + "_old"  # the same name on every machine
 		left.home = at  # it stays where the bond was made (no drift, even in the sky)
 		left.rate = 0.0
 		left.position = at
@@ -411,11 +411,11 @@ func _bonded(id: String, bottle_name: String, wizard_name: String, school: Strin
 		spellbook.refresh()
 
 
-## On a machine that came into the scene late: the bonds made in it, so its books and bottles agree.
+## On a machine that came into the scene late: the bonds made in it, so its books and bells agree.
 @rpc("authority", "call_remote", "reliable")
 func _bonds_gone(bonds: Array) -> void:
 	for bond_made: Dictionary in bonds:
-		_bonded(String(bond_made["id"]), String(bond_made["bottle"]), String(bond_made["wizard"]),
+		_bonded(String(bond_made["id"]), String(bond_made["bell"]), String(bond_made["wizard"]),
 			String(bond_made["school"]), bond_made["at"])
 
 

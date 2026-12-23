@@ -221,10 +221,10 @@ func note_sights(delta: float) -> void:
 		return
 	sight_timer = 0.4
 	var at := wizard.center()
-	# (a familiar's bottle is seen as a page is: it is bonded from the same list, see
+	# (a familiar's bell is seen as a page is: it is bonded from the same list, see
 	# BrainGoals._bond_value)
 	var sights: Array = wizard.get_tree().get_nodes_in_group("pages")
-	sights.append_array(wizard.get_tree().get_nodes_in_group("bottles"))
+	sights.append_array(wizard.get_tree().get_nodes_in_group("bells"))
 	for pickup: PagePickup in sights:
 		# (the halo is drawn round the page where it floats, not at its foot)
 		if (wizard.eyes.rect().grow(PagePickup.GLOW_REACH).has_point(

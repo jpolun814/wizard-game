@@ -128,13 +128,13 @@ const ROW_B_START := 157
 const ROW_B_PAGE := 160
 const ROW_B_TURRETS := [178, 184, 190, 196]
 const ROW_B_ZONE := Vector2i(163, 211)
-# the third veil row, after Row B (33b step 7): a Necromancy bottle lies before it. Seven turrets,
+# the third veil row, after Row B (33b step 7): a Necromancy bell lies before it. Seven turrets,
 # six
 # columns apart as the rows before, so their bolts land 0.64 s apart. Crimson Veil at level 4 stops
 # five blows (2 plus its level less one); with the corpse candle's three levels it stops eight,
 # enough
 # for all seven. Without the candle the sixth bolt gets through.
-const ROW_C_BOTTLE := 214
+const ROW_C_BELL := 214
 const ROW_C_START := 216
 const ROW_C_TURRETS := [236, 242, 248, 254, 260, 266, 272]
 const ROW_C_ZONE := Vector2i(221, 287)
@@ -232,21 +232,21 @@ func _begin_encounter(camera: Camera2D) -> void:
 		["Crimson Veil"], false, true)
 	_lay_pages(Vector2(ArenaGen.column_x(ROW_B_PAGE), ArenaGen.surface_y(_cells, ROW_B_PAGE)),
 		["Crimson Veil", "Crimson Veil", "Crimson Veil"], false, true)
-	# the corpse candle lesson: a Necromancy bottle lies before Row C; its familiar is the way through
-	_lay_bottle(ROW_C_BOTTLE, "Blood")
+	# the corpse candle lesson: a Necromancy bell lies before Row C; its familiar is the way through
+	_lay_bell(ROW_C_BELL, "Blood")
 
 
-## A familiar's bottle lying on the ground at a column (the tutorial's own, not one of a world's).
-func _lay_bottle(col: int, school: String) -> void:
-	var bottle := FamiliarBottle.new()
-	bottle.school = school
-	bottle.name = "TutorialBottle%d" % col  # the same on every machine
-	bottle.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
-	bottle.rate = 0.0
-	# a bond does not use it up: a fall in Row C is retried with the bottle still there
-	bottle.endless = true
-	bottle.position = bottle.home
-	add_child(bottle)
+## A familiar's bell lying on the ground at a column (the tutorial's own, not one of a world's).
+func _lay_bell(col: int, school: String) -> void:
+	var bell := FamiliarBell.new()
+	bell.school = school
+	bell.name = "TutorialBell%d" % col  # the same on every machine
+	bell.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
+	bell.rate = 0.0
+	# a bond does not use it up: a fall in Row C is retried with the bell still there
+	bell.endless = true
+	bell.position = bell.home
+	add_child(bell)
 
 
 ## Lays pages on the ground at a point: one page, or several fanned out like cards.
@@ -295,7 +295,7 @@ func _dig_into(heights: PackedFloat32Array, span: Vector2i, base: float, rows: f
 		heights[col - ArenaGen.FIRST_COL] = base + rows * t * t * (3.0 - 2.0 * t)
 
 
-func _place_bottles() -> void:
+func _place_bells() -> void:
 	pass
 
 

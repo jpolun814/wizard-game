@@ -1,7 +1,7 @@
 class_name Familiar
 extends CharacterBody2D
 
-## A familiar: the elemental spirit a wizard bonded with from a bottle (33_familiars.md). It follows
+## A familiar: the elemental spirit a wizard bonded with from a bell (33_familiars.md). It follows
 ## its wizard about, one body per wizard whose ledger has a familiar (`Familiar.keep`). Walkers
 ## (tortoise, mandrake) run after it on the ground and never jump, and
 ## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every
@@ -160,7 +160,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _leader_gone():
-		queue_free()  # its body goes with its wizard; the bottle is laid by the fall (see FamiliarBottle)
+		queue_free()  # its body goes with its wizard; the bell is laid by the fall (see FamiliarBell)
 		return
 	var goal := _goal()
 	var far := global_position.distance_to(goal) > TELEPORT_FAR

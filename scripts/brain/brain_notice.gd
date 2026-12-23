@@ -10,7 +10,7 @@ extends RefCounted
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
 const AGAIN := 20  # physics frames between gatherings of what harms (a computing budget)
 # the groups it keeps a record of for as long as it believes in a thing (see `known`)
-const KEPT: Array[StringName] = [&"pages", &"bottles", &"snails", &"wrecks", &"exit_points",
+const KEPT: Array[StringName] = [&"pages", &"bells", &"snails", &"wrecks", &"exit_points",
 	&"air_pockets",
 	&"thunderclouds", &"field_portals", &"silences", &"food"]
 

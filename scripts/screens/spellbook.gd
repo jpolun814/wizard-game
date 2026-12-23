@@ -246,8 +246,8 @@ func _input(event: InputEvent) -> void:
 		if lying != null and lying.gives(_ledger()):
 			_read(lying)
 			get_viewport().set_input_as_handled()
-		elif not visible and _bottle_or_food_underfoot():
-			# a familiar's bottle is bonded, and a berry eaten, by this same Tab, in the wizard's own
+		elif not visible and _bell_or_food_underfoot():
+			# a familiar's bell is bonded, and a berry eaten, by this same Tab, in the wizard's own
 			# tick (see WizardHand.read_underfoot): the book stays shut and the event is left alone
 			pass
 		elif lying != null:
@@ -273,11 +273,11 @@ func _read(lying: PagePickup) -> void:
 		show_page(lying.page)
 
 
-## True when a bottle the player's wizard can bond, or something to eat, is underfoot. Neither is in
+## True when a bell the player's wizard can bond, or something to eat, is underfoot. Neither is in
 ## the "pages" group, so PagePickup.underfoot does not see them.
-func _bottle_or_food_underfoot() -> bool:
+func _bell_or_food_underfoot() -> bool:
 	var wizard := get_tree().get_first_node_in_group("player") as Wizard
-	return (FamiliarBottle.bottle_underfoot(get_tree(), wizard) != null
+	return (FamiliarBell.bell_underfoot(get_tree(), wizard) != null
 		or WizardHand.food_underfoot(wizard) != null)
 
 

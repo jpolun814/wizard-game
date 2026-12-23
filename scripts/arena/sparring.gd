@@ -69,7 +69,7 @@ func _place_lectern() -> void:
 	pass
 
 
-func _place_bottles() -> void:
+func _place_bells() -> void:
 	pass
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw6kx4pen3kuk"
-path="res://.godot/imported/bottle_air.png-ab287cd11a4777463f6da9041b374c9a.ctex"
+uid="uid://dbcho8gcavdnk"
+path="res://.godot/imported/bell_air.png-ca96eebafa7b485bd9629ce053e58a70.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/bottle_air.png"
-dest_files=["res://.godot/imported/bottle_air.png-ab287cd11a4777463f6da9041b374c9a.ctex"]
+source_file="res://art/familiars/bell_air.png"
+dest_files=["res://.godot/imported/bell_air.png-ca96eebafa7b485bd9629ce053e58a70.ctex"]
 
 [params]
 

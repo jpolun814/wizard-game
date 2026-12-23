@@ -160,7 +160,7 @@ func _step_sealed_page(tree: SceneTree) -> bool:
 	# Client reads a sealed page and verifies its ledger updates from the host's draw.
 	var sealed_page: PagePickup = null
 	for node: Node in tree.get_nodes_in_group("pages"):
-		if node is PagePickup and not node is FamiliarBottle:
+		if node is PagePickup and not node is FamiliarBell:
 			var p := node as PagePickup
 			if p.sealed != "" and p.gives(world_own.ledger):
 				sealed_page = p

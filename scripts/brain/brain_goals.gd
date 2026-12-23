@@ -305,8 +305,8 @@ func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
 
 
 func _pages(start: Vector2i) -> void:
-	# a bottle is a bond, scored as a page is (see _bond_value), and is read the same way
-	var pages: Array = (brain.notice.known(&"pages") + brain.notice.known(&"bottles")
+	# a bell is a bond, scored as a page is (see _bond_value), and is read the same way
+	var pages: Array = (brain.notice.known(&"pages") + brain.notice.known(&"bells")
 			+ brain.notice.known(&"food"))
 	_page_turn += 1
 	for k in pages.size():
@@ -336,8 +336,8 @@ func _pages(start: Vector2i) -> void:
 			value = minf(pickup.feeds(), Wizard.MAX_STAMINA - wizard.max_stamina)
 			if value <= 0.0:
 				continue
-		elif pickup.bottle() != "":
-			value = _bond_value(pickup.bottle())
+		elif pickup.bell() != "":
+			value = _bond_value(pickup.bell())
 			# worth nothing or less: not walked to (the read refuses it: BrainTravel._worth_reading)
 			if value <= 0.0:
 				continue

@@ -15,14 +15,14 @@ func spoils() -> Array[String]:
 	return out
 
 
-## The school of the familiar in a bottle it has seen, or "" for a page.
-func bottle() -> String:
-	return facts.get("bottle", "")
+## The school of a familiar's bell it has seen, or "" for a page.
+func bell() -> String:
+	return facts.get("bell", "")
 
 
-## A bottle is wanted by a wizard whose familiar is another school (or none); a page as before.
-func gives_bottle(ledger: Ledger) -> bool:
-	return bottle() != ledger.familiar and not ledger.everything
+## A bell is wanted by a wizard whose familiar is another school (or none); a page as before.
+func gives_bell(ledger: Ledger) -> bool:
+	return bell() != ledger.familiar and not ledger.everything
 
 
 ## How many servings of food are left on a thing it has seen (a bush's berries), or 0 for a page.
@@ -72,8 +72,8 @@ func new_pages(ledger: Ledger) -> Array[String]:
 func gives(ledger: Ledger) -> bool:
 	if facts.has("servings"):
 		return servings() > 0  # (what it is worth to eat is weighed apart)
-	if bottle() != "":
-		return gives_bottle(ledger)
+	if bell() != "":
+		return gives_bell(ledger)
 	if mirage():
 		return not new_pages(ledger).is_empty()
 	return not ledger.everything

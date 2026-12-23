@@ -40,14 +40,14 @@ const LEVEL_TINT := 2
 const LEVEL_COL := -37   # the left stone wall (the portal is set in it)
 # the chant's page comes up here, beside the wall (the level can be said anywhere in the room)
 const LEVEL_COLS := Vector2i(-35, -28)
-## The waiting room and the spell lab have all seven familiars' bottles in a row, to try. They are
+## The waiting room and the spell lab have all seven familiars' bells in a row, to try. They are
 ## endless: bonding uses none up (33_familiars.md).
-## The bottles stand on a stone shelf at the height of the magic mirror's slab (owner, 2026-12-14:
+## The bells stand on a stone shelf at the height of the magic mirror's slab (owner, 2026-12-14:
 ## rule 10 is changed for these two rooms only). The slab is extended left to hold all seven, two
 ## columns apart. A wizard gets up to them by casting, so their height is not measured by jumps.
 const SHELF_ROW := -3  # the top row of the slab, the same rows as the mirror's slab
 const SHELF := Vector2i(20, 34)  # the first and last column of the slab's extension
-const BOTTLE_COLS := [21, 23, 25, 27, 29, 31, 33]
+const BELL_COLS := [21, 23, 25, 27, 29, 31, 33]
 
 ## Whether lost maximum stamina grows back by itself. The tutorial turns this off, so a Necromancy
 ## spell's cost is seen and kept.
@@ -189,7 +189,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	player.add_child(_player_light)
 	hud.set_title(_title())
 	_place_lectern()
-	_place_bottles()
+	_place_bells()
 	if Net.dedicated:
 		# the server has nobody to touch the book: the match begins when the people who joined have
 		_touched[Net.my_id()] = true
@@ -399,18 +399,18 @@ func _book_col() -> int:
 	return gen.right_wall - 7
 
 
-func _place_bottles() -> void:
+func _place_bells() -> void:
 	for k in Pages.SCHOOLS.size():
-		var col: int = BOTTLE_COLS[k]
-		var bottle := FamiliarBottle.new()
-		bottle.school = Pages.SCHOOLS[k]
-		bottle.endless = true
-		bottle.name = "Bottle%d" % k  # the same on every machine
-		# (on the slab: its top edge is SHELF_ROW's, so the bottle stands on it)
-		bottle.home = Vector2(ArenaGen.column_x(col), SHELF_ROW * float(ArenaGen.TILE))
-		bottle.rate = 0.0
-		bottle.position = bottle.home
-		add_child(bottle)
+		var col: int = BELL_COLS[k]
+		var bell := FamiliarBell.new()
+		bell.school = Pages.SCHOOLS[k]
+		bell.endless = true
+		bell.name = "Bell%d" % k  # the same on every machine
+		# (on the slab: its top edge is SHELF_ROW's, so the bell stands on it)
+		bell.home = Vector2(ArenaGen.column_x(col), SHELF_ROW * float(ArenaGen.TILE))
+		bell.rate = 0.0
+		bell.position = bell.home
+		add_child(bell)
 
 
 ## The book stands on its stand at the far end of the room.

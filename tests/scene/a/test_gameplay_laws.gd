@@ -90,13 +90,13 @@ func test_duel_sparring_and_tutorial_have_clean_setup() -> void:
 
 	var sparring := _open_sub(SPARRING_SCENE)
 	await wait_physics_frames(3)
-	assert_eq(_count_bottles(sparring), 0, "Sparring must not spawn Lab familiar bottles")
+	assert_eq(_count_bells(sparring), 0, "Sparring must not spawn Lab familiar bells")
 	sparring.get_parent().queue_free()
 	await wait_physics_frames(1)
 
 	var tutorial := _open_sub(TUTORIAL_SCENE)
 	await wait_physics_frames(3)
-	assert_lte(_count_bottles(tutorial), 1, "Tutorial must not leak Lab's 7 familiar bottles")
+	assert_lte(_count_bells(tutorial), 1, "Tutorial must not leak Lab's 7 familiar bells")
 	tutorial.get_parent().queue_free()
 	await wait_physics_frames(1)
 
@@ -112,9 +112,9 @@ func _open_sub(scene: PackedScene) -> Lab:
 	return room
 
 
-func _count_bottles(node: Node) -> int:
+func _count_bells(node: Node) -> int:
 	var count := 0
 	for child: Node in node.get_children():
-		if child is FamiliarBottle:
+		if child is FamiliarBell:
 			count += 1
 	return count

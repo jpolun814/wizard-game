@@ -467,11 +467,11 @@ func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
 	pages.lay_spoils(pickup_name, held, spot)
 
 
-## A fallen wizard's familiar lies in a bottle apart from the book (WorldPages.drop); the wizard
+## A fallen wizard's familiar's bell lies apart from the book (WorldPages.drop); the wizard
 ## keeps no familiar on any machine after this.
 @rpc("authority", "call_remote", "reliable")
-func _lay_bottle(bottle_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
-	pages.lay_bottle(bottle_name, school, spot, wizard_name)
+func _lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
+	pages.lay_bell(bell_name, school, spot, wizard_name)
 
 
 ## The first world is entered by falling out of a portal that opens in the air over where the wizard

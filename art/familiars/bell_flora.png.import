@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu6xlubwtj2qu"
-path="res://.godot/imported/bottle_shadow.png-5ee9dee19740d9374f661a3a66e1544f.ctex"
+uid="uid://vhobrq2ntty3"
+path="res://.godot/imported/bell_flora.png-19ef494c7b801c917f076da3f9e00410.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/bottle_shadow.png"
-dest_files=["res://.godot/imported/bottle_shadow.png-5ee9dee19740d9374f661a3a66e1544f.ctex"]
+source_file="res://art/familiars/bell_flora.png"
+dest_files=["res://.godot/imported/bell_flora.png-19ef494c7b801c917f076da3f9e00410.ctex"]
 
 [params]
 
