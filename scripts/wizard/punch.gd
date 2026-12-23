@@ -72,7 +72,7 @@ func _land() -> void:
 	if doll != null:
 		# the blow goes into what is held: only the one it is of takes it, wherever they are
 		doll.jolt()
-		_hit(doll.punched(), true)
+		_hit(doll.punched())
 		return
 	for body in SpellTargets.all(tree):
 		if body == wizard or not SpellTargets.affects(body):
@@ -87,21 +87,21 @@ func _land() -> void:
 
 
 ## One blow on one body: a real hit, so it uses up what a blow uses up.
-func _hit(body: Node2D, far := false) -> void:
+func _hit(body: Node2D) -> void:
 	if not SpellTargets.affects(body):
 		return
 	var at := SpellTargets.center_of(body)
 	MatchStats.of(wizard).strike(wizard)
 	if body.is_in_group("wizards"):
-		if (body as Wizard).is_likeness():
-			# (played between friends, the one who is hit decides: their machine is told of a doll's
-			# punch)
-			if far and SpellTargets.decides():
-				Net.send(body, &"_struck_by_a_punch", [String(wizard.name)])
-		else:
-			# (false: no safety follows it, and none stops it)
-			body.take_damage(DAMAGE, false, false, null, wizard)
-	elif far and body.get(&"puppet") == true and not Net.server_drives:
+		var target := body as Wizard
+		# (under a server, this machine's prediction swings too, and replays: the server counts the blow)
+		if not target.is_likeness() or SpellTargets.decides():
+			# (false: no safety follows it, and none stops it; on a likeness it only counts the blow)
+			target.take_damage(DAMAGE, false, false, null, wizard)
+		# played between friends, the one who is hit decides: their machine is told of the punch
+		if target.is_likeness() and SpellTargets.decides():
+			Net.send(target, &"_struck_by_a_punch", [String(wizard.name)])
+	elif body.get(&"puppet") == true and not Net.server_drives:
 		# (a creature is the host's: it is told where the one struck stands, having no name to tell)
 		Net.send(wizard, &"_punched_a_creature", [at])
 	else:

@@ -803,9 +803,6 @@ func is_likeness() -> bool:
 	return not is_multiplayer_authority()
 
 
-## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as
-## there.
-## A mob on the host's machine struck this wizard, which only the machine that drives it can feel.
 ## A punch thrown on another machine lands on this one (see `Punch`).
 @rpc("any_peer", "call_remote", "reliable")
 func _struck_by_a_punch(puncher: String) -> void:
@@ -814,20 +811,25 @@ func _struck_by_a_punch(puncher: String) -> void:
 	var from := get_parent().get_node_or_null(NodePath(puncher)) as Wizard
 	if from == null or from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
 		return
+	MatchStats.of(self).strike(from)
 	take_damage(Punch.DAMAGE, false, false, null, from)
+	MatchStats.of(self).strike(null)
 
 
-## This wizard, driven by another machine, punched a creature's doll: the creature is the host's to
-## hurt (see `Punch`).
+## This wizard, driven by another machine, punched a creature or its doll: the creature is the
+## host's to hurt (see `Punch`).
 @rpc("any_peer", "call_remote", "reliable")
 func _punched_a_creature(at: Vector2) -> void:
 	if not Net.is_host() or get_multiplayer_authority() != multiplayer.get_remote_sender_id():
 		return
 	var creature := VoodooDoll.named(get_parent() as Arena, "", at)
 	if creature != null:
+		MatchStats.of(self).strike(self)
 		creature.call(&"take_damage", Punch.DAMAGE, "", false, self)
+		MatchStats.of(self).strike(null)
 
 
+## A mob on the host's machine struck this wizard, which only the machine that drives it can feel.
 @rpc("any_peer", "call_remote", "reliable")
 func _struck_by_a_mob(amount: int, impulse: Vector2) -> void:
 	if not is_multiplayer_authority():
@@ -837,6 +839,8 @@ func _struck_by_a_mob(amount: int, impulse: Vector2) -> void:
 		push(impulse)
 
 
+## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as
+## there.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _show_hurt(amount: int) -> void:
 	# (a Vacuum let go of when its caster is hurt listens to this, on every machine)
