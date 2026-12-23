@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Slam"
+school = "Air"
+gesture = "caret"
+cost = 30.0
+effect = "Toss someone into the air and slam them down."
+damage = "10 dmg"
+sounds = {"gather": "slam__gather", "land": "slam__land", "toss": "slam__toss"}
+made_of = Array[String](["wind"])
+strikes = {
+"by": "ground",
+"after": 0.25,
+"half": 40.0,
+"harm": 10.0,
+"sight": true,
+"hits_caster": true,
+"states": {"dazed": 1.35}
+}
+drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, -20), "size": 0.7}
+levels = {"damage": 1.0, "height": "5%"}
+levels_strikes = {"harm": 1.0}

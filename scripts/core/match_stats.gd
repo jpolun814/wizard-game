@@ -124,7 +124,9 @@ static func owner_of(thing: Variant) -> Wizard:
 		# (it may be a node that has been freed since, so it is asked about before it is used)
 		return null
 	if thing is Wizard:
-		return thing
+		# (what a shadow does is its caster's doing, and its caster may have left the world)
+		var who: Variant = (thing as ShadowSelf).master if thing is ShadowSelf else thing
+		return who if is_instance_valid(who) else null
 	if thing is Mob:
 		return owner_of((thing as Mob).master)
 	var caster = thing.get("caster")

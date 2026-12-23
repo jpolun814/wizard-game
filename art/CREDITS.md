@@ -59,6 +59,7 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `bat_swarm__release` (`bug_04`), `__bite` (`eat_03`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
 | `octopus__rise` (`bubble_01`), `__lash` (`splash_14`), `__melt` (`splash_01`) | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) by rockseller | CC0 |
 | `voodoo_doll__stab` (`bfh1_hit_06`) | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) by rubberduck | CC0 |
+| `slam__gather` (a copy of Gust's whoosh), `slam__toss` (a copy of Push's), `slam__land` (a copy of Stonefall's rocks), `shadow_cast__appear` (a copy of Decoy's) | As theirs: NOX SOUND and rubberduck's [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | CC0 |
 | `bond` (a wizard bonds with a familiar: `audio/familiar_bottle__bond.wav`, the file `cute_01`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck, chosen by the owner 2026-12-14 | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |

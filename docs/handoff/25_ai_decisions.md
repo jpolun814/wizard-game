@@ -140,6 +140,11 @@ Each of these is weighed in the score; what the drills showed is that it seldom 
 * Lily pads, thorns and ice under or about a rival raise the worth of fire and breaking spells little or not at all.
 * A great stroke drawn overhead is often not read or answered before the spell falls.
 
+## 2026-12-23: Slam and Shadow Cast (issue #110)
+
+Slam is an attack read from its data like any other. Shadow Cast is one more gift in `SelfModel` (`helps.echoes`): the harm the brain already expects to do, again, for as long as the shadow would last
+(`lasts`, or until `breaks_at` harm at the rate harm is coming). No new hand-set figure. Not in the picture: a rival's shadow (where its copies come from) is not noticed or aimed around.
+
 ## Rules for changing it
 
 1. A new source of information goes into the picture or the belief; then every score that depends on it uses it. Never add an `if` that acts on it by itself.
@@ -283,3 +288,5 @@ The best score seen over a minute, in points of max stamina. Worth is what the c
 - Every second frame gave the same drills as every frame (56 of 60). Every sixth frame passes 58 of 60 only when the drill set-up also marks a page as noticed (`brain.notice.mark`); without that line 19 of 60 pass, because a page placed by the drill is never noticed. That line is NOT in the drill set-up yet: it waits for the owner's OK.
 - `limits_check` asks the brain 2 to 3 frames after a change; at a 100 ms rate the brain has not yet looked, so two of its lines fail ("it thinks them where it last saw them", "a spell whose page was just read is not drawn at once"). The game is right in play (it only casts from its own thinking); the checks need to wait a thinking period. Also waits for OK.
 - Time per frame of all brains on four 45 s matches: mean 14.0 ms before this work, 3.8 to 8.5 ms now; worst frame 145 ms to 96 to 176 ms.
+
+**Drawing it on the run (same day).** A spell needs a row in `data/ai/stroke_drift.json`, or the hand thinks it can be drawn mid-jump. Without one, the AI's `^` was stretched into other shapes (0 Slams in a lab scene); with it, 70 of 72 strokes made a Slam. The two new rows were measured with the removed `tests/tools/measure_drift.gd` (from git, 2a4b3cc5^); eight older spells still have none (issue #111). Slam's `strikes` also carry `sight` and `hits_caster`. None of this was measured in whole matches.

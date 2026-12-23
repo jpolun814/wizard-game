@@ -218,6 +218,8 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - `GameSettings.rival_skill()`: only the skill (0.65) an AI wizard has before it is given a level; there is no setting for it (the waiting room's wall sets the level).
 - `Pages.RANGED`: the attacks that reach across a distance; each wizard is dealt one as the starting attack.
 
+- `shadow_self.gd` (`ShadowSelf`, issue #110): Shadow Cast's black shadow. A `Wizard` left out of the group `"wizards"`, one per wizard, never freed while the world stands (ended is `dead` and hidden). `Casting.by` tells it each spell and `Casting.copy` casts it 30 ticks later. `MatchStats.owner_of` credits its blows to the caster; `Interest.tells` always says yes for it. `slam.gd` (`Slam`): the toss, each machine moving the bodies it drives.
+
 ## The ocean and the sky (chapter 13)
 - `brain_baits.gd` (`BrainBaits`): the false pages a brain has laid (`laid`, `standing`), held as `brain.baits`. Split from `wizard_brain.gd` to keep it under the 20-method lint limit.
 - `move_world.gd` (`MoveWorld`, static): what a wizard's moves read of the world from where it stands, each taking the `MoveDo` it is for: `ground_seen`, `gesture_stroke`, `stroke_at`, `safe_beside`, `toward`, `standing_on`, `spot`, `said` (the chant spells, cached), `dear`, `leaps`, `lead`, `until_it_goes_off`, and `kit` (the planner's kit; building it notes the rings it knows of as seen, so do not cut it down).

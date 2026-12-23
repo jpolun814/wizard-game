@@ -59,6 +59,8 @@ func kept_value(spell_name: String) -> float:
 		total += _spell_heal(spell, deficit)
 	if helps.has("fetches"):
 		total += _fetched_page()
+	if helps.has("echoes"):
+		total += _echoed(spell)
 	if "featherlight" == spell.effect_of("state").get("state", ""):
 		total += _soft_landing()
 	if spell.covers == "shield" and not WizardStatus.has_shield(wizard):
@@ -181,6 +183,16 @@ func gifts_value(helps: Dictionary) -> float:
 	return total
 
 
+## What its spells cast again would add: as much harm as it does itself, for as long as the copies
+## come, which the harm coming at it cuts short.
+func _echoed(spell: Spell) -> float:
+	var seconds := spell.grown("seconds", spell.lasts, wizard.ledger.level(spell.spell_name))
+	var rate := incoming()
+	if rate > 0.0:
+		seconds = minf(seconds, float(spell.helps["breaks_at"]) / rate)
+	return _more_harm(brain.threat.my_rate * brain.threat.worth_now() * _horizon(seconds))
+
+
 ## A page brought to it: worth a page as pages go, while there may be one to bring (on ground it
 ## knows of or has yet to look over) and no hound of its own is out fetching.
 func _fetched_page() -> float:
@@ -275,8 +287,8 @@ func still_stands(spell: Spell) -> bool:
 			continue
 		if spell.helps.get("everywhere", false):
 			return true
-		if not thing is Node2D:
-			continue
+		if not thing is Node2D or not (thing as Node2D).visible:
+			continue  # (one that is hidden has done its work)
 		var at: Vector2 = (thing as Node2D).global_position
 		if spell.helps.has("wall"):
 			if (brain.picture.foes.any(func(foe: Dictionary) -> bool: return (at.x

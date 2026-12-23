@@ -231,6 +231,10 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = _curled_dome()
 		"pin":
 			out = _pin()
+		"caret":
+			out = _caret()
+		"two":
+			out = _numeral_two()
 	return out
 
 
@@ -794,6 +798,21 @@ static func _pin() -> PackedVector2Array:
 		pts.append(Vector2(0.0, -50.0) + Vector2.from_angle(PI * 0.5 + TAU * i / 24.0) * 16.0)
 	for i in range(1, 13):
 		pts.append(Vector2(0.0, -34.0 + 90.0 * i / 12.0))
+	return pts
+
+
+## A ^: up to a point and down again, the way a thing is thrown up and comes down.
+static func _caret() -> PackedVector2Array:
+	return PackedVector2Array([Vector2(-45, 40), Vector2(0, -40), Vector2(45, 40)])
+
+
+## The numeral 2 in one stroke: the hook over the top, down the slant, then along the foot.
+static func _numeral_two() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 13:
+		pts.append(Vector2(0.0, -20.0) + Vector2.from_angle(PI + PI * 1.2 * i / 12.0) * 30.0)
+	pts.append(Vector2(-32.0, 46.0))
+	pts.append(Vector2(34.0, 46.0))
 	return pts
 
 

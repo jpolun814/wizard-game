@@ -16,13 +16,14 @@ const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "S
 	"Firewall", "Stalagmite", "Bramble", "Flytrap",
 		"Barbs", "Pebble", "Hailstorm", "Thorn Whip", "Insect Plague", "Flaming Sphere", "Thunderclap",
 			"Raise Dead",
-		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe", "Lodestone", "Fireworks", "Bat Swarm"]
+		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe", "Lodestone", "Fireworks", "Bat Swarm",
+		"Slam"]
 ## The attacks a wizard can start with (see deal): the ones that are worth a first page alone.
 ## Harsher spells (Supernova, Flaming Sphere) and weaker ones
 ## (Hailstorm, Thorn Whip) are found, not dealt.
 const RANGED := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Barbs", "Pebble",
 	"Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage", "Lodestone",
-		"Fireworks", "Bat Swarm"]
+		"Fireworks", "Bat Swarm", "Slam"]
 const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado",
 	"Rocket Jump", "Featherfall", "Tide Surf"]
 const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Eclipse", "Sneak",

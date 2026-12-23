@@ -166,6 +166,31 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 		if info.get("accuracy", 0.0) >= PERFECT:
 			_flourish(color)
 	_everywhere(spell, targeting, origin, aim, info, wizard)
+	var shade := ShadowSelf.of(arena, wizard)
+	if shade != null and spell != "Shadow Cast":
+		shade.hear(spell, targeting, origin, aim, info)
+
+
+## A wizard's shadow casts what they cast half a second ago, the same way: aimed the same, put on
+## the same spot, and from the shadow where the spell comes from its caster. Nothing is paid. A
+## copy that finds no one, or has no place, comes to nothing and says nothing.
+func copy(shade: ShadowSelf, spell: String, targeting: String, origin: Vector2, aim: float,
+	info: Dictionary) -> void:
+	info.erase("leeched")  # (the tether was charged by the spell it copies)
+	var reach: String = SpellData.spells[spell].strikes.get("by", "")
+	if reach in ["front", "spray"]:
+		# what comes out of the caster was drawn beside them: it is drawn beside the shadow
+		origin += shade.global_position - (info.get("feet", shade.global_position) as Vector2)
+	var toward := _toward(targeting, origin, aim, shade)
+	if toward != 0.0:
+		shade.facing = toward
+	info["facing"] = shade.facing  # (every machine turns the shadow as it makes the copy)
+	info["gem"] = WizardShow.launch_tip(shade)
+	info["feet"] = shade.global_position
+	if not _refusal(spell, info, aim, origin, shade).is_empty():
+		return
+	_name_whom(spell, info, origin, shade)
+	_everywhere(spell, targeting, origin, aim, info, shade)
 
 
 ## Why this cast does not go off, as {text, color, sound}: the place forbids it (no ground to work
@@ -191,6 +216,9 @@ func _finds_nothing(spell: String, aim: float, origin: Vector2, wizard: Wizard) 
 		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
 	if spell == "Bloodhound" and Hound.pick(arena.get_tree(), wizard, wizard.global_position) == null:
 		return {"text": "Nothing left to find.", "color": Color("#ffe9a0"), "sound": true}
+	# (a shadow's copy lands where its caster's did, whether or not the shadow can see there)
+	if spell == "Slam" and not wizard is ShadowSelf and not Slam.in_sight(wizard, origin):
+		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	if spell == "Voodoo Doll" and VoodooDoll.pick(arena.get_tree(), wizard, origin) == null:
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
 	return {}
@@ -201,6 +229,9 @@ func _finds_nothing(spell: String, aim: float, origin: Vector2, wizard: Wizard) 
 func _name_whom(spell: String, info: Dictionary, origin: Vector2, wizard: Wizard) -> void:
 	if spell == "Eagle":
 		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
+	elif spell == "Slam":
+		# (said with the cast, so the wind gathers in one place on every machine)
+		info.merge(Slam.choose(wizard, origin), true)
 	elif spell == "Voodoo Doll":
 		var of := VoodooDoll.pick(arena.get_tree(), wizard, origin)
 		info["of"] = String(of.name) if of is Wizard else ""

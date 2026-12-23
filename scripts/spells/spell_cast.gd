@@ -12,6 +12,8 @@ var origin: Vector2
 var aim: float
 var info: Dictionary
 var caster: Wizard
+## what this cast set to work again that was already in the world (it counts as what the cast made)
+var kept: Array[Node] = []
 ## the spell's level for this caster (1 when no ledger says otherwise: see `SpellSpawner.spawn`)
 var level := 1
 

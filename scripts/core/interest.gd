@@ -182,7 +182,10 @@ func _scried(was: String, own: Wizard, arena: Arena) -> Wizard:
 ## True when the person at this peer may be told of this wizard now. Anywhere but the dedicated
 ## server everyone in the scene is told of everyone.
 func tells(peer: int, wizard: Wizard) -> bool:
-	return not active or (seen.get(peer, {}) as Dictionary).has(String(wizard.name))
+	# (a shadow is made on every machine by the cast that stood it, whoever can see it)
+	if not active or wizard is ShadowSelf:
+		return true
+	return (seen.get(peer, {}) as Dictionary).has(String(wizard.name))
 
 
 ## The names of every wizard that has fallen, in the world on show: told to everyone, whatever they

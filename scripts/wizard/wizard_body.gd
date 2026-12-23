@@ -53,6 +53,9 @@ static func lose_max(w: Wizard, amount: float) -> void:
 ## The breath has run out under water: the most stamina goes, until the wizard breathes again.
 static func drown(w: Wizard, amount: float) -> void:
 	lose_max(w, amount)
+	var shade := ShadowSelf.of(w.get_parent(), w)
+	if shade != null:
+		shade.caster_hurt(amount)
 
 
 ## Puts the wizard to sleep: down on the ground as in a Faint, but with their stamina as it was,

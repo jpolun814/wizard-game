@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Shadow Cast"
+school = "Shadow"
+gesture = "two"
+cost = 50.0
+effect = "Cast a shadow of yourself that copies your spells."
+sounds = {"appear": "shadow_cast__appear"}
+lasts = 10.0
+helps = {
+"echoes": true,
+"breaks_at": 20.0
+}
+drawn = {"at": "self", "off": Vector2(-60, -30), "flip": true, "size": 0.7}
+levels = {"seconds": 0.5}

@@ -173,6 +173,8 @@ through `Wizard`. There are 22 states.
 | Silence | place 200 px · for 12 s: state silenced while in it |  |
 | Sneak | self · 20 s; casting ends it: state invisible |  |
 | Bat Swarm | a swarm 92 by 48, 170 px/s, until rock or the edge of the map · each 0.5 s: harm 4; through everyone, not the caster on the way out, not a Barrier wearer |  |
+| Slam | a spot 80 wide, after 0.25 s: thrown 140 up (0.6 s) and down (0.25 s) · harm 10 on landing (levels add harm and height) · dazed until up (1.35 s) | wind |
+| Shadow Cast | self · 10 s, or 20 harm taken: each spell cast is cast again 0.5 s later by a shadow standing where drawn |  |
 
 ### Necromancy
 

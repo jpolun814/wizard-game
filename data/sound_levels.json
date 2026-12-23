@@ -1,4 +1,8 @@
 {
+ "slam__toss": -7.0,
+ "slam__land": 2.5,
+ "slam__gather": -7.0,
+ "shadow_cast__appear": -7.0,
  "adrenaline__heartbeat": -15.5,
  "arena__game_over": -6.0,
  "arena__ice": -6.0,

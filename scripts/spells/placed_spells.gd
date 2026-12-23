@@ -23,8 +23,24 @@ func recipes() -> Dictionary:
 		"Updraft": _updraft, "Stonefall": _stonefall, "Healing Spring": _healing_spring,
 		"Berry Bush": _berry_bush, "Eagle": _eagle, "Bloodhound": _bloodhound,
 		"Voodoo Doll": _voodoo_doll, "Fireworks": _fireworks, "Lodestone": _lodestone,
-		"Bat Swarm": _bat_swarm,
+		"Bat Swarm": _bat_swarm, "Slam": _slam, "Shadow Cast": _shadow_cast,
 	}
+
+
+## The wind gathers on the ground under where the ^ was drawn, or round whoever is in the air there.
+func _slam(c: SpellCast) -> void:
+	var slam := Slam.new()
+	slam.caster = c.caster
+	var chosen := c.info if c.info.has("spot") else Slam.choose(c.caster, c.origin)
+	slam.position = chosen["spot"]
+	slam.in_air = chosen["in_air"]
+	c.add(slam)
+
+
+## A shadow's own copy of this does nothing: it stands there already.
+func _shadow_cast(c: SpellCast) -> void:
+	if not c.caster is ShadowSelf:
+		c.kept.append(ShadowSelf.stand(_arena, c.caster, c.origin, c.level))
 
 
 ## The doll is of the one named with the cast (see `Casting.by`), so every machine makes it of the

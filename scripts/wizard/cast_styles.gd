@@ -16,7 +16,7 @@ const STYLES := {
 	# the staff raised at the sky
 	"Spark": "cast_sky", "Stonefall": "cast_sky", "Moonbeam": "cast_sky", "Hailstorm": "cast_sky",
 		"Icicles": "cast_sky", "Blizzard": "cast_sky", "Eclipse": "cast_sky", "Supernova": "cast_sky",
-	"Fireworks": "cast_sky",
+	"Fireworks": "cast_sky", "Slam": "cast_sky",
 	# the staff driven into the ground
 	"Earthquake": "cast_ground", "Stalagmite": "cast_ground", "Stone Wall": "cast_ground",
 		"Sinkhole": "cast_ground", "Geyser": "cast_ground",
@@ -29,7 +29,7 @@ const STYLES := {
 		"Golem": "empower", "Barrier": "empower", "Hunter's Mark": "empower", "Octopus": "empower",
 	"Thunderclap": "clap",
 	"Raise Dead": "summon", "Immortal Snail": "summon", "Decoy": "summon", "Insect Plague": "summon",
-	"Eagle": "summon", "Bloodhound": "summon",
+	"Eagle": "summon", "Bloodhound": "summon", "Shadow Cast": "summon",
 		"Mirage": "summon", "Bat Swarm": "summon",
 	"Hex": "curse", "Hemorrhage": "curse", "Faint": "curse", "Fight or Flight": "curse",
 		"Silence": "curse", "Voodoo Doll": "curse",

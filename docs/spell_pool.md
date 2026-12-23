@@ -117,6 +117,8 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 |---|---|---|---|---|---|
 | Moonbeam | vertical line | a pale light falls onto the ground where the line was drawn for 30 seconds: dimmer than a flare, with a shorter reach | none needed | light darkness | 16 |
 | Bat Swarm | a wide M, two spread wings | a swarm flies on until a wall, biting whoever is inside | jump over it, drop under it, a Barrier, rock | area, long reach | 32 |
+| Slam | a ^ over the spot | wind rises from the ground for 0.25 s, then whoever is still on the spot is thrown up and driven down by the air | step off it; a ceiling stops the rise (not the harm) | attack, area | 30 |
+| Shadow Cast | the numeral 2 | a black shadow stands there and casts what you cast, half a second behind, free, for 10 s or until you take 20 damage | hurt the caster; dodge the second shot | | 50 |
 
 ### Blood (Left + Right + Middle)
 

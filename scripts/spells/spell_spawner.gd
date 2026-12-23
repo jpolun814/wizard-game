@@ -37,6 +37,8 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 		cast.level = maxi(1, caster_node.ledger.level(spell))
 	cast.level = Caster.level_for(cast.level, info)  # a charged cast is one level higher (and cheaper)
 	_record(cast)
+	if caster_node is ShadowSelf:
+		(caster_node as ShadowSelf).show_spell(spell, float(info.get("facing", 0.0)))
 	_trace_from_staff(cast)
 	var made: Array = []
 	var note := func(node: Node) -> void: made.append(node)
@@ -46,6 +48,9 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 	else:
 		_simple_effect(cast)
 	_arena.child_entered_tree.disconnect(note)
+	for node: Node in cast.kept:
+		if not made.has(node):
+			made.append(node)
 	caster_node.made[spell] = made
 
 
@@ -54,7 +59,7 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 func _record(c: SpellCast) -> void:
 	var caster := c.caster
 	caster.casts_made += 1
-	if caster.ledger != null:
+	if caster.ledger != null and not caster is ShadowSelf:  # (a copy is not its caster's own cast)
 		caster.ledger.mark_cast(c.spell)
 	if caster == _arena.player and _arena.is_in_group(&"world"):
 		# only matches count, not the waiting room
