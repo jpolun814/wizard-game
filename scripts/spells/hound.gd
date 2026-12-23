@@ -384,10 +384,10 @@ func _move(delta: float, to: Vector2) -> void:
 	var off := target - global_position
 	if absf(off.x) > (LEAP.z + 2) * TILE or -off.y > (LEAP.x + 2) * TILE:
 		# something has carried it off its way (a portal, a blow, a lift): it looks again from here
-		# rather than leap farther than it can
-		_path.clear()
-		_wait = 0.0
-		_leg = 0.0
+		# rather than leap farther than it can. That is a way that failed: where the next one is as far
+		# out of reach (down a pit), it comes to pass the page over
+		if _next < _path.size():
+			_fail()
 		off = Vector2.ZERO
 		target = global_position
 	if _next < _path.size():
@@ -397,7 +397,6 @@ func _move(delta: float, to: Vector2) -> void:
 	_dropping -= delta
 	if grounded and not wet and off.y > TILE * 1.25:
 		_dropping = DROP_SECONDS  # the way down lies through what it stands on, if that lets it by
-	set_collision_mask_value(PLATFORMS, _dropping <= 0.0)
 	if grounded:
 		if leaps and not _leapt and may_leap:
 			velocity = _arc(off, maxf(_rise(global_position, target, _open_portals()), OVER))
@@ -419,20 +418,33 @@ func _move(delta: float, to: Vector2) -> void:
 	if absf(velocity.x) > 10.0:
 		facing = signf(velocity.x)
 	velocity.y += _drift.y * delta * 4.0
+	# rising in a leap it passes up through one-way floors, as their kind lets anyone: the low end of
+	# a stair it leaps under would else be taken for a landing
+	set_collision_mask_value(PLATFORMS, _dropping <= 0.0 and not (_leapt and velocity.y < 0.0))
 	var pushed := _knock_x + _drift.x
 	velocity.x += pushed
 	move_and_slide()
 	velocity.x -= pushed
 	_knock_x = move_toward(_knock_x, 0.0, 900.0 * delta)
 	if _leg > GIVE_UP:
-		_path.clear()
-		_leg = 0.0
-		_fails += 1
-		if _fails >= TRIES and not carrying:
-			_pass_over()
+		_fail()
 	var deep := ArenaGen.of(self).world_size.y
 	if deep > 0 and global_position.y > deep * TILE:
 		_die()  # off the bottom of the world
+
+
+## The way it is on has come to nothing. After a few such it passes the page over, or, with one in
+## its mouth, goes and leaves it where it is.
+func _fail() -> void:
+	_path.clear()
+	_leg = 0.0
+	_fails += 1
+	if _fails < TRIES:
+		return
+	if carrying:
+		_leave()
+	else:
+		_pass_over()
 
 
 ## The speed that carries it on an arc to a point `off` from it, rising `rise` over the higher end.
