@@ -140,6 +140,7 @@ func _ready() -> void:
 	_status.text = Net.farewell
 	Net.farewell = ""
 	var settings := ConfigFile.new()
+	SafeFile.recover(SETTINGS)
 	if settings.load(SETTINGS) == OK:
 		_address.text = settings.get_value("network", "address", "")
 	_alone.pressed.connect(_on_alone)

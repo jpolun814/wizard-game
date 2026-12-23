@@ -63,6 +63,7 @@ static func load_saved(force := false) -> void:
 		apply()  # an AI tool sees the plain defaults, not what the person at this machine has chosen
 		return
 	var file := ConfigFile.new()
+	SafeFile.recover(PATH)
 	if FileAccess.file_exists(PATH):
 		if file.load(PATH) == OK:
 			for key: String in DEFAULTS:

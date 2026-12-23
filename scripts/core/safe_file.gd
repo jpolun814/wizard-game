@@ -12,7 +12,8 @@ const DAMAGED := ".damaged-"
 static var _kept := {}
 
 
-## Replaces the file at `path` with `bytes`. When that fails, the file there is as it was.
+## Replaces the file at `path` with `bytes`. When that fails, the file there is as it was, or, where
+## it had already been taken away for the new one, the new one is left beside it for `recover`.
 static func write(path: String, bytes: PackedByteArray) -> Error:
 	if _kept.has(path):
 		return ERR_FILE_CORRUPT
@@ -28,9 +29,21 @@ static func write(path: String, bytes: PackedByteArray) -> Error:
 		error = ERR_FILE_CANT_WRITE
 	else:
 		error = DirAccess.rename_absolute(part, path)
-	if error != OK:
+	# (Godot's rename on Windows removes the old file before it moves the new one: with the old
+	# one gone, the new one is the only copy)
+	if error != OK and (FileAccess.file_exists(path) or not stored):
 		DirAccess.remove_absolute(part)
 	return error
+
+
+## Finishes a save that stopped between the old file's removal and the new one's move into its
+## place. Called before a saved file is read.
+static func recover(path: String) -> void:
+	if FileAccess.file_exists(path) or not FileAccess.file_exists(path + PART):
+		return
+	if DirAccess.rename_absolute(path + PART, path) != OK:
+		_kept[path] = true
+		push_error("%s could not be put back from %s: nothing is saved over it" % [path, path + PART])
 
 
 ## Moves a file that cannot be read out of the way of the next save, under a name no earlier one

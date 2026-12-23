@@ -94,3 +94,26 @@ func test_failed_save_keeps_the_old_file() -> void:
 	assert_eq(FileAccess.get_file_as_string(path), "new")
 	DirAccess.remove_absolute(path + SafeFile.PART)
 	DirAccess.remove_absolute(path)
+
+
+## A Library file cut short is kept under another name, never written over, and a save that stopped
+## before the new file was moved into place is finished.
+func test_damaged_library_is_set_aside() -> void:
+	var path := "user://test_library.json"
+	var cut := '{"matches": 12, "wins": 5, "history": [{"pla'
+	FileAccess.open(path, FileAccess.WRITE).store_string(cut)
+	Library.open(path)
+	# (the error is meant, and tools/test.py takes a printed one for a failure)
+	Engine.print_error_messages = false
+	var matches := int(Library.stats()["matches"])
+	Engine.print_error_messages = true
+	assert_eq(matches, 0)
+	assert_false(FileAccess.file_exists(path), "moved out of the way of the next save")
+	assert_eq(FileAccess.get_file_as_string(path + SafeFile.DAMAGED + "1"), cut)
+
+	FileAccess.open(path + SafeFile.PART, FileAccess.WRITE).store_string('{"matches": 7}')
+	Library.open(path)
+	assert_eq(int(Library.stats()["matches"]), 7)
+	Library.open()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + SafeFile.DAMAGED + "1")

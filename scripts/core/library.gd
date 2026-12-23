@@ -252,6 +252,7 @@ static func _load() -> void:
 		return
 	_loaded = true
 	_data = _blank()
+	SafeFile.recover(_path)
 	if not FileAccess.file_exists(_path):
 		return
 	var json := JSON.new()
