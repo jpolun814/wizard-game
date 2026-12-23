@@ -2,7 +2,7 @@ class_name Stomp
 extends RefCounted
 
 ## A giant's stomp: its foot comes down in front of it, breaking any stone wall or boulder there,
-## hurting every other enemy close by, and knocking the player back if
+## hurting every other enemy close by, and sticking the player in the ground or throwing them if
 ## they are in reach. Reached as `mob.stomp`. (Only a creature of the "smash" kind uses it.)
 
 const WINDUP := 0.9  # a giant draws its leg back this long before it stomps
@@ -63,7 +63,7 @@ func land() -> void:
 		rock.take_blow_near(point, WALL_DAMAGE)
 	for other in tree.get_nodes_in_group("mobs"):
 		if other != mob and not other.is_dead() and other.center().distance_to(point) <= 50.0:
-			other.take_damage(MOB_DAMAGE, "", false, mob)
+			Blows.land(other, MOB_DAMAGE, mob)
 	# The impact shows on every spot the stomp landed on.
 	for spot in spots():
 		Fx.smoke(mob.get_parent(), spot, Color(0.5, 0.43, 0.34, 0.85), 5, 26.0, 40.0)
@@ -71,14 +71,10 @@ func land() -> void:
 	# The stomp covers the ground in front of the giant, from its feet up to the height of a standing
 	# player. The first stomp that catches the player sticks them
 	# in the ground; a stomp that catches them while they are stuck throws them far away and frees
-	# them.
-	var player := mob.player
+	# them. (Their own machine sees to it, wherever that is: see Blows.)
+	var player: Node2D = mob.player if is_instance_valid(mob.player) else null
 	var rel: Vector2 = player.center() - mob.global_position if player else Vector2.ZERO
 	if (player and not player.dead and signf(rel.x) == facing and absf(rel.x) < REACH + 40.0
 			and absf(rel.y) < 120.0):
-		player.take_damage(Mob.kinds[mob.kind].damage, true, false, null, mob)
-		if player.root_time > 0.0:
-			player.push(Vector2(facing * 900.0, -220.0))
-		else:
-			player.stick_in_ground(STUCK)
+		Blows.land(player, Mob.kinds[mob.kind].damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
 	Sfx.cue("mob_giant", "whoosh", point, -6.0)

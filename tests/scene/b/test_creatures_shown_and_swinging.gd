@@ -244,3 +244,27 @@ func test_swing_begun_at_one_is_not_spent_on_another() -> void:
 		assert_eq(mob.facing, 1.0, "it does not whip round")
 		await wait_physics_frames(1)
 	assert_eq(_lab.player.max_stamina, before)
+
+
+func test_stomp_sticks_then_throws() -> void:
+	_put_player(Vector2(80.0, 0.0))
+	var giant := _mob("giant", Vector2.ZERO, {"player": _lab.player})
+	await wait_physics_frames(1)
+	giant.facing = 1.0
+	var before := _lab.player.max_stamina
+	giant.stomp.land()
+	assert_lt(_lab.player.max_stamina, before)
+	assert_gt(_lab.player.root_time, 1.0)
+	assert_eq(_lab.player.shove, Vector2.ZERO)
+	giant.stomp.land()
+	assert_gt(_lab.player.shove.x, 500.0, "the second throws")
+
+
+func test_blow_of_a_wizard_goes_through_the_laws_of_its_school() -> void:
+	_put_player(Vector2.ZERO)
+	var striker := _wizard(Vector2(60.0, 0.0))
+	_lab.player.freeze(3.0)
+	Blows.land(_lab.player, 10, striker, "Earth", Vector2(200.0, 0.0))
+	assert_eq(_lab.player.max_stamina, Wizard.MAX_STAMINA - 15.0, "force shatters the ice")
+	assert_eq(_lab.player.shove, Vector2(200.0, 0.0))
+	striker.queue_free()

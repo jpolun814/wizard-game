@@ -67,7 +67,6 @@ var post_x := 0.0:  # where a guard stands, and the way it faced when it was put
 	set(x):
 		post_x = x
 		_post_facing = facing
-var _post_facing := 1.0
 # one the world left wandering (the graveyard's dead): it ambles about until a wizard comes near,
 # then gives chase
 var roams := false
@@ -119,6 +118,7 @@ var _dice: RandomNumberGenerator  # its own (see Dice)
 var _swing_seen := false  # a puppet: the host's was drawing back at the last news
 # it has, or had, a master: one who has left the game is a freed node, and that compares as null
 var _was_raised := false
+var _post_facing := 1.0
 var _foe: Mob       # a dead another wizard raised, which it has picked to fight
 var _master_sync := 0.0
 var _prey_time := 0.0
@@ -506,28 +506,6 @@ func _pick_prey(delta: float) -> void:
 			_foe = other
 
 
-## A blow by `by` on any body a mob can hit: a wizard, a decoy or another mob. Each takes its own
-## argument list, so it is written once here.
-static func _blow_by(target: Node, amount: int, by: Node) -> void:
-	if target is Wizard:
-		target.take_damage(amount, true, false, null, by)
-	elif target is Decoy:
-		target.take_damage(amount, "", by)
-	else:
-		target.take_damage(amount, "", false, by)
-
-
-## Hits a wizard for a mob. A wizard another machine drives is told to take the blow, since only its
-## own machine can.
-func _strike(target: Node2D, amount: int, impulse := Vector2.ZERO) -> void:
-	if target is Wizard and target.is_likeness():
-		target.rpc_id(target.get_multiplayer_authority(), &"_struck_by_a_mob", amount, impulse)
-		return
-	Mob._blow_by(target, amount, self)
-	if impulse != Vector2.ZERO:
-		target.push(impulse)
-
-
 ## A raised skeleton with no one to fight stays near its master: it walks toward them until it is
 ## close, and hops what blocks the way.
 func _follow_master(speed: float) -> void:
@@ -887,16 +865,12 @@ func _attack(target: Node2D) -> void:
 	var data: MobKind = kinds[kind]
 	_lunge = 1.0
 	if not target is Wizard:
-		if target is Mob and target.puppet:
-			# the machine that drives it decides what the blow does
-			Net.send(target, &"_struck_by_the_dead", [data.damage + hit_bonus])
-		else:
-			Mob._blow_by(target, data.damage + hit_bonus, self)  # a decoy takes the blow
+		Blows.land(target, data.damage + hit_bonus, self)
 		Sfx.cue("mob_" + kind, "whoosh", target.center(), -6.0)
 		return
 	var impulse := Vector2(signf(target.global_position.x - global_position.x) * 420.0,
 		-160.0) if data.effect == "knockback" else Vector2.ZERO
-	_strike(target, data.damage + hit_bonus, impulse)
+	Blows.land(target, data.damage + hit_bonus, self, "", impulse)
 	Sfx.cue("mob_" + kind, "rocks" if data.school == "Earth" else "whoosh", target.center(), -6.0)
 
 
