@@ -14,13 +14,13 @@ The owner's rule: the AI's weights come from concrete numbers about the spells (
 - **Healing** (`SpellFacts.heal_worth`, `BrainMend._heals_by_numbers`): the net heal (after the burn Cauterize leaves) over cost, no more than is missing.
 - **Control** (`Spell.hold`, `Spell.share`; filled for Ice Prison, Faint, Silence, Thunderclap, Fight or Flight, Mudslide, Blizzard, Tornado, Black Hole, Sinkhole, Flytrap, Bramble, Vacuum): worth = (`hold` x `share` x the damage a second the wizard could deal, `SpellFacts.damage_rate`) x the chance it lands, over cost as for an attack. They take part in `BrainCombat._by_numbers` with the attacks, scaled to weigh what the hand weights did.
 - **Defense** (`Spell.lasts`, `Spell.absorbs`, `Spell.blows`; Crimson Veil, Obsidian Armor, Decoy, Headwind): worth = the harm taken away (`absorbs` of the harm coming in, which is the shots thrown lately and what it has lost, for `lasts` seconds, or `blows` blows) over cost (`SpellFacts.defense_worth`, `BrainMend._defenses_by_numbers`). `Wizard.VEIL_BLOWS` and `Wizard.OBSIDIAN_SECONDS` are the one source for the script and the data.
-- **What clears a gate, and what covers from a sentinel** are in each spell's data (`Spell.clears`, `strike_reach`, `covers`, `cover_lasts`); the one taken is the cheapest the wizard knows (`SpellFacts.cheapest_first`). Ways over a gap, a wall or a pit are worked out by the planner (chapter 23).
+- **What covers from a watcher's shots** is in each spell's data (`Spell.covers`, `cover_lasts`). Ways over a gap, a wall or a pit are worked out by the planner (chapter 23).
 - The numbers in the data against the scripts' constants: no test checks this now.
 - Attacks are valued from `Spell.strikes` (`AttackValue`), self-help spells from `Spell.helps` (`HelpValue`). Still judged by hand: light (`helps.light` is its seconds), and the figures about bodies and fights at the top of those two scripts.
 
 ## What else a wizard needs to know, by kind of spell (the investigation)
 
-Of the 75 spells only 27 deal damage. The rest need other numbers, and the AI today picks them with hand weights in `BrainMend.tend`, `BrainGates`, `BrainMoves` and the defense part of `BrainCombat`.
+Of the 75 spells only 27 deal damage. The rest need other numbers, and the AI today picks them with hand weights in `BrainMend.tend`, `BrainMoves` and the defense part of `BrainCombat`.
 
 | Kind | Spells | Numbers it needs | Used for |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Of the 75 spells only 27 deal damage. The rest need other numbers, and the AI to
 | Control | Ice Prison, Faint, Blizzard, Frostbolt's slow, Mudslide, Bramble, Silence, Thunderclap, Fight or Flight, Vacuum, Black Hole, Tornado | seconds the rival is held or slowed, slow share, radius, warning, cost | worth = seconds held x the damage rate the wizard could deal in them x chance, over cost |
 | Defense | Barrier, Crimson Veil, Obsidian Armor, Decoy, Golem, Sneak, Headwind, Featherfall | seconds it lasts, how many blows or how much damage it takes, share of damage removed, radius, cost | worth = incoming damage rate the wizard is under (from shots in flight and rivals in range) x share removed x seconds, over cost |
 | Healing | Cauterize, Breathe, Mud Mask, Healing Spring, the chants | max stamina given, over how many seconds, what ends it (a blow, moving), cost, how fast it can be used (`Mending.CAP`) | worth = stamina healed per second of exposure and per point paid, against how worn the wizard is |
-| Movement and pathfinding | Rocket Jump, Updraft, Liana, Frost Bridge, Lily Pads, Stone Wall, Sinkhole, Shadow Step, Tide Surf, Push | height lifted (px), distance covered (px), how long it lasts, whether it needs ground or water, cost | `BrainGates` and `BrainMoves` should ask "which spell I hold covers this gap or this wall" by comparing the obstacle's measure (gap width, wall height, pit depth) with the spell's, and take the cheapest that covers it, rather than by lists of tags |
+| Movement and pathfinding | Rocket Jump, Updraft, Liana, Frost Bridge, Lily Pads, Stone Wall, Sinkhole, Shadow Step, Tide Surf, Push | height lifted (px), distance covered (px), how long it lasts, whether it needs ground or water, cost | `BrainMoves` should ask "which spell I hold covers this gap or this wall" by comparing the obstacle's measure (gap width, wall height, pit depth) with the spell's, and take the cheapest that covers it, rather than by lists of tags |
 | Light and sight | Flare, Glowcap, Moonbeam, Dancing Lights, Eclipse, Hunter's Mark, Sneak | light radius, seconds, cost | the brain asks for light when it is dark; the cheapest light that lasts the longest wins |
 | Summons | Raise Dead (50 hp), Immortal Snail, Golem, Mirage, Decoy | health, damage rate, seconds, cost | worth = what the summon does over its life, over cost |
 
@@ -40,5 +40,5 @@ Of the 75 spells only 27 deal damage. The rest need other numbers, and the AI to
 2. Make the damage of the last six lingering attacks numeric and add `radius`; add the drift check against the effect scripts' constants.
 3. Healing: give every heal a `rate`, `seconds`, `breaks_on` in the data, and let `BrainMend` choose by worth.
 4. Control and defense: add `hold` seconds and `absorbs` to the data; replace the weights in `_cleverness` and the defend code.
-5. Movement: add `lift`, `carry`, `lasts` and let `BrainGates` and `BrainMoves` pick by measure.
+5. Movement: add `lift`, `carry`, `lasts` and let `BrainMoves` pick by measure.
 6. The hand-set conditions inside the attack dictionary ("1.7 if sees and gap < 300") become the spell's `reach` and the rival's state; `ATTACK_RANGE` and the like become the spell's own reach.

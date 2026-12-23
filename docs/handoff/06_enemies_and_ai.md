@@ -48,11 +48,8 @@ The owner wants them indistinguishable from people (the section on playing like 
   `WizardRoute` follows a path: when to jump, how fast, when it is stuck. In the ocean a wizard out of its depth swims straight for its goal instead (`BrainTravel.swim`).
 - **Exploring:** in a match it knows only the pages it has seen (`BrainExplore.note_sights`) and walks to unexplored squares (`BrainExplore.choose_explore`), and it plans only through ground it
   has seen (`BrainExplore.toward_known`).
-- **Gates** (waiting room and tutorial only since 2026-12-22, #93; the AI's code for them goes in #94): it strikes a gate a spell it
-  holds can clear (a spell's data says what it `clears`) until it is gone.
-- **Crossings:** it asks its planner for a way to the far side (`BrainGates.cross_by_plan`), or to a place it can look from.
-  A sentinel is the exception: it hides behind a cover (a spell whose data says `covers`).
-- **Rooms built by hand** (the waiting room, the tutorial) are read the same way by `RoomScan` (the section "The AI reads any room" below).
+- **Gates and crossings:** the AI has no code for them (removed 2026-12-23, #94): worlds have no gates, and the rooms with an AI in them (sparring, duel) are flat.
+  Each makes its map from the ground alone (`Lab.map_room`).
 - Tests: `tests/checks/test_nav.gd` (removed 2026-12-18), `tests/checks/route_check.tscn` (removed 2026-12-18), `tests/checks/cross_check.tscn` (removed 2026-12-18), `tests/checks/gate_check.tscn` (removed 2026-12-18), `tests/checks/sentinel_check.tscn` (removed 2026-12-18), `tests/tools/arena_sim.tscn` (removed 2026-12-18) (AI-only matches).
 
 ## Raised skeletons
@@ -60,10 +57,6 @@ The owner wants them indistinguishable from people (the section on playing like 
 A skeleton raised by Raise Dead is a `basic` `Mob` with `master` set. `_pick_prey` skips the master and picks the nearest skeleton of another master as `_foe`;
 `_target()` prefers `_foe`; with no one to fight it keeps near its master (`_follow_master`); it falls when its master falls. In a network match the machine that drives
 the master drives the skeleton, named `Raised_<master>_<cast count>` on every machine; the others show a puppet.
-
-## The AI reads any room
-
-`scripts/brain/room_scan.gd` (`RoomScan.read`) now reads a hand-built room the same way: its ground, plus live thorns, gas, brick walls, ponds with fish, turrets, eyes, creatures, deep pits and sheer cliffs, and gives the gates and crossings. A room hosts it by joining group `gate_source` (the `Lab` and so the `Tutorial` do; it rescans every 0.5 s) and puts its exit in group `exit_points`. `WorldNav` has an `origin` (rooms run in negative columns) and `WorldNav.NONE` for "no tile". New brain skills: clearing creatures, Faint on giants, Barrier against several shooters, the double-jump chant, a rocket plus Featherfall leap, striking tall walls at the foot, gas banks, walking to the exit. The brain has no code for the tutorial itself: change the tutorial and the same wizard should still finish it (`tests/checks/tutorial_ai_check.tscn` (removed 2026-12-18)). The tutorial keeps lost maximum stamina (`Lab.heals_wounds = false`) and its gauntlet is shorter, with no second giant, dark stage, wall-gas-eye stage or last pit. Not yet general: spike beds are not read as hazards.
 
 ## How the AI is made to play like a person
 

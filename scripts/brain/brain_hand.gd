@@ -311,7 +311,7 @@ func draw_when_still() -> void:
 ## more it wanders. It never botches a stroke on purpose (owner, 2026-11-09: no made-up mistakes); a
 ## stroke goes wrong only as a person's does,
 ## from the view moving under it or the ground shaking. Only in a fight: the strokes it
-## draws to cross a gate or to get on are drawn with care.
+## draws to get on are drawn with care.
 func handed(points: PackedVector2Array) -> PackedVector2Array:
 	var wander := lerpf(5.0, 2.0, brain.skill) * brain.clumsy
 	var phase_a := brain.rng.randf() * TAU
@@ -404,23 +404,13 @@ func fitted(stroke: PackedVector2Array, edge := 10.0) -> PackedVector2Array:
 
 
 ## The stroke of a spell that strikes a point.
-func gate_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
+func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 	var spell: Spell = SpellData.spells[spell_name]
 	var from: Vector2 = wizard.center()
 	var side := signf(point.x - from.x)
 	if spell.targeting == "cone":
 		return breath_stroke(point)
 	if not spell.drawn.has("at"):
-		# the wind takes a cloud by its middle, which may lie off the point struck, down a slope
-		if spell.clears.has("gas") and "wind" in spell.made_of:
-			var mark := point
-			var near := INF
-			for node in brain.gates.gate_nodes():  # (untyped: it may be a freed object)
-				if (is_instance_valid(node) and not node.is_queued_for_deletion()
-						and node.global_position.distance_to(from) < near):
-					near = node.global_position.distance_to(from)
-					mark = node.global_position
-			return BrainStrokes.line(from, from + (mark - from).normalized() * 90.0)
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
 		return BrainStrokes.line(start, start + (point - start).normalized() * 90.0)
 	var how := spell.drawn

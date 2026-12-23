@@ -13,7 +13,7 @@ extends RefCounted
 ## score every thing its hands could do (`HandOptions`), every place its feet could make for
 ## (`BrainPlaces`), every errand (`BrainGoals`), all in one
 ## currency, from the same models (`AttackModel`, `ThreatModel`, `SelfModel`, `StaminaValue`)
-##   do       the best of each (`BrainHand`, `BrainChant`, `BrainTravel`, `BrainGates`, `MoveDo`)
+##   do       the best of each (`BrainHand`, `BrainChant`, `BrainTravel`, `MoveDo`)
 ## A level (`BrainLevel`) changes only what a person's body would: how quick, how true, how much it
 ## remembers.
 
@@ -73,7 +73,6 @@ var stamina_value: StaminaValue
 var ground: BrainGround
 var travel: BrainTravel
 var explore: BrainExplore
-var gates: BrainGates  # the ways over crossings and the clearing of gates
 var go: MoveDo  # getting somewhere by its spells
 var chant: BrainChant
 var danger: BrainDanger
@@ -81,7 +80,7 @@ var sight: BrainSight
 var notice: BrainNotice  # the obstacles and things about it that it has seen
 var opponent: Wizard                 # the rival its eye is on, and that it aims at
 var route := WizardRoute.new()
-# what it is traveling to: "page", "foe", "gate", "portal", "exit", "explore", or "" for nothing
+# what it is traveling to: "page", "foe", "portal", "exit", "explore", or "" for nothing
 var goal := ""
 var wise_to_mirages := false      # it has watched a mirage fade, and now sees the waver of the rest
 var stuck_at: Array[String] = []  # where it has been held up, for a report
@@ -122,7 +121,6 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	skill = GameSettings.rival_skill()
 	hand = BrainHand.new(self, body)
 	go = MoveDo.new(self, body)
-	gates = BrainGates.new(self, body)
 	travel = BrainTravel.new(self, body)
 	explore = BrainExplore.new(self, body)
 	chant = BrainChant.new(self, body)
@@ -279,16 +277,11 @@ func _run_clocks(delta: float) -> void:
 	_value_in -= delta
 	chant.tick(delta)
 	explore.note_sights(delta)
-	for key in gates.bridged.keys():
-		gates.bridged[key] -= delta
-		if gates.bridged[key] <= 0.0:
-			gates.bridged.erase(key)
 	if wizard.nav != null and wizard.nav.version != _nav_version:
 		_nav_version = wizard.nav.version
 		go.forget_failures()
-		# a gate has been cleared: pages that could not be reached may be reachable now
+		# the ground has changed: pages that could not be reached may be reachable now
 		goals.forget_failures()
-		gates.cannot.clear()
 
 
 ## Looking about, and writing what it sees into the picture.
@@ -366,14 +359,6 @@ func status() -> String:
 ## How worn it is, 0 to 1 (for the recorder).
 func caution() -> float:
 	return 1.0 - wizard.max_stamina / Wizard.MAX_STAMINA
-
-
-## What tells it of the gates about it: a match's world, or a room that has read itself (see
-## RoomScan).
-func the_world() -> Node:
-	var tree := wizard.get_tree()
-	var found := tree.get_first_node_in_group(&"world")
-	return found if found != null else tree.get_first_node_in_group(&"gate_source")
 
 
 ## The tile a body stands in, from its feet.

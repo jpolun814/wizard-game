@@ -70,7 +70,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `wizard_brain.gd` | `WizardBrain` | sense, picture, choose, carry out |
 | `sky_brain.gd`, `sky_places.gd`, `sky_goals.gd` | `SkyBrain`, `SkyPlaces`, `SkyGoals` | the same, for the sky world, where places are anywhere in the air |
 
-Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing), `BrainTravel` and `BrainGates` (walking a way), `MoveDo` (ways made by spells), `BrainSight`/`Eyes` (seeing).
+Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing), `BrainTravel` (walking a way), `MoveDo` (ways made by spells), `BrainSight`/`Eyes` (seeing).
 
 ## Giving up, waiting and getting stuck
 
@@ -99,8 +99,7 @@ Typed values that limit computing, not choices: `MoveDo.THOUGHT`, `OUT_EVERY`, `
 `LEAN_WITHIN`; `BrainPlaces.STEPS`, `SAMPLE`, `PAST`; `BrainGoals.EVERY`;
 `BrainExplore.SQUARE` and `RINGS`; `BrainNotice.AGAIN`; `SkyPlaces.WAYS` and `OUT`; the two degrees to which `MovePlan` tells dragged strokes apart (a stroke drawn over a moving view is judged by what the game's own reader makes of it,
 and carries where it then points), `ThreatModel.GRAIN` (what a rival could do is worked out once a look for each 16 px of distance and cover, a look lasting the median reaction time unless something the answers depend on changes: its own shield, states, health or motion, or a rival's hold, health or
-stamina, those figures told apart to 16 points), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); how far along its way
-`BrainGates` looks, and `BrainGoals.next_point` (six steps).
+stamina, those figures told apart to 16 points), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); `BrainGoals.next_point` (six steps).
 
 Steering tolerances (slack for lining up a stroke, arriving at a tile, standing still): `MoveDo.STILL_FOR`, `ON_THE_SPOT`, `EDGE`, `AT_A_FACE`, `FULL_STROKE`,
 `HOP_ON`, `LAID_FOR`, `SCREEN_EDGE`, `HIGHER_WHEN_SHORT`, `LEAST_LAID`, `VINE_SCALE`; `MovePlan.SETTLE`, `CLEAR`, `FOOT_AHEAD`, `AT_THE_TOP`, `STEP_UP`,

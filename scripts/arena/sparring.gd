@@ -101,7 +101,7 @@ func _spawn_partner() -> void:
 	_partner.brain.set_level(state.sparring_level if state.sparring_level > 0 else 1)
 	_partner.brain.dormant = true
 	_wake_in = WAKE_AFTER
-	_map_the_court.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE),
+	map_room.call_deferred(Vector2i(floori(feet.x / ArenaGen.TILE),
 		floori(feet.y / ArenaGen.TILE) - 1))
 
 

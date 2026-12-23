@@ -49,9 +49,6 @@ const SHELF_ROW := -3  # the top row of the slab, the same rows as the mirror's 
 const SHELF := Vector2i(20, 34)  # the first and last column of the slab's extension
 const BOTTLE_COLS := [21, 23, 25, 27, 29, 31, 33]
 
-## What the brains of this room are told about it, as a world tells them (see RoomScan): the map of
-## the ways, and the gates and crossings in it. Kept up to date:
-## when something that bars the way has gone, the map is made again.
 ## Whether lost maximum stamina grows back by itself. The tutorial turns this off, so a Necromancy
 ## spell's cost is seen and kept.
 var heals_wounds := true
@@ -73,10 +70,6 @@ var _heal := 0.0
 var _since_hurt := HEAL_AFTER
 var _night: CanvasModulate
 var _player_light: PointLight2D
-
-var _scan: RoomScan
-var _scan_wait := 0.0
-var _scan_start := Vector2i.ZERO
 
 ## The ground: flat, with a pit for lava, a gap and a pond's bed, each with gentle sides so it can
 ## be walked out of.
@@ -132,77 +125,24 @@ func _on_its_own() -> bool:
 func _enter_tree() -> void:
 	MatchHost.hold_state(self)
 	_widen()
-	add_to_group(&"gate_source")
 
 
-## The partner finds its way about the room as a wizard does in a world: the room reads itself once
-## it is all there.
-func _map_the_court(start: Vector2i) -> void:
-	if _scan == null:
-		read_room(start)
-
-
-func read_room(start: Vector2i) -> void:
-	_scan_start = start
-	_scan = RoomScan.read(get_tree(), _cells, start)
-	_scan.build_nav(nav, start)
-
-
-func _watch_the_room(delta: float) -> void:
-	if _scan == null:
+## The map of the ways an AI wizard finds its way about a room by, made from the ground the first
+## time it is asked for. Only the flat rooms with an AI in them (sparring, duel) ask: nothing in
+## them bars a way.
+func map_room(start: Vector2i) -> void:
+	if nav.size() > 0:
 		return
-	_scan_wait -= delta
-	if _scan_wait > 0.0:
-		return
-	_scan_wait = 0.5
-	var again := RoomScan.read(get_tree(), _cells, _scan_start)
-	if again.signature != _scan.signature:
-		_scan = again
-		_scan.build_nav(nav, _scan_start)
-
-
-func crossings() -> Array[Dictionary]:
-	return _scan.crossings if _scan != null else ([] as Array[Dictionary])
-
-
-func closed_gates() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if _scan == null:
-		return out
-	for gate in _scan.gates:
-		if RoomScan.is_cleared(gate):
-			continue
-		out.append({"kind": gate["kind"], "outside": gate["outside"], "target": gate_target(gate),
-			"entry": gate})
-	return out
-
-
-## The point of a gate to strike: the middle of the piece of it nearest the way in.
-func gate_target(entry: Dictionary) -> Vector2:
-	var best: Vector2 = Vector2(entry["outside"] * ArenaGen.TILE)
-	var near := INF
-	for node in entry.get("nodes", []):
-		if is_instance_valid(node) and not node.is_queued_for_deletion():
-			var point: Vector2 = node.global_position
-			if node is RockWall:
-				# (a tall wall is struck at its foot, within reach)
-				point = Vector2((float(entry["first"]) + 0.5) * ArenaGen.TILE,
-					maxf((float(node.columns[0]["top"]) + float(node.columns[0]["bottom"])) * 0.5,
-					float(node.columns[0]["bottom"]) - 5.0) * ArenaGen.TILE)
-			elif node is Bramble:
-				point = node.planted_ground[node.planted_ground.size() / 2] + Vector2(0.0, -17.0)
-				var cols: PackedVector2Array = node.planted_ground
-				var wanted: float = float(entry["outside"].x) * ArenaGen.TILE
-				for ground in cols:
-					if absf(ground.x - wanted) < absf(point.x - wanted):
-						point = ground + Vector2(0.0, -17.0)
-			elif node is GasBank:
-				point = node.box.get_center()
-			var apart: float = absf(point.x - float(entry["outside"].x) * ArenaGen.TILE)
-			if apart < near:
-				near = apart
-				best = point
-	return best
+	var low := Vector2i(1 << 30, 1 << 30)
+	var high := Vector2i(-(1 << 30), -(1 << 30))
+	for cell: Vector2i in _cells:
+		low = Vector2i(mini(low.x, cell.x), mini(low.y, cell.y))
+		high = Vector2i(maxi(high.x, cell.x), maxi(high.y, cell.y))
+	var grid := TileGrid.new(high - low + Vector2i(1, 1))
+	for cell: Vector2i in _cells:
+		grid.put(cell - low, _cells[cell])
+	nav.origin = low
+	nav.build(grid, grid.size.y, {}, start - low)
 
 
 ## Pushes the ground down (or up, if rows is negative) between two columns, with a smooth slope into
@@ -384,7 +324,6 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _on_its_own():
 		_watch_the_level_zone()
-	_watch_the_room(delta)
 	if _mark != null and _making == null:
 		_show_guide(_mark.is_near(player.center()))
 	# Health comes back by itself a few seconds after a hit, so nothing here can end the visit.

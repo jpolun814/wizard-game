@@ -32,7 +32,7 @@ func choose_explore(start: Vector2i) -> bool:
 			for dir: float in [explore_dir, -explore_dir]:
 				for k in range(0 if dy != 0 else 1, 10):
 					var aim := Vector2i(start.x + int(dir) * k * WasWizardBrain.EXPLORE_STEP, start.y + dy)
-					var tile: Vector2i = wizard.nav.nearest(aim, true)
+					var tile: Vector2i = wizard.nav.nearest(aim)
 					if tile == WorldNav.NONE or (absi(tile.x - start.x) < WasWizardBrain.EXPLORE_STEP / 2 and absi(tile.y - start.y) < WasWizardBrain.EXPLORE_FLOOR / 2):
 						continue
 					if explored.has(square_of(Vector2(tile.x * WasWizardRoute.TILE, tile.y * WasWizardRoute.TILE))):
@@ -115,7 +115,7 @@ func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	for k in range(1, 6):
 		aims.append(Vector2i(from.x + side * k * WasWizardBrain.EXPLORE_STEP / 2, from.y))  # and along its own floor, the way the place lies
 	for aim in aims:
-		var tile: Vector2i = wizard.nav.nearest(aim, true)
+		var tile: Vector2i = wizard.nav.nearest(aim)
 		if tile == WorldNav.NONE or tile == from or not seen.has(square_of(Vector2(tile.x * WasWizardRoute.TILE, tile.y * WasWizardRoute.TILE))):
 			continue
 		var gap := Vector2(to - tile).length()

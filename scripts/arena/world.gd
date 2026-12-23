@@ -714,7 +714,7 @@ func build_nav() -> void:
 	var cells: TileGrid = shut["cells"]
 	for tile: Vector2i in _dug_tiles:
 		cells.erase(tile)
-	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], {}, [], shut["climbs"],
+	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], shut["climbs"],
 		spawn_tiles.slice(1))
 	WorldGen.say_ground(nav, _built)
 
@@ -744,19 +744,6 @@ func _on_ground_dug(area: Rect2) -> void:
 		get_tree().create_timer(NAV_DELAY).timeout.connect(func() -> void:
 			_nav_waiting = false
 			build_nav())
-
-
-## Worlds have no gates: the AI still asks (its gate handling goes in issue #94).
-func closed_gates() -> Array[Dictionary]:
-	return []
-
-
-func crossings() -> Array[Dictionary]:
-	return []
-
-
-func gate_target(_entry: Dictionary) -> Vector2:
-	return Vector2.ZERO
 
 
 ## The wizards still in the match, other than the player.

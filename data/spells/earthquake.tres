@@ -10,7 +10,6 @@ gesture = "earthquake"
 cost = 60.0
 effect = "Shake the ground, bringing down stone walls."
 sounds = {"rumble": "earthquake__rumble"}
-clears = Array[String](["ice", "wall"])
 strike_reach = 10
 strikes = {
 "by": "world",

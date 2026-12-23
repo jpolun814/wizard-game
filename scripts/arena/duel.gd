@@ -73,7 +73,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 		Vector2(ArenaGen.column_x(right), ArenaGen.surface_y(_cells, right)))
 	rival.ledger = dealt[1]
 	# (the AI finds its way about the room as it does in the waiting room)
-	read_room(Vector2i(floori(rival.global_position.x / ArenaGen.TILE),
+	map_room(Vector2i(floori(rival.global_position.x / ArenaGen.TILE),
 		floori(rival.global_position.y / ArenaGen.TILE) - 1))
 	rival.nav = nav
 	rival.facing = -1.0

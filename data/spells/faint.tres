@@ -10,7 +10,6 @@ gesture = "spiral"
 cost = 30.0
 effect = "Knock the target unconscious."
 applies = Array[String](["unconscious"])
-clears = Array[String](["giant"])
 strike_reach = 8
 strikes = {
 "by": "target",

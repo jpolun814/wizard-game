@@ -111,9 +111,7 @@ const LEVEL_WORDS := {
 ## fire, water, ice, wind, lightning, cloud, plant, rock, shot, light, oil: how the world's laws
 ## treat it, and what it can undo (Perils)
 @export var made_of: Array[String] = []
-## what in a wizard's way it strikes down: brambles, gas, ice, wall, piranhas, creature, giant
-@export var clears: Array[String] = []
-@export var strike_reach := 0          ## tiles: how far off it strikes such a thing
+@export var strike_reach := 0          ## tiles: how far off it strikes a thing
 ## how it keeps a watcher's shots off ("screen", "shield" or "lure"): drawn over the watcher, round
 ## the caster, or beside them to be shot at instead
 @export var covers := ""

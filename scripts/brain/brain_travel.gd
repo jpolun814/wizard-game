@@ -1,7 +1,7 @@
 class_name BrainTravel
 extends RefCounted
 
-## How an AI wizard gets where it is going: choosing a page, a portal, a gate or a rival to go for,
+## How an AI wizard gets where it is going: choosing a page, a portal or a rival to go for,
 ## planning the way, walking it, swimming, and noticing it is getting nowhere.
 
 # tiles: a move that is not to be made (the search has no other way of being told)
@@ -75,19 +75,13 @@ func travel(delta: float) -> float:
 			brain.goals.choose()
 	if wizard.swim_time > 0.0:
 		return swim(delta)
-	# (a wizard in the air cannot stop for it; after the goal is chosen, so that a gate on the way is
-	# seen before the first step towards it)
-	if brain.allow_slow and brain.goal != "" and not brain.route.done() and wizard.is_on_floor():
-		var crossing := brain.gates.crossing_ahead()
-		if not crossing.is_empty() and brain.gates.cross(crossing):
-			return 0.0
 	# Standing on a wooden platform or a ridge that the map does not know, high over the ground it does
 	# know: it steps down through it.
 	off_map_check -= delta
 	if off_map_check <= 0.0 and wizard.is_on_floor():
 		off_map_check = 0.4
 		var here := brain.tile_of(wizard.global_position)
-		var known: Vector2i = wizard.nav.nearest(here, true)
+		var known: Vector2i = wizard.nav.nearest(here)
 		# (the ground it measures against is ground it has seen)
 		off_map = (known != WorldNav.NONE and MoveQueries.knows(brain, MoveMap.feet(known))
 			and known.y - here.y >= 3 and absi(known.x - here.x) <= 6)
@@ -115,17 +109,13 @@ func _held_up(delta: float) -> float:
 
 ## Tells the errands how much of the way is left, so that time that brings it no nearer counts
 ## against it: the legs left of a way by its spells, the
-## pieces left of a gate it is at, the steps left of its route, or how far off the thing itself
-## still is.
+## steps left of its route, or how far off the thing itself still is.
 func _note_progress(delta: float) -> void:
 	if brain.goal == "" or (brain.goal == "foe" and brain.route.done() and not brain.go.active()):
 		return  # (come up with its rival, it is fighting, not held up)
 	var left := INF
 	if brain.go.active():
 		left = brain.go.legs_left()
-	elif brain.goal == "gate" and brain.route.done():
-		var entry: Dictionary = brain.gates.goal_gate["entry"]
-		left = -float(brain.notice.gate_pieces_gone(entry, brain.the_world().gate_target(entry)))
 	elif not brain.route.done():
 		left = brain.route.remaining()
 	elif brain.goal == "page" and _page_believed():
@@ -133,9 +123,8 @@ func _note_progress(delta: float) -> void:
 	brain.goals.note_progress(delta, left)
 
 
-## What it does on coming to its goal (a portal to leap for, a page to walk the last steps to, a
-## gate to work). The speed to
-## walk at when it does one of them, and NAN when it has not come to anything.
+## What it does on coming to its goal (a portal to leap for, a page to walk the last steps to).
+## The speed to walk at when it does one of them, and NAN when it has not come to anything.
 func _at_the_goal(_delta: float) -> float:
 	if brain.allow_slow:
 		read_page_underfoot()
@@ -164,11 +153,6 @@ func _at_the_goal(_delta: float) -> float:
 			brain.goal = ""
 			if brain.allow_slow:
 				brain.goals.choose()  # its way stopped at the edge of what it knew: look again on its turn
-	if brain.goal == "gate":
-		if brain.gates.gate_open(brain.gates.goal_gate["entry"]):
-			brain.goal = ""
-		elif brain.route.done():
-			return brain.gates.work_gate()
 	return NAN
 
 
@@ -184,7 +168,7 @@ func note_leap(steer: Dictionary) -> void:
 
 
 ## Seconds more that a leap it has fallen short of is expected to cost: after n falls and no
-## landing, n + 2 tries are expected (as for crossings), each as long
+## landing, n + 2 tries are expected, each as long
 ## as the ones that fell. `falls` is `fallen`.
 static func leap_again(falls: Dictionary, from: Vector2i, to: Vector2i) -> float:
 	if not falls.has([from, to]):
@@ -589,7 +573,7 @@ func no_path() -> Array[Vector2i]:
 
 ## A search of the map's ways, remembered while it stands on the same tile and the ground is the
 ## same: one look asks for the same way many times over.
-func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
+func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 		also := {}) -> Array[Vector2i]:
 	var perils: Array = brain.notice.perils_known()
 	# (one that does nothing now, like mud baked dry, changes the ways as one gone does)
@@ -602,7 +586,7 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
-	var key := [to, shut, not (only.is_empty() and also.is_empty())]
+	var key := [to, not (only.is_empty() and also.is_empty())]
 	if _ways.has(key):
 		var cached: Array = _ways[key]
 		if not cached.is_empty():
@@ -615,7 +599,7 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 	# out once here, not per edge in _toll
 	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
 	_worked = brain.notice.worked()  # (nothing moves while one search runs)
-	var found: Array[Vector2i] = wizard.nav.path(from, to, shut, [],
+	var found: Array[Vector2i] = wizard.nav.path(from, to, [],
 		_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
 		BrainExplore.SQUARE, also)
 	_toll_rate = -1.0
@@ -673,29 +657,9 @@ func _tile_harm(tile: Vector2i) -> PackedFloat64Array:
 	return out
 
 
-## The way from one tile to another that it can walk, over the whole world's map: not over a
-## crossing it has seen and holds no spell for.
+## The way from one tile to another that it can walk, over the whole world's map.
 func raw_path(from: Vector2i, to: Vector2i, only := {}, also := {}) -> Array[Vector2i]:
-	var shut := []
-	var failed := []
-	# tiles more that the crossings it has fallen short of are expected to cost: after n falls and no
-	# success, n + 2 tries are expected
-	var extra := 0.0
-	for crossing: Dictionary in brain.notice.crossings():
-		if not brain.gates.may_cross(crossing):
-			shut.append(crossing["key"])
-		elif brain.gates.cannot.has(crossing["key"]):
-			failed.append(crossing["key"])
-			extra += (float(int(brain.gates.cannot[crossing["key"]]) + 1)
-				* (crossing["span"] as Rect2).size.x / WizardRoute.TILE)
-	var path: Array[Vector2i] = _searched(from, to, shut, only, also)
-	if failed.is_empty() or path.is_empty():
-		return path
-	var round_about: Array[Vector2i] = _searched(from, to, shut + failed, only, also)
-	if (not round_about.is_empty() and round_about[-1] == path[-1] and round_about != path
-			and round_about.size() <= path.size() + extra):
-		return round_about
-	return path
+	return _searched(from, to, only, also)
 
 
 ## Sets out for the way out, as far toward it as the ground it has seen takes it. False when that
@@ -786,7 +750,7 @@ func _jump_for_portal() -> float:
 ## Its way has gone wrong (it is not where the way thinks): it finds the way again. How long it goes
 ## on getting nowhere is counted with the errand.
 func _stuck_on_goal() -> void:
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position), true)
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))
 	if start != WorldNav.NONE and not MoveQueries.knows(brain, MoveMap.feet(start)):
 		# (a place it has not seen is not one to start from)
 		start = brain.tile_of(wizard.global_position)

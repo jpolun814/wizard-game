@@ -34,8 +34,6 @@ const SCREEN_EDGE := 10.0
 const GOES_BY := ["carry", "drive", "throw", "lift", "climb", "floor", "solid", "touch"]
 const REFUSALS := 90  # frames on end that a stroke cannot be drawn
 const CHANT := "chant:"
-const SUPPOSE := [44, 36, 28, 20]  # tiles off it supposes the ground goes on again, past what it has seen: the farthest it can reach is tried first
-const SUPPOSE_ROOM := Vector2i(8, 22)  # tiles it pictures behind it, and over its head
 const FELL_FOR := 6.0          # seconds: a stroke it made this lately had a part in a fall
 const AROUND := Vector2i(10, 12)  # tiles round a way that are looked over for solid things standing there
 const VINE_SCALE := 2.4  # how much bigger than its picture it draws a vine, to grow it taller than a wall
@@ -77,9 +75,6 @@ var _hung := 0.0
 var _climb_y := 0.0
 var _laid_to := 0.0            # how far the floor it is laying goes so far
 var _bears := 0.0              # below this much maximum stamina it gives up what it is braving
-var _over := {}                 # the thought of a way into what it has not seen: {"from", "dir", "next" (of SUPPOSE)}
-var _no_over := {}              # [from, dir] -> seconds it still remembers that it found no such way
-var _leaping := 0               # the side (-1 or 1) the way it is on goes into what it had not seen, or 0
 var _tried: Array[Dictionary] = []  # strokes of its ways, lately: {"key" (WasMovePlan.cast_key), "at" (physics frame)}
 
 
@@ -97,7 +92,7 @@ func ask(to: Vector2i) -> String:
 	var here := _standing_on()
 	if here == WorldNav.NONE:
 		return "thinking"
-	if _plan == null or _plan_to != to or not _over.is_empty():
+	if _plan == null or _plan_to != to:
 		_begin_thought(here, to)
 	if not _plan.finished:
 		return "thinking"
@@ -114,57 +109,10 @@ func ask(to: Vector2i) -> String:
 var _plan_from := WorldNav.NONE
 
 
-## Whether it can set out toward a side (-1 or 1) over what it cannot see the far side of: "found", "none", or "thinking". It supposes the ground goes on again
-## somewhere past what it has seen (MoveMap.supposing), and looks for a way there by its spells, the farthest first, as a person throws themself as far as they can
-## and looks for the landing on the way.
-func ask_over(dir: int) -> String:
-	if not wizard.nav.has_ground():
-		return "none"
-	var here := _standing_on()
-	if here == WorldNav.NONE:
-		return "thinking"
-	if _no_over.has([here, dir]):
-		return "none"
-	if _over.is_empty() or _over["dir"] != dir or _over["from"] != here:
-		_over = {"from": here, "dir": dir, "next": 0}
-		_plan = null
-	if _plan == null:
-		var seen: Callable = kit()["knows"]
-		while _plan == null and int(_over["next"]) < SUPPOSE.size():
-			var there := Vector2i(here.x + dir * (int(SUPPOSE[_over["next"]]) + 2), here.y)
-			_over["next"] = int(_over["next"]) + 1
-			if not seen.call(there):
-				_begin_over(here, there, dir, seen)
-		if _plan == null:
-			_over = {}
-			_no_over[[here, dir]] = FORGET
-			return "none"
-	if not _plan.finished:
-		return "thinking"
-	if not _plan.found:
-		_plan = null
-		return "thinking"
-	return "found"
-
-
-func _begin_over(from: Vector2i, to: Vector2i, dir: int, seen: Callable) -> void:
-	var ground := wizard.nav.ground()
-	var back := from.x - dir * SUPPOSE_ROOM.x
-	var on := to.x + dir * SUPPOSE_ROOM.x
-	var top := from.y - SUPPOSE_ROOM.y
-	var box := Rect2i(mini(back, on), top, absi(on - back) + 1, ground.origin.y + ground.height - top)
-	var with := kit()
-	with.erase("knows")  # (all of what it supposes is there to be thought about)
-	_plan_to = to
-	_plan_from = from
-	_plan = WasMovePlan.new(ground.supposing(box, seen, dir, to.x - dir * 2, from.y), from, to, with)
-
-
 ## It has fallen: what it drew on its way lately had a part in it, and is not trusted again.
 func fell() -> void:
 	_distrust_lately()
 	_plan = null
-	_over = {}
 	stop()
 
 
@@ -186,7 +134,6 @@ func ask_before(to: Vector2i) -> bool:
 
 
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
-	_over = {}
 	_plan_to = to
 	_plan_from = from
 	var there := toward(to, from)
@@ -220,10 +167,6 @@ func ground_seen(from: Vector2i, to: Vector2i) -> MoveMap:
 
 ## A frame's thinking, and the forgetting.
 func tick_thought(delta: float) -> void:
-	for key: Array in _no_over.keys():
-		_no_over[key] -= delta
-		if _no_over[key] <= 0.0:
-			_no_over.erase(key)
 	for tile: Vector2i in _no_way.keys():
 		_no_way[tile] -= delta
 		if _no_way[tile] <= 0.0:
@@ -416,16 +359,12 @@ func committed() -> bool:
 
 ## Sets out on the way it has found (see ask).
 func set_out() -> void:
-	var into: int = _over.get("dir", 0)
 	goal = _plan_to
 	fails = 0
 	_take_up(_plan)
-	_leaping = into
-	_over = {}
 
 
 func stop() -> void:
-	_leaping = 0
 	_legs.clear()
 	_at = 0
 	_stage = ""
@@ -774,8 +713,6 @@ func _fly(leg: WasMovePlan.Leg, delta: float) -> float:
 	if not grounded:
 		_left = true
 	if _t > LEG_LONGEST:
-		if _leaping != 0:
-			_distrust_lately()
 		return _miss("the flight did not end")
 	var hold: Dictionary = leg.holds[0] if not leg.holds.is_empty() else {}
 	if hold.get("double", false) and _left and not grounded and wizard.air_jump_ready and wizard.velocity.y > -WasMovePlan.AT_THE_TOP:
@@ -862,13 +799,8 @@ func _down(leg: WasMovePlan.Leg) -> float:
 	var here := _standing_on()
 	if here == WorldNav.NONE:
 		return _miss("it came down nowhere it knows")
-	if _leaping != 0 and (here.x - _from.x) * _leaping > 1 and not harms(here):
-		stop()  # it did not know where it would come down, and it has come down safe and farther on: it looks again from here
-		return 0.0
 	if absi(here.x - leg.to.x) > 1 or absi(here.y - leg.to.y) > 1:
 		_distrust(leg)
-		if _leaping != 0:  # the whole attempt came to nothing
-			_distrust_lately()
 		return _miss("it came down at %s and meant to at %s" % [here, leg.to])
 	return _done(leg)
 

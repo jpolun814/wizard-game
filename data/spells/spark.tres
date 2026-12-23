@@ -14,7 +14,6 @@ effect_path = "res://scripts/spells/spark_strike.gd"
 sounds = {"spark": "spark__spark"}
 made_of = Array[String](["lightning"])
 parts = Array[Dictionary]([{"where": "place", "reach": 420.0, "does": [{"do": "touch"}]}])
-clears = Array[String](["piranhas", "creature"])
 strike_reach = 40
 strikes = {
 "by": "sky",

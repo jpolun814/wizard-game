@@ -140,7 +140,7 @@ func letter_time() -> float:
 	return lerpf(TYPING_SLOWEST, TYPING_FASTEST, brain.skill) * minf(brain.slow, 1.0)
 
 
-## A chant asked for where it is needed (a gate, a lost rival): it types it first. True once it has
+## A chant asked for where it is needed (a lost rival): it types it first. True once it has
 ## been said; false while it is being typed, or
 ## when the last try at it came to nothing.
 func type_then_say(id: String) -> bool:

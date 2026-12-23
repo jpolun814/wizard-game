@@ -16,7 +16,6 @@ sounds = {"cast": "ignite__cast", "fire": "ignite__fire", "turned": "ignite__tur
 span = 5
 made_of = Array[String](["fire", "shot"])
 parts = Array[Dictionary]([{"where": "shot", "reach": 1300.0, "does": [{"do": "touch"}]}])
-clears = Array[String](["brambles", "gas", "ice", "creature"])
 strike_reach = 12
 strikes = {
 "by": "shot",

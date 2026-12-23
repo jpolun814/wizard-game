@@ -246,7 +246,7 @@ func _add_spell_way(horizon: float) -> void:
 		targets.append(here - Vector2(step, 0.0))
 	for foe: Dictionary in brain.picture.foes:
 		targets.append(foe["feet"])
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(here), true)
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(here))
 	# Probe at most 2 targets per refresh so spell-way checks never burst many A* calls on one tick.
 	for k in mini(targets.size(), 2):
 		_spell_turn = (_spell_turn + 1) % targets.size()
@@ -314,12 +314,12 @@ func _add_route(horizon: float) -> void:
 
 
 ## Whether there is something its way still asks of its feet: a route with steps left, a way by its
-## spells, a gate or a portal to be dealt with where it
+## spells, or a portal to be dealt with where it
 ## stands, or a page a few steps off.
 func _way_on() -> bool:
 	if brain.goal == "":
 		return false
-	if not brain.route.done() or brain.go.active() or brain.goal == "gate" or brain.goal == "portal":
+	if not brain.route.done() or brain.go.active() or brain.goal == "portal":
 		return true
 	return (brain.goal == "page" and brain.travel.goal_page != null
 			and brain.travel.goal_page.believed

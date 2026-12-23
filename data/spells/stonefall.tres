@@ -12,7 +12,6 @@ effect = "Drop a boulder from above."
 damage = "33 dmg"
 sounds = {"rocks": "stonefall__rocks", "rumble": "stonefall__rumble"}
 made_of = Array[String](["rock", "shot"])
-clears = Array[String](["ice", "wall", "creature"])
 strike_reach = 10
 strikes = {
 "by": "sky",

@@ -19,7 +19,6 @@ sounds = {"breath": "fire_breath__breath"}
 span = 1.1
 made_of = Array[String](["fire"])
 parts = Array[Dictionary]([{"where": "spray", "reach": 200.0, "does": [{"do": "touch"}]}])
-clears = Array[String](["brambles", "gas", "ice", "creature"])
 strike_reach = 5
 strikes = {
 "by": "spray",

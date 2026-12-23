@@ -227,7 +227,7 @@ func _search(to: Vector2) -> void:
 	if _nav == null or _nav.size() == 0:
 		_leave()  # a place with no map of its ways: there is nothing it can do
 		return
-	var from := _nav.nearest(_tile(global_position), true)
+	var from := _nav.nearest(_tile(global_position))
 	var end := _nav.nearest(_tile(to))
 	if from == WorldNav.NONE:
 		return
@@ -235,7 +235,7 @@ func _search(to: Vector2) -> void:
 		_pass_over()
 		return
 	_mark_danger()
-	_path = _nav.path(from, end, [], [], _toll)
+	_path = _nav.path(from, end, [], _toll)
 	if _path.is_empty() and not carrying:
 		_pass_over()
 

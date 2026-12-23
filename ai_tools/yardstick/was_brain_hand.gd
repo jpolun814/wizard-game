@@ -337,14 +337,6 @@ func gate_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 	if spell.targeting == "cone":
 		return breath_stroke(point)
 	if not spell.drawn.has("at"):
-		if spell.clears.has("gas") and "wind" in spell.made_of:  # the wind takes a cloud by its middle, which may lie off the point struck, down a slope
-			var mark := point
-			var near := INF
-			for node in brain.gates.gate_nodes():  # (untyped: it may be a freed object)
-				if is_instance_valid(node) and not node.is_queued_for_deletion() and node.global_position.distance_to(from) < near:
-					near = node.global_position.distance_to(from)
-					mark = node.global_position
-			return WasBrainStrokes.line(from, from + (mark - from).normalized() * 90.0)
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
 		return WasBrainStrokes.line(start, start + (point - start).normalized() * 90.0)
 	var how := spell.drawn

@@ -84,8 +84,8 @@ static func spells_held(brain: WizardBrain) -> Array[Spell]:
 			spells.append(MoveWorld.said(brain.wizard, id))
 	return spells
 
-## Whether it holds any spell that moves it, or makes or unmakes what is in its way: whether a
-## crossing is worth a thought.
+## Whether it holds any spell that moves it, or makes or unmakes what is in its way: whether a way
+## by its spells is worth a thought.
 static func can_go_by_spells(brain: WizardBrain) -> bool:
 	if brain.wizard.nav == null:  # a room with no map of ways: there is nothing to work a way out over
 		return false

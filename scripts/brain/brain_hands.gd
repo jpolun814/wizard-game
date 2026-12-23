@@ -136,7 +136,7 @@ func _note_chances(out: Array[Dictionary]) -> void:
 			later = float(option["harm"]) * float(option["chance"]) * brain.threat.worth_of(option["foe"])
 		if later > 0.0:
 			offer.append([spell.cost_at({}, wizard.ledger.level(spell.spell_name)), later])
-	# getting somewhere is a use of stamina too: by its spells, by a leap, through a gate
+	# getting somewhere is a use of stamina too: by its spells, by a leap
 	offer.append_array(brain.uses.values())
 	if not offer.is_empty():
 		brain.stamina_value.note(offer)
@@ -370,7 +370,7 @@ func _do(option: Dictionary) -> bool:
 			brain.opponent = option["foe"]["w"]
 			stroke = brain.hand.attack_stroke(name)
 		"mob":
-			stroke = brain.hand.gate_stroke(name, (option["mob"] as Mob).center())
+			stroke = brain.hand.strike_stroke(name, (option["mob"] as Mob).center())
 		"turn":
 			var start: Vector2 = wizard.center() - (option["dir"] as Vector2) * 20.0
 			stroke = BrainStrokes.line(start, start - (option["dir"] as Vector2) * 90.0)

@@ -114,16 +114,6 @@ static func button_name(mask: int) -> String:
 	return " + ".join(names)
 
 
-## The spells that strike down a kind of thing in a wizard's way, and those that keep a watcher's
-## shots off: each spell says so itself (`Spell.clears`, `covers`).
-static func that_clear(kind: String) -> Array:
-	return spells.keys().filter(func(n: String) -> bool: return spells[n].clears.has(kind))
-
-
-static func that_cover() -> Array:
-	return spells.keys().filter(func(n: String) -> bool: return spells[n].covers != "")
-
-
 ## The spells that do something to a body used against, as their data says (`Spell.strikes`).
 static func that_strike() -> Array:
 	return spells.keys().filter(func(n: String) -> bool: return not spells[n].strikes.is_empty())

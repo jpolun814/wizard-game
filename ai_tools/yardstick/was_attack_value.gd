@@ -437,7 +437,7 @@ func weigh(names: Array, ready: Array, foe: Wizard, to_player: Vector2, sees: bo
 		if not WasBrainProfile.off("clever"):
 			if brain.style == "sniper" and by in ["shot", "lob", "ray", "sky"] or brain.style == "aggressive" and by in ["spray", "front", "around", "body"] or brain.style == "trapper" and by in ["ground", "spot", "roof"]:
 				score *= lerpf(1.0, 1.4, skill)  # each wizard has a way of fighting, so no two matches go alike
-			if SpellData.that_cover().any(func(n: String) -> bool: return SpellData.spells[n].covers == "shield" and prof.shown(foe, n)) and not WasBrainProfile.off("shield"):  # they have been seen to raise one: what it turns is wanted less, and what it cannot touch more
+			if SpellData.spells.keys().any(func(n: String) -> bool: return SpellData.spells[n].covers == "shield" and prof.shown(foe, n)) and not WasBrainProfile.off("shield"):  # they have been seen to raise one: what it turns is wanted less, and what it cannot touch more
 				score *= lerpf(1.0, 0.3 if by in ["shot", "lob"] else (1.8 if by in ["sky", "ground", "roof", "world"] else 1.0), skill)
 			score *= prof.form(spell_name, now["gap"])  # what has landed this match is cast more, what keeps missing less
 		var far: float = spell.strikes.get("reach", spell.strikes.get("half", 0.0) if by in ["front", "around"] else INF)

@@ -2,26 +2,17 @@ class_name MovePlanner
 extends RefCounted
 
 ## The thinking half of an AI wizard's way (MoveDo does the going): which way it has worked
-## out to a tile, the ways asked for and not yet taken up, the tiles it found no way to, and the
-## thoughts of a way into what it has not seen. It asks the ground and its spells and never walks.
+## out to a tile, the ways asked for and not yet taken up, and the tiles it found no way to.
+## It asks the ground and its spells and never walks.
 ## It reads the wizard and the brain through `_go`, the MoveDo it serves.
 ## Split out of MoveDo as a pure move (issue #37): same state, same functions.
 
-## tiles off it supposes the ground goes on again, past what it has seen: the farthest it can reach
-## is tried first
-const SUPPOSE := [44, 36, 28, 20]
-const SUPPOSE_ROOM := Vector2i(8, 22)  # tiles it pictures behind it, and over its head
-
-## the way in hand: one found, or one into what it has not seen
+## the way in hand
 var in_hand: MovePlan
 ## tile -> {"plan", "from", "book"}: ways asked for and not yet taken up
 var plans := {}
 var plan_to := WorldNav.NONE
 var plan_from := WorldNav.NONE
-## the thought of a way into what it has not seen: {"from", "dir", "next"}
-var over := {}
-## [from, dir] -> its stamina when it found no such way
-var no_over := {}
 ## tile -> [where it stood, its stamina, silences known] when no way was found
 var no_way := {}
 
@@ -40,14 +31,12 @@ func _is_busy(plan: MovePlan) -> bool:
 func fell() -> void:
 	in_hand = null
 	plans.clear()
-	over = {}
 
 
 ## The ground has changed: what had no way may have one.
 func forget_failures() -> void:
 	plans.clear()
 	no_way.clear()
-	no_over.clear()
 
 
 ## Whether there is a way to a tile by its spells: "found", "none", or "thinking" (ask again: it
@@ -80,64 +69,9 @@ func ask(to: Vector2i) -> String:
 ## The way it has thought of to here becomes the one in hand (what `set_out` takes up, and what its
 ## seconds and price are asked of).
 func _turn_to(to: Vector2i, kept: Dictionary) -> void:
-	over = {}
 	in_hand = kept["plan"]
 	plan_to = to
 	plan_from = kept["from"]
-
-
-## Whether it can set out toward a side (-1 or 1) over what it cannot see the far side of: "found",
-## "none", or "thinking". It supposes the ground goes on again
-## somewhere past what it has seen (MoveMap.supposing), and looks for a way there by its spells, the
-## farthest first, as a person throws themself as far as they can
-## and looks for the landing on the way.
-func ask_over(dir: int) -> String:
-	if not _go.wizard.nav.has_ground():
-		return "none"
-	var here := MoveWorld.standing_on(_go)
-	if here == WorldNav.NONE:
-		return "thinking"
-	if _go.wizard.stamina <= float(no_over.get([here, dir], -1.0)):
-		return "none"
-	if over.is_empty() or over["dir"] != dir or over["from"] != here:
-		over = {"from": here, "dir": dir, "next": 0}
-		in_hand = null
-	if in_hand == null:
-		var kit := MoveWorld.kit(_go)
-		var view: Rect2 = kit["knows_view"]
-		var seen_map: Dictionary = kit["knows_seen"]
-		var seen := func(tile: Vector2i) -> bool:
-			var ft := MoveMap.feet(tile)
-			var sq := Vector2i((ft / (Vector2(BrainExplore.SQUARE) * float(MoveMap.TILE))).floor())
-			return view.has_point(ft) or seen_map.has(sq)
-		while in_hand == null and int(over["next"]) < SUPPOSE.size():
-			var there := Vector2i(here.x + dir * (int(SUPPOSE[over["next"]]) + 2), here.y)
-			over["next"] = int(over["next"]) + 1
-			if not seen.call(there):
-				_begin_over(here, there, dir, seen)
-		if in_hand == null:
-			over = {}
-			no_over[[here, dir]] = _go.wizard.stamina
-			return "none"
-	if _is_busy(in_hand) or not in_hand.found:
-		if not _is_busy(in_hand):
-			in_hand = null  # it found no way: the plan is dropped, and the thinking starts again
-		return "thinking"
-	return "found"
-
-
-func _begin_over(from: Vector2i, to: Vector2i, dir: int, seen: Callable) -> void:
-	var ground := _go.wizard.nav.ground()
-	var back := from.x - dir * SUPPOSE_ROOM.x
-	var on := to.x + dir * SUPPOSE_ROOM.x
-	var top := from.y - SUPPOSE_ROOM.y
-	var box := Rect2i(mini(back, on), top, absi(on - back) + 1, ground.origin.y + ground.height - top)
-	var with := MoveWorld.kit(_go)
-	with.erase("knows_view")  # (all of what it supposes is there to be thought about)
-	with.erase("knows_seen")
-	plan_to = to
-	plan_from = from
-	in_hand = MovePlan.new(ground.supposing(box, seen, dir, to.x - dir * 2, from.y), from, to, with)
 
 
 ## Something new stands in the world: what was thought without it is thought again when next asked.
@@ -175,7 +109,6 @@ func remember_no_way(to: Vector2i) -> void:
 
 
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
-	over = {}
 	plan_to = to
 	plan_from = from
 	var there := MoveWorld.toward(_go, to, from)

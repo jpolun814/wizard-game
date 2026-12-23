@@ -73,16 +73,12 @@ func travel(delta: float) -> float:
 		choose_goal()
 	if wizard.swim_time > 0.0:
 		return swim(delta, false, Vector2.ZERO)
-	if brain.goal != "" and not brain.route.done() and wizard.is_on_floor():  # (a wizard in the air cannot stop for it; after the goal is chosen, so that a gate on the way is seen before the first step towards it)
-		var crossing := brain.gates.crossing_ahead()
-		if not crossing.is_empty() and brain.gates.cross(crossing):
-			return 0.0
 	# Standing on a wooden platform or a ridge that the map does not know, high over the ground it does know: it steps down through it.
 	off_map_check -= delta
 	if off_map_check <= 0.0 and wizard.is_on_floor():
 		off_map_check = 0.4
 		var here := brain.tile_of(wizard.global_position)
-		var known: Vector2i = wizard.nav.nearest(here, true)
+		var known: Vector2i = wizard.nav.nearest(here)
 		off_map = known != WorldNav.NONE and known.y - here.y >= 3 and absi(known.x - here.x) <= 6
 	if off_map and wizard.is_on_floor():
 		wizard.pad.drop_through()
@@ -158,12 +154,6 @@ func at_the_goal(delta: float) -> float:
 		brain.skip[goal_page.get_instance_id()] = WasWizardBrain.GIVE_UP
 		brain.goal = ""
 		brain.goal_timer = 0.0
-	if brain.goal == "gate":
-		if brain.gates.gate_open(brain.gates.goal_gate["entry"]):
-			brain.goal = ""
-			brain.goal_timer = 0.0
-		elif brain.route.done():
-			return brain.gates.work_gate()
 	return NAN
 
 
@@ -497,17 +487,13 @@ func no_path() -> Array[Vector2i]:
 	return none
 
 
-## The way from one tile to another that it can walk, over the whole world's map: not over a crossing it has seen and holds no spell for.
+## The way from one tile to another that it can walk, over the whole world's map.
 func raw_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var shut := []
-	for crossing: Dictionary in brain.notice.crossings():
-		if not brain.gates.may_cross(crossing) or brain.gates.cannot.has(crossing["key"]):
-			shut.append(crossing["key"])
 	if not away.is_empty():
-		var round_about := wizard.nav.path(from, to, shut, away.keys())
+		var round_about := wizard.nav.path(from, to, away.keys())
 		if not round_about.is_empty():
 			return round_about
-	return wizard.nav.path(from, to, shut)
+	return wizard.nav.path(from, to)
 
 
 ## A creature is on it: it does what a person does, and strikes it down with a spell that kills, or, with none to hand, runs. Returns the
@@ -534,7 +520,6 @@ func assailed(delta: float) -> float:
 		away = -wizard.facing
 	var spell_name := brain.gates.clearing_spell("giant" if mob.max_hp >= 1000 else "creature")
 	if spell_name != "" and not wizard.pen.active() and brain.cast_cooldown <= 0.0 and brain.react <= 0.0:
-		brain.gates.goal_gate = {"kind": "giant" if mob.max_hp >= 1000 else "creature", "entry": {"mob": mob, "nodes": [mob], "outside": brain.tile_of(mob.global_position)}, "target": mob.center()}
 		brain.cast_cooldown = 1.4
 		brain.hand.begin_cast(spell_name, brain.hand.gate_stroke(spell_name, mob.center()), WasWizardBrain.ATTACK_DRAW)
 		return 0.0
@@ -578,7 +563,7 @@ func choose_goal() -> void:
 	brain.explore.sight_timer = 0.0
 	brain.explore.note_sights(0.0)  # (what lies in view now is known now)
 	brain.goal = ""
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position), true)
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))
 	if start == WorldNav.NONE:
 		return
 	var found := pick_page(start)
@@ -609,11 +594,11 @@ func choose_goal() -> void:
 		return
 	var exit := wizard.get_tree().get_first_node_in_group(&"exit_points")  # a room's way out: a person's screen has an arrow that points at it
 	# While it is still working out a way to a page it does not wander off to explore: that would set the working out going again from wherever it had got to, for ever.
-	# What it has a reason to go and do meanwhile (a gate, the way out, a rival) it still does.
+	# What it has a reason to go and do meanwhile (the way out, a rival) it still does.
 	if exit == null:
-		if (not _page_thought and brain.explore.choose_explore(start)) or choose_gate(start):
+		if (not _page_thought and brain.explore.choose_explore(start)):
 			return
-	elif choose_gate(start) or make_for(start, wizard.nav.nearest(brain.tile_of(exit.global_position))) or (not _page_thought and brain.explore.choose_explore(start)):
+	elif make_for(start, wizard.nav.nearest(brain.tile_of(exit.global_position))) or (not _page_thought and brain.explore.choose_explore(start)):
 		return
 	if _page_thought:
 		brain.route.clear()
@@ -729,34 +714,6 @@ func pick_page(start: Vector2i) -> Dictionary:
 	return {"page": best_page, "path": best_path}
 
 
-## When no page is to be had, the nearest gate that it holds a spell for: it goes to the place short of it. True when it has set out.
-func choose_gate(start: Vector2i) -> bool:
-	var best := {}
-	var best_path: Array[Vector2i] = []
-	for gate: Dictionary in brain.notice.gates():
-		if brain.skip.has(brain.gates.gate_key(gate)) or brain.gates.clearing_spell(gate["kind"]) == "" or brain.gates.gate_open(gate["entry"]):
-			continue
-		var floor_tile: Vector2i = gate["outside"] + Vector2i(0, -1)
-		var stand: Vector2i = wizard.nav.nearest(floor_tile)
-		var path: Array[Vector2i] = []
-		if absi(stand.x - floor_tile.x) + absi(stand.y - floor_tile.y) <= 3:
-			path = find_path(start, stand)
-		if path.is_empty():
-			brain.skip[brain.gates.gate_key(gate)] = WasWizardBrain.GIVE_UP
-			continue
-		if best.is_empty() or path.size() < best_path.size():
-			best = gate
-			best_path = path
-	if best.is_empty():
-		return false
-	brain.goal = "gate"
-	brain.gates.goal_gate = best
-	brain.gates.gate_tries = 0
-	brain.gates.gate_gone = 0
-	brain.route.set_path(best_path)
-	return true
-
-
 ## Reads the page it stands under, if it does not have it.
 func read_page_underfoot() -> void:
 	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
@@ -791,7 +748,7 @@ func stuck_on_goal() -> void:
 		replans = 0
 		choose_goal()
 		return
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position), true)
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))
 	var path: Array[Vector2i] = find_path(start, brain.route.goal())
 	if path.is_empty():
 		brain.goal = ""
@@ -815,8 +772,6 @@ func watch_progress(delta: float) -> void:
 		brain.skip[goal_page.get_instance_id()] = WasWizardBrain.GIVE_UP
 	elif brain.goal == "portal" and is_instance_valid(goal_portal):
 		brain.skip[goal_portal.get_instance_id()] = WasWizardBrain.GIVE_UP
-	elif brain.goal == "gate":
-		brain.skip[brain.gates.gate_key(brain.gates.goal_gate)] = WasWizardBrain.GIVE_UP
 	brain.goal = ""
 	brain.goal_timer = 0.0
 	brain.route.clear()

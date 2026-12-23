@@ -1,5 +1,7 @@
 # 28. Server-bot audit (2026-12-05)
 
+**Since 2026-12-23 (#94)** `brain_gates.gd` and `room_scan.gd` are gone, so every row and finding below about gates, crossings or the lab's room scan no longer applies.
+
 **Audit only.** No game code, check or data was changed. The only file written is this one. Method: Grep over `scripts/brain/` and the brain's calls into `scripts/wizard/`, then reading each hit in context. Nothing was run: no probe scene, no headless match. Every class below comes from reading the code, and each UNSURE row says what to run to settle it.
 
 Goal (owner, the server plan): the AI wizards run on a dedicated server and play as a connected person would. They read only what a player at that wizard could know, and act only by sending the inputs a person would send, one command per tick (the Valve Source server-side bot model, https://developer.valvesoftware.com/wiki/Server-Side_Bots).

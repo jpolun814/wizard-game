@@ -7,6 +7,8 @@ extends RefCounted
 
 
 # tiles: the squares it remembers having looked at (the grain of its map)
+# tiles looked over for a walk back from where it would go to look
+const WALK_BACK_MOST := 300
 const SQUARE := Vector2i(16, 12)
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 # path and walk-back searches for the spots of one frame's thinking: each is a search through the
@@ -25,7 +27,7 @@ var explored := {}
 # the squares it has had on its screen: what it knows the ground of. Never emptied, and written by
 # its eyes alone
 var seen := {}
-# tile -> whether it was rock when its screen last showed it (a gate cleared or ground dug while it
+# tile -> whether it was rock when its screen last showed it (ground dug while it
 # looked away is not known to it: see MoveWorld.ground_seen)
 var rock := {}
 var sight_timer := 0.0
@@ -175,7 +177,7 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 			and seen.has(square_at(tile))):
 		out["searches"] += 1
 		PerfTimer.begin(&"explore_walks_back")
-		var back := brain.gates.walks_back(tile, start)
+		var back := _walks_back(tile, start)
 		PerfTimer.end(&"explore_walks_back")
 		if not back:
 			# (nobody drops somewhere they cannot get back from to look at what they have already seen)
@@ -209,7 +211,7 @@ func _stand_in(square: Vector2i) -> Vector2i:
 		_stands.clear()
 		_stands_of = wizard.nav.version
 	if not _stands.has(square):
-		_stands[square] = wizard.nav.nearest(square * SQUARE + SQUARE / 2, true)
+		_stands[square] = wizard.nav.nearest(square * SQUARE + SQUARE / 2)
 	return _stands[square]
 
 
@@ -340,3 +342,29 @@ func nearest_portal(start: Vector2i) -> Dictionary:
 				or WorldNav.length(path) < WorldNav.length(best["path"]))):
 			best = {"portal": portal, "path": path}
 	return best
+
+
+## Whether there is a walk from one tile back to another, over ground it has seen (a person does not
+## count on ground they have not looked at).
+func _walks_back(from: Vector2i, to: Vector2i) -> bool:
+	var ground := wizard.nav.ground()
+	var here := square_at(from)
+	var there := square_at(to)
+	var open: Array[Vector2i] = [from]
+	var met := {from: true}
+	while not open.is_empty() and met.size() < WALK_BACK_MOST:
+		var at: Vector2i = open.pop_front()
+		if at == to:
+			return true
+		for next in ground.steps(at):
+			if not met.has(next) and _seen_or_beside(square_at(next), here, there):
+				met[next] = true
+				open.append(next)
+	return false
+
+
+## Whether a square has been seen, or is next to where the walk starts or ends (as `known_beside`).
+func _seen_or_beside(square: Vector2i, here: Vector2i, there: Vector2i) -> bool:
+	return (seen.has(square)
+		or maxi(absi(square.x - here.x), absi(square.y - here.y)) <= 1
+		or maxi(absi(square.x - there.x), absi(square.y - there.y)) <= 1)

@@ -1,7 +1,7 @@
 class_name BrainGoals
 extends RefCounted
 
-## What to set out for: every page it has seen, every portal and gate, every rival it knows of, a
+## What to set out for: every page it has seen, every portal, every rival it knows of, a
 ## room's way out, and ground it has not seen. Each is scored as
 ## what it brings for the seconds it takes (the average-reward criterion for options of different
 ## length), less what would come at it there, and the best is
@@ -112,14 +112,13 @@ func choose() -> void:
 	_next = brain.clock + EVERY
 	brain.explore.sight_timer = 0.0
 	brain.explore.note_sights(0.0)
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position), true)
+	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))
 	if brain.go.active() and not wizard.is_on_floor():
 		# part way up or across: an errand is reckoned from where this leg sets it down
 		start = brain.go.landing()
 	if start == WorldNav.NONE:
 		return
 	scored = []
-	brain.uses.erase("gate")
 	brain.uses.erase("errand")
 	PerfTimer.begin(&"goals_pages")
 	_pages(start)
@@ -130,9 +129,6 @@ func choose() -> void:
 	PerfTimer.begin(&"goals_rivals")
 	_rivals(start)
 	PerfTimer.end(&"goals_rivals")
-	PerfTimer.begin(&"goals_gates")
-	_gates(start)
-	PerfTimer.end(&"goals_gates")
 	PerfTimer.begin(&"goals_way_out")
 	_way_out(start)
 	PerfTimer.end(&"goals_way_out")
@@ -205,8 +201,6 @@ func key_of(option: Dictionary) -> Variant:
 			return option["portal"]["id"]
 		"foe":
 			return "foe %d" % option["foe"]
-		"gate":
-			return brain.gates.gate_key(option["gate"])
 	return option["kind"]
 
 
@@ -220,9 +214,6 @@ func current_key() -> Variant:
 			return brain.travel.goal_portal.get("id")
 		"foe":
 			return "foe %d" % _hunted
-		"gate":
-			return (brain.gates.gate_key(brain.gates.goal_gate) if not brain.gates.goal_gate.is_empty()
-				else null)
 		"explore":
 			return (brain.explore.square_of(MoveMap.feet(brain.route.last())) if not brain.route.done()
 					else "explore")
@@ -504,27 +495,6 @@ func _rivals(start: Vector2i) -> void:
 			"foe %d" % (foe["w"] as Wizard).get_instance_id())})
 
 
-func _gates(start: Vector2i) -> void:
-	for gate: Dictionary in brain.notice.gates():
-		if brain.gates.clearing_spell(gate["kind"]) == "" or brain.gates.gate_open(gate["entry"]):
-			continue
-		var floor_tile: Vector2i = gate["outside"] + Vector2i(0, -1)
-		var stand: Vector2i = wizard.nav.nearest(floor_tile)
-		var spell_name: String = brain.gates.clearing_spell(gate["kind"])
-		if Vector2(stand - floor_tile).length() > SpellData.spells[spell_name].strike_reach:
-			continue
-		var way := _known_way(start, stand)
-		var harm := _walk_harm(way)
-		var cost: float = SpellData.spells[spell_name].cost_at({}, wizard.ledger.level(spell_name))
-		var gross: float = _mean_page_value() - brain.stamina_value.price(cost)
-		var value := gross - harm - _leap_price(way)
-		_want_for("gate", cost, _mean_page_value())
-		scored.append({"kind": "gate", "gate": gate, "stand": stand, "value": value, "gross": gross,
-			"harm": harm,
-			"rate": _score(value, _seconds(_way_tiles(way, start, stand)) + brain.draw_time(spell_name),
-			brain.gates.gate_key(gate))})
-
-
 ## A room's way out: what lies past it is as unknown as any page, and it is the only way on.
 func _way_out(start: Vector2i) -> void:
 	for exit: Sighting in brain.notice.known(&"exit_points").slice(0, 1):
@@ -569,7 +539,7 @@ func _take(start: Vector2i, option: Dictionary) -> bool:
 		"foe":
 			return _take_foe(start, option)
 		_:
-			return _take_gate_or_explore(start, option)
+			return _take_exit_or_explore(start, option)
 
 
 ## A page: by a way on foot, or by a way worked out with its spells when there is none on foot.
@@ -646,20 +616,9 @@ func _take_foe(start: Vector2i, option: Dictionary) -> bool:
 	_follow(hunt)
 	return true
 
-## A gate to go through, a way out of the place, or somewhere to explore.
-func _take_gate_or_explore(start: Vector2i, option: Dictionary) -> bool:
+## A way out of the place, or somewhere to explore.
+func _take_exit_or_explore(start: Vector2i, option: Dictionary) -> bool:
 	match option["kind"]:
-		"gate":
-			var way: Array[Vector2i] = brain.travel.find_path(start, option["stand"])
-			if way.is_empty():
-				failed(key_of(option))
-				return false
-			if brain.goal != "gate" or brain.gates.goal_gate != option["gate"]:
-				brain.gates.gate_gone = 0
-			brain.goal = "gate"
-			brain.gates.goal_gate = option["gate"]
-			_follow(way)
-			return true
 		"exit":
 			return brain.travel.make_for(start, option["to"])
 		"explore":
@@ -701,8 +660,6 @@ func _is_current(option: Dictionary) -> bool:
 			return option["foe"] == _hunted
 		"portal":
 			return option["portal"]["id"] == brain.travel.goal_portal.get("id")
-		"gate":
-			return option["gate"] == brain.gates.goal_gate
 	return true
 
 

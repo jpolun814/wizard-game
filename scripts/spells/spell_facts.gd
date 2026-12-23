@@ -91,18 +91,3 @@ static func net_heal(spell_name: String, wet: bool, missing: float, oiled := fal
 	if level > 1 and spell.heal_base() > 0.0:
 		given *= spell.heal_at(level) / spell.heal_base()
 	return minf(given, missing) - harm_after(spell_name, wet) * (2.0 if oiled else 1.0)
-
-
-## The spells (and chants, which cost no stamina, and a plain leap) in the order of what they cost,
-## the cheapest first, those that cost alike in the order given. When several do the
-## same job (open a gate, get across a pit, screen a shooter) the wizard takes the cheapest that it
-## knows: the order is the spells' own cost, so a change of cost moves it.
-static func cheapest_first(names: Array) -> Array:
-	var order := []
-	for index in names.size():
-		var name: String = names[index]
-		var spell: Spell = SpellData.spells.get(name)
-		order.append([spell.cost if spell != null else 0.0, index, name])
-	order.sort_custom(func(a: Array,
-		b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	return order.map(func(entry: Array) -> String: return entry[2])

@@ -26,24 +26,20 @@ var _astar := _Search.new()
 var _width := 0
 var _ground: MoveMap
 var _ground_of := {}   # what it is made of, when it is first asked for
-var _tolls := {}  # key -> the ids of the tiles that cross a gate a wizard needs a spell to pass
-var _toll_at := {}  # id -> key
 var _built_of: Array = []   # what `build` was last given
 var _leap := Vector3i.ZERO  # how far the one it is for jumps (zero: as a wizard)
 var _nimble := {}           # leap -> the map made for it (see `for_leaps`)
 
 
-## Builds the map of the ways. blocked is {Vector2i: true}: tiles that bar the way (lava, a gate),
+## Builds the map of the ways. blocked is {Vector2i: true}: tiles that bar the way (lava, thorns),
 ## which no path goes through. Only the tiles that can
 ## be left as well as come to, from the tile the map is anchored on, are kept: a wizard that drops
 ## into a pit with no way out would be there for good.
-func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -1), tolls := {},
-	links := [], climbs := [], more_anchors := []) -> void:
+func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -1),
+	climbs := [], more_anchors := []) -> void:
 	_built_of = [cells, bottom, blocked, anchor, more_anchors]
 	_nimble.clear()
 	_astar.clear()
-	_tolls.clear()
-	_toll_at.clear()
 	version += 1
 	ground_is(cells, bottom, blocked, climbs)
 	_width = cells.size.x
@@ -64,7 +60,6 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 	var standing := {}
 	for tile in tiles:
 		standing[tile] = true
-	_add_lifts(links, standing, out, back)
 	_add_climbs(climbs, standing, out, back)
 	var keep := _keep_the_ways_home(tiles, out, back, anchor)
 	# every other place a wizard starts keeps its own ground too (one walled in by thorns would else
@@ -78,18 +73,10 @@ func build(cells: TileGrid, bottom: int, blocked := {}, anchor := Vector2i(-1, -
 		for to in out[id]:
 			if keep.has(to):
 				_astar.connect_points(id, to, false)
-	for key: String in tolls:
-		_tolls[key] = PackedInt32Array()
-		for tile: Vector2i in tolls[key]:
-			if _astar.has_point(_id(tile)):
-				_tolls[key].append(_id(tile))
-				_toll_at[_id(tile)] = key
-				# (a crossing is walked only when a path is asked for it: see path)
-				_astar.set_point_disabled(_id(tile), true)
 
 
 ## The same ground for a body that jumps farther than a wizard (rows, columns, columns on the
-## level) and does not climb, cross a gate or wait for a lift. `floors` are tiles of open air it
+## level) and does not climb. `floors` are tiles of open air it
 ## can also stand on top of (water it swims). Made when first asked for, and again after the map
 ## is; origin and all else as here.
 func for_leaps(leap: Vector3i, floors: Callable) -> WorldNav:
@@ -104,16 +91,13 @@ func keep_leaps(leap: Vector3i, floors: Array) -> void:
 	if not _nimble.has(leap):
 		var cells: TileGrid = _built_of[0].duplicate()
 		var blocked: Dictionary = _built_of[2].duplicate()
-		for key: String in _tolls:  # a shut gate bars the way to it
-			for id: int in _tolls[key]:
-				blocked[_tile(id)] = true
 		for tile: Vector2i in floors:
 			if cells.inside(tile):
 				cells.put(tile, 0)
 		var map := WorldNav.new()
 		map.origin = origin
 		map._leap = leap
-		map.build(cells, _built_of[1], blocked, _built_of[3], {}, [], [], _built_of[4])
+		map.build(cells, _built_of[1], blocked, _built_of[3], [], _built_of[4])
 		_nimble[leap] = map
 
 
@@ -136,27 +120,6 @@ func ground() -> MoveMap:
 func ground_is(cells: TileGrid, bottom: int, blocked: Dictionary, climbs: Array) -> void:
 	_ground = null
 	_ground_of = {"cells": cells, "bottom": bottom, "blocked": blocked, "climbs": climbs}
-
-
-## The moves up onto a wall and down off it, for each link: moves no one makes without a lift.
-func _add_lifts(links: Array, standing: Dictionary, out: Dictionary, back: Dictionary) -> void:
-	# up onto a wall, and down off it: moves no one makes without a lift
-	for link: Dictionary in links:
-		for side in ["left", "right"]:
-			var top: Vector2i = link["top_" + side]
-			var floor_tile := Vector2i(-1, -1)
-			for rows in [0, -1, 1, -2, 2, -3, 3]:
-				var tile := Vector2i(link[side].x, link[side].y + rows)
-				if floor_tile.x < 0 and standing.has(tile):
-					floor_tile = tile
-			if floor_tile.x >= 0 and standing.has(top):
-				for id in [_id(top), _id(floor_tile)]:
-					if not back.has(id):
-						back[id] = PackedInt32Array()
-				out[_id(floor_tile)].append(_id(top))
-				out[_id(top)].append(_id(floor_tile))
-				back[_id(top)].append(_id(floor_tile))
-				back[_id(floor_tile)].append(_id(top))
 
 
 ## Up a vine, or up or down a stair (a fall from a vine's ledge is a move the walking already
@@ -222,38 +185,28 @@ func _tile(id: int) -> Vector2i:
 
 
 ## The tile to stand on that is nearest a point given in tiles, or (-1, -1) when the map is empty.
-func nearest(tile: Vector2i, standing := false) -> Vector2i:
+func nearest(tile: Vector2i) -> Vector2i:
 	tile -= origin
 	if _astar.get_point_count() == 0:
 		return NONE
-	# `standing`: the tile is where a wizard is, and it is on a crossing already (on top of a wall it
-	# was lifted over): that is where it stands
-	if standing and _toll_at.has(_id(tile)) and _astar.has_point(_id(tile)):
-		return tile + origin
 	return _tile(_astar.get_closest_point(Vector2(tile))) + origin
 
 
 ## The tiles to go through, from one tile to another, the first being where it starts; empty when
-## there is no way. `shut` lists the
-## crossings (by key) that the one asking cannot pass: the way does not go over them, and nearest()
-## never lands on one.
-## `without` are tiles it does not go through this once. `toll` is what the one asking adds to a
-## move, in tiles of walking (Callable(from, to) -> float):
+## there is no way. `without` are tiles it does not go through this once. `toll` is what the one
+## asking adds to a move, in tiles of walking (Callable(from, to) -> float):
 ## what it knows would harm it there. It only ever adds, so the search's guess stays a lower bound.
 ## `only`, when not empty, is the squares of `grain` tiles the way may go through: the one search
 ## then goes toward `to` as far as they take it, and gives the way
 ## to the point nearest `to` that it can get to (`AStar2D.get_id_path`'s partial path, with the
 ## engine's neighbor filter).
-func path(from: Vector2i, to: Vector2i, shut := [], without := [], toll := Callable(), only := {},
+func path(from: Vector2i, to: Vector2i, without := [], toll := Callable(), only := {},
 	grain := Vector2i.ONE, also := {}) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	from -= origin
 	to -= origin
 	if not _astar.has_point(_id(from)) or not _astar.has_point(_id(to)):
 		return out
-	for key: String in _tolls:
-		for id in _tolls[key]:
-			_astar.set_point_disabled(id, shut.has(key))
 	for tile: Vector2i in without:
 		if _astar.has_point(_id(tile - origin)) and tile - origin != to and tile - origin != from:
 			_astar.set_point_disabled(_id(tile - origin), true)
@@ -273,16 +226,7 @@ func path(from: Vector2i, to: Vector2i, shut := [], without := [], toll := Calla
 	for tile: Vector2i in without:
 		if _astar.has_point(_id(tile - origin)):
 			_astar.set_point_disabled(_id(tile - origin), false)
-	for key: String in _tolls:
-		for id in _tolls[key]:
-			_astar.set_point_disabled(id, true)
 	return out
-
-
-## The key of the crossing a tile lies on, or "".
-func toll_at(tile: Vector2i) -> String:
-	tile -= origin
-	return _toll_at.get(_id(tile), "")
 
 
 ## The tiles one can get to from a tile in one move.

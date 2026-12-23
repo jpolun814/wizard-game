@@ -205,7 +205,8 @@ func on_hurt(amount: int) -> void:
 
 ## Shot by a statue it has no cover from, it gets back out of the statue's sight, as a person would, rather than stand there thinking where to go.
 func _back_out_of_sight() -> void:
-	if SpellData.that_cover().any(knows):
+	if SpellData.spells.keys().any(
+			func(n: String) -> bool: return SpellData.spells[n].covers != "" and knows(n)):
 		return
 	for post: Sentinel in wizard.get_tree().get_nodes_in_group("sentinels"):
 		if notice.has(post) and post.sees(wizard.center()):
@@ -301,17 +302,9 @@ func _run_clocks(delta: float) -> void:
 	wizard.shown_words = chant.words_shown()
 	pressure *= exp(-delta / 3.0)
 	_count_down_lists(delta)
-	for key in gates.cannot.keys():
-		gates.cannot[key] -= delta
-		if gates.cannot[key] <= 0.0:
-			gates.cannot.erase(key)
-	for key in gates.bridged.keys():
-		gates.bridged[key] -= delta
-		if gates.bridged[key] <= 0.0:
-			gates.bridged.erase(key)
 	if wizard.nav != null and wizard.nav.version != _nav_version:
 		_nav_version = wizard.nav.version
-		skip.clear()  # a gate has been cleared: pages that could not be reached may be reachable now
+		skip.clear()  # the ground has changed: pages that could not be reached may be reachable now
 
 
 ## The lists of things it waits out: a way up or out it has just tried, a page or gate it has given up on for a while.
@@ -558,13 +551,6 @@ func held(foe: Wizard) -> bool:
 	return WizardStatus.is_rooted(foe) or WizardStatus.is_slowed(foe)
 
 
-## What tells it of the gates about it: a match's world, or a room that has read itself (see RoomScan).
-func the_world() -> Node:
-	var tree := wizard.get_tree()
-	var found := tree.get_first_node_in_group(&"world")
-	return found if found != null else tree.get_first_node_in_group(&"gate_source")
-
-
 ## The tile a body stands in, from its feet.
 func tile_of(feet: Vector2) -> Vector2i:
 	return Vector2i(floori(feet.x / WasWizardRoute.TILE), floori((feet.y - 1.0) / WasWizardRoute.TILE))
@@ -623,7 +609,8 @@ func status() -> String:
 ## The sentinels that have it in sight, when it holds a spell to meet them with.
 func watchers() -> Array:
 	var out := []
-	if not SpellData.that_cover().any(knows):
+	if not SpellData.spells.keys().any(
+			func(n: String) -> bool: return SpellData.spells[n].covers != "" and knows(n)):
 		return out
 	for post: Sentinel in wizard.get_tree().get_nodes_in_group("sentinels"):
 		if notice.has(post) and post.sees(wizard.center()):

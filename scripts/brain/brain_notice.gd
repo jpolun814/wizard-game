@@ -1,11 +1,10 @@
 class_name BrainNotice
 extends RefCounted
 
-## What stands about an AI wizard that it has set eyes on: obstacles, crossings, statues, portals,
-## pockets of air, and what harms. A world and a room hand over the same two
-## lists (`closed_gates`, `crossings`); the brain reads them only through here, and knows of nothing
-## in them until it has been on its screen in plain sight, as a
-## person would (`Eyes.sees_point`: nothing off the screen, behind smoke or unlit in the dark).
+## What stands about an AI wizard that it has set eyes on: statues, portals, pockets of air, and
+## what harms. The brain reads them only through here, and knows of nothing until it has been on
+## its screen in plain sight, as a person would (`Eyes.sees_point`: nothing off the screen,
+## behind smoke or unlit in the dark).
 ## A read that goes round this is a bug; no test checks that now.
 
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
@@ -21,14 +20,9 @@ var brain: WizardBrain
 var wizard: Wizard
 
 
-# "gate …" and "cross …" names -> true, and instance ids -> when it first noticed the thing (its
-# clock)
-var _seen := {}
-var _open := {}  # gate name -> whether it was open when last looked at
-var _pieces := {}  # a gate's place -> how many of its pieces had gone when last looked at
+var _seen := {}  # instance id -> when it first noticed the thing (its clock)
 var _perils := {}  # instance id -> Remembered: what harms or hinders over an area (Perils)
 var _portals := {} # instance id -> {"id", "at", "lift"}: each portal it believes still open
-var _gates := {}   # gate name -> the gate, as it was handed over when last known to stand
 var _live: Array[Node] = []
 var _live_at := -1000
 # What has been asked about places in this frame, since it last moved: the world does not change
@@ -117,14 +111,6 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 ## Takes in what is in view now (see BrainExplore.note_sights, which does the same for pages and
 ## ground).
 func look() -> void:
-	var world := brain.the_world()
-	if world != null:
-		for gate: Dictionary in world.closed_gates():
-			if wizard.eyes.sees_point(gate["target"]):
-				_seen[_gate_mark(gate)] = true
-		for crossing: Dictionary in world.crossings():
-			if _in_view(crossing):
-				_seen["cross " + String(crossing["key"])] = true
 	for group in THINGS:
 		for node: Node2D in wizard.get_tree().get_nodes_in_group(group):
 			if wizard.eyes.sees_node(node):
@@ -288,36 +274,6 @@ func bearing_on(group: StringName, _point: Vector2) -> Array:
 	return _groups[group]
 
 
-## The obstacles still standing that it knows of.
-func gates() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var world := brain.the_world()
-	if world != null:
-		var closed: Array = world.closed_gates()
-		var standing := {}
-		for gate: Dictionary in closed:
-			var mark: Variant = _gate_mark(gate)
-			standing[mark] = true
-			if _seen.has(mark):
-				_gates[mark] = gate
-		for mark_of: Variant in _gates.keys():
-			if not standing.has(mark_of) and wizard.eyes.sees_point(_gates[mark_of]["target"]):
-				_gates.erase(mark_of)
-		out.assign(_gates.values())
-	return out
-
-
-## The crossings it knows of.
-func crossings() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var world := brain.the_world()
-	if world != null:
-		for crossing: Dictionary in world.crossings():
-			if _seen.has("cross " + String(crossing["key"])):
-				out.append(crossing)
-	return out
-
-
 ## The maximum stamina the food it knows of would give it, if it ate it all.
 func food_held() -> float:
 	var total := 0.0
@@ -390,23 +346,6 @@ func mark(node: Node) -> void:
 			held[row.node_id] = row
 
 
-## Whether a gate is open, as far as it has seen: one it is not looking at is as it was when it last
-## did.
-func gate_open(_entry: Dictionary, target: Vector2, live: bool) -> bool:
-	var key: Vector2 = target
-	if wizard.eyes.sees_point(target):
-		_open[key] = live
-	return _open.get(key, false)
-
-
-## How many pieces of a gate have gone, as far as it has seen: a gate it is not looking at is as it
-## was when it last did (a person sees the pieces fall, not the count).
-func gate_pieces_gone(entry: Dictionary, target: Vector2) -> int:
-	if wizard.eyes.sees_point(target):
-		_pieces[target] = (entry.get("gone", []) as Array).count(true)
-	return _pieces.get(target, 0)
-
-
 ## The portals it believes open, as {"id", "at", "lift"}: one that has closed out of its sight is
 ## still there to it until it sees the place.
 func portals() -> Array:
@@ -437,24 +376,3 @@ func known_for(id: int) -> float:
 ## Whether it has set eyes on this statue, portal or pocket of air.
 func has(node: Node) -> bool:
 	return _seen.has(node.get_instance_id())
-
-
-func _gate_mark(gate: Dictionary) -> String:
-	return brain.gates.gate_key(gate)
-
-
-## A crossing is seen by its statue, or by any of its brink; and one it is in is felt, dark or not.
-func _in_view(crossing: Dictionary) -> bool:
-	if crossing.get("post") != null and wizard.eyes.sees_point(crossing["post"].center()):
-		return true
-	if not crossing.has("span"):
-		return false
-	var span: Rect2 = crossing["span"]
-	if span.grow(WizardRoute.TILE * 0.5).has_point(wizard.center()):
-		return true
-	var inside := span.grow(-2.0)
-	for point: Vector2 in [inside.position, Vector2(inside.get_center().x, inside.position.y),
-		Vector2(inside.end.x, inside.position.y), inside.get_center()]:
-		if wizard.eyes.sees_point(point):
-			return true
-	return false

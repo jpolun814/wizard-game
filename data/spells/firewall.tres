@@ -19,7 +19,6 @@ sounds = {"burn": "firewall__burn", "fire": "firewall__fire"}
 span = 4
 made_of = Array[String](["fire"])
 parts = Array[Dictionary]([{"where": "place", "needs": "ground", "after": 1.0, "reach": 420.0, "does": [{"do": "touch"}]}])
-clears = Array[String](["brambles", "gas", "ice"])
 strike_reach = 8
 strikes = {
 "by": "ground",

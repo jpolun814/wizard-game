@@ -683,7 +683,7 @@ static func sound(built: Dictionary, graph: WorldGraph) -> bool:
 	var spawns: Array[Vector2i] = built["spawns"]
 	var nav := WorldNav.new()
 	# (with its vines, or one starting up a tree could not come back to where they stood)
-	nav.build(closed["cells"], built["size"].y, closed["barred"], spawns[0], {}, [], closed["climbs"])
+	nav.build(closed["cells"], built["size"].y, closed["barred"], spawns[0], closed["climbs"])
 	for room in graph.rooms:
 		if not nav.can_stand(built["markers"][room["id"]]):
 			return false

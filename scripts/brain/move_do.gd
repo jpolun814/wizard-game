@@ -85,8 +85,6 @@ var _missed := false
 # tile a leg goes to -> {step -> times it has given that step of it up}
 var _given_up := {}
 var _stage_for := 0.0           # seconds the stage of the leg it is on has lasted
-# the side (-1 or 1) the way it is on goes into what it had not seen, or 0
-var _leaping := 0
 # strokes of its ways since it last stood where it meant to: {"key" (PlanWays.cast_key)}
 var _tried: Array[Dictionary] = []
 
@@ -109,9 +107,6 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 
 func ask(to: Vector2i) -> String:
 	return _planner.ask(to)
-
-func ask_over(dir: int) -> String:
-	return _planner.ask_over(dir)
 
 func ask_before(to: Vector2i) -> bool:
 	return _planner.ask_before(to)
@@ -297,15 +292,11 @@ func set_out() -> void:
 	if _planner.plan_from != WorldNav.NONE and not _can_settle_at(_planner.plan_from):
 		_planner.plans.erase(_planner.plan_to)
 		return
-	var into: int = _planner.over.get("dir", 0)
 	goal = _planner.plan_to
 	_take_up(_planner.in_hand)
-	_leaping = into
-	_planner.over = {}
 
 
 func stop() -> void:
-	_leaping = 0
 	_legs.clear()
 	_at = 0
 	_stage = ""
@@ -687,8 +678,6 @@ func _fly(leg: PlanLeg, delta: float) -> float:
 	if not grounded:
 		_left = true
 	if _t > leg.seconds and _over_wait("fly stall", leg.seconds, _stalled(leg)):
-		if _leaping != 0:
-			_distrust_lately()
 		return _miss("the flight did not end")
 	var hold: Dictionary = leg.holds[0] if not leg.holds.is_empty() else {}
 	if (
@@ -787,15 +776,8 @@ func _down(leg: PlanLeg) -> float:
 	var here := MoveWorld.standing_on(self)
 	if here == WorldNav.NONE:
 		return _miss("it came down nowhere it knows")
-	if _leaping != 0 and (here.x - _from.x) * _leaping > 1 and not MoveQueries.harms(brain, here):
-		# it did not know where it would come down, and it has come down safe and farther on: it looks
-		# again from here
-		stop()
-		return 0.0
 	if absi(here.x - leg.to.x) > 1 or absi(here.y - leg.to.y) > 1:
 		_distrust(leg)
-		if _leaping != 0:  # the whole attempt came to nothing
-			_distrust_lately()
 		return _miss("it came down at %s and meant to at %s" % [here, leg.to])
 	return _done(leg)
 
