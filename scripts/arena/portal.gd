@@ -7,6 +7,7 @@ extends Area2D
 # half the height of the way through; the arena stands the portal this far (and a bit) off the
 # ground
 const RY := 28.0
+const SIZE := Vector2(28.0, 52.0)  # what of it can be stepped into
 
 var _t := 0.0
 var _ring: AnimatedSprite2D  # the purple ring: closed, then opening, then open
@@ -15,7 +16,7 @@ var _ring: AnimatedSprite2D  # the purple ring: closed, then opening, then open
 func _ready() -> void:
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(28, 52)
+	rect.size = SIZE
 	shape.shape = rect
 	add_child(shape)
 	collision_mask = 4  # the player only

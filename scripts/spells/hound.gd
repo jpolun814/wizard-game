@@ -15,6 +15,9 @@ const LEAP := Vector3i(5, 7, 12)  # its leaps in tiles: rows, columns, columns o
 const OVER := 36.0             # pixels a leap rises over the higher of its two ends
 const BODY := Vector2(30.0, 22.0)
 const TILE := float(ArenaGen.TILE)
+# how high it leaps to clear a portal: as high as the map has seen to be open over a leap
+const HIGH := WorldBuilder.HEADROOM * TILE - BODY.y
+const SPARE := 4.0             # pixels it keeps clear of a portal, as it moves in steps
 const GIVE_UP := 3.0           # seconds for one move before it looks for a way again
 const TRIES := 3               # ways it tries before it passes a page over
 const NEAR_PAGE := Vector2(24.0, 48.0)
@@ -26,7 +29,6 @@ const DROP_SECONDS := 0.35     # how long it lets go of one to fall through it
 const DANGER_TOLL := 40.0      # tiles of walking it would sooner go than through a danger
 const DANGER_SPAN := 6         # tiles round a danger's middle that are asked about
 const WATCH_AHEAD := 4         # moves of its way it keeps an eye on for new danger
-const PORTAL_REACH := Vector2(48.0, 64.0)
 const MOUTH := Vector2(21.0, -15.0)  # where it holds a page, from its feet, facing right
 const PADDLE := 140.0          # how fast it comes up to the surface
 const FADE := 0.6
@@ -41,6 +43,7 @@ var page: PagePickup       # the page it is after or holds
 var carrying := false
 var _nav: WorldNav         # the map it runs, as it was at its last search
 var _danger := {}          # tile -> true, the dangers it knew of at its last search
+var _portals: Array[Vector2] = []  # the middles of the portals open at its last search
 var _path: Array[Vector2i] = []
 var _next := 0
 var _goal := Vector2.ZERO  # what the path leads to
@@ -191,8 +194,9 @@ func _run(delta: float) -> void:
 		Net.send(self, &"_took", [page.get_path()])
 		return
 	var to := caster.global_position if carrying else page.global_position
-	if _wait <= 0.0 and (_next >= _path.size() or _goal.distance_to(to) > HOME_MOVED
-			or _danger_ahead()):
+	# (never in mid-air: a new way from there would take the rest of a leap for a drop)
+	if _wait <= 0.0 and (is_on_floor() or _wet()) and (_next >= _path.size()
+			or _goal.distance_to(to) > HOME_MOVED or _danger_ahead()):
 		_search(to)
 	_move(delta, to)
 
@@ -240,9 +244,10 @@ func _search(to: Vector2) -> void:
 		_pass_over()
 
 
-## The tiles where something would harm it now: asked of everything dangerous, round where it is,
-## and of the open portals, which would carry it off its way.
+## The tiles where something would harm it now: asked of everything dangerous, round where it is.
+## The open portals, which would carry it off its way, are kept by where they are.
 func _mark_danger() -> void:
+	_portals = _open_portals()
 	_danger.clear()
 	for thing in get_tree().get_nodes_in_group("danger"):
 		if thing == self or not thing is Node2D:
@@ -253,24 +258,27 @@ func _mark_danger() -> void:
 				var tile := Vector2i(x, y)
 				if thing.danger_at(_feet(tile) + Vector2(0.0, -12.0)):
 					_danger[tile] = true
-	for tile in _portal_tiles():
-		_danger[tile] = true
 
 
-## The tiles the open portals stand over.
-func _portal_tiles() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
+## The middles of the open portals.
+func _open_portals() -> Array[Vector2]:
+	var out: Array[Vector2] = []
 	for portal: Node2D in get_tree().get_nodes_in_group("field_portals"):
-		var feet := portal.global_position + Vector2(0.0, Portal.RY)
-		for x in range(_tile(feet - PORTAL_REACH).x, _tile(feet + PORTAL_REACH).x + 1):
-			for y in range(_tile(feet - PORTAL_REACH).y, _tile(feet).y + 1):
-				out.append(Vector2i(x, y))
+		out.append(portal.global_position)
 	return out
 
 
-## What a move costs it besides its length: much, where it passes through a danger. A leap is
-## asked about a tile up, where its arc goes, so that a low danger is leapt rather than walked into.
+## What a move costs it besides its length: much, where it passes through a danger or a portal. A
+## leap is asked about a tile up, where its arc goes, so that a low danger is leapt rather than
+## walked into.
 func _toll(from: Vector2i, to: Vector2i) -> float:
+	var start := _feet(from)
+	var end := _feet(to)
+	if _leaps(from, to):
+		if _rise(start, end, _portals) < 0.0:
+			return DANGER_TOLL
+	elif _meets(start, end, 0.0, _portals):
+		return DANGER_TOLL
 	var row := mini(from.y, to.y) - (1 if absi(to.x - from.x) >= 2 else 0)
 	for x in range(mini(from.x, to.x) + 1, maxi(from.x, to.x)):
 		if _danger.has(Vector2i(x, row)):
@@ -278,16 +286,78 @@ func _toll(from: Vector2i, to: Vector2i) -> float:
 	return DANGER_TOLL if _danger.has(to) else 0.0
 
 
+## Whether a move between two tiles is made by leaping.
+func _leaps(from: Vector2i, to: Vector2i) -> bool:
+	var across := absi(to.x - from.x)
+	var down := to.y - from.y
+	return (across >= 2 and down < across) or down <= -2
+
+
+## How high a leap from one point to another goes so as to pass no portal: as low as it may, and
+## below zero when no height will do.
+func _rise(from: Vector2, to: Vector2, portals: Array[Vector2]) -> float:
+	for rise: float in [OVER, HIGH]:
+		if not _meets(from, to, rise, portals):
+			return rise
+	return -1.0
+
+
+## Whether its body would touch one of these portals on the way from one point to another: along
+## the arc of a leap that rises `rise`, or, with no rise, anywhere in the box the two points span. A
+## portal it starts out in does not count: it has just come out of that one.
+func _meets(from: Vector2, to: Vector2, rise: float, portals: Array[Vector2]) -> bool:
+	var half := (Portal.SIZE + Vector2(BODY.x, 0.0)) * 0.5 + Vector2(SPARE, SPARE)
+	var left := minf(from.x, to.x)
+	var right := maxf(from.x, to.x)
+	for middle in portals:
+		# most portals are nowhere near a move, and this is asked of every move of a search
+		var near := maxf(left, middle.x - half.x)
+		var far := minf(right, middle.x + half.x)
+		if near > far:
+			continue
+		var top := middle.y - half.y
+		var bottom := middle.y + half.y + BODY.y
+		if absf(from.x - middle.x) < half.x and from.y > top and from.y < bottom:
+			continue
+		var highest := minf(from.y, to.y)
+		var lowest := maxf(from.y, to.y)
+		if rise > 0.0 and right - left > 1.0:
+			# the heights of the arc while it is beside the portal
+			var off := to - from
+			var up := maxf(-off.y, 0.0) + rise
+			var rising := sqrt(2.0 * up / _gravity)
+			var seconds := rising + sqrt(2.0 * maxf(up + off.y, 0.0) / _gravity)
+			var first := (near - from.x) / off.x * seconds
+			var last := (far - from.x) / off.x * seconds
+			var peak := clampf(rising, minf(first, last), maxf(first, last))
+			highest = _height(from.y, up, peak)
+			lowest = maxf(_height(from.y, up, first), _height(from.y, up, last))
+		if lowest > top and highest < bottom:
+			return true
+	return false
+
+
+## Where its feet are, so many seconds into a leap that goes `up` pixels over where it began.
+func _height(start: float, up: float, seconds: float) -> float:
+	return start - sqrt(2.0 * _gravity * up) * seconds + 0.5 * _gravity * seconds * seconds
+
+
 ## Whether a danger it did not know of (a portal that has opened since) lies on the next few moves
 ## of its way.
 func _danger_ahead() -> bool:
-	var portals := _portal_tiles()
+	var opened := _open_portals().filter(
+		func(middle: Vector2) -> bool: return not _portals.has(middle))
 	for k in range(_next, mini(_next + WATCH_AHEAD, _path.size())):
+		var start := _feet(_path[k - 1])
+		var end := _feet(_path[k])
+		if _leaps(_path[k - 1], _path[k]):
+			if _rise(start, end, opened) < 0.0:
+				return true
+		elif _meets(start, end, 0.0, opened):
+			return true
 		if _danger.has(_path[k]):
 			continue
-		if portals.has(_path[k]):
-			return true
-		var point := _feet(_path[k]) + Vector2(0.0, -12.0)
+		var point := end + Vector2(0.0, -12.0)
 		for thing in get_tree().get_nodes_in_group("danger"):
 			if thing != self and thing.danger_at(point):
 				return true
@@ -323,23 +393,21 @@ func _move(delta: float, to: Vector2) -> void:
 	if _next < _path.size():
 		_leg += delta
 	var from := _path[_next - 1] if _next < _path.size() else _tile(global_position)
-	var across := absi(_tile(target).x - from.x)
-	var down := _tile(target).y - from.y
-	var leaps := _next < _path.size() and ((across >= 2 and down < across) or down <= -2)
+	var leaps := _next < _path.size() and _leaps(from, _tile(target))
 	_dropping -= delta
 	if grounded and not wet and off.y > TILE * 1.25:
 		_dropping = DROP_SECONDS  # the way down lies through what it stands on, if that lets it by
 	set_collision_mask_value(PLATFORMS, _dropping <= 0.0)
 	if grounded:
 		if leaps and not _leapt and may_leap:
-			velocity = _arc(off)
+			velocity = _arc(off, maxf(_rise(global_position, target, _open_portals()), OVER))
 			_leapt = true
 		else:
 			velocity.x = 0.0 if absf(off.x) < 6.0 else signf(off.x) * pace
 			_leapt = false
 			velocity.y += _gravity * delta
 			if is_on_wall() and off.y < -8.0 and may_leap:
-				velocity = _arc(off)
+				velocity = _arc(off, OVER)
 	else:
 		velocity.y = minf(velocity.y + _gravity * delta, TERMINAL_FALL)
 		if not leaps:  # off an edge: straight down onto the tile
@@ -367,9 +435,9 @@ func _move(delta: float, to: Vector2) -> void:
 		_die()  # off the bottom of the world
 
 
-## The speed that carries it on an arc to a point `off` from it.
-func _arc(off: Vector2) -> Vector2:
-	var up := maxf(-off.y, 0.0) + OVER
+## The speed that carries it on an arc to a point `off` from it, rising `rise` over the higher end.
+func _arc(off: Vector2, rise: float) -> Vector2:
+	var up := maxf(-off.y, 0.0) + rise
 	var seconds := sqrt(2.0 * up / _gravity) + sqrt(2.0 * maxf(up + off.y, 0.0) / _gravity)
 	return Vector2(off.x / seconds, -sqrt(2.0 * _gravity * up))
 

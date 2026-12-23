@@ -238,12 +238,10 @@ func _build_creature(data: MobKind) -> void:
 	_visual.frame = Dice.looks.randi() % maxi(1, _visual.sprite_frames.get_frame_count("idle"))
 
 
-## A walker's hitbox: a box of this size standing on its feet.
+## A walker's hitbox: a box of this size standing on its feet (see WalkerShape).
 func _set_walker_body(size: Vector2) -> void:
-	var rect := RectangleShape2D.new()
-	rect.size = size
 	var hitbox: CollisionShape2D = $CollisionShape2D
-	hitbox.shape = rect
+	hitbox.shape = WalkerShape.of(size)
 	_body_size = size
 	_body_center = Vector2(0, -size.y * 0.5)
 	hitbox.position = _body_center

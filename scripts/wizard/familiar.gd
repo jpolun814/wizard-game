@@ -114,8 +114,7 @@ func _ready() -> void:
 	# CharacterBody2D with no shape is never on the floor). Its layer is 0, so nothing hits it;
 	# only the ground is in its mask.
 	var body := CollisionShape2D.new()
-	body.shape = RectangleShape2D.new()
-	(body.shape as RectangleShape2D).size = Vector2(12.0, 24.0)
+	body.shape = WalkerShape.of(Vector2(12.0, 24.0))
 	body.position = Vector2(0.0, -12.0)  # the feet on the spot it stands
 	add_child(body)
 	add_to_group("familiars")
