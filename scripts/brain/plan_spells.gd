@@ -47,9 +47,11 @@ func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float,
 					"drive":
 						if part["where"] == "self" and one.get("way", "") == "up":
 							launches.append(move)
-						elif part["where"] == "self" and one.get("way", "") == "level" and floats(spell, level):
+						elif part["where"] == "self" and one.get("way", "") == "level":  # (over water or dry ground alike: the wave goes on until the slope ahead breaks it)
 							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
-								"speed": float(one["speed"]), "lasts": lasts, "laid": false})
+								"speed": float(one["speed"]), "lasts": lasts, "laid": false,
+								"floats": floats(spell, level), "steep": float(one.get("steep", INF)),
+								"reads": float(one.get("reads", 0.0))})
 					"solid":
 						# a slab from the ground, as the stroke leans: walked up like a ramp
 						if spell.targeting == "raised":
@@ -65,7 +67,7 @@ func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float,
 						if part["where"] == "place" and part.get("needs", "") == "water":
 							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
 								"speed": pace,
-								"lasts": lasts, "laid": true, "wide": float(one.get("wide", 0.0)),
+								"lasts": lasts, "laid": true, "wide": float(one.get("wide", 0.0)), "floats": true,
 								"after": float(part.get("after", 0.0))})
 					"lift":
 						launches.append(move)

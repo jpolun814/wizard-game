@@ -200,10 +200,18 @@ func _open(from: Vector2, to: Vector2) -> bool:
 func _ride(here: PlanPlace, ride: Dictionary) -> void:
 	for dir: int in [1, -1]:
 		var row := here.tile.y
-		var most := int(float(ride["speed"]) * float(ride["lasts"]) * 0.8 / MoveMap.TILE)
+		# a ride over water keeps a margin of 0.8 of its reach; over dry ground the wave takes its whole
+		# reach (it cannot be stopped early), and only a wall ends it early (see below)
+		var margin := 0.8 if ride["laid"] else 1.0
+		var most := int(float(ride["speed"]) * float(ride["lasts"]) * margin / MoveMap.TILE)
 		var wet_from := INF
 		var wet_to := INF
 		var level := 0.0
+		# the ground under each column walked so far: index k is column k (index 0 is here)
+		var tiles: Array[Vector2i] = [here.tile]
+		var ys: Array[float] = [MoveMap.feet(here.tile).y]
+		var reads := int(float(ride.get("reads", 0.0)) / MoveMap.TILE)  # columns the wave reads ahead
+		var dry_k := 0  # the last column a ride over no water reaches
 		for k in range(1, mini(most, RIDE_MOST)):
 			var x := here.tile.x + dir * k
 			var mid := (x + 0.5) * MoveMap.TILE
@@ -224,6 +232,18 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 					dry = tile
 					break
 			if dry != WorldNav.NONE:
+				if wet_from == INF and not ride["laid"]:
+					# over dry ground the wave goes on until the slope it reads ahead would break it
+					tiles.append(dry)
+					ys.append(MoveMap.feet(dry).y)
+					row = dry.y
+					if reads > 0 and k >= reads:
+						var rise := ys[k - reads] - ys[k]  # (y grows downward: a rise ahead is a drop here)
+						if rise / (reads * MoveMap.TILE) >= float(ride["steep"]):
+							dry_k = k - reads  # the wave breaks on the slope it reads: it stops where it sees it
+							break
+					dry_k = k
+					continue
 				row = dry.y
 				if wet_from < INF:
 					var leg := PlanLeg.new()
@@ -250,15 +270,38 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 						leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
 					_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
 					break
-			elif top < INF and not map.solid(Vector2i(x, row)):
+			elif top < INF and not map.solid(Vector2i(x, row)) and bool(ride["floats"]):
+				# (only a spell that floats can cross water)
 				if wet_from == INF:
 					if k > RIDE_FROM:
-						break  # (it walks up to the water first)
+						dry_k = 0  # (it walks up to the water first; a dry leg here would end at the edge, not past the water)
+						break
 					wet_from = mid
 					level = top
 				wet_to = mid
 			else:
+				# a wall: the wave reads it `reads` columns ahead and breaks there; a pit ends the
+				# ride where it is (conservative: the real wave may run out over a gap)
+				if wet_from == INF and not ride["laid"] and reads > 0 and (map.solid(Vector2i(x, row))
+						or map.solid(Vector2i(x, row - 1))):
+					dry_k = maxi(0, mini(dry_k, k - reads))
 				break
+		if wet_from == INF and dry_k >= 1 and not ride["laid"]:
+			_dry_ride(here, ride, dir, tiles[dry_k], dry_k)
+
+
+## One ride over dry ground, from here to where the wave stops: `k` tiles along, at `to`. It
+## takes the draw, the settle, and the time the wave needs to cover the tiles.
+func _dry_ride(here: PlanPlace, ride: Dictionary, dir: int, to: Vector2i, k: int) -> void:
+	var leg := PlanLeg.new()
+	leg.kind = "ride"
+	leg.to = to
+	leg.seconds = float(ride["draw"]) + SETTLE + k * MoveMap.TILE / float(ride["speed"])
+	var cast := {"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
+		"at": MoveMap.feet(here.tile), "when": 0.0}
+	leg.casts.append(cast)
+	leg.holds.append({"dir": float(dir), "from": 0.0})
+	_come(here, to, null, leg, leg.seconds, float(ride["cost"]), here.buffs)
 
 
 ## Whether there is a way on foot alone, over ground that costs nothing: then spells are only a
@@ -370,7 +413,8 @@ func _from_ground(here: PlanPlace) -> void:
 	var near := _peril.near(here.tile, here.buffs)
 	if near:
 		_undo(here)
-		for ride in _spells.rides:
+	for ride in _spells.rides:  # (a ride over dry ground is a way to go, not only an escape)
+		if near or not ride["laid"]:
 			_ride(here, ride)
 	if not near and not map.turns(here.tile,
 		9 if not _spells.stands.is_empty() else (6 if not _spells.carries.is_empty() else 3)):
