@@ -350,19 +350,18 @@ func _physics_process(delta: float) -> void:
 		velocity.x = _knock_x + _drift.x
 		move_and_slide()
 		return
-	_walk(delta)
+	var pace := _walk(delta)
 	if kinds[kind].effect == "smash":
-		_climb_ledges(delta)
+		_climb_ledges(delta, pace)
 
 
 ## A giant's tall, wide hitbox can catch the lip of a ledge without touching a wall, and stop dead.
-## When it is held up
-## like that on the way to the player, it jumps.
-func _climb_ledges(delta: float) -> void:
-	# Only a giant that is trying to walk and not moving counts: one winding up a smash stands still on
-	# purpose.
-	var held: bool = (is_on_floor() and _windup <= 0.0 and _root_time <= 0.0 and player != null
-			and absf(player.center().x - center().x) > 60.0 and absf(global_position.x - _last_x) < 0.5)
+## When it is held up like that on the way to someone it is after, it jumps. `pace` is how fast it
+## set out after them this frame: 0 for one that ambles, stands about or winds up a smash, which is
+## slow or still on purpose. It is held up when it covers less than half of the way it set out to.
+func _climb_ledges(delta: float, pace: float) -> void:
+	var held := (is_on_floor() and pace > 0.0
+			and absf(global_position.x - _last_x) < pace * delta * 0.5)
 	_stuck = _stuck + delta if held else 0.0
 	if _stuck > 0.25:
 		velocity.y = GIANT_JUMP
@@ -391,7 +390,8 @@ func _fall(delta: float) -> void:
 
 
 ## Walkers and shooters stay on the ground: they walk, jump blocks, shoot, or wind up and hit.
-func _walk(delta: float) -> void:
+## Returns how fast it set out after someone who is still some way off (0 when it did not).
+func _walk(delta: float) -> float:
 	var data: MobKind = kinds[kind]
 	_fall(delta)
 	velocity.y += _drift.y * delta * 4.0
@@ -410,14 +410,14 @@ func _walk(delta: float) -> void:
 	if guards and distance > GUARD_NOTICE and not swings:
 		_hold_post(speed)
 		_face(null)
-		return
+		return 0.0
 	if roams and distance > ROAM_NOTICE and not swings:
 		if master != null:
 			_follow_master(speed)
 		else:
 			_amble(delta, speed)
 		_face(null)
-		return
+		return 0.0
 	# right on top of the player: stop instead of walking through
 	var close := absf(to_player.x) < 18.0
 	var moving := (target != null and speed > 0.0 and not stands_to_shoot and _root_time <= 0.0
@@ -437,6 +437,7 @@ func _walk(delta: float) -> void:
 		_update_shooter(delta, distance, sees, data.shot)
 	if data.role == "melee" and (target or swings) and data.effect != "dummy":
 		_update_melee(delta, target, distance)
+	return speed if moving and absf(to_player.x) > 60.0 else 0.0
 
 
 ## Turns it to whoever it has noticed while it stands, draws back or charges, and otherwise the way

@@ -246,6 +246,34 @@ func test_swing_begun_at_one_is_not_spent_on_another() -> void:
 	assert_eq(_lab.player.max_stamina, before)
 
 
+func test_giant_with_nobody_near_does_not_jump() -> void:
+	_put_player(Vector2(2000.0, 0.0))
+	var giant := _mob("giant", Vector2.ZERO, {"roams": true})
+	var highest := 0.0
+	for k in 300:
+		await wait_physics_frames(1)
+		highest = minf(highest, giant.velocity.y)
+	assert_gt(highest, -1.0, "the hardest it went up: %.0f" % highest)
+
+
+func test_slowed_giant_walks_and_a_held_one_jumps() -> void:
+	_put_player(Vector2(400.0, 0.0))
+	var giant := _mob("giant", Vector2(-100.0, 0.0), {"roams": true})
+	await wait_physics_frames(60)
+	giant.apply_slow(10.0)
+	var highest := 0.0
+	for k in 120:
+		await wait_physics_frames(1)
+		highest = minf(highest, giant.velocity.y)
+	assert_gt(highest, -1.0, "slowed, it walks (%.0f)" % highest)
+	var held_at := giant.global_position.x
+	for k in 60:
+		giant.global_position.x = held_at  # (as the lip of a ledge holds it)
+		await _lab.get_tree().physics_frame
+		highest = minf(highest, giant.velocity.y)
+	assert_lt(highest, -400.0, "held up on its way, it jumps")
+
+
 func test_stomp_sticks_then_throws() -> void:
 	_put_player(Vector2(80.0, 0.0))
 	var giant := _mob("giant", Vector2.ZERO, {"player": _lab.player})
