@@ -102,6 +102,12 @@ func _ready() -> void:
 	PerfTimer.active = true
 	PerfTimer.reset()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	# (the counter and the figures it shows need no file: K works where the log cannot be written)
+	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
+	_counts_at = (arena as Arena).state.record_counts.duplicate()
+	_reset_window()
+	_make_counter()
+	_counter_layer.visible = GameSettings.get_value("perf_counter")
 	JsonLog.pack_leftovers(folder)
 	JsonLog.keep_under(folder, "perf_", budget)
 	var stem := MatchRecorder.stem_for(arena)
@@ -110,16 +116,11 @@ func _ready() -> void:
 	if _log == null:
 		return
 	_path = _log.path
-	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
-	_counts_at = (arena as Arena).state.record_counts.duplicate()
-	_reset_window()
 	_write("head",
 		{"window": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
 		"mode": DisplayServer.window_get_mode(),
 		"vsync": DisplayServer.window_get_vsync_mode(), "render_timed": not _headless,
 			"world": String(arena.name), "biome": _biome()})
-	_make_counter()
-	_counter_layer.visible = GameSettings.get_value("perf_counter")
 
 
 func _exit_tree() -> void:
@@ -192,8 +193,11 @@ func _frame_work(delta: float) -> void:
 		hitch["context"] = _context()
 		hitch["recent"] = _recent()
 		_write("hitch", hitch)
-	if _writing() and _win["ms"] >= SUMMARY_MS:
-		_summarize()
+	if _win["ms"] >= SUMMARY_MS:
+		if _writing():
+			_summarize()
+		_reset_window()
+		_show_counter()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -348,8 +352,6 @@ func _summarize() -> void:
 	_counts_at = counts
 	_self_us = 0
 	_self_frames = 0
-	_reset_window()
-	_show_counter()
 
 
 ## The context of a record: where the match is and how much is alive.

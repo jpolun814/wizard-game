@@ -149,3 +149,33 @@ func test_interrupted_brain_hand_draws_again() -> void:
 			break
 	assert_signal_emit_count(hand, "stroke_read", 1)
 	TestStage.close(lab)
+
+
+## K shows the fps counter, with its figures, even where the performance log cannot be written.
+func test_fps_counter_works_without_a_log() -> void:
+	var was := bool(GameSettings.get_value("perf_counter"))
+	GameSettings.set_value("perf_counter", false)
+	FileAccess.open("user://not_a_folder", FileAccess.WRITE).store_string("x")
+	PerfRecorder.folder = "user://not_a_folder/perf"
+	PerfRecorder.force = true
+	# (the engine says it could not make the folder: meant, and tools/test.py takes a printed error
+	# for a failure)
+	Engine.print_error_messages = false
+	PerfRecorder.attach(_lab)
+	await wait_physics_frames(1)
+	Engine.print_error_messages = true
+	assert_false(_lab.perf.writing())
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_K
+	key.pressed = true
+	_lab.get_viewport().push_input(key)
+	OS.delay_msec(int(PerfRecorder.SUMMARY_MS) + 20)  # (the figures are renewed in real time)
+	await wait_physics_frames(2)
+	var label: Label = _lab.perf.find_children("*", "Label", true, false)[0]
+	assert_true((label.get_parent() as CanvasLayer).visible)
+	assert_string_contains(label.text, "worst")
+	_lab.perf.free()
+	PerfRecorder.force = false
+	PerfRecorder.folder = PerfRecorder.FOLDER
+	DirAccess.remove_absolute("user://not_a_folder")
+	GameSettings.set_value("perf_counter", was)
