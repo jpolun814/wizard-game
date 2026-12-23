@@ -94,6 +94,9 @@ const USES := {
 	"Featherfall": "tend, in a long fall", "Updraft": "a way up", "Liana": "a way up", "Frost Bridge": "a way over water", "Lily Pads": "a way over water",
 }
 
+## `Minds` hands every brain its slow turn. The frozen brain never reads it and keeps the pace it was
+## written with, but the property has to exist, or the error ends every seat's turn at this one.
+var allow_slow := true
 var wizard: Wizard            # the body it plays
 var skill := 0.6              # 0 to 1: how quick its reactions are and how true its aim is
 var memory := 1.0             # how long it keeps a rival's place and spells in mind, against the usual (see WasBrainLevel)
