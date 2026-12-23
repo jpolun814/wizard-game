@@ -1,16 +1,16 @@
 class_name CaveSpots
 extends RefCounted
 
-## Where things may lie down in the caves: any flat floor underground that a wizard can walk and jump
-## to, not only the middles of the halls (there are too few of those for a world's pages). Made from
-## the finished tiles and ways, so it is the same on every machine.
+## Where things may lie down in the caves: any flat floor underground that a wizard can walk
+## and jump to, not only the middles of the halls (there are too few of those for a world's
+## pages). Made from the finished tiles and ways, so it is the same on every machine.
 
 # how far under the surface a floor must be to count as a cave, in rows
 const DEPTH := 6
 # the closest two things may lie, in tiles
 const GAP := 8.0
-# how many places are tried for each thing, the one farthest from the rest being kept: chance with no
-# clumps, and no pattern
+# how many places are tried for each thing, the one farthest from the rest being kept:
+# chance with no clumps, and no pattern
 const TRIES := 12
 
 
@@ -26,8 +26,8 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Sets each entry of `entries` down somewhere of `spots`, apart from the others: gives back one tile
-## for each, or fewer when the caves have no room left.
+## Sets each entry of `entries` down somewhere of `spots`, apart from the others: gives back
+## one tile for each, or fewer when the caves have no room left.
 static func scatter(spots: Array[Vector2i], count: int,
 	rng: RandomNumberGenerator) -> Array[Vector2i]:
 	var free := spots.duplicate()
