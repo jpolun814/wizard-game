@@ -10,6 +10,7 @@ const CHORD_GAP_MAX := 0.05
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
 
 const DRAG_MARGIN := 0.7  # it keeps well inside what a shape stands
+const TILT_MOST := PI / 4.0  # as far off level as a tilted shape is still read (GestureLibrary.TILTED)
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 var pending := {}  # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
 
@@ -41,6 +42,11 @@ func attack_stroke(spell_name: String) -> PackedVector2Array:
 
 ## Whether the stroke for an attack would lie on its screen: no one draws off the edge of it. (The hand's dice are put back, so that asking changes nothing.)
 func can_draw(spell_name: String) -> bool:
+	var spell: Spell = SpellData.spells[spell_name]
+	if spell.targeting == "pointed" and spell.gesture in GestureLibrary.TILTED:
+		var to: Vector2 = brain.sight.seen_center(brain.foe()) - wizard.center()
+		if atan2(absf(to.y), absf(to.x)) > TILT_MOST:  # it cannot be pointed that steeply
+			return false
 	var dice := brain.rng.state
 	var stroke := attack_stroke(spell_name)
 	brain.rng.state = dice
@@ -69,13 +75,21 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 	if spell.gesture == "swell":  # a wave: it runs the way the stroke runs
 		return surf_stroke(facing)
 	if spell.targeting == "pointed":  # a shape pointed at where they will be
-		var way: float = (brain.predict(how["lead"]) - wizard.center()).angle()
+		# (a newer spell has no `drawn` line: it leads by as long as what it sends takes to get there)
+		var lead: float = how.get("lead", wizard.center().distance_to(brain.sight.seen_center(foe)) / maxf(float(spell.strikes.get("speed", 0.0)), 1.0))
+		var way: float = (brain.predict(lead) - wizard.center()).angle()
 		var shape := GestureTemplates.preview_points(spell.gesture)
 		if spell.gesture == "arrow":
 			way += brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-		else:
-			way -= (shape[shape.size() - 1] - shape[0]).angle()  # it goes the way its far end is from its start, which is a little off its own level
-		return WasBrainStrokes.offset(turned(shape, way), wizard.center(), how["size"])
+		else:  # it goes the way its farthest point is from its start, as the game reads a stroke
+			var out := StrokeMeasure.far_way(shape)
+			if spell.gesture in GestureLibrary.TILTED:  # read only so far off level: mirrored to the side, then tilted
+				var side := 1.0 if cos(way) >= 0.0 else -1.0
+				shape = facing_flipped(shape, side)
+				out = StrokeMeasure.far_way(shape)
+				way = out.angle() + clampf(angle_difference(out.angle(), way), -TILT_MOST, TILT_MOST)
+			way -= out.angle()
+		return WasBrainStrokes.offset(turned(shape, way), wizard.center(), how.get("size", 0.8))
 	return _flick(spell, facing)
 
 
