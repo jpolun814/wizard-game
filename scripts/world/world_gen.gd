@@ -60,6 +60,8 @@ func run() -> void:
 	nav.build(shut["cells"], built["size"].y, shut["barred"], spawns[0], shut["climbs"],
 		spawns.slice(1))
 	say_ground(nav, built)
+	if halls:
+		built["graph"].surface["cave_spots"] = CaveSpots.find(built, nav)
 	# what the first brain and the caster would otherwise load as the world is built
 	var bindings := SpellData.bindings()
 	for mask: int in bindings:

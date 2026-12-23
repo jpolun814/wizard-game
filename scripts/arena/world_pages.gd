@@ -74,10 +74,8 @@ func lay() -> void:
 		if not world.carried:
 			_lay_clusters(layout.size())
 		return
-	var count := {}
 	for index in layout.size():
 		var entry: Dictionary = layout[index]
-		var room: int = entry["room"]
 		var pickup := _node_for(entry, false)
 		# the same on every machine
 		pickup.name = ("Bottle%d" if entry.has("bottle") else "Page%d") % index
@@ -98,13 +96,9 @@ func lay() -> void:
 			var column: int = entry["x"]
 			pickup.position = world.floor_under(Vector2((column + 0.5) * World.TILE,
 				world.graph.surface["floor"][column] * World.TILE - 40.0))
-			world.add_child(pickup)
-			continue
-		var spot := world.stand_at(world.markers[room])
-		var k: int = count.get(room, 0)
-		count[room] = k + 1
-		var lie := spot + Vector2((k - 0.5) * 70.0 if k > 0 else 0.0, 0.0)
-		pickup.position = world.floor_under(lie)  # on the floor, wherever the marker's tile ends
+		else:  # down in the caves, on the floor of the tile
+			var tile: Vector2i = entry["cave"]
+			pickup.position = Vector2((tile.x + 0.5) * World.TILE, (tile.y + 1) * World.TILE)
 		world.add_child(pickup)
 	if not world.carried:
 		_lay_clusters(layout.size())

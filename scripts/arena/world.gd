@@ -311,7 +311,7 @@ func _look_at_start() -> void:
 
 func _fill_waters() -> void:
 	hud.set_title("")
-	hud.set_pause_note("World: " + Incantation.words_for(seed_value))
+	hud.set_pause_note("World: " + Incantation.words_for(state.seed_base))
 	_ground.changed.connect(_on_ground_dug)
 	_fill_ponds()
 

@@ -28,7 +28,9 @@ func _ready() -> void:
 	add_child(_astrolabe)
 	move_child(_astrolabe, $Box.get_index())
 	var words: Label = $Box/Words
-	words.text = Incantation.words_for(host.state.settle_seed())
+	# the match has one seed: a later world's own number is worked out from it, and is not shown
+	words.text = Incantation.words_for(host.state.seed_base if host.state.pending
+		else host.state.settle_seed())
 	var err := ResourceLoader.load_threaded_request(WORLD, "PackedScene")
 	_requested = err == OK
 	if not _requested:

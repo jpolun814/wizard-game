@@ -64,6 +64,9 @@ const LEAST := 6  # however small the world
 # STACK_SIZE copies lying fanned on one spot. A copy with no spot left is dropped (see _lay_copies).
 const COPY_SHARE := 1.0
 const STACK_SIZE := 3
+# The caves are deep and hard to search, so they lay this many copies for each unique page instead
+# (owner, 2026-12-23: more pages scattered about the caves).
+const CAVE_COPY_SHARE := 2.0
 # A reader with a familiar draws from its school this share of the time (owner, 2026-12-23; it
 # was a quarter). The rest of the draw is as it was.
 const FAMILIAR_ODDS := 0.4
@@ -161,7 +164,7 @@ static func allotment(match_seed: int, wizards: int, counts: Array[int],
 				drawn.append(name)
 		drawn.sort()
 		var unique: int = worlds[k].size()
-		var copies := roundi(COPY_SHARE * unique)
+		var copies := roundi((CAVE_COPY_SHARE if biome == "underground" else COPY_SHARE) * unique)
 		var stacks := mini(maxi(1, floori((unique + copies) / STACK_EVERY)), copies / STACK_SIZE)
 		var made: Array[String] = []
 		for s in stacks:
@@ -300,8 +303,8 @@ static func title_of(page: String) -> String:
 	return page
 
 
-## Where each page lies: [{"page", "room": a room's id}], from the graph and a rng. The pages the
-## wizards start with are left off the map.
+## Where each page lies: [{"page", "room": 0, and a place: "x", "cave", "castle" or "perch"}], from
+## the graph and a rng. The pages the wizards start with are left off the map.
 ## `allotted` is the world's own pages from the match's allotment; without it every page no one was
 ## dealt lies in the world.
 static func plan(
@@ -316,8 +319,6 @@ static func plan(
 		if is_copy(entry):
 			copies.append(entry)
 	var placed := []
-	# where pages already lie, in tiles, so the next one goes as far from them as it can
-	var spots: Array[Vector2] = []
 	_shuffle(rest, rng)
 	var castles: Array = graph.surface["castles"]
 	# none lie out of doors in the castle world, which has no out of doors
@@ -327,7 +328,6 @@ static func plan(
 		outdoors = _surface_columns(graph, mini(ON_SURFACE, rest.size()))
 	for column in outdoors:
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})  # room 0 is the surface
-		spots.append(Vector2(column, 0))
 	# the pages up in the castles are shared out among them, one to a castle before any has a second;
 	# in the castle world they all lie there
 	if not castles.is_empty():
@@ -335,18 +335,14 @@ static func plan(
 			var castle_at: int = castles[k % castles.size()]
 			var spot: Vector2i = CASTLE_SPOTS[(k / castles.size()) % CASTLE_SPOTS.size()]
 			placed.append({"page": rest.pop_back(), "room": 0, "castle": spot, "castle_x": castle_at})
-			spots.append(Vector2(castle_at + spot.x, 0))
-	var free := []  # the halls, off the surface
-	for room in graph.rooms:
-		if not room.has("surface"):
-			free.append(room["id"])
+	var caves := graph.rooms.any(func(room: Dictionary) -> bool: return not room.has("surface"))
 	# The bottles of the familiars come before the copies, so a copy is the one dropped for lack of a
 	# spot, never a bottle (33_familiars.md). They are laid by the same rule as the copies.
 	var lays: Array[String] = _bottle_names(rng)
 	lays.append_array(copies)
 	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest
 	# out in the open, spread along it
-	if free.is_empty():
+	if not caves:
 		_lay_in_the_open(graph, rest, outdoors, placed)
 		if not (graph.surface["trees"] as Array).is_empty():
 			# among great trees everything may lie anywhere: all take their places from one set
@@ -359,17 +355,25 @@ static func plan(
 		_lay_in_the_open(graph, rest, outdoors, placed)
 		_lay_copies(graph, lays, placed)
 		return placed
-	var open_halls := free.duplicate()
-	while not rest.is_empty():
-		if open_halls.is_empty():
-			# more pages than halls: the second round doubles up, as far apart as can be
-			open_halls = free.duplicate()
-		var room := _farthest(graph, open_halls, spots)
-		open_halls.erase(room)
-		placed.append({"page": rest.pop_back(), "room": room})
-		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
-	_lay_copies(graph, lays, placed)
+	if castles.is_empty():
+		_lay_in_the_caves(graph, rest, lays, placed, rng)
+	else:
+		_lay_copies_in_castles(castles, lays, placed)  # (the uniques are all up in the castles)
 	return placed
+
+
+## The pages, then the bottles and copies, scattered about the cave floors (see CaveSpots).
+static func _lay_in_the_caves(graph: WorldGraph, rest: Array[String], lays: Array[String],
+	placed: Array, rng: RandomNumberGenerator) -> void:
+	var spots: Array[Vector2i] = graph.surface["cave_spots"]
+	var tiles := CaveSpots.scatter(spots, rest.size() + lays.size(), rng)
+	if tiles.size() < rest.size() + lays.size():
+		push_warning("The caves have room for %d of %d" % [tiles.size(), rest.size() + lays.size()])
+	for tile in tiles:
+		if not rest.is_empty():
+			placed.append({"page": rest.pop_back(), "room": 0, "cave": tile})
+		else:
+			_add_copy(placed, lays.pop_front(), {"room": 0, "cave": tile})
 
 
 ## In a world of great trees pages and bottles lie on the branches or on the ground, each as far
@@ -428,52 +432,16 @@ static func _bottle_names(rng: RandomNumberGenerator) -> Array[String]:
 	return out
 
 
-## The copies of this world, after its unique pages. Each goes to a hall that no page took yet, as
-## far from the pages as a hall can be (the same rule as the uniques), and only one page to a
-## hall: a copy is never crowded in or merged into another. A copy with no hall left is dropped.
-## Stacks come first.
+## The copies of a world with no caves, after its unique pages. Stacks come first.
 ## Uses no dice: the order is fixed by the allotment.
 static func _lay_copies(graph: WorldGraph, copies: Array[String], placed: Array) -> void:
 	if copies.is_empty():
 		return
-	# the castle world: its castle spots not yet taken, in the order the uniques took them
 	var castles: Array = graph.surface["castles"]
 	if not castles.is_empty():
 		_lay_copies_in_castles(castles, copies, placed)
 		return
-	var halls := []
-	for room in graph.rooms:
-		if not room.has("surface"):
-			halls.append(room["id"])
-	if halls.is_empty():
-		_lay_copies_in_the_open(graph, copies, placed)
-		return
-	var used := {}
-	var spots: Array[Vector2] = []
-	for entry: Dictionary in placed:
-		# (surface entries also say room 0, so they are told apart first)
-		if entry.has("x"):
-			spots.append(Vector2(entry["x"], 0.0))
-		elif entry.has("castle"):
-			spots.append(Vector2(entry["castle_x"] + (entry["castle"] as Vector2i).x, 0.0))
-		else:
-			used[entry["room"]] = true
-			spots.append(Vector2(graph.rooms[entry["room"]]["cx"], graph.rooms[entry["room"]]["cy"]))
-	var free := []
-	for room in halls:
-		if not used.has(room):
-			free.append(room)
-	for entry_name in copies:
-		if free.is_empty():
-			# bottles are never dropped when cave halls run out: lay remaining ones on the surface
-			if entry_name.begins_with("bottle:"):
-				_lay_copies_in_the_open(graph, [entry_name], placed)
-				continue
-			break  # no hall is left for this copy or any after it: they are dropped
-		var room := _farthest(graph, free, spots)
-		free.erase(room)
-		_add_copy(placed, entry_name, {"room": room})
-		spots.append(Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"]))
+	_lay_copies_in_the_open(graph, copies, placed)
 
 
 ## A copy's entry: its page, its place (the keys of `where`), and whether it is one of a stack.
@@ -588,22 +556,6 @@ static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: A
 		column = _moved_apart(graph, column, taken)
 		taken.append(column)
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})
-
-
-## The room, of those given, whose middle is farthest from every spot already taken (the first when
-## nothing is).
-static func _farthest(graph: WorldGraph, candidates: Array, spots: Array[Vector2]) -> int:
-	var best: int = candidates[0]
-	var best_gap := -1.0
-	for room: int in candidates:
-		var at := Vector2(graph.rooms[room]["cx"], graph.rooms[room]["cy"])
-		var gap := 1.0e9
-		for spot in spots:
-			gap = minf(gap, at.distance_to(spot))
-		if gap > best_gap:
-			best_gap = gap
-			best = room
-	return best
 
 
 ## Columns of open ground close to the start, away from the castle and the pools, a stretch apart,

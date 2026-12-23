@@ -171,6 +171,16 @@ func _reach(links: Dictionary, from: int) -> Dictionary:
 	return seen
 
 
+## Every tile one can stand on, in the same order on every machine.
+func standing_tiles() -> Array[Vector2i]:
+	var ids := _astar.get_point_ids()
+	ids.sort()
+	var out: Array[Vector2i] = []
+	for id in ids:
+		out.append(_tile(id) + origin)
+	return out
+
+
 ## How many tiles one can stand on.
 func size() -> int:
 	return _astar.get_point_count()
