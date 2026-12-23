@@ -78,11 +78,3 @@ func read_pointed(spell: Spell, angle: float) -> bool:
 			_read_cache[key] = Caster.reads(_reader, read_bindings.get(spell.buttons, {}), dense,
 				spell.spell_name, read_tol)
 	return _read_cache[key]
-
-
-## Whether the game would read a straight stroke bent through `middle` to `end` as the spell (asked
-## once for each pair of angles, to two degrees).
-func read_dragged(spell: Spell, middle: Vector2, end: Vector2) -> bool:
-	if not reads.is_valid() and read_bindings.is_empty():
-		return true
-	return DragReads.reads(spell.spell_name, DragReads.shape(middle, end))

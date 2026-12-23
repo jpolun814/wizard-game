@@ -61,7 +61,6 @@ func run() -> void:
 		spawns.slice(1))
 	say_ground(nav, built)
 	# what the first brain and the caster would otherwise load as the world is built
-	DragReads.warm()
 	var bindings := SpellData.bindings()
 	for mask: int in bindings:
 		GestureLibrary.recognizer(bindings[mask].keys())

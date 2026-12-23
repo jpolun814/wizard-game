@@ -117,7 +117,6 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	wizard = body
 	# (the thinking about ways it may share each tick: the match's, or its own alone)
 	plan_budget = shared_budget if shared_budget != null else PlanBudget.new()
-	DragReads.warm()  # (what takes a moment to load is loaded as the match is made)
 	rng = (match_dice if match_dice != null else Dice.at(body)).of(["brain", String(body.name),
 		Vector2i(body.position)])
 	skill = GameSettings.rival_skill()
@@ -267,7 +266,6 @@ func _heed_news() -> void:
 ## What runs out as time goes.
 func _run_clocks(delta: float) -> void:
 	_hurt_age += delta
-	DragReads.keep()
 	_note_new_pages(delta)
 	travel.dash -= delta
 	hand.tick(delta)

@@ -393,8 +393,7 @@ func reads_as(spell_name: String, buttons: int, relative: PackedVector2Array) ->
 	return reads(reader, _bindings.get(buttons, {}), relative, spell_name, tolerance)
 
 
-## The same of a stroke read with these options, for what has no caster (the table of readings made
-## ahead of time, `DragReads`).
+## The same of a stroke read with these options, for what has no caster.
 static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array,
 	spell_name: String, least: float) -> bool:
 	var reading := by.read(relative, Vector2.ZERO, options)

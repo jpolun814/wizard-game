@@ -568,8 +568,6 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 				continue
 			var goes := way * far
 			if not drag.is_empty() and drag[1].length() >= 1.0 and move["spell"].gesture == "flick":
-				if not _read_dragged(move["spell"], goes * 0.5 + drag[0], goes + drag[1]):
-					continue
 				goes += drag[1]
 			var length := minf(goes.length(), most)
 			var dear: float = move["spell"].cost_at({"length": length}, int(move.get("level", 1)))
@@ -594,12 +592,6 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 ## each two degrees).
 func _read_pointed(spell: Spell, angle: float) -> bool:
 	return _kit.read_pointed(spell, angle)
-
-
-## Whether the game would read a straight stroke bent through `middle` to `end` as the spell (asked
-## once for each pair of angles, to two degrees).
-func _read_dragged(spell: Spell, middle: Vector2, end: Vector2) -> bool:
-	return _kit.read_dragged(spell, middle, end)
 
 
 ## Cast where it stands, and then up: it may lean either way at any height on the way, or at the

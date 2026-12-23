@@ -265,8 +265,6 @@ The best score seen over a minute, in points of max stamina. Worth is what the c
 
 * The burning is mostly price paid: per wizard per 2 against 2 match the new brain took 458 and healed 321 (net 137), the old 305 and 70 (net 235);
   2560 of its 8129 burn damage follows Cauterize. Max stamina spent on casting is not in those figures.
-* `DragReads` (scripts/brain/drag_reads.gd, data/drag_reads.bin): whether a dragged straight stroke reads as its spell, a lookup table made by
-  tools/bake_drag_reads.gd (about 40 minutes on six cores). Run it again when `drag_reads_test` fails. Outside ratios 1.0 to 3.0 it is read live.
 * `BrainGoals._kit_blow` is remembered by the spells held (every logged record the same).
 * Four 45 s matches of eight, wall seconds: 43/33/59/39 (old brain 33/32/48/33; before the speed work 45/42/127/46). Worst pause in match 8103: 0.17 s.
 * `behind_wall_check` failed ("got over a wall") before the speed work too. Two causes, both fixed:
