@@ -96,16 +96,19 @@ static func save() -> void:
 	file.save(PATH)
 
 
+## The loudness in decibels of a volume choice ("master", "effects" or "music"), for its bus.
+static func bus_db(key: String) -> float:
+	return linear_to_db(maxf(float(get_value(key)), 0.0001))
+
+
 ## Puts the choices to work: the volumes on the sound buses, the window's mode, and whether frames
-## wait for the screen.
+## wait for the screen. The effects bus alone is written by Sfx, every frame, because Silence
+## fades it from the chosen volume.
 static func apply() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(get_value("master")), 0.0001)))
-	var effects := AudioServer.get_bus_index("SFX")
-	if effects >= 0:
-		AudioServer.set_bus_volume_db(effects, linear_to_db(maxf(float(get_value("effects")), 0.0001)))
+	AudioServer.set_bus_volume_db(0, bus_db("master"))
 	var music := AudioServer.get_bus_index("Music")
 	if music >= 0:
-		AudioServer.set_bus_volume_db(music, linear_to_db(maxf(float(get_value("music")), 0.0001)))
+		AudioServer.set_bus_volume_db(music, bus_db("music"))
 	var wanted := int(get_value("window"))
 	# only a change to the screen choice touches the window: a window the player maximised stays as it
 	# is

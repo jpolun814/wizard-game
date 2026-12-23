@@ -185,7 +185,8 @@ func _stream(sound: String, pitch_spread: float) -> AudioStreamRandomizer:
 
 
 ## Inside a ring of Silence nothing is heard: the sound bus is closed while the view's middle (the
-## wizard) is in one, and opens again when they step out.
+## wizard) is in one, and opens again when they step out. This is the one place the bus's volume is
+## written, so the player's choice and the hush do not overwrite each other.
 func _process(delta: float) -> void:
 	_hush_check -= delta
 	if _hush_check <= 0.0:
@@ -196,7 +197,8 @@ func _process(delta: float) -> void:
 			listener.global_position + Vector2(0.0, -40.0))
 	var goal := 1.0 if _hushed else 0.0
 	_hush = move_toward(_hush, goal, delta * 8.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS), -80.0 * _hush)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS),
+		GameSettings.bus_db("effects") - 80.0 * _hush)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -56,3 +56,28 @@ func test_library_rating_and_ranks() -> void:
 	var lowered := Library.rating_after(5.0, 10, 8, 8, 5)
 	assert_lt(lowered, 5.0)
 	assert_ne(Library.rank_of(1.0), Library.rank_of(9.0))
+
+
+func _sfx_db() -> float:
+	return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Sfx.BUS))
+
+
+## The Effects slider holds from frame to frame, and Silence fades from it and back to it.
+func test_effects_volume_holds_through_silence() -> void:
+	var orig := float(GameSettings.get_value("effects"))
+	for level: float in [0.2, 0.0, 1.0, 0.2]:
+		GameSettings.set_value("effects", level)
+		await wait_process_frames(3)
+		assert_almost_eq(_sfx_db(), linear_to_db(maxf(level, 0.0001)), 0.01, "at %s" % level)
+	var listener := Node2D.new()
+	listener.add_to_group("player")
+	add_child(listener)
+	var ring := Silence.new()
+	add_child(ring)
+	await wait_seconds(0.5)
+	assert_almost_eq(_sfx_db(), linear_to_db(0.2) - 80.0, 0.01, "hushed")
+	ring.free()
+	await wait_seconds(0.5)
+	assert_almost_eq(_sfx_db(), linear_to_db(0.2), 0.01, "back to the chosen volume")
+	listener.free()
+	GameSettings.set_value("effects", orig)
