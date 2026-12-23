@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Bat Swarm"
+school = "Shadow"
+gesture = "wings"
+targeting = "pointed"
+cost = 32.0
+effect = "Send a swarm of bats flying across the map until it can't anymore."
+damage = "8 dmg/sec"
+sounds = {"bite": "bat_swarm__bite", "release": "bat_swarm__release"}
+strikes = {
+"by": "shot",
+"speed": 170.0,
+"half": 46.0,
+"harm": 4.0,
+"every": 0.5,
+"lasts": 8.0
+}
+levels = {"damage": 1.0}
+levels_strikes = {"harm": 0.5}

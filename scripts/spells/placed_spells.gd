@@ -22,7 +22,64 @@ func recipes() -> Dictionary:
 			"Moonbeam": _moonbeam, "Sinkhole": _sinkhole, "Silence": _silence,
 		"Updraft": _updraft, "Stonefall": _stonefall, "Healing Spring": _healing_spring,
 		"Berry Bush": _berry_bush, "Eagle": _eagle, "Bloodhound": _bloodhound,
+		"Voodoo Doll": _voodoo_doll, "Fireworks": _fireworks, "Lodestone": _lodestone,
+		"Bat Swarm": _bat_swarm,
 	}
+
+
+## The doll is of the one named with the cast (see `Casting.by`), so every machine makes it of the
+## same.
+func _voodoo_doll(c: SpellCast) -> void:
+	var of := VoodooDoll.named(_arena, String(c.info.get("of", "")),
+		c.info.get("of_at", Vector2.INF))
+	if of == null or not SpellTargets.affects(of):
+		return
+	var doll := VoodooDoll.new()
+	doll.caster = c.caster
+	doll.target = of
+	c.add(doll)
+
+
+## The rocket goes from the staff to the star that was drawn.
+func _fireworks(c: SpellCast) -> void:
+	var rocket := FireworkRocket.new()
+	rocket.spell = c.spell
+	rocket.caster = c.caster
+	rocket.level = c.level
+	rocket.target = c.origin
+	rocket.level_spread = Spell.grown_for("Fireworks", "size", 1.0, c.level)
+	rocket.dice = _arena.state.dice.branch()
+	_arena.add_child(rocket)
+	rocket.setup(c.spell, c.gem(), 0.0)
+
+
+func _lodestone(c: SpellCast) -> void:
+	var stone := Lodestone.new()
+	stone.caster = c.caster
+	stone.level = c.level
+	_arena.add_child(stone)
+	stone.setup(c.spell, _from_hand(c), c.aim)
+
+
+func _bat_swarm(c: SpellCast) -> void:
+	var swarm := BatSwarm.new()
+	swarm.caster = c.caster
+	swarm.aim = c.aim
+	swarm.level = c.level
+	swarm.position = _from_hand(c)
+	_arena.add_child(swarm)
+
+
+## Where a thing thrown from the hand starts: the gem, or the body where a wall or a body stands
+## between them (see `SpellSpawner`, whose shots start the same way).
+func _from_hand(c: SpellCast) -> Vector2:
+	var body := c.caster.center()
+	var gem := c.gem()
+	var query := PhysicsRayQueryParameters2D.create(body, gem)
+	query.collision_mask = 1
+	if not _arena.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		return body
+	return gem
 
 
 func _earthquake(c: SpellCast) -> void:

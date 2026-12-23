@@ -1,14 +1,15 @@
 """The water of the Water Jet and the Geyser (scripts/fx/water_pixels.gd), in the colors of the ponds (Pond.WATER_*): short tiles of a stream, cut across it, in widths
-from 4 to 48 pixels in steps of 4, four frames each , the mound the Geyser wells up from, and the curling wave of Tide Surf.
+from 4 to 48 pixels in steps of 4, four frames each, the mound the Geyser wells up from, and the Octopus's tentacle and pool.
 Run it from anywhere:
 
     python tools/wizard_parts/water.py
 
-It writes art/fx/water_stream.png and water_mound.png. Never edit the PNGs by hand: change this file and run it.
+It writes art/fx/water_stream.png, water_mound.png, water_tentacle.png and water_pool.png. Never edit the PNGs by hand: change this file and run it.
 
 water_stream.png: tiles 8 along by 48 across, frame k at x = k*8. Rows 0-11 are the widths, lit on one side (the jet: light above, dark below); rows 12-23 are lit on both
 sides (the Geyser's column).
 """
+import math
 import os
 from PIL import Image
 
@@ -74,5 +75,73 @@ def make_mound():
     sheet.save(os.path.join(ROOT, "art", "fx", "water_mound.png"))
 
 
+def make_tentacle():
+    """One whole tentacle lying along x, root at the left, for the Octopus to bend along a curve (a Line2D): thick at the root, a smooth taper to a rounded tip, a pale
+    rim on the back, a dark underside with a row of suckers, and glints along it."""
+    long, high = 96, 18
+    sheet = Image.new("RGBA", (long, high), (0, 0, 0, 0))
+    mid = (high - 1) / 2
+    for x in range(long):
+        u = x / (long - 1)
+        half = 1.5 + 7.2 * (1 - u) ** 0.85
+        if x > long - 3:
+            half = 1.0
+        top, low = int(round(mid - half)), int(round(mid + half))
+        for y in range(top, low + 1):
+            t = (y - top) / max(low - top, 1)
+            if y == top:
+                c = RIM
+            elif y == top + 1 and half > 2:
+                c = mix(RIM, LIGHT, 0.55)
+            elif y == low:
+                c = mix(RIM, BOTTOM, 0.55)
+            else:
+                c = mix(LIGHT, BOTTOM, max(t - 0.15, 0.0))
+            sheet.putpixel((x, y), c + (255,))
+    x = 6.0
+    while x < long - 8:
+        half = 1.5 + 7.2 * (1 - x / (long - 1)) ** 0.85
+        r = max(half * 0.34, 0.8)
+        cy = mid + half - r - 0.6
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                px, py = int(round(x + dx)), int(round(cy + dy))
+                far = (dx * dx + dy * dy) ** 0.5
+                if far <= r + 0.3 and 0 <= px < long and 0 <= py < high and sheet.getpixel((px, py))[3]:
+                    sheet.putpixel((px, py), (BOTTOM if far < r * 0.45 else RIM) + (255,))
+        x += r * 2 + 3.0
+    for start, run in ((8, 9), (26, 6), (44, 8), (63, 4)):
+        for x in range(start, start + run):
+            half = 1.5 + 7.2 * (1 - x / (long - 1)) ** 0.85
+            sheet.putpixel((x, int(round(mid - half * 0.45))), RIM + (255,))
+    sheet.save(os.path.join(ROOT, "art", "fx", "water_tentacle.png"))
+
+
+def make_pool():
+    """The water the Octopus stands in: a low pool on the ground, 152 wide, its ends ragged, ripples running along its top. Four frames side by side."""
+    w, h = 152, 12
+    sheet = Image.new("RGBA", (w * FRAMES, h), (0, 0, 0, 0))
+    for f in range(FRAMES):
+        phase = f / FRAMES * math.tau
+        for x in range(w):
+            u = (x - (w - 1) / 2) / (w / 2)
+            tall = 7.0 * max(1 - u * u, 0.0) ** 0.35 + 1.3 * math.sin(x * 0.19 - phase) + 0.7 * math.sin(x * 0.47 + phase)
+            tall = int(round(min(tall, h) * min((1 - abs(u)) * 7, 1.0)))
+            for k in range(tall):
+                y = h - 1 - k
+                if k == tall - 1:
+                    c = RIM
+                elif k == tall - 2:
+                    c = mix(RIM, LIGHT, 0.6)
+                else:
+                    c = mix(BOTTOM, TOP, k / max(tall - 2, 1))
+                sheet.putpixel((f * w + x, y), c + (255,))
+            if tall > 4 and (x + f * 9) % 31 < 4:
+                sheet.putpixel((f * w + x, h - tall + 3), RIM + (255,))
+    sheet.save(os.path.join(ROOT, "art", "fx", "water_pool.png"))
+
+
 make_stream()
 make_mound()
+make_tentacle()
+make_pool()

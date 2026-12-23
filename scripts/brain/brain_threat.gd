@@ -145,16 +145,18 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	var other: Wizard = foe["w"]
 	if foe["held_for"] > 0.0 or foe["silenced"]:
 		return 0.0
+	# a stand-in of this wizard in their hand finds it at any distance, past any cover
+	var through := BrainHeld.punch_rate() if BrainHeld.puncher_of(wizard) == other else 0.0
 	var table: Array = _tables.get(other.get_instance_id(), [])
 	if table.is_empty():
-		return 0.0
+		return through
 	var at: Vector2 = (foe["feet"] if from == Vector2.INF else from) + WizardShow.center_offset()
 	var point := feet + WizardShow.center_offset()
 	var dist := at.distance_to(point)
 	var share := _in_reach(dist)  # a rival farther off than a screen does not often cast at it
 	if share <= 0.0:
 		# (nor at all, past the farthest that recorded fights have: nothing else need be worked out)
-		return 0.0
+		return through
 	var clear_way := _clear(other.get_instance_id(), at, point)
 	var over := _over(point)
 	var key: Variant = (
@@ -166,7 +168,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 			pace, blocked]
 	)
 	if _harms.has(key):
-		return _harms[key]
+		return _harms[key] + through
 	var target: Dictionary = brain.picture.me
 	if pace >= 0.0:
 		target = target.duplicate()
@@ -191,7 +193,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		points += float(row["p"]) * lands * float(row["points"])
 	var harm := points * brain.belief.cast_rate(other) * brain.belief.aimed_share(other) * share
 	_harms[key] = harm
-	return harm
+	return harm + through
 
 
 ## The share of recorded fighting that happens at this distance or farther: how likely a rival this

@@ -48,6 +48,10 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 func look_about(delta: float) -> void:
 	# (the scent is an arrow: the way to the nearest rival, which it follows to the screen's edge)
 	var arrow: Dictionary = HuntersMark.arrow(wizard.get_tree(), wizard) if brain.scent > 0.0 else {}
+	var puncher := BrainHeld.puncher_of(wizard)  # an arrow points to them too, as a person's shows
+	if arrow.is_empty() and puncher != null:
+		var way := puncher.center() - wizard.center()
+		arrow = {"wizard": puncher, "way": way.normalized() if way != Vector2.ZERO else Vector2.RIGHT}
 	for other: Wizard in SpellTargets.wizards(wizard.get_tree()):
 		if other == wizard:
 			continue

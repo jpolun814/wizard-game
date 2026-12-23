@@ -21,11 +21,16 @@ const LINE_AT_END := ["vine", "pads", "oil", "sphere"]
 ## Shapes that read the same mirrored left to right.
 const MIRRORED := ["circle", "pit", "stick", "icicles", "stalagmite", "spiral", "smoke", "flare",
 	"wave", "geyser", "vine", "swell", "tornado", "bramble", "jaws", "pads", "oil",
-	"mushroom", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs", "question",
-		"earthquake", "feather", "hailstorm", "sphere", "cloud"]
+	"mushroom", "eight", "crescent", "eclipse", "flame_wall", "pentagram", "shield", "lungs",
+		"question",
+		"earthquake", "feather", "hailstorm", "sphere", "cloud", "hairpin", "wings", "dome", "pin",
+		"fireworks"]
 ## Shapes that may be drawn pointing any way: how many directions they are given in. A line looks
 ## the same both ways along it, so half a turn covers it.
-const AIMED := {"flick": 16, "cone": 16, "arrow": 16, "circle_push": 16, "silence": 16}
+const AIMED := {"flick": 16, "cone": 16, "arrow": 16, "circle_push": 16, "silence": 16,
+	"fireworks": 16}
+## Shapes that may be drawn tilted a little up or down.
+const TILTED := ["swell", "hairpin", "wings"]
 
 static var _baked_read := false
 static var baked_from := 0  # the mark the saved file carries (see inputs)
@@ -197,7 +202,7 @@ static func _examples(gesture: String) -> Array:
 				var around := PI if gesture == "flick" else TAU
 				for k: int in AIMED[gesture]:
 					out.append(_filled(Transform2D(around * k / AIMED[gesture], Vector2.ZERO) * way))
-			elif gesture == "swell":  # a wave may be aimed up a slope or down it
+			elif gesture in TILTED:  # a wave, a throw or a swarm may be aimed up a slope or down it
 				for tilt in [-45.0, -30.0, -15.0, 0.0, 15.0, 30.0, 45.0]:
 					out.append(_filled(Transform2D(deg_to_rad(tilt), Vector2.ZERO) * way))
 			else:

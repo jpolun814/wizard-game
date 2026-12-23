@@ -10,12 +10,13 @@ extends RefCounted
 
 const STYLES := {
 	# thrown from the free hand: only what a wizard would really throw
-	"Pebble": "throw", "Barbs": "throw",
+	"Pebble": "throw", "Barbs": "throw", "Lodestone": "throw",
 	# a sweep of the staff
 	"Thorn Whip": "sweep", "Scythe": "sweep", "Gust": "sweep", "Push": "sweep", "Tornado": "sweep",
 	# the staff raised at the sky
 	"Spark": "cast_sky", "Stonefall": "cast_sky", "Moonbeam": "cast_sky", "Hailstorm": "cast_sky",
 		"Icicles": "cast_sky", "Blizzard": "cast_sky", "Eclipse": "cast_sky", "Supernova": "cast_sky",
+	"Fireworks": "cast_sky",
 	# the staff driven into the ground
 	"Earthquake": "cast_ground", "Stalagmite": "cast_ground", "Stone Wall": "cast_ground",
 		"Sinkhole": "cast_ground", "Geyser": "cast_ground",
@@ -25,13 +26,13 @@ const STYLES := {
 		"Firewall": "cast_ground",
 	# drawing power into oneself
 	"Adrenaline": "empower", "Crimson Veil": "empower", "Obsidian Armor": "empower",
-		"Golem": "empower", "Barrier": "empower", "Hunter's Mark": "empower",
+		"Golem": "empower", "Barrier": "empower", "Hunter's Mark": "empower", "Octopus": "empower",
 	"Thunderclap": "clap",
 	"Raise Dead": "summon", "Immortal Snail": "summon", "Decoy": "summon", "Insect Plague": "summon",
 	"Eagle": "summon", "Bloodhound": "summon",
-		"Mirage": "summon",
+		"Mirage": "summon", "Bat Swarm": "summon",
 	"Hex": "curse", "Hemorrhage": "curse", "Faint": "curse", "Fight or Flight": "curse",
-		"Silence": "curse",
+		"Silence": "curse", "Voodoo Doll": "curse",
 	# (a Shadow Step is over at the other end, so the wizard arrives)
 	"Sneak": "vanish", "Shadow Step": "appear",
 	"Rocket Jump": "rocket",

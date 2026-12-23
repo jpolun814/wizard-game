@@ -100,9 +100,7 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 	wizard.last_spell = spell
 	info["gem"] = WizardShow.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what grows at them
-	if spell == "Eagle":
-		# (said with the cast, so every machine sends it after the same wizard)
-		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
+	_name_whom(spell, info, origin, wizard)
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
 
@@ -123,6 +121,8 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	var label_at := arena.get_global_mouse_position() + Vector2(0,
 		-22) if person else wizard.center() + Vector2(0, -60)
 	var refusal: Dictionary = _refusal(spell, info, aim, origin, wizard)
+	if refusal.get("misfire", false):
+		WizardBody.drain(wizard, MISFIRE_COST)  # (a stroke over nothing is a misfire)
 	if not refusal.is_empty():
 		if person or is_remote(wizard):
 			_say(refusal["text"], refusal["color"], label_at, wizard, refusal["sound"])
@@ -160,9 +160,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	# picture off at a gem on the other side of the body)
 	info["gem"] = WizardShow.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what grows at them
-	if spell == "Eagle":
-		# (said with the cast, so every machine sends it after the same wizard)
-		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
+	_name_whom(spell, info, origin, wizard)
 	if person:
 		FloatText.spawn(arena, label_at, spell, color.lightened(0.25), 0.9)
 		if info.get("accuracy", 0.0) >= PERFECT:
@@ -180,6 +178,11 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	var limit := SpellLimits.refusal(wizard, spell)
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
+	return _finds_nothing(spell, aim, origin, wizard)
+
+
+## The same for a spell that must find someone or something and does not.
+func _finds_nothing(spell: String, aim: float, origin: Vector2, wizard: Wizard) -> Dictionary:
 	if spell == "Faint" and AimedSpells.blood_target(arena.get_tree(), origin) == null:
 		# nothing is paid for a cut that finds no one
 		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
@@ -188,7 +191,21 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
 	if spell == "Bloodhound" and Hound.pick(arena.get_tree(), wizard, wizard.global_position) == null:
 		return {"text": "Nothing left to find.", "color": Color("#ffe9a0"), "sound": true}
+	if spell == "Voodoo Doll" and VoodooDoll.pick(arena.get_tree(), wizard, origin) == null:
+		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
 	return {}
+
+
+## Who a spell is for, where the machine that casts decides it: said with the cast, so every machine
+## makes it for the same one.
+func _name_whom(spell: String, info: Dictionary, origin: Vector2, wizard: Wizard) -> void:
+	if spell == "Eagle":
+		info["rider"] = Eagle.pick(arena.get_tree(), info.get("line", PackedVector2Array()))
+	elif spell == "Voodoo Doll":
+		var of := VoodooDoll.pick(arena.get_tree(), wizard, origin)
+		info["of"] = String(of.name) if of is Wizard else ""
+		# (a creature has no name every machine shares: it is told by where it stands)
+		info["of_at"] = SpellTargets.center_of(of) if of != null else Vector2.INF
 
 
 func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool,

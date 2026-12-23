@@ -65,6 +65,8 @@ func _record(c: SpellCast) -> void:
 	if c.spell != "Vacuum":
 		# a caster who casts something else lets go of whoever they were smothering
 		Vacuum.release(_arena.get_tree(), caster)
+	# whoever casts another spell lets go of the doll they hold (a new doll takes the old one's place)
+	VoodooDoll.release(_arena.get_tree(), caster)
 	if c.info.has("leeched"):
 		# the other end of a tether pays its half
 		# the share is the Leech spell's, grown by the level the caster holds it at (never over 1.0)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Fireworks"
+school = "Fire"
+gesture = "fireworks"
+targeting = "shape"
+cost = 26.0
+effect = "Launch a rocket that bursts into a shower of sparks."
+damage = "3 dmg"
+sounds = {"burst": "fireworks__burst", "launch": "fireworks__launch"}
+made_of = Array[String](["shot", "fire", "light"])
+strikes = {
+"by": "spot",
+"speed": 700.0,
+"half": 130.0,
+"harm": 3.0,
+"every": 0.25,
+"lasts": 1.6,
+"hits_caster": true
+}
+drawn = {"at": "foe", "off": Vector2(-24, -79), "size": 0.8, "flip": true, "mirror": true}
+levels = {"size": "10%"}
+levels_strikes = {"half": "10%"}

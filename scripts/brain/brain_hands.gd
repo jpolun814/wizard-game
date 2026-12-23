@@ -63,6 +63,7 @@ func weigh() -> Array[Dictionary]:
 	_defences(out)
 	_chants(out)
 	_punch(out)
+	_note_what_casting_ends(out)
 	_note_chances(out)
 	if not brain.picture.foes.is_empty():
 		brain.goals.sample_casting()
@@ -284,8 +285,28 @@ func _chants(out: Array[Dictionary]) -> void:
 		_add(out, {"kind": "chant", "name": id, "score": score, "worth": worth, "time": seconds})
 
 
+## A cast lets go of a stand-in (see BrainHeld), so every cast is that much dearer while one is
+## held.
+func _note_what_casting_ends(out: Array[Dictionary]) -> void:
+	var lost := BrainHeld.lost_by_casting(brain)
+	if lost <= 0.0:
+		return
+	scores = {}
+	for option: Dictionary in out:
+		if option["kind"] in ["attack", "mob", "self", "turn", "carry"]:
+			option["score"] -= lost
+		var name: String = option["name"]
+		scores[name] = maxf(option["score"], scores.get(name, -INF))
+
+
 func _punch(out: Array[Dictionary]) -> void:
 	if not wizard.punch.rested():
+		return
+	var held := BrainHeld.stand_in(wizard)
+	if held != null:  # (its punch goes into what it holds, wherever it looks)
+		var through := BrainHeld.punch_worth(brain, held)
+		_add(out,
+			{"kind": "punch", "name": "punch", "score": through, "worth": through, "time": 0.0})
 		return
 	for foe: Dictionary in brain.picture.foes:
 		var to: Vector2 = foe["center"] - wizard.center()

@@ -26,6 +26,7 @@ const TABLE := {
 	"fleeing": {"cast_lost": 0.3, "move_lost": 0.3},
 	"hexed": {"takes": 1.5},
 	"wet": {},
+	"doll": {},
 	"oiled": {},
 	"sturdy": {"pace": 0.75, "proof": "heat"},
 	"bleeding": {"pace": 0.7, "cast_lost": 0.2, "move_lost": 0.3},

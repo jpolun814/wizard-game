@@ -42,9 +42,14 @@ func _horizon(seconds: float) -> float:
 
 ## What casting it is worth.
 func spell_value(spell_name: String) -> float:
-	var spell: Spell = SpellData.spells[spell_name]
-	if still_stands(spell):
+	if still_stands(SpellData.spells[spell_name]):
 		return 0.0
+	return kept_value(spell_name)
+
+
+## What having it up is worth, whether or not it is up already (see BrainHeld).
+func kept_value(spell_name: String) -> float:
+	var spell: Spell = SpellData.spells[spell_name]
 	var helps := spell.helps
 	var total := 0.0
 	var deficit := Wizard.MAX_STAMINA - wizard.max_stamina
@@ -78,6 +83,9 @@ func spell_value(spell_name: String) -> float:
 	if helps.has("wall") and not brain.picture.foes.is_empty():
 		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
 			ThreatModel.STRAIGHT)) * _horizon(INF)
+	if helps.get("rooted", false):  # while it holds to the spot it cannot get out of a blow's way
+		total -= maxf(brain.threat.rate_at(feet, 0.0) - brain.threat.rate_at(feet), 0.0) * _horizon(
+			spell.lasts)
 	return total + gifts_value(helps)
 
 

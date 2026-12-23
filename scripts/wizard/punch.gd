@@ -68,6 +68,12 @@ func swing() -> bool:
 ## The blow reaches whoever is in front of the wizard, close enough, and in the open.
 func _land() -> void:
 	var tree := wizard.get_tree()
+	var doll := VoodooDoll.held_by(tree, wizard)
+	if doll != null:
+		# the blow goes into what is held: only the one it is of takes it, wherever they are
+		doll.jolt()
+		_hit(doll.punched(), true)
+		return
 	for body in SpellTargets.all(tree):
 		if body == wizard or not SpellTargets.affects(body):
 			continue
@@ -77,12 +83,29 @@ func _land() -> void:
 			continue
 		if SpellTargets.sight_blocked(tree, wizard.center(), at):
 			continue
-		MatchStats.of(wizard).strike(wizard)
-		if body.is_in_group("wizards"):
+		_hit(body)
+
+
+## One blow on one body: a real hit, so it uses up what a blow uses up.
+func _hit(body: Node2D, far := false) -> void:
+	if not SpellTargets.affects(body):
+		return
+	var at := SpellTargets.center_of(body)
+	MatchStats.of(wizard).strike(wizard)
+	if body.is_in_group("wizards"):
+		if (body as Wizard).is_likeness():
+			# (played between friends, the one who is hit decides: their machine is told of a doll's
+			# punch)
+			if far and SpellTargets.decides():
+				Net.send(body, &"_struck_by_a_punch", [String(wizard.name)])
+		else:
 			# (false: no safety follows it, and none stops it)
 			body.take_damage(DAMAGE, false, false, null, wizard)
-		else:
-			body.take_damage(DAMAGE, "", false, wizard)
-		MatchStats.of(wizard).strike(null)
-		Sfx.cue("punch", "hit", at, -4.0)
-		Fx.burst(wizard.get_parent(), at, Color(0.9, 0.85, 0.8), 4, 90.0, 0.2, true)
+	elif far and body.get(&"puppet") == true and not Net.server_drives:
+		# (a creature is the host's: it is told where the one struck stands, having no name to tell)
+		Net.send(wizard, &"_punched_a_creature", [at])
+	else:
+		body.take_damage(DAMAGE, "", false, wizard)
+	MatchStats.of(wizard).strike(null)
+	Sfx.cue("punch", "hit", at, -4.0)
+	Fx.burst(wizard.get_parent(), at, Color(0.9, 0.85, 0.8), 4, 90.0, 0.2, true)

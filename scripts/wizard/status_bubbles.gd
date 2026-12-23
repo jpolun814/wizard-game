@@ -16,7 +16,7 @@ const ORDER := ["frozen", "slowed", "tangled", "mired", "dazed", "hexed", "silen
 	"fleeing", "bleeding", "veiled", "hasted", "adrenaline", "unlimited", "extra_jump",
 	"featherlight", "wet",
 	"burning", "oiled", "sturdy", "fireproof", "invisible", "unconscious", "pursued", "mending",
-	"second_chance"]
+	"second_chance", "doll"]
 const ICON := 9.0         # a picture is 9 pixels
 const RADIUS := 5.5       # the bubble
 const RING_COLOR := Color(0.92, 0.95, 1.0, 0.95)
@@ -33,7 +33,7 @@ const NAMES := {"frozen": "Frozen", "slowed": "Slowed", "tangled": "Tangled", "d
 	"adrenaline": "Adrenaline", "unlimited": "Unlimited stamina", "extra_jump": "Extra jump",
 	"wet": "Wet", "burning": "Burning", "oiled": "Oiled", "sturdy": "Sturdy", "fireproof": "Fireproof",
 	"invisible": "Invisible", "unconscious": "Unconscious", "pursued": "Pursued", "mending": "Mending",
-	"second_chance": "Second chance"}
+	"second_chance": "Second chance", "doll": "Voodoo"}
 const TIPS := {
 	"wet": "Take more damage from electricity\nFreeze faster and for longer",
 	"burning": "Take fire damage over time\nSet fire to anything else you touch",
@@ -63,6 +63,7 @@ const TIPS := {
 	"extra_jump": "Jump again in mid-air",
 	"mending": "Regain max stamina over time",
 	"second_chance": "Come back to life if you die\nOnly works once",
+	"doll": "Take a punch whenever the doll is punched",
 # what each state does to whoever is in it, as the spellbook says when the mouse rests on its
 # picture
 }
@@ -191,6 +192,8 @@ func _states(drawn: bool) -> Dictionary:
 		states["mending"] = wizard.mending.left()
 	if wizard.mending.is_armed():
 		states["second_chance"] = -1.0
+	if not VoodooDoll.of(tree, wizard).is_empty():
+		states["doll"] = -1.0
 	for snail: InvincibleSnail in tree.get_nodes_in_group("snails"):
 		if snail.target == wizard:
 			states["pursued"] = -1.0

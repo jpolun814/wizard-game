@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Voodoo Doll"
+school = "Blood"
+gesture = "pin"
+cost = 30.0
+effect = "Make a voodoo doll of someone and punch it to hurt them."
+damage = "1 dmg"
+sounds = {"bind": "voodoo_doll__bind", "stab": "voodoo_doll__stab"}
+strikes = {
+"by": "target",
+"harm": 1.0,
+"every": 0.25,
+"lasts": 30.0,
+"kept_up": true,
+"follows": true,
+"sight": true,
+"punches": true
+}
+drawn = {"at": "foe", "size": 0.7}

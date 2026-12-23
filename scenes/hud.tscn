@@ -143,6 +143,20 @@ caption = "Prey"
 color = Color(0.9, 0.2, 0.25, 1)
 outline = Color(0.15, 0.02, 0.04, 1)
 
+[node name="VoodooArrows" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+group = &"dolls_of_me"
+caption = "Voodoo"
+color = Color(0.75, 0.15, 0.2, 1)
+outline = Color(0.15, 0.02, 0.04, 1)
+
 [node name="GameOver" type="ColorRect" parent="."]
 visible = false
 anchors_preset = 15

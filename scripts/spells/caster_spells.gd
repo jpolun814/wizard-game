@@ -29,8 +29,18 @@ func recipes() -> Dictionary:
 		"Sneak": _sneak, "Obsidian Armor": _obsidian_armor, "Wild Shape": _wild_shape, "Golem": _golem,
 			"Adrenaline": _adrenaline, "Crimson Veil": _crimson_veil,
 		"Hunter's Mark": _hunters_mark, "Cauterize": _cauterize, "Breathe": _breathe,
-			"Mud Mask": _mud_mask,
+			"Mud Mask": _mud_mask, "Octopus": _octopus,
 	}
+
+
+## The arms rise round the caster; a new one takes the place of the old.
+func _octopus(c: SpellCast) -> void:
+	for old: Node in _arena.get_tree().get_nodes_in_group("held_up"):
+		if old is Octopus and old.caster == c.caster:
+			old.end()
+	var arms := Octopus.new()
+	arms.caster = c.caster
+	c.add(arms)
 
 
 ## The wounds are seared shut.

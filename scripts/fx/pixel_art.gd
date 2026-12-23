@@ -47,6 +47,8 @@ const FX := {
 	"shield": {"size": Vector2(96, 96), "frames": 6},
 	"vortex": {"size": Vector2(300, 300), "frames": 24},
 	"ring": {"size": Vector2(120, 120), "frames": 15},
+	"rocket": {"size": Vector2(48, 20), "frames": 4},
+	"firework_burst": {"size": Vector2(220, 220), "frames": 14},
 	"blast_small": {"size": Vector2(64, 64), "frames": 8},
 	"lightning_100": {"size": Vector2(50, 100), "frames": 7},
 	"lightning_140": {"size": Vector2(70, 140), "frames": 7},

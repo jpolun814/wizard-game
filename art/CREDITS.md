@@ -52,6 +52,13 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | `berry_bush__eat` (`eat_01`); its `fire` and `rustle` are copies of Bramble's | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck; Bramble's are NOX SOUND's | CC0 |
 | `eagle__swoop` (a copy of Gust's whoosh), `mob_eagle__shatter` (a copy of the skeleton's `shatter_1`, from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)), `mob_eagle__hurt` and `__die` (`hurt_02`, `hurt_03`) | NOX SOUND and [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
 | `bloodhound__bark` and `__take` (`barking_01`, `barking_02`), `mob_hound__hurt` and `__die` (`hurt_04`, `hurt_05`), `mob_hound__shatter` (a copy of the skeleton's `shatter_1`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck and [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | CC0 |
+| `lodestone__whoosh` and `__turned` (copies of Pebble's), `__hit` (a copy of Pebble's rock) | As Pebble's | As Pebble's |
+| `lodestone__catch` (`sfx100v2_stones_02`) | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck | CC0 |
+| `lodestone__crumble` (`stones_03`), `fireworks__launch` (`spell_fire_06`), `voodoo_doll__bind` (`creature_misc_03`) | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) by rubberduck | CC0 |
+| `fireworks__burst` (`explosion`) | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck | CC0 |
+| `bat_swarm__release` (`bug_04`), `__bite` (`eat_03`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck | CC0 |
+| `octopus__rise` (`bubble_01`), `__lash` (`splash_14`), `__melt` (`splash_01`) | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) by rockseller | CC0 |
+| `voodoo_doll__stab` (`bfh1_hit_06`) | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) by rubberduck | CC0 |
 | `bond` (a wizard bonds with a familiar: `audio/familiar_bottle__bond.wav`, the file `cute_01`) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) by rubberduck, chosen by the owner 2026-12-14 | CC0 |
 | `hurt_voice_*`, `jump_voice_*` | [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) by NOX SOUND (Voices Essentials) | CC0 |
 | `step_*`, `land`, `land_*` (Faint's landing is a copy of one), `burn` (Firewall), `jet`, `shower`, `geyser`, `rustle`, `rise` (Raise Dead), `mud`, `wind` (Blizzard, Geyser, Headwind), `sea`, `whirl` | NOX SOUND's Essentials Series (`tools/make_nox_sounds.py`) | CC0 |
@@ -92,3 +99,5 @@ A file is `audio/<owner>__<event>_<n>`; the names below are events, with the own
 | the game engine | [Godot](https://godotengine.org/license/) | MIT (a game built with it must carry its notice) |
 
 `art/props/berry_bush_0.png` to `_3.png` (the Berry Bush) `art/mobs/eagle.png`, `art/mobs/hound.png` and `art/props/page_carried.png` are drawn for this game by `tools/make_prop_art.py`.
+
+`art/fx/lodestone.png`, `rocket.png`, `firework_burst.png`, `firework_spark.png`, `bat.png` and `voodoo_doll.png` are drawn for this game by `tools/make_new_spell_art.py`, and `water_tentacle.png` and `water_pool.png` by `tools/wizard_parts/water.py`.

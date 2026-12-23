@@ -40,6 +40,7 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 | Smoke Screen | wavy line, rising | smoke that hides you from sight | Gust or Tornado clears it | conceal | 12-24 |
 | Flare | teardrop flame, point up | a small harmless flame that hovers in front of you and follows, lighting dark places | water and wind put it out; double-click it | light darkness | 6-12 |
 | Spark | tall zigzag going down | a lightning bolt from the sky | shelter under a platform or stone | damage | 6-14 |
+| Fireworks | a line with a star at the end | a rocket bursts at the star into a shower of sparks | get out from under it; water puts sparks out; rock | wide area, light | 26 |
 
 ### Water (Right)
 
@@ -65,6 +66,7 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 | Spell | Shape | Pictures | Counter | Tags | Stamina |
 |---|---|---|---|---|---|
 | Tide Surf | a wave: a line rising and curling over at its crest; it runs the way the crest leans | a wave carries you along the ground for 4 seconds, shoving anyone in front aside and washing out flares and burning ground; you cannot stop or turn | jump off; it ends | cross gap (ground only) | 30 |
+| Octopus | a dome with both ends curling out | eight arms of water lash whoever comes close, until you move | move the caster (a push or a gust); reach past them; use up the arms | defense | 45 |
 
 ### Earth (Left + Right)
 
@@ -80,6 +82,7 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 | Spell | Shape | Pictures | Counter | Tags | Stamina |
 |---|---|---|---|---|---|
 | Obsidian Armor | a shield (the outline of one, drawn round yourself) | black glass for 20 seconds: shots do half, lava does nothing, you walk a quarter slower | it ends; blows that are not shots still land in full | wade lava | 40 |
+| Lodestone | a sideways hairpin, out and back | a stone thrown out that finds its way back | jump or duck it, on both legs; Barrier or wind; put rock in the way | attack, twice | 18 |
 
 ### Flora (Left + Middle)
 
@@ -113,6 +116,7 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 | Spell | Shape | Pictures | Counter | Tags | Stamina |
 |---|---|---|---|---|---|
 | Moonbeam | vertical line | a pale light falls onto the ground where the line was drawn for 30 seconds: dimmer than a flare, with a shorter reach | none needed | light darkness | 16 |
+| Bat Swarm | a wide M, two spread wings | a swarm flies on until a wall, biting whoever is inside | jump over it, drop under it, a Barrier, rock | area, long reach | 32 |
 
 ### Blood (Left + Right + Middle)
 
@@ -124,6 +128,7 @@ nothing is paid for a Faint that finds no one. There is no bleeding. Blood is mo
 | Crimson Veil | a shield | the next two times you would take damage, you take none | it is only two hits | 36 (twice the average full hit of a spell, 18) |
 | Adrenaline | tall zigzag | faster on foot and stamina three times as quick for 10 seconds | it ends | 15 |
 | Faint | spiral | all the target's current stamina goes and they drop (the death animation) until their stamina has recovered to 10; the maximum is kept | the target gets up by itself; it cannot walk, cast or chant meanwhile | 30 |
+| Voodoo Doll | a pin: a small round head and a line down | a doll of someone you see; your punch hurts them wherever they are | find the caster; make them cast something else | steady damage, hunt | 30 max |
 
 ## Gate tags and who can answer them
 

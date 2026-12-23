@@ -806,6 +806,28 @@ func is_likeness() -> bool:
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as
 ## there.
 ## A mob on the host's machine struck this wizard, which only the machine that drives it can feel.
+## A punch thrown on another machine lands on this one (see `Punch`).
+@rpc("any_peer", "call_remote", "reliable")
+func _struck_by_a_punch(puncher: String) -> void:
+	if not is_multiplayer_authority():
+		return
+	var from := get_parent().get_node_or_null(NodePath(puncher)) as Wizard
+	if from == null or from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
+		return
+	take_damage(Punch.DAMAGE, false, false, null, from)
+
+
+## This wizard, driven by another machine, punched a creature's doll: the creature is the host's to
+## hurt (see `Punch`).
+@rpc("any_peer", "call_remote", "reliable")
+func _punched_a_creature(at: Vector2) -> void:
+	if not Net.is_host() or get_multiplayer_authority() != multiplayer.get_remote_sender_id():
+		return
+	var creature := VoodooDoll.named(get_parent() as Arena, "", at)
+	if creature != null:
+		creature.call(&"take_damage", Punch.DAMAGE, "", false, self)
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func _struck_by_a_mob(amount: int, impulse: Vector2) -> void:
 	if not is_multiplayer_authority():

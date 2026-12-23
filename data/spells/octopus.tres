@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Octopus"
+school = "Water"
+gesture = "dome"
+cost = 45.0
+effect = "Raise arms of water that lash out at anything that comes close."
+damage = "8 dmg"
+applies = Array[String](["wet"])
+sounds = {"lash": "octopus__lash", "melt": "octopus__melt", "rise": "octopus__rise"}
+made_of = Array[String](["water"])
+strikes = {
+"by": "around",
+"half": 78.0,
+"harm": 8.0,
+"every": 0.7,
+"lasts": 5.6,
+"states": {"wet": 8.0},
+"throw": 420.0,
+"way": "away"
+}
+drawn = {"at": "self", "size": 0.7}
+helps = {"rooted": true}
+lasts = 8.0
+absorbs = 0.5
+levels = {"arms": 0.5}

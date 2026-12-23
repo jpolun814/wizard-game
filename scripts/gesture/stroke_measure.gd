@@ -3,6 +3,9 @@ extends RefCounted
 
 ## Plain measures of a stroke drawn as points, by well known methods. Nothing here knows a spell.
 
+# ends this close together, against the reach of the stroke, mean it came back to its start
+const RETURNS := 0.4
+
 
 ## The distance traveled along a stroke.
 static func length(points: PackedVector2Array) -> float:
@@ -53,3 +56,24 @@ static func corners(points: PackedVector2Array, epsilon: float) -> PackedInt32Ar
 ## there.
 static func to_world(points: PackedVector2Array, origin: Vector2) -> PackedVector2Array:
 	return Transform2D(0.0, origin) * points
+
+
+## The way a pointed shape points: from where it began to the point farthest from there. A shape
+## that comes back to where it began (a hairpin) is measured from between its two ends, or the leg
+## it began on would tip it up or down.
+static func far_way(points: PackedVector2Array) -> Vector2:
+	var far := _farthest(points, points[0])
+	var last := points[points.size() - 1]
+	var from := points[0]
+	if last.distance_to(from) < far.distance_to(from) * RETURNS:
+		from = (from + last) * 0.5
+		far = _farthest(points, from)
+	return far - from
+
+
+static func _farthest(points: PackedVector2Array, from: Vector2) -> Vector2:
+	var far := from
+	for p in points:
+		if p.distance_squared_to(from) > far.distance_squared_to(from):
+			far = p
+	return far

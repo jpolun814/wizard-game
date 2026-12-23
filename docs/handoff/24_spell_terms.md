@@ -88,6 +88,7 @@ through `Wizard`. There are 22 states.
 | Flaming Sphere | shot rolls 170 px/s, climbs, 4300 px · each body every 1.5 s: harm 10 heat; throw 430 away, 430 up | fire, shot |
 | Supernova | place 170 px · after 0.8 s, for 5 s, each 0.5 s: state burning 5 s; pull within 560 px **+** place 320 px · then once: harm 45 heat; throw 1700 |  |
 | Cauterize | self · only if it can be lit: heal 55; state burning 5 s |  |
+| Fireworks | shot 700 px/s to the end of the stroke, bursts there · sparks for about 2 s, a body burned at most each 0.25 s: harm 3 heat; sets alight; the caster too | fire, light, shot |
 
 ### Aquamagy
 
@@ -104,6 +105,7 @@ through `Wizard`. There are 22 states.
 | Bathe | self: clean all but ice and breath; state wet 8 s | water |
 | Healing Spring | place on ground, 34 px each way · rest of the world: heal 2 each s | water |
 | Water Jet | spray 220-420 px, 980 px/s · for 1.4 s, each 0.1 s: drive away 760 px/s; state wet 8 s | water |
+| Octopus | eight arms about the caster, 78 px, until the caster moves or all are used · each arm once: harm 8, wet, throw 420 away, one body each 0.7 s; swats incoming shots; the caster counts as wet | water |
 
 ### Aerokinesis
 
@@ -136,6 +138,7 @@ through `Wizard`. There are 22 states.
 | Mud Mask | self · for 20 s: heal 2 each s |  |
 | Oil Slick | place on ground, 70-300 wide · 60 s; water ends it: slick; state oiled 10 s *(fire law: burns 4.5 s when lit)* | oil |
 | Pebble | shot 1050 px/s, drops 760, 2.5 s: harm 5 force | shot, rock |
+| Lodestone | shot 620 px/s out 420 px and back · harm 12 once out, once back; waits behind rock, crumbles after 10 s; one at a time | rock, shot |
 
 ### Druidry
 
@@ -169,6 +172,7 @@ through `Wizard`. There are 22 states.
 | Shadow Step | self: carry along the stroke, at most 300 px **+** ray the way it went, 24 px: harm 8 dark |  |
 | Silence | place 200 px · for 12 s: state silenced while in it |  |
 | Sneak | self · 20 s; casting ends it: state invisible |  |
+| Bat Swarm | a swarm 92 by 48, 170 px/s, until rock or the edge of the map · each 0.5 s: harm 4; through everyone, not the caster on the way out, not a Barrier wearer |  |
 
 ### Necromancy
 
@@ -184,6 +188,7 @@ through `Wizard`. There are 22 states.
 | Leech | target along the stroke, 460 px · up to 24 s; out of sight or reach ends it: share_cost half |  |
 | Raise Dead | creature a skeleton (50), serves the caster · until killed, or the caster falls: harm its own blows |  |
 | Scythe | place half circle in front, 170 px · at once: harm 45 blood; throw 260 |  |
+| Voodoo Doll | a doll of one seen wizard or creature, until the next cast or a death · the caster’s punch lands on it at any distance: harm 1 |  |
 
 ### Chants
 

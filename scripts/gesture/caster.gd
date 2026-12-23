@@ -341,11 +341,7 @@ func _resolve(relative: PackedVector2Array, options: Dictionary, reading: Stroke
 		aim = info["aim"]
 	if entry.targeting == "pointed":  # a bolt goes the way the arrow points
 		# a whip goes the way the wave was drawn, at whatever angle, not only left or right
-		var farthest := relative[0]
-		for p in relative:
-			if p.distance_squared_to(relative[0]) > farthest.distance_squared_to(relative[0]):
-				farthest = p
-		aim = (farthest - relative[0]).angle()
+		aim = StrokeMeasure.far_way(relative).angle()
 	# The box the stroke was drawn in, wherever it was drawn: a shape fills it (the circle round a
 	# target is the box its ice fills), and a boulder hangs from its top.
 	var box := GestureTemplates.bounds(relative)

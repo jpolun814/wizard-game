@@ -221,6 +221,16 @@ static func preview_points(gesture: String) -> PackedVector2Array:
 			out = _peace(false, false)
 		"spring":
 			out = _spring(false)
+		"hairpin":
+			out = _hairpin()
+		"fireworks":
+			out = _rocket_and_star()
+		"wings":
+			out = _wings()
+		"dome":
+			out = _curled_dome()
+		"pin":
+			out = _pin()
 	return out
 
 
@@ -711,6 +721,79 @@ static func _bone() -> PackedVector2Array:
 			var a := deg_to_rad(lerpf(knob[1], knob[2], i / 14.0))
 			pts.append(knob[0] + Vector2(cos(a), sin(a)) * 13.0)
 	pts.append(Vector2(-34, -10))
+	return pts
+
+
+## A sideways hairpin: out along the top, round the bend and back underneath. A lodestone, out and
+## back.
+static func _hairpin() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 13:
+		pts.append(Vector2(100.0 * i / 12.0, -14.0))
+	for i in range(1, 13):
+		var a := -PI * 0.5 + PI * i / 12.0
+		pts.append(Vector2(100.0, 0.0) + Vector2(cos(a), sin(a)) * 14.0)
+	for i in range(1, 13):
+		pts.append(Vector2(100.0 - 100.0 * i / 12.0, 14.0))
+	return pts
+
+
+## A line up and away, ending in a small five-pointed star: where the rocket bursts.
+static func _rocket_and_star() -> PackedVector2Array:
+	var along := Vector2(1.0, -0.6).normalized()
+	var meet := along * 100.0
+	var middle := meet + along * 24.0
+	var pts := PackedVector2Array()
+	for i in 13:
+		pts.append(meet * (float(i) / 12.0))
+	var from := (meet - middle).angle()
+	var spot := meet
+	for k in range(1, 6):
+		var to := middle + Vector2.from_angle(from + TAU * (k * 2 % 5) / 5.0) * 24.0
+		for i in range(1, 7):
+			pts.append(spot.lerp(to, float(i) / 6.0))
+		spot = to
+	return pts
+
+
+## Two spread wings: a wide M, its peaks bowed like a bat's.
+static func _wings() -> PackedVector2Array:
+	var corners := [Vector2(-90, 28), Vector2(-48, -30), Vector2(0, 14), Vector2(48, -30),
+		Vector2(90, 28)]
+	var pts := PackedVector2Array([corners[0]])
+	for k in corners.size() - 1:
+		var bow := Vector2(0.0, -14.0)  # each stroke of a wing arches up
+		var mid: Vector2 = (corners[k] + corners[k + 1]) * 0.5 + bow
+		for i in range(1, 13):
+			var t := float(i) / 12.0
+			pts.append((corners[k] as Vector2).lerp(mid, t).lerp(mid.lerp(corners[k + 1], t), t))
+	return pts
+
+
+## A dome with both ends curling outward: the head of an octopus and two of its arms.
+static func _curled_dome() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(18, -1, -1):  # the left curl, from its tip to the foot of the dome
+		var a := deg_to_rad(20.0 * i)
+		var r := 6.0 + 1.0 * i
+		pts.append(Vector2(-62.0, 34.0) + Vector2(cos(a), sin(a)) * r)
+	for i in 25:
+		var a := PI + PI * i / 24.0
+		pts.append(Vector2(cos(a) * 38.0, 34.0 + sin(a) * 72.0))
+	for i in range(0, 19):
+		var a := PI - deg_to_rad(20.0 * i)
+		var r := 6.0 + 1.0 * i
+		pts.append(Vector2(62.0, 34.0) + Vector2(cos(a), sin(a)) * r)
+	return pts
+
+
+## A pin: a small round head drawn from its bottom, then a line down.
+static func _pin() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 25:
+		pts.append(Vector2(0.0, -50.0) + Vector2.from_angle(PI * 0.5 + TAU * i / 24.0) * 16.0)
+	for i in range(1, 13):
+		pts.append(Vector2(0.0, -34.0 + 90.0 * i / 12.0))
 	return pts
 
 

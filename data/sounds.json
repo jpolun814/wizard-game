@@ -275,5 +275,29 @@
   "die": "mob_hound__die",
   "hurt": "mob_hound__hurt",
   "shatter": "mob_hound__shatter"
+ },
+ "Lodestone": {
+  "catch": "lodestone__catch",
+  "crumble": "lodestone__crumble",
+  "hit": "lodestone__hit",
+  "turned": "lodestone__turned",
+  "whoosh": "lodestone__whoosh"
+ },
+ "Fireworks": {
+  "burst": "fireworks__burst",
+  "launch": "fireworks__launch"
+ },
+ "Bat Swarm": {
+  "bite": "bat_swarm__bite",
+  "release": "bat_swarm__release"
+ },
+ "Octopus": {
+  "lash": "octopus__lash",
+  "melt": "octopus__melt",
+  "rise": "octopus__rise"
+ },
+ "Voodoo Doll": {
+  "bind": "voodoo_doll__bind",
+  "stab": "voodoo_doll__stab"
  }
 }

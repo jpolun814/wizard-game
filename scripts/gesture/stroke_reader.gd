@@ -84,6 +84,8 @@ func _measure(reading: StrokeReading, relative: PackedVector2Array, origin: Vect
 			info["line"] = StrokeMeasure.to_world(PackedVector2Array([Vector2(side, bend.y), bend]), origin)
 		"snowfall":  # the level line is the last straight run
 			info["line"] = StrokeMeasure.to_world(relative.slice(_corners(relative, box)[-2]), origin)
+		"fireworks":  # the star at the end of the line marks where the rocket bursts
+			info["center"] = origin + _end_cluster(relative, box)
 		"swell":
 			info["aim"] = 0.0 if relative[last].x >= relative[0].x else PI
 		"smoke", "wave", "tornado", "bramble", "cloud", "pit":
@@ -98,6 +100,22 @@ func _measure(reading: StrokeReading, relative: PackedVector2Array, origin: Vect
 				if (tip.y - before.y) * down > 0.0 and (tip.y - after.y) * down > 0.0:
 					info["shapes"].append(StrokeMeasure.to_world(PackedVector2Array([before, tip, after]), origin))
 			info["pieces"] = maxi(info["shapes"].size(), 1)
+
+
+## The middle of what was drawn about where the stroke ends.
+func _end_cluster(relative: PackedVector2Array, box: Rect2) -> Vector2:
+	var last := relative[relative.size() - 1]
+	var near := box.size.length() * 0.3
+	var sum := Vector2.ZERO
+	var count := 0
+	for k in relative.size() - 1:
+		var steps := maxi(1, int(relative[k].distance_to(relative[k + 1]) / 4.0))
+		for i in steps:
+			var at := relative[k].lerp(relative[k + 1], float(i) / steps)
+			if at.distance_to(last) < near:
+				sum += at
+				count += 1
+	return sum / count if count > 0 else last
 
 
 func _corners(relative: PackedVector2Array, box: Rect2) -> PackedInt32Array:

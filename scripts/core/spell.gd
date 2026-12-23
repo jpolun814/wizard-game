@@ -41,6 +41,7 @@ const LEVEL_WORDS := {
 	"spread": "% spread",
 	"count": " more",
 	"blows": " blows",
+	"arms": " arms",
 	"bonus": " bonus",
 	"throw.speed": " throw speed",
 	"throw.creatures": " creatures thrown",

@@ -21,6 +21,8 @@ const NOT_NEEDED_IN_THE_AIR := ["Updraft", "Featherfall", "Rocket Jump"]
 ## The word to show when a wizard cannot cast this spell where it is ("No ground", "No need"), or ""
 ## when it can.
 static func refusal(wizard: Wizard, spell: String) -> String:
+	if spell == "Lodestone" and Lodestone.out(wizard):
+		return "Still out"
 	if wizard.flying:
 		if NEEDS_GROUND.has(spell):
 			return "No ground"

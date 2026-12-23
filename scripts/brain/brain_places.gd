@@ -204,6 +204,8 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 	PerfTimer.end(&"places_offense")
 	var score: float = offense * stay - harm
 	score += _toward_goal(there)
+	if place["kind"] != "stay":
+		score -= BrainHeld.lost_by_moving(brain)
 	if pace_after <= 0.0 and not leaping and wizard.is_on_floor():
 		var back := minf(wizard.stamina
 				+ Wizard.STAMINA_REGEN * maxf(stay - WizardMotion.regen_wait(wizard), 0.0),
@@ -278,7 +280,8 @@ func _score_spell_way(there: Vector2, horizon: float) -> void:
 	var cost := MoveQueries.stamina_of_way(brain.go.way_legs())
 	var score: float = (offense_from(there) * (horizon - seconds) - harm
 		- brain.threat.still_hit(there, seconds) - brain.stamina_value.price(cost)
-		- MoveQueries.max_of_way(brain.go.way_legs()) + _toward_goal(there))
+		- MoveQueries.max_of_way(brain.go.way_legs()) + _toward_goal(there)
+		- BrainHeld.lost_by_moving(brain) - BrainHeld.lost_by_casting(brain))
 	scored.append({"kind": "spells", "there": there, "score": score, "cost": cost})
 
 

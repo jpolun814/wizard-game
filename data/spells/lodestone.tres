@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Spell" format=3]
+
+[ext_resource type="Script" path="res://scripts/core/spell.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+spell_name = "Lodestone"
+school = "Earth"
+gesture = "hairpin"
+targeting = "pointed"
+cost = 18.0
+effect = "Throw a magnetic lodestone that finds its way back to you."
+damage = "12 dmg"
+sounds = {"catch": "lodestone__catch", "crumble": "lodestone__crumble", "hit": "lodestone__hit", "turned": "lodestone__turned", "whoosh": "lodestone__whoosh"}
+made_of = Array[String](["shot", "rock"])
+strikes = {
+"by": "shot",
+"speed": 620.0,
+"reach": 420.0,
+"half": 14.0,
+"harm": 12.0
+}
+levels = {"damage": 1.0}
+levels_strikes = {"harm": 1.0}

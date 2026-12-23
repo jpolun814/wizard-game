@@ -16,16 +16,17 @@ const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "S
 	"Firewall", "Stalagmite", "Bramble", "Flytrap",
 		"Barbs", "Pebble", "Hailstorm", "Thorn Whip", "Insect Plague", "Flaming Sphere", "Thunderclap",
 			"Raise Dead",
-		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe"]
+		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe", "Lodestone", "Fireworks", "Bat Swarm"]
 ## The attacks a wizard can start with (see deal): the ones that are worth a first page alone.
 ## Harsher spells (Supernova, Flaming Sphere) and weaker ones
 ## (Hailstorm, Thorn Whip) are found, not dealt.
 const RANGED := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Barbs", "Pebble",
-	"Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage"]
+	"Eldritch Blast", "Spore Puff", "Scythe", "Insect Plague", "Hemorrhage", "Lodestone",
+		"Fireworks", "Bat Swarm"]
 const MOVES := ["Shadow Step", "Push", "Liana", "Geyser", "Updraft", "Tornado",
 	"Rocket Jump", "Featherfall", "Tide Surf"]
 const DEFENCES := ["Barrier", "Decoy", "Stone Wall", "Smoke Screen", "Gust", "Eclipse", "Sneak",
-	"Blizzard", "Ice Prison", "Mudslide", "Silence", "Crimson Veil", "Obsidian Armor"]
+	"Blizzard", "Ice Prison", "Mudslide", "Silence", "Crimson Veil", "Obsidian Armor", "Octopus"]
 ## The ways to heal a wizard may start with (owner, 2026-11-22: every wizard starts with at least
 ## one, and not every wizard with the long chant): the quick ones and the ones
 ## that go on over time, one dealt to each, as many as there are wizards in a match (eight). The

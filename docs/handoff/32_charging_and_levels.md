@@ -133,7 +133,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 - **No charge for answers:** defenses and escapes never charge, because they must stay quick answers.
 - **Whole-number steps:** things counted in whole numbers (thorns, attacks stopped) step by whole numbers, so nothing needs rounding. A charge factor that leaves a fraction of a count rounds down, with at least 1.
 
-### Spells that charge (30)
+### Spells that charge (34)
 
 | Spell | School | What grows | Per level |
 |---|---|---|---|
@@ -168,8 +168,12 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Tornado | Aerokinesis | how far it flings people | +50 throw (800 today) |
 | Updraft | Aerokinesis | how high it lifts | +5% lift |
 | Water Jet | Aquamagy | how hard it pushes | +50 throw (760 today) |
+| Bat Swarm | Umbramancy | damage | +1 a second (8 today) |
+| Fireworks | Pyromancy | how wide the shower is | +10% (130 px today) |
+| Lodestone | Terramancy | damage | +1 (12 today) |
+| Octopus | Aquamagy | number of arms | +0.5 arm (8 today) |
 
-### Spells that don't charge: levels only (45)
+### Spells that don't charge: levels only (46)
 
 | Spell | School | What grows | Per level |
 |---|---|---|---|
@@ -219,6 +223,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Supernova | Pyromancy | damage | +4 (45 today) |
 | Vacuum | Aerokinesis | damage | +0.5 a tick (3 today) |
 | Wild Shape | Druidry | how much the bear can take before the wizard turns back | +2 (1 today: one blow ends it) |
+| Voodoo Doll | Necromancy | nothing (only the cost drops) |  |
 
 **Decided in drafting:**
 - **No charge for the big commitments:** Supernova doesn't charge; it is already a big, dear commitment.
