@@ -9,6 +9,7 @@ gesture = "flame_wall"
 cost = 30.0
 effect = "Ignite a column of fire."
 damage = "10 dmg/sec"
+damage_figure = {"every": 0.5}
 size_from = 3
 size_unit = 100.0
 size_min = 0.5

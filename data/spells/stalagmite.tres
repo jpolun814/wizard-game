@@ -11,6 +11,7 @@ targeting = "shape"
 cost = 20.0
 effect = "Raise spikes of stone from the ground."
 damage = "12 dmg/sec"
+damage_figure = {"every": 0.5}
 sounds = {"rocks": "stalagmite__rocks"}
 span = 2
 made_of = Array[String](["rock"])

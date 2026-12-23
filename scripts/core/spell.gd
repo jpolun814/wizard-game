@@ -25,6 +25,9 @@ const LEVEL_STEP_SCALE := 2.0
 ## LEVEL_STEP_SCALE). Read by cost_at, cost_line and the level tooltip, so they agree.
 const COST_OFF_PER_LEVEL := 0.04
 
+## A number as it is written in a spell's figures.
+const NUMBER := "[0-9]+(\\.[0-9]+)?"
+
 ## The words after each growth key's number on a seal's tooltip (draft: the owner confirms them, see
 ## docs/handoff/32b_levels_build.md step 7). A key that starts with "%" is a fraction, shown as a
 ## percent.
@@ -85,6 +88,11 @@ const LEVEL_WORDS := {
 @export var applies: Array[String] = []
 @export var removes: Array[String] = []  ## the states it takes off someone
 @export var damage := ""            ## a short figure for the spellbook
+## Which figure in `damage` the levels grow, where it is not the plain case (the first number, grown
+## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in `levels`;
+## "every", the seconds between the ticks a step is for, when the figure is per second; "tick", what
+## one tick deals at level 1, when the figure written is that per second, rounded.
+@export var damage_figure: Dictionary = {}
 ## what a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign
 ## ("+55 max stamina", "+3 max stamina/sec")
 @export var heal := ""
@@ -266,10 +274,22 @@ func cost_span() -> Vector2:
 
 
 ## What the spellbook says it deals ("14 dmg/sec", "30 dmg"), or nothing when it deals no damage.
-## The damage line at `level`: the number in `damage` grown by its damage step (see `levels`).
+## The damage line at `level`: the figure in `damage` that grows (see `damage_figure`), grown by its
+## step (see `levels`).
 func damage_line(level := 1) -> String:
-	var key := "damage" if levels.has("damage") else "harm"
-	return _with_number_grown(damage, key, level)
+	var key: String = damage_figure.get("key", "damage" if levels.has("damage") else "harm")
+	var found := RegEx.create_from_string(NUMBER).search_all(damage)
+	var which: int = damage_figure.get("number", 0)
+	if level < 2 or which >= found.size() or not levels.has(key):
+		return damage
+	var written := float(found[which].get_string())
+	var every: float = damage_figure.get("every", 1.0)
+	var shown: float
+	if damage_figure.has("tick"):
+		shown = grown(key, damage_figure["tick"], level) / every
+	else:
+		shown = written + (grown(key, written, level) - written) / every
+	return damage.left(found[which].get_start()) + _shown(shown) + damage.substr(found[which].get_end())
 
 
 ## True for a spell that heals.
@@ -287,17 +307,8 @@ func heal_line(level := 1) -> String:
 
 ## The first number in `text` as text, or "" when it has none.
 func _first_number(text: String) -> String:
-	var found := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?").search(text)
+	var found := RegEx.create_from_string(NUMBER).search(text)
 	return found.get_string() if found != null else ""
-
-
-## `text` with its first number replaced by that number grown to `level` under `key`.
-func _with_number_grown(text: String, key: String, level: int) -> String:
-	var number := _first_number(text)
-	if number == "" or not levels.has(key):
-		return text
-	return text.replace(number, _shown(grown(key, float(number), level)))
-
 
 
 ## The lines of a page seal's tooltip at `level`: "Level N", then each growth at that level,

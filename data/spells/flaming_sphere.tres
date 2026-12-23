@@ -11,6 +11,7 @@ targeting = "directional"
 cost = 30.0
 effect = "Launch a rolling ball of fire."
 damage = "10 dmg + 6 dmg/sec"
+damage_figure = {"key": "burn"}
 applies = Array[String](["burning"])
 sounds = {"fire": "flaming_sphere__fire"}
 span = 5

@@ -95,3 +95,16 @@ func test_blizzard_freeze_scales_with_level_using_still_share() -> void:
 	var w4 := (share * AttackModel.states_worth(blizzard, still, rate, rate, 4)
 		+ (1.0 - share) * AttackModel.states_worth(blizzard, moving, rate, rate, 4))
 	assert_gt(w4, w1)
+
+
+## The book's damage line grows the figure the level really grows, in the unit it is written in.
+func test_damage_line_grows_with_level() -> void:
+	var at_four := {
+		"Supernova": "6 dmg/sec + 69 dmg", "Flaming Sphere": "16 dmg + 6 dmg/sec",
+		"Flytrap": "13.4 dmg/sec", "Icicles": "18 dmg/sec", "Stalagmite": "18 dmg/sec",
+		"Firewall": "13 dmg/sec",
+	}
+	for name: String in at_four:
+		var spell: Spell = SpellData.spells[name]
+		assert_eq(spell.damage_line(4), at_four[name], name)
+		assert_eq(spell.damage_line(1), spell.damage, name)
