@@ -296,3 +296,36 @@ func test_blow_of_a_wizard_goes_through_the_laws_of_its_school() -> void:
 	assert_eq(_lab.player.max_stamina, Wizard.MAX_STAMINA - 15.0, "force shatters the ice")
 	assert_eq(_lab.player.shove, Vector2(200.0, 0.0))
 	striker.queue_free()
+
+
+func test_giant_breaks_what_stands_close_to_it() -> void:
+	for near: float in [50.0, 60.0, 90.0, 128.0]:
+		var giant := _mob("giant")
+		var wall := _wall(Vector2(near, 2.0))
+		await wait_physics_frames(40)
+		giant.facing = 1.0
+		giant.stomp.land()
+		await wait_physics_frames(1)
+		assert_false(is_instance_valid(wall), "a wall %.0f px ahead" % near)
+		giant.queue_free()
+	var thrower := _mob("giant")
+	var rock := Boulder.new()
+	rock.earth = _lab.earth_texture()
+	rock.position = _spot + Vector2(60.0, -20.0)
+	_lab.add_child(rock)
+	await wait_physics_frames(20)
+	thrower.facing = 1.0
+	thrower.stomp.land()
+	await wait_physics_frames(1)
+	assert_false(is_instance_valid(rock), "a boulder close by")
+
+
+func test_giant_gets_through_a_wall_to_the_wizard_behind() -> void:
+	_put_player(Vector2(300.0, 0.0))
+	_mob("giant", Vector2.ZERO, {"roams": true})
+	var wall := _wall(Vector2(60.0, 2.0))
+	for k in 600:
+		await wait_physics_frames(1)
+		if not is_instance_valid(wall):
+			break
+	assert_false(is_instance_valid(wall))

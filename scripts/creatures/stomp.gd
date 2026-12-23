@@ -49,6 +49,15 @@ func wall_ahead() -> bool:
 	return blocker.is_in_group("stone_walls") or blocker.is_in_group("rocks")
 
 
+## Breaks a stone wall or a boulder anywhere under the stomp, from the giant out to its reach: one
+## close to it is in the way as much as one at the far end.
+func _break(thing: Node2D) -> void:
+	for i in range(1, SPOTS + 1):
+		var point := mob.global_position + Vector2(REACH * mob.facing * float(i) / SPOTS, HEIGHT)
+		if thing.take_blow_near(point, WALL_DAMAGE):
+			return
+
+
 ## The foot comes down.
 func land() -> void:
 	var tree := mob.get_tree()
@@ -57,10 +66,9 @@ func land() -> void:
 	Sfx.cue("mob_giant", "rocks", point, -2.0)
 	Fx.debris(mob.get_parent(), point, Color("#a08060"), 10, 180.0)
 	GameCamera.shake_near(tree, mob.global_position, 0.3, Mob.SHAKE_REACH)
-	for wall in tree.get_nodes_in_group("walls"):
-		wall.take_blow_near(point, WALL_DAMAGE)
-	for rock in tree.get_nodes_in_group("rocks"):
-		rock.take_blow_near(point, WALL_DAMAGE)
+	for group: String in ["walls", "rocks"]:
+		for thing: Node2D in tree.get_nodes_in_group(group):
+			_break(thing)
 	for other in tree.get_nodes_in_group("mobs"):
 		if other != mob and not other.is_dead() and other.center().distance_to(point) <= 50.0:
 			Blows.land(other, MOB_DAMAGE, mob)
