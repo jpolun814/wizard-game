@@ -17,6 +17,7 @@ const TILT_MOST := PI / 4.0
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
 var pending := {}
+var drawing_side := 1.0  # the way the last stroke it began runs: below 0 is leftward
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -251,7 +252,8 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		brain.chant.close()
 		return false
 	# the screen would drag the stroke out of shape: it stands still first, as a person learns to,
-	if not drag_ok(spell_name, draw_time):
+	var side := BrainStrokes.side_of(stroke)
+	if not drag_ok(spell_name, draw_time, side):
 		stand_still()  # and draws it once it has stopped (see draw_when_still)
 		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
 			"from": wizard.global_position}
@@ -263,16 +265,19 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	if mask & (mask - 1) != 0:
 		# the buttons of a chord go down one after another, not in one instant
 		draw_time += brain.rng.randf_range(CHORD_GAP_MIN, CHORD_GAP_MAX)
-	return wizard.pen.begin(handed(stroke) if sloppy else stroke, mask, draw_time, shake_at)
+	if not wizard.pen.begin(handed(stroke) if sloppy else stroke, mask, draw_time, shake_at):
+		return false
+	drawing_side = side
+	return true
 
 
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so
 ## whatever way the wizard is going the stroke is dragged,
-## and each spell's shape stands only so much of it (measured with the recognizer:
-## data/ai/stroke_drift.json). A person learns
+## and each spell's shape stands only so much of it, for a flick not the same drawn leftward as
+## rightward (`side`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
 ## which spells they can draw on the run; this is that knowledge.
-func drag_ok(spell_name: String, draw_time: float) -> bool:
-	var row: Dictionary = BrainStrokes.drift_table().get(spell_name, {})
+func drag_ok(spell_name: String, draw_time: float, side: float) -> bool:
+	var row := BrainStrokes.drift_row(spell_name, side)
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
 	for slide in wizard.eyes.slide_path(draw_time, wizard.velocity, brain.drag_gravity()):
@@ -290,7 +295,7 @@ func draw_when_still() -> void:
 	if hold_still <= 0.0 or wizard.pen.active():
 		pending = {}
 		return
-	if not drag_ok(pending["spell"], pending["time"]):
+	if not drag_ok(pending["spell"], pending["time"], BrainStrokes.side_of(pending["stroke"])):
 		# it has stopped, and its view is still catching up: it goes on waiting
 		if wizard.is_on_floor() and wizard.velocity.is_zero_approx():
 			hold_still = HOLD_STILL

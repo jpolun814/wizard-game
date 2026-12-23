@@ -9,6 +9,8 @@ extends SceneTree
 ## distance in world pixels over the whole stroke: a walk of 300 px/s during a 0.8 s stroke is a
 ## slide of 240 px. The view does not always slide evenly: after a wizard stops it catches up fast at
 ## first and slower after, which bends a stroke more. Each distance must be survived both ways.
+## A flick is measured drawn each way (`BrainStrokes.rows_by_side`): the leftward one's figures are
+## under "leftward" in its row.
 ##
 ## A new spell or a changed gesture can take over another spell's dragged shape, so run it after
 ## either one and keep the whole table. It takes about fifteen minutes.
@@ -59,17 +61,12 @@ func _process(_delta: float) -> bool:
 			table[spell_name] = row
 			print("%-16s  (not read without a world)" % spell_name)
 			continue
-		var line := "%-16s" % spell_name
-		for dir_name: String in DIRECTIONS:
-			var slide := 0.0
-			var way: Vector2 = DIRECTIONS[dir_name]
-			while slide + STEP <= LIMIT and ways.all(func(way_round: PackedVector2Array) -> bool:
-					return _reads_dragged(spell_name, s, way_round, way * (slide + STEP))):
-				slide += STEP
-			row[dir_name] = slide
-			line += "  %s %3.0f" % [dir_name, slide]
+		row.merge(_allowances(spell_name, s, ways))
 		table[spell_name] = row
-		print(line)
+		print("%-16s%s" % [spell_name, _shown(row)])
+		if BrainStrokes.rows_by_side(s):
+			row["leftward"] = _allowances(spell_name, s, [_flipped(shape)])
+			print("%-16s%s  (leftward)" % [spell_name, _shown(row["leftward"])])
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(table, "\t", false))
 	print("wrote ", out_path)
@@ -82,11 +79,35 @@ func _process(_delta: float) -> bool:
 func _as_drawn(s: Spell) -> Array[PackedVector2Array]:
 	var ways: Array[PackedVector2Array] = [_densify(BrainStrokes.drawn_shape(s))]
 	if s.drawn.get("mirror", false) or s.gesture in GestureLibrary.TILTED:
-		var flipped := PackedVector2Array()
-		for point in ways[0]:
-			flipped.append(Vector2(-point.x, point.y))
-		ways.append(flipped)
+		ways.append(_flipped(ways[0]))
 	return ways
+
+
+func _flipped(shape: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point in shape:
+		out.append(Vector2(-point.x, point.y))
+	return out
+
+
+## The largest slide each way that every one of these strokes survives.
+func _allowances(spell_name: String, s: Spell, ways: Array[PackedVector2Array]) -> Dictionary:
+	var out := {}
+	for dir_name: String in DIRECTIONS:
+		var slide := 0.0
+		var way: Vector2 = DIRECTIONS[dir_name]
+		while slide + STEP <= LIMIT and ways.all(func(way_round: PackedVector2Array) -> bool:
+				return _reads_dragged(spell_name, s, way_round, way * (slide + STEP))):
+			slide += STEP
+		out[dir_name] = slide
+	return out
+
+
+func _shown(row: Dictionary) -> String:
+	var line := ""
+	for dir_name: String in DIRECTIONS:
+		line += "  %s %3.0f" % [dir_name, row[dir_name]]
+	return line
 
 
 ## True when the stroke is still read after a slide this far, whether the view slid evenly or was

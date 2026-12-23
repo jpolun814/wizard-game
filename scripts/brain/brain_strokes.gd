@@ -101,6 +101,26 @@ static func drawn_shape(spell: Spell) -> PackedVector2Array:
 	return out
 
 
+## Whether the hand turns a spell's stroke to the side it is meant for, drawing a picture that
+## stands a drag differently each way round: it has a row of the drift table for each. (Where the
+## hand mirrors a shape the recognizer also mirrors or tilts, one row holds the worse of both.)
+static func rows_by_side(spell: Spell) -> bool:
+	return spell.gesture == "flick" and not spell.drawn.has("at")
+
+
+## The way a stroke runs, from where it is begun to where it ends: below 0 is leftward.
+static func side_of(stroke: PackedVector2Array) -> float:
+	return signf(stroke[stroke.size() - 1].x - stroke[0].x)
+
+
+## A spell's row of the drift table, for a stroke drawn toward `side` (below 0 is leftward).
+static func drift_row(spell_name: String, side: float) -> Dictionary:
+	var row: Dictionary = drift_table().get(spell_name, {})
+	if side < 0.0:
+		return row.get("leftward", row)
+	return row
+
+
 ## Whether a shape, by its row of the drift table, stands the view having slid this far.
 static func stands_slide(row: Dictionary, slide: Vector2) -> bool:
 	if slide.length() < 1.0:  # the screen is still: it moves by less than a pixel
