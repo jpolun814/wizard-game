@@ -76,7 +76,8 @@ func hinder(pace: float) -> void:
 
 func _act(delta: float) -> void:
 	_emerge()
-	if _age >= CLEAR_CHECK_AFTER and not _clear and not get_overlapping_bodies().has(caster):
+	if (_age >= CLEAR_CHECK_AFTER and not _clear
+			and not get_overlapping_bodies().has(SpellTargets.still_here(caster))):
 		_clear = true
 	# (the one who fired it may be gone: a fallen wizard fades away)
 	if is_instance_valid(caster) and caster is Wizard and caster.flying:

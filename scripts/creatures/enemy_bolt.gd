@@ -94,7 +94,8 @@ func heading() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= CLEAR_CHECK_AFTER and not _clear and not get_overlapping_bodies().has(_shooter):
+	if (_age >= CLEAR_CHECK_AFTER and not _clear
+			and not get_overlapping_bodies().has(SpellTargets.still_here(_shooter))):
 		_clear = true
 	position += _velocity * delta * _drag
 	_drag = 1.0

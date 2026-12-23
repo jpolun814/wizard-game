@@ -69,12 +69,12 @@ func _act(delta: float) -> void:
 func _nearest_wizard() -> Wizard:
 	var best: Wizard = null
 	var best_gap := SIGHT
+	var viewer := SpellTargets.still_here(caster)  # a swarm may outlive whoever sent it
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.dead or (wizard == caster and _age < IGNORES_CASTER):
 			continue
-		if not WizardStatus.is_seen_by(wizard, caster) or SpellTargets.sight_blocked(get_tree(),
-			global_position,
-			SpellTargets.center_of(wizard)):
+		if not WizardStatus.is_seen_by(wizard, viewer) or SpellTargets.sight_blocked(get_tree(),
+			global_position, SpellTargets.center_of(wizard)):
 			continue  # one who has faded from sight, or stands behind smoke, is not to be found
 		var gap := SpellTargets.center_of(wizard).distance_to(global_position)
 		if gap < best_gap:

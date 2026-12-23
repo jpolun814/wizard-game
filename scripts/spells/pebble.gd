@@ -46,7 +46,8 @@ func velocity() -> Vector2:
 
 
 func _act(delta: float) -> void:
-	if _age >= CLEAR_CHECK_AFTER and not _clear and not get_overlapping_bodies().has(caster):
+	if (_age >= CLEAR_CHECK_AFTER and not _clear
+			and not get_overlapping_bodies().has(SpellTargets.still_here(caster))):
 		_clear = true
 	_v.y += FALL * delta
 	position += (_v + _pulled) * delta

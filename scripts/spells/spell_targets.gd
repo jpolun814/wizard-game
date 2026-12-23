@@ -29,6 +29,13 @@ static func affects(body) -> bool:
 	return body.is_in_group("mobs") and not body.is_dead()
 
 
+## The node, or nothing once it has been freed. A spell may outlive its caster, and a freed node
+## may not be handed on (to a typed parameter, a typed variable or a typed array): that is an
+## error. It takes a Variant because a typed parameter here would be that very error.
+static func still_here(thing: Variant) -> Node:
+	return thing if is_instance_valid(thing) else null
+
+
 ## The wizard whose blow this is: the wizard themselves, or the one whose spell (it knows its
 ## caster) did it. Nothing for an enemy's or the world's.
 static func striker_of(by: Node) -> Wizard:

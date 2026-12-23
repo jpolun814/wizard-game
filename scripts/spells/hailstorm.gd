@@ -39,7 +39,7 @@ func _act(delta: float) -> void:
 	while _tick <= 0.0:
 		_tick += EVERY
 		var stone := HailStone.new()
-		stone.caster = caster
+		stone.caster = SpellTargets.still_here(caster)
 		stone.harm = _harm
 		stone.owed = owed
 		get_parent().add_child(stone)

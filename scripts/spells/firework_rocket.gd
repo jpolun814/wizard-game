@@ -100,7 +100,7 @@ func _explode() -> void:
 		return
 	_burst = true
 	var sparks := FireworkSparks.new()
-	sparks.caster = caster
+	sparks.caster = SpellTargets.still_here(caster)
 	sparks.spread = level_spread
 	sparks.dice = dice
 	sparks.position = global_position
