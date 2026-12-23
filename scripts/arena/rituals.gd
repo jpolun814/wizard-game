@@ -79,11 +79,16 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	arena.show_chant(String(speaker.name))
 	Net.send(arena, &"show_chant", [String(speaker.name)])
 	grant(speaker, id, power)
+	return _work(speaker, id)
+
+
+## What a chant does the moment it takes. False when it could not be done, and nothing was paid.
+func _work(speaker: Wizard, id: String) -> bool:
 	match id:
 		"rift":
-			_rift(speaker)
+			return _rift(speaker)
 		"dowsing":
-			if mine:
+			if speaker == arena.player:
 				_dowse()
 	return true
 
@@ -187,15 +192,21 @@ func _dowse() -> void:
 	arena.add_child(dowsing)
 
 
-## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 20 less
-## to ever have.
-func _rift(player: Wizard) -> void:
+## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 35 less
+## to ever have. False, and nothing is paid, when there is nowhere to go.
+func _rift(player: Wizard) -> bool:
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	var start: Vector2 = player.global_position
+	var spot := arena.rift_spot(start, player)
+	if spot == Vector2.INF:
+		if player == arena.player:
+			arena.casting.misfire_puff()
+		arena.casting.tell(player, "misfire")
+		return false
 	player.max_stamina -= RIFT_WEAR
 	WizardBody.drain(player, player.stamina)
 	player.stamina = minf(player.stamina, player.max_stamina)
-	player.global_position = arena.rift_spot(start, player)
+	player.global_position = spot
 	player.reset_physics_interpolation()
 	player.velocity = Vector2.ZERO
 	Fx.pop(arena, start + Vector2(0, -24), "twirl_02", color, 60.0, 0.3, 0.3, 8.0)
@@ -203,6 +214,7 @@ func _rift(player: Wizard) -> void:
 	Fx.pop(arena, player.global_position + Vector2(0, -24), "twirl_02", color, 24.0, 0.3, 2.4, -8.0)
 	Fx.burst(arena, player.global_position + Vector2(0, -24), color, 16, 140.0, 0.3, true)
 	Sfx.cue("rituals", "dark_whoosh", player.global_position, -2.0)
+	return true
 
 
 ## A toggle chant shows or hides a HUD module. Incantations cost no stamina.

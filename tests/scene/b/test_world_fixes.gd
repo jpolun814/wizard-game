@@ -101,6 +101,62 @@ func test_the_place_shown_is_the_one_taken_at_the_fall() -> void:
 	assert_eq(next.match_end.stats.placement, 6, "in the next world")
 
 
+func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
+	var world := await _first_world()
+	var found := _rifts(world, world.player.global_position, 40)
+	assert_gt(found.size(), 5, "the Rift lands in the same place every time")
+	for spot: Vector2 in found:
+		assert_true(world.nav.can_stand(Vector2i((spot / World.TILE).floor()) - Vector2i(0, 1)),
+			"not a standing place: %s" % spot)
+		assert_false(world.in_rock(spot + Vector2(0.0, -24.0)))
+		for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+			assert_false(pond.wet_at(spot + Vector2(0.0, -4.0)), "in liquid: %s" % spot)
+		assert_gt(spot.distance_to(world.player.global_position), 400.0)
+
+
+func test_a_rift_stays_between_the_closing_walls() -> void:
+	var world := await _last_world("graveyard")
+	var walls: ClosingWalls = world.get_children().filter(
+		func(n: Node) -> bool: return n is ClosingWalls)[0]
+	walls.state.hurry = 0.001  # the walls have been closing for a long time
+	await wait_physics_frames(2)
+	walls.set("_age", 1000.0)
+	var found := _rifts(world, Vector2(walls.safe_left() + 100.0, world.player.global_position.y), 40)
+	assert_gt(found.size(), 0)
+	for spot: Vector2 in found:
+		assert_between(spot.x, walls.safe_left(), walls.safe_right(), "past a wall")
+
+
+func test_a_rift_in_the_sea_or_the_sky_lands_where_wizards_may_start() -> void:
+	var first := await _first_world()
+	var world := first
+	for biome: String in ["ocean", "sky"]:
+		world = await _next_world(world, 1, biome)
+		var found := _rifts(world, world.player.global_position, 40)
+		assert_gt(found.size(), 2, biome)
+		var starts := world.spawn_tiles.map(func(t: Vector2i) -> Vector2: return world.stand_at(t))
+		for spot: Vector2 in found:
+			assert_has(starts, spot, biome)
+
+
+func test_a_rift_with_nowhere_to_go_costs_nothing() -> void:
+	var world := await _first_world()
+	world.player.ledger = Ledger.complete()
+	world.nav = WorldNav.new()  # no ground to land on
+	var most := world.player.max_stamina
+	var at := world.player.global_position
+	assert_false(world.rituals.said(world.player, "rift", 1.0, false))
+	assert_eq(world.player.max_stamina, most)
+	assert_eq(world.player.global_position, at)
+
+
+func _rifts(world: World, from: Vector2, times: int) -> Array:
+	var found := {}
+	for i in times:
+		found[world.rift_spot(from, world.player)] = true
+	return found.keys()
+
+
 func _press(action: String) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventAction.new()

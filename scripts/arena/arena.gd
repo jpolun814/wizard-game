@@ -692,8 +692,8 @@ func show_chant(speaker_name: String) -> void:
 	rituals.show_chant(speaker_name)
 
 
-## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks one of
-## its halls instead.
+## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks a place
+## of its own (see World.rift_spot).
 func rift_spot(from: Vector2, who: Wizard) -> Vector2:
 	return Vector2(WizardNet.dice(who).randf_range(gen.left_edge() + 80.0, gen.right_edge() - 80.0),
 		from.y)

@@ -778,14 +778,11 @@ func _back_to_room() -> void:
 	match_end.back_to_room()
 
 
-## A Rift sets the wizard down in another hall, picked by chance.
+## A Rift sets the wizard down somewhere else, picked by chance (see RiftPlaces); INF when there is
+## nowhere to go.
 func rift_spot(from: Vector2, who: Wizard) -> Vector2:
-	var spots: Array[Vector2] = []
-	for room in graph.rooms:
-		var spot := stand_at(markers[room["id"]])
-		if spot.distance_to(from) > 400.0:
-			spots.append(spot)
-	return spots[WizardNet.dice(who).randi() % spots.size()] if not spots.is_empty() else from
+	var spots := RiftPlaces.from(self, from)
+	return spots[WizardNet.dice(who).randi() % spots.size()] if not spots.is_empty() else Vector2.INF
 
 
 ## The top of the floor under a point (out of the rock first when it is in it), asked of the tiles,
