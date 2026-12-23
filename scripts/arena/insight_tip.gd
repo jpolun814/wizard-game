@@ -131,4 +131,5 @@ func _body_under_pointer() -> Node2D:
 
 
 func _school(school: String) -> String:
-	return "[color=#%s]%s[/color]" % [SpellData.SCHOOL_COLORS[school].to_html(false), school]
+	return "[color=#%s]%s[/color]" % [SpellData.SCHOOL_COLORS[school].to_html(false),
+		SpellData.school_name(school)]

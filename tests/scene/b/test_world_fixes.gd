@@ -226,6 +226,23 @@ func test_a_network_matchs_ai_level_is_forgotten_at_the_menu() -> void:
 	assert_eq(duel.rival.brain.level, BrainLevel.LEVELS, "the duel plays at the old match's level")
 
 
+func test_insight_names_schools_as_players_know_them() -> void:
+	var lab := TestStage.open(self)
+	var mob := Mob.new()
+	var named := 0
+	for kind: String in Mob.kinds:
+		var data: MobKind = Mob.kinds[kind]
+		mob.kind = kind
+		var text: String = lab.insight.call("_about_creature", mob)
+		for school: String in [data.weak, data.resist]:
+			if school != "":
+				named += 1
+				assert_string_contains(text, "]%s[/color]" % SpellData.school_name(school), kind)
+	assert_gt(named, 0)
+	mob.free()
+	TestStage.close(lab)
+
+
 func _wait_duel(previous: Duel = null) -> Duel:
 	for _i in 600:
 		await get_tree().process_frame
