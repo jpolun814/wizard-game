@@ -151,6 +151,7 @@ var _frozen_time: float:
 var _base_scale := 1.0
 var _lunge := 0.0        # 1 the moment an enemy attacks, fading to 0: it lunges toward the player
 var _windup := 0.0       # counting down to a melee hit
+var _swing_at: Node2D    # who that hit is meant for (nobody, when it is for a wall)
 var _lie_side := 1.0     # which way a fainted enemy with no fall of its own topples
 var _stuck := 0.0       # how long a giant has been held up by a ledge
 var _last_x := 0.0       # where a giant was last frame, to tell whether it is moving
@@ -403,11 +404,14 @@ func _walk(delta: float) -> void:
 	var shooter: bool = data.role == "ranged"
 	var sees := target != null and _sees(target)
 	var stands_to_shoot: bool = shooter and distance < SPIT_STAND_RANGE and sees
-	if guards and distance > GUARD_NOTICE:
+	# (a swing once begun is seen through where it stands, whatever became of the one it was meant for:
+	# left half done, it would land on the next to come by with its warning long spent)
+	var swings := _windup > 0.0
+	if guards and distance > GUARD_NOTICE and not swings:
 		_hold_post(speed)
 		_face(null)
 		return
-	if roams and distance > ROAM_NOTICE:
+	if roams and distance > ROAM_NOTICE and not swings:
 		if master != null:
 			_follow_master(speed)
 		else:
@@ -428,11 +432,11 @@ func _walk(delta: float) -> void:
 		elif is_on_wall():
 			velocity.y = GIANT_JUMP if kinds[kind].effect == "smash" else MOB_JUMP
 	move_and_slide()
-	_face(target)
+	_face(_swung_at() if swings else target)
 	if shooter and target:
 		_update_shooter(delta, distance, sees, data.shot)
-	if data.role == "melee" and target and data.effect != "dummy":
-		_update_melee(delta, distance)
+	if data.role == "melee" and (target or swings) and data.effect != "dummy":
+		_update_melee(delta, target, distance)
 
 
 ## Turns it to whoever it has noticed while it stands, draws back or charges, and otherwise the way
@@ -441,7 +445,7 @@ func _face(noticed: Node2D) -> void:
 	if noticed != null and (_windup > 0.0 or _charge > 0.0 or absf(velocity.x) < 5.0):
 		var across := noticed.global_position.x - global_position.x
 		facing = signf(across) if across != 0.0 else facing
-	elif absf(velocity.x) >= 5.0:
+	elif absf(velocity.x) >= 5.0 and _windup <= 0.0:
 		facing = signf(velocity.x)
 
 
@@ -464,7 +468,7 @@ func _glide(delta: float) -> void:
 		_windup = 0.0  # what stops the host's swing stops it here
 	elif net_swing and not _swing_seen:
 		# a swing is drawn all the way through, even if the packets after the first are lost
-		_windup = _windup_time()
+		_draw_back(null)
 		_lunge = 0.0
 	elif _windup > 0.0:
 		_windup -= delta
@@ -528,8 +532,7 @@ func _strike(target: Node2D, amount: int, impulse := Vector2.ZERO) -> void:
 ## close, and hops what blocks the way.
 func _follow_master(speed: float) -> void:
 	var to := master.center() - center()
-	var coming := (absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and _root_time <= 0.0
-		and _windup <= 0.0)
+	var coming := absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and _root_time <= 0.0
 	velocity.x = (signf(to.x) * speed if coming else 0.0) + _knock_x + _drift.x
 	if (is_on_floor() and coming and _nojump_time <= 0.0
 			and (is_on_wall() or (to.y < -50.0 and absf(to.x) < 140.0))):
@@ -585,27 +588,43 @@ func _hold_post(speed: float) -> void:
 	move_and_slide()
 
 
-## A walker that is close enough draws back, then lunges. If the player moved away during the
-## wind-up, it misses.
-func _update_melee(delta: float, distance: float) -> void:
+## A walker that is close enough draws back, then lunges at the one it drew back at. If they moved
+## away or fell during the wind-up, it misses.
+func _update_melee(delta: float, target: Node2D, distance: float) -> void:
 	# A giant that walks into a stone wall or boulder swings at it, even with the player out of reach.
 	if kinds[kind].effect == "smash" and _windup <= 0.0 and _cooldown <= 0.0 and stomp.wall_ahead():
-		_windup = Stomp.WINDUP
-		stomp.telegraph()
+		_draw_back(null)
 	if _windup > 0.0:
 		_windup -= delta
 		if _windup <= 0.0:
+			var struck := _swung_at()
 			if kinds[kind].effect == "smash":
 				stomp.land()
-			elif distance < _reach() + 10.0 and _can_reach(_target()):
-				_attack()
+			elif (struck != null and struck.center().distance_to(center()) < _reach() + 10.0
+					and _can_reach(struck)):
+				_attack(struck)
 			_lunge = 1.0
 			_cooldown = CONTACT_COOLDOWN
 		return
-	if _cooldown <= 0.0 and distance < _reach() and _can_reach(_target()):
-		_windup = _windup_time()
-		if kinds[kind].effect == "smash":
-			stomp.telegraph()
+	if _cooldown <= 0.0 and distance < _reach() and _can_reach(target):
+		_draw_back(target)
+
+
+## Begins a swing, with its warning.
+func _draw_back(at: Node2D) -> void:
+	_swing_at = at
+	_windup = _windup_time()
+	if kinds[kind].effect == "smash":
+		stomp.telegraph()
+
+
+## Whoever the swing was begun at, while they still stand and can be seen; otherwise nobody.
+func _swung_at() -> Node2D:
+	if not is_instance_valid(_swing_at):
+		return null
+	if _swing_at is Wizard:
+		return _swing_at if not _swing_at.dead and WizardStatus.is_seen_by(_swing_at, null) else null
+	return _swing_at if not _swing_at.is_dead() else null
 
 
 ## How far a melee enemy's hit reaches: a giant's stomp reaches much farther than a fist.
@@ -863,12 +882,11 @@ func pull(force: Vector2, delta: float) -> void:
 	_drift += force * delta
 
 
-## An enemy hits the player. Its effect (a knockback) comes after the damage.
-func _attack() -> void:
+## An enemy hits whoever it swung at. Its effect on a wizard (a knockback) comes after the damage.
+func _attack(target: Node2D) -> void:
 	var data: MobKind = kinds[kind]
 	_lunge = 1.0
-	var target := _target()
-	if target != player:
+	if not target is Wizard:
 		if target is Mob and target.puppet:
 			# the machine that drives it decides what the blow does
 			Net.send(target, &"_struck_by_the_dead", [data.damage + hit_bonus])
@@ -876,10 +894,10 @@ func _attack() -> void:
 			Mob._blow_by(target, data.damage + hit_bonus, self)  # a decoy takes the blow
 		Sfx.cue("mob_" + kind, "whoosh", target.center(), -6.0)
 		return
-	var impulse := Vector2(signf(player.global_position.x - global_position.x) * 420.0,
+	var impulse := Vector2(signf(target.global_position.x - global_position.x) * 420.0,
 		-160.0) if data.effect == "knockback" else Vector2.ZERO
-	_strike(player, data.damage + hit_bonus, impulse)
-	Sfx.cue("mob_" + kind, "rocks" if data.school == "Earth" else "whoosh", player.center(), -6.0)
+	_strike(target, data.damage + hit_bonus, impulse)
+	Sfx.cue("mob_" + kind, "rocks" if data.school == "Earth" else "whoosh", target.center(), -6.0)
 
 
 func _process(delta: float) -> void:

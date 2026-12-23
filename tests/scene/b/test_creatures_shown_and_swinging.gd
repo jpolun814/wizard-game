@@ -210,3 +210,37 @@ func test_guard_with_nobody_near_faces_the_way_it_was_put() -> void:
 	await wait_physics_frames(120)
 	assert_almost_eq(guard.global_position.x, guard.post_x, 7.0)
 	assert_eq(guard.facing, 1.0, "back at its post")
+
+
+func test_creature_sees_its_swing_through_when_its_target_falls() -> void:
+	var master := _wizard(Vector2(-400.0, 0.0))
+	var rival := _wizard(Vector2(30.0, 0.0))
+	var risen := _mob("basic", Vector2.ZERO, {"master": master, "roams": true})
+	for k in 200:
+		await wait_physics_frames(1)
+		if risen.is_drawing_back():
+			break
+	assert_true(risen.is_drawing_back(), "it draws back at the rival")
+	rival.dead = true
+	var began := risen.global_position.x
+	await wait_physics_frames(180)
+	assert_false(risen.is_drawing_back())
+	assert_lt(risen.global_position.x, began - 100.0, "it goes back to its master")
+	master.queue_free()
+	rival.queue_free()
+
+
+func test_swing_begun_at_one_is_not_spent_on_another() -> void:
+	_put_player(Vector2(-45.0, 0.0))
+	var before := _lab.player.max_stamina
+	var mob := _mob("basic", Vector2.ZERO, {"roams": true})
+	var decoy := _decoy(Vector2(30.0, 0.0))
+	for k in 200:
+		await wait_physics_frames(1)
+		if mob.is_drawing_back():
+			break
+	decoy.take_damage(1000)
+	while mob.is_drawing_back():
+		assert_eq(mob.facing, 1.0, "it does not whip round")
+		await wait_physics_frames(1)
+	assert_eq(_lab.player.max_stamina, before)
