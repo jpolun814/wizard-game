@@ -150,6 +150,33 @@ func test_a_rift_with_nowhere_to_go_costs_nothing() -> void:
 	assert_eq(world.player.global_position, at)
 
 
+func test_no_rival_starts_on_the_players_own_place_in_a_jungle() -> void:
+	var world := await _first_world()
+	var shared := 0
+	for seed_value in 8:
+		_take_the_places_of(world, seed_value, "jungle", 1)
+		for start in world.spawn_tiles:
+			world.start_tile = start
+			var places := world.places()
+			shared += 1 if places.slice(1).has(places[0]) else 0
+	assert_eq(shared, 0, "starts with a rival on the player's place")
+
+
+## Gives a world the ground plan and starting places of another, with nothing built from them.
+func _take_the_places_of(world: World, seed_value: int, biome: String, stage: int) -> void:
+	var state := MatchState.new()
+	state.stage = stage
+	state.forced_biome = biome
+	var plan := state.plan()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var built := WorldBuilder.make(rng, biome, plan["caves"],
+		Vector2i(plan["width"], MatchState.HEIGHT))
+	world.graph = built["graph"]
+	world.spawn_tiles = built["spawns"]
+	world.seed_value = seed_value
+
+
 func _rifts(world: World, from: Vector2, times: int) -> Array:
 	var found := {}
 	for i in times:

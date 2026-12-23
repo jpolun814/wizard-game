@@ -44,8 +44,9 @@ func places() -> Array[Vector2]:
 		return out
 	places.sort_custom(func(a: Vector2i,
 		b: Vector2i) -> bool: return absi(a.x - world.start_tile.x) > absi(b.x - world.start_tile.x))
-	# which look starts where is drawn from the seed (the nearest place is the player's own, and stays
-	# last): the one between the others has the hardest start
+	# the player's own place is taken out by name: one over it in the same column sorts as near
+	places.erase(world.start_tile)
+	# which look starts where is drawn from the seed: the one between the others has the hardest start
 	for k in range(world.WIZARDS - 2, 0, -1):
 		var j := rng.randi_range(0, k)
 		var swap: Vector2i = places[k]
