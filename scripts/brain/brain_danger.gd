@@ -89,9 +89,15 @@ func bitten() -> bool:
 
 func in_danger(point: Vector2) -> bool:
 	for node in brain.notice.bearing_on(&"danger", point):
-		if node.danger_at(point):
+		if node.danger_at(point) and not _harmless(node):
 			return true
 	return false
+
+
+## True for a danger that says itself that it takes nothing from anyone, like mud: standing in it
+## costs no strength.
+func _harmless(node: Node) -> bool:
+	return node.has_method("harm_a_second") and node.harm_a_second() <= 0.0
 
 
 ## Single-pass replacement for calling known_rate, lethal_at, and in_danger separately on a point:
@@ -104,7 +110,7 @@ func danger_summary(point: Vector2) -> Vector3:
 		var node: Node = row[0]
 		if row[1] != null and not (row[1] as Rect2).has_point(point):
 			continue
-		if not node.danger_at(point):
+		if not node.danger_at(point) or _harmless(node):
 			continue
 		any = 1.0
 		if node.has_method("harm_a_second"):

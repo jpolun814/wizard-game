@@ -3,7 +3,7 @@ extends Node2D
 
 ## Mudslide: a U drawn over the ground, the shape of a pit. The ground under it turns to churning
 ## sand. Anyone who
-## walks into it is dragged down: slowed to a crawl and hurt a little at a time.
+## walks into it is dragged down: slowed to a crawl and unable to jump.
 ## A wider U makes a wider pit.
 
 const LIFE := 99999.0  # the mud stays
@@ -238,6 +238,12 @@ func _draw() -> void:
 			tex)
 		x0 = x1
 		y0 = y1
+
+
+## Mud slows and holds, but takes nothing from anyone (without this, a thing in "danger" is
+## taken to hurt).
+func harm_a_second() -> float:
+	return 0.0
 
 
 ## What going through it does (see Perils).
