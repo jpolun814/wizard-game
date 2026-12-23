@@ -32,7 +32,7 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 - The spellbook's level arrow shows the total, looking as it does now. The floating text on a page pickup shows the total too.
 
 **Pages**
-- A page's spell is decided at pickup. With a familiar, about a quarter of pages are from its school.
+- A page's spell is decided at pickup. With a familiar, 40% of pages are from its school (owner, 2026-12-23; it was a quarter).
 - **Only fallen wizards' piles are fixed in advance.** Starting pages are decided at pickup too, and each starting pile still gives one attack, one way to move, one defense and one heal.
 - Lying pages are all plain: a warm parchment glow, no school color.
 

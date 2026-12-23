@@ -55,7 +55,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
    - "copy": one of every drawn spell the world can use (`SpellData.spells` minus `Pages.unusable_in(biome)`), put back.
    - "stack": one such spell, three times.
    - "start": one of each kind from the start bags, removed, plus the chants every wizard starts with, as `deal` gives them. If the world is in `Pages.DARK_START` and none of the four is in `Pages.LIGHT_MAKERS`, add one light page from the extras (if none is left, any of `LIGHT_MAKERS` usable there).
-4. **The familiar's lean.** `const FAMILIAR_ODDS := 0.25`. When the reader has a familiar, split the candidates into its school's and the rest. With chance 0.25 draw from its school's, otherwise from the rest. If one side is empty, draw from the other. (Don't draw 0.25 *on top of* an ordinary draw: that gives more than a quarter.) For "start", split within each kind.
+4. **The familiar's lean.** `const FAMILIAR_ODDS := 0.4` (0.25 until 2026-12-23). When the reader has a familiar, split the candidates into its school's and the rest. With chance `FAMILIAR_ODDS` draw from its school's, otherwise from the rest. If one side is empty, draw from the other. (Don't draw it *on top of* an ordinary draw: that gives more than the odds.) For "start", split within each kind.
 5. **Dice:** `Dice.at(world).of([...])` keyed by the match seed, the world's stage and the pickup's name, so the same read gives the same page.
 6. **Reading.** In `Arena.read_page`, when the pickup is sealed, draw first, then pass the names as `carried`. `_page_read`, `_learn_read` and `_pages_gone` already carry names to every machine. Make `PagePickup.take` use the carried names, not the pickup's own `page`/`spoils`.
 7. **Plain look.** A sealed pickup uses one parchment color (`#f2e2b0`) for outline, light, sparks and fan cards. Today these come from the spell's school (`_ready`, `_fan_out`). `_chime` must not ask `ledger.knows(page)` for a sealed one (always chime). `schools()` returns an empty list.
@@ -122,7 +122,7 @@ Covered by step 4. Add to the F1 panel (`scripts/ui/debug_panel.gd`): set a fami
 
 Read the last section of `17_redesign_plan.md` and sections 27 and 27a of `23_movement_planning.md`, and say which step of the plan this is. If none fits, stop and ask. No new weight, wait or threshold.
 
-- **What could come out of a sealed page** is public: `Pages.every()` minus `Pages.unusable_in(biome)` (for a copy or stack, spells only). The brain uses that set with the 0.25 lean of its own familiar, never the host's bags (doc 28).
+- **What could come out of a sealed page** is public: `Pages.every()` minus `Pages.unusable_in(biome)` (for a copy or stack, spells only). The brain uses that set with the `FAMILIAR_ODDS` lean of its own familiar, never the host's bags (doc 28).
 - **Sealed pages:** `sight_facts()` of a sealed pickup (and of a Mirage) says only that it is sealed, and how many it holds. The brain never reads the bags. Its value is the average, over that set, of what `_take_page`'s scoring gives a new spell or a level (`brain_goals.gd` ~line 340, `sky_goals.gd` ~line 36), weighted by the draw rules for its own familiar.
 - **Bonding** is one more thing it can go and do, scored in the same picture as a page: the value of +3 levels on its known spells of that school, minus what it gives up if it swaps.
 - **Rivals:** it may read a familiar it can see, and judge that rival's spells of that school 3 levels up. It never reads a rival's ledger.

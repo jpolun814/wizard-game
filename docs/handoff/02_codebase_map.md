@@ -255,7 +255,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 
 ## Familiars (2026-12-13, docs/handoff/33_familiars.md and 33b)
 - `ledger.gd`: `familiar` (the school bonded, or ""), `set_familiar`, `FAMILIAR_LEVELS` (+3 on known spells of that school).
-- `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school a quarter of the time), `_bottle_names` (one bottle per school, plus one, in the plan).
+- `pages.gd`: `FAMILIAR_ODDS` (a sealed draw leans to the reader's school 40% of the time), `_bottle_names` (one bottle per school, plus one, in the plan).
 - `world_pages.gd`: sealed pages (`PagePickup.sealed`) are drawn from bags when read (`draw`, `choose`); `drop` lays a fallen wizard's bottle (`lay_bottle`).
 - `arena.gd`: `bond` (host decides, `_bonded` replayed to late machines through `_bonds_done`).
 - `familiar_bottle.gd` (`FamiliarBottle`, a `FallingPage` in group `bottles`, not `pages`): bonded with Tab (`WizardHand.read_underfoot`).

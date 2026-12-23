@@ -64,9 +64,9 @@ const LEAST := 6  # however small the world
 # STACK_SIZE copies lying fanned on one spot. A copy with no spot left is dropped (see _lay_copies).
 const COPY_SHARE := 1.0
 const STACK_SIZE := 3
-# A reader with a familiar draws from its school this share of the time (owner, 2026-12-13: about a
-# quarter of pages). The rest of the draw is as it was.
-const FAMILIAR_ODDS := 0.25
+# A reader with a familiar draws from its school this share of the time (owner, 2026-12-23; it
+# was a quarter). The rest of the draw is as it was.
+const FAMILIAR_ODDS := 0.4
 const STACK_EVERY := 10.0
 # added to the match's seed for the copies' own dice (drawn after the uniques)
 const COPY_SEED := 12289
