@@ -21,9 +21,11 @@ func _init(owner: World) -> void:
 func watch(delta: float) -> void:
 	var seconds: float = world.state.plan()["seconds"] * world.state.hurry
 	# (a server's own wizard may fall, and the clock goes on for the people on other machines)
-	if seconds <= 0.0 or (world.player.dead and not world.match_end.spectating and not Net.dedicated):
+	if world.player.dead and not world.match_end.spectating and not Net.dedicated:
 		return
 	world.stage_time += delta
+	if seconds <= 0.0:
+		return  # the last world: its clock runs (the portals and the weather go by it), but it stays
 	# in a network game the host's clock is the one that counts
 	if _in < 0.0 and world.stage_time >= seconds - MatchState.WARNING and Net.is_host():
 		begin()
