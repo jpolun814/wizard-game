@@ -81,7 +81,7 @@ func test_brain_belief_tracks_seen_copies_without_reading_rival_ledger() -> void
 	rival.queue_free()
 
 
-func test_move_plan_offers_dry_tide_surf_only_when_faster_than_walking() -> void:
+func test_move_plan_offers_dry_tide_surf_but_walks_when_that_is_quicker() -> void:
 	var width := 48
 	var height := 8
 	var cells := TileGrid.new()
@@ -122,7 +122,7 @@ func test_move_plan_offers_dry_tide_surf_only_when_faster_than_walking() -> void
 			break
 	assert_true(found_dry, "Long dry stretch should offer a dry Tide Surf ride leg")
 
-	# Very short stretch (walk is faster than draw + SETTLE + ride) should not emit a dry ride.
+	# A short stretch: the ride is offered, but walking is cheaper, so the search must not take it.
 	var short_cells := TileGrid.new()
 	short_cells.size = Vector2i(12, height)
 	short_cells.data = PackedByteArray()
@@ -130,26 +130,31 @@ func test_move_plan_offers_dry_tide_surf_only_when_faster_than_walking() -> void
 	for x in 12:
 		short_cells.data[5 * 12 + x] = 1
 	var short_map := MoveMap.new(short_cells, height - 1)
-	var short_plan := MovePlan.new(
-		short_map,
-		Vector2i(2, 4),
-		Vector2i(8, 4),
-		{
-			"spells": [surf],
-			"stamina": Wizard.MAX_STAMINA,
-			"most": Wizard.MAX_STAMINA,
-			"keep": 0.0,
-			"pace": Wizard.SPEED,
-			"draw": func(_s: Spell) -> float: return 0.8,
-		}
-	)
-	var short_start := PlanPlace.new()
-	short_start.tile = Vector2i(2, 4)
-	short_start.key = short_plan._key(short_start.tile, false, 0)
-	short_start.left = Wizard.MAX_STAMINA
-	short_plan._best.clear()
-	short_plan._ride(short_start, short_plan._spells.rides[0])
-	assert_eq(short_plan._best.size(), 0, "Short dry stretch must not offer a slower Tide Surf ride")
+	var short_kit := {
+		"spells": [surf],
+		"stamina": Wizard.MAX_STAMINA,
+		"most": Wizard.MAX_STAMINA,
+		"keep": 0.0,
+		"pace": Wizard.SPEED,
+		"draw": func(_s: Spell) -> float: return 0.8,
+	}
+	# the goal is where the wave itself would stop, so that walking and riding both reach it
+	var probe := MovePlan.new(short_map, Vector2i(2, 4), Vector2i(8, 4), short_kit)
+	var probe_start := PlanPlace.new()
+	probe_start.tile = Vector2i(2, 4)
+	probe_start.key = probe._key(probe_start.tile, false, 0)
+	probe_start.left = Wizard.MAX_STAMINA
+	probe._best.clear()
+	probe._ride(probe_start, probe._spells.rides[0])
+	assert_gt(probe._best.size(), 0, "A short dry stretch still offers the ride to be priced")
+	if probe._best.is_empty():
+		return
+	var goal: Vector2i = (probe._best.values()[0] as PlanPlace).tile
+	var short_plan := MovePlan.new(short_map, Vector2i(2, 4), goal, short_kit)
+	assert_true(short_plan.work(), "The search should finish")
+	assert_true(short_plan.found, "The search should reach the goal")
+	for leg: PlanLeg in short_plan.legs():
+		assert_ne(leg.kind, "ride", "The search must not choose a ride slower than walking")
 
 
 func test_brain_notice_keeps_boxes_within_same_physics_frame() -> void:
