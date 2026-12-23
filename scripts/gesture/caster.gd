@@ -180,8 +180,9 @@ func set_casting_enabled(on: bool) -> void:
 ## Wipes the trail from the screen. A caster that stops processing never redraws, so a trail it was
 ## showing (being drawn, or fading) would stay frozen there.
 func clear_stroke() -> void:
-	# (a stroke put out while the buttons are down is not begun again by the same press)
-	_wait_for_release = _active_mask != 0
+	# (a stroke put out while the buttons are down is not begun again by the same press, however often
+	# it is put out: only `read` seeing the buttons let go ends the wait)
+	_wait_for_release = _wait_for_release or _active_mask != 0
 	_active_mask = 0
 	_stroke = PackedVector2Array()
 	queue_redraw()

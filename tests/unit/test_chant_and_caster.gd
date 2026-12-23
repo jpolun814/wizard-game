@@ -55,3 +55,49 @@ func test_caster_glimpse_updates_as_stroke_grows() -> void:
 	assert_eq(String(full.get("spell", "")), "Flare")
 	remove_child(caster)
 	caster.free()
+
+
+## One tick of a hand: the buttons held, with the cursor's positions while they are down.
+func _hand_tick(caster: Caster, buttons: int, x: float) -> void:
+	var record := InputRecord.new()
+	record.buttons = buttons
+	if buttons != 0:
+		record.cursor = PackedVector2Array([Vector2(x, 0.0), Vector2(x + 10.0, 0.0)])
+	caster.read(record)
+
+
+## A stroke put out under a held button stays out until the button is let go, however often it is
+## put out again (the arena does every frame while casting is off).
+func test_put_out_stroke_waits_for_release() -> void:
+	var caster := Caster.new()
+	add_child_autofree(caster)
+	_hand_tick(caster, 1, 0.0)
+	caster.set_casting_enabled(false)
+	caster.set_casting_enabled(false)
+	_hand_tick(caster, 0, 0.0)  # (a pause menu reports no buttons while one is held: not believed)
+	caster.set_casting_enabled(true)
+	_hand_tick(caster, 1, 20.0)
+	assert_false(caster.is_drawing(), "the same press must not begin again")
+	_hand_tick(caster, 0, 0.0)
+	_hand_tick(caster, 1, 0.0)
+	assert_true(caster.is_drawing(), "a new press draws")
+	# (the server's person, interrupted: the pen and the hand each put it out)
+	caster.clear_stroke()
+	caster.clear_stroke()
+	_hand_tick(caster, 1, 20.0)
+	assert_false(caster.is_drawing(), "put out twice, still the same press")
+
+
+func test_clearing_an_idle_caster_does_not_delay_a_stroke() -> void:
+	var caster := Caster.new()
+	add_child_autofree(caster)
+	caster.set_casting_enabled(false)
+	caster.set_casting_enabled(false)
+	caster.set_casting_enabled(true)
+	_hand_tick(caster, 1, 0.0)
+	assert_true(caster.is_drawing())
+	_hand_tick(caster, 0, 0.0)
+	caster.cast_stroke(1, PackedVector2Array([Vector2.ZERO, Vector2(40.0, 0.0)]))
+	caster.clear_stroke()  # (as the fade's tween does)
+	_hand_tick(caster, 1, 0.0)
+	assert_true(caster.is_drawing())

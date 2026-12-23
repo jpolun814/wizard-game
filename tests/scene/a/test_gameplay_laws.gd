@@ -118,3 +118,34 @@ func _count_bells(node: Node) -> int:
 		if child is FamiliarBell:
 			count += 1
 	return count
+
+
+## An AI wizard whose stroke a blow breaks can draw the next one from the following tick.
+func test_interrupted_brain_hand_draws_again() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var bot := lab.player
+	bot.human = false
+	bot.brain = WizardBrain.new(bot)
+	var hand := WizardHand.ensure_caster(bot)
+	hand.read_lag = 0
+	bot.eyes.snap()
+	watch_signals(hand)
+	var line := PackedVector2Array()
+	for i in 20:
+		line.append(bot.center() + Vector2(i * 4.0, -30.0))
+	assert_true(bot.pen.begin(line, SpellData.LEFT))
+	WizardHand.draw_on(bot, 1.0 / 60.0)
+	bot.pad.end_tick()
+	SpellTargets.hurt(bot, Wizard.INTERRUPT_DAMAGE * 2, "Air")
+	assert_false(bot.pen.active(), "the blow broke the stroke")
+	bot.pad.end_tick()
+	WizardHand.draw_on(bot, 1.0 / 60.0)
+	assert_true(bot.pen.begin(line, SpellData.LEFT))
+	for i in 120:
+		bot.pad.end_tick()
+		WizardHand.draw_on(bot, 1.0 / 60.0)
+		if not bot.pen.active():
+			break
+	assert_signal_emit_count(hand, "stroke_read", 1)
+	TestStage.close(lab)
