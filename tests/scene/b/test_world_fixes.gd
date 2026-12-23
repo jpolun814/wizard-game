@@ -49,6 +49,53 @@ func test_a_duel_paused_between_rounds_does_not_load_the_next_one_behind_the_men
 	assert_false(get_tree().paused)
 
 
+func test_alone_the_person_and_the_last_rivals_falling_together_ends_in_the_waiting_room() -> void:
+	var world := await _first_world()
+	for rival: Wizard in world.rivals:
+		rival.take_damage(100000)
+	world.player.take_damage(100000)
+	await _the_match_ends_in_the_waiting_room(world)
+
+
+func test_alone_the_last_two_rivals_falling_together_ends_in_the_waiting_room() -> void:
+	var world := await _first_world()
+	var rivals := world.living()
+	for rival: Wizard in rivals.slice(2):
+		rival.take_damage(100000)
+	world.player.take_damage(100000)
+	world.match_end.stats.visible = false  # put away, to watch the other two
+	await wait_physics_frames(40)
+	for rival: Wizard in rivals.slice(0, 2):
+		rival.take_damage(100000)
+	await _the_match_ends_in_the_waiting_room(world)
+
+
+func _the_match_ends_in_the_waiting_room(world: World) -> void:
+	Engine.time_scale = 10.0
+	await get_tree().create_timer(10.0).timeout
+	assert_true(_host.current == world, "it left before the stats were put away")
+	assert_true(world.match_end.stats.visible, "no stats to read")
+	await _press("pause")
+	assert_true(world.hud.is_paused(), "Esc is dead")
+	assert_gt(world.hud.get_node("Pause").get_index(), world.match_end.stats.get_index(),
+		"the menu is under the stats")
+	await _press("pause")
+	assert_false(world.hud.is_paused())
+	world.match_end.stats.visible = false  # the person puts the stats away
+	await get_tree().create_timer(5.0).timeout
+	assert_true(_host.current is Lab, "stuck on the fallen screen")
+
+
+func _press(action: String) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
 func _wait_duel(previous: Duel = null) -> Duel:
 	for _i in 600:
 		await get_tree().process_frame

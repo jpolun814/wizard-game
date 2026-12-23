@@ -140,6 +140,7 @@ func is_game_over() -> bool:
 ## for the others.
 func toggle_pause() -> void:
 	_pause.visible = not _pause.visible
+	move_child(_pause, -1)  # over the stats screen, which would take its clicks
 	# over the spellbook (5) while paused, under the ritual box (10)
 	layer = 8 if _pause.visible else 3
 	get_tree().paused = _pause.visible and not Net.online()

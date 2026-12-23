@@ -547,7 +547,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_menu"):
 		debug_panel.visible = not debug_panel.visible
 		return
-	if event.is_action_pressed("pause") and not ritual.visible and not hud.is_game_over():
+	if event.is_action_pressed("pause") and not ritual.visible:
 		hud.toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
