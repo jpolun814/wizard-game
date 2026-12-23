@@ -6,6 +6,7 @@ extends Area2D
 ## It can't hit the enemy that fired it until it has flown out of that enemy's body.
 
 const SPEED := 300.0
+const RADIUS := 6.0
 const LIFE := 3.0
 # the overlaps of a new shot are not known until a few physics frames have passed
 const CLEAR_CHECK_AFTER := 0.05
@@ -37,7 +38,7 @@ static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, d
 	bolt.rotation = direction.angle()
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 6.0
+	circle.radius = RADIUS
 	shape.shape = circle
 	bolt.add_child(shape)
 	bolt.collision_mask = 7  # terrain, enemies and the player
@@ -97,8 +98,15 @@ func _physics_process(delta: float) -> void:
 	if (_age >= CLEAR_CHECK_AFTER and not _clear
 			and not get_overlapping_bodies().has(SpellTargets.still_here(_shooter))):
 		_clear = true
+	var from := global_position
 	position += _velocity * delta * _drag
 	_drag = 1.0
+	# (a decoy is a shadow, with no body for the shot to enter: it is asked)
+	for decoy: Decoy in get_tree().get_nodes_in_group("decoys"):
+		if decoy.met_by(from, global_position, RADIUS):
+			decoy.take_damage(damage, "", self)
+			_burst()  # it stops there, as on any body
+			return
 	rotation = _velocity.angle()
 	queue_redraw()
 	if _age >= LIFE:

@@ -58,6 +58,13 @@ func _break(thing: Node2D) -> void:
 			return
 
 
+## True for a body on the ground the stomp covers: in front of the giant, from its feet up to the
+## height of a standing player.
+func _covers(middle: Vector2) -> bool:
+	var rel := middle - mob.global_position
+	return (signf(rel.x) == mob.facing and absf(rel.x) < REACH + 40.0 and absf(rel.y) < 120.0)
+
+
 ## The foot comes down.
 func land() -> void:
 	var tree := mob.get_tree()
@@ -76,13 +83,14 @@ func land() -> void:
 	for spot in spots():
 		Fx.smoke(mob.get_parent(), spot, Color(0.5, 0.43, 0.34, 0.85), 5, 26.0, 40.0)
 		Fx.debris(mob.get_parent(), spot, Color("#8a7058"), 6, 150.0)
-	# The stomp covers the ground in front of the giant, from its feet up to the height of a standing
-	# player. The first stomp that catches the player sticks them
+	var damage: int = Mob.kinds[mob.kind].damage
+	for decoy: Decoy in tree.get_nodes_in_group("decoys"):
+		if _covers(decoy.center()):
+			Blows.land(decoy, damage, mob)
+	# The first stomp that catches the player sticks them
 	# in the ground; a stomp that catches them while they are stuck throws them far away and frees
 	# them. (Their own machine sees to it, wherever that is: see Blows.)
 	var player: Node2D = mob.player if is_instance_valid(mob.player) else null
-	var rel: Vector2 = player.center() - mob.global_position if player else Vector2.ZERO
-	if (player and not player.dead and signf(rel.x) == facing and absf(rel.x) < REACH + 40.0
-			and absf(rel.y) < 120.0):
-		Blows.land(player, Mob.kinds[mob.kind].damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
+	if player and not player.dead and _covers(player.center()):
+		Blows.land(player, damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
 	Sfx.cue("mob_giant", "whoosh", point, -6.0)

@@ -13,6 +13,7 @@ const WALK := 170.0
 const FALL := 600.0
 const STEP := 18.0  # the highest step it walks up
 const HEALTH := 40
+const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard.tscn)
 # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them
 # (owner, 2026-11-21: make it clear)
 const HINT_TIMES := 4
@@ -70,6 +71,15 @@ func _ready() -> void:
 
 func center() -> Vector2:
 	return global_position + Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
+
+
+## True when a shot this wide, flying from one point to another, runs into it: it stands as wide and
+## as tall as a wizard.
+func met_by(from: Vector2, to: Vector2, shot_radius: float) -> bool:
+	var points := Geometry2D.get_closest_points_between_segments(from, to,
+		global_position + Vector2(0, -HALF_WIDTH),
+		global_position + Vector2(0, HALF_WIDTH - Wizard.BODY_HEIGHT))
+	return points[0].distance_to(points[1]) < HALF_WIDTH + shot_radius
 
 
 ## Seconds since it was conjured: one seen coming out of nothing is known for a shadow.

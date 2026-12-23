@@ -8,7 +8,7 @@ The world's dangers are mostly the other wizards. The creatures are few, and eac
 |---|---|---|
 | `basic` (skeleton) | the graveyard's dead (`Mob.roams`), a crypt's guard, a skeleton raised by Raise Dead | walks to whoever it notices, winds up for 0.3 s (leans, flashes, plays its attack), then hits; a wizard who moved away during the wind-up is missed |
 | `knight` | the castle's guards (`Mob.guards`) | stands at its post until a wizard comes near, fights them, and walks back |
-| `giant` (`effect` "smash") | the castle's ground floors, the tutorial | draws its leg back for 0.9 s, then stomps the ground in front of it: the first stomp that catches a wizard sticks them in the ground for 3 s, a second throws them; it breaks stone walls and boulders, and jumps a ledge that holds it up |
+| `giant` (`effect` "smash") | the castle's ground floors, the tutorial | draws its leg back for 0.9 s, then stomps the ground in front of it: the first stomp that catches a wizard sticks them in the ground for 3 s, a second throws them; it breaks stone walls and boulders anywhere within its reach, hurts a Decoy there, and jumps a ledge that holds it up while it chases someone |
 | `dummy`, `turret` (`effect` "dummy") | the waiting room, the tutorial | a practice target that heals when left alone; the turret charges a glowing orb for 0.45 s, then shoots |
 | `earth_melee`, `runner` (`effect` "knockback") | the tutorial | skeletons whose blow knocks a wizard back; the runners are fast |
 | the wizard looks (`dark_wizard`, `pyre_wizard` and the rest, role `wizard`) | every match | not creatures: these files give each wizard figure its Insight name and line |
@@ -18,7 +18,7 @@ The sentinel (`Sentinel`, an eye that shoots a laser) is not a `Mob` (the tutori
 ## Design rules for creatures
 
 1. **Same role, same creature.** A school is shown only by colour (an outline and a slight tint). The owner rejected a differently drawn earth skeleton.
-2. **Every attack is telegraphed** and can be dodged. Add a warning to anything new.
+2. **Every attack is telegraphed** and can be dodged. Add a warning to anything new. A swing once begun is seen through at the one it was begun at (`Mob._swing_at`): it misses if they fall or get away, and is never spent on the next to come by.
 3. **Hitboxes match the body,** not the weapon. `PixelArt.CHARACTERS[...]["body"]` is measured from the art.
 4. **Spawning:** a creature arrives through a summoning fade and can't act or be hurt until it finishes.
 

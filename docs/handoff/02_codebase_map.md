@@ -140,7 +140,7 @@ never block each other.
   - Check what a node is with its class (`node is Projectile`), not by comparing spell names.
 
 ### Creatures
-- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`)
+- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
   - `Mob.kinds` loads one `MobKind` resource per kind from `res://data/mobs/` (edit them in the inspector); each gives: role (melee, ranged, wizard), art, school, weak, resist, hp, damage, speed,
     effect and shot. The kinds and where each lives are in `06_enemies_and_ai.md`.
   - Creature frames are built by `CharFrames`. The shader `mob.gdshader` adds a slight school tint, a 1 px
