@@ -63,9 +63,13 @@ static func load_saved(force := false) -> void:
 		apply()  # an AI tool sees the plain defaults, not what the person at this machine has chosen
 		return
 	var file := ConfigFile.new()
-	if file.load(PATH) == OK:
-		for key: String in DEFAULTS:
-			values[key] = _of_the_right_kind(file.get_value("options", key, DEFAULTS[key]), DEFAULTS[key])
+	if FileAccess.file_exists(PATH):
+		if file.load(PATH) == OK:
+			for key: String in DEFAULTS:
+				values[key] = _of_the_right_kind(file.get_value("options", key, DEFAULTS[key]),
+					DEFAULTS[key])
+		else:
+			SafeFile.set_aside(PATH)
 	apply()
 
 
@@ -93,7 +97,9 @@ static func save() -> void:
 	var file := ConfigFile.new()
 	for key: String in values:
 		file.set_value("options", key, values[key])
-	file.save(PATH)
+	var error := SafeFile.write(PATH, file.encode_to_text().to_utf8_buffer())
+	if error != OK:
+		push_error("the settings could not be saved (%s)" % error_string(error))
 
 
 ## The loudness in decibels of a volume choice ("master", "effects" or "music"), for its bus.

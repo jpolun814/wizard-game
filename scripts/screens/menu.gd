@@ -588,7 +588,7 @@ func _on_join() -> void:
 		return
 	var settings := ConfigFile.new()
 	settings.set_value("network", "address", address)
-	settings.save(SETTINGS)
+	SafeFile.write(SETTINGS, settings.encode_to_text().to_utf8_buffer())
 	if Net.join(address) != OK:
 		_status.text = "Check the address and try again."
 		return

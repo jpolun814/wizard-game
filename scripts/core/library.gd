@@ -12,7 +12,7 @@ extends RefCounted
 ## tutorial are for trying things.
 
 # (the file kept the name it began with, so what was recorded before is not lost)
-const PATH := "user://compendium.json"
+const DEFAULT_PATH := "user://compendium.json"
 ## The ranks, lowest first: a rating from 1 to 9 is the number of the rank (a wizard of rating 6.4
 ## is a Master).
 const RANKS := ["Novice", "Apprentice", "Initiate", "Adept", "Magus", "Master", "Grandmaster",
@@ -32,6 +32,7 @@ const SAVE_EVERY := 4000
 
 # a dedicated server (see Net.dedicated) plays no match of its own: nothing it sees is recorded
 static var dedicated := false
+static var _path := DEFAULT_PATH
 static var _data: Dictionary = {}
 static var _loaded := false
 static var _dirty := false
@@ -45,6 +46,14 @@ static var _saved_at := 0
 static func stats() -> Dictionary:
 	_load()
 	return _data
+
+
+## Reads the Library from the file at `path` from now on, anew (a test works on a copy, never on
+## the player's own).
+static func open(path := DEFAULT_PATH) -> void:
+	_path = path
+	_loaded = false
+	_dirty = false
 
 
 ## True when a real game is being played, and not one of the AI tools that run worlds to see how
@@ -243,20 +252,23 @@ static func _load() -> void:
 		return
 	_loaded = true
 	_data = _blank()
-	if not FileAccess.file_exists(PATH):
+	if not FileAccess.file_exists(_path):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if parsed is Dictionary:
-		for key: String in _data:
-			if not parsed.has(key):
-				continue
-			var saved: Variant = parsed[key]
-			if typeof(saved) == typeof(_data[key]):
-				_data[key] = saved
-			elif typeof(_data[key]) == TYPE_INT and typeof(saved) == TYPE_FLOAT:
-				# (JSON has one kind of number, and it comes back as a float: a count saved as 9 is read as 9.0,
-				# and used to be thrown out)
-				_data[key] = int(saved)
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(_path)) != OK or not json.data is Dictionary:
+		SafeFile.set_aside(_path)
+		return
+	var parsed: Dictionary = json.data
+	for key: String in _data:
+		if not parsed.has(key):
+			continue
+		var saved: Variant = parsed[key]
+		if typeof(saved) == typeof(_data[key]):
+			_data[key] = saved
+		elif typeof(_data[key]) == TYPE_INT and typeof(saved) == TYPE_FLOAT:
+			# (JSON has one kind of number, and it comes back as a float: a count saved as 9 is read as 9.0,
+			# and used to be thrown out)
+			_data[key] = int(saved)
 	_carry_over("chant:scrying", "chant:dowsing")
 	if _data["history"].size() > MAX_HISTORY:
 		# (the oldest go: a file from outside, or an older game, may hold more than is kept)
@@ -281,8 +293,8 @@ static func _carry_over(old: String, fresh: String) -> void:
 
 
 static func _save() -> void:
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(_data))
-	_dirty = false
+	var error := SafeFile.write(_path, JSON.stringify(_data).to_utf8_buffer())
+	if error != OK:
+		push_error("the Library could not be saved (%s)" % error_string(error))
+	_dirty = error != OK  # (what was not written is tried again)
 	_saved_at = Time.get_ticks_msec()

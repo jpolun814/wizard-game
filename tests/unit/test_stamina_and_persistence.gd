@@ -81,3 +81,16 @@ func test_effects_volume_holds_through_silence() -> void:
 	assert_almost_eq(_sfx_db(), linear_to_db(0.2), 0.01, "back to the chosen volume")
 	listener.free()
 	GameSettings.set_value("effects", orig)
+
+
+## A save that cannot be made leaves the file it was to replace as it was.
+func test_failed_save_keeps_the_old_file() -> void:
+	var path := "user://test_safe_file"
+	assert_eq(SafeFile.write(path, "old".to_utf8_buffer()), OK)
+	assert_eq(SafeFile.write(path, "new".to_utf8_buffer()), OK)
+	assert_eq(FileAccess.get_file_as_string(path), "new")
+	DirAccess.make_dir_absolute(path + SafeFile.PART)  # (so the new one cannot be written)
+	assert_ne(SafeFile.write(path, "lost".to_utf8_buffer()), OK)
+	assert_eq(FileAccess.get_file_as_string(path), "new")
+	DirAccess.remove_absolute(path + SafeFile.PART)
+	DirAccess.remove_absolute(path)
