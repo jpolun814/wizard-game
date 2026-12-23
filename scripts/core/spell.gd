@@ -89,9 +89,9 @@ const LEVEL_WORDS := {
 @export var removes: Array[String] = []  ## the states it takes off someone
 @export var damage := ""            ## a short figure for the spellbook
 ## Which figure in `damage` the levels grow, where it is not the plain case (the first number, grown
-## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in `levels`;
-## "every", the seconds between the ticks a step is for, when the figure is per second; "tick", what
-## one tick deals at level 1, when the figure written is that per second, rounded.
+## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in
+## `levels`; "every", the seconds between the ticks a step is for, when the figure is per second;
+## "tick", what one tick deals at level 1, when the figure written is that per second, rounded.
 @export var damage_figure: Dictionary = {}
 ## what a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign
 ## ("+55 max stamina", "+3 max stamina/sec")
@@ -289,7 +289,8 @@ func damage_line(level := 1) -> String:
 		shown = grown(key, damage_figure["tick"], level) / every
 	else:
 		shown = written + (grown(key, written, level) - written) / every
-	return damage.left(found[which].get_start()) + _shown(shown) + damage.substr(found[which].get_end())
+	var at := found[which]
+	return damage.left(at.get_start()) + _shown(shown) + damage.substr(at.get_end())
 
 
 ## True for a spell that heals.
