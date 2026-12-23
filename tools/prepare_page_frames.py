@@ -137,7 +137,8 @@ def breeze(i: int, gentle: float = 1.0) -> dict:
 strip("page_flutter.png", world, CELL, [breeze(i) for i in range(16)])
 strip("page_rustle.png", world, CELL, [breeze(i, 0.2) for i in range(16)])
 # A tumble: a whole turn over and the bend traveling down it, as a thrown sheet does.
-strip("page_tumble.png", world, CELL, [
+# (turned edge on and bent it stands taller than CELL; the rows to spare leave room for the glow's ring)
+strip("page_tumble.png", world, (34, 52), [
     dict(turn=math.tau * i / 12, bend=bend_big, lean=lean_big * math.sin(math.tau * i / 12), phase=math.tau * i / 6) for i in range(12)])
 small = page.resize((16, 23), Image.NEAREST)
 strip("page_tumble_small.png", small, (22, 30), [

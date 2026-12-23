@@ -335,8 +335,8 @@ def make_plaque():
 
 
 def make_book():
-    """44 x 68: the whole book closed, standing: black-red leather, gilt corner caps and border, a gilt seal on the cover, a strap and lock, the page block
-    showing on the right edge. Three empty rows under it (the book rests on the stand)."""
+    """46 x 68: the whole book closed, standing: black-red leather, gilt corner caps and border, a gilt seal on the cover, a strap and lock, the page block
+    showing on the right edge. Three empty rows under it (the book rests on the stand), a clear column each side for the glow's ring."""
     cv = canvas(44, 68)
     cv.paint(cv.poly([(3, 2), (40, 2), (40, 63), (3, 63)]), LEATHER, hi=0.35, lo=-0.25)
     cv.paint(cv.poly([(40, 3), (43, 4), (43, 62), (40, 63)]), BONE, hi=0.2, lo=-0.1)
@@ -357,7 +357,11 @@ def make_book():
     cv.paint(cv.poly([(3, 40), (40, 40), (40, 46), (3, 46)]), LEATHER, hi=0.5, lo=0.0, bias=-0.35)
     cv.paint(cv.ellipse((22, 43), 4.2, 4.6), IRONP, hi=0.4, lo=-0.1)
     cv.px[43, 21:23, :3] = IRONP[3]
-    cv.save(os.path.join(ART, "props", "spellbook.png"))
+    path = os.path.join(ART, "props", "spellbook.png")
+    cv.save(path)
+    roomy = Image.new("RGBA", (46, 68))
+    roomy.paste(Image.open(path), (1, 0))
+    roomy.save(path)
 
 
 def make_lily():

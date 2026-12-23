@@ -180,7 +180,7 @@ func _physics_process(delta: float) -> void:
 		card.frame = (int(_t * FLUTTER_RATE) + card.z_index * 5) % FLUTTER_FRAMES
 	_sprite.position = Vector2(0.0, -FLOAT + (0.0 if _carried else sin(_t * 2.0) * 6.0))
 	_sprite.rotation = 0.0 if _carried else sin(_t * 1.3) * 0.06
-	var strength := 0.75 + 0.25 * sin(_t * 3.0)
+	var strength := 0.0 if _carried else 0.75 + 0.25 * sin(_t * 3.0)
 	if _cards.is_empty():
 		(_sprite.material as ShaderMaterial).set_shader_parameter("strength", strength)
 	else:
