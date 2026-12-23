@@ -115,8 +115,13 @@ func _emerge() -> void:
 		emerge_from = Vector2.INF
 
 
+## Whether it can strike this body now: its caster only once it has flown out of them.
+func can_hit(body: Node2D) -> bool:
+	return body != caster or _clear
+
+
 func _on_hit(body: Node2D) -> void:
-	if _spent or (body == caster and not _clear):
+	if _spent or not can_hit(body):
 		return  # the one who cast it is safe from it until it has flown clear of them
 	if Elements.shield_turns(self, body):
 		return  # a Barrier turns a shot away

@@ -11,10 +11,10 @@ extends Mob
 ## (as a raised skeleton's master drives it): it alone moves the rider and counts the blows, and it
 ## says when rock made it let go or a blow brought it down.
 
-const SECONDS := 2.0       # how long it carries: just too short to punch free of it alone
-const CARRY := 430.0       # how far it carries (about half a screen), grown with the level
-const LIFT := 70.0         # how high it takes them
-const LIFT_SHARE := 0.25   # the share of the ride in which it climbs
+const SECONDS := 1.4       # how long it carries: too short to punch free of it alone
+const CARRY := 700.0       # how far it carries (most of a screen), grown with the level
+const LIFT := 400.0        # how high it takes them: most of the height of the screen
+const LIFT_SHARE := 0.45   # the share of the ride in which it climbs
 const SWOOP := 0.35        # seconds from appearing to snatching
 const DAZE_STEP := 0.2     # the daze is renewed this far ahead, so an early drop frees the rider
 const TALONS := 1          # the harm of being snatched
@@ -128,9 +128,11 @@ func _carry() -> void:
 		var share := _t / SECONDS
 		var to := _lifted_from + Vector2(side * reach * share, -LIFT * minf(share / LIFT_SHARE, 1.0))
 		if rider.test_move(rider.global_transform, to - rider.global_position):
-			_leave()  # rock, a ceiling or a wall is in the way: it lets go here
-			Net.send(self, &"_let_go")
-			return
+			to.y = rider.global_position.y  # no higher here: on at this height
+			if rider.test_move(rider.global_transform, to - rider.global_position):
+				_leave()  # rock or a wall is in the way: it lets go here
+				Net.send(self, &"_let_go")
+				return
 		rider.global_position = to
 		rider.velocity = Vector2.ZERO
 		rider.daze_time = maxf(rider.daze_time, DAZE_STEP)

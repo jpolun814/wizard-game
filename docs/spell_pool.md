@@ -97,7 +97,7 @@ lowers the whole window (see the main design doc). All numbers are provisional.
 ### Flora, newer
 | Spell | Shape | Pictures | Counter | Tags | Stamina |
 |---|---|---|---|---|---|
-| Berry Bush | circle | a bush at your feet with three berries, each +10 max stamina; eaten with Tab by anyone | burn it, or eat its berries first | heal | 15 |
+| Berry Bush | circle | a bush where you draw it with three berries, each +10 max stamina; eaten with Tab by anyone | burn it, or eat its berries first | heal | 15 |
 | Bloodhound | a dog's bone, outlined | a hound fetches the nearest page you have not read and drops it at your feet | kill it, take the page first | pages from afar | 10 max |
 | Eagle | a U | an eagle snatches up whoever is inside the U and drops them toward the side it ended on | shoot or punch it down, rock stops it | cross gap (self) | 30 |
 | Glowcap | a stalk and a round cap (the mushroom) | a glowing mushroom on your hat, or the top of your staff, for 60 seconds: a green light, dimmer than a flare, that water and wind do not put out | none needed: it is only a light | light darkness | 14 |

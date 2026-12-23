@@ -99,7 +99,7 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 		wizard.since_spend = 0.0
 	wizard.last_spell = spell
 	info["gem"] = WizardShow.launch_tip(wizard)
-	info["feet"] = wizard.global_position  # for what grows at them
+	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
@@ -159,7 +159,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
 	# picture off at a gem on the other side of the body)
 	info["gem"] = WizardShow.launch_tip(wizard)
-	info["feet"] = wizard.global_position  # for what grows at them
+	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	if person:
 		FloatText.spawn(arena, label_at, spell, color.lightened(0.25), 0.9)

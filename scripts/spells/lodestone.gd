@@ -81,6 +81,11 @@ func deflected() -> void:
 	reflect(-_v if _v != Vector2.ZERO else Vector2.UP)
 
 
+## On its way home it is its caster's to catch: it does them no harm.
+func can_hit(body: Node2D) -> bool:
+	return body != caster or (_clear and not _returning)
+
+
 func danger_at(point: Vector2) -> bool:
 	return global_position.distance_to(point) < STRIKE + 20.0
 
@@ -154,7 +159,7 @@ func _rock_between(from: Vector2, to: Vector2) -> Vector2:
 ## Every body it is passing through now, once a leg.
 func _strike() -> void:
 	for body in SpellTargets.all(get_tree()):
-		if _struck.has(body) or (body == caster and (_returning or not _clear)):
+		if _struck.has(body) or not can_hit(body):
 			continue
 		var middle := SpellTargets.center_of(body)
 		var step := (_v * get_physics_process_delta_time())

@@ -157,14 +157,12 @@ func _glowcap(c: SpellCast) -> void:
 	c.add(cap)
 
 
-## It sprouts at the caster's feet, not where the circle was drawn: the machine that made the cast
-## says where they stood, so every machine grows it on the same spot.
+## It sprouts on the ground under where the circle was drawn.
 func _berry_bush(c: SpellCast) -> void:
 	var bush := BerryBush.new()
 	bush.caster = c.caster
 	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.caster.casts_made]
-	var feet: Vector2 = c.info.get("feet", c.caster.global_position)
-	bush.position = _arena.ground_below(feet + Vector2(0.0, -8.0))
+	bush.position = _arena.ground_below(c.origin)
 	c.add(bush)
 
 

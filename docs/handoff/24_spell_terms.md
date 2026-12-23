@@ -105,7 +105,7 @@ through `Wizard`. There are 22 states.
 | Bathe | self: clean all but ice and breath; state wet 8 s | water |
 | Healing Spring | place on ground, 34 px each way · rest of the world: heal 2 each s | water |
 | Water Jet | spray 220-420 px, 980 px/s · for 1.4 s, each 0.1 s: drive away 760 px/s; state wet 8 s | water |
-| Octopus | eight arms about the caster, 78 px, until the caster moves or all are used · each arm once: harm 8, wet, throw 420 away, one body each 0.7 s; swats incoming shots; the caster counts as wet | water |
+| Octopus | eight arms about the caster, 78 px, until the caster moves or all are used · each arm once: harm 8, wet, throw 420 away, one body each 0.7 s; bats away whatever flies or falls at the caster, their own included; the caster counts as wet | water |
 
 ### Aerokinesis
 
@@ -145,10 +145,10 @@ through `Wizard`. There are 22 states.
 | Spell | What it does, in the terms | Made of |
 |---|---|---|
 | Barbs | shot 560 px/s, 0.8 s, 5 across 0.5 rad: harm 4 piercing each | plant, shot |
-| Berry Bush | place at the caster's feet on ground · until bare or burned: 3 berries; on Tab beside it: heal 10 | plant |
+| Berry Bush | place on the ground under the drawn circle · until bare or burned: 3 berries; on Tab beside it: heal 10 | plant |
 | Bramble | place on ground along a line, 34 high · until burned, each step (0.3 s): harm 8 piercing; state tangled while in it | plant |
 | Bloodhound | creature at the caster · fetches one page, 10 health, no harm; own walkway map with longer leaps and water as floor |  |
-| Eagle | creature from the drawn U · takes one wizard: harm 1; 2 s: state dazed, carried 430 px toward the end of the U; 10 health |  |
+| Eagle | creature from the drawn U · takes one wizard: harm 1; 1.4 s: state dazed, carried 700 px and 400 up toward the end of the U; 10 health |  |
 | Flytrap | place on ground, 28 px · waits 60 s; one body, 3 s: state swallowed 3 s; harm 8 piercing, 3 times; throw out 280, 240 up | plant |
 | Glowcap | place on ground · for 60 s: light 300 px **+** place 20 px · once, whoever touches it: heal 1 | light |
 | Insect Plague | creature hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each 0.66 s: harm 2 piercing |  |

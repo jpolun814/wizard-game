@@ -1,7 +1,7 @@
 class_name BerryBush
 extends FloraSpell
 
-## Berry Bush: a low bush that sprouts at the caster's feet with three berries on it. Anyone who
+## Berry Bush: a low bush that sprouts where it is drawn, with three berries on it. Anyone who
 ## stands beside it and presses Tab eats one and mends (`Mending.give_at_once`), the caster's rivals
 ## as readily as the caster; a berry eaten by a wizard with nothing to mend is used up all the same,
 ## so it can be eaten to keep it from others. Berries do not grow back. The bush stays for the rest

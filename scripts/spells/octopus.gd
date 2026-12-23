@@ -3,9 +3,9 @@ extends Node2D
 
 ## Octopus: tentacles of water rising from a pool on the ground round the caster. An arm lashes
 ## anyone or anything that comes close, with a small hit, a shove and a soaking, and each arm is
-## used once; arms also swat down incoming shots. It stays until the caster is moved (by their
-## own legs or by anything else), or its arms are all used. It is water: it puts out fire and
-## keeps its caster wet.
+## used once; arms also bat away whatever flies or falls at the caster. It stays until the caster
+## is moved (by their own legs or by anything else), or its arms are all used. It is water: it
+## puts out fire and keeps its caster wet.
 
 const ARMS := 8
 const REACH := 78.0        # from the caster's middle: what counts as close
@@ -207,22 +207,38 @@ func _lash_bodies() -> void:
 			body.push(away * SHOVE)
 
 
-## A shot coming in is swatted down by an arm. Not the caster's own going out, nor coming home.
+## Anything flying or falling at the caster is batted away by an arm, whoever cast it. A shot that
+## could not hurt them (still leaving their body, or theirs to catch) is let be.
 func _swat_shots() -> void:
 	for shot in get_tree().get_nodes_in_group("shots"):
-		if not is_instance_valid(shot) or shot.is_queued_for_deletion() or shot.get("caster") == caster:
+		if not is_instance_valid(shot) or shot.is_queued_for_deletion():
+			continue
+		if shot.has_method("can_hit") and not shot.can_hit(caster):
 			continue
 		var at: Vector2 = shot.global_position
-		if at.distance_to(global_position) > REACH:
-			continue
-		var heading: Vector2 = shot.velocity() if shot.has_method("velocity") else (global_position - at)
-		if heading.dot(global_position - at) <= 0.0:
-			continue  # it is going away
+		if at.distance_to(global_position) > REACH or _way_of(shot).dot(global_position - at) <= 0.0:
+			continue  # too far off, or going away
 		var arm := _free_arm(at)
 		if arm.is_empty():
 			return
 		_strike(arm, at)
-		if shot.has_method("deflected"):
-			shot.deflected()
-		else:
-			shot.queue_free()
+		_bat(shot, at)
+
+
+## Which way a shot is moving. (Not every shot tells its speed; every one tells its heading.)
+func _way_of(shot: Node2D) -> Vector2:
+	if shot.has_method("velocity") and shot.velocity() != Vector2.ZERO:
+		return shot.velocity()
+	return shot.heading()
+
+
+## A boulder is knocked off to the side it is on; a shot that can take a knock does; any other is
+## put out.
+func _bat(shot: Node2D, at: Vector2) -> void:
+	if shot.is_in_group("rocks"):
+		var side := signf(at.x - global_position.x)
+		shot.reflect(Vector2(side if side != 0.0 else caster.facing, -0.6))
+	elif shot.has_method("deflected"):
+		shot.deflected()
+	else:
+		shot.queue_free()
