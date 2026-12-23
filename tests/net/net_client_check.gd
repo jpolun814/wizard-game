@@ -59,10 +59,12 @@ func _step_enter_lab(tree: SceneTree) -> Lab:
 	if not in_lab:
 		_finish("timed out entering Lab or spawning client wizard")
 		return null
+	var began := Time.get_ticks_msec()
+	var frames := Engine.get_process_frames()
 	var got_snap := await _wait_until(tree, 300, func() -> bool:
 		return Net.acked > 0)
 	if not got_snap:
-		_finish("no snapshot ack received in Lab")
+		_finish("no snapshot ack received in Lab " + _ack_report(began, frames))
 		return null
 	var own := _own_wizard()
 	print("NET_STEP OK lab start_x=%.1f ack=%d" % [own.global_position.x, Net.acked])
@@ -214,6 +216,17 @@ func _wait_until(tree: SceneTree, max_ticks: int, pred: Callable) -> bool:
 			return true
 		await tree.physics_frame
 	return bool(pred.call())
+
+
+## What the client saw while no ack came: how long it really waited, whether it is still connected,
+## and whether any snapshot reached it. It tells a client that was dropped or starved from a server
+## that never answered.
+func _ack_report(began_msec: int, began_frame: int) -> String:
+	var own := _own_wizard()
+	return "(%d ms, %d frames, online %s, snapshots %s, %s records unapplied)" % [
+		Time.get_ticks_msec() - began_msec, Engine.get_process_frames() - began_frame,
+		Net.online(), not Net.snaps.at_delay().is_empty(),
+		str(own.unacked.size()) if own != null else "no wizard, so unknown"]
 
 
 func _finish(error_msg: String) -> void:
