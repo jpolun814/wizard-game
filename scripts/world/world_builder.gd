@@ -29,7 +29,7 @@ const LID_SPAN := 16        # columns of flat floor past a ramp that starts in t
 # columns of that ramp that are open pit: the floor above carries on past it, a jump across
 const LID_GAP := 7
 const LID_ROWS := 3         # how thick the lid of rock over the ramp is
-const PASSAGE_HEIGHT := 6   # rows of air in a tunnel, at the least
+const PASSAGE_HEIGHT := 6   # rows of air in a low tunnel: no chambers are cut in one
 const BASIN_CHANCE := 0.5
 const MIN_AIR := 9          # rows of air kept above the floor in the body of a hall
 
@@ -73,7 +73,7 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var carved := []
 	for tunnel in tunnels:
 		carved.append(_carve_tunnel(cells, tunnel["from"], tunnel["to"], tunnel["slope"],
-			tunnel["surface_x"], rng))
+			tunnel["surface_x"], tunnel["air"], tunnel["steps"], tunnel["line"], rng))
 	var markers := {}
 	for room in graph.rooms:
 		markers[room["id"]] = _marker(profiles[room["id"]], plans[room["id"]])
@@ -127,7 +127,9 @@ static func _plan_halls(graph: WorldGraph) -> Dictionary:
 		elif link.get("inside_b", false):
 			inside_x = link["pb"].x
 		tunnels.append({"from": link["pa"], "to": link["pb"], "slope": link["slope"],
-			"surface_x": inside_x, "lid": inside_x >= 0,
+			"surface_x": inside_x, "lid": inside_x >= 0, "air": link["air"],
+			"steps": link.has("steps"),
+			"line": WorldGraph.floor_line(link),
 			"row": link["pa"].y if link.get("inside_a", false) else link["pb"].y})
 		for end in [[link["a"], link["pa"], link.get("inside_a", false)],
 			[link["b"], link["pb"], link.get("inside_b", false)]]:
@@ -458,29 +460,43 @@ static func _carve_hall(cells: TileGrid, profile: Dictionary) -> void:
 ## ceiling a little over
 ## the wizard's head that rises and falls, and a few wider chambers on the way.
 static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: float,
-	surface_x: int, rng: RandomNumberGenerator) -> Dictionary:
+	surface_x: int, air: int, steps: bool, line: PackedVector2Array,
+	rng: RandomNumberGenerator) -> Dictionary:
 	var a := from if from.x < to.x else to
 	var b := to if from.x < to.x else from
 	var run := b.x - a.x
 	var dy := b.y - a.y
-	var flat := 6
-	var need := int(ceil(absf(dy) * slope))
-	var ramp := maxi(need, mini(run - flat * 2, need + rng.randi_range(0, 10)))
-	var ramp_start := flat + rng.randi_range(0, maxi(0, run - flat * 2 - ramp))
+	var flat := WorldGraph.FLAT
+	# one even slope between the level stretches at its ends (WorldGraph.floor_line is the same line)
+	var ramp := run - flat * 2
+	var ramp_start := flat
 	if surface_x >= 0:
-		# a ramp from the middle of a floor drops at once, as steep as a walker can climb, so its pit
+		# a ramp from the middle of a floor drops at once, as steep as it was laid, so its pit
 		# stays short
-		ramp = need
+		ramp = int(ceil(absf(dy) * slope))
 		ramp_start = 0 if surface_x == a.x else run - ramp
 	# a ramp under a lid is straight, so the lid and the floor keep their distance
 	var wiggle_amp := rng.randf_range(0.0, 1.4) if surface_x < 0 else 0.0
 	var wiggle_period := rng.randf_range(9.0, 16.0)
 	var wiggle_phase := rng.randf() * TAU
-	var height := float(PASSAGE_HEIGHT) + 1.0
+	var points := line.duplicate()
+	if points[0].x > points[points.size() - 1].x:
+		points.reverse()
+	var leg := 0
+	var height := float(air)
 	var floors := PackedInt32Array()
 	for k in range(run + 1):
 		var progress := clampf(float(k - ramp_start) / maxf(ramp, 1), 0.0, 1.0)
 		var level := a.y + roundi(dy * progress)
+		if not steps:  # along the line the graph laid, landings and all
+			while leg < points.size() - 2 and a.x + k > points[leg + 1].x:
+				leg += 1
+			var across := maxf(points[leg + 1].x - points[leg].x, 1.0)
+			level = roundi(lerpf(points[leg].y, points[leg + 1].y,
+					clampf((a.x + k - points[leg].x) / across, 0.0, 1.0)))
+		if steps:  # rough stairs: each step a jump, and too steep to walk
+			var along := roundi(progress * ramp / WorldGraph.STEP_COLS)
+			level = a.y + signi(dy) * mini(absi(dy), along * WorldGraph.STEP_ROWS)
 		var edge := clampf(minf(k, run - k) / 8.0, 0.0, 1.0)
 		floors.append(level + roundi(wiggle_amp * edge * sin(TAU * k / wiggle_period + wiggle_phase)))
 	var pinned := PackedByteArray()
@@ -489,13 +505,14 @@ static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: 
 	pinned[floors.size() - 1] = 1
 	floors[0] = a.y
 	floors[floors.size() - 1] = b.y
-	_relax(floors, pinned)
+	if not steps:
+		_relax(floors, pinned)
 	for k in range(run + 1):
-		height = clampf(height + rng.randf_range(-0.6, 0.6), PASSAGE_HEIGHT, PASSAGE_HEIGHT + 3.0)
+		height = clampf(height + rng.randf_range(-0.8, 0.8), air, air + 3.0)
 		for r in range(floors[k] - roundi(height), floors[k]):
 			cells.erase(Vector2i(a.x + k, r))
 	# Wider chambers: a rounded space cut above the floor.
-	for i in rng.randi_range(1, 3):
+	for i in (rng.randi_range(1, 2) if air > PASSAGE_HEIGHT and not steps else 0):
 		var k := rng.randi_range(10, maxi(10, run - 10))
 		var rx := rng.randi_range(4, 8)
 		var ry := rng.randi_range(3, 5)

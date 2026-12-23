@@ -16,51 +16,56 @@ extends RefCounted
 ## always gives one graph.
 
 const FULL := Vector2i(1200, 380)  # the first world, in tiles
-const MIN_ROOMS := 36
-const MAX_ROOMS := 42
-# one way down for about this many columns of surface, at the least, in every biome
-const ENTRANCE_SPACING := 40
+# one way down for about this many columns of surface
+const ENTRANCE_SPACING := 45
 const SURFACE_APART := 34       # columns between two ways down from the surface
-const CLUSTER_ROOMS := 8       # a way down is the start of a system of about this many halls
 # the wizards of a match: every place that counts them (seats, starting places, looks) follows this
 const PLAYERS := 8
-const MIN_RUN := 22         # the least a tunnel runs between two halls, in columns
-const MAX_RUN := 54
-const SLOPE := 2.0          # columns a gentle tunnel needs for each row it climbs
-const STEEP := 1.0          # and a steep one: 45 degrees, the most a walker can climb
-const STEEP_CHANCE := 0.4
-# loops added as steep ramps from the middle of a floor down to a hall below it
-const EXTRA_DESCENTS := 30
-const EXTRA_LINKS := 26     # loops added between halls that already sit near each other
 const SURFACE_ROW := SurfaceGen.BASE_ROW  # the row where the plains start
-const MOUTH_APART := 30     # columns between two descents from one floor
-const COVER := 6            # rows of rock a hall keeps over its roof
-## The underground is a maze (owner, 2026-11-21: "more tunnels, more ways in and out of the rooms"):
-## more halls packed closer, tunnels allowed shorter, and
-## many more loops, so there is hardly a hall with only one way in. These are the numbers a maze
-## uses in place of the ones above.
-const MAZE_HALLS := 1.5         # as many halls again as a world of that width would have
-const MAZE_MIN_RUN := 12
-# of the growth that is a ramp down from a floor, not a tunnel from a hall's end
-const MAZE_DESCENT_SHARE := 0.85
-const MAZE_MOUTH_APART := 14   # columns between two ramps down from one floor
-const MAZE_LOOPS := 3           # times the loops (EXTRA_DESCENTS, EXTRA_LINKS)
-const MAZE_LEAST_RUN := 8       # the shortest gap between two halls that a loop tunnel may join
-const MAZE_WANTED_LOOPS := 8    # loops a maze needs before a try is accepted at once
-# what can bar a passage; each is beaten by any of several spells
-const GATES := ["chasm", "flood", "brambles", "wall", "ice", "dark", "gas", "piranhas", "sentinel"]
+const STEEP := 1.0          # columns a tunnel needs for each row it climbs: 45 degrees at the most
+const FLAT := 6             # columns a tunnel runs level out of a cave's end
+const MOUTH_APART := 14     # columns between two ramps down from one floor
+const COVER := 6            # rows of rock a cave keeps over its roof
+# the underground's layout: loose rows of caves, each knocked well off its place so they do not
+# read as rows. A ramp out of a floor starts at least MOUTH_OFF columns toward its own side of the
+# middle, so two going opposite ways never cross
+const MOUTH_OFF := 7
+const MOUTH_IN := 8         # and at least this far in from the cave's end, clear of the end tunnel
+const ROW_DROP := Vector2i(18, 28)  # the least and most rows from one row of caves to the next
+const FIRST_LAYER := 30     # rows from the lowest ground down to the first row's floors
+const COLUMNS_PER_CAVE := 112
+# a world narrower than this has its two side caves hard against its walls, or no ramp fits between
+const NARROW := 180
+const SHIFT := 8            # columns a cave is knocked off its place, either way
+const LIFT := 6             # and rows
+const CAVE_HALF := Vector2i(15, 22)  # the least and most of a cave's half width
+const CAVE_AIR := Vector2i(11, 22)    # and of its height
+const LANDING_HW := 16      # a switchback's landing: room for its ramp out of the floor
+const LEAST_RUN := 14       # the shortest tunnel between two cave ends
+const LEAST_DROP := 10      # the least a floor ramp goes down
+# rough stairs, where no walk-up slope fits: so many rows up for so many columns along
+const STEP_ROWS := 3
+const STEP_COLS := 2
+const STAIR := STEP_COLS / float(STEP_ROWS)
+const STAIR_AIR := 10       # rows of air over stairs, for the jump
+const TUNNEL_REACH := 90    # the longest a tunnel runs, in columns
+# rows of air in a tunnel: low (only just clearing a wizard), middling, tall
+const PASSAGE_AIR: Array[int] = [6, 8, 12]
+# how many tunnels a cave is dealt, one of these
+const TUNNELS_DEALT: Array[int] = [2, 3, 4, 4, 4]
+const LAYOUT_TRIES := 6     # layouts tried until one leaves at most one cave out
 
 ## Each room: {"id", "cx": middle column, "cy": the row where its floor starts (first solid row at
 ## the middle), "hw": half its
 ## width, "air": its height at the middle, "role": cavern / great / vault, "kind": start / area /
 ## branch,
 ## "depth": passages from the start, "zone": 0 to 2, how far along the run it is}. Each link:
-## {"a", "b": room ids, "kind": "tunnel", "slope": columns per row, "pa", "pb": the
+## {"a", "b": room ids, "slope": columns per row, "air": rows of air, "pa", "pb": the
 ## two mouths, as tiles, pa in room a and pb in room b, "inside_a" or "inside_b": true when that
 ## mouth is in the middle of
 ## a floor rather than at a hall's end}.
 var size := FULL  # the world it is built for, in tiles: the portal collapses into smaller ones
-var maze := false  # a maze (see MAZE_HALLS)
+var top_row := 0  # the underground: the highest a cave's floor may be
 var rooms: Array[Dictionary] = []
 var links: Array[Dictionary] = []
 var surface := {}
@@ -69,43 +74,24 @@ var deepest := 0  # the hall farthest, by passages, from the start
 # where up to PLAYERS players are set down: {"x": the column on the surface, "room": the hall below
 # it}
 var spawns: Array[Dictionary] = []
-# {"rect": Rect2i, "owners": [room ids]}: space that halls and tunnels have taken
-var _reserved: Array[Dictionary] = []
+var _bands: Array[PackedVector2Array] = []  # the rock each link takes, in the links' order
 
 
-## Tries again from scratch until a world has enough halls, and a deep hall; the best of a
-## few tries if none does.
+## The underground: solid rock, caves cut through it in staggered rows, and tunnels between them
+## until every cave can be reached and most have a second way in (owner, 2026-12-23). A cave takes a
+## tunnel at each end and a ramp out of its floor to either side, so from one to four.
 static func build(rng: RandomNumberGenerator, biome: String, world_size: Vector2i) -> WorldGraph:
-	var is_maze := biome == "underground"
-	var wanted_mouths := _scaled(8, 3, world_size)
-	var wanted_depth := 3 if world_size.x >= 800 else 2
 	var best: WorldGraph = null
-	var best_score := -1
-	for attempt in 60:
-		var graph := _grow(rng, biome, world_size, is_maze)
-		var mouths: int = graph.rooms[0]["mouths"].size()
-		var score := (graph.rooms.size() + mouths * 3 + mini(graph.links.size() - graph.rooms.size(),
-			4) * 4 + (4
-				if graph.rooms[graph.deepest]["depth"] >= wanted_depth else 0) + (0 if graph._spawns_apart()
-				else -40) + (mini(graph.links.size() - graph.rooms.size(),
-				MAZE_WANTED_LOOPS) * 3 if is_maze else 0))
-		if score > best_score:
+	for attempt in LAYOUT_TRIES:
+		var graph := _lay_out(rng, biome, world_size)
+		var left_out := graph._drop_unreached()
+		if best == null or graph.rooms.size() > best.rooms.size():
 			best = graph
-			best_score = score
-		if (
-			graph.rooms.size() >= _scaled(MIN_ROOMS, 8, world_size) and mouths >= wanted_mouths
-			and graph._every_biome_has_a_way_down()
-			and graph.rooms[graph.deepest]["depth"] >= wanted_depth
-			and graph.spawns.size() == PLAYERS and graph._spawns_apart()
-			and graph.links.size() - graph.rooms.size() >= (MAZE_WANTED_LOOPS if is_maze else 2)
-		):
-			return graph
+		if left_out <= 1:
+			break
+	best._classify(rng)
+	best._pick_spawns()
 	return best
-
-
-## A count for the full-size world, scaled down for a smaller one (never below a least).
-static func _scaled(count: int, least: int, world_size: Vector2i) -> int:
-	return maxi(least, count * world_size.x / FULL.x)
 
 
 ## A world with no caves: only the surface, with the players' places spread along it. The last world
@@ -118,7 +104,7 @@ static func build_open(rng: RandomNumberGenerator, biome: String,
 	graph._add_room({
 		"cx": world_size.x / 2, "cy": SURFACE_ROW, "hw": world_size.x / 2 - 4,
 		"air": SURFACE_ROW - 3, "surface": true,
-		"tunnel_1": true, "tunnel_-1": true, "mouths": [], "role": "surface", "cluster": -1
+		"mouths": [], "role": "surface"
 	})
 	graph._classify(rng)
 	for column: int in graph.surface["starts"]:  # on level ground, well apart (see SurfaceGen._starts)
@@ -126,75 +112,399 @@ static func build_open(rng: RandomNumberGenerator, biome: String,
 	return graph
 
 
-## True when each biome of the surface has at least one way down.
-func _every_biome_has_a_way_down() -> bool:
-	for biome in surface["biomes"]:
-		var inside := 0
-		for column in rooms[0]["mouths"]:
-			if column >= biome["a"] and column <= biome["b"]:
-				inside += 1
-		if inside == 0:
-			return false
-	return true
-
-
-## True when every two starting places are far enough apart (140 columns in a full world for four
-## wizards, less for more).
-func _spawns_apart() -> bool:
-	for i in spawns.size():
-		for j in range(i + 1, spawns.size()):
-			if absi(spawns[i]["x"] - spawns[j]["x"]) < 140 * size.x / FULL.x * 4 / PLAYERS:
-				return false
-	return true
-
-
-static func _grow(rng: RandomNumberGenerator, surface_biome: String, world_size: Vector2i,
-	is_maze: bool) -> WorldGraph:
+static func _lay_out(rng: RandomNumberGenerator, biome: String,
+		world_size: Vector2i) -> WorldGraph:
 	var graph := WorldGraph.new()
 	graph.size = world_size
-	graph.maze = is_maze
-	graph.surface = SurfaceGen.build(world_size.x, surface_biome, rng)
-	var count := rng.randi_range(_scaled(MIN_ROOMS, 8, world_size), _scaled(MAX_ROOMS, 10, world_size))
-	if is_maze:
-		count = roundi(count * MAZE_HALLS)
+	graph.surface = SurfaceGen.build(world_size.x, biome, rng)
 	graph._add_room({
 		"cx": world_size.x / 2, "cy": SURFACE_ROW, "hw": world_size.x / 2 - 4,
-		"air": SURFACE_ROW - 3, "surface": true,
-		"tunnel_1": true, "tunnel_-1": true, "mouths": [], "role": "surface", "cluster": -1
+		"air": SURFACE_ROW - 3, "surface": true, "mouths": [], "role": "surface"
 	})
-	# Ways down all along the surface, in every biome, each the start of a system of halls of its own.
-	for biome in graph.surface["biomes"]:
-		var wanted := maxi(2, (biome["b"] - biome["a"] + 1) / ENTRANCE_SPACING)
-		for k in wanted:
-			for attempt in 300:
-				if graph._try_descent(graph.rooms[0], rng, rng.randi_range(biome["a"] + 16, biome["b"] - 16)):
-					break
-	var clusters: Array[int] = []
-	for room in graph.rooms:
-		if room["cluster"] >= 0:
-			clusters.append(room["cluster"])
-	var tries := 0
-	while graph.rooms.size() < count and tries < 8000 and not clusters.is_empty():
-		tries += 1
-		var cluster: int = clusters[rng.randi() % clusters.size()]
-		var members: Array[Dictionary] = []
-		for room in graph.rooms:
-			if room["cluster"] == cluster:
-				members.append(room)
-		if members.size() >= (CLUSTER_ROOMS + 4) * (2 if is_maze else 1):
-			continue
-		var from: Dictionary = members[rng.randi() % members.size()]
-		# a ramp uses up one end of a hall and a tunnel two, so a maze grows by ramps and keeps ends free
-		# for loops
-		if rng.randf() < (MAZE_DESCENT_SHARE if is_maze else 0.55):
-			graph._try_descent(from, rng, -1)
-		else:
-			graph._try_tunnel(from, rng)
-	graph._add_descent_loops(rng)
-	graph._add_loops(rng)
-	graph._classify(rng)
-	graph._pick_spawns()
+	graph._scatter_caves(rng)
+	graph._connect(rng)
 	return graph
+
+
+## Caves in loose rows, every other row shifted half a place, so each has neighbors near enough to
+## reach; small ones mostly, now and then a big one.
+func _scatter_caves(rng: RandomNumberGenerator) -> void:
+	var deepest_ground := 0
+	for row: int in surface["floor"]:
+		deepest_ground = maxi(deepest_ground, row)
+	top_row = deepest_ground + FIRST_LAYER
+	var across := maxi(2, roundi(size.x / float(COLUMNS_PER_CAVE)))
+	var slot := size.x / across
+	var row := top_row
+	var layer := 0
+	while row < size.y - 14:
+		var shift := slot / 2 if layer % 2 == 1 else 0
+		for k in across - (layer % 2):
+			var hw := roundi(lerpf(CAVE_HALF.x, CAVE_HALF.y, pow(rng.randf(), 2.0)))
+			var at := shift + slot * k + slot / 2 + rng.randi_range(-SHIFT, SHIFT)
+			if size.x < NARROW:
+				hw = rng.randi_range(CAVE_HALF.x, CAVE_HALF.x + 2)
+				at = size.x / 2 if layer % 2 == 1 else (0 if k == 0 else size.x)
+			var spec := {"cx": clampi(at, hw + 6, size.x - hw - 7),
+				"cy": row + rng.randi_range(-LIFT, LIFT), "hw": hw,
+				"air": rng.randi_range(CAVE_AIR.x, CAVE_AIR.y), "mouths": [], "role": "cavern"}
+			if spec["air"] > 15 and hw > 20:
+				spec["role"] = "great"
+			elif hw <= 14:
+				spec["role"] = "vault"
+			var near := _cave_box(spec).grow(3)
+			var crowded := rooms.slice(1).any(func(other: Dictionary) -> bool:
+				return near.intersects(_cave_box(other)))
+			if _fits(spec) and not crowded:
+				_add_room(spec)
+		row += rng.randi_range(ROW_DROP.x, ROW_DROP.y)
+		layer += 1
+
+
+## Ways down from the surface first, then a tunnel wherever two parts are still apart, then more
+## until each cave has about as many as it was dealt.
+func _connect(rng: RandomNumberGenerator) -> void:
+	var pairs: Array = []
+	for a in range(1, rooms.size()):
+		for b in range(a + 1, rooms.size()):
+			var apart := Vector2(rooms[b]["cx"] - rooms[a]["cx"], rooms[b]["cy"] - rooms[a]["cy"]).length()
+			if apart < TUNNEL_REACH * 1.5:
+				pairs.append([apart * rng.randf_range(0.7, 1.3), a, b])
+	# neighbors a ramp out of a floor can reach come first: those make the net
+	for pair: Array in pairs:
+		var dy: int = absi(rooms[pair[2]]["cy"] - rooms[pair[1]]["cy"])
+		if dy >= ROW_DROP.x - LIFT and dy <= ROW_DROP.y + LIFT:
+			pair[0] -= TUNNEL_REACH * 2.0
+	pairs.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var part: Array = range(rooms.size())  # which part of the maze each room is in
+	_dig_ways_down(rng, part)
+	for pair: Array in pairs:
+		if part[pair[1]] != part[pair[2]] and _try_tunnel(pair[1], pair[2], rng):
+			_merge(part, pair[1], pair[2])
+			_take_in(part, pair[1])
+	var wanted: Array = []
+	for room in rooms:
+		wanted.append(TUNNELS_DEALT[rng.randi() % TUNNELS_DEALT.size()])
+	for pair: Array in pairs:
+		var a: int = pair[1]
+		var b: int = pair[2]
+		if (_tunnels_of(a) < wanted[a] and _tunnels_of(b) < wanted[b] and not linked(a, b)
+				and _try_tunnel(a, b, rng)):
+			_merge(part, a, b)
+			_take_in(part, a)
+
+
+static func _merge(part: Array, a: int, b: int) -> void:
+	var from: int = part[b]
+	for i in part.size():
+		if part[i] == from:
+			part[i] = part[a]
+
+
+## A switchback's landing is in the same part of the maze as the caves it joins.
+func _take_in(part: Array, with: int) -> void:
+	while part.size() < rooms.size():
+		part.append(part[with])
+
+
+func _tunnels_of(id: int) -> int:
+	return neighbors(id).size()
+
+
+## Steep ramps from the open ground into the highest caves, spread along the world.
+func _dig_ways_down(rng: RandomNumberGenerator, part: Array) -> void:
+	var wanted := maxi(2, size.x / ENTRANCE_SPACING)
+	for attempt in 600:
+		if rooms[0]["mouths"].size() >= wanted:
+			return
+		var x := rng.randi_range(22, size.x - 22)
+		var near := not _clear_ground(x)
+		for other: int in rooms[0]["mouths"]:
+			near = near or absi(other - x) < SURFACE_APART
+		if near:
+			continue
+		var from := Vector2i(x, surface["floor"][x])
+		var id := rng.randi_range(1, rooms.size() - 1)
+		if rooms[id]["cy"] > top_row + ROW_DROP.y + LIFT:
+			continue
+		var side := 1 if rooms[id]["cx"] > x else -1
+		var end := exit_of(rooms[id], -side)
+		if rooms[id].has("tunnel_%d" % -side) or not _walkable_ramp(from, end, side):
+			continue
+		var link := {"a": 0, "b": id, "pa": from, "pb": end, "slope": STEEP, "inside_a": true,
+			"air": PASSAGE_AIR[1]}
+		if _lay(link, rng):
+			rooms[0]["mouths"].append(x)
+			rooms[id]["tunnel_%d" % -side] = true
+			_merge(part, 0, id)
+
+
+## A ramp out of a floor drops at once, at 45 degrees, and runs level to the cave it goes to.
+static func _walkable_ramp(from: Vector2i, end: Vector2i, side: int, slope := STEEP) -> bool:
+	var run := (end.x - from.x) * side
+	var drop := end.y - from.y
+	return drop >= LEAST_DROP and run >= ceili(drop * slope) + 2 and run <= TUNNEL_REACH
+
+
+## A tunnel between two caves: end to end where one walk's slope will do it, else out of the floor
+## of the higher one into the near end of the lower.
+func _try_tunnel(one: int, other: int, rng: RandomNumberGenerator) -> bool:
+	var a := one if rooms[one]["cx"] <= rooms[other]["cx"] else other
+	var b := other if a == one else one
+	if not rooms[a].has("tunnel_1") and not rooms[b].has("tunnel_-1"):
+		var pa := exit_of(rooms[a], 1)
+		var pb := exit_of(rooms[b], -1)
+		var run := pb.x - pa.x
+		var rise := absi(pb.y - pa.y)
+		if run >= LEAST_RUN and run <= TUNNEL_REACH and rise <= run - FLAT * 2:
+			var link := {"a": a, "b": b, "pa": pa, "pb": pb, "slope": STEEP, "air": _roll_air(rng)}
+			if _lay(link, rng):
+				rooms[a]["tunnel_1"] = true
+				rooms[b]["tunnel_-1"] = true
+				return true
+	var high := one if rooms[one]["cy"] < rooms[other]["cy"] else other
+	var low := other if high == one else one
+	if _try_floor_ramp(high, low, rng, STEEP):
+		return true
+	# no walk-up slope fits: wind down to it by way of a landing, or go by rough stairs
+	if rng.randf() < 0.5:
+		return _try_switchback(high, low, rng) or _try_floor_ramp(high, low, rng, STAIR)
+	return _try_floor_ramp(high, low, rng, STAIR) or _try_switchback(high, low, rng)
+
+
+## Out of the floor of the higher cave and down into an end of the lower, at so many columns a row.
+func _try_floor_ramp(high: int, low: int, rng: RandomNumberGenerator, slope: float) -> bool:
+	for side: int in [1, -1]:
+		if rooms[high].has("floor_%d" % side) or rooms[low].has("tunnel_%d" % -side):
+			continue
+		var end := exit_of(rooms[low], -side)
+		# where in the floor a ramp may start and still meet that end at no steeper than its slope,
+		# counted toward the side it goes
+		var away: int = (end.x - rooms[high]["cx"]) * side
+		var least := maxi(MOUTH_OFF, away - TUNNEL_REACH)
+		var most := mini(rooms[high]["hw"] - MOUTH_IN,
+			away - ceili((end.y - rooms[high]["cy"]) * slope) - 2)
+		if least > most:
+			continue
+		for attempt in 12:
+			var x: int = rooms[high]["cx"] + side * rng.randi_range(least, most)
+			var from := Vector2i(x, rooms[high]["cy"])
+			if _near_mouth(high, x) or not _walkable_ramp(from, end, side, slope):
+				continue
+			var link := {"a": high, "b": low, "pa": from, "pb": end, "slope": slope, "inside_a": true,
+				"air": _roll_air(rng)}
+			if slope < STEEP:
+				link["steps"] = true
+				link["air"] = STAIR_AIR
+			if _lay(link, rng):
+				rooms[high]["mouths"].append(x)
+				rooms[high]["floor_%d" % side] = true
+				rooms[low]["tunnel_%d" % -side] = true
+				return true
+	return false
+
+
+## Two ramps with a small landing cave between them: down toward one side, and back the other way.
+func _try_switchback(high: int, low: int, rng: RandomNumberGenerator) -> bool:
+	var dy: int = rooms[low]["cy"] - rooms[high]["cy"]
+	if dy < LEAST_DROP * 2 or rooms[high]["hw"] < MOUTH_OFF + MOUTH_IN:
+		return false
+	for side: int in [1, -1]:
+		if rooms[high].has("floor_%d" % side) or rooms[low].has("tunnel_%d" % side):
+			continue
+		var most: int = rooms[high]["hw"] - MOUTH_IN
+		for attempt in 12:
+			var out := side * rng.randi_range(MOUTH_OFF, most)
+			var mouth := Vector2i(rooms[high]["cx"] + out, rooms[high]["cy"])
+			var first := rng.randi_range(LEAST_DROP, dy - LEAST_DROP)
+			var foot := mouth + Vector2i(side * rng.randi_range(first + 2, first + 24), first)
+			var landing := {"cx": foot.x + side * LANDING_HW, "cy": foot.y, "hw": LANDING_HW,
+				"air": 10, "mouths": [],
+				"role": "vault"}
+			# (it goes back the other way, so it leaves the floor on that side of the middle)
+			var back := Vector2i(landing["cx"] - side * rng.randi_range(MOUTH_OFF, LANDING_HW - MOUTH_IN),
+					foot.y)
+			var end := exit_of(rooms[low], side)
+			if (_near_mouth(high, mouth.x) or not _walkable_ramp(back, end, -side) or not _fits(landing)
+					or _blocked(_box_poly(_cave_box(landing)))):
+				continue
+			var made := _add_room(landing)
+			var air := _roll_air(rng)
+			if _lay({"a": high, "b": made, "pa": mouth, "pb": foot, "slope": STEEP, "inside_a": true,
+					"air": air}, rng):
+				if _lay({"a": made, "b": low, "pa": back, "pb": end, "slope": STEEP, "inside_a": true,
+						"air": air}, rng):
+					rooms[high]["mouths"].append(mouth.x)
+					rooms[high]["floor_%d" % side] = true
+					rooms[made]["mouths"].append(back.x)
+					rooms[low]["tunnel_%d" % side] = true
+					return true
+				links.pop_back()
+				_bands.pop_back()
+			rooms.pop_back()
+	return false
+
+
+func _near_mouth(id: int, x: int) -> bool:
+	for mouth: int in rooms[id]["mouths"]:
+		if absi(mouth - x) < MOUTH_APART:
+			return true
+	return false
+
+
+## True when a cave's space is already taken by another, or by a tunnel.
+func _blocked(shape: PackedVector2Array) -> bool:
+	for room in rooms:
+		if (not room.has("surface")
+				and not Geometry2D.intersect_polygons(_box_poly(_cave_box(room)), shape).is_empty()):
+			return true
+	for taken in _bands:
+		if not Geometry2D.intersect_polygons(taken, shape).is_empty():
+			return true
+	return false
+
+
+## Some tunnels are low, only just clearing a wizard's head, and some are tall.
+static func _roll_air(rng: RandomNumberGenerator) -> int:
+	var roll := rng.randf()
+	return PASSAGE_AIR[0] if roll < 0.3 else (PASSAGE_AIR[1] if roll < 0.75 else PASSAGE_AIR[2])
+
+
+## Records a tunnel if its way is clear: under the ground, past every other cave, and not through
+## another tunnel.
+## Lays a tunnel with a landing partway down it where there is room for one, or else straight.
+func _lay(link: Dictionary, rng: RandomNumberGenerator) -> bool:
+	if not link.has("steps"):
+		var bent := _with_landing(floor_line(link), rng)
+		if not bent.is_empty():
+			link["line"] = bent
+			if _lay_shape(link):
+				return true
+			link.erase("line")
+	return _lay_shape(link)
+
+
+## The line with its steepest stretch broken by a level one, spending columns it had to spare.
+static func _with_landing(line: PackedVector2Array,
+		rng: RandomNumberGenerator) -> PackedVector2Array:
+	var from := line[0]
+	var to := line[line.size() - 1]
+	var way := signf(to.x - from.x)
+	var rise := to.y - from.y
+	var spare := int(absf(to.x - from.x) - absf(rise)) - FLAT * 2
+	if spare < 4 or absf(rise) < 8.0:
+		return PackedVector2Array()
+	var level := rng.randi_range(4, mini(spare, 22))
+	var first := signf(rise) * rng.randi_range(3, int(absf(rise)) - 4)
+	var lead := FLAT if line[1].y == from.y else 0  # (an end tunnel leaves its cave level)
+	var top := from + Vector2(way * lead, 0.0)
+	var one := top + Vector2(way * absf(first), first)
+	var two := one + Vector2(way * level, 0.0)
+	var foot := two + Vector2(way * absf(rise - first), rise - first)
+	var out := PackedVector2Array([from])
+	if lead > 0:
+		out.append(top)
+	out.append_array(PackedVector2Array([one, two, foot, to]))
+	return out
+
+
+func _lay_shape(link: Dictionary) -> bool:
+	if not _under_surface(link):
+		return false
+	var band := _band(link)
+	for room in rooms:
+		if (not room.has("surface") and room["id"] != link["a"] and room["id"] != link["b"]
+				and not Geometry2D.intersect_polygons(_box_poly(_cave_box(room)), band).is_empty()):
+			return false
+	for i in links.size():
+		for crossing: PackedVector2Array in Geometry2D.intersect_polygons(_bands[i], band):
+			# two tunnels of one cave may meet inside it, which is open air anyway
+			if not _inside_shared_cave(crossing, link, links[i]):
+				return false
+	_bands.append(band)
+	links.append(link)
+	return true
+
+
+func _inside_shared_cave(area: PackedVector2Array, one: Dictionary, other: Dictionary) -> bool:
+	for id: int in [one["a"], one["b"]]:
+		if id != 0 and (id == other["a"] or id == other["b"]):
+			var box := Rect2(_cave_box(rooms[id])).grow(3.0)
+			var within := true
+			for point in area:
+				within = within and box.has_point(point)
+			if within:
+				return true
+	return false
+
+
+## The line along a tunnel's floor, as WorldBuilder cuts it.
+static func floor_line(link: Dictionary) -> PackedVector2Array:
+	if link.has("line"):
+		return link["line"].duplicate()
+	var a := Vector2(link["pa"])
+	var b := Vector2(link["pb"])
+	var way := signf(b.x - a.x)
+	if link.has("inside_a"):
+		var across := ceilf(absf(b.y - a.y) * float(link["slope"]))
+		return PackedVector2Array([a, Vector2(a.x + way * across, b.y), b])
+	return PackedVector2Array([a, a + Vector2(way * FLAT, 0.0), b - Vector2(way * FLAT, 0.0), b])
+
+
+## The rock a tunnel takes: its air, and a little under its floor.
+static func _band(link: Dictionary) -> PackedVector2Array:
+	var line := floor_line(link)
+	if line[0].x > line[line.size() - 1].x:
+		line.reverse()
+	var roof := float(maxi(int(link["air"]) + 2, 11))  # (the chambers cut in it stand this high)
+	var out := PackedVector2Array()
+	for point in line:
+		out.append(point + Vector2(0.0, -roof))
+	line.reverse()
+	for point in line:
+		out.append(point + Vector2(0.0, 2.0))
+	return out
+
+
+## The rock a cave takes, as far as a tunnel passing by is concerned.
+static func _cave_box(spec: Dictionary) -> Rect2i:
+	return Rect2i(spec["cx"] - spec["hw"] - 2, spec["cy"] - spec["air"] - 2, spec["hw"] * 2 + 5,
+		spec["air"] + 6)
+
+
+static func _box_poly(r: Rect2i) -> PackedVector2Array:
+	var p := Vector2(r.position)
+	var e := Vector2(r.end)
+	return PackedVector2Array([p, Vector2(e.x, p.y), e, Vector2(p.x, e.y)])
+
+
+## Takes out the caves no way was found to, and numbers the rest again. Returns how many went.
+func _drop_unreached() -> int:
+	var reached := {0: true}
+	var queue: Array[int] = [0]
+	while not queue.is_empty():
+		for next in neighbors(queue.pop_back()):
+			if not reached.has(next):
+				reached[next] = true
+				queue.append(next)
+	var renumbered := {}
+	var kept: Array[Dictionary] = []
+	for room in rooms:
+		if reached.has(room["id"]):
+			renumbered[room["id"]] = kept.size()
+			kept.append(room)
+	var left_out := rooms.size() - kept.size()
+	var ways: Array[Dictionary] = []
+	for link in links:
+		if renumbered.has(link["a"]):
+			link["a"] = renumbered[link["a"]]
+			link["b"] = renumbered[link["b"]]
+			ways.append(link)
+	for i in kept.size():
+		kept[i]["id"] = i
+	rooms = kept
+	links = ways
+	return left_out
 
 
 func neighbors(id: int) -> Array[int]:
@@ -216,118 +526,21 @@ static func exit_of(room: Dictionary, side: int) -> Vector2i:
 	return Vector2i(room["cx"] + side * room["hw"], room["cy"])
 
 
-## The size of a new hall: mostly caverns, now and then a great hall or a small vault.
-func _roll_hall(rng: RandomNumberGenerator) -> Dictionary:
-	var roll := rng.randf()
-	if roll < (0.05 if maze else 0.14):  # a maze has few great halls: they take the room of several
-		return {"hw": rng.randi_range(30, 42), "air": rng.randi_range(24, 34), "role": "great"}
-	if roll < (0.17 if maze else 0.32):
-		return {"hw": rng.randi_range(8, 11), "air": rng.randi_range(12, 14), "role": "vault"}
-	return ({"hw": rng.randi_range(12, 26),
-		"air": rng.randi_range(12, 22) if rng.randf() < 0.8 else rng.randi_range(26, 38),
-			"role": "cavern"})
-
-
-## A new hall to one side of another, with a tunnel between them. The new hall's floor can differ
-## from the old one by as
-## much as the tunnel can climb: a gentle tunnel climbs a row in two columns, a steep one a row in
-## one.
-func _try_tunnel(from: Dictionary, rng: RandomNumberGenerator) -> void:
-	var side := 1 if rng.randf() < 0.5 else -1
-	if from.has("tunnel_%d" % side):
-		return  # a hall has one tunnel at each end: two would cut each other's floors near the mouth
-	var run := rng.randi_range(MAZE_MIN_RUN if maze else MIN_RUN, MAX_RUN)
-	var slope := STEEP if rng.randf() < STEEP_CHANCE else SLOPE
-	var reach := int(run / slope) - 2
-	# a little more down than up, so the halls reach the depths
-	var dy := rng.randi_range(-reach / 2, reach)
-	var spec := _roll_hall(rng)
-	spec.merge({"cx": from["cx"] + side * (from["hw"] + run + spec["hw"]), "cy": from["cy"] + dy,
-		"mouths": []})
-	if not _fits(spec):
-		return
-	var a := exit_of(from, side)
-	var b := Vector2i(a.x + side * run, a.y + dy)
-	if _join(from, spec, a, b, slope, {}):
-		from["tunnel_%d" % side] = true
-		rooms[rooms.size() - 1]["tunnel_%d" % -side] = true
-
-
-## A new hall at the end of a steep ramp down from the middle of a floor, or from the surface at a
-## column. The column is -1 to
-## pick one inside the hall. The ramp starts in a short pit under a lid of rock, so the floor above
-## carries on across it.
-func _try_descent(from: Dictionary, rng: RandomNumberGenerator, column: int) -> bool:
-	var on_surface := from.has("surface")
-	var mouth_x := column
-	if not on_surface:
-		mouth_x = from["cx"] + rng.randi_range(-from["hw"] / 2, from["hw"] / 2)
-	if on_surface and (mouth_x < 22 or mouth_x > size.x - 22 or not _clear_ground(mouth_x)):
-		return false
-	if not on_surface and from["hw"] < 12:
-		return false  # a vault has no room for a ramp
-	for other in from["mouths"]:
-		if absi(other - mouth_x) < (SURFACE_APART if on_surface else MOUTH_APART):
-			return false
-	var row: int = surface["floor"][mouth_x] if on_surface else from["cy"]
-	var side := 1 if rng.randf() < 0.5 else -1
-	var run := rng.randi_range((MAZE_MIN_RUN if maze else MIN_RUN) + 8, MAX_RUN)
-	var dy := rng.randi_range(10, run - 2)
-	var spec := _roll_hall(rng)
-	if on_surface:
-		# a small hall first: the system grows from it
-		spec = {"hw": rng.randi_range(10, 16), "air": rng.randi_range(12, 16), "role": "cavern"}
-	var b := Vector2i(mouth_x + side * run, row + dy)
-	spec.merge({"cx": b.x + side * spec["hw"], "cy": b.y, "mouths": [], "tunnel_%d" % -side: true})
-	if not _fits(spec):
-		return false
-	var a := Vector2i(mouth_x, row)
-	if not _under_surface(a, b, STEEP, on_surface):
-		return false
-	return _dig_down(from, spec, mouth_x, a, b)
-
-
-## Joins the new hall to the old one and records the mouth, if the join works.
-func _dig_down(from: Dictionary, spec: Dictionary, mouth_x: int, a: Vector2i, b: Vector2i) -> bool:
-	if _join(from, spec, a, b, STEEP, {"inside_a": true}):
-		from["mouths"].append(mouth_x)
-		return true
-	return false
-
-
-## Adds a hall and the tunnel from a mouth of an old hall to a mouth of the new one, unless the
-## tunnel runs into something.
-func _join(from: Dictionary, spec: Dictionary, a: Vector2i, b: Vector2i, slope: float,
-	extra: Dictionary) -> bool:
-	var tunnel := (Rect2i(mini(a.x, b.x) + 4, mini(a.y, b.y) - 12, absi(b.x - a.x) - 8,
-		absi(b.y - a.y) + 16))
-	if (_blocked(tunnel, [from["id"]]) or not _under_surface(a, b, slope,
-		from.has("surface") or extra.has("inside_a"))):
-		return false
-	var made := _add_room(spec)
-	rooms[made]["cluster"] = from["cluster"] if from["cluster"] >= 0 else made
-	_reserved.append({"rect": tunnel, "owners": [from["id"], made]})
-	var link := ({"a": from["id"], "b": made, "kind": "tunnel", "slope": slope, "pa": a,
-		"pb": b})
-	link.merge(extra)
-	links.append(link)
-	return true
-
-
-## True when a tunnel keeps rock over its head along its way, not counting the first columns at a
-## mouth on the surface,
-## which is a trench open to the sky.
-func _under_surface(a: Vector2i, b: Vector2i, slope: float, open_start: bool) -> bool:
-	var left := a if a.x < b.x else b
-	var right := b if a.x < b.x else a
-	var need := int(ceil(absf(float(right.y - left.y)) * slope))
-	for k in range(right.x - left.x + 1):
-		if open_start and (k < 12 if left == a else right.x - left.x - k < 12):
-			continue
-		var level := (left.y + roundi((right.y - left.y) * clampf(float(k - 6) / maxf(need, 1.0), 0.0,
-			1.0)))
-		if level - 11 < surface["floor"][left.x + k] + 1:
-			return false
+## True when a tunnel keeps rock over its head along its way, not counting the trench at a mouth on
+## the surface, which is open to the sky.
+func _under_surface(link: Dictionary) -> bool:
+	var line := floor_line(link)
+	var trench: float = link["pa"].x if link["a"] == 0 else -1000.0
+	for i in line.size() - 1:
+		var from := line[i]
+		var to := line[i + 1]
+		for k in int(absf(to.x - from.x)) + 1:
+			var at := from.lerp(to, k / maxf(absf(to.x - from.x), 1.0))
+			# (the trench runs until the ramp is well below the ground)
+			if absf(at.x - trench) < float(link["air"]) + 8.0:
+				continue
+			if at.y - float(link["air"]) - 1.0 < surface["floor"][clampi(int(at.x), 0, size.x - 1)]:
+				return false
 	return true
 
 
@@ -352,8 +565,7 @@ func _clear_ground(x: int) -> bool:
 	return true
 
 
-## True when a hall in this spot would stay under the ground and inside the world and not run into
-## anything.
+## True when a cave in this spot would stay under the ground and inside the world.
 func _fits(spec: Dictionary) -> bool:
 	var box := _hall_box(spec)
 	if box.position.x < 3 or box.end.x > size.x - 3 or box.end.y > size.y - 3:
@@ -361,9 +573,7 @@ func _fits(spec: Dictionary) -> bool:
 	var lowest := 0
 	for c in range(box.position.x, box.end.x):
 		lowest = maxi(lowest, surface["floor"][c])
-	if box.position.y < lowest + COVER:
-		return false
-	return not _blocked(box, [])
+	return box.position.y >= lowest + COVER
 
 
 static func _hall_box(spec: Dictionary) -> Rect2i:
@@ -371,130 +581,13 @@ static func _hall_box(spec: Dictionary) -> Rect2i:
 		spec["air"] + 5 + 10))
 
 
-## True when a rectangle runs into taken space, ignoring the halls (and their links) it is meant to
-## join.
-func _blocked(rect: Rect2i, joining: Array) -> bool:
-	for room in rooms:
-		if room.has("surface"):
-			continue
-		if not joining.has(room["id"]) and _hall_box(room).intersects(rect):
-			return true
-	for taken in _reserved:
-		var owners: Array = taken["owners"]
-		var shared := false
-		for id in joining:
-			shared = shared or owners.has(id)
-		if not shared and taken["rect"].intersects(rect):
-			return true
-	return false
-
-
 func _add_room(spec: Dictionary) -> int:
 	var id := rooms.size()
 	var room := spec.duplicate()
 	room.merge({"id": id, "kind": "area", "depth": 0, "zone": 0,
-		"role": "cavern", "mouths": [], "cluster": -1}, false)
+		"role": "cavern", "mouths": []}, false)
 	rooms.append(room)
-	if not room.has("surface"):
-		_reserved.append({"rect": _hall_box(room), "owners": [id]})
 	return id
-
-
-## Steep ramps from the middle of a floor down to a hall that already exists, to the free end of it
-## that faces the ramp: more
-## ways between the halls, and between the systems of them.
-func _add_descent_loops(rng: RandomNumberGenerator) -> void:
-	var options: Array = []
-	for a in rooms:
-		if a.has("surface") or a["hw"] < 12:
-			continue
-		for b in rooms:
-			if b.has("surface") or b["id"] == a["id"] or b["cy"] - a["cy"] < 10 or linked(a["id"], b["id"]):
-				continue
-			var side := 1 if b["cx"] > a["cx"] else -1
-			if b.has("tunnel_%d" % -side) or absi(b["cx"] - a["cx"]) > MAX_RUN + a["hw"] + b["hw"]:
-				continue
-			options.append([a["id"], b["id"], side, 0 if a["cluster"] != b["cluster"] else 1])
-	for i in range(options.size() - 1, 0, -1):
-		options.push_front(options.pop_at(rng.randi() % (i + 1)))
-	options.sort_custom(func(x: Array, y: Array) -> bool: return x[3] < y[3])  # between systems first
-	var made := 0
-	for option in options:
-		if made >= EXTRA_DESCENTS * (MAZE_LOOPS if maze else 1):
-			break
-		var a: Dictionary = rooms[option[0]]
-		var b: Dictionary = rooms[option[1]]
-		var side: int = option[2]
-		if b.has("tunnel_%d" % -side) or linked(a["id"], b["id"]):
-			continue
-		var end := exit_of(b, -side)
-		var dy: int = end.y - a["cy"]
-		if dy + 2 > MAX_RUN:
-			continue
-		for attempt in (80 if maze else 24):
-			# a maze lets a ramp start anywhere along the floor
-			var reach_x: int = a["hw"] - 4 if maze else a["hw"] / 2
-			var mouth_x: int = a["cx"] + rng.randi_range(-reach_x, reach_x)
-			var run: int = (end.x - mouth_x) * side
-			if run < dy + 2 or run > MAX_RUN:
-				continue
-			var near := false
-			for other in a["mouths"]:
-				near = near or absi(other - mouth_x) < (MAZE_MOUTH_APART if maze else MOUTH_APART)
-			var from_mouth := Vector2i(mouth_x, a["cy"])
-			var tunnel := (Rect2i(mini(from_mouth.x, end.x) + 4, mini(from_mouth.y, end.y) - 12,
-				absi(end.x - from_mouth.x) - 8, absi(end.y - from_mouth.y) + 16))
-			if (near or _blocked(tunnel, [a["id"], b["id"]]) or not _under_surface(from_mouth, end, STEEP,
-				true)):
-				continue
-			_reserved.append({"rect": tunnel, "owners": [a["id"], b["id"]]})
-			links.append({"a": a["id"], "b": b["id"], "kind": "tunnel", "slope": STEEP,
-				"pa": from_mouth, "pb": end, "inside_a": true})
-			a["mouths"].append(mouth_x)
-			b["tunnel_%d" % -side] = true
-			made += 1
-			break
-
-
-## Extra tunnels between halls that already sit side by side with a clear way between them, between
-## systems of halls first, so
-## the ways down are joined up underground and there is more than one way to get anywhere.
-func _add_loops(rng: RandomNumberGenerator) -> void:
-	var across: Array = []
-	var within: Array = []
-	for a in rooms:
-		if a.has("surface") or a.has("tunnel_1"):
-			continue
-		for b in rooms:
-			if b.has("surface") or b.has("tunnel_-1") or a["cx"] >= b["cx"]:
-				continue
-			var run: int = (b["cx"] - b["hw"]) - (a["cx"] + a["hw"])
-			var dy: int = absi(b["cy"] - a["cy"])
-			if (run < (MAZE_LEAST_RUN if maze else 16) or run > MAX_RUN or dy * SLOPE > run - 4
-				or linked(a["id"], b["id"])):
-				continue
-			var tunnel := Rect2i(a["cx"] + a["hw"] + 4, mini(a["cy"], b["cy"]) - 12, run - 8, dy + 16)
-			var pa := exit_of(a, 1)
-			var pb := exit_of(b, -1)
-			if not _blocked(tunnel, [a["id"], b["id"]]) and _under_surface(pa, pb, SLOPE, false):
-				(across if a["cluster"] != b["cluster"] else within).append([a["id"], b["id"], tunnel])
-	for list in [across, within]:
-		for i in range(list.size() - 1, 0, -1):
-			list.push_front(list.pop_at(rng.randi() % (i + 1)))
-	var made := 0
-	for option in across + within:
-		if made >= EXTRA_LINKS * (MAZE_LOOPS if maze else 1):
-			break
-		if linked(option[0], option[1]) or _blocked(option[2], [option[0], option[1]]):
-			continue
-		if rooms[option[0]].has("tunnel_1") or rooms[option[1]].has("tunnel_-1"):
-			continue
-		_reserved.append({"rect": option[2], "owners": [option[0], option[1]]})
-		links.append({"a": option[0], "b": option[1], "kind": "tunnel", "slope": SLOPE,
-				"pa": exit_of(rooms[option[0]], 1), "pb": exit_of(rooms[option[1]], -1)})
-		rooms[option[0]]["tunnel_1"] = true
-		rooms[option[1]]["tunnel_-1"] = true
-		made += 1
 
 
 ## Where the players are set down: the ways down nearest to evenly spaced columns along the surface,
