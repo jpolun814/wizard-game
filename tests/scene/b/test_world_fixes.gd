@@ -162,6 +162,29 @@ func test_no_rival_starts_on_the_players_own_place_in_a_jungle() -> void:
 	assert_eq(shared, 0, "starts with a rival on the player's place")
 
 
+func test_eight_wizards_have_eight_places_to_stand_in_every_castle() -> void:
+	# (the last stage's width holds one castle: only the debug panel builds it)
+	for stage in MatchState.STAGES.size():
+		var state := MatchState.new()
+		state.stage = stage
+		state.forced_biome = "castle"
+		var plan := state.plan()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		var built := WorldBuilder.make(rng, "castle", plan["caves"],
+			Vector2i(plan["width"], MatchState.HEIGHT))
+		var spawns: Array[Vector2i] = built["spawns"]
+		var shut := WorldBuilder.shut(built)
+		var nav := WorldNav.new()
+		nav.build(shut["cells"], built["size"].y, shut["barred"], spawns[0], shut["climbs"],
+			spawns.slice(1))
+		var distinct := {}
+		for tile in spawns:
+			distinct[tile] = true
+			assert_true(nav.can_stand(tile), "stage %d: nowhere to stand at %s" % [stage, tile])
+		assert_eq(distinct.size(), World.WIZARDS, "stage %d: places given twice" % stage)
+
+
 ## Gives a world the ground plan and starting places of another, with nothing built from them.
 func _take_the_places_of(world: World, seed_value: int, biome: String, stage: int) -> void:
 	var state := MatchState.new()

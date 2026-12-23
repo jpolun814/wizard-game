@@ -16,6 +16,9 @@ const CASTLE_WIDTH := 90    # the same as CastleBuilder.WIDTH
 const CASTLE_START_WEST := 24
 const CASTLE_START_MIDDLE := 50  # and in the room between
 const CASTLE_START_EAST := 76    # and in the last
+# and where more are needed than three to a castle (a narrow world holds one or two), in this order:
+# level floor clear of the stairwells, and in the back room and the porch
+const CASTLE_START_MORE: Array[int] = [7, 33, 59, 84, 3]
 const POOL_PAD := 3         # columns of level shore each side of a pool
 const START_FLAT := 8       # columns each side of the middle that are level, to start on
 # the most a ledge on a mountain climbs in one column: a jump (the wizard clears three rows)
@@ -274,10 +277,12 @@ static func _starts(width: int, castles: Array[int], volcanoes: Array = []) -> A
 				along -= piece.y - piece.x
 		return out
 	var spots: Array[int] = []
+	var each: Array[int] = [CASTLE_START_WEST, CASTLE_START_MIDDLE, CASTLE_START_EAST]
+	each.append_array(CASTLE_START_MORE.slice(0, maxi(ceili(float(count) / castles.size()) - 3, 0)))
+	each.sort()
 	for castle in castles:
-		spots.append(castle + CASTLE_START_WEST)
-		spots.append(castle + CASTLE_START_MIDDLE)
-		spots.append(castle + CASTLE_START_EAST)
+		for column in each:
+			spots.append(castle + column)
 	for j in count:
 		out.append(spots[roundi(j * (spots.size() - 1) / (count - 1.0))])
 	return out
