@@ -243,6 +243,24 @@ func test_insight_names_schools_as_players_know_them() -> void:
 	TestStage.close(lab)
 
 
+func test_someone_who_left_the_lobby_no_longer_counts_toward_the_ai_level() -> void:
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_server(0), OK)
+	multiplayer.multiplayer_peer = peer
+	Net.roster = [1, 2]
+	var lab := TestStage.open(self)
+	await wait_physics_frames(2)
+	lab.get("_touched")[2] = true  # they touched the book, rated 9
+	lab.get("_ratings")[2] = 9.0
+	Net.roster = [1]
+	Net.roster_changed.emit()
+	await wait_physics_frames(2)
+	lab.call("_stepped_in", 1.0)  # the host touches it: the match begins
+	assert_eq(lab.state.level, 1)
+	TestStage.close(lab)
+	Net.leave()
+
+
 func _wait_duel(previous: Duel = null) -> Duel:
 	for _i in 600:
 		await get_tree().process_frame

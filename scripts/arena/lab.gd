@@ -283,8 +283,6 @@ func _on_level_spoken(level: int) -> void:
 
 ## Walking into the portal goes to the sparring room, at the level it was opened at.
 func _on_level_portal_entered(_portal: FieldPortal, body: Node2D, level: int) -> void:
-	print("DBG entered by ", body.name, " monitoring ", _portal.monitoring, " x ",
-		body.global_position.x, " portal ", _portal.global_position.x, " leaving ", _leaving)
 	if body != player or _leaving:
 		return
 	_leaving = true
@@ -577,5 +575,6 @@ func _meet_people() -> void:
 				and not Net.roster.has(wizard.peer)):
 			wizard.queue_free()
 			_touched.erase(wizard.peer)
+			_ratings.erase(wizard.peer)
 	if Net.is_host():
 		_start_if_all_in()  # the last one who had not walked in may have left the game
