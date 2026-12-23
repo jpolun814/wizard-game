@@ -26,6 +26,7 @@ var _exit: FieldPortal
 
 
 func _init() -> void:
+	super()
 	_set_width()
 
 

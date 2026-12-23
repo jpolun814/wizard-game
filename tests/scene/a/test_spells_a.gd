@@ -6,7 +6,9 @@ var _lab: Lab
 var _target: Wizard
 
 
-func before_all() -> void:
+## A room of its own for each test: what one leaves on the wizard (a golem holds its breath and
+## cannot chant) must not reach the next.
+func before_each() -> void:
 	_lab = TestStage.open(self)
 	await wait_physics_frames(3)
 	_target = WIZARD_SCENE.instantiate()
@@ -16,7 +18,7 @@ func before_all() -> void:
 	_target.global_position = TestStage.floor_spot(_lab, -6)
 
 
-func after_all() -> void:
+func after_each() -> void:
 	TestStage.close(_lab)
 
 

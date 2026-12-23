@@ -90,6 +90,14 @@ static func cast_and_check(
 	TestStage.reset_wizard(wizard, spot)
 	if is_instance_valid(dummy):
 		dummy.global_position = spot + Vector2(120.0, 0.0)
+	var page: PagePickup = null
+	if spell_name == "Bloodhound":
+		# refused with nothing to fetch: it needs a book that lacks a page, and that page somewhere
+		wizard.ledger = Ledger.of([spell_name])
+		page = PagePickup.new()
+		page.page = "Ignite"
+		page.position = spot + Vector2(240.0, 0.0)
+		lab.add_child(page)
 	var origin := origin_for(spell, spot)
 	var info := info_for(spell_name, wizard, spot)
 	lab.casting.by(spell_name, spell.targeting, origin, 0.0, info, wizard)
@@ -97,6 +105,8 @@ static func cast_and_check(
 		problems.append("%s: cast refused or did not record last_spell (got '%s')" % [
 			spell_name, wizard.last_spell
 		])
+	if page != null:
+		page.queue_free()
 
 
 static func verify_danger_nodes(tree: SceneTree, problems: Array[String], label: String) -> void:

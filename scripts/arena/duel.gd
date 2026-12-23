@@ -31,6 +31,7 @@ var _wake := WAKE_AFTER_START
 
 
 func _init() -> void:
+	super()
 	heals_wounds = false
 	_set_width()
 
