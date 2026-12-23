@@ -14,6 +14,7 @@ var height := 0
 var grid := PackedByteArray()   # which tiles are rock, row by row
 # what the spells do from a place, once worked out: the same for every wizard (MovePlan)
 var edges := {}
+var rides := {}      # where rides along the ground end (PlanRide)
 var _ways: Walkways
 var _steps := {}      # tile id -> the tiles one walk, fall or jump leads to, found once asked for
 var _climbs := {}     # tile -> the tiles a vine or a stair of the world's leads to from it

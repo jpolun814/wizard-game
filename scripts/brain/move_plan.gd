@@ -24,10 +24,8 @@ const FLY_MOST := 7.0                   # seconds of a flight it thinks ahead
 const STEEPS := [0.0, -20.0, -40.0, -55.0, 25.0]
 const THROWS := [-90.0, -65.0, -45.0]
 const SETTLE := 0.15                    # seconds to come to rest before a stroke on the ground
-const RIDE_MOST := 44                   # columns of water it thinks of going over at once
 # pixels of floor it lays at a time: what it can draw of it on its screen
 const LAID_AT_ONCE := 260.0
-const RIDE_FROM := 3                    # columns from the water's edge it sets out
 # degrees a slab is leaned: as steep as a body walks up, and near enough level
 const TILTS: Array[float] = [-36.0, -6.0]
 const FOOT_AHEAD := 10.0
@@ -86,6 +84,7 @@ var _worth := 1.0
 var _spells: PlanSpells
 var _spells_sig := ""  # cached once per plan for _edge_key()
 var _peril: PlanPerils  # set first in _init, once the states exist
+var _waters_key := 0
 var _sink: Array[PlanEdge] = []
 # the flights of the edge being worked out, queued to run one at a time (see _edge_job)
 var _defer: Array[Callable] = []
@@ -125,6 +124,7 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_silences = kit.get("silence_pts", kit.get("silences", []))
 	_middle = kit.get("middle", Vector2.ZERO)
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
+	_waters_key = hash(_peril.waters)
 	_pace = kit.get("pace", Wizard.SPEED)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
 		_keep, _most, _pace, kit.get("levels", {}))
@@ -192,97 +192,43 @@ func _open(from: Vector2, to: Vector2) -> bool:
 
 
 ## Along the top of water to the bank at the far side: on a wave that carries it, or on a floor laid
-## there.
+## there. Over dry ground, a wave carries it as far as the ground lets it (see PlanRide).
 func _ride(here: PlanPlace, ride: Dictionary) -> void:
 	for dir: int in [1, -1]:
-		var row := here.tile.y
-		# a ride over water keeps a margin of 0.8 of its reach; over dry ground the wave takes its whole
-		# reach (it cannot be stopped early), and only a wall ends it early (see below)
-		var margin := 0.8 if ride["laid"] else 1.0
-		var most := int(float(ride["speed"]) * float(ride["lasts"]) * margin / MoveMap.TILE)
-		var wet_from := INF
-		var wet_to := INF
-		var level := 0.0
-		# the ground under each column walked so far: index k is column k (index 0 is here)
-		var tiles: Array[Vector2i] = [here.tile]
-		var ys: Array[float] = [MoveMap.feet(here.tile).y]
-		var reads := int(float(ride.get("reads", 0.0)) / MoveMap.TILE)  # columns the wave reads ahead
-		var dry_k := 0  # the last column a ride over no water reaches
-		for k in range(1, mini(most, RIDE_MOST)):
-			var x := here.tile.x + dir * k
-			var mid := (x + 0.5) * MoveMap.TILE
-			var feet := MoveMap.feet(Vector2i(x, row)).y
-			var top := INF
-			for water: Dictionary in _peril.waters:
-				var box: Rect2 = water["box"]
-				if mid > box.position.x and mid < box.end.x:
-					var at: float = water["level"]
-					if at > feet - 10.0 and at < feet + 52.0:
-						top = minf(top, at)
-			var dry := WorldNav.NONE
-			for dy in [0, -1, 1]:
-				var tile := Vector2i(x, row + dy)
-				if map.can_stand(tile) and MoveMap.feet(tile).y <= top + 6.0:
-					dry = tile
-					break
-			if dry != WorldNav.NONE:
-				if wet_from == INF and not ride["laid"]:
-					# over dry ground the wave goes on until the slope it reads ahead would break it
-					tiles.append(dry)
-					ys.append(MoveMap.feet(dry).y)
-					row = dry.y
-					if reads > 0 and k >= reads:
-						var rise := ys[k - reads] - ys[k]  # (y grows downward: a rise ahead is a drop here)
-						if rise / (reads * MoveMap.TILE) >= float(ride["steep"]):
-							dry_k = k - reads  # the wave breaks on the slope it reads: it stops where it sees it
-							break
-					dry_k = k
-					continue
-				row = dry.y
-				if wet_from < INF:
-					var leg := PlanLeg.new()
-					leg.kind = "ride"
-					leg.to = dry
-					leg.seconds = (float(ride["draw"]) + SETTLE + (0.5 if ride["laid"] else 0.0) + k * MoveMap.TILE
-							/ float(ride["speed"]))
-					var cast := {"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
-						"at": MoveMap.feet(here.tile), "when": 0.0}
-					if ride["laid"]:
-						var a := minf(wet_from, wet_to) - MoveMap.TILE
-						cast["after"] = ride["after"]
-						cast["wide"] = ride["wide"]  # (a floor in pieces may end a piece short)
-						cast["span"] = Rect2(a, level, absf(wet_to - wet_from) + 2.0 * MoveMap.TILE, 8.0)
-					leg.casts.append(cast)
-					leg.holds.append({"dir": float(dir), "from": 0.0})
-					var dear: float = ride["cost"]
-					if ride["laid"]:  # a stretch at a time, as much as it can draw at once
-						var stretches := ceilf((cast["span"] as Rect2).size.x / LAID_AT_ONCE)
-						var long := minf((cast["span"] as Rect2).size.x, LAID_AT_ONCE)
-						dear = float(ride["spell"].cost_at({"line": PackedVector2Array([Vector2.ZERO,
-							Vector2(long, 0.0)]), "length": long, "rect": Rect2(0.0, 0.0, long, 8.0),
-							"radius": long * 0.5}, int(ride.get("level", 1)))) * stretches
-						leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
-					_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
-					break
-			elif top < INF and not map.solid(Vector2i(x, row)) and bool(ride["floats"]):
-				# (only a spell that floats can cross water)
-				if wet_from == INF:
-					if k > RIDE_FROM:
-						# (it walks up to the water first: a dry leg would end at its edge)
-						dry_k = 0
-						break
-					wet_from = mid
-					level = top
-				wet_to = mid
-			else:
-				# a wall: the wave reads it `reads` columns ahead and breaks there; a pit ends the
-				# ride where it is (conservative: the real wave may run out over a gap)
-				if wet_from == INF and not ride["laid"] and reads > 0 and (map.solid(Vector2i(x, row))
-						or map.solid(Vector2i(x, row - 1))):
-					dry_k = maxi(0, mini(dry_k, k - reads))
-				break
-		if wet_from == INF and dry_k >= 1 and not ride["laid"]:
-			_dry_ride(here, ride, dir, tiles[dry_k], dry_k)
+		var end := PlanRide.of(map, _peril.waters, _waters_key, here.tile, dir, ride)
+		if end.is_empty():
+			continue
+		if not end.has("wet_from"):
+			_dry_ride(here, ride, dir, end["to"], end["k"])
+			continue
+		var dry: Vector2i = end["to"]
+		var k: int = end["k"]
+		var wet_from: float = end["wet_from"]
+		var wet_to: float = end["wet_to"]
+		var level: float = end["level"]
+		var leg := PlanLeg.new()
+		leg.kind = "ride"
+		leg.to = dry
+		leg.seconds = (float(ride["draw"]) + SETTLE + (0.5 if ride["laid"] else 0.0) + k * MoveMap.TILE
+				/ float(ride["speed"]))
+		var cast := {"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
+			"at": MoveMap.feet(here.tile), "when": 0.0}
+		if ride["laid"]:
+			var a := minf(wet_from, wet_to) - MoveMap.TILE
+			cast["after"] = ride["after"]
+			cast["wide"] = ride["wide"]  # (a floor in pieces may end a piece short)
+			cast["span"] = Rect2(a, level, absf(wet_to - wet_from) + 2.0 * MoveMap.TILE, 8.0)
+		leg.casts.append(cast)
+		leg.holds.append({"dir": float(dir), "from": 0.0})
+		var dear: float = ride["cost"]
+		if ride["laid"]:  # a stretch at a time, as much as it can draw at once
+			var stretches := ceilf((cast["span"] as Rect2).size.x / LAID_AT_ONCE)
+			var long := minf((cast["span"] as Rect2).size.x, LAID_AT_ONCE)
+			dear = float(ride["spell"].cost_at({"line": PackedVector2Array([Vector2.ZERO,
+				Vector2(long, 0.0)]), "length": long, "rect": Rect2(0.0, 0.0, long, 8.0),
+				"radius": long * 0.5}, int(ride.get("level", 1)))) * stretches
+			leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
+		_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
 
 
 ## One ride over dry ground, from here to where the wave stops: `k` tiles along, at `to`. It
