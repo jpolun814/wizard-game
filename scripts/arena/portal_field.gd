@@ -43,6 +43,7 @@ var _open := {}            # portal id -> FieldPortal
 var _recent := {}          # body -> seconds left before it may go in again
 var _had_rivals := false   # more than one wizard has stood in this world
 var _since_count := 0.0
+var _waves: Array = []     # each wave's portals as settled, from the first
 
 
 func _process(delta: float) -> void:
@@ -70,40 +71,64 @@ func wave_size(wave: int) -> int:
 	return rng.randi_range(0, MOST_NEW)
 
 
-## Every portal that is open at a time, as {"id", "wave", "x", "born"}, found from the seed alone.
+## Every portal that is open at a time, as {"id", "wave", "x", "born", ...}, found from the seed
+## alone.
 func schedule(age: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var newest := floori(age / INTERVAL)
-	var oldest := maxi(0, newest - int(LIFETIME / INTERVAL) + 1)
-	for wave in range(oldest, newest + 1):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value * 17 + wave * 104729
-		var count := wave_size(wave)
-		# every wave gets a stretch of the world to each portal, in an order the seed shuffles: they are
-		# spread from one end to the other
-		var strips: Array[int] = []
-		for k in count:
-			strips.append(k)
-		for k in range(count - 1, 0, -1):
-			var swap := rng.randi_range(0, k)
-			var kept := strips[k]
-			strips[k] = strips[swap]
-			strips[swap] = kept
-		for k in count:
-			var first := margin
-			var last := floors.size() - margin - 1
-			var share := maxi((last - first + 1) / count, 1)
-			var low := first + strips[k] * share
-			var column := rng.randi_range(low, mini(low + share - 1, last))
-			var chance := rng.randf()
-			var lift := 0.0
-			# the first of a wave stands on the ground; of the others, half hang in the air
-			if k > 0 and chance > 0.5:
-				lift = rng.randf_range(40.0, JUMPABLE) if chance < 0.75 else rng.randf_range(JUMPABLE + 30.0,
-					HIGHEST)
-			out.append({"id": _id_of(wave, k), "wave": wave, "x": (column + 0.5) * tile,
-				"born": wave * INTERVAL, "column": column, "lift": lift})
-	return _paired(_spread(out))
+	# a wave's portals, and their partners, are settled once and for all: see _settle
+	while _waves.size() <= newest:
+		_waves.append(_settle(_waves.size()))
+	for wave in range(maxi(0, newest - _waves_open() + 1), newest + 1):
+		out.append_array(_waves[wave])
+	return out
+
+
+## How many waves are open at a time.
+func _waves_open() -> int:
+	return int(LIFETIME / INTERVAL)
+
+
+## What a wave brings, judged against the earlier waves still open as it opens, so the answer is the
+## same for as long as it is open, whenever a machine asks.
+func _settle(wave: int) -> Array[Dictionary]:
+	var older: Array[Dictionary] = []
+	for earlier in range(maxi(0, wave - _waves_open() + 1), wave):
+		older.append_array(_waves[earlier])
+	return _paired(_spread(_scatter(wave), older))
+
+
+## Where a wave's portals would open, before any is dropped for room.
+func _scatter(wave: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 17 + wave * 104729
+	var count := wave_size(wave)
+	# every wave gets a stretch of the world to each portal, in an order the seed shuffles: they are
+	# spread from one end to the other
+	var strips: Array[int] = []
+	for k in count:
+		strips.append(k)
+	for k in range(count - 1, 0, -1):
+		var swap := rng.randi_range(0, k)
+		var kept := strips[k]
+		strips[k] = strips[swap]
+		strips[swap] = kept
+	for k in count:
+		var first := margin
+		var last := floors.size() - margin - 1
+		var share := maxi((last - first + 1) / count, 1)
+		var low := first + strips[k] * share
+		var column := rng.randi_range(low, mini(low + share - 1, last))
+		var chance := rng.randf()
+		var lift := 0.0
+		# the first of a wave stands on the ground; of the others, half hang in the air
+		if k > 0 and chance > 0.5:
+			lift = rng.randf_range(40.0, JUMPABLE) if chance < 0.75 else rng.randf_range(JUMPABLE + 30.0,
+				HIGHEST)
+		out.append({"id": _id_of(wave, k), "wave": wave, "x": (column + 0.5) * tile,
+			"born": wave * INTERVAL, "column": column, "lift": lift})
+	return out
 
 
 ## Each portal's partner: the id of the portal it leads to ("partner", -1 for none).
@@ -126,12 +151,12 @@ func _paired(list: Array[Dictionary]) -> Array[Dictionary]:
 
 
 ## A portal that would open on top of an older one is dropped, so two are never too close to tell
-## apart.
-func _spread(list: Array[Dictionary]) -> Array[Dictionary]:
+## apart. The first wave has nothing older, and all of it opens.
+func _spread(list: Array[Dictionary], older: Array[Dictionary]) -> Array[Dictionary]:
 	var kept: Array[Dictionary] = []
 	for portal in list:
 		var crowded := false
-		for other in kept:
+		for other in older + kept:
 			if portal["wave"] > 0 and absf(other["x"] - portal["x"]) < SPACING:
 				crowded = true
 		if not crowded:
