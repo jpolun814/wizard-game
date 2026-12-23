@@ -10,7 +10,7 @@ extends RefCounted
 const RECORDS_PER_PACKET := 4  # the client sends its last this many records in each packet
 const MAX_BYTES := 4096  # a packet bigger than this is refused before it is read
 const MAX_PACKETS_PER_SECOND := 90  # the client sends 60 a second
-const BURST := 150  # more than an honest backlog after a hitch of a second or so, less than a flood
+const BURST := 150  # more than an honest backlog after the client's own hitch, less than a flood
 const MAX_CURSOR_POINTS := 240  # mouse samples in one tick: far more than a person can draw
 const MAX_TYPED := 64  # letters typed in one tick
 
@@ -113,8 +113,9 @@ static func _field_ok(key: Variant, value: Variant) -> bool:
 ## The abuse limit, as a token bucket (https://en.wikipedia.org/wiki/Token_bucket): a packet takes
 ## a token, tokens come back at MAX_PACKETS_PER_SECOND, and BURST of them can be saved up. Packets
 ## are counted when the server reads them, not when they were sent, so after a hitch an honest
-## client's backlog arrives all at once; a fixed count in each second took that for a flood. Time is
-## passed in, so an AI tool can run it on a fixed clock.
+## client's backlog arrives all at once; a fixed count in each second took that for a flood. A hitch
+## of the server's own is made up for on top of BURST (excuse). Time is passed in, so a test can run
+## it on a fixed clock.
 class Gate:
 	extends RefCounted
 
@@ -123,14 +124,53 @@ class Gate:
 
 	## True when this packet is within the limit. A packet past it is refused and takes nothing.
 	func admit(now_msec: int) -> bool:
-		if _last_msec >= 0:
-			var back := (now_msec - _last_msec) * MAX_PACKETS_PER_SECOND / 1000.0
-			_tokens = minf(_tokens + back, float(BURST))
-		_last_msec = now_msec
+		_refill(now_msec)
 		if _tokens < 1.0:
 			return false
 		_tokens -= 1.0
 		return true
+
+	## The server read nothing for unread_msec: what the limit allows in that time is saved up too,
+	## past BURST, since the packets sent meanwhile are all still to be read.
+	func excuse(now_msec: int, unread_msec: int) -> void:
+		_refill(now_msec)
+		_tokens += unread_msec * MAX_PACKETS_PER_SECOND / 1000.0
+
+	## Tokens come back up to BURST. What is saved past it (excuse) runs out at the same pace, as a
+	## backlog may take several reads to come in.
+	func _refill(now_msec: int) -> void:
+		if _last_msec >= 0:
+			var back := (now_msec - _last_msec) * MAX_PACKETS_PER_SECOND / 1000.0
+			_tokens = move_toward(_tokens, float(BURST), back)
+		_last_msec = now_msec
+
+
+## Every person's Gate, and when the server last looked at the clock, which is how it knows of a
+## stall of its own. The server calls read() each tick and before each packet it counts.
+class Gates:
+	extends RefCounted
+
+	var _gates := {}
+	var _read_msec := -1
+
+	## A gap longer than the engine makes up in physics steps is a stall, not an ordinary frame.
+	func read(now_msec: int) -> void:
+		var unread := now_msec - _read_msec
+		var stall := Engine.max_physics_steps_per_frame * 1000 / Engine.physics_ticks_per_second
+		if _read_msec >= 0 and unread > stall:
+			for gate: Gate in _gates.values():
+				gate.excuse(now_msec, unread)
+		_read_msec = now_msec
+
+	## A person's gate, made when first asked for. Made when they are let in, so that a stall before
+	## their first packet counts for them too.
+	func of(peer: int) -> Gate:
+		if not _gates.has(peer):
+			_gates[peer] = Gate.new()
+		return _gates[peer]
+
+	func forget(peer: int) -> void:
+		_gates.erase(peer)
 
 
 ## One person's records waiting on the server, and which of them to run this tick. It is Source's

@@ -69,6 +69,51 @@ func test_net_input_queue_and_gate() -> void:
 	assert_eq(admitted, NetInput.BURST)
 
 
+## How many of count packets read at one moment are let through.
+func _admitted(gates: NetInput.Gates, now_msec: int, count: int) -> int:
+	var admitted := 0
+	gates.read(now_msec)
+	for i in count:
+		if gates.of(1).admit(now_msec):
+			admitted += 1
+	return admitted
+
+
+## The server's own stall: the client's backlog is let through, whether or not it had sent anything
+## before, and read over more than one frame.
+func test_net_gate_spares_the_backlog_of_a_server_stall() -> void:
+	for sent_before in [0, 60]:
+		var gates := NetInput.Gates.new()
+		gates.of(1)
+		assert_eq(_admitted(gates, 1000, sent_before), sent_before)
+		assert_eq(_admitted(gates, 8000, 256), 256)
+		assert_eq(_admitted(gates, 8016, 164), 164)
+
+
+## A client silent while the server was reading saves up no more than BURST, and what a stall saves
+## past BURST is no free flood and runs out.
+func test_net_gate_still_stops_a_flood() -> void:
+	var quiet := NetInput.Gates.new()
+	quiet.of(1)
+	for msec in range(1000, 8000, 16):
+		quiet.read(msec)
+	assert_eq(_admitted(quiet, 8000, 1000), NetInput.BURST)
+
+	var stalled := NetInput.Gates.new()
+	stalled.of(1)
+	stalled.read(1000)
+	var saved := NetInput.BURST + NetInput.MAX_PACKETS_PER_SECOND * 7
+	assert_eq(_admitted(stalled, 8000, 1000), saved)
+
+	var later := NetInput.Gates.new()
+	later.of(1)
+	later.read(1000)
+	later.read(8000)
+	for msec in range(8016, 16000, 16):
+		later.read(msec)
+	assert_eq(_admitted(later, 16000, 1000), NetInput.BURST)
+
+
 func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 	var line := NetSnapshot.Line.new()
 	var held := NetSnapshot.Held.new()

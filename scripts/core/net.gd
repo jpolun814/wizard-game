@@ -91,7 +91,7 @@ var _upnp_thread: Thread
 # the name a log was sent under -> where it lies on this machine, until the one that keeps it says
 # it has it
 var _logs_sent := {}
-var _gates := {}
+var _gates := NetInput.Gates.new()
 var _ticks := 0
 var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person has been sent
 var _held := NetSnapshot.Held.new()  # on a person's machine: the snapshots to take deltas from
@@ -214,7 +214,7 @@ func host() -> Error:
 	var peer: MultiplayerPeer
 	connections = {}
 	queues = {}
-	_gates = {}
+	_gates = NetInput.Gates.new()
 	_ticks = 0
 	var enet := ENetMultiplayerPeer.new()
 	var error := enet.create_server(_port(), SEATS - 1)
@@ -266,7 +266,7 @@ func leave() -> void:
 	_scenes = {}
 	connections = {}
 	queues = {}
-	_gates = {}
+	_gates = NetInput.Gates.new()
 	scene = ""
 	server_drives = netserver
 	input_ticks = 0
@@ -457,6 +457,7 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
 	scene_mp.send_auth(peer, (NetJoin.OK_SERVER if netserver else NetJoin.OK).to_utf8_buffer())
 	scene_mp.complete_auth(peer)
+	_gates.of(peer)
 
 
 ## Gives the machine at the other end of a line time to build a world (SILENT_MS).
@@ -485,7 +486,10 @@ func _physics_process(_delta: float) -> void:
 		if own != null and up == MultiplayerPeer.CONNECTION_CONNECTED:
 			_send_records(own.unacked)
 		return
-	if not netserver or not is_host():
+	if not is_host():
+		return
+	_gates.read(Time.get_ticks_msec())  # every host counts packets (_receive_records)
+	if not netserver:
 		return
 	_ticks += 1
 	if _ticks % NetSnapshot.SEND_EVERY != 0:
@@ -598,10 +602,9 @@ func _receive_records(packet: PackedByteArray) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not is_host() or not connections.has(sender):
 		return
-	if not _gates.has(sender):
-		_gates[sender] = NetInput.Gate.new()
 	var now := Time.get_ticks_msec()
-	if not (_gates[sender] as NetInput.Gate).admit(now):
+	_gates.read(now)  # a stall that began after this tick's read
+	if not _gates.of(sender).admit(now):
 		kick(sender, "more than %d packets a second" % NetInput.MAX_PACKETS_PER_SECOND)
 		return
 	var records: Variant = NetInput.decode(packet)
@@ -629,7 +632,7 @@ func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
 	looks.forget(peer)
 	queues.erase(peer)
-	_gates.erase(peer)
+	_gates.forget(peer)
 	_lines.erase(peer)
 	interest.forget(peer)
 	if connections.has(peer):
