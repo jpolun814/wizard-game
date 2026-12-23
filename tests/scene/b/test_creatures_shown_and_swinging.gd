@@ -140,3 +140,28 @@ func test_skeleton_fights_one_another_machine_drives() -> void:
 	assert_gt(own.global_position.x, _spot.x + 40.0, "it goes for the other's skeleton")
 	mine.queue_free()
 	theirs.queue_free()
+
+
+func test_shown_creature_gets_up_from_a_faint() -> void:
+	var mob := _mob("basic", Vector2.ZERO, {"puppet": true})
+	mob.net_position = mob.global_position
+	await wait_physics_frames(50)
+	mob.faint(1.0)
+	await wait_physics_frames(40)
+	assert_true(mob.is_fainted())
+	assert_eq(_picture(mob).animation, &"death")
+	await wait_physics_frames(60)
+	assert_false(mob.is_fainted())
+	assert_eq(_picture(mob).animation, &"idle")
+
+
+func test_shown_hound_gets_up_from_a_faint() -> void:
+	var hound: Hound = load(Hound.SCENE).instantiate()
+	hound.caster = _lab.player
+	hound.puppet = true
+	hound.position = _spot
+	_lab.add_child(hound)
+	await wait_physics_frames(2)
+	hound.faint(0.5)
+	await wait_physics_frames(60)
+	assert_false(hound.is_fainted())

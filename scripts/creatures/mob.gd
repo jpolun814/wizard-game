@@ -338,20 +338,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x = _knock_x + _drift.x
 		move_and_slide()
 		return
-	if _fainted:
+	if _lies_fainted(delta):
 		_windup = 0.0
 		_charge = 0.0
-		_faint_left -= delta
-		if _faint_left <= 0.0 and not faint_stays:
-			_fainted = false
-			stamina = GET_UP
-			if _visual.sprite_frames.has_animation("idle"):
-				_visual.play("idle")
-		else:
-			_fall(delta)
-			velocity.x = _knock_x + _drift.x
-			move_and_slide()
-			return
+		_fall(delta)
+		velocity.x = _knock_x + _drift.x
+		move_and_slide()
+		return
 	_walk(delta)
 	if kinds[kind].effect == "smash":
 		_climb_ledges(delta)
@@ -370,6 +363,21 @@ func _climb_ledges(delta: float) -> void:
 		velocity.y = GIANT_JUMP
 		_stuck = 0.0
 	_last_x = global_position.x
+
+
+## Counts down a Faint. The spell is cast on every machine, so every machine counts it for itself, a
+## puppet's too. True while the creature lies there.
+func _lies_fainted(delta: float) -> bool:
+	if not _fainted:
+		return false
+	_faint_left -= delta
+	if _faint_left > 0.0 or faint_stays:
+		return true
+	_fainted = false
+	stamina = GET_UP
+	if _visual.sprite_frames.has_animation("idle"):
+		_visual.play("idle")
+	return false
 
 
 func _fall(delta: float) -> void:
@@ -431,7 +439,9 @@ func _glide(delta: float) -> void:
 		delta * 14.0)
 	velocity.x = step.x * 14.0
 	facing = net_facing
-	if net_swing and not _swing_seen:
+	if _frozen_time > 0.0 or _lies_fainted(delta):
+		_windup = 0.0  # what stops the host's swing stops it here
+	elif net_swing and not _swing_seen:
 		# a swing is drawn all the way through, even if the packets after the first are lost
 		_windup = _windup_time()
 		_lunge = 0.0

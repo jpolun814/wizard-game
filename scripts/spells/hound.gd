@@ -142,6 +142,7 @@ func _physics_process(delta: float) -> void:
 		velocity = (net_position - global_position) / maxf(delta, 0.001) * 0.25
 		facing = net_facing
 		global_position = global_position.lerp(net_position, 0.25)
+		_lies_fainted(delta)
 		_hold_the_page()
 		return
 	if not is_instance_valid(caster) or caster.dead:
@@ -160,12 +161,7 @@ func _physics_process(delta: float) -> void:
 ## it does.
 func _held(delta: float) -> bool:
 	_drift = _drift.move_toward(Vector2.ZERO, 900.0 * delta)
-	if _fainted:
-		_faint_left -= delta
-		if _faint_left <= 0.0 and not faint_stays:
-			_fainted = false
-			stamina = GET_UP
-	if not (is_frozen() or _fainted):
+	if not (_lies_fainted(delta) or is_frozen()):
 		return false
 	_fall(delta)
 	velocity.x = _knock_x + _drift.x
