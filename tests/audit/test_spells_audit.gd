@@ -45,6 +45,23 @@ func test_all_spell_text_lines_format_cleanly() -> void:
 	assert_eq(problems.size(), 0, "Spell text audit failed:\n%s" % "\n".join(problems))
 
 
+## A spell with no row is drawn by the AI mid-jump and misread (#111), and nothing else says so.
+## A row whose size is not its picture's was measured before the gesture changed.
+func test_every_spell_has_a_current_stroke_drift_row() -> void:
+	var table: Dictionary = BrainStrokes.drift_table()
+	var problems: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		var shape := GestureTemplates.preview_points(spell.gesture)
+		var size := GestureTemplates.bounds(shape).size.length()
+		if not table.has(spell_name):
+			problems.append("%s: no row" % spell_name)
+		elif absf(float(table[spell_name]["size"]) - size) > 1.0:
+			problems.append("%s: measured for another picture" % spell_name)
+	assert_eq(problems.size(), 0,
+		"Run godot --headless --path . -s ai_tools/measure_drift.gd\n%s" % "\n".join(problems))
+
+
 func _check_spell_fields(spell_name: String, spell: Spell, problems: Array[String]) -> void:
 	if spell.spell_name != spell_name:
 		problems.append("%s: mismatched spell_name '%s'" % [spell_name, spell.spell_name])
