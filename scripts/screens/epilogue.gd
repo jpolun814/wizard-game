@@ -11,8 +11,6 @@ extends CutScene
 const ROOM := "res://scenes/lab.tscn"
 const FLOOR_Y := float(ArenaGen.GROUND_Y)
 const STAND_X := 0.0
-# the stand is on the top of the stairs, as in the waiting room
-const STAND_Y := FLOOR_Y - Podium.TOP_ROWS * float(Podium.TILE)
 const WINNER_FROM := -520.0
 const WINNER_AT := -78.0  # where the winner stands to work at the stand: just in reach of its face
 const RUN := 330.0
@@ -58,9 +56,8 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	Hall.build(self, rng)
-	add_child(Podium.new(STAND_X, FLOOR_Y))
 	_lectern = Lectern.new()
-	_lectern.position = Vector2(STAND_X, STAND_Y)
+	_lectern.position = Vector2(STAND_X, FLOOR_Y)
 	_lectern.monitoring = false
 	add_child(_lectern)
 	_lectern.book.visible = false  # the book is not on its stand: it is in the winner's keeping
@@ -85,10 +82,10 @@ func _ready() -> void:
 	_build_overlay()
 	_cue(0.0, func() -> void: _fade(0.0, 0.7))
 	_cue(0.2, _walk_in)
-	_cue(1.0, _shot.bind(Vector2(STAND_X - 40.0, STAND_Y - 75.0), 2.5, 1.2))
+	_cue(1.0, _shot.bind(Vector2(STAND_X - 40.0, FLOOR_Y - 75.0), 2.5, 1.2))
 	_cue(2.2, _set_the_book_down)
 	# in close on the face of the stand, where the work is done
-	_cue(2.9, _shot.bind(Vector2(STAND_X + 6.0, STAND_Y - 32.0), 5.0, 0.9))
+	_cue(2.9, _shot.bind(Vector2(STAND_X + 6.0, FLOOR_Y - 32.0), 5.0, 0.9))
 	_cue(3.0, _bring_the_hammer)
 	for k in BLOWS.size():
 		_cue(BLOWS[k], _strike.bind(k))
@@ -130,18 +127,12 @@ func _build_winner() -> void:
 	add_child(_winner)
 
 
-## Puts the winner at an x position, on the ground or on whichever step is under them.
-func _stand_at(x: float) -> void:
-	_winner.position = Vector2(x, Podium.top_at(x, STAND_X, FLOOR_Y))
-
-
 func _walk_in() -> void:
 	_face = 1.0
 	_sprite.flip_h = false
 	_sprite.play("run")
 	var tween := create_tween()
-	# up the stairs, as far as the step they work from
-	tween.tween_method(_stand_at, WINNER_FROM, WINNER_AT, (WINNER_AT - WINNER_FROM) / RUN)
+	tween.tween_property(_winner, "position:x", WINNER_AT, (WINNER_AT - WINNER_FROM) / RUN)
 	tween.tween_callback(func() -> void: _sprite.play("idle"))
 
 

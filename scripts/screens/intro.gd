@@ -99,6 +99,12 @@ const FIGHT := [
 	{"at": 8.9, "kind": "hit", "a": 6, "b": 3},
 ]
 const CRACK_AT := 7.3  # seconds: the book gives way once the fight is under way
+# the book's rocking before that: how much each shot adds to its swing, the widest it gets (both in
+# radians), how fast it swings, and how fast it settles
+const ROCK_KICK := 0.14
+const ROCK_MOST := 0.32
+const ROCK_SPEED := 14.0
+const ROCK_SETTLE := 0.2
 const END := 14.1  # seconds, from the first frame to the world
 
 ## The sounds of the shots: a real attack spell cast each time (see `_cast_sound`).
@@ -119,6 +125,9 @@ var _bloom: Node2D
 var _bloom_k := 0.0  # how far the light of the tearing portal has spread: 0 to 1
 var _lectern: Lectern
 var _book: Sprite2D  # the spellbook, until it is torn apart
+var _book_rest_y := 0.0  # where it stands when it is upright
+var _rock := 0.0  # how far it swings to each side as the fight shakes it
+var _rock_phase := 0.0
 # how far the smoke that pours out of the torn book has reached toward where the portal will be
 var _stream_k := 0.0
 var _stream_from := Vector2.ZERO
@@ -196,6 +205,7 @@ func _process(delta: float) -> void:
 	# it says it once, then keeps out of the way
 	_hint.modulate.a = lerpf(1.0, 0.35, smoothstep(4.0, 6.0, _t))
 	_move_pages(delta)
+	_sway_book(delta)
 	_halo.queue_redraw()
 	_bloom.queue_redraw()
 	_destabilise(delta)
@@ -246,6 +256,7 @@ func _build_pile(rng: RandomNumberGenerator) -> void:
 	_lectern.monitoring = false
 	add_child(_lectern)
 	_book = _lectern.book
+	_book_rest_y = _book.position.y
 
 
 ## The sixteen wizards, each from its own frames, standing where they will arrive and facing the
@@ -427,16 +438,25 @@ func _staff(index: int) -> Vector2:
 	return wizard.position + Vector2(wizard.face * 38.0, -62.0)
 
 
-## The book rocks on its stand as a fight goes past it, before it gives way: a swing one way,
-## back the other, and settles. It is a sway, not a crack, so it reads as the fight pushing on it.
+## A shot goes past the book before it gives way, and sets it rocking harder. The shots come too
+## close together for each to have a swing of its own, so they add to one.
 func _rock_book() -> void:
-	if _opened or _book == null:
+	if _rock == 0.0:
+		_rock_phase = 0.0  # it starts from upright
+	_rock = minf(_rock + ROCK_KICK, ROCK_MOST)
+
+
+## The book swings from side to side, tipping on one lower corner and then the other, and settles
+## when the shots stop.
+func _sway_book(delta: float) -> void:
+	if _opened or _rock == 0.0:
 		return
-	var tween := create_tween()
-	tween.tween_property(_book, "rotation", 0.14, 0.12).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(_book, "rotation", -0.1, 0.16).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(_book, "rotation", 0.06, 0.14).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(_book, "rotation", 0.0, 0.2).set_trans(Tween.TRANS_SINE)
+	_rock = move_toward(_rock, 0.0, ROCK_SETTLE * delta)
+	_rock_phase += ROCK_SPEED * delta
+	_book.rotation = _rock * sin(_rock_phase)
+	# (it turns about the middle of its foot: it is lifted by as much as a corner would sink)
+	var half := Lectern.BOOK.get_width() * Lectern.BOOK_SCALE * 0.5
+	_book.position.y = _book_rest_y - half * absf(sin(_book.rotation))
 
 
 ## The portal surges: it flares, the hall shakes, and everyone flinches from it.

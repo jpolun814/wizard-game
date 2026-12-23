@@ -25,7 +25,7 @@ const HEAL_AFTER := 4.0
 ## on the left: the room is moved right to make room for it.
 # how far right the rest of the room moves (three chunks wider, for the court)
 const SHIFT := 18
-# three for the court, and one more at the right end, for the stairs the book stands on
+# three for the court, and one more at the right end, where the book stands
 const EXTRA_CHUNKS := 4
 ## The waiting room's seed is one number on every machine: a cast's luck is made from it, so the
 ## person's machine and the server must agree (issue #5). Not drawn from Dice.fresh(): each process
@@ -90,8 +90,8 @@ func _build_map() -> Variant:
 	_dig(heights, _at(LAVA), PIT_ROWS)
 	_dig(heights, _at(GAP), GAP_ROWS)
 	_dig(heights, _at(POND), PIT_ROWS)
-	for col in range(_podium_col() - 5, _podium_col() + 6):
-		heights[col - ArenaGen.FIRST_COL] = 0.0  # level ground for the stairs the pedestal stands on
+	for col in range(_book_col() - 5, _book_col() + 6):
+		heights[col - ArenaGen.FIRST_COL] = 0.0  # level ground around the book's stand
 	var cells := gen.build(_rng, heights)
 	for col in range(_at(CEILING).x, _at(CEILING).y + 1):
 		for row in [-3, -2]:
@@ -455,8 +455,8 @@ func _open_likeness() -> void:
 	add_child(_making)
 
 
-## The middle column of the stairs, in from the wall at the far end of the room.
-func _podium_col() -> int:
+## The column the book stands in, in from the wall at the far end of the room.
+func _book_col() -> int:
 	return gen.right_wall - 7
 
 
@@ -478,12 +478,8 @@ func _place_bottles() -> void:
 func _place_lectern() -> void:
 	_lectern = Lectern.new()
 	var far_right: bool = player.global_position.x < 0.0
-	var col := _podium_col() if far_right else ArenaGen.LEFT_WALL + 3
+	var col := _book_col() if far_right else ArenaGen.LEFT_WALL + 3
 	var floor_y := ArenaGen.surface_y(_cells, col)
-	if far_right:
-		# the pedestal stands on stairs, as in the cut-scene that follows
-		add_child(Podium.new(ArenaGen.column_x(col), floor_y, true))
-		floor_y -= Podium.TOP_ROWS * float(Podium.TILE)
 	_lectern.position = Vector2(ArenaGen.column_x(col), floor_y)
 	_lectern.add_to_group(&"exit_points")  # where a brain goes when there is nothing left to take
 	_lectern.body_entered.connect(_on_book_touched)

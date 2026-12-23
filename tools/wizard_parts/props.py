@@ -273,75 +273,7 @@ def make_bramble():
         cv.save(os.path.join(ART, "props", "bramble_%d.png" % (n + 1)))
 
 
-# ------------------------------------------------------------------- the marble stairs under the spellbook
-MARBLE = ramp("#faf8f4", "#dcdae0", "#aaa8bc", "#6c6a84")
-VEIN = ramp("#8a8ca8", "#6c6e8e", "#50526e", "#34364e")
 GILT = ramp("#fff0a0", "#f0c35a", "#c08a30", "#7a4a18")
-
-
-def make_podium():
-    """352 x 96: a landing 96 wide in the middle at the full height, and seven low steps down each side (12 px high, 16 deep), the way Podium.gd lays
-    them. White marble with grey-blue veins, mortar joints, a lit tread with a line of gilt along its front, and a shadowed foot."""
-    w, h = 352, 96
-    cv = canvas(w, h)
-    rng = np.random.RandomState(5)
-    yy, xx = rig.yy, rig.xx
-    top = np.full(w, h + 1)
-    for x in range(w):
-        d = abs(x - 176) - 48
-        if d < 0:
-            top[x] = 0
-        else:
-            n = d // 16 + 1
-            if n <= 7:
-                top[x] = 12 * n
-    solid = yy >= top[xx]
-    depth = yy - top[xx]
-    tone = np.full((h, w), 1)
-    tone[depth < 2] = 0
-    tone[depth >= 22] = 2
-    # the step's outer face, a darker band a couple of pixels wide at the end of each tread
-    edge_x = np.zeros(w, bool)
-    for x in range(1, w):
-        edge_x[x] = top[x] != top[x - 1] and top[x] <= h
-    for x in range(w - 1):
-        if top[x] != top[x + 1] and top[x] <= h:
-            edge_x[max(x - 1, 0):x + 1] = True
-    tone[(depth >= 2) & edge_x[xx]] = 2
-    joint = np.zeros((h, w), bool)
-    for course in range(0, 5):  # courses of blocks every 24 px, offset on alternate courses
-        yj = h - 24 * course
-        joint |= (yy == yj - 1) & solid & (depth > 3)
-        off = 24 if course % 2 else 0
-        joint |= ((xx + off) % 48 == 0) & (yy >= yj - 24) & (yy < yj) & solid & (depth > 3)
-    vein = np.zeros((h, w), bool)
-    for _ in range(22):
-        x0, y0 = rng.uniform(0, w), rng.uniform(0, h)
-        ang = rng.uniform(-0.5, 0.5) + (math.pi / 3 if rng.rand() < 0.5 else -math.pi / 3)
-        for t in np.arange(0, rng.uniform(24, 60), 0.5):
-            x, y = x0 + math.cos(ang) * t + math.sin(t * 0.35) * 2.0, y0 + math.sin(ang) * t + math.sin(t * 0.21) * 1.5
-            if 0 <= int(x) < w and 0 <= int(y) < h:
-                vein[int(y), int(x)] = True
-    vein &= solid & (depth > 3) & ~joint
-    speck = ((xx * 73856093 ^ yy * 19349663) % 29 == 0) & solid
-    px = cv.px
-    for y in range(h):
-        for x in range(w):
-            if solid[y, x]:
-                px[y, x, :3] = MARBLE[int(tone[y, x])]
-                px[y, x, 3] = 255
-    px[joint & solid, :3] = MARBLE[3]
-    px[vein, :3] = VEIN[1]
-    px[vein & (tone == 2), :3] = VEIN[2]
-    px[speck & (tone < 2) & ~joint, :3] = MARBLE[2]
-    for x in range(w):  # gilt along the front of every tread
-        if top[x] <= h and x % 16 not in (0, 15) or (top[x] == 0 and 128 < x < 224):
-            y = top[x] + 2
-            if y < h:
-                px[y, x, :3] = GILT[1]
-    px[(yy >= h - 2) & solid, :3] = MARBLE[3]
-    os.makedirs(os.path.join(ART, "tiles"), exist_ok=True)
-    Image.fromarray(px, "RGBA").save(os.path.join(ART, "tiles", "podium_marble.png"))
 
 
 # ------------------------------------------------------------------- the lectern, the book, and the smaller props
@@ -858,7 +790,7 @@ def make_snail():
 
 
 
-JOBS = {"vine": make_vines, "piranha": make_piranha, "flytrap": make_flytrap, "bramble": make_bramble, "podium": make_podium, "lectern": make_lectern, "plaque": make_plaque, "book": make_book, "lily": make_lily, "plank": make_plank, "quicksand": make_quicksand, "spikes": make_spikes, "door": make_door, "ship": make_shipwrecks, "shipbg": make_wreck_backdrops, "clouds": make_clouds, "snail": make_snail}
+JOBS = {"vine": make_vines, "piranha": make_piranha, "flytrap": make_flytrap, "bramble": make_bramble, "lectern": make_lectern, "plaque": make_plaque, "book": make_book, "lily": make_lily, "plank": make_plank, "quicksand": make_quicksand, "spikes": make_spikes, "door": make_door, "ship": make_shipwrecks, "shipbg": make_wreck_backdrops, "clouds": make_clouds, "snail": make_snail}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):
