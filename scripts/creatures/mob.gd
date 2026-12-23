@@ -73,7 +73,8 @@ var shared := false
 # in a network game, a roamer on a machine that is not the host: it shows what the host's one does
 # and decides nothing
 var puppet := false
-var net_position := Vector2.ZERO  # where the host says it is, while it is a puppet
+# where the host says it is, while it is a puppet (until it has said, where it was put: see _ready)
+var net_position := Vector2.ZERO
 var net_facing := 1.0
 var net_swing := false  # the host's is drawing back to strike
 # the wizard who raised this one from the dead (Raise Dead), or null for any other: it never attacks
@@ -191,6 +192,7 @@ func _ready() -> void:
 	_build_creature(data)
 	_dice = Dice.at(self).of(["creature", kind, Vector2i(global_position)])
 	_shot_timer = 0.8 + _dice.randf() * 1.2
+	net_position = global_position
 	if rises:
 		_spawn = RISE_TIME  # (see _climb_out)
 		# (the sound is the spell's own: Raise Dead plays "summon")
@@ -201,6 +203,23 @@ func _ready() -> void:
 		SPAWN_TIME + 0.2, 1.2, 1.5)
 	Sfx.cue("mob_" + kind, "summon", global_position)
 	modulate.a = 0.0
+
+
+## Counts down its arrival, on every machine alike: the climb out of its grave, or the fade in over
+## a summoning circle. True while it is still arriving.
+func _arriving(delta: float) -> bool:
+	if _spawn > 0.0:
+		_spawn -= delta
+		if rises:
+			_climb_out()
+		else:
+			modulate.a = clampf(1.0 - _spawn / SPAWN_TIME, 0.0, 1.0)
+		return true
+	modulate.a = 1.0
+	if rises:
+		rises = false
+		_visual.play("idle")
+	return false
 
 
 ## Rising from the grave: it appears lying as it lies when it has fallen (the last frame of its
@@ -299,20 +318,11 @@ func _physics_process(delta: float) -> void:
 			if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT)):
 		queue_free()
 		return
-	if _spawn > 0.0:
-		_spawn -= delta
-		if rises:
-			_climb_out()
-		else:
-			modulate.a = clampf(1.0 - _spawn / SPAWN_TIME, 0.0, 1.0)
+	if _arriving(delta):
 		_fall(delta)
 		velocity.x = 0.0
 		move_and_slide()
 		return
-	modulate.a = 1.0
-	if rises:
-		rises = false
-		_visual.play("idle")
 	_cooldown -= delta
 	_since_hit += delta
 	if (kinds[kind].effect == "dummy" and _since_hit > 3.0 and not felled_stays
@@ -415,7 +425,7 @@ func _walk(delta: float) -> void:
 func _glide(delta: float) -> void:
 	if _dead:
 		return
-	modulate.a = 1.0  # (the summoning fade-in is the host's own frame; a copy never runs it)
+	_arriving(delta)
 	var step := net_position - global_position
 	global_position = net_position if step.length() > 160.0 else global_position + step * minf(1.0,
 		delta * 14.0)
@@ -680,6 +690,9 @@ func _die() -> void:
 	_windup = 0.0
 	_charge = 0.0
 	_frozen_time = 0.0
+	# one struck down while it was still getting up is up no longer: it falls like any other
+	_spawn = 0.0
+	rises = false
 	Sfx.cue("mob_" + kind, "die", center())
 	Fx.burst(get_parent(), center(), _school_color(), 18, 180.0, 0.6, true)
 	Fx.smoke(get_parent(), center(), Color(0.25, 0.2, 0.3, 0.6), 5, 30.0)

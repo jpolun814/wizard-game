@@ -102,3 +102,41 @@ func test_vine_gone_under_a_climber_lets_them_step_off() -> void:
 	assert_false(climber.vine.climb())
 	assert_almost_eq(climber.air_vx, Wizard.SPEED, 0.1, "it steps off at a walk")
 	climber.queue_free()
+
+
+func test_shown_skeleton_rises_and_stands_where_it_was_raised() -> void:
+	var master := _wizard(Vector2(60.0, 0.0))
+	var risen := _mob("basic", Vector2.ZERO,
+		{"master": master, "roams": true, "rises": true, "puppet": true})
+	await wait_physics_frames(120)
+	assert_eq(_picture(risen).speed_scale, 1.0)
+	assert_eq(_picture(risen).animation, &"idle")
+	assert_almost_eq(risen.global_position.x, _spot.x, 1.0)
+	risen.call(&"_fell")
+	await wait_physics_frames(240)
+	assert_false(is_instance_valid(risen), "it is gone after its fall")
+	master.queue_free()
+
+
+func test_skeleton_whose_master_falls_as_it_rises_is_gone() -> void:
+	var master := _wizard(Vector2(60.0, 0.0))
+	var risen := _mob("basic", Vector2.ZERO, {"master": master, "roams": true, "rises": true})
+	await wait_physics_frames(30)
+	master.dead = true
+	await wait_physics_frames(240)
+	assert_false(is_instance_valid(risen))
+	master.queue_free()
+
+
+func test_skeleton_fights_one_another_machine_drives() -> void:
+	var mine := _wizard(Vector2(-300.0, 0.0))
+	var theirs := _wizard(Vector2(2000.0, -2000.0))
+	mine.set(&"fade_time", 0.0)
+	var own := _mob("basic", Vector2.ZERO, {"master": mine, "roams": true, "rises": true})
+	var other := _mob("basic", Vector2(200.0, 0.0),
+		{"master": theirs, "roams": true, "rises": true, "puppet": true})
+	other.net_position = other.global_position
+	await wait_physics_frames(180)
+	assert_gt(own.global_position.x, _spot.x + 40.0, "it goes for the other's skeleton")
+	mine.queue_free()
+	theirs.queue_free()
