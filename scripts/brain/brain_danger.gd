@@ -100,8 +100,9 @@ func danger_summary(point: Vector2) -> Vector3:
 	var rate := 0.0
 	var lethal := 0.0
 	var any := 0.0
-	for node in brain.notice.bearing_on(&"danger", point):
-		if node.has_method("peril_box") and not (node.peril_box() as Rect2).has_point(point):
+	for row: Array in _danger_rows():
+		var node: Node = row[0]
+		if row[1] != null and not (row[1] as Rect2).has_point(point):
 			continue
 		if not node.danger_at(point):
 			continue
@@ -113,6 +114,19 @@ func danger_summary(point: Vector2) -> Vector3:
 	if lethal == 0.0 and in_shoal(point):
 		lethal = 1.0
 	return Vector3(rate, lethal, any)
+
+
+## The dangers it knows of, each with the box it takes in (null for one that says none): asked for
+## once, and kept as long as the notice's other answers are, since places are asked about by the
+## thousand.
+func _danger_rows() -> Array:
+	var worked: Dictionary = brain.notice.worked()
+	if not worked.has("danger_rows"):
+		var rows := []
+		for node in brain.notice.bearing_on(&"danger", Vector2.ZERO):
+			rows.append([node, node.peril_box() if node.has_method("peril_box") else null])
+		worked["danger_rows"] = rows
+	return worked["danger_rows"]
 
 
 func clear_line(from: Vector2, to: Vector2) -> bool:

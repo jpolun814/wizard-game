@@ -39,6 +39,7 @@ var _clear_until := -1.0
 # what a tile of walking is worth during one search (set by _searched; -1 when no search is under
 # way)
 var _toll_rate := -1.0
+var _worked := {}  # the notice's `worked` for the search under way (set by _searched)
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
@@ -591,7 +592,12 @@ func no_path() -> Array[Vector2i]:
 func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 		also := {}) -> Array[Vector2i]:
 	var perils: Array = brain.notice.perils_known()
-	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(),
+	# (one that does nothing now, like mud baked dry, changes the ways as one gone does)
+	var acting := 0
+	for row: BrainNotice.Remembered in perils:
+		if not row.does.is_empty():
+			acting += 1
+	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(), acting,
 		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size()]
 	if stamp != _stamp:
 		_stamp = stamp
@@ -608,6 +614,7 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 	# the time that a tile of walking is worth is the same for every edge of one search: it is worked
 	# out once here, not per edge in _toll
 	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
+	_worked = brain.notice.worked()  # (nothing moves while one search runs)
 	var found: Array[Vector2i] = wizard.nav.path(from, to, shut, [],
 		_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
 		BrainExplore.SQUARE, also)
@@ -622,11 +629,12 @@ func _searched(from: Vector2i, to: Vector2i, shut: Array, only: Dictionary,
 ## come back, and the map charges that as the time it takes to.)
 ## A leap comes down on one tile; what lies under it is nothing to it.
 func _toll(from: Vector2i, to: Vector2i) -> float:
-	var worked: Dictionary = brain.notice.worked()
 	var key := Vector4i(from.x, from.y, to.x, to.y)
-	if not worked.has(key):  # (the searches of one moment go over the same steps again and again)
-		worked[key] = _harm_of(from, to)
-	var harm: float = worked[key]
+	# (the searches of one moment go over the same steps again and again)
+	var harm: float = _worked.get(key, -1.0)
+	if harm < 0.0:
+		harm = _harm_of(from, to)
+		_worked[key] = harm
 	var again := leap_again(fallen, from, to) * Wizard.SPEED / WizardRoute.TILE if WorldNav.leaps(from,
 		to) else 0.0
 	if harm <= 0.0:
@@ -648,11 +656,21 @@ func _harm_of(from: Vector2i, to: Vector2i) -> float:
 				return INF  # nobody leaps out of what holds the feet
 	var tiles := 1.0 if leap else maxf(Vector2(to - from).length(), 1.0)
 	# (a first bite, a flame that catches)
-	var entry := maxf(
-		brain.threat.entry_at(MoveMap.feet(to)) - brain.threat.entry_at(MoveMap.feet(from)), 0.0
-	)
-	return entry + brain.threat.hazard_at(MoveMap.feet(to),
-		false) * tiles * WizardRoute.TILE / Wizard.SPEED
+	var there := _tile_harm(to)
+	var entry := maxf(there[0] - _tile_harm(from)[0], 0.0)
+	return entry + there[1] * tiles * WizardRoute.TILE / Wizard.SPEED
+
+
+## What a tile would do to it, as [what getting in takes, harm a second]: many steps of a search
+## meet the same tile, so it is asked once.
+func _tile_harm(tile: Vector2i) -> PackedFloat64Array:
+	var known: Variant = _worked.get(tile)
+	if known != null:
+		return known
+	var feet := MoveMap.feet(tile)
+	var out := PackedFloat64Array([brain.threat.entry_at(feet), brain.threat.hazard_at(feet, false)])
+	_worked[tile] = out
+	return out
 
 
 ## The way from one tile to another that it can walk, over the whole world's map: not over a
