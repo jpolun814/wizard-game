@@ -379,7 +379,7 @@ func _draw() -> void:
 		var a := _stroke_alpha()
 		draw_polyline(_stroke, Color(c.r, c.g, c.b, 0.12 * a), 6.0)
 		draw_polyline(_stroke, Color(c.r, c.g, c.b, 0.4 * a), 3.0)
-		draw_polyline(_stroke, Color(c.r, c.g, c.b, a).lerp(Color.WHITE, 0.5), 2.0)
+		draw_polyline(_stroke, Color(c.r, c.g, c.b, a).lightened(0.5), 2.0)  # keeps the alpha
 	if _active_mask != 0 and not _stroke.is_empty():
 		# the orb sits on the pen (it was drawn at the world's own origin, a circle hanging in the air)
 		draw_set_transform(_stroke[_stroke.size() - 1])
