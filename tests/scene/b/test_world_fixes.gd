@@ -217,6 +217,15 @@ func _press(action: String) -> void:
 		await get_tree().process_frame
 
 
+func test_a_network_matchs_ai_level_is_forgotten_at_the_menu() -> void:
+	_host.state.level = 2  # as the lobby sets it from its players' ratings
+	_host.go(Net.MENU)
+	await wait_physics_frames(3)
+	_host.go("res://scenes/duel.tscn")
+	var duel: Duel = await _wait_duel()
+	assert_eq(duel.rival.brain.level, BrainLevel.LEVELS, "the duel plays at the old match's level")
+
+
 func _wait_duel(previous: Duel = null) -> Duel:
 	for _i in 600:
 		await get_tree().process_frame

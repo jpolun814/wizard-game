@@ -135,6 +135,8 @@ func _show_build() -> void:
 func _ready() -> void:
 	if Net.online():
 		Net.leave()  # back here from a game: this machine plays alone again until it hosts or joins
+	# the AI's level was for the players of the last match, however that game was left
+	host.state.level = 0
 	Music.play_for("menu")
 	_show_build()
 	_status.text = Net.farewell
