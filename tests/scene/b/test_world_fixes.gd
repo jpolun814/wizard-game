@@ -86,6 +86,21 @@ func _the_match_ends_in_the_waiting_room(world: World) -> void:
 	assert_true(_host.current is Lab, "stuck on the fallen screen")
 
 
+func test_the_place_shown_is_the_one_taken_at_the_fall() -> void:
+	var world := await _first_world()
+	var rivals := world.living()
+	for rival: Wizard in rivals.slice(5):
+		rival.take_damage(100000)
+	world.player.take_damage(100000)
+	assert_eq(world.match_end.stats.placement, 6)
+	for rival: Wizard in rivals.slice(0, 3):
+		rival.take_damage(100000)
+	world.hud.stats_requested.emit()
+	assert_eq(world.match_end.stats.placement, 6, "looking again")
+	var next := await _next_world(world, 1, "graveyard")
+	assert_eq(next.match_end.stats.placement, 6, "in the next world")
+
+
 func _press(action: String) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventAction.new()
@@ -121,7 +136,9 @@ func _last_world(biome: String) -> World:
 func _next_world(from: World, stage: int, biome: String) -> World:
 	var vitals: Array[Dictionary] = []
 	for seat: Wizard in from.seats:
-		if is_instance_valid(seat) and not seat.dead:
+		if seat == from.player:
+			vitals.append({"alive": not seat.dead, "max": seat.max_stamina, "stamina": seat.stamina})
+		elif is_instance_valid(seat) and not seat.dead:
 			vitals.append({"alive": true, "max": seat.max_stamina, "stamina": seat.stamina})
 		else:
 			vitals.append({"alive": false})

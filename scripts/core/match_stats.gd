@@ -32,6 +32,7 @@ var finished := false          # the match is over, so the clock stops
 # [biome, seconds into the match] for each world entered, for the Chronicle's graph
 var world_starts: Array = []
 var recorded := false          # the Chronicle already has this match
+var place := 0                 # where the person came, as the Chronicle has it; 0 while still in
 var _clock := 0.0
 var _by: Wizard                # who is striking, for the blow that is about to land
 var _by_class := ""            # what struck, for the match recorder
@@ -63,6 +64,7 @@ func begin(person: Wizard, state: MatchState) -> void:
 	series = []
 	finished = false
 	recorded = false
+	place = 0
 	world_starts = []
 	_clock = 0.0
 	_by = null

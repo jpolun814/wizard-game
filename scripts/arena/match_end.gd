@@ -58,6 +58,7 @@ func _record_match(place: int) -> void:
 	if world.state.stats.recorded:
 		return
 	world.state.stats.recorded = true
+	world.state.stats.place = place
 	Library.record_match_end(world.state.stats.summary(place, world.rivals.size() + 1, world.state))
 	Library.flush()
 
@@ -73,7 +74,7 @@ func _show_stats() -> void:
 	world.hud.offer_stats()
 	if not world.hud.stats_requested.is_connected(_look_at_stats):
 		world.hud.stats_requested.connect(_look_at_stats)
-	stats.show_stats(world.living().size() + 1, world.rivals.size() + 1, not world.living().is_empty())
+	stats.show_stats(world.state.stats.place, world.rivals.size() + 1, not world.living().is_empty())
 
 
 ## A few seconds after the person wins, their stats come up on their own, and the ending waits for
@@ -111,7 +112,7 @@ func _look_at_stats() -> void:
 		stats.data = world.state.stats
 		world.hud.add_child(stats)
 	world.hud.move_child(stats, -1)  # over everything else on the layer
-	stats.show_stats(world.living().size() + 1, world.rivals.size() + 1, not world.living().is_empty())
+	stats.show_stats(world.state.stats.place, world.rivals.size() + 1, not world.living().is_empty())
 
 
 ## The camera goes where the watched wizard is: the body of the world.player, hidden, is moved
