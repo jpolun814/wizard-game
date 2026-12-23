@@ -20,6 +20,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
+	Engine.time_scale = 1.0
 	remove_child(_host)
 	_host.free()
 
@@ -31,6 +32,30 @@ func test_the_clock_runs_in_the_last_world_and_it_never_collapses() -> void:
 	assert_gt(world.stage_time, before + 0.3, "the last world's clock stands still")
 	assert_false(world.stages.collapsing(), "the last world must never collapse")
 	assert_false(world.leaving)
+
+
+func test_a_duel_paused_between_rounds_does_not_load_the_next_one_behind_the_menu() -> void:
+	_host.go("res://scenes/duel.tscn")
+	var duel: Duel = await _wait_duel()
+	duel.rival.take_damage(100000)
+	duel.hud.toggle_pause()
+	Engine.time_scale = 10.0
+	await get_tree().create_timer(Duel.NEXT_ROUND_IN + 1.0, true).timeout
+	assert_true(_host.current == duel, "the next round loaded behind the pause menu")
+	assert_true(duel.hud.is_paused())
+	duel.hud.toggle_pause()
+	var next: Duel = await _wait_duel(duel)
+	assert_not_null(next, "the next round still comes once the menu is shut")
+	assert_false(get_tree().paused)
+
+
+func _wait_duel(previous: Duel = null) -> Duel:
+	for _i in 600:
+		await get_tree().process_frame
+		if _host.current is Duel and _host.current != previous:
+			await wait_physics_frames(2)
+			return _host.current
+	return null
 
 
 func _first_world(biome := "graveyard") -> World:

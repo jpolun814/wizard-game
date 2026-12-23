@@ -117,7 +117,7 @@ func _round_over(won: bool) -> void:
 		Color(0.7, 1.0, 0.7) if won else Color(1.0, 0.6, 0.6))
 	if is_instance_valid(rival):
 		rival.brain.dormant = true
-	get_tree().create_timer(NEXT_ROUND_IN).timeout.connect(func() -> void: host.reload())
+	get_tree().create_timer(NEXT_ROUND_IN, false).timeout.connect(func() -> void: host.reload())
 
 
 func _input(event: InputEvent) -> void:

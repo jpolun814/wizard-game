@@ -149,7 +149,7 @@ func count_wizards(delta: float) -> void:
 		MatchRecorder.finish(world)
 		_record_match(1)
 		win_stats_due = true
-		world.get_tree().create_timer(STATS_AFTER).timeout.connect(_show_win_stats)
+		world.get_tree().create_timer(STATS_AFTER, false).timeout.connect(_show_win_stats)
 		Library.flush()
 		Sfx.cue("match_end", "chant", world.player.center())
 	if standing.size() == 1 and Library.real_match() and (Net.is_host() or not Net.online()):
@@ -157,19 +157,19 @@ func count_wizards(delta: float) -> void:
 		var champion: Wizard = standing[0]
 		WizardShow.celebrate(champion)  # (a wizard made of parts has a way of winning)
 		# the winner is shown putting the book back, on every machine
-		world.get_tree().create_timer(EPILOGUE_AFTER).timeout.connect(
+		world.get_tree().create_timer(EPILOGUE_AFTER, false).timeout.connect(
 			epilogue_when_stats_are_away.bind(champion.look, champion.palette)
 		)
 	elif standing.size() <= 1 and Net.online() and Net.is_host():
 		won = true
 		# no winner: everyone just goes back to the waiting room
-		world.get_tree().create_timer(BACK_TO_ROOM).timeout.connect(back_to_room)
+		world.get_tree().create_timer(BACK_TO_ROOM, false).timeout.connect(back_to_room)
 
 
 ## The ending waits while the person is reading their stats, so it never cuts in on them.
 func epilogue_when_stats_are_away(look: String, palette: int) -> void:
 	if win_stats_due or (is_instance_valid(stats) and stats.visible):
-		world.get_tree().create_timer(0.5).timeout.connect(epilogue_when_stats_are_away.bind(look,
+		world.get_tree().create_timer(0.5, false).timeout.connect(epilogue_when_stats_are_away.bind(look,
 			palette))
 		return
 	end_with_epilogue(look, palette)
