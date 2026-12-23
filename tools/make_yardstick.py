@@ -4,6 +4,9 @@ Made once from the commit before the 2026-11-30 rewrite of the AI's decisions; d
 
     python tools/make_yardstick.py COMMIT
 
+Running it overwrites the copy, and the copy has been patched by hand since so that it still runs against the game. Carry those patches over afterwards
+(git log -- ai_tools/yardstick).
+
 Left shared, because they are the body, the eyes and the map of ways, not decisions: eyes, move_map, move_body,
 room_scan. If one of those changes how it behaves, the yardstick changes with it.
 """
@@ -13,7 +16,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "tests", "yardstick")
+OUT = os.path.join(ROOT, "ai_tools", "yardstick")
 SHARED = ["eyes", "move_map", "move_body", "room_scan"]
 OTHERS = ["scripts/spells/spell_facts.gd", "scripts/wizard/wizard_route.gd"]  # (not in the brain's folder, but part of how it decides)
 
