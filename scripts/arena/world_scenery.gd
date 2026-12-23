@@ -234,6 +234,7 @@ func lay_landmarks() -> void:
 		mud.planted_ground = heights
 		if pit.get("floor", false):
 			mud.custom_texture = SWAMP_MUD
+			mud.rewets = true
 			mud.z_index = -10
 		else:
 			mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud

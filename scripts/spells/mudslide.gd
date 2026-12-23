@@ -11,9 +11,13 @@ const TICK := 0.5
 const MIN_WIDTH := 60.0
 const MAX_WIDTH := 240.0
 const DRY_SECONDS := 2.5  # fire beside the pit this long bakes it dry
+# how long a pit that rewets stays dry once no fire is beside it
+const REWET_SECONDS := 2.5
+const GROW_SECONDS := 0.3  # a cast pit spreads out this long, and is drawn once after that
 const DEPTH := 18.0  # how far above the surface feet can be and still be caught
 
 const SAND := preload("res://art/props/quicksand.png")
+const SCROLL := preload("res://scripts/spells/mud_scroll.gdshader")
 const SAMPLES := 17  # ground heights taken across the pit, so the mud follows the slope
 const SINK_DEPTH := 14.0  # how deep the mud is drawn under its surface
 # and how deep in a pit the world has dug, which fades into the dark of the ground
@@ -22,11 +26,14 @@ const DUG_SINK_DEPTH := 30.0
 
 var width := 100.0
 var custom_texture: Texture2D
+# the jungle's floor: fire bakes it dry only for a while, and then it is mud again
+var rewets := false
 # for a pit the world digs (the jungle's): the ground's height at SAMPLES points across it, relative
 # to its middle, so it need not look at the ground
 var planted_ground := PackedFloat32Array()
 var _age := 0.0
 var _dried := 0.0
+var _wet_in := 0.0  # above zero while a pit that rewets lies dry
 var _tick := 0.0
 # where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does
 # not hang past them)
@@ -34,6 +41,7 @@ var _left := 0.0
 var _right := 0.0
 # the ground's height under the pit, sampled across it, relative to the pit
 var _surface := PackedFloat32Array()
+var _peril_box := Rect2()  # worked out once: a pit does not move or change shape
 func _ready() -> void:
 	var dug := not planted_ground.is_empty()
 	if not dug:
@@ -51,6 +59,9 @@ func _ready() -> void:
 	add_to_group("touchers")
 	z_index = -10 if custom_texture != null else 1
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var churn := ShaderMaterial.new()
+	churn.shader = SCROLL
+	material = churn
 	if not dug:
 		Sfx.cue("Mudslide", "mud", global_position, -4.0)
 		Fx.debris(get_parent(), global_position, Color("#c8a46a"), 10, 160.0)
@@ -115,16 +126,22 @@ func touch(body: Wizard) -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if FireQueries.fire_heat_near(get_tree(),
+	var heated := FireQueries.fire_heat_near(get_tree(),
 		Rect2(global_position + Vector2(_left, -DEPTH),
-		Vector2(_right - _left, DEPTH * 2.0)), 10.0) > 0.0:
+		Vector2(_right - _left, DEPTH * 2.0)), 10.0) > 0.0
+	if _wet_in > 0.0:
+		_stay_dry(delta, heated)
+		return
+	if heated:
 		_dried += delta  # fire bakes the mud hard
 		if _dried >= DRY_SECONDS:
-			Fx.smoke(get_parent(), global_position, Color(0.75, 0.62, 0.42, 0.6), 6, 26.0, 40.0)
-			queue_free()
+			_bake()
 			return
+	elif rewets:
+		_dried = 0.0  # a wide floor is not baked by one brief flame after another
 	_tick -= delta
-	queue_redraw()
+	if _age - delta < GROW_SECONDS:
+		queue_redraw()  # only while it is still spreading: the churn is the shader's
 	var hurt_tick := _tick <= 0.0
 	if hurt_tick:
 		_tick = TICK
@@ -140,8 +157,28 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## Baked hard: the pit is gone, or for one that rewets, gone for a while.
+func _bake() -> void:
+	Fx.smoke(get_parent(), global_position, Color(0.75, 0.62, 0.42, 0.6), 6, 26.0, 40.0)
+	if not rewets:
+		queue_free()
+		return
+	_wet_in = REWET_SECONDS
+	hide()
+
+
+## A dry pit waits until no fire has been beside it for a while, then is mud again.
+func _stay_dry(delta: float, heated: bool) -> void:
+	_wet_in = REWET_SECONDS if heated else _wet_in - delta
+	if _wet_in <= 0.0:
+		_dried = 0.0
+		show()
+
+
 ## True for anyone standing in the pit.
 func _caught(body: Node2D) -> bool:
+	if _wet_in > 0.0:
+		return false
 	var feet := body.global_position
 	var local_x := feet.x - global_position.x
 	if local_x < _left or local_x > _right:
@@ -161,33 +198,37 @@ func _surface_at(local_x: float) -> float:
 
 func danger_at(point: Vector2) -> bool:
 	var local_x := point.x - global_position.x
-	return (local_x >= _left - 10.0 and local_x <= _right + 10.0
+	return (_wet_in <= 0.0 and local_x >= _left - 10.0 and local_x <= _right + 10.0
 			and absf(point.y - (global_position.y + _surface_at(local_x))) < 50.0)
 
 
 ## The ground turned to pixel-art sand. The mud is drawn as a band that follows the sampled slope of
-## the ground,
-## sliding slowly sideways as it churns.
+## the ground; the
+## shader slides its sand sideways, so this runs only when the pit changes shape.
 func _draw() -> void:
 	if _surface.is_empty():
 		return
-	var grow := clampf(_age / 0.3, 0.0, 1.0)
+	var grow := clampf(_age / GROW_SECONDS, 0.0, 1.0)
 	var fade := clampf((LIFE - _age) / 0.6, 0.0, 1.0)
 	var tex: Texture2D = custom_texture if custom_texture != null else SAND
-	var scroll := fmod(_age * 6.0, tex.get_width())
 	var count := _surface.size()
 	var sink := DUG_SINK_DEPTH if not planted_ground.is_empty() else SINK_DEPTH
 	var bottom_shade := Color(0.35, 0.3, 0.25, fade) if sink > SINK_DEPTH else Color(1, 1, 1, fade)
 	var top_shade := Color(1, 1, 1, fade)
 	var v_bottom := minf(sink, tex.get_height()) / tex.get_height()
-	# Draw each column span as its own convex quad so concave hills never warp polygon UVs.
-	for i in range(count - 1):
-		var x0 := lerpf(_left * grow, _right * grow, float(i) / maxf(float(count - 1), 1.0))
-		var x1 := lerpf(_left * grow, _right * grow, float(i + 1) / maxf(float(count - 1), 1.0))
-		var y0 := _surface_at(x0) - 1.0
+	# Each straight run of the ground is its own convex quad, so concave hills never warp polygon
+	# UVs and a flat floor, however wide, is a single one.
+	var x0 := _left * grow
+	var y0 := _surface_at(x0) - 1.0
+	for i in range(1, count):
+		var x1 := lerpf(_left * grow, _right * grow, float(i) / maxf(float(count - 1), 1.0))
 		var y1 := _surface_at(x1) - 1.0
-		var u0 := (x0 + scroll) / tex.get_width()
-		var u1 := (x1 + scroll) / tex.get_width()
+		if i < count - 1:
+			var next := lerpf(_left * grow, _right * grow, float(i + 1) / float(count - 1))
+			if is_equal_approx(lerpf(y0, _surface_at(next) - 1.0, (x1 - x0) / (next - x0)), y1):
+				continue  # the run goes on straight
+		var u0 := x0 / tex.get_width()
+		var u1 := x1 / tex.get_width()
 		draw_polygon(
 			PackedVector2Array([Vector2(x0, y0), Vector2(x1, y1), Vector2(x1, y1 + sink),
 				Vector2(x0, y0 + sink)]),
@@ -195,6 +236,8 @@ func _draw() -> void:
 			PackedVector2Array([Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, v_bottom),
 				Vector2(u0, v_bottom)]),
 			tex)
+		x0 = x1
+		y0 = y1
 
 
 ## What going through it does (see Perils).
@@ -206,6 +249,8 @@ func peril_at(point: Vector2) -> Dictionary:
 func peril_box() -> Rect2:
 	if _surface.is_empty():
 		return Rect2(global_position - Vector2(160.0, 60.0), Vector2(320.0, 120.0))
+	if _peril_box.has_area():
+		return _peril_box
 	var lo := INF
 	var hi := -INF
 	for h: float in _surface:
@@ -213,11 +258,12 @@ func peril_box() -> Rect2:
 		hi = maxf(hi, h)
 	var min_x := global_position.x + _left - 16.0
 	var max_x := global_position.x + _right + 16.0
-	return Rect2(min_x, global_position.y + lo - 60.0, max_x - min_x, (hi - lo) + 120.0)
+	_peril_box = Rect2(min_x, global_position.y + lo - 60.0, max_x - min_x, (hi - lo) + 120.0)
+	return _peril_box
 
 
 func undone_by() -> Array:
 	return []
 
 
-## Rewind: nothing it reads changes (its place and reach are fixed).
+## Rewind: its place and reach are fixed, and a replay reads whether it is dry as it is now.

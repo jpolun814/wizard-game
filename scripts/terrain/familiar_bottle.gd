@@ -86,30 +86,6 @@ func is_under(wizard: Node2D) -> bool:
 	return reaches(SpellTargets.center_of(wizard))
 
 
-## A living spirit trapped in glass: rising cork-neck bubbles that spiral upward and pop into
-## faint diamond glints distinguish a bottle from a loose spellbook page.
-func _draw() -> void:
-	super._draw()
-	var center := Vector2(0.0, -FLOAT) + Vector2(0.0, sin(_t * 2.0) * BOB)
-	var col := _glow.lightened(0.28)
-	# Soft cork-neck bubbles drifting upward in a gentle spiral and popping into faint glints.
-	var neck := center + Vector2(0.0, -14.0)
-	for i in 5:
-		var life := fposmod(_t * 0.52 + float(i) / 5.0, 1.0)
-		var bx := sin(_t * 2.4 + float(i) * 1.9 + life * 4.5) * (4.0 + life * 9.0)
-		var by := -life * 34.0
-		var pos := neck + Vector2(bx, by)
-		var ba := sin(life * PI) * 0.85
-		var rad := 1.8 + life * 2.8
-		if life < 0.82:
-			draw_circle(pos, rad, Color(col.r, col.g, col.b, ba * 0.22))
-			draw_arc(pos, rad, 0.0, TAU, 10, Color(col.r, col.g, col.b, ba * 0.72), 1.1)
-			draw_circle(pos + Vector2(-rad * 0.32, -rad * 0.32), maxf(0.7, rad * 0.25),
-				Color(1.0, 0.98, 0.92, ba * 0.85))
-		else:
-			ArcaneFx.draw_spark(self, pos, 3.0 * (1.0 - (life - 0.82) / 0.18) + 1.0, col, ba)
-
-
 ## What an AI wizard that sees it keeps: the school it is, so it can weigh the bond (see
 ## SeenPage.bottle).
 func sight_facts() -> Dictionary:

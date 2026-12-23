@@ -58,7 +58,6 @@ const SKY_FLOOR_ROW := 160
 ## things standing about on it.
 const CRYPT_SPACING := 80  # columns between one crypt and the next
 # Narrow vertical jungle: massive world-trees dominating the entire map width.
-const MUD_STRIP := 8  # columns of the jungle's muddy floor that dry as one (two of its picture)
 const LOOKS := {
 	# dark, with rain and a fog
 	"graveyard": {"title": "The Graveyard", "tiles": "cemetery", "weather": ["rain", "fog"],
@@ -333,10 +332,10 @@ static func _lay_jungle_hazards(width: int, ponds: Array, mud: Array, _thorns: A
 	_mud_floor(mud, cursor, width - MARGIN - 1)
 
 
-## A stretch of the muddy floor, in strips of its own, so that a fire bakes only what it is beside.
+## A stretch of the muddy floor between pools, one pit from end to end.
 static func _mud_floor(mud: Array, first: int, last: int) -> void:
-	for a in range(first, last + 1, MUD_STRIP):
-		mud.append({"a": a, "b": mini(a + MUD_STRIP - 1, last), "floor": true})
+	if first <= last:
+		mud.append({"a": first, "b": last, "floor": true})
 
 
 ## The jungle's great trees, a wood of them along the ground where it is level and clear of the
