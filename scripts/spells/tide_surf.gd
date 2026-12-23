@@ -25,8 +25,6 @@ const CREST := 14.0      # where it is highest, just ahead of the rider
 const ROLL := 22.0       # how far the front rolls over and down ahead of the crest
 const RIDE := 24.0       # how high the water lifts the rider's feet, at its fullest
 const AHEAD := 44.0       # how far past its front the wave reads the ground: it feels a hill coming
-# a climb this steep (a rise as long as the run, 45 degrees) and the wave breaks at once
-const TOO_STEEP := 1.0
 # on a climb the wave spends itself this much faster for each unit of steepness
 const CLIMB_DRAIN := 5.0
 const SKIN_LENGTH := 150.0  # how long the stretch of water's top is that the rider can stand on
@@ -137,8 +135,10 @@ func _physics_process(delta: float) -> void:
 	_read_ground()
 	_hold_on_water()
 	# how steeply the ground rises ahead (negative going down)
-	var climb := (_ground_at(0.0) - _ground_at(CREST + ROLL + AHEAD)) / (CREST + ROLL + AHEAD)
-	if climb >= TOO_STEEP:
+	# (how far ahead it reads, and the steepness that breaks it, are in the drive's data)
+	var reads := float(ridden["reads"])
+	var climb := (_ground_at(0.0) - _ground_at(reads)) / reads
+	if climb >= float(ridden["steep"]):
 		_end(true)  # a wall or a cliff: the wave breaks against it at once
 		return
 	if climb > 0.12:
