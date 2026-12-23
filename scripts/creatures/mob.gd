@@ -63,7 +63,11 @@ var player: Node2D
 # a knight at its post: it stands still until a wizard comes near, then fights them, and walks back
 # to its post afterwards
 var guards := false
-var post_x := 0.0  # where a guard stands
+var post_x := 0.0:  # where a guard stands, and the way it faced when it was put there
+	set(x):
+		post_x = x
+		_post_facing = facing
+var _post_facing := 1.0
 # one the world left wandering (the graveyard's dead): it ambles about until a wizard comes near,
 # then gives chase
 var roams := false
@@ -75,7 +79,7 @@ var shared := false
 var puppet := false
 # where the host says it is, while it is a puppet (until it has said, where it was put: see _ready)
 var net_position := Vector2.ZERO
-var net_facing := 1.0
+var net_facing := 0.0  # which way the host says it faces (0 until it has said)
 var net_swing := false  # the host's is drawing back to strike
 # the wizard who raised this one from the dead (Raise Dead), or null for any other: it never attacks
 # its master, and fights the dead another wizard raised
@@ -401,12 +405,14 @@ func _walk(delta: float) -> void:
 	var stands_to_shoot: bool = shooter and distance < SPIT_STAND_RANGE and sees
 	if guards and distance > GUARD_NOTICE:
 		_hold_post(speed)
+		_face(null)
 		return
 	if roams and distance > ROAM_NOTICE:
 		if master != null:
 			_follow_master(speed)
 		else:
 			_amble(delta, speed)
+		_face(null)
 		return
 	# right on top of the player: stop instead of walking through
 	var close := absf(to_player.x) < 18.0
@@ -422,10 +428,21 @@ func _walk(delta: float) -> void:
 		elif is_on_wall():
 			velocity.y = GIANT_JUMP if kinds[kind].effect == "smash" else MOB_JUMP
 	move_and_slide()
+	_face(target)
 	if shooter and target:
 		_update_shooter(delta, distance, sees, data.shot)
 	if data.role == "melee" and target and data.effect != "dummy":
 		_update_melee(delta, distance)
+
+
+## Turns it to whoever it has noticed while it stands, draws back or charges, and otherwise the way
+## it walks. (A blow lands the way it faces, so it turns before it begins one.)
+func _face(noticed: Node2D) -> void:
+	if noticed != null and (_windup > 0.0 or _charge > 0.0 or absf(velocity.x) < 5.0):
+		var across := noticed.global_position.x - global_position.x
+		facing = signf(across) if across != 0.0 else facing
+	elif absf(velocity.x) >= 5.0:
+		facing = signf(velocity.x)
 
 
 ## A puppet follows the host's mob: it glides to where it is, walking when it moves, and draws back
@@ -438,7 +455,11 @@ func _glide(delta: float) -> void:
 	global_position = net_position if step.length() > 160.0 else global_position + step * minf(1.0,
 		delta * 14.0)
 	velocity.x = step.x * 14.0
-	facing = net_facing
+	if net_facing != 0.0:
+		facing = net_facing
+	else:
+		# (nobody says it of the waiting room's dummies: they watch the wizard at this machine)
+		_face(player)
 	if _frozen_time > 0.0 or _lies_fainted(delta):
 		_windup = 0.0  # what stops the host's swing stops it here
 	elif net_swing and not _swing_seen:
@@ -558,6 +579,8 @@ func _amble(delta: float, speed: float) -> void:
 ## it was drawn away.
 func _hold_post(speed: float) -> void:
 	var off := post_x - global_position.x
+	if absf(off) <= 6.0:
+		facing = _post_facing
 	velocity.x = (signf(off) * speed if absf(off) > 6.0 else 0.0) + _knock_x + _drift.x
 	move_and_slide()
 
@@ -623,7 +646,8 @@ func _target() -> Node2D:
 	var decoy := Decoy.nearest(get_tree(), center(), DECOY_NOTICE)
 	if decoy != null and _can_reach(decoy):
 		return decoy
-	return player
+	# (a wizard who left the game a moment ago is a freed node, until the next look round)
+	return player if is_instance_valid(player) else null
 
 
 ## True when nothing solid stands between the enemy and its target.
@@ -867,22 +891,15 @@ func _process(delta: float) -> void:
 
 
 ## Picks the animation for what the enemy is doing: attacking (the wind-up of a hit, the charge of a
-## shot), flinching, walking or idling, and faces
-## where it is going.
+## shot), flinching, walking or idling.
 func _animate(delta: float) -> void:
-	if not _dead and _frozen_time <= 0.0:
-		if player and (_windup > 0.0 or _charge > 0.0 or absf(velocity.x) < 5.0):
-			facing = (signf(player.global_position.x - global_position.x)
-					if player.global_position.x != global_position.x else facing)
-		elif absf(velocity.x) >= 5.0:
-			# (a servant with no one to fight turns the way it walks, after its master)
-			facing = signf(velocity.x)
 	var lunge := 0.0
 	if _lunge > 0.0:
 		lunge = roundf(sin(_lunge * PI) * 8.0) * facing
 		_lunge = maxf(_lunge - delta * 3.0, 0.0)
+	# (a puppet glides, so physics never says it is on the floor)
 	var moving := (not _dead and not _fainted and _frozen_time <= 0.0 and absf(velocity.x) > 5.0
-		and is_on_floor())
+		and (puppet or is_on_floor()))
 	var wanted := "idle"
 	if _fainted and _visual.sprite_frames.has_animation("death"):
 		wanted = "death"

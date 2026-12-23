@@ -125,6 +125,7 @@ func _ready() -> void:
 	_apply_material()
 	_visual.play("default")
 	net_position = global_position
+	net_facing = facing
 	Sfx.cue("Bloodhound", "bark", global_position, -4.0)
 
 

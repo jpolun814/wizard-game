@@ -165,3 +165,48 @@ func test_shown_hound_gets_up_from_a_faint() -> void:
 	hound.faint(0.5)
 	await wait_physics_frames(60)
 	assert_false(hound.is_fainted())
+
+
+func test_shown_creature_walks_and_faces_as_its_driver_says() -> void:
+	_put_player(Vector2(-60.0, 0.0))
+	var mob := _mob("basic", Vector2.ZERO, {"puppet": true, "player": _lab.player})
+	mob.net_position = mob.global_position
+	mob.net_facing = 1.0
+	await wait_physics_frames(60)
+	assert_eq(mob.facing, 1.0, "standing, with this machine's wizard behind it")
+	for k in 40:
+		if k % 3 == 0:
+			mob.net_position.x += 4.0
+		await wait_physics_frames(1)
+	assert_eq(_picture(mob).animation, &"walk")
+	mob.net_swing = true
+	await wait_physics_frames(5)
+	assert_true(mob.is_drawing_back())
+	assert_eq(mob.facing, 1.0, "drawing back")
+
+
+func test_creature_faces_the_decoy_it_attacks() -> void:
+	_put_player(Vector2(-120.0, 0.0))
+	var mob := _mob("basic", Vector2.ZERO, {"roams": true})
+	_decoy(Vector2(35.0, 0.0))
+	var faced := []
+	for k in 120:
+		await wait_physics_frames(1)
+		if mob.is_drawing_back():
+			await wait_physics_frames(2)
+			faced.append(mob.facing)
+			break
+	assert_eq(faced, [1.0])
+
+
+func test_guard_with_nobody_near_faces_the_way_it_was_put() -> void:
+	_put_player(Vector2(-700.0, 0.0))
+	var guard := _mob("knight")
+	guard.guards = true
+	guard.post_x = guard.global_position.x
+	await wait_physics_frames(80)
+	assert_eq(guard.facing, 1.0)
+	guard.global_position.x += 80.0
+	await wait_physics_frames(120)
+	assert_almost_eq(guard.global_position.x, guard.post_x, 7.0)
+	assert_eq(guard.facing, 1.0, "back at its post")
