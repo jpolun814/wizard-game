@@ -47,3 +47,20 @@ func test_likeness_scores_mirrored_variant_high() -> void:
 	var cloud := QRecognizer.make_cloud("wave", mirrored)
 	var score := GestureLibrary.likeness(cloud, "wave")
 	assert_gt(score, 0.7, "Mirrored wave should match gesture clouds")
+
+
+## A wall is a straight line at whatever slope it was cast, so its accuracy is how straight it is,
+## not whether it slopes like the book's picture.
+func test_wall_likeness_ignores_the_slope() -> void:
+	var lines := {
+		"stone_wall": [Vector2(100, -80), Vector2(-100, -80), Vector2(100, 0), Vector2(-100, 0),
+			Vector2(20, -100)],
+		"wall": [Vector2(0, -100), Vector2.from_angle(deg_to_rad(-75.0)) * 100.0],
+	}
+	for gesture: String in lines:
+		for along: Vector2 in lines[gesture]:
+			var points := PackedVector2Array()
+			for i in 33:
+				points.append(along * float(i) / 32.0)
+			var score := GestureLibrary.likeness(QRecognizer.make_cloud("", points), gesture)
+			assert_gt(score, 0.9, "%s along %s" % [gesture, along])

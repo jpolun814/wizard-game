@@ -40,12 +40,17 @@ static var _drawn := {}  # gesture -> Array of PackedVector2Array, the person's 
 static var _pictures := {}  # gesture -> a recognizer holding its book picture alone
 
 
-## A recognizer holding the examples of these gestures. Every straight-line gesture is read as
-## "flick" (see StrokeReader.settle).
+## The name a gesture's examples are kept under. Every straight-line gesture is read as "flick" (see
+## StrokeReader.settle): where and how it was drawn tells them apart, not its shape.
+static func example_name(gesture: String) -> String:
+	return "flick" if gesture in ["wall", "stone_wall", "flick_toward"] else gesture
+
+
+## A recognizer holding the examples of these gestures.
 static func recognizer(gestures: Array) -> QRecognizer:
 	var wanted: Array[String] = []
 	for gesture: String in gestures:
-		var name := "flick" if gesture in ["wall", "stone_wall", "flick_toward"] else gesture
+		var name := example_name(gesture)
 		if not name in wanted:
 			wanted.append(name)
 	wanted.sort()
@@ -62,6 +67,7 @@ static func recognizer(gestures: Array) -> QRecognizer:
 ## How close a stroke is to any valid example of the gesture (including mirrored/rotated variants),
 ## from 0 to 1.
 static func likeness(stroke: QRecognizer.Cloud, gesture: String) -> float:
+	gesture = example_name(gesture)
 	if not _pictures.has(gesture):
 		_make([gesture])
 		var judge := QRecognizer.new()
@@ -143,7 +149,7 @@ static func all_gestures() -> Array[String]:
 	var out: Array[String] = []
 	for spell_name: String in SpellData.spells:
 		var gesture: String = SpellData.spells[spell_name].gesture
-		var name := "flick" if gesture in ["wall", "stone_wall", "flick_toward"] else gesture
+		var name := example_name(gesture)
 		if not name in out:
 			out.append(name)
 	out.sort()
@@ -275,8 +281,7 @@ static func _load_drawn() -> void:
 			elif xml.get_node_name() == "Point":
 				points.append(Vector2(float(xml.get_named_attribute_value("X")),
 					float(xml.get_named_attribute_value("Y"))))
-		if gesture in ["wall", "stone_wall", "flick_toward"]:
-			gesture = "flick"
+		gesture = example_name(gesture)
 		if not _drawn.has(gesture):
 			_drawn[gesture] = []
 		_drawn[gesture].append(points)
