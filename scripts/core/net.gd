@@ -363,8 +363,8 @@ func send_play_log(name: String, packed: PackedByteArray, local_path: String) ->
 	if not online():
 		return
 	if is_host():  # this machine keeps the game: it keeps its own log too, in the folder for kept logs
-		_keep_play_log(name, packed, my_id())
-		DirAccess.remove_absolute(local_path)
+		if _keep_play_log(name, packed, my_id()):
+			DirAccess.remove_absolute(local_path)
 		return
 	_logs_sent[name] = local_path
 	_receive_play_log.rpc_id(1, name, packed)
@@ -375,8 +375,8 @@ func _receive_play_log(name: String, packed: PackedByteArray) -> void:
 	if not is_host():
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	_keep_play_log(name, packed, sender)
-	_play_log_kept.rpc_id(sender, name)
+	if _keep_play_log(name, packed, sender):
+		_play_log_kept.rpc_id(sender, name)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -386,19 +386,23 @@ func _play_log_kept(name: String) -> void:
 		_logs_sent.erase(name)
 
 
-## Writes a received log into LOG_DIR, as a file of the machine that sent it. Too large a log, or
-## too many, are thrown away (and still said to be kept, so the sender lets them go).
-func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> void:
+## Writes a received log into LOG_DIR, as a file of the machine that sent it, and says whether the
+## sender may let its copy go: not when the log could not be written. Too large a log, or too many,
+## are thrown away (and the sender still lets them go).
+func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
 	if packed.size() > LOG_MAX_BYTES:
-		return
+		return true
 	DirAccess.make_dir_recursive_absolute(LOG_DIR)
 	var dir := DirAccess.open(LOG_DIR)
-	if dir == null or dir.get_files().size() >= LOG_MAX_FILES:
-		return
-	var file := FileAccess.open("%s/peer%d_%s" % [LOG_DIR, sender,
-		name.get_file().validate_filename()], FileAccess.WRITE)
-	if file != null:
-		file.store_buffer(packed)
+	var error := DirAccess.get_open_error()
+	if dir != null:
+		if dir.get_files().size() >= LOG_MAX_FILES:
+			return true
+		error = SafeFile.write("%s/peer%d_%s" % [LOG_DIR, sender,
+			name.get_file().validate_filename()], packed)
+	if error != OK:
+		push_warning("a play log could not be kept (%s): its sender keeps it" % error_string(error))
+	return error == OK
 
 
 @rpc("any_peer", "call_remote", "reliable")
