@@ -51,6 +51,17 @@ static func air_time(w: Wizard) -> float:
 	return 2.0 * absf(Wizard.JUMP_VELOCITY) / w.gravity
 
 
+## A giant's stomp sticks the player in the ground: their body sinks down out of sight, and they
+## cannot move or jump
+## until it lets go.
+static func stick_in_ground(w: Wizard, seconds: float) -> void:
+	if w.is_likeness() and not WizardNet.is_mine(w):
+		return
+	w.apply_debuff("root", seconds)
+	w.stuck_time = maxf(w.stuck_time, seconds)
+	WizardShow.sink(w, true)
+
+
 ## Anything that moves the body out of the ground (a push, a pull, a blink, a knock) frees it. It
 ## can be stuck again only
 ## by the next stomp.

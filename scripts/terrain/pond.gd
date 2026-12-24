@@ -13,7 +13,6 @@ extends Area2D
 ## fills and the pool's level drops.
 
 const ICE_THICKNESS := 14.0
-const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
 # the bottom of a slab of ice is one rounded curve from its top corners down to its middle:
 # steep at the ends, so it slopes in all the way, and smooth at the bottom, so it has no point
 const ICE_BOTTOM_POWER := 0.6
@@ -115,9 +114,6 @@ var _edges: Array = []    # and the bright edges of its open surface: each {"lin
 # the open air round the liquid, cut to its space, for cutting the liquid to the ground
 var _air: Array = []
 var _air_area := Rect2()
-var _box := Rect2()  # see wet_box, and the grid and version it was worked out from
-var _box_grid: LiquidGrid
-var _box_version := -1
 var _air_dirty := true
 
 
@@ -433,25 +429,6 @@ func _on_ground_changed(area: Rect2) -> void:
 		grid.read_ground(_solid, area.grow(LiquidGrid.CELL))
 
 
-## The box round all of the liquid where it is now: the pool as it was dug until it flows, and empty
-## once it has all gone.
-func wet_box() -> Rect2:
-	if grid == null:
-		return Rect2(global_position, Vector2(width, depth))
-	if grid == _box_grid and grid.version == _box_version:
-		return _box
-	_box = Rect2()
-	var wet := grid.wet_columns()
-	for c in range(wet.x, wet.y + 1):
-		for run: Array in grid.runs_in(c):
-			var column := Rect2(grid.origin.x + c * LiquidGrid.CELL, run[0], LiquidGrid.CELL,
-				run[1] - run[0])
-			_box = column if not _box.has_area() else _box.merge(column)
-	_box_grid = grid
-	_box_version = grid.version
-	return _box
-
-
 ## True where a point is in the liquid.
 func wet_at(point: Vector2) -> bool:
 	if grid != null:
@@ -530,41 +507,10 @@ func _on_ice(body: Node2D) -> bool:
 	return false
 
 
-## The stretch of surface that ice drawn between two x positions would cover, as
-## {"left", "right", "level"}: as far as the pond reaches, or, where the liquid flows, as far as the
-## surface stays level on from the water nearest the middle of the line. Empty where there is nothing
-## to freeze (lava does not freeze).
-func ice_span(x0: float, x1: float) -> Dictionary:
-	if lava:
-		return {}
-	if grid == null:
-		var from := maxf(x0, global_position.x)
-		var to := minf(x1, global_position.x + width)
-		return {} if to - from < LEAST_ICE else {"left": from, "right": to, "level": global_position.y}
-	# (the line's middle may be over the bank: the water is looked for outward from it)
-	var middle := (x0 + x1) * 0.5
-	var out := 0.0
-	while out <= (x1 - x0) * 0.5:
-		for x: float in [middle - out, middle + out]:
-			var level := grid.surface_at(x)
-			if level == INF:
-				continue
-			var left := x
-			var right := x
-			while left - 8.0 >= x0 and absf(grid.surface_at(left - 8.0) - level) <= LiquidGrid.CELL:
-				left -= 8.0
-			while right + 8.0 <= x1 and absf(grid.surface_at(right + 8.0) - level) <= LiquidGrid.CELL:
-				right += 8.0
-			if right - left >= LEAST_ICE:
-				return {"left": left, "right": right, "level": level}
-		out += 8.0
-	return {}
-
-
 ## Freezes the surface between two x positions, as far as the pond reaches, for `seconds` before it
 ## thaws (a Frost Bridge's grown time). Returns false where there is nothing to freeze.
 func freeze_span(x0: float, x1: float, seconds: float) -> bool:
-	var span := ice_span(x0, x1)
+	var span := PondQueries.ice_span(self, x0, x1)
 	if span.is_empty():
 		return false
 	var left: float = span["left"]

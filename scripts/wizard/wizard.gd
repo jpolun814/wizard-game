@@ -742,17 +742,6 @@ func push(impulse: Vector2) -> void:
 		pose.shoved(impulse)
 
 
-## A giant's stomp sticks the player in the ground: their body sinks down out of sight, and they
-## cannot move or jump
-## until it lets go.
-func stick_in_ground(seconds: float) -> void:
-	if is_likeness() and not WizardNet.is_mine(self):
-		return
-	apply_debuff("root", seconds)
-	stuck_time = maxf(stuck_time, seconds)
-	WizardShow.sink(self, true)
-
-
 func _process(delta: float) -> void:
 	if WizardNet.is_person(self):
 		# (the cursor is read every frame drawn, which may be oftener than a tick: see PersonInput)

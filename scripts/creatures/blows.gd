@@ -37,7 +37,7 @@ static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String,
 		# a wizard's own blow goes through the laws of its school, and is counted as theirs
 		SpellTargets.hurt(wizard, amount, school, false, false, by)
 	if stick > 0.0 and not WizardStatus.is_held_fast(wizard):
-		wizard.stick_in_ground(stick)
+		WizardMotion.stick_in_ground(wizard, stick)
 	elif throw != Vector2.ZERO:
 		wizard.push(throw)
 

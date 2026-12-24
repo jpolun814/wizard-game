@@ -27,7 +27,7 @@ func _ready() -> void:
 	var frozen := 0
 	for pond in get_tree().get_nodes_in_group("ponds"):
 		# The line must be drawn near the pond's surface: on it, or a little above or below.
-		var span: Dictionary = pond.ice_span(box.position.x, box.end.x)
+		var span: Dictionary = PondQueries.ice_span(pond, box.position.x, box.end.x)
 		if span.is_empty():
 			continue
 		var level: float = span["level"]
@@ -65,7 +65,7 @@ func _freeze_ground(box: Rect2) -> bool:
 	while x <= box.end.x:
 		var found := SpellTargets.solid_below(world, Vector2(x, middle.y - 200.0), 400.0)
 		# (under a wall there is no ground to freeze: the sheet stops at it)
-		var here := INF if SpellTargets.built_over(world, found) else found.y
+		var here := INF if OpenGround.built_over(world, found) else found.y
 		if absf(here - run_level) > LEVEL:
 			# a step: a new stretch begins, if the line was drawn near the ground here
 			run_level = here if _drawn_near(box, here) else INF

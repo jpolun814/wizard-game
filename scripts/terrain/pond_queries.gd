@@ -6,6 +6,8 @@ extends RefCounted
 ## public state and the "ponds" group, so they live here and not in Pond, which keeps what a
 ## pool does to itself (pouring, freezing, its peril).
 
+const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
+
 ## The pool whose liquid has room at a point of the world, or null if there is none.
 static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
@@ -88,3 +90,47 @@ static func draw_off(pond: Pond, area: Rect2, amount: float) -> float:
 	if pond.grid == null:
 		return 0.0
 	return pond.grid.take(area, amount)
+
+
+## The stretch of surface that ice drawn between two x positions would cover, as
+## {"left", "right", "level"}: as far as the pond reaches, or, where the liquid flows, as far as the
+## surface stays level on from the water nearest the middle of the line. Empty where there is
+## nothing to freeze (lava does not freeze).
+static func ice_span(pond: Pond, x0: float, x1: float) -> Dictionary:
+	if pond.lava:
+		return {}
+	if pond.grid == null:
+		var from := maxf(x0, pond.global_position.x)
+		var to := minf(x1, pond.global_position.x + pond.width)
+		return ({} if to - from < LEAST_ICE
+			else {"left": from, "right": to, "level": pond.global_position.y})
+	# (the line's middle may be over the bank: the water is looked for outward from it)
+	var middle := (x0 + x1) * 0.5
+	var out := 0.0
+	while out <= (x1 - x0) * 0.5:
+		for x: float in [middle - out, middle + out]:
+			var level := pond.grid.surface_at(x)
+			if level == INF:
+				continue
+			var left := x
+			var right := x
+			while left - 8.0 >= x0 and absf(pond.grid.surface_at(left - 8.0) - level) <= LiquidGrid.CELL:
+				left -= 8.0
+			while right + 8.0 <= x1 and absf(pond.grid.surface_at(right + 8.0) - level) <= LiquidGrid.CELL:
+				right += 8.0
+			if right - left >= LEAST_ICE:
+				return {"left": left, "right": right, "level": level}
+		out += 8.0
+	return {}
+
+
+## The box round all of a flowing pool's liquid where it is now; empty once it has all gone.
+static func wet_box(pond: Pond) -> Rect2:
+	var box := Rect2()
+	var wet := pond.grid.wet_columns()
+	for c in range(wet.x, wet.y + 1):
+		for run: Array in pond.grid.runs_in(c):
+			var column := Rect2(pond.grid.origin.x + c * LiquidGrid.CELL, run[0], LiquidGrid.CELL,
+				run[1] - run[0])
+			box = column if not box.has_area() else box.merge(column)
+	return box

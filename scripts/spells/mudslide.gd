@@ -96,9 +96,9 @@ func _ready() -> void:
 
 
 ## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see
-## SpellTargets.ground_run.
+## OpenGround.run.
 func _lay_on_ground() -> void:
-	var run := SpellTargets.ground_run(get_world_2d(), global_position, width, SAMPLES)
+	var run := OpenGround.run(get_world_2d(), global_position, width, SAMPLES)
 	var first := SAMPLES / 2
 	var last := SAMPLES / 2
 	for i in SAMPLES:

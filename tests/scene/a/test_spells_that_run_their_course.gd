@@ -225,12 +225,13 @@ func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -
 	pond.ensure_grid()
 	await wait_physics_frames(3)
 	var left := pond.global_position.x
-	var span := pond.ice_span(left - 200.0, left + 100.0)
+	var span := PondQueries.ice_span(pond, left - 200.0, left + 100.0)
 	assert_false(span.is_empty(), "there is water under the right of the line")
 	if not span.is_empty():
 		assert_gt(float(span["right"]), left + 80.0)
 		assert_lt(pond.grid.surface_at(float(span["left"])), INF, "the ice lies on the water")
-	assert_true(pond.ice_span(left - 900.0, left - 700.0).is_empty(), "and none where there is none")
+	var dry := PondQueries.ice_span(pond, left - 900.0, left - 700.0)
+	assert_true(dry.is_empty(), "and none where there is none")
 
 
 ## The box a shoal says it bites within goes where its water has run, past the pool as it was dug.
@@ -258,7 +259,8 @@ func test_a_shoal_box_follows_its_water() -> void:
 	shoal.free()
 
 
-## Liquid at rest is drawn from the shapes it already has, also on the waiting room's untiled ground.
+## Liquid at rest is drawn from the shapes it already has, also on the waiting room's untiled
+## ground.
 func test_a_still_pool_is_not_built_again_at_each_drawing() -> void:
 	var pond: Pond = null
 	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):

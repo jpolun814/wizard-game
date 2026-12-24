@@ -128,7 +128,7 @@ never block each other.
     `flytrap.gd`, `lily_pads.gd`. Fire touching one (`SpellTargets.fire_touching`) burns it away.
   - **Ponds** (`scripts/terrain/pond.gd`): water or lava sunk in the ground, which Frost Bridge freezes and Lily Pads float on. Drawn behind the ground so only the hollow shows; a water pond puts out fire shots (`shots` + `fires`) that fall in. Its liquid really flows (`scripts/terrain/liquid_grid.gd`, chapter 12): a pit dug beside it fills from it. Piranhas, ice and the wizards' map of the ways follow it, and Geyser and Tide Surf lift, carry and spill real water (chapter 12).
 - **`spell_targets.gd`:** who can be hurt (`affects`, `hurt`, `all`, `hurt_within`; no sides), the ground (`ground_below`,
-  `solid_below`, `surface_over`), fire (`fire_points`, `fire_heat_near`) and `shot_damage`.
+  `solid_below`, `surface_over`; a pool's run over it and floors built on: `open_ground.gd`), fire (`fire_points`, `fire_heat_near`) and `shot_damage`.
 - **Conventions:**
   - Every spell joins the `"danger"` group, and implements `danger_at(point)`, which the AI wizards
     use to avoid hazards.

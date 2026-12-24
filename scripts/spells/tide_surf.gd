@@ -201,7 +201,7 @@ func _read_ground() -> void:
 		if hit.is_empty():
 			_floor[k] = NAN  # inside rock, or over a drop: filled in from its neighbors below
 			continue
-		if SpellTargets.built_over(get_world_2d(), hit["position"]):
+		if OpenGround.built_over(get_world_2d(), hit["position"]):
 			_floor[k] = -MOST_RISE  # a wall too tall for the ray to start over: the wave meets it
 			continue
 		var bed: float = hit["position"].y

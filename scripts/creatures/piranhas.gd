@@ -36,6 +36,9 @@ var _look := 0.0    # seconds until the stretch the fish can swim in is worked o
 
 var _swim_from := 0.0
 var _swim_to := 0.0
+var _box := Rect2()  # see _wet_box, and the grid and version it was worked out from
+var _box_grid: LiquidGrid
+var _box_version := -1
 
 
 func _ready() -> void:
@@ -262,8 +265,18 @@ func peril_at(point: Vector2) -> Dictionary:
 func peril_box() -> Rect2:
 	if _follows_liquid():
 		# (the water as it is now, which may have run into a pit beside the pool)
-		return pond.wet_box().grow_individual(0.0, SKIN, 0.0, 0.0)
+		return _wet_box().grow_individual(0.0, SKIN, 0.0, 0.0)
 	return water.grow_individual(0.0, -SKIN, 0.0, BENEATH)
+
+
+## The box round the pool's water, worked out again only when the liquid has changed: it is asked
+## for many times a frame.
+func _wet_box() -> Rect2:
+	if pond.grid != _box_grid or pond.grid.version != _box_version:
+		_box = PondQueries.wet_box(pond)
+		_box_grid = pond.grid
+		_box_version = pond.grid.version
+	return _box
 
 
 ## Seconds it takes to go, once what undoes it has got to it.
