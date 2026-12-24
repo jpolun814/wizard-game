@@ -100,6 +100,7 @@ func watch_roster() -> void:
 			world.rivals.append(wizard)
 	if Net.online():
 		Net.roster_changed.connect(on_roster_changed)
+		on_roster_changed()  # (someone may have left while the world was loading)
 
 
 ## On a dedicated server nobody is at the machine: its wizard, in the first seat, plays on its own,
