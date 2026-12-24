@@ -24,3 +24,23 @@ func test_lodestone_comes_home_from_a_supernova() -> void:
 		if is_instance_valid(stone):
 			stone.free()
 	caster.free()
+
+
+## A ride lasts the time its own cast gave it: the wave before it gives way, and does not end it.
+func test_a_second_tide_surf_runs_its_own_time() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	_surf(caster)
+	await wait_physics_frames(2)
+	var whole := caster.surf_time  # (nothing counts it down here: the wizard's own frames are off)
+	var frames := int(whole * Engine.physics_ticks_per_second)
+	await wait_physics_frames(int(frames / 2.0))
+	_surf(caster)
+	await wait_physics_frames(int(frames / 2.0) + 10)  # just past the end of the first
+	assert_gt(caster.surf_time, 0.0, "the second ride goes on")
+	await wait_physics_frames(int(frames / 2.0) + 10)
+	assert_eq(caster.surf_time, 0.0, "and ends in its own time")
+	caster.free()
+
+
+func _surf(caster: Wizard) -> void:
+	_lab.spawn_spell("Tide Surf", "directional", caster.center(), 0.0, {}, caster)

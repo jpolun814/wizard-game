@@ -93,6 +93,11 @@ func _ready() -> void:
 	add_child(_skin)
 	add_to_group("lasting")
 	add_to_group("waters")
+	# (a rider has one wave: the one before gives way, or its end would end this ride)
+	for other: TideSurf in get_tree().get_nodes_in_group("tide_surfs"):
+		if other.caster == caster:
+			other.give_way()
+	add_to_group("tide_surfs")
 	z_index = 6
 	WizardStatus.start_surf(caster, direction, seconds)
 	_spray = CPUParticles2D.new()
@@ -260,7 +265,14 @@ func _start_sound() -> void:
 	_sound.play()
 
 
+## A new wave has taken up this one's rider: it sinks away where it is and leaves their ride alone.
+func give_way() -> void:
+	caster = null
+	_end()
+
+
 func _end(crashed := false) -> void:
+	remove_from_group("tide_surfs")
 	if is_instance_valid(caster):
 		WizardMotion.ride_lift(caster, 0.0)
 		if crashed:  # the wave breaks over the slope: a heap of foam, and the rider is thrown back off it
