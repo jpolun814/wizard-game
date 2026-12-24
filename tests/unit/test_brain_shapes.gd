@@ -1,0 +1,63 @@
+extends "res://tests/support/brain_test.gd"
+
+## The strokes the hand draws are the shapes that were measured for how much of a slide they stand
+## (#130): the same picture, as big, pointed the same way.
+
+
+func test_the_hand_draws_the_shape_that_is_measured() -> void:
+	_brain.skill = 1.0  # (a true aim: the way it is pointed is what is asked)
+	for name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[name]
+		if spell.gesture in ["vine", "pads", "wave", "updraft"]:
+			continue  # (none of them struck with; drawn as wide or as tall as what they are for)
+		for side: float in [1.0, -1.0]:
+			var point := _me.center() + Vector2(150.0 * side, 0.0)
+			var shape := BrainShapes.drawn(spell, 0.0 if side > 0.0 else PI)
+			if spell.targeting != "raised":
+				_same(_brain.hand.strike_stroke(name, point), shape, name)
+			if spell.targeting in ["cone", "angled", "pointed"] or spell.gesture == "flick":
+				_same(MoveWorld.stroke_at(_brain.go, spell, point), shape, name)
+
+
+func test_a_wall_is_drawn_for_a_rival_as_it_is_measured() -> void:
+	for side: float in [1.0, -1.0]:
+		_rival = _wizard_at(_me.global_position + Vector2(200.0 * side, 0.0))
+		await wait_physics_frames(3)
+		_brain._sense(0.1)
+		_brain._sense(0.1)
+		_brain.opponent = _rival
+		for name: String in ["Stone Wall", "Push"]:
+			var shape := BrainShapes.drawn(SpellData.spells[name], 0.0 if side > 0.0 else PI)
+			_same(_brain.hand.stroke_for(name, side), shape, name)
+		_rival.free()
+
+
+func test_an_aimed_stroke_goes_by_the_nearest_way_it_was_measured() -> void:
+	var up := BrainStrokes.drift_row("Pebble", Vector2(10.0, -90.0))
+	var right := BrainStrokes.drift_row("Pebble", Vector2(90.0, 10.0))
+	assert_true(BrainStrokes.stands_slide(up, Vector2(-100.0, 0.0)), "a flick up is only bent by it")
+	assert_false(BrainStrokes.stands_slide(up, Vector2(0.0, 100.0)), "and undone by one down")
+	assert_false(BrainStrokes.stands_slide(right, Vector2(-100.0, 0.0)))
+
+
+func test_a_stroke_is_judged_by_the_row_of_the_way_it_is_aimed() -> void:
+	for name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[name]
+		var row: Dictionary = BrainStrokes.drift_table()[name]
+		for way: float in BrainShapes.ways(spell):
+			var aimed := BrainShapes.way_of(spell, BrainShapes.drawn(spell, way))
+			if row.has("aims"):
+				assert_same(BrainStrokes.drift_row(name, aimed), row["aims"]["%.0f" % rad_to_deg(way)],
+					"%s at %.0f" % [name, rad_to_deg(way)])
+			elif row.has("leftward") and absf(cos(way)) > 0.1:
+				assert_eq(aimed.x < 0.0, cos(way) < 0.0, name)
+
+
+func _same(stroke: PackedVector2Array, shape: PackedVector2Array, said: String) -> void:
+	var a := GestureTemplates.bounds(stroke).size
+	var b := GestureTemplates.bounds(shape).size
+	assert_lt(a.distance_to(b), 5.0, "%s: drawn %s, measured %s" % [said, a, b])
+	var ran := StrokeMeasure.far_way(stroke)
+	if BrainShapes.ways(SpellData.spells[said]).size() > 1:
+		assert_lt(absf(angle_difference(ran.angle(), StrokeMeasure.far_way(shape).angle())), 0.1,
+			"%s runs the way it was measured" % said)

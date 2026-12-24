@@ -11,7 +11,7 @@ func test_a_spell_meant_for_a_creature_is_read_as_that_spell() -> void:
 	var from := _me.center()
 	for name: String in [
 		"Eldritch Blast", "Bat Swarm", "Jolt", "Lodestone", "Thorn Whip", "Flaming Sphere",
-		"Ignite", "Barbs", "Frostbolt", "Pebble", "Firewall", "Fireworks", "Scythe",
+		"Ignite", "Barbs", "Frostbolt", "Pebble", "Firewall", "Fireworks", "Scythe", "Leech", "Push",
 	]:
 		for to: Vector2 in [Vector2(200, 0), Vector2(-200, 0), Vector2(180, -90), Vector2(-180, -90)]:
 			var stroke := _brain.hand.strike_stroke(name, from + to)
@@ -56,7 +56,7 @@ func test_a_pointed_spell_meant_for_a_rival_is_read_as_that_spell_on_either_side
 func test_a_ball_of_fire_is_rolled_toward_the_creature() -> void:
 	for side: float in [-1.0, 1.0]:
 		var stroke := _brain.hand.strike_stroke("Flaming Sphere", _me.center() + Vector2(side * 200, 0))
-		assert_eq(BrainStrokes.side_of(stroke), side, "it rolls the way its stroke runs")
+		assert_eq(signf(StrokeMeasure.far_way(stroke).x), side, "it rolls the way its stroke runs")
 
 
 func test_a_shape_that_cannot_point_so_steeply_is_not_offered_against_a_creature() -> void:

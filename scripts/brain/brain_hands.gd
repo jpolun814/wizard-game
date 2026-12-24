@@ -14,7 +14,7 @@ var wizard: Wizard
 var scores := {}        # name -> score, as last weighed (what the drills and the recorder read)
 var worths := {}        # name -> what it was worth before its price
 var chose := ""         # the last spell or chant begun
-var _stroke_cache := {} # [name, side, errand] -> cached _stroke_cost for one weigh() pass
+var _stroke_cache := {} # [name, way, errand] -> cached _stroke_cost for one weigh() pass
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -72,15 +72,15 @@ func weigh() -> Array[Dictionary]:
 
 ## The seconds it must give a stroke, and what standing still for it costs when the screen would
 ## drag a stroke drawn on the move. The seconds are lost to its
-## errand, unless the stroke is the errand: a blow at a rival it set out to fight. `side` is the way
-## the stroke would run (below 0 is leftward).
-func _stroke_cost(spell_name: String, side: float, on_errand := false) -> float:
-	var key := [spell_name, side < 0.0, on_errand]
+## errand, unless the stroke is the errand: a blow at a rival it set out to fight. `way` is the way
+## the stroke would run.
+func _stroke_cost(spell_name: String, way: Vector2, on_errand := false) -> float:
+	var key := [spell_name, roundi(way.angle() / BrainShapes.AIM_STEP), way.x < 0.0, on_errand]
 	if _stroke_cache.has(key):
 		return _stroke_cache[key]
 	var draw := brain.draw_time(spell_name)
 	var cost := 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
-	if not brain.hand.drag_ok(spell_name, draw, side):
+	if not brain.hand.drag_ok(spell_name, draw, way):
 		cost += maxf(brain.threat.rate_at(wizard.global_position,
 			0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * draw
 		cost += brain.places.lost_by_standing() * minf(draw * BrainPriors.num("cast_rate"), 1.0)
@@ -91,7 +91,8 @@ func _stroke_cost(spell_name: String, side: float, on_errand := false) -> float:
 ## What casting a spell costs it here: its stamina, and the time of the stroke. At the level it is
 ## held, or at `level` when that is asked.
 func cost_of(spell_name: String, level := 0) -> float:
-	return _price(SpellData.spells[spell_name], 0.0, level) + _stroke_cost(spell_name, wizard.facing)
+	return _price(SpellData.spells[spell_name], 0.0, level) + _stroke_cost(spell_name,
+		Vector2(wizard.facing, 0.0))
 
 
 ## The price of paying for it now, at the level it is held, or at `level` when that is asked.
@@ -165,7 +166,7 @@ func _attacks(out: Array[Dictionary], ready: Array) -> void:
 				continue
 			var score: float = found["value"] - _price(SpellData.spells[name],
 				foe["dist"]) - _stroke_cost(name,
-				(foe["center"] as Vector2).x - wizard.global_position.x, true)
+				(foe["center"] as Vector2) - wizard.center(), true)
 			# it sets down past them: what lies there is part of the price
 			if SpellData.spells[name].strikes["by"] == "dash":
 				var past: float = ((float(foe["dist"]) + AttackModel.HALF_BODY * 2.0)
@@ -206,7 +207,7 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
 			var worth: float = threatens * share * lands
 			var score := (worth - _price(spell, mob["dist"])
-					- _stroke_cost(name, (mob["center"] as Vector2).x - wizard.global_position.x))
+					- _stroke_cost(name, (mob["center"] as Vector2) - wizard.center()))
 			_add(out,
 				{"kind": "mob", "name": name, "score": score, "worth": worth, "mob": mob["mob"],
 				"time": brain.draw_time(name)})
@@ -226,7 +227,7 @@ func _for_itself(out: Array[Dictionary]) -> void:
 		var worth: float = brain.self_model.spell_value(name)
 		if worth <= 0.0:
 			continue
-		var score := worth - _price(spell, 0.0) - _stroke_cost(name, wizard.facing)
+		var score := worth - _price(spell, 0.0) - _stroke_cost(name, Vector2(wizard.facing, 0.0))
 		_add(out,
 			{"kind": "self", "name": name, "score": score, "worth": worth, "time": brain.draw_time(name)})
 
@@ -251,7 +252,7 @@ func _defences(out: Array[Dictionary]) -> void:
 			_add(out,
 				{"kind": "turn", "name": name,
 				"score": worth - _price(SpellData.spells[name], 0.0)
-				- _stroke_cost(name, -(shot["dir"] as Vector2).x), "worth": worth,
+				- _stroke_cost(name, -(shot["dir"] as Vector2)), "worth": worth,
 				"dir": shot["dir"], "time": draw})
 	var here_rate: float = brain.threat.rate_at(wizard.global_position)
 	var here_hazard: float = brain.threat.hazard_at(wizard.global_position)
@@ -270,7 +271,7 @@ func _defences(out: Array[Dictionary]) -> void:
 					* AttackModel.reaction_median())
 			_add(out,
 				{"kind": "carry", "name": name,
-				"score": worth - _price(SpellData.spells[name], far) - _stroke_cost(name, side),
+				"score": worth - _price(SpellData.spells[name], far) - _stroke_cost(name, Vector2(side, 0.0)),
 				"worth": worth,
 				"side": side, "far": far, "time": draw})
 
@@ -386,7 +387,7 @@ func _do(option: Dictionary) -> bool:
 			stroke = brain.hand.strike_stroke(name, (option["mob"] as Mob).center())
 		"turn":
 			var start: Vector2 = wizard.center() - (option["dir"] as Vector2) * 20.0
-			stroke = BrainStrokes.line(start, start - (option["dir"] as Vector2) * 90.0)
+			stroke = BrainStrokes.line(start, start - (option["dir"] as Vector2) * BrainShapes.FLICK)
 		"carry":
 			var from := wizard.center()
 			stroke = BrainStrokes.line(from,

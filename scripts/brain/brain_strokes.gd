@@ -78,38 +78,6 @@ static func skilled_stroke(spell_name: String, skill: float, slow := 1.0) -> flo
 	return lerpf(usual, minf(quick, usual), clampf(skill, 0.0, 1.0)) * (1.0 + minf(slow, 1.0)) * 0.5
 
 
-## How big the hand draws a spell's picture: what its data says where it is put down or pointed, and
-## full size for the rest.
-static func drawn_size(spell: Spell) -> float:
-	if spell.drawn.has("at"):
-		return spell.drawn.get("size", 1.0)
-	if spell.targeting == "pointed" and spell.gesture != "swell":
-		return spell.drawn.get("size", 0.8)
-	return 1.0
-
-
-## The shape the hand draws for a spell, at the size it draws it, wherever it then puts it: what a
-## slide of the view must be measured against (ai_tools/measure_drift.gd). A smaller stroke stands
-## less of one.
-static func drawn_shape(spell: Spell) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	if spell.drawn.has("tall"):  # a wave deep enough not to be read as a flick on the same buttons
-		for i in 61:
-			out.append(Vector2(180.0 * i / 60.0 - 90.0,
-				float(spell.drawn["tall"]) * sin(TAU * 3.0 * i / 60.0)))
-		return densify(out)
-	for point in GestureTemplates.preview_points(spell.gesture):
-		out.append(point * drawn_size(spell))
-	return out
-
-
-## Whether the hand turns a spell's stroke to the side it is meant for, drawing a picture that
-## stands a drag differently each way round: it has a row of the drift table for each. (Where the
-## hand mirrors a shape the recognizer also mirrors or tilts, one row holds the worse of both.)
-static func rows_by_side(spell: Spell) -> bool:
-	return spell.gesture == "flick" and not spell.drawn.has("at")
-
-
 ## Whether a spell's shape can be pointed from one place at another: some are read only so far off
 ## level.
 static func points_at(spell: Spell, from: Vector2, point: Vector2) -> bool:
@@ -130,7 +98,8 @@ static func pointed(spell: Spell, at: Vector2, way: float) -> PackedVector2Array
 		var most := 0.0 if spell.strikes.get("level", false) else TILT_MOST
 		shape = facing_flipped(shape, cos(side))
 		way = side + clampf(angle_difference(side, way), -most, most)
-	return offset(turned(shape, way - StrokeMeasure.far_way(shape).angle()), at, drawn_size(spell))
+	return offset(turned(shape, way - StrokeMeasure.far_way(shape).angle()), at,
+		BrainShapes.drawn_size(spell))
 
 
 ## A stroke turned by an angle, about its own origin.
@@ -149,17 +118,29 @@ static func facing_flipped(points: PackedVector2Array, side: float) -> PackedVec
 	return out
 
 
-## The way a stroke runs, from where it is begun to where it ends: below 0 is leftward.
-static func side_of(stroke: PackedVector2Array) -> float:
-	return signf(stroke[stroke.size() - 1].x - stroke[0].x)
-
-
-## A spell's row of the drift table, for a stroke drawn toward `side` (below 0 is leftward).
-static func drift_row(spell_name: String, side: float) -> Dictionary:
+## A spell's row of the drift table, for a stroke that runs this way: an aimed shape has one for
+## each way it was measured (`BrainShapes.ways`), and where only its two sides were, the nearer of
+## them.
+static func drift_row(spell_name: String, way: Vector2) -> Dictionary:
 	var row: Dictionary = drift_table().get(spell_name, {})
-	if side < 0.0:
+	var aims: Dictionary = row.get("aims", {})
+	if not aims.is_empty():
+		return aims[_nearest(aims, way.angle())]
+	if way.x < 0.0:
 		return row.get("leftward", row)
 	return row
+
+
+## The way measured (its angle in degrees, as the table names it) nearest to an angle.
+static func _nearest(aims: Dictionary, angle: float) -> String:
+	var best := ""
+	var least := INF
+	for aim: String in aims:
+		var off := absf(angle_difference(deg_to_rad(float(aim)), angle))
+		if off < least:
+			least = off
+			best = aim
+	return best
 
 
 ## Whether a shape, by its row of the drift table, stands the view having slid this far.

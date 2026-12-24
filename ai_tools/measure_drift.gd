@@ -9,14 +9,18 @@ extends SceneTree
 ## distance in world pixels over the whole stroke: a walk of 300 px/s during a 0.8 s stroke is a
 ## slide of 240 px. The view does not always slide evenly: after a wizard stops it catches up fast at
 ## first and slower after, which bends a stroke more. Each distance must be survived both ways.
-## A flick is measured drawn each way (`BrainStrokes.rows_by_side`): the leftward one's figures are
-## under "leftward" in its row.
+## What is measured is what the hand draws (`BrainShapes.drawn`), turned each way it turns it
+## (`BrainShapes.ways`): the leftward one's figures are under "leftward" in its row, and an aimed
+## shape's for each way (degrees, below 0 is up) under "aims".
 ##
 ## A new spell or a changed gesture can take over another spell's dragged shape, so run it after
-## either one and keep the whole table. It takes about fifteen minutes.
+## either one and keep the whole table. For every spell and
+## every way it takes about half an hour (a flick two minutes and a half, the rest under one).
 ##
 ## Run from the project folder:
 ##     godot --headless --path . -s ai_tools/measure_drift.gd [-- out=data/ai/stroke_drift.json]
+## `only=Push,Eagle` measures those alone and keeps the other rows as they are; `sides` leaves out the
+## ways between right and left (the hand then goes by the nearer side).
 ## The "Could not resolve" script errors it prints first are expected: -s has no autoloads yet.
 ## It prints one line a spell and writes the table as JSON for the brains to read.
 
@@ -42,52 +46,73 @@ func _initialize() -> void:
 
 
 func _process(_delta: float) -> bool:
-	var out_path := "res://data/ai/stroke_drift.json"
+	var out_path := BrainStrokes.DRIFT_FILE
+	var names: Array = SpellData.spells.keys()
+	var table := {}
+	var every_way := true
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			out_path = arg.substr(4)
-	var table := {}
-	var names: Array = SpellData.spells.keys()
-	names.sort()
+		elif arg.begins_with("only="):
+			names = Array(arg.substr(5).split(","))
+			table = BrainStrokes.drift_table().duplicate(true)
+		elif arg == "sides":
+			every_way = false
 	for spell_name: String in names:
-		var s: Spell = SpellData.spells[spell_name]
-		var ways := _as_drawn(s)
-		var shape := ways[0]
-		var row := {"size": GestureTemplates.bounds(shape).size.length()}
-		if ways.any(func(way_round: PackedVector2Array) -> bool:
-				return not _reads(spell_name, s, way_round, Vector2.ZERO)):
-			# the picture itself is not read here (it needs a world: a ceiling, water); no figure for it
-			row["clean"] = false
-			table[spell_name] = row
-			print("%-16s  (not read without a world)" % spell_name)
-			continue
-		row.merge(_allowances(spell_name, s, ways))
-		table[spell_name] = row
-		print("%-16s%s" % [spell_name, _shown(row)])
-		if BrainStrokes.rows_by_side(s):
-			row["leftward"] = _allowances(spell_name, s, [_flipped(shape)])
-			print("%-16s%s  (leftward)" % [spell_name, _shown(row["leftward"])])
+		var began := Time.get_ticks_msec()
+		table[spell_name] = _row(spell_name, every_way)
+		print("%-16s took %.1f s" % [spell_name, (Time.get_ticks_msec() - began) / 1000.0])
+	var sorted := {}
+	var all := table.keys()
+	all.sort()
+	for spell_name: String in all:
+		sorted[spell_name] = table[spell_name]
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(table, "\t", false))
+	file.store_string(JSON.stringify(sorted, "\t", false))
 	print("wrote ", out_path)
 	quit(0)
 	return true
 
 
-## The strokes the hand draws for a spell: its shape at the size it draws it, and both ways round
-## where it mirrors it to face a rival (see BrainHand).
-func _as_drawn(s: Spell) -> Array[PackedVector2Array]:
-	var ways: Array[PackedVector2Array] = [_densify(BrainStrokes.drawn_shape(s))]
-	if s.drawn.get("mirror", false) or s.gesture in GestureLibrary.TILTED:
-		ways.append(_flipped(ways[0]))
-	return ways
+## A spell's row: its size, and what its stroke stands drawn to the right (and to the left, where the
+## hand turns it), and with `every_way` what it stands pointed each other way it can be.
+func _row(spell_name: String, every_way: bool) -> Dictionary:
+	var s: Spell = SpellData.spells[spell_name]
+	var row := {"size": GestureTemplates.bounds(BrainShapes.drawn(s)).size.length()}
+	var aims := {}
+	for way: float in BrainShapes.ways(s):
+		if not every_way and not is_zero_approx(sin(way)):
+			continue
+		var strokes := _as_drawn(s, way)
+		var read := strokes.all(func(stroke: PackedVector2Array) -> bool:
+			return _reads(spell_name, s, stroke, Vector2.ZERO))
+		if not read and is_zero_approx(way):
+			# the picture itself is not read here (it needs a world: a ceiling, water); no figure for it
+			row["clean"] = false
+			print("%-16s  (not read without a world)" % spell_name)
+			return row
+		# (a way it is not read even over a still view stands no slide at all)
+		var stands := (_allowances(spell_name, s, strokes) if read
+			else {"right": 0.0, "left": 0.0, "up": 0.0, "down": 0.0})
+		print("%-16s%s  (at %.0f)" % [spell_name, _shown(stands), rad_to_deg(way)])
+		if is_zero_approx(way):
+			row.merge(stands)
+		elif is_zero_approx(sin(way)):
+			row["leftward"] = stands
+		aims["%.0f" % rad_to_deg(way)] = stands
+	if aims.size() > 2:
+		row["aims"] = aims
+	return row
 
 
-func _flipped(shape: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for point in shape:
-		out.append(Vector2(-point.x, point.y))
-	return out
+## The strokes the hand draws for a spell aimed this way, and both ways round where it mirrors one
+## that is put down or read either way round (see BrainHand).
+func _as_drawn(s: Spell, way: float) -> Array[PackedVector2Array]:
+	var strokes: Array[PackedVector2Array] = [_densify(BrainShapes.drawn(s, way))]
+	if (s.drawn.get("mirror", false)
+			or s.gesture in GestureLibrary.TILTED and BrainShapes.ways(s).size() == 1):
+		strokes.append(BrainStrokes.facing_flipped(strokes[0], -1.0))
+	return strokes
 
 
 ## The largest slide each way that every one of these strokes survives.
@@ -124,8 +149,8 @@ func _reads_dragged(spell_name: String, s: Spell, shape: PackedVector2Array,
 func _reads(spell_name: String, s: Spell, shape: PackedVector2Array, slide: Vector2,
 	catching_up := 0.0) -> bool:
 	var offset := Vector2(0, -260)
-	if s.gesture == "stone_wall":
-		offset = Vector2(0, GROUND_Y - shape[0].y - 4.0)
+	if s.targeting == "raised":  # (drawn about a point on the ground: see BrainShapes.raised)
+		offset = Vector2(0, GROUND_Y)
 	var length := 0.0
 	for i in range(1, shape.size()):
 		length += shape[i].distance_to(shape[i - 1])

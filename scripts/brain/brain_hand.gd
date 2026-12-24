@@ -15,7 +15,7 @@ const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragg
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
 var pending := {}
-var drawing_side := 1.0  # the way the last stroke it began runs: below 0 is leftward
+var drawing_way := Vector2.RIGHT  # the way the last stroke it began runs
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -80,7 +80,7 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 		"raised":  # begun in the ground a step toward them, and drawn up and a little toward them
 			var x := wizard.global_position.x + facing * 70.0
 			var floor_y: float = ground_under(Vector2(x, wizard.global_position.y))
-			return BrainStrokes.line(Vector2(x, floor_y + 4.0), Vector2(x + facing * 20.0, floor_y - 90.0))
+			return BrainShapes.put(BrainShapes.raised(facing), Vector2(x, floor_y))
 	return _drawn_stroke(spell, how, facing)
 
 
@@ -119,8 +119,8 @@ func _flick(spell: Spell, facing: float) -> PackedVector2Array:
 	var carry := Motion.of_level(spell.spell_name, "carry",
 		wizard.ledger.level(spell.spell_name))
 	var long := minf(start.distance_to(seen) + 80.0,
-		float(carry["most"])) if not carry.is_empty() else 90.0
-	return BrainStrokes.line(start, start + Vector2.from_angle(aim) * long)
+		float(carry["most"])) if not carry.is_empty() else BrainShapes.FLICK
+	return BrainShapes.put(BrainShapes.flick(Vector2.from_angle(aim), long), start)
 
 
 ## A shape put down where its data says.
@@ -153,7 +153,7 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 	spot += _off_spot(how, facing)
 	if how.has("tall"):
 		var wave := PackedVector2Array()
-		for point in BrainStrokes.drawn_shape(spell):
+		for point in BrainShapes.drawn(spell):
 			wave.append(spot + point)
 		return wave
 	var shape := _placed_shape(spell, facing)
@@ -195,23 +195,14 @@ func breath_stroke(target: Vector2) -> PackedVector2Array:
 	var size := clampf(gap / 150.0, 1.0, 1.4)
 	var aim: float = (target - wizard.center()).angle() + brain.rng.randfn(0.0,
 		0.2 * (1.0 - brain.skill) * brain.clumsy)
-	var tip: Vector2 = wizard.center() + Vector2.from_angle(aim) * 20.0
-	var out := PackedVector2Array()
-	for p in GestureTemplates.preview_points("cone"):
-		out.append(tip + p.rotated(aim) * size)
-	return BrainStrokes.densify(out)
+	return BrainShapes.put(BrainShapes.cone(aim, size),
+		wizard.center() + Vector2.from_angle(aim) * 20.0)
 
 
 ## A Push: a circle round you, starting on its far side, then a line out of it pointing away from
 ## the wizard.
 func push_stroke(around: Vector2, away: Vector2) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var start_angle := away.angle()
-	for i in 33:
-		pts.append(around + Vector2.from_angle(start_angle + TAU * i / 32.0) * 30.0)
-	var exit := pts[pts.size() - 1]
-	pts.append(exit + away * 90.0)
-	return BrainStrokes.densify(pts)
+	return BrainShapes.put(BrainShapes.push(away), around)
 
 
 ## Starts the wizard drawing a spell's gesture. The spell happens when the drawing is done, if
@@ -230,8 +221,8 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		brain.chant.close()
 		return false
 	# the screen would drag the stroke out of shape: it stands still first, as a person learns to,
-	var side := BrainStrokes.side_of(stroke)
-	if not drag_ok(spell_name, draw_time, side):
+	var way := BrainShapes.way_of(SpellData.spells[spell_name], stroke)
+	if not drag_ok(spell_name, draw_time, way):
 		stand_still()  # and draws it once it has stopped (see draw_when_still)
 		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
 			"from": wizard.global_position}
@@ -245,17 +236,17 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 		draw_time += brain.rng.randf_range(CHORD_GAP_MIN, CHORD_GAP_MAX)
 	if not wizard.pen.begin(handed(stroke) if sloppy else stroke, mask, draw_time, shake_at):
 		return false
-	drawing_side = side
+	drawing_way = way
 	return true
 
 
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so
 ## whatever way the wizard is going the stroke is dragged,
-## and each spell's shape stands only so much of it, for a flick not the same drawn leftward as
-## rightward (`side`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
+## and each spell's shape stands only so much of it, not the same pointed one way as
+## another (`way`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
 ## which spells they can draw on the run; this is that knowledge.
-func drag_ok(spell_name: String, draw_time: float, side: float) -> bool:
-	var row := BrainStrokes.drift_row(spell_name, side)
+func drag_ok(spell_name: String, draw_time: float, way: Vector2) -> bool:
+	var row := BrainStrokes.drift_row(spell_name, way)
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
 	for slide in wizard.eyes.slide_path(draw_time, wizard.velocity, brain.drag_gravity()):
@@ -273,7 +264,8 @@ func draw_when_still() -> void:
 	if hold_still <= 0.0 or wizard.pen.active():
 		pending = {}
 		return
-	if not drag_ok(pending["spell"], pending["time"], BrainStrokes.side_of(pending["stroke"])):
+	if not drag_ok(pending["spell"], pending["time"],
+		BrainShapes.way_of(SpellData.spells[pending["spell"]], pending["stroke"])):
 		# it has stopped, and its view is still catching up: it goes on waiting
 		if wizard.is_on_floor() and wizard.velocity.is_zero_approx():
 			hold_still = HOLD_STILL
@@ -336,7 +328,7 @@ func tend_stroke(spell_name: String, to_player: Vector2) -> PackedVector2Array:
 	if spell.gesture == "flick":  # thrown straight ahead, to light the way
 		var side: float = wizard.facing if wizard.facing != 0.0 else 1.0
 		return BrainStrokes.line(wizard.center() + Vector2(side * 12.0, -6.0),
-			wizard.center() + Vector2(side * 102.0, -6.0))
+			wizard.center() + Vector2(side * (12.0 + BrainShapes.FLICK), -6.0))
 	return stroke_for(spell_name, signf(to_player.x) if to_player.x != 0.0 else 1.0)
 
 
@@ -400,8 +392,12 @@ func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 				return breath_stroke(point)
 			"pointed":
 				return BrainStrokes.pointed(spell, from, (point - from).angle())
+			"angled":
+				return push_stroke(point, Vector2(side, 0.0))
+		if spell.gesture == "swell":
+			return surf_stroke(side)
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
-		return BrainStrokes.line(start, start + (point - start).normalized() * 90.0)
+		return BrainStrokes.line(start, start + (point - start).normalized() * BrainShapes.FLICK)
 	var spot := point
 	match how["at"]:
 		"self":  # it leaves the wizard, to the side it is drawn on

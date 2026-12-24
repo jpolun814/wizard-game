@@ -539,8 +539,8 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 		for way: Vector2 in move["ways"]:
 			if way.y > 0.0 and body.grounded:
 				continue
-			if not drag.is_empty() and not (_steady(move["spell"], way.x, drag[0])
-					and _steady(move["spell"], way.x, drag[1])):
+			if not drag.is_empty() and not (_steady(move["spell"], way, drag[0])
+					and _steady(move["spell"], way, drag[1])):
 				continue
 			var goes := way * far
 			if not drag.is_empty() and drag[1].length() >= 1.0 and move["spell"].gesture == "flick":
@@ -744,10 +744,10 @@ func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: f
 
 
 ## Whether a stroke keeps its shape with the view having slid this far since it was begun
-## (BrainStrokes.stands_slide: how much each shape stands has been measured). `side` is the way the
+## (BrainStrokes.stands_slide: how much each shape stands has been measured). `way` is the way the
 ## stroke runs.
-func _steady(spell: Spell, side: float, slide: Vector2) -> bool:
-	var stands := BrainStrokes.drift_row(spell.spell_name, side)
+func _steady(spell: Spell, way: Vector2, slide: Vector2) -> bool:
+	var stands := BrainStrokes.drift_row(spell.spell_name, way)
 	return not stands.has("right") or BrainStrokes.stands_slide(stands, slide)
 
 

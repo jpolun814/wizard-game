@@ -52,12 +52,12 @@ func test_every_spell_has_a_current_stroke_drift_row() -> void:
 	var problems: Array[String] = []
 	for spell_name: String in SpellData.spells:
 		var spell: Spell = SpellData.spells[spell_name]
-		var size := GestureTemplates.bounds(BrainStrokes.drawn_shape(spell)).size.length()
+		var size := GestureTemplates.bounds(BrainShapes.drawn(spell)).size.length()
 		if not table.has(spell_name):
 			problems.append("%s: no row" % spell_name)
 		elif absf(float(table[spell_name]["size"]) - size) > 1.0:
 			problems.append("%s: measured for another stroke" % spell_name)
-		elif BrainStrokes.rows_by_side(spell) and not table[spell_name].has("leftward"):
+		elif BrainShapes.ways(spell).size() > 1 and not table[spell_name].has("leftward"):
 			problems.append("%s: not measured leftward" % spell_name)
 	assert_eq(problems.size(), 0,
 		"Run godot --headless --path . -s ai_tools/measure_drift.gd\n%s" % "\n".join(problems))

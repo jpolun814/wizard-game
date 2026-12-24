@@ -80,7 +80,7 @@ static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: V
 				scale)
 		"feather":
 			return go.brain.hand.tend_stroke(spell.spell_name, Vector2.ZERO)
-	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), middle, 0.6)
+	return BrainStrokes.offset(BrainShapes.drawn(spell), middle, 1.0)
 
 ## The stroke of a spell that is to reach a point: along a line to it, out of the mouth toward it,
 ## or drawn over it, as the spell is aimed.
@@ -96,14 +96,14 @@ static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2
 			return BrainStrokes.pointed(spell, middle, way.angle())
 		"directional":
 			if spell.gesture == "flick":
-				return BrainStrokes.line(middle, middle + way * 90.0)
+				return BrainStrokes.line(middle, middle + way * BrainShapes.FLICK)
 			var shape := GestureTemplates.preview_points(spell.gesture)
 			if way.x < 0.0:
 				for k in shape.size():
 					shape[k].x = -shape[k].x
-			return BrainStrokes.offset(shape, middle, 0.8)
+			return BrainStrokes.offset(shape, middle, BrainShapes.drawn_size(spell))
 	return BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture),
-		point + Vector2(0.0, -70.0), 0.9)
+		point + Vector2(0.0, -70.0), BrainShapes.drawn_size(spell))
 
 ## The place to stand on a side of a tile (-1 or 1), within so many columns, that would take least:
 ## what is walked through to it, and what lies there for as long
