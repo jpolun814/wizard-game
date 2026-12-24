@@ -10,6 +10,9 @@ var wind: Dictionary = {}
 var life := 0.0
 var length := 0.0
 var width := 0.0
+# how far behind its start it blows: it starts out from the caster's body when someone is in the way
+# (see SpellSpawner), and then reaches back to them. Set before setup.
+var back := 0.0
 
 var _aim := Vector2.RIGHT
 var _turned := {}  # shots already turned, so each is sent along once
@@ -26,8 +29,8 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_aim = Vector2.from_angle(aim_angle)
 	rotation = aim_angle
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(length, width)
-	_add_shape(rect, Vector2(length * 0.5, 0))
+	rect.size = Vector2(back + length, width)
+	_add_shape(rect, Vector2((length - back) * 0.5, 0))
 	collision_mask = 7  # shots, enemies and the wizard
 	# Streaks of wind racing along the gust, from the pixel-art wind.
 	for i in 5:
@@ -63,6 +66,10 @@ func _act(delta: float) -> void:
 func _blow(body: Node2D, _delta: float) -> void:
 	if not SpellTargets.affects(body):
 		return
+	# (reaching back to the caster, it takes neither them nor anyone behind them)
+	if back > 0.0 and (body == SpellTargets.still_here(caster)
+			or to_local(SpellTargets.center_of(body)).x < -back - 0.5):
+		return
 	var along := Vector2(_aim.x, 0.0)
 	if body is Mob:
 		if Mob.kinds[body.kind].effect != "smash":  # (a giant does not move)
@@ -80,4 +87,5 @@ func blows_at(point: Vector2) -> bool:
 
 func _reaches(point: Vector2) -> bool:
 	var local := to_local(point)
-	return local.x >= -20.0 and local.x <= length and absf(local.y) <= width * 0.5 + 20.0
+	var behind := back + 0.5 if back > 0.0 else 20.0
+	return local.x >= -behind and local.x <= length and absf(local.y) <= width * 0.5 + 20.0

@@ -66,7 +66,7 @@ static func open_to(who: Wizard, point: Vector2) -> bool:
 		return false
 	for other: Node2D in SpellTargets.all(who.get_tree()):
 		var middle := SpellTargets.center_of(other)
-		if other == who or (middle - body).dot(point - body) <= 0.0:
+		if other == who or (middle - body).dot(point - body) < 0.0:
 			continue
 		if Geometry2D.get_closest_point_to_segment(middle, body,
 			point).distance_to(middle) < IN_THE_WAY:

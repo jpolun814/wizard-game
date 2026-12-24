@@ -126,3 +126,28 @@ func test_flaming_sphere_burns_its_caster_once_clear_of_them() -> void:
 	assert_gt(_lost(caster), 0, "but when it comes back")
 	ball.free()
 	caster.free()
+
+
+## A Gust reaches from the caster's body on: whoever is pressed against them is blown, and neither
+## they nor anyone behind them is.
+func test_gust_blows_whoever_is_pressed_against_the_caster() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	WizardShow.animate(caster, 0.0)
+	for side: float in [1.0, -1.0]:
+		caster.facing = side
+		for gap: float in [0.0, 10.0, 20.0, -10.0, -20.0]:
+			var rival := _wizard(Vector2(gap * side, 0.0))
+			caster.shove = Vector2.ZERO
+			await wait_physics_frames(2)
+			_lab.spawn_spell("Gust", "directional", caster.center(), 0.0 if side > 0.0 else PI,
+				{"gem": caster.center() + Vector2(GEM.x * side, GEM.y)}, caster)
+			await wait_physics_frames(8)
+			var what := "%d px, facing %d" % [gap, side]
+			if gap >= 0.0:
+				assert_ne(rival.shove, Vector2.ZERO, "in the way at " + what)
+				assert_eq(caster.shove, Vector2.ZERO, "the caster, " + what)
+			else:
+				assert_eq(rival.shove, Vector2.ZERO, "behind at " + what)
+			_clear_spells(caster)
+			rival.free()
+	caster.free()

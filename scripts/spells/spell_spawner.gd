@@ -103,6 +103,10 @@ func _simple_effect(c: SpellCast) -> void:
 	effect.level = c.level
 	if effect is PushZone:
 		effect.zone_radius = c.info.get("radius", 0.0)
+	elif effect is Gust:
+		# (started out from the body, it blows back to it: see _muzzle)
+		if not SpellCast.open_to(c.caster, _ahead_of_gem(c)):
+			effect.back = origin.distance_to(c.caster.center())
 	elif effect is StoneWall:
 		effect.wall_length = c.info.get("length", 0.0)
 		effect.wall_texture = _arena.earth_texture()
@@ -118,12 +122,16 @@ func _simple_effect(c: SpellCast) -> void:
 ## starts at the middle of the body then, as it passes its caster by until it is clear of them, and
 ## a wind, which would catch them, at the body's edge.
 func _muzzle(c: SpellCast) -> Vector2:
-	var gem := c.gem() + Vector2.from_angle(c.aim) * 8.0
+	var gem := _ahead_of_gem(c)
 	if SpellCast.open_to(c.caster, gem):
 		return gem
 	if SpellData.spells[c.spell].made_of.has("shot"):
 		return c.caster.center()
 	return c.caster.center() + Vector2.from_angle(c.aim) * 26.0
+
+
+func _ahead_of_gem(c: SpellCast) -> Vector2:
+	return c.gem() + Vector2.from_angle(c.aim) * 8.0
 
 
 ## A new effect of the kind a spell needs: the script its resource names.
