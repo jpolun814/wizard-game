@@ -256,12 +256,24 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("ui_right"):
-		_turn(SHIFT_LEAVES if event.shift_pressed else 1)
+	elif visible and _pushed(event, &"ui_right"):
+		_turn(SHIFT_LEAVES if _shift_held(event) else 1)
 		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("ui_left"):
-		_turn(-SHIFT_LEAVES if event.shift_pressed else -1)
+	elif visible and _pushed(event, &"ui_left"):
+		_turn(-SHIFT_LEAVES if _shift_held(event) else -1)
 		get_viewport().set_input_as_handled()
+
+
+## True for the event that began a press. A stick sends one every time it moves, so one push of it
+## would otherwise turn several leaves.
+static func _pushed(event: InputEvent, action: StringName) -> bool:
+	return (event.is_action_pressed(action)
+		and Input.is_action_just_pressed_by_event(action, event))
+
+
+## A gamepad's D-pad and stick turn pages too, and their events carry no Shift.
+static func _shift_held(event: InputEvent) -> bool:
+	return event is InputEventWithModifiers and event.shift_pressed
 
 
 ## Tab over a page lying on the ground. A page the book has not got is read in by the wizard (the
