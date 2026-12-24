@@ -15,6 +15,8 @@ var _cursor := PackedVector2Array()
 var _punch_was_down := false
 # a fallen wizard's click, to watch the next one, since the last tick
 var _asked_to_watch := false
+# where in the world a double click landed since the last tick (none: empty)
+var _tapped := PackedVector2Array()
 # the key that opens the chant box was pressed since the last tick
 var _asked_to_chant := false
 # what the box on the screen held at the last tick, as the record has told the wizard's box of it
@@ -35,6 +37,11 @@ func sample() -> void:
 ## A fallen wizard asks to watch the next one (the click that does it).
 func ask_to_watch_next() -> void:
 	_asked_to_watch = true
+
+
+## A double click at a place in the world: what it undoes there is on the next record.
+func ask_to_undo_at(point: Vector2) -> void:
+	_tapped = PackedVector2Array([point])
 
 
 ## The key that opens the chant box was pressed: it is the Enter key on the next record.
@@ -107,6 +114,8 @@ func record(tick: int) -> InputRecord:
 	_chant_keys(rec)
 	rec.watch_next = _asked_to_watch
 	_asked_to_watch = false
+	rec.tapped = _tapped
+	_tapped = PackedVector2Array()
 	rec.buttons = held_buttons()
 	if rec.buttons != 0 and _cursor.is_empty():
 		# (a tick with no frame drawn in it still has where the cursor is)
