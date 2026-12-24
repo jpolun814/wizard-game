@@ -81,6 +81,14 @@ func test_shown_giant_stomps_with_dust_and_hurts_nobody() -> void:
 	assert_eq(ahead.hp, Decoy.HEALTH)
 
 
+func test_shown_creature_that_fell_out_of_the_world_is_gone_at_once() -> void:
+	var mob := _mob("basic", Vector2.ZERO, {"puppet": true, "roams": true})
+	await wait_physics_frames(2)
+	mob.call(&"_fell_out")
+	await wait_physics_frames(2)
+	assert_false(is_instance_valid(mob))
+
+
 func test_shown_creature_gets_up_from_a_faint() -> void:
 	var mob := _mob("basic", Vector2.ZERO, {"puppet": true})
 	mob.net_position = mob.global_position

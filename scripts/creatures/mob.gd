@@ -321,6 +321,8 @@ func _physics_process(delta: float) -> void:
 		Substances.live(self, delta)
 	if (global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE)
 			if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT)):
+		if Blows.is_everyones(self):
+			Net.send(self, &"_fell_out")
 		queue_free()
 		return
 	if _arriving(delta):
@@ -758,6 +760,12 @@ func _die() -> void:
 func _fell() -> void:
 	if not _dead:
 		_die()
+
+
+## It dropped out of the world where it is driven: it is gone, with nothing of a death to see.
+@rpc("authority", "call_remote", "reliable")
+func _fell_out() -> void:
+	queue_free()
 
 
 func _on_animation_finished() -> void:
