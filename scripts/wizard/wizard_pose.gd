@@ -120,7 +120,7 @@ func cast(spell: String, toward := 0.0) -> void:
 func pulled(toward: Vector2) -> void:
 	_pull_left = PULL_TIME
 	if absf(toward.x) > 1.0:
-		wizard.look_dir = signf(toward.x)
+		_look(signf(toward.x))
 
 
 ## The wizard is thrown by `impulse`. They tumble if it takes them off the ground, facing where it
@@ -131,7 +131,15 @@ func shoved(impulse: Vector2) -> void:
 	_knock_left = KNOCK_TIME
 	_knock_air = 0.0
 	if absf(impulse.x) > 1.0:
-		wizard.look_dir = -signf(impulse.x)
+		_look(-signf(impulse.x))
+
+
+## The body is turned this way, until `tick` lets it go. A person's own copy under the dedicated
+## server feels a pull and a shove as well, but is turned only by the server's word: `tick` does not
+## run on a likeness, so what it had turned by itself would stay so, and it would run backwards.
+func _look(way: float) -> void:
+	if not wizard.is_likeness():
+		wizard.look_dir = way
 
 
 ## The state of the body this frame (call it once a frame before pick).
@@ -144,11 +152,8 @@ func tick(delta: float) -> void:
 	_pull_left = maxf(_pull_left - delta, 0.0)
 	_knock_left = maxf(_knock_left - delta, 0.0)
 	# drawing a spell: the body is turned toward the pen already
-	if w.casting and WizardNet.is_person(w):
-		var toward := w.get_global_mouse_position().x - w.global_position.x
-		if absf(toward) > 6.0:
-			w.look_dir = signf(toward)
-			_cast_face = true
+	if w.casting and w.brain == null:
+		_face_the_pen()
 	if _pull_left <= 0.0 and _knock_left <= 0.0:
 		if _cast_face and absf(w.velocity.x) > 10.0 and not w.casting:
 			_cast_face = false  # it walks off: it faces the way it goes
@@ -178,6 +183,18 @@ func tick(delta: float) -> void:
 	if _was_frozen and not w.is_frozen() and not w.dead:
 		play_once("thaw")
 	_was_frozen = w.is_frozen()
+
+
+## A person's body is turned to where they draw: to the end of the stroke, and not to the mouse, for
+## the dedicated server has the strokes of people whose mouse is at another machine.
+func _face_the_pen() -> void:
+	var stroke := WizardHand.hand_of(wizard).stroke()
+	if stroke.is_empty():
+		return  # (dropped since the tick: a pause, say)
+	var toward := stroke[-1].x - wizard.global_position.x
+	if absf(toward) > 6.0:
+		wizard.look_dir = signf(toward)
+		_cast_face = true
 
 
 ## The animation for what the wizard is doing.
