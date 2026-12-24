@@ -87,6 +87,12 @@ func choose_explore(start: Vector2i) -> bool:
 	return false
 
 
+## Its body has changed: the places it was weighing were weighed by the ways of the one before.
+func weigh_again() -> void:
+	_job = {}
+	_pick = {}
+
+
 ## Whether there is ground it has never had on its screen, with somewhere to stand, against ground
 ## it has: a frontier. With none, frontier exploration is over.
 func ground_left() -> bool:

@@ -272,6 +272,14 @@ func _leap_or_walk(body: CharacterBody2D, feet: Vector2, grounded: bool, delta: 
 	if grounded and leaps and not _jumped and _stuck > _answer(body) and past > TILE:
 		out["dir"] = -signf(goal_tile.x - from.x)  # it has come past where the leap begins: back to it
 		return _track(out, feet, goal_tile, delta)
+	if grounded and leaps and not _jumped and not held and not WizardMotion.can_jump(body):
+		# it stands till it has the stamina, which does not come back to one who walks; waiting is not
+		# being stuck (unless it can never have so much)
+		out["dir"] = 0.0
+		if body.max_stamina >= Wizard.JUMP_COST:
+			_stuck = 0.0
+			return out
+		return _track(out, feet, goal_tile, delta)
 	if grounded and leaps and not _jumped and not held:
 		out["jump"] = true
 		out["speed"] = _air_speed_for(absf(gap), float(from.y - goal_tile.y) * TILE)

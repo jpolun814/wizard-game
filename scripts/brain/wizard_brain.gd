@@ -102,6 +102,8 @@ var _pages_noted := -1
 var _ledger_noted: Ledger
 var _value_in := 0.0
 
+# whether it was a bear, and a golem, when it last looked (see _heed_its_shape)
+var _shape := [false, false]
 # which build of the ways its list of pages it cannot reach belongs to
 var _nav_version := -1
 var _hurt_age := 99.0            # seconds since it was last hurt
@@ -278,11 +280,27 @@ func _run_clocks(delta: float) -> void:
 	_value_in -= delta
 	chant.tick(delta)
 	explore.note_sights(delta)
+	_heed_its_shape()
 	if wizard.nav != null and wizard.nav.version != _nav_version:
 		_nav_version = wizard.nav.version
 		go.forget_failures()
 		# the ground has changed: pages that could not be reached may be reachable now
 		goals.progress.forget_failures()
+
+
+## A bear and a golem draw nothing, and a golem leaps less far: when its shape changes, the way it
+## was on was another body's, and it looks for its way again.
+func _heed_its_shape() -> void:
+	var now := [wizard.bear.on, wizard.golem.on]
+	if now == _shape:
+		return
+	_shape = now
+	go.stop()
+	go.forget_thoughts()
+	route.clear()
+	goals.ways.forget()
+	explore.weigh_again()
+	goal = ""
 
 
 ## Looking about, and writing what it sees into the picture.

@@ -39,6 +39,7 @@ var _clear_until := -1.0
 # what a tile of walking is worth during one search (set by _searched; -1 when no search is under
 # way)
 var _toll_rate := -1.0
+var _heeds := true  # it knows of something that harms, or of a leap that fell short (the same)
 var _worked := {}  # the notice's `worked` for the search under way (set by _searched)
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
@@ -245,7 +246,8 @@ func _out_of_harm_step() -> Variant:
 	if within:
 		# it has got into something that harms it without having meant to: it backs out, and thinks again
 		brain.route.wait()
-		if _out == 0.0 and brain.go.get_out():
+		# (the planner's leaps are a wizard's: a golem walks out)
+		if _out == 0.0 and not wizard.golem.on and brain.go.get_out():
 			return 0.0
 		if _out == 0.0:
 			_out = _out_of_harm()
@@ -590,7 +592,7 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 		if not row.does.is_empty():
 			acting += 1
 	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(), acting,
-		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size()]
+		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size(), wizard.golem.on]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
@@ -607,12 +609,37 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 	# out once here, not per edge in _toll
 	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
 	_worked = brain.notice.worked()  # (nothing moves while one search runs)
-	var found: Array[Vector2i] = wizard.nav.path(from, to, [],
-		_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
-		BrainExplore.SQUARE, also)
+	_heeds = not (perils.is_empty() and fallen.is_empty())
+	var found: Array[Vector2i] = wizard.nav.path(from, to, [], _toll if _heeds else Callable(),
+		only, BrainExplore.SQUARE, also)
+	# (the best way of all is the best for a golem too, if it can go it: only one that it cannot go is
+	# looked for again with every move asked about, which takes far longer)
+	if not _heeds and _can_go(found) < found.size():
+		found = wizard.nav.path(from, to, [], _toll, only, BrainExplore.SQUARE, also)
 	_toll_rate = -1.0
+	found = found.slice(0, _can_go(found))  # (where there is no way on, as far as its body can go)
 	_ways[key] = found
 	return found.duplicate()
+
+
+## How many of a way's tiles its body, as it is now, can come to.
+func _can_go(way: Array[Vector2i]) -> int:
+	if wizard.golem.on:
+		for k in range(1, way.size()):
+			if not _can_make(way[k - 1], way[k]):
+				return k
+	return way.size()
+
+
+## Whether its body, as it is now, can make a move of the map of ways, which is a wizard's: a golem
+## leaps neither so high nor so far. (It climbs a vine and walks as a wizard does.)
+func _can_make(from: Vector2i, to: Vector2i) -> bool:
+	if not wizard.golem.on or not WorldNav.leaps(from, to):
+		return true
+	var leap := GolemForm.leap()
+	var up := absi(to.y - from.y)
+	return (up <= leap.x and absi(to.x - from.x) <= (leap.z if up <= 1 else leap.y)
+			or wizard.nav.has_ground() and wizard.nav.ground().climbs(from, to))
 
 
 ## What a move would take from it, as tiles of walking, for what it knows of there. The harm is
@@ -621,6 +648,10 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 ## come back, and the map charges that as the time it takes to.)
 ## A leap comes down on one tile; what lies under it is nothing to it.
 func _toll(from: Vector2i, to: Vector2i) -> float:
+	if not _can_make(from, to):
+		return NO_WAY
+	if not _heeds:
+		return 0.0
 	var key := Vector4i(from.x, from.y, to.x, to.y)
 	# (the searches of one moment go over the same steps again and again)
 	var harm: float = _worked.get(key, -1.0)

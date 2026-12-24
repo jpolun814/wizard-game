@@ -42,7 +42,8 @@ func forget_failures() -> void:
 ## Whether there is a way to a tile by its spells: "found", "none", or "thinking" (ask again: it
 ## goes on thinking in `tick_thought`).
 func ask(to: Vector2i) -> String:
-	if ask_before(to) or not _go.wizard.nav.has_ground():
+	# (nothing is drawn by a bear or a golem; that is no fault of the way, so it is not remembered)
+	if (ask_before(to) or not _go.wizard.nav.has_ground() or WizardShow.shifted(_go.wizard)):
 		return "none"
 	var here := MoveWorld.standing_on(_go)
 	if here == WorldNav.NONE:
