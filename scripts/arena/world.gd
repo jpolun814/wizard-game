@@ -751,7 +751,7 @@ func build_nav() -> void:
 		cells.erase(tile)
 	nav.build(cells, _built["size"].y, shut["barred"], spawn_tiles[0], shut["climbs"],
 		spawn_tiles.slice(1))
-	WorldGen.say_ground(nav, _built)
+	WorldGen.say_ground(nav, shut, _built["size"].y)
 
 
 ## The ground has been dug (a Sinkhole): the tiles it took away are open air to the wizards' map,

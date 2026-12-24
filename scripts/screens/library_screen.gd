@@ -69,11 +69,14 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _tome == "":
 		return
+	# every event of a held stick is the tome's, so none moves the focus; only the first turns a leaf
 	if event.is_action_pressed("ui_right"):
-		_turn(1)
+		if UiPush.began(event, &"ui_right"):
+			_turn(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_left"):
-		_turn(-1)
+		if UiPush.began(event, &"ui_left"):
+			_turn(-1)
 		get_viewport().set_input_as_handled()
 
 
@@ -528,12 +531,13 @@ func _write_page(area: Control, page: String) -> void:
 	var heading := VBoxContainer.new()
 	heading.add_theme_constant_override("separation", 0)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# a name sits on one line: a size smaller if it would not fit the page
+	# a name sits on one line: a size smaller if it would not fit the page, and on two if no size fits
+	# (a long chant's name), since a line wider than the page would widen all that is under it
 	var fitted := Lettering.size_near(38)
 	while fitted > Lettering.GRID and Lettering.FACE.get_string_size(Pages.title_of(page),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > area.size.x:
 		fitted -= Lettering.GRID
-	heading.add_child(_ink(Pages.title_of(page), fitted, Spellbook.TEXT_INK, true))
+	heading.add_child(_ink(Pages.title_of(page), fitted, Spellbook.TEXT_INK, true, true))
 	top.add_child(heading)
 	column.add_child(top)
 	if chant:

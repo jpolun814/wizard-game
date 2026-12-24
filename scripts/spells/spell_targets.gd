@@ -8,6 +8,9 @@ extends RefCounted
 
 ## True when a light shines on a place: a flare close enough to light it, or a fire burning near it.
 const LIT_SHARE := 0.6  # the share of a light's reach within which a thing counts as plainly lit
+# as far down as there can be ground: from the top of a world to its bottom
+const DEEPEST := MatchState.HEIGHT * float(ArenaGen.TILE)
+const ON_GROUND := 6.0  # a point this near over what is under it lies on it
 
 
 ## True when a spell can hurt the body: a wizard, or an enemy, still standing.
@@ -97,10 +100,11 @@ static func hurt(body: Node, amount: int, school: String, shot := false, lava :=
 		return  # black glass: the lava runs off it
 	amount = under_the_laws(body, amount, school, by)
 	if body.is_in_group("wizards"):
-		MatchStats.of(body).strike(by)  # (whose blow it is, for the count of what each wizard has done)
+		# (whose blow it is, for the count of what each wizard has done)
+		MatchStats.of(body).strike(by, school)
 		body.take_damage(amount, grace_hit, shot, hit_source_of(by), by)
 	else:
-		MatchStats.of(body).strike(by)
+		MatchStats.of(body).strike(by, school)
 		body.take_damage(amount, school, shot, by)
 	MatchStats.of(body).strike(null)
 
@@ -150,38 +154,21 @@ static func standing(tree: SceneTree) -> Array:
 ## The surface a point sits on. A point under the ground is moved up to the ground above it, so a
 ## drawn spell that starts underground still lands on top of the earth.
 static func surface_over(world: World2D, point: Vector2) -> Vector2:
-	# A point in the open is over the first ground below it, not a ceiling above it.
 	var inside := PhysicsPointQueryParameters2D.new()
 	inside.position = point
 	inside.collision_mask = 1
-	if world.direct_space_state.intersect_point(inside, 1).is_empty():
-		# the ground just under the point, and failing that a rise a little above it (a slope that climbs)
-		for lift in [6.0, 40.0]:
-			var down := PhysicsRayQueryParameters2D.create(point + Vector2(0.0, -lift),
-				point + Vector2(0.0, 800.0))
-			down.collision_mask = 1
-			var below := world.direct_space_state.intersect_ray(down)
-			if not below.is_empty():
-				return below["position"]
-		# No ground below: the point is inside a hill (a world's rock is outlines, which have no inside
-		# for the query above to find), whose surface is over it.
+	var ground := _ground_of(world)
+	if (not world.direct_space_state.intersect_point(inside, 1).is_empty()
+			and (ground == null or not ground.solid_at(point))):
+		# In something solid that stands on the ground (a Stone Wall): on top of it. First what is right
+		# here, and only failing that far above (never a platform overhead when the top is near).
 		for reach in [64.0, 800.0]:
-			var up := PhysicsRayQueryParameters2D.create(point + Vector2(0.0, -reach), point)
-			up.collision_mask = 1
-			var above := world.direct_space_state.intersect_ray(up)
-			if not above.is_empty():
-				return above["position"]
-		return Vector2(point.x, ArenaGen.GROUND_Y)
-	# A point inside the ground is over the nearest surface above it (the ground it is in), and only
-	# failing that the first one far above (never a platform overhead
-	# when the ground right here is near).
-	for reach in [64.0, 800.0]:
-		var query := PhysicsRayQueryParameters2D.create(Vector2(point.x, point.y - reach), point)
-		query.collision_mask = 1
-		var hit := world.direct_space_state.intersect_ray(query)
-		if not hit.is_empty():
-			return hit["position"]
-	return solid_below(world, point + Vector2(0, -6))
+			var query := PhysicsRayQueryParameters2D.create(point + Vector2(0.0, -reach), point)
+			query.collision_mask = 1
+			var hit := world.direct_space_state.intersect_ray(query)
+			if not hit.is_empty():
+				return hit["position"]
+	return solid_below(world, point)
 
 
 ## The middle of a body, for distance checks. Enemies and the player both have center(); anything
@@ -202,28 +189,61 @@ static func hurt_within(tree: SceneTree, point: Vector2, radius: float, amount: 
 	return hit
 
 
-## The surface directly below a point (the floor or a platform), or the point itself pushed down a
-## little if
-## there is nothing below.
-static func ground_below(world: World2D, point: Vector2, reach := 800.0,
+## The surface directly below a point (the floor, a platform or a bough), however far down it is,
+## unless only so far is to be looked (then the end of that where there is none). A point on the
+## ground or in it is over the top of that ground. Where there is no ground at all, the point.
+static func ground_below(world: World2D, point: Vector2, reach := INF,
 	through_canopy := false) -> Vector2:
-	var query := PhysicsRayQueryParameters2D.create(point, point + Vector2(0, reach))
-	query.collision_mask = 1 | 16
+	var past: Array[RID] = []
 	if through_canopy:  # (a bolt from the sky passes the leaves of a great tree)
-		var leaves: Array[RID] = []
 		for body: CollisionObject2D in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("canopy"):
-			leaves.append(body.get_rid())
-		query.exclude = leaves
-	var hit := world.direct_space_state.intersect_ray(query)
-	return hit["position"] if not hit.is_empty() else Vector2(point.x, ArenaGen.GROUND_Y)
+			past.append(body.get_rid())
+	return _first_below(world, point, 1 | 16, reach, past)
 
 
-## The solid ground surface below a point, ignoring platforms.
-static func solid_below(world: World2D, point: Vector2, reach := 800.0) -> Vector2:
-	var query := PhysicsRayQueryParameters2D.create(point, point + Vector2(0, reach))
-	query.collision_mask = 1
+## The solid ground surface below a point, ignoring platforms and boughs.
+static func solid_below(world: World2D, point: Vector2, reach := INF) -> Vector2:
+	return _first_below(world, point, 1, reach, [])
+
+
+static func _first_below(world: World2D, point: Vector2, mask: int, reach: float,
+	past: Array[RID]) -> Vector2:
+	var end := point + Vector2(0.0, minf(reach, DEEPEST))
+	var ground := _ground_of(world)
+	if ground != null and ground.gen.air_rows != Vector2i.ZERO:
+		# the sky has no ground: under the room to fly in is rock that no one comes to
+		end.y = minf(end.y, ground.gen.air_rows.y * float(ArenaGen.TILE))
+	var query := PhysicsRayQueryParameters2D.create(_over(world, point), end, mask, past)
 	var hit := world.direct_space_state.intersect_ray(query)
-	return hit["position"] if not hit.is_empty() else Vector2(point.x, ArenaGen.GROUND_Y)
+	if not hit.is_empty():
+		return hit["position"]
+	return end if reach < INF else point
+
+
+## Where a look down from a point begins: a little over it, for a point lies on what it touches, and
+## for one in the ground, in the open over that ground. The rock of a generated world is outlines,
+## which have no inside for a physics query to find: a look down from in it would come out through
+## the roof of the cave below, so the ground itself is asked.
+static func _over(world: World2D, point: Vector2) -> Vector2:
+	var clear := point - Vector2(0.0, ON_GROUND)
+	var ground := _ground_of(world)
+	if ground == null or not ground.solid_at(clear):
+		return clear
+	if not ground.solid_at(point + Vector2(0.0, ON_GROUND)):
+		return point  # (close under a roof)
+	while ground.solid_at(clear):
+		clear.y -= 8.0
+		if point.y - clear.y > DEEPEST:
+			return point  # (rock all the way up)
+	return clear + Vector2.UP  # (and off the surface itself, which a look from on it does not meet)
+
+
+## The ground of the scene this physics space is of.
+static func _ground_of(world: World2D) -> Terrain:
+	for ground: Terrain in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("terrain"):
+		if ground.get_world_2d() == world:
+			return ground
+	return null
 
 
 ## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke

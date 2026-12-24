@@ -189,7 +189,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if Net.dedicated:
 		# the server has nobody to touch the book: the match begins when the people who joined have
 		_touched[Net.my_id()] = true
-		player.hide()
+		player.gone = true
 	if Net.online():
 		Net.set_open(true)  # friends may join while the host is in the waiting room
 		Net.roster_changed.connect(_meet_people)

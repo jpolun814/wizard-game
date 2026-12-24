@@ -58,6 +58,7 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	assert_gt(snails.size(), 0)
 	assert_eq(String(snails[0].name), "Snail_brought_%d_1" % carried_snails[0]["seat"],
 		"named for its quarry, as on every machine")
+	assert_eq(MatchStats.owner_of(snails[0]), w2.player, "still the doing of whoever sent it")
 	for s: Node2D in snails:
 		assert_gt(s.global_position.distance_to(SpellTargets.center_of(w2.player)), 100.0)
 
@@ -110,6 +111,26 @@ func test_the_stats_screen_takes_the_presses_over_it() -> void:
 	await wait_process_frames(2)
 	assert_true(world.match_end.stats.visible)
 	assert_true(taken.call(), "and the stats screen's while it is up")
+	remove_child(host)
+	host.free()
+
+
+## A person who falls inside a Flytrap watches on unseen: the plant letting go does not draw them.
+func test_a_person_who_falls_inside_a_flytrap_stays_unseen() -> void:
+	var host := TestWorlds.host(self)
+	host.state.first_biome = "graveyard"
+	host.go(TestWorlds.WORLD_SCENE)
+	var world := await TestWorlds.built(host)
+	var trap := Flytrap.new()
+	trap.position = world.player.global_position
+	world.add_child(trap)
+	await wait_until(func() -> bool: return not world.player.visible, 3.0, "swallowed")
+	world.match_end.debug_lose()
+	assert_true(world.match_end.spectating)
+	await wait_process_frames(2)
+	trap.free()
+	await wait_process_frames(2)
+	assert_false(world.player.visible, "watching")
 	remove_child(host)
 	host.free()
 

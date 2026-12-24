@@ -543,30 +543,39 @@ func _read_stroke() -> void:
 			return
 
 
+## While a choice is being carried out (a drawn sign flaring, or the page of settings open) nothing
+## else on the book can be chosen: no click, Enter, Tab or arrow reaches it, and no sign is read.
+## It does not touch `disabled`, which is a waiting join's (see _set_waiting).
+func _hold(held: bool) -> void:
+	_busy = held
+	_box.focus_behavior_recursive = (Control.FOCUS_BEHAVIOR_DISABLED if held
+		else Control.FOCUS_BEHAVIOR_INHERITED)
+	_box.mouse_behavior_recursive = (Control.MOUSE_BEHAVIOR_DISABLED if held
+		else Control.MOUSE_BEHAVIOR_INHERITED)
+
+
 ## A sign was drawn: its inscription flares, and a moment later the choice is made as if it had been
 ## clicked.
 func _choose(button: Button) -> void:
-	_busy = true
+	_hold(true)
 	_ink.flare()
 	_small_signs[button].flare()
 	# the left page shows the sign that was drawn, whatever the pointer had last been over
 	_show_sign(_signs[button])
 	_demo.flare()
 	get_tree().create_timer(0.45).timeout.connect(func() -> void:
-		_busy = false
+		_hold(false)
+		button.grab_focus()  # as a click leaves it, so the keyboard is not lost
 		button.pressed.emit())
 
 
-## The page of settings opens over the book; while it is open, nothing is drawn on the book behind
-## it, and Tab, the arrows and Enter cannot reach the choices there.
+## The page of settings opens over the book, and the choices behind it are held while it is open.
 func _open_settings() -> void:
 	Sfx.cue("menu", "click")
-	_busy = true
-	_box.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_hold(true)
 	var panel := SettingsPanel.new()
 	panel.closed.connect(func() -> void:
-		_busy = false
-		_box.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		_hold(false)
 		_options.grab_focus())
 	add_child(panel)
 

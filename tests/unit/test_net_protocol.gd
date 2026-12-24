@@ -21,6 +21,7 @@ func test_net_input_roundtrip_and_validation() -> void:
 	rec.walk = 0.75
 	rec.jump = true
 	rec.typed = "sana me"
+	rec.tapped = PackedVector2Array([Vector2(-5, 7)])
 	rec.cursor = PackedVector2Array([Vector2(10, 20), Vector2(30, 40)])
 	var dup := rec.duplicate()
 	assert_eq(dup.tick, 12)
@@ -36,6 +37,11 @@ func test_net_input_roundtrip_and_validation() -> void:
 	assert_almost_eq(list[0].walk, 0.75, 0.001)
 	assert_true(list[0].jump)
 	assert_eq(list[0].typed, "sana me")
+	assert_eq(list[0].tapped, rec.tapped)
+	rec.clear_edges()
+	assert_eq(rec.tapped.size(), 0, "a double click is asked for once")
+	assert_false(NetInput.well_formed({"tapped": PackedVector2Array([Vector2(NAN, 0)])}))
+	assert_false(NetInput.well_formed({"tapped": PackedVector2Array([Vector2.ZERO, Vector2.ZERO])}))
 	assert_false(NetInput.well_formed({"walk": 99.0}))
 	assert_false(NetInput.well_formed({"unknown": 1}))
 	assert_null(NetInput.decode(PackedByteArray([1, 2, 3])))

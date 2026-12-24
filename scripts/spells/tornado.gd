@@ -33,8 +33,10 @@ var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
 var _dying := false
 var _scorch := 0.0
-# a shot that entered the funnel -> where it came in, or null once it has been turned
+# a shot in the funnel -> [where it was first seen there, which way it was going, whether it had
+# come in from outside], or null once it has been turned
 var _shots := {}
+var _outside := {}  # the shots (their ids) that have been seen outside the funnel
 
 
 func _ready() -> void:
@@ -155,30 +157,65 @@ func flame_points() -> PackedVector2Array:
 
 
 ## A shot that enters the funnel keeps going until it reaches the far side, and only then is turned
-## back the way it
-## came. (Every shot is asked where it is: some are bodies, or have no shape for an area to meet.)
+## back the way it came. (Every shot is asked where it is: some are bodies, or have no shape for an
+## area to meet.)
 func _catch_shots() -> void:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if not _shots.has(shot) and _inside(shot.global_position):
-			_shots[shot] = shot.global_position
+		if not _inside(shot.global_position):
+			_outside[shot.get_instance_id()] = true
+		elif not _shots.has(shot):
+			_shots[shot] = [shot.global_position, shot.heading(),
+				_outside.has(shot.get_instance_id())]
 
 
-## Turns every shot that has reached the far side of the funnel back toward where it came in. For
-## one that falls in, the far side is the funnel's foot: under it there is only the ground.
+## Turns every shot that has reached the far side of the funnel back the way it came.
 func _turn_far_side_shots() -> void:
 	for shot in _shots.keys():
 		if not is_instance_valid(shot):
 			_shots.erase(shot)
 			continue
-		var entry: Vector2 = _shots[shot] if _shots[shot] != null else shot.global_position
-		var entry_side := entry - global_position
-		var from_center: Vector2 = shot.global_position - global_position
-		var through := not _inside(shot.global_position) or from_center.y > TIP - FOOT
-		if _shots[shot] == null or not through or from_center.dot(entry_side) >= 0.0:
+		if _shots[shot] == null:
 			continue
-		var back: Vector2 = -from_center.normalized()
+		var back := _way_back(shot.global_position, _shots[shot])
+		if back == Vector2.ZERO:
+			continue
 		_shots[shot] = null
 		shot.reflect(back)
+
+
+## Which way to send back a shot that is at `at` and came in as `first` says (see _shots): nowhere
+## (zero) while it has not reached the far side. The funnel is so tall that a low shot is, seen
+## from its middle, still on the side it came in by long after it has left. So a shot going across
+## is at its far side once it is out with no more of the funnel ahead of it. One that rises or
+## falls into it is there once it is out past the middle, and one that came down to the funnel's
+## foot too: under it there is only the ground. One that began in the funnel, cast by somebody
+## standing in it, came in by no side: it too is turned only once it is out past the middle.
+func _way_back(at: Vector2, first: Array) -> Vector2:
+	var way: Vector2 = first[1]
+	var from_center := at - global_position
+	var came_in: Vector2 = first[0] - global_position
+	var came_down := came_in.y <= TIP - FOOT and from_center.y > TIP - FOOT
+	if first[2] and absf(way.x) >= absf(way.y):
+		var through := not _inside(at) and not _more_ahead(at, way)
+		return -way if through or came_down else Vector2.ZERO
+	var past := (not _inside(at) or came_down) and from_center.dot(came_in) < 0.0
+	return -from_center.normalized() if past else Vector2.ZERO
+
+
+## Whether a shot at `at`, going `way`, has any of the funnel still in front of it: its sides are
+## stepped, and a slanting shot can clip one step, come out and go in again.
+func _more_ahead(at: Vector2, way: Vector2) -> bool:
+	var whole: Rect2 = FUNNEL_BANDS[0]
+	for band: Rect2 in FUNNEL_BANDS:
+		whole = whole.merge(band)
+	var from := at - global_position
+	var to := from + way.normalized() * whole.size.length()
+	for band: Rect2 in FUNNEL_BANDS:
+		var box := AABB(Vector3(band.position.x, band.position.y, -1.0),
+			Vector3(band.size.x, band.size.y, 2.0))
+		if box.intersects_segment(Vector3(from.x, from.y, 0.0), Vector3(to.x, to.y, 0.0)) != null:
+			return true
+	return false
 
 
 func danger_at(point: Vector2) -> bool:

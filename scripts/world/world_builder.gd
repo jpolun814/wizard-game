@@ -214,23 +214,19 @@ static func _roof_top(profile: Dictionary) -> PackedInt32Array:
 
 
 ## The ground of the surface: the biomes' heights, made level round every mouth, with the pools dug
-## into it.
+## into it. The mouths are known only now, so the ground they move is written back to the surface:
+## the scenery, the pages and the wizards all stand on the ground that was carved.
 static func _surface_profile(graph: WorldGraph, plan: Dictionary) -> Dictionary:
 	var room: Dictionary = plan["room"]
 	var xl: int = room["cx"] - room["hw"]
 	var n: int = room["hw"] * 2 + 1
 	var floor_row := PackedInt32Array()
 	floor_row.resize(n)
-	var pinned := PackedByteArray()
-	pinned.resize(n)
+	var line: PackedInt32Array = graph.surface["floor"]
 	for i in n:
-		floor_row[i] = graph.surface["floor"][xl + i]
-	for pond in graph.surface["ponds"]:
-		for c in range(pond["a"] - SurfaceGen.POOL_PAD, pond["b"] + SurfaceGen.POOL_PAD + 1):
-			pinned[c - xl] = 1
-	for castle_x: int in graph.surface["castles"]:
-		for c in range(maxi(castle_x - 3, xl), mini(castle_x + CastleBuilder.WIDTH + 4, xl + n)):
-			pinned[c - xl] = 1
+		floor_row[i] = line[xl + i]
+	var pinned := SurfaceGen.kept_level(line.size(), graph.surface["ponds"],
+		graph.surface["castles"], graph.surface["start"]).slice(xl, xl + n)
 	for pin: Vector3i in plan["pins"]:
 		# a mouth is level for a stretch, at the height of the mouth itself
 		var level := floor_row[pin.z - xl]
@@ -238,6 +234,9 @@ static func _surface_profile(graph: WorldGraph, plan: Dictionary) -> Dictionary:
 			floor_row[c - xl] = level
 			pinned[c - xl] = 1
 	SurfaceGen._relax(floor_row, pinned, graph.surface["limits"], xl)
+	for i in n:
+		line[xl + i] = floor_row[i]
+	graph.surface["floor"] = line  # (a packed array is a copy once it is changed)
 	var ceiling := PackedInt32Array()
 	ceiling.resize(n)
 	ceiling.fill(0)
@@ -475,7 +474,8 @@ static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: 
 		# stays short
 		ramp = int(ceil(absf(dy) * slope))
 		ramp_start = 0 if surface_x == a.x else run - ramp
-	# a ramp under a lid is straight, so the lid and the floor keep their distance
+	# a ramp under a lid does not wiggle, so the lid and the floor keep their distance (and a landing
+	# on it lies below the lid: see WorldGraph._with_landing)
 	var wiggle_amp := rng.randf_range(0.0, 1.4) if surface_x < 0 else 0.0
 	var wiggle_period := rng.randf_range(9.0, 16.0)
 	var wiggle_phase := rng.randf() * TAU

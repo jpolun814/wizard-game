@@ -158,22 +158,6 @@ func _leave() -> void:
 	collision_layer = 0
 
 
-## A punch thrown on a machine where the eagle is only shown is passed to the one that drives it
-## (a spell needs no passing on: every machine casts it).
-func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
-	if puppet and school == "" and by is Wizard and not (by as Wizard).is_likeness():
-		Net.send(self, &"_punched", [amount])
-		return
-	super.take_damage(amount, school, _shot, by)
-
-
-## Under the dedicated server nobody sends punches, since the server drives everything.
-@rpc("any_peer", "call_remote", "reliable")
-func _punched(amount: int) -> void:
-	if not Net.server_drives:
-		take_damage(amount)
-
-
 @rpc("authority", "call_remote", "reliable")
 func _let_go() -> void:
 	_leave()

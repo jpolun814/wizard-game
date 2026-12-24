@@ -11,8 +11,12 @@ uniform sampler2D ground : filter_nearest, repeat_enable;  // the ground's own t
 
 varying vec2 reach;  // where this pixel is in the world, measured from the sprite's origin: the stone moves with the body
 varying vec2 place;  // where it is in the sprite
+// The sprite's modulate. In fragment(), COLOR already has the texture multiplied in, so the plain modulate is
+// carried over from the vertex stage instead.
+varying vec4 modulate_color;
 
 void vertex() {
+	modulate_color = COLOR;
 	place = VERTEX;
 	reach = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy - MODEL_MATRIX[3].xy;
 }
@@ -74,7 +78,7 @@ void fragment() {
 	if (place.y > cut) {
 		discard;
 	}
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = texture(TEXTURE, UV) * modulate_color;
 	if (robe_goal.x >= 0.0 || robe_goal.y < 1.0 || trim_goal.x >= 0.0 || trim_goal.y < 1.0) {
 		vec3 hsv = rgb_to_hsv(c.rgb);
 		c.rgb = recolor(c.rgb, hsv, robe_group, robe_goal, caps.x);

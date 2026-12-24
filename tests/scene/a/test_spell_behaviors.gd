@@ -180,3 +180,41 @@ func test_mending_second_chance_forms_and_chant_box() -> void:
 	assert_false(w.chant_box.open)
 	assert_eq(w.chant_box.spoken, before_spoken + 1)
 	assert_true(w.chant_box.took)
+
+
+## The count on a Crimson Veil's bubble is kept by the machine that takes the blows, and the others
+## are told of it (#197). `seen` stands for the same wizard on another machine: it is given what the
+## synchronizer sends, and casts the veil when told to, which may be after the first blow.
+func test_a_veils_count_goes_down_on_another_machine_too() -> void:
+	_reset_both()
+	var driven := _rival
+	driven.grace = 0.0
+	driven.veil = 0
+	driven.veil_cool = 0.0
+	WizardNet.share(driven)
+	var sync: MultiplayerSynchronizer = driven.get_node("Sync")
+	var seen: Wizard = WIZARD_SCENE.instantiate()
+	seen.human = false
+	_lab.add_child(seen)
+	seen.set_multiplayer_authority(2)  # (driven elsewhere: a likeness)
+	assert_true(seen.is_likeness())
+	var tell := func() -> void:
+		for property: NodePath in sync.replication_config.get_properties():
+			var synced := property.get_concatenated_subnames()
+			if synced == "veil":
+				seen.veil = driven.veil
+	_lab.spawn_spell("Crimson Veil", "self", driven.center(), 0.0, {}, driven)
+	var blows := driven.veil
+	assert_gt(blows, 1)
+	driven.take_damage(10, false)
+	tell.call()
+	_lab.spawn_spell("Crimson Veil", "self", seen.center(), 0.0, {}, seen)
+	assert_eq(seen.veil, blows - 1, "the cast, told late, does not count afresh")
+	for left in range(blows - 2, -1, -1):
+		driven.veil_cool = 0.0
+		driven.take_damage(10, false)
+		tell.call()
+		assert_eq(seen.veil, left)
+	seen.free()
+	driven.veil_cool = 0.0
+	sync.free()

@@ -549,22 +549,6 @@ func _left() -> void:
 	_leave()
 
 
-## A punch thrown on a machine where it is only shown is passed to the one that drives it (see
-## `Eagle.take_damage`).
-func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
-	if puppet and school == "" and by is Wizard and not (by as Wizard).is_likeness():
-		Net.send(self, &"_punched", [amount])
-		return
-	super.take_damage(amount, school, _shot, by)
-
-
-## Under the dedicated server nobody sends punches, since the server drives everything.
-@rpc("any_peer", "call_remote", "reliable")
-func _punched(amount: int) -> void:
-	if not Net.server_drives:
-		take_damage(amount)
-
-
 func _die() -> void:
 	if not puppet:
 		_put_down(_arena().ground_below(global_position + Vector2(0.0, -8.0)))

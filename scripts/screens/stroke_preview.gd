@@ -8,11 +8,20 @@ extends Control
 ## It is drawn in whole pixels, on the grid of the book's own art (`PixelInk`, one cell is
 ## `Spellbook.CELL` screen pixels), with no smoothing, so the pen's line is
 ## made of the same pixels as the page it is on. With `framed` it sits in a scrolled ornament drawn
-## in the ink of the writing (`art/ui/book_frame.png`).
+## in the ink of the writing (`art/ui/book_frame.png`). A framed picture is what gives way on a
+## page with much to say: it takes its full height where there is room, and else a lower frame.
 
+# the ornament, drawn at each height side by side, from FRAME_SIZE down by FRAME_STEP (see
+# tools/make_book_art.py)
 const FRAME := preload("res://art/ui/book_frame.png")
+const FRAME_SIZE := Vector2(144.0, 112.0)
+const FRAME_STEP := 8.0
 # pixels of the frame picture, at every side, that the ornament keeps for itself
 const FRAME_ROOM := 24
+# what a low frame keeps above and below the stroke at the least, where FRAME_ROOM would leave the
+# stroke too small: the depth of the ornament hanging from the top and foot
+const FRAME_DEPTH := 20
+const LEAST_STROKE_ROOM := 80.0  # the height a stroke is drawn at before it gives up any more
 const CELL := Spellbook.CELL
 
 var points := PackedVector2Array()
@@ -28,14 +37,31 @@ func _init(pts: PackedVector2Array, ground_y := NAN, side := 48.0, in_frame := f
 	points = pts
 	ground = ground_y
 	framed = in_frame
-	custom_minimum_size = FRAME.get_size() * CELL if framed else Vector2.ONE * side
+	custom_minimum_size = Vector2.ONE * side
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if framed:
+		var lowest := FRAME_SIZE.y - FRAME_STEP * (_heights() - 1)
+		custom_minimum_size = Vector2(FRAME_SIZE.x, lowest) * CELL
+		custom_maximum_size = FRAME_SIZE * CELL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		size_flags_stretch_ratio = 1000.0  # it has its full height before a page's gap has any
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	queue_redraw()
+
+
+static func _heights() -> int:
+	return roundi(FRAME.get_width() / FRAME_SIZE.x)
+
+
+## Where the ornament lies: the tallest there is room for, in the middle, on the art's own grid.
+func _frame_box() -> Rect2:
+	var step := clampi(ceili((FRAME_SIZE.y * CELL - size.y) / (FRAME_STEP * CELL)), 0, _heights() - 1)
+	var box := Vector2(FRAME_SIZE.x, FRAME_SIZE.y - FRAME_STEP * step) * CELL
+	return Rect2(Vector2(0.0, floorf((size.y - box.y) * 0.5 / CELL) * CELL), box)
 
 
 ## The first share of a stroke, measured along its length, so the pen moves at an even speed however
@@ -58,18 +84,23 @@ func _traced(path: PackedVector2Array, share: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	var box := Rect2(Vector2.ZERO, size)
 	if framed:
-		draw_texture_rect(FRAME, Rect2(Vector2.ZERO, FRAME.get_size() * CELL), false)
+		box = _frame_box()
+		var step := (FRAME_SIZE.y - box.size.y / CELL) / FRAME_STEP
+		draw_texture_rect_region(FRAME, box, Rect2(Vector2(FRAME_SIZE.x * step, 0.0), box.size / CELL))
 	if points.size() < 2:
 		return
 	var bounds := GestureTemplates.bounds(points)
 	var extent := maxf(maxf(bounds.size.x, bounds.size.y), 1.0)
 	var middle := bounds.get_center()
-	var room := (minf(size.x, size.y) - FRAME_ROOM * 2.0 * CELL) if framed else (minf(size.x,
-		size.y) - 14.0)
+	var room := minf(size.x, size.y) - 14.0
+	if framed:
+		room = maxf(box.size.y - FRAME_ROOM * 2.0 * CELL,
+			minf(box.size.y - FRAME_DEPTH * 2.0 * CELL, LEAST_STROKE_ROOM))
 	var scale_to := room / extent
 	var to_pic := func(p: Vector2) -> Vector2:
-		return (p - middle) * scale_to + size * 0.5
+		return (p - middle) * scale_to + box.get_center()
 	var drawn := PackedVector2Array()
 	for p in points:
 		drawn.append(to_pic.call(p))

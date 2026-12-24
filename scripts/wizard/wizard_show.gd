@@ -78,9 +78,10 @@ static func _magic_color(w: Wizard, anim: StringName) -> Color:
 
 
 ## Draws the wizard on this machine unless something hides it here: it is faded from sight, out of
-## play, or the server has stopped telling of it. Called when one of the three changes.
+## play, inside a Flytrap, or the server has stopped telling of it. Called when one of the four
+## changes.
 static func show_or_hide(w: Wizard) -> void:
-	w.visible = not (w.faded_out or w.gone or w.out_of_sight)
+	w.visible = not (w.faded_out or w.gone or w.swallowed or w.out_of_sight)
 
 
 ## Draws the wizard sunk in the ground to the waist (cut off there, see the shader's cut), or

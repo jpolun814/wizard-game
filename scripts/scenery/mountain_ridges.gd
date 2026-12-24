@@ -30,7 +30,8 @@ const OUTLINE := Color(0.04, 0.05, 0.12, 0.9)
 # pixels over which snow thins out below the snow line, as on the ground in front
 const SNOW_FADE := 640.0
 const FOOT_SHARE := 0.4   # how dark the foot of a ridge is, against its crest
-const FILL := 220.0       # how far under its lowest point the rock of a ridge is drawn
+# how far the rock of a ridge is drawn under the lowest of its own outline and the ground under it
+const FILL := 220.0
 
 const DIG_STEP := 16.0  # pixels between the points of a ridge's top once a pit has been dug in it
 var floors: PackedInt32Array
@@ -135,6 +136,23 @@ static func _crest(from: Vector2, to: Vector2, tile_size: float,
 		to.y + (to.x - last.x) * SLOPE_STEEPEST)
 	points[points.size() - 1] = last
 	return points
+
+
+## The shape of a ridge's rock: its outline, closed by a level foot under all of it and all the
+## ground it stands behind, so that no sky shows under a ridge that spans a valley.
+static func rock_of(ridge: PackedVector2Array, ground: PackedInt32Array,
+	tile_size: float) -> PackedVector2Array:
+	var left := ridge[0].x
+	var right := ridge[ridge.size() - 1].x
+	var deepest := 0.0
+	for point in ridge:
+		deepest = maxf(deepest, point.y)
+	for column in range(int(left / tile_size), int(right / tile_size) + 1):
+		deepest = maxf(deepest, ground[column] * tile_size)
+	var rock := PackedVector2Array(ridge)
+	rock.append(Vector2(right, deepest + FILL))
+	rock.append(Vector2(left, deepest + FILL))
+	return rock
 
 
 ## The height of the top of a ridge at a place across the world, or INF where no ridge stands.
@@ -260,12 +278,7 @@ func _draw() -> void:
 	for index in ridges.size():
 		var ridge: PackedVector2Array = ridges[index]
 		var tint: Color = SHADES[index % SHADES.size()]
-		var deepest := 0.0
-		for point in ridge:
-			deepest = maxf(deepest, point.y)
-		var rock := PackedVector2Array(ridge)
-		rock.append(Vector2(ridge[ridge.size() - 1].x, deepest + FILL))
-		rock.append(Vector2(ridge[0].x, deepest + FILL))
+		var rock := rock_of(ridge, floors, tile)
 		var uvs := PackedVector2Array()
 		for point in rock:
 			uvs.append(point / earth.get_size())

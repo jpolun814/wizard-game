@@ -272,19 +272,12 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
-	elif visible and not _closing and _pushed(event, &"ui_right"):
+	elif visible and not _closing and UiPush.began(event, &"ui_right"):
 		_turn(SHIFT_LEAVES if _shift_held(event) else 1)
 		get_viewport().set_input_as_handled()
-	elif visible and not _closing and _pushed(event, &"ui_left"):
+	elif visible and not _closing and UiPush.began(event, &"ui_left"):
 		_turn(-SHIFT_LEAVES if _shift_held(event) else -1)
 		get_viewport().set_input_as_handled()
-
-
-## True for the event that began a press. A stick sends one every time it moves, so one push of it
-## would otherwise turn several leaves.
-static func _pushed(event: InputEvent, action: StringName) -> bool:
-	return (event.is_action_pressed(action)
-		and Input.is_action_just_pressed_by_event(action, event))
 
 
 ## A gamepad's D-pad and stick turn pages too, and their events carry no Shift.
@@ -575,8 +568,8 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	var school: String = s.school
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
-	# the whole width of the page: a name sits on one line
-	var heading := _heading(spell_name, 42, PAGES[0].size.x * SCALE)
+	# the whole width of this page (one is a shade narrower than the other): a name sits on one line
+	var heading := _heading(spell_name, 42, (column.get_parent() as Control).size.x)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	var mark := _level_mark(s, _ledger().level(spell_name))

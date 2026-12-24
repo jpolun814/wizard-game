@@ -181,10 +181,16 @@ func test_a_punch_told_of_by_a_client_does_nothing_on_the_dedicated_server() -> 
 		_lab.add_child(beast)
 		await wait_physics_frames(2)
 		var before: int = beast.hp
+		var puncher := _wizard(Vector2(900.0, 0.0))
+		puncher.name = "Puncher"
+		puncher.set_multiplayer_authority(0)  # (who sent a message that came from no one)
 		Net.server_drives = true
-		beast.call(&"_punched", 1)
+		beast.call(&"_struck_by_a_punch", "Puncher")
 		Net.server_drives = false
 		assert_eq(beast.hp, before, scene)
-		beast.call(&"_punched", 1)
-		assert_eq(beast.hp, before - 1, "between friends %s takes it" % scene)
+		beast.call(&"_struck_by_a_punch", "Nobody")
+		assert_eq(beast.hp, before, "%s is struck only by the one who sent the punch" % scene)
+		beast.call(&"_struck_by_a_punch", "Puncher")
+		assert_eq(beast.hp, before - Punch.DAMAGE, "between friends %s takes it" % scene)
+		puncher.free()
 		beast.queue_free()
