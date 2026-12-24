@@ -121,7 +121,7 @@ static func give_grace(w: Wizard, seconds: float) -> void:
 
 
 ## Ends the wizard's life when its stamina is gone: a bear is beaten and not the wizard, a second
-## chance may be armed, and a brain's wizard falls where it stands.
+## chance may be armed, and a wizard no person plays here falls where it stands.
 static func check_death(w: Wizard) -> void:
 	if w.is_likeness():
 		# (the machine that drives it says when it falls: this one may have run its breath out a moment
@@ -143,7 +143,7 @@ static func check_death(w: Wizard) -> void:
 		w.movement_enabled = false
 		w.pen.drop()
 		w.died.emit()
-		if w.brain != null:
+		if not WizardNet.is_person(w):
 			pass_away(w)
 
 

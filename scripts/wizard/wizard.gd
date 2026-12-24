@@ -588,14 +588,16 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 
 ## A fallen wizard fades after its death tumble, and one a brain plays is gone. A likeness only
 ## fades: it stays until its scene does,
-## as the machine that drives it may still be telling it things.
+## as the machine that drives it may still be telling it things. So does a person's on the dedicated
+## server: what they are shown of the match, and their asking to watch the next wizard, go through
+## it.
 func _on_animation_finished() -> void:
 	# a person's own machine hides their wizard
 	if dead and sprite.animation == &"death" and not (human and is_likeness()):
 		var fade := create_tween()
 		fade.tween_interval(0.4)
 		fade.tween_property(self, "modulate:a", 0.0, 0.4)
-		if not is_likeness():
+		if brain != null and not is_likeness():
 			fade.tween_callback(queue_free)
 
 

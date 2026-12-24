@@ -306,3 +306,24 @@ func test_wizard_is_drawn_only_when_nothing_hides_it() -> void:
 	WizardShow.animate(wizard, 0.016)
 	assert_false(wizard.visible, "beaten")
 	wizard.free()
+
+
+func test_fallen_person_stays_on_the_dedicated_server() -> void:
+	Net.server_drives = true
+	var person: Wizard = WIZARD_SCENE.instantiate()
+	person.peer = 2
+	person.position = _spot
+	_lab.add_child(person)
+	Net.server_drives = false
+	assert_false(person.is_likeness())
+	person.take_damage(100000)
+	assert_true(person.dead)
+	await wait_physics_frames(1)
+	assert_eq(person.collision_layer, 0, "shots pass through the fallen")
+	person.sprite.animation = &"death"
+	person.sprite.animation_finished.emit()
+	await wait_seconds(1.0)
+	assert_true(is_instance_valid(person), "their view of the match is sent through it")
+	if is_instance_valid(person):
+		assert_almost_eq(person.modulate.a, 0.0, 0.01)
+		person.free()
