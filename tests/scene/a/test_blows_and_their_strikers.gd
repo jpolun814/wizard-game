@@ -294,5 +294,37 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 	victim.veil_cool = 0.0
 	plague._sting()
 	assert_true(stats.last_striker_is_cleared(), "Insect Plague")
+	# (the three that say who struck only through SpellTargets.hurt, and a footfall in thorns)
+	var octopus := Octopus.new()
+	octopus.caster = striker
+	_lab.add_child(octopus)
+	octopus.set_physics_process(false)
+	var thorns := Bramble.new()
+	thorns.line = PackedVector2Array([_spot + Vector2(-60.0, -4.0), _spot + Vector2(60.0, -4.0)])
+	_lab.add_child(thorns)
+	thorns.set_meta("caster", striker)
+	thorns.set_physics_process(false)
+	stone.set_physics_process(false)
+	swarm.set_physics_process(false)
+	stone.global_position = victim.center()
+	swarm.global_position = victim.center()
+	octopus.global_position = victim.center()
+	swarm.set("_clear", true)
+	stone.set("_struck", {})  # (it passed through them as it was thrown)
+	stone.set("_leg", RefCounted.new())
+	victim.move_and_slide()
+	victim.velocity = Vector2(50.0, 0.0)
+	thorns._stride[victim] = Bramble.STEP
+	var blows_of := {"Lodestone": stone._strike, "Bat Swarm": swarm._gnaw,
+		"Octopus": octopus._lash_bodies, "Bramble": func() -> void: thorns._physics_process(1.0 / 60.0)}
+	for spell: String in blows_of:
+		victim.veil = 1
+		victim.veil_cool = 0.0
+		victim.grace = 0.0
+		(blows_of[spell] as Callable).call()
+		assert_eq(victim.veil, 0, "%s reached the veil" % spell)
+		assert_true(stats.last_striker_is_cleared(), spell)
+	octopus.free()
+	thorns.free()
 	for node: Node in [stone, swarm, plague, striker, victim]:
 		node.free()
