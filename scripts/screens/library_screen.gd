@@ -670,8 +670,11 @@ static func _ordinal(n: int) -> String:
 	return "%d%s" % [n, tail]
 
 
+## The day by the player's own clock, not UTC's. (The engine has only the zone's offset as it is
+## today, so a match within an hour of midnight on the other side of a clock change is a day out.)
 static func _date(unix: int) -> String:
-	var d := Time.get_datetime_dict_from_unix_time(unix)
+	var bias: int = Time.get_time_zone_from_system()["bias"]  # minutes
+	var d := Time.get_datetime_dict_from_unix_time(unix + bias * 60)
 	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	return "%d %s %d" % [d["day"], months[int(d["month"]) - 1], d["year"]]
 
