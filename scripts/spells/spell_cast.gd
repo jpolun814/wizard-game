@@ -50,7 +50,8 @@ static func start_from(who: Wizard, gem_at: Vector2) -> Vector2:
 	return gem_at if open_to(who, gem_at) else who.center()
 
 
-## Whether nothing stands between the middle of a wizard's body and a point: no wall, and no one.
+## Whether nothing stands between the middle of a wizard's body and a point: no wall, and no one
+## (someone at their back is not between).
 static func open_to(who: Wizard, point: Vector2) -> bool:
 	var body := who.center()
 	var query := PhysicsRayQueryParameters2D.create(body, point)
@@ -59,7 +60,9 @@ static func open_to(who: Wizard, point: Vector2) -> bool:
 		return false
 	for other: Node2D in SpellTargets.all(who.get_tree()):
 		var middle := SpellTargets.center_of(other)
-		if other != who and Geometry2D.get_closest_point_to_segment(middle, body,
+		if other == who or (middle - body).dot(point - body) <= 0.0:
+			continue
+		if Geometry2D.get_closest_point_to_segment(middle, body,
 			point).distance_to(middle) < IN_THE_WAY:
 			return false
 	return true

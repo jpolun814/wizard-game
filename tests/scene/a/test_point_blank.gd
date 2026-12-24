@@ -37,17 +37,20 @@ func test_strikes_whoever_is_closer_than_the_gem() -> void:
 	caster.free()
 
 
+## Someone at the caster's back is not in the way: nothing starts from the body for their sake.
 func test_spares_whoever_is_behind() -> void:
 	var caster := _wizard(Vector2.ZERO)
-	var behind := _wizard(Vector2(-20.0, 0.0))
 	caster.facing = 1.0
-	for spell: String in ["Jolt", "Eldritch Blast", "Thorn Whip"]:
-		_cast(spell, caster)
-		await wait_physics_frames(12)
-		assert_eq(_lost(behind), 0, spell)
-		_clear_spells(caster)
+	for spell: String in FROM_THE_GEM + ["Frostbolt", "Pebble", "Barbs"]:
+		for gap: float in [-10.0, -20.0]:
+			var behind := _wizard(Vector2(gap, 0.0))
+			await wait_physics_frames(2)
+			_cast(spell, caster)
+			await wait_physics_frames(12)
+			assert_true(_lost(behind) == 0 and behind.shove == Vector2.ZERO, "%s at %d" % [spell, gap])
+			_clear_spells(caster)
+			behind.free()
 	caster.free()
-	behind.free()
 
 
 func test_starts_on_its_own_side_of_a_wall() -> void:
