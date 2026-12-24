@@ -18,6 +18,8 @@ func test_a_cave_in_is_the_same_wherever_this_machines_wizard_stands() -> void:
 	var world := await _world_of("underground")
 	var cave: CaveLife = world.scenery.timed.filter(
 		func(node: Node) -> bool: return node is CaveLife)[0]
+	# (a stalactite falls on whoever is under it, once, and is a rock of the same kind)
+	(cave.get("_hangers") as Array).clear()
 	var began := func() -> void: cave.set("_slot", -1)
 	await _falls_do_not_follow_the_player(world, 32.5, 110, began)
 
