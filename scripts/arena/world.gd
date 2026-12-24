@@ -736,10 +736,12 @@ func _give_way() -> void:
 	stages.collapse()
 
 
-## The match was decided here: the portal gives way to no other world.
+## The match was decided here, and this wizard won it ("" for nobody): the portal gives way to no
+## other world.
 @rpc("authority", "call_remote", "reliable")
-func _stay_here() -> void:
+func _stay_here(winner: String) -> void:
 	stages.stay()
+	match_end.told_decided(winner)
 
 
 ## The wizards' map of the ways, built again from the world as it is now, with the ground as it has

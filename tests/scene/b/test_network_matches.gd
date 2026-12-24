@@ -34,6 +34,25 @@ func test_the_end_from_another_machine_waits_for_this_persons_stats() -> void:
 		_host.state.next_seed = 11
 
 
+## A joiner whose rivals have all fallen has won nothing yet: the host may take everyone on to the
+## next world, or the joiner may fall too before the host has counted.
+func test_a_joiner_has_won_only_when_the_host_says_so() -> void:
+	var world := await _first_world()
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
+	for rival in world.living():
+		rival.dead = true
+	world.match_end.count_wizards(1.0)
+	assert_false(world.match_end.won, "won by its own count")
+	world._stay_here("")
+	assert_false(world.match_end.won, "won a match the host says nobody won")
+	assert_false(world.state.stats.recorded)
+	world._stay_here(String(world.player.name))
+	assert_true(world.match_end.won, "the host's word was not heard")
+	assert_eq(world.state.stats.place, 1)
+
+
 func test_someone_who_leaves_a_match_on_the_dedicated_server_falls() -> void:
 	var world := await _world_on_the_server([1, 2, 3])
 	Net.roster = [1, 0, 3]

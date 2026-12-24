@@ -136,12 +136,21 @@ func follow_watched() -> void:
 
 
 ## On the machine that keeps the match: it is decided, and its ending comes in this world. No
-## machine goes on to the next one.
-func decide() -> void:
+## machine goes on to the next one. Each is told who won ("" for nobody).
+func decide(winner := "") -> void:
 	won = true
 	_keep_safe()
 	world.stages.stay()
-	Net.send(world, &"_stay_here")
+	Net.send(world, &"_stay_here", [winner])
+
+
+## On a joiner's machine: the host has decided the match, and this wizard won it ("" for nobody).
+## The host's word names the winner, and nobody is counted here: who has fallen may reach this
+## machine after the word does.
+func told_decided(winner: String) -> void:
+	# (among friends this machine drives its own person, who may have fallen before the word came)
+	if winner == String(world.player.name) and not world.player.dead:
+		_win()
 
 
 ## Nothing the world still does beats the one who won while the stats are read: not the closing
@@ -153,37 +162,32 @@ func _keep_safe() -> void:
 			WizardBody.give_grace(winner, WizardBody.FOR_GOOD)
 
 
+## The machine that keeps the match counts who is left, and decides it. The others count nobody:
+## one that declared a win by its own count did so for a match the host then took on to the next
+## world, or that nobody won.
 func count_wizards(delta: float) -> void:
+	if not Net.is_host():
+		return
 	_since_count += delta
 	# (a world that has given way counts nobody: a match won as it goes dark is won in the next)
 	if _since_count < 0.5 or won or world.leaving:
 		return
 	_since_count = 0.0
 	var standing := SpellTargets.standing(world.get_tree())
+	var winner := String(standing[0].name) if standing.size() == 1 else ""
 	if standing.size() == 1 and standing[0] == world.player and not Net.dedicated:
-		won = true
-		_keep_safe()
-		world.hud.banner("Last wizard standing", "You win")
-		Library.record_win(world.player.ledger.pages.keys(), world.state.current_biome())
-		world.state.stats.finish()  # the clock stops where the match was won
-		PerfRecorder.finish(world)
-		MatchRecorder.finish(world)
-		_record_match(1)
-		win_stats_due = true
-		world.get_tree().create_timer(STATS_AFTER, false).timeout.connect(_show_win_stats)
-		Library.flush()
-		Sfx.cue("match_end", "chant", world.player.center())
-	if standing.size() == 1 and Library.real_match() and (Net.is_host() or not Net.online()):
-		decide()
+		_win()
+	if standing.size() == 1 and Library.real_match():
+		decide(winner)
 		var champion: Wizard = standing[0]
 		WizardShow.celebrate(champion)  # (a wizard made of parts has a way of winning)
 		# the winner is shown putting the book back, on every machine
 		world.get_tree().create_timer(EPILOGUE_AFTER, false).timeout.connect(
 			epilogue_when_stats_are_away.bind(champion.look, champion.palette)
 		)
-	elif standing.size() <= 1 and Net.online() and Net.is_host():
-		decide()
-		# no winner: everyone just goes back to the waiting room
+	elif standing.size() <= 1 and Net.online():
+		decide(winner)
+		# no winner, or a dedicated server: everyone just goes back to the waiting room
 		world.get_tree().create_timer(BACK_TO_ROOM, false).timeout.connect(room_when_stats_are_away)
 	elif standing.is_empty() and Library.real_match() and not Net.online():
 		decide()
@@ -191,6 +195,22 @@ func count_wizards(delta: float) -> void:
 		if not (is_instance_valid(stats) and stats.visible):
 			_look_at_stats()
 		room_when_stats_are_away()
+
+
+## The person at this machine has won the match: it is written down, and they are told.
+func _win() -> void:
+	won = true
+	_keep_safe()
+	world.hud.banner("Last wizard standing", "You win")
+	Library.record_win(world.player.ledger.pages.keys(), world.state.current_biome())
+	world.state.stats.finish()  # the clock stops where the match was won
+	PerfRecorder.finish(world)
+	MatchRecorder.finish(world)
+	_record_match(1)
+	win_stats_due = true
+	world.get_tree().create_timer(STATS_AFTER, false).timeout.connect(_show_win_stats)
+	Library.flush()
+	Sfx.cue("match_end", "chant", world.player.center())
 
 
 ## True while the person at this machine is reading their stats, or has won and is about to.
