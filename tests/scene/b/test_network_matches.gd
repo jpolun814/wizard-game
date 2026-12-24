@@ -185,6 +185,14 @@ func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void
 	Net.looks.forget(2)
 
 
+## On a person's machine: the server's seat is played by a brain (so its wizard fades when it falls).
+func test_the_dedicated_servers_own_wizard_is_no_person() -> void:
+	var world := await _first_world()
+	Net.server_drives = true
+	assert_true(ArenaSpawns.add_person(world, 2, world.player.global_position).human)
+	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+
+
 func test_a_persons_misfire_shows_the_end_of_the_cast_on_the_dedicated_server() -> void:
 	var world := await _world_on_the_server([1, 2])
 	var guest := world.get_node(WizardNet.name_for(2)) as Wizard

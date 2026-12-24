@@ -16,6 +16,8 @@ static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
 	var wizard: Wizard = WIZARD_SCENE.instantiate()
 	wizard.name = WizardNet.name_for(peer_id)
 	wizard.peer = peer_id
+	# (the dedicated server's own seat has nobody at it: a brain plays that one there)
+	wizard.human = peer_id != 1 or not Net.server_drives
 	wizard.look = Net.looks.look_of(peer_id)
 	wizard.palette = Net.looks.palette_of(peer_id)
 	wizard.position = feet
