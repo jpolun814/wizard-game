@@ -15,13 +15,14 @@ extends RefCounted
 ## 4 (2026-12-23): blows on creatures say the same (Mob._struck_elsewhere), a wizard shares its
 ## veil, and "gone" in place of "visible", and the snapshot has "untouchable".
 ## 5 (2026-12-23): a world is told when the match was decided in it (World._stay_here); an older
-## build has no such message, and Godot numbers a node's messages by all it has. It is
-## also told when to go on to the next world (World._give_way), which each machine counted before,
-## and the server's word that a stroke came to nothing says which tick's (Arena.told).
-## Whoever struck a body another machine drives is told what the blow took
-## (Wizard._struck_one_elsewhere). What spells leave standing is told of through ThingNet, a new
-## node of every arena.
-const PROTOCOL := 5
+## build has no such message, and Godot numbers a node's messages by all it has.
+## 6 (2026-12-24): a world is told when to go on to the next (World._give_way), which each machine
+## counted before; the server's word that a stroke came to nothing says which tick's (Arena.told);
+## whoever struck a body another machine drives is told what the blow took
+## (Wizard._struck_one_elsewhere); what spells leave standing is told of through ThingNet, a new
+## node of every arena; a creature's machine tells when it stomps and when it falls out of the
+## world (Mob._stomped, Mob._fell_out).
+const PROTOCOL := 6
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
