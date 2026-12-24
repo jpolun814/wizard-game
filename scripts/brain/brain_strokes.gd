@@ -11,6 +11,8 @@ const VIEW_SMOOTHING := 7.0
 const DRAG_MARGIN := 0.7  # it keeps well inside what a shape stands
 # what people's bodies were measured to do (tools/measure_human.py)
 const HUMAN_FILE := "res://data/ai/human_limits.json"
+# the steepest a shape that must stay near level is tilted (the examples go this far)
+const TILT_MOST := PI / 4.0
 
 static var _human := {}
 static var _drift := {}
@@ -106,6 +108,45 @@ static func drawn_shape(spell: Spell) -> PackedVector2Array:
 ## hand mirrors a shape the recognizer also mirrors or tilts, one row holds the worse of both.)
 static func rows_by_side(spell: Spell) -> bool:
 	return spell.gesture == "flick" and not spell.drawn.has("at")
+
+
+## Whether a spell's shape can be pointed from one place at another: some are read only so far off
+## level.
+static func points_at(spell: Spell, from: Vector2, point: Vector2) -> bool:
+	if spell.targeting != "pointed" or not spell.gesture in GestureLibrary.TILTED:
+		return true
+	var to := point - from
+	return atan2(absf(to.y), absf(to.x)) <= TILT_MOST
+
+
+## A shape drawn about a point and pointed a way (an angle): what it sends goes the way its farthest
+## point is from its start (as a stroke is read), which is a little off the shape's own level.
+static func pointed(spell: Spell, at: Vector2, way: float) -> PackedVector2Array:
+	var shape := GestureTemplates.preview_points(spell.gesture)
+	# (a shape read only near level is turned to its side and tilted from there, no farther than it is
+	# read: on its head it is another shape)
+	if not GestureLibrary.AIMED.has(spell.gesture):
+		var side := 0.0 if cos(way) >= 0.0 else PI
+		var most := 0.0 if spell.strikes.get("level", false) else TILT_MOST
+		shape = facing_flipped(shape, cos(side))
+		way = side + clampf(angle_difference(side, way), -most, most)
+	return offset(turned(shape, way - StrokeMeasure.far_way(shape).angle()), at, drawn_size(spell))
+
+
+## A stroke turned by an angle, about its own origin.
+static func turned(points: PackedVector2Array, angle: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(p.rotated(angle))
+	return out
+
+
+## A stroke drawn the other way round, for a foe on the left.
+static func facing_flipped(points: PackedVector2Array, side: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in points:
+		out.append(Vector2(p.x * (side if side != 0.0 else 1.0), p.y))
+	return out
 
 
 ## The way a stroke runs, from where it is begun to where it ends: below 0 is leftward.

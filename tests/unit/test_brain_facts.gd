@@ -1,0 +1,131 @@
+extends GutTest
+
+## What an AI wizard knows, and that what it does is what it chose: each test holds one fault found
+## in reading the brain (the issue's number is by it).
+
+const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
+
+var _lab: Lab
+var _me: Wizard
+var _brain: WizardBrain
+var _rival: Wizard
+
+
+func before_all() -> void:
+	_lab = TestStage.open(self)
+	await wait_physics_frames(3)
+
+
+func after_all() -> void:
+	TestStage.close(_lab)
+
+
+func before_each() -> void:
+	_lab.player.global_position = Vector2(-9000.0, -9000.0)
+	_me = _wizard_at(TestStage.floor_spot(_lab, -10))
+	_brain = WizardBrain.new(_me)
+	_me.brain = _brain
+	_rival = null
+	await wait_physics_frames(2)
+	_me.eyes.snap()
+
+
+func after_each() -> void:
+	for node: Node in _lab.get_tree().get_nodes_in_group("mobs"):
+		node.free()
+	for node: Node in _lab.get_tree().get_nodes_in_group("decoys"):
+		node.free()
+	_me.free()
+	if is_instance_valid(_rival):
+		_rival.free()
+
+
+## A wizard who does nothing of their own accord, standing at `feet`.
+func _wizard_at(feet: Vector2) -> Wizard:
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
+	wizard.human = false
+	_lab.add_child(wizard)
+	wizard.set_physics_process(false)
+	wizard.global_position = feet
+	return wizard
+
+
+func _creature_at(feet: Vector2) -> Mob:
+	var mob: Mob = Arena.MOB_SCENE.instantiate()
+	mob.kind = "basic"
+	_lab.add_child(mob)
+	mob.global_position = feet
+	return mob
+
+
+## The names of the spells offered against creatures.
+func _against_creatures() -> Array:
+	_brain.clock += 5.0
+	_brain.picture.refresh()
+	var ready := SpellData.that_strike().filter(_brain.ready_to_cast)
+	var out: Array[Dictionary] = []
+	_brain.hands._creatures(out, ready)
+	return out.map(func(option: Dictionary) -> String: return option["name"])
+
+
+# --- the stroke for a creature is the stroke of the spell that was chosen (#186) ---
+
+
+func test_a_spell_meant_for_a_creature_is_read_as_that_spell() -> void:
+	var from := _me.center()
+	for name: String in [
+		"Eldritch Blast", "Bat Swarm", "Jolt", "Lodestone", "Thorn Whip", "Flaming Sphere",
+		"Ignite", "Barbs", "Frostbolt", "Pebble", "Firewall", "Fireworks", "Scythe",
+	]:
+		for to: Vector2 in [Vector2(200, 0), Vector2(-200, 0), Vector2(180, -90), Vector2(-180, -90)]:
+			var stroke := _brain.hand.strike_stroke(name, from + to)
+			var read := _me.caster.glimpse(SpellData.spells[name].buttons, stroke)
+			assert_eq(read.get("spell", "nothing"), name, "%s drawn at %s" % [name, to])
+
+
+func test_a_pointed_spell_points_at_the_creature() -> void:
+	for name: String in ["Eldritch Blast", "Bat Swarm", "Jolt", "Lodestone", "Thorn Whip"]:
+		var spell: Spell = SpellData.spells[name]
+		for to: Vector2 in [Vector2(200, 0), Vector2(-200, 0), Vector2(180, -90), Vector2(-180, -90)]:
+			if to.y != 0.0 and spell.strikes.get("level", false):
+				continue  # (its shape is read only level, and it is cast only at what stands level)
+			for stroke: PackedVector2Array in [
+				_brain.hand.strike_stroke(name, _me.center() + to),
+				MoveWorld.stroke_at(_brain.go, spell, _me.center() + to),
+			]:
+				var off := absf(angle_difference(StrokeMeasure.far_way(stroke).angle(), to.angle()))
+				assert_lt(rad_to_deg(off), 2.0, "%s drawn at %s" % [name, to])
+				var read := _me.caster.glimpse(spell.buttons, stroke)
+				assert_eq(read.get("spell", "nothing"), name, "%s drawn at %s" % [name, to])
+
+
+func test_a_pointed_spell_meant_for_a_rival_is_read_as_that_spell_on_either_side() -> void:
+	_brain.skill = 1.0  # (a true aim: how it is pointed is what is asked)
+	for side: float in [-1.0, 1.0]:
+		_rival = _wizard_at(_me.global_position + Vector2(side * 100.0, 0.0))
+		_rival.set_physics_process(true)
+		await wait_physics_frames(20)
+		_brain._sense(0.1)
+		_brain._sense(0.1)
+		for name: String in ["Eldritch Blast", "Bat Swarm", "Jolt", "Lodestone", "Thorn Whip"]:
+			var stroke := _brain.hand.attack_stroke(name)
+			var read := _me.caster.glimpse(SpellData.spells[name].buttons, stroke)
+			assert_eq(read.get("spell", "nothing"), name, "%s drawn to the side %d" % [name, side])
+			var to := _rival.center() - _me.center()
+			var off := absf(angle_difference(StrokeMeasure.far_way(stroke).angle(), to.angle()))
+			assert_lt(rad_to_deg(off), 5.0, "%s drawn to the side %d" % [name, side])
+		_rival.free()
+
+
+func test_a_ball_of_fire_is_rolled_toward_the_creature() -> void:
+	for side: float in [-1.0, 1.0]:
+		var stroke := _brain.hand.strike_stroke("Flaming Sphere", _me.center() + Vector2(side * 200, 0))
+		assert_eq(BrainStrokes.side_of(stroke), side, "it rolls the way its stroke runs")
+
+
+func test_a_shape_that_cannot_point_so_steeply_is_not_offered_against_a_creature() -> void:
+	_me.ledger = Ledger.of(["Bat Swarm", "Eldritch Blast"])
+	_creature_at(_me.global_position + Vector2(20.0, -150.0))
+	var offered := _against_creatures()
+	assert_does_not_have(offered, "Bat Swarm", "a swarm points no steeper than its shape is read")
+	assert_has(offered, "Eldritch Blast", "an arrow points any way")

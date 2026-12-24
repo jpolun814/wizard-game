@@ -194,6 +194,8 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 				does.get("half", INF) if does["by"] in ["front", "around",
 				"spray"] else INF)) or not brain.danger.clear_line(wizard.center(), mob["center"]):
 				continue
+			if not BrainStrokes.points_at(spell, wizard.center(), mob["center"]):
+				continue
 			var blows := maxf(float(does.get("lasts", 0.0)) / float(does["every"]),
 				1.0) if does.has("every") else 1.0
 			var share := maxf(clampf(harm * blows / float(mob["hp"]), 0.0, 1.0), downs)

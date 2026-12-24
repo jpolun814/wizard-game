@@ -93,9 +93,7 @@ static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2
 		"angled":
 			return go.brain.hand.push_stroke(point, Vector2(signf(way.x), 0.0))
 		"pointed":
-			var shape := GestureTemplates.preview_points(spell.gesture)
-			return BrainStrokes.offset(go.brain.hand.turned(shape,
-				way.angle() - (shape[shape.size() - 1] - shape[0]).angle()), middle, 0.9)
+			return BrainStrokes.pointed(spell, middle, way.angle())
 		"directional":
 			if spell.gesture == "flick":
 				return BrainStrokes.line(middle, middle + way * 90.0)

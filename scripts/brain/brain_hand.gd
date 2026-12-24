@@ -12,8 +12,6 @@ const CHORD_GAP_MAX := 0.05
 
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
 
-# the steepest a shape that must stay near level is tilted (the examples go this far)
-const TILT_MOST := PI / 4.0
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
 var pending := {}
@@ -52,10 +50,8 @@ func attack_stroke(spell_name: String) -> PackedVector2Array:
 ## hand's dice are put back, so that asking changes nothing.)
 func can_draw(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
-	if spell.targeting == "pointed" and spell.gesture in GestureLibrary.TILTED:
-		var to: Vector2 = brain.sight.seen_center(foe["w"]) - wizard.center()
-		if atan2(absf(to.y), absf(to.x)) > TILT_MOST:  # it cannot be pointed that steeply
-			return false
+	if not BrainStrokes.points_at(spell, wizard.center(), brain.sight.seen_center(foe["w"])):
+		return false
 	var dice := brain.rng.state
 	var eye := brain.opponent
 	brain.opponent = foe["w"]
@@ -91,7 +87,8 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 ## The stroke for a spell aimed by its picture: a wave, a shape pointed where the rival
 ## will be, or a flick.
 func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector2Array:
-	if spell.gesture == "swell":  # a wave: it runs the way the stroke runs
+	# a wave: it runs the way the stroke runs
+	if spell.gesture == "swell" and spell.targeting != "pointed":
 		return surf_stroke(facing)
 	if spell.targeting == "pointed":  # a shape pointed at where they will be
 		var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
@@ -99,22 +96,9 @@ func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector
 		var lead: float = how.get("lead", wizard.center().distance_to(
 			brain.sight.seen_center(brain.foe())) / maxf(float(does.get("speed", 0.0)), 1.0))
 		var way: float = (brain.predict(lead) - wizard.center()).angle()
-		var shape := GestureTemplates.preview_points(spell.gesture)
 		if spell.gesture == "arrow":
 			way += brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-		else:
-			# it goes the way its farthest point is from its start (as a stroke is read), which is a
-			# little off its own level
-			var out := StrokeMeasure.far_way(shape)
-			# (some read only so far off level: those are mirrored to the side, then tilted)
-			if spell.gesture in GestureLibrary.TILTED:
-				var side := 1.0 if cos(way) >= 0.0 else -1.0
-				shape = facing_flipped(shape, side)
-				out = StrokeMeasure.far_way(shape)
-				way = out.angle() + clampf(angle_difference(out.angle(), way), -TILT_MOST, TILT_MOST)
-			way -= out.angle()
-		return BrainStrokes.offset(turned(shape, way), wizard.center(),
-			BrainStrokes.drawn_size(spell))
+		return BrainStrokes.pointed(spell, wizard.center(), way)
 	return _flick(spell, facing)
 
 
@@ -165,16 +149,13 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 				spot = Vector2(ahead.x if how.has("lead") else feet.x, feet.y)
 			"between":
 				spot = Vector2(lerpf(wizard.global_position.x, feet.x, how["part"]), feet.y)
-	var off: Vector2 = how.get("off", Vector2.ZERO)
-	spot += Vector2(off.x * (facing if how.get("flip", false) else 1.0), off.y)
+	spot += _off_spot(how, facing)
 	if how.has("tall"):
 		var wave := PackedVector2Array()
 		for point in BrainStrokes.drawn_shape(spell):
 			wave.append(spot + point)
 		return wave
-	var shape := GestureTemplates.preview_points(spell.gesture)
-	if how.get("mirror", false):
-		shape = facing_flipped(shape, facing)
+	var shape := _placed_shape(spell, facing)
 	# it forms where the stroke ends: the end is put on the spot, or between them when it is being shot
 	# at and wants it in the way
 	if how.get("end", false):
@@ -184,12 +165,16 @@ func _placed_stroke(spell: Spell, foe: Wizard, facing: float) -> PackedVector2Ar
 	return BrainStrokes.offset(shape, spot, how["size"])
 
 
-## A stroke turned by an angle, about its own origin.
-func turned(points: PackedVector2Array, angle: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in points:
-		out.append(p.rotated(angle))
-	return out
+## How far off the spot it is meant for a shape is put down, to the side it faces.
+func _off_spot(how: Dictionary, facing: float) -> Vector2:
+	var off: Vector2 = how.get("off", Vector2.ZERO)
+	return Vector2(off.x * (facing if how.get("flip", false) else 1.0), off.y)
+
+
+## The picture of a spell that is put down, turned to the side it faces if it has one.
+func _placed_shape(spell: Spell, facing: float) -> PackedVector2Array:
+	var shape := GestureTemplates.preview_points(spell.gesture)
+	return BrainStrokes.facing_flipped(shape, facing) if spell.drawn.get("mirror", false) else shape
 
 
 ## A Tide Surf drawn toward one side: the wave runs the way the stroke runs.
@@ -199,14 +184,6 @@ func surf_stroke(side: float) -> PackedVector2Array:
 	for p in wave:
 		out.append(Vector2(p.x * (side if side != 0.0 else 1.0), p.y))
 	return BrainStrokes.offset(out, wizard.center() + Vector2(side * 70.0, -10.0), 1.0)
-
-
-## A stroke drawn the other way round, for a foe on the left.
-func facing_flipped(points: PackedVector2Array, side: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in points:
-		out.append(Vector2(p.x * (side if side != 0.0 else 1.0), p.y))
-	return out
 
 
 ## A Fire Breath cone with its point at the wizard and its mouth toward you, a little off when it is
@@ -409,23 +386,28 @@ func fitted(stroke: PackedVector2Array, edge := 10.0) -> PackedVector2Array:
 	return out
 
 
-## The stroke of a spell that strikes a point.
+## The stroke of a spell that strikes a point (a creature: it is not led, as a rival is). Drawn as
+## it is for a rival, or it would be read as another spell or go another way.
 func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 	var spell: Spell = SpellData.spells[spell_name]
 	var from: Vector2 = wizard.center()
-	var side := signf(point.x - from.x)
-	if spell.targeting == "cone":
-		return breath_stroke(point)
-	if not spell.drawn.has("at"):
+	var side := 1.0 if point.x >= from.x else -1.0
+	var how := spell.drawn
+	if not how.has("at"):
+		match spell.targeting:
+			"cone":
+				return breath_stroke(point)
+			"pointed":
+				return BrainStrokes.pointed(spell, from, (point - from).angle())
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
 		return BrainStrokes.line(start, start + (point - start).normalized() * 90.0)
-	var how := spell.drawn
 	var spot := point
-	if how["at"] in ["feet", "between", "ground"]:
-		spot.y = ground_under(point)
-	var off: Vector2 = how.get("off", Vector2.ZERO)
-	spot += off
-	return fitted(BrainStrokes.offset(GestureTemplates.preview_points(spell.gesture), spot,
+	match how["at"]:
+		"self":  # it leaves the wizard, to the side it is drawn on
+			spot = from
+		"feet", "between", "ground":
+			spot.y = ground_under(point)
+	return fitted(BrainStrokes.offset(_placed_shape(spell, side), spot + _off_spot(how, side),
 		how["size"]))
 
 
