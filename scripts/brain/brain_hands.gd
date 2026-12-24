@@ -184,15 +184,14 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
 			var does := spell.strikes_at(wizard.ledger.level(name))
-			var dist := wizard.center().distance_to(mob["center"])
 			var harm: float = does.get("harm", 0.0)
 			var states: Dictionary = does.get("states", {})
 			var downs := 1.0 if states.has("unconscious") or states.has("frozen") else 0.0
 			if harm <= 0.0 and downs <= 0.0:
 				continue
-			if dist > float(does.get("reach",
-				does.get("half", INF) if does["by"] in ["front", "around",
-				"spray"] else INF)) or not brain.danger.clear_line(wizard.center(), mob["center"]):
+			# (what cannot work there, or lies there already, is no option, as with a rival)
+			if (not brain.attack.possible(name, mob) or brain.attack.still_there(spell, mob)
+					or not brain.danger.clear_line(wizard.center(), mob["center"])):
 				continue
 			if not BrainStrokes.points_at(spell, wizard.center(), mob["center"]):
 				continue
@@ -201,7 +200,7 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			var share := maxf(clampf(harm * blows / float(mob["hp"]), 0.0, 1.0), downs)
 			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
 			var worth: float = threatens * share * lands
-			var score := (worth - _price(spell, dist)
+			var score := (worth - _price(spell, mob["dist"])
 					- _stroke_cost(name, (mob["center"] as Vector2).x - wizard.global_position.x))
 			_add(out,
 				{"kind": "mob", "name": name, "score": score, "worth": worth, "mob": mob["mob"],

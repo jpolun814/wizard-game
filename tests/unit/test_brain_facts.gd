@@ -129,3 +129,34 @@ func test_a_shape_that_cannot_point_so_steeply_is_not_offered_against_a_creature
 	var offered := _against_creatures()
 	assert_does_not_have(offered, "Bat Swarm", "a swarm points no steeper than its shape is read")
 	assert_has(offered, "Eldritch Blast", "an arrow points any way")
+
+
+# --- a spell is weighed against a creature only where it can work (#189) ---
+
+
+func test_icicles_are_offered_against_a_creature_only_under_a_ceiling() -> void:
+	_me.ledger = Ledger.of(["Icicles", "Ignite"])
+	var mob := _creature_at(_me.global_position + Vector2(150.0, 0.0))
+	await wait_physics_frames(3)
+	var offered := _against_creatures()
+	assert_does_not_have(offered, "Icicles", "no ceiling over it")
+	assert_has(offered, "Ignite", "a shot needs none")
+
+	_me.global_position = TestStage.floor_spot(_lab, TestStage.ceiling_center_col() - 3)
+	_me.eyes.snap()
+	mob.global_position = TestStage.floor_spot(_lab, TestStage.ceiling_center_col())
+	await wait_physics_frames(3)
+	assert_has(_against_creatures(), "Icicles", "a ceiling to hang from")
+
+
+func test_a_lasting_spell_is_not_laid_again_where_it_still_lies_under_a_creature() -> void:
+	_me.ledger = Ledger.of(["Stalagmite"])
+	var mob := _creature_at(_me.global_position + Vector2(100.0, 0.0))
+	await wait_physics_frames(20)
+	assert_has(_against_creatures(), "Stalagmite")
+	var spike := Node2D.new()
+	_lab.add_child(spike)
+	spike.global_position = mob.global_position
+	_me.made["Stalagmite"] = [spike]
+	assert_does_not_have(_against_creatures(), "Stalagmite", "the last one stands there still")
+	spike.free()

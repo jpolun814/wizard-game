@@ -162,7 +162,8 @@ static func _already(target: Dictionary, state: String) -> float:
 	return float((target["left"] as Dictionary).get(state, 0.0))
 
 
-## Whether the spell can reach a rival from where the wizard stands, as things are.
+## Whether the spell can reach a rival or a creature (its row of the picture) from where the wizard
+## stands, as things are.
 func possible(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes_at(wizard.ledger.level(spell_name))
@@ -211,8 +212,8 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 	return ok
 
 
-## Whether what its last cast of this put down still lies where the rival is, so that another would
-## add nothing: looked for, not timed.
+## Whether what its last cast of this put down still lies where the rival or creature is, so that
+## another would add nothing: looked for, not timed.
 func still_there(spell: Spell, foe: Dictionary) -> bool:
 	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
 	if float(does.get("lasts", 0.0)) <= 0.0 or not does["by"] in ON_THE_SPOT:

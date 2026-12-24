@@ -182,7 +182,10 @@ func _look_at_mobs() -> void:
 		var kind: MobKind = Mob.kinds[mob.kind]
 		if kind.damage <= 0 and kind.shot.is_empty():
 			continue
+		# (it is in plain view, or it would not be here; and no creature has a shield)
 		mobs.append({"mob": mob, "feet": mob.global_position, "center": mob.center(),
+			"dist": wizard.center().distance_to(mob.center()), "seen": true, "shield": false,
+			"grounded": mob.is_on_floor(),
 			"harm": float(maxi(kind.damage, int(kind.shot.get("damage", 0)))),
 			"speed": kind.speed, "ranged": kind.role == "ranged",
 				"every": float(kind.shot.get("interval", 0.0)), "hp": brain.creatures.hp_of(mob)})
