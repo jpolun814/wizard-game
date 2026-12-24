@@ -457,7 +457,8 @@ func test_a_blow_on_a_wizard_another_machine_drives_is_counted_when_that_machine
 
 
 ## Where the water has run to, Spark finds it: over a pit dug in a pool's bed, and in one dug beside
-## the pool. (Last in this file: the pool stays dug.)
+## the pool. A bolt that stops on ice finds the water under it. (Last in this file: the pool stays
+## dug.)
 func test_spark_follows_the_water_into_new_ground() -> void:
 	var pool: Pond = null
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
@@ -469,19 +470,28 @@ func test_spark_follows_the_water_into_new_ground() -> void:
 	var swimmer := _wizard(Vector2.ZERO)
 	swimmer.global_position = Vector2(corner.x + 60.0, bed)
 	pool.ensure_grid()
-	await wait_seconds(1.0)
+	await wait_until(func() -> bool: return pool.grid != null, 5.0)
+	assert_true(pool.freeze_span(middle - 48.0, middle + 48.0, 1.0))
+	await _spark_shocks(swimmer, pool, Vector2(middle, corner.y - 40.0), "on the ice")
 	for at: Array in [[Vector2(middle, bed), 48.0, 120.0, middle],
 			[Vector2(corner.x - 8.0, corner.y), 96.0, 130.0, corner.x - 40.0]]:
 		assert_true(_lab.terrain().dig(at[0], at[1], at[2]))
-		await wait_seconds(8.0)
 		var over := Vector2(at[3], corner.y - 40.0)
-		assert_gt(PondQueries.wet_span(pool, over.x).y, corner.y + 16.0, "water over the new floor")
-		TestStage.reset_wizard(swimmer, swimmer.global_position)
-		swimmer.grace = 0.0
-		swimmer.source_grace.clear()
-		await wait_physics_frames(3)
-		assert_true(pool.holds(swimmer), "in the water")
-		_lab.spawn_spell("Spark", "positional", over, 0.0, {}, _lab.player)
-		await wait_physics_frames(6)
-		assert_gt(_lost(swimmer), 0, "shocked from a strike at %d" % roundi(over.x))
+		await wait_physics_frames(2)
+		var floor_now := SpellTargets.ground_below(_lab.get_world_2d(), over)
+		await wait_until(func() -> bool: return pool.wet_at(floor_now - Vector2(0.0, 4.0)), 8.0,
+			"water over the new floor")
+		await _spark_shocks(swimmer, pool, over, "a strike at %d" % roundi(over.x))
 	swimmer.free()
+
+
+## Strikes over `at` and checks that the swimmer in the pool is shocked.
+func _spark_shocks(swimmer: Wizard, pool: Pond, at: Vector2, what: String) -> void:
+	TestStage.reset_wizard(swimmer, swimmer.global_position)
+	swimmer.grace = 0.0
+	swimmer.source_grace.clear()
+	await wait_physics_frames(3)
+	assert_true(pool.holds(swimmer), "in the water")
+	_lab.spawn_spell("Spark", "positional", at, 0.0, {}, _lab.player)
+	await wait_physics_frames(6)
+	assert_gt(_lost(swimmer), 0, what)
