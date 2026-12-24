@@ -349,6 +349,7 @@ var placed_at := Vector2.ZERO
 # the sideways speed carried through the air from a jump: the keys only nudge it
 var air_vx := 0.0
 var stuck_time := 0.0         # how long a giant's stomp has the player stuck in the ground
+var sunk := false             # it is drawn sunk in the ground (see WizardShow.sink)
 var body_material: ShaderMaterial  # cuts the body off at the waist while stuck
 var status: StatusEffects = StatusEffects.new()  # the timed conditions above, each a Timer
 var shield_time: float:
@@ -728,10 +729,7 @@ func stick_in_ground(seconds: float) -> void:
 		return
 	apply_debuff("root", seconds)
 	stuck_time = maxf(stuck_time, seconds)
-	WizardShow.set_keep(self, 0.7)
-	# The cut is 57 px above the frame's bottom, so this drops the cut onto the ground: the body is in
-	# the ground from there down.
-	sprite.position = Vector2(0, 57)
+	WizardShow.sink(self, true)
 
 
 func _process(delta: float) -> void:
@@ -740,10 +738,8 @@ func _process(delta: float) -> void:
 		keys.sample()
 	if not is_likeness():
 		WizardNet.tell_others(self)
-	elif (marks & STUCK != 0) != (sprite.position.y != 0.0):
-		# sunk in the ground, as on the machine that drives it
-		WizardShow.set_keep(self, 0.7 if marks & STUCK != 0 else 2.0)
-		sprite.position = Vector2(0, 57) if marks & STUCK != 0 else Vector2.ZERO
+	elif (marks & STUCK != 0) != sunk:
+		WizardShow.sink(self, not sunk)  # as on the machine that drives it
 	WizardShow.animate(self, delta)
 	overlay.queue_redraw()
 

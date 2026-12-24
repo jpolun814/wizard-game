@@ -284,6 +284,13 @@ func _end(crashed := false) -> void:
 	fade.tween_callback(queue_free)
 
 
+## A wave taken away in the middle of a ride (a cast the server says is over: see CastNode) sets its
+## rider down too.
+func _exit_tree() -> void:
+	if is_physics_processing() and is_instance_valid(caster):
+		WizardMotion.ride_lift(caster, 0.0)
+
+
 func _ready_look() -> void:
 	var made := ShaderMaterial.new()
 	made.shader = preload("res://scripts/terrain/pixel_liquid.gdshader")

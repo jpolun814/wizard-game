@@ -63,8 +63,7 @@ static func free_from_ground(w: Wizard) -> void:
 ## Lets the player out of the ground, as a throw does.
 static func unstick(w: Wizard) -> void:
 	w.stuck_time = 0.0
-	WizardShow.set_keep(w, 2.0)
-	w.sprite.position = Vector2.ZERO
+	WizardShow.sink(w, false)
 
 
 ## The body is drawn this far above where it stands: a wizard riding a wave stands on top of the

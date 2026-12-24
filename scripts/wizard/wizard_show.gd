@@ -87,6 +87,15 @@ static func set_keep(w: Wizard, amount: float) -> void:
 	w.magic.set_cut(cut)
 
 
+## Draws the wizard sunk in the ground to the waist, or standing on it again.
+static func sink(w: Wizard, down: bool) -> void:
+	w.sunk = down
+	set_keep(w, 0.7 if down else 2.0)
+	# The cut is 57 px above the frame's bottom, so this drops the cut onto the ground: the body is in
+	# the ground from there down.
+	w.sprite.position = Vector2(0, 57) if down else Vector2.ZERO
+
+
 ## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
 static func paint(w: Wizard) -> void:
 	if w.body_material != null:

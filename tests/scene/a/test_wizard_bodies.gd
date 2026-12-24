@@ -230,3 +230,26 @@ func test_burn_is_its_lighters_doing() -> void:
 	for wizard: Wizard in [lighter, rival, other]:
 		wizard.free()
 	stats.begin(_lab.player, _lab.state)
+
+
+func test_wizard_another_machine_drives_keeps_its_lift_on_a_wave() -> void:
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
+	wizard.peer = 2
+	wizard.position = _spot
+	_lab.add_child(wizard)
+	WizardMotion.ride_lift(wizard, 19.0)
+	# two frames drawn with no physics tick between them, as above 60 a second
+	for k in 2:
+		wizard.call(&"_process", 0.004)
+		assert_eq(wizard.sprite.position.y, -19.0)
+	# a wave taken away sets its rider down
+	var wave := TideSurf.new()
+	wave.caster = wizard
+	_lab.add_child(wave)
+	wave.free()
+	assert_eq(wizard.sprite.position.y, 0.0)
+	for stuck: bool in [true, false]:
+		wizard.marks = Wizard.STUCK if stuck else 0
+		wizard.call(&"_process", 0.004)
+		assert_eq(wizard.sprite.position.y, 57.0 if stuck else 0.0, "sunk by a stomp: %s" % stuck)
+	wizard.free()
