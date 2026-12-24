@@ -279,9 +279,16 @@ func landing() -> Vector2i:
 	return _legs[_at].to if active() else WorldNav.NONE
 
 
-## How many legs of the way it is on are left.
-func legs_left() -> float:
-	return float(_legs.size() - _at)
+## The seconds the rest of the way it is on is reckoned to take. (Legs on foot, one after another,
+## are walked as one route.)
+func seconds_left() -> float:
+	var at := _at
+	var walk := 0.0
+	if _stage == "walk":
+		walk = brain.route.seconds_left()
+		while at < _legs.size() and _legs[at].kind in ["walk", "jump"]:
+			at += 1
+	return walk + MoveQueries.seconds_of_way(_legs.slice(at))
 
 
 
@@ -457,6 +464,7 @@ func _begin_leg(leg: PlanLeg) -> void:
 	_casts = 0
 	_left = false
 	_climbed = false
+	_lean_from = -1
 	_hops = 0
 	if leg.kind == "undo" or leg.kind == "ride":
 		_stage = "settle"
@@ -558,7 +566,11 @@ func _settle_cast(leg: PlanLeg) -> float:
 		_waited = 0.0  # (a daze passes)
 		return 0.0
 	if MoveWorld.leaps(leg):  # it goes with a leap, and casts in the air if at all
-		if wizard.stamina < Wizard.JUMP_COST or wizard.tangle_time > 0.0 or wizard.sink_time > 0.0:
+		var need := maxf(_strength_for(_at), Wizard.JUMP_COST)
+		if need > wizard.max_stamina:
+			return _miss("it has not the strength for that leap any more")
+		if (wizard.stamina < need or wizard.tangle_time > 0.0
+				or wizard.sink_time > 0.0):
 			_waited = 0.0
 			return 0.0
 		wizard.pad.jump()
@@ -567,13 +579,26 @@ func _settle_cast(leg: PlanLeg) -> float:
 	return _settle_strike(leg)
 
 
+## The stamina it must have in hand to begin a leg: what this one takes and all it goes on to in the
+## air from there, since nothing can be waited for up there. (A floor is laid a stretch at a time,
+## and waits before each.)
+func _strength_for(first: int) -> float:
+	if _legs[first].kind == "ride":
+		return 0.0
+	var last := first
+	while _legs[last].hangs and last + 1 < _legs.size():
+		last += 1
+	return MoveQueries.stamina_of_way(_legs.slice(first, last + 1))
+
+
 ## On the ground, a cast: a chant is said, a stroke is drawn once there is the strength for it.
 func _settle_strike(leg: PlanLeg) -> float:
 	if (leg.casts[0]["spell"] as Spell).spell_name.begins_with(CHANT):
 		return _say_it(leg)
-	if MoveWorld.dear(leg.casts[0]) > wizard.max_stamina:
+	var need := maxf(MoveWorld.dear(leg.casts[0]), _strength_for(_at))
+	if need > wizard.max_stamina:
 		return _miss("it has not the strength to hold for that stroke any more")
-	if wizard.stamina < MoveWorld.dear(leg.casts[0]):
+	if wizard.stamina < need:
 		_waited = 0.0  # it waits till it has the strength
 		return 0.0
 	if _draw(leg.casts[0]):  # (one it cannot draw is tried again until the settling is given up)
@@ -795,9 +820,10 @@ func _done(leg: PlanLeg) -> float:
 	_from = leg.to
 	_at += 1
 	_stage = ""
-	_lean_from = -1
 	wizard.pad.climb = false
 	if not active():
+		if not fleeing and not desperate:
+			brain.goals.progress.way_ended(_from)
 		stop()
 	return 0.0
 
@@ -823,7 +849,7 @@ func _over_wait(step: String, expected: float, waited: float) -> bool:
 
 
 ## It did not go as it thought: it thinks again from where it is, and what the errand is thought to
-## take grows with each time (`BrainGoals.failed`).
+## take grows with each time (`BrainProgress.failed`).
 func _miss(why: String) -> float:
 	_missed = true
 	last_miss = why
@@ -835,7 +861,7 @@ func _miss(why: String) -> float:
 	stop()
 	var key: Variant = brain.goals.current_key()
 	if key != null:
-		brain.goals.failed(key)
+		brain.goals.progress.failed(key)
 	return 0.0
 
 

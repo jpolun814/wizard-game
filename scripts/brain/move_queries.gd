@@ -76,6 +76,8 @@ static func max_of_way(legs: Array[PlanLeg]) -> float:
 ## The spells the wizard holds, as the planner may use them: its own spells and the chants it knows.
 static func spells_held(brain: WizardBrain) -> Array[Spell]:
 	var spells: Array[Spell] = []
+	if WizardShow.shifted(brain.wizard):
+		return spells  # (it holds them, and cannot draw them)
 	for spell: Spell in SpellData.spells.values():
 		if not spell.parts.is_empty() and brain.wizard.ledger.knows_spell(spell.spell_name):
 			spells.append(spell)

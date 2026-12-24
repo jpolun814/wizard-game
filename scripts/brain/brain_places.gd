@@ -58,6 +58,7 @@ func step(delta: float) -> float:
 func choose() -> void:
 	PerfTimer.begin(&"places_threat")
 	brain.threat.refresh()
+	brain.breath.look()
 	_note_blows()
 	PerfTimer.end(&"places_threat")
 	scored = []
@@ -81,6 +82,10 @@ func choose() -> void:
 				var there := here + Vector2(side * Wizard.SPEED * air, 0.0)
 				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, Wizard.SPEED, horizon,
 					true)
+	# (with the Blessing of the Deep Breath its lungs are full when that ends: it has no need of air)
+	if brain.breath.holding() and wizard.deep_breath_time <= 0.0:
+		var up := brain.breath.up()
+		_add_place({"kind": "air"}, up, BrainBreath.seconds(here, up), Wizard.SPEED, horizon, false)
 	PerfTimer.begin(&"places_spell_way")
 	_add_spell_way(horizon)
 	PerfTimer.end(&"places_spell_way")
@@ -199,6 +204,7 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 			harm += brain.threat.hazard_at(mid) * travel
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
 	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)
+	harm += brain.breath.lost(there, horizon)
 	PerfTimer.end(&"places_harm")
 	PerfTimer.begin(&"places_offense")
 	var offense := offense_from(there)
@@ -280,7 +286,8 @@ func _score_spell_way(there: Vector2, horizon: float) -> void:
 		+ brain.threat.hazard_at(there)) * (horizon - seconds)
 	var cost := MoveQueries.stamina_of_way(brain.go.way_legs())
 	var score: float = (offense_from(there) * (horizon - seconds) - harm
-		- brain.threat.still_hit(there, seconds) - brain.stamina_value.price(cost)
+		- brain.threat.still_hit(there, seconds) - brain.breath.lost(there, horizon)
+		- brain.stamina_value.price(cost)
 		- MoveQueries.max_of_way(brain.go.way_legs()) + _toward_goal(there)
 		- BrainHeld.lost_by_moving(brain) - BrainHeld.lost_by_casting(brain))
 	scored.append({"kind": "spells", "there": there, "score": score, "cost": cost})
@@ -309,6 +316,9 @@ func _add_route(horizon: float) -> void:
 	var harm: float = (brain.threat.rate_at(here.lerp(there, 0.5),
 		Wizard.SPEED) + brain.threat.rate_at(there, Wizard.SPEED)) * 0.5 * horizon
 	harm += brain.threat.still_hit(there, horizon * 0.5)
+	# (swimming its way it goes up for air in time, see BrainTravel.swim; a way by its spells does not)
+	harm += (brain.breath.lost(there, horizon) if brain.go.active()
+		else brain.breath.lost_going_up())
 	var score: float = brain.goals.rate * horizon + offense_from(here.lerp(there,
 		0.5)) * horizon - harm
 	scored.append({"kind": "route", "score": score, "there": there})
@@ -344,8 +354,7 @@ func _water_at(feet: Vector2) -> bool:
 
 
 func _carry_out(delta: float) -> float:
-	if wizard.pen.active() and not brain.hand.drag_ok(brain.hands.chose,
-		brain.draw_time(brain.hands.chose) if SpellData.spells.has(brain.hands.chose) else 0.0,
+	if wizard.pen.active() and not brain.hand.drag_ok(brain.hand.drawing, brain.hand.drawing_time,
 		brain.hand.drawing_way):
 		return 0.0
 	match choice["kind"]:
@@ -375,6 +384,9 @@ func _carry_out(delta: float) -> float:
 ## The rest of carrying out a choice: walking and leaping, or swimming when nothing else applies.
 func _carry_on_foot(delta: float) -> float:
 	match choice["kind"]:
+		"air":
+			brain.travel.for_air = true
+			return brain.travel.swim(delta)
 		"walk":
 			var off: float = float(choice["x"]) - wizard.global_position.x
 			if absf(off) < 12.0:

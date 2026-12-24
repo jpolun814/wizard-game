@@ -10,6 +10,8 @@ extends RefCounted
 
 const EVERY := 1.0       # seconds between looks (a computing budget)
 const BANDS_EVERY := 5.0
+# tiles about a rival's place that it looks for somewhere to stand by its spells
+const BY_A_FOE := 2
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -18,16 +20,16 @@ var ways: BrainWays  # the ways on foot to pages and places to look at, as they 
 var rate := 0.0
 var scored: Array[Dictionary] = []  # what was last weighed
 
-# errand -> seconds spent on it that brought it no nearer (and what a failure of it cost)
-var lost := {}
-var _best := {}          # errand -> the least that has been left of its way
-var _last_key: Variant = null
-var _fails := {}         # errand -> tries of it that came to nothing
+# the time and the tries each errand has taken that came to nothing
+var progress: BrainProgress
+# the place to stand nearest the rival it last set out after, when it did
+var hunted_to := WorldNav.NONE
+var hunted := 0          # and which rival that was (instance id)
+
 var _next := 0.0
 var _at := 0  # which of `scored` it is on: what a search still going on is gone on with for
 var _shaking_in := 0     # the world (instance id) whose shaking it first felt
 var _shaking_at := 0.0   # its clock when it first felt it
-var _hunted := 0         # the rival (instance id) it last set out after
 
 
 var _page_turn := 0      # which page it looks at first, so that none waits for ever
@@ -38,6 +40,7 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 	worth = BrainWorth.new(owner, body)
 	ways = BrainWays.new(owner)
+	progress = BrainProgress.new(owner, body)
 	# Spread each wizard's periodic goal refresh across EVERY so 16-31 don't spike on one tick.
 	_next = float(body.get_index() % 16) * (EVERY / 16.0)
 
@@ -186,10 +189,10 @@ func _score(value: float, seconds: float, key: Variant = null) -> float:
 	if (world != null and world.state.stage > 0 and world.stages.collapsing()
 			and seconds > shaking_left()):
 		return 0.0  # the world will have given way before it got there
-	var tries := (float(_fails.get(key, 0)) + 2.0) / 2.0
+	var tries := (float(progress.fails.get(key, 0)) + 2.0) / 2.0
 	return (value
 			/ ((seconds + 1.0 / BrainPriors.num("cast_rate")) * tries
-			+ BrainMoves.held_left(float(lost.get(key, 0.0)))))
+			+ BrainMoves.held_left(float(progress.lost.get(key, 0.0)))))
 
 
 ## Takes note of the moment the world first shakes under it, every tick: a person feels it begin.
@@ -230,57 +233,12 @@ func current_key() -> Variant:
 		"portal":
 			return brain.travel.goal_portal.get("id")
 		"foe":
-			return "foe %d" % _hunted
+			return "foe %d" % hunted
 		"explore":
 			return (brain.explore.square_of(MoveMap.feet(brain.route.last())) if not brain.route.done()
 					else "explore")
 	# no goal at all reads as null, not as an empty string
 	return null if brain.goal == "" else brain.goal
-
-
-## One frame of its way: time that brings it no nearer than it has been is lost. `left` is how much
-## of the way there is still, in any measure that falls
-## as it goes; INF when there is no way to measure.
-func note_progress(delta: float, left: float) -> void:
-	var key: Variant = current_key()
-	# (errands are named by numbers, words and tiles, which cannot be compared with each other)
-	if typeof(key) != typeof(_last_key) or key != _last_key:
-		if _last_key != null and float(lost.get(_last_key, 0.0)) > 0.0:
-			# it turned to something else still held up
-			MatchRecorder.event(wizard, "held",
-				{"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[_last_key]), 0.01),
-				"left_it": true})
-		_last_key = key
-	if key == null:
-		return
-	if left < float(_best.get(key, INF)):
-		if float(lost.get(key, 0.0)) > 0.0 and _best.has(key):
-			MatchRecorder.event(wizard, "held",
-				{"id": wizard.get_instance_id(), "lasted": snappedf(float(lost[key]), 0.01)})
-		_best[key] = left
-		lost.erase(key)
-		_fails.erase(key)
-		return
-	lost[key] = float(lost.get(key, 0.0)) + delta
-
-
-## Something it tried for this errand came to nothing (see `_score` for what that costs it).
-func failed(key: Variant) -> void:
-	_fails[key] = int(_fails.get(key, 0)) + 1
-
-
-## The ground has changed: what could not be done may be done now.
-func forget_failures() -> void:
-	lost.clear()
-	_best.clear()
-	_fails.clear()
-
-
-## What it has lost on the errand it is on.
-func lost_now() -> float:
-	var key: Variant = current_key()
-	return float(lost.get(key, 0.0)) + float(_fails.get(key,
-		0)) / 2.0 / BrainPriors.num("cast_rate") if key != null else 0.0
 
 
 ## A use there is for stamina on an errand: the dearest value of its kind is kept.
@@ -544,7 +502,7 @@ func _take_page(start: Vector2i, option: Dictionary) -> bool:
 		var tile := MoveQueries.stand_near(brain, (option["page"] as SeenPage).global_position,
 			ceili(PagePickup.REACH_X / WizardRoute.TILE))
 		if tile == WorldNav.NONE or brain.go.ask_before(tile):
-			failed(key_of(option))
+			progress.failed(key_of(option))
 			return false
 		var said := brain.go.ask(tile)
 		if said == "none":
@@ -564,7 +522,7 @@ func _take_page(start: Vector2i, option: Dictionary) -> bool:
 	if path.is_empty():
 		path = brain.explore.toward_known(start, option["stand"])
 	if path.is_empty():
-		failed(key_of(option))
+		progress.failed(key_of(option))
 		return false
 	brain.goal = "page"
 	brain.travel.goal_page = option["page"]
@@ -574,13 +532,14 @@ func _take_page(start: Vector2i, option: Dictionary) -> bool:
 ## A wizard to hunt: by a way on foot, or by a way worked out with its spells.
 func _take_foe(start: Vector2i, option: Dictionary) -> bool:
 	var hunt: Array[Vector2i] = brain.travel.find_path(start, option["to"])
-	_hunted = option["foe"]
-	var near := MoveQueries.stand_near(brain, MoveMap.feet(option["to"]), 2)
+	hunted = option["foe"]
+	hunted_to = option["to"]
+	var near := MoveQueries.stand_near(brain, MoveMap.feet(option["to"]), BY_A_FOE)
 	# a way by its spells: over a wall, up to a ledge
 	if near != WorldNav.NONE and MoveQueries.can_go_by_spells(brain) and not brain.go.ask_before(near):
 		var value: float = option["gross"]
 		var on_foot := _score(option["value"], _seconds(WorldNav.length(hunt)),
-			"foe %d" % _hunted) if not hunt.is_empty() else -INF
+			"foe %d" % hunted) if not hunt.is_empty() else -INF
 		if brain.go.has_thought(near):
 			if brain.go.by_spells():
 				_want_for("errand", MoveQueries.stamina_of_way(brain.go.way_legs()), value)
@@ -619,7 +578,7 @@ func _take_exit_or_explore(start: Vector2i, option: Dictionary) -> bool:
 			return brain.travel.make_for(start, option["to"])
 		"explore":
 			if (brain.goal == "explore" and not brain.route.done()
-					and lost_now() <= _seconds(brain.route.remaining())):
+					and progress.lost_now() <= _seconds(brain.route.remaining())):
 				return true
 			return brain.explore.choose_explore(start)
 	return false
@@ -653,7 +612,7 @@ func _is_current(option: Dictionary) -> bool:
 		"page":
 			return brain.travel.goal_page == option["page"]
 		"foe":
-			return option["foe"] == _hunted
+			return option["foe"] == hunted
 		"portal":
 			return option["portal"]["id"] == brain.travel.goal_portal.get("id")
 	return true

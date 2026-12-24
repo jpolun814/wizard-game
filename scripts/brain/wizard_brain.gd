@@ -72,6 +72,7 @@ var self_model: SelfModel
 var stamina_value: StaminaValue
 var ground: BrainGround
 var travel: BrainTravel
+var breath: BrainBreath
 var explore: BrainExplore
 var go: MoveDo  # getting somewhere by its spells
 var chant: BrainChant
@@ -102,6 +103,8 @@ var _pages_noted := -1
 var _ledger_noted: Ledger
 var _value_in := 0.0
 
+# whether it was a bear, and a golem, when it last looked (see _heed_its_shape)
+var _shape := [false, false]
 # which build of the ways its list of pages it cannot reach belongs to
 var _nav_version := -1
 var _hurt_age := 99.0            # seconds since it was last hurt
@@ -122,6 +125,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	hand = BrainHand.new(self, body)
 	go = MoveDo.new(self, body)
 	travel = BrainTravel.new(self, body)
+	breath = BrainBreath.new(self, body)
 	explore = BrainExplore.new(self, body)
 	chant = BrainChant.new(self, body)
 	danger = BrainDanger.new(self, body)
@@ -278,11 +282,27 @@ func _run_clocks(delta: float) -> void:
 	_value_in -= delta
 	chant.tick(delta)
 	explore.note_sights(delta)
+	_heed_its_shape()
 	if wizard.nav != null and wizard.nav.version != _nav_version:
 		_nav_version = wizard.nav.version
 		go.forget_failures()
 		# the ground has changed: pages that could not be reached may be reachable now
-		goals.forget_failures()
+		goals.progress.forget_failures()
+
+
+## A bear and a golem draw nothing, and a golem leaps less far: when its shape changes, the way it
+## was on was another body's, and it looks for its way again.
+func _heed_its_shape() -> void:
+	var now := [wizard.bear.on, wizard.golem.on]
+	if now == _shape:
+		return
+	_shape = now
+	go.stop()
+	go.forget_thoughts()
+	route.clear()
+	goals.ways.forget()
+	explore.weigh_again()
+	goal = ""
 
 
 ## Looking about, and writing what it sees into the picture.
@@ -378,8 +398,11 @@ func foe() -> Wizard:
 
 
 ## The pull of gravity on a stroke it draws now: the screen follows a wizard that falls, and drags
-## the stroke with it.
+## the stroke with it. (In deep water it sinks, slower and no faster than so much: see
+## WizardMotion.fall.)
 func drag_gravity() -> float:
+	if wizard.swim_time > 0.0 and not wizard.is_on_floor():
+		return Wizard.SWIM_GRAVITY if wizard.velocity.y < Wizard.SINK_SPEED else 0.0
 	return 0.0 if wizard.is_on_floor() else wizard.gravity
 
 

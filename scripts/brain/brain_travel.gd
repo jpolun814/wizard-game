@@ -39,6 +39,7 @@ var _clear_until := -1.0
 # what a tile of walking is worth during one search (set by _searched; -1 when no search is under
 # way)
 var _toll_rate := -1.0
+var _heeds := true  # it knows of something that harms, or of a leap that fell short (the same)
 var _worked := {}  # the notice's `worked` for the search under way (set by _searched)
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
@@ -107,20 +108,23 @@ func _held_up(delta: float) -> float:
 	return NAN
 
 
-## Tells the errands how much of the way is left, so that time that brings it no nearer counts
-## against it: the legs left of a way by its spells, the
-## steps left of its route, or how far off the thing itself still is.
+## Tells the errands how much of the way is left, in seconds, so that time that brings it no nearer
+## counts against it: of a way by its spells, of its route, or as far off as the thing itself is.
 func _note_progress(delta: float) -> void:
 	if brain.goal == "" or (brain.goal == "foe" and brain.route.done() and not brain.go.active()):
 		return  # (come up with its rival, it is fighting, not held up)
 	var left := INF
+	var to := WorldNav.NONE
 	if brain.go.active():
-		left = brain.go.legs_left()
+		left = brain.go.seconds_left()
+		to = brain.go.goal
 	elif not brain.route.done():
-		left = brain.route.remaining()
+		left = brain.route.seconds_left()
+		to = brain.route.last()
 	elif brain.goal == "page" and _page_believed():
-		left = wizard.global_position.distance_to(goal_page.global_position) / WizardRoute.TILE
-	brain.goals.note_progress(delta, left)
+		left = wizard.global_position.distance_to(goal_page.global_position) / Wizard.SPEED
+		to = brain.tile_of(goal_page.global_position)
+	brain.goals.progress.note_progress(delta, left, to)
 
 
 ## What it does on coming to its goal (a portal to leap for, a page to walk the last steps to).
@@ -136,7 +140,8 @@ func _at_the_goal(_delta: float) -> float:
 		if not goal_lost():  # (one seen to be gone is nothing to give up on)
 			if goal_portal["lift"] > 0.0:
 				return _jump_for_portal()  # it stands under a portal hung in the air and leaps for it
-			brain.goals.failed(goal_portal["id"])  # it has come to the portal and nothing came of it
+			# it has come to the portal and nothing came of it
+			brain.goals.progress.failed(goal_portal["id"])
 		brain.goal = ""
 	if (brain.goal == "page" and brain.route.done() and not goal_lost()
 		and _page_believed()):
@@ -147,7 +152,7 @@ func _at_the_goal(_delta: float) -> float:
 			return signf(short.x) * WizardBrain.WALK_SPEED
 		if wizard.eyes.on_screen(goal_page.global_position):
 			# it has come to the place, and the page is not to be had from there
-			brain.goals.failed(goal_page.node_id)
+			brain.goals.progress.failed(goal_page.node_id)
 			brain.goal = ""
 		else:
 			brain.goal = ""
@@ -180,7 +185,10 @@ static func leap_again(falls: Dictionary, from: Vector2i, to: Vector2i) -> float
 ## One step along its route: the way the route points, and the lava that may lie on it, which it
 ## waits out, runs over or turns from.
 func _follow_route(delta: float) -> float:
+	var on_the_way := not brain.route.done()
 	var steer := brain.route.steer(wizard, delta)
+	if on_the_way and brain.route.done():
+		brain.goals.progress.way_ended(brain.route.last())
 	note_leap(steer)
 	if steer["replan"]:
 		brain.stuck_at.append("%s %s" % [str(brain.tile_of(wizard.global_position)),
@@ -238,7 +246,8 @@ func _out_of_harm_step() -> Variant:
 	if within:
 		# it has got into something that harms it without having meant to: it backs out, and thinks again
 		brain.route.wait()
-		if _out == 0.0 and brain.go.get_out():
+		# (the planner's leaps are a wizard's: a golem walks out)
+		if _out == 0.0 and not wizard.golem.on and brain.go.get_out():
 			return 0.0
 		if _out == 0.0:
 			_out = _out_of_harm()
@@ -403,7 +412,8 @@ func _cost_of_stopping(off: float, leaping: bool) -> float:
 	if not brain.notice.perils_at(there).is_empty():
 		return past
 	var key: Variant = brain.goals.current_key()
-	var held := BrainMoves.held_left(float(brain.goals.lost.get(key, 0.0)) if key != null else 0.0)
+	var lost: Dictionary = brain.goals.progress.lost
+	var held := BrainMoves.held_left(float(lost.get(key, 0.0)) if key != null else 0.0)
 	return minf(past, maxf(brain.goals.rate, brain.goals.explore_rate()) * held)
 
 
@@ -447,13 +457,12 @@ func swim(delta: float) -> float:
 	stroke_in -= delta
 	wizard.pad.dive = false
 	var here := wizard.center()
-	var air := _nearest_air(here)
+	var air := brain.breath.nearest_air(here)
 	if wizard.deep_breath_time > 0.0:
 		for_air = false
 	# (the way across and then up, which it may have to take)
-	elif wizard.lungs.submerged() and wizard.lungs.air < (absf(air.x - here.x)
-		+ absf(air.y - here.y)) / (Wizard.SWIM_STROKE - Wizard.SWIM_GRAVITY * Wizard.STROKE_EVERY
-		* 0.5) + brain.reaction_time():
+	elif (wizard.lungs.submerged()
+			and wizard.lungs.air < BrainBreath.seconds(here, air) + brain.reaction_time()):
 		for_air = true
 	elif for_air and wizard.lungs.air >= Lungs.BREATH:
 		for_air = false
@@ -516,32 +525,6 @@ func _inside_solid(point: Vector2) -> bool:
 	return not wizard.get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
 
 
-## The nearest air from under the water: the surface straight over it when nothing solid is in the
-## way, else over open water a little to one side,
-## or an air pocket (AirPocket) if one is nearer.
-func _nearest_air(here: Vector2) -> Vector2:
-	var top := wizard.lungs.surface()
-	if top == INF:
-		return here  # (in no water: it is breathing)
-	var best := Vector2.INF
-	var half := wizard.eyes.rect().size.x * 0.5  # as far to either side as it can see
-	for dx: float in [0.0, -0.15 * half, 0.15 * half, -0.35 * half, 0.35 * half, -0.6 * half,
-		0.6 * half, -half, half]:
-		var below := Vector2(here.x + dx, here.y)
-		var over := Vector2(below.x, top - 30.0)  # (its head out of the water)
-		if (dx == 0.0 or brain.danger.clear_line(here, below)) and brain.danger.clear_line(below, over):
-			best = over
-			break
-	for pocket: Sighting in brain.notice.known(&"air_pockets"):
-		var inside := pocket.global_position + Vector2(0.0, -(pocket.facts["size"] as Vector2).y * 0.5)
-		if not brain.danger.clear_line(here, inside):
-			# (a pocket behind a wreck's hull is no use: it is reached round the hull, not through it)
-			continue
-		if best == Vector2.INF or here.distance_to(inside) < here.distance_to(best):
-			best = inside
-	return best if best != Vector2.INF else Vector2(here.x, top - 30.0)
-
-
 ## The way to a place, as a person would know it (owner, 2026-11-12: the brain planned its ways with
 ## the whole world's map, ground it had never
 ## seen included). In a match, when the way goes over ground it has not seen, it goes only as far
@@ -582,7 +565,7 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 		if not row.does.is_empty():
 			acting += 1
 	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(), acting,
-		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size()]
+		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size(), wizard.golem.on]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
@@ -599,12 +582,37 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 	# out once here, not per edge in _toll
 	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)
 	_worked = brain.notice.worked()  # (nothing moves while one search runs)
-	var found: Array[Vector2i] = wizard.nav.path(from, to, [],
-		_toll if not (perils.is_empty() and fallen.is_empty()) else Callable(), only,
-		BrainExplore.SQUARE, also)
+	_heeds = not (perils.is_empty() and fallen.is_empty())
+	var found: Array[Vector2i] = wizard.nav.path(from, to, [], _toll if _heeds else Callable(),
+		only, BrainExplore.SQUARE, also)
+	# (the best way of all is the best for a golem too, if it can go it: only one that it cannot go is
+	# looked for again with every move asked about, which takes far longer)
+	if not _heeds and _can_go(found) < found.size():
+		found = wizard.nav.path(from, to, [], _toll, only, BrainExplore.SQUARE, also)
 	_toll_rate = -1.0
+	found = found.slice(0, _can_go(found))  # (where there is no way on, as far as its body can go)
 	_ways[key] = found
 	return found.duplicate()
+
+
+## How many of a way's tiles its body, as it is now, can come to.
+func _can_go(way: Array[Vector2i]) -> int:
+	if wizard.golem.on:
+		for k in range(1, way.size()):
+			if not _can_make(way[k - 1], way[k]):
+				return k
+	return way.size()
+
+
+## Whether its body, as it is now, can make a move of the map of ways, which is a wizard's: a golem
+## leaps neither so high nor so far. (It climbs a vine and walks as a wizard does.)
+func _can_make(from: Vector2i, to: Vector2i) -> bool:
+	if not wizard.golem.on or not WorldNav.leaps(from, to):
+		return true
+	var leap := GolemForm.leap()
+	var up := absi(to.y - from.y)
+	return (up <= leap.x and absi(to.x - from.x) <= (leap.z if up <= 1 else leap.y)
+			or wizard.nav.has_ground() and wizard.nav.ground().climbs(from, to))
 
 
 ## What a move would take from it, as tiles of walking, for what it knows of there. The harm is
@@ -613,6 +621,10 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 ## come back, and the map charges that as the time it takes to.)
 ## A leap comes down on one tile; what lies under it is nothing to it.
 func _toll(from: Vector2i, to: Vector2i) -> float:
+	if not _can_make(from, to):
+		return NO_WAY
+	if not _heeds:
+		return 0.0
 	var key := Vector4i(from.x, from.y, to.x, to.y)
 	# (the searches of one moment go over the same steps again and again)
 	var harm: float = _worked.get(key, -1.0)
@@ -756,7 +768,7 @@ func _stuck_on_goal() -> void:
 		start = brain.tile_of(wizard.global_position)
 	var path: Array[Vector2i] = find_path(start, brain.route.goal())
 	if path.is_empty():
-		brain.goals.failed(brain.goals.current_key())
+		brain.goals.progress.failed(brain.goals.current_key())
 		brain.goal = ""
 	else:
 		brain.route.set_path(path)
