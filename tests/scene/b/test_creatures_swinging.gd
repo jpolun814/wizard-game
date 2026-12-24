@@ -159,3 +159,20 @@ func test_stomp_lands_on_the_one_it_was_begun_at() -> void:
 	assert_eq(other.max_stamina, Wizard.MAX_STAMINA, "the one behind")
 	ahead.queue_free()
 	other.queue_free()
+
+
+func test_stepping_behind_a_giant_dodges_its_stomp() -> void:
+	var target := _wizard(Vector2(100.0, 0.0))
+	var giant := _mob("giant", Vector2.ZERO, {"roams": true})
+	for k in 200:
+		await wait_physics_frames(1)
+		if giant.is_drawing_back():
+			break
+	assert_true(giant.is_drawing_back())
+	var warned := giant.facing
+	target.global_position = giant.global_position + Vector2(-40.0 * warned, 0.0)
+	while giant.is_drawing_back():
+		assert_eq(giant.facing, warned, "it turns after its warning")
+		await wait_physics_frames(1)
+	assert_eq(target.max_stamina, Wizard.MAX_STAMINA, "the stomp landed behind its dust")
+	target.queue_free()

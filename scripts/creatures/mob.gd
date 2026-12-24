@@ -443,6 +443,8 @@ func _walk(delta: float) -> float:
 ## Turns it to whoever it has noticed while it stands, draws back or charges, and otherwise the way
 ## it walks. (A blow lands the way it faces, so it turns before it begins one.)
 func _face(noticed: Node2D) -> void:
+	if _windup > 0.0 and kinds[kind].effect == "smash":
+		return  # a stomp lands on the side its dust rose on: getting behind the giant dodges it
 	if noticed != null and (_windup > 0.0 or _charge > 0.0 or absf(velocity.x) < 5.0):
 		var across := noticed.global_position.x - global_position.x
 		facing = signf(across) if across != 0.0 else facing
@@ -597,6 +599,8 @@ func _draw_back(at: Node2D) -> void:
 	_swing_at = at
 	_windup = _windup_time()
 	if kinds[kind].effect == "smash":
+		if at != null and at.global_position.x != global_position.x:
+			facing = signf(at.global_position.x - global_position.x)  # (before the warning, not after)
 		stomp.telegraph()
 
 
