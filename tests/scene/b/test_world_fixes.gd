@@ -165,6 +165,33 @@ func test_a_rift_with_nowhere_to_go_costs_nothing() -> void:
 	assert_eq(world.player.global_position, at)
 
 
+## Lava that has come to rest goes on dulling: its body is colored again as it cools.
+func test_lava_lying_still_goes_on_darkening() -> void:
+	var world := await _first_world()
+	world.player.untouchable = 1.0e9
+	var pool := PondQueries.spill(world, world.get("_ground"),
+		world.player.global_position + Vector2(0.0, -8.0), 40.0, true)
+	pool.cools = true
+	pool.ensure_grid()
+	await wait_physics_frames(5)
+	# (stopped where it is, as liquid at rest is, without the half minute it takes to get there)
+	pool.set_physics_process(false)
+	pool.grid.settle()
+	pool.queue_redraw()
+	await wait_physics_frames(20)
+	var fresh := _first_color(pool)
+	pool.set("_heat", 0.2)
+	pool.queue_redraw()
+	await wait_physics_frames(5)
+	assert_lt(_first_color(pool).r, fresh.r, "no darker than when it came to rest")
+
+
+func _first_color(pool: Pond) -> Color:
+	var mesh: ArrayMesh = pool.get("_mesh")
+	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	return colors[0]
+
+
 ## What the ground says by point (water and the AI's map ask it) is the pit that was cut: up into a
 ## roof, and across to a pit beside it.
 func test_the_ground_by_point_knows_the_whole_of_a_pit() -> void:

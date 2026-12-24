@@ -57,6 +57,8 @@ const CRUST := Color(0.16, 0.1, 0.1)
 const LAVA_STEP := 1.0 / 14.0   # and lava, which is a little slower to move and takes one
 # the most often flowing lava works its drawn shapes out again: it costs more than the flow itself
 const LAVA_REDRAW_GAP := 0.12
+# how far cooling lava's heat falls before its shapes are colored again: too little a step to see
+const SHADE_STEP := 0.02
 
 # how far under the surface of a sea the feet of a wizard are when it swims rather than wades
 const SWIM_DEPTH := 44.0
@@ -101,6 +103,7 @@ var _watch: VisibleOnScreenNotifier2D
 var _runs: Array = []
 var _runs_version := -1
 var _runs_made := -1.0  # when the drawn shapes were last worked out, by _t
+var _runs_heat := 1.0   # and the heat they were colored at
 # the liquid as one mesh of colored triangles, worked out when it changes, so drawing it each frame
 # is one command
 var _mesh: ArrayMesh
@@ -746,7 +749,8 @@ func _surface_beside(c: int, height: float) -> float:
 ## as smooth with liquid on it as without.
 func _draw_liquid(top: Color, bottom: Color, rim: Color) -> void:
 	if ((_runs_version != grid.version and _t - _runs_made >= (LAVA_REDRAW_GAP if lava else 0.0))
-			or _air_dirty):
+			or _air_dirty or absf(_heat - _runs_heat) >= SHADE_STEP):  # (settled lava cools too)
+		_runs_heat = _heat
 		_runs_version = grid.version
 		_runs_made = _t
 		_runs = []
