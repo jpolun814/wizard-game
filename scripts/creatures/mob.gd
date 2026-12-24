@@ -721,7 +721,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 		_die()
 	else:
 		Sfx.cue("mob_" + kind, "hurt", center())
-		if _visual.sprite_frames.has_animation("hit") and _windup <= 0.0 and _charge <= 0.0:
+		if _visual.sprite_frames.has_animation("hit") and not (_fainted or _windup > 0.0 or _charge > 0.0):
 			_visual.play("hit")
 	MatchStats.of(self).hit(self, counted)
 

@@ -189,6 +189,18 @@ func test_a_rooted_creature_neither_wanders_nor_walks_home() -> void:
 	assert_almost_eq(guard.global_position.x, at[1], 0.5, "the guard")
 
 
+## One lying in a faint does not stand up to flinch when it is hit.
+func test_a_fainted_creature_stays_down_when_hit() -> void:
+	var mob := _mob("basic")
+	await wait_physics_frames(2)
+	mob.faint(5.0)
+	await wait_seconds(1.5)
+	mob.take_damage(1)
+	assert_eq(_picture(mob).animation, &"death")
+	await wait_physics_frames(30)
+	assert_eq(_picture(mob).animation, &"death")
+
+
 ## The dedicated server strikes every blow itself: a punch some client says it threw does nothing.
 func test_a_punch_told_of_by_a_client_does_nothing_on_the_dedicated_server() -> void:
 	for scene: String in [Hound.SCENE, Eagle.SCENE]:
