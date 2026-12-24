@@ -384,7 +384,7 @@ func _walk(delta: float) -> float:
 	var data: MobKind = kinds[kind]
 	_fall(delta)
 	velocity.y += _drift.y * delta * 4.0
-	var speed: float = SPEED * data.speed
+	var speed: float = SPEED * data.speed if root_time <= 0.0 else 0.0  # (see apply_root)
 	if _slow_time > 0.0:
 		speed *= 0.5
 	var target: Node2D = _target()  # the player, or a decoy it has noticed
