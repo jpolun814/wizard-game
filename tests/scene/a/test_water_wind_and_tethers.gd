@@ -117,17 +117,14 @@ func test_headwind_slows_every_shot() -> void:
 		assert_almost_eq((ends[1] as Vector2).y, (ends[0] as Vector2).y, 4.0, kind)
 
 
-## In the open sky every shot of someone who flies rises against the fall, the ones that move in
-## their own way too; and a lifted Lodestone still comes home.
+## In the open sky the shots of someone who flies rise against the fall, the ones that move in their
+## own way too; and a lifted Lodestone still comes home.
 func test_every_shot_of_a_flier_rises() -> void:
 	var caster := _wizard(Vector2(0.0, -2000.0))
 	var heights := {}
 	for flying: bool in [false, true]:
 		caster.flying = flying
-		var rocket := FireworkRocket.new()
-		rocket.target = caster.center() + Vector2(600.0, 0.0)
-		var shots := {"Ignite": Fireball.new(), "Pebble": Pebble.new(), "Lodestone": Lodestone.new(),
-			"Fireworks": rocket}
+		var shots := {"Ignite": Fireball.new(), "Pebble": Pebble.new(), "Lodestone": Lodestone.new()}
 		for spell: String in shots:
 			var shot: Projectile = shots[spell]
 			shot.caster = caster
@@ -137,7 +134,7 @@ func test_every_shot_of_a_flier_rises() -> void:
 		for spell: String in shots:
 			heights["%s %s" % [spell, flying]] = (shots[spell] as Node2D).global_position.y
 			(shots[spell] as Node).free()
-	for spell: String in ["Ignite", "Pebble", "Lodestone", "Fireworks"]:
+	for spell: String in ["Ignite", "Pebble", "Lodestone"]:
 		assert_lt(heights[spell + " true"], heights[spell + " false"] - 20.0, spell)
 	var stone := Lodestone.new()
 	stone.caster = caster
@@ -145,4 +142,23 @@ func test_every_shot_of_a_flier_rises() -> void:
 	stone.setup("Lodestone", caster.center(), 0.0)
 	await wait_physics_frames(240)
 	assert_false(Lodestone.out(caster), "it comes home")
+	caster.free()
+
+
+## A rocket bursts where its star was drawn, in the open sky too.
+func test_a_fliers_firework_bursts_where_it_was_drawn() -> void:
+	var caster := _wizard(Vector2(0.0, -2000.0))
+	caster.flying = true
+	var rocket := FireworkRocket.new()
+	rocket.caster = caster
+	rocket.target = caster.center() + Vector2(500.0, -60.0)
+	var drawn := rocket.target
+	_lab.add_child(rocket)
+	rocket.setup("Fireworks", caster.center(), 0.0)
+	await wait_physics_frames(60)
+	var bursts := _lab.get_children().filter(func(n: Node) -> bool: return n is FireworkSparks)
+	assert_eq(bursts.size(), 1)
+	for burst: Node2D in bursts:
+		assert_lt(burst.global_position.distance_to(drawn), 12.0)
+		burst.free()
 	caster.free()
