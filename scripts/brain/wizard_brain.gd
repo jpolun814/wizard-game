@@ -236,6 +236,7 @@ func _think_slowly(delta: float) -> void:
 ## The feet, every frame: stepping, steering along a way, a jump at its moment (a hand on the
 ## controls is as quick as the frame).
 func _think_quickly(delta: float) -> void:
+	picture.forget_gone()  # (its feet may choose a place or an errand between two looks about)
 	chant.type_tick(delta)
 	if wizard.nav != null and not dormant:
 		# (a little of the thinking about a way by its spells each frame, so that no frame has much of it)

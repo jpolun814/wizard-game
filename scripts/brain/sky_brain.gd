@@ -51,6 +51,7 @@ func _think_slowly(delta: float) -> void:
 
 
 func _think_quickly(delta: float) -> void:
+	picture.forget_gone()  # (its feet may choose a place between two looks about)
 	chant.type_tick(delta)
 	go.tick_thought(delta)
 	if not _feet_free:

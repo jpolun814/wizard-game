@@ -265,6 +265,21 @@ func test_a_place_is_chosen_with_a_rival_gone_since_the_last_look() -> void:
 	assert_eq(_brain.picture.foes.size(), 1)
 	_rival.free()
 	await wait_physics_frames(1)
+	_brain._feet_free = true
 	_brain.places._until = -1.0
-	_brain.places.step(1.0 / 60.0)
+	_brain._think_quickly(1.0 / 60.0)
+	assert_eq(_brain.picture.foes.size(), 0)
+
+
+func test_an_errand_is_chosen_with_a_rival_gone_since_the_last_look() -> void:
+	_lab.map_room(_brain.tile_of(_me.global_position))
+	_me.nav = _lab.nav
+	_rival = _wizard_at(_me.global_position + Vector2(100.0, 0.0))
+	_brain._sense(0.1)
+	_rival.free()
+	await wait_physics_frames(1)
+	_brain._feet_free = true
+	_brain.places._until = INF  # (no place is due to be chosen: its feet are on their way)
+	_brain._think_quickly(1.0 / 60.0)
+	_brain.goals.choose()  # (as its travel does when an errand ends)
 	assert_eq(_brain.picture.foes.size(), 0)

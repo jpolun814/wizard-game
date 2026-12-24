@@ -44,7 +44,6 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 ## The speed to walk at this frame; leaps as it must.
 func step(delta: float) -> float:
 	if brain.allow_slow and brain.clock >= _until:
-		brain.picture.forget_gone()  # (its feet may choose between two looks about)
 		PerfTimer.begin(&"places_choose")
 		choose()
 		PerfTimer.end(&"places_choose")
