@@ -110,3 +110,34 @@ func test_swing_of_a_wizard_who_dies_does_not_land() -> void:
 	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, "a punch")
 	puncher.free()
 	rival.free()
+
+
+func test_golem_strikes_and_throws_a_wizard_and_a_creature() -> void:
+	var golem := _wizard(Vector2.ZERO)
+	var rival := _wizard(Vector2(50.0, 0.0))
+	var mob := _mob("basic", Vector2(60.0, 0.0))
+	mob.apply_root(100.0)
+	_step(rival, 0.2)
+	await wait_physics_frames(50)
+	golem.golem.begin()
+	_step(golem, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)
+	var had := mob.hp
+	golem.golem.slam()
+	_step(golem, GolemForm.SLAM_DELAY + 0.05)
+	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA - GolemForm.SLAM_DAMAGE)
+	assert_eq(rival.shove.x, GolemForm.SLAM_PUSH)
+	assert_lt(mob.hp, had)
+	assert_gt(absf(mob.velocity.y), 100.0, "a creature is thrown up too")
+	golem.free()
+	rival.free()
+
+
+func test_quake_reaches_a_creature_another_machine_drives_if_it_stands() -> void:
+	var golem := _wizard(Vector2.ZERO)
+	var shown := _mob("basic", Vector2(60.0, 0.0), {"puppet": true})
+	await wait_physics_frames(3)
+	assert_false(shown.is_on_floor(), "no physics moves it here")
+	assert_true(golem.golem.call(&"_stands", shown))
+	shown.global_position.y -= 40.0
+	assert_false(golem.golem.call(&"_stands", shown), "in the air")
+	golem.free()

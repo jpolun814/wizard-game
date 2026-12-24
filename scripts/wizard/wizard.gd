@@ -839,10 +839,8 @@ func _struck_elsewhere(amount: int, school: String, throw: Vector2, stick: float
 	striker: String) -> void:
 	if not is_multiplayer_authority() or Net.server_drives:
 		return
-	var from := get_parent().get_node_or_null(NodePath(striker))
-	if from != null and from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
-		from = null  # (it is not who they mean)
-	Blows.strike_wizard(self, amount, from, school, throw, stick)
+	Blows.strike_wizard(self, amount,
+		Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw, stick)
 
 
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as

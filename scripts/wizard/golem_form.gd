@@ -25,6 +25,9 @@ const SMASH_TIME := 1.15   # the whole swing, from the raised fists to standing 
 const SMASH_PUSH := 800.0
 const LAND_TIME := 0.4
 const QUAKE_REACH := 220.0  # how far from where it lands the ground is shaken
+# how far under a creature another machine drives its floor may be: it glides after its place, and
+# is drawn a little off the ground on a slope
+const PUPPET_FLOOR := 6.0
 const QUAKE_DAMAGE := 12    # to whoever stands on the ground there
 ## The golem's picture (art/mobs/golem, drawn by tools/wizard_parts/golem.py) is cut to the names a
 ## wizard's animations have.
@@ -255,16 +258,16 @@ func _can_swing() -> bool:
 
 ## The fist reaches whoever is in front of the wizard, close enough, and in the open.
 func _land_slam() -> void:
-	_strike(SLAM_REACH, SLAM_DAMAGE, SLAM_PUSH, Vector2(wizard.facing * SLAM_PUSH, -160.0))
+	_strike(SLAM_REACH, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
 	Sfx.cue("Golem", "rocks", wizard.center() + Vector2(wizard.facing * SLAM_REACH * 0.7, 0.0), 2.0)
 
 
 func _land_smash() -> void:
-	_strike(SMASH_REACH, SMASH_DAMAGE, SMASH_PUSH, Vector2(wizard.facing * SMASH_PUSH, -380.0))
+	_strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
 	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4)
 
 
-func _strike(reach: float, damage: int, _push: float, throw: Vector2) -> void:
+func _strike(reach: float, damage: int, throw: Vector2) -> void:
 	var tree := wizard.get_tree()
 	for body in SpellTargets.all(tree):
 		if body == wizard:
@@ -275,11 +278,8 @@ func _strike(reach: float, damage: int, _push: float, throw: Vector2) -> void:
 			continue
 		if SpellTargets.sight_blocked(tree, wizard.center(), at):
 			continue
-		SpellTargets.hurt(body, damage, "Earth", false, false, wizard)
-		if body.has_method("push"):
-			body.push(throw)
-		elif body.has_method("knock_back"):
-			body.knock_back(throw)
+		if SpellTargets.decides():
+			Blows.land(body, damage, wizard, "Earth", throw)
 		Fx.burst(wizard.get_parent(), at, SpellData.SCHOOL_COLORS["Earth"], 12, 170.0, 0.4, true)
 
 
@@ -307,18 +307,26 @@ func _quake(at: Vector2, strength: float) -> void:
 		var there := SpellTargets.center_of(body)
 		if absf(there.x - at.x) > reach or absf(there.y - at.y) > 90.0:
 			continue
-		if body.has_method("is_on_floor") and not body.is_on_floor():
+		if not _stands(body):
 			continue  # nothing in the air feels the ground
-		SpellTargets.hurt(body, roundi(QUAKE_DAMAGE * strength), "Earth", false, false, wizard)
 		var side := signf(there.x - at.x) if there.x != at.x else 1.0
 		var throw := Vector2(side * 220.0, -300.0 * strength)
-		if body.has_method("push"):
-			body.push(throw)
-		elif body.has_method("knock_back"):
-			body.knock_back(throw)
+		if SpellTargets.decides():
+			Blows.land(body, roundi(QUAKE_DAMAGE * strength), wizard, "Earth", throw)
 	for thing in tree.get_nodes_in_group("breakables"):
 		if thing is RockWall:
 			thing.shake(at, reach * 1.2, 14.0 * strength)
+
+
+## True for a body with its feet on the ground, whichever machine drives it. One driven elsewhere
+## is not moved by physics here, so the engine knows of no floor under it: a wizard is told of it,
+## and a creature is asked whether there is anything just below it.
+func _stands(body: Node2D) -> bool:
+	if body is Wizard:
+		return WizardNet.stands(body)
+	if body is Mob and body.puppet:
+		return body.test_move(body.global_transform, Vector2(0.0, PUPPET_FLOOR))
+	return body.is_on_floor()
 
 
 func _earth() -> Texture2D:

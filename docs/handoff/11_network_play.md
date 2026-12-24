@@ -85,7 +85,8 @@ so its waits end before the other copy has answered. The waiting-room test with 
 
 Spells spawn on every machine from the one that drives the caster (`arena._spawn_everywhere`), so a Mirage, a Flaming Sphere, a Featherfall and the rest need nothing more. Four need a word more:
 **Leech**: the caster's machine pays its half; every machine's `spawn_spell` drains the other half from the tethered wizard, which only the machine that drives that wizard does. **Raise Dead**: the
-machine driving the master drives the skeleton and sends where it is (`Mob._raised_at`); the others show a puppet, and a blow on a puppet goes to its driver (`_struck_by_the_dead`).
+machine driving the master drives the skeleton and sends where it is (`Mob._raised_at`); the others show a puppet, and a blow on a puppet goes to its driver (`Mob._struck_elsewhere`).
+**A blow struck by a body and not by a spell** (a creature's, a bear's claws, a golem's fists and the quake where it lands) runs only on the machine that drives the striker, so it goes through `Blows.land`, which sends it to the machine that drives whoever it hits. A punch has messages of its own (`Punch._hit`).
 **Scrying Eye**: the window is local; the eye over the watched wizard is shown on every machine (`arena.eye_on`). **Mirage**: each machine decides for itself when it fades, from where the wizards stand.
 None of these has been tried over a real connection (`net_match_check` runs a match; none of the new spells is cast in it).
 

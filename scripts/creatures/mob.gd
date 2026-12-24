@@ -538,10 +538,13 @@ func _raised_at(at: Vector2, face: float, swing: bool) -> void:
 	net_swing = swing
 
 
-## A blow from another wizard's dead, struck on a machine where this one is only a puppet.
+## A blow struck on a machine where this one is only a puppet (see `Blows`). Under the dedicated
+## server nobody sends blows, since the server drives everything.
 @rpc("any_peer", "call_remote", "reliable")
-func _struck_by_the_dead(amount: int) -> void:
-	take_damage(amount)
+func _struck_elsewhere(amount: int, school: String, throw: Vector2, striker: String) -> void:
+	if not puppet and not Net.server_drives:
+		Blows.strike_creature(self, amount,
+			Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw)
 
 
 ## A roaming enemy that has not noticed anyone: it stands about, or shuffles a little way one

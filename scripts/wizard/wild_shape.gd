@@ -143,6 +143,7 @@ func _land() -> void:
 			continue
 		if SpellTargets.sight_blocked(tree, wizard.center(), at):
 			continue
-		SpellTargets.hurt(body, CLAW_DAMAGE, "", false, false, wizard)
+		if SpellTargets.decides():
+			Blows.land(body, CLAW_DAMAGE, wizard)
 		Sfx.cue("Wild Shape", "hurt", at, 3.0)  # only a swipe that lands is heard
 		Fx.burst(wizard.get_parent(), at, Color(0.9, 0.25, 0.3), 6, 120.0, 0.3, true)
