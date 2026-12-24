@@ -141,11 +141,9 @@ func has_thought(to: Vector2i) -> bool:
 	var plan: MovePlan = kept["plan"]
 	if _is_busy(plan) or not plan.found:
 		return false
-	var spent := 0.0
-	for leg in plan.legs():
-		spent += leg.spent
-	# thought with other pages, or with more stamina than it has now
-	if kept["book"] != _go.wizard.ledger.version or spent > _go.wizard.stamina:
+	# thought with other pages, or with more stamina than it has now where it could not wait for it
+	if (kept["book"] != _go.wizard.ledger.version
+			or not plan.can_be_paid(_go.wizard.stamina, _go.wizard.max_stamina)):
 		plans.erase(to)
 		return false
 	_turn_to(to, kept)

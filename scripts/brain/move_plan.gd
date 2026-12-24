@@ -317,6 +317,24 @@ func legs() -> Array[PlanLeg]:
 	return out
 
 
+## Whether whoever has this much stamina now, and can have no more than `most`, could still go the
+## way that was found. By the search's own rule: on the ground it waits until it has enough for the
+## next leg (a floor is laid a stretch at a time, with a wait before each), in the air it cannot.
+func can_be_paid(stamina: float, most: float) -> bool:
+	var left := stamina
+	var hung := false
+	for leg in legs():
+		if not hung:
+			if leg.kind != "ride" and MoveQueries.stamina_of_way([leg]) > most:
+				return false
+			left = maxf(left, leg.spent)
+		left -= leg.spent
+		if left < 0.0:
+			return false
+		hung = leg.hangs
+	return true
+
+
 func cost() -> float:
 	return _end.price if _end != null else INF
 
@@ -807,6 +825,8 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	leg.spent = spent
 	var price := here.price + seconds
 	var stam_cost := maxf(spent - paid, 0.0)
+	if stam_cost > _most and leg.kind != "ride":
+		return  # (more at one go than it can ever have in hand)
 	price += _kit.stamina_seconds(stam_cost, _per_harm)
 	if body == null and _price.is_valid():
 		price += _price.call(tile)

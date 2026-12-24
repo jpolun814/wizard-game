@@ -558,7 +558,11 @@ func _settle_cast(leg: PlanLeg) -> float:
 		_waited = 0.0  # (a daze passes)
 		return 0.0
 	if MoveWorld.leaps(leg):  # it goes with a leap, and casts in the air if at all
-		if wizard.stamina < Wizard.JUMP_COST or wizard.tangle_time > 0.0 or wizard.sink_time > 0.0:
+		var need := maxf(_strength_for(_at), Wizard.JUMP_COST)
+		if need > wizard.max_stamina:
+			return _miss("it has not the strength for that leap any more")
+		if (wizard.stamina < need or wizard.tangle_time > 0.0
+				or wizard.sink_time > 0.0):
 			_waited = 0.0
 			return 0.0
 		wizard.pad.jump()
@@ -567,13 +571,26 @@ func _settle_cast(leg: PlanLeg) -> float:
 	return _settle_strike(leg)
 
 
+## The stamina it must have in hand to begin a leg: what this one takes and all it goes on to in the
+## air from there, since nothing can be waited for up there. (A floor is laid a stretch at a time,
+## and waits before each.)
+func _strength_for(first: int) -> float:
+	if _legs[first].kind == "ride":
+		return 0.0
+	var last := first
+	while _legs[last].hangs and last + 1 < _legs.size():
+		last += 1
+	return MoveQueries.stamina_of_way(_legs.slice(first, last + 1))
+
+
 ## On the ground, a cast: a chant is said, a stroke is drawn once there is the strength for it.
 func _settle_strike(leg: PlanLeg) -> float:
 	if (leg.casts[0]["spell"] as Spell).spell_name.begins_with(CHANT):
 		return _say_it(leg)
-	if MoveWorld.dear(leg.casts[0]) > wizard.max_stamina:
+	var need := maxf(MoveWorld.dear(leg.casts[0]), _strength_for(_at))
+	if need > wizard.max_stamina:
 		return _miss("it has not the strength to hold for that stroke any more")
-	if wizard.stamina < MoveWorld.dear(leg.casts[0]):
+	if wizard.stamina < need:
 		_waited = 0.0  # it waits till it has the strength
 		return 0.0
 	if _draw(leg.casts[0]):  # (one it cannot draw is tried again until the settling is given up)
