@@ -185,7 +185,7 @@ func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void
 	Net.looks.forget(2)
 
 
-## On a person's machine: the server's seat is played by a brain (so its wizard fades when it falls).
+## On a person's machine: the server's seat is played by a brain, so its fallen wizard fades.
 func test_the_dedicated_servers_own_wizard_is_no_person() -> void:
 	var world := await _first_world()
 	Net.server_drives = true
