@@ -348,7 +348,8 @@ def assemble() -> Image.Image:
 
 
 # ------------------------------------------------------------------------------------------------ the frame of the stroke's box
-FRAME_W, FRAME_H = 144, 112  # art pixels; the game shows it at `Spellbook.CELL` screen pixels to a pixel, so it is as wide as a page's writing
+FRAME_HEIGHTS = (112, 104, 96, 88, 80)  # StrokePreview.FRAME_SIZE and FRAME_STEP
+FRAME_W, FRAME_H = 144, FRAME_HEIGHTS[0]  # art pixels; the game shows it at `Spellbook.CELL` screen pixels to a pixel, so it is as wide as a page's writing
 FRAME_INK = (122, 80, 64)      # the ink of the writing, a shade lighter so the ornament stays behind the stroke
 FRAME_SOFT = (164, 126, 104)   # the same ink, fainter, for the fine vine
 CORNER = 30                   # the size of a corner scroll
@@ -440,11 +441,20 @@ def half_edge(length: int) -> np.ndarray:
     return pen.px
 
 
-def build_frame() -> Image.Image:
+def build_frames() -> Image.Image:
+    """The ornament at each height a page may have room for (see StrokePreview), side by side and top
+    aligned: a page with much to say gives its drawing less height."""
+    strip = Image.new("RGBA", (FRAME_W * len(FRAME_HEIGHTS), FRAME_H), (0, 0, 0, 0))
+    for i, height in enumerate(FRAME_HEIGHTS):
+        strip.paste(build_frame(height), (FRAME_W * i, 0))
+    return strip
+
+
+def build_frame(height: int) -> Image.Image:
     """The ornament round the box where a spell's stroke is drawn on its page: line art in the ink of the writing, with no fill. A scroll in each corner, one
     unbroken line from scroll to scroll round the box with a fine vine beside it, and a lozenge with a hanging curl at the middle of every side. It is one picture
     of the size the game shows it at (not stretched), so every line stays one pixel wide."""
-    w, h = FRAME_W, FRAME_H
+    w, h = FRAME_W, height
     out = np.zeros((h, w, 4), np.uint8)
 
     def lay(tile: np.ndarray, x: int, y: int) -> None:
@@ -478,4 +488,4 @@ if __name__ == "__main__":
     out = os.environ.get("BOOK_OUT") or os.path.join(ROOT, "art", "ui")
     strip.save(os.path.join(out, "book.png" if not os.environ.get("BOOK_OUT") else "book_strip_test.png"))
     print("wrote the book", strip.size)
-    build_frame().save(os.path.join(out, "book_frame.png" if not os.environ.get("BOOK_OUT") else "book_frame_test.png"))
+    build_frames().save(os.path.join(out, "book_frame.png" if not os.environ.get("BOOK_OUT") else "book_frame_test.png"))
