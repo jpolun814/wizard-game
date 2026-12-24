@@ -115,3 +115,26 @@ func test_slam_goes_on_when_someone_it_threw_is_gone() -> void:
 	mob.free()
 	await wait_seconds(Slam.RISE + Slam.FALL)
 	assert_engine_error_count(0)
+
+
+## The ground freezes wherever along the line it is level, whichever end a step is at.
+func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
+	for side: float in [-1.0, 1.0]:
+		# (a step 10 px high under the last 10 px of the line, on the left and then on the right)
+		var step := _rock(Vector2(side * 200.0, -5.0), Vector2(120.0, 10.0))
+		await wait_physics_frames(2)
+		var bridge := FrostBridge.new()
+		bridge.line = PackedVector2Array([_spot + Vector2(-150.0, -4.0), _spot + Vector2(150.0, -4.0)])
+		var before := _sheets()
+		_lab.add_child(bridge)
+		await wait_physics_frames(2)
+		var made := _sheets().filter(func(n: Node) -> bool: return not before.has(n))
+		assert_eq(made.size(), 1, "step on the %s" % ("left" if side < 0.0 else "right"))
+		for sheet: IceSheet in made:
+			assert_gt(sheet.width, 250.0)
+			sheet.free()
+		step.free()
+
+
+func _sheets() -> Array:
+	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)

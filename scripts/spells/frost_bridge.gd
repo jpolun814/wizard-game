@@ -40,23 +40,35 @@ func _ready() -> void:
 	queue_free()
 
 
-## Freezes the level ground under the line into a sheet of ice, as far as the ground stays level.
-## False where the line was not drawn near ground.
+## Whether the line was drawn near enough to ground at this height to freeze it.
+func _drawn_near(box: Rect2, height: float) -> bool:
+	return box.end.y >= height - float(ground["reach"]) and box.position.y <= height + 60.0
+
+
+## Freezes the level ground under the line into a sheet of ice: the longest stretch under it that
+## stays level. False where the line was not drawn near ground, or no stretch is long enough.
 func _freeze_ground(box: Rect2) -> bool:
 	var world := get_viewport().world_2d
 	var middle := SpellTargets.solid_below(world, Vector2(box.get_center().x, box.position.y - 200.0),
 		1200.0)
-	if box.end.y < middle.y - float(ground["reach"]) or box.position.y > middle.y + 60.0:
+	if not _drawn_near(box, middle.y):
 		return false  # it was drawn in the air, or far under the ground
-	var start := box.position.x
-	var level := SpellTargets.solid_below(world, Vector2(start, middle.y - 200.0), 400.0).y
-	var reach := start
-	var x := start
+	var start := 0.0
+	var level := 0.0
+	var reach := 0.0
+	var run_start := 0.0
+	var run_level := INF  # (no stretch yet)
+	var x := box.position.x
 	while x <= box.end.x:
 		var here := SpellTargets.solid_below(world, Vector2(x, middle.y - 200.0), 400.0).y
-		if absf(here - level) > LEVEL:
-			break
-		reach = x
+		if absf(here - run_level) > LEVEL:
+			# a step: a new stretch begins, if the line was drawn near the ground here
+			run_level = here if _drawn_near(box, here) else INF
+			run_start = x
+		if run_level != INF and x - run_start > reach - start:
+			start = run_start
+			level = run_level
+			reach = x
 		x += STEP
 	if reach - start < shortest:
 		return false
