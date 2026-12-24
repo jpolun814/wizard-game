@@ -109,12 +109,10 @@ func has_sound(sound: String) -> bool:
 ## (under 1) or higher (over 1) than it was recorded.
 func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_spread := 0.08,
 	pitch := 1.0) -> Node:
-	if muted or not _files.has(sound) or (at != null and _out_of_hearing(at)):
+	if muted or not _files.has(sound):
 		return null
-	if _playing.size() >= POLYPHONY:
-		var oldest: Node = _playing[0]
-		oldest.stop()  # (a stopped player does not announce that it finished)
-		_done(oldest)
+	if _playing.size() >= POLYPHONY and not _make_room(at):
+		return null
 	var stream := _stream(sound, pitch_spread)
 	var player: Node
 	if at == null:
@@ -138,9 +136,22 @@ func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_spread := 0
 	return player
 
 
-## Whether a sound at a place in the world would be silent: it takes no place from one that is
-## heard. Not while sounds are held, as the camera is not yet where they will be heard from, and not
-## with no camera to hear from.
+## Cuts one sound off for a new one at `at`: the oldest that is out of hearing, else the oldest of
+## all. False when all that play are heard and the new one would not be. A sound out of hearing is
+## still played while there are places: the camera may be on its way there, as after a teleport.
+func _make_room(at: Variant) -> bool:
+	var unheard := _playing.filter(func(player: Node) -> bool:
+		return player is AudioStreamPlayer2D and _out_of_hearing(player.global_position))
+	if unheard.is_empty() and at != null and _out_of_hearing(at):
+		return false
+	var going: Node = _playing[0] if unheard.is_empty() else unheard[0]
+	going.stop()  # (a stopped player does not announce that it finished)
+	_done(going)
+	return true
+
+
+## Whether a sound at a place in the world is silent where the camera is now. Never while sounds are
+## held, as the camera is not yet where they will be heard from, nor with no camera to hear from.
 func _out_of_hearing(at: Vector2) -> bool:
 	var camera := get_viewport().get_camera_2d()
 	return (not _holding and camera != null
