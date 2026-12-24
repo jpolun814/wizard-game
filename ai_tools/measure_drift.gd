@@ -15,7 +15,9 @@ extends SceneTree
 ##
 ## A new spell or a changed gesture can take over another spell's dragged shape, so run it after
 ## either one and keep the whole table. For every spell and
-## every way it takes about half an hour (a flick two minutes and a half, the rest under one).
+## every way that takes about half an hour with `hands=0` (a flick two minutes and a half, the rest
+## under one), and an attack up to nine times as long with the usual eight wandering hands, which
+## only Eagle needed and has been measured with so far (#115).
 ##
 ## Run from the project folder:
 ##     godot --headless --path . -s ai_tools/measure_drift.gd [-- out=data/ai/stroke_drift.json]
@@ -32,6 +34,8 @@ const DIRECTIONS := {"right": Vector2(1, 0), "left": Vector2(-1, 0), "up": Vecto
 
 var _caster: Caster
 var _cast := ""
+# how many wandering hands an attack is drawn by as well as a perfect one: all must be read (#115)
+var _hands := 8
 
 
 func _initialize() -> void:
@@ -56,6 +60,8 @@ func _process(_delta: float) -> bool:
 		elif arg.begins_with("only="):
 			names = Array(arg.substr(5).split(","))
 			table = BrainStrokes.drift_table().duplicate(true)
+		elif arg.begins_with("hands="):
+			_hands = int(arg.substr(6))
 		elif arg == "sides":
 			every_way = false
 	for spell_name: String in names:
@@ -72,6 +78,20 @@ func _process(_delta: float) -> bool:
 	print("wrote ", out_path)
 	quit(0)
 	return true
+
+
+## These strokes as drawn by hands that wander as the usual AI wizard's does (see
+## BrainLevel), each hand with its own seed, the same at every run.
+func _wandering(strokes: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var wander := BrainShapes.wander_of(BrainLevel.skill_of(BrainLevel.DEFAULT),
+		BrainLevel.clumsy_of(BrainLevel.DEFAULT))
+	for stroke in strokes:
+		for hand in _hands:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hand + 1
+			out.append(BrainShapes.wandered(stroke, wander, rng))
+	return out
 
 
 ## A spell's row: its size, and what its stroke stands drawn to the right (and to the left, where the
@@ -91,6 +111,8 @@ func _row(spell_name: String, every_way: bool) -> Dictionary:
 			row["clean"] = false
 			print("%-16s  (not read without a world)" % spell_name)
 			return row
+		if not s.strikes.is_empty():  # (drawn in a fight, by a hand that wanders: see BrainHand.handed)
+			strokes.append_array(_wandering(strokes))
 		# (a way it is not read even over a still view stands no slide at all)
 		var stands := (_allowances(spell_name, s, strokes) if read
 			else {"right": 0.0, "left": 0.0, "up": 0.0, "down": 0.0})

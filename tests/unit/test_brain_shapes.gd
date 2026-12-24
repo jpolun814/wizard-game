@@ -53,6 +53,23 @@ func test_a_stroke_is_judged_by_the_row_of_the_way_it_is_aimed() -> void:
 				assert_eq(aimed.x < 0.0, cos(way) < 0.0, name)
 
 
+func test_an_eagle_drawn_by_a_wandering_hand_stands_what_it_is_thought_to() -> void:
+	# (#115: a slide it was held to stand bent it into a Spore Puff once the hand wandered too)
+	var spell: Spell = SpellData.spells["Eagle"]
+	_brain.set_level(BrainLevel.DEFAULT)
+	var row := BrainStrokes.drift_row("Eagle", Vector2.RIGHT)
+	var shape := BrainStrokes.densify(BrainShapes.drawn(spell))
+	for slide: Vector2 in [Vector2(row["right"], 0.0), Vector2(-row["left"], 0.0),
+			Vector2(0.0, -row["up"]), Vector2(0.0, row["down"])]:
+		for number in 12:
+			_brain.rng.seed = 100 + number
+			var stroke := _brain.hand.handed(shape)
+			for i in stroke.size():
+				stroke[i] += _me.center() + slide * BrainStrokes.DRAG_MARGIN * i / stroke.size()
+			var read: String = _me.caster.glimpse(spell.buttons, stroke).get("spell", "nothing")
+			assert_eq(read, "Eagle", "slid %s, hand %d" % [slide, number])
+
+
 func _same(stroke: PackedVector2Array, shape: PackedVector2Array, said: String) -> void:
 	var a := GestureTemplates.bounds(stroke).size
 	var b := GestureTemplates.bounds(shape).size

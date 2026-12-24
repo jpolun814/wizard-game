@@ -110,6 +110,25 @@ static func cone(way: float, size := 1.0) -> PackedVector2Array:
 	return BrainStrokes.densify(out)
 
 
+## How far a hand's stroke wanders, in px: the less skilled the hand is, the farther.
+static func wander_of(skill: float, clumsy: float) -> float:
+	return lerpf(5.0, 2.0, skill) * clumsy
+
+
+## A stroke as a hand draws it, wandering this far from the shape it means (see `BrainHand.handed`).
+static func wandered(points: PackedVector2Array, wander: float,
+	rng: RandomNumberGenerator) -> PackedVector2Array:
+	var phase_a := rng.randf() * TAU
+	var phase_b := rng.randf() * TAU
+	var out := PackedVector2Array()
+	for i in points.size():
+		var k := float(i) / maxf(float(points.size() - 1), 1.0)
+		var off := Vector2(sin(k * 7.0 + phase_a), cos(k * 5.0 + phase_b)) * wander
+		var shiver := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 0.8
+		out.append(points[i] + off + shiver)
+	return out
+
+
 ## A shape moved, as it is, from the origin to a point.
 static func put(shape: PackedVector2Array, at: Vector2) -> PackedVector2Array:
 	return Transform2D(0.0, at) * shape

@@ -289,24 +289,7 @@ func draw_when_still() -> void:
 ## from the view moving under it or the ground shaking. Only in a fight: the strokes it
 ## draws to get on are drawn with care.
 func handed(points: PackedVector2Array) -> PackedVector2Array:
-	var wander := lerpf(5.0, 2.0, brain.skill) * brain.clumsy
-	var phase_a := brain.rng.randf() * TAU
-	var phase_b := brain.rng.randf() * TAU
-	var squash := Vector2.ONE
-	var turn := 0.0
-	var middle := Vector2.ZERO
-	for p in points:
-		middle += p
-	middle /= maxf(float(points.size()), 1.0)
-	var out := PackedVector2Array()
-	for i in points.size():
-		var k := float(i) / maxf(float(points.size() - 1), 1.0)
-		var off := Vector2(sin(k * 7.0 + phase_a),
-			cos(k * 5.0 + phase_b)) * wander + Vector2(brain.rng.randf_range(-1.0, 1.0),
-			brain.rng.randf_range(-1.0, 1.0)) * 0.8
-		var rel := (points[i] - middle) * squash
-		out.append(middle + rel.rotated(turn) + off)
-	return out
+	return BrainShapes.wandered(points, BrainShapes.wander_of(brain.skill, brain.clumsy), brain.rng)
 
 
 ## While its screen shakes (an earthquake, an eruption or an avalanche near it, a boulder landing, a
