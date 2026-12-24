@@ -389,7 +389,7 @@ func predict(seconds: float) -> Vector2:
 	var moving := sight.seen_velocity(other)
 	var lead: Vector2 = moving * seconds * skill
 	var here: Vector2 = sight.seen_center(other)
-	if WizardNet.stands(other):
+	if sight.looks_grounded(other):
 		lead.y = 0.0
 	# a rival in the air comes down: where it will be is on the arc of its jump, and no lower than the
 	# ground under it

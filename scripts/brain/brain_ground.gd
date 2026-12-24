@@ -95,7 +95,8 @@ func lava_beyond(feet: Vector2, far: float) -> bool:
 ## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily
 ## pads).
 func on_a_bridge(other: Wizard) -> bool:
-	if not wizard.eyes.sees_node(other):  # what carries them is seen with them, or not at all
+	# what carries them is seen with them, or not at all
+	if brain.sight.is_lure(other) or not wizard.eyes.sees_node(other):
 		return false
 	for pond: Pond in wizard.get_tree().get_nodes_in_group("ponds"):
 		if pond.carries(other):

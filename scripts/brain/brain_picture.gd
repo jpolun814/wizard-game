@@ -74,6 +74,18 @@ func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
 	return body
 
 
+## A shadow it takes for a rival, as a score reads it: a figure in plain view, standing, with
+## nothing on it and nothing in its hands, whatever the hidden wizard is doing or has on them.
+func _shadow_of(other: Wizard, feet: Vector2) -> Dictionary:
+	var body := _nothing_shows()
+	body.merge({
+		"w": other, "feet": feet, "center": feet + WizardShow.center_offset(), "seen": true,
+		"vel": Vector2.ZERO, "grounded": true, "drawing": false, "chanting": false,
+		"strength": brain.belief.strength(other), "stamina": brain.belief.stamina(other),
+	})
+	return body
+
+
 ## What is on a body that is there to be seen: "left" is the seconds each state has still to run.
 func _showing(other: Wizard) -> Dictionary:
 	# a brain knows only the curses its own wizard cast
@@ -119,14 +131,19 @@ static func _flags(shows: Dictionary) -> Dictionary:
 
 func _remembered(id: int) -> Dictionary:
 	if not _last.has(id):
-		return _flags({"left": {}, "stone": false, "bear": false, "shield": false, "veil": 0,
-			"submerged": false, "faded": false})
+		return _nothing_shows()
 	var shows: Dictionary = (_last[id]["shows"] as Dictionary).duplicate(true)
 	var since: float = brain.clock - float(_last[id]["at"])
 	var left: Dictionary = shows["left"]
 	for state: String in left:
 		left[state] = maxf(float(left[state]) - since, 0.0)
 	return _flags(shows)
+
+
+## A body with no state on it.
+static func _nothing_shows() -> Dictionary:
+	return _flags({"left": {}, "stone": false, "bear": false, "shield": false, "veil": 0,
+		"submerged": false, "faded": false})
 
 
 ## All there is to be had from the rivals it knows of: the strength they have left, in points (a
@@ -165,7 +182,8 @@ func _look_at_foes() -> void:
 		# `look_about()` already proved line of sight via `eyes_see(other)` when age == 0 and
 		# body == true.
 		var seen: bool = float(entry["age"]) <= 0.0 and entry.get("body", true)
-		var body := body_of(other, feet, seen)
+		var body := (_shadow_of(other, feet) if seen and entry.get("lure", false)
+			else body_of(other, feet, seen))
 		body["age"] = float(entry["age"])
 		body["dist"] = wizard.center().distance_to(body["center"])
 		foes.append(body)

@@ -198,3 +198,41 @@ func test_a_golem_prefers_the_smash_and_never_a_blow_that_is_not_ready() -> void
 		_me.golem.tick(1.0 / 60.0)
 	assert_has(_blow_scores(), "smash")
 	_me.golem.end()
+
+
+# --- a Decoy shows only what a Decoy shows (#201) ---
+
+
+## A rival's Decoy, already standing when it is first seen, that the AI wizard takes for them.
+func _fooled_by_a_decoy(decoy_x: float) -> Decoy:
+	var decoy := Decoy.new()
+	decoy.caster = _rival
+	_lab.add_child(decoy)
+	decoy.set_physics_process(false)
+	decoy.global_position = _me.global_position + Vector2(decoy_x, 0.0)
+	decoy._age = 1.0
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	assert_eq(_brain.sight.lure, decoy, "it takes the Decoy for its caster")
+	return decoy
+
+
+func test_a_wizard_taken_in_by_a_decoy_learns_nothing_of_the_hidden_caster() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(1200.0, -300.0))
+	assert_false(_brain.eyes_see(_rival), "out of its sight")
+	_rival.burning_time = 5.0
+	_rival.shield_time = 5.0
+	_rival.golem.on = true
+	var points := PackedVector2Array([_rival.center(), _rival.center() + Vector2(90.0, 0.0)])
+	_rival.pen.begin(BrainStrokes.densify(points), SpellData.LEFT, 5.0)
+	assert_true(_rival.pen.active())
+	var decoy := _fooled_by_a_decoy(200.0)
+	var row: Dictionary = _brain.picture.foes[0]
+	assert_true(row["seen"], "it is still a figure in plain view, to be dealt with")
+	assert_eq(row["feet"], decoy.global_position)
+	assert_true(row["grounded"])
+	for sign: String in ["burning", "drawing", "chanting", "shield", "stone", "submerged"]:
+		assert_false(row[sign], "%s is the hidden caster's" % sign)
+	# where it will be is reckoned from the Decoy, which stands, not from a caster in the air
+	assert_almost_eq(_brain.predict(0.5).y, _brain.sight.seen_center(_rival).y, 0.01)
+	_rival.golem.on = false

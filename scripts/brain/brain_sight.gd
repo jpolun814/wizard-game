@@ -26,8 +26,8 @@ var lure: Decoy
 var shadows := {}
 # decoy instance id -> seconds it has been out of its sight since it last saw it
 var unseen := {}
-# rival instance id -> {"wizard", "at" (feet when last seen), "age" (seconds since)} (see
-# look_about)
+# rival instance id -> {"wizard", "at" (feet when last seen), "age" (seconds since)}, and "lure"
+# when what it sees there is a shadow it takes for them (see look_about, notice_decoys)
 var known := {}
 
 var brain: WizardBrain
@@ -123,6 +123,19 @@ func seen_velocity(other: Wizard) -> Vector2:
 	return known.get(other.get_instance_id(), {}).get("vel", Vector2.ZERO)
 
 
+## Whether a rival stands on something, as far as it can see: a body in plain view is looked at, and
+## a shadow, or one out of its sight, is taken to be standing.
+func looks_grounded(other: Wizard) -> bool:
+	if is_lure(other) or not brain.eyes_see(other):
+		return true
+	return WizardNet.stands(other)
+
+
+## Whether what it takes for this rival is a shadow of them: nothing of their own body shows on it.
+func is_lure(other: Wizard) -> bool:
+	return is_instance_valid(lure) and lure.caster == other
+
+
 ## The middle of a rival's body, where it thinks they stand.
 func seen_center(other: Wizard) -> Vector2:
 	return seen_feet(other) + WizardShow.center_offset()
@@ -167,7 +180,7 @@ func notice_decoys(delta: float) -> void:
 	lure = best
 	if lure != null:
 		known[lure.caster.get_instance_id()] = {"wizard": lure.caster, "at": lure.global_position,
-			"age": 0.0}
+			"age": 0.0, "lure": true}
 	if shadows.size() > 64:
 		shadows.clear()
 		unseen.clear()
