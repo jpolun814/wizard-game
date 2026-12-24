@@ -171,6 +171,20 @@ func test_nothing_ends_a_persons_visit_to_the_dedicated_servers_waiting_room() -
 	assert_gt(guest.max_stamina, 100.0, "their wounds stay")
 
 
+## They are dressed at random until their choice arrives, and everyone sees what the server says.
+func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void:
+	_serve([1, 2])
+	_host.go("res://scenes/lab.tscn")
+	await wait_until(func() -> bool: return _host.current is Lab and Net.scene == "lab", 5.0)
+	var guest := _host.current.get_node(WizardNet.name_for(2)) as Wizard
+	for weapon: String in ["tarot_fan", "lightsaber"]:
+		var chosen := PartsLook.with_option(PartsLook.DEFAULT_LOOK, "weapon", weapon)
+		Net.looks.chose(2, chosen, 0)
+		Net.styles_changed.emit()
+		assert_eq(guest.look, chosen)
+	Net.looks.forget(2)
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)

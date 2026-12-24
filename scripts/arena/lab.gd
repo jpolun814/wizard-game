@@ -557,11 +557,12 @@ func _title() -> String:
 	return lines
 
 
-## Each person's likeness wears the wizard they chose. A likeness made before that choice arrived
-## took a random look when it was made (see NetLooks.look_of), so it is dressed again here.
+## Every other person's wizard wears the look they chose. One made before that choice arrived took
+## a random look (see NetLooks.look_of), so it is dressed again here. (On the dedicated server too,
+## where they are no likenesses: it drives them, and everyone is sent what it has them wear.)
 func _wear_looks() -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if wizard.human and wizard != player and wizard.is_likeness() and wizard.peer > 0:
+		if wizard.human and wizard != player and wizard.peer > 0:
 			wizard.look = Net.looks.look_of(wizard.peer)
 			wizard.palette = Net.looks.palette_of(wizard.peer)
 
