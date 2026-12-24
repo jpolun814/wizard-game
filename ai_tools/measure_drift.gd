@@ -16,8 +16,8 @@ extends SceneTree
 ## A new spell or a changed gesture can take over another spell's dragged shape, so run it after
 ## either one and keep the whole table. For every spell and
 ## every way that takes about half an hour with `hands=0` (a flick two minutes and a half, the rest
-## under one), and an attack up to nine times as long with the usual eight wandering hands, which
-## only Eagle needed and has been measured with so far (#115).
+## under one), and an attack up to nine times as long with the usual eight wandering hands
+## (docs/handoff/03_gestures_and_spell_design.md lists those measured with them so far, #285).
 ##
 ## Run from the project folder:
 ##     godot --headless --path . -s ai_tools/measure_drift.gd [-- out=data/ai/stroke_drift.json]
