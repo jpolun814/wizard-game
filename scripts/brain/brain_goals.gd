@@ -95,7 +95,7 @@ func fight_value(foe: Dictionary) -> float:
 func tick() -> void:
 	if wizard.nav == null or brain.go.committed():
 		return
-	if (brain.clock >= _next or brain.travel.goal_lost()
+	if (brain.clock >= _next or brain.travel.goal_lost() or brain.explore.weighing
 			or (brain.goal != "" and brain.route.done() and not brain.go.thinking() and brain.goal in ["foe",
 			"exit", "explore"])):
 		PerfTimer.begin(&"goals")
@@ -105,6 +105,7 @@ func tick() -> void:
 
 func choose() -> void:
 	_next = brain.clock + EVERY
+	brain.explore.weighing = false
 	brain.explore.sight_timer = 0.0
 	brain.explore.note_sights(0.0)
 	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))

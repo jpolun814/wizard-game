@@ -89,3 +89,19 @@ func test_exploring_waits_for_the_budget_and_forgets_nothing() -> void:
 			break
 		_brain.explore.choose_explore(start)
 	assert_eq(_brain.goal, "explore", "once it is paid for, it sets out")
+
+
+func test_a_search_that_waits_is_gone_on_with_at_the_next_look() -> void:
+	_lab.map_room(_brain.tile_of(_me.global_position))
+	_me.nav = _lab.nav
+	_brain.plan_budget = PlanBudget.new(PlanBudget.MATCH_TICK)
+	_brain._sense(0.1)
+	await wait_physics_frames(1)
+	_brain.plan_budget.take(_lab, PlanBudget.MATCH_TICK)
+	_brain.goals.choose()
+	assert_eq(_brain.goal, "", "its search is not paid for")
+	for k in 4:  # (looks, a tenth of a second apart, well inside the second between errands)
+		await wait_physics_frames(1)
+		_brain.clock += 0.1
+		_brain.goals.tick()
+	assert_eq(_brain.goal, "explore")

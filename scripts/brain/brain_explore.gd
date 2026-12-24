@@ -31,6 +31,9 @@ var seen := {}
 # looked away is not known to it: see MoveWorld.ground_seen)
 var rock := {}
 var sight_timer := 0.0
+# whether the last look for an errand ended with the spots still being weighed: it stands till it
+# knows, so it goes on with them at its next look (see BrainGoals.tick)
+var weighing := false
 var brain: WizardBrain
 var wizard: Wizard
 
@@ -71,6 +74,7 @@ func choose_explore(start: Vector2i) -> bool:
 		PerfTimer.end(&"explore_spots")
 		if found == PICK_THINKING:
 			# (still weighing the spots: it stands while it does, and goes on from here next time)
+			weighing = true
 			return true
 		if found == PICK_YES:
 			_job = {}
