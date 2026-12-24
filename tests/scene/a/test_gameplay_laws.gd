@@ -253,7 +253,7 @@ func test_fps_counter_works_without_a_log() -> void:
 	key.pressed = true
 	_lab.get_viewport().push_input(key)
 	OS.delay_msec(int(PerfRecorder.SUMMARY_MS) + 20)  # (the figures are renewed in real time)
-	await wait_physics_frames(2)
+	await wait_process_frames(2)
 	var label: Label = _lab.perf.find_children("*", "Label", true, false)[0]
 	assert_true((label.get_parent() as CanvasLayer).visible)
 	assert_string_contains(label.text, "worst")
