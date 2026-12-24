@@ -148,11 +148,13 @@ func _decoy(c: SpellCast) -> void:
 	var decoy := Decoy.new()
 	decoy.state = _arena.state
 	decoy.position = _arena.ground_below(c.origin)
+	decoy.name = c.named("Decoy")
 	decoy.mine = c.caster == _arena.player
 	if c.caster is Wizard:
 		decoy.caster = c.caster
 		decoy.look = c.caster.look
 		decoy.palette = c.caster.palette
+		decoy.set_multiplayer_authority(c.caster.get_multiplayer_authority())
 	c.add(decoy)
 
 

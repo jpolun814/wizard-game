@@ -1,0 +1,66 @@
+class_name ThingNet
+extends Node
+
+## Keeps what spells leave standing (a Decoy, a Stone Wall, a Boulder, a Glowcap) the same on every
+## machine of a network game. Every machine makes one of its own from the cast, under one name; one
+## machine decides what becomes of it, and here tells the others, whose copies only show it. It is a
+## child of the arena called "Things", so its messages find the same place everywhere, and one
+## about a thing a machine has not got is let go.
+##
+## A thing told of has a method `heard`, which shows what it is told, and one that can be struck has
+## `struck`.
+
+
+func _init() -> void:
+	name = "Things"
+
+
+## True on the machine that decides what becomes of a thing: its multiplayer authority, which is the
+## host unless it was given to the machine that drives its caster. The host decides for one who has
+## left.
+static func decides(thing: Node) -> bool:
+	return thing.is_multiplayer_authority() or (Net.is_host()
+		and not thing.multiplayer.get_peers().has(thing.get_multiplayer_authority()))
+
+
+## The machine that decides says what has become of a thing, to all the others.
+static func tell(thing: Node, what: Array) -> void:
+	var arena := Arena.of(thing)
+	if arena != null:
+		Net.send(arena.things, &"_told", [String(thing.name), what])
+
+
+## A blow on a thing that only this machine knows of (a creature it drives, or a person's own hand):
+## it lands on the machine that decides.
+static func strike(thing: Node, damage: float, at: Vector2) -> void:
+	if decides(thing):
+		thing.struck(damage, at)
+		return
+	var arena := Arena.of(thing)
+	if arena != null and not Net.server_drives:
+		Net.send(arena.things, &"_struck", [String(thing.name), damage, at])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _told(thing_name: String, what: Array) -> void:
+	var thing := _told_of(thing_name)
+	if thing != null:
+		thing.heard(what)
+
+
+## Under the dedicated server nobody sends blows, since the server drives everyone.
+@rpc("any_peer", "call_remote", "reliable")
+func _struck(thing_name: String, damage: float, at: Vector2) -> void:
+	var thing := get_parent().get_node_or_null(NodePath(thing_name))
+	if (thing != null and not thing.is_queued_for_deletion() and not Net.server_drives
+			and decides(thing)):
+		thing.struck(damage, at)
+
+
+## The thing a message is about, when it comes from the machine that decides for it, or the host.
+func _told_of(thing_name: String) -> Node:
+	var thing := get_parent().get_node_or_null(NodePath(thing_name))
+	if thing == null or thing.is_queued_for_deletion() or not thing.has_method(&"heard"):
+		return null
+	var sender := multiplayer.get_remote_sender_id()
+	return thing if sender in [1, thing.get_multiplayer_authority()] else null

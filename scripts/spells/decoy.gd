@@ -96,11 +96,25 @@ func is_dead() -> bool:
 	return _dead
 
 
-## An enemy hits the decoy. It shows no blood: it flickers, and fades when it has had enough.
+## An enemy hits the decoy. The machine that drives its caster says what that does to it, and tells
+## the others (a hazard is on every machine, and strikes it on each).
 func take_damage(amount: int, _school := "", _by: Node = null) -> void:
-	if _dead:
+	if _dead or not ThingNet.decides(self):
 		return
-	hp -= amount
+	ThingNet.tell(self, [hp - amount, amount])
+	heard([hp - amount, amount])
+
+
+## A blow told of by another machine.
+func struck(damage: float, _at: Vector2) -> void:
+	take_damage(roundi(damage))
+
+
+## A blow has left it this much health. It shows no blood: it flickers, and fades when it has had
+## enough.
+func heard(what: Array) -> void:
+	hp = what[0]
+	var amount: int = what[1]
 	_flash = 0.25
 	FloatText.spawn(get_parent(), center() + Vector2(0, -50), "%d" % amount, Color("#c8a8ff"), 0.9)
 	if hp <= 0:

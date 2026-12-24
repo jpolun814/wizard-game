@@ -19,7 +19,7 @@ static func land(body: Node, amount: int, by: Node, school := "", throw := Vecto
 	elif body is Wizard:
 		strike_wizard(body, amount, by, school, throw, stick)
 	elif body is Decoy:
-		body.take_damage(amount, school, by)
+		ThingNet.strike(body, amount, body.center())
 	else:
 		strike_creature(body, amount, by, school, throw)
 

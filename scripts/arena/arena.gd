@@ -33,6 +33,7 @@ var insight := InsightTip.new(self)  # the hover tooltip Insight shows over an e
 ## The minimap is hidden until its chant brings it into view. Health and stamina are always shown.
 var revealed := {"minimap": false, "insight": false, "scrying_eye": false}
 var reveal := RevealNet.new()  # what the server tells a person of rivals (see RevealNet)
+var things := ThingNet.new()  # keeps what spells leave standing the same on every machine
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
 var casts := CastSpawn.new(self)  # how a cast reaches the machines the dedicated server plays for
@@ -113,6 +114,7 @@ func _build_steps() -> Array[Callable]:
 func _enter() -> void:
 	add_child(casts)
 	add_child(reveal)
+	add_child(things)
 	MatchHost.hold_state(self)
 	if Net.online():
 		# In a network game each wizard is named after the machine that drives it, so it is at the same

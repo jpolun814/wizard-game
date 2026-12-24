@@ -266,3 +266,19 @@ class RpcRecorder extends MultiplayerAPIExtension:
 
 	func _object_configuration_remove(_object: Object, _config: Variant) -> Error:
 		return OK
+
+
+## A copy on another machine shows what the machine that decides tells of, and nothing else.
+func test_what_stands_on_every_machine_falls_when_the_one_that_decides_says() -> void:
+	var decoy := _decoy(Vector2(60.0, 0.0))
+	var wall := _wall(Vector2(-60.0, 0.0))
+	await wait_physics_frames(2)
+	assert_true(ThingNet.decides(decoy) and ThingNet.decides(wall), "alone, this machine decides")
+	decoy.heard([10, 30])
+	assert_eq(decoy.hp, 10)
+	wall.heard([5.0, _spot])
+	assert_false(wall.is_queued_for_deletion())
+	decoy.heard([-20, 30])
+	wall.heard([-5.0, _spot])
+	assert_true(decoy.is_dead())
+	assert_true(wall.is_queued_for_deletion())

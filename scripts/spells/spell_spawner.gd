@@ -108,6 +108,7 @@ func _simple_effect(c: SpellCast) -> void:
 		if not SpellCast.open_to(c.caster, _ahead_of_gem(c)):
 			effect.back = origin.distance_to(c.caster.center())
 	elif effect is StoneWall:
+		effect.name = c.named("StoneWall")
 		effect.wall_length = c.info.get("length", 0.0)
 		effect.wall_texture = _arena.earth_texture()
 	if effect is Projectile and c.caster is Wizard:

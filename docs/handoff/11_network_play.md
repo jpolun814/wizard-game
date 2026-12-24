@@ -75,9 +75,9 @@ so its waits end before the other copy has answered. The waiting-room test with 
   set to Private and this was run in an administrator PowerShell:
   `New-NetFirewallRule -DisplayName "Wizard Game" -Direction Inbound -Protocol UDP -LocalPort 24565 -Action Allow -Profile Private`.
   Only the host needs it; joining goes out, which Windows allows.
-- **Hazards run on every machine.** Sentinels, piranhas, thorns, gas and spells' own objects (stone walls, trees, ice) are
+- **Hazards run on every machine.** Sentinels, piranhas, thorns, gas and most spells' own objects (trees, ice) are
   simulated by each machine for itself, so in a close call they can disagree for a moment: a piece gone
-  on a client and not on the host stays gone on that client only.
+  on a client and not on the host stays gone on that client only. (Not what can be worn down: see `ThingNet` below.)
 - **The waiting room's dummies and turret are each machine's own;** the turret shoots at whoever is on that screen.
 - **Hits are decided by the one who is hit.** A fireball that hits a likeness on your screen but missed on its owner's did nothing.
   This is the friendly choice (nobody is hit by something they dodged on their own screen); strangers would need the host to decide.
@@ -91,6 +91,7 @@ Spells spawn on every machine from the one that drives the caster (`arena._spawn
 **Leech**: the caster's machine pays its half; every machine's `spawn_spell` drains the other half from the tethered wizard, which only the machine that drives that wizard does. **Raise Dead**: the
 machine driving the master drives the skeleton and sends where it is (`Mob._raised_at`); the others show a puppet, and a blow on a puppet goes to its driver (`Mob._struck_elsewhere`).
 **A blow struck by a body and not by a spell** (a creature's, a bear's claws, a golem's fists and the quake where it lands) runs only on the machine that drives the striker, so it goes through `Blows.land`, which sends it to the machine that drives whoever it hits. A punch has messages of its own (`Punch._hit`).
+**What a spell leaves standing and can be worn down** (a Decoy, a Stone Wall, a Boulder) is made by every machine under one name (`SpellCast.named`), and one machine decides what becomes of it: its multiplayer authority, the host for a wall and a boulder, whoever drives the caster for a Decoy. That machine tells the others through `ThingNet` (`arena.things`), and their copies only show it (`heard`). A blow only one machine knows of (a creature's, a double click on a wall) goes to the one that decides (`ThingNet.strike`). A person of the dedicated server sends no blows, so their double click does not bring a wall down there yet: it is not on the record of their keys. Use it for the next such thing.
 **What a blow took** is known only where the body it struck is driven, so that machine counts it (`MatchStats.hit`) and, when whoever struck is driven elsewhere, tells their machine once (`Wizard._struck_one_elsewhere`), which keeps their damage dealt, kills and Stitch. No machine counts a blow on a likeness or a puppet.
 **Scrying Eye**: the window is local; the eye over the watched wizard is shown on every machine (`arena.eye_on`). **Mirage**: each machine decides for itself when it fades, from where the wizards stand.
 None of these has been tried over a real connection (`net_match_check` runs a match; none of the new spells is cast in it).

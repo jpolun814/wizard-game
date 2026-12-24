@@ -93,7 +93,7 @@ func _on_struck(area: Area2D) -> void:
 	var damage := SpellTargets.shot_damage(area)
 	if damage <= 0:
 		return
-	_take_blow(damage, area.global_position)
+	struck(damage, area.global_position)
 
 
 ## A club swung near the wall (within reach of its face) takes its blow. True when the swing reached
@@ -102,7 +102,7 @@ func take_blow_near(point: Vector2, damage: float) -> bool:
 	var local := to_local(point)
 	if local.x < -12.0 or local.x > _length + 12.0 or absf(local.y) > thickness + 20.0:
 		return false
-	_take_blow(damage, point)
+	struck(damage, point)
 	return true
 
 
@@ -112,18 +112,28 @@ static func crumble_at(tree: SceneTree, point: Vector2) -> bool:
 	for wall: StoneWall in tree.get_nodes_in_group("walls"):
 		if wall.holds(point) or wall.to_local(point).distance_to(Vector2(clampf(wall.to_local(point).x,
 			0.0, wall._length), 0.0)) <= thickness:
-			wall._take_blow(wall._health + 1.0, point)
+			ThingNet.strike(wall, wall._health + 1.0, point)
 			return true
 	return false
 
 
 ## The wall comes down at once, as when the ground it stands on shakes apart.
 func crumble() -> void:
-	_take_blow(_health + 1.0, to_global(Vector2(_length * 0.5, 0.0)))
+	struck(_health + 1.0, to_global(Vector2(_length * 0.5, 0.0)))
 
 
-func _take_blow(damage: float, at: Vector2) -> void:
-	_health -= damage
+## The host says what a blow does to it, and tells the others: a shot flies on every machine and
+## strikes the wall on each.
+func struck(damage: float, at: Vector2) -> void:
+	if ThingNet.decides(self) and not is_queued_for_deletion():
+		ThingNet.tell(self, [_health - damage, at])
+		heard([_health - damage, at])
+
+
+## A blow at a point has left it this much health.
+func heard(what: Array) -> void:
+	_health = what[0]
+	var at: Vector2 = what[1]
 	if _health <= 0.0:
 		Fx.debris(get_parent(), to_global(Vector2(_length * 0.5, 0.0)), Color("#6b5a48"), 16, 220.0)
 		Sfx.cue("Stone Wall", "rocks", global_position)

@@ -74,6 +74,11 @@ static func open_to(who: Wizard, point: Vector2) -> bool:
 	return true
 
 
+## The name a thing this cast makes has on every machine, so that they can tell each other of it.
+func named(kind: String) -> String:
+	return "%s_%s_%d" % [kind, caster.name, number]
+
+
 ## Whether it leaves the caster along the stroke (see Spell.DIRECTIONAL).
 func is_directional() -> bool:
 	return Spell.DIRECTIONAL.has(targeting)

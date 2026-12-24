@@ -188,19 +188,28 @@ func _on_struck(area: Area2D) -> void:
 	var damage := SpellTargets.shot_damage(area)
 	if damage <= 0:
 		return
-	_take_blow(damage, area.global_position)
+	struck(damage, area.global_position)
 
 
 ## A club swung near the boulder takes its blow. True when the swing reached it.
 func take_blow_near(point: Vector2, damage: float) -> bool:
 	if global_position.distance_to(point) > radius + 22.0:
 		return false
-	_take_blow(damage, point)
+	struck(damage, point)
 	return true
 
 
-func _take_blow(damage: float, at: Vector2) -> void:
-	_health -= damage
+## The host says what a blow does to it, and tells the others (see StoneWall.struck).
+func struck(damage: float, at: Vector2) -> void:
+	if ThingNet.decides(self) and not is_queued_for_deletion():
+		ThingNet.tell(self, [_health - damage, at])
+		heard([_health - damage, at])
+
+
+## A blow at a point has left it this much health.
+func heard(what: Array) -> void:
+	_health = what[0]
+	var at: Vector2 = what[1]
 	if _health <= 0.0:
 		Fx.debris(get_parent(), global_position, Color("#6b5a48"), 16, 220.0)
 		Sfx.cue("Stonefall", "rocks", global_position)
