@@ -105,7 +105,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Frost Bridge | place along water · 30 s or melted: floor; slick **+** place along level ground · 25 s or melted: slick | ice |
 | Geyser | place on ground, 46 x 190 · after 0.7 s, 1.8 s, rests 1.2 s, for good: throw up 1000; harm 1 cold each s *(a scald is heat in life; today its kind is cold, from its school)* | water |
 | Hailstorm | place under a line · for 4.5 s, a stone each 0.07 s: makes the next part **+** shot falls 640 px/s: harm 5 cold | cloud |
-| Tide Surf | self · for 2.5 s; steep ground ends it: drive along 470 px/s; floor on water **+** with 80 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
+| Tide Surf | self · for 2.5 s; steep ground ends it, and a climb over 0.12 wears it out sooner: drive along 470 px/s; floor on water **+** with 80 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
 | Bathe | self: clean all but ice and breath; state wet 8 s | water |
 | Healing Spring | place on ground, 34 px each way · rest of the world: heal 2 each s | water |
 | Water Jet | spray 220-420 px, 980 px/s · for 1.4 s, each 0.1 s: drive away 760 px/s; state wet 8 s | water |

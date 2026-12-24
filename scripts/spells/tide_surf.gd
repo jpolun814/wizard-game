@@ -25,8 +25,6 @@ const CREST := 14.0      # where it is highest, just ahead of the rider
 const ROLL := 22.0       # how far the front rolls over and down ahead of the crest
 const RIDE := 24.0       # how high the water lifts the rider's feet, at its fullest
 const AHEAD := 44.0       # how far past its front the wave reads the ground: it feels a hill coming
-# on a climb the wave spends itself this much faster for each unit of steepness
-const CLIMB_DRAIN := 5.0
 const SKIN_LENGTH := 150.0  # how long the stretch of water's top is that the rider can stand on
 # how deep the colors of a pond go from its surface to its darkest (the waiting room's pond; the
 # colors only matter near the top)
@@ -141,15 +139,16 @@ func _physics_process(delta: float) -> void:
 	_read_ground()
 	_hold_on_water()
 	# how steeply the ground rises ahead (negative going down)
-	# (how far ahead it reads, and the steepness that breaks it, are in the drive's data)
+	# (how far ahead it reads, the steepness that breaks it, and what a climb takes from it are in the
+	# drive's data: whoever plans a ride goes by the same, see PlanRide)
 	var reads := float(ridden["reads"])
 	var climb := (_ground_at(0.0) - _ground_at(reads)) / reads
 	if climb >= float(ridden["steep"]) or _meets_a_wall():
 		_end(true)  # a wall or a cliff: the wave breaks against it at once
 		return
-	if climb > 0.12:
+	if climb > float(ridden["gentle"]):
 		# water running up a hill gives out sooner, the steeper it is
-		var lost := delta * climb * CLIMB_DRAIN
+		var lost := delta * climb * float(ridden["drain"])
 		_age += lost
 		_spent += lost
 	queue_redraw()

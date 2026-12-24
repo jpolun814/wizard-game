@@ -15,7 +15,8 @@ static func of(map: MoveMap, waters: Array, waters_key: int, from: Vector2i, dir
 		ride: Dictionary) -> Dictionary:
 	# everything of the ride that _read looks at
 	var key := [from, dir, waters_key, ride["laid"], ride["floats"], ride["speed"], ride["lasts"],
-		ride.get("reads", 0.0), ride.get("steep", INF)]
+		ride.get("reads", 0.0), ride.get("steep", INF),
+		ride.get("gentle", INF), ride.get("drain", 0.0)]
 	if not map.rides.has(key):
 		map.rides[key] = _read(map, waters, from, dir, ride)
 	return map.rides[key]
@@ -86,6 +87,29 @@ static func _read(map: MoveMap, waters: Array, from: Vector2i, dir: int,
 					or map.solid(Vector2i(x, row - 1))):
 				dry_k = maxi(0, mini(dry_k, k - reads))
 			break
+	if wet_from == INF and not ride["laid"]:
+		dry_k = _spent_at(ys, dry_k, ride)
 	if wet_from == INF and dry_k >= 1 and not ride["laid"]:
 		return {"to": tiles[dry_k], "k": dry_k}
 	return {}
+
+
+## The column a wave gives out at, of those it would come over: a climb ahead of it takes more of
+## its time, the steeper it is. `ys` is the height of the ground at each column.
+static func _spent_at(ys: Array[float], last: int, ride: Dictionary) -> int:
+	var reads := float(ride.get("reads", 0.0))
+	if reads <= 0.0 or float(ride.get("drain", 0.0)) <= 0.0:
+		return last
+	var column := MoveMap.TILE / float(ride["speed"])  # the seconds one takes on the level
+	var spent := 0.0
+	for k in last:
+		var at := minf(k + reads / MoveMap.TILE, ys.size() - 1.0)
+		var next := mini(int(at) + 1, ys.size() - 1)
+		var ahead := lerpf(ys[int(at)], ys[next], at - int(at))
+		var climb := (ys[k] - ahead) / reads  # (y grows downward)
+		if climb <= float(ride.get("gentle", INF)):
+			climb = 0.0
+		spent += column * (1.0 + climb * float(ride["drain"]))
+		if spent > float(ride["lasts"]):
+			return k
+	return last
