@@ -130,3 +130,21 @@ func test_ignite_lights_a_creature() -> void:
 	assert_almost_eq(victim.burning_time, Substances.BURN_SECONDS * Substances.OILED_BURN, 0.1,
 		"lit once: the oil doubles it once")
 	victim.free()
+
+
+## A wizard in the falling sparks is burnt as often as the spell says, and other blows land as well.
+func test_sparks_burn_a_wizard_as_often_as_they_say() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	var sparks := FireworkSparks.new()
+	sparks.position = victim.center()
+	_lab.add_child(sparks)
+	sparks.set_physics_process(false)
+	sparks._sparks = [{"pos": victim.center(), "vel": Vector2.ZERO, "age": 0.0, "cool": 0}]
+	for k in 60:  # a second
+		sparks._age += 1.0 / 60.0
+		sparks._touch()
+	var every: float = SpellData.spells["Fireworks"].strikes["every"]
+	assert_almost_eq(_lost(victim), roundi(1.0 / every) * FireworkSparks.HARM, 0)
+	assert_eq(victim.grace, 0.0, "no safety from anything else")
+	sparks.free()
+	victim.free()

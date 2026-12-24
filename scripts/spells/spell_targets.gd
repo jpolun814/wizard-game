@@ -93,9 +93,10 @@ static func under_the_laws(body: Node, amount: int, school: String, by: Node) ->
 
 ## Hurts the body. Enemies take school damage (weak, resisted); a wizard, whoever plays it, takes it
 ## plain. A shot's hurt
-## (shot true) is stopped by a wizard's Barrier, as every shot is.
+## (shot true) is stopped by a wizard's Barrier, as every shot is. With `grace_hit` false a wizard
+## has no moment of safety after it, for harm that comes in many small hits which all count.
 static func hurt(body: Node, amount: int, school: String, shot := false, lava := false,
-	by: Node = null) -> void:
+	by: Node = null, grace_hit := true) -> void:
 	if not affects(body):
 		return
 	if not decides():
@@ -105,7 +106,7 @@ static func hurt(body: Node, amount: int, school: String, shot := false, lava :=
 	amount = under_the_laws(body, amount, school, by)
 	if body.is_in_group("wizards"):
 		MatchStats.of(body).strike(by)  # (whose blow it is, for the count of what each wizard has done)
-		body.take_damage(amount, true, shot, hit_source_of(by), by)
+		body.take_damage(amount, grace_hit, shot, hit_source_of(by), by)
 	else:
 		MatchStats.of(body).strike(by)
 		body.take_damage(amount, school, shot, by)

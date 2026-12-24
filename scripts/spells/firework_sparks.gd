@@ -142,7 +142,9 @@ func _touch() -> void:
 			var at: Vector2 = spark["pos"]
 			if absf(at.x - middle.x) < TOUCH and absf(at.y - middle.y) < TOUCH * 3.0:
 				_burnt_at[body] = _age + EVERY
-				SpellTargets.hurt(body, HARM, "Fire", false, false, self)
+				# (EVERY is all the pause there is: the longer one a wizard has after a blow would turn away
+				# every other spark, and other blows with it)
+				SpellTargets.hurt(body, HARM, "Fire", false, false, self, false)
 				break
 
 
