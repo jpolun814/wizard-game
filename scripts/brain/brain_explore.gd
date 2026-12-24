@@ -143,10 +143,12 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 		if searches >= CANDIDATES_A_THINK:
 			return PICK_THINKING
 		var tile: Vector2i = spots[_pick["at"]]
-		_pick["at"] += 1
 		if Vector2(tile - start).length() >= _pick["cost"]:
 			break  # (a way is seldom shorter than the straight line, and these are farther off still)
 		var weighed := _weigh(tile, start, _pick["cost"])
+		if weighed["unpaid"]:
+			return PICK_THINKING  # (this spot is still to be weighed: it is asked about again next time)
+		_pick["at"] += 1
 		searches += weighed["searches"]
 		if not weighed["path"].is_empty() and weighed["cost"] < _pick["cost"]:
 			_pick["cost"] = weighed["cost"]
@@ -162,11 +164,12 @@ func _go_to_one_of(squares: Array[Vector2i], start: Vector2i) -> int:
 	return PICK_YES
 
 
-## One spot's way from where it stands, and what it costs: {path, cost, searches}, with an empty
-## path when it is not to be gone to. `searches`
-## counts the path and walk-back searches it took, which are what cost a frame.
+## One spot's way from where it stands, and what it costs: {path, cost, searches, unpaid}, with an
+## empty path when it is not to be gone to. `searches` counts the path and walk-back searches it
+## took, which are what cost a frame; `unpaid` says the match's budget did not allow the search
+## this time, so nothing is known of the spot yet.
 func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
-	var out := {"path": [] as Array[Vector2i], "cost": INF, "searches": 0}
+	var out := {"path": [] as Array[Vector2i], "cost": INF, "searches": 0, "unpaid": false}
 	var point := Vector2((tile.x + 0.5) * WizardRoute.TILE, (tile.y + 1) * WizardRoute.TILE)
 	if brain.notice.known(&"wrecks").any(
 			func(w: Sighting) -> bool: return Wreck.under(w.global_position, point)):
@@ -184,10 +187,11 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 			return out
 	PerfTimer.begin(&"explore_path")
 	# (over ground it has seen: a search of the whole map, then a throw-away, was a spike)
-	var paid: Variant = brain.goals.paid_path(start, tile, tile)
+	var paid: Variant = brain.goals.ways.from_here(start, tile, tile)
 	if paid == null:
 		PerfTimer.end(&"explore_path")
-		return out  # (not searched for yet: the match's budget does not allow it this time)
+		out["unpaid"] = true
+		return out
 	var path: Array[Vector2i] = paid
 	PerfTimer.end(&"explore_path")
 	out["searches"] += 1

@@ -52,3 +52,40 @@ func test_a_line_of_sight_is_kept_with_where_it_is_from() -> void:
 	assert_true(_brain.threat._clear(1, to + Vector2(80.0, 0.0), to))
 	assert_false(_brain.threat._clear(1, to + Vector2(250.0, 0.0), to), "the wall is between them")
 	wall.free()
+
+
+# --- a search not paid for yet is not a place with no way to it (#192) ---
+
+
+func test_exploring_waits_for_the_budget_and_forgets_nothing() -> void:
+	_lab.map_room(_brain.tile_of(_me.global_position))
+	_me.nav = _lab.nav
+	_brain.plan_budget = PlanBudget.new(PlanBudget.MATCH_TICK)
+	_brain._sense(0.1)
+	_brain.explore.sight_timer = 0.0
+	_brain.explore.note_sights(0.0)
+	# (and somewhere its screen does not show now)
+	var before := _brain.explore.square_of(_me.global_position) + Vector2i(0, -6)
+	_brain.explore.explored[before] = true
+	var looked := _brain.explore.explored.duplicate()
+	var start: Vector2i = _me.nav.nearest(_brain.tile_of(_me.global_position))
+	assert_ne(start, WorldNav.NONE, "it stands on ground it can find its way over")
+	await wait_physics_frames(1)
+
+	_brain.plan_budget.take(_lab, PlanBudget.MATCH_TICK)  # (another wizard has had this tick)
+	assert_true(_brain.explore.choose_explore(start), "it goes on thinking of it")
+	assert_eq(_brain.explore.explored, looked, "it knows still where it has looked")
+	assert_ne(_brain.goal, "explore", "nothing is set out for unpaid")
+
+	# a way found from somewhere else is not taken for one from here, paid for or not
+	var spot: Vector2i = _brain.explore._pick["spots"][_brain.explore._pick["at"]]
+	_brain.goals.ways._found[spot] = {"from": start + Vector2i(40, 0), "to": spot, "path": []}
+	assert_true(_brain.explore.choose_explore(start))
+	assert_eq(_brain.explore.explored, looked)
+
+	for k in 60:
+		await wait_physics_frames(1)
+		if _brain.goal == "explore":
+			break
+		_brain.explore.choose_explore(start)
+	assert_eq(_brain.goal, "explore", "once it is paid for, it sets out")

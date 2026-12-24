@@ -10,14 +10,11 @@ extends RefCounted
 
 const EVERY := 1.0       # seconds between looks (a computing budget)
 const BANDS_EVERY := 5.0
-# what one search of the ground it has seen takes of the match's budget (see PlanBudget): a search
-# was timed at 6 to 15 ms in a busy jungle, a unit of the budget at about 0.2 ms
-# (60 units starved a wizard in the ocean soak: a search then needs the whole tick)
-const SEARCH_UNITS := 30.0
 
 var brain: WizardBrain
 var wizard: Wizard
 var worth: BrainWorth
+var ways: BrainWays  # the ways on foot to pages and places to look at, as they are paid for
 var rate := 0.0
 var scored: Array[Dictionary] = []  # what was last weighed
 
@@ -32,9 +29,6 @@ var _shaking_at := 0.0   # its clock when it first felt it
 var _hunted := 0         # the rival (instance id) it last set out after
 
 
-var _credit := 0.0       # what it has been granted toward its next search
-# page (instance id) or place -> the way last found to it: {"from", "to", "path"}
-var _page_ways := {}
 var _page_turn := 0      # which page it looks at first, so that none waits for ever
 
 
@@ -42,6 +36,7 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
 	worth = BrainWorth.new(owner, body)
+	ways = BrainWays.new(owner)
 	# Spread each wizard's periodic goal refresh across EVERY so 16-31 don't spike on one tick.
 	_next = float(body.get_index() % 16) * (EVERY / 16.0)
 
@@ -283,27 +278,6 @@ func _risk(feet: Vector2) -> float:
 	return (brain.threat.rate_at(feet) + brain.threat.hazard_at(feet)) / BrainPriors.num("cast_rate")
 
 
-## The way to a page (or a place to look at) over the ground it has seen. A search is paid for
-## out of the match's budget, as
-## planning is, so a busy world does not have every brain search for every page in one tick (time
-## slicing): when it has not been granted enough it goes on with the way it last found (null when it
-## has found none).
-func paid_path(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:
-	var kept: Dictionary = _page_ways.get(id, {})
-	if (not kept.is_empty() and kept["to"] == stand
-			and Vector2(start - (kept["from"] as Vector2i)).length() <= 4.0):
-		return kept["path"]
-	_credit += brain.plan_budget.take(brain, SEARCH_UNITS - _credit)
-	if _credit >= SEARCH_UNITS:
-		_credit -= SEARCH_UNITS
-		if _page_ways.size() > 64:
-			_page_ways.clear()
-		var found: Array[Vector2i] = brain.travel.known_path(start, stand)
-		_page_ways[id] = {"from": start, "to": stand, "path": found}
-		return found
-	return kept.get("path")
-
-
 func _pages(start: Vector2i) -> void:
 	# a bell is a bond, scored as a page is (see _bond_value), and is read the same way
 	var pages: Array = (brain.notice.known(&"pages") + brain.notice.known(&"bells")
@@ -318,7 +292,7 @@ func _pages(start: Vector2i) -> void:
 		var stand: Vector2i = wizard.nav.nearest(tile)
 		var path: Array[Vector2i] = []
 		if brain.travel.takes_from(stand, pickup):
-			var searched: Variant = paid_path(start, stand, pickup.node_id)
+			var searched: Variant = ways.last_known(start, stand, pickup.node_id)
 			if searched == null:
 				continue  # (not searched for yet: it is weighed when the budget allows)
 			path = searched
