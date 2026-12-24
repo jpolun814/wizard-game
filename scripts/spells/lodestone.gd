@@ -101,6 +101,10 @@ func _act(delta: float) -> void:
 	if not is_instance_valid(caster) or (caster as Wizard).dead:
 		_crumble()
 		return
+	# A pull is taken into the stone's own speed, which the magnet then works on: kept apart, as a
+	# short-lived shot keeps it, it would only add up, and carry the stone off for good.
+	_v += _pulled
+	_pulled = Vector2.ZERO
 	var home: Vector2 = (caster as Wizard).center()
 	if not _clear and _age >= CLEAR_CHECK_AFTER and global_position.distance_to(home) > CATCH + 8.0:
 		_clear = true
@@ -117,7 +121,7 @@ func _act(delta: float) -> void:
 
 
 func _fly_out(delta: float) -> void:
-	var step := (_v + _pulled) * _flying_time(delta)
+	var step := _v * _flying_time(delta)
 	_flown += step.length()
 	var hit := _rock_between(global_position, global_position + step)
 	if hit != Vector2.INF:
@@ -133,7 +137,7 @@ func _fly_out(delta: float) -> void:
 func _fly_home(home: Vector2, delta: float) -> void:
 	var flown := _flying_time(delta)
 	_v = _v.move_toward((home - global_position).normalized() * HOME, PULL * flown)
-	var step := (_v + _pulled) * flown
+	var step := _v * flown
 	var hit := _rock_between(global_position, global_position + step + step.normalized() * 6.0)
 	if hit == Vector2.INF:
 		global_position += step
