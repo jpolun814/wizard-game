@@ -253,6 +253,37 @@ func test_frost_bridge_tide_surf_and_blizzard_meet_a_tall_wall() -> void:
 	ground.free()
 
 
+## What stands under the middle of the line, or hangs over it, does not decide for the whole line.
+func test_frost_bridge_freezes_beside_a_wall_under_its_middle_and_under_a_low_roof() -> void:
+	var ground := _rock(UP + Vector2(0.0, 20.0), Vector2(600.0, 40.0))
+	for what: String in ["wall", "roof"]:
+		var barrier: Node2D
+		if what == "roof":
+			barrier = _rock(UP + Vector2(0.0, -130.0), Vector2(600.0, 40.0))
+		else:
+			var wall := StoneWall.new()
+			wall.wall_length = 120.0
+			wall.wall_texture = _lab.earth_texture()
+			_lab.add_child(wall)
+			wall.setup("Stone Wall", _spot + UP + Vector2(0.0, 4.0), -PI * 0.5)
+			barrier = wall
+		await wait_seconds(1.0)
+		var bridge := FrostBridge.new()
+		bridge.line = PackedVector2Array([_spot + UP + Vector2(-150.0, -4.0),
+			_spot + UP + Vector2(150.0, -4.0)])
+		var before := _sheets()
+		_lab.add_child(bridge)
+		await wait_physics_frames(2)
+		var made := _sheets().filter(func(n: Node) -> bool: return not before.has(n))
+		assert_eq(made.size(), 1, "with a " + what)
+		for sheet: IceSheet in made:
+			assert_almost_eq(sheet.position.y - (_spot + UP).y, 0.0, 1.0, "the ice lies on the ground")
+			assert_gt(sheet.width, 250.0 if what == "roof" else 100.0)
+			sheet.free()
+		barrier.free()
+	ground.free()
+
+
 ## A line drawn from the bank out over a pool freezes the water, also with its middle over dry
 ## ground.
 func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -> void:
