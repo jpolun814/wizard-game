@@ -89,6 +89,31 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	host.free()
 
 
+## The person's machine asks the caster whether a press is the screen's before it is a stroke's.
+func test_the_stats_screen_takes_the_presses_over_it() -> void:
+	MatchRecorder.silent = true
+	var host := MatchHost.new()
+	add_child(host)
+	host.state.arrive_by_portal = false
+	host.state.random_start = false
+	host.state.width_scale = 0.35
+	host.state.first_biome = "graveyard"
+	host.state.next_seed = 11
+	host.go(WORLD_SCENE.resource_path)
+	var world := await _wait_world(host)
+	var middle := get_viewport().get_visible_rect().get_center()
+	var taken := func() -> bool:
+		return world.caster.blocked_rects.any(func(r: Rect2) -> bool: return r.has_point(middle))
+	await wait_process_frames(2)
+	assert_false(taken.call(), "the middle of the screen is the world's")
+	world.match_end.debug_lose()
+	await wait_process_frames(2)
+	assert_true(world.match_end.stats.visible)
+	assert_true(taken.call(), "and the stats screen's while it is up")
+	remove_child(host)
+	host.free()
+
+
 func _wait_world(host: MatchHost, previous: World = null) -> World:
 	for _i in 30:
 		await get_tree().process_frame
