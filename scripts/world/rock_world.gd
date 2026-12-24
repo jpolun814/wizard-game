@@ -160,6 +160,11 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 		if distance < best_distance:
 			best_distance = distance
 			best_index = k
+	# The outline is a closed loop, and where its list of points begins means nothing: the list is
+	# turned so that the point is in its middle.
+	var begin := posmod(best_index - count / 2, count)
+	points = points.slice(begin) + points.slice(0, begin)
+	best_index = count / 2
 	# The run of the outline along the surface, either side of the point, that lies within the pit's
 	# width.
 	var first := best_index
