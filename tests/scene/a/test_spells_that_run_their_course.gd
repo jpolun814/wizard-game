@@ -44,3 +44,45 @@ func test_a_second_tide_surf_runs_its_own_time() -> void:
 
 func _surf(caster: Wizard) -> void:
 	_lab.spawn_spell("Tide Surf", "directional", caster.center(), 0.0, {}, caster)
+
+
+## A slick cut short by a drop burns as far as the oil lies, and no farther.
+func test_burning_oil_stays_where_the_oil_lies() -> void:
+	var ledge := _rock(UP + Vector2(-60.0, 10.0), Vector2(200.0, 20.0))
+	await wait_physics_frames(2)
+	var slick := OilSlick.new()
+	slick.position = _spot + UP
+	slick.width = 260.0
+	_lab.add_child(slick)
+	var ends := slick.lies_at()
+	var left := ends[0].x
+	var right := ends[ends.size() - 1].x
+	assert_lt(right, _spot.x + 45.0, "the drop cuts the pool short")
+	var before := _patches()
+	slick._go_up()
+	await wait_physics_frames(2)
+	var burning := _patches().filter(func(p: Node2D) -> bool: return not before.has(p))
+	assert_gt(burning.size(), 0)
+	for patch: Hazard in burning:
+		var half := patch.width * 0.5
+		assert_between(patch.global_position.x - half, left - 3.1, right + 3.1)
+		assert_between(patch.global_position.x + half, left - 3.1, right + 3.1)
+		patch.free()
+	ledge.free()
+
+
+func _patches() -> Array:
+	return _lab.get_children().filter(func(n: Node) -> bool: return n is Hazard)
+
+
+## A block of rock, as the ground of a world is.
+func _rock(off: Vector2, size: Vector2) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.position = _spot + off
+	var holder := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = size
+	holder.shape = box
+	body.add_child(holder)
+	_lab.add_child(body)
+	return body

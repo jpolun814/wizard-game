@@ -116,11 +116,13 @@ func _go_up() -> void:
 		return
 	_lit = true
 	Sfx.cue("Oil Slick", "fire", global_position, -2.0)
-	var count := maxi(2, int(ceilf(width / PATCH)))
+	# (over the oil as it lies, not the width that was drawn: a wall or a drop may have cut it short)
+	var span := _right - _left
+	var patch := minf(PATCH, span)
+	var count := int(ceilf(span / PATCH))
 	for k in count:
-		var x := lerpf(-width * 0.5 + PATCH * 0.5, width * 0.5 - PATCH * 0.5,
-			float(k) / maxf(count - 1, 1))
-		Hazard.place(get_parent(), global_position + Vector2(x, _surface_at(x)), PATCH + 6.0, BURN_LIFE)
+		var x := lerpf(_left + patch * 0.5, _right - patch * 0.5, float(k) / maxf(count - 1, 1))
+		Hazard.place(get_parent(), global_position + Vector2(x, _surface_at(x)), patch + 6.0, BURN_LIFE)
 	for body in SpellTargets.all(get_tree()):
 		if _caught(body):
 			Substances.ignite(body, Substances.BURN_SECONDS, SpellTargets.still_here(caster))
