@@ -95,3 +95,72 @@ func test_a_new_launch_does_not_lean_from_the_ground() -> void:
 	_brain.go._begin_leg(leg)
 	_brain.go._from_y = _me.global_position.y
 	assert_false(_brain.go._leans(leg.holds[0]))
+
+
+## Mud, as a Mudslide leaves it: it does no harm, slows whoever wades in it and holds their feet.
+class Mud extends RefCounted:
+	var box: Rect2
+
+	func _init(tiles: Rect2i) -> void:
+		box = Rect2(Vector2(tiles.position) * MoveMap.TILE, Vector2(tiles.size) * MoveMap.TILE)
+
+	func peril_box() -> Rect2:
+		return box
+
+	func peril_at(point: Vector2) -> Dictionary:
+		return ({"harm": 0.0, "pace": BodyStates.pace("mired"), "jump": BodyStates.jumps("mired")}
+			if box.has_point(point) else {})
+
+	func undone_by() -> Array:
+		return []
+
+
+## A way worked out from a tile to the other side of a pit, by a spell that carries.
+func _over_a_pit(map: MoveMap, perils: Array) -> MovePlan:
+	var plan := MovePlan.new(map, Vector2i(10, 19), Vector2i(24, 19), {"perils": perils,
+		"spells": [SpellData.spells["Shadow Step"]], "stamina": 200.0, "most": 200.0, "second": 1.0,
+		"draw": func(_s: Spell) -> float: return 0.3})
+	assert_true(plan.work() and plan.found, "there is a way over")
+	return plan
+
+
+## A floor with a pit in it too wide to leap.
+func _pit() -> MoveMap:
+	var cells := TileGrid.new()
+	cells.size = Vector2i(60, 30)
+	cells.data = PackedByteArray()
+	cells.data.resize(60 * 30)
+	for x in 60:
+		if x < 12 or x > 22:
+			for y in range(20, 30):
+				cells.data[y * 60 + x] = 1
+	return MoveMap.new(cells, 29)
+
+
+## The places flights worked out from a tile come to, by a leap.
+func _leaps_from(plan: MovePlan, tile: Vector2i) -> Array:
+	return plan._best.values().filter(func(place: PlanPlace) -> bool:
+		return (place.leg != null and place.parent.tile == tile and place.parent.body == null
+			and MoveWorld.leaps(place.leg)))
+
+
+## Nobody leaps out of what holds the feet, with a spell in hand or without (#326).
+func test_no_way_begins_with_a_leap_out_of_mud() -> void:
+	var from := Vector2i(10, 19)
+	assert_gt(_leaps_from(_over_a_pit(_pit(), []), from).size(), 0, "from dry ground it leaps")
+	var plan := _over_a_pit(_pit(), [Mud.new(Rect2i(0, 15, 12, 6))])
+	assert_eq(_leaps_from(plan, from).size(), 0, "leaps out of the mud")
+
+
+## What was worked out in mud is of no use once the mud has gone, and the other way about: the map
+## keeps it for every wizard.
+func test_flights_worked_out_in_mud_are_not_used_on_dry_ground() -> void:
+	var mud := Mud.new(Rect2i(0, 15, 12, 6))
+	for first: Array in [[mud], []]:
+		var then: Array = [] if first.size() > 0 else [mud]
+		var map := _pit()
+		_over_a_pit(map, first)
+		var used := _over_a_pit(map, then)
+		var fresh := _over_a_pit(_pit(), then)
+		assert_almost_eq(used.cost(), fresh.cost(), 0.001, "mud first" if first else "dry first")
+		assert_eq(used._best.size(), fresh._best.size())

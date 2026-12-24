@@ -395,7 +395,8 @@ func _from_ground(here: PlanPlace) -> void:
 	for stand in _spells.stands:
 		_think(here, "stand %s" % stand["spell"].spell_name,
 			func() -> void: _stand_on(_standing(here), stand))
-	if not _spells.carries.is_empty() or here.buffs != 0:
+	# (nobody leaps out of what holds the feet)
+	if free and (not _spells.carries.is_empty() or here.buffs != 0):
 		for dir: float in [1.0, -1.0]:
 			_think(here, "leap%d %s" % [int(dir), _carry_names], func() -> void: _leap(_standing(here), dir))
 
@@ -437,8 +438,10 @@ func _edge_key(here: PlanPlace, what: String) -> String:
 			for move: Dictionary in group:
 				sig += "%d:%d," % [move["spell"].get_instance_id(), int(move["level"])]
 		_spells_sig = sig if sig != "" else "-"
+	# (the pace it sets out at: what slows a body where it stands comes and goes)
+	var pace := here.body.pace if here.body != null else _pace_at(here)
 	return "%d %s %s %d %s" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2,
-		what, states, int(_pace), _spells_sig]
+		what, states, int(pace), _spells_sig]
 
 
 ## One edge's work, in pieces. Its flights (see _fly) are each a piece of work of their own, so the
@@ -765,6 +768,11 @@ func _walk_speed(here: PlanPlace) -> float:
 	return _pace * _pace_of(here.buffs)
 
 
+## What slows a body where it stands slows what it does from there.
+func _pace_at(here: PlanPlace) -> float:
+	return _walk_speed(here) * _peril.pace_on(here.tile, here.buffs)
+
+
 func _pace_of(buffs: int) -> float:
 	var share := 1.0
 	for k in _spells.states.size():
@@ -778,8 +786,7 @@ func _standing(here: PlanPlace) -> MoveBody:
 	body.map = map
 	body.at = MoveMap.feet(here.tile)
 	body.grounded = true
-	# (what slows a body slows what it does from there)
-	body.pace = _walk_speed(here) * _peril.pace_on(here.tile, here.buffs)
+	body.pace = _pace_at(here)
 	for k in _spells.states.size():
 		if here.buffs & (1 << k) != 0:
 			body.fall_most = minf(body.fall_most, BodyStates.fall(_spells.states[k]["state"]))
