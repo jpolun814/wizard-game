@@ -74,14 +74,18 @@ static func carry_on(world: World) -> Array[Dictionary]:
 static func arrive(world: World) -> void:
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	var sky: bool = world.state.plan()["biome"] == "sky"
-	for i in world.state.snails.size():
-		var seat: int = world.state.snails[i]["seat"]
+	var brought := {}  # how many so far, for each seat
+	for each: Dictionary in world.state.snails:
+		var seat: int = each["seat"]
+		brought[seat] = brought.get(seat, 0) + 1
 		var hunted: Wizard = (world.seats[seat]
 			if seat >= 0 and seat < world.seats.size() else null)
 		if hunted == null or not SpellTargets.affects(hunted):
 			continue
 		var at := _arrive_spot(world, hunted, sky, floors)
-		conjure(world, at, hunted, null, "Snail_brought_%d" % i, true)
+		# (named for its quarry: a machine that was not told of every snail has fewer to bring, and must
+		# not take one for another)
+		conjure(world, at, hunted, null, "Snail_brought_%d_%d" % [seat, brought[seat]], true)
 	world.state.snails = []
 
 

@@ -56,6 +56,8 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	assert_almost_eq(w2.player.max_stamina, 140.0, 0.5)
 	var snails := get_tree().get_nodes_in_group("snails")
 	assert_gt(snails.size(), 0)
+	assert_eq(String(snails[0].name), "Snail_brought_%d_1" % carried_snails[0]["seat"],
+		"named for its quarry, as on every machine")
 	for s: Node2D in snails:
 		assert_gt(s.global_position.distance_to(SpellTargets.center_of(w2.player)), 100.0)
 
