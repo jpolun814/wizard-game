@@ -333,23 +333,25 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 				* wizard.facing < 0.0):
 			continue
 		var w: float = brain.threat.worth_of(foe)
-		var aim := float(BrainPriors.data()["hit"]["all"]["aim"])
 		if stone:
-			if absf(to.x) < GolemForm.SLAM_REACH:
-				_add(out,
-					{"kind": "slam", "name": "slam",
-					"score": GolemForm.SLAM_DAMAGE * w * (1.0 - BrainPriors.longer_than(GolemForm.SLAM_DELAY,
-					float(BrainPriors.data()["reaction"]["mu"]),
-					float(BrainPriors.data()["reaction"]["sigma"])) * (1.0 - aim)), "foe": foe, "time": 0.0})
-			if absf(to.x) < GolemForm.SMASH_REACH:
-				_add(out,
-					{"kind": "smash", "name": "smash",
-					"score": GolemForm.SMASH_DAMAGE * w * aim * (1.0
-					- BrainPriors.longer_than(GolemForm.SMASH_DELAY, float(BrainPriors.data()["reaction"]["mu"]),
-					float(BrainPriors.data()["reaction"]["sigma"]))), "foe": foe, "time": 0.0})
+			# (a blow it has not got back yet is no option)
+			if absf(to.x) < GolemForm.SLAM_REACH and wizard.golem.slam_ready():
+				_add(out, {"kind": "slam", "name": "slam", "foe": foe, "time": 0.0,
+					"score": GolemForm.SLAM_DAMAGE * w * _warned_blow(GolemForm.SLAM_DELAY)})
+			if absf(to.x) < GolemForm.SMASH_REACH and wizard.golem.smash_ready():
+				_add(out, {"kind": "smash", "name": "smash", "foe": foe, "time": 0.0,
+					"score": GolemForm.SMASH_DAMAGE * w * _warned_blow(GolemForm.SMASH_DELAY)})
 		elif absf(to.x) < WildShape.CLAW_REACH:
 			_add(out,
 				{"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
+
+
+## The chance that a blow lands which shows itself this long before it does: it is on the mark, and
+## a reaction takes longer than that.
+static func _warned_blow(warning: float) -> float:
+	var reaction: Dictionary = BrainPriors.data()["reaction"]
+	return (float(BrainPriors.data()["hit"]["all"]["aim"])
+			* BrainPriors.longer_than(warning, float(reaction["mu"]), float(reaction["sigma"])))
 
 
 func _do(option: Dictionary) -> bool:

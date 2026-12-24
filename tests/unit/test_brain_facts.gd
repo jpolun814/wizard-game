@@ -160,3 +160,41 @@ func test_a_lasting_spell_is_not_laid_again_where_it_still_lies_under_a_creature
 	_me.made["Stalagmite"] = [spike]
 	assert_does_not_have(_against_creatures(), "Stalagmite", "the last one stands there still")
 	spike.free()
+
+
+# --- a golem's two blows (#195) ---
+
+
+func _blow_scores() -> Dictionary:
+	_brain.picture.refresh()
+	_brain.threat.refresh()
+	var out: Array[Dictionary] = []
+	_brain.hands._shape_blows(out)
+	var scores := {}
+	for option: Dictionary in out:
+		scores[option["kind"]] = option["score"]
+	return scores
+
+
+func test_a_golem_prefers_the_smash_and_never_a_blow_that_is_not_ready() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(60.0, 0.0))
+	_me.facing = 1.0
+	_brain._sense(0.1)
+	_me.golem.begin()
+	for k in 90:  # the ground grows up, and the golem gets to its feet
+		_me.golem.tick(1.0 / 60.0)
+	var scores := _blow_scores()
+	assert_gt(scores.get("smash", 0.0), scores.get("slam", INF), "less warned of for its harm")
+	var w: float = _brain.threat.worth_of(_brain.picture.foes[0])
+	assert_almost_eq(scores["smash"] / w, 21.5, 0.5)
+	assert_almost_eq(scores["slam"] / w, 17.3, 0.5)
+
+	_me.golem.smash()
+	assert_eq(_blow_scores(), {}, "nothing can be swung while both fists are coming down")
+	for k in int(GolemForm.SMASH_TIME * 60.0) + 2:
+		_me.golem.tick(1.0 / 60.0)
+	assert_eq(_blow_scores().keys(), ["slam"], "the fist is ready before both fists are")
+	for k in int((GolemForm.SMASH_COOLDOWN - GolemForm.SMASH_TIME) * 60.0) + 2:
+		_me.golem.tick(1.0 / 60.0)
+	assert_has(_blow_scores(), "smash")
+	_me.golem.end()

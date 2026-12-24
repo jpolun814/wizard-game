@@ -239,7 +239,7 @@ func tick(delta: float) -> void:
 
 ## A swing of the fist, which is asked for on the pad with a click of the left button.
 func slam() -> void:
-	if not _can_swing() or _slam_cool > 0.0:
+	if not slam_ready():
 		return
 	_slam_cool = SLAM_COOLDOWN
 	_smash_cool = maxf(_smash_cool, 0.5)
@@ -250,13 +250,23 @@ func slam() -> void:
 ## Both fists brought down together: slow, and it hits much harder, and the ground shakes where it
 ## lands.
 func smash() -> void:
-	if not _can_swing() or _smash_cool > 0.0:
+	if not smash_ready():
 		return
 	_smash_cool = SMASH_COOLDOWN
 	_slam_cool = maxf(_slam_cool, SMASH_TIME)
 	_smash_in = SMASH_DELAY
 	_smash_left = SMASH_TIME
 	wizard.pen.drop()
+
+
+## Whether a click would swing the fist now.
+func slam_ready() -> bool:
+	return _can_swing() and _slam_cool <= 0.0
+
+
+## Whether a click would bring both fists down now.
+func smash_ready() -> bool:
+	return _can_swing() and _smash_cool <= 0.0
 
 
 func _can_swing() -> bool:
