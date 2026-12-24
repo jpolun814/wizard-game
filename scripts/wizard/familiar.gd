@@ -285,15 +285,25 @@ func _solid_spot_behind() -> Variant:
 	return null
 
 
-## Shadow Step's swirl at both ends, in the familiar's color, then it is there.
+## Shadow Step's swirl at both ends, in the familiar's color, then it is there. Whoever cannot see
+## its wizard on this screen gets no swirl and no sound: they would show where the wizard stands.
 func _teleport_to(spot: Vector2) -> void:
 	var from := global_position
 	global_position = spot
 	reset_physics_interpolation()
 	velocity = Vector2.ZERO
+	if wizard is Wizard and _wizard_hidden():
+		return
 	var color: Color = SpellData.SCHOOL_COLORS[school]
 	Fx.step_swirl(get_parent(), from, spot, color, 40.0, 16.0, 10, 90.0)
 	Sfx.cue("Shadow Step", "dark_whoosh", spot, -2.0)  # the same whoosh as Shadow Step
+
+
+## True when this screen does not show its wizard: faded from it, or out of its view. A wizard this
+## screen is not told of is not drawn, so its familiar must not be either: it would stand alone
+## where the wizard was last seen (issue #35).
+func _wizard_hidden() -> bool:
+	return WizardStatus.is_unseen(wizard as Wizard) or (wizard as Wizard).out_of_sight
 
 
 ## It is seen exactly when its wizard is: a faded wizard's familiar fades too, and its light goes
@@ -303,10 +313,8 @@ func _show_as_wizard_does() -> void:
 	if not wizard is Wizard:
 		return  # a decoy's familiar is seen as the decoy is
 	var faded := WizardStatus.is_faded(wizard as Wizard)
-	# a wizard this screen is not told of (out of its view) is not drawn, so its familiar must not be
-	# either: it would stand alone where the wizard was last seen (issue #35)
 	var out: bool = (wizard as Wizard).out_of_sight
-	_sprite.visible = not WizardStatus.is_unseen(wizard as Wizard) and not out
+	_sprite.visible = not _wizard_hidden()
 	_sprite.modulate.a = Wizard.FADE_ALPHA if faded else 1.0
 	if _light != null:
 		var lit := not faded and not out

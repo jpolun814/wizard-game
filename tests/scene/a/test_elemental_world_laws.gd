@@ -118,3 +118,28 @@ func test_water_washes_oil_slick_and_lungs_smother() -> void:
 	await wait_physics_frames(10)
 	assert_almost_eq(w.lungs.air, air_before, 0.01)
 	w.deep_breath_time = 0.0
+
+
+## Oil on ice does not lie in the water under it; it is washed away where there is no ice.
+func test_oil_lies_on_a_frozen_pond() -> void:
+	for flows: bool in [false, true]:
+		var pool: Pond = null
+		for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+			if not pond.lava:
+				pool = pond
+		if flows:
+			pool.ensure_grid()
+			await wait_until(func() -> bool: return pool.grid != null, 5.0)
+		assert_eq(pool.grid != null, flows)
+		var middle := pool.global_position.x + pool.width * 0.5
+		assert_true(pool.freeze_span(middle - 64.0, middle + 64.0, 5.0))
+		await wait_physics_frames(2)
+		var slick := OilSlick.new()
+		slick.position = Vector2(middle, pool.surface_at(middle) - 10.0)
+		slick.width = 60.0
+		_lab.add_child(slick)
+		await wait_physics_frames(5)
+		assert_true(is_instance_valid(slick), "on the ice")
+		assert_true(pool.wets(Vector2(middle, pool.global_position.y + 30.0)), "water under it")
+		if is_instance_valid(slick):
+			slick.free()

@@ -275,3 +275,31 @@ func test_familiar_of_a_wizard_another_machine_drives_teleports() -> void:
 	await wait_physics_frames(2)
 	assert_lt(fam.global_position.distance_to(spot), 80.0)
 	TestStage.close(lab)
+
+
+## The swirl of a familiar put down behind its wizard would show where a faded one stands.
+func test_the_familiar_of_an_unseen_wizard_comes_without_a_swirl() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var w := lab.player
+	var spot := TestStage.floor_spot(lab, -10)
+	TestStage.reset_wizard(w, spot)
+	w.ledger = Ledger.of([])
+	w.ledger.set_familiar("Earth")
+	Familiar.keep(w)
+	w.remove_from_group("player")  # as another person's screen has it: faded is unseen
+	await wait_physics_frames(3)
+	var fam := w.get_meta(&"familiar") as Familiar
+	var sparks := [0]
+	lab.child_entered_tree.connect(func(node: Node) -> void:
+		if node is Sprite2D or node is CPUParticles2D:
+			sparks[0] += 1)
+	for faded: bool in [true, false]:
+		w.fade_time = 5.0 if faded else 0.0
+		sparks[0] = 0
+		fam.global_position = spot + Vector2(600.0, -4.0)
+		await wait_physics_frames(3)
+		assert_lt(fam.global_position.distance_to(spot), 80.0, "it has come")
+		assert_eq(sparks[0] == 0, faded, "a swirl only where the wizard is seen")
+	w.add_to_group("player")
+	TestStage.close(lab)

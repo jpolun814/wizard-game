@@ -23,6 +23,9 @@ var _asked_to_chant := false
 var _sent_words := ""
 # the buttons now down were first pressed on a part of the screen: no stroke until all are let go
 var _screens_press := false
+# the keys were taken from the person since the last tick, by another window or a menu that stopped
+# the world: what they held then is not what they hold now
+var _hands_lost := false
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -52,6 +55,14 @@ func heed_press(event: InputEvent) -> void:
 		if action not in this_one and Input.is_action_pressed(action):
 			return  # (another button is down: what it began is what this one joins)
 	_screens_press = caster.blocks(click.position)
+
+
+## The keys were taken from the person between two ticks: another window came to the front (the
+## engine lets go of every button by itself) or the world was stopped (a button let go meanwhile is
+## seen by no tick). The next record says so, as one made under a menu does, so that a half-drawn
+## stroke is put out and not read as finished.
+func lose_hands() -> void:
+	_hands_lost = true
 
 
 ## A fallen wizard asks to watch the next one (the click that does it).
@@ -152,6 +163,9 @@ func record(tick: int) -> InputRecord:
 		# the pause menu is up and the game goes on (a network game does not stop), or the wizard waits at
 		# the waiting room's book: the arena has taken this person's movement away (`Arena`'s `busy`, the
 		# lab's `_on_book_touched`), so the keys held for it are not a walk
+		rec.hands_down()
+	if _hands_lost:
+		_hands_lost = false
 		rec.hands_down()
 	return rec
 

@@ -122,3 +122,37 @@ func test_a_press_begun_on_the_screen_is_never_a_stroke() -> void:
 	_mouse(map.get_center(), true)
 	assert_eq(_lab.player.keys.record(5).buttons, SpellData.LEFT, "and goes on over the screen")
 	_mouse(world, false)
+
+
+## Another window taken in the middle of a stroke lets the buttons go by itself (the engine releases
+## every action), and a menu that stops the world hides the button being let go: neither casts.
+func test_a_stroke_left_for_another_window_or_the_pause_menu_is_put_out() -> void:
+	for paused: bool in [false, true]:
+		_read = []
+		# (a press of the real button: the engine lets go of those, not of `Input.action_press`)
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		Input.parse_input_event(press)
+		Input.flush_buffered_events()
+		assert_eq(PersonInput.held_buttons(), SpellData.LEFT)
+		_tick(_held(0.0), false)
+		_tick(_held(40.0), false)
+		assert_true(_lab.caster.is_drawing())
+		if paused:
+			_lab.hud.toggle_pause()
+			assert_true(get_tree().paused)
+			Input.action_release("school_left")
+			_lab.hud.toggle_pause()
+		else:
+			get_tree().notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			assert_eq(PersonInput.held_buttons(), 0, "the engine has let the button go")
+		_tick(_lab.player.keys.record(1), false)
+		assert_false(_lab.caster.is_drawing())
+		assert_eq(_read, [], "after the menu" if paused else "after another window")
+		_tick(_lab.player.keys.record(2), false)
+		_tick(_held(0.0), false)
+		assert_true(_lab.caster.is_drawing(), "a new press draws")
+		_lab.caster.clear_stroke()
+		_tick(InputRecord.new(), false)
+	get_tree().notification(NOTIFICATION_APPLICATION_FOCUS_IN)

@@ -748,6 +748,11 @@ func push(impulse: Vector2) -> void:
 		pose.shoved(impulse)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+		keys.lose_hands()
+
+
 func _process(delta: float) -> void:
 	if WizardNet.is_person(self):
 		# (the cursor is read every frame drawn, which may be oftener than a tick: see PersonInput)
