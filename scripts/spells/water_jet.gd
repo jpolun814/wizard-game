@@ -156,11 +156,13 @@ func _work() -> void:
 				body.push(Vector2(heading.x * push, minf(heading.y * push, 0.0) - PUSH_UP))
 			break
 	var tree := get_tree()
+	for rock in tree.get_nodes_in_group("rocks"):
+		for drop in _drops:
+			if rock.global_position.distance_to(drop["pos"]) < _radius(drop) + 20.0:
+				rock.push(heading * push)
+				break  # (one push each time, as for a body, however many drops are on it)
 	for drop in _drops:
 		var at: Vector2 = drop["pos"]
-		for rock in tree.get_nodes_in_group("rocks"):
-			if rock.global_position.distance_to(at) < _radius(drop) + 20.0:
-				rock.push(heading * push)
 		for shot in tree.get_nodes_in_group("shots"):
 			if not is_instance_valid(shot) or shot.global_position.distance_to(at) > _radius(drop) + 14.0:
 				continue
