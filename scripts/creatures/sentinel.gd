@@ -92,4 +92,4 @@ func sees(point: Vector2) -> bool:
 	query.collision_mask = 1  # terrain only
 	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 		return false
-	return not SpellTargets.sight_blocked(get_tree(), center(), point)
+	return not SpellTargets.sight_blocked(get_tree(), center(), point, self)

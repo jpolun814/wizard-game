@@ -90,10 +90,8 @@ func _update_veil(delta: float) -> void:
 	material.set_shader_parameter("center", to_screen * watched.center())
 	# Darkvision is not a light: it only widens the ring the watched wizard sees in, as far as a
 	# flare's light would have reached
-	var sees := SIGHT
-	for flare: Flare in get_tree().get_nodes_in_group("flares"):
-		if flare.unseen and flare.caster == watched and not flare.is_queued_for_deletion():
-			sees = maxf(sees, flare.light_radius)
+	var sight := Flare.sight_of(get_tree(), watched)
+	var sees := maxf(SIGHT, sight.light_radius) if sight != null else SIGHT
 	material.set_shader_parameter("radius", sees * zoom)
 	# (a flash of lightning lifts the dark: the world is seen as it is)
 	material.set_shader_parameter("strength", _veil_strength * (1.0 - ScreenFlash.lifting(get_tree())))

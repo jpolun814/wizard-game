@@ -674,7 +674,8 @@ func _can_reach(target: Node2D) -> bool:
 
 ## True when the enemy can see its target: no stone in the way, and no smoke or darkness either.
 func _sees(target: Node2D) -> bool:
-	return _can_reach(target) and not SpellTargets.sight_blocked(get_tree(), center(), target.center())
+	return _can_reach(target) and not SpellTargets.sight_blocked(get_tree(), center(),
+		target.center(), self)
 
 
 ## Damage from a spell of the given school. Weak to a school takes double; resisting it takes

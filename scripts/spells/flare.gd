@@ -141,6 +141,16 @@ func quench() -> void:
 		queue_free()
 
 
+## The Darkvision of whoever is looking, which nobody else sees by: null when they have not said it.
+static func sight_of(tree: SceneTree, looker: Node) -> Flare:
+	if looker == null:
+		return null
+	for flare: Flare in tree.get_nodes_in_group("flares"):
+		if flare.unseen and flare.caster == looker and not flare.is_queued_for_deletion():
+			return flare
+	return null
+
+
 ## Snuffs every flare within reach of a point. True if any went out.
 static func snuff_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 	var out := false

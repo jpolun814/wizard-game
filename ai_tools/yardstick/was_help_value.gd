@@ -129,7 +129,7 @@ func _light(spell: Spell, now: Dictionary) -> float:
 	if not now["dark"] or (at_them and (not now["fighting"] or not now["sees"] or brain.opponent == null)):
 		return 0.0
 	var where: Vector2 = brain.sight.seen_center(brain.opponent) if at_them else wizard.center()
-	if SpellTargets.lit_near(wizard.get_tree(), where, 0.0):
+	if SpellTargets.lit_near(wizard.get_tree(), where, 0.0, wizard):
 		return 0.0
 	var seconds := float(helps["light"])
 	var speed := wizard.velocity.length()

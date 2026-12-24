@@ -147,7 +147,7 @@ func sees_point(point: Vector2) -> bool:
 	if not on_screen(point):
 		return false
 	var from := wizard.center()
-	if SpellTargets.sight_blocked(wizard.get_tree(), from, point):
+	if SpellTargets.sight_blocked(wizard.get_tree(), from, point, wizard):
 		return false
 	return light_level() >= SEEN_UNLIT or lit(point)
 
@@ -187,11 +187,11 @@ static func _is_sight(light: PointLight2D) -> bool:
 ## them the dark, whether or not there is a light in the scene for it (an AI wizard's has none, so
 ## that it does not light the screen of whoever is playing).
 func _own_sight() -> Array:
-	for flare: Flare in wizard.get_tree().get_nodes_in_group("flares"):
-		if flare.unseen and flare.caster == wizard and not flare.is_queued_for_deletion():
-			var reach := Flare.LIGHT_RADIUS * LIGHT_REACH
-			return [[flare.global_position, reach, reach * reach]]
-	return []
+	var sight := Flare.sight_of(wizard.get_tree(), wizard)
+	if sight == null:
+		return []
+	var reach := sight.light_radius * LIGHT_REACH
+	return [[sight.global_position, reach, reach * reach]]
 
 
 ## True when one of these lights (from lights_near) shines on a point.

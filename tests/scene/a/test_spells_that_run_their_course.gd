@@ -378,7 +378,7 @@ func test_flare_and_dancing_lights_reach_farther_with_levels() -> void:
 		lamps["Flare %d" % level] = lamp.texture_scale
 		var past := flare.global_position + Vector2(Flare.LIGHT_RADIUS * SpellTargets.LIT_SHARE + 15.0,
 			0.0)
-		reaches[level] = SpellTargets.lit_near(get_tree(), past, 0.0)
+		reaches[level] = SpellTargets.lit_near(get_tree(), past, 0.0, null)
 		flare.free()
 		var lights := DancingLights.new()
 		lights.caster = _lab.player
