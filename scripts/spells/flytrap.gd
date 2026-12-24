@@ -30,6 +30,9 @@ var owed := {}  # per victim, the fraction of a bite still owed (see WholeHits)
 var _state := "growing"  # growing, waiting, holding
 var _age := 0.0
 var _victim: Node2D
+# what the victim was already rooted and dazed for when it was swallowed
+var _had_root := 0.0
+var _had_daze := 0.0
 var _bites := 0
 var _bite_clock := 0.0
 var _hold := 0.0
@@ -137,8 +140,11 @@ func _snap(prey: Node2D) -> void:
 	_bites = 0
 	_bite_clock = 0.0
 	if prey is Mob:
+		_had_root = prey.root_left()
 		prey.apply_root(HOLD_SECONDS)
 	else:
+		_had_root = prey.root_time
+		_had_daze = prey.daze_time
 		prey.apply_debuff("root", HOLD_SECONDS)
 		# inside, no spell and no chant (set directly: no "Dazed" word over a wizard who is not there)
 		prey.daze_time = maxf(prey.daze_time, HOLD_SECONDS)
@@ -190,11 +196,27 @@ func _spit_out() -> void:
 	_victim = null
 
 
-## Whoever is inside must never be left hidden: if the plant is burned or the match ends, they are
-## put back.
+## Whoever is inside must never be left hidden or held: if the plant is burned or the match ends,
+## they fall out.
 func _exit_tree() -> void:
 	if is_instance_valid(_victim):
 		_victim.visible = true
+		_let_go()
+
+
+## Takes back what is left of the plant's own hold. A longer root or daze that another spell has
+## given since is left alone, and so is what they had before.
+func _let_go() -> void:
+	var ours := HOLD_SECONDS - _hold + 2.0 / Engine.physics_ticks_per_second
+	var root_before := maxf(_had_root - _hold, 0.0)
+	if _victim is Mob:
+		if _victim.root_left() <= ours:
+			_victim.cut_root(root_before)
+		return
+	if _victim.root_time <= ours:
+		_victim.root_time = minf(_victim.root_time, root_before)
+	if _victim.daze_time <= ours:
+		_victim.daze_time = minf(_victim.daze_time, maxf(_had_daze - _hold, 0.0))
 
 
 func danger_at(point: Vector2) -> bool:

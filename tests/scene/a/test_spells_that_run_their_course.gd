@@ -175,3 +175,34 @@ func test_geyser_hiss_is_not_started_over_each_tick() -> void:
 	assert_eq(hiss.amount, amount, "setting the amount puts every drop back in the ground")
 	assert_gt(hiss.initial_velocity_max, speed, "the hissing grows")
 	geyser.free()
+
+
+## A plant that burns down lets whoever is inside fall out free, and keeps nothing it did not give.
+func test_burning_a_flytrap_frees_whoever_is_inside() -> void:
+	for already: float in [0.0, 6.0]:
+		var victim := _wizard(Vector2.ZERO)
+		victim.root_time = already
+		var trap := Flytrap.new()
+		trap.position = _spot
+		_lab.add_child(trap)
+		await wait_seconds(0.8)
+		assert_false(victim.visible, "swallowed")
+		trap._ignite(Rect2(_spot + Vector2(-20.0, -40.0), Vector2(40.0, 40.0)))
+		await wait_seconds(Flytrap.BURN_SECONDS + 0.2)
+		assert_false(is_instance_valid(trap), "burned down")
+		assert_true(victim.visible)
+		assert_eq(victim.daze_time, 0.0)
+		# (the longer root from before goes on running down)
+		assert_almost_eq(victim.root_time, maxf(already - 0.8 - Flytrap.BURN_SECONDS - 0.2, 0.0), 0.2,
+			"only the plant's own hold is taken back")
+		victim.free()
+	var mob := _mob("dummy")
+	mob._spawn = 0.0
+	mob.hp = 1000
+	var second := Flytrap.new()
+	second.position = _spot
+	_lab.add_child(second)
+	await wait_seconds(0.8)
+	second._ignite(Rect2(_spot + Vector2(-20.0, -40.0), Vector2(40.0, 40.0)))
+	await wait_seconds(Flytrap.BURN_SECONDS + 0.2)
+	assert_false(mob.is_rooted())

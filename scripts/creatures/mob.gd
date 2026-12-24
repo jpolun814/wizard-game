@@ -798,6 +798,16 @@ func is_rooted() -> bool:
 
 func apply_root(seconds: float) -> void:
 	_root_time = maxf(_root_time, seconds)
+
+
+## How long it is still rooted for.
+func root_left() -> float:
+	return _root_time
+
+
+## Whoever rooted it lets go early, leaving it this much.
+func cut_root(seconds: float) -> void:
+	_root_time = minf(_root_time, seconds)
 	_knock_x = 0.0
 
 
