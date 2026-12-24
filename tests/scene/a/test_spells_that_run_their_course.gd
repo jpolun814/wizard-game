@@ -159,3 +159,19 @@ func _blizzard(width: float, height: float) -> Blizzard:
 	_lab.add_child(storm)
 	storm.setup("Blizzard", _spot + Vector2(0.0, -height), 0.0)
 	return storm
+
+
+## The jets that hiss before a Geyser bursts live long enough to rise: nothing starts them over.
+func test_geyser_hiss_is_not_started_over_each_tick() -> void:
+	var geyser := Geyser.new()
+	geyser.position = _spot
+	_lab.add_child(geyser)
+	await wait_physics_frames(2)
+	var hiss: CPUParticles2D = geyser.get_children().filter(func(n: Node) -> bool:
+		return n is CPUParticles2D)[0]
+	var amount := hiss.amount
+	var speed := hiss.initial_velocity_max
+	await wait_seconds(geyser.warning * 0.5)
+	assert_eq(hiss.amount, amount, "setting the amount puts every drop back in the ground")
+	assert_gt(hiss.initial_velocity_max, speed, "the hissing grows")
+	geyser.free()

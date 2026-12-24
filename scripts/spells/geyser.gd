@@ -17,6 +17,10 @@ const LIFE := 1.8  # one burst, from the first bubble to the column gone
 # a quake, owner 2026-11-15)
 const SHAKE_REACH := 300.0
 const SCALD_GAP := 1.0   # seconds between scalds of one body
+# the hissing jets before a burst: how many drops, and their speeds at their strongest
+const HISS_DROPS := 56
+const HISS_SLOWEST := 70.0
+const HISS_FASTEST := 150.0
 const RISE := 0.2   # how fast the column shoots up
 const LIFT := 1.6     # how much liquid a burst lifts (a cell holds 1)
 const SPRING := 1.6   # and how much comes up from below the first time, where there was none
@@ -66,12 +70,11 @@ func _ready() -> void:
 	(material as ShaderMaterial).set_shader_parameter("levels", 14.0)
 	# Small jets hiss up out of the cracking ground.
 	_hiss = CPUParticles2D.new()
-	_hiss.amount = 16
+	_hiss.amount = HISS_DROPS
 	_hiss.lifetime = 0.45
 	_hiss.direction = Vector2.UP
 	_hiss.spread = 25.0
-	_hiss.initial_velocity_min = 70.0
-	_hiss.initial_velocity_max = 150.0
+	_grow_hiss(0.0)
 	_hiss.gravity = Vector2(0, 520)
 	_hiss.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_hiss.emission_rect_extents = Vector2(width * 0.4, 2)
@@ -101,6 +104,14 @@ func _ready() -> void:
 	_begin_cycle()
 
 
+## The jets shoot higher as the burst nears, from half their speed. (Their speed, not their number:
+## setting a particle node's amount puts every drop back in the ground, so none would ever rise.)
+func _grow_hiss(share: float) -> void:
+	var speed := lerpf(0.5, 1.0, share)
+	_hiss.initial_velocity_min = HISS_SLOWEST * speed
+	_hiss.initial_velocity_max = HISS_FASTEST * speed
+
+
 ## The ground starts to bubble again.
 func _begin_cycle() -> void:
 	_age = 0.0
@@ -122,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	if _age >= LIFE:
 		return  # resting: nothing shows
 	if not _burst:
-		_hiss.amount = 16 + int(40.0 * _age / warning)  # the hissing grows as the burst nears
+		_grow_hiss(_age / warning)  # the hissing grows as the burst nears
 	if _burst:
 		_carry_riders()
 		if _lifted > 0.0 and _age >= sink_start:
