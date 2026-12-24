@@ -27,7 +27,10 @@ func _ready() -> void:
 	var frozen := 0
 	for pond in get_tree().get_nodes_in_group("ponds"):
 		# The line must be drawn near the pond's surface: on it, or a little above or below.
-		var level: float = pond.surface_at(box.get_center().x)
+		var span: Dictionary = pond.ice_span(box.position.x, box.end.x)
+		if span.is_empty():
+			continue
+		var level: float = span["level"]
 		if box.end.y < level - float(water["reach"]) or box.position.y > level + pond.depth:
 			continue
 		if pond.freeze_span(box.position.x, box.end.x, float(water["for"])):

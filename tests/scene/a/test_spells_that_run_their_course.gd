@@ -215,6 +215,24 @@ func test_frost_bridge_and_tide_surf_meet_a_tall_wall() -> void:
 	ground.free()
 
 
+## A line drawn from the bank out over a pool freezes the water, also with its middle over dry
+## ground.
+func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -> void:
+	var pond: Pond = null
+	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
+		if not each.lava:
+			pond = each
+	pond.ensure_grid()
+	await wait_physics_frames(3)
+	var left := pond.global_position.x
+	var span := pond.ice_span(left - 200.0, left + 100.0)
+	assert_false(span.is_empty(), "there is water under the right of the line")
+	if not span.is_empty():
+		assert_gt(float(span["right"]), left + 80.0)
+		assert_lt(pond.grid.surface_at(float(span["left"])), INF, "the ice lies on the water")
+	assert_true(pond.ice_span(left - 900.0, left - 700.0).is_empty(), "and none where there is none")
+
+
 func _sheets() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)
 

@@ -13,6 +13,7 @@ extends Area2D
 ## fills and the pool's level drops.
 
 const ICE_THICKNESS := 14.0
+const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
 # the bottom of a slab of ice is one rounded curve from its top corners down to its middle:
 # steep at the ends, so it slopes in all the way, and smooth at the bottom, so it has no point
 const ICE_BOTTOM_POWER := 0.6
@@ -504,29 +505,46 @@ func _on_ice(body: Node2D) -> bool:
 	return false
 
 
-## Freezes the surface between two x positions, as far as the pond reaches, for `seconds` before it
-## thaws (a Frost Bridge's grown time). Returns false for lava, which does not freeze.
-func freeze_span(x0: float, x1: float, seconds: float) -> bool:
+## The stretch of surface that ice drawn between two x positions would cover, as
+## {"left", "right", "level"}: as far as the pond reaches, or, where the liquid flows, as far as the
+## surface stays level on from the water nearest the middle of the line. Empty where there is nothing
+## to freeze (lava does not freeze).
+func ice_span(x0: float, x1: float) -> Dictionary:
 	if lava:
+		return {}
+	if grid == null:
+		var from := maxf(x0, global_position.x)
+		var to := minf(x1, global_position.x + width)
+		return {} if to - from < LEAST_ICE else {"left": from, "right": to, "level": global_position.y}
+	# (the line's middle may be over the bank: the water is looked for outward from it)
+	var middle := (x0 + x1) * 0.5
+	var out := 0.0
+	while out <= (x1 - x0) * 0.5:
+		for x: float in [middle - out, middle + out]:
+			var level := grid.surface_at(x)
+			if level == INF:
+				continue
+			var left := x
+			var right := x
+			while left - 8.0 >= x0 and absf(grid.surface_at(left - 8.0) - level) <= LiquidGrid.CELL:
+				left -= 8.0
+			while right + 8.0 <= x1 and absf(grid.surface_at(right + 8.0) - level) <= LiquidGrid.CELL:
+				right += 8.0
+			if right - left >= LEAST_ICE:
+				return {"left": left, "right": right, "level": level}
+		out += 8.0
+	return {}
+
+
+## Freezes the surface between two x positions, as far as the pond reaches, for `seconds` before it
+## thaws (a Frost Bridge's grown time). Returns false where there is nothing to freeze.
+func freeze_span(x0: float, x1: float, seconds: float) -> bool:
+	var span := ice_span(x0, x1)
+	if span.is_empty():
 		return false
-	var left := maxf(x0, global_position.x)
-	var right := minf(x1, global_position.x + width)
-	var level := global_position.y
-	# where the liquid flows, the ice lies on the surface as it is now, as far as that surface stays
-	# level
-	if grid != null:
-		var middle := (x0 + x1) * 0.5
-		level = grid.surface_at(middle)
-		if level == INF:
-			return false
-		left = middle
-		right = middle
-		while left - 8.0 >= x0 and absf(grid.surface_at(left - 8.0) - level) <= LiquidGrid.CELL:
-			left -= 8.0
-		while right + 8.0 <= x1 and absf(grid.surface_at(right + 8.0) - level) <= LiquidGrid.CELL:
-			right += 8.0
-	if right - left < 12.0:
-		return false
+	var left: float = span["left"]
+	var right: float = span["right"]
+	var level: float = span["level"]
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
