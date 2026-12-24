@@ -566,13 +566,26 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 		amount = maxi(1, roundi(amount * GolemForm.taken))  # stone takes half of every blow
 	# a hexed wizard takes half again as much, from the one who cast the hex
 	amount = roundi(amount * Hex.multiplier(get_tree(), self, by))
+	if grace_hit:
+		_begin_grace(source)
+	_suffer(amount)
+
+
+## A wager lost: this much of the most stamina goes, whatever stands between (no veil, no grace, no
+## armor), and it shows as any hurt does. It can kill.
+func lose_wager(amount: int) -> void:
+	if is_likeness() or dead or amount <= 0:
+		return
+	_suffer(amount)
+
+
+## The loss of a hurt that has got through, and everything that shows it.
+func _suffer(amount: int) -> void:
 	var had := maxf(max_stamina, 0.0)
 	WizardBody.take_off(self, amount)
 	mending.struck()
 	flash = 0.3
 	hurt_anim = 0.25
-	if grace_hit:
-		_begin_grace(source)
 	Sfx.speak(self, WizardLook.hurt_sound(look), center())
 	_shake_own_screen(0.35 + amount * 0.02)
 	FloatText.spawn(get_parent(), center() + Vector2(0, -24), "-%d" % amount, Color("#ff5a5a"), 1.1)

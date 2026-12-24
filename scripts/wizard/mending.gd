@@ -324,7 +324,7 @@ func _gamble() -> void:
 		give_at_once(GAMBLE_STAKE)
 		return
 	Fx.burst(wizard.get_parent(), wizard.center(), Color("#ff5a5a"), 14, 140.0, 0.4, true)
-	wizard.take_damage(roundi(GAMBLE_STAKE), false)
+	wizard.lose_wager(roundi(GAMBLE_STAKE))
 
 
 # --- The second chance

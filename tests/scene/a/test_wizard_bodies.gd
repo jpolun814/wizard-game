@@ -351,3 +351,46 @@ func test_thorns_count_the_steps_of_a_wizard_another_machine_drives() -> void:
 	assert_gt(stats.dealt, before)
 	thorns.free()
 	walker.free()
+
+
+## A lost wager is not a blow: no veil, shield, obsidian or second chance's grace takes it.
+func test_nothing_swallows_a_lost_gamble() -> void:
+	var protections := {
+		"veil": func(w: Wizard) -> void: w.veil = 1,
+		"shield": func(w: Wizard) -> void: w.shield_time = 30.0,
+		"obsidian": func(w: Wizard) -> void: w.obsidian_time = 30.0,
+		"adrenaline": func(w: Wizard) -> void: w.adrenaline_time = 30.0,
+		"just saved": func(w: Wizard) -> void: WizardBody.give_grace(w, 30.0),
+	}
+	for name: String in protections:
+		var wizard := _wizard(Vector2.ZERO)
+		protections[name].call(wizard)
+		_lose_a_gamble(wizard)
+		assert_eq(wizard.max_stamina, Wizard.MAX_STAMINA - Mending.GAMBLE_STAKE, name)
+		assert_eq(wizard.mending.recent_loss(), Mending.GAMBLE_STAKE, name)
+		assert_gt(wizard.flash, 0.0, "%s: it shows" % name)
+		if name == "veil":
+			assert_eq(wizard.veil, 1, "the veil is kept for a blow")
+		wizard.free()
+	var doomed := _wizard(Vector2.ZERO)
+	doomed.max_stamina = 20.0
+	doomed.mending.arm()
+	_lose_a_gamble(doomed)
+	assert_false(doomed.dead, "a second chance answers it")
+	assert_false(doomed.mending.is_armed())
+	doomed.max_stamina = 20.0
+	_lose_a_gamble(doomed)
+	assert_true(doomed.dead, "and it can kill, just after one too")
+	doomed.free()
+
+
+## Gambles until one is lost (or sixty are won or swallowed), each from the same most stamina.
+func _lose_a_gamble(wizard: Wizard) -> void:
+	var most := wizard.max_stamina
+	var losses: Array = wizard.mending.get("_losses")
+	var before := losses.size()
+	for _i in 60:
+		wizard.max_stamina = most
+		wizard.mending.say("gamble")
+		if losses.size() > before or wizard.dead:
+			return
