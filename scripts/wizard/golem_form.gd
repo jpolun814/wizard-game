@@ -320,8 +320,7 @@ func _land(strength: float) -> void:
 ## up, and whoever stands on the ground close by is thrown up
 ## and hurt a little, and a wall there is knocked about. `strength` is 1 for an
 ## ordinary landing. Those in `thrown` have their throw already, from the blow that shook the
-## ground: they are hurt by the shaking and not thrown by it, or its weaker throw would take the
-## place of theirs.
+## ground, so the shaking does not throw them: its weaker throw would take the place of theirs.
 func _quake(at: Vector2, strength: float, thrown: Array[Node2D] = []) -> void:
 	var tree := wizard.get_tree()
 	# the shake is squared on the way to the screen, so it has to start high to be seen

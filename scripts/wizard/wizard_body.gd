@@ -42,7 +42,8 @@ static func pay_max(w: Wizard, amount: float) -> bool:
 
 
 ## Takes this much off the most stamina the wizard can have, whatever stands between (no veil, no
-## grace, no armor): a wager lost, a breath run out. It can kill.
+## grace, no armor): a breath run out, say. It can kill. (A wager lost shows as a hurt does: see
+## `Wizard.lose_wager`.)
 static func lose_max(w: Wizard, amount: float) -> void:
 	take_off(w, amount)
 	check_death(w)

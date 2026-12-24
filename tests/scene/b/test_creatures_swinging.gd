@@ -218,3 +218,51 @@ func test_a_golems_smash_keeps_its_own_throw_on_whoever_it_struck() -> void:
 	golem.queue_free()
 	near.queue_free()
 	behind.queue_free()
+
+
+## A wizard another machine drives is only told of blows: the last throw it is told is the one that
+## stands, so the shaking must tell it none.
+func test_a_golems_smash_tells_a_wizard_driven_elsewhere_to_be_thrown_once() -> void:
+	var golem := _wizard(Vector2.ZERO)
+	golem.facing = 1.0
+	var far := _wizard(Vector2(70.0, 0.0))
+	golem.set_physics_process(true)
+	far.set_physics_process(true)
+	await wait_physics_frames(20)
+	golem.set_physics_process(false)
+	far.set_physics_process(false)
+	var sent := RpcRecorder.new()
+	get_tree().set_multiplayer(sent, far.get_path())
+	far.set_multiplayer_authority(2)
+	golem.golem._land_smash()
+	var throws: Array = sent.calls.filter(func(call: Array) -> bool:
+		return call[0] == &"_struck_elsewhere").map(func(call: Array) -> Vector2: return call[1][2])
+	get_tree().set_multiplayer(null, far.get_path())
+	far.set_multiplayer_authority(1)
+	assert_eq(throws, [Vector2(GolemForm.SMASH_PUSH, -380.0), Vector2.ZERO])
+	golem.queue_free()
+	far.queue_free()
+
+
+## Stands for the network: keeps what would have been sent to another machine.
+class RpcRecorder extends MultiplayerAPIExtension:
+	var calls := []
+
+	func _rpc(_peer: int, _object: Object, method: StringName, args: Array) -> Error:
+		calls.append([method, args])
+		return OK
+
+	func _get_unique_id() -> int:
+		return 1
+
+	func _get_peer_ids() -> PackedInt32Array:
+		return PackedInt32Array([2])
+
+	func _poll() -> Error:
+		return OK
+
+	func _object_configuration_add(_object: Object, _config: Variant) -> Error:
+		return OK
+
+	func _object_configuration_remove(_object: Object, _config: Variant) -> Error:
+		return OK
