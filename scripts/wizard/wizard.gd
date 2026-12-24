@@ -354,7 +354,7 @@ var status: StatusEffects = StatusEffects.new()  # the timed conditions above, e
 var shield_time: float:
 	get: return status.left(&"shield")
 	set(seconds): status.set_left(&"shield", seconds)
-var frozen_time: float: # frozen in ice: rooted, and shattered out of it by Air or Earth
+var frozen_time: float: # frozen in ice: held fast, and shattered out of it by Air or Earth
 	get: return status.left(&"frozen")
 	set(seconds): status.set_left(&"frozen", seconds)
 var since_spend := 0.0
@@ -443,12 +443,12 @@ func center() -> Vector2:
 	return global_position + WizardShow.center_offset()
 
 
-## Encases the player in ice: rooted for the same time an enemy stays frozen.
+## Encases the wizard in ice: it cannot move for the same time an enemy stays frozen. The ice holds
+## the body by itself (WizardStatus.is_held_fast), so whoever is broken out of it is free at once.
 func freeze(seconds: float) -> bool:
 	if not SpellTargets.decides():
 		return true  # (a puppet's spell: the server does this to the body)
 	frozen_time = maxf(frozen_time, seconds)
-	root_time = maxf(root_time, seconds)
 	return true
 
 

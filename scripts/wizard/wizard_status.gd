@@ -44,6 +44,12 @@ static func is_rooted(w: Wizard) -> bool:
 	return w.marks & Wizard.ROOTED != 0 if w.is_likeness() else w.root_time > 0.0
 
 
+## True while the wizard cannot leave the spot: rooted, or set in ice. For the machine that moves the
+## body (the driver's, or the one that predicts it): a likeness has no such timers.
+static func is_held_fast(w: Wizard) -> bool:
+	return w.root_time > 0.0 or w.frozen_time > 0.0
+
+
 static func is_slowed(w: Wizard) -> bool:
 	return w.marks & Wizard.SLOWED != 0 if w.is_likeness() else w.slow_time > 0.0
 

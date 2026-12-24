@@ -27,7 +27,8 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 	w.pad.take(record)
 	WizardBody.tick_timers(w, delta)
 	WizardMotion.fall(w, delta)
-	var can_move := w.movement_enabled and w.root_time <= 0.0 and not w.dead and not w.fainted
+	var can_move := (w.movement_enabled and not WizardStatus.is_held_fast(w) and not w.dead
+		and not w.fainted)
 	w.vine.tick(delta)
 	if can_move and w.is_on_floor() and w.pad.drops():
 		w.drop_time = 0.3  # the drop lasts 0.3 s: the wizard passes through a wooden platform

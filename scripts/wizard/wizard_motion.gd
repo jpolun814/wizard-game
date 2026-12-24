@@ -308,8 +308,8 @@ static func ground_sound(w: Wizard, kind: String) -> String:
 ## Flying, in a world with no ground: steered up and down by the keys (or by a brain, through the
 ## pad), and drifting down at its own pace when nothing is asked.
 static func fly(w: Wizard, delta: float) -> void:
-	var free := (w.movement_enabled and w.root_time <= 0.0 and not w.dead and not w.fainted
-			and not w.drawn)
+	var free := (w.movement_enabled and not WizardStatus.is_held_fast(w) and not w.dead
+			and not w.fainted and not w.drawn)
 	var ask := 0.0
 	if free:
 		ask = w.pad.flying_ask()
