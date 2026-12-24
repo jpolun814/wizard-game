@@ -267,3 +267,14 @@ func test_golem_the_server_drives_ends_when_the_server_says() -> void:
 	wizard.golem.follow(false)
 	assert_false(wizard.golem.on)
 	wizard.free()
+
+
+func test_death_is_decided_by_the_machine_that_drives_the_wizard() -> void:
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
+	wizard.peer = 2
+	wizard.position = _spot
+	_lab.add_child(wizard)
+	WizardBody.drown(wizard, Wizard.MAX_STAMINA + 1.0)
+	assert_false(wizard.dead)
+	assert_true(wizard.movement_enabled)
+	wizard.free()

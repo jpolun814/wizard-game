@@ -123,6 +123,10 @@ static func give_grace(w: Wizard, seconds: float) -> void:
 ## Ends the wizard's life when its stamina is gone: a bear is beaten and not the wizard, a second
 ## chance may be armed, and a brain's wizard falls where it stands.
 static func check_death(w: Wizard) -> void:
+	if w.is_likeness():
+		# (the machine that drives it says when it falls: this one may have run its breath out a moment
+		# early, and does not know of a second chance)
+		return
 	if w.bear.on and w.max_stamina <= 0.0 and not w.dead:
 		w.bear.end()  # the bear is beaten, and not the wizard
 		return
