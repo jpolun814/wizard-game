@@ -78,3 +78,51 @@ func test_starts_on_its_own_side_of_a_wall() -> void:
 ## How much of their stamina a wizard has lost.
 func _lost(wizard: Wizard) -> int:
 	return roundi(Wizard.MAX_STAMINA - wizard.max_stamina)
+
+
+## The sphere is conjured at the gem as other spells are: whoever is nearer than that, or a wall in
+## between, is not passed by, and it does not burn its caster while still inside them.
+func test_flaming_sphere_starts_where_it_finds_whoever_is_close() -> void:
+	for node: Node in get_tree().get_nodes_in_group("fires"):
+		if node is FireworkSparks:
+			node.free()  # (still raining from the test before)
+	var caster := _wizard(Vector2.ZERO)
+	caster.facing = 1.0
+	WizardShow.animate(caster, 0.0)
+	for gap: float in [10.0, 20.0, 30.0]:
+		var rival := _wizard(Vector2(gap, 0.0))
+		caster.max_stamina = Wizard.MAX_STAMINA
+		await wait_physics_frames(2)
+		_cast("Flaming Sphere", caster)
+		await wait_physics_frames(40)
+		assert_gt(_lost(rival), 0, "rival at %d" % gap)
+		assert_eq(_lost(caster), 0, "caster, rival at %d" % gap)
+		_clear_spells(caster)
+		rival.free()
+	_wall(Vector2(34.0, 0.0))
+	var beyond := _wizard(Vector2(90.0, 0.0))
+	await wait_physics_frames(30)
+	caster.max_stamina = Wizard.MAX_STAMINA
+	_cast("Flaming Sphere", caster)
+	await wait_physics_frames(2)
+	for ball: Node in caster.made["Flaming Sphere"]:
+		assert_lt((ball as Node2D).global_position.x, _spot.x + 34.0, "on its own side of the wall")
+	_clear_spells(caster)
+	beyond.free()
+	caster.free()
+
+
+## It rolls out of its caster and on; from then on it burns them as it does anyone.
+func test_flaming_sphere_burns_its_caster_once_clear_of_them() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	var ball := FlamingSphere.new()
+	ball.caster = caster
+	ball.position = caster.center()
+	_lab.add_child(ball)
+	await wait_physics_frames(20)
+	assert_eq(_lost(caster), 0, "not while it is leaving them")
+	ball.direction = -1.0
+	await wait_physics_frames(40)
+	assert_gt(_lost(caster), 0, "but when it comes back")
+	ball.free()
+	caster.free()

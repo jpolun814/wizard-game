@@ -3,7 +3,8 @@ extends CharacterBody2D
 
 ## Flaming Sphere: a ball of fire that rolls along the ground the way the stroke ran. It follows
 ## slopes, falls into pits, climbs a wall that stands
-## in its way and rolls on over the top, burns whoever it touches (the caster too), and goes out in
+## in its way and rolls on over the top, burns whoever it touches (the caster too, once it has rolled
+## out of them), and goes out in
 ## water, in rain, or after a long roll.
 ## It is drawn as a swirling ball of fire that turns as it rolls, that leaves licks of flame behind
 ## it. It is a fire like any other: it lights, melts and is avoided by everything else (see
@@ -46,6 +47,7 @@ var radius := RADIUS
 var _rolled := 0.0
 var _climbing := 0.0
 var _burnt := {}               # who it has burned lately -> seconds until it can again
+var _clear := false            # it has rolled out of its caster: from then on it burns them too
 # the ticks of a person's own wizard that it struck: their machine plays them over (see touch)
 var _struck := {}
 var _out := false
@@ -163,8 +165,13 @@ func touch(body: Wizard) -> void:
 ## Strikes every wizard and enemy it touches, hard, and throws them off ahead of it. Once in a while
 ## for each.
 func _burn() -> void:
+	if not _clear:
+		_clear = (not is_instance_valid(caster)
+			or caster.center().distance_to(global_position) >= radius + TOUCH)
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or _burnt.has(body.get_instance_id()):
+			continue
+		if body == SpellTargets.still_here(caster) and not _clear:
 			continue
 		if SpellTargets.center_of(body).distance_to(global_position) < radius + TOUCH:
 			if body is Wizard and Elements.shield_turns(self, body):  # a Barrier turns it away, as any shot

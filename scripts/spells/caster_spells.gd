@@ -70,8 +70,10 @@ func _flaming_sphere(c: SpellCast) -> void:
 	var ball := FlamingSphere.new()
 	ball.caster = c.caster
 	ball.direction = c.side()
-	# conjured at the gem, and it drops to the ground and rolls
-	ball.global_position = c.gem() + Vector2(ball.direction * 14.0, 6.0)
+	# conjured at the gem, and it drops to the ground and rolls; with a wall or someone in between, in
+	# the caster's own body (see SpellCast.from_hand)
+	var at := c.gem() + Vector2(ball.direction * 14.0, 6.0)
+	ball.global_position = at if SpellCast.open_to(c.caster, at) else c.caster.center()
 	c.add(ball)
 
 
