@@ -27,6 +27,7 @@ var depth := DEPTH            # how deep it goes: the height of the U
 var profile := PackedFloat32Array()
 var _age := 0.0
 var _opened := false
+var _heard: Array[int] = []  # the machines in the room when it was cast (see Terrain.dig)
 var _dust: CPUParticles2D
 
 
@@ -112,6 +113,7 @@ static func _lows(drawn: PackedVector2Array, count: int) -> PackedFloat32Array:
 
 func _ready() -> void:
 	add_to_group("lasting")
+	_heard = Net.peers_here()
 	z_index = 2
 	_dust = CPUParticles2D.new()
 	_dust.amount = 18
@@ -143,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	_dust.emitting = false
 	var dug := ridge.dig(global_position, half_width, depth,
 		profile) if ridge != null else ground != null and ground.dig(global_position, half_width, depth,
-		profile)
+		profile, _heard)
 	if dug:
 		GameCamera.shake_scene(get_tree(), 0.35)
 		Fx.debris(get_parent(), global_position, Color("#8a6a4a"), 14, 200.0)
