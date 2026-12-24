@@ -148,13 +148,15 @@ func _on_hit(body: Node2D) -> void:
 ## that follows a blow.
 func _hurt_wizard(wizard: Wizard) -> void:
 	# (a shot is one cast, one blow: it has a safety of its own)
-	wizard.take_damage(damage(), not lands_through_grace(), true,
+	var amount := SpellTargets.under_the_laws(wizard, damage(), _school(), self)
+	wizard.take_damage(amount, not lands_through_grace(), true,
 		null if lands_through_grace() else self, self)
 
 
 ## What a creature is dealt.
 func _hurt_mob(mob: Mob) -> void:
-	mob.take_damage(damage(), _school(), true, self)
+	mob.take_damage(SpellTargets.under_the_laws(mob, damage(), _school(), self), _school(), true,
+		self)
 
 
 ## What is seen and heard where the shot lands: each kind of shot has its own.

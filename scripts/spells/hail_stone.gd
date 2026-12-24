@@ -63,14 +63,19 @@ func _on_hit(body: Node2D) -> void:
 		if Elements.shield_turns(self, body):
 			return
 		MatchStats.of(self).strike(self)
-		body.take_damage(WholeHits.take(owed, body, harm), true, true, null, self)
+		body.take_damage(_blow(body), true, true, null, self)
 	elif body is Mob:
 		if body.is_dead():
 			_spent = false
 			return
 		MatchStats.of(self).strike(self)
-		body.take_damage(WholeHits.take(owed, body, harm), "Water", true, self)
+		body.take_damage(_blow(body), "Water", true, self)
 	_shatter()
+
+
+## What this stone's blow comes to on a body.
+func _blow(body: Node2D) -> int:
+	return SpellTargets.under_the_laws(body, WholeHits.take(owed, body, harm), "Water", self)
 
 
 func _shatter() -> void:

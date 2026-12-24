@@ -54,11 +54,6 @@ func _draw() -> void:
 		Color(1.0, 0.45, 0.12, 0.45))
 
 
-func _hurt_wizard(wizard: Wizard) -> void:
-	super._hurt_wizard(wizard)
-	Substances.ignite(wizard, Substances.BURN_SECONDS, self)  # it sets whoever it hits alight
-
-
 func _hurt_mob(mob: Mob) -> void:
 	super._hurt_mob(mob)
 	mob.knock_back(aim * KNOCK)  # a fireball shoves the enemy a little along its path

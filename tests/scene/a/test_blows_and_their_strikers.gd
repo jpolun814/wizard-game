@@ -1,0 +1,132 @@
+extends CreatureStage
+
+## A blow belongs to whoever cast it, and the world's laws have their say in it, whichever way it
+## reaches the body.
+
+
+## How much of their stamina a wizard has lost.
+func _lost(wizard: Wizard) -> int:
+	return roundi(Wizard.MAX_STAMINA - wizard.max_stamina)
+
+
+func _shot(shot: Projectile, spell: String, by: Wizard) -> Projectile:
+	shot.caster = by
+	_lab.add_child(shot)
+	shot.setup(spell, _spot + Vector2(2000.0, -2000.0), 0.0)
+	return shot
+
+
+## A blow of each kind that does not go through `SpellTargets.hurt`, on one body, and its harm.
+func _direct_blows(by: Wizard, body: Node2D) -> Dictionary:
+	var out := {}
+	var shots := {"Ignite": Fireball.new(), "Frostbolt": IceSpear.new(), "Pebble": Pebble.new(),
+		"Barbs": Thorn.new()}
+	for spell: String in shots:
+		var shot := _shot(shots[spell], spell, by)
+		out[spell] = [func() -> void: shot._on_hit(body), shot.damage()]
+	var stone := HailStone.new()
+	stone.caster = by
+	_lab.add_child(stone)
+	out["Hailstorm"] = [func() -> void: stone._on_hit(body), HailStone.HARM]
+	return out
+
+
+func test_adrenaline_strengthens_every_shot() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var mob := _mob("dummy", Vector2(200.0, 0.0))
+	mob._spawn = 0.0
+	striker.adrenaline_time = 10.0
+	for body: Node2D in [victim, mob]:
+		var blows := _direct_blows(striker, body)
+		for spell: String in blows:
+			TestStage.reset_wizard(victim, _spot)
+			victim.grace = 0.0
+			mob.hp = 1000
+			(blows[spell][0] as Callable).call()
+			var lost := _lost(victim) if body == victim else 1000 - mob.hp
+			assert_eq(lost, roundi(int(blows[spell][1]) * Wizard.ADRENALINE_DEALT),
+				"%s on a %s" % [spell, "wizard" if body == victim else "creature"])
+	striker.free()
+	victim.free()
+
+
+func test_adrenaline_strengthens_stings_and_thorns() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	victim.set_collision_layer_value(3, true)
+	striker.adrenaline_time = 10.0
+	var swarm := InsectPlague.new()
+	swarm.caster = striker
+	_lab.add_child(swarm)
+	swarm.setup("Insect Plague", victim.center() + Vector2(0.0, 30.0), 0.0)
+	swarm.set_physics_process(false)
+	await wait_physics_frames(3)
+	swarm._sting()
+	assert_eq(_lost(victim), roundi(InsectPlague.STING * Wizard.ADRENALINE_DEALT), "Insect Plague")
+	swarm.free()
+	TestStage.reset_wizard(victim, _spot)
+	var thorns := Bramble.new()
+	thorns.line = PackedVector2Array([_spot + Vector2(-60.0, -4.0), _spot + Vector2(60.0, -4.0)])
+	_lab.add_child(thorns)
+	thorns.set_meta("caster", striker)
+	thorns.set_physics_process(false)
+	victim.move_and_slide()
+	victim.velocity = Vector2(50.0, 0.0)
+	thorns._stride[victim] = Bramble.STEP
+	assert_true(WizardNet.stands(victim), "it stands in the thorns")
+	thorns._physics_process(1.0 / 60.0)
+	assert_eq(_lost(victim), roundi(Bramble.DAMAGE * Wizard.ADRENALINE_DEALT), "Bramble")
+	thorns.free()
+	striker.free()
+	victim.free()
+
+
+## A spell that keeps no caster of its own is known by the mark its cast put on it.
+func test_adrenaline_finds_the_caster_by_the_cast() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	striker.adrenaline_time = 10.0
+	var sun := Supernova.new()
+	var icicle := Icicle.new()  # (it has the property, which its recipe never sets)
+	for node: Node in [sun, icicle]:
+		node.set_meta("caster", striker)
+		TestStage.reset_wizard(victim, _spot)
+		victim.grace = 0.0
+		SpellTargets.hurt(victim, 20, "Water", false, false, node)
+		assert_eq(_lost(victim), 30)
+		node.free()
+	striker.free()
+	victim.free()
+
+
+## A stone is a blow of force: it breaks a wizard out of the ice, as it does a creature, once.
+func test_pebble_shatters_the_frozen() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	var mob := _mob("dummy", Vector2(200.0, 0.0))
+	mob._spawn = 0.0
+	mob.hp = 1000
+	victim.freeze(4.0)
+	mob.freeze(4.0)
+	_shot(Pebble.new(), "Pebble", null)._on_hit(victim)
+	_shot(Pebble.new(), "Pebble", null)._on_hit(mob)
+	var whole := roundi(Pebble.HARM * Damage.SHATTER)
+	assert_false(victim.is_frozen())
+	assert_eq(_lost(victim), whole)
+	assert_false(mob.is_frozen())
+	assert_eq(1000 - mob.hp, whole)
+	victim.free()
+
+
+func test_ignite_lights_a_creature() -> void:
+	var mob := _mob("dummy")
+	mob._spawn = 0.0
+	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(mob)
+	assert_true(mob.is_burning())
+	assert_eq(Substances.lighter_of(mob), _lab.player, "the fire is its caster's")
+	var victim := _wizard(Vector2(200.0, 0.0))
+	victim.oiled_time = 5.0
+	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(victim)
+	assert_almost_eq(victim.burning_time, Substances.BURN_SECONDS * Substances.OILED_BURN, 0.1,
+		"lit once: the oil doubles it once")
+	victim.free()

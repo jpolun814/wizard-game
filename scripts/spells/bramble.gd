@@ -108,7 +108,8 @@ func _physics_process(delta: float) -> void:
 				if body.is_in_group("wizards"):
 					MatchStats.of(self).strike(self)
 					# every footfall counts: the wizard's pause after a hit would let some through
-					body.take_damage(whole, false, false, null, self)
+					body.take_damage(SpellTargets.under_the_laws(body, whole, "Flora", self), false, false,
+						null, self)
 				else:
 					SpellTargets.hurt(body, whole, "Flora", false, false, self)
 	for body in _stride.keys():

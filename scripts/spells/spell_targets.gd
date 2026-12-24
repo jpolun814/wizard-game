@@ -44,6 +44,8 @@ static func striker_of(by: Node) -> Wizard:
 	if by is Wizard:
 		return by
 	var owner: Variant = by.get("caster")
+	if not is_instance_valid(owner) and by.has_meta("caster"):
+		owner = by.get_meta("caster")  # (the mark a cast puts on what it made: see Arena.spawn_spell)
 	# (a caster gone from the world is asked after first: "is" on a freed one is an error)
 	if is_instance_valid(owner) and owner is Wizard:
 		return owner
@@ -62,9 +64,6 @@ static func hit_source_of(by: Node) -> Object:
 	return null
 
 
-## Hurts the body. Enemies take school damage (weak, resisted); a wizard, whoever plays it, takes it
-## plain. A shot's hurt
-## (shot true) is stopped by a wizard's Barrier, as every shot is.
 ## Whether this machine decides what a spell does to the world. On a person's machine under the
 ## dedicated server it does not: the server's spell does the harm and the person's copy is only
 ## the picture of it (a puppet), so a blow is never dealt twice.
@@ -72,27 +71,39 @@ static func decides() -> bool:
 	return not (Net.server_drives and not Net.is_host())
 
 
+## What a blow of a school comes to on this body, once the one who struck it and the world's laws
+## have had their say, and what else the laws do to the body (it is set alight, or shattered out of
+## the ice). Every blow of a spell goes through here once, on its way to `take_damage`: those that
+## `hurt` lands, and a shot's, which says for itself how a body is safe after it.
+static func under_the_laws(body: Node, amount: int, school: String, by: Node) -> int:
+	var striker := striker_of(by)
+	if striker != null and striker.adrenaline_time > 0.0:
+		amount = roundi(amount * Wizard.ADRENALINE_DEALT)  # blood racing in the one who struck
+	var kind := Damage.kind_of(school, by)
+	# what a blow of this kind does besides harm: any body
+	amount = Damage.laws(body, amount, kind, by)
+	# (a creature breaks out of its ice in its own `take_damage`)
+	if body is Wizard and decides() and Damage.shatters(kind) and body.is_frozen():
+		amount = roundi(amount * Damage.SHATTER)
+		body.thaw()
+		Shatter.spawn(body.get_parent(), body.center(), Color("#cdeeff"))
+		Sfx.cue("ice_block", "shatter", body.center())
+	return amount
+
+
+## Hurts the body. Enemies take school damage (weak, resisted); a wizard, whoever plays it, takes it
+## plain. A shot's hurt
+## (shot true) is stopped by a wizard's Barrier, as every shot is.
 static func hurt(body: Node, amount: int, school: String, shot := false, lava := false,
 	by: Node = null) -> void:
 	if not affects(body):
 		return
 	if not decides():
 		return  # (a puppet's blow: the server deals the real one)
-	var striker := striker_of(by)
-	if striker != null and striker.adrenaline_time > 0.0:
-		amount = roundi(amount * Wizard.ADRENALINE_DEALT)  # blood racing in the one who struck
 	if lava and body.has_method("lava_proof") and body.lava_proof():
 		return  # black glass: the lava runs off it
-	var kind := Damage.kind_of(school, by)
-	# what a blow of this kind does besides harm: any body
-	amount = Damage.laws(body, amount, kind, by)
+	amount = under_the_laws(body, amount, school, by)
 	if body.is_in_group("wizards"):
-		if Damage.shatters(kind) and body.is_frozen():
-			# a frozen wizard is shattered out of the ice, as a frozen enemy is
-			amount = roundi(amount * Damage.SHATTER)
-			body.thaw()
-			Shatter.spawn(body.get_parent(), body.center(), Color("#cdeeff"))
-			Sfx.cue("ice_block", "shatter", body.center())
 		MatchStats.of(body).strike(by)  # (whose blow it is, for the count of what each wizard has done)
 		body.take_damage(amount, true, shot, hit_source_of(by), by)
 	else:

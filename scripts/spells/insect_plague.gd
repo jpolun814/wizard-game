@@ -89,11 +89,12 @@ func _sting() -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
+		var amount := SpellTargets.under_the_laws(body, STING, _school(), self)
 		MatchStats.of(self).strike(self)
 		if body is Mob:
-			body.take_damage(STING, _school(), false, self)
+			body.take_damage(amount, _school(), false, self)
 		else:
-			body.take_damage(STING, false, false, null, self)
+			body.take_damage(amount, false, false, null, self)
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 
