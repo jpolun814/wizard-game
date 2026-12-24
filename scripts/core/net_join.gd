@@ -28,7 +28,10 @@ extends RefCounted
 ## drives it (Mob._struck_by_a_punch); a double click is on the input record (`tapped`);
 ## the dedicated server tells a person what they dealt and took (Wizard._dealt_a_blow,
 ## _took_a_blow).
-const PROTOCOL := 7
+## 8 (2026-12-24): the input record says when the chant box or the menu took the hands
+## (`hands_taken`), which an older server refuses; whoever comes in late is told the pits dug
+## before (Terrain._dug_before).
+const PROTOCOL := 8
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
