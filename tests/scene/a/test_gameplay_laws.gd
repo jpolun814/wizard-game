@@ -120,7 +120,8 @@ func _count_bells(node: Node) -> int:
 	return count
 
 
-## An AI wizard whose stroke a blow breaks can draw the next one from the following tick.
+## An AI wizard whose stroke a blow breaks can draw the next one at once, in the same tick: its hand
+## (the pen) has really let go.
 func test_interrupted_brain_hand_draws_again() -> void:
 	var lab := TestStage.open(self)
 	await wait_physics_frames(3)
@@ -139,8 +140,6 @@ func test_interrupted_brain_hand_draws_again() -> void:
 	bot.pad.end_tick()
 	SpellTargets.hurt(bot, Wizard.INTERRUPT_DAMAGE * 2, "Air")
 	assert_false(bot.pen.active(), "the blow broke the stroke")
-	bot.pad.end_tick()
-	WizardHand.draw_on(bot, 1.0 / 60.0)
 	assert_true(bot.pen.begin(line, SpellData.LEFT))
 	for i in 120:
 		bot.pad.end_tick()
@@ -149,6 +148,28 @@ func test_interrupted_brain_hand_draws_again() -> void:
 			break
 	assert_signal_emit_count(hand, "stroke_read", 1)
 	TestStage.close(lab)
+
+
+## A person's button is still down after a blow breaks their stroke (the server reads their hand
+## with the wizard's own caster): nothing new begins until they let go.
+func test_interrupted_person_on_the_server_waits_for_release() -> void:
+	var person: Wizard = WIZARD_SCENE.instantiate()
+	_lab.add_child(person)
+	person.global_position = TestStage.floor_spot(_lab, -10)
+	var hand := WizardHand.ensure_caster(person)
+	var held := InputRecord.new()
+	held.buttons = SpellData.LEFT
+	held.cursor = PackedVector2Array([person.center(), person.center() + Vector2(10.0, 0.0)])
+	hand.read(held)
+	assert_true(hand.is_drawing())
+	SpellTargets.hurt(person, Wizard.INTERRUPT_DAMAGE * 2, "Air")
+	assert_false(hand.is_drawing(), "the blow broke the stroke")
+	hand.read(held)
+	assert_false(hand.is_drawing(), "the same press must not begin again")
+	hand.read(InputRecord.new())
+	hand.read(held)
+	assert_true(hand.is_drawing(), "a new press draws")
+	person.free()
 
 
 ## K shows the fps counter, with its figures, even where the performance log cannot be written.

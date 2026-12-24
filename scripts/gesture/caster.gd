@@ -188,6 +188,13 @@ func clear_stroke() -> void:
 	queue_redraw()
 
 
+## Says that the hand holding the buttons has really let them go, so the next buttons down are a new
+## press. For a hand that is the game's own to move (a brain's pen): a person's is believed only
+## when their record shows no button held (see `read`).
+func hand_let_go() -> void:
+	_wait_for_release = false
+
+
 func _begin(at: Vector2) -> void:
 	_strokes += 1
 	_dice = null  # (made when a hand first shakes: see _extend)

@@ -96,6 +96,10 @@ func drop() -> void:
 	wizard.casting = false
 	if wizard.caster != null:
 		wizard.caster.clear_stroke()
+		if wizard.brain != null:
+			# the pen is a brain's hand, so it has let go; a person's button may still be down, and theirs
+			# (on a server) is read by this same caster
+			wizard.caster.hand_let_go()
 		wizard.pad.record.buttons = 0
 		wizard.pad.record.cursor = PackedVector2Array()
 
