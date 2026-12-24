@@ -475,7 +475,8 @@ static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: 
 		# stays short
 		ramp = int(ceil(absf(dy) * slope))
 		ramp_start = 0 if surface_x == a.x else run - ramp
-	# a ramp under a lid is straight, so the lid and the floor keep their distance
+	# a ramp under a lid does not wiggle, so the lid and the floor keep their distance (and a landing
+	# on it lies below the lid: see WorldGraph._with_landing)
 	var wiggle_amp := rng.randf_range(0.0, 1.4) if surface_x < 0 else 0.0
 	var wiggle_period := rng.randf_range(9.0, 16.0)
 	var wiggle_phase := rng.randf() * TAU
