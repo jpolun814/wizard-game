@@ -111,6 +111,9 @@ var burning_time: float: # alight: a burn bites each half second while this last
 var oiled_time: float: # oil on the body: a fire that takes hold burns twice as long
 	get: return _status.left(&"oiled")
 	set(seconds): _status.set_left(&"oiled", seconds)
+var root_time: float: # rooted to the spot (named as a wizard's is)
+	get: return _status.left(&"root")
+	set(seconds): _status.set_left(&"root", seconds)
 # raised from a grave: it climbs out of the ground instead of arriving through a summoning circle
 # (set before it is added)
 var rises := false
@@ -139,9 +142,6 @@ var _status := StatusEffects.new()  # the timed conditions above, each a Timer
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var _idle_t := 0.0
 var _shot_timer := 1.5
-var _root_time: float:
-	get: return _status.left(&"root")
-	set(seconds): _status.set_left(&"root", seconds)
 var _nojump_time: float: # while above zero, the walker cannot jump (mudslide)
 	get: return _status.left(&"nojump")
 	set(seconds): _status.set_left(&"nojump", seconds)
@@ -420,12 +420,12 @@ func _walk(delta: float) -> float:
 		return 0.0
 	# right on top of the player: stop instead of walking through
 	var close := absf(to_player.x) < 18.0
-	var moving := (target != null and speed > 0.0 and not stands_to_shoot and _root_time <= 0.0
+	var moving := (target != null and speed > 0.0 and not stands_to_shoot and root_time <= 0.0
 		and _windup <= 0.0 and _charge <= 0.0 and not close)
 	velocity.x = (signf(to_player.x) * speed if moving else 0.0) + _knock_x + _drift.x
 	# Enemies jump when a wall blocks them, and leap up to a platform when the player is standing on
 	# it.
-	if is_on_floor() and target and _root_time <= 0.0 and _nojump_time <= 0.0 and moving:
+	if is_on_floor() and target and root_time <= 0.0 and _nojump_time <= 0.0 and moving:
 		var above := to_player.y < -50.0 and absf(to_player.x) < 140.0
 		if above:
 			velocity.y = MOB_JUMP_HIGH
@@ -511,7 +511,7 @@ func _pick_prey(delta: float) -> void:
 ## close, and hops what blocks the way.
 func _follow_master(speed: float) -> void:
 	var to := master.center() - center()
-	var coming := absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and _root_time <= 0.0
+	var coming := absf(to.x) > FOLLOW_GAP and to.length() < FOLLOW_REACH and root_time <= 0.0
 	velocity.x = (signf(to.x) * speed if coming else 0.0) + _knock_x + _drift.x
 	if (is_on_floor() and coming and _nojump_time <= 0.0
 			and (is_on_wall() or (to.y < -50.0 and absf(to.x) < 140.0))):
@@ -793,21 +793,11 @@ func apply_no_jump(seconds: float) -> void:
 ## Holds the enemy where it stands, as a Flytrap does: it cannot walk, jump or be carried away by
 ## its own speed.
 func is_rooted() -> bool:
-	return _root_time > 0.0
+	return root_time > 0.0
 
 
 func apply_root(seconds: float) -> void:
-	_root_time = maxf(_root_time, seconds)
-
-
-## How long it is still rooted for.
-func root_left() -> float:
-	return _root_time
-
-
-## Whoever rooted it lets go early, leaving it this much.
-func cut_root(seconds: float) -> void:
-	_root_time = minf(_root_time, seconds)
+	root_time = maxf(root_time, seconds)
 	_knock_x = 0.0
 
 

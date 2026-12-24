@@ -2,10 +2,9 @@ class_name FlamingSphere
 extends CharacterBody2D
 
 ## Flaming Sphere: a ball of fire that rolls along the ground the way the stroke ran. It follows
-## slopes, falls into pits, climbs a wall that stands
-## in its way and rolls on over the top, burns whoever it touches (the caster too, once it has rolled
-## out of them), and goes out in
-## water, in rain, or after a long roll.
+## slopes, falls into pits, climbs a wall that stands in its way and rolls on over the top, burns
+## whoever it touches (the caster too, once it has rolled out of them), and goes out in water, in
+## rain, or after a long roll.
 ## It is drawn as a swirling ball of fire that turns as it rolls, that leaves licks of flame behind
 ## it. It is a fire like any other: it lights, melts and is avoided by everything else (see
 ## FireQueries.fire_points), and water quenches it.

@@ -369,8 +369,8 @@ func _pass_over() -> void:
 ## The move it is on: a walk to the next column, a fall off an edge, or a leap.
 func _move(delta: float, to: Vector2) -> void:
 	var wet := _wet()
-	var pace := 0.0 if _root_time > 0.0 else (RUN * 0.5 if _slow_time > 0.0 else RUN)
-	var may_leap := _root_time <= 0.0 and _nojump_time <= 0.0
+	var pace := 0.0 if root_time > 0.0 else (RUN * 0.5 if _slow_time > 0.0 else RUN)
+	var may_leap := root_time <= 0.0 and _nojump_time <= 0.0
 	var grounded := is_on_floor() or wet
 	while _next < _path.size() and grounded and (_reached(_path[_next]) or _over(_path[_next])):
 		_next += 1

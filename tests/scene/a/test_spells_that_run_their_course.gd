@@ -119,12 +119,15 @@ func test_slam_goes_on_when_someone_it_threw_is_gone() -> void:
 
 ## The ground freezes wherever along the line it is level, whichever end a step is at.
 func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
+	# (on ground of its own, up in the air: the tests before leave water on the floor)
+	var ground := _rock(UP + Vector2(0.0, 20.0), Vector2(600.0, 40.0))
 	for side: float in [-1.0, 1.0]:
 		# (a step 10 px high under the last 10 px of the line, on the left and then on the right)
-		var step := _rock(Vector2(side * 200.0, -5.0), Vector2(120.0, 10.0))
+		var step := _rock(UP + Vector2(side * 200.0, -5.0), Vector2(120.0, 10.0))
 		await wait_physics_frames(2)
 		var bridge := FrostBridge.new()
-		bridge.line = PackedVector2Array([_spot + Vector2(-150.0, -4.0), _spot + Vector2(150.0, -4.0)])
+		bridge.line = PackedVector2Array([_spot + UP + Vector2(-150.0, -4.0),
+			_spot + UP + Vector2(150.0, -4.0)])
 		var before := _sheets()
 		_lab.add_child(bridge)
 		await wait_physics_frames(2)
@@ -134,6 +137,7 @@ func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
 			assert_gt(sheet.width, 250.0)
 			sheet.free()
 		step.free()
+	ground.free()
 
 
 func _sheets() -> Array:

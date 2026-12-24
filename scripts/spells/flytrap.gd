@@ -139,11 +139,10 @@ func _snap(prey: Node2D) -> void:
 	_hold = 0.0
 	_bites = 0
 	_bite_clock = 0.0
+	_had_root = prey.root_time
 	if prey is Mob:
-		_had_root = prey.root_left()
 		prey.apply_root(HOLD_SECONDS)
 	else:
-		_had_root = prey.root_time
 		_had_daze = prey.daze_time
 		prey.apply_debuff("root", HOLD_SECONDS)
 		# inside, no spell and no chant (set directly: no "Dazed" word over a wizard who is not there)
@@ -208,14 +207,9 @@ func _exit_tree() -> void:
 ## given since is left alone, and so is what they had before.
 func _let_go() -> void:
 	var ours := HOLD_SECONDS - _hold + 2.0 / Engine.physics_ticks_per_second
-	var root_before := maxf(_had_root - _hold, 0.0)
-	if _victim is Mob:
-		if _victim.root_left() <= ours:
-			_victim.cut_root(root_before)
-		return
 	if _victim.root_time <= ours:
-		_victim.root_time = minf(_victim.root_time, root_before)
-	if _victim.daze_time <= ours:
+		_victim.root_time = minf(_victim.root_time, maxf(_had_root - _hold, 0.0))
+	if _victim is Wizard and _victim.daze_time <= ours:
 		_victim.daze_time = minf(_victim.daze_time, maxf(_had_daze - _hold, 0.0))
 
 
