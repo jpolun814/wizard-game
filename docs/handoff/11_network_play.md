@@ -49,9 +49,9 @@ have the nodes yet. A machine says it is leaving (`MatchHost.leave_network_scene
 What a joiner does in the waiting room before the host is back in it is held and said once it is (`Lab._tell_host`).
 
 **The host decides:** who reads a page (`read_page` -> `_ask_to_read` -> `_page_read`), when a wizard has fallen and drops its book
-(`_watch_falls`), when the collapse begins (`_begin_collapse`), and when the match is
+(`_watch_falls`), when the collapse begins (`_begin_collapse`) and when it gives way (`_give_way`), and when the match is
 over (`_back_to_room`, ten seconds after one wizard is left). Once it is decided no machine goes on to another world: the host says so
-(`MatchEnd.decide`, `_stay_here`), since each machine counts a collapse down by itself once warned. Each
+(`MatchEnd.decide`, `_stay_here`). Each
 machine then waits for its own person to put their stats away, so the last to read may reach the waiting room after the others. Everything that follows from the seed (the world, the pages, who holds
 what, where each seat starts) every machine works out for itself.
 

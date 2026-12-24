@@ -35,14 +35,17 @@ func watch(delta: float) -> void:
 		Net.send(world, &"_begin_collapse")
 	if _in < 0.0:
 		return
-	_in -= delta
+	# (it stands at nothing on a joiner's machine that has counted ahead of the host's)
+	_in = maxf(_in - delta, 0.0)
 	GameCamera.shake_scene(world.get_tree(), 0.03 + 0.06 * (1.0 - _in / MatchState.WARNING))
 	if not pulling and _in <= World.PortalCollapse.PULL:
 		pulling = true
 		tear.pull(SpellTargets.wizards(world.get_tree()))  # everyone still standing
-	if _in <= 0.0 and not world.leaving:
+	# Only the host's count sends anyone on: a machine that went by its own could be gone from a world
+	# the match is then decided in.
+	if _in <= 0.0 and not world.leaving and Net.is_host():
+		Net.send(world, &"_give_way")
 		collapse()
-
 
 
 ## True once the world is shaking: the warning anyone standing in it has.
@@ -69,8 +72,8 @@ func begin() -> void:
 
 
 ## The match has been decided in this world, so the ending comes here and not in another: the portal
-## does not give way, and one that had begun to closes. Each machine counts down by itself once
-## warned, so the host tells them all (see MatchEnd.decide).
+## does not give way, and one that had begun to closes. The host tells every machine (see
+## MatchEnd.decide).
 func stay() -> void:
 	_stays = true
 	if _in < 0.0:
@@ -100,6 +103,8 @@ func go_to_biome(biome: String) -> void:
 
 
 func collapse() -> void:
+	if world.leaving:
+		return
 	world.leaving = true
 	var state: Array[Dictionary] = []
 	for wizard in world.seats:

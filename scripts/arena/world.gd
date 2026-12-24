@@ -717,6 +717,12 @@ func _begin_collapse() -> void:
 	stages.begin()
 
 
+## The host's count is over: the portal gives way, and every machine goes on to the next world.
+@rpc("authority", "call_remote", "reliable")
+func _give_way() -> void:
+	stages.collapse()
+
+
 ## The match was decided here: the portal gives way to no other world.
 @rpc("authority", "call_remote", "reliable")
 func _stay_here() -> void:

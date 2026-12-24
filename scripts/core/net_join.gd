@@ -15,7 +15,8 @@ extends RefCounted
 ## 4 (2026-12-23): blows on creatures say the same (Mob._struck_elsewhere), a wizard shares its
 ## veil, and "gone" in place of "visible", and the snapshot has "untouchable".
 ## 5 (2026-12-23): a world is told when the match was decided in it (World._stay_here); an older
-## build has no such message, and Godot numbers a node's messages by all it has.
+## build has no such message, and Godot numbers a node's messages by all it has. It is
+## also told when to go on to the next world (World._give_way), which each machine counted before.
 const PROTOCOL := 5
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
