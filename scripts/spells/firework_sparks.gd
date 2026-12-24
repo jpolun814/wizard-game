@@ -162,6 +162,15 @@ func flame_points() -> PackedVector2Array:
 	return out
 
 
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): every
+## spark is a small flame where it is.
+func fire_profile() -> Array:
+	var fires := []
+	for point in flame_points():
+		fires.append({"at": point, "heat": 1.0, "size": 0.0, "shot": true})
+	return fires
+
+
 ## Water puts out the sparks it reaches; the rest keep falling.
 func quench() -> void:
 	var tree := get_tree()

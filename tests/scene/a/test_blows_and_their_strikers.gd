@@ -211,3 +211,31 @@ func test_spark_shocks_only_the_pond_it_lands_in() -> void:
 	await wait_physics_frames(6)
 	assert_gt(_lost(swimmer), 0, "in the pool it struck")
 	swimmer.free()
+
+
+## A firework is a fire to everything that cares about fire: the rocket in flight, and each spark.
+func test_fireworks_are_fire() -> void:
+	var slick := OilSlick.new()
+	slick.position = _spot + Vector2(0.0, 0.0)
+	_lab.add_child(slick)
+	await wait_physics_frames(2)
+	var sparks := FireworkSparks.new()
+	sparks.position = _spot + Vector2(0.0, -40.0)
+	_lab.add_child(sparks)
+	await wait_physics_frames(3)
+	assert_true(FireQueries.fire_touching(get_tree(),
+		Rect2(sparks.global_position - Vector2(60.0, 60.0), Vector2(120.0, 120.0))), "the sparks")
+	await wait_seconds(1.0)
+	assert_false(is_instance_valid(slick), "they light oil")
+	sparks.free()
+	var rocket := FireworkRocket.new()
+	rocket.target = _spot + Vector2(400.0, -600.0)
+	_lab.add_child(rocket)
+	rocket.setup("Fireworks", _spot + Vector2(0.0, -600.0), 0.0)
+	await wait_physics_frames(2)
+	assert_true(FireQueries.fire_touching(get_tree(),
+		Rect2(rocket.global_position - Vector2(4.0, 4.0), Vector2(8.0, 8.0))), "the rocket")
+	rocket.free()
+	for patch: Node in _lab.get_children():
+		if patch is Hazard:
+			patch.free()
