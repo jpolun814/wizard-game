@@ -68,6 +68,19 @@ func test_skeleton_fights_one_another_machine_drives() -> void:
 	theirs.queue_free()
 
 
+## The machine that drives the giant sees to the harm; here there is only what is seen of it.
+func test_shown_giant_stomps_with_dust_and_hurts_nobody() -> void:
+	var giant := _mob("giant", Vector2.ZERO, {"puppet": true, "roams": true})
+	giant.net_position = giant.global_position
+	var ahead := _decoy(Vector2(90.0, 0.0))
+	await wait_physics_frames(2)
+	var dust := func() -> int: return _lab.find_children("*", "CPUParticles2D", false, false).size()
+	var before: int = dust.call()
+	giant.call(&"_stomped", giant.global_position, 1.0)
+	assert_gt(dust.call(), before + Stomp.SPOTS)
+	assert_eq(ahead.hp, Decoy.HEALTH)
+
+
 func test_shown_creature_gets_up_from_a_faint() -> void:
 	var mob := _mob("basic", Vector2.ZERO, {"puppet": true})
 	mob.net_position = mob.global_position

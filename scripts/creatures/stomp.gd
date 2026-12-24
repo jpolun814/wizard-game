@@ -21,19 +21,20 @@ func _init(owner_mob: Mob) -> void:
 	mob = owner_mob
 
 
-## The ground the stomp lands on: points along the ground in front of the giant, out to its reach.
-func spots() -> Array:
+## The ground the stomp of a giant standing at `from` lands on: points along the ground in front of
+## it, out to its reach.
+func _spots(from: Vector2, facing: float) -> Array:
 	var out := []
 	for i in range(1, SPOTS + 1):
-		var x := mob.global_position.x + mob.facing * REACH * float(i) / SPOTS
-		out.append(SpellTargets.solid_below(mob.get_world_2d(), Vector2(x, mob.global_position.y - 60.0)))
+		var x := from.x + facing * REACH * float(i) / SPOTS
+		out.append(SpellTargets.solid_below(mob.get_world_2d(), Vector2(x, from.y - 60.0)))
 	return out
 
 
 ## Shows where the stomp will land: dust rising off the ground at each spot, as the giant draws its
 ## leg back.
 func telegraph() -> void:
-	for spot in spots():
+	for spot in _spots(mob.global_position, mob.facing):
 		Fx.smoke(mob.get_parent(), spot, Color(0.82, 0.74, 0.6, 0.9), 6, 26.0, 40.0)
 
 
@@ -65,25 +66,36 @@ func _covers(middle: Vector2) -> bool:
 	return (signf(rel.x) == mob.facing and absf(rel.x) < REACH + 40.0 and absf(rel.y) < 120.0)
 
 
+## What everyone sees and hears of the foot coming down, `from` where the giant stood. The machine
+## that drives the giant tells the others when it lands, since a swing they saw begin may have been
+## stopped.
+func show_landing(from: Vector2, facing: float) -> void:
+	var point := from + Vector2(REACH * facing, HEIGHT)
+	Sfx.cue("mob_giant", "rocks", point, -2.0)
+	Sfx.cue("mob_giant", "whoosh", point, -6.0)
+	Fx.debris(mob.get_parent(), point, Color("#a08060"), 10, 180.0)
+	GameCamera.shake_near(mob.get_tree(), from, 0.3, Mob.SHAKE_REACH)
+	# The impact shows on every spot the stomp landed on.
+	for spot in _spots(from, facing):
+		Fx.smoke(mob.get_parent(), spot, Color(0.5, 0.43, 0.34, 0.85), 5, 26.0, 40.0)
+		Fx.debris(mob.get_parent(), spot, Color("#8a7058"), 6, 150.0)
+
+
 ## The foot comes down. Of the wizards it hurts one: `meant`, whom it was begun at, if they are
 ## still on the ground it covers, and otherwise the one the giant has its eye on now.
 func land(meant: Node2D = null) -> void:
 	var tree := mob.get_tree()
 	var facing := mob.facing
 	var point := mob.global_position + Vector2(REACH * facing, HEIGHT)
-	Sfx.cue("mob_giant", "rocks", point, -2.0)
-	Fx.debris(mob.get_parent(), point, Color("#a08060"), 10, 180.0)
-	GameCamera.shake_near(tree, mob.global_position, 0.3, Mob.SHAKE_REACH)
+	show_landing(mob.global_position, facing)
+	if Blows.is_everyones(mob):
+		Net.send(mob, &"_stomped", [mob.global_position, facing])
 	for group: String in ["walls", "rocks"]:
 		for thing: Node2D in tree.get_nodes_in_group(group):
 			_break(thing)
 	for other in tree.get_nodes_in_group("mobs"):
 		if other != mob and not other.is_dead() and other.center().distance_to(point) <= 50.0:
 			Blows.land(other, MOB_DAMAGE, mob)
-	# The impact shows on every spot the stomp landed on.
-	for spot in spots():
-		Fx.smoke(mob.get_parent(), spot, Color(0.5, 0.43, 0.34, 0.85), 5, 26.0, 40.0)
-		Fx.debris(mob.get_parent(), spot, Color("#8a7058"), 6, 150.0)
 	var damage: int = Mob.kinds[mob.kind].damage
 	for decoy: Decoy in tree.get_nodes_in_group("decoys"):
 		if _covers(decoy.center()):
@@ -96,4 +108,3 @@ func land(meant: Node2D = null) -> void:
 		player = meant
 	if player and not player.dead and _covers(player.center()):
 		Blows.land(player, damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
-	Sfx.cue("mob_giant", "whoosh", point, -6.0)

@@ -549,6 +549,12 @@ func _struck_elsewhere(amount: int, school: String, throw: Vector2, striker: Str
 			Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw)
 
 
+## A giant's foot has come down where it is driven.
+@rpc("authority", "call_remote", "reliable")
+func _stomped(from: Vector2, face: float) -> void:
+	stomp.show_landing(from, face)
+
+
 ## A roaming enemy that has not noticed anyone: it stands about, or shuffles a little way one
 ## direction or the other.
 func _amble(delta: float, speed: float) -> void:
