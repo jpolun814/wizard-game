@@ -294,3 +294,41 @@ func test_what_a_necromancy_page_is_worth_does_not_hang_on_ordinary_stamina() ->
 	var scythe: Spell = SpellData.spells["Scythe"]
 	assert_eq(_brain.hands.price_at(scythe, 1), scythe.cost_at({}, 1))
 	assert_eq(_brain.hands.price_at(scythe, 3), scythe.cost_at({}, 3))
+
+
+# --- a shot that is gone is no longer coming (#211) ---
+
+
+func test_a_shot_that_is_gone_is_not_weighed() -> void:
+	_brain.picture.refresh()
+	var shot := Node2D.new()
+	_lab.add_child(shot)
+	shot.global_position = _me.center() + Vector2(-100.0, 0.0)
+	_brain.picture.shots = [{"node": shot, "eta": 0.5, "dir": Vector2.RIGHT, "speed": 200.0,
+		"harm": 10.0, "thick": 6.0}] as Array[Dictionary]
+	assert_eq(_brain.threat.still_hit(_me.global_position, 0.0), 10.0)
+	shot.free()
+	await wait_physics_frames(1)
+	assert_eq(_brain.threat.still_hit(_me.global_position, 0.0), 0.0)
+
+
+func test_a_stroke_of_a_wizard_who_has_left_is_not_weighed() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(100.0, 0.0))
+	_brain._sense(0.1)
+	var here := _me.center()
+	_brain.picture.strokes = [{"spell": "", "rect": Rect2(here, Vector2.ONE), "left": 0.5,
+		"foe": _brain.picture.foes[0], "id": 1}] as Array[Dictionary]
+	_rival.free()
+	await wait_physics_frames(1)
+	assert_eq(_brain.threat.still_hit(_me.global_position, 0.0), 0.0)
+
+
+func test_a_place_is_chosen_with_a_rival_gone_since_the_last_look() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(100.0, 0.0))
+	_brain._sense(0.1)
+	assert_eq(_brain.picture.foes.size(), 1)
+	_rival.free()
+	await wait_physics_frames(1)
+	_brain.places._until = -1.0
+	_brain.places.step(1.0 / 60.0)
+	assert_eq(_brain.picture.foes.size(), 0)

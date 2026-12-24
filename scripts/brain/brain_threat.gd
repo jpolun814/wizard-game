@@ -316,6 +316,8 @@ func coming() -> Array[Dictionary]:
 	worked["coming"] = out
 	var shield := WizardStatus.has_shield(wizard)
 	for shot: Dictionary in brain.picture.shots:
+		if not is_instance_valid(shot["node"]):  # gone since it was noted
+			continue
 		out.append({"eta": shot["eta"], "points": 0.0 if shield else float(shot["harm"]),
 			"dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"],
 			"whole": shot.get("whole", true)})
@@ -323,6 +325,8 @@ func coming() -> Array[Dictionary]:
 		out.append({"eta": stone["eta"], "points": stone["harm"], "x": stone["x"],
 			"half": Boulder.LANDING_RADIUS, "kind": "stone"})
 	for stroke: Dictionary in brain.picture.strokes:
+		if not is_instance_valid(stroke["foe"]["w"]):  # (and whoever drew it, with their stroke)
+			continue
 		var rect: Rect2 = stroke["rect"]
 		var me := wizard.center()
 		var name: String = stroke["spell"]
