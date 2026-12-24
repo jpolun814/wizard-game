@@ -69,11 +69,14 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if _tome == "":
 		return
+	# every event of a held stick is the tome's, so none moves the focus; only the first turns a leaf
 	if event.is_action_pressed("ui_right"):
-		_turn(1)
+		if UiPush.began(event, &"ui_right"):
+			_turn(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_left"):
-		_turn(-1)
+		if UiPush.began(event, &"ui_left"):
+			_turn(-1)
 		get_viewport().set_input_as_handled()
 
 

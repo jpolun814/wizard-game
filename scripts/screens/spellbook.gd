@@ -272,19 +272,12 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
-	elif visible and not _closing and _pushed(event, &"ui_right"):
+	elif visible and not _closing and UiPush.began(event, &"ui_right"):
 		_turn(SHIFT_LEAVES if _shift_held(event) else 1)
 		get_viewport().set_input_as_handled()
-	elif visible and not _closing and _pushed(event, &"ui_left"):
+	elif visible and not _closing and UiPush.began(event, &"ui_left"):
 		_turn(-SHIFT_LEAVES if _shift_held(event) else -1)
 		get_viewport().set_input_as_handled()
-
-
-## True for the event that began a press. A stick sends one every time it moves, so one push of it
-## would otherwise turn several leaves.
-static func _pushed(event: InputEvent, action: StringName) -> bool:
-	return (event.is_action_pressed(action)
-		and Input.is_action_just_pressed_by_event(action, event))
 
 
 ## A gamepad's D-pad and stick turn pages too, and their events carry no Shift.
