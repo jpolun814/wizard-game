@@ -61,7 +61,7 @@ static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: V
 		feet: Vector2) -> PackedVector2Array:
 	match spell.gesture:
 		"flick":
-			var most: float = spell.effect_of("carry").get("most", 0.0)
+			var most: float = Motion.of_level(spell.spell_name, "carry", cast["level"]).get("most", 0.0)
 			var far: float = cast["far"]
 			var line := BrainStrokes.line(middle,
 				middle + (cast["way"] as Vector2) * (far * MoveDo.FULL_STROKE if far >= most - 1.0 else far))
@@ -189,10 +189,11 @@ static func _chant_spell(id: String) -> Spell:
 	spell.parts.assign(RitualInput.RITUALS[id]["parts"])
 	return spell
 
+## The strength a cast of a way takes, at the level the way was planned with.
 static func dear(cast: Dictionary) -> float:
 	var spell: Spell = cast["spell"]
-	return spell.cost_for({"radius": spell.size_unit, "length": cast["far"],
-		"line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])})
+	return spell.cost_at({"radius": spell.size_unit, "length": cast["far"],
+		"line": PackedVector2Array([Vector2.ZERO, Vector2(spell.size_unit, 0.0)])}, cast["level"])
 
 ## How long from deciding on a stroke until its spell goes off: the drawing, and the two physics
 ## steps the game takes over it (one to take it in hand, one to

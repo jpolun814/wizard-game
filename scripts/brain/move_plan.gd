@@ -171,8 +171,8 @@ func _stand_on(body: MoveBody, stand: Dictionary) -> void:
 			up.grounded = true
 			var lead := (float(stand["draw"]) + SETTLE + float(stand["after"]) + absf(tip.x - body.at.x)
 				/ up.pace + (0.5 if stand.has("ledge") else 0.2))
-			var cast := {"spell": stand["spell"], "way": way, "far": 0.0, "at": body.at, "when": 0.0,
-				"tip": tip - body.at, "after": stand["after"]}
+			var cast := {"spell": stand["spell"], "level": stand["level"], "way": way, "far": 0.0,
+				"at": body.at, "when": 0.0, "tip": tip - body.at, "after": stand["after"]}
 			if stand.has("long"):
 				cast["foot"] = foot - body.at
 				cast["long"] = stand["long"]
@@ -211,7 +211,7 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 		leg.to = dry
 		leg.seconds = (float(ride["draw"]) + SETTLE + (0.5 if ride["laid"] else 0.0) + k * MoveMap.TILE
 				/ float(ride["speed"]))
-		var cast := {"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
+		var cast := {"spell": ride["spell"], "level": ride["level"], "way": Vector2(dir, 0.0), "far": 0.0,
 			"at": MoveMap.feet(here.tile), "when": 0.0}
 		if ride["laid"]:
 			var a := minf(wet_from, wet_to) - MoveMap.TILE
@@ -226,7 +226,7 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 			var long := minf((cast["span"] as Rect2).size.x, LAID_AT_ONCE)
 			dear = float(ride["spell"].cost_at({"line": PackedVector2Array([Vector2.ZERO,
 				Vector2(long, 0.0)]), "length": long, "rect": Rect2(0.0, 0.0, long, 8.0),
-				"radius": long * 0.5}, int(ride.get("level", 1)))) * stretches
+				"radius": long * 0.5}, int(ride["level"]))) * stretches
 			leg.seconds += (stretches - 1.0) * (float(ride["draw"]) + 0.6)
 		_come(here, dry, null, leg, leg.seconds, dear, here.buffs)
 
@@ -238,7 +238,7 @@ func _dry_ride(here: PlanPlace, ride: Dictionary, dir: int, to: Vector2i, k: int
 	leg.kind = "ride"
 	leg.to = to
 	leg.seconds = float(ride["draw"]) + SETTLE + k * MoveMap.TILE / float(ride["speed"])
-	var cast := {"spell": ride["spell"], "way": Vector2(dir, 0.0), "far": 0.0,
+	var cast := {"spell": ride["spell"], "level": ride["level"], "way": Vector2(dir, 0.0), "far": 0.0,
 		"at": MoveMap.feet(here.tile), "when": 0.0}
 	leg.casts.append(cast)
 	leg.holds.append({"dir": float(dir), "from": 0.0})
@@ -417,7 +417,7 @@ func _edge_key(here: PlanPlace, what: String) -> String:
 		for group in [_spells.carries, _spells.launches, _spells.stands, _spells.rides,
 			_spells.climbs, _spells.touches, _spells.states]:
 			for move: Dictionary in group:
-				sig += "%d:%d," % [move["spell"].get_instance_id(), int(move.get("level", 1))]
+				sig += "%d:%d," % [move["spell"].get_instance_id(), int(move["level"])]
 		_spells_sig = sig if sig != "" else "-"
 	return "%d %s %s %d %s" % [(here.key >> 12) if here.body != null else map.id(here.tile) * 2,
 		what, states, int(_pace), _spells_sig]
@@ -503,8 +503,8 @@ func _undo(here: PlanPlace) -> void:
 			var node: Object = _peril.items[k]["node"]
 			leg.seconds = (float(touch["draw"]) + SETTLE
 					+ (float(node.goes_in()) if node.has_method("goes_in") else 0.0))
-			leg.casts.append({"spell": touch["spell"], "way": (leg.point - eye).normalized(), "far": 0.0,
-				"at": feet, "when": 0.0})
+			leg.casts.append({"spell": touch["spell"], "level": touch["level"],
+				"way": (leg.point - eye).normalized(), "far": 0.0, "at": feet, "when": 0.0})
 			_come(here, here.tile, null, leg, leg.seconds, touch["cost"], here.buffs | bit)
 
 
@@ -523,7 +523,7 @@ func _put_on(here: PlanPlace, k: int) -> void:
 	leg.kind = "fly"
 	leg.to = here.tile
 	leg.seconds = float(move["draw"]) + SETTLE
-	leg.casts.append({"spell": move["spell"], "way": Vector2.ZERO, "far": 0.0,
+	leg.casts.append({"spell": move["spell"], "level": move["level"], "way": Vector2.ZERO, "far": 0.0,
 		"at": MoveMap.feet(here.tile), "when": 0.0})
 	_come(here, here.tile, null, leg, leg.seconds, move["cost"], here.buffs | (1 << k), k)
 
@@ -546,7 +546,7 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			if not drag.is_empty() and drag[1].length() >= 1.0 and move["spell"].gesture == "flick":
 				goes += drag[1]
 			var length := minf(goes.length(), most)
-			var dear: float = move["spell"].cost_at({"length": length}, int(move.get("level", 1)))
+			var dear: float = move["spell"].cost_at({"length": length}, int(move["level"]))
 			var ends := body.copy()
 			ends.carried(goes.normalized(), length)
 			if ends.at.distance_to(body.at) < 40.0:
@@ -559,8 +559,8 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			leg.seconds = seconds + float(move["draw"])
 			leg.holds.assign(holds)
 			leg.casts.assign(casts)
-			leg.casts.append({"spell": move["spell"], "way": way, "far": far, "at": body.at,
-				"when": seconds})
+			leg.casts.append({"spell": move["spell"], "level": move["level"], "way": way,
+				"far": far, "at": body.at, "when": seconds})
 			_emit(ends.tile(), ends, leg, spent + dear)
 
 
@@ -587,8 +587,8 @@ func _launch(tile: Vector2i, body: MoveBody, move: Dictionary, along: Vector2) -
 				up.jets.append({"at": up.at, "throw": effect, "way": way, "from": begins,
 					"to": begins + float(effect.get("for", 0.1)), "next": 0.0})
 		var lead := float(move["draw"]) + SETTLE
-		var casts := [{"spell": move["spell"], "way": way, "far": 0.0, "at": body.at, "when": 0.0,
-			"chancy": effect.has("aside")}]
+		var casts := [{"spell": move["spell"], "level": move["level"], "way": way, "far": 0.0,
+			"at": body.at, "when": 0.0, "chancy": effect.has("aside")}]
 		if absf(way.x) > 0.01:  # thrown to a side: it leans that way, or not
 			_fly(up.copy(), signf(way.x), casts, [{"dir": signf(way.x), "from": lead, "lead": lead}], lead,
 				move["cost"], true)
@@ -640,7 +640,8 @@ func _climb(body: MoveBody, move: Dictionary) -> void:
 		var lead := float(move["draw"]) + SETTLE + since
 		for dir: float in [1.0, -1.0]:
 			_fly(up.copy(), dir,
-				[{"spell": move["spell"], "way": Vector2.UP, "far": rise, "at": body.at, "when": 0.0}],
+				[{"spell": move["spell"], "level": move["level"], "way": Vector2.UP, "far": rise,
+					"at": body.at, "when": 0.0}],
 				[{"dir": dir, "from": lead, "climb": rise, "lead": lead}], lead, move["cost"], false)
 		rise += 2.0 * MoveMap.TILE
 
@@ -813,7 +814,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	var paid := 0.0
 	for cast: Dictionary in leg.casts:
 		if (cast["spell"] as Spell).pays_max():
-			paid += PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
+			paid += PlanSpells.dear_of(cast["spell"], int(cast["level"]))
 	leg.spent = spent
 	var price := here.price + seconds
 	var stam_cost := maxf(spent - paid, 0.0)

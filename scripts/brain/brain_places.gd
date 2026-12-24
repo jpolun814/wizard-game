@@ -126,7 +126,8 @@ func _note_blows() -> void:
 			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
 				+ AttackModel.states_worth(spell, foe, theirs, brain.threat.my_rate * w, level))
 			if worth > 0.0:
-				rows.append({"does": spell.strikes, "worth": worth, "draw": brain.draw_time(name)})
+				rows.append({"does": spell.strikes_at(level), "worth": worth,
+					"draw": brain.draw_time(name)})
 		_blows.append({"foe": foe, "rows": rows, "open_sky": open_sky})
 
 

@@ -477,8 +477,9 @@ func cost_at(info: Dictionary, level: int) -> float:
 
 ## The parts of this spell at `level`: a deep copy with each number that `levels` grows set to
 ## its grown value. A key "a.b" grows field b of each effect `a` in a part (or the part's own b
-## when that effect has no b); "for" alone grows every part's own duration. Other keys are not
-## parts keys and are left to the effect code (see `grown`).
+## when that effect has no b); "for" alone grows every part's own duration, and "reach" the most a
+## `carry` takes its caster. Other keys are not parts keys and are left to the effect code (see
+## `grown`).
 func parts_at(level: int) -> Array:
 	var out: Array = parts.duplicate(true)
 	if level <= 1:
@@ -488,6 +489,11 @@ func parts_at(level: int) -> Array:
 			for part: Dictionary in out:
 				if part.has("for"):
 					part["for"] = _grown_by(levels, key, float(part["for"]), level)
+		elif key == "reach":
+			for part: Dictionary in out:
+				for one: Dictionary in part.get("does", []):
+					if one.get("do", "") == "carry":
+						one["most"] = _grown_by(levels, key, float(one["most"]), level)
 		elif key.contains("."):
 			var pieces := key.split(".")
 			var do_name := pieces[0]

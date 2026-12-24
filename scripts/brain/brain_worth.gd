@@ -8,7 +8,8 @@ extends RefCounted
 var brain: WizardBrain
 var wizard: Wizard
 
-# spell name -> [sum, count] of what casting it was judged worth, in its fights
+# spell name -> [sum, count, sum of what a level more would have added, sum of the levels judged at]
+# of what casting it was judged worth, in its fights
 var cast_worth := {}
 
 var _school := {}        # school -> what one more page of it is worth, as last worked out
@@ -128,11 +129,8 @@ func spell_worth(name: String, level: int) -> float:
 	var spell: Spell = SpellData.spells[name]
 	var casts := BrainPriors.casts_per_fight(name) * BrainPriors.num("fights")
 	if spell.strikes.is_empty():
-		# (not an attack: judged in a fight, or what the self model gives it, less its cost)
-		var seen: Array = cast_worth.get(name, [])
-		var per := float(seen[0]) / float(seen[1]) if not seen.is_empty() \
-			else maxf(brain.self_model.spell_value(name) - brain.hands.cost_of(name), 0.0)
-		var non_attack := per * casts
+		# (not an attack: what casting it was judged to gain)
+		var non_attack := _gain_judged(name, level) * casts
 		_spell_worth_cache[cache_key] = non_attack
 		return non_attack
 	var price: float = brain.hands.price_at(spell, level)
@@ -147,6 +145,24 @@ func spell_worth(name: String, level: int) -> float:
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result
+
+
+## What a cast of a spell that does not strike gains at `level`: the mean of what it was judged to
+## in its fights, and what each level more would have added in those same looks (every level adds
+## the same step to what a spell does, see `Spell.grown`), or with no look yet, what it would gain
+## now.
+func _gain_judged(name: String, level: int) -> float:
+	var seen: Array = cast_worth.get(name, [])
+	if seen.is_empty():
+		return maxf(_cast_gain(name, level), 0.0)
+	var looks := float(seen[1])
+	var levels_more := level - float(seen[3]) / looks
+	return maxf((float(seen[0]) + float(seen[2]) * levels_more) / looks, 0.0)
+
+
+## What casting a spell for itself would gain it now at `level`, over its stamina and time.
+func _cast_gain(name: String, level: int) -> float:
+	return brain.self_model.spell_value(name, level) - brain.hands.cost_of(name, level)
 
 
 ## What the states a cast puts on the made-up rival are worth, as [share of casts, worth]: one that
@@ -322,10 +338,12 @@ func sample_casting() -> void:
 				return SpellData.spells[name].strikes.is_empty() and not SpellData.spells[name].heals()))
 	_turn = (_turn + 1) % _others.size()
 	var name: String = _others[_turn]
-	var row: Array = cast_worth.get(name, [0.0, 0])
-	var gain: float = brain.self_model.spell_value(name) - brain.hands.cost_of(name)
+	var row: Array = cast_worth.get(name, [0.0, 0, 0.0, 0])
+	var level := maxi(wizard.ledger.level(name), 1)
+	var gain := _cast_gain(name, level)
 	if gain > 0.0:  # (what it is worth when it would be cast: it is not cast otherwise)
-		cast_worth[name] = [float(row[0]) + gain, int(row[1]) + 1]
+		cast_worth[name] = [float(row[0]) + gain, int(row[1]) + 1,
+			float(row[2]) + _cast_gain(name, level + 1) - gain, int(row[3]) + level]
 
 
 ## What the best blow of a kit does on average against a whole rival at the distances fights are

@@ -116,7 +116,8 @@ func _flick(spell: Spell, facing: float) -> PackedVector2Array:
 	target.y -= 0.5 * fall * flight * flight
 	var aim := (target - start).angle() + brain.rng.randfn(0.0,
 		(0.1 if fall > 0.0 else 0.16) * (1.0 - brain.skill) * brain.clumsy)
-	var carry := spell.effect_of("carry")
+	var carry := Motion.of_level(spell.spell_name, "carry",
+		wizard.ledger.level(spell.spell_name))
 	var long := minf(start.distance_to(seen) + 80.0,
 		float(carry["most"])) if not carry.is_empty() else 90.0
 	return BrainStrokes.line(start, start + Vector2.from_angle(aim) * long)

@@ -40,55 +40,68 @@ func _horizon(seconds: float) -> float:
 	return minf(seconds, BrainPriors.num("fight_seconds"))
 
 
-## What casting it is worth.
-func spell_value(spell_name: String) -> float:
+## What casting it is worth, at the level it is held at, or at `level` when that is asked.
+func spell_value(spell_name: String, level := 0) -> float:
 	if still_stands(SpellData.spells[spell_name]):
 		return 0.0
-	return kept_value(spell_name)
+	return kept_value(spell_name, level)
 
 
-## What having it up is worth, whether or not it is up already (see BrainHeld).
-func kept_value(spell_name: String) -> float:
+## What having it up is worth, whether or not it is up already (see BrainHeld), at the level it is
+## held at, or at `level` when that is asked.
+func kept_value(spell_name: String, level := 0) -> float:
 	var spell: Spell = SpellData.spells[spell_name]
-	var helps := spell.helps
+	if level < 1:
+		level = maxi(wizard.ledger.level(spell_name), 1)
+	var helps := spell.helps_at(level)
+	var cover_lasts := _stands_for(spell, spell.cover_lasts, level)
+	var lasts := _stands_for(spell, spell.lasts, level)
 	var total := 0.0
 	var deficit := Wizard.MAX_STAMINA - wizard.max_stamina
 	var w: float = brain.threat.worth_now()
 	var feet := wizard.global_position
 	if spell.heals():
-		total += _spell_heal(spell, deficit)
+		total += _spell_heal(spell, deficit, level)
 	if helps.has("fetches"):
 		total += _fetched_page()
 	if helps.has("echoes"):
-		total += _echoed(spell)
+		total += _echoed(lasts, helps)
 	if "featherlight" == spell.effect_of("state").get("state", ""):
 		total += _soft_landing()
 	if spell.covers == "shield" and not WizardStatus.has_shield(wizard):
 		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
-			ThreatModel.SHIELDED)) * _horizon(spell.cover_lasts)
+			ThreatModel.SHIELDED)) * _horizon(cover_lasts)
 		total += brain.threat.still_hit(feet, INF) if not brain.picture.shots.is_empty() else 0.0
 	if spell.covers == "screen":
-		var lasting := _horizon(spell.cover_lasts)
+		var lasting := _horizon(cover_lasts)
 		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
 			ThreatModel.NEEDS_SIGHT)) * lasting
 		# it cannot be seen out of either
 		total -= brain.threat.my_rate * w * lasting * float(BrainPriors.data()["hit"]["all"]["aim"])
 	if spell.covers == "lure":
-		total += incoming() * _horizon(spell.lasts) * spell.absorbs
+		total += incoming() * _horizon(lasts) * spell.absorbs
 	elif spell.blows > 0:
 		if wizard.veil <= 0:
-			var blows := minf(_hit_rate() * BrainPriors.num("fight_seconds"), float(spell.blows))
+			var turns := float(spell.grown_int("blows", spell.blows, level))
+			var blows := minf(_hit_rate() * BrainPriors.num("fight_seconds"), turns)
 			total += blows * brain.threat.mean_blow() * spell.absorbs
 	elif spell.absorbs > 0.0 and not ("sturdy" in spell.applies and wizard.obsidian_time > 0.0):
-		total += incoming() * _horizon(spell.lasts if spell.lasts > 0.0 else float(helps.get("slows_near",
+		total += incoming() * _horizon(lasts if lasts > 0.0 else float(helps.get("slows_near",
 			0.0))) * spell.absorbs
 	if helps.has("wall") and not brain.picture.foes.is_empty():
 		total += (brain.threat.rate_at(feet) - brain.threat.rate_at(feet, -1.0,
 			ThreatModel.STRAIGHT)) * _horizon(INF)
 	if helps.get("rooted", false):  # while it holds to the spot it cannot get out of a blow's way
 		total -= maxf(brain.threat.rate_at(feet, 0.0) - brain.threat.rate_at(feet), 0.0) * _horizon(
-			spell.lasts)
+			lasts)
 	return total + gifts_value(helps)
+
+
+## Seconds that what a spell raises stands at `level`, when it stands `seconds` at level 1 (its
+## `lasts` or `cover_lasts`): grown by the step the game grows it by, "seconds" or its state's own
+## "state.for" (a spell has one or neither).
+static func _stands_for(spell: Spell, seconds: float, level: int) -> float:
+	return spell.grown("state.for", spell.grown("seconds", seconds, level), level)
 
 
 ## What saying it is worth.
@@ -185,11 +198,10 @@ func gifts_value(helps: Dictionary) -> float:
 
 ## What its spells cast again would add: as much harm as it does itself, for as long as the copies
 ## come, which the harm coming at it cuts short.
-func _echoed(spell: Spell) -> float:
-	var seconds := spell.grown("seconds", spell.lasts, wizard.ledger.level(spell.spell_name))
+func _echoed(seconds: float, helps: Dictionary) -> float:
 	var rate := incoming()
 	if rate > 0.0:
-		seconds = minf(seconds, float(spell.helps["breaks_at"]) / rate)
+		seconds = minf(seconds, float(helps["breaks_at"]) / rate)
 	return _more_harm(brain.threat.my_rate * brain.threat.worth_now() * _horizon(seconds))
 
 
@@ -211,19 +223,19 @@ func _more_harm(points: float) -> float:
 	return minf(points, brain.picture.to_be_had())
 
 
-func _spell_heal(spell: Spell, deficit: float) -> float:
-	var helps := spell.helps
+func _spell_heal(spell: Spell, deficit: float, level: int) -> float:
+	var helps := spell.helps_at(level)
 	var wet := wizard.is_wet()
 	if "burning" in spell.applies and (wet or wizard.burning_time > 0.0):
 		return 0.0  # a sear does nothing on a wet body, and nothing more on a burning one
-	var net := SpellFacts.net_heal(spell.spell_name, wet, deficit, wizard.is_oiled())
+	var net := SpellFacts.net_heal(spell.spell_name, wet, deficit, wizard.is_oiled(), level)
 	if helps.has("servings"):  # food left to be eaten: worth what no food it knows of would mend
-		var all := float(helps["servings"]) * spell.heal_at(wizard.ledger.level(spell.spell_name))
+		var all := float(helps["servings"]) * spell.heal_at(level)
 		return clampf(deficit - brain.notice.food_held(), 0.0, all)
 	if helps.get("stays", false):  # a thing left in the world: had for as long as it stays by it
 		if HealingSpring.of(wizard.get_tree(), wizard) != null:
 			return 0.0
-		var rate: float = SpellFacts.parse_heal(spell.heal)["per_sec"]
+		var rate := spell.heal_at(level)  # (what a spring gives is so much a second)
 		return minf(rate * _unbroken(deficit / maxf(rate, 0.1)), deficit)
 	if helps.get("hit_ends", false) and spell.span > 0.0:
 		return net * _unbroken(spell.span) / spell.span

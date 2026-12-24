@@ -60,7 +60,7 @@ static func stamina_of_way(legs: Array[PlanLeg]) -> float:
 		total += leg.spent
 		for cast: Dictionary in leg.casts:
 			if (cast["spell"] as Spell).pays_max():
-				total -= PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
+				total -= PlanSpells.dear_of(cast["spell"], int(cast["level"]))
 	return maxf(total, 0.0)
 
 ## The maximum stamina the way's casts take.
@@ -69,7 +69,7 @@ static func max_of_way(legs: Array[PlanLeg]) -> float:
 	for leg in legs:
 		for cast: Dictionary in leg.casts:
 			if (cast["spell"] as Spell).pays_max():
-				total += PlanSpells.dear_of(cast["spell"], int(cast.get("level", 1)))
+				total += PlanSpells.dear_of(cast["spell"], int(cast["level"]))
 	return total
 
 

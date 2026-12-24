@@ -6,8 +6,8 @@ extends RefCounted
 var kind := ""
 var to := Vector2i.ZERO        # the tile it ends on, or hangs in
 var hangs := false
-# {"spell", "way" (a unit vector, of a stroke), "far" (its length), "at" (where from), "when"
-# (seconds into the leg)}
+# {"spell", "level" (the caster's, of that spell), "way" (a unit vector, of a stroke),
+# "far" (its length), "at" (where from), "when" (seconds into the leg)}
 var casts: Array[Dictionary] = []
 var holds: Array[Dictionary] = []   # {"dir", "from" (seconds into the leg)}
 var seconds := 0.0

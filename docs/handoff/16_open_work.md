@@ -84,7 +84,7 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
 - Body physics differs by 0.0015 px at a slope landing (issue #4, open).
 - The movement replay on seed 3 (a pond's slow and sink a tick early on the copy): issue #3, closed 2026-12-16.
 - The network sweep on seed 3 (three early checks fail in a full run, pass alone): issue #6, closed.
-- The AI's own-cast reads now use each spell's level: can-cast check, hand price, gate price, planner costs. Rivals are still read at level 1 (`brain_threat.gd`, `brain_belief.gd`), by design (the owner's rule for rivals' levels is not built).
+- The AI's own-cast reads now use each spell's level: can-cast check, hand price, gate price, planner costs, and since 2026-12-23 (#203) heals and other spells for itself, the reach its feet count on, Shadow Step's carry and the price of a planned cast. Rivals are still read at level 1 (`brain_threat.gd`, `brain_belief.gd`), by design (the owner's rule for rivals' levels is not built).
 - Spore Puff's cone is grown inside its own effect script (`spore_puff.gd`); the brain reads only pellets and spread for Barbs, which has no level for them.
 - Rivals' levels are not shown on screen (the pickup line spawns over the person's own wizard only) and the brain reads a rival at level 1, as step 10.4 of 32b says (honest default, per 28_server_bot_audit.md).
 

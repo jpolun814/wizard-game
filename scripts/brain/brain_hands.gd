@@ -88,14 +88,16 @@ func _stroke_cost(spell_name: String, side: float, on_errand := false) -> float:
 	return cost
 
 
-## What casting a spell costs it here: its stamina, and the time of the stroke.
-func cost_of(spell_name: String) -> float:
-	return _price(SpellData.spells[spell_name], 0.0) + _stroke_cost(spell_name, wizard.facing)
+## What casting a spell costs it here: its stamina, and the time of the stroke. At the level it is
+## held, or at `level` when that is asked.
+func cost_of(spell_name: String, level := 0) -> float:
+	return _price(SpellData.spells[spell_name], 0.0, level) + _stroke_cost(spell_name, wizard.facing)
 
 
-## The price of paying for it now, at the level it is held.
-func _price(spell: Spell, dist: float) -> float:
-	var level: int = wizard.ledger.level(spell.spell_name)  # the cost falls with the caster's level
+## The price of paying for it now, at the level it is held, or at `level` when that is asked.
+func _price(spell: Spell, dist: float, level := 0) -> float:
+	if level < 1:  # the cost falls with the caster's level
+		level = wizard.ledger.level(spell.spell_name)
 	if spell.size_from == Spell.Size.STEP_LENGTH:  # it costs by how far it carries
 		return price_at(spell, level, {"length": dist + AttackModel.HALF_BODY * 2.0})
 	return price_at(spell, level)
@@ -256,7 +258,7 @@ func _defences(out: Array[Dictionary]) -> void:
 	for name: String in SpellData.that_carry():
 		if not brain.ready_to_cast(name):
 			continue
-		var far: float = SpellData.spells[name].effect_of("carry")["most"]
+		var far := Motion.number_level(name, "carry", "most", wizard.ledger.level(name))
 		var draw := brain.draw_time(name)
 		for side: float in [-1.0, 1.0]:
 			var there: Vector2 = brain.ground.over_ground(side * far) + Vector2(0.0, 10.0)
