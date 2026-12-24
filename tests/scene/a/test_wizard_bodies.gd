@@ -162,3 +162,24 @@ func test_recovery_gives_back_only_what_the_wizard_lost() -> void:
 	wizard.take_damage(9999, false)
 	assert_eq(wizard.mending.recent_loss(), minf(100.0, Mending.RECOVERY_MOST), "all it had")
 	wizard.free()
+
+
+func test_nothing_lands_just_after_a_second_chance() -> void:
+	var wizard := _wizard(Vector2.ZERO)
+	wizard.mending.arm()
+	wizard.take_damage(9999)
+	assert_false(wizard.dead)
+	var back := wizard.max_stamina
+	var source := RefCounted.new()
+	wizard.take_damage(20, true, false, source)
+	assert_eq(wizard.max_stamina, back, "a blow that names its source")
+	wizard.take_damage(20, false)
+	assert_eq(wizard.max_stamina, back, "one that waits for no pause (a burn, a punch)")
+	wizard.veil = 1
+	wizard.take_damage(20, true, false, source)
+	assert_eq(wizard.veil, 1, "a veil is not spent on it")
+	wizard.veil = 0
+	_step(wizard, Mending.SECOND_CHANCE_GRACE + 0.05)
+	wizard.take_damage(20, true, false, source)
+	assert_eq(wizard.max_stamina, back - 20.0, "and then they do")
+	wizard.free()

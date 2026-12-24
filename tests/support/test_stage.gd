@@ -54,6 +54,7 @@ static func reset_wizard(wizard: Wizard, where: Vector2) -> void:
 	wizard.fainted = false
 	wizard.max_stamina = Wizard.MAX_STAMINA
 	wizard.stamina = Wizard.MAX_STAMINA
+	wizard.untouchable = 0.0
 	wizard.frozen_time = 0.0
 	wizard.wet_time = 0.0
 	wizard.burning_time = 0.0

@@ -114,9 +114,10 @@ static func frozen_left(w: Wizard) -> float:
 	return w.frozen_time
 
 
-## A grace in which no blow lands.
+## A grace in which no blow lands. (Not the pause after a hit, `Wizard.grace`, which many blows are
+## meant to get through.)
 static func give_grace(w: Wizard, seconds: float) -> void:
-	w.grace = maxf(w.grace, seconds)
+	w.untouchable = maxf(w.untouchable, seconds)
 
 
 ## Ends the wizard's life when its stamina is gone: a bear is beaten and not the wizard, a second
@@ -162,6 +163,7 @@ static func pass_away(w: Wizard) -> void:
 ## The timers and the stamina of a frame: what runs out, what comes back, the breath.
 static func tick_timers(w: Wizard, delta: float) -> void:
 	w.grace -= delta
+	w.untouchable = maxf(w.untouchable - delta, 0.0)
 	for id: int in w.source_grace.keys():
 		w.source_grace[id] -= delta
 		if w.source_grace[id] <= 0.0:

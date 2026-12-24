@@ -51,6 +51,7 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"tangle_time": w.tangle_time,
 		"surf_time": w.surf_time,
 		"grace": w.grace,
+		"untouchable": w.untouchable,
 		"source_grace": w.source_grace.duplicate(),
 		"facing": w.facing,
 		"flying": w.flying,

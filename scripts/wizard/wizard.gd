@@ -363,6 +363,8 @@ var since_spend := 0.0
 var stepping := false
 var flash := 0.0        # red flash after being hit
 var grace := 0.0        # time left of the safety after a hit
+# time left of the safety after a second chance, in which no blow lands, whatever struck it
+var untouchable := 0.0
 # hit source (instance id) -> time left before that source can hit this wizard again (see
 # take_damage)
 var source_grace := {}
@@ -536,7 +538,7 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 			float(amount) >= max_stamina)
 		# the machine that drives this wizard decides what a hit does, and shows it here (see _show_hurt)
 		return
-	if (projectile and shield_time > 0.0) or dead or (grace_hit
+	if untouchable > 0.0 or (projectile and shield_time > 0.0) or dead or (grace_hit
 		and _safe_from(source)) or amount <= 0:
 		return
 	if veil > 0 or veil_cool > 0.0:
