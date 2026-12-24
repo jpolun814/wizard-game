@@ -20,6 +20,8 @@ extends Node2D
 signal about_to_change(area: Rect2)
 signal changed(area: Rect2)
 
+# how far round a pit the ground may differ from before (the outline is smoothed again)
+const DUG_MARGIN := 16.0
 const GRASS_BAND := 24.0  # how deep the grass along the top of the ground is, in world pixels
 # pixels between two of the waiting room's ground heights: fine enough for a pit to keep the shape
 # that was drawn
@@ -342,19 +344,24 @@ func dug(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Arr
 func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> bool:
 	MatchRecorder.event(self, "dig",
 		{"x": int(at.x), "y": int(at.y), "half_width": int(half_width), "depth": int(depth)})
-	var area := Rect2(at - Vector2(half_width + 16.0, 48.0),
-		Vector2(half_width * 2.0 + 32.0, depth + 112.0))
 	if tiled:
 		if _rock_world == null:
 			return false
-		about_to_change.emit(area)
-		var dug := _rock_world.dig(at, half_width, depth, profile)
-		if dug:
-			_changed.append(area)
-			changed.emit(area)
-		return dug
+		# (before the cut is known: up into a roof or down, and widened to take a thin wall beside it)
+		var side := half_width + RockWorld.THIN_WALL + DUG_MARGIN * 2.0
+		about_to_change.emit(Rect2(at - Vector2(side, depth + 112.0),
+			Vector2(side * 2.0, depth * 2.0 + 224.0)))
+		var pit := _rock_world.dig(at, half_width, depth, profile)
+		if not pit.has_area():
+			return false
+		var cut := pit.grow(DUG_MARGIN)
+		_changed.append(cut)
+		changed.emit(cut)
+		return true
 	if _edges.is_empty() or absf(at.y - _ground_y(at.x)) > 48.0:
 		return false
+	var area := Rect2(at - Vector2(half_width + DUG_MARGIN, 48.0),
+		Vector2(half_width * 2.0 + DUG_MARGIN * 2.0, depth + 112.0))
 	about_to_change.emit(area)
 	# The waiting room's ground is one line of heights: sink the columns under the pit, steep at the
 	# sides and flat at the bottom.

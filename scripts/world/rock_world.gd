@@ -136,9 +136,10 @@ func _build_collision() -> void:
 ## Digs a pit into the open ground at a point: the stretch of the surface within `half_width` of it
 ## sinks to a bowl `depth` deep. The outline
 ## the rock is cut from is changed and the world is cut again from it, so the ground is drawn and
-## solid as the pit. False when there is no
+## solid as the pit. Returns the box of the pit
+## that was cut, which may be dug upward or wider than was asked, or an empty box when there is no
 ## open ground there to dig.
-func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
+func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> Rect2:
 	# a pit sinks into the ground below; under a roof it is dug up into the rock above
 	var way := -1.0 if _faces_down_near(at) else 1.0
 	var span := _pit_span(at, half_width, way)
@@ -148,7 +149,7 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	half_width = (right - left) * 0.5
 	var best_loop := _loop_near(at)
 	if best_loop < 0:
-		return false
+		return Rect2()
 	# long straight runs have only their ends, and a pit is narrower than that
 	var points := _densified(_loops[best_loop], 8.0)
 	var count := points.size()
@@ -170,7 +171,7 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 			and absf(points[last + 1].y - at.y) <= 40.0 and last - best_index < 40):
 		last += 1
 	if last - first < 4:
-		return false
+		return Rect2()
 	var a := points[first]
 	var b := points[last]
 	var left_to_right := a.x <= b.x
@@ -195,7 +196,7 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	var pieces := Geometry2D.merge_polygons(outline,
 		pit) if is_air else Geometry2D.clip_polygons(outline, pit)
 	if pieces.is_empty():
-		return false
+		return Rect2()
 	dug.emit(pit)
 	_loops.remove_at(best_loop)
 	if is_air and way < 0.0:
@@ -207,7 +208,7 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 			piece.reverse()
 		_loops.append(piece)
 	_rebuild()
-	return true
+	return _bounds(pit)
 
 
 ## How far a pit really reaches: rock too thin to stand between this pit and another one beside it
