@@ -64,6 +64,11 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target) or target.dead or _age >= seconds:
 		queue_free()
 		return
+	# (a cure takes the confusion off, and the casting goes with it; the machine that plays a wizard is
+	# the one that knows)
+	if fights and not target.is_likeness() and target.rage_time <= 0.0:
+		queue_free()
+		return
 	global_position = target.center() + Vector2(0.0, -46.0)
 	queue_redraw()
 	if fights and not target.is_likeness():

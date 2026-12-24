@@ -48,3 +48,26 @@ func test_every_wound_and_curse_goes() -> void:
 	assert_null(Hemorrhage.on(tree, victim))
 	assert_null(Hex.on(tree, victim))
 	victim.free()
+
+
+## A fit of casting ends with the cure that takes the confusion off.
+func test_a_cure_ends_the_casting_of_fight_or_flight() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	var frenzy: FightOrFlight = null
+	for throw: int in 20:  # (the throw of the dice that fights)
+		var dice := RandomNumberGenerator.new()
+		dice.seed = throw
+		if dice.randf() < 0.5:
+			frenzy = FightOrFlight.new()
+			dice.seed = throw
+			frenzy.dice = dice
+			break
+	frenzy.target = victim
+	_lab.add_child(frenzy)
+	await wait_physics_frames(2)
+	assert_gt(victim.rage_time, 0.0)
+	Substances.wash(victim)
+	var stamina := victim.stamina
+	await wait_seconds(3.0)
+	assert_eq(victim.stamina, stamina, "nothing more is cast or paid for")
+	assert_false(is_instance_valid(frenzy), "it is over")
