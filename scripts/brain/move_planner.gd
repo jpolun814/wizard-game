@@ -42,7 +42,8 @@ func forget_failures() -> void:
 ## Whether there is a way to a tile by its spells: "found", "none", or "thinking" (ask again: it
 ## goes on thinking in `tick_thought`).
 func ask(to: Vector2i) -> String:
-	if ask_before(to) or not _go.wizard.nav.has_ground():
+	# (nothing is drawn by a bear or a golem; that is no fault of the way, so it is not remembered)
+	if (ask_before(to) or not _go.wizard.nav.has_ground() or WizardShow.shifted(_go.wizard)):
 		return "none"
 	var here := MoveWorld.standing_on(_go)
 	if here == WorldNav.NONE:
@@ -141,11 +142,9 @@ func has_thought(to: Vector2i) -> bool:
 	var plan: MovePlan = kept["plan"]
 	if _is_busy(plan) or not plan.found:
 		return false
-	var spent := 0.0
-	for leg in plan.legs():
-		spent += leg.spent
-	# thought with other pages, or with more stamina than it has now
-	if kept["book"] != _go.wizard.ledger.version or spent > _go.wizard.stamina:
+	# thought with other pages, or with more stamina than it has now where it could not wait for it
+	if (kept["book"] != _go.wizard.ledger.version
+			or not plan.can_be_paid(_go.wizard.stamina, _go.wizard.max_stamina)):
 		plans.erase(to)
 		return false
 	_turn_to(to, kept)

@@ -68,6 +68,8 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_hands.gd` | `HandOptions` | every thing the hands can do now, each scored |
 | `brain_places.gd` | `BrainPlaces` | every place the feet can make for nearby, each scored |
 | `brain_goals.gd` | `BrainGoals` | where to travel: every page, portal, gate, rival, unseen ground, each scored |
+| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place |
+| `brain_progress.gd` | `BrainProgress` | how each errand is getting on: the time and the tries that came to nothing |
 | `wizard_brain.gd` | `WizardBrain` | sense, picture, choose, carry out |
 | `sky_brain.gd`, `sky_places.gd`, `sky_goals.gd` | `SkyBrain`, `SkyPlaces`, `SkyGoals` | the same, for the sky world, where places are anywhere in the air |
 
@@ -83,7 +85,9 @@ No wait or giving-up time is typed. `BrainMoves` holds them all; `tools/estimate
 | how often a kind of move comes off; the planner expects 1 / p tries | [rule of succession](https://en.wikipedia.org/wiki/Rule_of_succession) | the same rule with nothing seen: even odds |
 | how much longer a hold-up lasts | mean residual life from the [Kaplan-Meier estimate](https://en.wikipedia.org/wiki/Kaplan%E2%80%93Meier_estimator) | as long again as it has lasted (an assumption: [Lindy](https://en.wikipedia.org/wiki/Lindy_effect)) |
 
-Each errand keeps the time it has lost (spent without getting nearer) and what its failed tries are expected still to take. Both are added to what the errand
+Each errand keeps the time it has lost (spent without getting nearer, by the seconds of its way still to go; when the way's end moves, with its rival or to the
+next stretch of ground it has not seen, what it is measured against moves as much; the time lost stands until it is nearer than ever, or comes up with the
+rival it hunts) and what its failed tries are expected still to take. Both are added to what the errand
 takes, so a stuck errand's rate falls until another is worth more (the marginal value theorem, https://en.wikipedia.org/wiki/Marginal_value_theorem). A change in
 the ground forgets it all.
 

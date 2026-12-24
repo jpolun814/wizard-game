@@ -46,6 +46,14 @@ static func regen_wait(w: Wizard) -> float:
 	return maxf(Wizard.REGEN_DELAY - w.since_spend, 0.0)
 
 
+## Whether a body has the stamina to jump. (A bear or a golem jumps for nothing, and what is no
+## wizard has none to spend.)
+static func can_jump(body: Node2D) -> bool:
+	var w := body as Wizard
+	return (w == null or w.bear.on or w.golem.on or w.infinite_time > 0.0
+			or w.stamina >= Wizard.JUMP_COST)
+
+
 ## Seconds a jump from level ground keeps it in the air.
 static func air_time(w: Wizard) -> float:
 	return 2.0 * absf(Wizard.JUMP_VELOCITY) / w.gravity

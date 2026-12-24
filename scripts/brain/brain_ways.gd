@@ -23,6 +23,11 @@ func _init(owner: WizardBrain) -> void:
 	brain = owner
 
 
+## Its body has changed: the ways it had worked out were for the one before.
+func forget() -> void:
+	_found.clear()
+
+
 ## The way from about here to a place, by the name it is kept under: empty when there is none, null
 ## when its search is not paid for yet.
 func from_here(start: Vector2i, stand: Vector2i, id: Variant) -> Variant:

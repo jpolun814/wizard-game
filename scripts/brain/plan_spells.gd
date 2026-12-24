@@ -52,7 +52,8 @@ func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float,
 							rides.append({"spell": spell, "cost": dear, "draw": base["draw"], "level": level,
 								"speed": float(one["speed"]), "lasts": lasts, "laid": false,
 								"floats": floats(spell, level), "steep": float(one.get("steep", INF)),
-								"reads": float(one.get("reads", 0.0))})
+								"reads": float(one.get("reads", 0.0)),
+								"gentle": float(one.get("gentle", INF)), "drain": float(one.get("drain", 0.0))})
 					"solid":
 						# a slab from the ground, as the stroke leans: walked up like a ramp
 						if spell.targeting == "raised":

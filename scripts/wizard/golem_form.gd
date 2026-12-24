@@ -70,6 +70,14 @@ func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
 
 
+## How far a golem leaps, in tiles, as the map of ways has it for a wizard: rows, columns, and
+## columns on the level. It goes up by the square of its jump, and along by its pace for as long as
+## its jump lasts.
+static func leap() -> Vector3i:
+	return Vector3i(int(WorldBuilder.JUMP_ROWS * jump * jump),
+		int(WorldBuilder.JUMP_COLS * jump * speed), int(WorldBuilder.JUMP_FAR * jump * speed))
+
+
 ## The ground grows up around the wizard, and a golem stands up out of it.
 func begin(spell_level := 1) -> void:
 	duration = Motion.number_level("Golem", "body", "for", spell_level)

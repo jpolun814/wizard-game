@@ -30,6 +30,7 @@ var waiting_way := {}
 
 
 var _path: Array[Vector2i] = []
+var _along := PackedFloat32Array()  # how far along the path each of its tiles is, in tiles
 var _next := 0
 var _stuck := 0.0
 # tile -> times the way to it has been given up (see BrainMoves.wait); forgotten once it gets there
@@ -57,6 +58,9 @@ var _answers := 0.0
 ## Sets out along a path (its first tile is where the wizard stands).
 func set_path(path: Array[Vector2i]) -> void:
 	_path = path
+	_along.resize(path.size())
+	for k in path.size():
+		_along[k] = _along[k - 1] + Vector2(path[k] - path[k - 1]).length() if k > 0 else 0.0
 	_next = 1
 	_stuck = 0.0
 	_best = INF
@@ -126,6 +130,11 @@ func wait() -> void:
 ## Moves still to make along the way.
 func remaining() -> int:
 	return maxi(_path.size() - _next, 0)
+
+
+## The seconds the moves still to make take at a walk, the one in hand counted whole.
+func seconds_left() -> float:
+	return (_along[_path.size() - 1] - _along[_next - 1]) * TILE / WALK if not done() else 0.0
 
 
 func goal() -> Vector2i:
@@ -262,6 +271,14 @@ func _leap_or_walk(body: CharacterBody2D, feet: Vector2, grounded: bool, delta: 
 	var past := (feet.x - (from.x + 0.5) * TILE) * signf(goal_tile.x - from.x)
 	if grounded and leaps and not _jumped and _stuck > _answer(body) and past > TILE:
 		out["dir"] = -signf(goal_tile.x - from.x)  # it has come past where the leap begins: back to it
+		return _track(out, feet, goal_tile, delta)
+	if grounded and leaps and not _jumped and not held and not WizardMotion.can_jump(body):
+		# it stands till it has the stamina, which does not come back to one who walks; waiting is not
+		# being stuck (unless it can never have so much)
+		out["dir"] = 0.0
+		if body.max_stamina >= Wizard.JUMP_COST:
+			_stuck = 0.0
+			return out
 		return _track(out, feet, goal_tile, delta)
 	if grounded and leaps and not _jumped and not held:
 		out["jump"] = true

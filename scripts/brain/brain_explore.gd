@@ -87,6 +87,12 @@ func choose_explore(start: Vector2i) -> bool:
 	return false
 
 
+## Its body has changed: the places it was weighing were weighed by the ways of the one before.
+func weigh_again() -> void:
+	_job = {}
+	_pick = {}
+
+
 ## Whether there is ground it has never had on its screen, with somewhere to stand, against ground
 ## it has: a frontier. With none, frontier exploration is over.
 func ground_left() -> bool:
@@ -207,7 +213,7 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	if harm >= wizard.max_stamina:
 		return out  # (nothing is learned by one who dies on the way)
 	# (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
-	var lost := float(brain.goals.lost.get(square_at(tile),
+	var lost := float(brain.goals.progress.lost.get(square_at(tile),
 		0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)
 	out["cost"] = WorldNav.length(path) + lost * Wizard.SPEED / WizardRoute.TILE
 	out["path"] = path
