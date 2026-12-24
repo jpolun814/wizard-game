@@ -23,6 +23,7 @@ const FIELDS := {
 	"decoy": [TYPE_FLOAT, -1.0, 1.0],
 	"jump_strength": [TYPE_FLOAT, 0.0, 1.0],
 	"buttons": [TYPE_INT, 0, 7],
+	"hands_taken": [TYPE_BOOL],
 	"jump": [TYPE_BOOL],
 	"jump_released": [TYPE_BOOL],
 	"down": [TYPE_BOOL],

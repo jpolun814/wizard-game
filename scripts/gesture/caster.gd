@@ -96,6 +96,11 @@ func read(record: InputRecord) -> void:
 			_conclude_pending()
 	if not enabled:
 		return
+	if record.hands_taken:
+		# the chant box or the menu has the person's hands: the stroke is put out, and the zero buttons
+		# such a record shows are not the button being let go
+		clear_stroke()
+		return
 	var held := record.buttons
 	var samples := record.cursor
 	if _wait_for_release:
