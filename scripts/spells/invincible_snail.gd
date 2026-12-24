@@ -65,7 +65,7 @@ static func carry_on(world: World) -> Array[Dictionary]:
 	for snail: InvincibleSnail in world.get_tree().get_nodes_in_group("snails"):
 		var seat := world.seats.find(snail.target)
 		if seat >= 0 and SpellTargets.affects(snail.target):
-			out.append({"seat": seat})
+			out.append({"seat": seat, "by": world.seats.find(MatchStats.owner_of(snail))})
 	return out
 
 
@@ -85,7 +85,13 @@ static func arrive(world: World) -> void:
 		var at := _arrive_spot(world, hunted, sky, floors)
 		# (named for its quarry: a machine that was not told of every snail has fewer to bring, and must
 		# not take one for another)
-		conjure(world, at, hunted, null, "Snail_brought_%d_%d" % [seat, brought[seat]], true)
+		var snail := conjure(world, at, hunted, null, "Snail_brought_%d_%d" % [seat, brought[seat]],
+			true)
+		var by: int = each["by"]
+		if by >= 0 and by < world.seats.size() and is_instance_valid(world.seats[by]):
+			# whose it still is, for the count of what they do (see MatchStats.owner_of); not its
+			# `caster`, which is what lets a new cast take its place
+			snail.set_meta("caster", world.seats[by])
 	world.state.snails = []
 
 
@@ -192,7 +198,11 @@ func _physics_process(delta: float) -> void:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		var gap := SpellTargets.center_of(wizard) - global_position
 		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
+			var stats := MatchStats.of(wizard)
+			if MatchStats.owner_of(self) != null:
+				stats.strike(self)
 			wizard.take_damage(99999, true, false, null, self)
+			stats.strike(null)  # (a blow that was turned away is no longer waiting)
 
 
 ## A shove of air (Push) sends it flying, though nothing else harms or moves it.

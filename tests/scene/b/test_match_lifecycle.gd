@@ -58,6 +58,7 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	assert_gt(snails.size(), 0)
 	assert_eq(String(snails[0].name), "Snail_brought_%d_1" % carried_snails[0]["seat"],
 		"named for its quarry, as on every machine")
+	assert_eq(MatchStats.owner_of(snails[0]), w2.player, "still the doing of whoever sent it")
 	for s: Node2D in snails:
 		assert_gt(s.global_position.distance_to(SpellTargets.center_of(w2.player)), 100.0)
 

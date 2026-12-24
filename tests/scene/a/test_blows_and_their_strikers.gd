@@ -330,6 +330,84 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 		node.free()
 
 
+## A skeleton's blow is its master's doing: it is counted as their damage, their kill and their
+## Stitch, once. One with no master does it for nobody.
+func test_a_raised_skeletons_blow_is_its_masters() -> void:
+	var master := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var other := _mob("dummy", Vector2(200.0, 0.0))
+	other._spawn = 0.0
+	other.hp = 1000
+	var stats := MatchStats.of(victim)
+	stats.begin(master, _lab.state)
+	var raised := _mob("basic", Vector2(400.0, 0.0), {"master": master, "roams": true})
+	var wild := _mob("basic", Vector2(500.0, 0.0), {"roams": true})
+	raised.set_physics_process(false)
+	wild.set_physics_process(false)
+	master.mending.begin("stitch")
+	for body: Node2D in [victim, other]:
+		TestStage.reset_wizard(master, _spot + Vector2(900.0, 0.0))
+		master.max_stamina = 100.0
+		var dealt := stats.dealt
+		Blows.land(body, 10, raised)
+		assert_almost_eq(stats.dealt, dealt + 10.0, 0.01, "dealt")
+		assert_almost_eq(master.max_stamina, 100.0 + Mending.STITCH_PER_HIT, 0.01, "one stitch")
+		assert_true(stats.last_striker_is_cleared())
+		master.mending.tick(1.0)  # (the allowance of healing over time fills again)
+	var before := stats.dealt
+	victim.grace = 0.0
+	Blows.land(victim, 10, wild)
+	Blows.land(other, 10, wild)
+	assert_almost_eq(stats.dealt, before, 0.01, "nobody's skeleton")
+	victim.grace = 0.0
+	victim.veil = 1
+	victim.veil_cool = 0.0
+	Blows.land(victim, 10, raised)
+	assert_true(stats.last_striker_is_cleared(), "a blow turned away")
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	victim.veil_cool = 0.0
+	victim.max_stamina = 5.0
+	Blows.land(victim, 10, raised)
+	assert_eq(stats.kills, 1)
+	stats.begin(_lab.player, _lab.state)
+	for node: Node in [master, victim]:
+		node.free()
+
+
+## A snail's touch is the doing of whoever sent it, and its sender's own death by it is nobody's.
+func test_a_snails_touch_is_its_casters() -> void:
+	var sender := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var stats := MatchStats.of(victim)
+	stats.begin(sender, _lab.state)
+	var snail := InvincibleSnail.conjure(_lab, victim.center(), victim, sender, "SnailTest", true)
+	snail.set_physics_process(false)
+	victim.veil = 1
+	victim.veil_cool = 0.0
+	snail._physics_process(1.0 / 60.0)
+	assert_true(stats.last_striker_is_cleared(), "a touch turned away")
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	victim.veil_cool = 0.0
+	snail.global_position = victim.center()
+	snail._physics_process(1.0 / 60.0)
+	assert_true(victim.dead)
+	assert_eq(stats.kills, 1)
+	assert_gt(stats.dealt, 0.0)
+	var dealt := stats.dealt
+	snail.global_position = sender.center()
+	snail.target = sender
+	snail._physics_process(1.0 / 60.0)
+	assert_true(sender.dead)
+	assert_eq(stats.kills, 1)
+	assert_almost_eq(stats.dealt, dealt, 0.01)
+	snail.free()
+	stats.begin(_lab.player, _lab.state)
+	for node: Node in [sender, victim]:
+		node.free()
+
+
 ## The flame that stands over a lava lake is a fire: it lights oil while it stands, and not before.
 func test_a_lava_surge_is_fire_while_it_stands() -> void:
 	var surge := LavaSurge.new()

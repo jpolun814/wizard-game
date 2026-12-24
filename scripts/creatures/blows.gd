@@ -28,7 +28,9 @@ static func land(body: Node, amount: int, by: Node, school := "", throw := Vecto
 static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String, throw: Vector2,
 	stick: float) -> void:
 	if by is Mob:
+		_name_owner(wizard, by)
 		wizard.take_damage(amount, true, false, null, by)
+		MatchStats.of(wizard).strike(null)  # (a blow that was turned away is no longer waiting)
 	else:
 		# a wizard's own blow goes through the laws of its school, and is counted as theirs
 		SpellTargets.hurt(wizard, amount, school, false, false, by)
@@ -42,11 +44,21 @@ static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String,
 static func strike_creature(creature: Node, amount: int, by: Node, school: String,
 	throw: Vector2) -> void:
 	if not by is Wizard:
+		_name_owner(creature, by)
 		creature.take_damage(amount, school, false, by)
+		MatchStats.of(creature).strike(null)
 		return
 	SpellTargets.hurt(creature, amount, school, false, false, by)
 	if throw != Vector2.ZERO and creature.has_method("knock_back"):
 		creature.knock_back(throw)
+
+
+## Says whose blow is coming, for a creature that has a master (a raised skeleton): its blows are
+## counted as theirs. A creature that is nobody's says nothing, and the match recorder looks for
+## what did it, as for any blow nobody struck.
+static func _name_owner(body: Node, by: Node) -> void:
+	if MatchStats.owner_of(by) != null:
+		MatchStats.of(body).strike(by)
 
 
 ## True for a body that is one and the same on every machine, driven by one of them. (A dummy of the
