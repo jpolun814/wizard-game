@@ -1,11 +1,11 @@
 class_name ThingNet
 extends Node
 
-## Keeps what spells leave in the world (a Decoy, a Stone Wall, a Boulder, a curse, a wound) the
-## same on every machine of a network game. Every machine makes one of its own from the cast, under
-## one name; one machine decides what becomes of it, and here tells the others, whose copies only
-## show it. It is a child of the arena called "Things", so its messages find the same place
-## everywhere, and one about a thing a machine has not got is let go.
+## Keeps what spells leave in the world (a Decoy, a Stone Wall, a Boulder, a Glowcap, a curse, a
+## wound, a snail) the same on every machine of a network game. Every machine makes one of its own
+## from the cast, under one name; one machine decides what becomes of it, and here tells the others,
+## whose copies only show it. It is a child of the arena called "Things", so its messages find the
+## same place everywhere, and one about a thing a machine has not got is let go.
 ##
 ## A thing told of has a method `heard`, which shows what it is told, and one that can be struck has
 ## `struck`.

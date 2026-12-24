@@ -67,26 +67,32 @@ func _physics_process(delta: float) -> void:
 		_light.energy = grown
 	# It blinks over its last few seconds, so its going out is no surprise.
 	_sprite.visible = _age < float(_helps["light"]) - 4.0 or int(_age * 6.0) % 2 == 0
-	if grown >= 1.0:
+	if grown >= 1.0 and ThingNet.decides(self):
 		_look_for_a_mouth()
 	queue_redraw()
 
 
-## A wizard who reaches it eats it.
+## A wizard who reaches it eats it. In a network game the host sees to it for everyone, so one cap
+## is eaten once.
 func _look_for_a_mouth() -> void:
 	for body in get_tree().get_nodes_in_group("wizards"):
 		var wizard := body as Wizard
-		if wizard == null or wizard.dead or wizard.is_likeness():
+		if wizard == null or wizard.dead:
 			continue
 		var offset := wizard.global_position - global_position
 		if absf(offset.x) <= EAT_REACH and offset.y >= -EAT_HEIGHT and offset.y <= 8.0:
-			_eaten_by(wizard)
+			ThingNet.tell(self, [String(wizard.name)])
+			heard([String(wizard.name)])
 			return
 
 
-func _eaten_by(wizard: Wizard) -> void:
-	wizard.heal(FEED)
-	GlowAura.give(wizard)
+## On every machine: this wizard has eaten it. They glow for everyone, and are the stronger for it
+## on the machine that drives them.
+func heard(what: Array) -> void:
+	var wizard := get_parent().get_node_or_null(NodePath(what[0])) as Wizard
+	if wizard != null:
+		wizard.heal(FEED)
+		GlowAura.give(wizard)
 	Fx.burst(get_parent(), global_position + Vector2(0, -16), GREEN, 10, 90.0, 0.5, true)
 	Sfx.cue("Glowcap", "rustle", global_position, -4.0)
 	queue_free()

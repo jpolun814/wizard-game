@@ -89,6 +89,19 @@ func test_shown_creature_that_fell_out_of_the_world_is_gone_at_once() -> void:
 	assert_false(is_instance_valid(mob))
 
 
+## The host looks for whoever walks into a Glowcap, driven here or not, and it is eaten once.
+func test_glowcap_is_eaten_by_one_another_machine_drives() -> void:
+	var eater := _wizard(Vector2(60.0, 0.0))
+	eater.set_multiplayer_authority(2)
+	var cap := Glowcap.new()
+	cap.position = eater.global_position
+	_lab.add_child(cap)
+	await wait_seconds(Glowcap.GROW_SECONDS + 0.2)
+	assert_false(is_instance_valid(cap))
+	assert_eq(eater.find_children("*", "GlowAura", false, false).size(), 1, "everyone sees the glow")
+	eater.free()
+
+
 func test_shown_creature_gets_up_from_a_faint() -> void:
 	var mob := _mob("basic", Vector2.ZERO, {"puppet": true})
 	mob.net_position = mob.global_position
