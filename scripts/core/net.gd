@@ -500,7 +500,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var persons := {}
 	for peer: int in connections:
-		var person := _wizard_of(peer)
+		# (someone still in the last scene, reading their stats say, is not told of their wizard here)
+		var person := _wizard_of(peer) if is_here(peer) else null
 		if person != null:
 			persons[peer] = person
 	var arena := _the_host().current as Arena if _the_host() != null else null
@@ -615,7 +616,8 @@ func _receive_records(packet: PackedByteArray) -> void:
 	if records == null:
 		print("server: ignored a malformed input packet from %s" % connections[sender]["uuid"])
 		return
-	NetInput.queue_in(queues, sender).add(records)
+	if is_here(sender):  # (keys pressed in another scene do not move their wizard in this one)
+		NetInput.queue_in(queues, sender).add(records)
 
 
 ## The joined person's side: sends its last few records to the server in one packet.

@@ -123,6 +123,20 @@ func test_a_match_won_as_the_portal_pulls_ends_in_that_world() -> void:
 	assert_true(_host.current is Epilogue, "the ending did not come")
 
 
+## The host's word that it is over reaches a person who is reading their stats.
+func test_the_end_from_another_machine_waits_for_this_persons_stats() -> void:
+	for ending: Array in [[&"_end_with_epilogue", ["wizard", 0]], [&"_back_to_room", []]]:
+		var world := await _first_world()
+		world.player.take_damage(100000)
+		world.callv(ending[0], ending[1])
+		await wait_physics_frames(90)
+		assert_true(_host.current == world and not world.leaving, "%s cut in" % ending[0])
+		world.match_end.stats.visible = false  # the person puts the stats away
+		await wait_physics_frames(120)
+		assert_false(_host.current is World, "%s never came" % ending[0])
+		_host.state.next_seed = 11
+
+
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
 	var world := await _first_world()
 	var found := _rifts(world, world.player.global_position, 40)

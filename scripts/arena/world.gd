@@ -778,13 +778,13 @@ func _unhandled_input(event: InputEvent) -> void:
 ## book back.
 @rpc("authority", "call_remote", "reliable")
 func _end_with_epilogue(look: String, palette: int) -> void:
-	match_end.end_with_epilogue(look, palette)
+	match_end.epilogue_when_stats_are_away(look, palette)
 
 
 ## The end of a network match: everyone is back in the waiting room, for the next one.
 @rpc("authority", "call_remote", "reliable")
 func _back_to_room() -> void:
-	match_end.back_to_room()
+	match_end.room_when_stats_are_away()
 
 
 ## A Rift sets the wizard down somewhere else, picked by chance (see RiftPlaces); INF when there is

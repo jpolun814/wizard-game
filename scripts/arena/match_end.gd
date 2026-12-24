@@ -173,7 +173,7 @@ func count_wizards(delta: float) -> void:
 	elif standing.size() <= 1 and Net.online() and Net.is_host():
 		decide()
 		# no winner: everyone just goes back to the waiting room
-		world.get_tree().create_timer(BACK_TO_ROOM, false).timeout.connect(back_to_room)
+		world.get_tree().create_timer(BACK_TO_ROOM, false).timeout.connect(room_when_stats_are_away)
 	elif standing.is_empty() and Library.real_match() and not Net.online():
 		decide()
 		# no winner, playing alone: the person reads their stats, and then it is the waiting room
@@ -182,18 +182,25 @@ func count_wizards(delta: float) -> void:
 		room_when_stats_are_away()
 
 
-## The ending waits while the person is reading their stats, so it never cuts in on them.
+## True while the person at this machine is reading their stats, or has won and is about to.
+func _reading_stats() -> bool:
+	return win_stats_due or (is_instance_valid(stats) and stats.visible)
+
+
+## The ending waits while the person is reading their stats, so it never cuts in on them. Every
+## machine waits for its own person: the host's word that it is over comes here on the others.
 func epilogue_when_stats_are_away(look: String, palette: int) -> void:
-	if win_stats_due or (is_instance_valid(stats) and stats.visible):
+	if _reading_stats():
 		world.get_tree().create_timer(0.5, false).timeout.connect(epilogue_when_stats_are_away.bind(look,
 			palette))
 		return
 	end_with_epilogue(look, palette)
 
 
-## A match with no winner, playing alone: back to the waiting room once the stats are put away.
+## A match that ends without the epilogue: back to the waiting room once the stats are put away, on
+## every machine as above.
 func room_when_stats_are_away() -> void:
-	if is_instance_valid(stats) and stats.visible:
+	if _reading_stats():
 		world.get_tree().create_timer(0.5, false).timeout.connect(room_when_stats_are_away)
 		return
 	back_to_room()
