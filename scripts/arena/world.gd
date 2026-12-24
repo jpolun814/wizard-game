@@ -316,10 +316,15 @@ func _fill_waters() -> void:
 	_fill_ponds()
 
 
+## (Deferred as a method of the world's own: a world left first is simply never asked.)
+func _map_leaps_next() -> void:
+	Hound.map_of(self)
+
+
 ## The map a Bloodhound runs is made as the world is, so no cast waits for it.
 func _map_leaps() -> void:
 	if not building.sliced:
-		Hound.map_of.call_deferred(self)
+		_map_leaps_next.call_deferred()
 		return
 	if not nav.has_ground():
 		return
@@ -673,7 +678,9 @@ func _on_node_added(node: Node) -> void:
 		_light_when_ready.call_deferred(node)
 
 
-func _light_when_ready(node: Node) -> void:
+## (Asked a moment after the node was added, by when it may be gone: a freed object does not pass as
+## a `Node` argument, so it is not typed.)
+func _light_when_ready(node: Variant) -> void:
 	if not is_instance_valid(node) or not node.is_in_group("fires"):
 		return
 	if node is Pond:

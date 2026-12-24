@@ -192,6 +192,27 @@ func _first_color(pool: Pond) -> Color:
 	return colors[0]
 
 
+## What is asked for a moment later is not asked of a node that has gone by then: a button, a ball in
+## an eruption, a decoy whose familiar has not come yet, a world left as it was made.
+func test_nothing_is_asked_of_a_node_that_has_gone() -> void:
+	var world := await _first_world()
+	var button := Button.new()
+	add_child(button)
+	button.free()
+	var ball := LavaBall.new()
+	world.add_child(ball)
+	ball.free()
+	world.player.ledger.set_familiar("Fire")
+	var decoy := Decoy.new()
+	decoy.state = world.state
+	decoy.caster = world.player
+	decoy.look = world.player.look
+	world.add_child(decoy)
+	decoy.free()
+	await wait_process_frames(3)
+	assert_engine_error_count(0)
+
+
 ## What the ground says by point (water and the AI's map ask it) is the pit that was cut: up into a
 ## roof, and across to a pit beside it.
 func test_the_ground_by_point_knows_the_whole_of_a_pit() -> void:

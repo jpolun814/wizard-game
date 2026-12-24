@@ -20,8 +20,10 @@ func _attach_later(button: Button) -> void:
 	_attach.call_deferred(button)
 
 
-func _attach(button: Button) -> void:
-	if button.has_meta("own_touch"):
+## The button may be gone by now (a screen left while it was still being made), and a freed object
+## does not pass as a `Button` argument, so it is not typed.
+func _attach(button: Variant) -> void:
+	if not is_instance_valid(button) or button.has_meta("own_touch"):
 		return
 	var material := ShaderMaterial.new()
 	material.shader = SHADER

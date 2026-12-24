@@ -48,6 +48,11 @@ static func nearest(tree: SceneTree, point: Vector2, within: float) -> Decoy:
 	return SpellTargets.nearest_to(standing, point, within) as Decoy
 
 
+## (A method of the decoy's own, so that one gone before the next frame is simply never asked.)
+func _bring_familiar(school: String) -> void:
+	Familiar.for_decoy(self, school)
+
+
 func _ready() -> void:
 	seconds = Spell.grown_for("Decoy", "seconds", SECONDS, level)
 	add_to_group("decoys")
@@ -59,7 +64,7 @@ func _ready() -> void:
 	add_child(_body)
 	# a caster with a familiar has a copy of it that follows the decoy (33_familiars.md)
 	if caster != null and caster.ledger != null and caster.ledger.familiar != "":
-		Familiar.for_decoy.bind(self, caster.ledger.familiar).call_deferred()
+		_bring_familiar.call_deferred(caster.ledger.familiar)
 	if magic != null:
 		_magic = magic
 		# a decoy is a shadow: its staff shows the school it was made with
