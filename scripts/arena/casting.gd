@@ -117,7 +117,8 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	if not is_instance_valid(wizard) or wizard.dead:
 		return
 	var person := wizard == arena.player
-	if person:
+	if person or is_remote(wizard):
+		# (the staff is thrust out for a stroke that comes to nothing as well)
 		WizardShow.play_cast_release(wizard)
 	if not wizard.ledger.knows_spell(spell):
 		tell(wizard, "misfire")  # (a person at their own machine gets this from by_person)

@@ -185,6 +185,17 @@ func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void
 	Net.looks.forget(2)
 
 
+func test_a_persons_misfire_shows_the_end_of_the_cast_on_the_dedicated_server() -> void:
+	var world := await _world_on_the_server([1, 2])
+	var guest := world.get_node(WizardNet.name_for(2)) as Wizard
+	guest.look = PartsLook.with_option(PartsLook.DEFAULT_LOOK, "weapon", "tarot_fan")
+	guest.ledger = Ledger.new()
+	WizardShow.animate(guest, Wizard.SPAWN_TIME + 0.1)  # (it is out of the portal)
+	world.casting.by("Ignite", "directional", guest.center(), 0.0, {}, guest)
+	WizardShow.animate(guest, 0.01)
+	assert_eq(guest.shown_anim, "release_tarot_fan", "the card does not burst")
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)
