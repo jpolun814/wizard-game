@@ -48,7 +48,7 @@ static func dress(w: Wizard) -> void:
 		w.sprite.play("idle")
 		w.magic.attach(w.sprite, config["weapon"])
 		paint(w)
-		_sink_anew(w)
+		WizardSunk.redraw(w)
 		return
 	w.art = folder
 	w.sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if w.golem.shown
@@ -58,20 +58,7 @@ static func dress(w: Wizard) -> void:
 	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 	w.sprite.play("idle")
 	paint(w)
-	_sink_anew(w)
-
-
-## A wizard that changes shape while stuck in the ground is cut off at its new body's waist: the cut
-## of the old one hid a bear entirely.
-static func _sink_anew(w: Wizard) -> void:
-	if w.sunk:
-		sink(w, true)
-
-
-## How far a body stuck in the ground is drawn below where it stands. A bear or a golem is lower than
-## a wizard: sunk as far as one, nothing of it was left over the ground.
-static func sunk_by(w: Wizard) -> float:
-	return 57.0 if uses_parts(w) else 0.3 * float(PixelArt.CHARACTERS[w.art]["size"].y)
+	WizardSunk.redraw(w)
 
 
 ## The school a wizard's gem shows before it has drawn a spell: its own, chosen by its look (every
@@ -97,18 +84,6 @@ static func _magic_color(w: Wizard, anim: StringName) -> Color:
 ## changes.
 static func show_or_hide(w: Wizard) -> void:
 	w.visible = not (w.faded_out or w.gone or w.swallowed or w.out_of_sight)
-
-
-## Draws the wizard sunk in the ground to the waist (cut off there, see the shader's cut), or
-## standing on it again, whole.
-static func sink(w: Wizard, down: bool) -> void:
-	w.sunk = down
-	var height := 138.0 if uses_parts(w) else float(PixelArt.CHARACTERS[w.art]["size"].y)
-	# where the waist is, from the sprite's own middle
-	var cut := w.sprite.offset.y + (0.7 - 0.5) * height if down else 1.0e9
-	w.body_material.set_shader_parameter("cut", cut)
-	w.magic.set_cut(cut)
-	w.sprite.position = Vector2(0, sunk_by(w)) if down else Vector2.ZERO
 
 
 ## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
