@@ -20,20 +20,21 @@ const CAVE_IN_FIRST := 30.0
 const CAVE_IN_WARNING := 2.6
 const CAVE_IN_ROCKS := 9
 const CAVE_IN_SPREAD := 190.0
-const CAVE_IN_STRETCH := 840.0  # there is one in each stretch of the cavern this wide (NearPeople)
 
 var floors := PackedInt32Array()  # the first solid row of each column, over the whole world
 var first_column := 0             # the column the first of those is (the whole world, so 0)
 var seed_value := 0
 var seconds := 0.0                # the world's age: the world sets it each frame
+var player: Node2D
 var earth: Texture2D  ## the ground's own rock: the spikes are tinted to match it
 var _tint := Color(0.62, 0.58, 0.7)
 
 # {"sprite", "state": "hanging" | "shaking" | "gone", "wait", "home"}
 var _hangers: Array[Dictionary] = []
 var _slot := -1
-var _falls: Array[Dictionary] = []  # the cave-ins of now, each {"x", "dice"}
+var _spot := 0.0
 var _dust := 0.0
+var _fall: RandomNumberGenerator  # this cave-in's dice
 var _rocks_left := 0
 
 
@@ -166,40 +167,32 @@ func _watch_stalactites(delta: float) -> void:
 					sprite.visible = true
 
 
-## The y of the roof over a place across the world.
-func _roof_over(x: float) -> float:
-	return roof_y(int(x / float(ArenaGen.TILE)))
-
-
-## The roof gives way near each person: it rumbles and sheds dust, and then the rocks come down.
+## The roof gives way over a stretch near the player this machine plays: it rumbles and sheds dust,
+## and then the rocks come down.
 func _cave_in(delta: float) -> void:
-	if seconds < CAVE_IN_FIRST:
+	if seconds < CAVE_IN_FIRST or player == null:
 		return
 	var slot := int((seconds - CAVE_IN_FIRST) / CAVE_IN_PERIOD)
 	var into := seconds - CAVE_IN_FIRST - slot * CAVE_IN_PERIOD
 	if slot != _slot:
 		_slot = slot
-		_falls.clear()
-		for stretch in NearPeople.stretches(get_tree(), CAVE_IN_STRETCH):
-			var dice := Dice.at(self).of(["cave-in", slot, stretch])
-			_falls.append({"x": (stretch + dice.randf()) * CAVE_IN_STRETCH, "dice": dice})
+		_fall = Dice.at(self).of(["cave-in", slot])
+		_spot = player.global_position.x + _fall.randf_range(-420.0, 420.0)
 		_rocks_left = CAVE_IN_ROCKS
+	var column := int(_spot / float(ArenaGen.TILE))
 	if into < CAVE_IN_WARNING:
 		_dust -= delta
 		if _dust <= 0.0:
 			_dust = 0.2
-			for fall in _falls:
-				var off := Dice.looks.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD)
-				Fx.smoke(get_parent(), Vector2(fall["x"] + off, _roof_over(fall["x"]) + 20.0),
-					Color(0.5, 0.47, 0.45, 0.6), 2, 40.0, -20.0)
+			Fx.smoke(get_parent(),
+				Vector2(_spot + Dice.looks.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD), roof_y(column) + 20.0),
+				Color(0.5, 0.47, 0.45, 0.6), 2, 40.0, -20.0)
 		return
 	if _rocks_left > 0 and into >= CAVE_IN_WARNING + (CAVE_IN_ROCKS - _rocks_left) * 0.16:
 		_rocks_left -= 1
-		for fall in _falls:
-			var dice: RandomNumberGenerator = fall["dice"]
-			var rock := FallingRock.new()
-			rock.position = Vector2(fall["x"] + dice.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD),
-				_roof_over(fall["x"]) + 24.0)
-			rock.tint = _tint
-			get_parent().add_child(rock)
+		var rock := FallingRock.new()
+		rock.position = Vector2(_spot + _fall.randf_range(-CAVE_IN_SPREAD, CAVE_IN_SPREAD),
+			roof_y(column) + 24.0)
+		rock.tint = _tint
+		get_parent().add_child(rock)
 		GameCamera.shake_scene(get_tree(), 0.15)

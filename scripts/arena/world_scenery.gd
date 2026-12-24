@@ -177,6 +177,7 @@ func _life_underground() -> void:
 	# (a roofed world keeps no sky of its own: its roof is worked out from the ground)
 	cave.floors = floors
 	cave.seed_value = world.seed_value + 61
+	cave.player = world.player
 	cave.earth = world.earth_texture()
 	world.add_child(cave)
 	timed.append(cave)
@@ -194,6 +195,7 @@ func _life_ashlands() -> void:
 	var embers := EmberRain.new()
 	embers.squall = squall
 	embers.seed_value = world.seed_value + 53
+	embers.player = world.player
 	embers.floors = floors
 	world.add_child(embers)
 	for pond: Node in world.get_children():
