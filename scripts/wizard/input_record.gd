@@ -32,6 +32,9 @@ var read := false
 # the mouse buttons held at the end of the tick, as SpellData bits (left, right, middle); the wild
 # shapes' claw, slam and smash are these too
 var buttons := 0
+# the hands were taken down (see `hands_down`): no button on this record is one that was let go, and
+# a stroke being drawn is put out, not read
+var hands_taken := false
 # every cursor position since the last tick at which a button was down, in the world, in the order
 # they were sampled (the last of a stroke is in the tick its buttons are let go)
 var cursor := PackedVector2Array()
@@ -47,11 +50,11 @@ var tapped := PackedVector2Array()
 var decoy := 0.0                    # -1 to 1: the way a shadow cast by this wizard is walked
 
 
-## The same record, copied.
 ## Nothing of the body's or the hand's is asked of this tick: the keys that were held while a typing
 ## box or the pause menu had the person's attention are not sent as a walk the server would take and
 ## this machine would not.
 func hands_down() -> void:
+	hands_taken = true
 	walk = 0.0
 	fly = 0.0
 	climb = false
@@ -68,6 +71,7 @@ func hands_down() -> void:
 	tapped = PackedVector2Array()
 
 
+## The same record, copied.
 func duplicate() -> InputRecord:
 	var copy := InputRecord.new()
 	copy.tick = tick
@@ -84,6 +88,7 @@ func duplicate() -> InputRecord:
 	copy.punch = punch
 	copy.read = read
 	copy.buttons = buttons
+	copy.hands_taken = hands_taken
 	copy.cursor = cursor.duplicate()
 	copy.typed = typed
 	copy.enter = enter
@@ -104,6 +109,7 @@ func clear_edges() -> void:
 	punch = false
 	read = false
 	buttons = 0
+	hands_taken = false
 	enter = false
 	escape = false
 	watch_next = false
@@ -117,6 +123,7 @@ func to_data() -> Dictionary:
 	return {"tick": tick, "walk": walk, "fly": fly, "jump": jump, "jump_strength": jump_strength,
 		"jump_released": jump_released, "down": down, "drop": drop,
 		"dive": dive, "climb": climb, "let_go": let_go, "punch": punch, "read": read, "buttons": buttons,
+		"hands_taken": hands_taken,
 			"cursor": cursor, "typed": typed, "enter": enter,
 		"escape": escape, "watch_next": watch_next, "tapped": tapped, "decoy": decoy}
 
@@ -137,6 +144,7 @@ static func from_data(data: Dictionary) -> InputRecord:
 	rec.punch = bool(data.get("punch", false))
 	rec.read = bool(data.get("read", false))
 	rec.buttons = int(data.get("buttons", 0))
+	rec.hands_taken = bool(data.get("hands_taken", false))
 	rec.cursor = data.get("cursor", PackedVector2Array())
 	rec.typed = String(data.get("typed", ""))
 	rec.enter = bool(data.get("enter", false))

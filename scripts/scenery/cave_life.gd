@@ -146,8 +146,7 @@ func _watch_stalactites(delta: float) -> void:
 		match hanger["state"]:
 			"hanging":
 				for wizard: Node2D in wizards:
-					var below := wizard.global_position - sprite.position
-					if absf(below.x) < TRIGGER_WIDTH and below.y > 0.0 and below.y < 900.0:
+					if _walks_under(wizard, sprite.position):
 						hanger["state"] = "shaking"
 						hanger["wait"] = SHAKE
 						break
@@ -169,6 +168,18 @@ func _watch_stalactites(delta: float) -> void:
 					hanger["state"] = "hanging"
 					sprite.position = hanger["home"]
 					sprite.visible = true
+
+
+## Whether a wizard is under a stalactite, with no floor between: it hangs where its rock would
+## fall on them, however high that is. The floor is looked for where the rock looks for it (see
+## FallingRock), and afresh each time, since a pit may have been dug. A floor that slopes drops no
+## more than the trigger's width from one side of it to the other.
+func _walks_under(wizard: Node2D, home: Vector2) -> bool:
+	var below := wizard.global_position - home
+	if absf(below.x) >= TRIGGER_WIDTH or below.y <= 0.0:
+		return false
+	var floor_y := SpellTargets.ground_below(get_world_2d(), home + Vector2(0.0, 44.0)).y
+	return wizard.global_position.y <= floor_y + TRIGGER_WIDTH
 
 
 ## The roof gives way: it rumbles and sheds dust over a spot in each stretch of the cavern, and then

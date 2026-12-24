@@ -21,6 +21,8 @@ var _tapped := PackedVector2Array()
 var _asked_to_chant := false
 # what the box on the screen held at the last tick, as the record has told the wizard's box of it
 var _sent_words := ""
+# the buttons now down were first pressed on a part of the screen: no stroke until all are let go
+var _screens_press := false
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -32,6 +34,24 @@ func _init(owner_wizard: Wizard) -> void:
 func sample() -> void:
 	if held_buttons() != 0:
 		_cursor.append(_wizard.get_global_mouse_position())
+
+
+## A mouse button went down. A press that begins over a module of the screen is the screen's, not a
+## stroke's, however far it is dragged after. It is judged as the button goes down: by the next tick
+## the click may have put the module away.
+func heed_press(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	var caster := (_wizard.get_parent() as Arena).caster
+	if click == null or not click.pressed or caster == null or caster.is_drawing():
+		return
+	var buttons: Array[StringName] = [&"school_left", &"school_right", &"school_middle"]
+	var this_one := buttons.filter(func(action: StringName) -> bool: return click.is_action(action))
+	if this_one.is_empty():
+		return
+	for action in buttons:
+		if action not in this_one and Input.is_action_pressed(action):
+			return  # (another button is down: what it began is what this one joins)
+	_screens_press = caster.blocks(click.position)
 
 
 ## A fallen wizard asks to watch the next one (the click that does it).
@@ -117,15 +137,16 @@ func record(tick: int) -> InputRecord:
 	rec.tapped = _tapped
 	_tapped = PackedVector2Array()
 	rec.buttons = held_buttons()
+	if rec.buttons == 0:
+		_screens_press = false
 	if rec.buttons != 0 and _cursor.is_empty():
 		# (a tick with no frame drawn in it still has where the cursor is)
 		_cursor.append(_wizard.get_global_mouse_position())
 	rec.cursor = _cursor
 	_cursor = PackedVector2Array()
 	var arena := _wizard.get_parent() as Arena
-	if (rec.buttons != 0 and arena != null and arena.caster != null and not arena.caster.is_drawing()
-			and arena.caster.pointer_blocked()):
-		rec.buttons = 0  # a press that begins over a module of the screen is the screen's, not a stroke's
+	if _screens_press:
+		rec.buttons = 0
 		rec.cursor = PackedVector2Array()
 	if arena != null and arena.hud != null and (arena.hud.is_paused() or not _wizard.movement_enabled):
 		# the pause menu is up and the game goes on (a network game does not stop), or the wizard waits at

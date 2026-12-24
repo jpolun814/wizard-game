@@ -201,6 +201,45 @@ func test_nothing_is_asked_of_a_node_that_has_gone() -> void:
 	assert_engine_error_count(0)
 
 
+func test_a_decoy_stands_on_a_bough_and_a_platform_as_its_wizard_does() -> void:
+	var world := await _first_world("jungle")
+	var space := world.get_world_2d()
+	var at := Vector2.INF
+	for body: Node in get_tree().get_nodes_in_group("canopy"):
+		for shape: Node2D in body.get_children().filter(
+				func(child: Node) -> bool: return child is CollisionShape2D or child is CollisionPolygon2D):
+			var top := SpellTargets.ground_below(space, shape.global_position + Vector2(0.0, -40.0))
+			if at == Vector2.INF and SpellTargets.solid_below(space, top).y > top.y + 120.0:
+				at = top
+	assert_ne(at, Vector2.INF, "a bough with air under it")
+	var platform := StaticBody2D.new()
+	platform.collision_layer = 16
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(120.0, 10.0)
+	shape.one_way_collision = true
+	platform.add_child(shape)
+	platform.position = at + Vector2(2000.0, -600.0)
+	world.add_child(platform)
+	await wait_physics_frames(2)
+	for spot: Vector2 in [at, platform.position + Vector2(0.0, -5.0)]:
+		var decoy := Decoy.new()
+		decoy.state = world.state
+		decoy.caster = world.player
+		decoy.look = world.player.look
+		decoy.position = spot
+		world.add_child(decoy)
+		await wait_physics_frames(40)
+		assert_almost_eq(decoy.global_position.y, spot.y, 2.0, "it stays where its wizard would")
+		# walked far enough to leave it, it drops
+		world.player.pad.record.decoy = 1.0
+		world.player.set_physics_process(false)
+		await wait_physics_frames(150)
+		assert_gt(decoy.global_position.y, spot.y + 60.0, "and falls off its end")
+		world.player.pad.record.decoy = 0.0
+		decoy.free()
+
+
 func _rifts(world: World, from: Vector2, times: int) -> Array:
 	var found := {}
 	for i in times:

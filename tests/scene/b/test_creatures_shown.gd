@@ -172,6 +172,35 @@ func test_guard_with_nobody_near_faces_the_way_it_was_put() -> void:
 	assert_eq(guard.facing, 1.0, "back at its post")
 
 
+## A Flytrap's root holds one that stands about, and one going back to its post.
+func test_a_rooted_creature_neither_wanders_nor_walks_home() -> void:
+	_put_player(Vector2(-900.0, 0.0))
+	var wanderer := _mob("basic", Vector2.ZERO, {"roams": true})
+	var guard := _mob("basic", Vector2(160.0, 0.0), {"guards": true, "post_x": _spot.x + 460.0})
+	await wait_physics_frames(5)
+	for mob: Mob in [wanderer, guard]:
+		mob.apply_root(3.0)
+	wanderer.set("_wander", 1.0)
+	wanderer.set("_wander_time", 100.0)
+	await wait_physics_frames(2)
+	var at := [wanderer.global_position.x, guard.global_position.x]
+	await wait_physics_frames(60)
+	assert_almost_eq(wanderer.global_position.x, at[0], 0.5, "the wanderer")
+	assert_almost_eq(guard.global_position.x, at[1], 0.5, "the guard")
+
+
+## One lying in a faint does not stand up to flinch when it is hit.
+func test_a_fainted_creature_stays_down_when_hit() -> void:
+	var mob := _mob("basic")
+	await wait_physics_frames(2)
+	mob.faint(5.0)
+	await wait_seconds(1.5)
+	mob.take_damage(1)
+	assert_eq(_picture(mob).animation, &"death")
+	await wait_physics_frames(30)
+	assert_eq(_picture(mob).animation, &"death")
+
+
 ## The dedicated server strikes every blow itself: a punch some client says it threw does nothing.
 func test_a_punch_told_of_by_a_client_does_nothing_on_the_dedicated_server() -> void:
 	for scene: String in [Hound.SCENE, Eagle.SCENE]:

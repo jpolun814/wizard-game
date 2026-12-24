@@ -59,6 +59,9 @@ var _rock_world: RockWorld
 var _tile_state := {}
 # where pits have been dug, so the tiles no longer tell what is ground there
 var _changed: Array[Rect2] = []
+# every pit dug in this ground, in the order dug, each as `dug` takes it: a machine that comes in
+# later is told them (see tell_digs)
+var _digs: Array = []
 var _solid: StaticBody2D  # the waiting room's solid ground, made again when a pit is dug
 
 
@@ -324,18 +327,37 @@ static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 	return lerpf(profile[i], profile[i + 1], at - i)
 
 
-func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array()) -> bool:
+## `heard` is who was told of the cast that digs it: between friends each of them digs for itself,
+## and the host tells the pit to whoever has come in since.
+func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array(),
+	heard: Array[int] = []) -> bool:
 	if not SpellTargets.decides():
 		return false  # (a puppet's spell: the server digs, and tells this machine what it dug)
 	PerfTimer.begin(&"terrain")
 	var dug := _dig(at, half_width, depth, profile)
 	PerfTimer.end(&"terrain")
-	if dug and Net.server_drives:
-		Net.send(self, &"dug", [at, half_width, depth, profile])
+	if dug and Net.online() and Net.is_host():
+		for peer in Net.peers_here():
+			if Net.server_drives or peer not in heard:
+				self.dug.rpc_id(peer, at, half_width, depth, profile)
 	return dug
 
 
-## The server tells a person's machine that it dug here.
+## On the host: a machine that has come into this scene is told the pits dug before it came.
+func tell_digs(peer: int) -> void:
+	if not _digs.is_empty():
+		_dug_before.rpc_id(peer, _digs)
+
+
+## On a machine that came in late: the pits it has not dug, in the order they were dug (a pit cuts
+## into what the ones before it left).
+@rpc("authority", "call_remote", "reliable")
+func _dug_before(digs: Array) -> void:
+	for pit: Array in digs.slice(_digs.size()):
+		_dig(pit[0], pit[1], pit[2], pit[3])
+
+
+## The host tells a machine that it dug here.
 @rpc("authority", "call_remote", "reliable")
 func dug(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> void:
 	_dig(at, half_width, depth, profile)
@@ -358,6 +380,7 @@ func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Ar
 		var cut := pit.grow(DUG_MARGIN)
 		_changed.append(cut)
 		changed.emit(cut)
+		_digs.append([at, half_width, depth, profile])
 		return true
 	if _edges.is_empty() or absf(at.y - _ground_y(at.x)) > 48.0:
 		return false
@@ -377,6 +400,7 @@ func _dig(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Ar
 	_build_collision()
 	queue_redraw()
 	changed.emit(area)
+	_digs.append([at, half_width, depth, profile])
 	return true
 
 

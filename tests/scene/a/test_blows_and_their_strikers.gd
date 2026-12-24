@@ -477,8 +477,19 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	victim.grace = 0.0
 	var at_the_fall := []
 	victim.died.connect(func() -> void: at_the_fall.append(stats.taken))
+	# (and the play log, which closes at the fall, has the blow by then)
+	var recorder := MatchRecorder.new()
+	recorder.arena = _lab
+	_lab.add_child(recorder)
+	var written: Array = _lab.state.record_recent
+	written.clear()
+	var logged := []
+	victim.died.connect(func() -> void: logged.append_array(written.map(
+		func(entry: Dictionary) -> String: return entry["type"])))
 	SpellTargets.hurt(victim, 9999, "Fire", false, false, striker)
 	assert_eq(at_the_fall, [Wizard.MAX_STAMINA])
+	assert_has(logged, "hit")
+	recorder.free()
 	stats.me = me
 	stats.dealt = 0.0
 	stats.taken = 0.0

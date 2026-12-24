@@ -164,6 +164,25 @@ func test_the_ways_by_spells_know_of_a_pit_that_was_dug() -> void:
 	_leave(world)
 
 
+## A cave's outline is a closed loop, and a pit dug where its list of points begins is as whole as
+## one dug anywhere else along it.
+func test_a_pit_where_an_outline_begins_is_whole() -> void:
+	var round := PackedVector2Array([Vector2(400.0, 200.0), Vector2(720.0, 200.0),
+		Vector2(720.0, 440.0), Vector2(80.0, 440.0), Vector2(80.0, 200.0)])
+	if Contour.area(round) > 0.0:
+		round.reverse()  # (air is on the left of the way an outline runs)
+	var begins := round.find(Vector2(400.0, 200.0))
+	var boxes: Array[Rect2] = []
+	for start: int in [begins, (begins + 2) % round.size()]:
+		var rock := RockWorld.new()
+		add_child_autofree(rock)
+		rock.setup([round.slice(start) + round.slice(0, start)])
+		boxes.append(rock.dig(Vector2(400.0, 200.0), 80.0, 96.0))
+	assert_true(boxes[0].has_area(), "it opens")
+	assert_almost_eq(boxes[0].position.x, boxes[1].position.x, 8.0, "from the same left side")
+	assert_almost_eq(boxes[0].size.x, boxes[1].size.x, 8.0, "and as wide")
+
+
 ## Counts the pieces of open cave that would be painted.
 class PaintedAir extends RockWorld:
 	var painted := 0

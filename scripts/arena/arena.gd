@@ -309,8 +309,8 @@ func _ask_to_read(pickup_name: String) -> void:
 	read_page(pickup, asker)
 
 
-## On the host: a machine that has come into this scene after pages were read in it is told which
-## are gone, so that it does not offer a page that is no longer there.
+## On the host: a machine that has come into this scene is told the pits dug in it, and which pages
+## have been read, so that it does not offer a page that is no longer there.
 func _peers_changed() -> void:
 	if not Net.online() or not Net.is_host():
 		return
@@ -318,6 +318,7 @@ func _peers_changed() -> void:
 	for peer in here:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
+			_ground.tell_digs(peer)
 			if not _taken_reads.is_empty():
 				_pages_gone.rpc_id(peer, _taken_reads)
 			if not _bonds_done.is_empty():
@@ -555,9 +556,11 @@ func _input(event: InputEvent) -> void:
 		rituals.start()
 
 
-## What works the same in every room, a duel's too: a double click on a flare or a stone wall, and
-## F1. True when the event was F1's and there is nothing more to do with it.
+## What works the same in every room, a duel's too: a press on a part of the screen, a double
+## click on a flare or a stone wall, and F1. True when the event was F1's and there is nothing more
+## to do with it.
 func _took_room_input(event: InputEvent) -> bool:
+	player.keys.heed_press(event)
 	var click := event as InputEventMouseButton
 	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
 			and not ritual.visible and not hud.is_paused() and not player.dead):

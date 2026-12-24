@@ -96,6 +96,11 @@ func read(record: InputRecord) -> void:
 			_conclude_pending()
 	if not enabled:
 		return
+	if record.hands_taken:
+		# the chant box or the menu has the person's hands: the stroke is put out, and the zero buttons
+		# such a record shows are not the button being let go
+		clear_stroke()
+		return
 	var held := record.buttons
 	var samples := record.cursor
 	if _wait_for_release:
@@ -158,13 +163,11 @@ func _school_color(mask: int) -> Color:
 	return Color.WHITE
 
 
-## True when the pointer is over a HUD module, so clicking it doesn't start a cast. (A thing of the
-## person's own screen: it is what the person's machine asks before it
-## says a button is down.)
-func pointer_blocked() -> bool:
-	var pointer := get_viewport().get_mouse_position()
+## True when a point of the screen is on a HUD module, so clicking it doesn't start a cast. (A thing
+## of the person's own screen: it is what the person's machine asks when a button goes down.)
+func blocks(at: Vector2) -> bool:
 	for rect in blocked_rects:
-		if rect.has_point(pointer):
+		if rect.has_point(at):
 			return true
 	return false
 

@@ -29,6 +29,54 @@ func test_an_ash_storm_is_the_same_wherever_this_machines_wizard_stands() -> voi
 	await _falls_do_not_follow_the_player(world, 40.0, 150, func() -> void: pass)
 
 
+func test_a_stalactite_falls_on_whoever_is_on_the_floor_under_it_however_high() -> void:
+	var world := await _world_of("underground")
+	var cave: CaveLife = world.scenery.timed.filter(
+		func(node: Node) -> bool: return node is CaveLife)[0]
+	var high := {}
+	var low := {}
+	var drops: Array[float] = []
+	var high_drop := 0.0
+	var low_drop := 0.0
+	for hanger: Dictionary in cave.get("_hangers"):
+		var home: Vector2 = hanger["home"]
+		var drop := SpellTargets.ground_below(world.get_world_2d(),
+			home + Vector2(0.0, 44.0)).y - home.y
+		drops.append(drop)
+		if drop > 950.0:
+			high = hanger
+			high_drop = drop
+		elif drop > 300.0 and drop < 850.0:
+			low = hanger
+			low_drop = drop
+	gut.p("%d of %d hang 900 px or more up" % [drops.filter(
+		func(drop: float) -> bool: return drop >= 900.0).size(), drops.size()])
+	assert_false(high.is_empty() or low.is_empty(), "a high one and a low one to try")
+	assert_eq(await _walked_under(world, high, high_drop), "shaking", "%d px up" % high_drop)
+	assert_eq(await _walked_under(world, low, low_drop), "shaking", "%d px up" % low_drop)
+	# a floor between: the stalactite would fall on that, so whoever is under it is left alone
+	var slab := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(200.0, 32.0)
+	slab.add_child(shape)
+	slab.position = high["home"] + Vector2(0.0, high_drop - 200.0)
+	world.add_child(slab)
+	await wait_physics_frames(2)
+	assert_eq(await _walked_under(world, high, high_drop), "hanging", "through a floor")
+
+
+## The player is put on the floor under a stalactite: what it is doing a few ticks later.
+func _walked_under(world: World, hanger: Dictionary, drop: float) -> String:
+	hanger["state"] = "hanging"
+	world.player.set_physics_process(false)
+	world.player.global_position = hanger["home"] + Vector2(20.0, drop)
+	await wait_physics_frames(3)
+	var state: String = hanger["state"]
+	world.player.global_position = Vector2(-4000.0, 0.0)
+	return state
+
+
 ## Lets the same stretch of the world's age pass twice, the player at either end of the world, and
 ## looks at what comes down round a wizard in the middle.
 func _falls_do_not_follow_the_player(world: World, age: float, ticks: int,

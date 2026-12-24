@@ -384,7 +384,7 @@ func _walk(delta: float) -> float:
 	var data: MobKind = kinds[kind]
 	_fall(delta)
 	velocity.y += _drift.y * delta * 4.0
-	var speed: float = SPEED * data.speed
+	var speed: float = SPEED * data.speed if root_time <= 0.0 else 0.0  # (see apply_root)
 	if _slow_time > 0.0:
 		speed *= 0.5
 	var target: Node2D = _target()  # the player, or a decoy it has noticed
@@ -721,7 +721,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 		_die()
 	else:
 		Sfx.cue("mob_" + kind, "hurt", center())
-		if _visual.sprite_frames.has_animation("hit") and _windup <= 0.0 and _charge <= 0.0:
+		if maxf(_windup, _charge) <= 0.0 and not _fainted and _visual.sprite_frames.has_animation("hit"):
 			_visual.play("hit")
 	MatchStats.of(self).hit(self, counted)
 
