@@ -32,7 +32,7 @@ const BUS := &"SFX"
 var muted := false
 var _files := {}      # name -> Array of file paths, one per variant
 var _sounds := {}     # name -> AudioStreamRandomizer, built the first time the sound plays
-var _live := 0
+var _playing: Array[Node] = []  # the players that have a place, oldest first
 var _owned := {}      # owner -> {event: sound name}, for everything that is not a spell
 var _levels := {}     # sound name -> loudness in decibels
 # 1 while the listener stands inside a Silence: the world makes no sound there, the listener's own
@@ -109,8 +109,12 @@ func has_sound(sound: String) -> bool:
 ## (under 1) or higher (over 1) than it was recorded.
 func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_spread := 0.08,
 	pitch := 1.0) -> Node:
-	if muted or not _files.has(sound) or _live >= POLYPHONY:
+	if muted or not _files.has(sound) or (at != null and _out_of_hearing(at)):
 		return null
+	if _playing.size() >= POLYPHONY:
+		var oldest: Node = _playing[0]
+		oldest.stop()  # (a stopped player does not announce that it finished)
+		_done(oldest)
 	var stream := _stream(sound, pitch_spread)
 	var player: Node
 	if at == null:
@@ -125,13 +129,22 @@ func play(sound: String, at: Variant = null, volume_db := 0.0, pitch_spread := 0
 	player.pitch_scale = pitch
 	player.volume_db = _levels.get(sound, VOLUME.get(sound, 0.0)) + volume_db
 	player.finished.connect(_done.bind(player))
-	_live += 1
+	_playing.append(player)
 	add_child(player)
 	if _holding:
 		_held.append(player)
 	else:
 		player.play()
 	return player
+
+
+## Whether a sound at a place in the world would be silent: it takes no place from one that is
+## heard. Not while sounds are held, as the camera is not yet where they will be heard from, and not
+## with no camera to hear from.
+func _out_of_hearing(at: Vector2) -> bool:
+	var camera := get_viewport().get_camera_2d()
+	return (not _holding and camera != null
+		and at.distance_to(camera.get_screen_center_position()) >= MAX_DISTANCE)
 
 
 ## Keeps the sounds asked for from now on until release: a world built under the loading screen
@@ -143,8 +156,7 @@ func hold() -> void:
 func release() -> void:
 	_holding = false
 	for player: Node in _held:
-		if is_instance_valid(player):
-			player.play()
+		player.play()
 	_held.clear()
 
 
@@ -167,7 +179,8 @@ func speak(speaker: Node, sound: String, at: Vector2) -> void:
 
 
 func _done(player: Node) -> void:
-	_live -= 1
+	_playing.erase(player)
+	_held.erase(player)
 	if player.has_meta("speaker") and _voices.get(player.get_meta("speaker")) == player:
 		_voices.erase(player.get_meta("speaker"))
 	player.queue_free()
