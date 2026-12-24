@@ -14,6 +14,8 @@ const FUNNEL_BANDS := [Rect2(-99, -117, 174, 36), Rect2(-96, -81, 171, 36),
 const WHIRL_TICK := 0.5   # a fire whirl burns this often
 const WHIRL_DAMAGE := 4
 const TIP := 135.0  # the funnel's narrow end is this far below its middle
+# a thing that falls into the funnel is caught this near the ground, before it lands
+const FOOT := 40.0
 # the last moments: the birth played backwards, the funnel sinks back into the ground
 const DIE_TIME := 1.1
 
@@ -57,7 +59,6 @@ func _ready() -> void:
 		shape.position = band.get_center()
 		add_child(shape)
 	collision_mask = 7  # enemies, the player, and terrain
-	area_entered.connect(_on_area)
 	add_to_group("danger")
 	add_to_group("winds")
 	Sfx.cue("Tornado", "whirl", global_position)
@@ -126,6 +127,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				body.push(impulse)
 			Fx.burst(get_parent(), SpellTargets.center_of(body), Color(0.85, 0.9, 0.95), 8, 140.0, 0.4)
+	_catch_shots()
 	_turn_far_side_shots()
 	if _age >= life:
 		queue_free()
@@ -154,13 +156,15 @@ func flame_points() -> PackedVector2Array:
 
 ## A shot that enters the funnel keeps going until it reaches the far side, and only then is turned
 ## back the way it
-## came.
-func _on_area(area: Area2D) -> void:
-	if not _shots.has(area) and area.is_in_group("shots"):
-		_shots[area] = area.global_position
+## came. (Every shot is asked where it is: some are bodies, or have no shape for an area to meet.)
+func _catch_shots() -> void:
+	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
+		if not _shots.has(shot) and _inside(shot.global_position):
+			_shots[shot] = shot.global_position
 
 
-## Turns every shot that has reached the far side of the funnel back toward where it came in.
+## Turns every shot that has reached the far side of the funnel back toward where it came in. For
+## one that falls in, the far side is the funnel's foot: under it there is only the ground.
 func _turn_far_side_shots() -> void:
 	for shot in _shots.keys():
 		if not is_instance_valid(shot):
@@ -169,7 +173,8 @@ func _turn_far_side_shots() -> void:
 		var entry: Vector2 = _shots[shot] if _shots[shot] != null else shot.global_position
 		var entry_side := entry - global_position
 		var from_center: Vector2 = shot.global_position - global_position
-		if _shots[shot] == null or _inside(shot.global_position) or from_center.dot(entry_side) >= 0.0:
+		var through := not _inside(shot.global_position) or from_center.y > TIP - FOOT
+		if _shots[shot] == null or not through or from_center.dot(entry_side) >= 0.0:
 			continue
 		var back: Vector2 = -from_center.normalized()
 		_shots[shot] = null

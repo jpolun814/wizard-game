@@ -28,3 +28,65 @@ func test_water_jet_pushes_a_boulder_once_a_tick() -> void:
 		jet.free()
 	assert_gt(speeds[0], 100.0)
 	assert_almost_eq(speeds[1], speeds[0], 5.0)
+
+
+## Those shots that are areas, and those that are not.
+func test_gust_turns_every_shot() -> void:
+	var at := _spot + Vector2(100.0, -60.0)
+	var ball := FlamingSphere.new()
+	ball.direction = -1.0
+	var shots := {"hail": HailStone.new(), "sphere": ball, "boulder": Boulder.new(),
+		"rock": FallingRock.new(), "pebble": Pebble.new()}
+	for kind: String in shots:
+		var shot: Node2D = shots[kind]
+		shot.position = at
+		_lab.add_child(shot)
+		if shot is Pebble:
+			shot.setup("Pebble", at, PI)
+		shot.set_physics_process(false)
+		await wait_physics_frames(2)
+		var gust := Gust.new()
+		_lab.add_child(gust)
+		gust.setup("Gust", at + Vector2(-60.0, 0.0), 0.0)
+		await wait_physics_frames(3)
+		assert_gt((shot.heading() as Vector2).x, 0.4, kind)
+		shot.free()
+		gust.free()
+
+
+## What comes to the far side of the funnel goes back, and for what falls into it that side is its
+## foot.
+func test_tornado_turns_what_falls_into_it() -> void:
+	for kind: Node2D in [HailStone.new(), Boulder.new()]:
+		var storm := Tornado.new()
+		storm.dice = _lab.state.dice.branch()
+		storm.position = _spot
+		_lab.add_child(storm)
+		kind.position = storm.global_position + Vector2(10.0, -160.0)
+		_lab.add_child(kind)
+		var rose := false
+		for k in 90:
+			await wait_physics_frames(1)
+			rose = rose or (is_instance_valid(kind) and (kind.heading() as Vector2).y < -0.5)
+		assert_true(rose, "thrown back up")
+		if is_instance_valid(kind):
+			kind.free()
+		storm.free()
+
+
+func test_tornado_turns_a_rolling_sphere() -> void:
+	var storm := Tornado.new()
+	storm.dice = _lab.state.dice.branch()
+	storm.position = _spot
+	_lab.add_child(storm)
+	var ball := FlamingSphere.new()
+	ball.direction = 1.0
+	ball.position = _spot + Vector2(-120.0, -20.0)
+	_lab.add_child(ball)
+	for k in 240:
+		await wait_physics_frames(1)
+		if ball.direction < 0.0:
+			break
+	assert_eq(ball.direction, -1.0)
+	ball.free()
+	storm.free()

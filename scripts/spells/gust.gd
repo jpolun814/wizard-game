@@ -46,10 +46,11 @@ func _act(delta: float) -> void:
 		var x := fmod(_age * 700.0 + i * length * 0.37, length)
 		_streaks[i].position.x = x
 		_streaks[i].modulate.a = 0.85 * _fade()
-	for area in get_overlapping_areas():
-		if area.is_in_group("shots") and not _turned.has(area):
-			_turned[area] = true
-			area.reflect(_aim)
+	# (every shot there is, asked where it is: some are bodies, or have no shape for an area to meet)
+	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
+		if not _turned.has(shot) and _reaches(shot.global_position):
+			_turned[shot] = true
+			shot.reflect(_aim)
 	for body in get_overlapping_bodies():
 		_blow(body, delta)
 	for item in get_tree().get_nodes_in_group("items"):
