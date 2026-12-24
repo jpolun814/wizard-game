@@ -132,6 +132,15 @@ func test_ignite_lights_a_creature() -> void:
 	victim.free()
 
 
+## A wet creature does not catch.
+func test_ignite_leaves_a_wet_creature_unlit() -> void:
+	var wet := _mob("dummy")
+	wet._spawn = 0.0
+	wet.wet_time = 5.0
+	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(wet)
+	assert_false(wet.is_burning())
+
+
 ## A wizard in the falling sparks is burnt as often as the spell says, and other blows land as well.
 func test_sparks_burn_a_wizard_as_often_as_they_say() -> void:
 	var victim := _wizard(Vector2.ZERO)
