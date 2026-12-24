@@ -36,6 +36,7 @@ var place := 0                 # where the person came, as the Chronicle has it;
 var _clock := 0.0
 var _by: Wizard                # who is striking, for the blow that is about to land
 var _by_class := ""            # what struck, for the match recorder
+var _by_school := ""           # the school of that blow, "" for one of none (a punch)
 
 
 ## The stats of the match the node is in (through the world it stands in), or, for a node standing
@@ -139,9 +140,10 @@ static func owner_of(thing: Variant) -> Wizard:
 	return null
 
 
-## The next blow that lands is struck by whoever this thing belongs to.
-func strike(by: Node) -> void:
+## The next blow that lands is struck by whoever this thing belongs to, with a spell of this school.
+func strike(by: Node, school := "") -> void:
 	_by = owner_of(by)
+	_by_school = school
 	_by_class = (String(by.get_script().get_global_name()) if is_instance_valid(by)
 		and by.get_script() != null else "")
 
@@ -152,20 +154,27 @@ func last_striker_is_cleared() -> bool:
 	return not is_instance_valid(_by)
 
 
+## A wizard this machine drives loses this much to a blow. Counted before it is known whether they
+## fall of it: a fall ends the person's match, which is written down there and then.
+func took(victim: Wizard, amount: float) -> void:
+	if victim == me:
+		taken += amount
+	else:
+		_tell_person(victim, &"_took_a_blow", [amount])
+
+
 ## A body this machine drives has taken a blow of this much. Credited to whoever struck it (if
-## anyone), and counted against the person if it was them.
-func hit(victim: Node, amount: float, school := "") -> void:
+## anyone).
+func hit(victim: Node, amount: float) -> void:
 	# (the one who struck last may be gone with the world it was in: a blow at the start of the next
 	# has no striker)
 	var striker: Wizard = _by if is_instance_valid(_by) else null
 	var striker_class := _by_class
-	_by = null
-	_by_class = ""
+	var school := _by_school
+	strike(null)
 	MatchRecorder.blow(victim, striker, striker_class, amount)
 	if amount <= 0.0:
 		return
-	if victim == me:
-		taken += amount
 	if striker == null or striker == victim:
 		return
 	# only a wizard felled is a kill: skeletons, whether the graveyard's or raised, are not counted
@@ -186,13 +195,26 @@ func credit(striker: Wizard, victim: Node, amount: float, school: String, felled
 	# a Stitch pays a little for every blow its wizard lands, whoever that wizard is
 	striker.mending.landed()
 	if striker != me:
+		_tell_person(striker, &"_dealt_a_blow", [amount, school, felled])
 		return
-	dealt += amount
-	if school != "":
-		damage_by_school[school] = float(damage_by_school.get(school, 0.0)) + amount
+	count_dealt(amount, school)
 	if felled and is_instance_valid(victim) and not killed.has(victim.get_instance_id()):
 		killed[victim.get_instance_id()] = true
 		kills += 1
+
+
+## Damage the person at this machine dealt.
+func count_dealt(amount: float, school: String) -> void:
+	dealt += amount
+	if school != "":
+		damage_by_school[school] = float(damage_by_school.get(school, 0.0)) + amount
+
+
+## The dedicated server drives every person's wizard, and their own machine keeps their stats: it is
+## told what the server has seen them do.
+static func _tell_person(wizard: Wizard, method: StringName, what: Array) -> void:
+	if Net.server_drives and Net.is_host() and wizard.peer != 0 and Net.is_here(wizard.peer):
+		wizard.callv(&"rpc_id", [wizard.peer, method] + what)
 
 
 ## The person cast a spell.

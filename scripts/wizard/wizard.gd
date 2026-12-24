@@ -593,8 +593,10 @@ func _suffer(amount: int) -> void:
 		_interrupt_cast()  # a blow this hard breaks a spell being drawn, whoever draws it
 	if brain != null:
 		brain.on_hurt(amount)
+	var lost := minf(float(amount), had)  # (only what there was to lose)
+	MatchStats.of(self).took(self, lost)
 	WizardBody.check_death(self)
-	MatchStats.of(self).hit(self, minf(float(amount), had))  # (only what there was to lose)
+	MatchStats.of(self).hit(self, lost)
 
 
 ## A fallen wizard fades after its death tumble, and one a brain plays is gone. A likeness only
@@ -845,6 +847,21 @@ func _struck_one_elsewhere(victim: String, amount: float, school: String, with: 
 	if struck != null:
 		MatchRecorder.blow(struck, self, with, amount)
 	MatchStats.of(self).credit(self, struck, amount, school, felled)
+
+
+## The dedicated server says what this person's wizard dealt with a blow, for their stats (see
+## MatchStats).
+@rpc("authority", "call_remote", "reliable")
+func _dealt_a_blow(amount: float, school: String, felled: bool) -> void:
+	var stats := MatchStats.of(self)
+	stats.count_dealt(amount, school)
+	stats.kills += 1 if felled else 0
+
+
+## And what one took from them.
+@rpc("authority", "call_remote", "reliable")
+func _took_a_blow(amount: float) -> void:
+	MatchStats.of(self).taken += amount
 
 
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as

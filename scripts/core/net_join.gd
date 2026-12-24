@@ -25,7 +25,9 @@ extends RefCounted
 ## 7 (2026-12-24): one seed makes another world than it did (where the ramps of the underground have
 ## their landings, and where the scenery, pages and creatures stand on ground that was smoothed), so
 ## an older build would stand in a different one; a punch on a creature is told to the machine that
-## drives it (Mob._struck_by_a_punch); a double click is on the input record (`tapped`).
+## drives it (Mob._struck_by_a_punch); a double click is on the input record (`tapped`);
+## the dedicated server tells a person what they dealt and took (Wizard._dealt_a_blow,
+## _took_a_blow).
 const PROTOCOL := 7
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

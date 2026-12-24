@@ -722,7 +722,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 		Sfx.cue("mob_" + kind, "hurt", center())
 		if _visual.sprite_frames.has_animation("hit") and _windup <= 0.0 and _charge <= 0.0:
 			_visual.play("hit")
-	MatchStats.of(self).hit(self, counted, school)
+	MatchStats.of(self).hit(self, counted)
 
 
 ## A defeated enemy bursts into smoke and its school's sparks, plays its death tumble, then

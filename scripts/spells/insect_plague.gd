@@ -90,7 +90,7 @@ func _sting() -> void:
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
 		var amount := SpellTargets.under_the_laws(body, STING, _school(), self)
-		MatchStats.of(self).strike(self)
+		MatchStats.of(self).strike(self, _school())
 		if body is Mob:
 			body.take_damage(amount, _school(), false, self)
 		else:

@@ -194,7 +194,7 @@ static func immune_to(body: Node, harm: String) -> bool:
 ## whoever lit it: counted as theirs, and harder on one they have cursed.
 static func burn_bite(body: Node, damage: int) -> void:
 	var by := lighter_of(body)
-	MatchStats.of(body).strike(by)
+	MatchStats.of(body).strike(by, "Fire")
 	# (not `hurt`: a burn that sets alight what it bites would never end)
 	if body is Wizard:
 		body.take_damage(damage, false, false, null, by)  # (no pause after it: a blow lands too)

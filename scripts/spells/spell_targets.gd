@@ -100,10 +100,11 @@ static func hurt(body: Node, amount: int, school: String, shot := false, lava :=
 		return  # black glass: the lava runs off it
 	amount = under_the_laws(body, amount, school, by)
 	if body.is_in_group("wizards"):
-		MatchStats.of(body).strike(by)  # (whose blow it is, for the count of what each wizard has done)
+		# (whose blow it is, for the count of what each wizard has done)
+		MatchStats.of(body).strike(by, school)
 		body.take_damage(amount, grace_hit, shot, hit_source_of(by), by)
 	else:
-		MatchStats.of(body).strike(by)
+		MatchStats.of(body).strike(by, school)
 		body.take_damage(amount, school, shot, by)
 	MatchStats.of(body).strike(null)
 

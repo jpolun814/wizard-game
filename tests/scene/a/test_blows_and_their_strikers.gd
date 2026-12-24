@@ -376,3 +376,34 @@ func test_a_blow_on_a_wizard_another_machine_drives_is_counted_when_that_machine
 	stats.kills = 0
 	striker.free()
 	victim.free()
+
+
+## Damage by school holds what was done to wizards as well as to creatures, and what the person has
+## taken is counted by the time they fall, when their match is written down.
+func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var stats := MatchStats.of(victim)
+	var me := stats.me
+	var blows := _direct_blows(striker, victim)
+	for spell: String in blows:
+		TestStage.reset_wizard(victim, _spot)
+		victim.grace = 0.0
+		stats.me = striker
+		stats.damage_by_school = {}
+		(blows[spell][0] as Callable).call()
+		assert_eq(stats.damage_by_school.size(), 1, spell)
+	stats.me = victim
+	stats.taken = 0.0
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	var at_the_fall := []
+	victim.died.connect(func() -> void: at_the_fall.append(stats.taken))
+	SpellTargets.hurt(victim, 9999, "Fire", false, false, striker)
+	assert_eq(at_the_fall, [Wizard.MAX_STAMINA])
+	stats.me = me
+	stats.dealt = 0.0
+	stats.taken = 0.0
+	stats.damage_by_school = {}
+	striker.free()
+	victim.free()
