@@ -118,8 +118,9 @@ func _go_up() -> void:
 	Sfx.cue("Oil Slick", "fire", global_position, -2.0)
 	# (over the oil as it lies, not the width that was drawn: a wall or a drop may have cut it short)
 	var span := _right - _left
-	var patch := minf(PATCH, span)
-	var count := int(ceilf(span / PATCH))
+	# (a pool shorter than any that can be drawn is one patch: two would lie over each other)
+	var patch := PATCH if span >= MIN_WIDTH else span
+	var count := int(ceilf(span / patch))
 	for k in count:
 		var x := lerpf(_left + patch * 0.5, _right - patch * 0.5, float(k) / maxf(count - 1, 1))
 		Hazard.place(get_parent(), global_position + Vector2(x, _surface_at(x)), patch + 6.0, BURN_LIFE)

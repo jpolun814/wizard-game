@@ -71,6 +71,26 @@ func test_burning_oil_stays_where_the_oil_lies() -> void:
 	ledge.free()
 
 
+## A pool too short for two patches burns as one: two on top of each other would burn twice over.
+func test_a_short_pool_of_oil_burns_as_one_patch() -> void:
+	var ledge := _rock(UP + Vector2(300.0, 10.0), Vector2(66.0, 20.0))
+	await wait_physics_frames(2)
+	var slick := OilSlick.new()
+	slick.position = _spot + UP + Vector2(300.0, 0.0)
+	slick.width = 260.0
+	_lab.add_child(slick)
+	var ends := slick.lies_at()
+	assert_between(ends[ends.size() - 1].x - ends[0].x, 42.0, 68.0, "a short pool")
+	var before := _patches()
+	slick._go_up()
+	await wait_physics_frames(2)
+	var burning := _patches().filter(func(p: Node2D) -> bool: return not before.has(p))
+	assert_eq(burning.size(), 1)
+	for patch: Node in burning:
+		patch.free()
+	ledge.free()
+
+
 func _patches() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is Hazard)
 
