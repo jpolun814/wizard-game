@@ -22,6 +22,7 @@ var _others: Array = []
 var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
 var _blows := {}  # spell names -> what kit_blow came to
+var _at := {}     # "name|level" -> its blow at each distance (see _blows_at)
 var _spell_worth_cache := {}  # "name|level" -> cached spell_worth (cleared on book/clock)
 var _bond_cache := {}         # [school, biome, familiar, version] -> cached bond_value
 var _worth_book := -1
@@ -113,11 +114,12 @@ func level_gain_of(names: Array, bonus := 0, new := false) -> float:
 	return gain
 
 
-## What a spell is worth to hold at `level`, over the casts it gets in the fights: what one
-## cast does
-## (its blow against the made-up rival, and the states it puts on a body, in the caster's points),
-## less what the cast costs, times the casts. The kit-max (kit_blow over the whole kit) is not used
-## here: a spell is worth what it does, not what it adds to the blows already held.
+## What a spell is worth to hold at `level`, over the casts it gets in the fights: what one cast
+## does (its blow against the made-up rival, and the states it puts on a body, in the caster's
+## points), less what the cast costs, times the casts. It is judged where the choice to cast is
+## made, at each distance fights are fought at: a cast that would lose by it there is not made, and
+## brings nothing. The kit-max (kit_blow over the whole kit) is not used here: a spell is worth
+## what it does, not what it adds to the blows already held.
 func spell_worth(name: String, level: int) -> float:
 	_sync_worth_cache()
 	var cache_key := "%s|%d" % [name, level]
@@ -133,23 +135,32 @@ func spell_worth(name: String, level: int) -> float:
 		var non_attack := per * casts
 		_spell_worth_cache[cache_key] = non_attack
 		return non_attack
-	var rate := BrainPriors.num("harm_rate")
-	var per_cast := kit_blow([name], {name: level}) * brain.threat.worth_now()
-	var body := work_body()
-	var does := spell.strikes_at(level)
-	if does.has("freezes_after"):
-		# average over still and moving rivals using the measured share of engaged seconds spent still
-		var still_share := clampf(BrainPriors.num("still_share"), 0.0, 1.0)
-		var still := body.duplicate()
-		still["vel"] = Vector2.ZERO
-		per_cast += still_share * AttackModel.states_worth(spell, still, rate, rate, level)
-		per_cast += (1.0 - still_share) * AttackModel.states_worth(spell, body, rate, rate, level)
-	else:
-		per_cast += AttackModel.states_worth(spell, body, rate, rate, level)
-	per_cast -= brain.hands.price_at(spell, level)
+	var price: float = brain.hands.price_at(spell, level)
+	var states := _states_by_share(spell, level)
+	var blows := _blows_at(name, level)
+	var bands := BrainPriors.distances()
+	var per_cast := 0.0
+	for gap: float in blows:  # (out of its reach there is no cast to make)
+		var blow: float = blows[gap] * brain.threat.worth_now()
+		for row: Array in states:
+			per_cast += float(bands[gap]) * float(row[0]) * maxf(blow + float(row[1]) - price, 0.0)
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result
+
+
+## What the states a cast puts on the made-up rival are worth, as [share of casts, worth]: one that
+## freezes whoever stays in it is worked for a still and a moving rival, by the measured share of
+## engaged seconds spent still.
+func _states_by_share(spell: Spell, level: int) -> Array:
+	var rate := BrainPriors.num("harm_rate")
+	var body := work_body()
+	var moving := AttackModel.states_worth(spell, body, rate, rate, level)
+	if not spell.strikes_at(level).has("freezes_after"):
+		return [[1.0, moving]]
+	var share := clampf(BrainPriors.num("still_share"), 0.0, 1.0)
+	body["vel"] = Vector2.ZERO
+	return [[share, AttackModel.states_worth(spell, body, rate, rate, level)], [1.0 - share, moving]]
 
 
 ## What a sealed page is worth to this wizard (33_familiars.md step 8; the picture's sources are
@@ -331,24 +342,39 @@ func kit_blow(names: Array, levels := {}) -> float:
 
 
 func work_kit_blow(names: Array, levels: Dictionary) -> float:
-	var target := work_body()
 	var bands := BrainPriors.distances()
+	var best := {}
+	for name: String in names:
+		# (a spell not yet known is worked at level 1, as it would be learned)
+		var level := int(levels.get(name, maxi(1, wizard.ledger.level(name))))
+		var blows := _blows_at(name, level)
+		for gap: float in blows:
+			best[gap] = maxf(best.get(gap, 0.0), blows[gap])
 	var total := 0.0
-	for gap: float in bands:
-		var best := 0.0
-		for name: String in names:
-			var spell: Spell = SpellData.spells[name]
-			# (a spell not yet known is worked at level 1, as it would be learned)
-			var level := int(levels.get(name, maxi(1, wizard.ledger.level(name))))
-			var does := spell.strikes_at(level)
-			if gap > float(does.get("reach",
-				does.get("half", 0.0) if does["by"] in ["front", "around"] else INF)):
-				continue
-			best = maxf(best,
-				AttackModel.harm_to(spell, target, gap, level) * AttackModel.landing(does,
-				AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), target))
-		total += best * float(bands[gap])
+	for gap: float in best:
+		total += float(best[gap]) * float(bands[gap])
 	return total
+
+
+## What one cast's blow comes to at each of the distances fights are fought at: distance -> points,
+## with those it does not reach left out. (It hangs on nothing but the spell and its level: the body
+## it is worked against is a made-up one.)
+func _blows_at(name: String, level: int) -> Dictionary:
+	var key := "%s|%d" % [name, level]
+	if _at.has(key):
+		return _at[key]
+	var spell: Spell = SpellData.spells[name]
+	var does := spell.strikes_at(level)
+	var target := work_body()
+	var out := {}
+	for gap: float in BrainPriors.distances():
+		if gap > float(does.get("reach",
+			does.get("half", 0.0) if does["by"] in ["front", "around"] else INF)):
+			continue
+		out[gap] = AttackModel.harm_to(spell, target, gap, level) * AttackModel.landing(does,
+			AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), target)
+	_at[key] = out
+	return out
 
 
 func mean_page_value() -> float:

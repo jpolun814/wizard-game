@@ -232,6 +232,39 @@ func test_what_a_necromancy_page_is_worth_does_not_hang_on_ordinary_stamina() ->
 	assert_eq(_brain.hands.price_at(scythe, 3), scythe.cost_at({}, 3))
 
 
+func test_no_attack_is_worth_less_than_nothing_to_hold() -> void:
+	_brain.picture.refresh()
+	_me.stamina = 40.0
+	for k in 20:  # (stamina is dear)
+		_brain.stamina_value.note([[50.0, 60.0]])
+		_brain.stamina_value.update(1.0, 200.0)
+	for name: String in SpellData.that_strike():
+		for level in [1, 3, 8]:
+			assert_gte(_brain.goals.worth.spell_worth(name, level), 0.0, "%s, %d" % [name, level])
+	for school: String in SpellData.SCHOOL_BUTTONS:
+		assert_gte(_brain.goals.worth.school_value(school), 0.0, school)
+
+
+func test_an_attack_keeps_what_it_is_worth_where_it_would_be_cast() -> void:
+	_brain.picture.refresh()
+	var worth := _brain.goals.worth
+	var scythe: Spell = SpellData.spells["Scythe"]
+	# over all the distances of a fight it costs more than it does, and close by it pays
+	assert_lt(worth.kit_blow(["Scythe"], {"Scythe": 6}), scythe.cost_at({}, 6))
+	assert_gt(worth.spell_worth("Scythe", 6), 0.0)
+
+
+func test_a_level_adds_what_it_brings_to_a_spell_worth_nothing_yet() -> void:
+	_me.ledger = Ledger.of(["Scythe"])
+	_brain.picture.refresh()
+	var worth := _brain.goals.worth
+	assert_eq(worth.spell_worth("Scythe", 1), 0.0)
+	assert_eq(worth.level_gain_of(["Scythe"]), 0.0, "still not worth a cast at the next")
+	var there := worth.spell_worth("Scythe", 6)
+	assert_almost_eq(worth.level_gain_of(["Scythe"], 4), there, 0.001, "five levels on it is")
+	assert_gt(worth.spell_worth("Scythe", 7), there)
+
+
 # --- a shot that is gone is no longer coming (#211) ---
 
 
