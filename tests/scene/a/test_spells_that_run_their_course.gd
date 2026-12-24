@@ -206,3 +206,45 @@ func test_burning_a_flytrap_frees_whoever_is_inside() -> void:
 	second._ignite(Rect2(_spot + Vector2(-20.0, -40.0), Vector2(40.0, 40.0)))
 	await wait_seconds(Flytrap.BURN_SECONDS + 0.2)
 	assert_false(mob.is_rooted())
+
+
+## A level widens a Flare's light and the lamp each dancing light throws; the sight of a chant
+## stays as it is.
+func test_flare_and_dancing_lights_reach_farther_with_levels() -> void:
+	var dark := CanvasModulate.new()
+	dark.add_to_group("darkness")
+	_lab.add_child(dark)
+	var lamps := {}
+	var reaches := {}
+	for level: int in [1, 3]:
+		var flare := Flare.new()
+		flare.caster = _lab.player
+		flare.set("level", level)
+		_lab.add_child(flare)
+		var lamp: PointLight2D = flare.get_children().filter(func(n: Node) -> bool:
+			return n is PointLight2D)[0]
+		lamps["Flare %d" % level] = lamp.texture_scale
+		var past := flare.global_position + Vector2(Flare.LIGHT_RADIUS * SpellTargets.LIT_SHARE + 15.0,
+			0.0)
+		reaches[level] = SpellTargets.lit_near(get_tree(), past, 0.0)
+		flare.free()
+		var lights := DancingLights.new()
+		lights.caster = _lab.player
+		lights.level = level
+		lights.dice = RandomNumberGenerator.new()
+		_lab.add_child(lights)
+		lights.set_physics_process(false)
+		var before := get_tree().get_nodes_in_group("lights")
+		lights._appear()
+		for mote: Node in get_tree().get_nodes_in_group("lights"):
+			if not before.has(mote):
+				for child: Node in mote.get_children():
+					if child is PointLight2D:
+						lamps["Dancing Lights %d" % level] = child.texture_scale
+				mote.free()
+		lights.free()
+	assert_gt(lamps["Flare 3"], lamps["Flare 1"])
+	assert_gt(lamps["Dancing Lights 3"], lamps["Dancing Lights 1"])
+	assert_false(reaches[1])
+	assert_true(reaches[3], "it shows things farther off")
+	dark.free()

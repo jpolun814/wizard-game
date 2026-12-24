@@ -16,6 +16,8 @@ static var _sight: Texture2D
 
 
 var caster: Wizard  # set by the arena before the flare enters the tree
+var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var light_radius := LIGHT_RADIUS  # how far its light reaches, grown with the level in _ready
 ## A flare nobody sees: the light of the Chant of Darkvision, which lights the dark for its speaker
 ## as a flare would, with no flame to hold. Nothing puts it out.
 var unseen := false
@@ -28,6 +30,7 @@ func _ready() -> void:
 	for other in get_tree().get_nodes_in_group("flares"):
 		if other != self and other.caster == caster and other.unseen == unseen:
 			other.queue_free()  # one flare each (and one darkvision): a new one replaces the old
+	light_radius = Spell.grown_for("Flare", "light", LIGHT_RADIUS, level)
 	add_to_group("flares")
 	add_to_group("lasting")
 	z_index = 4
@@ -42,14 +45,14 @@ func _ready() -> void:
 			and (not unseen or (is_instance_valid(caster) and caster.brain == null))):
 		var light := PointLight2D.new()
 		Fx.lamp(light)
-		light.texture_scale = LIGHT_RADIUS * 2.0 / Fx.TEX_SIZE
+		light.texture_scale = light_radius * 2.0 / Fx.TEX_SIZE
 		light.color = Color(1.0, 0.7, 0.4)
 		light.energy = 1.3
 		# sight is not a glow (owner: "I just want to see in the dark normally"): a flat white light that
 		# brings the dark back to just its normal brightness, with no bright heart and no tint
 		if unseen:
 			light.texture = _sight_texture()
-			light.texture_scale = LIGHT_RADIUS * 2.0 / float(SIGHT_TEXTURE)
+			light.texture_scale = light_radius * 2.0 / float(SIGHT_TEXTURE)
 			light.color = Color.WHITE
 			_sight_light = light
 			_match_dark()
@@ -117,7 +120,7 @@ func _draw() -> void:
 		# sees)
 		return
 	var flicker := 1.0 + 0.08 * sin(_age * 17.0)
-	Fx.draw_glow(self, Vector2(0, -14), LIGHT_RADIUS * 0.4 * flicker, Color(1.0, 0.55, 0.2, 0.22))
+	Fx.draw_glow(self, Vector2(0, -14), light_radius * 0.4 * flicker, Color(1.0, 0.55, 0.2, 0.22))
 
 
 ## Puts the flame out, as anything is put out.

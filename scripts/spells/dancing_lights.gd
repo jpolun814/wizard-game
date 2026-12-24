@@ -51,7 +51,6 @@ func _physics_process(delta: float) -> void:
 func _appear() -> void:
 	var mote := Mote.new()
 	mote.light_radius = Spell.grown_for("Dancing Lights", "light", Mote.LIGHT_RADIUS, level)
-	mote.light_radius = Spell.grown_for("Dancing Lights", "light", Mote.LIGHT_RADIUS, level)
 	mote.color = COLORS[dice.randi() % COLORS.size()]
 	get_parent().add_child(mote)
 	mote.global_position = (global_position + Vector2.from_angle(dice.randf() * TAU)
@@ -80,7 +79,7 @@ class Mote extends Node2D:
 		if get_tree().get_first_node_in_group("darkness") != null:
 			_light = PointLight2D.new()
 			Fx.lamp(_light)
-			_light.texture_scale = LIGHT_RADIUS * 2.0 / Fx.TEX_SIZE
+			_light.texture_scale = light_radius * 2.0 / Fx.TEX_SIZE
 			_light.color = color
 			_light.energy = 0.0
 			_light.shadow_enabled = false

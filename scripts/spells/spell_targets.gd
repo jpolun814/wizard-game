@@ -286,7 +286,7 @@ static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2) -> bool:
 
 static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 	for flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) < Flare.LIGHT_RADIUS * LIT_SHARE + reach:
+		if flare.global_position.distance_to(point) < flare.light_radius * LIT_SHARE + reach:
 			return true
 	# a Glowcap or a Moonbeam: dimmer, so they show less
 	for light in tree.get_nodes_in_group("lights"):
@@ -300,7 +300,7 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 
 static func _lit_by_flare(tree: SceneTree, point: Vector2) -> bool:
 	for flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) < Flare.LIGHT_RADIUS:
+		if flare.global_position.distance_to(point) < flare.light_radius:
 			return true
 	for light in tree.get_nodes_in_group("lights"):
 		if light.global_position.distance_to(point) < light.light_radius:
