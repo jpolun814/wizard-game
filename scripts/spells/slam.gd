@@ -124,9 +124,10 @@ func _press(time: float) -> void:
 	if since < 0.0:
 		return
 	for press: Dictionary in _presses:
-		var body: Node2D = press["body"]
-		if not is_instance_valid(body):
+		# (asked before it is given a type: a freed body may not be put in a typed variable)
+		if not is_instance_valid(press["body"]):
 			continue
+		var body: Node2D = press["body"]
 		var at := SpellTargets.center_of(body) - global_position
 		var streaks: Array = press["streaks"]
 		for i in streaks.size():

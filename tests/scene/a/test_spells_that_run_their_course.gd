@@ -101,3 +101,17 @@ func test_thorn_whip_does_not_drag_the_frozen() -> void:
 	assert_eq(victim.velocity, Vector2.ZERO, "not dragged")
 	caster.free()
 	victim.free()
+
+
+## Someone Slam threw may leave the world before it lands: the spell goes on without them.
+func test_slam_goes_on_when_someone_it_threw_is_gone() -> void:
+	var mob := _mob("dummy", Vector2.ZERO)
+	mob._spawn = 0.0
+	await wait_physics_frames(2)
+	var slam := Slam.new()
+	slam.position = _spot
+	_lab.add_child(slam)
+	await wait_seconds(Slam.WARNING + 0.1)
+	mob.free()
+	await wait_seconds(Slam.RISE + Slam.FALL)
+	assert_engine_error_count(0)
