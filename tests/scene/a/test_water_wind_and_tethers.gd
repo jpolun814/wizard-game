@@ -90,3 +90,28 @@ func test_tornado_turns_a_rolling_sphere() -> void:
 	assert_eq(ball.direction, -1.0)
 	ball.free()
 	storm.free()
+
+
+## A wind that lets a shot cover half its way makes it take twice as long over the same path, a
+## stone that falls included.
+func test_headwind_slows_every_shot() -> void:
+	var from := _spot + Vector2(-100.0, -400.0)
+	for script: GDScript in [Pebble, Lodestone, FireworkRocket, Fireball]:
+		var ends := []
+		for pace: float in [1.0, 0.5]:
+			var shot: Projectile = script.new()
+			shot.caster = _lab.player
+			if shot is FireworkRocket:
+				shot.target = from + Vector2(5000.0, 0.0)
+			_lab.add_child(shot)
+			shot.setup("Pebble", from, 0.0)
+			shot.set_physics_process(false)
+			for k in roundi(10.0 / pace):
+				shot.hinder(pace)
+				shot._act(1.0 / 60.0)
+			ends.append(shot.global_position)
+			shot.free()
+		var kind := script.get_global_name()
+		assert_gt((ends[0] as Vector2).x, from.x + 50.0, kind)
+		assert_almost_eq((ends[1] as Vector2).x, (ends[0] as Vector2).x, 1.0, kind)
+		assert_almost_eq((ends[1] as Vector2).y, (ends[0] as Vector2).y, 4.0, kind)

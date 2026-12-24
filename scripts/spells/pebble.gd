@@ -49,8 +49,9 @@ func _act(delta: float) -> void:
 	if (_age >= CLEAR_CHECK_AFTER and not _clear
 			and not get_overlapping_bodies().has(SpellTargets.still_here(caster))):
 		_clear = true
-	_v.y += FALL * delta
-	position += (_v + _pulled) * delta
+	var flown := _flying_time(delta)
+	_v.y += FALL * flown
+	position += (_v + _pulled) * flown
 	aim = _v.normalized()
 	_picture.rotation = _age * 9.0  # it tumbles
 

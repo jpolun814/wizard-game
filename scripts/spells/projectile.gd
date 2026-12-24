@@ -74,6 +74,14 @@ func hinder(pace: float) -> void:
 	_drag = minf(_drag, pace)
 
 
+## How much of this frame's time it flies: less when a wind holds it back. A kind of shot that moves
+## in its own way takes its whole step by this, its fall included, once a frame.
+func _flying_time(delta: float) -> float:
+	var flown := delta * _drag
+	_drag = 1.0
+	return flown
+
+
 func _act(delta: float) -> void:
 	_emerge()
 	if (_age >= CLEAR_CHECK_AFTER and not _clear
@@ -82,8 +90,7 @@ func _act(delta: float) -> void:
 	# (the one who fired it may be gone: a fallen wizard fades away)
 	if is_instance_valid(caster) and caster is Wizard and caster.flying:
 		_lift += SKY_LIFT * delta
-	position += (velocity() + _pulled + Vector2(0.0, -_lift)) * delta * _drag
-	_drag = 1.0
+	position += (velocity() + _pulled + Vector2(0.0, -_lift)) * _flying_time(delta)
 	rotation = aim.angle()
 
 

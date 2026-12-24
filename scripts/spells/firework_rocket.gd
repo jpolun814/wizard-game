@@ -52,7 +52,7 @@ func danger_at(point: Vector2) -> bool:
 
 func _act(delta: float) -> void:
 	rotation = aim.angle()
-	var step := (velocity() + _pulled) * delta
+	var step := (velocity() + _pulled) * _flying_time(delta)
 	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step)
 	query.collision_mask = 1
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
