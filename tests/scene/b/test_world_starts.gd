@@ -156,3 +156,21 @@ func _line_at(line: PackedVector2Array, column: int) -> int:
 		if part >= 0.0 and part <= 1.0:
 			return roundi(lerpf(line[k].y, line[k + 1].y, part))
 	return 0
+
+
+## The ground the scenery, the pages and the creatures are laid by is the ground that was carved.
+func test_what_stands_on_the_ground_is_laid_by_the_ground_that_was_carved() -> void:
+	# (small mountains and the ocean have shelves too near each other to slope between)
+	for asked: Array in [["mountains", 340], ["ocean", 240], ["underground", 224]]:
+		for seed_value in range(1, 5):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var built := WorldBuilder.make(rng, asked[0], asked[0] == "underground",
+				Vector2i(asked[1], MatchState.HEIGHT))
+			var carved: Dictionary = built["profiles"][0]
+			var line: PackedInt32Array = built["graph"].surface["floor"]
+			var off := []
+			for i in carved["floor"].size():
+				if line[carved["xl"] + i] != carved["floor"][i]:
+					off.append(carved["xl"] + i)
+			assert_eq(off, [], "%s, seed %d: columns off the ground" % [asked[0], seed_value])

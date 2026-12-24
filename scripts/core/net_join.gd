@@ -23,7 +23,8 @@ extends RefCounted
 ## node of every arena; a creature's machine tells when it stomps and when it falls out of the
 ## world (Mob._stomped, Mob._fell_out).
 ## 7 (2026-12-24): one seed makes another world than it did (where the ramps of the underground have
-## their landings), so an older build would stand in a different one.
+## their landings, and where the scenery, pages and creatures stand on ground that was smoothed), so
+## an older build would stand in a different one.
 const PROTOCOL := 7
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
