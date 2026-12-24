@@ -558,9 +558,7 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 	# a hexed wizard takes half again as much, from the one who cast the hex
 	amount = roundi(amount * Hex.multiplier(get_tree(), self, by))
 	var had := maxf(max_stamina, 0.0)
-	max_stamina -= amount
-	stamina = minf(stamina, maxf(max_stamina, 0.0))
-	mending.lost(amount)
+	WizardBody.take_off(self, amount)
 	mending.struck()
 	flash = 0.3
 	hurt_anim = 0.25

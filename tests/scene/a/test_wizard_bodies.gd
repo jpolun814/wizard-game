@@ -141,3 +141,24 @@ func test_quake_reaches_a_creature_another_machine_drives_if_it_stands() -> void
 	shown.global_position.y -= 40.0
 	assert_false(golem.golem.call(&"_stands", shown), "in the air")
 	golem.free()
+
+
+func test_recovery_gives_back_only_what_the_wizard_lost() -> void:
+	var wizard := _wizard(Vector2.ZERO)
+	wizard.max_stamina = 100.0
+	wizard.bear.begin()
+	wizard.take_damage(40)
+	assert_false(wizard.bear.on)
+	assert_eq(wizard.max_stamina, 100.0)
+	assert_eq(wizard.mending.recent_loss(), 0.0, "the bear took the blow")
+	wizard.bear.begin()
+	WizardBody.lose_max(wizard, 5.0)
+	assert_false(wizard.bear.on)
+	assert_eq(wizard.mending.recent_loss(), 0.0, "the bear drowned")
+	wizard.take_damage(30, false)
+	WizardBody.lose_max(wizard, 5.0)
+	assert_eq(wizard.mending.recent_loss(), 35.0)
+	wizard.mending.arm()
+	wizard.take_damage(9999, false)
+	assert_eq(wizard.mending.recent_loss(), minf(100.0, Mending.RECOVERY_MOST), "all it had")
+	wizard.free()
