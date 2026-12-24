@@ -262,3 +262,13 @@ func test_fps_counter_works_without_a_log() -> void:
 	PerfRecorder.folder = PerfRecorder.FOLDER
 	DirAccess.remove_absolute("user://not_a_folder")
 	GameSettings.set_value("perf_counter", was)
+
+
+## On the dedicated server a brain plays the arena's own wizard: it has no arrow to follow either.
+func test_hunters_mark_gives_a_brain_in_the_first_seat_the_scent() -> void:
+	var me := _lab.player
+	me.brain = WizardBrain.new(me)
+	_lab.spawner.spawn("Hunter's Mark", "self", me.center(), 0.0, {}, me)
+	assert_gt(me.brain.scent, 0.0)
+	assert_eq(get_tree().get_nodes_in_group("hunts").size(), 0, "no arrow is made")
+	me.brain = null

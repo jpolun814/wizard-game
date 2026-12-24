@@ -225,11 +225,13 @@ func _crimson_veil(c: SpellCast) -> void:
 
 
 func _hunters_mark(c: SpellCast) -> void:
+	if c.caster.brain != null:
+		# a brain has no arrow to follow: the scent shows it a wizard who has faded from sight. (Asked
+		# before whose screen it is: on the dedicated server a brain plays the arena's own player)
+		c.caster.brain.catch_scent(c.grown("seconds", HuntersMark.SECONDS))
+		return
 	if c.caster != _arena.player:
-		if c.caster.brain != null:
-			# a brain has no arrow to follow: the scent shows it a wizard who has faded from sight
-			c.caster.brain.catch_scent(c.grown("seconds", HuntersMark.SECONDS))
-		elif Net.netserver and c.caster.peer != 0:
+		if Net.netserver and c.caster.peer != 0:
 			# a person's mark under the dedicated server: their own machine draws the arrow, and the
 			# server must go on telling it of the one it points to (see Interest.hunt)
 			Net.interest.hunt(c.caster.peer, c.grown("seconds", HuntersMark.SECONDS))
