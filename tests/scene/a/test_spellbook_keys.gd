@@ -71,3 +71,37 @@ func test_one_push_of_a_stick_turns_one_leaf() -> void:
 	stick.axis_value = 0.0
 	Input.parse_input_event(stick.duplicate())
 	await wait_process_frames(3)
+
+
+func _press(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	for pressed: bool in [true, false]:
+		event.pressed = pressed
+		Input.parse_input_event(event.duplicate())
+		await wait_process_frames(1)
+
+
+func test_an_arrow_as_the_book_shuts_leaves_it_shutting() -> void:
+	await _open()
+	await _press(&"book")
+	await _press(&"ui_right")
+	await wait_seconds(0.6)
+	assert_false(_book.visible)
+
+
+func test_tab_as_the_book_shuts_opens_it_again() -> void:
+	await _open()
+	await _press(&"book")
+	await _press(&"book")
+	await wait_seconds(0.6)
+	assert_true(_book.visible)
+	assert_eq(_left_page(), "1", "with its writing back")
+
+
+func test_a_page_shown_as_the_book_shuts_stays_open() -> void:
+	await _open()
+	await _press(&"book")
+	_book.show_page("contents")
+	await wait_seconds(0.6)
+	assert_true(_book.visible)

@@ -81,6 +81,7 @@ const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "m
 
 static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
 var _spread := 0
+var _closing := false  # told to shut, and still falling shut on the screen
 var _pages: Array[Callable] = []
 var _page_of := {}  # a spell's name, or "chant:" and a chant's id -> the index of its page
 var _book: BookArt
@@ -242,6 +243,7 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("book"):
+		_finish_shutting()  # a book told to shut is a shut one to this Tab
 		var lying := PagePickup.underfoot(get_tree()) if not visible else null
 		if lying != null and lying.gives(_ledger()):
 			_read(lying)
@@ -256,10 +258,10 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
-	elif visible and _pushed(event, &"ui_right"):
+	elif visible and not _closing and _pushed(event, &"ui_right"):
 		_turn(SHIFT_LEAVES if _shift_held(event) else 1)
 		get_viewport().set_input_as_handled()
-	elif visible and _pushed(event, &"ui_left"):
+	elif visible and not _closing and _pushed(event, &"ui_left"):
 		_turn(-SHIFT_LEAVES if _shift_held(event) else -1)
 		get_viewport().set_input_as_handled()
 
@@ -297,13 +299,14 @@ func _bell_or_food_underfoot() -> bool:
 func show_page(page: String) -> void:
 	_spread = int(_page_of.get(page, 0)) / 2
 	_show_spread()
-	if not visible:
+	if not visible or _closing:
 		_toggle()
 
 
 ## Opens the book, which falls open before its writing shows, or shuts it.
 func _toggle() -> void:
-	if not visible:
+	if not visible or _closing:
+		_closing = false
 		visible = true
 		_set_writing(false)
 		Sfx.cue("spellbook", "book_open")
@@ -311,7 +314,15 @@ func _toggle() -> void:
 	else:
 		_set_writing(false)
 		Sfx.cue("spellbook", "book_close")
-		_book.play([2, 1, 0], func() -> void: visible = false)
+		_closing = true
+		_book.play([2, 1, 0], _finish_shutting)
+
+
+## Puts the shutting book away at once: when it has fallen shut, or when Tab comes before it has.
+func _finish_shutting() -> void:
+	if _closing:
+		_closing = false
+		visible = false
 
 
 ## Turns the leaves of the book: one at a time, or five with Shift held. The page flips in the
