@@ -50,7 +50,7 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 					float(does.get("after", 0.0)), String(does.get("shared", "")),
 					String(does.get("kind", ""))]
 			items.append({"node": node, "box": box, "edge": edge, "undone": node.undone_by(),
-				"middle": strike != INF, "does": row})
+				"middle": strike != INF, "does": row, "there": there})
 			if node.has_method("is_water") and node.is_water():
 				# (over the liquid itself: the middle of its box may be dry)
 				var over := there if there != Vector2.INF else box.get_center()
@@ -133,6 +133,24 @@ func near(tile: Vector2i, buffs: int) -> bool:
 				and absf(box.get_center().y - feet.y) < box.size.y * 0.5 + 200.0):
 			return true
 	return false
+
+## The place in a thing in the way that is nearest to where a body stands.
+func near_edge(k: int, feet: Vector2) -> Vector2:
+	var box: Rect2 = items[k]["box"]
+	return Vector2(clampf(feet.x, box.position.x, box.end.x),
+		clampf(feet.y - 10.0, box.position.y, box.end.y))
+
+## Where to strike a thing in the way from there to put an end to it: a little way into it, or at
+## its middle when the strike has to reach the whole of a part (or the place nearest that where it
+## harms: the middle of a pool run into a pit is dry, and a strike there does nothing).
+func strike_at(k: int, feet: Vector2) -> Vector2:
+	var box: Rect2 = items[k]["box"]
+	var near := near_edge(k, feet)
+	if items[k]["middle"]:
+		var there: Vector2 = items[k]["there"]
+		var middle := box.get_center()
+		return Vector2(middle.x, near.y) if there in [middle, Vector2.INF] else there
+	return near + Vector2(signf(near.x - feet.x) * minf(box.size.x * 0.5, 40.0), 0.0)
 
 ## The harm of the worst thing in the way that it knows of: what it takes where chance may set it
 ## down in one.

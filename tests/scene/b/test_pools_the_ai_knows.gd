@@ -28,6 +28,38 @@ func test_piranhas_in_a_pool_with_a_pit_off_its_middle_are_not_taken_for_harmles
 	_check_known(world, shoal)
 
 
+## The plan strikes a shoal where there is water to carry the lightning, even where the middle of its
+## pool is dry ground: the strike would else do nothing, and be taken to have ended them.
+func test_a_shoal_is_struck_where_its_water_is() -> void:
+	var world := await _world()
+	var ground: Terrain = world.get("_ground")
+	var at: Vector2 = world.player.global_position
+	for side: float in [-1.0, 1.0]:
+		ground.dig(at + Vector2(side * 70.0, 0.0), 40.0, 80.0)
+	var pool: Pond = null
+	for side: float in [-1.0, 1.0]:
+		pool = PondQueries.spill(world, ground, at + Vector2(side * 70.0, 20.0), 6.0, false)
+		pool.ensure_grid()
+	await wait_physics_frames(90)
+	var shoal := Piranhas.new()
+	shoal.water = Rect2(pool.position, Vector2(pool.width, pool.depth))
+	shoal.pond = pool
+	world.add_child(shoal)
+	await wait_physics_frames(2)
+	var middle := shoal.peril_box().get_center().x
+	assert_eq(pool.grid.surface_at(middle), INF, "no case: water in the middle")
+	var peril := PlanPerils.new([])
+	peril.bear_in_mind([shoal], Vector2i.ZERO, Vector2i.ONE)
+	for k in peril.items.size():
+		if peril.items[k]["does"].is_empty():
+			continue
+		var struck := peril.strike_at(k, shoal.peril_box().position + Vector2(-80.0, -10.0))
+		assert_false(shoal.peril_at(struck).is_empty(), "struck where it does not harm")
+		var fish: int = shoal.get("_fish").size()
+		shoal.shock(struck)
+		assert_true(not shoal.alive() or shoal.get("_fish").size() < fish, "the strike did nothing")
+
+
 ## (and the middle of the whole space a flowing pool of lava has lies under its bed)
 func test_a_flow_of_lava_is_not_taken_for_harmless() -> void:
 	var world := await _world()

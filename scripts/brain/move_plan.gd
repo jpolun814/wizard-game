@@ -477,12 +477,8 @@ func _undo(here: PlanPlace) -> void:
 		var bit := 1 << (STATE_BITS + k)
 		if here.buffs & bit != 0 or not is_instance_valid(_peril.items[k]["node"]):
 			continue
-		var box: Rect2 = _peril.items[k]["box"]
-		var near := Vector2(clampf(feet.x, box.position.x, box.end.x),
-			clampf(feet.y - 10.0, box.position.y, box.end.y))
-		var at := near + Vector2(signf(near.x - feet.x) * minf(box.size.x * 0.5, 40.0), 0.0)
-		if _peril.items[k]["middle"]:
-			at.x = box.get_center().x
+		var near := _peril.near_edge(k, feet)
+		var at := _peril.strike_at(k, feet)
 		var off := at.distance_to(eye) if _peril.items[k]["middle"] else near.distance_to(eye)
 		if off < 60.0 or absf(near.x - feet.x) < 30.0:
 			continue

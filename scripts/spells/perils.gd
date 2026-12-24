@@ -33,15 +33,19 @@ static func all(tree: SceneTree) -> Array[Node]:
 
 
 ## Somewhere in a box that a danger harms or hinders, or INF where it does so nowhere in it. The
-## middle is asked about first, then the rest from the bottom up: what lies in a hollow (a pool run
-## into a pit) may have only rock in the middle of its box.
+## middle is asked about first, then the rest by columns, those nearest the middle first and each from
+## its top down: what lies in a hollow (a pool run into a pit) may have only rock in the middle of
+## its box, and a strike at the place found still lands as near its middle, and its top, as it can.
 static func somewhere_in(danger: Object, box: Rect2) -> Vector2:
 	if not danger.peril_at(box.get_center()).is_empty():
 		return box.get_center()
-	for row in ceili(box.size.y / STEP):
-		for column in ceili(box.size.x / STEP):
-			var at := Vector2(minf(box.position.x + (column + 0.5) * STEP, box.end.x),
-				box.end.y - 1.0 - row * STEP)
+	var columns := ceili(box.size.x / STEP)
+	var middle := columns / 2
+	for k in columns:
+		var column := posmod(middle + ((k + 1) / 2) * (1 if k % 2 == 0 else -1), columns)
+		var x := minf(box.position.x + (column + 0.5) * STEP, box.end.x)
+		for row in range(ceili(box.size.y / STEP) - 1, -1, -1):
+			var at := Vector2(x, box.end.y - 1.0 - row * STEP)
 			if not danger.peril_at(at).is_empty():
 				return at
 	return Vector2.INF
