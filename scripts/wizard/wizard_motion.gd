@@ -81,7 +81,7 @@ static func unstick(w: Wizard) -> void:
 ## water (Tide Surf). Only how they look moves, not where they are.
 static func ride_lift(w: Wizard, height: float) -> void:
 	w.ride_height = height
-	w.sprite.position.y = -height if w.stuck_time <= 0.0 else 57.0
+	w.sprite.position.y = -height if w.stuck_time <= 0.0 else WizardShow.sunk_by(w)
 	if w.magic != null:
 		w.magic.position.y = -height
 

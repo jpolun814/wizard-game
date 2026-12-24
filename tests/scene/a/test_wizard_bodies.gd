@@ -67,6 +67,25 @@ func test_frozen_bear_and_golem_do_not_swing() -> void:
 	rival.free()
 
 
+## A bear and a golem are lower than a wizard, whose depth hid a bear whole.
+func test_every_shape_stuck_in_the_ground_shows_over_it() -> void:
+	for shape in ["bear", "golem"]:
+		for change_first in [true, false]:
+			var wizard := _wizard(Vector2.ZERO)
+			if not change_first:
+				WizardMotion.stick_in_ground(wizard, 5.0)
+			var body: RefCounted = wizard.get(shape)
+			body.call("follow", true)
+			if change_first:
+				WizardMotion.stick_in_ground(wizard, 5.0)
+			var drawn: Rect2 = PixelArt.CHARACTERS[shape]["body"]
+			var cut: float = wizard.body_material.get_shader_parameter("cut")
+			var down := wizard.sprite.position.y
+			assert_almost_eq(cut + down, 0.0, 0.1, "the %s is cut off at the ground" % shape)
+			assert_lt(drawn.position.y + down, -20.0, "the %s shows over it" % shape)
+			wizard.free()
+
+
 func test_wizard_that_cannot_act_reads_no_page() -> void:
 	var reader := _lab.player
 	_put_player(Vector2.ZERO)
