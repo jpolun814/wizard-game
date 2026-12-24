@@ -42,10 +42,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_harm = roundi(grown("harm", HARM))
 	_yank = grown("yank", YANK)
 	_dir = Vector2.from_angle(aim_angle)
-	# the lash leaves the gem of the staff
-	_from = (WizardShow.launch_tip((caster as Wizard)) if caster is Wizard
-			else (SpellTargets.center_of(caster) if caster is Node2D else origin))
-	global_position = _from
+	_from = origin  # (the gem of the staff: see SpellCast.from_hand)
 	_life = HOLD
 	Sfx.cue("Thorn Whip", "whoosh", _from, -6.0)
 	var reach := _first_thing()
@@ -62,6 +59,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 func _first_thing() -> Dictionary:
 	var query := PhysicsRayQueryParameters2D.create(_from, _from + _dir * REACH)
 	query.collision_mask = 1 | 2 | 4
+	query.hit_from_inside = true  # (someone at arm's length may stand where it starts)
 	if caster is CollisionObject2D:
 		query.exclude = [(caster as CollisionObject2D).get_rid()]
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)

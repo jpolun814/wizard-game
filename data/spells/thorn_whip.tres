@@ -11,7 +11,6 @@ targeting = "pointed"
 cost = 22.0
 effect = "Lash at someone with a thorny vine and drag them toward you."
 damage = "8 dmg"
-effect_path = "res://scripts/spells/thorn_whip.gd"
 sounds = {"whoosh": "thorn_whip__whoosh"}
 made_of = Array[String](["plant"])
 strikes = {

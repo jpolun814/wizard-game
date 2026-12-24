@@ -1,0 +1,77 @@
+extends CreatureStage
+
+## A spell that leaves the staff's gem finds someone who stands closer than the gem, and does not
+## start beyond a wall the gem is through.
+
+const GEM := Vector2(56.0, -8.0)  # a long staff's gem, from the middle of the body
+const FROM_THE_GEM := ["Jolt", "Eldritch Blast", "Thorn Whip", "Ignite", "Lodestone", "Bat Swarm",
+	"Water Jet"]
+
+
+func _cast(spell: String, by: Wizard) -> void:
+	_lab.spawn_spell(spell, "directional", by.center(), 0.0,
+		{"gem": by.center() + GEM, "spread": 0.2, "reach": 300.0, "length": 100.0}, by)
+
+
+func _clear_spells(caster: Wizard) -> void:
+	for spell: String in caster.made:
+		for node: Variant in caster.made[spell]:
+			if is_instance_valid(node):
+				(node as Node).free()
+	caster.made.clear()
+
+
+func test_strikes_whoever_is_closer_than_the_gem() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	caster.facing = 1.0
+	WizardShow.animate(caster, 0.0)
+	for spell: String in FROM_THE_GEM:
+		for gap: float in [10.0, 20.0, 30.0, 50.0]:
+			var rival := _wizard(Vector2(gap, 0.0))
+			await wait_physics_frames(2)
+			_cast(spell, caster)
+			await wait_physics_frames(16)
+			assert_true(_lost(rival) > 0 or rival.shove != Vector2.ZERO, "%s at %d" % [spell, gap])
+			_clear_spells(caster)
+			rival.free()
+	caster.free()
+
+
+func test_spares_whoever_is_behind() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	var behind := _wizard(Vector2(-20.0, 0.0))
+	caster.facing = 1.0
+	for spell: String in ["Jolt", "Eldritch Blast", "Thorn Whip"]:
+		_cast(spell, caster)
+		await wait_physics_frames(12)
+		assert_eq(_lost(behind), 0, spell)
+		_clear_spells(caster)
+	caster.free()
+	behind.free()
+
+
+func test_starts_on_its_own_side_of_a_wall() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	caster.facing = 1.0
+	_wall(Vector2(34.0, 0.0))
+	var beyond := _wizard(Vector2(90.0, 0.0))
+	await wait_physics_frames(30)
+	for spell: String in FROM_THE_GEM:
+		TestStage.reset_wizard(beyond, _spot + Vector2(90.0, 0.0))
+		beyond.shove = Vector2.ZERO
+		_cast(spell, caster)
+		await wait_physics_frames(12)
+		assert_true(_lost(beyond) == 0 and beyond.shove == Vector2.ZERO, spell)
+		_clear_spells(caster)
+	_lab.spawn_spell("Fireworks", "shape", _spot + Vector2(400.0, -40.0), 0.0,
+		{"gem": caster.center() + GEM}, caster)
+	await wait_physics_frames(8)
+	for shot: Node in get_tree().get_nodes_in_group("shots"):
+		assert_lt((shot as Node2D).global_position.x, _spot.x + 40.0, "Fireworks")
+	caster.free()
+	beyond.free()
+
+
+## How much of their stamina a wizard has lost.
+func _lost(wizard: Wizard) -> int:
+	return roundi(Wizard.MAX_STAMINA - wizard.max_stamina)

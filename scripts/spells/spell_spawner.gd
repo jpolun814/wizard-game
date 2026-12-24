@@ -113,23 +113,17 @@ func _simple_effect(c: SpellCast) -> void:
 	effect.setup(c.spell, origin, c.aim)
 
 
-## Where a shot starts: the gem of the staff, as it is thrust out. But with someone, or a wall,
-## between the gem and the middle of the body (a rival at arm's
-## length) the shot would start beyond them and fly on past, so it starts at the body's edge
-## instead.
+## Where what leaves along the stroke starts: a little ahead of the gem, as the staff is thrust out.
+## With someone, or a wall, in between it would start beyond them (see SpellCast.from_hand): a shot
+## starts at the middle of the body then, as it passes its caster by until it is clear of them, and
+## a wind, which would catch them, at the body's edge.
 func _muzzle(c: SpellCast) -> Vector2:
-	var body := c.caster.center()
 	var gem := c.gem() + Vector2.from_angle(c.aim) * 8.0
-	var edge := body + Vector2.from_angle(c.aim) * 26.0
-	var query := PhysicsRayQueryParameters2D.create(body, gem)
-	query.collision_mask = 1
-	if not c.caster.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-		return edge
-	for other in SpellTargets.all(_arena.get_tree()):
-		if other != c.caster and Geometry2D.get_closest_point_to_segment(SpellTargets.center_of(other),
-			body, gem).distance_to(SpellTargets.center_of(other)) < 28.0:
-			return edge
-	return gem
+	if SpellCast.open_to(c.caster, gem):
+		return gem
+	if SpellData.spells[c.spell].made_of.has("shot"):
+		return c.caster.center()
+	return c.caster.center() + Vector2.from_angle(c.aim) * 26.0
 
 
 ## A new effect of the kind a spell needs: the script its resource names.

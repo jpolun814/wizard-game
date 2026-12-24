@@ -55,7 +55,8 @@ func _ready() -> void:
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cast_facing = _facing()
-	_mouth = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
+	_mouth = (SpellCast.start_from(caster, WizardShow.launch_tip(caster))
+			if is_instance_valid(caster) else global_position)
 	Sfx.cue("Water Jet", "jet", _mouth)
 
 
@@ -66,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		_ended = _age
 	if pouring:
 		WizardShow.thrust(caster, 0.15)  # the staff stays pointed out while the water pours
-		_mouth = WizardShow.tip(caster)
+		_mouth = SpellCast.start_from(caster, WizardShow.tip(caster))
 		_emit += delta * DROP_RATE
 		var born := int(_emit)
 		for k in born:

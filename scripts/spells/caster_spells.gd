@@ -27,7 +27,7 @@ func recipes() -> Dictionary:
 			"Dancing Lights": _dancing_lights, "Jolt": _jolt, "Bathe": _bathe, "Headwind": _headwind,
 			"Eldritch Blast": _eldritch_blast, "Scythe": _scythe, "Tide Surf": _tide_surf,
 		"Sneak": _sneak, "Obsidian Armor": _obsidian_armor, "Wild Shape": _wild_shape, "Golem": _golem,
-			"Adrenaline": _adrenaline, "Crimson Veil": _crimson_veil,
+			"Adrenaline": _adrenaline, "Thorn Whip": _thorn_whip, "Crimson Veil": _crimson_veil,
 		"Hunter's Mark": _hunters_mark, "Cauterize": _cauterize, "Breathe": _breathe,
 			"Mud Mask": _mud_mask, "Octopus": _octopus,
 	}
@@ -133,7 +133,16 @@ func _jolt(c: SpellCast) -> void:
 	var bolt := Jolt.new()
 	bolt.caster = c.caster
 	bolt.aim = c.aim
+	bolt.position = c.from_hand()
 	c.add(bolt)
+
+
+## The lash leaves the staff the way the stroke ran.
+func _thorn_whip(c: SpellCast) -> void:
+	var whip := ThornWhip.new()
+	whip.caster = c.caster
+	c.add(whip)
+	whip.setup(c.spell, c.from_hand(), c.aim)
 
 
 ## The shower falls on the caster.
@@ -154,6 +163,7 @@ func _eldritch_blast(c: SpellCast) -> void:
 	var blast := EldritchBlast.new()
 	blast.caster = c.caster
 	blast.aim = c.aim
+	blast.position = c.from_hand()
 	c.add(blast)
 
 

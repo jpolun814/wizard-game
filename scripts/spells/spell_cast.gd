@@ -5,6 +5,8 @@ extends RefCounted
 ## stroke measured and who cast it. Every spell's recipe
 ## (see SpellSpawner) is given one of these.
 
+const IN_THE_WAY := 28.0  # how near the line from body to gem someone's middle is, to be in the way
+
 var arena: Arena
 var spell: String
 var targeting: String
@@ -34,6 +36,33 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 ## little behind or ahead).
 func gem() -> Vector2:
 	return info.get("gem", WizardShow.launch_tip(caster))
+
+
+## Where what comes out of the gem starts. With a wall or someone between the gem and the middle of
+## the caster's body (a rival at arm's length), it would start beyond them and pass them by, so it
+## starts at the middle of the body instead.
+func from_hand() -> Vector2:
+	return start_from(caster, gem())
+
+
+## The same, for what goes on pouring from the staff after the cast: `gem` is where its gem is now.
+static func start_from(who: Wizard, gem_at: Vector2) -> Vector2:
+	return gem_at if open_to(who, gem_at) else who.center()
+
+
+## Whether nothing stands between the middle of a wizard's body and a point: no wall, and no one.
+static func open_to(who: Wizard, point: Vector2) -> bool:
+	var body := who.center()
+	var query := PhysicsRayQueryParameters2D.create(body, point)
+	query.collision_mask = 1
+	if not who.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		return false
+	for other: Node2D in SpellTargets.all(who.get_tree()):
+		var middle := SpellTargets.center_of(other)
+		if other != who and Geometry2D.get_closest_point_to_segment(middle, body,
+			point).distance_to(middle) < IN_THE_WAY:
+			return false
+	return true
 
 
 ## Whether it leaves the caster along the stroke (see Spell.DIRECTIONAL).

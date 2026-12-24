@@ -34,7 +34,7 @@ func fire_profile() -> Array:
 func _ready() -> void:
 	harm = roundi(Spell.grown_for("Jolt", "harm", HARM, level))
 	add_to_group("lightning")
-	var from: Vector2 = WizardShow.launch_tip(caster) if is_instance_valid(caster) else global_position
+	var from := global_position  # (where the cast says it leaves the staff: see SpellCast.from_hand)
 	var way := Vector2.from_angle(aim)
 	var along := _first_wall(from, way)
 	var target: Node2D = null

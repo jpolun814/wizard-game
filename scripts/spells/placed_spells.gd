@@ -66,7 +66,7 @@ func _fireworks(c: SpellCast) -> void:
 	rocket.level_spread = Spell.grown_for("Fireworks", "size", 1.0, c.level)
 	rocket.dice = _arena.state.dice.branch()
 	_arena.add_child(rocket)
-	rocket.setup(c.spell, c.gem(), 0.0)
+	rocket.setup(c.spell, c.from_hand(), 0.0)
 
 
 func _lodestone(c: SpellCast) -> void:
@@ -74,7 +74,7 @@ func _lodestone(c: SpellCast) -> void:
 	stone.caster = c.caster
 	stone.level = c.level
 	_arena.add_child(stone)
-	stone.setup(c.spell, _from_hand(c), c.aim)
+	stone.setup(c.spell, c.from_hand(), c.aim)
 
 
 func _bat_swarm(c: SpellCast) -> void:
@@ -82,20 +82,8 @@ func _bat_swarm(c: SpellCast) -> void:
 	swarm.caster = c.caster
 	swarm.aim = c.aim
 	swarm.level = c.level
-	swarm.position = _from_hand(c)
+	swarm.position = c.from_hand()
 	_arena.add_child(swarm)
-
-
-## Where a thing thrown from the hand starts: the gem, or the body where a wall or a body stands
-## between them (see `SpellSpawner`, whose shots start the same way).
-func _from_hand(c: SpellCast) -> Vector2:
-	var body := c.caster.center()
-	var gem := c.gem()
-	var query := PhysicsRayQueryParameters2D.create(body, gem)
-	query.collision_mask = 1
-	if not _arena.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-		return body
-	return gem
 
 
 func _earthquake(c: SpellCast) -> void:
