@@ -233,7 +233,7 @@ static func kit(go: MoveDo) -> Dictionary:
 	# the share of all it has that getting there is worth
 	out["worth"] = (1.0 if go.desperate
 			else clampf(go.brain.goals.rate * (BrainPriors.num("fight_seconds")
-			+ go.brain.goals.lost_now()) / maxf(go.wizard.max_stamina, 1.0), 0.0, 1.0))
+			+ go.brain.goals.progress.lost_now()) / maxf(go.wizard.max_stamina, 1.0), 0.0, 1.0))
 	out["knows_view"] = go.wizard.eyes.rect()
 	out["knows_seen"] = go.brain.explore.seen.duplicate()
 	return out

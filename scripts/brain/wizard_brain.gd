@@ -282,7 +282,7 @@ func _run_clocks(delta: float) -> void:
 		_nav_version = wizard.nav.version
 		go.forget_failures()
 		# the ground has changed: pages that could not be reached may be reachable now
-		goals.forget_failures()
+		goals.progress.forget_failures()
 
 
 ## Looking about, and writing what it sees into the picture.

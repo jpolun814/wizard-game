@@ -279,9 +279,16 @@ func landing() -> Vector2i:
 	return _legs[_at].to if active() else WorldNav.NONE
 
 
-## How many legs of the way it is on are left.
-func legs_left() -> float:
-	return float(_legs.size() - _at)
+## The seconds the rest of the way it is on is reckoned to take. (Legs on foot, one after another,
+## are walked as one route.)
+func seconds_left() -> float:
+	var at := _at
+	var walk := 0.0
+	if _stage == "walk":
+		walk = brain.route.seconds_left()
+		while at < _legs.size() and _legs[at].kind in ["walk", "jump"]:
+			at += 1
+	return walk + MoveQueries.seconds_of_way(_legs.slice(at))
 
 
 
@@ -815,6 +822,8 @@ func _done(leg: PlanLeg) -> float:
 	_lean_from = -1
 	wizard.pad.climb = false
 	if not active():
+		if not fleeing and not desperate:
+			brain.goals.progress.way_ended(_from)
 		stop()
 	return 0.0
 
@@ -840,7 +849,7 @@ func _over_wait(step: String, expected: float, waited: float) -> bool:
 
 
 ## It did not go as it thought: it thinks again from where it is, and what the errand is thought to
-## take grows with each time (`BrainGoals.failed`).
+## take grows with each time (`BrainProgress.failed`).
 func _miss(why: String) -> float:
 	_missed = true
 	last_miss = why
@@ -852,7 +861,7 @@ func _miss(why: String) -> float:
 	stop()
 	var key: Variant = brain.goals.current_key()
 	if key != null:
-		brain.goals.failed(key)
+		brain.goals.progress.failed(key)
 	return 0.0
 
 

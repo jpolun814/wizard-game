@@ -207,7 +207,7 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	if harm >= wizard.max_stamina:
 		return out  # (nothing is learned by one who dies on the way)
 	# (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
-	var lost := float(brain.goals.lost.get(square_at(tile),
+	var lost := float(brain.goals.progress.lost.get(square_at(tile),
 		0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)
 	out["cost"] = WorldNav.length(path) + lost * Wizard.SPEED / WizardRoute.TILE
 	out["path"] = path

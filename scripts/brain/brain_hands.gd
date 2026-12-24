@@ -413,6 +413,7 @@ func begun(option: Dictionary) -> void:
 		brain.baits.laid(brain.clock)
 	# (whoever it was for may be gone by the time it has stopped)
 	if option["kind"] == "attack" and is_instance_valid(option["foe"]["w"]):
+		brain.goals.progress.came_up_with((option["foe"]["w"] as Wizard).get_instance_id())
 		var does: Dictionary = spell.strikes_at(wizard.ledger.level(spell.spell_name))
 		var flies := (float((option["foe"] as Dictionary)["dist"]) / float(does["speed"])
 			if float(does.get("speed", 0.0)) > 0.0 else 0.0)

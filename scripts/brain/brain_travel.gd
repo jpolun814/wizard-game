@@ -107,20 +107,23 @@ func _held_up(delta: float) -> float:
 	return NAN
 
 
-## Tells the errands how much of the way is left, so that time that brings it no nearer counts
-## against it: the legs left of a way by its spells, the
-## steps left of its route, or how far off the thing itself still is.
+## Tells the errands how much of the way is left, in seconds, so that time that brings it no nearer
+## counts against it: of a way by its spells, of its route, or as far off as the thing itself is.
 func _note_progress(delta: float) -> void:
 	if brain.goal == "" or (brain.goal == "foe" and brain.route.done() and not brain.go.active()):
 		return  # (come up with its rival, it is fighting, not held up)
 	var left := INF
+	var to := WorldNav.NONE
 	if brain.go.active():
-		left = brain.go.legs_left()
+		left = brain.go.seconds_left()
+		to = brain.go.goal
 	elif not brain.route.done():
-		left = brain.route.remaining()
+		left = brain.route.seconds_left()
+		to = brain.route.last()
 	elif brain.goal == "page" and _page_believed():
-		left = wizard.global_position.distance_to(goal_page.global_position) / WizardRoute.TILE
-	brain.goals.note_progress(delta, left)
+		left = wizard.global_position.distance_to(goal_page.global_position) / Wizard.SPEED
+		to = brain.tile_of(goal_page.global_position)
+	brain.goals.progress.note_progress(delta, left, to)
 
 
 ## What it does on coming to its goal (a portal to leap for, a page to walk the last steps to).
@@ -136,7 +139,8 @@ func _at_the_goal(_delta: float) -> float:
 		if not goal_lost():  # (one seen to be gone is nothing to give up on)
 			if goal_portal["lift"] > 0.0:
 				return _jump_for_portal()  # it stands under a portal hung in the air and leaps for it
-			brain.goals.failed(goal_portal["id"])  # it has come to the portal and nothing came of it
+			# it has come to the portal and nothing came of it
+			brain.goals.progress.failed(goal_portal["id"])
 		brain.goal = ""
 	if (brain.goal == "page" and brain.route.done() and not goal_lost()
 		and _page_believed()):
@@ -147,7 +151,7 @@ func _at_the_goal(_delta: float) -> float:
 			return signf(short.x) * WizardBrain.WALK_SPEED
 		if wizard.eyes.on_screen(goal_page.global_position):
 			# it has come to the place, and the page is not to be had from there
-			brain.goals.failed(goal_page.node_id)
+			brain.goals.progress.failed(goal_page.node_id)
 			brain.goal = ""
 		else:
 			brain.goal = ""
@@ -180,7 +184,10 @@ static func leap_again(falls: Dictionary, from: Vector2i, to: Vector2i) -> float
 ## One step along its route: the way the route points, and the lava that may lie on it, which it
 ## waits out, runs over or turns from.
 func _follow_route(delta: float) -> float:
+	var on_the_way := not brain.route.done()
 	var steer := brain.route.steer(wizard, delta)
+	if on_the_way and brain.route.done():
+		brain.goals.progress.way_ended(brain.route.last())
 	note_leap(steer)
 	if steer["replan"]:
 		brain.stuck_at.append("%s %s" % [str(brain.tile_of(wizard.global_position)),
@@ -403,7 +410,8 @@ func _cost_of_stopping(off: float, leaping: bool) -> float:
 	if not brain.notice.perils_at(there).is_empty():
 		return past
 	var key: Variant = brain.goals.current_key()
-	var held := BrainMoves.held_left(float(brain.goals.lost.get(key, 0.0)) if key != null else 0.0)
+	var lost: Dictionary = brain.goals.progress.lost
+	var held := BrainMoves.held_left(float(lost.get(key, 0.0)) if key != null else 0.0)
 	return minf(past, maxf(brain.goals.rate, brain.goals.explore_rate()) * held)
 
 
@@ -756,7 +764,7 @@ func _stuck_on_goal() -> void:
 		start = brain.tile_of(wizard.global_position)
 	var path: Array[Vector2i] = find_path(start, brain.route.goal())
 	if path.is_empty():
-		brain.goals.failed(brain.goals.current_key())
+		brain.goals.progress.failed(brain.goals.current_key())
 		brain.goal = ""
 	else:
 		brain.route.set_path(path)
