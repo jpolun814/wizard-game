@@ -96,12 +96,12 @@ func _hit(body: Node2D) -> void:
 	MatchStats.of(wizard).strike(wizard)
 	if body.is_in_group("wizards"):
 		var target := body as Wizard
-		# (under a server, this machine's prediction swings too, and replays: the server counts the blow)
-		if not target.is_likeness() or SpellTargets.decides():
-			# (false: no safety follows it, and none stops it; on a likeness it only counts the blow)
+		if not target.is_likeness():
+			# (false: no safety follows it, and none stops it)
 			target.take_damage(DAMAGE, false, false, null, wizard)
 		# played between friends, the one who is hit decides: their machine is told of the punch
-		if target.is_likeness() and SpellTargets.decides():
+		# (under a server, this machine's prediction swings too, and replays: the server strikes)
+		elif SpellTargets.decides():
 			Net.send(target, &"_struck_by_a_punch", [String(wizard.name)])
 	elif body.get(&"puppet") == true and not Net.server_drives:
 		# (a creature is the host's: it is told where the one struck stands, having no name to tell)

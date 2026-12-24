@@ -540,10 +540,8 @@ func _begin_grace(source: Object) -> void:
 func take_damage(amount: int, grace_hit := true, projectile := false, source: Object = null,
 	by: Node = null) -> void:
 	if is_likeness():
-		# a blow this machine's person struck is theirs, though it lands on the other machine
-		MatchStats.of(self).hit(self, minf(float(amount), maxf(max_stamina, 0.0)), "",
-			float(amount) >= max_stamina)
-		# the machine that drives this wizard decides what a hit does, and shows it here (see _show_hurt)
+		# the machine that drives this wizard decides what a hit does, shows it here (see _show_hurt) and
+		# tells whoever struck what it took (see MatchStats.hit)
 		return
 	if untouchable > 0.0 or (projectile and shield_time > 0.0) or dead or (grace_hit
 		and _safe_from(source)) or amount <= 0:
@@ -847,6 +845,19 @@ func _struck_elsewhere(amount: int, school: String, throw: Vector2, stick: float
 		return
 	Blows.strike_wizard(self, amount,
 		Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw, stick)
+
+
+## This wizard struck a body another machine drives, which says what the blow really took (see
+## MatchStats.hit). Under the dedicated server nobody sends this, since the server drives everyone.
+@rpc("any_peer", "call_remote", "reliable")
+func _struck_one_elsewhere(victim: String, amount: float, school: String, with: String,
+		felled: bool) -> void:
+	if not is_multiplayer_authority() or Net.server_drives:
+		return
+	var struck := Blows.striker_named(self, victim, multiplayer.get_remote_sender_id())
+	if struck != null:
+		MatchRecorder.blow(struck, self, with, amount)
+	MatchStats.of(self).credit(self, struck, amount, school, felled)
 
 
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as

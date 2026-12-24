@@ -12,10 +12,6 @@ extends RefCounted
 static func land(body: Node, amount: int, by: Node, school := "", throw := Vector2.ZERO,
 	stick := 0.0) -> void:
 	if body is Wizard and body.is_likeness():
-		if by is Wizard:
-			# (on a likeness it does no harm: it counts the blow as its striker's, for what they have
-			# dealt and for a Stitch, which only their own machine keeps)
-			SpellTargets.hurt(body, amount, school, false, false, by)
 		body.rpc_id(body.get_multiplayer_authority(), &"_struck_elsewhere", amount, school, throw, stick,
 			String(by.name))
 	elif body is Mob and body.puppet:
@@ -53,8 +49,14 @@ static func strike_creature(creature: Node, amount: int, by: Node, school: Strin
 		creature.knock_back(throw)
 
 
-## Who struck a blow told of by another machine, by name: a body in the same scene as the one
-## struck. Null when there is none of that name here, or when it is not the machine at `sender` that
+## True for a body that is one and the same on every machine, driven by one of them. (A dummy of the
+## waiting room is not: each machine has its own.)
+static func is_everyones(body: Node) -> bool:
+	return body is Wizard or body is Mob and (body.roams or body.shared or body.guards)
+
+
+## Who struck a blow told of by another machine (or whom it struck), by name: a body in the same
+## scene. Null when there is none of that name here, or when it is not the machine at `sender` that
 ## drives it (it is not who they mean).
 static func striker_named(struck: Node, name: String, sender: int) -> Node:
 	var from := struck.get_parent().get_node_or_null(NodePath(name))

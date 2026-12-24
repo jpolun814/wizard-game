@@ -721,7 +721,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 ## disappears.
 func _die() -> void:
 	_dead = true
-	if (roams or shared or guards) and not puppet:
+	if Blows.is_everyones(self) and not puppet:
 		Net.send(self, &"_fell")  # the others' puppets of it fall too
 	remove_from_group("mobs")
 	set_physics_process(false)

@@ -152,32 +152,47 @@ func last_striker_is_cleared() -> bool:
 	return not is_instance_valid(_by)
 
 
-## A body has taken a blow of this much. Credited to whoever struck it (if anyone), and counted
-## against the person if it was them.
-func hit(victim: Node, amount: float, school := "", fatal := false) -> void:
+## A body this machine drives has taken a blow of this much. Credited to whoever struck it (if
+## anyone), and counted against the person if it was them.
+func hit(victim: Node, amount: float, school := "") -> void:
 	# (the one who struck last may be gone with the world it was in: a blow at the start of the next
 	# has no striker)
-	var striker: Node = _by if is_instance_valid(_by) else null
+	var striker: Wizard = _by if is_instance_valid(_by) else null
 	var striker_class := _by_class
 	_by = null
 	_by_class = ""
 	MatchRecorder.blow(victim, striker, striker_class, amount)
-	if is_instance_valid(striker) and striker != victim and amount > 0.0:
-		# a Stitch pays a little for every blow its wizard lands, whoever that wizard is
-		striker.mending.landed()
-	if me == null or amount <= 0.0:
+	if amount <= 0.0:
 		return
 	if victim == me:
 		taken += amount
-	if striker != null and striker == me and victim != me:
-		dealt += amount
-		if school != "":
-			damage_by_school[school] = float(damage_by_school.get(school, 0.0)) + amount
-		# only a wizard felled is a kill: skeletons, whether the graveyard's or raised, are not counted
-		var gone: bool = victim is Wizard and (fatal or victim.dead)
-		if gone and not killed.has(victim.get_instance_id()):
-			killed[victim.get_instance_id()] = true
-			kills += 1
+	if striker == null or striker == victim:
+		return
+	# only a wizard felled is a kill: skeletons, whether the graveyard's or raised, are not counted
+	var felled: bool = victim is Wizard and victim.dead
+	if not striker.is_likeness():
+		credit(striker, victim, amount, school, felled)
+	elif Blows.is_everyones(victim):
+		# Their own machine keeps what they have dealt, and their Stitch. It is told once, by the
+		# machine that drives the body struck: no other knows what the blow took.
+		var there := striker.get_multiplayer_authority()
+		if Net.is_here(there):
+			striker.rpc_id(there, &"_struck_one_elsewhere", String(victim.name), amount, school,
+				striker_class, felled)
+
+
+## A blow this machine's wizard landed, wherever the body it struck is driven.
+func credit(striker: Wizard, victim: Node, amount: float, school: String, felled: bool) -> void:
+	# a Stitch pays a little for every blow its wizard lands, whoever that wizard is
+	striker.mending.landed()
+	if striker != me:
+		return
+	dealt += amount
+	if school != "":
+		damage_by_school[school] = float(damage_by_school.get(school, 0.0)) + amount
+	if felled and is_instance_valid(victim) and not killed.has(victim.get_instance_id()):
+		killed[victim.get_instance_id()] = true
+		kills += 1
 
 
 ## The person cast a spell.

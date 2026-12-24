@@ -353,3 +353,26 @@ func test_a_lava_surge_is_fire_while_it_stands() -> void:
 	for patch: Node in _lab.get_children():
 		if patch is Hazard:
 			patch.free()
+
+
+## Only the machine that drives a body knows what a blow took from it, and it says so once.
+func test_a_blow_on_a_wizard_another_machine_drives_is_counted_when_that_machine_tells() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	victim.set_multiplayer_authority(2)
+	var stats := MatchStats.of(victim)
+	var me := stats.me
+	var before := stats.dealt
+	stats.me = striker
+	SpellTargets.hurt(victim, 40, "Earth", false, false, striker)
+	assert_eq(stats.dealt, before, "counted on a guess")
+	stats.credit(striker, victim, 33.0, "Earth", false)
+	assert_eq(stats.dealt, before + 33.0)
+	for _k in 2:
+		stats.credit(striker, victim, 7.0, "Earth", true)
+	assert_eq(stats.kills, 1, "felled once")
+	stats.me = me
+	stats.dealt = before
+	stats.kills = 0
+	striker.free()
+	victim.free()

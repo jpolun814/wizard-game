@@ -330,8 +330,6 @@ func test_fallen_person_stays_on_the_dedicated_server() -> void:
 
 
 func test_thorns_count_the_steps_of_a_wizard_another_machine_drives() -> void:
-	var stats := _lab.state.stats
-	stats.begin(_lab.player, _lab.state)
 	var walker: Wizard = WIZARD_SCENE.instantiate()
 	walker.peer = 2
 	walker.position = _spot
@@ -342,13 +340,12 @@ func test_thorns_count_the_steps_of_a_wizard_another_machine_drives() -> void:
 	thorns.planted_ground = PackedVector2Array([_spot + Vector2(-60.0, 0.0), _spot,
 		_spot + Vector2(60.0, 0.0)])
 	_lab.add_child(thorns)
-	var before: float = stats.dealt
 	walker.marks = 0
 	await wait_physics_frames(30)
-	assert_eq(stats.dealt, before, "one in the air over them is not pricked")
+	assert_false(walker.has_meta(&"thorn_step"), "one in the air over them is not pricked")
 	walker.marks = Wizard.GROUNDED
 	await wait_physics_frames(30)
-	assert_gt(stats.dealt, before)
+	assert_true(walker.has_meta(&"thorn_step"))
 	thorns.free()
 	walker.free()
 

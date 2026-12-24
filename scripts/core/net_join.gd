@@ -18,6 +18,8 @@ extends RefCounted
 ## build has no such message, and Godot numbers a node's messages by all it has. It is
 ## also told when to go on to the next world (World._give_way), which each machine counted before,
 ## and the server's word that a stroke came to nothing says which tick's (Arena.told).
+## Whoever struck a body another machine drives is told what the blow took
+## (Wizard._struck_one_elsewhere).
 const PROTOCOL := 5
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
