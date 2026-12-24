@@ -37,8 +37,9 @@ func test_every_fire_says_where_it_burns() -> void:
 	var paths: Array[String] = []
 	_collect_files("res://scripts", ".gd", paths)
 	# (joins it by name, or as one of a list of groups it joins in a loop)
-	var joins := RegEx.create_from_string(
-		"add_to_group\\(&?\"fires\"\\)|for \\w+(: *\\w+)? in \\[[^\\]]*\"fires\"[^\\]]*\\]:\\s+add_to_group\\(")
+	var by_name := "add_to_group\\(&?\"fires\"\\)"
+	var in_a_loop := "for \\w+(: *\\w+)? in \\[[^\\]]*\"fires\"[^\\]]*\\]:\\s+add_to_group\\("
+	var joins := RegEx.create_from_string(by_name + "|" + in_a_loop)
 	var fires := 0
 	var silent: Array[String] = []
 	for path in paths:
