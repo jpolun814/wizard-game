@@ -99,14 +99,38 @@ func reject_after(applied: int) -> void:
 			_end_predicted(entry)
 
 
+## The server's cast is not the one made here, so what it takes the place of ends before it is made:
+## the cast made ahead under its number (the luck is thrown from the number), which the server ended
+## on another tick, or read as another spell, when records were lost on the way; and any made ahead
+## of a record the server is now past, which it never cast. Those made ahead after it still wait for
+## their own answer. (Unity's netcode does the same: a predicted spawn that matches none of the
+## server's is destroyed. docs: Netcode for Entities 1.5, manual/ghost-spawning)
+func _end_overtaken(data: Array) -> void:
+	var tick := _tick_here(data) + PREDICTION_MATCH
+	for entry: Dictionary in _predicted.duplicate():
+		if entry["luck"] == int(data[6]) or int(entry["tick"]) <= tick:
+			_predicted.erase(entry)
+			_end_predicted(entry)
+
+
+## The tick of this machine's own records the server made a cast on.
+static func _tick_here(data: Array) -> int:
+	return int((data[8] as Dictionary).get(Net.my_id(), -1000))
+
+
 func _end_predicted(entry: Dictionary) -> void:
 	for node: Variant in entry["made"]:
 		if not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
 			continue
-		if (node as Node).has_method(&"end"):
-			node.call(&"end")
+		var thing: Node = node
+		if thing.has_method(&"end"):
+			thing.call(&"end")
 		else:
-			(node as Node).queue_free()
+			thing.queue_free()
+		# (a freed node keeps its name to the end of the frame, and the server's own may be made in this
+		# one: it would be renamed, and the server's word of it, which goes by name, would find nothing)
+		if thing.is_queued_for_deletion() and thing.is_inside_tree():
+			thing.get_parent().remove_child(thing)
 	if arena.player != null:
 		arena.player.casts_made = maxi(arena.player.casts_made - 1, 0)
 
@@ -122,7 +146,7 @@ func _physics_process(_delta: float) -> void:
 func _take_predicted(data: Array) -> Dictionary:
 	if _predicted.is_empty() or arena.player == null:
 		return {}
-	var tick := int((data[8] as Dictionary).get(Net.my_id(), -1000))
+	var tick := _tick_here(data)
 	for entry: Dictionary in _predicted:
 		if (entry["spell"] == data[0] and entry["luck"] == int(data[6])
 				and absi(int(entry["tick"]) - tick) <= PREDICTION_MATCH):
@@ -140,6 +164,8 @@ func _make(data: Array) -> Node:
 	if not ahead.is_empty():
 		cast.made = ahead["made"]  # (made on this machine already, on the tick the server made it)
 		return cast
+	if wizard != null and wizard == arena.player:
+		_end_overtaken(data)
 	if wizard != null:
 		wizard.made.erase(String(data[0]))  # (a cast that fizzles makes nothing: not the last one's)
 	arena.state.dice.cast(int(data[6]))
