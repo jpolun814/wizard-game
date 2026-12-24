@@ -56,7 +56,8 @@ func test_cleared_spores_no_longer_slow() -> void:
 		back += 1
 	wizard.replaying = true
 	wizard.replay_back = back
-	wizard.global_position += (trail[trail.size() - 1 - back]["puffs"][0]["pos"] as Vector2) - wizard.center()
+	var was: Vector2 = trail[trail.size() - 1 - back]["puffs"][0]["pos"]
+	wizard.global_position += was - wizard.center()
 	puff.touch(wizard)
 	wizard.replaying = false
 	assert_gt(wizard.slow_time, 0.0, "as it did then")

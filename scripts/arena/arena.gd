@@ -556,8 +556,9 @@ func _input(event: InputEvent) -> void:
 		rituals.start()
 
 
-## What works the same in every room, a duel's too: a press on a part of the screen, a double click
-## on a flare or a stone wall, and F1. True when the event was F1's and there is nothing more to do with it.
+## What works the same in every room, a duel's too: a press on a part of the screen, a double
+## click on a flare or a stone wall, and F1. True when the event was F1's and there is nothing more
+## to do with it.
 func _took_room_input(event: InputEvent) -> bool:
 	player.keys.heed_press(event)
 	var click := event as InputEventMouseButton
