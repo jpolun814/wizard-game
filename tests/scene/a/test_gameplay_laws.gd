@@ -186,6 +186,54 @@ func test_unreadable_play_log_stays() -> void:
 	DirAccess.remove_absolute(path)
 
 
+## A log is deleted by whoever made it only once it is stored: the host's own, and that of someone
+## who joined (a second Net under a multiplayer of its own, over a real connection).
+func test_a_play_log_goes_only_when_the_host_has_stored_it() -> void:
+	var aside := Net.LOG_DIR + ".aside"
+	DirAccess.rename_absolute(Net.LOG_DIR, aside)
+	OS.set_environment("WIZARD_PORT", "0")  # (any free port)
+	assert_eq(Net.host(), OK)
+	OS.unset_environment("WIZARD_PORT")
+	var branch := Node.new()
+	add_child(branch)
+	get_tree().set_multiplayer(SceneMultiplayer.new(), branch.get_path())
+	var joined: Node = (Net.get_script() as GDScript).new()
+	joined.name = "Net"
+	branch.add_child(joined)
+	var peer := Net.multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	joined.join("127.0.0.1:%d" % peer.host.get_local_port())
+	await wait_until(func() -> bool: return Net.roster.size() == 2, 5.0)
+	FileAccess.open(Net.LOG_DIR, FileAccess.WRITE).close()  # a file where the folder should be
+	assert_eq(await _logs_left(joined), [true, true], "the only copies are gone")
+	DirAccess.remove_absolute(Net.LOG_DIR)
+	assert_eq(await _logs_left(joined), [false, false], "stored, and kept here too")
+	joined.leave()
+	Net.leave()
+	get_tree().set_multiplayer(null, branch.get_path())
+	branch.free()
+	for file in DirAccess.get_files_at(Net.LOG_DIR):
+		DirAccess.remove_absolute(Net.LOG_DIR.path_join(file))
+	DirAccess.remove_absolute(Net.LOG_DIR)
+	DirAccess.rename_absolute(aside, Net.LOG_DIR)
+
+
+## Sends a log from the host and one from the person who joined: whether each still has its file.
+func _logs_left(joined: Node) -> Array:
+	var paths := ["user://hosts_own.jsonl.zst", "user://joined.jsonl.zst"]
+	# (the engine says it could not make the folder: meant, as in the test below)
+	Engine.print_error_messages = false
+	for index in 2:
+		FileAccess.open(paths[index], FileAccess.WRITE).store_string("x")
+		var sender: Node = [Net, joined][index]
+		sender.send_play_log(paths[index].get_file(), PackedByteArray([1, 2, 3]), paths[index])
+	await wait_seconds(0.5)
+	Engine.print_error_messages = true
+	var left := paths.map(func(path: String) -> bool: return FileAccess.file_exists(path))
+	for path: String in paths:
+		DirAccess.remove_absolute(path)
+	return left
+
+
 ## K shows the fps counter, with its figures, even where the performance log cannot be written.
 func test_fps_counter_works_without_a_log() -> void:
 	var was := bool(GameSettings.get_value("perf_counter"))
