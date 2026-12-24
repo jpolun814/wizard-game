@@ -29,7 +29,7 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 			break
 	assert_not_null(rival)
 	var snail := InvincibleSnail.conjure(
-		w1, rival.global_position + Vector2(96, 0), rival, w1.player
+		w1, rival.global_position + Vector2(96, 0), rival, w1.player, "Snail"
 	)
 	assert_not_null(snail)
 	await wait_physics_frames(3)

@@ -115,7 +115,7 @@ static func wash(body: Node) -> void:
 	Hemorrhage.close_all(tree, body)
 	for snail: InvincibleSnail in tree.get_nodes_in_group("snails"):
 		if snail.target == body:
-			snail.lose_scent()
+			ThingNet.end(snail)
 
 
 ## What a deep rest or a second chance takes off a body: every ill on it but the two that follow it

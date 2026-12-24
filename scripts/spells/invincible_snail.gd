@@ -38,9 +38,9 @@ static func nearest_under(tree: SceneTree, point: Vector2, radius := 0.0,
 
 
 ## Puts a snail on the ground at a place, hunting a wizard. A caster has one at a time: a new one
-## replaces the old.
+## replaces the old. `called` is its name, the same on every machine (see ThingNet).
 static func conjure(parent: Node, at: Vector2, hunted: Wizard, by: Wizard,
-	quiet := false) -> InvincibleSnail:
+	called: String, quiet := false) -> InvincibleSnail:
 	if by != null:
 		for old: InvincibleSnail in parent.get_tree().get_nodes_in_group("snails"):
 			if old.caster == by:
@@ -48,6 +48,8 @@ static func conjure(parent: Node, at: Vector2, hunted: Wizard, by: Wizard,
 	var snail := InvincibleSnail.new()
 	snail.caster = by
 	snail.target = hunted
+	snail.name = called
+	snail.set_multiplayer_authority(hunted.get_multiplayer_authority())
 	snail.flies = (parent as Arena).state.plan()["biome"] == "sky"
 	snail.position = at
 	parent.add_child(snail)
@@ -72,14 +74,14 @@ static func carry_on(world: World) -> Array[Dictionary]:
 static func arrive(world: World) -> void:
 	var floors: PackedInt32Array = world.graph.surface["floor"]
 	var sky: bool = world.state.plan()["biome"] == "sky"
-	for each: Dictionary in world.state.snails:
-		var seat: int = each["seat"]
+	for i in world.state.snails.size():
+		var seat: int = world.state.snails[i]["seat"]
 		var hunted: Wizard = (world.seats[seat]
 			if seat >= 0 and seat < world.seats.size() else null)
 		if hunted == null or not SpellTargets.affects(hunted):
 			continue
 		var at := _arrive_spot(world, hunted, sky, floors)
-		conjure(world, at, hunted, null, true)
+		conjure(world, at, hunted, null, "Snail_brought_%d" % i, true)
 	world.state.snails = []
 
 
@@ -194,8 +196,9 @@ func push(by: Vector2) -> void:
 	_shove = by
 
 
-## It loses the one it was after (they have washed it away) and fades.
-func lose_scent() -> void:
+## It loses the one it was after (they have washed it away, says the machine that drives them) and
+## fades.
+func heard(_what: Array) -> void:
 	if not _fading:
 		_vanish()
 

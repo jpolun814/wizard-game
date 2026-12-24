@@ -44,7 +44,9 @@ func _hemorrhage(c: SpellCast) -> void:
 		_say_no_one(c, Color("#e0707f"))
 		return
 	var wound := Hemorrhage.new()
+	wound.name = c.named("Hemorrhage")
 	wound.target = cut
+	wound.set_multiplayer_authority(cut.get_multiplayer_authority())  # (who says when it closes)
 	wound.position = SpellTargets.center_of(cut)
 	c.add(wound)
 
@@ -58,7 +60,7 @@ func _invincible_snail(c: SpellCast) -> void:
 	var side := signf(SpellTargets.center_of(hunted).x - c.caster.center().x)
 	InvincibleSnail.conjure(_arena,
 		_arena.landing(c.caster.global_position + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
-		hunted, c.caster)
+		hunted, c.caster, c.named("Snail"))
 
 
 func _faint(c: SpellCast) -> void:
@@ -98,6 +100,8 @@ func _hex(c: SpellCast) -> void:
 		_say_no_one(c, Color("#c8a8ff"))
 		return
 	var hex := Hex.new()
+	hex.name = c.named("Hex")
 	hex.target = cursed
+	hex.set_multiplayer_authority(cursed.get_multiplayer_authority())  # (who says when it lifts)
 	hex.caster = c.caster
 	c.add(hex)

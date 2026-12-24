@@ -1,11 +1,11 @@
 class_name ThingNet
 extends Node
 
-## Keeps what spells leave standing (a Decoy, a Stone Wall, a Boulder, a Glowcap) the same on every
-## machine of a network game. Every machine makes one of its own from the cast, under one name; one
-## machine decides what becomes of it, and here tells the others, whose copies only show it. It is a
-## child of the arena called "Things", so its messages find the same place everywhere, and one
-## about a thing a machine has not got is let go.
+## Keeps what spells leave in the world (a Decoy, a Stone Wall, a Boulder, a curse, a wound) the
+## same on every machine of a network game. Every machine makes one of its own from the cast, under
+## one name; one machine decides what becomes of it, and here tells the others, whose copies only
+## show it. It is a child of the arena called "Things", so its messages find the same place
+## everywhere, and one about a thing a machine has not got is let go.
 ##
 ## A thing told of has a method `heard`, which shows what it is told, and one that can be struck has
 ## `struck`.
@@ -37,6 +37,14 @@ static func tell_place(thing: Node, what: Array) -> void:
 	var arena := Arena.of(thing)
 	if arena != null:
 		Net.send(arena.things, &"_placed", [String(thing.name), what])
+
+
+## A thing is over before its time (a curse is washed off): on every machine, when this one decides
+## for it. Its `heard` ends it, whatever it is told.
+static func end(thing: Node) -> void:
+	if decides(thing):
+		tell(thing, [])
+	thing.heard([])
 
 
 ## A blow on a thing that only this machine knows of (a creature it drives, or a person's own hand):

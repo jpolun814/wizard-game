@@ -57,7 +57,12 @@ static func on(tree: SceneTree, body: Node) -> Hemorrhage:
 static func close_all(tree: SceneTree, body: Node) -> void:
 	for wound: Hemorrhage in tree.get_nodes_in_group("wounds"):
 		if wound.target == body:
-			wound.queue_free()
+			ThingNet.end(wound)
+
+
+## The machine that drives the wounded body says the wound is closed.
+func heard(_what: Array) -> void:
+	queue_free()
 
 
 ## However it ends (bled out, or closed by a cure), the hand it shook is steady again. Another wound

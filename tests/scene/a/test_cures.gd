@@ -71,3 +71,25 @@ func test_a_cure_ends_the_casting_of_fight_or_flight() -> void:
 	await wait_seconds(3.0)
 	assert_eq(victim.stamina, stamina, "nothing more is cast or paid for")
 	assert_false(is_instance_valid(frenzy), "it is over")
+
+
+## In a network game every machine has a curse, a wound and a snail of its own from the cast. Each
+## has the same name everywhere, and goes at the word of the machine that drives its victim.
+func test_a_cure_elsewhere_ends_what_was_cast_on_them_here() -> void:
+	var caster := _wizard(Vector2(-60.0, 0.0))
+	caster.name = "Someone"
+	var victim := _wizard(Vector2(60.0, 0.0))
+	victim.set_multiplayer_authority(2)
+	var kinds := {"Hex": "Hex", "Hemorrhage": "Hemorrhage", "Immortal Snail": "Snail"}
+	for spell: String in kinds:
+		var cast := SpellCast.new(_lab, spell, "positional", victim.center(), 0.0,
+			{"number": 7}, caster)
+		(AimedSpells.new(_lab).recipes()[spell] as Callable).call(cast)
+		var ill := _lab.get_node_or_null(kinds[spell] + "_Someone_7")
+		assert_not_null(ill, spell)
+		assert_eq(ill.get_multiplayer_authority(), 2, spell)
+		ill.call(&"heard", [])
+		await wait_seconds(0.8)
+		assert_false(is_instance_valid(ill), spell)
+	caster.free()
+	victim.free()

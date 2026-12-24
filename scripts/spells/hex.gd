@@ -34,7 +34,12 @@ static func on(tree: SceneTree, body: Node) -> Hex:
 static func lift_all(tree: SceneTree, body: Node) -> void:
 	for hex: Hex in tree.get_nodes_in_group("hexes"):
 		if hex.target == body:
-			hex.queue_free()
+			ThingNet.end(hex)
+
+
+## The machine that drives the cursed body says the curse is lifted.
+func heard(_what: Array) -> void:
+	queue_free()
 
 
 ## The hex on a body that the viewer cast, if any: the only curse a viewer may see on someone else.
