@@ -285,11 +285,13 @@ func _land_slam() -> void:
 func _land_smash() -> void:
 	if wizard.replaying:
 		return
-	_strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
-	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4)
+	var struck := _strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
+	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4, struck)
 
 
-func _strike(reach: float, damage: int, throw: Vector2) -> void:
+## The blow of the fists on whoever they reach, who are given back.
+func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
+	var struck: Array[Node2D] = []
 	var tree := wizard.get_tree()
 	for body in SpellTargets.all(tree):
 		if body == wizard:
@@ -302,7 +304,9 @@ func _strike(reach: float, damage: int, throw: Vector2) -> void:
 			continue
 		if SpellTargets.decides():
 			Blows.land(body, damage, wizard, "Earth", throw)
+		struck.append(body)
 		Fx.burst(wizard.get_parent(), at, SpellData.SCHOOL_COLORS["Earth"], 12, 170.0, 0.4, true)
+	return struck
 
 
 ## The golem comes down from a jump or a fall: the ground shakes.
@@ -315,8 +319,10 @@ func _land(strength: float) -> void:
 ## The ground shaken where something heavy came down: the screens near it shake, dust and rock fly
 ## up, and whoever stands on the ground close by is thrown up
 ## and hurt a little, and a wall there is knocked about. `strength` is 1 for an
-## ordinary landing.
-func _quake(at: Vector2, strength: float) -> void:
+## ordinary landing. Those in `thrown` have their throw already, from the blow that shook the
+## ground: they are hurt by the shaking and not thrown by it, or its weaker throw would take the
+## place of theirs.
+func _quake(at: Vector2, strength: float, thrown: Array[Node2D] = []) -> void:
 	var tree := wizard.get_tree()
 	# the shake is squared on the way to the screen, so it has to start high to be seen
 	GameCamera.shake_near(tree, at, clampf(0.5 + 0.5 * strength, 0.0, 1.0), 900.0)
@@ -333,7 +339,7 @@ func _quake(at: Vector2, strength: float) -> void:
 		if not _stands(body):
 			continue  # nothing in the air feels the ground
 		var side := signf(there.x - at.x) if there.x != at.x else 1.0
-		var throw := Vector2(side * 220.0, -300.0 * strength)
+		var throw := Vector2.ZERO if thrown.has(body) else Vector2(side * 220.0, -300.0 * strength)
 		if SpellTargets.decides():
 			Blows.land(body, roundi(QUAKE_DAMAGE * strength), wizard, "Earth", throw)
 	for thing in tree.get_nodes_in_group("breakables"):

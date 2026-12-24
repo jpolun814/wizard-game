@@ -196,3 +196,25 @@ func test_a_decoy_a_guard_notices_draws_it_off_the_wizard() -> void:
 	await wait_physics_frames(90)
 	assert_lt(guard.global_position.x, began - 40.0, "it did not go to the decoy")
 	assert_eq(_lab.player.max_stamina, before)
+
+
+func test_a_golems_smash_keeps_its_own_throw_on_whoever_it_struck() -> void:
+	var golem := _wizard(Vector2.ZERO)
+	golem.facing = 1.0
+	var near := _wizard(Vector2(70.0, 0.0))
+	var behind := _wizard(Vector2(-90.0, 0.0))
+	var dummy := _mob("basic", Vector2(100.0, 0.0))
+	dummy._spawn = 0.0
+	for body: Wizard in [golem, near, behind]:
+		body.set_physics_process(true)
+	await wait_physics_frames(20)  # (feet on the floor, where the ground's shaking is felt)
+	for body: Wizard in [golem, near, behind]:
+		body.set_physics_process(false)
+	dummy.set_physics_process(false)
+	golem.golem._land_smash()
+	assert_eq(near.shove, Vector2(GolemForm.SMASH_PUSH, -380.0), "the one under the fists")
+	assert_eq(dummy._knock_x, GolemForm.SMASH_PUSH, "a creature under them")
+	assert_almost_eq(behind.shove.x, -220.0, 0.1, "only shaken")
+	golem.queue_free()
+	near.queue_free()
+	behind.queue_free()
