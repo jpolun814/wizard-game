@@ -91,8 +91,11 @@ static func hand_of(w: Wizard) -> Caster:
 
 ## Tab: the page this wizard stands under is read into its book, if it has not got it (the arena
 ## says who gets a page: see `Arena.read_page`). With none to read, a familiar's bell is bonded,
-## and with none of those a berry is eaten.
+## and with none of those a berry is eaten. A wizard who cannot act (unconscious, asleep, in a block
+## of ice) does none of it.
 static func read_underfoot(w: Wizard) -> void:
+	if w.fainted or w.is_frozen():
+		return
 	var lying := PagePickup.under(w.get_tree(), w)
 	if lying != null and lying.gives(w.ledger):
 		w.get_parent().read_page(lying, w)

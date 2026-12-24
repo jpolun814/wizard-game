@@ -124,7 +124,7 @@ func reared() -> bool:
 
 ## A swipe of the claws, which is asked for on the pad with a click of the left button.
 func claw() -> void:
-	if not on or wizard.dead or wizard.fainted or _claw_cool > 0.0:
+	if not on or wizard.dead or wizard.fainted or wizard.is_frozen() or _claw_cool > 0.0:
 		return
 	_claw_cool = CLAW_COOLDOWN
 	_claw_in = CLAW_DELAY

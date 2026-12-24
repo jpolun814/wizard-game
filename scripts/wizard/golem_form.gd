@@ -245,7 +245,7 @@ func smash() -> void:
 
 func _can_swing() -> bool:
 	return (on and shown and _stand_left <= 0.0 and not wizard.dead and not wizard.fainted
-			and _smash_left <= 0.0)
+			and not wizard.is_frozen() and _smash_left <= 0.0)
 
 
 ## The fist reaches whoever is in front of the wizard, close enough, and in the open.

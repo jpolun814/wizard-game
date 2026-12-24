@@ -41,3 +41,49 @@ func test_stomp_throws_a_frozen_wizard() -> void:
 	assert_eq(wizard.stuck_time, 0.0, "one held fast is thrown")
 	assert_gt(wizard.shove.x, 500.0)
 	wizard.free()
+
+
+func test_frozen_bear_and_golem_do_not_swing() -> void:
+	var rival := _wizard(Vector2(50.0, 0.0))
+	var click := InputRecord.new()
+	click.buttons = SpellData.LEFT
+	var bear := _wizard(Vector2.ZERO)
+	bear.bear.begin()
+	bear.freeze(3.0)
+	_step(bear, 0.5, click)
+	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, "a bear in the ice")
+	bear.free()
+	rival.max_stamina = Wizard.MAX_STAMINA
+	rival.grace = 0.0
+	var golem := _wizard(Vector2.ZERO)
+	golem.golem.begin()
+	_step(golem, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)
+	golem.freeze(3.0)
+	for button: int in [SpellData.LEFT, SpellData.RIGHT]:
+		click.buttons = button
+		_step(golem, 0.8, click)
+	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, "a golem in the ice")
+	golem.free()
+	rival.free()
+
+
+func test_wizard_that_cannot_act_reads_no_page() -> void:
+	var reader := _lab.player
+	_put_player(Vector2.ZERO)
+	reader.ledger = Ledger.of(["Ignite"])
+	var page := PagePickup.new()
+	page.page = "Frostbolt"
+	page.position = _spot
+	_lab.add_child(page)
+	await wait_physics_frames(1)
+	assert_not_null(PagePickup.under(get_tree(), reader))
+	reader.freeze(3.0)
+	WizardHand.read_underfoot(reader)
+	assert_false(reader.ledger.knows_spell("Frostbolt"), "frozen")
+	reader.thaw()
+	reader.faint()
+	WizardHand.read_underfoot(reader)
+	assert_false(reader.ledger.knows_spell("Frostbolt"), "unconscious")
+	reader.fainted = false
+	WizardHand.read_underfoot(reader)
+	assert_true(reader.ledger.knows_spell("Frostbolt"), "up again")
