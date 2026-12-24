@@ -255,7 +255,7 @@ func _shadow_step(c: SpellCast) -> void:
 		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20),
 			end + Vector2(0, -20))
 		if closest.distance_to(middle) <= 24.0:
-			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow")
+			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster)
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end

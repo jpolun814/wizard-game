@@ -148,3 +148,29 @@ func test_sparks_burn_a_wizard_as_often_as_they_say() -> void:
 	assert_eq(victim.grace, 0.0, "no safety from anything else")
 	sparks.free()
 	victim.free()
+
+
+## Every stone of a storm is its caster's, and so is the blow of a Shadow Step.
+func test_hail_and_shadow_step_are_their_casters() -> void:
+	var striker := _wizard(Vector2.ZERO)
+	var victim := _wizard(Vector2(120.0, 0.0))
+	var hex := Hex.new()
+	hex.caster = striker
+	hex.target = victim
+	_lab.add_child(hex)
+	var over := _spot + Vector2(0.0, -250.0)
+	_lab.spawn_spell("Hailstorm", "shape", over, 0.0,
+		{"line": PackedVector2Array([over + Vector2(600.0, 0.0), over + Vector2(700.0, 0.0)])}, striker)
+	await wait_physics_frames(18)
+	var stones := get_tree().get_nodes_in_group("shots").filter(
+		func(shot: Node) -> bool: return shot is HailStone)
+	assert_gt(stones.size(), 0)
+	for stone: HailStone in stones:
+		assert_eq(MatchStats.owner_of(stone), striker)
+	victim.max_stamina = Wizard.MAX_STAMINA
+	victim.grace = 0.0
+	_lab.spawn_spell("Shadow Step", "step", striker.center(), 0.0, {"length": 260.0}, striker)
+	assert_eq(_lost(victim), roundi(CasterSpells.STEP_DAMAGE * hex.bonus))
+	hex.free()
+	striker.free()
+	victim.free()

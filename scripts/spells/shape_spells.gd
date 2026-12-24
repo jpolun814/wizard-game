@@ -130,6 +130,7 @@ func _mudslide(c: SpellCast) -> void:
 
 func _hailstorm(c: SpellCast) -> void:
 	var hail := Hailstorm.new()
+	hail.caster = c.caster
 	hail.dice = _arena.state.dice.branch()
 	hail.line = c.line()
 	c.add(hail)
