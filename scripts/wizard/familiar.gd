@@ -307,7 +307,13 @@ func _show_as_wizard_does() -> void:
 	_sprite.visible = not WizardStatus.is_unseen(wizard as Wizard) and not out
 	_sprite.modulate.a = Wizard.FADE_ALPHA if faded else 1.0
 	if _light != null:
-		_light.enabled = not faded and not out
+		var lit := not faded and not out
+		_light.enabled = lit
+		# (the group "lights" is what an Eclipse cuts holes round: one that is out is not in it)
+		if lit and not is_in_group("lights"):
+			add_to_group("lights")
+		elif not lit and is_in_group("lights"):
+			remove_from_group("lights")
 	if _motes != null:
 		_motes.emitting = not faded and not out
 

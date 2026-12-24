@@ -34,10 +34,17 @@ func test_familiar_fades_and_ignores_circle_area_spell() -> void:
 	assert_almost_eq(sprite.modulate.a, Wizard.FADE_ALPHA, 0.01)
 	assert_not_null(light)
 	assert_false(light.enabled)
+	assert_false(fam.is_in_group("lights"), "an Eclipse cuts no hole round it")
+	GlowAura.give(w)  # nor round the glow of a Glowcap
+	await wait_physics_frames(2)
+	var aura: Array = w.get_children().filter(func(n: Node) -> bool: return n is GlowAura)
+	assert_false(aura[0].is_in_group("lights"), "the glow of a faded wizard")
 	w.fade_time = 0.0
 	await wait_physics_frames(2)
 	assert_almost_eq(sprite.modulate.a, 1.0, 0.01)
 	assert_true(light.enabled)
+	assert_true(fam.is_in_group("lights"))
+	assert_true(aura[0].is_in_group("lights"))
 
 	TestStage.close(lab)
 
