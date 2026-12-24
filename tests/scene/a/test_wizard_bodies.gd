@@ -253,3 +253,17 @@ func test_wizard_another_machine_drives_keeps_its_lift_on_a_wave() -> void:
 		wizard.call(&"_process", 0.004)
 		assert_eq(wizard.sprite.position.y, 57.0 if stuck else 0.0, "sunk by a stomp: %s" % stuck)
 	wizard.free()
+
+
+func test_golem_the_server_drives_ends_when_the_server_says() -> void:
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
+	wizard.peer = 2
+	wizard.position = _spot
+	_lab.add_child(wizard)
+	wizard.set_physics_process(false)
+	wizard.golem.follow(true)
+	_step(wizard, 1.0)
+	assert_true(wizard.golem.on)
+	wizard.golem.follow(false)
+	assert_false(wizard.golem.on)
+	wizard.free()

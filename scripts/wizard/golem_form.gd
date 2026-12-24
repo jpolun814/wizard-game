@@ -80,13 +80,7 @@ func begin(spell_level := 1) -> void:
 	shown = false
 	_rise = RISE_TIME
 	_left = duration
-	_slam_cool = 0.0
-	_smash_cool = 0.0
-	_slam_in = -1.0
-	_smash_in = -1.0
-	_smash_left = 0.0
-	_land_left = 0.0
-	_stand_left = 0.0
+	_rest()
 	wizard.pen.drop()
 	# held where they stand while the stone is made
 	wizard.root_time = maxf(wizard.root_time, RISE_TIME + STAND_TIME)
@@ -102,11 +96,7 @@ func end() -> void:
 	var was_shown := shown
 	on = false
 	shown = false
-	_slam_in = -1.0
-	_smash_in = -1.0
-	_smash_left = 0.0
-	_land_left = 0.0
-	_stand_left = 0.0
+	_rest()
 	WizardShow.dress(wizard)
 	if was_shown:
 		Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 14, 200.0)
@@ -114,11 +104,27 @@ func end() -> void:
 	Sfx.cue("Golem", "rocks", wizard.center(), -4.0)
 
 
+## Nothing is begun, and nothing waits to be done again.
+func _rest() -> void:
+	_slam_cool = 0.0
+	_smash_cool = 0.0
+	_slam_in = -1.0
+	_smash_in = -1.0
+	_smash_left = 0.0
+	_land_left = 0.0
+	_stand_left = 0.0
+
+
 ## The driving machine has changed shape: a likeness only dresses to match.
 func follow(shown_now: bool) -> void:
 	if on != shown_now:
 		on = shown_now
 		shown = shown_now
+		_rest()
+		if on:
+			# (it has only begun to rise there, and swings at nothing until it stands: this machine's own
+			# person may be clicking)
+			_stand_left = RISE_TIME + STAND_TIME
 		WizardShow.dress(wizard)
 
 
@@ -197,7 +203,9 @@ func tick(delta: float) -> void:
 			Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
 		return
 	_left -= delta
-	if _left <= 0.0:
+	if _left <= 0.0 and not wizard.is_likeness():
+		# (a person's own golem under the dedicated server ends when the server says so, see follow:
+		# this machine was never told how long it has)
 		end()
 		return
 	_stand_left = maxf(_stand_left - delta, 0.0)
@@ -258,11 +266,15 @@ func _can_swing() -> bool:
 
 ## The fist reaches whoever is in front of the wizard, close enough, and in the open.
 func _land_slam() -> void:
+	if wizard.replaying:
+		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
 	_strike(SLAM_REACH, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
 	Sfx.cue("Golem", "rocks", wizard.center() + Vector2(wizard.facing * SLAM_REACH * 0.7, 0.0), 2.0)
 
 
 func _land_smash() -> void:
+	if wizard.replaying:
+		return
 	_strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
 	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4)
 
@@ -286,7 +298,8 @@ func _strike(reach: float, damage: int, throw: Vector2) -> void:
 ## The golem comes down from a jump or a fall: the ground shakes.
 func _land(strength: float) -> void:
 	_land_left = LAND_TIME
-	_quake(wizard.global_position, strength)
+	if not wizard.replaying:
+		_quake(wizard.global_position, strength)
 
 
 ## The ground shaken where something heavy came down: the screens near it shake, dust and rock fly
