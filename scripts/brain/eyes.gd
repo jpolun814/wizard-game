@@ -163,10 +163,10 @@ func lights_near(area: Rect2) -> Array:
 	var frame := Engine.get_physics_frames()
 	if frame != _lights_frame:
 		_lights_frame = frame
-		_lights_cached = []
+		_lights_cached = _own_sight()
 		for light in _lights_now():  # (untyped: one may have gone since the list was made)
 			if (is_instance_valid(light) and light.enabled and light.is_visible_in_tree()
-					and light.texture != null):
+					and light.texture != null and not _is_sight(light)):
 				var reach: float = light.texture_scale * float(light.texture.get_width()) * 0.5 * LIGHT_REACH
 				_lights_cached.append([light.global_position, reach, reach * reach])
 	var out: Array = []
@@ -174,6 +174,24 @@ func lights_near(area: Rect2) -> Array:
 		if area.grow(float(entry[1])).has_point(entry[0] as Vector2):
 			out.append(entry)
 	return out
+
+
+## Whether a light is somebody's Darkvision, which lights only their own screen: a person's is a
+## light of the scene, for theirs is the screen that is drawn, but nobody else sees it.
+static func _is_sight(light: PointLight2D) -> bool:
+	var flare := light.get_parent() as Flare
+	return flare != null and flare.unseen
+
+
+## The light of this wizard's own Darkvision, if it has said the chant: as far as a person's shows
+## them the dark, whether or not there is a light in the scene for it (an AI wizard's has none, so
+## that it does not light the screen of whoever is playing).
+func _own_sight() -> Array:
+	for flare: Flare in wizard.get_tree().get_nodes_in_group("flares"):
+		if flare.unseen and flare.caster == wizard and not flare.is_queued_for_deletion():
+			var reach := Flare.LIGHT_RADIUS * LIGHT_REACH
+			return [[flare.global_position, reach, reach * reach]]
+	return []
 
 
 ## True when one of these lights (from lights_near) shines on a point.

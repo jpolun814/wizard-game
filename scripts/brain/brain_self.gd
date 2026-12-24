@@ -276,8 +276,7 @@ func _light(helps: Dictionary) -> float:
 		return 0.0
 	var places: Array = (brain.picture.foes.map(func(foe: Dictionary) -> Vector2:
 			return foe["center"]) if at_them else [wizard.center()])
-	if places.all(func(where: Vector2) -> bool: return SpellTargets.lit_near(wizard.get_tree(), where,
-		0.0)):
+	if places.all(func(where: Vector2) -> bool: return wizard.eyes.lit(where)):
 		return 0.0
 	var seconds := float(helps["light"])
 	var speed := wizard.velocity.length()
