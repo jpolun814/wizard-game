@@ -11,7 +11,7 @@ extends RefCounted
 ## changed with Stage 4; the release built from the commit before it joined a server that has them
 ## and froze, so it must be refused at the door.
 ## 3 (2026-12-23): a blow from another machine says its school, its throw, how long it sticks and
-## who struck (Wizard._struck_elsewhere); an older build has no such message, and would feel no blow.
+## who struck (Wizard._struck_elsewhere); an older build has no such message and feels no blow.
 const PROTOCOL := 3
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
