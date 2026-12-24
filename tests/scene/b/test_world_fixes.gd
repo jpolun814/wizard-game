@@ -148,6 +148,15 @@ func test_someone_who_leaves_a_match_on_the_dedicated_server_falls() -> void:
 	assert_false(world.seats[2].dead, "the one who stays fell")
 
 
+func test_a_hurt_person_stays_hurt_in_the_next_world_of_the_dedicated_server() -> void:
+	var world := await _world_on_the_server([1, 2])
+	world.seats[1].max_stamina = 60.0
+	world.seats[1].stamina = 25.0
+	var next := await _next_world(world, 1, "graveyard")
+	assert_eq(next.seats[1].max_stamina, 60.0)
+	assert_eq(next.seats[1].stamina, 25.0)
+
+
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
 	var world := await _first_world()
 	var found := _rifts(world, world.player.global_position, 40)

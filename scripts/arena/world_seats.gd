@@ -84,9 +84,11 @@ func spawn_seat(seat: int) -> void:
 			"Rival%d" % seat)
 		wizard.palette = Net.looks.rival_palette(seat)
 		wizard.nav = world.nav
-		if state.has("max"):
-			wizard.max_stamina = state["max"]
-			wizard.stamina = state["stamina"]
+	if state.has("max") and not wizard.is_likeness():
+		# (the machine that drives a wizard keeps its stamina: a brain's on the host, and on the
+		# dedicated server a person's too)
+		wizard.max_stamina = state["max"]
+		wizard.stamina = state["stamina"]
 	wizard.ledger = world.ledgers[seat]
 	world.seats.append(wizard)
 
