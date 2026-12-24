@@ -34,6 +34,25 @@ func test_the_end_from_another_machine_waits_for_this_persons_stats() -> void:
 		_host.state.next_seed = 11
 
 
+## A joiner whose rivals have all fallen has won nothing yet: the host may take everyone on to the
+## next world, or the joiner may fall too before the host has counted.
+func test_a_joiner_has_won_only_when_the_host_says_so() -> void:
+	var world := await _first_world()
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
+	for rival in world.living():
+		rival.dead = true
+	world.match_end.count_wizards(1.0)
+	assert_false(world.match_end.won, "won by its own count")
+	world._stay_here("")
+	assert_false(world.match_end.won, "won a match the host says nobody won")
+	assert_false(world.state.stats.recorded)
+	world._stay_here(String(world.player.name))
+	assert_true(world.match_end.won, "the host's word was not heard")
+	assert_eq(world.state.stats.place, 1)
+
+
 func test_someone_who_leaves_a_match_on_the_dedicated_server_falls() -> void:
 	var world := await _world_on_the_server([1, 2, 3])
 	Net.roster = [1, 0, 3]
@@ -125,9 +144,67 @@ func test_a_refused_cast_takes_back_that_cast_and_no_other() -> void:
 			assert_eq(_live("decoys"), 1)
 			assert_eq(caster.casts_made, 1)
 			cast.free()
-		for group: String in ["food", "decoys"]:
-			for node: Node in get_tree().get_nodes_in_group(group):
-				node.free()
+		_clear(["food", "decoys"])
+
+
+## Records are lost round the release of a stroke, so the server ends it on a later tick than the
+## player's machine did: its cast takes the place of the one made ahead, under the one name both
+## machines know it by.
+func test_a_cast_the_server_made_on_another_tick_leaves_no_twin() -> void:
+	var world := await _first_world()
+	for spell: String in ["Decoy", "Stone Wall", "Glowcap"]:
+		world.player.casts_made = 0
+		_cast_ahead(world, spell, 20)
+		_cast_ahead(world, "Berry Bush", 60)  # (its answer is still to come)
+		var cast := _servers_cast(world, spell, 1, 26)
+		var group: String = {"Decoy": "decoys", "Stone Wall": "walls", "Glowcap": "glowcaps"}[spell]
+		assert_eq(_live(group), 1, spell)
+		assert_eq(String(_named(cast.made).name),
+			"%s_%s_1" % [spell.replace(" ", ""), world.player.name])
+		assert_eq(_live("food"), 1, "the bush made ahead after it")
+		assert_eq(world.player.casts_made, 2)
+		_clear(["decoys", "walls", "glowcaps", "food"])
+		cast.free()
+		world.casts.reject_after(0)
+
+
+## The server read another spell in what it had of the stroke.
+func test_a_cast_the_server_read_as_another_spell_takes_the_place_of_the_one_made_ahead() -> void:
+	var world := await _first_world()
+	_cast_ahead(world, "Decoy", 20)
+	var cast := _servers_cast(world, "Glowcap", 1, 26)
+	assert_eq(_live("decoys"), 0)
+	assert_eq(_live("glowcaps"), 1)
+	assert_eq(world.player.casts_made, 1)
+	cast.free()
+
+
+## A whole stroke was lost, so the server's first cast is the one this machine counted second.
+func test_a_cast_the_server_never_heard_of_goes_when_a_later_one_is_answered() -> void:
+	var world := await _first_world()
+	_cast_ahead(world, "Berry Bush", 20)
+	_cast_ahead(world, "Decoy", 60)
+	var cast := _servers_cast(world, "Decoy", 1, 60)
+	assert_eq(_live("food"), 0)
+	assert_eq(_live("decoys"), 1)
+	assert_eq(String(_named(cast.made).name), "Decoy_%s_1" % world.player.name)
+	assert_eq(world.player.casts_made, 1)
+	cast.free()
+
+
+## The server's own cast of this number as it reaches the player's machine: made on this tick of
+## the player's records.
+func _servers_cast(world: World, spell: String, number: int, tick: int) -> CastNode:
+	var caster := world.player
+	return world.casts.call(&"_make", [spell, "positional", caster.global_position, 0.0,
+		{"number": number}, String(caster.name),
+		world.state.dice.luck_of(String(caster.name), number - 1), [], {1: tick}])
+
+
+func _clear(groups: Array[String]) -> void:
+	for group in groups:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			node.free()
 
 
 ## A stroke that means nothing, or one this machine refused as well, was never cast here.
