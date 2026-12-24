@@ -73,7 +73,7 @@ func test_someone_who_leaves_between_two_worlds_leaves_their_book_in_the_next() 
 ## The dedicated server's word that a person's Chant of Dowsing took hold, on that person's machine.
 func test_the_way_to_a_page_is_shown_when_the_server_says_the_chant_was_said() -> void:
 	var world := await _first_world()
-	world.casting.told("dowse", "", Color.WHITE, false, 0.9)
+	world.casting.told("dowse", "", Color.WHITE, false, 0.9, 0)
 	var shown := get_tree().get_nodes_in_group("dowsings")
 	assert_eq(shown.size(), 1, "no arrow")
 	assert_eq(shown[0].target, Dowsing.nearest_unread(get_tree(), world.player.center(),
@@ -101,6 +101,55 @@ func test_what_a_cast_makes_has_one_name_whatever_a_machine_has_counted() -> voi
 		world.spawn_spell(spell, "positional", at + Vector2(90, -20), 0.0, info, caster)
 		assert_eq(_named(caster.made[spell]).name, name_here, spell)
 		assert_string_ends_with(name_here, "_5")
+
+
+## Two casts are on their way to the dedicated server, which refuses one of them.
+func test_a_refused_cast_takes_back_that_cast_and_no_other() -> void:
+	var world := await _first_world()
+	var caster := world.player
+	for refused in 2:
+		caster.casts_made = 0
+		_cast_ahead(world, "Berry Bush", 10)
+		_cast_ahead(world, "Decoy", 20)
+		var tick: int = [11, 20][refused]
+		world.casting.told("said", "Not enough stamina", Color.WHITE, false, 0.9, tick)
+		world.casting.told("alarm", "", Color.WHITE, false, 0.9, tick)
+		assert_eq(_live("food"), refused, "the bush, with cast %d refused" % refused)
+		assert_eq(_live("decoys"), 0, "the decoy, with cast %d refused" % refused)
+		assert_eq(caster.casts_made, refused)
+		if refused == 0:
+			# the server made the second: its first
+			var luck := world.state.dice.luck_of(String(caster.name), 0)
+			var cast: Node = world.casts.call(&"_make", ["Decoy", "positional",
+				caster.global_position, 0.0, {"number": 1}, String(caster.name), luck, [], {1: 20}])
+			assert_eq(_live("decoys"), 1)
+			assert_eq(caster.casts_made, 1)
+			cast.free()
+		for group: String in ["food", "decoys"]:
+			for node: Node in get_tree().get_nodes_in_group(group):
+				node.free()
+
+
+## A stroke that means nothing, or one this machine refused as well, was never cast here.
+func test_a_misfire_takes_back_no_cast() -> void:
+	var world := await _first_world()
+	_cast_ahead(world, "Decoy", 20)
+	world.casting.told("misfire", "", Color.WHITE, false, 0.9, 40)
+	assert_eq(_live("decoys"), 1)
+
+
+## The player's own cast, made on their machine as it goes to the server, on this tick.
+func _cast_ahead(world: World, spell: String, tick: int) -> void:
+	var caster := world.player
+	caster.input_tick = tick
+	world.casts.predict(spell, "positional", caster.global_position, 0.0,
+		{"number": caster.casts_made + 1}, caster,
+		world.state.dice.luck_of(String(caster.name), caster.casts_made))
+
+
+func _live(group: String) -> int:
+	return get_tree().get_nodes_in_group(group).filter(
+		func(node: Node) -> bool: return not node.is_queued_for_deletion()).size()
 
 
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:

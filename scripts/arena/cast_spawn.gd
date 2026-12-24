@@ -46,12 +46,17 @@ func spawn_cast(spell: String, targeting: String, origin: Vector2, aim: float, i
 	# (how far along each person's own records the server was when it cast: see _catch_up)
 	var then := {}
 	for peer: int in Net.peers_here():
-		# (a cast made before this tick's records are taken is a record behind the count; tried
-		# only when a record is waiting, and a flytrap under 5% loss was then 100 px, not 0)
-		var queue := NetInput.queue_in(Net.queues, peer)
-		var ahead := queue.taken_frame != Engine.get_physics_frames()
-		then[peer] = queue.applied + (1 if ahead else 0)
+		then[peer] = record_tick(peer)
 	_spawner.spawn([spell, targeting, origin, aim, info, String(wizard.name), luck, heard, then])
+
+
+## On the server: the tick of this person's record that is being played now.
+static func record_tick(peer: int) -> int:
+	# (a cast made before this tick's records are taken is a record behind the count; tried
+	# only when a record is waiting, and a flytrap under 5% loss was then 100 px, not 0)
+	var queue := NetInput.queue_in(Net.queues, peer)
+	var ahead := queue.taken_frame != Engine.get_physics_frames()
+	return queue.applied + (1 if ahead else 0)
 
 
 ## The person's own cast, made here at once from their stroke, as the server will make it from the
@@ -74,12 +79,16 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float, info
 		"origin": origin})
 
 
-## The server did not make the cast (it said so to this machine, or said nothing in time): what was
-## made ahead of it ends, and the count of casts goes back, so the next cast has the server's luck.
-func reject_predicted() -> void:
-	if _predicted.is_empty():
-		return
-	_end_predicted(_predicted.pop_back())
+## The server refused the stroke of this tick: the cast made here ahead of it ends, and the count
+## of casts goes back, so the next cast has the server's luck. The ones made here after it were
+## counted, and threw their dice, as if it had been cast, so they end too and the server's own are
+## made here whole. Nothing ends when no cast was made ahead on that tick (the stroke was refused
+## here as well, or meant nothing, or it was a chant).
+func reject_predicted(tick: int) -> void:
+	for entry: Dictionary in _predicted:
+		if absi(int(entry["tick"]) - tick) <= PREDICTION_MATCH:
+			reject_after(int(entry["tick"]) - 1)
+			return
 
 
 ## The server dropped a stroke: every cast made ahead of a record it had not read is undone.

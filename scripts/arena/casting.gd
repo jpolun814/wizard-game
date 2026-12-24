@@ -30,17 +30,19 @@ func is_remote(wizard: Wizard) -> bool:
 ## The same words and puffs a person gets at their own pointer, sent to a person's machine
 ## (`Arena.told`). `kind` is "misfire", "said" (text, color, sound, size), "alarm" (the stamina bar
 ## flares), "message" (the book's line at the top), "reveal" (a chant shows `text`, what it names)
-## or "dowse" (the arrow of the Chant of Dowsing).
+## or "dowse" (the arrow of the Chant of Dowsing). It goes with the tick of the record it answers,
+## so that their machine knows which cast came to nothing.
 func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
 	size := 0.9) -> void:
 	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
-		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size)
+		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size,
+			CastSpawn.record_tick(wizard.peer))
 
 
 ## What a person's machine does when told (see `tell`).
-func told(kind: String, text: String, color: Color, sound: bool, size: float) -> void:
+func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int) -> void:
 	if kind == "misfire" or kind == "said" or kind == "alarm":
-		arena.casts.reject_predicted()  # (the server did not cast what was cast here ahead of it)
+		arena.casts.reject_predicted(tick)  # (the server did not cast what was cast here ahead)
 	match kind:
 		"misfire":
 			misfire_puff()
