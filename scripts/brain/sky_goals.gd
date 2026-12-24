@@ -66,9 +66,17 @@ func choose() -> void:
 		"foe":
 			_target = best["at"]
 		"explore":
-			if _look == Vector2.INF or brain.explore.explored.has(brain.explore.square_of(_look)):
+			if (not _within_the_sky(_look)
+					or brain.explore.explored.has(brain.explore.square_of(_look))):
 				_look = _explore_point()
 			_target = _look
+
+
+## Whether a place lies in the sky as far as it knows: the end of it may have been felt since the
+## place was picked. (A place on the very edge lies in it: that is where `_explore_point` puts one.)
+func _within_the_sky(point: Vector2) -> bool:
+	var box := (brain as SkyBrain).air_box()
+	return point != Vector2.INF and point == point.clamp(box.position, box.end)
 
 
 ## The nearest sky it has not looked at, next to sky it has (frontier-based exploration, as on the
