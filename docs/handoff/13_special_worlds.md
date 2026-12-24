@@ -12,7 +12,7 @@ A gentle, bare world (graveyard tiles and backdrop, a violet tint) with normal p
 machine of a match sees the same ones.
 
 - Every `INTERVAL` (5 s) a wave opens: the first two or three portals, later ones none to eight, each in a stretch of the world the seed shuffles. Each stays `LIFETIME`
-  (15 s). One that would open within `SPACING` of an older one is dropped. What a wave brings, and its pairs, are settled once, when it opens (`_settle`).
+  (15 s). One that would open within `SPACING` of an older one is dropped. What a wave brings, and its pairs, are settled once, when it opens (`_settle`). In a last world (`PortalField.walls`) a wave opens only where the closing walls will not have reached by the time it shuts, `ClosingWalls.MARGIN` inside them (`_columns`, `ClosingWalls.safe_left_at`), so no portal carries anyone past a wall.
 - Some hang in the air (`lift`, up to `HIGHEST`); the first of every wave stands on the ground and others hang no higher than `JUMPABLE`, so one can always be reached.
 - Colours (`PortalField.tint_of`): twenty-four hues dealt so that portals open together never share one.
 - Stepping into one (`FieldPortal.entered`) puts the wizard out of another open portal, picked at random; `COOLDOWN` (1 s) stops a wizard going straight back in.

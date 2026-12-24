@@ -354,6 +354,9 @@ func _finish_encounter() -> void:
 		var walls := ClosingWalls.new()
 		walls.state = state
 		add_child(walls)  # the last world closes in (see ClosingWalls)
+		for node in scenery.timed:
+			if node is PortalField:
+				node.walls = walls
 	scenery.wash_out_the_color()
 	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_child(Grade.for_biome(grade_biome))

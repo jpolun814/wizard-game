@@ -31,6 +31,9 @@ func test_the_clock_runs_in_the_last_world_and_it_never_collapses() -> void:
 	await wait_physics_frames(30)
 	assert_gt(world.stage_time, before + 0.3, "the last world's clock stands still")
 	assert_false(world.stages.collapsing(), "the last world must never collapse")
+	for field: PortalField in world.scenery.timed.filter(
+			func(n: Node) -> bool: return n is PortalField):
+		assert_true(field.walls != null, "the portals do not know of the closing walls")
 	assert_false(world.leaving)
 
 

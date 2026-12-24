@@ -37,16 +37,29 @@ func _ready() -> void:
 
 ## How far each end has closed in, in pixels.
 func closed() -> float:
+	return closed_at(_age)
+
+
+## How far each end will have closed in when the walls are this old, for what has to know ahead.
+func closed_at(age: float) -> float:
 	var room := (ArenaGen.of(self).right_edge() - ArenaGen.of(self).left_edge() - LEAST) * 0.5
-	return clampf((_age - GRACE * state.hurry) * SPEED, 0.0, maxf(room, 0.0))
+	return clampf((age - GRACE * state.hurry) * SPEED, 0.0, maxf(room, 0.0))
 
 
 func safe_left() -> float:
-	return ArenaGen.of(self).left_edge() + closed()
+	return safe_left_at(_age)
+
+
+func safe_left_at(age: float) -> float:
+	return ArenaGen.of(self).left_edge() + closed_at(age)
 
 
 func safe_right() -> float:
-	return ArenaGen.of(self).right_edge() - closed()
+	return safe_right_at(_age)
+
+
+func safe_right_at(age: float) -> float:
+	return ArenaGen.of(self).right_edge() - closed_at(age)
 
 
 func _physics_process(delta: float) -> void:

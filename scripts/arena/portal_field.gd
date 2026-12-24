@@ -31,12 +31,16 @@ const SHOT_REACH := Vector2(26.0, 34.0)  # how near the middle of a portal a sho
 const SHOT_COOLDOWN := 0.4  # seconds before a shot that came out may go in again
 const SPACING := 90.0      # the least distance between two open portals
 const HUES := 24           # as many as can be open at once (three waves of eight)
+# seconds the walls' age may run ahead of the world's, which the portals go by (they begin together;
+# measured 0.15 at most)
+const CLOCK_SLACK := 1.0
 
 var seed_value := 0
 var seconds := 0.0         # the world's age: the world sets it each frame
 var floors: PackedInt32Array
 var tile := 32.0
 var margin := 40           # columns at either end of the world where none open
+var walls: ClosingWalls    # the last world's, which no portal may be past (null: none close)
 
 var stable := false        # the match is decided: the portals carry no one any more
 var _open := {}            # portal id -> FieldPortal
@@ -44,6 +48,7 @@ var _recent := {}          # body -> seconds left before it may go in again
 var _had_rivals := false   # more than one wizard has stood in this world
 var _since_count := 0.0
 var _waves: Array = []     # each wave's portals as settled, from the first
+var _hurry := 1.0          # the match's when they were settled: the walls move by it
 
 
 func _process(delta: float) -> void:
@@ -76,6 +81,9 @@ func wave_size(wave: int) -> int:
 func schedule(age: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var newest := floori(age / INTERVAL)
+	if walls != null and walls.state.hurry != _hurry:  # (an AI tool has hurried the walls since)
+		_hurry = walls.state.hurry
+		_waves.clear()
 	# a wave's portals, and their partners, are settled once and for all: see _settle
 	while _waves.size() <= newest:
 		_waves.append(_settle(_waves.size()))
@@ -114,9 +122,10 @@ func _scatter(wave: int) -> Array[Dictionary]:
 		var kept := strips[k]
 		strips[k] = strips[swap]
 		strips[swap] = kept
+	var span := _columns(wave)
+	var first := span.x
+	var last := span.y
 	for k in count:
-		var first := margin
-		var last := floors.size() - margin - 1
 		var share := maxi((last - first + 1) / count, 1)
 		var low := first + strips[k] * share
 		var column := rng.randi_range(low, mini(low + share - 1, last))
@@ -129,6 +138,19 @@ func _scatter(wave: int) -> Array[Dictionary]:
 		out.append({"id": _id_of(wave, k), "wave": wave, "x": (column + 0.5) * tile,
 			"born": wave * INTERVAL, "column": column, "lift": lift})
 	return out
+
+
+## The first and last column a wave's portals may open in: clear of the ends of the world and,
+## where walls close in, of where they will be when the wave shuts, as far inside them as the
+## wizards of the AI keep.
+func _columns(wave: int) -> Vector2i:
+	var span := Vector2i(margin, floors.size() - margin - 1)
+	if walls == null:
+		return span
+	var shuts := wave * INTERVAL + LIFETIME + CLOCK_SLACK
+	span.x = maxi(span.x, ceili((walls.safe_left_at(shuts) + ClosingWalls.MARGIN) / tile - 0.5))
+	span.y = mini(span.y, floori((walls.safe_right_at(shuts) - ClosingWalls.MARGIN) / tile - 0.5))
+	return span
 
 
 ## Each portal's partner: the id of the portal it leads to ("partner", -1 for none).
@@ -191,6 +213,10 @@ func _sync() -> void:
 			_open[id].queue_free()
 			_open.erase(id)
 	for id in want:
+		# (one settled anew, the walls having been hurried, opens where it now belongs)
+		if _open.has(id) and _open[id].position.x != want[id]["x"]:
+			_open[id].queue_free()
+			_open.erase(id)
 		if _open.has(id):
 			_open[id].age = seconds - want[id]["born"]
 			continue
