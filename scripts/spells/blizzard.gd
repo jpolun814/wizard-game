@@ -200,13 +200,14 @@ func _cloud_bottom() -> float:
 
 
 ## The ground height (relative to the line) under each column, from the line's left end to the
-## clouds' right edge.
+## clouds' right edge. Where something solid stands up through the clouds, none falls.
 func _measure_ground() -> PackedFloat32Array:
 	var floors := PackedFloat32Array()
 	var x := 0.0
 	while x <= _cloud_right():
-		floors.append(SpellTargets.solid_below(get_world_2d(),
-			global_position + Vector2(x, -40)).y - global_position.y)
+		var found := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(x, -40))
+		floors.append(_cloud_bottom() if OpenGround.built_over(get_world_2d(), found)
+			else found.y - global_position.y)
 		x += STEP
 	return floors
 

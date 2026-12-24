@@ -184,7 +184,7 @@ func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
 
 ## A wall taller than the rays that read the ground start over is not open ground: the ice stops at
 ## it, and a wave reads it as a rise and does not run on as though the floor were clear.
-func test_frost_bridge_and_tide_surf_meet_a_tall_wall() -> void:
+func test_frost_bridge_tide_surf_and_blizzard_meet_a_tall_wall() -> void:
 	var ground := _rock(UP + Vector2(0.0, 20.0), Vector2(600.0, 40.0))
 	var wall := StoneWall.new()
 	wall.wall_length = 240.0
@@ -211,6 +211,15 @@ func test_frost_bridge_and_tide_surf_meet_a_tall_wall() -> void:
 	assert_lt(surf._ground_at(30.0), -50.0, "the wave reads the wall")
 	surf.free()
 	caster.free()
+	var snow := Blizzard.new()
+	snow.polygon = PackedVector2Array([Vector2(0.0, -60.0), Vector2(240.0, -60.0),
+		Vector2(240.0, 60.0), Vector2(0.0, 60.0)])
+	_lab.add_child(snow)
+	snow.setup("Blizzard", _spot + UP + Vector2(-60.0, -22.0), 0.0)
+	var low := _spot + UP + Vector2(0.0, -10.0)
+	assert_true(snow.danger_at(low), "snow falls beside the wall")
+	assert_false(snow.danger_at(low + Vector2(60.0, 0.0)), "and none inside it")
+	snow.free()
 	wall.free()
 	ground.free()
 
