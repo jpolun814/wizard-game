@@ -308,6 +308,25 @@ func test_wizard_is_drawn_only_when_nothing_hides_it() -> void:
 	wizard.free()
 
 
+## The word of the machine that drives it may be about a shape it no longer has, or not yet.
+func test_a_likeness_draws_whatever_animation_it_is_told_in_every_shape() -> void:
+	var wizard := _wizard(Vector2.ZERO)
+	wizard.set_multiplayer_authority(2)
+	var names: Array = (PartFrames.manifest()["animations"] as Dictionary).keys()
+	names.append_array(GolemForm.ANIMATIONS.keys())
+	for shape: String in ["bear", "golem", "parts"]:
+		wizard.bear.follow(shape == "bear")
+		wizard.golem.follow(shape == "golem")
+		for name: String in names:
+			wizard.shown_anim = name
+			WizardShow.animate(wizard, 0.016)
+			var had: bool = wizard.sprite.sprite_frames.has_animation(name)
+			assert_eq(String(wizard.sprite.animation), name if had else "idle",
+				"a %s told of %s" % [shape, name])
+			assert_eq(String(wizard.shown_anim), name)
+	wizard.free()
+
+
 func test_fallen_person_stays_on_the_dedicated_server() -> void:
 	Net.server_drives = true
 	var person: Wizard = WIZARD_SCENE.instantiate()

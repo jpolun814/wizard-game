@@ -224,8 +224,10 @@ static func animate(w: Wizard, delta: float) -> void:
 	elif absf(w.velocity.x - w.wind) > 10.0:  # the wind can push a wizard along without a step
 		wanted = "run"
 	var set_in_ice := w.is_frozen() and not w.dead  # held on the very frame it was caught on
-	if parts and not set_in_ice and not PartFrames.has(wanted):
-		wanted = "idle"  # (an animation there is no such thing as: another machine's)
+	if not set_in_ice and not w.sprite.sprite_frames.has_animation(wanted):
+		# (another machine's word for a shape it had a moment ago, or has already: this body, whether made
+		# of parts, a bear or a golem, has no such animation)
+		wanted = "idle"
 	if set_in_ice:
 		wanted = String(w.sprite.animation)  # held in the pose it was caught in
 	elif w.sprite.animation != wanted:
@@ -235,7 +237,9 @@ static func animate(w: Wizard, delta: float) -> void:
 		w.sprite.set_frame_and_progress(0, 0.0)  # the same animation again from its first frame
 	w.pose.restart = false
 	w.sprite.speed_scale = 0.0 if set_in_ice else 1.0  # nothing moves inside the ice
-	w.shown_anim = wanted
+	if not w.is_likeness():
+		# (a likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
+		w.shown_anim = wanted
 	w.sprite.flip_h = (w.look_dir if w.look_dir != 0.0 and parts else w.facing) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:
 		# a turn begins facing the old way and swings round at its second frame
