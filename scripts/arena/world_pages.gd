@@ -405,36 +405,47 @@ func _clear_of_bells(point: Vector2) -> bool:
 	return true
 
 
+## A fallen wizard's book and its familiar's bell are left where it fell.
 func drop(wizard: Wizard) -> void:
+	var school: String = wizard.ledger.familiar
+	var at := leave_book(wizard.ledger, wizard.global_position, String(wizard.name))
+	if school != "":
+		MatchRecorder.event(world, "familiar", {"id": wizard.get_instance_id(), "school": "",
+			"from": school,
+			"x": int(at.x), "y": int(at.y)})
+
+
+## Lays a whole book by a point, on every machine, with the bell of the familiar bonded with it.
+## `whose` names them: the wizard who fell, or the seat of someone who left before they had one in
+## this world. Returns where the bell lies.
+func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 	# every copy goes, so the pile raises the next reader's levels by as many as the fallen one had
 	var held: Array[String] = []
-	for each: String in wizard.ledger.pages:
-		for _copy in wizard.ledger.copies(each):
+	for each: String in ledger.pages:
+		for _copy in ledger.copies(each):
 			held.append(each)
 	# on a ridge, the book lies on it; in the sky it hangs where they fell
-	var spot := wizard.global_position + Vector2(0.0,
-		40.0) if world.flies() else MountainRidges.on_ridge(world.get_tree(), wizard.global_position,
-		world.floor_under(wizard.global_position))
-	var name := "Spoils" + String(wizard.name)
+	var spot := from + Vector2(0.0, 40.0) if world.flies() else MountainRidges.on_ridge(
+		world.get_tree(), from, world.floor_under(from))
+	var name := "Spoils" + whose
 	if not held.is_empty():
 		lay_spoils(name, held, spot)
 		Net.send(world, &"_lay_spoils", [name, held, spot])
 	# the familiar's bell lies apart from the book, so a player can take it or leave it
 	# (33_familiars.md)
-	var school: String = wizard.ledger.familiar
-	if school != "":
-		var at: Vector2
-		if world.flies():
-			at = spot + Vector2(FallingPage.SWAY * 3.0, 0.0)  # hung apart in the sky
-		else:
-			# on the floor a wizard can walk to, 3 tiles or more off, and off every page
-			at = _cluster_spots(spot, 1, 3, true)[0]
-		var bell_name := "Bell" + String(wizard.name) + "_fallen"
-		MatchRecorder.event(world, "familiar", {"id": wizard.get_instance_id(), "school": "",
-			"from": school,
-			"x": int(at.x), "y": int(at.y)})
-		lay_bell(bell_name, school, at, String(wizard.name))
-		Net.send(world, &"_lay_bell", [bell_name, school, at, String(wizard.name)])
+	var school: String = ledger.familiar
+	if school == "":
+		return spot
+	var at: Vector2
+	if world.flies():
+		at = spot + Vector2(FallingPage.SWAY * 3.0, 0.0)  # hung apart in the sky
+	else:
+		# on the floor a wizard can walk to, 3 tiles or more off, and off every page
+		at = _cluster_spots(spot, 1, 3, true)[0]
+	var bell_name := "Bell" + whose + "_fallen"
+	lay_bell(bell_name, school, at, whose)
+	Net.send(world, &"_lay_bell", [bell_name, school, at, whose])
+	return at
 
 
 ## The host says every few seconds which pages still lie, because a page read while a machine was

@@ -51,6 +51,25 @@ func test_a_hurt_person_stays_hurt_in_the_next_world_of_the_dedicated_server() -
 	assert_eq(next.seats[1].stamina, 25.0)
 
 
+## Nobody of theirs stands in the new world, so nobody falls there.
+func test_someone_who_leaves_between_two_worlds_leaves_their_book_in_the_next() -> void:
+	var world := await _world_on_the_server([1, 2, 3])
+	world.seats[1].ledger = Ledger.of(["Ignite", "Icicles"])
+	world.seats[1].ledger.set_familiar("Blood")
+	world.ledgers[1] = world.seats[1].ledger
+	Net.roster = [1, 0, 3]  # (the world is gone, and the next one is not built)
+	var next := await TestWorlds.next(_host, world, 1, "graveyard")
+	next.seat_work.watch_falls()  # (the world stands still until peer 3 is in it, who is not there)
+	var book := next.get_node_or_null(^"SpoilsSeat1") as PagePickup
+	assert_not_null(book, "no book")
+	if book != null:
+		assert_eq(book.spoils.size(), 2)
+		assert_lt(book.global_position.distance_to(next.places()[1]), 200.0)
+	assert_not_null(next.get_node_or_null(^"BellSeat1_fallen"), "no bell")
+	assert_eq(get_tree().get_nodes_in_group("pages").filter(func(page: Node) -> bool:
+		return page.name.begins_with("Spoils")).size(), 1)
+
+
 ## The dedicated server's word that a person's Chant of Dowsing took hold, on that person's machine.
 func test_the_way_to_a_page_is_shown_when_the_server_says_the_chant_was_said() -> void:
 	var world := await _first_world()

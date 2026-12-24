@@ -8,7 +8,7 @@ extends RefCounted
 
 var world: World
 
-# on the host: the wizards whose fall has been seen, and whose pages have been dropped
+# on the host: the seats whose fall has been seen, and whose pages have been dropped
 var _fallen := {}
 
 
@@ -144,13 +144,21 @@ func on_roster_changed() -> void:
 
 
 ## On the host: a wizard that has fallen leaves its whole book where it fell, for anyone to read, on
-## every machine.
+## every machine. Someone who was on the way here when they left the game has no wizard to fall:
+## their book lies where they would have started.
 func watch_falls() -> void:
+	if world.leaving:
+		return  # (who goes on is settled: the book of one who leaves now lies in the next world)
 	for seat in world.seats.size():
 		var wizard := world.seats[seat]
-		if not is_instance_valid(wizard) or not wizard.dead or _fallen.has(wizard):
+		if _fallen.has(seat) or (wizard != null
+				and (not is_instance_valid(wizard) or not wizard.dead)):
 			continue
-		_fallen[wizard] = true
+		_fallen[seat] = true
 		# one beaten in an earlier world dropped its book there
-		if not world.carried or world.state.vitals[seat]["alive"]:
+		if world.carried and not world.state.vitals[seat]["alive"]:
+			continue
+		if wizard != null:
 			world.pages.drop(wizard)
+		else:
+			world.pages.leave_book(world.ledgers[seat], places()[seat], "Seat%d" % seat)

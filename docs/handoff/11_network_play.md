@@ -59,7 +59,7 @@ what, where each seat starts) every machine works out for itself.
 
 **Seats.** A person's seat is their place in `Net.roster`; seats are 0 to 3 and give the look (`Net.LOOKS`: hooded, dark, pyre,
 bone), the ledger and the starting place. Someone who leaves mid-match leaves a 0 in their seat (their wizard falls and drops its
-book); the waiting room closes the gaps. Playing alone, the player is seat 0 and nothing changed.
+book; if they left between two worlds, the book lies at their seat's starting place in the next); the waiting room closes the gaps. Playing alone, the player is seat 0 and nothing changed.
 
 ## Two copies on one computer
 
