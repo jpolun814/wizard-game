@@ -174,3 +174,31 @@ func test_hail_and_shadow_step_are_their_casters() -> void:
 	hex.free()
 	striker.free()
 	victim.free()
+
+
+## Lightning runs through the water it lands in, and not up into a pond over the place it lands.
+func test_spark_shocks_only_the_pond_it_lands_in() -> void:
+	var swimmer := _wizard(Vector2(0.0, -300.0))
+	var above := Pond.new()
+	above.width = 400.0
+	above.depth = 100.0
+	above.position = _spot + Vector2(-200.0, -360.0)
+	_lab.add_child(above)
+	await wait_physics_frames(3)
+	assert_true(above.holds(swimmer) and above.overlaps_body(swimmer), "in the water")
+	_lab.spawn_spell("Spark", "positional", _spot + Vector2(120.0, -20.0), 0.0, {}, _lab.player)
+	await wait_physics_frames(6)
+	assert_eq(_lost(swimmer), 0, "over the room it struck")
+	above.free()
+	var pool: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if not pond.lava:
+			pool = pond
+	swimmer.global_position = pool.global_position + Vector2(pool.width * 0.5, 80.0)
+	await wait_physics_frames(3)
+	TestStage.reset_wizard(swimmer, swimmer.global_position)
+	var over_it := pool.global_position + Vector2(pool.width * 0.25, -30.0)  # (it lands on the bed)
+	_lab.spawn_spell("Spark", "positional", over_it, 0.0, {}, _lab.player)
+	await wait_physics_frames(6)
+	assert_gt(_lost(swimmer), 0, "in the pool it struck")
+	swimmer.free()
