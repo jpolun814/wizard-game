@@ -47,25 +47,41 @@ func over_ground(dx: float) -> Vector2:
 	return Vector2(from.x, ground_y - 10.0)
 
 
-## The first solid thing over the middle of a body, as x how far up it is (INF for nothing on the
-## screen) and y 1 when it is a platform, 0 when it is rock (see `falls_on`).
-func overhead(middle: Vector2) -> Vector2:
+## How far over the middle of a body the first of each kind of solid thing is: "rock", and under it
+## "platforms" and the "leaves" of a great tree (a kind is left out where there is none on the
+## screen). See `falls_on`.
+func overhead(middle: Vector2) -> Dictionary:
+	var over := {}
 	if not wizard.eyes.on_screen(middle):
-		return Vector2(INF, 0.0)
-	var hit := look_along(middle, Vector2(middle.x, wizard.eyes.rect().position.y), 1 | 16)
-	if hit.is_empty():
-		return Vector2(INF, 0.0)
-	return Vector2(middle.y - hit["position"].y,
-		0.0 if (hit["collider"] as CollisionObject2D).collision_layer & 1 else 1.0)
+		return over
+	var top := Vector2(middle.x, wizard.eyes.rect().position.y)
+	var passed: Array[RID] = []
+	while not over.has("rock"):
+		var hit := look_along(middle, top, 1 | 16, passed)
+		if hit.is_empty():
+			break
+		var body: CollisionObject2D = hit["collider"]
+		var kind := "platforms"
+		if body.collision_layer & 1:
+			kind = "rock"
+		elif body.is_in_group("canopy"):
+			kind = "leaves"
+		if not over.has(kind):
+			over[kind] = middle.y - hit["position"].y
+		passed.append(hit["rid"])
+	return over
 
 
 ## Whether what strikes from overhead (`strikes` "sky") comes down on a body with this over it (see
 ## `overhead`): it begins some way over them, so what is solid higher up does not stop it, but a
 ## spell that comes down out of the rock is stopped by a platform between.
-static func falls_on(does: Dictionary, over: Vector2) -> bool:
+static func falls_on(does: Dictionary, over: Dictionary) -> bool:
 	var begins: float = does["begins"]
-	return over.x >= begins and (over.y == 0.0
-		or over.x >= begins + float(does.get("from_rock", 0.0)))
+	for kind: String in over:
+		var clear := begins + (0.0 if kind == "rock" else float(does.get("from_rock", 0.0)))
+		if over[kind] < clear and not kind in does.get("passes", []):
+			return false
+	return true
 
 
 ## Whether there is a ceiling over a point that an icicle could hang from.

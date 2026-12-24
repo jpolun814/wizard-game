@@ -119,7 +119,7 @@ func _note_blows() -> void:
 		var rows := []
 		var w: float = brain.threat.worth_of(foe)
 		var theirs := brain.threat.rate_from(foe, wizard.global_position)
-		var over: Vector2 = brain.ground.overhead(foe["center"])
+		var over: Dictionary = brain.ground.overhead(foe["center"])
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
 			var level := wizard.ledger.level(name)

@@ -224,7 +224,7 @@ func _in_reach(dist: float) -> float:
 func _over(point: Vector2) -> Array:
 	var key := Vector2i(point / 24.0)
 	if not _overhead.has(key):
-		var above: Vector2 = brain.ground.overhead(point)
+		var above: Dictionary = brain.ground.overhead(point)
 		var falls := 0
 		for k in _falling.size():
 			if BrainGround.falls_on(_falling[k], above):

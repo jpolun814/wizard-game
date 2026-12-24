@@ -5,8 +5,10 @@ extends "res://tests/support/brain_test.gd"
 
 
 ## Something solid over the rival, its underside so far over their middle: rock, or a platform.
-func _cover(over: float, layer: int) -> StaticBody2D:
+func _cover(over: float, layer: int, leaves := false) -> StaticBody2D:
 	var body := StaticBody2D.new()
+	if leaves:
+		body.add_to_group("canopy")
 	body.collision_layer = layer
 	var form := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -32,6 +34,7 @@ func test_a_spell_from_overhead_is_ruled_out_only_by_what_stops_it() -> void:
 		["Stonefall", 1, 200.0, true], ["Stonefall", 16, 200.0, true], ["Stonefall", 1, 160.0, false],
 		["Hailstorm", 1, 200.0, true], ["Hailstorm", 1, 130.0, false],
 		["Blizzard", 1, 200.0, true], ["Blizzard", 1, 110.0, false],
+		["Blizzard", 16, 110.0, true], ["Hailstorm", 16, 130.0, false],
 	]:
 		var cover := _cover(row[2], row[1])
 		await wait_physics_frames(2)
@@ -45,6 +48,22 @@ func test_a_spell_from_overhead_is_ruled_out_only_by_what_stops_it() -> void:
 		assert_eq(_brain.places.offense_from(_me.global_position) > 0.0, row[3], said)
 		_me.ledger = Ledger.complete()
 		cover.free()
+
+
+func test_leaves_stop_only_what_does_not_fall_through_them() -> void:
+	_lab.player.set_physics_process(false)
+	_me.ledger = Ledger.complete()
+	_rival = _wizard_at(_me.global_position + Vector2(-200.0, 0.0))
+	await wait_physics_frames(3)
+	var cover := _cover(110.0, 16, true)
+	await wait_physics_frames(2)
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	# (each as it was seen to fall through the leaves of a great tree, or not)
+	var through := {"Spark": true, "Stonefall": true, "Blizzard": true, "Hailstorm": false}
+	for name: String in through:
+		assert_eq(_brain.attack.possible(name, _brain.picture.foes[0]), through[name], name)
+	cover.free()
 
 
 func test_a_spark_finds_a_rival_under_rock() -> void:

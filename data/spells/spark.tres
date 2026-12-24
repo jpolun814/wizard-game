@@ -17,6 +17,7 @@ parts = Array[Dictionary]([{"where": "place", "reach": 420.0, "does": [{"do": "t
 strike_reach = 40
 strikes = {
 "by": "sky",
+"passes": ["leaves"],
 "begins": 90.0,
 "from_rock": 420.0,
 "half": 13.0,

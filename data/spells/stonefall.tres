@@ -15,6 +15,7 @@ made_of = Array[String](["rock", "shot"])
 strike_reach = 10
 strikes = {
 "by": "sky",
+"passes": ["leaves"],
 "begins": 175.0,
 "half": 36.0,
 "after": 0.45,

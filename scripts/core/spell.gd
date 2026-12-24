@@ -148,6 +148,7 @@ const LEVEL_WORDS := {
 ## begins, from_rock for one from the "sky": how far over the one it is drawn at it begins to fall
 ## (nothing solid between them); and, for one that comes down out of the rock overhead, how far over
 ## that it looks for the rock, with no platform under it
+##   passes    what it falls through on the way: "leaves" (a great tree's), "platforms"
 ##   kept_up   it goes on only while the caster casts nothing else
 ## follows, level, sight, hits_caster it goes with the one struck; its stroke can only be drawn near
 ## level; it needs them seen; the caster is struck too
