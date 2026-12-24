@@ -65,7 +65,8 @@ func soaks() -> bool:
 
 ## Snow falling over a point is water there (Elements puts out the flames beneath it).
 func wets(point: Vector2) -> bool:
-	return point.distance_to(global_position + Vector2(_width() * 0.5, 60.0)) < _width() * 0.5 + 20.0
+	# (what lies on the ground is under it too: the ground may dip a little between two columns)
+	return _falls_on(point, SNOW_TOP, STEP)
 
 
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
@@ -159,13 +160,19 @@ func _snowed_on(body: Node2D) -> bool:
 
 ## True where the snow falls on a wizard standing in it, for the wizards that step out of danger.
 func danger_at(point: Vector2) -> bool:
+	return _falls_on(point, -60.0, 0.0)
+
+
+## Whether a point is in the falling snow: between the clouds' sides, from `top` (measured from the
+## line) down to the ground of its column, and `under` it.
+func _falls_on(point: Vector2, top: float, under: float) -> bool:
 	if _floors.is_empty():
 		return false
 	var from := global_position.x
 	if point.x < from or point.x > from + _width():
 		return false
 	var column := clampi(int((point.x - from) / STEP), 0, _floors.size() - 1)
-	return point.y > global_position.y - 60.0 and point.y < global_position.y + _floors[column]
+	return point.y > global_position.y + top and point.y < global_position.y + _floors[column] + under
 
 
 func _width() -> float:

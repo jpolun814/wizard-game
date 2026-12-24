@@ -138,3 +138,24 @@ func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
 
 func _sheets() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)
+
+
+## A Blizzard is water where its snow falls: from the clouds down to the ground, and not above.
+func test_blizzard_is_water_where_it_snows() -> void:
+	var wide := _blizzard(400.0, 300.0)
+	var narrow := _blizzard(100.0, 300.0)
+	await wait_physics_frames(2)
+	assert_false(wide.wets(_spot + Vector2(200.0, -420.0)), "above the clouds")
+	assert_true(narrow.wets(_spot + Vector2(50.0, -6.0)), "on the ground under it")
+	assert_false(wide.wets(_spot + Vector2(-60.0, -200.0)), "beside it")
+	wide.free()
+	narrow.free()
+
+
+func _blizzard(width: float, height: float) -> Blizzard:
+	var storm := Blizzard.new()
+	storm.polygon = PackedVector2Array([Vector2.ZERO, Vector2(0.0, 40.0), Vector2(width, 40.0),
+		Vector2(width, 0.0)])
+	_lab.add_child(storm)
+	storm.setup("Blizzard", _spot + Vector2(0.0, -height), 0.0)
+	return storm
