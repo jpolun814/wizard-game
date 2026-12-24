@@ -104,13 +104,21 @@ func _flame_along(length: float) -> bool:
 
 func _grab(thing: Node2D) -> void:
 	_holds_page = thing.is_in_group("pages")
-	if not _holds_page and thing is Mob:
-		if thing.is_frozen() or Mob.kinds[thing.kind].effect == "smash":
-			FloatText.spawn(get_parent(), SpellTargets.center_of(thing) + Vector2(0, -30), "Too heavy",
-				Color(0.85, 0.9, 0.7), 0.8)
-			_length = _from.distance_to(SpellTargets.center_of(thing))
-			return  # a giant, or a block of ice, is not moved
+	if not _holds_page and _too_heavy(thing):
+		_refuse(thing)
+		return
 	_held = thing
+
+
+## A giant, or anyone in a block of ice, is not moved.
+func _too_heavy(body: Node2D) -> bool:
+	return body.is_frozen() or (body is Mob and Mob.kinds[body.kind].effect == "smash")
+
+
+func _refuse(body: Node2D) -> void:
+	FloatText.spawn(get_parent(), SpellTargets.center_of(body) + Vector2(0, -30), "Too heavy",
+		Color(0.85, 0.9, 0.7), 0.8)
+	_length = _from.distance_to(SpellTargets.center_of(body))
 
 
 func _act(delta: float) -> void:
@@ -118,6 +126,10 @@ func _act(delta: float) -> void:
 		return
 	if _age < LASH:
 		return  # the lash has not reached it yet
+	if not _holds_page and _too_heavy(_held):
+		_refuse(_held)  # it has frozen since the whip was cast
+		_held = null
+		return
 	if not _bitten and not _holds_page:
 		_bitten = true
 		SpellTargets.hurt(_held, _harm, "Flora", false, false, self)

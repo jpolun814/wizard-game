@@ -86,3 +86,18 @@ func _rock(off: Vector2, size: Vector2) -> StaticBody2D:
 	body.add_child(holder)
 	_lab.add_child(body)
 	return body
+
+
+## Ice holds whoever is in it where they are: the whip does not drag a frozen wizard.
+func test_thorn_whip_does_not_drag_the_frozen() -> void:
+	var caster := _wizard(Vector2.ZERO)
+	var victim := _wizard(Vector2(200.0, 0.0))
+	victim.freeze(3.0)
+	await wait_physics_frames(2)
+	_lab.spawn_spell("Thorn Whip", "directional", caster.center(), 0.0,
+		{"gem": caster.center() + Vector2(20.0, 0.0)}, caster)
+	await wait_physics_frames(45)
+	assert_eq(victim.shove, Vector2.ZERO, "not yanked")
+	assert_eq(victim.velocity, Vector2.ZERO, "not dragged")
+	caster.free()
+	victim.free()
