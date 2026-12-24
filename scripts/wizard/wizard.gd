@@ -396,7 +396,8 @@ var barrier: BarrierBubble  # the Barrier as it is seen round the wizard
 # while above zero, wooden platforms and stairs let the wizard through
 var drop_time := 0.0
 
-# out of play and drawn on no machine, as the one that drives it says (see WizardNet.tell_others)
+# out of play and drawn on no machine, as the one that drives it says: one who fell and watches, or
+# the wizard of a server nobody plays at
 var gone := false:
 	set(value):
 		if gone != value:
