@@ -120,7 +120,10 @@ func _round_over(won: bool) -> void:
 	get_tree().create_timer(NEXT_ROUND_IN, false).timeout.connect(func() -> void: host.reload())
 
 
+## Not the waiting room's keys (see Lab): a duel has no night to turn on and no room to reload.
 func _input(event: InputEvent) -> void:
+	if _took_room_input(event):
+		return
 	if event.is_action_pressed("pause") and not ritual.visible:
 		hud.toggle_pause()
 		get_viewport().set_input_as_handled()

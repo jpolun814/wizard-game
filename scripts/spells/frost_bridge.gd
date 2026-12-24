@@ -8,6 +8,7 @@ extends Node
 
 const STEP := 16.0          # how finely the ground under the line is read
 const LEVEL := 6.0          # how much the ground may rise or fall along a sheet, in pixels
+const UNDER := 60.0         # how far under the ground a line may be drawn and still freeze it
 # the water's and the ground's terms, read at the cast's level in _ready (a level grows their time)
 var water: Dictionary = {}
 var ground: Dictionary = {}
@@ -45,17 +46,16 @@ func _ready() -> void:
 
 ## Whether the line was drawn near enough to ground at this height to freeze it.
 func _drawn_near(box: Rect2, height: float) -> bool:
-	return box.end.y >= height - float(ground["reach"]) and box.position.y <= height + 60.0
+	return box.end.y >= height - float(ground["reach"]) and box.position.y <= height + UNDER
 
 
 ## Freezes the level ground under the line into a sheet of ice: the longest stretch under it that
 ## stays level. False where the line was not drawn near ground, or no stretch is long enough.
 func _freeze_ground(box: Rect2) -> bool:
 	var world := get_viewport().world_2d
-	var middle := SpellTargets.solid_below(world, Vector2(box.get_center().x, box.position.y - 200.0),
-		1200.0)
-	if not _drawn_near(box, middle.y):
-		return false  # it was drawn in the air, or far under the ground
+	# Every point is read for itself, from the highest the ground may stand and still be near the
+	# line: what stands under one part of it, or hangs well over it, says nothing about the rest.
+	var from := box.position.y - UNDER - LEVEL - 1.0
 	var start := 0.0
 	var level := 0.0
 	var reach := 0.0
@@ -63,7 +63,7 @@ func _freeze_ground(box: Rect2) -> bool:
 	var run_level := INF  # (no stretch yet)
 	var x := box.position.x
 	while x <= box.end.x:
-		var found := SpellTargets.solid_below(world, Vector2(x, middle.y - 200.0), 400.0)
+		var found := SpellTargets.solid_below(world, Vector2(x, from), 1200.0)
 		# (under a wall there is no ground to freeze: the sheet stops at it)
 		var here := INF if OpenGround.built_over(world, found) else found.y
 		if absf(here - run_level) > LEVEL:

@@ -78,6 +78,14 @@ var _backdrops := {}  # place -> Backdrop
 var _buried := 0.0              # how long the wizard has been inside rock
 
 
+## The stats screen is the screen's too: a stroke drawn on it is no cast in the world behind it.
+func _visible_hud_rects() -> Array[Rect2]:
+	var rects := super()
+	if is_instance_valid(match_end.stats) and match_end.stats.visible:
+		rects.append(match_end.stats.get_global_rect())
+	return rects
+
+
 ## A world's music is its biome's.
 func _music_place() -> String:
 	return String(state.plan()["biome"])

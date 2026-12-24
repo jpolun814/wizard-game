@@ -49,6 +49,33 @@ func test_familiar_fades_and_ignores_circle_area_spell() -> void:
 	TestStage.close(lab)
 
 
+## What a node has drawn stays on the screen until it draws again.
+func test_a_hidden_familiar_takes_its_sparks_off_the_screen() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var w := lab.player
+	TestStage.reset_wizard(w, TestStage.floor_spot(lab, -10))
+	w.ledger = Ledger.of([])
+	w.ledger.set_familiar("Water")
+	Familiar.keep(w)
+	await wait_physics_frames(3)
+	var fam := w.get_meta(&"familiar") as Familiar
+	var drawn := [0]
+	fam.draw.connect(func() -> void: drawn[0] += 1)
+	w.remove_from_group("player")  # as another person's screen has it: faded is unseen
+	w.fade_time = 2.0
+	await wait_physics_frames(4)
+	await wait_process_frames(2)
+	assert_false((fam.get("_sprite") as AnimatedSprite2D).visible)
+	var after_hiding: int = drawn[0]
+	assert_gt(after_hiding, 0, "drawn once more, with nothing")
+	await wait_physics_frames(4)
+	await wait_process_frames(2)
+	assert_eq(drawn[0], after_hiding, "and then left alone")
+	w.add_to_group("player")
+	TestStage.close(lab)
+
+
 func test_walker_familiar_waits_at_gap() -> void:
 	var lab := TestStage.open(self)
 	await wait_physics_frames(3)

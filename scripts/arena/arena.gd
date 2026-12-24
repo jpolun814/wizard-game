@@ -543,13 +543,7 @@ func end_run() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
-			and not ritual.visible and not hud.is_paused() and not player.dead):
-		# (it is on the record of the tick, like every key: see WizardHand.heed_clicks)
-		player.keys.ask_to_undo_at(get_global_mouse_position())
-	if event.is_action_pressed("debug_menu"):
-		debug_panel.visible = not debug_panel.visible
+	if _took_room_input(event):
 		return
 	if event.is_action_pressed("pause") and not ritual.visible:
 		hud.toggle_pause()
@@ -559,6 +553,20 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("start_ritual"):
 		rituals.start()
+
+
+## What works the same in every room, a duel's too: a double click on a flare or a stone wall, and
+## F1. True when the event was F1's and there is nothing more to do with it.
+func _took_room_input(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
+			and not ritual.visible and not hud.is_paused() and not player.dead):
+		# (it is on the record of the tick, like every key: see WizardHand.heed_clicks)
+		player.keys.ask_to_undo_at(get_global_mouse_position())
+	if event.is_action_pressed("debug_menu"):
+		debug_panel.visible = not debug_panel.visible
+		return true
+	return false
 
 
 func _process(_delta: float) -> void:
@@ -584,12 +592,11 @@ func _process(_delta: float) -> void:
 			revealed[module] = revealed[module] or player.ledger.is_settled(module)
 	if player.ledger.is_settled("darkvision") and not player.dead and not rituals.has_sight(player):
 		rituals.give_sight(player)  # the chant was said in an earlier world: it holds
-	if Net.netserver:
-		# (and for each person the server plays: their light is the server's to keep)
-		for person: Wizard in get_tree().get_nodes_in_group("wizards"):
-			if (casting.is_remote(person) and person.ledger.is_settled("darkvision")
-					and not person.dead and not rituals.has_sight(person)):
-				rituals.give_sight(person)
+	# (and for each AI wizard, and each person the server plays: their light is the server's to keep)
+	for other: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if ((other.brain != null or casting.is_remote(other)) and other.ledger.is_settled("darkvision")
+				and not other.dead and not rituals.has_sight(other)):
+			rituals.give_sight(other)
 	_minimap.visible = revealed["minimap"]
 	_eye.visible = revealed["scrying_eye"]
 	insight.update()

@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 	# (how far ahead it reads, and the steepness that breaks it, are in the drive's data)
 	var reads := float(ridden["reads"])
 	var climb := (_ground_at(0.0) - _ground_at(reads)) / reads
-	if climb >= float(ridden["steep"]):
+	if climb >= float(ridden["steep"]) or _meets_a_wall():
 		_end(true)  # a wall or a cliff: the wave breaks against it at once
 		return
 	if climb > 0.12:
@@ -169,6 +169,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			body.push(impulse)
 		Fx.burst(get_parent(), SpellTargets.center_of(body), FOAM, 8, 140.0, 0.4, true)
+
+
+## Whether the front of the wave has come to a wall. The ground under the wave is read only so far
+## up and down, so a wall is looked for by itself. Not while the rider is off the ground: they may
+## be jumping over it.
+func _meets_a_wall() -> bool:
+	return WizardNet.stands(caster) and OpenGround.wall_ahead(get_world_2d(), global_position,
+		direction, CREST + ROLL, caster.floor_max_angle)
 
 
 ## Over a pond the rider is carried on the top of the water: a thin floor is laid at the surface

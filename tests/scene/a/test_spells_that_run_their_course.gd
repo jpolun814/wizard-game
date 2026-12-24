@@ -42,6 +42,35 @@ func test_a_second_tide_surf_runs_its_own_time() -> void:
 	caster.free()
 
 
+## The wave reads the ground only so far up and down, so it rode against a wall for its whole time.
+func test_tide_surf_breaks_on_a_wall_and_on_a_rock_face() -> void:
+	var floor_rock := _rock(UP + Vector2(200.0, 20.0), Vector2(900.0, 40.0))
+	for standing: String in ["Stone Wall", "rock"]:
+		var barrier: Node2D
+		if standing == "rock":
+			barrier = _rock(UP + Vector2(230.0, -20.0), Vector2(60.0, 40.0))
+		else:
+			var wall := StoneWall.new()
+			wall.wall_length = 120.0
+			wall.wall_texture = _lab.earth_texture()
+			_lab.add_child(wall)
+			wall.setup("Stone Wall", _spot + UP + Vector2(200.0, 4.0), -PI * 0.5)
+			barrier = wall
+		await wait_seconds(1.0)
+		var caster: Wizard = load("res://scenes/wizard.tscn").instantiate()
+		caster.human = false
+		caster.position = _spot + UP
+		_lab.add_child(caster)
+		await wait_physics_frames(10)
+		_surf(caster)
+		await wait_seconds(0.8)  # well inside the ride's 2.5 s
+		assert_eq(caster.surf_time, 0.0, "the wave has broken on the " + standing)
+		assert_lt(caster.position.x - _spot.x, 200.0, "short of it")
+		caster.free()
+		barrier.free()
+	floor_rock.free()
+
+
 func _surf(caster: Wizard) -> void:
 	_lab.spawn_spell("Tide Surf", "directional", caster.center(), 0.0, {}, caster)
 
@@ -224,6 +253,37 @@ func test_frost_bridge_tide_surf_and_blizzard_meet_a_tall_wall() -> void:
 	ground.free()
 
 
+## What stands under the middle of the line, or hangs over it, does not decide for the whole line.
+func test_frost_bridge_freezes_beside_a_wall_under_its_middle_and_under_a_low_roof() -> void:
+	var ground := _rock(UP + Vector2(0.0, 20.0), Vector2(600.0, 40.0))
+	for what: String in ["wall", "roof"]:
+		var barrier: Node2D
+		if what == "roof":
+			barrier = _rock(UP + Vector2(0.0, -130.0), Vector2(600.0, 40.0))
+		else:
+			var wall := StoneWall.new()
+			wall.wall_length = 120.0
+			wall.wall_texture = _lab.earth_texture()
+			_lab.add_child(wall)
+			wall.setup("Stone Wall", _spot + UP + Vector2(0.0, 4.0), -PI * 0.5)
+			barrier = wall
+		await wait_seconds(1.0)
+		var bridge := FrostBridge.new()
+		bridge.line = PackedVector2Array([_spot + UP + Vector2(-150.0, -4.0),
+			_spot + UP + Vector2(150.0, -4.0)])
+		var before := _sheets()
+		_lab.add_child(bridge)
+		await wait_physics_frames(2)
+		var made := _sheets().filter(func(n: Node) -> bool: return not before.has(n))
+		assert_eq(made.size(), 1, "with a " + what)
+		for sheet: IceSheet in made:
+			assert_almost_eq(sheet.position.y - (_spot + UP).y, 0.0, 1.0, "the ice lies on the ground")
+			assert_gt(sheet.width, 250.0 if what == "roof" else 100.0)
+			sheet.free()
+		barrier.free()
+	ground.free()
+
+
 ## A line drawn from the bank out over a pool freezes the water, also with its middle over dry
 ## ground.
 func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -> void:
@@ -378,7 +438,7 @@ func test_flare_and_dancing_lights_reach_farther_with_levels() -> void:
 		lamps["Flare %d" % level] = lamp.texture_scale
 		var past := flare.global_position + Vector2(Flare.LIGHT_RADIUS * SpellTargets.LIT_SHARE + 15.0,
 			0.0)
-		reaches[level] = SpellTargets.lit_near(get_tree(), past, 0.0)
+		reaches[level] = SpellTargets.lit_near(get_tree(), past, 0.0, null)
 		flare.free()
 		var lights := DancingLights.new()
 		lights.caster = _lab.player

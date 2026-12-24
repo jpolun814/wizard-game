@@ -7,6 +7,8 @@ extends RefCounted
 ## How far a pool's ground may step up or down between two neighboring points, in pixels.
 const RUN_STEP_UP := 26.0
 const RUN_STEP_DOWN := 34.0
+## How far apart the points are that a look ahead for a wall walks.
+const WALL_STEP := 8.0
 
 
 ## The ground a pool lies on (oil, mud), read across its width from its middle outward, the way a
@@ -54,6 +56,30 @@ static func run(world: World2D, origin: Vector2, width: float,
 			out[i] = last - origin.y
 			i += direction
 	return out
+
+
+## Whether a wall stands within `reach` of the feet at `feet`, this way (1 or -1): a face more than
+## a step high and too steep to be floor (`floor_angle` is the steepest floor). A slope is walked
+## up, however long, and a step no higher than a pool runs over is no wall.
+static func wall_ahead(world: World2D, feet: Vector2, direction: float, reach: float,
+	floor_angle: float) -> bool:
+	var space := world.direct_space_state
+	var last := feet
+	var walked := WALL_STEP
+	while walked <= reach:
+		var next := Vector2(feet.x + direction * walked, last.y)
+		var over := Vector2(0.0, -RUN_STEP_UP)
+		var face := space.intersect_ray(
+			PhysicsRayQueryParameters2D.create(last + over, next + over, 1))
+		if not face.is_empty() \
+				and absf(Vector2.UP.angle_to(face["normal"])) > floor_angle:
+			return true
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(next + over, next, 1))
+		if not floor_hit.is_empty():
+			next.y = floor_hit["position"].y  # (up a slope or a step: the look goes on from there)
+		last = next
+		walked += WALL_STEP
+	return false
 
 
 ## Whether something solid stands on a floor that a ray down has found. A ray that starts inside a

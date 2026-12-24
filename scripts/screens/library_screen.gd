@@ -23,6 +23,9 @@ const CREDITS := "credits"
 const ART := "res://art/ui/library/"
 const LEAN := 10.0                      # how far a leaning book is tilted, in degrees
 const CASE_ART := Vector2(420.0, 216.0)  # the bookcase picture, in art pixels
+# cases of books of no name on either side of the middle one: enough for a window over five times as
+# wide as it is high
+const SIDE_CASES := 1
 const PIXEL := 3.0                     # one art pixel is this many screen pixels
 const TOME_ART := Vector2(24.0, 60.0)  # a tome's spine in art pixels
 const RIBBON_SIZE := Vector2(132.0, 44.0)
@@ -214,19 +217,17 @@ func _tome_name(tome: String) -> String:
 ## button that is drawn a little way out when pointed at.
 func _build_shelf() -> void:
 	_shelf = Control.new()
-	_shelf.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# a point at the middle of the window's head, which everything on the shelf is placed from
+	_shelf.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shelf)
 	# The case with the named tomes stands in the middle of the screen, and more cases continue on
-	# either side as far as the screen goes, whatever
-	# its width, filled with books that cannot be taken down.
+	# either side, filled with books that cannot be taken down.
 	var case_width := CASE_ART.x * PIXEL
-	var middle := (get_viewport_rect().size.x - case_width) * 0.5
-	var beyond := ceili(maxf(middle, 0.0) / case_width)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for k in range(-beyond, beyond + 1):
-		var origin := Vector2(middle + k * case_width, 20.0)
+	for k in range(-SIDE_CASES, SIDE_CASES + 1):
+		var origin := Vector2((k - 0.5) * case_width, 20.0)
 		var case := TextureRect.new()
 		case.texture = load(ART + "bookcase.png")
 		case.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -356,14 +357,15 @@ func _school_mask(school: String) -> int:
 
 func _build_reading() -> void:
 	_reading = Control.new()
-	_reading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# a point at the middle of the window, which the book and all round it are placed from
+	_reading.set_anchors_preset(Control.PRESET_CENTER)
 	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reading.visible = false
 	add_child(_reading)
 	_book = BookArt.new()
 	_book.size = Spellbook.FRAME * Spellbook.SCALE
 	_book.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_book.position = (get_viewport_rect().size * 0.5 - Spellbook.OPEN_MIDDLE * Spellbook.SCALE).floor()
+	_book.position = (-Spellbook.OPEN_MIDDLE * Spellbook.SCALE).floor()
 	_reading.add_child(_book)
 	_writing = Control.new()
 	_writing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -388,9 +390,10 @@ func _build_reading() -> void:
 	var options: Array = [["", "All"]] + WORLDS.map(func(b: String) -> Array: return [b,
 		str(SurfaceGen.LOOKS[b]["title"]).trim_prefix("The ")])
 	var edge := _book.position.x + 845.0
+	var first := _book.position.y + 168.0
 	for k in options.size():
 		_ribbons.add_child(_make_ribbon(options[k][0], options[k][1],
-			Vector2(edge, 110.0 + k * (RIBBON_SIZE.y + 8.0))))
+			Vector2(edge, first + k * (RIBBON_SIZE.y + 8.0))))
 	for side in [-1, 1]:
 		var arrow := Button.new()
 		arrow.text = "<" if side < 0 else ">"
@@ -670,8 +673,11 @@ static func _ordinal(n: int) -> String:
 	return "%d%s" % [n, tail]
 
 
+## The day by the player's own clock, not UTC's. (The engine has only the zone's offset as it is
+## today, so a match within an hour of midnight on the other side of a clock change is a day out.)
 static func _date(unix: int) -> String:
-	var d := Time.get_datetime_dict_from_unix_time(unix)
+	var bias: int = Time.get_time_zone_from_system()["bias"]  # minutes
+	var d := Time.get_datetime_dict_from_unix_time(unix + bias * 60)
 	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	return "%d %s %d" % [d["day"], months[int(d["month"]) - 1], d["year"]]
 

@@ -121,7 +121,7 @@ func shows(focus: Wizard, eyes: Eyes, view: Rect2, other: Wizard) -> bool:
 	if not WizardStatus.is_seen_by(other, focus):
 		return false
 	var tree := focus.get_tree()
-	if SpellTargets.sight_blocked(tree, focus.center(), other.center()):
+	if SpellTargets.sight_blocked(tree, focus.center(), other.center(), focus):
 		return false
 	return eyes.light_level() >= Eyes.SEEN_UNLIT or eyes.lit(other.center())
 

@@ -111,8 +111,9 @@ static func _tint_of(earth: Texture2D) -> Color:
 ## True when a light is close to one of the strips.
 func _lit() -> bool:
 	var tree := get_tree()
+	var watching := tree.get_first_node_in_group("player")
 	for box in _boxes:
-		if SpellTargets.lit_near(tree, box.get_center(), box.size.x * 0.5 + 40.0):
+		if SpellTargets.lit_near(tree, box.get_center(), box.size.x * 0.5 + 40.0, watching):
 			return true
 	return false
 

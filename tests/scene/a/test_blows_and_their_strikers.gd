@@ -330,6 +330,84 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 		node.free()
 
 
+## A skeleton's blow is its master's doing: it is counted as their damage, their kill and their
+## Stitch, once. One with no master does it for nobody.
+func test_a_raised_skeletons_blow_is_its_masters() -> void:
+	var master := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var other := _mob("dummy", Vector2(200.0, 0.0))
+	other._spawn = 0.0
+	other.hp = 1000
+	var stats := MatchStats.of(victim)
+	stats.begin(master, _lab.state)
+	var raised := _mob("basic", Vector2(400.0, 0.0), {"master": master, "roams": true})
+	var wild := _mob("basic", Vector2(500.0, 0.0), {"roams": true})
+	raised.set_physics_process(false)
+	wild.set_physics_process(false)
+	master.mending.begin("stitch")
+	for body: Node2D in [victim, other]:
+		TestStage.reset_wizard(master, _spot + Vector2(900.0, 0.0))
+		master.max_stamina = 100.0
+		var dealt := stats.dealt
+		Blows.land(body, 10, raised)
+		assert_almost_eq(stats.dealt, dealt + 10.0, 0.01, "dealt")
+		assert_almost_eq(master.max_stamina, 100.0 + Mending.STITCH_PER_HIT, 0.01, "one stitch")
+		assert_true(stats.last_striker_is_cleared())
+		master.mending.tick(1.0)  # (the allowance of healing over time fills again)
+	var before := stats.dealt
+	victim.grace = 0.0
+	Blows.land(victim, 10, wild)
+	Blows.land(other, 10, wild)
+	assert_almost_eq(stats.dealt, before, 0.01, "nobody's skeleton")
+	victim.grace = 0.0
+	victim.veil = 1
+	victim.veil_cool = 0.0
+	Blows.land(victim, 10, raised)
+	assert_true(stats.last_striker_is_cleared(), "a blow turned away")
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	victim.veil_cool = 0.0
+	victim.max_stamina = 5.0
+	Blows.land(victim, 10, raised)
+	assert_eq(stats.kills, 1)
+	stats.begin(_lab.player, _lab.state)
+	for node: Node in [master, victim]:
+		node.free()
+
+
+## A snail's touch is the doing of whoever sent it, and its sender's own death by it is nobody's.
+func test_a_snails_touch_is_its_casters() -> void:
+	var sender := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var stats := MatchStats.of(victim)
+	stats.begin(sender, _lab.state)
+	var snail := InvincibleSnail.conjure(_lab, victim.center(), victim, sender, "SnailTest", true)
+	snail.set_physics_process(false)
+	victim.veil = 1
+	victim.veil_cool = 0.0
+	snail._physics_process(1.0 / 60.0)
+	assert_true(stats.last_striker_is_cleared(), "a touch turned away")
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	victim.veil_cool = 0.0
+	snail.global_position = victim.center()
+	snail._physics_process(1.0 / 60.0)
+	assert_true(victim.dead)
+	assert_eq(stats.kills, 1)
+	assert_gt(stats.dealt, 0.0)
+	var dealt := stats.dealt
+	snail.global_position = sender.center()
+	snail.target = sender
+	snail._physics_process(1.0 / 60.0)
+	assert_true(sender.dead)
+	assert_eq(stats.kills, 1)
+	assert_almost_eq(stats.dealt, dealt, 0.01)
+	snail.free()
+	stats.begin(_lab.player, _lab.state)
+	for node: Node in [sender, victim]:
+		node.free()
+
+
 ## The flame that stands over a lava lake is a fire: it lights oil while it stands, and not before.
 func test_a_lava_surge_is_fire_while_it_stands() -> void:
 	var surge := LavaSurge.new()
@@ -407,3 +485,44 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	stats.damage_by_school = {}
 	striker.free()
 	victim.free()
+
+
+## Where the water has run to, Spark finds it: over a pit dug in a pool's bed, and in one dug beside
+## the pool. A bolt that stops on ice finds the water under it. (Last in this file: the pool stays
+## dug.)
+func test_spark_follows_the_water_into_new_ground() -> void:
+	var pool: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if not pond.lava:
+			pool = pond
+	var corner := pool.global_position
+	var middle := corner.x + pool.width * 0.5
+	var bed := corner.y + pool.depth - 16.0
+	var swimmer := _wizard(Vector2.ZERO)
+	swimmer.global_position = Vector2(corner.x + 60.0, bed)
+	pool.ensure_grid()
+	await wait_until(func() -> bool: return pool.grid != null, 5.0)
+	assert_true(pool.freeze_span(middle - 48.0, middle + 48.0, 1.0))
+	await _spark_shocks(swimmer, pool, Vector2(middle, corner.y - 40.0), "on the ice")
+	for at: Array in [[Vector2(middle, bed), 48.0, 120.0, middle],
+			[Vector2(corner.x - 8.0, corner.y), 96.0, 130.0, corner.x - 40.0]]:
+		assert_true(_lab.terrain().dig(at[0], at[1], at[2]))
+		var over := Vector2(at[3], corner.y - 40.0)
+		await wait_physics_frames(2)
+		var floor_now := SpellTargets.ground_below(_lab.get_world_2d(), over)
+		await wait_until(func() -> bool: return pool.wet_at(floor_now - Vector2(0.0, 4.0)), 8.0,
+			"water over the new floor")
+		await _spark_shocks(swimmer, pool, over, "a strike at %d" % roundi(over.x))
+	swimmer.free()
+
+
+## Strikes over `at` and checks that the swimmer in the pool is shocked.
+func _spark_shocks(swimmer: Wizard, pool: Pond, at: Vector2, what: String) -> void:
+	TestStage.reset_wizard(swimmer, swimmer.global_position)
+	swimmer.grace = 0.0
+	swimmer.source_grace.clear()
+	await wait_physics_frames(3)
+	assert_true(pool.holds(swimmer), "in the water")
+	_lab.spawn_spell("Spark", "positional", at, 0.0, {}, _lab.player)
+	await wait_physics_frames(6)
+	assert_gt(_lost(swimmer), 0, what)

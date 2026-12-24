@@ -13,6 +13,7 @@ var host: MatchHost
 var _t := 0.0
 var _cues: Array = []  # [seconds, Callable], in order
 var _leaving := false
+var _skipping := false  # a key has asked to skip: the fade is running
 var _camera: Camera2D
 var _following: Node2D  # the camera runs beside this one, when it is set
 var _shot_tween: Tween
@@ -42,6 +43,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			or not event.is_pressed() or event.is_echo()):
 		return
 	get_viewport().set_input_as_handled()
+	if _skipping:
+		return  # (asked already: another press must not start the wait again)
+	_skipping = true
 	_cues.clear()
 	_fade(1.0, 0.3)
 	_cue(_t + 0.3, _leave)

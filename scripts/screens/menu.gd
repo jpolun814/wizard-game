@@ -558,13 +558,15 @@ func _choose(button: Button) -> void:
 
 
 ## The page of settings opens over the book; while it is open, nothing is drawn on the book behind
-## it.
+## it, and Tab, the arrows and Enter cannot reach the choices there.
 func _open_settings() -> void:
 	Sfx.cue("menu", "click")
 	_busy = true
+	_box.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var panel := SettingsPanel.new()
 	panel.closed.connect(func() -> void:
 		_busy = false
+		_box.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 		_options.grab_focus())
 	add_child(panel)
 

@@ -249,20 +249,31 @@ static func _ground_of(world: World2D) -> Terrain:
 ## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke
 ## blocks any line of sight
 ## through it. Inside an eclipse you only see what is close, unless a flare lights the spot.
-static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2) -> bool:
+## `looker` is who is looking (null when it is not known): their own Darkvision widens what is close
+## to them, as it does on a person's screen (see Eclipse), and nobody else's does.
+static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: Node) -> bool:
 	for smoke in tree.get_nodes_in_group("sight_blockers"):
 		if smoke.blocks(from, to):
 			return true
 	for eclipse in tree.get_nodes_in_group("eclipses"):
-		if eclipse.covers(from) and from.distance_to(to) > Eclipse.SIGHT and not _lit_by_flare(tree,
-			from):
+		if (eclipse.covers(from)
+				and from.distance_to(to) > maxf(Eclipse.SIGHT, _sight_reach(tree, looker))
+				and not _lit_by_flare(tree, from)):
 			return true
 	return false
 
 
-static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
-	for flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) < flare.light_radius * LIT_SHARE + reach:
+## How far this one sees in the dark by their own Darkvision: 0 when they have not said the chant.
+static func _sight_reach(tree: SceneTree, looker: Node) -> float:
+	var sight := Flare.sight_of(tree, looker)
+	return sight.light_radius if sight != null else 0.0
+
+
+## True when a light, or `looker`'s own Darkvision, shows them what is at a point.
+static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node) -> bool:
+	for flare: Flare in tree.get_nodes_in_group("flares"):
+		if ((not flare.unseen or flare.caster == looker)
+				and flare.global_position.distance_to(point) < flare.light_radius * LIT_SHARE + reach):
 			return true
 	# a Glowcap or a Moonbeam: dimmer, so they show less
 	for light in tree.get_nodes_in_group("lights"):
@@ -275,8 +286,8 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
 
 
 static func _lit_by_flare(tree: SceneTree, point: Vector2) -> bool:
-	for flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) < flare.light_radius:
+	for flare: Flare in tree.get_nodes_in_group("flares"):
+		if not flare.unseen and flare.global_position.distance_to(point) < flare.light_radius:
 			return true
 	for light in tree.get_nodes_in_group("lights"):
 		if light.global_position.distance_to(point) < light.light_radius:

@@ -38,7 +38,8 @@ const RITUAL_EFFECTS := {
 	"mending": "Regain a little max stamina.",
 	"rest": "Regain max stamina while standing still.",
 	"recovery": "Heal back any max stamina lost over the last 10 seconds.",
-	"stitch": "Regain max stamina whenever you hit someone, for 15 seconds.",
+	"stitch": "Regain max stamina whenever you hit someone, for %d seconds."
+		% Mending.STITCH_SECONDS,
 	"gamble": "A 3 in 4 chance to heal, and a 1 in 4 chance to take damage.",
 	"long_rest": "Go to sleep until your max stamina is full.",
 	"second_chance": "Come back to life the next time you die.",
@@ -81,6 +82,8 @@ const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "m
 
 static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
 var _spread := 0
+var _closing := false  # told to shut, and still falling shut on the screen
+var _drawn: Array = []  # what of the ledger the pages were last made from (see _ledger_facts)
 var _pages: Array[Callable] = []
 var _page_of := {}  # a spell's name, or "chant:" and a chant's id -> the index of its page
 var _book: BookArt
@@ -124,6 +127,7 @@ func _ready() -> void:
 	_right_number = _page_number(_right)
 	_make_turn_cues()
 
+	_drawn = _ledger_facts()
 	_show_spread()
 
 
@@ -179,9 +183,18 @@ func _ledger() -> Ledger:
 
 ## Takes in the pages that have been found since the book was last made.
 func refresh() -> void:
+	_drawn = _ledger_facts()
 	_build_pages()
 	_spread = mini(_spread, ceili(_pages.size() / 2.0) - 1)
 	_show_spread()
+
+
+## What of the ledger the pages say: the copies and levels (its version), and which spells are still
+## "NEW!". Much changes these without finding a new page (a second copy, a first cast), so the book
+## looks for itself.
+func _ledger_facts() -> Array:
+	var ledger := _ledger()
+	return [ledger.get_instance_id(), ledger.version, ledger.cast.size()]
 
 
 ## The words under the book, and an arrow at each side: how to turn the pages is on the screen.
@@ -237,11 +250,14 @@ func _tend_turn_cues(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if visible:
+		if _ledger_facts() != _drawn:
+			refresh()
 		_tend_turn_cues(delta)
 
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("book"):
+		_finish_shutting()  # a book told to shut is a shut one to this Tab
 		var lying := PagePickup.underfoot(get_tree()) if not visible else null
 		if lying != null and lying.gives(_ledger()):
 			_read(lying)
@@ -256,12 +272,24 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toggle()
 			get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("ui_right"):
-		_turn(SHIFT_LEAVES if event.shift_pressed else 1)
+	elif visible and not _closing and _pushed(event, &"ui_right"):
+		_turn(SHIFT_LEAVES if _shift_held(event) else 1)
 		get_viewport().set_input_as_handled()
-	elif visible and event.is_action_pressed("ui_left"):
-		_turn(-SHIFT_LEAVES if event.shift_pressed else -1)
+	elif visible and not _closing and _pushed(event, &"ui_left"):
+		_turn(-SHIFT_LEAVES if _shift_held(event) else -1)
 		get_viewport().set_input_as_handled()
+
+
+## True for the event that began a press. A stick sends one every time it moves, so one push of it
+## would otherwise turn several leaves.
+static func _pushed(event: InputEvent, action: StringName) -> bool:
+	return (event.is_action_pressed(action)
+		and Input.is_action_just_pressed_by_event(action, event))
+
+
+## A gamepad's D-pad and stick turn pages too, and their events carry no Shift.
+static func _shift_held(event: InputEvent) -> bool:
+	return event is InputEventWithModifiers and event.shift_pressed
 
 
 ## Tab over a page lying on the ground. A page the book has not got is read in by the wizard (the
@@ -285,21 +313,33 @@ func _bell_or_food_underfoot() -> bool:
 func show_page(page: String) -> void:
 	_spread = int(_page_of.get(page, 0)) / 2
 	_show_spread()
-	if not visible:
+	if not visible or _closing:
 		_toggle()
 
 
 ## Opens the book, which falls open before its writing shows, or shuts it.
 func _toggle() -> void:
-	if not visible:
+	if not visible or _closing:
+		_closing = false
 		visible = true
+		# the pages as they are now, from the first frame (and a leaf still turning when the book was
+		# shut never wrote its new ones)
+		refresh()
 		_set_writing(false)
 		Sfx.cue("spellbook", "book_open")
 		_book.play([0, 1, 2, OPEN], _set_writing.bind(true))
 	else:
 		_set_writing(false)
 		Sfx.cue("spellbook", "book_close")
-		_book.play([2, 1, 0], func() -> void: visible = false)
+		_closing = true
+		_book.play([2, 1, 0], _finish_shutting)
+
+
+## Puts the shutting book away at once: when it has fallen shut, or when Tab comes before it has.
+func _finish_shutting() -> void:
+	if _closing:
+		_closing = false
+		visible = false
 
 
 ## Turns the leaves of the book: one at a time, or five with Shift held. The page flips in the

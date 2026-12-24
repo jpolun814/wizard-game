@@ -95,11 +95,15 @@ func _ready() -> void:
 	visible = false
 	# Drawn above the spellbook (which is on layer 5), so the book never covers the text you're typing.
 	layer = 10
-	var view := get_viewport().get_visible_rect().size
 	var box := PanelContainer.new()
 	box.theme_type_variation = &"Chant"  # (the look is the theme's: ui/theme.tres)
 	box.custom_minimum_size = Vector2(620, 0)
-	box.position = Vector2((view.x - 620.0) * 0.5, view.y - 120.0)
+	# (held to the middle of the window's foot, whatever shape the window takes)
+	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	box.offset_left = -310.0
+	box.offset_right = 310.0
+	box.offset_top = -120.0
+	box.offset_bottom = -120.0  # (it grows down from here to the height of what is in it)
 	add_child(box)
 
 	var column := VBoxContainer.new()
@@ -136,7 +140,14 @@ func open() -> void:
 	_line.text = ""
 	visible = true
 	# Focus after the key that opened the box has finished, so that key isn't typed into it.
-	_line.grab_focus.call_deferred()
+	_start_typing.call_deferred()
+
+
+## The focus alone does not start the typing: a LineEdit given it while an arrow key is held does
+## not begin to edit, and the arrows are held for turning the spellbook's pages.
+func _start_typing() -> void:
+	_line.grab_focus()
+	_line.edit()
 
 
 ## Shuts the box on the screen.

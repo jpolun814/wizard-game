@@ -58,6 +58,7 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	assert_gt(snails.size(), 0)
 	assert_eq(String(snails[0].name), "Snail_brought_%d_1" % carried_snails[0]["seat"],
 		"named for its quarry, as on every machine")
+	assert_eq(MatchStats.owner_of(snails[0]), w2.player, "still the doing of whoever sent it")
 	for s: Node2D in snails:
 		assert_gt(s.global_position.distance_to(SpellTargets.center_of(w2.player)), 100.0)
 
@@ -85,6 +86,31 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	var _done := plan.work(2000)
 	assert_true(plan.cost() >= 0.0)
 
+	remove_child(host)
+	host.free()
+
+
+## The person's machine asks the caster whether a press is the screen's before it is a stroke's.
+func test_the_stats_screen_takes_the_presses_over_it() -> void:
+	MatchRecorder.silent = true
+	var host := MatchHost.new()
+	add_child(host)
+	host.state.arrive_by_portal = false
+	host.state.random_start = false
+	host.state.width_scale = 0.35
+	host.state.first_biome = "graveyard"
+	host.state.next_seed = 11
+	host.go(WORLD_SCENE.resource_path)
+	var world := await _wait_world(host)
+	var middle := get_viewport().get_visible_rect().get_center()
+	var taken := func() -> bool:
+		return world.caster.blocked_rects.any(func(r: Rect2) -> bool: return r.has_point(middle))
+	await wait_process_frames(2)
+	assert_false(taken.call(), "the middle of the screen is the world's")
+	world.match_end.debug_lose()
+	await wait_process_frames(2)
+	assert_true(world.match_end.stats.visible)
+	assert_true(taken.call(), "and the stats screen's while it is up")
 	remove_child(host)
 	host.free()
 

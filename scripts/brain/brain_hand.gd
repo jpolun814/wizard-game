@@ -46,7 +46,8 @@ func attack_stroke(spell_name: String) -> PackedVector2Array:
 	return stroke_for(spell_name, facing if facing != 0.0 else 1.0)
 
 
-## Whether the stroke for an attack would lie on its screen: no one draws off the edge of it. (The
+## Whether the stroke for an attack would be read as it, the way it must be aimed, and would lie on
+## its screen: no one draws off the edge of it. (The
 ## hand's dice are put back, so that asking changes nothing.)
 func can_draw(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
@@ -61,7 +62,8 @@ func can_draw(spell_name: String, foe: Dictionary) -> bool:
 	for point in stroke:
 		if not wizard.eyes.on_screen(point):
 			return false
-	return stroke.size() > 1
+	return stroke.size() > 1 and (spell.drawn.has("at")
+		or BrainStrokes.read_at(spell_name, BrainShapes.way_of(spell, stroke)))
 
 
 ## The stroke of a spell, worked out from how it is aimed (`Spell.targeting`, `gesture`) and where

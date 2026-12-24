@@ -37,19 +37,19 @@ static func pick(tree: SceneTree, from: Wizard, aim: float) -> Wizard:
 		var gap := to.length()
 		if gap >= best_gap or absf(angle_difference(to.angle(), aim)) > AIM_CONE:
 			continue
-		if sees(tree, start, wizard.center(), from.get_world_2d()):
+		if sees(from, wizard.center()):
 			best_gap = gap
 			best = wizard
 	return best
 
 
-## True when nothing solid and no smoke lies between two points.
-static func sees(tree: SceneTree, a: Vector2, b: Vector2, world: World2D) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(a, b)
+## True when nothing solid and no smoke lies between a wizard and a point.
+static func sees(from: Wizard, point: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from.center(), point)
 	query.collision_mask = 1
-	if not world.direct_space_state.intersect_ray(query).is_empty():
+	if not from.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 		return false
-	return not SpellTargets.sight_blocked(tree, a, b)
+	return not SpellTargets.sight_blocked(from.get_tree(), from.center(), point, from)
 
 
 ## The tether this wizard holds, if any.
@@ -93,9 +93,7 @@ func _physics_process(delta: float) -> void:
 		or caster.dead or target.dead):
 		_snap()
 		return
-	var a := caster.center()
-	var b := target.center()
-	if a.distance_to(b) > REACH or not sees(get_tree(), a, b, get_world_2d()):
+	if caster.center().distance_to(target.center()) > REACH or not sees(caster, target.center()):
 		_snap()
 		return
 	queue_redraw()

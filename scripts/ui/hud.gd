@@ -22,6 +22,7 @@ const CONTROLS := [
 var player: Wizard
 var host: MatchHost  # the scene's host, for leaving the game (see MatchHost)
 var _feedback_time := 0.0
+var _banner_fades: Array[Tween] = []  # what is fading the banner's two lines
 
 @onready var stamina_bar: HudBar = $StaminaBar
 @onready var _feedback: Label = $Feedback
@@ -105,8 +106,12 @@ func set_title(text: String) -> void:
 func banner(title: String, subtitle := "") -> void:
 	_banner.text = title
 	_banner_sub.text = subtitle
+	for fade in _banner_fades:
+		fade.kill()  # the last banner's, which would take these words off with it
+	_banner_fades.clear()
 	for label in [_banner, _banner_sub]:
 		var tween: Tween = label.create_tween()
+		_banner_fades.append(tween)
 		label.modulate.a = 0.0
 		tween.tween_property(label, "modulate:a", 1.0, 0.35)
 		tween.tween_interval(1.6)

@@ -92,6 +92,89 @@ func test_tornado_turns_a_rolling_sphere() -> void:
 	storm.free()
 
 
+## A shot going across goes all the way through the funnel, and leaves its far side the way it came,
+## level. (The funnel reaches from 96 px left of its middle to 75 px right of it at most.)
+func test_tornado_turns_a_level_shot_at_its_far_side() -> void:
+	for side: float in [1.0, -1.0]:
+		for shot: Node2D in [FlamingSphere.new(), Fireball.new()]:
+			var storm := Tornado.new()
+			storm.dice = _lab.state.dice.branch()
+			storm.position = _spot
+			_lab.add_child(storm)
+			var at := storm.global_position + Vector2(-180.0 * side, 105.0)
+			shot.position = at
+			if shot is FlamingSphere:
+				shot.direction = side
+			_lab.add_child(shot)
+			if shot is Fireball:
+				shot.setup("Ignite", at, Vector2(side, 0.0).angle())
+			var farthest := -INF
+			for k in 240:
+				await wait_physics_frames(1)
+				farthest = maxf(farthest, (shot.global_position.x - storm.global_position.x) * side)
+				if (shot.heading() as Vector2).x * side < 0.0:
+					break
+			var edge := 57.0 if side > 0.0 else 96.0  # (the funnel's foot, on the far side)
+			var kind := "%s going %d" % [shot.get_script().get_global_name(), side]
+			assert_almost_eq((shot.heading() as Vector2).x, -side, 0.01, kind)
+			assert_almost_eq((shot.heading() as Vector2).y, 0.0, 0.01, kind)
+			assert_between(farthest, edge - 30.0, edge + 30.0, kind)
+			shot.free()
+			storm.free()
+
+
+## A shot cast by somebody standing in the funnel, out by the side they stand on, is not thrown back
+## at them.
+func test_tornado_lets_a_shot_out_that_began_in_it() -> void:
+	for side: float in [1.0, -1.0]:
+		var storm := Tornado.new()
+		storm.dice = _lab.state.dice.branch()
+		storm.position = _spot
+		_lab.add_child(storm)
+		var shot := Fireball.new()
+		var at := storm.global_position + Vector2(30.0 * side, 105.0)
+		shot.position = at
+		_lab.add_child(shot)
+		shot.setup("Ignite", at, Vector2(side, 0.0).angle())
+		var farthest := 0.0
+		for k in 60:
+			await wait_physics_frames(1)
+			if not is_instance_valid(shot) or shot.heading().x * side < 0.0:
+				break
+			farthest = maxf(farthest, (shot.global_position.x - storm.global_position.x) * side)
+		assert_gt(farthest, 140.0, "going %d" % side)
+		if is_instance_valid(shot):
+			shot.free()
+		storm.free()
+
+
+## A Lodestone on its way home is going the other way from the way it was thrown.
+func test_tornado_turns_a_lodestone_on_its_way_home() -> void:
+	var storm := Tornado.new()
+	storm.dice = _lab.state.dice.branch()
+	storm.position = _spot
+	_lab.add_child(storm)
+	var thrower := _wizard(Vector2(400.0, 0.0))
+	var at := Vector2(storm.global_position.x - 320.0, thrower.center().y)
+	var stone := Lodestone.new()
+	stone.caster = thrower
+	stone.position = at
+	_lab.add_child(stone)
+	stone.setup("Lodestone", at, PI)
+	stone.deflected()  # (now it flies for home, to the right)
+	var turned := false
+	for k in 60:
+		await wait_physics_frames(1)
+		if not is_instance_valid(stone):
+			break
+		turned = turned or stone.velocity().x < -300.0
+	assert_true(turned, "sent back the way it came")
+	if is_instance_valid(stone):
+		stone.free()
+	storm.free()
+	thrower.free()
+
+
 ## A wind that lets a shot cover half its way makes it take twice as long over the same path, a
 ## stone that falls included.
 func test_headwind_slows_every_shot() -> void:

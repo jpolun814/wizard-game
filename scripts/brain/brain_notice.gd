@@ -59,15 +59,19 @@ class Remembered extends RefCounted:
 
 	func look(at: Vector2) -> void:
 		box = node.peril_box()
-		does = node.peril_at(at.clamp(box.position, box.end))
+		var there := at.clamp(box.position, box.end)
+		does = node.peril_at(there)
 		if does.is_empty():
-			does = node.peril_at(box.get_center())
+			var harms := Perils.somewhere_in(node, box)
+			if harms != Vector2.INF:
+				there = harms
+				does = node.peril_at(there)
 		kind = node.peril_kind() if node.has_method("peril_kind") else ""
 		undone = node.undone_by()
 		goes = float(node.goes_in()) if node.has_method("goes_in") else 0.0
 		reach = float(node.undone_reach()) if node.has_method("undone_reach") else INF
 		water = node.has_method("is_water") and node.is_water()
-		level = node.surface_at(clampf(at.x, box.position.x, box.end.x)) if water else box.position.y
+		level = node.surface_at(there.x) if water else box.position.y
 
 	func _shown(point: Vector2) -> bool:
 		return is_instance_valid(node) and eyes.sees_point(point)

@@ -477,12 +477,8 @@ func _undo(here: PlanPlace) -> void:
 		var bit := 1 << (STATE_BITS + k)
 		if here.buffs & bit != 0 or not is_instance_valid(_peril.items[k]["node"]):
 			continue
-		var box: Rect2 = _peril.items[k]["box"]
-		var near := Vector2(clampf(feet.x, box.position.x, box.end.x),
-			clampf(feet.y - 10.0, box.position.y, box.end.y))
-		var at := near + Vector2(signf(near.x - feet.x) * minf(box.size.x * 0.5, 40.0), 0.0)
-		if _peril.items[k]["middle"]:
-			at.x = box.get_center().x
+		var near := _peril.near_edge(k, feet)
+		var at := _peril.strike_at(k, feet)
 		var off := at.distance_to(eye) if _peril.items[k]["middle"] else near.distance_to(eye)
 		if off < 60.0 or absf(near.x - feet.x) < 30.0:
 			continue
@@ -492,8 +488,7 @@ func _undo(here: PlanPlace) -> void:
 				continue
 			if touch["where"] != "place" and not _clear(eye, near + Vector2(0.0, -8.0)):
 				continue
-			if touch["spell"].targeting == "pointed" and not _read_pointed(touch["spell"],
-				(at - eye).angle()):
+			if not BrainStrokes.points_at(touch["spell"], eye, at):
 				continue  # (a shape turned to point there would be taken for something else)
 			var leg := PlanLeg.new()
 			leg.kind = "undo"
@@ -562,12 +557,6 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			leg.casts.append({"spell": move["spell"], "level": move["level"], "way": way,
 				"far": far, "at": body.at, "when": seconds})
 			_emit(ends.tile(), ends, leg, spent + dear)
-
-
-## Whether the game would read a spell's shape turned to point a way as that spell (asked once for
-## each two degrees).
-func _read_pointed(spell: Spell, angle: float) -> bool:
-	return _kit.read_pointed(spell, angle)
 
 
 ## Cast where it stands, and then up: it may lean either way at any height on the way, or at the

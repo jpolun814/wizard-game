@@ -209,7 +209,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Blessing of the Deep Breath | self · for 45 s: breath held |
 | Chant of Dowsing | self: tell the way to a page |
 | Chant of the Scrying Eye | self: tell what another wizard sees |
-| Charm of Darkvision | with · until it falls: light 380 px *(nobody else sees the light)* |
+| Charm of Darkvision | with · until it falls: light 380 px *(nobody else sees the light, or by it: `Flare.sight_of`; in an eclipse it widens its speaker's own ring of sight to that)* |
 | Charm of Mending | self: heal 5 |
 | Psalm of Rest | self · until it moves or casts: heal 3 each s |
 | Charm of Recovery | self: win_back the last 10 s, at most 40 |

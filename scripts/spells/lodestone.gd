@@ -62,6 +62,11 @@ func velocity() -> Vector2:
 	return _v
 
 
+## Which way it is moving: on the way home that is not the way it was thrown.
+func heading() -> Vector2:
+	return _v.normalized()
+
+
 func hit_source() -> Object:
 	return _leg
 

@@ -45,12 +45,41 @@ func test_a_stroke_is_judged_by_the_row_of_the_way_it_is_aimed() -> void:
 		var spell: Spell = SpellData.spells[name]
 		var row: Dictionary = BrainStrokes.drift_table()[name]
 		for way: float in BrainShapes.ways(spell):
+			if not BrainStrokes.read_at(name, Vector2.from_angle(way)):
+				continue  # (it is never aimed there)
 			var aimed := BrainShapes.way_of(spell, BrainShapes.drawn(spell, way))
 			if row.has("aims"):
 				assert_same(BrainStrokes.drift_row(name, aimed), row["aims"]["%.0f" % rad_to_deg(way)],
 					"%s at %.0f" % [name, rad_to_deg(way)])
 			elif row.has("leftward") and absf(cos(way)) > 0.1:
 				assert_eq(aimed.x < 0.0, cos(way) < 0.0, name)
+
+
+func test_an_aimed_attack_is_offered_only_where_its_stroke_is_read() -> void:
+	# (#283: a Thorn Whip steeply down is nothing, a Water Jet straight up is Icicles, a Shadow Step
+	# straight up is a Moonbeam)
+	_brain.skill = 1.0
+	_me.ledger = Ledger.complete()
+	_rival = _wizard_at(_me.global_position)
+	var got: Array[String] = []
+	_me.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float,
+			_i: Dictionary) -> void: got.append(spell))
+	_me.caster.read_lag = 0
+	_me.caster.casts = false
+	_me.caster.predicts = true
+	for name: String in ["Thorn Whip", "Water Jet", "Shadow Step"]:
+		for angle: int in [-137, -110, -90, -75, -44, 0, 44, 90, 136, 180]:
+			_rival.global_position = (_me.global_position
+				+ Vector2.from_angle(deg_to_rad(angle)) * 120.0)
+			_brain._sense(0.1)
+			_brain._sense(0.1)
+			_brain.opponent = _rival
+			var foe := {"w": _rival, "center": _rival.center()}
+			if not _brain.hand.can_draw(name, foe):
+				continue
+			got.clear()
+			_me.caster.cast_stroke(SpellData.spells[name].buttons, _brain.hand.attack_stroke(name))
+			assert_eq(got, [name] as Array[String], "%s at %d" % [name, angle])
 
 
 func test_an_eagle_drawn_by_a_wandering_hand_stands_what_it_is_thought_to() -> void:
