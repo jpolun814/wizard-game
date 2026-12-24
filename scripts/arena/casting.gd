@@ -104,6 +104,7 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 	info["gem"] = WizardShow.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
+	info["number"] = wizard.casts_made + 1
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
 
@@ -259,6 +260,7 @@ func _say(text: String, color: Color, at: Vector2, wizard: Wizard, sound: bool,
 ## drives.
 func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard: Wizard) -> void:
+	info["number"] = wizard.casts_made + 1  # (what it makes has the same name on every machine)
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	if Net.server_drives:
 		casts_to_persons(spell, targeting, origin, aim, info, wizard, luck)

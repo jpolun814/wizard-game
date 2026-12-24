@@ -165,7 +165,7 @@ func _glowcap(c: SpellCast) -> void:
 func _berry_bush(c: SpellCast) -> void:
 	var bush := BerryBush.new()
 	bush.caster = c.caster
-	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.caster.casts_made]
+	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.number]
 	bush.position = _arena.ground_below(c.origin)
 	c.add(bush)
 
@@ -182,7 +182,7 @@ func _eagle(c: SpellCast) -> void:
 			Sfx.cue("casting", "misfire", c.caster.center(), -6.0)
 		return
 	var eagle: Eagle = load(Eagle.SCENE).instantiate()
-	eagle.name = "Eagle_%s_%d" % [c.caster.name, c.caster.casts_made]
+	eagle.name = "Eagle_%s_%d" % [c.caster.name, c.number]
 	eagle.caster = c.caster
 	eagle.rider = rider
 	var dx := line[line.size() - 1].x - line[0].x
@@ -198,7 +198,7 @@ func _eagle(c: SpellCast) -> void:
 func _bloodhound(c: SpellCast) -> void:
 	var master := c.caster
 	var hound: Hound = load(Hound.SCENE).instantiate()
-	hound.name = "Hound_%s_%d" % [master.name, master.casts_made]
+	hound.name = "Hound_%s_%d" % [master.name, c.number]
 	hound.caster = master
 	hound.puppet = master.is_likeness()
 	hound.set_multiplayer_authority(master.get_multiplayer_authority())
@@ -256,7 +256,7 @@ func _sinkhole(c: SpellCast) -> void:
 ## is how fast it falls.
 func _stonefall(c: SpellCast) -> void:
 	var boulder := Boulder.new()
-	boulder.name = Boulder.name_for(c.caster, c.caster.casts_made)
+	boulder.name = Boulder.name_for(c.caster, c.number)
 	boulder.earth = _arena.earth_texture()
 	boulder.caster = c.caster
 	var hangs_at := c.origin
@@ -278,7 +278,7 @@ func _raise_dead(c: SpellCast) -> void:
 	risen.roams = true
 	risen.rises = true  # raised from its grave: it climbs out of the ground
 	risen.puppet = master.is_likeness()
-	risen.name = "Raised_%s_%d" % [master.name, master.casts_made]
+	risen.name = "Raised_%s_%d" % [master.name, c.number]
 	risen.position = feet
 	risen.set_multiplayer_authority(master.get_multiplayer_authority())
 	_arena.add_child(risen)

@@ -61,11 +61,39 @@ func test_the_way_to_a_page_is_shown_when_the_server_says_the_chant_was_said() -
 		world.player.ledger))
 
 
+## A machine that joined late, or was not told of a cast it could not see, has counted fewer.
+func test_what_a_cast_makes_has_one_name_whatever_a_machine_has_counted() -> void:
+	var world := await _first_world()
+	var caster := world.player
+	caster.ledger = Ledger.of(["Berry Bush", "Raise Dead", "Stonefall", "Bloodhound", "Eagle"])
+	var at := caster.global_position
+	var line := PackedVector2Array([at + Vector2(-60, -60), at + Vector2(0, 40),
+		at + Vector2(60, -60)])
+	for spell: String in caster.ledger.pages:
+		caster.max_stamina = 900.0
+		caster.stamina = 900.0
+		caster.casts_made = 4
+		var info := {"scale": 1.0, "accuracy": 0.9, "line": line, "rect": Rect2(at, Vector2(80, 80))}
+		world.casting.by(spell, "positional", at + Vector2(90, -20), 0.0, info, caster)
+		var made := _named(caster.made[spell])
+		var name_here := made.name
+		made.free()
+		caster.casts_made = 1
+		world.spawn_spell(spell, "positional", at + Vector2(90, -20), 0.0, info, caster)
+		assert_eq(_named(caster.made[spell]).name, name_here, spell)
+		assert_string_ends_with(name_here, "_5")
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)
 	await wait_seconds(3.5)
 	assert_true(_host.current is Lab, "the match plays on with nobody in it")
+
+
+## The one thing of these that was given a name (sparks and puffs have none).
+func _named(made: Array) -> Node:
+	return made.filter(func(node: Node) -> bool: return not node.name.begins_with("@"))[0]
 
 
 ## The first world of a match as the dedicated server has it, with these people in its seats.

@@ -16,6 +16,10 @@ var info: Dictionary
 var caster: Wizard
 ## what this cast set to work again that was already in the world (it counts as what the cast made)
 var kept: Array[Node] = []
+## which of the caster's casts this is, 1 for the first: what a thing it makes is named by, so it is
+## said with the cast. Each machine's own count (Wizard.casts_made) leaves out the casts it was not
+## there for, or was not told of.
+var number := 0
 ## the spell's level for this caster (1 when no ledger says otherwise: see `SpellSpawner.spawn`)
 var level := 1
 
@@ -29,6 +33,8 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 	aim = angle
 	info = measured
 	caster = by
+	if by != null:  # (none while a stroke is only being measured: see ShapeSpells)
+		number = info.get("number", by.casts_made + 1)
 
 
 ## Where the caster's staff gem was when the cast was made, by the machine that made it: every

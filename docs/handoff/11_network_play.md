@@ -39,7 +39,8 @@ and chants are one-off rpcs (`_show_hurt`, `_show_interrupt`, `show_chant`).
 
 **Names are paths.** Godot finds a node on another machine by its path, so every shared node has a name that is the same everywhere:
 `Wizard<peer id>` for a person's, `Rival<seat>` for a brain's, `Page<k>` for a page laid from the seed, `Spoils<wizard>` for a fallen
-wizard's book, Anything new that must be shared needs a name like these, set before it is
+wizard's book, `Raised_<wizard>_<n>` and the like for what a spell makes, `n` being the number of the cast
+(`SpellCast.number`, sent with it: a machine's own count of casts leaves out those it was not told of). Anything new that must be shared needs a name like these, set before it is
 added or right after.
 
 **Scenes.** Each machine says which scene it is in (`Net.enter_scene`: `lab`, `world0`, `world1`...); synchronizers have a
