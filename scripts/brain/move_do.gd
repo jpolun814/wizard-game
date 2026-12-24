@@ -464,6 +464,7 @@ func _begin_leg(leg: PlanLeg) -> void:
 	_casts = 0
 	_left = false
 	_climbed = false
+	_lean_from = -1
 	_hops = 0
 	if leg.kind == "undo" or leg.kind == "ride":
 		_stage = "settle"
@@ -819,7 +820,6 @@ func _done(leg: PlanLeg) -> float:
 	_from = leg.to
 	_at += 1
 	_stage = ""
-	_lean_from = -1
 	wizard.pad.climb = false
 	if not active():
 		if not fleeing and not desperate:

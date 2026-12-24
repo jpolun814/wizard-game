@@ -81,3 +81,17 @@ func test_it_waits_for_all_that_a_flight_takes_before_it_begins() -> void:
 	_me.stamina = 30.0
 	_brain.go._settle_cast(leg)
 	assert_eq(_brain.go._stage, "go")
+
+
+## A launch that leaned over and missed says nothing of the next one: that leans at its own height
+## (#328).
+func test_a_new_launch_does_not_lean_from_the_ground() -> void:
+	var leg := _leg(8, 0.0)
+	leg.holds.assign([{"dir": 1.0, "from": 0.5, "rise": 200.0}])
+	_brain.go._legs.assign([leg])
+	_brain.go._lean_from = 0  # (the one before leaned, and was given up in the air)
+	_brain.go.stop()
+	_brain.go._legs.assign([leg])
+	_brain.go._begin_leg(leg)
+	_brain.go._from_y = _me.global_position.y
+	assert_false(_brain.go._leans(leg.holds[0]))
