@@ -235,18 +235,10 @@ static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: N
 	for smoke in tree.get_nodes_in_group("sight_blockers"):
 		if smoke.blocks(from, to):
 			return true
-	for eclipse in tree.get_nodes_in_group("eclipses"):
-		if (eclipse.covers(from)
-				and from.distance_to(to) > maxf(Eclipse.SIGHT, _sight_reach(tree, looker))
-				and not _lit_by_flare(tree, from)):
+	for eclipse: Eclipse in tree.get_nodes_in_group("eclipses"):
+		if eclipse.hides(to, from, Eclipse.sees(tree, looker)):
 			return true
 	return false
-
-
-## How far this one sees in the dark by their own Darkvision: 0 when they have not said the chant.
-static func _sight_reach(tree: SceneTree, looker: Node) -> float:
-	var sight := Flare.sight_of(tree, looker)
-	return sight.light_radius if sight != null else 0.0
 
 
 ## True when a light, or `looker`'s own Darkvision, shows them what is at a point.
@@ -261,16 +253,6 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node
 			return true
 	for fire in FireQueries.fire_points(tree):
 		if fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0):
-			return true
-	return false
-
-
-static func _lit_by_flare(tree: SceneTree, point: Vector2) -> bool:
-	for flare: Flare in tree.get_nodes_in_group("flares"):
-		if not flare.unseen and flare.global_position.distance_to(point) < flare.light_radius:
-			return true
-	for light in tree.get_nodes_in_group("lights"):
-		if light.global_position.distance_to(point) < light.light_radius:
 			return true
 	return false
 
