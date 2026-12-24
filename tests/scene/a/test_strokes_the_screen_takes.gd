@@ -1,6 +1,7 @@
 extends GutTest
 
-## A stroke is not cast by opening the chant box or the menu under it.
+## A stroke is not cast by opening the chant box or the menu under it, and a press that begins on
+## the screen's own parts is not a stroke.
 
 var _lab: Lab
 var _read := []
@@ -73,3 +74,51 @@ func test_the_menu_over_a_stroke_puts_it_out() -> void:
 		_lab.player.movement_enabled = true
 		Input.action_release("school_left")
 		_tick(InputRecord.new(), wired)
+
+
+## The pointer is moved, as the window tells of it (a headless one hands nothing on to the screen
+## by itself).
+func _away(at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	_send(move)
+
+
+## The left button going down or up with the pointer there.
+func _mouse(at: Vector2, down: bool) -> void:
+	_away(at)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = at
+	click.global_position = at
+	click.pressed = down
+	_send(click)
+
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	get_viewport().push_input(event, true)
+
+
+func test_a_press_begun_on_the_screen_is_never_a_stroke() -> void:
+	_lab.revealed["minimap"] = true
+	await wait_process_frames(3)
+	var rects := _lab.caster.blocked_rects
+	var map := rects[rects.size() - 1]
+	var world := get_viewport().get_visible_rect().size * 0.5
+	_mouse(map.get_center(), true)  # (the click hides the map itself)
+	_lab.revealed["minimap"] = false  # (what the click does: GUT's own panel lies over the map here)
+	await wait_process_frames(3)
+	_away(world)
+	assert_eq(_lab.player.keys.record(1).buttons, 0, "the press is still the screen's")
+	_away(world + Vector2(40.0, 0.0))
+	assert_eq(_lab.player.keys.record(2).buttons, 0)
+	_mouse(world, false)
+	assert_eq(_lab.player.keys.record(3).buttons, 0)
+	_mouse(world, true)
+	assert_eq(_lab.player.keys.record(4).buttons, SpellData.LEFT, "a press in the world draws")
+	_mouse(map.get_center(), true)
+	assert_eq(_lab.player.keys.record(5).buttons, SpellData.LEFT, "and goes on over the screen")
+	_mouse(world, false)

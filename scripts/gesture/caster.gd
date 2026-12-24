@@ -163,13 +163,11 @@ func _school_color(mask: int) -> Color:
 	return Color.WHITE
 
 
-## True when the pointer is over a HUD module, so clicking it doesn't start a cast. (A thing of the
-## person's own screen: it is what the person's machine asks before it
-## says a button is down.)
-func pointer_blocked() -> bool:
-	var pointer := get_viewport().get_mouse_position()
+## True when a point of the screen is on a HUD module, so clicking it doesn't start a cast. (A thing
+## of the person's own screen: it is what the person's machine asks when a button goes down.)
+func blocks(at: Vector2) -> bool:
 	for rect in blocked_rects:
-		if rect.has_point(pointer):
+		if rect.has_point(at):
 			return true
 	return false
 
