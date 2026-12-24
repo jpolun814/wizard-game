@@ -49,7 +49,7 @@ func on_player_died() -> void:
 		world.player.watch_asked.connect(_watch_next)
 	world.player.collision_layer = 0
 	world.player.collision_mask = 0
-	world.player.hide()
+	world.player.gone = true
 	world.hud.banner("", "Click to watch another wizard")
 
 

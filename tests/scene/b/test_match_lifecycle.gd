@@ -115,6 +115,26 @@ func test_the_stats_screen_takes_the_presses_over_it() -> void:
 	host.free()
 
 
+## A person who falls inside a Flytrap watches on unseen: the plant letting go does not draw them.
+func test_a_person_who_falls_inside_a_flytrap_stays_unseen() -> void:
+	var host := TestWorlds.host(self)
+	host.state.first_biome = "graveyard"
+	host.go(TestWorlds.WORLD_SCENE)
+	var world := await TestWorlds.built(host)
+	var trap := Flytrap.new()
+	trap.position = world.player.global_position
+	world.add_child(trap)
+	await wait_until(func() -> bool: return not world.player.visible, 3.0, "swallowed")
+	world.match_end.debug_lose()
+	assert_true(world.match_end.spectating)
+	await wait_process_frames(2)
+	trap.free()
+	await wait_process_frames(2)
+	assert_false(world.player.visible, "watching")
+	remove_child(host)
+	host.free()
+
+
 func _wait_world(host: MatchHost, previous: World = null) -> World:
 	for _i in 30:
 		await get_tree().process_frame

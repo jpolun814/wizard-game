@@ -151,11 +151,19 @@ static func sight_of(tree: SceneTree, looker: Node) -> Flare:
 	return null
 
 
-## Snuffs every flare within reach of a point. True if any went out.
-static func snuff_near(tree: SceneTree, point: Vector2, reach: float) -> bool:
-	var out := false
+## Snuffs every flare within reach of a point, on every machine: only the one whose hand it was
+## knows of it, so it goes by way of the machine that decides (see ThingNet).
+static func snuff_near(tree: SceneTree, point: Vector2, reach: float) -> void:
 	for flare: Flare in tree.get_nodes_in_group("flares"):
-		if flare.global_position.distance_to(point) <= reach + GRAB:
-			flare.snuff()
-			out = true
-	return out
+		if not flare.unseen and flare.global_position.distance_to(point) <= reach + GRAB:
+			ThingNet.strike(flare, 0.0, point)
+
+
+## The machine that decides puts it out, and tells the others.
+func struck(_damage: float, _at: Vector2) -> void:
+	if not is_queued_for_deletion():
+		ThingNet.end(self)
+
+
+func heard(_what: Array) -> void:
+	snuff()

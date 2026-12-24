@@ -112,9 +112,10 @@ func view_of(arena: Arena, focus: Wizard) -> Rect2:
 func shows(focus: Wizard, eyes: Eyes, view: Rect2, other: Wizard) -> bool:
 	if other == focus:
 		return true
-	if not other.visible and not other.faded_out:
+	if not other.visible and not other.faded_out and not other.swallowed:
 		return false  # (one that watches, unseen, from an earlier world: not one faded by Sneak, which is
-		# drawn as nothing for everyone but is still told to the one whose Hex star floats over it)
+		# drawn as nothing for everyone but is still told to the one whose Hex star floats over it, nor
+		# one in a Flytrap, which must be seen to be there for the plant on that screen to shut on it)
 	if not view.has_point(other.center()):
 		return false
 	if not WizardStatus.is_seen_by(other, focus):

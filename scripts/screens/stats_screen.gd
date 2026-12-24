@@ -139,11 +139,14 @@ func _turn(by: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	# every event of a held stick is this screen's; only the first turns the page
 	if event.is_action_pressed("ui_left"):
-		_turn(-1)
+		if UiPush.began(event, &"ui_left"):
+			_turn(-1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_right"):
-		_turn(1)
+		if UiPush.began(event, &"ui_right"):
+			_turn(1)
 		get_viewport().set_input_as_handled()
 
 

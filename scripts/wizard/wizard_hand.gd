@@ -55,13 +55,26 @@ static func serve(w: Wizard, delta: float) -> void:
 	for rec: InputRecord in NetInput.queue_in(Net.queues, w.peer).take():
 		w.input_tick += 1
 		w.pad.take(rec)
-		if rec.watch_next:
-			w.watch_asked.emit()
+		heed_clicks(w)
 		use_chant_box(w)
 		read_hand(w)
 		if w.pad.reads():
 			read_underfoot(w)
 		WizardStep.tick(w, w.pad.record, delta)
+
+
+## What this tick's clicks ask for besides a stroke: to watch the next wizard, or to undo what a
+## double click landed on (a flare goes out, and a Stone Wall comes down for one who knows the
+## spell). The machine that decides what becomes of those does it (see ThingNet).
+static func heed_clicks(w: Wizard) -> void:
+	var rec := w.pad.record
+	if rec.watch_next:
+		w.watch_asked.emit()
+	if rec.tapped.is_empty() or w.dead:
+		return
+	Flare.snuff_near(w.get_tree(), rec.tapped[0], 0.0)
+	if w.ledger.knows_spell("Stone Wall"):
+		StoneWall.crumble_at(w.get_tree(), rec.tapped[0])
 
 
 ## The hand on the mouse: this tick's buttons and cursor are read as a stroke, by the caster that
@@ -142,8 +155,7 @@ static func use_chant_box(w: Wizard) -> void:
 ## it has let go of is cast. Minds does this for every brain's wizard before any thinks.
 static func mind_first(w: Wizard, delta: float) -> void:
 	take_input(w)
-	if w.pad.record.watch_next:
-		w.watch_asked.emit()
+	heed_clicks(w)
 	if (w.brain != null
 			and w.global_position.y > (ArenaGen.of(w).world_size.y * float(ArenaGen.TILE)
 			if ArenaGen.of(w).world_size.y > 0 else Wizard.FALL_LIMIT) and not w.dead):

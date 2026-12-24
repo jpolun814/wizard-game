@@ -54,7 +54,7 @@ const CREATURE_ANIMATIONS := {
 
 ## Every kind of enemy, by the name it is summoned by, each a MobKind resource read from
 ## res://data/mobs/ in the order they are meant to be listed.
-static var kinds: Dictionary = _load_kinds()
+static var kinds: Dictionary = MobKind.load_all()
 var kind := "basic"  # set before the mob enters the tree
 # what a raised skeleton hits harder by: Raise Dead grows it with the level (0 for any other mob)
 var hit_bonus := 0
@@ -164,19 +164,6 @@ var _body_center := Vector2(0, -20)
 var _overlay: Node2D
 var _material: ShaderMaterial
 @onready var _visual: AnimatedSprite2D = $Visual
-
-
-static func _load_kinds() -> Dictionary:
-	var found: Array[MobKind] = []
-	for file in ResourceLoader.list_directory("res://data/mobs"):
-		file = file.trim_suffix(".remap")  # an exported game lists remapped resources under this name
-		if file.ends_with(".tres") or file.ends_with(".res"):
-			found.append(load("res://data/mobs/" + file))
-	found.sort_custom(func(x: MobKind, y: MobKind) -> bool: return x.sort_order < y.sort_order)
-	var out := {}
-	for kind in found:
-		out[kind.id] = kind
-	return out
 
 
 func _ready() -> void:
@@ -551,6 +538,19 @@ func _struck_elsewhere(amount: int, school: String, throw: Vector2, striker: Str
 			Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw)
 
 
+## A punch thrown on another machine lands on the one that drives this creature (see `Punch`).
+## Under the dedicated server nobody sends punches, since the server drives everything.
+@rpc("any_peer", "call_remote", "reliable")
+func _struck_by_a_punch(puncher: String) -> void:
+	if puppet or Net.server_drives:
+		return
+	var from := Blows.striker_named(self, puncher, multiplayer.get_remote_sender_id()) as Wizard
+	if from != null:
+		MatchStats.of(self).strike(from)
+		take_damage(Punch.DAMAGE, "", false, from)
+		MatchStats.of(self).strike(null)
+
+
 ## A giant's foot has come down where it is driven.
 @rpc("authority", "call_remote", "reliable")
 func _stomped(from: Vector2, face: float) -> void:
@@ -723,7 +723,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 		Sfx.cue("mob_" + kind, "hurt", center())
 		if _visual.sprite_frames.has_animation("hit") and _windup <= 0.0 and _charge <= 0.0:
 			_visual.play("hit")
-	MatchStats.of(self).hit(self, counted, school)
+	MatchStats.of(self).hit(self, counted)
 
 
 ## A defeated enemy bursts into smoke and its school's sparks, plays its death tumble, then

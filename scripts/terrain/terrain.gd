@@ -64,6 +64,7 @@ var _solid: StaticBody2D  # the waiting room's solid ground, made again when a p
 
 ## Builds everything from the generated cells. Call once, after adding the terrain to the tree.
 func build(map_cells: Variant, biome_name: String) -> void:
+	add_to_group(&"terrain")
 	cells = map_cells
 	biome = biome_name
 	var tiles: String = ArenaGen.BIOMES[biome]["tiles"]

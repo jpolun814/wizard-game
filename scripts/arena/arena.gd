@@ -561,11 +561,8 @@ func _took_room_input(event: InputEvent) -> bool:
 	var click := event as InputEventMouseButton
 	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
 			and not ritual.visible and not hud.is_paused() and not player.dead):
-		# a double click on a flare puts it out
-		Flare.snuff_near(get_tree(), get_global_mouse_position(), 0.0)
-		if player.ledger.knows_spell("Stone Wall"):
-			# and one on a stone wall brings it down
-			StoneWall.crumble_at(get_tree(), get_global_mouse_position())
+		# (it is on the record of the tick, like every key: see WizardHand.heed_clicks)
+		player.keys.ask_to_undo_at(get_global_mouse_position())
 	if event.is_action_pressed("debug_menu"):
 		debug_panel.visible = not debug_panel.visible
 		return true
