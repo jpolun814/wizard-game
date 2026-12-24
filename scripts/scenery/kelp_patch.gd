@@ -75,12 +75,10 @@ func area() -> Rect2:
 	return _area
 
 
-## True when a sight line from one point to another is cut by the patch: one of its ends is among
-## the strands and they are far apart.
+## True when a sight line from one point to another is cut by the patch: it ends among the strands,
+## and began far off. (Whoever looks out of the kelp sees the open water, as their screen shows it.)
 func blocks(from: Vector2, to: Vector2) -> bool:
-	if from.distance_to(to) <= SEEN_FROM:
-		return false
-	return _area.has_point(from) or _area.has_point(to)
+	return from.distance_to(to) > SEEN_FROM and _area.has_point(to)
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).

@@ -6,7 +6,7 @@ The world's dangers are mostly the other wizards. The creatures are few, and eac
 
 | Kind | Where | What it does |
 |---|---|---|
-| `basic` (skeleton) | the graveyard's dead (`Mob.roams`), a crypt's guard, a skeleton raised by Raise Dead | walks to whoever it notices, winds up for 0.3 s (leans, flashes, plays its attack), then hits; a wizard who moved away during the wind-up is missed |
+| `basic` (skeleton) | the graveyard's dead (`Mob.roams`), a crypt's guard (`Mob.guards`: at its post until a wizard comes near), a skeleton raised by Raise Dead | walks to whoever it notices, winds up for 0.3 s (leans, flashes, plays its attack), then hits; a wizard who moved away during the wind-up is missed |
 | `knight` | the castle's guards (`Mob.guards`) | stands at its post until a wizard comes near, fights them, and walks back |
 | `giant` (`effect` "smash") | the ground floors of the first two worlds' castles (as built, a third world's castles have none: they hold no ground floor from which a giant or a knight would not notice someone where they start), the tutorial | draws its leg back for 0.9 s, then stomps the ground in front of it: the first stomp that catches a wizard sticks them in the ground for 3 s, a second throws them; it breaks stone walls and boulders anywhere within its reach, hurts a Decoy there, and jumps a ledge that holds it up while it chases someone |
 | `dummy`, `turret` (`effect` "dummy") | the waiting room, the tutorial | a practice target that heals when left alone; the turret charges a glowing orb for 0.45 s, then shoots |

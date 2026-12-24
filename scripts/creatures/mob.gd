@@ -60,8 +60,8 @@ var kind := "basic"  # set before the mob enters the tree
 var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
 var player: Node2D
-# a knight at its post: it stands still until a wizard comes near, then fights them, and walks back
-# to its post afterwards
+# one at its post (a castle's knight, a crypt's skeleton): it stands still until a wizard comes
+# near, then fights them, and walks back to its post afterwards
 var guards := false
 var post_x := 0.0:  # where a guard stands, and the way it faced when it was put there
 	set(x):

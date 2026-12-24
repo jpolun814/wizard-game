@@ -220,10 +220,7 @@ func danger_at(point: Vector2) -> bool:
 			and (region().has_point(point) or (_strip.size != Vector2.ZERO and _strip.has_point(point))))
 
 
-## True when a sight line from one point to another is cut by the cloud: one of its ends is inside
-## it and they are far apart.
+## True when a sight line from one point to another is cut by the cloud: it ends inside, and began
+## far off. (Whoever looks out of a cloud sees the open sky round it, as their screen shows it.)
 func blocks(from: Vector2, to: Vector2) -> bool:
-	if from.distance_to(to) <= SEEN_FROM:
-		return false
-	var room := region()
-	return room.has_point(from) or room.has_point(to)
+	return from.distance_to(to) > SEEN_FROM and region().has_point(to)

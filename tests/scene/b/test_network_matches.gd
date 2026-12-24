@@ -171,11 +171,57 @@ func test_nothing_ends_a_persons_visit_to_the_dedicated_servers_waiting_room() -
 	assert_gt(guest.max_stamina, 100.0, "their wounds stay")
 
 
+## They are dressed at random until their choice arrives, and everyone sees what the server says.
+func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void:
+	_serve([1, 2])
+	_host.go("res://scenes/lab.tscn")
+	await wait_until(func() -> bool: return _host.current is Lab and Net.scene == "lab", 5.0)
+	var guest := _host.current.get_node(WizardNet.name_for(2)) as Wizard
+	for weapon: String in ["tarot_fan", "lightsaber"]:
+		var chosen := PartsLook.with_option(PartsLook.DEFAULT_LOOK, "weapon", weapon)
+		Net.looks.chose(2, chosen, 0)
+		Net.styles_changed.emit()
+		assert_eq(guest.look, chosen)
+	Net.looks.forget(2)
+
+
+## On a person's machine: the server's seat is played by a brain, so its fallen wizard fades.
+func test_the_dedicated_servers_own_wizard_is_no_person() -> void:
+	var world := await _first_world()
+	Net.server_drives = true
+	assert_true(ArenaSpawns.add_person(world, 2, world.player.global_position).human)
+	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+
+
+func test_a_persons_misfire_shows_the_end_of_the_cast_on_the_dedicated_server() -> void:
+	var world := await _world_on_the_server([1, 2])
+	var guest := world.get_node(WizardNet.name_for(2)) as Wizard
+	guest.look = PartsLook.with_option(PartsLook.DEFAULT_LOOK, "weapon", "tarot_fan")
+	guest.ledger = Ledger.new()
+	WizardShow.animate(guest, Wizard.SPAWN_TIME + 0.1)  # (it is out of the portal)
+	world.casting.by("Ignite", "directional", guest.center(), 0.0, {}, guest)
+	WizardShow.animate(guest, 0.01)
+	assert_eq(guest.shown_anim, "release_tarot_fan", "the card does not burst")
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)
 	await wait_seconds(3.5)
 	assert_true(_host.current is Lab, "the match plays on with nobody in it")
+
+
+## Nobody is at the server to watch the others, so its own wizard is simply out, and nobody sees it.
+func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_the_next() -> void:
+	var first := await _world_on_the_server([1, 2])
+	first.player.take_damage(100000)
+	assert_true(first.player.dead)
+	var world := await TestWorlds.next(_host, first, 1, "mountains")
+	await wait_physics_frames(5)
+	assert_true(world.player.dead and world.player.passed)
+	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
+	assert_eq(world.player.collision_layer, 0, "it is in the way")
+	assert_false(SpellTargets.standing(get_tree()).has(world.player))
 
 
 ## The one thing of these that was given a name (sparks and puffs have none).

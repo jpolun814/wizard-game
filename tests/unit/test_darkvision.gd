@@ -79,7 +79,7 @@ func _darken() -> void:
 	_eclipse = Eclipse.new()
 	_eclipse.global_position = _me.center()
 	_lab.add_child(_eclipse)
-	_eclipse._age = 1.0
+	_eclipse._age = Eclipse.DEEPEN  # (the dark has settled in full)
 	await wait_physics_frames(1)
 
 

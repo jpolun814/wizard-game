@@ -712,11 +712,16 @@ func _restore_player() -> void:
 	ScreenFade.from_black(self, 1.2)
 
 
-## A wizard beaten in an earlier world is still out in this one, and watches.
+## A wizard beaten in an earlier world is still out in this one, and watches. The dedicated server's
+## own has nobody to watch, and no fall to show: it is out from the start, unseen.
 func _stay_out() -> void:
-	if carried and not state.vitals[my_seat()]["alive"]:
-		player.max_stamina = 1.0
-		player.take_damage(1)
+	if not carried or state.vitals[my_seat()]["alive"]:
+		return
+	if Net.dedicated:
+		WizardBody.stay_fallen(player)
+		return
+	player.max_stamina = 1.0
+	player.take_damage(1)
 
 
 ## The warning: the portal is growing unstable, and gives way in a little while.
