@@ -543,6 +543,21 @@ func end_run() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _took_room_input(event):
+		return
+	if event.is_action_pressed("pause") and not ritual.visible:
+		hud.toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if ritual.visible or hud.is_paused() or player.dead:
+		return
+	if event.is_action_pressed("start_ritual"):
+		rituals.start()
+
+
+## What works the same in every room, a duel's too: a double click on a flare or a stone wall, and
+## F1. True when the event was F1's and there is nothing more to do with it.
+func _took_room_input(event: InputEvent) -> bool:
 	var click := event as InputEventMouseButton
 	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
 			and not ritual.visible and not hud.is_paused() and not player.dead):
@@ -553,15 +568,8 @@ func _input(event: InputEvent) -> void:
 			StoneWall.crumble_at(get_tree(), get_global_mouse_position())
 	if event.is_action_pressed("debug_menu"):
 		debug_panel.visible = not debug_panel.visible
-		return
-	if event.is_action_pressed("pause") and not ritual.visible:
-		hud.toggle_pause()
-		get_viewport().set_input_as_handled()
-		return
-	if ritual.visible or hud.is_paused() or player.dead:
-		return
-	if event.is_action_pressed("start_ritual"):
-		rituals.start()
+		return true
+	return false
 
 
 func _process(_delta: float) -> void:
