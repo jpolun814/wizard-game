@@ -12,7 +12,7 @@ A gentle, bare world (graveyard tiles and backdrop, a violet tint) with normal p
 machine of a match sees the same ones.
 
 - Every `INTERVAL` (5 s) a wave opens: the first two or three portals, later ones none to eight, each in a stretch of the world the seed shuffles. Each stays `LIFETIME`
-  (15 s). One that would open within `SPACING` of an older one is dropped.
+  (15 s). One that would open within `SPACING` of an older one is dropped. What a wave brings, and its pairs, are settled once, when it opens (`_settle`).
 - Some hang in the air (`lift`, up to `HIGHEST`); the first of every wave stands on the ground and others hang no higher than `JUMPABLE`, so one can always be reached.
 - Colours (`PortalField.tint_of`): twenty-four hues dealt so that portals open together never share one.
 - Stepping into one (`FieldPortal.entered`) puts the wizard out of another open portal, picked at random; `COOLDOWN` (1 s) stops a wizard going straight back in.
@@ -62,4 +62,4 @@ The wizards are falling through the sky: no ground, no jumping and no platforms.
 - **The AI** is `SkyBrain`: the scripted brain with its legs changed, flying straight at a page it has seen, a rival it hunts, or somewhere new, round thunderclouds.
 - **Not verified:** how flying feels, and the thunder's sound.
 
-**Portals have fixed partners (owner, 2026-11-21).** Each portal of a wave leads to one other portal, always the same: the wave's portals are joined in pairs (first to second, third to fourth), both ways, and the odd one out leads to the wave's first. `PortalField.schedule` gives each entry a `partner`, `exit_of` finds the way out (the partner while it is open, else any other open portal, as before). Shots go the same way. Portals are still colored apart, so a pair is not marked by color; say so if the owner wants it.
+**Portals have fixed partners (owner, 2026-11-21).** Each portal of a wave leads to one other portal, always the same: the wave's portals are joined in pairs (first to second, third to fourth), both ways, and the odd one out leads to the wave's first. `PortalField.schedule` gives each entry a `partner`, which it keeps for as long as it is open, `exit_of` finds the way out (the partner while it is open, else any other open portal, as before). Shots go the same way. Portals are still colored apart, so a pair is not marked by color; say so if the owner wants it.

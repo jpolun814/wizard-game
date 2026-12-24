@@ -65,7 +65,7 @@ never block each other.
   every signal, and hands the rest to pieces it holds: `arena.casting` (`Casting`, `scripts/arena/casting.gd`: a read stroke, one path for every wizard, what refuses a cast, what it
   costs, the misfire and the flourish), `arena.spawner` (`SpellSpawner`, `scripts/spells/spell_spawner.gd`: what each spell conjures and where it lands, from four tables of
   recipes, `CasterSpells`, `AimedSpells`, `PlacedSpells` and `ShapeSpells`, each recipe given a `SpellCast`; a spell with no recipe is the simple effect its resource names),
-  `arena.rituals` (`Rituals`, `scripts/arena/rituals.gd`: the chant box, what each chant does, the bonfire, the Rift, the Scrying Eye) and `arena.insight` (`InsightTip`: the
+  `arena.rituals` (`Rituals`, `scripts/arena/rituals.gd`: the chant box, what each chant does, the bonfire, the Rift, the Scrying Eye; where a Rift may lead in a world is `RiftPlaces`, `scripts/arena/rift_places.gd`) and `arena.insight` (`InsightTip`: the
   hover tooltip). The arena itself keeps the rpc calls (`kindle`, `show_chant`, `show_eye`, `spawn_seen`), which must stay on the node. `_is_ground_at` decides where a
   Stone Wall may start: the ground, a platform, or another stone wall.
 - **`arena_gen.gd`:** chunk-based map generation and the `BIOMES` table (tiles, backdrop, props per level).
