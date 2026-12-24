@@ -230,8 +230,6 @@ static func kit(go: MoveDo) -> Dictionary:
 	out["stam_v"] = go.brain.stamina_value.snapshot_v()
 	out["stam_cur"] = go.wizard.stamina
 	out["stam_inf"] = go.wizard.infinite_time > 0.0
-	out["read_bindings"] = SpellData.bindings()
-	out["read_tol"] = go.wizard.caster.tolerance
 	# the share of all it has that getting there is worth
 	out["worth"] = (1.0 if go.desperate
 			else clampf(go.brain.goals.rate * (BrainPriors.num("fight_seconds")

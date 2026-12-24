@@ -11,6 +11,8 @@ const VIEW_SMOOTHING := 7.0
 const DRAG_MARGIN := 0.7  # it keeps well inside what a shape stands
 # what people's bodies were measured to do (tools/measure_human.py)
 const HUMAN_FILE := "res://data/ai/human_limits.json"
+# the drift table says of every so many degrees whether an aimed shape is read there (see read_at)
+const READ_EVERY := 2
 # the steepest a shape that must stay near level is tilted (the examples go this far)
 const TILT_MOST := PI / 4.0
 
@@ -79,12 +81,23 @@ static func skilled_stroke(spell_name: String, skill: float, slow := 1.0) -> flo
 
 
 ## Whether a spell's shape can be pointed from one place at another: some are read only so far off
-## level.
+## level, and some are another spell's shape when turned some way.
 static func points_at(spell: Spell, from: Vector2, point: Vector2) -> bool:
-	if spell.targeting != "pointed" or not spell.gesture in GestureLibrary.TILTED:
-		return true
 	var to := point - from
-	return atan2(absf(to.y), absf(to.x)) <= TILT_MOST
+	if (spell.targeting == "pointed" and spell.gesture in GestureLibrary.TILTED
+			and atan2(absf(to.y), absf(to.x)) > TILT_MOST):
+		return false
+	return read_at(spell.spell_name, to)
+
+
+## Whether a spell's stroke is read as that spell when it is aimed this way, by the drift table
+## (ai_tools/measure_drift.gd draws every aimed one every way for the recognizer).
+static func read_at(spell_name: String, way: Vector2) -> bool:
+	var angle := roundi(rad_to_deg(way.angle()) / READ_EVERY) * READ_EVERY
+	for span: Array in drift_table().get(spell_name, {}).get("misread", []):
+		if wrapi(angle, -180, 180) >= int(span[0]) and wrapi(angle, -180, 180) <= int(span[1]):
+			return false
+	return true
 
 
 ## A shape drawn about a point and pointed a way (an angle): what it sends goes the way its farthest

@@ -22,7 +22,8 @@ extends SceneTree
 ## Run from the project folder:
 ##     godot --headless --path . -s ai_tools/measure_drift.gd [-- out=data/ai/stroke_drift.json]
 ## `only=Push,Eagle` measures those alone and keeps the other rows as they are; `sides` leaves out the
-## ways between right and left (the hand then goes by the nearer side).
+## ways between right and left (the hand then goes by the nearer side); `angles` only finds again the
+## ways an aimed shape is not read at all.
 ## The "Could not resolve" script errors it prints first are expected: -s has no autoloads yet.
 ## It prints one line a spell and writes the table as JSON for the brains to read.
 
@@ -54,6 +55,7 @@ func _process(_delta: float) -> bool:
 	var names: Array = SpellData.spells.keys()
 	var table := {}
 	var every_way := true
+	var angles_alone := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			out_path = arg.substr(4)
@@ -64,9 +66,14 @@ func _process(_delta: float) -> bool:
 			_hands = int(arg.substr(6))
 		elif arg == "sides":
 			every_way = false
+		elif arg == "angles":
+			angles_alone = true
 	for spell_name: String in names:
 		var began := Time.get_ticks_msec()
-		table[spell_name] = _row(spell_name, every_way)
+		if angles_alone:
+			_note_misread(spell_name, table[spell_name])
+		else:
+			table[spell_name] = _row(spell_name, every_way)
 		print("%-16s took %.1f s" % [spell_name, (Time.get_ticks_msec() - began) / 1000.0])
 	var sorted := {}
 	var all := table.keys()
@@ -104,18 +111,17 @@ func _row(spell_name: String, every_way: bool) -> Dictionary:
 		if not every_way and not is_zero_approx(sin(way)):
 			continue
 		var strokes := _as_drawn(s, way)
-		var read := strokes.all(func(stroke: PackedVector2Array) -> bool:
-			return _reads(spell_name, s, stroke, Vector2.ZERO))
-		if not read and is_zero_approx(way):
+		if strokes.any(func(stroke: PackedVector2Array) -> bool:
+				return not _reads(spell_name, s, stroke, Vector2.ZERO)):
+			if not is_zero_approx(way):
+				continue  # (a way it cannot be aimed: see _note_misread)
 			# the picture itself is not read here (it needs a world: a ceiling, water); no figure for it
 			row["clean"] = false
 			print("%-16s  (not read without a world)" % spell_name)
 			return row
 		if not s.strikes.is_empty():  # (drawn in a fight, by a hand that wanders: see BrainHand.handed)
 			strokes.append_array(_wandering(strokes))
-		# (a way it is not read even over a still view stands no slide at all)
-		var stands := (_allowances(spell_name, s, strokes) if read
-			else {"right": 0.0, "left": 0.0, "up": 0.0, "down": 0.0})
+		var stands := _allowances(spell_name, s, strokes)
 		print("%-16s%s  (at %.0f)" % [spell_name, _shown(stands), rad_to_deg(way)])
 		if is_zero_approx(way):
 			row.merge(stands)
@@ -124,7 +130,31 @@ func _row(spell_name: String, every_way: bool) -> Dictionary:
 		aims["%.0f" % rad_to_deg(way)] = stands
 	if aims.size() > 2:
 		row["aims"] = aims
+	_note_misread(spell_name, row)
 	return row
+
+
+## The ways an aimed spell's stroke is taken for something else even over a still view, or for
+## nothing, as [from, to] in degrees: found by drawing it every way (see BrainStrokes.read_at).
+func _note_misread(spell_name: String, row: Dictionary) -> void:
+	var s: Spell = SpellData.spells[spell_name]
+	row.erase("misread")
+	if BrainShapes.ways(s).size() <= 2:
+		return
+	var spans: Array = []
+	for angle in range(-180, 180, BrainStrokes.READ_EVERY):
+		if _reads(spell_name, s, _densify(BrainShapes.drawn(s, deg_to_rad(angle))), Vector2.ZERO):
+			continue
+		if not spans.is_empty() and spans[-1][1] == angle - BrainStrokes.READ_EVERY:
+			spans[-1][1] = angle
+		else:
+			spans.append([angle, angle])
+	if not spans.is_empty():
+		row["misread"] = spans
+		for aim: String in row.get("aims", {}).keys():  # (no figure for a way it is never aimed)
+			if spans.any(func(span: Array) -> bool: return float(aim) >= span[0] and float(aim) <= span[1]):
+				row["aims"].erase(aim)
+		print("%-16s  misread at %s" % [spell_name, spans])
 
 
 ## The strokes the hand draws for a spell aimed this way, and both ways round where it mirrors one

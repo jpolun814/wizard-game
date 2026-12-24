@@ -71,7 +71,7 @@ static func ways(spell: Spell) -> Array[float]:
 		for k in range(1, roundi(TAU / AIM_STEP)):
 			var way := wrapf(k * AIM_STEP, -PI, PI)
 			if any or is_zero_approx(sin(way)) or (not spell.strikes.get("level", false)
-					and BrainStrokes.points_at(spell, Vector2.ZERO, Vector2.from_angle(way))):
+					and absf(tan(way)) <= tan(BrainStrokes.TILT_MOST) + 0.001):
 				out.append(way)
 	return out
 

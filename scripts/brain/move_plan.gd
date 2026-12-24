@@ -492,8 +492,7 @@ func _undo(here: PlanPlace) -> void:
 				continue
 			if touch["where"] != "place" and not _clear(eye, near + Vector2(0.0, -8.0)):
 				continue
-			if touch["spell"].targeting == "pointed" and not _read_pointed(touch["spell"],
-				(at - eye).angle()):
+			if not BrainStrokes.points_at(touch["spell"], eye, at):
 				continue  # (a shape turned to point there would be taken for something else)
 			var leg := PlanLeg.new()
 			leg.kind = "undo"
@@ -562,12 +561,6 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			leg.casts.append({"spell": move["spell"], "level": move["level"], "way": way,
 				"far": far, "at": body.at, "when": seconds})
 			_emit(ends.tile(), ends, leg, spent + dear)
-
-
-## Whether the game would read a spell's shape turned to point a way as that spell (asked once for
-## each two degrees).
-func _read_pointed(spell: Spell, angle: float) -> bool:
-	return _kit.read_pointed(spell, angle)
 
 
 ## Cast where it stands, and then up: it may lean either way at any height on the way, or at the
