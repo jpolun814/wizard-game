@@ -22,7 +22,9 @@ const DOOR := 8  # rows tall a doorway is: tall enough for a giant to walk throu
 # rows the gate tower and the back tower stand above the ground, a little over the rest of the
 # castle
 const TOWER := 63
+const WELL_AT := 6  # columns into its room a stairwell begins
 const WELL_WIDTH := 11  # eleven wide, so a plank across it climbs at about 45 degrees
+const BODY := 2  # columns a giant takes to either side of the one it stands in
 const WIDTH := 90  # columns the castle takes on the surface (SurfaceGen keeps the same)
 # the rooms of a floor, as the first and last column of each; the walls between them take the two
 # columns after each room
@@ -61,6 +63,16 @@ func build(gate := true, back := true) -> Dictionary:
 	_cut_stairwells()
 	_cut_windows()
 	return {"hall": _hall, "planks": _planks}
+
+
+## The parts of a castle's ground floor where even a giant has room to stand, as the first and last
+## column of each: either side of every stairwell, a body's width clear of it and of the walls.
+static func clear_floors() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for room in ROWS:
+		out.append(Vector2i(room.x + BODY, room.x + WELL_AT - 1 - BODY))
+		out.append(Vector2i(room.x + WELL_AT + WELL_WIDTH + BODY, room.y - BODY))
+	return out
 
 
 ## The whole of it, solid: the towers at each end, with merlons on top.
@@ -134,9 +146,10 @@ func _cut_stairwells() -> void:
 	var up := [[-1, _floor_1, [0, _floor_1, _floor_2]], [1, _floor_2, [_floor_1, _floor_2, _floor_3]],
 		[-1, _floor_3, [_floor_2, _floor_3, _floor_4]], [1, _floor_4, [_floor_3, _floor_4]]]
 	# the middle room's goes down to the cellar too
-	_well(ROWS[1].x + 6, _floor_cellar, [[1, 0, [_floor_cellar, 0, _floor_1]]] + up)
+	_well(ROWS[1].x + WELL_AT, _floor_cellar, [[1, 0, [_floor_cellar, 0, _floor_1]]] + up)
 	for k in [0, 2]:
-		_well(ROWS[k].x + 6, 0, up)  # (the ground floor is solid under the others, and walked across)
+		# (the ground floor is solid under the others, and walked across)
+		_well(ROWS[k].x + WELL_AT, 0, up)
 
 
 ## One stairwell. A spec is [which side the plank is fastened on (-1 the left, 1 the right), the

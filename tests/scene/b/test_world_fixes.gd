@@ -200,25 +200,38 @@ func test_eight_wizards_have_eight_places_to_stand_in_every_castle() -> void:
 		assert_eq(distinct.size(), World.WIZARDS, "stage %d: places given twice" % stage)
 
 
-func test_castles_have_giants_and_ground_floor_knights_off_every_first_screen() -> void:
+## (the third world's castles have no floor from which even a knight would not notice someone)
+func test_castles_have_ground_floor_creatures_that_notice_nobody_at_the_start() -> void:
 	var world := await _first_world()
-	for stage: int in 2:  # (the third world's castles are too narrow for any)
+	for stage: int in 2:
 		for seed_value in 3:
-			for mob in world.creatures.dead:
-				mob.free()
-			world.creatures.dead.clear()
-			_take_the_places_of(world, seed_value, "castle", stage)
-			world.creatures.raise()
+			_raise_again(world, seed_value, "castle", stage)
 			# (the ground floors come first, and then the knights of the floors above)
-			var knights := maxi(4, world.graph.size.x / WorldCreatures.KNIGHT_PER_COLUMNS)
-			var kinds := []
-			for mob: Mob in world.creatures.dead.slice(0, 2 + knights):
-				kinds.append(mob.kind)
-				for start in world.spawn_tiles:
-					assert_gt(absf((start.x + 0.5) * World.TILE - mob.global_position.x), Eyes.HALF.x,
-						"a %s on a first screen" % mob.kind)
-			assert_eq(kinds.count("giant"), 2)
-			assert_eq(kinds.count("knight"), knights)
+			var giants := 2
+			var knights: int = [6, 3][stage]  # (the second world has floor for five creatures)
+			var ground: Array[Mob] = world.creatures.dead.slice(0, giants + knights)
+			var kinds := ground.map(func(mob: Mob) -> String: return mob.kind)
+			assert_eq([kinds.count("giant"), kinds.count("knight")], [giants, knights])
+			var columns := {}
+			for mob in ground:
+				columns[floori(mob.global_position.x / World.TILE)] = true
+				_assert_notices_nobody(world, mob)
+			assert_eq(columns.size(), ground.size(), "two on one spot")
+
+
+## Raises a world's creatures again, on the ground plan of another.
+func _raise_again(world: World, seed_value: int, biome: String, stage: int) -> void:
+	for mob in world.creatures.dead:
+		mob.free()
+	world.creatures.dead.clear()
+	_take_the_places_of(world, seed_value, biome, stage)
+	world.creatures.raise()
+
+
+func _assert_notices_nobody(world: World, mob: Mob) -> void:
+	for start in world.spawn_tiles:
+		assert_gt(absf((start.x + 0.5) * World.TILE - mob.global_position.x),
+			Mob.GUARD_NOTICE if mob.guards else Mob.ROAM_NOTICE, "a %s notices someone" % mob.kind)
 
 
 ## Gives a world the ground plan and starting places of another, with nothing built from them.

@@ -10,8 +10,6 @@ extends RefCounted
 
 const DEAD_HEALTH := 15  # what one of the graveyard's skeletons has: a spell or two puts it down
 const DEAD_PER_COLUMNS := 90  # the graveyard has a skeleton for this many columns of its width
-# columns from a castle's west end to the middle of a ground-floor room with open floor
-const GIANT_ROOMS := [7, 24, 33, 50, 59, 76]
 const UPPER_KNIGHT_PER_COLUMNS := 160  # and fewer on the floors above, one for this many columns
 # the castle world has a knight on guard for this many columns of its width
 const KNIGHT_PER_COLUMNS := 80
@@ -117,32 +115,34 @@ func _raise_upper_knights(wanted: int, salt: int) -> void:
 		enlist(mob)
 
 
-## The giants and the knights on guard of the ground floors, each in a room as far from every
-## starting place as the castles have, and to itself while there are enough. Nobody starts with one
-## on their screen: castles too narrow for that raise none.
+## The giants and the knights on guard of the ground floors, each on a stretch of floor of its own,
+## as far from every starting place as the castles have. None starts near enough to someone to notice
+## them: where the castles have no more such floor, fewer are raised.
 func _raise_ground_floor() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 6143
 	# the farthest first, those equally far in an order the seed throws
-	var rooms: Array[Vector3i] = []
+	var posts: Array[Vector3i] = []
 	for castle: int in world.graph.surface["castles"]:
-		for room: int in GIANT_ROOMS:
-			var away := _columns_from_starts(castle + room)
-			if away * World.TILE > Eyes.HALF.x:
-				rooms.append(Vector3i(-away, rng.randi_range(0, 9999), castle + room))
-	if rooms.is_empty():
-		return
-	rooms.sort()
+		for stretch in CastleBuilder.clear_floors():
+			var best := castle + stretch.x
+			for column in range(castle + stretch.x, castle + stretch.y + 1):
+				if _columns_from_starts(column) > _columns_from_starts(best):
+					best = column
+			posts.append(Vector3i(-_columns_from_starts(best), rng.randi_range(0, 9999), best))
+	posts.sort()
 	var giants := maxi(2, world.graph.size.x / GIANT_PER_COLUMNS)
 	var knights := maxi(4, world.graph.size.x / KNIGHT_PER_COLUMNS)
-	for k in giants + knights:
-		var column := rooms[k % rooms.size()].z
-		if k < giants:
-			_raise_at("giant", column).roams = true
-			continue
-		var knight := _raise_at("knight", column)
-		knight.guards = true
-		knight.post_x = knight.global_position.x
+	for post in posts:
+		var away := -post.x * World.TILE
+		if giants > 0 and away > Mob.ROAM_NOTICE:
+			giants -= 1
+			_raise_at("giant", post.z).roams = true
+		elif knights > 0 and away > Mob.GUARD_NOTICE:
+			knights -= 1
+			var knight := _raise_at("knight", post.z)
+			knight.guards = true
+			knight.post_x = knight.global_position.x
 
 
 ## The graveyard's skeletons, at columns the seed picks.
