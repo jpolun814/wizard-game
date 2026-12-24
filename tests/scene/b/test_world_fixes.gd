@@ -114,6 +114,21 @@ func test_a_match_won_as_the_portal_pulls_ends_in_that_world() -> void:
 	assert_true(_host.current is Epilogue, "the ending did not come")
 
 
+## The walls, the creatures and the lava go on round a winner who reads their stats.
+func test_nothing_beats_the_winner_of_a_decided_match() -> void:
+	var world := await _first_world()
+	world.match_end.debug_win()
+	await wait_physics_frames(60)
+	assert_true(world.match_end.won)
+	world.player.take_damage(100000)
+	assert_eq(world.player.max_stamina, Wizard.MAX_STAMINA, "a blow landed")
+	WizardBody.lose_max(world.player, 100000.0)  # as a long time under water does
+	assert_false(world.player.dead, "the winner fell")
+	await wait_physics_frames(60)
+	assert_eq(world.match_end.stats, null, "stats of a fallen wizard came up")
+	assert_eq(world.state.stats.place, 1)
+
+
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
 	var world := await _first_world()
 	var found := _rifts(world, world.player.global_position, 40)

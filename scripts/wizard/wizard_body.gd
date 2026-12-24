@@ -4,6 +4,9 @@ extends RefCounted
 ## A wizard's stamina, its death and its sleep, and the timers that run each physics tick. These
 ## were Wizard's own methods; each takes the wizard it is about (`w`) first.
 
+## A grace that does not run out: the winner of a decided match has it (see MatchEnd).
+const FOR_GOOD := 1.0e9
+
 
 ## Spend stamina if there is enough. Returns false and spends nothing otherwise.
 static func spend(w: Wizard, amount: float, makes_wait := true) -> bool:
@@ -133,8 +136,8 @@ static func check_death(w: Wizard) -> void:
 		return
 	if w.max_stamina <= 0.0 and not w.dead:
 		var world := w.get_tree().get_first_node_in_group(&"world") as World
-		# who goes on to the next world is settled: no one is beaten while this one fades
-		if world != null and world.leaving:
+		# who goes on to the next world, or who won, is settled: no one is beaten after that
+		if world != null and (world.leaving or world.match_end.won):
 			w.max_stamina = 1.0
 			return
 		if w.mending.rescue():  # a second chance, armed: every way of dying comes to this question

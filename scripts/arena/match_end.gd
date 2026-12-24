@@ -139,8 +139,18 @@ func follow_watched() -> void:
 ## machine goes on to the next one.
 func decide() -> void:
 	won = true
+	_keep_safe()
 	world.stages.stay()
 	Net.send(world, &"_stay_here")
+
+
+## Nothing the world still does beats the one who won while the stats are read: not the closing
+## walls, a creature or lava. (Whoever drives the winner decides that: their own machine, or the
+## host's for a brain, or the dedicated server's.)
+func _keep_safe() -> void:
+	for winner: Wizard in SpellTargets.standing(world.get_tree()):
+		if not winner.is_likeness():
+			WizardBody.give_grace(winner, WizardBody.FOR_GOOD)
 
 
 func count_wizards(delta: float) -> void:
@@ -152,6 +162,7 @@ func count_wizards(delta: float) -> void:
 	var standing := SpellTargets.standing(world.get_tree())
 	if standing.size() == 1 and standing[0] == world.player and not Net.dedicated:
 		won = true
+		_keep_safe()
 		world.hud.banner("Last wizard standing", "You win")
 		Library.record_win(world.player.ledger.pages.keys(), world.state.current_biome())
 		world.state.stats.finish()  # the clock stops where the match was won
