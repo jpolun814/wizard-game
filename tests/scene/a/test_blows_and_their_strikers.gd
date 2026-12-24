@@ -376,3 +376,67 @@ func test_a_blow_on_a_wizard_another_machine_drives_is_counted_when_that_machine
 	stats.kills = 0
 	striker.free()
 	victim.free()
+
+
+## A raised skeleton's blow and an Immortal Snail's touch are credited to their master or caster:
+## the damage dealt, and a kill. A skeleton with no master, and a snail with no caster, credit no one.
+func test_a_raised_skeleton_and_a_snail_are_credited_to_their_caster() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var stats := MatchStats.of(victim)
+	var me := stats.me
+	var dealt0 := stats.dealt
+	var kills0 := stats.kills
+	stats.me = striker
+	var skeleton := _mob("dummy", Vector2(200.0, 0.0), {"master": striker})
+	skeleton._spawn = 0.0
+	skeleton.hp = 1000
+	var creature := _mob("dummy", Vector2(260.0, 0.0))
+	creature._spawn = 0.0
+	creature.hp = 1000
+	var orphan := _mob("dummy", Vector2(300.0, 0.0))
+	orphan._spawn = 0.0
+	orphan.hp = 1000
+	# a raised skeleton's blow on a wizard, and on a creature
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	var before := stats.dealt
+	Blows.strike_wizard(victim, 20, skeleton, "", Vector2.ZERO, 0.0)
+	assert_gt(stats.dealt, before, "the skeleton's blow on a wizard is its master's")
+	before = stats.dealt
+	Blows.strike_creature(creature, 20, skeleton, "", Vector2.ZERO)
+	assert_gt(stats.dealt, before, "the skeleton's blow on a creature is its master's")
+	# a skeleton with no master credits no one
+	before = stats.dealt
+	Blows.strike_creature(creature, 20, orphan, "", Vector2.ZERO)
+	assert_eq(stats.dealt, before, "a skeleton with no master credits no one")
+	# an Immortal Snail's touch is its caster's, and a felled wizard is their kill
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	victim.veil = 0
+	victim.veil_cool = 0.0
+	var snail := InvincibleSnail.conjure(_lab, victim.center(), victim, striker,
+		"Snail_credit_test", true)
+	snail.set_physics_process(false)
+	snail.global_position = victim.center()
+	before = stats.kills
+	snail._physics_process(1.0 / 60.0)
+	assert_true(victim.dead, "the snail's touch ends the wizard it hunts")
+	assert_eq(stats.kills, before + 1, "the caster is credited with the kill")
+	# a snail with no caster credits no one
+	TestStage.reset_wizard(victim, _spot)
+	victim.grace = 0.0
+	var orphan_snail := InvincibleSnail.conjure(_lab, victim.center(), victim, null,
+		"Snail_orphan_test", true)
+	orphan_snail.set_physics_process(false)
+	orphan_snail.global_position = victim.center()
+	before = stats.kills
+	orphan_snail._physics_process(1.0 / 60.0)
+	assert_eq(stats.kills, before, "a snail with no caster credits no one")
+	orphan_snail.free()
+	snail.free()
+	stats.me = me
+	stats.dealt = dealt0
+	stats.kills = kills0
+	striker.free()
+	victim.free()

@@ -192,7 +192,10 @@ func _physics_process(delta: float) -> void:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		var gap := SpellTargets.center_of(wizard) - global_position
 		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
+			# (its caster is credited with the touch, as with any spell of theirs)
+			MatchStats.of(self).strike(self)
 			wizard.take_damage(99999, true, false, null, self)
+			MatchStats.of(self).strike(null)
 
 
 ## A shove of air (Push) sends it flying, though nothing else harms or moves it.

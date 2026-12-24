@@ -28,7 +28,11 @@ static func land(body: Node, amount: int, by: Node, school := "", throw := Vecto
 static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String, throw: Vector2,
 	stick: float) -> void:
 	if by is Mob:
+		# a raised skeleton's blow is its master's (see `MatchStats.owner_of`): it is credited to them,
+		# and to no one when it has no master
+		MatchStats.of(wizard).strike(by)
 		wizard.take_damage(amount, true, false, null, by)
+		MatchStats.of(wizard).strike(null)  # (a blow that was turned away is no longer waiting)
 	else:
 		# a wizard's own blow goes through the laws of its school, and is counted as theirs
 		SpellTargets.hurt(wizard, amount, school, false, false, by)
@@ -42,7 +46,10 @@ static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String,
 static func strike_creature(creature: Node, amount: int, by: Node, school: String,
 	throw: Vector2) -> void:
 	if not by is Wizard:
+		# (a raised skeleton's blow on a creature is credited to its master, as on a wizard)
+		MatchStats.of(creature).strike(by)
 		creature.take_damage(amount, school, false, by)
+		MatchStats.of(creature).strike(null)
 		return
 	SpellTargets.hurt(creature, amount, school, false, false, by)
 	if throw != Vector2.ZERO and creature.has_method("knock_back"):
