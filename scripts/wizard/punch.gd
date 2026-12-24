@@ -40,6 +40,8 @@ func set_timers(t: Dictionary) -> void:
 
 func tick(delta: float) -> void:
 	_cool -= delta
+	if wizard.dead:
+		_land_in = -1.0  # what the fallen had begun does not land
 	if _land_in >= 0.0:
 		_land_in -= delta
 		if _land_in < 0.0:

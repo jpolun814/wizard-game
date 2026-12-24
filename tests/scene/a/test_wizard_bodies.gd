@@ -87,3 +87,26 @@ func test_wizard_that_cannot_act_reads_no_page() -> void:
 	reader.fainted = false
 	WizardHand.read_underfoot(reader)
 	assert_true(reader.ledger.knows_spell("Frostbolt"), "up again")
+
+
+func test_swing_of_a_wizard_who_dies_does_not_land() -> void:
+	var rival := _wizard(Vector2(50.0, 0.0))
+	for swing: StringName in [&"slam", &"smash"]:
+		var golem := _wizard(Vector2.ZERO)
+		golem.golem.begin()
+		_step(golem, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)
+		golem.golem.call(swing)
+		golem.take_damage(9999)
+		assert_true(golem.dead)
+		# (past the end of the stone too: it stays on the fallen)
+		_step(golem, golem.golem.duration + 1.0)
+		assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, swing)
+		assert_true(golem.golem.shown, "the stone lies as it fell")
+		golem.free()
+	var puncher := _wizard(Vector2(20.0, 0.0))
+	assert_true(puncher.punch.swing())
+	puncher.take_damage(9999)
+	_step(puncher, 0.2)
+	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, "a punch")
+	puncher.free()
+	rival.free()

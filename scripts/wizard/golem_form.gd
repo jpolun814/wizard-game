@@ -180,6 +180,11 @@ func set_timers(t: Dictionary) -> void:
 
 
 func tick(delta: float) -> void:
+	if wizard.dead:
+		# what the fallen had begun does not land, and the stone lies with them
+		_slam_in = -1.0
+		_smash_in = -1.0
+		return
 	if not shown:
 		_rise -= delta
 		if _rise <= 0.0:
