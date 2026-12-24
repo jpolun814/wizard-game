@@ -53,13 +53,14 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	ScreenFlash.strike(get_tree(), ground)
 
 
-## Lightning that lands in a pool runs through the water: whoever stands in it is shocked. (A pool
-## over the place it lands, as over a cave, is not the one it landed in.)
+## Lightning that lands in a pool runs through the water: whoever stands in it is shocked. It is
+## asked where the water is now, which is not only where the pool was dug: it runs into new ground.
+## Just above the place struck is in the water over a bed, and just below it is in the water under
+## ice or a lily pad. (A pool over the place it lands, as over a cave, is not the one it landed in.)
 func _shock_pond(ground: Vector2) -> void:
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
-		if (pond.lava or ground.x < pond.global_position.x or ground.x > pond.global_position.x
-				+ pond.width or ground.y < pond.global_position.y - 10.0
-				or ground.y > pond.global_position.y + pond.depth):
+		if pond.lava or not (pond.wet_at(ground + Vector2(0.0, -4.0))
+				or pond.wet_at(ground + Vector2(0.0, 10.0))):
 			continue
 		for body in pond.get_overlapping_bodies():
 			if not pond.holds(body):
