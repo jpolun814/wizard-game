@@ -114,6 +114,31 @@ func test_leech_splits_stamina_cost_to_tethered_rival() -> void:
 	assert_lt(_rival.stamina, Wizard.MAX_STAMINA)
 
 
+## The two ends of a tether pay a spell's price between them, at every level of Leech: no more and
+## no less.
+func test_leech_ends_pay_one_price_at_every_level() -> void:
+	var w := _lab.player
+	for copies: int in [1, 2, 4, 9]:
+		var spot := _reset_both()
+		w.ledger = Ledger.of(["Ignite"])
+		for k in copies:
+			w.ledger.learn("Leech")
+		w.infinite_time = 0.0
+		_rival.infinite_time = 0.0
+		assert_eq(w.ledger.level("Leech"), copies)
+		_lab.casting.by("Leech", "directional", w.center(), 0.0, SpellSweep.info_for("Leech", w, spot),
+			w)
+		assert_not_null(Leech.held_by(get_tree(), w))
+		w.stamina = 100.0
+		_rival.stamina = 100.0
+		var info := SpellSweep.info_for("Ignite", w, spot)
+		_lab.casting.by("Ignite", "directional", w.center(), 0.0, info, w)
+		var price: float = SpellData.spells["Ignite"].cost_at(info, 1)
+		var share := minf(1.0, Leech.SHARE + 0.1 * (copies - 1))
+		assert_almost_eq(100.0 - w.stamina, price * (1.0 - share), 0.01, "the caster, %d" % copies)
+		assert_almost_eq(100.0 - _rival.stamina, price * share, 0.01, "the other, %d" % copies)
+
+
 func test_mending_second_chance_forms_and_chant_box() -> void:
 	var spot := _reset_both()
 	var w := _lab.player

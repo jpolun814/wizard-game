@@ -131,13 +131,14 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	var cost := spell_data.cost_at(info, Caster.level_for(wizard.ledger.level(spell), info))
 	if not spell_data.pays_max():
 		var tether := Leech.held_by(arena.get_tree(), wizard)
-		# on a tether, half of it falls on the other end
+		# on a tether, a share of it falls on the other end
 		if tether != null and is_instance_valid(tether.target):
 			info = info.duplicate()
 			# (said to every machine with the cast: the tether may have snapped on one and not yet on
-			# another)
-			info["leeched"] = String(tether.target.name)
-			cost *= 1.0 - Leech.SHARE
+			# another; with what they pay, so that the two parts are always the one price)
+			var theirs := cost * tether.share()
+			info["leeched"] = {"by": String(tether.target.name), "pays": theirs}
+			cost -= theirs
 	var color := spell_data.glow()
 	var paid := WizardBody.pay_max(wizard,
 		cost) if spell_data.pays_max() else WizardBody.spend(wizard, cost)

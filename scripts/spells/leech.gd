@@ -3,7 +3,8 @@ extends Node2D
 
 ## Leech: a red tether from the caster to the wizard the stroke ran at. While it holds, every spell
 ## the caster casts costs the caster only half its
-## stamina, and the other half is taken from the one on the tether. It breaks when the two lose
+## stamina, and the other half is taken from the one on the tether (more than half at a higher
+## level: see `share`). It breaks when the two lose
 ## sight of each other, when they are too far apart, when
 ## either is beaten, after a long while, or when the caster casts Leech again. Blood spells (they
 ## cost maximum stamina) are not split.
@@ -59,14 +60,20 @@ static func held_by(tree: SceneTree, wizard: Wizard) -> Leech:
 	return null
 
 
-## The other end of a tether pays its half of a spell, on the machine that drives it (a likeness
-## pays nothing). Whether there was a tether is the caster's machine's to
-## say, which paid the first half (see Casting.by): each end looking for itself could charge one
-## spell one and a half times, or half.
-static func charge(target: Wizard, cost: float, share: float = SHARE) -> void:
+## The share of a spell's price that falls on the other end: more for a tether cast at a higher
+## level, up to all of it.
+func share() -> float:
+	return minf(1.0, Spell.grown_for("Leech", "share", SHARE, level))
+
+
+## The other end of a tether pays its part of a spell, on the machine that drives it (a likeness
+## pays nothing). Whether there was a tether, and how much of the price falls on this end, is the
+## caster's machine's to say, which paid the rest (see Casting.by): each end working it out for
+## itself could charge one spell more than its price, or less.
+static func charge(target: Wizard, cost: float) -> void:
 	if target == null or target.dead:
 		return
-	WizardBody.drain(target, cost * share)
+	WizardBody.drain(target, cost)
 	Fx.burst(target.get_parent(), target.center(), SpellData.SCHOOL_COLORS["Blood"], 6, 70.0, 0.4,
 		true)
 

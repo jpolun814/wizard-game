@@ -73,12 +73,9 @@ func _record(c: SpellCast) -> void:
 	# whoever casts another spell lets go of the doll they hold (a new doll takes the old one's place)
 	VoodooDoll.release(_arena.get_tree(), caster)
 	if c.info.has("leeched"):
-		# the other end of a tether pays its half
-		# the share is the Leech spell's, grown by the level the caster holds it at (never over 1.0)
-		var share := minf(1.0, Spell.grown_for("Leech", "share", Leech.SHARE,
-			caster.ledger.level("Leech") if is_instance_valid(caster) and caster.ledger != null else 1))
-		Leech.charge(_arena.get_node_or_null(NodePath(String(c.info["leeched"]))) as Wizard,
-			SpellData.spells[c.spell].cost_at(c.info, c.level), share)
+		# the other end of a tether pays its part
+		var part: Dictionary = c.info["leeched"]
+		Leech.charge(_arena.get_node_or_null(NodePath(String(part["by"]))) as Wizard, part["pays"])
 
 
 ## A spell that appears somewhere else (a stone that rises, a storm that gathers) is sent there from
