@@ -33,8 +33,8 @@ static func all(tree: SceneTree) -> Array[Node]:
 
 
 ## Somewhere in a box that a danger harms or hinders, or INF where it does so nowhere in it. The
-## middle is asked about first, then the rest by columns, those nearest the middle first and each from
-## its top down: what lies in a hollow (a pool run into a pit) may have only rock in the middle of
+## middle is asked about first, then the rest by columns, those nearest the middle first and each
+## from its top down: what lies in a hollow (a pool run into a pit) may have only rock in the middle of
 ## its box, and a strike at the place found still lands as near its middle, and its top, as it can.
 static func somewhere_in(danger: Object, box: Rect2) -> Vector2:
 	if not danger.peril_at(box.get_center()).is_empty():

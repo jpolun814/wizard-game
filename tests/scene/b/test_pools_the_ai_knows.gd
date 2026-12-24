@@ -28,8 +28,8 @@ func test_piranhas_in_a_pool_with_a_pit_off_its_middle_are_not_taken_for_harmles
 	_check_known(world, shoal)
 
 
-## The plan strikes a shoal where there is water to carry the lightning, even where the middle of its
-## pool is dry ground: the strike would else do nothing, and be taken to have ended them.
+## The plan strikes a shoal where there is water to carry the lightning, even where the middle of
+## its pool is dry ground: the strike would else do nothing, and be taken to have ended them.
 func test_a_shoal_is_struck_where_its_water_is() -> void:
 	var world := await _world()
 	var ground: Terrain = world.get("_ground")
