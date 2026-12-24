@@ -4,7 +4,7 @@ extends RefCounted
 ## What clings to a body, and the laws about it, for EVERY body: a wizard's and a creature's alike.
 ## A body keeps three timed conditions, `wet_time`, `burning_time`
 ## and `oiled_time` (and `is_wet()`, `is_burning()`, `is_oiled()`), and says how it is bitten by a
-## burn (`burn_bite(body, damage, by)`). Everything below works on those
+## burn (`burn_bite(body, damage)`). Everything below works on those
 ## and nothing else, so it does not matter who or what the body is, or which spell put the water,
 ## the flame or the oil there:
 ## water puts a flame on the body out; a wet body cannot be set alight and takes lightning harder;
@@ -71,7 +71,15 @@ static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void
 	if body.burning_time <= 0.0:
 		Sfx.cue("coating", "fire", body.center(), -6.0)
 	body.burning_time = maxf(body.burning_time, seconds)
-	body.set_meta("burnt_by", by)
+	# (whose fire it is, worked out now: the spell that lit it may be gone at the first bite)
+	body.set_meta("burnt_by", MatchStats.owner_of(by))
+
+
+## The wizard whose fire is on a body, or null when nobody lit it, or they have left the world.
+static func lighter_of(body: Node) -> Wizard:
+	# (a default of null is read by the engine as "no default": an error)
+	var by: Variant = body.get_meta("burnt_by") if body.has_meta("burnt_by") else null
+	return by if is_instance_valid(by) else null
 
 
 ## Oil on the body.
@@ -156,9 +164,7 @@ static func live(body: Node, delta: float) -> void:
 		var bite: float = body.get_meta("burn_in", BURN_GAP) - delta
 		if bite <= 0.0:
 			bite = BURN_GAP
-			# (a default of null is read by the engine as "no default": an error)
-			var by: Variant = body.get_meta("burnt_by") if body.has_meta("burnt_by") else null
-			burn_bite(body, BURN_DAMAGE, by if is_instance_valid(by) else null)
+			burn_bite(body, BURN_DAMAGE)
 		body.set_meta("burn_in", bite)
 	if left <= 0.0:
 		left = 0.1
@@ -190,9 +196,14 @@ static func immune_to(body: Node, harm: String) -> bool:
 	return own != "" and Damage.kind_of(own) == harm
 
 
-## A burn bites: harm of heat, which a creature that resists fire takes none of.
-static func burn_bite(body: Node, damage: int, by: Node = null) -> void:
+## A burn bites: harm of heat, which a creature that resists fire takes none of. It is a blow of
+## whoever lit it: counted as theirs, and harder on one they have cursed.
+static func burn_bite(body: Node, damage: int) -> void:
+	var by := lighter_of(body)
 	MatchStats.of(body).strike(by)
 	# (not `hurt`: a burn that sets alight what it bites would never end)
-	body.take_damage(damage, "Fire")
+	if body is Wizard:
+		body.take_damage(damage, false, false, null, by)  # (no pause after it: a blow lands too)
+	else:
+		body.take_damage(damage, "Fire", false, by)
 	MatchStats.of(body).strike(null)

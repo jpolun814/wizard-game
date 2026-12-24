@@ -183,3 +183,50 @@ func test_nothing_lands_just_after_a_second_chance() -> void:
 	wizard.take_damage(20, true, false, source)
 	assert_eq(wizard.max_stamina, back - 20.0, "and then they do")
 	wizard.free()
+
+
+func test_burn_is_its_lighters_doing() -> void:
+	var lighter := _wizard(Vector2(-300.0, 0.0))
+	var rival := _wizard(Vector2.ZERO)
+	var stats := MatchStats.of(rival)
+	stats.begin(lighter, _lab.state)
+	var mob := _mob("basic", Vector2(200.0, 0.0))
+	await wait_physics_frames(60)
+	# (the shot that lights them is gone before the first bite)
+	var shot := Fireball.new()
+	shot.caster = lighter
+	lighter.mending.begin("stitch")
+	lighter.max_stamina = 100.0
+	Substances.ignite(rival, 5.0, shot)
+	Substances.ignite(mob, 5.0, shot)
+	shot.free()
+	_step(rival, 0.05)
+	assert_eq(stats.dealt, float(Substances.BURN_DAMAGE), "a bite of a wizard")
+	assert_true(stats.last_striker_is_cleared())
+	assert_gt(lighter.max_stamina, 100.0, "a Stitch pays for it, as for any other harm over time")
+	await wait_physics_frames(35)
+	assert_gt(stats.dealt, float(Substances.BURN_DAMAGE), "and of a creature")
+	# a curse on the burning one, by the one who lit them
+	var hex := Hex.new()
+	hex.target = rival
+	hex.caster = lighter
+	_lab.add_child(hex)
+	var before := rival.max_stamina
+	_step(rival, Substances.BURN_GAP)
+	assert_eq(before - rival.max_stamina, float(roundi(Substances.BURN_DAMAGE * Hex.BONUS)))
+	rival.max_stamina = 1.0
+	_step(rival, Substances.BURN_GAP + 0.05)
+	assert_true(rival.dead)
+	assert_eq(stats.kills, 1)
+	# one nobody lit is nobody's
+	var other := _wizard(Vector2(100.0, 0.0))
+	var dealt := stats.dealt
+	mob.burning_time = 0.0
+	Substances.ignite(other, 5.0)
+	_step(other, 0.6)
+	assert_lt(other.max_stamina, Wizard.MAX_STAMINA)
+	assert_eq(stats.dealt, dealt)
+	hex.free()
+	for wizard: Wizard in [lighter, rival, other]:
+		wizard.free()
+	stats.begin(_lab.player, _lab.state)

@@ -22,7 +22,6 @@ const FREEZE_WET := Substances.FREEZE_WET
 
 var wizard: Wizard
 var _burn_in := 0.0
-var _by: Wizard                 # whose fire it is, for the count of what each wizard has done
 var _flames: BodyFlames
 var _show_in := 0.0
 var _rain := 0.0
@@ -34,11 +33,6 @@ func _init(owner_wizard: Wizard) -> void:
 
 func soak(seconds := WET_SECONDS) -> void:
 	Substances.soak(wizard, seconds)
-
-
-func ignite(seconds := BURN_SECONDS, by: Node = null) -> void:
-	Substances.ignite(wizard, seconds, by)
-	_by = SpellTargets.striker_of(by)
 
 
 func oil(seconds := OIL_SECONDS) -> void:
@@ -58,8 +52,7 @@ func _put_out() -> void:
 
 
 ## Every physics frame: the bites of a burn, water putting a flame out, and the show of each.
-## The coat's timers, as plain values for a snapshot (WizardState). Whose fire it is (_by) is a
-## wizard and is not sent.
+## The coat's timers, as plain values for a snapshot (WizardState).
 func timers() -> Dictionary:
 	return {
 		"burn_in": _burn_in,
@@ -97,8 +90,7 @@ func tick(delta: float) -> void:
 				_burn_in -= delta
 				if _burn_in <= 0.0:
 					_burn_in = BURN_GAP
-					MatchStats.of(wizard).strike(SpellTargets.still_here(_by))
-					wizard.take_damage(BURN_DAMAGE, false)
+					Substances.burn_bite(wizard, BURN_DAMAGE)
 		elif wizard.lungs.submerged() or wizard.swim_time > 0.0:
 			soak(1.0)  # in the water a body is wet
 		_rain -= delta
