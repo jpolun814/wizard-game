@@ -14,6 +14,9 @@ const SPACING := 26.0  # a wall drawn wide is a row of these, this far apart
 
 # the one source the whole wall hits as: it is one cast, so standing in two columns is not two blows
 var cast_source: Object
+# body id -> the physics frame the wall last burned it, shared by its columns as `owed` is: a
+# creature has no safety after a blow, so the wall itself sees that only one column burns it
+var burned := {}
 
 
 var _flames: Array[AnimatedSprite2D] = []
@@ -73,6 +76,14 @@ func _act(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = TICK
 		_damage_overlapping(_damage)
+
+
+func _takes(body: Node2D) -> bool:
+	var frame := Engine.get_physics_frames()
+	if burned.get(body.get_instance_id(), -1) == frame:
+		return false
+	burned[body.get_instance_id()] = frame
+	return true
 
 
 ## Put out by water or cold: the wall dies at once.

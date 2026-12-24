@@ -77,9 +77,16 @@ func _add_shape(shape: Shape2D, at := Vector2.ZERO) -> void:
 
 func _damage_overlapping(amount: float) -> void:
 	for body in get_overlapping_bodies():
+		if not _takes(body):
+			continue
 		var whole := WholeHits.take(owed, body, amount)
 		if whole > 0:
 			SpellTargets.hurt(body, whole, _school(), false, false, self)
+
+
+## Whether this blow is this node's to deal: one of several nodes of a cast may leave it to another.
+func _takes(_body: Node2D) -> bool:
+	return true
 
 
 ## The school this spell belongs to, which decides what enemies resist or are weak to.

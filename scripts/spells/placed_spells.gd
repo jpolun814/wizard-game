@@ -113,10 +113,12 @@ func _firewall(c: SpellCast) -> void:
 	var columns := maxi(1, ceili(absf(x_to - x_from) / Firewall.SPACING))
 	var wall := RefCounted.new()  # (the columns of one wall hit as one source)
 	var wall_owed := {}  # the fractions of a hit the wall still owes each body: shared by its columns
+	var wall_burned := {}
 	for i in columns:
 		var column := Firewall.new()
 		column.cast_source = wall
 		column.owed = wall_owed
+		column.burned = wall_burned
 		c.add(column)
 		# looking for the ground from a little over the line, so that a stroke drawn in the ground still
 		# stands the wall on it

@@ -239,3 +239,24 @@ func test_fireworks_are_fire() -> void:
 	for patch: Node in _lab.get_children():
 		if patch is Hazard:
 			patch.free()
+
+
+## One wall is one blow a tick, on a creature as on a wizard, however many of its columns they are
+## in.
+func test_a_firewall_hurts_a_creature_once_however_many_columns() -> void:
+	var between := _mob("dummy", Vector2(13.0, 0.0))  # in two of the columns
+	var edge := _mob("dummy", Vector2(48.0, 0.0))  # at the end of the last one only
+	for mob: Mob in [between, edge]:
+		mob._spawn = 0.0
+		mob.hp = 1000
+	await wait_physics_frames(2)
+	var cast := SpellCast.new(_lab, "Firewall", "shape", _spot, 0.0,
+		{"line": PackedVector2Array([_spot + Vector2(-39.0, 0.0), _spot + Vector2(39.0, 0.0),
+			_spot + Vector2(39.0, -1.0)])}, _lab.player)
+	PlacedSpells.new(_lab)._firewall(cast)
+	await wait_seconds(Firewall.WARN + 2.1)
+	assert_lt(edge.hp, 1000)
+	assert_eq(1000 - between.hp, 1000 - edge.hp)
+	for node: Node in _lab.get_children():
+		if node is Firewall:
+			node.free()
