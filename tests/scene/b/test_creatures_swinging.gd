@@ -140,3 +140,22 @@ func test_giant_gets_through_a_wall_to_the_wizard_behind() -> void:
 		if not is_instance_valid(wall):
 			break
 	assert_false(is_instance_valid(wall))
+
+
+func test_stomp_lands_on_the_one_it_was_begun_at() -> void:
+	var ahead := _wizard(Vector2(100.0, 0.0))
+	var other := _wizard(Vector2(900.0, 0.0))
+	var giant := _mob("giant", Vector2.ZERO, {"roams": true})
+	for k in 200:
+		await wait_physics_frames(1)
+		if giant.is_drawing_back():
+			break
+	assert_true(giant.is_drawing_back())
+	# another comes nearer, from behind, while it draws back
+	other.global_position = giant.global_position + Vector2(-40.0, 0.0)
+	while giant.is_drawing_back():
+		await wait_physics_frames(1)
+	assert_lt(ahead.max_stamina, Wizard.MAX_STAMINA, "the one it swung at")
+	assert_eq(other.max_stamina, Wizard.MAX_STAMINA, "the one behind")
+	ahead.queue_free()
+	other.queue_free()

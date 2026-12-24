@@ -578,7 +578,7 @@ func _update_melee(delta: float, target: Node2D, distance: float) -> void:
 		if _windup <= 0.0:
 			var struck := _swung_at()
 			if kinds[kind].effect == "smash":
-				stomp.land()
+				stomp.land(struck)
 			elif (struck != null and struck.center().distance_to(center()) < _reach() + 10.0
 					and _can_reach(struck)):
 				_attack(struck)

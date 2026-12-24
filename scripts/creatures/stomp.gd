@@ -65,8 +65,9 @@ func _covers(middle: Vector2) -> bool:
 	return (signf(rel.x) == mob.facing and absf(rel.x) < REACH + 40.0 and absf(rel.y) < 120.0)
 
 
-## The foot comes down.
-func land() -> void:
+## The foot comes down. Of the wizards it hurts one: `meant`, whom it was begun at, if they are still
+## on the ground it covers, and otherwise the one the giant has its eye on now.
+func land(meant: Node2D = null) -> void:
 	var tree := mob.get_tree()
 	var facing := mob.facing
 	var point := mob.global_position + Vector2(REACH * facing, HEIGHT)
@@ -91,6 +92,8 @@ func land() -> void:
 	# in the ground; a stomp that catches them while they are stuck throws them far away and frees
 	# them. (Their own machine sees to it, wherever that is: see Blows.)
 	var player: Node2D = mob.player if is_instance_valid(mob.player) else null
+	if meant is Wizard and _covers(meant.center()):
+		player = meant
 	if player and not player.dead and _covers(player.center()):
 		Blows.land(player, damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
 	Sfx.cue("mob_giant", "whoosh", point, -6.0)
