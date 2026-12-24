@@ -95,11 +95,15 @@ func _ready() -> void:
 	visible = false
 	# Drawn above the spellbook (which is on layer 5), so the book never covers the text you're typing.
 	layer = 10
-	var view := get_viewport().get_visible_rect().size
 	var box := PanelContainer.new()
 	box.theme_type_variation = &"Chant"  # (the look is the theme's: ui/theme.tres)
 	box.custom_minimum_size = Vector2(620, 0)
-	box.position = Vector2((view.x - 620.0) * 0.5, view.y - 120.0)
+	# (held to the middle of the window's foot, whatever shape the window takes)
+	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	box.offset_left = -310.0
+	box.offset_right = 310.0
+	box.offset_top = -120.0
+	box.offset_bottom = -120.0  # (it grows down from here to the height of what is in it)
 	add_child(box)
 
 	var column := VBoxContainer.new()
