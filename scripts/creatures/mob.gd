@@ -648,7 +648,9 @@ func _shoot(shot: Dictionary) -> void:
 func _target() -> Node2D:
 	if is_instance_valid(_foe) and not _foe.is_dead():
 		return _foe
-	var decoy := Decoy.nearest(get_tree(), center(), DECOY_NOTICE)
+	# (no farther off than it notices anyone, or it would pick one and then take no notice of it)
+	var decoy := Decoy.nearest(get_tree(), center(),
+		minf(DECOY_NOTICE, GUARD_NOTICE) if guards else DECOY_NOTICE)
 	if decoy != null and _can_reach(decoy):
 		return decoy
 	# (a wizard who left the game a moment ago is a freed node, until the next look round)

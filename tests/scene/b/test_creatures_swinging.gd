@@ -176,3 +176,23 @@ func test_stepping_behind_a_giant_dodges_its_stomp() -> void:
 		await wait_physics_frames(1)
 	assert_eq(target.max_stamina, Wizard.MAX_STAMINA, "the stomp landed behind its dust")
 	target.queue_free()
+
+
+func test_a_guard_does_not_pick_a_decoy_it_is_too_far_from_to_notice() -> void:
+	_put_player(Vector2(30.0, 0.0))
+	var before := _lab.player.max_stamina
+	_decoy(Vector2(-420.0, 0.0))
+	_mob("knight", Vector2.ZERO, {"guards": true})
+	await wait_physics_frames(240)
+	assert_lt(_lab.player.max_stamina, before, "it let the wizard beside it be")
+
+
+func test_a_decoy_a_guard_notices_draws_it_off_the_wizard() -> void:
+	_put_player(Vector2(30.0, 0.0))
+	var before := _lab.player.max_stamina
+	_decoy(Vector2(-200.0, 0.0))
+	var guard := _mob("knight", Vector2.ZERO, {"guards": true})
+	var began := guard.global_position.x
+	await wait_physics_frames(90)
+	assert_lt(guard.global_position.x, began - 40.0, "it did not go to the decoy")
+	assert_eq(_lab.player.max_stamina, before)
