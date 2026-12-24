@@ -218,28 +218,30 @@ func test_frost_bridge_and_tide_surf_meet_a_tall_wall() -> void:
 ## A line drawn from the bank out over a pool freezes the water, also with its middle over dry
 ## ground.
 func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -> void:
-	var pond: Pond = null
-	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
-		if not each.lava:
-			pond = each
+	var pond := _lab_pool()
 	pond.ensure_grid()
 	await wait_physics_frames(3)
 	var left := pond.global_position.x
-	var span := PondQueries.ice_span(pond, left - 200.0, left + 100.0)
-	assert_false(span.is_empty(), "there is water under the right of the line")
-	if not span.is_empty():
-		assert_gt(float(span["right"]), left + 80.0)
-		assert_lt(pond.grid.surface_at(float(span["left"])), INF, "the ice lies on the water")
-	var dry := PondQueries.ice_span(pond, left - 900.0, left - 700.0)
-	assert_true(dry.is_empty(), "and none where there is none")
+	assert_false(pond.freeze_span(left - 900.0, left - 700.0, 2.0), "no water there")
+	assert_true(pond.freeze_span(left - 200.0, left + 100.0, 2.0), "water under the right of the line")
+	var slabs: Array = pond.get("_slabs")
+	if not slabs.is_empty():
+		var slab: Dictionary = slabs.back()
+		assert_gt(float(slab["x1"]), left + 80.0)
+		assert_gt(float(slab["x0"]), left - 32.0, "the ice lies on the water")
+
+
+## The waiting room's own pool of water, not a puddle an earlier test has left.
+func _lab_pool() -> Pond:
+	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
+		if not each.lava and not each.loose:
+			return each
+	return null
 
 
 ## The box a shoal says it bites within goes where its water has run, past the pool as it was dug.
 func test_a_shoal_box_follows_its_water() -> void:
-	var pond: Pond = null
-	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
-		if not each.lava:
-			pond = each
+	var pond := _lab_pool()
 	var shoal := Piranhas.new()
 	shoal.water = Rect2(pond.position, Vector2(pond.width, pond.depth))
 	shoal.pond = pond
@@ -262,10 +264,7 @@ func test_a_shoal_box_follows_its_water() -> void:
 ## Liquid at rest is drawn from the shapes it already has, also on the waiting room's untiled
 ## ground.
 func test_a_still_pool_is_not_built_again_at_each_drawing() -> void:
-	var pond: Pond = null
-	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
-		if not each.lava:
-			pond = each
+	var pond := _lab_pool()
 	pond.ensure_grid()
 	await wait_physics_frames(2)
 	pond.set_physics_process(false)  # (held still, as liquid at rest is)
