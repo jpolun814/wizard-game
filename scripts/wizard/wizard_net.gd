@@ -64,7 +64,7 @@ static func share(w: Wizard) -> void:
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "shown_states",
-		"visible", "modulate", "look", "palette", "shown_words", "look_dir"]:
+		"visible", "modulate", "look", "palette", "shown_words", "look_dir", "veil"]:
 		config.add_property(NodePath(".:" + property))
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)

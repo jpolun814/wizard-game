@@ -204,7 +204,9 @@ func _adrenaline(c: SpellCast) -> void:
 
 
 func _crimson_veil(c: SpellCast) -> void:
-	c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
+	if not c.caster.is_likeness():
+		# (the machine that takes the blows keeps the count, and tells the others: see WizardNet.share)
+		c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 16, 120.0, 0.5, true)
 	Sfx.cue("Crimson Veil", "blood", c.caster.center(), -4.0)
 
