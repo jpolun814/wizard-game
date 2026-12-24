@@ -30,6 +30,39 @@ func test_water_jet_pushes_a_boulder_once_a_tick() -> void:
 	assert_almost_eq(speeds[1], speeds[0], 5.0)
 
 
+## Spores the wind has taken slow no one, while a tick played over from before the wind still does.
+func test_cleared_spores_no_longer_slow() -> void:
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	_lab.add_child(puff)
+	var wizard := _lab.player
+	wizard.set_physics_process(false)
+	await wait_physics_frames(40)  # (long enough for it to have breathed)
+	var spore: Vector2 = (puff.get("_puffs") as Array)[0]["pos"]
+	wizard.global_position += spore - wizard.center()
+	puff.touch(wizard)
+	assert_gt(wizard.slow_time, 0.0, "a live spore slows")
+	puff.dissipate()
+	wizard.slow_time = 0.0
+	puff.touch(wizard)
+	assert_eq(wizard.slow_time, 0.0, "a cleared one does not")
+	await wait_physics_frames(6)
+	puff.touch(wizard)
+	assert_eq(wizard.slow_time, 0.0)
+	# played over from before the wind: the tick it breathed on, however far back that now is
+	var trail: Array = puff.get("_trail")
+	var back := 1
+	while back < trail.size() - 1 and not trail[trail.size() - 1 - back]["fired"]:
+		back += 1
+	wizard.replaying = true
+	wizard.replay_back = back
+	wizard.global_position += (trail[trail.size() - 1 - back]["puffs"][0]["pos"] as Vector2) - wizard.center()
+	puff.touch(wizard)
+	wizard.replaying = false
+	assert_gt(wizard.slow_time, 0.0, "as it did then")
+	puff.free()
+
+
 ## Those shots that are areas, and those that are not.
 func test_gust_turns_every_shot() -> void:
 	var at := _spot + Vector2(100.0, -60.0)

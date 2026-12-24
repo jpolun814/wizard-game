@@ -76,16 +76,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if _thinning >= 0.0:
-		_thinning -= delta
-		modulate.a = clampf(_thinning / FADE, 0.0, 1.0)
-		if _thinning < 0.0:
+		# (held at zero: below it would read as never cleared to whoever asks before the node goes)
+		_thinning = maxf(_thinning - delta, 0.0)
+		modulate.a = _thinning / FADE
+		if _thinning == 0.0:
 			queue_free()
+		_keep([])  # (cleared spores are nowhere: a replay must count this tick too)
 		return
 	_move_puffs(delta)
-	_trail.append({"puffs": _puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()),
-		"fired": false})
-	if _trail.size() > TRAIL:
-		_trail.pop_front()
+	_keep(_puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
 	_tick -= delta
 	if _tick <= 0.0 and not _puffs.is_empty():
 		_tick = TICK
@@ -94,6 +93,13 @@ func _physics_process(delta: float) -> void:
 	if _puffs.is_empty():
 		queue_free()
 	queue_redraw()
+
+
+## One more tick in `_trail`.
+func _keep(puffs: Array) -> void:
+	_trail.append({"puffs": puffs, "fired": false})
+	if _trail.size() > TRAIL:
+		_trail.pop_front()
 
 
 func _facing() -> float:
@@ -181,6 +187,8 @@ func touch(body: Wizard) -> void:
 		if not then_tick["fired"]:
 			return
 		then = then_tick["puffs"]
+	elif _thinning >= 0.0:
+		return  # (the wind has taken them: they choke no one)
 	for puff in then:
 		if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
 			continue
