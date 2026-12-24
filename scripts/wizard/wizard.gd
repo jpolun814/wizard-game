@@ -396,6 +396,12 @@ var barrier: BarrierBubble  # the Barrier as it is seen round the wizard
 # while above zero, wooden platforms and stairs let the wizard through
 var drop_time := 0.0
 
+# out of play and drawn on no machine, as the one that drives it says (see WizardNet.tell_others)
+var gone := false:
+	set(value):
+		if gone != value:
+			gone = value
+			WizardShow.show_or_hide(self)
 var faded_out := false  # not drawn: faded from sight, and not the wizard at this machine
 var passed := false  # its fall has been shown
 @onready var sprite: PartsSprite = $Look

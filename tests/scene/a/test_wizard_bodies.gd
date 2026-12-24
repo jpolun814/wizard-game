@@ -278,3 +278,31 @@ func test_death_is_decided_by_the_machine_that_drives_the_wizard() -> void:
 	assert_false(wizard.dead)
 	assert_true(wizard.movement_enabled)
 	wizard.free()
+
+
+func test_wizard_is_drawn_only_when_nothing_hides_it() -> void:
+	var wizard: Wizard = WIZARD_SCENE.instantiate()
+	wizard.peer = 2
+	wizard.position = _spot
+	_lab.add_child(wizard)
+	WizardNet.share(wizard)
+	var told := PackedStringArray([String(wizard.name)])
+	var nobody := PackedStringArray()
+	# a faded rival that is told of again (this person's Hex star is on it) is still not drawn
+	Interest.apply(_lab, nobody, nobody)
+	assert_false(wizard.visible)
+	wizard.marks = Wizard.FADED
+	WizardShow.animate(wizard, 0.016)
+	Interest.apply(_lab, told, nobody)
+	assert_false(wizard.visible, "faded")
+	wizard.marks = 0
+	WizardShow.animate(wizard, 0.016)
+	assert_true(wizard.visible)
+	# one beaten in an earlier world stays unseen, whatever else changes
+	WizardBody.stay_fallen(wizard)
+	wizard.marks = Wizard.FADED
+	WizardShow.animate(wizard, 0.016)
+	wizard.marks = 0
+	WizardShow.animate(wizard, 0.016)
+	assert_false(wizard.visible, "beaten")
+	wizard.free()

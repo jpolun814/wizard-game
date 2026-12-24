@@ -208,7 +208,7 @@ static func apply(arena: Arena, shown: PackedStringArray, fallen: PackedStringAr
 		var out := not shown.has(String(wizard.name))
 		if out != wizard.out_of_sight:
 			wizard.out_of_sight = out
-			wizard.visible = not out
+			WizardShow.show_or_hide(wizard)
 		if not wizard.dead and fallen.has(String(wizard.name)):
 			wizard.dead = true
 

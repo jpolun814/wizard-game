@@ -94,7 +94,7 @@ static func stay_fallen(w: Wizard) -> void:
 	w.dead = true
 	w.passed = true
 	w.collision_layer = 0
-	w.hide()
+	w.gone = true
 
 
 ## The person who played this wizard has left the game: it falls where it stands and fades, and

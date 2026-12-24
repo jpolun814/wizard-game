@@ -64,7 +64,7 @@ static func share(w: Wizard) -> void:
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "shown_states",
-		"visible", "modulate", "look", "palette", "shown_words", "look_dir", "veil"]:
+		"gone", "modulate", "look", "palette", "shown_words", "look_dir", "veil"]:
 		config.add_property(NodePath(".:" + property))
 		config.property_set_replication_mode(NodePath(".:" + property),
 			SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
@@ -87,6 +87,9 @@ static func tell_others(w: Wizard) -> void:
 	w.net_position = w.global_position
 	w.net_velocity = w.velocity
 	w.net_facing = w.facing
+	# (hidden for good, by a fall watched from another's eyes or an empty server: a fade is not told
+	# this way, since each machine works out from the mark who may still see the wizard)
+	w.gone = not w.visible and not w.faded_out
 	w.marks = (
 		(Wizard.FROZEN if w.is_frozen() else 0)
 		| (Wizard.SHIELDED if WizardStatus.has_shield(w) else 0)

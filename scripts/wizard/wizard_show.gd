@@ -77,20 +77,21 @@ static func _magic_color(w: Wizard, anim: StringName) -> Color:
 	return w.gem
 
 
-## The part of the body from the top that shows (see the shader's keep): all of it, or cut off at
-## the waist while the wizard is stuck in the ground.
-static func set_keep(w: Wizard, amount: float) -> void:
-	var height := 138.0 if uses_parts(w) else float(PixelArt.CHARACTERS[w.art]["size"].y)
-	# where that is, from the sprite's own middle
-	var cut := 1.0e9 if amount >= 1.0 else w.sprite.offset.y + (amount - 0.5) * height
-	w.body_material.set_shader_parameter("cut", cut)
-	w.magic.set_cut(cut)
+## Draws the wizard on this machine unless something hides it here: it is faded from sight, out of
+## play, or the server has stopped telling of it. Called when one of the three changes.
+static func show_or_hide(w: Wizard) -> void:
+	w.visible = not (w.faded_out or w.gone or w.out_of_sight)
 
 
-## Draws the wizard sunk in the ground to the waist, or standing on it again.
+## Draws the wizard sunk in the ground to the waist (cut off there, see the shader's cut), or
+## standing on it again, whole.
 static func sink(w: Wizard, down: bool) -> void:
 	w.sunk = down
-	set_keep(w, 0.7 if down else 2.0)
+	var height := 138.0 if uses_parts(w) else float(PixelArt.CHARACTERS[w.art]["size"].y)
+	# where the waist is, from the sprite's own middle
+	var cut := w.sprite.offset.y + (0.7 - 0.5) * height if down else 1.0e9
+	w.body_material.set_shader_parameter("cut", cut)
+	w.magic.set_cut(cut)
 	# The cut is 57 px above the frame's bottom, so this drops the cut onto the ground: the body is in
 	# the ground from there down.
 	w.sprite.position = Vector2(0, 57) if down else Vector2.ZERO
@@ -248,7 +249,7 @@ static func animate(w: Wizard, delta: float) -> void:
 	# was when it comes back)
 	if WizardStatus.is_unseen(w) != w.faded_out:
 		w.faded_out = WizardStatus.is_unseen(w)
-		w.visible = not w.faded_out
+		show_or_hide(w)
 	w.sprite.tint(Color(1.0, 0.45, 0.45) if w.flash > 0.0 else Color(1.0, 1.0, 1.0,
 		0.55 if blink else (Wizard.FADE_ALPHA if WizardStatus.is_faded(w) else 1.0)))
 	var glassy := w.marks & Wizard.OBSIDIAN != 0 if w.is_likeness() else w.obsidian_time > 0.0
