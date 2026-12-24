@@ -228,6 +228,7 @@ func test_a_network_matchs_ai_level_is_forgotten_at_the_menu() -> void:
 
 func test_insight_names_schools_as_players_know_them() -> void:
 	var lab := TestStage.open(self)
+	await wait_physics_frames(2)  # the room's buttons are dressed a frame after they are made
 	var mob := Mob.new()
 	var named := 0
 	for kind: String in Mob.kinds:
