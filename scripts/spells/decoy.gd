@@ -203,8 +203,8 @@ func _walk(delta: float) -> void:
 		_body.play(animation)
 
 
-## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it
-## drops when the ground ends. True while it walks.
+## The arrow keys walk it, over the ground, platforms and boughs and up and down their slopes, and
+## stopped by a wall; it drops off the end of them. True while it walks.
 func _walk_by_keys(delta: float) -> bool:
 	var dir := _walked()
 	var space := get_world_2d().direct_space_state
@@ -217,8 +217,11 @@ func _walk_by_keys(delta: float) -> bool:
 		if space.intersect_ray(ahead).is_empty():
 			global_position.x += dir * WALK * delta
 			walking = true
-	var ground := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(0, -STEP - 4.0),
+	# It stands on what a wizard stands on: solid ground, stepped up onto from as high as STEP, and
+	# a platform or a bough only from on it, as they are passed through from below.
+	var solid := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(0, -STEP - 4.0),
 		900.0).y
+	var ground := minf(solid, SpellTargets.ground_below(get_world_2d(), global_position, 900.0).y)
 	if ground < global_position.y:
 		global_position.y = maxf(ground, global_position.y - 300.0 * delta)  # up a slope
 	else:
