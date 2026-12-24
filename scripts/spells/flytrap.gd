@@ -147,7 +147,7 @@ func _snap(prey: Node2D) -> void:
 		prey.apply_debuff("root", HOLD_SECONDS)
 		# inside, no spell and no chant (set directly: no "Dazed" word over a wizard who is not there)
 		prey.daze_time = maxf(prey.daze_time, HOLD_SECONDS)
-	prey.visible = false  # swallowed: it is inside the mouth
+	_hide(true)  # swallowed: it is inside the mouth
 	_picture.speed_scale = 1.0
 	_picture.play("snap")  # the jaws shut
 	_bite_clock = 0.2
@@ -186,7 +186,7 @@ func _release() -> void:
 ## Brings whoever is inside back into the world, flung out in the way the mouth faces.
 func _spit_out() -> void:
 	if is_instance_valid(_victim):
-		_victim.visible = true
+		_hide(false)
 		_victim.global_position = global_position + Vector2(_facing * 36.0, -14.0)
 		_victim.velocity = Vector2(_facing * 280.0, -240.0)
 		# slime
@@ -199,8 +199,16 @@ func _spit_out() -> void:
 ## they fall out.
 func _exit_tree() -> void:
 	if is_instance_valid(_victim):
-		_victim.visible = true
+		_hide(false)
 		_let_go()
+
+
+## Whoever is inside is not drawn. A wizard may have other reasons not to be, which it keeps.
+func _hide(inside: bool) -> void:
+	if _victim is Wizard:
+		_victim.swallowed = inside
+	else:
+		_victim.visible = not inside
 
 
 ## Takes back what is left of the plant's own hold. A longer root or daze that another spell has

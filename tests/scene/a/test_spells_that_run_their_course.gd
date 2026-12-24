@@ -430,3 +430,26 @@ func test_a_double_click_undoes_a_stone_wall_and_a_flare() -> void:
 	await wait_physics_frames(2)
 	assert_false(is_instance_valid(flare))
 	wizard.set_physics_process(false)
+
+
+## Being swallowed is one more reason a wizard is not drawn: a fade that ends inside the plant does
+## not show them, and one that has not ended still hides them once they are out.
+func test_a_flytrap_shows_nobody_who_should_stay_hidden() -> void:
+	for faded_when_out: bool in [true, false]:
+		var victim := _wizard(Vector2.ZERO)
+		victim.remove_from_group("player")  # (a person sees their own wizard, faded, faintly)
+		victim.fade_time = 60.0
+		WizardShow.animate(victim, 0.0)
+		assert_false(victim.visible, "faded")
+		var trap := Flytrap.new()
+		trap.position = _spot
+		_lab.add_child(trap)
+		await wait_seconds(0.8)
+		if not faded_when_out:
+			victim.fade_time = 0.0
+			WizardShow.animate(victim, 0.0)
+		assert_false(victim.visible, "swallowed")
+		await wait_seconds(Flytrap.HOLD_SECONDS)
+		assert_eq(victim.visible, not faded_when_out)
+		trap.free()
+		victim.free()

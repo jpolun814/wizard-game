@@ -402,6 +402,11 @@ var gone := false:
 		if gone != value:
 			gone = value
 			WizardShow.show_or_hide(self)
+# inside a Flytrap's mouth: not drawn till it lets go (every machine has the plant)
+var swallowed := false:
+	set(value):
+		swallowed = value
+		WizardShow.show_or_hide(self)
 var faded_out := false  # not drawn: faded from sight, and not the wizard at this machine
 var passed := false  # its fall has been shown
 @onready var sprite: PartsSprite = $Look
