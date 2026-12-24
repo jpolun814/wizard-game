@@ -401,19 +401,24 @@ func _do(option: Dictionary) -> bool:
 				1.0) if spell.covers == "shield" else brain.hand.tend_stroke(name,
 				(worst["center"] - wizard.center()) if not worst.is_empty() else Vector2.ZERO)
 			draw = maxf(draw, float(spell.helps_at(wizard.ledger.level(name)).get("draw", 0.0)))
-	if not brain.hand.begin_cast(name, stroke, draw, option["kind"] in ["attack", "mob"]):
-		return false
+	return brain.hand.begin_cast(name, stroke, draw, option["kind"] in ["attack", "mob"], option)
+
+
+## The stroke of what it chose is begun (it may have had to stop first): it goes down as cast.
+func begun(option: Dictionary) -> void:
+	var name: String = option["name"]
+	var spell: Spell = SpellData.spells[name]
 	chose = name
 	if spell.strikes.get("by", "") == "bait":
 		brain.baits.laid(brain.clock)
-	if option["kind"] == "attack":
+	# (whoever it was for may be gone by the time it has stopped)
+	if option["kind"] == "attack" and is_instance_valid(option["foe"]["w"]):
 		var does: Dictionary = spell.strikes_at(wizard.ledger.level(spell.spell_name))
 		var flies := (float((option["foe"] as Dictionary)["dist"]) / float(does["speed"])
 			if float(does.get("speed", 0.0)) > 0.0 else 0.0)
 		brain.belief.note_my_cast(option["foe"]["w"], option.get("chance", 0.0),
-			draw + float(does.get("after", 0.0)) + flies + maxf(float(does.get("lasts", 0.0)),
-			spell.span) + brain.reaction_time(), does["by"])
-	return true
+			float(option["time"]) + float(does.get("after", 0.0)) + flies
+			+ maxf(float(does.get("lasts", 0.0)), spell.span) + brain.reaction_time(), does["by"])
 
 
 ## The rival who could do it the most harm a second where it stands, or nothing with none known.

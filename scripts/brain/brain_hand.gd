@@ -16,6 +16,8 @@ var hold_still := 0.0  # seconds more it stands still, when a stroke would be dr
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
 var pending := {}
 var drawing_way := Vector2.RIGHT  # the way the last stroke it began runs
+var drawing := ""                 # the spell that stroke is for
+var drawing_time := 0.0           # and the seconds it takes over it
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -208,9 +210,10 @@ func push_stroke(around: Vector2, away: Vector2) -> PackedVector2Array:
 
 
 ## Starts the wizard drawing a spell's gesture. The spell happens when the drawing is done, if
-## nothing breaks it.
+## nothing breaks it. `option` is what the hands chose, when it was they who chose it: they are told
+## when the stroke for it is begun, which may be later than this (see draw_when_still).
 func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float,
-	sloppy := false) -> bool:
+	sloppy := false, option := {}) -> bool:
 	if stroke.size() < 2 or wizard.silenced() or wizard.rage_time > 0.0:
 		return false
 	for point in stroke:
@@ -227,7 +230,7 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	if not drag_ok(spell_name, draw_time, way):
 		stand_still()  # and draws it once it has stopped (see draw_when_still)
 		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
-			"from": wizard.global_position}
+			"from": wizard.global_position, "option": option}
 		return false
 	var data: Spell = SpellData.spells[spell_name]
 	var mask: int = data.buttons
@@ -239,6 +242,10 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	if not wizard.pen.begin(handed(stroke) if sloppy else stroke, mask, draw_time, shake_at):
 		return false
 	drawing_way = way
+	drawing = spell_name
+	drawing_time = draw_time
+	if not option.is_empty():
+		brain.hands.begun(option)
 	return true
 
 
@@ -279,9 +286,10 @@ func draw_when_still() -> void:
 	var spell_name: String = pending["spell"]
 	var draw_time: float = pending["time"]
 	var sloppy: bool = pending["sloppy"]
+	var option: Dictionary = pending["option"]
 	pending = {}
 	hold_still = minf(hold_still, HOLD_STILL)  # the wait for coming down is over
-	begin_cast(spell_name, stroke, draw_time, sloppy)
+	begin_cast(spell_name, stroke, draw_time, sloppy, option)
 
 
 ## A hand is not a template: the stroke wanders a little, as a stroke drawn with a mouse does. The

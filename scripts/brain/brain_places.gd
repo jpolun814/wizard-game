@@ -344,8 +344,7 @@ func _water_at(feet: Vector2) -> bool:
 
 
 func _carry_out(delta: float) -> float:
-	if wizard.pen.active() and not brain.hand.drag_ok(brain.hands.chose,
-		brain.draw_time(brain.hands.chose) if SpellData.spells.has(brain.hands.chose) else 0.0,
+	if wizard.pen.active() and not brain.hand.drag_ok(brain.hand.drawing, brain.hand.drawing_time,
 		brain.hand.drawing_way):
 		return 0.0
 	match choice["kind"]:
