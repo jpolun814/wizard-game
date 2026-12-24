@@ -52,7 +52,13 @@ func danger_at(point: Vector2) -> bool:
 
 func _act(delta: float) -> void:
 	rotation = aim.angle()
-	var step := (velocity() + _pulled) * _flying_time(delta)
+	var flown := _flying_time(delta)
+	var along := (velocity() + _pulled) * flown
+	# (in the open sky it rises as any shot does, and bursts that much higher than it was drawn)
+	_lift += _sky_gain(delta)
+	var rise := Vector2(0.0, -_lift) * flown
+	target += rise
+	var step := along + rise
 	var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step)
 	query.collision_mask = 1
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
@@ -61,7 +67,7 @@ func _act(delta: float) -> void:
 		_explode()
 		return
 	global_position += step
-	_left -= step.length()
+	_left -= along.length()
 	if _left <= 0.0:
 		_explode()
 

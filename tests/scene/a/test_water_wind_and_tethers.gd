@@ -115,3 +115,34 @@ func test_headwind_slows_every_shot() -> void:
 		assert_gt((ends[0] as Vector2).x, from.x + 50.0, kind)
 		assert_almost_eq((ends[1] as Vector2).x, (ends[0] as Vector2).x, 1.0, kind)
 		assert_almost_eq((ends[1] as Vector2).y, (ends[0] as Vector2).y, 4.0, kind)
+
+
+## In the open sky every shot of someone who flies rises against the fall, the ones that move in
+## their own way too; and a lifted Lodestone still comes home.
+func test_every_shot_of_a_flier_rises() -> void:
+	var caster := _wizard(Vector2(0.0, -2000.0))
+	var heights := {}
+	for flying: bool in [false, true]:
+		caster.flying = flying
+		var rocket := FireworkRocket.new()
+		rocket.target = caster.center() + Vector2(600.0, 0.0)
+		var shots := {"Ignite": Fireball.new(), "Pebble": Pebble.new(), "Lodestone": Lodestone.new(),
+			"Fireworks": rocket}
+		for spell: String in shots:
+			var shot: Projectile = shots[spell]
+			shot.caster = caster
+			_lab.add_child(shot)
+			shot.setup(spell, caster.center(), 0.0)
+		await wait_physics_frames(20)
+		for spell: String in shots:
+			heights["%s %s" % [spell, flying]] = (shots[spell] as Node2D).global_position.y
+			(shots[spell] as Node).free()
+	for spell: String in ["Ignite", "Pebble", "Lodestone", "Fireworks"]:
+		assert_lt(heights[spell + " true"], heights[spell + " false"] - 20.0, spell)
+	var stone := Lodestone.new()
+	stone.caster = caster
+	_lab.add_child(stone)
+	stone.setup("Lodestone", caster.center(), 0.0)
+	await wait_physics_frames(240)
+	assert_false(Lodestone.out(caster), "it comes home")
+	caster.free()

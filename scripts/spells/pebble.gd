@@ -50,7 +50,7 @@ func _act(delta: float) -> void:
 			and not get_overlapping_bodies().has(SpellTargets.still_here(caster))):
 		_clear = true
 	var flown := _flying_time(delta)
-	_v.y += FALL * flown
+	_v.y += FALL * flown - _sky_gain(delta)
 	position += (_v + _pulled) * flown
 	aim = _v.normalized()
 	_picture.rotation = _age * 9.0  # it tumbles

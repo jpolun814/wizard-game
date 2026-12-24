@@ -105,6 +105,7 @@ func _act(delta: float) -> void:
 	# short-lived shot keeps it, it would only add up, and carry the stone off for good.
 	_v += _pulled
 	_pulled = Vector2.ZERO
+	_v.y -= _sky_gain(delta)  # (into the velocity too, or it could never come back down)
 	var home: Vector2 = (caster as Wizard).center()
 	if not _clear and _age >= CLEAR_CHECK_AFTER and global_position.distance_to(home) > CATCH + 8.0:
 		_clear = true

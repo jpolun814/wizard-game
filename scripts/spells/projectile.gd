@@ -82,14 +82,21 @@ func _flying_time(delta: float) -> float:
 	return flown
 
 
+## How much faster upward the fall leaves it this frame: a shot of someone who flies rises (see
+## SKY_LIFT). Every kind of shot takes it, a kind that moves in its own way too.
+func _sky_gain(delta: float) -> float:
+	# (the one who fired it may be gone: a fallen wizard fades away)
+	if is_instance_valid(caster) and caster is Wizard and caster.flying:
+		return SKY_LIFT * delta
+	return 0.0
+
+
 func _act(delta: float) -> void:
 	_emerge()
 	if (_age >= CLEAR_CHECK_AFTER and not _clear
 			and not get_overlapping_bodies().has(SpellTargets.still_here(caster))):
 		_clear = true
-	# (the one who fired it may be gone: a fallen wizard fades away)
-	if is_instance_valid(caster) and caster is Wizard and caster.flying:
-		_lift += SKY_LIFT * delta
+	_lift += _sky_gain(delta)
 	position += (velocity() + _pulled + Vector2(0.0, -_lift)) * _flying_time(delta)
 	rotation = aim.angle()
 
