@@ -35,6 +35,7 @@ const FIELDS := {
 	"enter": [TYPE_BOOL],
 	"escape": [TYPE_BOOL],
 	"watch_next": [TYPE_BOOL],
+	"tapped": [TYPE_PACKED_VECTOR2_ARRAY],
 	"typed": [TYPE_STRING],
 	"cursor": [TYPE_PACKED_VECTOR2_ARRAY],
 }
@@ -96,6 +97,9 @@ static func well_formed(data: Variant) -> bool:
 		return false
 	if data.has("cursor") and (data["cursor"] as PackedVector2Array).size() > MAX_CURSOR_POINTS:
 		return false
+	if data.has("tapped"):
+		var tapped: PackedVector2Array = data["tapped"]
+		return tapped.size() == 1 and tapped[0].is_finite()  # (a tick has one double click at most)
 	return true
 
 

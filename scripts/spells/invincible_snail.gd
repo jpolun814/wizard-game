@@ -200,7 +200,7 @@ func _physics_process(delta: float) -> void:
 		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
 			var stats := MatchStats.of(wizard)
 			if MatchStats.owner_of(self) != null:
-				stats.strike(self)
+				stats.strike(self, SpellData.spells["Immortal Snail"].school)
 			wizard.take_damage(99999, true, false, null, self)
 			stats.strike(null)  # (a blow that was turned away is no longer waiting)
 

@@ -44,7 +44,7 @@ static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String,
 static func strike_creature(creature: Node, amount: int, by: Node, school: String,
 	throw: Vector2) -> void:
 	if not by is Wizard:
-		_name_owner(creature, by)
+		_name_owner(creature, by, school)
 		creature.take_damage(amount, school, false, by)
 		MatchStats.of(creature).strike(null)
 		return
@@ -56,9 +56,9 @@ static func strike_creature(creature: Node, amount: int, by: Node, school: Strin
 ## Says whose blow is coming, for a creature that has a master (a raised skeleton): its blows are
 ## counted as theirs. A creature that is nobody's says nothing, and the match recorder looks for
 ## what did it, as for any blow nobody struck.
-static func _name_owner(body: Node, by: Node) -> void:
+static func _name_owner(body: Node, by: Node, school := "") -> void:
 	if MatchStats.owner_of(by) != null:
-		MatchStats.of(body).strike(by)
+		MatchStats.of(body).strike(by, school)
 
 
 ## True for a body that is one and the same on every machine, driven by one of them. (A dummy of the

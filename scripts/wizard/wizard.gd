@@ -396,12 +396,18 @@ var barrier: BarrierBubble  # the Barrier as it is seen round the wizard
 # while above zero, wooden platforms and stairs let the wizard through
 var drop_time := 0.0
 
-# out of play and drawn on no machine, as the one that drives it says (see WizardNet.tell_others)
+# out of play and drawn on no machine, as the one that drives it says: one who fell and watches, or
+# the wizard of a server nobody plays at
 var gone := false:
 	set(value):
 		if gone != value:
 			gone = value
 			WizardShow.show_or_hide(self)
+# inside a Flytrap's mouth: not drawn till it lets go (every machine has the plant)
+var swallowed := false:
+	set(value):
+		swallowed = value
+		WizardShow.show_or_hide(self)
 var faded_out := false  # not drawn: faded from sight, and not the wizard at this machine
 var passed := false  # its fall has been shown
 @onready var sprite: PartsSprite = $Look
@@ -593,8 +599,10 @@ func _suffer(amount: int) -> void:
 		_interrupt_cast()  # a blow this hard breaks a spell being drawn, whoever draws it
 	if brain != null:
 		brain.on_hurt(amount)
+	var lost := minf(float(amount), had)  # (only what there was to lose)
+	MatchStats.of(self).took(self, lost)
 	WizardBody.check_death(self)
-	MatchStats.of(self).hit(self, minf(float(amount), had))  # (only what there was to lose)
+	MatchStats.of(self).hit(self, lost)
 
 
 ## A fallen wizard fades after its death tumble, and one a brain plays is gone. A likeness only
@@ -820,19 +828,6 @@ func _struck_by_a_punch(puncher: String) -> void:
 	MatchStats.of(self).strike(null)
 
 
-## This wizard, driven by another machine, punched a creature or its doll: the creature is the
-## host's to hurt (see `Punch`).
-@rpc("any_peer", "call_remote", "reliable")
-func _punched_a_creature(at: Vector2) -> void:
-	if not Net.is_host() or get_multiplayer_authority() != multiplayer.get_remote_sender_id():
-		return
-	var creature := VoodooDoll.named(get_parent() as Arena, "", at)
-	if creature != null:
-		MatchStats.of(self).strike(self)
-		creature.call(&"take_damage", Punch.DAMAGE, "", false, self)
-		MatchStats.of(self).strike(null)
-
-
 ## A creature or a wizard driven by another machine struck this wizard, which only the machine that
 ## drives this one can feel (see `Blows`). `striker` is who struck, by name. The blow lands even
 ## when this machine knows nobody by that name: a raised skeleton is numbered by its master's casts,
@@ -858,6 +853,21 @@ func _struck_one_elsewhere(victim: String, amount: float, school: String, with: 
 	if struck != null:
 		MatchRecorder.blow(struck, self, with, amount)
 	MatchStats.of(self).credit(self, struck, amount, school, felled)
+
+
+## The dedicated server says what this person's wizard dealt with a blow, for their stats (see
+## MatchStats).
+@rpc("authority", "call_remote", "reliable")
+func _dealt_a_blow(amount: float, school: String, felled: bool) -> void:
+	var stats := MatchStats.of(self)
+	stats.count_dealt(amount, school)
+	stats.kills += 1 if felled else 0
+
+
+## And what one took from them.
+@rpc("authority", "call_remote", "reliable")
+func _took_a_blow(amount: float) -> void:
+	MatchStats.of(self).taken += amount
 
 
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as

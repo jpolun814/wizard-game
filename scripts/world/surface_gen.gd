@@ -167,6 +167,10 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	# that the ground between can slope from one to the other.
 	var ponds := _dig_pools(floor_row, pinned, craters, width, biome, rng)
 	_relax(floor_row, pinned, limits)
+	# Two shelves may stand nearer than the ground between them can slope. The ground gives way there
+	# rather than leave a cliff no one can climb: this is the ground as it is carved, and all that is
+	# laid on it from here on is laid on this.
+	_relax(floor_row, kept_level(width, ponds, castles, middle), limits)
 	var mud := []
 	var thorns := []
 	var trees := []
@@ -185,6 +189,22 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 		"roofed": biome == "underground", "start": middle,
 			"craters": craters, "mud": mud, "thorns": thorns, "trees": trees, "crypts": crypts,
 				"landmarks": landmarks, "starts": starts, "sea": sea, "air": {}}
+
+
+## The columns that stay level whatever the ground round them does: the pools with their shores, the
+## castles, and the middle.
+static func kept_level(width: int, ponds: Array, castles: Array, middle: int) -> PackedByteArray:
+	var kept := PackedByteArray()
+	kept.resize(width)
+	for pond: Dictionary in ponds:
+		for c in range(pond["a"] - POOL_PAD, pond["b"] + POOL_PAD + 1):
+			kept[c] = 1
+	for castle_x: int in castles:
+		for c in range(maxi(castle_x - 3, 0), mini(castle_x + CASTLE_WIDTH + 4, width)):
+			kept[c] = 1
+	for c in range(middle - START_FLAT, middle + START_FLAT + 1):
+		kept[c] = 1
+	return kept
 
 
 ## The whole world is castle: castles stand side by side from end to end, with a solid wall of the

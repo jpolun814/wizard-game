@@ -59,7 +59,7 @@ func run() -> void:
 	nav = WorldNav.new()
 	nav.build(shut["cells"], built["size"].y, shut["barred"], spawns[0], shut["climbs"],
 		spawns.slice(1))
-	say_ground(nav, built)
+	say_ground(nav, shut, built["size"].y)
 	if halls:
 		built["graph"].surface["cave_spots"] = CaveSpots.find(built, nav)
 	# what the first brain and the caster would otherwise load as the world is built
@@ -71,10 +71,10 @@ func run() -> void:
 
 
 ## The ground as it is, for the AI wizards' working out of ways (WorldNav.ground): what bars the
-## way bars it.
-static func say_ground(ways: WorldNav, world: Dictionary) -> void:
-	var bare := WorldBuilder.shut(world)
-	ways.ground_is(bare["cells"], world["size"].y, {}, bare["climbs"])
+## way bars it. `shut` is what the map of the ways was made from (WorldBuilder.shut), with whatever
+## has been dug out of it since: the two maps are of the same ground.
+static func say_ground(ways: WorldNav, shut: Dictionary, depth: int) -> void:
+	ways.ground_is(shut["cells"], depth, {}, shut["climbs"])
 	# built now, while the world is made: the first look at a way over spells built it in play (about
 	# 40 ms, one hitch)
 	ways.ground()

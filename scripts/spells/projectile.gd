@@ -144,14 +144,14 @@ func _on_hit(body: Node2D) -> void:
 		if body.dead:
 			return
 		_spent = true
-		MatchStats.of(self).strike(self)
+		MatchStats.of(self).strike(self, _school())
 		_hurt_wizard(body)
 		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	elif body is Mob:
 		if body.is_dead():
 			return
 		_spent = true
-		MatchStats.of(self).strike(self)
+		MatchStats.of(self).strike(self, _school())
 		_hurt_mob(body)
 		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	else:

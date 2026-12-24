@@ -394,9 +394,15 @@ static func _with_landing(line: PackedVector2Array,
 	var spare := int(absf(to.x - from.x) - absf(rise)) - FLAT * 2
 	if spare < 4 or absf(rise) < 8.0:
 		return PackedVector2Array()
-	var level := rng.randi_range(4, mini(spare, 22))
-	var first := signf(rise) * rng.randi_range(3, int(absf(rise)) - 4)
 	var lead := FLAT if line[1].y == from.y else 0  # (an end tunnel leaves its cave level)
+	# a ramp out of a floor has the lid that carries the floor over it: the landing lies deep enough
+	# under that for a wizard to stand on
+	var least := 3 if lead > 0 else WorldBuilder.LID_ROWS + WorldBuilder.HEADROOM
+	var most := int(absf(rise)) - 4
+	if most < least:
+		return PackedVector2Array()
+	var level := rng.randi_range(4, mini(spare, 22))
+	var first := signf(rise) * rng.randi_range(least, most)
 	var top := from + Vector2(way * lead, 0.0)
 	var one := top + Vector2(way * absf(first), first)
 	var two := one + Vector2(way * level, 0.0)

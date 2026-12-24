@@ -460,3 +460,56 @@ func test_flare_and_dancing_lights_reach_farther_with_levels() -> void:
 	assert_false(reaches[1])
 	assert_true(reaches[3], "it shows things farther off")
 	dark.free()
+
+
+## A double click is on the record of the tick, wherever the wizard is played: the wall it lands on
+## comes down for one who knows the spell, and a flare goes out.
+func test_a_double_click_undoes_a_stone_wall_and_a_flare() -> void:
+	var wizard := _lab.player
+	_put_player(Vector2(0.0, -4.0))
+	wizard.set_physics_process(true)
+	var wall := StoneWall.new()
+	wall.wall_length = 120.0
+	wall.wall_texture = _lab.earth_texture()
+	_lab.add_child(wall)
+	wall.setup("Stone Wall", wizard.global_position + Vector2(200, -40), 0.0)
+	var flare := Flare.new()
+	flare.caster = wizard
+	_lab.add_child(flare)
+	await wait_physics_frames(2)
+	wizard.ledger = Ledger.new()
+	wizard.keys.ask_to_undo_at(wall.to_global(Vector2(60, 0)))
+	await wait_physics_frames(2)
+	assert_false(wall.is_queued_for_deletion(), "they do not know the spell")
+	wizard.ledger = Ledger.of(["Stone Wall"])
+	wizard.keys.ask_to_undo_at(wall.to_global(Vector2(60, 0)))
+	await wait_physics_frames(2)
+	assert_false(is_instance_valid(wall))
+	assert_true(is_instance_valid(flare), "it was not clicked")
+	wizard.keys.ask_to_undo_at(flare.global_position)
+	await wait_physics_frames(2)
+	assert_false(is_instance_valid(flare))
+	wizard.set_physics_process(false)
+
+
+## Being swallowed is one more reason a wizard is not drawn: a fade that ends inside the plant does
+## not show them, and one that has not ended still hides them once they are out.
+func test_a_flytrap_shows_nobody_who_should_stay_hidden() -> void:
+	for faded_when_out: bool in [true, false]:
+		var victim := _wizard(Vector2.ZERO)
+		victim.remove_from_group("player")  # (a person sees their own wizard, faded, faintly)
+		victim.fade_time = 60.0
+		WizardShow.animate(victim, 0.0)
+		assert_false(victim.visible, "faded")
+		var trap := Flytrap.new()
+		trap.position = _spot
+		_lab.add_child(trap)
+		await wait_seconds(0.8)
+		if not faded_when_out:
+			victim.fade_time = 0.0
+			WizardShow.animate(victim, 0.0)
+		assert_false(victim.visible, "swallowed")
+		await wait_seconds(Flytrap.HOLD_SECONDS)
+		assert_eq(victim.visible, not faded_when_out)
+		trap.free()
+		victim.free()

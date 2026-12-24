@@ -62,13 +62,13 @@ func _on_hit(body: Node2D) -> void:
 			return
 		if Elements.shield_turns(self, body):
 			return
-		MatchStats.of(self).strike(self)
+		MatchStats.of(self).strike(self, "Water")
 		body.take_damage(_blow(body), true, true, null, self)
 	elif body is Mob:
 		if body.is_dead():
 			_spent = false
 			return
-		MatchStats.of(self).strike(self)
+		MatchStats.of(self).strike(self, "Water")
 		body.take_damage(_blow(body), "Water", true, self)
 	MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	_shatter()

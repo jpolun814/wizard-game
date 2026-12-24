@@ -118,6 +118,7 @@ func _water_jet(c: SpellCast) -> void:
 ## The flare hovers by the caster and follows them wherever it was drawn.
 func _flare(c: SpellCast) -> void:
 	var flare := Flare.new()
+	flare.name = c.named("Flare")
 	flare.caster = c.caster
 	c.add(flare)
 

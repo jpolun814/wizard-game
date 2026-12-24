@@ -115,3 +115,62 @@ func _first_world() -> World:
 	var world := await TestWorlds.built(_host)
 	assert_not_null(world, "no world was built")
 	return world
+
+
+## Every ramp out of a floor can be walked under the lid that carries the floor over it.
+func test_no_ramp_of_the_underground_is_shut_by_its_own_lid() -> void:
+	var asked := 0
+	var shut := []
+	for seed_value in range(1, 13):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var built := WorldBuilder.make(rng, "underground", true, Vector2i(360, MatchState.HEIGHT))
+		for link: Dictionary in (built["graph"] as WorldGraph).links:
+			if link.get("inside_a", false) and not link.has("steps"):
+				asked += 1
+				if _least_room_under_the_lid(built["cells"], link) < WorldBuilder.HEADROOM:
+					shut.append([seed_value, link["pa"]])
+	assert_gt(asked, 100)
+	assert_eq(shut, [], "ramps shut, as [seed, mouth]")
+
+
+## The fewest open tiles over the ramp's floor in the columns the lid covers.
+func _least_room_under_the_lid(cells: TileGrid, link: Dictionary) -> int:
+	var way := signi(link["pb"].x - link["pa"].x)
+	var line := WorldGraph.floor_line(link)
+	var least := WorldBuilder.HEADROOM
+	for k in range(WorldBuilder.LID_GAP, WorldBuilder.LID_SPAN):
+		var column: int = link["pa"].x + way * k
+		var room := 0
+		while room < least and not cells.has(Vector2i(column, _line_at(line, column) - 1 - room)):
+			room += 1
+		least = mini(least, room)
+	return least
+
+
+## The row of a tunnel's floor in a column, along the line it was laid on (0 past its end).
+func _line_at(line: PackedVector2Array, column: int) -> int:
+	for k in line.size() - 1:
+		var across := line[k + 1].x - line[k].x
+		var part := (column - line[k].x) / across if across != 0.0 else -1.0
+		if part >= 0.0 and part <= 1.0:
+			return roundi(lerpf(line[k].y, line[k + 1].y, part))
+	return 0
+
+
+## The ground the scenery, the pages and the creatures are laid by is the ground that was carved.
+func test_what_stands_on_the_ground_is_laid_by_the_ground_that_was_carved() -> void:
+	# (small mountains and the ocean have shelves too near each other to slope between)
+	for asked: Array in [["mountains", 340], ["ocean", 240], ["underground", 224]]:
+		for seed_value in range(1, 5):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var built := WorldBuilder.make(rng, asked[0], asked[0] == "underground",
+				Vector2i(asked[1], MatchState.HEIGHT))
+			var carved: Dictionary = built["profiles"][0]
+			var line: PackedInt32Array = built["graph"].surface["floor"]
+			var off := []
+			for i in carved["floor"].size():
+				if line[carved["xl"] + i] != carved["floor"][i]:
+					off.append(carved["xl"] + i)
+			assert_eq(off, [], "%s, seed %d: columns off the ground" % [asked[0], seed_value])
