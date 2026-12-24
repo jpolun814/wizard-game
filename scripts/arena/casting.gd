@@ -29,7 +29,8 @@ func is_remote(wizard: Wizard) -> bool:
 
 ## The same words and puffs a person gets at their own pointer, sent to a person's machine
 ## (`Arena.told`). `kind` is "misfire", "said" (text, color, sound, size), "alarm" (the stamina bar
-## flares) or "message" (the book's line at the top).
+## flares), "message" (the book's line at the top), "reveal" (a chant shows `text`, what it names)
+## or "dowse" (the arrow of the Chant of Dowsing).
 func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
 	size := 0.9) -> void:
 	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
@@ -54,6 +55,8 @@ func told(kind: String, text: String, color: Color, sound: bool, size: float) ->
 		"reveal":
 			arena.revealed[text] = true  # (said once, it holds: the server keeps the ledger)
 			arena.player.ledger.settle(text)
+		"dowse":
+			arena.rituals.dowse()
 
 
 ## The server dropped the stroke it was reading for this person (a blow broke it): the one drawn

@@ -51,6 +51,16 @@ func test_a_hurt_person_stays_hurt_in_the_next_world_of_the_dedicated_server() -
 	assert_eq(next.seats[1].stamina, 25.0)
 
 
+## The dedicated server's word that a person's Chant of Dowsing took hold, on that person's machine.
+func test_the_way_to_a_page_is_shown_when_the_server_says_the_chant_was_said() -> void:
+	var world := await _first_world()
+	world.casting.told("dowse", "", Color.WHITE, false, 0.9)
+	var shown := get_tree().get_nodes_in_group("dowsings")
+	assert_eq(shown.size(), 1, "no arrow")
+	assert_eq(shown[0].target, Dowsing.nearest_unread(get_tree(), world.player.center(),
+		world.player.ledger))
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)

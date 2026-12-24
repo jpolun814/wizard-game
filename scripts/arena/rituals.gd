@@ -82,7 +82,8 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 			_rift(speaker, rift)
 		"dowsing":
 			if mine:
-				_dowse()
+				dowse()
+			arena.casting.tell(speaker, "dowse")
 	return true
 
 
@@ -189,8 +190,9 @@ func show_eye(wizard_name: String, on: bool) -> void:
 
 
 ## The Chant of Dowsing: an arrow points to the nearest page the player has not read, until they
-## read it. Chanting again looks for another.
-func _dowse() -> void:
+## read it. Chanting again looks for another. It is worked out on the person's own machine, which
+## has every page of the world and their book as the server has them.
+func dowse() -> void:
 	var player := arena.player
 	for old in arena.get_tree().get_nodes_in_group("dowsings"):
 		old.queue_free()
