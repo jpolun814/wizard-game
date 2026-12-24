@@ -484,8 +484,9 @@ func holds(body: Node2D) -> bool:
 
 
 ## Whether there is water at a point (Elements asks every source of water: see `wets`).
+## The top of its ice is at the water's own level, but what lies on the ice is not in the water.
 func wets(point: Vector2) -> bool:
-	return not lava and wet_at(point)
+	return not lava and wet_at(point) and not covers(point)
 
 
 ## Whether a body stands on ice that was frozen over this water (fire would melt what it stands on).
