@@ -43,7 +43,7 @@ There are no waves. The waiting room's portal loads a world from a seed (`World.
   chunks are always flat and open.
 - **Origins:** characters have their origin at the feet. Use `center()` for aiming and distance checks.
 - **Helpers:** `SpellTargets.ground_below(world, point)` hits ground or platforms; `solid_below` hits ground
-  only.
+  only. Both find it however far down it is, and a point in the ground is over the top of it (the ground is found by its group, `"terrain"`).
 
 ## Physics layers
 

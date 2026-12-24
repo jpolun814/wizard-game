@@ -97,8 +97,94 @@ func _new_among(points: Array, before: Array) -> int:
 	return points.filter(func(at: Vector2) -> bool: return not before.has(at)).size()
 
 
+## The top of the ground is found from however high, and from on it, just over it and in it, in a
+## world with caves under its floor and in one with none.
+func test_the_ground_is_found_from_any_height_over_it_and_from_in_it() -> void:
+	for biome: String in ["underground", "ashlands"]:
+		var world := await _first_world(biome)
+		var space := world.get_world_2d()
+		var asked := 0
+		var wrong := {}
+		for column in range(SurfaceGen.MARGIN + 4, world.gen.world_size.x - SurfaceGen.MARGIN - 4, 3):
+			var x := (column + 0.5) * World.TILE
+			var row: int = world.gen.sky_floor[column - world.gen.sky_xl]
+			if biome == "underground":  # (its sky ends at the roof: its ground is lower)
+				row = floori(world.floor_under(Vector2(x, (row + 6.0) * World.TILE)).y / World.TILE)
+			var top := world.terrain().surface_near(x, row * float(World.TILE))
+			for off: float in [-600.0, -30.0, -1.0, 0.0, 1.0, 12.0, 30.0]:
+				var at := Vector2(x, top + off)
+				if off < 0.0 and world.terrain().solid_at(at):
+					continue  # (the roof of a mouth is that near)
+				asked += 1
+				for found: Vector2 in [SpellTargets.ground_below(space, at),
+					SpellTargets.solid_below(space, at), SpellTargets.surface_over(space, at)]:
+					if absf(found.y - top) > 4.0:
+						wrong[off] = int(wrong.get(off, 0)) + 1
+		assert_gt(asked, 300)
+		assert_eq(wrong, {}, "%s: answers off the ground, by how far from it was asked" % biome)
+		await _leave(world)
+
+
+## A spell set down again where it already lies stays there, on a wall as on the ground.
+func test_what_lies_on_a_stone_wall_is_not_put_under_it() -> void:
+	var world := await _first_world()
+	var space := world.get_world_2d()
+	var at := world.floor_under(world.player.global_position + Vector2(300.0, -200.0))
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(200.0, 100.0)
+	wall.add_child(shape)
+	wall.position = at
+	world.add_child(wall)
+	await wait_physics_frames(2)
+	for off: float in [-20.0, -1.0, 0.0, 1.0, 20.0]:
+		assert_almost_eq(SpellTargets.surface_over(space, at + Vector2(0.0, off - 50.0)).y,
+			at.y - 50.0, 1.0, "asked %d from its top" % off)
+
+
+## In the jungle a spell from the treetops comes down on the ground, or on a bough if it looks for
+## boughs, and never in the sky.
+func test_a_spell_from_the_top_of_a_tree_comes_down_in_this_world() -> void:
+	var world := await _first_world("jungle")
+	var space := world.get_world_2d()
+	var floors: PackedInt32Array = world.graph.surface["floor"]
+	for tree: Dictionary in world.graph.surface["trees"]:
+		var column: int = tree["column"]
+		var ground := floors[column] * float(World.TILE)
+		var high := Vector2((column + 0.5) * World.TILE, ground - 3000.0)
+		assert_almost_eq(SpellTargets.surface_over(space, high).y, ground, 40.0)
+		assert_almost_eq(world.landing(high).y, ground, 40.0)
+		assert_between(world.ground_below(high).y, ground - 2600.0, ground - 1000.0, "its crown")
+
+
+## A stalactite falls the whole way from the roof to the floor.
+func test_a_rock_that_breaks_loose_falls_to_the_floor() -> void:
+	var world := await _first_world("underground")
+	var cave: CaveLife = world.scenery.timed.filter(
+		func(node: Node) -> bool: return node is CaveLife)[0]
+	var rocks: Array[FallingRock] = []
+	for hanger: Dictionary in cave.get("_hangers"):
+		var rock := FallingRock.new()
+		rock.position = hanger["home"] + Vector2(0.0, 20.0)
+		world.add_child(rock)
+		rocks.append(rock)
+	await wait_physics_frames(3)
+	var gone := rocks.filter(func(rock: Variant) -> bool: return not is_instance_valid(rock))
+	assert_gt(rocks.size(), 8)
+	assert_eq(gone.size(), 0, "rocks of %d gone under the roof" % rocks.size())
+
+
 ## The first world of a match, once it stands.
-func _first_world() -> World:
-	_host.state.first_biome = "graveyard"
+func _first_world(biome := "graveyard") -> World:
+	_host.state.first_biome = biome
 	_host.go(TestWorlds.WORLD_SCENE)
 	return await TestWorlds.built(_host)
+
+
+## Takes the world down, so that another can be the first.
+func _leave(world: World) -> void:
+	remove_child(_host)
+	_host.free()
+	assert_false(is_instance_valid(world))
+	_host = TestWorlds.host(self)
