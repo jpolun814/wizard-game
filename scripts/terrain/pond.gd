@@ -885,6 +885,7 @@ func _build_shapes(top: Color, bottom: Color) -> void:
 ## liquid's space grows.
 func _air_pieces() -> Array:
 	if ground == null or not ground.tiled or grid == null:
+		_air_dirty = false  # (nothing to make: left set, every drawing would build the shapes again)
 		return []
 	var area := grid.world_rect().grow(LiquidGrid.CELL * 2.0)
 	if _air_dirty or area != _air_area:

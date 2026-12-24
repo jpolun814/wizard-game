@@ -258,6 +258,26 @@ func test_a_shoal_box_follows_its_water() -> void:
 	shoal.free()
 
 
+## Liquid at rest is drawn from the shapes it already has, also on the waiting room's untiled ground.
+func test_a_still_pool_is_not_built_again_at_each_drawing() -> void:
+	var pond: Pond = null
+	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
+		if not each.lava:
+			pond = each
+	pond.ensure_grid()
+	await wait_physics_frames(2)
+	pond.set_physics_process(false)  # (held still, as liquid at rest is)
+	pond.grid.settle()
+	pond.queue_redraw()
+	await wait_physics_frames(5)
+	var mesh: ArrayMesh = pond.get("_mesh")
+	assert_not_null(mesh)
+	pond.queue_redraw()
+	await wait_physics_frames(5)
+	assert_true(pond.get("_mesh") == mesh, "built again with nothing changed")
+	pond.set_physics_process(true)
+
+
 func _sheets() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)
 
