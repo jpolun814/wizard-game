@@ -152,6 +152,25 @@ func _live(group: String) -> int:
 		func(node: Node) -> bool: return not node.is_queued_for_deletion()).size()
 
 
+## The server drives their wizards, so it is the server that looks after them.
+func test_nothing_ends_a_persons_visit_to_the_dedicated_servers_waiting_room() -> void:
+	_serve([1, 2])
+	_host.go("res://scenes/lab.tscn")
+	for _i in 60:
+		await wait_physics_frames(1)
+		if _host.current is Lab and Net.scene == "lab":
+			break
+	var guest := _host.current.get_node(WizardNet.name_for(2)) as Wizard
+	guest.take_damage(100000)
+	await wait_physics_frames(3)
+	assert_false(guest.dead, "they lie where they fell")
+	assert_eq(guest.collision_layer, _host.current.player.collision_layer, "nothing touches them")
+	assert_true(WizardBody.spend(guest, 1000.0), "their spells cost stamina")
+	guest.max_stamina = 100.0
+	await wait_seconds(RoomCare.HEAL_AFTER + 1.0)
+	assert_gt(guest.max_stamina, 100.0, "their wounds stay")
+
+
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
 	var world := await _world_on_the_server([1, 0])
 	assert_not_null(world)
@@ -166,6 +185,12 @@ func _named(made: Array) -> Node:
 
 ## The first world of a match as the dedicated server has it, with these people in its seats.
 func _world_on_the_server(people: Array[int]) -> World:
+	_serve(people)
+	return await _first_world()
+
+
+## Makes this machine the dedicated server, with these people joined.
+func _serve(people: Array[int]) -> void:
 	var peer := ENetMultiplayerPeer.new()
 	assert_eq(peer.create_server(0), OK)
 	multiplayer.multiplayer_peer = peer
@@ -173,7 +198,6 @@ func _world_on_the_server(people: Array[int]) -> World:
 	Net.netserver = true
 	Net.server_drives = true
 	Net.dedicated = true
-	return await _first_world()
 
 
 func _first_world() -> World:

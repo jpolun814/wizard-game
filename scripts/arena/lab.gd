@@ -17,9 +17,6 @@ const CEILING := Vector2i(14, 20)   # an overhang for icicles
 const PIT_ROWS := 3.0
 const GAP_ROWS := 4.0
 const NIGHT := Color(0.22, 0.2, 0.34)
-const HEAL_PER_SECOND := 40.0
-# seconds without a hit before health starts coming back, so damage can be seen
-const HEAL_AFTER := 4.0
 
 ## The room on its own (not a network game) has a place for setting the level of the sparring room,
 ## on the left: the room is moved right to make room for it.
@@ -68,8 +65,6 @@ var _leaving := false
 # on a joiner's machine: what it has to tell the host, held until the host is in this room too
 var _for_host: Array[Array] = []
 var _touched := {}  # on the host, in a network game: the people who have touched the book
-var _heal := 0.0
-var _since_hurt := HEAL_AFTER
 var _night: CanvasModulate
 var _player_light: PointLight2D
 
@@ -164,8 +159,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 		player.ledger.set_familiar(state.room_familiar)
 		state.room_familiar = ""
 	camera.reset_smoothing()
-	WizardStatus.grant_unlimited(player, 1.0e9)  # nothing here costs stamina
-	player.damaged.connect(func(_amount: int) -> void: _since_hurt = 0.0)
+	RoomCare.give(self, player)
 	ritual.seed_spoken.connect(_on_seed_spoken)
 	ritual.level_spoken.connect(_on_level_spoken)
 	if _scene_name() == "lab":
@@ -327,14 +321,6 @@ func _process(delta: float) -> void:
 		_watch_the_level_zone()
 	if _mark != null and _making == null:
 		_show_guide(_mark.is_near(player.center()))
-	# Health comes back by itself a few seconds after a hit, so nothing here can end the visit.
-	_since_hurt += delta
-	if not heals_wounds or _since_hurt < HEAL_AFTER:
-		return
-	_heal += HEAL_PER_SECOND * delta
-	if _heal >= 1.0 and not player.dead:
-		player.heal(int(_heal))
-		_heal -= int(_heal)
 
 
 ## Nothing here can end the visit: whoever falls is on their feet again at once.
@@ -584,7 +570,11 @@ func _wear_looks() -> void:
 func _meet_people() -> void:
 	for peer in Net.roster:
 		if peer != 0 and peer != Net.my_id() and get_node_or_null(WizardNet.name_for(peer)) == null:
-			ArenaSpawns.add_person(self, peer, _start_for(peer))
+			var person := ArenaSpawns.add_person(self, peer, _start_for(peer))
+			if not person.is_likeness():
+				# (the dedicated server drives them all, so what the room does for a person is done here)
+				RoomCare.give(self, person)
+				person.died.connect(person.revive, CONNECT_DEFERRED)
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		# (under the dedicated server the server drives every person's wizard, so a person who has gone
 		# leaves theirs here too: left standing it would go on being sent to those who stay)
