@@ -3,17 +3,18 @@ extends RefCounted
 
 ## How tough an AI wizard thinks a creature is, from what a person sees of it: the number
 ## that floats up over it at each blow and the health bar that shrinks (the bar shows only
-## once it is hurt). A blow that took `dealt` and left the bar at `bar` says the creature
-## holds about `dealt / (1 - bar)` in all; that is kept for the kind, for the next of the
-## kind it meets. Before it has seen any creature of a kind hurt, it takes it to be as
-## tough as creatures usually are in recorded play (`creature_hp` in `BrainPriors`, from
-## `tools/estimate_priors.py`). Nothing is read from `Mob.hp` beyond the bar's fullness
-## (docs/handoff/28_server_bot_audit.md, R24 and R66).
+## once it is hurt). A blow that took `dealt` and moved the bar by a share of its length says
+## the creature holds about `dealt / share` in all, however hurt it was before; that is kept
+## for the kind, for the next of the kind it meets. Before it has seen any creature of a kind
+## hurt, it takes it to be as tough as creatures usually are in recorded play (`creature_hp` in
+## `BrainPriors`, from `tools/estimate_priors.py`). Nothing is read from `Mob.hp` beyond the
+## bar's fullness (docs/handoff/28_server_bot_audit.md, R24 and R66).
 
 var _brain: WizardBrain
 var _wizard: Wizard
 var _watched := {}   # creature instance id -> true when its blows are being counted
-var _taken := {}     # creature instance id -> the blows' worth it has seen it take
+# creature instance id -> how full its bar was when last seen, if no blow has gone unseen since
+var _bar := {}
 var _kind_hp := {}   # kind -> what it takes a creature of the kind to be worth
 
 
@@ -43,14 +44,20 @@ func _see(mob: Mob) -> void:
 			mob.hurt.connect(_saw_hurt.bind(mob))
 		if _watched.size() > 128:
 			_watched.clear()
-			_taken.clear()
+			_bar.clear()
 			_watched[id] = true
-	var bar: float = _bar_of(mob)
-	if bar < 1.0 and bar > 0.0 and _taken.get(id, 0.0) > 0.0:
-		_kind_hp[mob.kind] = float(_taken[id]) / (1.0 - bar)
+	_bar[id] = _bar_of(mob)
 
 
 func _saw_hurt(dealt: int, mob: Mob) -> void:
-	if is_instance_valid(mob) and is_instance_valid(_wizard) and _wizard.eyes.sees_node(mob):
-		var id := mob.get_instance_id()
-		_taken[id] = float(_taken.get(id, 0.0)) + float(dealt)
+	if not is_instance_valid(mob) or not is_instance_valid(_wizard):
+		return
+	var id := mob.get_instance_id()
+	if not _wizard.eyes.sees_node(mob):
+		_bar.erase(id)  # (what the bar lost out of its sight is no part of the next blow it sees)
+		return
+	var bar := _bar_of(mob)
+	var moved: float = float(_bar.get(id, bar)) - bar
+	_bar[id] = bar
+	if bar > 0.0 and moved > 0.0:  # (a last blow may have taken more than there was)
+		_kind_hp[mob.kind] = float(dealt) / moved

@@ -19,7 +19,8 @@ var _ways: Walkways
 var _steps := {}      # tile id -> the tiles one walk, fall or jump leads to, found once asked for
 var _climbs := {}     # tile -> the tiles a vine or a stair of the world's leads to from it
 var _lips := {}       # column -> the floors that end there: [row, the open side (-1 or 1)]
-var _turns := {}      # tile id -> whether the walking ends near it: where it may pay to try a spell
+# (tile id, how near was asked) -> whether the walking ends so near: where it may pay to try a spell
+var _turns := {}
 
 
 func _init(cells: TileGrid, bottom: int, at := Vector2i.ZERO, hazards := {}, climbs := []) -> void:
@@ -143,7 +144,7 @@ func walks_on(tile: Vector2i, dir: int) -> bool:
 ## Whether it may pay to try a spell from here: the walking ends within a few columns (at a drop or
 ## a face), or there is the edge of a floor overhead to come up past.
 func turns(tile: Vector2i, within: int) -> bool:
-	var key := id(tile)
+	var key := Vector2i(id(tile), within)
 	if not _turns.has(key):
 		_turns[key] = _is_turn(tile, within)
 	return _turns[key]

@@ -33,7 +33,8 @@ var _tables := {}
 var _all := 0.0      # the sum of the strengths of the rivals it knows of
 var _bands := {}     # the recorded distances of fights, read once
 var _overhead := {}  # tile -> what is over it (see _over)
-var _lines := {}     # "id|x|y" -> whether the way from there is clear, kept for one look
+# [id, from, to] (24 px squares) -> whether the way between is clear, kept for one look
+var _lines := {}
 # what has been worked out of a rival at a distance and cover, kept for one look (see rate_from)
 var _harms := {}
 var _looked := -1    # the physics frame of the last look
@@ -221,7 +222,7 @@ func _over(point: Vector2) -> Array:
 
 
 func _clear(id: int, from: Vector2, to: Vector2) -> bool:
-	var key := "%d|%d|%d" % [id, int(to.x) / 24, int(to.y) / 24]
+	var key := [id, Vector2i(from / 24.0), Vector2i(to / 24.0)]
 	if not _lines.has(key):
 		_lines[key] = brain.danger.clear_line(from,
 			to) and not SpellTargets.sight_blocked(wizard.get_tree(), from, to)
