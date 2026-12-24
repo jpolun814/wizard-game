@@ -123,6 +123,31 @@ func test_tornado_turns_a_level_shot_at_its_far_side() -> void:
 			storm.free()
 
 
+## A shot cast by somebody standing in the funnel, out by the side they stand on, is not thrown back
+## at them.
+func test_tornado_lets_a_shot_out_that_began_in_it() -> void:
+	for side: float in [1.0, -1.0]:
+		var storm := Tornado.new()
+		storm.dice = _lab.state.dice.branch()
+		storm.position = _spot
+		_lab.add_child(storm)
+		var shot := Fireball.new()
+		var at := storm.global_position + Vector2(30.0 * side, 105.0)
+		shot.position = at
+		_lab.add_child(shot)
+		shot.setup("Ignite", at, Vector2(side, 0.0).angle())
+		var farthest := 0.0
+		for k in 60:
+			await wait_physics_frames(1)
+			if not is_instance_valid(shot) or shot.heading().x * side < 0.0:
+				break
+			farthest = maxf(farthest, (shot.global_position.x - storm.global_position.x) * side)
+		assert_gt(farthest, 140.0, "going %d" % side)
+		if is_instance_valid(shot):
+			shot.free()
+		storm.free()
+
+
 ## A Lodestone on its way home is going the other way from the way it was thrown.
 func test_tornado_turns_a_lodestone_on_its_way_home() -> void:
 	var storm := Tornado.new()
