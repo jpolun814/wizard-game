@@ -48,6 +48,7 @@ static func dress(w: Wizard) -> void:
 		w.sprite.play("idle")
 		w.magic.attach(w.sprite, config["weapon"])
 		paint(w)
+		WizardSunk.redraw(w)
 		return
 	w.art = folder
 	w.sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if w.golem.shown
@@ -57,6 +58,7 @@ static func dress(w: Wizard) -> void:
 	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 	w.sprite.play("idle")
 	paint(w)
+	WizardSunk.redraw(w)
 
 
 ## The school a wizard's gem shows before it has drawn a spell: its own, chosen by its look (every
@@ -82,20 +84,6 @@ static func _magic_color(w: Wizard, anim: StringName) -> Color:
 ## changes.
 static func show_or_hide(w: Wizard) -> void:
 	w.visible = not (w.faded_out or w.gone or w.swallowed or w.out_of_sight)
-
-
-## Draws the wizard sunk in the ground to the waist (cut off there, see the shader's cut), or
-## standing on it again, whole.
-static func sink(w: Wizard, down: bool) -> void:
-	w.sunk = down
-	var height := 138.0 if uses_parts(w) else float(PixelArt.CHARACTERS[w.art]["size"].y)
-	# where the waist is, from the sprite's own middle
-	var cut := w.sprite.offset.y + (0.7 - 0.5) * height if down else 1.0e9
-	w.body_material.set_shader_parameter("cut", cut)
-	w.magic.set_cut(cut)
-	# The cut is 57 px above the frame's bottom, so this drops the cut onto the ground: the body is in
-	# the ground from there down.
-	w.sprite.position = Vector2(0, 57) if down else Vector2.ZERO
 
 
 ## Puts its set of colors on the sprite (the material is made a little after the frames are put on).

@@ -67,7 +67,7 @@ static func stick_in_ground(w: Wizard, seconds: float) -> void:
 		return
 	w.apply_debuff("root", seconds)
 	w.stuck_time = maxf(w.stuck_time, seconds)
-	WizardShow.sink(w, true)
+	WizardSunk.sink(w, true)
 
 
 ## Anything that moves the body out of the ground (a push, a pull, a blink, a knock) frees it. It
@@ -82,14 +82,14 @@ static func free_from_ground(w: Wizard) -> void:
 ## Lets the player out of the ground, as a throw does.
 static func unstick(w: Wizard) -> void:
 	w.stuck_time = 0.0
-	WizardShow.sink(w, false)
+	WizardSunk.sink(w, false)
 
 
 ## The body is drawn this far above where it stands: a wizard riding a wave stands on top of the
 ## water (Tide Surf). Only how they look moves, not where they are.
 static func ride_lift(w: Wizard, height: float) -> void:
 	w.ride_height = height
-	w.sprite.position.y = -height if w.stuck_time <= 0.0 else 57.0
+	w.sprite.position.y = -height if w.stuck_time <= 0.0 else WizardSunk.depth(w)
 	if w.magic != null:
 		w.magic.position.y = -height
 
