@@ -134,7 +134,8 @@ func on_roster_changed() -> void:
 		world.get_tree().create_timer(2.0).timeout.connect(world.match_end.back_to_room)
 		return
 	for wizard in world.rivals:
-		if (is_instance_valid(wizard) and wizard.human and wizard.is_likeness()
+		# (the dedicated server drives every person's wizard, so there theirs is no likeness)
+		if (is_instance_valid(wizard) and wizard.human and (wizard.is_likeness() or Net.netserver)
 				and not Net.roster.has(wizard.peer) and not wizard.dead):
 			WizardBody.abandon(wizard)
 

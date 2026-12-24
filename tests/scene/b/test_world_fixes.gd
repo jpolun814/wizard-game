@@ -19,6 +19,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Net.netserver = false
+	Net.dedicated = false
+	Net.leave()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	remove_child(_host)
@@ -135,6 +138,14 @@ func test_the_end_from_another_machine_waits_for_this_persons_stats() -> void:
 		await wait_physics_frames(120)
 		assert_false(_host.current is World, "%s never came" % ending[0])
 		_host.state.next_seed = 11
+
+
+func test_someone_who_leaves_a_match_on_the_dedicated_server_falls() -> void:
+	var world := await _world_on_the_server([1, 2, 3])
+	Net.roster = [1, 0, 3]
+	Net.roster_changed.emit()
+	assert_true(world.seats[1].dead, "the one who left still stands")
+	assert_false(world.seats[2].dead, "the one who stays fell")
 
 
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
@@ -298,6 +309,18 @@ func test_someone_who_left_the_lobby_no_longer_counts_toward_the_ai_level() -> v
 	assert_eq(lab.state.level, 1)
 	TestStage.close(lab)
 	Net.leave()
+
+
+## The first world of a match as the dedicated server has it, with these people in its seats.
+func _world_on_the_server(people: Array[int]) -> World:
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_server(0), OK)
+	multiplayer.multiplayer_peer = peer
+	Net.roster = people
+	Net.netserver = true
+	Net.server_drives = true
+	Net.dedicated = true
+	return await _first_world()
 
 
 func _wait_duel(previous: Duel = null) -> Duel:
