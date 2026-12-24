@@ -154,9 +154,11 @@ func last_striker_is_cleared() -> bool:
 	return not is_instance_valid(_by)
 
 
-## A wizard this machine drives loses this much to a blow. Counted before it is known whether they
-## fall of it: a fall ends the person's match, which is written down there and then.
+## A wizard this machine drives loses this much to a blow. Counted, and put in the play log, before
+## it is known whether they fall of it: a fall ends the person's match, which is written down there
+## and then.
 func took(victim: Wizard, amount: float) -> void:
+	MatchRecorder.blow(victim, _by if is_instance_valid(_by) else null, _by_class, amount)
 	if victim == me:
 		taken += amount
 	else:
@@ -172,7 +174,6 @@ func hit(victim: Node, amount: float) -> void:
 	var striker_class := _by_class
 	var school := _by_school
 	strike(null)
-	MatchRecorder.blow(victim, striker, striker_class, amount)
 	if amount <= 0.0:
 		return
 	if striker == null or striker == victim:
