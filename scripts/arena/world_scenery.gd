@@ -70,6 +70,10 @@ func _life_graveyard() -> void:
 			world.floor_under(Vector2((column + 4.5) * tile, floors[column] * tile - 40.0)))
 		guard.max_hp = WorldCreatures.DEAD_HEALTH
 		guard.hp = WorldCreatures.DEAD_HEALTH
+		# (one that neither guards nor roams goes for this machine's own wizard, from however far off,
+		# and for nobody else)
+		guard.guards = true
+		guard.post_x = guard.global_position.x
 		world.creatures.enlist(guard)  # kept in step across the network like the roaming dead
 
 

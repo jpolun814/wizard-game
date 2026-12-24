@@ -79,6 +79,28 @@ func test_graveyards_have_skeletons_that_notice_nobody_at_the_start() -> void:
 				_assert_notices_nobody(world, mob)
 
 
+## The wizard at this machine is on the far side of the world: under the dedicated server that is
+## the server's own, and everyone else is a wizard like this rival (#309).
+func test_a_crypts_skeleton_keeps_its_post_and_goes_for_whichever_wizard_comes_near() -> void:
+	_host.state.width_scale = 0.6  # (the small world of the other tests has no room for a crypt)
+	var world := await _first_world()
+	var guards := world.creatures.dead.filter(func(mob: Mob) -> bool: return not mob.roams)
+	assert_gt(guards.size(), 0, "no crypt has a skeleton")
+	var guard: Mob = guards[0]
+	for wizard: Wizard in SpellTargets.wizards(get_tree()):
+		wizard.set_physics_process(false)
+		wizard.global_position = Vector2(world.view_limits.size.x - 200.0, 200.0)
+	await wait_physics_frames(40)
+	var post := guard.global_position.x
+	await wait_physics_frames(60)
+	assert_almost_eq(guard.global_position.x, post, 7.0, "it left its post for nobody near")
+	var near := Vector2(-150.0, 0.0)
+	world.rivals[0].global_position = guard.global_position + near
+	await wait_physics_frames(60)
+	assert_eq(guard.player, world.rivals[0] as Node2D)
+	assert_lt(guard.global_position.x, post - 30.0, "it did not go for the one beside it")
+
+
 ## Raises a world's creatures again, on the ground plan of another.
 func _raise_again(world: World, seed_value: int, biome: String, stage: int) -> void:
 	for mob in world.creatures.dead:
