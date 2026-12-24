@@ -219,6 +219,17 @@ func test_castles_have_ground_floor_creatures_that_notice_nobody_at_the_start() 
 			assert_eq(columns.size(), ground.size(), "two on one spot")
 
 
+## (the last world's graveyard has no ground from which one would not notice someone)
+func test_graveyards_have_skeletons_that_notice_nobody_at_the_start() -> void:
+	var world := await _first_world()
+	for stage: int in 3:
+		for seed_value in 3:
+			_raise_again(world, seed_value, "graveyard", stage)
+			assert_eq(world.creatures.dead.size(), [10, 6, 3][stage])
+			for mob in world.creatures.dead:
+				_assert_notices_nobody(world, mob)
+
+
 ## Raises a world's creatures again, on the ground plan of another.
 func _raise_again(world: World, seed_value: int, biome: String, stage: int) -> void:
 	for mob in world.creatures.dead:

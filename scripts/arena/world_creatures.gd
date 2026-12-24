@@ -14,7 +14,8 @@ const UPPER_KNIGHT_PER_COLUMNS := 160  # and fewer on the floors above, one for 
 # the castle world has a knight on guard for this many columns of its width
 const KNIGHT_PER_COLUMNS := 80
 const GIANT_PER_COLUMNS := 300  # the castle world has a giant for this many columns of its width
-const DEAD_KEEP_AWAY := 45  # columns from every starting place that none of the dead rise
+# columns from every starting place that none of the dead rise, where a graveyard is wide enough
+const DEAD_KEEP_AWAY := 45
 
 # the roaming mobs, in the order the seed raised them: the host's move, the others' show
 var dead: Array[Mob] = []
@@ -116,8 +117,8 @@ func _raise_upper_knights(wanted: int, salt: int) -> void:
 
 
 ## The giants and the knights on guard of the ground floors, each on a stretch of floor of its own,
-## as far from every starting place as the castles have. None starts near enough to someone to notice
-## them: where the castles have no more such floor, fewer are raised.
+## as far from every starting place as the castles have. None starts near enough to someone to
+## notice them: where the castles have no more such floor, fewer are raised.
 func _raise_ground_floor() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 6143
@@ -145,16 +146,22 @@ func _raise_ground_floor() -> void:
 			knight.post_x = knight.global_position.x
 
 
-## The graveyard's skeletons, at columns the seed picks.
+## The graveyard's skeletons, at columns the seed picks. A graveyard whose starting places stand too
+## close together for DEAD_KEEP_AWAY has them wherever they would not notice someone at one.
 func _raise_dead(wanted: int, salt: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + salt
+	var first := SurfaceGen.MARGIN + 10
+	var last := world.graph.size.x - SurfaceGen.MARGIN - 10
+	var keep_away := float(DEAD_KEEP_AWAY)
+	if range(first, last + 1).all(func(column: int) -> bool:
+			return _columns_from_starts(column) < DEAD_KEEP_AWAY):
+		keep_away = Mob.ROAM_NOTICE / World.TILE
 	var tries := 0
 	while wanted > 0 and tries < 400:
 		tries += 1
-		var column := rng.randi_range(SurfaceGen.MARGIN + 10,
-			world.graph.size.x - SurfaceGen.MARGIN - 10)
-		if _columns_from_starts(column) < DEAD_KEEP_AWAY:
+		var column := rng.randi_range(first, last)
+		if _columns_from_starts(column) < keep_away:
 			continue
 		var mob := _raise_at("basic", column)
 		mob.max_hp = DEAD_HEALTH
