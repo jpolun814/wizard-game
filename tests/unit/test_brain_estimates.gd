@@ -100,8 +100,47 @@ func test_a_search_that_waits_is_gone_on_with_at_the_next_look() -> void:
 	_brain.plan_budget.take(_lab, PlanBudget.MATCH_TICK)
 	_brain.goals.choose()
 	assert_eq(_brain.goal, "", "its search is not paid for")
+	_brain.goals.scored[0]["same"] = true
 	for k in 4:  # (looks, a tenth of a second apart, well inside the second between errands)
 		await wait_physics_frames(1)
 		_brain.clock += 0.1
 		_brain.goals.tick()
 	assert_eq(_brain.goal, "explore")
+	assert_true(_brain.goals.scored[0].has("same"), "the errands were not all weighed again for it")
+
+
+func test_a_search_that_finds_nowhere_leaves_the_next_errand_to_be_taken() -> void:
+	_lab.map_room(_brain.tile_of(_me.global_position))
+	_me.nav = _lab.nav
+	_brain.plan_budget = PlanBudget.new(PlanBudget.MATCH_TICK)
+	_brain._sense(0.1)
+	await wait_physics_frames(1)
+	_brain.plan_budget.take(_lab, PlanBudget.MATCH_TICK)
+	_brain.goals.choose()
+	assert_true(_brain.explore.weighing)
+	var start: Vector2i = _me.nav.nearest(_brain.tile_of(_me.global_position))
+	var portal := {"id": 1, "lift": 0.0}
+	_brain.goals.scored.append({"kind": "portal", "rate": 0.01, "portal": portal,
+		"path": [start] as Array[Vector2i]})
+	_brain.explore._job["round"] = 1  # (it has looked everywhere it can get to, twice over)
+	_brain.explore._job["out"] = BrainExplore.RINGS
+	_brain.goals.tick()
+	assert_false(_brain.explore.weighing)
+	assert_eq(_brain.goal, "portal")
+
+
+func test_a_search_that_waits_forgets_nothing_when_it_is_off_the_map_of_ways() -> void:
+	_lab.map_room(_brain.tile_of(_me.global_position))
+	_me.nav = _lab.nav
+	_brain.plan_budget = PlanBudget.new(PlanBudget.MATCH_TICK)
+	_brain._sense(0.1)
+	await wait_physics_frames(1)
+	_brain.plan_budget.take(_lab, PlanBudget.MATCH_TICK)
+	_brain.goals.choose()
+	assert_true(_brain.explore.weighing)
+	_brain.explore.explored[Vector2i(-1, -6)] = true  # (somewhere its screen does not show now)
+	var looked := _brain.explore.explored.duplicate()
+	_me.nav = WorldNav.new()  # (no ground it could stand on)
+	_brain.goals.tick()
+	assert_eq(_brain.explore.explored, looked)
+	assert_true(_brain.explore.weighing, "it goes on once it stands somewhere")

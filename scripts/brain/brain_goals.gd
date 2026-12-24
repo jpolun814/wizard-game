@@ -24,6 +24,7 @@ var _best := {}          # errand -> the least that has been left of its way
 var _last_key: Variant = null
 var _fails := {}         # errand -> tries of it that came to nothing
 var _next := 0.0
+var _at := 0  # which of `scored` it is on: what a search still going on is gone on with for
 var _shaking_in := 0     # the world (instance id) whose shaking it first felt
 var _shaking_at := 0.0   # its clock when it first felt it
 var _hunted := 0         # the rival (instance id) it last set out after
@@ -95,7 +96,16 @@ func fight_value(foe: Dictionary) -> float:
 func tick() -> void:
 	if wizard.nav == null or brain.go.committed():
 		return
-	if (brain.clock >= _next or brain.travel.goal_lost() or brain.explore.weighing
+	if brain.explore.weighing and brain.clock < _next and not brain.travel.goal_lost():
+		# (what the errands are worth was reckoned within the second: only the search is gone on with)
+		var start := _setting_out()
+		if start != WorldNav.NONE:  # (off the map of ways there is nowhere to search from)
+			PerfTimer.begin(&"goals_go_on")
+			brain.explore.weighing = false
+			_take_from(_at, start)
+			PerfTimer.end(&"goals_go_on")
+		return
+	if (brain.clock >= _next or brain.travel.goal_lost()
 			or (brain.goal != "" and brain.route.done() and not brain.go.thinking() and brain.goal in ["foe",
 			"exit", "explore"])):
 		PerfTimer.begin(&"goals")
@@ -108,10 +118,7 @@ func choose() -> void:
 	brain.explore.weighing = false
 	brain.explore.sight_timer = 0.0
 	brain.explore.note_sights(0.0)
-	var start: Vector2i = wizard.nav.nearest(brain.tile_of(wizard.global_position))
-	if brain.go.active() and not wizard.is_on_floor():
-		# part way up or across: an errand is reckoned from where this leg sets it down
-		start = brain.go.landing()
+	var start := _setting_out()
 	if start == WorldNav.NONE:
 		return
 	scored = []
@@ -132,7 +139,21 @@ func choose() -> void:
 	_unseen()
 	PerfTimer.end(&"goals_unseen")
 	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["rate"] > b["rate"])
-	for option: Dictionary in scored:
+	_take_from(0, start)
+
+
+## Where an errand taken up now begins.
+func _setting_out() -> Vector2i:
+	if brain.go.active() and not wizard.is_on_floor():
+		return brain.go.landing()  # part way up or across: from where this leg sets it down
+	return wizard.nav.nearest(brain.tile_of(wizard.global_position))
+
+
+## Takes up the best of the errands weighed that it can, from this one down.
+func _take_from(first: int, start: Vector2i) -> void:
+	for k in range(first, scored.size()):
+		var option := scored[k]
+		_at = k
 		if option["rate"] <= 0.0 and not (option["kind"] == "foe"
 				and MoveQueries.can_go_by_spells(brain)):
 			continue
