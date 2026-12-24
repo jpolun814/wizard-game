@@ -558,9 +558,11 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 	super.take_damage(amount, school, _shot, by)
 
 
+## Under the dedicated server nobody sends punches, since the server drives everything.
 @rpc("any_peer", "call_remote", "reliable")
 func _punched(amount: int) -> void:
-	take_damage(amount)
+	if not Net.server_drives:
+		take_damage(amount)
 
 
 func _die() -> void:

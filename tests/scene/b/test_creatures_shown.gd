@@ -136,3 +136,21 @@ func test_guard_with_nobody_near_faces_the_way_it_was_put() -> void:
 	await wait_physics_frames(120)
 	assert_almost_eq(guard.global_position.x, guard.post_x, 7.0)
 	assert_eq(guard.facing, 1.0, "back at its post")
+
+
+## The dedicated server strikes every blow itself: a punch some client says it threw does nothing.
+func test_a_punch_told_of_by_a_client_does_nothing_on_the_dedicated_server() -> void:
+	for scene: String in [Hound.SCENE, Eagle.SCENE]:
+		var beast: Mob = load(scene).instantiate()
+		beast.set("caster", _lab.player)
+		beast.position = _spot
+		_lab.add_child(beast)
+		await wait_physics_frames(2)
+		var before: int = beast.hp
+		Net.server_drives = true
+		beast.call(&"_punched", 1)
+		Net.server_drives = false
+		assert_eq(beast.hp, before, scene)
+		beast.call(&"_punched", 1)
+		assert_eq(beast.hp, before - 1, "between friends %s takes it" % scene)
+		beast.queue_free()

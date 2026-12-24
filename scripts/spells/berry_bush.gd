@@ -98,8 +98,11 @@ func eat(wizard: Wizard) -> void:
 	Net.send(self, &"_eaten", [String(wizard.name)])
 
 
+## On the host. The dedicated server is asked nothing (see `eat`).
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_eat() -> void:
+	if Net.server_drives:
+		return
 	var asker := get_parent().get_node_or_null(
 		WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	if asker != null and not asker.dead and is_under(asker):

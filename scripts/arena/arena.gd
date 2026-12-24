@@ -293,9 +293,12 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 
 
 ## On the host: a person on another machine asks to read a page. Someone else may have read it
-## first.
+## first. The dedicated server is asked nothing: it reads their Tab in the record of the tick (see
+## WizardHand.read_underfoot), and what a client says of itself decides nothing there.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_read(pickup_name: String) -> void:
+	if Net.server_drives:
+		return
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
 	if (asker == null or asker.dead or pickup == null or pickup.is_queued_for_deletion()
@@ -362,9 +365,11 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 
 
 ## On the host: a person on another machine asks to bond with a bell. Someone else may have had it
-## first.
+## first. The dedicated server is asked nothing, as for a page.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_bond(bell_name: String) -> void:
+	if Net.server_drives:
+		return
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
 	if (asker == null or asker.dead or bell == null or bell.is_queued_for_deletion()
@@ -682,14 +687,23 @@ func eye_on(wizard: Wizard, on: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func show_eye(wizard_name: String, on: bool) -> void:
-	rituals.show_eye(wizard_name, on)
+	if _is_hosts_to_say():
+		rituals.show_eye(wizard_name, on)
 
 
 ## A chant takes hold: a ring of light under the speaker, seen and heard on every machine of a
 ## network game.
 @rpc("any_peer", "call_remote", "reliable")
 func show_chant(speaker_name: String) -> void:
-	rituals.show_chant(speaker_name)
+	if _is_hosts_to_say():
+		rituals.show_chant(speaker_name)
+
+
+## False for a message from another client under the dedicated server, which alone says there what
+## is seen. (A call made on this machine has no sender, and between friends each machine speaks for
+## its own wizard.)
+func _is_hosts_to_say() -> bool:
+	return not Net.server_drives or multiplayer.get_remote_sender_id() in [0, 1]
 
 
 ## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks a place

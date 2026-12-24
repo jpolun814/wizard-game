@@ -155,32 +155,61 @@ func _step_world(tree: SceneTree, lab: Lab) -> bool:
 	return true
 
 
+## A page is read by standing under it and pressing Tab, which the server reads in the record of the
+## tick. A client that names a page itself, wherever its wizard stands, is given nothing (#266).
 func _step_sealed_page(tree: SceneTree) -> bool:
 	var world_own := _own_wizard()
-	# Client reads a sealed page and verifies its ledger updates from the host's draw.
-	var sealed_page: PagePickup = null
-	for node: Node in tree.get_nodes_in_group("pages"):
-		if node is PagePickup and not node is FamiliarBell:
-			var p := node as PagePickup
-			if p.sealed != "" and p.gives(world_own.ledger):
-				sealed_page = p
-				break
-	if sealed_page == null:
-		_finish("no sealed page found in World for client read check")
-		return false
 	var ver_before := world_own.ledger.version
-	var sealed_name := String(sealed_page.name)
-	(_host.current as World).rpc_id(1, &"_ask_to_read", sealed_name)
-	var read_ok := await _wait_until(tree, 180, func() -> bool:
-		var w := _own_wizard()
-		return w != null and w.ledger.version > ver_before)
-	if not read_ok:
-		_finish("client ledger did not update after reading sealed page %s" % sealed_name)
+	for pickup: PagePickup in _pages_by_distance(tree):
+		if not pickup.is_under(world_own):
+			(_host.current as World).rpc_id(1, &"_ask_to_read", String(pickup.name))
+	await _wait_until(tree, 60, func() -> bool: return _own_wizard().ledger.version > ver_before)
+	if _own_wizard().ledger.version > ver_before:
+		_finish("the server gave a client pages its wizard does not stand under")
 		return false
-	print("NET_STEP OK sealed_page=%s ledger_v=%d->%d" % [
-		sealed_name, ver_before, _own_wizard().ledger.version
-	])
+	if not await _walk_and_read(tree, ver_before):
+		_finish("client ledger did not update after walking to a page and pressing Tab")
+		return false
+	print("NET_STEP OK sealed_page ledger_v=%d->%d" % [ver_before, _own_wizard().ledger.version])
 	return true
+
+
+## The sealed pages this client's wizard has not read, the nearest first.
+func _pages_by_distance(tree: SceneTree) -> Array[PagePickup]:
+	var own := _own_wizard()
+	var out: Array[PagePickup] = []
+	for pickup: PagePickup in tree.get_nodes_in_group("pages"):
+		if not pickup is FamiliarBell and pickup.sealed != "" and pickup.gives(own.ledger):
+			out.append(pickup)
+	out.sort_custom(func(a: PagePickup, b: PagePickup) -> bool:
+		return (a.global_position.distance_squared_to(own.global_position)
+			< b.global_position.distance_squared_to(own.global_position)))
+	return out
+
+
+## Walks with the keys to the nearest page, jumping where the ground is in the way, and presses Tab
+## under it. (A rival may read it first, so the nearest is asked for again as it goes.)
+func _walk_and_read(tree: SceneTree, ver_before: int) -> bool:
+	var read := false
+	for tick in 900:
+		var own := _own_wizard()
+		var pages := _pages_by_distance(tree)
+		read = own.ledger.version > ver_before
+		if read or pages.is_empty() or own.dead:
+			break
+		var under := pages[0].is_under(own)
+		var off := pages[0].global_position.x - own.global_position.x
+		for way: Array in [["move_right", off > 0.0 and not under],
+				["move_left", off < 0.0 and not under],
+				["jump", own.is_on_wall() and tick % 30 < 15], ["book", under and tick % 30 < 15]]:
+			if way[1]:
+				Input.action_press(way[0])
+			else:
+				Input.action_release(way[0])
+		await tree.physics_frame
+	for action: String in ["move_right", "move_left", "jump", "book"]:
+		Input.action_release(action)
+	return read
 
 
 func _step_disconnect(tree: SceneTree) -> void:

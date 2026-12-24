@@ -150,6 +150,8 @@ None are left for the owner. The three the audit raised (turning, creature stats
 
 The server's authority and the abuse limits protect **the owner's own server** from modified clients. Anyone who runs their own server from the packaged build (a decision above) can also change the server's code, so nothing the server decides can be trusted there, and the game makes no promise about it. Say so in the community-server README. The "seed for everything" choice is an accepted risk even on the owner's server: a modified client can work out where pages, portals and gates are.
 
+**What a client may still call on the server (2026-12-23).** Its input records and acknowledgments, its look, its play log, which scene it has loaded, Insight's question (checked), and in the waiting room that it touched the book and the world chanted there. Everything else a client can call is refused while `Net.server_drives`: reading a page, bonding, eating (the server reads Tab from the record), blows and punches (`_struck_elsewhere`, `_punched`), a cast or a punch for a wizard it does not drive, and a chant's ring or a watcher's eye that does not come from the server.
+
 ## Later (not in this plan)
 
 - Steam login and the library, rank and records on the server.
