@@ -12,8 +12,8 @@ extends RefCounted
 ## and froze, so it must be refused at the door.
 ## 3 (2026-12-23): a blow from another machine says its school, its throw, how long it sticks and
 ## who struck (Wizard._struck_elsewhere); an older build has no such message and feels no blow.
-## 4 (2026-12-23): blows on creatures say the same (Mob._struck_elsewhere), a wizard shares its veil,
-## and "gone" in place of "visible", and the snapshot has "untouchable".
+## 4 (2026-12-23): blows on creatures say the same (Mob._struck_elsewhere), a wizard shares its
+## veil, and "gone" in place of "visible", and the snapshot has "untouchable".
 const PROTOCOL := 4
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
