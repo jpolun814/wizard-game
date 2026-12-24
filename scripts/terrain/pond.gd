@@ -88,6 +88,9 @@ var _pieces: Array = []
 # false while the pool is off screen: nothing about it is drawn or animated then
 var _seen := true
 var _flow_clock := 0.0
+var _wet_box := Rect2()  # see peril_box, and the grid and version it was worked out from
+var _wet_grid: LiquidGrid
+var _wet_version := -1
 # stone wall id -> the box it was read as, the last time the liquid looked at the walls
 var _walls_read := {}
 # the grid the last answer of _heat_spots() was worked out from, and its version then
@@ -881,8 +884,19 @@ func peril_kind() -> String:
 	return "heat" if molten() else ""
 
 
+## The box round the liquid as it lies now, not round the space it has: lava reaches a step up out
+## of itself (see danger_at). Worked out again only when the liquid has changed, as it is asked for
+## many times a frame.
 func peril_box() -> Rect2:
-	return region()
+	var box := Rect2(global_position, Vector2(width, depth))
+	if grid != null:
+		if grid != _wet_grid or grid.version != _wet_version:
+			_wet_box = PondQueries.wet_box(self)
+			_wet_grid = grid
+			_wet_version = grid.version
+		# (all dried up: it lies nowhere, on the line of the pool that was)
+		box = _wet_box if _wet_box.has_area() else Rect2(global_position, Vector2(width, 0.0))
+	return box.grow_individual(0.0, 20.0, 0.0, 4.0) if molten() and box.has_area() else box
 
 
 func undone_by() -> Array:

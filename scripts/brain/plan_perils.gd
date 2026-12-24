@@ -32,9 +32,6 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 	sorted.sort_custom(func(one: Object, two: Object) -> bool: return far[one] < far[two])
 	for node: Object in sorted:
 		var whole: Rect2 = node.peril_box()
-		if node.has_method("is_water") and node.is_water():
-			var level: float = node.surface_at(whole.get_center().x)
-			waters.append({"box": whole, "level": level})
 		# (one that a strike undoes only in part is so many parts, each with a strike of its own)
 		var strike: float = node.undone_reach() if node.has_method("undone_reach") else INF
 		var parts := 1
@@ -45,7 +42,8 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 				whole.size.x / parts, whole.size.y)
 			var edge := box.grow_individual(20.0 if k == 0 else 0.0, 20.0, 20.0 if k == parts - 1 else 0.0,
 				20.0)
-			var does: Dictionary = node.peril_at(box.get_center())
+			var there := Perils.somewhere_in(node, box)
+			var does: Dictionary = node.peril_at(there) if there != Vector2.INF else {}
 			var row: Array = []
 			if not does.is_empty():
 				row = [items.size(), float(does["harm"]), float(does["pace"]), does.get("jump", true),
@@ -53,6 +51,10 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 					String(does.get("kind", ""))]
 			items.append({"node": node, "box": box, "edge": edge, "undone": node.undone_by(),
 				"middle": strike != INF, "does": row})
+			if node.has_method("is_water") and node.is_water():
+				# (over the liquid itself: the middle of its box may be dry)
+				var over := there if there != Vector2.INF else box.get_center()
+				waters.append({"box": box, "level": node.surface_at(over.x)})
 
 ## What goes on at a tile: each thing in the way that is there (reads only snapshotted data).
 func on(tile: Vector2i) -> Array:
