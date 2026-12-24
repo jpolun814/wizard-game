@@ -135,9 +135,18 @@ func follow_watched() -> void:
 	world.player.global_position = living[_watched].global_position
 
 
+## On the machine that keeps the match: it is decided, and its ending comes in this world. No
+## machine goes on to the next one.
+func decide() -> void:
+	won = true
+	world.stages.stay()
+	Net.send(world, &"_stay_here")
+
+
 func count_wizards(delta: float) -> void:
 	_since_count += delta
-	if _since_count < 0.5 or won:
+	# (a world that has given way counts nobody: a match won as it goes dark is won in the next)
+	if _since_count < 0.5 or won or world.leaving:
 		return
 	_since_count = 0.0
 	var standing := SpellTargets.standing(world.get_tree())
@@ -154,7 +163,7 @@ func count_wizards(delta: float) -> void:
 		Library.flush()
 		Sfx.cue("match_end", "chant", world.player.center())
 	if standing.size() == 1 and Library.real_match() and (Net.is_host() or not Net.online()):
-		won = true
+		decide()
 		var champion: Wizard = standing[0]
 		WizardShow.celebrate(champion)  # (a wizard made of parts has a way of winning)
 		# the winner is shown putting the book back, on every machine
@@ -162,11 +171,11 @@ func count_wizards(delta: float) -> void:
 			epilogue_when_stats_are_away.bind(champion.look, champion.palette)
 		)
 	elif standing.size() <= 1 and Net.online() and Net.is_host():
-		won = true
+		decide()
 		# no winner: everyone just goes back to the waiting room
 		world.get_tree().create_timer(BACK_TO_ROOM, false).timeout.connect(back_to_room)
 	elif standing.is_empty() and Library.real_match() and not Net.online():
-		won = true
+		decide()
 		# no winner, playing alone: the person reads their stats, and then it is the waiting room
 		if not (is_instance_valid(stats) and stats.visible):
 			_look_at_stats()

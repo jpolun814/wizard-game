@@ -130,7 +130,7 @@ func on_roster_changed() -> void:
 			and Net.roster.all(func(peer: int) -> bool: return peer == 0 or peer == Net.my_id())):
 		# the last person has left: the brains would only play on to themselves, so the server goes back
 		# to the waiting room for the next people
-		world.match_end.won = true
+		world.match_end.decide()
 		world.get_tree().create_timer(2.0).timeout.connect(world.match_end.back_to_room)
 		return
 	for wizard in world.rivals:

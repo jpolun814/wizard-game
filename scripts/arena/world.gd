@@ -710,6 +710,12 @@ func _begin_collapse() -> void:
 	stages.begin()
 
 
+## The match was decided here: the portal gives way to no other world.
+@rpc("authority", "call_remote", "reliable")
+func _stay_here() -> void:
+	stages.stay()
+
+
 ## The wizards' map of the ways, built again from the world as it is now, with the ground as it has
 ## been dug.
 func build_nav() -> void:

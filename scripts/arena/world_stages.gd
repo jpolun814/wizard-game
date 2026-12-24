@@ -11,6 +11,7 @@ var pulling := false
 var world: World
 
 var _in := -1.0  # seconds until the portal gives way, once it has begun to
+var _stays := false  # the match was decided in this world: it gives way to no other
 
 
 func _init(owner: World) -> void:
@@ -24,8 +25,10 @@ func watch(delta: float) -> void:
 	if world.player.dead and not world.match_end.spectating and not Net.dedicated:
 		return
 	world.stage_time += delta
-	if seconds <= 0.0:
-		return  # the last world: its clock runs (the portals and the weather go by it), but it stays
+	# the last world, or the one the match was decided in: its clock runs (the portals and the weather
+	# go by it), but it stays
+	if seconds <= 0.0 or _stays:
+		return
 	# in a network game the host's clock is the one that counts
 	if _in < 0.0 and world.stage_time >= seconds - MatchState.WARNING and Net.is_host():
 		begin()
@@ -63,6 +66,18 @@ func begin() -> void:
 	# high in the middle of the world
 	tear.position = Vector2(world.gen.world_size.x * World.TILE * 0.5, 8.0 * World.TILE)
 	world.add_child(tear)
+
+
+## The match has been decided in this world, so the ending comes here and not in another: the portal
+## does not give way, and one that had begun to closes. Each machine counts down by itself once
+## warned, so the host tells them all (see MatchEnd.decide).
+func stay() -> void:
+	_stays = true
+	if _in < 0.0:
+		return
+	_in = -1.0
+	pulling = false
+	tear.let_go()
 
 
 ## The portal gives way: everyone who is left is thrown into the next world, smaller than this one.

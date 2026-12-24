@@ -104,6 +104,25 @@ func test_the_place_shown_is_the_one_taken_at_the_fall() -> void:
 	assert_eq(next.match_end.stats.placement, 6, "in the next world")
 
 
+func test_a_match_won_as_the_portal_pulls_ends_in_that_world() -> void:
+	var world := await _first_world()
+	var wins := int(Library.stats()["wins"])
+	world.stage_time = float(world.state.plan()["seconds"]) - MatchState.WARNING
+	Engine.time_scale = 10.0
+	await get_tree().create_timer(MatchState.WARNING - World.PortalCollapse.PULL + 4.0, false).timeout
+	assert_true(world.player.drawn, "nobody was pulled")
+	world.match_end.debug_win()
+	await get_tree().create_timer(MatchState.WARNING * 2.0, false).timeout
+	assert_true(_host.current == world, "the won world gave way behind the stats")
+	assert_true(world.match_end.stats.visible, "no stats to read")
+	assert_false(world.player.drawn, "still held by the portal")
+	assert_true(world.player.is_on_floor(), "the winner was not put down")
+	assert_eq(int(Library.stats()["wins"]), wins + 1)
+	world.match_end.stats.visible = false  # the person puts the stats away
+	await get_tree().create_timer(3.0, false).timeout
+	assert_true(_host.current is Epilogue, "the ending did not come")
+
+
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
 	var world := await _first_world()
 	var found := _rifts(world, world.player.global_position, 40)

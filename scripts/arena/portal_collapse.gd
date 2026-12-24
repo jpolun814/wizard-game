@@ -14,7 +14,9 @@ const CRACKLE_COLOR := Color(0.55, 0.25, 1.0)  # the portal's violet
 var _portal: Portal
 var _t := 0.0
 var _crackle := 0.0
-var _pulled: Array[Node2D] = []
+# each wizard drawn in, and what it collided with before (no type: one that has fallen is freed)
+var _pulled := {}
+var _climbs: Array[Tween] = []
 var _trail := 0.0
 
 
@@ -52,7 +54,7 @@ func _process(delta: float) -> void:
 	_trail -= delta
 	if _trail <= 0.0:
 		_trail = 0.05
-		for body in _pulled:
+		for body: Variant in _pulled:
 			if is_instance_valid(body):
 				Fx.burst(get_parent(), body.global_position + Vector2(0.0, -30.0), CRACKLE_COLOR, 3, 80.0, 0.3,
 					true)
@@ -63,11 +65,27 @@ func _process(delta: float) -> void:
 ## fight each other on the way up.
 func pull(wizards: Array) -> void:
 	for body: Node2D in wizards:
-		_pulled.append(body)
+		_pulled[body] = body.collision_mask
 		# nothing in the way of the climb (a shot can still hit them: their own layer is kept)
 		body.collision_mask = 0
 		body.drawn = true  # the portal carries them: no walking, no falling
 		var tween := body.create_tween().set_parallel()
+		_climbs.append(tween)
 		tween.tween_property(body, "global_position", global_position + Vector2(0.0, 30.0),
 			PULL).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	Sfx.cue("portal_collapse", "portal_enter", global_position, -2.0)
+
+
+## Lets go of whoever it was drawing in, and closes: the match was won, and nobody leaves this
+## world through it. They fall from where they had got to, out of any rock they were being carried
+## through.
+func let_go() -> void:
+	for climb in _climbs:
+		climb.kill()
+	for body: Variant in _pulled:
+		# (one that fell on the way up stays as the fallen are)
+		if is_instance_valid(body) and not body.dead:
+			body.collision_mask = _pulled[body]
+			body.drawn = false
+			body.global_position = (get_parent() as Arena).lifted_out_of_rock(body.global_position)
+	queue_free()
