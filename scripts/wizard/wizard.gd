@@ -820,19 +820,6 @@ func _struck_by_a_punch(puncher: String) -> void:
 	MatchStats.of(self).strike(null)
 
 
-## This wizard, driven by another machine, punched a creature or its doll: the creature is the
-## host's to hurt (see `Punch`).
-@rpc("any_peer", "call_remote", "reliable")
-func _punched_a_creature(at: Vector2) -> void:
-	if not Net.is_host() or get_multiplayer_authority() != multiplayer.get_remote_sender_id():
-		return
-	var creature := VoodooDoll.named(get_parent() as Arena, "", at)
-	if creature != null:
-		MatchStats.of(self).strike(self)
-		creature.call(&"take_damage", Punch.DAMAGE, "", false, self)
-		MatchStats.of(self).strike(null)
-
-
 ## A creature or a wizard driven by another machine struck this wizard, which only the machine that
 ## drives this one can feel (see `Blows`). `striker` is who struck, by name. The blow lands even
 ## when this machine knows nobody by that name: a raised skeleton is numbered by its master's casts,

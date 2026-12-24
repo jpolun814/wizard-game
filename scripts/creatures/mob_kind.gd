@@ -23,3 +23,17 @@ extends Resource
 @export var effect := ""             ## the special behavior: burning, explode, smash, dummy...
 ## what a ranged or flying one fires: interval, damage and the flags it needs
 @export var shot := {}
+
+
+## Every kind there is a file for, by its id, in their order.
+static func load_all() -> Dictionary:
+	var found: Array[MobKind] = []
+	for file in ResourceLoader.list_directory("res://data/mobs"):
+		file = file.trim_suffix(".remap")  # an exported game lists remapped resources under this name
+		if file.ends_with(".tres") or file.ends_with(".res"):
+			found.append(load("res://data/mobs/" + file))
+	found.sort_custom(func(x: MobKind, y: MobKind) -> bool: return x.sort_order < y.sort_order)
+	var out := {}
+	for kind in found:
+		out[kind.id] = kind
+	return out

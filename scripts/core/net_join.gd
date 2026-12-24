@@ -24,7 +24,8 @@ extends RefCounted
 ## world (Mob._stomped, Mob._fell_out).
 ## 7 (2026-12-24): one seed makes another world than it did (where the ramps of the underground have
 ## their landings, and where the scenery, pages and creatures stand on ground that was smoothed), so
-## an older build would stand in a different one.
+## an older build would stand in a different one; a punch on a creature is told to the machine that
+## drives it (Mob._struck_by_a_punch).
 const PROTOCOL := 7
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

@@ -182,9 +182,10 @@ func test_a_punch_told_of_by_a_client_does_nothing_on_the_dedicated_server() -> 
 		await wait_physics_frames(2)
 		var before: int = beast.hp
 		Net.server_drives = true
-		beast.call(&"_punched", 1)
+		_lab.player.name = "Puncher"
+		beast.call(&"_struck_by_a_punch", "Puncher")
 		Net.server_drives = false
 		assert_eq(beast.hp, before, scene)
-		beast.call(&"_punched", 1)
-		assert_eq(beast.hp, before - 1, "between friends %s takes it" % scene)
+		beast.call(&"_struck_by_a_punch", "Nobody")
+		assert_eq(beast.hp, before, "%s is struck only by the one who sent the punch" % scene)
 		beast.queue_free()

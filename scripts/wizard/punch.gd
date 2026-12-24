@@ -103,9 +103,10 @@ func _hit(body: Node2D) -> void:
 		# (under a server, this machine's prediction swings too, and replays: the server strikes)
 		elif SpellTargets.decides():
 			Net.send(target, &"_struck_by_a_punch", [String(wizard.name)])
-	elif body.get(&"puppet") == true and not Net.server_drives:
-		# (a creature is the host's: it is told where the one struck stands, having no name to tell)
-		Net.send(wizard, &"_punched_a_creature", [at])
+	elif body.get(&"puppet") == true:
+		# (the same for a creature: the host's, or one that a wizard called and their machine drives)
+		if SpellTargets.decides():
+			Net.send(body, &"_struck_by_a_punch", [String(wizard.name)])
 	else:
 		body.take_damage(DAMAGE, "", false, wizard)
 	MatchStats.of(wizard).strike(null)
