@@ -135,6 +135,8 @@ func _ready() -> void:
 	_sprite.position = Vector2(0, -FRAME.y * 0.5 + 2.0)  # the feet 2 px above the bottom of the strip
 	_sprite.play()
 	add_child(_sprite)
+	# the sparks drawn round it stay on the screen until it draws again, so hiding redraws once
+	_sprite.visibility_changed.connect(queue_redraw)
 	if LIGHTS.has(school):
 		_light = PointLight2D.new()
 		_light.texture = Fx.glow("light_01")
