@@ -65,6 +65,8 @@ var _making: LikenessPanel  # the wizard maker, while it is open
 var _mark: LikenessMark  # its circle, in the waiting room only
 var _chant_guide: LikenessGuide  # the page with its words, while the player stands on the circle
 var _leaving := false
+# on a joiner's machine: what it has to tell the host, held until the host is in this room too
+var _for_host: Array[Array] = []
 var _touched := {}  # on the host, in a network game: the people who have touched the book
 var _heal := 0.0
 var _since_hurt := HEAL_AFTER
@@ -198,6 +200,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 		Net.set_open(true)  # friends may join while the host is in the waiting room
 		Net.roster_changed.connect(_meet_people)
 		Net.styles_changed.connect(_wear_looks)
+		Net.scenes_changed.connect(_tell_host_now)
 		_meet_people()
 
 
@@ -440,9 +443,23 @@ func _on_book_touched(body: Node2D) -> void:
 	if Net.is_host():
 		_stepped_in(Library.rating())
 	else:
-		_stepped_in.rpc_id(1, Library.rating())
+		_tell_host(&"_stepped_in", [Library.rating()])
 	if _waiting_for().size() > 0:
 		hud.set_title("Waiting room\nWait for the others to touch the book")
+
+
+## Tells the host what this person did in the room. After a match the host may be the last one back,
+## and a room it has not loaded yet hears nothing, so what is said is kept until it is in.
+func _tell_host(method: StringName, args: Array) -> void:
+	_for_host.append([method] + args)
+	_tell_host_now()
+
+
+func _tell_host_now() -> void:
+	if Net.is_here(1):
+		for told: Array in _for_host:
+			callv(&"rpc_id", [1] + told)
+		_for_host.clear()
 
 
 ## The waiting room takes the fixed seed, so every machine in a network game has the same luck
@@ -524,7 +541,7 @@ func _waiting_for() -> Array[int]:
 func _on_seed_spoken(text: String) -> void:
 	_tune(Incantation.seed_of(text))
 	if Net.online() and not Net.is_host():
-		_tune.rpc_id(1, Incantation.seed_of(text))
+		_tell_host(&"_tune", [Incantation.seed_of(text)])
 	hud.show_message("Touch the book to enter that world.", Color("#c8a8ff"))
 	Sfx.cue("lab", "chant", player.center(), -6.0)
 
