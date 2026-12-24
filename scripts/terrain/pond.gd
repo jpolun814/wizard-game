@@ -112,6 +112,9 @@ var _edges: Array = []    # and the bright edges of its open surface: each {"lin
 # the open air round the liquid, cut to its space, for cutting the liquid to the ground
 var _air: Array = []
 var _air_area := Rect2()
+var _box := Rect2()  # see wet_box, and the grid and version it was worked out from
+var _box_grid: LiquidGrid
+var _box_version := -1
 var _air_dirty := true
 
 
@@ -425,6 +428,25 @@ func _on_ground_changed(area: Rect2) -> void:
 	_air_dirty = true
 	if grid != null and area.intersects(region()):
 		grid.read_ground(_solid, area.grow(LiquidGrid.CELL))
+
+
+## The box round all of the liquid where it is now: the pool as it was dug until it flows, and empty
+## once it has all gone.
+func wet_box() -> Rect2:
+	if grid == null:
+		return Rect2(global_position, Vector2(width, depth))
+	if grid == _box_grid and grid.version == _box_version:
+		return _box
+	_box = Rect2()
+	var wet := grid.wet_columns()
+	for c in range(wet.x, wet.y + 1):
+		for run: Array in grid.runs_in(c):
+			var column := Rect2(grid.origin.x + c * LiquidGrid.CELL, run[0], LiquidGrid.CELL,
+				run[1] - run[0])
+			_box = column if not _box.has_area() else _box.merge(column)
+	_box_grid = grid
+	_box_version = grid.version
+	return _box
 
 
 ## True where a point is in the liquid.

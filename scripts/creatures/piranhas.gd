@@ -261,7 +261,8 @@ func peril_at(point: Vector2) -> Dictionary:
 ## Everywhere `is_biting_at` may say yes.
 func peril_box() -> Rect2:
 	if _follows_liquid():
-		return water.grow_individual(0.0, SKIN, 0.0, 0.0)
+		# (the water as it is now, which may have run into a pit beside the pool)
+		return pond.wet_box().grow_individual(0.0, SKIN, 0.0, 0.0)
 	return water.grow_individual(0.0, -SKIN, 0.0, BENEATH)
 
 

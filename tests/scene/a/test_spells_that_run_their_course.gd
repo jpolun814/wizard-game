@@ -233,6 +233,31 @@ func test_frost_bridge_freezes_water_past_a_line_whose_middle_is_on_the_bank() -
 	assert_true(pond.ice_span(left - 900.0, left - 700.0).is_empty(), "and none where there is none")
 
 
+## The box a shoal says it bites within goes where its water has run, past the pool as it was dug.
+func test_a_shoal_box_follows_its_water() -> void:
+	var pond: Pond = null
+	for each: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
+		if not each.lava:
+			pond = each
+	var shoal := Piranhas.new()
+	shoal.water = Rect2(pond.position, Vector2(pond.width, pond.depth))
+	shoal.pond = pond
+	_lab.add_child(shoal)
+	pond.pour(pond.global_position + Vector2(-90.0, -20.0), 40.0)
+	await wait_physics_frames(30)
+	var outside := 0
+	var beyond := 0
+	for x in range(int(pond.global_position.x) - 150, int(pond.global_position.x), 4):
+		for y in range(int(pond.global_position.y) - 40, int(pond.global_position.y) + 40, 4):
+			var at := Vector2(x, y)
+			if shoal.is_biting_at(at):
+				beyond += 1
+				outside += 0 if shoal.peril_box().has_point(at) else 1
+	assert_gt(beyond, 0, "the water ran past the pool")
+	assert_eq(outside, 0, "biting outside the box the shoal gives")
+	shoal.free()
+
+
 func _sheets() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)
 
