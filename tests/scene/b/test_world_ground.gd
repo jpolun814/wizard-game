@@ -125,6 +125,37 @@ func test_the_ground_is_found_from_any_height_over_it_and_from_in_it() -> void:
 		await _leave(world)
 
 
+## A block of rock in the middle of a cave, larger than a chunk, is not painted as open cave.
+func test_a_large_block_of_rock_in_a_cave_is_drawn_as_rock() -> void:
+	var world := await _first_world()
+	var rock := PaintedAir.new()
+	world.add_child(rock)
+	var side := RockWorld.CHUNK * float(World.TILE)
+	# (air is on the left of the way an outline runs)
+	rock.setup([_square(0.0, side * 5.0, true), _square(side * 1.5, side * 3.5, false)])
+	for key: Vector2i in [Vector2i(2, 2), Vector2i(0, 2)]:
+		rock.painted = 0
+		rock.paint(rock, key, false)
+		assert_eq(rock.solid_at((Vector2(key) + Vector2(0.5, 0.5)) * side), key == Vector2i(2, 2))
+		assert_eq(rock.painted, 0 if key == Vector2i(2, 2) else 1, "%s" % key)
+
+
+func _square(from: float, to: float, air: bool) -> PackedVector2Array:
+	var out := PackedVector2Array([Vector2(from, from), Vector2(to, from), Vector2(to, to),
+		Vector2(from, to)])
+	if (Contour.area(out) < 0.0) != air:
+		out.reverse()
+	return out
+
+
+## Counts the pieces of open cave that would be painted.
+class PaintedAir extends RockWorld:
+	var painted := 0
+
+	func _paint_air(_canvas: CanvasItem, _piece: PackedVector2Array, _rect: Rect2) -> void:
+		painted += 1
+
+
 ## A spell set down again where it already lies stays there, on a wall as on the ground.
 func test_what_lies_on_a_stone_wall_is_not_put_under_it() -> void:
 	var world := await _first_world()

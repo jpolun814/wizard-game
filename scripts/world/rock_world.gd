@@ -455,8 +455,8 @@ func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 	var window := _rectangle(rect)
 	var loops: Array = _islands if front else _air
 	var edges := _segments.has(key)
-	if not edges and not front:
-		if _in_air(rect.get_center()):
+	if not edges and not front:  # (all air, or all rock: it may be a block standing in a cave)
+		if not solid_at(rect.get_center()):
 			_paint_air(canvas, window, rect)
 		return keep
 	for entry: Dictionary in loops:
@@ -482,14 +482,6 @@ func paint(canvas: CanvasItem, key: Vector2i, front: bool) -> Array:
 	if not bands.is_empty() and grass_texture != null:
 		keep.append_array(_paint_grass(canvas, bands))
 	return keep
-
-
-func _in_air(point: Vector2) -> bool:
-	for entry: Dictionary in _air:
-		if (entry["box"] as Rect2).has_point(point) and Geometry2D.is_point_in_polygon(point,
-			entry["points"]):
-			return true
-	return false
 
 
 func _paint_air(canvas: CanvasItem, piece: PackedVector2Array, rect: Rect2) -> void:
