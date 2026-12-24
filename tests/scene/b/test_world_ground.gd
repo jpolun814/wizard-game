@@ -148,6 +148,22 @@ func _square(from: float, to: float, air: bool) -> PackedVector2Array:
 	return out
 
 
+## What a Sinkhole took away is open air to both of an AI wizard's maps: the ways on foot, and the
+## ways by spells.
+func test_the_ways_by_spells_know_of_a_pit_that_was_dug() -> void:
+	var world := await _first_world("ashlands")
+	var at := world.floor_under(world.player.global_position)
+	var ground: Terrain = world.get("_ground")
+	assert_true(ground.dig(at, 60.0, 110.0))
+	await wait_seconds(World.NAV_DELAY + 0.3)
+	var tiles: Dictionary = world.get("_dug_tiles")
+	assert_gt(tiles.size(), 0)
+	var rock := tiles.keys().filter(func(tile: Vector2i) -> bool:
+		return world.nav.ground().solid(tile))
+	assert_eq(rock, [], "dug, and still rock to the ways by spells")
+	_leave(world)
+
+
 ## Counts the pieces of open cave that would be painted.
 class PaintedAir extends RockWorld:
 	var painted := 0
