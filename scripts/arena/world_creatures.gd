@@ -16,7 +16,7 @@ const UPPER_KNIGHT_PER_COLUMNS := 160  # and fewer on the floors above, one for 
 # the castle world has a knight on guard for this many columns of its width
 const KNIGHT_PER_COLUMNS := 80
 const GIANT_PER_COLUMNS := 300  # the castle world has a giant for this many columns of its width
-const DEAD_KEEP_AWAY := 45  # columns from every starting place that none rise
+const DEAD_KEEP_AWAY := 45  # columns from every starting place that none of the dead rise
 
 # the roaming mobs, in the order the seed raised them: the host's move, the others' show
 var dead: Array[Mob] = []
@@ -88,10 +88,9 @@ func receive(places: PackedVector2Array, faces: PackedFloat32Array,
 func raise() -> void:
 	var biome := SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"])
 	if biome == "graveyard":
-		_raise_roamers("basic", world.graph.size.x / DEAD_PER_COLUMNS, 4409)
+		_raise_dead(world.graph.size.x / DEAD_PER_COLUMNS, 4409)
 	elif biome == "castle":
-		_raise_roamers("giant", maxi(2, world.graph.size.x / GIANT_PER_COLUMNS), 6143)
-		_raise_roamers("knight", maxi(4, world.graph.size.x / KNIGHT_PER_COLUMNS), 7919)
+		_raise_ground_floor()
 		_raise_upper_knights(maxi(2, world.graph.size.x / UPPER_KNIGHT_PER_COLUMNS), 7933)
 
 
@@ -118,33 +117,63 @@ func _raise_upper_knights(wanted: int, salt: int) -> void:
 		enlist(mob)
 
 
-func _raise_roamers(kind: String, wanted: int, salt: int) -> void:
+## The giants and the knights on guard of the ground floors, each in a room as far from every
+## starting place as the castles have, and to itself while there are enough. Nobody starts with one
+## on their screen: castles too narrow for that raise none.
+func _raise_ground_floor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.seed_value + 6143
+	# the farthest first, those equally far in an order the seed throws
+	var rooms: Array[Vector3i] = []
+	for castle: int in world.graph.surface["castles"]:
+		for room: int in GIANT_ROOMS:
+			var away := _columns_from_starts(castle + room)
+			if away * World.TILE > Eyes.HALF.x:
+				rooms.append(Vector3i(-away, rng.randi_range(0, 9999), castle + room))
+	if rooms.is_empty():
+		return
+	rooms.sort()
+	var giants := maxi(2, world.graph.size.x / GIANT_PER_COLUMNS)
+	var knights := maxi(4, world.graph.size.x / KNIGHT_PER_COLUMNS)
+	for k in giants + knights:
+		var column := rooms[k % rooms.size()].z
+		if k < giants:
+			_raise_at("giant", column).roams = true
+			continue
+		var knight := _raise_at("knight", column)
+		knight.guards = true
+		knight.post_x = knight.global_position.x
+
+
+## The graveyard's skeletons, at columns the seed picks.
+func _raise_dead(wanted: int, salt: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + salt
-	var castles: Array = world.graph.surface["castles"]
 	var tries := 0
 	while wanted > 0 and tries < 400:
 		tries += 1
-		var column := rng.randi_range(SurfaceGen.MARGIN + 10, world.graph.size.x - SurfaceGen.MARGIN - 10)
-		# in the castle world they walk the ground floors, in a room with a clear floor
-		if not castles.is_empty():
-			column = castles[rng.randi_range(0, castles.size() - 1)] + GIANT_ROOMS[rng.randi_range(0,
-				GIANT_ROOMS.size() - 1)]
-		var near := false
-		for spawn in world.spawn_tiles:
-			near = near or absi(spawn.x - column) < DEAD_KEEP_AWAY
-		if near:
+		var column := rng.randi_range(SurfaceGen.MARGIN + 10,
+			world.graph.size.x - SurfaceGen.MARGIN - 10)
+		if _columns_from_starts(column) < DEAD_KEEP_AWAY:
 			continue
-		var mob: Mob = ArenaSpawns.add_mob(world, kind,
-			world.floor_under(Vector2((column + 0.5) * World.TILE,
-			world.graph.surface["floor"][column] * World.TILE - 40.0)))
-		if kind == "basic":
-			mob.max_hp = DEAD_HEALTH
-			mob.hp = DEAD_HEALTH
-		if kind == "knight":
-			mob.guards = true
-			mob.post_x = mob.global_position.x
-		else:
-			mob.roams = true
-		enlist(mob)
+		var mob := _raise_at("basic", column)
+		mob.max_hp = DEAD_HEALTH
+		mob.hp = DEAD_HEALTH
+		mob.roams = true
 		wanted -= 1
+
+
+func _columns_from_starts(column: int) -> int:
+	var nearest := world.graph.size.x
+	for spawn in world.spawn_tiles:
+		nearest = mini(nearest, absi(spawn.x - column))
+	return nearest
+
+
+## A creature on the ground of a column, one of those that are shared.
+func _raise_at(kind: String, column: int) -> Mob:
+	var mob: Mob = ArenaSpawns.add_mob(world, kind,
+		world.floor_under(Vector2((column + 0.5) * World.TILE,
+		world.graph.surface["floor"][column] * World.TILE - 40.0)))
+	enlist(mob)
+	return mob

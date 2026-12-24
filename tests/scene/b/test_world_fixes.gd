@@ -200,6 +200,27 @@ func test_eight_wizards_have_eight_places_to_stand_in_every_castle() -> void:
 		assert_eq(distinct.size(), World.WIZARDS, "stage %d: places given twice" % stage)
 
 
+func test_castles_have_giants_and_ground_floor_knights_off_every_first_screen() -> void:
+	var world := await _first_world()
+	for stage: int in 2:  # (the third world's castles are too narrow for any)
+		for seed_value in 3:
+			for mob in world.creatures.dead:
+				mob.free()
+			world.creatures.dead.clear()
+			_take_the_places_of(world, seed_value, "castle", stage)
+			world.creatures.raise()
+			# (the ground floors come first, and then the knights of the floors above)
+			var knights := maxi(4, world.graph.size.x / WorldCreatures.KNIGHT_PER_COLUMNS)
+			var kinds := []
+			for mob: Mob in world.creatures.dead.slice(0, 2 + knights):
+				kinds.append(mob.kind)
+				for start in world.spawn_tiles:
+					assert_gt(absf((start.x + 0.5) * World.TILE - mob.global_position.x), Eyes.HALF.x,
+						"a %s on a first screen" % mob.kind)
+			assert_eq(kinds.count("giant"), 2)
+			assert_eq(kinds.count("knight"), knights)
+
+
 ## Gives a world the ground plan and starting places of another, with nothing built from them.
 func _take_the_places_of(world: World, seed_value: int, biome: String, stage: int) -> void:
 	var state := MatchState.new()
