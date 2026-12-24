@@ -587,12 +587,11 @@ func _process(_delta: float) -> void:
 			revealed[module] = revealed[module] or player.ledger.is_settled(module)
 	if player.ledger.is_settled("darkvision") and not player.dead and not rituals.has_sight(player):
 		rituals.give_sight(player)  # the chant was said in an earlier world: it holds
-	if Net.netserver:
-		# (and for each person the server plays: their light is the server's to keep)
-		for person: Wizard in get_tree().get_nodes_in_group("wizards"):
-			if (casting.is_remote(person) and person.ledger.is_settled("darkvision")
-					and not person.dead and not rituals.has_sight(person)):
-				rituals.give_sight(person)
+	# (and for each AI wizard, and each person the server plays: their light is the server's to keep)
+	for other: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if ((other.brain != null or casting.is_remote(other)) and other.ledger.is_settled("darkvision")
+				and not other.dead and not rituals.has_sight(other)):
+			rituals.give_sight(other)
 	_minimap.visible = revealed["minimap"]
 	_eye.visible = revealed["scrying_eye"]
 	insight.update()
