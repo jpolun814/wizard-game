@@ -38,7 +38,8 @@ const RITUAL_EFFECTS := {
 	"mending": "Regain a little max stamina.",
 	"rest": "Regain max stamina while standing still.",
 	"recovery": "Heal back any max stamina lost over the last 10 seconds.",
-	"stitch": "Regain max stamina whenever you hit someone, for 15 seconds.",
+	"stitch": "Regain max stamina whenever you hit someone, for %d seconds."
+		% Mending.STITCH_SECONDS,
 	"gamble": "A 3 in 4 chance to heal, and a 1 in 4 chance to take damage.",
 	"long_rest": "Go to sleep until your max stamina is full.",
 	"second_chance": "Come back to life the next time you die.",
