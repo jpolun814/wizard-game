@@ -23,7 +23,8 @@ const HINT_SECONDS := 8.0  # how long the words stay if the decoy is not moved
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var seconds := SECONDS  # grown with the level in _ready
 var hp := HEALTH
-# true on the machine of the wizard who cast it: only they see it as a ghost, the rest see a wizard
+# true on the machine of the person who cast it: only they see it as a ghost, and are told how to
+# walk it; the rest see a wizard
 var mine := false
 # the figure of the wizard who cast it, and the colors worn: a decoy is a shadow of the caster as
 # they look
@@ -39,6 +40,10 @@ var _flash := 0.0
 var _facing := 1.0
 var _hint: Label
 var _hint_done := false
+# where the machine that decides for it last said it is, and which way it walks (see ThingNet)
+var _told_at := Vector2.INF
+var _told_walk := 0.0
+var _tell_in := 0.0
 
 
 ## The decoy that is nearest to a point and close enough to be noticed, or null.
@@ -173,10 +178,35 @@ func _walked() -> float:
 	return caster.pad.record.decoy if is_instance_valid(caster) else 0.0
 
 
-## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it
-## drops when the ground ends.
+## The machine that decides for it says where it is.
+func placed(what: Array) -> void:
+	_told_at = what[0]
+	_told_walk = what[1]
+	if _told_walk != 0.0:
+		_facing = _told_walk
+
+
 func _walk(delta: float) -> void:
-	var dir := _walked() if mine else 0.0  # only the one who cast it walks it
+	var walking := false
+	if ThingNet.decides(self):
+		walking = _walk_by_keys(delta)
+		_tell_in -= delta
+		if _tell_in <= 0.0:
+			_tell_in = ThingNet.PLACED_EVERY
+			ThingNet.tell_place(self, [global_position, _facing if walking else 0.0])
+	elif _told_at != Vector2.INF:
+		walking = _told_walk != 0.0
+		global_position = global_position.lerp(_told_at, Wizard.GLIDE)
+	_body.flip_h = _facing < 0.0
+	var animation := "run" if walking else "idle"
+	if _body.animation != animation:
+		_body.play(animation)
+
+
+## The arrow keys walk it, over the ground and up and down its slopes, and stopped by a wall; it
+## drops when the ground ends. True while it walks.
+func _walk_by_keys(delta: float) -> bool:
+	var dir := _walked()
 	var space := get_world_2d().direct_space_state
 	var walking := false
 	if dir != 0.0:
@@ -193,10 +223,7 @@ func _walk(delta: float) -> void:
 		global_position.y = maxf(ground, global_position.y - 300.0 * delta)  # up a slope
 	else:
 		global_position.y = minf(ground, global_position.y + FALL * delta)
-	_body.flip_h = _facing < 0.0
-	var animation := "run" if walking else "idle"
-	if _body.animation != animation:
-		_body.play(animation)
+	return walking
 
 
 func _vanish() -> void:

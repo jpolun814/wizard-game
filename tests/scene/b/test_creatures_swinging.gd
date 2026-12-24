@@ -100,6 +100,17 @@ func test_stomp_hurts_a_decoy() -> void:
 	assert_eq(behind.hp, Decoy.HEALTH)
 
 
+## The keys are on the record of the caster's tick, whoever is at the machine that drives them.
+func test_a_decoy_is_walked_by_its_caster_and_not_by_whoever_is_at_the_screen() -> void:
+	var caster := _wizard(Vector2(-200.0, 0.0))
+	var decoy := _decoy(Vector2.ZERO)
+	decoy.caster = caster
+	caster.pad.record.decoy = 1.0
+	await wait_physics_frames(30)
+	assert_almost_eq(decoy.global_position.x, _spot.x + Decoy.WALK * 0.5, 8.0)
+	caster.free()
+
+
 func test_enemy_shot_stops_at_a_decoy() -> void:
 	var decoy := _decoy(Vector2(120.0, 0.0))
 	await wait_physics_frames(2)

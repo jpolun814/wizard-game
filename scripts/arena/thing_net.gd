@@ -10,6 +10,8 @@ extends Node
 ## A thing told of has a method `heard`, which shows what it is told, and one that can be struck has
 ## `struck`.
 
+const PLACED_EVERY := 0.05  # seconds between two words of where a walking thing is
+
 
 func _init() -> void:
 	name = "Things"
@@ -30,6 +32,13 @@ static func tell(thing: Node, what: Array) -> void:
 		Net.send(arena.things, &"_told", [String(thing.name), what])
 
 
+## The same for where a thing that walks is now, many times a second.
+static func tell_place(thing: Node, what: Array) -> void:
+	var arena := Arena.of(thing)
+	if arena != null:
+		Net.send(arena.things, &"_placed", [String(thing.name), what])
+
+
 ## A blow on a thing that only this machine knows of (a creature it drives, or a person's own hand):
 ## it lands on the machine that decides.
 static func strike(thing: Node, damage: float, at: Vector2) -> void:
@@ -46,6 +55,13 @@ func _told(thing_name: String, what: Array) -> void:
 	var thing := _told_of(thing_name)
 	if thing != null:
 		thing.heard(what)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _placed(thing_name: String, what: Array) -> void:
+	var thing := _told_of(thing_name)
+	if thing != null:
+		thing.placed(what)
 
 
 ## Under the dedicated server nobody sends blows, since the server drives everyone.
