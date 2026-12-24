@@ -136,7 +136,14 @@ func open() -> void:
 	_line.text = ""
 	visible = true
 	# Focus after the key that opened the box has finished, so that key isn't typed into it.
-	_line.grab_focus.call_deferred()
+	_start_typing.call_deferred()
+
+
+## The focus alone does not start the typing: a LineEdit given it while an arrow key is held does
+## not begin to edit, and the arrows are held for turning the spellbook's pages.
+func _start_typing() -> void:
+	_line.grab_focus()
+	_line.edit()
 
 
 ## Shuts the box on the screen.
