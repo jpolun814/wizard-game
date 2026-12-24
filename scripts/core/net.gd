@@ -445,17 +445,19 @@ func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 		server_drives = word == NetJoin.OK_SERVER
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
 	elif word == NetJoin.REFUSED:
-		_refused = true  # the host disconnects next; _drop keeps this reason for the first screen
+		_refused = true  # _drop keeps this reason for the first screen
+		_drop.call_deferred(NetJoin.REFUSED)  # (not inside the poll that brought the word)
 
 
-## The host's check of a joiner's hello. A game with another protocol is told to update and is
-## disconnected; a game that passes gets a hidden id and is logged with its address.
+## The host's check of a joiner's hello. A game with another protocol is told to update and is not
+## let in: it leaves on that word, and the engine drops one that stays (auth_timeout). It is not
+## disconnected here, for that throws away what is still waiting to be sent. A game that passes
+## gets a hidden id and is logged with its address.
 func _on_hello(peer: int, data: PackedByteArray) -> void:
 	var scene_mp := multiplayer as SceneMultiplayer
 	if not NetJoin.accepts(data):
 		print("server: refused a connection from %s (not this protocol)" % _address_of(peer))
 		scene_mp.send_auth(peer, NetJoin.REFUSED.to_utf8_buffer())
-		scene_mp.disconnect_peer(peer)
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
@@ -680,9 +682,10 @@ func _the_host() -> MatchHost:
 ## The game is gone: back to the first screen, which says why.
 func _drop(reason: String) -> void:
 	leave()
-	farewell = NetJoin.REFUSED if _refused else reason
+	var why := NetJoin.REFUSED if _refused else reason
+	farewell = why
 	_refused = false
-	disconnected.emit(reason)
+	disconnected.emit(why)  # (not `farewell`, which a listener clears while the rest still hear it)
 	var shown := _the_host()
 	if shown != null and (shown.current == null or shown.current.scene_file_path != MENU):
 		get_tree().paused = false

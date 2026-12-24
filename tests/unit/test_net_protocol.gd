@@ -161,3 +161,17 @@ func test_snapshot_buffer_and_wizard_predict_agrees() -> void:
 	assert_true(WizardPredict.agrees(mine, close))
 	assert_false(WizardPredict.agrees(mine, far))
 	assert_true(WizardPredict.differing(mine, far).has("position"))
+
+
+## The first screen shows what `disconnected` says, and clears `farewell` as it does.
+func test_a_refused_joiner_is_told_to_update() -> void:
+	var heard: Array[String] = []
+	var first := func(_why: String) -> void: Net.farewell = ""
+	var second := func(why: String) -> void: heard.append(why)
+	Net.disconnected.connect(first)
+	Net.disconnected.connect(second)
+	Net._refused = true
+	Net._drop("The host has left the game.")
+	Net.disconnected.disconnect(first)
+	Net.disconnected.disconnect(second)
+	assert_eq(heard, [NetJoin.REFUSED] as Array[String])
