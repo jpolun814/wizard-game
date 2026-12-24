@@ -82,6 +82,7 @@ const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "m
 static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
 var _spread := 0
 var _closing := false  # told to shut, and still falling shut on the screen
+var _drawn: Array = []  # what of the ledger the pages were last made from (see _ledger_facts)
 var _pages: Array[Callable] = []
 var _page_of := {}  # a spell's name, or "chant:" and a chant's id -> the index of its page
 var _book: BookArt
@@ -125,6 +126,7 @@ func _ready() -> void:
 	_right_number = _page_number(_right)
 	_make_turn_cues()
 
+	_drawn = _ledger_facts()
 	_show_spread()
 
 
@@ -180,9 +182,18 @@ func _ledger() -> Ledger:
 
 ## Takes in the pages that have been found since the book was last made.
 func refresh() -> void:
+	_drawn = _ledger_facts()
 	_build_pages()
 	_spread = mini(_spread, ceili(_pages.size() / 2.0) - 1)
 	_show_spread()
+
+
+## What of the ledger the pages say: the copies and levels (its version), and which spells are still
+## "NEW!". Much changes these without finding a new page (a second copy, a first cast), so the book
+## looks for itself.
+func _ledger_facts() -> Array:
+	var ledger := _ledger()
+	return [ledger.get_instance_id(), ledger.version, ledger.cast.size()]
 
 
 ## The words under the book, and an arrow at each side: how to turn the pages is on the screen.
@@ -238,6 +249,8 @@ func _tend_turn_cues(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if visible:
+		if _ledger_facts() != _drawn:
+			refresh()
 		_tend_turn_cues(delta)
 
 
@@ -308,6 +321,9 @@ func _toggle() -> void:
 	if not visible or _closing:
 		_closing = false
 		visible = true
+		# the pages as they are now, from the first frame (and a leaf still turning when the book was
+		# shut never wrote its new ones)
+		refresh()
 		_set_writing(false)
 		Sfx.cue("spellbook", "book_open")
 		_book.play([0, 1, 2, OPEN], _set_writing.bind(true))

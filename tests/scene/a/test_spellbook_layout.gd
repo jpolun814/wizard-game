@@ -40,3 +40,38 @@ func test_spellbook_high_level_pages_stay_valid() -> void:
 	book.show_page("Bathe")
 	await wait_physics_frames(1)
 	book.queue_free()
+
+
+func _words_on(book: Spellbook) -> Array:
+	var words := []
+	for label: Label in book.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and not label.is_queued_for_deletion():
+			words.append(label.text)
+	return words
+
+
+func test_a_page_reads_what_the_ledger_holds_now() -> void:
+	var kept := _lab.player.ledger
+	_lab.player.ledger = Ledger.of(["Ignite"])
+	var ignite: Spell = SpellData.spells["Ignite"]
+	var book := Spellbook.new()
+	_lab.add_child(book)
+	await wait_process_frames(2)
+	book.show_page("Ignite")
+	await wait_seconds(0.3)
+	assert_has(_words_on(book), "NEW!")
+
+	_lab.player.ledger.mark_cast("Ignite")
+	await wait_process_frames(2)
+	assert_does_not_have(_words_on(book), "NEW!", "cast with the book open")
+
+	book._toggle()
+	await wait_seconds(0.3)
+	_lab.player.ledger.learn("Ignite")  # a second copy, read with the book shut
+	book._toggle()
+	await wait_seconds(0.3)
+	assert_has(_words_on(book), ignite.damage_line(2))
+	assert_has(_words_on(book), ignite.cost_line(2))
+
+	book.queue_free()
+	_lab.player.ledger = kept
