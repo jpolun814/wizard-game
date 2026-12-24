@@ -111,12 +111,8 @@ static func wash(body: Node) -> void:
 		if state in body:
 			body.set(state, 0.0)
 	var tree := body.get_tree()
-	var curse := Hex.on(tree, body)
-	if curse != null:
-		curse.queue_free()
-	var wound := Hemorrhage.on(tree, body)
-	if wound != null:
-		wound.queue_free()
+	Hex.lift_all(tree, body)
+	Hemorrhage.close_all(tree, body)
 	for snail: InvincibleSnail in tree.get_nodes_in_group("snails"):
 		if snail.target == body:
 			snail.lose_scent()
@@ -140,9 +136,7 @@ static func relieve(body: Node) -> void:
 		body.thaw()
 	if "lungs" in body:
 		body.lungs.smother(false)
-	var wound := Hemorrhage.on(body.get_tree(), body)
-	if wound != null:
-		wound.queue_free()
+	Hemorrhage.close_all(body.get_tree(), body)
 
 
 static func put_out(body: Node) -> void:

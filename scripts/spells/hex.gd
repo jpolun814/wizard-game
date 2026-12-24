@@ -30,6 +30,13 @@ static func on(tree: SceneTree, body: Node) -> Hex:
 	return null
 
 
+## Every hex on a body is lifted, whoever cast it.
+static func lift_all(tree: SceneTree, body: Node) -> void:
+	for hex: Hex in tree.get_nodes_in_group("hexes"):
+		if hex.target == body:
+			hex.queue_free()
+
+
 ## The hex on a body that the viewer cast, if any: the only curse a viewer may see on someone else.
 static func on_for(tree: SceneTree, body: Node, viewer: Node) -> Hex:
 	if viewer == null:

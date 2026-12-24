@@ -1,0 +1,50 @@
+extends CreatureStage
+
+## What a cure takes off a body goes, with all it did to them.
+
+
+func _curse_and_cut(victim: Wizard, by: Wizard) -> void:
+	for node: Node2D in [Hemorrhage.new(), Hex.new()]:
+		node.set("target", victim)
+		if node is Hex:
+			node.set("caster", by)
+		_lab.add_child(node)
+
+
+func test_closed_wound_steadies_the_hand() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	var hand := WizardHand.ensure_caster(victim)
+	var cures := {"Bathe": Substances.wash, "a rest": Substances.relieve}
+	for cure: String in cures:
+		_curse_and_cut(victim, _lab.player)
+		await wait_physics_frames(2)
+		assert_eq(hand.tremor, Hemorrhage.TREMOR)
+		(cures[cure] as Callable).call(victim)
+		await wait_physics_frames(2)
+		assert_eq(hand.tremor, 0.0, cure)
+	victim.free()
+
+
+## Two wizards may cut and curse the same one: a wash takes it all off, a rest every wound, and a
+## wound still open goes on shaking the hand when another closes.
+func test_every_wound_and_curse_goes() -> void:
+	var tree := get_tree()
+	var victim := _wizard(Vector2.ZERO)
+	var hand := WizardHand.ensure_caster(victim)
+	for k in 2:
+		_curse_and_cut(victim, _lab.player)
+	await wait_physics_frames(2)
+	Hemorrhage.on(tree, victim).queue_free()
+	await wait_physics_frames(2)
+	assert_eq(hand.tremor, Hemorrhage.TREMOR, "one is still open")
+	_curse_and_cut(victim, _lab.player)
+	Substances.relieve(victim)
+	await wait_physics_frames(2)
+	assert_null(Hemorrhage.on(tree, victim))
+	assert_not_null(Hex.on(tree, victim), "a rest lifts no curse")
+	_curse_and_cut(victim, _lab.player)
+	Substances.wash(victim)
+	await wait_physics_frames(2)
+	assert_null(Hemorrhage.on(tree, victim))
+	assert_null(Hex.on(tree, victim))
+	victim.free()

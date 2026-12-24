@@ -53,6 +53,22 @@ static func on(tree: SceneTree, body: Node) -> Hemorrhage:
 	return null
 
 
+## Every wound on a body closes: a cure.
+static func close_all(tree: SceneTree, body: Node) -> void:
+	for wound: Hemorrhage in tree.get_nodes_in_group("wounds"):
+		if wound.target == body:
+			wound.queue_free()
+
+
+## However it ends (bled out, or closed by a cure), the hand it shook is steady again. Another wound
+## that is still open shakes it from its next frame.
+func _exit_tree() -> void:
+	if is_instance_valid(target) and target is Wizard:
+		var hand := _arena_caster(target)
+		if hand != null:
+			hand.tremor = 0.0
+
+
 ## Seconds the wound has left to bleed.
 func left() -> float:
 	return maxf(SECONDS - _age, 0.0)
@@ -75,10 +91,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if not SpellTargets.affects(target) or _age >= SECONDS:
-		if is_instance_valid(target) and target is Wizard:
-			var hand: Caster = _arena_caster(target)
-			if hand != null:
-				hand.tremor = 0.0
 		queue_free()
 		return
 	global_position = SpellTargets.center_of(target) + Vector2(0, 8)
