@@ -88,7 +88,6 @@ func _gnaw() -> void:
 		if _age < float(_bitten.get(body, 0.0)):
 			continue
 		_bitten[body] = _age + EVERY
-		MatchStats.of(self).strike(self)
 		SpellTargets.hurt(body, roundi(_bite), "Shadow", false, false, self)
 		Sfx.cue("Bat Swarm", "bite", SpellTargets.center_of(body), -8.0)
 

@@ -95,6 +95,7 @@ func _sting() -> void:
 			body.take_damage(amount, _school(), false, self)
 		else:
 			body.take_damage(amount, false, false, null, self)
+		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 

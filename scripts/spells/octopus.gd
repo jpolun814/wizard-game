@@ -198,7 +198,6 @@ func _lash_bodies() -> void:
 		_strike(arm, middle)
 		var away := (middle - global_position).normalized()
 		away = Vector2(signf(away.x) if away.x != 0.0 else 1.0, -0.35).normalized()
-		MatchStats.of(self).strike(self)
 		SpellTargets.hurt(body, HARM, "Water", false, false, self)
 		Substances.soak(body)
 		if body is Mob:  # (not the group: a mob the blow has just beaten has left it)

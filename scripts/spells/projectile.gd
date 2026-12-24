@@ -139,12 +139,14 @@ func _on_hit(body: Node2D) -> void:
 		_spent = true
 		MatchStats.of(self).strike(self)
 		_hurt_wizard(body)
+		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	elif body is Mob:
 		if body.is_dead():
 			return
 		_spent = true
 		MatchStats.of(self).strike(self)
 		_hurt_mob(body)
+		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	else:
 		_spent = true  # terrain, walls and stone slabs stop it
 	_impact_effect()

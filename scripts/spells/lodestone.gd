@@ -175,7 +175,6 @@ func _strike() -> void:
 		_struck[body] = true
 		if Elements.shield_turns(self, body):
 			return
-		MatchStats.of(self).strike(self)
 		SpellTargets.hurt(body, damage(), "Earth", true, false, self)
 		Fx.burst(get_parent(), middle, Color("#a89270"), 6, 90.0, 0.3, false)
 		Sfx.cue("Lodestone", "hit", middle, -5.0)

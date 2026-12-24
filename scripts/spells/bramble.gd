@@ -110,6 +110,7 @@ func _physics_process(delta: float) -> void:
 					# every footfall counts: the wizard's pause after a hit would let some through
 					body.take_damage(SpellTargets.under_the_laws(body, whole, "Flora", self), false, false,
 						null, self)
+					MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 				else:
 					SpellTargets.hurt(body, whole, "Flora", false, false, self)
 	for body in _stride.keys():

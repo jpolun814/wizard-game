@@ -70,6 +70,7 @@ func _on_hit(body: Node2D) -> void:
 			return
 		MatchStats.of(self).strike(self)
 		body.take_damage(_blow(body), "Water", true, self)
+	MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	_shatter()
 
 

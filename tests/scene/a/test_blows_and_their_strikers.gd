@@ -260,3 +260,39 @@ func test_a_firewall_hurts_a_creature_once_however_many_columns() -> void:
 	for node: Node in _lab.get_children():
 		if node is Firewall:
 			node.free()
+
+
+## A blow that does not land leaves no one waiting to be credited with the next harm.
+func test_a_turned_blow_leaves_no_striker_behind() -> void:
+	var striker := _wizard(Vector2(900.0, 0.0))
+	var victim := _wizard(Vector2.ZERO)
+	var mob := _mob("dummy", Vector2(200.0, 0.0))  # (still arriving: nothing lands on it)
+	var stats := MatchStats.of(victim)
+	var blows := _direct_blows(striker, victim)
+	for spell: String in blows:
+		victim.veil = 1
+		victim.veil_cool = 0.0
+		(blows[spell][0] as Callable).call()
+		assert_true(stats.last_striker_is_cleared(), "%s on a veil" % spell)
+	for spell: String in _direct_blows(striker, mob):
+		stats.strike(null)
+		(_direct_blows(striker, mob)[spell][0] as Callable).call()
+		assert_true(stats.last_striker_is_cleared(), "%s on an arriving creature" % spell)
+	var stone := Lodestone.new()
+	stone.caster = striker
+	_lab.add_child(stone)
+	stone.setup("Lodestone", victim.center(), 0.0)
+	var swarm := BatSwarm.new()
+	var plague := InsectPlague.new()
+	for node: Node2D in [swarm, plague]:
+		node.set("caster", striker)
+		_lab.add_child(node)
+	plague.setup("Insect Plague", victim.center() + Vector2(0.0, 30.0), 0.0)
+	await wait_physics_frames(3)
+	stats.strike(null)
+	victim.veil = 9
+	victim.veil_cool = 0.0
+	plague._sting()
+	assert_true(stats.last_striker_is_cleared(), "Insect Plague")
+	for node: Node in [stone, swarm, plague, striker, victim]:
+		node.free()
