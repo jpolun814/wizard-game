@@ -29,6 +29,10 @@ through `Wizard`. There are 22 states.
 | `world` | everywhere |
 | `creature` | a thing that moves by itself |
 
+**What falls from overhead** (`strikes` with `by: "sky"`: Spark, Stonefall, Hailstorm, Blizzard) begins where it is drawn, not in the open sky, so it works in caves and halls. Two facts say where
+(#272, each measured in the game, 2026-12-23): `begins` is how far over the body it is drawn at it begins, and nothing solid may lie between; `from_rock` (Spark alone) is how far over that it looks
+for rock to come down out of, and a platform under that rock stops it. The AI reads them in `BrainGround.falls_on`.
+
 ### What it does
 
 | Term | Meaning | Used by |

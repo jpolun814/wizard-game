@@ -19,6 +19,7 @@ sounds = {"wind": "blizzard__wind"}
 made_of = Array[String](["cloud", "water"])
 strikes = {
 "by": "sky",
+"begins": 125.0,
 "half": 100.0,
 "after": 0.5,
 "lasts": 20.0,

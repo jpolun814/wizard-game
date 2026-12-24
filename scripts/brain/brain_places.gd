@@ -119,7 +119,7 @@ func _note_blows() -> void:
 		var rows := []
 		var w: float = brain.threat.worth_of(foe)
 		var theirs := brain.threat.rate_from(foe, wizard.global_position)
-		var open_sky := not brain.ground.covered_at(foe["center"])
+		var over: Vector2 = brain.ground.overhead(foe["center"])
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
 			var level := wizard.ledger.level(name)
@@ -128,7 +128,7 @@ func _note_blows() -> void:
 			if worth > 0.0:
 				rows.append({"does": spell.strikes_at(level), "worth": worth,
 					"draw": brain.draw_time(name)})
-		_blows.append({"foe": foe, "rows": rows, "open_sky": open_sky})
+		_blows.append({"foe": foe, "rows": rows, "over": over})
 
 
 ## What it would give up by staying where it is instead of making for the best place it last found.
@@ -169,12 +169,12 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 		var clear := false
 		if in_view:
 			clear = brain.danger.clear_line(from, to)
-		var open_sky: bool = entry.get("open_sky", false)
 		for row: Dictionary in entry["rows"]:
 			var does: Dictionary = row["does"]
 			var by: String = does["by"]
 			if not clear and (by in ThreatModel.NEEDS_SIGHT or by == "around" or does.get("sight",
-				false)) or by == "sky" and not open_sky:
+				false)) or by == "sky" and not BrainGround.falls_on(does,
+				entry["over"]):
 				continue
 			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
 			if dist > reach:

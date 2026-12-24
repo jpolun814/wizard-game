@@ -47,13 +47,25 @@ func over_ground(dx: float) -> Vector2:
 	return Vector2(from.x, ground_y - 10.0)
 
 
-## Whether something solid stands over a point, so that what comes from the sky stops short of it
-## (a point off the screen is not seen to be covered).
-func covered_at(middle: Vector2) -> bool:
+## The first solid thing over the middle of a body, as x how far up it is (INF for nothing on the
+## screen) and y 1 when it is a platform, 0 when it is rock (see `falls_on`).
+func overhead(middle: Vector2) -> Vector2:
 	if not wizard.eyes.on_screen(middle):
-		return false
-	var top := middle + Vector2(0, -50)
-	return not look_along(top + Vector2(0, -240), top, 1 | 16).is_empty()
+		return Vector2(INF, 0.0)
+	var hit := look_along(middle, Vector2(middle.x, wizard.eyes.rect().position.y), 1 | 16)
+	if hit.is_empty():
+		return Vector2(INF, 0.0)
+	return Vector2(middle.y - hit["position"].y,
+		0.0 if (hit["collider"] as CollisionObject2D).collision_layer & 1 else 1.0)
+
+
+## Whether what strikes from overhead (`strikes` "sky") comes down on a body with this over it (see
+## `overhead`): it begins some way over them, so what is solid higher up does not stop it, but a
+## spell that comes down out of the rock is stopped by a platform between.
+static func falls_on(does: Dictionary, over: Vector2) -> bool:
+	var begins: float = does["begins"]
+	return over.x >= begins and (over.y == 0.0
+		or over.x >= begins + float(does.get("from_rock", 0.0)))
 
 
 ## Whether there is a ceiling over a point that an icicle could hang from.

@@ -191,7 +191,7 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 		"around":
 			ok = dist < float(does["half"])
 		"sky":
-			ok = not brain.ground.covered_at(target)
+			ok = BrainGround.falls_on(does, brain.ground.overhead(target))
 		"roof":
 			ok = brain.ground.ceiling_over(target)
 		"ground", "world", "roll":

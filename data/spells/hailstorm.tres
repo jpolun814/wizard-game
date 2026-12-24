@@ -20,6 +20,7 @@ sounds = {"shatter": "hailstorm__shatter", "barrage": "hailstorm__barrage"}
 made_of = Array[String](["cloud"])
 strikes = {
 "by": "sky",
+"begins": 155.0,
 "half": 100.0,
 "after": 0.5,
 "lasts": 4.5,
