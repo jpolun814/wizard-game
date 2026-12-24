@@ -192,6 +192,19 @@ func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading()
 	assert_true(_host.current is Lab, "the match plays on with nobody in it")
 
 
+## Nobody is at the server to watch the others, so its own wizard is simply out, and nobody sees it.
+func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_the_next() -> void:
+	var first := await _world_on_the_server([1, 2])
+	first.player.take_damage(100000)
+	assert_true(first.player.dead)
+	var world := await TestWorlds.next(_host, first, 1, "mountains")
+	await wait_physics_frames(5)
+	assert_true(world.player.dead and world.player.passed)
+	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
+	assert_eq(world.player.collision_layer, 0, "it is in the way")
+	assert_false(SpellTargets.standing(get_tree()).has(world.player))
+
+
 ## The one thing of these that was given a name (sparks and puffs have none).
 func _named(made: Array) -> Node:
 	return made.filter(func(node: Node) -> bool: return not node.name.begins_with("@"))[0]

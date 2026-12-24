@@ -92,8 +92,8 @@ static func wake(w: Wizard) -> void:
 	w.faint_left = 0.0
 
 
-## A likeness of a person beaten in an earlier world of the match: it is out, unseen, as on their
-## own machine.
+## A person beaten in an earlier world of the match, on any machine but their own, or the dedicated
+## server's own wizard: it is out, unseen, as a person is on their own machine.
 static func stay_fallen(w: Wizard) -> void:
 	w.dead = true
 	w.passed = true
