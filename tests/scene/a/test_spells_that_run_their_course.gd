@@ -91,6 +91,28 @@ func test_a_short_pool_of_oil_burns_as_one_patch() -> void:
 	ledge.free()
 
 
+## A Stone Wall ends a pool, as rock does: neither oil nor mud runs through it.
+func test_a_stone_wall_ends_a_pool() -> void:
+	var wall := _wall(Vector2(60.0, 4.0))
+	await wait_seconds(1.0)
+	var near_side := wall.footprint().position.x - _spot.x
+	var slick := OilSlick.new()
+	slick.position = _spot
+	slick.width = 280.0
+	_lab.add_child(slick)
+	var mud := Mudslide.new()
+	mud.position = _spot
+	mud.width = 200.0
+	_lab.add_child(mud)
+	var ends := slick.lies_at()
+	assert_lt(ends[ends.size() - 1].x - _spot.x, near_side + 1.0, "oil")
+	assert_lt(float(mud.get("_right")), near_side + 1.0, "mud")
+	assert_almost_eq(ends[0].x - _spot.x, -140.0, 1.0, "the other way it lies as drawn")
+	slick.free()
+	mud.free()
+	wall.free()
+
+
 func _patches() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is Hazard)
 

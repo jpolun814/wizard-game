@@ -213,16 +213,25 @@ static func ground_run(world: World2D, origin: Vector2, width: float,
 		return out
 	for direction in [-1, 1]:
 		var last := origin.y
+		var last_x := origin.x
 		var i: int = middle + direction
 		while i >= 0 and i < samples:
 			var x := origin.x + lerpf(-width * 0.5, width * 0.5, float(i) / float(samples - 1))
+			# a wall between the last point and this one, a step's height over the ground. (The ray down
+			# cannot tell: one that starts inside a solid slab, such as a Stone Wall, passes out of it and
+			# finds the floor under it.)
+			var across := PhysicsRayQueryParameters2D.create(Vector2(last_x, last - RUN_STEP_UP),
+				Vector2(x, last - RUN_STEP_UP), 1)
+			if not world.direct_space_state.intersect_ray(across).is_empty():
+				break
 			var query := PhysicsRayQueryParameters2D.create(Vector2(x, last - RUN_STEP_UP),
 				Vector2(x, last + RUN_STEP_DOWN))
 			query.collision_mask = 1
 			var hit := world.direct_space_state.intersect_ray(query)
 			if hit.is_empty():
-				break  # a wall (the ray starts in rock) or a drop (nothing under it): the pool ends here
+				break  # a drop, or deep in rock (nothing under it): the pool ends here
 			last = hit["position"].y
+			last_x = x
 			out[i] = last - origin.y
 			i += direction
 	return out
