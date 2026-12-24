@@ -268,3 +268,29 @@ func test_a_caster_who_comes_nearer_than_their_decoy_in_plain_view_is_noticed() 
 	_brain._sense(0.1)
 	_brain._sense(0.1)
 	assert_eq(_brain.sight.lure, decoy, "gone again: the Decoy can take it in once more")
+
+
+# --- a Necromancy page is priced in the wizard's own strength (#207) ---
+
+
+func test_what_a_necromancy_page_is_worth_does_not_hang_on_ordinary_stamina() -> void:
+	_brain.picture.refresh()
+	_me.stamina = 50.0
+	for k in 20:
+		_brain.stamina_value.note([[50.0, 60.0]])
+		_brain.stamina_value.update(1.0, 200.0)
+	var worth := _brain.goals.worth
+	assert_gt(_brain.stamina_value.price(20.0), 0.0)
+	var dear := {}
+	for name: String in ["Scythe", "Hemorrhage", "Ignite"]:
+		dear[name] = worth.spell_worth(name, 1)
+	_me.infinite_time = 10.0  # (ordinary stamina is free for a while)
+	worth._worth_until = -1.0
+	for name: String in ["Scythe", "Hemorrhage"]:
+		assert_almost_eq(worth.spell_worth(name, 1), dear[name], 0.001, name)
+	assert_gt(worth.spell_worth("Ignite", 1), dear["Ignite"], "an ordinary spell is worth more so")
+
+	# one price: a cast now and a page of it are charged alike, at the level each is asked about
+	var scythe: Spell = SpellData.spells["Scythe"]
+	assert_eq(_brain.hands.price_at(scythe, 1), scythe.cost_at({}, 1))
+	assert_eq(_brain.hands.price_at(scythe, 3), scythe.cost_at({}, 3))

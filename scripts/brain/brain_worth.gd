@@ -146,7 +146,7 @@ func spell_worth(name: String, level: int) -> float:
 		per_cast += (1.0 - still_share) * AttackModel.states_worth(spell, body, rate, rate, level)
 	else:
 		per_cast += AttackModel.states_worth(spell, body, rate, rate, level)
-	per_cast -= brain.stamina_value.price(spell.cost_at({}, level))
+	per_cast -= brain.hands.price_at(spell, level)
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result

@@ -93,16 +93,19 @@ func cost_of(spell_name: String) -> float:
 	return _price(SpellData.spells[spell_name], 0.0) + _stroke_cost(spell_name, wizard.facing)
 
 
-## The price of paying for it: stamina by what it would have brought later; blood is the wizard's
-## own strength, point for point.
+## The price of paying for it now, at the level it is held.
 func _price(spell: Spell, dist: float) -> float:
 	var level: int = wizard.ledger.level(spell.spell_name)  # the cost falls with the caster's level
-	if spell.pays_max():
-		return spell.cost_at({}, level)
-	var cost := spell.cost_at({}, level)
 	if spell.size_from == Spell.Size.STEP_LENGTH:  # it costs by how far it carries
-		cost = spell.cost_at({"length": dist + AttackModel.HALF_BODY * 2.0}, level)
-	return brain.stamina_value.price(cost)
+		return price_at(spell, level, {"length": dist + AttackModel.HALF_BODY * 2.0})
+	return price_at(spell, level)
+
+
+## The price of a cast at a level: stamina by what it would have brought later; blood is the
+## wizard's own strength, point for point.
+func price_at(spell: Spell, level: int, info := {}) -> float:
+	var cost := spell.cost_at(info, level)
+	return cost if spell.pays_max() else brain.stamina_value.price(cost)
 
 
 func _add(out: Array[Dictionary], option: Dictionary) -> void:
