@@ -267,7 +267,7 @@ func _liquid_blocks(point: Vector2) -> bool:
 ## Null
 ## when there is none (the wizard is in the air, over liquid or on a vine), and the walker waits.
 func _solid_spot_behind() -> Variant:
-	if not wizard is Wizard or not (wizard as Wizard).is_on_floor() \
+	if not wizard is Wizard or not WizardNet.stands(wizard as Wizard) \
 			or (wizard as Wizard).vine.hanging():
 		return null  # (a decoy's familiar is not put down anywhere: it just follows, see _walk)
 	for d in [40.0, 48.0, 56.0, 64.0, 32.0, 24.0, 16.0, 8.0, 0.0]:

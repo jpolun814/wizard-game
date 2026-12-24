@@ -216,3 +216,28 @@ func _wait_world(host: MatchHost, previous: Node = null) -> World:
 			return host.current as World
 		await wait_physics_frames(1)
 	return null
+
+
+func test_familiar_of_a_wizard_another_machine_drives_teleports() -> void:
+	var lab := TestStage.open(self)
+	await wait_physics_frames(3)
+	var spot := TestStage.floor_spot(lab, -10)
+	var w: Wizard = load("res://scenes/wizard.tscn").instantiate()
+	w.peer = 2
+	w.position = spot
+	w.ledger = Ledger.of([])
+	w.ledger.set_familiar("Earth")
+	lab.add_child(w)
+	assert_true(w.is_likeness())
+	Familiar.keep(w)
+	await wait_physics_frames(3)
+	var fam := w.get_meta(&"familiar") as Familiar
+	# in the air it waits, on the ground it comes
+	w.marks = 0
+	fam.global_position = spot + Vector2(600.0, -4.0)
+	await wait_physics_frames(3)
+	assert_gt(fam.global_position.x, spot.x + 400.0)
+	w.marks = Wizard.GROUNDED
+	await wait_physics_frames(2)
+	assert_lt(fam.global_position.distance_to(spot), 80.0)
+	TestStage.close(lab)

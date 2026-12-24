@@ -261,7 +261,7 @@ func _nearest_cause(v: Wizard) -> String:
 					best = _class_of(node)
 	if best != "":
 		return "near:" + best
-	return "open_ground" if v.is_on_floor() else "open_air"
+	return "open_ground" if WizardNet.stands(v) else "open_air"
 
 
 func _process(delta: float) -> void:
@@ -460,7 +460,7 @@ func _wizards() -> void:
 		var fields := {"id": id, "name": String(w.name), "kind": "brain" if brain != null else "person",
 			"level": brain.level if brain != null else 0,
 			"x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x),
-				"vy": int(w.velocity.y), "facing": int(w.facing), "floor": w.is_on_floor(),
+				"vy": int(w.velocity.y), "facing": int(w.facing), "floor": WizardNet.stands(w),
 			"stamina": int(w.stamina), "max_stamina": int(w.max_stamina), "flags": _flags(w),
 				"anim": String(w.shown_anim), "goal": null, "target": null, "cooldown": 0.0}
 		if brain != null:
