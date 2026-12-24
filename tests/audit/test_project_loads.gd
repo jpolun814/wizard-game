@@ -31,6 +31,28 @@ func test_all_scenes_load_without_error() -> void:
 	assert_eq(broken.size(), 0, "Scenes failed to load: %s" % ", ".join(broken))
 
 
+## Everything that joins the group "fires" says where it burns (FireQueries.fire_points asks
+## `fire_profile()`), or it lights, burns and melts nothing without a word.
+func test_every_fire_says_where_it_burns() -> void:
+	var paths: Array[String] = []
+	_collect_files("res://scripts", ".gd", paths)
+	# (joins it by name, or as one of a list of groups it joins in a loop)
+	var joins := RegEx.create_from_string(
+		"add_to_group\\(\"fires\"\\)|for \\w+ in \\[[^\\]]*\"fires\"[^\\]]*\\]:\\s+add_to_group\\(")
+	var fires := 0
+	var silent: Array[String] = []
+	for path in paths:
+		var script: GDScript = load(path)
+		if joins.search(script.source_code) == null:
+			continue
+		fires += 1
+		if not script.get_script_method_list().any(func(method: Dictionary) -> bool:
+				return method["name"] == "fire_profile"):
+			silent.append(path)
+	assert_gt(fires, 12, "the fires are found")
+	assert_eq(silent, [] as Array[String])
+
+
 func _collect_files(folder: String, suffix: String, out: Array[String]) -> void:
 	for file in DirAccess.get_files_at(folder):
 		if file.ends_with(suffix):

@@ -328,3 +328,28 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 	thorns.free()
 	for node: Node in [stone, swarm, plague, striker, victim]:
 		node.free()
+
+
+## The flame that stands over a lava lake is a fire: it lights oil while it stands, and not before.
+func test_a_lava_surge_is_fire_while_it_stands() -> void:
+	var surge := LavaSurge.new()
+	surge.width = 160.0
+	surge.position = _spot + Vector2(-80.0, 0.0)
+	_lab.add_child(surge)
+	var box := Rect2(_spot + Vector2(-10.0, -60.0), Vector2(20.0, 20.0))
+	surge.seconds = 0.5  # (bubbling)
+	await wait_physics_frames(2)
+	assert_false(FireQueries.fire_touching(get_tree(), box), "nothing stands yet")
+	var slick := OilSlick.new()
+	slick.position = _spot
+	_lab.add_child(slick)
+	await wait_physics_frames(2)
+	assert_true(is_instance_valid(slick))
+	surge.seconds = LavaSurge.BUBBLING + LavaSurge.SWELL * 0.5
+	await wait_physics_frames(3)
+	assert_true(FireQueries.fire_touching(get_tree(), box), "up the flame")
+	assert_false(is_instance_valid(slick), "it lights the oil")
+	surge.free()
+	for patch: Node in _lab.get_children():
+		if patch is Hazard:
+			patch.free()

@@ -13,6 +13,7 @@ const SWELL := 2.6     # seconds the flame stands
 const HEIGHT := 90.0   # how high the flame stands over the surface
 const DAMAGE := 8
 const TICK := 0.5
+const POINT_GAP := 32.0  # how far apart the points are that say where the flame is
 
 var width := 160.0
 var phase := 0.0     # seconds this lake is behind the others, so they do not all swell together
@@ -62,13 +63,39 @@ func _physics_body(delta: float) -> void:
 		Fx.burst(get_parent(), global_position + Vector2(Dice.looks.randf() * width, 0.0),
 			Color(1.0, 0.5, 0.15), 4, 60.0, 0.5, true)
 	_tick -= delta
-	if up > 0.5 and _tick <= 0.0:
+	if stands() and _tick <= 0.0:
 		_tick = TICK
-		var zone := Rect2(global_position + Vector2(0.0, -HEIGHT * up),
-			Vector2(width, HEIGHT * up + 10.0))
+		var zone := _flame()
 		for body: Node2D in SpellTargets.all(get_tree()):
 			if zone.has_point(SpellTargets.center_of(body)) and not (body is Wizard and body.is_likeness()):
 				SpellTargets.hurt(body, DAMAGE, "Fire", false, true)
+
+
+## Whether the flame is high enough to burn.
+func stands() -> bool:
+	return rise() > 0.5
+
+
+## Where the flame is while it stands: over the whole lake, as high as it has risen.
+func _flame() -> Rect2:
+	var height := HEIGHT * rise()
+	return Rect2(global_position + Vector2(0.0, -height), Vector2(width, height + 10.0))
+
+
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): points
+## over the whole of the flame while it stands, and nothing while it does not.
+func fire_profile() -> Array:
+	var fires := []
+	if not stands():
+		return fires
+	var flame := _flame()
+	var across := ceili(flame.size.x / POINT_GAP)
+	var up := ceili(flame.size.y / POINT_GAP)
+	for i in across:
+		for j in up:
+			var at := flame.position + flame.size * Vector2((i + 0.5) / across, (j + 0.5) / up)
+			fires.append({"at": at, "heat": 1.0, "size": POINT_GAP * 0.5, "shot": false})
+	return fires
 
 
 ## True over the lake while it bubbles up to a swell, and while the flame stands.
