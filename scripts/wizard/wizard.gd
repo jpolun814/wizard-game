@@ -830,16 +830,18 @@ func _punched_a_creature(at: Vector2) -> void:
 
 
 ## A creature or a wizard driven by another machine struck this wizard, which only the machine that
-## drives this one can feel (see `Blows`). `striker` is who struck, by name; the blow is taken only
-## from the machine that drives them.
+## drives this one can feel (see `Blows`). `striker` is who struck, by name. The blow lands even
+## when this machine knows nobody by that name: a raised skeleton is numbered by its master's casts,
+## and someone who came in after some of those counts fewer. Under the dedicated server nobody sends
+## blows, since the server drives everyone.
 @rpc("any_peer", "call_remote", "reliable")
 func _struck_elsewhere(amount: int, school: String, throw: Vector2, stick: float,
 	striker: String) -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or Net.server_drives:
 		return
 	var from := get_parent().get_node_or_null(NodePath(striker))
-	if from == null or from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
-		return
+	if from != null and from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
+		from = null  # (it is not who they mean)
 	Blows.strike_wizard(self, amount, from, school, throw, stick)
 
 

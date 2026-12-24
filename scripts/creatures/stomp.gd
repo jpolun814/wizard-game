@@ -65,8 +65,8 @@ func _covers(middle: Vector2) -> bool:
 	return (signf(rel.x) == mob.facing and absf(rel.x) < REACH + 40.0 and absf(rel.y) < 120.0)
 
 
-## The foot comes down. Of the wizards it hurts one: `meant`, whom it was begun at, if they are still
-## on the ground it covers, and otherwise the one the giant has its eye on now.
+## The foot comes down. Of the wizards it hurts one: `meant`, whom it was begun at, if they are
+## still on the ground it covers, and otherwise the one the giant has its eye on now.
 func land(meant: Node2D = null) -> void:
 	var tree := mob.get_tree()
 	var facing := mob.facing
