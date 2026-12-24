@@ -375,7 +375,7 @@ starting belief that evidence overrides (Gamma-Poisson, https://cran.r-project.o
 |---|---|---|
 | attacks seen from the rival | rate | yes (count only) |
 | a starting belief that a rival will attack, before any is seen | rate | yes |
-| which attacks they have shown; which they cannot hold because it does | rate, worth | yes, for answering (`StaminaPrice.possible`); not yet for anything else |
+| which attacks they have shown (its own book says nothing of theirs: pages come in copies, #205) | rate, worth | yes (`BrainBelief.chances`) |
 | their likely stamina, from counting what they cast and whether they stand | rate, worth | yes, for when they can next attack (`BrainProfile.likely_stamina`); not yet for pressing them |
 | how often they fall open | rate | yes |
 | standing still, mid-chant, silenced, holding breath | rate | partly (`open`) |

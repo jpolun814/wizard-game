@@ -4,8 +4,8 @@ extends RefCounted
 ## What an AI wizard believes of each rival, from what has been on its screen and nothing else,
 ## started from what is usual in recorded play (`BrainPriors`)
 ## and moved by what it sees (docs/handoff/25_ai_decisions.md):
-## which spells they hold Dirichlet-multinomial over every attacking spell that is not in its own
-## book (no page is in two places)
+##   which spells they hold   Dirichlet-multinomial over every attacking spell, its own among them
+##                            (a world lays copies of any page: see Pages.COPY_SHARE)
 ##   how often they cast      Gamma-Poisson
 ##   how easily they are hit  Gamma-Poisson on the ratio of hits seen to hits expected
 ##   stamina                  the game's own rule, run forward from the casts seen
@@ -216,23 +216,17 @@ func cast_rate(other: Wizard) -> float:
 ## probability is casts that are not attacks.)
 func spells_of(other: Wizard) -> Dictionary:
 	var row := record(other)
-	var held := []
-	if not wizard.ledger.everything:
-		held = SpellData.spells.keys().filter(wizard.ledger.knows_spell)
-	return chances(held, row["casts"], row["total"], row["holds"])
+	return chances(row["casts"], row["total"], row["holds"])
 
 
-## The Dirichlet-multinomial estimate behind it: what recorded play casts, leaving out the pages it
-## holds itself (no page is in two books), corrected by what
-## this rival has been seen to cast.
-static func chances(held: Array, seen: Dictionary, total: int, theirs := {}) -> Dictionary:
+## The Dirichlet-multinomial estimate behind it: what recorded play casts, corrected by what this
+## rival has been seen to cast and the pages they were seen to take (`theirs`).
+static func chances(seen: Dictionary, total: int, theirs := {}) -> Dictionary:
 	var base := {}
 	var all := 0.0
 	for name: String in SpellData.spells:
 		if SpellData.spells[name].strikes.is_empty():
 			all += BrainPriors.spell_share(name)
-			continue
-		if held.has(name) and not seen.has(name):
 			continue
 		base[name] = BrainPriors.spell_share(name)
 		# known to be in their book: P(cast | held) = P(cast) / P(held), with P(held) the share of all
