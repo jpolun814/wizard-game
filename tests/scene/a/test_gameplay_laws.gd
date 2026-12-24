@@ -172,6 +172,20 @@ func test_interrupted_person_on_the_server_waits_for_release() -> void:
 	person.free()
 
 
+## A packed play log that reads back empty is not sent: nothing would be kept of it, and its file
+## would be deleted as kept.
+func test_unreadable_play_log_stays() -> void:
+	OS.set_environment("WIZARD_PORT", "0")  # (any free port)
+	assert_eq(Net.host(), OK)
+	var path := "user://net_unreadable.jsonl.zst"
+	FileAccess.open(path, FileAccess.WRITE).close()  # (it reads back as nothing)
+	MatchRecorder.send_packed(path)
+	assert_true(FileAccess.file_exists(path), "the only copy stays")
+	Net.leave()
+	OS.unset_environment("WIZARD_PORT")
+	DirAccess.remove_absolute(path)
+
+
 ## K shows the fps counter, with its figures, even where the performance log cannot be written.
 func test_fps_counter_works_without_a_log() -> void:
 	var was := bool(GameSettings.get_value("perf_counter"))

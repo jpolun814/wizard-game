@@ -182,13 +182,19 @@ func _close() -> void:
 		if is_instance_valid(w) and w.dead:
 			_write_fall(w)
 	_write("end")
-	_log.close(_send if _path.begins_with("%s/net_" % folder) else Callable())
+	_log.close(send_packed if _path.begins_with("%s/net_" % folder) else Callable())
 
 
-static func _send(packed: String) -> void:
+## Gives a packed log to Net, which deletes the file once it is kept. One that reads back empty is
+## not sent: its file stays.
+static func send_packed(packed: String) -> void:
 	if not is_instance_valid(Net):
 		return  # (the game is closing, and the log stays on this machine)
-	Net.send_play_log(packed.get_file(), FileAccess.get_file_as_bytes(packed), packed)
+	var bytes := FileAccess.get_file_as_bytes(packed)
+	if bytes.is_empty():
+		push_warning("the play log %s could not be read: it is not sent" % packed)
+		return
+	Net.send_play_log(packed.get_file(), bytes, packed)
 
 
 ## The recorder of the world a node stands in, or nothing.
