@@ -144,9 +144,11 @@ func test_a_rift_with_nowhere_to_go_costs_nothing() -> void:
 	world.player.ledger = Ledger.complete()
 	world.nav = WorldNav.new()  # no ground to land on
 	var most := world.player.max_stamina
+	var breath := world.player.stamina
 	var at := world.player.global_position
 	assert_false(world.rituals.said(world.player, "rift", 1.0, false))
 	assert_eq(world.player.max_stamina, most)
+	assert_eq(world.player.stamina, breath)
 	assert_eq(world.player.global_position, at)
 
 

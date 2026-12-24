@@ -62,13 +62,11 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	if data["kind"] == "toggle":
 		return _toggled(speaker, data, acc)
 
-	if id == "rift" and (speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST):
-		var too_weak := "Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired."
-		if mine:
-			arena.hud.show_message(too_weak, Color("#ffb86b"))
-		arena.casting.tell(speaker, "message", too_weak, Color("#ffb86b"))
-		Sfx.cue("rituals", "misfire", speaker.center(), -6.0)
-		return false
+	var rift := Vector2.INF
+	if id == "rift":
+		rift = _rift_opening(speaker)
+		if rift == Vector2.INF:
+			return false
 	var power := RitualInput.power_for(acc)
 	if power <= 0.0:
 		speaker.take_damage(15)
@@ -79,18 +77,32 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 	arena.show_chant(String(speaker.name))
 	Net.send(arena, &"show_chant", [String(speaker.name)])
 	grant(speaker, id, power)
-	return _work(speaker, id)
-
-
-## What a chant does the moment it takes. False when it could not be done, and nothing was paid.
-func _work(speaker: Wizard, id: String) -> bool:
 	match id:
 		"rift":
-			return _rift(speaker)
+			_rift(speaker, rift)
 		"dowsing":
-			if speaker == arena.player:
+			if mine:
 				_dowse()
 	return true
+
+
+## Where a Rift would take the speaker, found before the chant takes hold. INF when it may not be
+## done (too weak to bear it, or nowhere to go): the speaker is told why, and nothing is paid.
+func _rift_opening(speaker: Wizard) -> Vector2:
+	var mine := speaker == arena.player
+	if speaker.max_stamina - RIFT_WEAR < RIFT_LEAST or speaker.stamina < RIFT_LEAST:
+		var too_weak := "Too frail." if speaker.stamina >= RIFT_LEAST else "Too tired."
+		if mine:
+			arena.hud.show_message(too_weak, Color("#ffb86b"))
+		arena.casting.tell(speaker, "message", too_weak, Color("#ffb86b"))
+		Sfx.cue("rituals", "misfire", speaker.center(), -6.0)
+		return Vector2.INF
+	var spot := arena.rift_spot(speaker.global_position, speaker)
+	if spot == Vector2.INF:
+		if mine:
+			arena.casting.misfire_puff()
+		arena.casting.tell(speaker, "misfire")
+	return spot
 
 
 ## A chant that shows a screen has been said. At the person's own machine it shows there; for a
@@ -193,16 +205,10 @@ func _dowse() -> void:
 
 
 ## The Rift: the wizard is torn away and set down somewhere else, with no stamina left and 35 less
-## to ever have. False, and nothing is paid, when there is nowhere to go.
-func _rift(player: Wizard) -> bool:
+## to ever have.
+func _rift(player: Wizard, spot: Vector2) -> void:
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	var start: Vector2 = player.global_position
-	var spot := arena.rift_spot(start, player)
-	if spot == Vector2.INF:
-		if player == arena.player:
-			arena.casting.misfire_puff()
-		arena.casting.tell(player, "misfire")
-		return false
 	player.max_stamina -= RIFT_WEAR
 	WizardBody.drain(player, player.stamina)
 	player.stamina = minf(player.stamina, player.max_stamina)
@@ -214,7 +220,6 @@ func _rift(player: Wizard) -> bool:
 	Fx.pop(arena, player.global_position + Vector2(0, -24), "twirl_02", color, 24.0, 0.3, 2.4, -8.0)
 	Fx.burst(arena, player.global_position + Vector2(0, -24), color, 16, 140.0, 0.3, true)
 	Sfx.cue("rituals", "dark_whoosh", player.global_position, -2.0)
-	return true
 
 
 ## A toggle chant shows or hides a HUD module. Incantations cost no stamina.
