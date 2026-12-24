@@ -68,6 +68,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_hands.gd` | `HandOptions` | every thing the hands can do now, each scored |
 | `brain_places.gd` | `BrainPlaces` | every place the feet can make for nearby, each scored |
 | `brain_goals.gd` | `BrainGoals` | where to travel: every page, portal, gate, rival, unseen ground, each scored |
+| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place |
 | `brain_progress.gd` | `BrainProgress` | how each errand is getting on: the time and the tries that came to nothing |
 | `wizard_brain.gd` | `WizardBrain` | sense, picture, choose, carry out |
 | `sky_brain.gd`, `sky_places.gd`, `sky_goals.gd` | `SkyBrain`, `SkyPlaces`, `SkyGoals` | the same, for the sky world, where places are anywhere in the air |

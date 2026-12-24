@@ -72,6 +72,7 @@ var self_model: SelfModel
 var stamina_value: StaminaValue
 var ground: BrainGround
 var travel: BrainTravel
+var breath: BrainBreath
 var explore: BrainExplore
 var go: MoveDo  # getting somewhere by its spells
 var chant: BrainChant
@@ -124,6 +125,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	hand = BrainHand.new(self, body)
 	go = MoveDo.new(self, body)
 	travel = BrainTravel.new(self, body)
+	breath = BrainBreath.new(self, body)
 	explore = BrainExplore.new(self, body)
 	chant = BrainChant.new(self, body)
 	danger = BrainDanger.new(self, body)
@@ -396,8 +398,11 @@ func foe() -> Wizard:
 
 
 ## The pull of gravity on a stroke it draws now: the screen follows a wizard that falls, and drags
-## the stroke with it.
+## the stroke with it. (In deep water it sinks, slower and no faster than so much: see
+## WizardMotion.fall.)
 func drag_gravity() -> float:
+	if wizard.swim_time > 0.0 and not wizard.is_on_floor():
+		return Wizard.SWIM_GRAVITY if wizard.velocity.y < Wizard.SINK_SPEED else 0.0
 	return 0.0 if wizard.is_on_floor() else wizard.gravity
 
 

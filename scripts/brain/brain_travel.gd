@@ -457,13 +457,12 @@ func swim(delta: float) -> float:
 	stroke_in -= delta
 	wizard.pad.dive = false
 	var here := wizard.center()
-	var air := _nearest_air(here)
+	var air := brain.breath.nearest_air(here)
 	if wizard.deep_breath_time > 0.0:
 		for_air = false
 	# (the way across and then up, which it may have to take)
-	elif wizard.lungs.submerged() and wizard.lungs.air < (absf(air.x - here.x)
-		+ absf(air.y - here.y)) / (Wizard.SWIM_STROKE - Wizard.SWIM_GRAVITY * Wizard.STROKE_EVERY
-		* 0.5) + brain.reaction_time():
+	elif (wizard.lungs.submerged()
+			and wizard.lungs.air < BrainBreath.seconds(here, air) + brain.reaction_time()):
 		for_air = true
 	elif for_air and wizard.lungs.air >= Lungs.BREATH:
 		for_air = false
@@ -524,32 +523,6 @@ func _inside_solid(point: Vector2) -> bool:
 	query.position = point
 	query.collision_mask = 1
 	return not wizard.get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
-
-
-## The nearest air from under the water: the surface straight over it when nothing solid is in the
-## way, else over open water a little to one side,
-## or an air pocket (AirPocket) if one is nearer.
-func _nearest_air(here: Vector2) -> Vector2:
-	var top := wizard.lungs.surface()
-	if top == INF:
-		return here  # (in no water: it is breathing)
-	var best := Vector2.INF
-	var half := wizard.eyes.rect().size.x * 0.5  # as far to either side as it can see
-	for dx: float in [0.0, -0.15 * half, 0.15 * half, -0.35 * half, 0.35 * half, -0.6 * half,
-		0.6 * half, -half, half]:
-		var below := Vector2(here.x + dx, here.y)
-		var over := Vector2(below.x, top - 30.0)  # (its head out of the water)
-		if (dx == 0.0 or brain.danger.clear_line(here, below)) and brain.danger.clear_line(below, over):
-			best = over
-			break
-	for pocket: Sighting in brain.notice.known(&"air_pockets"):
-		var inside := pocket.global_position + Vector2(0.0, -(pocket.facts["size"] as Vector2).y * 0.5)
-		if not brain.danger.clear_line(here, inside):
-			# (a pocket behind a wreck's hull is no use: it is reached round the hull, not through it)
-			continue
-		if best == Vector2.INF or here.distance_to(inside) < here.distance_to(best):
-			best = inside
-	return best if best != Vector2.INF else Vector2(here.x, top - 30.0)
 
 
 ## The way to a place, as a person would know it (owner, 2026-11-12: the brain planned its ways with

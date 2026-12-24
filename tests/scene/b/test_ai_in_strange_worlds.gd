@@ -53,3 +53,55 @@ func test_it_does_not_press_against_the_bottom_of_the_sky() -> void:
 	gut.p("pressed %d of 300 frames, looking at %s from %s" % [pressed, brain.goals.get("_look"),
 		me.global_position])
 	assert_lt(pressed, 150, "frames of five seconds against the end of the sky")
+
+
+## Its breath is running out in the middle of a fight under water: it goes up for air, whatever its
+## feet were doing there, and does not drown at the bottom with the surface in reach (#323).
+func test_it_goes_up_for_air_out_of_a_fight() -> void:
+	var me := await _alone_in("ocean")
+	var foe := _rival_of(me)
+	for on_the_bed: bool in [false, true]:
+		var at := _deep_water(me, on_the_bed)
+		me.global_position = at
+		me.velocity = Vector2.ZERO
+		me.max_stamina = 100.0
+		await wait_physics_frames(3)
+		me.lungs.air = 3.0
+		var drowned := 0
+		var up := false
+		for _k in 480:
+			foe.global_position = at + Vector2(180.0, 0.0)
+			foe.max_stamina = 100.0
+			foe.stamina = 100.0
+			await wait_physics_frames(1)
+			up = up or not me.lungs.submerged()
+			if me.lungs.submerged() and me.lungs.air <= 0.0:
+				drowned += 1
+		var said := "from the bed" if on_the_bed else "from open water"
+		gut.p("%s: drowning %d of 480 frames, came up %s" % [said, drowned, up])
+		assert_true(up, "came up for air, " + said)
+		# (five of these eight seconds are past its breath, had it stayed down; a blow may be worth some)
+		assert_lt(drowned, 150, "frames without a breath, " + said)
+
+
+## Somebody for it to fight, held still beside it.
+func _rival_of(me: Wizard) -> Wizard:
+	for seat: Wizard in _host.current.seats:
+		if is_instance_valid(seat) and seat != me:
+			seat.untouchable = 0.0
+			return seat
+	return null
+
+
+## A place in the open sea, on its bed or some way over it.
+func _deep_water(me: Wizard, on_the_bed: bool) -> Vector2:
+	var sea: Rect2 = me.get_tree().get_first_node_in_group("waters").region()
+	var space := me.get_world_2d().direct_space_state
+	var bed := sea.position
+	for k in range(1, 20):  # (the deepest of a few places: there are islands and wrecks)
+		var top := Vector2(sea.position.x + sea.size.x * k / 20.0, sea.position.y + 40.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(top,
+			top + Vector2(0.0, 1000.0), 1))
+		if not hit.is_empty() and hit["position"].y > bed.y:
+			bed = hit["position"]
+	return bed - Vector2(0.0, 2.0 if on_the_bed else 150.0)

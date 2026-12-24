@@ -38,9 +38,11 @@ Breath is the only pressure: no damage from depth, and a fire spell cast under w
   and the hulls go straight down into the floor: a wedge of water under an overhanging hull trapped swimmers.
 - **Driftwood** (`Driftwood`) is a one-way platform at the waterline; **kelp** (`KelpPatch`) slows and hides. A bonfire under water goes out (`Bonfire.drowned`).
 - **The AI** swims straight for its goal (`BrainTravel.swim`), with a stroke at a person's pace, and goes up for air when its breath would only just last the way:
-  straight up, to open water to one side, or to an air pocket it can reach in a straight line (`_nearest_air`). It goes across under a hull before it strokes up,
+  straight up, to open water to one side, or to an air pocket it can reach in a straight line (`BrainBreath.nearest_air`). It goes across under a hull before it strokes up,
   drops through a deck or driftwood to get under it, gives up a place inside a hull (`_inside_solid`) and does not search a wreck's hold square by square (`Wreck.covers`).
   It still spends more time round the wrecks than elsewhere.
+- **Its breath in a fight** (`BrainBreath`): what drowning would take (`Lungs.DROWN_RATE`, for the seconds it would be without air, the way up included) counts against
+  every place its feet could make for, and going up for air is one of those places. A blow worth more than the breath it costs is still struck.
 - **Not verified:** how swimming feels, and the balance of breath against the distance between air pockets.
 
 ## The sky (`sky`, "The Open Sky")
