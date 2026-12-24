@@ -182,6 +182,39 @@ func test_frost_bridge_freezes_past_a_step_at_either_end() -> void:
 	ground.free()
 
 
+## A wall taller than the rays that read the ground start over is not open ground: the ice stops at
+## it, and a wave reads it as a rise and does not run on as though the floor were clear.
+func test_frost_bridge_and_tide_surf_meet_a_tall_wall() -> void:
+	var ground := _rock(UP + Vector2(0.0, 20.0), Vector2(600.0, 40.0))
+	var wall := StoneWall.new()
+	wall.wall_length = 240.0
+	wall.wall_texture = _lab.earth_texture()
+	_lab.add_child(wall)
+	wall.setup("Stone Wall", _spot + UP + Vector2(60.0, 4.0), -PI * 0.5)
+	await wait_seconds(1.0)
+	var near_side := wall.footprint().position.x - _spot.x
+	var bridge := FrostBridge.new()
+	bridge.line = PackedVector2Array([_spot + UP + Vector2(-150.0, -4.0),
+		_spot + UP + Vector2(150.0, -4.0)])
+	var before := _sheets()
+	_lab.add_child(bridge)
+	await wait_physics_frames(2)
+	var made := _sheets().filter(func(n: Node) -> bool: return not before.has(n))
+	assert_eq(made.size(), 1)
+	for sheet: IceSheet in made:
+		assert_lt(sheet.position.x + sheet.width - _spot.x, near_side + 1.0, "ice")
+		sheet.free()
+	var caster := _wizard(UP + Vector2(30.0, 0.0))
+	_surf(caster)
+	await wait_physics_frames(2)
+	var surf: TideSurf = _lab.get_tree().get_nodes_in_group("tide_surfs")[0]
+	assert_lt(surf._ground_at(30.0), -50.0, "the wave reads the wall")
+	surf.free()
+	caster.free()
+	wall.free()
+	ground.free()
+
+
 func _sheets() -> Array:
 	return _lab.get_children().filter(func(n: Node) -> bool: return n is IceSheet)
 

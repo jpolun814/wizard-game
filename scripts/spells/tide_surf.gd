@@ -35,6 +35,7 @@ const POND_DEPTH := 112.0
 # it (its first few rows are a band of their own), found by comparing the two
 const SKIN_DEPTH := 14.0
 const GROUND_STEP := 8.0  # the distance between the points where the ground is read
+const MOST_RISE := 60.0  # the most the ground is read as standing over or under the rider's feet
 const STEP := 4.0        # the distance between the points of its outline
 
 
@@ -200,9 +201,12 @@ func _read_ground() -> void:
 		if hit.is_empty():
 			_floor[k] = NAN  # inside rock, or over a drop: filled in from its neighbors below
 			continue
+		if SpellTargets.built_over(get_world_2d(), hit["position"]):
+			_floor[k] = -MOST_RISE  # a wall too tall for the ray to start over: the wave meets it
+			continue
 		var bed: float = hit["position"].y
 		_floor[k] = clampf(minf(bed, _water_top(Vector2(from.x, bed), from.y)) - global_position.y + 4.0,
-			-60.0, 60.0)
+			-MOST_RISE, MOST_RISE)
 	# the point under the rider: a gap takes the value of the nearest point toward it
 	var here := clampi(int(-BACK / GROUND_STEP), 0, count - 1)
 	if is_nan(_floor[here]):

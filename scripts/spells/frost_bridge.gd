@@ -60,7 +60,9 @@ func _freeze_ground(box: Rect2) -> bool:
 	var run_level := INF  # (no stretch yet)
 	var x := box.position.x
 	while x <= box.end.x:
-		var here := SpellTargets.solid_below(world, Vector2(x, middle.y - 200.0), 400.0).y
+		var found := SpellTargets.solid_below(world, Vector2(x, middle.y - 200.0), 400.0)
+		# (under a wall there is no ground to freeze: the sheet stops at it)
+		var here := INF if SpellTargets.built_over(world, found) else found.y
 		if absf(here - run_level) > LEVEL:
 			# a step: a new stretch begins, if the line was drawn near the ground here
 			run_level = here if _drawn_near(box, here) else INF

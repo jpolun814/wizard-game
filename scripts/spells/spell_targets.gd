@@ -279,6 +279,16 @@ static func solid_below(world: World2D, point: Vector2, reach := 800.0) -> Vecto
 	return hit["position"] if not hit.is_empty() else Vector2(point.x, ArenaGen.GROUND_Y)
 
 
+## Whether something solid stands on a floor that a ray down has found. A ray that starts inside a
+## solid slab, such as a tall Stone Wall, passes out of it and finds the floor under it: that floor
+## is not open ground.
+static func built_over(world: World2D, floor_at: Vector2) -> bool:
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = floor_at + Vector2(0.0, -2.0)
+	query.collision_mask = 1
+	return not world.direct_space_state.intersect_point(query, 1).is_empty()
+
+
 ## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke
 ## blocks any line of sight
 ## through it. Inside an eclipse you only see what is close, unless a flare lights the spot.
