@@ -84,6 +84,19 @@ func test_it_goes_up_for_air_out_of_a_fight() -> void:
 		assert_lt(drowned, 150, "frames without a breath, " + said)
 
 
+## Going up for air is weighed only by one who can run out of it.
+func test_with_the_deep_breath_it_does_not_think_of_air() -> void:
+	var me := await _alone_in("ocean")
+	me.brain.dormant = true
+	me.global_position = _deep_water(me, false)
+	await wait_physics_frames(3)
+	for blessed: bool in [false, true]:
+		me.deep_breath_time = 30.0 if blessed else 0.0
+		me.brain.places.choose()
+		var kinds: Array = me.brain.places.scored.map(func(p: Dictionary) -> String: return p["kind"])
+		assert_eq(kinds.has("air"), not blessed, "blessed: %s" % blessed)
+
+
 ## Somebody for it to fight, held still beside it.
 func _rival_of(me: Wizard) -> Wizard:
 	for seat: Wizard in _host.current.seats:

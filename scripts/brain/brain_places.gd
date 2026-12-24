@@ -82,7 +82,8 @@ func choose() -> void:
 				var there := here + Vector2(side * Wizard.SPEED * air, 0.0)
 				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, Wizard.SPEED, horizon,
 					true)
-	if brain.breath.holding():
+	# (with the Blessing of the Deep Breath its lungs are full when that ends: it has no need of air)
+	if brain.breath.holding() and wizard.deep_breath_time <= 0.0:
 		var up := brain.breath.up()
 		_add_place({"kind": "air"}, up, BrainBreath.seconds(here, up), Wizard.SPEED, horizon, false)
 	PerfTimer.begin(&"places_spell_way")

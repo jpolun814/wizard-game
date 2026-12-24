@@ -15,8 +15,7 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## Whether its head is under and it will need to come up: the Blessing of the Deep Breath is a
-## breath too, which runs out, and stone does not breathe.
+## Whether its head is under and its breath runs down there. (Stone does not breathe.)
 func holding() -> bool:
 	return wizard.lungs.submerged() and not wizard.golem.on
 
