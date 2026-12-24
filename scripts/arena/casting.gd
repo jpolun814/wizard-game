@@ -208,10 +208,21 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	wizard: Wizard) -> Dictionary:
 	if spell == "Icicles" and arena.spawner.shapes.icicle_spots(info).is_empty():
 		return {"text": "No ceiling", "color": Color("#dff6ff"), "sound": true}
+	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
+		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	return _finds_nothing(spell, aim, origin, wizard)
+
+
+## Whether anything solid lies under the middle of a line drawn, for what has to lie on the ground.
+func _has_ground_under(line: PackedVector2Array, wizard: Wizard) -> bool:
+	var middle: Vector2 = SpellCast.middle_of(line)
+	var world := wizard.get_world_2d()
+	# (a look that hits nothing ends where its reach does, so two reaches then differ)
+	return (SpellTargets.solid_below(world, middle)
+			== SpellTargets.solid_below(world, middle, SpellTargets.DEEPEST))
 
 
 ## The same for a spell that must find someone or something and does not.

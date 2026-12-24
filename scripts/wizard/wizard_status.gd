@@ -103,3 +103,8 @@ static func raise_shield(w: Wizard, seconds: float) -> void:
 static func start_surf(w: Wizard, direction: float, seconds: float) -> void:
 	w.surf_dir = signf(direction) if direction != 0.0 else w.facing
 	w.surf_time = seconds
+
+
+## Frozen, fainted or asleep: a swing already begun is stopped, and does not land afterwards.
+static func stops_swing(w: Wizard) -> bool:
+	return w.fainted or w.asleep or w.is_frozen()

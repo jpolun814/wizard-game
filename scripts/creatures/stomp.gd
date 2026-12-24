@@ -2,8 +2,8 @@ class_name Stomp
 extends RefCounted
 
 ## A giant's stomp: its foot comes down in front of it, breaking any stone wall or boulder there,
-## hurting every other enemy close by, and sticking the player in the ground or throwing them if
-## they are in reach. Reached as `mob.stomp`. (Only a creature of the "smash" kind uses it.)
+## hurting every other enemy close by, and sticking every wizard under it in the ground or
+## throwing them. Reached as `mob.stomp`. (Only a creature of the "smash" kind uses it.)
 
 const WINDUP := 0.9  # a giant draws its leg back this long before it stomps
 const REACH := 130.0  # how far in front of it a smash lands
@@ -81,9 +81,8 @@ func show_landing(from: Vector2, facing: float) -> void:
 		Fx.debris(mob.get_parent(), spot, Color("#8a7058"), 6, 150.0)
 
 
-## The foot comes down. Of the wizards it hurts one: `meant`, whom it was begun at, if they are
-## still on the ground it covers, and otherwise the one the giant has its eye on now.
-func land(meant: Node2D = null) -> void:
+## The foot comes down, on everyone under it.
+func land() -> void:
 	var tree := mob.get_tree()
 	var facing := mob.facing
 	var point := mob.global_position + Vector2(REACH * facing, HEIGHT)
@@ -100,11 +99,9 @@ func land(meant: Node2D = null) -> void:
 	for decoy: Decoy in tree.get_nodes_in_group("decoys"):
 		if _covers(decoy.center()):
 			Blows.land(decoy, damage, mob)
-	# The first stomp that catches the player sticks them
-	# in the ground; a stomp that catches them while they are stuck throws them far away and frees
-	# them. (Their own machine sees to it, wherever that is: see Blows.)
-	var player: Node2D = mob.player if is_instance_valid(mob.player) else null
-	if meant is Wizard and _covers(meant.center()):
-		player = meant
-	if player and not player.dead and _covers(player.center()):
-		Blows.land(player, damage, mob, "", Vector2(facing * 900.0, -220.0), STUCK)
+	# The first stomp that catches a wizard sticks them in the ground; a stomp that catches them
+	# while they are stuck throws them far away and frees them. (Their own machine sees to it,
+	# wherever that is: see Blows.)
+	for wizard: Wizard in tree.get_nodes_in_group("wizards"):
+		if not wizard.dead and _covers(wizard.center()):
+			Blows.land(wizard, damage, mob, "Earth", Vector2(facing * 900.0, -220.0), STUCK)

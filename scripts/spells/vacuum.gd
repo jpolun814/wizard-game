@@ -61,5 +61,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(target):
+	if is_instance_valid(target) and not _another_holds():
 		target.lungs.smother(false)
+
+
+## Whether another bubble is still on the same head.
+func _another_holds() -> bool:
+	for vacuum: Vacuum in get_tree().get_nodes_in_group("vacuums"):
+		if vacuum != self and vacuum.target == target:
+			return true
+	return false

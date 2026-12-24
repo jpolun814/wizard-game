@@ -228,7 +228,7 @@ var air_jump_time: float: # the Blessing of Skystep: a jump in the air is allowe
 var adrenaline_time: float:
 	get: return status.left(&"adrenaline")
 	set(seconds): status.set_left(&"adrenaline", seconds)
-# Obsidian Armor: shots do half, lava does nothing, and the wizard is slower while this lasts
+# Obsidian Armor: shots do half, fire and lava do nothing, and the wizard is slower while this lasts
 var obsidian_time: float:
 	get: return status.left(&"obsidian")
 	set(seconds): status.set_left(&"obsidian", seconds)
@@ -723,6 +723,7 @@ func swim() -> void:
 func pull(force: Vector2, delta: float) -> void:
 	if is_likeness() and not WizardNet.is_mine(self):
 		return
+	vine.knock_off()
 	WizardMotion.free_from_ground(self)
 	if WizardMotion.in_free_air(self):
 		# Every pull was tuned against a shove shedding SHOVE_SHED each second. In the air it sheds only
@@ -741,6 +742,7 @@ func pull(force: Vector2, delta: float) -> void:
 func push(impulse: Vector2) -> void:
 	if is_likeness() and not WizardNet.is_mine(self):
 		return
+	vine.knock_off()
 	WizardMotion.free_from_ground(self)
 	launched = true
 	shove = impulse
@@ -829,7 +831,7 @@ func _struck_by_a_punch(puncher: String) -> void:
 	if from == null or from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
 		return
 	MatchStats.of(self).strike(from)
-	take_damage(Punch.DAMAGE, false, false, null, from)
+	take_damage(Damage.from_the_striker(Punch.DAMAGE, from), false, false, null, from)
 	MatchStats.of(self).strike(null)
 
 

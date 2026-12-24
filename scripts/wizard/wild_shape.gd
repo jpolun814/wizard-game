@@ -106,6 +106,8 @@ func set_timers(t: Dictionary) -> void:
 
 func tick(delta: float) -> void:
 	_claw_cool -= delta
+	if WizardStatus.stops_swing(wizard):
+		_claw_in = -1.0
 	if _claw_in >= 0.0:
 		_claw_in -= delta
 		if _claw_in < 0.0:

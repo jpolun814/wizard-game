@@ -221,6 +221,9 @@ func tick(delta: float) -> void:
 	_smash_left = maxf(_smash_left - delta, 0.0)
 	_slam_cool -= delta
 	_smash_cool -= delta
+	if WizardStatus.stops_swing(wizard):
+		_slam_in = -1.0
+		_smash_in = -1.0
 	if _slam_in >= 0.0:
 		_slam_in -= delta
 		if _slam_in < 0.0:

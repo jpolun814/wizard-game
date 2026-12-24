@@ -34,6 +34,7 @@ func _physics_process(_delta: float) -> void:
 	var tree := get_tree()
 	_blow(tree)
 	_rain_puts_out(tree)
+	_rain_washes(tree)
 	var sources := tree.get_nodes_in_group("waters")
 	if sources.is_empty():
 		return
@@ -73,6 +74,16 @@ func _rain_puts_out(tree: SceneTree) -> void:
 		for point in points_of(fire):
 			if rained_on(tree, fire.get_world_2d(), point):
 				put_out(fire, point)
+				break
+
+
+## Rain washes oil away, as other water does.
+func _rain_washes(tree: SceneTree) -> void:
+	for slick: OilSlick in tree.get_nodes_in_group("oil_slicks"):
+		for point in slick.lies_at():
+			# (looked for from just over the ground the oil lies on, which is no roof over it)
+			if rained_on(tree, slick.get_world_2d(), point + Vector2(0.0, -6.0)):
+				slick.wash_away()
 				break
 
 

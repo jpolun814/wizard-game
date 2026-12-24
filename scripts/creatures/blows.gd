@@ -29,6 +29,10 @@ static func strike_wizard(wizard: Wizard, amount: int, by: Node, school: String,
 	stick: float) -> void:
 	if by is Mob:
 		_name_owner(wizard, by)
+		# (a blow that says what it is, as a stomp does, goes by that; any other is its creature's)
+		var of: String = school if school != "" else Mob.kinds[by.kind].school
+		var kind := Damage.kind_of(of)
+		amount = Damage.out_of_the_ice(wizard, amount, kind)
 		wizard.take_damage(amount, true, false, null, by)
 		MatchStats.of(wizard).strike(null)  # (a blow that was turned away is no longer waiting)
 	else:

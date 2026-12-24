@@ -13,7 +13,7 @@ extends Node2D
 
 const LIFE := 1.1          # how long the fire pours out
 const TICK := 0.2          # how often it burns what it touches
-const DAMAGE := 3
+const DAMAGE := 2.4
 const MIN_SPREAD := 0.45   # radians: the narrowest and widest a cone can be
 const MAX_SPREAD := 1.3
 const MIN_REACH := 110.0
@@ -209,7 +209,8 @@ func _burn() -> void:
 			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
 				var whole := WholeHits.take(owed, body, damage)
 				if whole > 0:
-					SpellTargets.hurt(body, whole, "Fire", false, false, self)
+					# (no safety follows a tick: every one of them counts)
+					SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
 				# and the flame lashes the one it burns
 				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())
 				break
@@ -301,9 +302,3 @@ func fire_profile() -> Array:
 	for point in flame_points():
 		fires.append({"at": point, "heat": 1.0, "size": -10.0, "shot": false})
 	return fires
-
-
-## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
-## moment, and another spell can (see Wizard.take_damage).
-func hit_source() -> Object:
-	return self

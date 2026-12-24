@@ -6,7 +6,7 @@ extends Node2D
 ## harm, until
 ## a fire touches it: then the whole slick goes up at once, in patches of burning ground, and
 ## whoever is in it burns (and an oiled wizard burns twice as long).
-## Water washes it away (Elements).
+## Water and rain wash it away (Elements).
 
 const LIFE := 60.0
 const MIN_WIDTH := 70.0

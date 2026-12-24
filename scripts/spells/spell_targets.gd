@@ -71,19 +71,13 @@ static func decides() -> bool:
 ## the ice). Every blow of a spell goes through here once, on its way to `take_damage`: those that
 ## `hurt` lands, and a shot's, which says for itself how a body is safe after it.
 static func under_the_laws(body: Node, amount: int, school: String, by: Node) -> int:
-	var striker := striker_of(by)
-	if striker != null and striker.adrenaline_time > 0.0:
-		amount = roundi(amount * Wizard.ADRENALINE_DEALT)  # blood racing in the one who struck
+	amount = Damage.from_the_striker(amount, by)
 	var kind := Damage.kind_of(school, by)
+	if body is Wizard and WizardStatus.proof_against(body, kind):
+		return 0  # black glass: no fire reaches through it
 	# what a blow of this kind does besides harm: any body
 	amount = Damage.laws(body, amount, kind, by)
-	# (a creature breaks out of its ice in its own `take_damage`)
-	if body is Wizard and decides() and Damage.shatters(kind) and body.is_frozen():
-		amount = roundi(amount * Damage.SHATTER)
-		body.thaw()
-		Shatter.spawn(body.get_parent(), body.center(), Color("#cdeeff"))
-		Sfx.cue("ice_block", "shatter", body.center())
-	return amount
+	return Damage.out_of_the_ice(body, amount, kind)
 
 
 ## Hurts the body. Enemies take school damage (weak, resisted); a wizard, whoever plays it, takes it

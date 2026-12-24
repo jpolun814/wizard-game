@@ -40,8 +40,8 @@ func set_timers(t: Dictionary) -> void:
 
 func tick(delta: float) -> void:
 	_cool -= delta
-	if wizard.dead:
-		_land_in = -1.0  # what the fallen had begun does not land
+	if wizard.dead or WizardStatus.stops_swing(wizard):
+		_land_in = -1.0  # what had been begun does not land
 	if _land_in >= 0.0:
 		_land_in -= delta
 		if _land_in < 0.0:
@@ -94,11 +94,12 @@ func _hit(body: Node2D) -> void:
 		return
 	var at := SpellTargets.center_of(body)
 	MatchStats.of(wizard).strike(wizard)
+	var harm := Damage.from_the_striker(DAMAGE, wizard)
 	if body.is_in_group("wizards"):
 		var target := body as Wizard
 		if not target.is_likeness():
 			# (false: no safety follows it, and none stops it)
-			target.take_damage(DAMAGE, false, false, null, wizard)
+			target.take_damage(harm, false, false, null, wizard)
 		# played between friends, the one who is hit decides: their machine is told of the punch
 		# (under a server, this machine's prediction swings too, and replays: the server strikes)
 		elif SpellTargets.decides():
@@ -108,7 +109,7 @@ func _hit(body: Node2D) -> void:
 		if SpellTargets.decides():
 			Net.send(body, &"_struck_by_a_punch", [String(wizard.name)])
 	else:
-		body.take_damage(DAMAGE, "", false, wizard)
+		body.take_damage(harm, "", false, wizard)
 	MatchStats.of(wizard).strike(null)
 	Sfx.cue("punch", "hit", at, -4.0)
 	Fx.burst(wizard.get_parent(), at, Color(0.9, 0.85, 0.8), 4, 90.0, 0.2, true)

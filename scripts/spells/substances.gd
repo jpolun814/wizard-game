@@ -55,6 +55,8 @@ static func soak(body: Node, seconds := WET_SECONDS) -> void:
 ## Fire on the body for as long as the fire's flames last. A wet body cannot be lit. Oil on the body
 ## burns longer, and burns away.
 static func ignite(body: Node, seconds := BURN_SECONDS, by: Node = null) -> void:
+	if body is Wizard and WizardStatus.proof_against(body, Damage.HEAT):
+		return
 	if not SpellTargets.decides():
 		# (the server does this to the body; a person's own machine keeps the burn going as the
 		# server does while they stand in the fire, or its count would run down between its words)
@@ -193,6 +195,8 @@ static func immune_to(body: Node, harm: String) -> bool:
 ## A burn bites: harm of heat, which a creature that resists fire takes none of. It is a blow of
 ## whoever lit it: counted as theirs, and harder on one they have cursed.
 static func burn_bite(body: Node, damage: int) -> void:
+	if body is Wizard and WizardStatus.proof_against(body, Damage.HEAT):
+		return  # (alight before the black glass came on)
 	var by := lighter_of(body)
 	MatchStats.of(body).strike(by, "Fire")
 	# (not `hurt`: a burn that sets alight what it bites would never end)

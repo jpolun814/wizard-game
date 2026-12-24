@@ -48,3 +48,22 @@ static func laws(body: Node, amount: int, kind: String, by: Node = null) -> int:
 ## Whether a blow of this kind breaks a body out of the ice.
 static func shatters(kind: String) -> bool:
 	return kind == FORCE
+
+
+## The harm of a blow as the one who struck it deals it: harder while their blood is racing.
+static func from_the_striker(amount: int, by: Node) -> int:
+	var striker := SpellTargets.striker_of(by)
+	if striker != null and striker.adrenaline_time > 0.0:
+		return roundi(amount * Wizard.ADRENALINE_DEALT)
+	return amount
+
+
+## A heavy enough blow breaks a frozen wizard out of the ice and does more for it. (A creature
+## breaks out of its ice in its own `take_damage`.)
+static func out_of_the_ice(body: Node, amount: int, kind: String) -> int:
+	if body is Wizard and SpellTargets.decides() and shatters(kind) and body.is_frozen():
+		amount = roundi(amount * SHATTER)
+		body.thaw()
+		Shatter.spawn(body.get_parent(), body.center(), Color("#cdeeff"))
+		Sfx.cue("ice_block", "shatter", body.center())
+	return amount

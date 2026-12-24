@@ -10,6 +10,7 @@ targeting = "cone"
 cost = 22.0
 effect = "Breathe out a cone of fire."
 damage = "12 dmg/sec"
+damage_figure = {"every": 0.2}
 size_from = 2
 size_unit = 160.0
 size_min = 0.7
@@ -27,7 +28,7 @@ strikes = {
 "half": 60.0,
 "lasts": 1.1,
 "every": 0.2,
-"harm": 3.0
+"harm": 2.4
 }
 levels = {"damage": 0.3}
 levels_strikes = {"harm": 0.3}

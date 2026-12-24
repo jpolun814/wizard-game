@@ -81,6 +81,15 @@ func climb() -> bool:
 	return true
 
 
+## A throw or a pull tears the wizard off the vine, and acts on them at once.
+func knock_off() -> void:
+	if not _holds:
+		return
+	_let_go()
+	_cooldown = RETRY
+	wizard.velocity = Vector2.ZERO
+
+
 func _let_go() -> void:
 	_vine = null
 	_holds = false

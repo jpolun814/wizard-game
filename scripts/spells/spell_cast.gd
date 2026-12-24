@@ -91,7 +91,10 @@ func line() -> PackedVector2Array:
 
 ## The middle of the line that was drawn.
 func center() -> Vector2:
-	var points := line()
+	return middle_of(line())
+
+
+static func middle_of(points: PackedVector2Array) -> Vector2:
 	var out := Vector2.ZERO
 	for p in points:
 		out += p / points.size()

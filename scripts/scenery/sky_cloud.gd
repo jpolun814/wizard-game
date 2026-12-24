@@ -60,6 +60,7 @@ var _crackled := -1
 
 
 func _ready() -> void:
+	add_to_group("lightning")  # its bolts and sparks are lightning, not fire (Damage.kind_of)
 	z_index = 5  # in front of the wizards
 	add_to_group("sight_blockers")
 	if storm:
@@ -194,10 +195,10 @@ func _strike(n: int) -> void:
 			continue  # the machine that drives it says what a bolt does to it
 		var body := wizard.center()
 		if strip.has_point(body):
-			SpellTargets.hurt(wizard, BOLT, "Fire", false, false, null)
+			SpellTargets.hurt(wizard, BOLT, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 10, 180.0, 0.3, true, "spark_04")
 		elif inside.has_point(body):
-			SpellTargets.hurt(wizard, SHOCK, "Fire", false, false, null)
+			SpellTargets.hurt(wizard, SHOCK, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 6, 140.0, 0.3, true, "spark_04")
 	_strip = Rect2()
 
@@ -208,7 +209,7 @@ func _crackle() -> void:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.is_likeness() or not inside.has_point(wizard.center()):
 			continue  # (the machine that drives a likeness says what the cloud does to it)
-		SpellTargets.hurt(wizard, CRACKLE, "Fire", false, false, null)
+		SpellTargets.hurt(wizard, CRACKLE, "Fire", false, false, self)
 		Fx.burst(get_parent(), wizard.center(), Color("#ffe85a"), 5, 120.0, 0.3, true, "spark_04")
 		Sfx.cue("sky_cloud", "spark", wizard.center(), -14.0)
 

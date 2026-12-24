@@ -547,7 +547,7 @@ func _struck_by_a_punch(puncher: String) -> void:
 	var from := Blows.striker_named(self, puncher, multiplayer.get_remote_sender_id()) as Wizard
 	if from != null:
 		MatchStats.of(self).strike(from)
-		take_damage(Punch.DAMAGE, "", false, from)
+		take_damage(Damage.from_the_striker(Punch.DAMAGE, from), "", false, from)
 		MatchStats.of(self).strike(null)
 
 
@@ -591,7 +591,7 @@ func _update_melee(delta: float, target: Node2D, distance: float) -> void:
 		if _windup <= 0.0:
 			var struck := _swung_at()
 			if kinds[kind].effect == "smash":
-				stomp.land(struck)
+				stomp.land()
 			elif (struck != null and struck.center().distance_to(center()) < _reach() + 10.0
 					and _can_reach(struck)):
 				_attack(struck)

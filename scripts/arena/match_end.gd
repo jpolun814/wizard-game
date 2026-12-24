@@ -71,6 +71,7 @@ func _show_stats() -> void:
 	stats = StatsScreen.new()
 	stats.data = world.state.stats
 	world.hud.add_child(stats)
+	world.hud.keep_menu_on_top()
 	world.hud.offer_stats()
 	if not world.hud.stats_requested.is_connected(_look_at_stats):
 		world.hud.stats_requested.connect(_look_at_stats)
@@ -89,6 +90,7 @@ func _show_win_stats() -> void:
 		stats.data = world.state.stats
 		world.hud.add_child(stats)
 	world.hud.move_child(stats, -1)
+	world.hud.keep_menu_on_top()
 	stats.show_stats(1, world.rivals.size() + 1, false)
 
 

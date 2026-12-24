@@ -276,7 +276,8 @@ func _stonefall(c: SpellCast) -> void:
 ## are the same on every machine, so the machines can tell each
 ## other about it; the machine that drives the wizard drives it, and the others only show it.
 func _raise_dead(c: SpellCast) -> void:
-	var master := c.caster
+	# (a shadow's skeleton serves the one the shadow is of, and outlasts the shadow)
+	var master: Wizard = c.caster.master if c.caster is ShadowSelf else c.caster
 	var feet := _arena.landing(c.origin)
 	var risen: Mob = Arena.MOB_SCENE.instantiate()
 	risen.kind = "basic"
@@ -284,7 +285,7 @@ func _raise_dead(c: SpellCast) -> void:
 	risen.roams = true
 	risen.rises = true  # raised from its grave: it climbs out of the ground
 	risen.puppet = master.is_likeness()
-	risen.name = "Raised_%s_%d" % [master.name, c.number]
+	risen.name = "Raised_%s_%d" % [c.caster.name, c.number]
 	risen.position = feet
 	risen.set_multiplayer_authority(master.get_multiplayer_authority())
 	_arena.add_child(risen)
