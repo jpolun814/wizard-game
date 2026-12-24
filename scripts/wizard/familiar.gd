@@ -299,9 +299,9 @@ func _teleport_to(spot: Vector2) -> void:
 	Sfx.cue("Shadow Step", "dark_whoosh", spot, -2.0)  # the same whoosh as Shadow Step
 
 
-## True when this screen does not show its wizard: faded from it, or out of its view (a wizard this
-## screen is not told of is not drawn, so its familiar must not be either: it would stand alone where
-## the wizard was last seen, issue #35).
+## True when this screen does not show its wizard: faded from it, or out of its view. A wizard this
+## screen is not told of is not drawn, so its familiar must not be either: it would stand alone
+## where the wizard was last seen (issue #35).
 func _wizard_hidden() -> bool:
 	return WizardStatus.is_unseen(wizard as Wizard) or (wizard as Wizard).out_of_sight
 
