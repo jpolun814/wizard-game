@@ -236,3 +236,35 @@ func test_a_wizard_taken_in_by_a_decoy_learns_nothing_of_the_hidden_caster() -> 
 	# where it will be is reckoned from the Decoy, which stands, not from a caster in the air
 	assert_almost_eq(_brain.predict(0.5).y, _brain.sight.seen_center(_rival).y, 0.01)
 	_rival.golem.on = false
+
+
+# --- the nearest figure it sees is the one it deals with, its real caster too (#198) ---
+
+
+func test_a_caster_who_comes_nearer_than_their_decoy_in_plain_view_is_noticed() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(1200.0, 0.0))
+	var decoy := _fooled_by_a_decoy(300.0)
+
+	_rival.global_position = _me.global_position + Vector2(400.0, 0.0)
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	assert_true(_brain.eyes_see(_rival))
+	assert_eq(_brain.sight.lure, decoy, "farther off than the Decoy: it is still taken in")
+
+	_rival.global_position = _me.global_position + Vector2(60.0, 0.0)
+	_rival.fade_time = 5.0
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	assert_false(_brain.eyes_see(_rival))
+	assert_eq(_brain.sight.lure, decoy, "nearer, but not to be seen: it is still taken in")
+
+	_rival.fade_time = 0.0
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	assert_null(_brain.sight.lure, "nearer and in plain view: they are the one it deals with")
+	assert_eq(_brain.sight.seen_feet(_rival), _rival.global_position)
+
+	_rival.global_position = _me.global_position + Vector2(1200.0, 0.0)
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	assert_eq(_brain.sight.lure, decoy, "gone again: the Decoy can take it in once more")

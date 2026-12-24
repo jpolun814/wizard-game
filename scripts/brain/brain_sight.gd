@@ -174,6 +174,10 @@ func notice_decoys(delta: float) -> void:
 		if not seen or shadows.get(id, true):
 			continue
 		var gap := wizard.global_position.distance_to(decoy.global_position)
+		# (while it is taken in, its caster is not among those it knows of: they are looked for here)
+		if (brain.eyes_see(decoy.caster)
+				and wizard.global_position.distance_to(decoy.caster.global_position) <= gap):
+			continue
 		if gap < nearest_gap:
 			nearest_gap = gap
 			best = decoy
