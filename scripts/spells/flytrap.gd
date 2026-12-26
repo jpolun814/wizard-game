@@ -246,7 +246,7 @@ func standing() -> PackedStringArray:
 
 ## Whoever is inside (see StandingCasts.state_of).
 func held() -> Node2D:
-	return _victim
+	return _victim if is_instance_valid(_victim) else null  # (they may have left the room)
 
 
 ## One that has sprung is shown sprung, with whoever it holds already inside: nothing is snapped up,

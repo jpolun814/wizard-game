@@ -3,6 +3,16 @@ extends GutTest
 ## #350: a wizard casts and leaves the waiting room. Whatever of theirs still stands there for those
 ## who stayed is made again for one who comes in after.
 
+const NOTHING_STANDS: Array[String] = ["Adrenaline", "Barbs", "Barrier", "Bathe", "Breathe",
+	"Cauterize", "Crimson Veil", "Eldritch Blast", "Faint", "Featherfall", "Fire Breath", "Fireworks",
+	"Frostbolt", "Golem", "Gust", "Hunter's Mark", "Ignite", "Jolt", "Lodestone", "Mud Mask",
+	"Obsidian Armor", "Pebble", "Push", "Rocket Jump", "Scythe", "Shadow Step", "Sinkhole", "Slam",
+	"Sneak", "Spark", "Thorn Whip", "Thunderclap", "Tide Surf", "Water Jet", "Wild Shape"]
+# (a hound is at its page and gone within a second, whoever stays; the rest are held up by their
+# caster)
+const GOES_WITH_ITS_CASTER: Array[String] = ["Bloodhound", "Hex", "Leech", "Octopus", "Raise Dead",
+	"Shadow Cast", "Voodoo Doll"]
+
 var _lab: Lab
 var _room: Array[Node] = []
 
@@ -19,17 +29,25 @@ func after_each() -> void:
 
 func test_what_stands_of_one_who_left_is_made_again_whatever_the_spell() -> void:
 	var problems: Array[String] = []
+	var nothing: Array[String] = []  # nothing of it stands for anyone, caster or no
+	var went: Array[String] = []     # what stood went with its caster, for those who stayed too
 	for spell: String in SpellSweep.sorted_spells():
 		await _clear()
 		var gone := _caster_casts(spell)
 		await wait_physics_frames(2)
 		var kept: Array = _lab.standing._casts.filter(func(cast: Dictionary) -> bool:
 			return cast["data"][0] == spell)
-		if not kept.is_empty():
-			gone.queue_free()
-			await wait_physics_frames(150)
-			_again(spell, kept.back(), problems)
+		if kept.is_empty():
+			nothing.append(spell)
+			continue
+		gone.queue_free()
+		await wait_physics_frames(150)
+		if not _again(spell, kept.back(), problems):
+			went.append(spell)
 	assert_eq(problems, [] as Array[String], "\n".join(problems))
+	# (a spell that moves from either list is one to look at: nothing was tried of it here)
+	assert_eq(nothing, NOTHING_STANDS)
+	assert_eq(went, GOES_WITH_ITS_CASTER)
 
 
 ## Flares, lights and winds are one to a caster. Two who have left have no caster to tell them by.
@@ -52,6 +70,19 @@ func test_those_of_two_who_left_do_not_replace_each_other() -> void:
 		var standing := made.filter(func(node: Variant) -> bool:
 			return is_instance_valid(node) and not node.is_queued_for_deletion())
 		assert_eq(standing.size(), 2, "both of the %s stand" % spell)
+
+
+## A shadow that is broken keeps its node, for the next cast to move: it is not to be told.
+func test_a_shadow_broken_early_is_told_to_no_one() -> void:
+	var caster := _caster_casts("Shadow Cast")
+	await wait_physics_frames(2)
+	var shade: ShadowSelf = _lab.standing._casts.back()["things"][0]
+	shade.end()
+	assert_true(is_instance_valid(shade) and shade.dead, "vanished, and its node kept")
+	assert_gt(shade.left, 0.0, "with time it would still have had")
+	assert_true(is_instance_valid(caster))
+	assert_eq(StandingCasts.states_of(_lab.standing._casts.back()), [],
+		"nothing of it is told")
 
 
 ## Poured again, the spores would leave the mouth of a caster who has since walked off.
@@ -93,33 +124,52 @@ func _remake() -> Array:
 
 ## A second wizard casts the spell with this machine's own standing under the stroke.
 func _caster_casts(spell: String, seat := 5) -> Wizard:
-	var spot := TestStage.floor_spot(_lab, -20 if spell != "Stalagmite" else -10)
+	var col := -20
+	if spell in ["Stalagmite", "Bloodhound"]:
+		col = -10
+	elif spell == "Icicles":
+		col = TestStage.ceiling_center_col()
+	elif spell == "Lily Pads":
+		col = TestStage.pond_col()
+	var spot := TestStage.floor_spot(_lab, col)
 	var caster := ArenaSpawns.add_person(_lab, seat, spot)
 	caster.set_multiplayer_authority(multiplayer.get_unique_id())
 	caster.set_physics_process(false)
 	TestStage.reset_wizard(caster, spot)
-	TestStage.reset_wizard(_lab.player, spot + Vector2(120.0, 0.0))
+	# (someone under the stroke, for a spell that takes hold of them; away from a cap or a thicket,
+	# which would be spent on them before the caster has left)
+	var away := -200.0 if spell in ["Bramble", "Glowcap"] else 120.0
+	TestStage.reset_wizard(_lab.player, spot + Vector2(away, 0.0))
 	var data: Spell = SpellData.spells[spell]
-	_lab.casting.by(spell, data.targeting, SpellSweep.origin_for(data, spot), 0.0,
-		SpellSweep.info_for(spell, caster, spot), caster)
+	var origin := SpellSweep.origin_for(data, spot)
+	var info := SpellSweep.info_for(spell, caster, spot)
+	if spell == "Lily Pads":  # (its line is drawn across the pond's surface)
+		var level := PondQueries.surface_below(get_tree(), spot.x, spot.y - 200.0, 600.0)
+		info["line"] = PackedVector2Array([Vector2(spot.x - 60.0, level), Vector2(spot.x, level - 4.0),
+			Vector2(spot.x + 60.0, level)])
+		origin = info["line"][1]
+	elif spell == "Bloodhound":  # (refused without a page to be sent for)
+		var page := PagePickup.new()
+		page.page = "Ignite"
+		page.position = spot + Vector2(-600.0, 0.0)
+		_lab.add_child(page)
+		caster.ledger = Ledger.of([spell])
+		origin = spot
+	_lab.casting.by(spell, data.targeting, origin, 0.0, info, caster)
 	return caster
 
 
-func _again(spell: String, cast: Dictionary, problems: Array[String]) -> void:
-	var states: Array = []
-	for i: int in cast["things"].size():
-		var thing: Variant = cast["things"][i]
-		# (a shadow vanishes with its caster, though its node is kept)
-		if (is_instance_valid(thing) and not thing.is_queued_for_deletion()
-				and not (thing is ShadowSelf and thing.dead)):
-			states.append(StandingCasts.state_of(thing, cast["born"][i]))
+## False where nothing of it was left to make again.
+func _again(spell: String, cast: Dictionary, problems: Array[String]) -> bool:
+	var states := StandingCasts.states_of(cast)
 	if states.is_empty():
-		return  # (it went with its caster, for those who stayed too)
+		return false
 	var told: Array = bytes_to_var(var_to_bytes([cast["data"], states]))
 	_take_away()
 	var made := _lab.standing.make(told[0], told[1])
 	if made.size() != states.size():
 		problems.append("%s: %d of %d things made again" % [spell, made.size(), states.size()])
+	return true
 
 
 func _take_away() -> void:

@@ -75,17 +75,27 @@ static func _is_there(thing: Variant) -> bool:
 	return is_instance_valid(thing) and not (thing as Node).is_queued_for_deletion()
 
 
+## What is told of a cast that was kept: how each thing of it that stands is now. A body that is
+## `dead` is kept (a shadow that has vanished is moved by the next cast of it), and nothing of it
+## stands.
+static func states_of(cast: Dictionary) -> Array:
+	var states: Array = []
+	for i: int in (cast["things"] as Array).size():
+		var thing: Variant = cast["things"][i]
+		if _is_there(thing) and not (thing is Wizard and (thing as Wizard).dead):
+			states.append(state_of(thing, cast["born"][i]))
+	return states
+
+
 func _tell(peer: int) -> void:
 	_prune()
 	if Net.server_drives and not Net.is_host():
 		return
 	for cast: Dictionary in _casts:  # (in the order they were cast: a shadow before what it casts)
 		var data: Array = cast["data"]
-		var states: Array = []
-		for i: int in (cast["things"] as Array).size():
-			var thing: Variant = cast["things"][i]
-			if _is_there(thing):
-				states.append(state_of(thing, cast["born"][i]))
+		var states := states_of(cast)
+		if states.is_empty():
+			continue
 		if Net.server_drives:
 			if int(data[9]) == peer:  # (the server's copy of the one who came back counts anew too)
 				_count_past(_arena.get_node_or_null(NodePath(String(data[5]))) as Wizard, int(data[7]))
@@ -223,7 +233,7 @@ static func state_of(thing: Node, born: Vector2) -> Dictionary:
 		state["size"] = node.scale
 	# (whom it holds: its `target`, or for one that holds someone without aiming at them, `held()`)
 	var aimed: Variant = thing.call(&"held") if thing.has_method(&"held") else thing.get(&"target")
-	if aimed is Node2D and is_instance_valid(aimed):
+	if is_instance_valid(aimed) and aimed is Node2D:
 		var aimed_name := String((aimed as Node).name)
 		state["on"] = "" if aimed_name.begins_with("@") else aimed_name
 		state["on_at"] = SpellTargets.center_of(aimed)
