@@ -140,7 +140,7 @@ never block each other.
   - Check what a node is with its class (`node is Projectile`), not by comparing spell names.
 
 ### Creatures
-- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
+- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; who a creature is after and whether it can see them is `mob.prey`, `MobPrey`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
   - `Mob.kinds` loads one `MobKind` resource per kind from `res://data/mobs/` (edit them in the inspector); each gives: role (melee, ranged, wizard), art, school, weak, resist, hp, damage, speed,
     effect and shot. The kinds and where each lives are in `06_enemies_and_ai.md`.
   - Creature frames are built by `CharFrames`. The shader `mob.gdshader` adds a slight school tint, a 1 px
@@ -206,7 +206,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 ## Added with the later spells
 
 - `scripts/spells/`: `barbs.gd`, `thorn.gd`, `pebble.gd`, `hailstorm.gd`, `hail_stone.gd`, `featherfall.gd`, `thorn_whip.gd`, `insect_plague.gd`, `leech.gd`, `mirage.gd`,
-  `flaming_sphere.gd`. Raise Dead has no script of its own: `arena._raise_dead` makes a `Mob` (`Mob.master`, `_foe`, `_follow_master`, `_share_raised`).
+  `flaming_sphere.gd`. Raise Dead has no script of its own: `arena._raise_dead` makes a `Mob` (`Mob.master`, `Mob.prey`, `_follow_master`, `_share_raised`).
 - `scripts/ui/dowsing.gd` (was `scrying.gd`), `scripts/ui/scrying_eye.gd`, `scripts/wizard/eye_mark.gd`, `scripts/ui/circle_mask.gdshader`.
 - Groups: `"leeches"`, `"squalls"` (`Squall.rain`), `"dowsings"`, `"eye_marks"`, `"ground_watchers"` (anything that keeps the ground near it made: a Flaming Sphere, the Scrying Eye's camera;
   read by `World._process`).

@@ -35,7 +35,7 @@ func test_adrenaline_strengthens_every_shot() -> void:
 	var striker := _wizard(Vector2(900.0, 0.0))
 	var victim := _wizard(Vector2.ZERO)
 	var mob := _mob("dummy", Vector2(200.0, 0.0))
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	striker.adrenaline_time = 10.0
 	for body: Node2D in [victim, mob]:
 		var blows := _direct_blows(striker, body)
@@ -104,7 +104,7 @@ func test_adrenaline_finds_the_caster_by_the_cast() -> void:
 func test_pebble_shatters_the_frozen() -> void:
 	var victim := _wizard(Vector2.ZERO)
 	var mob := _mob("dummy", Vector2(200.0, 0.0))
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	mob.hp = 1000
 	victim.freeze(4.0)
 	mob.freeze(4.0)
@@ -120,7 +120,7 @@ func test_pebble_shatters_the_frozen() -> void:
 
 func test_ignite_lights_a_creature() -> void:
 	var mob := _mob("dummy")
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(mob)
 	assert_true(mob.is_burning())
 	assert_eq(Substances.lighter_of(mob), _lab.player, "the fire is its caster's")
@@ -135,7 +135,7 @@ func test_ignite_lights_a_creature() -> void:
 ## A wet creature does not catch.
 func test_ignite_leaves_a_wet_creature_unlit() -> void:
 	var wet := _mob("dummy")
-	wet._spawn = 0.0
+	wet.spawn_left = 0.0
 	wet.wet_time = 5.0
 	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(wet)
 	assert_false(wet.is_burning())
@@ -247,7 +247,7 @@ func test_a_firewall_hurts_a_creature_once_however_many_columns() -> void:
 	var between := _mob("dummy", Vector2(13.0, 0.0))  # in two of the columns
 	var edge := _mob("dummy", Vector2(48.0, 0.0))  # at the end of the last one only
 	for mob: Mob in [between, edge]:
-		mob._spawn = 0.0
+		mob.spawn_left = 0.0
 		mob.hp = 1000
 	await wait_physics_frames(2)
 	var cast := SpellCast.new(_lab, "Firewall", "shape", _spot, 0.0,
@@ -336,7 +336,7 @@ func test_a_raised_skeletons_blow_is_its_masters() -> void:
 	var master := _wizard(Vector2(900.0, 0.0))
 	var victim := _wizard(Vector2.ZERO)
 	var other := _mob("dummy", Vector2(200.0, 0.0))
-	other._spawn = 0.0
+	other.spawn_left = 0.0
 	other.hp = 1000
 	var stats := MatchStats.of(victim)
 	stats.begin(master, _lab.state)
@@ -513,7 +513,7 @@ func test_spark_in_a_pool_gives_the_struck_the_bolt_alone() -> void:
 	beside.global_position = bed + Vector2(120.0, 0.0)
 	var mob := _mob("dummy")
 	mob.global_position = bed
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	await wait_physics_frames(3)
 	for wizard: Wizard in [struck, beside]:
 		TestStage.reset_wizard(wizard, wizard.global_position)

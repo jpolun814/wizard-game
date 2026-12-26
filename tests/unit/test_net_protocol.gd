@@ -43,6 +43,14 @@ func test_net_input_roundtrip_and_validation() -> void:
 	assert_false(NetInput.well_formed({"tapped": PackedVector2Array([Vector2(NAN, 0)])}))
 	assert_false(NetInput.well_formed({"tapped": PackedVector2Array([Vector2.ZERO, Vector2.ZERO])}))
 	assert_false(NetInput.well_formed({"walk": 99.0}))
+	# (#372) a number that is not real is refused wherever it is
+	for bad: float in [NAN, INF, -INF]:
+		for point: Vector2 in [Vector2(bad, 0.0), Vector2(0.0, bad)]:
+			var stroke := PackedVector2Array([Vector2.ZERO, point])
+			assert_false(NetInput.well_formed({"cursor": stroke}), "a stroke through %s" % point)
+			assert_false(NetInput.well_formed({"tapped": PackedVector2Array([point])}), "%s" % point)
+		assert_false(NetInput.well_formed({"walk": bad}), "walk %s" % bad)
+	assert_true(NetInput.well_formed({"cursor": PackedVector2Array([Vector2(-9000.0, 12.5)])}))
 	assert_false(NetInput.well_formed({"unknown": 1}))
 	assert_null(NetInput.decode(PackedByteArray([1, 2, 3])))
 	assert_null(NetInput.decode(var_to_bytes({"not": "an array"})))

@@ -47,7 +47,7 @@ static func carried(carry: Dictionary, length: float) -> float:
 
 
 ## throw: the shove it gives, along a way (a unit vector). `who` picks the speed for a kind of body
-## that is thrown differently ("creatures", "things"), where the spell has one.
+## that is thrown differently ("creatures"), where the spell has one.
 static func thrown(throw: Dictionary, along: Vector2, who := "speed") -> Vector2:
 	return along * float(throw.get(who, throw["speed"]))
 

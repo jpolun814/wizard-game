@@ -54,8 +54,8 @@ The owner wants them indistinguishable from people (the section on playing like 
 
 ## Raised skeletons
 
-A skeleton raised by Raise Dead is a `basic` `Mob` with `master` set. `_pick_prey` skips the master and picks the nearest skeleton of another master as `_foe`;
-`_target()` prefers `_foe`; with no one to fight it keeps near its master (`_follow_master`); it falls when its master falls. In a network match the machine that drives
+A skeleton raised by Raise Dead is a `basic` `Mob` with `master` set. `MobPrey.pick` (`mob.prey`) skips the master and picks the nearest skeleton of another master to fight;
+`MobPrey.target` prefers that one; with no one to fight it keeps near its master (`_follow_master`); it falls when its master falls. In a network match the machine that drives
 the master drives the skeleton, named `Raised_<master>_<cast count>` on every machine; the others show a puppet.
 
 ## How the AI is made to play like a person

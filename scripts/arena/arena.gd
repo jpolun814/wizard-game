@@ -387,22 +387,31 @@ func _ask_to_bond(bell_name: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _bonded(id: String, bell_name: String, wizard_name: String, school: String,
 		at: Vector2) -> void:
-	if _applied_bonds.has(id):
-		return
-	_applied_bonds[id] = true
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
-	if wizard == null:
+	var old := wizard.ledger.familiar if wizard != null else ""
+	if not _learn_bond(id, bell_name, wizard_name, school, at):
 		return
-	_bonds_done.append({"id": id, "bell": bell_name, "wizard": wizard_name, "school": school,
-		"at": at})
-	var old: String = wizard.ledger.familiar
-	wizard.ledger.set_familiar(school)
 	MatchRecorder.event(self, "familiar", {"id": wizard.get_instance_id(), "school": school,
 		"from": old,
 		"x": int(at.x), "y": int(at.y)})
 	# the bonding sound, chosen by the owner (data/sounds.json, familiar_bell; the file is cute_01)
 	Sfx.cue("familiar_bell", "bond", at, -6.0)
+
+
+## What a bond changes, in the book and among the bells, once. True when it was made now.
+func _learn_bond(id: String, bell_name: String, wizard_name: String, school: String,
+		at: Vector2) -> bool:
+	if _applied_bonds.has(id):
+		return false
+	_applied_bonds[id] = true
+	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
+	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
+	if wizard == null:
+		return false
+	_bonds_done.append({"id": id, "bell": bell_name, "wizard": wizard_name, "school": school,
+		"at": at})
+	var old: String = wizard.ledger.familiar
+	wizard.ledger.set_familiar(school)
 	if bell != null and not bell.endless:
 		bell.queue_free()
 	# the familiar put aside leaves its bell on the spot, but never in the waiting room or the lab,
@@ -417,13 +426,14 @@ func _bonded(id: String, bell_name: String, wizard_name: String, school: String,
 		add_child(left)
 	if wizard == player:
 		spellbook.refresh()
+	return true
 
 
 ## On a machine that came into the scene late: the bonds made in it, so its books and bells agree.
 @rpc("authority", "call_remote", "reliable")
 func _bonds_gone(bonds: Array) -> void:
 	for bond_made: Dictionary in bonds:
-		_bonded(String(bond_made["id"]), String(bond_made["bell"]), String(bond_made["wizard"]),
+		_learn_bond(String(bond_made["id"]), String(bond_made["bell"]), String(bond_made["wizard"]),
 			String(bond_made["school"]), bond_made["at"])
 
 

@@ -331,6 +331,8 @@ func lay_sea() -> void:
 		wreck.clip = world.terrain().air_loops
 		wreck.position = Vector2((at_column + 0.5) * tile, floors[at_column] * tile)
 		world.add_child(wreck)
+		# (the hold lies to one side of where the ship stands, and the floor may be lower there)
+		wreck.pocket.reach_down(world.terrain().solid_at)
 	# where nothing else floats: the starting places, and the rafts
 	var starts: Array = world.graph.surface["starts"].duplicate()
 	# each wizard starts on a raft of driftwood over its place, out at sea
