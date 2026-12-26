@@ -277,6 +277,23 @@ func test_a_pool_on_the_rock_does_not_climb_a_plank_beside_it() -> void:
 	assert_eq(OpenGround.run(space, at, 120.0, 9), before)
 
 
+## A point already on the rock stays there, and nothing under the rock is looked for (a Geyser is
+## put down twice, the second time from its own first answer).
+func test_what_is_on_the_rock_does_not_drop_to_a_plank_under_it() -> void:
+	var top := Vector2(0.0, 300.0)
+	_slab(top + Vector2(0.0, 20.0), Vector2(400.0, 40.0), 1)
+	_slab(top + Vector2(0.0, 203.0), Vector2(400.0, 6.0), 16)
+	await wait_physics_frames(2)
+	var space := get_viewport().world_2d
+	var found := SpellTargets.drawn_ground(space, top)
+	assert_almost_eq(found.y, top.y, 0.1)
+	assert_almost_eq(SpellTargets.drawn_ground(space, found).y, top.y, 0.1)
+	var past := Vector2(1000.0, 300.0)  # (no rock under this one)
+	_slab(past + Vector2(0.0, 203.0), Vector2(400.0, 6.0), 16)
+	await wait_physics_frames(2)
+	assert_almost_eq(SpellTargets.drawn_ground(space, past).y, past.y + 200.0, 0.1)
+
+
 func _slab(at: Vector2, size: Vector2, layer: int) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = layer

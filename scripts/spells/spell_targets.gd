@@ -172,15 +172,19 @@ static func surface_over(world: World2D, point: Vector2) -> Vector2:
 
 ## What a spell drawn at a point lands on: a bough or a platform (`STANDS`) at or under the point,
 ## or with its surface no more than `IN_WOOD` over it (drawn in the wood), and otherwise the rock
-## (`surface_over`, which is all that what digs may ask).
+## (`surface_over`, which is all that what digs may ask). A Tide Surf's wave is no place to leave
+## anything: it moves on, and is not in the same place on every machine.
 static func drawn_ground(world: World2D, point: Vector2) -> Vector2:
 	var rock := surface_over(world, point)
 	var from := point - Vector2(0.0, IN_WOOD)
 	if rock.y <= from.y:
 		return rock  # (drawn deep in the rock, or in a Stone Wall)
-	# (with no rock under the point at all, `rock` is the point: a plank may still be far below)
-	var to := rock if rock != point else point + Vector2(0.0, DEEPEST)
-	var query := PhysicsRayQueryParameters2D.create(from, to, STANDS & ~1)
+	var waves: Array[RID] = []
+	for surf: TideSurf in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("tide_surfs"):
+		waves.append(surf.skin_rid())
+	if rock == point:  # (on the rock already, or no rock under it: a plank may be below)
+		rock = _first_below(world, point, STANDS, INF, waves)
+	var query := PhysicsRayQueryParameters2D.create(from, rock, STANDS & ~1, waves)
 	var plank := world.direct_space_state.intersect_ray(query)
 	return plank["position"] if not plank.is_empty() else rock
 
