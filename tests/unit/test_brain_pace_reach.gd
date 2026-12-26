@@ -181,3 +181,30 @@ func test_a_rivals_sinkhole_is_no_threat_on_a_bough() -> void:
 	assert_gt(_brain.threat.rate_from(between, open_rock), 0.0, "rock, asked from between them")
 	assert_eq(_brain.threat.rate_from(between, up), 0.0, "bough, as far off")
 	bough.free()
+
+
+func test_hail_harms_no_farther_than_the_first_rock() -> void:
+	var col := TestStage.ceiling_center_col()
+	var floor_at := TestStage.floor_spot(_lab, col)
+	var space := _lab.get_world_2d().direct_space_state
+	var roof: float = space.intersect_ray(PhysicsRayQueryParameters2D.create(
+		floor_at + Vector2(0.0, -40.0), floor_at + Vector2(0.0, -600.0), 1))["position"].y
+	var top: float = space.intersect_ray(PhysicsRayQueryParameters2D.create(
+		Vector2(floor_at.x, roof - 300.0), Vector2(floor_at.x, roof), 1))["position"].y
+	var hail := Hailstorm.new()
+	var from := Vector2(floor_at.x - 30.0, top - 80.0)
+	hail.line = PackedVector2Array([from, from + Vector2(60.0, 0.0)])
+	hail.dice = _lab.state.dice.branch()
+	_lab.add_child(hail)
+	hail.setup("Hailstorm", from, 0.0)
+	assert_true(hail.danger_at(Vector2(floor_at.x, top - 20.0)), "on the roof")
+	assert_false(hail.danger_at(floor_at + Vector2(0.0, -10.0)), "under the roof")
+	var lowest := -INF
+	for frame in 120:
+		await get_tree().physics_frame
+		for stone: Node in get_tree().get_nodes_in_group("shots"):
+			if stone is HailStone:
+				lowest = maxf(lowest, stone.global_position.y)
+	assert_gt(lowest, from.y, "stones fell")
+	assert_lt(lowest, roof, "and stopped at the rock")
+	hail.free()

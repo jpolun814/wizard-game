@@ -7,6 +7,7 @@ extends Area2D
 
 const FALL_SPEED := 640.0
 const HARM := 5
+const LIFE := 3.0  # seconds it falls before it is gone
 const ART := preload("res://art/fx/hailstone.png")
 
 var caster: Node
@@ -47,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	position += _v * _drag * delta
 	_drag = 1.0
-	if _age > 3.0:
+	if _age > LIFE:
 		queue_free()
 
 

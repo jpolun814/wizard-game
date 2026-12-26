@@ -10,7 +10,7 @@ const EVERY := 0.07           # seconds between two stones
 const CLOUDS := [preload("res://art/props/cloud_storm_big.png"),
 	preload("res://art/props/cloud_storm_small_1.png"),
 	preload("res://art/props/cloud_storm_small_2.png")]
-const FALL_DANGER := 520.0    # how far under the cloud the stones may be met
+const STEP := 8.0             # where the stones stop is measured in columns a stone wide
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
@@ -20,6 +20,8 @@ var _harm := 0.0  # what each stone deals, grown with the level in _begin
 var _left := 0.0
 var _right := 0.0
 var _y := 0.0
+var _floors := PackedFloat32Array()  # for each column, the height at which a stone stops
+var _ground: Terrain  # the world's rock, where it has any
 var _dissipating := false
 # what every stone of this storm hits as: not the storm itself, which its last stones outlive
 var _stones := RefCounted.new()
@@ -33,6 +35,7 @@ func _begin(_origin: Vector2, _aim_angle: float) -> void:
 	_right = maxf(line[0].x, line[line.size() - 1].x)
 	_y = (line[0].y + line[line.size() - 1].y) * 0.5
 	global_position = Vector2(_left, _y)
+	_measure_floors()
 	Sfx.cue("Hailstorm", "barrage", Vector2((_left + _right) * 0.5, _y), -10.0)
 
 
@@ -49,16 +52,36 @@ func _act(delta: float) -> void:
 		stone.global_position = Vector2(dice.randf_range(_left, _right), _y + 8.0)
 
 
-## True where the stones fall: under the cloud, down as far as they carry.
+## Where the stones of each column stop: at the first ground or platform under where they start, or
+## where they are gone. Looked at once, as the cloud is made: a storm is short, and the places are
+## asked about by the thousand.
+func _measure_floors() -> void:
+	_floors.clear()
+	_ground = get_tree().get_first_node_in_group("terrain") as Terrain
+	for column in maxi(ceili((_right - _left) / STEP), 1):
+		var x := minf(_left + (column + 0.5) * STEP, _right)
+		_floors.append(SpellTargets.ground_below(get_world_2d(), Vector2(x, _y + 8.0),
+			HailStone.FALL_SPEED * HailStone.LIFE).y)
+
+
+## True where the stones fall: under the cloud, down to where they stop. A point just in the rock
+## they stop on counts too: on a slope between two tiles, those who walk by the tiles (a brain, a
+## Bloodhound) ask of a point that lies a little in the ground.
 func danger_at(point: Vector2) -> bool:
-	return (point.x >= _left and point.x <= _right and point.y >= _y - 10.0 and point.y <= _y
-		+ FALL_DANGER and not is_queued_for_deletion())
+	if point.x < _left or point.x > _right or point.y < _y - 10.0 or is_queued_for_deletion():
+		return false
+	var stop := _floors[clampi(int((point.x - _left) / STEP), 0, _floors.size() - 1)]
+	return point.y <= stop or (point.y <= stop + ArenaGen.TILE and _ground != null
+			and _ground.solid_at(point))
 
 
-## Where it harms (`Elements.harm_box`): under the cloud, as far down as the stones carry. (Where
-## the cloud itself hangs is its `span`.)
+## Where it harms (`Elements.harm_box`): under the cloud, down to the lowest place its stones
+## reach. (Where the cloud itself hangs is its `span`.)
 func peril_box() -> Rect2:
-	return Rect2(_left, _y - 10.0, _right - _left, FALL_DANGER + 10.0)
+	var low := _y - 10.0
+	for stop in _floors:
+		low = maxf(low, stop)
+	return Rect2(_left, _y - 10.0, _right - _left, low - (_y - 10.0))
 
 
 func span() -> Vector2:

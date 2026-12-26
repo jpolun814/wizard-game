@@ -60,8 +60,8 @@ func test_a_hound_still_marks_the_hail() -> void:
 	var hail := Hailstorm.new()
 	var from := _floor(0) + Vector2(0.0, -60.0)
 	hail.line = PackedVector2Array([from, from + Vector2(320.0, 0.0)])
-	hail.setup("Hailstorm", from, 0.0)
 	_add(hail)
+	hail.setup("Hailstorm", from, 0.0)
 	var marked := _hounded(_floor(-12))
 	assert_true(marked.has(_tile_at(_floor(1))), "under its near end")
 	assert_true(marked.has(_tile_at(_floor(9))), "under its far end")
@@ -140,8 +140,8 @@ func test_a_hound_asks_only_toward_where_it_is_going() -> void:
 func _storm(from: Vector2, wide: float) -> Hailstorm:
 	var hail := Hailstorm.new()
 	hail.line = PackedVector2Array([from, from + Vector2(wide, 0.0)])
-	hail.setup("Hailstorm", from, 0.0)
 	_add(hail)
+	hail.setup("Hailstorm", from, 0.0)
 	hail.set_physics_process(false)
 	return hail
 
