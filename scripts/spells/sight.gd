@@ -45,7 +45,8 @@ static func smoke_between(plumes: Array, from: Vector2, to: Vector2) -> float:
 ## True when `shows` says so of any point of a body. It is asked, as `shows(point, covers)`, of the
 ## middle first, then of the head, the feet and the two sides of its hitbox, a pixel inside it, and
 ## only when all of those are covered of the rest, every FILL pixels: it stops at the first point
-## that shows. `covers` are the pictures that come near the body at all.
+## that shows. `covers` are the pictures that come near the body at all. The rest is looked over for
+## the gaps in them: with none near, what hides the five points (smoke, the dark) has hidden it.
 static func any_of_body(body: Node2D, shows: Callable) -> bool:
 	var middle := SpellTargets.center_of(body)
 	var hitboxes: Array[CollisionShape2D] = []
@@ -66,6 +67,8 @@ static func any_of_body(body: Node2D, shows: Callable) -> bool:
 			Vector2(rect.position.x, at.y), Vector2(rect.end.x, at.y)]:
 			if shows.call(hitbox.global_transform * end, covers):
 				return true
+	if covers.is_empty():
+		return false
 	for hitbox in hitboxes:
 		var rect := hitbox.shape.get_rect()
 		for y in range(FILL / 2, int(rect.size.y), FILL):

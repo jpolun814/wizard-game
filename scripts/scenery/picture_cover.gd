@@ -13,21 +13,28 @@ static var _images := {}
 ## 1 where the sprite draws nothing over the point, 0 where nothing shows through it.
 static func lets_through(sprite: Sprite2D, point: Vector2) -> float:
 	var rect := sprite.get_rect()
-	var at := sprite.to_local(point)
-	if not rect.has_point(at):
-		return 1.0
-	var pixel := Vector2i(at - rect.position)
+	var at := sprite.to_local(point) - rect.position
 	if sprite.flip_h:
-		pixel.x = int(rect.size.x) - 1 - pixel.x
+		at.x = rect.size.x - at.x
 	if sprite.flip_v:
-		pixel.y = int(rect.size.y) - 1 - pixel.y
-	var image: Image = _images.get(sprite.texture)
-	if image == null:
-		image = sprite.texture.get_image()
-		_images[sprite.texture] = image
-	var opacity := image.get_pixelv(pixel).a * sprite.self_modulate.a
+		at.y = rect.size.y - at.y
+	var opacity := sprite.self_modulate.a
 	var item: CanvasItem = sprite
 	while item != null:
 		opacity *= item.modulate.a
 		item = item.get_parent() as CanvasItem
-	return 1.0 - opacity
+	return square_lets_through(sprite.texture, Rect2(Vector2.ZERO, rect.size), at, opacity)
+
+
+## The same of a picture drawn by hand: stretched over `square`, at this opacity, asked at a point
+## of the square's own space.
+static func square_lets_through(texture: Texture2D, square: Rect2, at: Vector2,
+	opacity: float) -> float:
+	if not square.has_point(at):
+		return 1.0
+	var image: Image = _images.get(texture)
+	if image == null:
+		image = texture.get_image()
+		_images[texture] = image
+	var pixel := Vector2i((at - square.position) / square.size * Vector2(image.get_size()))
+	return 1.0 - image.get_pixelv(pixel.min(image.get_size() - Vector2i.ONE)).a * opacity

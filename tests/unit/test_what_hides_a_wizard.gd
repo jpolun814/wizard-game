@@ -107,6 +107,23 @@ func test_whoever_is_wholly_in_a_geyser_is_hidden() -> void:
 	_assert_shown(there, "half out of it")
 
 
+func test_whoever_is_wholly_in_a_thick_spore_puff_is_hidden() -> void:
+	var there := _other_at(_me.global_position + Vector2(NEAR, 0.0))
+	var spores := SporePuff.new()
+	spores.caster = _me
+	spores.dice = RandomNumberGenerator.new()
+	_lab.add_child(spores)
+	_made.append(spores)
+	spores.set_physics_process(false)
+	_assert_shown(there, "before any spores are on them")
+	for y in range(0, 90, 15):
+		for k in 4:  # (puff on puff, as they hang where they stop)
+			var at := there.global_position + Vector2(0.0, -y)
+			spores._puffs.append({"pos": at, "vel": Vector2.ZERO, "born": at, "age": SporePuff.LIFE * 0.4,
+				"size": 1.0, "stopped": true})
+	_assert_hidden(there, "under the spores")
+
+
 func test_kelp_hides_what_is_behind_a_strand_and_shows_what_is_in_a_gap() -> void:
 	var foot := _me.global_position + Vector2(NEAR, 10.0)
 	_kelp_at(foot)
@@ -152,6 +169,17 @@ func _behind_leaves_at_five_points(there: Wizard) -> Vector2:
 		if covered:
 			return feet
 	return Vector2.INF
+
+
+## The rest of a body is looked over for gaps in a picture: with none near it, the dark or the smoke
+## hides it at the five points, and no more are asked.
+func test_a_body_with_no_picture_near_it_is_asked_at_five_points() -> void:
+	var there := _other_at(_me.global_position + Vector2(FAR, 0.0))
+	var asked := []
+	Sight.any_of_body(there, func(point: Vector2, _covers: Array) -> bool:
+		asked.append(point)
+		return false)
+	assert_eq(asked.size(), 5)
 
 
 func test_what_is_drawn_over_kelp_or_is_the_cloud_itself_is_not_covered_by_it() -> void:
