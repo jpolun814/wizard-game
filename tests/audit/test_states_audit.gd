@@ -15,8 +15,6 @@ const RIG: Array[String] = ["unlimited"]
 const CARRIES := {"dazed": "slowed", "mired": "slowed"}
 # a throw of the dice picks one of the two, and what a panicking wizard casts is their own spell
 const CHANCE := {"Fight or Flight": ["confused", "fleeing", "burning"]}
-# #392: the data says mired, and neither mires anyone. To be taken out there, and this with it.
-const PENDING := {"Tornado": ["mired"], "Sinkhole": ["mired"]}
 
 
 func test_the_data_names_the_states_each_spell_gives() -> void:
@@ -33,7 +31,7 @@ func test_the_data_names_the_states_each_spell_gives() -> void:
 			await _try(spell_name, place, seen)
 			if seen.has_all(said.keys()):
 				break
-		var excused: Array = CHANCE.get(spell_name, []) + PENDING.get(spell_name, [])
+		var excused: Array = CHANCE.get(spell_name, []).duplicate()
 		for state: String in CARRIES:
 			if said.has(state):
 				excused.append(CARRIES[state])

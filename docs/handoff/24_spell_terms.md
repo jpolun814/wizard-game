@@ -71,6 +71,8 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | `per_blow` | gives something for each blow landed | Chant of the Bloody Needle |
 | `relocate` | puts the caster somewhere random | Incantation of the Fool's Gate |
 
+**What the AI makes of `pull` and `pit`** (#392): both are time a body cannot use for getting out of the way. For a pull, the share of its pace the pull takes at the distance it stands, while the pull lasts; for a pit, the seconds to fall in and jump out. The sums are `Motion.pace_lost` and `Motion.pit_seconds`; chapter 25 has them.
+
 ### Made of
 
 `fire` `water` `ice` `wind` `lightning` `cloud` `plant` `rock` `shot` `light` `oil` (today's groups, named once): how the world's laws treat it.

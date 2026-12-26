@@ -125,12 +125,42 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	return minf(total, float(target["strength"]))
 
 
+## Seconds in which a body cannot get out of the way for what the spell does to how it moves: a pull
+## drags at it for as long as it is in it, and out of a pit it has to fall and jump. `from` is how
+## far the body stands from where the spell acts.
+static func motion_lost(spell: Spell, target: Dictionary, from: float, level := 1) -> float:
+	var does := spell.strikes_at(level)
+	var lost := 0.0
+	if does.has("pull"):
+		var pace := BrainPicture.pace_of(target)  # (nothing while held: what it walks once let go)
+		lost += Motion.pace_lost(Motion.drawn_in(does["pull"], does["pull_reach"], from),
+			pace if pace > 0.0 else Wizard.SPEED, time_in(does, target))
+	if not spell.effect_of("pit").is_empty():
+		var climb := Motion.pit_seconds(pit_depth(spell, level),
+			float(ProjectSettings.get_setting("physics/2d/default_gravity")))
+		# (deeper than a jump: it is down there for as long as the fight lasts)
+		lost += climb if is_finite(climb) else BrainPriors.num("fight_seconds")
+	return lost
+
+
+## How deep a pit its own stroke digs on level ground: as far as the stroke goes below the ground it
+## is laid on (see `BrainHand`), within the limits of the spell's level.
+static func pit_depth(spell: Spell, level := 1) -> float:
+	var pit := Spell.among(spell.parts_at(level), "pit")
+	var shape := GestureTemplates.bounds(GestureTemplates.preview_points(spell.gesture))
+	var below: float = ((spell.drawn.get("off", Vector2.ZERO) as Vector2).y
+		+ shape.size.y * 0.5 * BrainShapes.drawn_size(spell))
+	return clampf(below, float(pit["deep_least"]), float(pit["deep_most"]))
+
+
 ## What the states it puts on a body are worth to the caster, in the caster's reckoning: `theirs` is
 ## the harm a second that body could do the caster (kept from it
 ## while it cannot cast), `ours` the harm a second the caster could do it (more of which lands while
-## it cannot get away), both already in the caster's points.
+## it cannot get away), both already in the caster's points. What it does to how the body moves is
+## counted with them (`motion_lost`); `from` is how far the body stands from where the spell acts,
+## and when not said, where the AI lays it beside the one it casts at.
 static func states_worth(spell: Spell, target: Dictionary, theirs: float, ours: float,
-	level := 1) -> float:
+	level := 1, from := -1.0) -> float:
 	var does := spell.strikes_at(level)
 	var worth := 0.0
 	var states: Dictionary = does.get("states", {})
@@ -148,6 +178,9 @@ static func states_worth(spell: Spell, target: Dictionary, theirs: float, ours: 
 		worth += fresh * float(row.get("move_lost", 0.0)) * ours * misses
 		# more harm of what there is left to do
 		worth += minf(seconds * ours, float(target["strength"])) * (float(row.get("takes", 1.0)) - 1.0)
+	var beside: float = (spell.drawn.get("off", Vector2.ZERO) as Vector2).length()
+	worth += maxf(motion_lost(spell, target, beside if from < 0.0 else from, level)
+		- float(target["held_for"]), 0.0) * ours * misses
 	if (does.has("freezes_after")
 			and (target["held"]
 			or (target["vel"] as Vector2).length() < BrainPriors.MOVING) and not target["frozen"]):
@@ -346,7 +379,14 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 	var cost := 0.0
 	var mine: float = ((foe["center"] as Vector2).distance_to(wizard.center())
 		if does["by"] in ON_THE_SPOT else 0.0)
-	if does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY:
+	if does.has("pull") and does.get("hits_caster", false):
+		# a pull reaches far past the middle of the thing: its caster is dragged from wherever they are
+		var off: Vector2 = spell.drawn.get("off", Vector2.ZERO)
+		if spell.drawn.get("flip", false):
+			off.x *= signf((foe["center"] as Vector2).x - wizard.center().x)
+		var from := ((foe["center"] as Vector2) + off).distance_to(wizard.center())
+		cost += states_worth(spell, brain.picture.me, theirs, theirs, level, from)
+	elif does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY:
 		var me: Dictionary = brain.picture.me
 		var clear := (float(does["half"]) + HALF_BODY - mine) / maxf(BrainPicture.pace_of(me), 1.0)
 		var caught := 1.0 if warned < clear else 0.0

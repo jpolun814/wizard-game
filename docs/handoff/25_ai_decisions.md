@@ -75,6 +75,11 @@ than their harm; whole against a worn rival, pressing counts for more.
 
 Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing), `BrainTravel` (walking a way), `MoveDo` (ways made by spells), `BrainSight`/`Eyes` (seeing).
 
+**What a spell does to how a body moves** is priced with its states (`AttackModel.states_worth`), as seconds in which the body cannot get out of the way:
+
+* **A pull** (`strikes` `pull` and `pull_reach`): the pull at the body's distance from the hole (`Motion.drawn_in`, which the hole itself uses) drags it `pull / 60` px/s each tick, and by `pull - Wizard.SHOVE_SHED` px/s more each second when that is above 0, as `Wizard.pull` has it; the share of its walking pace that takes, never more than all of it, summed over the seconds the hole lasts (`Motion.pace_lost`). The caster is charged the same at their own distance from where they would lay it.
+* **A pit** (`parts` `pit`): the seconds to fall to the bottom and jump out, `sqrt(2d/g) + (v - sqrt(v^2 - 2gd))/g`, with `v` the jump's speed (`Motion.pit_seconds`), and `d` how deep the AI's own stroke digs within the level's limits (`AttackModel.pit_depth`). Deeper than a jump rises, the fight's length.
+
 ## Giving up, waiting and getting stuck
 
 No wait or giving-up time is typed. `BrainMoves` holds them all; `tools/estimate_moves.py` writes what recorded matches say into `data/ai/moves.json`.

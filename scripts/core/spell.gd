@@ -142,6 +142,7 @@ const LEVEL_WORDS := {
 ## of it
 ## states {state of BodyStates: seconds}; freezes_after: seconds in it before the cold takes hold
 ## throw, way, pull the speed it throws a body, "away" "toward" "up" "aside"; the pull it keeps up
+## pull_reach pixels from its middle at which that pull has faded to nothing (`Motion.drawn_in`)
 ## shares_cost, waits, steps part of each cost it makes them pay; seconds it lies in wait; it
 ## strikes a footfall, so a still body is not struck
 ## begins, from_rock for one from the "sky": how far over the one it is drawn at it begins to fall
