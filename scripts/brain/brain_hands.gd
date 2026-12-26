@@ -73,17 +73,25 @@ func weigh() -> Array[Dictionary]:
 ## The seconds it must give a stroke, and what standing still for it costs when the screen would
 ## drag a stroke drawn on the move. The seconds are lost to its
 ## errand, unless the stroke is the errand: a blow at a rival it set out to fight. `way` is the way
-## the stroke would run.
+## the stroke would run. Under water it takes no swimming stroke meanwhile, which has its price in
+## breath. INF when no stop would let it be drawn.
 func _stroke_cost(spell_name: String, way: Vector2, on_errand := false) -> float:
 	var key := [spell_name, roundi(way.angle() / BrainShapes.AIM_STEP), way.x < 0.0, on_errand]
 	if _stroke_cache.has(key):
 		return _stroke_cache[key]
 	var draw := brain.draw_time(spell_name)
 	var cost := 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
+	var stopped := draw
 	if not brain.hand.drag_ok(spell_name, draw, way):
-		cost += maxf(brain.threat.rate_at(wizard.global_position,
-			0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * draw
-		cost += brain.places.lost_by_standing() * minf(draw * BrainPriors.num("cast_rate"), 1.0)
+		stopped += brain.hand.wait_for(spell_name, draw, way)
+		if stopped == INF:
+			cost = INF
+		else:
+			cost += maxf(brain.threat.rate_at(wizard.global_position,
+				0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * stopped
+			cost += brain.places.lost_by_standing() * minf(stopped * BrainPriors.num("cast_rate"), 1.0)
+	if cost != INF:
+		cost += brain.breath.lost_by_stopping(stopped)
 	_stroke_cache[key] = cost
 	return cost
 

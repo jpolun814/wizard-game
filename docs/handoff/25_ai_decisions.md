@@ -68,7 +68,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_hands.gd` | `HandOptions` | every thing the hands can do now, each scored |
 | `brain_places.gd` | `BrainPlaces` | every place the feet can make for nearby, each scored |
 | `brain_goals.gd` | `BrainGoals` | where to travel: every page, portal, gate, rival, unseen ground, each scored |
-| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place |
+| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place and every stroke that stops it |
 | `brain_progress.gd` | `BrainProgress` | how each errand is getting on: the time and the tries that came to nothing |
 | `wizard_brain.gd` | `WizardBrain` | sense, picture, choose, carry out |
 | `sky_brain.gd`, `sky_places.gd`, `sky_goals.gd` | `SkyBrain`, `SkyPlaces`, `SkyGoals` | the same, for the sky world, where places are anywhere in the air |
@@ -148,6 +148,18 @@ Each of these is weighed in the score; what the drills showed is that it seldom 
 
 Slam is an attack read from its data like any other. Shadow Cast is one more gift in `SelfModel` (`helps.echoes`): the harm the brain already expects to do, again, for as long as the shadow would last
 (`lasts`, or until `breaks_at` harm at the rate harm is coming). No new hand-set figure. Not in the picture: a rival's shadow (where its copies come from) is not noticed or aimed around.
+
+## 2026-12-26: what stopping to draw costs under water (issue #420)
+
+A stroke the view would drag is drawn standing, and out of its depth nothing stands: it comes down from its last stroke and sinks. So:
+
+* The hand waits only for a moment that will come (`BrainHand.wait_for`: the top of the stroke it is in, or the bed, by the game's own swimming figures and the
+  measured drift table). Sinking with neither in reach, the spell is no option.
+* Every option of the hand carries the breath the stop takes (`BrainBreath.lost_by_stopping`): the stop itself, the height lost in it, and the lungs it does not
+  fill near the surface. It is nothing with breath to spare. The standing terms count the wait as well as the drawing.
+* `BrainPlaces.lost_by_standing` leaves breath out, so it is not counted twice.
+* What a shield or hiding keeps off is what has been coming by blows (`Mending.recent_blows`). Drowning was counted there too, so the longer it went without air
+  the more those were worth, and the longer it stood to cast them.
 
 ## Rules for changing it
 

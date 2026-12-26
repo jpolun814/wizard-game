@@ -3,7 +3,10 @@ extends RefCounted
 
 ## An AI wizard's breath under water: where the nearest air is, how long it is to there, and what
 ## being out of breath would take from it. A breath run out is harm like any other, by the figures
-## the game itself goes by (Lungs), and is counted into every place it could go (see BrainPlaces).
+## the game itself goes by (Lungs), and is counted into every place it could go (see BrainPlaces)
+## and into every stroke it would stop its swim for (see HandOptions).
+
+const STEP := 0.05  # how finely a stop is followed (a computing budget)
 
 var brain: WizardBrain
 var wizard: Wizard
@@ -54,6 +57,58 @@ func lost(there: Vector2, under: float) -> float:
 ## The same for going up at once.
 func lost_going_up() -> float:
 	return lost(up(), 0.0) if _air != Vector2.INF else 0.0
+
+
+## What standing for so many seconds to draw would take from it, over going up at once. A body
+## out of its depth takes no stroke meanwhile: it goes on up from the last one, then sinks, as far
+## as the bed; its lungs fill only while its head is out; and from there it has all the way up to
+## swim. None of that costs anything to one with breath to spare.
+func lost_by_stopping(seconds_stopped: float) -> float:
+	var surface := wizard.lungs.surface()
+	if surface == INF or wizard.golem.on:
+		return 0.0
+	var here := wizard.global_position
+	var middle := WizardShow.center_offset()
+	var under_below := surface + Wizard.BODY_HEIGHT - Lungs.HEAD_BELOW  # feet under this: head under
+	var fall_most := bed()
+	var breath_left := left()
+	var drowned := 0.0
+	var feet := here
+	var passed := 0.0
+	while passed < seconds_stopped:
+		var step := minf(STEP, seconds_stopped - passed)
+		passed += step
+		feet.y = here.y + minf(sunk(wizard.velocity.y, passed).x, fall_most)
+		if feet.y > under_below:
+			drowned += maxf(step - breath_left, 0.0)
+			breath_left = maxf(breath_left - step, 0.0)
+		else:
+			breath_left = minf(breath_left + step * Lungs.BREATH * 2.0, maxf(breath_left, Lungs.BREATH))
+	var worked: Dictionary = brain.notice.worked()  # (the same for every stroke it weighs in a look)
+	if not worked.has("air"):
+		worked["air"] = nearest_air(here + middle)
+	var air: Vector2 = worked["air"]
+	var at_once := maxf(seconds(here + middle, air) - left(), 0.0) if here.y > under_below else 0.0
+	if feet.y > under_below:
+		drowned += maxf(seconds(feet + middle, air) - breath_left, 0.0)
+	return Lungs.DROWN_RATE * maxf(drowned - at_once, 0.0)
+
+
+## How far under it the bed is: none when it stands on it.
+func bed() -> float:
+	var worked: Dictionary = brain.notice.worked()
+	if not worked.has("bed"):
+		worked["bed"] = 0.0 if wizard.is_on_floor() else brain.ground.drop_below()
+	return worked["bed"]
+
+
+## How far a body out of its depth has come down, and how fast it is then sinking, so many seconds
+## after its last stroke left it going at `speed` (down is positive): see WizardMotion.fall.
+static func sunk(speed: float, after: float) -> Vector2:
+	var pull := Wizard.SWIM_GRAVITY * signf(Wizard.SINK_SPEED - speed)
+	var turning := minf(after, (Wizard.SINK_SPEED - speed) / pull) if pull != 0.0 else 0.0
+	var then := speed + pull * turning
+	return Vector2((speed + then) * 0.5 * turning + then * (after - turning), then)
 
 
 ## The seconds it can still be under. (The Deep Breath leaves the lungs full when it ends.)

@@ -137,13 +137,16 @@ func _note_blows() -> void:
 
 
 ## What it would give up by staying where it is instead of making for the best place it last found.
+## Breath is left out of it: what a stop takes of that is reckoned on its own (see
+## BrainBreath.lost_by_stopping).
 func lost_by_standing() -> float:
 	var best := 0.0
 	var staying := 0.0
 	for place: Dictionary in scored:
-		best = maxf(best, place["score"]) if best != 0.0 else place["score"]
+		var score: float = place["score"] + place["breath"]
+		best = maxf(best, score) if best != 0.0 else score
 		if place["kind"] == "stay":
-			staying = place["score"]
+			staying = score
 	return maxf(best - staying, 0.0)
 
 
@@ -204,7 +207,8 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 			harm += brain.threat.hazard_at(mid) * travel
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
 	harm += brain.threat.still_hit(there, maxf(travel, 0.0), leaping)
-	harm += brain.breath.lost(there, horizon)
+	place["breath"] = brain.breath.lost(there, horizon)
+	harm += place["breath"]
 	PerfTimer.end(&"places_harm")
 	PerfTimer.begin(&"places_offense")
 	var offense := offense_from(there)
@@ -285,12 +289,13 @@ func _score_spell_way(there: Vector2, horizon: float) -> void:
 		Wizard.SPEED) * seconds + (brain.threat.rate_at(there)
 		+ brain.threat.hazard_at(there)) * (horizon - seconds)
 	var cost := MoveQueries.stamina_of_way(brain.go.way_legs())
+	var breath := brain.breath.lost(there, horizon)
 	var score: float = (offense_from(there) * (horizon - seconds) - harm
-		- brain.threat.still_hit(there, seconds) - brain.breath.lost(there, horizon)
+		- brain.threat.still_hit(there, seconds) - breath
 		- brain.stamina_value.price(cost)
 		- MoveQueries.max_of_way(brain.go.way_legs()) + _toward_goal(there)
 		- BrainHeld.lost_by_moving(brain) - BrainHeld.lost_by_casting(brain))
-	scored.append({"kind": "spells", "there": there, "score": score, "cost": cost})
+	scored.append({"kind": "spells", "there": there, "score": score, "cost": cost, "breath": breath})
 
 
 ## How much being there brings it toward what it is bound for: the seconds of the way it saves, at
@@ -317,11 +322,12 @@ func _add_route(horizon: float) -> void:
 		Wizard.SPEED) + brain.threat.rate_at(there, Wizard.SPEED)) * 0.5 * horizon
 	harm += brain.threat.still_hit(there, horizon * 0.5)
 	# (swimming its way it goes up for air in time, see BrainTravel.swim; a way by its spells does not)
-	harm += (brain.breath.lost(there, horizon) if brain.go.active()
+	var breath := (brain.breath.lost(there, horizon) if brain.go.active()
 		else brain.breath.lost_going_up())
+	harm += breath
 	var score: float = brain.goals.rate * horizon + offense_from(here.lerp(there,
 		0.5)) * horizon - harm
-	scored.append({"kind": "route", "score": score, "there": there})
+	scored.append({"kind": "route", "score": score, "there": there, "breath": breath})
 
 
 ## Whether there is something its way still asks of its feet: a route with steps left, a way by its

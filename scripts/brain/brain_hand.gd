@@ -11,6 +11,8 @@ const CHORD_GAP_MIN := 0.01
 const CHORD_GAP_MAX := 0.05
 
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
+# how finely it looks ahead for the moment a body in water is still enough (a computing budget)
+const STILL_STEP := 0.05
 
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
@@ -34,12 +36,27 @@ func tick(delta: float) -> void:
 	draw_when_still()
 
 
-## It stands still for a moment, to draw a stroke the view would drag. In the air it cannot stop
-## before it has come down, so the moment is that much longer.
-func stand_still() -> void:
-	hold_still = HOLD_STILL
-	if brain.drag_gravity() > 0.0 and wizard.swim_time <= 0.0:
-		hold_still += WizardMotion.air_time(wizard)
+## Seconds before a stroke the view would drag now could be drawn, if it stopped. Out of its depth
+## it cannot stop: it goes on up from its last stroke, and sinks. The stroke keeps its shape only
+## about the top of that, or on the bed; INF when neither comes, and stopping would be waiting for
+## nothing.
+func wait_for(spell_name: String, draw_time: float, way: Vector2) -> float:
+	if wizard.swim_time <= 0.0 or wizard.is_on_floor():
+		return WizardMotion.air_time(wizard) if brain.drag_gravity() > 0.0 else 0.0
+	var speed := wizard.velocity.y
+	# (as in the air, a moment longer by the time it takes to stop going up)
+	var most := HOLD_STILL + maxf(-speed, 0.0) / Wizard.SWIM_GRAVITY
+	var bed := brain.breath.bed()
+	var seconds := 0.0
+	while seconds < most:
+		seconds += STILL_STEP
+		var sunk := BrainBreath.sunk(speed, seconds)
+		var landed := sunk.x >= bed
+		var moving := Vector2.ZERO if landed else Vector2(0.0, sunk.y)
+		var pull := 0.0 if landed or sunk.y >= Wizard.SINK_SPEED else Wizard.SWIM_GRAVITY
+		if _keeps_shape(spell_name, draw_time, way, moving, pull):
+			return seconds
+	return INF
 
 
 ## The gesture for an attack, drawn where the spell should land.
@@ -229,9 +246,8 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	# the screen would drag the stroke out of shape: it stands still first, as a person learns to,
 	var way := BrainShapes.way_of(SpellData.spells[spell_name], stroke)
 	if not drag_ok(spell_name, draw_time, way):
-		stand_still()  # and draws it once it has stopped (see draw_when_still)
-		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
-			"from": wizard.global_position, "option": option}
+		_stop_to_draw({"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
+			"from": wizard.global_position, "option": option}, way)
 		return false
 	var data: Spell = SpellData.spells[spell_name]
 	var mask: int = data.buttons
@@ -250,16 +266,31 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	return true
 
 
+## It stands, and draws the stroke once it has stopped (see draw_when_still); not at all when no
+## stop would let it.
+func _stop_to_draw(stroke_to_come: Dictionary, way: Vector2) -> void:
+	var wait := wait_for(stroke_to_come["spell"], stroke_to_come["time"], way)
+	if wait != INF:
+		hold_still = HOLD_STILL + wait
+		pending = stroke_to_come
+
+
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so
 ## whatever way the wizard is going the stroke is dragged,
 ## and each spell's shape stands only so much of it, not the same pointed one way as
 ## another (`way`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
 ## which spells they can draw on the run; this is that knowledge.
 func drag_ok(spell_name: String, draw_time: float, way: Vector2) -> bool:
+	return _keeps_shape(spell_name, draw_time, way, wizard.velocity, brain.drag_gravity())
+
+
+## The same for a body going at `velocity` under a pull of `gravity`.
+func _keeps_shape(spell_name: String, draw_time: float, way: Vector2, velocity: Vector2,
+	gravity: float) -> bool:
 	var row := BrainStrokes.drift_row(spell_name, way)
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
-	for slide in wizard.eyes.slide_path(draw_time, wizard.velocity, brain.drag_gravity()):
+	for slide in wizard.eyes.slide_path(draw_time, velocity, gravity):
 		if not BrainStrokes.stands_slide(row, slide):
 			return false
 	return true

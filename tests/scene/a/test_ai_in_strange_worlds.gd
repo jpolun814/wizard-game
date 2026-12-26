@@ -15,8 +15,9 @@ func after_each() -> void:
 
 
 ## The first world of a match in this biome, with one AI wizard awake in it and nobody else about.
-func _alone_in(biome: String) -> Wizard:
+func _alone_in(biome: String, world_seed := 11) -> Wizard:
 	_host.state.first_biome = biome
+	_host.state.next_seed = world_seed
 	_host.go(TestWorlds.WORLD_SCENE)
 	var world := await TestWorlds.built(_host)
 	var me: Wizard = null
@@ -56,9 +57,11 @@ func test_it_does_not_press_against_the_bottom_of_the_sky() -> void:
 
 
 ## Its breath is running out in the middle of a fight under water: it goes up for air, whatever its
-## feet were doing there, and does not drown at the bottom with the surface in reach (#323).
-func test_it_goes_up_for_air_out_of_a_fight() -> void:
-	var me := await _alone_in("ocean")
+## feet were doing there, and does not drown at the bottom with the surface in reach (#323). Nor do
+## the strokes it stands still for hold it down there (#420).
+func test_it_goes_up_for_air_out_of_a_fight(
+	world_seed: int = use_parameters([11, 2, 3, 4])) -> void:
+	var me := await _alone_in("ocean", world_seed)
 	var foe := _rival_of(me)
 	for on_the_bed: bool in [false, true]:
 		var at := _deep_water(me, on_the_bed)
@@ -82,6 +85,56 @@ func test_it_goes_up_for_air_out_of_a_fight() -> void:
 		assert_true(up, "came up for air, " + said)
 		# (five of these eight seconds are past its breath, had it stayed down; a blow may be worth some)
 		assert_lt(drowned, 150, "frames without a breath, " + said)
+
+
+## The price of a stop is one of breath run out: one with breath to spare casts down there (#420).
+func test_with_breath_to_spare_it_casts_under_water() -> void:
+	var me := await _alone_in("ocean")
+	var foe := _rival_of(me)
+	var made := [0]
+	(_host.current as Arena).casting.cast_made.connect(
+		func(_spell: String, _from: Vector2, _aim: float, caster: Wizard) -> void:
+			if caster == me and me.lungs.submerged():
+				made[0] += 1)
+	var at := _deep_water(me, true)
+	me.global_position = at
+	me.velocity = Vector2.ZERO
+	await wait_physics_frames(3)
+	for _k in 240:
+		foe.global_position = at + Vector2(180.0, 0.0)
+		foe.max_stamina = 100.0
+		me.lungs.air = Lungs.BREATH
+		await wait_physics_frames(1)
+	assert_gt(made[0], 0, "casts made under water with its lungs full")
+
+
+## What a stop to draw takes of its breath: nothing with breath to spare, and with little left, more
+## the longer it lasts (#420).
+func test_a_stop_under_water_costs_breath_only_when_it_is_short() -> void:
+	var me := await _alone_in("ocean")
+	me.brain.dormant = true
+	me.global_position = _deep_water(me, false)
+	me.velocity = Vector2.ZERO
+	await wait_physics_frames(3)
+	me.lungs.air = Lungs.BREATH
+	assert_eq(me.brain.breath.lost_by_stopping(0.5), 0.0, "breath to spare")
+	me.lungs.air = 0.0
+	var short: float = me.brain.breath.lost_by_stopping(0.5)
+	assert_gt(short, Lungs.DROWN_RATE * 0.5, "the stop itself, and the height lost in it")
+	assert_gt(me.brain.breath.lost_by_stopping(1.0), short, "a longer stop")
+
+
+## A breath run out is nothing a shield or hiding keeps off, so drowning makes neither worth more
+## (#420).
+func test_drowning_is_not_taken_for_blows_coming() -> void:
+	var me := await _alone_in("ocean")
+	me.brain.dormant = true
+	await wait_physics_frames(3)
+	var before: float = me.brain.self_model.incoming()
+	WizardBody.lose_max(me, 20.0)
+	assert_eq(me.brain.self_model.incoming(), before, "after drowning")
+	WizardBody.take_off(me, 20.0)
+	assert_gt(me.brain.self_model.incoming(), before, "after a blow")
 
 
 ## Going up for air is weighed only by one who can run out of it.
