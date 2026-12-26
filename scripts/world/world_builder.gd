@@ -172,9 +172,11 @@ static func _carve_halls(cells: TileGrid, graph: WorldGraph, profiles: Dictionar
 					cells.erase(Vector2i(profiles[room["id"]]["xl"] + i, r))
 		for pond in profiles[room["id"]]["ponds"]:
 			ponds.append(pond)
-			# a lake of the surface has its islands in the ground itself
-			if pond["lava"] and not pond.get("islands", false):
-				_stepping_stones(cells, pond)
+			if pond["lava"]:
+				# a lake of the surface has its islands in the ground itself
+				if not pond.get("islands", false):
+					_stepping_stones(cells, pond)
+				# no one stands in lava: the wizards' ways go from island to island
 				for c in range(pond["a"], pond["b"] + 1):
 					for r in range(pond["surface"], pond["surface"] + pond["depth"] + 1):
 						hazards[Vector2i(c, r)] = true
