@@ -177,7 +177,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Hex | target within 70 px: state hexed 30 s: takes 1.5 of harm |  |
 | Mirage | place · for 30 s; anyone within 96 px ends it: likeness of a page |  |
 | Moonbeam | place column 64 x 700 · for 30 s: light 230 px | light |
-| Shadow Step | self: carry along the stroke, at most 300 px **+** ray the way it went, 24 px: harm 8 dark |  |
+| Shadow Step | self: carry along the stroke, at most 300 px **+** the caster's own body carried along the way it went: harm 8 dark |  |
 | Silence | place 200 px · for 12 s: state silenced while in it |  |
 | Sneak | self · 20 s; casting ends it: state invisible |  |
 | Bat Swarm | a swarm 92 by 48, 170 px/s, until rock or the edge of the map · each 0.5 s: harm 4; through everyone, not the caster on the way out, not a Barrier wearer |  |

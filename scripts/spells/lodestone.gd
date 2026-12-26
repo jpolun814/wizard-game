@@ -112,7 +112,8 @@ func _act(delta: float) -> void:
 	_pulled = Vector2.ZERO
 	_v.y -= _sky_gain(delta)  # (into the velocity too, or it could never come back down)
 	var home: Vector2 = (caster as Wizard).center()
-	if not _clear and _age >= CLEAR_CHECK_AFTER and global_position.distance_to(home) > CATCH + 8.0:
+	if (not _clear and _age >= CLEAR_CHECK_AFTER
+			and not Touching.touches(_circle, global_transform, caster)):
 		_clear = true
 	if _returning and global_position.distance_to(home) <= CATCH:
 		Sfx.cue("Lodestone", "catch", global_position, -6.0)

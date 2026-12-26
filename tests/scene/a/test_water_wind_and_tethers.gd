@@ -64,6 +64,36 @@ func test_cleared_spores_no_longer_slow() -> void:
 	puff.free()
 
 
+## A tick played over asks where the spores were at it, not where they are now, and by the body's
+## hitbox: head and feet meet them.
+func test_a_replay_meets_the_spores_of_its_tick() -> void:
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	_lab.add_child(puff)
+	puff.set_physics_process(false)
+	var wizard := _lab.player
+	wizard.set_physics_process(false)
+	var spore := _spot + Vector2(300.0, -300.0)
+	var then := {"pos": spore, "born": spore + Vector2(1000.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+		"size": 1.0, "stopped": false}
+	var now := then.duplicate()
+	now["pos"] = spore + Vector2(600.0, 0.0)
+	puff._puffs = [now]
+	puff._trail = [{"puffs": [then], "fired": true}, {"puffs": [now], "fired": false}]
+	var r := 10.0  # a puff just let go
+	wizard.replaying = true
+	wizard.replay_back = 1
+	for gap: float in [-2.0, 2.0]:
+		for feet: Vector2 in [spore + Vector2(0.0, r + 74.0 + gap), spore + Vector2(0.0, -r - gap)]:
+			wizard.global_position = feet
+			wizard.slow_time = 0.0
+			puff.touch(wizard)
+			assert_eq(wizard.slow_time > 0.0, gap < 0.0, "feet at %s from the puff" % (feet - spore))
+	wizard.replaying = false
+	wizard.slow_time = 0.0
+	puff.free()
+
+
 ## Those shots that are areas, and those that are not.
 func test_gust_turns_every_shot() -> void:
 	var at := _spot + Vector2(100.0, -60.0)

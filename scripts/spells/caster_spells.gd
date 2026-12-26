@@ -281,9 +281,9 @@ func _shadow_step(c: SpellCast) -> void:
 ## it is the body that goes, so all of it strikes.
 func _swept_by(caster: Wizard, motion: Vector2) -> Array:
 	var struck := []
-	var hitbox := caster.get_node("CollisionShape2D") as CollisionShape2D
+	var own := Touching.of(caster)
 	for body in SpellTargets.all(_arena.get_tree()):
-		if body != caster and Touching.sweeps(hitbox.shape, hitbox.global_transform, motion, body):
+		if body != caster and own.passes(motion, body):
 			struck.append(body)
 	return struck
 

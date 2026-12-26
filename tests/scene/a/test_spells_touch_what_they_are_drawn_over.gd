@@ -227,3 +227,40 @@ func test_a_tap_hop_does_not_clear_the_sphere_and_a_full_jump_does() -> void:
 		ball.free()
 		who.free()
 		await wait_physics_frames(1)
+
+
+## Sparks fall a long way under their burst: whoever one comes down on there was warned of it.
+func test_sparks_are_danger_as_far_as_they_fall() -> void:
+	var burst := _spot + Vector2(0.0, -500.0)
+	var sparks := _sparks(burst, null) as FireworkSparks
+	sparks._sparks = [{"pos": burst, "vel": Vector2(0.0, 30.0), "age": 0.0, "cool": 0}]
+	var delta := 1.0 / Engine.physics_ticks_per_second
+	var lowest := burst
+	while not sparks._sparks.is_empty():
+		lowest = sparks._sparks[0]["pos"]
+		sparks._fly(delta)
+	var who := _wizard(Vector2.ZERO)
+	who.global_position = lowest + Vector2(0.0, TALL + FireworkSparks.HOT - INTO)
+	for up: float in ASKED:
+		assert_true(sparks.danger_at(who.global_position + Vector2(0.0, -up)),
+			"a head under a spark %d px below the burst" % (lowest.y - burst.y))
+	who.free()
+	sparks.free()
+
+
+## The Lodestone's circle meets its thrower well above their middle: until it has left their hitbox
+## it is not clear of them, however far from the middle it is.
+func test_the_lodestone_is_not_clear_while_it_meets_its_thrower() -> void:
+	var caster := _wizard(Vector2(0.0, -300.0))
+	for off: float in [-42.0, -48.0]:  # (over the head, the top of which is 37 px up)
+		var stone := Lodestone.new()
+		stone.caster = caster
+		stone.setup("Lodestone", caster.center(), 0.0)
+		_still(stone)
+		stone.position = caster.center() + Vector2(0.0, off)
+		stone._v = Vector2.ZERO
+		stone._age = 1.0
+		stone._act(0.0)
+		assert_eq(stone.can_hit(caster), off < -44.0, "%d px from the middle" % -off)
+		stone.free()
+	caster.free()

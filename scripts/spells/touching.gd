@@ -11,7 +11,7 @@ extends RefCounted
 ## asked about it.
 
 # the heights above the feet at which the AI asks whether a place is dangerous (see `would_touch`):
-# BrainGround.lava_beyond and BrainThreat.hazard_at
+# 6 px where it looks at a landing (BrainSelf._soft_landing), 10 px in BrainThreat.hazard_at
 const ASKED_LOW := 6.0
 const ASKED_HIGH := 10.0
 const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
@@ -85,6 +85,14 @@ static func touched(tree: SceneTree, shape: Shape2D, at: Transform2D) -> Array[N
 		if touches(shape, at, body):
 			out.append(body)
 	return out
+
+
+## Whether this hitbox, carried by `motion` from where it is, meets a body's: a dash of the body.
+func passes(motion: Vector2, body: Node2D) -> bool:
+	for k in _shapes.size():
+		if sweeps(_shapes[k], _places[k], motion, body):
+			return true
+	return false
 
 
 ## A circle of a size, to ask with at once: it is the same one every time, set to the size.

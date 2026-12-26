@@ -118,8 +118,6 @@ func _physics_process(delta: float) -> void:
 			if to.length() > 14.0:
 				pos += to.normalized() * CHASE * delta
 			fish["dir"] = signf(to.x) if absf(to.x) > 4.0 else fish["dir"]
-			if fish["bite"] <= 0.0 and _bite(pos, prey):
-				fish["bite"] = BITE_GAP
 		else:
 			pos.x += fish["dir"] * SWIM * delta
 			pos.y += sin(_t * 1.6 + fish["phase"]) * 10.0 * delta
@@ -130,6 +128,9 @@ func _physics_process(delta: float) -> void:
 		pos = _confine(pos)
 		fish["pos"] = pos
 		sprite.position = pos.round()  # drawn on whole pixels, so it does not shimmer
+		# (from where it is drawn, once it has swum there)
+		if chasing and fish["bite"] <= 0.0 and _bite(sprite.position, prey):
+			fish["bite"] = BITE_GAP
 		sprite.flip_h = fish["dir"] > 0.0  # the picture faces left
 
 
