@@ -63,3 +63,4 @@ func test_matches_begun_in_one_second_do_not_share_a_log() -> void:
 		world.state = MatchState.new()
 		stems[MatchRecorder.stem_for(world)] = true
 	assert_eq(stems.size(), 3, str(stems.keys()))
+	assert_ne(JsonLog.stamp(), JsonLog.stamp())  # (a duel's logs are named by it too)

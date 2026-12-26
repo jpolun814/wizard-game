@@ -34,8 +34,7 @@ func begin(arena: Arena, person: Wizard, ai: Wizard, round_number: int, seed_val
 	_person = person
 	_ai = ai
 	JsonLog.pack_leftovers(folder)
-	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	_log = JsonLog.create("%s/duel_%s_r%d" % [folder, stamp, round_number])
+	_log = JsonLog.create("%s/duel_%s_r%d" % [folder, JsonLog.stamp(), round_number])
 	if _log == null:
 		return
 	_write("round", {"round": round_number, "seed": seed_value, "level": level})

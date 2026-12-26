@@ -71,8 +71,6 @@ static var force := false
 ## must not fill the person's own folder of matches.
 static var silent := false
 static var folder := "user://match_logs"
-static var _stamp := ""     # the second and program of the last name handed out (see stem_for)
-static var _stamps := 0     # how many matches have been named in it
 var arena: Node
 var _path := ""
 var _log: JsonLog
@@ -117,16 +115,7 @@ static func stem_for(world: Node) -> String:
 		return String(world.get_meta("log_stem"))
 	var state := (world as Arena).state
 	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
-		# include the OS process id so two local instances (e.g. a net match on one machine)
-		# never open and splice the same .jsonl file started in the same second, and number
-		# the matches this program starts within one second for the same reason
-		var stamp := "%s_p%d" % [
-			Time.get_datetime_string_from_system().replace(":", "-"),
-			OS.get_process_id(),
-		]
-		_stamps = _stamps + 1 if stamp == _stamp else 1
-		_stamp = stamp
-		state.record_stamp = stamp if _stamps == 1 else "%s_%d" % [stamp, _stamps]
+		state.record_stamp = JsonLog.stamp()
 		state.record_world = 0
 	state.record_world += 1
 	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
