@@ -51,7 +51,8 @@ extends RefCounted
 ## have got to, burning ground (StandingCasts._left_burning), the water spells have moved (_poured)
 ## and what the fallen left (World._laid_before); a --server game says nobody is at it
 ## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle. The beams
-## (Eldritch Blast, Jolt) strike whoever their picture meets, and it ends there (#366).
+## (Eldritch Blast, Jolt) strike whoever their picture meets, and it ends there (#366). A
+## Firewall that stands no longer tells a beat of its own (#426).
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

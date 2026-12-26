@@ -78,18 +78,25 @@ func _add_shape(shape: Shape2D, at := Vector2.ZERO) -> void:
 	add_child(holder)
 
 
+## One blow to everything standing in it.
 func _damage_overlapping(amount: float) -> void:
 	for body in get_overlapping_bodies():
-		if not _takes(body):
-			continue
-		var whole := WholeHits.take(owed, body, amount)
-		if whole > 0:
-			SpellTargets.hurt(body, whole, _school(), false, false, self)
+		_blow(body, amount)
 
 
-## Whether this blow is this node's to deal: one of several nodes of a cast may leave it to another.
-func _takes(_body: Node2D) -> bool:
-	return true
+## Harm that goes on, asked every tick: it bites each body as it gets in and again each `every`
+## seconds it stays. The count is the cast's (`HarmClock.due_from`), and only a body it can harm
+## is counted or owed anything.
+func _harm_overlapping(amount: float, every: float) -> void:
+	for body in get_overlapping_bodies():
+		if SpellTargets.affects(body) and HarmClock.due_from(hit_source(), body, every):
+			_blow(body, amount)
+
+
+func _blow(body: Node2D, amount: float) -> void:
+	var whole := WholeHits.take(owed, body, amount)
+	if whole > 0:
+		SpellTargets.hurt(body, whole, _school(), false, false, self)
 
 
 ## The school this spell belongs to, which decides what enemies resist or are weak to.

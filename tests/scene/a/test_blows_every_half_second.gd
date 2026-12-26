@@ -35,26 +35,31 @@ func _victim(at: Vector2) -> Wizard:
 	return wizard
 
 
-## What a spell takes from a wizard held where they are for four seconds. With `safety` off, every
-## trace of the pause after a hit is wiped before each tick, as for a creature, which has none.
-func _taken(spell: Node, wizard: Wizard, spell_first: bool, safety: bool) -> float:
+## What a spell takes from a wizard held where they are for four seconds, and in how many blows.
+## With `safety` off, every trace of the pause after a hit is wiped before each tick, as for a
+## creature, which has none. Each tick is one of the engine's, by which the blows are counted.
+func _taken(spell: Node, wizard: Wizard, spell_first: bool, safety: bool) -> Array:
 	wizard.max_stamina = Wizard.MAX_STAMINA
 	wizard.grace = 0
 	wizard.source_grace.clear()
 	var at := wizard.global_position
+	var blows: Array[int] = []
+	var note := func(amount: int) -> void: blows.append(amount)
+	wizard.damaged.connect(note)
 	for k in TICKS:
+		await get_tree().physics_frame
 		if not safety:
 			wizard.grace = 0
 			wizard.source_grace.clear()
-		if spell is Firewall:
-			(spell as Firewall).burned.clear()  # (its note of this frame: no frame passes here)
 		if spell_first:
 			spell.call(&"_physics_process", TICK)
+		wizard.burning_time = 0.0  # (a burn a flame has set bites on a beat of its own)
 		WizardBody.tick_timers(wizard, TICK)
 		if not spell_first:
 			spell.call(&"_physics_process", TICK)
 		wizard.global_position = at
-	return Wizard.MAX_STAMINA - wizard.max_stamina
+	wizard.damaged.disconnect(note)
+	return [Wizard.MAX_STAMINA - wizard.max_stamina, blows.size()]
 
 
 func _spike(spell: String, under: Vector2) -> Node:
@@ -121,16 +126,19 @@ func _setting(spell: String) -> Array:
 	return made
 
 
+## Each, and the blows of four seconds of it: one each half second (a Firewall's first second is
+## its warning).
 func test_every_half_second_blow_lands() -> void:
-	for spell: String in ["Bat Swarm", "Firewall", "Stalagmite", "Icicles", "lava pond",
-			"lava surge"]:
+	var due := {"Bat Swarm": 8, "Firewall": 6, "Stalagmite": 8, "Icicles": 8, "lava pond": 8,
+		"lava surge": 8}
+	for spell: String in due:
 		for spell_first: bool in [true, false]:
 			var taken := []
 			for safety: bool in [false, true]:
 				var setting := _setting(spell)
 				await wait_physics_frames(4)
-				taken.append(_taken(setting[0], setting[1], spell_first, safety))
+				taken.append(await _taken(setting[0], setting[1], spell_first, safety))
 				(setting[0] as Node).free()
 				(setting[1] as Node).free()
-			assert_gt(taken[0], 0.0, "%s strikes" % spell)
+			assert_eq(taken[0][1], due[spell], "%s: blows in four seconds" % spell)
 			assert_eq(taken[1], taken[0], "%s, spell ticked first: %s" % [spell, spell_first])
