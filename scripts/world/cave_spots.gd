@@ -26,15 +26,16 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Picks `count` of `spots`, GAP apart. Where there is not room for that, the rest lie as close as
-## the pages of a cluster do (WorldPages.CLUSTER_GAP, the closest any two lie): it gives back fewer
-## only when there is no room left even so.
-static func scatter(spots: Array[Vector2i], count: int,
+## Picks a spot for each of `leasts` in turn, the closest in tiles that one may lie to those before
+## it (see Pages.least_gap). All lie GAP apart where there is room; then those that may, closer.
+## `leasts` ends with those that may not, so it gives back one spot for each from the first, and
+## stops at the first there is no room for.
+static func scatter(spots: Array[Vector2i], leasts: Array[float],
 	rng: RandomNumberGenerator) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for apart: float in [GAP, float(WorldPages.CLUSTER_GAP)]:
+	for apart: float in [GAP, leasts.min() if not leasts.is_empty() else GAP]:
 		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, out) >= apart)
-		while out.size() < count and not free.is_empty():
+		while out.size() < leasts.size() and leasts[out.size()] <= apart and not free.is_empty():
 			var best: Vector2i = free[rng.randi() % free.size()]
 			for _try in TRIES - 1:
 				var other: Vector2i = free[rng.randi() % free.size()]
