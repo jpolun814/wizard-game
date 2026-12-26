@@ -47,7 +47,8 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## Everything the tables are made from: its own shield, states, veil, health, whether it is moving
+## Everything the tables are made from: its own shield, states, veil, health, whether it has any
+## stamina (without, it walks half as fast), whether it is moving
 ## and what its own attacks do, and for each rival who they are, how far off, what holds them, their
 ## health and stamina as believed, and what they are believed to hold, at what level, and to have
 ## cast. Figures that change smoothly are told apart to `GRAIN` (points, or pixels). What stands
@@ -56,7 +57,7 @@ func _state() -> Array:
 	var me: Dictionary = brain.picture.me
 	var out: Array = [WizardStatus.has_shield(wizard), int(wizard.max_stamina / GRAIN),
 		(me.get("vel", Vector2.ZERO) as Vector2).length() < BrainPriors.MOVING, me.get("veil", 0),
-		my_rate]
+		my_rate, float(me.get("stamina", 0.0)) > 0.0]
 	for key: String in me:
 		if typeof(me[key]) == TYPE_BOOL and me[key]:
 			out.append(key)

@@ -150,9 +150,9 @@ static func motion_lost(spell: Spell, target: Dictionary, from: float, level := 
 	var does := spell.strikes_at(level)
 	var lost := 0.0
 	if does.has("pull"):
-		var pace := BrainPicture.pace_of(target)  # (nothing while held: what it walks once let go)
+		# (even while held: what it walks once let go)
 		lost += Motion.pace_lost(Motion.drawn_in(does["pull"], does["pull_reach"], from),
-			pace if pace > 0.0 else Wizard.SPEED, time_in(does, target))
+			target["pace"], time_in(does, target))
 	if not spell.effect_of("pit").is_empty():
 		var climb := Motion.pit_seconds(pit_depth(spell, level),
 			float(ProjectSettings.get_setting("physics/2d/default_gravity")))
@@ -360,7 +360,7 @@ func _thrown(spell: Spell, foe: Dictionary, theirs: float, ours: float, w: float
 		var from: Vector2 = foe["feet"] + Vector2(side * moved, 0.0)
 		# what they cannot do while they walk back
 		worth += (theirs - brain.threat.rate_from(foe, wizard.global_position,
-			from)) * (absf(moved) / Wizard.SPEED)
+			from)) * (absf(moved) / float(foe["pace"]))
 	if way == "up":  # in the air they can only nudge themselves about until they come down
 		worth += (2.0 * thrown / wizard.gravity * (1.0 - Wizard.AIR_STEER) * ours
 				* (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])))

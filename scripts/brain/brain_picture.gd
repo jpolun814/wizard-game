@@ -71,6 +71,7 @@ func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
 		"strength": other.max_stamina if own else brain.belief.strength(other),
 			"stamina": other.stamina if own else brain.belief.stamina(other),
 	})
+	body["pace"] = walk_of(body)
 	return body
 
 
@@ -83,6 +84,7 @@ func _shadow_of(other: Wizard, feet: Vector2) -> Dictionary:
 		"vel": Vector2.ZERO, "grounded": true, "drawing": false, "chanting": false,
 		"strength": brain.belief.strength(other), "stamina": brain.belief.stamina(other),
 	})
+	body["pace"] = walk_of(body)
 	return body
 
 
@@ -100,6 +102,7 @@ func _showing(other: Wizard) -> Dictionary:
 		"silenced": INF if other.silenced() else 0.0,
 			"bleeding": _bleeding_left(other),
 		"hasted": other.haste_time, "burning": other.burning_time,
+			"sturdy": other.obsidian_time,
 	}
 	return _flags({"left": left, "stone": other.golem.on, "bear": other.bear.on,
 		"shield": WizardStatus.has_shield(other), "veil": other.veil,
@@ -123,7 +126,6 @@ static func _flags(shows: Dictionary) -> Dictionary:
 			"held": on.call("frozen") or on.call("rooted") or on.call("unconscious"),
 		"held_for": maxf(maxf(float(left.get("frozen", 0.0)), float(left.get("rooted", 0.0))),
 			float(left.get("unconscious", 0.0))),
-		"slowed": on.call("slowed"), "tangled": on.call("tangled"),
 		"hexed": on.call("hexed"), "dazed": on.call("dazed"),
 			"silenced": on.call("silenced"),
 	}, true)
@@ -156,16 +158,24 @@ func to_be_had() -> float:
 	return total if total > 0.0 else Wizard.MAX_STAMINA * brain.threat.worth_now()
 
 
-## The share of its pace a body has just now.
+## How fast a body can get about just now: not at all while it is held.
 static func pace_of(body: Dictionary) -> float:
-	if body["held"]:
-		return 0.0
-	var pace := Wizard.SPEED
-	if body["slowed"]:
-		pace *= BodyStates.pace("slowed")
-	if body["tangled"]:
-		pace *= BodyStates.pace("tangled")
-	return pace
+	return 0.0 if body["held"] else float(body["pace"])
+
+
+## How fast what shows on a body lets it walk, by the game's own rule: worked out once, when its
+## row is made, since a sum asks for it at every row.
+static func walk_of(body: Dictionary) -> float:
+	return BodyStates.walking(float(body["stamina"]) > 0.0, _shows_on.bind(body))
+
+
+static func _shows_on(state: String, body: Dictionary) -> bool:
+	match state:
+		"bear":
+			return body["bear"]
+		"golem":
+			return body["stone"]
+	return float((body["left"] as Dictionary).get(state, 0.0)) > 0.0
 
 
 ## Drops those who are no longer in the world: the picture is taken now and then, and one in it may

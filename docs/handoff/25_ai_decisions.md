@@ -75,6 +75,8 @@ than their harm; whole against a worn rival, pressing counts for more.
 
 Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing), `BrainTravel` (walking a way), `MoveDo` (ways made by spells), `BrainSight`/`Eyes` (seeing).
 
+**How fast a body walks** is one rule for the game and the AI (`BodyStates.walking`): every state of the table that has a pace, a bear's and a golem's, and half with no stamina. A row of the picture has it worked out once, when the row is made (`BrainPicture.walk_of`, from what shows on the body and the stamina it is believed to have), and `pace_of` answers 0 while it is held. Where the feet make for and how long an errand takes still count on a wizard's plain walk.
+
 **What a spell does to how a body moves** is priced with its states (`AttackModel.states_worth`), as seconds in which the body cannot get out of the way:
 
 * **A pull** (`strikes` `pull` and `pull_reach`): the pull at the body's distance from the hole (`Motion.drawn_in`, which the hole itself uses) drags it `pull / 60` px/s each tick, and by `pull - Wizard.SHOVE_SHED` px/s more each second when that is above 0, as `Wizard.pull` has it; the share of its walking pace that takes, never more than all of it, summed over the seconds the hole lasts (`Motion.pace_lost`). The caster is charged the same at their own distance from where they would lay it.
