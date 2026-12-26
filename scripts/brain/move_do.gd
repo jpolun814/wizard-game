@@ -338,7 +338,9 @@ func _take_up(plan: MovePlan) -> void:
 func go(delta: float) -> float:
 	var leg := _legs[_at]
 	if _stage in ["", "settle"] and not _hanging_on() and _outpaced(leg):
-		# it was slowed or a haste ran out since: from where it stands, the way is thought of again
+		# it was slowed or a haste ran out since: from where it stands, the way is thought of again. The
+		# errand is handed back with it, or a route that is done would be read as having come to it
+		brain.goal = ""
 		stop()
 		return 0.0
 	var at := _at

@@ -42,6 +42,7 @@ var _toll_rate := -1.0
 var _heeds := true  # it knows of something that harms, or of a leap that fell short (the same)
 var _worked := {}  # the notice's `worked` for the search under way (set by _searched)
 var _paces: BrainPace  # how it walks, for the search under way (set by _searched)
+var _leaping: BrainPace  # and how it leaps, waiting for its stamina first (the same)
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
@@ -567,10 +568,16 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 		if not row.does.is_empty():
 			acting += 1
 	_paces = brain.picture.paces()
-	var slowed := _paces.at() < Wizard.SPEED
+	# (out of stamina it walks at half pace, but stands for some before it leaps: only what is on it
+	# cuts a leap short)
+	_leaping = _paces
+	if wizard.stamina <= 0.0:
+		_leaping = BrainPace.of(brain.picture.me if not brain.picture.me.is_empty()
+			else brain.picture.body_of(wizard, wizard.global_position, true), true)
+	var slowed := _leaping.at() < Wizard.SPEED
 	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(), acting,
 		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size(), wizard.golem.on,
-		int(_paces.at())]
+		int(_paces.at()), int(_leaping.at())]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
@@ -614,21 +621,26 @@ func _can_go(way: Array[Vector2i], slowed: bool) -> int:
 ## leaps neither so high nor so far, and a slowed body not so far. (It climbs a vine and walks as a
 ## wizard does.)
 func _can_make(from: Vector2i, to: Vector2i) -> bool:
-	if (not WorldNav.leaps(from, to)
-			or wizard.nav.has_ground() and wizard.nav.ground().climbs(from, to)):
+	if not WorldNav.leaps(from, to):
 		return true
-	if not wizard.golem.on:
-		var pace := _pace_at_tile(from)
-		return pace >= Wizard.SPEED or MoveMap.covers(pace, from, to, wizard.gravity)
-	var leap := GolemForm.leap()
-	var up := absi(to.y - from.y)
-	return up <= leap.x and absi(to.x - from.x) <= (leap.z if up <= 1 else leap.y)
+	if wizard.golem.on:
+		var leap := GolemForm.leap()
+		var up := absi(to.y - from.y)
+		if up <= leap.x and absi(to.x - from.x) <= (leap.z if up <= 1 else leap.y):
+			return true
+	else:
+		var pace := _pace_at_tile(_leaping, from)
+		if pace >= Wizard.SPEED or MoveMap.covers(pace, from, to, wizard.gravity):
+			return true
+	return wizard.nav.has_ground() and wizard.nav.ground().climbs(from, to)
 
 
 ## The pace it would have by the time it had walked as far off as a tile is.
-func _pace_at_tile(tile: Vector2i) -> float:
+func _pace_at_tile(paces: BrainPace, tile: Vector2i) -> float:
+	if not paces.changes():
+		return paces.at()
 	var far := wizard.global_position.distance_to(MoveMap.feet(tile))
-	return _paces.at(_paces.seconds(far))
+	return paces.at(_paces.seconds(far))
 
 
 ## What a move would take from it, as tiles of walking, for what it knows of there. The harm is
@@ -647,16 +659,17 @@ func _toll(from: Vector2i, to: Vector2i) -> float:
 	if harm < 0.0:
 		harm = _harm_of(from, to)
 		_worked[key] = harm
-	var pace := _pace_at_tile(from)
-	var again := leap_again(fallen, from, to) * pace / WizardRoute.TILE if WorldNav.leaps(from,
-		to) else 0.0
-	if harm <= 0.0:
-		return again
+	var again := leap_again(fallen, from, to) if WorldNav.leaps(from, to) else 0.0
+	if harm <= 0.0 and again <= 0.0:
+		return 0.0
 	if harm >= wizard.max_stamina:
 		return NO_WAY
+	var tiles_a_second := _pace_at_tile(_paces, from) / WizardRoute.TILE
+	if harm <= 0.0:
+		return again * tiles_a_second
 	var rate := _toll_rate if _toll_rate > 0.0 else maxf(maxf(brain.goals.rate,
 		brain.goals.explore_rate()), 0.001)
-	return again + harm / rate * pace / WizardRoute.TILE
+	return (again + harm / rate) * tiles_a_second
 
 
 ## The maximum stamina a move would cost it by what is on the way: INF for one that cannot be made
@@ -671,7 +684,7 @@ func _harm_of(from: Vector2i, to: Vector2i) -> float:
 	# (a first bite, a flame that catches)
 	var there := _tile_harm(to)
 	var entry := maxf(there[0] - _tile_harm(from)[0], 0.0)
-	return entry + there[1] * tiles * WizardRoute.TILE / _pace_at_tile(from)
+	return entry + there[1] * tiles * WizardRoute.TILE / _pace_at_tile(_paces, from)
 
 
 ## What a tile would do to it, as [what getting in takes, harm a second]: many steps of a search

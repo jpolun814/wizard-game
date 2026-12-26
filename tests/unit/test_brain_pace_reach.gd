@@ -311,3 +311,48 @@ func test_a_way_thought_of_hurried_is_thought_again_once_the_haste_is_gone() -> 
 	assert_true(_brain.go.has_thought(tile))
 	_me.haste_time = 0.0
 	assert_false(_brain.go.has_thought(tile))
+
+
+## A floor with a gap six tiles wide, which a body at half pace does not clear.
+func _wide_gap() -> WorldNav:
+	var cells := TileGrid.new(Vector2i(60, 40))
+	for x in 60:
+		if x <= 20 or x > 26:
+			for y in range(30, 40):
+				cells.data[y * 60 + x] = 1
+	var nav := WorldNav.new()
+	nav.build(cells, 38)
+	return nav
+
+
+## Whether the search over the ways takes it across.
+func _crosses() -> bool:
+	_look_at_itself()
+	return not _brain.travel.known_path(Vector2i(10, 29), Vector2i(35, 29)).is_empty()
+
+
+func test_out_of_stamina_it_still_knows_the_leaps_it_waits_to_make() -> void:
+	for x in 5:
+		for y in 5:
+			_brain.explore.seen[Vector2i(x, y)] = true
+	_me.nav = _wide_gap()
+	assert_true(_crosses(), "rested")
+	_me.stamina = 0.0
+	assert_true(_crosses(), "it waits for its stamina before it leaps")
+	_me.slow_time = 30.0
+	assert_false(_crosses(), "slowed it does not get that far")
+	_me.stamina = 100.0
+	assert_false(_crosses(), "rested and slowed")
+
+
+func test_a_flight_it_has_grown_too_slow_for_is_not_read_as_arriving() -> void:
+	var leg := PlanLeg.new()
+	leg.kind = "fly"
+	leg.pace = Wizard.SPEED * BodyStates.pace("hasted")
+	_brain.go._legs.append(leg)
+	_brain.go._stage = "settle"
+	_brain.goal = "explore"
+	assert_eq(_brain.go.go(1.0 / 60.0), 0.0)
+	assert_false(_brain.go.active(), "it gives the way up")
+	assert_eq(_brain.goal, "", "and hands the errand back")
+	assert_true(_brain.goals.progress.fails.is_empty(), "nothing failed")
