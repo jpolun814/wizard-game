@@ -22,6 +22,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Net.scene = ""
+	Net._scenes = {}
+	Net._later = {}
 	TestStage.close(_lab)
 
 
@@ -423,7 +426,40 @@ func test_a_wave_that_is_over_leaves_nobody_surfing_and_a_dry_one_rides_on() -> 
 		assert_eq(_lab.player.surf_time > 0.0, not over, "surfing, over: %s" % over)
 
 
-func test_a_machine_with_water_moved_already_takes_no_others() -> void:
+## One cast of water in the instant before the word came does not lose a newcomer the whole of it.
+func test_a_newcomer_that_has_moved_water_of_its_own_still_takes_the_word() -> void:
+	await _clear()
+	PondQueries.spill(_lab, _lab.terrain(), TestStage.floor_spot(_lab, -20), 4.0)
+	await wait_physics_frames(2)
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.water()))
+	_as_built()
+	var theirs := _puddles().size()
+	PondQueries.spill(_lab, _lab.terrain(), TestStage.floor_spot(_lab, -7), 4.0)
+	_lab.standing._poured(told)
+	await wait_physics_frames(2)
+	assert_eq(_puddles().size(), theirs + 2, "its own puddle, and the one it is told of")
+
+
+## (who came after whom is what each said as it came: see Net.came_later)
+func test_the_water_of_one_who_came_after_is_not_taken() -> void:
+	await _clear()
+	PondQueries.spill(_lab, _lab.terrain(), TestStage.floor_spot(_lab, -20), 4.0)
+	await wait_physics_frames(2)
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.water()))
+	_as_built()
+	var before := _puddles().size()
+	Net.scene = "lab"
+	Net._said_scene("lab", true)  # (they come in: this machine was here)
+	_lab.standing._poured(told)
+	await wait_physics_frames(2)
+	assert_eq(_puddles().size(), before, "a newcomer's water is taken")
+	Net._said_scene("lab", false)  # (they say where they are to one who has just connected)
+	_lab.standing._poured(told)
+	await wait_physics_frames(2)
+	assert_eq(_puddles().size(), before + 1, "and the word of one who was here first is not")
+
+
+func test_a_newcomer_takes_the_first_tellers_water_alone() -> void:
 	await _clear()
 	var at := TestStage.floor_spot(_lab, -20)
 	PondQueries.spill(_lab, _lab.terrain(), at, 4.0)
@@ -433,12 +469,7 @@ func test_a_machine_with_water_moved_already_takes_no_others() -> void:
 	for word: Array in shifted:
 		word[0] += Vector2(6.0, 0.0)
 		word[2] = Rect2((word[2] as Rect2).position + Vector2(6.0, 0.0), (word[2] as Rect2).size)
-	# one who has been here all along is told by the newcomer of what the newcomer was told
-	var puddles := _puddles().size()
-	_lab.standing._poured(shifted)
-	await wait_physics_frames(2)
-	assert_eq(_puddles().size(), puddles, "one with the water is given it again")
-	# and one who comes in is told by every friend there, each a little differently
+	# one who comes in is told by every friend there, each a little differently
 	_as_built()
 	_lab.standing._poured(told)
 	_lab.standing._poured(shifted)
@@ -452,6 +483,7 @@ func _puddles() -> Array:
 
 ## The water as a machine that has just built the world has it.
 func _as_built() -> void:
+	_lab.standing._water_heard = false
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pond.loose:
 			pond.free()

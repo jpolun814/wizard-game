@@ -41,13 +41,8 @@ static func told(tree: SceneTree) -> Array:
 
 
 ## Makes this machine's water as another's was told: a puddle it has not got is made, and a pool is
-## set as said. Only a machine whose water still lies as the world was built takes it: one that has
-## moved water of its own has the water already (a newcomer tells those here too), and no two
-## friends' water lies quite alike, so after the first teller's a second would double the puddles.
+## set as said. Whose word is taken is for StandingCasts to say.
 static func hear(arena: Arena, said: Array) -> void:
-	for pond: Pond in arena.get_tree().get_nodes_in_group("ponds"):
-		if pond.stirred and not pond.lava and not pond.deep:
-			return
 	for word: Array in said:
 		var at: Vector2 = word[0]
 		var loose: bool = word[1]

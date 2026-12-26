@@ -20,6 +20,7 @@ var _arena: Arena
 #  "things": [the nodes], "born": [where each was made]}
 var _casts: Array[Dictionary] = []
 var _told: Array[int] = []  # the machines here that have been told what stands
+var _water_heard := false  # the water has been taken from one who was here before this machine
 
 
 func _init(owner_arena: Arena) -> void:
@@ -88,11 +89,17 @@ func water() -> Array:
 	return PondTelling.told(get_tree())
 
 
-## The water another machine has, taken as burning ground is (see _left_burning).
+## The water another machine has. It is taken from one who was here before this machine, never from
+## one who came after and has it from those here; and once, since no two friends' water lies quite
+## alike, so a second teller's puddles would lie beside the first's. What this machine has poured
+## itself before the word came does not come into it. Under the dedicated server only the server's
+## is taken.
 @rpc("any_peer", "call_remote", "reliable")
 func _poured(said: Array) -> void:
-	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+	var sender := multiplayer.get_remote_sender_id()
+	if _water_heard or Net.came_later(sender) or (Net.server_drives and sender != 1):
 		return
+	_water_heard = true
 	PondTelling.hear(_arena, said)
 
 
