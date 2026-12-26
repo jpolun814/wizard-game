@@ -44,16 +44,6 @@ SPRITES = {
         "...odo.....oto..........",
         "....o.......o...........",
     ],
-    "pebble": [
-        "....qqqq....",
-        "..qqhyyhqq..",
-        ".qhyyhhhwwq.",
-        "qhyhhhwwwwsq",
-        "qhhhwwqwwssq",
-        "qhwwwwwqwssq",
-        ".qwwwssssqq.",
-        "..qqqqqqqq..",
-    ],
     "hailstone": [
         "....eeee....",
         "..eeiiiiee..",
@@ -93,7 +83,7 @@ for name, rows in SPRITES.items():
 
 def pebble_x2():
     """The Pebble's 2x art: the same stone (a round grey rock lit from the top left) drawn at 24 x 16, so it is fresh detail, not
-    an enlarged 12 x 8 picture. Shown at half size it is the 1x pebble."""
+    an enlarged 12 x 8 picture. Shown at half size it is 12 x 8."""
     w, h = 24, 16
     cx, cy, rx, ry = 11.5, 7.5, 11.0, 7.0
     image = Image.new("RGBA", (w, h), (0, 0, 0, 0))

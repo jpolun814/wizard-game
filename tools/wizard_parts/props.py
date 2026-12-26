@@ -4,8 +4,9 @@ each edge taking the material's own dark tone (selout). Run it from anywhere:
     python tools/wizard_parts/props.py            # all of them
     python tools/wizard_parts/props.py vine lily  # some
 
-It writes art/props/jungle_vine.png, dusk_vine.png, flytrap.png,
-bramble_1..3.png and art/mobs/piranha_small/frame_0..3.png. Never edit those PNGs by hand: change this file and run it.
+It writes in art/props the vines (jungle_vine, dusk_vine and kelp), flytrap, bramble_1..3, the lectern and its plaque,
+spell_book, lily_pad, plank, quicksand, spikes, door, the ships and the views from inside them, the clouds and snail,
+and art/mobs/piranha_small/frame_0..3.png. Never edit those PNGs by hand: change this file and run it.
 """
 import math
 import os
@@ -17,6 +18,7 @@ from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig  # noqa: E402
+from parts import limb  # noqa: E402
 from rig import ramp  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -83,38 +85,15 @@ def canvas(w, h):
     return Canvas()
 
 
-def limb(pts, radii, samples=8):
-    """One continuous tapered shape along a smoothed path, shaded as one piece."""
-    best = None
-    for (a, b), (ra, rb) in zip(zip(pts, pts[1:]), zip(radii, radii[1:])):
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        L2 = dx * dx + dy * dy or 1e-6
-        t = np.clip(((rig.xx - a[0]) * dx + (rig.yy - a[1]) * dy) / L2, 0, 1)
-        ox, oy = rig.xx - (a[0] + t * dx), rig.yy - (a[1] + t * dy)
-        r = ra + (rb - ra) * t
-        ratio = np.sqrt(ox * ox + oy * oy) / r
-        s = (ox * rig.LIGHT[0] + oy * rig.LIGHT[1]) / r
-        if best is None:
-            best = [ratio, s]
-        else:
-            closer = ratio < best[0]
-            best[0] = np.where(closer, ratio, best[0])
-            best[1] = np.where(closer, s, best[1])
-    return best[0] <= 1.0, best[1]
-
-
 def curve(p0, p1, p2, n=24):
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
             for t in (i / n for i in range(n + 1))]
 
 
 # ------------------------------------------------------------------- the vines
-def vine_strands(cv, w, h, periods, seed):
+def vine_strands(cv, w, h, periods):
     cx, amp = (w - 1) / 2, w * 0.2
-    for strand in (0, 1):  # the back strand first, then the front over it
-        for s in (1, 0) if strand == 0 else (0, 1):
-            pass
-    for back in (True, False):
+    for back in (True, False):  # the back strands first, then the front ones over them
         for strand in (0, 1):
             pts = []
             for y in range(-2, h + 3, 2):
@@ -139,16 +118,15 @@ def vine_strands(cv, w, h, periods, seed):
 
 def make_vines():
     cv = canvas(21, 110)
-    vine_strands(cv, 21, 110, 2, 3)
+    vine_strands(cv, 21, 110, 2)
     cv.save(os.path.join(ART, "props", "jungle_vine.png"))
     rig.fine(2)  # kelp is the same plant, twice as large: 42 x 220
     cv = canvas(21, 110)
-    vine_strands(cv, 21, 110, 2, 3)
+    vine_strands(cv, 21, 110, 2)
     cv.save(os.path.join(ART, "props", "kelp.png"))
     rig.K = 1
     cv = canvas(21, 55)
-    vine_strands(cv, 21, 55, 1, 5)
-    cv.px = np.ascontiguousarray(np.rot90(cv.px, -1)) if False else cv.px
+    vine_strands(cv, 21, 55, 1)
     cv.selout()
     im = Image.fromarray(cv.px, "RGBA").rotate(90, expand=True)  # the game turns it a quarter round clockwise
     im.save(os.path.join(ART, "props", "dusk_vine.png"))
@@ -234,9 +212,8 @@ def make_flytrap():
                 gx, gy = head[0] - 14 - j * (3.2 if k == 6 else 3.8), head[1] - 6 + j * j * 0.5 + (0 if k == 6 else -3)
                 cv.paint(cv.ellipse((gx, gy), 1.6, 1.3), ramp("#d8f89c", "#9ad060", "#5a9a3c", "#2a5a20"), hi=0.3, lo=-0.1)
             cv.paint(cv.capsule((head[0] - 5, head[1] - 4), (head[0] - 5, head[1] + 4), 0.6), ramp("#d8f89c", "#9ad060", "#5a9a3c", "#2a5a20"), inner_outline=False)
-        tmp = os.path.join(os.environ.get("TEMP", "."), "_ft%d.png" % k)
-        cv.save(tmp)
-        sheet.alpha_composite(Image.open(tmp), (k * 128, 0))
+        cv.selout()
+        sheet.alpha_composite(Image.fromarray(cv.px, "RGBA"), (k * 128, 0))
     sheet.save(os.path.join(ART, "props", "flytrap.png"))
     rig.K = 1
 
@@ -272,10 +249,8 @@ def make_bramble():
         cv.save(os.path.join(ART, "props", "bramble_%d.png" % (n + 1)))
 
 
-GILT = ramp("#fff0a0", "#f0c35a", "#c08a30", "#7a4a18")
-
-
 # ------------------------------------------------------------------- the lectern, the book, and the smaller props
+GILT = ramp("#fff0a0", "#f0c35a", "#c08a30", "#7a4a18")
 NIGHT = ramp("#7c7894", "#524e6a", "#302c48", "#14101e")  # dark veined marble
 LEATHER = ramp("#9a4450", "#6a2634", "#421422", "#1e0812")
 WOOD = ramp("#94684a", "#62422e", "#3e281e", "#1c1010")
@@ -283,7 +258,6 @@ IRONP = ramp("#a4a4b8", "#6c6c84", "#44445a", "#20202e")
 SAND = ramp("#8a6a3c", "#6a4e2c", "#4a361e", "#241a10")
 ROCK = dim(ramp("#c4c0c8", "#908c98", "#605c6c", "#34303c"), 0.85)
 PAD = dim(ramp("#7cc064", "#4c9450", "#2c6444", "#123424"), 0.68)
-HULL = ramp("#7a5c44", "#523a30", "#32221e", "#150c0e")
 SEA_SAND = ramp("#a89468", "#7c6c4c", "#524632", "#2a2218")
 
 

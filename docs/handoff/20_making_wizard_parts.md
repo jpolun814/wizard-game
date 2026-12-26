@@ -55,7 +55,7 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 | `tools/wizard_parts/anims.py` | The original pose helpers (`default_pose`, `S`, `kf`) and the hit/death/jump poses still used. |
 | `tools/wizard_parts/parts.py` | **The parts:** palettes, `OPTIONS`, `SLOTS`, the skeleton, every body part, weapons, the magic layer and its effects, `render_layer()`. |
 | `tools/wizard_parts/poses.py` | The 8 core animations' poses (idle, run, cast, release, fall; hit/death/jump from anims.py) and `ANIMS`, the list of every animation in sheet order. |
-| `tools/wizard_parts/poses_extra.py` | The 38 extra animations (swim, climb, pulled, cast_sky...) and `EXTRA`, `GROUPS`. |
+| `tools/wizard_parts/poses_extra.py` | The extra animations (swim, climb, pulled, cast_sky...): `GROUPS`, their rows by kind, and `EXTRA`, every group in turn. |
 | `tools/wizard_parts/build.py` | Draws every variant of every slot into a sheet + writes `manifest.json`. |
 | `tools/wizard_parts/rebuild_all.py` | **Runs the whole pipeline** (section 2). Use this. |
 | `tools/wizard_parts/preview.py` | Draws chosen frames of a character without building anything. |
@@ -299,8 +299,8 @@ Worked example: a looping "meditate" animation (kneeling, staff across the knees
        p["hf_rel"] = (9, 12)          # open hand resting on the knee (no hf_fist)
        return p, dict(fx=[("rise", dict(at="hand", n=5, h=18, seed=1000 + i, t=i / 6, w=4))])
    ```
-2. **Add it to `EXTRA`** (name, frames, fps, loop), **at the end of its group**, and add it to `GROUPS` if you want it in
-   a group contact sheet. **Only ever append** to the overall order: inserting shifts the frame index of every later
+2. **Add its row to a group in `GROUPS`** (name, frames, function, fps, loop); `EXTRA`, the sheet order, is every group in
+   turn, so nothing else needs it. A row anywhere but at the end of the last group shifts the frame index of every later
    animation in every sheet (harmless for the game, which reads the manifest, but it churns every file).
    `("meditate", 6, meditate, 6, True),`
 3. **Preview it** (no build): `python contact_sheet.py out.png meditate scale=2`, and with other looks:

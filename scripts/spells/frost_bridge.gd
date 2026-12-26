@@ -63,7 +63,7 @@ func _freeze_ground(box: Rect2) -> bool:
 	var run_level := INF  # (no stretch yet)
 	var x := box.position.x
 	while x <= box.end.x:
-		var found := SpellTargets.solid_below(world, Vector2(x, from), 1200.0)
+		var found := SpellTargets.ground_below(world, Vector2(x, from), 1200.0)
 		# (under a wall there is no ground to freeze: the sheet stops at it)
 		var here := INF if OpenGround.built_over(world, found) else found.y
 		if absf(here - run_level) > LEVEL:

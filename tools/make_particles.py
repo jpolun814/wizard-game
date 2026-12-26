@@ -1,16 +1,10 @@
-"""Draws our own particles for the game: the pixel set in art/particles_px/ (circle_05, smoke_01, star_04,
-spark_04, smoke_04) and the soft set in art/particles/ (smoke_01, smoke_04, slash_01).
+"""Draws our own particles for the game: the pixel set in art/particles_px/ (the names in TEXTURES) and the soft set
+in art/particles/ (the names in SOFT_TEXTURES).
 
 Our own drawings, not pack pictures. Each one is drawn on a small grid and stored at 128 x 128 by
 nearest-neighbour scaling, the canvas the game expects. Colours are grey with alpha only, because the
 game tints every particle through its own colour. Each texture's footprint matches the Kenney
 picture it replaces, so it keeps its size on screen.
-
-  circle_05  the round soft dot (Black Hole's pull, Bathe, motes, drips, snowflakes, rain, hit bursts)
-  smoke_01   a cloud of soft lumps (Smoke Screen, fog, geyser steam, mist banks)
-  star_04    a four-point sparkle (ice, thunder and pickup bursts)
-  spark_04   a jagged bolt fleck (Spark and the storm sparks)
-  smoke_04   a dusty puff (Tornado, gas banks, rocket jumps, the smoke plume)
 
 Run: uv run --isolated --with pillow python -I tools/make_particles.py
 """
@@ -105,15 +99,6 @@ SOFT_TARGETS = {
     "smoke_04": {"peak": 199, "rgb": 216, "mass": 345567.6},
     "slash_01": {"peak": 210, "rgb": 223, "mass": 110102.7},
 }
-
-
-def mass_of(image: Image.Image) -> float:
-    """Total alpha weight of a picture: sum of alpha x brightest colour / 255."""
-    total = 0.0
-    for r, g, b, a in image.getdata():
-        if a:
-            total += a * max(r, g, b) / 255.0
-    return total
 
 
 PIXEL_GRID = 32      # the cut is 32 x 32 blocks, drawn back at 128
@@ -634,40 +619,6 @@ SOFT_TEXTURES = {
 }
 
 
-# The menu's motes: small round orbs of light that drift out from the words and signs of the menu.
-# Each is drawn at the size it is shown (one art pixel to one screen pixel, scaled by whole numbers
-# in the menu), so no pixel is lost. A bright lilac core with a faint outer halo, so it reads as
-# light
-# on the pale parchment; a dark rim made the earlier motes look like specks of dirt.
-MOTE_CORE = (252, 240, 255)
-MOTE_MID = (214, 168, 255)
-MOTE_HALO = (176, 120, 255)
-
-
-def draw_mote(size: int) -> Image.Image:
-    """A round orb `size` pixels across: bright centre, lilac body, faint violet halo outside it."""
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    centre = (size - 1) / 2.0
-    for y in range(size):
-        for x in range(size):
-            dist = math.hypot(x - centre, y - centre)
-            if dist <= size / 2.0 - 1.5:
-                colour, alpha = MOTE_CORE, 255
-            elif dist <= size / 2.0 - 0.5:
-                colour, alpha = MOTE_MID, 230
-            elif dist <= size / 2.0 + 0.5:
-                colour, alpha = MOTE_HALO, 90
-            else:
-                continue
-            image.putpixel((x, y), colour + (alpha,))
-    return image
-
-
-MENU_TEXTURES = {
-    "mote_5.png": lambda: draw_mote(5),
-}
-
-
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, draw in TEXTURES.items():
@@ -676,10 +627,6 @@ def main() -> None:
         print("wrote", path)
     for name, draw in SOFT_TEXTURES.items():
         path = os.path.join(SOFT_OUT_DIR, name)
-        draw().save(path, optimize=True)
-        print("wrote", path)
-    for name, draw in MENU_TEXTURES.items():
-        path = os.path.join(OUT_DIR, name)
         draw().save(path, optimize=True)
         print("wrote", path)
 

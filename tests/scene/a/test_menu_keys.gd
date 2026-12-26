@@ -48,3 +48,20 @@ func test_the_keyboard_stays_on_the_settings_page_while_it_is_open() -> void:
 	assert_eq(get_viewport().gui_get_focus_owner(), settings as Control, "back on the choice")
 	assert_ne(settings.find_next_valid_focus(), null, "and the menu takes the keyboard again")
 	assert_ne(settings.find_next_valid_focus(), settings as Control)
+
+
+## The first button takes the keyboard a moment after the menu is made, and a menu can be gone by
+## then: it may not call on one that was freed, or taken out of the tree, in its first frame.
+func test_a_menu_gone_in_its_first_frame_raises_no_error() -> void:
+	for freed: bool in [true, false]:
+		var menu: Menu = MENU_SCENE.instantiate()
+		menu.host = _host
+		_host.add_child(menu)
+		if freed:
+			menu.free()
+		else:
+			_host.remove_child(menu)
+		await wait_process_frames(2)
+		if not freed:
+			menu.free()
+	assert_true(is_instance_valid(_menu), "(GUT fails the test on an engine error)")

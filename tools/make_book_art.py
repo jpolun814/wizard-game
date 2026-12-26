@@ -7,7 +7,7 @@ It is drawn at 2.5 times the detail of the book it replaced (190 x 160 frames), 
 `Spellbook.SCALE`; the book used to be drawn with pixels two and a half times as big as the sprites round it. The leather, the gilt and the shading come
 from the same kit as the other drawn props (tools/wizard_parts/props.py); the paper, its ragged edges, the page edges and the turning leaf are drawn here.
 Run with: python -I tools/make_book_art.py
-(The old art, cut from a download and recolored by tools/wizard_parts/book_ui.py, is no longer used.)"""
+"""
 import math
 import os
 import sys
@@ -29,7 +29,6 @@ LEFT_X0, RIGHT_X1 = 50, 402    # the outer edges of the two pages
 STACK = 13                     # how deep the page block shows under the paper
 
 PAPER = np.array([216, 182, 149], float)
-PAPER_LIGHT = np.array([230, 205, 170], float)
 PAPER_SHADE = np.array([190, 148, 116], float)
 PAPER_RIM = np.array([236, 218, 184], float)
 EDGE_BROWN = np.array([150, 108, 84], float)
@@ -65,7 +64,7 @@ def paper_page(side: int) -> tuple:
         inside = (xx <= edge_x[yy]) & (xx > CENTER_X + 1)
     inside &= (yy >= top[xx]) & (yy <= bottom[xx])
     # How far in from the nearest ragged edge each pixel is, for the cream rim.
-    d_out = np.abs(xx - edge_x[yy]) if True else 0
+    d_out = np.abs(xx - edge_x[yy])
     d_top = yy - top[xx]
     d_bot = bottom[xx] - yy
     depth = np.minimum(np.minimum(d_out, d_top), d_bot)

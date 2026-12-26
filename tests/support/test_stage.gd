@@ -15,6 +15,7 @@ static func open(owner: Node) -> Lab:
 	lab.state = host.state
 	host.current = lab
 	host.add_child(lab)
+	TestWorlds.hold_art(lab.player)
 	return lab
 
 

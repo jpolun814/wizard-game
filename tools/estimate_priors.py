@@ -46,6 +46,7 @@ OUT = os.path.join(ROOT, "data", "ai", "priors.json")
 ENGAGED = 640.0   # a wizard this near is in the fight: about what a screen shows to one side (1280 px of world at the camera's zoom is 853; the old code's 620 to 700)
 BREAK = 3.0       # seconds apart that end one stretch of a fight
 CLEAR = 0.16      # seconds a walking body takes to be out of a shot's way once it has begun: (shot's half width + half a body) / walking pace
+RENAMED = {"Invincible Snail": "Immortal Snail"}  # spells that older logs know by an earlier name, counted as the one spell they are
 
 
 def digamma(x):
@@ -175,9 +176,9 @@ def main():
                     kind = "other"  # another person's wizard in a network game: neither this person nor an AI
                 wizards[r["id"]].append((r["t"], r["x"], r["y"], kind, r.get("vx", 0), r.get("vy", 0)))
             elif k == "book":
-                books[r["id"]].update(r["pages"])
+                books[r["id"]].update(RENAMED.get(page, page) for page in r["pages"])
             elif k == "cast":
-                casts.append((r["t"], r["id"], r["spell"]))
+                casts.append((r["t"], r["id"], RENAMED.get(r["spell"], r["spell"])))
             elif k == "hit" and r.get("by") is not None:
                 hits.append((r["t"], r["victim"], r["by"], r.get("with") or "-", r.get("amount", 0)))
             elif k == "page":

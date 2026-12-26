@@ -1,25 +1,15 @@
-"""Copies the sounds in from the source packs.
+"""Which file of which source pack each of the early sounds was copied from. A record only: it writes nothing.
 
-Run from the project root:
-
-    python tools/prepare_art.py <downloads folder>
-
-The downloads folder holds the unzipped sound packs listed in art/CREDITS.md (the OpenGameArt sound packs). The pixel art (characters, levels, spell effects) is built by
-tools/prepare_gothic_art.py, and the layered spell sounds by tools/make_sounds.py.
+The downloads folder held the unzipped sound packs listed in art/CREDITS.md (the OpenGameArt sound packs). Each name here
+was one shared sound. Since every sound has one owner (audio/<owner>__<event>, see docs/handoff/05_audio.md) each was copied
+to several owners, and many of those have been given other sounds since, so copying these names again would only add files
+nothing plays. The pixel art (characters, levels, spell effects) is built by tools/prepare_gothic_art.py.
 """
 
-import os
-import shutil
 import sys
 
-from PIL import Image
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-# Sound name in the game -> file in the downloads folder.
-# spark, blink, fire_breath and ritual_ok are made by tools/make_sounds.py (the NOX ones by tools/make_nox_sounds.py); the rest come from
-# the files in tools/make_sounds.py's NEW_ASSETS.
+# Sound name as it was -> file in the downloads folder.
 SOUNDS = {
     "cast_fire": "oga/80-CC0-RPG-SFX_0/spell_fire_04.ogg",
     "fire_hit": "oga/80-CC0-RPG-SFX_0/spell_fire_07.ogg",
@@ -55,21 +45,5 @@ SOUNDS = {
 }
 
 
-def copy_scaled(src, dst, size=None):
-    im = Image.open(src).convert("RGBA")
-    if size:
-        im = im.resize((int(im.width * size / max(im.size)), int(im.height * size / max(im.size))), Image.LANCZOS)
-    im.save(dst, optimize=True)
-
-
-def main():
-    downloads = sys.argv[1] if len(sys.argv) > 1 else "."
-    os.makedirs(os.path.join(ROOT, "art", "particles"), exist_ok=True)
-    os.makedirs(os.path.join(ROOT, "audio"), exist_ok=True)
-    for name, src in SOUNDS.items():
-        ext = os.path.splitext(src)[1]
-        shutil.copy(os.path.join(downloads, src), os.path.join(ROOT, "audio", name + ext))
-
-
 if __name__ == "__main__":
-    main()
+    sys.exit("prepare_art.py: SOUNDS is a record of where sounds came from; it writes nothing.")

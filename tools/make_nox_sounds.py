@@ -3,19 +3,19 @@
     python tools/make_nox_sounds.py <the unpacked Essentials_Series_NOX_SOUND folder>
 
 Each is a recording trimmed to its start, faded at the ends and brought to one loudness; nothing is made up:
-    step_<ground>_1..4   a footstep on each kind of ground (the biome decides which: Wizard.STEP_SOUNDS)
-    fire_wall            the crackle of a camp fire
-    raise_dead           earth giving way: a deep cave rumble, two thuds of earth and the creak of a wooden door, mixed
-    pickup               a coat picked up: a rustle of cloth
-    water_jet, geyser    the rush of a waterfall
-    push_air             a bag dropped and a coat thrown (the Push spell; `push` is the shared whoosh of shots, blows and gusts)
-    step_mud_1..4        a step in mud (a wizard in a Mudslide)
-    land_<ground>_1..3   a landing on each kind of ground, after a fall (the wizard's own)
-    quicksand            a step in mud
-    snow                 a gust of cold wind (the Blizzard)
-    surf                 the sea (Tide Surf)
-    tornado              wind through a forest
-Every sound here is NOX and nothing else (the owner prefers pure sounds). Only `summon` and `push` lay two or more NOX recordings over each other.
+    wizard__step_<ground>_1..4   a footstep on each kind of ground (the biome decides which: Wizard.STEP_SOUNDS)
+    firewall__burn               the crackle of a camp fire
+    raise_dead__rise             earth giving way: a deep cave rumble, two thuds of earth and the creak of a wooden door, mixed
+    water_jet__jet, geyser__geyser   the rush of a waterfall
+    wizard__step_mud_1..4        a step in mud (a wizard in a Mudslide)
+    wizard__land_<ground>_1..3   a landing on each kind of ground, after a fall (the wizard's own)
+    blizzard__wind               a gust of cold wind (the Blizzard)
+    tide_surf__sea               the sea (Tide Surf)
+    tornado__whirl               wind through a forest
+A record only, not written (RECORD): pickup (a coat picked up: a rustle of cloth) and quicksand (a step in mud) were shared
+sounds that each owner now has a file of its own for, and push_air (a bag dropped and a coat thrown) was the Push spell's
+until push__whoosh was given another recording.
+Every sound here is NOX and nothing else (the owner prefers pure sounds). Only `raise_dead__rise` and `push_air` lay two or more NOX recordings over each other.
 The wizards' voices are cut by tools/make_voices.py from the same pack. Needs numpy and soundfile.
 """
 import glob
@@ -26,6 +26,7 @@ import numpy as np
 import soundfile as sf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RECORD = {"pickup", "quicksand", "push_air"}  # recipes kept, but nothing plays a file of these names
 STEPS = {  # ground: the pack's pattern for a single walking step on it
     "dirt": "Footsteps_DirtyGround_Walk_*", "snow": "Footsteps_Snow_Hard_Walk_*", "leaves": "Footsteps_Leaves_Walk_*",
     "gravel": "Footsteps_Gravel_Walk_*", "tile": "Footsteps_Tile_Walk_*", "rock": "Footsteps_Rock_Walk_*",
@@ -67,6 +68,8 @@ def onset(path):
 
 
 def save(name, made):
+    if name in RECORD:
+        return
     x, rate = made
     sf.write(os.path.join(ROOT, "audio", name + ".wav"), x, rate, subtype="PCM_16")
     print("wrote", name, "%.2fs" % (len(x) / rate))
@@ -84,9 +87,9 @@ def main(pack):
         for k, path in enumerate(files[:3], 1):
             save("wizard__land_%s_%d" % (ground, k), cut(path, onset(path), 0.5, 0.0, 0.15, 0.2))
     nature = os.path.join(pack, "Nature_Essentials_NOX_SOUND")
-    save("fire_wall", cut(os.path.join(nature, "Ambiance_Firecamp_Medium_Loop_Mono.wav"), 2.0, 1.4, 0.15, 0.5, 0.15))
-    save("water_jet", cut(os.path.join(nature, "Ambiance_Waterfall_Strong_Loop_Stereo.wav"), 3.0, 1.5, 0.08, 0.4, 0.15))
-    save("geyser", cut(os.path.join(nature, "Ambiance_Waterfall_Strong_Loop_Stereo.wav"), 8.0, 2.0, 0.05, 0.8, 0.18))
+    save("firewall__burn", cut(os.path.join(nature, "Ambiance_Firecamp_Medium_Loop_Mono.wav"), 2.0, 1.4, 0.15, 0.5, 0.15))
+    save("water_jet__jet", cut(os.path.join(nature, "Ambiance_Waterfall_Strong_Loop_Stereo.wav"), 3.0, 1.5, 0.08, 0.4, 0.15))
+    save("geyser__geyser", cut(os.path.join(nature, "Ambiance_Waterfall_Strong_Loop_Stereo.wav"), 8.0, 2.0, 0.05, 0.8, 0.18))
     sample = os.path.join(pack, "Sample_A_Sound_Effect")
     rumble, rate = cut(os.path.join(nature, "Ambiance_Cave_Deep_Loop_Stereo.wav"), 5.0, 1.8, 0.4, 0.7, 0.12)
     parts = [(rumble, 0.0, 0.9)]
@@ -101,15 +104,15 @@ def main(pack):
         piece = x[: len(mixed) - start]
         mixed[start:start + len(piece)] += piece / (np.abs(piece).max() or 1.0) * gain
     mixed *= 0.9 / np.abs(mixed).max()
-    save("raise_dead", (mixed, rate))
+    save("raise_dead__rise", (mixed, rate))
     mud = sorted(glob.glob(os.path.join(steps, "**", "Footsteps_Mud_Walk_*.wav"), recursive=True))[2]
     save("quicksand", cut(mud, onset(mud), 0.8, 0.0, 0.2, 0.18))
     steps_in_mud = sorted(glob.glob(os.path.join(steps, "**", "Footsteps_Mud_Walk_*.wav"), recursive=True))
     for k, path in enumerate(steps_in_mud[::max(1, len(steps_in_mud) // 4)][:4], 1):
         save("wizard__step_mud_%d" % k, cut(path, onset(path), 0.5, 0.0, 0.1, 0.16))
-    save("snow", cut(os.path.join(nature, "Ambiance_Wind_Calm_Loop_Stereo.wav"), 4.0, 2.6, 0.5, 1.0, 0.1))
-    save("surf", cut(os.path.join(nature, "Ambiance_Sea_Loop_Stereo.wav"), 6.0, 6.0, 1.0, 1.5, 0.15))
-    save("tornado", cut(os.path.join(nature, "Ambiance_Wind_Forest_Loop_Stereo.wav"), 3.0, 4.0, 0.6, 1.0, 0.2))
+    save("blizzard__wind", cut(os.path.join(nature, "Ambiance_Wind_Calm_Loop_Stereo.wav"), 4.0, 2.6, 0.5, 1.0, 0.1))
+    save("tide_surf__sea", cut(os.path.join(nature, "Ambiance_Sea_Loop_Stereo.wav"), 6.0, 6.0, 1.0, 1.5, 0.15))
+    save("tornado__whirl", cut(os.path.join(nature, "Ambiance_Wind_Forest_Loop_Stereo.wav"), 3.0, 4.0, 0.6, 1.0, 0.2))
     thump = os.path.join(sample, "Backpack_Medium_Polyester_Drop_Stereo.wav")
     coat_throw = os.path.join(sample, "Cloth_Winter_Coat_Throw_Moderate_Stereo.wav")
     bag = cut(thump, onset(thump), 0.45, 0.0, 0.2, 0.2)[0]

@@ -4,8 +4,9 @@ extends Node2D
 ## Leech: a red tether from the caster to the wizard the stroke ran at. While it holds, every spell
 ## the caster casts costs the caster only half its
 ## stamina, and the other half is taken from the one on the tether (more than half at a higher
-## level: see `share`). It breaks when the two lose
-## sight of each other, when they are too far apart, when
+## level: see `share`). It breaks when the caster
+## loses sight of the other (rock, smoke, or a fading that no hex of theirs shows), when they are
+## too far apart, when
 ## either is beaten, after a long while, or when the caster casts Leech again. Blood spells (they
 ## cost maximum stamina) are not split.
 ## Like every spell it has no side: the tether is a rope between two bodies, and the caster is the
@@ -93,7 +94,9 @@ func _physics_process(delta: float) -> void:
 		or caster.dead or target.dead):
 		_snap()
 		return
-	if caster.center().distance_to(target.center()) > REACH or not sees(caster, target.center()):
+	# (as `pick` asks it: a wizard who fades from sight is let go, unless the caster hexed them)
+	if (caster.center().distance_to(target.center()) > REACH
+			or not WizardStatus.is_seen_by(target, caster) or not sees(caster, target.center())):
 		_snap()
 		return
 	queue_redraw()

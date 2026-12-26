@@ -116,3 +116,50 @@ func test_a_shot_goes_at_the_mark_it_was_given() -> void:
 	turret._shoot(MobKind.load_all()["turret"].shot, decoy)
 	assert_eq(_bolts, 1)
 	turret.free()
+
+
+## A tether from a wizard to the quarry, left to run a few ticks.
+func _tether(from: Wizard) -> Leech:
+	var leech := Leech.new()
+	leech.caster = from
+	leech.target = _quarry
+	_lab.add_child(leech)
+	return leech
+
+
+func test_a_leech_lets_go_of_a_wizard_who_fades() -> void:
+	var from := _wizard(Vector2(-150.0, 0.0))
+	var leech := _tether(from)
+	await wait_physics_frames(5)
+	assert_true(is_instance_valid(leech), "holds while both are seen")
+	_quarry.fade_time = 1000.0
+	await wait_physics_frames(5)
+	assert_false(is_instance_valid(leech), "lost from sight")
+	from.free()
+
+
+## A caster who fades can still see the one on the tether.
+func test_a_leech_holds_when_its_caster_fades() -> void:
+	var from := _wizard(Vector2(-150.0, 0.0))
+	var leech := _tether(from)
+	from.fade_time = 1000.0
+	await wait_physics_frames(5)
+	assert_true(is_instance_valid(leech))
+	leech.free()
+	from.free()
+
+
+## Whoever hexed a wizard sees them faded or not, and so still holds them.
+func test_a_leech_holds_a_faded_wizard_its_caster_hexed() -> void:
+	var from := _wizard(Vector2(-150.0, 0.0))
+	var hex := Hex.new()
+	hex.caster = from
+	hex.target = _quarry
+	_lab.add_child(hex)
+	var leech := _tether(from)
+	_quarry.fade_time = 1000.0
+	await wait_physics_frames(5)
+	assert_true(is_instance_valid(leech))
+	leech.free()
+	hex.free()
+	from.free()

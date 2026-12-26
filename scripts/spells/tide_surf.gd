@@ -68,6 +68,11 @@ var _spray: CPUParticles2D
 var _sound: AudioStreamPlayer2D  # the sea, heard for as long as the ride lasts
 
 
+## The body of the platform on its crest.
+func skin_rid() -> RID:
+	return _skin.get_rid()
+
+
 func _ready() -> void:
 	wave_length = Spell.grown_for("Tide Surf", "length", LENGTH, level)
 	ridden = Motion.of_level("Tide Surf", "drive", level)

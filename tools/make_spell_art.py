@@ -257,12 +257,8 @@ def ice_shard_hit(s=1, tag=""):
 
 
 if __name__ == "__main__":
-    fire_bolt()
-    fire_bolt_hit()
     fire_jet()
     fire_jet_hit()
-    ice_shard()
-    ice_shard_hit()
     # the 2x art the spells show scaled down by half (see 32b step 5, the size rule): drawn again at twice the detail
     fire_bolt(4, "_x2")
     fire_bolt_hit(4, "_x2")

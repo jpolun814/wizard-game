@@ -98,6 +98,12 @@ func fire_profile() -> Array:
 	return fires
 
 
+## Where it is (`Elements.box_of`; the node is at the lake's left end): the whole lake, as high as
+## the flame goes.
+func extent() -> Rect2:
+	return Rect2(global_position + Vector2(-8.0, -HEIGHT - 8.0), Vector2(width + 16.0, HEIGHT + 28.0))
+
+
 ## True over the lake while it bubbles up to a swell, and while the flame stands.
 func danger_at(point: Vector2) -> bool:
 	var into := _into()

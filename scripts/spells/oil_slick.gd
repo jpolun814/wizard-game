@@ -35,7 +35,7 @@ var _lit := false
 func _ready() -> void:
 	life = Spell.grown_for("Oil Slick", "seconds", LIFE, level)
 	width = clampf(width, MIN_WIDTH, MAX_WIDTH)
-	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
+	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	_lay_on_ground()
 	add_to_group("lasting")
 	add_to_group("oil_slicks")

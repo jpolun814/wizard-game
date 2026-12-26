@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_to_group("lasting")
 	add_to_group("updrafts")
 	add_to_group("touchers")
-	global_position = SpellTargets.ground_below(get_world_2d(), global_position + Vector2(0.0, -30.0))
+	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	z_index = 2
 	for i in STREAKS:
 		var gust := PixelFx.sprite("wind_bolt", 14.0)

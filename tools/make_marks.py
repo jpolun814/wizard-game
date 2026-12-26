@@ -15,17 +15,6 @@ def hexa(code: str, alpha: int = 255) -> tuple:
     return (int(code[0:2], 16), int(code[2:4], 16), int(code[4:6], 16), alpha)
 
 
-def from_rows(rows: list, key: dict) -> Image.Image:
-    """A picture from rows of characters; a space is clear, any other letter is a color in key."""
-    width = max(len(r) for r in rows)
-    image = Image.new("RGBA", (width, len(rows)), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch != " ":
-                image.putpixel((x, y), hexa(key[ch]))
-    return image
-
-
 def line(points: set, a: tuple, b: tuple) -> None:
     """The pixels of a straight line (Bresenham)."""
     x0, y0 = a

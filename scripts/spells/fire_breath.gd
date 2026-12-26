@@ -209,6 +209,17 @@ func _burn() -> void:
 				break
 
 
+## Where it is (`Elements.box_of`; the node stays at the world's origin): the box round everywhere
+## `danger_at` answers for.
+func extent() -> Rect2:
+	var box := Rect2(_mouth, Vector2.ZERO)
+	if _age < LIFE:
+		box = box.merge(Rect2(_mouth + _direction() * reach * 0.5, Vector2.ZERO).grow(reach * 0.55))
+	for puff in _puffs:
+		box = box.merge(Rect2(puff["pos"], Vector2.ZERO).grow(_radius(puff) + 12.0))
+	return box
+
+
 ## Near any flame, or just in front of the mouth while it pours, is dangerous.
 func danger_at(point: Vector2) -> bool:
 	if _age < LIFE and point.distance_to(_mouth + _direction() * reach * 0.5) < reach * 0.55:

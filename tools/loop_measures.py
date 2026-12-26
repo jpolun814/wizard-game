@@ -5,7 +5,7 @@
 """Measures how the match loop plays, from the owner's match logs.
 
 Written for docs/handoff/32_charging_and_levels.md section 10 (ported from the
-throwaway scripts in docs/handoff/32_measure/, which it replaces). Run it with:
+throwaway scripts that stood beside it, which it replaces). Run it with:
 
     uv run --isolated --with zstandard python -I tools/loop_measures.py [LOGS_FOLDER]
 

@@ -1,8 +1,7 @@
 {
  "arena": {
   "game_over": "arena__game_over",
-  "ice": "arena__ice",
-  "rustle": "arena__rustle"
+  "ice": "arena__ice"
  },
  "arrival_portal": {
   "portal_open": "arrival_portal__portal_open"
@@ -15,8 +14,7 @@
   "rustle": "casting__rustle"
  },
  "coating": {
-  "fire": "coating__fire",
-  "ice": "coating__ice"
+  "fire": "coating__fire"
  },
  "enemy_bolt": {
   "whoosh": "enemy_bolt__whoosh"
@@ -92,15 +90,6 @@
   "summon": "mob_basic__summon",
   "whoosh": "mob_basic__whoosh"
  },
- "mob_bone_wizard": {
-  "die": "mob_bone_wizard__die",
-  "hurt": "mob_bone_wizard__hurt",
-  "rocks": "mob_bone_wizard__rocks",
-  "shatter": "mob_bone_wizard__shatter",
-  "shoot": "mob_bone_wizard__shoot",
-  "summon": "mob_bone_wizard__summon",
-  "whoosh": "mob_bone_wizard__whoosh"
- },
  "mob_dark_wizard": {
   "die": "mob_dark_wizard__die",
   "hurt": "mob_dark_wizard__hurt",
@@ -145,15 +134,6 @@
   "shoot": "mob_knight__shoot",
   "summon": "mob_knight__summon",
   "whoosh": "mob_knight__whoosh"
- },
- "mob_pyre_wizard": {
-  "die": "mob_pyre_wizard__die",
-  "hurt": "mob_pyre_wizard__hurt",
-  "rocks": "mob_pyre_wizard__rocks",
-  "shatter": "mob_pyre_wizard__shatter",
-  "shoot": "mob_pyre_wizard__shoot",
-  "summon": "mob_pyre_wizard__summon",
-  "whoosh": "mob_pyre_wizard__whoosh"
  },
  "mob_runner": {
   "die": "mob_runner__die",
@@ -254,50 +234,14 @@
   "portal_enter": "world_stages__portal_enter",
   "thunder": "world_stages__thunder"
  },
- "Berry Bush": {
-  "eat": "berry_bush__eat",
-  "fire": "berry_bush__fire",
-  "rustle": "berry_bush__rustle"
- },
- "Eagle": {
-  "swoop": "eagle__swoop"
- },
  "mob_eagle": {
   "die": "mob_eagle__die",
   "hurt": "mob_eagle__hurt",
   "shatter": "mob_eagle__shatter"
  },
- "Bloodhound": {
-  "bark": "bloodhound__bark",
-  "take": "bloodhound__take"
- },
  "mob_hound": {
   "die": "mob_hound__die",
   "hurt": "mob_hound__hurt",
   "shatter": "mob_hound__shatter"
- },
- "Lodestone": {
-  "catch": "lodestone__catch",
-  "crumble": "lodestone__crumble",
-  "hit": "lodestone__hit",
-  "turned": "lodestone__turned",
-  "whoosh": "lodestone__whoosh"
- },
- "Fireworks": {
-  "burst": "fireworks__burst",
-  "launch": "fireworks__launch"
- },
- "Bat Swarm": {
-  "bite": "bat_swarm__bite",
-  "release": "bat_swarm__release"
- },
- "Octopus": {
-  "lash": "octopus__lash",
-  "melt": "octopus__melt",
-  "rise": "octopus__rise"
- },
- "Voodoo Doll": {
-  "bind": "voodoo_doll__bind",
-  "stab": "voodoo_doll__stab"
  }
 }

@@ -496,7 +496,6 @@ def walk(i):  # an unhurried walk, the staff swinging along like a walking stick
     return p, {}
 
 
-# name, frames, fn, fps, loop
 def punch(i):  # (once) a jab with the bare fist, the same whatever the wizard holds: the weapon is put away for as long as it lasts
     p = P(ph=kf(i, [(0, 29.5), (1, 27.5), (2, 27.5), (3, 29.5)]), lean=kf(i, [(0, -3), (1, 17), (2, 18), (3, 8)]), head=-4,
           px=kf(i, [(0, -2), (1, 4), (2, 4), (3, 1)]), fn=(kf(i, [(0, 9), (1, 17), (2, 17), (3, 11)]), 0),
@@ -509,27 +508,27 @@ def punch(i):  # (once) a jab with the bare fist, the same whatever the wizard h
     return p, {}
 
 
-EXTRA = [
-    # movement
+# name, frames, fn, fps, loop; by group, for contact_sheet.py. The sheet's rows are in this order.
+GROUPS = {"movement": [
     ("swim", 6, swim, 8, True), ("swim_dive", 6, swim_dive, 10, True), ("swim_up", 6, swim_up, 10, True), ("swim_side", 6, swim_side, 9, True), ("climb", 6, climb, 8, True),
     ("climb_hang", 2, climb_hang, 3, True), ("float", 4, float_, 6, True), ("surf", 4, surf, 10, True),
     ("rocket", 4, rocket, 12, False), ("fly", 4, fly, 10, True), ("land", 3, land, 16, False),
     ("stuck", 6, stuck, 8, True),
-    # done to the wizard
+], "status": [  # done to the wizard
     ("frozen", 2, frozen, 4, True), ("thaw", 4, thaw, 12, False), ("pulled", 6, pulled, 10, True),
     ("sucked_in", 6, sucked_in, 12, False), ("knockback", 4, knockback, 12, True), ("get_up", 5, get_up, 10, False),
     ("dazed", 6, dazed, 8, True), ("wake", 5, wake, 6, False), ("gasping", 6, gasping, 8, True),
     ("cower", 4, cower, 10, True),
-    # casting styles
+], "casting": [  # casting styles
     ("inhale", 3, inhale, 10, False), ("exhale", 4, exhale, 12, True), ("cast_sky", 6, cast_sky, 14, False),
     ("cast_ground", 6, cast_ground, 14, False), ("beam", 4, beam, 12, True), ("throw", 6, throw, 14, False),
     ("sweep", 6, sweep, 14, False), ("empower", 6, empower, 12, False), ("clap", 5, clap, 14, False),
     ("summon", 6, summon, 10, False), ("curse", 5, curse, 12, False), ("vanish", 5, vanish, 12, False),
     ("appear", 5, appear, 12, False),
-    # polish
+], "polish": [
     ("spawn", 6, spawn, 10, False), ("idle_fidget", 8, idle_fidget, 8, False), ("turn", 3, turn, 16, False),
     ("victory", 6, victory, 10, False), ("walk", 8, walk, 10, True),
     # the punch, the same for every weapon
     ("punch", 4, punch, 18, False),
-]
-GROUPS = {"movement": EXTRA[0:10], "status": EXTRA[10:20], "casting": EXTRA[20:33], "polish": EXTRA[33:]}
+]}
+EXTRA = [row for rows in GROUPS.values() for row in rows]

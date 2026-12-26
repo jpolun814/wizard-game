@@ -19,30 +19,25 @@ var end := Vector2(96.0, 0.0)  # the right end of the deck, from the left
 
 func _ready() -> void:
 	z_index = -1  # behind whoever crosses it
+	_lay_planks()
+
+
+## The pictures are drawn by this one node and are not a node each: a long bridge is hundreds of
+## little pieces of rope and slat.
+func _draw() -> void:
 	# the hand rope hangs a little slacker than the straight, so the ties shorten toward the middle
 	var long := int(end.x)
 	for x in range(TIE_STEP / 2, long - 8, TIE_STEP):
 		var top := _hand(x)
-		var tie := _piece(CORD, Vector2(x - 2, roundf(top)))
-		tie.region_enabled = true
-		tie.region_rect = Rect2(0, 0, CORD.get_width(), roundf(_deck(x) - top))
+		draw_texture_rect_region(CORD, Rect2(x - 2, roundf(top), CORD.get_width(),
+			roundf(_deck(x) - top)), Rect2(0, 0, CORD.get_width(), roundf(_deck(x) - top)))
 	for x in range(0, long, ROPE.get_width()):
-		_piece(ROPE, Vector2(x, roundf(_hand(x)) - 2.0))
-		_piece(ROPE, Vector2(x, roundf(_deck(x)) + 3.0))
+		draw_texture(ROPE, Vector2(x, roundf(_hand(x)) - 2.0))
+		draw_texture(ROPE, Vector2(x, roundf(_deck(x)) + 3.0))
 	for x in range(1, long - SLAT.get_width() / 2, SLAT_STEP):
-		_piece(SLAT, Vector2(x, roundf(_deck(x + SLAT.get_width() * 0.5)) - 1.0))
+		draw_texture(SLAT, Vector2(x, roundf(_deck(x + SLAT.get_width() * 0.5)) - 1.0))
 	for x: float in [0.0, end.x]:
-		_piece(POST, Vector2(x - POST.get_width() * 0.5, roundf(_deck(x) - RAIL) - 6.0))
-	_lay_planks()
-
-
-func _piece(picture: Texture2D, at: Vector2) -> Sprite2D:
-	var sprite := Sprite2D.new()
-	sprite.texture = picture
-	sprite.centered = false
-	sprite.position = at
-	add_child(sprite)
-	return sprite
+		draw_texture(POST, Vector2(x - POST.get_width() * 0.5, roundf(_deck(x) - RAIL) - 6.0))
 
 
 ## How far something hanging between the two ends has dropped from the straight line at x.

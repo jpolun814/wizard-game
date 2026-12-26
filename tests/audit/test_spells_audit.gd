@@ -45,6 +45,20 @@ func test_all_spell_text_lines_format_cleanly() -> void:
 	assert_eq(problems.size(), 0, "Spell text audit failed:\n%s" % "\n".join(problems))
 
 
+## The shared list of sounds holds no entry that nothing can play: a spell's sounds are its own data
+## file's (Sfx.sound_of reads no other), and a creature's are those of a kind in data/mobs/.
+func test_the_shared_sound_list_names_only_what_can_be_heard() -> void:
+	var owners: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sfx.REGISTRY))
+	var problems: Array[String] = []
+	for owner: String in owners:
+		if SpellData.spells.has(owner):
+			problems.append("%s: a spell, whose sounds are in its own file" % owner)
+		if owner.begins_with("mob_") and not Mob.kinds.has(owner.trim_prefix("mob_")):
+			problems.append("%s: no such creature" % owner)
+	assert_gt(owners.size(), 0)
+	assert_eq(problems.size(), 0, "Sound list audit failed:\n%s" % "\n".join(problems))
+
+
 ## A spell with no row is drawn by the AI mid-jump and misread (#111), and nothing else says so.
 ## A row whose size is not its stroke's was measured before the gesture or its drawn size changed.
 func test_every_spell_has_a_current_stroke_drift_row() -> void:

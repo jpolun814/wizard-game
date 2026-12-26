@@ -83,7 +83,8 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 			return push_stroke(brain.sight.seen_center(foe), Vector2(facing, 0.0))
 		"raised":  # begun in the ground a step toward them, and drawn up and a little toward them
 			var x := wizard.global_position.x + facing * 70.0
-			var floor_y: float = ground_under(Vector2(x, wizard.global_position.y))
+			# (in the rock: a wall cannot start from a bough)
+			var floor_y: float = ground_under(Vector2(x, wizard.global_position.y), 1)
 			return BrainShapes.put(BrainShapes.raised(facing), Vector2(x, floor_y))
 	return _drawn_stroke(spell, how, facing)
 
@@ -401,7 +402,9 @@ func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 		how["size"]))
 
 
-## The height of the ground under a point.
-func ground_under(point: Vector2) -> float:
-	var hit := brain.ground.look_along(point + Vector2(0, -40), point + Vector2(0, 400), 1)
+## The height of the ground or bough under a point: where a stroke drawn there lands (see
+## `SpellTargets.drawn_ground`), as far as the screen shows it.
+func ground_under(point: Vector2, stands := SpellTargets.STANDS) -> float:
+	var hit := brain.ground.look_along(point - Vector2(0, SpellTargets.IN_WOOD),
+		point + Vector2(0, 400), stands)
 	return hit["position"].y if not hit.is_empty() else point.y

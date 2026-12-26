@@ -25,8 +25,7 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	_damage = grown("damage", DAMAGE)
 	material = Fx.additive()  # fire adds light to what is behind it
 	_life = WARN + LIFE
-	global_position = SpellTargets.ground_below(get_world_2d(), origin + Vector2(0, -20)) - Vector2(0,
-		HEIGHT * 0.5)
+	global_position = SpellTargets.drawn_ground(get_world_2d(), origin) - Vector2(0, HEIGHT * 0.5)
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(24, HEIGHT + 4.0)
 	_add_shape(rect)

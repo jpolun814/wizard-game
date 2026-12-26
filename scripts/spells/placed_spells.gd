@@ -147,7 +147,7 @@ func _eclipse(c: SpellCast) -> void:
 func _decoy(c: SpellCast) -> void:
 	var decoy := Decoy.new()
 	decoy.state = _arena.state
-	decoy.position = _arena.ground_below(c.origin)
+	decoy.position = _arena.landing(c.origin)
 	decoy.name = c.named("Decoy")
 	decoy.mine = c.caster == _arena.player
 	if c.caster is Wizard:
@@ -162,7 +162,7 @@ func _glowcap(c: SpellCast) -> void:
 	var cap := Glowcap.new()
 	cap.name = c.named("Glowcap")
 	cap.caster = c.caster
-	cap.position = _arena.ground_below(c.origin)
+	cap.position = _arena.landing(c.origin)
 	c.add(cap)
 
 
@@ -171,7 +171,7 @@ func _berry_bush(c: SpellCast) -> void:
 	var bush := BerryBush.new()
 	bush.caster = c.caster
 	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.number]
-	bush.position = _arena.ground_below(c.origin)
+	bush.position = _arena.landing(c.origin)
 	c.add(bush)
 
 
@@ -213,7 +213,7 @@ func _bloodhound(c: SpellCast) -> void:
 
 func _moonbeam(c: SpellCast) -> void:
 	var beam := Moonbeam.new()
-	beam.position = _arena.ground_below(c.origin)
+	beam.position = _arena.landing(c.origin)
 	c.add(beam)
 
 
@@ -227,7 +227,7 @@ func _silence(c: SpellCast) -> void:
 func _healing_spring(c: SpellCast) -> void:
 	var spring := HealingSpring.new()
 	spring.caster = c.caster
-	spring.position = _arena.ground_below(c.origin)
+	spring.position = _arena.landing(c.origin)
 	c.add(spring)
 
 

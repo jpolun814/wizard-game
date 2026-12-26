@@ -181,10 +181,7 @@ func _ready() -> void:
 	_address.text_submitted.connect(func(_text: String) -> void: _on_join())
 	Net.roster_changed.connect(_on_roster_changed)
 	Net.disconnected.connect(_on_disconnected)
-	var first: Button = _single_player
-	(func() -> void:
-		if is_instance_valid(first) and first.is_inside_tree():
-			first.grab_focus()).call_deferred()
+	_focus_first.call_deferred()
 	_dress()
 	_write_signs()
 	resized.connect(_lay_out)
@@ -192,6 +189,13 @@ func _ready() -> void:
 	_box.visible = false  # the book opens first
 	_demo.visible = false
 	_book.play([0, 1, 2, Spellbook.OPEN], _page_ready)
+
+
+## The first choice takes the keyboard. Asked for a moment after `_ready`, by a method of the
+## menu's own, so that a menu freed in its first frame takes the call with it.
+func _focus_first() -> void:
+	if _single_player.is_inside_tree():
+		_single_player.grab_focus()
 
 
 func _process(delta: float) -> void:

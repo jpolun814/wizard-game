@@ -5,12 +5,19 @@ extends RefCounted
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 
+## The wizards' atlases of the worlds built so far, held so the next test's world does not read them
+## from disk again: the engine lets go of a picture when the last world wearing it is freed.
+static var _worn := {}
 
-## A host whose match begins in a small world, always the same one.
+
+## A host whose match begins in a small world, always the same one. No match is recorded while it
+## stands, and the recorder is as it was once it is gone.
 static func host(owner: Node) -> MatchHost:
+	var was := MatchRecorder.silent
 	MatchRecorder.silent = true
 	Dice.reset(5)
 	var out := MatchHost.new()
+	out.tree_exiting.connect(func() -> void: MatchRecorder.silent = was)
 	owner.add_child(out)
 	out.state.arrive_by_portal = false
 	out.state.random_start = false
@@ -49,5 +56,15 @@ static func built(under: MatchHost, previous: World = null) -> World:
 					rival.brain.dormant = true
 			for _k in 2:
 				await tree.physics_frame
+			for seat: Wizard in world.seats:
+				if is_instance_valid(seat):
+					hold_art(seat)
 			return world
 	return null
+
+
+## Holds the atlases this wizard wears (see _worn).
+static func hold_art(wizard: Wizard) -> void:
+	for path in PartFrames.files(wizard.look):
+		if not _worn.has(path):
+			_worn[path] = load(path)

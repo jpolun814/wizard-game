@@ -24,9 +24,12 @@ static func run(world: World2D, origin: Vector2, width: float,
 	out.fill(NAN)
 	var middle := samples / 2
 	out[middle] = 0.0
+	# what the middle lies on says what the pool may run over: one on a bough or a plank goes on over
+	# wood and rock, and one on the rock does not climb a mountain ridge that rises from beside it
+	var mask := SpellTargets.STANDS if on_wood(world, origin) else 1
 	var here := PhysicsRayQueryParameters2D.create(origin + Vector2(0.0, -RUN_STEP_UP),
 		origin + Vector2(0.0, RUN_STEP_DOWN))
-	here.collision_mask = 1
+	here.collision_mask = mask
 	if world.direct_space_state.intersect_ray(here).is_empty():
 		# no ground under the middle of it at all (it was cast over open air): a level pool, as wide as it
 		# was drawn
@@ -47,7 +50,7 @@ static func run(world: World2D, origin: Vector2, width: float,
 				break
 			var query := PhysicsRayQueryParameters2D.create(Vector2(x, last - RUN_STEP_UP),
 				Vector2(x, last + RUN_STEP_DOWN))
-			query.collision_mask = 1
+			query.collision_mask = mask
 			var hit := world.direct_space_state.intersect_ray(query)
 			if hit.is_empty():
 				break  # a drop, or deep in rock (nothing under it): the pool ends here
@@ -56,6 +59,15 @@ static func run(world: World2D, origin: Vector2, width: float,
 			out[i] = last - origin.y
 			i += direction
 	return out
+
+
+## Whether what lies at this point of a surface is a bough or a plank and not the rock.
+static func on_wood(world: World2D, at: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -3.0), at + Vector2(0.0, 3.0), 1)
+	if not world.direct_space_state.intersect_ray(query).is_empty():
+		return false
+	query.collision_mask = SpellTargets.STANDS
+	return not world.direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Whether a wall stands within `reach` of the feet at `feet`, this way (1 or -1): a face more than

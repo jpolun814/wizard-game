@@ -55,8 +55,7 @@ func _burned_down() -> void:
 	queue_free()
 
 
-## The ground a plant stands on at a point: a point inside the earth (a line drawn on a slope) is
-## lifted to the surface,
-## and one in the air drops to the ground below it.
+## The ground or bough a plant stands on at a point: a point inside the earth (a line drawn on a
+## slope) is lifted to the surface, and one in the air drops to what is below it.
 func _ground_at(point: Vector2) -> Vector2:
-	return SpellTargets.surface_over(get_world_2d(), point)
+	return SpellTargets.drawn_ground(get_world_2d(), point)

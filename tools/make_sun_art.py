@@ -4,14 +4,14 @@ pinwheel. Our own work, drawn pixel by pixel.
 
     python -I tools/make_sun_art.py
 
-Writes art/fx/sun.png (32x32), art/fx/sun_x2.png (64x64, Flaming Sphere), and art/fx/sun_big.png (160x160, Supernova).
+Writes art/fx/sun_x2.png (64x64, Flaming Sphere) and art/fx/sun_big.png (160x160, Supernova).
 """
 import math
 import os
 
 from PIL import Image
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "fx", "sun.png")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "fx")
 SIZE = 32
 
 # Cool dark ember crust -> crimson fire -> blazing orange -> gold -> white-hot heart
@@ -127,15 +127,11 @@ def _render_orb(size: int, seed: int, detail: float, flare_count: int) -> Image.
 
 
 def main() -> None:
-    out_dir = os.path.dirname(OUT)
-    # 1x (32x32)
-    _render_orb(SIZE, seed=17, detail=2.1, flare_count=7).save(os.path.join(out_dir, "sun.png"))
-    print("wrote sun.png")
     # 2x (64x64) drawn crisply at 32x32 pixels -> scaled nearest, or native 64x64 for Flaming Sphere
-    _render_orb(SIZE * 2, seed=17, detail=2.3, flare_count=9).save(os.path.join(out_dir, "sun_x2.png"))
+    _render_orb(SIZE * 2, seed=17, detail=2.3, flare_count=9).save(os.path.join(OUT, "sun_x2.png"))
     print("wrote sun_x2.png")
     # Supernova (160x160)
-    _render_orb(160, seed=41, detail=3.1, flare_count=13).save(os.path.join(out_dir, "sun_big.png"))
+    _render_orb(160, seed=41, detail=3.1, flare_count=13).save(os.path.join(OUT, "sun_big.png"))
     print("wrote sun_big.png")
 
 

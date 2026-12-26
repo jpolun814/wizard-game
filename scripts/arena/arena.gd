@@ -489,9 +489,10 @@ func landing(point: Vector2) -> Vector2:
 	return MountainRidges.on_ridge(get_tree(), point, _surface_under(point))
 
 
-## The ground a point sits over. A world with rock a physics query cannot see inside overrides this.
+## The ground or bough a point sits over. A world with rock a physics query cannot see inside
+## overrides this.
 func _surface_under(point: Vector2) -> Vector2:
-	return SpellTargets.surface_over(get_world_2d(), point)
+	return SpellTargets.drawn_ground(get_world_2d(), point)
 
 
 func _biome() -> String:

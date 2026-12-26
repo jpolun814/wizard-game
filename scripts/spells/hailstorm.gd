@@ -55,6 +55,12 @@ func danger_at(point: Vector2) -> bool:
 		+ FALL_DANGER and not is_queued_for_deletion())
 
 
+## Where it harms (`Elements.harm_box`): under the cloud, as far down as the stones carry. (Where
+## the cloud itself hangs is its `span`.)
+func peril_box() -> Rect2:
+	return Rect2(_left, _y - 10.0, _right - _left, FALL_DANGER + 10.0)
+
+
 func span() -> Vector2:
 	return Vector2(_left, _right)
 
