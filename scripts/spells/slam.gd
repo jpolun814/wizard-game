@@ -32,20 +32,15 @@ var _streaks: Array[AnimatedSprite2D] = []
 var _presses: Array[Dictionary] = []  # {"body", "streaks"}: the air driving one of them down
 
 
-## Where the wind gathers: the ground under the point drawn, or the point itself where there is no
-## ground at all (the sky).
+## Where the wind gathers: the ground, plank or bough under the point drawn, or the point itself
+## where there is none within reach (the sky).
 static func spot(world: World2D, point: Vector2) -> Vector2:
 	var from := point + Vector2(0.0, -40.0)
 	var query := PhysicsRayQueryParameters2D.create(from, point + Vector2(0.0, 800.0))
-	query.collision_mask = 1 | 16
+	query.collision_mask = SpellTargets.STANDS
 	if world.direct_space_state.intersect_ray(query).is_empty():
 		return point
-	var ground := SpellTargets.surface_over(world, point)
-	# a plank or a stair over that ground is what stands under the point
-	query = PhysicsRayQueryParameters2D.create(from, ground)
-	query.collision_mask = 16
-	var plank := world.direct_space_state.intersect_ray(query)
-	return plank["position"] if not plank.is_empty() else ground
+	return SpellTargets.drawn_ground(world, point)
 
 
 ## The spot a ^ drawn at a point takes, as {spot, in_air}: the point itself when someone is in the

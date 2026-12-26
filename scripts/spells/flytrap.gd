@@ -46,7 +46,7 @@ func spell_owner() -> String:
 
 func _ready() -> void:
 	bite = Spell.grown_for("Flytrap", "bite", BITE_DAMAGE, level)
-	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
+	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("danger")
 	add_to_group("timed")
 	_picture = AnimatedSprite2D.new()

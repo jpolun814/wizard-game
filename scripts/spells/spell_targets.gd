@@ -11,6 +11,9 @@ const LIT_SHARE := 0.6  # the share of a light's reach within which a thing coun
 # as far down as there can be ground: from the top of a world to its bottom
 const DEEPEST := MatchState.HEIGHT * float(ArenaGen.TILE)
 const ON_GROUND := 6.0  # a point this near over what is under it lies on it
+const STANDS := 1 | 16  # what there is to stand on: rock, and the platforms and boughs
+# how far under the top of a bough or a plank a stroke is still drawn on it: the depth of its wood
+const IN_WOOD := 40.0
 
 
 ## True when a spell can hurt the body: a wizard, or an enemy, still standing.
@@ -167,6 +170,25 @@ static func surface_over(world: World2D, point: Vector2) -> Vector2:
 	return solid_below(world, point)
 
 
+## What a spell drawn at a point lands on: a bough or a platform (`STANDS`) at or under the point,
+## or with its surface no more than `IN_WOOD` over it (drawn in the wood), and otherwise the rock
+## (`surface_over`, which is all that what digs may ask). A Tide Surf's wave is no place to leave
+## anything: it moves on, and is not in the same place on every machine.
+static func drawn_ground(world: World2D, point: Vector2) -> Vector2:
+	var rock := surface_over(world, point)
+	var from := point - Vector2(0.0, IN_WOOD)
+	if rock.y <= from.y:
+		return rock  # (drawn deep in the rock, or in a Stone Wall)
+	var waves: Array[RID] = []
+	for surf: TideSurf in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("tide_surfs"):
+		waves.append(surf.skin_rid())
+	if rock == point:  # (on the rock already, or no rock under it: a plank may be below)
+		rock = _first_below(world, point, STANDS, INF, waves)
+	var query := PhysicsRayQueryParameters2D.create(from, rock, STANDS & ~1, waves)
+	var plank := world.direct_space_state.intersect_ray(query)
+	return plank["position"] if not plank.is_empty() else rock
+
+
 ## The middle of a body, for distance checks. Enemies and the player both have center(); anything
 ## else uses its
 ## position.
@@ -194,7 +216,7 @@ static func ground_below(world: World2D, point: Vector2, reach := INF,
 	if through_canopy:  # (a bolt from the sky passes the leaves of a great tree)
 		for body: CollisionObject2D in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("canopy"):
 			past.append(body.get_rid())
-	return _first_below(world, point, 1 | 16, reach, past)
+	return _first_below(world, point, STANDS, reach, past)
 
 
 ## The solid ground surface below a point, ignoring platforms and boughs.

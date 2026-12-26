@@ -40,11 +40,7 @@ func _ready() -> void:
 	if planted:
 		_surface.append_array(planted_ground)
 	else:
-		var span := GestureTemplates.bounds(line)
-		var x := span.position.x
-		while x <= span.end.x:
-			_surface.append(_ground_at(Vector2(x, span.get_center().y)))
-			x += SPACING
+		_grow_along(GestureTemplates.bounds(line))
 	var rng := Dice.at(self).branch()
 	for i in _surface.size():
 		var foot := _surface[i]
@@ -76,6 +72,25 @@ func _ready() -> void:
 	_box = Rect2(left - 10.0, top - HEIGHT, right - left + 20.0, bottom - top + HEIGHT + 14.0)
 	if not planted:
 		Sfx.cue("Bramble", "rustle", _surface[0], -6.0)  # a rustle of leaves
+
+
+## The ground under the line, a point every SPACING. A thicket whose middle is on a bough runs
+## along the wood and ends where it does (see `OpenGround.run`), not dropping to the ground far
+## below.
+func _grow_along(span: Rect2) -> void:
+	var middle := _ground_at(span.get_center())
+	if OpenGround.on_wood(get_world_2d(), middle):
+		var count := maxi(floori(span.size.x / SPACING) + 1, 2)
+		var heights := OpenGround.run(get_world_2d(), middle, span.size.x, count)
+		for i in count:
+			if not is_nan(heights[i]):
+				var x := span.position.x + span.size.x * i / (count - 1)
+				_surface.append(Vector2(x, middle.y + heights[i]))
+		return
+	var x := span.position.x
+	while x <= span.end.x:
+		_surface.append(_ground_at(Vector2(x, span.get_center().y)))
+		x += SPACING
 
 
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
