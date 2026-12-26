@@ -48,6 +48,7 @@ func _ready() -> void:
 	min_spread = Spell.grown_for("Spore Puff", "spread", MIN_SPREAD, level)
 	max_spread = Spell.grown_for("Spore Puff", "spread", MAX_SPREAD, level)
 	add_to_group("clouds")
+	add_to_group("covers")
 	add_to_group("lasting")
 	add_to_group("danger")
 	add_to_group("touchers")
@@ -244,13 +245,47 @@ func danger_at(point: Vector2) -> bool:
 ## life.
 func _draw() -> void:
 	for puff in _puffs:
-		var t: float = clampf(puff["age"] / LIFE, 0.0, 1.0)
-		var color := Color(0.45, 0.8, 0.3, 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0)))
-		var half := _radius(puff) * 1.6
-		draw_set_transform(puff["pos"], puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0),
-			Vector2.ONE)
-		draw_texture_rect(_texture, Rect2(-half, -half, half * 2.0, half * 2.0), false, color)
+		var color := Color(0.45, 0.8, 0.3, _opacity(puff))
+		draw_set_transform(puff["pos"], _turn(puff), Vector2.ONE)
+		draw_texture_rect(_texture, _square(puff), false, color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The square a puff's picture is stretched over, round where the puff is.
+func _square(puff: Dictionary) -> Rect2:
+	var half := _radius(puff) * 1.6
+	return Rect2(-half, -half, half * 2.0, half * 2.0)
+
+
+func _turn(puff: Dictionary) -> float:
+	return puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0)
+
+
+func _opacity(puff: Dictionary) -> float:
+	var t: float = clampf(puff["age"] / LIFE, 0.0, 1.0)
+	return 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0))
+
+
+## Where the puffs are drawn (a turned square reaches to its corners): nowhere else do they cover
+## anything.
+func drawn_box() -> Rect2:
+	var box := Rect2()
+	for puff in _puffs:
+		var reach := _square(puff).size.x * 0.5 * sqrt(2.0)
+		var one := Rect2(to_global(puff["pos"]), Vector2.ZERO).grow(reach)
+		box = box.merge(one) if box.has_area() else one
+	return box
+
+
+## How much of what is at a point shows through the puffs drawn over it (see Sight): one is thin,
+## but where they hang thick on one another nothing is made out.
+func lets_through(point: Vector2) -> float:
+	var through := 1.0
+	var local := to_local(point)
+	for puff in _puffs:
+		through *= PictureCover.square_lets_through(_texture, _square(puff),
+			(local - (puff["pos"] as Vector2)).rotated(-_turn(puff)), _opacity(puff) * modulate.a)
+	return through
 
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a

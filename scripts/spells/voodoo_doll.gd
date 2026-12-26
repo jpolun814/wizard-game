@@ -19,8 +19,7 @@ var _jolt := 0.0
 ## The body a doll drawn here would be of: the nearest wizard or creature the caster can see.
 static func pick(tree: SceneTree, by: Wizard, origin: Vector2) -> Node2D:
 	var can: Array = SpellTargets.all(tree).filter(func(body: Node2D) -> bool:
-		if body == by or SpellTargets.sight_blocked(tree, by.center(),
-				SpellTargets.center_of(body), by):
+		if body == by or Sight.body_hidden(tree, by.center(), body, by):
 			return false
 		return not (body is Wizard) or WizardStatus.is_seen_by(body as Wizard, by))
 	return SpellTargets.nearest_to(can, origin, PICK_REACH)

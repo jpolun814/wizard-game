@@ -38,19 +38,19 @@ static func pick(tree: SceneTree, from: Wizard, aim: float) -> Wizard:
 		var gap := to.length()
 		if gap >= best_gap or absf(angle_difference(to.angle(), aim)) > AIM_CONE:
 			continue
-		if sees(from, wizard.center()):
+		if sees(from, wizard):
 			best_gap = gap
 			best = wizard
 	return best
 
 
-## True when nothing solid and no smoke lies between a wizard and a point.
-static func sees(from: Wizard, point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(from.center(), point)
+## True when nothing solid lies between two wizards and the one can make out the other.
+static func sees(from: Wizard, other: Wizard) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from.center(), other.center())
 	query.collision_mask = 1
 	if not from.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 		return false
-	return not SpellTargets.sight_blocked(from.get_tree(), from.center(), point, from)
+	return not Sight.body_hidden(from.get_tree(), from.center(), other, from)
 
 
 ## The tether this wizard holds, if any.
@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# (as `pick` asks it: a wizard who fades from sight is let go, unless the caster hexed them)
 	if (caster.center().distance_to(target.center()) > REACH
-			or not WizardStatus.is_seen_by(target, caster) or not sees(caster, target.center())):
+			or not WizardStatus.is_seen_by(target, caster) or not sees(caster, target)):
 		_snap()
 		return
 	queue_redraw()

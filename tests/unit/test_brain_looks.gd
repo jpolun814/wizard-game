@@ -144,19 +144,20 @@ func test_a_kept_answer_is_the_fresh_one_when_the_ground_changes() -> void:
 	wall.free()
 
 
-## A bank of smoke: what stands in `sight_blockers` answers whether it lies across a line.
+## A bank of smoke: what stands in `smoke_plumes` says how much of it lies on a line.
 class Bank:
 	extends Node2D
 
-	func blocks(from: Vector2, to: Vector2) -> bool:
-		return Geometry2D.segment_intersects_circle(from, to, global_position, 40.0) >= 0.0
+	func smoke_along(from: Vector2, to: Vector2) -> float:
+		var crossed := Geometry2D.segment_intersects_circle(from, to, global_position, 40.0) >= 0.0
+		return SmokePlume.DEPTH * 2.0 if crossed else 0.0
 
 
 func test_a_kept_answer_is_the_fresh_one_when_smoke_moves() -> void:
 	var near := _stands(NEAR)
 	await _see()
 	var smoke := Bank.new()
-	smoke.add_to_group("sight_blockers")
+	smoke.add_to_group("smoke_plumes")
 	smoke.position = _me.global_position + NEAR * 0.5 + Vector2(0.0, -400.0)
 	_lab.add_child(smoke)
 	await _kept_equals_fresh(near, func() -> void:

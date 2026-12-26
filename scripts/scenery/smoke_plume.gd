@@ -22,7 +22,6 @@ var _puffs: CPUParticles2D
 
 func _ready() -> void:
 	add_to_group("lasting")
-	add_to_group("sight_blockers")
 	add_to_group("smoke_plumes")
 	SmokeVeil.ensure(get_tree())
 	z_index = 3
@@ -100,8 +99,3 @@ func smoke_along(from: Vector2, to: Vector2) -> float:
 		if low >= high:
 			return 0.0
 	return (high - low) * along.length()
-
-
-## True when more than DEPTH of smoke lies on the line from one point to another.
-func blocks(from: Vector2, to: Vector2) -> bool:
-	return smoke_along(from, to) > DEPTH

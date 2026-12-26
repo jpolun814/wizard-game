@@ -65,6 +65,7 @@ func _ready() -> void:
 	add_to_group("waters")
 	add_to_group("timed")
 	z_index = 3
+	add_to_group("covers")
 	material = ShaderMaterial.new()  # shaded in dithered bands, like the pools
 	(material as ShaderMaterial).shader = preload("res://scripts/terrain/pixel_liquid.gdshader")
 	(material as ShaderMaterial).set_shader_parameter("levels", 14.0)
@@ -279,6 +280,29 @@ func danger_at(point: Vector2) -> bool:
 			- column_height and point.y < global_position.y + 10.0)
 
 
+## How wide the column is a share `t` of the way up it, its edges rippling.
+func _width_at(t: float) -> float:
+	return width * lerpf(1.0, 0.3, t * t) + sin(_age * 22.0 + t * 9.0) * 2.5
+
+
+## Where the column is drawn: nowhere else does it cover anything.
+func drawn_box() -> Rect2:
+	var height := _height()
+	return Rect2(global_position + Vector2(-width * 0.5 - 4.0, -height), Vector2(width + 8.0, height))
+
+
+## How much of what is at a point shows through the column drawn over it (see Sight): it is
+## solid water, as wide as its tiles are (WaterPixels.tile_width), and thins away at the end.
+func lets_through(point: Vector2) -> float:
+	var local := to_local(point)
+	var height := _height()
+	if height < 4.0 or local.y > 0.0 or local.y < -height:
+		return 1.0
+	if absf(local.x) > WaterPixels.tile_width(_width_at(-local.y / height)) * 0.5:
+		return 1.0
+	return 1.0 - clampf((LIFE - _age) / 0.5, 0.0, 1.0)
+
+
 ## The water, drawn from pixel art in the colors of the ponds (WaterPixels). First the
 ## ground wells up in a swelling mound, then the column stands on it, wide at the foot and narrower
 ## above, its edges rippling.
@@ -298,7 +322,7 @@ func _draw() -> void:
 	for i in steps + 1:
 		var t := float(i) / steps
 		points.append(Vector2(0.0, -height * t))
-		widths.append(width * lerpf(1.0, 0.3, t * t) + sin(_age * 22.0 + t * 9.0) * 2.5)
+		widths.append(_width_at(t))
 		alphas.append(fade)
 	WaterPixels.stream(self, points, widths, alphas, _age, true)
 	_draw_crest(height, fade)

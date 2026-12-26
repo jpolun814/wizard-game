@@ -77,8 +77,8 @@ func _nearest_wizard() -> Wizard:
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.dead or (wizard == caster and _age < IGNORES_CASTER):
 			continue
-		if not WizardStatus.is_seen_by(wizard, viewer) or SpellTargets.sight_blocked(get_tree(),
-			global_position, SpellTargets.center_of(wizard), self):
+		if not WizardStatus.is_seen_by(wizard, viewer) or Sight.body_hidden(get_tree(),
+			global_position, wizard, self):
 			continue  # one who has faded from sight, or stands behind smoke, is not to be found
 		var gap := SpellTargets.center_of(wizard).distance_to(global_position)
 		if gap < best_gap:

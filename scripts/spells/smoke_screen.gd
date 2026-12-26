@@ -8,7 +8,7 @@ extends Node2D
 
 const LIFE := 12.0
 const REACH := 48.0  # how far the smoke spreads past the line you drew
-const THICKNESS := 34.0  # how close to the drawn line a sight line must pass to be cut
+const THICKNESS := 34.0  # half the width of the band of smoke along the drawn line
 # how much more smoke lies on a sight line through the bank than its length in the bank: a full bank
 # hides all that lies behind it
 const DENSITY := 6.0
@@ -32,8 +32,8 @@ func _ready() -> void:
 	life = Spell.grown_for("Smoke Screen", "seconds", LIFE, level)
 	add_to_group("clouds")
 	add_to_group("lasting")
-	add_to_group("sight_blockers")
-	# a person's own screen is hazed behind it, as behind a volcano's plume (see SmokeVeil)
+	# no one sees through it: a person's own screen is hazed behind
+	# it, and everyone else is asked the same amount of smoke (see Sight.blocked)
 	add_to_group("smoke_plumes")
 	SmokeVeil.ensure(get_tree())
 	# the bank is cut from a plainer line than the one drawn, so that working out how much smoke lies
@@ -91,20 +91,6 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## True when the smoke is between two points: a line of sight that passes through the bank, which is
-## a band along the
-## line you drew, is cut. A box round the whole line would block far more than the smoke fills.
-func blocks(from: Vector2, to: Vector2) -> bool:
-	if _thinning >= 0.0 or _thickness() < 0.45:
-		return false
-	if not _region.intersects(Rect2(from, Vector2.ZERO).expand(to).grow(THICKNESS)):
-		return false  # a quick way out: the sight line never comes near the smoke
-	for i in line.size() - 1:
-		if _segment_gap(from, to, line[i], line[i + 1]) <= THICKNESS:
-			return true
-	return false
-
-
 ## How much smoke lies on the line from one point to another: its length inside the bank, made
 ## denser, so the smoke hides what is behind it
 ## on a person's screen as a volcano's plume does. It thins as the wind takes it.
@@ -127,16 +113,6 @@ func smoke_along(from: Vector2, to: Vector2) -> float:
 ## than appearing.
 func _thickness() -> float:
 	return smoothstep(0.0, THICKEN, _age)
-
-
-## The shortest distance between two line segments.
-func _segment_gap(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
-	if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
-		return 0.0
-	var gap := Geometry2D.get_closest_point_to_segment(a, c, d).distance_to(a)
-	gap = minf(gap, Geometry2D.get_closest_point_to_segment(b, c, d).distance_to(b))
-	gap = minf(gap, Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c))
-	return minf(gap, Geometry2D.get_closest_point_to_segment(d, a, b).distance_to(d))
 
 
 ## The wind takes it: it thins away.

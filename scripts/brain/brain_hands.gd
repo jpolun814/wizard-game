@@ -152,7 +152,7 @@ func _note_chances(out: Array[Dictionary]) -> void:
 func _attacks(out: Array[Dictionary], ready: Array) -> void:
 	for foe: Dictionary in brain.picture.foes:
 		var target: Wizard = foe["w"]
-		if target.dead and wizard.eyes.sees_point(target.center()):  # (a death is learned by seeing it)
+		if target.dead and wizard.eyes.sees_node(target):  # (a death is learned by seeing it)
 			continue
 		for name: String in ready:
 			var by: String = SpellData.spells[name].strikes.get("by", "")
