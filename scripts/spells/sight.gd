@@ -3,12 +3,8 @@ extends RefCounted
 
 ## Whether one thing can be made out from another: the one measure of what is covered, asked by the
 ## screen's rules (the smoke veil), the brains' eyes, the creatures, the spells that need to see
-## their mark, and the dedicated server. (A blow of the body needs no sight.) (Whether stone stands between is another question,
-## and whoever needs it asks the ground itself.)
-
-# how far apart the points of a covered body are asked: the openings in a strand of kelp are up to
-# 9 px across (art/props/kelp.png), and every one of 4 px or more is found
-const FILL := 4
+## their mark, and the dedicated server. A blow of the body needs no sight. (Whether stone stands
+## between is another question, and whoever needs it asks the ground itself.)
 
 
 ## True when what is at one point cannot be made out from another: more smoke lies between than
@@ -16,18 +12,30 @@ const FILL := 4
 ## the dark of an eclipse). `looker` is who is looking (null when it is not known): their own
 ## Darkvision widens what is close to them, as it does on a person's screen (see Eclipse), and
 ## nobody else's does. `z` is the drawing order of what is looked at (a wizard's unless said): a
-## picture covers only what is drawn under it. `covers` are the pictures to ask, for a caller that
-## has already left out those nowhere near (see any_of_body); null asks them all.
-static func blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: Node,
-	z := 0, covers: Variant = null) -> bool:
+## picture covers only what is drawn under it.
+static func blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: Node, z := 0) -> bool:
+	return hides(tree, from, to, looker,
+		shown_through(tree.get_nodes_in_group("covers"), to, z))
+
+
+## How much of what is at a point shows through the pictures drawn over it: a fact about the point,
+## not about who looks. Once less than anyone can make out is left, no more of them are asked.
+static func shown_through(covers: Array, point: Vector2, z: int) -> float:
+	var through := 1.0
+	for cover: Node2D in covers:
+		if cover.z_index > z:
+			through *= cover.lets_through(point)
+			if through < Eyes.SEEN_UNLIT:
+				break
+	return through
+
+
+## What depends on who looks: `blocked` for a point of which the pictures are already known to let
+## `through` show.
+static func hides(tree: SceneTree, from: Vector2, to: Vector2, looker: Node,
+	through: float) -> bool:
 	if smoke_between(tree.get_nodes_in_group("smoke_plumes"), from, to) > SmokePlume.DEPTH:
 		return true
-	var through := 1.0
-	for cover: Node2D in (tree.get_nodes_in_group("covers") if covers == null else covers):
-		if cover.z_index > z:
-			through *= cover.lets_through(to)
-			if through < Eyes.SEEN_UNLIT:
-				return true
 	for eclipse: Eclipse in tree.get_nodes_in_group("eclipses"):
 		through *= eclipse.lets_through(to, from, Eclipse.sees(tree, looker))
 	return through < Eyes.SEEN_UNLIT
@@ -42,56 +50,17 @@ static func smoke_between(plumes: Array, from: Vector2, to: Vector2) -> float:
 	return smoke
 
 
-## True when `shows` says so of any point of a body. It is asked, as `shows(point, covers)`, of the
-## middle first, then of the head, the feet and the two sides of its hitbox, a pixel inside it, and
-## only when all of those are covered of the rest, every FILL pixels: it stops at the first point
-## that shows. `covers` are the pictures that come near the body at all. The rest is looked over for
-## the gaps in them: with none near, what hides the five points (smoke, the dark) has hidden it.
+## True when `shows` says so of any point of a body. It is asked, as `shows(point, through)`, with
+## what the pictures over the body let through at that point: of the middle first, then of the head,
+## the feet and the two sides, and only when none of those shows of the rest (see BodyShares). It
+## stops at the first point that shows.
 static func any_of_body(body: Node2D, shows: Callable) -> bool:
-	var middle := SpellTargets.center_of(body)
-	var hitboxes: Array[CollisionShape2D] = []
-	var box := Rect2(middle, Vector2.ZERO)
-	for child in body.get_children():
-		var hitbox := child as CollisionShape2D
-		if hitbox != null and not hitbox.disabled and hitbox.shape != null:
-			hitboxes.append(hitbox)
-			box = box.merge(hitbox.global_transform * hitbox.shape.get_rect())
-	var covers := body.get_tree().get_nodes_in_group("covers").filter(
-		func(cover: Node2D) -> bool: return cover.drawn_box().intersects(box, true))
-	if shows.call(middle, covers):
-		return true
-	for hitbox in hitboxes:
-		var rect := hitbox.shape.get_rect().grow(-1.0)
-		var at := rect.get_center()
-		for end: Vector2 in [Vector2(at.x, rect.position.y), Vector2(at.x, rect.end.y),
-			Vector2(rect.position.x, at.y), Vector2(rect.end.x, at.y)]:
-			if shows.call(hitbox.global_transform * end, covers):
-				return true
-	if covers.is_empty():
-		return false
-	for hitbox in hitboxes:
-		var rect := hitbox.shape.get_rect()
-		for y in range(FILL / 2, int(rect.size.y), FILL):
-			for x in range(FILL / 2, int(rect.size.x), FILL):
-				var local := rect.position + Vector2(x, y)
-				if (_inside(hitbox.shape, local)
-						and shows.call(hitbox.global_transform * local, covers)):
-					return true
-	return false
-
-
-## True when a point of a hitbox's own space is in the shape, not just in the box round it.
-static func _inside(shape: Shape2D, point: Vector2) -> bool:
-	if shape is CapsuleShape2D:
-		var capsule := shape as CapsuleShape2D
-		var spine := capsule.height * 0.5 - capsule.radius
-		return point.distance_to(Vector2(0.0, clampf(point.y, -spine, spine))) <= capsule.radius
-	if shape is ConvexPolygonShape2D:
-		return Geometry2D.is_point_in_polygon(point, (shape as ConvexPolygonShape2D).points)
-	return shape.get_rect().has_point(point)
+	var points := BodyShares.of(body)
+	var ask := func(at: Array) -> bool: return shows.call(at[0], at[1])
+	return points.ends.any(ask) or points.rest(body).any(ask)
 
 
 ## True when none of a body can be made out (any_of_body).
 static func body_hidden(tree: SceneTree, from: Vector2, body: Node2D, looker: Node) -> bool:
-	return not any_of_body(body, func(point: Vector2, covers: Array) -> bool:
-		return not blocked(tree, from, point, looker, body.z_index, covers))
+	return not any_of_body(body, func(point: Vector2, through: float) -> bool:
+		return not hides(tree, from, point, looker, through))

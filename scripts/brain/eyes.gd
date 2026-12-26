@@ -143,22 +143,30 @@ func on_screen(point: Vector2, margin := 0.0) -> bool:
 
 ## True when a point is on the screen and can be made out there. `z` is the drawing order of what
 ## is at it (see Sight.blocked).
-func sees_point(point: Vector2, z := 0, covers: Variant = null) -> bool:
-	return on_screen(point) and makes_out(point, z, covers)
+func sees_point(point: Vector2, z := 0) -> bool:
+	return on_screen(point) and makes_out(point, z)
 
 
 ## True when nothing covers a point and there is light enough on it, whether or not it is on the
 ## screen (the dedicated server holds a window of its own).
-func makes_out(point: Vector2, z := 0, covers: Variant = null) -> bool:
-	if Sight.blocked(wizard.get_tree(), wizard.center(), point, wizard, z, covers):
+func makes_out(point: Vector2, z := 0) -> bool:
+	var tree := wizard.get_tree()
+	return makes_out_through(point,
+		Sight.shown_through(tree.get_nodes_in_group("covers"), point, z))
+
+
+## The same of a point where the pictures drawn over it are known to let `through` show (see
+## Sight.any_of_body).
+func makes_out_through(point: Vector2, through: float) -> bool:
+	if Sight.hides(wizard.get_tree(), wizard.center(), point, wizard, through):
 		return false
 	return light_level() >= SEEN_UNLIT or lit(point)
 
 
 ## True when any of a body shows on the screen (Sight.any_of_body).
 func sees_body(body: Node2D) -> bool:
-	return Sight.any_of_body(body, func(point: Vector2, covers: Array) -> bool:
-		return sees_point(point, body.z_index, covers))
+	return Sight.any_of_body(body, func(point: Vector2, through: float) -> bool:
+		return on_screen(point) and makes_out_through(point, through))
 
 
 ## True when a light (a flare, a fire, a page, a glowing crystal...) shines on a point.

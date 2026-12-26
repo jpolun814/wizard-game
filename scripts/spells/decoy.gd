@@ -14,8 +14,8 @@ const FALL := 600.0
 const STEP := 18.0  # the highest step it walks up
 const HEALTH := 40
 const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard_hitbox.tscn)
-# the wizard's own body: a shadow is made out by any part of it, as they are (see Sight), or standing
-# half out of a cloud would give it away. Under a plain node it is nothing to run into.
+# the wizard's own body: a shadow is made out by any part of it, as they are (see Sight), or
+# standing half out of a cloud would give it away. Under a plain node it is nothing to run into.
 const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them
 # (owner, 2026-11-21: make it clear)

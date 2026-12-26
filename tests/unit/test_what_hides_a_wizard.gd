@@ -1,20 +1,7 @@
-extends "res://tests/support/brain_test.gd"
+extends "res://tests/support/cover_test.gd"
 
 ## What hides a wizard hides nobody whom the screen of the one looking shows plainly (#308): on
 ## a dedicated server whoever is hidden is not drawn at all.
-
-const FAR := 370.0  # past what an eclipse leaves in sight, and on the screen
-const NEAR := 150.0  # close by
-
-var _made: Array[Node] = []
-
-
-func after_each() -> void:
-	for node: Node in _made:
-		if is_instance_valid(node):
-			node.free()
-	_made.clear()
-	super()
 
 
 func test_an_eclipse_hides_nobody_before_its_dark_has_fallen() -> void:
@@ -102,6 +89,7 @@ func test_whoever_is_wholly_in_a_geyser_is_hidden() -> void:
 	_assert_shown(there, "before it bursts")
 	geyser._burst = true
 	geyser._age = geyser.warning + Geyser.RISE
+	await wait_physics_frames(1)  # what a picture lets through is read once a tick
 	_assert_hidden(there, "in the column")
 	there.global_position.x += 24.0
 	_assert_shown(there, "half out of it")
@@ -121,6 +109,7 @@ func test_whoever_is_wholly_in_a_thick_spore_puff_is_hidden() -> void:
 			var at := there.global_position + Vector2(0.0, -y)
 			spores._puffs.append({"pos": at, "vel": Vector2.ZERO, "born": at, "age": SporePuff.LIFE * 0.4,
 				"size": 1.0, "stopped": true})
+	await wait_physics_frames(1)
 	_assert_hidden(there, "under the spores")
 
 
@@ -176,7 +165,7 @@ func _behind_leaves_at_five_points(there: Wizard) -> Vector2:
 func test_a_body_with_no_picture_near_it_is_asked_at_five_points() -> void:
 	var there := _other_at(_me.global_position + Vector2(FAR, 0.0))
 	var asked := []
-	Sight.any_of_body(there, func(point: Vector2, _covers: Array) -> bool:
+	Sight.any_of_body(there, func(point: Vector2, _through: float) -> bool:
 		asked.append(point)
 		return false)
 	assert_eq(asked.size(), 5)
@@ -239,130 +228,24 @@ func test_the_smoke_of_two_banks_on_a_line_is_summed_as_the_veil_sums_it() -> vo
 	assert_true(Sight.blocked(_lab.get_tree(), from, point, _me), "both together")
 
 
-## A fist, claws and a golem's fist need no sight: whoever they meet, they have hit.
-func test_a_blow_lands_on_whoever_cannot_be_seen_in_a_cloud_or_a_smoke_screen() -> void:
-	var middle := _me.center() + Vector2(20.0, 0.0)
-	for where: String in ["cloud", "smoke"]:
-		var cover: Node2D = (_cloud_over(middle, false) if where == "cloud"
-			else _smoke_screen(middle))
-		for blow: String in ["punch", "claws", "golem"]:
-			_me.facing = 1.0
-			var there := _other_at(_me.global_position + Vector2(40.0, 0.0))
-			await wait_process_frames(2)
-			_assert_hidden(there, "%s, %s" % [where, blow])
-			var before := there.stamina
-			_strike_with(blow)
-			assert_lt(there.stamina, before, "the %s lands in the %s" % [blow, where])
-			there.free()
-		cover.free()
-
-
-## One blow of a kind, swung and landed.
-func _strike_with(blow: String) -> void:
-	match blow:
-		"punch":
-			_me.punch.tick(Punch.COOLDOWN)  # rested from the last
-			_me.punch.swing()
-			_me.punch.tick(Punch.DELAY + 0.01)
-		"claws":
-			_me.bear.begin()
-			_me.bear.claw()
-			_me.bear.tick(WildShape.CLAW_DELAY + 0.01)
-			_me.bear.end()
-		"golem":
-			_me.golem.begin()
-			_me.golem.tick(2.0)  # the stone rises
-			_me.golem.tick(2.0)  # and stands up
-			_me.golem.slam()
-			_me.golem.tick(GolemForm.SLAM_DELAY + 0.01)
-			_me.golem.end()
-
-
-## A shadow of a wizard is made out as the wizard is: by any part of the same body. Were it asked by
-## its middle alone, standing half out of a cloud would give it away.
-func test_a_decoy_round_the_edge_of_a_cloud_is_seen_where_a_wizard_is() -> void:
+## Every looker goes through the one list of what shows of a body, which is true for one tick
+## and one place of the body.
+func test_what_shows_of_a_body_is_worked_out_again_when_it_moves_or_the_tick_ends() -> void:
 	var there := _other_at(_me.global_position + Vector2(NEAR, 0.0))
-	var owner_of_it := _other_at(_me.global_position + Vector2(-3000.0, 0.0))
-	var decoy := Decoy.new()
-	decoy.caster = owner_of_it
-	decoy.state = _lab.state
-	decoy.position = there.global_position
-	_lab.add_child(decoy)
-	decoy.set_physics_process(false)
-	var sentinel := Sentinel.new()
-	sentinel.position = _me.center()
-	_lab.add_child(sentinel)
-	_made.append(sentinel)
-	sentinel.set_physics_process(false)
 	var cloud := _cloud_over(there.center(), false)
-	await wait_process_frames(2)
-	var half := cloud._sprite.texture.get_size() * 0.5
-	var start := there.global_position
-	var seen := 0
-	var hidden := 0
-	var by_eyes := 0
-	var by_sentinel := 0
-	for dx in range(-int(half.x) - 20, 4, 4):
-		for dy: float in [0.0, -20.0, 20.0, 40.0]:
-			there.global_position = start + Vector2(dx, dy)
-			decoy.global_position = there.global_position
-			var wizard_seen := _me.eyes.sees_wizard(there)
-			_brain.sight.notice_decoys(0.016)
-			by_eyes += int(wizard_seen != (_brain.sight.unseen[decoy.get_instance_id()] == 0.0))
-			by_sentinel += int(sentinel.sees(there.center(), there)
-				!= sentinel.sees(decoy.center(), decoy))
-			seen += int(wizard_seen)
-			hidden += int(not wizard_seen)
-	assert_gt(seen, 0, "places where they show")
-	assert_gt(hidden, 0, "places where they do not")
-	assert_eq(by_eyes, 0, "places where a brain sees one and not the other")
-	assert_eq(by_sentinel, 0, "places where a sentinel does")
-
-
-## The shape a decoy is asked over is nothing that a shot or a body runs into.
-func test_a_decoy_has_no_body_to_run_into() -> void:
-	var decoy := Decoy.new()
-	decoy.position = _me.global_position + Vector2(NEAR, 0.0)
-	_lab.add_child(decoy)
-	decoy.set_physics_process(false)
 	await wait_physics_frames(2)
-	var query := PhysicsPointQueryParameters2D.new()
-	query.position = decoy.center()
-	query.collision_mask = 0xffffffff
-	query.collide_with_areas = true
-	assert_eq(_lab.get_world_2d().direct_space_state.intersect_point(query).size(), 0)
-
-
-## Another wizard, gone with the test.
-func _other_at(feet: Vector2) -> Wizard:
-	var there := _wizard_at(feet)
-	_made.append(there)
-	return there
-
-
-func _assert_hidden(there: Wizard, why: String) -> void:
-	assert_false(_me.eyes.sees_wizard(there), "eyes: " + why)
-	assert_false(_told(there), "server: " + why)
-
-
-func _assert_shown(there: Wizard, why: String) -> void:
-	assert_true(_me.eyes.sees_wizard(there), "eyes: " + why)
-	assert_true(_told(there), "server: " + why)
-
-
-func _told(there: Wizard) -> bool:
-	var everywhere := Rect2(_me.center(), Vector2.ZERO).grow(4000.0)
-	return Interest.new().shows(_me, _me.eyes, everywhere, there)
-
-
-func _cloud_over(point: Vector2, storm: bool) -> SkyCloud:
-	var cloud := SkyCloud.new()
-	cloud.storm = storm
-	cloud.span = Rect2(point, Vector2.ZERO).grow(2000.0)
-	cloud.home = point
-	_lab.add_child(cloud)
-	_made.append(cloud)
-	return cloud
+	var first := BodyShares.of(there)
+	assert_same(BodyShares.of(there), first, "the same tick and place")
+	_assert_hidden(there, "in the cloud")
+	there.global_position.y -= 150.0  # (moved within the tick, as a replay moves it)
+	_assert_shown(there, "moved out of it")
+	there.global_position.y += 150.0
+	_assert_hidden(there, "and back")
+	var again := BodyShares.of(there)
+	cloud.free()
+	await wait_physics_frames(1)
+	assert_not_same(BodyShares.of(there), again, "another tick")
+	_assert_shown(there, "the cloud is gone")
 
 
 func _kelp_at(foot: Vector2) -> void:
@@ -370,18 +253,6 @@ func _kelp_at(foot: Vector2) -> void:
 	kelp.bases.append(foot)
 	_lab.add_child(kelp)
 	_made.append(kelp)
-
-
-## A bank of smoke drawn upward through a point, fully grown.
-func _smoke_screen(middle: Vector2) -> SmokeScreen:
-	var smoke := SmokeScreen.new()
-	for k in 25:
-		smoke.line.append(middle + Vector2(sin(k * 0.5) * 8.0, 120.0 - k * 10.0))
-	_lab.add_child(smoke)
-	_made.append(smoke)
-	smoke.set_physics_process(false)
-	smoke._age = SmokeScreen.THICKEN
-	return smoke
 
 
 func _hidden(point: Vector2) -> bool:

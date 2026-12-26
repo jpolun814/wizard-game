@@ -120,8 +120,7 @@ func shows(focus: Wizard, eyes: Eyes, view: Rect2, other: Wizard) -> bool:
 		return false
 	if not WizardStatus.is_seen_by(other, focus):
 		return false
-	return Sight.any_of_body(other, func(point: Vector2, covers: Array) -> bool:
-		return eyes.makes_out(point, other.z_index, covers))
+	return Sight.any_of_body(other, eyes.makes_out_through)
 
 
 ## Works out, for each person here, which wizards they are told of, and where the camera of a fallen
