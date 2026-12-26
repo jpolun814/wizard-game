@@ -38,7 +38,6 @@ var _age := 0.0
 var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
 var _dying := false
-var _scorch := 0.0
 # a shot in the funnel -> [where it was first seen there, which way it was going, whether it had
 # come in from outside], or null once it has been turned
 var _shots := {}
@@ -115,10 +114,8 @@ func _physics_process(delta: float) -> void:
 		Rect2(global_position + Vector2(-70.0, -110.0), Vector2(140.0, 240.0)), 10.0) > 0.0:
 		_catch_fire()
 	if ablaze:
-		_scorch -= delta
-		if _scorch <= 0.0:
-			_scorch = WHIRL_TICK
-			for body in get_overlapping_bodies():
+		for body in get_overlapping_bodies():
+			if SpellTargets.affects(body) and HarmClock.due_from(self, body, WHIRL_TICK):
 				SpellTargets.hurt(body, WHIRL_DAMAGE, "Fire", false, false, self)
 	for body in _flung.keys():
 		_flung[body] -= delta

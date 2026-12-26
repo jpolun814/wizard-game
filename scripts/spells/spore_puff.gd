@@ -39,7 +39,6 @@ var _dice_state: int:
 	set(value):
 		dice.state = value
 var _age := 0.0
-var _tick := 0.0
 var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
@@ -92,11 +91,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_move_puffs(delta)
 	_keep(_puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
-	_tick -= delta
-	if _tick <= 0.0 and not _puffs.is_empty():
-		_tick = TICK
-		_trail[-1]["fired"] = true
-		_poison()
+	_poison()
 	if _puffs.is_empty():
 		queue_free()
 	queue_redraw()
@@ -104,7 +99,7 @@ func _physics_process(delta: float) -> void:
 
 ## One more tick in `_trail`.
 func _keep(puffs: Array) -> void:
-	_trail.append({"puffs": puffs, "fired": false})
+	_trail.append(puffs)
 	if _trail.size() > TRAIL:
 		_trail.pop_front()
 
@@ -186,13 +181,8 @@ func _radius(puff: Dictionary) -> float:
 func touch(body: Wizard) -> void:
 	var then: Array = _puffs
 	if body.replaying and body.replay_back > 0 and body.replay_back < _trail.size():
-		# (where they were at that tick, and whether the node breathed on anyone then: it does so
-		# every half second, not every tick, and a slow asked again at every tick of a replay would
-		# be a longer one than the server's)
-		var then_tick: Dictionary = _trail[_trail.size() - 1 - body.replay_back]
-		if not then_tick["fired"]:
-			return
-		then = then_tick["puffs"]
+		# (where they were at that tick: a live tick asks on every one, and so does a replay)
+		then = _trail[_trail.size() - 1 - body.replay_back]
 	elif _thinning >= 0.0:
 		return  # (the wind has taken them: they choke no one)
 	var hitbox := Touching.of(body)  # (where the body is at the tick asked about)
@@ -205,10 +195,12 @@ func touch(body: Wizard) -> void:
 			return
 
 
-## Poisons everyone a puff is touching. A puff still close to where it left the mouth cannot hurt
-## the caster, as with any shot.
+## Poisons everyone a puff is touching, as they get into the spores and again each `TICK` they stay
+## in them. A puff still close to where it left the mouth cannot hurt the caster, as with any shot.
 func _poison() -> void:
 	for body in SpellTargets.all(get_tree()):
+		if not HarmClock.is_ready(self, body):
+			continue
 		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
@@ -216,6 +208,7 @@ func _poison() -> void:
 			if hitbox.meets_circle(puff["pos"], _radius(puff)):
 				if body is Wizard and body.lungs.holding():
 					break  # whoever holds their breath is not poisoned
+				HarmClock.count_from(self, body, TICK)
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
 				if body is Mob:  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 					body.apply_slow(SLOW_SECONDS)
@@ -300,7 +293,7 @@ func hit_source() -> Object:
 	return self
 
 
-## Rewind: its own record (`_trail`) says where the puffs were and whether it breathed.
+## Rewind: its own record (`_trail`) says where the puffs were.
 
 
 ## What one who comes in late is told of it (see StandingCasts).

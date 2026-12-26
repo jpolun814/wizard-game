@@ -49,12 +49,8 @@ func _act(delta: float) -> void:
 	if _melted >= MELT_STEP:
 		_melted -= MELT_STEP
 		_melt_slice()
-	if is_queued_for_deletion():
-		return
-	_tick -= delta
-	if _tick <= 0.0:
-		_tick = TICK
-		_damage_overlapping(_damage)
+	if not is_queued_for_deletion():
+		_harm_overlapping(_damage, TICK)
 
 
 ## A flame thrown at the ice (a fireball, a ball of lava, any shot of fire) that strikes it melts a

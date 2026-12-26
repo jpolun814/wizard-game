@@ -37,11 +37,8 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	Fx.debris(get_parent(), origin, Color("#8a6a4a"), 6, 120.0)
 
 
-func _act(delta: float) -> void:
-	_tick -= delta
-	if _tick <= 0.0:
-		_tick = TICK
-		_damage_overlapping(_damage)
+func _act(_delta: float) -> void:
+	_harm_overlapping(_damage, TICK)
 
 
 ## A spire of the ground's own stone with spurs beside it, rough and lit from the left (see

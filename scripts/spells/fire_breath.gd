@@ -37,7 +37,6 @@ var aim := 0.0             # the drawn direction, for the way the caster faced w
 var spread := 0.8
 var reach := 160.0
 var _age := 0.0
-var _tick := 0.0
 var _emit := 0.0
 var _cast_facing := 1.0
 var _mouth := Vector2.ZERO
@@ -104,9 +103,7 @@ func _physics_process(delta: float) -> void:
 	_glow.queue_redraw()
 	_light.position = _mouth + _puff_middle()
 	_light.energy = 1.1 * clampf(float(_puffs.size()) / 6.0, 0.0, 1.0)
-	_tick -= delta
-	if _tick <= 0.0 and not _puffs.is_empty():
-		_tick = TICK
+	if not _puffs.is_empty():
 		_burn()
 	if not pouring and _puffs.is_empty():
 		queue_free()
@@ -192,22 +189,28 @@ func _radius(puff: Dictionary) -> float:
 	return lerpf(8.0, 30.0, clampf(puff["age"] / puff["life"], 0.0, 1.0)) * puff["size"]
 
 
-## Burns everything a puff of flame is touching. The caster is never burnt by their own breath.
+## Burns everything a puff of flame is touching, as it gets into the flames and again each `TICK`
+## it stays in them. The caster is never burnt by their own breath.
 func _burn() -> void:
 	for body in SpellTargets.all(get_tree()):
-		if body == caster:
+		if body == caster or not HarmClock.is_ready(self, body):
 			continue
 		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if hitbox.meets_circle(puff["pos"], _radius(puff)):
-				var whole := WholeHits.take(owed, body, damage)
-				if whole > 0:
-					# (no safety follows a tick: every one of them counts)
-					SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
-				# and the flame lashes the one it burns
-				PixelFx.play_square(self, SpellTargets.center_of(body), "fire_jet_hit", 16.0, 1.0,
-					_direction().angle())
+				HarmClock.count_from(self, body, TICK)
+				_lash(body)
 				break
+
+
+func _lash(body: Node2D) -> void:
+	var whole := WholeHits.take(owed, body, damage)
+	if whole > 0:
+		# (no safety follows a tick: every one of them counts)
+		SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
+	# and the flame lashes the one it burns
+	PixelFx.play_square(self, SpellTargets.center_of(body), "fire_jet_hit", 16.0, 1.0,
+		_direction().angle())
 
 
 ## Where it is (`Elements.box_of`; the node stays at the world's origin): the box round everywhere

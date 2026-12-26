@@ -12,11 +12,6 @@ const DAMAGE := 2
 const HEIGHT := 120.0
 const SPACING := 26.0  # a wall drawn wide is a row of these, this far apart
 
-# body id -> the physics frame the wall last burned it, shared by its columns as `owed` is: a
-# creature has no safety after a blow, so the wall itself sees that only one column burns it
-var burned := {}
-
-
 var _flames: Array[AnimatedSprite2D] = []
 var _embers: CPUParticles2D
 var _lit := false
@@ -58,7 +53,7 @@ func _add_flames() -> void:
 	add_child(embers)
 
 
-func _act(delta: float) -> void:
+func _act(_delta: float) -> void:
 	if not _lit:
 		_flames[0].modulate.a = 0.45 + 0.4 * Dice.looks.randf()  # the foot of the wall gutters
 		if _age < WARN:
@@ -69,18 +64,7 @@ func _act(delta: float) -> void:
 			flame.modulate.a = 1.0
 		_embers.emitting = true
 		Sfx.cue("Firewall", "burn", global_position)
-	_tick -= delta
-	if _tick <= 0.0:
-		_tick = TICK
-		_damage_overlapping(_damage)
-
-
-func _takes(body: Node2D) -> bool:
-	var frame := Engine.get_physics_frames()
-	if burned.get(body.get_instance_id(), -1) == frame:
-		return false
-	burned[body.get_instance_id()] = frame
-	return true
+	_harm_overlapping(_damage, TICK)
 
 
 ## Put out by water or cold: the wall dies at once.
@@ -119,7 +103,7 @@ func fire_profile() -> Array:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_lit", "_tick"])
+	return PackedStringArray(["_age", "_lit"])
 
 
 func show_standing(_said: Dictionary) -> void:
