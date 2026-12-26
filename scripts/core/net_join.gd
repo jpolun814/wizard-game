@@ -33,8 +33,9 @@ extends RefCounted
 ## before (Terrain._dug_before); the word that a match was decided says who won it
 ## (World._stay_here).
 ## 11 (2026-12-26): ocean and sky worlds lay fewer pages, so one seed puts other pages in a
-## match's worlds than an older build would; the server's word that a stroke came to nothing also
-## says which number its cast would have had (Arena.told).
+## match's worlds than an older build would; worlds lay the copies of pages they used to drop, and
+## the ocean's and the sky's pages lie in other places; the server's word that a stroke came to
+## nothing also says which number its cast would have had (Arena.told).
 const PROTOCOL := 11
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

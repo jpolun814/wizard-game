@@ -56,7 +56,7 @@ The wizards are falling through the sky: no ground, no jumping and no platforms.
   them, with no wall drawn. There is no running animation, only rising and falling poses, and streaks rush up past the camera (`Weather` "fall_wind").
 - **Pages** (`FallingPage`) rise through the falling wizards, as paper falls slower than a person, swinging and tipping as they go (`RATE_LEAST` to `RATE_MOST`,
   `SWAY`, `ROCK`). One that rises out of the top comes back in at the bottom (`ROOM` past each end, out of sight): none is lost. Their place comes from the world's age
-  alone, so every machine agrees. A wizard's first pages hang by their place and do not move.
+  alone, so every machine agrees. Where each starts is chosen with the rest of the page layout (`Pages._lay_in_the_sky`), apart by distance in the air, not by columns (#415). A wizard's first pages hang by their place and do not move.
 - **Clouds** (`SkyCloud`, one to every 450 px of width, and a thundercloud to every 2000) rise past and hide whoever is in them. Thunderclouds sting whoever is inside
   each second (`CRACKLE`), and every few seconds flash, crackle where the bolt will fall, and strike: the bolt comes down out of the body of the cloud (`UNDER`), shocks
   whoever is inside and strikes whoever is under it. No sting falls in the second before a bolt, so the bolt's shock is not lost to the half-second grace after a hit.

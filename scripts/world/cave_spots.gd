@@ -9,6 +9,8 @@ extends RefCounted
 const DEPTH := 6
 # the closest two things may lie, in tiles
 const GAP := 8.0
+# and where there is not room enough for that, half as close and no closer
+const GAP_LEAST := 4.0
 # how many places are tried for each thing, the one farthest from the rest being kept:
 # chance with no clumps, and no pattern
 const TRIES := 12
@@ -26,20 +28,25 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Sets each entry of `entries` down somewhere of `spots`, apart from the others: gives back
-## one tile for each, or fewer when the caves have no room left.
-static func scatter(spots: Array[Vector2i], count: int,
-	rng: RandomNumberGenerator) -> Array[Vector2i]:
-	var free := spots.duplicate()
+## Picks `count` of `spots`, apart from each other and from what is `taken`: gives back fewer only
+## when there is no room left even at GAP_LEAST.
+static func scatter(spots: Array[Vector2i], count: int, rng: RandomNumberGenerator,
+	taken: Array[Vector2i] = []) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	while out.size() < count and not free.is_empty():
-		var best: Vector2i = free[rng.randi() % free.size()]
-		for _try in TRIES - 1:
-			var other: Vector2i = free[rng.randi() % free.size()]
-			if _gap(other, out) > _gap(best, out):
-				best = other
-		out.append(best)
-		free = free.filter(func(spot: Vector2i) -> bool: return Vector2(spot - best).length() >= GAP)
+	var all := taken.duplicate()
+	var apart := GAP
+	while out.size() < count and apart >= GAP_LEAST:
+		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, all) >= apart)
+		while out.size() < count and not free.is_empty():
+			var best: Vector2i = free[rng.randi() % free.size()]
+			for _try in TRIES - 1:
+				var other: Vector2i = free[rng.randi() % free.size()]
+				if _gap(other, all) > _gap(best, all):
+					best = other
+			out.append(best)
+			all.append(best)
+			free = free.filter(func(spot: Vector2i) -> bool: return Vector2(spot - best).length() >= apart)
+		apart *= 0.5
 	return out
 
 

@@ -321,9 +321,10 @@ static func plan(
 	var placed := []
 	_shuffle(rest, rng)
 	var castles: Array = graph.surface["castles"]
-	# none lie out of doors in the castle world, which has no out of doors
+	# none lie out of doors in the castle world, which has no out of doors, or by a column in the sky,
+	# which has no ground
 	var outdoors: Array[int] = []
-	if castles.is_empty():
+	if castles.is_empty() and (graph.surface["air"] as Dictionary).is_empty():
 		# late in a match few pages are left
 		outdoors = _surface_columns(graph, mini(ON_SURFACE, rest.size()))
 	for column in outdoors:
@@ -343,6 +344,9 @@ static func plan(
 	# a world with no caves: some lie at the landmarks (a volcano's rim, a mountain's top), the rest
 	# out in the open, spread along it
 	if not caves:
+		if not (graph.surface["air"] as Dictionary).is_empty():
+			_lay_in_the_sky(graph, rest, lays, placed, rng)
+			return placed
 		_lay_in_the_open(graph, rest, outdoors, placed)
 		if not (graph.surface["trees"] as Array).is_empty():
 			# among great trees everything may lie anywhere: all take their places from one set
@@ -352,7 +356,6 @@ static func plan(
 				_add_copy(placed, entry_name, {"room": 0, "x": 0})
 			_lay_about_the_trees(graph, placed)
 			return placed
-		_lay_in_the_open(graph, rest, outdoors, placed)
 		_lay_copies(graph, lays, placed)
 		return placed
 	if castles.is_empty():
@@ -370,10 +373,43 @@ static func _lay_in_the_caves(graph: WorldGraph, rest: Array[String], lays: Arra
 	if tiles.size() < rest.size() + lays.size():
 		push_warning("The caves have room for %d of %d" % [tiles.size(), rest.size() + lays.size()])
 	for tile in tiles:
-		if not rest.is_empty():
-			placed.append({"page": rest.pop_back(), "room": 0, "cave": tile})
-		else:
-			_add_copy(placed, lays.pop_front(), {"room": 0, "cave": tile})
+		_set_down(rest, lays, placed, {"room": 0, "cave": tile})
+
+
+## The sky has no ground and is flown all over: what lies in it is kept apart by its distance in the
+## air, not by columns. "perch" is where one hangs at the start, in pixels.
+static func _lay_in_the_sky(graph: WorldGraph, rest: Array[String], lays: Array[String],
+	placed: Array, rng: RandomNumberGenerator) -> void:
+	var tile := float(ArenaGen.TILE)
+	for spot in CaveSpots.scatter(_sky_spots(graph), rest.size() + lays.size(), rng):
+		_set_down(rest, lays, placed,
+			{"room": 0, "x": spot.x, "perch": Vector2(spot.x + 0.5, spot.y + 1) * tile})
+
+
+## Every tile of the sky where a page may hang (it is the tile's floor that is its place): anywhere
+## a wizard flies, off the sides and the ends.
+static func _sky_spots(graph: WorldGraph) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var tile := float(ArenaGen.TILE)
+	var air: Dictionary = graph.surface["air"]
+	var side := ceili(FallingPage.SIDE_INSET / tile)
+	var top := ceili((FallingPage.END_INSET + PagePickup.FLOAT) / tile)
+	var bottom := floori((PagePickup.FLOAT - FallingPage.END_INSET) / tile)
+	for column in range(air["first"] + side, air["last"] + 1 - side):
+		for row in range(air["top"] + top - 1, air["bottom"] + bottom):
+			out.append(Vector2i(column, row))
+	return out
+
+
+## The next page to lie at a place, or once they are all down, the next bell or copy.
+static func _set_down(rest: Array[String], lays: Array[String], placed: Array,
+	where: Dictionary) -> void:
+	if not rest.is_empty():
+		var entry := {"page": rest.pop_back()}
+		entry.merge(where)
+		placed.append(entry)
+	else:
+		_add_copy(placed, lays.pop_front(), where)
 
 
 ## In a world of great trees pages and bells lie on the branches or on the ground, each as far
@@ -383,7 +419,11 @@ static func _lay_about_the_trees(graph: WorldGraph, placed: Array) -> void:
 	var tile := float(ArenaGen.TILE)
 	var free := _places_among_trees(graph)
 	var taken: Array[Vector2] = []
+	var closer := true  # (there are places between those yet to be had)
 	for entry: Dictionary in placed.duplicate():
+		if free.is_empty() and closer:
+			free = _places_between(graph, taken)
+			closer = false
 		if free.is_empty():
 			if entry.get("copy", false) or entry.get("stack", false):
 				placed.erase(entry)  # no place is left: it is dropped, as one with no hall is
@@ -420,6 +460,28 @@ static func _places_among_trees(graph: WorldGraph) -> Array[Vector2]:
 	var stacks: Array = graph.surface.get("wizard_spots", {}).values()
 	return all.filter(func(spot: Vector2) -> bool:
 		return stacks.all(func(stack: Vector2) -> bool: return stack.distance_to(spot) > tile * 4))
+
+
+## The ground between the places among the trees, for a narrow jungle whose pools leave too few:
+## every column out of the water and off the trunks, CLUSTER_GAP from what lies already and from
+## where wizards start.
+static func _places_between(graph: WorldGraph, taken: Array[Vector2]) -> Array[Vector2]:
+	var tile := float(ArenaGen.TILE)
+	var floors: PackedInt32Array = graph.surface["floor"]
+	var near := tile * WorldPages.CLUSTER_GAP
+	var held: Array = graph.surface.get("wizard_spots", {}).values() + taken
+	var out: Array[Vector2] = []
+	for column in range(SurfaceGen.MARGIN + 1, floors.size() - SurfaceGen.MARGIN - 1):
+		var spot := Vector2((column + 0.5) * tile, floors[column] * tile + 2.0)
+		var wet: bool = graph.surface["ponds"].any(func(pond: Dictionary) -> bool:
+			return column >= pond["a"] and column <= pond["b"])
+		var trunk: bool = graph.surface["trees"].any(func(tree: Dictionary) -> bool:
+			return absi(column - tree["column"]) <= 2)
+		if (not wet and not trunk
+				and held.all(func(other: Vector2) -> bool: return other.distance_to(spot) >= near)):
+			out.append(spot)
+			held.append(spot)
+	return out
 
 
 ## One familiar's bell for each school and one more, its school picked by the plan's own rng (so
@@ -478,9 +540,9 @@ static func _lay_copies_in_castles(castles: Array, copies: Array[String], placed
 
 
 ## A world with no caves: its copies lie out in the open, on the columns the uniques did not take,
-## as far from every page as the ground allows, and never where the uniques may not lie (MIN_APART
-## and in_the_way, the same rules as _moved_apart). The lowest column wins a tie, so no dice
-## are used.
+## as far from every page as the ground allows, never on a pool, a pit or a thicket, and never
+## dropped for lack of the MIN_APART the uniques keep (#415): CLUSTER_GAP is all they need. The
+## lowest column wins a tie, so no dice are used.
 static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 	placed: Array) -> void:
 	var taken: Array[int] = []
@@ -491,27 +553,20 @@ static func _lay_copies_in_the_open(graph: WorldGraph, copies: Array[String],
 	var last: int = graph.size.x - SurfaceGen.MARGIN - 6
 	for entry_name in copies:
 		var best := _farthest_column(taken, range(first, last), graph)
-		if best < 0 and entry_name.begins_with("bell:"):
-			# bells are never dropped for lack of 40-tile spacing: pick the farthest column at least
-			# 3 tiles from every other pickup (33_familiars.md)
-			best = _farthest_column(taken, range(first, last), graph, WorldPages.CLUSTER_GAP)
 		if best < 0:
 			break  # no column is left that a page may lie on: the rest are dropped
 		_add_copy(placed, entry_name, {"room": 0, "x": best})
 		taken.append(best)
 
 
-## The column of those given that is farthest from every taken column, the lowest on a tie. When
-## `graph` is given, a column a page may not lie on (MIN_APART, or in the way of a pond or
-## thicket) is never chosen. -1 when none is left.
-static func _farthest_column(taken: Array[int], columns, graph: WorldGraph = null,
-	min_apart := MIN_APART) -> int:
+## The column of those given that is farthest from every taken column, the lowest on a tie. A column
+## nearer than CLUSTER_GAP to one, or in the way of a pond or thicket, is never chosen. -1 when none
+## is left.
+static func _farthest_column(taken: Array[int], columns, graph: WorldGraph) -> int:
 	var best := -1
 	var best_gap := -1.0
 	for column: int in columns:
-		if taken.has(column):
-			continue
-		if graph != null and (not _far_from(column, taken, min_apart) or in_the_way(graph, column)):
+		if not _far_from(column, taken, WorldPages.CLUSTER_GAP) or in_the_way(graph, column):
 			continue
 		var gap := 1.0e9
 		for other in taken:
@@ -609,7 +664,7 @@ static func _far_from(column: int, taken: Array[int], min_apart := MIN_APART) ->
 
 
 ## The column, or the nearest one to it, to either side, that is far enough from the pages already
-## lying and not in the way of a pool or a pit.
+## lying and not in the way of a pool or a pit. Where none is, the farthest there is from them.
 static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> int:
 	for step in range(0, 200, 4):
 		for side in [1, -1]:
@@ -617,7 +672,10 @@ static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> i
 			if (moved > SurfaceGen.MARGIN + 6 and moved < graph.size.x - SurfaceGen.MARGIN - 6
 					and _far_from(moved, taken) and not in_the_way(graph, moved)):
 				return moved
-	return column
+	# a narrow world that is full: as far from the rest as it has room for
+	var farthest := _farthest_column(taken, range(SurfaceGen.MARGIN + 7,
+		graph.size.x - SurfaceGen.MARGIN - 6), graph)
+	return farthest if farthest >= 0 else column
 
 
 ## The pits of mud and the thickets. (The jungle's floor, mud from end to end, is not one: it is

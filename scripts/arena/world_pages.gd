@@ -88,8 +88,8 @@ func lay() -> void:
 				(WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
 			world.add_child(pickup)
 			continue
-		if entry.has("perch"):  # up in a great tree
-			pickup.position = entry["perch"]  # among great trees: on a branch, or on the ground
+		if entry.has("perch"):  # a place of its own: in a great tree, or hung in the sea
+			pickup.position = entry["perch"]
 			world.add_child(pickup)
 			continue
 		if entry.has("x"):  # out on the surface, near the start
@@ -136,8 +136,8 @@ func _seal(pickup: PagePickup, entry: Dictionary) -> void:
 		pickup.count = 1
 
 
-## The sky's pages: each starts somewhere in the air and rises through the falling wizards, round
-## and round (FallingPage).
+## The sky's pages: each starts where the plan put it in the air and rises through the falling
+## wizards, round and round (FallingPage).
 func _lay_sky(layout: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 7933
@@ -148,9 +148,7 @@ func _lay_sky(layout: Array) -> void:
 		pickup.name = ("Bell%d" if layout[index].has("bell") else "Page%d") % index
 		_seal(pickup, layout[index])
 		pickup.rate = rng.randf_range(FallingPage.RATE_LEAST, FallingPage.RATE_MOST)
-		var shown_at := rng.randf_range(box.position.y + 120.0, box.end.y - 120.0)
-		pickup.home = Vector2(rng.randf_range(box.position.x + 600.0, box.end.x - 600.0),
-			shown_at + PagePickup.FLOAT)
+		pickup.home = layout[index]["perch"]
 		pickup.box = box
 		world.scenery.timed.append(pickup)
 		world.add_child(pickup)
