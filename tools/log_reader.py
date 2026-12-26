@@ -8,6 +8,7 @@ A tool run with `python -I` does not look beside itself for modules, so it impor
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
     import log_reader
 """
+import collections
 import glob
 import io
 import json
@@ -18,6 +19,8 @@ import zstandard
 
 PLAIN = ".jsonl"
 PACKED = ".jsonl.zst"
+# the logs of whole games: one played here, and one played over the network (match_recorder.gd)
+GAMES = ("match_*", "net_*")
 
 # The fields the game always writes in the records the tools take fields from, one set for each writer (see the top of match_recorder.gd and of
 # duel_log.gd; the play logs are those of a recorder since removed: convert_old_logs.py). A record holding none of its type's sets was spliced: two lines
@@ -57,6 +60,9 @@ def read(path, only=None, report=True):
                     except ValueError:
                         pass
                 if _whole(record):
+                    # (on a machine that joined a game the AI's wizards have no brain, so they are written down as a person's)
+                    if record["type"] == "wizard" and str(record.get("name", "")).startswith("Rival"):
+                        record["kind"] = "brain"
                     yield record
                 elif report:
                     print(f"{path}:{number}: damaged record left out: {line.strip()[:80]}", file=sys.stderr)
@@ -91,3 +97,39 @@ def find(folder, pattern="*", recursive=False):
         for path in glob.glob(where, recursive=recursive):
             found[stem(path)] = path
     return [found[key] for key in sorted(found)]
+
+
+def games(folder, recursive=False, also=()):
+    """The logs of whole games in a folder, and those matching the patterns in `also`, sorted by name (see `find`)."""
+    return sorted(path for pattern in GAMES + tuple(also) for path in find(folder, pattern, recursive))
+
+
+def this_person(path):
+    """The id of the wizard played at the machine that wrote this log: the one its `person` records are of. None where it has none. On a machine that
+    joined a game the others' wizards are written down as a person's too (none of them has a brain there), so the kind alone does not say which."""
+    person, wizards = {}, collections.defaultdict(list)  # t -> where the person was; t -> [(id, x, y)]
+    for r in read(path, only=('"wizard"', '"person"'), report=False):
+        if r["type"] == "person":
+            person[r["t"]] = (r["x"], r["y"])
+        elif r["type"] == "wizard" and r.get("kind") == "person":
+            wizards[r["t"]].append((r["id"], r["x"], r["y"]))
+    matches = collections.Counter()
+    for t, (x, y) in person.items():
+        matches.update(i for i, wx, wy in wizards.get(t, ()) if abs(wx - x) <= 2 and abs(wy - y) <= 2)
+    return matches.most_common(1)[0][0] if matches else None
+
+
+def half_seconds():
+    """A sieve for one log's wizard records, which may come more often than the figures count in: `keep(id, t)` is true for the first of each wizard's
+    half seconds."""
+    last = {}
+
+    def keep(i, t):
+        bucket = int(t // 0.5)
+        before = last.get(i)
+        if before is not None and before[0] == bucket and t >= before[1]:
+            return False
+        last[i] = (bucket, t)
+        return True
+
+    return keep

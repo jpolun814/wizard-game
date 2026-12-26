@@ -73,7 +73,7 @@ def book_pages(value):
 def measure(path):
     """One match log, read once. Returns a dict of raw numbers for the summary."""
     row = {"file": os.path.basename(path)}
-    person = None
+    person = log_reader.this_person(path)
     kind = {}          # wizard id -> "person" or "brain"
     alive = {}         # wizard id -> last stamina seen
     pos = {}           # wizard id -> (x, y)
@@ -91,7 +91,6 @@ def measure(path):
     draw = []          # (spell, seconds from first button down to the cast)
     down = None
     travel = []        # (AI spell, seconds from its cast to the hit on the person)
-    ai_cast_events = []  # (time, spell, distance to the person) for AI casts
     incoming = []      # (time, spell) of AI casts near the person
     pages_read = []    # (time, page)
     band_stats = {"me": collections.defaultdict(lambda: [0, 0, 0.0]),
@@ -112,8 +111,6 @@ def measure(path):
         elif ty == "wizard":
             i = d.get("id")
             kind[i] = d.get("kind")
-            if d.get("kind") == "person" and person is None:
-                person = i
             alive[i] = d.get("stamina", 0)
             pos[i] = (d["x"], d["y"])
             if person is not None and i == person and tt - last_sample >= 0.5:
@@ -411,10 +408,7 @@ def familiar_measure(path):
 
 def main():
     logs = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_LOGS
-    # the owner's games are net_ logs (a person against a dedicated server, 2026-11-24 on);
-    # the older ones are match_ logs. Both are whole games, read the same way.
-    files = sorted(glob.glob(os.path.join(logs, "match_*.jsonl.zst"))
-        + glob.glob(os.path.join(logs, "net_*.jsonl.zst")))
+    files = log_reader.games(logs)  # (the owner's games are net_ ones: a person against a dedicated server)
     if not files:
         print(f"No match logs found in {logs}")
         return 1

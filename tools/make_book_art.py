@@ -18,7 +18,6 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "wizard_parts"))
 import props  # noqa: E402
-import rig  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
 W, H = 475, 400
@@ -156,7 +155,6 @@ def build_open() -> Image.Image:
         px[inside, 3] = 255
     # The leaves under the paper: lines of page edges along the bottom, following the paper's own ragged line.
     yy, xx = np.mgrid[0:H, 0:W]
-    bottom_line = PAPER_Y1 + 3.0 * noise1d(W, 4)
     for side, seed in ((-1, 4), (1, 9)):
         x0, x1 = (LEFT_X0 + 2, CENTER_X - 2) if side < 0 else (CENTER_X + 2, RIGHT_X1 - 2)
         for x in range(x0, x1):

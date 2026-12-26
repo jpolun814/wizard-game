@@ -1,5 +1,5 @@
 import math
-from rig import *
+from rig import CX, GY, ORB, Canvas, default_pose, draw_wizard, fx_arc, fx_blast, fx_burst, fx_orb, fx_particles, fx_wisps, lerp
 
 
 def S(ang=0, hand=None, **kw):
@@ -78,7 +78,6 @@ def cast(i):
         p["hf"] = (14, 47 + 3 * k)
         fx.append(("sparks", dict(at="orb", n=3 + 3 * i, spread=7 + 2 * i, seed=10 + i)))
     else:
-        j = i - 3
         ang = kf(i, [(3, -10), (4, 38), (5, 58), (6, 60), (7, 48)])
         hand = kf(i, [(3, (14, -4)), (4, (15, -8)), (5, (16, -9)), (6, (16, -9)), (7, (15, -7))])
         lean = kf(i, [(3, 10), (4, 22), (5, 24), (6, 22), (7, 14)])

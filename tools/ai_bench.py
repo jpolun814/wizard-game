@@ -7,15 +7,12 @@
 Prints the new brain's score: for duels, wins / losses / draws (a draw is called for whoever has lost less); for matches, the mean place of the
 new and the old (1 is best) and how often each won. Results are kept in the folder given by BENCH_OUT (default: a temp folder).
 """
-import concurrent.futures
-import json
 import os
-import subprocess
 import sys
 import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT", "C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
+import arena_runs
+
 OUT = os.environ.get("BENCH_OUT", os.path.join(tempfile.gettempdir(), "wizard_bench"))
 FIRST_SEED = int(os.environ.get("BENCH_SEED", "100"))
 
@@ -24,11 +21,7 @@ def run(args, name):
     path = os.path.join(OUT, name + ".jsonl")
     if os.path.exists(path):
         os.remove(path)
-    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
-    if not os.path.exists(path):
-        return None
-    with open(path) as f:
-        return json.loads(f.readline())
+    return arena_runs.play(args, path)
 
 
 def jobs(kind, count):
@@ -104,7 +97,7 @@ def main():
     counts = [int(x) for x in sys.argv[2:]]
     plan = [("duel", counts[0])] if kinds == "duel" else [("royale", counts[0])] if kinds == "royale" else [("duel", counts[0]), ("royale", counts[1])]
     for kind, count in plan:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 4) - 1)) as pool:
+        with arena_runs.pool() as pool:
             results = [r for r in pool.map(lambda j: run(*j), jobs(kind, count)) if r]
         if kind == "duel":
             w, l, d = duel_score(results)

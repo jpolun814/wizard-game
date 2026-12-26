@@ -9,20 +9,6 @@ import collections, glob, math, os, re, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader
 
-_LAST = {}
-
-
-def _thin(i, t):
-    """The log may hold a wizard more often than every half second; these figures count in half seconds, so keep one row to each."""
-    b = int(t // 0.5)
-    last = _LAST.get(i)
-    if last is not None and last[0] == b and t >= last[1]:
-        return False
-    _LAST[i] = (b, t)
-    return True
-
-
-
 def spell_costs():
     cost = {}
     for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "spells", "*.tres")):
@@ -43,10 +29,11 @@ def main():
         for f in log_reader.find(a, "match_*", recursive=True):
             wz = collections.defaultdict(list)
             end = 0.0
+            thin = log_reader.half_seconds()
             for r in log_reader.read(f):
                 t, k = r["t"], r["type"]
                 end = max(end, t)
-                if k == "wizard" and _thin(r["id"], t):
+                if k == "wizard" and thin(r["id"], t):
                     if r["anim"] != "death":  # (a fallen wizard lies on in the logs: it is not a rival, nor does it hold stamina)
                         wz[round(t, 1)].append((r["id"], r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"]))
                 elif k == "hit" and r["by"] is not None:

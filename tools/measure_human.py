@@ -1,6 +1,6 @@
 """Measures the limits of a person's body from the play recordings, for holding the AI wizards to them.
 
-Reads every match log (the person's own in user://match_logs, written by MatchRecorder, and the ones other players sent from network matches in
+Reads every match and network log (the person's own in user://match_logs, written by MatchRecorder, and the ones other players sent from network matches in
 user://received_logs) and prints, with the median and the middle half (25th to 75th percentile) of each:
 
 - stroke time: a mouse button down to the last button up, for strokes that cast a spell (a `cast` of theirs just after), per spell;
@@ -18,7 +18,6 @@ Writes the figures as JSON (default data/ai/human_limits.json) for the brains to
 import argparse
 import json
 import os
-import re
 import statistics
 import sys
 
@@ -38,14 +37,6 @@ def spread(values):
     return {"n": len(values), "median": round(statistics.median(values), 3), "p25": round(q[0], 3), "p75": round(q[2], 3)}
 
 
-def person_of(path):
-    """The id of the person in a log: the first wizard whose kind is person (a network log may hold likenesses of others, which are not asked about)."""
-    for r in log_reader.read(path):
-        if r["type"] == "wizard" and r["kind"] == "person":
-            return r["id"]
-    return None
-
-
 def measure(paths):
     strokes = {}      # spell -> [seconds]
     chord_gaps = []
@@ -54,7 +45,7 @@ def measure(paths):
     reactions = []
     looks = []
     for path in paths:
-        me = person_of(path)
+        me = log_reader.this_person(path)
         if me is None:
             continue
         look_from = None  # a new page came into the book at this time, and the book has not been opened since
@@ -139,7 +130,7 @@ def main():
     parser.add_argument("--out", default="data/ai/human_limits.json")
     args = parser.parse_args()
     root = user_dir()
-    paths = log_reader.find(os.path.join(root, "match_logs"), "match_*") + log_reader.find(os.path.join(root, "received_logs"))
+    paths = log_reader.games(os.path.join(root, "match_logs")) + log_reader.find(os.path.join(root, "received_logs"))
     paths = [p for p in paths if os.path.getsize(p) > 500]  # (packed: a world hardly played)
     result = measure(paths)
     result["files"] = len(paths)

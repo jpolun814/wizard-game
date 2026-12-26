@@ -6,15 +6,12 @@ A pair is played in duels (ai_tools/arena/ai_arena.tscn, mode=duel, lv=A,B), the
 the level it plays: the cell is the row's share of the damage dealt (0.50 is an even match), and its win-loss-draw in games. Results are cached in BENCH_OUT, so a
 run that stops can be run again and carries on. BENCH_SEED sets the first seed.
 """
-import concurrent.futures
-import json
 import os
-import subprocess
 import sys
 import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT", "C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
+import arena_runs
+
 OUT = os.environ.get("BENCH_OUT", os.path.join(tempfile.gettempdir(), "wizard_ladder"))
 FIRST_SEED = int(os.environ.get("BENCH_SEED", "100"))
 LEVELS = 9
@@ -22,14 +19,7 @@ LEVELS = 9
 
 def run(args, name):
     path = os.path.join(OUT, name + ".jsonl")
-    if os.path.exists(path):
-        with open(path) as f:
-            return json.loads(f.readline())
-    subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args + ["result=" + path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
-    if not os.path.exists(path):
-        return None
-    with open(path) as f:
-        return json.loads(f.readline())
+    return arena_runs.result(path) or arena_runs.play(args, path)
 
 
 def outcome(r, seat_a):
@@ -88,10 +78,9 @@ def tally(rows):
 def main():
     os.makedirs(OUT, exist_ok=True)
     games, vs_old, outfile = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
-    workers = max(1, (os.cpu_count() or 4) - 1)
     pairs = sorted([(a, b) for a in range(1, LEVELS + 1) for b in range(a + 1, LEVELS + 1)], key=lambda p: (-(p[1] - p[0]), p))  # (the widest gaps first: they show soonest whether the levels differ)
     cells = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+    with arena_runs.pool() as pool:
         for a, b in pairs:
             jobs = pair_jobs(a, b, games)
             results = list(pool.map(lambda j: (run(j[0], j[1]), j[2]), jobs))

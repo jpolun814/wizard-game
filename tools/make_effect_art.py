@@ -167,7 +167,6 @@ def fireball():
     x, y = grid(w, h)
     frames = []
     rng = random.Random(8)
-    cracks = noise(x, y, 5, 5, 90)
     for k in range(9):
         shift = k / 9 * 8 * 9
         t = np.clip((x - 2) / 48.0, 0, 1)
@@ -543,7 +542,6 @@ def ice_burst():
 def mud_bubbles():
     """Bubbles of marsh gas swelling out of mud and bursting. The mud's surface is 10 px under the middle of the frame."""
     w, h, count, floor = 56, 40, 32, 30
-    rng = random.Random(21)
     spots = [(11, 6.0, 0), (30, 9.0, 11), (45, 5.0, 21), (21, 3.5, 25), (40, 3.0, 5)]  # across, radius, when it starts
     frames = []
     for k in range(count):

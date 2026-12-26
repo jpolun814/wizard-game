@@ -156,9 +156,8 @@ def match_files(path):
 
 
 def build(path):
-    off, worlds = 0.0, []
+    off = 0.0
     data = dict(end=0.0, wizards={}, things=[], casts=[], hits=[], events=[], screen=[], worlds=[])
-    names = {}
     for n, f in enumerate(match_files(path)):
         w = read_world(f, off, "w%d_" % n)
         if w["head"].get("world") == "Lab" or not w["wizards"]:

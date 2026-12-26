@@ -5,7 +5,7 @@
   FREE_LANDING  how often a shot thrown at a wizard lands, when the wizard is moving and when it is standing still
   REACTION      how long a person takes to answer a shot coming at them (turn, or jump) from the moment it is thrown
 
-It reads the match logs written by MatchRecorder (scripts/ui/match_recorder.gd; the default folder is the game's user://match_logs), and only the logs of
+It reads the match and network logs written by MatchRecorder (scripts/ui/match_recorder.gd; the default folder is the game's user://match_logs), and only the logs of
 real play: those with key presses in them (`key` and `click` records). A shot is taken to be thrown at the nearest other wizard to where it was made, if one is within
 AIMED_WITHIN pixels; it lands if that wizard takes a blow from the same caster with the same kind of shot before the shot is gone (or SOON seconds, if it
 lasts). Nothing here is exact (a shot can be aimed at no one, and a wizard may be held or shielded), so the figures are read as rough, and every one is printed
@@ -38,10 +38,13 @@ def read(path):
     hits = []
     keys = 0
     mouse = 0
+    me = log_reader.this_person(path)
     for r in log_reader.read(path):
         t, k = r["t"], r["type"]
         if k == "wizard":
-            w = wizards.setdefault(r["id"], {"name": r["name"], "kind": r["kind"], "rows": []})
+            # (another person's wizard, in a network game, is neither this person nor an AI: its figures are left out)
+            kind = "other" if r["kind"] == "person" and r["id"] != me else r["kind"]
+            w = wizards.setdefault(r["id"], {"name": r["name"], "kind": kind, "rows": []})
             if r["anim"] != "death":
                 w["rows"].append((t, r["x"], r["y"], r["vx"], r["vy"]))
         elif k == "new" and r["shot"]:
@@ -70,7 +73,7 @@ def at(rows, t):
 
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
-    files = log_reader.find(folder, "match_*")
+    files = log_reader.games(folder)
     landed = {kind: {"moving": [0, 0], "still": [0, 0]} for kind in ("person", "brain")}  # [landed, thrown]
     reactions = []
     unanswered = 0
@@ -101,9 +104,10 @@ def main():
             speed = math.hypot(best_row[3], best_row[4])
             end = min(shot["path"][-1][0] + 0.5, shot["t"] + SOON)
             hit = any(shot["t"] <= t <= end and by == shot["owner"] and cls == shot["cls"] for t, by, cls in by_victim.get(best, []))
-            cell = landed[target["kind"] if target["kind"] in landed else "brain"]["moving" if speed > MOVING else "still"]
-            cell[0] += 1 if hit else 0
-            cell[1] += 1
+            if target["kind"] != "other":
+                cell = landed[target["kind"]]["moving" if speed > MOVING else "still"]
+                cell[0] += 1 if hit else 0
+                cell[1] += 1
             # the person's answer to it: from the moment it came within COMING px, the next turn or jump
             if target["kind"] == "person":
                 came = None

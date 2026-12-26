@@ -123,8 +123,6 @@ def creature_hp(files):
     """The median of the hit points each creature (a `Mob` object record) first showed in a log: what a creature is likely to be worth before one of its kind has been seen hurt."""
     first = {}
     for path in files:
-        if not os.path.basename(path).startswith(("match_", "net_", "ai_", "duel_")):
-            continue
         for r in log_reader.read(path):
             if r.get("type") == "head" and r.get("world") == "Lab":
                 break
@@ -137,7 +135,7 @@ def main():
     folders = sys.argv[1:] or [os.path.join(os.environ.get("APPDATA", ""), "Godot", "app_userdata", "wizard-game", "match_logs")]
     files = []
     for folder in folders:
-        files += log_reader.find(folder, "*", recursive=True)
+        files += log_reader.games(folder, recursive=True, also=("ai_*", "duel_*"))
     rows_of_casts, share = [], collections.Counter()
     held_casts, held_fights = collections.Counter(), collections.Counter()  # by spell, over the wizards who held it
     casts_engaged = harm = engaged = alone = pages_alone = 0.0
@@ -153,14 +151,13 @@ def main():
     target_casts, harm_named = [], set()  # (spell, drew blood); the names recorded harm goes by
     rates, by_target, bands, fights = [], collections.defaultdict(lambda: [0, 0]), collections.Counter(), []
     for path in files:
-        if not os.path.basename(path).startswith(("match_", "net_", "ai_", "duel_")):
-            continue
         world = None
         wizards = collections.defaultdict(list)  # id -> [(t, x, y, kind)]
         casts, hits, pages = [], [], []
         books = collections.defaultdict(set)
         shots = {}
         keys = mouse = 0
+        me = log_reader.this_person(path)
         for r in log_reader.read(path):
             k = r.get("type")
             if k == "head":
@@ -173,7 +170,10 @@ def main():
                 if not isinstance(r["x"], (int, float)) or not isinstance(r["y"], (int, float)):
                     continue
 
-                wizards[r["id"]].append((r["t"], r["x"], r["y"], r.get("kind"), r.get("vx", 0), r.get("vy", 0)))
+                kind = r.get("kind")
+                if kind == "person" and r["id"] != me:
+                    kind = "other"  # another person's wizard in a network game: neither this person nor an AI
+                wizards[r["id"]].append((r["t"], r["x"], r["y"], kind, r.get("vx", 0), r.get("vy", 0)))
             elif k == "book":
                 books[r["id"]].update(r["pages"])
             elif k == "cast":
@@ -303,7 +303,7 @@ def main():
             if speed < 150.0:
                 continue
             kind = wizards[best[1]][0][3]
-            if kind == "person" and not person_here:
+            if kind == "other" or (kind == "person" and not person_here):
                 continue
             end = min(shot["path"][-1][0] + 0.5, shot["t"] + measure_people.SOON)
             landed = any(shot["t"] <= t <= end and by == shot["owner"] and cls == shot["cls"] for t, by, cls in by_victim.get(best[1], []))

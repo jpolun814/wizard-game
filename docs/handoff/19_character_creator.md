@@ -51,7 +51,7 @@ Done and in the game. What differs from the plan below:
 
 # Handoff: putting the character creator into the game
 
-**For:** the model that works on the wizard game (`C:\Users\Jordan Polun\Desktop\wizard-game\`).
+**For:** the model that works on the wizard game.
 **From:** the art session that made the parts. Everything it made now lives in this repo; **how to make or change parts
 and animations is chapter 20** (`docs/handoff/20_making_wizard_parts.md`).
 **Status (2026-11-17):** the art is finished. The integration below was begun (`scripts/wizard/parts_look.gd`,
