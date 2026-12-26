@@ -88,7 +88,7 @@ func lay() -> void:
 				(WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
 			world.add_child(pickup)
 			continue
-		if entry.has("perch"):  # a place of its own: in a great tree, or hung in the sea
+		if entry.has("perch"):  # up in a great tree, or on the ground under it
 			pickup.position = entry["perch"]
 			world.add_child(pickup)
 			continue
