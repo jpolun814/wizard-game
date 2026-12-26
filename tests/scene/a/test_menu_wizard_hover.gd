@@ -16,6 +16,7 @@ func before_each() -> void:
 	_host.current = _menu
 	_host.add_child(_menu)
 	_menu.set_process(false)
+	await wait_process_frames(2)  # (the menu hands a button the keyboard at the end of its first frame)
 
 
 func after_each() -> void:
