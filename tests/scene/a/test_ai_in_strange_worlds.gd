@@ -88,23 +88,29 @@ func test_it_goes_up_for_air_out_of_a_fight(
 
 
 ## The price of a stop is one of breath run out: one with breath to spare casts down there (#420).
+## The rival stays beside it, so there is a fight the whole time; and the casts of three oceans are
+## counted together, as what it holds in one may not suit. (Charged for breath it still has, it
+## cast nothing in any of the three.)
 func test_with_breath_to_spare_it_casts_under_water() -> void:
-	var me := await _alone_in("ocean")
-	var foe := _rival_of(me)
 	var made := [0]
-	(_host.current as Arena).casting.cast_made.connect(
-		func(_spell: String, _from: Vector2, _aim: float, caster: Wizard) -> void:
-			if caster == me and me.lungs.submerged():
-				made[0] += 1)
-	var at := _deep_water(me, true)
-	me.global_position = at
-	me.velocity = Vector2.ZERO
-	await wait_physics_frames(3)
-	for _k in 240:
-		foe.global_position = at + Vector2(180.0, 0.0)
-		foe.max_stamina = 100.0
-		me.lungs.air = Lungs.BREATH
-		await wait_physics_frames(1)
+	for world_seed: int in [3, 4, 5]:
+		var me := await _alone_in("ocean", world_seed)
+		var foe := _rival_of(me)
+		(_host.current as Arena).casting.cast_made.connect(
+			func(_spell: String, _from: Vector2, _aim: float, caster: Wizard) -> void:
+				if caster == me and me.lungs.submerged():
+					made[0] += 1)
+		me.global_position = _deep_water(me, true)
+		me.velocity = Vector2.ZERO
+		await wait_physics_frames(3)
+		for _k in 240:
+			foe.global_position = me.global_position + Vector2(180.0, 0.0)
+			foe.max_stamina = 100.0
+			me.lungs.air = Lungs.BREATH
+			await wait_physics_frames(1)
+		after_each()
+		before_each()
+	gut.p("%d casts" % made[0])
 	assert_gt(made[0], 0, "casts made under water with its lungs full")
 
 
