@@ -268,7 +268,8 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node
 		if light.global_position.distance_to(point) < light.light_radius * LIT_SHARE + reach:
 			return true
 	for fire in FireQueries.fire_points(tree):
-		if fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0):
+		if (fire.get("lights", true)
+				and fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0)):
 			return true
 	return false
 

@@ -11,7 +11,7 @@ extends Node
 ## water joins the group "waters" and answers `wets(point) -> bool`: is there water at this point
 ## now?
 ## fire joins the group "fires" and answers `quench()` (it goes out); a shot of fire has no `quench`
-## and is simply ended.
+## and is simply ended. A fire that is neither (a Supernova's sun) cannot be put out.
 ## `flame_points() -> PackedVector2Array` says where its flames are (the node's own position when it
 ## has none).
 ## The laws are worked here and only here (this node runs in every world), and what a person sees

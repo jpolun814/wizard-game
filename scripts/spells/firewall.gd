@@ -96,9 +96,10 @@ func _draw() -> void:
 
 
 ## Points up the middle of the wall, from its foot to its top, a flame's height apart.
+## Until the wall is lit only its foot is a flame.
 func flame_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for i in 5:
+	for i in (5 if _lit else 1):
 		points.append(global_position + Vector2(0, HEIGHT * 0.5 - i * HEIGHT / 4.0))
 	return points
 
