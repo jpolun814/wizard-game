@@ -47,14 +47,16 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## Everything the answers depend on but the places asked about: its own shield, states, health and
-## whether it is moving, and for each rival who they are,
-## what holds them, and their health and stamina as believed. Figures that change smoothly are told
-## apart to `GRAIN` points.
+## Everything the tables are made from: its own shield, states, veil, health, whether it is moving
+## and what its own attacks do, and for each rival who they are, how far off, what holds them, their
+## health and stamina as believed, and what they are believed to hold, at what level, and to have
+## cast. Figures that change smoothly are told apart to `GRAIN` (points, or pixels). What stands
+## between and overhead is not here: it is looked at afresh at every look.
 func _state() -> Array:
 	var me: Dictionary = brain.picture.me
 	var out: Array = [WizardStatus.has_shield(wizard), int(wizard.max_stamina / GRAIN),
-		(me.get("vel", Vector2.ZERO) as Vector2).length() < BrainPriors.MOVING]
+		(me.get("vel", Vector2.ZERO) as Vector2).length() < BrainPriors.MOVING, me.get("veil", 0),
+		my_rate]
 	for key: String in me:
 		if typeof(me[key]) == TYPE_BOOL and me[key]:
 			out.append(key)
@@ -63,8 +65,11 @@ func _state() -> Array:
 		if float(left[key]) > 0.0:
 			out.append(key)
 	for foe: Dictionary in brain.picture.foes:
+		var theirs: Dictionary = brain.belief.record(foe["w"])
 		out.append_array([(foe["w"] as Wizard).get_instance_id(), foe["held_for"] > 0.0,
-			bool(foe["silenced"]), int(float(foe["strength"]) / GRAIN), int(float(foe["stamina"]) / GRAIN)])
+			bool(foe["silenced"]), int(float(foe["strength"]) / GRAIN), int(float(foe["stamina"]) / GRAIN),
+			int(float(foe["dist"]) / GRAIN), theirs["total"], theirs["casts"].duplicate(),
+			theirs["holds"].duplicate(), theirs["copies"].duplicate(), theirs["familiar"]])
 	return out
 
 
@@ -75,15 +80,17 @@ func refresh() -> void:
 	if not _tables.is_empty() and now >= _looked and now - _looked < cooldown:
 		# (what they could do is judged afresh no quicker than a thing can be answered)
 		return
+	# what was seen of the ground, the smoke and the rock overhead was for the last look, and so was
+	# every answer made with it
+	_harms = {}
+	_lines = {}
+	_overhead = {}
 	var of := _state()
 	if of == _of and now >= _looked and not _tables.is_empty():
 		_looked = now
 		return
 	_looked = now
 	_of = of
-	_harms = {}
-	_lines = {}
-	_overhead = {}
 	_falling = []
 	_tables = {}
 	_all = 0.0
