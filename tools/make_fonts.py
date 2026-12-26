@@ -1,6 +1,6 @@
 """Generates the game's original pixel bitmap fonts (BMFont text .fnt + RGBA PNG atlases):
   - fonts/aetheric.fnt + fonts/aetheric.png (26px royal blackletter display font)
-  - fonts/grimoire_sans.fnt + fonts/grimoire_sans.png (9px crisp HUD & body font)
+  - fonts/grimoire_sans.fnt + fonts/grimoire_sans.png (14px crisp HUD & body font)
 
 Uses pure Python stdlib (no external dependencies).
 Run with: python tools/make_fonts.py
@@ -86,7 +86,7 @@ def write_bmfont(name, glyphs, line_h, base_y, space_adv, spacing=1):
 
 
 # =====================================================================
-# 1. GRIMOIRE SANS (9px tall crisp HUD & body font, baseline at row 7)
+# 1. GRIMOIRE SANS (14px tall crisp HUD & body font, baseline y=11)
 # =====================================================================
 def build_grimoire_sans():
     """14px crisp medieval gothic-serif HUD & body bitmap font (baseline y=11)."""

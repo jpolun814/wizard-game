@@ -1,6 +1,5 @@
 """Makes the small pixel pictures of the biomes' living scenery, drawn by hand here as maps of pixels (own work, CC0):
-art/props/bat_0..1.png (a bat, wings up and down), bird_0..1.png (a bird, wings up and down), crystal_1..3.png (cave crystals) and
-crystal_level.png (the one that sets the sparring partner's level), each at the size the game shows it.
+art/props/bat_0..1.png (a bat, wings up and down), bird_0..1.png (a bird, wings up and down), crystal_1..3.png (cave crystals), each at the size the game shows it.
 Run from the project folder:  python -I tools/prepare_biome_critters.py"""
 from PIL import Image
 
@@ -65,13 +64,11 @@ for i, rows in enumerate([BIRD_UP, BIRD_DOWN]):
 tall, short = facets(21, 15, 39), facets(21, 12, 30)
 draw(tall, lambda ch: COLOURS[ch], "art/props/crystal_1.png")
 draw(short, lambda ch: COLOURS[ch], "art/props/crystal_2.png")
-for name, size, parts in (("crystal_3", (39, 39), ((short, (0, 9)), (tall, (18, 0)))),
-                          ("crystal_level", (26, 26), ((facets(13, 8, 20), (0, 6)), (facets(13, 10, 26), (13, 0))))):
-    cluster = Image.new("RGBA", size, (0, 0, 0, 0))
-    for k, (rows, at) in enumerate(parts):
-        im = Image.new("RGBA", (len(rows[0]), len(rows)), (0, 0, 0, 0))
-        for y, row in enumerate(rows):
-            for x, ch in enumerate(row):
-                im.putpixel((x, y), COLOURS[ch])
-        cluster.alpha_composite(im, at)
-    cluster.save("art/props/%s.png" % name)
+cluster = Image.new("RGBA", (39, 39), (0, 0, 0, 0))
+for rows, at in ((short, (0, 9)), (tall, (18, 0))):
+    im = Image.new("RGBA", (len(rows[0]), len(rows)), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            im.putpixel((x, y), COLOURS[ch])
+    cluster.alpha_composite(im, at)
+cluster.save("art/props/crystal_3.png")
