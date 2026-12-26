@@ -42,7 +42,7 @@ func _ready() -> void:
 	# In a dark place the flare is a real light. Elsewhere only its glow shows. Darkvision lights only
 	# its speaker's own screen, and shows no light of its own.
 	if (get_tree().get_first_node_in_group("darkness") != null
-			and (not unseen or (is_instance_valid(caster) and caster.brain == null))):
+			and (not unseen or (is_instance_valid(caster) and caster.is_in_group("player")))):
 		var light := PointLight2D.new()
 		Fx.lamp(light)
 		light.texture_scale = light_radius * 2.0 / Fx.TEX_SIZE
