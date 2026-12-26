@@ -182,7 +182,8 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 		w.since_spend = 0.0  # nothing comes back while they are down
 		if w.faint_left <= 0.0:
 			w.fainted = false
-			w.stamina = maxf(w.stamina, Wizard.GET_UP)  # up again
+			# up again (with no more than the most they have)
+			w.stamina = maxf(w.stamina, minf(Wizard.GET_UP, w.max_stamina))
 	w.lungs.tick(delta)
 	w.coat.tick(delta)
 	w.mending.tick(delta)

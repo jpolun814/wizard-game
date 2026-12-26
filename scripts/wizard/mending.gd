@@ -227,6 +227,9 @@ func lost(amount: float) -> void:
 	if amount <= 0.0:
 		return
 	_losses.append([_clock, amount])
+	# (what is too old for a Recovery goes as a new wound comes in: the list is copied every tick)
+	while _clock - float(_losses[0][0]) > RECOVERY_WINDOW:
+		_losses.pop_front()
 
 
 ## The wizard has struck something (a blow landed that was theirs): a Stitch pays for it.
