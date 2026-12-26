@@ -183,10 +183,13 @@ func _scythe(c: SpellCast) -> void:
 
 
 func _tide_surf(c: SpellCast) -> void:
+	if c.caster == null:  # (made again after its rider left the game: there is no one to carry)
+		return
 	var surf := TideSurf.new()
 	surf.caster = c.caster
 	surf.ground = _arena.terrain()
 	surf.direction = c.side()
+	surf.carried = c.told("carried", surf.carried)
 	c.add(surf)
 
 

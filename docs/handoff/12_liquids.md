@@ -60,7 +60,7 @@ Water puts fire out by three separate rules, not one law: a pond ends any fire s
 
 - Pools nobody has seen are still the old rectangle for everything that asks `Pond` directly.
 - Liquids do not mix: lava and water in one grid do not meet.
-- Water the spells make is simulated on each machine on its own; a network game does not send liquid, so two machines can differ in small ways.
+- Water the spells make is simulated on each machine on its own; a network game sends liquid only to one who comes in late (`PondTelling`: the pools that have been drawn from or poured into, and the puddles), so two machines can differ in small ways. Lava poured by an eruption is not sent.
 - Only the spells that use water do anything with it (Geyser, Tide Surf, Frost Bridge, Lily Pads). The owner said Blizzard and the ice spells are not water spells in this sense.
 
 ## Tests

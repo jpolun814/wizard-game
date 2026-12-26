@@ -49,7 +49,8 @@ var shove_gap := 0.0  # seconds before it shoves the same one again
 var caster: Wizard  # set by the arena before it enters the tree
 var ground: Terrain      # the ground the water will run over when the ride ends
 var direction := 1.0
-var _carried := 0.0
+# the water in the wave, on its way to where the ride ends: below none until it has taken it up
+var carried := -1.0
 var _age := 0.0
 var _foam_layer: Node2D
 var _foam_front := PackedVector2Array()   # what the foam is drawn along, worked out with the body
@@ -122,7 +123,8 @@ func _ready() -> void:
 	add_child(_spray)
 	_spray.emitting = true
 	global_position = caster.global_position
-	_carried = _take_up()
+	if carried < 0.0:  # (one made for a latecomer has what it was told, and takes no more)
+		carried = _take_up()
 	_start_sound()
 
 
@@ -239,7 +241,7 @@ func _water_top(bed: Vector2, from_y: float) -> float:
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pond.lava or not pond.region().has_point(Vector2(bed.x, bed.y - 2.0)):
 			continue
-		var level := pond.level_at(bed.x)
+		var level := PondQueries.level_at(pond, bed.x)
 		if level < top and level > from_y:
 			top = level
 	return top
@@ -300,9 +302,9 @@ func _end(crashed := false) -> void:
 	if _sound != null:
 		var quiet := create_tween()
 		quiet.tween_property(_sound, "volume_db", -40.0, 0.4)
-	if _carried > 0.0 and ground != null:
-		PondQueries.spill(get_parent(), ground, global_position + Vector2(0.0, -6.0), _carried)
-		_carried = 0.0
+	if carried > 0.0 and ground != null:
+		PondQueries.spill(get_parent(), ground, global_position + Vector2(0.0, -6.0), carried)
+		carried = 0.0
 	if is_instance_valid(caster):
 		caster.surf_time = 0.0
 	_spray.emitting = false
@@ -310,6 +312,18 @@ func _end(crashed := false) -> void:
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, 0.4)
 	fade.tween_callback(queue_free)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_spent", "carried"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if carried == 0.0:  # it has spilled and is only sinking away
+		queue_free()
+	elif is_instance_valid(caster):
+		caster.surf_time = maxf(seconds - _age, 0.0)
 
 
 ## A wave taken away in the middle of a ride (a cast the server says is over: see CastNode) sets its

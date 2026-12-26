@@ -90,6 +90,19 @@ static func states_of(cast: Dictionary) -> Array:
 	return states
 
 
+## What is told of the water spells have moved about.
+func water() -> Array:
+	return PondTelling.told(get_tree())
+
+
+## The water another machine has, taken as burning ground is (see _left_burning).
+@rpc("any_peer", "call_remote", "reliable")
+func _poured(said: Array) -> void:
+	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+		return
+	PondTelling.hear(_arena, said)
+
+
 ## What is told of the burning ground there is now.
 func patches() -> Array:
 	var states: Array = []
@@ -103,6 +116,9 @@ func _tell(peer: int) -> void:
 	_prune()
 	if Net.server_drives and not Net.is_host():
 		return
+	var poured := water()  # (after the pits, which it lies in: see Arena._peers_changed)
+	if not poured.is_empty():
+		_poured.rpc_id(peer, poured)
 	var burning := patches()
 	if not burning.is_empty():
 		_left_burning.rpc_id(peer, burning)

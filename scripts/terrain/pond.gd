@@ -72,6 +72,9 @@ var cools := false
 var loose := false  # a puddle made by a spell, not a pool the world was dug with: it starts empty
 var ground: Terrain  # the ground the pool sits in; when given, the liquid flows over it
 var grid: LiquidGrid  # the flowing liquid, made when the pool first comes into view
+# whether liquid has been taken from it or put into it, so it no longer lies as the world was built
+var stirred := false
+var heard := false  # whether another machine's word of it has been taken (see PondTelling)
 # outlines of the open air, in world pixels: when given, the pool fills only the hollow
 var clip: Array = []
 var _to_read: Array[Rect2] = []  # strips of new ground still to be read, a few cells at a time
@@ -436,21 +439,6 @@ func wet_at(point: Vector2) -> bool:
 	return wet and not (deep and AirPocket.holds(get_tree(), point))
 
 
-## The surface of this pool's water at an x that lies over it, or INF: not lava, and nothing at an x
-## the pool does not span. A flowing pool answers from its grid, the sea of the
-## ocean (fixed water that never flows, so it has no grid) from the top of its box: a wave or a lily
-## pad rides the one as it rides the other.
-func level_at(x: float) -> float:
-	if lava:
-		return INF
-	if grid != null:
-		return grid.surface_at(x)
-	# nobody has seen it yet, so its liquid has not begun to flow: it lies as it was dug
-	if x >= global_position.x and x <= global_position.x + width:
-		return global_position.y
-	return INF
-
-
 ## The height of the liquid's surface where a body at this x would stand in it.
 func surface_at(x: float) -> float:
 	if grid != null:
@@ -469,10 +457,41 @@ func pour(point: Vector2, amount: float) -> float:
 	ensure_grid()
 	if grid == null:
 		return 0.0
+	stirred = true
 	var put := 0.0
 	for dx in [-LiquidGrid.CELL, 0.0, LiquidGrid.CELL]:  # over three cells, so it runs out both ways
 		put += grid.add(point + Vector2(dx, 0.0), amount / 3.0)
 	return put
+
+
+## Sets the liquid as another machine has it: `held` is what each cell of `box` holds, row by row,
+## and there is none anywhere else.
+func hold_as(box: Rect2, held: PackedFloat32Array) -> void:
+	ensure_grid()
+	if grid == null:
+		return
+	heard = true
+	stirred = true
+	var cell := LiquidGrid.CELL
+	var first := Vector2i(((box.position - grid.origin) / cell).round())
+	var size := Vector2i((box.size / cell).round())
+	if held.size() != size.x * size.y:
+		return
+	var left := maxi(-first.x, 0)
+	var up := maxi(-first.y, 0)
+	grid.grow(left, maxi(first.x + size.x - grid.cols, 0), up, maxi(first.y + size.y - grid.rows, 0))
+	first += Vector2i(left, up)
+	_to_read.clear()
+	grid.read_ground(_solid)
+	grid.mass.fill(0.0)
+	for r in size.y:
+		for c in size.x:
+			var i := (first.y + r) * grid.cols + first.x + c
+			if grid.solid[i] == 0:
+				grid.mass[i] = held[r * size.x + c]
+	grid.wake()
+	_air_dirty = true
+	_fit_reach()
 
 
 ## True when a body is in the liquid: its feet or its middle are. One whose middle is in an air
