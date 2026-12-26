@@ -655,10 +655,12 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 ## The states a page puts on someone (a picture each), and the ones it takes off (the same picture
 ## with a red cross over it). The mouse resting on one says what the
 ## state does.
-func _status_row(applies: Array, removes: Array) -> HBoxContainer:
-	# one row of icons across the foot, so a spell with many states still leaves room for the mouse
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+func _status_row(applies: Array, removes: Array) -> HFlowContainer:
+	# a row of icons across the foot, so a spell with many states still leaves room for the mouse,
+	# running on to a second row when one will not hold them
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	for name: String in applies:
 		row.add_child(_status_icon(name, false))
 	for name: String in removes:
