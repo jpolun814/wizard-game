@@ -78,7 +78,7 @@ never block each other.
   The rest of the wizard is split into static helper classes, each taking the wizard as its first argument (`w` or `wizard`), so `Wizard` keeps only the
   public names that engine code and other scripts reach by name (about 20). They sit in `scripts/wizard/`: `WizardStatus` (what the wizard has and is: shield,
   faded, blind, muted, rooted, slowed, the status text, grants), `WizardBody` (stamina spend and drain, the max, drowning, sleep, death, timers),
-  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardShow` (how it looks: the parts, paint, the cast and punch
+  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardRescue` (getting a body back that cannot get out by itself), `WizardShow` (how it looks: the parts, paint, the cast and punch
   animations, the shadow, `shifted()` for the bear and golem shapes), `WizardHand` (input, the hand a brain or person reads, the caster), and `WizardNet`
   (what another machine sees and is sent, the name a network wizard has, who drives it).
   - **Animations** (`ANIMATIONS`): idle, run, jump, fall, cast (staff held up while drawing), release

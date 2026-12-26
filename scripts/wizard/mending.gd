@@ -394,7 +394,7 @@ func _disturbed() -> bool:
 		return true
 	if wizard.flying:
 		return wizard.velocity.length() > 60.0
-	return absf(wizard.velocity.x) > 8.0 or not wizard.is_on_floor()
+	return absf(WizardMotion.own_vx(wizard)) > 8.0 or not wizard.is_on_floor()
 
 
 ## A small show of the mending: a soft glow and a few motes rising off the wizard.

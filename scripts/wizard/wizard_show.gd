@@ -210,7 +210,7 @@ static func animate(w: Wizard, delta: float) -> void:
 		wanted = "jump" if w.velocity.y < -40.0 else "fall"
 	elif not w.is_on_floor():
 		wanted = "jump" if w.velocity.y < 0.0 else "fall"
-	elif absf(w.velocity.x - w.wind) > 10.0:  # the wind can push a wizard along without a step
+	elif absf(WizardMotion.own_vx(w)) > 10.0:
 		wanted = "run"
 	var set_in_ice := w.is_frozen() and not w.dead  # held on the very frame it was caught on
 	if not set_in_ice and not w.sprite.sprite_frames.has_animation(wanted):
