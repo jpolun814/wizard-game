@@ -85,5 +85,12 @@ class Chart(unittest.TestCase):
             self.assertIn(color[4:-1] + ":", perf_chart.CSS)
 
 
+class Ticks(unittest.TestCase):
+    def test_a_stall_of_seconds_still_gets_about_eight_gridlines(self):
+        self.assertEqual(perf_chart.y_ticks(80), list(range(0, 81, 10)))
+        self.assertEqual(perf_chart.y_ticks(400), list(range(0, 401, 50)))
+        self.assertEqual(perf_chart.y_ticks(6000), list(range(0, 6001, 1000)))
+
+
 if __name__ == "__main__":
     unittest.main()

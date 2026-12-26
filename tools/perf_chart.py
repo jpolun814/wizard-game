@@ -59,7 +59,9 @@ def scale(value, lo, hi, a, b):
 
 def y_ticks(top):
     """Gridlines and labels at a round step, about eight of them up to the top."""
-    step = next(s for s in (10, 20, 50, 100, 200) if top / s <= 8)
+    step = 10
+    while top / step > 8:  # 10, 20, 50, 100, 200, 500 ...: a stall of seconds is in the logs too
+        step = step * 5 // 2 if str(step).startswith("2") else step * 2
     return [v for v in range(0, int(top) + 1, step)]
 
 
