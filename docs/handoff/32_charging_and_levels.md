@@ -152,7 +152,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 | Hailstorm | Aquamagy | damage | +0.5 a stone (5 today) |
 | Icicles | Aquamagy | damage | +0.5 an icicle (6 today) |
 | Ignite | Pyromancy | size and damage | +0.5 damage (5 today), +3% size |
-| Insect Plague | Druidry | swarm size | +10% insects |
+| Insect Plague | Druidry | cloud size, with more insects to fill it (owner, 2026-12-26) | +10% (26 px radius today) |
 | Jolt | Pyromancy | damage | +1.5 (14 today) |
 | Pebble | Terramancy | size and damage | +0.5 damage (5 today), +3% size |
 | Push | Aerokinesis | how hard it pushes | +60 throw (1120 today) |

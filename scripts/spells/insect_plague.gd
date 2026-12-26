@@ -10,7 +10,7 @@ extends SpellEffect
 ## stone wall stops it in its path. It gives up when it has had no one to follow for a while, and
 ## lasts no longer than a fixed time in all.
 
-const RADIUS := 26.0            # the size of the cloud
+const RADIUS := 26.0            # the size of the cloud at level 1
 const SIGHT := 520.0            # how far off it notices a wizard
 # seconds after the cast in which it takes no notice of the one who cast it
 const IGNORES_CASTER := 4.0
@@ -20,20 +20,24 @@ const STING := 2
 const IDLE_LIMIT := 6.0         # seconds with no one to follow before it gives up
 const HARD_LIMIT := 20.0        # the longest it lasts
 const INSECTS := 16
+# how far over and under its cloud falling weather (snow, hail) is taken to reach
+const WEATHER_REACH := 200.0
 const ART := preload("res://art/fx/insect.png")
 
-var insects := INSECTS  # grown with the level in _begin
+var radius := RADIUS    # the size of the cloud, grown with the level in _begin
+var insects := INSECTS  # as thick in a wider cloud, so there are more of them
 var _idle := 0.0
 var _dispersing := false
 var _target: Wizard
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
-	insects = roundi(grown("insects", INSECTS))
+	radius = grown("size", RADIUS)
+	insects = roundi(INSECTS * pow(radius / RADIUS, 2.0))
 	add_to_group("danger")
 	_life = HARD_LIMIT
 	var shape := CircleShape2D.new()
-	shape.radius = RADIUS
+	shape.radius = radius
 	_add_shape(shape)
 	global_position = origin + Vector2(0.0, -30.0)
 	Sfx.cue("Insect Plague", "summon", origin, -8.0)
@@ -89,13 +93,8 @@ func _sting() -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
-		var amount := SpellTargets.under_the_laws(body, STING, _school(), self)
-		MatchStats.of(self).strike(self, _school())
-		if body is Mob:
-			body.take_damage(amount, _school(), false, self)
-		else:
-			body.take_damage(amount, false, false, null, self)
-		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
+		# (stings are many and small, and every one counts: no moment of safety after one)
+		SpellTargets.hurt(body, STING, _school(), false, false, self, false)
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 
@@ -123,18 +122,19 @@ func _struck() -> bool:
 ## Shots, flames and the clouds that hang in the air.
 func _struck_in_the_air() -> bool:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if shot.global_position.distance_to(global_position) < RADIUS + 12.0:
+		if shot.global_position.distance_to(global_position) < radius + 12.0:
 			return true
 	for fire: Dictionary in FireQueries.fire_points(get_tree()):
-		if ((fire["at"] as Vector2).distance_to(global_position) < RADIUS + 14.0
+		if ((fire["at"] as Vector2).distance_to(global_position) < radius + 14.0
 			+ maxf(float(fire["size"]), 0.0)):
 			return true
 	for cloud: Node2D in get_tree().get_nodes_in_group("clouds"):
 		if cloud == self:
 			continue
-		var span: Vector2 = cloud.span()
-		if (global_position.x >= span.x - RADIUS and global_position.x <= span.y + RADIUS
-				and absf(global_position.y - cloud.global_position.y) < 200.0):
+		var box := Elements.cloud_box(cloud)
+		# (what says only how wide it is lets fall what is in it, so it is met over a height)
+		var tall := radius if cloud.has_method("extent") else WEATHER_REACH
+		if box.grow_individual(radius, tall, radius, tall).has_point(global_position):
 			return true  # smoke, snow, hail: anything that hangs in the air
 	return false
 
@@ -151,7 +151,7 @@ func _struck_in_the_wet_or_wind() -> bool:
 				return true  # and so is one on someone who has jumped in
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if (WizardStatus.has_shield(wizard)
-			and SpellTargets.center_of(wizard).distance_to(global_position) < BarrierBubble.RADIUS + RADIUS):
+			and SpellTargets.center_of(wizard).distance_to(global_position) < BarrierBubble.RADIUS + radius):
 			return true  # a Barrier turns it away
 	for area in get_overlapping_areas():
 		if area.is_in_group("winds") or (area.is_in_group("fires") and area.is_in_group("shots")):
@@ -170,7 +170,7 @@ func disperse() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _dispersing and point.distance_to(global_position) < RADIUS + 10.0
+	return not _dispersing and point.distance_to(global_position) < radius + 10.0
 
 
 func _draw() -> void:
@@ -179,7 +179,7 @@ func _draw() -> void:
 		var phase := float(k) * 2.399  # spread round, no two alike
 		var round_it := _age * (2.2 + 0.3 * float(k % 4)) + phase
 		var at := Vector2(cos(round_it),
-			sin(round_it * 1.3)) * RADIUS * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
+			sin(round_it * 1.3)) * radius * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
 		if _dispersing:
 			at *= 1.0 + 3.0 * clampf((1.0 - modulate.a), 0.0, 1.0)
 		var frame := int(_age * 18.0 + float(k)) % 2

@@ -109,16 +109,21 @@ func _blow(tree: SceneTree) -> void:
 			put_out(flare, flare.global_position)
 
 
-## Whether any wind blows at any part of a cloud. A cloud says where it is with `extent()` (a
-## rectangle in the world); one that does not is taken to lie along
-## its `span()` at the height of its own node.
-static func _cloud_blown(winds: Array, cloud: Node2D) -> bool:
-	var area := Rect2(cloud.global_position, Vector2.ZERO)
+## Where a cloud is. It says with `extent()` (a rectangle in the world); one that does not is taken
+## to lie along its `span()` at the height of its own node. (A node's own place alone will not do:
+## spores' node stays at the world's origin.)
+static func cloud_box(cloud: Node2D) -> Rect2:
 	if cloud.has_method("extent"):
-		area = cloud.extent()
-	elif cloud.has_method("span"):
+		return cloud.extent()
+	if cloud.has_method("span"):
 		var edges: Vector2 = cloud.span()
-		area = Rect2(edges.x, cloud.global_position.y, edges.y - edges.x, 0.0)
+		return Rect2(edges.x, cloud.global_position.y, edges.y - edges.x, 0.0)
+	return Rect2(cloud.global_position, Vector2.ZERO)
+
+
+## Whether any wind blows at any part of a cloud (see `cloud_box`).
+static func _cloud_blown(winds: Array, cloud: Node2D) -> bool:
+	var area := cloud_box(cloud)
 	var y := area.position.y
 	while y <= area.end.y + 0.01:
 		var x := area.position.x

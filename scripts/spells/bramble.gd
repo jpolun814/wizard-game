@@ -7,7 +7,7 @@ extends FloraSpell
 ## safe. Fire
 ## burns it away. The world has the same thorns growing over stretches of its floor.
 
-const SLOW_FOR := 0.3  # how long the thorns hold a walker back after the last step in them
+const HOLD_FOR := 0.3  # how long the thorns hold a walker back after the last step in them
 const STEP := 0.3     # seconds between one footfall and the next while walking
 const DAMAGE := 8     # what each footfall costs
 const HEIGHT := 34.0  # how high the thorns stand, which is how high you have to jump
@@ -82,7 +82,7 @@ func _ready() -> void:
 ## for every tick it plays over, since this node does not run in a replay.
 func touch(body: Wizard) -> void:
 	if _caught(body):
-		body.apply_debuff("slow", SLOW_FOR)
+		body.apply_debuff("tangle", HOLD_FOR)
 
 
 func _physics_process(delta: float) -> void:
@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 		if body is Mob:
 			body.apply_slow(0.3)
 		elif not body is Wizard:
-			touch(body)  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
+			touch(body)  # (a wizard's tangle is put on by WizardStep, on every tick: see touch)
 		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left
 		# alone.
 		var stands: bool = WizardNet.stands(body) if body is Wizard else body.is_on_floor()
@@ -105,14 +105,8 @@ func _physics_process(delta: float) -> void:
 				if not _footfall(body):
 					continue
 				var whole := WholeHits.take(owed, body, damage)
-				if body.is_in_group("wizards"):
-					MatchStats.of(self).strike(self, "Flora")
-					# every footfall counts: the wizard's pause after a hit would let some through
-					body.take_damage(SpellTargets.under_the_laws(body, whole, "Flora", self), false, false,
-						null, self)
-					MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
-				else:
-					SpellTargets.hurt(body, whole, "Flora", false, false, self)
+				# every footfall counts: the wizard's pause after a hit would let some through
+				SpellTargets.hurt(body, whole, "Flora", false, false, self, false)
 	for body in _stride.keys():
 		if not caught.has(body):
 			_stride.erase(body)

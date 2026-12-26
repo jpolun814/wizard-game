@@ -85,6 +85,7 @@ func work_body() -> Dictionary:
 	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
 		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
 		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "slowed": false,
+		"tangled": false,
 		"strength": Wizard.MAX_STAMINA, "left": {}, "vel": Vector2(Wizard.SPEED, 0.0)}, true)
 	return target
 
