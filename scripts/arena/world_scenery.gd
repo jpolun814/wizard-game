@@ -302,6 +302,7 @@ func raise_the_gale() -> void:
 		cloud.drift = rng.randf_range(18.0, 46.0)
 		cloud.left = -300.0
 		cloud.right = width + 300.0
+		timed.append(cloud)
 		world.add_child(cloud)
 
 
@@ -366,6 +367,7 @@ func lay_sea() -> void:
 					for s in rng.randi_range(5, 9):
 						var at: int = clampi(column + s, 0, floors.size() - 1)
 						kelp.bases.append(Vector2((at + 0.5) * tile + rng.randf_range(-6.0, 6.0), floors[at] * tile))
+					timed.append(kelp)
 					world.add_child(kelp)
 		column += step
 

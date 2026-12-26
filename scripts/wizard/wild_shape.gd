@@ -140,7 +140,7 @@ func _land() -> void:
 		var to := at - wizard.center()
 		if absf(to.x) > CLAW_REACH + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
 			continue
-		if SpellTargets.sight_blocked(tree, wizard.center(), at, wizard):
+		if Sight.body_hidden(tree, wizard.center(), body, wizard):
 			continue
 		if SpellTargets.decides():
 			Blows.land(body, CLAW_DAMAGE, wizard)

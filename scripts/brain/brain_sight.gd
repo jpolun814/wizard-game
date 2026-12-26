@@ -77,7 +77,7 @@ func look_about(delta: float) -> void:
 		var entry: Dictionary = known[id]
 		# (it learns of a death only by seeing the fallen body: `sees_wizard` is false for the dead)
 		if (entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"])
-				or (entry["wizard"].dead and wizard.eyes.sees_point(entry["wizard"].center()))):
+				or (entry["wizard"].dead and wizard.eyes.sees_node(entry["wizard"]))):
 			known.erase(id)
 
 

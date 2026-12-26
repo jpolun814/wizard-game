@@ -141,15 +141,24 @@ func on_screen(point: Vector2, margin := 0.0) -> bool:
 	return rect().grow(-margin).has_point(point)
 
 
-## True when a point on the screen is not hidden from the wizard's eyes by ground, a wall, smoke or
-## the dark of an eclipse.
-func sees_point(point: Vector2) -> bool:
-	if not on_screen(point):
-		return false
-	var from := wizard.center()
-	if SpellTargets.sight_blocked(wizard.get_tree(), from, point, wizard):
+## True when a point is on the screen and can be made out there. `z` is the drawing order of what
+## is at it (see Sight.blocked).
+func sees_point(point: Vector2, z := 0, covers: Variant = null) -> bool:
+	return on_screen(point) and makes_out(point, z, covers)
+
+
+## True when nothing covers a point and there is light enough on it, whether or not it is on the
+## screen (the dedicated server holds a window of its own).
+func makes_out(point: Vector2, z := 0, covers: Variant = null) -> bool:
+	if Sight.blocked(wizard.get_tree(), wizard.center(), point, wizard, z, covers):
 		return false
 	return light_level() >= SEEN_UNLIT or lit(point)
+
+
+## True when any of a body shows on the screen (Sight.any_of_body).
+func sees_body(body: Node2D) -> bool:
+	return Sight.any_of_body(body, func(point: Vector2, covers: Array) -> bool:
+		return sees_point(point, body.z_index, covers))
 
 
 ## True when a light (a flare, a fire, a page, a glowing crystal...) shines on a point.
@@ -231,15 +240,18 @@ func sees_wizard(other: Wizard) -> bool:
 		return false
 	if not WizardStatus.is_seen_by(other, wizard):
 		return false
-	return sees_point(other.center()) or sees_point(other.global_position + Vector2(0.0, -6.0))
+	return sees_body(other)
 
 
 ## True when a thing (a shot, a creature, a page) can be seen.
 func sees_node(node: Node2D) -> bool:
 	if not is_instance_valid(node):
 		return false
+	if node is Wizard or node is Mob:
+		return sees_body(node)
 	return sees_point(
-		SpellTargets.center_of(node) if node is CollisionObject2D else node.global_position
+		SpellTargets.center_of(node) if node is CollisionObject2D else node.global_position,
+		node.z_index
 	)
 
 

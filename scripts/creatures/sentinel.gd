@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 ## Who it shoots at: a decoy it can see, otherwise the nearest wizard it can see, otherwise no one.
 func _target() -> Node2D:
 	for decoy: Decoy in get_tree().get_nodes_in_group("decoys"):
-		if not decoy.is_dead() and sees(decoy.center()):
+		if not decoy.is_dead() and sees(decoy.center(), decoy):
 			return decoy
 	var nearest: Node2D = null
 	var best := INF
@@ -80,18 +80,21 @@ func _target() -> Node2D:
 		if not WizardStatus.is_seen_by(wizard, null):
 			continue
 		var away := center().distance_to(wizard.center())
-		if away < best and sees(wizard.center()):
+		if away < best and sees(wizard.center(), wizard):
 			nearest = wizard
 			best = away
 	return nearest
 
 
-## Whether it can see a point: within its range, in the open air, and not through smoke.
-func sees(point: Vector2) -> bool:
+## Whether it can see a point: within its range, in the open air, and not through smoke. Of a `body`
+## whose middle that is, any part showing will do.
+func sees(point: Vector2, body: Node2D = null) -> bool:
 	if center().distance_to(point) > reach:
 		return false
 	var query := PhysicsRayQueryParameters2D.create(center(), point)
 	query.collision_mask = 1  # terrain only
 	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 		return false
-	return not SpellTargets.sight_blocked(get_tree(), center(), point, self)
+	if body != null:
+		return not Sight.body_hidden(get_tree(), center(), body, self)
+	return not Sight.blocked(get_tree(), center(), point, self)

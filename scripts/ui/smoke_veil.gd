@@ -97,9 +97,7 @@ func _process(delta: float) -> void:
 	for y in ROWS:
 		for x in COLS:
 			var point: Vector2 = to_world * (Vector2((x + 0.5) / COLS, (y + 0.5) / ROWS) * size)
-			var smoke := 0.0
-			for plume: Node2D in plumes:
-				smoke += plume.smoke_along(viewer, point)
+			var smoke := Sight.smoke_between(plumes, viewer, point)
 			_image.set_pixel(x, y, Color(clampf((smoke - SmokePlume.DEPTH) / FEATHER, 0.0, 1.0), 0.0, 0.0))
 	_mask.update(_image)
 

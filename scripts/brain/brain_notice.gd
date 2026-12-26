@@ -214,15 +214,15 @@ func _near_any(point: Vector2) -> bool:
 ## Whether any of a thing is in plain sight: asked of several points of what of it lies on the
 ## screen (as sight tests in engines sample a target), since the point
 ## nearest may be behind a pit's lip while the rest of it is plain to see.
-func _before_eyes(box: Rect2) -> bool:
+func _before_eyes(box: Rect2, z := 0) -> bool:
 	var shown := box.intersection(wizard.eyes.rect())
 	if not shown.has_area():
-		return wizard.eyes.sees_point(wizard.center().clamp(box.position, box.end))
+		return wizard.eyes.sees_point(wizard.center().clamp(box.position, box.end), z)
 	var points: Array[Vector2] = [wizard.center().clamp(shown.position, shown.end)]
 	for across: float in [0.1, 0.5, 0.9]:
 		for down: float in [0.1, 0.5]:
 			points.append(shown.position + shown.size * Vector2(across, down))
-	return points.any(func(point: Vector2) -> bool: return wizard.eyes.sees_point(point))
+	return points.any(func(point: Vector2) -> bool: return wizard.eyes.sees_point(point, z))
 
 
 ## Whether a thing that harms can be seen: any part of where it says it lies (one box, or
@@ -235,7 +235,8 @@ func _sees_thing(node: Node2D) -> bool:
 		# (seen by where it is, not by how far it harms: hail is seen by its cloud, and standing where
 		# the stones fall shows nobody the storm)
 		var box := Elements.box_of(node)
-		return box.size != Vector2.ZERO and _before_eyes(box)
+		# (what is drawn over wizards does not hide itself: it is asked at its own drawing order)
+		return box.size != Vector2.ZERO and _before_eyes(box, node.z_index)
 	return wizard.eyes.sees_node(node)
 
 
@@ -320,8 +321,9 @@ func known(group: StringName) -> Array:
 		(held[id] as Sighting).look(node)
 		shown[id] = true
 	for id: int in held.keys():
-		if not shown.has(id) and wizard.eyes.sees_point((held[id] as Sighting).sight_point):
-			(held[id] as Sighting).believed = false  # (it has looked at the place, and it is not there)
+		var row := held[id] as Sighting
+		if not shown.has(id) and wizard.eyes.sees_point(row.sight_point, row.sight_z):
+			row.believed = false  # (it has looked at the place, and it is not there)
 			held.erase(id)
 	var out := held.values()
 	_known[group] = out

@@ -306,7 +306,7 @@ func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
 		var to := at - wizard.center()
 		if absf(to.x) > reach + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
 			continue
-		if SpellTargets.sight_blocked(tree, wizard.center(), at, wizard):
+		if Sight.body_hidden(tree, wizard.center(), body, wizard):
 			continue
 		if SpellTargets.decides():
 			Blows.land(body, damage, wizard, "Earth", throw)
