@@ -98,3 +98,19 @@ func test_a_grown_shot_and_stone_are_seen_at_their_size() -> void:
 		assert_gt(float(_brain.picture.stones[0]["harm"]), 300.0 / Boulder.SPEED_PER_DAMAGE)
 	shot.free()
 	stone.free()
+
+
+func test_a_vacuum_is_worth_the_breathing_it_is_likely_to_take() -> void:
+	var spell: Spell = SpellData.spells["Vacuum"]
+	assert_eq(float(spell.strikes["lasts"]), Vacuum.LONGEST)
+	var body := _brain.picture.body_of(_me, _me.global_position, true)
+	var rate := BrainPriors.num("cast_rate")
+	# it lasts until its caster casts again, or so long, and takes nothing while there is air
+	var seconds := (exp(-rate * Lungs.BREATH) - exp(-rate * Vacuum.LONGEST)) / rate
+	assert_almost_eq(AttackModel.harm_to(spell, body, 80.0), Lungs.DROWN_RATE * seconds, 0.001)
+	assert_almost_eq(AttackModel.harm_to(spell, body, 80.0, 3),
+		float(spell.strikes_at(3)["harm"]) * seconds, 0.001)
+	_me.golem.on = true
+	body = _brain.picture.body_of(_me, _me.global_position, true)
+	assert_eq(AttackModel.harm_to(spell, body, 80.0), 0.0, "stone does not breathe")
+	_me.golem.on = false

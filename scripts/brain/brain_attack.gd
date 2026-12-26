@@ -85,6 +85,8 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	var total: float = does.get("harm", 0.0)
 	if total <= 0.0:
 		return 0.0
+	if does.has("drowns"):
+		return _drowned(does, target)
 	var kind := (Damage.LIGHTNING if "lightning" in spell.made_of
 		else String(Damage.OF_SCHOOL.get(spell.school, "")))
 	var blows := 1.0
@@ -108,6 +110,21 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	if kind == Damage.HEAT and not target["wet"]:
 		total += _burn(target)
 	return _under_the_laws(total, kind, target)
+
+
+## The harm likely to come of taking a body's breath. It lasts `lasts` seconds, and one `kept_up`
+## only until its caster casts again (casts come at a rate, so that wait is exponential, as time_in
+## has its mean); the body loses nothing while it has air. So it is the expected time past the air,
+## the integral from the one to the other of the chance it still holds, times the harm a second.
+static func _drowned(does: Dictionary, target: Dictionary) -> float:
+	if target["stone"]:  # stone does not breathe
+		return 0.0
+	var lasts: float = does["lasts"]
+	var seconds := maxf(lasts - Lungs.BREATH, 0.0)
+	if does.get("kept_up", false) and seconds > 0.0:
+		var rate := BrainPriors.num("cast_rate")
+		seconds = (exp(-rate * Lungs.BREATH) - exp(-rate * lasts)) / rate
+	return minf(float(does["harm"]) / float(does["every"]) * seconds, float(target["strength"]))
 
 
 ## What the pool gives a body in it that the blow itself does not strike (`strikes` shock), with

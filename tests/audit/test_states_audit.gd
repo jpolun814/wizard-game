@@ -36,8 +36,7 @@ func test_the_data_names_the_states_each_spell_gives() -> void:
 			if said.has(state):
 				excused.append(CARRIES[state])
 		for state: String in seen:
-			# (smothered is the AI's word for what the page shows as holding breath and choking)
-			if not said.has(state) and not state in excused and state != "smothered":
+			if not said.has(state) and not state in excused:
 				problems.append("%s: gives '%s', which its data does not say" % [spell_name, state])
 		for state: String in said:
 			if not seen.has(state) and not state in excused:
@@ -71,11 +70,19 @@ func _try(spell_name: String, place: float, seen: Dictionary) -> void:
 				# (the lab's pond slows whoever wades in it, which is no spell's doing)
 				if not state in RIG and not (state == "slowed" and _wading(wizard)):
 					seen[state] = true
-			if wizard.lungs.smothered:
-				seen["smothered"] = true
 	TestStage.close(lab)
 
 
 func _wading(wizard: Wizard) -> bool:
 	var pond := PondQueries.water_near(get_tree(), wizard.global_position)
 	return pond != null and pond.holds(wizard)
+
+
+## The AI prices a state by its row in the table: one with no row is worth nothing to it.
+func test_every_state_the_ai_is_told_of_is_in_the_table() -> void:
+	var missing: Array[String] = []
+	for spell_name: String in SpellSweep.sorted_spells():
+		for state: String in SpellData.spells[spell_name].strikes.get("states", {}):
+			if not BodyStates.TABLE.has(state):
+				missing.append("%s: %s" % [spell_name, state])
+	assert_eq(missing.size(), 0, ", ".join(missing))

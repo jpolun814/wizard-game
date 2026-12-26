@@ -16,10 +16,10 @@ sounds = {"dark_whoosh": "vacuum__dark_whoosh"}
 strikes = {
 "by": "target",
 "half": 90.0,
-"lasts": 8.0,
+"lasts": 14.0,
 "every": 1.0,
 "harm": 3.0,
-"states": {"smothered": 1.5},
+"drowns": true,
 "kept_up": true
 }
 drawn = {"at": "foe", "size": 0.5}
