@@ -248,20 +248,21 @@ func _look_at_what_comes() -> void:
 			continue
 		var rel: Vector2 = here - node.global_position
 		var closing := rel.dot(velocity.normalized())
-		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here,
-			Projectile.HALF_THICK):
+		# (a level may draw a shot bigger, and it is seen as big as it is)
+		var thick: float = Projectile.HALF_THICK * absf(node.scale.x)
+		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, thick):
 			continue
 		shots.append({"node": node, "eta": closing / velocity.length(), "dir": velocity.normalized(),
 			"speed": velocity.length(), "harm": float(SpellTargets.shot_damage(node)),
-			"thick": Projectile.HALF_THICK})
+			"thick": thick})
 	for node in wizard.get_tree().get_nodes_in_group("fires"):  # a ball of fire rolling at it
 		if node is FlamingSphere and wizard.eyes.sees_node(node) and taken_in(node.get_instance_id()):
 			var gap: Vector2 = wizard.global_position - node.global_position
-			if (absf(here.y - node.global_position.y) < FlamingSphere.RADIUS + FlamingSphere.TOUCH
+			if (absf(here.y - node.global_position.y) < node.radius + FlamingSphere.TOUCH
 					and signf(gap.x) == signf(node.direction)):
 				shots.append({"node": node, "eta": absf(gap.x) / node.rolling_speed(),
 					"dir": Vector2(node.direction, 0.0), "speed": node.rolling_speed(),
-					"harm": float(FlamingSphere.BURN), "thick": FlamingSphere.RADIUS + FlamingSphere.TOUCH,
+					"harm": float(node.burn), "thick": node.radius + FlamingSphere.TOUCH,
 					"whole": false})
 	for rock in wizard.get_tree().get_nodes_in_group("rocks"):
 		if (rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE
@@ -270,7 +271,7 @@ func _look_at_what_comes() -> void:
 			if (above > 0.0 and absf(rock.global_position.x - here.x) < Boulder.LANDING_RADIUS
 					+ AttackModel.HALF_BODY):
 				stones.append({"x": rock.global_position.x, "eta": above / rock.linear_velocity.y,
-					"harm": rock.linear_velocity.y / Boulder.SPEED_PER_DAMAGE})
+					"harm": rock.blow_at(rock.linear_velocity.y)})
 	for entry: Dictionary in foes:
 		var foe: Wizard = entry["w"]
 		# a trail is watched from its start; what spell it is shows later

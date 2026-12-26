@@ -50,3 +50,51 @@ func test_the_ai_walks_a_body_as_the_game_does_in_every_state_with_a_pace() -> v
 	_put_on(_me, "bleeding")
 	_agree(_me, "several at once")
 	_take_off(_me)
+
+
+func test_a_stroke_of_a_higher_level_reaches_as_far_as_it_says() -> void:
+	_me.ledger = Ledger.of(["Stonefall"])
+	_rival = _wizard_at(_me.global_position + Vector2(200.0, 0.0))
+	_brain._sense(0.1)
+	_brain.belief.record(_rival)["copies"]["Stonefall"] = 4
+	var spell: Spell = SpellData.spells["Stonefall"]
+	var narrow := float(spell.strikes["half"])
+	var wide := float(spell.strikes_at(_brain.belief.spell_level(_rival, "Stonefall"))["half"])
+	assert_gt(wide, narrow)
+	var off := (narrow + wide) * 0.5 + AttackModel.HALF_BODY
+	var at := _me.center() + Vector2(off, -100.0)
+	_brain.picture.strokes = [{"spell": "Stonefall", "rect": Rect2(at, Vector2.ZERO), "left": 0.5,
+		"foe": _brain.picture.foes[0], "id": 1}] as Array[Dictionary]
+	var coming := _brain.threat.coming()
+	assert_eq(coming.size(), 1, "it is coming down on it")
+	if coming.size() == 1:
+		assert_almost_eq(float(coming[0]["half"]), wide, 0.01)
+
+
+## What is on its way is as big and hits as hard as the level it was cast at makes it.
+func test_a_grown_shot_and_stone_are_seen_at_their_size() -> void:
+	var shot := Fireball.new()
+	shot.level = 6
+	_lab.add_child(shot)
+	shot.setup("Ignite", _me.center() + Vector2(-200.0, 0.0), 0.0)
+	shot.set_physics_process(false)
+	var stone := Boulder.new()
+	stone.level = 6
+	_lab.add_child(stone)
+	stone.global_position = _me.center() + Vector2(0.0, -200.0)
+	stone.freeze = true
+	stone.linear_velocity = Vector2(0.0, 300.0)
+	await wait_physics_frames(2)
+	_brain.picture.refresh()
+	_brain.clock += 5.0
+	_brain.picture.refresh()
+	assert_eq(_brain.picture.shots.size(), 1)
+	assert_eq(_brain.picture.stones.size(), 1)
+	if _brain.picture.shots.size() == 1 and _brain.picture.stones.size() == 1:
+		assert_gt(shot.scale.x, 1.0)
+		assert_almost_eq(float(_brain.picture.shots[0]["thick"]),
+			Projectile.HALF_THICK * shot.scale.x, 0.01)
+		assert_eq(float(_brain.picture.stones[0]["harm"]), float(stone.blow_at(300.0)))
+		assert_gt(float(_brain.picture.stones[0]["harm"]), 300.0 / Boulder.SPEED_PER_DAMAGE)
+	shot.free()
+	stone.free()

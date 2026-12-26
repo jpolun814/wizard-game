@@ -352,7 +352,9 @@ func coming() -> Array[Dictionary]:
 		var rect: Rect2 = stroke["rect"]
 		var me := wizard.center()
 		var name: String = stroke["spell"]
-		var does: Dictionary = SpellData.spells[name].strikes if name != "" else {}
+		# the level the rival is believed to hold it at: a higher one may reach wider
+		var level := brain.belief.spell_level(stroke["foe"]["w"], name) if name != "" else 1
+		var does: Dictionary = SpellData.spells[name].strikes_at(level) if name != "" else {}
 		if does.is_empty() and name != "":
 			continue
 		if name != "" and does["by"] in OUT_OF_HAND_STROKES:
@@ -376,7 +378,6 @@ func coming() -> Array[Dictionary]:
 				continue
 		else:
 			var me_body: Dictionary = brain.picture.me
-			var level := brain.belief.spell_level(stroke["foe"]["w"], name)
 			points = AttackModel.harm_to(SpellData.spells[name], me_body,
 				0.0, level) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
 				rate_from(stroke["foe"], wizard.global_position), level)
