@@ -28,7 +28,7 @@ const RIM := 11
 const CRATER_WIDTH := 16    # the bowl in a volcano's top
 # the ashlands' lava lakes, in channels of lava two columns wide: a lake is 5 * channels + 3 columns
 # wide, an island at each end and between each two. One channel is the narrowest that is still a
-# lake: it cannot be walked, only jumped (at 8 columns, in one leap, which covers about ten).
+# lake: walking across drops into the lava, and at 8 columns one leap clears it (a leap covers ten).
 const LAKE_CHANNELS := Vector2i(1, 6)
 # columns between a start and the nearest lava: a second's run (9.4 columns) and no nearer
 const LAVA_CLEAR := ceili(Wizard.SPEED / ArenaGen.TILE)

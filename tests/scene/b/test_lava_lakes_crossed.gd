@@ -3,7 +3,8 @@ extends GutTest
 ## A lava lake is a way, not a wall: an AI wizard walking its map's way gets across every one by
 ## its islands, the widest and the narrowest, without touching the lava (#417). The brain is left
 ## dormant: what is tested is the map and the legs that follow it, not what it chooses to go for.
-## And the narrowest still has to be jumped: walking burns.
+## And the narrowest still has to be jumped: walking goes into the lava. (Asked of the lava itself,
+## not of the stamina: a pool burns on its own half-second tick, which a quick dip can miss.)
 
 var _host: MatchHost
 
@@ -27,11 +28,20 @@ func test_the_narrowest_lake_cannot_be_walked() -> void:
 	assert_eq(lake["b"] - lake["a"] + 1, 5 * SurfaceGen.LAKE_CHANNELS.x + 3, "the narrowest")
 	var wizard := _alone(world)
 	await _stand_at(wizard, lake["a"] - 2, lake["surface"])
-	var health := wizard.max_stamina
+	var dipped := false
 	for _k in 240:
 		wizard.pad.walk = 1.0
 		await get_tree().physics_frame
-	assert_lt(wizard.max_stamina, health, "walked into the lava")
+		dipped = dipped or _in_lava(wizard)
+	assert_true(dipped, "walked into the lava")
+
+
+## Whether a lava pool has this wizard, as the pool itself judges it.
+func _in_lava(wizard: Wizard) -> bool:
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if pond.molten() and pond.overlaps_body(wizard) and pond.holds(wizard):
+			return true
+	return false
 
 
 ## The seed, of the first few hundred, whose ashlands of this width have the widest lake (way 1) or
@@ -117,7 +127,7 @@ func _cross_all(width: int) -> void:
 				Vector2i(beyond, floors[beyond] - 1))
 			assert_gt(path.size(), 1, "the map has a way: " + said)
 			me.brain.route.set_path(path)
-			var health := me.max_stamina
+			var dipped := false
 			# across is standing past the last of the lake, wherever along the far shore
 			var far: float = (lake["b"] + 1 if way == 1 else lake["a"]) * ArenaGen.TILE
 			var across := false
@@ -125,11 +135,12 @@ func _cross_all(width: int) -> void:
 			while not across and frames < 900 and not me.dead:
 				_follow(me)
 				await get_tree().physics_frame
+				dipped = dipped or _in_lava(me)
 				across = (me.global_position.x - far) * way >= 0.0 and me.is_on_floor()
 				frames += 1
 			me.pad.walk = 0.0
 			assert_true(across, "it is across: " + said)
-			assert_eq(me.max_stamina, health, "and never in the lava: " + said)
+			assert_false(dipped, "and never in the lava: " + said)
 			gut.p("%s: %d frames" % [said, frames])
 
 
