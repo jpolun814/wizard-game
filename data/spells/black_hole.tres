@@ -14,7 +14,6 @@ strikes = {
 "by": "spot",
 "half": 220.0,
 "lasts": 5.0,
-"states": {"mired": 4.0},
 "pull": 4500.0,
 "sight": true,
 "hits_caster": true

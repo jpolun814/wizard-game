@@ -230,7 +230,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
    made-up delays stand in for missing. Measured in the owner's 15 matches, AI casts: Spark landed 23% (the AI expects 65%; with the true delay it would expect 94%), Ice Prison 54% (expects 61%, would expect
    100%), Scythe 69% (expects 69%, would expect 100%), Eldritch Blast 52% (it has no delay, and the AI expects 100%). A warning of 0 would also put Spark out of `SpellFacts.known`. What is missing is the
    time a stroke takes to draw and the size of what must be hit, which hold for every spell; put those in first, then make the delays true.
-4. **Some are opinions, not facts:** `hold` and `share` for Mudslide, Tornado, Blizzard, Black Hole, Sinkhole and Bramble, `span` for Insect Plague, Stalagmite and Healing Spring, `absorbs` for Decoy and Headwind.
+4. **Some are opinions, not facts:** `hold` and `share` for Mudslide, Tornado, Blizzard, Sinkhole and Bramble, `span` for Insect Plague, Stalagmite and Healing Spring, `absorbs` for Decoy and Headwind.
    These guess what will come of a spell. The AI should work that out from the facts.
 5. **Small disagreements to settle:** Supernova did its own harm on top of the burn while it hung; the owner (2026-11-25): it only burns until it explodes (done; the page's 6 dmg/sec is right). Flytrap: 3 bites of 8 is 24, and 9 dmg/sec for 3 s says 27.
    Geyser's scald is of the cold kind. Mudslide's comment says it hurts, and it does not. The comments of Hemorrhage, Ice Prison, Mudslide and Decoy describe old gestures.

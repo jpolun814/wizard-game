@@ -82,3 +82,10 @@ func _check_spell_fields(spell_name: String, spell: Spell, problems: Array[Strin
 		problems.append("%s: empty gesture" % spell_name)
 	elif GestureTemplates.preview_points(spell.gesture).is_empty():
 		problems.append("%s: missing preview_points for gesture '%s'" % [spell_name, spell.gesture])
+
+
+func test_black_hole_promises_no_state() -> void:
+	# it only pulls, and the AI counts on whatever state a spell's data promises
+	var black_hole: Spell = SpellData.spells["Black Hole"]
+	assert_false(black_hole.strikes.has("states"), str(black_hole.strikes))
+	assert_gt(float(black_hole.strikes["pull"]), 0.0)
