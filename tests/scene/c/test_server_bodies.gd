@@ -183,6 +183,52 @@ func test_the_safety_after_a_hit_lasts_half_a_second_while_records_come() -> voi
 		{"grace": false, "source": false, "second chance": false, "veil": false})
 
 
+## What another has put on a body and holds it by.
+func _hold(person: Wizard) -> void:
+	person.faint(0.5)
+	person.rage_time = 0.5
+	person.fear_time = 0.5
+	WizardMotion.stick_in_ground(person, 0.5)
+
+
+func _holds(person: Wizard) -> Dictionary:
+	return {"faint": person.fainted, "rage": person.rage_time > 0.0,
+		"fright": person.fear_time > 0.0, "stuck": person.stuck_time > 0.0}
+
+
+## #419: they end when whoever put them there has them end, not when the records catch up.
+func test_what_holds_a_body_runs_out_while_their_records_are_late() -> void:
+	var person: Wizard = await _served()
+	_hold(person)
+	await wait_physics_frames(40)  # no record comes
+	assert_eq(_holds(person), {"faint": false, "rage": false, "fright": false, "stuck": false})
+
+
+func test_what_holds_a_body_lasts_its_time_while_records_come() -> void:
+	var person: Wizard = await _served()
+	var queue := NetInput.queue_in(Net.queues, PERSON)
+	_hold(person)
+	var sent := queue.applied
+	for frame in 36:
+		sent += 1
+		var record := InputRecord.new()
+		record.tick = sent
+		queue.add([record])
+		await get_tree().physics_frame
+		if frame == 24:
+			assert_eq(_holds(person), {"faint": true, "rage": true, "fright": true, "stuck": true})
+	assert_gt(person.input_tick, 20, "the records are not run")
+	assert_eq(_holds(person), {"faint": false, "rage": false, "fright": false, "stuck": false})
+
+
+## A person's shadow takes its own ticks, on the server too.
+func test_a_persons_shadow_counts_its_own_clocks_on_the_server() -> void:
+	var person: Wizard = await _served()
+	var shade := ShadowSelf.stand(person.get_parent() as Arena, person, person.center(), 1)
+	assert_false(WizardNet.runs_on_records(shade))
+	assert_true(WizardNet.runs_on_records(person))
+
+
 func test_a_persons_machine_shows_the_servers_safety_without_a_correction() -> void:
 	var pair := await _pair()
 	pair.server.grace = 30

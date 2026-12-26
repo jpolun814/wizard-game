@@ -704,9 +704,10 @@ func _physics_process(delta: float) -> void:
 		eyes.follow(delta)
 		PerfTimer.end(&"eyes")
 		if WizardNet.runs_on_records(self):
-			# (what turns blows away is counted by the clock the blows are struck by, the server's:
-			# counted by their records it stood still while they were late and ran fast after)
+			# (what turns blows away and what holds the body are counted by the clock of what strikes
+			# them, the server's: counted by their records they stood still while those were late)
 			WizardBody.tick_safety(self, delta)
+			WizardBody.tick_holds(self, delta)
 			WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
 			return
 		WizardHand.mind_first(self, delta)
