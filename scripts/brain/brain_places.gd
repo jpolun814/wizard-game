@@ -64,28 +64,30 @@ func choose() -> void:
 	scored = []
 	var here := wizard.global_position
 	var horizon := 1.0 / BrainPriors.num("cast_rate")
+	var paces := brain.picture.paces()
+	var pace := paces.at()
 	_add_place({"kind": "stay"}, here, 0.0, 0.0, horizon, false)
 	if (WizardShow.shifted(wizard) or not brain.picture.foes.is_empty()
 		or not brain.picture.mobs.is_empty()
 			or not brain.picture.shots.is_empty() or brain.threat.hazard_at(here) > 0.0):
-		_add_place({"kind": "weave"}, here, 0.0, Wizard.SPEED, horizon, false)
+		_add_place({"kind": "weave"}, here, 0.0, pace, horizon, false)
 		for side: float in [-1.0, 1.0]:
 			for far: float in STEPS:
 				var dx := side * far
 				if not brain.ground.walkable(dx):
 					continue
 				var there: Vector2 = brain.ground.over_ground(dx) + Vector2(0.0, 10.0)
-				_add_place({"kind": "walk", "x": there.x}, there, far / Wizard.SPEED, 0.0, horizon, false)
+				_add_place({"kind": "walk", "x": there.x}, there, paces.seconds(far), 0.0, horizon, false)
 		if wizard.is_on_floor() and wizard.stamina >= Wizard.JUMP_COST:
 			for side: float in [-1.0, 0.0, 1.0]:
 				var air := WizardMotion.air_time(wizard)
-				var there := here + Vector2(side * Wizard.SPEED * air, 0.0)
-				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, Wizard.SPEED, horizon,
+				var there := here + Vector2(side * paces.covered(air), 0.0)
+				_add_place({"kind": "leap", "x": there.x, "side": side}, there, air, paces.at(air), horizon,
 					true)
 	# (with the Blessing of the Deep Breath its lungs are full when that ends: it has no need of air)
 	if brain.breath.holding() and wizard.deep_breath_time <= 0.0:
 		var up := brain.breath.up()
-		_add_place({"kind": "air"}, up, BrainBreath.seconds(here, up), Wizard.SPEED, horizon, false)
+		_add_place({"kind": "air"}, up, BrainBreath.seconds(here, up), pace, horizon, false)
 	PerfTimer.begin(&"places_spell_way")
 	_add_spell_way(horizon)
 	PerfTimer.end(&"places_spell_way")
@@ -201,7 +203,7 @@ func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: f
 	PerfTimer.begin(&"places_harm")
 	if travel > 0.0:
 		var mid := here.lerp(there, 0.5)
-		harm += brain.threat.rate_at(mid, Wizard.SPEED) * travel
+		harm += brain.threat.rate_at(mid, brain.picture.paces().at()) * travel
 		if not leaping and absf(there.x - here.x) > 64.0:
 			harm += brain.threat.hazard_at(mid) * travel
 	harm += (brain.threat.rate_at(there, pace_after) + brain.threat.hazard_at(there)) * stay
@@ -284,7 +286,7 @@ func _score_spell_way(there: Vector2, horizon: float) -> void:
 	# strokes and waits included
 	var seconds := minf(MoveQueries.seconds_of_way(brain.go.way_legs()), horizon)
 	var harm := brain.threat.rate_at(here.lerp(there, 0.5),
-		Wizard.SPEED) * seconds + (brain.threat.rate_at(there)
+		brain.picture.paces().at()) * seconds + (brain.threat.rate_at(there)
 		+ brain.threat.hazard_at(there)) * (horizon - seconds)
 	var cost := MoveQueries.stamina_of_way(brain.go.way_legs())
 	var score: float = (offense_from(there) * (horizon - seconds) - harm
@@ -301,22 +303,24 @@ func _toward_goal(there: Vector2) -> float:
 	var target: Vector2 = brain.goals.next_point()
 	if target == Vector2.INF:
 		return 0.0
-	var saved := (wizard.global_position.distance_to(target)
-		- there.distance_to(target)) / Wizard.SPEED
+	var paces := brain.picture.paces()
+	var saved := (paces.seconds(wizard.global_position.distance_to(target))
+		- paces.seconds(there.distance_to(target)))
 	return brain.goals.rate * saved
 
 
 func _add_route(horizon: float) -> void:
 	var here := wizard.global_position
 	var there := here
-	var tiles := int(horizon * Wizard.SPEED / WizardRoute.TILE)
+	var paces := brain.picture.paces()
+	var tiles := int(paces.covered(horizon) / WizardRoute.TILE)
 	for k in range(tiles, -1, -1):
 		var tile: Vector2i = brain.route.ahead(k)
 		if tile != WorldNav.NONE:
 			there = MoveMap.feet(tile)
 			break
 	var harm: float = (brain.threat.rate_at(here.lerp(there, 0.5),
-		Wizard.SPEED) + brain.threat.rate_at(there, Wizard.SPEED)) * 0.5 * horizon
+		paces.at()) + brain.threat.rate_at(there, paces.at())) * 0.5 * horizon
 	harm += brain.threat.still_hit(there, horizon * 0.5)
 	# (swimming its way it goes up for air in time, see BrainTravel.swim; a way by its spells does not)
 	harm += (brain.breath.lost(there, horizon) if brain.go.active()
@@ -373,13 +377,13 @@ func _carry_out(delta: float) -> float:
 				if brain.rng.randf() < 0.5:
 					_weave = -_weave
 				_weave_until = brain.clock + brain.reaction_time()
-			var step := Wizard.SPEED * brain.reaction_time()
+			var step := brain.flat_out() * brain.reaction_time()
 			if (brain.ground.bad_drop(_weave * step)
 					or brain.threat.hazard_at(wizard.global_position + Vector2(_weave * step,
 					0.0)) > brain.threat.hazard_at(wizard.global_position - Vector2(_weave * step, 0.0))):
 				_weave = -_weave
 			PerfTimer.end(&"places_weave")
-			return _weave * Wizard.SPEED
+			return _weave * brain.flat_out()
 	return _carry_on_foot(delta)
 
 
@@ -395,13 +399,13 @@ func _carry_on_foot(delta: float) -> float:
 				return 0.0
 			if wizard.is_on_wall() and wizard.is_on_floor():
 				wizard.pad.jump()
-			return signf(off) * Wizard.SPEED
+			return signf(off) * brain.flat_out()
 		"leap":
 			if wizard.is_on_floor() and brain.jump_cooldown <= 0.0:
 				wizard.pad.jump()
 				brain.jump_cooldown = WizardMotion.air_time(wizard)
 				choice = {"kind": "walk", "x": choice["x"]}
-			return float(choice.get("side", 0.0)) * Wizard.SPEED
+			return float(choice.get("side", 0.0)) * brain.flat_out()
 	if wizard.is_on_floor() or wizard.swim_time <= 0.0:
 		return 0.0
 	return brain.travel.swim(delta)

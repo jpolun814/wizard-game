@@ -17,7 +17,7 @@ extends RefCounted
 ## A level (`BrainLevel`) changes only what a person's body would: how quick, how true, how much it
 ## remembers.
 
-const WALK_SPEED := 300.0
+const WALK_SPEED := 300.0     # the most it asks for while placing its feet just so (see flat_out)
 const SWIM_ARRIVE := 48.0     # pixels from the place it swims to at which it has got there
 # seconds a new page is looked at before its spell is drawn (the middle half of the recordings)
 const READ_MIN := 0.87
@@ -364,6 +364,11 @@ func turn_to_rival() -> void:
 		WizardMotion.walk(wizard, signf(across) * pace)
 
 
+## What to ask its legs for to walk as fast as its body can now: hurried, the haste is used (#416).
+func flat_out() -> float:
+	return WizardMotion.walking_speed(wizard)
+
+
 ## Whether it holds the page of a spell.
 func knows(spell_name: String) -> bool:
 	if spell_name.begins_with("chant:"):
@@ -425,7 +430,7 @@ func predict(seconds: float) -> Vector2:
 	# one that mostly steps the same way from a shot is led there: with that share of the odds it runs
 	# that way once it has had time to react
 	var lean := belief.dodge_lean(other)
-	lead.x += ((lean * Wizard.SPEED - absf(lean) * moving.x)
+	lead.x += ((lean * picture.pace_of_rival(other) - absf(lean) * moving.x)
 			* maxf(seconds - AttackModel.reaction_median(), 0.0) * skill)
 	return here + lead
 

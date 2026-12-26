@@ -194,6 +194,9 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	if pace >= 0.0:
 		target = target.duplicate()
 		target["vel"] = Vector2(pace, 0.0)
+		# (one that stands there can still step out of a blow's way at the pace it has)
+		if pace > 0.0:
+			target["pace"] = pace
 	var points := 0.0
 	for row: Dictionary in table:
 		var does: Dictionary = row["does"]
@@ -285,13 +288,17 @@ func mob_rate(mob: Dictionary, feet: Vector2) -> float:
 func walk_harm(path: Array[Vector2i]) -> float:
 	var harm := 0.0
 	var inside := 0.0
+	var paces := brain.picture.paces()
+	var walked := 0.0  # seconds into the way
 	for k in path.size():
 		var feet := MoveMap.feet(path[k])
 		var entry := entry_at(feet)
 		if k > 0:  # (the first is where it stands: what it is already in has been taken)
 			harm += maxf(entry - inside, 0.0)
 		inside = entry
-		harm += hazard_at(feet, false) * WizardRoute.TILE / Wizard.SPEED
+		var long := paces.seconds(WizardRoute.TILE, walked)
+		walked += long
+		harm += hazard_at(feet, false) * long
 	return harm
 
 

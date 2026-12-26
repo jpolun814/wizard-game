@@ -127,6 +127,17 @@ func with_more(box: Rect2i, more: Array[Vector2i], unseen := {}) -> MoveMap:
 	return MoveMap.new(cells, box.size.y, box.position, {}, climbs)
 
 
+## Whether a leap at a walking pace (px/s) gets from one tile onto another: how far it goes across
+## in the time it is in the air, to the near edge of the tile it comes down on. Asked for a body
+## that is slowed; the map's own leaps are a body's at the plain pace.
+static func covers(pace: float, from: Vector2i, to: Vector2i,
+		gravity: float) -> bool:
+	var rise := float(from.y - to.y) * TILE
+	var up := -Wizard.JUMP_VELOCITY
+	var air := (up + sqrt(maxf(up * up - 2.0 * gravity * rise, 0.0))) / gravity
+	return pace * air >= (absi(to.x - from.x) - 0.5) * TILE
+
+
 ## The soles of a wizard standing on a tile.
 static func feet(tile: Vector2i) -> Vector2:
 	return Vector2((tile.x + 0.5) * TILE, (tile.y + 1.0) * TILE)

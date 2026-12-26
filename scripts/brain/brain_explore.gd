@@ -215,7 +215,8 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	# (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
 	var lost := float(brain.goals.progress.lost.get(square_at(tile),
 		0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)
-	out["cost"] = WorldNav.length(path) + lost * Wizard.SPEED / WizardRoute.TILE
+	out["cost"] = (WorldNav.length(path)
+		+ brain.picture.paces().covered(lost) / WizardRoute.TILE)
 	out["path"] = path
 	return out
 
@@ -352,7 +353,8 @@ func nearest_portal(start: Vector2i) -> Dictionary:
 		var path: Array[Vector2i] = brain.travel.find_path(start,
 			wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"]))))
 		# (open long enough to be walked to)
-		if (not path.is_empty() and _left_open(portal) * Wizard.SPEED > WorldNav.length(path)
+		if (not path.is_empty()
+				and brain.picture.paces().covered(_left_open(portal)) > WorldNav.length(path)
 				* WizardRoute.TILE and (best.is_empty()
 				or WorldNav.length(path) < WorldNav.length(best["path"]))):
 			best = {"portal": portal, "path": path}

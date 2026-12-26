@@ -73,7 +73,7 @@ var _failed := {}
 var _kit: PlanKit
 # what standing on a tile costs, in seconds (thorns, lava), where that is asked
 var _price := Callable()
-var _pace := Wizard.SPEED
+var _paces: BrainPace  # how the body walks, over the time of the way (see BrainPace)
 var _per_harm := 0.0          # seconds a point of its own strength is worth
 # rings it knows of where nothing can be cast (Sighting or Vector2)
 var _silences: Array = []
@@ -104,9 +104,9 @@ var _ceiling := INF                # what it costs on foot: nothing dearer is wo
 var _walk: MovePlan                # the same question on foot alone, asked first
 
 
-## kit: {"spells": the Spells held, "stamina", "most", "keep", "pace", "draw": seconds to draw a
-## spell (Callable(Spell) -> float), "knows": Callable(tile) -> bool, "price": Callable(tile) ->
-## float}
+## kit: {"spells": the Spells held, "stamina", "most", "keep", "pace": the walking pace now,
+## "paces": the BrainPace that says how it goes on, "draw": seconds to draw a spell
+## (Callable(Spell) -> float), "knows": Callable(tile) -> bool, "price": Callable(tile) -> float}
 func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void:
 	_spells = PlanSpells.new()
 	_peril = PlanPerils.new(_spells.states)
@@ -125,9 +125,10 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_middle = kit.get("middle", Vector2.ZERO)
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_waters_key = hash(_peril.waters)
-	_pace = kit.get("pace", Wizard.SPEED)
+	var pace: float = kit.get("pace", Wizard.SPEED)
+	_paces = kit.get("paces") if kit.has("paces") else BrainPace.steady(pace)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
-		_keep, _most, _pace, kit.get("levels", {}))
+		_keep, _most, pace, kit.get("levels", {}))
 	for move in _spells.carries:
 		_carry_names += "+" + PlanWays.id_of(move)
 	var start := PlanPlace.new()
@@ -209,8 +210,10 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 		var leg := PlanLeg.new()
 		leg.kind = "ride"
 		leg.to = dry
+		var speed := _walk_speed(here) if ride["laid"] else float(ride["speed"])
+		leg.pace = speed if ride["laid"] else 0.0
 		leg.seconds = (float(ride["draw"]) + SETTLE + (0.5 if ride["laid"] else 0.0) + k * MoveMap.TILE
-				/ float(ride["speed"]))
+				/ speed)
 		var cast := {"spell": ride["spell"], "level": ride["level"], "way": Vector2(dir, 0.0), "far": 0.0,
 			"at": MoveMap.feet(here.tile), "when": 0.0}
 		if ride["laid"]:
@@ -266,8 +269,8 @@ func work(budget := 1 << 40) -> bool:
 			return false
 		_foot = _walk.found and _walk._end.hurt <= 0.0
 		# (a long way round, or a wait, is worth a better look)
-		if (_foot and _walk.cost() < Vector2(goal - _from).length() * MoveMap.TILE / _pace * SHORT_WALK
-				+ 1.0):
+		if (_foot and _walk.cost() < _paces.seconds(Vector2(goal - _from).length() * MoveMap.TILE)
+				* SHORT_WALK + 1.0):
 			most_places = mini(most_places, SHORTCUT_PLACES)
 		_ceiling = _walk.cost()
 		if effort >= until:
@@ -354,6 +357,8 @@ func _from_ground(here: PlanPlace) -> void:
 		if jumps and (here.left < Wizard.JUMP_COST or not free or (pace < 1.0 and across > WADE_LEAP)):
 			# (what slows a body slows its leap: in it, a body wades, and hops up onto what is beside it)
 			continue
+		if jumps and walk < Wizard.SPEED and not MoveMap.covers(walk, here.tile, to, map.gravity):
+			continue  # (slowed, it does not get that far)
 		var seconds := Vector2(to - here.tile).length() * MoveMap.TILE / walk
 		if climbs:
 			seconds = absf(rise) * MoveMap.TILE / CLIMB_SPEED if across <= 2 else seconds + STAIR_WAIT
@@ -571,6 +576,7 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			var leg := PlanLeg.new()
 			leg.kind = "fly"
 			leg.to = ends.tile()
+			leg.pace = ends.pace
 			leg.hangs = true
 			leg.seconds = seconds + float(move["draw"])
 			leg.holds.assign(holds)
@@ -729,6 +735,7 @@ func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: f
 				var leg := PlanLeg.new()
 				leg.kind = "fly"
 				leg.to = tile
+				leg.pace = body.pace
 				leg.seconds = seconds + since
 				leg.casts.assign(casts)
 				leg.holds.assign(holds)
@@ -764,21 +771,23 @@ func _steady(spell: Spell, way: Vector2, slide: Vector2) -> bool:
 # --- the search's own
 # --------------------------------------------------------------------------------------------------
 
+## Its walking pace by the time it is at a place of the way, with what its casts have put on it by
+## then. (A state it has on already is in that pace: it is not counted twice.)
 func _walk_speed(here: PlanPlace) -> float:
-	return _pace * _pace_of(here.buffs)
-
-
-## What slows a body where it stands slows what it does from there.
-func _pace_at(here: PlanPlace) -> float:
-	return _walk_speed(here) * _peril.pace_on(here.tile, here.buffs)
-
-
-func _pace_of(buffs: int) -> float:
-	var share := 1.0
+	var speed := _paces.at(here.clock)
 	for k in _spells.states.size():
-		if buffs & (1 << k) != 0:
-			share *= BodyStates.pace(_spells.states[k]["state"])
-	return share
+		var state: String = _spells.states[k]["state"]
+		if here.buffs & (1 << k) != 0 and not _paces.has(state, here.clock):
+			speed *= BodyStates.pace(state)
+	return speed
+
+
+## What slows a body where it stands slows what it does from there. One slowed already is not slowed
+## again by the same: the slower of the two tells.
+func _pace_at(here: PlanPlace) -> float:
+	var walk := _walk_speed(here)
+	var there := _peril.pace_on(here.tile, here.buffs)
+	return minf(walk, Wizard.SPEED * there) if walk < Wizard.SPEED and there < 1.0 else walk * there
 
 
 func _standing(here: PlanPlace) -> MoveBody:
@@ -887,7 +896,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 
 func _rank(place: PlanPlace) -> float:
 	var off := Vector2(place.tile - goal).abs() * MoveMap.TILE
-	return place.price + (off.x / _pace + off.y
+	return place.price + (_paces.seconds(off.x, place.clock) + off.y
 		/ (UP_PACE if place.tile.y > goal.y else 700.0)) * GREED
 
 

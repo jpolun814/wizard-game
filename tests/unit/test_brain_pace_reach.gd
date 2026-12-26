@@ -208,3 +208,106 @@ func test_hail_harms_no_farther_than_the_first_rock() -> void:
 	assert_gt(lowest, from.y, "stones fell")
 	assert_lt(lowest, roof, "and stopped at the rock")
 	hail.free()
+
+
+# --- its own walks and leaps are reckoned at its own pace (#416) ---
+
+
+## Feeds the picture the body as it is now.
+func _look_at_itself() -> void:
+	_brain.picture.me = _brain.picture.body_of(_me, _me.global_position, true)
+
+
+## How hard it pushes to carry out a walk a long way to the right.
+func _push_to_walk() -> float:
+	_brain.places.choice = {"kind": "walk", "x": _me.global_position.x + 300.0}
+	WizardMotion.walk(_me, _brain.places._carry_out(0.0))
+	return _me.pad.walk
+
+
+func test_a_hurried_ai_asks_for_its_hurried_speed() -> void:
+	_me.haste_time = 30.0
+	_look_at_itself()
+	assert_almost_eq(_push_to_walk(), 1.0, 0.001, "a walk it chose")
+	# a way on the ground, three tiles on
+	var from := _brain.tile_of(_me.global_position)
+	var path: Array[Vector2i] = [from, from + Vector2i(1, 0)]
+	_brain.route.set_path(path)
+	_me.velocity = Vector2(0.0, 200.0)
+	_me.move_and_slide()
+	assert_true(_me.is_on_floor(), "it stands")
+	var steer := _brain.route.steer(_me, 1.0 / 60.0)
+	assert_almost_eq(float(steer["speed"]), WizardMotion.walking_speed(_me), 0.001, "a way it walks")
+
+
+func test_a_walk_longer_than_a_slow_is_reckoned_in_two_parts() -> void:
+	_me.slow_time = 1.0
+	_look_at_itself()
+	var slow := WizardMotion.walking_speed(_me)
+	var tiles := (slow * 1.0 + Wizard.SPEED * 2.0) / WizardRoute.TILE
+	assert_almost_eq(_brain.goals._seconds(tiles), 3.0, 0.001)
+	assert_almost_eq(_brain.picture.paces().covered(3.0), tiles * WizardRoute.TILE, 0.001)
+	assert_almost_eq(_brain.goals._seconds(slow * 0.5 / WizardRoute.TILE), 0.5, 0.001)
+
+
+func test_haste_is_worth_the_dodging_it_gives() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(200.0, 0.0))
+	_me.eyes.snap()
+	_brain._sense(0.1)
+	_brain.threat.refresh()
+	var now := _brain.picture.paces().at()
+	assert_gt(_brain.threat.rate_at(_me.global_position, now),
+		_brain.threat.rate_at(_me.global_position, now * BodyStates.pace("hasted")))
+
+
+## A floor with a gap three tiles wide, too wide to step over.
+func _gap() -> MoveMap:
+	var cells := TileGrid.new(Vector2i(40, 10))
+	for x in 40:
+		if x < 12 or x > 16:
+			cells.put(Vector2i(x, 8), ArenaGen.STONE)
+	return MoveMap.new(cells, 9)
+
+
+## The plan over the gap, thought out to its end.
+func _over_the_gap() -> MovePlan:
+	var paces := _brain.picture.paces()
+	var plan := MovePlan.new(_gap(), Vector2i(8, 7), Vector2i(20, 7),
+		{"stamina": 100.0, "most": 100.0, "second": 1.0, "pace": paces.at(), "paces": paces})
+	while not plan.work():
+		pass
+	return plan
+
+
+func test_a_slowed_ai_plans_no_leap_it_cannot_make() -> void:
+	_look_at_itself()
+	assert_true(_over_the_gap().found, "it leaps the gap as it is")
+	for state: String in ["tangle_time", "sink_time"]:
+		_me.set(state, 30.0)
+	_look_at_itself()
+	assert_false(_over_the_gap().found, "it does not get across as slow as this")
+	_take_off(_me)
+
+
+func test_a_state_it_has_on_is_not_counted_twice_in_a_plan() -> void:
+	_me.haste_time = 30.0
+	_look_at_itself()
+	var plan := _over_the_gap()
+	var here := PlanPlace.new()
+	var k := plan._spells.states.size()
+	plan._spells.states.append({"state": "hasted"})
+	here.buffs = 1 << k
+	assert_almost_eq(plan._walk_speed(here), WizardMotion.walking_speed(_me), 0.001)
+
+
+func test_a_way_thought_of_hurried_is_thought_again_once_the_haste_is_gone() -> void:
+	var tile := _brain.tile_of(_me.global_position)
+	var plan := MovePlan.new(_gap(), Vector2i(8, 7), Vector2i(10, 7), {})
+	while not plan.work():
+		pass
+	_me.haste_time = 30.0
+	_brain.go._planner.plans[tile] = {"plan": plan, "from": tile, "book": _me.ledger.version,
+		"pace": WizardMotion.walking_speed(_me)}
+	assert_true(_brain.go.has_thought(tile))
+	_me.haste_time = 0.0
+	assert_false(_brain.go.has_thought(tile))

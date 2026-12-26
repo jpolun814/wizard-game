@@ -158,6 +158,24 @@ func to_be_had() -> float:
 	return total if total > 0.0 else Wizard.MAX_STAMINA * brain.threat.worth_now()
 
 
+## How its own walking is reckoned over time (see BrainPace): made once for each of its rows, when
+## first asked for.
+func paces() -> BrainPace:
+	if me.is_empty():  # (asked before its first look)
+		return BrainPace.of(body_of(wizard, wizard.global_position, true))
+	if not me.has("paces"):
+		me["paces"] = BrainPace.of(me)
+	return me["paces"]
+
+
+## The pace a rival was seen to have (the plain one of a rival it knows nothing of).
+func pace_of_rival(other: Wizard) -> float:
+	for foe: Dictionary in foes:
+		if foe["w"] == other:
+			return foe["pace"]
+	return Wizard.SPEED
+
+
 ## How fast a body can get about just now: not at all while it is held.
 static func pace_of(body: Dictionary) -> float:
 	return 0.0 if body["held"] else float(body["pace"])
@@ -166,16 +184,17 @@ static func pace_of(body: Dictionary) -> float:
 ## How fast what shows on a body lets it walk, by the game's own rule: worked out once, when its
 ## row is made, since a sum asks for it at every row.
 static func walk_of(body: Dictionary) -> float:
-	return BodyStates.walking(float(body["stamina"]) > 0.0, _shows_on.bind(body))
+	return BodyStates.walking(float(body["stamina"]) > 0.0, shows_on.bind(body))
 
 
-static func _shows_on(state: String, body: Dictionary) -> bool:
+## Whether a body shows a state, or will still have it so many seconds from now.
+static func shows_on(state: String, body: Dictionary, after := 0.0) -> bool:
 	match state:
 		"bear":
 			return body["bear"]
 		"golem":
 			return body["stone"]
-	return float((body["left"] as Dictionary).get(state, 0.0)) > 0.0
+	return float((body["left"] as Dictionary).get(state, 0.0)) > after
 
 
 ## Drops those who are no longer in the world: the picture is taken now and then, and one in it may

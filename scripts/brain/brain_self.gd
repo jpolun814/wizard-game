@@ -168,9 +168,9 @@ func gifts_value(helps: Dictionary) -> float:
 		total += _light(helps)
 	if helps.has("haste") and wizard.haste_time <= 0.0:
 		var seconds := _horizon(float(helps["haste"]))
-		var pace := Wizard.SPEED * BodyStates.pace("hasted")
-		total += (brain.threat.rate_at(wizard.global_position,
-			Wizard.SPEED) - brain.threat.rate_at(wizard.global_position, pace)) * seconds
+		var now := brain.picture.paces().at()
+		total += (brain.threat.rate_at(wizard.global_position, now)
+			- brain.threat.rate_at(wizard.global_position, now * BodyStates.pace("hasted"))) * seconds
 		total += (brain.goals.rate * float(helps["haste"]) * (1.0 - 1.0 / BodyStates.pace("hasted"))
 				if brain.goal != "" else 0.0)
 	# less of every blow gets through, for as long as it is hurried
@@ -187,9 +187,12 @@ func gifts_value(helps: Dictionary) -> float:
 			total += brain.threat.my_rate * w / BrainPriors.num("cast_rate") * (1.0 - aim)
 	if helps.has("claws") and not WizardShow.shifted(wizard) and not brain.picture.foes.is_empty():
 		var near := 0.0
+		# as the bear it would be, with whatever slows or hurries it now
+		var as_bear := brain.picture.me.duplicate()
+		as_bear["bear"] = true
+		var paces := BrainPace.of(as_bear)
 		for foe: Dictionary in brain.picture.foes:
-			near = maxf(near,
-				BrainPriors.lands("moving", float(foe["dist"]) / (Wizard.SPEED * WildShape.speed), 0.0))
+			near = maxf(near, BrainPriors.lands("moving", paces.seconds(float(foe["dist"])), 0.0))
 		var shape := _unbroken(fight)
 		total += (float(helps["claws"]) * w * near * aim * shape / WildShape.CLAW_COOLDOWN
 			- brain.threat.my_rate * w * shape + brain.threat.mean_blow())
