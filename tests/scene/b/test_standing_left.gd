@@ -11,7 +11,7 @@ const NOTHING_STANDS: Array[String] = ["Adrenaline", "Barbs", "Barrier", "Bathe"
 # (a hound is at its page and gone within a second, whoever stays; the rest are held up by their
 # caster, and a wave by its rider: the water it leaves is told with the pools, see PondTelling)
 const GOES_WITH_ITS_CASTER: Array[String] = ["Bloodhound", "Hex", "Leech", "Octopus", "Raise Dead",
-	"Shadow Cast", "Tide Surf", "Voodoo Doll"]
+	"Shadow Cast", "Tide Surf", "Vacuum", "Voodoo Doll"]
 
 var _lab: Lab
 var _room: Array[Node] = []

@@ -4,7 +4,7 @@ extends Node2D
 ## Vacuum: the air is drawn out of someone's lungs, drawn over them. They hold their breath, so they
 ## cannot chant, and the few seconds of air they
 ## have run down; when it is gone they suffocate. It lets go when the caster casts anything else or
-## is hurt. A glassy bubble closes round the head, and the breath meter shows over it.
+## is hurt, and ends with them when they die or leave. A glassy bubble closes round the head, and the breath meter shows over it.
 ## Like every spell it has no side: whoever is under the sign is smothered, the caster too if they
 ## drew it over themselves.
 ##
@@ -20,6 +20,7 @@ var target: Wizard  # set by the arena, which finds who is under the sign
 var caster: Wizard
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var _age := 0.0
+var _held_up := false  # it has a caster to end with: one made with none holds by itself
 var _rate := Lungs.DROWN_RATE  # what it drains a second, grown with the level in _ready
 var _bubble: Sprite2D
 ## Whoever is closest to a point, if they are near enough to be under the sign. Only wizards
@@ -62,7 +63,8 @@ func _ready() -> void:
 	_rate = Spell.grown_for("Vacuum", "harm", Lungs.DROWN_RATE, level)
 	z_index = 9
 	_breathe_by(get_tree(), target)
-	if caster != null:
+	_held_up = caster != null
+	if _held_up:
 		caster.damaged.connect(_on_caster_hurt)
 	_bubble = Sprite2D.new()
 	_bubble.texture = Fx.tex("circle_01")
@@ -99,7 +101,9 @@ func end() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if not is_instance_valid(target) or target.dead or _age >= LONGEST:
+	# (a breath run out is no blow, and one who leaves says nothing: every machine knows who is gone)
+	var bereft := _held_up and (not is_instance_valid(caster) or caster.dead)
+	if bereft or not is_instance_valid(target) or target.dead or _age >= LONGEST:
 		end()
 		return
 	global_position = target.center() + Vector2(0.0, -20.0)

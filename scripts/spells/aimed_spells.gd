@@ -98,6 +98,8 @@ func _fight_or_flight(c: SpellCast) -> void:
 
 
 func _vacuum(c: SpellCast) -> void:
+	if c.late and c.caster == null:
+		return  # (its caster has left since the word of it was sent: it ended with them)
 	var smothered := _aimed(c,
 		func() -> Node2D: return Vacuum.nearest_under(_arena.get_tree(), c.origin)) as Wizard
 	if smothered == null:
