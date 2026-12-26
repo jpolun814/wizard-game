@@ -51,7 +51,9 @@ func test_bramble_tangles() -> void:
 	var data: Spell = SpellData.spells["Bramble"]
 	assert_has(data.applies, "tangled", "what its page shows")
 	assert_has(data.strikes["states"], "tangled", "what the AI is told")
-	assert_almost_eq(BrainPicture.pace_of({"held": false, "slowed": false, "tangled": true}),
+	assert_eq(float(data.strikes["states"]["tangled"]), Bramble.HOLD_FOR, "for how long")
+	assert_almost_eq(BrainPicture.walk_of({"stamina": 1.0, "bear": false, "stone": false,
+		"left": {"tangled": 1.0}}),
 		Wizard.SPEED * BodyStates.pace("tangled"), 0.01, "how fast the AI thinks it can get away")
 	walker.set_physics_process(true)
 	walker.global_position = _spot + Vector2(400.0, 0.0)

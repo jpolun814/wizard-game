@@ -249,8 +249,7 @@ func _want_for(use: String, stamina: float, points: float) -> void:
 
 
 func _seconds(tiles: float) -> float:
-	var pace := Wizard.SPEED * (BodyStates.pace("hasted") if wizard.haste_time > 0.0 else 1.0)
-	return tiles * WizardRoute.TILE / pace
+	return brain.picture.paces().seconds(tiles * WizardRoute.TILE)
 
 
 ## What would be lost by being at a place.

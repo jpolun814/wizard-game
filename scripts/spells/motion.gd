@@ -52,6 +52,35 @@ static func thrown(throw: Dictionary, along: Vector2, who := "speed") -> Vector2
 	return along * float(throw.get(who, throw["speed"]))
 
 
+## pull, toward the middle of a hole: how hard, this far from it. Fiercest close in, and nothing at
+## `reach` or past it.
+static func drawn_in(strength: float, reach: float, distance: float) -> float:
+	return strength * pow(maxf(1.0 - distance / reach, 0.0), 3.0)
+
+
+## The seconds of its own walk that a pull takes from a body in `seconds` of it, at a walking pace.
+## A pull adds to the body's shove, which dies away by SHOVE_SHED each second (see Wizard.pull): so
+## each tick's pull drags it that once, and only what is more than that builds up. Once it is
+## dragged as fast as it walks, the whole of its pace is gone.
+static func pace_lost(pull: float, pace: float, seconds: float) -> float:
+	var drag := pull / float(Engine.physics_ticks_per_second)
+	if drag >= pace:
+		return seconds
+	var builds := maxf(pull - Wizard.SHOVE_SHED, 0.0)
+	var rising := minf(seconds, (pace - drag) / builds) if builds > 0.0 else seconds
+	return (drag * rising + 0.5 * builds * rising * rising) / pace + (seconds - rising)
+
+
+## The seconds a body takes to fall to the bottom of a pit this deep and jump out of it: without end
+## where a jump does not rise that far.
+static func pit_seconds(depth: float, gravity: float) -> float:
+	var up := -Wizard.JUMP_VELOCITY
+	var left := up * up - 2.0 * gravity * depth  # the square of its speed as it clears the lip
+	if left < 0.0:
+		return INF
+	return sqrt(2.0 * depth / gravity) + (up - sqrt(left)) / gravity
+
+
 # --- how a wizard's body moves by itself
 # ----------------------------------------------------------------------------------
 

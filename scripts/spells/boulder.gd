@@ -175,7 +175,12 @@ func _on_contact(body: Node) -> void:
 
 ## What a blow takes off: more the faster it was moving.
 func _blow() -> int:
-	return clampi(roundi(_speed / SPEED_PER_DAMAGE * harm_factor), 0, MOST_DAMAGE)
+	return blow_at(_speed)
+
+
+## What a blow at this speed takes off, at the level it was cast at.
+func blow_at(speed: float) -> int:
+	return clampi(roundi(speed / SPEED_PER_DAMAGE * harm_factor), 0, MOST_DAMAGE)
 
 
 ## A Push shoves it like anything else that is loose.

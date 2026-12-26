@@ -6,6 +6,10 @@ extends RefCounted
 ## first. These were Wizard's own methods and private helpers; the step itself runs in Wizard's
 ## physics tick, in the same order as before.
 
+# the states that change the walk and run by a clock of the wizard's, and the field counting each
+const TIMED := {"slowed": "slow_time", "mired": "sink_time", "tangled": "tangle_time",
+	"hasted": "haste_time", "sturdy": "obsidian_time"}
+
 
 ## The sideways speed of the body's own, with the wind taken off: the wind can push a wizard along
 ## without a step. A wall or the end of the world stops a blown body dead, and one that is stopped
@@ -21,26 +25,26 @@ static func walk(w: Wizard, speed: float) -> void:
 	w.pad.walk = clampf(speed / pace, -1.0, 1.0) if pace > 0.0 else 0.0
 
 
-## How fast the wizard walks now: half of it when out of stamina, and each thing that slows, mires,
-## tangles, hastens, armors or changes the wizard
-## on top of that.
+## How fast the wizard walks now (`BodyStates.walking`).
+static func walking_speed(w: Wizard) -> float:
+	return BodyStates.walking(w.stamina > 0.0, _is_on.bind(w))
+
+
+## Whether the wizard is in a state that changes the walk.
+static func _is_on(state: String, w: Wizard) -> bool:
+	match state:
+		"bear":
+			return w.bear.on
+		"golem":
+			return w.golem.on
+		"bleeding":
+			return _bleeding(w)
+	return TIMED.has(state) and float(w.get(TIMED[state])) > 0.0
+
+
 ## Whether a wound is bleeding the wizard (a Hemorrhage in the world, found through its group).
 static func _bleeding(w: Wizard) -> bool:
 	return w.is_inside_tree() and Hemorrhage.on(w.get_tree(), w) != null
-
-
-static func walking_speed(w: Wizard) -> float:
-	# the factors are multiplied in this order, as they always were
-	var pace := Wizard.SPEED if w.stamina > 0.0 or w.bear.on else Wizard.SPEED * 0.5
-	pace *= BodyStates.pace("slowed") if w.slow_time > 0.0 else 1.0
-	pace *= BodyStates.pace("mired") if w.sink_time > 0.0 else 1.0
-	pace *= BodyStates.pace("tangled") if w.tangle_time > 0.0 else 1.0
-	pace *= BodyStates.pace("hasted") if w.haste_time > 0.0 else 1.0
-	pace *= BodyStates.pace("sturdy") if w.obsidian_time > 0.0 else 1.0
-	pace *= WildShape.speed if w.bear.on else 1.0
-	pace *= GolemForm.speed if w.golem.on else 1.0
-	pace *= BodyStates.pace("bleeding") if _bleeding(w) else 1.0
-	return pace
 
 
 ## Gives the wizard a sideways speed to carry through the air: a push off a vine, say.

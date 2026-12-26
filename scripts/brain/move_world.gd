@@ -113,6 +113,7 @@ static func safe_beside(go: MoveDo, tile: Vector2i, side: int, columns: int) -> 
 	var row := tile.y
 	var stay := 1.0 / BrainPriors.num("cast_rate")
 	var walked := 0.0
+	var time := 0.0  # seconds into the walk
 	var best := WorldNav.NONE
 	var least: float = go.brain.threat.hazard_at(MoveMap.feet(tile)) * stay
 	for k in range(1, columns + 1):
@@ -123,7 +124,10 @@ static func safe_beside(go: MoveDo, tile: Vector2i, side: int, columns: int) -> 
 				if walked + harm * stay < least:
 					least = walked + harm * stay
 					best = there
-				walked += harm * MoveMap.TILE / Wizard.SPEED
+				var paces := go.brain.picture.paces()
+				var long := paces.seconds(MoveMap.TILE, time)
+				time += long
+				walked += harm * long
 				row = there.y
 				break
 	return best
@@ -216,7 +220,9 @@ static func kit(go: MoveDo) -> Dictionary:
 	var silence_pts: Array[Vector2] = []
 	for ring: Sighting in go.brain.notice.known(&"silences"):
 		silence_pts.append(ring.global_position)
+	var paces := go.brain.picture.paces()
 	var out := {"failed": go.failed.duplicate(), "silence_pts": silence_pts,
+		"pace": paces.at(), "paces": paces,
 		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen.duplicate(),
 		"spells": spells, "levels": levels,
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,

@@ -93,3 +93,32 @@ func test_a_cure_elsewhere_ends_what_was_cast_on_them_here() -> void:
 		assert_false(is_instance_valid(ill), spell)
 	caster.free()
 	victim.free()
+
+
+## Bathe's page shows what its washing takes off: no more and no less.
+func test_bathe_says_all_it_washes_away() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	victim.slow_time = 9.0
+	victim.tangle_time = 9.0
+	victim.sink_time = 9.0
+	victim.daze_time = 9.0
+	victim.rage_time = 9.0
+	victim.fear_time = 9.0
+	victim.burning_time = 9.0
+	victim.oiled_time = 9.0
+	_curse_and_cut(victim, _lab.player)
+	var snail := InvincibleSnail.new()
+	snail.target = victim
+	_lab.add_child(snail)
+	await wait_physics_frames(2)
+	var before := victim.bubbles.states().keys()
+	Substances.wash(victim)
+	await wait_seconds(0.8)  # (the snail takes a moment to go)
+	assert_true(before.has("pursued"), "a snail is after them")
+	var after := victim.bubbles.states().keys()
+	var washed := before.filter(func(state: String) -> bool: return not state in after)
+	washed.sort()
+	var said: Array = Array(SpellData.spells["Bathe"].removes)
+	said.sort()
+	assert_eq(washed, said)
+	victim.free()

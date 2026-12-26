@@ -147,7 +147,7 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 	_body_id = body.get_instance_id()  # (for the recorder)
 	_body = body
 	_answers = _answer(body)
-	var out := {"dir": 0.0, "speed": WALK, "jump": false, "replan": false, "climb": false,
+	var out := {"dir": 0.0, "speed": _walk_of(body), "jump": false, "replan": false, "climb": false,
 		"let_go": false, "drop": false}
 	waiting_for_stair = false
 	waiting_way = {}
@@ -184,7 +184,7 @@ func steer(body: CharacterBody2D, delta: float) -> Dictionary:
 		if not at_landing:
 			out["replan"] = true  # it is somewhere else, and has to find its way back to the landing
 		elif SwingStair.is_joined(body.get_tree(), from, goal_tile,
-			Vector2(goal_tile - from).length() * TILE / WALK + _answer(body)):
+			Vector2(goal_tile - from).length() * TILE / _walk_of(body) + _answer(body)):
 			_ride = goal_tile
 			_ride_from = from.y
 			_ride_time = 0.0
@@ -218,7 +218,7 @@ func _ride_steer(body: CharacterBody2D, feet: Vector2, delta: float, out: Dictio
 		_gave_up_stair.erase(_ride)
 	# a swing, and the walk across
 	var gave_up: bool = _ride_time > BrainMoves.wait("stair",
-		SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / WALK + _answers,
+		SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / _walk_of(body) + _answers,
 		int(_gave_up_stair.get(_ride, 0)))
 	if gave_up:
 		_gave_up_stair[_ride] = int(_gave_up_stair.get(_ride, 0)) + 1
@@ -297,6 +297,11 @@ func _leap_or_walk(body: CharacterBody2D, feet: Vector2, grounded: bool, delta: 
 		out["jump"] = true  # a step up that is a little too sheer to walk
 		_hop = _airtime()
 	return _track(out, feet, goal_tile, delta)
+
+
+## How fast the body walks now: a hurried one is asked for all of its haste.
+func _walk_of(body: CharacterBody2D) -> float:
+	return WizardMotion.walking_speed(body) if body is Wizard else WALK
 
 
 ## Seconds a jump is in the air, up and down to the same height.

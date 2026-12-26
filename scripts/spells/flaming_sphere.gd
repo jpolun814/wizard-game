@@ -55,7 +55,7 @@ var _sun: Sprite2D
 var _age := 0.0
 var _puff := 0.0
 var _drag := 1.0               # how much of its way it covers this frame (a wind holds it back)
-var _pulled := Vector2.ZERO    # a pull on it this frame
+var _gained := 0.0             # the sideways speed pulls have given it, on top of its own roll
 
 
 func _ready() -> void:
@@ -131,9 +131,12 @@ func catch_up(ticks: int) -> void:
 ## Rolls on, climbs a wall that blocks it, falls when there is nothing under it.
 func _move(delta: float) -> void:
 	var before := global_position
+	_turn_if_pulled_back()
 	var wall := KinematicCollision2D.new()
 	var blocked := test_move(global_transform, Vector2(direction * 3.0, 0.0),
 		wall) and absf(wall.get_normal().x) >= STEEP
+	if blocked and _gained * direction > 0.0:
+		_gained = 0.0  # the wall takes the speed that was carrying it into the wall
 	if blocked and not test_move(global_transform, Vector2(0.0, -4.0)):
 		_climbing += delta
 		if _climbing > CLIMB_LIMIT:
@@ -143,14 +146,31 @@ func _move(delta: float) -> void:
 		velocity = Vector2(direction * 20.0, -CLIMB * _drag)  # up the face, pressed to it
 	else:
 		_climbing = 0.0
-		velocity.x = direction * SPEED * _drag + _pulled.x
+		velocity.x = (direction * SPEED + _gained) * _drag
 		velocity.y = minf(velocity.y + GRAVITY * delta, FALL_MAX)
 		if is_on_floor():
 			velocity.y = maxf(velocity.y, 0.0)
+			_gained *= 1.0 - _ground_loss() * delta
 	_drag = 1.0
-	_pulled = Vector2.ZERO
 	move_and_slide()
 	_rolled += global_position.distance_to(before)
+
+
+## A pull that has beaten its own roll turns it round: it goes on at the speed it really has, and
+## what is left over its own roll the new way is what it has gained.
+func _turn_if_pulled_back() -> void:
+	var going := direction * SPEED + _gained
+	if going * direction < 0.0:
+		direction = -direction
+		_gained = going - direction * SPEED
+
+
+## The share of its gained speed the ground takes each second: what the engine's damping takes from
+## a boulder rolling on it (a solid disc, whose turning is half as hard to stop as its travel).
+static func _ground_loss() -> float:
+	var travel: float = ProjectSettings.get_setting("physics/2d/default_linear_damp")
+	var turning: float = ProjectSettings.get_setting("physics/2d/default_angular_damp")
+	return (travel + 0.5 * turning) / 1.5
 
 
 ## The knock on a person's own wizard in a replay (the group "touchers"): this node does not run
@@ -247,13 +267,19 @@ func heading() -> Vector2:
 
 ## A pull on it (a hole). It rolls on the ground, so only the sideways part moves it.
 func pull(force: Vector2, delta: float) -> void:
-	_pulled.x += force.x * delta
+	_gained += force.x * delta
+
+
+## How fast it is going along the ground, whichever way.
+func rolling_speed() -> float:
+	return absf(direction * SPEED + _gained)
 
 
 ## A Barrier or a gust sends it back the other way, or on, along the ground.
 func reflect(way: Vector2) -> void:
-	if absf(way.x) > 0.1:
-		direction = signf(way.x)
+	if absf(way.x) > 0.1 and signf(way.x) != direction:
+		direction = -direction
+		_gained = -_gained  # what a pull gave it goes back with it
 
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a

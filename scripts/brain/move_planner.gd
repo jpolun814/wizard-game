@@ -9,11 +9,11 @@ extends RefCounted
 
 ## the way in hand
 var in_hand: MovePlan
-## tile -> {"plan", "from", "book"}: ways asked for and not yet taken up
+## tile -> {"plan", "from", "book", "pace"}: ways asked for and not yet taken up
 var plans := {}
 var plan_to := WorldNav.NONE
 var plan_from := WorldNav.NONE
-## tile -> [where it stood, its stamina, silences known] when no way was found
+## tile -> [where it stood, its stamina, silences known, its walking pace] when no way was found
 var no_way := {}
 
 var _go: MoveDo
@@ -51,7 +51,7 @@ func ask(to: Vector2i) -> String:
 	var kept: Dictionary = plans.get(to, {})
 	# (one thought from where it no longer stands is thought again: what was worked out is remembered,
 	# so it is quick)
-	if kept.is_empty() or kept["from"] != here:
+	if kept.is_empty() or kept["from"] != here or _outpaced(kept):
 		# one thing is thought of at a time: a thing asked while another is thought of is asked again
 		if not thinking():
 			_begin_thought(here, to)
@@ -101,12 +101,13 @@ func ask_before(to: Vector2i) -> bool:
 	var was: Array = no_way[to]
 	# (a ring that has faded may have been what shut it)
 	return (was[0] == MoveWorld.standing_on(_go) and _go.wizard.stamina <= float(was[1])
-			and was[2] == _go.brain.notice.known(&"silences").size())
+			and was[2] == _go.brain.notice.known(&"silences").size()
+			and _go.brain.flat_out() <= float(was[3]) + 0.5)
 
 
 func remember_no_way(to: Vector2i) -> void:
 	var silences := _go.brain.notice.known(&"silences").size()
-	no_way[to] = [MoveWorld.standing_on(_go), _go.wizard.stamina, silences]
+	no_way[to] = [MoveWorld.standing_on(_go), _go.wizard.stamina, silences, _go.brain.flat_out()]
 
 
 func _begin_thought(from: Vector2i, to: Vector2i) -> void:
@@ -116,8 +117,17 @@ func _begin_thought(from: Vector2i, to: Vector2i) -> void:
 	PerfTimer.begin(&"planner_ground")
 	var seen := MoveWorld.ground_seen(_go, from, there)
 	PerfTimer.end(&"planner_ground")
-	in_hand = MovePlan.new(seen, from, there, MoveWorld.kit(_go))
-	plans[to] = {"plan": in_hand, "from": from, "book": _go.wizard.ledger.version}
+	var kit := MoveWorld.kit(_go)
+	in_hand = MovePlan.new(seen, from, there, kit)
+	plans[to] = {"plan": in_hand, "from": from, "book": _go.wizard.ledger.version,
+		"pace": kit["pace"]}
+
+
+## Whether a way thought to its end was thought at a walk its body has lost since. (One still being
+## thought of is left to finish, or a pace that comes and goes would never let it.)
+func _outpaced(kept: Dictionary) -> bool:
+	return (not _is_busy(kept["plan"]) and _go.wizard.stamina > 0.0
+		and float(kept.get("pace", 0.0)) > _go.brain.flat_out() + 0.5)
 
 
 ## A frame's thinking, and the forgetting.
@@ -143,7 +153,7 @@ func has_thought(to: Vector2i) -> bool:
 	if _is_busy(plan) or not plan.found:
 		return false
 	# thought with other pages, or with more stamina than it has now where it could not wait for it
-	if (kept["book"] != _go.wizard.ledger.version
+	if (kept["book"] != _go.wizard.ledger.version or _outpaced(kept)
 			or not plan.can_be_paid(_go.wizard.stamina, _go.wizard.max_stamina)):
 		plans.erase(to)
 		return false

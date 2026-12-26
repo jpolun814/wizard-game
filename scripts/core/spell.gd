@@ -140,8 +140,11 @@ const LEVEL_WORDS := {
 ## and the next
 ## harm what one blow takes; its kind is its school's (`Damage.kind_of`), lightning for what is made
 ## of it
+## shock what a pool it comes down in gives to everyone else standing in that water (never to the
+## one the blow itself strikes: one cast is one blow)
 ## states {state of BodyStates: seconds}; freezes_after: seconds in it before the cold takes hold
 ## throw, way, pull the speed it throws a body, "away" "toward" "up" "aside"; the pull it keeps up
+## pull_reach pixels from its middle at which that pull has faded to nothing (`Motion.drawn_in`)
 ## shares_cost, waits, steps part of each cost it makes them pay; seconds it lies in wait; it
 ## strikes a footfall, so a still body is not struck
 ## begins, from_rock for one from the "sky": how far over the one it is drawn at it begins to fall
@@ -149,6 +152,8 @@ const LEVEL_WORDS := {
 ## that it looks for the rock, with no platform under it
 ##   passes    what it falls through on the way: "leaves" (a great tree's), "platforms"
 ##   kept_up   it goes on only while the caster casts nothing else
+##   drowns    its harm is drowning (`Lungs`): none until the air a body holds is gone, and no law
+##             of blows touches it
 ## follows, level, sight, hits_caster it goes with the one struck; its stroke can only be drawn near
 ## level; it needs them seen; the caster is struck too
 @export var strikes := {}

@@ -16,7 +16,6 @@ strikes = {
 "by": "ground",
 "half": 80.0,
 "after": 0.9,
-"states": {"mired": 1.5},
 "hits_caster": true
 }
 drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, 20), "size": 0.8}

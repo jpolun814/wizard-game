@@ -24,30 +24,24 @@ func test_a_page_it_saw_a_rival_pick_up_is_expected_though_it_holds_one() -> voi
 	assert_gt(_brain.belief.spells_of(_rival).get("Ignite", 0.0), before)
 
 
-# --- a spell with no record is not one that is never cast (#209) ---
+# --- no spell is expected before the match shows it (#354; #209) ---
 
 
-func test_every_attack_has_a_chance_before_any_is_seen() -> void:
+func test_every_attack_is_as_likely_as_any_other_before_any_is_seen() -> void:
 	var chances := BrainBelief.chances({}, 0)
+	var usual: float = chances["Ignite"]
+	assert_gt(usual, 0.0)
 	for name: String in SpellData.that_strike():
-		assert_gt(chances.get(name, 0.0), 0.0, name)
+		assert_almost_eq(chances.get(name, 0.0), usual, 0.000001, name)
 
 
-func test_an_unrecorded_page_seen_taken_is_expected() -> void:
+func test_a_cast_seen_makes_that_spell_the_likelier() -> void:
+	var chances := BrainBelief.chances({"Frostbolt": 1}, 1)
+	assert_gt(chances["Frostbolt"], BrainBelief.chances({}, 0)["Frostbolt"])
+	assert_gt(chances["Frostbolt"], chances["Ignite"])
+
+
+func test_a_page_seen_taken_is_expected() -> void:
 	for name: String in ["Slam", "Lodestone", "Fireworks", "Bat Swarm"]:
 		var unseen: float = BrainBelief.chances({}, 0)[name]
 		assert_gt(BrainBelief.chances({}, 0, {name: true})[name], unseen, name)
-
-
-func test_an_unrecorded_spell_is_taken_to_be_cast_as_often_as_spells_are() -> void:
-	var shares: Dictionary = BrainPriors.data()["spell_share"]
-	var total := 0.0
-	var recorded := 0
-	for name: String in SpellData.spells:
-		if shares.has(name):
-			total += float(shares[name])
-			recorded += 1
-			assert_eq(BrainPriors.spell_share(name), float(shares[name]), name)
-	for name: String in SpellData.spells:
-		if not shares.has(name):
-			assert_almost_eq(BrainPriors.spell_share(name), total / recorded, 0.000001, name)

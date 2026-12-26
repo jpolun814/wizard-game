@@ -11,6 +11,9 @@ var hangs := false
 var casts: Array[Dictionary] = []
 var holds: Array[Dictionary] = []   # {"dir", "from" (seconds into the leg)}
 var seconds := 0.0
+# the walking pace a flight was worked out at (0 where the leg is no flight): a body slower than
+# that does not come down where it says
+var pace := 0.0
 var hurt := 0.0                # the harm it reckons to take on it
 # the stamina and maximum stamina it takes, its casts at the size they are drawn
 var spent := 0.0

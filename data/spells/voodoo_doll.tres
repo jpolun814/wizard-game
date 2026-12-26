@@ -9,6 +9,7 @@ school = "Blood"
 gesture = "pin"
 cost = 30.0
 effect = "Make a voodoo doll of someone and punch it to hurt them."
+applies = Array[String](["doll"])
 damage = "1 dmg"
 sounds = {"bind": "voodoo_doll__bind", "stab": "voodoo_doll__stab"}
 strikes = {

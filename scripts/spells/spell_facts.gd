@@ -1,58 +1,12 @@
 class_name SpellFacts
 extends RefCounted
 
-## What a spell is worth to a wizard who has to choose one, worked out from the spell's own numbers
-## (its `Spell` resource: cost, damage, speed, warning, span, pellets) and nothing else,
-## so that changing a spell's cost or damage changes the AI's choices with no new measurement. The
-## AI's temperament (how fast a rival gets out of the way, how much it minds spending)
-## is the only thing assumed, and it is written here, once, as figures about the rival and the
-## wizard, never about a spell.
+## Figures read off a spell's own data for the AI: its heal line, and what a heal leaves a wizard
+## with once what it does to them has run its course. Worked out from the `Spell` resource, so that
+## changing a spell's numbers changes what the AI makes of it.
 
-## Seconds in which a rival who can move has got out of the way of what is coming at them: the
-## chance that a thing which needs `t` seconds to land still lands is e^(-t / REACTION).
-## (Measured on the AI's own play: single shots at 0.3 to 0.5 seconds' flight landed on 55 to 60% of
-## the wizards they were thrown at.)
-# (the owner's own play, 33 matches: from a shot coming within 400 px to a turn or a jump, median
-# 0.88 s, quartiles 0.52 to 1.37; `tools/measure_people.py`, 2026-11-24)
-const REACTION := 0.8
-## A rival standing still is at least this likely to be struck, whatever the delay.
-const STANDING_FLOOR := 0.75
 ## How wide a body is for a spread of pieces to catch it, in pixels.
 const BODY := 48.0
-## Seconds one attack takes a wizard from the start of its stroke to the next: what a held rival
-## could be made to take in each second of it.
-const CYCLE := 1.5
-## A blow that comes at a wizard in a fight does about this much, and one comes this many seconds
-## apart at the most pressing (what a rival's shots have done, taken from the spells).
-const TYPICAL_BLOW := 14.0
-const BLOW_GAP := 1.5
-## How often an attack lands on a rival who is free to move (the figure measured on the AI's own
-## shots, 55 to 60%): holding a rival only wins what the attacks would have missed.
-# (measured again, 2026-11-24, `tools/measure_people.py`: shots at an AI wizard land 49% moving and
-# 66% standing, 1,745 shots; at the owner only 16% and 23%, 503 shots: a person is about three times
-# harder to hit)
-const FREE_LANDING := 0.6
-
-static var _cache := {}
-
-
-## The parts of a damage line: {"direct": 5.0, "per_sec": 6.0} from "5 dmg + 6 dmg/sec", or zeros
-## for a spell that deals none ("Kills" counts as a great deal, 200).
-static func parse_damage(text: String) -> Dictionary:
-	var out := {"direct": 0.0, "per_sec": 0.0}
-	if text == "":
-		return out
-	if text == "Kills":
-		out["direct"] = 200.0
-		return out
-	for part in text.split("+"):
-		var words := part.strip_edges().split(" ")
-		if words.size() >= 2 and words[0].is_valid_float():
-			if words[1].begins_with("dmg/sec"):
-				out["per_sec"] += words[0].to_float()
-			elif words[1].begins_with("dmg"):
-				out["direct"] += words[0].to_float()
-	return out
 
 
 ## The parts of a heal line ("+55 max stamina", "+3 max stamina/sec"): {"at_once": 55.0, "per_sec":

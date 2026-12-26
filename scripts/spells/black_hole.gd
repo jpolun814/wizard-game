@@ -8,14 +8,16 @@ extends Node2D
 ## near are swallowed. It does no harm itself: it gathers everything up for your other spells.
 
 const LIFE := 5.0
-# how far the pull reaches: a few screens, and it fades to nothing at the edge
-const REACH := 2600.0
 # pull strength at the middle; it falls off steeply, so it is fierce close in and a faint tug from
 # far off
 const PULL := 4500.0
 const SWALLOW_RADIUS := 120.0 # shots this close are swallowed
 const DANGER_RADIUS := 200.0  # the AI wizards keep this far from the middle
 const DARK := Color(0.55, 0.35, 0.8)
+
+# how far the pull reaches: a few screens, and it fades to nothing at the edge (in the spell's data,
+# where the AI reads it too)
+static var reach: float = SpellData.spells["Black Hole"].strikes["pull_reach"]
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var pull := PULL  # grown with the level in _ready
@@ -76,9 +78,9 @@ func pull_on(body: Node2D) -> Vector2:
 func _force_at(point: Vector2) -> Vector2:
 	var to_middle := global_position - point
 	var distance := to_middle.length()
-	if distance > REACH or distance < 4.0:
+	if distance < 4.0:
 		return Vector2.ZERO
-	return to_middle.normalized() * pull * pow(1.0 - distance / REACH, 3.0)
+	return to_middle.normalized() * Motion.drawn_in(pull, reach, distance)
 
 
 ## Any shot that comes close spirals in and is gone.

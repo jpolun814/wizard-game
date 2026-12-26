@@ -84,6 +84,19 @@ static func falls_on(does: Dictionary, over: Dictionary) -> bool:
 	return true
 
 
+## Whether what stands at these feet stands on what can be dug, the rock or a ridge of the peaks,
+## not on a bough or a plank over it (a Sinkhole drawn there opens below them). The first thing met
+## from just over the feet down, over the depth of a plank's wood; with nothing there, the rock is
+## taken to be under them.
+func on_rock(feet: Vector2) -> bool:
+	var depth := Vector2(0.0, SpellTargets.IN_WOOD)
+	var hit := look_along(feet - depth, feet + depth, SpellTargets.STANDS)
+	if hit.is_empty():
+		return true
+	var body: CollisionObject2D = hit["collider"]
+	return body.collision_layer & 1 != 0 or body.get_parent() is MountainRidges
+
+
 ## Whether there is a ceiling over a point that an icicle could hang from.
 func ceiling_over(point: Vector2) -> bool:
 	if not wizard.eyes.on_screen(point):
@@ -106,18 +119,6 @@ func bad_drop(dx: float) -> bool:
 	if ground.y - wizard.global_position.y <= jump_rise():
 		return false
 	return wizard.nav != null and not wizard.nav.can_stand(brain.tile_of(ground))
-
-
-## Whether lava or burning ground lies within `far` past someone, on the side away from here.
-func lava_beyond(feet: Vector2, far: float) -> bool:
-	var away := signf(feet.x - wizard.global_position.x)
-	for k in range(1, int(far / ArenaGen.TILE) + 1):
-		var there := Vector2(feet.x + away * k * ArenaGen.TILE, feet.y - 6.0)
-		if not wizard.eyes.on_screen(there):
-			break  # (what lies past the screen is not seen)
-		if away != 0.0 and brain.danger.lethal_at(there):
-			return true
-	return false
 
 
 ## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily

@@ -12,7 +12,7 @@ extends Node
 ## target cooldown, and for an AI its strength (how fit it thinks itself to fight), caution and
 ## recharging (holding its spells to get stamina back)
 ## (flags: letters, W wet B burning O oiled F frozen S slowed Z asleep or fainted D dazed H hasted V
-## veiled M muted L flying, P drawing a spell,
+## veiled M muted L flying, T tangled Q mired I bleeding X hexed N on the run, P drawing a spell,
 ## C typing a chant, E waiting for a way over water, R resting, G holding its spells to recharge)
 ## person the person at this machine, twenty times a second: x y vx vy floor stamina max_stamina
 ## drawing anim, then where their screen is centered
@@ -439,6 +439,11 @@ func _flags(w: Wizard) -> String:
 	if w.veil > 0: out += "V"
 	if WizardStatus.is_muted(w): out += "M"
 	if w.flying: out += "L"
+	var states: Dictionary = w.bubbles.states()
+	for mark: Array in [["tangled", "T"], ["mired", "Q"], ["bleeding", "I"], ["hexed", "X"],
+			["fleeing", "N"]]:
+		if states.has(mark[0]):
+			out += mark[1]
 	if w.pen.active() or w.casting: out += "P"  # drawing a spell
 	if w.brain != null and w.brain.chant.typing != "": out += "C"  # typing a chant
 	if w.brain != null and w.brain.settle > 0.0: out += "E"  # standing while a way over water grows

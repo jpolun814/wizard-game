@@ -19,7 +19,6 @@ strikes = {
 "half": 60.0,
 "after": 0.5,
 "lasts": 6.0,
-"states": {"mired": 1.0},
 "throw": 800.0,
 "way": "up",
 "hits_caster": true
