@@ -25,6 +25,12 @@ var dice: RandomNumberGenerator
 var target: Wizard
 var caster: Wizard
 var fights := false
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _mark: Sprite2D
 var _age := 0.0
 var _until_cast := 0.4
@@ -125,4 +131,4 @@ func _draw() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_until_cast", "fights"])
+	return PackedStringArray(["_age", "_until_cast", "fights", "_dice_state"])

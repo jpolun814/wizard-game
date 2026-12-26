@@ -7,11 +7,11 @@ const NOTHING_STANDS: Array[String] = ["Adrenaline", "Barbs", "Barrier", "Bathe"
 	"Cauterize", "Crimson Veil", "Eldritch Blast", "Faint", "Featherfall", "Fire Breath", "Fireworks",
 	"Frostbolt", "Golem", "Gust", "Hunter's Mark", "Ignite", "Jolt", "Lodestone", "Mud Mask",
 	"Obsidian Armor", "Pebble", "Push", "Rocket Jump", "Scythe", "Shadow Step", "Sinkhole", "Slam",
-	"Sneak", "Spark", "Thorn Whip", "Thunderclap", "Tide Surf", "Water Jet", "Wild Shape"]
+	"Sneak", "Spark", "Thorn Whip", "Thunderclap", "Water Jet", "Wild Shape"]
 # (a hound is at its page and gone within a second, whoever stays; the rest are held up by their
-# caster)
+# caster, and a wave by its rider: the water it leaves is told with the pools, see PondTelling)
 const GOES_WITH_ITS_CASTER: Array[String] = ["Bloodhound", "Hex", "Leech", "Octopus", "Raise Dead",
-	"Shadow Cast", "Voodoo Doll"]
+	"Shadow Cast", "Tide Surf", "Voodoo Doll"]
 
 var _lab: Lab
 var _room: Array[Node] = []

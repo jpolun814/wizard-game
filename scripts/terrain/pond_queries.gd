@@ -31,6 +31,21 @@ static func shared(tree: SceneTree, one: Dictionary, other: Dictionary) -> bool:
 			return true
 	return false
 
+## The surface of a pool's water at an x that lies over it, or INF: not lava, and nothing at an x
+## the pool does not span. A flowing pool answers from its grid, the sea of the
+## ocean (fixed water that never flows, so it has no grid) from the top of its box: a wave or a lily
+## pad rides the one as it rides the other.
+static func level_at(pond: Pond, x: float) -> float:
+	if pond.lava:
+		return INF
+	if pond.grid != null:
+		return pond.grid.surface_at(x)
+	# nobody has seen it yet, so its liquid has not begun to flow: it lies as it was dug
+	if x >= pond.global_position.x and x <= pond.global_position.x + pond.width:
+		return pond.global_position.y
+	return INF
+
+
 ## The surface of water at this x that lies at the height `y` or below it, no further below than
 ## `reach` (INF when there is none): what a thing drawn over
 ## a pool settles on. Water above `y` does not count, so nothing floats on a pool that lies over its
@@ -38,7 +53,7 @@ static func shared(tree: SceneTree, one: Dictionary, other: Dictionary) -> bool:
 static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> float:
 	var best := INF
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
+		var level := level_at(pond, x)
 		if level < INF and level >= y - 6.0 and level - y <= reach and level < best:
 			best = level
 	return best
@@ -48,7 +63,7 @@ static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> 
 ## (a pad drawn there floats on it); INF if not.
 static func surface_near(tree: SceneTree, x: float, near: float, reach: float) -> float:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
+		var level := level_at(pond, x)
 		if level < INF and absf(level - near) <= reach:
 			return level
 	return INF
@@ -60,15 +75,21 @@ static func spill(parent: Node, ground: Terrain, point: Vector2, amount: float,
 	var pond := (_lava_near(parent.get_tree(), point) if molten
 		else water_near(parent.get_tree(), point))
 	if pond == null:
-		pond = Pond.new()
-		pond.lava = molten
-		pond.loose = true
-		pond.width = 32.0
-		pond.depth = 64.0
-		pond.ground = ground
-		pond.position = point - Vector2(16.0, 0.0)
-		parent.add_child(pond)
+		pond = puddle(parent, ground, point - Vector2(16.0, 0.0), molten)
 	pond.pour(point, amount)
+	return pond
+
+
+## An empty puddle of its own, to begin at a point.
+static func puddle(parent: Node, ground: Terrain, at: Vector2, molten := false) -> Pond:
+	var pond := Pond.new()
+	pond.lava = molten
+	pond.loose = true
+	pond.width = 32.0
+	pond.depth = 64.0
+	pond.ground = ground
+	pond.position = at
+	parent.add_child(pond)
 	return pond
 
 ## The puddle of lava that has room at a point of the world, or null if there is none. A pool the
@@ -105,7 +126,9 @@ static func wet_span(pond: Pond, x: float) -> Vector2:
 static func draw_off(pond: Pond, area: Rect2, amount: float) -> float:
 	if pond.grid == null:
 		return 0.0
-	return pond.grid.take(area, amount)
+	var took := pond.grid.take(area, amount)
+	pond.stirred = pond.stirred or took > 0.0
+	return took
 
 
 ## The stretch of surface that ice drawn between two x positions would cover, as

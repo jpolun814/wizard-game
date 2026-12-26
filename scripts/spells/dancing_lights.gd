@@ -18,6 +18,12 @@ const COLORS := [Color("#ff6fae"), Color("#6fd8ff"), Color("#ffe36f"), Color("#8
 var dice: RandomNumberGenerator
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var caster: Wizard  # set by the arena before it enters the tree
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 # how long the lights stay: the spell's helps time, grown with the level in _ready
 var _seconds := 0.0
 var _age := 0.0
@@ -116,4 +122,4 @@ class Mote extends Node2D:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age"])
+	return PackedStringArray(["_age", "_dice_state"])

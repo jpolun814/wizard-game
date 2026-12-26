@@ -32,6 +32,7 @@ const KNOCK := Vector2(430.0, -430.0)
 # a face whose normal is this sideways or more is a wall to climb, not a slope to roll up
 const STEEP := 0.8
 const PUFF_GAP := 0.07         # seconds between the licks of flame it leaves behind
+const DIE := 0.4               # seconds it takes to go out
 
 # the spell's level when cast (SpellCast.add sets it), and its burn grown with it in _ready
 var level := 1
@@ -49,7 +50,8 @@ var _burnt := {}               # who it has burned lately -> seconds until it ca
 var _clear := false            # it has rolled out of its caster: from then on it burns them too
 # the ticks of a person's own wizard that it struck: their machine plays them over (see touch)
 var _struck := {}
-var _out := false
+# counts down from DIE once it is going out: a clock, so a latecomer is told how far it is
+var _fading := -1.0
 var _turn := 0.0               # the turn of the ball, for the glow of its heart
 var _sun: Sprite2D
 var _age := 0.0
@@ -91,7 +93,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _out:
+	if _fading >= 0.0:
+		_fading = maxf(_fading - delta, 0.0)
+		modulate.a = _fading / DIE
+		if _fading == 0.0:
+			queue_free()
 		return
 	_age += delta
 	var rain := _under_rain()
@@ -223,23 +229,23 @@ func quench() -> void:
 
 
 func _go_out(steam: bool) -> void:
-	if _out:
+	if _fading >= 0.0:
 		return
-	_out = true
-	remove_from_group("fires")
-	remove_from_group("shots")
-	remove_from_group("danger")
-	remove_from_group("ground_watchers")
+	_fading = DIE
+	_leave_the_groups()
 	Fx.smoke(get_parent(), global_position,
 		Color(0.88, 0.92, 0.96, 0.7) if steam else Color(0.3, 0.25, 0.25, 0.6), 5, 22.0,
 		60.0 if steam else 20.0)
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.4)
-	fade.tween_callback(queue_free)
+
+
+## What is going out is no fire any more, to anything.
+func _leave_the_groups() -> void:
+	for group: String in ["fires", "shots", "danger", "ground_watchers"]:
+		remove_from_group(group)
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _out and Touching.would_touch(_circle, global_transform, point)
+	return _fading < 0.0 and Touching.would_touch(_circle, global_transform, point)
 
 
 func _draw() -> void:
@@ -293,5 +299,10 @@ func hit_source() -> Object:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray([
-		"_age", "_out", "_clear", "_climbing", "_rolled", "_gained", "direction", "velocity"])
+	return PackedStringArray(["_age", "_fading", "_clear", "_climbing", "_rolled",
+		"_gained", "direction", "velocity"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if _fading >= 0.0:
+		_leave_the_groups()

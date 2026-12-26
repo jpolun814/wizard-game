@@ -33,6 +33,7 @@ var mine := false
 # they look
 var look := PartsLook.DEFAULT_LOOK
 var caster: Wizard  # whose shadow it is (a brain fooled by it takes it for them)
+var familiar := ""  # the school of the caster's familiar as it was cast ("" for none)
 var state: MatchState  # what counts the words it has said to the person (see decoy_hints)
 var _age := 0.0
 var _dead := false
@@ -71,8 +72,8 @@ func _ready() -> void:
 	_body.play("idle")
 	add_child(_body)
 	# a caster with a familiar has a copy of it that follows the decoy (33_familiars.md)
-	if caster != null and caster.ledger != null and caster.ledger.familiar != "":
-		_bring_familiar.call_deferred(caster.ledger.familiar)
+	if familiar != "":
+		_bring_familiar.call_deferred(familiar)
 	if magic != null:
 		_magic = magic
 		# a decoy is a shadow: its staff shows the school it was made with
@@ -243,4 +244,4 @@ func _vanish() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "hp", "_facing", "look"])
+	return PackedStringArray(["_age", "hp", "_facing", "look", "familiar"])

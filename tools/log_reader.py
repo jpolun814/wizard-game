@@ -129,7 +129,7 @@ def games(folder, recursive=False, also=()):
 
 def this_person(path):
     """The id of the wizard played at the machine that wrote this log: the one its `person` records are of. None where it has none. On a machine that
-    joined a game the others' wizards are written down as a person's too (none of them has a brain there), so the kind alone does not say which."""
+    joined a game the other people's wizards are written down as a person's too, so the kind alone does not say which."""
     person, wizards = {}, collections.defaultdict(list)  # t -> where the person was; t -> [(id, x, y)]
     for r in read(path, only=('"wizard"', '"person"'), report=False):
         if r["type"] == "person":

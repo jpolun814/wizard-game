@@ -324,9 +324,15 @@ func _peers_changed() -> void:
 				_pages_gone.rpc_id(peer, _taken_reads)
 			if not _bonds_done.is_empty():
 				_bonds_gone.rpc_id(peer, _bonds_done)
+			_tell_newcomer(peer)
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
+
+
+## Whatever else the host of this kind of scene has to say to one who has just come into it.
+func _tell_newcomer(_peer: int) -> void:
+	pass
 
 
 ## On a machine that came into the scene late: the reads it missed, each with its wizard and pages,

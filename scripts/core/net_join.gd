@@ -45,13 +45,28 @@ extends RefCounted
 ## they sleep, and no longer the safety from each source; whoever comes in late is told what spells
 ## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
 ## newcomer the pits it has (Terrain._dug_before).
-## 13 (2026-12-26): a narrow jungle's ground has no step beside a pool near its middle. The beams
+## 13 (2026-12-26): a latecomer is told more of what stands (#419): how far a storm, a swarm, a
+## snail or a sphere has faded, how far a sphere has rolled, the page in a hound's mouth, a decoy's
+## familiar, a Tide Surf still riding, where the dice of a storm, a whirlwind, spores and the like
+## have got to, burning ground (StandingCasts._left_burning), the water spells have moved (_poured)
+## and what the fallen left (World._laid_before); a --server game says nobody is at it
+## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle. The beams
 ## (Eldritch Blast, Jolt) strike whoever their picture meets, and it ends there (#366).
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
 const OK_SERVER := "ok, dedicated server"
+# and from one started with --server, where the joiner drives their own wizard but nobody is at the
+# host, whose wizard a brain plays
+const OK_UNMANNED := "ok, nobody at the host"
+
+
+## The word a host with this setup lets a joiner in with.
+static func welcome(netserver: bool, unmanned: bool) -> String:
+	if netserver:
+		return OK_SERVER
+	return OK_UNMANNED if unmanned else OK
 
 
 ## The hello a joining game sends first: its protocol number, as JSON text.

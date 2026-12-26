@@ -98,6 +98,120 @@ func test_ice_on_water_thaws_when_it_would_have() -> void:
 	assert_lt(float(slab["thaws"]), whole - SETTLE / 120.0, "it has its whole time again")
 
 
+## #419: what is on its way out goes for a newcomer too, when it goes for everyone else.
+func test_what_is_on_its_way_out_goes_for_a_newcomer_too() -> void:
+	var ways := {
+		"Blizzard": func(thing: Node) -> void: thing.dissipate(),
+		"Hailstorm": func(thing: Node) -> void: thing.dissipate(),
+		"Insect Plague": func(thing: Node) -> void: thing.disperse(),
+		"Immortal Snail": func(thing: Node) -> void: thing.heard([]),
+		"Flaming Sphere": func(thing: Node) -> void: thing._go_out(true),
+	}
+	for spell: String in ways:
+		await _clear()
+		var made: Node = await _remade(spell, ways[spell])
+		var fires := made.is_in_group("fires")
+		# (the longest of these takes 1.2 s)
+		await wait_physics_frames(ceili(1.3 * Engine.physics_ticks_per_second))
+		assert_false(is_instance_valid(made), "%s is still there" % spell)
+		assert_false(fires, "%s is still a fire" % spell)
+
+
+func test_a_sphere_has_no_more_way_before_it_for_a_newcomer() -> void:
+	await _clear()
+	var had := {}
+	var sphere := (await _remade("Flaming Sphere", func(thing: Node) -> void:
+		had["rolled"] = thing._rolled)) as FlamingSphere
+	assert_gt(had["rolled"], 0.0)
+	assert_gt(sphere._rolled, had["rolled"], "it has its whole way before it again")
+
+
+func test_sunk_lily_pads_carry_no_newcomer() -> void:
+	await _clear()
+	var made := await _remade("Lily Pads", func(thing: Node) -> void: thing.sink())
+	var platforms := made.find_children("*", "StaticBody2D", true, false)
+	assert_eq(platforms.size(), 0, "there are still platforms under the sunk pads")
+
+
+func test_a_hound_is_told_with_the_page_in_its_mouth() -> void:
+	await _clear()
+	_cast("Bloodhound")
+	await wait_physics_frames(2)
+	var sent := _lab.get_children().filter(func(node: Node) -> bool:
+		return node is PagePickup and not _room.has(node))
+	var page := sent[0] as PagePickup
+	page.name = "PageSent"
+	var cast: Dictionary = _lab.standing._casts.back()
+	var hound: Node = cast["things"][0]
+	hound.page = page
+	hound.carrying = true
+	var states := [StandingCasts.state_of(hound, cast["born"][0])]
+	var data: Array = cast["data"]
+	_take_away()
+	var made: Node = _lab.standing.make(data, states)[0]
+	assert_true(made.carrying, "it has nothing in its mouth")
+	assert_eq(made.page, page)
+	made._leave()
+	states = [StandingCasts.state_of(made, cast["born"][0])]
+	_take_away()
+	made = _lab.standing.make(data, states)[0]
+	assert_false(made.is_in_group("mobs"), "one that is leaving can still be hit")
+	await wait_physics_frames(ceili(1.3 * Engine.physics_ticks_per_second))
+	assert_false(is_instance_valid(made), "one that is leaving is still there")
+
+
+## #419: the oil is gone once it is lit, and the fire it has become is no cast's.
+func test_the_ground_lit_oil_leaves_burning_is_told() -> void:
+	await _clear()
+	_cast_from("Oil Slick", TestStage.floor_spot(_lab, -20))
+	await wait_physics_frames(SETTLE)
+	var cast: Dictionary = _lab.standing._casts.back()
+	cast["things"][0]._go_up()
+	await wait_physics_frames(SETTLE)
+	var had := _patches()
+	assert_gt(had.size(), 0, "nothing burns where the oil was")
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.patches()))
+	_take_away()
+	for patch: Hazard in had:
+		patch.free()
+	_lab.standing._left_burning(told)
+	_lab.standing._left_burning(told)  # (told again by another machine)
+	await wait_physics_frames(2)
+	var made := _patches()
+	assert_eq(made.size(), had.size(), "not the patches there were")
+	assert_almost_eq(made[0].global_position.x, float(told[0]["at"].x), 1.0)
+	assert_eq(made[0].width, told[0]["values"]["width"])
+	assert_gt(made[0]._age, float(told[0]["values"]["_age"]) - 0.01, "it has its whole time again")
+
+
+func _patches() -> Array:
+	return get_tree().get_nodes_in_group("fires").filter(func(node: Node) -> bool:
+		return node is Hazard and not node.is_queued_for_deletion())
+
+
+## #419: the copy of its caster's familiar is the decoy's, as its look is, and stays with it.
+func test_the_familiar_of_a_decoy_whose_caster_has_left_is_there() -> void:
+	await _clear()
+	var spot := TestStage.floor_spot(_lab, -10)
+	TestStage.reset_wizard(_lab.player, spot)
+	_lab.player.ledger.set_familiar("Fire")
+	_lab.casting.by("Decoy", SpellData.spells["Decoy"].targeting, spot, 0.0,
+		SpellSweep.info_for("Decoy", _lab.player, spot), _lab.player)
+	await wait_physics_frames(SETTLE)
+	var cast: Dictionary = _lab.standing._casts.back()
+	var states := [StandingCasts.state_of(cast["things"][0], cast["born"][0])]
+	var data: Array = cast["data"].duplicate()
+	data[5] = "Wizard99"
+	_take_away()
+	await wait_physics_frames(10)  # (the old copy goes with the old decoy)
+	var decoy: Node = _lab.standing.make(data, states)[0]
+	await wait_physics_frames(2)
+	var copies := _lab.get_children().filter(func(node: Node) -> bool:
+		return node is Familiar and node.wizard == decoy)
+	assert_eq(copies.size(), 1, "the decoy has lost its familiar")
+	_lab.player.ledger.set_familiar("")
+
+
 ## Casts, lets `after` do something to what stands, and gives it as a newcomer has it made.
 func _remade(spell: String, after: Callable) -> Node:
 	_cast(spell)
@@ -236,3 +350,138 @@ func _clear() -> void:
 			node.queue_free()
 	TestStage.reset_wizard(_rival, TestStage.floor_spot(_lab, -7))
 	await wait_physics_frames(2)
+
+
+## #419: the water a spell has spilled or taken up lies the same for a newcomer.
+func test_the_water_a_wave_spills_is_told() -> void:
+	await _clear()
+	_cast_from("Tide Surf", TestStage.floor_spot(_lab, -20))
+	await wait_seconds(3.5)
+	var puddle: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if pond.loose:
+			puddle = pond
+	assert_not_null(puddle, "the wave spilled nothing")
+	if puddle == null:
+		return
+	await wait_seconds(1.0)
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.water()))
+	var had := puddle.grid.total()
+	var place := puddle.global_position
+	var wet := PondQueries.wet_box(puddle)
+	_as_built()
+	_lab.standing._poured(told)
+	await wait_physics_frames(2)
+	var made: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if pond.loose and pond.global_position.distance_to(place) < 1.0:
+			made = pond
+	assert_not_null(made, "the ground is dry there")
+	if made != null:
+		assert_almost_eq(made.grid.total(), had, had * 0.02 + 0.02)
+		assert_almost_eq(PondQueries.wet_box(made).get_center().x, wet.get_center().x, 48.0)
+
+
+func test_a_pool_water_was_taken_from_is_told_and_a_still_one_is_not() -> void:
+	await _clear()
+	var pool := get_tree().get_first_node_in_group("ponds") as Pond
+	pool.ensure_grid()
+	assert_eq(_lab.standing.water(), [], "a pool nobody touched is sent")
+	var full := pool.grid.total()
+	assert_gt(PondQueries.draw_off(pool, pool.grid.world_rect(), 5.0), 4.9)
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.water()))
+	_as_built()  # (the newcomer's pool)
+	pool.ensure_grid()
+	_lab.standing._poured(told)
+	await wait_physics_frames(2)
+	assert_almost_eq(pool.grid.total(), full - 5.0, 0.5)
+
+
+func test_a_wave_still_riding_is_there_for_a_newcomer_and_takes_no_more_water() -> void:
+	await _clear()
+	_cast_from("Tide Surf", TestStage.floor_spot(_lab, -20))
+	await wait_physics_frames(30)
+	var cast: Dictionary = _lab.standing._casts.back()
+	assert_eq(cast["data"][0], "Tide Surf", "nothing of the wave stands")
+	if cast["data"][0] != "Tide Surf":
+		return
+	var states := [StandingCasts.state_of(cast["things"][0], cast["born"][0])]
+	var data: Array = cast["data"]
+	_take_away()
+	var made: Array = _lab.standing.make(data, states)
+	assert_eq(made.size(), 1)
+	if made.size() == 1:
+		assert_eq((made[0] as TideSurf).carried, states[0]["values"]["carried"])
+
+
+func test_a_wave_that_is_over_leaves_nobody_surfing_and_a_dry_one_rides_on() -> void:
+	for over: bool in [true, false]:
+		await _clear()
+		_cast_from("Tide Surf", TestStage.floor_spot(_lab, -20))
+		await wait_physics_frames(20)
+		var cast: Dictionary = _lab.standing._casts.back()
+		var wave := cast["things"][0] as TideSurf
+		wave.carried = 0.0  # (as on dry ground: nothing taken up, and still riding)
+		if over:
+			wave._end()
+		var states := [StandingCasts.state_of(wave, cast["born"][0])]
+		var data: Array = cast["data"]
+		_take_away()
+		_lab.player.surf_time = 0.0
+		var made: Array = _lab.standing.make(data, states)
+		await wait_physics_frames(2)
+		var riding := made.size() == 1 and is_instance_valid(made[0])
+		assert_eq(riding, not over, "over: %s" % over)
+		assert_eq(_lab.player.surf_time > 0.0, not over, "surfing, over: %s" % over)
+
+
+func test_a_machine_with_water_moved_already_takes_no_others() -> void:
+	await _clear()
+	var at := TestStage.floor_spot(_lab, -20)
+	PondQueries.spill(_lab, _lab.terrain(), at, 4.0)
+	await wait_seconds(1.0)
+	var told: Array = _lab.standing.water()
+	var shifted: Array = told.duplicate(true)
+	for word: Array in shifted:
+		word[0] += Vector2(6.0, 0.0)
+		word[2] = Rect2((word[2] as Rect2).position + Vector2(6.0, 0.0), (word[2] as Rect2).size)
+	# one who has been here all along is told by the newcomer of what the newcomer was told
+	var puddles := _puddles().size()
+	_lab.standing._poured(shifted)
+	await wait_physics_frames(2)
+	assert_eq(_puddles().size(), puddles, "one with the water is given it again")
+	# and one who comes in is told by every friend there, each a little differently
+	_as_built()
+	_lab.standing._poured(told)
+	_lab.standing._poured(shifted)
+	await wait_physics_frames(2)
+	assert_eq(_puddles().size(), told.filter(func(w: Array) -> bool: return w[1]).size())
+
+
+func _puddles() -> Array:
+	return get_tree().get_nodes_in_group("ponds").filter(func(p: Pond) -> bool: return p.loose)
+
+
+## The water as a machine that has just built the world has it.
+func _as_built() -> void:
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if pond.loose:
+			pond.free()
+		else:
+			pond.stirred = false
+			pond.grid = null
+
+
+## #419: a copy made from the cast's seed would throw its dice from the start again.
+func test_a_hailstorm_made_again_drops_its_stones_where_the_old_one_does() -> void:
+	await _clear()
+	_cast_from("Hailstorm", TestStage.floor_spot(_lab, -20))
+	await wait_physics_frames(60)
+	var cast: Dictionary = _lab.standing._casts.back()
+	var old := cast["things"][0] as Hailstorm
+	var states := [StandingCasts.state_of(old, cast["born"][0])]
+	var next := old.dice.randf()
+	var data: Array = cast["data"]
+	_take_away()
+	var made: Array = _lab.standing.make(data, states)
+	assert_eq((made[0] as Hailstorm).dice.randf(), next)

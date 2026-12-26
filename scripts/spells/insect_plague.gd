@@ -23,11 +23,13 @@ const INSECTS := 16
 # how far over and under its cloud falling weather (snow, hail) is taken to reach
 const WEATHER_REACH := 200.0
 const ART := preload("res://art/fx/insect.png")
+const SCATTER := 0.6              # seconds it takes to scatter
 
 var radius := RADIUS    # the size of the cloud, grown with the level in _begin
 var insects := INSECTS  # as thick in a wider cloud, so there are more of them
 var _idle := 0.0
-var _dispersing := false
+# counts down from SCATTER once the swarm scatters: a clock, so a latecomer is told how far it is
+var _thinning := -1.0
 var _target: Wizard
 
 
@@ -44,7 +46,11 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 
 
 func _act(delta: float) -> void:
-	if _dispersing:
+	if _thinning >= 0.0:
+		_thinning = maxf(_thinning - delta, 0.0)
+		modulate.a = _thinning / SCATTER
+		if _thinning == 0.0:
+			queue_free()
 		return
 	_target = _nearest_wizard()
 	if _target == null:
@@ -161,16 +167,12 @@ func _struck_in_the_wet_or_wind() -> bool:
 
 ## The swarm scatters and is gone.
 func disperse() -> void:
-	if _dispersing:
-		return
-	_dispersing = true
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.6)
-	fade.tween_callback(queue_free)
+	if _thinning < 0.0:
+		_thinning = SCATTER
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _dispersing and point.distance_to(global_position) < radius + 10.0
+	return _thinning < 0.0 and point.distance_to(global_position) < radius + 10.0
 
 
 func _draw() -> void:
@@ -180,7 +182,7 @@ func _draw() -> void:
 		var round_it := _age * (2.2 + 0.3 * float(k % 4)) + phase
 		var at := Vector2(cos(round_it),
 			sin(round_it * 1.3)) * radius * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
-		if _dispersing:
+		if _thinning >= 0.0:
 			at *= 1.0 + 3.0 * clampf((1.0 - modulate.a), 0.0, 1.0)
 		var frame := int(_age * 18.0 + float(k)) % 2
 		draw_texture_rect_region(ART,
@@ -191,4 +193,4 @@ func _draw() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_idle", "_dispersing"])
+	return PackedStringArray(["_age", "_idle", "_thinning"])

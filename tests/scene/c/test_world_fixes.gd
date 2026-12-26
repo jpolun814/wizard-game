@@ -195,6 +195,7 @@ func test_nothing_is_asked_of_a_node_that_has_gone() -> void:
 	decoy.state = world.state
 	decoy.caster = world.player
 	decoy.look = world.player.look
+	decoy.familiar = "Fire"
 	world.add_child(decoy)
 	decoy.free()
 	await wait_process_frames(3)

@@ -124,17 +124,27 @@ func sink() -> void:
 	if _sinking >= 0.0:
 		return
 	_sinking = 0.0
+	_drop_platforms()
+
+
+## Nothing stands on them from now on.
+func _drop_platforms() -> void:
 	for platform in _statics:
 		platform.queue_free()
 	_statics.clear()
 
 
 func _burned_down() -> void:
-	for platform in _statics:
-		platform.queue_free()
+	_drop_platforms()
 	queue_free()
 
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
 	return super() + PackedStringArray(["_age", "_sinking"])
+
+
+func show_standing(said: Dictionary) -> void:
+	super(said)
+	if _sinking >= 0.0:
+		_drop_platforms()

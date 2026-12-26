@@ -75,3 +75,34 @@ func test_a_pit_told_twice_is_dug_once() -> void:
 	ground._dug_before([pit])
 	ground.dug(spot, 50.0, 80.0, PackedFloat32Array())
 	assert_eq(ground._digs.size(), 1)
+
+
+## #419: the host decides what becomes of a wall and a boulder, and a blow struck while it was out
+## of the room (reading its stats, say) was lost to everyone. One of those in the room stands in.
+func test_someone_in_the_room_decides_while_the_host_is_out_of_it() -> void:
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
+	var earth := ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	var wall := StoneWall.new()
+	wall.wall_texture = earth
+	wall.spell = "Stone Wall"
+	_lab.add_child(wall)
+	wall.setup("Stone Wall", TestStage.floor_spot(_lab, -10) + Vector2(0.0, -90.0), 0.0)
+	var boulder := Boulder.new()
+	boulder.earth = earth
+	boulder.position = TestStage.floor_spot(_lab, -14)
+	_lab.add_child(boulder)
+	Net._scenes = {}
+	for thing: Node2D in [wall, boulder]:
+		var had: float = thing._health
+		thing.struck(10.0, thing.global_position)
+		assert_almost_eq(thing._health, had - 10.0, 0.01, "nobody takes the blow")
+		# the host is told it with the rest of what stands
+		assert_eq(StandingCasts.state_of(thing, Vector2.ZERO)["values"]["_health"], thing._health)
+	# someone before this machine in line, and the host itself, decide in its stead
+	for there: Dictionary in [{2: "lab"}, {1: "lab"}]:
+		Net._scenes = there
+		var had: float = wall._health
+		wall.struck(10.0, wall.global_position)
+		assert_eq(wall._health, had, "two machines decide: %s here" % there)

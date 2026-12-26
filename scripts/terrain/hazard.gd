@@ -25,6 +25,14 @@ static func place(parent: Node, at: Vector2, patch_width: float, life: float) ->
 			other._age = 0.0
 			other._life = life
 			return other
+	var hazard := lay(at, patch_width, life)
+	# lava lands inside a physics callback, where a new area cannot be added yet
+	parent.add_child.call_deferred(hazard)
+	return hazard
+
+
+## A patch of its own, still to be added to the world.
+static func lay(at: Vector2, patch_width: float, life: float) -> Hazard:
 	var hazard := Hazard.new()
 	hazard.width = patch_width
 	hazard._life = life
@@ -36,14 +44,13 @@ static func place(parent: Node, at: Vector2, patch_width: float, life: float) ->
 	shape.position = Vector2(0, -7)
 	hazard.add_child(shape)
 	hazard.collision_mask = 6  # the player and enemies
-	# lava lands inside a physics callback, where a new area cannot be added yet
-	parent.add_child.call_deferred(hazard)
 	return hazard
 
 
 func _ready() -> void:
 	add_to_group("danger")
 	add_to_group("fires")
+	add_to_group("patches")
 	# a ragged fire over the patch (the box is in world space)
 	_flames = Flames.lay(self,
 		Rect2(global_position + Vector2(-width * 0.5, -6.0), Vector2(width, 12.0)),
@@ -69,6 +76,11 @@ func quench() -> void:
 func danger_at(point: Vector2) -> bool:
 	return (absf(point.x - global_position.x) < width * 0.5 + 8.0
 			and absf(point.y - global_position.y) < 30.0)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_life", "width"])
 
 
 ## Scorched ground with a glow of embers under the flames.
