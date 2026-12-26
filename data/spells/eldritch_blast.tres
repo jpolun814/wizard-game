@@ -15,7 +15,7 @@ sounds = {"blast": "eldritch_blast__blast"}
 strikes = {
 "by": "ray",
 "reach": 640.0,
-"half": 20.0,
+"half": 6.0,
 "harm": 16.0
 }
 drawn = {"lead": 0.4, "size": 0.8}

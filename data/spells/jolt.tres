@@ -17,7 +17,7 @@ parts = Array[Dictionary]([{"where": "ray", "reach": 520.0, "does": [{"do": "tou
 strikes = {
 "by": "ray",
 "reach": 520.0,
-"half": 18.0,
+"half": 2.5,
 "harm": 14.0,
 "states": {"hasted": 1.5},
 "level": true
