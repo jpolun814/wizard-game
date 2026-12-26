@@ -224,11 +224,20 @@ func test_a_spell_from_the_top_of_a_tree_comes_down_in_this_world() -> void:
 		assert_between(world.ground_below(high).y, ground - 2600.0, ground - 1000.0, "its crown")
 
 
-## Every spell that lands on the ground, drawn on a high bough, lands on that bough: drawn a little
-## over it, and drawn a little way into its wood.
-func test_a_spell_drawn_on_a_high_bough_lands_on_it() -> void:
+## A spell drawn on a high bough (in one jungle: a world is slow to build).
+func test_spells_drawn_on_a_high_bough() -> void:
 	var world := await _first_world("jungle")
 	var bough := await _high_bough(world)
+	await _every_ground_spell_lands_on_it(world, bough)
+	await _what_has_a_width_ends_where_it_does(world, bough)
+	await _a_geyser_runs_a_whole_burst(world, bough)
+	await _a_sinkhole_opens_in_the_ground_below(world, bough)
+	_an_ai_wizard_aims_at_it(world, bough)
+
+
+## Every spell that lands on the ground lands on the bough: drawn a little over it, and drawn a
+## little way into its wood.
+func _every_ground_spell_lands_on_it(world: World, bough: Vector2) -> void:
 	for dip: float in [-12.0, 12.0]:
 		var at := bough + Vector2(0.0, dip)
 		for spell: String in ["Bramble", "Liana", "Flytrap", "Geyser", "Mudslide", "Oil Slick",
@@ -243,9 +252,7 @@ func test_a_spell_drawn_on_a_high_bough_lands_on_it() -> void:
 
 
 ## A pool or a thicket half over a bough's end stops where the bough does.
-func test_what_has_a_width_ends_where_the_bough_does() -> void:
-	var world := await _first_world("jungle")
-	var bough := await _high_bough(world)
+func _what_has_a_width_ends_where_it_does(world: World, bough: Vector2) -> void:
 	var end := bough
 	while absf(SpellTargets.ground_below(world.get_world_2d(), end + Vector2(8.0, -30.0)).y
 			- end.y) < 24.0:
@@ -258,47 +265,46 @@ func test_what_has_a_width_ends_where_the_bough_does() -> void:
 		made[0].free()
 
 
-## A pool on the rock does not climb a plank just over it, as a ridge's flank is.
+## A pool on the rock does not climb a plank just over it, as a ridge's flank is (no world needed).
 func test_a_pool_on_the_rock_does_not_climb_a_plank_beside_it() -> void:
-	var world := await _first_world()
-	var at := world.floor_under(world.player.global_position + Vector2(300.0, -200.0))
-	var space := world.get_world_2d()
+	var at := Vector2(0.0, 300.0)
+	_slab(at + Vector2(0.0, 20.0), Vector2(400.0, 40.0), 1)
+	await wait_physics_frames(2)
+	var space := get_viewport().world_2d
 	var before := OpenGround.run(space, at, 120.0, 9)
-	var plank := StaticBody2D.new()
-	plank.collision_layer = 16
-	var shape := CollisionShape2D.new()
-	shape.shape = RectangleShape2D.new()
-	(shape.shape as RectangleShape2D).size = Vector2(40.0, 6.0)
-	shape.one_way_collision = true
-	plank.add_child(shape)
-	plank.position = at + Vector2(45.0, -16.0)
-	world.add_child(plank)
+	_slab(at + Vector2(45.0, -16.0), Vector2(40.0, 6.0), 16)
 	await wait_physics_frames(2)
 	assert_eq(OpenGround.run(space, at, 120.0, 9), before)
 
 
+func _slab(at: Vector2, size: Vector2, layer: int) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = layer
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = size
+	body.add_child(shape)
+	body.position = at
+	add_child_autofree(body)
+
+
 ## A geyser on a bough bursts and spills its water like any other.
-func test_a_geyser_on_a_bough_runs_a_whole_burst() -> void:
-	var world := await _first_world("jungle")
-	var bough := await _high_bough(world)
+func _a_geyser_runs_a_whole_burst(world: World, bough: Vector2) -> void:
 	var geyser: Geyser = (await _cast_at(world, "Geyser", bough))[0]
 	await wait_seconds(Geyser.LIFE + 0.5)
 	assert_almost_eq(geyser.global_position.y, bough.y, 8.0)
 	assert_engine_error_count(0)
+	geyser.free()
 
 
 ## What digs stays in the earth.
-func test_a_sinkhole_drawn_on_a_bough_opens_in_the_ground_below() -> void:
-	var world := await _first_world("jungle")
-	var bough := await _high_bough(world)
+func _a_sinkhole_opens_in_the_ground_below(world: World, bough: Vector2) -> void:
 	var made := await _cast_at(world, "Sinkhole", bough)
 	assert_gt((made[0] as Node2D).global_position.y, bough.y + 200.0)
 
 
 ## An AI wizard draws its ground stroke where the spell will take it: on the bough under its mark.
-func test_an_ai_wizard_aims_a_ground_spell_at_the_bough_under_its_mark() -> void:
-	var world := await _first_world("jungle")
-	var bough := await _high_bough(world)
+func _an_ai_wizard_aims_at_it(world: World, bough: Vector2) -> void:
 	var rival: Wizard = world.rivals[0]
 	rival.global_position = bough
 	rival.eyes.snap()
