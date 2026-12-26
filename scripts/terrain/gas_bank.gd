@@ -63,7 +63,8 @@ func _ready() -> void:
 	_emitter.angle_max = 180.0
 	_emitter.angular_velocity_min = -20.0
 	_emitter.angular_velocity_max = 20.0
-	_emitter.texture = Fx.tex("smoke_04")
+	_emitter.texture = Fx.soft("smoke_04")
+	_emitter.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_emitter.scale_amount_min = 64.0 / Fx.TEX_SIZE
 	_emitter.scale_amount_max = 110.0 / Fx.TEX_SIZE
 	var ramp := Gradient.new()

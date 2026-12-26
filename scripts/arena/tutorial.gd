@@ -1,175 +1,125 @@
 class_name Tutorial
 extends Lab
 
-## The tutorial room: a level stretch of ground with something in the way at each place, and the
-## pages that answer it lying at the foot of it. The book
-## starts empty, as in a match; reading a page (Tab) puts its spell in the book. Nothing is
-## explained on screen but the keys to walk and jump at the very
-## start. What shuts the way: a dummy and a giant that strike down whoever walks past them standing,
-## a pond and a pit too wide to cross, turrets that
-## hit whoever has no cover, thorns too long to walk through, a cliff too high to jump, a gap too
-## wide for one jump and a dark stretch of hidden spikes. The
-## last gates ask for two things together (light and fire, a leap and fire). It is the waiting
-## room's own ground, but stamina runs out here as it does in a
-## match, and the portal at the far end leads back to the first screen.
+## The tutorial room: one tight, linear run through every core skill — moving, reading pages,
+## casting shapes, countering real creatures and world hazards, typing a chant, leveling a spell
+## with duplicates, bonding a familiar — ending in a short gauntlet with no new pages. The book
+## starts empty, as in a match, and each stop lays only the pages needed for what stands ahead
+## (duplicates stay when a lesson needs higher levels). Only movement keys are shown at the start;
+## the spellbook shows every gesture. Taking a hit inside a guarded zone resets you to that stop.
 
-# water too wide to jump, shallow enough to wade, and full of piranhas
-const POND_SPAN := Vector2i(24, 44)
-const POND_ROWS := 2.0
-# the room is wide, so that the places are far apart. It is 33 chunks wider than before: the two
-# veil rows (docs/handoff/32b_levels_build.md step 8) went in after the first turret stretch, and
-# every later place moved on by 118 columns; the corpse candle's row (ROW_C, 33b step 7) moved
-# them on by 72 more; the portal stands at the far wall
-const CHUNKS := 158
+const CHUNKS := 75
 const WORDS := Color("#efe3cf")
 const MENU := "res://scenes/menu.tscn"
-
-## The pages that lie in the room: the column each lies at and its pages. Pages that go together lie
-## fanned out like cards, as a wizard's first pages do in a
-## match, and one read takes them all; any of them does the work at its place.
-const PAGE_SPOTS := [
-	[-16, ["Ignite", "Frostbolt", "Stonefall"]],
-	[-2, ["Faint"]],
-	[17, ["Frost Bridge", "Lily Pads", "Spark"]],
-	[52, ["Barrier", "Stone Wall", "Smoke Screen"]],
-	[298, ["Ignite", "Fire Breath"]],
-	[348, ["Liana"]],
-	[366, ["chant:double_jump"]],
-	[396, ["Flare", "Glowcap"]],
-	[471, ["Rocket Jump", "Featherfall", "Push"]],
-	[508, ["Earthquake", "Stonefall"]],
-	[522, ["Eclipse", "Decoy"]],
-	[563, ["Gust", "Tornado"]],
-	[SLOW_PAGES, ["Blizzard", "Mudslide"]],
-]
-# where whoever falls is on their feet again: the start of the place they were working on
-const STARTS := [-31, -22, 0, 12, 47, 108, 157, 216, 294, 344, 362, 394, 468, 506, 518, 524, 561,
-	598,
-	630, 684, 742, 806, 852]
-const HINT_UNTIL := -21.0   # the keys to walk and jump show until the wizard has gone this far
-# from here on the ground is this many rows higher than before: too high to jump, a vine climbs it
-const CLIFF_COL := 355
-const CLIFF_ROWS := 7.0
-# a gap too wide for one jump and not for two (the chant of the double jump)
-const CHANT_GAP := Vector2i(376, 389)
-const CHANT_GAP_ROWS := 4.0
-# a pit far too wide to jump, on the high ground: the spells listed carry a jump across it
-const GAP_SPAN := Vector2i(478, 503)
-const GAP_ROWS_DOWN := 4.0
-const THICKET_SPAN := Vector2i(308, 340)   # thorns across the way, far too long to walk through
-const THICKET_DARK := Vector2i(448, 460)   # thorns at the end of the dark stretch
-# a wall of brick three columns thick and ten rows high: no jump clears it, and an earthquake or a
-# boulder brings it down
-const WALL_COL := 514
-# (a rocket jump lifts a wizard about fifteen rows, so a wall that can be rocket-jumped is not tall
-# enough)
-const WALL_ROWS := 26
-# an eye that shoots whoever it sees, over a stretch with thorns at the far end of it
-const SENTINEL_COL := 544
-const SENTINEL_REACH := 480.0
-const SENTINEL_ZONE := Vector2i(530, 556)
-const GAS_SPAN := Vector2i(570, 593)    # three banks of poison gas
-const GAS_HEIGHT := 7
-const PIT_TWO := Vector2i(600, 625)     # a second pit, for the same leap
-# a pond of piranhas in the dark, for the light and the Spark together
-const POND_TWO := Vector2i(648, 666)
-const DARK_POND := Vector2i(630, 676)
-const THICKETS := [THICKET_SPAN, THICKET_DARK]
-## The last place before the gauntlet teaches slowing: one skeleton that runs faster than a wizard
-## can stands guard over a stretch of level ground, and the
-## pages that answer it (a Blizzard and a Mudslide) lie at its foot. One blow from it is a death, as
-## a giant's is: it cannot be outrun, so it is slowed (the snow or the mud laid
-## ahead of the wizard, not under them) and then shot.
-const SLOW_PAGES := 686
-const SLOW_POST := 720   # where the fast skeleton stands
-const SLOW_ZONE := Vector2i(698, 738)   # a blow struck here is a death
-
-## The gauntlet at the end: the gates the room has taught, but not one after another: each place
-## puts several together, so that the wizard has to know which
-## spell answers which and in what order. A pit that is leapt under the fire of turrets, with a
-## giant waiting where the leap lands. Water with a thicket
-## on its far bank and skeletons standing in the thorns. A dark stretch where spikes and a thicket
-## full of skeletons can only be seen by a light. A tall wall
-## with gas behind it and an eye past that. A gap that lands in thorns, then a pit that lands in
-## more thorns. There are no pages here: what is needed has been
-## read, and it is for the wizard to know what to use and when.
-const TURRETS_TWO := [760, 766]
-const TURRET_ZONE_TWO := Vector2i(754, 806)
-const PIT_THREE := Vector2i(774, 799)  # a leap, under the turrets' fire
-const POND_THREE := Vector2i(810, 831)
-const THICKET_FOUR := Vector2i(834, 846)   # on the far bank, with skeletons standing in it
-# the last gate: a gap for the double jump, and then the way out
-const CHANT_GAP_TWO := Vector2i(854, 867)
-# standing in the thorns at their posts, who fight whoever comes near
-const SKELETONS := [837, 840, 843]
-const GAUNTLET_FROM := 742
-const GAUNTLET_PITS := [[PIT_THREE, GAP_ROWS_DOWN], [CHANT_GAP_TWO, CHANT_GAP_ROWS]]
-const GAUNTLET_THICKETS := [THICKET_FOUR]
-const GAUNTLET_ZONES := [TURRET_ZONE_TWO, POND_THREE, THICKET_FOUR]
-const DARK_COLOR := Color(0.03, 0.03, 0.05)   # as dark as it is far under the ground in a match
+const HINT_UNTIL := -21.0  # movement keys hide once the wizard walks past this column
+const DARK_COLOR := Color(0.002, 0.002, 0.004)  # genuinely pitch-dark without a light source
 const THICKET_LAYERS := 10
-# where it is dark: the spikes in it are seen only by a light
-const DARK_SPAN := Vector2i(400, 462)
-# the first column of each strip of spikes, each three columns wide
-const SPIKE_STRIPS := [406, 418, 430]
-const TURRETS := [70, 80, 90]   # (they see 15 columns, so no page lies within sight of them)
-const TURRET_ZONE := Vector2i(60, 106)
-# the two veil rows, after the first turret stretch (docs/handoff/32b_levels_build.md step 8). Each
-# turret fires its first shot ROW_FIRST_SHOT seconds after a wizard comes into sight: its bolt meets
-# a wizard still walking toward it, so each turret lands one blow. Its sight is 15 columns, so no
-# page lies within sight of a turret. Turrets are 6 columns apart: their blows land 0.64 s apart
-# (Crimson Veil's cooldown is 0.5 s).
-const ROW_FIRST_SHOT := 0.6
-const ROW_A_START := 108
-const ROW_A_PAGE := 112
-const ROW_A_TURRETS := [130, 136]
-const ROW_A_ZONE := Vector2i(115, 151)
-const ROW_B_START := 157
-const ROW_B_PAGE := 160
-const ROW_B_TURRETS := [178, 184, 190, 196]
-const ROW_B_ZONE := Vector2i(163, 211)
-# the third veil row, after Row B (33b step 7): a Necromancy bell lies before it. Seven turrets,
-# six
-# columns apart as the rows before, so their bolts land 0.64 s apart. Crimson Veil at level 4 stops
-# five blows (2 plus its level less one); with the corpse candle's three levels it stops eight,
-# enough
-# for all seven. Without the candle the sixth bolt gets through.
-const ROW_C_BELL := 214
-const ROW_C_START := 216
-const ROW_C_TURRETS := [236, 242, 248, 254, 260, 266, 272]
-const ROW_C_ZONE := Vector2i(221, 287)
-const DUMMY_COL := -6       # in the way at the first place: a target to practice on
-const GIANT_ZONE := Vector2i(2, 12)   # a blow from the giant here is a death
-# in the way at the second: it holds its place and fights whoever comes near (it has too much
-# strength to be killed: a Faint is the way)
-const GIANT_COL := 6
-const GIANT_HP := 10000   # so much that it is not worth a single blow: a Faint is the way past
-# three fireballs: the tutorial's dummy falls quickly, so each try is seen through
-const DUMMY_HP := 36
-
-# how far below the wizard the view rests: enough to see the spikes at the bottom of a pit from its
-# edge
+# the view rests lower so the spikes at the bottom of a pit stay on screen from its edge
 const PIT_VIEW := 70.0
+
+# Stop 1: basic combat against a real skeleton
+const SKELETON_COL := -7
+
+# Stop 2: block projectiles from turrets
+const TURRETS := [22, 30]  # (turrets see 15 columns, so the page at 4 lies out of sight)
+const TURRET_ZONE := Vector2i(14, 36)
+
+# Stop 3: cross a piranha pond, then burn through brambles
+const POND_SPAN := Vector2i(48, 62)
+const POND_ROWS := 2.0
+const THICKET_SPAN := Vector2i(74, 90)
+
+# Stop 4: climb a cliff with Liana, then double-jump chant across a spiked gap
+const CLIFF_COL := 102
+const CLIFF_ROWS := 7.0
+const CHANT_GAP := Vector2i(116, 130)
+const CHANT_GAP_ROWS := 4.0
+
+# Stop 5: light up a dark tunnel hiding spikes
+const DARK_SPAN := Vector2i(138, 174)
+const SPIKE_STRIPS := [152, 160, 168]
+
+# Stops 6-7: spell levels (Rocket Jump) and familiar (+3 Fire levels from the drake).
+# Rocket Jump gains +10% drive speed per level ("5%" * LEVEL_STEP_SCALE = 2.0):
+#   Level 1 = 600 px/s (~15.1 rows; clears Wall A's 12 rows)
+#   Level 3 = 720 px/s (~19.5 rows with 2 duplicates; clears Wall B's 17 rows, L1 falls short)
+#   Level 6 = 900 px/s (~27.0 rows with the drake; clears Wall C's 23 rows, L3 falls short)
+# Each wall is solid bedrock rising from the flat floor and dropping back down to the next stop.
+const ROCKET_A_PAGE := 178
+const ROCKET_A_WALL := Vector2i(184, 189)
+const ROCKET_A_ROWS := 12.0
+const ROCKET_B_PAGE := 195
+const ROCKET_B_WALL := Vector2i(201, 206)
+const ROCKET_B_ROWS := 17.0
+const ROCKET_C_BELL := 212
+const ROCKET_C_WALL := Vector2i(218, 223)
+const ROCKET_C_ROWS := 23.0
+
+# Stop 8: more real-world counters (giant, brick wall, poison gas)
+const GIANT_COL := 242
+const GIANT_HP := 10000  # too tough to fight head-on: Faint is the way past
+const GIANT_ZONE := Vector2i(237, 247)
+const WALL_COL := 260
+const WALL_ROWS := 26  # too tall to rocket-jump over: quake or boulder brings it down
+const GAS_SPAN := Vector2i(274, 289)
+const GAS_HEIGHT := 7
+
+# Stop 9: compact final gauntlet (no new pages)
+const GAUNTLET_GAP := Vector2i(308, 322)
+const TURRETS_TWO := [326, 332]
+const TURRET_ZONE_TWO := Vector2i(306, 338)
+const POND_TWO := Vector2i(342, 354)
+const THICKET_TWO := Vector2i(357, 367)
+const GAUNTLET_SKELETONS := [360, 364]
+const DARK_GAUNTLET := Vector2i(372, 400)
+const GAUNTLET_SPIKES := [378, 388]
+const GAUNTLET_KNIGHT := 394
+const GAUNTLET_THICKETS := [THICKET_TWO]
+const GAUNTLET_PITS := [[GAUNTLET_GAP, CHANT_GAP_ROWS]]
+const GAUNTLET_ZONES := [TURRET_ZONE_TWO, POND_TWO, THICKET_TWO, DARK_GAUNTLET]
+
+const THICKETS := [THICKET_SPAN]
+
+## Pages laid along the run: [column, [page names]]. Fans are trimmed automatically once the
+## wizard already owns a page; lesson stacks (added in _begin_encounter) are always kept.
+const PAGE_SPOTS := [
+	[-17, ["Ignite", "Frostbolt", "Stonefall"]],
+	[4, ["Barrier", "Stone Wall", "Smoke Screen"]],
+	[41, ["Frost Bridge", "Lily Pads", "Spark"]],
+	[67, ["Ignite", "Fire Breath"]],
+	[96, ["Liana"]],
+	[110, ["chant:double_jump"]],
+	[135, ["Flare", "Glowcap"]],
+	[232, ["Faint"]],
+	[252, ["Earthquake", "Stonefall"]],
+	[268, ["Gust", "Tornado"]],
+]
+
+## Checkpoints: whoever falls respawns at the last start column at or before where they fell.
+const STARTS := [
+	-31, -22, 0, 38, 64, 93, 107, 132,
+	176, 192, 209,
+	229, 249, 265,
+	298, 339, 369,
+]
+
 var _guide: CanvasLayer
-var _hint: PanelContainer   # the keys to walk and jump, at the start
+var _hint: PanelContainer
 var _thickets: Array[Bramble] = []
-var _dummy: Mob
+var _gauntlet_thorns: Array[Bramble] = []
 var _giant: Mob
-var _shoal: Piranhas
-var _backdrop: Backdrop   # the sky and the hills behind, put out under the rock
-var _darkness := 0.0   # how dark it is round the wizard, 0 to 1
-var _shoal_two: Piranhas
+var _backdrop: Backdrop
+var _void: ColorRect  # black backing behind the world so clear_color does not silhouette dark spikes
+var _darkness := 0.0
 var _wall: RockWall
 var _gas: Array[GasBank] = []
 var _spikes: SpikeBed
-var _pit_spikes: SpikeBed   # at the bottom of every pit, in plain sight: the pits are death
-var _gauntlet_thorns: Array[Bramble] = []
+var _pit_spikes: SpikeBed
 
 
 func _init() -> void:
 	super()
-	# the spellbook finds the tutorial by this group, not by its class: a class check here would
-	# make the spellbook and the arena wait on each other while they compile
+	# the spellbook finds the tutorial by this group, not by its class
 	add_to_group(&"tutorial")
 	heals_wounds = false
 	gen.chunk_count = CHUNKS
@@ -184,19 +134,19 @@ func _build_map() -> Variant:
 	var heights := PackedFloat32Array()
 	heights.resize(gen.right_wall - ArenaGen.FIRST_COL)
 	for col in range(ArenaGen.FIRST_COL, CLIFF_COL):
-		# the low ground, which the high ground at the end of the room stands over
 		heights[col - ArenaGen.FIRST_COL] = CLIFF_ROWS
 	_dig_into(heights, POND_SPAN, CLIFF_ROWS, POND_ROWS)
 	_dig_into(heights, CHANT_GAP, 0.0, CHANT_GAP_ROWS)
-	_dig_into(heights, GAP_SPAN, 0.0, GAP_ROWS_DOWN)
-	_dig_into(heights, PIT_TWO, 0.0, GAP_ROWS_DOWN)
-	_dig_into(heights, POND_TWO, 0.0, POND_ROWS)
+	for wall: Array in [[ROCKET_A_WALL, ROCKET_A_ROWS], [ROCKET_B_WALL, ROCKET_B_ROWS],
+		[ROCKET_C_WALL, ROCKET_C_ROWS]]:
+		var span: Vector2i = wall[0]
+		for col in range(span.x, span.y + 1):
+			heights[col - ArenaGen.FIRST_COL] = -float(wall[1])
 	for pit: Array in GAUNTLET_PITS:
 		_dig_into(heights, pit[0], 0.0, pit[1])
-	_dig_into(heights, POND_THREE, 0.0, POND_ROWS)
+	_dig_into(heights, POND_TWO, 0.0, POND_ROWS)
 	var cells: Dictionary = gen.build(_rng, heights)
-	# the dark stretches are under a roof of rock, as underground
-	for span: Vector2i in [DARK_SPAN, DARK_POND]:
+	for span: Vector2i in [DARK_SPAN, DARK_GAUNTLET]:
 		for col in range(span.x, span.y + 1):
 			for row in range(ArenaGen.WALL_TOP, -1):
 				cells[Vector2i(col, row)] = ArenaGen.STONE
@@ -205,21 +155,25 @@ func _build_map() -> Variant:
 
 func _begin_encounter(camera: Camera2D) -> void:
 	super(camera)
-	# the low ground is seen as high on the screen as the waiting room's, not at its foot
 	camera.limit_bottom += int(CLIFF_ROWS * ArenaGen.TILE)
+	camera.limit_top = mini(camera.limit_top, int(-28.0 * ArenaGen.TILE))
 	var view := camera as GameCamera
-	# the view sits lower, always, so that the floor of a pit is on screen from its edge (it does not
-	# move from place to place)
 	view.set_rest_offset(view.rest_offset() + Vector2(0.0, PIT_VIEW))
-	# the waiting room never lets stamina run out, but here it does, as it does in a match: this is
-	# where it is learned
 	player.infinite_time = 0.0
 	player.damaged.connect(_on_player_hurt)
-	player.ledger = Ledger.of([])  # and the book is empty, as it is at the start of a match
+	player.ledger = Ledger.of([])
 	spellbook.refresh()
 	for child in get_children():
 		if child is Backdrop:
 			_backdrop = child
+	var back := CanvasLayer.new()
+	back.layer = -2
+	add_child(back)
+	_void = ColorRect.new()
+	_void.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_void.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_void.color = Color(0.0, 0.0, 0.0, 0.0)
+	back.add_child(_void)
 	_guide = CanvasLayer.new()
 	_guide.layer = 4
 	add_child(_guide)
@@ -227,24 +181,23 @@ func _begin_encounter(camera: Camera2D) -> void:
 	for spot: Array in PAGE_SPOTS:
 		_lay_pages(Vector2(ArenaGen.column_x(spot[0]), ArenaGen.surface_y(_cells, spot[0])), spot[1],
 			spot == PAGE_SPOTS[0])
-	# the veil lessons: one page before Row A, a stack of three before Row B (lesson pages are kept)
-	_lay_pages(Vector2(ArenaGen.column_x(ROW_A_PAGE), ArenaGen.surface_y(_cells, ROW_A_PAGE)),
-		["Crimson Veil"], false, true)
-	_lay_pages(Vector2(ArenaGen.column_x(ROW_B_PAGE), ArenaGen.surface_y(_cells, ROW_B_PAGE)),
-		["Crimson Veil", "Crimson Veil", "Crimson Veil"], false, true)
-	# the corpse candle lesson: a Necromancy bell lies before Row C; its familiar is the way through
-	_lay_bell(ROW_C_BELL, "Blood")
+	# spell level lessons: one Rocket Jump before Wall A, two duplicates before Wall B (always kept)
+	_lay_pages(Vector2(ArenaGen.column_x(ROCKET_A_PAGE), ArenaGen.surface_y(_cells, ROCKET_A_PAGE)),
+		["Rocket Jump"], false, true)
+	_lay_pages(Vector2(ArenaGen.column_x(ROCKET_B_PAGE), ArenaGen.surface_y(_cells, ROCKET_B_PAGE)),
+		["Rocket Jump", "Rocket Jump"], false, true)
+	# familiar lesson: one Fire bell (drake) before Wall C (endless so retries never lose it)
+	_lay_bell(ROCKET_C_BELL, "Fire")
 
 
 ## A familiar's bell lying on the ground at a column (the tutorial's own, not one of a world's).
 func _lay_bell(col: int, school: String) -> void:
 	var bell := FamiliarBell.new()
 	bell.school = school
-	bell.name = "TutorialBell%d" % col  # the same on every machine
+	bell.name = "TutorialBell%d" % col
 	bell.home = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
 	bell.rate = 0.0
-	# a bond does not use it up: a fall in Row C is retried with the bell still there
-	bell.endless = true
+	bell.endless = false  # disappears once bonded, just like a bell in a real match
 	bell.position = bell.home
 	add_child(bell)
 
@@ -252,20 +205,18 @@ func _lay_bell(col: int, school: String) -> void:
 ## Lays pages on the ground at a point: one page, or several fanned out like cards.
 func _lay_pages(at: Vector2, names: Array, hinted := false, lesson := false) -> void:
 	var page := PagePickup.new()
-	page.always_hint = hinted  # the first pages say what to press from afar
+	page.always_hint = hinted
 	page.page = names[0]
 	if names.size() > 1:
 		page.spoils.assign(names)
 		page.fan = true
 	if lesson:
-		# a lesson's own pages (a stack of copies for the levels lesson) are never taken away below
 		page.set_meta(&"lesson_page", true)
 	page.position = at
 	add_child(page)
 
 
-## A page the book already holds is nothing to read, so it is taken away (the Burn Plants place lays
-## Ignite again, for whoever skipped it). A lesson's own pages stay.
+## Removes pages the wizard already knows, unless they belong to the duplicate-level lesson.
 func _clear_spare_pages() -> void:
 	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
 		if pickup.is_queued_for_deletion() or pickup.has_meta(&"lesson_page"):
@@ -274,7 +225,7 @@ func _clear_spare_pages() -> void:
 			pickup.queue_free()
 
 
-## A fan with a page in it that the book already has is laid out again with only what is new.
+## Re-lays a fan with only the pages the wizard does not already own.
 func _trim_fans() -> void:
 	for pickup: PagePickup in get_tree().get_nodes_in_group("pages"):
 		if pickup.is_queued_for_deletion() or pickup.spoils.is_empty() or pickup.has_meta(&"lesson_page"):
@@ -287,7 +238,6 @@ func _trim_fans() -> void:
 			_lay_pages(at, fresh, hinted)
 
 
-## A pit of the same shape as the others, dug down from the ground at `base` rows.
 func _dig_into(heights: PackedFloat32Array, span: Vector2i, base: float, rows: float) -> void:
 	for col in range(span.x, span.y + 1):
 		var edge := mini(col - span.x, span.y - col)
@@ -300,12 +250,10 @@ func _place_bells() -> void:
 
 
 func _add_ponds() -> void:
-	_shoal = _add_pond(POND_SPAN, CLIFF_ROWS)
-	_shoal_two = _add_pond(POND_TWO, 0.0)
-	_add_pond(POND_THREE, 0.0)
+	_add_pond(POND_SPAN, CLIFF_ROWS)
+	_add_pond(POND_TWO, 0.0)
 
 
-## A pond dug into ground `level` rows down, with a shoal of piranhas in it.
 func _add_pond(span: Vector2i, level: float) -> Piranhas:
 	var pond := Pond.new()
 	pond.width = (span.y - span.x + 1) * float(ArenaGen.TILE)
@@ -325,51 +273,50 @@ func _add_pond(span: Vector2i, level: float) -> Piranhas:
 
 
 func _add_targets() -> void:
-	_dummy = ArenaSpawns.add_mob(self, "dummy",
-		Vector2(ArenaGen.column_x(DUMMY_COL), ArenaGen.surface_y(_cells, DUMMY_COL))) as Mob
-	_dummy.max_hp = DUMMY_HP
-	_dummy.hp = DUMMY_HP
-	_dummy.facing = -1.0
-	_dummy.felled_stays = true
+	# Stop 1: real basic skeleton standing guard
+	var skeleton := ArenaSpawns.add_mob(self, "basic",
+		Vector2(ArenaGen.column_x(SKELETON_COL), ArenaGen.surface_y(_cells, SKELETON_COL))) as Mob
+	skeleton.facing = -1.0
+	skeleton.guards = true
+	skeleton.post_x = skeleton.global_position.x
+
+	# Stop 8a: real giant pinned in place so Faint is the way past
 	_giant = ArenaSpawns.add_mob(self, "giant",
 		Vector2(ArenaGen.column_x(GIANT_COL), ArenaGen.surface_y(_cells, GIANT_COL))) as Mob
 	_giant.facing = -1.0
 	_giant.faint_stays = true
 	_giant.max_hp = GIANT_HP
 	_giant.hp = GIANT_HP
+	_giant.smash_windup = 0.25  # swings quickly enough that you cannot just jump past him
+
 	for span: Vector2i in THICKETS:
 		_plant_thicket(span, _thickets)
-	var runner := ArenaSpawns.add_mob(self, "runner",
-		Vector2(ArenaGen.column_x(SLOW_POST), ArenaGen.surface_y(_cells, SLOW_POST))) as Mob
-	runner.guards = true
-	runner.post_x = runner.global_position.x
 	for span: Vector2i in GAUNTLET_THICKETS:
 		_plant_thicket(span, _gauntlet_thorns)
+
 	_lay_spikes()
 	_lay_pit_spikes()
 	_wall = _raise_wall(WALL_COL)
-	for col: int in [SENTINEL_COL]:
-		var watcher := Sentinel.new()
-		watcher.position = Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
-		watcher.reach = SENTINEL_REACH
-		watcher.first_shot = 1.2   # it takes a moment to take aim, and then shoots slowly
-		watcher.interval = 1.6
-		add_child(watcher)
 	_spread_gas(GAS_SPAN, _gas)
-	for col: int in SKELETONS:
-		var skeleton := ArenaSpawns.add_mob(self, "earth_melee",
+
+	for col: int in GAUNTLET_SKELETONS:
+		var guard := ArenaSpawns.add_mob(self, "earth_melee",
 			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))) as Mob
-		skeleton.guards = true
-		skeleton.post_x = skeleton.global_position.x
-	for col: int in TURRETS + TURRETS_TWO + ROW_A_TURRETS + ROW_B_TURRETS + ROW_C_TURRETS:
+		guard.guards = true
+		guard.post_x = guard.global_position.x
+
+	var knight := ArenaSpawns.add_mob(self, "knight",
+		Vector2(ArenaGen.column_x(GAUNTLET_KNIGHT), ArenaGen.surface_y(_cells, GAUNTLET_KNIGHT))) as Mob
+	knight.facing = -1.0
+	knight.guards = true
+	knight.post_x = knight.global_position.x
+
+	for col: int in TURRETS + TURRETS_TWO:
 		var turret := ArenaSpawns.add_mob(self, "turret",
 			Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col)))
 		turret.facing = -1.0
-		if col in ROW_A_TURRETS or col in ROW_B_TURRETS or col in ROW_C_TURRETS:
-			turret.first_shot = ROW_FIRST_SHOT
 
 
-## A wall of brick across the way, brought down by a quake or a boulder.
 func _raise_wall(at: int) -> RockWall:
 	var columns := []
 	for k in 3:
@@ -381,8 +328,6 @@ func _raise_wall(at: int) -> RockWall:
 	return wall
 
 
-## Three banks of poison gas lying over the ground, from the floor to a height of its own, as the
-## world's gas lies in a passage.
 func _spread_gas(span: Vector2i, into: Array[GasBank]) -> void:
 	for k in range(0, span.y - span.x + 1, 8):
 		var floors := PackedInt32Array()
@@ -399,10 +344,9 @@ func _spread_gas(span: Vector2i, into: Array[GasBank]) -> void:
 		into.append(bank)
 
 
-## Strips of spikes along the dark stretch, seen only when a light falls on them.
 func _lay_spikes() -> void:
 	var strips := []
-	for col: int in SPIKE_STRIPS:
+	for col: int in SPIKE_STRIPS + GAUNTLET_SPIKES:
 		var floors := PackedInt32Array()
 		for k in 3:
 			floors.append(roundi(ArenaGen.surface_y(_cells, col + k) / float(ArenaGen.TILE)))
@@ -413,19 +357,18 @@ func _lay_spikes() -> void:
 	add_child(_spikes)
 
 
-## Spikes at the bottom of every pit, in plain sight (a pit is a drop onto them): whoever lands in
-## one is cut, and in the room that is the end.
 func _lay_pit_spikes() -> void:
 	var strips := []
 	for pit: Array in all_pits():
 		var span: Vector2i = pit[0]
-		var col := span.x + 3
-		while col + 3 <= span.y - 2:
-			var floors := PackedInt32Array()
-			for k in 3:
-				floors.append(roundi(ArenaGen.surface_y(_cells, col + k) / float(ArenaGen.TILE)))
-			strips.append({"x": col, "width": 3, "floors": floors})
-			col += 3
+		var first := span.x + 1
+		var width := span.y - span.x - 1
+		if width <= 0:
+			continue
+		var floors := PackedInt32Array()
+		for k in width:
+			floors.append(roundi(ArenaGen.surface_y(_cells, first + k) / float(ArenaGen.TILE)))
+		strips.append({"x": first, "width": width, "floors": floors})
 	_pit_spikes = SpikeBed.new()
 	_pit_spikes.rock = earth_texture()
 	_pit_spikes.always_seen = true
@@ -433,20 +376,16 @@ func _lay_pit_spikes() -> void:
 	add_child(_pit_spikes)
 
 
-## Every pit of the room, with the level of the ground it is dug from.
 static func all_pits() -> Array:
-	return [[CHANT_GAP, 0.0], [GAP_SPAN, 0.0],
-		[PIT_TWO, 0.0]] + GAUNTLET_PITS.map(func(pit: Array) -> Array: return [pit[0], 0.0])
+	return [[CHANT_GAP, 0.0]] + GAUNTLET_PITS.map(func(pit: Array) -> Array: return [pit[0], 0.0])
 
 
-## Thorns across the way: planted like the world's own, so fire burns them away.
 func _plant_thicket(span: Vector2i, into: Array[Bramble]) -> void:
 	var points := PackedVector2Array()
 	for col in range(span.x, span.y + 1):
 		for half in 2:
 			var x := (col + half * 0.5) * float(ArenaGen.TILE)
 			points.append(Vector2(x, ArenaGen.surface_y(_cells, col)))
-	# each layer pricks on its own, so that walking all the way through is more than a wizard can take
 	for layer in THICKET_LAYERS:
 		var thorns := Bramble.new()
 		thorns.planted_ground = points
@@ -462,13 +401,10 @@ func _scene_name() -> String:
 	return "tutorial"
 
 
-## The book on its stand here does not start a match: touching it leads back to the first screen
-## too.
 func _on_book_touched(body: Node2D) -> void:
 	_on_portal_entered(body)
 
 
-## The portal leads back to the first screen.
 func _on_portal_entered(body: Node2D) -> void:
 	if body != player or _leaving:
 		return
@@ -479,8 +415,6 @@ func _on_portal_entered(body: Node2D) -> void:
 	fade.tween_callback(host.go.bind(MENU))
 
 
-## Whoever falls is on their feet again at the start of the place they were working on, with the
-## pages they had read, and has to get past what shut them off.
 func _on_player_died() -> void:
 	var column := player.global_position.x / float(ArenaGen.TILE)
 	var back: int = STARTS[0]
@@ -497,7 +431,6 @@ func _return_to(column: int) -> void:
 	player.velocity = Vector2.ZERO
 
 
-## How many layers of thorns still stand at the Plants place.
 func thorns_left() -> int:
 	var left := 0
 	for thorns in _thickets:
@@ -508,7 +441,7 @@ func thorns_left() -> int:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("night_toggle"):
-		return  # the dark is the room's own here
+		return
 	super(event)
 
 
@@ -519,12 +452,13 @@ func _process(delta: float) -> void:
 	_hold_the_giant()
 	_clear_spare_pages()
 	_trim_fans()
-	# dark only under the rock, and no light of the wizard's own
 	var under := [DARK_SPAN,
-		DARK_POND].any(func(span: Vector2i) -> bool: return column >= span.x and column <= span.y)
-	_darkness = move_toward(_darkness, 1.0 if under else 0.0, delta * 4.0)
+		DARK_GAUNTLET].any(func(span: Vector2i) -> bool: return column >= span.x - 2 and column <= span.y)
+	_darkness = move_toward(_darkness, 1.0 if under else 0.0, delta * 6.0)
 	_night.visible = _darkness > 0.0
 	_night.color = Color.WHITE.lerp(DARK_COLOR, _darkness)
+	if _void != null:
+		_void.color.a = _darkness
 	if _backdrop != null:
 		_backdrop.set_opacity(1.0 - _darkness)
 	_player_light.enabled = false
@@ -533,10 +467,8 @@ func _process(delta: float) -> void:
 		_hint = null
 
 
-## Whoever has fallen into the pond or the pit is put back on its near edge, where they came from.
 func _rescue_from_pits(column: float) -> void:
-	for pit: Array in [[CHANT_GAP, CHANT_GAP_ROWS], [GAP_SPAN, GAP_ROWS_DOWN],
-		[PIT_TWO, GAP_ROWS_DOWN]] + GAUNTLET_PITS:
+	for pit: Array in [[CHANT_GAP, CHANT_GAP_ROWS]] + GAUNTLET_PITS:
 		var span: Vector2i = pit[0]
 		var edge := span.x - 3
 		if column >= span.x and column <= span.y and player.global_position.y > ArenaGen.surface_y(_cells,
@@ -546,20 +478,11 @@ func _rescue_from_pits(column: float) -> void:
 			player.velocity = Vector2.ZERO
 
 
-## The giant does not leave its place. It fights as any giant does, so whoever walks past it is hit
-## by its own blows, and nothing else (the room never kills
-## anyone for where they stand or what they did: only what strikes them, a blow, a bolt, spikes,
-## bites or thorns).
 func _hold_the_giant() -> void:
 	if is_instance_valid(_giant) and not _giant.is_dead() and not _giant.is_fainted():
 		_giant.apply_root(0.5)
 
 
-## A real hit is a death in the stretches that are guarded: a turret's bolt (the Barrier and the
-## Stone Wall turn it away), the piranhas, the thorns, the spikes in the
-## dark, the eye, the gas and the giant's blows and the runner's. It is always something that
-## struck: nothing here kills for where a wizard stands or what they did not cast, so a wizard who
-## gets past by another way (a hop over the turrets, a run past the giant) is not punished for it.
 func _on_player_hurt(_amount: int) -> void:
 	_strike_down.call_deferred()
 
@@ -569,18 +492,16 @@ func _strike_down() -> void:
 	if player.dead:
 		return
 	var pits := all_pits().map(func(pit: Array) -> Vector2i: return pit[0])
-	for zone: Vector2i in [TURRET_ZONE, GIANT_ZONE, POND_SPAN, DARK_SPAN, SENTINEL_ZONE, GAS_SPAN,
-		POND_TWO, SLOW_ZONE, ROW_A_ZONE, ROW_B_ZONE, ROW_C_ZONE] + THICKETS + GAUNTLET_ZONES + pits:
+	for zone: Vector2i in [TURRET_ZONE, GIANT_ZONE, POND_SPAN, DARK_SPAN,
+		GAS_SPAN] + THICKETS + GAUNTLET_ZONES + pits:
 		if column >= zone.x and column <= zone.y:
 			player.take_damage(1000, false)
 			return
 
 
-## The keys to walk and jump, on screen at the start: the one thing the room does not leave to be
-## found out.
 func _show_keys() -> void:
 	_hint = PanelContainer.new()
-	_hint.theme_type_variation = &"Hint"  # (the look is the theme's: ui/theme.tres)
+	_hint.theme_type_variation = &"Hint"
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 8)
 	_hint.add_child(lines)

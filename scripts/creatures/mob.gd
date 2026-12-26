@@ -59,6 +59,7 @@ var kind := "basic"  # set before the mob enters the tree
 # what a raised skeleton hits harder by: Raise Dead grows it with the level (0 for any other mob)
 var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
+var smash_windup := Stomp.WINDUP  # the tutorial's giant swings faster so you cannot jump past it
 var player: Node2D
 # one at its post (a castle's knight, a crypt's skeleton): it stands still until a wizard comes
 # near, then fights them, and walks back to its post afterwards
@@ -607,6 +608,7 @@ func _draw_back(at: Node2D) -> void:
 	_swing_at = at
 	_windup = _windup_time()
 	if kinds[kind].effect == "smash":
+		_visual.sprite_frames.set_animation_speed("attack", 3.0 / smash_windup)
 		if at != null and at.global_position.x != global_position.x:
 			facing = signf(at.global_position.x - global_position.x)  # (before the warning, not after)
 		stomp.telegraph()
@@ -627,7 +629,7 @@ func _reach() -> float:
 
 
 func _windup_time() -> float:
-	return Stomp.WINDUP if kinds[kind].effect == "smash" else WINDUP
+	return smash_windup if kinds[kind].effect == "smash" else WINDUP
 
 
 ## A shooter in range charges its shot (a glow builds in front of it), then fires.
