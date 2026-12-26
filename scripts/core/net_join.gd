@@ -48,7 +48,7 @@ extends RefCounted
 ## 13 (2026-12-26): a latecomer is told more of what stands (#419): how far a storm, a swarm, a
 ## snail or a sphere has faded, how far a sphere has rolled, and the page in a hound's mouth; a
 ## --server game says nobody is at it (OK_UNMANNED); burning ground is told on its own
-## (StandingCasts._left_burning).
+## (StandingCasts._left_burning); a decoy's familiar is told with it.
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

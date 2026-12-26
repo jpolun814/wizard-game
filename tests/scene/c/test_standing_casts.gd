@@ -177,6 +177,29 @@ func _patches() -> Array:
 		return node is Hazard and not node.is_queued_for_deletion())
 
 
+## #419: the copy of its caster's familiar is the decoy's, as its look is, and stays with it.
+func test_the_familiar_of_a_decoy_whose_caster_has_left_is_there() -> void:
+	await _clear()
+	var spot := TestStage.floor_spot(_lab, -10)
+	TestStage.reset_wizard(_lab.player, spot)
+	_lab.player.ledger.set_familiar("Fire")
+	_lab.casting.by("Decoy", SpellData.spells["Decoy"].targeting, spot, 0.0,
+		SpellSweep.info_for("Decoy", _lab.player, spot), _lab.player)
+	await wait_physics_frames(SETTLE)
+	var cast: Dictionary = _lab.standing._casts.back()
+	var states := [StandingCasts.state_of(cast["things"][0], cast["born"][0])]
+	var data: Array = cast["data"].duplicate()
+	data[5] = "Wizard99"
+	_take_away()
+	await wait_physics_frames(10)  # (the old copy goes with the old decoy)
+	var decoy: Node = _lab.standing.make(data, states)[0]
+	await wait_physics_frames(2)
+	var copies := _lab.get_children().filter(func(node: Node) -> bool:
+		return node is Familiar and node.wizard == decoy)
+	assert_eq(copies.size(), 1, "the decoy has lost its familiar")
+	_lab.player.ledger.set_familiar("")
+
+
 ## Casts, lets `after` do something to what stands, and gives it as a newcomer has it made.
 func _remade(spell: String, after: Callable) -> Node:
 	_cast(spell)

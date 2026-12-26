@@ -156,7 +156,10 @@ func _decoy(c: SpellCast) -> void:
 		decoy.look = c.caster.look
 		# (the keys that walk it are on the record of its caster's tick, which is there)
 		decoy.set_multiplayer_authority(c.caster.get_multiplayer_authority())
-	decoy.look = c.told("look", decoy.look)  # (its caster may have left, and it wears theirs still)
+	# (its caster may have left, and it wears theirs still and has their familiar with it)
+	decoy.look = c.told("look", decoy.look)
+	var familiar: String = decoy.caster.ledger.familiar if decoy.caster != null else ""
+	decoy.familiar = c.told("familiar", familiar)
 	c.add(decoy)
 
 
