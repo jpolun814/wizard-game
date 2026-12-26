@@ -16,7 +16,6 @@ import loop_measures
 import measure_human
 import measure_people
 import perf_chart
-import still_share
 
 
 class Games(unittest.TestCase):
