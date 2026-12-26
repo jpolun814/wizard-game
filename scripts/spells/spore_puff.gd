@@ -291,7 +291,7 @@ func hit_source() -> Object:
 	return self
 
 
-## Rewind: its own record (`_trail`) says where the puffs were and whether it breathed.
+## Rewind: its own record (`_trail`) says where the puffs were.
 
 
 ## What one who comes in late is told of it (see StandingCasts).

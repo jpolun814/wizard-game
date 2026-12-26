@@ -236,8 +236,8 @@ func test_thundercloud() -> void:
 	await _check_dips_and_stay("Thundercloud")
 
 
-## A creature has no safety after a blow: only the spell's own count keeps it to its beat.
-func test_a_creature_pays_as_a_wizard_does() -> void:
+## A creature that stands still in the wizard's place, to be brought the things from now on.
+func _bring_a_creature() -> Mob:
 	_me.global_position = _spot + AWAY * 2.0
 	_me.set_physics_process(false)
 	var mob: Mob = Arena.MOB_SCENE.instantiate()
@@ -246,8 +246,15 @@ func test_a_creature_pays_as_a_wizard_does() -> void:
 	_lab.add_child(mob)
 	await wait_physics_frames(90)
 	mob.set_physics_process(false)
+	mob.hp = 100000
 	mob.hurt.connect(_note)
 	_body = mob
+	return mob
+
+
+## A creature has no safety after a blow: only the spell's own count keeps it to its beat.
+func test_a_creature_pays_as_a_wizard_does() -> void:
+	var mob: Mob = await _bring_a_creature()
 	for spell: String in SPELLS:
 		if spell == "Thundercloud":
 			continue  # (it stings wizards only)
@@ -272,9 +279,18 @@ func test_a_creature_pays_as_a_wizard_does() -> void:
 		await wait_physics_frames(3)
 
 
-## The columns of one wall and the spikes of one cast are one harm; two casts are two.
+## The columns of one wall and the spikes of one cast are one harm; two casts are two. A creature
+## has no safety after a blow to hide a second bite behind.
 func test_one_cast_harms_no_faster_than_one_of_its_nodes() -> void:
-	_me.global_position = _spot
+	await _check_one_cast("wizard")
+
+
+func test_one_cast_harms_a_creature_no_faster_than_one_of_its_nodes() -> void:
+	await _bring_a_creature()
+	await _check_one_cast("creature")
+
+
+func _check_one_cast(who: String) -> void:
 	for spell: String in ["Firewall", "Stalagmite", "Icicles"]:
 		for casts: int in [1, 2]:
 			var shared := RefCounted.new()
@@ -292,7 +308,10 @@ func test_one_cast_harms_no_faster_than_one_of_its_nodes() -> void:
 				_put_in()
 			await wait_physics_frames(90)
 			var each := ceili((Engine.get_physics_frames() - began) / 31.0)
-			assert_between(_hits.size(), (each - 1) * casts, each * casts, "%s, %d casts" % [spell, casts])
+			gut.p("%s, two nodes of %d cast(s) on a %s: %d bites, %d harm" % [spell, casts, who,
+				_hits.size(), _taken()])
+			assert_between(_hits.size(), (each - 1) * casts, each * casts,
+				"%s, %d casts on a %s" % [spell, casts, who])
 			for node: Node2D in made:
 				node.queue_free()
 			await wait_physics_frames(40)
