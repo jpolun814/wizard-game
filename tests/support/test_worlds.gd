@@ -5,6 +5,10 @@ extends RefCounted
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 
+## The wizards' atlases of the worlds built so far, held so the next test's world does not read them
+## from disk again: the engine lets go of a picture when the last world wearing it is freed.
+static var _worn := {}
+
 
 ## A host whose match begins in a small world, always the same one.
 static func host(owner: Node) -> MatchHost:
@@ -49,5 +53,15 @@ static func built(under: MatchHost, previous: World = null) -> World:
 					rival.brain.dormant = true
 			for _k in 2:
 				await tree.physics_frame
+			for seat: Wizard in world.seats:
+				if is_instance_valid(seat):
+					hold_art(seat)
 			return world
 	return null
+
+
+## Holds the atlases this wizard wears (see _worn).
+static func hold_art(wizard: Wizard) -> void:
+	for path in PartFrames.files(wizard.look):
+		if not _worn.has(path):
+			_worn[path] = load(path)

@@ -12,12 +12,12 @@
 
 - **NOX SOUND's Essentials Series (CC0) is the preferred source now** (owner, 2026-11-19: "use as many sounds from the same pack as possible"). Look there first; it is unpacked into a scratch folder and cut by two scripts:
   - `tools/make_voices.py`: the four wizard voices, `hurt_voice_N_k` (short hit grunts) and `jump_voice_N_k`. `WizardLook.jump_sound` and `hurt_sound` pick the voice a look carries (`voice_1`, `voice_3` men, `voice_4`, `voice_5` women), chosen in the character creator.
-  - `tools/make_nox_sounds.py`: `step_<ground>_k` (the biome decides the ground: `Wizard.STEP_SOUNDS`), `fire_wall` (a camp fire), `water_jet` and `geyser` (a waterfall), `raise_dead` (a cave rumble, thuds of earth and a door's creak; `summon` is the older shared sound of an enemy arriving, a swarm or a wolf), `step_mud_k` (a wizard in a Mudslide), `pickup` (a coat), `push_air` (a bag and a coat: the Push spell only), `quicksand` (a step in mud), `snow` (wind), `surf` (the sea) and `tornado` (wind in a forest). **Owner, 2026-11-20: prefer pure sounds** (one pack, no other recordings mixed in); `push` and `summon` layer only NOX recordings. The pack also has sea, rain, wind, cave and fire loops, and more footsteps (sand, mud, metal, water), not used yet.
-- **Copied files:** the older sounds are copied by `tools/prepare_art.py` (see `SOUNDS` there) from:
+  - `tools/make_nox_sounds.py`: `wizard__step_<ground>_k` (the biome decides the ground: `Wizard.STEP_SOUNDS`), `wizard__land_<ground>_k`, `firewall__burn` (a camp fire), `water_jet__jet` and `geyser__geyser` (a waterfall), `raise_dead__rise` (a cave rumble, thuds of earth and a door's creak), `wizard__step_mud_k` (a wizard in a Mudslide), `blizzard__wind` (wind), `tide_surf__sea` (the sea) and `tornado__whirl` (wind in a forest). It keeps the recipes of `pickup` (a coat), `push_air` (a bag and a coat) and `quicksand` (a step in mud) but writes none of them. **Owner, 2026-11-20: prefer pure sounds** (one pack, no other recordings mixed in); `raise_dead__rise` and `push_air` layer only NOX recordings. The pack also has sea, rain, wind, cave and fire loops, and more footsteps (sand, mud, metal, water), not used yet.
+- **Copied files:** the older sounds were copied from the packs below; `tools/prepare_art.py` keeps the record of which file each came from (see `SOUNDS` there) and writes nothing:
   - Kenney's Sci-fi, Interface, RPG Audio, Impact and Platformer packs;
   - OpenGameArt's CC0 packs by rubberduck (80 RPG SFX, 80 creature SFX, 100 SFX, 100 SFX #2), "magic spell
     sfx", "ice spells", "freeze spell" and "fireball 1".
-- **Mixed sounds:** `spark`, `blink` and `fire_breath` are layered by `tools/make_sounds.py` from recordings only. The synthesized parts (a noise crack, a sine thump) were taken out on 2026-11-19, because an agent must not make sounds:
+- **Mixed sounds:** `spark__spark`, `intro__blink` and `fire_breath__breath` are layered by `tools/make_sounds.py` from recordings only. The synthesized parts (a noise crack, a sine thump) were taken out on 2026-11-19, because an agent must not make sounds:
   - **spark:** thunder from its first crack (the electric snap is gone with the synthesized crack; it may want a recording back).
   - **blink:** an electric teleport crackle over an air rush.
   - **fire_breath:** a rocket-thruster roar with a fire-staff burst.
@@ -41,9 +41,7 @@
 
 ## Sounds that are made from a recording with its problem removed
 
-- **`tornado`:** a jet roar with everything above about a kilohertz rolled off, so the hiss goes and the rumble stays.
-- **`ritual_ok`:** a 2.6-second phrase cut from the loudest part of a Gregorian chant (`new_assets/chant.ogg`).
-- Both are built in `tools/make_sounds.py`. `NEW_ASSETS` copies `quicksand` (a mud squelch) into `audio/`.
+- **`ritual_ok`:** a 2.6-second phrase cut from the loudest part of a Gregorian chant (`new_assets/chant.ogg`). Its recipe is kept in `tools/make_sounds.py`, which no longer writes it: each owner of a chant sound has its own file.
 
 ## What the owner wants from sounds
 
@@ -77,7 +75,7 @@
 
 ## Every sound has one owner (owner, 2026-11-20)
 
-**Nothing shares a sound.** Every sound belongs to one owner: a spell, a kind of creature (`mob_<kind>`), the wizard's body (`wizard`: steps, landings, being struck), a piece of scenery or terrain, or a screen. It is asked for by owner and event, `Sfx.cue("Ignite", "cast", where)`, never by a bare file name. A spell's own list is `sounds` in its `.tres` (a dictionary of event to sound, often one entry, sometimes several: a Geyser has five); everyone else's is in `data/sounds.json`. The file behind an event is `audio/<owner>__<event>_N` and is that owner's alone, even when it began as a copy of another's, so changing one sound never changes another. How loud each is: `data/sound_levels.json`. The voices (`jump_voice_*`, `hurt_voice_*`, played through `Sfx.speak`) are the one thing still played by name: each is one person's voice. No test checks this now: a file missing, two owners naming one sound, a script playing a bare name or a `Sfx.cue` asking for something that does not exist would all go unnoticed.
+**Nothing shares a sound.** Every sound belongs to one owner: a spell, a kind of creature (`mob_<kind>`), the wizard's body (`wizard`: steps, landings, being struck), a piece of scenery or terrain, or a screen. It is asked for by owner and event, `Sfx.cue("Ignite", "cast", where)`, never by a bare file name. A spell's own list is `sounds` in its `.tres` (a dictionary of event to sound, often one entry, sometimes several: a Geyser has three); everyone else's is in `data/sounds.json`. The file behind an event is `audio/<owner>__<event>_N` and is that owner's alone, even when it began as a copy of another's, so changing one sound never changes another. How loud each is: `data/sound_levels.json`. The voices (`jump_voice_*`, `hurt_voice_*`, played through `Sfx.speak`) are the one thing still played by name: each is one person's voice. `tools/test_static.py` checks that every file named is there, and `tests/audit/test_spells_audit.gd` that `data/sounds.json` lists no spell and no creature that does not exist. No test sees two owners naming one sound, a script playing a bare name or a `Sfx.cue` asking for something that does not exist.
 To change a sound: replace that owner's file (keep the name). To add one: copy a file to `audio/<owner>__<event>.wav`, add the event to the owner's `sounds`, and call `Sfx.cue`. An event name must not end in a number (it would read as a variant).
 
 **A sound plays when the thing it stands for happens.** A footstep is a foot set down by a wizard walking or running on the ground under their own power (`Wizard._stepping`, on the floor, no ride on a wave, no shove, no swim); a landing is the ground met after a fall of 380 px/s or more (not in a swim, a flight or a wave). The ground is the biome's (`Wizard.STEP_SOUNDS`), and mud under a Mudslide. A creature's, spell's or scene's sound is played from the code that does what the sound is (the strike, the hit, the burn), not from nearby.

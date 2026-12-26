@@ -13,6 +13,9 @@ func _child_of(wizard: Wizard, kind: Script) -> Node:
 
 func test_the_light_of_a_stroke_goes_with_them() -> void:
 	var wizard := _wizard(Vector2.ZERO)
+	# (the body turns to the stroke, so it needs a caster: without one of its own it had one only when
+	# a match recorder was about, which an earlier test that built a world had switched off)
+	WizardHand.ensure_caster(wizard)
 	wizard.casting = true
 	await wait_seconds(0.2)
 	var glow := _child_of(wizard, CastingGlow)

@@ -353,20 +353,8 @@ def run_soak(
 def build_jobs(
     godot: str, run_dir: Path, log_dir: Path, ignores: list[str], seed: int
 ) -> list[tuple[str, str, callable]]:
+    # (jobs start in this order as cores come free, so the long ones are first)
     return [
-        ("static", "static", lambda: run_static(log_dir)),
-        ("tools", "static", lambda: run_tools(run_dir, log_dir)),
-        ("lint", "lint", lambda: run_lint(log_dir)),
-        ("unit_audit", "unit", lambda: run_gut(
-            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",
-            run_dir, log_dir, ignores,
-        )),
-        ("scene_a", "scene", lambda: run_gut(
-            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, log_dir, ignores
-        )),
-        ("scene_b", "scene", lambda: run_gut(
-            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, log_dir, ignores
-        )),
         ("net", "net", lambda: run_net(godot, run_dir, log_dir, ignores)),
         ("soak_a", "soak", lambda: run_soak(
             "soak_a", godot, SOAK_A_LIST, seed, False, run_dir, log_dir, ignores
@@ -374,6 +362,22 @@ def build_jobs(
         ("soak_b", "soak", lambda: run_soak(
             "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores, brawl=True
         )),
+        ("scene_a", "scene", lambda: run_gut(
+            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, log_dir, ignores
+        )),
+        ("scene_b", "scene", lambda: run_gut(
+            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, log_dir, ignores
+        )),
+        ("scene_c", "scene", lambda: run_gut(
+            "scene_c", "scene", godot, "res://tests/scene/c", run_dir, log_dir, ignores
+        )),
+        ("unit_audit", "unit", lambda: run_gut(
+            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",
+            run_dir, log_dir, ignores,
+        )),
+        ("lint", "lint", lambda: run_lint(log_dir)),
+        ("tools", "static", lambda: run_tools(run_dir, log_dir)),
+        ("static", "static", lambda: run_static(log_dir)),
     ]
 
 

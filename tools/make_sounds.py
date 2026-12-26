@@ -12,6 +12,9 @@ Each sound is a short mix of recordings and a little synthesis:
     blink       a teleport zip: an electric crackle over a quick rush of air
     push        the shared whoosh of shots, blows and gusts: a bag dropped, a coat thrown (NOX) and a rush of air
     fire_breath a jet of flame: a roaring burner with a fire burst at its start
+Written: spark__spark, intro__blink and fire_breath__breath. A record only, not written: push, ritual_ok and quake were each one
+shared sound, and the game now has a file of each owner's own for them (audio/<owner>__<event>; ritual_ok's recording,
+new_assets/chant.ogg, is named here and nowhere else).
 Needs numpy and soundfile.
 """
 
@@ -98,7 +101,7 @@ def fire_breath(dl, rng):
     return mix(1.3, (roar, 0.0, 0.8), (burst, 0.0, 0.7))
 
 
-def chant(dl, rng):
+def chant(dl, rng):  # (a record only, as are push and quake)
     """A phrase of the Gregorian chant, from its loudest part: low, tonal, swelling in and out."""
     voice = load(os.path.join(dl, "new_assets", "chant.ogg"))
     length = seconds(2.6)
@@ -120,8 +123,7 @@ def quake(dl, rng):
 def main():
     dl = sys.argv[1] if len(sys.argv) > 1 else "."
     rng = np.random.default_rng(7)
-    for name, build in [("spark", spark), ("blink", blink), ("push", push), ("fire_breath", fire_breath),
-                        ("ritual_ok", chant), ("quake", quake)]:
+    for name, build in [("spark__spark", spark), ("intro__blink", blink), ("fire_breath__breath", fire_breath)]:
         sf.write(os.path.join(ROOT, "audio", name + ".wav"), build(dl, rng), RATE, subtype="PCM_16")
         print("wrote", name)
 
