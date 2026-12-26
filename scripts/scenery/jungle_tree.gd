@@ -262,6 +262,20 @@ static func lies(tree: Dictionary) -> Array[Vector2]:
 	return out
 
 
+## Every column of every bough a page may hang over, and of the crown, as (columns from the trunk,
+## pixels above the tree's ground): what `lies` picks its few from.
+static func decks(tree: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var laid: Array = tree["boughs"]
+	for bough: Dictionary in laid:
+		for i in _cols(bough):
+			if _airy(laid, bough, i):
+				out.append(Vector2(column_of(bough, i), height_of(bough, i)))
+	for col in range(-CROWN_HALF, CROWN_HALF):
+		out.append(Vector2(col, -perch(tree["size"]).y))
+	return out
+
+
 ## Where the wizards of a match may start, on the trees or on the ground, each as far from the rest
 ## as the world allows: {the standing tile: where the first pages lie beside it, in pixels}. Only
 ## level footing, so that a wizard set on a tile stands on it.
@@ -311,9 +325,14 @@ static func starts(trees: Array, floors: PackedInt32Array, count: int,
 static func ground_columns(trees: Array, width: int) -> Array[int]:
 	var out: Array[int] = []
 	for column in range(SurfaceGen.MARGIN + 6, width - SurfaceGen.MARGIN - 6, GROUND_STEP):
-		if trees.all(func(tree: Dictionary) -> bool: return absi(column - tree["column"]) > 5):
+		if off_the_trunks(trees, column):
 			out.append(column)
 	return out
+
+
+## True when the column of the ground is clear of every trunk.
+static func off_the_trunks(trees: Array, column: int) -> bool:
+	return trees.all(func(tree: Dictionary) -> bool: return absi(column - tree["column"]) > 5)
 
 
 ## The tiles of the trees' wood and the bridges', in the world: {tile: true}.

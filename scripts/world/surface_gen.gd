@@ -26,6 +26,14 @@ const LEDGE := 3
 # columns each side of a volcano's middle that are level: the rim round its crater
 const RIM := 11
 const CRATER_WIDTH := 16    # the bowl in a volcano's top
+# the jungle's pools: the columns of water one may be wide between two trees (alone) or beside
+# another (paired) or beside the one tree of a narrow world, the dry ground at least between two,
+# and the rows deep
+const ONE_POOL := Vector2i(9, 15)
+const PAIRED_POOL := Vector2i(5, 9)
+const SIDE_POOL := Vector2i(6, 9)
+const POOLS_APART := 4
+const POOL_DEPTH := Vector2i(2, 3)
 # one of these is the whole of a world
 const BIOMES := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals",
 	"ocean", "sky"]
@@ -165,7 +173,7 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	# Pools, after the ground is smooth: each is dug into a level stretch of its own, far enough from
 	# any other level ground
 	# that the ground between can slope from one to the other.
-	var ponds := _dig_pools(floor_row, pinned, craters, width, biome, rng)
+	var ponds := _dig_lava(floor_row, pinned, craters, width, biome, rng)
 	_relax(floor_row, pinned, limits)
 	# Two shelves may stand nearer than the ground between them can slope. The ground gives way there
 	# rather than leave a cliff no one can climb: this is the ground as it is carved, and all that is
@@ -175,6 +183,8 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	var thorns := []
 	var trees := []
 	if biome == "jungle":
+		# (on the carved ground, which gives way to them: its wizards start where the trees say)
+		ponds = _dig_jungle_pools(floor_row, rng)
 		_lay_jungle_hazards(width, ponds, mud, thorns, rng)
 		trees = _plant_trees(floor_row, [ponds], starts, rng)
 	var crypts := _place_crypts(floor_row, [ponds], starts) if biome == "graveyard" else []
@@ -222,25 +232,23 @@ static func _castles_of(width: int, floor_row: PackedInt32Array,
 	return castles
 
 
-## Pools, after the ground is smooth: each is dug into a level stretch of its own, far enough from
-## any other level ground that the ground between can slope from one to the other.
 ## The dry bowl in the top of each volcano is cut first (lava fills it only when the volcano erupts:
-## see Eruption). Returns the pools.
-static func _dig_pools(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
+## see Eruption). Then the ashlands' lava lakes, each dug into a level stretch of its own, far
+## enough from any other level ground that the ground between can slope from one to the other.
+## Returns the lakes.
+static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
 	width: int, biome: String, rng: RandomNumberGenerator) -> Array:
 	var ponds := []
-	# the dry bowl in the top of each volcano: lava fills it only when the volcano erupts (see
-	# Eruption)
 	for crater in craters:
 		var a: int = crater["x"] - CRATER_WIDTH / 2
 		for c in range(a, a + CRATER_WIDTH):
 			floor_row[c] = crater["row"] + 1
-	var wants := _pools_for(biome, rng)
-	var lava: bool = wants[1]
-	for k in wants[0]:
+	if biome != "ashlands":
+		return ponds
+	for k in rng.randi_range(2, 3):
 		for attempt in 24:
 			# a lava lake ends in an island, as it begins
-			var pool_width := 5 * rng.randi_range(3, 6) + 3 if lava else rng.randi_range(14, 28)
+			var pool_width := 5 * rng.randi_range(3, 6) + 3
 			var a := rng.randi_range(MARGIN + 14, width - MARGIN - 1 - pool_width - 14)
 			var level := floor_row[a - 1]
 			if _near_a_start(width, a - POOL_PAD, a + pool_width + POOL_PAD):
@@ -248,16 +256,70 @@ static func _dig_pools(floor_row: PackedInt32Array, pinned: PackedByteArray, cra
 			if not _room_to_slope(floor_row, pinned, a - POOL_PAD, a + pool_width - 1 + POOL_PAD,
 				level) or _on_a_volcano(craters, a - POOL_PAD, a + pool_width + POOL_PAD):
 				continue
-			var depth := 1 if lava else rng.randi_range(3, 4)
 			for c in range(a - POOL_PAD, a + pool_width + POOL_PAD):
 				floor_row[c] = level
 				pinned[c] = 1
 			for c in range(a, a + pool_width):
-				floor_row[c] = _lava_floor(c - a, level,
-					depth) if lava else level + mini(mini(c - a + 1, a + pool_width - c), depth)
-			ponds.append({"a": a, "b": a + pool_width - 1, "surface": level, "depth": depth, "lava": lava,
-				"islands": lava})
+				floor_row[c] = _lava_floor(c - a, level, 1)
+			ponds.append({"a": a, "b": a + pool_width - 1, "surface": level, "depth": 1, "lava": true,
+				"islands": true})
 			break
+	return ponds
+
+
+## The jungle's water: one or two pools on the ground between the two giant trees, or in a world too
+## narrow for two, to one side or both of the one; never under a tree. Each has a bank a row to a
+## column, so whoever goes in can walk out, and the ground round them slopes down to them. How many,
+## how wide, how deep and where come from the seed. They lie at the lowest ground they take, all of
+## them at one level.
+static func _dig_jungle_pools(floor_row: PackedInt32Array, rng: RandomNumberGenerator) -> Array:
+	var width := floor_row.size()
+	var trunks := _tree_columns(width)
+	var clear := JungleTree.FOOTPRINT + 1  # columns from a trunk to the nearest water
+	var spans: Array[Vector2i] = []  # [first column, how many] of each pool
+	var count := rng.randi_range(1, 2)
+	if trunks.size() == 1:
+		var sides: Array[Vector2i] = [Vector2i(MARGIN + POOL_PAD, trunks[0] - clear),
+			Vector2i(trunks[0] + clear, width - MARGIN - POOL_PAD - 1)]
+		if rng.randi() % 2 == 0:
+			sides.reverse()
+		for side in sides.slice(0, count):
+			var wide := mini(rng.randi_range(SIDE_POOL.x, SIDE_POOL.y), side.y - side.x + 1)
+			spans.append(Vector2i(rng.randi_range(side.x, side.y - wide + 1), wide))
+	else:
+		var first: int = trunks[0] + clear
+		var room: int = trunks[1] - clear - first + 1
+		if count == 1:
+			var wide := mini(rng.randi_range(ONE_POOL.x, ONE_POOL.y), room)
+			spans.append(Vector2i(first + rng.randi_range(0, room - wide), wide))
+		else:
+			var one := rng.randi_range(PAIRED_POOL.x, PAIRED_POOL.y)
+			# never the same width as the first
+			var other := PAIRED_POOL.x + posmod(one - PAIRED_POOL.x
+				+ rng.randi_range(1, PAIRED_POOL.y - PAIRED_POOL.x), PAIRED_POOL.y - PAIRED_POOL.x + 1)
+			other = mini(other, room - POOLS_APART - one)
+			var spare := room - one - POOLS_APART - other
+			var before := rng.randi_range(0, spare)
+			var gap := POOLS_APART + rng.randi_range(0, spare - before)
+			spans.append(Vector2i(first + before, one))
+			spans.append(Vector2i(first + before + one + gap, other))
+	var level := 0
+	for span in spans:
+		for c in range(span.x - POOL_PAD, span.x + span.y + POOL_PAD):
+			level = maxi(level, floor_row[c])
+	var pinned := PackedByteArray()
+	pinned.resize(width)
+	var ponds := []
+	for span in spans:
+		var a := span.x
+		var b := span.x + span.y - 1
+		var depth := rng.randi_range(POOL_DEPTH.x, POOL_DEPTH.y)
+		for c in range(a - POOL_PAD, b + POOL_PAD + 1):
+			floor_row[c] = level + clampi(mini(c - a + 1, b - c + 1), 0, depth)
+			pinned[c] = 1
+		ponds.append({"a": a, "b": b, "surface": level, "depth": depth, "lava": false,
+			"islands": false})
+	_relax(floor_row, pinned)
 	return ponds
 
 
@@ -363,25 +425,29 @@ static func _mud_floor(mud: Array, first: int, last: int) -> void:
 		mud.append({"a": first, "b": last, "floor": true})
 
 
-## The jungle's great trees, a wood of them along the ground where it is level and clear of the
-## pits, the pools and the places the
-## wizards start from: [{"column", "size": 2 or 3 times the picture, "mirror"}]. The large ones have
-## a branch with a vine to climb to it.
+## The jungle's two giant trees (one in a world too narrow for two), as JungleTree.grow lays them
+## out. The pools are dug clear of them (_dig_jungle_pools).
 static func _plant_trees(floor_row: PackedInt32Array, _hazards: Array, _starts: Array,
 	rng: RandomNumberGenerator) -> Array:
-	var width := floor_row.size()
-	var usable := width - MARGIN * 2
-	var count := 2 if usable >= 56 else 1
+	var columns := _tree_columns(floor_row.size())
 	var out := []
-	for i in count:
-		var column := clampi(
-			MARGIN + roundi(float(usable) * (float(i) + 0.5) / float(count)),
-			MARGIN + 10, width - MARGIN - 11
-		)
+	for i in columns.size():
+		var column := columns[i]
 		# Extremely tall 8-9 tier world-trees (1792-2016 px tall) dominating the vertical arena.
 		var tree_size := 8 if rng.randf() < 0.5 else 9
 		var mirror := (i % 2 == 1)
 		out.append(JungleTree.grow(column, tree_size, mirror, floor_row, rng))
+	return out
+
+
+## The columns the jungle's trunks stand at in a world this wide.
+static func _tree_columns(width: int) -> Array[int]:
+	var usable := width - MARGIN * 2
+	var count := 2 if usable >= 56 else 1
+	var out: Array[int] = []
+	for i in count:
+		out.append(clampi(MARGIN + roundi(float(usable) * (float(i) + 0.5) / float(count)),
+			MARGIN + 10, width - MARGIN - 11))
 	return out
 
 
@@ -440,16 +506,6 @@ static func _landmarks(biome: String, floor_row: PackedInt32Array, craters: Arra
 static func _lava_floor(k: int, level: int, depth: int) -> int:
 	# shallow enough to climb out of: a wall of two rows, which a jump clears
 	return level - 1 if k % 5 < 3 else level + depth
-
-
-## How many pools a biome has, and whether they are lava.
-static func _pools_for(biome: String, rng: RandomNumberGenerator) -> Array:
-	match biome:
-		"jungle":
-			return [rng.randi_range(3, 4), false]
-		"ashlands":
-			return [rng.randi_range(2, 3), true]
-	return [0, false]
 
 
 ## True when level ground at a height can be made over the columns from to, without a cliff to any

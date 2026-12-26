@@ -26,20 +26,24 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Sets each entry of `entries` down somewhere of `spots`, apart from the others: gives back
-## one tile for each, or fewer when the caves have no room left.
-static func scatter(spots: Array[Vector2i], count: int,
+## Picks a spot for each of `leasts` in turn, the closest in tiles that one may lie to those before
+## it (see Pages.least_gap). All lie GAP apart where there is room; then those that may, closer.
+## `leasts` ends with those that may not, so it gives back one spot for each from the first, and
+## stops at the first there is no room for.
+static func scatter(spots: Array[Vector2i], leasts: Array[float],
 	rng: RandomNumberGenerator) -> Array[Vector2i]:
-	var free := spots.duplicate()
 	var out: Array[Vector2i] = []
-	while out.size() < count and not free.is_empty():
-		var best: Vector2i = free[rng.randi() % free.size()]
-		for _try in TRIES - 1:
-			var other: Vector2i = free[rng.randi() % free.size()]
-			if _gap(other, out) > _gap(best, out):
-				best = other
-		out.append(best)
-		free = free.filter(func(spot: Vector2i) -> bool: return Vector2(spot - best).length() >= GAP)
+	for apart: float in [GAP, leasts.min() if not leasts.is_empty() else GAP]:
+		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, out) >= apart)
+		while out.size() < leasts.size() and leasts[out.size()] <= apart and not free.is_empty():
+			var best: Vector2i = free[rng.randi() % free.size()]
+			for _try in TRIES - 1:
+				var other: Vector2i = free[rng.randi() % free.size()]
+				if _gap(other, out) > _gap(best, out):
+					best = other
+			out.append(best)
+			free = free.filter(func(spot: Vector2i) -> bool:
+				return Vector2(spot - best).length() >= apart)
 	return out
 
 
