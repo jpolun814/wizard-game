@@ -59,6 +59,9 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 ## Whoever the bolt `struck` is left out: they have had their blow from this cast.
 func _shock_pond(ground: Vector2, struck: Array[Node2D]) -> void:
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		# (a strike in the air of a wreck's hold is on dry ground: the sea under that floor is not it)
+		if pond.deep and AirPocket.holds(get_tree(), ground):
+			continue
 		if pond.lava or not (pond.wet_at(ground + Vector2(0.0, -4.0))
 				or pond.wet_at(ground + Vector2(0.0, 10.0))):
 			continue
