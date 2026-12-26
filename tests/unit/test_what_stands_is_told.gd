@@ -44,6 +44,7 @@ const NOT_TOLD := {
 	"frost_bridge": {"level": "the cast's level, set by the recipe"},
 	"geyser": {"_steam": LOOK, "_riders": STRUCK, "_scalded": STRUCK},
 	"hailstorm": {"_tick": STEP},
+	"hazard": {"_tick": STEP},
 	"headwind": {"_puff": LOOK, "_layering": LOOK, "_ring": LOOK},
 	"hound": {"page": "told through held() while carried", "_share": STEP, "_leg": DRIVER,
 		"_path": DRIVER, "_wait": DRIVER, "_fails": DRIVER, "_nav": DRIVER, "_next": DRIVER,

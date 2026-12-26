@@ -148,6 +148,35 @@ func test_a_hound_is_told_with_the_page_in_its_mouth() -> void:
 	assert_false(is_instance_valid(made), "one that is leaving is still there")
 
 
+## #419: the oil is gone once it is lit, and the fire it has become is no cast's.
+func test_the_ground_lit_oil_leaves_burning_is_told() -> void:
+	await _clear()
+	_cast_from("Oil Slick", TestStage.floor_spot(_lab, -20))
+	await wait_physics_frames(SETTLE)
+	var cast: Dictionary = _lab.standing._casts.back()
+	cast["things"][0]._go_up()
+	await wait_physics_frames(SETTLE)
+	var had := _patches()
+	assert_gt(had.size(), 0, "nothing burns where the oil was")
+	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.patches()))
+	_take_away()
+	for patch: Hazard in had:
+		patch.free()
+	_lab.standing._left_burning(told)
+	_lab.standing._left_burning(told)  # (told again by another machine)
+	await wait_physics_frames(2)
+	var made := _patches()
+	assert_eq(made.size(), had.size(), "not the patches there were")
+	assert_almost_eq(made[0].global_position.x, float(told[0]["at"].x), 1.0)
+	assert_eq(made[0].width, told[0]["values"]["width"])
+	assert_gt(made[0]._age, float(told[0]["values"]["_age"]) - 0.01, "it has its whole time again")
+
+
+func _patches() -> Array:
+	return get_tree().get_nodes_in_group("fires").filter(func(node: Node) -> bool:
+		return node is Hazard and not node.is_queued_for_deletion())
+
+
 ## Casts, lets `after` do something to what stands, and gives it as a newcomer has it made.
 func _remade(spell: String, after: Callable) -> Node:
 	_cast(spell)

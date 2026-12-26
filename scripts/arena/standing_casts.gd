@@ -9,6 +9,9 @@ extends Node
 ## recipe is run again, quietly and with nothing written down or paid, and each thing is set as it
 ## is here. It is a child of the arena, so its messages find the same place everywhere.
 ##
+## Burning ground stands too, though no cast made it as it is (lit oil, a lava ball): each patch is
+## told as itself.
+##
 ## Under the dedicated server the spawner sends the cast itself (see CastSpawn), and only the state
 ## of its things is said here.
 
@@ -87,10 +90,22 @@ static func states_of(cast: Dictionary) -> Array:
 	return states
 
 
+## What is told of the burning ground there is now.
+func patches() -> Array:
+	var states: Array = []
+	for node: Node in get_tree().get_nodes_in_group("patches"):
+		if _is_there(node):
+			states.append(state_of(node, (node as Node2D).global_position))
+	return states
+
+
 func _tell(peer: int) -> void:
 	_prune()
 	if Net.server_drives and not Net.is_host():
 		return
+	var burning := patches()
+	if not burning.is_empty():
+		_left_burning.rpc_id(peer, burning)
 	for cast: Dictionary in _casts:  # (in the order they were cast: a shadow before what it casts)
 		var data: Array = cast["data"]
 		var states := states_of(cast)
@@ -140,6 +155,25 @@ func _made_before(data: Array, states: Array, spawned: String) -> void:
 	var things := make(data, states)
 	if spawned != "":
 		_arena.casts.hold(spawned, things)
+
+
+## The burning ground another machine has: each patch is made here as it is there, or, where this
+## one has it already (told by another machine), is set so. Between friends any machine may say it,
+## as with pits; under the dedicated server only the server.
+@rpc("any_peer", "call_remote", "reliable")
+func _left_burning(states: Array) -> void:
+	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+		return
+	for state: Dictionary in states:
+		var at: Vector2 = state["at"]
+		var patch: Hazard = null
+		for node: Node in get_tree().get_nodes_in_group("patches"):
+			if _is_there(node) and (node as Hazard).global_position.distance_to(at) < 1.0:
+				patch = node
+		if patch == null:
+			patch = Hazard.lay(at, state["values"]["width"], state["values"]["_life"])
+			_arena.add_child(patch)
+		set_state(patch, state)
 
 
 ## Makes a cast that was made while this machine was away, and sets what it made as `states` say.
