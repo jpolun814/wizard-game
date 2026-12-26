@@ -302,7 +302,8 @@ static func every() -> Array[String]:
 ## them all, and one with no such place is dropped: copies that don't fit a world are dropped, with
 ## no crowding (owner; docs/handoff/32_charging_and_levels.md). A unique page or a bell is never
 ## dropped, so in a world too full it may lie as close as the pages of a cluster do. Uniques and
-## bells take their places first, so a copy never costs one its room. Every way of laying asks here.
+## bells take their places first, so a copy never costs one its room. Every way of laying asks here
+## but the castles', whose fixed places (CASTLE_SPOTS) are all farther apart than CaveSpots.GAP.
 static func least_gap(a_copy: bool) -> float:
 	return CaveSpots.GAP if a_copy else float(WorldPages.CLUSTER_GAP)
 
@@ -457,7 +458,9 @@ static func _lay_about_the_trees(graph: WorldGraph, placed: Array) -> void:
 				free = between
 				at = other
 		if at < 0 or (copy and _room_at(free[at], taken) < least):
-			placed.erase(entry)  # no place is left for it
+			if not copy:
+				push_warning("The trees have no place for %s" % entry.get("bell", entry["page"]))
+			placed.erase(entry)
 			continue
 		var spot := free[at]
 		free.remove_at(at)

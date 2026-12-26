@@ -2,11 +2,15 @@ extends GutTest
 
 ## Every world lays all the unique pages and bells the match gives it (#415), and every copy that
 ## fits: none nearer than CaveSpots.GAP to a page or a bell (copies that don't fit a world are
-## dropped: docs/handoff/32_charging_and_levels.md). At the first stage a biome is built at, some
-## fit; in later, narrower ones the uniques and bells may leave no room for any.
+## dropped: docs/handoff/32_charging_and_levels.md).
 
 const SEATS := 8
 const STAGES := 4
+# where the first two stages a biome is built at need not lay a copy:
+# ocean stage 2: a floor 170 columns wide, with 7 tiles at most left clear by the uniques and bells;
+# jungle stage 1: one tree, whose places the uniques and bells fill. There is room left along its
+# boughs, but the places between the trees' own are for uniques and bells alone.
+const NO_ROOM := [["ocean", 2], ["jungle", 1]]
 
 
 func test_every_biome_lays_its_uniques_and_bells_and_keeps_copies_apart() -> void:
@@ -17,7 +21,7 @@ func test_every_biome_lays_its_uniques_and_bells_and_keeps_copies_apart() -> voi
 			var base := _match_with(biome, stage)
 			if base < 0:
 				continue
-			_check(base, stage, biome, done == 0, problems)
+			_check(base, stage, biome, done < 2 and not [biome, stage] in NO_ROOM, problems)
 			done += 1
 		assert_gt(done, 1, "no match builds two stages of %s" % biome)
 	assert_eq(problems.size(), 0, "\n".join(problems))
