@@ -70,6 +70,7 @@ func test_a_persons_own_drawing_is_not_undone_by_the_servers_older_word() -> voi
 	own.rage_time = 5.0
 	WizardPredict.step(own, 1.0 / 60.0)
 	assert_true(own.casting, "the drawing the game does for them is not seen")
+	assert_eq(own.cast_color, Color.BLUE, "in the color of an older one")
 
 
 ## What the server's synchronizer brings a wizard about its drawing, as the engine sets it.
@@ -97,19 +98,27 @@ func test_a_cast_too_dear_for_a_person_on_the_dedicated_server_is_a_miss() -> vo
 func test_lightning_lifts_an_eclipse_for_whoever_it_strikes_near() -> void:
 	var world := await _world_on_the_server([1, 0])
 	var from := world.player.global_position + Vector2(3000, -40)
-	var to := from + Vector2(300, 0)
+	var looker := ArenaSpawns.add_wizard(world, PartsLook.DEFAULT_LOOK, from)
+	var other := ArenaSpawns.add_wizard(world, PartsLook.DEFAULT_LOOK, from + Vector2(300, 0))
+	for wizard: Wizard in [looker, other]:
+		wizard.set_physics_process(false)
 	var dark := Eclipse.new()
 	world.add_child(dark)
 	dark._age = Eclipse.DEEPEN  # (the dark has settled: a server left alone soon leaves the world)
-	assert_true(SpellTargets.sight_blocked(get_tree(), from, to, null), "no dark to lift")
-	ScreenFlash.strike(get_tree(), from)
+	assert_false(_is_told_of(world, looker, other), "no dark to lift")
+	ScreenFlash.strike(get_tree(), looker.center())
 	var seen := false
-	for frame in 8:
-		await wait_process_frames(1)
-		seen = seen or not SpellTargets.sight_blocked(get_tree(), from, to, null)
+	for tick in 8:
+		await wait_physics_frames(1)
+		seen = seen or _is_told_of(world, looker, other)
 	assert_true(seen, "nothing is made out by the flash")
 	await wait_seconds(0.8)
-	assert_true(SpellTargets.sight_blocked(get_tree(), from, to, null), "the dark does not come back")
+	assert_false(_is_told_of(world, looker, other), "the dark does not come back")
+
+
+## Whether the dedicated server would tell this wizard's person of the other.
+func _is_told_of(world: World, looker: Wizard, other: Wizard) -> bool:
+	return Net.interest.shows(looker, Eyes.new(looker), Net.interest.view_of(world, looker), other)
 
 
 ## A slick of oil and a thicket beside the person's wizard, as a cast makes them, and the spot the

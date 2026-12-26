@@ -71,6 +71,9 @@ static func strike(tree: SceneTree, at: Vector2, strength := 0.55) -> void:
 	flash.add_to_group("screen_flashes")
 	MatchHost.shown(tree).add_child(flash)
 	var tween := flash.create_tween()
+	# (who sees through an eclipse hangs on it, so it keeps the physics ticks' time, not the frames':
+	# a match plays the same whatever a machine draws)
+	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(flash, "flicker", 1.0, 0.02)
 	tween.tween_property(flash, "flicker", 0.15, FLICKER[1] - 0.02)
 	tween.tween_property(flash, "flicker", 0.8, 0.02)
