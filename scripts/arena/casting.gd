@@ -54,6 +54,8 @@ func told(kind: String, text: String, color: Color, sound: bool, size: float, ti
 		"alarm":
 			if arena.hud != null:
 				arena.hud.stamina_bar.alarm()
+			if arena.is_in_group(&"world"):
+				arena.state.stats.miss()  # (a person's count is kept on their own machine)
 		"message":
 			arena.hud.show_message(text, color)
 		"reveal":

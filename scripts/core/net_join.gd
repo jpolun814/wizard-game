@@ -34,7 +34,9 @@ extends RefCounted
 ## (World._stay_here).
 ## 11 (2026-12-26): ocean and sky worlds lay fewer pages, so one seed puts other pages in a
 ## match's worlds than an older build would; the server's word that a stroke came to nothing also
-## says which number its cast would have had (Arena.told).
+## says which number its cast would have had (Arena.told); oil and plants say when they catch fire
+## (ThingNet), and have names every machine shares for it; a wizard's drawing and its color are sent
+## as `net_casting` and `net_cast_color`.
 const PROTOCOL := 11
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

@@ -102,18 +102,21 @@ func _geyser(c: SpellCast) -> void:
 func _bramble(c: SpellCast) -> void:
 	var thorns := Bramble.new()
 	thorns.line = c.line()
+	thorns.name = c.named("Bramble")
 	c.add(thorns)
 
 
 func _liana(c: SpellCast) -> void:
 	var vine := Liana.new()
 	vine.line = c.line()
+	vine.name = c.named("Liana")
 	c.add(vine)
 
 
 func _lily_pads(c: SpellCast) -> void:
 	var pads := LilyPads.new()
 	pads.line = c.line()
+	pads.name = c.named("LilyPads")
 	c.add(pads)
 
 
@@ -122,6 +125,7 @@ func _oil_slick(c: SpellCast) -> void:
 	slick.caster = c.caster
 	slick.width = SpellData.width_of(c.line())
 	slick.position = c.center()
+	slick.name = c.named("OilSlick")
 	c.add(slick)
 
 

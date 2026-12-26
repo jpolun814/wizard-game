@@ -46,6 +46,10 @@ static func step(w: Wizard, delta: float) -> void:
 	w.pad.take(rec)
 	WizardHand.use_chant_box(w)
 	WizardHand.read_hand(w)
+	if w.rage_time > 0.0:
+		# (the game draws for them, on the server: this hand does not)
+		w.casting = w.net_casting
+		w.cast_color = w.net_cast_color
 	w.unacked.append(rec)
 	while w.unacked.size() > KEPT:
 		w.unacked.pop_front()

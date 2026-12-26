@@ -233,20 +233,3 @@ func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_
 	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
 	assert_eq(world.player.collision_layer, 0, "it is in the way")
 	assert_false(SpellTargets.standing(get_tree()).has(world.player))
-
-
-## The first world of a match as the dedicated server has it, with these people in its seats.
-func _world_on_the_server(people: Array[int]) -> World:
-	_serve(people)
-	return await _first_world()
-
-
-## Makes this machine the dedicated server, with these people joined.
-func _serve(people: Array[int]) -> void:
-	var peer := ENetMultiplayerPeer.new()
-	assert_eq(peer.create_server(0), OK)
-	multiplayer.multiplayer_peer = peer
-	Net.roster = people
-	Net.netserver = true
-	Net.server_drives = true
-	Net.dedicated = true
