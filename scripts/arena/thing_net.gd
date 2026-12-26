@@ -25,10 +25,29 @@ func _init() -> void:
 
 ## True on the machine that decides what becomes of a thing: its multiplayer authority, which is the
 ## host unless it was given to the machine that drives its caster. The host decides for one who has
-## left.
+## left. Between friends one machine in the scene must: see _stands_in.
 static func decides(thing: Node) -> bool:
-	return thing.is_multiplayer_authority() or (Net.is_host()
-		and not thing.multiplayer.get_peers().has(thing.get_multiplayer_authority()))
+	if not Net.online() or Net.server_drives:
+		return thing.is_multiplayer_authority() or (Net.is_host()
+			and not thing.multiplayer.get_peers().has(thing.get_multiplayer_authority()))
+	return _stands_in(thing) == thing.multiplayer.get_unique_id()
+
+
+## The one machine in this scene that decides for a thing: its authority; the host for one that is
+## not here; and while the host is not here either (still reading its stats when the others are
+## back in the waiting room), the lowest of those who are, which every one of them works out alike.
+static func _stands_in(thing: Node) -> int:
+	var here := Net.peers_here()
+	here.append(thing.multiplayer.get_unique_id())
+	var authority := thing.get_multiplayer_authority()
+	if here.has(authority):
+		return authority
+	return 1 if here.has(1) else here.min()
+
+
+## True for a sender whose word about a thing is taken.
+static func _is_word_of(thing: Node, sender: int) -> bool:
+	return sender in [1, thing.get_multiplayer_authority(), _stands_in(thing)]
 
 
 ## The machine that decides says what has become of a thing, to all the others.
@@ -97,15 +116,14 @@ func apply_missed(thing: Node) -> void:
 	var thing_name := String(thing.name)
 	if _missed.has(thing_name) and thing.has_method(&"heard"):
 		# (only from the one whose word would have been taken had the thing been here)
-		if _missed[thing_name][1] in [1, thing.get_multiplayer_authority()]:
+		if _is_word_of(thing, _missed[thing_name][1]):
 			thing.heard(_missed[thing_name][0])
 	_missed.erase(thing_name)
 
 
-## The thing a message is about, when it comes from the machine that decides for it, or the host.
+## The thing a message is about, when it comes from one whose word is taken (see _is_word_of).
 func _told_of(thing_name: String) -> Node:
 	var thing := get_parent().get_node_or_null(NodePath(thing_name))
 	if thing == null or thing.is_queued_for_deletion() or not thing.has_method(&"heard"):
 		return null
-	var sender := multiplayer.get_remote_sender_id()
-	return thing if sender in [1, thing.get_multiplayer_authority()] else null
+	return thing if _is_word_of(thing, multiplayer.get_remote_sender_id()) else null
