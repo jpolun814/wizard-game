@@ -59,9 +59,10 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var hazards := {}
 	var profiles := {}
 	var castles: Array = graph.surface["castles"]
-	# level ground to start on
-	plans[0]["pins"].append(Vector3i(graph.rooms[0]["cx"] - SurfaceGen.START_FLAT,
-		graph.rooms[0]["cx"] + SurfaceGen.START_FLAT, graph.rooms[0]["cx"]))
+	# level ground to start on (among great trees nobody starts there, and the pools lie there)
+	if (graph.surface.get("trees", []) as Array).is_empty():
+		plans[0]["pins"].append(Vector3i(graph.rooms[0]["cx"] - SurfaceGen.START_FLAT,
+			graph.rooms[0]["cx"] + SurfaceGen.START_FLAT, graph.rooms[0]["cx"]))
 	for room in graph.rooms:
 		profiles[room["id"]] = _surface_profile(graph,
 			plans[0]) if room.has("surface") else _profile(plans[room["id"]], rng)
