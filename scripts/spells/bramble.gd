@@ -105,14 +105,8 @@ func _physics_process(delta: float) -> void:
 				if not _footfall(body):
 					continue
 				var whole := WholeHits.take(owed, body, damage)
-				if body.is_in_group("wizards"):
-					MatchStats.of(self).strike(self, "Flora")
-					# every footfall counts: the wizard's pause after a hit would let some through
-					body.take_damage(SpellTargets.under_the_laws(body, whole, "Flora", self), false, false,
-						null, self)
-					MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
-				else:
-					SpellTargets.hurt(body, whole, "Flora", false, false, self)
+				# every footfall counts: the wizard's pause after a hit would let some through
+				SpellTargets.hurt(body, whole, "Flora", false, false, self, false)
 	for body in _stride.keys():
 		if not caught.has(body):
 			_stride.erase(body)

@@ -20,6 +20,8 @@ const STING := 2
 const IDLE_LIMIT := 6.0         # seconds with no one to follow before it gives up
 const HARD_LIMIT := 20.0        # the longest it lasts
 const INSECTS := 16
+# how far over and under its cloud falling weather (snow, hail) is taken to reach
+const WEATHER_REACH := 200.0
 const ART := preload("res://art/fx/insect.png")
 
 var radius := RADIUS    # the size of the cloud, grown with the level in _begin
@@ -91,13 +93,8 @@ func _sting() -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
-		var amount := SpellTargets.under_the_laws(body, STING, _school(), self)
-		MatchStats.of(self).strike(self, _school())
-		if body is Mob:
-			body.take_damage(amount, _school(), false, self)
-		else:
-			body.take_damage(amount, false, false, null, self)
-		MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
+		# (stings are many and small, and every one counts: no moment of safety after one)
+		SpellTargets.hurt(body, STING, _school(), false, false, self, false)
 	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 
@@ -134,9 +131,10 @@ func _struck_in_the_air() -> bool:
 	for cloud: Node2D in get_tree().get_nodes_in_group("clouds"):
 		if cloud == self:
 			continue
-		var span: Vector2 = cloud.span()
-		if (global_position.x >= span.x - radius and global_position.x <= span.y + radius
-				and absf(global_position.y - cloud.global_position.y) < 200.0):
+		var box := Elements.cloud_box(cloud)
+		# (what says only how wide it is lets fall what is in it, so it is met over a height)
+		var tall := radius if cloud.has_method("extent") else WEATHER_REACH
+		if box.grow_individual(radius, tall, radius, tall).has_point(global_position):
 			return true  # smoke, snow, hail: anything that hangs in the air
 	return false
 

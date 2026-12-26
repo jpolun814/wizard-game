@@ -65,3 +65,34 @@ func test_bramble_tangles() -> void:
 func test_spore_puff_only_slows() -> void:
 	var states: Dictionary = SpellData.spells["Spore Puff"].strikes["states"]
 	assert_eq(states.keys(), ["slowed"])
+
+
+## A swarm scatters in what hangs in the air where it is, not at the height of the cloud's node.
+func test_spores_scatter_the_swarm_that_meets_them() -> void:
+	_put_player(Vector2(0.0, 2000.0))  # (far from the top of the world, where the node is)
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	puff.caster = _lab.player
+	_lab.add_child(puff)
+	puff.set_physics_process(false)
+	var box := puff.extent()
+	var swarm := _swarm(box.get_center())
+	assert_true(swarm._struck_in_the_air(), "among the spores")
+	for off: float in [-150.0, 150.0]:
+		swarm.global_position.y = box.get_center().y + off
+		assert_false(swarm._struck_in_the_air(), "%d from them" % off)
+	swarm.free()
+	puff.free()
+
+
+## Falling weather scatters a swarm well under the cloud it falls from.
+func test_hail_scatters_the_swarm_under_it() -> void:
+	var hail := Hailstorm.new()
+	hail.line = PackedVector2Array([_spot + Vector2(-60.0, -200.0), _spot + Vector2(60.0, -200.0)])
+	_lab.add_child(hail)
+	hail.setup("Hailstorm", _spot, 0.0)
+	hail.set_physics_process(false)
+	var swarm := _swarm(_spot + Vector2(0.0, -60.0))
+	assert_true(swarm._struck_in_the_air())
+	swarm.free()
+	hail.free()

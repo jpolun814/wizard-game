@@ -221,7 +221,7 @@ func dissipate() -> void:
 		_thinning = FADE
 
 
-## Where the spores are, for any wind that blows at them (Elements): the box round every puff.
+## Where the spores are, for whatever meets them in the air (Elements): the box round every puff.
 func extent() -> Rect2:
 	if _puffs.is_empty():
 		return Rect2(_mouth, Vector2.ZERO)
@@ -229,18 +229,6 @@ func extent() -> Rect2:
 	for puff in _puffs:
 		box = box.expand(puff["pos"])
 	return box.grow(30.0)
-
-
-## The left and right edges of the spores, for a wind that has to be at it.
-func span() -> Vector2:
-	if _puffs.is_empty():
-		return Vector2(_mouth.x, _mouth.x)
-	var left: float = _puffs[0]["pos"].x
-	var right := left
-	for puff in _puffs:
-		left = minf(left, puff["pos"].x)
-		right = maxf(right, puff["pos"].x)
-	return Vector2(left - 30.0, right + 30.0)
 
 
 func danger_at(point: Vector2) -> bool:
