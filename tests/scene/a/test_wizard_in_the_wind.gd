@@ -49,3 +49,26 @@ func test_a_firm_place_is_noted_in_the_wind() -> void:
 	_step(wizard, 1.0)
 	assert_ne(wizard.firm, Vector2.INF)
 	wizard.free()
+
+
+## The peaks are mostly slopes.
+func test_a_rest_goes_on_on_a_slope_in_the_wind() -> void:
+	var slope := StaticBody2D.new()
+	var shape := CollisionPolygon2D.new()
+	shape.polygon = PackedVector2Array([Vector2(-600.0, 0.0), Vector2(600.0, -500.0),
+		Vector2(600.0, 0.0)])
+	slope.add_child(shape)
+	slope.position = _spot + Vector2(0.0, -600.0)
+	_lab.add_child(slope)
+	await wait_physics_frames(3)
+	var wizard := _wizard(Vector2(0.0, -900.0))
+	wizard.max_stamina = 100.0
+	_step(wizard, 1.5)
+	assert_true(wizard.is_on_floor(), "on the slope")
+	wizard.wind = MountainGale.WIND
+	wizard.mending.begin("rest")
+	_step(wizard, 2.0)
+	assert_true(wizard.mending.is_on("rest"))
+	assert_ne(wizard.firm, Vector2.INF)
+	wizard.free()
+	slope.free()
