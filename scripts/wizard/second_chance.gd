@@ -31,7 +31,6 @@ static func rescue(w: Wizard) -> bool:
 	w.ledger.armed = false
 	w.mending.end()
 	Substances.relieve(w)
-	w.lungs.smother(false)
 	w.lungs.air = Lungs.BREATH
 	w.max_stamina = roundf(Wizard.MAX_STAMINA * SHARE)
 	w.stamina = w.max_stamina

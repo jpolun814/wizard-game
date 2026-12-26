@@ -45,7 +45,9 @@ extends RefCounted
 ## they sleep, and no longer the safety from each source; whoever comes in late is told what spells
 ## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
 ## newcomer the pits it has (Terrain._dug_before).
-const PROTOCOL := 12
+## 13 (2026-12-26): the end of a Vacuum is told through ThingNet, by the machine that drives its
+## caster; an older build never says it, so its bubbles would stay.
+const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

@@ -136,8 +136,7 @@ static func relieve(body: Node) -> void:
 			body.set(state, 0.0)
 	if body.has_method("thaw"):
 		body.thaw()
-	if "lungs" in body:
-		body.lungs.smother(false)
+	Vacuum.let_go_of(body.get_tree(), body)
 	Hemorrhage.close_all(body.get_tree(), body)
 
 
