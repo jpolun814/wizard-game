@@ -109,13 +109,13 @@ func _showing(other: Wizard) -> Dictionary:
 		"submerged": other.lungs.submerged(), "faded": WizardStatus.is_faded(other)})
 
 
-## The yes-or-no readings that follow from the seconds left.
 ## How long the wound on a wizard has left to bleed (0 when none is open).
 static func _bleeding_left(other: Wizard) -> float:
 	var wound := Hemorrhage.on(other.get_tree(), other) if other.is_inside_tree() else null
 	return wound.left() if wound != null else 0.0
 
 
+## The yes-or-no readings that follow from the seconds left.
 static func _flags(shows: Dictionary) -> Dictionary:
 	var left: Dictionary = shows["left"]
 	var on := func(state: String) -> bool: return float(left.get(state, 0.0)) > 0.0
