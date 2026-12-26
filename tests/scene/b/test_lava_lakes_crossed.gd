@@ -118,13 +118,17 @@ func _cross_all(width: int) -> void:
 			assert_gt(path.size(), 1, "the map has a way: " + said)
 			me.brain.route.set_path(path)
 			var health := me.max_stamina
+			# across is standing past the last of the lake, wherever along the far shore
+			var far: float = (lake["b"] + 1 if way == 1 else lake["a"]) * ArenaGen.TILE
+			var across := false
 			var frames := 0
-			while not me.brain.route.done() and frames < 900 and not me.dead:
+			while not across and frames < 900 and not me.dead:
 				_follow(me)
 				await get_tree().physics_frame
+				across = (me.global_position.x - far) * way >= 0.0 and me.is_on_floor()
 				frames += 1
 			me.pad.walk = 0.0
-			assert_true(me.brain.route.done(), "it is across: " + said)
+			assert_true(across, "it is across: " + said)
 			assert_eq(me.max_stamina, health, "and never in the lava: " + said)
 			gut.p("%s: %d frames" % [said, frames])
 

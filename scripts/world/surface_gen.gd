@@ -241,9 +241,10 @@ static func _castles_of(width: int, floor_row: PackedInt32Array,
 
 ## The dry bowl in the top of each volcano is cut first (lava fills it only when the volcano erupts:
 ## see Eruption). Then the ashlands' two or three lava lakes, each dug into a level stretch of its
-## own: every place a lake of each width can go is listed, and the seed takes a width that fits
-## somewhere and then one of its places, so a narrow world has narrower lakes, and fewer only where
-## no more fit. Returns the lakes.
+## own: every place a lake can go is listed, and the seed takes a stretch of free ground, then a
+## width that fits in it, then a place there. (A width first would send half of a narrow world's
+## lakes to its ends, the only places the wider ones fit.) So a narrow world has narrower lakes, and
+## fewer only where no more fit. Returns the lakes.
 static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
 	starts: Array, biome: String, rng: RandomNumberGenerator) -> Array:
 	var ponds := []
@@ -257,9 +258,10 @@ static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, crat
 		var fits := _lake_fits(floor_row, pinned, craters, starts, ponds)
 		if fits.is_empty():
 			break
-		var widths := fits.keys()
+		var stretch: Dictionary = fits.values()[rng.randi() % fits.size()]
+		var widths := stretch.keys()
 		var wide: int = widths[rng.randi() % widths.size()]
-		var places: Array = fits[wide]
+		var places: Array = stretch[wide]
 		var place: Vector2i = places[rng.randi() % places.size()]
 		var a := place.x
 		var level := place.y
@@ -273,11 +275,13 @@ static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, crat
 	return ponds
 
 
-## Where another lava lake can go: {width: [Vector2i(first column, row of its shores)]}, with no
-## entry for a width that fits nowhere. A lake and its shores are off the volcanoes and clear of the
-## other lakes, its lava is LAVA_CLEAR columns from every start, and its shores' row is one that all
-## the level ground there is can slope to. A shore may be a start's level shelf, when the lake lies
-## at that row; the lake itself takes none of it.
+## Where another lava lake can go: {stretch: {width: [Vector2i(first column, row of its shores)]}},
+## with no entry for a stretch or width that fits nowhere. A stretch is named by the last pinned
+## column before the lake: the lakes between the same two shelves (or volcano, or end of the world)
+## are of one stretch. A lake and its shores are off the volcanoes and clear of the other lakes, its
+## lava is LAVA_CLEAR columns from every start, and its shores' row is one that all the level ground
+## there is can slope to. A shore may be a start's level shelf, when the lake lies at that row; the
+## lake itself takes none of it.
 static func _lake_fits(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
 	starts: Array, ponds: Array) -> Dictionary:
 	var width := floor_row.size()
@@ -296,6 +300,14 @@ static func _lake_fits(floor_row: PackedInt32Array, pinned: PackedByteArray, cra
 	for c in range(width - 2, -1, -1):
 		least[c] = maxi(least[c], least[c + 1] - 1)
 		most[c] = mini(most[c], most[c + 1] + 1)
+	# the last pinned column at or before each
+	var after := PackedInt32Array()
+	after.resize(width)
+	var last := -1
+	for c in width:
+		if pinned[c] == 1:
+			last = c
+		after[c] = last
 	var fits := {}
 	for channels in range(LAKE_CHANNELS.x, LAKE_CHANNELS.y + 1):
 		var wide := 5 * channels + 3
@@ -319,10 +331,9 @@ static func _lake_fits(floor_row: PackedInt32Array, pinned: PackedByteArray, cra
 				bottom = mini(bottom, most[c])
 			if top > bottom:
 				continue
-			if not fits.has(wide):
-				fits[wide] = []
+			var stretch: Dictionary = fits.get_or_add(after[a - 1], {})
 			# at the lowest ground it takes, or as near that as the ground round it allows
-			fits[wide].append(Vector2i(a, clampi(lowest, top, bottom)))
+			stretch.get_or_add(wide, []).append(Vector2i(a, clampi(lowest, top, bottom)))
 	return fits
 
 
