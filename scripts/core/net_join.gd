@@ -45,7 +45,8 @@ extends RefCounted
 ## they sleep, and no longer the safety from each source; whoever comes in late is told what spells
 ## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
 ## newcomer the pits it has (Terrain._dug_before).
-## 13 (2026-12-26): a narrow jungle's ground has no step beside a pool near its middle.
+## 13 (2026-12-26): a narrow jungle's ground has no step beside a pool near its middle. The beams
+## (Eldritch Blast, Jolt) strike whoever their picture meets, and it ends there (#366).
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
