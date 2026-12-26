@@ -38,8 +38,8 @@ const TORN_PULL := 2600.0  # and once it tears, it draws at everything
 const GOLD := Color("#ffe9a0")
 const SKIP_HINT_AFTER := 1.0
 ## The sixteen wizards, in two lists. WIZARDS are the eight of the match, in the looks and colors
-## they will wear in the world (`Net.looks.style_of_seat`), and they are
-## the ones who live to see the portal tear. EXTRAS are eight more, each a look in a set of colors
+## they will wear in the world (`Net.looks.look_of_seat`), and they are
+## the ones who live to see the portal tear. EXTRAS are eight more, each a look
 ## no one of the match wears, and they fall in the fight.
 ## "to" is where it stands in the ring round the pile, "mode" how it comes (run in from the side, or
 ## blink in with a puff of light), "at" when it does, "row" how far forward it stands in the crowd,
@@ -262,12 +262,11 @@ func _build_pile(rng: RandomNumberGenerator) -> void:
 ## The sixteen wizards, each from its own frames, standing where they will arrive and facing the
 ## pile.
 func _build_wizards() -> void:
-	var styles := _seat_styles()
+	var looks := _seat_looks()
 	var worn := {}  # the looks of the match, so that none of the eight more repeats one
 	for k in WIZARDS.size():
 		var entry: Dictionary = WIZARDS[k].duplicate()
-		entry["look"] = styles[k]["look"]
-		entry["palette"] = styles[k]["palette"]
+		entry["look"] = looks[k]
 		worn[entry["look"]] = true
 		_wizards.append(_make_wizard(entry))
 	for k in EXTRAS.size():
@@ -277,20 +276,19 @@ func _build_wizards() -> void:
 			look = PartsLook.seeded_look(look.hash() + k)
 		worn[look] = true
 		entry["look"] = look
-		entry["palette"] = 0
 		_extras.append(_make_wizard(entry))
 	_all.append_array(_wizards)
 	_all.append_array(_extras)
 
 
-## The look and colors of the eight wizards of the match, the person at this machine first: the same
+## The looks of the eight wizards of the match, the person at this machine first: the same
 ## ones that will stand in the world.
-func _seat_styles() -> Array:
+func _seat_looks() -> Array:
 	var mine := maxi(Net.seat_of(Net.my_id()), 0) if Net.online() else 0
-	var out := [Net.looks.style_of_seat(mine)]
+	var out := [Net.looks.look_of_seat(mine)]
 	for seat in Net.SEATS:
 		if seat != mine:
-			out.append(Net.looks.style_of_seat(seat))
+			out.append(Net.looks.look_of_seat(seat))
 	return out
 
 
@@ -302,7 +300,7 @@ func _make_wizard(entry: Dictionary) -> IntroWizard:
 	_stand_at(float(entry.get("from", to)), body)
 	body.z_index = 2 + int(entry["row"])
 	var sprite := PartsSprite.new()
-	var magic := WizardLook.dress_sprite(sprite, entry["look"], int(entry["palette"]))
+	var magic := WizardLook.dress_sprite(sprite, entry["look"])
 	var face := 1.0 if to < PILE_X else -1.0
 	sprite.flip_h = face < 0.0
 	sprite.play("idle")

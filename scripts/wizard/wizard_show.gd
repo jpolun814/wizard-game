@@ -47,7 +47,7 @@ static func dress(w: Wizard) -> void:
 		w.gem = _gem_of(made)
 		w.sprite.play("idle")
 		w.magic.attach(w.sprite, config["weapon"])
-		paint(w)
+		paint_stone(w)
 		WizardSunk.redraw(w)
 		return
 	w.art = folder
@@ -57,7 +57,7 @@ static func dress(w: Wizard) -> void:
 	# the frames' bottom edge is the feet
 	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 	w.sprite.play("idle")
-	paint(w)
+	paint_stone(w)
 	WizardSunk.redraw(w)
 
 
@@ -86,11 +86,10 @@ static func show_or_hide(w: Wizard) -> void:
 	w.visible = not (w.faded_out or w.gone or w.swallowed or w.out_of_sight)
 
 
-## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
-static func paint(w: Wizard) -> void:
+## Turns a golem's gray to the stone of the ground, or back (the material is made a little after
+## the frames are put on).
+static func paint_stone(w: Wizard) -> void:
 	if w.body_material != null:
-		# a bear keeps its own colors
-		WizardLook.paint(w.body_material, w.look, 0 if w.bear.on or w.golem.shown else w.palette)
 		w.body_material.set_shader_parameter("stone", 1.0 if w.golem.shown else 0.0)
 		if w.golem.shown:
 			var arena := w.get_parent()

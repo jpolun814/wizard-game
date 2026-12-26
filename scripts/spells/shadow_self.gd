@@ -51,7 +51,6 @@ static func _make(arena: Arena, caster: Wizard, at: Vector2) -> ShadowSelf:
 	shade.name = "Shadow_%s" % caster.name
 	shade.master = caster
 	shade.look = caster.look
-	shade.palette = caster.palette
 	shade.human = false
 	shade.peer = caster.peer
 	shade.flying = caster.flying

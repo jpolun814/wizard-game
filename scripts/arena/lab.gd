@@ -564,7 +564,6 @@ func _wear_looks() -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if wizard.human and wizard != player and wizard.peer > 0:
 			wizard.look = Net.looks.look_of(wizard.peer)
-			wizard.palette = Net.looks.palette_of(wizard.peer)
 
 
 ## Everyone in the game stands in the room, and anyone who has left is gone from it.

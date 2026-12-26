@@ -285,13 +285,13 @@ func seat_of(peer: int) -> int:
 ## This person has chosen a wizard (or this machine has just joined): everyone else is told which.
 func say_style() -> void:
 	if online():
-		_said_style.rpc(looks.look_of(my_id()), looks.palette_of(my_id()))
+		_said_style.rpc(looks.look_of(my_id()))
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _said_style(look: String, palette: int) -> void:
-	if WizardLook.is_look(look) and palette >= 0 and palette < WizardLook.PALETTES.size():
-		looks.chose(multiplayer.get_remote_sender_id(), look, palette)
+func _said_style(look: String) -> void:
+	if WizardLook.is_look(look):
+		looks.chose(multiplayer.get_remote_sender_id(), look)
 		# (a likeness made before this arrived wore a random look: see Lab._wear_looks)
 		styles_changed.emit()
 
@@ -419,7 +419,7 @@ func _on_peer_connected(peer: int) -> void:
 	if scene != "":
 		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
 	# and who this person is playing
-	_said_style.rpc_id(peer, looks.look_of(my_id()), looks.palette_of(my_id()))
+	_said_style.rpc_id(peer, looks.look_of(my_id()))
 	if is_host() or peer == 1:  # (each end of a line waits for the other)
 		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):

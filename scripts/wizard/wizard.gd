@@ -151,13 +151,6 @@ var look := PartsLook.DEFAULT_LOOK:  # which wizard this is: what it is made of 
 		if is_node_ready():
 			WizardShow.dress(self)
 
-var palette := 0:  # which set of colors it wears (see WizardLook)
-	set(value):
-		if value == palette:
-			return
-		palette = value
-		if is_node_ready():
-			WizardShow.paint(self)
 # what plays this wizard (a WizardBrain, or SkyBrain); none while a person does
 var brain: RefCounted
 # a brain's wizard draws its spells through this; a person's strokes are read by the arena's own
@@ -449,7 +442,7 @@ func _ready() -> void:
 	body_material = ShaderMaterial.new()
 	body_material.shader = load("res://scripts/fx/wizard_body.gdshader")
 	sprite.shade(body_material)
-	WizardShow.paint(self)
+	WizardShow.paint_stone(self)
 	barrier = BarrierBubble.new(WizardShow.center_offset())
 	add_child(barrier)
 

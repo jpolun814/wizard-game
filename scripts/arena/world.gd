@@ -804,8 +804,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The match is won: on the host and then on every other machine, the winner is shown putting the
 ## book back.
 @rpc("authority", "call_remote", "reliable")
-func _end_with_epilogue(look: String, palette: int) -> void:
-	match_end.epilogue_when_stats_are_away(look, palette)
+func _end_with_epilogue(look: String) -> void:
+	match_end.epilogue_when_stats_are_away(look)
 
 
 ## The end of a network match: everyone is back in the waiting room, for the next one.
