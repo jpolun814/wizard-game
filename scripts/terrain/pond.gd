@@ -168,8 +168,6 @@ func _ready() -> void:
 func touch(body: Wizard) -> void:
 	if molten() or _on_ice(body) or not holds(body):
 		return
-	if deep and AirPocket.holds(get_tree(), SpellTargets.center_of(body)):
-		return
 	body.soak(surface_at(body.global_position.x), false)  # (the lungs: a replay would drown them)
 	if deep and body.global_position.y - surface_at(body.global_position.x) > SWIM_DEPTH:
 		body.swim()
@@ -193,8 +191,6 @@ func _physics_process(delta: float) -> void:
 	for body in get_overlapping_bodies():
 		if not SpellTargets.affects(body) or _on_ice(body) or not holds(body):
 			continue
-		if deep and AirPocket.holds(get_tree(), SpellTargets.center_of(body)):
-			continue  # an air pocket of a wreck: the water does not reach there
 		if body is Wizard:
 			body.soak(surface_at(body.global_position.x), molten())
 		if (deep and body is Wizard and body.global_position.y
@@ -432,11 +428,12 @@ func _on_ground_changed(area: Rect2) -> void:
 		grid.read_ground(_solid, area.grow(LiquidGrid.CELL))
 
 
-## True where a point is in the liquid.
+## True where a point is in the liquid. The air pocket of a wreck is not in the sea: whatever asks
+## about water (`wets`, `holds`, `peril_at`) asks here, so they all agree.
 func wet_at(point: Vector2) -> bool:
-	if grid != null:
-		return grid.wet_at(point)
-	return Rect2(global_position, Vector2(width, depth)).has_point(point)
+	var wet := (grid.wet_at(point) if grid != null
+		else Rect2(global_position, Vector2(width, depth)).has_point(point))
+	return wet and not (deep and AirPocket.holds(get_tree(), point))
 
 
 ## The surface of this pool's water at an x that lies over it, or INF: not lava, and nothing at an x
@@ -478,8 +475,11 @@ func pour(point: Vector2, amount: float) -> float:
 	return put
 
 
-## True when a body is in the liquid: its feet or its middle are.
+## True when a body is in the liquid: its feet or its middle are. One whose middle is in an air
+## pocket is not, even if the floor under its feet dips below the pocket.
 func holds(body: Node2D) -> bool:
+	if deep and AirPocket.holds(get_tree(), SpellTargets.center_of(body)):
+		return false
 	return wet_at(body.global_position + Vector2(0.0, -4.0)) or wet_at(SpellTargets.center_of(body))
 
 

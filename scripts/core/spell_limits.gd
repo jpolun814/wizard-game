@@ -45,10 +45,8 @@ static func fizzles(wizard: Wizard, spell: String, origin := Vector2.INF) -> boo
 
 
 ## True when a point is under the surface of water (lava is not water, and the air in a wreck is not
-## under it).
+## under it: see Pond.wet_at).
 static func in_water(tree: SceneTree, point: Vector2) -> bool:
-	if AirPocket.holds(tree, point):
-		return false
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
 		if not pond.lava and pond.wet_at(point):
 			return true
