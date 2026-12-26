@@ -22,6 +22,21 @@ func test_no_shelf_ends_in_a_cliff() -> void:
 	assert_eq(cliffs.size(), 0, "%d cliffs\n%s" % [cliffs.size(), "\n".join(cliffs.slice(0, 20))])
 
 
+## Nor when the world is built and its middle made level: a jungle's pools lie right beside it.
+func test_no_cliff_beside_a_jungle_pool() -> void:
+	var cliffs: Array[String] = []
+	for width: int in [MatchState.JUNGLE_LEAST, 126]:
+		for seed_value in 60:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var graph := WorldGraph.build_open(rng, "jungle", Vector2i(width, WorldGraph.FULL.y))
+			WorldBuilder.build(graph, rng)
+			var step := _worst_step(graph.surface, width)
+			if step.y > 0:
+				cliffs.append("%d seed %d: %d rows at %d" % [width, seed_value, step.y, step.x])
+	assert_eq(cliffs.size(), 0, "\n".join(cliffs))
+
+
 ## [column, rows] of the highest step over what the ground there may take, outside the pools (which
 ## have their own banks); no rows when there is none.
 func _worst_step(surface: Dictionary, width: int) -> Vector2i:

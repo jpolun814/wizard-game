@@ -46,12 +46,11 @@ extends RefCounted
 ## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
 ## newcomer the pits it has (Terrain._dug_before).
 ## 13 (2026-12-26): a latecomer is told more of what stands (#419): how far a storm, a swarm, a
-## snail or a sphere has faded, how far a sphere has rolled, and the page in a hound's mouth; a
-## --server game says nobody is at it (OK_UNMANNED); burning ground is told on its own
-## (StandingCasts._left_burning); a decoy's familiar is told with it; a
-## newcomer is told what the fallen left (World._laid_before), the water spells have moved
-## (StandingCasts._poured), a Tide Surf still riding, and
-## where the dice of a storm, a whirlwind, spores and the like have got to.
+## snail or a sphere has faded, how far a sphere has rolled, the page in a hound's mouth, a decoy's
+## familiar, a Tide Surf still riding, where the dice of a storm, a whirlwind, spores and the like
+## have got to, burning ground (StandingCasts._left_burning), the water spells have moved (_poured)
+## and what the fallen left (World._laid_before); a --server game says nobody is at it
+## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle.
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
