@@ -56,9 +56,6 @@ func _act(delta: float) -> void:
 			shot.reflect(_aim)
 	for body in get_overlapping_bodies():
 		_blow(body, delta)
-	for item in get_tree().get_nodes_in_group("items"):
-		if _reaches(item.global_position):
-			item.knock(Motion.thrown(wind, _aim, "things"))
 
 
 ## Shoves one body along the wind. Only sideways: whatever way the stroke points, the push is
