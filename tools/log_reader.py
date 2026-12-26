@@ -33,9 +33,20 @@ _FIELDS = {
     "decision": (frozenset(("id", "choice", "gap")),),
     "hit": (frozenset(("victim", "by", "with", "amount")), frozenset(("who", "amount"))),
     "fall": (frozenset(("id",)), frozenset(("name", "by_you"))),
-    "new": (frozenset("id class owner shot x y".split()), frozenset(("class", "x", "y"))),
+    "new": (frozenset("id class owner shot x y".split()),),
     "object": (frozenset("id class owner x y".split()),),
+    "gone": (frozenset("id class owner x y".split()),),
+    "book": (frozenset(("pages",)),),
+    "states": (frozenset(("id", "states")),),
+    "key": (frozenset(("key", "down")),),
+    "click": (frozenset(("button", "down")),),
+    "typed": (frozenset(("text",)),),
+    "perf": (frozenset("frames gap_min gap_mean gap_max parts context".split()),),
+    "hitch": (frozenset("gap_ms process_ms physics_ms cpu_ms gpu_ms parts context".split()),),
 }
+# The play logs' records that are told in fewer fields than another writer's of the same type: whole only when they hold these and no others (`by` may
+# be missing), since a spliced record of the other writer holds them too.
+_PLAY = {"new": frozenset("t type class x y by".split())}
 
 
 def read(path, only=None, report=True):
@@ -77,7 +88,10 @@ def _whole(record):
     if not isinstance(record.get("t"), (int, float)):
         return False
     shapes = _FIELDS.get(record["type"])
-    return shapes is None or any(record.keys() >= shape for shape in shapes)
+    if shapes is None or any(record.keys() >= shape for shape in shapes):
+        return True
+    play = _PLAY.get(record["type"])
+    return play is not None and record.keys() <= play and record.keys() >= play - {"by"}
 
 
 def stem(path):

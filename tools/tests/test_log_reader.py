@@ -38,6 +38,13 @@ class Damage(unittest.TestCase):
         records, named = self.read(logs.write(self.folder, "duel_a", [duel]))
         self.assertEqual((records, named), ([duel], ""))
 
+    def test_spliced_records_of_other_types_are_left_out_and_the_play_logs_own_are_not(self):
+        play = dict(t=0.1, type="new", x=1, y=2, **{"class": "Fireball"})
+        spliced = dict(t=0.2, type="new", id=3, owner=4, x=1, y=2, **{"class": "Fireball"})  # (it lost `shot`)
+        records, named = self.read(logs.write(self.folder, "match_new", [play, spliced, dict(t=0.3, type="perf", frames=6)]))
+        self.assertEqual(records, [play])
+        self.assertEqual(named.count("damaged record left out"), 2)
+
     def test_a_log_that_does_not_decompress_gives_what_came_before(self):
         path = logs.write(self.folder, "match_bad", [logs.wizard(0.1)])
         with open(path, "ab") as f:
