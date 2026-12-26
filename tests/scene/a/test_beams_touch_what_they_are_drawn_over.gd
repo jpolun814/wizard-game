@@ -114,7 +114,8 @@ func test_the_first_body_met_is_the_one_struck() -> void:
 		giant.global_position += from + Vector2(180.0, 0.0) - Vector2(box.position.x,
 			box.get_center().y)
 		var who := _at(from + Vector2(200.0, TALL * 0.5))
-		assert_gt(Touching.of(giant).bounds.get_center().x, who.global_position.x, "its middle is farther")
+		assert_gt(Touching.of(giant).bounds.get_center().x, who.global_position.x,
+			"its middle is farther")
 		var had := giant.hp
 		_cast(spell, from, 0.0)
 		assert_lt(giant.hp, had, spell + " strikes the one in front")
