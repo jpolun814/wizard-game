@@ -226,7 +226,7 @@ func still_there(spell: Spell, foe: Dictionary) -> bool:
 			continue
 		# (where it lies, not where its node is: thorns keep theirs at the world's origin. What says how
 		# wide it lies is under them as far as it reaches; a thing at one point, out to its half.)
-		var box := Elements.box_of(thing as Node2D)
+		var box := Elements.harm_box(thing as Node2D)
 		var nearest := there.clamp(box.position, box.end)
 		if (absf(nearest.x - there.x) <= (HALF_BODY if box.size.x > 0.0 else half)
 				and wizard.eyes.on_screen(nearest)):

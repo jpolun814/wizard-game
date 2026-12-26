@@ -109,8 +109,11 @@ func debug_lose() -> void:
 
 ## A wizard falls as a beaten one does, whatever safety it is in: not by a blow, which the safety
 ## after a hit or after a second chance would turn away. Its own body again first (a beaten bear is
-## not the wizard), and no second chance waiting.
+## not the wizard), and no second chance waiting. One another machine plays is that machine's to
+## end.
 func _beat(wizard: Wizard) -> void:
+	if wizard.is_likeness():
+		return
 	wizard.bear.end()
 	wizard.golem.end()
 	wizard.ledger.armed = false

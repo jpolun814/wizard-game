@@ -2,6 +2,12 @@ extends GutTest
 
 const WORLD_SCENE := preload("res://scenes/world.tscn")
 
+var _was_silent := MatchRecorder.silent  # (the tests here quiet it, and give it back)
+
+
+func after_each() -> void:
+	MatchRecorder.silent = _was_silent
+
 
 func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	MatchRecorder.silent = true

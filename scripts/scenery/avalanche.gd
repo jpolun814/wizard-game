@@ -14,6 +14,7 @@ const WARNING := 3.5   # seconds of rumbling before the snow moves
 const SPEED := 260.0   # pixels a second the front travels
 const REACH := 70.0    # how far each way from the front it sweeps
 const HEIGHT := 150.0  # how high above the slope it reaches
+const RUMBLE_REACH := 200.0  # how far each way from where it starts is dangerous while it rumbles
 const PUSH := 300.0
 const DAMAGE := 6
 const MAX_RUN := 70    # columns it runs, at the most
@@ -151,15 +152,39 @@ func _shake(from: Vector2, amount: float) -> void:
 
 ## True over the slope while it rumbles, and along the front of the snow while it runs.
 func danger_at(point: Vector2) -> bool:
+	var band := _band()
+	return absf(point.x - band.x) < band.y
+
+
+## The stretch that is dangerous now, as (its middle, how far it reaches each way): the slope while
+## it rumbles, the front while it runs, and a reach of nothing between slides.
+func _band() -> Vector2:
 	if seconds < FIRST or _length == 0:
-		return false
+		return Vector2.ZERO
 	var start_x := (_from + 0.5) * float(ArenaGen.TILE)
 	var into := _into()
 	if into < WARNING:
-		return absf(point.x - start_x) < 200.0
+		return Vector2(start_x, RUMBLE_REACH)
 	var gone := (into - WARNING) * SPEED
-	return (gone <= _length * float(ArenaGen.TILE) and absf(point.x - (start_x + _way * gone)) < REACH
-			+ 60.0)
+	if gone > _length * float(ArenaGen.TILE):
+		return Vector2.ZERO
+	return Vector2(start_x + _way * gone, REACH + 60.0)
+
+
+## Where it is (`Elements.box_of`; the node stays at the world's origin): the snow over the
+## dangerous stretch of the slope, and an empty box between slides, when it is nowhere.
+func extent() -> Rect2:
+	var band := _band()
+	if band.y <= 0.0:
+		return Rect2()
+	var tile := float(ArenaGen.TILE)
+	var top := INF
+	var bottom := -INF
+	for column in range(int((band.x - band.y) / tile), int((band.x + band.y) / tile) + 1):
+		var ground := floors[clampi(column, 0, floors.size() - 1)] * tile
+		top = minf(top, ground)
+		bottom = maxf(bottom, ground)
+	return Rect2(band.x - band.y, top - HEIGHT, band.y * 2.0, bottom - top + HEIGHT + 20.0)
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).

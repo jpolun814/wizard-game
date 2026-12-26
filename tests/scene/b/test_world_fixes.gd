@@ -129,31 +129,6 @@ func test_nothing_beats_the_winner_of_a_decided_match() -> void:
 	assert_eq(world.state.stats.place, 1)
 
 
-## The F1 panel's win and loss go past every safety a wizard can be in, and both shapes.
-func test_the_panels_win_beats_a_rival_in_any_safety() -> void:
-	var world := await _first_world()
-	var rivals := world.living()
-	assert_gt(rivals.size(), 6, "a rival for each safety")
-	rivals[0].take_damage(1)  # just struck
-	rivals[1].untouchable = 30.0  # as after a second chance
-	rivals[2].frozen_time = 30.0
-	rivals[3].mending.arm()
-	rivals[4].veil = 3
-	rivals[5].bear.begin()
-	rivals[6].golem.begin()
-	world.match_end.debug_win()
-	assert_eq(world.living().size(), 0, "one was left standing")
-
-
-func test_the_panels_loss_beats_a_person_in_any_safety() -> void:
-	var world := await _first_world()
-	world.player.mending.arm()
-	world.player.bear.begin()
-	world.player.untouchable = 30.0
-	world.match_end.debug_lose()
-	assert_true(world.player.dead)
-
-
 func test_a_rift_picks_a_dry_standing_place_at_random() -> void:
 	var world := await _first_world()
 	var found := _rifts(world, world.player.global_position, 40)

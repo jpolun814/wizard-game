@@ -130,7 +130,7 @@ func _look_for_harm() -> void:
 	var tree := wizard.get_tree()
 	for group: StringName in [&"danger", &"shoals"]:
 		for node in tree.get_nodes_in_group(group):
-			if node is Node2D and not node.has_method("peril_box") and _sees_thing(node):
+			if node is Node2D and not node.has_method("peril_at") and _sees_thing(node):
 				mark(node)
 	for node in _gathered():
 		if is_instance_valid(node) and _before_eyes(node.peril_box()):
@@ -225,11 +225,15 @@ func _before_eyes(box: Rect2) -> bool:
 	return points.any(func(point: Vector2) -> bool: return wizard.eyes.sees_point(point))
 
 
-## Whether a thing that harms can be seen: any part of where it says it lies, or else the thing
-## itself. (What says where it lies may keep its node somewhere else: see `Elements.box_of`.)
+## Whether a thing that harms can be seen: any part of where it says it lies (one box, or
+## `extents` for more; an empty box is nowhere), or else the thing itself. What says where it lies
+## may keep its node somewhere else (see `Elements.box_of`).
 func _sees_thing(node: Node2D) -> bool:
-	if node.has_method("extent") or node.has_method("span"):
-		return _before_eyes(Elements.box_of(node))
+	if node.has_method("extents"):
+		return node.extents().any(_before_eyes)
+	if node.has_method("extent") or node.has_method("peril_box") or node.has_method("span"):
+		var box := Elements.harm_box(node)
+		return box.size != Vector2.ZERO and _before_eyes(box)
 	return wizard.eyes.sees_node(node)
 
 

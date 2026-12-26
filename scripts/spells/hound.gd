@@ -235,22 +235,26 @@ func _search(to: Vector2) -> void:
 	if not carrying and _feet(end).distance_to(to) > TILE * 2.5:
 		_pass_over()
 		return
-	_mark_danger()
+	_mark_danger(to)
 	_path = _nav.path(from, end, [], _toll)
 	if _path.is_empty() and not carrying:
 		_pass_over()
 
 
 ## The tiles where something would harm it now: asked of everything dangerous, over where it lies
-## and round that (`Elements.box_of`: not at its node, which some keep at the world's origin).
+## and round that (`Elements.harm_box`: not at its node, which some keep at the world's origin), as
+## far as that is on the way to `to`: a wide lake of lava is not asked about from end to end.
 ## The open portals, which would carry it off its way, are kept by where they are.
-func _mark_danger() -> void:
+func _mark_danger(to: Vector2) -> void:
 	_portals = _open_portals()
 	_danger.clear()
+	var way := Rect2(global_position, Vector2.ZERO).expand(to).grow(DANGER_SPAN * TILE)
 	for thing in get_tree().get_nodes_in_group("danger"):
 		if thing == self or not thing is Node2D:
 			continue
-		var box := Elements.box_of(thing).grow(DANGER_SPAN * TILE)
+		var box := Elements.harm_box(thing).grow(DANGER_SPAN * TILE).intersection(way)
+		if not box.has_area():
+			continue
 		var first := _tile(box.position)
 		var last := _tile(box.end)
 		for x in range(first.x, last.x + 1):

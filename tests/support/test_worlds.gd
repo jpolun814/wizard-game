@@ -6,11 +6,14 @@ extends RefCounted
 const WORLD_SCENE := "res://scenes/world.tscn"
 
 
-## A host whose match begins in a small world, always the same one.
+## A host whose match begins in a small world, always the same one. No match is recorded while it
+## stands, and the recorder is as it was once it is gone.
 static func host(owner: Node) -> MatchHost:
+	var was := MatchRecorder.silent
 	MatchRecorder.silent = true
 	Dice.reset(5)
 	var out := MatchHost.new()
+	out.tree_exiting.connect(func() -> void: MatchRecorder.silent = was)
 	owner.add_child(out)
 	out.state.arrive_by_portal = false
 	out.state.random_start = false
