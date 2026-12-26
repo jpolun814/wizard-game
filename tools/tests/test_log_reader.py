@@ -45,6 +45,15 @@ class Damage(unittest.TestCase):
         self.assertEqual(records, [play])
         self.assertEqual(named.count("damaged record left out"), 2)
 
+    def test_a_performance_window_whose_parts_were_spliced_is_left_out(self):
+        window = dict(t=0.1, type="perf", frames=6, gap_min=1.0, gap_mean=2.0, gap_max=3.0, context={}, parts={"brains": [1.0, 0.5]})
+        spliced = dict(window, parts={"brains": [1.0, 0.5, 0.5]})
+        hitch = dict(t=0.2, type="hitch", gap_ms=30.0, process_ms=1.0, physics_ms=1.0, cpu_ms=1.0, gpu_ms=1.0, context={}, parts={"brains": 1.0})
+        mixed = dict(hitch, parts={"brains": [1.0, 0.5]})
+        records, named = self.read(logs.write(self.folder, "perf_a", [window, spliced, hitch, mixed]))
+        self.assertEqual(records, [window, hitch])
+        self.assertIn(":2: damaged record left out", named)
+
     def test_a_log_that_does_not_decompress_gives_what_came_before(self):
         path = logs.write(self.folder, "match_bad", [logs.wizard(0.1)])
         with open(path, "ab") as f:

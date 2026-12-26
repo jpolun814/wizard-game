@@ -89,9 +89,16 @@ def _whole(record):
         return False
     shapes = _FIELDS.get(record["type"])
     if shapes is None or any(record.keys() >= shape for shape in shapes):
-        return True
+        return _parts_whole(record)
     play = _PLAY.get(record["type"])
     return play is not None and record.keys() <= play and record.keys() >= play - {"by"}
+
+
+def _parts_whole(record):
+    """A performance window tells each part of the game as [total, worst] and a hitch as one number: a splice inside `parts` keeps every field's name."""
+    if record["type"] == "perf":
+        return all(isinstance(part, list) and len(part) == 2 for part in record["parts"].values())
+    return record["type"] != "hitch" or all(isinstance(part, (int, float)) for part in record["parts"].values())
 
 
 def stem(path):
