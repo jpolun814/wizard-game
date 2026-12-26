@@ -8,6 +8,7 @@ spell_name = "Frostbolt"
 school = "Water"
 gesture = "flick"
 targeting = "directional"
+leaves = "thrust"
 cost = 14.0
 effect = "Shoot a chilling bolt of ice."
 damage = "10 dmg"

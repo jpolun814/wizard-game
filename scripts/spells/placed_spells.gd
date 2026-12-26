@@ -66,7 +66,7 @@ func _fireworks(c: SpellCast) -> void:
 	rocket.level_spread = Spell.grown_for("Fireworks", "size", 1.0, c.level)
 	rocket.dice = _arena.state.dice.branch()
 	_arena.add_child(rocket)
-	rocket.setup(c.spell, c.from_hand(), 0.0)
+	rocket.setup(c.spell, c.start(), 0.0)
 
 
 func _lodestone(c: SpellCast) -> void:
@@ -74,7 +74,7 @@ func _lodestone(c: SpellCast) -> void:
 	stone.caster = c.caster
 	stone.level = c.level
 	_arena.add_child(stone)
-	stone.setup(c.spell, c.from_hand(), c.aim)
+	stone.setup(c.spell, c.start(), c.aim)
 
 
 func _bat_swarm(c: SpellCast) -> void:
@@ -82,7 +82,7 @@ func _bat_swarm(c: SpellCast) -> void:
 	swarm.caster = c.caster
 	swarm.aim = c.aim
 	swarm.level = c.level
-	swarm.position = c.from_hand()
+	swarm.position = c.start()
 	_arena.add_child(swarm)
 
 

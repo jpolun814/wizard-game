@@ -8,6 +8,7 @@ spell_name = "Water Jet"
 school = "Water"
 gesture = "cone"
 targeting = "cone"
+leaves = "gem"
 cost = 20.0
 effect = "Spray a torrent of water."
 size_from = 2

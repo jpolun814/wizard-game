@@ -8,6 +8,7 @@ spell_name = "Eldritch Blast"
 school = "Shadow"
 gesture = "arrow"
 targeting = "pointed"
+leaves = "gem"
 cost = 16.0
 effect = "Fire a beam of eldritch energy."
 damage = "16 dmg"

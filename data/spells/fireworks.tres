@@ -8,6 +8,7 @@ spell_name = "Fireworks"
 school = "Fire"
 gesture = "fireworks"
 targeting = "shape"
+leaves = "gem"
 cost = 26.0
 effect = "Launch a rocket that bursts into a shower of sparks."
 applies = Array[String](["burning"])

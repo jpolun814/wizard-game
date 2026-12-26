@@ -42,7 +42,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_harm = roundi(grown("harm", HARM))
 	_yank = grown("yank", YANK)
 	_dir = Vector2.from_angle(aim_angle)
-	_from = origin  # (the gem of the staff: see SpellCast.from_hand)
+	_from = origin  # (the gem of the staff: see SpellCast.start_of)
 	_life = HOLD
 	Sfx.cue("Thorn Whip", "whoosh", _from, -6.0)
 	var reach := _first_thing()

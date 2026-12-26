@@ -149,10 +149,11 @@ static func center_offset() -> Vector2:
 	return Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
 
 
-## Where the wizard's mouth is, for Fire Breath.
-static func mouth(w: Wizard) -> Vector2:
+## Where the wizard's mouth is, for Fire Breath: turned the way it faces, or `facing` when that is
+## given (1 or -1).
+static func mouth(w: Wizard, facing := 0.0) -> Vector2:
 	# at the front of the wizard, around the face
-	return w.global_position + Vector2(26.0 * w.facing, -56.0)
+	return w.global_position + Vector2(26.0 * (facing if facing != 0.0 else w.facing), -56.0)
 
 
 ## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water
@@ -168,12 +169,13 @@ static func tip(w: Wizard) -> Vector2:
 ## Where the gem will be a moment from now, when the staff is thrust out as the spell goes off. A
 ## spell is made the instant the stroke ends, before the
 ## body has changed to that pose, so what leaves the staff leaves from here and not from wherever
-## the staff was held while drawing.
-static func launch_tip(w: Wizard) -> Vector2:
+## the staff was held while drawing. `facing` asks where it would be turned that way (1 or -1).
+static func launch_tip(w: Wizard, facing := 0.0) -> Vector2:
+	var turned := facing if facing != 0.0 else w.facing
 	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
-		return mouth(w)
+		return mouth(w, turned)
 	var thrown := PartFrames.weapon_anim(w.magic.weapon, "release")
-	return _tip_at(w, thrown, 1, w.facing < 0.0)
+	return _tip_at(w, thrown, 1, turned < 0.0)
 
 
 ## The weapon's tip in one frame, in the world, as the body is placed now (turned the way `flipped`
@@ -181,7 +183,7 @@ static func launch_tip(w: Wizard) -> Vector2:
 static func _tip_at(w: Wizard, anim: String, frame: int, flipped: bool) -> Vector2:
 	var spot: Variant = PartFrames.tip_of(w.magic.weapon, anim, frame)
 	if spot == null:
-		return mouth(w)
+		return mouth(w, -1.0 if flipped else 1.0)
 	var local: Vector2 = spot
 	if flipped:
 		local.x = -local.x

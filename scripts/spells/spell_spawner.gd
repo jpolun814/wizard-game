@@ -117,15 +117,15 @@ func _simple_effect(c: SpellCast) -> void:
 		return  # a shape spell with no recipe makes nothing
 	var origin := c.origin
 	if c.is_directional() and c.targeting != "raised":
-		origin = _muzzle(c)
+		origin = c.start()
 	var effect := _new_effect(c.spell)
 	effect.caster = c.caster
 	effect.level = c.level
 	if effect is PushZone:
 		effect.zone_radius = c.info.get("radius", 0.0)
 	elif effect is Gust:
-		# (started out from the body, it blows back to it: see _muzzle)
-		if not SpellCast.open_to(c.caster, _ahead_of_gem(c)):
+		# (started out from the body, it blows back to it: see SpellCast.start_of)
+		if not SpellCast.open_to(c.caster, c.gem() + Vector2.from_angle(c.aim) * SpellCast.THRUST):
 			effect.back = origin.distance_to(c.caster.center())
 	elif effect is StoneWall:
 		effect.name = c.named("StoneWall")
@@ -136,23 +136,6 @@ func _simple_effect(c: SpellCast) -> void:
 		effect.emerge_from = c.gem()
 	c.add(effect)
 	effect.setup(c.spell, origin, c.aim)
-
-
-## Where what leaves along the stroke starts: a little ahead of the gem, as the staff is thrust out.
-## With someone, or a wall, in between it would start beyond them (see SpellCast.from_hand): a shot
-## starts at the middle of the body then, as it passes its caster by until it is clear of them, and
-## a wind, which would catch them, at the body's edge.
-func _muzzle(c: SpellCast) -> Vector2:
-	var gem := _ahead_of_gem(c)
-	if SpellCast.open_to(c.caster, gem):
-		return gem
-	if SpellData.spells[c.spell].made_of.has("shot"):
-		return c.caster.center()
-	return c.caster.center() + Vector2.from_angle(c.aim) * 26.0
-
-
-func _ahead_of_gem(c: SpellCast) -> Vector2:
-	return c.gem() + Vector2.from_angle(c.aim) * 8.0
 
 
 ## A new effect of the kind a spell needs: the script its resource names.

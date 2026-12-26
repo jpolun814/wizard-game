@@ -8,6 +8,7 @@ spell_name = "Lodestone"
 school = "Earth"
 gesture = "hairpin"
 targeting = "pointed"
+leaves = "gem"
 cost = 18.0
 effect = "Throw a magnetic lodestone that finds its way back to you."
 damage = "12 dmg"

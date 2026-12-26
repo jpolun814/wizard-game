@@ -65,8 +65,8 @@ func _ready() -> void:
 	spread = clampf(spread, min_spread, max_spread)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	_texture = Fx.tex("smoke_01")
-	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
-		caster.facing = signf(cos(aim))
+	if is_instance_valid(caster):
+		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
 	_cast_facing = _facing()
 	_mouth = _mouth_position()
 	Sfx.cue("Spore Puff", "wind", _mouth, -4.0)

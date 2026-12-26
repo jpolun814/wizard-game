@@ -28,7 +28,7 @@ func hit_source() -> Object:
 
 func _ready() -> void:
 	harm = roundi(Spell.grown_for("Eldritch Blast", "harm", HARM, level))
-	var from := global_position  # (where the cast says it leaves the staff: see SpellCast.from_hand)
+	var from := global_position  # (where the cast says it leaves the staff: see SpellCast.start_of)
 	var beam := Beam.from(self, Vector2.from_angle(aim), RANGE, THICK,
 		SpellTargets.still_here(caster) as Wizard)
 	var target := beam.struck

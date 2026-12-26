@@ -5,6 +5,7 @@ extends RefCounted
 ## stroke measured and who cast it. Every spell's recipe
 ## (see SpellSpawner) is given one of these.
 
+const THRUST := 8.0      # how far past the gem a thrust-out thing starts (`Spell.leaves`)
 const IN_THE_WAY := 28.0  # how near the line from body to gem someone's middle is, to be in the way
 
 var arena: Arena
@@ -53,21 +54,62 @@ func gem() -> Vector2:
 	return WizardShow.launch_tip(caster)
 
 
-## Where what comes out of the gem starts. With a wall or someone between the gem and the middle of
-## the caster's body (a rival at arm's length), it would start beyond them and pass them by, so it
-## starts at the middle of the body instead.
-func from_hand() -> Vector2:
-	return start_from(caster, gem())
+## Where what this cast sends starts (see `start_of`).
+func start() -> Vector2:
+	return start_of(SpellData.spells[spell], caster, aim, gem())
 
 
-## The same, for what goes on pouring from the staff after the cast: `gem` is where its gem is now.
-static func start_from(who: Wizard, gem_at: Vector2) -> Vector2:
-	return gem_at if open_to(who, gem_at) else who.center()
+## Where a cast of `spell` by `who`, pointed along `aim`, starts, with the staff's gem at `gem_at`:
+## the one answer, for the recipe that makes it and for whoever would know before it is made (an
+## AI aiming). With a wall or someone between the middle of the caster's body and the place it
+## should leave from (a rival at arm's length), it would start beyond them and pass them by, so it
+## starts at the body instead: at its middle, and a wind, which would catch the caster, at its
+## edge. `who` is null for one made again after its caster left. `others` is who may be in between,
+## as the middles of their bodies: everyone there is, unless the one asking knows of fewer.
+static func start_of(spell: Spell, who: Wizard, aim: float, gem_at: Vector2,
+	others: Variant = null) -> Vector2:
+	var body := who.center() if who != null else gem_at
+	var from := gem_at
+	var shut_off := body  # where it starts when the way to `from` is not open
+	match spell.leaves:
+		"body":
+			return body
+		"mouth":
+			return WizardShow.mouth(who)
+		"thrust":
+			from += Vector2.from_angle(aim) * THRUST
+			if not spell.made_of.has("shot"):  # (a shot passes its caster by until it is clear of them)
+				shut_off += Vector2.from_angle(aim) * 26.0
+		"low":
+			from += Vector2(14.0 if cos(aim) >= 0.0 else -14.0, 6.0)
+	return from if open_to(who, from, others) else shut_off
+
+
+## The same asked before the cast is made: from where the gem and the mouth will be as it goes off.
+static func start_ahead(spell: Spell, who: Wizard, aim: float, others: Variant = null) -> Vector2:
+	var facing := who.facing
+	if spell.targeting == "cone":
+		facing = turned_by_breath(facing, aim)
+	if spell.leaves == "mouth":
+		return WizardShow.mouth(who, facing)
+	return start_of(spell, who, aim, WizardShow.launch_tip(who, facing), others)
+
+
+## Which way a caster faces once a breath or a stream (a "cone") is cast along `aim`: it turns them
+## to where it goes, unless it goes nearly straight up or down.
+static func turned_by_breath(facing: float, aim: float) -> float:
+	return signf(cos(aim)) if absf(cos(aim)) > 0.2 else facing
+
+
+## Where what leaves the gem starts: the gem, or the middle of the body when that is shut off. Also
+## for what goes on pouring from the staff after the cast: `gem_at` is where its gem is now.
+static func start_from(who: Wizard, gem_at: Vector2, others: Variant = null) -> Vector2:
+	return gem_at if open_to(who, gem_at, others) else who.center()
 
 
 ## Whether nothing stands between the middle of a wizard's body and a point: no wall, and no one
-## (someone at their back is not between).
-static func open_to(who: Wizard, point: Vector2) -> bool:
+## (someone at their back is not between). See `start_of` for `others`.
+static func open_to(who: Wizard, point: Vector2, others: Variant = null) -> bool:
 	if who == null:  # (made again after its caster left: nothing of theirs stands between)
 		return true
 	var body := who.center()
@@ -75,9 +117,11 @@ static func open_to(who: Wizard, point: Vector2) -> bool:
 	query.collision_mask = 1
 	if not who.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 		return false
-	for other: Node2D in SpellTargets.all(who.get_tree()):
-		var middle := SpellTargets.center_of(other)
-		if other == who or (middle - body).dot(point - body) < 0.0:
+	if others == null:
+		others = SpellTargets.all(who.get_tree()).filter(
+			func(other: Node2D) -> bool: return other != who).map(SpellTargets.center_of)
+	for middle: Vector2 in others:
+		if (middle - body).dot(point - body) < 0.0:
 			continue
 		if Geometry2D.get_closest_point_to_segment(middle, body,
 			point).distance_to(middle) < IN_THE_WAY:

@@ -7,6 +7,7 @@ script = ExtResource("1_en8or")
 spell_name = "Fire Breath"
 gesture = "cone"
 targeting = "cone"
+leaves = "mouth"
 cost = 22.0
 effect = "Breathe out a cone of fire."
 damage = "12 dmg/sec"

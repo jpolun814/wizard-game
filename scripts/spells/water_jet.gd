@@ -47,16 +47,16 @@ func _ready() -> void:
 		reach = MIN_REACH if is_nan(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
-	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
-		caster.facing = signf(cos(aim))
+	if is_instance_valid(caster):
+		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
 	position = Vector2.ZERO  # the drops live in world space
 	add_to_group("lasting")
 	add_to_group("waters")
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_cast_facing = _facing()
-	_mouth = (SpellCast.start_from(caster, WizardShow.launch_tip(caster))
-			if is_instance_valid(caster) else global_position)
+	_mouth = (SpellCast.start_of(SpellData.spells["Water Jet"], caster, aim,
+			WizardShow.launch_tip(caster)) if is_instance_valid(caster) else global_position)
 	Sfx.cue("Water Jet", "jet", _mouth)
 
 
