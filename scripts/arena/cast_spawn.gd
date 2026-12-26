@@ -22,7 +22,8 @@ const PREDICTION_MATCH := 2  # ticks the server's cast may be from the tick it w
 var arena: Arena
 var _spawner := MultiplayerSpawner.new()
 var _holder := Node.new()
-# the person's casts made here ahead of the server: {"spell", "tick", "luck", "made", "origin"}
+# the person's casts made here ahead of the server:
+# {"spell", "tick", "number", "luck", "went", "made", "origin"}
 var _predicted: Array[Dictionary] = []
 
 
@@ -69,25 +70,31 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float, info
 	wizard: Wizard, luck: int) -> void:
 	wizard.made.erase(spell)
 	arena.state.dice.cast(luck)
+	info["ahead"] = true  # (not written down until the server has made it: see SpellSpawner)
+	var before := wizard.casts_made
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
 	var made: Array = wizard.made.get(spell, [])
 	for node: Variant in made:
 		if is_instance_valid(node):
 			# (a replay of ticks before this one must not be given what was made after them)
 			(node as Node).set_meta(&"made_at", wizard.input_tick)
-	_predicted.append({"spell": spell, "tick": wizard.input_tick, "luck": luck, "made": made,
-		"origin": origin})
+	# (a fire spell started under water fizzles: it was never counted)
+	_predicted.append({"spell": spell, "tick": wizard.input_tick, "number": info.get("number", 0),
+		"luck": luck, "went": wizard.casts_made > before, "made": made, "origin": origin})
 
 
-## The server refused the stroke of this tick: the cast made here ahead of it ends, and the count
-## of casts goes back, so the next cast has the server's luck. The ones made here after it were
-## counted, and threw their dice, as if it had been cast, so they end too and the server's own are
-## made here whole. Nothing ends when no cast was made ahead on that tick (the stroke was refused
-## here as well, or meant nothing, or it was a chant).
-func reject_predicted(tick: int) -> void:
+## The server refused the stroke of this tick, whose cast would have had this number: the cast made
+## here ahead of it ends, and the count of casts goes back, so the next cast has the server's luck.
+## The ones made here after it were counted, and threw their dice, as if it had been cast, so they
+## end too and the server's own are made here whole. It is known by its tick, or, where records
+## were lost and the server ended the stroke later, by its number. Nothing ends when no cast was
+## made ahead of it (the stroke was refused here as well, or meant nothing, or it was a chant).
+func reject_predicted(tick: int, number: int) -> void:
 	for entry: Dictionary in _predicted:
-		if absi(int(entry["tick"]) - tick) <= PREDICTION_MATCH:
-			reject_after(int(entry["tick"]) - 1)
+		var at := int(entry["tick"])
+		if (absi(at - tick) <= PREDICTION_MATCH
+				or (entry["number"] == number and at <= tick + PREDICTION_MATCH)):
+			reject_after(at - 1)
 			return
 
 
@@ -131,7 +138,7 @@ func _end_predicted(entry: Dictionary) -> void:
 		# one: it would be renamed, and the server's word of it, which goes by name, would find nothing)
 		if thing.is_queued_for_deletion() and thing.is_inside_tree():
 			thing.get_parent().remove_child(thing)
-	if arena.player != null:
+	if arena.player != null and entry["went"]:
 		arena.player.casts_made = maxi(arena.player.casts_made - 1, 0)
 
 
@@ -163,6 +170,8 @@ func _make(data: Array) -> Node:
 	var ahead := _take_predicted(data) if wizard == arena.player else {}
 	if not ahead.is_empty():
 		cast.made = ahead["made"]  # (made on this machine already, on the tick the server made it)
+		if ahead["went"]:
+			arena.spawner.note(String(data[0]), data[4], wizard)
 		return cast
 	if wizard != null and wizard == arena.player:
 		_end_overtaken(data)

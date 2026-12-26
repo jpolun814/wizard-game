@@ -30,19 +30,21 @@ func is_remote(wizard: Wizard) -> bool:
 ## The same words and puffs a person gets at their own pointer, sent to a person's machine
 ## (`Arena.told`). `kind` is "misfire", "said" (text, color, sound, size), "alarm" (the stamina bar
 ## flares), "message" (the book's line at the top), "reveal" (a chant shows `text`, what it names)
-## or "dowse" (the arrow of the Chant of Dowsing). It goes with the tick of the record it answers,
-## so that their machine knows which cast came to nothing.
+## "dowse" (the arrow of the Chant of Dowsing) or "refused" (nothing to show). It goes with the tick
+## of the record it answers and the number a cast of it would have had, so that their machine knows
+## which cast came to nothing.
 func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
 	size := 0.9) -> void:
 	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
 		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size,
-			CastSpawn.record_tick(wizard.peer))
+			CastSpawn.record_tick(wizard.peer), wizard.casts_made + 1)
 
 
 ## What a person's machine does when told (see `tell`).
-func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int) -> void:
-	if kind == "misfire" or kind == "said" or kind == "alarm":
-		arena.casts.reject_predicted(tick)  # (the server did not cast what was cast here ahead)
+func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int,
+	number: int) -> void:
+	if kind in ["misfire", "said", "alarm", "refused"]:
+		arena.casts.reject_predicted(tick, number)  # (the server did not cast what was cast here ahead)
 	match kind:
 		"misfire":
 			misfire_puff()
@@ -114,7 +116,10 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 ## A wizard's stroke has been read. It pays for the spell first.
 func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard: Wizard) -> void:
-	if not is_instance_valid(wizard) or wizard.dead:
+	if not is_instance_valid(wizard):
+		return
+	if wizard.dead:
+		tell(wizard, "refused")
 		return
 	var person := wizard == arena.player
 	if person or is_remote(wizard):
@@ -124,6 +129,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 		tell(wizard, "misfire")  # (a person at their own machine gets this from by_person)
 		return
 	if wizard.fainted or wizard.is_frozen():
+		tell(wizard, "refused")  # (their machine may not know it yet, and have cast ahead)
 		return
 	var label_at := arena.get_global_mouse_position() + Vector2(0,
 		-22) if person else wizard.center() + Vector2(0, -60)

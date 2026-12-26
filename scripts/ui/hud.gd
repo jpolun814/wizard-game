@@ -137,6 +137,10 @@ func show_game_over() -> void:
 	tween.tween_property(_game_over, "modulate:a", 1.0, 0.8)
 
 
+func hide_game_over() -> void:
+	_game_over.visible = false
+
+
 func is_game_over() -> bool:
 	return _game_over.visible
 

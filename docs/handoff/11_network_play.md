@@ -51,7 +51,7 @@ What a joiner does in the waiting room before the host is back in it is held and
 **The host decides:** who reads a page (`read_page` -> `_ask_to_read` -> `_page_read`), when a wizard has fallen and drops its book
 (`_watch_falls`), when the collapse begins (`_begin_collapse`) and when it gives way (`_give_way`), and when the match is
 over (`_back_to_room`, ten seconds after one wizard is left). Once it is decided no machine goes on to another world: the host says so
-(`MatchEnd.decide`, `_stay_here`) and names the winner, and a joiner's machine declares and records its person's win only on that word. Each
+(`MatchEnd.decide`, `_stay_here`) and names the winner, and a joiner's machine declares and records its person's win only on that word, even if that person has fallen there while the word was on its way (#340). Each
 machine then waits for its own person to put their stats away, so the last to read may reach the waiting room after the others. Everything that follows from the seed (the world, the pages, who holds
 what, where each seat starts) every machine works out for itself.
 

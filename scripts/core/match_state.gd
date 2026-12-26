@@ -146,17 +146,7 @@ func plan_of(at: int) -> Dictionary:
 	# the last world is all open sky
 	var halls := SurfaceGen.has_halls(biome) and at < STAGES.size() - 1
 	var plan: Dictionary = STAGES[at].merged({"biome": biome, "caves": halls})
-	if biome == "castle":
-		# a castle world is built tall, and takes less width than the rest
-		plan["width"] = roundi(plan["width"] * CASTLE_SHARE)
-	elif biome == "jungle":
-		plan["width"] = _jungle_width(plan["width"])
-	elif biome == "underground":
-		plan["width"] = roundi(plan["width"] * UNDERGROUND_SHARE)
-	elif biome == "sky":
-		plan["width"] = roundi(plan["width"] * SKY_SHARE)
-	elif biome == "ocean":
-		plan["width"] = roundi(plan["width"] * OCEAN_SHARE)
+	plan["width"] = _built_width(biome, plan["width"])
 	if width_scale != 1.0:
 		plan["width"] = maxi(roundi(plan["width"] * width_scale), MIN_TEST_WIDTH)
 	return plan
@@ -208,21 +198,34 @@ static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## How many pages each world of this match lays, in order: from its biome and width (the underground
-## as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them by the seed.
+## How many pages each world of this match lays, in order: from its biome and the width it is built
+## at (the underground as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them
+## by the seed.
 func page_counts() -> Array[int]:
 	var out: Array[int] = []
 	for at in STAGES.size():
 		var biome := biome_of(at)
 		var width: int = STAGES[at]["width"]
-		out.append(Pages.count_for(biome, _jungle_width(width) if biome == "jungle"
-			else roundi(width * (CASTLE_SHARE if biome == "castle" else UNDERGROUND_PAGES_SHARE
-			if biome == "underground" else 1.0))))
+		out.append(Pages.count_for(biome, roundi(width * UNDERGROUND_PAGES_SHARE)
+			if biome == "underground" else _built_width(biome, width)))
 	return out
 
 
-static func _jungle_width(stage_width: int) -> int:
-	return maxi(roundi(stage_width * JUNGLE_SHARE), JUNGLE_LEAST)
+## How wide a world of this biome is built, in tiles, for a stage this wide: some biomes take only a
+## share of it.
+static func _built_width(biome: String, stage_width: int) -> int:
+	match biome:
+		"castle":  # built tall, so it takes less width than the rest
+			return roundi(stage_width * CASTLE_SHARE)
+		"jungle":
+			return maxi(roundi(stage_width * JUNGLE_SHARE), JUNGLE_LEAST)
+		"underground":
+			return roundi(stage_width * UNDERGROUND_SHARE)
+		"sky":
+			return roundi(stage_width * SKY_SHARE)
+		"ocean":
+			return roundi(stage_width * OCEAN_SHARE)
+	return stage_width
 
 
 ## The pages of each world of this match, and the spare ones, settled by its seed: see

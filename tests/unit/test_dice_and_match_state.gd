@@ -64,3 +64,47 @@ func test_matches_begun_in_one_second_do_not_share_a_log() -> void:
 		stems[MatchRecorder.stem_for(world)] = true
 	assert_eq(stems.size(), 3, str(stems.keys()))
 	assert_ne(JsonLog.stamp(), JsonLog.stamp())  # (a duel's logs are named by it too)
+
+
+## An ocean or sky world is built narrow, so it lays the pages of its own width; only the
+## underground lays those of a wider world than it is (#411).
+func test_each_world_lays_the_pages_of_the_width_it_is_built_at() -> void:
+	var state := MatchState.new()
+	var seen := {}
+	var wrong := {}
+	for match_seed in 400:
+		state.begin(match_seed)
+		var counts := state.page_counts()
+		for at in MatchState.STAGES.size():
+			var biome := state.biome_of(at)
+			var width: int = state.plan_of(at)["width"]
+			if biome == "underground":
+				width = roundi(MatchState.STAGES[at]["width"] * MatchState.UNDERGROUND_PAGES_SHARE)
+			seen["%s %d" % [biome, at]] = true
+			var expected := Pages.count_for(biome, width)
+			if counts[at] != expected:
+				wrong["%s %d" % [biome, at]] = "%d, not %d" % [counts[at], expected]
+	assert_eq(wrong, {})
+	# every biome a stage can be: the sky and ocean are never first, and the last has open sky
+	var reachable := MatchState.STAGES.size() * SurfaceGen.BIOMES.size() - 2 \
+			- (SurfaceGen.BIOMES.size() - SurfaceGen.OPEN_BIOMES.size())
+	assert_eq(seen.size(), reachable)
+
+
+## The pages a world does not lay are spares: every world gets all its own, and none is in two.
+func test_every_page_is_in_one_world_or_spare() -> void:
+	var state := MatchState.new()
+	for match_seed in 100:
+		state.begin(match_seed)
+		var counts := state.page_counts()
+		var allotment := state.page_allotment(8)
+		var all: Array = allotment["spare"].duplicate()
+		for at in MatchState.STAGES.size():
+			var unique: Array = allotment["worlds"][at].filter(
+					func(entry: String) -> bool: return not Pages.is_copy(entry))
+			assert_eq(unique.size(), counts[at], "seed %d stage %d" % [match_seed, at])
+			all.append_array(unique)
+		var once := {}
+		for page: String in all:
+			once[page] = true
+		assert_eq(once.size(), all.size(), "seed %d deals a page twice" % match_seed)
