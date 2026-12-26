@@ -164,6 +164,8 @@ func told_decided(winner: String) -> void:
 func _take_back_the_fall() -> void:
 	spectating = false
 	world.hud.hide_game_over()
+	if is_instance_valid(stats):
+		stats.visible = false  # (the figures of a run that was not lost after all)
 	if world.state.stats.recorded:
 		Library.take_back_match_end()
 		world.state.stats.recorded = false

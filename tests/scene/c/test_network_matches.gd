@@ -125,6 +125,7 @@ func test_a_joiner_who_falls_as_the_host_names_them_has_the_win_alone() -> void:
 		world.player.take_damage(100000)
 		assert_true(world.player.dead, "the joiner did not fall")
 		world._stay_here(String(world.player.name))
+		assert_false(world.match_end.stats.visible, "the fall's figures cover the win")
 		world._stay_here(String(world.player.name))
 		var now := Library.stats()
 		assert_eq(int(now["wins"]), wins + 1, "%d left" % rivals_left)
