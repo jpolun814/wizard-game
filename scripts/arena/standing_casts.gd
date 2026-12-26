@@ -20,7 +20,6 @@ var _arena: Arena
 #  "things": [the nodes], "born": [where each was made]}
 var _casts: Array[Dictionary] = []
 var _told: Array[int] = []  # the machines here that have been told what stands
-var _water_from := 0  # the machine whose word of the water has been taken, or 0
 
 
 func _init(owner_arena: Arena) -> void:
@@ -99,15 +98,8 @@ func water() -> Array:
 ## The water another machine has, taken as burning ground is (see _left_burning).
 @rpc("any_peer", "call_remote", "reliable")
 func _poured(said: Array) -> void:
-	hear_water(said, multiplayer.get_remote_sender_id())
-
-
-## Every friend in the scene tells of its own water, and no two lie quite alike, so a puddle heard
-## from two would be two puddles: one machine's word is taken, the first's.
-func hear_water(said: Array, sender: int) -> void:
-	if (Net.server_drives and sender != 1) or _water_from not in [sender, 0]:
+	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
 		return
-	_water_from = sender
 	PondTelling.hear(_arena, said)
 
 
