@@ -157,6 +157,7 @@ A stroke the view would drag is drawn standing, and out of its depth nothing sta
   measured drift table). Sinking with neither in reach, the spell is no option.
 * Every option of the hand carries the breath the stop takes (`BrainBreath.lost_by_stopping`): the stop itself, the height lost in it, and the lungs it does not
   fill near the surface. It is nothing with breath to spare. The standing terms count the wait as well as the drawing.
+* `HandOptions.cost_of` (what a spell is worth over many casts) is its stamina and the time of the stroke only: none of where it happens to be just now.
 * `BrainPlaces.lost_by_standing` leaves breath out, so it is not counted twice.
 * What a shield or hiding keeps off is what has been coming by blows (`Mending.recent_blows`). Drowning was counted there too, so the longer it went without air
   the more those were worth, and the longer it stood to cast them.

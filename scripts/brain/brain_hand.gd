@@ -38,8 +38,8 @@ func tick(delta: float) -> void:
 
 ## Seconds before a stroke the view would drag now could be drawn, if it stopped. Out of its depth
 ## it cannot stop: it goes on up from its last stroke, and sinks. The stroke keeps its shape only
-## about the top of that, or on the bed; INF when neither comes, and stopping would be waiting for
-## nothing.
+## about the top of that, or on the bed; INF when neither comes within the moment it would wait, and
+## stopping would be waiting for nothing.
 func wait_for(spell_name: String, draw_time: float, way: Vector2) -> float:
 	if wizard.swim_time <= 0.0 or wizard.is_on_floor():
 		return WizardMotion.air_time(wizard) if brain.drag_gravity() > 0.0 else 0.0

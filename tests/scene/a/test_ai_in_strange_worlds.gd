@@ -124,6 +124,22 @@ func test_a_stop_under_water_costs_breath_only_when_it_is_short() -> void:
 	assert_gt(me.brain.breath.lost_by_stopping(1.0), short, "a longer stop")
 
 
+## What a spell is worth to hold is its worth over many casts, so it is not marked down by one look
+## taken while sinking, short of breath, when it could not be drawn at all (#420).
+func test_a_spell_is_worth_as_much_sinking_as_on_the_bed() -> void:
+	var me := await _alone_in("ocean")
+	me.brain.dormant = true
+	me.global_position = _deep_water(me, true)
+	await wait_physics_frames(3)
+	var on_the_bed: float = me.brain.hands.cost_of("Berry Bush")
+	me.global_position = _deep_water(me, false)
+	me.velocity = Vector2(0.0, Wizard.SINK_SPEED)
+	me.lungs.air = 0.0
+	assert_false(me.brain.hand.drag_ok("Berry Bush", me.brain.draw_time("Berry Bush"), Vector2.RIGHT),
+		"sinking, it could not draw it")
+	assert_eq(me.brain.hands.cost_of("Berry Bush"), on_the_bed)
+
+
 ## A breath run out is nothing a shield or hiding keeps off, so drowning makes neither worth more
 ## (#420).
 func test_drowning_is_not_taken_for_blows_coming() -> void:

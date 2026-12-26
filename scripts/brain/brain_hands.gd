@@ -70,37 +70,42 @@ func weigh() -> Array[Dictionary]:
 	return out
 
 
-## The seconds it must give a stroke, and what standing still for it costs when the screen would
-## drag a stroke drawn on the move. The seconds are lost to its
-## errand, unless the stroke is the errand: a blow at a rival it set out to fight. `way` is the way
-## the stroke would run. Under water it takes no swimming stroke meanwhile, which has its price in
-## breath. INF when no stop would let it be drawn.
+## What a stroke begun now costs besides its stamina: the seconds it must give it, what standing
+## still for it costs when the screen would drag a stroke drawn on the move, and under water, where
+## it takes no swimming stroke meanwhile, the breath. INF when no stop would let it be drawn. `way`
+## is the way the stroke would run.
 func _stroke_cost(spell_name: String, way: Vector2, on_errand := false) -> float:
 	var key := [spell_name, roundi(way.angle() / BrainShapes.AIM_STEP), way.x < 0.0, on_errand]
 	if _stroke_cache.has(key):
 		return _stroke_cache[key]
 	var draw := brain.draw_time(spell_name)
-	var cost := 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
-	var stopped := draw
-	if not brain.hand.drag_ok(spell_name, draw, way):
-		stopped += brain.hand.wait_for(spell_name, draw, way)
-		if stopped == INF:
-			cost = INF
-		else:
-			cost += maxf(brain.threat.rate_at(wizard.global_position,
-				0.0) - brain.threat.rate_at(wizard.global_position), 0.0) * stopped
-			cost += brain.places.lost_by_standing() * minf(stopped * BrainPriors.num("cast_rate"), 1.0)
-	if cost != INF:
+	var dragged := not brain.hand.drag_ok(spell_name, draw, way)
+	var stopped := draw + (brain.hand.wait_for(spell_name, draw, way) if dragged else 0.0)
+	var cost := INF
+	if stopped != INF:
+		# (the seconds are lost to its errand, unless the stroke is the errand: a blow at a rival it
+		# set out to fight)
+		cost = 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
+		cost += _standing_cost(stopped) if dragged else 0.0
 		cost += brain.breath.lost_by_stopping(stopped)
 	_stroke_cache[key] = cost
 	return cost
 
 
-## What casting a spell costs it here: its stamina, and the time of the stroke. At the level it is
-## held, or at `level` when that is asked.
+## What standing where it is for so long gives up, and lets come at it.
+func _standing_cost(seconds: float) -> float:
+	var exposed := maxf(brain.threat.rate_at(wizard.global_position, 0.0)
+		- brain.threat.rate_at(wizard.global_position), 0.0)
+	return (exposed * seconds
+		+ brain.places.lost_by_standing() * minf(seconds * BrainPriors.num("cast_rate"), 1.0))
+
+
+## What casting a spell costs it: its stamina, and the time of the stroke. At the level it is
+## held, or at `level` when that is asked. This is what a spell is worth to it over many casts
+## (BrainWorth), so where it happens to be and how much breath it has just now have no part in it.
 func cost_of(spell_name: String, level := 0) -> float:
-	return _price(SpellData.spells[spell_name], 0.0, level) + _stroke_cost(spell_name,
-		Vector2(wizard.facing, 0.0))
+	return (_price(SpellData.spells[spell_name], 0.0, level)
+		+ brain.goals.rate * brain.draw_time(spell_name))
 
 
 ## The price of paying for it now, at the level it is held, or at `level` when that is asked.
