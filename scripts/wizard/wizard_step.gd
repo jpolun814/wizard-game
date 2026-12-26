@@ -38,14 +38,13 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 	if can_move and w.vine.climb():
 		w.air_vx = 0.0  # hanging on a vine there is no sideways speed to carry
 		w.placed_at = w.global_position  # (the vine moved the wizard itself)
-		WizardMotion.turn_with_the_walk(w)
-		w.pad.end_tick()
-		return
-	WizardMotion.steer(w, delta, can_move)
-	WizardMotion.shoved(w, delta, can_move)
-	WizardMotion.move_on(w, delta)
-	WizardRescue.fall_out(w)
+	else:
+		WizardMotion.steer(w, delta, can_move)
+		WizardMotion.shoved(w, delta, can_move)
+		WizardMotion.move_on(w, delta)
+		WizardRescue.fall_out(w)
 	WizardMotion.turn_with_the_walk(w)
+	# (what is round a body reaches it on a vine too)
 	if w.replaying:
 		# the world's pulls (a black hole) do not run in a replay: they are asked again, each tick, after
 		# the step as the node's own turn comes after the wizard's
@@ -67,8 +66,7 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 	else:
 		# the touchers' effects on this body go in the same place on a live tick and on a replayed
 		# one: a toucher that did them in its own physics step landed a tick apart from the replay
-		# (issue #3). Each touch sets its effect to a maximum, so a repeat in the same tick changes
-		# nothing.
+		# (issue #3).
 		for toucher: Node in w.get_tree().get_nodes_in_group("touchers"):
 			toucher.touch(w)
 	w.pad.end_tick()

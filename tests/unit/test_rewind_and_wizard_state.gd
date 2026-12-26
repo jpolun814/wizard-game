@@ -100,6 +100,39 @@ class Vine:
 		return 0.0
 
 
+class Toucher:
+	extends Node2D
+
+	var touched := 0
+
+	func touch(_wizard: Wizard) -> void:
+		touched += 1
+
+
+## A vine takes the place of the walk, not of what is round the body: a spring mends whoever hangs
+## in it, and spores choke them, in a tick as it is played and in one played over.
+func test_what_is_round_a_wizard_reaches_them_on_a_vine() -> void:
+	var w: Wizard = WIZARD_SCENE.instantiate()
+	add_child(w)
+	w.set_physics_process(false)
+	var vine := Vine.new()
+	vine.add_to_group(&"climbables")
+	add_child(vine)
+	var round_them := Toucher.new()
+	round_them.add_to_group(&"touchers")
+	add_child(round_them)
+	var up := InputRecord.new()
+	up.climb = true
+	for replayed: bool in [false, true]:
+		round_them.touched = 0
+		w.replaying = replayed
+		WizardStep.tick(w, up, WizardPredict.DELTA)
+		assert_true(w.vine.hanging())
+		assert_eq(round_them.touched, 1, "played over: %s" % replayed)
+	for node: Node in [round_them, vine, w]:
+		node.free()
+
+
 ## What a person's machine is told of its own wizard must be all its own step reads: a wizard the
 ## Blessing of the Deep Breath holds does not run out of air there.
 func test_a_told_wizard_has_their_deep_breath_and_their_rockets_drive() -> void:
