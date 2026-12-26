@@ -22,6 +22,7 @@ const PARTS := {
 	"wild_shape": "bear",
 	"golem": "golem",
 	"coating": "coat",
+	"vine_hold": "vine",
 }
 
 
@@ -77,6 +78,8 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"rage_time": w.rage_time,
 		"shield_time": w.shield_time,
 		"rocket_time": w.rocket_time,
+		"rocket_level": w.rocket_level,  # (the drive the time is read with)
+		"deep_breath_time": w.deep_breath_time,
 		"fear_time": w.fear_time,
 		"wind": w.wind,
 		# what a spell did to the body, which the server decides (see SpellTargets.decides)

@@ -242,8 +242,8 @@ var fade_time: float: # Sneak: the wizard shows only faintly while this lasts
 var rocket_time: float:
 	get: return status.left(&"rocket")
 	set(seconds): status.set_left(&"rocket", seconds)
-# the Rocket Jump in use: its drive, read at the level it was cast at (see RocketJump.cast)
-var rocket_drive := {}
+# the level the Rocket Jump in use was cast at: its drive is read at it (see WizardMotion.fall)
+var rocket_level := 1
 var feather_time: float: # Featherfall: the wizard falls as slowly as a feather while this lasts
 	get: return status.left(&"feather")
 	set(seconds): status.set_left(&"feather", seconds)

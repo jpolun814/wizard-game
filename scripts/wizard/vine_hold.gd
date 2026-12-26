@@ -19,6 +19,26 @@ func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
 
 
+## The hold and its clocks, as plain values for a snapshot (WizardState): the vine by its id here,
+## for the record a tick keeps on this machine.
+func timers() -> Dictionary:
+	return {
+		"vine": _vine.get_instance_id() if hanging() else 0,
+		"holds": _holds,
+		"cooldown": _cooldown,
+		"moved": _moved
+	}
+
+
+## Sets the hold back to what timers() gave. A vine that has gone since is not held: the next climb
+## steps off it, as from one that burns away.
+func set_timers(t: Dictionary) -> void:
+	_vine = instance_from_id(t["vine"]) as Node2D if is_instance_id_valid(t["vine"]) else null
+	_holds = t["holds"]
+	_cooldown = t["cooldown"]
+	_moved = t["moved"]
+
+
 func tick(delta: float) -> void:
 	_cooldown -= delta
 	_moved = maxf(_moved - delta, 0.0)

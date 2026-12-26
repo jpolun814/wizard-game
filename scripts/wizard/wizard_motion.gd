@@ -196,7 +196,7 @@ static func fall(w: Wizard, delta: float) -> void:
 					"star_04")
 	if w.rocket_time > 0.0:
 		# a rocket: barely off the ground at first, then quicker and quicker
-		var drive := w.rocket_drive
+		var drive := Motion.of_level("Rocket Jump", "drive", w.rocket_level)
 		w.velocity.y = -Motion.drive_speed(drive, float(drive["for"]) - w.rocket_time)
 		if w.is_on_ceiling():
 			w.rocket_time = 0.0
