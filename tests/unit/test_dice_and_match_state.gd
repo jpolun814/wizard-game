@@ -53,3 +53,13 @@ func test_match_state_width_scale_respects_minimum() -> void:
 		var plan := state.plan_of(stage_idx)
 		var width: int = plan["width"]
 		assert_gte(width, MatchState.MIN_TEST_WIDTH)
+
+
+func test_matches_begun_in_one_second_do_not_share_a_log() -> void:
+	# two logs of one name are one file, written by both at once
+	var stems := {}
+	for i in 3:
+		var world: Arena = autofree(Arena.new())
+		world.state = MatchState.new()
+		stems[MatchRecorder.stem_for(world)] = true
+	assert_eq(stems.size(), 3, str(stems.keys()))

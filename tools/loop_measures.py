@@ -16,19 +16,19 @@ It keeps only the matches that are worlds of type "World" with a person wizard,
 It prints the measures for all those worlds, then for the worlds with 7 AI.
 
 Every record is read from the log, so the script does not depend on the game's
-code: a log is a stream of records with a "type" and a time "t".
+code: a log is a stream of records with a "type" and a time "t". Damaged records
+are left out, and named on stderr (log_reader.py).
 """
 import collections
 import glob
-import io
-import json
 import math
 import os
 import statistics
 import sys
 from multiprocessing import Pool
 
-import zstandard
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import log_reader  # noqa: E402
 
 DEFAULT_LOGS = os.path.join(os.environ.get("APPDATA", ""), "Godot", "app_userdata",
                             "wizard-game", "match_logs")
@@ -102,121 +102,113 @@ def measure(path):
     keys = 0
     end_t = 0.0
     head = {}
-    with open(path, "rb") as f:
-        stream = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(f),
-                                  encoding="utf-8", errors="replace")
-        for line in stream:
-            if not any(k in line for k in RECORD_TYPES):
+    # (familiar_measure reads every line of the same logs: it names the damaged ones)
+    for d in log_reader.read(path, only=RECORD_TYPES, report=False):
+        ty = d.get("type")
+        tt = d["t"]
+        end_t = max(end_t, tt)
+        if ty == "head":
+            head = d
+        elif ty == "wizard":
+            i = d.get("id")
+            kind[i] = d.get("kind")
+            if d.get("kind") == "person" and person is None:
+                person = i
+            alive[i] = d.get("stamina", 0)
+            if "x" not in d:
                 continue
-            try:
-                d = json.loads(line)
-            except ValueError:
-                continue
-            ty = d.get("type")
-            tt = float(d.get("t", 0.0) or 0.0)
-            end_t = max(end_t, tt)
-            if ty == "head":
-                head = d
-            elif ty == "wizard":
-                i = d.get("id")
-                kind[i] = d.get("kind")
-                if d.get("kind") == "person" and person is None:
-                    person = i
-                alive[i] = d.get("stamina", 0)
-                if "x" not in d:
-                    continue
-                pos[i] = (d["x"], d["y"])
-                if person is not None and i == person and tt - last_sample >= 0.5:
-                    last_sample = tt
-                    px, py = pos[person]
-                    best = math.inf
-                    for j, (x, y) in pos.items():
-                        if j == person or alive.get(j, 0) <= 0:
-                            continue
-                        best = min(best, math.hypot(x - px, y - py))
-                    if best < 700:
-                        near["on_screen"] += 0.5
-                    elif best < 1600:
-                        near["near"] += 0.5
-                    elif best < 1e8:
-                        near["far"] += 0.5
-                    else:
-                        near["none"] += 0.5
-            elif ty == "book":
-                i = d.get("id")
-                pages = book_pages(d.get("pages"))
-                books[i] = pages
-                if i == person:
-                    mine_known |= pages
-            elif ty == "cast":
-                i = d.get("id")
-                spell = clean_page(d.get("spell"))
-                if i == person and person is not None:
-                    casts.append((tt, spell))
-                    cast_count[spell] += 1
-                    if down is not None and tt - down < 5:
-                        draw.append((spell, tt - down))
-                    down = None
-                    if person in pos:
-                        others = [(math.hypot(x - pos[person][0], y - pos[person][1]), j)
-                                  for j, (x, y) in pos.items()
-                                  if j != person and kind.get(j) == "brain"]
-                        if others:
-                            dist, nearest = min(others)
-                            band = band_name(dist)
-                            band_stats["me"][band][0] += 1
-                            pending.append([tt, person, nearest, "me", band, False])
-                elif kind.get(i) == "brain":
-                    brain_last[i] = (tt, spell)
-                    if person in pos and i in pos:
-                        dx = pos[person][0] - pos[i][0]
-                        dy = pos[person][1] - pos[i][1]
-                        dist = math.hypot(dx, dy)
-                        if abs(dx) < NEAR_X and abs(dy) < NEAR_Y:
-                            incoming.append((tt, spell))
+            pos[i] = (d["x"], d["y"])
+            if person is not None and i == person and tt - last_sample >= 0.5:
+                last_sample = tt
+                px, py = pos[person]
+                best = math.inf
+                for j, (x, y) in pos.items():
+                    if j == person or alive.get(j, 0) <= 0:
+                        continue
+                    best = min(best, math.hypot(x - px, y - py))
+                if best < 700:
+                    near["on_screen"] += 0.5
+                elif best < 1600:
+                    near["near"] += 0.5
+                elif best < 1e8:
+                    near["far"] += 0.5
+                else:
+                    near["none"] += 0.5
+        elif ty == "book":
+            i = d.get("id")
+            pages = book_pages(d.get("pages"))
+            books[i] = pages
+            if i == person:
+                mine_known |= pages
+        elif ty == "cast":
+            i = d.get("id")
+            spell = clean_page(d.get("spell"))
+            if i == person and person is not None:
+                casts.append((tt, spell))
+                cast_count[spell] += 1
+                if down is not None and tt - down < 5:
+                    draw.append((spell, tt - down))
+                down = None
+                if person in pos:
+                    others = [(math.hypot(x - pos[person][0], y - pos[person][1]), j)
+                              for j, (x, y) in pos.items()
+                              if j != person and kind.get(j) == "brain"]
+                    if others:
+                        dist, nearest = min(others)
                         band = band_name(dist)
-                        band_stats["ai"][band][0] += 1
-                        pending.append([tt, i, person, "ai", band, False])
-            elif ty == "click":
-                if d.get("down") and down is None:
-                    down = tt
-            elif ty == "hit":
-                victim = d.get("victim")
-                by = d.get("by")
-                amount = d.get("amount", 0) or 0
-                hits.append((tt, victim, by, amount))
-                lasthit[victim] = (tt, by)
-                if victim == person and kind.get(by) == "brain" and by in brain_last:
-                    c = brain_last[by]
-                    if 0 <= tt - c[0] < 4:
-                        travel.append((c[1], tt - c[0]))
-                for p in pending:
-                    if p[1] == by and p[2] == victim and 0 <= tt - p[0] <= 2.0:
-                        if not p[5]:
-                            p[5] = True
-                            band_stats[p[3]][p[4]][1] += 1
-                        band_stats[p[3]][p[4]][2] += amount
-                        break
-                pending = [p for p in pending if tt - p[0] <= 2.0]
-            elif ty == "fall":
-                i = d.get("id")
-                k = lasthit.get(i)
-                killer = k[1] if k and tt - k[0] < 15 else None
-                falls.append((tt, i, killer))
-                if killer == person and person is not None and i != person:
-                    kill_times.append(tt)
-                    theirs = books.get(i, set())
-                    mine = books.get(person, set())
-                    loot.append((len(theirs), len(theirs - mine)))
-            elif ty == "page":
-                if d.get("id") == person and person is not None:
-                    page = clean_page(d.get("page"))
-                    pages_read.append((tt, page))
-                    if page in mine_known:
-                        levelups += 1
-                    mine_known.add(page)
-            elif ty == "key":
-                keys += 1
+                        band_stats["me"][band][0] += 1
+                        pending.append([tt, person, nearest, "me", band, False])
+            elif kind.get(i) == "brain":
+                brain_last[i] = (tt, spell)
+                if person in pos and i in pos:
+                    dx = pos[person][0] - pos[i][0]
+                    dy = pos[person][1] - pos[i][1]
+                    dist = math.hypot(dx, dy)
+                    if abs(dx) < NEAR_X and abs(dy) < NEAR_Y:
+                        incoming.append((tt, spell))
+                    band = band_name(dist)
+                    band_stats["ai"][band][0] += 1
+                    pending.append([tt, i, person, "ai", band, False])
+        elif ty == "click":
+            if d.get("down") and down is None:
+                down = tt
+        elif ty == "hit":
+            victim = d.get("victim")
+            by = d.get("by")
+            amount = d.get("amount", 0) or 0
+            hits.append((tt, victim, by, amount))
+            lasthit[victim] = (tt, by)
+            if victim == person and kind.get(by) == "brain" and by in brain_last:
+                c = brain_last[by]
+                if 0 <= tt - c[0] < 4:
+                    travel.append((c[1], tt - c[0]))
+            for p in pending:
+                if p[1] == by and p[2] == victim and 0 <= tt - p[0] <= 2.0:
+                    if not p[5]:
+                        p[5] = True
+                        band_stats[p[3]][p[4]][1] += 1
+                    band_stats[p[3]][p[4]][2] += amount
+                    break
+            pending = [p for p in pending if tt - p[0] <= 2.0]
+        elif ty == "fall":
+            i = d.get("id")
+            k = lasthit.get(i)
+            killer = k[1] if k and tt - k[0] < 15 else None
+            falls.append((tt, i, killer))
+            if killer == person and person is not None and i != person:
+                kill_times.append(tt)
+                theirs = books.get(i, set())
+                mine = books.get(person, set())
+                loot.append((len(theirs), len(theirs - mine)))
+        elif ty == "page":
+            if d.get("id") == person and person is not None:
+                page = clean_page(d.get("page"))
+                pages_read.append((tt, page))
+                if page in mine_known:
+                    levelups += 1
+                mine_known.add(page)
+        elif ty == "key":
+            keys += 1
     if person is None:
         row["skip"] = "no person"
         return row
@@ -399,7 +391,7 @@ def familiar_measure(path):
     schools = spell_schools()
     bonds = {}   # wizard id -> [(time, school, had one before)]
     casts = []   # (time, wizard id, spell)
-    for line in read_records(path):
+    for line in log_reader.read(path):
         if line.get("type") == "familiar" and line.get("school"):
             bonds.setdefault(line["id"], []).append((line["t"], line["school"], bool(line.get("from"))))
         elif line.get("type") == "cast":
@@ -417,18 +409,6 @@ def familiar_measure(path):
         if schools.get(spell) == school:
             out["in_school"] += 1
     return out
-
-
-def read_records(path):
-    """Every record of one .jsonl.zst log, skipping a line cut off at the end."""
-    import io
-    with open(path, "rb") as fh:
-        text = zstandard.ZstdDecompressor().stream_reader(fh).read().decode("utf-8", "replace")
-    for line in text.splitlines():
-        try:
-            yield json.loads(line)
-        except Exception:
-            continue
 
 
 def main():
