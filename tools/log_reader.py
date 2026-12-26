@@ -19,29 +19,50 @@ import zstandard
 PLAIN = ".jsonl"
 PACKED = ".jsonl.zst"
 
+# The fields the game always writes in the records the tools take fields from, one set for each writer (see the top of match_recorder.gd and of
+# duel_log.gd; the play logs are those of a recorder since removed: convert_old_logs.py). A record holding none of its type's sets was spliced: two lines
+# written into one another can still be JSON.
+_FIELDS = {
+    "wizard": (frozenset("id name kind level x y vx vy facing floor stamina max_stamina flags anim goal target cooldown".split()),
+               frozenset("who x y vx vy stamina max_stamina drawing floor".split())),
+    "person": (frozenset("x y vx vy floor stamina max_stamina drawing".split()),),
+    "cast": (frozenset(("id", "spell")), frozenset(("who", "spell"))),
+    "decision": (frozenset(("id", "choice", "gap")),),
+    "hit": (frozenset(("victim", "by", "with", "amount")), frozenset(("who", "amount"))),
+    "fall": (frozenset(("id",)), frozenset(("name", "by_you"))),
+    "new": (frozenset("id class owner shot x y".split()), frozenset(("class", "x", "y"))),
+    "object": (frozenset("id class owner x y".split()),),
+}
+
 
 def read(path, only=None, report=True):
-    """The records of one log, in order, as dicts. A damaged record (not JSON, no number for its time `t`, no `type`, a wizard with no id, or a line cut
-    short at the end) is left out, and its file and line are named on stderr unless `report` is off (for a second pass over the same log). With `only`, a
-    list of strings, lines holding none of them are passed over unparsed and unchecked (a full log is large)."""
+    """The records of one log, in order, as dicts. A damaged record (not JSON, no number for its time `t`, no `type`, without the fields its type always
+    has, or a line cut short at the end) is left out, and its file and line are named on stderr. A packed log that will not decompress is named there too,
+    and gives the records before the damage. With `report` off nothing is named (for a second pass over the same log). With `only`, a list of strings,
+    lines holding none of them are passed over unparsed and unchecked (a full log is large)."""
     if path.endswith(PACKED):
         stream = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(open(path, "rb"), closefd=True), encoding="utf-8", errors="replace")
     else:
         stream = open(path, encoding="utf-8", errors="replace")
     with stream:
-        for number, line in enumerate(stream, 1):
-            if only is not None and not any(wanted in line for wanted in only):
-                continue
-            record = None
-            if line.endswith("\n"):
-                try:
-                    record = json.loads(line)
-                except ValueError:
-                    pass
-            if _whole(record):
-                yield record
-            elif report:
-                print(f"{path}:{number}: damaged record left out: {line.strip()[:80]}", file=sys.stderr)
+        number = 0
+        try:
+            for number, line in enumerate(stream, 1):
+                if only is not None and not any(wanted in line for wanted in only):
+                    continue
+                record = None
+                if line.endswith("\n"):
+                    try:
+                        record = json.loads(line)
+                    except ValueError:
+                        pass
+                if _whole(record):
+                    yield record
+                elif report:
+                    print(f"{path}:{number}: damaged record left out: {line.strip()[:80]}", file=sys.stderr)
+        except zstandard.ZstdError as error:
+            if report:
+                print(f"{path}: does not decompress after line {number}, the rest is left out: {error}", file=sys.stderr)
 
 
 def _whole(record):
@@ -49,8 +70,8 @@ def _whole(record):
         return False
     if not isinstance(record.get("t"), (int, float)):
         return False
-    # (a duel log tells its wizards apart by `who`)
-    return record["type"] != "wizard" or "id" in record or "who" in record
+    shapes = _FIELDS.get(record["type"])
+    return shapes is None or any(record.keys() >= shape for shape in shapes)
 
 
 def stem(path):

@@ -2,7 +2,7 @@
 
 Usage:
     python tools/test.py                  full suite (parallel across up to 6 cores)
-    python tools/test.py --fast           static + lint + unit/audit
+    python tools/test.py --fast           static (the tools' own tests with it) + lint + unit/audit
     python tools/test.py --layer scene    one layer (static|lint|unit|scene|net|soak)
     python tools/test.py --seed 2         seed for soak jobs (default 1)
     python tools/test.py soak             substring filter on job names
@@ -147,6 +147,27 @@ def run_lint(log_dir: Path) -> JobResult:
     else:
         summary = f"{len(err_lines)} errors ({len(test_errs)} in tests/)"
     return JobResult("lint", "lint", proc.returncode == 0, time.perf_counter() - started, summary, log_path)
+
+
+def run_tools(run_dir: Path, log_dir: Path) -> JobResult:
+    """The unit tests of the Python tools (tools/tests), which run on small logs made in temporary folders."""
+    started = time.perf_counter()
+    log_path = log_dir / "tools.log"
+    cmd = ["uv", "run", "--isolated", "--with", "zstandard", "python", "-B", "-m", "unittest", "discover", "-s", "tools/tests"]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=ROOT, env=isolated_env(run_dir, "tools"), capture_output=True, text=True,
+            timeout=120, encoding="utf-8", errors="replace",
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        log_path.write_text(str(exc), encoding="utf-8")
+        return JobResult("tools", "static", False, time.perf_counter() - started, str(exc), log_path)
+    combined = proc.stdout + proc.stderr
+    log_path.write_text(combined, encoding="utf-8")
+    ran = re.search(r"^Ran (\d+) test", combined, re.M)
+    summary = f"{ran.group(1)} tool tests run" if ran else "no tool tests ran"
+    passed = proc.returncode == 0 and ran is not None
+    return JobResult("tools", "static", passed, time.perf_counter() - started, summary, log_path)
 
 
 def run_gut(
@@ -343,6 +364,7 @@ def build_jobs(
 ) -> list[tuple[str, str, callable]]:
     return [
         ("static", "static", lambda: run_static(log_dir)),
+        ("tools", "static", lambda: run_tools(run_dir, log_dir)),
         ("lint", "lint", lambda: run_lint(log_dir)),
         ("unit_audit", "unit", lambda: run_gut(
             "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",

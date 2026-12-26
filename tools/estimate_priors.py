@@ -168,14 +168,9 @@ def main():
                 if world == "Lab":
                     break
             elif k == "wizard" and r.get("anim") != "death":
-                # old logs have rows spliced by two writers of one file that still parse
-                # ("level": 0, "x": 16144 -> "lev": 16144)
-                if (
-                    "x" not in r
-                    or "y" not in r
-                    or not isinstance(r["x"], (int, float))
-                    or not isinstance(r["y"], (int, float))
-                ):
+                # old logs have rows spliced by two writers of one file that keep every field's name
+                # but not its value (log_reader leaves out the ones that lost a name)
+                if not isinstance(r["x"], (int, float)) or not isinstance(r["y"], (int, float)):
                     continue
 
                 wizards[r["id"]].append((r["t"], r["x"], r["y"], r.get("kind"), r.get("vx", 0), r.get("vy", 0)))

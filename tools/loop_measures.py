@@ -115,8 +115,6 @@ def measure(path):
             if d.get("kind") == "person" and person is None:
                 person = i
             alive[i] = d.get("stamina", 0)
-            if "x" not in d:
-                continue
             pos[i] = (d["x"], d["y"])
             if person is not None and i == person and tt - last_sample >= 0.5:
                 last_sample = tt
