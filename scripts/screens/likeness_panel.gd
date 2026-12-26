@@ -3,14 +3,47 @@ extends CanvasLayer
 
 ## The wizard maker, opened in the waiting room by the words at the glowing spot on the hill: a
 ## wizard is made of parts, and each is chosen here (see PartsLook).
+## Features the ornate pointed-arch Magic Mirror preview on the left (art/ui/mirror_frame.png) and a
+## tabbed visual pixel-art grid on the right with matching color swatches tucked underneath.
 ## What is chosen is put on the wizard at once, kept for next time (see GameSettings) and told to
 ## everyone else in the game.
 
 signal closed
 
-## The options chosen by a color alone, with no words: a row of squares. (The beard takes the hair's
-## color: see PartsLook.tied.)
-const COLOR_ROWS := ["skin", "color", "trim", "hair_color", "hat_color", "boots"]
+const MIRROR_FRAME := preload("res://art/ui/mirror_frame.png")
+const MAGIC_SHADER := preload("res://scripts/fx/magic_ramp.gdshader")
+const MIRROR_SIZE := Vector2(280.0, 480.0)
+const MIRROR_FEET := Vector2(140.0, 392.0)  # stands on the stone ledge drawn in mirror_frame.png
+const PREVIEW_SCALE := 4.0  # whole numbers only: it is pixel art
+
+const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "voice"]
+const TAB_TITLES := {
+	"skin": "Skin", "hair": "Hair", "beard": "Beard",
+	"outfit": "Outfit", "hat": "Hat", "weapon": "Weapon", "voice": "Voice",
+}
+## Color swatch rows shown under the grid on each tab. (Beard shares hair_color: PartsLook.tied.)
+const TAB_COLORS := {
+	"skin": [],
+	"hair": ["hair_color"],
+	"beard": ["hair_color"],
+	"outfit": ["color", "trim", "boots"],
+	"hat": ["hat_color"],
+	"weapon": [],
+	"voice": [],
+}
+## Which part slots compose the live thumbnail for each tab.
+const TAB_SLOTS := {
+	"skin": ["head"],
+	"hair": ["hair_back", "head", "hair_front"],
+	"beard": ["head", "beard"],
+	"outfit": [
+		"far_sleeve", "far_arm", "far_cuff", "far_leg", "far_bare_leg", "far_boot",
+		"back_coat", "back_trim", "torso_skin", "torso", "near_leg", "near_bare_leg",
+		"near_boot", "front_coat", "belt", "body_trim", "near_sleeve", "near_arm", "near_cuff",
+	],
+	"hat": ["head", "hat", "hat_trim"],
+	"weapon": ["weapon", "magic"],
+}
 ## What each value is called to the person choosing.
 const NAMES := {
 	"coat": "Coat", "robe": "Robe", "tunic": "Tunic", "cloak": "Cloak", "rags": "Rags",
@@ -65,91 +98,128 @@ const SWATCHES := {
 ## "black"), so they have squares of their own. (Trim is colored like the cloth.)
 const BOOT_SWATCHES := {"brown": "#4b2c18", "black": "#2c2c36", "tan": "#a06e3c", "gray": "#6e6e7c",
 	"red": "#8a2e3a", "green": "#466a3c"}
-const PREVIEW_SIZE := Vector2(250.0, 440.0)
-const PREVIEW_SCALE := 4.0  # whole numbers only: it is pixel art
-const SWATCH := 20.0
-const INK := Color("#f0e6d0")   # the cream of a plate's writing
-const DIM := Color("#a89cc0")   # what a row is called
-const EDGE := Color(0.36, 0.26, 0.5)  # the violet edge of the interface's buttons and fields
-## The rows set apart in groups, with a rule between each.
-const GROUPS := [["skin"], ["hair", "hair_color", "beard"],
-	["outfit", "color", "trim", "hat", "hat_color", "boots"], ["weapon", "voice"]]
-## What each row is called.
 const TITLES := {"skin": "Skin", "outfit": "Outfit", "color": "Outfit color", "trim": "Trim",
 	"hair": "Hair", "hair_color": "Hair color", "beard": "Beard", "hat": "Hat",
 	"hat_color": "Hat color", "boots": "Boots", "weapon": "Weapon", "voice": "Voice"}
 
+const CELL_SIZE := Vector2(110.0, 90.0)
+const THUMB_SIZE := Vector2(96.0, 62.0)
+const SWATCH := 22.0
+const INK := Color("#f0e6d0")
+const DIM := Color("#a89cc0")
+const EDGE := Color(0.36, 0.26, 0.5)
+const MIRROR_GLOW := Color("#7fe8cc")
+const CELL_BG := Color(0.06, 0.04, 0.10, 0.94)
+const CELL_BG_ON := Color(0.14, 0.10, 0.22, 0.98)
+
 var wizard: Wizard  # the one the person plays, which wears what is chosen
 var _plate: PanelContainer
-var _values: Dictionary = {}   # option -> the label with the value's name
-var _rows: Dictionary = {}     # option -> the whole row of colors, so one can be hidden
-var _squares: Dictionary = {}  # option -> {value -> its square}, for the rows of colors
-var _sprite: PartsSprite  # the picture of the wizard being made
+var _sprite: PartsSprite
 var _magic: MagicLayer
-var _shown := ""               # the look the picture shows
+var _shown := ""
+var _active_tab := "hair"
+var _tab_buttons: Dictionary = {}  # tab id -> Button
+var _grid_scroll: ScrollContainer
+var _grid_host: VBoxContainer
+var _colors_host: VBoxContainer
+var _slots_by_name: Dictionary = {}
+var _magic_mat: ShaderMaterial
 
 
 func _ready() -> void:
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var margin := MarginContainer.new()  # the plate stands at the left, halfway down
+	for slot: Dictionary in PartFrames.manifest()["slots"]:
+		_slots_by_name[slot["name"]] = slot
+	_build_magic_material()
+
+	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 64)  # (clear of the stamina bar)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_bottom", 20)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
+
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(side)
-	# a gold frame, and inside it a second, finer one, as a ruled page has
+
 	_plate = PanelContainer.new()
 	_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	# a skinned look: the interface's own plate
 	if ThemeDB.get_project_theme().has_stylebox("panel", "Plate"):
-		# (a little less room round the writing than a plain plate has: the maker is tall)
 		var skin: StyleBox = ThemeDB.get_project_theme().get_stylebox("panel", "Plate").duplicate()
-		skin.set_content_margin_all(22.0)
+		skin.set_content_margin_all(18.0)
 		_plate.add_theme_stylebox_override("panel", skin)
 	else:
 		_plate.add_theme_stylebox_override("panel",
-			_box(Color(0.09, 0.05, 0.14, 0.96), Lettering.GOLD, 3, 8))
+			_box(Color(0.08, 0.05, 0.13, 0.96), Lettering.GOLD, 3, 14))
 	side.add_child(_plate)
+
 	var inner := PanelContainer.new()
 	inner.add_theme_stylebox_override("panel",
-		_box(Color(0, 0, 0, 0), Color(Lettering.GOLD, 0.35), 1, 4))
+		_box(Color(0, 0, 0, 0), Color(Lettering.GOLD, 0.30), 1, 10))
 	_plate.add_child(inner)
+
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 10)
 	inner.add_child(page)
 	page.add_child(_title())
+
 	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 22)
+	body.add_theme_constant_override("separation", 18)
 	page.add_child(body)
+
+	# Left column: ornate arched Magic Mirror + Random / Done
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 12)
-	left.add_child(_make_preview())
+	left.add_theme_constant_override("separation", 10)
+	left.add_child(_make_mirror())
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	left.add_child(buttons)
 	buttons.add_child(_button("Random", _randomize))
 	buttons.add_child(_button("Done", close))
 	body.add_child(left)
+
+	# Right column: category tabs + scrollable thumbnail grid + matching color swatches
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 392.0
-	right.add_theme_constant_override("separation", 4)
-	for group: Array in GROUPS:
-		if group != GROUPS[0]:
-			right.add_child(_rule())
-		for option: String in group:
-			var title: String = TITLES[option]
-			right.add_child(_make_squares(option, title) if COLOR_ROWS.has(option) else _make_row(option,
-				title))
+	right.custom_minimum_size = Vector2(492.0, 520.0)
+	right.add_theme_constant_override("separation", 8)
+	right.add_child(_make_tabs())
+	right.add_child(_rule())
+
+	_grid_scroll = ScrollContainer.new()
+	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_grid_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	right.add_child(_grid_scroll)
+
+	_grid_host = VBoxContainer.new()
+	_grid_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid_host.add_theme_constant_override("separation", 8)
+	_grid_scroll.add_child(_grid_host)
+
+	_colors_host = VBoxContainer.new()
+	_colors_host.add_theme_constant_override("separation", 6)
+	right.add_child(_colors_host)
+
 	body.add_child(right)
 	_show_choice()
+	_select_tab(_active_tab)
 
 
-## A flat box of the interface's: its color, edge and how far the writing stands from it.
+func _build_magic_material() -> void:
+	_magic_mat = ShaderMaterial.new()
+	_magic_mat.shader = MAGIC_SHADER
+	var color: Color = SpellData.SCHOOL_COLORS["Fire"]
+	_magic_mat.set_shader_parameter("dark", color.darkened(0.55))
+	_magic_mat.set_shader_parameter("mid", color)
+	_magic_mat.set_shader_parameter("bright", color.lightened(0.35))
+	_magic_mat.set_shader_parameter("core", color.lightened(0.75))
+
+
 func _box(fill: Color, edge: Color, width: int, margin: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
@@ -159,7 +229,6 @@ func _box(fill: Color, edge: Color, width: int, margin: int) -> StyleBoxFlat:
 	return box
 
 
-## The name of the plate, in the book's own lettering, with a rule and a small diamond under it.
 func _title() -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 2)
@@ -169,25 +238,25 @@ func _title() -> Control:
 	label.add_theme_font_override("font", Lettering.FACE)
 	label.add_theme_font_size_override("font_size", Lettering.size_near(44))
 	label.add_theme_color_override("font_color", Color(0.9, 0.8, 1.0))
-	label.add_theme_color_override("font_shadow_color", Color(0.8, 0.1, 0.35, 0.55))
+	label.add_theme_color_override("font_shadow_color", Color(0.18, 0.65, 0.58, 0.5))
 	label.add_theme_constant_override("shadow_offset_x", 2)
 	label.add_theme_constant_override("shadow_offset_y", 2)
 	column.add_child(label)
 	var flourish := Control.new()
-	flourish.custom_minimum_size = Vector2(0.0, 12.0)
+	flourish.custom_minimum_size = Vector2(0.0, 10.0)
 	flourish.draw.connect(func() -> void:
 		var middle := flourish.size.x * 0.5
 		var y := flourish.size.y * 0.5
-		flourish.draw_line(Vector2(0.0, y), Vector2(middle - 12.0, y), Color(Lettering.GOLD, 0.6), 2.0)
+		flourish.draw_line(Vector2(0.0, y), Vector2(middle - 12.0, y), Color(MIRROR_GLOW, 0.45), 2.0)
 		flourish.draw_line(Vector2(middle + 12.0, y), Vector2(flourish.size.x, y),
-			Color(Lettering.GOLD, 0.6), 2.0)
-		flourish.draw_colored_polygon(PackedVector2Array([Vector2(middle - 6.0, y),
-			Vector2(middle, y - 5.0), Vector2(middle + 6.0, y), Vector2(middle, y + 5.0)]), Lettering.GOLD))
+			Color(MIRROR_GLOW, 0.45), 2.0)
+		flourish.draw_colored_polygon(PackedVector2Array([Vector2(middle - 5.0, y),
+			Vector2(middle, y - 4.0), Vector2(middle + 5.0, y), Vector2(middle, y + 4.0)]),
+			Color(MIRROR_GLOW, 0.8)))
 	column.add_child(flourish)
 	return column
 
 
-## A fine line between groups of rows.
 func _rule() -> Control:
 	var line := ColorRect.new()
 	line.color = Color(EDGE, 0.55)
@@ -195,17 +264,15 @@ func _rule() -> Control:
 	return line
 
 
-## What a row is called, in the interface's pixel font.
-func _caption(text: String, color := DIM) -> Label:
+func _caption(text: String, color := DIM, font_size := 18) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", Lettering.PIXEL)
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
 
 
-## Where the plate is on the screen.
 func plate_rect() -> Rect2:
 	return _plate.get_global_rect()
 
@@ -226,82 +293,276 @@ func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.theme_type_variation = &"Choice"
-	# the keys are the wizard's: Space must jump, not press a button
 	button.focus_mode = Control.FOCUS_NONE
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(action)
 	return button
 
 
-## The wizard as they are made, standing in a small dim room of their own, at four times their size.
-func _make_preview() -> Control:
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(Color(0.04, 0.02, 0.07), EDGE, 2, 0))
-	var stage := Control.new()
-	stage.custom_minimum_size = PREVIEW_SIZE
-	stage.clip_contents = true
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(stage)
-	var feet := Vector2(PREVIEW_SIZE.x * 0.5, PREVIEW_SIZE.y - 70.0)
-	stage.draw.connect(func() -> void:  # a faint glow behind them, and the slab they stand on
-		for ring in 6:
-			var grow := 1.0 - float(ring) / 6.0
-			stage.draw_circle(feet - Vector2(0.0, 130.0), 50.0 + 150.0 * grow, Color(0.45, 0.2, 0.6, 0.018))
-		stage.draw_rect(Rect2(0.0, feet.y, PREVIEW_SIZE.x, PREVIEW_SIZE.y - feet.y),
-			Color(0.11, 0.07, 0.16))
-		stage.draw_rect(Rect2(0.0, feet.y, PREVIEW_SIZE.x, 2.0), Color(EDGE, 0.9))
-		for k in 5:
-			stage.draw_line(Vector2(k * 60.0 + 14.0, feet.y + 2.0), Vector2(k * 60.0 - 6.0, PREVIEW_SIZE.y),
-				Color(0, 0, 0, 0.35), 2.0))
+## The ornate gothic pointed-arch mirror with the live wizard standing on its stone ledge.
+func _make_mirror() -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = MIRROR_SIZE
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var frame_art := TextureRect.new()
+	frame_art.texture = MIRROR_FRAME
+	frame_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame_art.size = MIRROR_SIZE
+	frame_art.stretch_mode = TextureRect.STRETCH_KEEP
+	frame_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(frame_art)
+
 	var stand := Node2D.new()
-	stand.position = feet
+	stand.position = MIRROR_FEET
 	stand.scale = Vector2.ONE * PREVIEW_SCALE
 	stand.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	stage.add_child(stand)
+	holder.add_child(stand)
+
 	_sprite = PartsSprite.new()
 	stand.add_child(_sprite)
 	_magic = MagicLayer.new()
 	stand.add_child(_magic)
-	return frame
+	return holder
 
 
-## A row of colors: what it is called, and under it a square for each, the chosen one ringed.
-## (Colors are not given names: they are plain to see.)
-func _make_squares(option: String, title: String) -> Control:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	column.add_child(_caption(title))
+func _make_tabs() -> Control:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 4)
+	for tab: String in TABS:
+		var btn := Button.new()
+		btn.text = TAB_TITLES[tab]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_override("font", Lettering.PIXEL)
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.custom_minimum_size = Vector2(0.0, 32.0)
+		btn.pressed.connect(_select_tab.bind(tab))
+		bar.add_child(btn)
+		_tab_buttons[tab] = btn
+	return bar
+
+
+func _paint_tabs() -> void:
+	for tab: String in _tab_buttons:
+		var btn: Button = _tab_buttons[tab]
+		var on := tab == _active_tab
+		for state in ["normal", "hover", "pressed", "focus"]:
+			var fill := Color(0.14, 0.11, 0.22, 0.98) if on else (
+				Color(0.11, 0.08, 0.18, 0.95) if state == "hover" else Color(0.06, 0.04, 0.10, 0.90))
+			var edge := MIRROR_GLOW if on else (Color(0.72, 0.62, 0.92) if state == "hover" else EDGE)
+			var box := _box(fill, edge, 2 if on else 1, 4)
+			btn.add_theme_stylebox_override(state, box)
+		btn.add_theme_color_override("font_color", Color(0.95, 1.0, 0.98) if on else DIM)
+
+
+func _select_tab(tab: String) -> void:
+	_active_tab = tab
+	_paint_tabs()
+	_rebuild_tab()
+	_grid_scroll.scroll_vertical = 0
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+func _rebuild_tab() -> void:
+	_clear(_grid_host)
+	_clear(_colors_host)
+	var config := PartsLook.decode(_current())
+
+	if _active_tab == "voice":
+		_build_voice_list(config)
+		return
+
+	var options: Array = PartsLook.options_of_all()[_active_tab]
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_grid_host.add_child(grid)
+
+	for value: String in options:
+		grid.add_child(_make_cell(_active_tab, value, config, value == config[_active_tab]))
+
+	var color_opts: Array = TAB_COLORS[_active_tab]
+	if not color_opts.is_empty():
+		var visible_any := false
+		for opt: String in color_opts:
+			if opt == "hat_color" and PartsLook.HAT_NO_COLOR.has(config["hat"]):
+				continue
+			if not visible_any:
+				_colors_host.add_child(_rule())
+				visible_any = true
+			_colors_host.add_child(_make_squares(opt, TITLES[opt], config))
+
+
+func _build_voice_list(config: Dictionary) -> void:
+	var note := _caption("Click a voice to hear it", DIM, 17)
+	_grid_host.add_child(note)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	_grid_host.add_child(list)
+	for value: String in PartsLook.options_of_all()["voice"]:
+		var on: bool = value == config["voice"]
+		var btn := Button.new()
+		btn.text = NAMES.get(value, value.capitalize())
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(0.0, 44.0)
+		btn.add_theme_font_override("font", Lettering.PIXEL)
+		btn.add_theme_font_size_override("font_size", 22)
+		for state in ["normal", "hover", "pressed", "focus"]:
+			var fill := CELL_BG_ON if on else (Color(0.11, 0.08, 0.18, 0.96) if state == "hover" else CELL_BG)
+			var edge := Lettering.GOLD if on else (Color(0.72, 0.62, 0.92) if state == "hover" else EDGE)
+			btn.add_theme_stylebox_override(state, _box(fill, edge, 2 if on else 1, 8))
+		btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80) if on else INK)
+		btn.pressed.connect(_choose.bind("voice", value))
+		list.add_child(btn)
+
+
+## One clickable thumbnail cell in the visual grid, showing the real pixel-art part layers.
+func _make_cell(option: String, value: String, base_config: Dictionary, chosen: bool) -> Button:
+	var btn := Button.new()
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = CELL_SIZE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var fill := CELL_BG_ON if chosen else (
+			Color(0.11, 0.08, 0.18, 0.96) if state == "hover" else CELL_BG)
+		var edge := Lettering.GOLD if chosen else (
+			Color(0.784, 0.659, 1.0) if state == "hover" else Color(EDGE, 0.75))
+		btn.add_theme_stylebox_override(state, _box(fill, edge, 2 if chosen else 1, 4))
+	btn.pressed.connect(_choose.bind(option, value))
+
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 2)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(box)
+
+	var preview_cfg := base_config.duplicate()
+	preview_cfg[option] = value
+	if option == "beard" or option == "hair":
+		preview_cfg["beard_color"] = preview_cfg["hair_color"]
+
+	var holder := Control.new()
+	holder.custom_minimum_size = THUMB_SIZE
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	holder.clip_contents = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(holder)
+
+	_fill_thumb(holder, option, value, preview_cfg)
+
+	var label := Label.new()
+	label.text = _display_name(option, value)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_override("font", Lettering.PIXEL)
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.72) if chosen else INK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(label)
+	return btn
+
+
+func _display_name(option: String, value: String) -> String:
+	if option == "skin" and value == "vampire":
+		return "Vampire"
+	return NAMES.get(value, value.capitalize())
+
+
+func _fill_thumb(holder: Control, option: String, value: String, config: Dictionary) -> void:
+	# Centers measured from idle frame 0 (feet-relative coords, OFFSET = (0, -68)).
+	var focus := Vector2(0.0, -60.5)
+	var zoom := 2.0
+	match option:
+		"skin":
+			focus = Vector2(1.0, -60.5)
+			zoom = 3.0
+		"hair":
+			focus = Vector2(0.0, -60.0)
+			zoom = 2.0
+		"beard":
+			focus = Vector2(2.0, -56.0)
+			zoom = 2.0
+		"hat":
+			focus = Vector2(0.0, -68.0)
+			zoom = 2.0
+		"outfit":
+			focus = Vector2(0.0, -28.0)
+			zoom = 1.0
+		"weapon":
+			var tip: Variant = PartFrames.tip_of(value, "idle", 0)
+			if tip is Vector2:
+				# tip_of is from frame middle; convert to feet-relative like PartFrames.OFFSET
+				var tip_rel: Vector2 = (tip as Vector2) + PartFrames.OFFSET
+				var hand_rel := Vector2(10.0, -26.0)
+				focus = (tip_rel + hand_rel) * 0.5
+				var span: float = tip_rel.distance_to(hand_rel) + 20.0
+				zoom = clampf(minf(THUMB_SIZE.x, THUMB_SIZE.y) / maxf(span, 24.0), 1.0, 2.0)
+			else:
+				focus = Vector2(14.0, -32.0)
+				zoom = 2.0
+
+	var root := Node2D.new()
+	root.position = THUMB_SIZE * 0.5 - focus * zoom
+	root.scale = Vector2.ONE * zoom
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	holder.add_child(root)
+
+	var slot_names: Array = TAB_SLOTS[option]
+	for sname: String in slot_names:
+		if not _slots_by_name.has(sname):
+			continue
+		var slot: Dictionary = _slots_by_name[sname]
+		var path := PartFrames.layer_path(slot, config)
+		if path == "":
+			continue
+		var sf: SpriteFrames = load(path)
+		if sf == null or not sf.has_animation("idle") or sf.get_frame_count("idle") == 0:
+			continue
+		var sp := Sprite2D.new()
+		sp.texture = sf.get_frame_texture("idle", 0)
+		sp.centered = true
+		sp.offset = PartFrames.OFFSET
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if sname == "magic":
+			sp.material = _magic_mat
+		root.add_child(sp)
+
+
+func _make_squares(option: String, title: String, config: Dictionary) -> Control:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.add_child(_caption(title, DIM, 16))
 	var values: Array = PartFrames.manifest()["options"][option]
 	var flow := GridContainer.new()
 	flow.columns = values.size()
-	flow.add_theme_constant_override("h_separation", 3)
-	column.add_child(flow)
-	var squares := {}
+	flow.add_theme_constant_override("h_separation", 4)
+	row.add_child(flow)
 	for value: String in values:
 		var square := Button.new()
 		square.focus_mode = Control.FOCUS_NONE
 		square.custom_minimum_size = Vector2(SWATCH, SWATCH)
 		if value == "bare":
 			square.tooltip_text = "Bare feet"
+		_paint_square(square, _swatch_of(option, value, config), value == config[option])
 		square.pressed.connect(_choose.bind(option, value))
 		flow.add_child(square)
-		squares[value] = square
-	_squares[option] = squares
-	_rows[option] = column
-	return column
+	return row
 
 
-## The color a square shows: the paint of the cloth, the hair or the skin, or the trim's or the
-## boots', or, for bare feet, the skin of the wizard.
-func _swatch_of(option: String, value: String) -> Color:
+func _swatch_of(option: String, value: String, config: Dictionary) -> Color:
 	if option == "boots":
 		return (Color(BOOT_SWATCHES[value]) if BOOT_SWATCHES.has(value)
-				else Color(SWATCHES[PartsLook.option_of(_current(), "skin")]))
+			else Color(SWATCHES[config["skin"]]))
 	return Color(SWATCHES[value])
 
 
-## Paints a square: its color, with a gold ring when it is the one chosen and a pale one under the
-## pointer.
 func _paint_square(square: Button, color: Color, chosen: bool) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var box := _box(color.lightened(0.12 if state == "hover" else 0.0), Color(0, 0, 0, 0.75), 1, 0)
@@ -314,53 +575,8 @@ func _paint_square(square: Button, color: Color, chosen: bool) -> void:
 		square.add_theme_stylebox_override(state, box)
 
 
-## A row: what it is called, and at the right an arrow to the one before, what it is now and an
-## arrow to the next.
-func _make_row(option: String, title: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var label := _caption(title)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(label)
-	row.add_child(_arrow("<", _step.bind(option, -1)))
-	var value := _caption("", INK)
-	value.custom_minimum_size = Vector2(140.0, 0.0)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(value)
-	row.add_child(_arrow(">", _step.bind(option, 1)))
-	_values[option] = value
-	return row
-
-
-func _arrow(text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.theme_type_variation = &"Choice"
-	button.add_theme_font_override("font", Lettering.PIXEL)  # (the book's lettering has no arrows)
-	button.add_theme_font_size_override("font_size", 20)
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(30.0, 28.0)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var box: StyleBoxFlat = button.get_theme_stylebox(state).duplicate()
-		box.content_margin_left = 0.0
-		box.content_margin_right = 0.0
-		box.content_margin_top = 0.0
-		box.content_margin_bottom = 0.0
-		button.add_theme_stylebox_override(state, box)
-	button.pressed.connect(action)
-	return button
-
-
-## The wizard this person is making: what they chose, or what they start with.
 func _current() -> String:
 	return Net.looks.look_of(Net.my_id())
-
-
-## Moves an option to the next value, or the one before it (it comes round).
-func _step(option: String, way: int) -> void:
-	var values: Array = PartsLook.options_of_all()[option]
-	var at := values.find(PartsLook.option_of(_current(), option))
-	_choose(option, values[posmod(at + way, values.size())])
 
 
 func _choose(option: String, value: String) -> void:
@@ -368,7 +584,7 @@ func _choose(option: String, value: String) -> void:
 	GameSettings.set_value("look", PartsLook.with_option(_current(), option, value))
 	_changed()
 	if option == "voice":
-		Sfx.play(WizardLook.jump_sound(_current()))  # a voice is heard when it is chosen
+		Sfx.play(WizardLook.jump_sound(_current()))
 
 
 func _randomize() -> void:
@@ -379,26 +595,16 @@ func _randomize() -> void:
 	_changed()
 
 
-## What was chosen is worn at once, and told to the others.
 func _changed() -> void:
 	wizard.look = _current()
 	Net.say_style()
 	_show_choice()
+	_rebuild_tab()
 
 
-## The rows show what is chosen, and the picture is of it.
 func _show_choice() -> void:
 	var look := _current()
 	var config := PartsLook.decode(look)
-	for option: String in _values:
-		var value: String = config[option]
-		(_values[option] as Label).text = NAMES.get(value, value.capitalize())
-	for option: String in _squares:
-		var squares: Dictionary = _squares[option]
-		for each: String in squares:
-			_paint_square(squares[each], _swatch_of(option, each), each == config[option])
-	# a hat with no color of its own has no row for it
-	(_rows["hat_color"] as Control).visible = not PartsLook.HAT_NO_COLOR.has(config["hat"])
 	if look != _shown:
 		_shown = look
 		_sprite.wear(look)
