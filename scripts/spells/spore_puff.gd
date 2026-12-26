@@ -173,7 +173,7 @@ func _radius(puff: Dictionary) -> float:
 	return lerpf(10.0, 30.0, clampf(puff["age"] / 1.2, 0.0, 1.0)) * puff["size"]
 
 
-## Whether a wizard is in a puff, and so choking, so they can barely walk (the group "touchers"):
+## Whether a wizard is in a puff, and so choking, which slows them (the group "touchers"):
 ## a person's machine asks again for every tick it plays over, since this node does not run in a
 ## replay.
 func touch(body: Wizard) -> void:

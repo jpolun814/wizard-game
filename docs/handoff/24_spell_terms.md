@@ -158,7 +158,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Insect Plague | creature 26 px round (levels widen it) hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each 0.66 s: harm 2 piercing |  |
 | Liana | place on ground · until burned: climb 90-420 px | plant |
 | Lily Pads | place on water under a line · for 8 s: floor | plant |
-| Spore Puff | spray 110-230 px, 260 px/s · hangs 4.5 s, each 0.5 s: harm 8 piercing; state tangled 1 s | cloud |
+| Spore Puff | spray 110-230 px, 260 px/s · hangs 4.5 s, each 0.5 s: harm 8 piercing; state slowed 1 s | cloud |
 | Thorn Whip | ray 380 px · after 0.12 s, up to 0.7 s: harm 8 piercing; throw 950 to the caster; pull 4200, to 60 px off | plant |
 | Wild Shape | self · until one blow: body 1.25 pace; a blow of 12; no spells |  |
 

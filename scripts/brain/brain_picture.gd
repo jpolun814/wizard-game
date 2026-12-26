@@ -123,7 +123,8 @@ static func _flags(shows: Dictionary) -> Dictionary:
 			"held": on.call("frozen") or on.call("rooted") or on.call("unconscious"),
 		"held_for": maxf(maxf(float(left.get("frozen", 0.0)), float(left.get("rooted", 0.0))),
 			float(left.get("unconscious", 0.0))),
-		"slowed": on.call("slowed"), "hexed": on.call("hexed"), "dazed": on.call("dazed"),
+		"slowed": on.call("slowed"), "tangled": on.call("tangled"),
+		"hexed": on.call("hexed"), "dazed": on.call("dazed"),
 			"silenced": on.call("silenced"),
 	}, true)
 	return shows
@@ -162,6 +163,8 @@ static func pace_of(body: Dictionary) -> float:
 	var pace := Wizard.SPEED
 	if body["slowed"]:
 		pace *= BodyStates.pace("slowed")
+	if body["tangled"]:
+		pace *= BodyStates.pace("tangled")
 	return pace
 
 

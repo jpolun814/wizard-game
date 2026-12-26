@@ -27,6 +27,6 @@ strikes = {
 "lasts": 4.5,
 "every": 0.5,
 "harm": 8.0,
-"states": {"tangled": 1.0}
+"states": {"slowed": 1.0}
 }
 levels = {"spread": "10%"}

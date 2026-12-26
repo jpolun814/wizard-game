@@ -33,3 +33,35 @@ func test_a_higher_level_makes_the_plague_wider() -> void:
 			"a body just clear of the small cloud, at level %d" % level)
 		swarm.free()
 	victim.free()
+
+
+## Thorns tangle (the state that slows to a crawl and stops a jump), and let go soon after.
+func test_bramble_tangles() -> void:
+	var walker := _wizard(Vector2.ZERO)
+	var thorns := Bramble.new()
+	thorns.planted_ground = PackedVector2Array([_spot + Vector2(-60.0, 0.0), _spot,
+		_spot + Vector2(60.0, 0.0)])
+	_lab.add_child(thorns)
+	thorns.set_physics_process(false)
+	thorns.touch(walker)
+	assert_gt(walker.tangle_time, 0.0, "the thorns hold it")
+	assert_eq(walker.slow_time, 0.0, "a tangle is its own state")
+	assert_almost_eq(WizardMotion.walking_speed(walker),
+		Wizard.SPEED * BodyStates.pace("tangled"), 0.01)
+	var data: Spell = SpellData.spells["Bramble"]
+	assert_has(data.applies, "tangled", "what its page shows")
+	assert_has(data.strikes["states"], "tangled", "what the AI is told")
+	assert_almost_eq(BrainPicture.pace_of({"held": false, "slowed": false, "tangled": true}),
+		Wizard.SPEED * BodyStates.pace("tangled"), 0.01, "how fast the AI thinks it can get away")
+	walker.set_physics_process(true)
+	walker.global_position = _spot + Vector2(400.0, 0.0)
+	await wait_physics_frames(40)
+	assert_eq(walker.tangle_time, 0.0, "it lets go once out of them")
+	thorns.free()
+	walker.free()
+
+
+## Spores only slow, and the AI is told no more than that.
+func test_spore_puff_only_slows() -> void:
+	var states: Dictionary = SpellData.spells["Spore Puff"].strikes["states"]
+	assert_eq(states.keys(), ["slowed"])
