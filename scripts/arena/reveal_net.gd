@@ -14,6 +14,7 @@ var eye_target := ""
 var scryers := {}
 
 var _eye_told := {}  # peer id -> the wizard we last told that person their Scrying Eye is on
+var _eyes_up := {}  # peer id -> {wizard name: true}: the little eyes that person has been told of
 var _hunt_told := {}  # peer id -> true while their machine is being told the way of a mark
 var _arrow: HuntDirection  # on a person's machine: what the edge arrow points at
 
@@ -65,32 +66,55 @@ static func facts_for(arena: Arena, peer: int, asker: Wizard, wizard_name: Strin
 	return {"stamina": about.stamina, "max": about.max_stamina, "spells": spells}
 
 
-## On the server, each snapshot gap: tells every person who their Scrying Eye is on, and the way
-## their Hunter's Mark points (see Interest.scry and Interest.hunt_dir). Only to machines that
-## have this scene, and a message counts as told only once it is sent.
+## On the server, each snapshot gap: tells every person who their Scrying Eye is on, who else
+## carries the little eye, and the way their Hunter's Mark points (see Interest.scry and
+## Interest.hunt_dir). Only to machines that have this scene, and a message counts as told only once
+## it is sent.
 func tell(interest: Interest, persons: Dictionary) -> void:
 	var arena := get_parent() as Arena
-	for peer: int in persons:
-		if not Net.is_here(peer):
-			continue
+	var here := persons.keys().filter(Net.is_here)
+	for message: Array in eye_marks(interest, here):
+		arena.show_eye.rpc_id(message[0], message[1], message[2])
+	for peer: int in here:
 		var scried: String = interest.scry.get(peer, "")
-		var before: String = _eye_told.get(peer, "")
-		if scried != before:
+		if scried != _eye_told.get(peer, ""):
 			_eye_told[peer] = scried
 			eye_is.rpc_id(peer, scried)
-			# the little eye over the watched wizard shows only to those who are told of them
-			for mark: Array in [[before, false], [scried, true]]:
-				var marked := arena.get_node_or_null(NodePath(String(mark[0]))) as Wizard
-				for other: int in persons:
-					if (marked != null and other != peer and Net.is_here(other)
-							and interest.tells(other, marked)):
-						arena.show_eye.rpc_id(other, String(mark[0]), mark[1])
 		if interest.hunt_dir.has(peer):
 			_hunt_told[peer] = true
 			hunt_is.rpc_id(peer, float(interest.hunt_dir[peer]), true)
 		elif _hunt_told.has(peer):
 			_hunt_told.erase(peer)
 			hunt_is.rpc_id(peer, 0.0, false)
+
+
+## The little eyes to put up and take down, as [peer, wizard name, on], for the people who have this
+## scene. A person should see it over every wizard someone else watches and they are told of. Either
+## can change while the other holds, so what each has been told is kept and only the difference is
+## sent.
+func eye_marks(interest: Interest, here: Array) -> Array:
+	var arena := get_parent() as Arena
+	var out := []
+	for peer: int in here:
+		var wanted := {}
+		for watcher: int in interest.scry:
+			var name_watched := String(interest.scry[watcher])
+			var watched := arena.get_node_or_null(NodePath(name_watched)) as Wizard
+			if watcher != peer and watched != null and interest.tells(peer, watched):
+				wanted[name_watched] = true
+		var told: Dictionary = _eyes_up.get(peer, {})
+		for named: String in told:
+			if not wanted.has(named):
+				out.append([peer, named, false])
+		for named: String in wanted:
+			if not told.has(named):
+				out.append([peer, named, true])
+		_eyes_up[peer] = wanted
+	# (someone without the scene has no eyes up: it is all said again if they come back)
+	for peer: int in _eyes_up.keys():
+		if not here.has(peer):
+			_eyes_up.erase(peer)
+	return out
 
 
 ## On a person's machine: the way their Hunter's Mark points, or that it is over. Only a direction
