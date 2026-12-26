@@ -133,7 +133,7 @@ func _pose() -> void:
 ## only where there is floor. Every other arm stands in front, never the ones nearest the middle.
 func _lay_pool() -> void:
 	_foot = caster.global_position
-	var under := SpellTargets.surface_over(get_world_2d(), caster.center())
+	var under := SpellTargets.ground_below(get_world_2d(), caster.center())
 	if absf(under.y - _foot.y) <= STEP_DOWN:
 		_foot.y = under.y
 	var half := WaterTentacles.pool_half()
@@ -154,11 +154,11 @@ func _lay_pool() -> void:
 
 ## The floor of the pool at a place across it, or INF where there is none (past a ledge).
 func _floor_at(x: float) -> Vector2:
-	var found := SpellTargets.surface_over(get_world_2d(), Vector2(x, _foot.y - 4.0))
+	var found := SpellTargets.ground_below(get_world_2d(), Vector2(x, _foot.y - 4.0))
 	if absf(found.y - _foot.y) <= STEP_DOWN:
 		return found
 	# (with no ground under them at all, as in a flying world, the water is at their feet)
-	var below := SpellTargets.surface_over(get_world_2d(), Vector2(_foot.x, _foot.y - 4.0))
+	var below := SpellTargets.ground_below(get_world_2d(), Vector2(_foot.x, _foot.y - 4.0))
 	return Vector2(x, _foot.y) if absf(below.y - _foot.y) > STEP_DOWN else Vector2.INF
 
 

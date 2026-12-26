@@ -174,8 +174,8 @@ func icicle_spots(info: Dictionary) -> Array:
 	return spots
 
 
-## A stalagmite rises from the ground under the tip of each peak that was drawn, as tall as the peak
-## was drawn, up to STALAGMITE_MAX.
+## A stalagmite rises from the ground or bough under the tip of each peak that was drawn, as tall as
+## the peak was drawn, up to STALAGMITE_MAX.
 func stalagmite_spots(info: Dictionary) -> Array:
 	var spots := []
 	for tri in info.get("shapes", []):
@@ -184,7 +184,7 @@ func stalagmite_spots(info: Dictionary) -> Array:
 		for lift in [0.0, 24.0, 48.0, 72.0]:
 			var from := Vector2(tri[1].x, tri[1].y - lift)
 			var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, ICICLE_REACH + lift))
-			query.collision_mask = 1
+			query.collision_mask = SpellTargets.STANDS
 			hit = _arena.get_world_2d().direct_space_state.intersect_ray(query)
 			if not hit.is_empty() and hit["normal"].y < -0.3:  # the top of the ground, not a ceiling
 				break

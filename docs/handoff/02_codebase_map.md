@@ -42,7 +42,7 @@ There are no waves. The waiting room's portal loads a world from a seed (`World.
   `ArenaGen.surface_y(cells, col)` for where ground is in a column; the flat `GROUND_Y` is only a fallback. The end
   chunks are always flat and open.
 - **Origins:** characters have their origin at the feet. Use `center()` for aiming and distance checks.
-- **Helpers:** `SpellTargets.ground_below(world, point)` hits ground or platforms; `solid_below` hits ground
+- **Helpers:** `SpellTargets.ground_below(world, point)` hits ground or platforms; `drawn_ground` is what a spell drawn at a point lands on (a bough or plank included, drawn on it or in its wood); `solid_below` hits ground
   only. Both find it however far down it is, and a point in the ground is over the top of it (the ground is found by its group, `"terrain"`).
 
 ## Physics layers
@@ -128,7 +128,7 @@ never block each other.
     `flytrap.gd`, `lily_pads.gd`. Fire touching one (`SpellTargets.fire_touching`) burns it away.
   - **Ponds** (`scripts/terrain/pond.gd`): water or lava sunk in the ground, which Frost Bridge freezes and Lily Pads float on. Drawn behind the ground so only the hollow shows; a water pond puts out fire shots (`shots` + `fires`) that fall in. Its liquid really flows (`scripts/terrain/liquid_grid.gd`, chapter 12): a pit dug beside it fills from it. Piranhas, ice and the wizards' map of the ways follow it, and Geyser and Tide Surf lift, carry and spill real water (chapter 12).
 - **`spell_targets.gd`:** who can be hurt (`affects`, `hurt`, `all`, `hurt_within`; no sides), the ground (`ground_below`,
-  `solid_below`, `surface_over`; a pool's run over it and floors built on: `open_ground.gd`), fire (`fire_points`, `fire_heat_near`) and `shot_damage`.
+  `solid_below`, `drawn_ground`, `surface_over` (rock only, for what digs); a pool's run over it and floors built on: `open_ground.gd`), fire (`fire_points`, `fire_heat_near`) and `shot_damage`.
 - **Conventions:**
   - Every spell joins the `"danger"` group, and implements `danger_at(point)`, which the AI wizards
     use to avoid hazards.

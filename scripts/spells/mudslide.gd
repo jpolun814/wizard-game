@@ -52,7 +52,7 @@ func _ready() -> void:
 		_right = width * 0.5
 		_age = 1.0  # already there: no growing in
 	else:
-		global_position = SpellTargets.surface_over(get_world_2d(), global_position)
+		global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 		_lay_on_ground()
 	add_to_group("danger")
 	add_to_group("lasting")

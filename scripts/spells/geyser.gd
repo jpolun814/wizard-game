@@ -59,7 +59,7 @@ func _ready() -> void:
 	throw_gap = jet["every"]
 	column_height = jet["high"]
 	sink_start = warning + jet["for"]
-	global_position = SpellTargets.surface_over(get_world_2d(), global_position)
+	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("lasting")
 	add_to_group("danger")
 	add_to_group("waters")

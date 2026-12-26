@@ -209,8 +209,8 @@ func test_what_lies_on_a_stone_wall_is_not_put_under_it() -> void:
 			at.y - 50.0, 1.0, "asked %d from its top" % off)
 
 
-## In the jungle a spell from the treetops comes down on the ground, or on a bough if it looks for
-## boughs, and never in the sky.
+## In the jungle a spell from the treetops comes down on the crown it was drawn over, what digs on
+## the ground, and neither in the sky.
 func test_a_spell_from_the_top_of_a_tree_comes_down_in_this_world() -> void:
 	var world := await _first_world("jungle")
 	var space := world.get_world_2d()
@@ -220,8 +220,159 @@ func test_a_spell_from_the_top_of_a_tree_comes_down_in_this_world() -> void:
 		var ground := floors[column] * float(World.TILE)
 		var high := Vector2((column + 0.5) * World.TILE, ground - 3000.0)
 		assert_almost_eq(SpellTargets.surface_over(space, high).y, ground, 40.0)
-		assert_almost_eq(world.landing(high).y, ground, 40.0)
+		assert_between(world.landing(high).y, ground - 2600.0, ground - 1000.0, "its crown")
 		assert_between(world.ground_below(high).y, ground - 2600.0, ground - 1000.0, "its crown")
+
+
+## Every spell that lands on the ground, drawn on a high bough, lands on that bough: drawn a little
+## over it, and drawn a little way into its wood.
+func test_a_spell_drawn_on_a_high_bough_lands_on_it() -> void:
+	var world := await _first_world("jungle")
+	var bough := await _high_bough(world)
+	for dip: float in [-12.0, 12.0]:
+		var at := bough + Vector2(0.0, dip)
+		for spell: String in ["Bramble", "Liana", "Flytrap", "Geyser", "Mudslide", "Oil Slick",
+				"Slam", "Stalagmite", "Raise Dead", "Mirage", "Firewall", "Glowcap", "Berry Bush",
+				"Healing Spring", "Moonbeam", "Updraft", "Decoy", "Frost Bridge"]:
+			var made := await _cast_at(world, spell, at)
+			assert_false(made.is_empty(), "%s made nothing, drawn %d off" % [spell, dip])
+			if not made.is_empty():
+				assert_almost_eq(_foot_of(made[0]), bough.y, 8.0, "%s drawn %d off" % [spell, dip])
+			for node: Node in made:
+				node.free()
+
+
+## A pool or a thicket half over a bough's end stops where the bough does.
+func test_what_has_a_width_ends_where_the_bough_does() -> void:
+	var world := await _first_world("jungle")
+	var bough := await _high_bough(world)
+	var end := bough
+	while absf(SpellTargets.ground_below(world.get_world_2d(), end + Vector2(8.0, -30.0)).y
+			- end.y) < 24.0:
+		end = SpellTargets.ground_below(world.get_world_2d(), end + Vector2(8.0, -30.0))
+	for spell: String in ["Mudslide", "Oil Slick", "Bramble"]:
+		var made := await _cast_at(world, spell, end + Vector2(-40.0, 0.0))
+		var box := _span_of(made[0])
+		assert_lt(box.end.x, end.x + 12.0, "%s hangs past the end" % spell)
+		assert_lt(box.end.y, end.y + 120.0, "%s reaches down to the ground" % spell)
+		made[0].free()
+
+
+## A pool on the rock does not climb a plank just over it, as a ridge's flank is.
+func test_a_pool_on_the_rock_does_not_climb_a_plank_beside_it() -> void:
+	var world := await _first_world()
+	var at := world.floor_under(world.player.global_position + Vector2(300.0, -200.0))
+	var space := world.get_world_2d()
+	var before := OpenGround.run(space, at, 120.0, 9)
+	var plank := StaticBody2D.new()
+	plank.collision_layer = 16
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(40.0, 6.0)
+	shape.one_way_collision = true
+	plank.add_child(shape)
+	plank.position = at + Vector2(45.0, -16.0)
+	world.add_child(plank)
+	await wait_physics_frames(2)
+	assert_eq(OpenGround.run(space, at, 120.0, 9), before)
+
+
+## A geyser on a bough bursts and spills its water like any other.
+func test_a_geyser_on_a_bough_runs_a_whole_burst() -> void:
+	var world := await _first_world("jungle")
+	var bough := await _high_bough(world)
+	var geyser: Geyser = (await _cast_at(world, "Geyser", bough))[0]
+	await wait_seconds(Geyser.LIFE + 0.5)
+	assert_almost_eq(geyser.global_position.y, bough.y, 8.0)
+	assert_engine_error_count(0)
+
+
+## What digs stays in the earth.
+func test_a_sinkhole_drawn_on_a_bough_opens_in_the_ground_below() -> void:
+	var world := await _first_world("jungle")
+	var bough := await _high_bough(world)
+	var made := await _cast_at(world, "Sinkhole", bough)
+	assert_gt((made[0] as Node2D).global_position.y, bough.y + 200.0)
+
+
+## An AI wizard draws its ground stroke where the spell will take it: on the bough under its mark.
+func test_an_ai_wizard_aims_a_ground_spell_at_the_bough_under_its_mark() -> void:
+	var world := await _first_world("jungle")
+	var bough := await _high_bough(world)
+	var rival: Wizard = world.rivals[0]
+	rival.global_position = bough
+	rival.eyes.snap()
+	assert_almost_eq(rival.brain.hand.ground_under(bough + Vector2(0.0, -20.0)), bough.y, 4.0)
+
+
+## The highest point of a great tree's wood with room on each side, the player beside it.
+func _high_bough(world: World) -> Vector2:
+	var space := world.get_world_2d()
+	var best := Vector2(0.0, INF)
+	var lowest := 0.0
+	for tree: Dictionary in world.graph.surface["trees"]:
+		var column: int = tree["column"]
+		var ground := (world.graph.surface["floor"] as PackedInt32Array)[column] * float(World.TILE)
+		for side: int in [-1, 1]:
+			for off in range(4, 9):
+				var x := (column + 0.5 + side * off) * World.TILE
+				var top := SpellTargets.ground_below(space, Vector2(x, ground - 3000.0))
+				var level := [-48.0, 48.0].all(func(dx: float) -> bool:
+					return absf(SpellTargets.ground_below(space, top + Vector2(dx, -30.0)).y
+						- top.y) < 4.0)
+				if level and top.y < ground - 400.0 and top.y < best.y:
+					best = top
+					lowest = ground
+	assert_lt(best.y, lowest - 400.0, "no high bough")
+	world.player.set_physics_process(false)
+	world.player.untouchable = 1.0e9
+	world.player.global_position = best + Vector2(0.0, -160.0)
+	await wait_physics_frames(2)
+	return best
+
+
+## What a spell makes when it is drawn over a point, through the cast every machine is told of.
+func _cast_at(world: World, spell: String, at: Vector2) -> Array:
+	var targeting: String = SpellData.spells[spell].targeting
+	var line := PackedVector2Array([at + Vector2(-60.0, 0.0), at, at + Vector2(60.0, 0.0)])
+	var spike := PackedVector2Array([at + Vector2(-20.0, 0.0), at + Vector2(0.0, -90.0),
+		at + Vector2(20.0, 0.0)])
+	var info := {"line": line, "rect": Rect2(at + Vector2(-60.0, -20.0), Vector2(120.0, 40.0)),
+		"shapes": [spike], "radius": 40.0, "scale": 1.0, "accuracy": 1.0, "length": 120.0,
+		"gem": world.player.center()}
+	world.player.made.erase(spell)
+	world.spawn_spell(spell, targeting, at, 0.0, info, world.player)
+	await wait_physics_frames(2)
+	return world.player.made.get(spell, []).filter(
+		func(node: Variant) -> bool: return is_instance_valid(node) and node is Node2D)
+
+
+## The height a spell's picture stands on.
+func _foot_of(node: Node) -> float:
+	if node is Bramble:
+		return (node.get("_surface") as Array)[1].y
+	if node is Liana:
+		return (node.get("_bottom") as Vector2).y
+	if node is Firewall:
+		return (node as Node2D).global_position.y + Firewall.HEIGHT * 0.5
+	if node is Stalagmite:
+		return (node as Node2D).global_position.y - 6.0
+	return (node as Node2D).global_position.y
+
+
+## The box of the ground a pool or a thicket lies along.
+func _span_of(node: Node) -> Rect2:
+	if node is Bramble:
+		var points: Array = node.get("_surface")
+		var box := Rect2(points[0], Vector2.ZERO)
+		for point: Vector2 in points:
+			box = box.expand(point)
+		return box
+	var origin := (node as Node2D).global_position
+	var out := Rect2(origin + Vector2(node.get("_left"), 0.0), Vector2.ZERO)
+	for height: float in node.get("_surface"):
+		out = out.expand(origin + Vector2(node.get("_right"), height))
+	return out
 
 
 ## A stalactite falls the whole way from the roof to the floor.

@@ -205,7 +205,7 @@ func _measure_ground() -> PackedFloat32Array:
 	var floors := PackedFloat32Array()
 	var x := 0.0
 	while x <= _cloud_right():
-		var found := SpellTargets.solid_below(get_world_2d(), global_position + Vector2(x, -40))
+		var found := SpellTargets.ground_below(get_world_2d(), global_position + Vector2(x, -40))
 		floors.append(_cloud_bottom() if OpenGround.built_over(get_world_2d(), found)
 			else found.y - global_position.y)
 		x += STEP
