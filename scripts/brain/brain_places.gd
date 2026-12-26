@@ -359,6 +359,12 @@ func _water_at(feet: Vector2) -> bool:
 	return false
 
 
+## Whether its feet stop while a stroke is drawn: for one the screen would drag, whatever they are
+## at, and on its route for any (BrainTravel._held_up). Going up for air they swim on.
+func stops_for(dragged: bool) -> bool:
+	return dragged or choice.get("kind", "") == "route"
+
+
 func _carry_out(delta: float) -> float:
 	if wizard.pen.active() and not brain.hand.drag_ok(brain.hand.drawing, brain.hand.drawing_time,
 		brain.hand.drawing_way):

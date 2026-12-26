@@ -124,6 +124,26 @@ func test_a_stop_under_water_costs_breath_only_when_it_is_short() -> void:
 	assert_gt(me.brain.breath.lost_by_stopping(1.0), short, "a longer stop")
 
 
+## A stroke that does not stop its feet takes none of its breath: it swims on for air as it draws
+## (#420).
+func test_a_stroke_drawn_on_the_way_up_costs_no_breath() -> void:
+	var me := await _alone_in("ocean")
+	me.brain.dormant = true
+	me.global_position = _deep_water(me, true)
+	me.velocity = Vector2.ZERO
+	await wait_physics_frames(30)
+	assert_true(me.is_on_floor(), "it has come to rest on the bed")
+	me.lungs.air = 0.0
+	var prices := {}
+	for kind: String in ["air", "route"]:
+		me.brain.places.choice = {"kind": kind}
+		me.brain.hands._stroke_cache.clear()
+		assert_true(me.brain.hand.drag_ok("Berry Bush", me.brain.draw_time("Berry Bush"),
+			Vector2.RIGHT), "at rest nothing drags it")
+		prices[kind] = me.brain.hands._stroke_cost("Berry Bush", Vector2.RIGHT)
+	assert_gt(prices["route"], prices["air"], "on its route it stops for the stroke")
+
+
 ## What a spell is worth to hold is its worth over many casts, so it is not marked down by one look
 ## taken while sinking, short of breath, when it could not be drawn at all (#420).
 func test_a_spell_is_worth_as_much_sinking_as_on_the_bed() -> void:

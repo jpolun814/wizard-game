@@ -87,7 +87,7 @@ func _stroke_cost(spell_name: String, way: Vector2, on_errand := false) -> float
 		# set out to fight)
 		cost = 0.0 if on_errand and brain.goal == "foe" else brain.goals.rate * draw
 		cost += _standing_cost(stopped) if dragged else 0.0
-		cost += brain.breath.lost_by_stopping(stopped)
+		cost += brain.breath.lost_by_stopping(stopped) if brain.places.stops_for(dragged) else 0.0
 	_stroke_cache[key] = cost
 	return cost
 
