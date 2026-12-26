@@ -10,19 +10,6 @@ import collections, math, os, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader
 
-_LAST = {}
-
-
-def _thin(i, t):
-    """The log may hold a wizard more often than every half second; these figures count in half seconds, so keep one row to each."""
-    b = int(t // 0.5)
-    last = _LAST.get(i)
-    if last is not None and last[0] == b and t >= last[1]:
-        return False
-    _LAST[i] = (b, t)
-    return True
-
-
 NEAR, GAP = 500.0, 8.0
 
 
@@ -33,12 +20,13 @@ def default_folder():
 def parse(path):
     """Returns a dict of the lists a log holds."""
     out = dict(head="", wz=[], cast=[], dec=[], hit=[], fall=[], names={}, kinds={}, levels={}, end=0.0)
+    thin = log_reader.half_seconds()
     for r in log_reader.read(path):
         t, k = r["t"], r["type"]
         out["end"] = max(out["end"], t)
         if k == "head":
             out["head"] = "seed %s stage %s world %s biome %s" % (r["seed"], r["stage"], r["world"], r["biome"])
-        elif k == "wizard" and _thin(r["id"], t):
+        elif k == "wizard" and thin(r["id"], t):
             i = r["id"]
             out["names"][i], out["kinds"][i], out["levels"][i] = r["name"], r["kind"], str(r["level"])
             out["wz"].append((t, i, r["x"], r["y"]))
@@ -108,7 +96,7 @@ def main():
     args = sys.argv[1:] or [default_folder()]
     files = []
     for a in args:
-        files += log_reader.find(a, "match_*") if os.path.isdir(a) else [a]
+        files += log_reader.games(a) if os.path.isdir(a) else [a]
     if not files:
         print("no match logs found in", args)
     for f in files[-12:]:

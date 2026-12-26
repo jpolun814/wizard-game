@@ -244,13 +244,8 @@ def draw_wizard(cv, p):
     st = p["staff"]
     sbase = stop = None
     if st:
-        if "base" in st:
-            pass
-        elif "hand" in st:
+        if "base" not in st and "hand" in st:
             hn = add(sh_n, st["hand"])
-            hn_ = hn
-        else:
-            hn_ = hn
         sbase, stop = staff_ends(p, hn)
     el_n, hn = ik(sh_n, hn, ARM1, ARM2, 1)
     el_f, hf = ik(sh_f, hf, ARM1, ARM2, 1)

@@ -9,19 +9,6 @@ import collections, math, os, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader
 
-_LAST = {}
-
-
-def _thin(i, t):
-    """The log may hold a wizard more often than every half second; these figures count in half seconds, so keep one row to each."""
-    b = int(t // 0.5)
-    last = _LAST.get(i)
-    if last is not None and last[0] == b and t >= last[1]:
-        return False
-    _LAST[i] = (b, t)
-    return True
-
-
 NEAR = 500.0
 HIT_WINDOW = 3.0
 
@@ -31,10 +18,11 @@ def load(path):
     names, kinds = {}, {}
     casts, hits, falls, decs = [], [], [], []
     end = 0.0
+    thin = log_reader.half_seconds()
     for r in log_reader.read(path):
         t, k = r["t"], r["type"]
         end = max(end, t)
-        if k == "wizard" and _thin(r["id"], t):
+        if k == "wizard" and thin(r["id"], t):
             i = r["id"]
             names[i], kinds[i] = r["name"], r["kind"]
             if r["anim"] != "death":  # (a fallen wizard lies on in the logs)

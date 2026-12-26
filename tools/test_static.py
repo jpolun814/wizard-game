@@ -1,7 +1,6 @@
 """Fast stdlib-only static invariant checks for wizard-game."""
 
 import json
-import os
 import re
 import sys
 from pathlib import Path

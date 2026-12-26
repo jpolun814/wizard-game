@@ -3,7 +3,7 @@
 For each world it draws: (1) the frame time over the world, the average and the worst frame of each 0.1 s with the hitches marked; (2) for
 the worst hitches, a stacked bar of which parts of the game cost what, and the time the parts do not account for; (3) the lag marks and the
 casts, portals, falls and pages from the match log on one timeline; and, across all the matches in the folder, (4) a table by biome.
-Colors follow the dataviz reference palette in fixed slot order; a hitch is marked by a shape and a word as well as its color.
+Colors follow the dataviz reference palette in fixed slot order, the parts that cost most first; a hitch is marked by a shape and a word as well as its color.
 
 Usage:
     uv run --isolated --with zstandard python -I tools/perf_chart.py [FILE_OR_FOLDER] [--out PATH] [--worst N]
@@ -18,8 +18,8 @@ import tempfile
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import read_perf  # noqa: E402
 
-PARTS = ["planner", "goals", "steering", "brains", "scenery", "portals", "liquids", "terrain"]  # fixed order: the same part keeps the same hue
-PART_SLOT = {name: 1 + k for k, name in enumerate(PARTS)}                  # categorical slots 1 to 6
+OWN_PARTS = 6          # the timed parts drawn each in its own color (the categorical slots); the rest are drawn together
+OTHER = "other timed parts"
 EVENT_ROWS = [("cast", "Cast", 1), ("portal", "Portal", 3), ("fall", "Fall", 0), ("page", "Page", 4)]  # kind, label, slot (0: critical)
 WIDTH = 960
 PLOT_LEFT = 64
@@ -30,11 +30,11 @@ FPS60_MS = 1000.0 / 60.0
 CSS = """
 :root { color-scheme: light; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e4e4e4;
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
-  --critical: #dc3c3d; --neutral: #9c9c9c; }
+  --critical: #dc3c3d; --neutral: #9c9c9c; --other: #5f5f5f; }
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: dark; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #333333;
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
-    --critical: #eb6263; --neutral: #6b6b6b; }
+    --critical: #eb6263; --neutral: #6b6b6b; --other: #b8b8b8; }
 }
 body { background: var(--surface-1); color: var(--text-primary); font: 14px/1.4 system-ui, sans-serif; margin: 24px auto; max-width: 1020px; }
 h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 28px 0 6px; } p.note { color: var(--text-secondary); margin: 2px 0 10px; }
@@ -59,8 +59,31 @@ def scale(value, lo, hi, a, b):
 
 def y_ticks(top):
     """Gridlines and labels at a round step, about eight of them up to the top."""
-    step = next(s for s in (10, 20, 50, 100, 200) if top / s <= 8)
+    step = 10
+    while top / step > 8:  # 10, 20, 50, 100, 200, 500 ...: a stall of seconds is in the logs too
+        step = step * 5 // 2 if str(step).startswith("2") else step * 2
     return [v for v in range(0, int(top) + 1, step)]
+
+
+def own_parts(worlds):
+    """The parts drawn in their own color, as name -> color: those of the logs that cost the most over all their worlds' hitches, so a part keeps its
+    color through the whole page."""
+    total = {}
+    for world in worlds:
+        for hitch in world["hitches"]:
+            for name, ms in hitch.get("parts", {}).items():
+                total[name] = total.get(name, 0.0) + float(ms)
+    dearest = sorted(total, key=lambda name: (-total[name], name))[:OWN_PARTS]
+    return {name: "var(--series-%d)" % (1 + k) for k, name in enumerate(dearest)}
+
+
+def segments(parts, own):
+    """One hitch's bar from the bottom up, as (name, ms, color): the parts with a color of their own, then all the others together."""
+    out = [(name, float(parts[name]), color) for name, color in own.items() if float(parts.get(name, 0.0)) > 0.0]
+    other = sum(float(ms) for name, ms in parts.items() if name not in own)
+    if other > 0.0:
+        out.append((OTHER, other, "var(--other)"))
+    return out
 
 
 def frame_svg(world):
@@ -70,7 +93,6 @@ def frame_svg(world):
     span = max([float(w["t"]) for w in windows] + [float(h["t"]) for h in world["hitches"]] + [1.0])
     top = max([40.0] + [float(w["gap_max"]) for w in windows])
     top = 10.0 * (int(top // 10) + 1)
-    plot_h = height - top_pad - bottom_pad
     out = [f'<svg viewBox="0 0 {WIDTH} {height}" role="img" aria-label="Frame time over the world">']
     for v in y_ticks(top):
         y = scale(v, 0, top, height - bottom_pad, top_pad)
@@ -109,7 +131,7 @@ def frame_svg(world):
     return "".join(out)
 
 
-def hitch_svg(world, count):
+def hitch_svg(world, count, own):
     """Chart 2: for the worst hitches, one stacked bar of what cost what, the rest in neutral gray."""
     hitches = sorted(world["hitches"], key=lambda r: -float(r["gap_ms"]))[:count]
     hitches.sort(key=lambda r: float(r["t"]))
@@ -130,15 +152,12 @@ def hitch_svg(world, count):
         base = height - bottom_pad
         spent = 0.0
         parts = hitch.get("parts", {})
-        for name in PARTS:
-            ms = float(parts.get(name, 0.0))
-            if ms <= 0.0:
-                continue
+        for name, ms, color in segments(parts, own):
             y_top = scale(spent + ms, 0, top, base, top_pad)
             y_bot = scale(spent, 0, top, base, top_pad)
             # a 2 px gap of the surface between the segments (the dataviz mark spec)
             out.append(f'<rect x="{x:.1f}" y="{y_top + 1:.1f}" width="{bar_w:.1f}" height="{max(y_bot - y_top - 2, 1):.1f}" '
-                       f'style="fill:var(--series-{PART_SLOT[name]})"><title>{esc(name)} {ms:.1f} ms</title></rect>')
+                       f'style="fill:{color}"><title>{esc(name)} {ms:.1f} ms</title></rect>')
             spent += ms
         rest = max(float(hitch["gap_ms"]) - spent, 0.0)
         if rest > 0.0:
@@ -150,7 +169,8 @@ def hitch_svg(world, count):
                    f'{float(hitch["gap_ms"]):.0f} ms</text>')
         out.append(f'<text x="{cx:.1f}" y="{height - bottom_pad + 16}" text-anchor="middle">{float(hitch["t"]):.1f} s</text>')
     out.append("</svg>")
-    legend = "".join(f'<span style="--c:var(--series-{PART_SLOT[n]})">{esc(n)}</span>' for n in PARTS)
+    legend = "".join(f'<span style="--c:{color}">{esc(name)}</span>' for name, color in own.items())
+    legend += f'<span style="--c:var(--other)">{OTHER}</span>'
     legend += '<span style="--c:var(--neutral)">not in a timed part</span>'
     return "".join(out) + f'<div class="legend">{legend}</div>'
 
@@ -180,7 +200,7 @@ def timeline_svg(world):
     return "".join(out) + f'<div class="legend">{legend}<span style="--c:var(--text-primary)">lag mark</span></div>'
 
 
-def world_section(world, count):
+def world_section(world, count, own):
     name = os.path.basename(world["path"])
     frames = world["frames"]
     fps = frames / world["seconds"] if world["seconds"] > 0 else 0.0
@@ -191,7 +211,7 @@ def world_section(world, count):
     legend = '<div class="legend"><span style="--c:var(--series-1)">average frame</span>' \
              '<span style="--c:var(--series-2)">worst frame in 0.1 s</span><span style="--c:var(--critical)">hitch (over 25 ms)</span></div>'
     return (head + "<h3 style='font-size:13px;margin:8px 0 2px'>Frame time</h3>" + frame_svg(world) + legend +
-            "<h3 style='font-size:13px;margin:12px 0 2px'>What cost most in the worst hitches</h3>" + hitch_svg(world, count) +
+            "<h3 style='font-size:13px;margin:12px 0 2px'>What cost most in the worst hitches</h3>" + hitch_svg(world, count, own) +
             "<h3 style='font-size:13px;margin:12px 0 2px'>Lag marks and the match</h3>" + timeline_svg(world))
 
 
@@ -224,7 +244,8 @@ def build(target, count):
     for path in paths:
         perf, match = read_perf.load(path)
         worlds.append(read_perf.world_of(perf, match, path))
-    body = "".join(world_section(w, count) for w in worlds if w["frames"] > 0)
+    own = own_parts(worlds)
+    body = "".join(world_section(w, count, own) for w in worlds if w["frames"] > 0)
     if not body:
         body = "<p class='note'>No performance logs with frames in %s.</p>" % esc(target)
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Performance report</title>"

@@ -103,7 +103,6 @@ def chant(dl, rng):
     voice = load(os.path.join(dl, "new_assets", "chant.ogg"))
     length = seconds(2.6)
     window = np.abs(voice[: len(voice) - length]).reshape(-1)[::441]  # coarse loudness, every 10 ms
-    span = seconds(0.1) * 1
     energy = np.convolve(window ** 2, np.ones(260) / 260, mode="valid")
     start = int(np.argmax(energy)) * 441
     return fade(voice[start:start + length], 0.35, 0.9)

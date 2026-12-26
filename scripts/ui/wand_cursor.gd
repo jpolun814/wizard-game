@@ -181,9 +181,7 @@ func _outlined(wand: Image) -> Image:
 	return out
 
 
-## The wizard a person plays, if there is one.
+## This machine's own wizard, if there is one. (On a machine that joined a game the others have no
+## brain either, so that does not tell it apart.)
 func _player() -> Wizard:
-	for node in get_tree().get_nodes_in_group("wizards"):
-		if node is Wizard and node.brain == null and is_instance_valid(node):
-			return node
-	return null
+	return get_tree().get_first_node_in_group("player") as Wizard

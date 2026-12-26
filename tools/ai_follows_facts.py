@@ -7,8 +7,9 @@ to suit the AI. Nothing on disk is changed.
 2. One of two attacks made much dearer: its share of the casts should fall. (A share, since a dear spell is cast less often for want of stamina alone.)"""
 import json, os, random, subprocess, sys
 
+from godot_path import find_godot
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT") or os.path.expanduser(r"~\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe")
 DICE = (0, 1, 2)  # each case is played this many ways, and the casts added up
 LIGHT_SECONDS = 120
 FIGHT_SECONDS = 60
@@ -16,7 +17,7 @@ FIGHT_SECONDS = 60
 
 def play(dice, **asked):
     words = ["%s=%s" % (k, str(v).replace(" ", "%")) for k, v in asked.items()] + ["dice=%d" % dice]
-    done = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/facts_probe.tscn", "--"] + words,
+    done = subprocess.run([find_godot(), "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/facts_probe.tscn", "--"] + words,
                           capture_output=True, text=True, timeout=240)
     for line in done.stdout.splitlines():
         if line.startswith("PROBE "):

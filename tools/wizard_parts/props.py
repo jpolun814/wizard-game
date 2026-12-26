@@ -17,7 +17,7 @@ from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rig  # noqa: E402
-from rig import ramp, add, ORB  # noqa: E402
+from rig import ramp  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ART = os.path.join(ROOT, "art")
@@ -110,7 +110,6 @@ def curve(p0, p1, p2, n=24):
 
 # ------------------------------------------------------------------- the vines
 def vine_strands(cv, w, h, periods, seed):
-    rng = random.Random(seed)
     cx, amp = (w - 1) / 2, w * 0.2
     for strand in (0, 1):  # the back strand first, then the front over it
         for s in (1, 0) if strand == 0 else (0, 1):

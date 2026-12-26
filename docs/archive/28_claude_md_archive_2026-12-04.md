@@ -401,7 +401,7 @@ spell and chant pages now state the cost and the damage (see the start of sectio
 ## 3. Run, test and look
 
 ```
-GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+GODOT="~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$GODOT" --headless --path . --import                          # after adding or changing any asset
 python tools/wizard_parts/rebuild_all.py                       # FIRST on a fresh clone (about 40 minutes): the wizards' art is not in the repository, and the game needs it
 "$GODOT" --headless --path . --quit-after 200                  # parse check: grep the output for "SCRIPT ERROR"
