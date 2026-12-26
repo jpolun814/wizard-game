@@ -9,8 +9,6 @@ extends RefCounted
 const DEPTH := 6
 # the closest two things may lie, in tiles
 const GAP := 8.0
-# and where there is not room enough for that, half as close and no closer
-const GAP_LEAST := 4.0
 # how many places are tried for each thing, the one farthest from the rest being kept:
 # chance with no clumps, and no pattern
 const TRIES := 12
@@ -28,13 +26,13 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Picks `count` of `spots`, apart from each other: gives back fewer only when there is no room left
-## even at GAP_LEAST.
+## Picks `count` of `spots`, GAP apart. Where there is not room for that, the rest lie as close as
+## the pages of a cluster do (WorldPages.CLUSTER_GAP, the closest any two lie): it gives back fewer
+## only when there is no room left even so.
 static func scatter(spots: Array[Vector2i], count: int,
 	rng: RandomNumberGenerator) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	var apart := GAP
-	while out.size() < count and apart >= GAP_LEAST:
+	for apart: float in [GAP, float(WorldPages.CLUSTER_GAP)]:
 		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, out) >= apart)
 		while out.size() < count and not free.is_empty():
 			var best: Vector2i = free[rng.randi() % free.size()]
@@ -43,8 +41,8 @@ static func scatter(spots: Array[Vector2i], count: int,
 				if _gap(other, out) > _gap(best, out):
 					best = other
 			out.append(best)
-			free = free.filter(func(spot: Vector2i) -> bool: return Vector2(spot - best).length() >= apart)
-		apart *= 0.5
+			free = free.filter(func(spot: Vector2i) -> bool:
+				return Vector2(spot - best).length() >= apart)
 	return out
 
 

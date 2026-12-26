@@ -464,23 +464,28 @@ static func _places_among_trees(graph: WorldGraph) -> Array[Vector2]:
 		return stacks.all(func(stack: Vector2) -> bool: return stack.distance_to(spot) > tile * 4))
 
 
-## The ground between the places among the trees, for a narrow jungle whose pools leave too few:
-## every column out of the water and off the trunks, CLUSTER_GAP from what lies already and from
+## The places between those among the trees, for a narrow jungle whose pools leave too few of them:
+## any column of the ground out of the water, out of pits and off the trunks (a pool's banks are
+## dry, and serve), and then anywhere along the boughs, CLUSTER_GAP from what lies already and from
 ## where wizards start.
 static func _places_between(graph: WorldGraph, taken: Array[Vector2]) -> Array[Vector2]:
 	var tile := float(ArenaGen.TILE)
 	var floors: PackedInt32Array = graph.surface["floor"]
+	var trees: Array = graph.surface["trees"]
+	var spots: Array[Vector2] = []
+	for column in range(SurfaceGen.MARGIN + 1, floors.size() - SurfaceGen.MARGIN - 1):
+		if not in_the_way(graph, column, 0) and JungleTree.off_the_trunks(trees, column):
+			spots.append(Vector2((column + 0.5) * tile, floors[column] * tile + 2.0))
+	for tree: Dictionary in trees:
+		var column: int = tree["column"]
+		for lie in JungleTree.decks(tree):
+			spots.append(Vector2((column + lie.x + 0.5) * tile,
+				floors[column] * tile + 2.0 - lie.y))
 	var near := tile * WorldPages.CLUSTER_GAP
 	var held: Array = graph.surface.get("wizard_spots", {}).values() + taken
 	var out: Array[Vector2] = []
-	for column in range(SurfaceGen.MARGIN + 1, floors.size() - SurfaceGen.MARGIN - 1):
-		var spot := Vector2((column + 0.5) * tile, floors[column] * tile + 2.0)
-		var wet: bool = graph.surface["ponds"].any(func(pond: Dictionary) -> bool:
-			return column >= pond["a"] and column <= pond["b"])
-		var trunk: bool = graph.surface["trees"].any(func(tree: Dictionary) -> bool:
-			return absi(column - tree["column"]) <= 2)
-		if (not wet and not trunk
-				and held.all(func(other: Vector2) -> bool: return other.distance_to(spot) >= near)):
+	for spot in spots:
+		if held.all(func(other: Vector2) -> bool: return other.distance_to(spot) >= near):
 			out.append(spot)
 			held.append(spot)
 	return out
@@ -698,9 +703,9 @@ static func _in_a_wreck(graph: WorldGraph, column: int) -> bool:
 
 
 ## True when a page could not lie at the column: in a pool, or in a pit of mud or a thicket.
-static func in_the_way(graph: WorldGraph, column: int) -> bool:
+static func in_the_way(graph: WorldGraph, column: int, pool_margin := 4) -> bool:
 	for span: Dictionary in graph.surface["ponds"]:
-		if column >= span["a"] - 4 and column <= span["b"] + 4:
+		if column >= span["a"] - pool_margin and column <= span["b"] + pool_margin:
 			return true
 	for span: Dictionary in _pits(graph):
 		if span.get("floor", false):

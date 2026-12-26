@@ -63,7 +63,7 @@ func _check(base: int, stage: int, biome: String, problems: Array[String]) -> vo
 					if absi(entry["x"] - wreck) <= Pages.WRECK_HALF:
 						problems.append("%s: a page by the wreck at %d, at %d" % [what, wreck, entry["x"]])
 			places.append(Vector2(entry["x"] + 0.5, graph.surface["floor"][entry["x"]]))
-	var least := CaveSpots.GAP_LEAST if sky else float(WorldPages.CLUSTER_GAP)
+	var least := CaveSpots.GAP if sky else float(WorldPages.CLUSTER_GAP)
 	# (the pages of the open, the sea and the sky: elsewhere the places are tiles of their own)
 	if sky or graph.surface["trees"].is_empty() and graph.surface["castles"].is_empty() \
 			and not SurfaceGen.has_halls(biome):

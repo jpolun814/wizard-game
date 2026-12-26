@@ -59,10 +59,14 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var hazards := {}
 	var profiles := {}
 	var castles: Array = graph.surface["castles"]
-	# level ground to start on (among great trees nobody starts there, and the pools lie there)
-	if (graph.surface.get("trees", []) as Array).is_empty():
-		plans[0]["pins"].append(Vector3i(graph.rooms[0]["cx"] - SurfaceGen.START_FLAT,
-			graph.rooms[0]["cx"] + SurfaceGen.START_FLAT, graph.rooms[0]["cx"]))
+	# level ground to start on, but never at the cost of water: a pool keeps the shape it was dug
+	var middle: int = graph.rooms[0]["cx"]
+	var first := middle - SurfaceGen.START_FLAT
+	var last := middle + SurfaceGen.START_FLAT
+	if not graph.surface["ponds"].any(func(pond: Dictionary) -> bool:
+			return (pond["a"] - SurfaceGen.POOL_PAD <= last
+				and pond["b"] + SurfaceGen.POOL_PAD >= first)):
+		plans[0]["pins"].append(Vector3i(first, last, middle))
 	for room in graph.rooms:
 		profiles[room["id"]] = _surface_profile(graph,
 			plans[0]) if room.has("surface") else _profile(plans[room["id"]], rng)
