@@ -31,8 +31,8 @@ static func pick(tree: SceneTree, from: Wizard, aim: float) -> Wizard:
 	var best_gap := REACH
 	var start := from.center()
 	for wizard: Wizard in SpellTargets.wizards(tree):
-		if wizard == from:
-			continue
+		if wizard == from or not WizardStatus.is_seen_by(wizard, from):
+			continue  # (a faded wizard is found only by the one who hexed it)
 		var to := wizard.center() - start
 		var gap := to.length()
 		if gap >= best_gap or absf(angle_difference(to.angle(), aim)) > AIM_CONE:

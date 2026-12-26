@@ -38,7 +38,6 @@ const ROAM_NOTICE := 560.0
 # a raised skeleton with no one to fight keeps about this close to its master
 const FOLLOW_GAP := 110.0
 const FOLLOW_REACH := 1100.0   # and goes no farther than this to find them
-const DECOY_NOTICE := 520.0    # a decoy this close is noticed, and attacked instead of the player
 const SPIT_RANGE := 480.0       # a ranged enemy fires from this far away
 const SPIT_STAND_RANGE := 300.0 # and stops walking once it is this close
 # a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
@@ -59,6 +58,7 @@ var kind := "basic"  # set before the mob enters the tree
 # what a raised skeleton hits harder by: Raise Dead grows it with the level (0 for any other mob)
 var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
+var prey := MobPrey.new(self)  # who it is after
 var player: Node2D
 # one at its post (a castle's knight, a crypt's skeleton): it stands still until a wizard comes
 # near, then fights them, and walks back to its post afterwards
@@ -117,14 +117,13 @@ var root_time: float: # rooted to the spot (named as a wizard's is)
 # raised from a grave: it climbs out of the ground instead of arriving through a summoning circle
 # (set before it is added)
 var rises := false
+var spawn_left := SPAWN_TIME  # of its arrival: it cannot act until this is done
 var _dice: RandomNumberGenerator  # its own (see Dice)
 var _swing_seen := false  # a puppet: the host's was drawing back at the last news
 # it has, or had, a master: one who has left the game is a freed node, and that compares as null
 var _was_raised := false
 var _post_facing := 1.0
-var _foe: Mob       # a dead another wizard raised, which it has picked to fight
 var _master_sync := 0.0
-var _prey_time := 0.0
 var _wander := 0.0
 var _wander_time := 0.0
 var _cooldown := 0.0
@@ -157,7 +156,6 @@ var _stuck := 0.0       # how long a giant has been held up by a ledge
 var _last_x := 0.0       # where a giant was last frame, to tell whether it is moving
 var _charge := 0.0       # counting down to a shot
 var _flash := 0.0
-var _spawn := SPAWN_TIME
 var _body_size := Vector2(30, 40)  # the hitbox, in world pixels
 var _body_center := Vector2(0, -20)
 # draws health bar, ice, shield and charge glows on top of the sprite
@@ -186,7 +184,7 @@ func _ready() -> void:
 	_shot_timer = 0.8 + _dice.randf() * 1.2
 	net_position = global_position
 	if rises:
-		_spawn = RISE_TIME  # (see _climb_out)
+		spawn_left = RISE_TIME  # (see _climb_out)
 		# (the sound is the spell's own: Raise Dead plays "summon")
 		Fx.debris(get_parent(), global_position, Color("#6a5240"), 12, 150.0)
 		return
@@ -200,12 +198,12 @@ func _ready() -> void:
 ## Counts down its arrival, on every machine alike: the climb out of its grave, or the fade in over
 ## a summoning circle. True while it is still arriving.
 func _arriving(delta: float) -> bool:
-	if _spawn > 0.0:
-		_spawn -= delta
+	if spawn_left > 0.0:
+		spawn_left -= delta
 		if rises:
 			_climb_out()
 		else:
-			modulate.a = clampf(1.0 - _spawn / SPAWN_TIME, 0.0, 1.0)
+			modulate.a = clampf(1.0 - spawn_left / SPAWN_TIME, 0.0, 1.0)
 		return true
 	modulate.a = 1.0
 	if rises:
@@ -218,7 +216,7 @@ func _arriving(delta: float) -> bool:
 ## death) and plays that fall backwards, so it gets up off the
 ## ground, with now and then a fall of earth.
 func _climb_out() -> void:
-	var t := clampf(1.0 - _spawn / RISE_TIME, 0.0, 1.0)
+	var t := clampf(1.0 - spawn_left / RISE_TIME, 0.0, 1.0)
 	if _visual.sprite_frames.has_animation("death"):
 		var last := _visual.sprite_frames.get_frame_count("death") - 1
 		_visual.animation = "death"
@@ -302,9 +300,9 @@ func _physics_process(delta: float) -> void:
 		_glide(delta)
 		return
 	if roams or guards:
-		_pick_prey(delta)
+		prey.pick(delta)
 	_share_raised(delta)
-	if _spawn <= 0.0:
+	if spawn_left <= 0.0:
 		Substances.live(self, delta)
 	if (global_position.y > (ArenaGen.of(self).world_size.y * float(ArenaGen.TILE)
 			if ArenaGen.of(self).world_size.y > 0 else FALL_LIMIT)):
@@ -387,11 +385,11 @@ func _walk(delta: float) -> float:
 	var speed: float = SPEED * data.speed if root_time <= 0.0 else 0.0  # (see apply_root)
 	if _slow_time > 0.0:
 		speed *= 0.5
-	var target: Node2D = _target()  # the player, or a decoy it has noticed
+	var target: Node2D = prey.target()  # the player, or a decoy it has noticed
 	var to_player: Vector2 = target.center() - center() if target else Vector2.ZERO
 	var distance := to_player.length() if target else INF
 	var shooter: bool = data.role == "ranged"
-	var sees := target != null and _sees(target)
+	var sees := target != null and prey.sees(target)
 	var stands_to_shoot: bool = shooter and distance < SPIT_STAND_RANGE and sees
 	# (a swing once begun is seen through where it stands, whatever became of the one it was meant for:
 	# left half done, it would land on the next to come by with its warning long spent)
@@ -424,6 +422,8 @@ func _walk(delta: float) -> float:
 	_face(_swung_at() if swings else target)
 	if shooter and target:
 		_update_shooter(delta, distance, sees, data.shot)
+	elif shooter:
+		_charge = 0.0  # (no one to loose it at: held, it would fly the moment they showed again)
 	if data.role == "melee" and (target or swings) and data.effect != "dummy":
 		_update_melee(delta, target, distance)
 	return speed if moving and absf(to_player.x) > 60.0 else 0.0
@@ -467,35 +467,6 @@ func _glide(delta: float) -> void:
 		if _windup <= 0.0:
 			_lunge = 1.0
 	_swing_seen = net_swing
-
-
-## A roamer goes after the nearest wizard who is still standing, whoever's they are (looked for a
-## few times a second).
-func _pick_prey(delta: float) -> void:
-	_prey_time -= delta
-	if _prey_time > 0.0:
-		return
-	_prey_time = 0.4
-	player = null
-	_foe = null
-	var nearest := INF
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		var gap := wizard.global_position.distance_squared_to(global_position)
-		if wizard != master and not wizard.dead and WizardStatus.is_seen_by(wizard,
-			null) and gap < nearest:
-			nearest = gap
-			player = wizard
-	if master == null:
-		return
-	# The dead another wizard raised are fought too, whichever is nearer.
-	var foe_gap := minf(nearest, ROAM_NOTICE * ROAM_NOTICE)
-	for other: Mob in get_tree().get_nodes_in_group("mobs"):
-		if other.master == null or other.master == master or other.is_dead() or other._spawn > 0.0:
-			continue
-		var gap := other.global_position.distance_squared_to(global_position)
-		if gap < foe_gap and _can_reach(other):
-			foe_gap = gap
-			_foe = other
 
 
 ## A raised skeleton with no one to fight stays near its master: it walks toward them until it is
@@ -593,12 +564,12 @@ func _update_melee(delta: float, target: Node2D, distance: float) -> void:
 			if kinds[kind].effect == "smash":
 				stomp.land()
 			elif (struck != null and struck.center().distance_to(center()) < _reach() + 10.0
-					and _can_reach(struck)):
+					and prey.can_reach(struck)):
 				_attack(struck)
 			_lunge = 1.0
 			_cooldown = CONTACT_COOLDOWN
 		return
-	if _cooldown <= 0.0 and distance < _reach() and _can_reach(target):
+	if _cooldown <= 0.0 and distance < _reach() and prey.can_reach(target):
 		_draw_back(target)
 
 
@@ -647,35 +618,9 @@ func _update_shooter(delta: float, distance: float, sees: bool, shot: Dictionary
 ## Fires one of this enemy's shots at its target, in its school color.
 func _shoot(shot: Dictionary) -> void:
 	var origin := center() + Vector2(facing * _body_size.x * 0.5, -4.0)
-	EnemyBolt.fire(get_parent(), origin, _quake_target(origin, _target().center()), _school_color(),
-		shot["damage"], self)
+	var at := _quake_target(origin, prey.target().center())
+	EnemyBolt.fire(get_parent(), origin, at, _school_color(), shot["damage"], self)
 	Sfx.cue("mob_" + kind, "shoot", origin)
-
-
-## Who this enemy is after: a decoy it has noticed, otherwise the player.
-func _target() -> Node2D:
-	if is_instance_valid(_foe) and not _foe.is_dead():
-		return _foe
-	# (no farther off than it notices anyone, or it would pick one and then take no notice of it)
-	var decoy := Decoy.nearest(get_tree(), center(),
-		minf(DECOY_NOTICE, GUARD_NOTICE) if guards else DECOY_NOTICE)
-	if decoy != null and _can_reach(decoy):
-		return decoy
-	# (a wizard who left the game a moment ago is a freed node, until the next look round)
-	return player if is_instance_valid(player) else null
-
-
-## True when nothing solid stands between the enemy and its target.
-func _can_reach(target: Node2D) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(center(), target.center())
-	query.collision_mask = 1  # terrain only; platforms do not block
-	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
-
-
-## True when the enemy can see its target: no stone in the way, and no smoke or darkness either.
-func _sees(target: Node2D) -> bool:
-	return _can_reach(target) and not SpellTargets.sight_blocked(get_tree(), center(),
-		target.center(), self)
 
 
 ## Damage from a spell of the given school. Weak to a school takes double; resisting it takes
@@ -683,7 +628,7 @@ func _sees(target: Node2D) -> bool:
 ## A frozen enemy hit by force or earth shatters out of the ice and takes extra.
 ## A Barrier negates only a projectile (shot true); anything else gets through it.
 func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> void:
-	if _dead or _spawn > 0.0 or puppet or not SpellTargets.decides():
+	if _dead or spawn_left > 0.0 or puppet or not SpellTargets.decides():
 		return
 	var data: MobKind = kinds[kind]
 	var dealt := amount
@@ -741,7 +686,7 @@ func _die() -> void:
 	_charge = 0.0
 	_frozen_time = 0.0
 	# one struck down while it was still getting up is up no longer: it falls like any other
-	_spawn = 0.0
+	spawn_left = 0.0
 	rises = false
 	Sfx.cue("mob_" + kind, "die", center())
 	Fx.burst(get_parent(), center(), _school_color(), 18, 180.0, 0.6, true)
@@ -926,7 +871,7 @@ func _animate(delta: float) -> void:
 		wanted = "walk"
 	var busy: bool = _visual.animation == "hit" or (_visual.animation == "attack"
 		and _visual.is_playing())
-	if rises and _spawn > 0.0:
+	if rises and spawn_left > 0.0:
 		wanted = _visual.animation  # getting up out of the ground: _climb_out sets the frame
 	if not _dead and _visual.animation != wanted and not (busy and wanted != "attack"):
 		_visual.play(wanted)
@@ -934,7 +879,7 @@ func _animate(delta: float) -> void:
 	var lies := _fainted and not _visual.sprite_frames.has_animation("death")
 	_visual.rotation = lerp_angle(_visual.rotation, PI * 0.5 * _lie_side if lies else 0.0,
 		minf(delta * 5.0, 1.0))
-	_visual.speed_scale = 0.0 if _frozen_time > 0.0 or lies or (rises and _spawn > 0.0) else 1.0
+	_visual.speed_scale = 0.0 if _frozen_time > 0.0 or lies or (rises and spawn_left > 0.0) else 1.0
 	_visual.position = Vector2(lunge, 0.0)
 	_visual.scale = Vector2(_base_scale, _base_scale)
 	_visual.flip_h = facing < 0.0

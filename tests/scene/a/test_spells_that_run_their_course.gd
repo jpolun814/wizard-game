@@ -177,7 +177,7 @@ func test_thorn_whip_does_not_drag_the_frozen() -> void:
 ## Someone Slam threw may leave the world before it lands: the spell goes on without them.
 func test_slam_goes_on_when_someone_it_threw_is_gone() -> void:
 	var mob := _mob("dummy", Vector2.ZERO)
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	await wait_physics_frames(2)
 	var slam := Slam.new()
 	slam.position = _spot
@@ -409,7 +409,7 @@ func test_burning_a_flytrap_frees_whoever_is_inside() -> void:
 			"only the plant's own hold is taken back")
 		victim.free()
 	var mob := _mob("dummy")
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	mob.hp = 1000
 	var second := Flytrap.new()
 	second.position = _spot

@@ -10,7 +10,7 @@ extends "res://tests/support/brain_test.gd"
 func test_a_creature_hurt_before_it_was_seen_is_judged_as_tough_as_it_is() -> void:
 	var mob := _creature_at(_me.global_position + Vector2(150.0, 0.0))
 	mob.set_physics_process(false)
-	mob._spawn = 0.0
+	mob.spawn_left = 0.0
 	mob.max_hp = 100
 	mob.hp = 50
 	_brain.creatures.hp_of(mob)
