@@ -149,7 +149,6 @@ func _hailstorm(c: SpellCast) -> void:
 func _ice_prison(c: SpellCast) -> void:
 	var prison := IcePrison.new()
 	prison.rect = c.info["rect"]
-	prison.late = c.late
 	c.add(prison)
 
 

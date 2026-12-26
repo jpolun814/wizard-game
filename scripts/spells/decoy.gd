@@ -239,4 +239,4 @@ func _vanish() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "hp", "_facing"])
+	return PackedStringArray(["_age", "hp", "_facing", "look"])

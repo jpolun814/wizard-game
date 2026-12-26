@@ -12,10 +12,6 @@ extends Node
 ## Under the dedicated server the spawner sends the cast itself (see CastSpawn), and only the state
 ## of its things is said here.
 
-# what of a creature a spell made (a raised skeleton, a hound, an eagle) has changed, besides what
-# its own `standing` says where it has one: these are what any creature says of itself
-const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
-
 var _arena: Arena
 # {"data": [spell, targeting, origin, aim, info, wizard name, level, number, luck, their peer],
 #  "things": [the nodes], "born": [where each was made]}
@@ -204,6 +200,15 @@ static func _off(node: Node, state: Dictionary) -> float:
 		state["born"]) if node is Node2D else 0.0
 
 
+## Whom a thing was said to hold (see `state_of`): by name, or, for one whose name is not the same
+## on every machine, whoever is where they were. Null where no one was said.
+static func held(arena: Arena, said: Dictionary) -> Node2D:
+	var named := arena.get_node_or_null(NodePath(String(said.get("on", "")))) as Node2D
+	if named != null or not said.has("on_at"):
+		return named
+	return SpellTargets.nearest_to(SpellTargets.all(arena.get_tree()), said["on_at"], Hex.REACH)
+
+
 ## How a thing is now, as plain values.
 static func state_of(thing: Node, born: Vector2) -> Dictionary:
 	var values := {}
@@ -216,7 +221,8 @@ static func state_of(thing: Node, born: Vector2) -> Dictionary:
 		state["at"] = node.global_position
 		state["turn"] = node.rotation
 		state["size"] = node.scale
-	var aimed: Variant = thing.get(&"target")
+	# (whom it holds: its `target`, or for one that holds someone without aiming at them, `held()`)
+	var aimed: Variant = thing.call(&"held") if thing.has_method(&"held") else thing.get(&"target")
 	if aimed is Node2D and is_instance_valid(aimed):
 		var aimed_name := String((aimed as Node).name)
 		state["on"] = "" if aimed_name.begins_with("@") else aimed_name
@@ -225,7 +231,7 @@ static func state_of(thing: Node, born: Vector2) -> Dictionary:
 
 
 static func _fields(thing: Node) -> PackedStringArray:
-	var fields := PackedStringArray(RAISED) if thing is Mob else PackedStringArray()
+	var fields := PackedStringArray(Mob.RAISED) if thing is Mob else PackedStringArray()
 	if thing.has_method(&"standing"):
 		fields.append_array(thing.standing())
 	return fields

@@ -33,10 +33,7 @@ func _say_no_one(c: SpellCast, color: Color) -> void:
 func _aimed(c: SpellCast, under: Callable) -> Node2D:
 	if not c.late:
 		return under.call()
-	var named := _arena.get_node_or_null(NodePath(String(c.info.get("on", "")))) as Node2D
-	if named != null or not c.info.has("on_at"):
-		return named
-	return SpellTargets.nearest_to(SpellTargets.all(_arena.get_tree()), c.info["on_at"], Hex.REACH)
+	return StandingCasts.held(_arena, c.info)
 
 
 func _leech(c: SpellCast) -> void:
@@ -66,16 +63,16 @@ func _hemorrhage(c: SpellCast) -> void:
 
 
 func _invincible_snail(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var hunted := _aimed(c, func() -> Node2D: return InvincibleSnail.nearest_under(_arena.get_tree(),
 		c.origin, c.info.get("radius", 0.0), c.caster)) as Wizard
 	if hunted == null:
 		_say_no_one(c, Color("#a8c4b0"))
 		return
-	var side := signf(SpellTargets.center_of(hunted).x - c.caster.center().x)
+	# (one made again after its caster left is put where it has got to: see StandingCasts)
+	var from := c.caster.global_position if c.caster != null else c.origin
+	var side := signf(SpellTargets.center_of(hunted).x - from.x)
 	InvincibleSnail.conjure(_arena,
-		_arena.landing(c.caster.global_position + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
+		_arena.landing(from + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
 		hunted, c.caster, c.named("Snail"))
 
 

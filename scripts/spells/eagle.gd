@@ -191,4 +191,4 @@ func danger_at(point: Vector2) -> bool:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_t", "_phase", "_from", "_lifted_from"])
+	return PackedStringArray(["_t", "_phase", "_from", "_lifted_from", "side"])

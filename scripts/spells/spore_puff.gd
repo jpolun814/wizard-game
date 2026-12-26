@@ -264,4 +264,6 @@ func hit_source() -> Object:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age"])
+	# (where each puff hangs: poured again they would leave the mouth of a caster who has since
+	# walked off, or left)
+	return PackedStringArray(["_age", "_thinning", "_puffs"])

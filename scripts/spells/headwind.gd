@@ -24,7 +24,8 @@ var _layering := 0.0
 func _ready() -> void:
 	shot_pace = maxf(0.1, Spell.grown_for("Headwind", "shot_pace", SHOT_PACE, level))
 	for other in get_tree().get_nodes_in_group("headwinds"):
-		if other != self and other.caster == caster:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if other != self and is_instance_valid(caster) and other.caster == caster:
 			other.queue_free()  # one each: a new one replaces the old
 	add_to_group("headwinds")
 	add_to_group("touchers")

@@ -69,8 +69,6 @@ func _rocket_jump(c: SpellCast) -> void:
 
 
 func _flaming_sphere(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var ball := FlamingSphere.new()
 	ball.caster = c.caster
 	ball.direction = c.side()
@@ -99,8 +97,6 @@ func _fire_breath(c: SpellCast) -> void:
 
 ## The spores pour out of the caster, toward the cone's open end, like Fire Breath.
 func _spore_puff(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var spores := SporePuff.new()
 	spores.dice = _arena.state.dice.branch()
 	spores.caster = c.caster
@@ -123,8 +119,6 @@ func _water_jet(c: SpellCast) -> void:
 
 ## The flare hovers by the caster and follows them wherever it was drawn.
 func _flare(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var flare := Flare.new()
 	flare.name = c.named("Flare")
 	flare.caster = c.caster
@@ -133,8 +127,6 @@ func _flare(c: SpellCast) -> void:
 
 ## The lights dance round the caster and keep to them.
 func _dancing_lights(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var lights := DancingLights.new()
 	lights.dice = _arena.state.dice.branch()
 	lights.caster = c.caster
@@ -167,8 +159,6 @@ func _bathe(c: SpellCast) -> void:
 
 ## The wind blows out from the caster and goes with them.
 func _headwind(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var wind := Headwind.new()
 	wind.caster = c.caster
 	c.add(wind)

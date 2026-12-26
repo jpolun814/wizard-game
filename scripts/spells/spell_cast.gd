@@ -48,7 +48,9 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 ## machine starts what comes out of the gem there, not at its own copy of the caster (which is a
 ## little behind or ahead).
 func gem() -> Vector2:
-	return info["gem"] if info.has("gem") else WizardShow.launch_tip(caster)
+	if info.has("gem") or caster == null:  # (none for one made again after its caster left)
+		return info.get("gem", origin)
+	return WizardShow.launch_tip(caster)
 
 
 ## Where what comes out of the gem starts. With a wall or someone between the gem and the middle of
@@ -123,10 +125,13 @@ func side() -> float:
 
 ## Puts what the spell made into the world.
 ## Adds a node a recipe made for this cast. A node that declares `level` is given the cast's level
-## first, so it can read its grown numbers in `_ready` (it is not yet in the tree).
+## first, so it can read its grown numbers in `_ready` (it is not yet in the tree); one that
+## declares `late` is told the same way that it is made again.
 func add(node: Node) -> void:
 	if "level" in node:
 		node.set("level", level)
+	if "late" in node:  # (one made again for a latecomer starts nothing that is heard or felt)
+		node.set("late", late)
 	arena.add_child(node)
 
 

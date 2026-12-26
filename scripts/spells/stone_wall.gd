@@ -15,6 +15,7 @@ static var thickness := Motion.number("Stone Wall", "solid", "thick")
 
 var wall_length := 0.0  # the length of the drawn stroke, set by the arena (0 for the default)
 var wall_texture: Texture2D  # the level's earth, set by the arena
+var late := false  # made again for one who came in late (SpellCast.add sets it)
 var _length := LENGTH
 var _stages: Array[Texture2D] = []  # the face whole, part crumbled and mostly crumbled
 var _health := 0.0
@@ -42,7 +43,7 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	collision_mask = 1  # shots live on layer 1
 	area_entered.connect(_on_struck)
 	_add_slab()
-	if not Sfx.muted:  # (made quietly for one who comes in late: nothing is to come after)
+	if not late:
 		# pebbles shifting as the slab comes out, not before it moves
 		get_tree().create_timer(0.15).timeout.connect(func() -> void: Sfx.cue("Stone Wall", "rocks",
 			origin, -2.0))

@@ -26,7 +26,8 @@ var _next := 0.0
 func _ready() -> void:
 	_seconds = float(SpellData.spells["Dancing Lights"].helps_at(level)["light"])
 	for other in get_tree().get_nodes_in_group("dancing_lights"):
-		if other != self and other.caster == caster:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if other != self and is_instance_valid(caster) and other.caster == caster:
 			other.queue_free()  # one set each: a new one replaces the old
 	add_to_group("dancing_lights")
 	add_to_group("lasting")

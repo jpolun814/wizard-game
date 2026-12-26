@@ -28,7 +28,9 @@ var _sight_light: PointLight2D
 
 func _ready() -> void:
 	for other in get_tree().get_nodes_in_group("flares"):
-		if other != self and other.caster == caster and other.unseen == unseen:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if (other != self and is_instance_valid(caster) and other.caster == caster
+				and other.unseen == unseen):
 			other.queue_free()  # one flare each (and one darkvision): a new one replaces the old
 	light_radius = Spell.grown_for("Flare", "light", LIGHT_RADIUS, level)
 	add_to_group("flares")

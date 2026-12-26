@@ -78,8 +78,6 @@ func _lodestone(c: SpellCast) -> void:
 
 
 func _bat_swarm(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var swarm := BatSwarm.new()
 	swarm.caster = c.caster
 	swarm.aim = c.aim
@@ -158,6 +156,7 @@ func _decoy(c: SpellCast) -> void:
 		decoy.look = c.caster.look
 		# (the keys that walk it are on the record of its caster's tick, which is there)
 		decoy.set_multiplayer_authority(c.caster.get_multiplayer_authority())
+	decoy.look = c.told("look", decoy.look)  # (its caster may have left, and it wears theirs still)
 	c.add(decoy)
 
 
@@ -181,8 +180,6 @@ func _berry_bush(c: SpellCast) -> void:
 ## The eagle comes in over where the U began and takes whoever the cast named (see `Eagle.pick`):
 ## with no one in the U it does not come, and the stamina is spent all the same.
 func _eagle(c: SpellCast) -> void:
-	if c.caster == null:
-		return
 	var line := c.line()
 	var name: String = c.info.get("rider", Eagle.pick(_arena.get_tree(), line))
 	var rider := _arena.get_node_or_null(NodePath(name)) as Wizard if name != "" else null
@@ -192,11 +189,12 @@ func _eagle(c: SpellCast) -> void:
 			Sfx.cue("casting", "misfire", c.caster.center(), -6.0)
 		return
 	var eagle: Eagle = load(Eagle.SCENE).instantiate()
-	eagle.name = "Eagle_%s_%d" % [c.caster.name, c.number]
+	eagle.name = "Eagle_%s_%d" % [c.caster_name, c.number]
 	eagle.caster = c.caster
 	eagle.rider = rider
 	var dx := line[line.size() - 1].x - line[0].x
-	eagle.side = signf(dx) if dx != 0.0 else c.caster.facing
+	# (one made again after its caster left is told its side: see Eagle.standing)
+	eagle.side = signf(dx) if dx != 0.0 or c.caster == null else c.caster.facing
 	eagle.position = line[0] + Vector2(0.0, -80.0)
 	eagle.puppet = rider.is_likeness()
 	eagle.set_multiplayer_authority(rider.get_multiplayer_authority())

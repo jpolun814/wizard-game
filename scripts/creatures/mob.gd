@@ -42,6 +42,9 @@ const SPIT_RANGE := 480.0       # a ranged enemy fires from this far away
 const SPIT_STAND_RANGE := 300.0 # and stops walking once it is this close
 # a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
 const GET_UP := 10.0
+## What any creature says of itself to a machine that comes in after it was made (StandingCasts),
+## besides what its own `standing` says where it has one.
+const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
 const STAMINA_CAP := 100.0     # the most stamina an enemy has
 const RISE_TIME := 1.3         # a creature raised from a grave climbs out of the ground this long
 # enemies fade in over a summoning circle and cannot act until it is done
