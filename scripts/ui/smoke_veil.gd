@@ -80,8 +80,7 @@ func _process(delta: float) -> void:
 	for plume: Node2D in plumes:
 		# A line from the viewer to a point on the screen stays on the screen, so it can only cross smoke
 		# that is on the screen too.
-		near = near or seen.intersects(Rect2(plume.global_position + Vector2(-SmokePlume.WIDTH * 0.5,
-			-SmokePlume.HEIGHT), Vector2(SmokePlume.WIDTH, SmokePlume.HEIGHT)))
+		near = near or seen.intersects(plume.drawn_box())
 	if not near:  # no smoke on the screen: nothing is hidden
 		if _shown:
 			_image.fill(Color(0.0, 0.0, 0.0))

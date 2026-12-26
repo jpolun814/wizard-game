@@ -20,7 +20,8 @@ var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var life := LIFE  # grown with the level in _ready
 var line := PackedVector2Array()
 var _age := 0.0
-var _region := Rect2()  # the box the smoke fills
+var _region := Rect2()  # the box round the drawn line and how far the smoke spreads past it
+var _bank_box := Rect2()  # the box round the bank
 var _thinning := -1.0   # counts down once the wind has taken it
 var _emitter: CPUParticles2D
 # the band of smoke along the drawn line, as polygons in the world, for how much smoke a sight line
@@ -43,6 +44,10 @@ func _ready() -> void:
 		if k % 4 == 0 or k == line.size() - 1:
 			coarse.append(line[k])
 	_bank = Geometry2D.offset_polyline(coarse, THICKNESS, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)
+	var edge := PackedVector2Array()
+	for poly: PackedVector2Array in _bank:
+		edge.append_array(poly)
+	_bank_box = GestureTemplates.bounds(edge)
 	_region = GestureTemplates.bounds(line).grow(REACH)
 	global_position = _region.get_center()
 	_emitter = CPUParticles2D.new()
@@ -91,13 +96,18 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## Where the smoke that hides is: the box round the bank (see SmokePlume.drawn_box).
+func drawn_box() -> Rect2:
+	return _bank_box
+
+
 ## How much smoke lies on the line from one point to another: its length inside the bank, made
 ## denser, so the smoke hides what is behind it
 ## on a person's screen as a volcano's plume does. It thins as the wind takes it.
 func smoke_along(from: Vector2, to: Vector2) -> float:
 	if _thickness() <= 0.0 or (_thinning >= 0.0 and _thinning < FADE * 0.5):
 		return 0.0
-	if not _region.intersects(Rect2(from, Vector2.ZERO).expand(to)):
+	if not drawn_box().intersects(Rect2(from, Vector2.ZERO).expand(to)):
 		return 0.0
 	var inside := 0.0
 	for poly: PackedVector2Array in _bank:
