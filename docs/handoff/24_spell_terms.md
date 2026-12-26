@@ -8,7 +8,7 @@ This is the set of terms that data would be written in, tried on all 75 spells a
 A spell is one or more **parts**. Each part says **where** it acts, **when**, and **what it does**; and the spell says what it is **made of**. For example:
 
 - **Ignite**: a shot at 700 px/s for 2 s: harm 5 heat, throw 420. Made of fire.
-- **Supernova**: a place 170 px round, after 0.8 s, for 5 s, each half second: sets alight, pull; **then** a place 320 px round, once: harm 45 heat, throw 1700.
+- **Supernova**: a place 170 px round, after 0.8 s, for 5 s, each half second: sets alight, pull (the sun is a fire all that time: it melts and lights what is near, lights no dark, and cannot be put out); **then** a place 320 px round, once: harm 45 heat, throw 1700.
 
 What follows from that is never written on the spell. Heat sets a body alight, water puts fire out and lightning hits the wet harder: those are laws (`Elements`, `Damage`, `Substances`), and stay so.
 

@@ -21,6 +21,8 @@ var _left := 0.0
 var _right := 0.0
 var _y := 0.0
 var _dissipating := false
+# what every stone of this storm hits as: not the storm itself, which its last stones outlive
+var _stones := RefCounted.new()
 
 func _begin(_origin: Vector2, _aim_angle: float) -> void:
 	_harm = grown("harm", HailStone.HARM)
@@ -42,6 +44,7 @@ func _act(delta: float) -> void:
 		stone.caster = SpellTargets.still_here(caster)
 		stone.harm = _harm
 		stone.owed = owed
+		stone.cast_source = _stones
 		get_parent().add_child(stone)
 		stone.global_position = Vector2(dice.randf_range(_left, _right), _y + 8.0)
 

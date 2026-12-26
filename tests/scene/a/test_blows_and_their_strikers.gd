@@ -389,6 +389,7 @@ func test_a_snails_touch_is_its_casters() -> void:
 	assert_true(stats.last_striker_is_cleared(), "a touch turned away")
 	TestStage.reset_wizard(victim, _spot)
 	victim.grace = 0.0
+	victim.source_grace.clear()
 	victim.veil_cool = 0.0
 	snail.global_position = victim.center()
 	snail._physics_process(1.0 / 60.0)

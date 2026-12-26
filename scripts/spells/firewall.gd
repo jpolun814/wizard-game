@@ -12,8 +12,6 @@ const DAMAGE := 2
 const HEIGHT := 120.0
 const SPACING := 26.0  # a wall drawn wide is a row of these, this far apart
 
-# the one source the whole wall hits as: it is one cast, so standing in two columns is not two blows
-var cast_source: Object
 # body id -> the physics frame the wall last burned it, shared by its columns as `owed` is: a
 # creature has no safety after a blow, so the wall itself sees that only one column burns it
 var burned := {}
@@ -98,9 +96,10 @@ func _draw() -> void:
 
 
 ## Points up the middle of the wall, from its foot to its top, a flame's height apart.
+## Until the wall is lit only its foot is a flame.
 func flame_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for i in 5:
+	for i in (5 if _lit else 1):
 		points.append(global_position + Vector2(0, HEIGHT * 0.5 - i * HEIGHT / 4.0))
 	return points
 
@@ -117,8 +116,3 @@ func fire_profile() -> Array:
 	for point in flame_points():
 		fires.append({"at": point, "heat": 1.0, "size": 12.0, "shot": false})
 	return fires
-
-
-## One wall is one source of harm, however many columns it is made of (see Wizard.take_damage).
-func hit_source() -> Object:
-	return cast_source if cast_source != null else self

@@ -9,7 +9,7 @@ static var _fires_count := -1
 static var _fires_tree: SceneTree
 
 
-## Every fire burning, as {at, heat, size, shot}.
+## Every fire burning, as {at, heat, size, shot}, and `lights` false for one the dark is not lit by.
 static func fire_points(tree: SceneTree) -> Array:
 	var frame := Engine.get_physics_frames()
 	var count := tree.get_nodes_in_group("fires").size()

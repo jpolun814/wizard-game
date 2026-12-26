@@ -84,8 +84,10 @@ static func under_the_laws(body: Node, amount: int, school: String, by: Node) ->
 ## plain. A shot's hurt
 ## (shot true) is stopped by a wizard's Barrier, as every shot is. With `grace_hit` false a wizard
 ## has no moment of safety after it, for harm that comes in many small hits which all count.
+## `source` is for a blow that no node is the whole of (a Shadow Step is its caster's, and yet one
+## blow of its own): it stands in for `by`'s `hit_source()`.
 static func hurt(body: Node, amount: int, school: String, shot := false, lava := false,
-	by: Node = null, grace_hit := true) -> void:
+	by: Node = null, grace_hit := true, source: Object = null) -> void:
 	if not affects(body):
 		return
 	if not decides():
@@ -96,7 +98,7 @@ static func hurt(body: Node, amount: int, school: String, shot := false, lava :=
 	if body.is_in_group("wizards"):
 		# (whose blow it is, for the count of what each wizard has done)
 		MatchStats.of(body).strike(by, school)
-		body.take_damage(amount, grace_hit, shot, hit_source_of(by), by)
+		body.take_damage(amount, grace_hit, shot, source if source != null else hit_source_of(by), by)
 	else:
 		MatchStats.of(body).strike(by, school)
 		body.take_damage(amount, school, shot, by)
@@ -266,7 +268,8 @@ static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node
 		if light.global_position.distance_to(point) < light.light_radius * LIT_SHARE + reach:
 			return true
 	for fire in FireQueries.fire_points(tree):
-		if fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0):
+		if (fire.get("lights", true)
+				and fire["at"].distance_to(point) < 160.0 + reach + maxf(fire["size"], 0.0)):
 			return true
 	return false
 

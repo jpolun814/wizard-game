@@ -206,6 +206,11 @@ func _lash_bodies() -> void:
 			body.push(away * SHOVE)
 
 
+## One cast is one source of harm (see Wizard.take_damage).
+func hit_source() -> Object:
+	return self
+
+
 ## Anything flying or falling at the caster is batted away by an arm, whoever cast it. A shot that
 ## could not hurt them (still leaving their body, or theirs to catch) is let be.
 func _swat_shots() -> void:

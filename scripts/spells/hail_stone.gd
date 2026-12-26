@@ -12,12 +12,12 @@ const ART := preload("res://art/fx/hailstone.png")
 var caster: Node
 var harm := float(HARM)
 var owed := {}
+var cast_source: Object  # what its storm's stones all hit as; none for a stone on its own
 var _spent := false
 var _age := 0.0
 var _v := Vector2(0.0, FALL_SPEED)  # where it is going, each second
 # how much of its way it covers this frame (a wind holds it back)
 var _drag := 1.0
-var _pulled := Vector2.ZERO         # a pull on it this frame
 
 func _ready() -> void:
 	add_to_group("shots")
@@ -45,9 +45,8 @@ func damage() -> int:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	position += _v * _drag * delta + _pulled * delta
+	position += _v * _drag * delta
 	_drag = 1.0
-	_pulled = Vector2.ZERO
 	if _age > 3.0:
 		queue_free()
 
@@ -63,7 +62,7 @@ func _on_hit(body: Node2D) -> void:
 		if Elements.shield_turns(self, body):
 			return
 		MatchStats.of(self).strike(self, "Water")
-		body.take_damage(_blow(body), true, true, null, self)
+		body.take_damage(_blow(body), true, true, hit_source(), self)
 	elif body is Mob:
 		if body.is_dead():
 			_spent = false
@@ -72,6 +71,11 @@ func _on_hit(body: Node2D) -> void:
 		body.take_damage(_blow(body), "Water", true, self)
 	MatchStats.of(self).strike(null)  # (a blow that was turned away is no longer waiting)
 	_shatter()
+
+
+## The stones of one storm are one source of harm (see Wizard.take_damage).
+func hit_source() -> Object:
+	return cast_source if cast_source != null else self
 
 
 ## What this stone's blow comes to on a body.
@@ -100,9 +104,9 @@ func heading() -> Vector2:
 	return _v.normalized()
 
 
-## Something pulls it (a hole).
-func pull(force: Vector2, _delta: float) -> void:
-	_pulled += force
+## Something pulls it (a hole): the pull is taken into its own speed, as any shot's is.
+func pull(force: Vector2, delta: float) -> void:
+	_v += force * delta
 
 
 ## A gust or a Barrier turns it: it goes on the new way at the speed it had.

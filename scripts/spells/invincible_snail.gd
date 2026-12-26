@@ -201,8 +201,13 @@ func _physics_process(delta: float) -> void:
 			var stats := MatchStats.of(wizard)
 			if MatchStats.owner_of(self) != null:
 				stats.strike(self, SpellData.spells["Immortal Snail"].school)
-			wizard.take_damage(99999, true, false, null, self)
+			wizard.take_damage(99999, true, false, hit_source(), self)
 			stats.strike(null)  # (a blow that was turned away is no longer waiting)
+
+
+## Its touch is a blow of its own, which no other blow's safety holds off (see Wizard.take_damage).
+func hit_source() -> Object:
+	return self
 
 
 ## A shove of air (Push) sends it flying, though nothing else harms or moves it.

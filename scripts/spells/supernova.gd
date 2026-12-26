@@ -7,6 +7,8 @@ extends Node2D
 ## toward it, a little, so running is hard. Then it blows up: everything near is hurt and thrown
 ## away from the middle. The caster is hurt and thrown
 ## like anyone else (spells have no sides). Walls and ceilings still stop what it pulls.
+## While it hangs it is a fire (the group "fires"), so it melts and lights what is near it. It has
+## no `quench`: water and rain do not put a sun out.
 
 const SUN: Texture2D = preload("res://art/fx/sun_big.png")
 const RISE := 0.8             # seconds for the sun to swell into being
@@ -14,6 +16,7 @@ const HANG := 5.0             # seconds it hangs there before it blows
 const BLAST := 0.5            # seconds the explosion shows
 const BURN_RADIUS := 170.0    # who is close enough to be set alight while it hangs
 const BURN_GAP := 0.5         # how often it lights them afresh
+const HEAT := 3.0             # as hot a fire as there is
 # a wizard sheds this much pull each second, so a pull under it is not felt at all
 const HOLD := 1500.0
 const PULL := 1500.0          # the pull at the sun itself; less the farther off
@@ -44,6 +47,7 @@ func _ready() -> void:
 	add_to_group("danger")
 	add_to_group("pullers")
 	add_to_group("timed")
+	add_to_group("fires")
 	z_index = 3
 	_sun = Sprite2D.new()
 	_sun.texture = SUN
@@ -137,6 +141,7 @@ func _explode() -> void:
 	_exploded = true
 	_sun.visible = false
 	remove_from_group("danger")
+	remove_from_group("fires")
 	var tree := get_tree()
 	for body in SpellTargets.all(tree):
 		var at := SpellTargets.center_of(body)
@@ -165,6 +170,16 @@ func _explode() -> void:
 	Fx.burst(get_parent(), global_position, fire, 40, 420.0, 0.7, true)
 	Sfx.cue("Supernova", "explosion", global_position)
 	GameCamera.shake_scene(tree, 0.9)
+
+
+## What this fire is to everything else that cares about fire (FireQueries.fire_points): the sun
+## itself, as big as its picture, while it hangs full. It lights no dark (owner, 2026-11-22: see
+## `_draw`).
+func fire_profile() -> Array:
+	if _exploded or _age < RISE:
+		return []
+	return [{"at": global_position, "heat": HEAT, "size": SUN.get_width() * 0.5, "shot": false,
+		"lights": false}]
 
 
 func danger_at(point: Vector2) -> bool:

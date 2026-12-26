@@ -92,6 +92,11 @@ func _gnaw() -> void:
 		Sfx.cue("Bat Swarm", "bite", SpellTargets.center_of(body), -8.0)
 
 
+## One cast is one source of harm (see Wizard.take_damage).
+func hit_source() -> Object:
+	return self
+
+
 func danger_at(point: Vector2) -> bool:
 	return _inside(point) or _inside(point - _v * 0.5)
 
