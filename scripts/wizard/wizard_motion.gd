@@ -295,11 +295,15 @@ static func fly(w: Wizard, delta: float) -> void:
 	var ask := 0.0
 	if free:
 		ask = w.pad.flying_ask()
-	var pace := (Wizard.FLY_SPEED * (BodyStates.pace("slowed") if w.slow_time > 0.0 else 1.0)
-			* (BodyStates.pace("tangled") if w.tangle_time > 0.0 else 1.0) * (BodyStates.pace("hasted")
-			if w.haste_time > 0.0 else 1.0))
+	var pace := flying_speed(w)
 	w.velocity.y = move_toward(w.velocity.y, ask * pace if ask != 0.0 else Wizard.FLY_DRIFT,
 		Wizard.FLY_ACCEL * delta)
+
+
+## How fast the wizard flies now, up and down as sideways: whatever slows or quickens the walk does
+## the same to the flight.
+static func flying_speed(w: Wizard) -> float:
+	return Wizard.FLY_SPEED * walking_speed(w) / Wizard.SPEED
 
 
 ## In the air with nothing under the wizard to push off, and nothing carrying them (not flying, not
