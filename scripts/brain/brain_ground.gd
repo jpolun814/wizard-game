@@ -85,8 +85,9 @@ static func falls_on(does: Dictionary, over: Dictionary) -> bool:
 
 
 ## Whether what stands at these feet stands on what can be dug, the rock or a ridge of the peaks,
-## not on a bough or a plank over it (a Sinkhole drawn there opens below them). The first thing met from just over the feet down, over the
-## depth of a plank's wood; with nothing there, the rock is taken to be under them.
+## not on a bough or a plank over it (a Sinkhole drawn there opens below them). The first thing met
+## from just over the feet down, over the depth of a plank's wood; with nothing there, the rock is
+## taken to be under them.
 func on_rock(feet: Vector2) -> bool:
 	var depth := Vector2(0.0, SpellTargets.IN_WOOD)
 	var hit := look_along(feet - depth, feet + depth, SpellTargets.STANDS)

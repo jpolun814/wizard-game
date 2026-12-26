@@ -6,6 +6,10 @@ extends RefCounted
 ## first. These were Wizard's own methods and private helpers; the step itself runs in Wizard's
 ## physics tick, in the same order as before.
 
+# the states that change the walk and run by a clock of the wizard's, and the field counting each
+const TIMED := {"slowed": "slow_time", "mired": "sink_time", "tangled": "tangle_time",
+	"hasted": "haste_time", "sturdy": "obsidian_time"}
+
 
 ## The sideways speed of the body's own, with the wind taken off: the wind can push a wizard along
 ## without a step. A wall or the end of the world stops a blown body dead, and one that is stopped
@@ -29,23 +33,13 @@ static func walking_speed(w: Wizard) -> float:
 ## Whether the wizard is in a state that changes the walk.
 static func _is_on(state: String, w: Wizard) -> bool:
 	match state:
-		"slowed":
-			return w.slow_time > 0.0
-		"mired":
-			return w.sink_time > 0.0
-		"tangled":
-			return w.tangle_time > 0.0
-		"hasted":
-			return w.haste_time > 0.0
-		"sturdy":
-			return w.obsidian_time > 0.0
 		"bear":
 			return w.bear.on
 		"golem":
 			return w.golem.on
 		"bleeding":
 			return _bleeding(w)
-	return false
+	return TIMED.has(state) and float(w.get(TIMED[state])) > 0.0
 
 
 ## Whether a wound is bleeding the wizard (a Hemorrhage in the world, found through its group).
