@@ -19,6 +19,7 @@ var _drag := 1.0         # how much of its way it covers this frame (a wind hold
 var _side := 0.0         # a sideways drift, once it is shoved
 var _turned := 0.0       # seconds since a Barrier turned it, so it is not turned again at once
 var _spike := ConvexPolygonShape2D.new()
+var _fall := RectangleShape2D.new()  # the way it has still to go (see danger_at)
 
 
 func _ready() -> void:
@@ -73,12 +74,11 @@ func _physics_body(delta: float) -> void:
 
 ## True where it would strike someone standing, on what is left of its fall.
 func danger_at(point: Vector2) -> bool:
-	var fall := RectangleShape2D.new()
 	var bounds := _spike.get_rect()
 	var deep := maxf(_ground_y + 8.0 - global_position.y, bounds.end.y) - bounds.position.y
-	fall.size = Vector2(bounds.size.x, deep)
+	_fall.size = Vector2(bounds.size.x, deep)
 	var middle := global_position + Vector2(bounds.get_center().x, bounds.position.y + deep * 0.5)
-	return Touching.would_touch(fall, Transform2D(0.0, middle), point)
+	return Touching.would_touch(_fall, Transform2D(0.0, middle), point)
 
 
 ## A wind holds it back: for this frame it covers only this much of its way.

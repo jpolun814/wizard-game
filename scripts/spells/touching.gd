@@ -17,7 +17,7 @@ const ASKED_HIGH := 10.0
 const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 
 # the one circle for whatever is round and of a size of its own (a drop, a spark): see `ball`
-static var _ball := CircleShape2D.new()
+static var _ball: CircleShape2D
 # a wizard's hitbox as its scene has it, and where it lies from the feet
 static var _standing: Shape2D
 static var _standing_at := Transform2D.IDENTITY
@@ -89,6 +89,8 @@ static func touched(tree: SceneTree, shape: Shape2D, at: Transform2D) -> Array[N
 
 ## A circle of a size, to ask with at once: it is the same one every time, set to the size.
 static func ball(radius: float) -> CircleShape2D:
+	if _ball == null:  # (made when first asked for, not as the script is loaded)
+		_ball = CircleShape2D.new()
 	_ball.radius = radius
 	return _ball
 

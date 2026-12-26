@@ -13,11 +13,9 @@ const BITE_GAP := 0.6
 const SWIM := 55.0
 const CHASE := 190.0
 const SHOCK_REACH := 150.0  # how far along the water a lightning strike kills
-# a fish in its picture (art/mobs/piranha_small), lying along the water: its hitbox. The picture's
-# middle of the fish lies this far toward its tail and under the middle of the picture.
+# a fish in its picture (art/mobs/piranha_small), lying along the water: its hitbox
 const FISH_LONG := 28.0
 const FISH_THICK := 17.0
-const FISH_OFF := Vector2(1.0, 0.5)
 
 const SKIN := 8.0     # how far under the water's top the fish begin to reach a point
 const BENEATH := 40.0 # and how far under the water as it began, where it does not flow
@@ -79,7 +77,6 @@ func _ready() -> void:
 		sprite.play("swim")
 		sprite.frame = k % FRAMES.size()
 		var feeler := Touching.area(_body)
-		feeler.position = FISH_OFF
 		feeler.rotation = PI * 0.5  # (a capsule stands: this one lies)
 		sprite.add_child(feeler)
 		add_child(sprite)
@@ -121,7 +118,7 @@ func _physics_process(delta: float) -> void:
 			if to.length() > 14.0:
 				pos += to.normalized() * CHASE * delta
 			fish["dir"] = signf(to.x) if absf(to.x) > 4.0 else fish["dir"]
-			if fish["bite"] <= 0.0 and _bite(pos, sprite.flip_h, prey):
+			if fish["bite"] <= 0.0 and _bite(pos, prey):
 				fish["bite"] = BITE_GAP
 		else:
 			pos.x += fish["dir"] * SWIM * delta
@@ -136,10 +133,9 @@ func _physics_process(delta: float) -> void:
 		sprite.flip_h = fish["dir"] > 0.0  # the picture faces left
 
 
-## A fish at `pos`, its tail to the left when `turned`, bites the first of the prey it touches.
-func _bite(pos: Vector2, turned: bool, prey: Array) -> bool:
-	var off := Vector2(-FISH_OFF.x if turned else FISH_OFF.x, FISH_OFF.y)
-	var at := Transform2D(PI * 0.5, to_global(pos + off))
+## A fish at `pos` bites the first of the prey it touches.
+func _bite(pos: Vector2, prey: Array) -> bool:
+	var at := Transform2D(PI * 0.5, to_global(pos))
 	for body: Node2D in prey:
 		if Touching.touches(_body, at, body):
 			SpellTargets.hurt(body, BITE, "Water")
