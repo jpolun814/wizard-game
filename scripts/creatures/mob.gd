@@ -421,7 +421,7 @@ func _walk(delta: float) -> float:
 	move_and_slide()
 	_face(_swung_at() if swings else target)
 	if shooter and target:
-		_update_shooter(delta, distance, sees, data.shot)
+		_update_shooter(delta, target, distance, sees, data.shot)
 	elif shooter:
 		_charge = 0.0  # (no one to loose it at: held, it would fly the moment they showed again)
 	if data.role == "melee" and (target or swings) and data.effect != "dummy":
@@ -602,11 +602,12 @@ func _windup_time() -> float:
 
 
 ## A shooter in range charges its shot (a glow builds in front of it), then fires.
-func _update_shooter(delta: float, distance: float, sees: bool, shot: Dictionary) -> void:
+func _update_shooter(delta: float, target: Node2D, distance: float, sees: bool,
+		shot: Dictionary) -> void:
 	if _charge > 0.0:
 		_charge -= delta
 		if _charge <= 0.0:
-			_shoot(shot)
+			_shoot(shot, target)
 		return
 	if distance < SPIT_RANGE and sees:
 		_shot_timer -= delta
@@ -615,10 +616,11 @@ func _update_shooter(delta: float, distance: float, sees: bool, shot: Dictionary
 			_charge = shot.get("charge", CHARGE)
 
 
-## Fires one of this enemy's shots at its target, in its school color.
-func _shoot(shot: Dictionary) -> void:
+## Fires one of this enemy's shots at its target, in its school color. The target is the one chosen
+## when the tick began: the step taken since may leave no one, were it asked again.
+func _shoot(shot: Dictionary, target: Node2D) -> void:
 	var origin := center() + Vector2(facing * _body_size.x * 0.5, -4.0)
-	var at := _quake_target(origin, prey.target().center())
+	var at := _quake_target(origin, target.center())
 	EnemyBolt.fire(get_parent(), origin, at, _school_color(), shot["damage"], self)
 	Sfx.cue("mob_" + kind, "shoot", origin)
 

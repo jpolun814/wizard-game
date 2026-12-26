@@ -90,3 +90,29 @@ func test_a_leech_does_not_find_a_faded_wizard() -> void:
 	_quarry.fade_time = 1000.0
 	assert_null(Leech.pick(get_tree(), from, 0.0))
 	from.free()
+
+
+## A wizard who has left the game is a freed node, which a turret still holds.
+func test_a_turret_whose_wizard_has_left_holds_its_fire() -> void:
+	var gone := _wizard(Vector2(-100.0, 0.0))
+	var turret := _mob("turret", Vector2(220.0, 0.0), {"player": gone})
+	turret.first_shot = 0.1
+	gone.free()
+	await wait_physics_frames(60)
+	assert_eq(_bolts, 0)
+	assert_null(turret.prey.target())
+	turret.free()
+
+
+## A shot charged at a decoy is loosed at what was chosen when the tick began, though the step that
+## tick takes may put the decoy out of reach and leave no one else.
+func test_a_shot_goes_at_the_mark_it_was_given() -> void:
+	_quarry.fade_time = 1000.0
+	var turret := _turret()
+	var decoy := _decoy(Vector2(0.0, 0.0))
+	await wait_physics_frames(2)
+	turret.set_physics_process(false)
+	decoy.position += Vector2(4000.0, 0.0)  # out of anyone's notice
+	turret._shoot(MobKind.load_all()["turret"].shot, decoy)
+	assert_eq(_bolts, 1)
+	turret.free()
