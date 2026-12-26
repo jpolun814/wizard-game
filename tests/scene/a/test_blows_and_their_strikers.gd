@@ -41,7 +41,7 @@ func test_adrenaline_strengthens_every_shot() -> void:
 		var blows := _direct_blows(striker, body)
 		for spell: String in blows:
 			TestStage.reset_wizard(victim, _spot)
-			victim.grace = 0.0
+			victim.grace = 0
 			mob.hp = 1000
 			(blows[spell][0] as Callable).call()
 			var lost := _lost(victim) if body == victim else 1000 - mob.hp
@@ -92,7 +92,7 @@ func test_adrenaline_finds_the_caster_by_the_cast() -> void:
 	for node: Node in [sun, icicle]:
 		node.set_meta("caster", striker)
 		TestStage.reset_wizard(victim, _spot)
-		victim.grace = 0.0
+		victim.grace = 0
 		SpellTargets.hurt(victim, 20, "Water", false, false, node)
 		assert_eq(_lost(victim), 30)
 		node.free()
@@ -154,7 +154,7 @@ func test_sparks_burn_a_wizard_as_often_as_they_say() -> void:
 		sparks._touch()
 	var every: float = SpellData.spells["Fireworks"].strikes["every"]
 	assert_almost_eq(_lost(victim), roundi(1.0 / every) * FireworkSparks.HARM, 0)
-	assert_eq(victim.grace, 0.0, "no safety from anything else")
+	assert_eq(victim.grace, 0, "no safety from anything else")
 	sparks.free()
 	victim.free()
 
@@ -177,7 +177,7 @@ func test_hail_and_shadow_step_are_their_casters() -> void:
 	for stone: HailStone in stones:
 		assert_eq(MatchStats.owner_of(stone), striker)
 	victim.max_stamina = Wizard.MAX_STAMINA
-	victim.grace = 0.0
+	victim.grace = 0
 	_lab.spawn_spell("Shadow Step", "step", striker.center(), 0.0, {"length": 260.0}, striker)
 	assert_eq(_lost(victim), roundi(CasterSpells.STEP_DAMAGE * hex.bonus))
 	hex.free()
@@ -320,7 +320,7 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 	for spell: String in blows_of:
 		victim.veil = 1
 		victim.veil_cool = 0.0
-		victim.grace = 0.0
+		victim.grace = 0
 		(blows_of[spell] as Callable).call()
 		assert_eq(victim.veil, 0, "%s reached the veil" % spell)
 		assert_true(stats.last_striker_is_cleared(), spell)
@@ -355,17 +355,17 @@ func test_a_raised_skeletons_blow_is_its_masters() -> void:
 		assert_true(stats.last_striker_is_cleared())
 		master.mending.tick(1.0)  # (the allowance of healing over time fills again)
 	var before := stats.dealt
-	victim.grace = 0.0
+	victim.grace = 0
 	Blows.land(victim, 10, wild)
 	Blows.land(other, 10, wild)
 	assert_almost_eq(stats.dealt, before, 0.01, "nobody's skeleton")
-	victim.grace = 0.0
+	victim.grace = 0
 	victim.veil = 1
 	victim.veil_cool = 0.0
 	Blows.land(victim, 10, raised)
 	assert_true(stats.last_striker_is_cleared(), "a blow turned away")
 	TestStage.reset_wizard(victim, _spot)
-	victim.grace = 0.0
+	victim.grace = 0
 	victim.veil_cool = 0.0
 	victim.max_stamina = 5.0
 	Blows.land(victim, 10, raised)
@@ -388,7 +388,7 @@ func test_a_snails_touch_is_its_casters() -> void:
 	snail._physics_process(1.0 / 60.0)
 	assert_true(stats.last_striker_is_cleared(), "a touch turned away")
 	TestStage.reset_wizard(victim, _spot)
-	victim.grace = 0.0
+	victim.grace = 0
 	victim.source_grace.clear()
 	victim.veil_cool = 0.0
 	snail.global_position = victim.center()
@@ -467,7 +467,7 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	var blows := _direct_blows(striker, victim)
 	for spell: String in blows:
 		TestStage.reset_wizard(victim, _spot)
-		victim.grace = 0.0
+		victim.grace = 0
 		stats.me = striker
 		stats.damage_by_school = {}
 		(blows[spell][0] as Callable).call()
@@ -475,7 +475,7 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	stats.me = victim
 	stats.taken = 0.0
 	TestStage.reset_wizard(victim, _spot)
-	victim.grace = 0.0
+	victim.grace = 0
 	var at_the_fall := []
 	victim.died.connect(func() -> void: at_the_fall.append(stats.taken))
 	# (and the play log, which closes at the fall, has the blow by then)
@@ -517,7 +517,7 @@ func test_spark_in_a_pool_gives_the_struck_the_bolt_alone() -> void:
 	await wait_physics_frames(3)
 	for wizard: Wizard in [struck, beside]:
 		TestStage.reset_wizard(wizard, wizard.global_position)
-		wizard.grace = 0.0
+		wizard.grace = 0
 		wizard.source_grace.clear()
 		wizard.wet_time = 5.0
 	mob.wet_time = 5.0
@@ -541,7 +541,7 @@ func test_spark_in_a_pool_gives_the_struck_the_bolt_alone() -> void:
 func test_spark_on_dry_ground_is_the_bolt() -> void:
 	var victim := _wizard(Vector2.ZERO)
 	await wait_physics_frames(3)
-	victim.grace = 0.0
+	victim.grace = 0
 	_lab.spawn_spell("Spark", "positional", _spot + Vector2(0.0, -40.0), 0.0, {}, _lab.player)
 	await wait_physics_frames(8)
 	assert_eq(_lost(victim), SparkStrike.DAMAGE)
@@ -580,7 +580,7 @@ func test_spark_follows_the_water_into_new_ground() -> void:
 ## Strikes over `at` and checks that the swimmer in the pool is shocked.
 func _spark_shocks(swimmer: Wizard, pool: Pond, at: Vector2, what: String) -> void:
 	TestStage.reset_wizard(swimmer, swimmer.global_position)
-	swimmer.grace = 0.0
+	swimmer.grace = 0
 	swimmer.source_grace.clear()
 	await wait_physics_frames(3)
 	assert_true(pool.holds(swimmer), "in the water")

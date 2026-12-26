@@ -73,7 +73,9 @@ static func differing(mine: Dictionary, server: Dictionary) -> Array[String]:
 		match typeof(told):
 			TYPE_FLOAT, TYPE_INT:
 				var room := TIMER_ROOM
-				if key == "stamina" or key == "max_stamina":
+				if key == "grace":
+					room = 1.0  # (a count of ticks: one apart, as a timer may be)
+				elif key == "stamina" or key == "max_stamina":
 					room = STAMINA_ROOM
 				elif key == "wind":
 					room = VELOCITY_ROOM  # (a speed, and a slope of the wind in the body's height)

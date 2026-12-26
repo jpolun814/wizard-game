@@ -36,7 +36,7 @@ func after_each() -> void:
 
 func _put_player(off: Vector2) -> void:
 	TestStage.reset_wizard(_lab.player, _spot + off)
-	_lab.player.grace = 0.0
+	_lab.player.grace = 0
 
 
 func _wizard(off: Vector2) -> Wizard:

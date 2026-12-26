@@ -241,7 +241,8 @@ static func animate(w: Wizard, delta: float) -> void:
 	w.flash = maxf(w.flash - delta, 0.0)
 	# After a hit the wizard blinks while it can't be hurt again. (Not the winner of a match, who
 	# can't be hurt at all.)
-	var safe_for := maxf(w.grace, w.untouchable if w.untouchable < WizardBody.FOR_GOOD * 0.5 else 0.0)
+	var saved := w.untouchable if w.untouchable < WizardBody.FOR_GOOD * 0.5 else 0.0
+	var safe_for := maxf(w.grace * w.get_physics_process_delta_time(), saved)
 	var blink := safe_for > 0.0 and int(safe_for * 20.0) % 2 == 0
 	w.lungs.dry(delta)
 	# a wizard faded from sight is not drawn at all for anyone but themselves (the wizard is left as it

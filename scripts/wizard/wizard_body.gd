@@ -170,11 +170,11 @@ static func pass_away(w: Wizard) -> void:
 
 ## The timers and the stamina of a frame: what runs out, what comes back, the breath.
 static func tick_timers(w: Wizard, delta: float) -> void:
-	w.grace -= delta
+	w.grace = maxi(w.grace - 1, 0)
 	w.untouchable = maxf(w.untouchable - delta, 0.0)
 	for id: int in w.source_grace.keys():
-		w.source_grace[id] -= delta
-		if w.source_grace[id] <= 0.0:
+		w.source_grace[id] -= 1
+		if w.source_grace[id] <= 0:
 			w.source_grace.erase(id)
 	w.veil_cool -= delta
 	if w.fainted:

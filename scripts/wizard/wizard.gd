@@ -357,10 +357,10 @@ var since_spend := 0.0
 # meanwhile
 var stepping := false
 var flash := 0.0        # red flash after being hit
-var grace := 0.0        # time left of the safety after a hit
+var grace := 0          # ticks left of the safety after a hit
 # time left of the safety after a second chance, in which no blow lands, whatever struck it
 var untouchable := 0.0
-# hit source (instance id) -> time left before that source can hit this wizard again (see
+# hit source (instance id) -> ticks left before that source can hit this wizard again (see
 # take_damage)
 var source_grace := {}
 var coyote := 0.0
@@ -518,16 +518,20 @@ func revive() -> void:
 ## away.
 func _safe_from(source: Object) -> bool:
 	if source == null:
-		return grace > 0.0
-	return source_grace.get(source.get_instance_id(), 0.0) > 0.0
+		return grace > 0
+	return source_grace.get(source.get_instance_id(), 0) > 0
 
 
 ## The safety that follows a hit: this source's own, or the general one when the hit names none.
+## Counted in whole ticks: a spell that strikes again after just this long must land, and seconds
+## worn down a tick at a time leave a sliver over that refused the blow. (The step is the one the
+## game runs at now: a hurried clock takes fewer ticks over the same half second.)
 func _begin_grace(source: Object) -> void:
+	var ticks := roundi(HURT_GRACE / get_physics_process_delta_time())
 	if source == null:
-		grace = HURT_GRACE
+		grace = ticks
 	else:
-		source_grace[source.get_instance_id()] = HURT_GRACE
+		source_grace[source.get_instance_id()] = ticks
 
 
 ## A hit lowers your most stamina and then gives a short grace, in which no other hit lands. A burn

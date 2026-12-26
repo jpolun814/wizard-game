@@ -175,7 +175,7 @@ func _refill(blows: Dictionary, spell: String) -> void:
 
 func _clear() -> void:
 	_victim.max_stamina = Wizard.MAX_STAMINA
-	_victim.grace = 0.0
+	_victim.grace = 0
 	_victim.source_grace.clear()
 
 
