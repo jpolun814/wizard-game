@@ -249,8 +249,8 @@ func _look_at_what_comes() -> void:
 			var gap: Vector2 = wizard.global_position - node.global_position
 			if (absf(here.y - node.global_position.y) < FlamingSphere.RADIUS + FlamingSphere.TOUCH
 					and signf(gap.x) == signf(node.direction)):
-				shots.append({"node": node, "eta": absf(gap.x) / FlamingSphere.SPEED,
-					"dir": Vector2(node.direction, 0.0), "speed": FlamingSphere.SPEED,
+				shots.append({"node": node, "eta": absf(gap.x) / node.rolling_speed(),
+					"dir": Vector2(node.direction, 0.0), "speed": node.rolling_speed(),
 					"harm": float(FlamingSphere.BURN), "thick": FlamingSphere.RADIUS + FlamingSphere.TOUCH,
 					"whole": false})
 	for rock in wizard.get_tree().get_nodes_in_group("rocks"):

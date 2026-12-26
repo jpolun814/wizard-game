@@ -34,3 +34,18 @@ func test_hail_and_falling_rock_gain_what_a_pebble_does() -> void:
 	assert_almost_eq(_pulled_speed(stone, func() -> float: return stone._v.x), gained, 1.0, "hail")
 	var rock := FallingRock.new()
 	assert_almost_eq(_pulled_speed(rock, func() -> float: return rock._side), gained, 1.0, "rock")
+
+
+## The sphere rolls at its own speed; a pull adds to that, and one against it turns it round.
+func test_a_flaming_sphere_keeps_what_a_pull_gave_it() -> void:
+	var gained := FORCE.x * FRAMES * STEP
+	var along := FlamingSphere.new()
+	assert_almost_eq(_pulled_speed(along, func() -> float: return along.velocity.x),
+		FlamingSphere.SPEED + gained, 1.0, "along")
+	var against := FlamingSphere.new()
+	against.direction = -1.0
+	assert_almost_eq(_pulled_speed(against, func() -> float: return against.velocity.x),
+		-FlamingSphere.SPEED + gained, 1.0, "against: its speed")
+	var turned := FlamingSphere.new()
+	turned.direction = -1.0
+	assert_eq(_pulled_speed(turned, func() -> float: return turned.direction), 1.0, "turned round")
