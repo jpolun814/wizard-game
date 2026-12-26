@@ -67,7 +67,7 @@ static func strike(thing: Node, damage: float, at: Vector2) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _told(thing_name: String, what: Array) -> void:
 	if not get_parent().has_node(NodePath(thing_name)):
-		_missed[thing_name] = what
+		_missed[thing_name] = [what, multiplayer.get_remote_sender_id()]
 		if _missed.size() > MISSED_KEPT:
 			_missed.erase(_missed.keys()[0])
 		return
@@ -96,7 +96,9 @@ func _struck(thing_name: String, damage: float, at: Vector2) -> void:
 func apply_missed(thing: Node) -> void:
 	var thing_name := String(thing.name)
 	if _missed.has(thing_name) and thing.has_method(&"heard"):
-		thing.heard(_missed[thing_name])
+		# (only from the one whose word would have been taken had the thing been here)
+		if _missed[thing_name][1] in [1, thing.get_multiplayer_authority()]:
+			thing.heard(_missed[thing_name][0])
 	_missed.erase(thing_name)
 
 

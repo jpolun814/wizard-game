@@ -12,8 +12,8 @@ extends Node
 ## Under the dedicated server the spawner sends the cast itself (see CastSpawn), and only the state
 ## of its things is said here.
 
-# what of a skeleton raised from the dead has changed since it rose (a creature has no `standing` of
-# its own: these are what it says of itself to anyone)
+# what of a creature a spell made (a raised skeleton, a hound, an eagle) has changed, besides what
+# its own `standing` says where it has one: these are what any creature says of itself
 const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
 
 var _arena: Arena
@@ -63,6 +63,13 @@ static func _stands(node: Node) -> bool:
 	return node is Mob or node.has_method(&"standing")
 
 
+## One who left and came back counts their casts from the start again, and what they cast next
+## would take the name of a thing still standing: the count goes on from it.
+static func _count_past(wizard: Wizard, number: int) -> void:
+	if wizard != null:
+		wizard.casts_made = maxi(wizard.casts_made, number)
+
+
 func _prune() -> void:
 	_casts = _casts.filter(func(cast: Dictionary) -> bool:
 		return (cast["things"] as Array).any(_is_there))
@@ -84,6 +91,8 @@ func _tell(peer: int) -> void:
 			if _is_there(thing):
 				states.append(state_of(thing, cast["born"][i]))
 		if Net.server_drives:
+			if int(data[9]) == peer:  # (the server's copy of the one who came back counts anew too)
+				_count_past(_arena.get_node_or_null(NodePath(String(data[5]))) as Wizard, int(data[7]))
 			var spawned := _arena.casts.show_to(peer, data, cast["things"])
 			if spawned != "":
 				_made_before.rpc_id(peer, data, states, spawned)
@@ -92,23 +101,30 @@ func _tell(peer: int) -> void:
 
 
 ## Whether this machine tells a newcomer of a cast whose wizard this person drives: it is its own;
-## or the newcomer's own, which they no longer have, having left and come back; or nobody here
-## drives it, and this is the host, or the newcomer is (a host that comes back lost the casts it
-## had, and every friend who has one says it: the first word is taken).
+## or the newcomer's own, which they no longer have, having left and come back; or its driver is not
+## in this scene (left the game, or away from the room), and then every machine that has it says it
+## and the first word is taken.
 func _is_mine_to_tell(authority: int, newcomer: int) -> bool:
-	var gone := authority != multiplayer.get_unique_id() and not multiplayer.get_peers().has(authority)
 	return (authority == multiplayer.get_unique_id() or authority == newcomer
-		or (gone and (Net.is_host() or newcomer == 1)))
+		or not Net.is_here(authority))
+
+
+## Whether a machine's word of a cast is taken. Under the dedicated server only the server's is, as
+## what is made of a cast strikes. Between friends it is the host's, or its wizard's driver's, or,
+## for this machine's own old cast or one whose driver is away, that of anyone who has it.
+func _may_say(sender: int, authority: int) -> bool:
+	if sender == 1 or Net.server_drives:
+		return sender == 1
+	return (sender == authority or authority == multiplayer.get_unique_id()
+		or not Net.is_here(authority))
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _made_before(data: Array, states: Array, spawned: String) -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	var authority := int(data[9])
-	# (the word of the host, of the one who drives the wizard, or, for this machine's own old cast
-	# and on the host for one who has gone, of anyone who has it)
-	if (sender != 1 and sender != authority and authority != multiplayer.get_unique_id()
-			and not (Net.is_host() and not multiplayer.get_peers().has(authority))):
+	# (who drives the wizard is this machine's to say, where it has the wizard)
+	var wizard := _arena.get_node_or_null(NodePath(String(data[5]))) as Wizard
+	var authority := wizard.get_multiplayer_authority() if wizard != null else int(data[9])
+	if not _may_say(multiplayer.get_remote_sender_id(), authority):
 		return
 	for cast: Dictionary in _casts:
 		var had: Array = cast["data"]
@@ -131,6 +147,7 @@ func make(data: Array, states: Array) -> Array:
 		if state.has("on"):
 			info["on"] = state["on"]
 			info["on_at"] = state["on_at"]
+	_count_past(wizard, int(data[7]))
 	var cast := SpellCast.new(_arena, data[0], data[1], data[2], data[3], info, wizard)
 	cast.caster_name = data[5]
 	cast.level = data[6]
@@ -190,7 +207,7 @@ static func _off(node: Node, state: Dictionary) -> float:
 ## How a thing is now, as plain values.
 static func state_of(thing: Node, born: Vector2) -> Dictionary:
 	var values := {}
-	for field: String in (RAISED if thing is Mob else thing.standing()):
+	for field: String in _fields(thing):
 		var value: Variant = thing.get(field)
 		values[field] = value.duplicate() if value is Array or value is Dictionary else value
 	var state := {"kind": thing.get_script().resource_path, "born": born, "values": values}
@@ -201,9 +218,17 @@ static func state_of(thing: Node, born: Vector2) -> Dictionary:
 		state["size"] = node.scale
 	var aimed: Variant = thing.get(&"target")
 	if aimed is Node2D and is_instance_valid(aimed):
-		state["on"] = String((aimed as Node).name)
+		var aimed_name := String((aimed as Node).name)
+		state["on"] = "" if aimed_name.begins_with("@") else aimed_name
 		state["on_at"] = SpellTargets.center_of(aimed)
 	return state
+
+
+static func _fields(thing: Node) -> PackedStringArray:
+	var fields := PackedStringArray(RAISED) if thing is Mob else PackedStringArray()
+	if thing.has_method(&"standing"):
+		fields.append_array(thing.standing())
+	return fields
 
 
 static func set_state(thing: Node, state: Dictionary) -> void:

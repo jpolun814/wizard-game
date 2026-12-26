@@ -336,7 +336,8 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	PerfTimer.begin(&"terrain")
 	var dug := _dig(at, half_width, depth, profile)
 	PerfTimer.end(&"terrain")
-	if dug and Net.online() and Net.is_host():
+	# (between friends each tells those who were not there for the cast: they have nothing to dig by)
+	if dug and Net.online() and (Net.is_host() or not Net.server_drives):
 		for peer in Net.peers_here():
 			if Net.server_drives or peer not in heard:
 				self.dug.rpc_id(peer, at, half_width, depth, profile)
@@ -355,17 +356,21 @@ func tell_digs(peer: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _dug_before(digs: Array) -> void:
 	# (under the dedicated server only the server's word digs)
-	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+	if Net.server_drives and multiplayer.get_remote_sender_id() > 1:
 		return
 	for pit: Array in digs:
 		if not _digs.has(pit):
 			_dig(pit[0], pit[1], pit[2], pit[3])
 
 
-## The host tells a machine that it dug here.
-@rpc("authority", "call_remote", "reliable")
+## A machine is told that a pit was dug here (see `dig`).
+@rpc("any_peer", "call_remote", "reliable")
 func dug(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> void:
-	_dig(at, half_width, depth, profile)
+	# (under the dedicated server only the server's word digs)
+	if Net.server_drives and multiplayer.get_remote_sender_id() > 1:
+		return
+	if not _digs.has([at, half_width, depth, profile]):  # (told twice, dug once)
+		_dig(at, half_width, depth, profile)
 
 
 ## The digging itself (`dig` times it).

@@ -31,8 +31,10 @@ func test_what_every_spell_leaves_standing_is_made_again() -> void:
 	for spell: String in SpellSweep.sorted_spells():
 		await _clear()
 		_cast(spell)
-		# (a hound is at its page and gone within a second)
-		await wait_physics_frames(3 if spell == "Bloodhound" else SETTLE)
+		await wait_physics_frames(2)
+		if _lab.standing._casts.any(func(cast: Dictionary) -> bool: return cast["data"][0] == spell):
+			# (a hound is at its page and gone within a second)
+			await wait_physics_frames(1 if spell == "Bloodhound" else SETTLE - 2)
 		var kept: Array = _lab.standing._casts.filter(func(cast: Dictionary) -> bool:
 			return cast["data"][0] == spell)
 		if kept.is_empty():
@@ -97,6 +99,19 @@ func _remade(spell: String, after: Callable) -> Node:
 	var made := _lab.standing.make(data, states)
 	await wait_physics_frames(2)
 	return made[0]
+
+
+func test_an_eagle_and_a_raised_skeleton_are_told_with_what_they_were_at() -> void:
+	await _clear()
+	_cast("Eagle")
+	await wait_physics_frames(2)
+	var eagle: Node = _lab.standing._casts.back()["things"][0]
+	assert_true(StandingCasts.state_of(eagle, Vector2.ZERO)["values"].has_all(["_phase", "hp"]))
+	await _clear()
+	_cast("Raise Dead")
+	await wait_physics_frames(2)
+	var risen: Node = _lab.standing._casts.back()["things"][0]
+	assert_true(StandingCasts.state_of(risen, Vector2.ZERO)["values"].has("hp"))
 
 
 func _cast(spell: String) -> void:
