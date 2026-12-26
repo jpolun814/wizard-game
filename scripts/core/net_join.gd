@@ -50,7 +50,8 @@ extends RefCounted
 ## --server game says nobody is at it (OK_UNMANNED); burning ground is told on its own
 ## (StandingCasts._left_burning); a decoy's familiar is told with it; a
 ## newcomer is told what the fallen left (World._laid_before), the water spells have moved
-## (StandingCasts._poured) and a Tide Surf still riding.
+## (StandingCasts._poured), a Tide Surf still riding, and
+## where the dice of a storm, a whirlwind, spores and the like have got to.
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

@@ -81,6 +81,8 @@ const WRITES := (r"(?<![\w.])(?:self\.)?%s(?:\[[^\]]*\]|\.[xy]|\.position\.[xy])
 	r"(?:=(?!=)|\+=|-=|\*=|/=|\|=)")
 const CHANGES := (r"(?<![\w.])%s(?:\[[^\]]*\])?\.(?:append|append_array|erase|clear|push_back|" +
 	r"push_front|insert|resize|fill|remove_at|pop_back|pop_front|pop_at|set|sort|assign|merge)\(")
+# a throw of a thing's own dice moves them on; where they have got to is told as `_<field>_state`
+const THROWS := r"(?<![\w.])%s\.rand\w*\("
 
 
 func test_what_changes_is_told_or_named() -> void:
@@ -141,6 +143,10 @@ static func _untold(chain: Array[String]) -> Dictionary:
 			for field: String in fields:
 				if (not told.has(field) and (RegEx.create_from_string(WRITES % field).search(body)
 						or RegEx.create_from_string(CHANGES % field).search(body))):
+					untold[field] = function
+			for field: String in fields:
+				if (not told.has("_%s_state" % field)
+						and RegEx.create_from_string(THROWS % field).search(body)):
 					untold[field] = function
 			# (a tween carries on where no field says how far it has got: tween a told field)
 			for found in RegEx.create_from_string(

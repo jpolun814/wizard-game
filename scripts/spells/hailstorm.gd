@@ -17,6 +17,12 @@ const THIN := 0.8              # seconds the wind takes to thin the cloud away
 var dice: RandomNumberGenerator
 # the cloud's line, from where it was drawn: its two ends, in the world
 var line := PackedVector2Array()
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _harm := 0.0  # what each stone deals, grown with the level in _begin
 var _left := 0.0
 var _right := 0.0
@@ -96,4 +102,4 @@ func _draw() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_thinning"])
+	return PackedStringArray(["_age", "_thinning", "_dice_state"])

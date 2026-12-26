@@ -32,6 +32,12 @@ var caster: Wizard
 var aim := 0.0
 var spread := 0.8
 var reach := 160.0
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _age := 0.0
 var _tick := 0.0
 var _cast_facing := 1.0
@@ -301,4 +307,4 @@ func hit_source() -> Object:
 func standing() -> PackedStringArray:
 	# (where each puff hangs: poured again they would leave the mouth of a caster who has since
 	# walked off, or left)
-	return PackedStringArray(["_age", "_thinning", "_puffs"])
+	return PackedStringArray(["_age", "_thinning", "_puffs", "_dice_state"])

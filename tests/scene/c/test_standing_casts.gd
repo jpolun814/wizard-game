@@ -442,3 +442,18 @@ func test_two_friends_telling_of_one_puddle_make_one() -> void:
 	var puddles := get_tree().get_nodes_in_group("ponds").filter(func(p: Pond) -> bool:
 		return p.loose)
 	assert_eq(puddles.size(), told.filter(func(w: Array) -> bool: return w[1]).size())
+
+
+## #419: a copy made from the cast's seed would throw its dice from the start again.
+func test_a_hailstorm_made_again_drops_its_stones_where_the_old_one_does() -> void:
+	await _clear()
+	_cast_from("Hailstorm", TestStage.floor_spot(_lab, -20))
+	await wait_physics_frames(60)
+	var cast: Dictionary = _lab.standing._casts.back()
+	var old := cast["things"][0] as Hailstorm
+	var states := [StandingCasts.state_of(old, cast["born"][0])]
+	var next := old.dice.randf()
+	var data: Array = cast["data"]
+	_take_away()
+	var made: Array = _lab.standing.make(data, states)
+	assert_eq((made[0] as Hailstorm).dice.randf(), next)

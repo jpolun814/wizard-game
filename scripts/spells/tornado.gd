@@ -28,6 +28,12 @@ var fling_gap := 0.0  # seconds before it can throw the same one again
 var dice: RandomNumberGenerator
 # a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
 var ablaze := false
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _age := 0.0
 var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
@@ -254,7 +260,7 @@ func hit_source() -> Object:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "ablaze"])
+	return PackedStringArray(["_age", "ablaze", "_dice_state"])
 
 
 func show_standing(_said: Dictionary) -> void:
