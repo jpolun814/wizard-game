@@ -11,6 +11,7 @@ const CLOUDS := [preload("res://art/props/cloud_storm_big.png"),
 	preload("res://art/props/cloud_storm_small_1.png"),
 	preload("res://art/props/cloud_storm_small_2.png")]
 const FALL_DANGER := 520.0    # how far under the cloud the stones may be met
+const THIN := 0.8              # seconds the wind takes to thin the cloud away
 
 # the cast's own (Dice.branch), given by whoever makes it, so that it is the same on every machine
 var dice: RandomNumberGenerator
@@ -20,7 +21,8 @@ var _harm := 0.0  # what each stone deals, grown with the level in _begin
 var _left := 0.0
 var _right := 0.0
 var _y := 0.0
-var _dissipating := false
+# counts down from THIN once the wind has taken it: a clock, so a latecomer is told how far it is
+var _thinning := -1.0
 # what every stone of this storm hits as: not the storm itself, which its last stones outlive
 var _stones := RefCounted.new()
 
@@ -37,6 +39,11 @@ func _begin(_origin: Vector2, _aim_angle: float) -> void:
 
 
 func _act(delta: float) -> void:
+	if _thinning >= 0.0:
+		_thinning = maxf(_thinning - delta, 0.0)
+		modulate.a = _thinning / THIN
+		if _thinning == 0.0:
+			queue_free()
 	_tick -= delta
 	while _tick <= 0.0:
 		_tick += EVERY
@@ -67,12 +74,8 @@ func span() -> Vector2:
 
 ## The wind of a tornado or a gust thins the cloud away.
 func dissipate() -> void:
-	if _dissipating:
-		return
-	_dissipating = true
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.8)
-	fade.tween_callback(queue_free)
+	if _thinning < 0.0:
+		_thinning = THIN
 
 
 func _draw() -> void:
@@ -93,4 +96,4 @@ func _draw() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age"])
+	return PackedStringArray(["_age", "_thinning"])

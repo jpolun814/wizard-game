@@ -86,6 +86,68 @@ func test_ice_on_water_thaws_when_it_would_have() -> void:
 	assert_lt(float(slab["thaws"]), whole - SETTLE / 120.0, "it has its whole time again")
 
 
+## #419: what is on its way out goes for a newcomer too, when it goes for everyone else.
+func test_what_is_on_its_way_out_goes_for_a_newcomer_too() -> void:
+	var ways := {
+		"Blizzard": func(thing: Node) -> void: thing.dissipate(),
+		"Hailstorm": func(thing: Node) -> void: thing.dissipate(),
+		"Insect Plague": func(thing: Node) -> void: thing.disperse(),
+		"Immortal Snail": func(thing: Node) -> void: thing.heard([]),
+		"Flaming Sphere": func(thing: Node) -> void: thing._go_out(true),
+	}
+	for spell: String in ways:
+		await _clear()
+		var made: Node = await _remade(spell, ways[spell])
+		var fires := made.is_in_group("fires")
+		# (the longest of these takes 1.2 s)
+		await wait_physics_frames(ceili(1.3 * Engine.physics_ticks_per_second))
+		assert_false(is_instance_valid(made), "%s is still there" % spell)
+		assert_false(fires, "%s is still a fire" % spell)
+
+
+func test_a_sphere_has_no_more_way_before_it_for_a_newcomer() -> void:
+	await _clear()
+	var had := {}
+	var sphere := (await _remade("Flaming Sphere", func(thing: Node) -> void:
+		had["rolled"] = thing._rolled)) as FlamingSphere
+	assert_gt(had["rolled"], 0.0)
+	assert_gt(sphere._rolled, had["rolled"], "it has its whole way before it again")
+
+
+func test_sunk_lily_pads_carry_no_newcomer() -> void:
+	await _clear()
+	var made := await _remade("Lily Pads", func(thing: Node) -> void: thing.sink())
+	var platforms := made.find_children("*", "StaticBody2D", true, false)
+	assert_eq(platforms.size(), 0, "there are still platforms under the sunk pads")
+
+
+func test_a_hound_is_told_with_the_page_in_its_mouth() -> void:
+	await _clear()
+	_cast("Bloodhound")
+	await wait_physics_frames(2)
+	var sent := _lab.get_children().filter(func(node: Node) -> bool:
+		return node is PagePickup and not _room.has(node))
+	var page := sent[0] as PagePickup
+	page.name = "PageSent"
+	var cast: Dictionary = _lab.standing._casts.back()
+	var hound: Node = cast["things"][0]
+	hound.page = page
+	hound.carrying = true
+	var states := [StandingCasts.state_of(hound, cast["born"][0])]
+	var data: Array = cast["data"]
+	_take_away()
+	var made: Node = _lab.standing.make(data, states)[0]
+	assert_true(made.carrying, "it has nothing in its mouth")
+	assert_eq(made.page, page)
+	made._leave()
+	states = [StandingCasts.state_of(made, cast["born"][0])]
+	_take_away()
+	made = _lab.standing.make(data, states)[0]
+	assert_false(made.is_in_group("mobs"), "one that is leaving can still be hit")
+	await wait_physics_frames(ceili(1.3 * Engine.physics_ticks_per_second))
+	assert_false(is_instance_valid(made), "one that is leaving is still there")
+
+
 ## Casts, lets `after` do something to what stands, and gives it as a newcomer has it made.
 func _remade(spell: String, after: Callable) -> Node:
 	_cast(spell)

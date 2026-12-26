@@ -12,6 +12,7 @@ const CHILL_TO_FREEZE := 5.0  # seconds in the snow before the cold takes hold
 const CHILL_FADE := 1.5
 const IMMUNE_FOR := 1.5       # seconds after the ice thaws that the cold cannot take hold again
 const FROST_FROM := 0.2       # the share of the chill at which frost starts to show on a body
+const THIN := 1.2  # seconds the wind takes to thin the storm away
 const SLOW_SECONDS := 2.0
 const STEP := 6.0  # the ground under the snow is measured, and the pile kept, in columns this wide
 const PILE_GROW := 2.0  # landed snow builds up this many pixels a second, at most up to the clouds
@@ -36,7 +37,8 @@ var _pile := PackedFloat32Array()  # how deep the landed snow is in each column
 var _pile_shapes: Array[CollisionShape2D] = []
 var _shape_heights := PackedFloat32Array()  # the height each column's solid shape was last given
 var _pile_timer := 0.0
-var _dissipating := false
+# counts down from THIN once the wind has taken it: a clock, so a latecomer is told how far it is
+var _thinning := -1.0
 var _chill := {}  # body -> seconds of cold it has taken
 # body -> true, for the bodies this storm has frozen, so the end of their ice is noticed
 var _frozen_here := {}
@@ -79,6 +81,11 @@ func touch(body: Wizard) -> void:
 
 
 func _act(delta: float) -> void:
+	if _thinning >= 0.0:
+		_thinning = maxf(_thinning - delta, 0.0)
+		modulate.a = _thinning / THIN
+		if _thinning == 0.0:
+			queue_free()
 	_grow_pile(delta)
 	var inside := {}
 	for body in get_overlapping_bodies():
@@ -407,12 +414,8 @@ func span() -> Vector2:
 
 ## The wind of a tornado thins the cloud away until it is gone.
 func dissipate() -> void:
-	if _dissipating:
-		return
-	_dissipating = true
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 1.2)
-	fade.tween_callback(queue_free)
+	if _thinning < 0.0:
+		_thinning = THIN
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).
@@ -420,7 +423,7 @@ func dissipate() -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_pile"])
+	return PackedStringArray(["_age", "_pile", "_thinning"])
 
 
 func show_standing(_said: Dictionary) -> void:

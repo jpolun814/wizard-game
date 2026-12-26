@@ -19,12 +19,14 @@ const FRAMES := [preload("res://art/mobs/snail/frame_0.png"),
 	preload("res://art/mobs/snail/frame_1.png"), preload("res://art/mobs/snail/frame_2.png"),
 	preload("res://art/mobs/snail/frame_3.png")]
 const SLIME := Color("#9ab4a6")
+const FADE := 0.6  # seconds it takes to fade once it has lost the one it was after
 
 var caster: Wizard
 var target: Wizard  # the one it hunts
 var flies := false  # in a world with no ground it drifts through the air toward them
 var _sprite: AnimatedSprite2D
-var _fading := false
+# counts down from FADE once it is going: a clock, so a latecomer is told how far it is
+var _fading := -1.0
 var _shove := Vector2.ZERO  # a push (the Push spell's) carries it along, and dies away
 
 
@@ -174,7 +176,11 @@ func danger_at(point: Vector2) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if _fading:
+	if _fading >= 0.0:
+		_fading = maxf(_fading - delta, 0.0)
+		modulate.a = _fading / FADE
+		if _fading == 0.0:
+			queue_free()
 		return
 	if not is_instance_valid(target) or not SpellTargets.affects(target):
 		_vanish()
@@ -218,16 +224,13 @@ func push(by: Vector2) -> void:
 ## It loses the one it was after (they have washed it away, says the machine that drives them) and
 ## fades.
 func heard(_what: Array) -> void:
-	if not _fading:
+	if _fading < 0.0:
 		_vanish()
 
 
 func _vanish() -> void:
-	_fading = true
+	_fading = FADE
 	Fx.burst(get_parent(), global_position, SLIME, 8, 60.0, 0.5, false)
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.6)
-	fade.tween_callback(queue_free)
 
 
 ## What one who comes in late is told of it (see StandingCasts).
