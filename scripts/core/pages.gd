@@ -449,7 +449,7 @@ static func _lay_about_the_trees(graph: WorldGraph, placed: Array) -> void:
 		var least := tile * least_gap(copy)
 		var free := among
 		var at := _farthest_place(free, taken)
-		if not copy and (at < 0 or _room_at(free[at], taken) < least):
+		if at < 0 or _room_at(free[at], taken) < least:
 			if not looked:
 				between = _places_between(graph, taken)
 				looked = true
@@ -508,10 +508,10 @@ static func _places_among_trees(graph: WorldGraph) -> Array[Vector2]:
 		return stacks.all(func(stack: Vector2) -> bool: return stack.distance_to(spot) > tile * 4))
 
 
-## The places between those among the trees, for the unique pages and bells of a narrow jungle whose
-## pools leave too few of them: any column of the ground out of the water, out of pits and off the
-## trunks (a pool's banks are dry, and serve), and then anywhere along the boughs, least_gap from
-## what lies already and from where wizards start.
+## The places between those among the trees, for a narrow jungle whose pools leave too few of them:
+## any column of the ground out of the water, out of pits and off the trunks (a pool's banks are
+## dry, and serve), and then anywhere along the boughs, clear of what lies already and of where
+## wizards start. Whether one has room enough for what is to lie there is its asker's to see.
 static func _places_between(graph: WorldGraph, taken: Array[Vector2]) -> Array[Vector2]:
 	var tile := float(ArenaGen.TILE)
 	var floors: PackedInt32Array = graph.surface["floor"]

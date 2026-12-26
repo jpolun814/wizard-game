@@ -6,11 +6,9 @@ extends GutTest
 
 const SEATS := 8
 const STAGES := 4
-# where the first two stages a biome is built at need not lay a copy:
-# ocean stage 2: a floor 170 columns wide, with 7 tiles at most left clear by the uniques and bells;
-# jungle stage 1: one tree, whose places the uniques and bells fill. There is room left along its
-# boughs, but the places between the trees' own are for uniques and bells alone.
-const NO_ROOM := [["ocean", 2], ["jungle", 1]]
+# where the first two stages a biome is built at need not lay a copy: an ocean floor 170 columns
+# wide, on which the uniques and bells leave 7 tiles clear at most
+const NO_ROOM := [["ocean", 2]]
 
 
 func test_every_biome_lays_its_uniques_and_bells_and_keeps_copies_apart() -> void:
