@@ -98,13 +98,24 @@ func _show_win_stats() -> void:
 ## the last of them is beaten.
 func debug_win() -> void:
 	for rival in world.living():
-		rival.take_damage(100000)
+		_beat(rival)
 
 
 ## The F1 panel's way to a lost match: the person falls, as when beaten.
 func debug_lose() -> void:
 	if not world.player.dead:
-		world.player.take_damage(100000)
+		_beat(world.player)
+
+
+## A wizard falls as a beaten one does, whatever safety it is in: not by a blow, which the safety
+## after a hit or after a second chance would turn away. Its own body again first (a beaten bear is
+## not the wizard), and no second chance waiting.
+func _beat(wizard: Wizard) -> void:
+	wizard.bear.end()
+	wizard.golem.end()
+	wizard.ledger.armed = false
+	wizard.max_stamina = 0.0
+	WizardBody.check_death(wizard)
 
 
 ## The person asks to see their stats again, once the match is over for them.
