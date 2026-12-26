@@ -1,9 +1,9 @@
 class_name NetworkStage
 extends GutTest
 
-## A match over a network asked of one machine at a time, with people in the seats who are not there:
-## a host of the test's own, its first world, the dedicated server's side or a joiner's, and a
-## Library of the test's own.
+## A match over a network asked of one machine at a time, with people in the seats who are not
+## there: a host of the test's own, its first world, the dedicated server's side or a joiner's, and
+## a Library of the test's own.
 
 const LIBRARY := "user://test_network_library.json"
 

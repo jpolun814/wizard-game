@@ -89,7 +89,7 @@ func test_a_cast_too_dear_for_a_person_on_the_dedicated_server_is_a_miss() -> vo
 	var world := await _first_world()
 	_join_the_server()
 	var before := world.state.stats.misses
-	world.casting.told("alarm", "", Color.WHITE, false, 0.9, 0)
+	world.casting.told("alarm", "", Color.WHITE, false, 0.9, 0, 1)
 	assert_eq(world.state.stats.misses, before + 1)
 
 
