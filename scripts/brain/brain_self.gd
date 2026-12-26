@@ -19,10 +19,10 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 
 
 ## The harm a second coming at it: what the model expects, or what has in fact been coming of late,
-## whichever is more.
+## whichever is more. A breath run out is not coming at it: no shield or hiding keeps that off.
 func incoming() -> float:
 	return maxf(brain.threat.rate_at(wizard.global_position),
-		wizard.mending.recent_loss() / Mending.RECOVERY_WINDOW)
+		wizard.mending.recent_blows() / Mending.RECOVERY_WINDOW)
 
 
 ## How often a blow lands on it (a second).

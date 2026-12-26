@@ -48,16 +48,16 @@ static func pay_max(w: Wizard, amount: float) -> bool:
 ## grace, no armor): a breath run out, say. It can kill. (A wager lost shows as a hurt does: see
 ## `Wizard.lose_wager`.)
 static func lose_max(w: Wizard, amount: float) -> void:
-	take_off(w, amount)
+	take_off(w, amount, false)
 	check_death(w)
 
 
 ## The loss itself, by a blow or a breath run out: the stamina goes down with the maximum, and a
 ## Recovery can bring back what the wizard lost. That is never more than they had, and nothing while
 ## they are a bear, whose strength is its own (see WildShape).
-static func take_off(w: Wizard, amount: float) -> void:
+static func take_off(w: Wizard, amount: float, blow := true) -> void:
 	if not w.bear.on:
-		w.mending.lost(minf(amount, w.max_stamina))
+		w.mending.lost(minf(amount, w.max_stamina), blow)
 	w.max_stamina -= amount
 	w.stamina = minf(w.stamina, maxf(w.max_stamina, 0.0))
 

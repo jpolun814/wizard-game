@@ -59,13 +59,16 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var hazards := {}
 	var profiles := {}
 	var castles: Array = graph.surface["castles"]
-	# level ground to start on, but never at the cost of water: a pool keeps the shape it was dug
+	# level ground to start on, but never at the cost of water (a pool keeps the shape it was dug), nor
+	# so near a pool that the ground between cannot slope from one to the other
 	var middle: int = graph.rooms[0]["cx"]
 	var first := middle - SurfaceGen.START_FLAT
 	var last := middle + SurfaceGen.START_FLAT
-	if not graph.surface["ponds"].any(func(pond: Dictionary) -> bool:
-			return (pond["a"] - SurfaceGen.POOL_PAD <= last
-				and pond["b"] + SurfaceGen.POOL_PAD >= first)):
+	var level: int = graph.surface["floor"][middle]
+	if graph.surface["ponds"].all(func(pond: Dictionary) -> bool:
+			var between := maxi(pond["a"] - SurfaceGen.POOL_PAD - last,
+				first - pond["b"] - SurfaceGen.POOL_PAD)
+			return between >= maxi(absi(pond["surface"] - level), 1)):
 		plans[0]["pins"].append(Vector3i(first, last, middle))
 	for room in graph.rooms:
 		profiles[room["id"]] = _surface_profile(graph,
@@ -172,9 +175,11 @@ static func _carve_halls(cells: TileGrid, graph: WorldGraph, profiles: Dictionar
 					cells.erase(Vector2i(profiles[room["id"]]["xl"] + i, r))
 		for pond in profiles[room["id"]]["ponds"]:
 			ponds.append(pond)
-			# a lake of the surface has its islands in the ground itself
-			if pond["lava"] and not pond.get("islands", false):
-				_stepping_stones(cells, pond)
+			if pond["lava"]:
+				# a lake of the surface has its islands in the ground itself
+				if not pond.get("islands", false):
+					_stepping_stones(cells, pond)
+				# no one stands in lava: the wizards' ways go from island to island
 				for c in range(pond["a"], pond["b"] + 1):
 					for r in range(pond["surface"], pond["surface"] + pond["depth"] + 1):
 						hazards[Vector2i(c, r)] = true
