@@ -61,10 +61,6 @@ Download the latest `.exe` from [Releases](https://github.com/jpolun814/wizard-g
 | Esc | Pause and see the controls |
 | M | Mute |
 
-## Art and sound
-
-The pictures and sounds come from free packs by other people. Every source and licence is listed in [`art/CREDITS.md`](art/CREDITS.md).
-
 ---
 
 ## For developers

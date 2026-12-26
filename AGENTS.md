@@ -47,7 +47,7 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 ## Run and look
 
 ```
-GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+GODOT="$HOME/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$GODOT" --headless --path . --import                          # after adding or changing any asset
 python tools/wizard_parts/rebuild_all.py                       # FIRST on a fresh clone (~40 min): wizard art is not in the repo
 "$GODOT" --headless --path . --quit-after 200                  # parse check: grep for "SCRIPT ERROR"
