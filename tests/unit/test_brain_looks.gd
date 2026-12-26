@@ -100,3 +100,65 @@ func test_a_page_they_were_seen_to_take_counts_at_the_next_look() -> void:
 	_brain.belief.record(near)["copies"]["Scythe"] = 4
 	await _look_again()
 	assert_ne(_rate(near), before)
+
+
+## What a threat model that has kept nothing answers, asked of the same place.
+func _fresh(of: Wizard) -> float:
+	var threat := ThreatModel.new(_brain, _me)
+	threat.my_rate = _brain.threat.my_rate
+	threat.refresh()
+	return threat.rate_from(_row(of), _me.global_position)
+
+
+## The answer kept from the first look, then the one after `change`: it has to be what a model made
+## afresh says, and not what was said before.
+func _kept_equals_fresh(of: Wizard, change: Callable) -> void:
+	_look_afresh()
+	var before := _rate(of)
+	assert_eq(before, _fresh(of), "at the first look")
+	change.call()
+	await _look_again()
+	assert_eq(_rate(of), _fresh(of), "after it moved")
+	assert_ne(_rate(of), before, "and it did change the answer")
+
+
+func test_a_kept_answer_is_the_fresh_one_when_the_rival_moves() -> void:
+	var near := _stands(NEAR)
+	await _see()
+	# (farther than `ThreatModel.GRAIN`: within it the tables are kept as they are)
+	await _kept_equals_fresh(near, _place.bind(near, 600.0))
+
+
+func test_a_kept_answer_is_the_fresh_one_when_the_ground_changes() -> void:
+	var near := _stands(NEAR)
+	await _see()
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(32.0, 96.0)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = _me.global_position + NEAR * 0.5 + Vector2(0.0, -400.0)
+	_lab.add_child(wall)
+	await _kept_equals_fresh(near, func() -> void: wall.position.y += 352.0)
+	wall.free()
+
+
+## A bank of smoke: what stands in `sight_blockers` answers whether it lies across a line.
+class Bank:
+	extends Node2D
+
+	func blocks(from: Vector2, to: Vector2) -> bool:
+		return Geometry2D.segment_intersects_circle(from, to, global_position, 40.0) >= 0.0
+
+
+func test_a_kept_answer_is_the_fresh_one_when_smoke_moves() -> void:
+	var near := _stands(NEAR)
+	await _see()
+	var smoke := Bank.new()
+	smoke.add_to_group("sight_blockers")
+	smoke.position = _me.global_position + NEAR * 0.5 + Vector2(0.0, -400.0)
+	_lab.add_child(smoke)
+	await _kept_equals_fresh(near, func() -> void:
+		smoke.position.y = _me.global_position.y + WizardShow.center_offset().y)
+	smoke.free()
