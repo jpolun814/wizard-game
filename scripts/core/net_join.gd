@@ -38,12 +38,13 @@ extends RefCounted
 ## (ThingNet), and have names every machine shares for it; a wizard's drawing and its color are sent
 ## as `net_casting` and `net_cast_color`.
 ## 12 (2026-12-26): the jungle has pools again, and one seed lays pages in other places: worlds lay
-## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the sky's
-## and a crowded cave world's pages lie elsewhere; the ashlands have their lava lakes in every
-## world, not only the first, in other places and widths; a person's snapshot says the heal over
-## time on them and whether they sleep, and no longer the safety from each source; whoever comes in
-## late is told what spells have left standing (StandingCasts, CastNode.show_to), and between
-## friends each machine tells the newcomer the pits it has (Terrain._dug_before).
+## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the
+## sky's and a crowded cave world's pages lie elsewhere; the ashlands have their lava lakes in
+## every world, not only the first, in other places and widths; the ground of narrow worlds has no
+## cliffs where two starts meet; a person's snapshot says the heal over time on them and whether
+## they sleep, and no longer the safety from each source; whoever comes in late is told what spells
+## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
+## newcomer the pits it has (Terrain._dug_before).
 const PROTOCOL := 12
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

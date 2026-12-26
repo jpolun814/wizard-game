@@ -173,6 +173,10 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 		for spot in starts:
 			var shelf := floor_row[spot]
 			for c in range(spot - START_FLAT, spot + START_FLAT + 1):
+				if pinned[c] == 1:
+					# (in a narrow world shelves meet: what is level for one start already stays so, or the
+					# cut would leave a cliff in the middle of it)
+					continue
 				floor_row[c] = shelf
 				pinned[c] = 1
 	_relax(floor_row, pinned, limits)
