@@ -177,7 +177,7 @@ The four-player mode (`players=4 width=0.5`) was run once on 2026-11-24 and work
 
 1. Run one game and time it:
    ```
-   "$GODOT" --headless --fixed-fps 60 --path . tests/tools/ai_arena.tscn -- mode=royale players=4 width=0.5 seed=6000 seconds=700 lv=9,9,9,9,9,9,9,9 result=C:/Users/JORDAN~1/AppData/Local/Temp/quad_test.jsonl > C:/Users/JORDAN~1/AppData/Local/Temp/quad_test.txt 2>&1
+   "$GODOT" --headless --fixed-fps 60 --path . tests/tools/ai_arena.tscn -- mode=royale players=4 width=0.5 seed=6000 seconds=700 lv=9,9,9,9,9,9,9,9 result=~/AppData/Local/Temp/quad_test.jsonl > ~/AppData/Local/Temp/quad_test.txt 2>&1
    ```
 2. Check, and write down:
    - `grep -c "SCRIPT ERROR" quad_test.txt` must be 0.
@@ -185,7 +185,7 @@ The four-player mode (`players=4 width=0.5`) was run once on 2026-11-24 and work
    - `"worlds"` (how many worlds the match went through) is at least 2.
    - The wall time it took (time the command, e.g. `time` in bash) and the game seconds (`"seconds"` in the result). Their ratio is how much faster than real time it runs.
 3. If seats 4-7 show up alive in a later world, or the world fails to build at width 160, fix `_put_away` in `tests/tools/ai_arena.gd` or raise `MatchState.MIN_TEST_WIDTH`. Run again until the checks hold.
-4. Also make the match log once and look at it: add `matchlog=C:/Users/JORDAN~1/AppData/Local/Temp/quad_log` to the command, then run `python -I tools/replay_match.py <one log from that folder> C:/Users/JORDAN~1/AppData/Local/Temp/quad.html` and open the HTML. Do the four wizards meet and fight? Write one sentence about what you saw.
+4. Also make the match log once and look at it: add `matchlog=~/AppData/Local/Temp/quad_log` to the command, then run `python -I tools/replay_match.py <one log from that folder> ~/AppData/Local/Temp/quad.html` and open the HTML. Do the four wizards meet and fight? Write one sentence about what you saw.
 
 ### Step 0.3: are games repeatable? (determinism)
 
