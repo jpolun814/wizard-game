@@ -68,7 +68,8 @@ func swing() -> bool:
 	return true
 
 
-## The blow reaches whoever is in front of the wizard, close enough, and in the open.
+## The blow reaches whoever is in front of the wizard and close enough, seen or not: a fist that
+## meets a body has hit it.
 func _land() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
@@ -85,8 +86,6 @@ func _land() -> void:
 		var at := SpellTargets.center_of(body)
 		var to := at - wizard.center()
 		if absf(to.x) > REACH + 14.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -6.0:
-			continue
-		if Sight.body_hidden(tree, wizard.center(), body, wizard):
 			continue
 		_hit(body)
 

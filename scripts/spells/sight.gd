@@ -2,8 +2,8 @@ class_name Sight
 extends RefCounted
 
 ## Whether one thing can be made out from another: the one measure of what is covered, asked by the
-## screen's rules (the smoke veil), the brains' eyes, the creatures, the spells and blows that need
-## to see their mark, and the dedicated server. (Whether stone stands between is another question,
+## screen's rules (the smoke veil), the brains' eyes, the creatures, the spells that need to see
+## their mark, and the dedicated server. (A blow of the body needs no sight.) (Whether stone stands between is another question,
 ## and whoever needs it asks the ground itself.)
 
 # how far apart the points of a covered body are asked: the openings in a strand of kelp are up to
