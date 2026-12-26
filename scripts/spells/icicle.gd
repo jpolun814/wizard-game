@@ -93,3 +93,8 @@ func _draw() -> void:
 func danger_at(point: Vector2) -> bool:
 	return Geometry2D.is_point_in_polygon(point - global_position,
 		polygon) or (point - global_position).length() < 24.0
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_melted"])

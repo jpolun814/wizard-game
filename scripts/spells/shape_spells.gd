@@ -88,6 +88,7 @@ func _smoke_screen(c: SpellCast) -> void:
 
 func _frost_bridge(c: SpellCast) -> void:
 	var bridge := FrostBridge.new()
+	bridge.age = float(c.told("age", 0.0))
 	bridge.line = c.line()
 	c.add(bridge)
 
@@ -148,6 +149,7 @@ func _hailstorm(c: SpellCast) -> void:
 func _ice_prison(c: SpellCast) -> void:
 	var prison := IcePrison.new()
 	prison.rect = c.info["rect"]
+	prison.late = c.late
 	c.add(prison)
 
 

@@ -10,6 +10,7 @@ const BURN_SECONDS := 1.4
 var burn_seconds := BURN_SECONDS  # a bigger plant takes longer to burn down
 var _burning := 0.0  # counts up from zero once the plant is on fire
 var _gone := false   # it has burned away
+var _burn_box := Rect2()  # where it took light
 
 
 func _enter_tree() -> void:
@@ -55,6 +56,7 @@ func spell_owner() -> String:
 
 func _ignite(box: Rect2) -> void:
 	_burning = 0.001
+	_burn_box = box
 	Flames.lay(self, box, int(box.position.x * 3.0 + box.position.y), box.size.y * 0.5)
 	Sfx.cue(spell_owner(), "fire", box.get_center(), -4.0)
 
@@ -68,3 +70,16 @@ func _burned_down() -> void:
 ## slope) is lifted to the surface, and one in the air drops to what is below it.
 func _ground_at(point: Vector2) -> Vector2:
 	return SpellTargets.drawn_ground(get_world_2d(), point)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_burning", "_burn_box"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if _burning > 0.0:
+		var burnt := _burning
+		_burning = 0.0
+		_ignite(_burn_box)
+		_burning = burnt

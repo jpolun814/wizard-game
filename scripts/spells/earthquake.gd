@@ -76,3 +76,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## Rewind: its own record (`_knocked`) says on which ticks it knocked.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_beat", "_side", "_walls_fallen"])

@@ -111,3 +111,8 @@ class Mote extends Node2D:
 		var flare_rect := Rect2(-Vector2.ONE * flare_size, Vector2.ONE * flare_size * 2.0)
 		draw_texture_rect(Fx.tex("flare_01"), flare_rect, false,
 			Color(color.r, color.g, color.b, 0.35 * shine))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

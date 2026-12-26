@@ -71,3 +71,8 @@ func danger_at(_point: Vector2) -> bool:
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([])

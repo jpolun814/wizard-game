@@ -133,3 +133,8 @@ func _burned_down() -> void:
 	for platform in _statics:
 		platform.queue_free()
 	queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return super() + PackedStringArray(["_age", "_sinking"])

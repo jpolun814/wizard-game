@@ -128,3 +128,8 @@ func _draw() -> void:
 		var size := 6.0 + 2.0 * sin(_age * 9.0 - float(k) * 0.7)
 		draw_texture_rect(texture, Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), false,
 			color)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

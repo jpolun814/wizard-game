@@ -145,3 +145,8 @@ func rewind_state() -> Dictionary:
 
 func rewind_to(state: Dictionary) -> void:
 	global_position = state["pos"]
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

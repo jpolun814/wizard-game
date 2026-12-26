@@ -149,3 +149,13 @@ func dissipate() -> void:
 ## Where it is, for whatever meets it in the air (Elements).
 func extent() -> Rect2:
 	return _region
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_thinning"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	_emitter.preprocess = minf(_age, _emitter.lifetime)  # (the smoke is there, not rising)
+	_emitter.restart()

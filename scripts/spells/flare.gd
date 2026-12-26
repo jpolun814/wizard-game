@@ -167,3 +167,8 @@ func struck(_damage: float, _at: Vector2) -> void:
 
 func heard(_what: Array) -> void:
 	snuff()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "unseen"])

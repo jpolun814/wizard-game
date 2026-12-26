@@ -187,3 +187,8 @@ func _draw() -> void:
 			Rect2(at.floor() - Vector2(frame_width, ART.get_height()) ,
 			Vector2(frame_width * 2.0, ART.get_height() * 2.0)),
 			Rect2(frame * frame_width, 0, frame_width, ART.get_height()))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_idle", "_dispersing"])

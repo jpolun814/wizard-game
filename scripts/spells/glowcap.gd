@@ -29,7 +29,7 @@ func _ready() -> void:
 	_helps = SpellData.spells["Glowcap"].helps_at(level)
 	light_radius = float(_helps["reach"])
 	for other in get_tree().get_nodes_in_group("glowcaps"):
-		if other != self and other.caster == caster:
+		if other != self and caster != null and other.caster == caster:
 			other.queue_free()  # one cap each: a new one replaces the old
 	add_to_group("glowcaps")
 	add_to_group("lights")
@@ -105,3 +105,8 @@ func _draw() -> void:
 	Fx.draw_glow(self, Vector2(0, -16), light_radius * 0.34 * breath * grown,
 		Color(GREEN.r, GREEN.g, GREEN.b, 0.2))
 	Fx.draw_glow(self, Vector2(0, -16), 18.0 * breath * grown, Color(GREEN.r, GREEN.g, GREEN.b, 0.3))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

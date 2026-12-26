@@ -263,3 +263,8 @@ func hit_source() -> Object:
 
 
 ## Rewind: its own record (`_struck`) says on which ticks it struck.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_out", "_clear", "_climbing", "direction", "velocity"])

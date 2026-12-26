@@ -582,3 +582,8 @@ func _animate(_delta: float) -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([])

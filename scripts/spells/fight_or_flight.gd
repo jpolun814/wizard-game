@@ -121,3 +121,8 @@ func _draw() -> void:
 	if _mark != null:
 		# (the mark is big enough that it must sit higher, clear of the head)
 		_mark.position.y = -12.0 + sin(_age * 9.0) * 2.0
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_until_cast", "fights"])

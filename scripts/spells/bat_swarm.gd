@@ -121,3 +121,8 @@ func _draw() -> void:
 		draw_set_transform(at, 0.0, Vector2(flip, 1.0))
 		draw_texture_rect_region(ART, Rect2(-size * 0.5, size), Rect2(frame * size.x, 0, size.x, size.y))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_clear", "_v"])

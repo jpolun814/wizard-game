@@ -273,3 +273,8 @@ func undone_by() -> Array:
 
 
 ## Rewind: its place and reach are fixed, and a replay reads whether it is dry as it is now.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_dried", "_wet_in"])

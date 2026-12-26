@@ -237,3 +237,9 @@ func pull(force: Vector2, delta: float) -> void:
 ## A Barrier or a shove sends it off the way it is turned, at the speed it had.
 func reflect(way: Vector2) -> void:
 	linear_velocity = way.normalized() * maxf(linear_velocity.length(), RUNNING_SLOWEST)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([
+		"_health", "_landed", "_speed", "_clock", "linear_velocity", "angular_velocity"])

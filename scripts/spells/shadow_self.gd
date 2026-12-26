@@ -219,3 +219,8 @@ func _draw() -> void:
 
 func _on_animation_finished() -> void:
 	pass  # (a wizard's fallen body fades away: this one never falls)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["left", "taken", "_spot", "facing"])

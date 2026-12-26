@@ -115,3 +115,16 @@ func fire_profile() -> Array:
 	for point in flame_points():
 		fires.append({"at": point, "heat": 1.0, "size": 12.0, "shot": false})
 	return fires
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_lit", "_tick"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if _lit:
+		for flame in _flames:
+			flame.visible = true
+			flame.modulate.a = 1.0
+		_embers.emitting = true

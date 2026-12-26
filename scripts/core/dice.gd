@@ -29,6 +29,7 @@ static var _fresh := _any()
 var seed_value := 0   # the seed of the world (or of the room) that is now
 # how many places have begun, so that what keeps dice knows when they are of a place that is gone
 var begun := 0
+var luck := 0  # the luck of the cast being made now (see `cast`)
 var _cast := Dice._any()
 ## A world, or a room, begins: from here on everything is thrown from its seed.
 func begin(world_seed: int) -> void:
@@ -53,8 +54,9 @@ func luck_of(wizard_name: String, cast_number: int) -> int:
 
 
 ## What is made from now on is made by a cast with this luck.
-func cast(luck: int) -> void:
-	_cast.seed = luck
+func cast(with_luck: int) -> void:
+	luck = with_luck
+	_cast.seed = with_luck
 
 
 func branch() -> RandomNumberGenerator:

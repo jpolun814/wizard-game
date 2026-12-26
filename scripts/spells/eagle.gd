@@ -187,3 +187,8 @@ func _animate(_delta: float) -> void:
 
 func danger_at(point: Vector2) -> bool:
 	return _phase == "swoop" and is_instance_valid(rider) and point.distance_to(rider.center()) < 30.0
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_t", "_phase", "_from", "_lifted_from"])

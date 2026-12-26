@@ -139,3 +139,13 @@ func goes_in() -> float:
 
 func undone_by() -> Array:
 	return Perils.PLANT
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return super() + PackedStringArray(["_age", "berries", "_withered"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	super(_said)
+	_sprite.texture = ART[maxi(berries, 0)]

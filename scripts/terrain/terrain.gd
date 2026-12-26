@@ -343,18 +343,23 @@ func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32A
 	return dug
 
 
-## On the host: a machine that has come into this scene is told the pits dug before it came.
+## A machine that has come into this scene is told the pits dug before it came: by the host, and
+## between friends by each of them, as a pit dug while the host was away is not the host's to tell.
 func tell_digs(peer: int) -> void:
-	if not _digs.is_empty():
+	if not _digs.is_empty() and (Net.is_host() or not Net.server_drives):
 		_dug_before.rpc_id(peer, _digs)
 
 
 ## On a machine that came in late: the pits it has not dug, in the order they were dug (a pit cuts
 ## into what the ones before it left).
-@rpc("authority", "call_remote", "reliable")
+@rpc("any_peer", "call_remote", "reliable")
 func _dug_before(digs: Array) -> void:
-	for pit: Array in digs.slice(_digs.size()):
-		_dig(pit[0], pit[1], pit[2], pit[3])
+	# (under the dedicated server only the server's word digs)
+	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+		return
+	for pit: Array in digs:
+		if not _digs.has(pit):
+			_dig(pit[0], pit[1], pit[2], pit[3])
 
 
 ## The host tells a machine that it dug here.

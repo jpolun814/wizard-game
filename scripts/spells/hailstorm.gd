@@ -89,3 +89,8 @@ func _draw() -> void:
 		draw_texture(cloud, at, Color(0.55, 0.6, 0.74, fade))
 		x += cloud.get_width() * 0.7
 		i += 1
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

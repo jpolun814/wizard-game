@@ -39,7 +39,7 @@ func _slam(c: SpellCast) -> void:
 
 ## A shadow's own copy of this does nothing: it stands there already.
 func _shadow_cast(c: SpellCast) -> void:
-	if not c.caster is ShadowSelf:
+	if c.caster != null and not c.caster is ShadowSelf:
 		c.kept.append(ShadowSelf.stand(_arena, c.caster, c.origin, c.level))
 
 
@@ -78,6 +78,8 @@ func _lodestone(c: SpellCast) -> void:
 
 
 func _bat_swarm(c: SpellCast) -> void:
+	if c.caster == null:
+		return
 	var swarm := BatSwarm.new()
 	swarm.caster = c.caster
 	swarm.aim = c.aim
@@ -171,7 +173,7 @@ func _glowcap(c: SpellCast) -> void:
 func _berry_bush(c: SpellCast) -> void:
 	var bush := BerryBush.new()
 	bush.caster = c.caster
-	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.number]
+	bush.name = c.named("BerryBush")
 	bush.position = _arena.landing(c.origin)
 	c.add(bush)
 
@@ -179,6 +181,8 @@ func _berry_bush(c: SpellCast) -> void:
 ## The eagle comes in over where the U began and takes whoever the cast named (see `Eagle.pick`):
 ## with no one in the U it does not come, and the stamina is spent all the same.
 func _eagle(c: SpellCast) -> void:
+	if c.caster == null:
+		return
 	var line := c.line()
 	var name: String = c.info.get("rider", Eagle.pick(_arena.get_tree(), line))
 	var rider := _arena.get_node_or_null(NodePath(name)) as Wizard if name != "" else null
@@ -202,6 +206,8 @@ func _eagle(c: SpellCast) -> void:
 ## The hound rises where its master stands and runs their errand; like a raised skeleton it is
 ## driven by the master's machine and only shown on the others.
 func _bloodhound(c: SpellCast) -> void:
+	if c.caster == null:
+		return
 	var master := c.caster
 	var hound: Hound = load(Hound.SCENE).instantiate()
 	hound.name = "Hound_%s_%d" % [master.name, c.number]
@@ -262,7 +268,7 @@ func _sinkhole(c: SpellCast) -> void:
 ## is how fast it falls.
 func _stonefall(c: SpellCast) -> void:
 	var boulder := Boulder.new()
-	boulder.name = Boulder.name_for(c.caster, c.number)
+	boulder.name = c.named("Boulder")
 	boulder.earth = _arena.earth_texture()
 	boulder.caster = c.caster
 	var hangs_at := c.origin
@@ -276,6 +282,8 @@ func _stonefall(c: SpellCast) -> void:
 ## are the same on every machine, so the machines can tell each
 ## other about it; the machine that drives the wizard drives it, and the others only show it.
 func _raise_dead(c: SpellCast) -> void:
+	if c.caster == null:
+		return  # (held up by a will that has left)
 	# (a shadow's skeleton serves the one the shadow is of, and outlasts the shadow)
 	var master: Wizard = c.caster.master if c.caster is ShadowSelf else c.caster
 	var feet := _arena.landing(c.origin)
@@ -283,7 +291,7 @@ func _raise_dead(c: SpellCast) -> void:
 	risen.kind = "basic"
 	risen.master = master
 	risen.roams = true
-	risen.rises = true  # raised from its grave: it climbs out of the ground
+	risen.rises = not c.late  # raised from its grave: it climbs out of the ground
 	risen.puppet = master.is_likeness()
 	risen.name = "Raised_%s_%d" % [c.caster.name, c.number]
 	risen.position = feet

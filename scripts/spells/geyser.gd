@@ -332,3 +332,8 @@ func _draw_crest(height: float, fade: float) -> void:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_burst", "_clock", "_sprung", "_lifted"])

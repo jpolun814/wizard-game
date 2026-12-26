@@ -37,7 +37,9 @@ extends RefCounted
 ## says which number its cast would have had (Arena.told); oil and plants say when they catch fire
 ## (ThingNet), and have names every machine shares for it; a wizard's drawing and its color are sent
 ## as `net_casting` and `net_cast_color`; a person's snapshot says the heal over time on them and
-## whether they sleep, and no longer the safety from each source.
+## whether they sleep, and no longer the safety from each source; whoever comes in late is told what
+## spells have left standing (StandingCasts, CastNode.show_to), and between friends each machine
+## tells the newcomer the pits it has (Terrain._dug_before).
 const PROTOCOL := 11
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

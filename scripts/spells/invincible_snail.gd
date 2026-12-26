@@ -228,3 +228,8 @@ func _vanish() -> void:
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, 0.6)
 	fade.tween_callback(queue_free)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_fading", "velocity"])

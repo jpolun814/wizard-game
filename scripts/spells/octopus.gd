@@ -246,3 +246,8 @@ func _bat(shot: Node2D, at: Vector2) -> void:
 		shot.deflected()
 	else:
 		shot.queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_melt", "_count"])

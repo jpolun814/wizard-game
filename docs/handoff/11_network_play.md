@@ -48,6 +48,7 @@ added or right after.
 visibility filter (`Net.is_here`) and `Net.send` only calls machines in the same scene, so nothing is sent to a machine that does not
 have the nodes yet. A machine says it is leaving (`MatchHost.leave_network_scene`) as its screen fades, before the scene is freed.
 What a joiner does in the waiting room before the host is back in it is held and said once it is (`Lab._tell_host`).
+Whoever comes into a scene late is shown what spells have left standing (#350, `StandingCasts`, `arena.standing`): each machine keeps the casts whose things a script declares (`standing()`, and `show_standing` where the picture needs rebuilding). Between friends the machines that have them send the cast and the state, and the newcomer runs the recipe again (`SpellCast.late`: muted, nothing paid or written down) and sets the things to that state; under the dedicated server the spawner sends the cast's `CastNode` (`CastSpawn.show_to`) and only the state is said. **A spell that leaves something behind needs `standing()` on it** (`tests/scene/c/test_standing_casts.gd` lists what each spell leaves). Pits are told apart, by whoever has them (`Terrain.tell_digs`).
 
 **The host decides:** who reads a page (`read_page` -> `_ask_to_read` -> `_page_read`), when a wizard has fallen and drops its book
 (`_watch_falls`), when the collapse begins (`_begin_collapse`) and when it gives way (`_give_way`), and when the match is

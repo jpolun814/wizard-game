@@ -41,7 +41,7 @@ func _ready() -> void:
 	add_to_group("touchers")
 	z_index = 1
 	for old: HealingSpring in get_tree().get_nodes_in_group("springs"):
-		if (old != self and is_instance_valid(old) and old.caster == caster
+		if (old != self and caster != null and is_instance_valid(old) and old.caster == caster
 				and not old.is_queued_for_deletion()):
 			old.queue_free()  # one spring to a wizard
 	_picture = load(ART)
@@ -98,3 +98,8 @@ func _draw() -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

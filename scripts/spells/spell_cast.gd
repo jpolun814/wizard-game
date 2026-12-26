@@ -20,6 +20,12 @@ var kept: Array[Node] = []
 ## said with the cast. Each machine's own count (Wizard.casts_made) leaves out the casts it was not
 ## there for, or was not told of.
 var number := 0
+## the caster's name, said with the cast: one made again after its wizard has left has no wizard
+var caster_name := ""
+## true when this is made again on a machine that came in after the cast (see StandingCasts)
+var late := false
+## when it is made again, how its things are on the machine that told of it (see StandingCasts)
+var states: Array = []
 ## the spell's level for this caster (1 when no ledger says otherwise: see `SpellSpawner.spawn`)
 var level := 1
 
@@ -35,13 +41,14 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 	caster = by
 	if by != null:  # (none while a stroke is only being measured: see ShapeSpells)
 		number = info.get("number", by.casts_made + 1)
+		caster_name = by.name
 
 
 ## Where the caster's staff gem was when the cast was made, by the machine that made it: every
 ## machine starts what comes out of the gem there, not at its own copy of the caster (which is a
 ## little behind or ahead).
 func gem() -> Vector2:
-	return info.get("gem", WizardShow.launch_tip(caster))
+	return info["gem"] if info.has("gem") else WizardShow.launch_tip(caster)
 
 
 ## Where what comes out of the gem starts. With a wall or someone between the gem and the middle of
@@ -59,6 +66,8 @@ static func start_from(who: Wizard, gem_at: Vector2) -> Vector2:
 ## Whether nothing stands between the middle of a wizard's body and a point: no wall, and no one
 ## (someone at their back is not between).
 static func open_to(who: Wizard, point: Vector2) -> bool:
+	if who == null:  # (made again after its caster left: nothing of theirs stands between)
+		return true
 	var body := who.center()
 	var query := PhysicsRayQueryParameters2D.create(body, point)
 	query.collision_mask = 1
@@ -76,7 +85,13 @@ static func open_to(who: Wizard, point: Vector2) -> bool:
 
 ## The name a thing this cast makes has on every machine, so that they can tell each other of it.
 func named(kind: String) -> String:
-	return "%s_%s_%d" % [kind, caster.name, number]
+	return "%s_%s_%d" % [kind, caster_name, number]
+
+
+## A value its first thing is said to have, when the cast is made again for one who came in late,
+## for a recipe that needs it before the thing is made; `otherwise` for a cast being made now.
+func told(field: String, otherwise: Variant) -> Variant:
+	return otherwise if states.is_empty() else states[0]["values"].get(field, otherwise)
 
 
 ## Whether it leaves the caster along the stroke (see Spell.DIRECTIONAL).

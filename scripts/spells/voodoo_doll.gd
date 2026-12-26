@@ -131,3 +131,8 @@ func shake_offset() -> float:
 ## the wizard of the person at this machine.
 class Pointer extends Node:
 	var target: Node2D
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([])

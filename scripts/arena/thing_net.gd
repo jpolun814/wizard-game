@@ -12,6 +12,11 @@ extends Node
 ## `struck`.
 
 const PLACED_EVERY := 0.05  # seconds between two words of where a walking thing is
+const MISSED_KEPT := 64  # words kept about things this machine has not got (yet)
+
+# the last word about each thing that was not here to take it: a machine that came in late may hear
+# of a wall's wear before it is told of the wall (see StandingCasts)
+var _missed := {}
 
 
 func _init() -> void:
@@ -61,6 +66,11 @@ static func strike(thing: Node, damage: float, at: Vector2) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _told(thing_name: String, what: Array) -> void:
+	if not get_parent().has_node(NodePath(thing_name)):
+		_missed[thing_name] = what
+		if _missed.size() > MISSED_KEPT:
+			_missed.erase(_missed.keys()[0])
+		return
 	var thing := _told_of(thing_name)
 	if thing != null:
 		thing.heard(what)
@@ -80,6 +90,14 @@ func _struck(thing_name: String, damage: float, at: Vector2) -> void:
 	if (thing != null and not thing.is_queued_for_deletion() and not Net.server_drives
 			and decides(thing)):
 		thing.struck(damage, at)
+
+
+## A thing made late takes the word that came before it did.
+func apply_missed(thing: Node) -> void:
+	var thing_name := String(thing.name)
+	if _missed.has(thing_name) and thing.has_method(&"heard"):
+		thing.heard(_missed[thing_name])
+	_missed.erase(thing_name)
 
 
 ## The thing a message is about, when it comes from the machine that decides for it, or the host.

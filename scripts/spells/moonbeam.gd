@@ -107,3 +107,8 @@ func _draw() -> void:
 			Color(1, 1, 1, fade * shimmer))
 	Fx.draw_glow(self, Vector2(0, -6), light_radius * 0.45,
 		Color(PALE.r, PALE.g, PALE.b, 0.16 * fade * shimmer))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

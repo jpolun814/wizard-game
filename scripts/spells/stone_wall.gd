@@ -20,6 +20,7 @@ var _stages: Array[Texture2D] = []  # the face whole, part crumbled and mostly c
 var _health := 0.0
 var _grow := 0.05  # how much of its length has grown, 0 to 1
 var _slab: StaticBody2D
+var _growing: Tween
 var _max_health := 0.0
 
 
@@ -41,12 +42,13 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	collision_mask = 1  # shots live on layer 1
 	area_entered.connect(_on_struck)
 	_add_slab()
-	# pebbles shifting as the slab comes out, not before it moves
-	get_tree().create_timer(0.15).timeout.connect(func() -> void: Sfx.cue("Stone Wall", "rocks",
-		origin, -2.0))
-	Sfx.cue("Stone Wall", "rumble", origin)  # and the ground heaving under it
-	Fx.debris(get_parent(), origin, Color("#a08060"), 10, 200.0)
-	GameCamera.shake_scene(get_tree(), 0.2)
+	if not Sfx.muted:  # (made quietly for one who comes in late: nothing is to come after)
+		# pebbles shifting as the slab comes out, not before it moves
+		get_tree().create_timer(0.15).timeout.connect(func() -> void: Sfx.cue("Stone Wall", "rocks",
+			origin, -2.0))
+		Sfx.cue("Stone Wall", "rumble", origin)  # and the ground heaving under it
+		Fx.debris(get_parent(), origin, Color("#a08060"), 10, 200.0)
+		GameCamera.shake_scene(get_tree(), 0.2)
 
 
 ## True where a point lies in the wall once it has grown, so that liquid (which reads the ground by
@@ -73,10 +75,10 @@ func _add_slab() -> void:
 	_slab.add_child(block)
 	_slab.scale = Vector2(_grow, 1.0)  # the slab is solid only as far as it has grown
 	add_child(_slab)
-	var growing := create_tween().set_parallel()
-	growing.tween_property(self, "_grow", 1.0,
+	_growing = create_tween().set_parallel()
+	_growing.tween_property(self, "_grow", 1.0,
 		0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	growing.tween_property(_slab, "scale:x", 1.0,
+	_growing.tween_property(_slab, "scale:x", 1.0,
 		0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
@@ -156,3 +158,14 @@ func _draw() -> void:
 	# The slab slides out of its foot: what is seen is the far end of it, pushed out first, and not the
 	# near end uncovered bit by bit.
 	draw_texture_rect_region(picture, rect, Rect2(size.x - shown, 0.0, shown, size.y))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_health", "_grow"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if _grow >= 1.0:  # it has slid out: it is not seen doing it again
+		_growing.kill()
+		_slab.scale = Vector2.ONE

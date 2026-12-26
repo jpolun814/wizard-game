@@ -40,18 +40,29 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 	if caster_node is ShadowSelf:
 		(caster_node as ShadowSelf).show_spell(spell, float(info.get("facing", 0.0)))
 	_trace_from_staff(cast)
+	var measured := info.duplicate(true)  # (as the recipe gets it, for one who comes in later)
+	measured.erase("leeched")
+	measured.erase("ahead")
+	var made := make(cast)
+	caster_node.made[spell] = made
+	_arena.standing.keep(cast, measured, made)
+
+
+## Runs the recipe of a cast and gives what it made: nothing is paid, written down or let go of. So
+## is a cast made again on a machine that came in after it (StandingCasts).
+func make(cast: SpellCast) -> Array:
 	var made: Array = []
 	var note := func(node: Node) -> void: made.append(node)
 	_arena.child_entered_tree.connect(note)
-	if _recipes.has(spell):
-		_recipes[spell].call(cast)
+	if _recipes.has(cast.spell):
+		_recipes[cast.spell].call(cast)
 	else:
 		_simple_effect(cast)
 	_arena.child_entered_tree.disconnect(note)
 	for node: Node in cast.kept:
 		if not made.has(node):
 			made.append(node)
-	caster_node.made[spell] = made
+	return made
 
 
 ## What is written down about a cast, and what a cast does to others before its own work: nothing it

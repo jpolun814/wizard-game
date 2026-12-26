@@ -260,3 +260,8 @@ func hit_source() -> Object:
 
 
 ## Rewind: its own record (`_trail`) says where the puffs were and whether it breathed.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

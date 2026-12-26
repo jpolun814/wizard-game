@@ -37,6 +37,7 @@ var things := ThingNet.new()  # keeps what spells leave standing the same on eve
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
 var casts := CastSpawn.new(self)  # how a cast reaches the machines the dedicated server plays for
+var standing := StandingCasts.new(self)  # and how one who comes in late is shown them
 var rituals := Rituals.new(self)  # the chants
 
 var casting := Casting.new(self)  # what happens when a stroke has been read
@@ -113,6 +114,7 @@ func _build_steps() -> Array[Callable]:
 
 func _enter() -> void:
 	add_child(casts)
+	add_child(standing)
 	add_child(reveal)
 	add_child(things)
 	MatchHost.hold_state(self)
@@ -308,16 +310,16 @@ func _ask_to_read(pickup_name: String) -> void:
 	read_page(pickup, asker)
 
 
-## On the host: a machine that has come into this scene is told the pits dug in it, and which pages
-## have been read, so that it does not offer a page that is no longer there.
+## A machine that has come into this scene is told what stands in it (see StandingCasts) and, by the
+## host, which pages have been read, so that it does not offer a page that is no longer there.
 func _peers_changed() -> void:
+	standing.peers_changed()  # (every machine tells of the casts it speaks for)
 	if not Net.online() or not Net.is_host():
 		return
 	var here := Net.peers_here()
 	for peer in here:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
-			_ground.tell_digs(peer)
 			if not _taken_reads.is_empty():
 				_pages_gone.rpc_id(peer, _taken_reads)
 			if not _bonds_done.is_empty():

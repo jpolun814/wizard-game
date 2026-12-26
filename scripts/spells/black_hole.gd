@@ -100,3 +100,8 @@ func rewind_state() -> Dictionary:
 
 func rewind_to(state: Dictionary) -> void:
 	_age = state["age"]
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_collapsed"])

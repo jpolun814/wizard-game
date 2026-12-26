@@ -71,3 +71,8 @@ func _another_holds() -> bool:
 		if vacuum != self and vacuum.target == target:
 			return true
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

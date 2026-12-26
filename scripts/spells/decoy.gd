@@ -235,3 +235,8 @@ func _vanish() -> void:
 	remove_from_group("decoys")
 	Fx.burst(get_parent(), center(), Color("#9a70d0"), 14, 110.0, 0.5, true)
 	queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "hp", "_facing"])

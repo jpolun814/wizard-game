@@ -136,3 +136,8 @@ func _fade() -> void:
 		if wizard.brain != null and SpellTargets.center_of(wizard).distance_to(heart) < WITNESS:
 			wizard.brain.saw_a_mirage_fade()
 	remove_from_group("pages")
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_state", "_vis", "_fading"])

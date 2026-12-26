@@ -194,3 +194,12 @@ func rewind_state() -> Dictionary:
 func rewind_to(state: Dictionary) -> void:
 	_age = state["age"]
 	global_position = state["pos"]
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_burn", "_exploded"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	_sun.visible = not _exploded

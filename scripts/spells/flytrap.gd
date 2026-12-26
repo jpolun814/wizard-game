@@ -230,3 +230,19 @@ func danger_at(point: Vector2) -> bool:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return super() + PackedStringArray(["_age", "_state", "_hold", "_bites"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	super(_said)
+	if _state == "spitting":
+		_state = "holding"  # (with no one in its mouth it lets go at once, and withers)
+	if _state == "holding":
+		_picture.modulate = Color.WHITE
+		_picture.speed_scale = 1.0
+		_picture.play("snap")
+		_sink.call_deferred(0.0)
