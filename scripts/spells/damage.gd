@@ -58,8 +58,8 @@ static func from_the_striker(amount: int, by: Node) -> int:
 	return amount
 
 
-## A heavy enough blow breaks a frozen wizard out of the ice and does more for it. (A creature
-## breaks out of its ice in its own `take_damage`.)
+## Any blow of force, however light, breaks a frozen wizard out of the ice and does more for it.
+## (A creature breaks out of its ice in its own `take_damage`.)
 static func out_of_the_ice(body: Node, amount: int, kind: String) -> int:
 	if body is Wizard and SpellTargets.decides() and shatters(kind) and body.is_frozen():
 		amount = roundi(amount * SHATTER)

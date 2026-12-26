@@ -7,9 +7,10 @@ extends Node2D
 ## wherever the mouth
 ## is: jump and it rises with you, turn round and it turns with you. Each puff of flame flies on its
 ## own once it has
-## left the mouth, so the stream trails and bends as you move. It is ordinary fire, so the ground,
-## stone walls and
-## stop it (ice does not: it melts), and a Barrier keeps it off you.
+## left the mouth, so the stream trails and bends as you move. It is ordinary fire: the ground and
+## stone walls stop it, and it melts ice and snow as any fire does (see Pond, IceSheet, Blizzard),
+## so ice on a pond holds it back only until it has melted. A Barrier does not keep it off: a
+## Barrier turns away shots, and a breath is not one.
 
 const LIFE := 1.1          # how long the fire pours out
 const TICK := 0.2          # how often it burns what it touches
@@ -119,21 +120,15 @@ func drawn_length() -> float:
 	return _flame_ends_at
 
 
-## How far from the mouth, along the breath, the nearest wall is. Ice does not stop the flame (it
-## melts), so the ray looks past any ice,
-## as the puffs do. Nothing in the way gives infinity.
+## How far from the mouth, along the breath, the nearest wall is. Nothing in the way gives
+## infinity.
 func _wall_distance() -> float:
 	var query := PhysicsRayQueryParameters2D.create(_mouth, _mouth + _direction() * (reach + 40.0))
 	query.collision_mask = 1  # the ground and stone walls
-	var space := get_world_2d().direct_space_state
-	for _i in 4:
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			return INF
-		if not hit["collider"].is_in_group("ice"):
-			return _mouth.distance_to(hit["position"])
-		query.exclude.append(hit["rid"])
-	return INF
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return INF
+	return _mouth.distance_to(hit["position"])
 
 
 func _caster_alive() -> bool:
@@ -178,8 +173,6 @@ func _move_puffs(delta: float) -> void:
 		var query := PhysicsRayQueryParameters2D.create(puff["pos"], puff["pos"] + step)
 		query.collision_mask = 1  # the ground and stone walls
 		var hit := space.intersect_ray(query)
-		if not hit.is_empty() and hit["collider"].is_in_group("ice"):
-			hit = {}  # flame passes through ice and melts it
 		if hit.is_empty():
 			puff["pos"] += step
 			puff["vel"] *= 1.0 - DRAG * delta

@@ -174,9 +174,40 @@ func test_fire_breath_does_what_its_page_says() -> void:
 	for tick in 5:
 		breath._burn()
 	assert_almost_eq(_lost(_lab.player), 12.0, 1.0, "a second of ticks, every one landing")
+	_put_player(Vector2(60.0, 0.0))
+	_lab.player.shield_time = 10.0  # (a Barrier turns away shots, and a breath is not one)
+	breath._puffs[0]["pos"] = _lab.player.center()
+	for tick in 5:
+		breath._burn()
+	assert_gt(_lost(_lab.player), 0.0, "through a Barrier")
+	_lab.player.shield_time = 0.0
 	_lab.player.burning_time = 0.0
 	breath.free()
 	by.queue_free()
+
+
+func test_fire_breath_melts_the_ice_on_a_pond() -> void:
+	var pool: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if not pond.lava:
+			pool = pond
+	var middle := pool.global_position.x + pool.width * 0.5
+	var ice := Vector2(middle, pool.surface_at(middle))
+	assert_true(pool.freeze_span(middle - 64.0, middle + 64.0, 30.0))
+	await wait_physics_frames(2)
+	assert_true(pool.covers(ice), "frozen")
+	var by := _wizard(Vector2(900.0, 0.0))
+	by.global_position = ice + Vector2(-60.0, -60.0)
+	var breath := FireBreath.new()
+	breath.dice = _lab.state.dice.branch()
+	breath.caster = by
+	breath.aim = PI / 4.0
+	_lab.add_child(breath)
+	await wait_physics_frames(30)
+	assert_false(pool.covers(ice), "melted")
+	if is_instance_valid(breath):
+		breath.free()
+	by.free()
 
 
 func test_a_shadows_skeleton_serves_the_one_it_is_of() -> void:
