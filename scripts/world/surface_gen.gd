@@ -26,6 +26,12 @@ const LEDGE := 3
 # columns each side of a volcano's middle that are level: the rim round its crater
 const RIM := 11
 const CRATER_WIDTH := 16    # the bowl in a volcano's top
+# the ashlands' lava lakes, in channels of lava two columns wide: a lake is 5 * channels + 3 columns
+# wide, an island at each end and between each two. One channel is the narrowest that is still a
+# lake: it cannot be walked, only jumped (at 8 columns, in one leap, which covers about ten).
+const LAKE_CHANNELS := Vector2i(1, 6)
+# columns between a start and the nearest lava: a second's run (9.4 columns) and no nearer
+const LAVA_CLEAR := ceili(Wizard.SPEED / ArenaGen.TILE)
 # the jungle's pools: the columns of water one may be wide between two trees (alone) or beside
 # another (paired) or beside the one tree of a narrow world, the dry ground at least between two,
 # and the rows deep
@@ -161,7 +167,7 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 		craters.append({"x": middle_column, "row": rim_row})
 	var castles := _castles_of(width, floor_row, pinned) if biome == "castle" else ([] as Array[int])
 	var starts := _starts(width, castles, volcanoes)
-	# a world that is all surface starts its wizards a quarter of the way apart, each on a level shelf
+	# a world that is all surface starts its wizards evenly along it, each on a level shelf
 	# cut into whatever ground is there
 	if castles.is_empty():
 		for spot in starts:
@@ -173,7 +179,8 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	# Pools, after the ground is smooth: each is dug into a level stretch of its own, far enough from
 	# any other level ground
 	# that the ground between can slope from one to the other.
-	var ponds := _dig_lava(floor_row, pinned, craters, width, biome, rng)
+	# (the middle is a start too: a match played over a network puts someone there)
+	var ponds := _dig_lava(floor_row, pinned, craters, starts + [middle], biome, rng)
 	_relax(floor_row, pinned, limits)
 	# Two shelves may stand nearer than the ground between them can slope. The ground gives way there
 	# rather than leave a cliff no one can climb: this is the ground as it is carved, and all that is
@@ -233,11 +240,12 @@ static func _castles_of(width: int, floor_row: PackedInt32Array,
 
 
 ## The dry bowl in the top of each volcano is cut first (lava fills it only when the volcano erupts:
-## see Eruption). Then the ashlands' lava lakes, each dug into a level stretch of its own, far
-## enough from any other level ground that the ground between can slope from one to the other.
-## Returns the lakes.
+## see Eruption). Then the ashlands' two or three lava lakes, each dug into a level stretch of its
+## own: every place a lake of each width can go is listed, and the seed takes a width that fits
+## somewhere and then one of its places, so a narrow world has narrower lakes, and fewer only where
+## no more fit. Returns the lakes.
 static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
-	width: int, biome: String, rng: RandomNumberGenerator) -> Array:
+	starts: Array, biome: String, rng: RandomNumberGenerator) -> Array:
 	var ponds := []
 	for crater in craters:
 		var a: int = crater["x"] - CRATER_WIDTH / 2
@@ -246,25 +254,76 @@ static func _dig_lava(floor_row: PackedInt32Array, pinned: PackedByteArray, crat
 	if biome != "ashlands":
 		return ponds
 	for k in rng.randi_range(2, 3):
-		for attempt in 24:
-			# a lava lake ends in an island, as it begins
-			var pool_width := 5 * rng.randi_range(3, 6) + 3
-			var a := rng.randi_range(MARGIN + 14, width - MARGIN - 1 - pool_width - 14)
-			var level := floor_row[a - 1]
-			if _near_a_start(width, a - POOL_PAD, a + pool_width + POOL_PAD):
-				continue
-			if not _room_to_slope(floor_row, pinned, a - POOL_PAD, a + pool_width - 1 + POOL_PAD,
-				level) or _on_a_volcano(craters, a - POOL_PAD, a + pool_width + POOL_PAD):
-				continue
-			for c in range(a - POOL_PAD, a + pool_width + POOL_PAD):
-				floor_row[c] = level
-				pinned[c] = 1
-			for c in range(a, a + pool_width):
-				floor_row[c] = _lava_floor(c - a, level, 1)
-			ponds.append({"a": a, "b": a + pool_width - 1, "surface": level, "depth": 1, "lava": true,
-				"islands": true})
+		var fits := _lake_fits(floor_row, pinned, craters, starts, ponds)
+		if fits.is_empty():
 			break
+		var widths := fits.keys()
+		var wide: int = widths[rng.randi() % widths.size()]
+		var places: Array = fits[wide]
+		var place: Vector2i = places[rng.randi() % places.size()]
+		var a := place.x
+		var level := place.y
+		for c in range(a - POOL_PAD, a + wide + POOL_PAD):
+			floor_row[c] = level
+			pinned[c] = 1
+		for c in range(a, a + wide):
+			floor_row[c] = _lava_floor(c - a, level, 1)
+		ponds.append({"a": a, "b": a + wide - 1, "surface": level, "depth": 1, "lava": true,
+			"islands": true})
 	return ponds
+
+
+## Where another lava lake can go: {width: [Vector2i(first column, row of its shores)]}, with no
+## entry for a width that fits nowhere. A lake and its shores are off the volcanoes and clear of the
+## other lakes, its lava is LAVA_CLEAR columns from every start, and its shores' row is one that all
+## the level ground there is can slope to. A shore may be a start's level shelf, when the lake lies
+## at that row; the lake itself takes none of it.
+static func _lake_fits(floor_row: PackedInt32Array, pinned: PackedByteArray, craters: Array,
+	starts: Array, ponds: Array) -> Dictionary:
+	var width := floor_row.size()
+	# the highest and lowest row each column may be at, for level ground there to slope to (a row to
+	# a column) every pinned column: swept from one end and then from the other
+	var least := PackedInt32Array()
+	var most := PackedInt32Array()
+	least.resize(width)
+	most.resize(width)
+	for c in width:
+		least[c] = floor_row[c] if pinned[c] == 1 else 0
+		most[c] = floor_row[c] if pinned[c] == 1 else SKY_FLOOR_ROW
+	for c in range(1, width):
+		least[c] = maxi(least[c], least[c - 1] - 1)
+		most[c] = mini(most[c], most[c - 1] + 1)
+	for c in range(width - 2, -1, -1):
+		least[c] = maxi(least[c], least[c + 1] - 1)
+		most[c] = mini(most[c], most[c + 1] + 1)
+	var fits := {}
+	for channels in range(LAKE_CHANNELS.x, LAKE_CHANNELS.y + 1):
+		var wide := 5 * channels + 3
+		for a in range(MARGIN + POOL_PAD, width - MARGIN - POOL_PAD - wide + 1):
+			var from := a - POOL_PAD
+			var to := a + wide - 1 + POOL_PAD
+			if (_on_a_volcano(craters, from, to)
+					# (its lava begins past the island at each end)
+					or starts.any(func(start: int) -> bool:
+						return start > a + 3 - LAVA_CLEAR and start < a + wide - 4 + LAVA_CLEAR)
+					or ponds.any(func(pond: Dictionary) -> bool:
+						return from <= pond["b"] + POOL_PAD and to >= pond["a"] - POOL_PAD)
+					or pinned.slice(a, a + wide).has(1)):
+				continue
+			var lowest := 0
+			var top := 0
+			var bottom := SKY_FLOOR_ROW
+			for c in range(from, to + 1):
+				lowest = maxi(lowest, floor_row[c])
+				top = maxi(top, least[c])
+				bottom = mini(bottom, most[c])
+			if top > bottom:
+				continue
+			if not fits.has(wide):
+				fits[wide] = []
+			# at the lowest ground it takes, or as near that as the ground round it allows
+			fits[wide].append(Vector2i(a, clampi(lowest, top, bottom)))
+	return fits
 
 
 ## The jungle's water: one or two pools on the ground between the two giant trees, or in a world too
@@ -385,16 +444,6 @@ static func _volcanoes(biome: String, n: int, rng: RandomNumberGenerator) -> Arr
 	return out
 
 
-## True when the columns from to are within a few columns of a place a wizard may start from in an
-## open world (a quarter of the way
-## along it, each time over), so no pool is ever the first thing someone lands in.
-static func _near_a_start(width: int, from: int, to: int) -> bool:
-	for spot in _starts(width, []):
-		if to >= spot - 12 and from <= spot + 12:
-			return true
-	return false
-
-
 ## True when any part of the columns from to is on a volcano (the ground there climbs, so no pool is
 ## dug into it).
 static func _on_a_volcano(craters: Array, from: int, to: int) -> bool:
@@ -506,24 +555,6 @@ static func _landmarks(biome: String, floor_row: PackedInt32Array, craters: Arra
 static func _lava_floor(k: int, level: int, depth: int) -> int:
 	# shallow enough to climb out of: a wall of two rows, which a jump clears
 	return level - 1 if k % 5 < 3 else level + depth
-
-
-## True when level ground at a height can be made over the columns from to, without a cliff to any
-## level ground (a pinned
-## column) nearby: each is at least as many columns away as it is rows higher or lower.
-static func _room_to_slope(floor_row: PackedInt32Array, pinned: PackedByteArray, from: int, to: int,
-	level: int) -> bool:
-	for c in range(maxi(0, from - 70), mini(floor_row.size(), to + 71)):
-		if pinned[c] == 0 and c >= from and c <= to:
-			continue
-		if pinned[c] == 0:
-			continue
-		var distance := maxi(from - c, c - to)
-		if c >= from and c <= to:
-			return false
-		if absi(floor_row[c] - level) > distance:
-			return false
-	return true
 
 
 ## How far above (negative) or below the plains each column of a biome sits.

@@ -39,7 +39,8 @@ extends RefCounted
 ## as `net_casting` and `net_cast_color`.
 ## 12 (2026-12-26): the jungle has pools again, and one seed lays pages in other places: worlds lay
 ## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the sky's
-## and a crowded cave world's pages lie elsewhere.
+## and a crowded cave world's pages lie elsewhere; and the ashlands have their lava lakes in every
+## world, not only the first, in other places and widths.
 const PROTOCOL := 12
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
