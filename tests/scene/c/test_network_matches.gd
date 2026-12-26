@@ -233,3 +233,17 @@ func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_
 	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
 	assert_eq(world.player.collision_layer, 0, "it is in the way")
 	assert_false(SpellTargets.standing(get_tree()).has(world.player))
+
+
+## #419: a --server game has nobody at it either, and tells whoever joins: its wizard, which a
+## brain plays, is no person of theirs to write down as one.
+func test_a_joiner_of_a_server_nobody_is_at_takes_its_wizard_for_a_brains() -> void:
+	var world := await _first_world()
+	assert_true(ArenaSpawns.add_person(world, 1, world.player.global_position).human,
+		"a friend who hosts is a person")
+	Net._take_welcome(NetJoin.welcome(false, true))
+	world.get_node(WizardNet.name_for(1)).free()
+	assert_false(Net.server_drives, "the joiner drives their own wizard there")
+	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+	Net.leave()
+	assert_false(Net.nobody_at(1), "the next game is told anew")

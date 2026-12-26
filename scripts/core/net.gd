@@ -83,6 +83,8 @@ var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one 
 ## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
+# true on a machine joined to a --server game, which is told that nobody is at its host
+var _host_unmanned := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
@@ -269,6 +271,7 @@ func leave() -> void:
 	_gates = NetInput.Gates.new()
 	scene = ""
 	server_drives = netserver
+	_host_unmanned = false
 	input_ticks = 0
 	acked = 0
 
@@ -441,12 +444,24 @@ func _on_peer_authenticating(peer: int) -> void:
 ## refusal, so the joiner shows why it was turned away.
 func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 	var word := data.get_string_from_utf8()
-	if word == NetJoin.OK or word == NetJoin.OK_SERVER:
-		server_drives = word == NetJoin.OK_SERVER
+	if [NetJoin.OK, NetJoin.OK_SERVER, NetJoin.OK_UNMANNED].has(word):
+		_take_welcome(word)
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
 	elif word == NetJoin.REFUSED:
 		_refused = true  # _drop keeps this reason for the first screen
 		_drop.call_deferred(NetJoin.REFUSED)  # (not inside the poll that brought the word)
+
+
+## What the host's word says of the game joined.
+func _take_welcome(word: String) -> void:
+	server_drives = word == NetJoin.OK_SERVER
+	_host_unmanned = word == NetJoin.OK_UNMANNED
+
+
+## True for a seat in the roster with no person at it: the first, the host's, of a dedicated
+## server's game. A brain plays that wizard there.
+func nobody_at(peer: int) -> bool:
+	return peer == 1 and (dedicated or server_drives or _host_unmanned)
 
 
 ## The host's check of a joiner's hello. A game with another protocol is told to update and is not
@@ -461,7 +476,7 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
-	scene_mp.send_auth(peer, (NetJoin.OK_SERVER if netserver else NetJoin.OK).to_utf8_buffer())
+	scene_mp.send_auth(peer, NetJoin.welcome(netserver, dedicated).to_utf8_buffer())
 	scene_mp.complete_auth(peer)
 	_gates.of(peer)
 
