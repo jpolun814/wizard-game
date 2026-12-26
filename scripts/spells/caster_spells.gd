@@ -266,14 +266,8 @@ func _shadow_step(c: SpellCast) -> void:
 	end.x = clampf(end.x, _arena.gen.left_edge() + 14.0, _arena.gen.right_edge() - 14.0)
 	end = _out_of_rock(start, end)
 	var blow := RefCounted.new()  # (one step is one source of harm: see Wizard.take_damage)
-	for body in SpellTargets.all(_arena.get_tree()):
-		if body == caster:
-			continue
-		var middle := SpellTargets.center_of(body)
-		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20),
-			end + Vector2(0, -20))
-		if closest.distance_to(middle) <= 24.0:
-			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster, true, blow)
+	for body in _swept_by(caster, end - start):
+		SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster, true, blow)
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end
@@ -281,6 +275,17 @@ func _shadow_step(c: SpellCast) -> void:
 	caster.velocity = Vector2.ZERO
 	Fx.step_swirl(_arena, start, end, color, 60.0, 24.0, 12, 120.0)
 	Sfx.cue("Shadow Step", "dark_whoosh", end, -2.0)  # a low whoosh like the other Shadow spells
+
+
+## Every body but the caster that the caster's own hitbox passes over on the way along `motion`:
+## it is the body that goes, so all of it strikes.
+func _swept_by(caster: Wizard, motion: Vector2) -> Array:
+	var struck := []
+	var hitbox := caster.get_node("CollisionShape2D") as CollisionShape2D
+	for body in SpellTargets.all(_arena.get_tree()):
+		if body != caster and Touching.sweeps(hitbox.shape, hitbox.global_transform, motion, body):
+			struck.append(body)
+	return struck
 
 
 ## The last spot on the way from start to end where a body fits: feet, middle and head all clear of

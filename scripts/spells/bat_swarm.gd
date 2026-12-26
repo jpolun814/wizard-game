@@ -7,7 +7,7 @@ extends Node2D
 ## wind does not move it and light and fire do not scatter it.
 
 const SPEED := 170.0
-const HALF := Vector2(46.0, 24.0)
+const HALF := Vector2(46.0, 24.0)  # the swarm's box, to each side of its middle: its hitbox
 const BITE := 4.0
 const EVERY := 0.5
 const COUNT := 9
@@ -24,11 +24,13 @@ var _clear := false
 var _bitten := {}         # body -> the age it may be bitten again
 var _bats: Array = []     # {offset, phase, flap}
 var _bite := BITE
+var _box := RectangleShape2D.new()
 
 
 func _ready() -> void:
 	_bite = Spell.grown_for("Bat Swarm", "damage", BITE * 2.0, level) * EVERY
 	_v = Vector2.from_angle(aim) * SPEED
+	_box.size = HALF * 2.0
 	add_to_group("danger")
 	add_to_group("lasting")
 	z_index = 5
@@ -70,17 +72,11 @@ func _hits_rock(step: Vector2) -> bool:
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _inside(point: Vector2) -> bool:
-	var local := point - global_position
-	return absf(local.x) <= HALF.x and absf(local.y) <= HALF.y + 16.0
-
-
 func _gnaw() -> void:
-	if not _clear and is_instance_valid(caster) and not _inside(caster.center()):
+	if not _clear and is_instance_valid(caster) and not Touching.touches(_box, global_transform,
+			caster):
 		_clear = true
-	for body in SpellTargets.all(get_tree()):
-		if not _inside(SpellTargets.center_of(body)):
-			continue
+	for body in Touching.touched(get_tree(), _box, global_transform):
 		if body == caster and not _clear:
 			continue
 		if body.is_in_group("wizards") and WizardStatus.has_shield(body as Wizard):
@@ -98,7 +94,9 @@ func hit_source() -> Object:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _inside(point) or _inside(point - _v * 0.5)
+	# (where it is, and where it will be in half a second)
+	return (Touching.would_touch(_box, global_transform, point)
+		or Touching.would_touch(_box, global_transform.translated(_v * 0.5), point))
 
 
 func _scatter() -> void:
