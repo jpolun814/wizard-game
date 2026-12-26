@@ -51,6 +51,8 @@ extends RefCounted
 ## have got to, burning ground (StandingCasts._left_burning), the water spells have moved (_poured)
 ## and what the fallen left (World._laid_before); a --server game says nobody is at it
 ## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle.
+## The end of a Vacuum is told through ThingNet, by the machine that drives its caster: an older
+## build never says it, so its bubbles would stay (#425).
 const PROTOCOL := 13
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

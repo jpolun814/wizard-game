@@ -104,8 +104,12 @@ func _vacuum(c: SpellCast) -> void:
 		_say_no_one(c, Color("#a8d8ff"))
 		return
 	var vacuum := Vacuum.new()
+	vacuum.name = c.named("Vacuum")
 	vacuum.target = smothered
-	vacuum.caster = c.caster
+	if c.caster != null:
+		vacuum.caster = c.caster
+		# (who says when its caster's hurt ends it)
+		vacuum.set_multiplayer_authority(c.caster.get_multiplayer_authority())
 	c.add(vacuum)
 
 
