@@ -13,7 +13,7 @@ const MOST_FALL := 170.0
 const SIDE := 150.0        # the most sideways speed of a spark
 const HARM := 3
 const EVERY := 0.25        # the least time between two sparks burning the same body
-const TOUCH := 12.0
+const HOT := 4.5  # the radius of a spark's hot head, half its picture's height: its hitbox
 const LIGHT := 300.0
 const GLOW := 3.0       # how bright the burst is at first: a flash that shows the ground under it
 const ART := preload("res://art/fx/firework_spark.png")
@@ -137,10 +137,9 @@ func _touch() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if _age < float(_burnt_at.get(body, 0.0)):
 			continue
-		var middle := SpellTargets.center_of(body)
+		var hitbox := Touching.of(body)
 		for spark in _sparks:
-			var at: Vector2 = spark["pos"]
-			if absf(at.x - middle.x) < TOUCH and absf(at.y - middle.y) < TOUCH * 3.0:
+			if hitbox.meets_circle(spark["pos"], HOT):
 				_burnt_at[body] = _age + EVERY
 				# (EVERY is all the pause there is: the longer one a wizard has after a blow would turn away
 				# every other spark, and other blows with it)
