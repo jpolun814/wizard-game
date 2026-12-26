@@ -8,6 +8,12 @@ uniform float obsidian = 0.0;                   // 0 to 1: how far the body has 
 uniform float aura = 0.0;                       // 0 to 1: how strongly a blood veil tints the body red
 uniform float stone = 0.0;                      // 0 to 1: how far the gray of the picture is the world's ground (a Golem)
 uniform sampler2D ground : filter_nearest, repeat_enable;  // the ground's own texture, which the stone is cut from
+// Optional runtime palette recolor (replaces the magenta key ramp written by build.py).
+uniform bool use_palette = false;
+uniform vec4 pal_0 : source_color = vec4(1.0);
+uniform vec4 pal_1 : source_color = vec4(1.0);
+uniform vec4 pal_2 : source_color = vec4(1.0);
+uniform vec4 pal_3 : source_color = vec4(1.0);
 
 varying vec2 reach;  // where this pixel is in the world, measured from the sprite's origin: the stone moves with the body
 varying vec2 place;  // where it is in the sprite
@@ -25,7 +31,14 @@ void fragment() {
 	if (place.y > cut) {
 		discard;
 	}
-	vec4 c = texture(TEXTURE, UV) * modulate_color;
+	vec4 tex = texture(TEXTURE, UV);
+	if (use_palette && tex.a > 0.0 && abs(tex.r - tex.b) < 0.02 && tex.g < tex.r - 0.05) {
+		float f = tex.g;
+		float k = (tex.r - f) / max(1.0 - f, 0.01);
+		vec3 mapped = k >= 0.835 ? pal_0.rgb : k >= 0.624 ? pal_1.rgb : k >= 0.388 ? pal_2.rgb : pal_3.rgb;
+		tex.rgb = mix(mapped, vec3(1.0), f);
+	}
+	vec4 c = tex * modulate_color;
 	if (stone > 0.0) {
 		// The gray of the picture is stone: the ground's own texture, at the ground's own size, shaded as the picture is.
 		float gray = 1.0 - smoothstep(0.04, 0.14, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)));

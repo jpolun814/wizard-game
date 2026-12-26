@@ -52,6 +52,7 @@ var _cast_face := false
 var _was_floor := true
 var _fall_speed := 0.0
 var _last_facing := 1.0
+var _last_vx := 0.0
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -277,6 +278,8 @@ func _ground_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String
 		_standing_for = 0.0
 		if _knock_left > 0.0:
 			return "knockback"
+		if _pull_left > 0.0:
+			return "pulled"
 		if w.feather_time > 0.0 and w.velocity.y > 0.0:
 			return "float"
 		return "jump" if w.velocity.y < 0.0 else "fall"
@@ -286,11 +289,25 @@ func _ground_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String
 	return _walking_pose(w, delta, turned, moving)
 
 
-## What a body does on the ground: pulled, stuck, walking, turning, idling.
+## What a body does on the ground: pulled, rest, skid, stuck, walking, turning, idling.
 func _walking_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String:
 	if _pull_left > 0.0:
 		return "pulled"
+	if w.chant_box.open or w.shown_words != "":
+		return "chant"
+	if w.mending.is_on("rest") and not moving:
+		return "rest"
 	var trying := absf(w.pad.sideways()) > 0.1
+	var vx := WizardMotion.own_vx(w)
+	var ice_brake := absf(w.slide) > 60.0 and trying and signf(w.pad.sideways()) != signf(w.slide)
+	var run_brake := trying and signf(w.pad.sideways()) != signf(vx) and absf(vx) > 130.0 and absf(_last_vx) > 130.0
+	if run_brake or ice_brake:
+		_low = "skid"
+		_low_left = length_of("skid")
+		restart = true
+	_last_vx = vx
+	if _low_left > 0.0 and _low == "skid":
+		return _low
 	if (w.root_time > 0.0 or w.tangle_time > 0.0 or w.sink_time > 0.0) and trying:
 		return "stuck"
 	if moving:

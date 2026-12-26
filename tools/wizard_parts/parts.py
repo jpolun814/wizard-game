@@ -90,6 +90,9 @@ SAPPHIRE = ramp("#d8f0ff", "#7ab8ff", "#3a6ae0", "#18246a")
 
 # the magic layer's key greys: near-white, light, mid, deep (+ pure white stays white)
 KEY = [(236, 236, 236), (190, 190, 190), (128, 128, 128), (70, 70, 70)]
+# Body key magenta ramp for runtime shader recoloring (light, mid, dark, deep).
+# Pure magenta (r == b, g == 0) never collides with any fixed color in parts.py or rig.py.
+KEY_RAMP = [(236, 0, 236), (190, 0, 190), (128, 0, 128), (70, 0, 70)]
 WHITE = (255, 255, 255)
 SCHOOL_COLORS = {  # copied from wizard-game scripts/core/spell_data.gd SCHOOL_COLORS: the game's 7 schools
     "Fire": "#ff6a2a", "Water": "#7fd8ff", "Air": "#d8e4ee", "Earth": "#b8864a",
@@ -134,36 +137,51 @@ NO_SKIRT = ("vest", "sash", "waistcoat")  # worn over trousers, with nothing han
 TRIM_SLOTS = ("far_cuff", "near_cuff", "back_trim", "body_trim", "hat_trim")  # layers made only of what is in the trim's color, so the trim can be chosen apart from the cloth
 BODY_SLOTS = ("far_sleeve", "near_sleeve", "back_coat", "torso", "front_coat", "belt", "hat")  # the cloth layers, drawn without it
 
-# z-order, back to front. Each slot's look depends only on the listed options (and variant_key says which choices share a file).
+# Which palette option recolors each slot at runtime (exported to manifest.json for wizard_body.gdshader).
+# Slots absent here (weapon, magic) are not recolored by the body palette shader.
+SLOT_PALETTE = {
+    "far_sleeve": "color", "near_sleeve": "color", "back_coat": "color", "torso": "color",
+    "front_coat": "color", "belt": "color",
+    "far_cuff": "trim", "near_cuff": "trim", "back_trim": "trim", "body_trim": "trim",
+    "far_leg": "trim", "near_leg": "trim", "hat_trim": "trim",
+    "far_arm": "skin", "near_arm": "skin", "far_hand": "skin", "near_hand": "skin",
+    "torso_skin": "skin", "far_bare_leg": "skin", "near_bare_leg": "skin", "head": "skin",
+    "far_boot": "boots", "near_boot": "boots",
+    "hair_back": "hair_color", "hair_front": "hair_color", "beard": "beard_color",
+    "hat": "hat_color",
+}
+
+# z-order, back to front. Colors are NOT baked into the sheets (recolored at runtime by wizard_body.gdshader
+# from the key magenta ramp KEY_RAMP). Only shape-determining options appear in depends_on.
 SLOTS = [
-    ("far_sleeve", ["outfit", "color"]),
-    ("far_arm", ["outfit", "skin"]),
-    ("far_cuff", ["outfit", "trim"]),
-    ("far_hand", ["skin"]),
-    ("far_leg", ["outfit", "trim"]),
-    ("far_bare_leg", ["outfit", "skin"]),
-    ("far_boot", ["boots", "skin"]),
-    ("back_coat", ["outfit", "color"]),
-    ("back_trim", ["outfit", "trim"]),
-    ("torso_skin", ["outfit", "skin"]),
-    ("torso", ["outfit", "color"]),
-    ("near_leg", ["outfit", "trim"]),
-    ("near_bare_leg", ["outfit", "skin"]),
-    ("near_boot", ["boots", "skin"]),
-    ("front_coat", ["outfit", "color"]),
-    ("belt", ["outfit", "color"]),
-    ("body_trim", ["outfit", "trim"]),
-    ("hair_back", ["hair", "hair_color"]),
-    ("head", ["skin"]),
-    ("beard", ["beard", "beard_color"]),
-    ("hair_front", ["hair", "hair_color"]),
-    ("hat", ["hat", "hat_color"]),
-    ("hat_trim", ["hat", "trim"]),
+    ("far_sleeve", ["outfit"]),
+    ("far_arm", ["outfit"]),
+    ("far_cuff", ["outfit"]),
+    ("far_hand", []),
+    ("far_leg", ["outfit"]),
+    ("far_bare_leg", ["outfit"]),
+    ("far_boot", ["boots"]),
+    ("back_coat", ["outfit"]),
+    ("back_trim", ["outfit"]),
+    ("torso_skin", ["outfit"]),
+    ("torso", ["outfit"]),
+    ("near_leg", ["outfit"]),
+    ("near_bare_leg", ["outfit"]),
+    ("near_boot", ["boots"]),
+    ("front_coat", ["outfit"]),
+    ("belt", ["outfit"]),
+    ("body_trim", ["outfit"]),
+    ("hair_back", ["hair"]),
+    ("head", []),
+    ("beard", ["beard"]),
+    ("hair_front", ["hair"]),
+    ("hat", ["hat"]),
+    ("hat_trim", ["hat"]),
     ("weapon", ["weapon"]),
-    ("near_sleeve", ["outfit", "color"]),
-    ("near_arm", ["outfit", "skin"]),
-    ("near_cuff", ["outfit", "trim"]),
-    ("near_hand", ["skin"]),
+    ("near_sleeve", ["outfit"]),
+    ("near_arm", ["outfit"]),
+    ("near_cuff", ["outfit"]),
+    ("near_hand", []),
     ("magic", ["weapon"]),  # key greys: recolour per spell at runtime
 ]
 
@@ -173,29 +191,29 @@ def variant_key(slot, cfg):
     (the build writes an `alias` table into the manifest for the game to find it by)."""
     o = cfg["outfit"]
     if slot in ("far_sleeve", "near_sleeve"):
-        return None if o in SLEEVELESS else cfg["color"]
+        return None if o in SLEEVELESS else "base"
     if slot in ("far_arm", "near_arm"):
-        return cfg["skin"] if o in SLEEVELESS else None
+        return "base" if o in SLEEVELESS else None
     if slot in ("far_cuff", "near_cuff"):
-        return None if o in SLEEVELESS else cfg["trim"]
+        return None if o in SLEEVELESS else "base"
+    if slot in ("far_hand", "near_hand", "head"):
+        return "base"
     if slot in ("far_leg", "near_leg"):
-        return None if o in BARE_LEGS else cfg["trim"]
+        return None if o in BARE_LEGS else "base"
     if slot in ("far_bare_leg", "near_bare_leg"):
-        return cfg["skin"] if o in BARE_LEGS else None
+        return "base" if o in BARE_LEGS else None
     if slot in ("far_boot", "near_boot"):
-        return "bare-" + cfg["skin"] if cfg["boots"] == "bare" else cfg["boots"]
+        return "bare" if cfg["boots"] == "bare" else "boot"
     if slot in ("back_coat", "back_trim"):
-        return o + "-" + cfg["color" if slot == "back_coat" else "trim"] if o in BACK_COAT else None
+        return o if o in BACK_COAT else None
     if slot == "torso_skin":
-        return o + "-" + cfg["skin"] if o in SLEEVELESS else None
+        return o if o in SLEEVELESS else None
     if slot == "front_coat" and o in NO_SKIRT:
         return None
     if slot == "hat":
-        if cfg["hat"] == "none":
-            return None
-        return cfg["hat"] if cfg["hat"] in HAT_NO_COLOR else cfg["hat"] + "-" + cfg["hat_color"]
+        return None if cfg["hat"] == "none" else cfg["hat"]
     if slot == "hat_trim":
-        return cfg["hat"] + "-" + cfg["trim"] if cfg["hat"] in HAT_TRIMMED else None
+        return cfg["hat"] if cfg["hat"] in HAT_TRIMMED else None
     return "-".join(cfg[d] for d in dict(SLOTS)[slot])
 
 
@@ -1517,12 +1535,16 @@ def back_cloth(cv, g, p, o, col):
         more_back(cv, g, p, o, col)
 
 
-def draw_slot(cv, slot, g, p, extra, cfg, frame):
+def draw_slot(cv, slot, g, p, extra, cfg, frame, use_key=False):
     col = dict(COLORS[cfg["color"]])
     if slot in TRIM_SLOTS or slot in ("far_leg", "near_leg"):
-        col["trim"] = TRIMS[cfg["trim"]]
+        col["trim"] = KEY_RAMP if use_key else TRIMS[cfg["trim"]]
+    elif use_key and slot in BODY_SLOTS and slot != "hat":
+        col["main"] = KEY_RAMP
     col["second"] = col["trim"]  # the cloth has no other color of its own: what is not the main color is the trim's, which is chosen
-    skin = SKINS[cfg["skin"]]
+    skin = KEY_RAMP if use_key else SKINS[cfg["skin"]]
+    hair_rmp = KEY_RAMP if use_key else HAIRS[cfg["hair_color"]]
+    beard_rmp = KEY_RAMP if use_key else HAIRS[cfg["beard_color"]]
     o = cfg["outfit"]
     if slot in ("far_sleeve", "far_cuff"):
         sleeve(cv, g["sh_f"], g["el_f"], g["hf"], col)
@@ -1535,7 +1557,15 @@ def draw_slot(cv, slot, g, p, extra, cfg, frame):
     elif slot == "far_bare_leg":
         bare_leg(cv, g, g["kn_f"], g["an_f"], skin)
     elif slot == "far_boot":
-        boot(cv, g, g["kn_f"], g["an_f"], p["ff_ang"], cfg["boots"], skin)
+        if use_key and cfg["boots"] != "bare":
+            old_b = BOOTS[cfg["boots"]]
+            BOOTS[cfg["boots"]] = KEY_RAMP
+            try:
+                boot(cv, g, g["kn_f"], g["an_f"], p["ff_ang"], cfg["boots"], skin)
+            finally:
+                BOOTS[cfg["boots"]] = old_b
+        else:
+            boot(cv, g, g["kn_f"], g["an_f"], p["ff_ang"], cfg["boots"], skin)
     elif slot in ("back_coat", "back_trim"):
         back_cloth(cv, g, p, o, col)
     elif slot == "torso_skin":
@@ -1547,7 +1577,15 @@ def draw_slot(cv, slot, g, p, extra, cfg, frame):
     elif slot == "near_bare_leg":
         bare_leg(cv, g, g["kn_n"], g["an_n"], skin)
     elif slot == "near_boot":
-        boot(cv, g, g["kn_n"], g["an_n"], p["fn_ang"], cfg["boots"], skin)
+        if use_key and cfg["boots"] != "bare":
+            old_b = BOOTS[cfg["boots"]]
+            BOOTS[cfg["boots"]] = KEY_RAMP
+            try:
+                boot(cv, g, g["kn_n"], g["an_n"], p["fn_ang"], cfg["boots"], skin)
+            finally:
+                BOOTS[cfg["boots"]] = old_b
+        else:
+            boot(cv, g, g["kn_n"], g["an_n"], p["fn_ang"], cfg["boots"], skin)
     elif slot == "front_coat":
         front_cloth(cv, g, p, o, col)
     elif slot == "belt":
@@ -1557,17 +1595,25 @@ def draw_slot(cv, slot, g, p, extra, cfg, frame):
         front_cloth(cv, g, p, o, col)
         belt(cv, g, p, o, col)
     elif slot == "hair_back":
-        hair_back(cv, g, p, cfg["hair"], HAIRS[cfg["hair_color"]])
+        hair_back(cv, g, p, cfg["hair"], hair_rmp)
     elif slot == "head":
         head(cv, g, skin)
     elif slot == "beard":
-        beard(cv, g, p, cfg["beard"], HAIRS[cfg["beard_color"]])
+        beard(cv, g, p, cfg["beard"], beard_rmp)
     elif slot == "hair_front":
-        hair_front(cv, g, p, cfg["hair"], HAIRS[cfg["hair_color"]])
+        hair_front(cv, g, p, cfg["hair"], hair_rmp)
     elif slot == "hat":
-        hat(cv, g, p, cfg["hat"], cfg["hat_color"])
+        if use_key and cfg["hat"] not in HAT_NO_COLOR:
+            old_c = COLORS[cfg["hat_color"]]
+            COLORS[cfg["hat_color"]] = dict(main=KEY_RAMP, trim=old_c["trim"])
+            try:
+                hat(cv, g, p, cfg["hat"], cfg["hat_color"])
+            finally:
+                COLORS[cfg["hat_color"]] = old_c
+        else:
+            hat(cv, g, p, cfg["hat"], cfg["hat_color"])
     elif slot == "hat_trim":
-        hat(cv, g, p, cfg["hat"], cfg["hat_color"], trim_ramp=TRIMS[cfg["trim"]])
+        hat(cv, g, p, cfg["hat"], cfg["hat_color"], trim_ramp=(KEY_RAMP if use_key else TRIMS[cfg["trim"]]))
     elif slot == "weapon":
         weapon(cv, g, p, cfg["weapon"])
     elif slot in ("near_sleeve", "near_cuff"):
@@ -1601,15 +1647,15 @@ def apply_xform(px, xf, is_magic):
     return px
 
 
-def render_layer(slot, pose, extra, cfg, frame):
+def render_layer(slot, pose, extra, cfg, frame, use_key=False):
     if slot in TRIM_SLOTS:
-        cv = PartCanvas("trim", TRIMS[cfg["trim"]])
+        cv = PartCanvas("trim", KEY_RAMP if use_key else TRIMS[cfg["trim"]])
     elif slot in BODY_SLOTS:
         cv = PartCanvas("body", COLORS[cfg["hat_color" if slot == "hat" else "color"]]["trim"])
     else:
         cv = PartCanvas()
     g = skeleton(pose)
-    draw_slot(cv, slot, g, pose, extra, cfg, frame)
+    draw_slot(cv, slot, g, pose, extra, cfg, frame, use_key=use_key)
     if slot in ("magic", "far_hand", "near_hand") or slot in TRIM_SLOTS:
         cv.apply_glows()  # light / hands: their shading is drawn by hand, no edge darkening (nor on trim, which lies on the cloth)
     else:

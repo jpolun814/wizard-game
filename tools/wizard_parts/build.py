@@ -17,7 +17,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from parts import SLOTS, OPTIONS, KEY, SPELLS, variant_key, render_layer, W, H, head_point, skeleton, HAT_NO_COLOR  # noqa: E402
+from parts import (SLOTS, OPTIONS, KEY, KEY_RAMP, SLOT_PALETTE, SPELLS, SKINS, HAIRS, COLORS, TRIMS, BOOTS,
+                   variant_key, render_layer, W, H, head_point, skeleton, HAT_NO_COLOR)  # noqa: E402
 from poses import ANIMS, all_frames  # noqa: E402
 
 COLS = 9
@@ -92,12 +93,12 @@ def job(args):
         if old is not None and k in kept:
             sheet[cell(k)] = old[cell(kept[k])]
         else:
-            sheet[cell(k)] = render_layer(slot, p, extra, cfg, i)
+            sheet[cell(k)] = render_layer(slot, p, extra, cfg, i, use_key=True)
     if not sheet[..., 3].any():
         return slot, key, False
     if old is None or not np.array_equal(old, sheet):
         os.makedirs(os.path.join(out, slot), exist_ok=True)
-        Image.fromarray(sheet, "RGBA").save(path, optimize=True)  # (these sheets are in the repository)
+        Image.fromarray(sheet, "RGBA").save(path, compress_level=1)  # scratch sheets: fast save, atlas.py packs them
     return slot, key, True
 
 
@@ -180,6 +181,17 @@ def main():
         animations=frames,
         options=OPTIONS,
         hat_no_color=list(HAT_NO_COLOR),  # hats with no color of their own: the game keeps the same list (PartsLook.HAT_NO_COLOR) and parts_check compares them
+        key_ramp=[list(c) for c in KEY_RAMP],
+        slot_palette=SLOT_PALETTE,
+        palettes=dict(
+            skin={k: [list(c) for c in v] for k, v in SKINS.items()},
+            hair_color={k: [list(c) for c in v] for k, v in HAIRS.items()},
+            beard_color={k: [list(c) for c in v] for k, v in HAIRS.items()},
+            color={k: [list(c) for c in v["main"]] for k, v in COLORS.items()},
+            trim={k: [list(c) for c in v] for k, v in TRIMS.items()},
+            hat_color={k: [list(c) for c in v["main"]] for k, v in COLORS.items()},
+            boots={k: [list(c) for c in v] for k, v in BOOTS.items()},
+        ),
         magic=dict(slot="magic", key_greys=[list(k) for k in KEY], white=[255, 255, 255],
                    rule="each pixel of the magic slot is one of these greys; replace by the cast spell's ramp "
                         "(near-white, light, mid, deep); pure white stays white. See godot/magic_ramp.gdshader.",

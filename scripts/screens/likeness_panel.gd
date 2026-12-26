@@ -12,6 +12,7 @@ signal closed
 
 const MIRROR_FRAME := preload("res://art/ui/mirror_frame.png")
 const MAGIC_SHADER := preload("res://scripts/fx/magic_ramp.gdshader")
+const BODY_SHADER := preload("res://scripts/fx/wizard_body.gdshader")
 const MIRROR_SIZE := Vector2(280.0, 480.0)
 const MIRROR_FEET := Vector2(140.0, 392.0)  # stands on the stone ledge drawn in mirror_frame.png
 const PREVIEW_SCALE := 4.0  # whole numbers only: it is pixel art
@@ -124,6 +125,7 @@ var _grid_host: VBoxContainer
 var _colors_host: VBoxContainer
 var _slots_by_name: Dictionary = {}
 var _magic_mat: ShaderMaterial
+var _thumb_mats: Dictionary = {}  # "option:value" -> cached ShaderMaterial
 
 
 func _ready() -> void:
@@ -532,7 +534,27 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sname == "magic":
 			sp.material = _magic_mat
+		else:
+			var pal := PartFrames.slot_palette(sname, config)
+			if pal.size() == 4:
+				sp.material = _thumb_palette_mat(sname, pal)
 		root.add_child(sp)
+
+
+func _thumb_palette_mat(sname: String, pal: Array[Color]) -> ShaderMaterial:
+	var key := "%s:%s:%s:%s:%s" % [sname, pal[0].to_html(false), pal[1].to_html(false),
+		pal[2].to_html(false), pal[3].to_html(false)]
+	if _thumb_mats.has(key):
+		return _thumb_mats[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = BODY_SHADER
+	mat.set_shader_parameter("use_palette", true)
+	mat.set_shader_parameter("pal_0", pal[0])
+	mat.set_shader_parameter("pal_1", pal[1])
+	mat.set_shader_parameter("pal_2", pal[2])
+	mat.set_shader_parameter("pal_3", pal[3])
+	_thumb_mats[key] = mat
+	return mat
 
 
 func _make_squares(option: String, title: String, config: Dictionary) -> Control:

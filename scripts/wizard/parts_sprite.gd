@@ -9,8 +9,12 @@ extends AnimatedSprite2D
 ## Fade or color it with tint() and give it a material with shade(), not with `modulate` and
 ## `material`, which would miss the group.
 
+const BODY_SHADER := preload("res://scripts/fx/wizard_body.gdshader")
+const SHARED_PARAMS := ["cut", "obsidian", "aura", "stone", "ground"]
+
 var _group := CanvasGroup.new()
 var _layers: Array[AnimatedSprite2D] = []
+var _layer_mats: Array[ShaderMaterial] = []
 var _tint := Color.WHITE
 var _look := ""  # the look of parts worn, "" for another figure
 
@@ -28,20 +32,51 @@ func wear(look: String) -> void:
 	offset = PartFrames.OFFSET
 	if look != _look:
 		_look = look
-		var parts := PartFrames.layers(look)
-		while _layers.size() < parts.size():
+		var specs := PartFrames.layer_specs(look)
+		while _layers.size() < specs.size():
 			var layer := AnimatedSprite2D.new()
 			layer.speed_scale = 0.0  # it never plays on its own: it is put on the body's frame
+			var mat := ShaderMaterial.new()
+			mat.shader = BODY_SHADER
+			layer.material = mat
 			_group.add_child(layer)
 			_layers.append(layer)
+			_layer_mats.append(mat)
 		for k in _layers.size():
-			_layers[k].visible = k < parts.size()
-			_layers[k].sprite_frames = parts[k] if k < parts.size() else null
-			_layers[k].material = material
+			var used := k < specs.size()
+			_layers[k].visible = used
+			if used:
+				var spec: Dictionary = specs[k]
+				_layers[k].sprite_frames = spec["frames"]
+				_apply_palette(_layer_mats[k], spec["palette"])
+			else:
+				_layers[k].sprite_frames = null
 	sprite_frames = PartFrames.clock()
 	_group.visible = true
 	tint(_tint)
+	_sync_shader_params()
 	_follow()
+
+
+func _apply_palette(mat: ShaderMaterial, palette: Array) -> void:
+	var has := palette.size() == 4
+	mat.set_shader_parameter("use_palette", has)
+	if has:
+		mat.set_shader_parameter("pal_0", palette[0])
+		mat.set_shader_parameter("pal_1", palette[1])
+		mat.set_shader_parameter("pal_2", palette[2])
+		mat.set_shader_parameter("pal_3", palette[3])
+
+
+func _sync_shader_params() -> void:
+	var src := material as ShaderMaterial
+	if src == null or src.shader != BODY_SHADER:
+		return
+	for param: String in SHARED_PARAMS:
+		var val: Variant = src.get_shader_parameter(param)
+		for k in _layers.size():
+			if _layers[k].visible:
+				_layer_mats[k].set_shader_parameter(param, val)
 
 
 ## Puts on the frames of a figure that is not made of parts.
@@ -65,8 +100,13 @@ func tinted() -> Color:
 ## The material the figure is drawn with.
 func shade(with: Material) -> void:
 	material = with
-	for layer in _layers:
-		layer.material = with
+	if with is ShaderMaterial and (with as ShaderMaterial).shader == BODY_SHADER:
+		for k in _layers.size():
+			_layers[k].material = _layer_mats[k]
+		_sync_shader_params()
+	else:
+		for layer in _layers:
+			layer.material = with
 
 
 ## A material for the whole picture of the parts, drawn after the layers (the casting outline, see
@@ -93,6 +133,7 @@ func _process(_delta: float) -> void:
 func _follow() -> void:
 	if not _group.visible:
 		return
+	_sync_shader_params()
 	for layer in _layers:
 		if not layer.visible:
 			continue

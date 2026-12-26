@@ -508,27 +508,100 @@ def punch(i):  # (once) a jab with the bare fist, the same whatever the wizard h
     return p, {}
 
 
+def chant(i):  # (loop) hunched slightly over a ritual incantation: glowing tip, open gesturing free hand
+    t = TAU * i / 6
+    s = math.sin(t)
+    p = P(ph=29.2 + 0.5 * s, lean=7 + 1.2 * s, head=6 + 1.0 * s,
+          fn=(8, 0), ff=(-7, 0), fn_ang=3,
+          staff=S(8 + 3 * s, hand=(13, -7 + 1.5 * s), grip=0.64),
+          sway=1.8 * math.sin(t - 0.6), beard=1.6 * math.sin(t - 0.5), hat_tip=1.5 * math.sin(t - 0.7))
+    p["staff"]["glow"] = 1.25 + 0.35 * s
+    p["hf_rel"] = (12 + 2.0 * math.cos(t), 6 + 2.5 * s)
+    fx = [("sparks", dict(n=2, spread=5, seed=1100 + i))] if i % 2 == 0 else []
+    return p, dict(motes=(t, i), fx=fx)
+
+
+def rest(i):  # (loop) kneeling in stillness for stand-still heals (Rest): hands open, calm breathing
+    t = TAU * i / 6
+    br = math.sin(t)
+    p = P(ph=17.5 + 0.5 * br, lean=6 + 0.8 * br, head=5 + 0.8 * br,
+          fn=(10, 0), ff=(-9, 0), fn_ang=0, ff_ang=-20,
+          staff=S(-6, hand=(10, -2 + 0.5 * br), grip=0.68),
+          sway=1.0 * br, beard=1.0 * br, hat_tip=1.0 * br)
+    p["hf_rel"] = (11, 2 + 0.8 * br)
+    return p, {}
+
+
+def pickup(i):  # (once) quick reach and snatch for picking up a spellbook page
+    dip = kf(i, [(0, 29.0), (1, 22.0), (2, 19.5), (3, 25.0), (4, 30.0)])
+    lean = kf(i, [(0, 8), (1, 24), (2, 28), (3, 14), (4, 3)])
+    p = P(ph=dip, lean=lean, head=kf(i, [(0, 4), (1, 14), (2, 16), (3, 6), (4, -1)]),
+          fn=(kf(i, [(0, 8), (1, 12), (2, 13), (3, 9), (4, 7)]), 0),
+          ff=(kf(i, [(0, -7), (1, -10), (2, -11), (3, -8), (4, -6)]), 0),
+          fn_ang=kf(i, [(0, 3), (2, 10), (4, 4)]),
+          staff=S(kf(i, [(0, 3), (2, -14), (4, 3)]), hand=(kf(i, [(0, 13), (2, 7), (4, 14)]), -4), grip=0.66),
+          sway=kf(i, [(0, 0), (2, 7), (4, 0)]), beard=kf(i, [(0, 0), (2, 5), (4, 0)]))
+    p["hf_rel"] = kf(i, [(0, (12, 4)), (1, (19, -8)), (2, (22, -13)), (3, (16, 0)), (4, (13, 3))])
+    return p, {}
+
+
+def skid(i):  # (once) braking hard from a run or sliding on ice: leaning back, front foot braced
+    lean = kf(i, [(0, -4), (1, -18), (2, -21), (3, -17), (4, -9), (5, 0)])
+    ph = kf(i, [(0, 27.5), (1, 24.5), (2, 23.5), (3, 25.0), (4, 27.5), (5, 30.0)])
+    sway = kf(i, [(0, 8), (1, 16), (2, 18), (3, 13), (4, 6), (5, 0)])
+    p = P(ph=ph, lean=lean, head=kf(i, [(0, 4), (1, 12), (2, 14), (3, 10), (4, 4), (5, -1)]),
+          px=kf(i, [(0, 1), (1, -3), (2, -4), (3, -2), (4, 0), (5, 0)]),
+          fn=(kf(i, [(0, 16), (1, 21), (2, 23), (3, 19), (4, 12), (5, 7)]), 0),
+          ff=(kf(i, [(0, -10), (1, -15), (2, -16), (3, -13), (4, -9), (5, -6)]), 0),
+          fn_ang=kf(i, [(0, 18), (1, 28), (2, 30), (3, 24), (4, 12), (5, 4)]),
+          ff_ang=kf(i, [(0, -8), (1, -18), (2, -20), (3, -14), (4, -6), (5, 0)]),
+          staff=S(kf(i, [(0, -18), (1, -36), (2, -40), (3, -30), (4, -14), (5, 3)]),
+                  hand=(kf(i, [(0, 6), (1, 1), (2, -1), (3, 3), (4, 9), (5, 14)]),
+                        kf(i, [(0, -1), (1, 3), (2, 4), (3, 2), (4, -1), (5, -4)])), grip=0.68),
+          sway=sway, beard=sway * 0.65, hat_tip=sway * 0.55)
+    p["hf_rel"] = (kf(i, [(0, 10), (1, 15), (2, 16), (3, 14), (4, 12), (5, 10)]),
+                   kf(i, [(0, 4), (1, 10), (2, 12), (3, 9), (4, 5), (5, 2)]))
+    return p, {}
+
+
+def beckon(i):  # (once) welcoming palm-up reach when ringing a familiar bell / bonding
+    t = i / 8.0 * TAU
+    p = P(ph=kf(i, [(0, 30.0), (2, 28.8), (4, 29.0), (7, 30.0)]),
+          lean=kf(i, [(0, 3), (1, 7), (2, 11), (4, 10), (6, 6), (7, 3)]),
+          head=kf(i, [(0, -1), (2, 4), (4, 5), (6, 2), (7, -1)]),
+          fn=(kf(i, [(0, 7), (2, 11), (5, 9), (7, 7)]), 0),
+          ff=(kf(i, [(0, -6), (2, -9), (5, -7), (7, -6)]), 0),
+          fn_ang=kf(i, [(0, 4), (2, 8), (7, 4)]),
+          staff=S(kf(i, [(0, 3), (2, -10), (4, -8), (7, 3)]),
+                  hand=(kf(i, [(0, 14), (2, 10), (4, 11), (7, 14)]), -4), grip=GRIP),
+          sway=2.0 * math.sin(t), beard=2.0 * math.sin(t - 0.5), hat_tip=1.5 * math.sin(t - 0.7))
+    p["staff"]["glow"] = 1.0 + 0.5 * math.sin(i / 7.0 * math.pi)
+    p["hf_rel"] = (kf(i, [(0, 10), (1, 15), (2, 20), (3, 18), (4, 20), (5, 17), (6, 13), (7, 10)]),
+                   kf(i, [(0, 4), (1, 8), (2, 12), (3, 15), (4, 13), (5, 10), (6, 6), (7, 4)]))
+    return p, dict(motes=(t, i))
+
+
 # name, frames, fn, fps, loop; by group, for contact_sheet.py. The sheet's rows are in this order.
 GROUPS = {"movement": [
     ("swim", 6, swim, 8, True), ("swim_dive", 6, swim_dive, 10, True), ("swim_up", 6, swim_up, 10, True), ("swim_side", 6, swim_side, 9, True), ("climb", 6, climb, 8, True),
     ("climb_hang", 2, climb_hang, 3, True), ("float", 4, float_, 6, True), ("surf", 4, surf, 10, True),
     ("rocket", 4, rocket, 12, False), ("fly", 4, fly, 10, True), ("land", 3, land, 16, False),
-    ("stuck", 6, stuck, 8, True),
+    ("stuck", 6, stuck, 8, True), ("skid", 6, skid, 12, False),
 ], "status": [  # done to the wizard
     ("frozen", 2, frozen, 4, True), ("thaw", 4, thaw, 12, False), ("pulled", 6, pulled, 10, True),
     ("sucked_in", 6, sucked_in, 12, False), ("knockback", 4, knockback, 12, True), ("get_up", 5, get_up, 10, False),
     ("dazed", 6, dazed, 8, True), ("wake", 5, wake, 6, False), ("gasping", 6, gasping, 8, True),
-    ("cower", 4, cower, 10, True),
+    ("cower", 4, cower, 10, True), ("rest", 6, rest, 4, True),
 ], "casting": [  # casting styles
     ("inhale", 3, inhale, 10, False), ("exhale", 4, exhale, 12, True), ("cast_sky", 6, cast_sky, 14, False),
     ("cast_ground", 6, cast_ground, 14, False), ("beam", 4, beam, 12, True), ("throw", 6, throw, 14, False),
     ("sweep", 6, sweep, 14, False), ("empower", 6, empower, 12, False), ("clap", 5, clap, 14, False),
     ("summon", 6, summon, 10, False), ("curse", 5, curse, 12, False), ("vanish", 5, vanish, 12, False),
-    ("appear", 5, appear, 12, False),
+    ("appear", 5, appear, 12, False), ("chant", 6, chant, 6, True),
 ], "polish": [
     ("spawn", 6, spawn, 10, False), ("idle_fidget", 8, idle_fidget, 8, False), ("turn", 3, turn, 16, False),
     ("victory", 6, victory, 10, False), ("walk", 8, walk, 10, True),
     # the punch, the same for every weapon
-    ("punch", 4, punch, 18, False),
+    ("punch", 4, punch, 18, False), ("pickup", 5, pickup, 12, False), ("beckon", 8, beckon, 9, False),
 ]}
 EXTRA = [row for rows in GROUPS.values() for row in rows]
