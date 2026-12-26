@@ -46,3 +46,28 @@ static func in_rock(w: Wizard) -> bool:
 	var world := w.get_tree().get_first_node_in_group(&"world") as World
 	return (world != null and world.in_rock(w.global_position + Vector2(0.0, -24.0))
 		and world.in_rock(w.global_position + Vector2(0.0, -40.0)))
+
+
+## Out of the bottom of the world (a hole in the bedrock, or a body pushed through it), for every
+## wizard alike, in its own tick: one a brain plays is lost, unless a second chance brings it back;
+## a person's is put back where they last stood safely.
+static func fall_out(w: Wizard) -> void:
+	var rows := ArenaGen.of(w).world_size.y
+	var bottom := float(rows * ArenaGen.TILE) if rows > 0 else Wizard.FALL_LIMIT
+	if w.dead or w.global_position.y <= bottom:
+		return
+	if w.brain != null:
+		# (its own body again before the second chance is asked: a shape ends and is undressed)
+		w.bear.end()
+		w.golem.end()
+		w.max_stamina = 0.0
+		WizardBody.check_death(w)
+		return
+	var back := w.safe_place.at()
+	if back == Vector2.INF:
+		back = w.firm
+	if back == Vector2.INF:
+		return  # (they have stood nowhere yet)
+	w.global_position = back
+	w.velocity = Vector2.ZERO
+	w.reset_physics_interpolation()

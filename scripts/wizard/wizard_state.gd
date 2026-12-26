@@ -16,6 +16,7 @@ const NOT_SETTABLE := ["on_floor", "on_wall", "floor_normal"]
 ## kept (kept()), so the server's packet and the comparison stay as they are.
 const PARTS := {
 	"lungs": "lungs",
+	"safe_place": "safe_place",
 	"mending": "mending",
 	"punch": "punch",
 	"wild_shape": "bear",

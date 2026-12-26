@@ -32,8 +32,6 @@ const SECOND_CHANCE_SHARE := 0.3  # a wizard brought back has this share of the 
 const SECOND_CHANCE_GRACE := 1.5  # seconds no blow lands after it
 # seconds a Rest gives the body to come to rest before moving ends it
 const STILL_GRACE := 0.4
-# how often a safe place to stand is noted down, for a second chance
-const SAFE_EVERY := 0.4
 const TINT := Color("#9be28a")
 
 ## What each heal over time gives: the rate (a second), the seconds it goes on (0: until something
@@ -63,9 +61,6 @@ var _poured_at := -10.0   # when something last mended the wizard over time (`_c
 var _carry := 0.0         # the part of a point that has been given and not yet added
 var _clock := 0.0
 var _losses: Array = []   # [when, how much] for each wound in the last RECOVERY_WINDOW seconds
-var _safe_at := Vector2.ZERO
-var _safe_known := false
-var _safe_wait := 0.0
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -105,10 +100,7 @@ func timers() -> Dictionary:
 		"poured_at": _poured_at,
 		"carry": _carry,
 		"clock": _clock,
-		"losses": _losses.duplicate(true),
-		"safe_at": _safe_at,
-		"safe_known": _safe_known,
-		"safe_wait": _safe_wait
+		"losses": _losses.duplicate(true)
 	}
 
 
@@ -124,15 +116,11 @@ func set_timers(t: Dictionary) -> void:
 	_carry = t["carry"]
 	_clock = t["clock"]
 	_losses = t["losses"].duplicate(true)
-	_safe_at = t["safe_at"]
-	_safe_known = t["safe_known"]
-	_safe_wait = t["safe_wait"]
 
 
 func tick(delta: float) -> void:
 	_clock += delta
 	_room = minf(_room + CAP * delta, CAP)
-	_note_safe_place(delta)
 	if kind == "":
 		return
 	var spec: Dictionary = OVER_TIME[kind]
@@ -364,8 +352,8 @@ func rescue() -> bool:
 	wizard.lungs.air = Lungs.BREATH
 	wizard.max_stamina = roundf(Wizard.MAX_STAMINA * SECOND_CHANCE_SHARE)
 	wizard.stamina = wizard.max_stamina
-	if _safe_known:
-		wizard.global_position = _safe_at
+	if wizard.safe_place.at() != Vector2.INF:
+		wizard.global_position = wizard.safe_place.at()
 		wizard.reset_physics_interpolation()
 	wizard.velocity = Vector2.ZERO
 	WizardBody.give_grace(wizard, SECOND_CHANCE_GRACE)
@@ -375,20 +363,6 @@ func rescue() -> bool:
 	FloatText.spawn(wizard.get_parent(), at + Vector2(0, -50), "Second chance", Color("#fff2b0"), 1.2,
 		1.6)
 	return true
-
-
-## Where the wizard last stood safely (on the ground, out of the water), noted a little at a time,
-## for a second chance to bring them back to.
-func _note_safe_place(delta: float) -> void:
-	_safe_wait -= delta
-	if _safe_wait > 0.0 or wizard.dead:
-		return
-	_safe_wait = SAFE_EVERY
-	var standing := wizard.is_on_floor() or wizard.flying
-	if (standing and not wizard.lungs.submerged() and wizard.burning_time <= 0.0
-			and wizard.max_stamina > 0.0):
-		_safe_at = wizard.global_position
-		_safe_known = true
 
 
 ## True when the wizard has moved or cast since a Rest began.

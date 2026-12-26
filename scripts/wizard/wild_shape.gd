@@ -70,11 +70,6 @@ func follow(shown: bool) -> void:
 		WizardShow.dress(wizard)
 
 
-## Off the bottom of the map: nothing turns back from this.
-func lose() -> void:
-	on = false
-
-
 ## A heal while a bear: the wizard under it is mended, and has it when the shape ends.
 func mend(amount: int) -> void:
 	_kept_max = minf(_kept_max + amount, Wizard.MAX_STAMINA)

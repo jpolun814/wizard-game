@@ -136,12 +136,6 @@ func follow(shown_now: bool) -> void:
 		WizardShow.dress(wizard)
 
 
-## Off the bottom of the map: nothing turns back from this.
-func lose() -> void:
-	on = false
-	shown = false
-
-
 ## The time left, for the AI and the status bubbles.
 func time_left() -> float:
 	return _left if on else 0.0

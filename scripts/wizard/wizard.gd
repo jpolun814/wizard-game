@@ -254,6 +254,7 @@ var fainted := false  # knocked out by a Faint: down on the ground for FAINT_TIM
 var asleep := false
 # the heals over time, the second chance and the rest of what mends the wizard
 var mending: Mending = Mending.new(self)
+var safe_place: SafePlace = SafePlace.new(self)  # where it last stood safely
 # the air jump is spent by one use, and comes back when the wizard lands
 var air_jump_ready := false
 # the push of the air along the ground, set every frame by the world that has wind (the snowy peaks)

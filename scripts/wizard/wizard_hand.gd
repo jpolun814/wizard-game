@@ -156,13 +156,6 @@ static func use_chant_box(w: Wizard) -> void:
 static func mind_first(w: Wizard, delta: float) -> void:
 	take_input(w)
 	heed_clicks(w)
-	if (w.brain != null
-			and w.global_position.y > (ArenaGen.of(w).world_size.y * float(ArenaGen.TILE)
-			if ArenaGen.of(w).world_size.y > 0 else Wizard.FALL_LIMIT) and not w.dead):
-		w.bear.lose()
-		w.golem.lose()
-		w.max_stamina = 0.0  # off the bottom of the map
-		WizardBody.check_death(w)
 	if w.brain != null and not w.dead:
 		draw_on(w, delta)
 

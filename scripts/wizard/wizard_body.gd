@@ -186,6 +186,7 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 			w.stamina = maxf(w.stamina, minf(Wizard.GET_UP, w.max_stamina))
 	w.lungs.tick(delta)
 	w.coat.tick(delta)
+	w.safe_place.tick(delta)
 	w.mending.tick(delta)
 	w.bubbles.tick()
 	w.feathers.emitting = w.feather_time > 0.0
