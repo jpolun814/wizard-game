@@ -243,8 +243,9 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 	var does := spell.strikes_at(wizard.ledger.level(spell_name))
 	var by: String = does["by"]
 	var target: Vector2 = foe["center"]
-	var dist := BrainAim.distance(brain, spell, foe)
-	if _kept_off(spell, does, foe):
+	var from := BrainAim.start(brain, spell, target)
+	var dist: float = foe["dist"] if spell.leaves == "body" else from.distance_to(target)
+	if _kept_off(spell, does, foe, from, dist):
 		return false
 	var ok := false
 	match by:
@@ -280,14 +281,14 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 
 ## Whether something keeps what flies or reaches from getting to them at all: they are not seen,
 ## behind a Barrier, over or under a level flight, behind rock, or past its reach.
-func _kept_off(spell: Spell, does: Dictionary, foe: Dictionary) -> bool:
+func _kept_off(spell: Spell, does: Dictionary, foe: Dictionary, from: Vector2,
+	dist: float) -> bool:
 	var by: String = does["by"]
 	var target: Vector2 = foe["center"]
 	if not foe["seen"] and (by in ["shot", "spray", "ray", "front"] or does.get("sight", false)):
 		return true
 	if foe["shield"] and by in ["shot", "lob"]:
 		return true  # nothing thrown gets through a Barrier
-	var from := BrainAim.start(brain, spell, target)
 	# (what flies level flies at the height it starts at, and takes a body that line crosses)
 	if (does.get("level", false) and absf(target.y - from.y)
 			> wizard.global_position.y - wizard.center().y + float(does.get("half", 0.0))):
@@ -296,7 +297,7 @@ func _kept_off(spell: Spell, does: Dictionary, foe: Dictionary) -> bool:
 	if (spell.leaves != "body" and by in ThreatModel.NEEDS_SIGHT
 			and not brain.danger.clear_line(from, target)):
 		return true
-	return does.has("reach") and BrainAim.distance(brain, spell, foe) > float(does["reach"])
+	return does.has("reach") and dist > float(does["reach"])
 
 
 ## Whether what its last cast of this put down still lies where the rival or creature is, so that

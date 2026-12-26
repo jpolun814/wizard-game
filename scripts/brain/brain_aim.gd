@@ -14,6 +14,8 @@ static func start(brain: WizardBrain, spell: Spell, point: Vector2) -> Vector2:
 	var others := _known(brain)
 	# (where it starts may turn on the way it is pointed: asked again with the way from there)
 	var from := SpellCast.start_ahead(spell, wizard, (point - wizard.center()).angle(), others)
+	if spell.leaves == "gem" and spell.targeting != "cone":
+		return from  # (the gem is where it is, whichever way the shot goes)
 	return SpellCast.start_ahead(spell, wizard, (point - from).angle(), others)
 
 

@@ -64,9 +64,13 @@ func test_with_someone_at_arms_length() -> void:
 	_ask_every_spell("someone ahead")
 
 
-## Every spell an AI wizard points at an angle leaves the body's middle unless its data says so: one
-## that goes through the staff and forgets to say it would be aimed from the chest.
-func test_every_pointed_spell_says_it_leaves_the_gem() -> void:
+## A shot that goes through the staff and forgets to say it would be aimed, and started, from the
+## chest: every pointed spell leaves the gem, and every directional one that is an effect of its own
+## (no recipe to start it) says where it starts.
+func test_every_spell_sent_along_a_stroke_says_where_it_leaves() -> void:
 	for spell: String in SpellData.spells:
-		if SpellData.spells[spell].targeting == "pointed":
-			assert_eq(SpellData.spells[spell].leaves, "gem", spell)
+		var data: Spell = SpellData.spells[spell]
+		if data.targeting == "pointed":
+			assert_eq(data.leaves, "gem", spell)
+		elif data.targeting == "directional" and data.effect_path != "":
+			assert_ne(data.leaves, "body", spell)
