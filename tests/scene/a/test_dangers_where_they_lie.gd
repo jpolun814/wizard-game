@@ -213,3 +213,34 @@ func test_an_ai_does_not_know_of_thorns_it_cannot_see() -> void:
 	assert_true(_me.eyes.sees_point(Vector2.ZERO), "the origin is in sight")
 	_brain.notice.look()
 	assert_false(_brain.notice.bearing_on(&"danger", _floor(38)).has(thorns))
+
+
+## A storm is seen by its cloud: standing where its stones fall shows an AI no storm it cannot see.
+func test_an_ai_does_not_know_of_a_storm_whose_cloud_it_cannot_see() -> void:
+	_me.global_position = _floor(0)
+	await wait_physics_frames(2)
+	_me.eyes.snap()
+	var hail := _storm(_floor(0) + Vector2(-160.0, -500.0), 320.0)
+	assert_true(hail.danger_at(_me.center()), "the AI stands where the stones fall")
+	var cloud := _floor(0) + Vector2(0.0, -500.0)
+	assert_false(_me.eyes.sees_point(cloud), "the cloud is out of its view")
+	_brain.notice.look()
+	assert_false(_brain.notice.bearing_on(&"danger", _floor(0)).has(hail))
+
+
+## What a look ahead finds off the straight way is marked by the search that follows, or the hound
+## would search again and again for the same path.
+func test_a_hound_marks_what_it_finds_ahead_off_its_way() -> void:
+	_bramble(8, 12)
+	var at := _floor(-12)
+	var goal := _floor(-6)
+	var there := _tile_at(_floor(10))
+	var marked := _hounded(at, goal)
+	assert_false(marked.has(there), "off its way, so not asked about yet")
+	var hound: Hound = _made[-1]
+	hound._path = [_tile_at(at), there]
+	hound._next = 1
+	assert_true(hound._danger_ahead(), "found by looking ahead")
+	hound._mark_danger(goal)
+	assert_true(hound._danger.has(there))
+	assert_false(hound._danger_ahead(), "nothing new to search for")

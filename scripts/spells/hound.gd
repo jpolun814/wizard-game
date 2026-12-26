@@ -43,6 +43,8 @@ var page: PagePickup       # the page it is after or holds
 var carrying := false
 var _nav: WorldNav         # the map it runs, as it was at its last search
 var _danger := {}          # tile -> true, the dangers it knew of at its last search
+# places off the straight way where a look ahead found danger: every later search asks about them
+var _met: Array[Vector2] = []
 var _portals: Array[Vector2] = []  # the middles of the portals open at its last search
 var _path: Array[Vector2i] = []
 var _next := 0
@@ -243,12 +245,16 @@ func _search(to: Vector2) -> void:
 
 ## The tiles where something would harm it now: asked of everything dangerous, over where it lies
 ## and round that (`Elements.harm_box`: not at its node, which some keep at the world's origin), as
-## far as that is on the way to `to`: a wide lake of lava is not asked about from end to end.
+## far as that is on the way to `to` (or where `_met` says a detour met danger): a wide lake of lava
+## is not asked about from end to end.
 ## The open portals, which would carry it off its way, are kept by where they are.
 func _mark_danger(to: Vector2) -> void:
 	_portals = _open_portals()
 	_danger.clear()
-	var way := Rect2(global_position, Vector2.ZERO).expand(to).grow(DANGER_SPAN * TILE)
+	var way := Rect2(global_position, Vector2.ZERO).expand(to)
+	for point in _met:
+		way = way.expand(point)
+	way = way.grow(DANGER_SPAN * TILE)
 	for thing in get_tree().get_nodes_in_group("danger"):
 		if thing == self or not thing is Node2D:
 			continue
@@ -364,6 +370,7 @@ func _danger_ahead() -> bool:
 		var point := end + Vector2(0.0, -12.0)
 		for thing in get_tree().get_nodes_in_group("danger"):
 			if thing != self and thing.danger_at(point):
+				_met.append(point)  # (or the search this asks for would not know of it, and ask again)
 				return true
 	return false
 

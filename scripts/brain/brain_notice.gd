@@ -232,7 +232,9 @@ func _sees_thing(node: Node2D) -> bool:
 	if node.has_method("extents"):
 		return node.extents().any(_before_eyes)
 	if node.has_method("extent") or node.has_method("peril_box") or node.has_method("span"):
-		var box := Elements.harm_box(node)
+		# (seen by where it is, not by how far it harms: hail is seen by its cloud, and standing where
+		# the stones fall shows nobody the storm)
+		var box := Elements.box_of(node)
 		return box.size != Vector2.ZERO and _before_eyes(box)
 	return wizard.eyes.sees_node(node)
 
