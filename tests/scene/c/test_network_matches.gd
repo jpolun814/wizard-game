@@ -1,23 +1,8 @@
-extends GutTest
+extends ServerStage
 
 ## What a match over a network does when people leave, are hurt or are still reading, asked of one
 ## machine at a time: the host's or the dedicated server's side, with people in the seats who are
 ## not there.
-
-var _host: MatchHost
-
-
-func before_each() -> void:
-	_host = TestWorlds.host(self)
-
-
-func after_each() -> void:
-	Net.netserver = false
-	Net.dedicated = false
-	Net.leave()
-	get_tree().paused = false
-	remove_child(_host)
-	_host.free()
 
 
 ## The host's word that it is over reaches a person who is reading their stats.
@@ -299,33 +284,3 @@ func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_
 	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
 	assert_eq(world.player.collision_layer, 0, "it is in the way")
 	assert_false(SpellTargets.standing(get_tree()).has(world.player))
-
-
-## The one thing of these that was given a name (sparks and puffs have none).
-func _named(made: Array) -> Node:
-	return made.filter(func(node: Node) -> bool: return not node.name.begins_with("@"))[0]
-
-
-## The first world of a match as the dedicated server has it, with these people in its seats.
-func _world_on_the_server(people: Array[int]) -> World:
-	_serve(people)
-	return await _first_world()
-
-
-## Makes this machine the dedicated server, with these people joined.
-func _serve(people: Array[int]) -> void:
-	var peer := ENetMultiplayerPeer.new()
-	assert_eq(peer.create_server(0), OK)
-	multiplayer.multiplayer_peer = peer
-	Net.roster = people
-	Net.netserver = true
-	Net.server_drives = true
-	Net.dedicated = true
-
-
-func _first_world() -> World:
-	_host.state.first_biome = "graveyard"
-	_host.go(TestWorlds.WORLD_SCENE)
-	var world := await TestWorlds.built(_host)
-	assert_not_null(world, "no world was built")
-	return world

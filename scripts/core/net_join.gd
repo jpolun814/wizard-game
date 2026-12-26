@@ -32,7 +32,9 @@ extends RefCounted
 ## (`hands_taken`), which an older server refuses; whoever comes in late is told the pits dug
 ## before (Terrain._dug_before); the word that a match was decided says who won it
 ## (World._stay_here).
-const PROTOCOL := 10
+## 11 (2026-12-26): oil and plants say when they catch fire (ThingNet), and have names every
+## machine shares for it.
+const PROTOCOL := 11
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

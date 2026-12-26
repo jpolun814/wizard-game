@@ -70,11 +70,12 @@ func _lay_on_ground() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
-	# (a person's copy of the server's slick is not lit by this machine's fire: the server lights it)
+	# (a person's copy of the server's slick is not lit by this machine's fire: the server lights
+	# it, and says so: see heard)
 	if SpellTargets.decides() and FireQueries.fire_touching(get_tree(),
 		Rect2(global_position + Vector2(_left, -DEPTH * 2.0 + _surface_at(0.0)),
 		Vector2(_right - _left, DEPTH * 3.0))):
-		_go_up()
+		ThingNet.end(self)  # (every copy goes up with it: see heard)
 		return
 	for body in SpellTargets.all(get_tree()):
 		if not _caught(body):
@@ -108,6 +109,12 @@ func _surface_at(local_x: float) -> float:
 	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (SAMPLES - 1)
 	var i := mini(int(t), SAMPLES - 2)
 	return lerpf(_surface[i], _surface[i + 1], t - i)
+
+
+## The machine that decides says a fire has touched it (see ThingNet): a copy goes up too, so the
+## burning ground that harms there is seen. A copy harms nobody (see SpellTargets.decides).
+func heard(_what: Array) -> void:
+	_go_up()
 
 
 ## A fire has touched it: the whole slick burns at once, and whoever is in it is set alight.

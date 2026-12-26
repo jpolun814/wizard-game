@@ -135,6 +135,7 @@ func _supernova(c: SpellCast) -> void:
 func _flytrap(c: SpellCast) -> void:
 	var trap := Flytrap.new()
 	trap.position = c.origin
+	trap.name = c.named("Flytrap")
 	c.add(trap)
 
 

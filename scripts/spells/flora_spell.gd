@@ -23,8 +23,11 @@ func _burn(delta: float, box: Rect2) -> void:
 	if _gone:
 		return
 	if _burning <= 0.0:
-		# (a person's copy of the server's plant is not lit by this machine's fire: the server does)
+		# (a person's copy of the server's plant is not lit by this machine's fire: the server
+		# lights it, and says so: see heard)
 		if SpellTargets.decides() and FireQueries.fire_touching(get_tree(), box):
+			if ThingNet.decides(self):
+				ThingNet.tell(self, [box])
 			_ignite(box)
 		return
 	_burning += delta
@@ -36,6 +39,12 @@ func _burn(delta: float, box: Rect2) -> void:
 
 func is_burning() -> bool:
 	return _burning > 0.0
+
+
+## The machine that decides says this plant has caught fire, over this box (see ThingNet).
+func heard(what: Array) -> void:
+	if _burning <= 0.0 and not _gone:
+		_ignite(what[0])
 
 
 ## Sets the plant alight: a fire scattered over it (see Flames), and the sound of it catching.
