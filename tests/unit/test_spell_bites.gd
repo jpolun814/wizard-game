@@ -10,7 +10,7 @@ extends GutTest
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 const AWAY := Vector2(-5000.0, 0.0)
 const TEN_SECONDS := 600  # ticks
-const SPELLS := ["Firewall", "Icicles", "Stalagmite"]
+const SPELLS := ["Firewall", "Icicles", "Stalagmite", "Fire Breath", "Fire whirl"]
 
 var _lab: Lab
 var _me: Wizard
@@ -217,6 +217,14 @@ func test_icicles() -> void:
 
 func test_stalagmite() -> void:
 	await _check_dips_and_stay("Stalagmite")
+
+
+func test_fire_breath() -> void:
+	await _check_dips_and_stay("Fire Breath")
+
+
+func test_fire_whirl() -> void:
+	await _check_dips_and_stay("Fire whirl")
 
 
 ## A creature has no safety after a blow: only the spell's own count keeps it to its beat.

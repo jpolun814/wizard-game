@@ -70,7 +70,7 @@ const NOT_TOLD := {
 		"_foam_surface": LOOK, "_foam_top": LOOK, "_foam_layer": PARTS, "_sound": PARTS,
 		"modulate": "it sinks away once spilled, and a newcomer's is taken away at once",
 		"caster": "let go of only by a wave that has given way, which is over"},
-	"tornado": {"_dying": FOLLOWS, "_scorch": STEP, "_flung": STRUCK, "_shots": STEP,
+	"tornado": {"_dying": FOLLOWS, "_flung": STRUCK, "_shots": STEP,
 		"_outside": STEP},
 	"voodoo_doll": {"_jolt": LOOK},
 }
