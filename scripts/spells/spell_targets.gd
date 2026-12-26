@@ -264,21 +264,6 @@ static func _ground_of(world: World2D) -> Terrain:
 	return null
 
 
-## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke
-## blocks any line of sight
-## through it. Inside an eclipse you only see what is close, unless a flare lights the spot.
-## `looker` is who is looking (null when it is not known): their own Darkvision widens what is close
-## to them, as it does on a person's screen (see Eclipse), and nobody else's does.
-static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: Node) -> bool:
-	for smoke in tree.get_nodes_in_group("sight_blockers"):
-		if smoke.blocks(from, to):
-			return true
-	for eclipse: Eclipse in tree.get_nodes_in_group("eclipses"):
-		if eclipse.hides(to, from, Eclipse.sees(tree, looker)):
-			return true
-	return false
-
-
 ## True when a light, or `looker`'s own Darkvision, shows them what is at a point.
 static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node) -> bool:
 	for flare: Flare in tree.get_nodes_in_group("flares"):

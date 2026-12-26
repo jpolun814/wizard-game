@@ -60,12 +60,12 @@ static func sees(tree: SceneTree, looker: Node) -> float:
 	return maxf(SIGHT, sight.light_radius) if sight != null else SIGHT
 
 
-## True when the dark hides what is at a point from someone `reach` round whom it is thinner (see
-## `sees`): when too little of its light is left on their screen to make it out. Lightning near them
-## lifts it for that moment, as it lifts the veil over a screen.
-func hides(point: Vector2, from: Vector2, reach: float) -> bool:
+## How much of the light of what is at a point is left on the screen of someone `reach` round whom
+## the dark is thinner (see `sees`). Lightning near them lifts it for that moment, as it lifts the
+## veil over a screen.
+func lets_through(point: Vector2, from: Vector2, reach: float) -> float:
 	var dark := dark_at(point, from, reach) * _fallen()
-	return 1.0 - dark * (1.0 - ScreenFlash.lifting_at(get_tree(), from)) < Eyes.SEEN_UNLIT
+	return 1.0 - dark * (1.0 - ScreenFlash.lifting_at(get_tree(), from))
 
 
 ## How dark a point is once the dark has settled, from 0 to 1, for someone looking from another: as

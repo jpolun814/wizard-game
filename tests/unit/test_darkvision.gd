@@ -30,19 +30,19 @@ func test_only_the_one_who_said_it_sees_out_of_an_eclipse() -> void:
 	assert_true(_hidden_from(_me), "a rival's sight shows it nothing")
 	# (a third wizard in the light of someone else's sight, close by them)
 	_rival.global_position = _me.global_position + Vector2(10.0, 0.0)
-	assert_true(SpellTargets.sight_blocked(_lab.get_tree(), _me.center(),
+	assert_true(Sight.blocked(_lab.get_tree(), _me.center(),
 		_me.center() + Vector2(APART, 0.0), _me), "nor from beside them")
 	_lab.rituals.give_sight(_me)
-	assert_false(SpellTargets.sight_blocked(_lab.get_tree(), _me.center(),
+	assert_false(Sight.blocked(_lab.get_tree(), _me.center(),
 		_me.center() + Vector2(APART, 0.0), _me), "by its own it sees")
-	assert_true(SpellTargets.sight_blocked(_lab.get_tree(), _me.center(),
+	assert_true(Sight.blocked(_lab.get_tree(), _me.center(),
 		_me.center() + Vector2(Flare.LIGHT_RADIUS + 50.0, 0.0), _me), "as far as its screen shows it")
 
 
 func test_a_creature_sees_nothing_by_a_wizards_sight() -> void:
 	await _darken()
 	_lab.rituals.give_sight(_me)
-	assert_true(SpellTargets.sight_blocked(_lab.get_tree(), _me.center(), _rival.center(), null))
+	assert_true(Sight.blocked(_lab.get_tree(), _me.center(), _rival.center(), null))
 
 
 func test_a_flare_still_lights_the_one_beside_it() -> void:
@@ -84,4 +84,4 @@ func _darken() -> void:
 
 
 func _hidden_from(looker: Wizard) -> bool:
-	return SpellTargets.sight_blocked(_lab.get_tree(), looker.center(), _rival.center(), looker)
+	return Sight.blocked(_lab.get_tree(), looker.center(), _rival.center(), looker)

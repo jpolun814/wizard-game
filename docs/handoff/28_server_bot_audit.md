@@ -39,7 +39,7 @@ Line numbers are as read at the time of writing. The other session is editing `s
 | # | File:line | What it reads | Class | Via |
 |---|---|---|---|---|
 | R1 | eyes.gd:84-99 | view centre, clamped to the `game_camera` node's limits; unclamped when there is no camera | UNSURE | none (camera) |
-| R2 | eyes.gd:108-119 | on-screen test, `sight_blocked` (smoke, eclipse), light level | limited | Eyes |
+| R2 | eyes.gd:108-119 | on-screen test, `Sight.blocked` (smoke, eclipse, pictures drawn over things), light level | limited | Eyes |
 | R3 | eyes.gd:139-163 | every `PointLight2D` in the whole tree, cached in a `static var` | UNSURE | Eyes (lit check) |
 | R4 | eyes.gd:146-155 | world light at its own centre | limited | own |
 | R5 | eyes.gd:166-173 | another wizard: `is_seen_by`, dead flag, on screen | limited | Eyes |

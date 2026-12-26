@@ -12,6 +12,7 @@ var node_id := 0                   # the thing's instance id: its name while it 
 var global_position := Vector2.ZERO  # where it was when last seen
 var facts := {}                    # what the thing's `sight_facts` said when last seen
 var sight_point := Vector2.ZERO    # what `Eyes.sees_node` tests: one test decides both ways
+var sight_z := 0                   # and the drawing order it was seen at, which says what covers it
 var believed := true               # false once its place has been seen without it
 
 
@@ -19,6 +20,7 @@ var believed := true               # false once its place has been seen without 
 func look(node: Node) -> void:
 	if node is Node2D:
 		global_position = (node as Node2D).global_position
+		sight_z = (node as Node2D).z_index
 		sight_point = (SpellTargets.center_of(node) if node is CollisionObject2D
 				else global_position)
 	if node.has_method("sight_facts"):

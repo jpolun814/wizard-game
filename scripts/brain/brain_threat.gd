@@ -238,7 +238,7 @@ func _clear(id: int, from: Vector2, to: Vector2) -> bool:
 	var key := [id, Vector2i(from / 24.0), Vector2i(to / 24.0)]
 	if not _lines.has(key):
 		_lines[key] = brain.danger.clear_line(from,
-			to) and not SpellTargets.sight_blocked(wizard.get_tree(), from, to, null)
+			to) and not Sight.blocked(wizard.get_tree(), from, to, null)
 	return _lines[key]
 
 

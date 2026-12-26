@@ -13,7 +13,10 @@ const WALK := 170.0
 const FALL := 600.0
 const STEP := 18.0  # the highest step it walks up
 const HEALTH := 40
-const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard.tscn)
+const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard_hitbox.tscn)
+# the wizard's own body: a shadow is made out by any part of it, as they are (see Sight), or
+# standing half out of a cloud would give it away. Under a plain node it is nothing to run into.
+const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them
 # (owner, 2026-11-21: make it clear)
 const HINT_TIMES := 4
@@ -61,6 +64,7 @@ func _ready() -> void:
 	seconds = Spell.grown_for("Decoy", "seconds", SECONDS, level)
 	add_to_group("decoys")
 	add_to_group("lasting")
+	add_child(HITBOX.instantiate())
 	_body = PartsSprite.new()
 	var magic := WizardLook.dress_sprite(_body, look)
 	_body.tint(Color(0.5, 0.35, 0.75, 0.0))

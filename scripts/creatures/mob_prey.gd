@@ -76,5 +76,4 @@ func can_reach(at: Node2D) -> bool:
 
 ## True when it can see a target: no stone in the way, and no smoke or darkness either.
 func sees(at: Node2D) -> bool:
-	return can_reach(at) and not SpellTargets.sight_blocked(mob.get_tree(), mob.center(),
-		at.center(), mob)
+	return can_reach(at) and not Sight.body_hidden(mob.get_tree(), mob.center(), at, mob)

@@ -243,8 +243,8 @@ func note_sights(delta: float) -> void:
 		# (the halo is drawn round the page where it floats, not at its foot)
 		if (wizard.eyes.rect().grow(PagePickup.GLOW_REACH).has_point(
 				pickup.global_position + Vector2(0.0, -PagePickup.FLOAT))
-				and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position,
-					wizard)):
+				and not Sight.blocked(wizard.get_tree(), at, pickup.global_position,
+					wizard, pickup.z_index)):
 			brain.seen_pages[pickup.get_instance_id()] = true
 			brain.notice.mark(pickup)
 	brain.notice.look()

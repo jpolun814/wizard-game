@@ -280,7 +280,7 @@ func _can_swing() -> bool:
 			and not wizard.is_frozen() and _smash_left <= 0.0)
 
 
-## The fist reaches whoever is in front of the wizard, close enough, and in the open.
+## The fist reaches whoever is in front of the wizard and close enough, seen or not.
 func _land_slam() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
@@ -305,8 +305,6 @@ func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
 		var at := SpellTargets.center_of(body)
 		var to := at - wizard.center()
 		if absf(to.x) > reach + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
-			continue
-		if SpellTargets.sight_blocked(tree, wizard.center(), at, wizard):
 			continue
 		if SpellTargets.decides():
 			Blows.land(body, damage, wizard, "Earth", throw)

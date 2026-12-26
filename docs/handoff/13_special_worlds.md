@@ -36,7 +36,7 @@ Breath is the only pressure: no damage from depth, and a fire spell cast under w
   solid and its slanting side can be stood on (`BOW`), the stern's deck is a one-way platform (`DECK`), its high back is solid (`STERN`), and an `AirPocket` sits in the
   hold under the deck (`HOLD`), where a wizard breathes. A page lies between the halves. The picture is cut to the open water (`clip`) so the floor hides its buried sand,
   and the hulls go straight down into the floor: a wedge of water under an overhanging hull trapped swimmers.
-- **Driftwood** (`Driftwood`) is a one-way platform at the waterline; **kelp** (`KelpPatch`) slows and hides. A bonfire under water goes out (`Bonfire.drowned`).
+- **Driftwood** (`Driftwood`) is a one-way platform at the waterline; **kelp** (`KelpPatch`) slows, and hides what is behind a strand (the gaps show). A bonfire under water goes out (`Bonfire.drowned`).
 - **The AI** swims straight for its goal (`BrainTravel.swim`), with a stroke at a person's pace, and goes up for air when its breath would only just last the way:
   straight up, to open water to one side, or to an air pocket it can reach in a straight line (`BrainBreath.nearest_air`). It goes across under a hull before it strokes up,
   drops through a deck or driftwood to get under it, gives up a place inside a hull (`_inside_solid`) and does not search a wreck's hold square by square (`Wreck.covers`).
@@ -57,7 +57,7 @@ The wizards are falling through the sky: no ground, no jumping and no platforms.
 - **Pages** (`FallingPage`) rise through the falling wizards, as paper falls slower than a person, swinging and tipping as they go (`RATE_LEAST` to `RATE_MOST`,
   `SWAY`, `ROCK`). One that rises out of the top comes back in at the bottom (`ROOM` past each end, out of sight): none is lost. Their place comes from the world's age
   alone, so every machine agrees. Where each starts is chosen with the rest of the page layout (`Pages._lay_in_the_sky`), apart by distance in the air, not by columns (#415). A wizard's first pages hang by their place and do not move.
-- **Clouds** (`SkyCloud`, one to every 450 px of width, and a thundercloud to every 2000) rise past and hide whoever is in them. Thunderclouds sting whoever is inside
+- **Clouds** (`SkyCloud`, one to every 450 px of width, and a thundercloud to every 2000) rise past and hide whoever is wholly inside one, only by being drawn over them (`Sight.blocked`: less than `Eyes.SEEN_UNLIT` shows through). Thunderclouds sting whoever is inside
   each second (`CRACKLE`), and every few seconds flash, crackle where the bolt will fall, and strike: the bolt comes down out of the body of the cloud (`UNDER`), shocks
   whoever is inside and strikes whoever is under it. No sting falls in the second before a bolt, so the bolt's shock is not lost to the half-second grace after a hit.
 - **Spells** that need ground are refused with "No ground" (`SpellLimits`, which the brain also asks); Updraft, Featherfall and Rocket Jump say "No need".

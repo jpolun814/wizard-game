@@ -77,7 +77,7 @@ func look_about(delta: float) -> void:
 		var entry: Dictionary = known[id]
 		# (it learns of a death only by seeing the fallen body: `sees_wizard` is false for the dead)
 		if (entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"])
-				or (entry["wizard"].dead and wizard.eyes.sees_point(entry["wizard"].center()))):
+				or (entry["wizard"].dead and wizard.eyes.sees_node(entry["wizard"]))):
 			known.erase(id)
 
 
@@ -162,7 +162,7 @@ func notice_decoys(delta: float) -> void:
 		if decoy.is_dead() or not is_instance_valid(decoy.caster) or decoy.caster == wizard:
 			continue
 		var id := decoy.get_instance_id()
-		var seen := wizard.eyes.sees_point(decoy.center())
+		var seen := wizard.eyes.sees_body(decoy)
 		if seen and not shadows.has(id):
 			shadows[id] = decoy.age() < 0.4  # it watched it come: it knows it for a shadow
 		if seen:

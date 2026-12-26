@@ -2,33 +2,30 @@ class_name KelpPatch
 extends Node2D
 
 ## A stand of kelp on the sea floor (chapter 20): single strands, drawn in front of whoever is among
-## them, with gaps between so that a person can still see
-## their own wizard. The drawing is all there is to the hiding for a person; for a brain's eyes the
-## patch is a sight blocker (see `blocks`), which
-## does the same for them: a wizard in the kelp is not made out from far off. It slows whoever wades
-## through it, as the Mudslide does.
+## them, with gaps between. The drawing is all there is to the hiding (see `lets_through`): what is
+## behind a strand is hidden, what is in a gap is seen. The strands sway by the world's age, so
+## every machine of a match has them in the same places. It slows whoever wades through it, as the
+## Mudslide does.
 ## The strands are the jungle's hanging vine turned the right way up and dyed; the world's own
 ## colors do the rest.
 
 const VINE := preload("res://art/props/kelp.png")
-# a wizard among the kelp is made out from this far, and not from further
-const SEEN_FROM := 260.0
 const SLOW_FOR := 0.35         # seconds of slowness each check gives
 const TINT := Color(0.16, 0.42, 0.36, 0.92)
 
 # where each strand stands: the world position of its foot (set before it enters the tree)
 var bases: Array[Vector2] = []
 var seed_value := 0
+var seconds := 0.0         # the world's age, told every frame
 var _area := Rect2()
 var _strands: Array[Sprite2D] = []
 # where each strand is in its sway, so that no two sway together
 var _phases := PackedFloat32Array()
-var _t := 0.0
 
 
 func _ready() -> void:
 	z_index = 2  # in front of the wizards, behind the pages
-	add_to_group("sight_blockers")
+	add_to_group("covers")
 	add_to_group("touchers")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -48,17 +45,16 @@ func _ready() -> void:
 		_area = _area.expand(Vector2(base.x - 24.0, base.y - tall)).expand(Vector2(base.x + 24.0, base.y))
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	PerfTimer.begin(&"scenery")
-	_process_body(delta)
+	_process_body()
 	PerfTimer.end(&"scenery")
 
 
 ## The body of _process (the wrapper above times it for the performance recorder).
-func _process_body(delta: float) -> void:
-	_t += delta
+func _process_body() -> void:
 	for i in _strands.size():
-		_strands[i].rotation = sin(_t * 1.1 + _phases[i]) * 0.07  # (it sways from its foot)
+		_strands[i].rotation = sin(seconds * 1.1 + _phases[i]) * 0.07  # (it sways from its foot)
 
 
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
@@ -75,10 +71,18 @@ func area() -> Rect2:
 	return _area
 
 
-## True when a sight line from one point to another is cut by the patch: it ends among the strands,
-## and began far off. (Whoever looks out of the kelp sees the open water, as their screen shows it.)
-func blocks(from: Vector2, to: Vector2) -> bool:
-	return from.distance_to(to) > SEEN_FROM and _area.has_point(to)
+## Where the strands may be drawn: a swaying one reaches a little past the patch.
+func drawn_box() -> Rect2:
+	return _area.grow(24.0)
+
+
+## How much of what is at a point shows through the strands drawn over it (see Sight).
+func lets_through(point: Vector2) -> float:
+	var through := 1.0
+	if drawn_box().has_point(point):
+		for strand in _strands:
+			through *= PictureCover.lets_through(strand, point)
+	return through
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).

@@ -16,6 +16,11 @@ const FPS := 10.0
 const MOUND_WIDTHS := [24, 48, 72]
 
 
+## How wide a stream asked to be `width` across is drawn: the nearest of the tiles.
+static func tile_width(width: float) -> float:
+	return float(clampi(roundi(width / 4.0), 1, WIDTHS)) * 4.0
+
+
 ## Lays a stream along a path. `widths` and `alphas` say how wide (pixels across) and how solid it
 ## is at each point of the path. `both` lights both sides (a column
 ## of water standing up) and otherwise the upper side is the lit one (a jet flying along).
@@ -38,8 +43,8 @@ static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: Packe
 			var t := along / length
 			var width := lerpf(widths[k], widths[k + 1], t)
 			var alpha := lerpf(alphas[k], alphas[k + 1], t)
-			var row := clampi(roundi(width / 4.0) - 1, 0, WIDTHS - 1) + (WIDTHS if both else 0)
-			var w := float((row % WIDTHS) + 1) * 4.0
+			var w := tile_width(width)
+			var row := int(w / 4.0) - 1 + (WIDTHS if both else 0)
 			var source := Rect2(frame * TILE_LONG, row * MAX_WIDTH + (MAX_WIDTH - w) * 0.5, TILE_LONG, w)
 			canvas.draw_set_transform((from + way * t).round(), angle, Vector2(1.0, flip))
 			canvas.draw_texture_rect_region(STREAM,
