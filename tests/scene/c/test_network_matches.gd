@@ -247,3 +247,42 @@ func test_a_joiner_of_a_server_nobody_is_at_takes_its_wizard_for_a_brains() -> v
 	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
 	Net.leave()
 	assert_false(Net.nobody_at(1), "the next game is told anew")
+
+
+## #419: a book and a bell laid while someone is still loading are told to them when they come.
+func test_a_fallen_wizards_book_and_bell_are_told_to_one_who_comes_late() -> void:
+	var world := await _world_on_the_server([1, 2])
+	var fallen := world.get_node(WizardNet.name_for(2)) as Wizard
+	fallen.ledger.learn("Ignite")
+	fallen.ledger.set_familiar("Fire")
+	var name := String(fallen.name)
+	world.pages.drop(fallen)
+	var told: Array = bytes_to_var(var_to_bytes(world.pages.laid()))
+	var spot: Vector2 = (world.get_node("Spoils" + name) as Node2D).global_position
+	# the newcomer's world: nothing lies, and the fallen one has their familiar still
+	for node_name: String in ["Spoils" + name, "Bell" + name + "_fallen"]:
+		world.get_node(node_name).free()
+	fallen.ledger.set_familiar("Fire")
+	world._laid_before(told[0], told[1])
+	var book := world.get_node_or_null("Spoils" + name) as PagePickup
+	assert_not_null(book, "no book lies there")
+	assert_eq(fallen.ledger.familiar, "", "the fallen one has their familiar still")
+	assert_not_null(world.get_node_or_null("Bell" + name + "_fallen"), "no bell lies there")
+	if book != null:
+		assert_eq(book.global_position, spot)
+		assert_true(book.spoils.has("Ignite"))
+
+
+## And what has been taken since is not laid again, though the bond its wizard lost is still told.
+func test_a_bell_taken_before_they_came_is_not_laid_again() -> void:
+	var world := await _world_on_the_server([1, 2])
+	var fallen := world.get_node(WizardNet.name_for(2)) as Wizard
+	fallen.ledger.set_familiar("Fire")
+	var bell_name := "Bell" + String(fallen.name) + "_fallen"
+	world.pages.drop(fallen)
+	world.get_node(bell_name).free()  # (someone bonded with it)
+	var told: Array = bytes_to_var(var_to_bytes(world.pages.laid()))
+	fallen.ledger.set_familiar("Fire")
+	world._laid_before(told[0], told[1])
+	assert_null(world.get_node_or_null(bell_name), "a bell that was taken lies there again")
+	assert_eq(fallen.ledger.familiar, "")
