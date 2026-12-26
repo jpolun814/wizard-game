@@ -58,7 +58,6 @@ var _fired := -1
 var _warned := -1
 var _strip := Rect2()      # where the coming bolt will fall, while it is warned of
 var _echo := 0.0
-var _crackled := -1
 
 
 func _ready() -> void:
@@ -119,13 +118,10 @@ func _process_body(delta: float) -> void:
 		_fired = now
 		if _near_a_wizard():
 			_strike(now)
-	var tick := floori(seconds / CRACKLE_EVERY)
-	if tick > _crackled:
-		_crackled = tick
-		if into < period - CRACKLE_EVERY:
-			# (not in the second before a bolt: a wizard stung then would be spared the bolt, which falls
-			# within the moment after a hit)
-			_crackle()
+	if into < period - CRACKLE_EVERY:
+		# (not in the second before a bolt: a wizard stung then would be spared the bolt, which falls
+		# within the moment after a hit)
+		_crackle()
 	_flash = maxf(_flash - delta * 2.0, 0.0)
 	var warning := clampf((into - (period - WARNING)) / WARNING, 0.0, 1.0)
 	# it flickers, faster and brighter as the bolt nears
@@ -196,20 +192,26 @@ func _strike(n: int) -> void:
 			continue  # the machine that drives it says what a bolt does to it
 		var body := wizard.center()
 		if strip.has_point(body):
+			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, BOLT, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 10, 180.0, 0.3, true, "spark_04")
 		elif inside.has_point(body):
+			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, SHOCK, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 6, 140.0, 0.3, true, "spark_04")
 	_strip = Rect2()
 
 
-## The air inside a thundercloud is full of sparks: whoever is in it is stung each second.
+## The air inside a thundercloud is full of sparks: whoever gets into it is stung, and again each
+## second they stay. A bolt counts as that second's sting (`_strike`): the moment of safety after it
+## would swallow one that fell due then.
 func _crackle() -> void:
 	var inside := region()
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		if wizard.is_likeness() or not inside.has_point(wizard.center()):
-			continue  # (the machine that drives a likeness says what the cloud does to it)
+		# (the machine that drives a likeness says what the cloud does to it)
+		if (wizard.is_likeness() or not inside.has_point(wizard.center())
+				or not HarmClock.due_from(self, wizard, CRACKLE_EVERY, true)):
+			continue
 		SpellTargets.hurt(wizard, CRACKLE, "Fire", false, false, self)
 		Fx.burst(get_parent(), wizard.center(), Color("#ffe85a"), 5, 120.0, 0.3, true, "spark_04")
 		Sfx.cue("sky_cloud", "spark", wizard.center(), -14.0)

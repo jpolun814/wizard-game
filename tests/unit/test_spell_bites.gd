@@ -10,7 +10,8 @@ extends GutTest
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 const AWAY := Vector2(-5000.0, 0.0)
 const TEN_SECONDS := 600  # ticks
-const SPELLS := ["Firewall", "Icicles", "Stalagmite", "Fire Breath", "Spore Puff", "Fire whirl"]
+const SPELLS := ["Firewall", "Icicles", "Stalagmite", "Fire Breath", "Spore Puff", "Fire whirl",
+	"Thundercloud"]
 
 var _lab: Lab
 var _me: Wizard
@@ -231,6 +232,10 @@ func test_fire_whirl() -> void:
 	await _check_dips_and_stay("Fire whirl")
 
 
+func test_thundercloud() -> void:
+	await _check_dips_and_stay("Thundercloud")
+
+
 ## A creature has no safety after a blow: only the spell's own count keeps it to its beat.
 func test_a_creature_pays_as_a_wizard_does() -> void:
 	_me.global_position = _spot + AWAY * 2.0
@@ -291,3 +296,34 @@ func test_one_cast_harms_no_faster_than_one_of_its_nodes() -> void:
 			for node: Node2D in made:
 				node.queue_free()
 			await wait_physics_frames(40)
+
+
+## Right after a bolt the safety of its blow is on whoever it struck: the sting that falls due is a
+## second later, not lost.
+func test_a_bolt_stands_for_that_seconds_sting() -> void:
+	_make("Thundercloud")
+	var cloud := _thing as SkyCloud
+	_put_in()
+	await wait_physics_frames(45)  # (past the safety from the sting of getting in)
+	_hits.clear()
+	cloud._strike(0)
+	await wait_physics_frames(50)
+	assert_eq(_hits.size(), 1, "the bolt alone")
+	await wait_physics_frames(20)
+	assert_eq(_hits.size(), 2, "and the sting a second after it")
+	assert_eq(_hits.back(), SkyCloud.CRACKLE)
+
+
+## A sting then would leave the wizard safe from the bolt, which falls within the moment after it.
+func test_the_second_before_a_bolt_has_no_sting() -> void:
+	_make("Thundercloud")
+	var cloud := _thing as SkyCloud
+	_clouds.clear()  # (its age stands still)
+	cloud.period = 5.0
+	cloud.seconds = 4.5
+	cloud._fired = 0
+	await wait_physics_frames(3)
+	_hits.clear()
+	_put_in()
+	await wait_physics_frames(20)
+	assert_eq(_hits.size(), 0)
