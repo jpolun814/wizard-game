@@ -58,7 +58,8 @@ var _room := CAP          # what is left of this second's allowance
 var _poured_at := -10.0   # when something last mended the wizard over time (`_clock`)
 var _carry := 0.0         # the part of a point that has been given and not yet added
 var _clock := 0.0
-var _losses: Array = []   # [when, how much] for each wound in the last RECOVERY_WINDOW seconds
+# [when, how much, whether a blow] for each wound in the last RECOVERY_WINDOW seconds
+var _losses: Array = []
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -231,10 +232,10 @@ func struck() -> void:
 
 ## Maximum stamina has been taken from the wizard by a blow or by drowning: noted, for a Recovery to
 ## bring back.
-func lost(amount: float) -> void:
+func lost(amount: float, blow := true) -> void:
 	if amount <= 0.0:
 		return
-	_losses.append([_clock, amount])
+	_losses.append([_clock, amount, blow])
 	# (what is too old for a Recovery goes as a new wound comes in: the list is copied every tick)
 	while _clock - float(_losses[0][0]) > RECOVERY_WINDOW:
 		_losses.pop_front()
@@ -250,9 +251,18 @@ func landed() -> void:
 ## What a Recovery brings back: the maximum stamina lost in the last RECOVERY_WINDOW seconds, but
 ## never more than RECOVERY_MOST.
 func recent_loss() -> float:
+	return _recent(false)
+
+
+## The same, of what blows took: not what a breath run out did.
+func recent_blows() -> float:
+	return _recent(true)
+
+
+func _recent(blows_only: bool) -> float:
 	var total := 0.0
 	for entry: Array in _losses:
-		if _clock - float(entry[0]) <= RECOVERY_WINDOW:
+		if _clock - float(entry[0]) <= RECOVERY_WINDOW and (entry[2] or not blows_only):
 			total += float(entry[1])
 	return minf(total, RECOVERY_MOST)
 

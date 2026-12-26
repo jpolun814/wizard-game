@@ -177,6 +177,7 @@ func test_recovery_gives_back_only_what_the_wizard_lost() -> void:
 	wizard.take_damage(30, false)
 	WizardBody.lose_max(wizard, 5.0)
 	assert_eq(wizard.mending.recent_loss(), 35.0)
+	assert_eq(wizard.mending.recent_blows(), 30.0, "a breath run out is no blow")
 	SecondChance.arm(wizard)
 	wizard.take_damage(9999, false)
 	assert_eq(wizard.mending.recent_loss(), minf(100.0, Mending.RECOVERY_MOST), "all it had")

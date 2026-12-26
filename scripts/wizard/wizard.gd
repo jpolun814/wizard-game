@@ -590,13 +590,14 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 func lose_wager(amount: int) -> void:
 	if is_likeness() or dead or amount <= 0:
 		return
-	_suffer(amount)
+	_suffer(amount, false)
 
 
-## The loss of a hurt that has got through, and everything that shows it.
-func _suffer(amount: int) -> void:
+## The loss of a hurt that has got through, and everything that shows it. (A wager lost shows as a
+## hurt does, and is no blow.)
+func _suffer(amount: int, blow := true) -> void:
 	var had := maxf(max_stamina, 0.0)
-	WizardBody.take_off(self, amount)
+	WizardBody.take_off(self, amount, blow)
 	mending.struck()
 	flash = 0.3
 	hurt_anim = 0.25
