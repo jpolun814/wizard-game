@@ -150,9 +150,23 @@ func decide(winner := "") -> void:
 ## The host's word names the winner, and nobody is counted here: who has fallen may reach this
 ## machine after the word does.
 func told_decided(winner: String) -> void:
-	# (among friends this machine drives its own person, who may have fallen before the word came)
-	if winner == String(world.player.name) and not world.player.dead:
-		_win()
+	if winner != String(world.player.name) or won:
+		return
+	# (among friends this machine drives its own person, who may have fallen before the word came:
+	# the host's word stands)
+	if world.player.dead:
+		_take_back_the_fall()
+	_win()
+
+
+## The person fell here as the host was naming them the winner: what the fall began is undone, so
+## that the match is not also written down as lost, and nothing of it covers the win.
+func _take_back_the_fall() -> void:
+	spectating = false
+	world.hud.hide_game_over()
+	if world.state.stats.recorded:
+		Library.take_back_match_end()
+		world.state.stats.recorded = false
 
 
 ## Nothing the world still does beats the one who won while the stats are read: not the closing

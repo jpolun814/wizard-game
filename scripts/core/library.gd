@@ -112,6 +112,7 @@ static func record_match_end(summary: Dictionary) -> void:
 		return
 	_load()
 	var history: Array = _data["history"]
+	summary["rating_before"] = _data["rating"]  # (see take_back_match_end)
 	history.append(summary)
 	while history.size() > MAX_HISTORY:
 		history.pop_front()
@@ -119,6 +120,21 @@ static func record_match_end(summary: Dictionary) -> void:
 		int(summary.get("place", 0)), int(summary.get("field", 0)),
 		int(summary.get("level", AI_LEVEL_NOW)))
 	_data["rated"] = int(_data["rated"]) + 1
+	_save()
+
+
+## Takes the newest match back out of the Chronicle, with what it did to the rating: the person was
+## written down as fallen, and the host's word is that they won it.
+static func take_back_match_end() -> void:
+	if not _counts():
+		return
+	_load()
+	var history: Array = _data["history"]
+	if history.is_empty():
+		return
+	var last: Dictionary = history.pop_back()
+	_data["rating"] = float(last.get("rating_before", _data["rating"]))
+	_data["rated"] = int(_data["rated"]) - 1
 	_save()
 
 

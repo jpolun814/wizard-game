@@ -59,12 +59,9 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 func _record(c: SpellCast) -> void:
 	var caster := c.caster
 	caster.casts_made += 1
-	if caster.ledger != null and not caster is ShadowSelf:  # (a copy is not its caster's own cast)
-		caster.ledger.mark_cast(c.spell)
-	if caster == _arena.player and _arena.is_in_group(&"world"):
-		# only matches count, not the waiting room
-		Library.record_cast(c.spell, float(c.info.get("accuracy", 0.0)), _arena.state.current_biome())
-		_arena.state.stats.cast(c.spell, float(c.info.get("accuracy", 0.0)))
+	# (a cast made ahead of the dedicated server is written down when the server answers: CastSpawn)
+	if not c.info.has("ahead"):
+		note(c.spell, c.info, caster)
 	if c.spell != "Sneak":
 		WizardStatus.break_sneak(caster)
 	if c.spell != "Vacuum":
@@ -76,6 +73,18 @@ func _record(c: SpellCast) -> void:
 		# the other end of a tether pays its part
 		var part: Dictionary = c.info["leeched"]
 		Leech.charge(_arena.get_node_or_null(NodePath(String(part["by"]))) as Wizard, part["pays"])
+
+
+## Writes a cast down: in the caster's book, and for the person at this machine in the match's
+## figures and the Library. Once for each cast, and only for one that is really made.
+func note(spell: String, info: Dictionary, caster: Wizard) -> void:
+	if caster.ledger != null and not caster is ShadowSelf:  # (a copy is not its caster's own cast)
+		caster.ledger.mark_cast(spell)
+	if caster == _arena.player and _arena.is_in_group(&"world"):
+		# only matches count, not the waiting room
+		var accuracy := float(info.get("accuracy", 0.0))
+		Library.record_cast(spell, accuracy, _arena.state.current_biome())
+		_arena.state.stats.cast(spell, accuracy)
 
 
 ## A spell that appears somewhere else (a stone that rises, a storm that gathers) is sent there from

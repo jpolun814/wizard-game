@@ -662,8 +662,9 @@ func spawn_seen(spell: String, targeting: String, origin: Vector2, aim: float, i
 
 ## The server tells this machine's person that a cast came to nothing (see Casting.tell).
 @rpc("authority", "call_remote", "reliable")
-func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int) -> void:
-	casting.told(kind, text, color, sound, size, tick)
+func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int,
+	number: int) -> void:
+	casting.told(kind, text, color, sound, size, tick, number)
 
 
 ## The ground the wizards stand on, for the spells that dig it or cut into it.

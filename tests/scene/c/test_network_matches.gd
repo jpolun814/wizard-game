@@ -1,23 +1,8 @@
-extends GutTest
+extends NetworkStage
 
 ## What a match over a network does when people leave, are hurt or are still reading, asked of one
 ## machine at a time: the host's or the dedicated server's side, with people in the seats who are
 ## not there.
-
-var _host: MatchHost
-
-
-func before_each() -> void:
-	_host = TestWorlds.host(self)
-
-
-func after_each() -> void:
-	Net.netserver = false
-	Net.dedicated = false
-	Net.leave()
-	get_tree().paused = false
-	remove_child(_host)
-	_host.free()
 
 
 ## The host's word that it is over reaches a person who is reading their stats.
@@ -92,7 +77,7 @@ func test_someone_who_leaves_between_two_worlds_leaves_their_book_in_the_next() 
 ## The dedicated server's word that a person's Chant of Dowsing took hold, on that person's machine.
 func test_the_way_to_a_page_is_shown_when_the_server_says_the_chant_was_said() -> void:
 	var world := await _first_world()
-	world.casting.told("dowse", "", Color.WHITE, false, 0.9, 0)
+	world.casting.told("dowse", "", Color.WHITE, false, 0.9, 0, 1)
 	var shown := get_tree().get_nodes_in_group("dowsings")
 	assert_eq(shown.size(), 1, "no arrow")
 	assert_eq(shown[0].target, Dowsing.nearest_unread(get_tree(), world.player.center(),
@@ -122,111 +107,59 @@ func test_what_a_cast_makes_has_one_name_whatever_a_machine_has_counted() -> voi
 		assert_string_ends_with(name_here, "_5")
 
 
-## Two casts are on their way to the dedicated server, which refuses one of them.
-func test_a_refused_cast_takes_back_that_cast_and_no_other() -> void:
+## Among friends the host may name a joiner who has just fallen on their own machine as the winner:
+## the host's word decides, and the fall is not also kept as a match lost.
+func test_a_joiner_who_falls_as_the_host_names_them_has_the_win_alone() -> void:
+	for rivals_left in [0, 1]:
+		var world := await _first_world()
+		_own_library()
+		_join(world)
+		var rivals := world.living()
+		for k in rivals.size() - rivals_left:
+			rivals[k].dead = true
+		var before := Library.stats()
+		var wins := int(before["wins"])
+		var played := (before["history"] as Array).size()
+		var clean := Library.rating_after(float(before["rating"]), int(before["rated"]), 1,
+			world.rivals.size() + 1, world.state.current_level())
+		world.player.take_damage(100000)
+		assert_true(world.player.dead, "the joiner did not fall")
+		world._stay_here(String(world.player.name))
+		world._stay_here(String(world.player.name))
+		var now := Library.stats()
+		assert_eq(int(now["wins"]), wins + 1, "%d left" % rivals_left)
+		assert_eq((now["history"] as Array).size(), played + 1, "%d left" % rivals_left)
+		assert_eq(int(now["history"][-1]["place"]), 1, "%d left" % rivals_left)
+		assert_almost_eq(float(now["rating"]), clean, 0.0001, "%d left" % rivals_left)
+		assert_eq(int(now["rated"]), played + 1)
+		assert_false(world.match_end.spectating)
+		assert_false(world.hud.is_game_over(), "the end of a run covers the win")
+		_give_back_library()
+		Net.leave()
+
+
+## A joiner who fell and is not named keeps the loss.
+func test_a_joiner_who_fell_and_is_not_named_has_no_win() -> void:
 	var world := await _first_world()
-	var caster := world.player
-	for refused in 2:
-		caster.casts_made = 0
-		_cast_ahead(world, "Berry Bush", 10)
-		_cast_ahead(world, "Decoy", 20)
-		var tick: int = [11, 20][refused]
-		world.casting.told("said", "Not enough stamina", Color.WHITE, false, 0.9, tick)
-		world.casting.told("alarm", "", Color.WHITE, false, 0.9, tick)
-		assert_eq(_live("food"), refused, "the bush, with cast %d refused" % refused)
-		assert_eq(_live("decoys"), 0, "the decoy, with cast %d refused" % refused)
-		assert_eq(caster.casts_made, refused)
-		if refused == 0:
-			# the server made the second: its first
-			var luck := world.state.dice.luck_of(String(caster.name), 0)
-			var cast: Node = world.casts.call(&"_make", ["Decoy", "positional",
-				caster.global_position, 0.0, {"number": 1}, String(caster.name), luck, [], {1: 20}])
-			assert_eq(_live("decoys"), 1)
-			assert_eq(caster.casts_made, 1)
-			cast.free()
-		_clear(["food", "decoys"])
+	_own_library()
+	_join(world)
+	var wins := int(Library.stats()["wins"])
+	world.player.take_damage(100000)
+	var played := (Library.stats()["history"] as Array).size()
+	world._stay_here("Rival1")
+	world._stay_here("")
+	assert_eq(int(Library.stats()["wins"]), wins)
+	assert_eq((Library.stats()["history"] as Array).size(), played)
+	assert_false(world.match_end.won)
+	_give_back_library()
 
 
-## Records are lost round the release of a stroke, so the server ends it on a later tick than the
-## player's machine did: its cast takes the place of the one made ahead, under the one name both
-## machines know it by.
-func test_a_cast_the_server_made_on_another_tick_leaves_no_twin() -> void:
-	var world := await _first_world()
-	for spell: String in ["Decoy", "Stone Wall", "Glowcap"]:
-		world.player.casts_made = 0
-		_cast_ahead(world, spell, 20)
-		_cast_ahead(world, "Berry Bush", 60)  # (its answer is still to come)
-		var cast := _servers_cast(world, spell, 1, 26)
-		var group: String = {"Decoy": "decoys", "Stone Wall": "walls", "Glowcap": "glowcaps"}[spell]
-		assert_eq(_live(group), 1, spell)
-		assert_eq(String(_named(cast.made).name),
-			"%s_%s_1" % [spell.replace(" ", ""), world.player.name])
-		assert_eq(_live("food"), 1, "the bush made ahead after it")
-		assert_eq(world.player.casts_made, 2)
-		_clear(["decoys", "walls", "glowcaps", "food"])
-		cast.free()
-		world.casts.reject_after(0)
-
-
-## The server read another spell in what it had of the stroke.
-func test_a_cast_the_server_read_as_another_spell_takes_the_place_of_the_one_made_ahead() -> void:
-	var world := await _first_world()
-	_cast_ahead(world, "Decoy", 20)
-	var cast := _servers_cast(world, "Glowcap", 1, 26)
-	assert_eq(_live("decoys"), 0)
-	assert_eq(_live("glowcaps"), 1)
-	assert_eq(world.player.casts_made, 1)
-	cast.free()
-
-
-## A whole stroke was lost, so the server's first cast is the one this machine counted second.
-func test_a_cast_the_server_never_heard_of_goes_when_a_later_one_is_answered() -> void:
-	var world := await _first_world()
-	_cast_ahead(world, "Berry Bush", 20)
-	_cast_ahead(world, "Decoy", 60)
-	var cast := _servers_cast(world, "Decoy", 1, 60)
-	assert_eq(_live("food"), 0)
-	assert_eq(_live("decoys"), 1)
-	assert_eq(String(_named(cast.made).name), "Decoy_%s_1" % world.player.name)
-	assert_eq(world.player.casts_made, 1)
-	cast.free()
-
-
-## The server's own cast of this number as it reaches the player's machine: made on this tick of
-## the player's records.
-func _servers_cast(world: World, spell: String, number: int, tick: int) -> CastNode:
-	var caster := world.player
-	return world.casts.call(&"_make", [spell, "positional", caster.global_position, 0.0,
-		{"number": number}, String(caster.name),
-		world.state.dice.luck_of(String(caster.name), number - 1), [], {1: tick}])
-
-
-func _clear(groups: Array[String]) -> void:
-	for group in groups:
-		for node: Node in get_tree().get_nodes_in_group(group):
-			node.free()
-
-
-## A stroke that means nothing, or one this machine refused as well, was never cast here.
-func test_a_misfire_takes_back_no_cast() -> void:
-	var world := await _first_world()
-	_cast_ahead(world, "Decoy", 20)
-	world.casting.told("misfire", "", Color.WHITE, false, 0.9, 40)
-	assert_eq(_live("decoys"), 1)
-
-
-## The player's own cast, made on their machine as it goes to the server, on this tick.
-func _cast_ahead(world: World, spell: String, tick: int) -> void:
-	var caster := world.player
-	caster.input_tick = tick
-	world.casts.predict(spell, "positional", caster.global_position, 0.0,
-		{"number": caster.casts_made + 1}, caster,
-		world.state.dice.luck_of(String(caster.name), caster.casts_made))
-
-
-func _live(group: String) -> int:
-	return get_tree().get_nodes_in_group(group).filter(
-		func(node: Node) -> bool: return not node.is_queued_for_deletion()).size()
+## Makes this machine a joiner among friends, who drives its own person.
+func _join(world: World) -> void:
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
+	world.player.set_multiplayer_authority(multiplayer.get_unique_id())
 
 
 ## The server drives their wizards, so it is the server that looks after them.
@@ -301,11 +234,6 @@ func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_
 	assert_false(SpellTargets.standing(get_tree()).has(world.player))
 
 
-## The one thing of these that was given a name (sparks and puffs have none).
-func _named(made: Array) -> Node:
-	return made.filter(func(node: Node) -> bool: return not node.name.begins_with("@"))[0]
-
-
 ## The first world of a match as the dedicated server has it, with these people in its seats.
 func _world_on_the_server(people: Array[int]) -> World:
 	_serve(people)
@@ -321,11 +249,3 @@ func _serve(people: Array[int]) -> void:
 	Net.netserver = true
 	Net.server_drives = true
 	Net.dedicated = true
-
-
-func _first_world() -> World:
-	_host.state.first_biome = "graveyard"
-	_host.go(TestWorlds.WORLD_SCENE)
-	var world := await TestWorlds.built(_host)
-	assert_not_null(world, "no world was built")
-	return world
