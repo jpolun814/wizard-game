@@ -49,18 +49,46 @@ func test_cleared_spores_no_longer_slow() -> void:
 	await wait_physics_frames(6)
 	puff.touch(wizard)
 	assert_eq(wizard.slow_time, 0.0)
-	# played over from before the wind: the tick it breathed on, however far back that now is
+	# played over from before the wind: the last tick there were spores, however far back that now is
 	var trail: Array = puff.get("_trail")
 	var back := 1
-	while back < trail.size() - 1 and not trail[trail.size() - 1 - back]["fired"]:
+	while back < trail.size() - 1 and (trail[trail.size() - 1 - back] as Array).is_empty():
 		back += 1
 	wizard.replaying = true
 	wizard.replay_back = back
-	var was: Vector2 = trail[trail.size() - 1 - back]["puffs"][0]["pos"]
+	var was: Vector2 = trail[trail.size() - 1 - back][0]["pos"]
 	wizard.global_position += was - wizard.center()
 	puff.touch(wizard)
 	wizard.replaying = false
 	assert_gt(wizard.slow_time, 0.0, "as it did then")
+	puff.free()
+
+
+## A person's machine plays ticks over: a slow from spores must come out as it did live, at every
+## tick they were in them, and take no stamina.
+func test_a_replayed_tick_in_spores_slows_as_the_live_one_did() -> void:
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	_lab.add_child(puff)
+	var wizard := _lab.player
+	wizard.set_physics_process(false)
+	await wait_physics_frames(40)
+	var spore: Vector2 = (puff.get("_puffs") as Array)[0]["pos"]
+	wizard.global_position += spore - wizard.center()
+	var trail: Array = puff.get("_trail")
+	var stamina := wizard.max_stamina
+	wizard.replaying = true
+	for back in range(1, 6):
+		var was: Vector2 = trail[trail.size() - 1 - back][0]["pos"]
+		wizard.global_position += was - wizard.center()
+		wizard.slow_time = 0.0
+		wizard.replay_back = back
+		puff.touch(wizard)
+		assert_eq(wizard.slow_time, SporePuff.SLOW_SECONDS, "%d ticks back" % back)
+	wizard.replaying = false
+	wizard.replay_back = 0
+	wizard.slow_time = 0.0
+	assert_eq(wizard.max_stamina, stamina, "a tick played over harms nobody")
 	puff.free()
 
 
@@ -79,7 +107,7 @@ func test_a_replay_meets_the_spores_of_its_tick() -> void:
 	var now := then.duplicate()
 	now["pos"] = spore + Vector2(600.0, 0.0)
 	puff._puffs = [now]
-	puff._trail = [{"puffs": [then], "fired": true}, {"puffs": [now], "fired": false}]
+	puff._trail = [[then], [now]]
 	var r := 10.0  # a puff just let go
 	wizard.replaying = true
 	wizard.replay_back = 1
