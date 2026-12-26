@@ -22,7 +22,7 @@ func after_each() -> void:
 
 ## The host's word that it is over reaches a person who is reading their stats.
 func test_the_end_from_another_machine_waits_for_this_persons_stats() -> void:
-	for ending: Array in [[&"_end_with_epilogue", ["wizard", 0]], [&"_back_to_room", []]]:
+	for ending: Array in [[&"_end_with_epilogue", ["wizard"]], [&"_back_to_room", []]]:
 		var world := await _first_world()
 		world.player.take_damage(100000)
 		world.callv(ending[0], ending[1])
@@ -256,7 +256,7 @@ func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void
 	var guest := _host.current.get_node(WizardNet.name_for(2)) as Wizard
 	for weapon: String in ["tarot_fan", "lightsaber"]:
 		var chosen := PartsLook.with_option(PartsLook.DEFAULT_LOOK, "weapon", weapon)
-		Net.looks.chose(2, chosen, 0)
+		Net.looks.chose(2, chosen)
 		Net.styles_changed.emit()
 		assert_eq(guest.look, chosen)
 	Net.looks.forget(2)

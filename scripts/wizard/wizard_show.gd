@@ -47,7 +47,7 @@ static func dress(w: Wizard) -> void:
 		w.gem = _gem_of(made)
 		w.sprite.play("idle")
 		w.magic.attach(w.sprite, config["weapon"])
-		paint(w)
+		paint_stone(w)
 		WizardSunk.redraw(w)
 		return
 	w.art = folder
@@ -57,7 +57,7 @@ static func dress(w: Wizard) -> void:
 	# the frames' bottom edge is the feet
 	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 	w.sprite.play("idle")
-	paint(w)
+	paint_stone(w)
 	WizardSunk.redraw(w)
 
 
@@ -86,11 +86,10 @@ static func show_or_hide(w: Wizard) -> void:
 	w.visible = not (w.faded_out or w.gone or w.swallowed or w.out_of_sight)
 
 
-## Puts its set of colors on the sprite (the material is made a little after the frames are put on).
-static func paint(w: Wizard) -> void:
+## Turns a golem's gray to the stone of the ground, or back (the material is made a little after
+## the frames are put on).
+static func paint_stone(w: Wizard) -> void:
 	if w.body_material != null:
-		# a bear keeps its own colors
-		WizardLook.paint(w.body_material, w.look, 0 if w.bear.on or w.golem.shown else w.palette)
 		w.body_material.set_shader_parameter("stone", 1.0 if w.golem.shown else 0.0)
 		if w.golem.shown:
 			var arena := w.get_parent()
@@ -114,12 +113,16 @@ static func show_cast(w: Wizard, spell: String, toward := 0.0) -> void:
 
 ## The body thrusts for this long: a spell goes off, or a claw swipes.
 static func thrust(w: Wizard, seconds: float) -> void:
+	if w.replaying:
+		return  # (a replay starts no animation again)
 	w.releasing = seconds
 
 
 ## A punch is thrown: a wizard made of parts puts its weapon away and jabs, an older figure thrusts
 ## as it casts.
 static func show_punch(w: Wizard) -> void:
+	if w.replaying:
+		return
 	if uses_parts(w):
 		w.pose.punch()
 	else:
@@ -134,6 +137,8 @@ static func play_cast_release(w: Wizard) -> void:
 
 ## A bear's swipe, from its first frame even when the last one has only just ended.
 static func rear_up(w: Wizard, seconds: float) -> void:
+	if w.replaying:
+		return
 	thrust(w, seconds)
 	w.sprite.play("release")
 	w.sprite.set_frame_and_progress(0, 0.0)
@@ -210,7 +215,7 @@ static func animate(w: Wizard, delta: float) -> void:
 		wanted = "jump" if w.velocity.y < -40.0 else "fall"
 	elif not w.is_on_floor():
 		wanted = "jump" if w.velocity.y < 0.0 else "fall"
-	elif absf(w.velocity.x - w.wind) > 10.0:  # the wind can push a wizard along without a step
+	elif absf(WizardMotion.own_vx(w)) > 10.0:
 		wanted = "run"
 	var set_in_ice := w.is_frozen() and not w.dead  # held on the very frame it was caught on
 	if not set_in_ice and not w.sprite.sprite_frames.has_animation(wanted):
@@ -236,7 +241,8 @@ static func animate(w: Wizard, delta: float) -> void:
 	w.flash = maxf(w.flash - delta, 0.0)
 	# After a hit the wizard blinks while it can't be hurt again. (Not the winner of a match, who
 	# can't be hurt at all.)
-	var safe_for := maxf(w.grace, w.untouchable if w.untouchable < WizardBody.FOR_GOOD * 0.5 else 0.0)
+	var saved := w.untouchable if w.untouchable < WizardBody.FOR_GOOD * 0.5 else 0.0
+	var safe_for := maxf(w.grace * w.get_physics_process_delta_time(), saved)
 	var blink := safe_for > 0.0 and int(safe_for * 20.0) % 2 == 0
 	w.lungs.dry(delta)
 	# a wizard faded from sight is not drawn at all for anyone but themselves (the wizard is left as it

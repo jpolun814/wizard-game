@@ -136,12 +136,6 @@ func follow(shown_now: bool) -> void:
 		WizardShow.dress(wizard)
 
 
-## Off the bottom of the map: nothing turns back from this.
-func lose() -> void:
-	on = false
-	shown = false
-
-
 ## The time left, for the AI and the status bubbles.
 func time_left() -> float:
 	return _left if on else 0.0
@@ -208,7 +202,8 @@ func tick(delta: float) -> void:
 			shown = true
 			_stand_left = STAND_TIME
 			WizardShow.dress(wizard)
-			Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
+			if not wizard.replaying:
+				Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
 		return
 	_left -= delta
 	if _left <= 0.0 and not wizard.is_likeness():

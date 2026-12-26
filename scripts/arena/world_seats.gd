@@ -82,7 +82,6 @@ func spawn_seat(seat: int) -> void:
 	else:
 		wizard = ArenaSpawns.add_wizard(world, Net.looks.rival_look(seat), places[seat],
 			"Rival%d" % seat)
-		wizard.palette = Net.looks.rival_palette(seat)
 		wizard.nav = world.nav
 	if state.has("max") and not wizard.is_likeness():
 		# (the machine that drives a wizard keeps its stamina: a brain's on the host, and on the
@@ -120,7 +119,6 @@ func _brains_likeness(seat: int, feet: Vector2) -> Wizard:
 	wizard.peer = 1
 	wizard.human = false
 	wizard.look = Net.looks.rival_look(seat)
-	wizard.palette = Net.looks.rival_palette(seat)
 	wizard.position = feet
 	world.add_child(wizard)
 	WizardNet.share(wizard)

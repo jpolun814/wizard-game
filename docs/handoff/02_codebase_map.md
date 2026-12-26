@@ -3,7 +3,7 @@
 Godot 4.7.2 and GDScript. The main scene is `scenes/menu.tscn`, the first screen (play alone, host, join), which leads to
 `scenes/lab.tscn`, the waiting room. Its portal opens `scenes/world.tscn`, a generated world. Two autoloads: `Sfx` (`scripts/core/sfx.gd`)
 and `Net` (`scripts/core/net.gd`, network play: see `11_network_play.md`).
-`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `palette_of`, `style_of_seat`, `rival_look`, `rival_palette`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
+`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `look_of_seat`, `rival_look`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
 The viewport is 1280x720, with stretch mode `canvas_items`.
 
 ## Where the scripts live (`scripts/`)
@@ -73,12 +73,12 @@ never block each other.
 ### Player
 - **`wizard.gd`** (`class_name Wizard`, groups `"wizards"`, and `"player"` for the human only): movement (coyote time, jump buffer, variable jump height, S drop-through), stamina, HP,
   debuffs (mute, root, blind, slow), Barrier (a pixel bubble) and animation. Pieces it holds, each reached by a field: `wizard.bear` (`WildShape`: the bear and its claws),
-  `wizard.pen` (`Pen`: the stroke a brain's wizard is drawing), `wizard.lungs` (`Lungs`: the breath, and the water or lava the wizard stands in), `wizard.pad` (`Pad`: what a
+  `wizard.pen` (`Pen`: the stroke a brain's wizard is drawing), `wizard.safe_place` (`SafePlace`: where it last stood safely), `wizard.lungs` (`Lungs`: the breath, and the water or lava the wizard stands in), `wizard.pad` (`Pad`: what a
   brain asks of the body, or a person's keys, said the same way) and `wizard.vine` (`VineHold`: hanging on a Liana).
   The rest of the wizard is split into static helper classes, each taking the wizard as its first argument (`w` or `wizard`), so `Wizard` keeps only the
   public names that engine code and other scripts reach by name (about 20). They sit in `scripts/wizard/`: `WizardStatus` (what the wizard has and is: shield,
   faded, blind, muted, rooted, slowed, the status text, grants), `WizardBody` (stamina spend and drain, the max, drowning, sleep, death, timers),
-  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardShow` (how it looks: the parts, paint, the cast and punch
+  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardRescue` (getting a body back that cannot get out by itself, a fall out of the world included), `WizardShow` (how it looks: the parts, paint, the cast and punch
   animations, the shadow, `shifted()` for the bear and golem shapes), `WizardHand` (input, the hand a brain or person reads, the caster), and `WizardNet`
   (what another machine sees and is sent, the name a network wizard has, who drives it).
   - **Animations** (`ANIMATIONS`): idle, run, jump, fall, cast (staff held up while drawing), release

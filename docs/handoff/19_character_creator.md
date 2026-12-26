@@ -39,7 +39,7 @@ Done and in the game. What differs from the plan below:
   parts are sprites stacked in a `CanvasGroup` that keep the same ones; fade and color it with `tint()`, give it a material with `shade()`, never `modulate`/`material`),
   `MagicLayer` (the gem and effects, shader `magic_ramp.gdshader`), `WizardPose` (which of the 58 animations: the first rule that holds wins),
   `CastStyles` (spell -> casting animation; `throw` is only Pebble and Barbs, owner 2026-11-17, and Icicles is `cast_sky`; Ignite, Frostbolt and Flaming Sphere use `release`), `Wizard.look_dir` (a visual facing for pulls and shoves, synced), `WizardLook.dress_sprite` (cut-scenes, decoys, menu).
-- **The seven found figures are gone from play** (`WizardLook.LOOKS` and the art stay in the files; `WizardLook.is_look` accepts only parts looks; an old saved look is ignored). Palettes are unused.
+- **The seven found figures are gone from play** (`WizardLook.LOOKS` and the art stay in the files; `WizardLook.is_look` accepts only parts looks; an old saved look is ignored). The sets of colors are gone (#388).
   Looks of brains come from `Net.looks.rival_look` (seeded by `MatchState.seed_base` and the seat). The first seat starts as `PartsLook.DEFAULT_LOOK`.
 - **Feet:** the art's boots are one row above the bottom of the frame, so `PartFrames.OFFSET` is -68, not -69.
 - **Cost (2026-11-28):** nothing is composed at run time. Eight different looks load in about 0.8 s (shared parts once) and their atlases take about 50 MB of texture memory; drawing eight wizards of 22 layers took 0.63 ms a frame on the owner's machine (0.45 ms as one picture each).

@@ -16,11 +16,13 @@ const NOT_SETTABLE := ["on_floor", "on_wall", "floor_normal"]
 ## kept (kept()), so the server's packet and the comparison stay as they are.
 const PARTS := {
 	"lungs": "lungs",
+	"safe_place": "safe_place",
 	"mending": "mending",
 	"punch": "punch",
 	"wild_shape": "bear",
 	"golem": "golem",
 	"coating": "coat",
+	"vine_hold": "vine",
 }
 
 
@@ -76,6 +78,8 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"rage_time": w.rage_time,
 		"shield_time": w.shield_time,
 		"rocket_time": w.rocket_time,
+		"rocket_level": w.rocket_level,  # (the drive the time is read with)
+		"deep_breath_time": w.deep_breath_time,
 		"fear_time": w.fear_time,
 		"wind": w.wind,
 		# what a spell did to the body, which the server decides (see SpellTargets.decides)
@@ -103,6 +107,7 @@ static func snapshot(w: Wizard) -> Dictionary:
 ## replay and the correction use it).
 static func kept(w: Wizard) -> Dictionary:
 	var out := snapshot(w)
+	out["casting"] = w.casting  # (the hand's, this machine's own: not in the packet; see reconcile)
 	for part: String in PARTS:
 		var timers: Dictionary = w.get(PARTS[part]).timers()
 		for field: String in timers:

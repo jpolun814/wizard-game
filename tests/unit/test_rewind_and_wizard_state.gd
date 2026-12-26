@@ -88,3 +88,66 @@ func test_casting_may_cast_for_checks_authority() -> void:
 	assert_false(Casting.may_cast_for(w, auth + 999))
 	remove_child(w)
 	w.free()
+
+
+class Vine:
+	extends Node2D
+
+	func can_grab(_hands: Vector2) -> bool:
+		return true
+
+	func vine_x() -> float:
+		return 0.0
+
+
+## What a person's machine is told of its own wizard must be all its own step reads: a wizard the
+## Blessing of the Deep Breath holds does not run out of air there.
+func test_a_told_wizard_has_their_deep_breath_and_their_rockets_drive() -> void:
+	var server: Wizard = WIZARD_SCENE.instantiate()
+	var mine: Wizard = WIZARD_SCENE.instantiate()
+	add_child(server)
+	add_child(mine)
+	server.lungs.grant_deep(Lungs.DEEP_BREATH)
+	RocketJump.cast(server, 3)
+	server.rocket_time -= 0.3  # (a moment into the climb)
+
+	WizardState.restore(mine, WizardState.snapshot(server))
+
+	assert_almost_eq(mine.deep_breath_time, Lungs.DEEP_BREATH, 0.05)
+	WizardMotion.fall(mine, WizardPredict.DELTA)
+	WizardMotion.fall(server, WizardPredict.DELTA)
+	assert_eq(mine.velocity.y, server.velocity.y, "lifted as the server lifts them")
+	assert_lt(mine.velocity.y, 0.0)
+	for w: Wizard in [server, mine]:
+		remove_child(w)
+		w.free()
+
+
+func test_a_record_keeps_the_hold_on_a_vine() -> void:
+	var w: Wizard = WIZARD_SCENE.instantiate()
+	add_child(w)
+	var vine := Vine.new()
+	vine.add_to_group(&"climbables")
+	add_child(vine)
+	var up := InputRecord.new()
+	up.climb = true
+	w.pad.take(up)
+	assert_true(w.vine.climb())
+	var held := WizardState.kept(w)
+
+	var off := InputRecord.new()
+	off.let_go = true
+	w.pad.take(off)
+	assert_false(w.vine.climb())
+	assert_false(w.vine.hanging())
+
+	WizardState.restore_parts(w, held)
+	assert_true(w.vine.hanging(), "on it again, as at that tick")
+	w.pad.take(up)
+	assert_true(w.vine.climb(), "with no wait before it can be held")
+
+	vine.free()
+	WizardState.restore_parts(w, held)
+	assert_false(w.vine.hanging(), "a vine that is gone is not held")
+	remove_child(w)
+	w.free()

@@ -60,10 +60,12 @@ func _think_quickly(delta: float) -> void:
 	if settle <= 0.0 and not hand.hold_still > 0.0:
 		places.step(delta)
 		way = (places as SkyPlaces).heading()
-	WizardMotion.walk(wizard, way.x * Wizard.FLY_SPEED)
+	# (the same share of its pace both ways: what slows it slows the whole flight)
+	WizardMotion.walk(wizard, way.x * WizardMotion.walking_speed(wizard))
 	# a wizard that wants to stay level leans a little against the drift, or it would sink off the
 	# place it is going to
-	wizard.pad.fly = -Wizard.FLY_DRIFT / Wizard.FLY_SPEED if absf(way.y) < 0.05 else way.y
+	var level := -Wizard.FLY_DRIFT / WizardMotion.flying_speed(wizard)
+	wizard.pad.fly = level if absf(way.y) < 0.05 else way.y
 	if absf(way.x) <= 0.05 and settle <= 0.0 and not hand.hold_still > 0.0:
 		# (it faces the way it flies, and turns to its rival by a step toward them while it hangs)
 		turn_to_rival()

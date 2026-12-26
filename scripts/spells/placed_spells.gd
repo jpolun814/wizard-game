@@ -153,7 +153,6 @@ func _decoy(c: SpellCast) -> void:
 	if c.caster is Wizard:
 		decoy.caster = c.caster
 		decoy.look = c.caster.look
-		decoy.palette = c.caster.palette
 		# (the keys that walk it are on the record of its caster's tick, which is there)
 		decoy.set_multiplayer_authority(c.caster.get_multiplayer_authority())
 	c.add(decoy)
