@@ -7,7 +7,7 @@ extends SpellEffect
 
 const LIFE := 0.35
 const DAMAGE := 30
-const SHOCK := 14  # what the water gives to those standing in it
+const SHOCK := 14  # what the water gives to those standing in it, clear of the bolt
 const WIDTH := 26.0  # how wide the strike is where it hits: a little wider than the bolt drawn
 const SKY := 420.0  # the strike starts this far above where it lands
 
@@ -47,7 +47,6 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	landing = ground
 	add_to_group("fires")  # lightning sets plants alight
 	add_to_group("lightning")  # and strikes a wet body harder (see SpellTargets.hurt)
-	_shock_pond(ground)
 	Elements.lightning(get_tree(), ground - Vector2(0, 20), ground - Vector2(0, 20))
 	GameCamera.shake_scene(get_tree(), 0.25)
 	ScreenFlash.strike(get_tree(), ground)
@@ -57,13 +56,14 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 ## asked where the water is now, which is not only where the pool was dug: it runs into new ground.
 ## Just above the place struck is in the water over a bed, and just below it is in the water under
 ## ice or a lily pad. (A pool over the place it lands, as over a cave, is not the one it landed in.)
-func _shock_pond(ground: Vector2) -> void:
+## Whoever the bolt `struck` is left out: they have had their blow from this cast.
+func _shock_pond(ground: Vector2, struck: Array[Node2D]) -> void:
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pond.lava or not (pond.wet_at(ground + Vector2(0.0, -4.0))
 				or pond.wet_at(ground + Vector2(0.0, 10.0))):
 			continue
 		for body in pond.get_overlapping_bodies():
-			if not pond.holds(body):
+			if body in struck or not pond.holds(body):
 				continue
 			SpellTargets.hurt(body, SHOCK, "Fire", false, false, self)
 			Fx.burst(get_parent(), SpellTargets.center_of(body), Color("#ffe85a"), 8, 160.0, 0.3, true,
@@ -73,7 +73,15 @@ func _shock_pond(ground: Vector2) -> void:
 func _act(_delta: float) -> void:
 	if not _struck and _age > 0.05:
 		_struck = true
+		# the bolt first, then the water, which passes by those the bolt has struck
+		var struck := get_overlapping_bodies()
 		_damage_overlapping(damage)
+		_shock_pond(landing, struck)
+
+
+## This spell is one cast, and so one source of harm (see Wizard.take_damage).
+func hit_source() -> Object:
+	return self
 
 
 ## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it

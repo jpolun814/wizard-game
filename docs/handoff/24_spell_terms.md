@@ -86,7 +86,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Fire Breath | spray 110-230 px, 430 px/s · for 1.1 s, each 0.2 s: harm 3 heat | fire |
 | Smoke Screen | place along the line, 48 px out · thickens 5 s, for 12 s: cover | cloud |
 | Flare | with · until it falls or casts another: light 380 px *(wind puts it out)* | light |
-| Spark | place from the sky down, 26 wide · at once; under a roof of rock it strikes from the roof down, and a platform over them stops it: harm 30 lightning *(14 more to all in the same water)* | lightning |
+| Spark | place from the sky down, 26 wide · at once; under a roof of rock it strikes from the roof down, and a platform over them stops it: harm 30 lightning *(14 to all others in the same water)* | lightning |
 | Jolt | ray 520 px: harm 14 lightning; state hasted 1.5 s | lightning |
 | Rocket Jump | self · for 1.5 s: drive up, 0 to 600 px/s |  |
 | Flaming Sphere | shot rolls 170 px/s, climbs, 4300 px · each body every 1.5 s: harm 10 heat; throw 430 away, 430 up | fire, shot |

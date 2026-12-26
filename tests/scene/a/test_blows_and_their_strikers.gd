@@ -498,6 +498,55 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	victim.free()
 
 
+## One cast is one blow: whoever Spark's bolt strikes in a pool takes the bolt, made harder for
+## being wet, and not the pool's shock; everyone else in that pool takes the shock.
+func test_spark_in_a_pool_gives_the_struck_the_bolt_alone() -> void:
+	var pool: Pond = null
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if not pond.lava:
+			pool = pond
+	var bed := Vector2(pool.global_position.x + pool.width * 0.25, pool.global_position.y + 80.0)
+	var struck := _wizard(Vector2.ZERO)
+	var beside := _wizard(Vector2.ZERO)
+	struck.global_position = bed
+	beside.global_position = bed + Vector2(120.0, 0.0)
+	var mob := _mob("dummy")
+	mob.global_position = bed
+	mob._spawn = 0.0
+	await wait_physics_frames(3)
+	for wizard: Wizard in [struck, beside]:
+		TestStage.reset_wizard(wizard, wizard.global_position)
+		wizard.grace = 0.0
+		wizard.source_grace.clear()
+		wizard.wet_time = 5.0
+	mob.wet_time = 5.0
+	await wait_physics_frames(2)
+	for body: Node2D in [struck, beside, mob]:
+		assert_true(pool.holds(body) and pool.overlaps_body(body), "in the water")
+	var hp := mob.hp
+	_lab.spawn_spell("Spark", "positional", Vector2(bed.x, pool.global_position.y - 30.0), 0.0, {},
+		_lab.player)
+	await wait_physics_frames(8)
+	var bolt := roundi(SparkStrike.DAMAGE * Substances.SHOCK)
+	assert_eq(_lost(struck), bolt, "the wizard under the bolt")
+	assert_eq(hp - mob.hp, bolt, "the creature under the bolt")
+	assert_eq(_lost(beside), roundi(SparkStrike.SHOCK * Substances.SHOCK), "the wizard beside it")
+	struck.free()
+	beside.free()
+	mob.free()
+
+
+## Over dry ground the bolt is all there is.
+func test_spark_on_dry_ground_is_the_bolt() -> void:
+	var victim := _wizard(Vector2.ZERO)
+	await wait_physics_frames(3)
+	victim.grace = 0.0
+	_lab.spawn_spell("Spark", "positional", _spot + Vector2(0.0, -40.0), 0.0, {}, _lab.player)
+	await wait_physics_frames(8)
+	assert_eq(_lost(victim), SparkStrike.DAMAGE)
+	victim.free()
+
+
 ## Where the water has run to, Spark finds it: over a pit dug in a pool's bed, and in one dug beside
 ## the pool. A bolt that stops on ice finds the water under it. (Last in this file: the pool stays
 ## dug.)

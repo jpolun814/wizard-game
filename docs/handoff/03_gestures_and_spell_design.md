@@ -108,7 +108,7 @@ where it makes sense for both, and two spells on one button combination never sh
 - **Push and hazards:** pushing an enemy into Mudslide or fire makes those hazards a combo.
 - **Wind and fire:** Tornado carries fire patches, becoming a fire whirl.
 - **Force and ice:** a frozen enemy shatters with Force or Earth. This already exists; keep the pattern.
-- **Built (`tests/checks/interaction_check.tscn` (removed 2026-12-18)):** cold and water put fire out (`SpellTargets.douse`: a Frostbolt's shatter, a Geyser, Blizzard snow put out a Firewall, burning ground or a Bonfire; each has a `quench`); fire bakes a Mudslide dry; Spark sets plants alight and, landing in a pool, shocks whoever stands in it; a Tornado that meets a fire becomes a fire whirl (`Tornado.ablaze`). A new fire joins the `"fires"` group, gets a `quench` if water should stop it, and a branch in `SpellTargets.fire_points`.
+- **Built (`tests/checks/interaction_check.tscn` (removed 2026-12-18)):** cold and water put fire out (`SpellTargets.douse`: a Frostbolt's shatter, a Geyser, Blizzard snow put out a Firewall, burning ground or a Bonfire; each has a `quench`); fire bakes a Mudslide dry; Spark sets plants alight and, landing in a pool, shocks whoever stands in it clear of the bolt; a Tornado that meets a fire becomes a fire whirl (`Tornado.ablaze`). A new fire joins the `"fires"` group, gets a `quench` if water should stop it, and a branch in `SpellTargets.fire_points`.
 
 ## Spells added later (gestures chosen with the owner)
 
