@@ -54,6 +54,7 @@ static func facts_for(arena: Arena, peer: int, asker: Wizard, wizard_name: Strin
 	var about := arena.get_node_or_null(NodePath(wizard_name)) as Wizard
 	if (asker == null or about == null or asker.dead or about.dead or about == asker
 			or not asker.ledger.is_settled("insight") or not Net.interest.tells(peer, about)
+			or not pointer.is_finite()  # (no test of how far off it is holds for NAN)
 			or about.center().distance_to(pointer) > InsightTip.REACH
 			or not Net.interest.view_of(arena, asker).has_point(pointer)):
 		return {}
