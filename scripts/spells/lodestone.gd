@@ -14,7 +14,7 @@ const REACH := 420.0       # about half a screen
 const HARM := 12.0
 const STUCK := 10.0        # seconds it waits behind rock before it gives up
 const CATCH := 26.0        # this near the caster's middle it is caught
-const STRIKE := 16.0       # how near a body's middle it must pass to strike
+const RADIUS := 7.0         # its picture is 14 px across, and so is its hitbox
 const ART := preload("res://art/fx/lodestone.png")
 
 var harm := HARM  # grown with the level in _begin
@@ -27,6 +27,7 @@ var _struck := {}                # body -> true, for the leg in hand
 var _leg := RefCounted.new()     # what a blow of this leg counts as having come from
 var _picture: Sprite2D
 var _turned_at := -1.0
+var _circle := CircleShape2D.new()  # its hitbox
 
 
 ## Whether a wizard has one out, so that no other can be thrown.
@@ -44,9 +45,8 @@ func _begin(origin: Vector2, aim_angle: float) -> void:
 	_life = 1.0e9  # it ends by being caught, or crumbling
 	for group in ["projectiles", "shots", "danger", "lodestones"]:
 		add_to_group(group)
-	var box := CircleShape2D.new()
-	box.radius = 7.0
-	_add_shape(box)
+	_circle.radius = RADIUS
+	_add_shape(_circle)
 	_picture = Sprite2D.new()
 	_picture.texture = ART
 	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -92,7 +92,7 @@ func can_hit(body: Node2D) -> bool:
 
 
 func danger_at(point: Vector2) -> bool:
-	return global_position.distance_to(point) < STRIKE + 20.0
+	return Touching.would_touch(_circle, global_transform, point)
 
 
 func _turn_for_home() -> void:
@@ -172,12 +172,10 @@ func _strike() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if _struck.has(body) or not can_hit(body):
 			continue
-		var middle := SpellTargets.center_of(body)
-		var step := (_v * get_physics_process_delta_time())
-		var near := Geometry2D.get_closest_point_to_segment(middle, global_position - step,
-			global_position)
-		if near.distance_to(middle) > STRIKE + 14.0:
+		# (it moves about 10 px a tick, less than its own width: asked where it is, it misses no one)
+		if not Touching.touches(_circle, global_transform, body):
 			continue
+		var middle := SpellTargets.center_of(body)
 		_struck[body] = true
 		if Elements.shield_turns(self, body):
 			return

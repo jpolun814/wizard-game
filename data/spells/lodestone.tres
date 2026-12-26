@@ -17,7 +17,7 @@ strikes = {
 "by": "shot",
 "speed": 620.0,
 "reach": 420.0,
-"half": 14.0,
+"half": 7.0,
 "harm": 12.0
 }
 levels = {"damage": 1.0}
