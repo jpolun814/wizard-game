@@ -34,13 +34,18 @@ func test_wizard_route_commits_air_direction_at_takeoff() -> void:
 	assert_eq(float(takeoff["dir"]), 1.0, "Takeoff direction should point toward goal tile")
 	var air_speed := float(takeoff["speed"])
 
-	# Move body past the target while airborne: direction and speed must stay committed.
-	body.global_position = Vector2(9.0 * WizardRoute.TILE, 4.0 * WizardRoute.TILE)
+	# Airborne and still short of the landing: direction and speed stay committed.
+	body.global_position = Vector2(4.0 * WizardRoute.TILE, 4.0 * WizardRoute.TILE)
 	body.velocity = Vector2(air_speed, -100.0)
 	body.move_and_slide()
 	var midair := route.steer(body, 1.0 / 60.0)
 	assert_eq(float(midair["dir"]), 1.0, "Airborne route must keep takeoff direction")
 	assert_almost_eq(float(midair["speed"]), air_speed, 0.01)
+
+	# Past the landing it lets go of the way across, and never turns back in the air.
+	body.global_position = Vector2(9.0 * WizardRoute.TILE, 4.0 * WizardRoute.TILE)
+	body.move_and_slide()
+	assert_eq(float(route.steer(body, 1.0 / 60.0)["dir"]), 0.0, "It lets go past the landing")
 
 	body.queue_free()
 	floor_body.queue_free()

@@ -197,8 +197,7 @@ func _physics_process(delta: float) -> void:
 				- surface_at(body.global_position.x) > SWIM_DEPTH):
 			body.swim()  # out of its depth: it swims (see Wizard.swim)
 		if molten():
-			if tick:
-				SpellTargets.hurt(body, LAVA_DAMAGE, "Fire", false, true)
+			LavaBurn.burn(body)
 		elif body is Mob:
 			body.apply_slow(0.3)
 		elif not body is Wizard:
@@ -873,7 +872,9 @@ func peril_at(point: Vector2) -> Dictionary:
 	return (
 		{
 			"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat",
-			"after": Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE
+			# (what getting in costs, however soon it is out: the first burn and the fire it sets)
+			"after": (LAVA_DAMAGE
+					+ Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE)
 		}
 		if danger_at(point) else {}
 	)

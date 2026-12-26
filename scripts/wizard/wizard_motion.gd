@@ -240,8 +240,8 @@ static func move_on(w: Wizard, delta: float) -> void:
 	# Walking into a ledge one tile high: a small hop lifts the AI wizards up it. A person jumps for
 	# themselves.
 	if (w.brain != null and w.is_on_floor() and w.is_on_wall() and absf(w.velocity.x) > 10.0
-		and not w.dead
-			and w.sink_time <= 0.0 and w.tangle_time <= 0.0):
+			and w.velocity.x * w.get_wall_normal().x < 0.0  # (into it, not away from it)
+			and not w.dead and w.sink_time <= 0.0 and w.tangle_time <= 0.0):
 		w.velocity.y = minf(w.velocity.y, -330.0)
 	if w.drawn:
 		w.velocity = Vector2.ZERO

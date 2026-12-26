@@ -11,7 +11,6 @@ const FIRE_DAMAGE := 2
 var width := 24.0
 var _age := 0.0
 var _life := 3.0
-var _tick := 0.0
 var _flames: Node2D
 
 
@@ -54,11 +53,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
-	_tick -= delta
-	if _tick <= 0.0:
-		_tick = FIRE_TICK
-		for body in get_overlapping_bodies():
-			SpellTargets.hurt(body, FIRE_DAMAGE, "Fire", false, true)
+	for body in get_overlapping_bodies():
+		if SpellTargets.affects(body) and HarmClock.due(body, &"embers", FIRE_TICK):
+			SpellTargets.hurt(body, FIRE_DAMAGE, "Fire", false, true, null, false)
 	_flames.modulate.a = clampf((_life - _age) / 0.5, 0.0, 1.0)
 	if _age >= _life:
 		queue_free()

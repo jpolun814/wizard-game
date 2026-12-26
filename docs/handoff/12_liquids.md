@@ -12,6 +12,7 @@ old rectangle.
 - `scripts/terrain/pond.gd` (`Pond`): still the node everything finds by the `"ponds"` group, with the same `width`, `depth`, `lava`, `freeze_span` and
   `danger_at`. Its liquid is a `LiquidGrid` over `region()`: the pool plus `SIDE` px to each side and `BELOW` below, room for liquid to run into a
   pit. Ask `wet_at(point)`, `surface_at(x)` and `holds(body)` rather than using the pool's rectangle, which only says where the pool began.
+  Lava burns a body as it goes in and again each half second it stays (`LavaBurn`, counted per body by `HarmClock`; the Lava Surge's flame shares the count).
 - `Terrain.solid_at(point)`: what the liquid takes for ground. Tiled worlds use the tiles when no outline is near and the smoothed outlines
   (`RockWorld.solid_at`) beside an edge; the waiting room uses its height line. `Terrain` sends `about_to_change` and `changed` when a pit is dug,
   and a pool makes its grid at once on the first, then reads the new ground and wakes on the second.

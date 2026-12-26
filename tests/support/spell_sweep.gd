@@ -90,6 +90,12 @@ static func cast_and_check(
 	TestStage.reset_wizard(wizard, spot)
 	if is_instance_valid(dummy):
 		dummy.global_position = spot + Vector2(120.0, 0.0)
+		# fresh for each spell, as the caster is: it stands in the room's lava, which would use it up
+		# before the last of them, and some spells need a living body to be cast at all
+		var body := dummy as Wizard
+		if body != null:
+			body.max_stamina = Wizard.MAX_STAMINA
+			body.stamina = Wizard.MAX_STAMINA
 	var page: PagePickup = null
 	if spell_name == "Bloodhound":
 		# refused with nothing to fetch: it needs a book that lacks a page, and that page somewhere
