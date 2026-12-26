@@ -105,17 +105,35 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	total *= landed
 	if landed <= 0.0:
 		return 0.0
+	if kind == Damage.HEAT and not target["wet"]:
+		total += _burn(target)
+	return _under_the_laws(total, kind, target)
+
+
+## What the pool gives a body in it that the blow itself does not strike (`strikes` shock), with
+## what the laws make of it. Nothing for a body out of the water.
+static func shock_to(spell: Spell, target: Dictionary, level := 1) -> float:
+	var total: float = spell.strikes_at(level).get("shock", 0.0)
+	if total <= 0.0 or not target["submerged"] or float(target["veil"]) >= 1.0:
+		return 0.0
+	return _under_the_laws(total,
+		Damage.LIGHTNING if "lightning" in spell.made_of else "", target)
+
+
+## What the burn a flame sets adds: twice as long over oil; a burn already on them is not had twice.
+static func _burn(target: Dictionary) -> float:
+	var burn: float = (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
+			* (Substances.OILED_BURN if target["oiled"] else 1.0))
+	return maxf(burn - float(target["burn_left"]) * Substances.BURN_DAMAGE / Substances.BURN_GAP, 0.0)
+
+
+## What the laws of the world make of this much harm of a kind on a body as it is.
+static func _under_the_laws(harm: float, kind: String, target: Dictionary) -> float:
+	var total := harm
 	if kind == Damage.LIGHTNING:
 		total *= Substances.SHOCK if target["wet"] else 1.0
-		total += SparkStrike.SHOCK if target["submerged"] else 0.0
 	if Damage.shatters(kind) and target["frozen"]:
 		total *= Damage.SHATTER
-	# it sets them alight, twice as long over oil; a burn already on them is not had twice
-	if kind == Damage.HEAT and not target["wet"]:
-		var burn: float = (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
-				* (Substances.OILED_BURN if target["oiled"] else 1.0))
-		total += maxf(burn - float(target["burn_left"]) * Substances.BURN_DAMAGE / Substances.BURN_GAP,
-			0.0)
 	if target["hexed"]:
 		total *= Hex.BONUS
 	if target["stone"]:
@@ -297,8 +315,26 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 	total += _setup(spell_name, foe, ready, w)
 	# no more than all they have to lose and all they could do
 	total = minf(total, float(foe["strength"]) * w + theirs * BrainPriors.num("fight_seconds"))
+	total += _pool(spell, foe, chance, level)
 	total -= _self_harm(spell, foe, warned, theirs)
 	return {"value": total, "chance": chance, "harm": harm}
+
+
+## What the pool's shock adds when the one it is cast at stands in water: on them when the blow
+## itself misses, and on every other rival it sees in that water.
+func _pool(spell: Spell, foe: Dictionary, chance: float, level: int) -> float:
+	if not spell.strikes_at(level).has("shock") or not foe["submerged"]:
+		return 0.0
+	var total := 0.0
+	for other: Dictionary in brain.picture.foes:
+		var share := 0.0
+		if other["w"] == foe["w"]:
+			share = 1.0 - chance
+		elif other["seen"] and PondQueries.shared(wizard.get_tree(), foe["w"], other["w"]):
+			share = 1.0
+		total += (share * minf(shock_to(spell, other, level), float(other["strength"]))
+			* brain.threat.worth_of(other))
+	return total
 
 
 ## What being thrown does: into lava; off their stroke or chant; into the air, where they cannot get
@@ -379,6 +415,7 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 	var cost := 0.0
 	var mine: float = ((foe["center"] as Vector2).distance_to(wizard.center())
 		if does["by"] in ON_THE_SPOT else 0.0)
+	var caught := 0.0  # the chance the blow itself finds it
 	if does.has("pull") and does.get("hits_caster", false):
 		# a pull reaches far past the middle of the thing: its caster is dragged from wherever they are
 		var off: Vector2 = spell.drawn.get("off", Vector2.ZERO)
@@ -389,9 +426,13 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 	elif does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY:
 		var me: Dictionary = brain.picture.me
 		var clear := (float(does["half"]) + HALF_BODY - mine) / maxf(BrainPicture.pace_of(me), 1.0)
-		var caught := 1.0 if warned < clear else 0.0
+		caught = 1.0 if warned < clear else 0.0
 		cost += (harm_to(spell, me, mine, level)
 			+ states_worth(spell, me, theirs, theirs, level)) * caught
+	# clear of the blow and in the water it comes down in, it has the shock instead
+	if (does.has("shock") and foe["submerged"]
+			and PondQueries.shared(wizard.get_tree(), wizard, foe["w"])):
+		cost += shock_to(spell, brain.picture.me, level) * (1.0 - caught)
 	if ("fire" in spell.made_of and wizard.is_oiled() and does["by"] in ON_THE_SPOT
 			and mine < float(does.get("half", 0.0)) + HALF_BODY):
 		cost += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS

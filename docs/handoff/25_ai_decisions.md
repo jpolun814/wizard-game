@@ -80,6 +80,8 @@ Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing),
 * **A pull** (`strikes` `pull` and `pull_reach`): the pull at the body's distance from the hole (`Motion.drawn_in`, which the hole itself uses) drags it `pull / 60` px/s each tick, and by `pull - Wizard.SHOVE_SHED` px/s more each second when that is above 0, as `Wizard.pull` has it; the share of its walking pace that takes, never more than all of it, summed over the seconds the hole lasts (`Motion.pace_lost`). The caster is charged the same at their own distance from where they would lay it.
 * **A pit** (`parts` `pit`): the seconds to fall to the bottom and jump out, `sqrt(2d/g) + (v - sqrt(v^2 - 2gd))/g`, with `v` the jump's speed (`Motion.pit_seconds`), and `d` how deep the AI's own stroke digs within the level's limits (`AttackModel.pit_depth`). Deeper than a jump rises, the fight's length.
 
+**A pool's shock** (`strikes` `shock`) is never on the one a blow strikes. It is counted for whoever else stands in that water with the one cast at (`PondQueries.shared`), and for the one cast at when the blow misses; a caster in that water is charged it too.
+
 ## Giving up, waiting and getting stuck
 
 No wait or giving-up time is typed. `BrainMoves` holds them all; `tools/estimate_moves.py` writes what recorded matches say into `data/ai/moves.json`.

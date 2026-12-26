@@ -15,6 +15,13 @@ static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 			return pond
 	return null
 
+## Whether two bodies stand in the same water, so that what runs through it reaches both.
+static func shared(tree: SceneTree, one: Node2D, other: Node2D) -> bool:
+	for pond: Pond in tree.get_nodes_in_group("ponds"):
+		if not pond.lava and pond.holds(one) and pond.holds(other):
+			return true
+	return false
+
 ## The surface of water at this x that lies at the height `y` or below it, no further below than
 ## `reach` (INF when there is none): what a thing drawn over
 ## a pool settles on. Water above `y` does not count, so nothing floats on a pool that lies over its
