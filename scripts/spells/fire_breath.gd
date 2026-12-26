@@ -193,13 +193,13 @@ func _radius(puff: Dictionary) -> float:
 ## it stays in them. The caster is never burnt by their own breath.
 func _burn() -> void:
 	for body in SpellTargets.all(get_tree()):
-		if body == caster:
+		if body == caster or not HarmClock.is_ready(self, body):
 			continue
 		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if hitbox.meets_circle(puff["pos"], _radius(puff)):
-				if HarmClock.due_from(self, body, TICK):
-					_lash(body)
+				HarmClock.count_from(self, body, TICK)
+				_lash(body)
 				break
 
 

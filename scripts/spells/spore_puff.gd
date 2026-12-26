@@ -199,6 +199,8 @@ func touch(body: Wizard) -> void:
 ## in them. A puff still close to where it left the mouth cannot hurt the caster, as with any shot.
 func _poison() -> void:
 	for body in SpellTargets.all(get_tree()):
+		if not HarmClock.is_ready(self, body):
+			continue
 		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
@@ -206,10 +208,10 @@ func _poison() -> void:
 			if hitbox.meets_circle(puff["pos"], _radius(puff)):
 				if body is Wizard and body.lungs.holding():
 					break  # whoever holds their breath is not poisoned
-				if HarmClock.due_from(self, body, TICK):
-					SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
-					if body is Mob:  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
-						body.apply_slow(SLOW_SECONDS)
+				HarmClock.count_from(self, body, TICK)
+				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
+				if body is Mob:  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
+					body.apply_slow(SLOW_SECONDS)
 				break
 
 

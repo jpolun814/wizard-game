@@ -26,10 +26,16 @@ static func due(body: Node, harm: StringName, every: float) -> bool:
 ## nodes of one cast, which give one `hit_source`, harm a body no faster than one, two casts are two
 ## harms, and the count goes when the cast does.
 static func due_from(source: Object, body: Node, every: float, on_the_second := false) -> bool:
-	if Engine.get_physics_frames() < int(_counts(source).get(body.get_instance_id(), 0)):
+	if not is_ready(source, body):
 		return false
 	count_from(source, body, every, on_the_second)
 	return true
+
+
+## Whether the source would bite this body if it were in it now. It starts no count: for harm whose
+## touch is dear to work out, so that nobody who cannot be bitten yet is measured.
+static func is_ready(source: Object, body: Node) -> bool:
+	return Engine.get_physics_frames() >= int(_counts(source).get(body.get_instance_id(), 0))
 
 
 ## Starts the body's count from now, as a blow of the source that stands for this bite does.
