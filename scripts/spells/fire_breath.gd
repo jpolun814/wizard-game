@@ -197,15 +197,16 @@ func _burn() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if body == caster:
 			continue
-		var middle := SpellTargets.center_of(body)
+		var hitbox := Touching.of(body)
 		for puff in _puffs:
-			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
+			if hitbox.meets_circle(puff["pos"], _radius(puff)):
 				var whole := WholeHits.take(owed, body, damage)
 				if whole > 0:
 					# (no safety follows a tick: every one of them counts)
 					SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
 				# and the flame lashes the one it burns
-				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())
+				PixelFx.play_square(self, SpellTargets.center_of(body), "fire_jet_hit", 16.0, 1.0,
+					_direction().angle())
 				break
 
 
@@ -216,7 +217,8 @@ func extent() -> Rect2:
 	if _age < LIFE:
 		box = box.merge(Rect2(_mouth + _direction() * reach * 0.5, Vector2.ZERO).grow(reach * 0.55))
 	for puff in _puffs:
-		box = box.merge(Rect2(puff["pos"], Vector2.ZERO).grow(_radius(puff) + 12.0))
+		var radius := _radius(puff)
+		box = box.merge(Touching.asked_box(Rect2(puff["pos"], Vector2.ZERO).grow(radius)))
 	return box
 
 
@@ -225,7 +227,7 @@ func danger_at(point: Vector2) -> bool:
 	if _age < LIFE and point.distance_to(_mouth + _direction() * reach * 0.5) < reach * 0.55:
 		return true
 	for puff in _puffs:
-		if point.distance_to(puff["pos"]) < _radius(puff) + 12.0:
+		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 

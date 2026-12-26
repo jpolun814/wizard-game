@@ -147,9 +147,9 @@ func _work() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if body == caster:
 			continue
-		var middle := SpellTargets.center_of(body)
+		var hitbox := Touching.of(body)
 		for drop in _drops:
-			if drop["stopped"] or middle.distance_to(drop["pos"]) > _radius(drop) + 16.0:
+			if drop["stopped"] or not hitbox.meets_circle(drop["pos"], _radius(drop)):
 				continue
 			if body is Mob:
 				body.knock_back(heading * MOB_PUSH)

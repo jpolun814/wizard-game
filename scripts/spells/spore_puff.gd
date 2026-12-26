@@ -178,7 +178,6 @@ func _radius(puff: Dictionary) -> float:
 ## a person's machine asks again for every tick it plays over, since this node does not run in a
 ## replay.
 func touch(body: Wizard) -> void:
-	var middle := SpellTargets.center_of(body)
 	var then: Array = _puffs
 	if body.replaying and body.replay_back > 0 and body.replay_back < _trail.size():
 		# (where they were at that tick, and whether the node breathed on anyone then: it does so
@@ -190,10 +189,11 @@ func touch(body: Wizard) -> void:
 		then = then_tick["puffs"]
 	elif _thinning >= 0.0:
 		return  # (the wind has taken them: they choke no one)
+	var hitbox := Touching.of(body)  # (where the body is at the tick asked about)
 	for puff in then:
 		if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
 			continue
-		if middle.distance_to(puff["pos"]) <= _radius(puff) + 8.0:
+		if hitbox.meets_circle(puff["pos"], _radius(puff)):
 			if not body.lungs.holding():
 				body.apply_debuff("slow", SLOW_SECONDS)
 			return
@@ -203,11 +203,11 @@ func touch(body: Wizard) -> void:
 ## the caster, as with any shot.
 func _poison() -> void:
 	for body in SpellTargets.all(get_tree()):
-		var middle := SpellTargets.center_of(body)
+		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
 				continue
-			if middle.distance_to(puff["pos"]) <= _radius(puff) + 8.0:
+			if hitbox.meets_circle(puff["pos"], _radius(puff)):
 				if body is Wizard and body.lungs.holding():
 					break  # whoever holds their breath is not poisoned
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
@@ -236,7 +236,7 @@ func danger_at(point: Vector2) -> bool:
 	if _thinning >= 0.0:
 		return false
 	for puff in _puffs:
-		if point.distance_to(puff["pos"]) < _radius(puff) + 8.0:
+		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 
