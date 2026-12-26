@@ -116,7 +116,7 @@ func refresh() -> void:
 				continue
 			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]), level)
 			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs, level)
-			var does := spell.strikes_at(level)
+			var does := ThrowPrice.does_of(spell, level)
 			var thrown := ThrowPrice.matters(does, spell.made_of, me)
 			if harm + states <= 0.0 and not thrown:
 				continue
@@ -171,17 +171,19 @@ func _own_stakes(foe: Dictionary, them: Vector2, feet: Vector2, ours: float) -> 
 
 
 ## Rows that throw, each with its weight, as `_thrown_sum` reads them: with the farthest any of
-## them carries into what lies there, and the weight of those that are flames.
+## them carries a body away and aside, and the weight of those that are flames.
 static func _gather(pairs: Array) -> Dictionary:
 	var far := 0.0
+	var aside := 0.0
 	var fire := 0.0
 	for pair: Array in pairs:
 		var row: Dictionary = pair[0]
 		if ThrowPrice.throws_into(row["does"]):
 			far = maxf(far, ThrowPrice.carry_of(row["does"]))
+		aside = maxf(aside, ThrowPrice.aside_far(row["does"]))
 		if "fire" in (row["spell"] as Spell).made_of:
 			fire += float(pair[1])
-	return {"pairs": pairs, "far": far, "fire": fire}
+	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire}
 
 
 ## The sum over a rival's rows of what their throws cost this body at `feet`, cast from `from`, each
@@ -199,25 +201,37 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 	for pair: Array in pairs:
 		var row: Dictionary = pair[0]
 		var kept: Dictionary = row["flung"]
-		if not kept.has(apart):
+		# only the walk back, and what words lost there would have done, hang on how far apart
+		var far_off := (apart if row["does"].get("way", "") in ["away", "toward"] or me["chanting"]
+			else -1)
+		if not kept.has(far_off):
 			var there := from + Vector2((apart + 0.5) * GRAIN, 0.0)  # (level with them, so far off)
 			if stakes == null:
 				stakes = _own_stakes(foe, from, there, BrainPriors.num("harm_rate"))
-			kept[apart] = brain.throws.moved(row["does"], me, there, from, false, stakes)
-		total += float(pair[1]) * float(kept[apart])
-	var lava := INF
-	if float(thrown["far"]) > 0.0:
-		lava = brain.throws.reach(feet, signf(feet.x - from.x), thrown["far"])
-	if lava < INF:
-		var harm := brain.throws.lava_worth(me, 1.0)
-		for pair: Array in pairs:
-			var does: Dictionary = pair[0]["does"]
-			if ThrowPrice.throws_into(does) and ThrowPrice.carry_of(does) >= lava:
-				total += float(pair[1]) * harm
+			kept[far_off] = brain.throws.moved(row["does"], me, there, from, 0.0, stakes)
+		total += float(pair[1]) * float(kept[far_off])
+	total += _into_lava(thrown, from, feet)
 	if float(thrown["fire"]) > 0.0:  # the same for every flame
 		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
 			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
 	return total
+
+
+## The part of `_thrown_sum` that the ground at `feet` decides. What lava lies to either side is
+## looked for first, once, for the farthest of the rows: with none, no row need be asked.
+func _into_lava(thrown: Dictionary, from: Vector2, feet: Vector2) -> float:
+	var away := signf(feet.x - from.x)
+	var any := false
+	for side: float in [-1.0, 1.0]:
+		var far := maxf(thrown["aside"], thrown["far"] if side == away else 0.0)
+		if far > 0.0 and brain.throws.reach(feet, side, far) < INF:
+			any = true
+	if not any:
+		return 0.0
+	var total := 0.0
+	for pair: Array in thrown["pairs"]:
+		total += float(pair[1]) * brain.throws.lava_odds(pair[0]["does"], feet, from)
+	return total * brain.throws.lava_worth(brain.picture.me, 1.0)
 
 
 ## What a point of this rival's strength is worth against a point of its own: my strength over the
@@ -492,8 +506,8 @@ func coming() -> Array[Dictionary]:
 			points = AttackModel.harm_to(SpellData.spells[name], me_body,
 				0.0, level) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
 				rate_from(stroke["foe"], wizard.global_position), level)
-			points += thrown_self(does, SpellData.spells[name].made_of, stroke["foe"], from,
-				BrainPriors.num("harm_rate"))
+			points += thrown_self(ThrowPrice.does_of(SpellData.spells[name], level),
+				SpellData.spells[name].made_of, stroke["foe"], from, BrainPriors.num("harm_rate"))
 		out.append({"eta": float(stroke["left"]) + float(does.get("after", 0.0)), "points": points,
 			"x": rect.get_center().x, "half": maxf(rect.size.x * 0.5, half), "kind": "stroke"})
 	return out

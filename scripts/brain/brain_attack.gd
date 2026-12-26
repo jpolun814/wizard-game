@@ -338,7 +338,8 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 		# (it is needed only if none of those it has laid takes them in: even odds each, by the principle
 		# of indifference, https://en.wikipedia.org/wiki/Principle_of_indifference)
 		total += float(does["lasts"]) * ours * pow(0.5, brain.baits.standing(brain.clock))
-	total += brain.throws.worth(does, spell.made_of, foe, foe["feet"], wizard.global_position,
+	total += brain.throws.worth(ThrowPrice.does_of(spell, level), spell.made_of, foe, foe["feet"],
+		wizard.global_position,
 		brain.throws.on_rival(foe, wizard.global_position, ours, theirs, w))
 	total *= chance
 	total += _setup(spell_name, foe, ready, w)
@@ -414,7 +415,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 		cost += (harm_to(spell, me, mine, level)
 			+ states_worth(spell, me, theirs, theirs, level)) * caught
 		if caught > 0.0:  # thrown too, from where it comes down
-			cost += brain.threat.thrown_self(does, spell.made_of, foe, foe["feet"], theirs) * caught
+			cost += brain.threat.thrown_self(ThrowPrice.does_of(spell, level), spell.made_of, foe,
+				foe["feet"], theirs) * caught
 	# clear of the blow and in the water it comes down in, it has the shock instead
 	if does.has("shock") and PondQueries.shared(wizard.get_tree(),
 			{"feet": wizard.global_position, "center": wizard.center()}, foe):

@@ -9,10 +9,6 @@ extends RefCounted
 
 # how far under its feet a landing is looked for (tiles: a computing budget)
 const DEEP := 16
-# the places it looks over for a page at each look (a computing budget: one, as `sample_casting`
-# takes one spell), and how far from each
-const PLACES_A_LOOK := 1
-const FARTHEST := 1000.0  # the longest carry of any throw, to a few tiles
 # the ways of throwing that are priced
 const PRICED := ["away", "toward", "up"]
 
@@ -38,13 +34,16 @@ var wizard: Wizard
 var _landings := {}
 # for a page: a place it knows of -> [how far to lava on the left, on the right]
 var _reaches := {}
-var _queue: Array[Vector2] = []  # the places still to be looked over in this round
-var _shares := {}  # carry -> lava_share, until another place is looked over
+var _squares: Array = []          # the squares still to be looked over in this round
+var _places: Array[Vector2] = []  # and the places of the one it is at
+var _shares := {}                 # [carry, aside] -> page_odds, until another place is looked over
+var _far := 0.0                   # how far a place is looked over: the longest carry asked of yet
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
+	_far = _longest()
 
 
 ## The ground and what lies on it were seen for the last look only.
@@ -57,6 +56,54 @@ static func matters(does: Dictionary, made_of: Array, body: Dictionary) -> bool:
 	return (float(does.get("throw", 0.0)) > 0.0 and does.get("way", "") in PRICED or "fire" in made_of
 		or (float(does.get("harm", 0.0)) >= Wizard.INTERRUPT_DAMAGE
 		and (body["drawing"] or body["chanting"])))
+
+
+## What a spell does as a blow (`Spell.strikes`), with how hard it may also throw aside, to either
+## side by chance, which only its parts say.
+static func does_of(spell: Spell, level: int) -> Dictionary:
+	var does := spell.strikes_at(level)
+	if not Spell.among(spell.parts, "throw").has("aside"):
+		return does
+	var fling := Spell.among(spell.parts_at(level), "throw")
+	does = does.duplicate()
+	does["aside"] = fling["aside"]
+	does["least"] = fling.get("least", 1.0)
+	return does
+
+
+## Seconds a body flung aside is in the air: up at a speed between `least` of the throw and all of
+## it, and down again.
+static func _aloft(does: Dictionary) -> float:
+	var up: float = float(does["throw"]) * (1.0 + float(does["least"])) * 0.5
+	return 2.0 * up / float(ProjectSettings.get_setting("physics/2d/default_gravity"))
+
+
+## What a throw aside loses before the body has left the ground: one step of the ground's shedding
+## (`Motion.shed`). From then on only the air's.
+static func _grip() -> float:
+	return Wizard.SHOVE_SHED / Engine.physics_ticks_per_second
+
+
+## The farthest a throw aside takes a body: at all its speed.
+static func aside_far(does: Dictionary) -> float:
+	if not does.has("aside"):
+		return 0.0
+	var speed := maxf(float(does["aside"]) - _grip(), 0.0)
+	var time := minf(_aloft(does), speed / Wizard.AIR_DRAG)
+	return speed * time - Wizard.AIR_DRAG * time * time * 0.5
+
+
+## The chance that a throw aside takes a body `at` pixels or more to one side: its speed to a side
+## is any up to `aside`, each as likely, so it is the share of them that goes that far.
+static func aside_odds(does: Dictionary, at: float) -> float:
+	if not does.has("aside") or at == INF:
+		return 0.0
+	var time := _aloft(does)
+	var drag := Wizard.AIR_DRAG
+	# the speed that just reaches: still moving as it lands, or, for a short way, stopped in the air
+	var need := (at / time + drag * time * 0.5 if at >= drag * time * time * 0.5
+		else sqrt(2.0 * drag * at))
+	return 0.5 * maxf(1.0 - (need + _grip()) / float(does["aside"]), 0.0)
 
 
 ## How far it carries a body: a shove dies away; a thing that lasts goes on shoving.
@@ -74,21 +121,30 @@ func on_rival(foe: Dictionary, from: Vector2, ours: float, theirs: float, w: flo
 ## All of it, for a body standing at `feet`, thrown by a blow from `from` (feet).
 func worth(does: Dictionary, made_of: Array, body: Dictionary, feet: Vector2, from: Vector2,
 	stakes: Stakes) -> float:
-	var lava := throws_into(does) and reach(feet, signf(feet.x - from.x),
-		carry_of(does)) <= carry_of(does)
-	return moved(does, body, feet, from, lava, stakes) + burned(made_of, body, feet, stakes)
+	return (moved(does, body, feet, from, lava_odds(does, feet, from), stakes)
+			+ burned(made_of, body, feet, stakes))
 
 
-## What it comes to wherever the body stands: `lava` says whether it is thrown into some.
-func moved(does: Dictionary, body: Dictionary, feet: Vector2, from: Vector2, lava: bool,
+## The chance that a throw from `from` takes a body at `feet` into lava.
+func lava_odds(does: Dictionary, feet: Vector2, from: Vector2) -> float:
+	var odds := 0.0
+	if throws_into(does) and reach(feet, signf(feet.x - from.x), carry_of(does)) <= carry_of(does):
+		odds = 1.0
+	var far := aside_far(does)
+	if far > 0.0:
+		for side: float in [-1.0, 1.0]:
+			odds += aside_odds(does, reach(feet, side, far))
+	return odds
+
+
+## What it comes to wherever the body stands: `lava` is the chance that it is thrown into some.
+func moved(does: Dictionary, body: Dictionary, feet: Vector2, from: Vector2, lava: float,
 	stakes: Stakes) -> float:
-	var total := 0.0
+	var total := lava_worth(body, stakes.w) * lava if lava > 0.0 else 0.0
 	var thrown: float = does.get("throw", 0.0)
 	var way: String = does.get("way", "")
 	var carry := carry_of(does)
 	if thrown > 0.0 and (way == "away" or way == "toward"):
-		if lava:
-			total += lava_worth(body, stakes.w)
 		var along := carry if way == "away" else -minf(carry, from.distance_to(feet))
 		var there := feet + Vector2(signf(feet.x - from.x) * along, 0.0)
 		# what they cannot do while they walk back
@@ -109,13 +165,15 @@ func moved(does: Dictionary, body: Dictionary, feet: Vector2, from: Vector2, lav
 	return total
 
 
-## What being thrown into lava costs a body.
+## What being thrown into lava costs a body (nothing, to its own while it is proof against it).
 func lava_worth(body: Dictionary, w: float) -> float:
+	if body["w"] == wizard and WizardStatus.proof_against(wizard, Damage.HEAT):
+		return 0.0
 	return minf(float(Pond.LAVA_DAMAGE) * (1.0 + AttackModel.reaction_median() / Pond.TICK),
 		float(body["strength"])) * w
 
 
-## Whether what it does throws a body where lava would count.
+## Whether what it does throws a body the one way, away, to whatever lies there.
 static func throws_into(does: Dictionary) -> bool:
 	return does.get("way", "") == "away" and float(does.get("throw", 0.0)) > 0.0
 
@@ -125,7 +183,8 @@ func burned(made_of: Array, body: Dictionary, feet: Vector2, stakes: Stakes) -> 
 	var total := 0.0
 	if not "fire" in made_of:
 		return total
-	if brain.ground.thicket_at(feet + WizardShow.center_offset()):
+	if (brain.ground.thicket_at(feet + WizardShow.center_offset())
+			and not (body["w"] == wizard and WizardStatus.proof_against(wizard, Damage.HEAT))):
 		total += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS * stakes.w
 	# (what holds them up is known only where they are)
 	if feet == body["feet"] and brain.ground.on_a_bridge(body["w"]):
@@ -153,6 +212,11 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 		return INF
 	# (in a room with no map of its ground only a step under the feet is looked at, where a pit lies)
 	var deep := DEEP if wizard.nav != null and wizard.nav.has_ground() else 2
+	# (most places have nothing that burns or bites within a throw of them: asked first)
+	var swept := Rect2(minf(feet.x, feet.x + side * far), feet.y - 6.0, far, deep * ArenaGen.TILE)
+	var near := brain.danger.burning_in(swept.grow(ArenaGen.TILE))
+	if near.is_empty():
+		return INF
 	for k in range(1, int(far / ArenaGen.TILE) + 1):
 		var there := Vector2(feet.x + side * k * ArenaGen.TILE, feet.y - 6.0)
 		if not _open(there):
@@ -161,9 +225,16 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 			var point := there + Vector2(0.0, down * ArenaGen.TILE)
 			if down > 0 and not _open(point):
 				break
-			if _lava(point):
+			if _within(near, point) and _lava(point):
 				return k * ArenaGen.TILE
 	return INF
+
+
+static func _within(boxes: Array[Rect2], point: Vector2) -> bool:
+	for box in boxes:
+		if box.grow(1.0).has_point(point):
+			return true
+	return false
 
 
 ## Whether it has seen that there is no rock at a point: as it is on its screen, and off it as it
@@ -184,24 +255,54 @@ func _lava(point: Vector2) -> bool:
 	return false
 
 
-## Looks over another of the places it knows of, round and round, so that no look holds them all.
+## Looks over one more of the places it knows of, round and round, so that no look holds them all
+## (a computing budget, as `sample_casting` takes one spell).
 func look_over_places() -> void:
-	if _queue.is_empty():
-		_queue = brain.explore.stands()
-	for k in mini(PLACES_A_LOOK, _queue.size()):
-		var feet: Vector2 = _queue.pop_back()
-		_reaches[feet] = [reach(feet, -1.0, FARTHEST), reach(feet, 1.0, FARTHEST)]
-		_shares.clear()
+	if _places.is_empty():
+		if _squares.is_empty():
+			_squares = brain.explore.seen.keys()
+		if _squares.is_empty():
+			return
+		_places = brain.explore.places_in(_squares.pop_back())
+		if _places.is_empty():
+			return
+	var feet: Vector2 = _places.pop_back()
+	_reaches[feet] = [reach(feet, -1.0, _far), reach(feet, 1.0, _far)]
+	_shares.clear()
 
 
-## For a page, where no place is known: the share of the places it knows of in this world, each way,
-## from which a body carried `far` comes to lava.
-func lava_share(far: float) -> float:
+## The longest that any spell there is carries a body, at its first level.
+static func _longest() -> float:
+	var far := 0.0
+	for spell: Spell in SpellData.spells.values():
+		var does := does_of(spell, 1)
+		if throws_into(does):
+			far = maxf(far, carry_of(does))
+		far = maxf(far, aside_far(does))
+	return far
+
+
+## For a page, where no place is known: [the share of casts, at the places it knows of in this
+## world, that have a chance of taking a body into lava, the chance in those]. A throw away is one
+## way or the other by where it is cast from; a throw aside is either, by chance.
+func page_odds(does: Dictionary) -> Array:
 	if _reaches.is_empty():
 		look_over_places()
-	if not _shares.has(far):
+	var away := throws_into(does)
+	var carry := carry_of(does)
+	# (a higher level carries farther: the places are looked over that far from here on)
+	_far = maxf(_far, maxf(carry if away else 0.0, aside_far(does)))
+	var key := [carry if away else -1.0, does.get("aside", 0.0), does.get("throw", 0.0)]
+	if not _shares.has(key):
+		var casts := 0
 		var into := 0
+		var sum := 0.0
 		for both: Array in _reaches.values():
-			into += int(both[0] <= far) + int(both[1] <= far)
-		_shares[far] = float(into) / maxf(_reaches.size() * 2.0, 1.0)
-	return _shares[far]
+			var chances: Array = ([float(both[0] <= carry), float(both[1] <= carry)] if away
+				else [aside_odds(does, both[0]) + aside_odds(does, both[1])])
+			for chance: float in chances:
+				casts += 1
+				into += int(chance > 0.0)
+				sum += chance
+		_shares[key] = [float(into) / maxf(casts, 1.0), sum / maxf(into, 1.0)]
+	return _shares[key]

@@ -154,7 +154,7 @@ func spell_worth(name: String, level: int) -> float:
 ## from which it carries them into lava and those from which it does not (`ThrowPrice.lava_share`).
 func _throws_by_share(name: String, level: int, gap: float) -> Array:
 	var spell: Spell = SpellData.spells[name]
-	var does := spell.strikes_at(level)
+	var does := ThrowPrice.does_of(spell, level)
 	var body := work_body()
 	if not ThrowPrice.matters(does, spell.made_of, body):
 		return [[1.0, 0.0]]
@@ -166,11 +166,10 @@ func _throws_by_share(name: String, level: int, gap: float) -> Array:
 	var stakes := ThrowPrice.Stakes.new(rate, back.call(feet), back, brain.threat.worth_now())
 	var lands := AttackModel.landing(does,
 		AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), body)
-	var share := (brain.throws.lava_share(ThrowPrice.carry_of(does)) if does.get("way", "") == "away"
-		else 0.0)
+	var lava: Array = brain.throws.page_odds(does)
 	return [
-		[share, brain.throws.moved(does, body, feet, from, true, stakes) * lands],
-		[1.0 - share, brain.throws.moved(does, body, feet, from, false, stakes) * lands],
+		[lava[0], brain.throws.moved(does, body, feet, from, lava[1], stakes) * lands],
+		[1.0 - float(lava[0]), brain.throws.moved(does, body, feet, from, 0.0, stakes) * lands],
 	]
 
 

@@ -134,7 +134,7 @@ func _note_blows() -> void:
 			var level := wizard.ledger.level(name)
 			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
 				+ AttackModel.states_worth(spell, foe, theirs, brain.threat.my_rate * w, level))
-			var does := spell.strikes_at(level)
+			var does := ThrowPrice.does_of(spell, level)
 			var thrown := ThrowPrice.matters(does, spell.made_of, foe)
 			if worth > 0.0 or thrown:
 				rows.append({"does": does, "worth": worth, "made_of": spell.made_of, "thrown": thrown,
@@ -180,6 +180,7 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 		var clear := false
 		if in_view:
 			clear = brain.danger.clear_line(from, to)
+		var stakes: ThrowPrice.Stakes = null  # (made when a row first throws)
 		for row: Dictionary in entry["rows"]:
 			var does: Dictionary = row["does"]
 			var by: String = does["by"]
@@ -192,8 +193,9 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 				continue
 			var worth := float(row["worth"])
 			if row["thrown"]:  # thrown from there, not from where it stands now
-				worth += brain.throws.worth(does, row["made_of"], foe, foe["feet"], feet,
-					_stakes_from(entry, feet))
+				if stakes == null:
+					stakes = _stakes_from(entry, feet)
+				worth += brain.throws.worth(does, row["made_of"], foe, foe["feet"], feet, stakes)
 			best = maxf(best,
 				worth * AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]),
 				foe) * brain.belief.hit_factor(foe["w"], by))
