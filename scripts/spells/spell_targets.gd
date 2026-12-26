@@ -196,14 +196,14 @@ static func center_of(body: Node2D) -> Vector2:
 	return body.center() if body.has_method("center") else body.global_position
 
 
-## Hurts every affected body within a radius of a point, and returns how many it hit.
+## Hurts every affected body that a circle round a point touches (see Touching), and returns how
+## many it hit.
 static func hurt_within(tree: SceneTree, point: Vector2, radius: float, amount: int, school: String,
 	shot := false, lava := false, by: Node = null) -> int:
 	var hit := 0
-	for body in all(tree):
-		if center_of(body).distance_to(point) <= radius:
-			hurt(body, amount, school, shot, lava, by)
-			hit += 1
+	for body in Touching.touched(tree, Touching.ball(radius), Transform2D(0.0, point)):
+		hurt(body, amount, school, shot, lava, by)
+		hit += 1
 	return hit
 
 

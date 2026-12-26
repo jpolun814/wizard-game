@@ -1,0 +1,137 @@
+class_name Touching
+extends RefCounted
+
+## Whether what is drawn has touched a body: the thing's own shape, the size of its picture, against
+## the body's hitbox (its own collision shapes), where both are now. The engine is asked, with
+## `Shape2D.collide`: it takes the two places as arguments, so it needs no area and no query of the
+## physics space, and it reads a body where it stands this instant (in a replay too). Never a
+## distance to a middle, and never a number added for the body.
+##
+## One of these is a body's hitbox, taken once so that many small shapes (the drops of a jet) can be
+## asked about it.
+
+# the heights above the feet at which the AI asks whether a place is dangerous (see `would_touch`):
+# BrainGround.lava_beyond and BrainThreat.hazard_at
+const ASKED_LOW := 6.0
+const ASKED_HIGH := 10.0
+const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
+
+# the one circle for whatever is round and of a size of its own (a drop, a spark): see `ball`
+static var _ball := CircleShape2D.new()
+# a wizard's hitbox as its scene has it, and where it lies from the feet
+static var _standing: Shape2D
+static var _standing_at := Transform2D.IDENTITY
+
+var bounds := Rect2()  # round the whole hitbox, in the world: what is farther off is not asked
+var _shapes: Array[Shape2D] = []
+var _places: Array[Transform2D] = []
+
+
+## The body's hitbox as it is now: every collision shape it has that is switched on. A wizard's
+## capsule, a creature's box of any size, a flipped one.
+static func of(body: Node2D) -> Touching:
+	var out := Touching.new()
+	var object := body as CollisionObject2D
+	if object == null:
+		return out
+	for owner: int in object.get_shape_owners():
+		if object.is_shape_owner_disabled(owner):
+			continue
+		var at := object.global_transform * object.shape_owner_get_transform(owner)
+		for k: int in object.shape_owner_get_shape_count(owner):
+			var shape := object.shape_owner_get_shape(owner, k)
+			var box := at * shape.get_rect()
+			out.bounds = box if out._shapes.is_empty() else out.bounds.merge(box)
+			out._shapes.append(shape)
+			out._places.append(at)
+	return out
+
+
+## Whether a shape lying at a place touches this hitbox.
+func meets(shape: Shape2D, at: Transform2D) -> bool:
+	if not bounds.intersects(at * shape.get_rect(), true):
+		return false
+	for k in _shapes.size():
+		if shape.collide(at, _shapes[k], _places[k]):
+			return true
+	return false
+
+
+## The same for a circle: a drop or a spark, of which there are many.
+func meets_circle(center: Vector2, radius: float) -> bool:
+	if center.distance_squared_to(center.clamp(bounds.position, bounds.end)) > radius * radius:
+		return false
+	return meets(ball(radius), Transform2D(0.0, center))
+
+
+## Whether a shape lying at a place touches a body's hitbox.
+static func touches(shape: Shape2D, at: Transform2D, body: Node2D) -> bool:
+	return of(body).meets(shape, at)
+
+
+## The same for a shape that moves by `motion` from there (a dash).
+static func sweeps(shape: Shape2D, at: Transform2D, motion: Vector2, body: Node2D) -> bool:
+	var hitbox := of(body)
+	for k in hitbox._shapes.size():
+		if shape.collide_with_motion(at, motion, hitbox._shapes[k], hitbox._places[k], Vector2.ZERO):
+			return true
+	return false
+
+
+## Every body a spell can reach that a shape lying at a place touches.
+static func touched(tree: SceneTree, shape: Shape2D, at: Transform2D) -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for body: Node2D in SpellTargets.all(tree):
+		if touches(shape, at, body):
+			out.append(body)
+	return out
+
+
+## A circle of a size, to ask with at once: it is the same one every time, set to the size.
+static func ball(radius: float) -> CircleShape2D:
+	_ball.radius = radius
+	return _ball
+
+
+## Whether a wizard standing where the AI asks about `point` would be touched by a shape lying at a
+## place. A danger is asked of points over the ground, not of bodies, so a wizard's own hitbox is
+## stood there: its feet as far under the point as the asker's are.
+static func would_touch(shape: Shape2D, at: Transform2D, point: Vector2) -> bool:
+	var body := _wizard()
+	var feet := Transform2D(0.0, point + Vector2(0.0, ASKED_LOW)) * _standing_at
+	var motion := Vector2(0.0, ASKED_HIGH - ASKED_LOW)
+	var swept := feet * body.get_rect()
+	if not swept.merge(Rect2(swept.position + motion, swept.size)).intersects(at * shape.get_rect(),
+			true):
+		return false
+	return body.collide_with_motion(feet, motion, shape, at, Vector2.ZERO)
+
+
+## Every point `would_touch` can answer true for, round a thing that lies in `reach`.
+static func asked_box(reach: Rect2) -> Rect2:
+	var body := _standing_at * _wizard().get_rect()  # (with the feet at the origin)
+	return reach.grow_individual(body.end.x, body.end.y + ASKED_HIGH, -body.position.x,
+		-body.position.y - ASKED_LOW)
+
+
+static func _wizard() -> Shape2D:
+	if _standing == null:
+		var holder: CollisionShape2D = HITBOX.instantiate()
+		_standing = holder.shape
+		_standing_at = holder.transform
+		holder.free()
+	return _standing
+
+
+## A thing that is drawn as its own object carries its hitbox, to be seen with "Visible Collision
+## Shapes". The area watches nothing and nothing finds it: the engine is asked about its shape.
+static func area(shape: Shape2D) -> Area2D:
+	var out := Area2D.new()
+	out.collision_layer = 0
+	out.collision_mask = 0
+	out.monitoring = false
+	out.monitorable = false
+	var holder := CollisionShape2D.new()
+	holder.shape = shape
+	out.add_child(holder)
+	return out
