@@ -12,12 +12,12 @@
 
 - **NOX SOUND's Essentials Series (CC0) is the preferred source now** (owner, 2026-11-19: "use as many sounds from the same pack as possible"). Look there first; it is unpacked into a scratch folder and cut by two scripts:
   - `tools/make_voices.py`: the four wizard voices, `hurt_voice_N_k` (short hit grunts) and `jump_voice_N_k`. `WizardLook.jump_sound` and `hurt_sound` pick the voice a look carries (`voice_1`, `voice_3` men, `voice_4`, `voice_5` women), chosen in the character creator.
-  - `tools/make_nox_sounds.py`: `step_<ground>_k` (the biome decides the ground: `Wizard.STEP_SOUNDS`), `fire_wall` (a camp fire), `water_jet` and `geyser` (a waterfall), `raise_dead` (a cave rumble, thuds of earth and a door's creak; `summon` is the older shared sound of an enemy arriving, a swarm or a wolf), `step_mud_k` (a wizard in a Mudslide), `pickup` (a coat), `push_air` (a bag and a coat: the Push spell only), `quicksand` (a step in mud), `snow` (wind), `surf` (the sea) and `tornado` (wind in a forest). **Owner, 2026-11-20: prefer pure sounds** (one pack, no other recordings mixed in); `push` and `summon` layer only NOX recordings. The pack also has sea, rain, wind, cave and fire loops, and more footsteps (sand, mud, metal, water), not used yet.
-- **Copied files:** the older sounds are copied by `tools/prepare_art.py` (see `SOUNDS` there) from:
+  - `tools/make_nox_sounds.py`: `wizard__step_<ground>_k` (the biome decides the ground: `Wizard.STEP_SOUNDS`), `wizard__land_<ground>_k`, `firewall__burn` (a camp fire), `water_jet__jet` and `geyser__geyser` (a waterfall), `raise_dead__rise` (a cave rumble, thuds of earth and a door's creak), `wizard__step_mud_k` (a wizard in a Mudslide), `blizzard__wind` (wind), `tide_surf__sea` (the sea) and `tornado__whirl` (wind in a forest). It keeps the recipes of `pickup` (a coat), `push_air` (a bag and a coat) and `quicksand` (a step in mud) but writes none of them. **Owner, 2026-11-20: prefer pure sounds** (one pack, no other recordings mixed in); `raise_dead__rise` and `push_air` layer only NOX recordings. The pack also has sea, rain, wind, cave and fire loops, and more footsteps (sand, mud, metal, water), not used yet.
+- **Copied files:** the older sounds were copied from the packs below; `tools/prepare_art.py` keeps the record of which file each came from (see `SOUNDS` there) and writes nothing:
   - Kenney's Sci-fi, Interface, RPG Audio, Impact and Platformer packs;
   - OpenGameArt's CC0 packs by rubberduck (80 RPG SFX, 80 creature SFX, 100 SFX, 100 SFX #2), "magic spell
     sfx", "ice spells", "freeze spell" and "fireball 1".
-- **Mixed sounds:** `spark`, `blink` and `fire_breath` are layered by `tools/make_sounds.py` from recordings only. The synthesized parts (a noise crack, a sine thump) were taken out on 2026-11-19, because an agent must not make sounds:
+- **Mixed sounds:** `spark__spark`, `intro__blink` and `fire_breath__breath` are layered by `tools/make_sounds.py` from recordings only. The synthesized parts (a noise crack, a sine thump) were taken out on 2026-11-19, because an agent must not make sounds:
   - **spark:** thunder from its first crack (the electric snap is gone with the synthesized crack; it may want a recording back).
   - **blink:** an electric teleport crackle over an air rush.
   - **fire_breath:** a rocket-thruster roar with a fire-staff burst.
@@ -41,9 +41,7 @@
 
 ## Sounds that are made from a recording with its problem removed
 
-- **`tornado`:** a jet roar with everything above about a kilohertz rolled off, so the hiss goes and the rumble stays.
-- **`ritual_ok`:** a 2.6-second phrase cut from the loudest part of a Gregorian chant (`new_assets/chant.ogg`).
-- Both are built in `tools/make_sounds.py`. `NEW_ASSETS` copies `quicksand` (a mud squelch) into `audio/`.
+- **`ritual_ok`:** a 2.6-second phrase cut from the loudest part of a Gregorian chant (`new_assets/chant.ogg`). Its recipe is kept in `tools/make_sounds.py`, which no longer writes it: each owner of a chant sound has its own file.
 
 ## What the owner wants from sounds
 
