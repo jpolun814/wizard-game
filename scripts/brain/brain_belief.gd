@@ -2,8 +2,8 @@ class_name BrainBelief
 extends RefCounted
 
 ## What an AI wizard believes of each rival, from what has been on its screen and nothing else,
-## started from what is usual in recorded play (`BrainPriors`)
-## and moved by what it sees (docs/handoff/25_ai_decisions.md):
+## started from what is usual in recorded play (`BrainPriors`; but for which spells they hold, where
+## it expects no spell over another) and moved by what it sees (docs/handoff/25_ai_decisions.md):
 ##   which spells they hold   Dirichlet-multinomial over every attacking spell, its own among them
 ##                            (a world lays copies of any page: see Pages.COPY_SHARE)
 ##   how often they cast      Gamma-Poisson
@@ -219,25 +219,24 @@ func spells_of(other: Wizard) -> Dictionary:
 	return chances(row["casts"], row["total"], row["holds"])
 
 
-## The Dirichlet-multinomial estimate behind it: what recorded play casts, corrected by what this
-## rival has been seen to cast and the pages they were seen to take (`theirs`).
+## The Dirichlet-multinomial estimate behind it: every spell as likely as any other to begin with
+## (owner, 2026-12-24, #354), corrected by what this rival has been seen to cast and the pages they
+## were seen to take (`theirs`).
 static func chances(seen: Dictionary, total: int, theirs := {}) -> Dictionary:
 	var base := {}
 	var all := 0.0
 	for name: String in SpellData.spells:
 		if SpellData.spells[name].strikes.is_empty():
-			all += BrainPriors.spell_share(name)
+			all += 1.0
 			continue
-		base[name] = BrainPriors.spell_share(name)
+		base[name] = 1.0
 		# known to be in their book: P(cast | held) = P(cast) / P(held), with P(held) the share of all
 		# spells a book is dealt
 		if theirs.has(name):
-			base[name] = float(base[name]) * float(SpellData.spells.size()) / float(Pages.EACH.size() + 1)
+			base[name] = float(SpellData.spells.size()) / float(Pages.EACH.size() + 1)
 		all += base[name]
 	var concentration := BrainPriors.num("concentration")
 	var out := {}
-	if all <= 0.0:
-		return out
 	for name: String in base:
 		out[name] = (float(seen.get(name,
 			0)) + concentration * float(base[name]) / all) / (float(total) + concentration)
