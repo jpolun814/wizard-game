@@ -1849,7 +1849,6 @@ def more_hat(cv, g, p, style, main, trim):
 
 # ---------------------------------------------------------------- hair
 MORE_HAIR_BACK = ("afro", "dreadlocks", "curls", "slicked", "pompadour", "undercut", "topknot", "space_buns", "braid_long", "bangs")
-MORE_CAP_HAIR = ("dreadlocks", "curls", "pompadour", "space_buns", "braid_long", "bangs")  # these also draw the usual cap of hair over the head
 
 
 def more_hair_back(cv, g, p, style, hair):
@@ -2184,7 +2183,7 @@ def more_back(cv, g, p, outfit, col):
 
 
 # ---------------------------------------------------------------- guards: a list kept by hand must not name a part that is not there
-for _what, _listed in (("weapon", MORE_WEAPONS), ("hat", MORE_HATS), ("hair", MORE_HAIR_BACK + MORE_CAP_HAIR), ("beard", MORE_BEARDS), ("outfit", MORE_OUTFITS)):
+for _what, _listed in (("weapon", MORE_WEAPONS), ("hat", MORE_HATS), ("hair", MORE_HAIR_BACK + CAP_HAIR), ("beard", MORE_BEARDS), ("outfit", MORE_OUTFITS)):
     _gone = [v for v in _listed if v not in OPTIONS[_what]]
     assert not _gone, "%s: listed but not an option: %s" % (_what, _gone)
 _missing = [w for w in OPTIONS["weapon"] if w not in WEAPONS]
