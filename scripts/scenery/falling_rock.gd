@@ -15,7 +15,6 @@ var _speed := 0.0
 var _ground_y := 0.0
 var _struck := false
 var _drag := 1.0         # how much of its way it covers this frame (a wind holds it back)
-var _pulled := Vector2.ZERO
 var _side := 0.0         # a sideways drift, once it is shoved
 var _turned := 0.0       # seconds since a Barrier turned it, so it is not turned again at once
 
@@ -43,12 +42,11 @@ func _physics_process(delta: float) -> void:
 func _physics_body(delta: float) -> void:
 	_speed += GRAVITY * delta
 	_turned = maxf(_turned - delta, 0.0)
-	global_position += (Vector2(_side, _speed) * _drag + _pulled) * delta
-	if absf(_side) > 1.0 or _pulled != Vector2.ZERO:
+	global_position += (Vector2(_side, _speed) * _drag) * delta
+	if absf(_side) > 1.0:
 		# (it has moved over other ground)
 		_ground_y = SpellTargets.ground_below(get_world_2d(), global_position + Vector2(0.0, 24.0)).y
 	_drag = 1.0
-	_pulled = Vector2.ZERO
 	if not _struck:
 		for body: Node2D in SpellTargets.all(get_tree()):
 			if (SpellTargets.center_of(body).distance_to(global_position) < RADIUS
@@ -85,9 +83,10 @@ func heading() -> Vector2:
 	return Vector2(_side, _speed).normalized()
 
 
-## A pull on it (a hole).
+## A pull on it (a hole): taken into its own speed, as any shot's is.
 func pull(force: Vector2, delta: float) -> void:
-	_pulled += force * delta
+	_side += force.x * delta
+	_speed += force.y * delta
 
 
 ## A shove or a Barrier sends it off sideways, as fast as it was falling, and slower than that.
