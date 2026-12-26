@@ -9,7 +9,9 @@ extends Node2D
 
 # how far under its floor line the room still counts: what lies on the floor is at that very height
 const FLOOR_LIP := 2.0
-const DROP_STEP := 2.0  # how finely the floor under it is felt for
+const DROP_STEP := 2.0  # how finely the floor under it is felt for, going down
+# and how far apart across the room: each feel asks the rock, and the world is loading
+const DROP_ACROSS := 8.0
 const DROP_MOST := 320.0  # and how far down, at the most
 
 # the room, in pixels: its width, and how high it rises over the floor
@@ -36,13 +38,13 @@ func has_point(point: Vector2) -> bool:
 ## Takes the air down to the ground under the room, wherever that lies under its floor line: left
 ## alone, water would lie between the two. `solid` says whether a point of the world is ground.
 func reach_down(solid: Callable) -> void:
-	var x := -size.x * 0.5
-	while x <= size.x * 0.5:
+	var across := ceili(size.x / DROP_ACROSS)
+	for k in across + 1:  # (both sides of the room, and evenly between them)
+		var x := size.x * (float(k) / across - 0.5)
 		var down := 0.0
 		while down < DROP_MOST and not solid.call(global_position + Vector2(x, down)):
 			down += DROP_STEP
 		drop = maxf(drop, down)
-		x += DROP_STEP
 
 
 ## True when a point of the world lies in any air pocket.
