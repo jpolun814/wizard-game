@@ -420,7 +420,7 @@ func _ready() -> void:
 	feathers = Featherfall.drift()
 	add_child(feathers)
 	status.ended.connect(func(which: StringName) -> void:
-		if which == &"frozen":
+		if which == &"frozen" and not replaying:
 			Shatter.spawn(get_parent(), center(), Color("#cdeeff")))  # the ice gives way
 	# a 45 degree slope, the steepest a tunnel climbs, still counts as floor
 	floor_max_angle = deg_to_rad(50.0)
@@ -680,9 +680,7 @@ func _draw() -> void:
 func _physics_process(delta: float) -> void:
 	if Net.server_drives and WizardNet.is_mine(self):
 		# the server drives this person's wizard; this machine predicts it (see WizardPredict)
-		WizardPredict.step(self, delta)
-		coat.tick(delta)
-		bubbles.tick()
+		WizardPredict.step(self, delta)  # (the step ticks the coat and the bubbles, as anywhere)
 		return
 	if is_likeness():
 		WizardNet.follow(self)
@@ -734,7 +732,7 @@ func pull(force: Vector2, delta: float) -> void:
 		force.x = move_toward(force.x, 0.0, SHOVE_SHED - AIR_DRAG)
 	launched = true
 	shove += force * delta
-	if WizardShow.uses_parts(self):
+	if WizardShow.uses_parts(self) and not replaying:
 		pose.pulled(force)
 
 
@@ -747,7 +745,7 @@ func push(impulse: Vector2) -> void:
 	WizardMotion.free_from_ground(self)
 	launched = true
 	shove = impulse
-	if WizardShow.uses_parts(self):
+	if WizardShow.uses_parts(self) and not replaying:
 		pose.shoved(impulse)
 
 

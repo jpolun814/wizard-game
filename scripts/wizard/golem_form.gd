@@ -202,7 +202,8 @@ func tick(delta: float) -> void:
 			shown = true
 			_stand_left = STAND_TIME
 			WizardShow.dress(wizard)
-			Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
+			if not wizard.replaying:
+				Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
 		return
 	_left -= delta
 	if _left <= 0.0 and not wizard.is_likeness():

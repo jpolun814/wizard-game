@@ -130,6 +130,8 @@ func claw() -> void:
 
 ## The claws reach whoever is in front of the wizard, close enough, and in the open.
 func _land() -> void:
+	if wizard.replaying:
+		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
 	var tree := wizard.get_tree()
 	for body in SpellTargets.all(tree):
 		if body == wizard:

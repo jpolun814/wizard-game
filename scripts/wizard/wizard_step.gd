@@ -12,9 +12,10 @@ extends RefCounted
 ## (strokes), the chant box, the brain's thinking and the watch. Those do not move the body's own
 ## state.
 ##
-## A replay sets `Wizard.replaying`, and then sound and particles are skipped (they would play
-## once per replayed tick). Stamina, spending, timers and every other field of the body still
-## change, because they are the predicted state.
+## A replay sets `Wizard.replaying`, and then what was seen or heard when the tick was first
+## played is skipped: sound, particles and an animation begun (they would come once per replayed
+## tick). Whatever shows one asks that flag. Stamina, spending, timers and every other field of the
+## body still change, because they are the predicted state.
 
 
 ## Runs one tick of movement with `record` as the wizard's request for it.

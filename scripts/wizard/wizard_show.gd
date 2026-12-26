@@ -114,12 +114,16 @@ static func show_cast(w: Wizard, spell: String, toward := 0.0) -> void:
 
 ## The body thrusts for this long: a spell goes off, or a claw swipes.
 static func thrust(w: Wizard, seconds: float) -> void:
+	if w.replaying:
+		return  # (a replay starts no animation again)
 	w.releasing = seconds
 
 
 ## A punch is thrown: a wizard made of parts puts its weapon away and jabs, an older figure thrusts
 ## as it casts.
 static func show_punch(w: Wizard) -> void:
+	if w.replaying:
+		return
 	if uses_parts(w):
 		w.pose.punch()
 	else:
@@ -134,6 +138,8 @@ static func play_cast_release(w: Wizard) -> void:
 
 ## A bear's swipe, from its first frame even when the last one has only just ended.
 static func rear_up(w: Wizard, seconds: float) -> void:
+	if w.replaying:
+		return
 	thrust(w, seconds)
 	w.sprite.play("release")
 	w.sprite.set_frame_and_progress(0, 0.0)
