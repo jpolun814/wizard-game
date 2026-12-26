@@ -37,7 +37,10 @@ extends RefCounted
 ## says which number its cast would have had (Arena.told); oil and plants say when they catch fire
 ## (ThingNet), and have names every machine shares for it; a wizard's drawing and its color are sent
 ## as `net_casting` and `net_cast_color`.
-const PROTOCOL := 11
+## 12 (2026-12-26): the jungle has pools again, and one seed lays pages in other places: worlds lay
+## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the sky's
+## and a crowded cave world's pages lie elsewhere.
+const PROTOCOL := 12
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

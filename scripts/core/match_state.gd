@@ -137,12 +137,12 @@ func plan() -> Dictionary:
 ## The biome of the stage the match is on. A forced biome (the F1 panel, an AI tool) is the world
 ## that is really running, so it wins here as it does in `plan_of`.
 func current_biome() -> String:
-	return forced_biome if forced_biome != "" else biome_of(stage)
+	return biome_built(stage)
 
 
 ## The same for any stage of this match.
 func plan_of(at: int) -> Dictionary:
-	var biome := forced_biome if forced_biome != "" and at == stage else biome_of(at)
+	var biome := biome_built(at)
 	# the last world is all open sky
 	var halls := SurfaceGen.has_halls(biome) and at < STAGES.size() - 1
 	var plan: Dictionary = STAGES[at].merged({"biome": biome, "caves": halls})
@@ -150,6 +150,12 @@ func plan_of(at: int) -> Dictionary:
 	if width_scale != 1.0:
 		plan["width"] = maxi(roundi(plan["width"] * width_scale), MIN_TEST_WIDTH)
 	return plan
+
+
+## The biome the world of a stage is built as: the forced one for the stage the match is on, else
+## the seed's.
+func biome_built(at: int) -> String:
+	return forced_biome if forced_biome != "" and at == stage else biome_of(at)
 
 
 ## The biome of a stage of this match: the biomes shuffled by the match's seed, so every machine in
@@ -199,12 +205,12 @@ static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 
 
 ## How many pages each world of this match lays, in order: from its biome and the width it is built
-## at (the underground as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them
-## by the seed.
+## at (the underground as if wider, see UNDERGROUND_PAGES_SHARE), and the forced biome for a world
+## that is forced.
 func page_counts() -> Array[int]:
 	var out: Array[int] = []
 	for at in STAGES.size():
-		var biome := biome_of(at)
+		var biome := biome_built(at)
 		var width: int = STAGES[at]["width"]
 		out.append(Pages.count_for(biome, roundi(width * UNDERGROUND_PAGES_SHARE)
 			if biome == "underground" else _built_width(biome, width)))
@@ -233,7 +239,7 @@ static func _built_width(biome: String, stage_width: int) -> int:
 func page_allotment(wizards: int) -> Dictionary:
 	var biomes: Array = []
 	for at in STAGES.size():
-		biomes.append(biome_of(at))
+		biomes.append(biome_built(at))
 	return Pages.allotment(seed_base, wizards, page_counts(), biomes)
 
 

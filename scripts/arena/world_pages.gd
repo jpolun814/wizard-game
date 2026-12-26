@@ -47,7 +47,7 @@ func lay() -> void:
 	var allotment := world.state.page_allotment(World.WIZARDS)
 	world.copies_laid = 0
 	var layout := Pages.plan(world.graph, rng,
-		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)),
+		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_built(0)),
 		allotment["worlds"][world.state.stage])
 	world.layout_columns = []
 	world.copy_columns = []
@@ -88,8 +88,8 @@ func lay() -> void:
 				(WorldGraph.SURFACE_ROW - spot.y) * World.TILE)
 			world.add_child(pickup)
 			continue
-		if entry.has("perch"):  # up in a great tree
-			pickup.position = entry["perch"]  # among great trees: on a branch, or on the ground
+		if entry.has("perch"):  # up in a great tree, or on the ground under it
+			pickup.position = entry["perch"]
 			world.add_child(pickup)
 			continue
 		if entry.has("x"):  # out on the surface, near the start
@@ -136,8 +136,8 @@ func _seal(pickup: PagePickup, entry: Dictionary) -> void:
 		pickup.count = 1
 
 
-## The sky's pages: each starts somewhere in the air and rises through the falling wizards, round
-## and round (FallingPage).
+## The sky's pages: each starts where the plan put it in the air and rises through the falling
+## wizards, round and round (FallingPage).
 func _lay_sky(layout: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 7933
@@ -148,9 +148,7 @@ func _lay_sky(layout: Array) -> void:
 		pickup.name = ("Bell%d" if layout[index].has("bell") else "Page%d") % index
 		_seal(pickup, layout[index])
 		pickup.rate = rng.randf_range(FallingPage.RATE_LEAST, FallingPage.RATE_MOST)
-		var shown_at := rng.randf_range(box.position.y + 120.0, box.end.y - 120.0)
-		pickup.home = Vector2(rng.randf_range(box.position.x + 600.0, box.end.x - 600.0),
-			shown_at + PagePickup.FLOAT)
+		pickup.home = layout[index]["perch"]
 		pickup.box = box
 		world.scenery.timed.append(pickup)
 		world.add_child(pickup)
@@ -195,7 +193,7 @@ func _seal_start(pickup: PagePickup) -> void:
 	pickup.sealed = "start"
 	pickup.fan = true
 	pickup.count = Pages.EACH.size() + Pages.CHANTS.size()
-	if Pages.DARK_START.has(world.state.biome_of(0)):
+	if Pages.DARK_START.has(world.state.biome_built(0)):
 		pickup.count += 1
 
 
@@ -208,7 +206,7 @@ func _fill_start_bags() -> void:
 	start_bags = [[], [], [], []]
 	light_bag = []
 	for ledger: Ledger in Pages.starting_deal(world.state.seed_base, World.WIZARDS,
-			world.state.biome_of(0)):
+			world.state.biome_built(0)):
 		for page: String in ledger.pages:
 			var kind := -1
 			for k in kinds.size():

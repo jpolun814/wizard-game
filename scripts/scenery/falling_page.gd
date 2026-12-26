@@ -17,6 +17,9 @@ const RATE_LEAST := -140.0
 const RATE_MOST := -70.0
 # how far past the top and the bottom of the sky it goes before it comes round again, out of sight
 const ROOM := 400.0
+# how far in from the sides of the sky, and from its top and bottom, a page is laid
+const SIDE_INSET := 600.0
+const END_INSET := 120.0
 # how far it swings to each side as it falls, as a sheet of paper does, rocking at the ends of each
 # swing
 const SWAY := 46.0
