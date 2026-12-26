@@ -27,7 +27,7 @@ const LOOK_AGAIN := 0.5        # seconds between searches for a way
 const PLATFORMS := 5           # the physics layer of the floors one can drop through
 const DROP_SECONDS := 0.35     # how long it lets go of one to fall through it
 const DANGER_TOLL := 40.0      # tiles of walking it would sooner go than through a danger
-const DANGER_SPAN := 6         # tiles round a danger's middle that are asked about
+const DANGER_SPAN := 6         # tiles round where a danger lies that are asked about
 const WATCH_AHEAD := 4         # moves of its way it keeps an eye on for new danger
 const MOUTH := Vector2(21.0, -15.0)  # where it holds a page, from its feet, facing right
 const PADDLE := 140.0          # how fast it comes up to the surface
@@ -241,7 +241,8 @@ func _search(to: Vector2) -> void:
 		_pass_over()
 
 
-## The tiles where something would harm it now: asked of everything dangerous, round where it is.
+## The tiles where something would harm it now: asked of everything dangerous, over where it lies
+## and round that (`Elements.box_of`: not at its node, which some keep at the world's origin).
 ## The open portals, which would carry it off its way, are kept by where they are.
 func _mark_danger() -> void:
 	_portals = _open_portals()
@@ -249,9 +250,11 @@ func _mark_danger() -> void:
 	for thing in get_tree().get_nodes_in_group("danger"):
 		if thing == self or not thing is Node2D:
 			continue
-		var middle := _tile(thing.global_position)
-		for x in range(middle.x - DANGER_SPAN, middle.x + DANGER_SPAN + 1):
-			for y in range(middle.y - DANGER_SPAN, middle.y + DANGER_SPAN + 1):
+		var box := Elements.box_of(thing).grow(DANGER_SPAN * TILE)
+		var first := _tile(box.position)
+		var last := _tile(box.end)
+		for x in range(first.x, last.x + 1):
+			for y in range(first.y, last.y + 1):
 				var tile := Vector2i(x, y)
 				if thing.danger_at(_feet(tile) + Vector2(0.0, -12.0)):
 					_danger[tile] = true

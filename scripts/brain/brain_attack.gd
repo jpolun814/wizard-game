@@ -219,12 +219,17 @@ func still_there(spell: Spell, foe: Dictionary) -> bool:
 	if float(does.get("lasts", 0.0)) <= 0.0 or not does["by"] in ON_THE_SPOT:
 		return false
 	var half := float(does.get("half", 0.0)) + HALF_BODY
+	var there: Vector2 = foe["center"]
 	for thing: Variant in wizard.made.get(spell.spell_name, []):
-		if (
-			is_instance_valid(thing) and thing is Node2D and not (thing as Node).is_queued_for_deletion()
-			and absf((thing as Node2D).global_position.x - (foe["center"] as Vector2).x) <= half
-			and wizard.eyes.on_screen((thing as Node2D).global_position)
-		):
+		if (not is_instance_valid(thing) or not thing is Node2D
+				or (thing as Node).is_queued_for_deletion()):
+			continue
+		# (where it lies, not where its node is: thorns keep theirs at the world's origin. What says how
+		# wide it lies is under them as far as it reaches; a thing at one point, out to its half.)
+		var box := Elements.box_of(thing as Node2D)
+		var nearest := there.clamp(box.position, box.end)
+		if (absf(nearest.x - there.x) <= (HALF_BODY if box.size.x > 0.0 else half)
+				and wizard.eyes.on_screen(nearest)):
 			return true
 	return false
 
