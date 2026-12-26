@@ -66,7 +66,6 @@ const LEVEL_WORDS := {
 	"lift.speed": " lift speed",
 	"lift.pull": " lift pull",
 	"length": " length",
-	"insects": " insects",
 	"height": "% height",
 	"drive.speed": " drive speed",
 	"daze": " daze",
