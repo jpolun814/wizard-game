@@ -56,6 +56,18 @@ func test_a_worn_wall_and_a_burning_plant_are_shown_as_they_are() -> void:
 	assert_true(thorns.is_burning(), "the thorns are not on fire")
 
 
+func test_a_sphere_a_hole_has_pulled_rolls_on_at_the_speed_it_has() -> void:
+	await _clear()
+	var had := {}
+	var sphere := (await _remade("Flaming Sphere", func(thing: Node) -> void:
+		thing.pull(Vector2(thing.direction * 6000.0, 0.0), 1.0 / 60.0)
+		had["speed"] = thing.rolling_speed()
+		had["rolled"] = thing._rolled)) as FlamingSphere
+	# (the ground takes a little of it in the frames between)
+	assert_almost_eq(sphere.rolling_speed(), had["speed"], 10.0, "the pull is forgotten")
+	assert_gt(sphere._rolled, had["rolled"], "it has its whole way before it again")
+
+
 func test_what_stands_of_one_who_has_left_is_made_again() -> void:
 	await _clear()
 	_cast("Stone Wall")

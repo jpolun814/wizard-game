@@ -293,4 +293,5 @@ func hit_source() -> Object:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_out", "_clear", "_climbing", "direction", "velocity"])
+	return PackedStringArray([
+		"_age", "_out", "_clear", "_climbing", "_rolled", "_gained", "direction", "velocity"])
