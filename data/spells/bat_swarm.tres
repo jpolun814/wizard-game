@@ -8,6 +8,7 @@ spell_name = "Bat Swarm"
 school = "Shadow"
 gesture = "wings"
 targeting = "pointed"
+leaves = "gem"
 cost = 32.0
 effect = "Send a swarm of bats flying across the map until it can't anymore."
 damage = "8 dmg/sec"

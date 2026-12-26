@@ -73,9 +73,8 @@ func _flaming_sphere(c: SpellCast) -> void:
 	ball.caster = c.caster
 	ball.direction = c.side()
 	# conjured at the gem, and it drops to the ground and rolls; with a wall or someone in between, in
-	# the caster's own body (see SpellCast.from_hand)
-	var at := c.gem() + Vector2(ball.direction * 14.0, 6.0)
-	ball.global_position = at if SpellCast.open_to(c.caster, at) else c.caster.center()
+	# the caster's own body (see SpellCast.start_of)
+	ball.global_position = c.start()
 	c.add(ball)
 
 
@@ -138,7 +137,7 @@ func _jolt(c: SpellCast) -> void:
 	var bolt := Jolt.new()
 	bolt.caster = c.caster
 	bolt.aim = c.aim
-	bolt.position = c.from_hand()
+	bolt.position = c.start()
 	c.add(bolt)
 
 
@@ -147,7 +146,7 @@ func _thorn_whip(c: SpellCast) -> void:
 	var whip := ThornWhip.new()
 	whip.caster = c.caster
 	c.add(whip)
-	whip.setup(c.spell, c.from_hand(), c.aim)
+	whip.setup(c.spell, c.start(), c.aim)
 
 
 ## The shower falls on the caster.
@@ -168,7 +167,7 @@ func _eldritch_blast(c: SpellCast) -> void:
 	var blast := EldritchBlast.new()
 	blast.caster = c.caster
 	blast.aim = c.aim
-	blast.position = c.from_hand()
+	blast.position = c.start()
 	c.add(blast)
 
 

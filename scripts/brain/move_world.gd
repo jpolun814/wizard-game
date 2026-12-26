@@ -86,10 +86,10 @@ static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: V
 ## or drawn over it, as the spell is aimed.
 static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
 	var middle := go.wizard.center()
-	var way := (point - middle).normalized()
+	var way := BrainAim.way(go.brain, spell, point).normalized()
 	match spell.targeting:
 		"cone":
-			return go.brain.hand.breath_stroke(point)
+			return go.brain.hand.breath_stroke(spell, point)
 		"angled":
 			return go.brain.hand.push_stroke(point, Vector2(signf(way.x), 0.0))
 		"pointed":
@@ -98,7 +98,8 @@ static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2
 			if spell.gesture == "flick":
 				return BrainStrokes.line(middle, middle + way * BrainShapes.FLICK)
 			var shape := GestureTemplates.preview_points(spell.gesture)
-			if way.x < 0.0:
+			# (only the side matters, seen from the body: a mark may be nearer than where it starts)
+			if point.x < middle.x:
 				for k in shape.size():
 					shape[k].x = -shape[k].x
 			return BrainStrokes.offset(shape, middle, BrainShapes.drawn_size(spell))

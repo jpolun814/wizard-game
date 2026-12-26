@@ -675,7 +675,10 @@ func _stroke_of(cast: Dictionary) -> PackedVector2Array:
 			wizard.global_position + Vector2(0.0,
 			-GestureTemplates.bounds(GestureTemplates.preview_points(spell.gesture)).size.y * 0.5), 1.0)
 	if _legs[_at].kind == "ride":
-		return MoveWorld.stroke_at(self, spell, wizard.center() + (cast["way"] as Vector2) * 200.0)
+		# (a way, not a mark: a point that far that way from where the cast starts)
+		var far := (cast["way"] as Vector2) * 200.0
+		return MoveWorld.stroke_at(self, spell,
+			BrainAim.start(brain, spell, wizard.center() + far) + far)
 	return MoveWorld.gesture_stroke(self, spell, cast, wizard.center(), wizard.global_position)
 
 

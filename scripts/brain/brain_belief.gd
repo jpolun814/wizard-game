@@ -145,7 +145,10 @@ func _cast_by(spell_name: String, origin: Vector2, aim: float, other: Wizard) ->
 	# whom it was meant for: whichever body it knows of lies nearest the way it was aimed
 	if not spell.strikes.is_empty():
 		row["blows"] += 1
-		if _meant_for_me(origin, aim, other):
+		# (an aimed one is judged from where it left them, not from where its stroke was drawn)
+		var spell_from := (SpellCast.start_ahead(spell, other, aim, [])
+			if spell.leaves != "body" or Spell.DIRECTIONAL.has(spell.targeting) else origin)
+		if _meant_for_me(spell_from, aim, other):
 			row["at_me"] += 1
 
 

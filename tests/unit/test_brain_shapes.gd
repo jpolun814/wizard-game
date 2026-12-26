@@ -11,12 +11,25 @@ func test_the_hand_draws_the_shape_that_is_measured() -> void:
 		if spell.gesture in ["vine", "pads", "wave", "updraft"]:
 			continue  # (none of them struck with; drawn as wide or as tall as what they are for)
 		for side: float in [1.0, -1.0]:
-			var point := _me.center() + Vector2(150.0 * side, 0.0)
+			var point := _level_with(spell, side)
 			var shape := BrainShapes.drawn(spell, 0.0 if side > 0.0 else PI)
 			if spell.targeting != "raised":
 				_same(_brain.hand.strike_stroke(name, point), shape, name)
 			if spell.targeting in ["cone", "angled", "pointed"] or spell.gesture == "flick":
 				_same(MoveWorld.stroke_at(_brain.go, spell, point), shape, name)
+
+
+## A point to one side that the hand points level at: level with where that spell's cast starts, and
+## for what falls on the way, as far under it as it will have fallen (#427).
+func _level_with(spell: Spell, side: float) -> Vector2:
+	var point := _me.center() + Vector2(150.0 * side, 0.0)
+	var from := BrainAim.start(_brain, spell, point)
+	point.y = from.y
+	var does := spell.strikes_at(1)
+	if does.has("fall"):
+		var flight := from.distance_to(point) / float(does["speed"])
+		point.y += 0.5 * float(does["fall"]) * flight * flight
+	return point
 
 
 func test_a_wall_is_drawn_for_a_rival_as_it_is_measured() -> void:

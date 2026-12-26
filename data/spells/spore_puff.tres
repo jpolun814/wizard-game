@@ -8,6 +8,7 @@ spell_name = "Spore Puff"
 school = "Flora"
 gesture = "cone"
 targeting = "cone"
+leaves = "mouth"
 cost = 20.0
 effect = "Breathe out a cloud of poison spores."
 damage = "16 dmg/sec"

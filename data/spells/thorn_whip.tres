@@ -8,6 +8,7 @@ spell_name = "Thorn Whip"
 school = "Flora"
 gesture = "swell"
 targeting = "pointed"
+leaves = "gem"
 cost = 22.0
 effect = "Lash at someone with a thorny vine and drag them toward you."
 damage = "8 dmg"

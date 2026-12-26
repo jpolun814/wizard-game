@@ -25,11 +25,16 @@ func test_a_pointed_spell_points_at_the_creature() -> void:
 		for to: Vector2 in [Vector2(200, 0), Vector2(-200, 0), Vector2(180, -90), Vector2(-180, -90)]:
 			if to.y != 0.0 and spell.strikes.get("level", false):
 				continue  # (its shape is read only level, and it is cast only at what stands level)
+			var point := _me.center() + to
+			var from := BrainAim.start(_brain, spell, point)  # (it points from where it leaves: #427)
+			if spell.strikes.get("level", false):
+				point.y = from.y
 			for stroke: PackedVector2Array in [
-				_brain.hand.strike_stroke(name, _me.center() + to),
-				MoveWorld.stroke_at(_brain.go, spell, _me.center() + to),
+				_brain.hand.strike_stroke(name, point),
+				MoveWorld.stroke_at(_brain.go, spell, point),
 			]:
-				var off := absf(angle_difference(StrokeMeasure.far_way(stroke).angle(), to.angle()))
+				var off := absf(angle_difference(StrokeMeasure.far_way(stroke).angle(),
+					(point - from).angle()))
 				assert_lt(rad_to_deg(off), 2.0, "%s drawn at %s" % [name, to])
 				var read := _me.caster.glimpse(spell.buttons, stroke)
 				assert_eq(read.get("spell", "nothing"), name, "%s drawn at %s" % [name, to])
@@ -47,7 +52,10 @@ func test_a_pointed_spell_meant_for_a_rival_is_read_as_that_spell_on_either_side
 			var stroke := _brain.hand.attack_stroke(name)
 			var read := _me.caster.glimpse(SpellData.spells[name].buttons, stroke)
 			assert_eq(read.get("spell", "nothing"), name, "%s drawn to the side %d" % [name, side])
-			var to := _rival.center() - _me.center()
+			var spell: Spell = SpellData.spells[name]
+			var to := _rival.center() - BrainAim.start(_brain, spell, _rival.center())
+			if spell.strikes.get("level", false):
+				to.y = 0.0  # (its bolt flies level: what it strikes is what that line crosses)
 			var off := absf(angle_difference(StrokeMeasure.far_way(stroke).angle(), to.angle()))
 			assert_lt(rad_to_deg(off), 5.0, "%s drawn to the side %d" % [name, side])
 		_rival.free()

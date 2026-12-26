@@ -60,8 +60,8 @@ func _ready() -> void:
 		reach = MIN_REACH if is_nan(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
 	# A breath cast the other way turns the wizard round to face it.
-	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
-		caster.facing = signf(cos(aim))
+	if is_instance_valid(caster):
+		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	# Drawn as solid color, not light, so the flames stay orange against any backdrop. The puffs live
 	# in world

@@ -80,6 +80,10 @@ const LEVEL_WORDS := {
 ## how the stroke aims it: the three first leave along it
 @export_enum("directional", "pointed", "raised", "positional", "shape", "cone",
 	"angled") var targeting := "positional"
+## where what it sends starts, when that is not the middle of the caster's body (the one answer is
+## `SpellCast.start_of`): "gem" the staff's gem; "thrust" a little ahead of the gem, as the staff is
+## thrust out; "low" conjured just under and ahead of the gem; "mouth" the caster's mouth
+@export_enum("body", "gem", "thrust", "low", "mouth") var leaves := "body"
 @export var cost := 10.0
 @export_multiline var effect := ""  ## what it does, for the spellbook
 ## the states it puts on someone (names as in StatusBubbles), for the spellbook

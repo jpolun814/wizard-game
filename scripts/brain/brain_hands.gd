@@ -178,8 +178,8 @@ func _attacks(out: Array[Dictionary], ready: Array) -> void:
 			if found["value"] <= 0.0:
 				continue
 			var score: float = found["value"] - _price(SpellData.spells[name],
-				foe["dist"]) - _stroke_cost(name,
-				(foe["center"] as Vector2) - wizard.center(), true)
+				foe["dist"]) - _stroke_cost(name, (foe["center"] as Vector2)
+				- BrainAim.start(brain, SpellData.spells[name], foe["center"]), true)
 			# it sets down past them: what lies there is part of the price
 			if SpellData.spells[name].strikes["by"] == "dash":
 				var past: float = ((float(foe["dist"]) + AttackModel.HALF_BODY * 2.0)
@@ -209,10 +209,11 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			if harm <= 0.0 and downs <= 0.0:
 				continue
 			# (what cannot work there, or lies there already, is no option, as with a rival)
+			var from := BrainAim.start(brain, spell, mob["center"])
 			if (not brain.attack.possible(name, mob) or brain.attack.still_there(spell, mob)
-					or not brain.danger.clear_line(wizard.center(), mob["center"])):
+					or not brain.danger.clear_line(from, mob["center"])):
 				continue
-			if not BrainStrokes.points_at(spell, wizard.center(), mob["center"]):
+			if not BrainStrokes.points_at(spell, from, mob["center"]):
 				continue
 			var blows := maxf(float(does.get("lasts", 0.0)) / float(does["every"]),
 				1.0) if does.has("every") else 1.0
@@ -220,7 +221,7 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
 			var worth: float = threatens * share * lands
 			var score := (worth - _price(spell, mob["dist"])
-					- _stroke_cost(name, (mob["center"] as Vector2) - wizard.center()))
+					- _stroke_cost(name, (mob["center"] as Vector2) - from))
 			_add(out,
 				{"kind": "mob", "name": name, "score": score, "worth": worth, "mob": mob["mob"],
 				"time": brain.draw_time(name)})
@@ -428,7 +429,7 @@ func begun(option: Dictionary) -> void:
 	if option["kind"] == "attack" and is_instance_valid(option["foe"]["w"]):
 		brain.goals.progress.came_up_with((option["foe"]["w"] as Wizard).get_instance_id())
 		var does: Dictionary = spell.strikes_at(wizard.ledger.level(spell.spell_name))
-		var flies := (float((option["foe"] as Dictionary)["dist"]) / float(does["speed"])
+		var flies := (BrainAim.distance(brain, spell, option["foe"]) / float(does["speed"])
 			if float(does.get("speed", 0.0)) > 0.0 else 0.0)
 		brain.belief.note_my_cast(option["foe"]["w"], option.get("chance", 0.0),
 			float(option["time"]) + float(does.get("after", 0.0)) + flies

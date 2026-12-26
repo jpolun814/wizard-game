@@ -64,6 +64,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_throw.gd` | `ThrowPrice` | what being thrown costs, from where the body would land: one price for every reader (#414) |
 | `brain_threat.gd` | `ThreatModel` | what comes at me: things in flight now, and what rivals are expected to cast, at any place and posture |
 | `brain_self.gd` | `SelfModel` | what a spell or chant cast for oneself changes (from `Spell.helps`/`heal` and the chants' data) |
+| `brain_aim.gd` | `BrainAim` | where its own cast will start, and so the way, distance and fall from there to a point (#427) |
 | `brain_ground.gd` | `BrainGround` | what the ground about is like: drops, cover overhead, where a step would end |
 | `brain_stamina.gd` | `StaminaValue` | the value of stamina (value iteration) |
 | `brain_hands.gd` | `HandOptions` | every thing the hands can do now, each scored |
@@ -90,6 +91,10 @@ Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing),
 **What digs** (a part `pit`) opens in the rock, or in a ridge of the peaks. It is no blow and no threat for one who stands on a bough or a plank over the rock (`BrainGround.on_rock`); every other spell put on the ground lands on a bough too.
 
 **A pool's shock** (`strikes` `shock`) is never on the one a blow strikes. It is counted for whoever else stands in that water with the one cast at (`PondQueries.shared`), and for the one cast at when the blow misses; a caster in that water is charged it too.
+
+## Where its casts start
+
+A shot, a beam or a stream does not leave the middle of the body. `Spell.leaves` says where each one starts and `SpellCast.start_of` is the one answer, asked by the recipe that makes it and by `BrainAim`, with the AI's own staff as it is turned now. The angle, the distance (reach and flight time), the fall of a lob, the height of what flies level and the open line to the target are all reckoned from there; who may be in between is only whom it knows of. A new spell that leaves the staff or the mouth says so in its data. Not reckoned from there: a rival's cast still to come and a blow judged from a place it has yet to stand on (which way either will be turned is not known), and where the AI itself will have got to by the end of the stroke.
 
 ## Giving up, waiting and getting stuck
 

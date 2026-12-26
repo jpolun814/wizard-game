@@ -7,6 +7,7 @@ script = ExtResource("2_pwllh")
 spell_name = "Ignite"
 gesture = "flick"
 targeting = "directional"
+leaves = "thrust"
 cost = 16.0
 effect = "Hurl a bolt of fire."
 damage = "5 dmg + 6 dmg/sec"

@@ -40,7 +40,8 @@
 
 1. **Spell entry:** add a `Spell` resource to `res://data/spells/` (right-click, New Resource, Spell; or copy a `.tres`):
    school, gesture name, targeting, cost, draw, effect and a short damage line. Put the effect script's path in `effect_path`
-   if it is placed as one effect (see `Arena._new_effect`).
+   if it is placed as one effect (see `Arena._new_effect`). If what it sends starts at the staff's gem or the mouth and not the
+   middle of the body, say which in `leaves` (the answers: `SpellCast.start_of`); the recipe takes its start from `SpellCast.start()`.
 2. **Template or detector:**
    - **$1 template** (for an outline-like shape): add to `recognizer_templates()`, plus an alias if several
      templates mean one gesture.

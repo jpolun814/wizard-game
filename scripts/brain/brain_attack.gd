@@ -242,17 +242,10 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
 	var does := spell.strikes_at(wizard.ledger.level(spell_name))
 	var by: String = does["by"]
-	var dist: float = foe["dist"]
 	var target: Vector2 = foe["center"]
-	if not foe["seen"] and (by in ["shot", "spray", "ray", "front"] or does.get("sight", false)):
-		return false
-	if foe["shield"] and by in ["shot", "lob"]:
-		return false  # nothing thrown gets through a Barrier
-	if does.get("level",
-		false) and absf(target.y - wizard.center().y) > (wizard.global_position.y
-		- wizard.center().y) + float(does.get("half", 0.0)):
-		return false
-	if does.has("reach") and dist > float(does["reach"]):
+	var from := BrainAim.start(brain, spell, target)
+	var dist: float = foe["dist"] if spell.leaves == "body" else from.distance_to(target)
+	if _kept_off(spell, does, foe, from, dist):
 		return false
 	var ok := false
 	match by:
@@ -284,6 +277,27 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 			# a way of attack that is not named above can only be held back by what it costs
 			return not (does.has("shares_cost") and Leech.held_by(wizard.get_tree(), wizard) != null)
 	return ok
+
+
+## Whether something keeps what flies or reaches from getting to them at all: they are not seen,
+## behind a Barrier, over or under a level flight, behind rock, or past its reach.
+func _kept_off(spell: Spell, does: Dictionary, foe: Dictionary, from: Vector2,
+	dist: float) -> bool:
+	var by: String = does["by"]
+	var target: Vector2 = foe["center"]
+	if not foe["seen"] and (by in ["shot", "spray", "ray", "front"] or does.get("sight", false)):
+		return true
+	if foe["shield"] and by in ["shot", "lob"]:
+		return true  # nothing thrown gets through a Barrier
+	# (what flies level flies at the height it starts at, and takes a body that line crosses)
+	if (does.get("level", false) and absf(target.y - from.y)
+			> wizard.global_position.y - wizard.center().y + float(does.get("half", 0.0))):
+		return true
+	# rock across the line from where it starts stops what flies straight
+	if (spell.leaves != "body" and by in ThreatModel.NEEDS_SIGHT
+			and not brain.danger.clear_line(from, target)):
+		return true
+	return does.has("reach") and dist > float(does["reach"])
 
 
 ## Whether what its last cast of this put down still lies where the rival or creature is, so that
@@ -319,7 +333,7 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 	var level := wizard.ledger.level(spell_name)
 	var does := spell.strikes_at(level)
 	var other: Wizard = foe["w"]
-	var dist: float = foe["dist"]
+	var dist := BrainAim.distance(brain, spell, foe)
 	var w: float = brain.threat.worth_of(foe)
 	var theirs: float = brain.threat.rate_from(foe, wizard.global_position)
 	var ours: float = brain.threat.my_rate * w
@@ -382,10 +396,11 @@ func _setup(spell_name: String, foe: Dictionary, ready: Array, w: float) -> floa
 			if follow != spell_name and possible(follow, foe):
 				var does: Dictionary = SpellData.spells[follow].strikes_at(wizard.ledger.level(follow))
 				var level := wizard.ledger.level(follow)
+				var far := BrainAim.distance(brain, SpellData.spells[follow], foe)
 				var more := harm_to(SpellData.spells[follow], then,
-					foe["dist"], level) - harm_to(SpellData.spells[follow], foe, foe["dist"], level)
+					far, level) - harm_to(SpellData.spells[follow], foe, far, level)
 				best = maxf(best,
-					more * w * landing(does, warning(does, foe["dist"], brain.draw_time(follow)), foe) * odds)
+					more * w * landing(does, warning(does, far, brain.draw_time(follow)), foe) * odds)
 	if states.has("wet") and foe["burning"]:
 		best -= float(foe["burn_left"]) * Substances.BURN_DAMAGE / Substances.BURN_GAP * w
 	return best
