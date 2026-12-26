@@ -338,7 +338,8 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 		# (it is needed only if none of those it has laid takes them in: even odds each, by the principle
 		# of indifference, https://en.wikipedia.org/wiki/Principle_of_indifference)
 		total += float(does["lasts"]) * ours * pow(0.5, brain.baits.standing(brain.clock))
-	total += _thrown(spell, foe, theirs, ours, w)
+	total += brain.throws.worth(does, spell.made_of, foe, foe["feet"], wizard.global_position,
+		brain.throws.on_rival(foe, wizard.global_position, ours, theirs, w))
 	total *= chance
 	total += _setup(spell_name, foe, ready, w)
 	# no more than all they have to lose and all they could do
@@ -361,50 +362,6 @@ func _pool(spell: Spell, foe: Dictionary, chance: float, level: int) -> float:
 		total += (share * minf(shock_to(spell, other, level), float(other["strength"]))
 			* brain.threat.worth_of(other))
 	return total
-
-
-## What being thrown does: into lava; off their stroke or chant; into the air, where they cannot get
-## away; nearer or farther, by what they could do from there.
-func _thrown(spell: Spell, foe: Dictionary, theirs: float, ours: float, w: float) -> float:
-	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
-	var worth := 0.0
-	var thrown: float = does.get("throw", 0.0)
-	var way: String = does.get("way", "")
-	# a shove dies away; a thing that lasts goes on shoving
-	var carry := maxf(thrown * thrown / (2.0 * Wizard.SHOVE_SHED),
-		thrown * float(does.get("lasts", 0.0)))
-	var side := signf((foe["center"] as Vector2).x - wizard.global_position.x)
-	if thrown > 0.0 and (way == "away" or way == "toward"):
-		if way == "away":
-			if brain.ground.lava_beyond(foe["feet"], carry):
-				worth += minf(float(Pond.LAVA_DAMAGE) * (1.0 + reaction_median() / Pond.TICK),
-					float(foe["strength"])) * w
-		var moved := carry if way == "away" else -minf(carry, float(foe["dist"]))
-		var from: Vector2 = foe["feet"] + Vector2(side * moved, 0.0)
-		# what they cannot do while they walk back
-		worth += (theirs - brain.threat.rate_from(foe, wizard.global_position,
-			from)) * (absf(moved) / float(foe["pace"]))
-	if way == "up":  # in the air they can only nudge themselves about until they come down
-		worth += (2.0 * thrown / wizard.gravity * (1.0 - Wizard.AIR_STEER) * ours
-				* (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])))
-	# a hit this big breaks a stroke or a chant
-	if float(does.get("harm", 0.0)) >= Wizard.INTERRUPT_DAMAGE:
-		if foe["drawing"]:
-			worth += BrainPriors.num("harm_per_cast")
-		if foe["chanting"]:
-			# what the words would have given them is kept from them too
-			var said := brain.belief.chant_of(foe["w"])
-			var gives: Dictionary = RitualInput.RITUALS[said].get("helps", {}) if said != "" else {}
-			worth += theirs / maxf(brain.belief.cast_rate(foe["w"]),
-				0.01) + float(gives.get("heal", gives.get("gives_back", 0.0))) * w
-	if "fire" in spell.made_of:  # fire takes what they stand on, or sets what stands round them alight
-		if brain.ground.thicket_at(foe["center"]):
-			worth += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS * w
-		if brain.ground.on_a_bridge(foe["w"]):
-			# in the water, where they swim and cannot fight well
-			worth += (theirs * BrainPriors.num("fight_seconds")
-					* (1.0 - float(BrainPriors.data()["hit"]["all"]["aim"])))
-	return worth
 
 
 ## What a soaking or an oil slick adds to the best blow it holds that follows; water on a burning
@@ -456,6 +413,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 		caught = 1.0 if warned < clear else 0.0
 		cost += (harm_to(spell, me, mine, level)
 			+ states_worth(spell, me, theirs, theirs, level)) * caught
+		if caught > 0.0:  # thrown too, from where it comes down
+			cost += brain.threat.thrown_self(does, spell.made_of, foe, foe["feet"], theirs) * caught
 	# clear of the blow and in the water it comes down in, it has the shock instead
 	if does.has("shock") and PondQueries.shared(wizard.get_tree(),
 			{"feet": wizard.global_position, "center": wizard.center()}, foe):

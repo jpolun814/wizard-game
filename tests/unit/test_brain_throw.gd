@@ -1,0 +1,160 @@
+extends "res://tests/support/brain_test.gd"
+
+## What a throw is worth to the AI wherever it asks: of a rival's threat, a place, a cast and a page
+## (#414). The lab's pit of lava runs along the floor, level with it.
+
+# rows over the floor to stand something on nothing, above the pit
+const HIGH := 5
+
+
+## The first column of floor past the pit's right lip.
+func _lip() -> int:
+	return Lab.LAVA.y + Lab.SHIFT + 1
+
+
+func _middle_of_pit() -> float:
+	return ArenaGen.column_x((Lab.LAVA.x + Lab.LAVA.y) / 2 + Lab.SHIFT)
+
+
+## The lab's floor and its pit of lava, as a match's map of the ground has them.
+func _map() -> WorldNav:
+	var floor_row := int(ArenaGen.GROUND_Y / ArenaGen.TILE)
+	var nav := WorldNav.new()
+	nav.origin = Vector2i(-40, floor_row - 20)
+	var cells := TileGrid.new(Vector2i(80, 30))
+	cells.fill_rect(Rect2i(0, 20, 80, 10), 0)
+	# the pit, three rows deep
+	for col in range(Lab.LAVA.x + Lab.SHIFT, Lab.LAVA.y + Lab.SHIFT + 1):
+		for row in 3:
+			cells.erase(Vector2i(col, floor_row + row) - nav.origin)
+	nav.build(cells, 29)
+	return nav
+
+
+## It stands `tiles` from the pit's lip, having looked about it; a rival, if asked, stands `off`
+## pixels beside it.
+func _stands(tiles: int, off := 0.0) -> void:
+	_me.global_position = TestStage.floor_spot(_lab, _lip() + tiles)
+	_me.nav = _map()  # a wizard in a match has the map of the ground
+	if off != 0.0:
+		_rival = _wizard_at(_me.global_position + Vector2(off, 0.0))
+	await wait_physics_frames(3)
+	_me.eyes.snap()
+	for k in 3:
+		_brain._sense(0.5)
+	_brain.picture.refresh()
+	for k in 40:  # (a place a look, as it goes over them)
+		_brain.throws.look_over_places()
+
+
+## The rival is one that may cast nothing but this.
+func _casts_only(spell: String) -> void:
+	_brain.threat._tables = {}
+	_brain.threat.refresh()
+	var id := _rival.get_instance_id()
+	_brain.threat._tables[id] = (_brain.threat._tables[id] as Array).filter(
+		func(row: Dictionary) -> bool: return row["spell"].spell_name == spell)
+
+
+func _row() -> Dictionary:
+	return _brain.picture.foes[0]
+
+
+## The harm a second expected from the rival at so many pixels to a side of where they stand.
+func _rate(off: float) -> float:
+	var at: Vector2 = _row()["feet"]
+	return _brain.threat.rate_from(_row(), at + Vector2(off, 0.0))
+
+
+func test_it_sees_lava_that_a_throw_would_carry_a_body_into() -> void:
+	await _stands(2)
+	var feet := _me.global_position
+	assert_lt(_brain.throws.reach(feet, -1.0, 400.0), INF, "over the pit to the left")
+	assert_eq(_brain.throws.reach(feet, 1.0, 200.0), INF, "floor to the right")
+	assert_lt(_brain.throws.reach(Vector2(feet.x, feet.y - HIGH * ArenaGen.TILE), -1.0, 400.0), INF,
+		"and from well over it")
+
+
+func test_a_rival_with_a_push_makes_a_ledge_over_lava_worse_to_stand_on() -> void:
+	await _stands(2, 160.0)
+	_casts_only("Push")
+	var level := _rate(160.0)
+	var ledge := _rate(-160.0)
+	assert_gt(ledge, level, "as far off, with the pit behind")
+	_brain.threat.my_rate = 0.0
+	_casts_only("Push")
+	assert_almost_eq(_rate(160.0), 0.0, 0.001,
+		"level ground is no worse to one with nothing to walk back for")
+	assert_gt(_rate(-160.0), 0.0)
+
+
+func test_a_push_at_a_rival_by_the_pit_is_worth_the_lava() -> void:
+	await _stands(3, -96.0)
+	_me.ledger = Ledger.of(["Push"])
+	_brain.threat.my_rate = 0.0
+	_casts_only("Push")
+	var foe := _row()
+	assert_gt(float(_brain.attack.value("Push", foe, 0.3, [])["value"]), 0.0)
+
+
+func test_a_place_with_the_pit_beyond_the_rival_offers_more_with_a_push() -> void:
+	await _stands(2, 160.0)
+	_me.ledger = Ledger.of(["Push"])
+	_casts_only("Push")
+	_brain.places._note_blows()
+	var at: Vector2 = _row()["feet"]
+	# (from their left a push sends them over floor; from their right, into the pit)
+	assert_gt(_brain.places.offense_from(at + Vector2(160.0, 0.0), true),
+		_brain.places.offense_from(at - Vector2(160.0, 0.0), true))
+
+
+func test_a_page_of_a_spell_that_only_throws_is_worth_something_where_there_is_lava() -> void:
+	await _stands(2)
+	for name: String in ["Push", "Gust", "Tornado"]:
+		assert_gt(_brain.goals.worth.spell_worth(name, 1), 0.0, name)
+
+
+func test_a_rival_who_only_throws_is_a_row_of_the_table() -> void:
+	await _stands(2, 160.0)
+	_brain.threat._tables = {}
+	_brain.threat.refresh()
+	var names: Array = (_brain.threat._tables[_rival.get_instance_id()] as Array).map(
+		func(row: Dictionary) -> String: return row["spell"].spell_name)
+	assert_has(names, "Push")
+	assert_has(names, "Gust")
+	assert_has(names, "Tornado")
+
+
+func test_in_a_world_with_no_lava_to_hand_a_page_of_a_throw_is_worth_less() -> void:
+	await _stands(2)
+	var there: float = _brain.goals.worth.spell_worth("Push", 1)
+	assert_gt(_brain.throws.lava_share(ThrowPrice.carry_of(SpellData.spells["Push"].strikes)), 0.0)
+	_brain.explore.seen.clear()
+	var other := ThrowPrice.new(_brain, _me)
+	_brain.throws = other
+	_brain.clock += 100.0
+	assert_lt(float(_brain.goals.worth.spell_worth("Push", 1)), there)
+
+
+## A threat's sum is made of parts kept by distance; it says what the one price says, wherever the
+## rival is taken to stand.
+func test_a_threat_prices_a_throw_as_the_one_price_does() -> void:
+	await _stands(2, 160.0)
+	_brain.threat.my_rate = 5.0
+	_casts_only("Push")
+	var row: Dictionary = _brain.threat._tables[_rival.get_instance_id()][0]
+	var does: Dictionary = row["does"]
+	for them: Vector2 in [_row()["feet"], (_row()["feet"] as Vector2) + Vector2(96.0, 0.0)]:
+		var here := _me.global_position
+		var apart := int(them.distance_to(here) / ThreatModel.GRAIN)
+		# (the sum is kept at the middle of each step of distance)
+		var feet := them - Vector2((apart + 0.5) * ThreatModel.GRAIN, 0.0)
+		var mine: float = 5.0 * _brain.threat.worth_of(_row())
+		var back := func(at: Vector2) -> float:
+			return mine * _brain.threat.in_reach(at.distance_to(them))
+		var stakes := ThrowPrice.Stakes.new(BrainPriors.num("harm_rate"), back.call(feet), back)
+		var whole := _brain.throws.worth(does, row["spell"].made_of, _brain.picture.me, feet, them,
+			stakes)
+		var parts := _brain.threat._thrown_sum(ThreatModel._gather([[row, 1.0]]), _row(), them, feet)
+		assert_almost_eq(parts, whole, 0.001)
+		assert_gt(whole, 0.0)

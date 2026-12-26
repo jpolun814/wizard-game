@@ -68,6 +68,7 @@ var creatures: CreatureBelief
 var picture: BrainPicture
 var attack: AttackModel
 var threat: ThreatModel
+var throws: ThrowPrice
 var self_model: SelfModel
 var stamina_value: StaminaValue
 var ground: BrainGround
@@ -137,6 +138,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	picture = BrainPicture.new(self, body)
 	attack = AttackModel.new(self, body)
 	threat = ThreatModel.new(self, body)
+	throws = ThrowPrice.new(self, body)
 	self_model = SelfModel.new(self, body)
 	stamina_value = StaminaValue.new(body)
 	hands = HandOptions.new(self, body)

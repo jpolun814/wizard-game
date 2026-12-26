@@ -121,18 +121,6 @@ func bad_drop(dx: float) -> bool:
 	return wizard.nav != null and not wizard.nav.can_stand(brain.tile_of(ground))
 
 
-## Whether lava or burning ground lies within `far` past someone, on the side away from here.
-func lava_beyond(feet: Vector2, far: float) -> bool:
-	var away := signf(feet.x - wizard.global_position.x)
-	for k in range(1, int(far / ArenaGen.TILE) + 1):
-		var there := Vector2(feet.x + away * k * ArenaGen.TILE, feet.y - 6.0)
-		if not wizard.eyes.on_screen(there):
-			break  # (what lies past the screen is not seen)
-		if away != 0.0 and brain.danger.lethal_at(there):
-			return true
-	return false
-
-
 ## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily
 ## pads).
 func on_a_bridge(other: Wizard) -> bool:

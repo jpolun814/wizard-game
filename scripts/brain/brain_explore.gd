@@ -10,6 +10,7 @@ extends RefCounted
 # tiles looked over for a walk back from where it would go to look
 const WALK_BACK_MOST := 300
 const SQUARE := Vector2i(16, 12)
+const STAND_EVERY := 4  # columns between the places of a square that `stands` gives
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 # path and walk-back searches for the spots of one frame's thinking: each is a search through the
 # map, so this bounds a frame's cost
@@ -91,6 +92,21 @@ func choose_explore(start: Vector2i) -> bool:
 func weigh_again() -> void:
 	_job = {}
 	_pick = {}
+
+
+## Where it could stand in the squares it has had on its screen, taken every few columns (a
+## resolution): the places it knows of.
+func stands() -> Array[Vector2]:
+	var out := {}
+	if wizard.nav != null and wizard.nav.has_ground():
+		for square: Vector2i in seen:
+			for column in range(STAND_EVERY / 2, SQUARE.x, STAND_EVERY):
+				var tile: Vector2i = wizard.nav.nearest(square * SQUARE + Vector2i(column, SQUARE.y / 2))
+				if tile != WorldNav.NONE and seen.has(square_at(tile)):
+					out[MoveMap.feet(tile)] = true
+	var places: Array[Vector2] = []
+	places.assign(out.keys())
+	return places
 
 
 ## Whether there is ground it has never had on its screen, with somewhere to stand, against ground

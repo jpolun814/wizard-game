@@ -140,11 +140,38 @@ func spell_worth(name: String, level: int) -> float:
 	var per_cast := 0.0
 	for gap: float in blows:  # (out of its reach there is no cast to make)
 		var blow: float = blows[gap] * brain.threat.worth_now()
-		for row: Array in states:
-			per_cast += float(bands[gap]) * float(row[0]) * maxf(blow + float(row[1]) - price, 0.0)
+		for thrown: Array in _throws_by_share(name, level, gap):
+			for row: Array in states:
+				per_cast += (float(bands[gap]) * float(row[0]) * float(thrown[0])
+					* maxf(blow + float(row[1]) + float(thrown[1]) - price, 0.0))
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result
+
+
+## What a cast's throw is worth against the made-up rival `gap` pixels off, as [share of casts,
+## worth]. No place is known, so it is the average over the places it knows of in this world: those
+## from which it carries them into lava and those from which it does not (`ThrowPrice.lava_share`).
+func _throws_by_share(name: String, level: int, gap: float) -> Array:
+	var spell: Spell = SpellData.spells[name]
+	var does := spell.strikes_at(level)
+	var body := work_body()
+	if not ThrowPrice.matters(does, spell.made_of, body):
+		return [[1.0, 0.0]]
+	var rate := BrainPriors.num("harm_rate")
+	var from := Vector2.ZERO
+	var feet := Vector2(gap, 0.0)
+	var back := func(there: Vector2) -> float:
+		return rate * brain.threat.in_reach(there.distance_to(from))
+	var stakes := ThrowPrice.Stakes.new(rate, back.call(feet), back, brain.threat.worth_now())
+	var lands := AttackModel.landing(does,
+		AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), body)
+	var share := (brain.throws.lava_share(ThrowPrice.carry_of(does)) if does.get("way", "") == "away"
+		else 0.0)
+	return [
+		[share, brain.throws.moved(does, body, feet, from, true, stakes) * lands],
+		[1.0 - share, brain.throws.moved(does, body, feet, from, false, stakes) * lands],
+	]
 
 
 ## What a cast of a spell that does not strike gains at `level`: the mean of what it was judged to
@@ -333,6 +360,7 @@ func school_value(school: String) -> float:
 ## what a page of one is worth is the mean of what it has judged in its own fights, by the same
 ## reckoning it casts by.
 func sample_casting() -> void:
+	brain.throws.look_over_places()  # (for what a page of a spell that throws is worth)
 	if _others.is_empty():
 		_others = (SpellData.spells.keys().filter(func(name: String) -> bool:
 				return SpellData.spells[name].strikes.is_empty() and not SpellData.spells[name].heals()))

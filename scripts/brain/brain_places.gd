@@ -134,10 +134,12 @@ func _note_blows() -> void:
 			var level := wizard.ledger.level(name)
 			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
 				+ AttackModel.states_worth(spell, foe, theirs, brain.threat.my_rate * w, level))
-			if worth > 0.0:
-				rows.append({"does": spell.strikes_at(level), "worth": worth,
+			var does := spell.strikes_at(level)
+			var thrown := ThrowPrice.matters(does, spell.made_of, foe)
+			if worth > 0.0 or thrown:
+				rows.append({"does": does, "worth": worth, "made_of": spell.made_of, "thrown": thrown,
 					"draw": brain.draw_time(name)})
-		_blows.append({"foe": foe, "rows": rows, "over": over})
+		_blows.append({"foe": foe, "rows": rows, "over": over, "w": w, "theirs": theirs})
 
 
 ## What it would give up by staying where it is instead of making for the best place it last found.
@@ -188,10 +190,28 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
 			if dist > reach:
 				continue
+			var worth := float(row["worth"])
+			if row["thrown"]:  # thrown from there, not from where it stands now
+				worth += brain.throws.worth(does, row["made_of"], foe, foe["feet"], feet,
+					_stakes_from(entry, feet))
 			best = maxf(best,
-				float(row["worth"]) * AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]),
+				worth * AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]),
 				foe) * brain.belief.hit_factor(foe["w"], by))
 	return best * BrainPriors.num("cast_rate")
+
+
+## What a throw from those feet stands to win against a rival of `_blows`. What they could do it
+## from there, and from where they would land, is what they can do it now, more or less often as
+## fights are at those distances: asked of the threat model at every place, it would be a new sum
+## over their spells each time.
+func _stakes_from(entry: Dictionary, feet: Vector2) -> ThrowPrice.Stakes:
+	var foe: Dictionary = entry["foe"]
+	var now := brain.threat.in_reach(wizard.global_position.distance_to(foe["feet"]))
+	var rate: float = entry["theirs"] / now if now > 0.0 else 0.0
+	var back := func(there: Vector2) -> float:
+		return rate * brain.threat.in_reach(there.distance_to(feet))
+	return ThrowPrice.Stakes.new(brain.threat.my_rate * float(entry["w"]), back.call(foe["feet"]),
+		back, entry["w"])
 
 
 func _add_place(place: Dictionary, there: Vector2, seconds: float, pace_after: float,

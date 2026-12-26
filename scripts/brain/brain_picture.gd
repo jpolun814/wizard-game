@@ -168,6 +168,14 @@ func paces() -> BrainPace:
 	return me["paces"]
 
 
+## The row of a rival by their instance id ({} for one it no longer knows of).
+func foe_from(id: int) -> Dictionary:
+	for foe: Dictionary in foes:
+		if is_instance_valid(foe["w"]) and (foe["w"] as Wizard).get_instance_id() == id:
+			return foe
+	return {}
+
+
 ## The pace a rival was seen to have (the plain one of a rival it knows nothing of).
 func pace_of_rival(other: Wizard) -> float:
 	for foe: Dictionary in foes:

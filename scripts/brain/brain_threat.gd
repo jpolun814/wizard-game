@@ -5,8 +5,8 @@ extends RefCounted
 ## standing at a place, from every rival it knows of and every
 ## creature it sees. For a rival it is their casting rate times, over the spells they may hold
 ## (`BrainBelief.spells_of`), the chance each can reach that place,
-## the chance it finds a body there, and what it would do to this body. Places that harm of
-## themselves are `hazard_at`.
+## the chance it finds a body there, and what it would do to this body, a throw priced at the place
+## itself (`ThrowPrice`). Places that harm of themselves are `hazard_at`.
 ## Also here: what a point of each rival's strength is worth to the wizard, from its standing among
 ## them, U = h / (h + sum of theirs).
 
@@ -87,6 +87,7 @@ func refresh() -> void:
 	_harms = {}
 	_lines = {}
 	_overhead = {}
+	brain.throws.forget()
 	var of := _state()
 	if of == _of and now >= _looked and not _tables.is_empty():
 		_looked = now
@@ -102,7 +103,7 @@ func refresh() -> void:
 	var mine := maxf(my_rate, 0.0)
 	for foe: Dictionary in brain.picture.foes:
 		_all += float(foe["strength"])
-		if _in_reach(float(foe["dist"])) <= 0.0:
+		if in_reach(float(foe["dist"])) <= 0.0:
 			continue
 		var other: Wizard = foe["w"]
 		var spells: Dictionary = brain.belief.spells_of(other)
@@ -115,9 +116,10 @@ func refresh() -> void:
 				continue
 			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]), level)
 			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs, level)
-			if harm + states <= 0.0:
-				continue
 			var does := spell.strikes_at(level)
+			var thrown := ThrowPrice.matters(does, spell.made_of, me)
+			if harm + states <= 0.0 and not thrown:
+				continue
 			var falls := 0
 			if does["by"] == "sky":
 				falls = 1 << _falling.size()
@@ -125,7 +127,7 @@ func refresh() -> void:
 			_digging = _digging or AttackModel.digs(spell)
 			table.append({"spell": spell, "does": does, "falls": falls, "digs": AttackModel.digs(spell),
 				"p": float(spells[name]),
-				"points": harm + states,
+				"points": harm + states, "thrown": thrown, "flung": {},
 				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
 		_tables[other.get_instance_id()] = table
 
@@ -136,12 +138,86 @@ func refresh() -> void:
 func mean_blow() -> float:
 	var total := 0.0
 	var weight := 0.0
-	for table: Array in _tables.values():
-		for row: Dictionary in table:
+	for id: int in _tables:
+		var thrown := []
+		for row: Dictionary in _tables[id]:
 			total += float(row["p"]) * float(row["points"])
 			weight += float(row["p"])
+			if row.get("thrown", false):
+				thrown.append([row, float(row["p"])])
+		var foe := brain.picture.foe_from(id)
+		if not foe.is_empty():
+			total += _thrown_sum(_gather(thrown), foe, foe["feet"], wizard.global_position)
 	return (total / weight if weight > 0.0 else BrainPriors.num("harm_per_cast")
 			/ float(BrainPriors.data()["hit"]["all"]["aim"]))
+
+
+## What being thrown by a blow of this rival's, or by its own that catches it, costs this body where
+## it stands (`ThrowPrice`), thrown from `from` (feet); `ours` is the harm a second that can reach
+## it in the air.
+func thrown_self(does: Dictionary, made_of: Array, foe: Dictionary, from: Vector2,
+	ours: float) -> float:
+	var at := wizard.global_position
+	return brain.throws.worth(does, made_of, brain.picture.me, at, from,
+		_own_stakes(foe, foe["feet"], at, ours))
+
+
+## What it stands to lose by being thrown from `feet`: what it could do the rival, who is at `them`,
+## less often the farther off it is left, as fights are.
+func _own_stakes(foe: Dictionary, them: Vector2, feet: Vector2, ours: float) -> ThrowPrice.Stakes:
+	var mine := maxf(my_rate, 0.0) * worth_of(foe)
+	var back := func(there: Vector2) -> float: return mine * in_reach(there.distance_to(them))
+	return ThrowPrice.Stakes.new(ours, back.call(feet), back)
+
+
+## Rows that throw, each with its weight, as `_thrown_sum` reads them: with the farthest any of
+## them carries into what lies there, and the weight of those that are flames.
+static func _gather(pairs: Array) -> Dictionary:
+	var far := 0.0
+	var fire := 0.0
+	for pair: Array in pairs:
+		var row: Dictionary = pair[0]
+		if ThrowPrice.throws_into(row["does"]):
+			far = maxf(far, ThrowPrice.carry_of(row["does"]))
+		if "fire" in (row["spell"] as Spell).made_of:
+			fire += float(pair[1])
+	return {"pairs": pairs, "far": far, "fire": fire}
+
+
+## The sum over a rival's rows of what their throws cost this body at `feet`, cast from `from`, each
+## by its weight. Read thousands of times a look, so it is `ThrowPrice`'s price in its parts: what
+## hangs only on how far apart the two stand is kept in the row for each such distance (to `GRAIN`,
+## for as long as the table is), and the ground is looked at once a place.
+func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vector2) -> float:
+	var pairs: Array = thrown["pairs"]
+	if pairs.is_empty():
+		return 0.0
+	var me: Dictionary = brain.picture.me
+	var apart := int(from.distance_to(feet) / GRAIN)
+	var total := 0.0
+	var stakes: ThrowPrice.Stakes = null
+	for pair: Array in pairs:
+		var row: Dictionary = pair[0]
+		var kept: Dictionary = row["flung"]
+		if not kept.has(apart):
+			var there := from + Vector2((apart + 0.5) * GRAIN, 0.0)  # (level with them, so far off)
+			if stakes == null:
+				stakes = _own_stakes(foe, from, there, BrainPriors.num("harm_rate"))
+			kept[apart] = brain.throws.moved(row["does"], me, there, from, false, stakes)
+		total += float(pair[1]) * float(kept[apart])
+	var lava := INF
+	if float(thrown["far"]) > 0.0:
+		lava = brain.throws.reach(feet, signf(feet.x - from.x), thrown["far"])
+	if lava < INF:
+		var harm := brain.throws.lava_worth(me, 1.0)
+		for pair: Array in pairs:
+			var does: Dictionary = pair[0]["does"]
+			if ThrowPrice.throws_into(does) and ThrowPrice.carry_of(does) >= lava:
+				total += float(pair[1]) * harm
+	if float(thrown["fire"]) > 0.0:  # the same for every flame
+		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
+			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
+	return total
 
 
 ## What a point of this rival's strength is worth against a point of its own: my strength over the
@@ -174,7 +250,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	var at: Vector2 = (foe["feet"] if from == Vector2.INF else from) + WizardShow.center_offset()
 	var point := feet + WizardShow.center_offset()
 	var dist := at.distance_to(point)
-	var share := _in_reach(dist)  # a rival farther off than a screen does not often cast at it
+	var share := in_reach(dist)  # a rival farther off than a screen does not often cast at it
 	if share <= 0.0:
 		# (nor at all, past the farthest that recorded fights have: nothing else need be worked out)
 		return through
@@ -189,7 +265,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 			pace, blocked]
 	)
 	if _harms.has(key):
-		return _harms[key] + through
+		return _with_throws(_harms[key], foe, at - WizardShow.center_offset(), feet) + through
 	var target: Dictionary = brain.picture.me
 	if pace >= 0.0:
 		target = target.duplicate()
@@ -198,6 +274,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		if pace > 0.0:
 			target["pace"] = pace
 	var points := 0.0
+	var throws := []  # [row, its chance]: priced at each place
 	for row: Dictionary in table:
 		var does: Dictionary = row["does"]
 		var by: String = does["by"]
@@ -217,14 +294,22 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):
 			lands = 0.0
 		points += float(row["p"]) * lands * float(row["points"])
-	var harm := points * brain.belief.cast_rate(other) * brain.belief.aimed_share(other) * share
-	_harms[key] = harm
-	return harm + through
+		if row.get("thrown", false) and lands > 0.0:
+			throws.append([row, float(row["p"]) * lands])
+	var scale: float = brain.belief.cast_rate(other) * brain.belief.aimed_share(other) * share
+	var kept := [points * scale, _gather(throws), scale]
+	_harms[key] = kept
+	return _with_throws(kept, foe, at - WizardShow.center_offset(), feet) + through
+
+
+## A kept answer with what its throws come to at this place.
+func _with_throws(kept: Array, foe: Dictionary, from: Vector2, feet: Vector2) -> float:
+	return float(kept[0]) + _thrown_sum(kept[1], foe, from, feet) * float(kept[2])
 
 
 ## The share of recorded fighting that happens at this distance or farther: how likely a rival this
 ## far off is to be fighting it at all.
-func _in_reach(dist: float) -> float:
+func in_reach(dist: float) -> float:
 	if _bands.is_empty():
 		_bands = BrainPriors.distances()
 	var share := 0.0
@@ -386,6 +471,7 @@ func coming() -> Array[Dictionary]:
 			half) + AttackModel.HALF_BODY:
 			continue
 		var points := 0.0
+		var from: Vector2 = stroke["foe"]["feet"]
 		# a spell it cannot tell: each thing they may hold that would reach it from there, by how likely
 		# they are to hold it
 		if name == "":
@@ -396,7 +482,9 @@ func coming() -> Array[Dictionary]:
 				if (not did["by"] in OUT_OF_HAND_STROKES
 					and (not row["digs"] or dug)
 					and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + AttackModel.HALF_BODY):
-					points += float(row["p"]) * float(row["points"])
+					var more := (thrown_self(did, (row["spell"] as Spell).made_of, stroke["foe"], from,
+						BrainPriors.num("harm_rate")) if row.get("thrown", false) else 0.0)
+					points += float(row["p"]) * (float(row["points"]) + more)
 			if points <= 0.0:
 				continue
 		else:
@@ -404,6 +492,8 @@ func coming() -> Array[Dictionary]:
 			points = AttackModel.harm_to(SpellData.spells[name], me_body,
 				0.0, level) + AttackModel.states_worth(SpellData.spells[name], me_body, my_rate,
 				rate_from(stroke["foe"], wizard.global_position), level)
+			points += thrown_self(does, SpellData.spells[name].made_of, stroke["foe"], from,
+				BrainPriors.num("harm_rate"))
 		out.append({"eta": float(stroke["left"]) + float(does.get("after", 0.0)), "points": points,
 			"x": rect.get_center().x, "half": maxf(rect.size.x * 0.5, half), "kind": "stroke"})
 	return out
