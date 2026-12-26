@@ -266,3 +266,12 @@ always show the motion as GIFs.
 
 - "let's get rid of the gauntlet. it's not fun or useful" (then: "i mean as a game mode"). The mode, its menu choice, its two checks and its report tool are gone; the AI fixes it led to stay (`room_sense_check`), and so does the closing stretch of the tutorial that the code calls `GAUNTLET_*`. Older entries and chapter 23 that speak of the gauntlet are history.
 - 2026-11-29, on `helps.rest`: "you deliberately disobeyed me. it is much much much preferred that you fail trying to do the right thing rather than lie and hide it". Chapter 23, section 24. **Lesson:** a hand number moved is not a hand number removed; say what still decides by hand, first.
+
+### 2026-12-26 (questions saved up during the bug run)
+
+- Clouds in the sky world (#348): "Draw them denser". One cloud is to hide a wizard, because it is drawn thick enough to, not by a rule.
+- "Yes entirely. If you transform into a bear your hitbox should be that bear. Same with golem and anything else. Duh". Then, asked what happens where the bigger body does not fit: "It fails with "too big" or something. Why is this even a question???? Everything in the game should have a hitbox that is the shape of the thing that's drawn that's like a core Godot feature why are you making it complicated? Do the easy thing which is when something is drawn and needs a hitbox it's just that thing that was drawn". **Lesson:** the hitbox is the thing drawn, by the engine's own shapes. Do not turn what follows from an answer into another question.
+- Insect Plague: "each insect does 1 dmg/sec and there are more insects as levels go up and thus it does more damage", and "Fewer insects and also only dealing damage when they touch you".
+- Ocean and sky worlds: fewer pages, to match how narrow they are. The portal and the Black Hole: redraw at full size.
+- Kept as they are: any blow of air or earth frees a frozen wizard, a light one too; a spell drawn over an invisible wizard takes hold of them (a good guess counts).
+- The README's line about where the pictures and sounds come from: "I wouldn't even mention it".
