@@ -28,23 +28,21 @@ static func find(built: Dictionary, nav: WorldNav) -> Array[Vector2i]:
 	return out
 
 
-## Picks `count` of `spots`, apart from each other and from what is `taken`: gives back fewer only
-## when there is no room left even at GAP_LEAST.
-static func scatter(spots: Array[Vector2i], count: int, rng: RandomNumberGenerator,
-	taken: Array[Vector2i] = []) -> Array[Vector2i]:
+## Picks `count` of `spots`, apart from each other: gives back fewer only when there is no room left
+## even at GAP_LEAST.
+static func scatter(spots: Array[Vector2i], count: int,
+	rng: RandomNumberGenerator) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	var all := taken.duplicate()
 	var apart := GAP
 	while out.size() < count and apart >= GAP_LEAST:
-		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, all) >= apart)
+		var free := spots.filter(func(spot: Vector2i) -> bool: return _gap(spot, out) >= apart)
 		while out.size() < count and not free.is_empty():
 			var best: Vector2i = free[rng.randi() % free.size()]
 			for _try in TRIES - 1:
 				var other: Vector2i = free[rng.randi() % free.size()]
-				if _gap(other, all) > _gap(best, all):
+				if _gap(other, out) > _gap(best, out):
 					best = other
 			out.append(best)
-			all.append(best)
 			free = free.filter(func(spot: Vector2i) -> bool: return Vector2(spot - best).length() >= apart)
 		apart *= 0.5
 	return out

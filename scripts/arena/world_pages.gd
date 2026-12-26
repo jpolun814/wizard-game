@@ -47,7 +47,7 @@ func lay() -> void:
 	var allotment := world.state.page_allotment(World.WIZARDS)
 	world.copies_laid = 0
 	var layout := Pages.plan(world.graph, rng,
-		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_of(0)),
+		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_built(0)),
 		allotment["worlds"][world.state.stage])
 	world.layout_columns = []
 	world.copy_columns = []
@@ -193,7 +193,7 @@ func _seal_start(pickup: PagePickup) -> void:
 	pickup.sealed = "start"
 	pickup.fan = true
 	pickup.count = Pages.EACH.size() + Pages.CHANTS.size()
-	if Pages.DARK_START.has(world.state.biome_of(0)):
+	if Pages.DARK_START.has(world.state.biome_built(0)):
 		pickup.count += 1
 
 
@@ -206,7 +206,7 @@ func _fill_start_bags() -> void:
 	start_bags = [[], [], [], []]
 	light_bag = []
 	for ledger: Ledger in Pages.starting_deal(world.state.seed_base, World.WIZARDS,
-			world.state.biome_of(0)):
+			world.state.biome_built(0)):
 		for page: String in ledger.pages:
 			var kind := -1
 			for k in kinds.size():

@@ -99,6 +99,8 @@ const LEAN := {
 	"sky": {"school:Air": 2.0},
 }
 const MIN_APART := 40  # columns between two pages lying out in the open of a world with no halls
+# columns to each side of a sunken wreck's middle that its hulls stand over
+const WRECK_HALF := 9
 # pages that lie out in the open near the start, so the first one is found within a minute
 const ON_SURFACE := 3
 ## Where in a castle they lie: a column from its west end, and the height of the floor in rows (the
@@ -566,7 +568,8 @@ static func _farthest_column(taken: Array[int], columns, graph: WorldGraph) -> i
 	var best := -1
 	var best_gap := -1.0
 	for column: int in columns:
-		if not _far_from(column, taken, WorldPages.CLUSTER_GAP) or in_the_way(graph, column):
+		if (not _far_from(column, taken, WorldPages.CLUSTER_GAP) or in_the_way(graph, column)
+				or _in_a_wreck(graph, column)):
 			continue
 		var gap := 1.0e9
 		for other in taken:
@@ -625,7 +628,7 @@ static func _surface_columns(graph: WorldGraph, count: int) -> Array[int]:
 			and column < graph.size.x - SurfaceGen.MARGIN - 6)  # (a narrow world ends soon)
 		for castle: int in castles:
 			clear = clear and (column < castle - 6 or column > castle + SurfaceGen.CASTLE_WIDTH + 6)
-		clear = clear and not in_the_way(graph, column)
+		clear = clear and not in_the_way(graph, column) and not _in_a_wreck(graph, column)
 		if clear:
 			out.append(column)
 			if out.size() == count:
@@ -670,7 +673,8 @@ static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> i
 		for side in [1, -1]:
 			var moved: int = column + step * side
 			if (moved > SurfaceGen.MARGIN + 6 and moved < graph.size.x - SurfaceGen.MARGIN - 6
-					and _far_from(moved, taken) and not in_the_way(graph, moved)):
+					and _far_from(moved, taken) and not in_the_way(graph, moved)
+					and not _in_a_wreck(graph, moved)):
 				return moved
 	# a narrow world that is full: as far from the rest as it has room for
 	var farthest := _farthest_column(taken, range(SurfaceGen.MARGIN + 7,
@@ -684,6 +688,13 @@ static func _pits(graph: WorldGraph) -> Array:
 	var mud: Array = graph.surface["mud"].filter(func(pit: Dictionary) -> bool:
 		return not pit.get("floor", false))
 	return mud + graph.surface["thorns"]
+
+
+## True when the column lies by a wreck on the sea floor, where a page could be shut in a hull. (The
+## wrecks' own pages lie at their middles, between the two halves: see the landmarks.)
+static func _in_a_wreck(graph: WorldGraph, column: int) -> bool:
+	return (graph.surface["sea"] as Dictionary).get("wrecks", []).any(
+		func(at: int) -> bool: return absi(column - at) <= WRECK_HALF)
 
 
 ## True when a page could not lie at the column: in a pool, or in a pit of mud or a thicket.

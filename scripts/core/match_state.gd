@@ -137,7 +137,7 @@ func plan() -> Dictionary:
 ## The biome of the stage the match is on. A forced biome (the F1 panel, an AI tool) is the world
 ## that is really running, so it wins here as it does in `plan_of`.
 func current_biome() -> String:
-	return forced_biome if forced_biome != "" else biome_of(stage)
+	return biome_built(stage)
 
 
 ## The same for any stage of this match.
@@ -205,8 +205,8 @@ static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 
 
 ## How many pages each world of this match lays, in order: from its biome and the width it is built
-## at (the underground as if wider, see UNDERGROUND_PAGES_SHARE), as the world would be dealt them
-## by the seed.
+## at (the underground as if wider, see UNDERGROUND_PAGES_SHARE), and the forced biome for a world
+## that is forced.
 func page_counts() -> Array[int]:
 	var out: Array[int] = []
 	for at in STAGES.size():
@@ -239,7 +239,7 @@ static func _built_width(biome: String, stage_width: int) -> int:
 func page_allotment(wizards: int) -> Dictionary:
 	var biomes: Array = []
 	for at in STAGES.size():
-		biomes.append(biome_of(at))
+		biomes.append(biome_built(at))
 	return Pages.allotment(seed_base, wizards, page_counts(), biomes)
 
 
