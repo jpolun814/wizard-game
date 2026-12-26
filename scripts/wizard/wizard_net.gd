@@ -109,7 +109,8 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.GOLEM if w.golem.shown else 0)
 		| (Wizard.WET if w.wet_time > 0.0 else 0)
 		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
-		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
+		| (Wizard.OILED if w.oiled_time > 0.0 else 0)
+		| SelfMending.marks_of(w))
 	w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
@@ -163,3 +164,4 @@ static func follow(w: Wizard) -> void:
 		WizardBody.pass_away(w)
 	w.queue_redraw()
 	w.barrier.show_for(1.0 if WizardStatus.has_shield(w) else 0.0)
+	SelfMending.follow(w)

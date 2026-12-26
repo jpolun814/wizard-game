@@ -54,7 +54,8 @@ extends RefCounted
 ## The end of a Vacuum is told through ThingNet, by the machine that drives its caster: an older
 ## build never says it, so its bubbles would stay (#425).
 ## 14 (2026-12-26): a machine says whether it is coming into a scene or telling where it already is
-## (Net._said_scene), which an older build does not.
+## (Net._said_scene), which an older build does not; a wizard's marks say that a Breathe or a Mud
+## Mask is on it, whose motes an older build does not show.
 const PROTOCOL := 14
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

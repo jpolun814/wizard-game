@@ -34,5 +34,5 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	var wizard := get_parent() as Wizard
-	if wizard == null or not wizard.mending.is_on(kind) or wizard.dead:
+	if wizard == null or not SelfMending.showing(wizard, kind) or wizard.dead:
 		queue_free()
