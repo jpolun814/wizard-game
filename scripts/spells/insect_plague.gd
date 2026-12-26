@@ -131,7 +131,7 @@ func _struck_in_the_air() -> bool:
 	for cloud: Node2D in get_tree().get_nodes_in_group("clouds"):
 		if cloud == self:
 			continue
-		var box := Elements.cloud_box(cloud)
+		var box := Elements.box_of(cloud)
 		# (what says only how wide it is lets fall what is in it, so it is met over a height)
 		var tall := radius if cloud.has_method("extent") else WEATHER_REACH
 		if box.grow_individual(radius, tall, radius, tall).has_point(global_position):

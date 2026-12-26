@@ -23,6 +23,7 @@ const PILE_MELT := 90.0  # pixels a second a flame melts at its hottest
 const BLAST_MELT := 40.0
 const BLAST_RADIUS := 36.0
 const SNOW_TOP := -50.0  # where the flakes start, just under the clouds
+const DANGER_TOP := -60.0  # how far over its line the snow is taken to be a danger
 const CLOUDS := [preload("res://art/props/cloud_snow_big.png"),
 	preload("res://art/props/cloud_snow_small_1.png"),
 		preload("res://art/props/cloud_snow_small_2.png")]
@@ -160,7 +161,15 @@ func _snowed_on(body: Node2D) -> bool:
 
 ## True where the snow falls on a wizard standing in it, for the wizards that step out of danger.
 func danger_at(point: Vector2) -> bool:
-	return _falls_on(point, -60.0, 0.0)
+	return _falls_on(point, DANGER_TOP, 0.0)
+
+
+## Where it harms (`Elements.harm_box`): from the clouds down to the lowest ground under them.
+func peril_box() -> Rect2:
+	var low := 0.0
+	for ground in _floors:
+		low = maxf(low, ground)
+	return Rect2(global_position + Vector2(0.0, DANGER_TOP), Vector2(_width(), low - DANGER_TOP))
 
 
 ## Whether a point is in the falling snow: between the clouds' sides, from `top` (measured from the

@@ -12,6 +12,8 @@ A spell is one or more **parts**. Each part says **where** it acts, **when**, an
 
 What follows from that is never written on the spell. Heat sets a body alight, water puts fire out and lightning hits the wet harder: those are laws (`Elements`, `Damage`, `Substances`), and stay so.
 
+An effect may also say the most its levels may grow a figure to: `most_grown = {field: the most}` (Sinkhole's depth, which stays under what a jump clears).
+
 **What each state does** (slowed, frozen, dazed...) goes in one table of states, once each: pace, jump, may it cast, may it chant, harm taken and dealt, what it can see. Today those figures are spread
 through `Wizard`. There are 22 states.
 
@@ -136,7 +138,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Mudslide | place on ground, 60-240 wide · until baked dry: state mired while in it |  |
 | Earthquake | world on the ground · for 6 s, each 0.4 s: throw 160 side to side; shake; break 12; stone walls fall at 1 s |  |
 | Stalagmite | place on ground, 40-200 tall · rises 0.3 s, for good, each 0.5 s: harm 6 force | rock |
-| Sinkhole | place on ground, 50-130 each way, 56-120 deep · after 0.9 s, for good: pit |  |
+| Sinkhole | place on ground, 50-130 each way, 56-120 deep (levels deepen it to 126 at most) · after 0.9 s, for good: pit |  |
 | Obsidian Armor | self · for 20 s: guard half of shots; bear heat and lava; state heavy: 0.75 pace |  |
 | Golem | self · after 1.15 s, for 10 s: body 0.5 pace, 0.7 jump, takes half; blows 40 and 80; shake; throw on landing, 220 px |  |
 | Mud Mask | self · for 20 s: heal 2 each s |  |

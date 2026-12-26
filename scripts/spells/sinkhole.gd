@@ -50,8 +50,8 @@ static func profile_of(drawn: PackedVector2Array, count: int) -> PackedFloat32Ar
 ## `pit_term` is the pit at the cast's level (`Motion.of_level`): its depth limits grow with it.
 static func fit(world: World2D, drawn: PackedVector2Array, pit_term: Dictionary, count := 17,
 	ridges: MountainRidges = null) -> Dictionary:
-	# a wizard's jump clears a little more than the deepest limit, so nobody can be left at the bottom
-	# of a pit with straight sides
+	# a wizard's jump clears more than the most either limit grows to (`most_grown`, in the spell's
+	# data), so nobody can be left at the bottom of a pit with straight sides
 	var shallowest := float(pit_term["deep_least"])
 	var deepest_limit := float(pit_term["deep_most"])
 	var box := GestureTemplates.bounds(drawn)

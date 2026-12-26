@@ -27,7 +27,7 @@ const LOOK_AGAIN := 0.5        # seconds between searches for a way
 const PLATFORMS := 5           # the physics layer of the floors one can drop through
 const DROP_SECONDS := 0.35     # how long it lets go of one to fall through it
 const DANGER_TOLL := 40.0      # tiles of walking it would sooner go than through a danger
-const DANGER_SPAN := 6         # tiles round a danger's middle that are asked about
+const DANGER_SPAN := 6         # tiles round where a danger lies that are asked about
 const WATCH_AHEAD := 4         # moves of its way it keeps an eye on for new danger
 const MOUTH := Vector2(21.0, -15.0)  # where it holds a page, from its feet, facing right
 const PADDLE := 140.0          # how fast it comes up to the surface
@@ -43,6 +43,8 @@ var page: PagePickup       # the page it is after or holds
 var carrying := false
 var _nav: WorldNav         # the map it runs, as it was at its last search
 var _danger := {}          # tile -> true, the dangers it knew of at its last search
+# places off the straight way where a look ahead found danger: every later search asks about them
+var _met: Array[Vector2] = []
 var _portals: Array[Vector2] = []  # the middles of the portals open at its last search
 var _path: Array[Vector2i] = []
 var _next := 0
@@ -235,23 +237,34 @@ func _search(to: Vector2) -> void:
 	if not carrying and _feet(end).distance_to(to) > TILE * 2.5:
 		_pass_over()
 		return
-	_mark_danger()
+	_mark_danger(to)
 	_path = _nav.path(from, end, [], _toll)
 	if _path.is_empty() and not carrying:
 		_pass_over()
 
 
-## The tiles where something would harm it now: asked of everything dangerous, round where it is.
+## The tiles where something would harm it now: asked of everything dangerous, over where it lies
+## and round that (`Elements.harm_box`: not at its node, which some keep at the world's origin), as
+## far as that is on the way to `to` (or where `_met` says a detour met danger): a wide lake of lava
+## is not asked about from end to end.
 ## The open portals, which would carry it off its way, are kept by where they are.
-func _mark_danger() -> void:
+func _mark_danger(to: Vector2) -> void:
 	_portals = _open_portals()
 	_danger.clear()
+	var way := Rect2(global_position, Vector2.ZERO).expand(to)
+	for point in _met:
+		way = way.expand(point)
+	way = way.grow(DANGER_SPAN * TILE)
 	for thing in get_tree().get_nodes_in_group("danger"):
 		if thing == self or not thing is Node2D:
 			continue
-		var middle := _tile(thing.global_position)
-		for x in range(middle.x - DANGER_SPAN, middle.x + DANGER_SPAN + 1):
-			for y in range(middle.y - DANGER_SPAN, middle.y + DANGER_SPAN + 1):
+		var box := Elements.harm_box(thing).grow(DANGER_SPAN * TILE).intersection(way)
+		if not box.has_area():
+			continue
+		var first := _tile(box.position)
+		var last := _tile(box.end)
+		for x in range(first.x, last.x + 1):
+			for y in range(first.y, last.y + 1):
 				var tile := Vector2i(x, y)
 				if thing.danger_at(_feet(tile) + Vector2(0.0, -12.0)):
 					_danger[tile] = true
@@ -357,6 +370,7 @@ func _danger_ahead() -> bool:
 		var point := end + Vector2(0.0, -12.0)
 		for thing in get_tree().get_nodes_in_group("danger"):
 			if thing != self and thing.danger_at(point):
+				_met.append(point)  # (or the search this asks for would not know of it, and ask again)
 				return true
 	return false
 

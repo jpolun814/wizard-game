@@ -89,6 +89,16 @@ func harm_a_second() -> float:
 	return DAMAGE / TICK
 
 
+## Where they are (the node stays at the world's origin): no one box holds everything past a line on
+## each side, so one for each end, and none before they have moved.
+func extents() -> Array[Rect2]:
+	if closed() <= 0.0:
+		return []
+	var far := 1.0e6
+	return [Rect2(safe_left() + MARGIN - far, -far, far, far * 2.0),
+		Rect2(safe_right() - MARGIN, -far, far, far * 2.0)]
+
+
 func danger_at(point: Vector2) -> bool:
 	if _age < (GRACE - WARN) * state.hurry + WARN * 0.5 * state.hurry:
 		return false

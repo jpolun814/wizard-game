@@ -112,7 +112,8 @@ const LEVEL_WORDS := {
 ## What it does, in the terms of docs/handoff/24_spell_terms.md: each part says where it acts, when
 ## (`after`, `for`, `every`, `again`, in seconds), and what it `does`, a list of effects
 ## each with its `do` (the term) and its numbers. The game runs on these and the AI reads them; a
-## figure here is kept nowhere else. (So far: how a spell moves a body.)
+## figure here is kept nowhere else. (So far: how a spell moves a body.) An effect may say the most
+## its levels may grow a figure to, as `most_grown = {its field: the most}` (see `_capped`).
 @export var parts: Array[Dictionary] = []
 ## fire, water, ice, wind, lightning, cloud, plant, rock, shot, light, oil: how the world's laws
 ## treat it, and what it can undo (Perils)
@@ -314,6 +315,11 @@ func _first_number(text: String) -> String:
 	return found.get_string() if found != null else ""
 
 
+## A figure of an effect grown by its levels, held to the most the effect says it may grow to.
+static func _capped(effect: Dictionary, field: String, value: float) -> float:
+	return minf(value, float(effect.get("most_grown", {}).get(field, INF)))
+
+
 ## The lines of a page seal's tooltip at `level`: "Level N", then each growth at that level,
 ## then the stamina the level takes off. Nothing at level 1, where there is no seal. Every key of
 ## `levels` must be in LEVEL_WORDS.
@@ -328,6 +334,14 @@ func level_lines(level: int) -> PackedStringArray:
 		# the gain is read off grown itself, the same function that grows the number in the game: from a
 		# base of 1, a share ("10%" a level) comes out as its fraction, and a plain step as its own number
 		var gain := grown(key, 1.0, level) - 1.0
+		if key.contains("."):  # an effect's figure, which may stop short of what its step would give
+			var effect := effect_of(key.get_slice(".", 0))
+			var field := key.get_slice(".", 1)
+			if effect.get("most_grown", {}).has(field):
+				var base := float(effect[field])
+				gain = _capped(effect, field, grown(key, base, level)) - base
+				if levels[key] is String:
+					gain /= base
 		if levels[key] is String:
 			out.append(_line(gain * 100.0, words, true))
 		elif words.begins_with("%"):
@@ -505,7 +519,7 @@ func parts_at(level: int) -> Array:
 					if one.get("do", "") != do_name:
 						continue
 					if one.has(field):
-						one[field] = _grown_by(levels, key, float(one[field]), level)
+						one[field] = _capped(one, field, _grown_by(levels, key, float(one[field]), level))
 					elif part.has(field):
 						part[field] = _grown_by(levels, key, float(part[field]), level)
 	return out
