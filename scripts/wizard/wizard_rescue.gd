@@ -63,6 +63,8 @@ static func fall_out(w: Wizard) -> void:
 		w.max_stamina = 0.0
 		WizardBody.check_death(w)
 		return
+	if w.drawn:
+		return  # (drawn up into the portal: the ground has no say)
 	var back := w.safe_place.at()
 	if back == Vector2.INF:
 		back = w.firm
