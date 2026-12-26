@@ -35,9 +35,11 @@ func place(spell: String, info: Dictionary) -> void:
 
 
 func _icicles(c: SpellCast) -> void:
+	var cast := RefCounted.new()  # (the icicles of one cast hit as one source)
 	for spot in icicle_spots(c.info):
 		var half: float = spot["width"] * 0.5
 		var icicle := Icicle.new()
+		icicle.cast_source = cast
 		icicle.polygon = PackedVector2Array([Vector2(-half, 0.0), Vector2(half, 0.0),
 			Vector2(0.0, spot["length"])])
 		c.add(icicle)
@@ -45,8 +47,10 @@ func _icicles(c: SpellCast) -> void:
 
 
 func _stalagmites(c: SpellCast) -> void:
+	var cast := RefCounted.new()  # (the spikes of one cast hit as one source)
 	for spot in stalagmite_spots(c.info):
 		var spike := Stalagmite.new()
+		spike.cast_source = cast
 		var half: float = spot["width"] * 0.5
 		spike.polygon = PackedVector2Array([Vector2(-half, 0.0), Vector2(half, 0.0),
 			Vector2(0.0, -spot["height"])])

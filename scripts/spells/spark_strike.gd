@@ -79,11 +79,6 @@ func _act(_delta: float) -> void:
 		_shock_pond(landing, struck)
 
 
-## This spell is one cast, and so one source of harm (see Wizard.take_damage).
-func hit_source() -> Object:
-	return self
-
-
 ## What this fire is to everything else that cares about fire (FireQueries.fire_points): where it
 ## burns, how hot, how big, and whether it is a shot.
 func fire_profile() -> Array:

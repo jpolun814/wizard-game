@@ -120,6 +120,11 @@ func _snatch() -> void:
 	SpellTargets.hurt(rider, TALONS, "Flora", false, false, self)
 
 
+## One cast is one source of harm (see Wizard.take_damage).
+func hit_source() -> Object:
+	return self
+
+
 func _carry() -> void:
 	if _t >= SECONDS:
 		_leave()

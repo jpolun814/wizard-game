@@ -11,6 +11,9 @@ var spell := ""
 var caster: Node  # who cast it; a few shots pass their caster by at first (see Projectile)
 # the spell's level when cast: set before `setup` (see `SpellCast.level`)
 var level := 1
+# what a cast made of several nodes hits as, set by the recipe that makes them; none for a cast that
+# is one node
+var cast_source: Object
 # per target, the fraction of a hit still owed: kept for the effect's life (see WholeHits)
 var owed := {}
 var _age := 0.0
@@ -92,6 +95,12 @@ func _takes(_body: Node2D) -> bool:
 ## The school this spell belongs to, which decides what enemies resist or are weak to.
 func _school() -> String:
 	return SpellData.spells[spell].school if SpellData.spells.has(spell) else "Fire"
+
+
+## One cast is one source of harm, however many nodes it is made of: it cannot hit the same wizard
+## again for a moment, and another spell can (see Wizard.take_damage).
+func hit_source() -> Object:
+	return cast_source if cast_source != null else self
 
 
 ## True when a point is in this spell's harm. The AI wizards use it to step out of danger.

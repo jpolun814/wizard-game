@@ -263,6 +263,7 @@ func _shadow_step(c: SpellCast) -> void:
 		end = hit["position"] + Vector2(0, 20) - dir * 16.0
 	end.x = clampf(end.x, _arena.gen.left_edge() + 14.0, _arena.gen.right_edge() - 14.0)
 	end = _out_of_rock(start, end)
+	var blow := RefCounted.new()  # (one step is one source of harm: see Wizard.take_damage)
 	for body in SpellTargets.all(_arena.get_tree()):
 		if body == caster:
 			continue
@@ -270,7 +271,7 @@ func _shadow_step(c: SpellCast) -> void:
 		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20),
 			end + Vector2(0, -20))
 		if closest.distance_to(middle) <= 24.0:
-			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster)
+			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster, true, blow)
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end
