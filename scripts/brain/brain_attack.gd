@@ -111,10 +111,10 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 
 
 ## What the pool gives a body in it that the blow itself does not strike (`strikes` shock), with
-## what the laws make of it. Nothing for a body out of the water.
+## what the laws make of it. Whether it is in the water is the caller's to ask.
 static func shock_to(spell: Spell, target: Dictionary, level := 1) -> float:
 	var total: float = spell.strikes_at(level).get("shock", 0.0)
-	if total <= 0.0 or not target["submerged"] or float(target["veil"]) >= 1.0:
+	if total <= 0.0 or float(target["veil"]) >= 1.0:
 		return 0.0
 	return _under_the_laws(total,
 		Damage.LIGHTNING if "lightning" in spell.made_of else "", target)
@@ -320,18 +320,16 @@ func value(spell_name: String, foe: Dictionary, draw: float, ready: Array) -> Di
 	return {"value": total, "chance": chance, "harm": harm}
 
 
-## What the pool's shock adds when the one it is cast at stands in water: on them when the blow
-## itself misses, and on every other rival it sees in that water.
+## What the pool's shock adds when the one it is cast at is in water: on them when the blow
+## itself misses, and on every other rival in that water.
 func _pool(spell: Spell, foe: Dictionary, chance: float, level: int) -> float:
-	if not spell.strikes_at(level).has("shock") or not foe["submerged"]:
+	if not spell.strikes_at(level).has("shock"):
 		return 0.0
 	var total := 0.0
 	for other: Dictionary in brain.picture.foes:
-		var share := 0.0
-		if other["w"] == foe["w"]:
-			share = 1.0 - chance
-		elif other["seen"] and PondQueries.shared(wizard.get_tree(), foe["w"], other["w"]):
-			share = 1.0
+		if not PondQueries.shared(wizard.get_tree(), foe, other):
+			continue
+		var share := 1.0 - chance if other["w"] == foe["w"] else 1.0
 		total += (share * minf(shock_to(spell, other, level), float(other["strength"]))
 			* brain.threat.worth_of(other))
 	return total
@@ -430,8 +428,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 		cost += (harm_to(spell, me, mine, level)
 			+ states_worth(spell, me, theirs, theirs, level)) * caught
 	# clear of the blow and in the water it comes down in, it has the shock instead
-	if (does.has("shock") and foe["submerged"]
-			and PondQueries.shared(wizard.get_tree(), wizard, foe["w"])):
+	if does.has("shock") and PondQueries.shared(wizard.get_tree(),
+			{"feet": wizard.global_position, "center": wizard.center()}, foe):
 		cost += shock_to(spell, brain.picture.me, level) * (1.0 - caught)
 	if ("fire" in spell.made_of and wizard.is_oiled() and does["by"] in ON_THE_SPOT
 			and mine < float(does.get("half", 0.0)) + HALF_BODY):

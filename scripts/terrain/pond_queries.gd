@@ -15,10 +15,19 @@ static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 			return pond
 	return null
 
-## Whether two bodies stand in the same water, so that what runs through it reaches both.
-static func shared(tree: SceneTree, one: Node2D, other: Node2D) -> bool:
+## Whether a pool holds a body that stands, or is thought to stand, with its feet and middle at
+## these (not one in the air of a wreck under the sea).
+static func holds_at(pond: Pond, feet: Vector2, middle: Vector2) -> bool:
+	if pond.deep and AirPocket.holds(pond.get_tree(), middle):
+		return false
+	return pond.wet_at(feet + Vector2(0.0, -4.0)) or pond.wet_at(middle)
+
+## Whether two bodies stand in the same water, wading or under it, so that what runs through it
+## reaches both. Each is {"feet", "center"}: where it stands, or is thought to.
+static func shared(tree: SceneTree, one: Dictionary, other: Dictionary) -> bool:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		if not pond.lava and pond.holds(one) and pond.holds(other):
+		if (not pond.lava and holds_at(pond, one["feet"], one["center"])
+				and holds_at(pond, other["feet"], other["center"])):
 			return true
 	return false
 

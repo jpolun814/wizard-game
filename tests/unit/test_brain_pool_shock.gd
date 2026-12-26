@@ -5,6 +5,8 @@ extends "res://tests/support/brain_test.gd"
 
 const DRY := Vector2(-60.0, -140.0)
 
+var _surface := 0.0
+
 
 ## What a Spark is worth at a rival under water, with the caster and a second rival where they are.
 func _worth(me_at: Vector2, other_at: Vector2) -> float:
@@ -12,7 +14,8 @@ func _worth(me_at: Vector2, other_at: Vector2) -> float:
 	for pond: Pond in _lab.get_tree().get_nodes_in_group("ponds"):
 		if not pond.lava:
 			pool = pond
-	var bed := Vector2(pool.global_position.x + pool.width * 0.25, pool.global_position.y + 80.0)
+	_surface = pool.global_position.y
+	var bed := Vector2(pool.global_position.x + pool.width * 0.25, _surface + 80.0)
 	_me.ledger = Ledger.of(["Spark"])
 	_me.global_position = bed + Vector2(150.0, 0.0)  # (it sees into the water from in it)
 	_rival = _wizard_at(bed)
@@ -44,3 +47,11 @@ func test_its_own_feet_in_the_water_take_from_it() -> void:
 	var dry := await _worth(DRY, Vector2(100.0, -400.0))
 	_rival.free()
 	assert_lt(await _worth(Vector2(150.0, 0.0), Vector2(100.0, -400.0)), dry)
+
+
+## The shock takes whoever is in the water at all, not only those with their heads under it.
+func test_wading_is_in_the_water_too() -> void:
+	var dry := await _worth(DRY, Vector2(100.0, -400.0))
+	_rival.free()
+	assert_lt(await _worth(Vector2(150.0, -65.0), Vector2(100.0, -400.0)), dry)
+	assert_false(_me.global_position.y - Wizard.BODY_HEIGHT > _surface, "its head is out")

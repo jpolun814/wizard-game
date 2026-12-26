@@ -478,9 +478,7 @@ func pour(point: Vector2, amount: float) -> float:
 ## True when a body is in the liquid: its feet or its middle are. One whose middle is in an air
 ## pocket is not, even if the floor under its feet dips below the pocket.
 func holds(body: Node2D) -> bool:
-	if deep and AirPocket.holds(get_tree(), SpellTargets.center_of(body)):
-		return false
-	return wet_at(body.global_position + Vector2(0.0, -4.0)) or wet_at(SpellTargets.center_of(body))
+	return PondQueries.holds_at(self, body.global_position, SpellTargets.center_of(body))
 
 
 ## Whether there is water at a point (Elements asks every source of water: see `wets`).
