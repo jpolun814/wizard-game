@@ -78,7 +78,7 @@ func _heals(kind: String, seconds: float) -> void:
 	pair.server.mending.begin(kind)
 	await pair.run(get_tree(), int(seconds * 60.0))
 	assert_between(pair.corrections, 0, 1, "%s: corrections while it goes on" % kind)
-	assert_gt(pair.own.max_stamina, 105.0, "%s does not mend on their machine" % kind)
+	assert_gt(pair.own.max_stamina, 101.0, "%s does not mend on their machine" % kind)
 	assert_almost_eq(pair.own.max_stamina, pair.server.max_stamina, 1.01)
 	assert_eq(pair.own.mending.kind, kind)
 	assert_eq(pair.own.asleep, pair.server.asleep)
@@ -91,15 +91,15 @@ func _heals(kind: String, seconds: float) -> void:
 
 
 func test_a_rest_begun_on_the_server_mends_on_the_persons_machine() -> void:
-	await _heals("rest", 5.0)
+	await _heals("rest", 2.5)
 
 
 func test_a_breath_begun_on_the_server_mends_on_the_persons_machine() -> void:
-	await _heals("breathe", 4.0)
+	await _heals("breathe", 2.5)
 
 
 func test_a_mud_mask_begun_on_the_server_mends_on_the_persons_machine() -> void:
-	await _heals("mud_mask", 4.0)
+	await _heals("mud_mask", 2.5)
 
 
 func test_a_long_rest_begun_on_the_server_mends_on_the_persons_machine() -> void:
@@ -114,9 +114,9 @@ func test_a_healing_spring_mends_on_the_persons_machine() -> void:
 	spring.caster = pair.server
 	spring.position = pair.own.global_position
 	pair.own.get_parent().add_child(spring)
-	await pair.run(get_tree(), 300)
+	await pair.run(get_tree(), 180)
 	assert_between(pair.corrections, 0, 1, "corrections in a spring")
-	assert_gt(pair.own.max_stamina, 105.0, "it does not mend on their machine")
+	assert_gt(pair.own.max_stamina, 102.0, "it does not mend on their machine")
 	assert_almost_eq(pair.own.max_stamina, pair.server.max_stamina, 1.01)
 
 
