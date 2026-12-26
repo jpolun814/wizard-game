@@ -162,7 +162,7 @@ func notice_decoys(delta: float) -> void:
 		if decoy.is_dead() or not is_instance_valid(decoy.caster) or decoy.caster == wizard:
 			continue
 		var id := decoy.get_instance_id()
-		var seen := wizard.eyes.sees_point(decoy.center())
+		var seen := wizard.eyes.sees_body(decoy)
 		if seen and not shadows.has(id):
 			shadows[id] = decoy.age() < 0.4  # it watched it come: it knows it for a shadow
 		if seen:

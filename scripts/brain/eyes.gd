@@ -247,7 +247,7 @@ func sees_wizard(other: Wizard) -> bool:
 func sees_node(node: Node2D) -> bool:
 	if not is_instance_valid(node):
 		return false
-	if node is Wizard or node is Mob:
+	if node is Wizard or node is Mob or node is Decoy:
 		return sees_body(node)
 	return sees_point(
 		SpellTargets.center_of(node) if node is CollisionObject2D else node.global_position,
