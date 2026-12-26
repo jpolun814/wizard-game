@@ -254,7 +254,9 @@ static func set_state(thing: Node, state: Dictionary) -> void:
 		node.rotation = state["turn"]
 		node.scale = state["size"]
 		node.reset_physics_interpolation()
-	for field: String in state["values"]:
-		thing.set(field, state["values"][field])
+	# (the thing's own list is gone by, never the names another machine sent)
+	for field: String in _fields(thing):
+		if state["values"].has(field):
+			thing.set(field, state["values"][field])
 	if thing.has_method(&"show_standing"):
 		thing.call(&"show_standing", state)
