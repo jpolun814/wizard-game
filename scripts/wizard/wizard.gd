@@ -151,13 +151,6 @@ var look := PartsLook.DEFAULT_LOOK:  # which wizard this is: what it is made of 
 		if is_node_ready():
 			WizardShow.dress(self)
 
-var palette := 0:  # which set of colors it wears (see WizardLook)
-	set(value):
-		if value == palette:
-			return
-		palette = value
-		if is_node_ready():
-			WizardShow.paint(self)
 # what plays this wizard (a WizardBrain, or SkyBrain); none while a person does
 var brain: RefCounted
 # a brain's wizard draws its spells through this; a person's strokes are read by the arena's own
@@ -242,8 +235,8 @@ var fade_time: float: # Sneak: the wizard shows only faintly while this lasts
 var rocket_time: float:
 	get: return status.left(&"rocket")
 	set(seconds): status.set_left(&"rocket", seconds)
-# the Rocket Jump in use: its drive, read at the level it was cast at (see RocketJump.cast)
-var rocket_drive := {}
+# the level the Rocket Jump in use was cast at: its drive is read at it (see WizardMotion.fall)
+var rocket_level := 1
 var feather_time: float: # Featherfall: the wizard falls as slowly as a feather while this lasts
 	get: return status.left(&"feather")
 	set(seconds): status.set_left(&"feather", seconds)
@@ -254,6 +247,7 @@ var fainted := false  # knocked out by a Faint: down on the ground for FAINT_TIM
 var asleep := false
 # the heals over time, the second chance and the rest of what mends the wizard
 var mending: Mending = Mending.new(self)
+var safe_place: SafePlace = SafePlace.new(self)  # where it last stood safely
 # the air jump is spent by one use, and comes back when the wizard lands
 var air_jump_ready := false
 # the push of the air along the ground, set every frame by the world that has wind (the snowy peaks)
@@ -363,10 +357,10 @@ var since_spend := 0.0
 # meanwhile
 var stepping := false
 var flash := 0.0        # red flash after being hit
-var grace := 0.0        # time left of the safety after a hit
+var grace := 0          # ticks left of the safety after a hit
 # time left of the safety after a second chance, in which no blow lands, whatever struck it
 var untouchable := 0.0
-# hit source (instance id) -> time left before that source can hit this wizard again (see
+# hit source (instance id) -> ticks left before that source can hit this wizard again (see
 # take_damage)
 var source_grace := {}
 var coyote := 0.0
@@ -419,7 +413,7 @@ func _ready() -> void:
 	feathers = Featherfall.drift()
 	add_child(feathers)
 	status.ended.connect(func(which: StringName) -> void:
-		if which == &"frozen":
+		if which == &"frozen" and not replaying:
 			Shatter.spawn(get_parent(), center(), Color("#cdeeff")))  # the ice gives way
 	# a 45 degree slope, the steepest a tunnel climbs, still counts as floor
 	floor_max_angle = deg_to_rad(50.0)
@@ -448,7 +442,7 @@ func _ready() -> void:
 	body_material = ShaderMaterial.new()
 	body_material.shader = load("res://scripts/fx/wizard_body.gdshader")
 	sprite.shade(body_material)
-	WizardShow.paint(self)
+	WizardShow.paint_stone(self)
 	barrier = BarrierBubble.new(WizardShow.center_offset())
 	add_child(barrier)
 
@@ -524,16 +518,20 @@ func revive() -> void:
 ## away.
 func _safe_from(source: Object) -> bool:
 	if source == null:
-		return grace > 0.0
-	return source_grace.get(source.get_instance_id(), 0.0) > 0.0
+		return grace > 0
+	return source_grace.get(source.get_instance_id(), 0) > 0
 
 
 ## The safety that follows a hit: this source's own, or the general one when the hit names none.
+## Counted in whole ticks: a spell that strikes again after just this long must land, and seconds
+## worn down a tick at a time leave a sliver over that refused the blow. (The step is the one the
+## game runs at now: a hurried clock takes fewer ticks over the same half second.)
 func _begin_grace(source: Object) -> void:
+	var ticks := roundi(HURT_GRACE / get_physics_process_delta_time())
 	if source == null:
-		grace = HURT_GRACE
+		grace = ticks
 	else:
-		source_grace[source.get_instance_id()] = HURT_GRACE
+		source_grace[source.get_instance_id()] = ticks
 
 
 ## A hit lowers your most stamina and then gives a short grace, in which no other hit lands. A burn
@@ -679,9 +677,7 @@ func _draw() -> void:
 func _physics_process(delta: float) -> void:
 	if Net.server_drives and WizardNet.is_mine(self):
 		# the server drives this person's wizard; this machine predicts it (see WizardPredict)
-		WizardPredict.step(self, delta)
-		coat.tick(delta)
-		bubbles.tick()
+		WizardPredict.step(self, delta)  # (the step ticks the coat and the bubbles, as anywhere)
 		return
 	if is_likeness():
 		WizardNet.follow(self)
@@ -733,7 +729,7 @@ func pull(force: Vector2, delta: float) -> void:
 		force.x = move_toward(force.x, 0.0, SHOVE_SHED - AIR_DRAG)
 	launched = true
 	shove += force * delta
-	if WizardShow.uses_parts(self):
+	if WizardShow.uses_parts(self) and not replaying:
 		pose.pulled(force)
 
 
@@ -746,7 +742,7 @@ func push(impulse: Vector2) -> void:
 	WizardMotion.free_from_ground(self)
 	launched = true
 	shove = impulse
-	if WizardShow.uses_parts(self):
+	if WizardShow.uses_parts(self) and not replaying:
 		pose.shoved(impulse)
 
 

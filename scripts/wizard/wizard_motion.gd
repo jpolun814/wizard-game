@@ -7,6 +7,13 @@ extends RefCounted
 ## physics tick, in the same order as before.
 
 
+## The sideways speed of the body's own, with the wind taken off: the wind can push a wizard along
+## without a step. A wall or the end of the world stops a blown body dead, and one that is stopped
+## is not going the other way.
+static func own_vx(w: Wizard) -> float:
+	return 0.0 if is_zero_approx(w.velocity.x) else w.velocity.x - w.wind
+
+
 ## Walks at a speed, left (negative) or right: the record says how much of the pace the body has
 ## now, and the body keeps to what it can do.
 static func walk(w: Wizard, speed: float) -> void:
@@ -189,7 +196,7 @@ static func fall(w: Wizard, delta: float) -> void:
 					"star_04")
 	if w.rocket_time > 0.0:
 		# a rocket: barely off the ground at first, then quicker and quicker
-		var drive := w.rocket_drive
+		var drive := Motion.of_level("Rocket Jump", "drive", w.rocket_level)
 		w.velocity.y = -Motion.drive_speed(drive, float(drive["for"]) - w.rocket_time)
 		if w.is_on_ceiling():
 			w.rocket_time = 0.0
@@ -238,7 +245,7 @@ static func move_on(w: Wizard, delta: float) -> void:
 	var fell_at := w.velocity.y if not w.is_on_floor() else 0.0
 	var was_at := w.global_position
 	w.move_and_slide()
-	get_out_of_rock(w, delta, was_at)
+	WizardRescue.get_out_of_rock(w, delta, was_at)
 	if (w.is_on_floor() and fell_at > Wizard.LAND_SPEED and not w.flying and w.swim_time <= 0.0
 			and w.surf_time <= 0.0):
 		if not w.replaying:  # (a replay plays no sound or particles)
@@ -274,49 +281,6 @@ static func move_on(w: Wizard, delta: float) -> void:
 				w.global_position)
 
 
-## Squeezed into rock (by a stair swinging shut, say), a body falls or stands there and goes
-## nowhere: it is put back where it last stood firmly, in the open.
-static func get_out_of_rock(w: Wizard, delta: float, was_at: Vector2) -> void:
-	if w.flying or w.drawn or (w.is_likeness() and not WizardNet.is_mine(w)):
-		return
-	# put somewhere far off (a portal, a Rift): what went before is not where it belongs (a step
-	# through the shadows goes less far)
-	if was_at.distance_squared_to(w.was_last) > 250000.0:
-		w.firm = Vector2.INF
-		w.wedged = 0.0
-	w.was_last = w.global_position
-	var still := w.global_position.distance_squared_to(was_at) < 4.0
-	if w.is_on_floor() and w.velocity.length_squared() < 1.0:
-		w.firm_for += delta
-		if w.firm_for > 0.3 and not in_rock(w):
-			w.firm = w.global_position
-			w.firm_for = 0.0
-			w.wedged = 0.0
-	else:
-		w.firm_for = 0.0
-	w.rock_look -= delta
-	if w.rock_look <= 0.0:
-		w.rock_look = 0.2
-		w.rock_about = in_rock(w)
-	w.wedged = (w.wedged + delta if still
-			and (w.velocity.y > Wizard.WEDGED_SPEED or (w.rock_about
-				and w.velocity.length() > Wizard.STRUGGLES)) else 0.0)
-	if w.wedged > Wizard.WEDGED_FOR and w.firm != Vector2.INF:
-		w.wedged = 0.0
-		w.rock_about = false
-		w.global_position = w.firm
-		w.velocity = Vector2.ZERO
-		w.reset_physics_interpolation()
-
-
-## The middle of its body is inside rock, as the world has it (its rock is outlines: physics cannot
-## say what is inside one).
-static func in_rock(w: Wizard) -> bool:
-	var world := w.get_tree().get_first_node_in_group(&"world") as World
-	return (world != null and world.in_rock(w.global_position + Vector2(0.0, -24.0))
-		and world.in_rock(w.global_position + Vector2(0.0, -40.0)))
-
-
 ## The name of the sound a wizard makes on the ground under them: kind is "step" or "land".
 static func ground_sound(w: Wizard, kind: String) -> String:
 	return kind + Wizard.STEP_SOUNDS.get(ArenaGen.of(w).biome_name_at(w.global_position.x),
@@ -331,11 +295,15 @@ static func fly(w: Wizard, delta: float) -> void:
 	var ask := 0.0
 	if free:
 		ask = w.pad.flying_ask()
-	var pace := (Wizard.FLY_SPEED * (BodyStates.pace("slowed") if w.slow_time > 0.0 else 1.0)
-			* (BodyStates.pace("tangled") if w.tangle_time > 0.0 else 1.0) * (BodyStates.pace("hasted")
-			if w.haste_time > 0.0 else 1.0))
+	var pace := flying_speed(w)
 	w.velocity.y = move_toward(w.velocity.y, ask * pace if ask != 0.0 else Wizard.FLY_DRIFT,
 		Wizard.FLY_ACCEL * delta)
+
+
+## How fast the wizard flies now, up and down as sideways: whatever slows or quickens the walk does
+## the same to the flight.
+static func flying_speed(w: Wizard) -> float:
+	return Wizard.FLY_SPEED * walking_speed(w) / Wizard.SPEED
 
 
 ## In the air with nothing under the wizard to push off, and nothing carrying them (not flying, not

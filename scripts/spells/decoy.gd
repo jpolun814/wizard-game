@@ -29,7 +29,6 @@ var mine := false
 # the figure of the wizard who cast it, and the colors worn: a decoy is a shadow of the caster as
 # they look
 var look := PartsLook.DEFAULT_LOOK
-var palette := 0
 var caster: Wizard  # whose shadow it is (a brain fooled by it takes it for them)
 var state: MatchState  # what counts the words it has said to the person (see decoy_hints)
 var _age := 0.0
@@ -63,7 +62,7 @@ func _ready() -> void:
 	add_to_group("decoys")
 	add_to_group("lasting")
 	_body = PartsSprite.new()
-	var magic := WizardLook.dress_sprite(_body, look, palette)
+	var magic := WizardLook.dress_sprite(_body, look)
 	_body.tint(Color(0.5, 0.35, 0.75, 0.0))
 	_body.play("idle")
 	add_child(_body)

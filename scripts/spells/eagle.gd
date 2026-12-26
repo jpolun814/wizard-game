@@ -61,7 +61,7 @@ func _ready() -> void:
 	add_to_group("danger")
 	max_hp = (kinds[kind] as MobKind).hp
 	hp = max_hp
-	_spawn = 0.0
+	spawn_left = 0.0
 	_overlay = Node2D.new()
 	_overlay.z_index = 10
 	_overlay.draw.connect(_draw_overlay)

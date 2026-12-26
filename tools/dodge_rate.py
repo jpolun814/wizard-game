@@ -18,17 +18,18 @@ def main():
     a = ap.parse_args()
     seen = collections.defaultdict(lambda: [0, 0])   # (kind, class) -> [passed, struck]
     for d in a.dirs:
-        for f in log_reader.find(d, "match_*", recursive=True):
+        for f in log_reader.games(d, recursive=True):
             wz = collections.defaultdict(list)
             kinds = {}
             shots = collections.defaultdict(list)
             shot_info = {}
             hits = collections.defaultdict(list)
+            me = log_reader.this_person(f)
             for r in log_reader.read(f):
                 t, k = r["t"], r["type"]
                 if k == "wizard":
                     wz[r["id"]].append((t, r["x"], r["y"] - 30.0))
-                    kinds[r["id"]] = r["kind"]
+                    kinds[r["id"]] = "other" if r["kind"] == "person" and r["id"] != me else r["kind"]
                 elif k == "new" and r["shot"]:
                     shot_info[r["id"]] = (r["class"], r["owner"])
                 elif k == "object" and r["id"] in shot_info:

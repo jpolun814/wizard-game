@@ -72,6 +72,7 @@ const BOOK_ART := Rect2(12, 21, 157, 125)
 const LEFT_PAGE := Rect2(25, 30, 57, 100)
 const RIGHT_PAGE := Rect2(98, 30, 58, 100)
 const PIXEL := 3  # whole-number scale for the pixel art
+const HOVER := 4.5  # pixels the wizard by the title bobs to each side of its middle
 const TITLE_FONT := Lettering.FACE
 ## The school each menu sign stands for, so each choice's motes take that school's colour.
 const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
@@ -83,6 +84,7 @@ const MOTE_START_GAP := 6.0
 
 var host: MatchHost  # what shows the scene, and carries a match from scene to scene (see MatchHost)
 var _wizard: PartsSprite
+var _wizard_rest := 0.0  # the height it was laid out at: it hovers from there down
 var _embers: CPUParticles2D
 var _title: Label
 var _book: BookArt
@@ -202,7 +204,8 @@ func _process(delta: float) -> void:
 	if _title != null:
 		_title.modulate.a = 0.9 + sin(_clock * 1.6) * 0.1  # the title's glow breathes
 	if _wizard != null:
-		_wizard.position.y += sin(_clock * 2.0) * 0.15  # and the wizard hovers a little
+		# and the wizard hovers a little: 4.5 px each way, told by the clock alone
+		_wizard.position.y = _wizard_rest + (1.0 - cos(_clock * 2.0)) * HOVER
 
 
 ## The first screen has the waiting room's misty gothic hills at dusk behind it, a wizard standing
@@ -277,7 +280,8 @@ func _dress() -> void:
 func _lay_out() -> void:
 	var window := size
 	# (its origin is at its feet: they stand low, among the graves)
-	_wizard.position = Vector2(window.x * 0.11, window.y - 44.0)
+	_wizard_rest = window.y - 44.0
+	_wizard.position = Vector2(window.x * 0.11, _wizard_rest)
 	_embers.position = Vector2(window.x * 0.5, window.y)
 	_embers.emission_rect_extents = Vector2(window.x * 0.5, 4.0)
 	_title.position = Vector2(0.0, window.y * 0.04)

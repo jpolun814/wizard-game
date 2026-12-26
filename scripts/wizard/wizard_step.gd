@@ -9,12 +9,13 @@ extends RefCounted
 ## Before the tick the body has its record (from a person's keys, a brain, or a replay);
 ## this function takes the record it is given into the pad, so the caller can pass any record.
 ## What is NOT in this function, and stays in Wizard._physics_process: the eyes, the hand
-## (strokes), the chant box, the brain's thinking, the watch and the death from falling off the
-## map. Those do not move the body's own state.
+## (strokes), the chant box, the brain's thinking and the watch. Those do not move the body's own
+## state.
 ##
-## A replay sets `Wizard.replaying`, and then sound and particles are skipped (they would play
-## once per replayed tick). Stamina, spending, timers and every other field of the body still
-## change, because they are the predicted state.
+## A replay sets `Wizard.replaying`, and then what was seen or heard when the tick was first
+## played is skipped: sound, particles and an animation begun (they would come once per replayed
+## tick). Whatever shows one asks that flag. Stamina, spending, timers and every other field of the
+## body still change, because they are the predicted state.
 
 
 ## Runs one tick of movement with `record` as the wizard's request for it.
@@ -43,6 +44,7 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 	WizardMotion.steer(w, delta, can_move)
 	WizardMotion.shoved(w, delta, can_move)
 	WizardMotion.move_on(w, delta)
+	WizardRescue.fall_out(w)
 	WizardMotion.turn_with_the_walk(w)
 	if w.replaying:
 		# the world's pulls (a black hole) do not run in a replay: they are asked again, each tick, after

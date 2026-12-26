@@ -26,7 +26,7 @@ const DEFAULTS := {
 	# come back (0: none yet, the rating is used)
 	"wall_level": 0,
 	# the wizard this person plays (see WizardLook); no look chosen yet is ""
-	"look": "", "palette": 0,
+	"look": "",
 }
 
 const PATH := "user://options.cfg"  # the file the choices are kept in

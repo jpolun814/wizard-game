@@ -48,7 +48,6 @@ const LEVEL_WORDS := {
 	"bonus": " bonus",
 	"throw.speed": " throw speed",
 	"throw.creatures": " creatures thrown",
-	"throw.things": " things thrown",
 	"throw.aside": " thrown aside",
 	"state.for": " s",
 	"for": " s",

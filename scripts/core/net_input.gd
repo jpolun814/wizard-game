@@ -100,7 +100,7 @@ static func well_formed(data: Variant) -> bool:
 		return false
 	if data.has("tapped"):
 		var tapped: PackedVector2Array = data["tapped"]
-		return tapped.size() == 1 and tapped[0].is_finite()  # (a tick has one double click at most)
+		return tapped.size() == 1  # (a tick has one double click at most)
 	return true
 
 
@@ -112,6 +112,12 @@ static func _field_ok(key: Variant, value: Variant) -> bool:
 		# an int is a fine float, and a float is never an int
 		if not (rule[0] == TYPE_FLOAT and typeof(value) == TYPE_INT):
 			return false
+	# A point must be a real one: it goes into the stroke the server draws, and on into where a spell
+	# lands. A number with a range needs no such look, as NAN and INF are never in it.
+	if rule[0] == TYPE_PACKED_VECTOR2_ARRAY:
+		for point: Vector2 in value:
+			if not point.is_finite():
+				return false
 	return rule.size() != 3 or (float(value) >= rule[1] and float(value) <= rule[2])
 
 

@@ -2003,7 +2003,7 @@ def pointed_skirt(cv, g, p, rmp, drop=10.0, tabs=4):
 
 
 def apron_front(cv, g, p, rmp):
-    P, waist, fwd, up = g["P"], g["waist"], g["fwd"], g["up"]
+    P, waist, fwd = g["P"], g["waist"], g["fwd"]
     sw = p["sway"]
     h1 = (P[0] + 7.2 + sw * 0.35, P[1] + 16.0)
     h2 = (P[0] + 1.0 + sw * 0.3, P[1] + 16.6)

@@ -28,8 +28,9 @@ import sys
 import tempfile
 import time
 
+from godot_path import find_godot
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.environ.get("GODOT", "C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
 OUT = os.path.join(tempfile.gettempdir(), "wizard_ladder")
 HISTORY = os.path.join(ROOT, "reports", "ai_tests.jsonl")
 LEVEL = os.environ.get("BENCH_LEVEL", "9")
@@ -69,7 +70,7 @@ def play(rung, change, seed, old, need, logs):
         args.append("matchlog=" + os.path.join(OUT, "logs", tag))
     started = time.time()
     try:
-        subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args,
+        subprocess.run([find_godot(), "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--"] + args,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1500)
     except subprocess.TimeoutExpired:
         return None

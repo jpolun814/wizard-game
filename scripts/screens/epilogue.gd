@@ -32,7 +32,6 @@ const END := 11.5  # seconds
 
 
 var look := ""  # who won; if it is not set, whoever World left in winner_look
-var palette := -1  # in what colors; if it is not set, what World left in the match's winner_palette
 var plaque: Node2D  # the second plaque, once it is up
 var _lectern: Lectern
 var _winner: Node2D
@@ -51,8 +50,6 @@ func _init() -> void:
 func _ready() -> void:
 	if look == "":
 		look = host.state.winner_look
-	if palette < 0:
-		palette = host.state.winner_palette
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	Hall.build(self, rng)
@@ -116,7 +113,7 @@ func _build_winner() -> void:
 	_winner.position = Vector2(WINNER_FROM, FLOOR_Y)
 	_winner.z_index = 2
 	_sprite = PartsSprite.new()
-	var magic := WizardLook.dress_sprite(_sprite, look, palette)
+	var magic := WizardLook.dress_sprite(_sprite, look)
 	_sprite.play("idle")
 	_winner.add_child(_sprite)
 	if magic != null:

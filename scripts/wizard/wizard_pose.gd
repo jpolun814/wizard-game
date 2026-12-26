@@ -240,7 +240,7 @@ func _free_pose(w: Wizard, delta: float, turned: bool) -> String:
 		return "gasping"
 	if w.daze_time > 0.0:
 		return "dazed"
-	var moving := absf(w.velocity.x - w.wind) > 10.0
+	var moving := absf(WizardMotion.own_vx(w)) > 10.0
 	if w.fear_time > 0.0 and not moving:
 		return "cower"
 	if w.vine.hanging():

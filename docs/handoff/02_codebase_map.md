@@ -3,7 +3,7 @@
 Godot 4.7.2 and GDScript. The main scene is `scenes/menu.tscn`, the first screen (play alone, host, join), which leads to
 `scenes/lab.tscn`, the waiting room. Its portal opens `scenes/world.tscn`, a generated world. Two autoloads: `Sfx` (`scripts/core/sfx.gd`)
 and `Net` (`scripts/core/net.gd`, network play: see `11_network_play.md`).
-`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `palette_of`, `style_of_seat`, `rival_look`, `rival_palette`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
+`Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `look_of_seat`, `rival_look`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
 The viewport is 1280x720, with stretch mode `canvas_items`.
 
 ## Where the scripts live (`scripts/`)
@@ -73,12 +73,12 @@ never block each other.
 ### Player
 - **`wizard.gd`** (`class_name Wizard`, groups `"wizards"`, and `"player"` for the human only): movement (coyote time, jump buffer, variable jump height, S drop-through), stamina, HP,
   debuffs (mute, root, blind, slow), Barrier (a pixel bubble) and animation. Pieces it holds, each reached by a field: `wizard.bear` (`WildShape`: the bear and its claws),
-  `wizard.pen` (`Pen`: the stroke a brain's wizard is drawing), `wizard.lungs` (`Lungs`: the breath, and the water or lava the wizard stands in), `wizard.pad` (`Pad`: what a
+  `wizard.pen` (`Pen`: the stroke a brain's wizard is drawing), `wizard.safe_place` (`SafePlace`: where it last stood safely), `wizard.lungs` (`Lungs`: the breath, and the water or lava the wizard stands in), `wizard.pad` (`Pad`: what a
   brain asks of the body, or a person's keys, said the same way) and `wizard.vine` (`VineHold`: hanging on a Liana).
   The rest of the wizard is split into static helper classes, each taking the wizard as its first argument (`w` or `wizard`), so `Wizard` keeps only the
   public names that engine code and other scripts reach by name (about 20). They sit in `scripts/wizard/`: `WizardStatus` (what the wizard has and is: shield,
   faded, blind, muted, rooted, slowed, the status text, grants), `WizardBody` (stamina spend and drain, the max, drowning, sleep, death, timers),
-  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardShow` (how it looks: the parts, paint, the cast and punch
+  `WizardMotion` (walking, carrying, falling, flying, steering, sinking, the surf), `WizardRescue` (getting a body back that cannot get out by itself, a fall out of the world included), `WizardShow` (how it looks: the parts, paint, the cast and punch
   animations, the shadow, `shifted()` for the bear and golem shapes), `WizardHand` (input, the hand a brain or person reads, the caster), and `WizardNet`
   (what another machine sees and is sent, the name a network wizard has, who drives it).
   - **Animations** (`ANIMATIONS`): idle, run, jump, fall, cast (staff held up while drawing), release
@@ -140,7 +140,7 @@ never block each other.
   - Check what a node is with its class (`node is Projectile`), not by comparing spell names.
 
 ### Creatures
-- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
+- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; who a creature is after and whether it can see them is `mob.prey`, `MobPrey`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
   - `Mob.kinds` loads one `MobKind` resource per kind from `res://data/mobs/` (edit them in the inspector); each gives: role (melee, ranged, wizard), art, school, weak, resist, hp, damage, speed,
     effect and shot. The kinds and where each lives are in `06_enemies_and_ai.md`.
   - Creature frames are built by `CharFrames`. The shader `mob.gdshader` adds a slight school tint, a 1 px
@@ -206,7 +206,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 ## Added with the later spells
 
 - `scripts/spells/`: `barbs.gd`, `thorn.gd`, `pebble.gd`, `hailstorm.gd`, `hail_stone.gd`, `featherfall.gd`, `thorn_whip.gd`, `insect_plague.gd`, `leech.gd`, `mirage.gd`,
-  `flaming_sphere.gd`. Raise Dead has no script of its own: `arena._raise_dead` makes a `Mob` (`Mob.master`, `_foe`, `_follow_master`, `_share_raised`).
+  `flaming_sphere.gd`. Raise Dead has no script of its own: `arena._raise_dead` makes a `Mob` (`Mob.master`, `Mob.prey`, `_follow_master`, `_share_raised`).
 - `scripts/ui/dowsing.gd` (was `scrying.gd`), `scripts/ui/scrying_eye.gd`, `scripts/wizard/eye_mark.gd`, `scripts/ui/circle_mask.gdshader`.
 - Groups: `"leeches"`, `"squalls"` (`Squall.rain`), `"dowsings"`, `"eye_marks"`, `"ground_watchers"` (anything that keeps the ground near it made: a Flaming Sphere, the Scrying Eye's camera;
   read by `World._process`).

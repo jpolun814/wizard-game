@@ -188,7 +188,7 @@ func test_mending_second_chance_forms_and_chant_box() -> void:
 func test_a_veils_count_goes_down_on_another_machine_too() -> void:
 	_reset_both()
 	var driven := _rival
-	driven.grace = 0.0
+	driven.grace = 0
 	driven.veil = 0
 	driven.veil_cool = 0.0
 	WizardNet.share(driven)

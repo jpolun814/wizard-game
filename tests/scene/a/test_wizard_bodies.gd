@@ -54,7 +54,7 @@ func test_frozen_bear_and_golem_do_not_swing() -> void:
 	assert_eq(rival.max_stamina, Wizard.MAX_STAMINA, "a bear in the ice")
 	bear.free()
 	rival.max_stamina = Wizard.MAX_STAMINA
-	rival.grace = 0.0
+	rival.grace = 0
 	var golem := _wizard(Vector2.ZERO)
 	golem.golem.begin()
 	_step(golem, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)

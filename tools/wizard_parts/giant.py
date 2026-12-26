@@ -7,7 +7,7 @@ import math
 
 import creature
 import rig
-from creature import Form, add, along, mix, tones
+from creature import Form, add, mix, tones
 from rig import Canvas, ik, GY, CX
 
 SIZE = (292, 192)

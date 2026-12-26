@@ -17,6 +17,12 @@ static func is_faded(w: Wizard) -> bool:
 	return w.marks & Wizard.FADED != 0 if w.is_likeness() else w.fade_time > 0.0
 
 
+## Whether this screen shows anything of this wizard that would tell where they are: not faded,
+## and not one it is told nothing of (`Wizard.out_of_sight`). Every light they give asks this.
+static func is_shown(w: Wizard) -> bool:
+	return not is_faded(w) and not w.out_of_sight
+
+
 ## True when this wizard cannot be seen by anyone else: faded from sight, and not the body at this
 ## machine (whose own wizard sees themselves faintly).
 ## Rivals' brains, mobs, Insight and the Hunter's Mark all pass over a wizard like this, and nothing

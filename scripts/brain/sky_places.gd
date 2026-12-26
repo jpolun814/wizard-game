@@ -17,14 +17,14 @@ func choose() -> void:
 	_add_air(here, horizon, 0.0)
 	var target: Vector2 = brain.goals.next_point()
 	if target != Vector2.INF:
-		_add_air(here + (target - here).limit_length(OUT[1]), horizon, Wizard.FLY_SPEED)
+		_add_air(here + (target - here).limit_length(OUT[1]), horizon, WizardMotion.flying_speed(wizard))
 	for k in WAYS:
 		var way := Vector2.RIGHT.rotated(TAU * k / WAYS)
 		for far: float in OUT:
 			var there := here + way * far
 			if not (brain as SkyBrain).air_box().has_point(there):
 				continue
-			_add_air(there, horizon, Wizard.FLY_SPEED)
+			_add_air(there, horizon, WizardMotion.flying_speed(wizard))
 	var best: Dictionary = scored[0]
 	for place: Dictionary in scored:
 		if place["score"] > best["score"]:
@@ -34,7 +34,7 @@ func choose() -> void:
 
 func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 	var here := wizard.global_position
-	var travel := minf(here.distance_to(there) / Wizard.FLY_SPEED, horizon)
+	var travel := minf(here.distance_to(there) / WizardMotion.flying_speed(wizard), horizon)
 	var stay := horizon - travel
 	var dest_rate := brain.threat.rate_at(there, pace)
 	var harm := (dest_rate + _storm(there)) * horizon + brain.threat.hazard_at(there) * stay

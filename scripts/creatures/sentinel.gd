@@ -76,7 +76,9 @@ func _target() -> Node2D:
 			return decoy
 	var nearest: Node2D = null
 	var best := INF
-	for wizard: Node2D in SpellTargets.wizards(get_tree()):
+	for wizard: Wizard in SpellTargets.wizards(get_tree()):
+		if not WizardStatus.is_seen_by(wizard, null):
+			continue
 		var away := center().distance_to(wizard.center())
 		if away < best and sees(wizard.center()):
 			nearest = wizard

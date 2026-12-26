@@ -607,8 +607,8 @@ func _physics_process(_delta: float) -> void:
 	ticks += 1
 
 
-## If the wizard ever ends up inside rock, or falls out of the world, they are put back on the last
-## firm ground.
+## If the wizard ever ends up inside rock, they are put back on the last firm ground. (A fall out of
+## the world is WizardRescue.fall_out's, in the wizard's own tick.)
 func _process(delta: float) -> void:
 	super(delta)
 	var watched: Array[Vector2] = [player.global_position]  # the rock is drawn only round the wizard,
@@ -640,8 +640,7 @@ func _process(delta: float) -> void:
 		return  # drawn up into the portal: the ground has no say
 	# (a person's wizard under the dedicated server is put back by the server's own rescue, which
 	# every tick of theirs runs: this machine's, a few times a second, moved the body by itself)
-	if not player.is_likeness() and (_body_in_rock(player.global_position)
-			or player.global_position.y > gen.world_size.y * TILE):
+	if not player.is_likeness() and _body_in_rock(player.global_position):
 		_buried += delta
 		if _buried > 0.2:
 			player.global_position = safe_spot
@@ -805,8 +804,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## The match is won: on the host and then on every other machine, the winner is shown putting the
 ## book back.
 @rpc("authority", "call_remote", "reliable")
-func _end_with_epilogue(look: String, palette: int) -> void:
-	match_end.epilogue_when_stats_are_away(look, palette)
+func _end_with_epilogue(look: String) -> void:
+	match_end.epilogue_when_stats_are_away(look)
 
 
 ## The end of a network match: everyone is back in the waiting room, for the next one.

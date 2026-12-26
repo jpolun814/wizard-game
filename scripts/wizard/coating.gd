@@ -109,9 +109,11 @@ func _show(delta: float, burning: bool) -> void:
 		_flames.queue_free()
 		_flames = null
 	_show_in -= delta
-	if _show_in > 0.0 or wizard.dead or not wizard.is_inside_tree():
+	if _show_in > 0.0 or wizard.dead or wizard.out_of_sight or not wizard.is_inside_tree():
 		return
 	_show_in = 0.18
+	if wizard.replaying:
+		return  # (the drips' clock runs on; they were shown when the tick was first played)
 	var at := wizard.center()
 	var parent := wizard.get_parent()
 	if wizard.is_wet():

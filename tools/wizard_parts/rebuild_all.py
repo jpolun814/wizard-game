@@ -35,8 +35,10 @@ GAME = os.path.normpath(os.path.join(HERE, "..", ".."))
 SHEETS = os.path.join(GAME, "art_source", "parts_sheets")
 PACKED = os.path.join(GAME, "art", "parts")
 PREVIEW = os.path.join(GAME, "art_source", "wizard_parts_preview")
-GODOT = os.environ.get("GODOT", "C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe")
-ASEPRITE = os.environ.get("ASEPRITE", "C:/Users/Jordan Polun/Desktop/aseprite/build/bin/aseprite.exe")
+sys.path.append(os.path.dirname(HERE))
+from godot_path import find_godot  # noqa: E402
+
+ASEPRITE = os.environ.get("ASEPRITE", os.path.expanduser("~/Desktop/aseprite/build/bin/aseprite.exe"))
 
 
 def step(title, command, cwd=HERE, must=True):
@@ -79,8 +81,8 @@ def main():
         step("4a. pack the atlases", [py, "atlas.py"] + slots)
         for creature in ("skeleton", "knight", "bear", "giant", "goblin", "sentinel"):
             step(f"4a. draw the {creature}", [py, creature + ".py"])
-        step("4b. import them", [GODOT, "--headless", "--path", ".", "--import"], cwd=GAME)
-        step("4c. make the SpriteFrames", [GODOT, "--headless", "--path", ".", "-s", "tools/make_part_frames.gd", "--"] + slots, cwd=GAME)
+        step("4b. import them", [find_godot(), "--headless", "--path", ".", "--import"], cwd=GAME)
+        step("4c. make the SpriteFrames", [find_godot(), "--headless", "--path", ".", "-s", "tools/make_part_frames.gd", "--"] + slots, cwd=GAME)
         pending = os.path.join(SHEETS, "state.pending.json")
         if not slots and os.path.exists(pending):  # drawn and packed: the next run may keep what has not changed
             os.replace(pending, os.path.join(SHEETS, "state.json"))

@@ -161,7 +161,7 @@ first seconds; `off=` switches things off to find the cause).
 ## Every check, and how to run it
 
 ```
-GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+GODOT="~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$GODOT" --headless --path . --import                          # after adding or changing any asset
 "$GODOT" --headless --path . --quit-after 200                  # parse check: grep the output for "SCRIPT ERROR"
 "$GODOT" --headless -s tests/checks/test_gestures.gd                  # must print "784 of 784" (or more, if you add checks)

@@ -185,7 +185,7 @@ func count_wizards(delta: float) -> void:
 		WizardShow.celebrate(champion)  # (a wizard made of parts has a way of winning)
 		# the winner is shown putting the book back, on every machine
 		world.get_tree().create_timer(EPILOGUE_AFTER, false).timeout.connect(
-			epilogue_when_stats_are_away.bind(champion.look, champion.palette)
+			epilogue_when_stats_are_away.bind(champion.look)
 		)
 	elif standing.size() <= 1 and Net.online():
 		decide(winner)
@@ -222,12 +222,11 @@ func _reading_stats() -> bool:
 
 ## The ending waits while the person is reading their stats, so it never cuts in on them. Every
 ## machine waits for its own person: the host's word that it is over comes here on the others.
-func epilogue_when_stats_are_away(look: String, palette: int) -> void:
+func epilogue_when_stats_are_away(look: String) -> void:
 	if _reading_stats():
-		world.get_tree().create_timer(0.5, false).timeout.connect(epilogue_when_stats_are_away.bind(look,
-			palette))
+		world.get_tree().create_timer(0.5, false).timeout.connect(epilogue_when_stats_are_away.bind(look))
 		return
-	end_with_epilogue(look, palette)
+	end_with_epilogue(look)
 
 
 ## A match that ends without the epilogue: back to the waiting room once the stats are put away, on
@@ -241,31 +240,30 @@ func room_when_stats_are_away() -> void:
 
 ## The match is won: on the host and then on every other machine, the winner is shown putting the
 ## book back.
-func end_with_epilogue(look: String, palette: int) -> void:
+func end_with_epilogue(look: String) -> void:
 	if not world.is_inside_tree():
 		return
 	if Net.is_host():
-		Net.send(world, &"_end_with_epilogue", [look, palette])
+		Net.send(world, &"_end_with_epilogue", [look])
 	# (in a game with others the ending plays for everyone)
 	if GameSettings.skip_ending() and not Net.online():
 		_fade_to_room()  # this machine's world.player would rather not watch it
 		return
-	_roll_the_epilogue(look, palette)
+	_roll_the_epilogue(look)
 
 
 ## The F1 panel's way to the ending: the world.player's own wizard has won.
 func go_to_epilogue() -> void:
 	if world.leaving:
 		return
-	_roll_the_epilogue(world.player.look, world.player.palette)
+	_roll_the_epilogue(world.player.look)
 
 
 ## The screen goes black, and the epilogue plays in the waiting room's place.
-func _roll_the_epilogue(look: String, palette: int) -> void:
+func _roll_the_epilogue(look: String) -> void:
 	world.leaving = true
 	MatchHost.leave_network_scene()
 	world.state.winner_look = look
-	world.state.winner_palette = palette
 	world.state.next_seed = -1
 	ScreenFade.to_black(world, 0.8, world.host.go.bind("res://scenes/epilogue.tscn"))
 

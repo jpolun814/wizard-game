@@ -46,11 +46,11 @@ func choose() -> void:
 			value += _level_gain(pickup)
 		scored.append({"kind": "page", "page": pickup,
 			"rate": _score(value - _risk(pickup.global_position),
-			here.distance_to(pickup.global_position) / Wizard.FLY_SPEED, pickup.node_id)})
+			here.distance_to(pickup.global_position) / WizardMotion.flying_speed(wizard), pickup.node_id)})
 	for foe: Dictionary in brain.picture.foes:
 		var value := fight_value(foe)
 		scored.append({"kind": "foe", "at": foe["center"], "foe": (foe["w"] as Wizard).get_instance_id(),
-			"rate": _score(value, here.distance_to(foe["feet"]) / Wizard.FLY_SPEED,
+			"rate": _score(value, here.distance_to(foe["feet"]) / WizardMotion.flying_speed(wizard),
 			"foe %d" % (foe["w"] as Wizard).get_instance_id())})
 	scored.append({"kind": "explore", "rate": explore_rate()})
 	var best: Dictionary = scored[0]

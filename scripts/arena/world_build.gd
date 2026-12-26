@@ -57,7 +57,7 @@ func read_art() -> void:
 	if not sliced:
 		return
 	for seat in World.WIZARDS:
-		for path in PartFrames.files(Net.looks.style_of_seat(seat)["look"]):
+		for path in PartFrames.files(Net.looks.look_of_seat(seat)):
 			if not _art_wanted.has(path) and ResourceLoader.load_threaded_request(path) == OK:
 				_art_wanted.append(path)
 	wait_for(func() -> bool:

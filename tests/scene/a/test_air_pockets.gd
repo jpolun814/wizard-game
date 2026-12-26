@@ -69,3 +69,13 @@ func test_only_a_wizard_outside_the_pocket_is_in_the_sea() -> void:
 	assert_gt(swimmer.wet_time, 0.0, "soaked")
 	assert_gt(swimmer.swim_time, 0.0, "swimming")
 	swimmer.free()
+
+
+func test_a_spark_in_a_hold_does_not_reach_the_sea_outside_it() -> void:
+	var swimmer := _wizard(Vector2(260.0, -150.0))
+	await wait_physics_frames(6)
+	var before := swimmer.stamina
+	_lab.spawn_spell("Spark", "positional", _spot + Vector2(0.0, -30.0), 0.0, {}, _lab.player)
+	await wait_physics_frames(20)
+	assert_eq(swimmer.stamina, before)
+	swimmer.free()

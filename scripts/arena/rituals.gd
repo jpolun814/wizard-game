@@ -186,6 +186,9 @@ func show_eye(wizard_name: String, on: bool) -> void:
 		mark.name = "EyeMark"
 		wizard.add_child(mark)
 	elif not on and mark != null:
+		# (off the wizard at once: freed at the end of the frame, it would still be found here, and an
+		# eye put up again in the same frame would be lost)
+		wizard.remove_child(mark)
 		mark.queue_free()
 
 

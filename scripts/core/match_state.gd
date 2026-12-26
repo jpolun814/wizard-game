@@ -86,7 +86,6 @@ var arrive_by_portal := true
 # scenarios try spells on the dummies at fixed places)
 var plain_room := false
 var winner_look := "wizard"  # set before the epilogue loads: which wizard won
-var winner_palette := 0  # and the colors they wore
 var record_stamp := ""  # the name the logs of this match share (see MatchRecorder.stem_for)
 var record_world := 0  # how many of its worlds have been given a name
 # the last few records of the kinds that explain a hitch, newest last (see MatchRecorder)

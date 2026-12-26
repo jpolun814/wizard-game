@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var on := wizard.casting and not WizardStatus.is_faded(wizard)
+	var on := wizard.casting and WizardStatus.is_shown(wizard)
 	_shown = move_toward(_shown, 1.0 if on else 0.0, delta / FADE_SECONDS)
 	if on:
 		_held += delta

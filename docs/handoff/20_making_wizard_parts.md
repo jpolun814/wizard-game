@@ -75,8 +75,8 @@ fizzle and transform, an open-mouth head for breathing spells, a separate faint 
 ## 2. Setup and the commands
 
 **Setup (once):** Python 3.9+ with `pip install pillow numpy`. Godot is the one the test suite (removed 2026-12-18) uses
-(`GODOT` environment variable, default `C:/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`).
-Aseprite (optional, for the layered file) is at `C:/Users/Jordan Polun/Desktop/aseprite/build/bin/aseprite.exe`
+(`GODOT` environment variable, default `~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`).
+Aseprite (optional, for the layered file) is at `~/Desktop/aseprite/build/bin/aseprite.exe`
 (`ASEPRITE` variable). Run the tools from `tools/wizard_parts/` (they also work from elsewhere). Don't use `python -I`
 for them: it drops the script's own folder from the import path. Pillow prints `DeprecationWarning`s; ignore them.
 

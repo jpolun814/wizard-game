@@ -486,7 +486,8 @@ func _go(seed_value: int) -> void:
 func _stepped_in(rating: float) -> void:
 	var who := multiplayer.get_remote_sender_id()
 	_touched[who if who != 0 else Net.my_id()] = true
-	_ratings[who if who != 0 else Net.my_id()] = clampf(rating, 1.0, float(BrainLevel.LEVELS))
+	if is_finite(rating):  # (clampf lets NAN through, and it would spoil the level of the match)
+		_ratings[who if who != 0 else Net.my_id()] = clampf(rating, 1.0, float(BrainLevel.LEVELS))
 	_start_if_all_in()
 
 
@@ -564,7 +565,6 @@ func _wear_looks() -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if wizard.human and wizard != player and wizard.peer > 0:
 			wizard.look = Net.looks.look_of(wizard.peer)
-			wizard.palette = Net.looks.palette_of(wizard.peer)
 
 
 ## Everyone in the game stands in the room, and anyone who has left is gone from it.

@@ -2,24 +2,10 @@
 the first three to fall set beside the last three. One match is a set of files (its worlds); give the folders that hold them.
 
     python -I tools/who_wins.py DIR [DIR ...]"""
-import collections, math, os, re, statistics, sys
+import collections, math, os, re, sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader
-
-_LAST = {}
-
-
-def _thin(i, t):
-    """The log may hold a wizard more often than every half second; these figures count in half seconds, so keep one row to each."""
-    b = int(t // 0.5)
-    last = _LAST.get(i)
-    if last is not None and last[0] == b and t >= last[1]:
-        return False
-    _LAST[i] = (b, t)
-    return True
-
-
 
 def main():
     rows = []
@@ -33,10 +19,11 @@ def main():
             for f in sorted(files, key=lambda x: int(re.search(r"_w(\d+)$", log_reader.stem(x)).group(1))):
                 wz = collections.defaultdict(list)
                 end = 0.0
+                thin = log_reader.half_seconds()
                 for r in log_reader.read(f):
                     t, k = r["t"], r["type"]
                     end = max(end, t)
-                    if k == "wizard" and _thin(r["id"], t):
+                    if k == "wizard" and thin(r["id"], t):
                         if r["anim"] != "death":
                             wz[round(t, 1)].append((r["id"], r["x"], r["y"], r["vx"], r["vy"], r["stamina"], r["max_stamina"]))
                     elif k == "hit":

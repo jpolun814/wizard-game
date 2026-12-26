@@ -2,7 +2,7 @@
 
 Usage:
     python tools/test.py                  full suite (parallel across up to 6 cores)
-    python tools/test.py --fast           static + lint + unit/audit
+    python tools/test.py --fast           static (the tools' own tests with it) + lint + unit/audit
     python tools/test.py --layer scene    one layer (static|lint|unit|scene|net|soak)
     python tools/test.py --seed 2         seed for soak jobs (default 1)
     python tools/test.py soak             substring filter on job names
@@ -12,7 +12,6 @@ import argparse
 import concurrent.futures
 import os
 import re
-import shutil
 import socket
 import subprocess
 import sys
@@ -21,19 +20,16 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from godot_path import find_godot
+
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_GODOT = (
-    Path.home()
-    / "Downloads"
-    / "Godot_v4.7.2-stable_win64.exe"
-    / "Godot_v4.7.2-stable_win64_console.exe"
-)
 ERROR_PATTERNS = re.compile(r"\b(?:SCRIPT ERROR|Parse Error|ERROR:)")
 IGNORE_FILE = ROOT / "tests" / "engine_error_ignore.txt"
 SOAK_A_BIOMES = "graveyard,mountains,ashlands,castle,portals"
 SOAK_B_BIOMES = "jungle,underground,ocean,sky"
 SOAK_A_LIST = SOAK_A_BIOMES.split(",")
 SOAK_B_LIST = SOAK_B_BIOMES.split(",")
+NET_CLIENT_TIMEOUT = 150  # seconds the network check's client is given
 
 
 @dataclass
@@ -44,18 +40,6 @@ class JobResult:
     duration: float
     summary: str
     log_path: Path | None = None
-
-
-def find_godot() -> str:
-    env_godot = os.environ.get("GODOT")
-    if env_godot:
-        return env_godot
-    if DEFAULT_GODOT.exists():
-        return str(DEFAULT_GODOT)
-    found = shutil.which("godot") or shutil.which("godot4")
-    if found:
-        return found
-    sys.exit("Godot executable not found. Set GODOT environment variable.")
 
 
 def load_ignore_patterns() -> list[str]:
@@ -97,6 +81,14 @@ def isolated_env(run_dir: Path, job_name: str, extra: dict[str, str] | None = No
     if extra:
         env.update(extra)
     return env
+
+
+def timeout_text(exc: subprocess.TimeoutExpired) -> str:
+    """What a program that ran out of time had written. Each stream may be None, or bytes even when text was asked for (Linux)."""
+    return "".join(
+        part.decode("utf-8", "replace") if isinstance(part, bytes) else part or ""
+        for part in (exc.stdout, exc.stderr)
+    )
 
 
 def pick_free_port() -> int:
@@ -149,6 +141,28 @@ def run_lint(log_dir: Path) -> JobResult:
     return JobResult("lint", "lint", proc.returncode == 0, time.perf_counter() - started, summary, log_path)
 
 
+def run_tools(run_dir: Path, log_dir: Path) -> JobResult:
+    """The unit tests of the Python tools (tools/tests), which run on small logs made in temporary folders."""
+    started = time.perf_counter()
+    log_path = log_dir / "tools.log"
+    cmd = ["uv", "run", "--isolated", "--with", "zstandard", "python", "-B", "-m", "unittest", "discover", "-s", "tools/tests"]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=ROOT, env=isolated_env(run_dir, "tools"), capture_output=True, text=True,
+            timeout=120, encoding="utf-8", errors="replace",
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        text = f"{exc}\n" + (timeout_text(exc) if isinstance(exc, subprocess.TimeoutExpired) else "")
+        log_path.write_text(text, encoding="utf-8")
+        return JobResult("tools", "static", False, time.perf_counter() - started, str(exc), log_path)
+    combined = proc.stdout + proc.stderr
+    log_path.write_text(combined, encoding="utf-8")
+    ran = re.search(r"^Ran (\d+) test", combined, re.M)
+    summary = f"{ran.group(1)} tool tests run" if ran else "no tool tests ran"
+    passed = proc.returncode == 0 and ran is not None
+    return JobResult("tools", "static", passed, time.perf_counter() - started, summary, log_path)
+
+
 def run_gut(
     name: str, layer: str, godot: str, dirs: str, run_dir: Path, log_dir: Path,
     ignores: list[str], timeout: int = 180
@@ -166,8 +180,7 @@ def run_gut(
             timeout=timeout, encoding="utf-8", errors="replace",
         )
     except subprocess.TimeoutExpired as exc:
-        text = (exc.stdout or "") + (exc.stderr or "")
-        log_path.write_text(text, encoding="utf-8")
+        log_path.write_text(timeout_text(exc), encoding="utf-8")
         return JobResult(name, layer, False, time.perf_counter() - started, f"timeout after {timeout}s", log_path)
     combined = proc.stdout + proc.stderr
     log_path.write_text(combined, encoding="utf-8")
@@ -243,16 +256,16 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
             ]
             cli_proc = subprocess.run(
                 cli_cmd, cwd=ROOT, env=cli_env, capture_output=True, text=True,
-                timeout=150, encoding="utf-8", errors="replace",
+                timeout=NET_CLIENT_TIMEOUT, encoding="utf-8", errors="replace",
             )
             cli_text = cli_proc.stdout + cli_proc.stderr
             cli_log.write_text(cli_text, encoding="utf-8")
     except subprocess.TimeoutExpired as exc:
         _stop_process(srv_proc)
-        cli_text = (exc.stdout or "") + (exc.stderr or "")
+        cli_text = timeout_text(exc)
         srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
         combined_log.write_text(f"=== SERVER ===\n{srv_text}\n=== CLIENT ===\n{cli_text}", encoding="utf-8")
-        return JobResult("net", "net", False, time.perf_counter() - started, "client timeout (120s)", combined_log)
+        return JobResult("net", "net", False, time.perf_counter() - started, f"client timeout ({NET_CLIENT_TIMEOUT}s)", combined_log)
     finally:
         _stop_process(srv_proc)
 
@@ -305,8 +318,7 @@ def run_soak(
             timeout=timeout, encoding="utf-8", errors="replace",
         )
     except subprocess.TimeoutExpired as exc:
-        text = (exc.stdout or "") + (exc.stderr or "")
-        log_path.write_text(text, encoding="utf-8")
+        log_path.write_text(timeout_text(exc), encoding="utf-8")
         return JobResult(name, "soak", False, time.perf_counter() - started, f"timeout after {timeout}s", log_path)
     combined = proc.stdout + proc.stderr
     log_path.write_text(combined, encoding="utf-8")
@@ -343,6 +355,7 @@ def build_jobs(
 ) -> list[tuple[str, str, callable]]:
     return [
         ("static", "static", lambda: run_static(log_dir)),
+        ("tools", "static", lambda: run_tools(run_dir, log_dir)),
         ("lint", "lint", lambda: run_lint(log_dir)),
         ("unit_audit", "unit", lambda: run_gut(
             "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",

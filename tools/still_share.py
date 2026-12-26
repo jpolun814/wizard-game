@@ -1,4 +1,4 @@
-"""How much of a match the AI wizards spend standing still, from match logs (MatchRecorder): the figure the movement planning has to bring down
+"""How much of a match the AI wizards spend standing still, from match and network logs (MatchRecorder): the figure the movement planning has to bring down
 (docs/handoff/23_movement_planning.md, section 4).
 
     python -I tools/still_share.py LOG_OR_FOLDER ...            what the logs say
@@ -19,9 +19,9 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader
+from godot_path import find_godot
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = r"C:\Users\Jordan Polun\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
 STEP, NEAR, LONG = 0.5, 6.0, 12.0
 
 
@@ -93,7 +93,7 @@ def play(seeds, times, seconds, out):
             seed, k = jobs.pop(0)
             folder = os.path.join(out, "%s_%d" % (seed.replace("/", "_"), k))
             os.makedirs(folder, exist_ok=True)
-            running.append(subprocess.Popen([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--", "mode=royale", "seed=" + seed.split("/")[0], "biome=" + (seed.split("/") + [""])[1], "dice=%d" % k, "seconds=%d" % seconds,
+            running.append(subprocess.Popen([find_godot(), "--headless", "--fixed-fps", "60", "--path", ROOT, "ai_tools/arena/ai_arena.tscn", "--", "mode=royale", "seed=" + seed.split("/")[0], "biome=" + (seed.split("/") + [""])[1], "dice=%d" % k, "seconds=%d" % seconds,
                                              "lv=9,9,9,9,9,9,9,9", "players=8", "matchlog=" + folder, "result=" + os.path.join(folder, "result.jsonl")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         running[0].wait()
         running = [job for job in running if job.poll() is None]
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     found = []
     for name in options.logs:
-        found += log_reader.find(name, "match_*") if os.path.isdir(name) else [name]
+        found += log_reader.games(name) if os.path.isdir(name) else [name]
     if options.play:
         found += play(options.play.split(","), options.times, options.seconds, options.out)
     report(found)

@@ -63,12 +63,15 @@ func swing() -> bool:
 	_cool = COOLDOWN
 	_land_in = DELAY
 	WizardShow.show_punch(wizard)
-	Sfx.cue("punch", "swing", wizard.global_position, -8.0)
+	if not wizard.replaying:
+		Sfx.cue("punch", "swing", wizard.global_position, -8.0)
 	return true
 
 
 ## The blow reaches whoever is in front of the wizard, close enough, and in the open.
 func _land() -> void:
+	if wizard.replaying:
+		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
 	var tree := wizard.get_tree()
 	var doll := VoodooDoll.held_by(tree, wizard)
 	if doll != null:
