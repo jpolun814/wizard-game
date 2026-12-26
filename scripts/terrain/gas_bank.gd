@@ -16,7 +16,6 @@ var tops := PackedInt32Array()    # and the roof over it
 # the space it fills, in the world: all of it, which on a slope is more than it fills
 var box := Rect2()
 var _points := PackedVector2Array()
-var _tick := 0.0
 var _thinning := -1.0
 var _emitter: CPUParticles2D
 
@@ -89,16 +88,16 @@ func _physics_process(delta: float) -> void:
 		Sfx.cue("gas_bank", "fire", box.get_center(), -4.0)
 		dissipate()
 		return
-	_tick -= delta
-	if _tick > 0.0:
-		return
-	_tick = TICK
+	# (each bank poisons at its own rate: two lying over one body poison it twice)
+	var poison := StringName("gas%d" % get_instance_id())
 	for body in get_overlapping_bodies():
-		if not SpellTargets.affects(body):
+		# whoever holds their breath is not poisoned, and pays nothing until they let it out
+		if (not SpellTargets.affects(body) or (not body is Mob and body.lungs.holding())
+				or not HarmClock.due(body, poison, TICK)):
 			continue
 		if body is Mob:
 			body.take_damage(DAMAGE, "Flora")
-		elif not body.lungs.holding():  # whoever holds their breath is not poisoned
+		else:
 			body.take_damage(DAMAGE, false, true)  # no grace between breaths, but a Barrier keeps it off
 
 
@@ -126,7 +125,8 @@ func dissipate() -> void:
 
 ## What going through it does (see Perils).
 func peril_at(point: Vector2) -> Dictionary:
-	return {"harm": DAMAGE / TICK, "pace": 1.0,
+	# (after: what getting in costs, however soon it is out: the first breath of it)
+	return {"harm": DAMAGE / TICK, "after": float(DAMAGE), "pace": 1.0,
 		"kind": peril_kind()} if peril_box().has_point(point) else {}
 
 

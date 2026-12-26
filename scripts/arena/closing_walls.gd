@@ -23,7 +23,6 @@ var state: MatchState  # the match it closes in on (an AI tool may hurry its clo
 
 
 var _age := 0.0
-var _tick := 0.0
 var _warned := false
 # the wall of fire at each end, as many pictures as the screen is tall; [left ones..., right
 # ones...]
@@ -74,13 +73,10 @@ func _physics_process(delta: float) -> void:
 	if int(_age) % 5 == 0 and absf(_age - roundf(_age)) < delta:
 		MatchRecorder.event(self, "walls", {"left": int(safe_left()), "right": int(safe_right())})
 	queue_redraw()
-	_tick -= delta
-	if _tick > 0.0:
-		return
-	_tick = TICK
 	for wizard in SpellTargets.wizards(get_tree()):
 		if (is_instance_valid(wizard) and not wizard.dead
-				and (wizard.global_position.x < safe_left() or wizard.global_position.x > safe_right())):
+				and (wizard.global_position.x < safe_left() or wizard.global_position.x > safe_right())
+				and HarmClock.due(wizard, &"walls", TICK)):
 			wizard.take_damage(DAMAGE, false)
 
 

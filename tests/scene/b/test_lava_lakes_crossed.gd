@@ -3,8 +3,7 @@ extends GutTest
 ## A lava lake is a way, not a wall: an AI wizard walking its map's way gets across every one by
 ## its islands, the widest and the narrowest, without touching the lava (#417). The brain is left
 ## dormant: what is tested is the map and the legs that follow it, not what it chooses to go for.
-## And the narrowest still has to be jumped: walking goes into the lava. (Asked of the lava itself,
-## not of the stamina: a pool burns on its own half-second tick, which a quick dip can miss.)
+## And the narrowest still has to be jumped: walking goes into the lava.
 
 var _host: MatchHost
 
