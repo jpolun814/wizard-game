@@ -41,7 +41,7 @@ static func told(tree: SceneTree) -> Array:
 
 
 ## Makes this machine's water as another's was told: a puddle it has not got is made, and a pool is
-## set as said. Where two machines tell of one pool, the first word is taken.
+## set as said.
 static func hear(arena: Arena, said: Array) -> void:
 	for word: Array in said:
 		var at: Vector2 = word[0]
@@ -51,7 +51,7 @@ static func hear(arena: Arena, said: Array) -> void:
 		var pond := _pond_at(arena.get_tree(), at, loose)
 		if pond == null and loose:
 			pond = PondQueries.puddle(arena, arena.terrain(), at)
-		if pond == null or pond.heard:
+		if pond == null:
 			continue
 		var size := Vector2i((box.size / LiquidGrid.CELL).round())
 		var cells := PackedByteArray()

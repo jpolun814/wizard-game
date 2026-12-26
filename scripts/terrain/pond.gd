@@ -74,7 +74,6 @@ var ground: Terrain  # the ground the pool sits in; when given, the liquid flows
 var grid: LiquidGrid  # the flowing liquid, made when the pool first comes into view
 # whether liquid has been taken from it or put into it, so it no longer lies as the world was built
 var stirred := false
-var heard := false  # whether another machine's word of it has been taken (see PondTelling)
 # outlines of the open air, in world pixels: when given, the pool fills only the hollow
 var clip: Array = []
 var _to_read: Array[Rect2] = []  # strips of new ground still to be read, a few cells at a time
@@ -470,7 +469,6 @@ func hold_as(box: Rect2, held: PackedFloat32Array) -> void:
 	ensure_grid()
 	if grid == null:
 		return
-	heard = true
 	stirred = true
 	var cell := LiquidGrid.CELL
 	var first := Vector2i(((box.position - grid.origin) / cell).round())

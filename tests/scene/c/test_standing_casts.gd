@@ -400,3 +400,45 @@ func test_a_wave_still_riding_is_there_for_a_newcomer_and_takes_no_more_water() 
 	assert_eq(made.size(), 1)
 	if made.size() == 1:
 		assert_eq((made[0] as TideSurf).carried, states[0]["values"]["carried"])
+
+
+func test_a_wave_that_is_over_leaves_nobody_surfing_and_a_dry_one_rides_on() -> void:
+	for over: bool in [true, false]:
+		await _clear()
+		_cast_from("Tide Surf", TestStage.floor_spot(_lab, -20))
+		await wait_physics_frames(20)
+		var cast: Dictionary = _lab.standing._casts.back()
+		var wave := cast["things"][0] as TideSurf
+		wave.carried = 0.0  # (as on dry ground: nothing taken up, and still riding)
+		if over:
+			wave._end()
+		var states := [StandingCasts.state_of(wave, cast["born"][0])]
+		var data: Array = cast["data"]
+		_take_away()
+		_lab.player.surf_time = 0.0
+		var made: Array = _lab.standing.make(data, states)
+		await wait_physics_frames(2)
+		var riding := made.size() == 1 and is_instance_valid(made[0])
+		assert_eq(riding, not over, "over: %s" % over)
+		assert_eq(_lab.player.surf_time > 0.0, not over, "surfing, over: %s" % over)
+
+
+func test_two_friends_telling_of_one_puddle_make_one() -> void:
+	await _clear()
+	var at := TestStage.floor_spot(_lab, -20)
+	PondQueries.spill(_lab, _lab.terrain(), at, 4.0)
+	await wait_seconds(1.0)
+	var told: Array = _lab.standing.water()
+	var shifted: Array = told.duplicate(true)
+	for word: Array in shifted:
+		word[0] += Vector2(6.0, 0.0)
+		word[2] = Rect2((word[2] as Rect2).position + Vector2(6.0, 0.0), (word[2] as Rect2).size)
+	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
+		if pond.loose:
+			pond.free()
+	_lab.standing.hear_water(told, 7)
+	_lab.standing.hear_water(shifted, 8)
+	await wait_physics_frames(2)
+	var puddles := get_tree().get_nodes_in_group("ponds").filter(func(p: Pond) -> bool:
+		return p.loose)
+	assert_eq(puddles.size(), told.filter(func(w: Array) -> bool: return w[1]).size())

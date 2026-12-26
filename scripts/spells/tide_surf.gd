@@ -51,6 +51,7 @@ var ground: Terrain      # the ground the water will run over when the ride ends
 var direction := 1.0
 # the water in the wave, on its way to where the ride ends: below none until it has taken it up
 var carried := -1.0
+var _over := false  # the ride has ended and the wave is only sinking away
 var _age := 0.0
 var _foam_layer: Node2D
 var _foam_front := PackedVector2Array()   # what the foam is drawn along, worked out with the body
@@ -290,6 +291,7 @@ func give_way() -> void:
 
 
 func _end(crashed := false) -> void:
+	_over = true
 	remove_from_group("tide_surfs")
 	if is_instance_valid(caster):
 		WizardMotion.ride_lift(caster, 0.0)
@@ -316,14 +318,14 @@ func _end(crashed := false) -> void:
 
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
-	return PackedStringArray(["_age", "_spent", "carried"])
+	return PackedStringArray(["_age", "_spent", "carried", "_over"])
 
 
 func show_standing(_said: Dictionary) -> void:
-	if carried == 0.0:  # it has spilled and is only sinking away
+	if is_instance_valid(caster):  # (the ride was begun afresh when it was made: see _ready)
+		caster.surf_time = 0.0 if _over else maxf(seconds - _age, 0.0)
+	if _over:
 		queue_free()
-	elif is_instance_valid(caster):
-		caster.surf_time = maxf(seconds - _age, 0.0)
 
 
 ## A wave taken away in the middle of a ride (a cast the server says is over: see CastNode) sets its
