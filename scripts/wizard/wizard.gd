@@ -893,7 +893,6 @@ func _took_a_blow(amount: float) -> void:
 ## there.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _show_hurt(amount: int) -> void:
-	# (a Vacuum let go of when its caster is hurt listens to this, on every machine)
 	damaged.emit(amount)
 	flash = 0.3
 	Sfx.speak(self, WizardLook.hurt_sound(look), center())
