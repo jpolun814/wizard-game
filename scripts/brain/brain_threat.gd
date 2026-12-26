@@ -346,6 +346,9 @@ func coming() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	worked["coming"] = out
 	var shield := WizardStatus.has_shield(wizard)
+	# (only with something in a rival's hand that digs, and one stroke or more on its way)
+	var dug := (_digging and not brain.picture.strokes.is_empty()
+			and brain.ground.on_rock(wizard.global_position))
 	for shot: Dictionary in brain.picture.shots:
 		if not is_instance_valid(shot["node"]):  # gone since it was noted
 			continue
@@ -384,7 +387,7 @@ func coming() -> Array[Dictionary]:
 				var did: Dictionary = row["does"]
 				var wide: float = did.get("half", 0.0)
 				if (not did["by"] in OUT_OF_HAND_STROKES
-					and (not row["digs"] or brain.ground.on_rock(wizard.global_position))
+					and (not row["digs"] or dug)
 					and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + AttackModel.HALF_BODY):
 					points += float(row["p"]) * float(row["points"])
 			if points <= 0.0:
