@@ -351,11 +351,13 @@ func _use_feet(delta: float) -> void:
 ## A wizard faces the way it walks and has no other way to turn, as a person has none: standing
 ## free, with a rival on the other side, it takes a step toward them. It
 ## does not turn while its hands are busy (a stroke drawn, one about to be, a chant typed: a step
-## would drag the one and break the other), nor in the air, nor when
+## would drag the one and break the other), nor while it takes hold of a vine (a step sideways
+## lets go of it), nor in the air, nor when
 ## the rival is nearer than the step is long (it would pass them and turn back).
 func turn_to_rival() -> void:
 	if (opponent == null or picture.foes.is_empty() or not (wizard.is_on_floor() or wizard.flying)
-			or wizard.pen.active() or not hand.pending.is_empty() or chant.is_typing()):
+			or wizard.pen.active() or not hand.pending.is_empty() or chant.is_typing()
+			or wizard.pad.climb):
 		return
 	var across := sight.seen_center(opponent).x - wizard.global_position.x
 	var pace := WizardMotion.walking_speed(wizard)
