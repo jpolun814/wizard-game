@@ -17,8 +17,7 @@ const FALL_MAX := 900.0
 const CLIMB := 130.0           # how fast it goes up a wall
 # seconds up a wall before it gives up and turns back (a wall with no top)
 const CLIMB_LIMIT := 4.0
-const RADIUS := 14.0
-const TOUCH := 18.0  # how far past its own radius it burns a body's middle
+const RADIUS := 14.0  # its picture, and so its hitbox
 # the ball is a sun, which turns as it rolls; the 2x art, shown at half size
 const SUN: Texture2D = preload("res://art/fx/sun_x2.png")
 # how far it rolls before it burns out: about a hundred and thirty tiles
@@ -43,6 +42,7 @@ var caster: Wizard
 # the ball's radius at its level: RADIUS grown by the size step (set in _ready). The shape is
 # sized, not the body scaled.
 var radius := RADIUS
+var _circle: CircleShape2D     # its own hitbox: it rolls on it, and burns what it meets
 var _rolled := 0.0
 var _climbing := 0.0
 var _burnt := {}               # who it has burned lately -> seconds until it can again
@@ -78,9 +78,9 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(65.0)
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
 	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-	shape.shape = circle
+	_circle = CircleShape2D.new()
+	_circle.radius = radius
+	shape.shape = _circle
 	add_child(shape)
 	_sun = Sprite2D.new()
 	_sun.texture = SUN
@@ -186,13 +186,13 @@ func touch(body: Wizard) -> void:
 func _burn() -> void:
 	if not _clear:
 		_clear = (not is_instance_valid(caster)
-			or caster.center().distance_to(global_position) >= radius + TOUCH)
+			or not Touching.touches(_circle, global_transform, caster))
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or _burnt.has(body.get_instance_id()):
 			continue
 		if body == SpellTargets.still_here(caster) and not _clear:
 			continue
-		if SpellTargets.center_of(body).distance_to(global_position) < radius + TOUCH:
+		if Touching.touches(_circle, global_transform, body):
 			if body is Wizard and Elements.shield_turns(self, body):  # a Barrier turns it away, as any shot
 				_burnt[body.get_instance_id()] = BURN_GAP
 				continue
@@ -239,7 +239,7 @@ func _go_out(steam: bool) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _out and point.distance_to(global_position) < radius + 20.0
+	return not _out and Touching.would_touch(_circle, global_transform, point)
 
 
 func _draw() -> void:

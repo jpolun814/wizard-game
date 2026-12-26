@@ -250,11 +250,8 @@ func _look_at_mobs() -> void:
 
 
 ## Whether a body with its middle there is out of the way of a shot going `dir` from `from`.
-static func clears(from: Vector2, dir: Vector2, middle: Vector2, thick: float,
-	whole := true) -> bool:
-	# (not whole: what burns by how near the middle comes)
-	var body := (absf(dir.x) * Wizard.SHAPE_HEIGHT * 0.5 + absf(dir.y) * Wizard.SHAPE_RADIUS if whole
-		else 0.0)
+static func clears(from: Vector2, dir: Vector2, middle: Vector2, thick: float) -> bool:
+	var body := absf(dir.x) * Wizard.SHAPE_HEIGHT * 0.5 + absf(dir.y) * Wizard.SHAPE_RADIUS
 	return absf((middle - from).cross(dir)) >= body + thick
 
 
@@ -285,12 +282,11 @@ func _look_at_what_comes() -> void:
 	for node in wizard.get_tree().get_nodes_in_group("fires"):  # a ball of fire rolling at it
 		if node is FlamingSphere and wizard.eyes.sees_node(node) and taken_in(node.get_instance_id()):
 			var gap: Vector2 = wizard.global_position - node.global_position
-			if (absf(here.y - node.global_position.y) < node.radius + FlamingSphere.TOUCH
+			if (absf(here.y - node.global_position.y) < node.radius + Wizard.SHAPE_HEIGHT * 0.5
 					and signf(gap.x) == signf(node.direction)):
 				shots.append({"node": node, "eta": absf(gap.x) / node.rolling_speed(),
 					"dir": Vector2(node.direction, 0.0), "speed": node.rolling_speed(),
-					"harm": float(node.burn), "thick": node.radius + FlamingSphere.TOUCH,
-					"whole": false})
+					"harm": float(node.burn), "thick": node.radius})
 	for rock in wizard.get_tree().get_nodes_in_group("rocks"):
 		if (rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE
 				and wizard.eyes.sees_node(rock) and taken_in(rock.get_instance_id())):

@@ -424,7 +424,7 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	if worked.has(key):
 		return worked[key]
 	var harm := 0.0
-	var point := feet + Vector2(0.0, -10.0)
+	var point := feet + Vector2(0.0, -Touching.ASKED_HIGH)
 	for does: Dictionary in brain.notice.perils_at(point):
 		if WizardStatus.proof_against(wizard, does.get("kind", "")):
 			continue
@@ -459,8 +459,7 @@ func coming() -> Array[Dictionary]:
 		if not is_instance_valid(shot["node"]):  # gone since it was noted
 			continue
 		out.append({"eta": shot["eta"], "points": 0.0 if shield else float(shot["harm"]),
-			"dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"],
-			"whole": shot.get("whole", true)})
+			"dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"]})
 	for stone: Dictionary in brain.picture.stones:
 		out.append({"eta": stone["eta"], "points": stone["harm"], "x": stone["x"],
 			"half": Boulder.LANDING_RADIUS, "kind": "stone"})
@@ -525,13 +524,12 @@ func still_hit(feet: Vector2, within: float, rising := false) -> float:
 				var dir: Vector2 = thing["dir"]
 				var from: Vector2 = thing["node"].global_position
 				var middle := feet + WizardShow.center_offset()
-				escaped = within < eta and BrainPicture.clears(from, dir, middle, thing["thick"],
-					thing["whole"])
+				escaped = within < eta and BrainPicture.clears(from, dir, middle, thing["thick"])
 				# a leap begun now, as high as it will be when the shot arrives
 				if rising and eta < WizardMotion.air_time(wizard):
 					var up := -Wizard.JUMP_VELOCITY * eta - 0.5 * wizard.gravity * eta * eta
-					escaped = escaped or BrainPicture.clears(from, dir, middle + Vector2.UP * up, thing["thick"],
-						thing["whole"])
+					escaped = escaped or BrainPicture.clears(from, dir, middle + Vector2.UP * up,
+						thing["thick"])
 			"stone", "stroke":
 				escaped = (absf(feet.x - float(thing["x"])) > float(thing["half"]) + AttackModel.HALF_BODY
 						and within < eta)
