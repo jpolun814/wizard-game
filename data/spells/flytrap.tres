@@ -20,6 +20,7 @@ strikes = {
 "half": 28.0,
 "after": 0.5,
 "harm": 24.0,
+"states": {"dazed": 3.0},
 "waits": 60.0,
 "hits_caster": true
 }

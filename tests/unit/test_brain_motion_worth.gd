@@ -56,3 +56,8 @@ func test_a_deeper_pit_takes_longer_to_get_out_of() -> void:
 	var jump := Wizard.JUMP_VELOCITY * Wizard.JUMP_VELOCITY / (2.0 * gravity)
 	assert_gt(Motion.pit_seconds(120.0, gravity), Motion.pit_seconds(56.0, gravity))
 	assert_eq(Motion.pit_seconds(jump + 1.0, gravity), INF)
+
+
+func test_a_flytrap_is_known_to_daze_whoever_it_swallows() -> void:
+	var said: Dictionary = SpellData.spells["Flytrap"].strikes.get("states", {})
+	assert_eq(float(said.get("dazed", 0.0)), Flytrap.HOLD_SECONDS)
