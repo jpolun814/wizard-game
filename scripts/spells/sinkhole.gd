@@ -11,6 +11,7 @@ extends Node2D
 
 const HALF_WIDTH := 80.0  # the width of a pit drawn with no U to go by
 const DEPTH := 96.0  # and how deep a pit drawn with no U to go by is
+const JUMP_SPARE := 12.0  # how far under the top of a jump the deepest pit's rim stays
 static var pit := Motion.of("Sinkhole", "pit")
 # and the narrowest and widest a drawn U can make it
 static var least: float = pit["half_least"]
@@ -42,6 +43,13 @@ static func profile_of(drawn: PackedVector2Array, count: int) -> PackedFloat32Ar
 	return out
 
 
+## A depth as it is dug: never more than a wizard's jump clears, with a little to spare, so nobody
+## can be left at the bottom of a pit with straight sides, whatever the level.
+static func dug_depth(wanted: float) -> float:
+	var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+	return minf(wanted, Wizard.JUMP_VELOCITY * Wizard.JUMP_VELOCITY / (2.0 * gravity) - JUMP_SPARE)
+
+
 ## How the pit follows the line that was drawn: where it opens, how wide, how deep, and its profile.
 ## The line is laid onto the world as it was
 ## drawn, so the pit is as deep at each place as the line sinks below the ground there. A U drawn
@@ -50,10 +58,8 @@ static func profile_of(drawn: PackedVector2Array, count: int) -> PackedFloat32Ar
 ## `pit_term` is the pit at the cast's level (`Motion.of_level`): its depth limits grow with it.
 static func fit(world: World2D, drawn: PackedVector2Array, pit_term: Dictionary, count := 17,
 	ridges: MountainRidges = null) -> Dictionary:
-	# a wizard's jump clears a little more than the deepest limit, so nobody can be left at the bottom
-	# of a pit with straight sides
-	var shallowest := float(pit_term["deep_least"])
-	var deepest_limit := float(pit_term["deep_most"])
+	var shallowest := dug_depth(float(pit_term["deep_least"]))
+	var deepest_limit := dug_depth(float(pit_term["deep_most"]))
 	var box := GestureTemplates.bounds(drawn)
 	var lows := _lows(drawn, count)
 	var half := clampf(box.size.x * 0.5, least, most)

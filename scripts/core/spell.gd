@@ -328,6 +328,9 @@ func level_lines(level: int) -> PackedStringArray:
 		# the gain is read off grown itself, the same function that grows the number in the game: from a
 		# base of 1, a share ("10%" a level) comes out as its fraction, and a plain step as its own number
 		var gain := grown(key, 1.0, level) - 1.0
+		if key.begins_with("pit.deep"):  # no pit is dug deeper than a jump clears
+			var base := float(effect_of("pit")[key.get_slice(".", 1)])
+			gain = Sinkhole.dug_depth(grown(key, base, level)) / base - 1.0
 		if levels[key] is String:
 			out.append(_line(gain * 100.0, words, true))
 		elif words.begins_with("%"):
