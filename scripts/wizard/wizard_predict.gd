@@ -112,12 +112,16 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
 	WizardState.restore(w, own)
 	WizardStep.refresh_contact(w)
 	w.replaying = true
+	var casting_now := w.casting
 	for index in w.unacked.size():
 		var rec: InputRecord = w.unacked[index]
 		w.replay_back = w.unacked.size() - 1 - index  # (how far back from now this tick is)
+		# (the hand is not played over: each tick is run with whether a stroke was held on it)
+		w.casting = w.predicted.get(rec.tick, {}).get("casting", casting_now)
 		WizardStep.tick(w, rec.duplicate(), DELTA)
 		w.predicted[rec.tick] = WizardState.kept(w)  # (what was kept for these ticks is no longer so)
 	w.replaying = false
+	w.casting = casting_now
 	w.replay_back = 0
 	var gap := before.distance_to(w.global_position)
 	if gap > SNAP_LOG_PX:

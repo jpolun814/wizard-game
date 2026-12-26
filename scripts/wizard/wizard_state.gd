@@ -107,6 +107,7 @@ static func snapshot(w: Wizard) -> Dictionary:
 ## replay and the correction use it).
 static func kept(w: Wizard) -> Dictionary:
 	var out := snapshot(w)
+	out["casting"] = w.casting  # (the hand's, this machine's own: not in the packet; see reconcile)
 	for part: String in PARTS:
 		var timers: Dictionary = w.get(PARTS[part]).timers()
 		for field: String in timers:

@@ -98,3 +98,26 @@ func test_a_predicted_tick_ticks_the_coat_once() -> void:
 	Net.server_drives = false
 	assert_almost_eq(float(wizard.coat.timers()["show_in"]), 1.0 - WizardPredict.DELTA, 0.0001)
 	wizard.free()
+
+
+## A stroke held on a tick holds that tick's stamina back when it is played over, whatever the hand
+## does now.
+func test_a_tick_is_replayed_with_the_hand_it_had() -> void:
+	var wizard := _standing()
+	_predicted(wizard)
+	wizard.since_spend = 5.0
+	wizard.predicted.clear()
+	wizard.unacked.clear()
+	wizard.predicted[1] = WizardState.kept(wizard)
+	wizard.casting = true
+	wizard.predicted[2] = WizardState.kept(wizard)
+	wizard.casting = false
+	var record := InputRecord.new()
+	record.tick = 2
+	wizard.unacked.append(record)
+	var told := WizardState.snapshot(wizard)
+	told["position"] = wizard.global_position + Vector2(8.0, 0.0)
+	WizardPredict.reconcile(wizard, told, 1)
+	assert_almost_eq(wizard.since_spend, WizardPredict.DELTA, 0.0001, "held back from that tick")
+	assert_false(wizard.casting, "and the hand is as it is now")
+	wizard.free()
