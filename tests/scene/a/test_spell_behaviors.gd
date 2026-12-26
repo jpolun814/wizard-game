@@ -147,7 +147,7 @@ func test_mending_second_chance_forms_and_chant_box() -> void:
 	w.mending.say("mending", 1.0)
 	assert_gt(w.max_stamina, 100.0)
 
-	w.mending.arm()
+	SecondChance.arm(w)
 	w.take_damage(300)
 	assert_false(w.dead)
 	assert_gt(w.max_stamina, 0.0)

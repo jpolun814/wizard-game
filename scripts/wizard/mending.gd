@@ -3,9 +3,9 @@ extends RefCounted
 
 ## How a wizard heals, other than by a Glowcap: the quick chants, the heals that go on over time,
 ## sleep, the wound that is bought back, the stitch that pays
-## for each blow struck, the gamble, and the second chance. Reached as `wizard.mending`. Healing is
-## always maximum stamina (`Wizard.heal`), never more than the
-## wizard started with.
+## for each blow struck and the gamble (a second chance is armed and spent by `SecondChance`).
+## Reached as `wizard.mending`. Healing is always maximum stamina (`Wizard.heal`), never more than
+## the wizard started with.
 ##
 ## The laws of it, written here once and meant for every source (owner, 2026-11-22):
 ## - only one heal over time is on a wizard at a time: a new one takes the place of the old
@@ -28,8 +28,6 @@ const STITCH_SECONDS := 30.0
 const GAMBLE_STAKE := 30.0        # won three times in four, lost one in four (and a loss can kill)
 const GAMBLE_ODDS := 0.75
 const RESTORATION_GIVES := 120.0  # the long chant, said perfectly
-const SECOND_CHANCE_SHARE := 0.3  # a wizard brought back has this share of the most it could have
-const SECOND_CHANCE_GRACE := 1.5  # seconds no blow lands after it
 # seconds a Rest gives the body to come to rest before moving ends it
 const STILL_GRACE := 0.4
 const TINT := Color("#9be28a")
@@ -86,7 +84,6 @@ func left() -> float:
 	return -1.0
 
 
-## Once a frame, from the wizard.
 ## The heal over time and its clocks, as plain values for a snapshot (WizardState), so a replay
 ## mends as the server did.
 func timers() -> Dictionary:
@@ -118,6 +115,23 @@ func set_timers(t: Dictionary) -> void:
 	_losses = t["losses"].duplicate(true)
 
 
+## The server's word of the heal over time on this machine's own wizard (WizardState.restore): a
+## chant said or a shape drawn there begins it there alone, and this machine goes on with it from
+## here, so that each snapshot finds the two agreed. A Rest ends on a cast counted by this
+## machine's own count.
+func follow(which: String, left_now: float, rate_now: float) -> void:
+	_left = left_now
+	_rate = rate_now
+	if which == kind:
+		return
+	kind = which
+	_still = 0.0
+	_casts_at_start = wizard.casts_made
+	if kind in ["breathe", "mud_mask"]:
+		SelfMending.aura(wizard, kind)
+
+
+## Once a frame, from the wizard.
 func tick(delta: float) -> void:
 	_clock += delta
 	_room = minf(_room + CAP * delta, CAP)
@@ -146,7 +160,7 @@ func tick(delta: float) -> void:
 			if not wizard.asleep:  # woken by a blow, or by anything else that stood them up
 				end()
 				return
-			wizard.heal(SLEEP_RATE * delta)
+			_mend(SLEEP_RATE * delta)
 			if wizard.max_stamina >= Wizard.MAX_STAMINA:
 				WizardBody.wake(wizard)
 				end()
@@ -192,8 +206,14 @@ func pour(amount: float) -> float:
 	var whole := floorf(_carry)
 	if whole >= 1.0:
 		_carry -= whole
-		wizard.heal(whole)
+		_mend(whole)
 	return take
+
+
+## A heal over time mends a little. A person's machine under the dedicated server mends its own
+## copy too, as the server does: left to the snapshots it was taken back several times a second.
+func _mend(amount: float) -> void:
+	wizard.heal(amount, WizardNet.is_mine(wizard))
 
 
 ## The wizard casts or says something: it ends a Rest, which is stillness itself.
@@ -259,7 +279,7 @@ static func line_of(id: String) -> String:
 		"long_rest":
 			out = "+%d max stamina/sec" % roundi(SLEEP_RATE)
 		"second_chance":
-			out = "+%d max stamina" % roundi(Wizard.MAX_STAMINA * SECOND_CHANCE_SHARE)
+			out = "+%d max stamina" % roundi(Wizard.MAX_STAMINA * SecondChance.SHARE)
 		"restoration":
 			out = "up to +%d max stamina" % roundi(RESTORATION_GIVES)
 	return out
@@ -293,7 +313,7 @@ func say(id: String, power := 1.0) -> void:
 		"gamble":
 			_gamble()
 		"second_chance":
-			arm()
+			SecondChance.arm(wizard)
 
 
 ## Mends at once: the maximum and the stamina both rise by it (a Cauterize, a Mending, a
@@ -325,44 +345,6 @@ func _gamble() -> void:
 ## from world to world).
 func is_armed() -> bool:
 	return wizard.ledger.armed
-
-
-## Arms a second chance. One at a time: another does nothing while one is waiting.
-func arm() -> bool:
-	if wizard.ledger.armed:
-		FloatText.spawn(wizard.get_parent(), wizard.center() + Vector2(0, -44), "Already armed",
-			Color.GRAY, 0.9)
-		return false
-	wizard.ledger.armed = true
-	_show(Vector2(0.0, -20.0), 14)
-	return true
-
-
-## Death is at the door: a wizard with a second chance armed is brought back, at a share of what
-## they could have, to the last safe place they stood, and
-## no blow lands for a moment. True when they were saved. Works against every way of dying, since
-## every way ends in this question.
-func rescue() -> bool:
-	if not wizard.ledger.armed or wizard.dead or wizard.is_likeness():
-		return false
-	wizard.ledger.armed = false
-	end()
-	Substances.relieve(wizard)
-	wizard.lungs.smother(false)
-	wizard.lungs.air = Lungs.BREATH
-	wizard.max_stamina = roundf(Wizard.MAX_STAMINA * SECOND_CHANCE_SHARE)
-	wizard.stamina = wizard.max_stamina
-	if wizard.safe_place.at() != Vector2.INF:
-		wizard.global_position = wizard.safe_place.at()
-		wizard.reset_physics_interpolation()
-	wizard.velocity = Vector2.ZERO
-	WizardBody.give_grace(wizard, SECOND_CHANCE_GRACE)
-	var at := wizard.center()
-	Fx.pop(wizard.get_parent(), at, "magic_02", Color("#fff2b0"), 90.0, 0.8, 1.6, 2.0)
-	Fx.burst(wizard.get_parent(), at, Color("#fff2b0"), 24, 200.0, 0.6, true)
-	FloatText.spawn(wizard.get_parent(), at + Vector2(0, -50), "Second chance", Color("#fff2b0"), 1.2,
-		1.6)
-	return true
 
 
 ## True when the wizard has moved or cast since a Rest began.

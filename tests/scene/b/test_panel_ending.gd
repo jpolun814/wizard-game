@@ -30,7 +30,7 @@ func test_the_panels_win_beats_a_rival_in_any_safety() -> void:
 	rivals[0].take_damage(1)  # just struck
 	rivals[1].untouchable = 30.0  # as after a second chance
 	rivals[2].frozen_time = 30.0
-	rivals[3].mending.arm()
+	SecondChance.arm(rivals[3])
 	rivals[4].veil = 3
 	rivals[5].bear.begin()
 	rivals[6].golem.begin()
@@ -40,7 +40,7 @@ func test_the_panels_win_beats_a_rival_in_any_safety() -> void:
 
 func test_the_panels_loss_beats_a_person_in_any_safety() -> void:
 	var world := await _first_world()
-	world.player.mending.arm()
+	SecondChance.arm(world.player)
 	world.player.bear.begin()
 	world.player.untouchable = 30.0
 	world.match_end.debug_lose()

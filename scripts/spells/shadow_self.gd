@@ -189,7 +189,7 @@ func take_damage(_amount: int, _grace_hit := true, _projectile := false, _source
 	pass
 
 
-func heal(_amount: float) -> void:
+func heal(_amount: float, _predicted := false) -> void:
 	pass
 
 

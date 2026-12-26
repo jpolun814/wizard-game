@@ -21,6 +21,9 @@ const VELOCITY_ROOM := POSITION_ROOM / (float(NetSnapshot.SEND_EVERY) * DELTA)
 ## and by the dust of counting a tick off a float.
 const TIMER_ROOM := DELTA + 0.001
 const STAMINA_ROOM := 1.0  # stamina is drawn as a bar; a pace changes only when it is none
+# What turns a blow away is the server's to count, by its own ticks, and no step here reads it: it
+# is shown as told and never takes the body back.
+const SERVERS_OWN: Array[String] = ["grace", "untouchable", "veil_cool"]
 
 
 ## One frame of the person's own wizard: the keys become a record, the step is taken with it,
@@ -72,14 +75,14 @@ static func differing(mine: Dictionary, server: Dictionary) -> Array[String]:
 	for key: String in server:
 		if not mine.has(key) or key in WizardState.NOT_SETTABLE or key == "world_ticks":
 			continue  # (the world's clock is set at a restore: the tick a record runs on moves)
+		if key in SERVERS_OWN:
+			continue
 		var told: Variant = server[key]
 		var kept: Variant = mine[key]
 		match typeof(told):
 			TYPE_FLOAT, TYPE_INT:
 				var room := TIMER_ROOM
-				if key == "grace":
-					room = 1.0  # (a count of ticks: one apart, as a timer may be)
-				elif key == "stamina" or key == "max_stamina":
+				if key == "stamina" or key == "max_stamina":
 					room = STAMINA_ROOM
 				elif key == "wind":
 					room = VELOCITY_ROOM  # (a speed, and a slope of the wind in the body's height)
@@ -102,6 +105,9 @@ static func differing(mine: Dictionary, server: Dictionary) -> Array[String]:
 static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
 	while not w.unacked.is_empty() and w.unacked[0].tick <= ack:
 		w.unacked.pop_front()
+	for key: String in SERVERS_OWN:
+		if own.has(key):
+			w.set(key, own[key])  # (the blink after a hit: see WizardShow)
 	var before := w.global_position
 	if w.predicted.has(ack) and agrees(w.predicted[ack], own):
 		# the server and this machine agree about the body after that record, so nothing is taken

@@ -177,7 +177,7 @@ func test_recovery_gives_back_only_what_the_wizard_lost() -> void:
 	wizard.take_damage(30, false)
 	WizardBody.lose_max(wizard, 5.0)
 	assert_eq(wizard.mending.recent_loss(), 35.0)
-	wizard.mending.arm()
+	SecondChance.arm(wizard)
 	wizard.take_damage(9999, false)
 	assert_eq(wizard.mending.recent_loss(), minf(100.0, Mending.RECOVERY_MOST), "all it had")
 	wizard.free()
@@ -185,7 +185,7 @@ func test_recovery_gives_back_only_what_the_wizard_lost() -> void:
 
 func test_nothing_lands_just_after_a_second_chance() -> void:
 	var wizard := _wizard(Vector2.ZERO)
-	wizard.mending.arm()
+	SecondChance.arm(wizard)
 	wizard.take_damage(9999)
 	assert_false(wizard.dead)
 	var back := wizard.max_stamina
@@ -198,7 +198,7 @@ func test_nothing_lands_just_after_a_second_chance() -> void:
 	wizard.take_damage(20, true, false, source)
 	assert_eq(wizard.veil, 1, "a veil is not spent on it")
 	wizard.veil = 0
-	_step(wizard, Mending.SECOND_CHANCE_GRACE + 0.05)
+	_step(wizard, SecondChance.GRACE + 0.05)
 	wizard.take_damage(20, true, false, source)
 	assert_eq(wizard.max_stamina, back - 20.0, "and then they do")
 	wizard.free()
@@ -409,7 +409,7 @@ func test_nothing_swallows_a_lost_gamble() -> void:
 		wizard.free()
 	var doomed := _wizard(Vector2.ZERO)
 	doomed.max_stamina = 20.0
-	doomed.mending.arm()
+	SecondChance.arm(doomed)
 	_lose_a_gamble(doomed)
 	assert_false(doomed.dead, "a second chance answers it")
 	assert_false(doomed.mending.is_armed())

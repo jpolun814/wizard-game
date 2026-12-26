@@ -492,9 +492,10 @@ func thaw() -> void:
 
 
 ## Mends the wizard: the most stamina they can have rises by this much, and so does the stamina they
-## have (never past the greatest a wizard can have).
-func heal(amount: float) -> void:
-	if is_likeness() or dead:
+## have (never past the greatest a wizard can have). Only the driving machine mends a wizard, but
+## for a heal over time, which a person's own machine `predicted`s (see `Mending`).
+func heal(amount: float, predicted := false) -> void:
+	if (is_likeness() and not predicted) or dead:
 		return
 	if bear.on:
 		bear.mend(roundi(amount))  # a bear is not mended: the wizard under it is
@@ -502,7 +503,8 @@ func heal(amount: float) -> void:
 	var before := max_stamina
 	max_stamina = minf(max_stamina + amount, MAX_STAMINA)
 	stamina = minf(stamina + amount, max_stamina)
-	if max_stamina > before and amount >= 1.0:
+	# (what is predicted is not written down: a replay would write it again)
+	if max_stamina > before and amount >= 1.0 and not is_likeness():
 		MatchRecorder.event(self, "heal",
 			{"id": get_instance_id(), "amount": snappedf(max_stamina - before, 0.1)})
 
@@ -698,7 +700,10 @@ func _physics_process(delta: float) -> void:
 		PerfTimer.begin(&"eyes")
 		eyes.follow(delta)
 		PerfTimer.end(&"eyes")
-		if Net.netserver and brain == null and peer != 0 and is_multiplayer_authority():
+		if WizardNet.runs_on_records(self):
+			# (what turns blows away is counted by the clock the blows are struck by, the server's:
+			# counted by their records it stood still while they were late and ran fast after)
+			WizardBody.tick_safety(self, delta)
 			WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
 			return
 		WizardHand.mind_first(self, delta)

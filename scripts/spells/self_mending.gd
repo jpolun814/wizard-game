@@ -28,23 +28,23 @@ static func cauterize(wizard: Wizard, gives := CAUTERIZE_GIVES) -> void:
 static func breathe(wizard: Wizard, rate := -1.0) -> void:
 	wizard.mending.begin("breathe", rate)
 	Sfx.cue("Breathe", "mend", wizard.center(), -4.0)
-	_aura(wizard, "breathe", Color(0.92, 0.97, 1.0, 0.55), "smoke_01")
+	aura(wizard, "breathe")
 
 
 ## Covers the wizard in healing mud: a mend of some seconds that nothing ends.
 static func mud_mask(wizard: Wizard, rate := -1.0) -> void:
 	wizard.mending.begin("mud_mask", rate)
 	Sfx.cue("Mud Mask", "mend", wizard.center(), -4.0)
-	_aura(wizard, "mud_mask", Color(0.42, 0.3, 0.2, 0.9), "dirt_01")
+	aura(wizard, "mud_mask")
 
 
-## Motes that go about the wizard for as long as their heal goes on.
-static func _aura(wizard: Wizard, kind: String, color: Color, texture: String) -> void:
+## Motes that go about the wizard for as long as their heal goes on (Breathe's or Mud Mask's).
+static func aura(wizard: Wizard, kind: String) -> void:
 	for old in wizard.get_children():
 		if old is MendAura and old.kind == kind:
 			old.queue_free()
-	var aura := MendAura.new()
-	aura.kind = kind
-	aura.color = color
-	aura.texture_name = texture
-	wizard.add_child(aura)
+	var motes := MendAura.new()
+	motes.kind = kind
+	motes.color = Color(0.92, 0.97, 1.0, 0.55) if kind == "breathe" else Color(0.42, 0.3, 0.2, 0.9)
+	motes.texture_name = "smoke_01" if kind == "breathe" else "dirt_01"
+	wizard.add_child(motes)

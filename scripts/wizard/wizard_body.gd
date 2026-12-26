@@ -140,7 +140,7 @@ static func check_death(w: Wizard) -> void:
 		if world != null and (world.leaving or world.match_end.won):
 			w.max_stamina = 1.0
 			return
-		if w.mending.rescue():  # a second chance, armed: every way of dying comes to this question
+		if SecondChance.rescue(w):  # a second chance, armed: every way of dying comes to this question
 			return
 		w.max_stamina = 0.0
 		w.dead = true
@@ -168,8 +168,9 @@ static func pass_away(w: Wizard) -> void:
 	GameCamera.shake_near(w.get_tree(), w.global_position, 0.18, Wizard.FALL_SHAKE_REACH)
 
 
-## The timers and the stamina of a frame: what runs out, what comes back, the breath.
-static func tick_timers(w: Wizard, delta: float) -> void:
+## One tick less of everything that turns a blow away: the pause after a hit, the safety after a
+## second chance, and a Crimson Veil's pause.
+static func tick_safety(w: Wizard, delta: float) -> void:
 	w.grace = maxi(w.grace - 1, 0)
 	w.untouchable = maxf(w.untouchable - delta, 0.0)
 	for id: int in w.source_grace.keys():
@@ -177,6 +178,12 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 		if w.source_grace[id] <= 0:
 			w.source_grace.erase(id)
 	w.veil_cool -= delta
+
+
+## The timers and the stamina of a frame: what runs out, what comes back, the breath.
+static func tick_timers(w: Wizard, delta: float) -> void:
+	if not WizardNet.runs_on_records(w):
+		tick_safety(w, delta)  # (else once a tick of the server's: see Wizard._physics_process)
 	if w.fainted:
 		w.faint_left -= delta
 		w.since_spend = 0.0  # nothing comes back while they are down

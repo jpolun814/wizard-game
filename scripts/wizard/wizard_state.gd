@@ -28,6 +28,7 @@ const PARTS := {
 
 ## The state as a dictionary of plain values (vectors, numbers, flags, arrays).
 static func snapshot(w: Wizard) -> Dictionary:
+	var mend := w.mending.timers()
 	return {
 		"position": w.global_position,
 		"velocity": w.velocity,
@@ -54,11 +55,15 @@ static func snapshot(w: Wizard) -> Dictionary:
 		"surf_time": w.surf_time,
 		"grace": w.grace,
 		"untouchable": w.untouchable,
-		"source_grace": w.source_grace.duplicate(),
 		"facing": w.facing,
 		"flying": w.flying,
 		"fly_box": w.fly_box,
 		"fainted": w.fainted,
+		"asleep": w.asleep,
+		# a heal over time, which a chant or a drawing begins on the server alone
+		"mend_kind": w.mending.kind,
+		"mend_left": mend["left"],
+		"mend_rate": mend["rate"],
 		"faint_left": w.faint_left,
 		"dead": w.dead,
 		"drawn": w.drawn,
@@ -130,6 +135,10 @@ static func restore(w: Wizard, snap: Dictionary) -> void:
 			World.set_ticks(w.get_tree(), int(snap[key]))
 		elif key == "golem_on":
 			w.golem.follow(snap[key])
+		elif key == "mend_kind":
+			w.mending.follow(snap[key], snap["mend_left"], snap["mend_rate"])
+		elif key in ["mend_left", "mend_rate"]:
+			pass  # (read with mend_kind)
 		elif key == "afraid_of":
 			var scene := w.get_parent()
 			w.afraid_of = (scene.get_node_or_null(NodePath(String(snap[key]))) as Wizard

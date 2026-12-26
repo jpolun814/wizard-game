@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_to_group("lasting")
 	add_to_group("springs")
 	add_to_group("waters")
+	add_to_group("touchers")
 	z_index = 1
 	for old: HealingSpring in get_tree().get_nodes_in_group("springs"):
 		if (old != self and is_instance_valid(old) and old.caster == caster
@@ -62,10 +63,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if is_instance_valid(wizard) and not wizard.dead and standing_in(wizard.global_position):
-			wizard.mending.pour(gives * delta)
 	queue_redraw()
+
+
+## A wizard's own step in the water (WizardStep, the group "touchers"): it mends there, so that a
+## person's machine mends its copy as the dedicated server does, and a replay mends it again.
+func touch(wizard: Wizard) -> void:
+	if not wizard.dead and standing_in(wizard.global_position):
+		wizard.mending.pour(gives * wizard.get_physics_process_delta_time())
 
 
 ## True when a point at someone's feet is in the spring.

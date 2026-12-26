@@ -452,7 +452,10 @@ func _wizards() -> void:
 			continue
 		var id := w.get_instance_id()
 		var brain := w.brain
-		var fields := {"id": id, "name": String(w.name), "kind": "brain" if brain != null else "person",
+		# (a likeness has no brain, so whether a person plays it is asked of the wizard: on a machine
+		# that joined a game no other wizard has one)
+		var kind := "person" if brain == null and w.human else "brain"
+		var fields := {"id": id, "name": String(w.name), "kind": kind,
 			"level": brain.level if brain != null else 0,
 			"x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x),
 				"vy": int(w.velocity.y), "facing": int(w.facing), "floor": WizardNet.stands(w),
