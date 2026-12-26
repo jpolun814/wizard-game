@@ -289,6 +289,16 @@ var bear: WildShape = WildShape.new(self)
 var golem: GolemForm = GolemForm.new(self)
 # the school being drawn (set by the arena); the trail and the sparks take it
 var cast_color := Color.WHITE
+# `casting` and `cast_color` as the driving machine has them. A person's own hand is ahead of the
+# server that drives their wizard, so these are not sent onto the two themselves: a likeness takes
+# them (see WizardNet.follow), and a person's own wizard takes a new color while it draws nothing
+# (a cast the server makes for them, a chant's)
+var net_casting := false
+var net_cast_color := Color.WHITE:
+	set(color):
+		if color != net_cast_color and not (casting and WizardNet.is_mine(self)):
+			cast_color = color
+		net_cast_color = color
 # the machine that drives this wizard, as a peer id; 0 for this machine. Set before the wizard
 # enters the tree
 var peer := 0

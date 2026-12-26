@@ -55,7 +55,7 @@ static func share(w: Wizard) -> void:
 	var config := SceneReplicationConfig.new()
 	# (under the dedicated server a rival's stamina is private: Insight asks, see RevealNet)
 	var always := ["net_position", "net_velocity", "net_facing", "stamina", "max_stamina",
-		"cast_color", "casting"]
+		"net_cast_color", "net_casting"]
 	if Net.server_drives:
 		always.erase("stamina")
 		always.erase("max_stamina")
@@ -87,6 +87,8 @@ static func tell_others(w: Wizard) -> void:
 	w.net_position = w.global_position
 	w.net_velocity = w.velocity
 	w.net_facing = w.facing
+	w.net_casting = w.casting
+	w.net_cast_color = w.cast_color
 	w.marks = (
 		(Wizard.FROZEN if w.is_frozen() else 0)
 		| (Wizard.SHIELDED if WizardStatus.has_shield(w) else 0)
@@ -145,6 +147,7 @@ static func follow(w: Wizard) -> void:
 	w.golem.follow(w.marks & Wizard.GOLEM != 0)
 	w.velocity = w.net_velocity  # (what its animation reads)
 	w.facing = w.net_facing
+	w.casting = w.net_casting
 	if w.global_position.distance_to(w.net_position) > Wizard.SNAP:
 		w.global_position = w.net_position
 		w.reset_physics_interpolation()

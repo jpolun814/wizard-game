@@ -42,6 +42,15 @@ func _serve(people: Array[int]) -> void:
 	Net.dedicated = true
 
 
+## Makes this machine one a person joined to the dedicated server with (to a server that is not
+## there).
+func _join_the_server() -> void:
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
+	Net.server_drives = true
+
+
 func _first_world() -> World:
 	_host.state.first_biome = "graveyard"
 	_host.go(TestWorlds.WORLD_SCENE)

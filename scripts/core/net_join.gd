@@ -33,7 +33,8 @@ extends RefCounted
 ## before (Terrain._dug_before); the word that a match was decided says who won it
 ## (World._stay_here).
 ## 11 (2026-12-26): oil and plants say when they catch fire (ThingNet), and have names every
-## machine shares for it.
+## machine shares for it; a wizard's drawing and its color are sent as `net_casting` and
+## `net_cast_color`.
 const PROTOCOL := 11
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

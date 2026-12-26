@@ -28,10 +28,7 @@ func test_the_dedicated_server_says_when_oil_and_plants_catch_fire() -> void:
 
 func test_a_persons_copy_of_oil_and_plants_burns_when_the_server_says() -> void:
 	var world := await _first_world()
-	var peer := ENetMultiplayerPeer.new()
-	assert_eq(peer.create_client("127.0.0.1", 1), OK)
-	multiplayer.multiplayer_peer = peer
-	Net.server_drives = true
+	_join_the_server()
 	var made := _oil_and_thorns(world)
 	await wait_physics_frames(3)
 	_set_alight(world, made)
@@ -46,6 +43,73 @@ func test_a_persons_copy_of_oil_and_plants_burns_when_the_server_says() -> void:
 	await wait_physics_frames(2)
 	assert_true(thorns.is_burning(), "the thorns stand unburnt")
 	assert_gt(_burning_ground(made[2]), 0, "no fire where the oil was")
+
+
+## The server has not read a stroke yet when the person draws it (#339): its older word must not
+## put the drawing out. A rival's drawing is still the server's to tell.
+func test_a_persons_own_drawing_is_not_undone_by_the_servers_older_word() -> void:
+	var world := await _first_world()
+	_join_the_server()
+	var at := world.player.global_position
+	var own := ArenaSpawns.add_person(world, multiplayer.get_unique_id(), at + Vector2(40, 0))
+	own.set_physics_process(false)
+	_hear(own, false, Color.BLUE)  # (the last spell's color)
+	own.casting = true
+	own.cast_color = Color.RED
+	_hear(own, false, Color.BLUE)
+	assert_true(own.casting, "the drawing went out")
+	assert_eq(own.cast_color, Color.RED, "it took the last spell's color")
+	var rival := ArenaSpawns.add_person(world, 2, at + Vector2(80, 0))
+	rival.set_physics_process(false)
+	_hear(rival, true, Color.RED)
+	WizardNet.follow(rival)
+	assert_true(rival.casting, "a rival is not seen drawing")
+	assert_eq(rival.cast_color, Color.RED)
+	# one thrown into a fight has the game draw for them, on the server alone
+	_hear(own, true, Color.BLUE)
+	own.rage_time = 5.0
+	WizardPredict.step(own, 1.0 / 60.0)
+	assert_true(own.casting, "the drawing the game does for them is not seen")
+
+
+## What the server's synchronizer brings a wizard about its drawing, as the engine sets it.
+func _hear(wizard: Wizard, drawing: bool, color: Color) -> void:
+	var sync := wizard.get_node(^"Sync") as MultiplayerSynchronizer
+	for path: NodePath in sync.replication_config.get_properties():
+		var property := String(path.get_concatenated_subnames())
+		if property.ends_with("casting"):
+			wizard.set(property, drawing)
+		elif property.ends_with("cast_color"):
+			wizard.set(property, color)
+
+
+## A stroke that is right and costs too much is a miss, as it is for a person alone (#339).
+func test_a_cast_too_dear_for_a_person_on_the_dedicated_server_is_a_miss() -> void:
+	var world := await _first_world()
+	_join_the_server()
+	var before := world.state.stats.misses
+	world.casting.told("alarm", "", Color.WHITE, false, 0.9, 0)
+	assert_eq(world.state.stats.misses, before + 1)
+
+
+## Lightning lifts the dark on a person's screen, so what it shows there is seen by the judgment
+## too, wherever the server's own wizard stands (#339).
+func test_lightning_lifts_an_eclipse_for_whoever_it_strikes_near() -> void:
+	var world := await _world_on_the_server([1, 0])
+	var from := world.player.global_position + Vector2(3000, -40)
+	var to := from + Vector2(300, 0)
+	var dark := Eclipse.new()
+	world.add_child(dark)
+	dark._age = Eclipse.DEEPEN  # (the dark has settled: a server left alone soon leaves the world)
+	assert_true(SpellTargets.sight_blocked(get_tree(), from, to, null), "no dark to lift")
+	ScreenFlash.strike(get_tree(), from)
+	var seen := false
+	for frame in 8:
+		await wait_process_frames(1)
+		seen = seen or not SpellTargets.sight_blocked(get_tree(), from, to, null)
+	assert_true(seen, "nothing is made out by the flash")
+	await wait_seconds(0.8)
+	assert_true(SpellTargets.sight_blocked(get_tree(), from, to, null), "the dark does not come back")
 
 
 ## A slick of oil and a thicket beside the person's wizard, as a cast makes them, and the spot the
