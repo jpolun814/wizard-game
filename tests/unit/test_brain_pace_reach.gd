@@ -114,3 +114,70 @@ func test_a_vacuum_is_worth_the_breathing_it_is_likely_to_take() -> void:
 	body = _brain.picture.body_of(_me, _me.global_position, true)
 	assert_eq(AttackModel.harm_to(spell, body, 80.0), 0.0, "stone does not breathe")
 	_me.golem.on = false
+
+
+## A bough of the test's own, over the floor at a spot.
+func _bough(over: Vector2) -> StaticBody2D:
+	var bough := StaticBody2D.new()
+	bough.collision_layer = 16
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(200.0, 16.0)
+	shape.shape = box
+	bough.add_child(shape)
+	_lab.add_child(bough)
+	bough.global_position = over + Vector2(0.0, 8.0)
+	return bough
+
+
+func _standing_at(feet: Vector2) -> Dictionary:
+	return {"seen": true, "shield": false, "grounded": true, "feet": feet,
+		"center": feet + WizardShow.center_offset(), "dist": 150.0}
+
+
+func test_a_sinkhole_is_no_blow_at_someone_on_a_bough() -> void:
+	var floor_at := _me.global_position + Vector2(150.0, 0.0)
+	var up := floor_at + Vector2(0.0, -120.0)
+	var bough := _bough(up)
+	await wait_physics_frames(3)
+	assert_true(_brain.attack.possible("Sinkhole", _standing_at(floor_at + Vector2(200.0, 0.0))),
+		"on the rock")
+	assert_false(_brain.attack.possible("Sinkhole", _standing_at(up)), "on a bough")
+	assert_true(_brain.attack.possible("Stalagmite", _standing_at(up)), "it rises from a bough")
+	bough.free()
+
+
+func test_a_sinkhole_digs_under_someone_on_a_ridge_of_the_peaks() -> void:
+	var up := _me.global_position + Vector2(150.0, -120.0)
+	var ridges := MountainRidges.new()
+	ridges.ridges = [PackedVector2Array([up + Vector2(-100.0, 0.0), up + Vector2(100.0, 0.0)])]
+	_lab.add_child(ridges)
+	ridges._rebuild_body()
+	await wait_physics_frames(3)
+	assert_true(_brain.attack.possible("Sinkhole", _standing_at(up)), "the pit sinks the ridge")
+	ridges.free()
+
+
+func test_a_rivals_sinkhole_is_no_threat_on_a_bough() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(200.0, 0.0))
+	var bough := _bough(_me.global_position + Vector2(0.0, -120.0))
+	await wait_physics_frames(3)
+	_brain._sense(0.1)
+	var floor_at := _me.global_position
+	var up := floor_at + Vector2(0.0, -120.0)
+	var spell: Spell = SpellData.spells["Sinkhole"]
+	_brain.threat.refresh()
+	_brain.threat._digging = true
+	_brain.threat._tables[_rival.get_instance_id()] = [{"spell": spell, "does": spell.strikes,
+		"falls": 0, "digs": true, "p": 1.0, "points": 10.0, "draw": 0.5}]
+	var foe: Dictionary = _brain.picture.foes[0]
+	assert_gt(_brain.threat.rate_from(foe, floor_at), 0.0, "on the rock")
+	assert_eq(_brain.threat.rate_from(foe, up), 0.0, "on a bough")
+	# open rock and the bough's top, as far off as each other and with nothing over either: only what
+	# is underfoot can tell the two answers apart
+	var between := foe.duplicate()
+	between["feet"] = floor_at + Vector2(200.0, -60.0)
+	var open_rock := floor_at + Vector2(400.0, 0.0)
+	assert_gt(_brain.threat.rate_from(between, open_rock), 0.0, "rock, asked from between them")
+	assert_eq(_brain.threat.rate_from(between, up), 0.0, "bough, as far off")
+	bough.free()

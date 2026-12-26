@@ -230,6 +230,12 @@ static func _already(target: Dictionary, state: String) -> float:
 	return float((target["left"] as Dictionary).get(state, 0.0))
 
 
+## Whether it digs the ground away, as a Sinkhole does: that opens in the rock, where every other
+## spell put on the ground lands on a bough too.
+static func digs(spell: Spell) -> bool:
+	return not spell.effect_of("pit").is_empty()
+
+
 ## Whether the spell can reach a rival or a creature (its row of the picture) from where the wizard
 ## stands, as things are.
 func possible(spell_name: String, foe: Dictionary) -> bool:
@@ -263,7 +269,7 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 		"roof":
 			ok = brain.ground.ceiling_over(target)
 		"ground", "world", "roll":
-			ok = foe["grounded"]
+			ok = foe["grounded"] and (not digs(spell) or brain.ground.on_rock(foe["feet"]))
 		"body":
 			ok = foe["grounded"] and not WizardShow.shifted(wizard)
 		"creature":
@@ -443,7 +449,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 			off.x *= signf((foe["center"] as Vector2).x - wizard.center().x)
 		var from := ((foe["center"] as Vector2) + off).distance_to(wizard.center())
 		cost += states_worth(spell, brain.picture.me, theirs, theirs, level, from)
-	elif does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY:
+	elif (does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY
+			and (not digs(spell) or brain.ground.on_rock(wizard.global_position))):
 		var me: Dictionary = brain.picture.me
 		var clear := (float(does["half"]) + HALF_BODY - mine) / maxf(BrainPicture.pace_of(me), 1.0)
 		caught = 1.0 if warned < clear else 0.0

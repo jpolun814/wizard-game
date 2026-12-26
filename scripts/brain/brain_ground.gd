@@ -84,6 +84,18 @@ static func falls_on(does: Dictionary, over: Dictionary) -> bool:
 	return true
 
 
+## Whether what stands at these feet stands on what can be dug, the rock or a ridge of the peaks,
+## not on a bough or a plank over it (a Sinkhole drawn there opens below them). The first thing met from just over the feet down, over the
+## depth of a plank's wood; with nothing there, the rock is taken to be under them.
+func on_rock(feet: Vector2) -> bool:
+	var depth := Vector2(0.0, SpellTargets.IN_WOOD)
+	var hit := look_along(feet - depth, feet + depth, SpellTargets.STANDS)
+	if hit.is_empty():
+		return true
+	var body: CollisionObject2D = hit["collider"]
+	return body.collision_layer & 1 != 0 or body.get_parent() is MountainRidges
+
+
 ## Whether there is a ceiling over a point that an icicle could hang from.
 func ceiling_over(point: Vector2) -> bool:
 	if not wizard.eyes.on_screen(point):

@@ -84,6 +84,8 @@ Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing),
 
 **Drowning** (`strikes` `drowns`: Vacuum) takes nothing while the body has air (`Lungs.BREATH` seconds) and then `harm` every `every` seconds until it ends, so what counts is the time it is expected to hold past the air. One `kept_up` ends when its caster casts again, at the recorded rate, so that wait is exponential: `(e^(-rate x air) - e^(-rate x lasts)) / rate` seconds. No law of blows touches it (a veil, a hex, ice), and stone does not breathe. The chants a held breath stops are not priced: there is no figure for their share of casting.
 
+**What digs** (a part `pit`) opens in the rock, or in a ridge of the peaks. It is no blow and no threat for one who stands on a bough or a plank over the rock (`BrainGround.on_rock`); every other spell put on the ground lands on a bough too.
+
 **A pool's shock** (`strikes` `shock`) is never on the one a blow strikes. It is counted for whoever else stands in that water with the one cast at (`PondQueries.shared`), and for the one cast at when the blow misses; a caster in that water is charged it too.
 
 ## Giving up, waiting and getting stuck

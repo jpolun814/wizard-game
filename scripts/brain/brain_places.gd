@@ -127,6 +127,8 @@ func _note_blows() -> void:
 		var over: Dictionary = brain.ground.overhead(foe["center"])
 		for name: String in ready:
 			var spell: Spell = SpellData.spells[name]
+			if AttackModel.digs(spell) and not brain.ground.on_rock(foe["feet"]):
+				continue
 			var level := wizard.ledger.level(name)
 			var worth := (AttackModel.harm_to(spell, foe, foe["dist"], level) * w
 				+ AttackModel.states_worth(spell, foe, theirs, brain.threat.my_rate * w, level))

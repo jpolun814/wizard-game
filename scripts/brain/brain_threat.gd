@@ -35,6 +35,7 @@ var _bands := {}     # the recorded distances of fights, read once
 var _overhead := {}  # tile -> what is over it (see _over)
 # the `strikes` of each spell of theirs that falls from overhead: its place here is its bit in _over
 var _falling: Array[Dictionary] = []
+var _digging := false  # one of them may hold what digs: only then is it asked what is rock
 # [id, from, to] (24 px squares) -> whether the way between is clear, kept for one look
 var _lines := {}
 # what has been worked out of a rival at a distance and cover, kept for one look (see rate_from)
@@ -93,6 +94,7 @@ func refresh() -> void:
 	_looked = now
 	_of = of
 	_falling = []
+	_digging = false
 	_tables = {}
 	_all = 0.0
 	var me: Dictionary = brain.picture.me
@@ -120,7 +122,9 @@ func refresh() -> void:
 			if does["by"] == "sky":
 				falls = 1 << _falling.size()
 				_falling.append(does)
-			table.append({"spell": spell, "does": does, "falls": falls, "p": float(spells[name]),
+			_digging = _digging or AttackModel.digs(spell)
+			table.append({"spell": spell, "does": does, "falls": falls, "digs": AttackModel.digs(spell),
+				"p": float(spells[name]),
 				"points": harm + states,
 				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
 		_tables[other.get_instance_id()] = table
@@ -178,9 +182,10 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	var over := _over(point)
 	var key: Variant = (
 		"%d|%d|%d|%d|%d" % [other.get_instance_id(), int(dist / GRAIN),
-			(1 if clear_way else 0) | (2 if over[1] else 0), int(over[0]), int(pace)]
+			(1 if clear_way else 0) | (2 if over[1] else 0) | (4 if over[2] else 0), int(over[0]),
+			int(pace)]
 		if blocked.is_empty()
-		else [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1],
+		else [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1], over[2],
 			pace, blocked]
 	)
 	if _harms.has(key):
@@ -199,6 +204,8 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 			"around"] or does.get("sight", false)):
 			continue
 		if by == "sky" and not int(over[0]) & int(row["falls"]) or by == "roof" and not over[1]:
+			continue
+		if row["digs"] and not over[2]:
 			continue
 		var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
 		if dist > reach + AttackModel.HALF_BODY:
@@ -227,8 +234,9 @@ func _in_reach(dist: float) -> float:
 	return share
 
 
-## Which of what falls from overhead (a bit for each of `_falling`) comes down on a place, and
-## whether there is rock over it to hang from: asked once a place between refreshes.
+## Which of what falls from overhead (a bit for each of `_falling`) comes down on a place, whether
+## there is rock over it to hang from, and whether it stands on the rock: asked once a place between
+## refreshes.
 func _over(point: Vector2) -> Array:
 	var key := Vector2i(point / 24.0)
 	if not _overhead.has(key):
@@ -237,7 +245,8 @@ func _over(point: Vector2) -> Array:
 		for k in _falling.size():
 			if BrainGround.falls_on(_falling[k], above):
 				falls |= 1 << k
-		_overhead[key] = [falls, brain.ground.ceiling_over(point)]
+		_overhead[key] = [falls, brain.ground.ceiling_over(point),
+			not _digging or brain.ground.on_rock(point - WizardShow.center_offset())]
 	return _overhead[key]
 
 
@@ -359,6 +368,9 @@ func coming() -> Array[Dictionary]:
 			continue
 		if name != "" and does["by"] in OUT_OF_HAND_STROKES:
 			continue
+		var digs := name != "" and AttackModel.digs(SpellData.spells[name])
+		if digs and not brain.ground.on_rock(wizard.global_position):
+			continue
 		var half: float = does.get("half", 0.0)
 		if name != "" and absf(me.x - rect.get_center().x) > maxf(rect.size.x * 0.5,
 			half) + AttackModel.HALF_BODY:
@@ -372,6 +384,7 @@ func coming() -> Array[Dictionary]:
 				var did: Dictionary = row["does"]
 				var wide: float = did.get("half", 0.0)
 				if (not did["by"] in OUT_OF_HAND_STROKES
+					and (not row["digs"] or brain.ground.on_rock(wizard.global_position))
 					and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + AttackModel.HALF_BODY):
 					points += float(row["p"]) * float(row["points"])
 			if points <= 0.0:
