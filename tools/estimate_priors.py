@@ -168,13 +168,11 @@ def main():
                 if world == "Lab":
                     break
             elif k == "wizard" and r.get("anim") != "death":
-                # historical log net_2026-12-08T09-38-34_w1 has one row spliced by two local
-                # processes writing the same filename ("level": 0, "x": 16144 -> "lev": 16144,
-                # or "t": "object")
+                # old logs have rows spliced by two writers of one file that still parse
+                # ("level": 0, "x": 16144 -> "lev": 16144)
                 if (
                     "x" not in r
                     or "y" not in r
-                    or not isinstance(r.get("t"), (int, float))
                     or not isinstance(r["x"], (int, float))
                     or not isinstance(r["y"], (int, float))
                 ):
@@ -190,11 +188,11 @@ def main():
             elif k == "page":
                 pages.append((r["t"], r.get("id"), r.get("x", 0), r.get("y", 0)))
             elif k == "new" and r.get("shot"):
-                if not isinstance(r.get("t"), (int, float)) or not isinstance(r.get("x"), (int, float)) or not isinstance(r.get("y"), (int, float)):
+                if not isinstance(r.get("x"), (int, float)) or not isinstance(r.get("y"), (int, float)):
                     continue
                 shots[r["id"]] = {"owner": r["owner"], "cls": r["class"], "t": r["t"], "x": r["x"], "y": r["y"], "path": [(r["t"], r["x"], r["y"])]}
             elif k == "object" and r.get("id") in shots:
-                if not isinstance(r.get("t"), (int, float)) or not isinstance(r.get("x"), (int, float)) or not isinstance(r.get("y"), (int, float)):
+                if not isinstance(r.get("x"), (int, float)) or not isinstance(r.get("y"), (int, float)):
                     continue
                 shots[r["id"]]["path"].append((r["t"], r["x"], r["y"]))
             elif k in ("key", "click"):

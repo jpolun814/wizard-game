@@ -15,9 +15,24 @@ const PACKED := ".jsonl.zst"
 const LEFT_BEHIND := 120
 
 static var _open := {}     # path -> true, for the logs this program is writing
+static var _second := ""   # the time and program of the last name handed out (see stamp)
+static var _named := 0     # how many names have been handed out for it
 
 var path := ""
 var _file: FileAccess
+
+
+## The part of a log's name that sets it apart from every other begun: the time to the second, the
+## process id (two programs may run on one machine) and, from the second name one program takes in a
+## second, a number. Two logs of one name are one file, written by both at once.
+static func stamp() -> String:
+	var second := "%s_p%d" % [
+		Time.get_datetime_string_from_system().replace(":", "-"),
+		OS.get_process_id(),
+	]
+	_named = _named + 1 if second == _second else 1
+	_second = second
+	return second if _named == 1 else "%s_%d" % [second, _named]
 
 
 ## A new log at `base` (a path with no ending), or null if it cannot be written.

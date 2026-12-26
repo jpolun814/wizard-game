@@ -115,12 +115,7 @@ static func stem_for(world: Node) -> String:
 		return String(world.get_meta("log_stem"))
 	var state := (world as Arena).state
 	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
-		# include the OS process id so two local instances (e.g. a net match on one machine)
-		# never open and splice the same .jsonl file started in the same second
-		state.record_stamp = "%s_p%d" % [
-			Time.get_datetime_string_from_system().replace(":", "-"),
-			OS.get_process_id(),
-		]
+		state.record_stamp = JsonLog.stamp()
 		state.record_world = 0
 	state.record_world += 1
 	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
