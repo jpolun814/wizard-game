@@ -121,8 +121,10 @@ def find(folder, pattern="*", recursive=False):
 
 
 def games(folder, recursive=False, also=()):
-    """The logs of whole games in a folder, and those matching the patterns in `also`, sorted by name (see `find`)."""
-    return sorted(path for pattern in GAMES + tuple(also) for path in find(folder, pattern, recursive))
+    """The logs of whole games in a folder, and those matching the patterns in `also` (see `find`), oldest first: by the name after its kind, which
+    begins with the day and the time."""
+    found = [path for pattern in GAMES + tuple(also) for path in find(folder, pattern, recursive)]
+    return sorted(found, key=lambda path: (os.path.basename(path).partition("_")[2], path))
 
 
 def this_person(path):

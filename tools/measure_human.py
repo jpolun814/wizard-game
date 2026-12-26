@@ -37,6 +37,24 @@ def spread(values):
     return {"n": len(values), "median": round(statistics.median(values), 3), "p25": round(q[0], 3), "p75": round(q[2], 3)}
 
 
+def this_persons_name(path):
+    """The name of the wizard the log's person played, or None."""
+    me = log_reader.this_person(path)
+    return next((r["name"] for r in log_reader.read(path, only=('"wizard"',), report=False) if r["type"] == "wizard" and r["id"] == me), None)
+
+
+def persons_logs(root):
+    """This machine's own games, and those other machines sent it (received_logs/peer<id>_<their name for it>). A game played on this computer as
+    both can be in the two folders: a sent one is left out if this folder's log of that name is of the same wizard."""
+    own = log_reader.games(os.path.join(root, "match_logs"))
+    named = {os.path.basename(path): path for path in own}
+    for path in log_reader.find(os.path.join(root, "received_logs")):
+        original = os.path.basename(path).partition("_")[2]
+        if original not in named or this_persons_name(named[original]) != this_persons_name(path):
+            own.append(path)
+    return own
+
+
 def measure(paths):
     strokes = {}      # spell -> [seconds]
     chord_gaps = []
@@ -130,7 +148,7 @@ def main():
     parser.add_argument("--out", default="data/ai/human_limits.json")
     args = parser.parse_args()
     root = user_dir()
-    paths = log_reader.games(os.path.join(root, "match_logs")) + log_reader.find(os.path.join(root, "received_logs"))
+    paths = persons_logs(root)
     paths = [p for p in paths if os.path.getsize(p) > 500]  # (packed: a world hardly played)
     result = measure(paths)
     result["files"] = len(paths)

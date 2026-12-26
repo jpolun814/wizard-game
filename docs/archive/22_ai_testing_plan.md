@@ -35,7 +35,7 @@ If anything in this file disagrees with the code, the code is right: say so in y
 ## 1. Commands you will use
 
 ```
-GODOT="/c/Users/Jordan Polun/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
+GODOT="~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe"
 "$GODOT" --headless --path . --quit-after 100 2>&1 | grep -c "SCRIPT ERROR"     # parse check: must print 0
 python tools/test.py --unit                                                    # unit tests, about 20 s
 python tools/test.py                                                           # unit + quick checks, about 5 min

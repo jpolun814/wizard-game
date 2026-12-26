@@ -35,6 +35,20 @@ class Games(unittest.TestCase):
         logs.write(self.folder, "perf_c", [])
         self.assertEqual(log_reader.games(self.folder), [self.match, self.net])
 
+    def test_games_come_oldest_first_whatever_their_kind(self):
+        older = logs.write(self.folder, "net_2026-01-01T00-00-00_w1", [])
+        newer = logs.write(self.folder, "match_2026-02-01T00-00-00_w1", [])
+        self.assertEqual([p for p in log_reader.games(self.folder) if "2026" in p], [older, newer])
+
+    def test_a_game_in_both_folders_is_measured_once(self):
+        for folder in ("match_logs", "received_logs"):
+            os.mkdir(os.path.join(self.folder, folder))
+        own = logs.write(os.path.join(self.folder, "match_logs"), "net_x_w1", logs.game(me=7, other=8, ticks=50))
+        received = os.path.join(self.folder, "received_logs")
+        logs.write(received, "peer7_net_x_w1", logs.game(me=7, other=8, ticks=50))
+        another = logs.write(received, "peer8_net_x_w1", logs.game(me=8, other=7, ticks=50))
+        self.assertEqual(measure_human.persons_logs(self.folder), [own, another])
+
     def test_this_person_is_the_one_the_person_records_are_of(self):
         self.assertEqual(log_reader.this_person(self.net), 3)
         kinds = {r["id"]: r["kind"] for r in log_reader.read(self.net) if r["type"] == "wizard"}
