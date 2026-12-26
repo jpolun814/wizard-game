@@ -151,7 +151,7 @@ func spell_worth(name: String, level: int) -> float:
 
 ## What a cast's throw is worth against the made-up rival `gap` pixels off, as [share of casts,
 ## worth]. No place is known, so it is the average over the places it knows of in this world: those
-## from which it carries them into lava and those from which it does not (`ThrowPrice.lava_share`).
+## from which it carries them into lava and those from which it does not (`ThrowPrice.page_odds`).
 func _throws_by_share(name: String, level: int, gap: float) -> Array:
 	var spell: Spell = SpellData.spells[name]
 	var does := ThrowPrice.does_of(spell, level)
