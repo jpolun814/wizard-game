@@ -240,6 +240,15 @@ func test_a_decoy_stands_on_a_bough_and_a_platform_as_its_wizard_does() -> void:
 		decoy.free()
 
 
+## A rope bridge is hundreds of little pictures, and a long one must not be hundreds of nodes: one
+## jungle had 2,500 of them, over the soak test's limit for a whole world.
+func test_a_long_rope_bridge_is_not_a_node_for_every_slat() -> void:
+	var bridge := CanopyBridge.new()
+	bridge.end = Vector2(1280.0, 32.0)
+	add_child_autofree(bridge)
+	assert_lt(bridge.find_children("*", "", true, false).size(), 80)
+
+
 func _rifts(world: World, from: Vector2, times: int) -> Array:
 	var found := {}
 	for i in times:
