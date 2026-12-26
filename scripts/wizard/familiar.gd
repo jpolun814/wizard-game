@@ -313,11 +313,11 @@ func _show_as_wizard_does() -> void:
 	if not wizard is Wizard:
 		return  # a decoy's familiar is seen as the decoy is
 	var faded := WizardStatus.is_faded(wizard as Wizard)
-	var out: bool = (wizard as Wizard).out_of_sight
+	var shown := WizardStatus.is_shown(wizard as Wizard)
 	_sprite.visible = not _wizard_hidden()
 	_sprite.modulate.a = Wizard.FADE_ALPHA if faded else 1.0
 	if _light != null:
-		var lit := not faded and not out
+		var lit := shown
 		_light.enabled = lit
 		# (the group "lights" is what an Eclipse cuts holes round: one that is out is not in it)
 		if lit and not is_in_group("lights"):
@@ -325,7 +325,7 @@ func _show_as_wizard_does() -> void:
 		elif not lit and is_in_group("lights"):
 			remove_from_group("lights")
 	if _motes != null:
-		_motes.emitting = not faded and not out
+		_motes.emitting = shown
 
 
 ## The picture: the walk while it moves, the stand while it waits, turned the way it goes.

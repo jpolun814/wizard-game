@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 ## where they are (in an Eclipse, a hole round nobody).
 func _show_as_wizard_does() -> void:
 	var wizard := get_parent() as Wizard
-	var lit := not WizardStatus.is_faded(wizard) and not wizard.out_of_sight
+	var lit := WizardStatus.is_shown(wizard)
 	if _light != null:
 		_light.enabled = lit
 	if lit and not is_in_group("lights"):
