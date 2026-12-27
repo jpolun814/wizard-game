@@ -208,14 +208,7 @@ func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 	assert_null(NetSnapshot.decode(NetSnapshot.pack(bad), {}))
 
 
-func test_snapshot_buffer_and_wizard_predict_agrees() -> void:
-	var buf := NetSnapshot.Buffer.new()
-	buf.add({"tick": 10, "bodies": {2: [Vector2(0, 0), Vector2.ZERO]}})
-	buf.add({"tick": 16, "bodies": {2: [Vector2(60, 0), Vector2.ZERO]}})
-	buf.add({"tick": 22, "bodies": {2: [Vector2(120, 0), Vector2.ZERO]}})
-	var at := buf.at_delay()
-	assert_eq(at[2][0], Vector2(60, 0))
-
+func test_wizard_predict_agrees() -> void:
 	var mine := {"position": Vector2(10.0, 20.0), "stamina": 100.0}
 	var close := {"position": Vector2(10.2, 20.0), "stamina": 100.4}
 	var far := {"position": Vector2(15.0, 20.0), "stamina": 100.0}

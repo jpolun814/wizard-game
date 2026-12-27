@@ -65,8 +65,7 @@ var connections := {}
 # peer id -> that person's records waiting to be run (NetInput.Queue); only the server fills it.
 # _gates counts each person's packets for the rate limit.
 var queues := {}
-# --netserver (Stage 3). snaps is what a client has been sent, for drawing the others (not yet drawn
-# from it).
+# --netserver (Stage 3).
 var netserver := false
 # true on the dedicated server (--netserver) and on a person's machine joined to one: the server
 # drives each person's wizard, so the person's machine predicts it and sends its records. A joining
@@ -78,7 +77,6 @@ var server_drives := false
 var input_ticks := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
-var snaps := NetSnapshot.Buffer.new()
 ## What the dedicated server tells each person of the wizards and spells around them (see Interest).
 var interest := Interest.new()
 var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one made for the seat
@@ -607,8 +605,8 @@ func _wizard_of(peer: int) -> Wizard:
 	return shown.current.find_child(WizardNet.name_for(peer), true, false) as Wizard
 
 
-## A client's side of the server's snapshot: the others are kept (snaps) and this machine's own
-## wizard is corrected from it (WizardPredict.reconcile). Only the server may send one.
+## A client's side of the server's snapshot: who is shown and who has fallen, the rocks, and this
+## machine's own wizard, corrected from it (WizardPredict.reconcile). Only the server may send one.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_snapshot(packet: PackedByteArray) -> void:
 	var snap: Variant = NetSnapshot.decode(packet, _held.snaps)
@@ -617,7 +615,6 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 	_held.keep(snap)
 	if not is_host():
 		_receive_snapshot_ack.rpc_id(1, snap["tick"])
-	snaps.add({"tick": snap["tick"], "bodies": snap["bodies"]})
 	acked = snap["ack"]
 	watching = snap["watch"]
 	var shown := _the_host()
