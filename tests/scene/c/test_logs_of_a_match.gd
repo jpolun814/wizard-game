@@ -72,6 +72,29 @@ func test_a_worlds_logs_know_their_biome_from_the_first_line() -> void:
 	host.free()
 
 
+func test_what_is_recent_is_of_this_world_and_no_heal_crowds_it_out() -> void:
+	var host := _host()
+	var first := await _world(host, null)
+	MatchRecorder.event(first.player, "douse")
+	assert_has(_recent_types(first), "douse")
+	first.stages.collapse()
+	var second := await _world(host, first)
+	assert_does_not_have(_recent_types(second), "douse", "from the world before")
+	second.player.max_stamina = 50.0
+	MatchRecorder.event(second.player, "dig")
+	for _tick in 4:
+		second.player.heal(1.0)
+	assert_has(_recent_types(second), "dig", "pushed out by a heal's ticks")
+	assert_does_not_have(_recent_types(second), "heal")
+	assert_eq(_records(second.recorder._log, "heal").size(), 4, "each is still in the match log")
+	remove_child(host)
+	host.free()
+
+
+func _recent_types(world: World) -> Array:
+	return world.perf._recent().map(func(entry: Dictionary) -> String: return entry["type"])
+
+
 ## The records of one type in a log still being written.
 func _records(log: JsonLog, type: String) -> Array:
 	log.flush()

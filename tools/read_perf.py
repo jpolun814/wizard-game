@@ -18,7 +18,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import log_reader  # noqa: E402
 
 PERF = "perf_"
-MATCH_KINDS = ("cast", "hit", "portal", "page", "fall", "dig", "douse", "chant", "misfire", "heal")  # the match-log events worth naming beside a hitch
+MATCH_KINDS = ("cast", "hit", "portal", "page", "fall", "dig", "douse", "chant", "misfire")  # the match-log events worth naming beside a hitch
 
 
 def game_folder():
