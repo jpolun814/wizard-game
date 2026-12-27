@@ -24,6 +24,8 @@ class Moment:
 
 	var held := -1  # the buttons down from here on; -1 for a place looked at, where none changed
 	var at: Vector2  # in the world
+	var turns := false  # a button went down or up here
+	var drawn := true  # whether the place is a point of the stroke, or only the change is told
 
 	func _init(held_from_here: int, place: Vector2) -> void:
 		held = held_from_here
@@ -33,9 +35,11 @@ var _wizard: Wizard
 # the stroke's way not yet on a record, oldest first
 var _moments: Array[Moment] = []
 # the events since the last frame drawn. In an ordinary frame the one look at the cursor stands for
-# them; they are kept when a button changed among them or the frame was held up (`_keep_events`).
+# the motions among them (see `_keep_events`).
 var _events: Array[Moment] = []
-var _events_change := false
+var _events_turn := false  # a button went down or up among them
+var _events_release := false  # and one of those was up
+var _press_untold := false  # a button went down since the last record, on a frame or two ago
 var _heard := 0  # the buttons down at the last event
 var _told := 0  # the buttons down where the last record left off
 var _looked_msec := -1  # when the cursor was last looked at, in a frame drawn
@@ -70,7 +74,7 @@ func _init(owner_wizard: Wizard) -> void:
 ## scrolls, so this look is wanted besides the events.
 func sample(now_msec := Time.get_ticks_msec()) -> void:
 	_keep_events(now_msec)
-	_events.clear()
+	_drop_events()
 	_looked_msec = now_msec
 	if held_buttons() != 0 and not _screens_press:
 		_moments.append(Moment.new(-1, _in_world(pointer())))
@@ -82,6 +86,8 @@ func heed(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_P:
 		_punch_asked = true
+	if event is InputEventMouseMotion and _heard == 0 and held_buttons() == 0:
+		return  # (the mouse only wandering, as most of its events are)
 	var school := SCHOOLS.any(func(action: StringName) -> bool: return event.is_action(action))
 	if not school and not event is InputEventMouseMotion:
 		return
@@ -97,8 +103,12 @@ func heed(event: InputEvent) -> void:
 	if _screens_press or not _wizard.movement_enabled or (arena.hud != null and arena.hud.is_paused()):
 		return  # (the screen's, or a menu's: a button still held is seen by the next look)
 	var at := (event as InputEventMouse).position if event is InputEventMouse else pointer()
-	_events.append(Moment.new(held, _in_world(at)))
-	_events_change = _events_change or held != was
+	var moment := Moment.new(held, _in_world(at))
+	moment.turns = held != was
+	_events.append(moment)
+	_events_turn = _events_turn or moment.turns
+	_press_untold = _press_untold or held & ~was != 0
+	_events_release = _events_release or was & ~held != 0
 
 
 ## Where the cursor is on the screen now (a headless game has none, so a test answers for it).
@@ -124,11 +134,29 @@ func _judge_press(click: InputEventMouseButton) -> void:
 	_screens_press = caster.blocks(click.position)
 
 
+## Moves to the stroke what the look once a frame cannot tell of the events. Where a button went down
+## and one came up before any record said so, or the frame was held up, no look saw the way: every
+## motion is kept. Else only that a button changed, so that an ordinary stroke has the very points it
+## always had.
 func _keep_events(now_msec: int) -> void:
-	if _events_change or (_looked_msec >= 0 and now_msec - _looked_msec > STALL_MSEC):
+	var unseen := ((_press_untold and _events_release)
+		or (_looked_msec >= 0 and now_msec - _looked_msec > STALL_MSEC))
+	if unseen:
 		_moments.append_array(_events)
-		_events.clear()
-		_events_change = false
+	elif _events_turn:
+		for moment: Moment in _events:
+			if moment.turns:
+				moment.drawn = false
+				_moments.append(moment)
+	else:
+		return
+	_drop_events()
+
+
+func _drop_events() -> void:
+	_events.clear()
+	_events_turn = false
+	_events_release = false
 
 
 ## The stroke's part of a record: the way the cursor went and the buttons. A record says which
@@ -148,7 +176,8 @@ func _take_stroke(rec: InputRecord) -> void:
 			released = released or (next.held == 0 and held != 0)
 			pressed |= down
 			held = next.held
-		rec.cursor.append(next.at)
+		if next.drawn:
+			rec.cursor.append(next.at)
 		_moments.pop_front()
 	if _moments.is_empty():
 		held = 0 if _screens_press else held_buttons()
@@ -159,8 +188,8 @@ func _take_stroke(rec: InputRecord) -> void:
 ## Lets go of the stroke not yet on a record.
 func _forget_stroke() -> void:
 	_moments.clear()
-	_events.clear()
-	_events_change = false
+	_drop_events()
+	_press_untold = false
 	_told = 0
 
 
@@ -244,7 +273,7 @@ func record(tick: int) -> InputRecord:
 	rec.down = s_down
 	rec.drop = s_down
 	rec.dive = s_down
-	rec.climb = Input.is_action_pressed("move_up")
+	rec.climb = Input.is_action_pressed("move_up") or Input.is_action_just_pressed("move_up")
 	rec.let_go = Input.is_action_pressed("let_go")
 	rec.decoy = Input.get_axis("decoy_left", "decoy_right")
 	var p_down := Input.is_physical_key_pressed(KEY_P)
@@ -262,6 +291,7 @@ func record(tick: int) -> InputRecord:
 	# the release it would put the stroke out)
 	var owed := _moments.any(func(moment: Moment) -> bool: return moment.held >= 0)
 	_take_stroke(rec)
+	_press_untold = false
 	if not owed:
 		_chant_keys(rec)
 	if held_buttons() == 0:

@@ -168,6 +168,31 @@ func test_the_way_drawn_during_a_hitch_with_the_button_held_is_kept() -> void:
 	_ticks(1)
 
 
+func test_a_stroke_of_an_ordinary_pace_gets_no_points_of_its_events() -> void:
+	# pressed, drawn over two frames and let go, with several motions beside each change: the points
+	# are the looks at the cursor and nothing else, as before
+	_hand_over([_button(Vector2(400.0, 300.0), true), _motion(Vector2(420.0, 300.0))])
+	_lab.player.keys.sample()
+	var cursors := [_ticks(1)[0].cursor.size()]
+	_hand_over([_motion(Vector2(440.0, 300.0)), _motion(Vector2(470.0, 300.0))])
+	_lab.player.keys.sample()
+	cursors.append(_ticks(1)[0].cursor.size())
+	_hand_over([_motion(Vector2(480.0, 300.0)), _button(Vector2(500.0, 300.0), false)])
+	_lab.player.keys.sample()
+	cursors.append(_ticks(1)[0].cursor.size())
+	assert_eq(cursors, [1, 1, 0])
+	assert_eq(_read.size(), 1)
+
+
+func test_a_flick_over_two_frames_with_no_tick_between_is_read() -> void:
+	_hand_over([_button(Vector2(400.0, 300.0), true)])
+	_lab.player.keys.sample()
+	_hand_over([_motion(Vector2(500.0, 300.0)), _button(Vector2(600.0, 300.0), false)])
+	_lab.player.keys.sample()
+	_ticks(3)
+	assert_eq(_read.size(), 1)
+
+
 func test_a_long_way_goes_on_as_many_records_as_a_packet_can_carry() -> void:
 	var way := []
 	for i in NetInput.POINTS_PER_RECORD * 3:
@@ -218,11 +243,13 @@ func test_enter_pressed_after_a_stroke_does_not_put_it_out() -> void:
 	assert_eq(made.map(func(rec: InputRecord) -> bool: return rec.enter), [false, false, true])
 
 
-func test_a_punch_and_a_drop_tapped_between_two_looks_are_done_once() -> void:
-	_hand_over([_key(KEY_P, true), _key(KEY_P, false), _key(KEY_S, true), _key(KEY_S, false)])
+func test_a_punch_a_drop_and_a_climb_tapped_between_two_looks_are_done_once() -> void:
+	_hand_over([_key(KEY_P, true), _key(KEY_P, false), _key(KEY_S, true), _key(KEY_S, false),
+		_key(KEY_W, true), _key(KEY_W, false)])
 	var made := _ticks(1)[0]
 	assert_true(made.punch, "P")
 	assert_true(made.drop, "S")
+	assert_true(made.climb, "W")
 	await wait_physics_frames(1)
 	made = _ticks(1)[0]
-	assert_false(made.punch or made.drop, "once")
+	assert_false(made.punch or made.drop or made.climb, "once")

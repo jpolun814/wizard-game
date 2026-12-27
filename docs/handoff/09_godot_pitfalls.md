@@ -13,8 +13,11 @@
   ("Ignoring sync data ... missing node"). `MatchHost.leave_network_scene` runs as the screen fades.
 - **`Input.parse_input_event` does not move the pointer** that `get_global_mouse_position` reads; `Input.warp_mouse` does.
 - **A press and release between two looks is seen by no poll** (`is_action_pressed` once a tick or
-  frame), and with the engine's input accumulation on, a hitched frame's mouse motions arrive as one.
-  Take what must not be lost from the events (`PersonInput.heed`, #459).
+  frame), and with the engine's input accumulation on, one frame's mouse motions arrive as one.
+  Take what must not be lost from the events (`PersonInput.heed`, #459). This keeps what reaches the
+  game: Windows does not queue mouse moves while a program is not reading its messages, so a curve
+  drawn wholly inside a real stall may still arrive as little more than its ends
+  (https://devblogs.microsoft.com/oldnewthing/20031001-00/?p=42343).
 - **Typed arrays do not survive an rpc.** An `Array[int]` argument arrives as a plain `Array`: take `Array` and `assign` it.
 
 ## Rendering
