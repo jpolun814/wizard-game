@@ -8,7 +8,7 @@ The owner's rule: the AI's weights come from concrete numbers about the spells (
 - `SpellFacts` (`scripts/spells/spell_facts.gd`) reads a heal line and works out what a heal leaves a wizard with after the burn it may set (Cauterize).
 - Figures measured about people, from the owner's own matches (`tools/measure_people.py`, 2026-11-24): from a shot coming within 400 px to a turn or a jump, median 0.88 s (quartiles 0.52 to 1.37); shots at an AI wizard landed 49% moving and 66% standing (1,745 shots), at the owner 16% and 23% (503 shots).
 - The numbers in the data can drift from the constants in the effect scripts: no test checks this in general.
-- Insect Plague (#410) is the exception: its `damage` and `strikes.harm` are what a wizard standing still in it was measured to lose (3.1 a second with 4 insects, about 0.65 more for each further one), and `tests/scene/a/test_plague_thorns_and_spores.gd` fails when the data and the swarm part. Change the insects' paths, their picture or their number and both figures are to be measured again.
+- Insect Plague (#410) is the exception: its `damage` and `strikes.harm` are what a wizard standing still in it was measured to lose (3.4 a second with 4 insects, about 0.75 more for each further one; `strikes.harm` 2.27 is 3.44 a second times the 0.66 s of `every`; `damage_figure.every` 1.33 is 1 / 0.75, so that a level's one more insect puts 0.75 on the page's figure), and `tests/scene/a/test_plague_thorns_and_spores.gd` fails when the data and the swarm part. Change the insects' paths, their picture or their number and both figures are to be measured again.
 - Ways over a gap, a wall or a pit are worked out by the planner (chapter 23).
 
 ## What else a wizard needs to know, by kind of spell (the investigation)

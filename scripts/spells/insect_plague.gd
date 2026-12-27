@@ -24,6 +24,9 @@ const WEATHER_REACH := 200.0
 const ART := preload("res://art/fx/insect.png")
 const SCATTER := 0.6              # seconds it takes to scatter
 
+# each frame's shape: the hull round its picture's pixels (made when first asked for)
+static var _hulls: Array[ConvexPolygonShape2D] = []
+
 var insects := INSECTS  # grown with the level in _begin
 var _idle := 0.0
 # counts down from SCATTER once the swarm scatters: a clock, so a latecomer is told how far it is
@@ -93,8 +96,8 @@ func _nearest_wizard() -> Wizard:
 	return best
 
 
-## Where insect `k` is at an age, from the swarm's middle: the box of its picture. It is what is
-## drawn and what stings. A swarm that is scattering flies apart.
+## Where insect `k` is at an age, from the swarm's middle: the box of its picture. It is where it
+## is drawn and where it stings. A swarm that is scattering flies apart.
 func insect_box(k: int, age: float) -> Rect2:
 	var phase := float(k) * 2.399  # spread round, no two alike
 	var round_it := age * (2.2 + 0.3 * float(k % 4)) + phase
@@ -106,13 +109,37 @@ func insect_box(k: int, age: float) -> Rect2:
 	return Rect2(at.floor() - (size * 0.5).floor(), size)
 
 
+## Which of the two pictures, wings up or wings out, insect `k` shows at an age.
+static func insect_frame(k: int, age: float) -> int:
+	return int(age * 18.0 + float(k)) % 2
+
+
+## The shape of a frame: the hull round its pixels, from the box's top left corner.
+static func frame_shape(frame: int) -> ConvexPolygonShape2D:
+	if _hulls.is_empty():
+		var image := ART.get_image()
+		var wide := image.get_width() / 2
+		for f in 2:
+			var corners := PackedVector2Array()
+			for x in wide:
+				for y in image.get_height():
+					if image.get_pixel(f * wide + x, y).a > 0.0:
+						for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+							corners.append(Vector2(x, y) + corner)
+			var hull := ConvexPolygonShape2D.new()
+			hull.set_point_cloud(corners)
+			_hulls.append(hull)
+	return _hulls[frame]
+
+
 ## Adds to each body what the insects touching it now take in `delta` seconds. The caster is passed
 ## over for a moment after the cast, as it is not followed.
 func _touch(delta: float) -> void:
-	var boxes: Array[Rect2] = []
+	var shapes: Array[Shape2D] = []
+	var places: Array[Transform2D] = []
 	for k in insects:
-		var box := insect_box(k, _age)
-		boxes.append(Rect2(global_position + box.position, box.size))
+		shapes.append(frame_shape(insect_frame(k, _age)))
+		places.append(Transform2D(0.0, global_position + insect_box(k, _age).position))
 	var reach := _reach()
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
@@ -121,8 +148,8 @@ func _touch(delta: float) -> void:
 		if not hitbox.bounds.intersects(reach, true):
 			continue
 		var touching := 0
-		for box: Rect2 in boxes:
-			if hitbox.meets_box(box):
+		for k in insects:
+			if hitbox.meets(shapes[k], places[k]):
 				touching += 1
 		if touching > 0:
 			var id := body.get_instance_id()
@@ -224,9 +251,8 @@ func danger_at(point: Vector2) -> bool:
 func _draw() -> void:
 	var frame_width := ART.get_width() / 2
 	for k in insects:
-		var frame := int(_age * 18.0 + float(k)) % 2
 		draw_texture_rect_region(ART, insect_box(k, _age),
-			Rect2(frame * frame_width, 0, frame_width, ART.get_height()))
+			Rect2(insect_frame(k, _age) * frame_width, 0, frame_width, ART.get_height()))
 
 
 ## What one who comes in late is told of it (see StandingCasts).

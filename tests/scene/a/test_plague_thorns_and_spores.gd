@@ -50,6 +50,16 @@ func test_an_insect_stings_only_what_its_picture_touches() -> void:
 	victim.free()
 
 
+## The corners of an insect's box that its picture leaves empty do not sting: the shape is the hull
+## round the pixels.
+func test_an_insects_shape_is_its_picture_and_not_its_box() -> void:
+	var corner := Vector2(InsectPlague.ART.get_width() / 2 - 0.5, 0.5)
+	for frame in 2:
+		var shape := InsectPlague.frame_shape(frame)
+		assert_false(Geometry2D.is_point_in_polygon(corner, shape.points), "frame %d" % frame)
+		assert_eq(shape.get_rect().size, Vector2(10.0, 8.0) if frame == 0 else Vector2(10.0, 6.0))
+
+
 ## Each body takes only what touches it, in whole points, and a body clear of them all takes none.
 func test_each_body_takes_only_its_own_stings() -> void:
 	var near := _wizard(Vector2.ZERO)
