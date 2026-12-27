@@ -144,6 +144,15 @@ func would_touch(at: Transform2D, point: Vector2) -> bool:
 	return false
 
 
+## The height of its lowest point, laid at a place.
+func foot(at: Transform2D) -> float:
+	var low := -INF
+	for outline in outlines:
+		for corner in outline:
+			low = maxf(low, (at * corner).y)
+	return low
+
+
 ## The farthest any of it is from the middle.
 func radius() -> float:
 	var far := 0.0

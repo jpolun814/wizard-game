@@ -85,3 +85,14 @@ func test_the_shape_is_the_picture() -> void:
 					wrong += 1
 		assert_gt(checked, 0, name)
 		assert_eq(wrong, 0, "%s: pixels clear of the edge on the wrong side of the shape" % name)
+
+
+## A character is stood on its feet, and cut when it sinks, by the size said of its frames: one that
+## is not the pictures' own sinks it into the ground or lifts it off.
+func test_the_size_said_of_each_character_is_its_frames() -> void:
+	for who: String in PixelArt.CHARACTERS:
+		var folder := "res://art/%s/%s" % ["chars" if who == "bear" else "mobs", who]
+		var frames := CharFrames.build(folder,
+			GolemForm.ANIMATIONS if who == "golem" else Wizard.ANIMATIONS)
+		var picture := frames.get_frame_texture("idle", 0)
+		assert_eq(picture.get_size(), PixelArt.CHARACTERS[who]["size"], who)

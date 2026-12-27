@@ -124,6 +124,12 @@ func test_a_rival_counts_a_scythe_as_far_as_it_cuts() -> void:
 	assert_gt(_brain.threat.rate_from(foe, _me.global_position), 0.0, "225 px off: it is cut there")
 
 
+func test_the_worth_of_a_page_counts_the_scythe_as_far_as_it_cuts() -> void:
+	var blows: Dictionary = _brain.goals.worth._blows_at("Scythe", 1)
+	assert_true(blows.has(192.0), "192 px off the blade still cuts: it is swung from the staff")
+	assert_false(blows.has(320.0))
+
+
 ## The same distance from the rival is not the same distance from their staff: what is worked out
 ## for one place is not handed to another. (Both are high in the air, so nothing else tells them
 ## apart.)

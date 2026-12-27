@@ -126,9 +126,17 @@ func _flame_area(box: Rect2) -> Rect2:
 	return Rect2(box.position.x, box.position.y, box.size.x, ABOVE)
 
 
-## Set down by their own pictures, the lowest of them a pixel clear of the water.
-func _stand_flames(fire: Node2D, box: Rect2) -> void:
-	fire.position.y += box.position.y + ABOVE - 1.0 - Flames.shape(fire).bounds.end.y
+## Each flame stands on the leaf nearest to it, its own foot a pixel clear of the water (the leaf
+## lies in the surface, and a flame in the water goes out).
+func _stand_flames(fire: Node2D, _area: Rect2) -> void:
+	for flame in Flames.tongues(fire):
+		var leaf := _pads[0]
+		for pad in _pads:
+			if absf(pad.position.x - flame.position.x) < absf(leaf.position.x - flame.position.x):
+				leaf = pad
+		flame.position.x = clampf(flame.position.x, leaf.position.x - pad_width * 0.5,
+			leaf.position.x + pad_width * 0.5)
+		flame.position.y += leaf.position.y + 1.0 - Drawn.of_sprite(flame).foot(flame.transform)
 
 
 ## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this

@@ -246,6 +246,12 @@ func test_lily_pads_burn_over_their_pond() -> void:
 	pads._ignite(pads._box)
 	await wait_physics_frames(3)
 	assert_true(pads.is_burning())
+	for flame in Flames.tongues(pads._fire):
+		var on := pads._pads.filter(func(pad: Node2D) -> bool:
+			return absf(pad.position.x - flame.position.x) <= pads.pad_width * 0.5 + 0.1)
+		assert_false(on.is_empty(), "a flame stands on a leaf")
+		var foot := Drawn.of_sprite(flame).foot(flame.global_transform)
+		assert_almost_eq(foot, surface, 2.0, "its foot at the leaf, not over it")
 	pads.free()
 	pond.free()
 

@@ -402,8 +402,8 @@ func work_kit_blow(names: Array, levels: Dictionary) -> float:
 
 
 ## What one cast's blow comes to at each of the distances fights are fought at: distance -> points,
-## with those it does not reach left out. (It hangs on nothing but the spell and its level: the body
-## it is worked against is a made-up one.)
+## with those it does not reach left out, its reach measured from where the spell starts. (It hangs
+## on nothing but the spell and its level: the body it is worked against is a made-up one.)
 func _blows_at(name: String, level: int) -> Dictionary:
 	var key := "%s|%d" % [name, level]
 	if _at.has(key):
@@ -412,9 +412,11 @@ func _blows_at(name: String, level: int) -> Dictionary:
 	var does := spell.strikes_at(level)
 	var target := work_body()
 	var out := {}
+	var reach := float(does.get("reach",
+		does.get("half", 0.0) if does["by"] in ["front", "around"] else INF))
+	var lead := BrainAim.lead(spell, wizard, 1.0)
 	for gap: float in BrainPriors.distances():
-		if gap > float(does.get("reach",
-			does.get("half", 0.0) if does["by"] in ["front", "around"] else INF)):
+		if minf(gap, lead.distance_to(Vector2(gap, 0.0))) > reach:
 			continue
 		out[gap] = AttackModel.harm_to(spell, target, gap, level) * AttackModel.landing(does,
 			AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), target)
