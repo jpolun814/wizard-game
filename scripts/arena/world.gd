@@ -158,6 +158,8 @@ func _take_map() -> void:
 	markers = built["markers"]
 	_ponds = built["ponds"]
 	_built = built
+	# known with the map: what reads it as the world is built (the logs' first lines) does not wait
+	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_to_group(&"world")
 	process_physics_priority = -2  # (its clock goes on before anything that moves by it)
 	castle_x = built["castle"]
@@ -371,7 +373,6 @@ func _finish_encounter() -> void:
 			if node is PortalField:
 				node.walls = walls
 	scenery.wash_out_the_color()
-	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_child(Grade.for_biome(grade_biome))
 	if state.stage == 0:
 		state.stats.begin(player, state)  # a new match: the story of it starts here

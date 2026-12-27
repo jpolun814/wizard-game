@@ -356,7 +356,8 @@ func _summarize() -> void:
 
 ## The context of a record: where the match is and how much is alive.
 func _context() -> Dictionary:
-	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(),
+	# (the stage, not the worlds the person's stats have counted: a world is counted only once built)
+	return {"biome": _biome(), "world": (arena as Arena).state.stage + 1,
 		"age": snappedf(_now(), 0.01),
 		"wizards": arena.get_tree().get_node_count_in_group("wizards"),
 			"mobs": arena.get_tree().get_node_count_in_group("mobs"),

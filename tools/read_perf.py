@@ -60,7 +60,9 @@ def world_of(perf, match, path):
     hitches = [r for r in perf if r.get("type") == "hitch"]
     marks = [r for r in perf if r.get("type") == "lag_mark"]
     head = next((r for r in perf if r.get("type") == "head"), {})
-    biome = next((r["context"]["biome"] for r in windows if r.get("context")), head.get("biome", "?"))
+    # (logs written before #443 was mended have an empty biome in the head and the first windows)
+    named = [r.get("context", {}).get("biome") for r in windows] + [head.get("biome")]
+    biome = next((b for b in named if b), "?")
     frames = sum(int(w["frames"]) for w in windows)
     seconds = sum(int(w["frames"]) * float(w["gap_mean"]) for w in windows) / 1000.0
     parts_total = {}

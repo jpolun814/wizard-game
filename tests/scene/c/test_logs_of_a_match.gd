@@ -57,6 +57,32 @@ func test_a_match_keeps_one_stamp_and_counts_its_worlds() -> void:
 	host.free()
 
 
+func test_a_worlds_logs_know_their_biome_from_the_first_line() -> void:
+	var host := _host()
+	var world := await _world(host, null)
+	var biome := host.state.current_biome()
+	var heads := [_records(world.recorder._log, "head")[0], _records(world.perf._log, "head")[0]]
+	assert_eq([heads[0]["biome"], heads[1]["biome"]], [biome, biome])
+	await wait_seconds(0.5)
+	var seen := {}
+	for window: Dictionary in _records(world.perf._log, "perf"):
+		seen["%s %d" % [window["context"]["biome"], int(window["context"]["world"])]] = true
+	assert_eq(seen.keys(), ["%s 1" % biome], "every window of the first world")
+	remove_child(host)
+	host.free()
+
+
+## The records of one type in a log still being written.
+func _records(log: JsonLog, type: String) -> Array:
+	log.flush()
+	var out := []
+	for line in FileAccess.get_file_as_string(log.path).split("\n", false):
+		var record: Dictionary = JSON.parse_string(line)
+		if record["type"] == type:
+			out.append(record)
+	return out
+
+
 func _stem(world: Arena) -> String:
 	return String(world.get_meta("log_stem", ""))
 
