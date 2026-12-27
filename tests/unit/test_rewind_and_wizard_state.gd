@@ -93,7 +93,10 @@ func test_casting_may_cast_for_checks_authority() -> void:
 class Vine:
 	extends Node2D
 
-	func can_grab(_hands: Vector2) -> bool:
+	func can_grab(_hitbox: Touching, _hands: Vector2) -> bool:
+		return true
+
+	func climbs_at(_hands: Vector2) -> bool:
 		return true
 
 	func vine_x() -> float:
