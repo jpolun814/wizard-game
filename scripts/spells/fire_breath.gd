@@ -293,7 +293,7 @@ func quench() -> void:
 	_puffs.clear()
 
 
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	var out := Pieces.new()
 	for puff in _puffs:
 		out.add_circle(puff["pos"], _radius(puff))

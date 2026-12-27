@@ -7,6 +7,15 @@ extends Touching
 static var _circles := {}  # a radius in half pixels -> a circle of it, to be kept in a set
 
 
+## A body's own collision shapes as pieces: a shot of fire is its own flame.
+static func of_hitbox(body: Node2D) -> Pieces:
+	var hitbox := Touching.of(body)
+	var out := Pieces.new()
+	for k in hitbox._shapes.size():
+		out.add(hitbox._shapes[k], hitbox._places[k])
+	return out
+
+
 ## Each of its pieces by itself.
 func parts() -> Array[Pieces]:
 	var out: Array[Pieces] = []

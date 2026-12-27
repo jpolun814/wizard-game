@@ -13,7 +13,7 @@ const STAND := 62.0  # the height of a flame of the usual size
 
 ## The shape of a fire that has been laid, as its flames stand now: each flame's own picture, where
 ## it is, as big and leaning as it is. (The glow and the embers are not flames.)
-static func shape(fire: Node2D) -> Touching:
+static func shape(fire: Node2D) -> Pieces:
 	var out := Pieces.new()
 	for child: Node in fire.get_children():
 		if child is AnimatedSprite2D:

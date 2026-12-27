@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	if _shape == null:
 		_shape = Flames.shape(_flames)
 	return _shape

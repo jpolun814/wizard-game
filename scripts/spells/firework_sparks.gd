@@ -164,12 +164,12 @@ func danger_at(point: Vector2) -> bool:
 	return Touching.would_touch(_rain, Transform2D(0.0, middle), point)
 
 
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	return _burning_of(_sparks)
 
 
 ## The shape of some of its sparks, each as big as what it burns with.
-func _burning_of(sparks: Array) -> Touching:
+func _burning_of(sparks: Array) -> Pieces:
 	var out := Pieces.new()
 	for spark: Dictionary in sparks:
 		out.add_circle(spark["pos"], COOLED[_stage(spark)])

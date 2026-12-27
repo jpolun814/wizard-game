@@ -96,17 +96,16 @@ static func wet_at(tree: SceneTree, point: Vector2) -> bool:
 
 
 ## The shape of a fire's flames as they are now.
-static func flames_of(fire: Node2D) -> Touching:
-	return fire.flame_shape() if fire.has_method("flame_shape") else Touching.of(fire)
+static func flames_of(fire: Node2D) -> Pieces:
+	return fire.flame_shape() if fire.has_method("flame_shape") else Pieces.of_hitbox(fire)
 
 
 ## Where water meets a flame it washes: the middle of the first piece of it that is wet, which is
 ## where the steam goes up.
-static func _met_at(sources: Array, flame: Touching) -> Vector2:
-	if flame is Pieces:
-		for part: Pieces in (flame as Pieces).parts():
-			if _washes(sources, part):
-				return part.bounds.get_center()
+static func _met_at(sources: Array, flame: Pieces) -> Vector2:
+	for part: Pieces in flame.parts():
+		if _washes(sources, part):
+			return part.bounds.get_center()
 	return flame.bounds.get_center()
 
 

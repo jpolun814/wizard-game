@@ -139,7 +139,7 @@ func is_flame() -> bool:
 
 ## It goes out (Elements: water puts it out, whatever the water is; wind does by `snuff`).
 ## Its little flame (none for the sight a chant gives, which is no flame).
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	var out := Pieces.new()
 	if _flame != null:
 		Drawn.of_sprite(_flame).lay_into(out, _flame.global_transform)

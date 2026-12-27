@@ -102,7 +102,7 @@ func _doused(box: Rect2) -> bool:
 	return Elements.douses(get_tree(), self)
 
 
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	if _shape == null:
 		_shape = Flames.shape(_fire)
 	return _shape

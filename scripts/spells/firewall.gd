@@ -81,7 +81,7 @@ func _draw() -> void:
 
 
 ## The flames that show: the foot alone until the wall is lit.
-func flame_shape() -> Touching:
+func flame_shape() -> Pieces:
 	if _shape == null:
 		_shape = Pieces.new()
 		for flame in _flames:
