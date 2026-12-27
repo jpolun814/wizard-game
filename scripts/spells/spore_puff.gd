@@ -96,19 +96,16 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(caster):
 		_way = WizardStance.turned(caster)
 	_move_puffs(delta)
-	_keep(_puffs)
+	_keep(_puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
 	_poison()
 	if _puffs.is_empty():
 		queue_free()
 	queue_redraw()
 
 
-## One more tick in `_trail`: a copy of the puffs as they are. Only a replay reads it, and only a
-## machine that predicts replays (see WizardPredict), so no other keeps one.
+## One more tick in `_trail`.
 func _keep(puffs: Array) -> void:
-	if not Net.server_drives:
-		return
-	_trail.append(puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
+	_trail.append(puffs)
 	if _trail.size() > TRAIL:
 		_trail.pop_front()
 
