@@ -36,7 +36,10 @@ extends Node
 ## scores that were above zero
 ##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
 ##               (also what a breath run out takes, about once a second: with drowning, ice or
-##               Vacuum, see Lungs.tell_loss)
+##               Vacuum, see Lungs.tell_loss). Under the dedicated server a person's log has the
+##               blows their wizard took and struck, as that server tells them (see BlowNews): `by`
+##               null too for a striker they were not shown; victim, x, y null for a victim they
+##               were not shown; max_stamina null for any victim but their own
 ## heal a wizard mended: id amount; fall a wizard fell: id x y; page a wizard read a page: id page x
 ## y
 ## terrain the ground once, as the world begins: width height in 32 px tiles; terrain_row one a row
@@ -235,20 +238,40 @@ static func decision(wizard: Wizard, choice: String, scores: Dictionary, gap: fl
 		"sees": sees, "scores": above})
 
 
-## A wizard took a blow (called from `MatchStats.hit`): who struck it, with what, and how much.
+## A wizard took a blow, or a breath run out took a part of them (called from `MatchStats.took` and
+## `Lungs.tell_loss`): who struck it, with what, and how much.
 static func blow(victim: Node, striker: Wizard, with_class: String, amount: float) -> void:
-	var recorder := _of(victim)
-	if recorder == null or not recorder._recording() or not victim is Wizard:
+	if not victim is Wizard:
 		return
 	var v := victim as Wizard
-	if with_class == "":
-		with_class = recorder._nearest_cause(v)
-	recorder._write("hit",
-		{"victim": v.get_instance_id(),
+	BlowNews.send(v, striker, with_class, amount)
+	var recorder := _of(v)
+	if recorder != null and recorder._recording():
+		recorder._write_hit(v, striker, with_class, amount, v.max_stamina)
+
+
+## The dedicated server's word of a blow this person's wizard took or struck (see `BlowNews`). No
+## `victim` is one they were not being shown. `left` is the victim's most stamina, or null where
+## that is not theirs to know.
+static func heard(from: Node, victim: Wizard, striker: Wizard, with_class: String, amount: float,
+	left: Variant) -> void:
+	var recorder := _of(from)
+	if recorder != null and recorder._recording():
+		recorder._write_hit(victim, striker, with_class, amount, left)
+
+
+func _write_hit(victim: Wizard, striker: Wizard, with_class: String, amount: float,
+	left: Variant) -> void:
+	var known := is_instance_valid(victim)
+	if with_class == "" and known:
+		with_class = _nearest_cause(victim)
+	_write("hit",
+		{"victim": victim.get_instance_id() if known else null,
 		"by": striker.get_instance_id() if is_instance_valid(striker) else null,
 		"with": with_class if with_class != "" else null,
-		"amount": int(amount), "max_stamina": int(v.max_stamina), "x": int(v.global_position.x),
-			"y": int(v.global_position.y)})
+		"amount": int(amount), "max_stamina": int(left) if left != null else null,
+		"x": int(victim.global_position.x) if known else null,
+		"y": int(victim.global_position.y) if known else null})
 
 
 ## What most likely did a blow that nobody struck (a hazard, the ground): the nearest dangerous

@@ -103,6 +103,10 @@ static func differing(mine: Dictionary, server: Dictionary) -> Array[String]:
 ## records the server has not applied are replayed with no sound or particles (Wizard.replaying).
 ## A correction that moved the body is logged (nothing is logged when the body was left alone).
 static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
+	# a fall is the server's word alone, on the wizard's reliable line, which the word of the blow that
+	# did it is ahead of (#446): a snapshot can overtake both, and the person's log closes as they fall
+	own = own.duplicate()
+	own.erase("dead")
 	while not w.unacked.is_empty() and w.unacked[0].tick <= ack:
 		w.unacked.pop_front()
 	for key: String in SERVERS_OWN:

@@ -894,6 +894,16 @@ func _took_a_blow(amount: float) -> void:
 	MatchStats.of(self).taken += amount
 
 
+## The dedicated server says there was a blow this person's wizard took or struck, for their play
+## log: the blow is struck there, and that server writes no log of its own (see BlowNews).
+@rpc("authority", "call_remote", "reliable")
+func _log_blow(victim: String, striker: String, with: String, amount: float,
+		left: Variant) -> void:
+	var world := get_parent()
+	MatchRecorder.heard(self, world.get_node_or_null(NodePath(victim)) as Wizard,
+		world.get_node_or_null(NodePath(striker)) as Wizard, with, amount, left)
+
+
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as
 ## there.
 @rpc("authority", "call_remote", "unreliable_ordered")
