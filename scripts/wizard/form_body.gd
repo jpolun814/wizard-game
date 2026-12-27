@@ -79,6 +79,8 @@ static func place(form: String) -> Vector2:
 ## Gives the wizard the shape of the body it has now. Every change of form comes through here, on
 ## every machine and in a replay. The shape is swapped, never resized: it is shared.
 static func fit(w: Wizard) -> void:
+	if w.barrier != null:
+		w.barrier.fit(w)
 	var hitbox := w.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
 	if hitbox == null:
 		return

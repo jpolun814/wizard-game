@@ -207,3 +207,25 @@ func test_under_a_stone_wall_cast_flat_over_a_bear() -> void:
 	await _end("time", wizard)
 	assert_true(_clear(wizard), "clear of the wall")
 	assert_between(wizard.global_position.x - at.x, OUT + 11.0, 37.0, "out past its end")
+
+
+func test_the_barrier_goes_round_the_body_shown() -> void:
+	var wizard := _wizard(Vector2.ZERO)
+	_built.append(wizard)
+	_step(wizard, 0.2)
+	for form: String in ["bear", "golem"]:
+		if form == "bear":
+			wizard.bear.begin()
+		else:
+			wizard.golem.begin()
+			_step(wizard, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)
+		var box := Touching.of(wizard).bounds
+		var middle := wizard.global_position + wizard.barrier.position
+		var reach := BarrierBubble.RADIUS * wizard.barrier.scale.x
+		for corner: Vector2 in [box.position, box.end, Vector2(box.position.x, box.end.y),
+			Vector2(box.end.x, box.position.y)]:
+			assert_lt(middle.distance_to(corner), reach, "%s: the corner at %s" % [form, corner])
+		wizard.get(form).call("end")
+		_step(wizard, 0.1)
+		assert_eq(wizard.barrier.scale, Vector2.ONE, "a wizard's again")
+		assert_eq(wizard.barrier.position, Vector2(0.0, -39.0))

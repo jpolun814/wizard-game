@@ -54,6 +54,19 @@ func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	add_child(_sparkles)
 
 
+## How far the Barrier reaches round a body of this form: past the corners of its box by as much
+## as it passes a wizard's.
+static func radius_round(form: String) -> float:
+	return (RADIUS if form == "" else
+		RADIUS + (FormBody.size(form).length() - FormBody.size("").length()) * 0.5)
+
+
+## Puts it round the body the wizard has now (see FormBody.fit). The whole bubble grows with it.
+func fit(w: Wizard) -> void:
+	position = WizardShow.center_offset(w)
+	scale = Vector2.ONE * (radius_round(FormBody.of(w)) / RADIUS)
+
+
 ## How many seconds the Barrier has left (zero when it is down), as the wizard has it each frame.
 func show_for(seconds_left: float) -> void:
 	_left = seconds_left
