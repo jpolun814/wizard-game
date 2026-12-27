@@ -229,3 +229,13 @@ func test_the_barrier_goes_round_the_body_shown() -> void:
 		_step(wizard, 0.1)
 		assert_eq(wizard.barrier.scale, Vector2.ONE, "a wizard's again")
 		assert_eq(wizard.barrier.position, Vector2(0.0, -39.0))
+
+
+func test_a_state_asked_for_before_the_next_tick_has_them_placed() -> void:
+	# (a shot's blow comes from a physics callback, and the server sends before the wizard's tick)
+	var wizard := _bear()
+	await _roof(wizard, 1.0)
+	wizard.bear.end(true)
+	var told := WizardState.snapshot(wizard)
+	assert_false(told["bear_on"])
+	assert_true(ChangeBack._clear(wizard, "", told["position"] + Vector2.UP), "clear of the rock")
