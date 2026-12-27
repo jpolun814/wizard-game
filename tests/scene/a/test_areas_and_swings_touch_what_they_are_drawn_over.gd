@@ -88,8 +88,54 @@ func _scythe_row(facing: float) -> Dictionary:
 		"strike": func(swing: Scythe, _at: Vector2, _who: Wizard) -> void: _still(swing)}
 
 
+## A fist: from the striker's middle forward by its reach. `half` is half its height.
+func _fist_row(name: String, facing: float, reach: float, half: float,
+	strike: Callable) -> Dictionary:
+	return {"name": name, "reach": Rect2(minf(0.0, facing * reach), -half, reach, half * 2.0),
+		"make": func(at: Vector2, _who: Wizard) -> Wizard:
+			var striker := _wizard(Vector2.ZERO)  # (the row frees it: it is the effect)
+			striker.global_position = at + Vector2(0.0, TALL * 0.5)
+			striker.facing = facing
+			return striker,
+		"strike": func(striker: Wizard, _at: Vector2, _who: Wizard) -> void: strike.call(striker)}
+
+
 func _swing_rows() -> Array[Dictionary]:
-	return [_scythe_row(1.0), _scythe_row(-1.0)]
+	var punch := func(by: Wizard) -> void: by.punch._land()
+	return [
+		_scythe_row(1.0), _scythe_row(-1.0),
+		# half a fist's height: how far apart in height two wizards are struck at, less half a wizard
+		_fist_row("Punch", 1.0, 46.0, 13.0, punch),
+		_fist_row("Punch to the left", -1.0, 46.0, 13.0, punch),
+		_fist_row("Claws", 1.0, 80.0, 23.0, func(by: Wizard) -> void: by.bear._land()),
+		_fist_row("Golem's fist", 1.0, 90.0, 43.0, func(by: Wizard) -> void: by.golem._land_slam()),
+		_fist_row("Golem's smash", -1.0, 130.0, 43.0,
+			func(by: Wizard) -> void: by.golem._land_smash()),
+	]
+
+
+## A fist, claws and a golem's fist end at the first stone between.
+func test_stone_stops_a_blow_of_the_body() -> void:
+	for blow: String in ["punch", "claws", "golem's fist"]:
+		for walled: bool in [true, false]:
+			var by := _wizard(Vector2.ZERO)
+			by.facing = 1.0
+			var far := 50.0 if blow == "punch" else 80.0
+			var who := _wizard(Vector2(far, 0.0))
+			var wall: StoneWall = _wall(Vector2(far * 0.5 - 2.0, 10.0)) if walled else null
+			await wait_physics_frames(60)  # (the wall rises)
+			var had := who.stamina
+			match blow:
+				"punch": by.punch._land()
+				"claws": by.bear._land()
+				"golem's fist": by.golem._land_slam()
+			assert_eq(who.stamina < had, not walled, "%s, %s" % [blow, "stone between" if walled
+				else "nothing between"])
+			if walled:
+				wall.free()
+			who.free()
+			by.free()
+	await wait_physics_frames(1)
 
 
 func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:

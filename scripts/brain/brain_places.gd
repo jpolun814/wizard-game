@@ -165,10 +165,12 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 		var reach := GolemForm.SLAM_REACH if wizard.golem.on else WildShape.CLAW_REACH
 		var hit := (float(GolemForm.SLAM_DAMAGE) / GolemForm.SLAM_COOLDOWN if wizard.golem.on
 				else float(WildShape.CLAW_DAMAGE) / WildShape.CLAW_COOLDOWN)
+		var height := GolemForm.HEIGHT if wizard.golem.on else WildShape.HEIGHT
+		var world := wizard.get_world_2d()
 		for foe: Dictionary in brain.picture.foes:
-			var gap: Vector2 = foe["feet"] - feet
-			if (absf(gap.x) < reach
-					and absf(gap.y) <= (GolemForm.HEIGHT if wizard.golem.on else WildShape.HEIGHT)):
+			# (turned to them: it can be, with a step)
+			var facing := 1.0 if foe["feet"].x >= feet.x else -1.0
+			if Fist.meets(world, feet, facing, reach, height, Touching.wizard_at(foe["feet"])):
 				best = maxf(best,
 					hit * brain.threat.worth_of(foe) * float(BrainPriors.data()["hit"]["all"]["aim"]))
 		return best

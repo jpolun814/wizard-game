@@ -13,7 +13,7 @@ const STAND_TIME := 0.6  # and the golem gets to its feet this long
 const SLAM_DAMAGE := 40
 const SLAM_COOLDOWN := 0.8
 const SLAM_REACH := 90.0   # from the middle of the body, to the front
-const HEIGHT := 80.0       # how far above or below its middle its fists still reach
+const HEIGHT := 80.0       # how far apart in height two middles may be (see Fist)
 const SLAM_DELAY := 0.3    # the fist lands this long after the swing begins
 const SLAM_PUSH := 520.0   # how hard whoever is hit is thrown back
 const SMASH_DAMAGE := 80
@@ -297,18 +297,11 @@ func _land_smash() -> void:
 
 ## The blow of the fists on whoever they reach, who are given back.
 func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
-	var struck: Array[Node2D] = []
-	var tree := wizard.get_tree()
-	for body in SpellTargets.all(tree):
-		if body == wizard:
-			continue
+	var struck := Fist.struck(wizard, reach, HEIGHT)
+	for body in struck:
 		var at := SpellTargets.center_of(body)
-		var to := at - wizard.center()
-		if absf(to.x) > reach + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
-			continue
 		if SpellTargets.decides():
 			Blows.land(body, damage, wizard, "Earth", throw)
-		struck.append(body)
 		Fx.burst(wizard.get_parent(), at, SpellData.SCHOOL_COLORS["Earth"], 12, 170.0, 0.4, true)
 	return struck
 

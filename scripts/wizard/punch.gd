@@ -10,7 +10,7 @@ extends RefCounted
 const DAMAGE := 1
 const COOLDOWN := 0.25
 const REACH := 46.0       # from the middle of the body, to the front
-const HEIGHT := 50.0      # how far above or below the middle of the body it still reaches
+const HEIGHT := 50.0      # how far apart in height two middles may be (see Fist)
 const DELAY := 0.08       # the blow lands this long after the swing begins
 
 var wizard: Wizard
@@ -80,13 +80,7 @@ func _land() -> void:
 		doll.jolt()
 		_hit(doll.punched())
 		return
-	for body in SpellTargets.all(tree):
-		if body == wizard or not SpellTargets.affects(body):
-			continue
-		var at := SpellTargets.center_of(body)
-		var to := at - wizard.center()
-		if absf(to.x) > REACH + 14.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -6.0:
-			continue
+	for body in Fist.struck(wizard, REACH, HEIGHT):
 		_hit(body)
 
 
