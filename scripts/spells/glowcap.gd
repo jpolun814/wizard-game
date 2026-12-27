@@ -21,7 +21,7 @@ var _helps: Dictionary = {}  # the spell's helps at this level, set in _ready
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
-var _hitbox: Area2D  # the size of its picture: whoever touches it eats it
+var _hitbox: DrawnBox  # the size of its picture: whoever touches it eats it
 
 
 func _ready() -> void:
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_sprite.scale = Vector2(1.0, 0.05)
 	add_child(_sprite)
 	var picture := Drawn.solid_box(CAP)
-	_hitbox = Touching.boxed(Rect2(picture.position + _sprite.offset, picture.size))
+	_hitbox = DrawnBox.of(Rect2(picture.position + _sprite.offset, picture.size))
 	add_child(_hitbox)
 	create_tween().tween_property(_sprite, "scale:y", 1.0,
 		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -81,7 +81,7 @@ func _look_for_a_mouth() -> void:
 		var wizard := body as Wizard
 		if wizard == null or wizard.dead:
 			continue
-		if Touching.of(wizard).meets_area(_hitbox):
+		if _hitbox.touched_by(Touching.of(wizard)):
 			ThingNet.tell(self, [String(wizard.name)])
 			heard([String(wizard.name)])
 			return

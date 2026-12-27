@@ -19,7 +19,6 @@ const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 # the one circle for whatever is round and of a size of its own (a drop, a spark): see `ball`
 static var _ball: CircleShape2D
 static var _box: RectangleShape2D  # and the one box: see `box`
-static var _sizes := {}  # a size -> the box of it that things keep: see `boxed`
 # a wizard's hitbox as its scene has it, and where it lies from the feet
 static var _standing: Shape2D
 static var _standing_at := Transform2D.IDENTITY
@@ -204,24 +203,6 @@ static func _wizard() -> Shape2D:
 		_standing_at = holder.transform
 		holder.free()
 	return _standing
-
-
-## The hitbox of a thing drawn as a box of its own (`Drawn.solid_box`), laid in it: asked with
-## `meets_area`.
-static func boxed(picture: Rect2) -> Area2D:
-	var size := picture.size
-	if not _sizes.has(size):
-		var shape := RectangleShape2D.new()
-		shape.size = size
-		_sizes[size] = shape
-	var out := area(_sizes[size])
-	out.position = picture.get_center()
-	return out
-
-
-## Whether the one shape of a thing's own area (`boxed`) touches this hitbox, where the thing is.
-func meets_area(thing: Area2D) -> bool:
-	return meets((thing.get_child(0) as CollisionShape2D).shape, thing.global_transform)
 
 
 ## A thing that is drawn as its own object carries its hitbox, to be seen with "Visible Collision

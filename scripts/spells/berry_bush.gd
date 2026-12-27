@@ -26,7 +26,7 @@ var _age := 0.0
 var _withered := 0.0
 var _sprite: Sprite2D
 var _hint: Label
-var _hitbox: Area2D  # the size of its picture: someone who touches it can eat
+var _hitbox: DrawnBox  # the size of its picture: someone who touches it can eat
 
 
 ## Whose sounds it makes (see FloraSpell).
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_sprite.z_index = 1
 	add_child(_sprite)
 	var picture := Drawn.solid_box(ART[BERRIES])
-	_hitbox = Touching.boxed(Rect2(picture.position + _sprite.offset, picture.size))
+	_hitbox = DrawnBox.of(Rect2(picture.position + _sprite.offset, picture.size))
 	add_child(_hitbox)
 	create_tween().tween_property(_sprite, "scale:y", 1.0,
 		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 func is_under(wizard: Node2D) -> bool:
 	if berries <= 0 or is_queued_for_deletion():
 		return false
-	return Touching.of(wizard).meets_area(_hitbox)
+	return _hitbox.touched_by(Touching.of(wizard))
 
 
 ## A wizard eats one berry. A person's machine asks the host, which answers on every machine; under
@@ -125,9 +125,7 @@ func _eaten(wizard_name: String) -> void:
 ## What an AI wizard that sees it keeps (see SeenPage): the berries left, what each mends and the
 ## shape of what it has to touch.
 func sight_facts() -> Dictionary:
-	return {"servings": berries, "gives": gives,
-		"shape": (_hitbox.get_child(0) as CollisionShape2D).shape,
-		"lies": _hitbox.global_transform.translated(-global_position)}
+	return {"servings": berries, "gives": gives}.merged(_hitbox.facts())
 
 
 func danger_at(_point: Vector2) -> bool:

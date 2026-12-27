@@ -152,7 +152,6 @@ static func put_out(body: Node) -> void:
 static func live(body: Node, delta: float) -> void:
 	if not alive(body) or not body.is_inside_tree():
 		return
-	var at: Vector2 = body.center()
 	var tree := body.get_tree()
 	var left: float = body.get_meta("substance_look", 0.0) - delta
 	if body.is_burning():

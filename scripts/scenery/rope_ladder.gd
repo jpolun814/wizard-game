@@ -16,7 +16,7 @@ var _t := Dice.looks.randf() * TAU
 var _top := Vector2.ZERO
 var _bottom := Vector2.ZERO
 # the size of its picture, hanging straight (the sway is each machine's own, and is not followed)
-var _hitbox: Area2D
+var _hitbox: DrawnBox
 
 
 func _ready() -> void:
@@ -31,7 +31,7 @@ func _ready() -> void:
 	sprite.position = Vector2(-texture.get_width() * 0.5, -height - overhang)
 	add_child(sprite)
 	_sprite = sprite
-	_hitbox = Touching.boxed(Rect2(sprite.position, sprite.region_rect.size))
+	_hitbox = DrawnBox.of(Rect2(sprite.position, sprite.region_rect.size))
 	add_child(_hitbox)
 	set_process(sway)
 	# the climber lets go with their feet just over the upper floor
@@ -54,7 +54,7 @@ func _process_body(delta: float) -> void:
 ## True when a climber may take hold: their hitbox touches the ladder as it is drawn, and their
 ## hands are where one climbs it.
 func can_grab(hitbox: Touching, hands: Vector2) -> bool:
-	return climbs_at(hands) and hitbox.meets_area(_hitbox)
+	return climbs_at(hands) and _hitbox.touched_by(hitbox)
 
 
 ## True while hands at this height are on the part of it that is climbed, between the lower floor

@@ -64,7 +64,7 @@ var _carried := false  # held in a mouth: small, still and unlit (see set_carrie
 var _lying: Texture2D  # what it looked like before it was taken up
 # its hitbox: the size of its picture, where the picture rests (it bobs and rocks a few pixels about
 # that, by the dice of what is only seen, so the hitbox does not follow)
-var _hitbox: Area2D
+var _hitbox: DrawnBox
 
 
 ## True when reading this pickup draws its pages from the world's bags (a sealed page). A Mirage
@@ -121,7 +121,7 @@ func _picture() -> Rect2:
 func _make_hitbox(picture: Rect2) -> void:
 	if _hitbox != null:
 		_hitbox.free()
-	_hitbox = Touching.boxed(picture)
+	_hitbox = DrawnBox.of(picture)
 	add_child(_hitbox)
 
 
@@ -242,7 +242,7 @@ func is_under(wizard: Node2D) -> bool:
 
 ## The same for a hitbox already taken, asked of many pages.
 func touches(hitbox: Touching) -> bool:
-	return hitbox.meets_area(_hitbox)
+	return _hitbox.touched_by(hitbox)
 
 
 ## The schools its pages are outlined in, which anyone who looks at it sees (a chant is
@@ -296,9 +296,8 @@ func pages_here() -> Array[String]:
 ## What an AI wizard that has set eyes on this page keeps of it (`BrainNotice`,
 ## `Sighting`): all a person sees of a page, which does not change once it lies there.
 func sight_facts() -> Dictionary:
-	return {"page": page, "spoils": spoils, "mirage": self is Mirage, "sealed": sealed, "count": count,
-		"shape": (_hitbox.get_child(0) as CollisionShape2D).shape,
-		"lies": _hitbox.global_transform.translated(-global_position)}
+	return {"page": page, "spoils": spoils, "mirage": self is Mirage, "sealed": sealed,
+		"count": count}.merged(_hitbox.facts())
 
 
 ## True when there is something here for the ledger to read: any page, new or already held, since a

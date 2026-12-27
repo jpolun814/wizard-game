@@ -7,6 +7,8 @@ extends FloraSpell
 
 const LINK := 50.0        # each piece of vine, from the pixel art, is this long
 
+const LEAF := preload("res://art/props/dusk_vine.png")
+
 static var vine := Motion.of("Liana", "climb")
 static var max_rise: float = vine["most"]   # the highest the vine climbs above the ground
 static var min_rise: float = vine["least"]    # even a short line grows a vine you can climb
@@ -16,7 +18,7 @@ var _top := Vector2.ZERO
 var _bottom := Vector2.ZERO
 var _age := 0.0
 var _hang: Node2D
-var _hitbox: Area2D  # the size of the vine as it is drawn, grown: what a hand takes hold of
+var _hitbox: DrawnBox  # the size of the vine as it is drawn, grown: what a hand takes hold of
 
 
 ## Whose sounds it makes (see FloraSpell).
@@ -46,16 +48,16 @@ func _ready() -> void:
 	var pieces := ceili(length / LINK)
 	for i in pieces:
 		var piece := Sprite2D.new()
-		piece.texture = load("res://art/props/dusk_vine.png")
+		piece.texture = LEAF
 		piece.rotation = PI * 0.5
 		piece.flip_v = i % 2 == 1
 		piece.modulate = Color(0.8, 1.0, 0.65)
 		piece.position = Vector2(0, -(i * LINK + LINK * 0.5))
 		_hang.add_child(piece)
 	# (a piece is turned upright, and reaches a little past its link at each end)
-	var leaf := Drawn.solid_box(load("res://art/props/dusk_vine.png")).size
+	var leaf := Drawn.solid_box(LEAF).size
 	var past := (leaf.x - LINK) * 0.5
-	_hitbox = Touching.boxed(Rect2(-leaf.y * 0.5, length - pieces * LINK - past, leaf.y,
+	_hitbox = DrawnBox.of(Rect2(-leaf.y * 0.5, length - pieces * LINK - past, leaf.y,
 		pieces * LINK + past * 2.0))
 	add_child(_hitbox)
 	_hang.scale = Vector2(1.0, 0.02)
@@ -72,7 +74,7 @@ func _physics_process(delta: float) -> void:
 ## True when a climber may take hold: their hitbox touches the vine as it is drawn, and their hands
 ## are where one climbs it.
 func can_grab(hitbox: Touching, hands: Vector2) -> bool:
-	return climbs_at(hands) and hitbox.meets_area(_hitbox)
+	return climbs_at(hands) and _hitbox.touched_by(hitbox)
 
 
 ## True while hands at this height are on the part of it that is climbed: a climber who goes past

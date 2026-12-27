@@ -96,7 +96,7 @@ func test_a_bush_and_a_glowcap() -> void:
 	_still(cap)
 	_ask_reach("a glowcap", origin, _solid(Glowcap.CAP,
 		Vector2(0.0, -Glowcap.CAP.get_height() * 0.5 + 1.0)),
-		func(who: Wizard) -> bool: return Touching.of(who).meets_area(cap._hitbox), ["head"])
+		func(who: Wizard) -> bool: return cap._hitbox.touched_by(Touching.of(who)), ["head"])
 	cap.free()
 
 
