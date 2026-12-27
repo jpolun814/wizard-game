@@ -169,15 +169,14 @@ func wets(point: Vector2) -> bool:
 func _carry_riders() -> void:
 	if _age >= sink_start:
 		return
-	var column := Rect2(global_position + Vector2(-width * 0.5 - 8.0, -_height()),
-		Vector2(width + 16.0, _height() + 30.0))
+	var column := Touching.column(global_position, width, _height())
 	for body in SpellTargets.all(get_tree()):
-		if column.has_point(SpellTargets.center_of(body)) and _clock - float(_scalded.get(body,
-			-10.0)) >= SCALD_GAP:
+		if not Touching.of(body).meets_box(column):
+			continue
+		if _clock - float(_scalded.get(body, -10.0)) >= SCALD_GAP:
 			_scalded[body] = _clock
 			SpellTargets.hurt(body, SCALD, "Water", false, false, self)
-		if not column.has_point(SpellTargets.center_of(body)) or _clock - float(_riders.get(body,
-			-10.0)) < throw_gap:
+		if _clock - float(_riders.get(body, -10.0)) < throw_gap:
 			continue
 		_riders[body] = _clock
 		if body is Wizard:
@@ -255,29 +254,22 @@ func _erupt() -> void:
 	add_child(mist)
 	mist.emitting = true
 	Fx.burst(get_parent(), global_position, Color("#bfe9ff"), 16, 200.0, 0.6)
-	# Whoever stands on the spot is thrown up.
+	# Whoever stands on the spot is thrown up: the column has not risen yet, and what is there to
+	# touch is the mound welling out of the ground, as high as its picture.
+	var spot := Touching.column(global_position, width, WaterPixels.MOUND.get_height())
 	for body in SpellTargets.all(get_tree()):
-		if _on_the_spot(body):
+		if Touching.of(body).meets_box(spot):
 			if body is Wizard:
 				body.push(Motion.thrown(jet, Vector2.UP))
 			else:
 				body.knock_back(Motion.thrown(jet, Vector2.UP, "creatures"))
 
 
-## True for a body whose feet are on the geyser's spot, on the ground.
-func _on_the_spot(body: Node2D) -> bool:
-	return (
-		absf(body.global_position.x - global_position.x) <= width * 0.5 + 8.0
-		and body.global_position.y >= global_position.y - 30.0
-		and body.global_position.y <= global_position.y + 20.0
-	)
-
-
 func danger_at(point: Vector2) -> bool:
 	if _age >= sink_start:
 		return false  # sinking or resting: the spot is safe until it bubbles again
-	return (absf(point.x - global_position.x) < width * 0.5 + 6.0 and point.y > global_position.y
-			- column_height and point.y < global_position.y + 10.0)
+	return Touching.would_touch_box(
+		Touching.column(global_position, width, column_height), point)
 
 
 ## How wide the column is a share `t` of the way up it, its edges rippling.

@@ -138,28 +138,25 @@ func test_stone_stops_a_blow_of_the_body() -> void:
 	await wait_physics_frames(1)
 
 
-func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:
-	return {"name": "Slam in the air" if in_air else "Slam on the ground", "danger": true,
-		"reach": reach,
+## What stands on a foot: the middle of a row is the middle of the foot.
+func _column_rows() -> Array[Dictionary]:
+	var updraft := {"name": "Updraft", "reach": Rect2(-35.0, -520.0, 70.0, 520.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Updraft.new(), at),
+		"strike": func(air: Updraft, _at: Vector2, who: Wizard) -> void: air.touch(who),
+		"landed": func(_air: Variant, who: Wizard) -> bool: return who.velocity.y < 0.0}
+	var geyser := {"name": "Geyser's column", "danger": true,
+		"reach": Rect2(-23.0, -190.0, 46.0, 190.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
-			var slam := Slam.new()
-			slam.in_air = in_air
-			return _placed(slam, at),
-		"strike": func(slam: Slam, _at: Vector2, _who: Wizard) -> void:
-			slam._toss()
-			slam._thrown = false,  # (it is danger while it gathers, and that is asked here)
-		"landed": func(slam: Slam, who: Wizard) -> bool:
-			return slam._taken.any(func(held: Dictionary) -> bool: return held["body"] == who)}
-
-
-func _prison_row() -> Dictionary:
-	return {"name": "Ice Prison", "reach": _box(30.0, 30.0),
-		"make": func(at: Vector2, _who: Wizard) -> Node:
-			var prison := IcePrison.new()
-			prison.rect = Rect2(at - Vector2(30.0, 30.0), Vector2(60.0, 60.0))
-			return prison,
-		"strike": func(prison: IcePrison, _at: Vector2, _who: Wizard) -> void: _still(prison),
-		"landed": func(_prison: Variant, who: Wizard) -> bool: return who.is_frozen()}
+			var jet := _placed(Geyser.new(), at) as Geyser
+			jet._burst = true
+			jet._age = jet.warning + Geyser.RISE + 0.01
+			return jet,
+		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._carry_riders()}
+	var welling := {"name": "Geyser's burst", "pushes": true,
+		"reach": Rect2(-23.0, -14.0, 46.0, 14.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Geyser.new(), at),
+		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._erupt()}
+	return [updraft, geyser, welling]
 
 
 func test_round_areas() -> void:
@@ -168,3 +165,7 @@ func test_round_areas() -> void:
 
 func test_swings() -> void:
 	await _asked(_swing_rows())
+
+
+func test_columns_and_boxes() -> void:
+	await _asked(_column_rows())

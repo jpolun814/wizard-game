@@ -222,17 +222,16 @@ func tick(dir: float) -> void:
 			drive = {}
 	for place in lifts:
 		var lift: Dictionary = place["lift"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (place["at"] as Vector2)
-		if absf(off.x) <= float(lift["wide"]) * 0.5 and off.y <= 30.0 and off.y >= -float(lift["high"]):
+		# (the column an Updraft asks about: see Updraft._holds)
+		if Touching.stood_in(at, Touching.column(place["at"], float(lift["wide"]), float(lift["high"]))):
 			speed_y = Motion.lifted(lift, speed_y, STEP)
 			grounded = false
 	for jet in jets:
 		if time < jet["next"] or time < jet["from"] or time > jet["to"]:
 			continue
 		var throw: Dictionary = jet["throw"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (jet["at"] as Vector2)
-		if absf(off.x) <= float(throw.get("wide",
-			40.0)) * 0.5 + 8.0 and off.y <= 30.0 and off.y >= -float(throw.get("high", 60.0)):
+		if Touching.stood_in(at, Touching.column(jet["at"], float(throw.get("wide", 40.0)),
+				float(throw.get("high", 60.0)))):
 			thrown(Motion.thrown(throw, jet["way"]))
 			jet["next"] = time + float(throw["every"]) if throw.has("every") else INF
 	if stood:
