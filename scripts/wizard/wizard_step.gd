@@ -26,6 +26,7 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 		for mover: Node in w.get_tree().get_nodes_in_group("movers"):
 			mover.place_at(World.seconds_of(w.get_tree()))
 	w.pad.take(record)
+	FormBody.settle(w)  # (ended by a blow in a physics callback since the last tick)
 	WizardBody.tick_timers(w, delta)
 	WizardMotion.fall(w, delta)
 	var can_move := (w.movement_enabled and not WizardStatus.is_held_fast(w) and not w.dead
@@ -69,6 +70,7 @@ static func tick(w: Wizard, record: InputRecord, delta: float) -> void:
 		# (issue #3).
 		for toucher: Node in w.get_tree().get_nodes_in_group("touchers"):
 			toucher.touch(w)
+	FormBody.settle(w)  # (ended inside this tick)
 	w.pad.end_tick()
 
 

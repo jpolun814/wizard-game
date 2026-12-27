@@ -94,6 +94,9 @@ func begin(spell_level := 1) -> void:
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.bear.end()
+	# (the body is taken, and put where it fits, once the stone has risen: see _take_room)
+	if FormBody.room(wizard, FormBody.GOLEM) == Vector2.INF:
+		return
 	on = true
 	shown = false
 	_rise = RISE_TIME
@@ -107,14 +110,19 @@ func begin(spell_level := 1) -> void:
 	GameCamera.shake_near(wizard.get_tree(), wizard.global_position, 0.25, 500.0)
 
 
-## The stone falls away.
-func end() -> void:
+## The stone falls away. `later` is as for WildShape.end.
+func end(later := false) -> void:
 	if not on:
 		return
 	var was_shown := shown
+	var was := FormBody.of(wizard)
 	on = false
 	shown = false
 	_rest()
+	if later:
+		FormBody.shrink_later(wizard, was)
+	else:
+		FormBody.shrink(wizard, was)
 	WizardShow.dress(wizard)
 	if was_shown:
 		Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 14, 200.0)
@@ -140,10 +148,17 @@ func follow(shown_now: bool) -> void:
 		shown = shown_now
 		_rest()
 		if on:
-			# (it has only begun to rise there, and swings at nothing until it stands: this machine's own
-			# person may be clicking)
-			_stand_left = RISE_TIME + STAND_TIME
+			# (this machine's own person is told as the stone begins to rise there, and swings at nothing
+			# until it stands: they may be clicking. A likeness is told when the golem is seen.)
+			_stand_left = RISE_TIME + STAND_TIME if WizardNet.is_mine(wizard) else STAND_TIME
+		FormBody.fit(wizard)
 		WizardShow.dress(wizard)
+
+
+## True once the golem has its body: from when it is drawn where it is driven. A person's own
+## machine is told of the golem as the stone begins to rise, and waits as long as the rising takes.
+func risen() -> bool:
+	return on and shown and _stand_left <= STAND_TIME
 
 
 ## The time left, for the AI and the status bubbles.
@@ -198,6 +213,7 @@ func set_timers(t: Dictionary) -> void:
 	_fall_speed = t["fall_speed"]
 	_was_left = t["was_left"]
 	_was_right = t["was_right"]
+	FormBody.fit(wizard)
 
 
 func tick(delta: float) -> void:
@@ -209,8 +225,11 @@ func tick(delta: float) -> void:
 	if not shown:
 		_rise -= delta
 		if _rise <= 0.0:
+			if not wizard.is_likeness() and not _take_room():
+				return
 			shown = true
 			_stand_left = STAND_TIME
+			FormBody.fit(wizard)
 			WizardShow.dress(wizard)
 			if not wizard.replaying:
 				Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
@@ -222,6 +241,7 @@ func tick(delta: float) -> void:
 		end()
 		return
 	_stand_left = maxf(_stand_left - delta, 0.0)
+	FormBody.fit(wizard)  # (a person's own machine takes the body when its rising is over)
 	_land_left = maxf(_land_left - delta, 0.0)
 	_smash_left = maxf(_smash_left - delta, 0.0)
 	_slam_cool -= delta
@@ -251,6 +271,20 @@ func tick(delta: float) -> void:
 		_fall_speed = 0.0
 	else:
 		_fall_speed = maxf(_fall_speed, wizard.velocity.y)
+
+
+## The wizard may have been shoved while the stone rose: the golem's body is put where it fits
+## now, and where it fits nowhere the stone falls away. False then.
+func _take_room() -> bool:
+	var spot := FormBody.room(wizard, FormBody.GOLEM)
+	if spot == Vector2.INF:
+		end()
+		var arena := wizard.get_parent() as Arena
+		if arena != null:
+			arena.casting.say_too_big(wizard)
+		return false
+	wizard.global_position = spot
+	return true
 
 
 ## A swing of the fist, which is asked for on the pad with a click of the left button.

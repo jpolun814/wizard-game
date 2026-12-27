@@ -72,7 +72,7 @@ never block each other.
 
 ### Player
 - **`wizard.gd`** (`class_name Wizard`, groups `"wizards"`, and `"player"` for the human only): movement (coyote time, jump buffer, variable jump height, S drop-through), stamina, HP,
-  debuffs (mute, root, blind, slow), Barrier (a pixel bubble) and animation. Pieces it holds, each reached by a field: `wizard.bear` (`WildShape`: the bear and its claws),
+  debuffs (mute, root, blind, slow), Barrier (a pixel bubble) and animation. Pieces it holds, each reached by a field: `wizard.bear` (`WildShape`: the bear and its claws), A bear and a golem have a hitbox of their own, the size of the standing picture, given by `FormBody` (`form_body.gd`) on every change; code that needs a body's size asks it, and a form that does not fit says "Too big" (#405).
   `wizard.pen` (`Pen`: the stroke a brain's wizard is drawing), `wizard.safe_place` (`SafePlace`: where it last stood safely), `wizard.lungs` (`Lungs`: the breath, and the water or lava the wizard stands in), `wizard.pad` (`Pad`: what a
   brain asks of the body, or a person's keys, said the same way) and `wizard.vine` (`VineHold`: hanging on a Liana).
   The rest of the wizard is split into static helper classes, each taking the wizard as its first argument (`w` or `wizard`), so `Wizard` keeps only the

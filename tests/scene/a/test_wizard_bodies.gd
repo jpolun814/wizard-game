@@ -3,6 +3,7 @@ extends CreatureStage
 ## What a wizard's body can do and what a blow does to it, in each state it can be in: frozen, a
 ## bear, a golem, dead, just brought back.
 
+const FormPictures := preload("res://tests/form_pictures.gd")
 const TICK := 1.0 / 60.0
 
 
@@ -78,7 +79,7 @@ func test_every_shape_stuck_in_the_ground_shows_over_it() -> void:
 			body.call("follow", true)
 			if change_first:
 				WizardMotion.stick_in_ground(wizard, 5.0)
-			var drawn: Rect2 = PixelArt.CHARACTERS[shape]["body"]
+			var drawn := FormPictures.drawn(shape, "idle")
 			var cut: float = wizard.body_material.get_shader_parameter("cut")
 			var down := wizard.sprite.position.y
 			assert_almost_eq(cut + down, 0.0, 0.1, "the %s is cut off at the ground" % shape)

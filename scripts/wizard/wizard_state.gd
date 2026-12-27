@@ -28,6 +28,8 @@ const PARTS := {
 
 ## The state as a dictionary of plain values (vectors, numbers, flags, arrays).
 static func snapshot(w: Wizard) -> Dictionary:
+	# (a shape ended since its last tick has its wizard put where they fit before anyone is told)
+	FormBody.settle(w)
 	var mend := w.mending.timers()
 	return {
 		"position": w.global_position,

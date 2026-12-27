@@ -384,6 +384,7 @@ var wedged := 0.0
 var was_last := Vector2.ZERO
 var rock_look := 0.0
 var rock_about := false
+var shrinking := ""       # the form whose body is still to be taken back (FormBody.shrink_later)
 var firm := Vector2.INF   # where it last stood firmly
 var firm_for := 0.0
 var art := ""  # the folder of frames it wears now, if it is a bear or a golem
@@ -461,7 +462,7 @@ func _ready() -> void:
 
 ## The middle of the wizard's body in the world. Spells and enemies aim here, not at the feet.
 func center() -> Vector2:
-	return global_position + WizardShow.center_offset()
+	return global_position + WizardShow.center_offset(self)
 
 
 ## Encases the wizard in ice: it cannot move for the same time an enemy stays frozen. The ice holds
@@ -669,8 +670,8 @@ func silenced() -> bool:
 func faint(seconds := FAINT_TIME) -> void:
 	if dead or fainted or is_likeness():
 		return
-	bear.end()  # the bear is knocked out of the wizard
-	golem.end()
+	bear.end(true)  # the bear is knocked out of the wizard
+	golem.end(true)
 	fainted = true
 	faint_left = seconds
 	stamina = 0.0

@@ -238,7 +238,8 @@ func _struck_in_the_wet_or_wind() -> bool:
 				return true  # and so is one on someone who has jumped in
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if (WizardStatus.has_shield(wizard)
-			and SpellTargets.center_of(wizard).distance_to(global_position) < BarrierBubble.RADIUS + RADIUS):
+			and SpellTargets.center_of(wizard).distance_to(global_position)
+				< BarrierBubble.radius_round(FormBody.of(wizard)) + RADIUS):
 			return true  # a Barrier turns it away
 	for area in get_overlapping_areas():
 		if area.is_in_group("winds") or (area.is_in_group("fires") and area.is_in_group("shots")):

@@ -92,6 +92,7 @@ var _deferring := false
 # long
 var _todo: Array[Callable] = []
 var _carry_names := ""
+var _body := ""  # the form its body has (see FormBody)
 var _heap: Array[PlanPlace] = []
 var _ranks := PackedFloat32Array()
 var _best := {}                    # key -> the PlanPlace
@@ -127,6 +128,8 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_paces = kit.get("paces") if kit.has("paces") else BrainPace.steady(pace)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
 		_keep, _most, pace, kit.get("levels", {}))
+	_body = kit.get("body", "")
+	_carry_names = _body  # (what a bear can leap is not kept for a wizard: see _edge_key)
 	for move in _spells.carries:
 		_carry_names += "+" + PlanWays.id_of(move)
 	var start := PlanPlace.new()
@@ -791,6 +794,9 @@ func _pace_at(here: PlanPlace) -> float:
 func _standing(here: PlanPlace) -> MoveBody:
 	var body := MoveBody.new()
 	body.map = map
+	if _body != "":
+		body.half = FormBody.half_width(_body) - 1.0
+		body.tall = FormBody.size(_body).y - 2.0
 	body.at = MoveMap.feet(here.tile)
 	body.grounded = true
 	body.pace = _pace_at(here)

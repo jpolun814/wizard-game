@@ -69,7 +69,15 @@ const TIPS := {
 }
 const MIDDLE := Vector2(0.0, -34.0)
 
-static var _places := {}  # k -> place_of(k): the ring is walked once for each
+# the first round's ellipse round a bear and a golem, as its box from the feet. A wizard's ring is
+# too small for them: theirs pass outside all they are drawn as while they live, but the claws'
+# slash, by a bubble's width (held to the art by a test, tests/form_pictures.gd)
+const RINGS := {
+	"bear": Rect2(-74.911, -122.11, 149.821, 142.22),
+	"golem": Rect2(-91.776, -129.474, 183.553, 148.948),
+}
+
+static var _places := {}  # [form, k] -> place_of(k): the ring is walked once for each
 
 var wizard: Wizard
 var _active: Array[String] = []   # in the order they began
@@ -228,11 +236,17 @@ func layer() -> Node2D:
 ## outside the first. A bubble always takes the next place, so where to look never changes with how
 ## many there are.
 func place_of(k: int) -> Vector2:
-	if _places.has(k):
-		return _places[k]
+	# (the body that is drawn now: a golem is not seen until the stone has risen)
+	var form := ""
+	if wizard != null:  # (where the places of a wizard's own ring are asked about by themselves)
+		form = "bear" if wizard.bear.on else ("golem" if wizard.golem.shown else "")
+	var key := [form, k]
+	if _places.has(key):
+		return _places[key]
+	var ring := ring_round(form)
 	var round_index := k / PER_ROUND
-	var rx := WIZARD_RX + round_index * ROUND_STEP
-	var ry := WIZARD_RY + round_index * ROUND_STEP
+	var rx := ring.size.x * 0.5 + round_index * ROUND_STEP
+	var ry := ring.size.y * 0.5 + round_index * ROUND_STEP
 	var want := SPACING * (float(k % PER_ROUND) + 0.5 * round_index)
 	var angle := 0.0
 	var walked := 0.0
@@ -242,8 +256,15 @@ func place_of(k: int) -> Vector2:
 		var here := Vector2(sin(angle) * rx, -cos(angle) * ry)  # from the top, going clockwise
 		walked += here.distance_to(last)
 		last = here
-	_places[k] = MIDDLE + last
-	return _places[k]
+	_places[key] = ring.get_center() + last
+	return _places[key]
+
+
+## The box of the first round's ellipse, from the feet: a wizard's, or a form's (see RINGS).
+static func ring_round(form: String) -> Rect2:
+	if form == "":
+		return Rect2(MIDDLE - Vector2(WIZARD_RX, WIZARD_RY), Vector2(WIZARD_RX, WIZARD_RY) * 2.0)
+	return RINGS[form]
 
 
 ## The name of the state whose bubble is under a point on the layer, or "".

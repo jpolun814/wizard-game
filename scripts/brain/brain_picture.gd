@@ -67,7 +67,9 @@ func body_of(other: Wizard, feet: Vector2, seen: bool) -> Dictionary:
 		shows = _remembered(id)
 	var body := shows.duplicate()
 	body.merge({
-		"w": other, "feet": feet, "center": feet + WizardShow.center_offset(), "seen": seen,
+		# (the middle of the body it shows, or last showed: not of one it has taken unseen)
+		"w": other, "feet": feet, "seen": seen,
+		"center": feet + Vector2(0.0, -FormBody.height(FormBody.shown(shows)) * 0.5),
 		"vel": brain.sight.seen_velocity(other) if seen else Vector2.ZERO,
 		"grounded": WizardNet.stands(other) if seen else true,
 		"drawing": seen and other.pen.active(),
@@ -254,9 +256,12 @@ func _look_at_mobs() -> void:
 				"every": float(kind.shot.get("interval", 0.0)), "hp": brain.creatures.hp_of(mob)})
 
 
-## Whether a body with its middle there is out of the way of a shot going `dir` from `from`.
-static func clears(from: Vector2, dir: Vector2, middle: Vector2, thick: float) -> bool:
-	var body := absf(dir.x) * Wizard.SHAPE_HEIGHT * 0.5 + absf(dir.y) * Wizard.SHAPE_RADIUS
+## Whether a body with its middle there is out of the way of a shot going `dir` from `from`. `form`
+## is the body it has (see FormBody).
+static func clears(from: Vector2, dir: Vector2, middle: Vector2, thick: float,
+	form := "") -> bool:
+	var half := FormBody.size(form) * 0.5
+	var body := absf(dir.x) * half.y + absf(dir.y) * half.x
 	return absf((middle - from).cross(dir)) >= body + thick
 
 
@@ -279,7 +284,8 @@ func _look_at_what_comes() -> void:
 		var closing := rel.dot(velocity.normalized())
 		# (a level may draw a shot bigger, and it is seen as big as it is)
 		var thick: float = node.half_thick()
-		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, thick):
+		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, thick,
+				FormBody.of(wizard)):
 			continue
 		shots.append({"node": node, "eta": closing / velocity.length(), "dir": velocity.normalized(),
 			"speed": velocity.length(), "harm": float(SpellTargets.shot_damage(node)),
@@ -287,7 +293,8 @@ func _look_at_what_comes() -> void:
 	for node in wizard.get_tree().get_nodes_in_group("fires"):  # a ball of fire rolling at it
 		if node is FlamingSphere and wizard.eyes.sees_node(node) and taken_in(node.get_instance_id()):
 			var gap: Vector2 = wizard.global_position - node.global_position
-			if (absf(here.y - node.global_position.y) < node.radius + Wizard.SHAPE_HEIGHT * 0.5
+			if (absf(here.y - node.global_position.y)
+					< node.radius + FormBody.size(FormBody.of(wizard)).y * 0.5
 					and signf(gap.x) == signf(node.direction)):
 				shots.append({"node": node, "eta": absf(gap.x) / node.rolling_speed(),
 					"dir": Vector2(node.direction, 0.0), "speed": node.rolling_speed(),
@@ -296,7 +303,8 @@ func _look_at_what_comes() -> void:
 		if (rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE
 				and wizard.eyes.sees_node(rock) and taken_in(rock.get_instance_id())):
 			var above: float = here.y - rock.global_position.y
-			if above > 0.0 and absf(rock.global_position.x - here.x) < rock.radius + AttackModel.HALF_BODY:
+			var wide: float = rock.radius + FormBody.half_of(me, AttackModel.HALF_BODY)
+			if above > 0.0 and absf(rock.global_position.x - here.x) < wide:
 				stones.append({"x": rock.global_position.x, "eta": above / rock.linear_velocity.y,
 					"harm": rock.blow_at(rock.linear_velocity.y), "half": rock.radius})
 	for entry: Dictionary in foes:

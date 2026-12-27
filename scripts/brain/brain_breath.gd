@@ -30,7 +30,7 @@ func look() -> void:
 
 ## Where its feet would be, breathing there.
 func up() -> Vector2:
-	return _air - WizardShow.center_offset()
+	return _air - WizardShow.center_offset(wizard)
 
 
 ## The seconds a swim takes from one point to another: the way across and then up or down, which it
@@ -46,9 +46,9 @@ static func seconds(from: Vector2, to: Vector2) -> float:
 func lost(there: Vector2, under: float) -> float:
 	if _air == Vector2.INF:
 		return 0.0
-	var at := there + WizardShow.center_offset()
+	var at := there + WizardShow.center_offset(wizard)
 	if (at.is_equal_approx(_air)
-			or there.y - Wizard.BODY_HEIGHT + Lungs.HEAD_BELOW <= wizard.lungs.surface()):
+			or there.y - FormBody.height(FormBody.of(wizard)) + Lungs.HEAD_BELOW <= wizard.lungs.surface()):
 		# (it breathes there: it is without only on the way)
 		return Lungs.DROWN_RATE * maxf(seconds(wizard.center(), at) - left(), 0.0)
 	return Lungs.DROWN_RATE * maxf(under + seconds(at, _air) - left(), 0.0)
@@ -68,8 +68,9 @@ func lost_by_stopping(seconds_stopped: float) -> float:
 	if surface == INF or wizard.golem.on:
 		return 0.0
 	var here := wizard.global_position
-	var middle := WizardShow.center_offset()
-	var under_below := surface + Wizard.BODY_HEIGHT - Lungs.HEAD_BELOW  # feet under this: head under
+	var middle := WizardShow.center_offset(wizard)
+	# feet under this: head under
+	var under_below := surface + FormBody.height(FormBody.of(wizard)) - Lungs.HEAD_BELOW
 	var fall_most := bed()
 	var breath_left := left()
 	var drowned := 0.0

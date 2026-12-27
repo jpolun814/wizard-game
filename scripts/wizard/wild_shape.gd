@@ -62,6 +62,11 @@ func begin(stamina_now := STAMINA) -> void:
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.golem.end()
+	# (the cast was refused already where there is no room: see SpellLimits)
+	var spot := FormBody.room(wizard, FormBody.BEAR)
+	if spot == Vector2.INF:
+		return
+	wizard.global_position = spot
 	on = true
 	_kept_stamina = wizard.stamina
 	_kept_max = wizard.max_stamina
@@ -70,19 +75,25 @@ func begin(stamina_now := STAMINA) -> void:
 	wizard.pen.drop()
 	_claw_cool = 0.0
 	_claw_in = -1.0
+	FormBody.fit(wizard)
 	WizardShow.dress(wizard)
 	Fx.burst(wizard.get_parent(), wizard.center(), Color(0.55, 0.5, 0.7), 18, 160.0, 0.5, true)
 	Sfx.cue("Wild Shape", "summon", wizard.center())
 
 
-## The bear is gone: the wizard stands as they were, with the stamina they had.
-func end() -> void:
+## The bear is gone: the wizard stands as they were, with the stamina they had. `later` is for a
+## blow or a spell that ends it from inside a physics callback, where the engine changes no shape.
+func end(later := false) -> void:
 	if not on:
 		return
 	on = false
 	wizard.max_stamina = _kept_max
 	wizard.stamina = minf(_kept_stamina, wizard.max_stamina)
 	_claw_in = -1.0
+	if later:
+		FormBody.shrink_later(wizard, FormBody.BEAR)
+	else:
+		FormBody.shrink(wizard, FormBody.BEAR)
 	WizardShow.dress(wizard)
 	Fx.burst(wizard.get_parent(), wizard.center(), Color(0.55, 0.5, 0.7), 18, 160.0, 0.5, true)
 
@@ -91,6 +102,7 @@ func end() -> void:
 func follow(shown: bool) -> void:
 	if on != shown:
 		on = shown
+		FormBody.fit(wizard)
 		WizardShow.dress(wizard)
 
 
@@ -121,6 +133,7 @@ func set_timers(t: Dictionary) -> void:
 	_claw_cool = t["claw_cool"]
 	_claw_in = t["claw_in"]
 	_was_left = t["was_left"]
+	FormBody.fit(wizard)
 
 
 func tick(delta: float) -> void:
