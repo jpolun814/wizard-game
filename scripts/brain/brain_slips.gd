@@ -6,9 +6,14 @@ extends RefCounted
 ## in `BrainReads` for the wander `BrainShapes.wandered` gives this hand, and taken over the aiming
 ## error, which is the one drawn: both from here.
 
+# how many steps each way the aiming error is summed in, out to three spreads (a computing budget)
+const STEPS := 12
+
+# chances already summed over an aiming error, by spell, way, size, spread and wander. (The same for
+# any wizard and any match: they are worked from the key alone.)
+static var _summed := {}
+
 var brain: WizardBrain
-# chances already worked out, by spell, way, size, spread and wander (one wizard's own)
-var _chances := {}
 
 
 func _init(owner: WizardBrain) -> void:
@@ -38,30 +43,32 @@ func aim_error(spell: Spell) -> float:
 
 
 ## The chance that a stroke meant as `meant` is read as the spell, drawn by this hand: aimed with an
-## error of this `spread`, and wandering unless drawn with `care` (see `BrainHand.begin_cast`).
-func chance_read(spell: Spell, meant: PackedVector2Array, spread: float, care := false) -> float:
-	return chance(spell, _way_of(spell, meant), BrainReads.size_of(meant), spread, care)
+## error of this `spread`, and wandering.
+func chance_read(spell: Spell, meant: PackedVector2Array, spread: float) -> float:
+	return chance(spell, way_of(spell, meant), BrainReads.size_of(meant), spread)
 
 
-## The same of a stroke this long drawn `way` (an angle).
+## The same of a stroke this long drawn `way` (an angle), with `care` (no wander, see
+## `BrainHand.begin_cast`) or not.
 func chance(spell: Spell, way: float, size: float, spread: float, care := false) -> float:
 	var wander := -1.0 if care else BrainShapes.wander_of(brain.skill, brain.clumsy)
 	if spread <= 0.0 or not BrainReads.aimed(spell):
 		return BrainReads.share(spell.spell_name, way, size, wander)
-	var key := [spell.spell_name, roundi(rad_to_deg(way)), roundi(size / 16.0), spread, wander]
-	if not _chances.has(key):
-		# the normal error, summed in steps no wider than the table's finest
-		var step := minf(spread * 0.5, deg_to_rad(2.0))
-		var steps := ceili(spread * 3.0 / step)
+	# (to the degree and to 16 px, as the key has them)
+	var degrees := roundi(rad_to_deg(way))
+	var long := maxi(roundi(size / 16.0), 1)
+	var key := [spell.spell_name, degrees, long, spread, wander]
+	if not _summed.has(key):
 		var total := 0.0
 		var weights := 0.0
-		for k in range(-steps, steps + 1):
-			var off := k * step
+		for k in range(-STEPS, STEPS + 1):
+			var off := 3.0 * spread * k / STEPS
 			var weight := exp(-0.5 * (off / spread) * (off / spread))
-			total += weight * BrainReads.share(spell.spell_name, way + off, size, wander)
+			total += weight * BrainReads.share(spell.spell_name, deg_to_rad(degrees) + off,
+				long * 16.0, wander)
 			weights += weight
-		_chances[key] = total / weights
-	return _chances[key]
+		_summed[key] = total / weights
+	return _summed[key]
 
 
 ## The chance for a spell not yet drawn at anyone: at a rival level with it, to either side, the
@@ -76,7 +83,7 @@ func chance_at_level(spell: Spell) -> float:
 
 ## The way a meant stroke is drawn, as the table has it: the angle of an aimed one, and for one
 ## with two sides, which of them.
-func _way_of(spell: Spell, meant: PackedVector2Array) -> float:
+func way_of(spell: Spell, meant: PackedVector2Array) -> float:
 	var way := BrainShapes.way_of(spell, meant)
 	if BrainReads.aimed(spell):
 		return way.angle()

@@ -23,6 +23,20 @@ func test_the_file_is_of_these_gestures_and_hands() -> void:
 	assert_eq(wrong, [] as Array[String], how)
 
 
+## A shape with two sides is put to the side it is drawn (Firewall's are read very differently).
+func test_each_side_of_a_two_sided_shape_is_told() -> void:
+	var slips := BrainSlips.new(null)
+	var wrong: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		if not BrainReads.two_sided(spell):
+			continue
+		for way: float in [0.0, PI]:
+			if not is_equal_approx(slips.way_of(spell, BrainReads.meant(spell, way)), way):
+				wrong.append("%s at %.0f" % [spell_name, rad_to_deg(way)])
+	assert_eq(wrong, [] as Array[String])
+
+
 ## The mark cannot see a change in how the recognizer works: a few figures are counted again.
 func test_figures_read_again_come_out_the_same() -> void:
 	var caster := Caster.new()
@@ -46,4 +60,5 @@ func test_figures_read_again_come_out_the_same() -> void:
 			caster.read(InputRecord.new())
 			read += int(_got == ([spell.spell_name] as Array[String]))
 		var counts: Array = BrainReads.table()["spells"][cell[0]]["ways"][str(cell[1])]
-		assert_eq(read, int(counts[column + 1]), "%s at %d, level %d" % cell)
+		# (a hand may fall the other way on another machine's arithmetic)
+		assert_almost_eq(float(read), float(counts[column + 1]), 1.0, "%s at %d, level %d" % cell)

@@ -137,11 +137,12 @@ static func _column(counts: Array, row: Dictionary, size: float, wander: float) 
 	return float(counts[at.size()]) / hands
 
 
-## A mark of everything the figures come from: the examples the reader compares with, what a hand
-## draws for each spell and how it wanders, the levels, and the reader's own limits. (Points are
-## rounded to a tenth of a px, so that two machines' arithmetic gives the same mark.)
+## A mark of everything the figures come from: the examples the reader compares with (the baked
+## file), what a hand draws for each spell and how it wanders, the levels, and the reader's own
+## limits. Of a drawn stroke only its length, its box and its farthest point are kept, to the whole
+## px, so that two machines' arithmetic gives the same mark.
 static func mark() -> int:
-	var made_from: Array = [GestureLibrary.inputs(GestureLibrary.all_gestures()), HANDS,
+	var made_from: Array = [FileAccess.get_sha256(GestureLibrary.BAKED), HANDS,
 		ON_THE_EDGE, Caster.TOLERANCE, Caster.MIN_POINT_SPACING, StrokeReader.UPRIGHT_DEG,
 		StrokeReader.CORNER_SHARE, StrokeReader.V_UPRIGHT]
 	for wander in wanders():
@@ -154,9 +155,8 @@ static func mark() -> int:
 			aimed(spell), two_sided(spell)])
 		for way: float in [0.0, 1.0, PI]:
 			for stroke in [meant(spell, way), strokes(spell, way, 10.0, 1)[0]]:
-				var rounded := PackedInt32Array()
-				for point: Vector2 in stroke:
-					rounded.append(roundi(point.x * 10.0))
-					rounded.append(roundi(point.y * 10.0))
-				made_from.append(rounded)
+				var box := GestureTemplates.bounds(stroke)
+				var far := StrokeMeasure.far_way(stroke)
+				made_from.append([roundi(size_of(stroke)), roundi(box.size.x), roundi(box.size.y),
+					roundi(far.x), roundi(far.y)])
 	return hash(var_to_bytes(made_from))
