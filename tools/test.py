@@ -393,10 +393,10 @@ def build_jobs(
         ("soak_b", "soak", lambda: run_soak(
             "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores, brawl=True
         )),
-        *gut_jobs("scene_a", "scene", "tests/scene/a", 2),
-        *gut_jobs("scene_b", "scene", "tests/scene/b", 2),
-        *gut_jobs("scene_c", "scene", "tests/scene/c", 1),
-        *gut_jobs("unit", "unit", "tests/unit", 2),
+        *gut_jobs("scene_a", "scene", "tests/scene/a", 3),
+        *gut_jobs("scene_b", "scene", "tests/scene/b", 3),
+        *gut_jobs("scene_c", "scene", "tests/scene/c", 3),
+        *gut_jobs("unit", "unit", "tests/unit", 4),
         *gut_jobs("audit", "unit", "tests/audit", 1),
         ("lint", "lint", lambda: run_lint(log_dir)),
         ("tools", "static", lambda: run_tools(run_dir, log_dir)),
