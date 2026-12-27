@@ -136,6 +136,15 @@ func wets(point: Vector2) -> bool:
 		and absf(point.y - global_position.y) < 60.0)
 
 
+## Whether the wave as it is drawn, its long back and all, meets a flame.
+func washes(flame: Touching) -> bool:
+	var length := maxf(-BACK, CREST + ROLL)
+	if (flame.bounds.end.x < global_position.x - length
+			or flame.bounds.position.x > global_position.x + length):
+		return false
+	return _shape_from(BACK).meets(flame, Transform2D(0.0, global_position))
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if (not is_instance_valid(caster) or caster.dead or caster.fainted or _age >= seconds

@@ -118,6 +118,11 @@ func _physics_process(delta: float) -> void:
 		sink()
 
 
+## The pads float: they burn from their leaves up, clear of the water under them.
+func _flame_area(box: Rect2) -> Rect2:
+	return Rect2(box.position.x, box.position.y - 14.0, box.size.x, box.size.y - 24.0)
+
+
 ## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this
 ## too.
 func sink() -> void:

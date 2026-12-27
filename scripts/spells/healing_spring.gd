@@ -82,8 +82,17 @@ func standing_in(feet: Vector2) -> bool:
 ## The water is wet where the basin and its spray are (the law of waters: `Elements`): a wizard
 ## standing in it is wet to the head.
 func wets(point: Vector2) -> bool:
-	return (absf(point.x - global_position.x) <= HALF_WIDTH and point.y >= global_position.y - SPRAY
-			and point.y <= global_position.y + 4.0)
+	return _water().has_point(point)
+
+
+func washes(flame: Touching) -> bool:
+	return flame.meets_box(_water())
+
+
+## The basin and the height its water plays to.
+func _water() -> Rect2:
+	return Rect2(global_position.x - HALF_WIDTH, global_position.y - SPRAY, HALF_WIDTH * 2.0,
+		SPRAY + 4.0)
 
 
 func _draw() -> void:

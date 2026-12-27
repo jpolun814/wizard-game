@@ -68,6 +68,10 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+func flame_shape() -> Touching:
+	return Flames.shape(_flames)
+
+
 ## Put out by water or cold.
 func quench() -> void:
 	queue_free()

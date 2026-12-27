@@ -212,7 +212,12 @@ func _meets(hitbox: Touching, stretches: Array) -> bool:
 	return false
 
 
-## Whether the water is at a point (Elements puts out whatever burns there, a flare included).
+## Whether the water meets a flame: the stream or a droplet, wherever on it (see Elements).
+func washes(flame: Touching) -> bool:
+	return _meets(flame, _stretches())
+
+
+## Whether the water is at a point (see Elements).
 func wets(point: Vector2) -> bool:
 	for drop in _drops:
 		if (not drop["stopped"] and drop["age"] > 0.1

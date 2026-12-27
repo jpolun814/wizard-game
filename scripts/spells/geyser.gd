@@ -160,10 +160,16 @@ func _height() -> float:
 	return column_height * (1.0 - pow(1.0 - rise, 3.0)) * (1.0 - sink * sink)
 
 
-## Whether the rising column is water at a point (Elements puts out whatever burns there).
+## Whether the rising column is water at a point (see Elements).
 func wets(point: Vector2) -> bool:
-	return _burst and Rect2(global_position + Vector2(-width * 0.5 - 8.0, -_height()),
-		Vector2(width + 16.0, _height() + 8.0)).has_point(point)
+	return _burst and WaterPixels.column(width, _height(), narrows).has_point(
+		Transform2D(0.0, global_position), point)
+
+
+## Whether the column as it is drawn meets a flame.
+func washes(flame: Touching) -> bool:
+	return _burst and WaterPixels.column(width, _height(), narrows).meets(flame,
+		Transform2D(0.0, global_position))
 
 
 ## Anyone who walks into the column while it stands is thrown up, not only whoever was on the spot

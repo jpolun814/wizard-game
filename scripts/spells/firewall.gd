@@ -78,6 +78,15 @@ func _draw() -> void:
 		Color(1.0, 0.4, 0.1, (0.3 if _lit else 0.15) * _fade()))
 
 
+## The flames that show: the foot alone until the wall is lit.
+func flame_shape() -> Touching:
+	var out := Pieces.new()
+	for flame in _flames:
+		if flame.visible:
+			Drawn.of_sprite(flame).lay_into(out, flame.global_transform)
+	return out
+
+
 ## Points up the middle of the wall, from its foot to its top, a flame's height apart.
 ## Until the wall is lit only its foot is a flame.
 func flame_points() -> PackedVector2Array:

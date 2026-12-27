@@ -73,9 +73,19 @@ func arms_left() -> int:
 func wets(point: Vector2) -> bool:
 	if _melt >= 0.0 or not is_instance_valid(caster):
 		return false
-	var in_pool := (absf(point.x - _foot.x) < WaterTentacles.pool_half()
-			and point.y > _foot.y - 20.0 and point.y < _foot.y + 12.0)
-	return in_pool or point.distance_to(caster.center()) < WET_RADIUS
+	return _pool().has_point(point) or point.distance_to(caster.center()) < WET_RADIUS
+
+
+## Whether its pool, or the water round its caster, meets a flame.
+func washes(flame: Touching) -> bool:
+	if _melt >= 0.0 or not is_instance_valid(caster):
+		return false
+	return flame.meets_box(_pool()) or flame.meets_circle(caster.center(), WET_RADIUS)
+
+
+func _pool() -> Rect2:
+	var half := WaterTentacles.pool_half()
+	return Rect2(_foot.x - half, _foot.y - 20.0, half * 2.0, 32.0)
 
 
 func danger_at(point: Vector2) -> bool:

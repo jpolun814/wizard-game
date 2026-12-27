@@ -44,11 +44,15 @@ static func of(body: Node2D) -> Touching:
 		var at := object.global_transform * object.shape_owner_get_transform(owner)
 		for k: int in object.shape_owner_get_shape_count(owner):
 			var shape := object.shape_owner_get_shape(owner, k)
-			var box := at * shape.get_rect()
-			out.bounds = box if out._shapes.is_empty() else out.bounds.merge(box)
-			out._shapes.append(shape)
-			out._places.append(at)
+			out._add(shape, at)
 	return out
+
+
+func _add(shape: Shape2D, at: Transform2D) -> void:
+	var box := at * shape.get_rect()
+	bounds = box if _shapes.is_empty() else bounds.merge(box)
+	_shapes.append(shape)
+	_places.append(at)
 
 
 ## Whether a shape lying at a place touches this hitbox.

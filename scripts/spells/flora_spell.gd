@@ -11,6 +11,7 @@ var burn_seconds := BURN_SECONDS  # a bigger plant takes longer to burn down
 var _burning := 0.0  # counts up from zero once the plant is on fire
 var _gone := false   # it has burned away
 var _burn_box := Rect2()  # where it took light
+var _fire: Node2D          # its flames, while it burns
 
 
 func _enter_tree() -> void:
@@ -26,7 +27,8 @@ func _burn(delta: float, box: Rect2) -> void:
 	if _burning <= 0.0:
 		# (a person's copy of the server's plant is not lit by this machine's fire: the server
 		# lights it, and says so: see heard)
-		if SpellTargets.decides() and FireQueries.fire_touching(get_tree(), box):
+		if (SpellTargets.decides() and FireQueries.fire_touching(get_tree(), box)
+				and not _doused(box)):
 			if ThingNet.decides(self):
 				ThingNet.tell(self, [box])
 			_ignite(box)
@@ -57,8 +59,39 @@ func spell_owner() -> String:
 func _ignite(box: Rect2) -> void:
 	_burning = 0.001
 	_burn_box = box
-	Flames.lay(self, box, int(box.position.x * 3.0 + box.position.y), box.size.y * 0.5)
+	var area := _flame_area(box)
+	_fire = Flames.lay(self, area, int(box.position.x * 3.0 + box.position.y), box.size.y * 0.5)
 	Sfx.cue(spell_owner(), "fire", box.get_center(), -4.0)
+
+
+## Where the flames stand on it once it is alight, of the box it fills.
+func _flame_area(box: Rect2) -> Rect2:
+	return box
+
+
+## Whether water lies where its flames would stand, so that it cannot catch.
+func _doused(box: Rect2) -> bool:
+	var there := Pieces.new()
+	var area := _flame_area(box)
+	var shape := RectangleShape2D.new()
+	shape.size = area.size
+	there.add(shape, Transform2D(0.0, area.get_center()))
+	return Elements.washed(get_tree(), there)
+
+
+func flame_shape() -> Touching:
+	return Flames.shape(_fire)
+
+
+func flame_points() -> PackedVector2Array:
+	return PackedVector2Array([_burn_box.get_center()])
+
+
+## Put out by water or cold before it has burned away: the plant stays.
+func quench() -> void:
+	_burning = 0.0
+	_fire.queue_free()
+	_fire = null
 
 
 ## What happens when the plant has burned away. Most simply vanish.

@@ -11,6 +11,16 @@ extends RefCounted
 const STAND := 62.0  # the height of a flame of the usual size
 
 
+## The shape of a fire that has been laid, as its flames stand now: each flame's own picture, where
+## it is, as big and leaning as it is. (The glow and the embers are not flames.)
+static func shape(fire: Node2D) -> Touching:
+	var out := Pieces.new()
+	for child: Node in fire.get_children():
+		if child is AnimatedSprite2D:
+			Drawn.of_sprite(child).lay_into(out, (child as AnimatedSprite2D).global_transform)
+	return out
+
+
 ## Lays a fire over an area (a box in world space) as a child of `host`, and returns it, so that it
 ## can be faded or freed with the host.
 ## `reach` is how tall the tallest flames stand above the area's bottom edge (they may stand taller

@@ -15,6 +15,8 @@ const EXACT := 0.5  # how far in pixels a traced outline may leave the pixels' o
 static var _traced := {}
 # what was asked of `of` -> the shape it made
 static var _laid := {}
+# [sprite frames, animation] -> one picture of all that any of its frames draws
+static var _together := {}
 
 var outlines: Array[PackedVector2Array] = []  # convex, from the middle it is laid round
 var bounds := Rect2()                         # round them all
@@ -60,6 +62,44 @@ static func of(pictures: Array[Texture2D], corner: Vector2, facing := 1.0,
 					out.append(part)
 		_laid[key] = Drawn.new(out)
 	return _laid[key]
+
+
+## All that a sprite's animation draws where the sprite is, to be laid at the sprite's own
+## transform. Every frame of it together: which one is showing is each machine's own (a flame runs
+## on the idle clock, from a start of its own).
+static func of_sprite(sprite: AnimatedSprite2D) -> Drawn:
+	var all := _all_frames(sprite.sprite_frames, sprite.animation)
+	return Drawn.of([all], sprite.offset - all.get_size() * 0.5, -1.0 if sprite.flip_h else 1.0)
+
+
+static func _all_frames(frames: SpriteFrames, animation: StringName) -> Texture2D:
+	var key := [frames, animation]
+	if not _together.has(key):
+		var size := Vector2i(frames.get_frame_texture(animation, 0).get_size())
+		var all := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		for k in frames.get_frame_count(animation):
+			var picture := frames.get_frame_texture(animation, k)
+			var image := picture.get_image()
+			image.convert(Image.FORMAT_RGBA8)
+			var from := Vector2i.ZERO
+			if picture is AtlasTexture:
+				from = Vector2i((picture as AtlasTexture).margin.position)
+			all.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), from)
+		_together[key] = ImageTexture.create_from_image(all)
+	return _together[key]
+
+
+## Puts its pieces, laid at a place, into a set of shapes.
+func lay_into(out: Pieces, at: Transform2D) -> void:
+	for shape in _shapes:
+		out.add(shape, at)
+
+
+## Whether a point is in it, laid at a place.
+func has_point(at: Transform2D, point: Vector2) -> bool:
+	var local := at.affine_inverse() * point
+	return outlines.any(func(outline: PackedVector2Array) -> bool:
+		return Geometry2D.is_point_in_polygon(local, outline))
 
 
 ## What of this shape is no farther than `reach` from the middle, to either side.

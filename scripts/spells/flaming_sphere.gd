@@ -224,6 +224,12 @@ func _in_water() -> bool:
 
 
 ## Put out by water or cold.
+func flame_shape() -> Touching:
+	var out := Pieces.new()
+	out.add(_circle, global_transform)
+	return out
+
+
 func quench() -> void:
 	_go_out(true)
 

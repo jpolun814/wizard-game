@@ -71,6 +71,12 @@ func wets(point: Vector2) -> bool:
 	return _falls_on(point, SNOW_TOP, STEP)
 
 
+## Whether the falling snow meets a flame.
+func washes(flame: Touching) -> bool:
+	return _columns(flame.bounds).any(func(column: Rect2) -> bool:
+		return flame.meets_box(column.grow_side(SIDE_BOTTOM, STEP)))
+
+
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
 ## for every tick it plays over, since this node does not run in a replay.
 func touch(body: Wizard) -> void:
