@@ -35,7 +35,7 @@ class OutOfTime(unittest.TestCase):
         return result.summary
 
     def jobs(self):
-        yield "scene", lambda: runner.run_gut("gut", "scene", "godot", "res://x", self.folder, self.folder, [])
+        yield "scene", lambda: runner.run_gut("gut", "scene", "godot", ["x"], self.folder, self.folder, [])
         yield "soak", lambda: runner.run_soak("soak", "godot", ["castle"], 1, False, self.folder, self.folder, [])
 
     def test_with_bytes_and_with_text(self):
@@ -52,6 +52,20 @@ class OutOfTime(unittest.TestCase):
                 result = runner.run_net("godot", self.folder, self.folder, [])
             self.assertEqual(result.summary, "client timeout (%ds)" % runner.NET_CLIENT_TIMEOUT)
             self.assertIn("written out", result.log_path.read_text(encoding="utf-8"))
+
+
+class DealtOut(unittest.TestCase):
+    def test_every_test_file_is_run_by_one_job(self):
+        """A file left out would never fail, and nothing would say so (#456)."""
+        run = []
+        with mock.patch.object(runner, "run_gut", lambda *args: run.extend(args[3])):
+            for _name, layer, job in runner.build_jobs("godot", Path(), Path(), [], 1):
+                if layer in ("unit", "scene"):
+                    job()
+        there = [path.relative_to(runner.ROOT).as_posix() for path in (runner.ROOT / "tests").rglob("test_*.gd")
+                 if path.parent.name != "support"]
+        self.assertGreater(len(there), 100)
+        self.assertEqual(sorted(run), sorted(there))
 
 
 class RunFolder(unittest.TestCase):

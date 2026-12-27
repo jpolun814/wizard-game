@@ -10,6 +10,7 @@ Usage:
 
 import argparse
 import concurrent.futures
+import functools
 import os
 import re
 import socket
@@ -165,8 +166,15 @@ def run_tools(run_dir: Path, log_dir: Path) -> JobResult:
     return JobResult("tools", "static", passed, time.perf_counter() - started, summary, log_path)
 
 
+def dealt_out(folder: str, ways: int) -> list[list[str]]:
+    """The test files under a folder (from the project's root), dealt out in turn to so many jobs. A
+    new file is in one of them without being named anywhere."""
+    files = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / folder).rglob("test_*.gd"))
+    return [files[k::ways] for k in range(ways)]
+
+
 def run_gut(
-    name: str, layer: str, godot: str, dirs: str, run_dir: Path, log_dir: Path,
+    name: str, layer: str, godot: str, files: list[str], run_dir: Path, log_dir: Path,
     ignores: list[str], timeout: int = 180
 ) -> JobResult:
     started = time.perf_counter()
@@ -174,7 +182,9 @@ def run_gut(
     env = isolated_env(run_dir, name)
     cmd = [
         godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
-        "-s", "res://addons/gut/gut_cmdln.gd", f"-gdir={dirs}", "-gexit",
+        # (no config file: with it, its folders are run as well as the files named)
+        "-s", "res://addons/gut/gut_cmdln.gd", "-gconfig=", "-glog=1",
+        "-gtest=" + ",".join(f"res://{file}" for file in files), "-gexit",
     ]
     try:
         proc = subprocess.run(
@@ -364,6 +374,16 @@ def run_soak(
 def build_jobs(
     godot: str, run_dir: Path, log_dir: Path, ignores: list[str], seed: int
 ) -> list[tuple[str, str, callable]]:
+    def gut_jobs(name: str, layer: str, folder: str, ways: int) -> list[tuple[str, str, callable]]:
+        # (a job is dealt out in more ways when it nears its limit on GitHub's slower machines)
+        return [
+            (part, layer, functools.partial(
+                run_gut, part, layer, godot, files, run_dir, log_dir, ignores
+            ))
+            for k, files in enumerate(dealt_out(folder, ways))
+            for part in [name if ways == 1 else f"{name}_{k + 1}"]
+        ]
+
     # (jobs start in this order as cores come free, so the long ones are first)
     return [
         ("net", "net", lambda: run_net(godot, run_dir, log_dir, ignores)),
@@ -373,21 +393,11 @@ def build_jobs(
         ("soak_b", "soak", lambda: run_soak(
             "soak_b", godot, SOAK_B_LIST, seed, True, run_dir, log_dir, ignores, brawl=True
         )),
-        ("scene_a", "scene", lambda: run_gut(
-            "scene_a", "scene", godot, "res://tests/scene/a", run_dir, log_dir, ignores
-        )),
-        ("scene_b", "scene", lambda: run_gut(
-            "scene_b", "scene", godot, "res://tests/scene/b", run_dir, log_dir, ignores
-        )),
-        ("scene_c", "scene", lambda: run_gut(
-            "scene_c", "scene", godot, "res://tests/scene/c", run_dir, log_dir, ignores
-        )),
-        ("unit", "unit", lambda: run_gut(
-            "unit", "unit", godot, "res://tests/unit", run_dir, log_dir, ignores
-        )),
-        ("audit", "unit", lambda: run_gut(
-            "audit", "unit", godot, "res://tests/audit", run_dir, log_dir, ignores
-        )),
+        *gut_jobs("scene_a", "scene", "tests/scene/a", 2),
+        *gut_jobs("scene_b", "scene", "tests/scene/b", 2),
+        *gut_jobs("scene_c", "scene", "tests/scene/c", 1),
+        *gut_jobs("unit", "unit", "tests/unit", 2),
+        *gut_jobs("audit", "unit", "tests/audit", 1),
         ("lint", "lint", lambda: run_lint(log_dir)),
         ("tools", "static", lambda: run_tools(run_dir, log_dir)),
         ("static", "static", lambda: run_static(log_dir)),
