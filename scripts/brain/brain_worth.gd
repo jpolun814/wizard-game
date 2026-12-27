@@ -162,6 +162,7 @@ func _throws_by_share(name: String, level: int, gap: float) -> Array:
 	var does := ThrowPrice.does_of(spell, level)
 	if _rival.is_empty():
 		_rival = work_body()
+		_rival["w"] = wizard  # (asked before its first look, the picture of itself has no one in it)
 	var body := _rival
 	if not ThrowPrice.matters(does, spell.made_of, body):
 		return [[1.0, 0.0]]
