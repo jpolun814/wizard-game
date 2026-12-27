@@ -65,6 +65,8 @@ extends RefCounted
 ## Stonefall's landing reaches only as far as its rock (#366). A shot leaves from the side the body
 ## is turned to, and streams, a scythe and a punch go that way (#429); a cast says where its stroke
 ## ended and which way its caster was turned.
+## A world no longer tells every few seconds which pages still lie (World._pages_left): nobody comes
+## late to one, so no machine misses a read (#432).
 const PROTOCOL := 16
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

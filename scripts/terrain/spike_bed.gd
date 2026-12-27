@@ -1,32 +1,27 @@
 class_name SpikeBed
 extends Area2D
 
-## Strips of rock spikes standing on a passage's floor, in the dark: nobody sees them until a light
-## (a flare, a fire) falls on them,
-## and then they are seen for a while. Whoever touches them is cut, and a jump clears them.
+## Strips of rock spikes standing on a floor. Whoever touches them is cut, and a jump clears them.
+## They are always drawn: in a dark passage it is the dark that hides them, from whoever has neither
+## a light nor Darkvision.
 
 const DAMAGE := 30
 const HEIGHT := 36.0     # how high the spikes stand, which is how high you have to jump
-const REMEMBER := 8.0    # seconds they stay in view after the light has gone
 const GAP := 0.8         # seconds before the same body is cut again
 const SPRITES := ["rock_spike_bed_1", "rock_spike_bed_2", "rock_spike_bed_3"]
 
 const SINK := 6.0
 # the ground's own earth: the spikes are tinted to its colors, whatever world they stand in
 var rock: Texture2D
-var always_seen := false  # spikes at the bottom of a pit are in plain sight, lit or not
 # {"x": first column, "width": columns, "floors": the floor's row in each of them}
 var strips: Array = []
-var _tint := Color(0.62, 0.6, 0.68)
-var _seen := 0.0
 var _hurt := {}  # body -> seconds until it can be cut again
-var _sprites: Array[Sprite2D] = []
 var _boxes: Array[Rect2] = []
 
 
 func _ready() -> void:
 	add_to_group("perils")
-	_tint = _tint_of(rock)
+	var tint := _tint_of(rock)
 	collision_mask = 6  # the player and enemies
 	var t := float(ArenaGen.TILE)
 	var rng := RandomNumberGenerator.new()
@@ -63,20 +58,13 @@ func _ready() -> void:
 					float(right_k - left_k) * t)
 			# its foot is under the ground's own tiles, so it grows out of the rock
 			sprite.position = Vector2(x, row * t + SINK)
-			sprite.modulate = _tint
+			sprite.modulate = tint
 			sprite.z_index = -1
 			add_child(sprite)
-			_sprites.append(sprite)
 			x += 26.0
 
 
 func _physics_process(delta: float) -> void:
-	if always_seen or _lit():
-		_seen = REMEMBER
-	else:
-		_seen = maxf(_seen - delta, 0.0)
-	for sprite in _sprites:
-		sprite.modulate = _tint
 	for body in _hurt.keys():
 		_hurt[body] -= delta
 		if _hurt[body] <= 0.0 or not is_instance_valid(body):
@@ -111,21 +99,6 @@ static func _tint_of(earth: Texture2D) -> Color:
 		return fallback
 	var mean := sum / float(count)
 	return Color(minf(mean.x / 0.4, 1.0), minf(mean.y / 0.4, 1.0), minf(mean.z / 0.4, 1.0))
-
-
-## True when a light is close to one of the strips.
-func _lit() -> bool:
-	var tree := get_tree()
-	var watching := tree.get_first_node_in_group("player")
-	for box in _boxes:
-		if SpellTargets.lit_near(tree, box.get_center(), box.size.x * 0.5 + 40.0, watching):
-			return true
-	return false
-
-
-## Is the strip of spikes at this point in view now.
-func shown() -> bool:
-	return _seen > 0.0
 
 
 ## What going through it does (see Perils).

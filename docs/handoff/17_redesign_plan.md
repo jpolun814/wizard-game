@@ -101,7 +101,7 @@ set by the dressing and read by the frame loop; `_dead` and `_dead_sent` belong 
 | `WorldSeats` (done: `world.seat_work`) | `_spawn_wizards`, `_places`, `_stand_at`, `_new_brain`, the roster, `_watch_falls`, spectating |
 | `WorldStages` | `_begin_collapse`, `_collapse`, `go_to_stage`, `go_to_biome`, `_build_nav`, `_on_ground_dug` |
 | `WorldGates` | `_watch_gates`, `_name_gates`, `closed_gates`, `crossings`, `gate_target`, `gate_kinds`, `open_gates`, `go_to_gate` |
-| `WorldPages` | `_lay_pages`, `_lay_sky_pages`, `_lay_clusters`, `_cluster_spots`, `_drop_pages`, `_tell_pages_left` |
+| `WorldPages` | `_lay_pages`, `_lay_sky_pages`, `_lay_clusters`, `_cluster_spots`, `_drop_pages` |
 | `MatchEnd` | `_on_player_died`, `_record_match`, the stats screens, `_end_with_epilogue`, `_back_to_room`, `debug_win` and `debug_lose` |
 
 - `WorldBuilder` (tiles) and `WorldGraph` (the plan) already exist and stay as they are.

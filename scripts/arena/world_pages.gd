@@ -2,8 +2,7 @@ class_name WorldPages
 extends RefCounted
 
 ## The pages of a world: where they lie (the map's, the clusters the wizards start by, the sky's
-## rising ones), the book a fallen wizard leaves, and the
-## host's reminder of which still lie.
+## rising ones) and the book a fallen wizard leaves.
 ##
 ## A page lying on the map is sealed (`PagePickup.sealed`): the spot says where it is, not which
 ## page
@@ -15,7 +14,6 @@ extends RefCounted
 ## How many tiles apart the pages of a cluster lie, and the farthest from the spawn they may lie.
 const CLUSTER_GAP := 3
 const CLUSTER_REACH := 30
-const PAGES_TOLD_EVERY := 3.0
 
 var world: World
 
@@ -26,7 +24,6 @@ var open_bag: Array[String] = []
 var start_bags: Array = [[], [], [], []]
 var light_bag: Array[String] = []
 
-var _told := 0.0
 
 func _init(owner: World) -> void:
 	world = owner
@@ -444,29 +441,6 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 	lay_bell(bell_name, school, at, whose)
 	Net.send(world, &"_lay_bell", [bell_name, school, at, whose])
 	return at
-
-
-## The host says every few seconds which pages still lie, because a page read while a machine was
-## still loading the world is never heard of
-## there, and would lie on its screen for ever, out of reach. A machine takes off the ground any
-## page that is not on the list.
-func tell_left(delta: float) -> void:
-	_told += delta
-	if _told < PAGES_TOLD_EVERY or not Net.online():
-		return
-	_told = 0.0
-	var names: Array[String] = []
-	for pickup: PagePickup in world.get_tree().get_nodes_in_group("pages"):
-		if not pickup is Mirage and not pickup.is_queued_for_deletion():
-			names.append(String(pickup.name))
-	Net.send(world, &"_pages_left", [names])
-
-
-func left(names: Array) -> void:
-	for pickup: PagePickup in world.get_tree().get_nodes_in_group("pages"):
-		if not pickup is Mirage and not names.has(String(pickup.name)):
-			pickup.queue_free()
-
 
 
 ## A fallen wizard's familiar leaves its bell (see drop). The fallen wizard, on every machine, has

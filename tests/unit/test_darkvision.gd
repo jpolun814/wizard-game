@@ -5,7 +5,6 @@ extends "res://tests/support/brain_test.gd"
 const APART := 250.0  # past what an eclipse leaves in sight, and within the reach of the sight
 
 var _eclipse: Eclipse
-var _spikes: SpikeBed
 
 
 func before_each() -> void:
@@ -18,8 +17,6 @@ func after_each() -> void:
 		flare.free()
 	if is_instance_valid(_eclipse):
 		_eclipse.free()
-	if is_instance_valid(_spikes):
-		_spikes.free()
 	super()
 
 
@@ -52,27 +49,6 @@ func test_a_flare_still_lights_the_one_beside_it() -> void:
 	_lab.add_child(flare)
 	flare.global_position = _me.center()
 	assert_false(_hidden_from(_me))
-
-
-func test_spikes_show_by_the_sight_of_whoever_is_watching_alone() -> void:
-	_lab.player.set_physics_process(false)
-	_me.global_position = TestStage.floor_spot(_lab, -20)  # (well away from the room's own fire)
-	var col := roundi(_me.global_position.x / ArenaGen.TILE)
-	_spikes = SpikeBed.new()
-	_spikes.strips = [{"x": col, "width": 2,
-		"floors": PackedInt32Array([roundi(_me.global_position.y / ArenaGen.TILE),
-			roundi(_me.global_position.y / ArenaGen.TILE)])}]
-	_lab.add_child(_spikes)
-	_spikes.set_physics_process(false)
-	_spikes._physics_process(0.1)
-	assert_false(_spikes.shown(), "they stand in the dark")
-	_lab.rituals.give_sight(_me)
-	_spikes._physics_process(0.1)
-	assert_false(_spikes.shown(), "an AI wizard's sight shows them to nobody else")
-	_lab.player.global_position = _me.global_position
-	_lab.rituals.give_sight(_lab.player)
-	_spikes._physics_process(0.1)
-	assert_true(_spikes.shown(), "the person's own does")
 
 
 func _darken() -> void:
