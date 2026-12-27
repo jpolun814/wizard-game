@@ -76,8 +76,6 @@ var server_drives := false
 # wizard changes when the match begins (the waiting room's wizard is left behind), and the server
 # keeps one order of records per person, so a count that restarted would be ignored as old.
 var input_ticks := 0
-# the newest of those records that has been sent on the reliable line (see NetInput.due)
-var _sure_tick := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
 var snaps := NetSnapshot.Buffer.new()
@@ -107,6 +105,8 @@ var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person ha
 var _held := NetSnapshot.Held.new()  # on a person's machine: the snapshots to take deltas from
 var _sent_bytes := 0
 var _sent_count := 0
+# the newest record of this person's that has been sent on the reliable line (see NetInput.due)
+var _sure_tick := 0
 
 
 ## The port a game is opened and joined on: the usual one, unless the environment says otherwise

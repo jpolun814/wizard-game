@@ -6,8 +6,8 @@ extends RefCounted
 ## every packet, so one lost packet does not lose a tick: the next one carries it again. That is for
 ## speed only, as more may be lost in a row: each record is also sent once on ENet's reliable line
 ## (SURE_CHANNEL), a packet's worth at a time, and only that line may step over a tick (#440). A
-## packet that is too big, has a field of the wrong kind, or asks for a value out of range is ignored. A
-## client that sends packets faster than the limit below is disconnected: the abuse limit.
+## packet that is too big, has a field of the wrong kind, or asks for a value out of range is
+## ignored. A client that sends packets faster than the limit below is disconnected (abuse limit).
 
 const RECORDS_PER_PACKET := 4  # the client sends its last this many records in each packet
 # the ENet channel of the reliable line: its own, so that a packet ENet is sending again holds back
