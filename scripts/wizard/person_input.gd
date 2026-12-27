@@ -134,10 +134,10 @@ func _judge_press(click: InputEventMouseButton) -> void:
 	_screens_press = caster.blocks(click.position)
 
 
-## Moves to the stroke what the look once a frame cannot tell of the events. Where a button went down
-## and one came up before any record said so, or the frame was held up, no look saw the way: every
-## motion is kept. Else only that a button changed, so that an ordinary stroke has the very points it
-## always had.
+## Moves to the stroke what the look once a frame cannot tell of the events. Where a button went
+## down and one came up before any record said so, or the frame was held up, no look saw the way:
+## every motion is kept. Else only that a button changed, so that an ordinary stroke has the very
+## points it always had.
 func _keep_events(now_msec: int) -> void:
 	var unseen := ((_press_untold and _events_release)
 		or (_looked_msec >= 0 and now_msec - _looked_msec > STALL_MSEC))
