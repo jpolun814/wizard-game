@@ -61,8 +61,8 @@ static func matters(does: Dictionary, made_of: Array, body: Dictionary) -> bool:
 
 
 ## What a spell does as a blow (`Spell.strikes`), with how hard it may also throw aside, to either
-## side by chance, which only its parts say. Asked many times a tick for facts that do not change, so
-## each level is worked out once and shared, closed against writing as `Spell.strikes_at` is.
+## side by chance, which only its parts say. Asked many times a tick for facts that do not change,
+## so each level is worked out once and shared, closed against writing as `Spell.strikes_at` is.
 static func does_of(spell: Spell, level: int) -> Dictionary:
 	if not _does.has(spell):
 		_does[spell] = {}

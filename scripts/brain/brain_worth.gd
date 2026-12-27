@@ -24,8 +24,8 @@ var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
 var _blows := {}  # spell names -> what kit_blow came to
 var _at := {}     # "name|level" -> its blow at each distance (see _blows_at)
-# The made-up rival is the same at every asking (all that is read of it, `work_body` sets), so what a
-# cast comes to against it hangs on the spell, its level and the distance alone, and is kept.
+# The made-up rival is the same at every asking (all that is read of it, `work_body` sets), so what
+# a cast comes to against it hangs on the spell, its level and the distance alone, and is kept.
 var _rival := {}       # that body, for the sums that only read it
 var _states := {}      # "name|level" -> what its states are worth on it (see _states_by_share)
 var _lands := {}       # "name|level" -> {distance: the chance a cast finds it, thrown as it is}
