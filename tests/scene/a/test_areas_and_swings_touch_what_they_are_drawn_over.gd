@@ -76,6 +76,22 @@ func _round_rows() -> Array[Dictionary]:
 	return [clap, blast, scorch, push, headwind, silence, octopus, rock, ball]
 
 
+## A half circle in front of the caster, whose middle is the picture's middle.
+func _scythe_row(facing: float) -> Dictionary:
+	return {"name": "Scythe facing %d" % int(facing), "danger": true,
+		"reach": Rect2(minf(0.0, facing * 170.0), -170.0, 170.0, 340.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var swing := Scythe.new()
+			swing.caster = _striker(at - WizardShow.center_offset())
+			swing.caster.facing = facing
+			return swing,
+		"strike": func(swing: Scythe, _at: Vector2, _who: Wizard) -> void: _still(swing)}
+
+
+func _swing_rows() -> Array[Dictionary]:
+	return [_scythe_row(1.0), _scythe_row(-1.0)]
+
+
 func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:
 	return {"name": "Slam in the air" if in_air else "Slam on the ground", "danger": true,
 		"reach": reach,
@@ -102,3 +118,7 @@ func _prison_row() -> Dictionary:
 
 func test_round_areas() -> void:
 	await _asked(_round_rows())
+
+
+func test_swings() -> void:
+	await _asked(_swing_rows())
