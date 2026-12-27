@@ -4,11 +4,14 @@ extends GutTest
 
 
 func after_each() -> void:
-	_tilt(0.0)
+	await _tilt(0.0)
 	await wait_process_frames(3)
 
 
+## Sent between frames, where the engine hands on what the system sends: one made inside a physics
+## frame is stamped as of the next, and `UiPush` does not take it for a new push.
 func _tilt(value: float) -> void:
+	await get_tree().process_frame
 	var stick := InputEventJoypadMotion.new()
 	stick.axis = JOY_AXIS_LEFT_X
 	stick.axis_value = value
@@ -18,10 +21,10 @@ func _tilt(value: float) -> void:
 ## A push all the way over, in the several events a stick sends on its way.
 func _push(way: float) -> void:
 	for tilt: float in [0.6, 0.8, 1.0]:
-		_tilt(tilt * way)
+		await _tilt(tilt * way)
 		await wait_process_frames(3)
 	await wait_seconds(0.4)
-	_tilt(0.0)
+	await _tilt(0.0)
 	await wait_process_frames(3)
 
 
