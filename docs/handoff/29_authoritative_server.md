@@ -451,6 +451,13 @@ The owner ran `--netserver` on Windows and joined from the same PC (127.0.0.1) w
 - **Two-machine check:** still the owner's to do, with both machines on this source (PC 2 needs a copy of the project folder and Godot, not the release).
 
 
+### Update 19 (2026-12-27): no record is lost (#440)
+A spell drawn on a person's machine could come to nothing on the server, with nothing said. A record rode in four unreliable packets and was then forgotten. Reproduced with the server stalling 150 to 600 ms about once a second: ENet's packet throttle fell to 2 of 32 on the client (loss 0), which dropped most unreliable packets before sending them, so runs of up to 27 ticks never left the machine, a stroke's among them. Any real loss of four packets in a row did the same.
+
+Now each record is also sent once on ENet's reliable line (`_receive_records_surely`, on `NetInput.SURE_CHANNEL`, four to a packet, 15 packets a second), and only that line may step over a tick: a gap on the unreliable line is waited for. What arrives late is read and not walked, as before. In the server's log: every stroke of a person's, what was cast or said, and any ticks that never came.
+
+Not done: the throttle itself is still ENet's own, so after a stall the input of a throttled client arrives by the reliable line, up to four ticks later (`ENetPacketPeer.throttle_configure`, an issue). The reliable line is sent every fourth tick, so no record waits for it long enough to fall out of the 64 a client keeps (`WizardPredict.KEPT`).
+
 ## Stage 4 as built (2026-12-10): interest management and spectating
 **What it does.** Under `--netserver` each person is told only of the wizards their screen could show, and a fallen person is shown a living wizard's view. One class decides it: `scripts/core/interest.gd` (`Interest`, held by `Net.interest`, refreshed once per snapshot in `Net._physics_process`). Nothing changes outside `--netserver` (`Interest.active` is false, so a person-hosted game tells everyone of everyone, as before).
 - **The window.** `Interest.view_of`: the person's wizard (or, once it has fallen, the wizard they are given) plus `Eyes.REST`, kept inside the world exactly as the camera is, with `Eyes.HALF` either way, grown by a margin. The server has no camera, so the camera's limits are kept by the arena as `Arena.view_limits` (set in the same place the camera gets them). The margin is the fastest `strikes.speed` in the spell data (1050 px/s) × (draw delay 0.1 s + one snapshot gap 0.05 s + half of the 500 ms ping limit, 0.25 s) = 420 px. No new hand-set number. **`Eyes.center` is not changed** (it is in `scripts/brain/`; standing order 1): it and `Interest.view_of` do the same clamp. Moving `Eyes` onto one shared helper belongs with Stage 5.

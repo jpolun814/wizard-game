@@ -3,13 +3,18 @@ extends RefCounted
 
 ## The wire form of a person's input records, and the limits the server holds a client to (Stage 3,
 ## Slice 3 of docs/handoff/29_authoritative_server.md). A client sends its last few records in
-## every packet, so one lost packet does not lose a tick: the next one carries it again. A packet
-## that is too big, has a field of the wrong kind, or asks for a value out of range is ignored. A
+## every packet, so one lost packet does not lose a tick: the next one carries it again. That is for
+## speed only, as more may be lost in a row: each record is also sent once on ENet's reliable line
+## (SURE_CHANNEL), a packet's worth at a time, and only that line may step over a tick (#440). A
+## packet that is too big, has a field of the wrong kind, or asks for a value out of range is ignored. A
 ## client that sends packets faster than the limit below is disconnected: the abuse limit.
 
 const RECORDS_PER_PACKET := 4  # the client sends its last this many records in each packet
+# the ENet channel of the reliable line: its own, so that a packet ENet is sending again holds back
+# nothing on the others (the newest records among them)
+const SURE_CHANNEL := 1
 const MAX_BYTES := 4096  # a packet bigger than this is refused before it is read
-const MAX_PACKETS_PER_SECOND := 90  # the client sends 60 a second
+const MAX_PACKETS_PER_SECOND := 90  # the client sends 75 a second: 60, and 15 on the reliable line
 const BURST := 150  # more than an honest backlog after the client's own hitch, less than a flood
 const MAX_CURSOR_POINTS := 240  # mouse samples in one tick: far more than a person can draw
 const MAX_TYPED := 64  # letters typed in one tick
@@ -69,6 +74,13 @@ static func queue_in(queues: Dictionary, peer: int) -> Queue:
 	if not queues.has(peer):
 		queues[peer] = Queue.new()
 	return queues[peer]
+
+
+## The records to send on the reliable line now: the next packet's worth of those newer than
+## `sent`, or none until there is a full one.
+static func due(unacked: Array, sent: int) -> Array:
+	var fresh := unacked.filter(func(rec: InputRecord) -> bool: return rec.tick > sent)
+	return fresh.slice(0, RECORDS_PER_PACKET) if fresh.size() >= RECORDS_PER_PACKET else []
 
 
 ## The records in a packet, or null when the packet is not one (too big, not a list, a record with
@@ -283,13 +295,17 @@ class Queue:
 	var _primed := false
 	var _quiet := 0
 
-	## A packet's records: those not seen yet join the queue (each is sent several times). Gives how
-	## many ticks were stepped over: records that never came and, with newer ones taken, never will.
-	func add(records: Array) -> int:
+	## A packet's records: those not seen yet join the queue (each is sent several times). From the
+	## unreliable line (`sure` false) only the next tick is taken: a record lost there is on its way
+	## by the reliable one, which would find its place gone. The reliable line is in order, so a tick
+	## it steps over was never sent here. Gives how many ticks were stepped over.
+	func add(records: Array, sure := true) -> int:
 		var missed := 0
 		for rec: InputRecord in records:
 			var newest := applied if _waiting.is_empty() else _waiting[-1].tick
 			if rec.tick > newest:
+				if not sure and rec.tick != newest + 1:
+					break
 				if newest > 0:
 					missed += rec.tick - newest - 1
 				_waiting.append(rec)

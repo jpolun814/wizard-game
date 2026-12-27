@@ -76,6 +76,8 @@ var server_drives := false
 # wizard changes when the match begins (the waiting room's wizard is left behind), and the server
 # keeps one order of records per person, so a count that restarted would be ignored as old.
 var input_ticks := 0
+# the newest of those records that has been sent on the reliable line (see NetInput.due)
+var _sure_tick := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
 var snaps := NetSnapshot.Buffer.new()
@@ -284,6 +286,7 @@ func leave() -> void:
 	server_drives = netserver
 	_host_unmanned = false
 	input_ticks = 0
+	_sure_tick = 0
 	acked = 0
 
 
@@ -651,6 +654,16 @@ func _receive_snapshot_ack(tick: int) -> void:
 ## person who sends faster than the limit is disconnected (NetInput).
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_records(packet: PackedByteArray) -> void:
+	_take_records(packet, false)
+
+
+## The same records once more, on the reliable line, so that none is ever lost (NetInput).
+@rpc("any_peer", "call_remote", "reliable", NetInput.SURE_CHANNEL)
+func _receive_records_surely(packet: PackedByteArray) -> void:
+	_take_records(packet, true)
+
+
+func _take_records(packet: PackedByteArray, sure: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not is_host() or not connections.has(sender):
 		return
@@ -665,7 +678,7 @@ func _receive_records(packet: PackedByteArray) -> void:
 		return
 	var queue := NetInput.queue_in(queues, sender)
 	if is_here(sender):  # (keys pressed in another scene do not move their wizard in this one)
-		var missed := queue.add(records)
+		var missed := queue.add(records, sure)
 		if missed > 0:
 			print("server: %d ticks of input missing before tick %d from %s" % [missed,
 				(records as Array)[-1].tick, connections[sender]["uuid"]])
@@ -673,9 +686,14 @@ func _receive_records(packet: PackedByteArray) -> void:
 		queue.away = true
 
 
-## The joined person's side: sends its last few records to the server in one packet.
+## The joined person's side: sends its last few records to the server in one packet, and every
+## few ticks a packet of those not yet sent surely.
 func _send_records(recent: Array) -> void:
 	_receive_records.rpc_id(1, NetInput.encode(recent.slice(-NetInput.RECORDS_PER_PACKET)))
+	var due := NetInput.due(recent, _sure_tick)
+	if not due.is_empty():
+		_sure_tick = (due[-1] as InputRecord).tick
+		_receive_records_surely.rpc_id(1, NetInput.encode(due))
 
 
 ## The host's one way of dropping a person, with the reason in its log. SceneMultiplayer says
