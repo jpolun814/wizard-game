@@ -227,6 +227,7 @@ func test_the_water_jets_stream_is_as_wide_as_it_is_drawn() -> void:
 			"life": 1.0, "size": 1.0, "stopped": false}]
 		var who := _wizard(Vector2.ZERO)
 		who.global_position = mouth + Vector2(100.0, TALL + under)
+		jet._lay_stream()
 		jet._work()
 		assert_eq(who.shove != Vector2.ZERO, under < 12.0, "head %d px under its path" % under)
 		assert_eq(jet.wets(mouth + Vector2(100.0, under)), under < 12.0)
@@ -271,3 +272,43 @@ func test_a_shot_says_how_thick_its_own_shape_is() -> void:
 	var stone := _lodestone(_spot + Vector2(0.0, -400.0), null) as Lodestone
 	assert_eq(stone.half_thick(), 7.0)
 	stone.free()
+
+
+## Whoever the stream pushes it soaks too: across the head, the legs or the side.
+func test_the_water_jet_soaks_whoever_it_pushes() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for feet: Vector2 in [Vector2(100.0, TALL + 6.0), Vector2(100.0, -2.0),
+			Vector2(100.0, 40.0)]:
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		var who := _wizard(Vector2.ZERO)
+		who.global_position = mouth + feet
+		jet._lay_stream()
+		jet._work()
+		assert_ne(who.shove, Vector2.ZERO, "pushed, feet %s" % feet)
+		assert_true(who.is_wet(), "soaked, feet %s" % feet)
+		who.free()
+		jet.free()
+
+
+## The stream that has faded from sight pushes and wets nobody.
+func test_a_faded_stream_is_gone() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for since: float in [0.2, 0.4]:
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		jet._age = 2.0
+		jet._ended = 2.0 - since
+		jet._lay_stream()
+		assert_eq(jet.wets(mouth + Vector2(100.0, 3.0)), since < 0.35, "%.1f s after" % since)
+		jet.free()

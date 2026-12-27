@@ -18,6 +18,7 @@ const DROP_RATE := 220.0   # drops a second: a solid stream, not a spray of drop
 const DRAG := 0.5
 const DROPLET := Vector2(4.0, 5.0)  # the picture of a drop (Fx.pixel_drop)
 const STRETCHES := 18            # the stretches the stream is laid and drawn in
+const FADE := 0.35               # seconds the stream takes to fade once it stops pouring
 # the speed it shoves a wizard along: a wizard on the ground can only just walk against it, one in
 # the air is carried
 const PUSH := 760.0
@@ -152,6 +153,8 @@ func _lay_stream() -> void:
 	_centers = PackedVector2Array()
 	_widths = PackedFloat32Array()
 	_blocked = false
+	if _ended >= 0.0 and _age - _ended >= FADE:
+		return  # (it has faded from sight: only the droplets still fly)
 	var front := 0.0
 	for drop in _drops:
 		if not drop["stopped"]:
@@ -225,12 +228,12 @@ func wets(point: Vector2) -> bool:
 
 ## What the stream does to whatever it touches: one push each time, however much of it is on them.
 func _work() -> void:
-	_lay_stream()
 	var stretches := _stretches()
 	var heading := _direction().normalized()
 	for body in SpellTargets.all(get_tree()):
 		if body == caster or not _meets(Touching.of(body), stretches):
 			continue
+		Substances.soak(body)  # (wherever on them it meets: `wets` is asked of a point)
 		if body is Mob:
 			body.knock_back(heading * MOB_PUSH)
 		else:
@@ -275,7 +278,7 @@ func _draw() -> void:
 ## The stream itself, a ribbon along the way it was laid (see `_lay_stream`); where it meets the
 ## ground or a wall it splashes.
 func _draw_body() -> void:
-	var fade := 1.0 if _ended < 0.0 else clampf(1.0 - (_age - _ended) / 0.35, 0.0, 1.0)
+	var fade := 1.0 if _ended < 0.0 else clampf(1.0 - (_age - _ended) / FADE, 0.0, 1.0)
 	var count := _centers.size()
 	var alphas := PackedFloat32Array()
 	for k in count:
