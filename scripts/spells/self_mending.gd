@@ -38,6 +38,30 @@ static func mud_mask(wizard: Wizard, rate := -1.0) -> void:
 	aura(wizard, "mud_mask")
 
 
+## The marks of the heals over time that have motes, as they are on the machine that drives this
+## wizard (see WizardNet.tell_others).
+static func marks_of(wizard: Wizard) -> int:
+	return ((Wizard.BREATHING if wizard.mending.is_on("breathe") else 0)
+		| (Wizard.MUDDY if wizard.mending.is_on("mud_mask") else 0))
+
+
+## Whether a heal with motes is on the wizard here: by its own mending, or, for one another machine
+## drives, by what that machine says. (A person's own wizard under the dedicated server is told of
+## its heal by the snapshot: Mending.follow.)
+static func showing(wizard: Wizard, kind: String) -> bool:
+	if wizard.is_likeness() and not WizardNet.is_mine(wizard):
+		return wizard.marks & (Wizard.BREATHING if kind == "breathe" else Wizard.MUDDY) != 0
+	return wizard.mending.is_on(kind)
+
+
+## A likeness shows the motes of the heals its driver says are on it, however late it came to be.
+static func follow(wizard: Wizard) -> void:
+	for kind: String in ["breathe", "mud_mask"]:
+		if showing(wizard, kind) and not wizard.get_children().any(func(child: Node) -> bool:
+				return child is MendAura and child.kind == kind and not child.is_queued_for_deletion()):
+			aura(wizard, kind)
+
+
 ## Motes that go about the wizard for as long as their heal goes on (Breathe's or Mud Mask's).
 static func aura(wizard: Wizard, kind: String) -> void:
 	for old in wizard.get_children():

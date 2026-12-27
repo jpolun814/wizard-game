@@ -34,9 +34,11 @@ static func is_mine(w: Wizard) -> bool:
 
 
 ## True for a person's wizard on the dedicated server, which takes a whole step for each of their
-## records that is due: none, one or several in a tick (see `WizardHand.serve`).
+## records that is due: none, one or several in a tick (see `WizardHand.serve`). Their shadow has no
+## records: it takes its own ticks.
 static func runs_on_records(w: Wizard) -> bool:
-	return Net.netserver and w.brain == null and w.peer != 0 and w.is_multiplayer_authority()
+	return (Net.netserver and w.brain == null and w.peer != 0 and w.is_multiplayer_authority()
+		and not w is ShadowSelf)
 
 
 ## True while the wizard stands on something. A likeness is not moved by physics here, so it says
@@ -109,7 +111,8 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.GOLEM if w.golem.shown else 0)
 		| (Wizard.WET if w.wet_time > 0.0 else 0)
 		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
-		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
+		| (Wizard.OILED if w.oiled_time > 0.0 else 0)
+		| SelfMending.marks_of(w))
 	w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
@@ -163,3 +166,4 @@ static func follow(w: Wizard) -> void:
 		WizardBody.pass_away(w)
 	w.queue_redraw()
 	w.barrier.show_for(1.0 if WizardStatus.has_shield(w) else 0.0)
+	SelfMending.follow(w)

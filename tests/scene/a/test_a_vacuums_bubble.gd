@@ -17,7 +17,8 @@ func before_each() -> void:
 func after_each() -> void:
 	for bubble: Node in _bubbles():
 		bubble.free()
-	_caster.free()
+	if is_instance_valid(_caster):
+		_caster.free()
 	_victim.free()
 	await super()
 
@@ -123,3 +124,34 @@ func test_a_cast_bubble_has_one_name_everywhere_and_is_its_casters_to_end() -> v
 	assert_not_null(bubble)
 	if bubble != null:
 		assert_eq(bubble.get_multiplayer_authority(), 2)
+
+
+## Its caster holds it up: it goes with them, however they go (#428). A breath run out is no blow,
+## so nothing says they were hurt.
+func test_a_drowned_caster_lets_go() -> void:
+	_bubble()
+	WizardBody.drown(_caster, _caster.max_stamina + 1.0)
+	assert_true(_caster.dead, "drowned")
+	await wait_physics_frames(2)
+	assert_eq(_bubbles().size(), 0, "no bubble")
+	assert_false(_victim.lungs.smothered, "they breathe")
+
+
+func test_a_caster_who_has_left_lets_go() -> void:
+	_bubble()
+	_caster.free()
+	await wait_physics_frames(2)
+	assert_eq(_bubbles().size(), 0, "no bubble")
+	assert_false(_victim.lungs.smothered, "they breathe")
+
+
+## Made again for one who came in late, after its caster had gone, it has ended already.
+func test_one_made_late_with_its_caster_gone_is_not_made() -> void:
+	var cast := SpellCast.new(_lab, "Vacuum", "positional", _victim.center(), 0.0, {"number": 7},
+		null)
+	cast.late = true
+	cast.info["on"] = String(_victim.name)
+	cast.info["on_at"] = _victim.center()
+	(AimedSpells.new(_lab).recipes()["Vacuum"] as Callable).call(cast)
+	assert_eq(_bubbles().size(), 0)
+	assert_false(_victim.lungs.smothered)

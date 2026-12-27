@@ -38,21 +38,19 @@ func test_between_friends_the_word_of_one_who_is_here_is_their_own() -> void:
 
 func test_who_tells_a_newcomer() -> void:
 	var mine := multiplayer.get_unique_id()
-	assert_true(_lab.standing._is_mine_to_tell(mine, OTHER), "its own")
-	assert_true(_lab.standing._is_mine_to_tell(AWAY, OTHER), "of one in no room here")
-	assert_true(_lab.standing._is_mine_to_tell(OTHER, OTHER), "the newcomer's own, given back")
-	assert_false(_lab.standing._is_mine_to_tell(OTHER, AWAY), "of one who is here to tell it")
+	assert_true(_lab.standing._is_mine_to_tell(mine), "its own")
+	assert_true(_lab.standing._is_mine_to_tell(AWAY), "of one in no room here")
+	assert_false(_lab.standing._is_mine_to_tell(OTHER), "of one who is here to tell it")
 
 
-func test_one_who_comes_back_counts_on_from_what_still_stands() -> void:
+func test_what_a_recipe_makes_that_nothing_was_told_of_is_taken_away() -> void:
 	var spot := TestStage.floor_spot(_lab, -10)
 	var wizard := _lab.player
 	var info := SpellSweep.info_for("Stone Wall", wizard, spot)
 	info["number"] = 5
 	var made := _lab.standing.make(["Stone Wall", "raised", spot, -PI * 0.5, info,
 		String(wizard.name), 1, 5, 99, wizard.get_multiplayer_authority()], [])
-	assert_eq(made.size(), 0, "what nothing was told of is taken away")
-	assert_eq(wizard.casts_made, 5)
+	assert_eq(made.size(), 0)
 
 
 func test_a_word_that_came_before_its_thing_is_taken_only_from_its_driver() -> void:

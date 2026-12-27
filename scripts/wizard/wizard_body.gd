@@ -180,31 +180,40 @@ static func tick_safety(w: Wizard, delta: float) -> void:
 	w.veil_cool -= delta
 
 
-## The timers and the stamina of a frame: what runs out, what comes back, the breath.
-static func tick_timers(w: Wizard, delta: float) -> void:
-	if not WizardNet.runs_on_records(w):
-		tick_safety(w, delta)  # (else once a tick of the server's: see Wizard._physics_process)
+## One tick less of what has been put on a body and holds it: a faint (a sleeper's waits to be
+## woken), a rage, a fright, and the ground a stomp drove it into. Like the safety, these are
+## counted by the clock of what put them there: what rages, frightens or roots ends on the server's
+## ticks.
+static func tick_holds(w: Wizard, delta: float) -> void:
 	if w.fainted:
 		w.faint_left -= delta
-		w.since_spend = 0.0  # nothing comes back while they are down
 		if w.faint_left <= 0.0:
 			w.fainted = false
 			# up again (with no more than the most they have)
 			w.stamina = maxf(w.stamina, minf(Wizard.GET_UP, w.max_stamina))
+	w.rage_time = maxf(w.rage_time - delta, 0.0)
+	w.fear_time = maxf(w.fear_time - delta, 0.0)
+	if w.stuck_time > 0.0:
+		w.stuck_time -= delta
+		if w.stuck_time <= 0.0:
+			WizardMotion.unstick(w)
+
+
+## The timers and the stamina of a frame: what runs out, what comes back, the breath.
+static func tick_timers(w: Wizard, delta: float) -> void:
+	if w.fainted:
+		w.since_spend = 0.0  # nothing comes back while they are down
+	if not WizardNet.runs_on_records(w):
+		# (else once a tick of the server's: see Wizard._physics_process)
+		tick_safety(w, delta)
+		tick_holds(w, delta)
 	w.lungs.tick(delta)
 	w.coat.tick(delta)
 	w.safe_place.tick(delta)
 	w.mending.tick(delta)
 	w.bubbles.tick()
 	w.feathers.emitting = w.feather_time > 0.0
-	w.rage_time = maxf(w.rage_time - delta, 0.0)
-	w.fear_time = maxf(w.fear_time - delta, 0.0)
 	w.swim_time = maxf(w.swim_time - delta, 0.0)
-	if w.stuck_time > 0.0:
-		# (counted in the tick, as the rest: a replay and a server count the same ticks)
-		w.stuck_time -= delta
-		if w.stuck_time <= 0.0:
-			WizardMotion.unstick(w)
 	if w.is_on_floor():
 		w.air_jump_ready = true
 	if w.infinite_time > 0.0:

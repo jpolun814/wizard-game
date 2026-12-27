@@ -88,6 +88,7 @@ var _host_unmanned := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
+var _later := {}  # peer id -> true: it came into this machine's scene after this machine had
 var _upnp: UPNP
 var _upnp_thread: Thread
 # the name a log was sent under -> where it lies on this machine, until the one that keeps it says
@@ -228,6 +229,7 @@ func host() -> Error:
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
 	roster = [1]
 	_scenes = {}
+	_later = {}
 	roster_changed.emit()
 	return OK
 
@@ -256,6 +258,7 @@ func join(address: String) -> Error:
 	multiplayer.multiplayer_peer = peer
 	roster = []
 	_scenes = {}
+	_later = {}
 	return OK
 
 
@@ -266,6 +269,7 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
 	_scenes = {}
+	_later = {}
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
@@ -320,12 +324,21 @@ func set_open(open: bool) -> void:
 ## sent here.
 func enter_scene(name: String) -> void:
 	scene = name
+	_later.clear()  # (whose word came before this was here before)
 	# (nothing is said down a line that has closed: a scene that is freed as the game ends)
 	if (online()
 		and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
-		_said_scene.rpc(name)
+		_said_scene.rpc(name, true)
 		say_style()
 	scenes_changed.emit()
+
+
+## Whether a machine came into this scene after this one had: what it has of the world as spells
+## have left it, it got from those who were here. A machine says whether it is just coming in, or
+## telling where it already is to one who has connected, and its words arrive in the order it sent
+## them.
+func came_later(peer: int) -> bool:
+	return _later.has(peer)
 
 
 ## The other machines in the same scene as this one.
@@ -409,8 +422,13 @@ func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _said_scene(name: String) -> void:
-	_scenes[multiplayer.get_remote_sender_id()] = name
+func _said_scene(name: String, coming_in: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	_scenes[sender] = name
+	if coming_in and name == scene and scene != "":
+		_later[sender] = true
+	else:
+		_later.erase(sender)
 	scenes_changed.emit()
 
 
@@ -420,7 +438,7 @@ func _said_scene(name: String) -> void:
 
 func _on_peer_connected(peer: int) -> void:
 	if scene != "":
-		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
+		_said_scene.rpc_id(peer, scene, false)  # the newcomer learns where this machine is
 	# and who this person is playing
 	_said_style.rpc_id(peer, looks.look_of(my_id()))
 	if is_host() or peer == 1:  # (each end of a line waits for the other)
@@ -653,6 +671,7 @@ func kick(peer: int, why: String) -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
+	_later.erase(peer)
 	looks.forget(peer)
 	queues.erase(peer)
 	_gates.forget(peer)

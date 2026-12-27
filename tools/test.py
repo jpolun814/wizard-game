@@ -25,6 +25,7 @@ from godot_path import find_godot
 ROOT = Path(__file__).resolve().parent.parent
 ERROR_PATTERNS = re.compile(r"\b(?:SCRIPT ERROR|Parse Error|ERROR:)")
 IGNORE_FILE = ROOT / "tests" / "engine_error_ignore.txt"
+NET_CHECK_SCENE = "res://tests/net/net_client_check.tscn"
 SOAK_A_BIOMES = "graveyard,mountains,ashlands,castle,portals"
 SOAK_B_BIOMES = "jungle,underground,ocean,sky"
 SOAK_A_LIST = SOAK_A_BIOMES.split(",")
@@ -202,14 +203,14 @@ def run_gut(
     return JobResult(name, layer, passed, time.perf_counter() - started, detail or "ok", log_path)
 
 
-def _wait_for_server_ready(log_path: Path, proc: subprocess.Popen, timeout: float = 30.0) -> bool:
+def _wait_for_server_ready(log_path: Path, proc: subprocess.Popen, ready: str, timeout: float = 30.0) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             return False
         if log_path.exists():
             content = log_path.read_text(encoding="utf-8", errors="replace")
-            if "server: waiting for wizards on port" in content:
+            if ready in content:
                 return True
         time.sleep(0.2)
     return False
@@ -226,72 +227,81 @@ def _stop_process(proc: subprocess.Popen | None) -> None:
         proc.wait(timeout=5)
 
 
-def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> JobResult:
-    started = time.perf_counter()
+def _run_net_pair(
+    godot: str, run_dir: Path, log_dir: Path, ignores: list[str],
+    name: str, serve: list[str], ready: str, roles: tuple[str, str],
+) -> tuple[list[str], str]:
+    """One machine that serves and one that joins it, on this computer. Returns what went wrong
+    (nothing when all went well) and the two logs. A role is the check's NET_CHECK_ROLE; a
+    serving machine with a role runs the check too, and must pass it and end by itself."""
     port = pick_free_port()
-    srv_log = log_dir / "net_server.log"
-    cli_log = log_dir / "net_client.log"
-    combined_log = log_dir / "net.log"
-    srv_env = isolated_env(run_dir, "net_server", {"WIZARD_PORT": str(port)})
-    cli_env = isolated_env(run_dir, "net_client", {"WIZARD_PORT": str(port)})
+    srv_log = log_dir / f"{name}_server.log"
+    cli_log = log_dir / f"{name}_client.log"
+    srv_env = isolated_env(run_dir, f"{name}_server", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": roles[0]})
+    cli_env = isolated_env(run_dir, f"{name}_client", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": roles[1]})
     srv_proc: subprocess.Popen | None = None
+    problems: list[str] = []
+    cli_text = ""
+    srv_exit: int | None = None
     try:
         with srv_log.open("w", encoding="utf-8", errors="replace") as sf:
             srv_proc = subprocess.Popen(
                 # No --fixed-fps here: NetInput.Gate uses wall-clock msec, and the server sets max_fps=60.
-                [godot, "--headless", "--path", str(ROOT), "--", "--netserver"],
+                [godot, "--headless", "--path", str(ROOT), *serve],
                 cwd=ROOT, env=srv_env, stdout=sf, stderr=subprocess.STDOUT, text=True,
             )
-            if not _wait_for_server_ready(srv_log, srv_proc, timeout=30.0):
-                _stop_process(srv_proc)
-                srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
-                combined_log.write_text("=== SERVER ===\n" + srv_text, encoding="utf-8")
-                return JobResult(
-                    "net", "net", False, time.perf_counter() - started,
-                    "server did not become ready within 30s", combined_log,
+            if not _wait_for_server_ready(srv_log, srv_proc, ready, timeout=30.0):
+                problems.append("server did not become ready within 30s")
+            else:
+                cli_proc = subprocess.run(
+                    [godot, "--headless", "--path", str(ROOT), NET_CHECK_SCENE],
+                    cwd=ROOT, env=cli_env, capture_output=True, text=True,
+                    timeout=NET_CLIENT_TIMEOUT, encoding="utf-8", errors="replace",
                 )
-            cli_cmd = [
-                godot, "--headless", "--path", str(ROOT),
-                "res://tests/net/net_client_check.tscn",
-            ]
-            cli_proc = subprocess.run(
-                cli_cmd, cwd=ROOT, env=cli_env, capture_output=True, text=True,
-                timeout=NET_CLIENT_TIMEOUT, encoding="utf-8", errors="replace",
-            )
-            cli_text = cli_proc.stdout + cli_proc.stderr
-            cli_log.write_text(cli_text, encoding="utf-8")
+                cli_text = cli_proc.stdout + cli_proc.stderr
+                if "NET_CHECK PASS" not in cli_text:
+                    problems.append("missing NET_CHECK PASS")
+                if cli_proc.returncode != 0:
+                    problems.append(f"client exit {cli_proc.returncode}")
+                if roles[0]:
+                    srv_exit = srv_proc.wait(timeout=NET_CLIENT_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
-        _stop_process(srv_proc)
-        cli_text = timeout_text(exc)
-        srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
-        combined_log.write_text(f"=== SERVER ===\n{srv_text}\n=== CLIENT ===\n{cli_text}", encoding="utf-8")
-        return JobResult("net", "net", False, time.perf_counter() - started, f"client timeout ({NET_CLIENT_TIMEOUT}s)", combined_log)
+        problems.append(f"client timeout ({NET_CLIENT_TIMEOUT}s)")
+        cli_text = cli_text or timeout_text(exc)
     finally:
         _stop_process(srv_proc)
 
     srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
-    cli_text = cli_log.read_text(encoding="utf-8", errors="replace") if cli_log.exists() else ""
-    combined_log.write_text(
-        f"=== SERVER (port {port}) ===\n{srv_text}\n=== CLIENT ===\n{cli_text}", encoding="utf-8"
+    cli_log.write_text(cli_text, encoding="utf-8")
+    if srv_exit is not None and (srv_exit != 0 or "NET_CHECK PASS" not in srv_text):
+        problems.append(f"the host's own check failed (exit {srv_exit})")
+    for who, text in (("server", srv_text), ("client", cli_text)):
+        errs = find_engine_errors(text, ignores)
+        if errs:
+            problems.append(f"{len(errs)} {who} errors")
+    logs = f"=== {name} SERVER (port {port}) ===\n{srv_text}\n=== {name} CLIENT ===\n{cli_text}"
+    return problems, logs
+
+
+def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> JobResult:
+    started = time.perf_counter()
+    combined_log = log_dir / "net.log"
+    dedicated, first = _run_net_pair(
+        godot, run_dir, log_dir, ignores, "net", ["--", "--netserver"],
+        "server: waiting for wizards on port", ("", ""),
     )
-    srv_errs = find_engine_errors(srv_text, ignores)
-    cli_errs = find_engine_errors(cli_text, ignores)
-    has_pass = "NET_CHECK PASS" in cli_text
-    passed = cli_proc.returncode == 0 and has_pass and not srv_errs and not cli_errs
-    if passed:
-        summary = f"ENet loopback ok (port {port}, 0 server/client errors)"
-    else:
-        parts: list[str] = []
-        if not has_pass:
-            parts.append("missing NET_CHECK PASS")
-        if cli_proc.returncode != 0:
-            parts.append(f"client exit {cli_proc.returncode}")
-        if srv_errs:
-            parts.append(f"{len(srv_errs)} server errors")
-        if cli_errs:
-            parts.append(f"{len(cli_errs)} client errors")
-        summary = "; ".join(parts)
-    return JobResult("net", "net", passed, time.perf_counter() - started, summary, combined_log)
+    friends: list[str] = []
+    second = ""
+    if not dedicated:
+        friends, second = _run_net_pair(
+            godot, run_dir, log_dir, ignores, "friends", [NET_CHECK_SCENE],
+            "NET_CHECK HOSTING", ("host", "friend"),
+        )
+        friends = [f"friends: {problem}" for problem in friends]
+    combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
+    problems = dedicated + friends
+    summary = "; ".join(problems) or "dedicated server and friends on ENet loopback, 0 errors"
+    return JobResult("net", "net", not problems, time.perf_counter() - started, summary, combined_log)
 
 
 def run_soak(

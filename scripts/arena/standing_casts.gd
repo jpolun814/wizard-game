@@ -20,6 +20,7 @@ var _arena: Arena
 #  "things": [the nodes], "born": [where each was made]}
 var _casts: Array[Dictionary] = []
 var _told: Array[int] = []  # the machines here that have been told what stands
+var _water_heard := false  # the water has been taken from one who was here before this machine
 
 
 func _init(owner_arena: Arena) -> void:
@@ -62,13 +63,6 @@ static func _stands(node: Node) -> bool:
 	return node is Mob or node.has_method(&"standing")
 
 
-## One who left and came back counts their casts from the start again, and what they cast next
-## would take the name of a thing still standing: the count goes on from it.
-static func _count_past(wizard: Wizard, number: int) -> void:
-	if wizard != null:
-		wizard.casts_made = maxi(wizard.casts_made, number)
-
-
 func _prune() -> void:
 	_casts = _casts.filter(func(cast: Dictionary) -> bool:
 		return (cast["things"] as Array).any(_is_there))
@@ -95,11 +89,17 @@ func water() -> Array:
 	return PondTelling.told(get_tree())
 
 
-## The water another machine has, taken as burning ground is (see _left_burning).
+## The water another machine has. It is taken from one who was here before this machine, never from
+## one who came after and has it from those here; and once, since no two friends' water lies quite
+## alike, so a second teller's puddles would lie beside the first's. What this machine has poured
+## itself before the word came does not come into it. Under the dedicated server only the server's
+## is taken.
 @rpc("any_peer", "call_remote", "reliable")
 func _poured(said: Array) -> void:
-	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+	var sender := multiplayer.get_remote_sender_id()
+	if _water_heard or Net.came_later(sender) or (Net.server_drives and sender != 1):
 		return
+	_water_heard = true
 	PondTelling.hear(_arena, said)
 
 
@@ -128,32 +128,27 @@ func _tell(peer: int) -> void:
 		if states.is_empty():
 			continue
 		if Net.server_drives:
-			if int(data[9]) == peer:  # (the server's copy of the one who came back counts anew too)
-				_count_past(_arena.get_node_or_null(NodePath(String(data[5]))) as Wizard, int(data[7]))
 			var spawned := _arena.casts.show_to(peer, data, cast["things"])
 			if spawned != "":
 				_made_before.rpc_id(peer, data, states, spawned)
-		elif _is_mine_to_tell(int(data[9]), peer):
+		elif _is_mine_to_tell(int(data[9])):
 			_made_before.rpc_id(peer, data, states, "")
 
 
-## Whether this machine tells a newcomer of a cast whose wizard this person drives: it is its own;
-## or the newcomer's own, which they no longer have, having left and come back; or its driver is not
-## in this scene (left the game, or away from the room), and then every machine that has it says it
-## and the first word is taken.
-func _is_mine_to_tell(authority: int, newcomer: int) -> bool:
-	return (authority == multiplayer.get_unique_id() or authority == newcomer
-		or not Net.is_here(authority))
+## Whether this machine tells a newcomer of a cast whose wizard this person drives: it is its own,
+## or its driver is not in this scene (left the game, or away from the room), and then every machine
+## that has it says it and the first word is taken.
+func _is_mine_to_tell(authority: int) -> bool:
+	return authority == multiplayer.get_unique_id() or not Net.is_here(authority)
 
 
 ## Whether a machine's word of a cast is taken. Under the dedicated server only the server's is, as
 ## what is made of a cast strikes. Between friends it is the host's, or its wizard's driver's, or,
-## for this machine's own old cast or one whose driver is away, that of anyone who has it.
+## where the driver is not in this scene, that of anyone who has it.
 func _may_say(sender: int, authority: int) -> bool:
 	if sender == 1 or Net.server_drives:
 		return sender == 1
-	return (sender == authority or authority == multiplayer.get_unique_id()
-		or not Net.is_here(authority))
+	return sender == authority or not Net.is_here(authority)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -165,8 +160,7 @@ func _made_before(data: Array, states: Array, spawned: String) -> void:
 		return
 	for cast: Dictionary in _casts:
 		var had: Array = cast["data"]
-		# (by where it was drawn too: one who came back counts their casts from the start again)
-		if had[0] == data[0] and had[2] == data[2] and had[5] == data[5] and had[7] == data[7]:
+		if had[0] == data[0] and had[5] == data[5] and had[7] == data[7]:
 			return  # (it was sent here as it was cast, or another has told it)
 	var things := make(data, states)
 	if spawned != "":
@@ -203,7 +197,6 @@ func make(data: Array, states: Array) -> Array:
 		if state.has("on"):
 			info["on"] = state["on"]
 			info["on_at"] = state["on_at"]
-	_count_past(wizard, int(data[7]))
 	var cast := SpellCast.new(_arena, data[0], data[1], data[2], data[3], info, wizard)
 	cast.caster_name = data[5]
 	cast.level = data[6]
