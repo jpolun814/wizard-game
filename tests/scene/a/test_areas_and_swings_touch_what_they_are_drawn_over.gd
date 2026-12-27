@@ -230,3 +230,48 @@ func test_columns_and_boxes() -> void:
 	rows.append_array([_slam_row(false, Rect2(-40.0, -40.0, 80.0, 40.0)),
 		_slam_row(true, _box(40.0, 40.0)), _prison_row()])
 	await _asked(rows)
+
+
+## A tick played over asks the wind about where it and the wizard were then, and gets what the live
+## tick got: a Headwind that has moved on since, and an Updraft.
+func test_a_replay_through_a_headwind_and_an_updraft_gives_what_was_given() -> void:
+	var at := _spot + Vector2(0.0, -400.0)
+	var wind := _placed(Headwind.new(), at) as Headwind
+	var air := _placed(Updraft.new(), at) as Updraft
+	var who := _wizard(Vector2.ZERO)
+	# (a head 2 px into the wind's circle, and feet 2 px short of clear of the column)
+	for under: float in [170.0 + TALL - INTO, 170.0 + TALL + INTO]:
+		who.global_position = at + Vector2(0.0, under)
+		var was := wind.rewind_state()
+		who.slow_time = 0.0
+		wind.touch(who)
+		var live := who.slow_time
+		wind.global_position += Vector2(900.0, 0.0)
+		who.replaying = true
+		who.slow_time = 0.0
+		wind.rewind_to(was)
+		wind.touch(who)
+		assert_eq(who.slow_time, live, "head %d px under its middle" % (under - TALL))
+		assert_eq(live > 0.0, under < 170.0 + TALL)
+		who.replaying = false
+	for under: float in [INTO * -1.0, INTO]:
+		who.global_position = at + Vector2(0.0, under + TALL)
+		who.velocity = Vector2.ZERO
+		air.touch(who)
+		var live := who.velocity.y
+		who.replaying = true
+		who.velocity = Vector2.ZERO
+		air.touch(who)
+		assert_eq(who.velocity.y, live)
+		assert_eq(live < 0.0, under < 0.0)
+		who.replaying = false
+	who.free()
+	wind.free()
+	air.free()
+
+
+## A ring that a supposed wizard's head pokes into mutes the cast planned there.
+func test_the_planner_hears_a_ring_that_its_head_would_be_in() -> void:
+	var ring := _spot + Vector2(0.0, -400.0)
+	assert_true(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL - INTO), [ring]))
+	assert_false(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL + INTO), [ring]))
