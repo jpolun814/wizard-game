@@ -5,6 +5,7 @@ extends GutTest
 ## cliff between two of them parted the map (#421).
 
 const WIDTHS := [900, 560, 340, 240]
+const JUNGLE_WIDTHS := [86, MatchState.JUNGLE_LEAST]  # (a jungle is narrower: it is tall)
 const BIOMES := ["graveyard", "mountains", "jungle", "ashlands", "portals"]
 const SEEDS := 40
 
@@ -12,11 +13,9 @@ const SEEDS := 40
 func test_no_shelf_ends_in_a_cliff() -> void:
 	var cliffs: Array[String] = []
 	for biome: String in BIOMES:
-		for width: int in WIDTHS:
+		for width: int in (JUNGLE_WIDTHS if biome == "jungle" else WIDTHS):
 			for seed_value in SEEDS:
-				var rng := RandomNumberGenerator.new()
-				rng.seed = seed_value
-				var step := _worst_step(SurfaceGen.build(width, biome, rng), width)
+				var step := _worst_step(TestSurfaces.of(width, biome, seed_value), width)
 				if step.y > 0:
 					cliffs.append("%s %d seed %d: %d rows at %d" % [biome, width, seed_value, step.y, step.x])
 	assert_eq(cliffs.size(), 0, "%d cliffs\n%s" % [cliffs.size(), "\n".join(cliffs.slice(0, 20))])
