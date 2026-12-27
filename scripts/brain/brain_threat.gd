@@ -125,14 +125,28 @@ func refresh() -> void:
 				falls = 1 << _falling.size()
 				_falling.append(does)
 			_digging = _digging or AttackModel.digs(spell)
-			table.append({"spell": spell, "does": does, "falls": falls, "digs": AttackModel.digs(spell),
-				"p": float(spells[name]),
-				"points": harm + states, "thrown": thrown, "flung": {},
-				# (what `_gather` reads, which is the same for as long as the row is)
-				"far": ThrowPrice.carry_of(does) if ThrowPrice.throws_into(does) else 0.0,
-				"aside": ThrowPrice.aside_far(does), "fire": "fire" in spell.made_of,
-				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
+			table.append(_row(spell, does, {"falls": falls, "p": float(spells[name]),
+				"points": harm + states, "thrown": thrown}))
 		_tables[other.get_instance_id()] = table
+
+
+## A row of a rival's table: what was worked out of the spell for this body (`known`), and what the
+## sums read of it at every place, the same for as long as the row is.
+func _row(spell: Spell, does: Dictionary, known: Dictionary) -> Dictionary:
+	var by: String = does["by"]
+	var reach: float = does.get("reach",
+		does.get("half", 0.0) if by in ["front", "around"] else INF)
+	var draw := BrainStrokes.usual_stroke(spell.spell_name, AttackModel.reaction_median())
+	known.merge({"spell": spell, "does": does, "by": by, "leaves": spell.leaves,
+		"digs": AttackModel.digs(spell), "flung": {},
+		# (the farthest from where it starts that it takes in any of a body)
+		"limit": reach + AttackModel.HALF_BODY,
+		"sighted": by in NEEDS_SIGHT or by == "around" or does.get("sight", false),
+		"shielded": by in SHIELDED,
+		"unflown": AttackModel.unflown(does, draw), "speed": AttackModel.flight_speed(does),
+		"far": ThrowPrice.carry_of(does) if ThrowPrice.throws_into(does) else 0.0,
+		"aside": ThrowPrice.aside_far(does), "fire": "fire" in spell.made_of})
+	return known
 
 
 ## The points a blow that lands takes, on the average of what the rivals it knows of may cast at it.
@@ -305,27 +319,27 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 			target["pace"] = pace
 	var points := 0.0
 	var throws := []  # [row, its chance]: priced at each place
+	# (of this body, and so the same for every row)
+	var shield := WizardStatus.has_shield(wizard)
+	var doing := AttackModel.doing(target)
+	var step := AttackModel.pace_about(target)
 	for row: Dictionary in table:
-		var does: Dictionary = row["does"]
-		var by: String = does["by"]
-		if blocked.has(by):
+		var by: String = row["by"]
+		if blocked.has(by) or shield and row["shielded"]:
 			continue
-		if not clear_way and (by in ["shot", "spray", "ray", "front", "dash",
-			"around"] or does.get("sight", false)):
+		if not clear_way and row["sighted"]:
 			continue
 		if by == "sky" and not int(over[0]) & int(row["falls"]) or by == "roof" and not over[1]:
 			continue
 		if row["digs"] and not over[2]:
 			continue
-		var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-		var leaves: String = (row["spell"] as Spell).leaves
+		var leaves: String = row["leaves"]
 		var start := (dist if leaves == "body"
 			else from_mouth if leaves == "mouth" else from_hand)
-		if minf(dist, start) > reach + AttackModel.HALF_BODY:
+		if minf(dist, start) > row["limit"]:
 			continue
-		var lands := AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), target)
-		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):
-			lands = 0.0
+		var warned := AttackModel.warned_from(row["unflown"], row["speed"], dist)
+		var lands := AttackModel.landing_on(row["does"], warned, target, doing, step)
 		points += float(row["p"]) * lands * float(row["points"])
 		if row.get("thrown", false) and lands > 0.0:
 			throws.append([row, float(row["p"]) * lands])

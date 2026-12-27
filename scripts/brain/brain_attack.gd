@@ -31,25 +31,55 @@ static func reaction_median() -> float:
 
 ## Seconds from when a body can first know of it to when it strikes.
 static func warning(does: Dictionary, dist: float, draw: float) -> float:
-	var seconds: float = does.get("after",
+	return warned_from(unflown(does, draw), flight_speed(does), dist)
+
+
+## The part of `warning` that is the same from anywhere.
+static func unflown(does: Dictionary, draw: float) -> float:
+	return does.get("after",
 		0.0) + draw * ((1.0 - BrainSight.READ_SHARE) if does["by"] in OUT_OF_HAND else 1.0)
+
+
+## How fast it crosses the way to a body, which is warned of it that much longer; INF, which adds
+## nothing, for what does not.
+static func flight_speed(does: Dictionary) -> float:
 	if does.has("speed") and does["by"] != "creature" and does["by"] != "body":
-		seconds += dist / float(does["speed"])
-	return seconds
+		return float(does["speed"])
+	return INF
+
+
+## `warning`, of its two parts.
+static func warned_from(seconds: float, speed: float, dist: float) -> float:
+	return seconds + dist / speed
 
 
 ## The chance that it finds a body that has this much warning of it.
 static func landing(does: Dictionary, warned: float, target: Dictionary) -> float:
+	return landing_on(does, warned, target, doing(target), pace_about(target))
+
+
+## What a body is at, as the recorded shares of casts that find one are told apart.
+static func doing(target: Dictionary) -> String:
+	return ("busy" if target["drawing"] or target["chanting"] or target["dazed"]
+			else ("still" if (target["vel"] as Vector2).length() < BrainPriors.MOVING else "moving"))
+
+
+## The pace a body steps out of the way at.
+static func pace_about(target: Dictionary) -> float:
+	return maxf(BrainPicture.pace_of(target), 1.0)
+
+
+## `landing` for one who has already asked what the body is at and its pace (`doing`, `pace_about`):
+## a sum over many spells asks them of one body once.
+static func landing_on(does: Dictionary, warned: float, target: Dictionary, kind: String,
+	pace: float) -> float:
 	var by: String = does["by"]
 	if by == "world" or by == "bait" or does.has("shares_cost"):
 		return 1.0
-	var kind := ("busy" if target["drawing"] or target["chanting"] or target["dazed"]
-			else ("still" if (target["vel"] as Vector2).length() < BrainPriors.MOVING else "moving"))
 	if target["held"] and warned <= float(target["held_for"]):
 		return float(BrainPriors.data()["hit"]["still"]["aim"])
 	if by == "target":  # put straight onto a body: the share recorded casts of such spells drew blood
 		return BrainPriors.num("on_target")
-	var pace := maxf(BrainPicture.pace_of(target), 1.0)
 	var clear: float = (float(does.get("half", HALF_BODY)) + HALF_BODY) / pace
 	# what walks after them: it catches whoever is not quicker, and the quicker only while they stop
 	if by == "creature" or by == "body":
