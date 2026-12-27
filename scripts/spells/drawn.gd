@@ -93,6 +93,25 @@ static func _all_frames(frames: SpriteFrames, animation: StringName) -> Texture2
 	return _together[key]
 
 
+## The one convex shape round the solid pixels of some frames of a strip, all of them together,
+## from a frame's top-left corner; `mirrored` for the frames drawn turned about. For a small thing
+## of which many fly (an insect, a bat), where one plain shape serves.
+static func hull(image: Image, frames: Array[Rect2i], mirrored := false) -> ConvexPolygonShape2D:
+	var corners := PackedVector2Array()
+	for frame in frames:
+		for x in frame.size.x:
+			for y in frame.size.y:
+				if image.get_pixelv(frame.position + Vector2i(x, y)).a > 0.0:
+					for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+						var at := Vector2(x, y) + corner
+						if mirrored:
+							at.x = frame.size.x - at.x
+						corners.append(at)
+	var out := ConvexPolygonShape2D.new()
+	out.set_point_cloud(corners)
+	return out
+
+
 ## Puts its pieces, laid at a place, into a set of shapes.
 func lay_into(out: Pieces, at: Transform2D) -> void:
 	for shape in _shapes:

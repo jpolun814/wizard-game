@@ -65,6 +65,16 @@ func meets(shape: Shape2D, at: Transform2D) -> bool:
 	return false
 
 
+## Whether any shape of another set of them (a body's hitbox, a fire's flames) touches this one.
+func meets_any(other: Touching) -> bool:
+	if not bounds.intersects(other.bounds, true):
+		return false
+	for k in other._shapes.size():
+		if meets(other._shapes[k], other._places[k]):
+			return true
+	return false
+
+
 ## The same for a circle: a drop or a spark, of which there are many.
 func meets_circle(center: Vector2, radius: float) -> bool:
 	if center.distance_squared_to(center.clamp(bounds.position, bounds.end)) > radius * radius:

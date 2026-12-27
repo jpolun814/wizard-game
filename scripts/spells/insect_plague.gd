@@ -123,21 +123,11 @@ static func insect_faces_left(k: int, age: float) -> bool:
 static func frame_shape(frame: int, left: bool) -> ConvexPolygonShape2D:
 	if _hulls.is_empty():
 		var image := ART.get_image()
-		var wide := image.get_width() / 2
+		var size := Vector2i(image.get_width() / 2, image.get_height())
 		for f in 2:
-			var corners := PackedVector2Array()
-			var mirrored := PackedVector2Array()
-			for x in wide:
-				for y in image.get_height():
-					if image.get_pixel(f * wide + x, y).a > 0.0:
-						for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
-							var at := Vector2(x, y) + corner
-							corners.append(at)
-							mirrored.append(Vector2(wide - at.x, at.y))
-			for points: PackedVector2Array in [corners, mirrored]:
-				var hull := ConvexPolygonShape2D.new()
-				hull.set_point_cloud(points)
-				_hulls.append(hull)
+			var area: Array[Rect2i] = [Rect2i(Vector2i(f * size.x, 0), size)]
+			for mirrored: bool in [false, true]:
+				_hulls.append(Drawn.hull(image, area, mirrored))
 	return _hulls[frame * 2 + int(left)]
 
 
