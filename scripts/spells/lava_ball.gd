@@ -11,7 +11,6 @@ extends Area2D
 
 const GRAVITY := 900.0
 const DAMAGE := 6
-const REACH := 30.0  # how far from where it lands it burns
 const FIRE_WIDTH := 40.0
 const FIRE_SECONDS := 5.0
 const LIFE := 6.0  # one thrown off the map is gone after this
@@ -78,12 +77,12 @@ func _on_body(body: Node2D) -> void:
 		return
 	if Elements.shield_turns(self, body):
 		return  # a Barrier turns a shot away
-	_land(SpellTargets.ground_below(get_world_2d(), global_position), global_position)
+	_land(SpellTargets.ground_below(get_world_2d(), global_position), global_position, body)
 
 
-## The lava lands: the ground under it catches fire, and anything close to where it struck is
-## burned.
-func _land(ground: Vector2, struck := Vector2.INF) -> void:
+## The lava lands: the ground under it catches fire, and it bursts where it struck, on the body it
+## struck if it struck one (`met`).
+func _land(ground: Vector2, struck := Vector2.INF, met: Node2D = null) -> void:
 	if _spent:
 		return
 	_spent = true
@@ -91,9 +90,7 @@ func _land(ground: Vector2, struck := Vector2.INF) -> void:
 		struck = ground
 	if burns_ground:
 		Hazard.place(get_parent(), ground, FIRE_WIDTH, FIRE_SECONDS)
-	SpellTargets.hurt_within(get_tree(), struck + Vector2(0, -12), REACH, DAMAGE, "Fire", true, true,
-		self)
-	PixelFx.play(get_parent(), struck, "blast_small", 20.0, 1.0, Color.WHITE, true)
+	LavaSplash.burst(get_parent(), struck, DAMAGE, met)
 	Sfx.cue("lava_ball", "fire", struck, -6.0)
 	queue_free()
 

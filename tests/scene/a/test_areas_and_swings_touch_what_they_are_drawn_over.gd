@@ -67,13 +67,72 @@ func _round_rows() -> Array[Dictionary]:
 		func(boulder: Boulder, _at: Vector2, _who: Wizard) -> void:
 			boulder._speed = 500.0
 			boulder._on_contact(_lab))
-	var ball := {"name": "Lava ball's splash", "reach": Rect2(-30.0, -42.0, 60.0, 60.0),
+	return [clap, blast, scorch, push, headwind, silence, octopus, rock, _splash_row()]
+
+
+## The frames of the lava ball's burst that spread, standing on the point struck.
+func _splash_pixels(frames: Array) -> PackedVector2Array:
+	var sheet := PixelFx.frames("blast_small", 20.0)
+	var pictures: Array = frames.map(func(k: int) -> Texture2D:
+		return sheet.get_frame_texture("default", k))
+	return _pixels(pictures, Vector2(-32.0, -64.0))
+
+
+func _splash_row() -> Dictionary:
+	return {"name": "Lava ball's splash", "pixels": _splash_pixels([0, 1, 2, 3, 4]),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var lava := LavaBall.new()
 			lava.burns_ground = false
 			return _placed(lava, at),
-		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void: lava._land(at, at)}
-	return [clap, blast, scorch, push, headwind, silence, octopus, rock, ball]
+		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void:
+			lava._land(at, at)
+			var splash := _splash()
+			for tick in 20:
+				if not splash.is_queued_for_deletion():
+					splash._physics_process(1.0 / 60.0)
+			splash.free()}
+
+
+func _splash() -> LavaSplash:
+	var found: Array = _lab.get_children().filter(func(node: Node) -> bool:
+		return node is LavaSplash and not node.is_queued_for_deletion())
+	return found.back()
+
+
+## The burst burns as it spreads, each body once; and the body the ball itself struck burns,
+## wherever on it that was.
+func test_the_lava_burst_burns_as_it_spreads() -> void:
+	var at := _spot + Vector2(0.0, -400.0)
+	# feet where only the wider frames come, over the burst's top
+	var who := _wizard(Vector2.ZERO)
+	var top := 0.0
+	for pixel in _splash_pixels([4]):
+		top = minf(top, pixel.y)
+	who.global_position = at + Vector2(0.0, top + 2.0)
+	var had := who.stamina
+	LavaSplash.burst(_lab, at, 6)
+	var splash := _splash()
+	splash.set_physics_process(false)
+	assert_eq(who.stamina, had, "the first frame does not reach it")
+	var burns := 0
+	var last := had
+	for tick in 14:
+		splash._physics_process(1.0 / 60.0)
+		if who.stamina < last:
+			burns += 1
+			last = who.stamina
+			who.grace = 0
+	assert_eq(burns, 1, "once, as it comes")
+	splash.free()
+	# the ball met its head, under which nothing of the burst is drawn
+	who.global_position = at + Vector2(0.0, TALL)
+	who.grace = 0
+	had = who.stamina
+	LavaSplash.burst(_lab, at, 6, who)
+	assert_lt(who.stamina, had, "struck by the ball itself")
+	_splash().free()
+	who.free()
+	await wait_physics_frames(1)
 
 
 ## A blow of the body: the pixels of the frame that strikes, laid at the striker's feet, which are
