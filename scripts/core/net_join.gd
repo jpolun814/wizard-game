@@ -56,10 +56,10 @@ extends RefCounted
 ## 14 (2026-12-26): a machine says whether it is coming into a scene or telling where it already is
 ## (Net._said_scene), which an older build does not; a wizard's marks say that a Breathe or a Mud
 ## Mask is on it, whose motes an older build does not show.
-## 16 (2026-12-26): a world no longer tells a newcomer of pages read or books and bells laid
+## 15 (2026-12-27): a world no longer tells a newcomer of pages read or books and bells laid
 ## (Arena._pages_gone, World._laid_before): nobody comes late to one. Godot numbers a node's
 ## messages by all it has (#431).
-const PROTOCOL := 16
+const PROTOCOL := 15
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
