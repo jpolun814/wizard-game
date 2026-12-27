@@ -273,7 +273,7 @@ func _look_at_what_comes() -> void:
 		var rel: Vector2 = here - node.global_position
 		var closing := rel.dot(velocity.normalized())
 		# (a level may draw a shot bigger, and it is seen as big as it is)
-		var thick: float = Projectile.HALF_THICK * absf(node.scale.x)
+		var thick: float = node.half_thick()
 		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, thick):
 			continue
 		shots.append({"node": node, "eta": closing / velocity.length(), "dir": velocity.normalized(),

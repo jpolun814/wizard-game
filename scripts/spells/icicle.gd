@@ -21,6 +21,7 @@ const ICE := preload("res://art/props/ice_fill.png")  # the ice the picture is s
 # setup
 var polygon := PackedVector2Array()
 var _picture: ImageTexture
+var _ice := ConvexPolygonShape2D.new()
 var _melted := 0.0  # heat taken in from steady fire toward the next slice
 var _damage: float = DAMAGE  # grown with the level in _begin
 # shots that have already melted a slice; shrinking the ice makes a shot inside it touch it again
@@ -36,9 +37,8 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	_picture = RockArt.spike(ICE, absf(polygon[1].x - polygon[0].x), polygon[2].y, false, true,
 		int(origin.x))
 	z_index = -1  # behind the ceiling, which hides its base
-	var shape := ConvexPolygonShape2D.new()
-	shape.points = polygon
-	_add_shape(shape)
+	_ice.points = polygon
+	_add_shape(_ice)
 	area_entered.connect(_on_shot)
 	Sfx.cue("Icicles", "shatter", origin, 2.0)
 	Fx.burst(get_parent(), origin, Color("#dff6ff"), 8, 80.0, 0.4, true, "star_04")
@@ -87,8 +87,8 @@ func _draw() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return Geometry2D.is_point_in_polygon(point - global_position,
-		polygon) or (point - global_position).length() < 24.0
+	# (the ice that is left: fire melts it, and its shape is shortened with its picture)
+	return Touching.would_touch(_ice, global_transform, point)
 
 
 ## What one who comes in late is told of it (see StandingCasts).

@@ -54,6 +54,12 @@ func _sparks(middle: Vector2, _who: Wizard) -> Node:
 	return sparks
 
 
+func _cooled(middle: Vector2, who: Wizard) -> Node:
+	var sparks := _sparks(middle, who) as FireworkSparks
+	sparks._sparks = [{"pos": middle, "vel": Vector2.ZERO, "age": 1.0, "cool": 1}]
+	return sparks
+
+
 func _rock(middle: Vector2, _who: Wizard) -> Node:
 	var rock := FallingRock.new()
 	rock.position = middle
@@ -105,6 +111,10 @@ func _rows() -> Array[Dictionary]:
 				snail.target = _lab.player  # (off far away: it creeps a little that way, and no more)
 				snail._physics_process(0.0)},
 		{"name": "Fireworks sparks", "danger": true, "reach": _box(4.5, 4.5), "make": _sparks,
+			"strike": func(sparks: FireworkSparks, _at: Vector2, _who: Wizard) -> void:
+				sparks._touch()},
+		# (cooled, its picture is 5 px high)
+		{"name": "A cooled spark", "danger": true, "reach": _box(2.5, 2.5), "make": _cooled,
 			"strike": func(sparks: FireworkSparks, _at: Vector2, _who: Wizard) -> void:
 				sparks._touch()},
 		# (the spike hangs point down: 25 px wide at the top, a point at the bottom)
@@ -238,3 +248,26 @@ func test_the_jet_turns_a_falling_rock() -> void:
 	assert_ne(rock._side, 0.0)
 	rock.free()
 	jet.free()
+
+
+## Melted ice is no danger where it no longer is.
+func test_a_melted_icicle_is_danger_only_where_the_ice_is_left() -> void:
+	var icicle := Icicle.new()
+	icicle.polygon = PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(0, 200)])
+	_still(icicle)
+	var top := _spot + Vector2(0.0, -600.0)
+	icicle.setup("Icicles", top, 0.0)
+	var point := top + Vector2(0.0, 180.0)  # (a head there is 112 px under the ceiling)
+	assert_true(icicle.danger_at(point))
+	for slice in 3:
+		icicle._melt_slice()
+	assert_false(icicle.danger_at(point), "melted to a quarter, 50 px long")
+	assert_true(icicle.danger_at(top + Vector2(0.0, 80.0)), "a head 16 px under the ceiling")
+	icicle.free()
+
+
+## A shot is seen to be as thick as its own shape.
+func test_a_shot_says_how_thick_its_own_shape_is() -> void:
+	var stone := _lodestone(_spot + Vector2(0.0, -400.0), null) as Lodestone
+	assert_eq(stone.half_thick(), 7.0)
+	stone.free()
