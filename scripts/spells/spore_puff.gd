@@ -45,7 +45,7 @@ var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
 ## Where the puffs were at each of the last ticks, newest last, for a replay to ask where they were.
 var _trail: Array = []
-var _puffs: Array = []  # each is {pos, vel, born, age, size, stopped}
+var _puffs: Array = []  # each is {pos, vel, born, age, size}
 var _reported_bad_puff := false  # the diagnostic in _move_puffs speaks once per cast
 var _texture: Texture2D
 
@@ -131,7 +131,7 @@ func _spawn_puff() -> void:
 	var velocity := _direction().rotated(dice.randf_range(-0.5,
 		0.5) * spread) * SPEED * (reach / 160.0) * dice.randf_range(0.7, 1.1)
 	_puffs.append({"pos": _mouth, "vel": velocity, "born": _mouth, "age": 0.0,
-		"size": dice.randf_range(0.8, 1.25), "stopped": false})
+		"size": dice.randf_range(0.8, 1.25)})
 
 
 ## Each puff drifts on, slowing, until it hangs in the air; a wall or the ground stops it where it

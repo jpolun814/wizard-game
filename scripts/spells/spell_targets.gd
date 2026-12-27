@@ -264,7 +264,8 @@ static func _ground_of(world: World2D) -> Terrain:
 	return null
 
 
-## True when a light, or `looker`'s own Darkvision, shows them what is at a point.
+## True when a light, or `looker`'s own Darkvision, shows them what is at a point. Asked by the
+## frozen brain of ai_tools/yardstick and by tests; the game's own eyes ask `Eyes.lit`.
 static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node) -> bool:
 	for flare: Flare in tree.get_nodes_in_group("flares"):
 		if ((not flare.unseen or flare.caster == looker)

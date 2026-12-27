@@ -195,12 +195,6 @@ func _carry_riders() -> void:
 			body.knock_back(Motion.thrown(jet, Vector2.UP, "creatures"))
 
 
-## True when this burst found no water at its foot and brought a little up from below (so the world
-## holds that much more water than before it).
-func sprang() -> bool:
-	return _sprung
-
-
 ## The burst lifts the water at its foot: from a pool, or, the first time on dry ground, from below.
 func _lift() -> void:
 	var area := Rect2(global_position + Vector2(-width * 0.5 - 16.0, -96.0),

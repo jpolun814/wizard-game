@@ -246,9 +246,8 @@ static func spike(source: Texture2D, width: float, height: float, up: bool, ice:
 	return ImageTexture.create_from_image(rimmed)
 
 
-## Where a spike picture is drawn so its root lies in the ground (up) or the ceiling (down), and its
-## tip is height away.
-static func spike_rect(picture: Texture2D, up: bool, _height: float) -> Rect2:
+## Where a spike picture is drawn so its root lies in the ground (up) or the ceiling (down).
+static func spike_rect(picture: Texture2D, up: bool) -> Rect2:
 	var size := picture.get_size() * BLOCK
 	return Rect2(-size.x * 0.5, -size.y + SINK_BLOCKS * BLOCK if up else -SINK_BLOCKS * BLOCK, size.x,
 		size.y)

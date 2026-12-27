@@ -108,8 +108,6 @@ func _physics_process(delta: float) -> void:
 		caught.append(body)
 		if body is Mob:
 			body.apply_slow(0.3)
-		elif not body is Wizard:
-			touch(body)  # (a wizard's tangle is put on by WizardStep, on every tick: see touch)
 		# Only a walker is pricked, once with each footfall; whoever stands still in the thorns is left
 		# alone.
 		var stands: bool = WizardNet.stands(body) if body is Wizard else body.is_on_floor()

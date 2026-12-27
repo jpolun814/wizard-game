@@ -13,7 +13,6 @@ const GLOW_REACH := 150.0
 const REACH_X := 36.0
 const REACH_Y := 220.0
 const FLOAT := 112.0  # how high it floats over the floor
-const PAGE := preload("res://art/props/page.png")  # a page of the spellbook, lying still
 # the same page in a breeze: a strip of FLUTTER_FRAMES frames (`tools/prepare_page_frames.py`)
 const FLUTTER := preload("res://art/props/page_flutter.png")
 const FLUTTER_FRAMES := 16

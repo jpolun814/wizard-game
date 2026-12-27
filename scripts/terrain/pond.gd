@@ -204,8 +204,6 @@ func _physics_process(delta: float) -> void:
 			LavaBurn.burn(body)
 		elif body is Mob:
 			body.apply_slow(0.3)
-		elif not body is Wizard:
-			touch(body)  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 	_age_ice(delta)
 	_cool(delta)
 
@@ -451,9 +449,6 @@ func surface_at(x: float) -> float:
 ## Puts water in at a point of the world (a spring, a spill). Returns how much went in.
 func pour(point: Vector2, amount: float) -> float:
 	_heat = 1.0  # fresh lava heats the pool again
-	if cools and lava and not is_in_group("fires"):
-		add_to_group("fires")
-		add_to_group("danger")
 	ensure_grid()
 	if grid == null:
 		return 0.0
