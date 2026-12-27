@@ -34,6 +34,7 @@ var rest := 0.0  # the quiet before the ground starts to bubble again
 var width := 0.0
 var throw_gap := 0.0  # and between throws
 var column_height := 0.0
+var narrows := 1.0  # how much of its width the column has at the top
 var sink_start := 0.0  # when the column starts to sink
 var ground: Terrain  # the ground the geyser stands in; the water it spills runs over it
 var _age := 0.0
@@ -58,6 +59,7 @@ func _ready() -> void:
 	width = jet["wide"]
 	throw_gap = jet["every"]
 	column_height = jet["high"]
+	narrows = jet["narrows"]
 	sink_start = warning + jet["for"]
 	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("lasting")
@@ -169,9 +171,10 @@ func wets(point: Vector2) -> bool:
 func _carry_riders() -> void:
 	if _age >= sink_start:
 		return
-	var column := Touching.column(global_position, width, _height())
+	var column := WaterPixels.column(width, _height(), narrows)
+	var foot := Transform2D(0.0, global_position)
 	for body in SpellTargets.all(get_tree()):
-		if not Touching.of(body).meets_box(column):
+		if not column.meets(Touching.of(body), foot):
 			continue
 		if _clock - float(_scalded.get(body, -10.0)) >= SCALD_GAP:
 			_scalded[body] = _clock
@@ -255,10 +258,11 @@ func _erupt() -> void:
 	mist.emitting = true
 	Fx.burst(get_parent(), global_position, Color("#bfe9ff"), 16, 200.0, 0.6)
 	# Whoever stands on the spot is thrown up: the column has not risen yet, and what is there to
-	# touch is the mound welling out of the ground, as high as its picture.
-	var spot := Touching.column(global_position, width, WaterPixels.MOUND.get_height())
+	# touch is the mound welling out of the ground.
+	var mound := WaterPixels.column(width, 0.0, narrows)
+	var foot := Transform2D(0.0, global_position)
 	for body in SpellTargets.all(get_tree()):
-		if Touching.of(body).meets_box(spot):
+		if mound.meets(Touching.of(body), foot):
 			if body is Wizard:
 				body.push(Motion.thrown(jet, Vector2.UP))
 			else:
@@ -268,13 +272,13 @@ func _erupt() -> void:
 func danger_at(point: Vector2) -> bool:
 	if _age >= sink_start:
 		return false  # sinking or resting: the spot is safe until it bubbles again
-	return Touching.would_touch_box(
-		Touching.column(global_position, width, column_height), point)
+	return WaterPixels.column(width, column_height, narrows).would_touch(
+		Transform2D(0.0, global_position), point)
 
 
 ## How wide the column is a share `t` of the way up it, its edges rippling.
 func _width_at(t: float) -> float:
-	return width * lerpf(1.0, 0.3, t * t) + sin(_age * 22.0 + t * 9.0) * 2.5
+	return WaterPixels.column_width(width, narrows, t) + sin(_age * 22.0 + t * 9.0) * 2.5
 
 
 ## Where the column is drawn: nowhere else does it cover anything.
@@ -303,7 +307,7 @@ func _draw() -> void:
 		return
 	var fade := clampf((LIFE - _age) / 0.5, 0.0, 1.0)
 	var swell := clampf(_age / warning, 0.0, 1.0)
-	WaterPixels.mound(self, Vector2.ZERO, width * (0.6 + 0.5 * swell) * 1.4, fade)
+	WaterPixels.mound(self, Vector2.ZERO, WaterPixels.mound_for(width, swell), fade)
 	var height := _height()
 	if height < 4.0:
 		return

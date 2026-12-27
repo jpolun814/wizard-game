@@ -104,7 +104,8 @@ static func _pixels(pictures: Array, corner: Vector2, facing := 1.0,
 func _ask(row: Dictionary) -> void:
 	var middle := _spot + Vector2(0.0, -400.0)
 	for gap: float in [-INTO, INTO]:
-		var feet: Dictionary = (_by_pixels(row["pixels"], gap) if row.has("pixels")
+		var feet: Dictionary = ((row["places"] as Callable).call(gap) if row.has("places")
+			else _by_pixels(row["pixels"], gap) if row.has("pixels")
 			else _by_reach(row["reach"], gap))
 		for place: String in feet:
 			if place in row.get("not", []):

@@ -230,8 +230,7 @@ func tick(dir: float) -> void:
 		if time < jet["next"] or time < jet["from"] or time > jet["to"]:
 			continue
 		var throw: Dictionary = jet["throw"]
-		if Touching.stood_in(at, Touching.column(jet["at"], float(throw.get("wide", 40.0)),
-				float(throw.get("high", 60.0)))):
+		if _in_column(at, jet["at"], throw):
 			thrown(Motion.thrown(throw, jet["way"]))
 			jet["next"] = time + float(throw["every"]) if throw.has("every") else INF
 	if stood:
@@ -291,9 +290,18 @@ func leave_behind(dir: float) -> void:
 func _past(foot: Vector2, effect: Dictionary, dir: float) -> bool:
 	if (at.x - foot.x) * dir <= 0.0:
 		return false
-	var column := Touching.column(foot, float(effect.get("wide", 40.0)),
-		float(effect.get("high", 60.0)))
-	return not Touching.stood_in(Vector2(at.x, foot.y), column)
+	return not _in_column(Vector2(at.x, foot.y), foot, effect)
+
+
+## Whether a body with its feet here is in a column that stands on `foot`: a box, or one that
+## narrows as it is drawn (`narrows`, of water).
+static func _in_column(feet: Vector2, foot: Vector2, effect: Dictionary) -> bool:
+	var wide := float(effect.get("wide", 40.0))
+	var high := float(effect.get("high", 60.0))
+	if not effect.has("narrows"):
+		return Touching.stood_in(feet, Touching.column(foot, wide, high))
+	return WaterPixels.column(wide, high, float(effect["narrows"])).stood_in(
+		feet, Transform2D(0.0, foot))
 
 
 ## The tile it stands on, or hangs in.

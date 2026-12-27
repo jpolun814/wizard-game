@@ -81,6 +81,15 @@ func meets(hitbox: Touching, at: Transform2D) -> bool:
 	return false
 
 
+## Whether a wizard stood with their feet at a place would touch it, laid at another: asked every
+## step of the planner's body.
+func stood_in(feet: Vector2, at: Transform2D) -> bool:
+	for shape in _shapes:
+		if Touching.stood_in_shape(feet, shape, at):
+			return true
+	return false
+
+
 ## Whether a wizard standing where the AI asks of `point` would be touched by it, laid at a place.
 func would_touch(at: Transform2D, point: Vector2) -> bool:
 	if not Touching.asked_box(at * bounds).grow(1.0).has_point(point):

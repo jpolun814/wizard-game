@@ -189,6 +189,24 @@ func test_stone_stops_a_blow_of_the_body() -> void:
 	await wait_physics_frames(1)
 
 
+## Where a wizard stands whose feet or side is `gap` clear of the Geyser's full column as it is
+## drawn: 190 up, 46 across at the foot and 30% of that at the top. Over its top, and beside it well
+## over the mound at its foot.
+func _column_places(gap: float) -> Dictionary:
+	var out := {"feet": Vector2(0.0, -190.0 - gap)}
+	for side: float in [1.0, -1.0]:
+		var far := 0.0  # how far from the middle a body must be to only touch it
+		for k in 741:
+			var up := 80.0 + k * 0.1  # a height at which the body and the column are both
+			var into := up - 80.0
+			var round := HALF_WIDE - into if into < HALF_WIDE else 0.0
+			round = maxf(round, into - (TALL - HALF_WIDE))
+			var body := sqrt(maxf(HALF_WIDE * HALF_WIDE - round * round, 0.0))
+			far = maxf(far, 23.0 * lerpf(1.0, 0.3, pow(up / 190.0, 2.0)) + body)
+		out["%s side" % ("right" if side > 0.0 else "left")] = Vector2(side * (far + gap), -80.0)
+	return out
+
+
 ## What stands on a foot: the middle of a row is the middle of the foot.
 func _column_rows() -> Array[Dictionary]:
 	var updraft := {"name": "Updraft", "reach": Rect2(-35.0, -520.0, 70.0, 520.0),
@@ -196,15 +214,18 @@ func _column_rows() -> Array[Dictionary]:
 		"strike": func(air: Updraft, _at: Vector2, who: Wizard) -> void: air.touch(who),
 		"landed": func(_air: Variant, who: Wizard) -> bool: return who.velocity.y < 0.0}
 	var geyser := {"name": "Geyser's column", "danger": true,
-		"reach": Rect2(-23.0, -190.0, 46.0, 190.0),
+		"places": _column_places,
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var jet := _placed(Geyser.new(), at) as Geyser
 			jet._burst = true
 			jet._age = jet.warning + Geyser.RISE + 0.01
 			return jet,
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._carry_riders()}
+	var mound := AtlasTexture.new()  # the mound under a column 46 across: the widest of the three
+	mound.atlas = WaterPixels.MOUND
+	mound.region = Rect2(72.0, 0.0, 72.0, 14.0)
 	var welling := {"name": "Geyser's burst", "pushes": true,
-		"reach": Rect2(-23.0, -14.0, 46.0, 14.0),
+		"pixels": _pixels([mound], Vector2(-36.0, -13.0)),
 		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Geyser.new(), at),
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._erupt()}
 	var surf := {"name": "Tide Surf", "pushes": true, "reach": Rect2(0.0, -20.0, 80.0, 24.0),
@@ -326,3 +347,10 @@ func test_the_planner_hears_a_ring_that_its_head_would_be_in() -> void:
 	var ring := _spot + Vector2(0.0, -400.0)
 	assert_true(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL - INTO), [ring]))
 	assert_false(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL + INTO), [ring]))
+
+
+## The Geyser's figure for the AI is the widest of what is drawn: the mound at its foot.
+func test_the_geysers_half_is_its_pictures() -> void:
+	var mound := WaterPixels.column(46.0, 0.0, 0.3)
+	assert_almost_eq(float(SpellData.spells["Geyser"].strikes["half"]),
+		maxf(-mound.bounds.position.x, mound.bounds.end.x), 1.0)
