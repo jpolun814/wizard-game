@@ -1,16 +1,15 @@
 class_name Vacuum
 extends Node2D
 
-## Vacuum: the air is drawn out of someone's lungs, drawn over them. They hold their breath, so they
-## cannot chant, and the few seconds of air they
-## have run down; when it is gone they suffocate. It lets go when the caster casts anything else or
-## is hurt, and ends with them when they die or leave. A glassy bubble closes round the head, and the breath meter shows over it.
-## Like every spell it has no side: whoever is under the sign is smothered, the caster too if they
-## drew it over themselves.
-##
-## The bubbles are the one record of who is smothered: the lungs are set from those left on a body
-## (`_breathe_by`). In a network game every machine has a bubble of its own from the cast, under one
-## name, and the one that drives the caster decides when it ends early (see ThingNet).
+## Vacuum: the air is drawn out of someone's lungs, drawn over them. They hold their breath, so
+## they cannot chant, and the few seconds of air they have run down; when it is gone they
+## suffocate. It lets go when the caster casts anything else or is hurt, and ends with them when
+## they die or leave. A glassy bubble closes round the head, and the breath meter shows over it.
+## Like every spell it has no side: whoever is under the sign is smothered, the caster too if
+## they drew it over themselves.  The bubbles are the one record of who is smothered: the lungs
+## are set from those left on a body (`_breathe_by`). In a network game every machine has a
+## bubble of its own from the cast, under one name, and the one that drives the caster decides
+## when it ends early (see ThingNet).
 
 const REACH := 90.0   # how close to the middle of the sign someone must be to be caught
 # seconds it can last at most
