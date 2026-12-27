@@ -69,8 +69,15 @@ const TIPS := {
 }
 const MIDDLE := Vector2(0.0, -34.0)
 
+# the first round's ellipse round a bear and a golem, as its box from the feet. A wizard's ring is
+# too small for them: theirs pass outside all they are drawn as while they live, but the claws'
+# slash, by a bubble's width (held to the art by a test, tests/form_pictures.gd)
+const RINGS := {
+	"bear": Rect2(-74.911, -122.11, 149.821, 142.22),
+	"golem": Rect2(-91.776, -129.474, 183.553, 148.948),
+}
+
 static var _places := {}  # [form, k] -> place_of(k): the ring is walked once for each
-static var _rings := {}   # form -> the ring round a bear's or a golem's picture, see ring_round
 
 var wizard: Wizard
 var _active: Array[String] = []   # in the order they began
@@ -253,26 +260,11 @@ func place_of(k: int) -> Vector2:
 	return _places[key]
 
 
-## The box of the first round's ellipse, from the feet. A wizard's is as it was set for them. A bear
-## and a golem are far wider and taller: theirs is the ellipse, of the shape of the box round their
-## outline either way round (see FormBody.outline), that passes outside all of it by a bubble's
-## width.
+## The box of the first round's ellipse, from the feet: a wizard's, or a form's (see RINGS).
 static func ring_round(form: String) -> Rect2:
 	if form == "":
 		return Rect2(MIDDLE - Vector2(WIZARD_RX, WIZARD_RY), Vector2(WIZARD_RX, WIZARD_RY) * 2.0)
-	if not _rings.has(form):
-		var points := FormBody.outline(form)
-		var box := Rect2(points[0], Vector2.ZERO)
-		for point in points:
-			box = box.expand(point)
-		var half := Vector2(maxf(-box.position.x, box.end.x), box.size.y * 0.5)
-		var middle := Vector2(0.0, box.get_center().y)
-		var grown := 0.0
-		for point in points:
-			grown = maxf(grown, ((point - middle) / half).length())
-		var radii := half * grown + Vector2.ONE * (RADIUS + 1.0)
-		_rings[form] = Rect2(middle - radii, radii * 2.0)
-	return _rings[form]
+	return RINGS[form]
 
 
 ## The name of the state whose bubble is under a point on the layer, or "".

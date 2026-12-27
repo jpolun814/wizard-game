@@ -14,7 +14,11 @@ const GOLEM := "golem"
 const LIFT_STEP := 4.0      # how finely a place over the floor is looked for, in pixels
 const ROCK := 1             # what a body cannot be in: a platform is passed through from below
 
-static var _sizes := {}   # form -> how wide and high its standing picture's solid part is
+# how wide and high the solid part of each form's standing picture is, even about the middle: held
+# to the art by a test (tests/form_pictures.gd). The art is not read as the game plays: loading it
+# held a match up the first time anyone asked
+const SIZES := {BEAR: Vector2(96.0, 61.0), GOLEM: Vector2(89.0, 105.0)}
+
 static var _shapes := {}  # form -> its shape, shared by all who have it and never resized
 
 
@@ -36,9 +40,7 @@ static func shown(row: Dictionary) -> String:
 static func size(form: String) -> Vector2:
 	if form == "":
 		return Vector2(Wizard.SHAPE_RADIUS * 2.0, Wizard.SHAPE_HEIGHT)
-	if not _sizes.has(form):
-		_sizes[form] = drawn(form, "idle").size
-	return _sizes[form]
+	return SIZES[form]
 
 
 ## How far up a wizard's picture reaches from the feet: its head and its middle go by this.
@@ -59,49 +61,6 @@ static func wider(form: String) -> float:
 ## bear or a golem wider by what its hitbox is.
 static func half_of(row: Dictionary, plain: float) -> float:
 	return plain + wider(shown(row))
-
-
-## The box round all that the frames of one animation of a form draw, from the feet.
-static func drawn(form: String, animation: String) -> Rect2:
-	var frames := _frames(form)
-	var corner := WizardShow.frame_offset(form)
-	var box := Rect2()
-	for frame in frames.get_frame_count(animation):
-		var picture := frames.get_frame_texture(animation, frame)
-		var used := Rect2(picture.get_image().get_used_rect())
-		used.position += corner - picture.get_size() * 0.5 + _trimmed(picture)
-		box = used if frame == 0 else box.merge(used)
-	return box
-
-
-## Points round the outline of all that a form is drawn as while it lives, from the feet: every
-## animation but its death, and the bear's swipe only until the slash is drawn (which is no part of
-## the bear).
-static func outline(form: String) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var frames := _frames(form)
-	var corner := WizardShow.frame_offset(form)
-	for animation: StringName in frames.get_animation_names():
-		if animation == &"death":
-			continue
-		var count := frames.get_frame_count(animation)
-		if form == BEAR and animation == &"release":
-			count = WildShape.CLAW_FIRST
-		for frame in count:
-			var picture := frames.get_frame_texture(animation, frame)
-			var image := picture.get_image()
-			var solid := BitMap.new()
-			solid.create_from_image_alpha(image)
-			var at := corner - picture.get_size() * 0.5 + _trimmed(picture)
-			var all := Rect2i(Vector2i.ZERO, image.get_size())
-			for piece in solid.opaque_to_polygons(all, Drawn.EXACT * 2.0):
-				out.append_array(Transform2D(0.0, at) * piece)
-	return out
-
-
-## Where a picture cut out of an atlas lay in its frame.
-static func _trimmed(picture: Texture2D) -> Vector2:
-	return (picture as AtlasTexture).margin.position if picture is AtlasTexture else Vector2.ZERO
 
 
 static func shape(form: String) -> Shape2D:
@@ -196,8 +155,3 @@ static func _reaches(w: Wizard, by: Vector2) -> bool:
 	var up := Vector2(0.0, by.y)
 	return (not w.test_move(w.global_transform, up)
 		and not w.test_move(w.global_transform.translated(up), Vector2(by.x, 0.0)))
-
-
-static func _frames(form: String) -> SpriteFrames:
-	return (CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS) if form == GOLEM
-		else CharFrames.build(WildShape.PICTURES, Wizard.ANIMATIONS))

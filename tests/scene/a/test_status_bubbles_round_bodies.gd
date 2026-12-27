@@ -2,6 +2,16 @@ extends CreatureStage
 
 ## The ring of status bubbles lies outside whichever body is shown (#445).
 
+const FormPictures := preload("res://tests/form_pictures.gd")
+
+
+func test_the_rings_kept_are_the_ones_the_art_asks_for() -> void:
+	for form: String in ["bear", "golem"]:
+		var asked := FormPictures.ring(form)
+		var kept := StatusBubbles.ring_round(form)
+		assert_almost_eq(kept.position, asked.position, Vector2.ONE * 0.01, form)
+		assert_almost_eq(kept.size, asked.size, Vector2.ONE * 0.01, form)
+
 
 func test_no_bubble_covers_any_of_a_body_whatever_it_does() -> void:
 	for form: String in ["bear", "golem"]:
@@ -10,7 +20,7 @@ func test_no_bubble_covers_any_of_a_body_whatever_it_does() -> void:
 			wizard.bear.follow(true)
 		else:
 			wizard.golem.follow(true)
-		var drawn := FormBody.outline(form)
+		var drawn := FormPictures.outline(form)
 		for k in StatusBubbles.ORDER.size():
 			var at: Vector2 = wizard.bubbles.place_of(k)
 			var gap := INF

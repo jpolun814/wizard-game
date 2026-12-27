@@ -3,6 +3,7 @@ extends CreatureStage
 ## A bear and a golem have the body they are drawn with (#405): for walking and for being hit, on
 ## every machine, and "Too big" where it does not fit.
 
+const FormPictures := preload("res://tests/form_pictures.gd")
 const TICK := 1.0 / 60.0
 const DOT := 1.5  # a spark this big, to find the edge of a body with
 
@@ -67,7 +68,7 @@ func _touched(wizard: Wizard, off: Vector2) -> bool:
 
 func test_each_form_is_as_big_as_its_standing_picture() -> void:
 	for form: String in ["bear", "golem"]:
-		var drawn := FormBody.drawn(form, "idle")
+		var drawn := FormPictures.drawn(form, "idle")
 		var wizard := _stood()
 		_as(form, wizard)
 		assert_eq(_size_of(wizard), drawn.size, form)
