@@ -188,6 +188,9 @@ static func washes(pond: Pond, flame: Touching) -> bool:
 		var x := floorf(over.position.x / WASH) * WASH
 		while x < over.end.x:
 			var square := Rect2(x, y, WASH, WASH)
+			var level := level_at(pond, square.get_center().x)
+			if level > square.position.y and level < square.end.y:  # (no water over its surface)
+				square = Rect2(x, level, WASH, square.end.y - level)
 			if (pond.wets(square.get_center()) and not _iced_over(pond, square.get_center().x)
 					and flame.meets_box(square)):
 				return true

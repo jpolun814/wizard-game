@@ -45,7 +45,7 @@ func _physics_process(_delta: float) -> void:
 	for fire: Node2D in burning(tree):
 		var flame := flames_of(fire)
 		if _washes(sources, flame):
-			put_out(fire, flame.bounds.get_center())
+			put_out(fire, _met_at(sources, flame))
 	for slick: OilSlick in tree.get_nodes_in_group("oil_slicks"):  # water washes oil away
 		for point in slick.lies_at():
 			if _wet(sources, point):
@@ -98,6 +98,24 @@ static func wet_at(tree: SceneTree, point: Vector2) -> bool:
 ## The shape of a fire's flames as they are now.
 static func flames_of(fire: Node2D) -> Touching:
 	return fire.flame_shape() if fire.has_method("flame_shape") else Touching.of(fire)
+
+
+## Where water meets a flame it washes: the middle of the first piece of it that is wet, which is
+## where the steam goes up.
+static func _met_at(sources: Array, flame: Touching) -> Vector2:
+	if flame is Pieces:
+		for part: Pieces in (flame as Pieces).parts():
+			if _washes(sources, part):
+				return part.bounds.get_center()
+	return flame.bounds.get_center()
+
+
+## Whether water or rain would put a fire out as it is now.
+static func douses(tree: SceneTree, fire: Node2D) -> bool:
+	if washed(tree, flames_of(fire)):
+		return true
+	return Array(points_of(fire)).any(func(point: Vector2) -> bool:
+		return rained_on(tree, fire.get_world_2d(), point))
 
 
 ## Whether any water meets a flame's shape.
@@ -212,7 +230,8 @@ static func burning(tree: SceneTree) -> Array[Node2D]:
 			if is_instance_valid(node) and node is Node2D and can_go_out(node):
 				all.append(node)
 	for plant: FloraSpell in tree.get_nodes_in_group("flora"):
-		if plant.is_burning():
+		# (a copy's is put out when the machine that decides for it says so: see FloraSpell.heard)
+		if plant.is_burning() and ThingNet.decides(plant):
 			all.append(plant)
 	return all
 

@@ -11,7 +11,9 @@ var burn_seconds := BURN_SECONDS  # a bigger plant takes longer to burn down
 var _burning := 0.0  # counts up from zero once the plant is on fire
 var _gone := false   # it has burned away
 var _burn_box := Rect2()  # where it took light
-var _fire: Node2D          # its flames, while it burns
+var _fire: Node2D          # its flames: unseen until it takes light
+var _laid := Rect2()       # the box those flames were laid for
+var _shape: Pieces         # their shape, which does not move
 
 
 func _enter_tree() -> void:
@@ -44,8 +46,13 @@ func is_burning() -> bool:
 	return _burning > 0.0
 
 
-## The machine that decides says this plant has caught fire, over this box (see ThingNet).
+## The machine that decides says this plant has caught fire, over this box, or (nothing) that
+## water has put it out (see ThingNet).
 func heard(what: Array) -> void:
+	if what.is_empty():
+		if _burning > 0.0 and not _gone:
+			Elements.put_out(self, _laid.get_center())
+		return
 	if _burning <= 0.0 and not _gone:
 		_ignite(what[0])
 
@@ -59,8 +66,8 @@ func spell_owner() -> String:
 func _ignite(box: Rect2) -> void:
 	_burning = 0.001
 	_burn_box = box
-	var area := _flame_area(box)
-	_fire = Flames.lay(self, area, int(box.position.x * 3.0 + box.position.y), box.size.y * 0.5)
+	_lay_flames(box)
+	_fire.visible = true
 	Sfx.cue(spell_owner(), "fire", box.get_center(), -4.0)
 
 
@@ -69,26 +76,47 @@ func _flame_area(box: Rect2) -> Rect2:
 	return box
 
 
-## Whether water lies where its flames would stand, so that it cannot catch.
+## The flames it would burn with in this box, laid but unseen.
+func _lay_flames(box: Rect2) -> void:
+	if _fire != null and box == _laid:
+		return
+	if _fire != null:
+		_fire.queue_free()
+	_laid = box
+	_shape = null
+	_fire = Flames.lay(self, _flame_area(box), int(box.position.x * 3.0 + box.position.y),
+		box.size.y * 0.5)
+	_fire.visible = false
+	_stand_flames(_fire, box)
+
+
+## Sets flames just laid where they stand on it, when that is not where their box has them.
+func _stand_flames(_fire_laid: Node2D, _box: Rect2) -> void:
+	pass
+
+
+## Whether water or rain would put those flames out as soon as they stood there, so that it cannot
+## catch.
 func _doused(box: Rect2) -> bool:
-	var there := Pieces.new()
-	var area := _flame_area(box)
-	var shape := RectangleShape2D.new()
-	shape.size = area.size
-	there.add(shape, Transform2D(0.0, area.get_center()))
-	return Elements.washed(get_tree(), there)
+	_lay_flames(box)
+	return Elements.douses(get_tree(), self)
 
 
 func flame_shape() -> Touching:
-	return Flames.shape(_fire)
+	if _shape == null:
+		_shape = Flames.shape(_fire)
+	return _shape
 
 
 func flame_points() -> PackedVector2Array:
-	return PackedVector2Array([_burn_box.get_center()])
+	return PackedVector2Array([_laid.get_center()])
 
 
-## Put out by water or cold before it has burned away: the plant stays.
+## Put out by water or cold before it has burned away: the plant stays. Said by the machine that
+## decides for it, which alone looks (`Elements.burning`).
 func quench() -> void:
+	if ThingNet.decides(self):
+		ThingNet.tell(self, [])
 	_burning = 0.0
 	_fire.queue_free()
 	_fire = null

@@ -45,6 +45,21 @@ func test_a_persons_copy_of_oil_and_plants_burns_when_the_server_says() -> void:
 	assert_gt(_burning_ground(made[2]), 0, "no fire where the oil was")
 
 
+## Only the machine that decides for a plant puts it out: a copy's stays alight under its own water
+## until it is told, and goes out on that word.
+func test_a_persons_copy_of_a_plant_goes_out_when_the_server_says() -> void:
+	var world := await _first_world()
+	_join_the_server()
+	var made := _oil_and_thorns(world)
+	await wait_physics_frames(3)
+	var thorns: Bramble = made[1]
+	thorns.heard([thorns.peril_box()])
+	assert_false(Elements.burning(get_tree()).has(thorns), "not this machine's to put out")
+	thorns.heard([])
+	assert_false(thorns.is_burning(), "out")
+	assert_false(thorns.is_queued_for_deletion(), "and standing")
+
+
 ## The server has not read a stroke yet when the person draws it (#339): its older word must not
 ## put the drawing out. A rival's drawing is still the server's to tell.
 func test_a_persons_own_drawing_is_not_undone_by_the_servers_older_word() -> void:

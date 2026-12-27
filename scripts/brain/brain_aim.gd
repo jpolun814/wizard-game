@@ -11,6 +11,16 @@ static func start(brain: WizardBrain, spell: Spell, point: Vector2) -> Vector2:
 	return solve(brain, spell, point)["from"]
 
 
+## How far from the middle of `who`'s body, and which way, a spell of theirs starts when it goes to
+## the side `way` (1 or -1): its reach is measured from there. Nothing for one that leaves the body.
+static func lead(spell: Spell, who: Wizard, way: float) -> Vector2:
+	if spell.leaves == "body":
+		return Vector2.ZERO
+	var from := (WizardStance.mouth(who, way) if spell.leaves == "mouth"
+		else WizardStance.launch_tip(who, way))
+	return from - who.center()
+
+
 ## The way to point it so that it comes to `point`: for what falls as it flies, as far above the
 ## point as it will have fallen on getting there.
 static func way(brain: WizardBrain, spell: Spell, point: Vector2) -> Vector2:

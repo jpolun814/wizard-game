@@ -15,7 +15,7 @@ const EXACT := 0.5  # how far in pixels a traced outline may leave the pixels' o
 static var _traced := {}
 # what was asked of `of` -> the shape it made
 static var _laid := {}
-# [sprite frames, animation] -> one picture of all that any of its frames draws
+# what a sprite's frames are cut from -> one picture of all that any of its frames draws
 static var _together := {}
 
 var outlines: Array[PackedVector2Array] = []  # convex, from the middle it is laid round
@@ -73,7 +73,11 @@ static func of_sprite(sprite: AnimatedSprite2D) -> Drawn:
 
 
 static func _all_frames(frames: SpriteFrames, animation: StringName) -> Texture2D:
+	# (by the pictures, not the frames object: each flame's runs at a speed of its own)
 	var key := [frames, animation]
+	var first := frames.get_frame_texture(animation, 0) as AtlasTexture
+	if first != null:
+		key = [first.atlas, first.region, frames.get_frame_count(animation)]
 	if not _together.has(key):
 		var size := Vector2i(frames.get_frame_texture(animation, 0).get_size())
 		var all := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)

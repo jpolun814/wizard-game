@@ -17,6 +17,14 @@ class Bar extends Node:
 		return flame.meets_box(rect)
 
 
+## A fire that nothing puts out.
+class Lasting extends Node2D:
+	var at := Vector2.ZERO
+
+	func fire_profile() -> Array:
+		return [{"at": at, "heat": 1.0, "size": 8.0, "shot": false}]
+
+
 const UP := Vector2(0.0, -500.0)  # well over the lab's floor and water
 
 
@@ -191,6 +199,33 @@ func test_sparks() -> void:
 		return sparks,
 		func(_sparks: Node2D) -> Rect2:
 			return Rect2(_spot + UP, Vector2.ZERO).grow(FireworkSparks.COOLED[0]))
+
+
+## With fire by it and water where its flames would stand (only their tips, over the plant's own
+## box), a plant does not catch, and so is not lit and put out again every tick.
+func test_a_plant_under_water_does_not_keep_catching() -> void:
+	var plant := FloraSpell.new()
+	_lab.add_child(plant)
+	var box := Rect2(_spot + UP + Vector2(-30.0, -20.0), Vector2(60.0, 20.0))
+	var lasting := Lasting.new()
+	lasting.at = box.get_center()
+	lasting.add_to_group("fires")
+	_lab.add_child(lasting)
+	plant._lay_flames(box)
+	var tips := plant.flame_shape().bounds
+	assert_lt(tips.position.y, box.position.y - 4.0, "they stand over its box")
+	var bar := Bar.new()
+	bar.rect = Rect2(tips.position.x, tips.position.y, tips.size.x, 3.0)
+	bar.add_to_group("waters")
+	_lab.add_child(bar)
+	for tick in 30:
+		plant._burn(1.0 / 60.0, box)
+		assert_false(plant.is_burning(), "tick %d" % tick)
+	bar.free()
+	plant._burn(1.0 / 60.0, box)
+	assert_true(plant.is_burning(), "without the water it catches")
+	for node: Node in [plant, lasting]:
+		node.free()
 
 
 ## A plant that floats is alight over the water it floats on, and burns there; water thrown on it

@@ -15,6 +15,7 @@ const SPACING := 26.0  # a wall drawn wide is a row of these, this far apart
 var _flames: Array[AnimatedSprite2D] = []
 var _embers: CPUParticles2D
 var _lit := false
+var _shape: Pieces  # of the flames that show, which do not move
 var _damage: float = DAMAGE  # grown with the level in _begin
 func _begin(origin: Vector2, _aim_angle: float) -> void:
 	_damage = grown("damage", DAMAGE)
@@ -59,6 +60,7 @@ func _act(_delta: float) -> void:
 		if _age < WARN:
 			return
 		_lit = true
+		_shape = null
 		for flame in _flames:
 			flame.visible = true
 			flame.modulate.a = 1.0
@@ -80,11 +82,12 @@ func _draw() -> void:
 
 ## The flames that show: the foot alone until the wall is lit.
 func flame_shape() -> Touching:
-	var out := Pieces.new()
-	for flame in _flames:
-		if flame.visible:
-			Drawn.of_sprite(flame).lay_into(out, flame.global_transform)
-	return out
+	if _shape == null:
+		_shape = Pieces.new()
+		for flame in _flames:
+			if flame.visible:
+				Drawn.of_sprite(flame).lay_into(_shape, flame.global_transform)
+	return _shape
 
 
 ## Points up the middle of the wall, from its foot to its top, a flame's height apart.

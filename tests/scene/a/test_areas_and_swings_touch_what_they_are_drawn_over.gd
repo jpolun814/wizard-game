@@ -135,6 +135,24 @@ func test_the_lava_burst_burns_as_it_spreads() -> void:
 	await wait_physics_frames(1)
 
 
+## Two that burst at once burn once: a splash starts no safety of its own, as the ball's blow
+## never did.
+func test_two_lava_bursts_share_one_safety() -> void:
+	var at := _spot + Vector2(0.0, -400.0)
+	var who := _wizard(Vector2.ZERO)
+	who.global_position = at
+	LavaSplash.burst(_lab, at, 6)
+	var had := who.stamina
+	assert_lt(had, float(Wizard.MAX_STAMINA))
+	LavaSplash.burst(_lab, at, 6)
+	assert_eq(who.stamina, had)
+	for node: Node in _lab.get_children():
+		if node is LavaSplash:
+			node.free()
+	who.free()
+	await wait_physics_frames(1)
+
+
 ## A blow of the body: the pixels of the frame that strikes, laid at the striker's feet, which are
 ## the row's middle.
 func _fist_row(name: String, facing: float, pixels: PackedVector2Array,

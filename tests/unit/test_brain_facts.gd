@@ -106,6 +106,24 @@ func test_a_lasting_spell_is_not_laid_again_where_it_still_lies_under_a_creature
 	spike.free()
 
 
+# --- a reach is measured from where the spell starts (#366) ---
+
+
+func test_a_rival_counts_a_scythe_as_far_as_it_cuts() -> void:
+	_rival = _wizard_at(_me.global_position + Vector2(225.0, 0.0))
+	_rival.ledger = Ledger.complete()
+	_brain._sense(0.1)
+	_brain.picture.refresh()
+	_brain.threat._tables = {}
+	_brain.threat.refresh()
+	var id := _rival.get_instance_id()
+	_brain.threat._tables[id] = (_brain.threat._tables[id] as Array).filter(
+		func(row: Dictionary) -> bool: return row["spell"].spell_name == "Scythe")
+	assert_false((_brain.threat._tables[id] as Array).is_empty(), "it knows of the Scythe")
+	var foe: Dictionary = _brain.picture.foes[0]
+	assert_gt(_brain.threat.rate_from(foe, _me.global_position), 0.0, "225 px off: it is cut there")
+
+
 # --- a golem's two blows (#195) ---
 
 

@@ -302,7 +302,9 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		if row["digs"] and not over[2]:
 			continue
 		var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-		if dist > reach + AttackModel.HALF_BODY:
+		# (a reach is measured from where the spell starts)
+		if dist > reach + AttackModel.HALF_BODY and (at + BrainAim.lead(row["spell"], other,
+				signf(point.x - at.x))).distance_to(point) > reach + AttackModel.HALF_BODY:
 			continue
 		var lands := AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), target)
 		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):

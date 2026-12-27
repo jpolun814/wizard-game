@@ -137,7 +137,8 @@ func _note_blows() -> void:
 			var does := ThrowPrice.does_of(spell, level)
 			var thrown := ThrowPrice.matters(does, spell.made_of, foe)
 			if worth > 0.0 or thrown:
-				rows.append({"does": does, "worth": worth, "made_of": spell.made_of, "thrown": thrown,
+				rows.append({"spell": spell, "does": does,
+					"worth": worth, "made_of": spell.made_of, "thrown": thrown,
 					"draw": brain.draw_time(name)})
 		_blows.append({"foe": foe, "rows": rows, "over": over, "w": w, "theirs": theirs})
 
@@ -194,7 +195,9 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 				entry["over"]):
 				continue
 			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-			if dist > reach:
+			# (a reach is measured from where the spell starts)
+			var lead := BrainAim.lead(row["spell"], wizard, signf(to.x - from.x))
+			if dist > reach and (from + lead).distance_to(to) > reach:
 				continue
 			var worth := float(row["worth"])
 			if row["thrown"]:  # thrown from there, not from where it stands now

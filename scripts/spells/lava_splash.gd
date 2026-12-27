@@ -35,11 +35,6 @@ func _ready() -> void:
 	PixelFx.play(get_parent(), global_position, PICTURE, FPS, 1.0, Color.WHITE, true)
 
 
-## One source of harm with all it burns (see Wizard.take_damage).
-func hit_source() -> Object:
-	return self
-
-
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if _age * FPS >= FIRE_FRAMES:

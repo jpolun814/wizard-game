@@ -12,6 +12,7 @@ var width := 24.0
 var _age := 0.0
 var _life := 3.0
 var _flames: Node2D
+var _shape: Pieces  # of its flames, which do not move: made when water first looks for them
 
 
 ## Places a patch centerd on the point it is given, standing on the ground there. Where a patch
@@ -69,7 +70,9 @@ func _physics_process(delta: float) -> void:
 
 
 func flame_shape() -> Touching:
-	return Flames.shape(_flames)
+	if _shape == null:
+		_shape = Flames.shape(_flames)
+	return _shape
 
 
 ## Put out by water or cold.

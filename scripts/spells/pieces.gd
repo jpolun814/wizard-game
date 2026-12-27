@@ -7,6 +7,16 @@ extends Touching
 static var _circles := {}  # a radius in half pixels -> a circle of it, to be kept in a set
 
 
+## Each of its pieces by itself.
+func parts() -> Array[Pieces]:
+	var out: Array[Pieces] = []
+	for k in _shapes.size():
+		var one := Pieces.new()
+		one.add(_shapes[k], _places[k])
+		out.append(one)
+	return out
+
+
 func add(shape: Shape2D, at: Transform2D) -> void:
 	_add(shape, at)
 
