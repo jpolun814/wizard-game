@@ -16,6 +16,9 @@ func _ready() -> void:
 	_host = MatchHost.new()
 	# Match scenes/main.tscn's node path (/root/Main/...) so Godot RPCs resolve identically.
 	_host.name = "Main"
+	# why a game was lost, for a failure that finds this machine back at the menu
+	Net.disconnected.connect(func(reason: String) -> void:
+		print("NET_CHECK disconnected: %s" % reason))
 	_start.call_deferred()
 
 
