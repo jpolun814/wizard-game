@@ -76,18 +76,6 @@ func _round_rows() -> Array[Dictionary]:
 	return [clap, blast, scorch, push, headwind, silence, octopus, rock, ball]
 
 
-## A half circle in front of the caster, whose middle is the picture's middle.
-func _scythe_row(facing: float) -> Dictionary:
-	return {"name": "Scythe facing %d" % int(facing), "danger": true,
-		"reach": Rect2(minf(0.0, facing * 170.0), -170.0, 170.0, 340.0),
-		"make": func(at: Vector2, _who: Wizard) -> Node:
-			var swing := Scythe.new()
-			swing.caster = _striker(at - WizardShow.center_offset())
-			swing.caster.facing = facing
-			return swing,
-		"strike": func(swing: Scythe, _at: Vector2, _who: Wizard) -> void: _still(swing)}
-
-
 ## A blow of the body: the pixels of the frame that strikes, laid at the striker's feet, which are
 ## the row's middle.
 func _fist_row(name: String, facing: float, pixels: PackedVector2Array,
@@ -134,7 +122,7 @@ func _claws_row(frame: int, facing: float) -> Dictionary:
 
 func _swing_rows() -> Array[Dictionary]:
 	var punch := func(by: Wizard) -> void: by.punch._land()
-	var rows: Array[Dictionary] = [_scythe_row(1.0), _scythe_row(-1.0)]
+	var rows: Array[Dictionary] = []
 	for facing: float in [1.0, -1.0]:
 		rows.append(_fist_row("Punch facing %d" % int(facing), facing, _arm_pixels(facing), punch))
 		for frame: int in [4, 5, 6]:
