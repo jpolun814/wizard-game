@@ -171,24 +171,30 @@ func _attacks(out: Array[Dictionary], ready: Array) -> void:
 			var by: String = SpellData.spells[name].strikes.get("by", "")
 			if not foe["seen"] and by in ThreatModel.NEEDS_SIGHT:
 				continue
-			if not brain.hand.can_draw(name, foe):
+			var meant := brain.hand.meant_attack(name, foe)
+			if meant.is_empty():
 				continue
 			var draw := brain.draw_time(name)
 			var found: Dictionary = brain.attack.value(name, foe, draw, ready)
 			if found["value"] <= 0.0:
 				continue
-			var score: float = found["value"] - _price(SpellData.spells[name],
-				foe["dist"]) - _stroke_cost(name, (foe["center"] as Vector2)
-				- BrainAim.start(brain, SpellData.spells[name], foe["center"]), true)
+			# (all it does, it does only if its hand draws the spell it means)
+			var spell: Spell = SpellData.spells[name]
+			var comes_out := brain.hand.slips.chance_read(spell, meant,
+				brain.hand.slips.aim_spread(spell))
+			var worth: float = found["value"] * comes_out
+			var score := worth - _price(spell, foe["dist"]) - _stroke_cost(name,
+				(foe["center"] as Vector2) - BrainAim.start(brain, spell, foe["center"]), true)
 			# it sets down past them: what lies there is part of the price
-			if SpellData.spells[name].strikes["by"] == "dash":
+			if spell.strikes["by"] == "dash":
 				var past: float = ((float(foe["dist"]) + AttackModel.HALF_BODY * 2.0)
 						* signf((foe["center"] as Vector2).x - wizard.global_position.x))
 				score -= brain.threat.hazard_at(wizard.global_position + Vector2(past,
-					0.0)) * AttackModel.reaction_median()
+					0.0)) * AttackModel.reaction_median() * comes_out
 			_add(out,
-				{"kind": "attack", "name": name, "score": score, "worth": found["value"],
-				"harm": minf(float(found["harm"]), float(foe["strength"])), "chance": found["chance"],
+				{"kind": "attack", "name": name, "score": score, "worth": worth,
+				"harm": minf(float(found["harm"]), float(foe["strength"])),
+				"chance": float(found["chance"]) * comes_out,
 				"foe": foe, "time": draw})
 
 
@@ -219,12 +225,22 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 				1.0) if does.has("every") else 1.0
 			var share := maxf(clampf(harm * blows / float(mob["hp"]), 0.0, 1.0), downs)
 			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
-			var worth: float = threatens * share * lands
+			var worth: float = threatens * share * lands * _comes_out_at(spell, mob["center"])
 			var score := (worth - _price(spell, mob["dist"])
 					- _stroke_cost(name, (mob["center"] as Vector2) - from))
 			_add(out,
 				{"kind": "mob", "name": name, "score": score, "worth": worth, "mob": mob["mob"],
 				"time": brain.draw_time(name)})
+
+
+## The chance that the stroke at a creature is read as the spell (see `BrainSlips`): the hand has an
+## error in the way it points only a cone there.
+func _comes_out_at(spell: Spell, point: Vector2) -> float:
+	if not BrainSlips.can_be_misread(spell.spell_name):
+		return 1.0
+	var slips := brain.hand.slips
+	return slips.chance_read(spell, brain.hand.strike_stroke(spell.spell_name, point, true),
+		slips.aim_spread(spell) if spell.targeting == "cone" else 0.0)
 
 
 func _for_itself(out: Array[Dictionary]) -> void:
