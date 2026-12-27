@@ -16,6 +16,12 @@ extends RefCounted
 ##     picked by weight. Projectiles are aimed where you are going, not where you are.
 
 const WALK_SPEED := 300.0
+# How far ahead, and how far apart in height, it thinks its punch reaches. The game once had a box of
+# these figures and now strikes with the shape of the drawn arm (#366), which has no such number:
+# these are kept so that it decides as it did. They still nearly fit: the fist ends 33 ahead, which
+# meets a body 24 wide up to 45 off.
+const PUNCH_REACH := 46.0
+const PUNCH_HEIGHT := 50.0
 const BLIND_FIGHT := 4.0       # seconds it goes on fighting a rival it has just lost sight of (behind a wall)
 const ENGAGE := 620.0         # a wizard this close, and in sight, is a fight; farther off, it is a journey
 const PAGE_REACH := 4          # tiles: a page further than this from any place to stand is not one it can get
@@ -353,7 +359,7 @@ func _alone(delta: float) -> void:
 ## A rival right in front of it, in plain sight, and a hand free of a spell: it presses P, as a person would, about three or four times a second at the most (a person
 ## measured 7.9 presses a second at best; the brain is no quicker than a tired thumb, and each press waits on the punch's own cooldown).
 func _try_punch(to_player: Vector2) -> void:
-	if _punch_in > 0.0 or wizard.pen.active() or absf(to_player.x) > Punch.REACH or absf(to_player.y) > Punch.HEIGHT * 0.8 or to_player.x * wizard.facing < 0.0:
+	if _punch_in > 0.0 or wizard.pen.active() or absf(to_player.x) > PUNCH_REACH or absf(to_player.y) > PUNCH_HEIGHT * 0.8 or to_player.x * wizard.facing < 0.0:
 		return
 	if wizard.punch.swing():
 		_punch_in = 0.28 + rng.randf() * 0.12

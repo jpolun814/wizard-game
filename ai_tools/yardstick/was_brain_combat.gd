@@ -3,6 +3,12 @@ extends RefCounted
 
 ## How an AI wizard fights: when and what it attacks with, the footwork around a rival, how it answers a shot (a dodge, a Barrier, a blink), where it stands and when it goes for a way up to a rival.
 
+# How far ahead it thinks a golem's fist and a bear's claws reach: the figures of the boxes those
+# blows once were. The game now strikes with the drawn shape (#366), which meets a rival only up to
+# about 76 (fist) and 77 (claws) off. These are kept so that it closes in and swings as it did: where
+# it stops is near enough to hit, but a swing begun farther off than that now misses.
+const SLAM_REACH := 90.0
+const CLAW_REACH := 80.0
 const REVERSE_HOLD := 0.6  # seconds before it turns the other way after it has turned
 var defend_cooldown := 0.0
 const CHASE_STRAYS := 3.0   # tiles a rival may stray from where it thought of going before it thinks again
@@ -674,7 +680,7 @@ func beast(to_player: Vector2, sees: bool) -> void:
 	if wizard.bear.reared():
 		return  # up for a swipe: it can neither walk nor turn
 	var stone := wizard.golem.on
-	var reach := GolemForm.SLAM_REACH if stone else WildShape.CLAW_REACH
+	var reach := SLAM_REACH if stone else CLAW_REACH
 	var near := absf(to_player.x) < reach * 0.8
 	WizardMotion.walk(wizard, 0.0 if near else signf(to_player.x) * Wizard.SPEED * (GolemForm.speed if stone else WildShape.speed))
 	wizard.facing = signf(to_player.x) if to_player.x != 0.0 else wizard.facing

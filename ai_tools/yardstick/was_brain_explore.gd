@@ -66,7 +66,7 @@ func note_sights(delta: float) -> void:
 	sight_timer = 0.4
 	var at := wizard.center()
 	for pickup: PagePickup in wizard.get_tree().get_nodes_in_group("pages"):
-		if wizard.eyes.rect().grow(WasWizardBrain.PAGE_GLOW).has_point(pickup.global_position) and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position, wizard):
+		if wizard.eyes.rect().grow(WasWizardBrain.PAGE_GLOW).has_point(pickup.global_position) and not Sight.blocked(wizard.get_tree(), at, pickup.global_position, wizard, pickup.z_index):
 			brain.seen_pages[pickup.get_instance_id()] = true
 	brain.notice.look()
 	explored[square_of(wizard.global_position)] = true

@@ -11,10 +11,12 @@ func test_all_scripts_load_without_error() -> void:
 	var paths: Array[String] = []
 	_collect_files("res://scripts", ".gd", paths)
 	assert_gt(paths.size(), 100, "Expected project scripts to be enumerated")
+	_collect_files("res://ai_tools", ".gd", paths)
 	var broken: Array[String] = []
 	for path in paths:
-		var res := ResourceLoader.load(path)
-		if res == null:
+		# (a script that does not compile still loads, as one nothing can be made of)
+		var script := ResourceLoader.load(path) as GDScript
+		if script == null or not script.can_instantiate():
 			broken.append(path)
 	assert_eq(broken.size(), 0, "Scripts failed to load: %s" % ", ".join(broken))
 
@@ -23,6 +25,7 @@ func test_all_scenes_load_without_error() -> void:
 	var paths: Array[String] = []
 	_collect_files("res://scenes", ".tscn", paths)
 	assert_gt(paths.size(), 3, "Expected project scenes to be enumerated")
+	_collect_files("res://ai_tools", ".tscn", paths)
 	var broken: Array[String] = []
 	for path in paths:
 		var res := ResourceLoader.load(path)
