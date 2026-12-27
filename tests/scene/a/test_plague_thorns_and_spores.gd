@@ -159,10 +159,10 @@ func test_spores_scatter_the_swarm_that_meets_them() -> void:
 	puff.set_physics_process(false)
 	var box := puff.extent()
 	var swarm := _swarm(box.get_center())
-	assert_true(swarm._struck_in_the_air(), "among the spores")
+	assert_true(swarm._struck_in_the_air(swarm._shapes()), "among the spores")
 	for off: float in [-150.0, 150.0]:
 		swarm.global_position.y = box.get_center().y + off
-		assert_false(swarm._struck_in_the_air(), "%d from them" % off)
+		assert_false(swarm._struck_in_the_air(swarm._shapes()), "%d from them" % off)
 	swarm.free()
 	puff.free()
 
@@ -175,6 +175,6 @@ func test_hail_scatters_the_swarm_under_it() -> void:
 	hail.setup("Hailstorm", _spot, 0.0)
 	hail.set_physics_process(false)
 	var swarm := _swarm(_spot + Vector2(0.0, -60.0))
-	assert_true(swarm._struck_in_the_air())
+	assert_true(swarm._struck_in_the_air(swarm._shapes()))
 	swarm.free()
 	hail.free()

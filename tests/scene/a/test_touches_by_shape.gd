@@ -72,3 +72,21 @@ func test_stone_before_a_blow_takes_nothing_from_what_is_drawn_behind() -> void:
 	assert_true(Fist.meets(world, feet, 1.0, blow, behind), "behind the striker")
 	assert_false(Fist.meets(world, feet, 1.0, blow, past_it), "beyond the stone")
 	wall.free()
+
+
+func test_a_shot_breaks_up_insects_when_it_meets_one() -> void:
+	var swarm := InsectPlague.new()
+	swarm.caster = _lab.player
+	_still(swarm)
+	swarm.setup("Insect Plague", _spot + Vector2(0.0, -370.0), 0.0)
+	var one: Rect2 = swarm.insect_box(0, swarm._age)
+	var right := -INF
+	for k in swarm.insects:
+		right = maxf(right, swarm.insect_box(k, swarm._age).end.x)
+		one = swarm.insect_box(k, swarm._age) if swarm.insect_box(k, swarm._age).end.x >= right else one
+	var at := swarm.global_position + Vector2(right, one.get_center().y)
+	var shot := _shot(at + Vector2(8.0, 0.0), 6.0)
+	assert_false(swarm._struck(), "2 px clear of every insect")
+	shot.position.x -= 5.0
+	assert_true(swarm._struck(), "into one")
+	swarm.free()
