@@ -361,21 +361,35 @@ func _left_open(portal: Dictionary) -> float:
 	return maxf(PortalField.LIFETIME - brain.notice.known_for(portal["id"]), 0.0) * 0.5
 
 
-## The open portal it knows of nearest by the way it must walk, as {"portal", "path", "tiles"}.
+## The open portal it knows of nearest by the way it must walk, as {"portal", "path", "tiles"}. No
+## way counts as shorter than the straight line (see tiles_to), so they are gone through from the
+## nearest in a straight line, and a way is searched only for one that could still be the nearest:
+## searching to every one of them was most of the cost. Of two as near, the first listed is taken.
 func nearest_portal(start: Vector2i) -> Dictionary:
-	var best := {}
-	for portal: Dictionary in brain.notice.portals():
-		if portal["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
+	var listed: Array = brain.notice.portals()
+	var ahead: Array[Dictionary] = []
+	for k in listed.size():
+		if listed[k]["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
 			continue
-		var to := _portal_tile(portal)
-		var path: Array[Vector2i] = brain.travel.find_path(start, to)
+		var tile := _portal_tile(listed[k])
+		ahead.append({"portal": listed[k], "at": k, "to": tile,
+			"line": Vector2(tile - start).length()})
+	ahead.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["line"] < b["line"])
+	var best := {}
+	for next: Dictionary in ahead:
+		if not best.is_empty() and next["line"] > best["tiles"]:
+			break
+		var reach := brain.picture.paces().covered(_left_open(next["portal"]))
+		if reach <= next["line"] * WizardRoute.TILE:  # it closes before anyone could get there
+			continue
+		var path: Array[Vector2i] = brain.travel.find_path(start, next["to"])
 		if path.is_empty():
 			continue
-		var tiles := tiles_to(path, to)
+		var tiles := tiles_to(path, next["to"])
 		# (open long enough to be walked to)
-		if (brain.picture.paces().covered(_left_open(portal)) > tiles * WizardRoute.TILE
-				and (best.is_empty() or tiles < best["tiles"])):
-			best = {"portal": portal, "path": path, "tiles": tiles}
+		if (reach > tiles * WizardRoute.TILE and (best.is_empty() or tiles < best["tiles"]
+				or (tiles == best["tiles"] and next["at"] < best["at"]))):
+			best = {"portal": next["portal"], "path": path, "tiles": tiles, "at": next["at"]}
 	return best
 
 
