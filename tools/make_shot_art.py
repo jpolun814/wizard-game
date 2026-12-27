@@ -28,8 +28,13 @@ KEY = {
     "i": (214, 240, 255, 255),  # ice
     "j": (150, 200, 235, 255),  # ice shade
     "k": (90, 140, 200, 255),   # ice dark
-    "b": (34, 30, 22, 255),     # an insect's body
-    "v": (205, 205, 195, 190),  # its wings
+    "b": (34, 30, 22, 255),     # an insect's black
+    "a": (206, 146, 40, 255),   # its amber bands
+    "n": (146, 110, 74, 255),   # the light along its back and legs
+    "r": (222, 66, 44, 255),    # its eye
+    "x": (236, 228, 204, 255),  # its sting
+    "u": (238, 238, 226, 240),  # the edge of a wing
+    "v": (178, 182, 176, 170),  # the thin of a wing
 }
 
 SPRITES = {
@@ -58,12 +63,17 @@ SPRITES = {
         "...eekkee...",
         ".....ee.....",
     ],
-    # two frames side by side, wings up and wings out, one insect of a swarm
+    # one stinging insect of a swarm, head to the right: two frames of 10 x 8 side by side, wings up
+    # and wings out
     "insect": [
-        "v...v.....",
-        ".vbv.vbbbv",
-        "..b.....b.",
-        "..b.....b.",
+        "..uu................",
+        "..uvu...............",
+        "...uvu.nn.uuu....nn.",
+        ".nn.uvnbrnuvvvu.nbrn",
+        "nabanbbbbb.nuvvvbbbb",
+        "babab.n.n.nabaunn.n.",
+        "xb.b.n..n.xaba.n..n.",
+        "x...n.....x...n.....",
     ],
 }
 

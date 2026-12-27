@@ -159,7 +159,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Eagle | creature from the drawn U · takes one wizard: harm 1; 1.4 s: state dazed, carried 700 px and 400 up toward the end of the U; 10 health |  |
 | Flytrap | place on ground, 28 px · waits 60 s; one body, 3 s: state swallowed 3 s; harm 8 piercing, 3 times; throw out 280, 240 up | plant |
 | Glowcap | place on ground · for 60 s: light 300 px **+** place 20 px · once, whoever touches it: heal 1 | light |
-| Insect Plague | creature 26 px round (levels widen it) hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each 0.66 s: harm 2 piercing |  |
+| Insect Plague | creature of 4 insects (a level adds one) flying up to 26 px from its middle, hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each insect that touches a body: harm 1 piercing a second, dealt each 0.66 s |  |
 | Liana | place on ground · until burned: climb 90-420 px | plant |
 | Lily Pads | place on water under a line · for 8 s: floor | plant |
 | Spore Puff | spray 110-230 px, 260 px/s · hangs 4.5 s, each 0.5 s: harm 8 piercing; state slowed 1 s | cloud |

@@ -69,7 +69,9 @@ extends RefCounted
 ## ended and which way its caster was turned. A punch, claws, a golem's fists, the Scythe (which
 ## is held where the cast says), a Geyser, Tide Surf and a lava ball's splash strike where they are
 ## drawn; water puts out a fire by the fire's shape, and the machine that decides tells the others
-## that a burning plant went out; areas meet shots, rocks and snails by theirs (#366).
+## that a burning plant went out; areas meet shots, rocks and snails by theirs (#366). Insect Plague
+## stings only whoever an insect's picture touches, and a level adds insects instead of width
+## (#410).
 const PROTOCOL := 17
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
