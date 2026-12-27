@@ -59,13 +59,21 @@ func _round_rows() -> Array[Dictionary]:
 			return _still(arms),
 		func(arms: Octopus, _at: Vector2, _who: Wizard) -> void: arms._lash_bodies())
 	octopus["danger"] = true
+	var rock := _round("Stonefall's landing", 18.0,
+		func(at: Vector2, _who: Wizard) -> Node:
+			var boulder := Boulder.new()
+			boulder.freeze = true
+			return _placed(boulder, at),
+		func(boulder: Boulder, _at: Vector2, _who: Wizard) -> void:
+			boulder._speed = 500.0
+			boulder._on_contact(_lab))
 	var ball := {"name": "Lava ball's splash", "reach": Rect2(-30.0, -42.0, 60.0, 60.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var lava := LavaBall.new()
 			lava.burns_ground = false
 			return _placed(lava, at),
 		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void: lava._land(at, at)}
-	return [clap, blast, scorch, push, headwind, silence, octopus, ball]
+	return [clap, blast, scorch, push, headwind, silence, octopus, rock, ball]
 
 
 func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:

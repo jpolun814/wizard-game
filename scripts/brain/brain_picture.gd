@@ -291,10 +291,9 @@ func _look_at_what_comes() -> void:
 		if (rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE
 				and wizard.eyes.sees_node(rock) and taken_in(rock.get_instance_id())):
 			var above: float = here.y - rock.global_position.y
-			if (above > 0.0 and absf(rock.global_position.x - here.x) < Boulder.LANDING_RADIUS
-					+ AttackModel.HALF_BODY):
+			if above > 0.0 and absf(rock.global_position.x - here.x) < rock.radius + AttackModel.HALF_BODY:
 				stones.append({"x": rock.global_position.x, "eta": above / rock.linear_velocity.y,
-					"harm": rock.blow_at(rock.linear_velocity.y)})
+					"harm": rock.blow_at(rock.linear_velocity.y), "half": rock.radius})
 	for entry: Dictionary in foes:
 		var foe: Wizard = entry["w"]
 		# a trail is watched from its start; what spell it is shows later
