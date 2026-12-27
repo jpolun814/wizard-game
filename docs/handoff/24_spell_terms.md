@@ -109,7 +109,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Frost Bridge | place along water · 30 s or melted: floor; slick **+** place along level ground · 25 s or melted: slick | ice |
 | Geyser | place on ground, 46 x 190 · after 0.7 s, 1.8 s, rests 1.2 s, for good: throw up 1000; harm 1 cold each s *(a scald is heat in life; today its kind is cold, from its school)* | water |
 | Hailstorm | place under a line · for 4.5 s, a stone each 0.07 s: makes the next part **+** shot falls 640 px/s: harm 5 cold | cloud |
-| Tide Surf | self · for 2.5 s; steep ground ends it, and a climb over 0.12 wears it out sooner: drive along 470 px/s; floor on water **+** with 80 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
+| Tide Surf | self · for 2.5 s; steep ground ends it, and a climb over 0.12 wears it out sooner: drive along 470 px/s; floor on water **+** with 36 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
 | Bathe | self: clean all but ice and breath; state wet 8 s | water |
 | Healing Spring | place on ground, 34 px each way · rest of the world: heal 2 each s | water |
 | Water Jet | spray 220-420 px, 980 px/s · for 1.4 s, each 0.1 s: drive away 760 px/s; state wet 8 s | water |
@@ -197,7 +197,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Immortal Snail | creature hunts the one it was drawn over, 50 px/s · for good, across worlds: harm kills |  |
 | Leech | target along the stroke, 460 px · up to 24 s; out of sight or reach ends it: share_cost half |  |
 | Raise Dead | creature a skeleton (50), serves the caster · until killed, or the caster falls: harm its own blows |  |
-| Scythe | place half circle in front, 170 px · at once: harm 45 blood; throw 260 |  |
+| Scythe | the blade swung from the staff's gem, 184 px · from 0.13 s: harm 45 blood; throw 260 |  |
 | Voodoo Doll | a doll of one seen wizard or creature, until the next cast or a death · the caster’s punch lands on it at any distance: harm 1 |  |
 
 ### Chants
