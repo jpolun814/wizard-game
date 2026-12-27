@@ -311,6 +311,35 @@ func _every_point(there: Wizard) -> Array:
 	return out
 
 
+## Puffs too far from a point are passed over, which changes nothing: at every point about turned
+## puffs of every age, the whole cloud lets through what all its puffs one on another do.
+func test_spores_let_through_what_every_puff_over_a_point_does() -> void:
+	var spores := SporePuff.new()
+	spores.caster = _me
+	spores.dice = RandomNumberGenerator.new()
+	_lab.add_child(spores)
+	_made.append(spores)
+	spores.set_physics_process(false)
+	for k in 12:
+		var at := _me.global_position + Vector2(k * 23.0, -20.0 - (k % 3) * 31.0)
+		spores._puffs.append({"pos": at, "vel": Vector2.ZERO, "born": at, "stopped": true,
+			"age": 0.2 + k * 0.7, "size": 0.8 + (k % 5) * 0.11})
+	var wrong := 0
+	var covered := 0
+	for x in range(-80, 360, 3):
+		for y in range(-160, 60, 3):
+			var point := _me.global_position + Vector2(x, y)
+			var through := 1.0
+			for puff: Dictionary in spores._puffs:
+				var from: Vector2 = spores.to_local(point) - (puff["pos"] as Vector2)
+				through *= PictureCover.square_lets_through(spores._texture, spores._square(puff),
+					from.rotated(-spores._turn(puff)), spores._opacity(puff) * spores.modulate.a)
+			covered += int(through < 1.0)
+			wrong += int(spores.lets_through(point) != through)
+	assert_gt(covered, 500, "the puffs cover plenty of it")
+	assert_eq(wrong, 0)
+
+
 func _kelp_at(foot: Vector2) -> void:
 	var kelp := KelpPatch.new()
 	kelp.bases.append(foot)
