@@ -97,8 +97,8 @@ func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	return {"name": found, "score": 1.0 / best if best > 1.0 else 1.0}
 
 
-## Null for a stroke with no length, which has no shape. `all_cells` is for an example, which is kept
-## and saved with all its table (see the difference above).
+## Null for a stroke with no length, which has no shape. `all_cells` is for an example, which is
+## kept and saved with all its table (see the difference above).
 static func make_cloud(name: String, points: PackedVector2Array, all_cells := true) -> Cloud:
 	if _path_length(points) <= 0.0:
 		return null
