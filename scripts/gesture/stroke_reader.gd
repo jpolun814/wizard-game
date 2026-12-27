@@ -26,7 +26,7 @@ var _last_cloud: QRecognizer.Cloud
 func cloud_of(points: PackedVector2Array) -> QRecognizer.Cloud:
 	if _last_cloud == null or points != _last_points:
 		_last_points = points.duplicate()
-		_last_cloud = QRecognizer.make_cloud("", points)
+		_last_cloud = QRecognizer.make_cloud("", points, false)
 	return _last_cloud
 
 
