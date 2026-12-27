@@ -66,8 +66,8 @@ func _init(owner_wizard: Wizard) -> void:
 
 
 ## Once a frame drawn: where the cursor is, if a button is down (the positions of a stroke are what
-## is wanted, not where the mouse wandered). A still cursor moves in the world as the screen scrolls,
-## so this look is wanted besides the events.
+## is wanted, not where the mouse wandered). A still cursor moves in the world as the screen
+## scrolls, so this look is wanted besides the events.
 func sample(now_msec := Time.get_ticks_msec()) -> void:
 	_keep_events(now_msec)
 	_events.clear()
@@ -133,8 +133,8 @@ func _keep_events(now_msec: int) -> void:
 
 ## The stroke's part of a record: the way the cursor went and the buttons. A record says which
 ## buttons were down and nothing of the order within it, so it stops short of a release that would
-## hide a press, and of a new press after a release (two strokes are not one). What is left is on the
-## next records, as is a way too long for one packet to carry.
+## hide a press, and of a new press after a release (two strokes are not one). What is left is on
+## the next records, as is a way too long for one packet to carry.
 func _take_stroke(rec: InputRecord) -> void:
 	var held := _told
 	var pressed := 0
@@ -258,8 +258,8 @@ func record(tick: int) -> InputRecord:
 	rec.tapped = _tapped
 	_tapped = PackedVector2Array()
 	_keep_events(Time.get_ticks_msec())
-	# (Enter pressed after a stroke that is not all on its records yet waits for it: on the record of the
-	# release it would put the stroke out)
+	# (Enter pressed after a stroke that is not all on its records yet waits for it: on the record of
+	# the release it would put the stroke out)
 	var owed := _moments.any(func(moment: Moment) -> bool: return moment.held >= 0)
 	_take_stroke(rec)
 	if not owed:
