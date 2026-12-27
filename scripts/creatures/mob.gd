@@ -14,6 +14,7 @@ extends CharacterBody2D
 ## sees (an AI wizard counts them to learn how much a creature takes).
 signal hurt(dealt: int)
 
+const SHADER := preload("res://scripts/creatures/mob.gdshader")  # recolors a kind's frames
 const SPEED := 80.0
 # a creature's fall or blast shakes only the screens of those this near (not every screen in the
 # world)
@@ -277,7 +278,7 @@ func _start_animating() -> void:
 func _apply_material() -> void:
 	var school: String = kinds[kind].school
 	_material = ShaderMaterial.new()
-	_material.shader = load("res://scripts/creatures/mob.gdshader")
+	_material.shader = SHADER
 	_material.set_shader_parameter("school_color", _school_color())
 	_material.set_shader_parameter("tint", 0.0 if school in ["", "Shadow"] else 0.22)
 	_material.set_shader_parameter("outline", 0.0 if school == "" else 0.9)
