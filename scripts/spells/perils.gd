@@ -6,7 +6,9 @@ extends RefCounted
 ## keeps there (and `still`: the harm a second to one that stands quiet in it, where that is
 ## another; `shared`: things of that name lying over one another harm as one; `jump`: false where it
 ## cannot jump; `after`: what it loses for having got into it at all, the first blow or the flame
-## that has caught; `kind`: what sort of harm), or nothing; `peril_box()` where it lies, and
+## that has caught; `kind`: what sort of harm; `by_middle`: it takes a body by its middle alone,
+## however wide, as the group of that name says of one that is only a danger), or nothing;
+## `peril_box()` where it lies, and
 ## `undone_by()` the stuffs that put an end to it, of those a spell is made of (`Spell.made_of`).
 ## Nothing here, and nothing in the
 ## AI that reads it, pairs one spell with one thing: fire undoes what burns, whatever makes the

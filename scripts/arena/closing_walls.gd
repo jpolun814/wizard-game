@@ -31,6 +31,7 @@ var _flames: Array[AnimatedSprite2D] = []
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("by_middle")  # they take a body whose middle is past them, however wide the body
 	z_index = 40
 
 

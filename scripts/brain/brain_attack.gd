@@ -138,7 +138,8 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	# as many pieces as a body at this distance is wide enough to catch
 	if spell.pellets > 1 and spell.spread > 0.0:
 		var arc := maxf(dist, 1.0) * spell.spread
-		blows *= clampf(SpellFacts.BODY / (arc / float(spell.pellets - 1)), 1.0, float(spell.pellets))
+		var wide := 2.0 * FormBody.half_of(target, SpellFacts.BODY * 0.5)
+		blows *= clampf(wide / (arc / float(spell.pellets - 1)), 1.0, float(spell.pellets))
 	var landed := maxf(blows - float(target["veil"]), 0.0)  # a veil turns the first of them away
 	total *= landed
 	if landed <= 0.0:
@@ -329,7 +330,7 @@ func _kept_off(spell: Spell, does: Dictionary, foe: Dictionary, from: Vector2,
 		return true  # nothing thrown gets through a Barrier
 	# (what flies level flies at the height it starts at, and takes a body that line crosses)
 	if (does.get("level", false) and absf(target.y - from.y)
-			> wizard.global_position.y - wizard.center().y + float(does.get("half", 0.0))):
+			> FormBody.height(FormBody.shown(foe)) * 0.5 + float(does.get("half", 0.0))):
 		return true
 	# rock across the line from where it starts stops what flies straight
 	if (spell.leaves != "body" and by in ThreatModel.NEEDS_SIGHT

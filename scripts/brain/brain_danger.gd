@@ -50,7 +50,7 @@ func lethal_at(point: Vector2) -> bool:
 		if (((node is Eruption and node.is_awake()) or (node is Pond and node.cools and node.molten()))
 				and node.danger_at(point)):
 			return true
-	return in_shoal(point)
+	return _shoal_at(point)
 
 
 ## The points a second the game takes there from whoever stands, where a danger says so itself; 0
@@ -58,7 +58,7 @@ func lethal_at(point: Vector2) -> bool:
 func known_rate(point: Vector2) -> float:
 	var most := 0.0
 	for node in brain.notice.bearing_on(&"danger", point):
-		if node.has_method("harm_a_second") and node.danger_at(point):
+		if node.has_method("harm_a_second") and _takes_me(node, point):
 			most = maxf(most, node.harm_a_second())
 	return most
 
@@ -68,12 +68,23 @@ func known_rate(point: Vector2) -> float:
 func hurts_at(point: Vector2) -> bool:
 	if in_danger(point) or in_shoal(point):
 		return true
-	return brain.notice.perils_at(point).any(func(does: Dictionary) -> bool:
+	return brain.notice.perils_on_me(point).any(func(does: Dictionary) -> bool:
 		return float(does.get("harm", 0.0)) > 0.0)
 
 
-## True in water with piranhas in it.
+## True in water with piranhas in it, where its own body would be: they bite whatever part of it is
+## there.
 func in_shoal(point: Vector2) -> bool:
+	if _shoal_at(point):
+		return true
+	for off in FormBody.asked(FormBody.of(wizard)):
+		if _shoal_at(point + off):
+			return true
+	return false
+
+
+## Whether there are piranhas at a point.
+func _shoal_at(point: Vector2) -> bool:
 	# water with fish in it is not waded
 	for shoal: Piranhas in brain.notice.bearing_on(&"shoals", point):
 		if shoal.alive() and shoal.is_biting_at(point):
@@ -98,7 +109,21 @@ func bitten() -> bool:
 
 func in_danger(point: Vector2) -> bool:
 	for node in brain.notice.bearing_on(&"danger", point):
-		if node.danger_at(point) and not _harmless(node):
+		if _takes_me(node, point) and not _harmless(node):
+			return true
+	return false
+
+
+## Whether a thing that harms takes in the place its own body would be: a bear or a golem is asked
+## of all of it, unless the thing takes a body by its middle alone (group "by_middle").
+func _takes_me(node: Node, point: Vector2) -> bool:
+	if node.danger_at(point):
+		return true
+	var form := FormBody.of(wizard)
+	if form == "" or node.is_in_group(&"by_middle"):
+		return false
+	for off in FormBody.asked(form):
+		if node.danger_at(point + off):
 			return true
 	return false
 
@@ -115,11 +140,16 @@ func danger_summary(point: Vector2) -> Vector3:
 	var rate := 0.0
 	var lethal := 0.0
 	var any := 0.0
+	# (a box is looked into as much farther off as its body reaches)
+	var form := FormBody.of(wizard)
+	var wide := FormBody.wider(form)
+	var over := maxf(FormBody.height(form) - Wizard.BODY_HEIGHT, 0.0)
 	for row: Array in _danger_rows():
 		var node: Node = row[0]
-		if row[1] != null and not (row[1] as Rect2).has_point(point):
+		if (row[1] != null
+				and not (row[1] as Rect2).grow_individual(wide, 0.0, wide, over).has_point(point)):
 			continue
-		if not node.danger_at(point) or _harmless(node):
+		if not _takes_me(node, point) or _harmless(node):
 			continue
 		any = 1.0
 		if node.has_method("harm_a_second"):

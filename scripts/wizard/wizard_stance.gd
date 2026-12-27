@@ -57,6 +57,14 @@ static func launch_tip(w: Wizard, facing := 0.0) -> Vector2:
 	var way := facing if facing != 0.0 else turned(w)
 	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
 		return mouth(w, way)
+	return thrust_tip(w, way)
+
+
+## `launch_tip` by the staff they hold, shown or not (a bear and a golem hide it): where their gem
+## is thrust to as a wizard.
+static func thrust_tip(w: Wizard, way: float) -> Vector2:
+	if w.magic == null:
+		return mouth(w, way)
 	var thrown := PartFrames.weapon_anim(w.magic.weapon, "release")
 	return _tip_at(w, thrown, 1, way < 0.0)
 

@@ -28,6 +28,7 @@ var _collapsed := false
 func _ready() -> void:
 	pull = Spell.grown_for("Black Hole", "pull", PULL, level)
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("pullers")
 	z_index = 3
 	Sfx.cue("Black Hole", "dark_whoosh", global_position)

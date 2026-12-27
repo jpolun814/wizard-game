@@ -141,7 +141,7 @@ never block each other.
     `"clouds"` (blizzards, smoke and spores, which wind dissipates; each has `dissipate()` and `span()`),
     `"shots"` (enemy bolts, projectiles and lava balls), `"rocks"` (boulders), `"lasting"` (lasting effects), `"earthquakes"`, `"breakables"` (stone walls, boulders and trees: `take_blow_near(point, damage)`),
     `"covers"` (pictures drawn over wizards that can hide them: each has `drawn_box()` and `lets_through(point)`), `"smoke_plumes"` and `"eclipses"` (see `Sight.blocked`), `"flora"`, `"climbables"` (Liana),
-    `"ponds"`, `"decoys"`, `"hexes"`, `"flares"`, `"lily_pads"`.
+    `"ponds"`, `"decoys"`, `"hexes"`, `"flares"`, `"lily_pads"`, `"by_middle"` (a danger that takes a body by its middle alone, however wide the body: the AI asks it of one point, not of all of a bear or golem).
   - Check what a node is with its class (`node is Projectile`), not by comparing spell names.
 
 ### Creatures

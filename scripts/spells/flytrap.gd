@@ -49,6 +49,7 @@ func _ready() -> void:
 	bite = Spell.grown_for("Flytrap", "bite", BITE_DAMAGE, level)
 	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("timed")
 	_picture = AnimatedSprite2D.new()
 	_picture.sprite_frames = _frames()

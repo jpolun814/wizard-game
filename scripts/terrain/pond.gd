@@ -149,6 +149,8 @@ func _ready() -> void:
 		add_to_group("fires")
 		add_to_group("danger")
 	add_to_group("ponds")
+	# it takes a body by where its middle and its feet are, however wide the body (see `holds`)
+	add_to_group("by_middle")
 	_pieces = _hollow()
 	if ground != null:
 		ground.about_to_change.connect(_on_ground_about_to_change)
@@ -885,10 +887,12 @@ func is_water() -> bool:
 func peril_at(point: Vector2) -> Dictionary:
 	if not molten():
 		# water does no harm, but slows whoever is in it
-		return {"harm": 0.0, "pace": BodyStates.pace("slowed")} if wet_at(point) else {}
+		return {"harm": 0.0, "pace": BodyStates.pace("slowed"),
+			"by_middle": true} if wet_at(point) else {}
 	return (
 		{
 			"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat",
+			"by_middle": true,
 			# (what getting in costs, however soon it is out: the first burn and the fire it sets)
 			"after": (LAVA_DAMAGE
 					+ Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE)

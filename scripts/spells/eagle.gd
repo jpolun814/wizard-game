@@ -59,6 +59,7 @@ func _ready() -> void:
 	add_child(_status)
 	add_to_group("mobs")
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	max_hp = (kinds[kind] as MobKind).hp
 	hp = max_hp
 	spawn_left = 0.0

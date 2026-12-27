@@ -146,12 +146,12 @@ func _carried(other: Wizard) -> bool:
 
 
 ## Whether there is a thicket of thorns along the ground at a point.
-func thicket_at(at: Vector2) -> bool:
+func thicket_at(at: Vector2, wider := 0.0) -> bool:
 	var worked: Dictionary = brain.notice.worked()
 	if not worked.has("thickets"):
 		worked["thickets"] = _thickets()
 	for box: Rect2 in worked["thickets"]:
-		if box.has_point(at):
+		if box.grow_individual(wider, 0.0, wider, 0.0).has_point(at):
 			return true
 	return false
 

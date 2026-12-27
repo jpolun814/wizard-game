@@ -52,6 +52,24 @@ func refresh() -> void:
 	_look_at_what_comes()
 
 
+## The body a rival is believed to have (see FormBody): what they have while they are in its sight,
+## what it saw of them last when they are not, and a plain wizard's for a shadow it takes for them.
+func form_of_rival(other: Wizard) -> String:
+	if not is_instance_valid(other) or brain.sight.is_lure(other):
+		return ""
+	var entry: Dictionary = brain.sight.known.get(other.get_instance_id(), {})
+	var in_view: bool = (brain.eyes_see(other) if entry.is_empty()
+			else entry["age"] <= 0.0 and entry.get("body", false))
+	if in_view:
+		return FormBody.of(other)
+	return last_form(other)
+
+
+## The body it saw a rival have when it last looked at them: nothing of a change out of its sight.
+func last_form(other: Wizard) -> String:
+	return FormBody.shown(_last.get(other.get_instance_id(), {}).get("shows", {}))
+
+
 ## A body as a score reads it: where it is and what is on it. For a rival only what shows, and only
 ## while it is seen: out of sight, it is what was last seen
 ## of them, with the seconds since taken off whatever was running out.
@@ -112,6 +130,7 @@ func _showing(other: Wizard) -> Dictionary:
 			"sturdy": other.obsidian_time,
 	}
 	return _flags({"left": left, "stone": other.golem.on, "bear": other.bear.on,
+		"form": FormBody.of(other),
 		"shield": WizardStatus.has_shield(other), "veil": other.veil,
 		"submerged": other.lungs.submerged(), "faded": WizardStatus.is_faded(other)})
 
@@ -152,7 +171,7 @@ func _remembered(id: int) -> Dictionary:
 
 ## A body with no state on it.
 static func _nothing_shows() -> Dictionary:
-	return _flags({"left": {}, "stone": false, "bear": false, "shield": false, "veil": 0,
+	return _flags({"left": {}, "stone": false, "bear": false, "form": "", "shield": false, "veil": 0,
 		"submerged": false, "faded": false})
 
 

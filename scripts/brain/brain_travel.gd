@@ -261,7 +261,7 @@ func _out_of_harm_step() -> Variant:
 	elif wizard.is_on_floor() and _out != 0.0:
 		# (a body's width off it)
 		if not harms_at(brain.ground.over_ground(
-				-_out * 2.0 * FormBody.half_of(brain.picture.me, AttackModel.HALF_BODY))):
+				-_out * 2.0 * AttackModel.HALF_BODY)):
 			_out = 0.0
 		else:  # it goes on till it is well clear, or it would only step back into it
 			if wizard.is_on_wall():
@@ -284,7 +284,8 @@ func _dash_for_harm(steer: Dictionary) -> float:
 		return NAN
 	# how far it goes before it can answer what it sees
 	var stop := brain.picture.paces().covered(brain.reaction_time())
-	var wide := 2.0 * FormBody.half_of(brain.picture.me, AttackModel.HALF_BODY)  # its own body's width
+	# a body's width: what a bear or a golem reaches past that, `harms_at` asks for
+	var wide := 2.0 * AttackModel.HALF_BODY
 	var into: bool = steer["jump"] and _lands_in_harm()  # the leap it is about to make
 	var clear := ahead == _clear_dir and brain.clock < _clear_until and not into
 	var near := not clear and (_harm_ahead(ahead * stop * 0.5) or _harm_ahead(ahead * stop))
@@ -331,7 +332,7 @@ func out_is(side: float) -> void:
 func _harm_here() -> float:
 	var point := wizard.global_position + Vector2(0.0, -10.0)
 	var harm := 0.0
-	for does: Dictionary in brain.notice.perils_at(point):
+	for does: Dictionary in brain.notice.perils_on_me(point):
 		harm = maxf(harm, float(does.get("harm", 0.0)))
 	return harm
 
@@ -414,7 +415,7 @@ func _cost_of_stopping(off: float, leaping: bool) -> float:
 	var there := MoveMap.feet(brain.route.leap_to()) + Vector2(0.0,
 		-10.0) if leaping else _point_ahead(off)
 	var past := brain.goals.lost_by_giving_up()
-	if not brain.notice.perils_at(there).is_empty():
+	if not brain.notice.perils_on_me(there).is_empty():
 		return past
 	var key: Variant = brain.goals.current_key()
 	var lost: Dictionary = brain.goals.progress.lost
@@ -424,7 +425,7 @@ func _cost_of_stopping(off: float, leaping: bool) -> float:
 
 ## Something it has seen harms whoever walks there (Perils), and it does not bear that.
 func harms_at(point: Vector2, still := false) -> bool:
-	for does: Dictionary in brain.notice.perils_at(point):
+	for does: Dictionary in brain.notice.perils_on_me(point):
 		var harm: float = does.get("still", does.get("harm", 0.0)) if still else does.get("harm", 0.0)
 		if harm > 0.0 and not WizardStatus.proof_against(wizard, does.get("kind", "")):
 			return true
@@ -683,7 +684,7 @@ func _toll(from: Vector2i, to: Vector2i) -> float:
 func _harm_of(from: Vector2i, to: Vector2i) -> float:
 	var leap := WorldNav.leaps(from, to)
 	if leap:
-		for does: Dictionary in brain.notice.perils_at(MoveMap.feet(from) + Vector2(0.0, -10.0)):
+		for does: Dictionary in brain.notice.perils_on_me(MoveMap.feet(from) + Vector2(0.0, -10.0)):
 			if not does.get("jump", true):
 				return INF  # nobody leaps out of what holds the feet
 	var tiles := 1.0 if leap else maxf(Vector2(to - from).length(), 1.0)

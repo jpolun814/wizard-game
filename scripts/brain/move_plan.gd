@@ -122,6 +122,7 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_worth = kit.get("worth", 1.0)
 	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
 	_silences = kit.get("silence_pts", kit.get("silences", []))
+	_peril.body = kit.get("body", "")
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_waters_key = hash(_peril.waters)
 	var pace: float = kit.get("pace", Wizard.SPEED)
