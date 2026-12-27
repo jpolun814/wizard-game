@@ -50,12 +50,13 @@ static func let_go_of(tree: SceneTree, body: Node) -> void:
 
 ## The lungs say what the bubbles left on a body say: the strongest of them, or nothing.
 static func _breathe_by(tree: SceneTree, body: Wizard, leaving: Vacuum = null) -> void:
-	var rate := 0.0
+	var strongest: Vacuum = null
 	for vacuum: Vacuum in tree.get_nodes_in_group("vacuums"):
-		if vacuum != leaving and vacuum.target == body:
-			rate = maxf(rate, vacuum._rate)
-	if rate > 0.0:
-		body.lungs.smother(true, rate)
+		if vacuum != leaving and vacuum.target == body and (strongest == null
+				or vacuum._rate > strongest._rate):
+			strongest = vacuum
+	if strongest != null:
+		body.lungs.smother(true, strongest._rate, MatchStats.owner_of(strongest))
 	else:
 		body.lungs.smother(false)
 

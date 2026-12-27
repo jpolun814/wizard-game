@@ -485,7 +485,7 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	var recorder := MatchRecorder.new()
 	recorder.arena = _lab
 	_lab.add_child(recorder)
-	var written: Array = _lab.state.record_recent
+	var written: Array = recorder.recent
 	written.clear()
 	var logged := []
 	victim.died.connect(func() -> void: logged.append_array(written.map(

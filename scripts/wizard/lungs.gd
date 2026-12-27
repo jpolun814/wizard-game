@@ -17,6 +17,12 @@ var wizard: Wizard
 var air := BREATH
 var smothered := false  # the air is drawn out of the wizard's lungs (Vacuum sets and clears this)
 var _smother_rate := DROWN_RATE  # what a smothering drains a second: Vacuum's, grown with its level
+var _smotherer: Variant = null  # whose doing the smothering is
+# what a breath run out has taken that the play log has not been told, what held the breath as it
+# was taken, and whose doing that was
+var _untold := 0.0
+var _untold_cause := ""
+var _untold_by: Variant = null
 var _time := 0.0
 var _surface := INF  # the height of the surface of that liquid
 var _lava := false
@@ -58,11 +64,43 @@ func holding() -> bool:
 			or wizard.golem.on)
 
 
-## The air is drawn out of the wizard's lungs, or let back in. They hold their breath as they do
-## under water, with what air they have.
-func smother(on: bool, rate := DROWN_RATE) -> void:
+## The air is drawn out of the wizard's lungs (`by` says whose doing it is), or let back in. They
+## hold their breath as they do under water, with what air they have.
+func smother(on: bool, rate := DROWN_RATE, by: Wizard = null) -> void:
 	smothered = on
 	_smother_rate = rate
+	_smotherer = by
+
+
+## What a breath run out has just taken goes into the play log as a blow does, so that a fall of it
+## has its cause there. It is no blow, and nothing else hears of it. It comes in a sliver a tick, so
+## it is told a second's worth at a time, and all that is left with the `last` of their stamina.
+func tell_loss(amount: float, last: bool) -> void:
+	var cause := "drowning"
+	if smothered:
+		cause = "Vacuum"
+	elif wizard.is_frozen() and not submerged():
+		cause = "ice"
+	var by: Variant = _smotherer if smothered else null
+	if _untold > 0.0 and cause != _untold_cause:
+		_tell(floorf(_untold))
+		_untold = 0.0
+	_untold += amount
+	_untold_cause = cause
+	_untold_by = by
+	if last:
+		_tell(ceilf(_untold - 0.001))  # (not one more for what a float has drifted by)
+		_untold = 0.0
+	elif _untold >= (_smother_rate if smothered else DROWN_RATE):
+		_tell(floorf(_untold))
+
+
+func _tell(amount: float) -> void:
+	if amount < 1.0:
+		return
+	_untold -= amount
+	var by: Wizard = _untold_by if is_instance_valid(_untold_by) else null
+	MatchRecorder.blow(wizard, by, _untold_cause, amount)
 
 
 ## The chant cannot be said under water, so the lungs are full when it takes hold, and breathing
@@ -110,3 +148,4 @@ func tick(delta: float) -> void:
 			WizardBody.drown(wizard, (_smother_rate if smothered else DROWN_RATE) * delta)
 	else:
 		air = minf(air + delta * BREATH * 2.0, BREATH)
+		_tell(floorf(_untold))  # breathing again: what was taken is not left untold

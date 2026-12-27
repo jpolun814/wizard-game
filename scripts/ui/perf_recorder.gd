@@ -104,7 +104,7 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	# (the counter and the figures it shows need no file: K works where the log cannot be written)
 	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
-	_counts_at = (arena as Arena).state.record_counts.duplicate()
+	_counts_at = _match_counts()
 	_reset_window()
 	_make_counter()
 	_counter_layer.visible = GameSettings.get_value("perf_counter")
@@ -322,7 +322,7 @@ func _summarize() -> void:
 	var n := maxi(int(_win["frames"]), 1)
 	var mean: float = _win["gap_sum"] / n
 	var sd := sqrt(maxf(_win["gap_sq"] / n - mean * mean, 0.0))
-	var counts := (arena as Arena).state.record_counts.duplicate()
+	var counts := _match_counts()
 	var flags := {}
 	for kind in ["portal", "page"]:
 		# whether one happened in this 0.1 s
@@ -356,7 +356,8 @@ func _summarize() -> void:
 
 ## The context of a record: where the match is and how much is alive.
 func _context() -> Dictionary:
-	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(),
+	# (the stage, not the worlds the person's stats have counted: a world is counted only once built)
+	return {"biome": _biome(), "world": (arena as Arena).state.stage + 1,
 		"age": snappedf(_now(), 0.01),
 		"wizards": arena.get_tree().get_node_count_in_group("wizards"),
 			"mobs": arena.get_tree().get_node_count_in_group("mobs"),
@@ -376,11 +377,13 @@ func _collapsing() -> bool:
 	return stages != null and stages.collapsing()
 
 
+## What the match log of this world has just written (nothing when there is none).
 func _recent() -> Array:
-	var out := []
-	for entry in (arena as Arena).state.record_recent.duplicate():
-		out.append({"type": entry["type"], "t": entry["t"]})
-	return out
+	return _match_log.recent.duplicate(true) if _match_log != null else []
+
+
+func _match_counts() -> Dictionary:
+	return _match_log.counts.duplicate() if _match_log != null else {}
 
 
 func _frame_fields(frame: Dictionary) -> Dictionary:

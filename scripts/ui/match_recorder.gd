@@ -35,6 +35,8 @@ extends Node
 ## decision the AI chose a spell: id choice, the gap to its rival, whether it saw them, and the
 ## scores that were above zero
 ##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
+##               (also what a breath run out takes, about once a second: with drowning, ice or
+##               Vacuum, see Lungs.tell_loss)
 ## heal a wizard mended: id amount; fall a wizard fell: id x y; page a wizard read a page: id page x
 ## y
 ## terrain the ground once, as the world begins: width height in 32 px tiles; terrain_row one a row
@@ -57,8 +59,10 @@ const HAND_GAP := 0.05
 const SHOT_GROUPS := ["shots", "projectiles"]
 const OBJECT_GROUPS := ["mobs", "clouds", "rocks", "fires", "lasting", "pages", "danger"]
 
-# the records a hitch is explained by
-const RECENT_KINDS := ["cast", "hit", "fall", "page", "heal", "chant", "misfire", "portal", "dig",
+# the records a hitch is explained by: things that happen. (Not a heal: most are a point every half
+# second while a heal lasts, which pushed everything else out, and what began one is a cast or a
+# chant.)
+const RECENT_KINDS := ["cast", "hit", "fall", "page", "chant", "misfire", "portal", "dig",
 	"douse", "walls"]
 const RECENT_KEEP := 3
 
@@ -72,6 +76,10 @@ static var force := false
 static var silent := false
 static var folder := "user://match_logs"
 var arena: Node
+# the last few records of the kinds that explain a hitch, newest last, and how many of each have
+# been written: of this world only, as the recorder is (the performance log reads both)
+var recent: Array = []
+var counts := {}
 var _path := ""
 var _log: JsonLog
 var _clock := 0.0
@@ -113,12 +121,18 @@ static func attach(to_arena: Node) -> void:
 static func stem_for(world: Node) -> String:
 	if world.has_meta("log_stem"):
 		return String(world.get_meta("log_stem"))
-	var state := (world as Arena).state
-	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
-		state.record_stamp = JsonLog.stamp()
-		state.record_world = 0
-	state.record_world += 1
-	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
+	var stem := ""
+	if world is World:
+		# (the match itself forgets the stamp as it begins, see MatchState.begin: what the person has
+		# done in it is not yet counted when a world's recorders ask)
+		var state := (world as World).state
+		if state.record_stamp == "":
+			state.record_stamp = JsonLog.stamp()
+		state.record_world += 1
+		stem = "%s_w%d" % [state.record_stamp, state.record_world]
+	else:
+		# a room is no world of a match, though the match host's state goes through it too
+		stem = "%s_w1" % JsonLog.stamp()
 	world.set_meta("log_stem", stem)
 	return stem
 
@@ -586,10 +600,9 @@ func _recording() -> bool:
 
 func _write(type: String, fields := {}) -> void:
 	if type in RECENT_KINDS:
-		var state := (arena as Arena).state
-		state.record_counts[type] = int(state.record_counts.get(type, 0)) + 1
-		state.record_recent.append({"type": type, "t": snappedf(_clock, 0.01), "fields": fields})
-		if state.record_recent.size() > RECENT_KEEP:
-			state.record_recent.pop_front()
+		counts[type] = int(counts.get(type, 0)) + 1
+		recent.append({"type": type, "t": snappedf(_clock, 0.01)})
+		if recent.size() > RECENT_KEEP:
+			recent.pop_front()
 	if _log != null:
 		_log.write(_clock, type, fields)
