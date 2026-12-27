@@ -27,6 +27,7 @@ var brain: WizardBrain
 var wizard: Wizard
 # the harm a second its own best attacks can do, as last worked out (`HandOptions`)
 var my_rate := 0.0
+var leads := BrainLeads.new()  # where each wizard's spells start, this tick
 
 # rival instance id -> the spells they may cast, with what each would do to this body
 var _tables := {}
@@ -297,8 +298,8 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	# (a reach is measured from where the spell starts, the hand or the mouth: two places as far
 	# from the body are not as far from those)
 	var way := signf(point.x - at.x)
-	var hand := at + BrainAim.lead_of("gem", other, way)
-	var mouth := at + BrainAim.lead_of("mouth", other, way)
+	var hand := at + leads.lead("gem", other, way)
+	var mouth := at + leads.lead("mouth", other, way)
 	var from_hand := hand.distance_to(point)
 	var from_mouth := mouth.distance_to(point)
 	var key: Variant = (

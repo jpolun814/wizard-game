@@ -334,11 +334,10 @@ func take(ledger: Ledger, names: Array = []) -> String:
 		ledger.learn(each)
 		MatchRecorder.event(self, "page",
 			{"id": reader_id, "page": each, "x": int(global_position.x), "y": int(global_position.y)})
-	for each in fresh:
-		if reader != null and reader.ledger == ledger:
-			# a page the person at this machine found
-			Library.record_page(each,
-				(get_parent() as Arena).state.current_biome() if get_parent() is Arena else "")
+	if reader != null and reader.ledger == ledger:
+		# pages the person at this machine found, all at once: the Library is written whole
+		Library.record_pages(fresh,
+			(get_parent() as Arena).state.current_biome() if get_parent() is Arena else "")
 	if reader_body != null:
 		var line := 0
 		var shown := {}  # spells already given a line: a pile of copies gets one line each

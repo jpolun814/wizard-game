@@ -223,6 +223,8 @@ var buttons: int:
 
 
 var _effects := {}  # term -> the effect, with its part's own where and when (see effect_of)
+var _strikes_at := {}  # level -> `strikes` as it is at that level (see strikes_at)
+var _helps_at := {}    # level -> the same of `helps`
 
 
 ## The first effect of this kind that it has, together with where and when its part acts, or
@@ -457,15 +459,21 @@ func grown_int(key: String, base: int, level: int) -> int:
 	return roundi(grown(key, float(base), level))
 
 
-## The `strikes` the AI reads, at `level`: a deep copy with every number a level grows set to its
-## grown value. A state's clock is "states.<name>".
+## The `strikes` the AI reads, at `level`: a copy with every number a level grows set to its grown
+## value. A state's clock is "states.<name>". The AI asks dozens of times a tick and a spell's facts
+## at a level do not change, so each level is worked out once and handed to every asker, who may not
+## write on it.
 func strikes_at(level: int) -> Dictionary:
-	return _facts_at(strikes, levels_strikes, level)
+	if not _strikes_at.has(level):
+		_strikes_at[level] = _facts_at(strikes, levels_strikes, level)
+	return _strikes_at[level]
 
 
 ## The `helps` the AI reads, at `level` (see `strikes_at`).
 func helps_at(level: int) -> Dictionary:
-	return _facts_at(helps, levels_helps, level)
+	if not _helps_at.has(level):
+		_helps_at[level] = _facts_at(helps, levels_helps, level)
+	return _helps_at[level]
 
 
 ## Each number in `facts` that `table` grows, at `level`. A key is either a top-level number, or
@@ -480,7 +488,20 @@ func _facts_at(facts: Dictionary, table: Dictionary, level: int) -> Dictionary:
 				states[state] = _grown_by(table, key, float(states[state]), level)
 		elif out.has(key):
 			out[key] = _grown_by(table, key, float(out[key]), level)
+	_close(out)
 	return out
+
+
+## Makes a set of facts, and every set and list inside it, one that cannot be written on.
+static func _close(facts: Variant) -> void:
+	if facts is Dictionary:
+		for inner: Variant in (facts as Dictionary).values():
+			_close(inner)
+		(facts as Dictionary).make_read_only()
+	elif facts is Array:
+		for inner: Variant in facts:
+			_close(inner)
+		(facts as Array).make_read_only()
 
 
 ## The first number written in `heal` ("+55 max stamina" gives 55), or 0 for a spell that does

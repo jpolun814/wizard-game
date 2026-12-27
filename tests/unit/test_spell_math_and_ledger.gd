@@ -108,3 +108,15 @@ func test_damage_line_grows_with_level() -> void:
 		var spell: Spell = SpellData.spells[name]
 		assert_eq(spell.damage_line(4), at_four[name], name)
 		assert_eq(spell.damage_line(1), spell.damage, name)
+
+
+## A spell's facts at a level are worked out once and shared, so nobody who asks may write on them.
+func test_the_facts_at_a_level_are_shared_and_cannot_be_written_on() -> void:
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		for level in [1, 4]:
+			var facts := spell.strikes_at(level)
+			assert_true(is_same(facts, spell.strikes_at(level)), spell_name + " asked twice")
+			assert_true(facts.is_read_only(), spell_name)
+			if facts.has("states"):
+				assert_true((facts["states"] as Dictionary).is_read_only(), spell_name + " states")

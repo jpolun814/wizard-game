@@ -37,6 +37,8 @@ static var _data: Dictionary = {}
 static var _loaded := false
 static var _dirty := false
 static var _saved_at := 0
+# how many times the file has been written since the game began (a save is slow enough to count)
+static var saves := 0
 
 
 ## What has been recorded, as {"matches": n, "wins": n, "pages": {page: n}, "casts": {spell: n},
@@ -150,12 +152,15 @@ static func history(biome := "") -> Array:
 	return out
 
 
-static func record_page(page: String, biome := "") -> void:
-	if not _counts():
+## The pages found in one reading, each named once. They are saved together: every save writes
+## the whole file, so one for each page of a fallen wizard's book froze the game.
+static func record_pages(found: Array, biome := "") -> void:
+	if found.is_empty() or not _counts():
 		return
 	_load()
-	_bump("pages", page)
-	_bump_here("pages", page, biome)
+	for page: String in found:
+		_bump("pages", page)
+		_bump_here("pages", page, biome)
 	_save()
 
 
@@ -315,3 +320,4 @@ static func _save() -> void:
 		push_error("the Library could not be saved (%s)" % error_string(error))
 	_dirty = error != OK  # (what was not written is tried again)
 	_saved_at = Time.get_ticks_msec()
+	saves += 1
