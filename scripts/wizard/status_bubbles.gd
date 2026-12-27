@@ -69,7 +69,8 @@ const TIPS := {
 }
 const MIDDLE := Vector2(0.0, -34.0)
 
-static var _places := {}  # k -> place_of(k): the ring is walked once for each
+static var _places := {}  # [form, k] -> place_of(k): the ring is walked once for each
+static var _rings := {}   # form -> the ring round a bear's or a golem's picture, see ring_round
 
 var wizard: Wizard
 var _active: Array[String] = []   # in the order they began
@@ -228,11 +229,17 @@ func layer() -> Node2D:
 ## outside the first. A bubble always takes the next place, so where to look never changes with how
 ## many there are.
 func place_of(k: int) -> Vector2:
-	if _places.has(k):
-		return _places[k]
+	# (the body that is drawn now: a golem is not seen until the stone has risen)
+	var form := ""
+	if wizard != null:  # (where the places of a wizard's own ring are asked about by themselves)
+		form = "bear" if wizard.bear.on else ("golem" if wizard.golem.shown else "")
+	var key := [form, k]
+	if _places.has(key):
+		return _places[key]
+	var ring := ring_round(form)
 	var round_index := k / PER_ROUND
-	var rx := WIZARD_RX + round_index * ROUND_STEP
-	var ry := WIZARD_RY + round_index * ROUND_STEP
+	var rx := ring.size.x * 0.5 + round_index * ROUND_STEP
+	var ry := ring.size.y * 0.5 + round_index * ROUND_STEP
 	var want := SPACING * (float(k % PER_ROUND) + 0.5 * round_index)
 	var angle := 0.0
 	var walked := 0.0
@@ -242,8 +249,27 @@ func place_of(k: int) -> Vector2:
 		var here := Vector2(sin(angle) * rx, -cos(angle) * ry)  # from the top, going clockwise
 		walked += here.distance_to(last)
 		last = here
-	_places[k] = MIDDLE + last
-	return _places[k]
+	_places[key] = ring.get_center() + last
+	return _places[key]
+
+
+## The box of the first round's ellipse, from the feet. A wizard's is as it was set for them. A bear
+## and a golem are far wider and taller: theirs is the ellipse, of the shape of the box round their
+## standing and walking pictures either way round, that passes outside every solid part of them by
+## a bubble's width.
+static func ring_round(form: String) -> Rect2:
+	if form == "":
+		return Rect2(MIDDLE - Vector2(WIZARD_RX, WIZARD_RY), Vector2(WIZARD_RX, WIZARD_RY) * 2.0)
+	if not _rings.has(form):
+		var box := FormBody.drawn(form, "idle").merge(FormBody.drawn(form, "run"))
+		var half := Vector2(maxf(-box.position.x, box.end.x), box.size.y * 0.5)
+		var middle := Vector2(0.0, box.get_center().y)
+		var grown := 0.0
+		for point: Vector2 in FormBody.outline(form, ["idle", "run"]):
+			grown = maxf(grown, ((point - middle) / half).length())
+		var radii := half * grown + Vector2.ONE * (RADIUS + 1.0)
+		_rings[form] = Rect2(middle - radii, radii * 2.0)
+	return _rings[form]
 
 
 ## The name of the state whose bubble is under a point on the layer, or "".

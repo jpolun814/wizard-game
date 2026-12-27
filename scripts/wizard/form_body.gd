@@ -63,8 +63,7 @@ static func half_of(row: Dictionary, plain: float) -> float:
 
 ## The box round all that the frames of one animation of a form draw, from the feet.
 static func drawn(form: String, animation: String) -> Rect2:
-	var frames := (CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS) if form == GOLEM
-		else CharFrames.build(WildShape.PICTURES, Wizard.ANIMATIONS))
+	var frames := _frames(form)
 	var box := Rect2()
 	var corner := WizardShow.frame_offset(form)
 	for frame in frames.get_frame_count(animation):
@@ -72,6 +71,19 @@ static func drawn(form: String, animation: String) -> Rect2:
 		var laid := Drawn.of([picture], corner - picture.get_size() * 0.5).bounds
 		box = laid if frame == 0 else box.merge(laid)
 	return box
+
+
+## The corners of the outlines of all that these animations of a form draw, from the feet.
+static func outline(form: String, animations: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for animation: String in animations:
+		var frames := _frames(form)
+		for frame in frames.get_frame_count(animation):
+			var picture := frames.get_frame_texture(animation, frame)
+			var corner := WizardShow.frame_offset(form) - picture.get_size() * 0.5
+			for piece in Drawn.of([picture], corner).outlines:
+				out.append_array(piece)
+	return out
 
 
 static func shape(form: String) -> Shape2D:
@@ -142,3 +154,8 @@ static func _reaches(w: Wizard, by: Vector2) -> bool:
 	var up := Vector2(0.0, by.y)
 	return (not w.test_move(w.global_transform, up)
 		and not w.test_move(w.global_transform.translated(up), Vector2(by.x, 0.0)))
+
+
+static func _frames(form: String) -> SpriteFrames:
+	return (CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS) if form == GOLEM
+		else CharFrames.build(WildShape.PICTURES, Wizard.ANIMATIONS))
