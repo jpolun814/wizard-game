@@ -88,7 +88,8 @@ func future_worth(familiar: String) -> float:
 func work_body() -> Dictionary:
 	var target: Dictionary = brain.picture.me.duplicate()
 	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
-		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
+		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "form": "",
+		"veil": 0,
 		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "pace": Wizard.SPEED,
 		"strength": Wizard.MAX_STAMINA, "left": {}, "vel": Vector2(Wizard.SPEED, 0.0)}, true)
 	return target

@@ -61,7 +61,7 @@ func form_of_rival(other: Wizard) -> String:
 	var in_view: bool = (brain.eyes_see(other) if entry.is_empty()
 			else entry["age"] <= 0.0 and entry.get("body", false))
 	if in_view:
-		return FormBody.shown({"bear": other.bear.on, "stone": other.golem.on})
+		return FormBody.of(other)
 	return last_form(other)
 
 
@@ -130,6 +130,7 @@ func _showing(other: Wizard) -> Dictionary:
 			"sturdy": other.obsidian_time,
 	}
 	return _flags({"left": left, "stone": other.golem.on, "bear": other.bear.on,
+		"form": FormBody.of(other),
 		"shield": WizardStatus.has_shield(other), "veil": other.veil,
 		"submerged": other.lungs.submerged(), "faded": WizardStatus.is_faded(other)})
 
@@ -170,7 +171,7 @@ func _remembered(id: int) -> Dictionary:
 
 ## A body with no state on it.
 static func _nothing_shows() -> Dictionary:
-	return _flags({"left": {}, "stone": false, "bear": false, "shield": false, "veil": 0,
+	return _flags({"left": {}, "stone": false, "bear": false, "form": "", "shield": false, "veil": 0,
 		"submerged": false, "faded": false})
 
 

@@ -1,10 +1,7 @@
-extends "res://tests/support/brain_test.gd"
+extends "res://tests/support/form_test.gd"
 
-## The AI's sums take a bear and a golem for the bodies they are (#455): its own when it judges
-## whether it is clear of harm, and a rival's as far as it has seen it.
-
-const SHAPE := preload("res://scripts/wizard/form_body.gd")
-
+## The AI's sums take its own bear and golem for the bodies they are (#455) when it judges whether
+## it is clear of harm.
 
 ## A thing in the way, as the planner is told of one.
 class Peril extends Node2D:
@@ -29,18 +26,6 @@ func after_each() -> void:
 			if node is Hazard:
 				node.free()
 	super.after_each()
-
-
-func _take(wizard: Wizard, form: String) -> void:
-	if form == "bear":
-		wizard.bear.begin()
-		return
-	wizard.golem.begin()
-	for k in 600:
-		if wizard.golem.risen():
-			return
-		wizard.golem.tick(1.0 / 60.0)
-	fail_test("the golem did not rise")
 
 
 ## Embers on the ground so far to a side of it, so much over the floor, and looked at.
@@ -108,7 +93,7 @@ func test_it_does_not_walk_a_bear_or_a_golem_past_what_its_side_would_meet() -> 
 	var aside := Peril.new(Rect2(here + Vector2(30.0, -20.0), Vector2(24.0, 20.0)))
 	aside.add_to_group("perils")
 	_lab.add_child(aside)
-	await wait_physics_frames(25)  # (what harms is gathered again only so often)
+	_brain.notice._live_at = -1000  # (gathered again now, not waited out)
 	_me.eyes.snap()
 	_brain.notice.look()
 	var asked := here + Vector2(0.0, -10.0)
@@ -164,20 +149,6 @@ func test_a_stone_beside_a_wizard_does_not_miss_a_bear_or_a_golem() -> void:
 		_me.get(form).call("end")
 
 
-## A rival it sees `off` to a side, pictured.
-func _sees_rival(off := 200.0) -> Dictionary:
-	_rival = _wizard_at(_me.global_position + Vector2(off, 0.0))
-	await wait_physics_frames(3)
-	return _looks()
-
-
-func _looks() -> Dictionary:
-	_me.eyes.snap()
-	_brain.sight.look_about(0.5)
-	_brain.picture.refresh()
-	return _brain.picture.foes[0]
-
-
 func test_its_threat_table_is_made_for_the_body_it_has_now() -> void:
 	var foe := await _sees_rival()
 	_brain.threat.refresh()
@@ -186,116 +157,13 @@ func test_its_threat_table_is_made_for_the_body_it_has_now() -> void:
 	_me.bear.begin()
 	_brain.picture.refresh()
 	_brain.threat.refresh()
-	assert_eq(float(_brain.threat._tables[id][0]["limit"]), before + SHAPE.wider("bear"))
-
-
-func test_it_aims_at_the_middle_of_the_bear_and_the_golem_it_sees() -> void:
-	await _sees_rival()
-	for form: String in ["bear", "golem"]:
-		_take(_rival, form)
-		_looks()
-		var middle := _rival.global_position.y - SHAPE.height(form) * 0.5
-		assert_eq(_brain.sight.seen_center(_rival).y, middle, form)
-		assert_eq((_brain.picture.foes[0]["center"] as Vector2).y, middle, form)
-		_rival.get(form).call("end")
-
-
-func test_a_change_of_form_it_did_not_see_stays_unknown() -> void:
-	for form: String in ["bear", "golem"]:
-		var foe := await _sees_rival()
-		assert_eq(FormBody.shown(foe), "")
-		# (off its screen, where it was last seen at 200 px)
-		_rival.global_position = _me.global_position + Vector2(9000.0, 0.0)
-		var row := _looks()
-		var middle := _brain.sight.seen_center(_rival)
-		_brain.threat.refresh()
-		var rate := _brain.threat.rate_from(row, _me.global_position)
-		_take(_rival, form)
-		row = _looks()
-		assert_eq(_brain.sight.seen_center(_rival), middle, form)
-		assert_eq(FormBody.shown(row), "", form)
-		_brain.threat._harms.clear()
-		assert_eq(_brain.threat.rate_from(row, _me.global_position), rate, form)
-		_rival.free()
-		_brain.sight.known.clear()
-
-
-func test_the_form_it_last_saw_is_the_one_it_goes_by() -> void:
-	await _sees_rival()
-	_take(_rival, "golem")
-	_looks()
-	_rival.global_position = _me.global_position + Vector2(9000.0, 0.0)
-	_looks()
-	var middle := _brain.sight.seen_center(_rival)
-	_rival.golem.end()
-	_looks()
-	assert_eq(_brain.sight.seen_center(_rival), middle)
-	assert_eq(middle.y, _brain.sight.seen_feet(_rival).y - SHAPE.height("golem") * 0.5)
-
-
-## A spell thrown from the staff.
-func _a_shot() -> Spell:
-	return SpellData.spells.values().filter(func(spell: Spell) -> bool:
-		return spell.strikes.get("by", "") == "shot" and spell.leaves != "body")[0]
-
-
-func test_more_pieces_of_a_spread_find_a_wider_body() -> void:
-	var foe := await _sees_rival()
-	var spells: Array = SpellData.spells.values().filter(func(spell: Spell) -> bool:
-		return spell.pellets > 1 and spell.spread > 0.0 and not spell.strikes.is_empty())
-	assert_false(spells.is_empty())
-	var spell: Spell = spells[0]
-	var wide := foe.duplicate()
-	wide["stone"] = true
-	# (where the pieces lie a wizard's width apart)
-	var dist := SpellFacts.BODY * (spell.pellets - 1) / spell.spread
-	# (as a share of what all the pieces do, point blank: a golem takes less of each)
-	var narrow := AttackModel.harm_to(spell, foe, dist) / AttackModel.harm_to(spell, foe, 1.0)
-	var broad := AttackModel.harm_to(spell, wide, dist) / AttackModel.harm_to(spell, wide, 1.0)
-	assert_gt(broad, narrow * 1.5)
-
-
-func test_what_flies_level_takes_a_golem_over_a_wizards_head() -> void:
-	var foe := await _sees_rival()
-	var shot := _a_shot()
-	var does := shot.strikes_at(1).duplicate()
-	does["level"] = true
-	does.erase("reach")
-	does.erase("half")
-	var row := foe.duplicate()
-	row["shield"] = false
-	var from: Vector2 = (row["center"] as Vector2) + Vector2(-100.0, -45.0 - 4.0)
-	assert_true(_brain.attack._kept_off(shot, does, row, from, 100.0))
-	row["stone"] = true
-	assert_false(_brain.attack._kept_off(shot, does, row, from, 100.0))
-
-
-func test_fire_finds_the_thorns_that_only_a_wider_body_is_in() -> void:
-	var foe := await _sees_rival()
-	var feet: Vector2 = foe["feet"]
-	_brain.notice.worked()["thickets"] = [Rect2(feet + Vector2(20.0, -60.0), Vector2(30.0, 40.0))]
-	assert_false(_brain.throws.catches(foe, feet))
-	for form: String in ["bear", "stone"]:
-		var wide := foe.duplicate()
-		wide[form] = true
-		assert_true(_brain.throws.catches(wide, feet), form)
-
-
-func test_a_spell_starts_where_it_would_for_the_wizard_it_changes_back_to() -> void:
-	var spell: Spell = _a_shot()
-	var as_wizard := BrainAim.lead(spell, _me, 1.0)
-	for form: String in ["bear", "golem"]:
-		_take(_me, form)
-		var lead := BrainAim.lead(spell, _me, 1.0)
-		assert_almost_eq(lead.x, as_wizard.x, 0.01, form)
-		assert_almost_eq(lead.y, as_wizard.y, 0.01, form)
-		_me.get(form).call("end")
+	assert_eq(float(_brain.threat._tables[id][0]["limit"]), before + FormBody.wider("bear"))
 
 
 func test_lava_beside_a_bear_or_a_golem_is_not_what_it_stands_in() -> void:
 	var lip := Lab.LAVA.y + Lab.SHIFT + 1
 	_me.global_position = Vector2(ArenaGen.column_x(lip) + 16.0, ArenaGen.GROUND_Y)
-	await wait_physics_frames(25)
+	_brain.notice._live_at = -1000
 	_me.eyes.snap()
 	_brain.notice.look()
 	assert_gt(_brain.threat.hazard_at(_me.global_position + Vector2(-80.0, 0.0)), 0.0, "the pit")
@@ -303,3 +171,16 @@ func test_lava_beside_a_bear_or_a_golem_is_not_what_it_stands_in() -> void:
 		_take(_me, form)
 		assert_eq(_harm_at_its_feet(), 0.0, form)
 		_me.get(form).call("end")
+
+
+func test_a_flytrap_that_would_shut_on_its_middle_is_not_met_by_its_side() -> void:
+	var trap: Flytrap = load("res://scripts/spells/flytrap.gd").new()
+	trap.global_position = _me.global_position + Vector2(Flytrap.REACH + 20.0, 0.0)
+	_lab.add_child(trap)
+	trap._state = "waiting"  # (grown, without waiting it out)
+	_me.eyes.snap()
+	_brain.notice.look()
+	_take(_me, "bear")
+	assert_eq(_harm_at_its_feet(), 0.0)
+	assert_false(_brain.danger.in_danger(_me.global_position + Vector2(0.0, -Touching.ASKED_HIGH)))
+	trap.free()

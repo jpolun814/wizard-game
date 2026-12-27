@@ -67,6 +67,7 @@ func _ready() -> void:
 	if storm:
 		add_to_group("thunderclouds")
 		add_to_group("danger")
+		add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	_sprite = Sprite2D.new()
 	var pictures: Array = STORMY if storm else NORMAL
 	_sprite.texture = pictures[kind]

@@ -30,11 +30,10 @@ static func of(w: Wizard) -> String:
 	return GOLEM if w.golem.risen() else ""
 
 
-## The body a row of the AI's picture shows (see BrainPicture.body_of).
+## The body a row of the AI's picture shows (see BrainPicture.body_of): as `of` had it when it was
+## seen, so a golem still rising has a wizard's ("stone" is its armor, which it has at once).
 static func shown(row: Dictionary) -> String:
-	if row.get("bear", false):
-		return BEAR
-	return GOLEM if row.get("stone", false) else ""
+	return row.get("form", "")
 
 
 ## Width and height of a form's body.
