@@ -279,15 +279,21 @@ func _move(by: Vector2) -> void:
 ## Forgets what can no longer move it, going this way: air it has left behind, jets that are over.
 func leave_behind(dir: float) -> void:
 	for k in range(lifts.size() - 1, -1, -1):
-		var off: float = at.x - (lifts[k]["at"] as Vector2).x
-		if dir != 0.0 and off * dir > float(lifts[k]["lift"]["wide"]) * 0.5:
+		if _past(lifts[k]["at"], lifts[k]["lift"], dir):
 			lifts = lifts.duplicate()
 			lifts.remove_at(k)
 	for k in range(jets.size() - 1, -1, -1):
-		var off: float = at.x - (jets[k]["at"] as Vector2).x
-		if time > jets[k]["to"] or (dir != 0.0 and off * dir > float(jets[k]["throw"].get("wide",
-			40.0)) * 0.5 + 8.0):
+		if time > jets[k]["to"] or _past(jets[k]["at"], jets[k]["throw"], dir):
 			jets.remove_at(k)
+
+
+## Whether it has come out of the far side of a column, going this way: asked as the column is.
+func _past(foot: Vector2, effect: Dictionary, dir: float) -> bool:
+	if (at.x - foot.x) * dir <= 0.0:
+		return false
+	var column := Touching.column(foot, float(effect.get("wide", 40.0)),
+		float(effect.get("high", 60.0)))
+	return not Touching.stood_in(Vector2(at.x, foot.y), column)
 
 
 ## The tile it stands on, or hangs in.

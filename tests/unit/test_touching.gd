@@ -128,3 +128,24 @@ func test_a_hitbox_stood_at_a_place_answers_as_the_wizard_does() -> void:
 		assert_eq(own.meets_box(column), off in [Vector2(46, 0), Vector2(-46, 0), Vector2(0, 73),
 			Vector2(0, -519)], "%s from the foot" % off)
 	wizard.free()
+
+
+## The planner forgets a column only when its body has left it, as the real one holds a wizard until
+## their hitbox is out of it.
+func test_the_planner_keeps_a_column_until_its_body_is_out_of_it() -> void:
+	var foot := _spot + Vector2(0.0, -300.0)
+	var wizard := _wizard(Vector2.ZERO)
+	for wide: float in [70.0, 46.0]:
+		for side: float in [1.0, -1.0]:
+			for past: float in [6.0, 14.0]:
+				var body := MoveBody.new()
+				body.at = foot + Vector2(side * (wide * 0.5 + past), 0.0)
+				body.lifts = [{"at": foot, "lift": {"wide": wide, "high": 520.0}}]
+				body.jets = [{"at": foot, "to": INF, "throw": {"wide": wide, "high": 190.0}}]
+				body.leave_behind(side)
+				wizard.global_position = body.at
+				var held := Touching.of(wizard).meets_box(Touching.column(foot, wide, 520.0))
+				assert_eq(held, past < 12.0)
+				assert_eq(body.lifts.size() == 1, held, "lift, %d px past the side" % past)
+				assert_eq(body.jets.size() == 1, held, "jet, %d px past the side" % past)
+	wizard.free()
