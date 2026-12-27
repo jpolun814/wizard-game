@@ -184,6 +184,73 @@ class Gates:
 		_gates.erase(peer)
 
 
+## What one person pressed in records that were read and not walked (`InputRecord.late`), owed to
+## the next one that is walked (#450): thrown away with the step, a jump or a punch did nothing and
+## said nothing. A press is done once however many records held it. Keys sent as held (`let_go`,
+## `drop`, `dive`, the buttons) count only where they go down, and what is only held (walking,
+## climbing) is not carried: the records after the stall say it again.
+class Presses:
+	extends RefCounted
+
+	var _jump := false
+	var _strength := 1.0
+	var _released := false  # the jump was let go, after the last press of it
+	var _punch := false
+	var _let_go := false
+	var _drop := false
+	var _dive := false
+	var _buttons := 0
+	var _before := InputRecord.new()  # the record before, to tell a key going down from one held
+	var _walked := 0  # the buttons the last step was given, which the body still takes for down
+
+	## A record that is read and not walked. `shaped`: the body is a bear or a golem, whose blows are
+	## clicks; in a wizard's own body the buttons only draw, and the hand has read them.
+	func keep(rec: InputRecord, shaped: bool) -> void:
+		_jumping(rec)
+		_punch = _punch or rec.punch
+		_let_go = _let_go or (rec.let_go and not _before.let_go)
+		_drop = _drop or (rec.drop and not _before.drop)
+		_dive = _dive or (rec.dive and not _before.dive)
+		if shaped:
+			_buttons |= rec.buttons & ~_before.buttons
+		_before = rec
+
+	## A record about to be walked: what is owed is put on it, and nothing is owed any more. Only the
+	## step may see it so: a hand that read it would draw with clicks it has already read.
+	func pay(rec: InputRecord) -> void:
+		_buttons |= rec.buttons & ~_before.buttons
+		_before = rec.duplicate()
+		_jumping(rec)
+		rec.jump = _jump
+		rec.jump_strength = _strength
+		rec.jump_released = _released
+		rec.punch = rec.punch or _punch
+		rec.let_go = rec.let_go or _let_go
+		rec.drop = rec.drop or _drop
+		rec.dive = rec.dive or _dive
+		# A button the body still takes for down, let go and pressed again meanwhile, is let up for
+		# this step and pressed in the next: else it sees no click.
+		var again := _buttons & _walked
+		rec.buttons = (rec.buttons | _buttons) & ~again
+		_walked = rec.buttons
+		_jump = false
+		_strength = 1.0
+		_released = false
+		_punch = false
+		_let_go = false
+		_drop = false
+		_dive = false
+		_buttons = again
+
+	## In the order pressed: a jump let go again is a short one, and one pressed after that is not.
+	func _jumping(rec: InputRecord) -> void:
+		if rec.jump:
+			_jump = true
+			_strength = rec.jump_strength
+			_released = false
+		_released = _released or rec.jump_released
+
+
 ## One person's records waiting on the server, and which of them to run this tick. It is Source's
 ## rule (CBasePlayer::PhysicsSimulate and sv_maxusrcmdprocessticks, src/game/server/player.cpp in
 ## github.com/ValveSoftware/source-sdk-2013): a person's time budget gains one tick for each server
@@ -192,7 +259,8 @@ class Gates:
 ## no record does not move the wizard, until the person has been quiet for QUIET_TICKS (Source's
 ## sv_player_usercommand_timeout). A record there is no time for moves nothing, but what the hand
 ## did in it is still read (`late`): thrown away, it took a stroke, a typed letter or Enter with it,
-## and the spell was gone without a word (#440).
+## and the spell was gone without a word (#440). What was pressed in it for the body is done with
+## the next record walked (`owed`).
 class Queue:
 	extends RefCounted
 
@@ -202,6 +270,7 @@ class Queue:
 	const MOST_WAITING := 600
 
 	var applied := 0  # the tick of the last record run
+	var owed := Presses.new()
 	var taken_frame := -1  # the physics frame the records were last taken in (see take)
 	# the ticks of real time that no record has been given out for yet, and when that was last counted
 	var _unspent := 0.0
