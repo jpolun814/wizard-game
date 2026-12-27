@@ -122,8 +122,17 @@ func bad_drop(dx: float) -> bool:
 
 
 ## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily
-## pads).
+## pads). A flame's throw asks it at every place weighed, and within a frame the answer stands,
+## as what it has worked out about places does (`BrainNotice.worked`).
 func on_a_bridge(other: Wizard) -> bool:
+	var worked: Dictionary = brain.notice.worked()
+	var bridged: Dictionary = worked.get_or_add("bridged", {})
+	if not bridged.has(other):
+		bridged[other] = _carried(other)
+	return bridged[other]
+
+
+func _carried(other: Wizard) -> bool:
 	# what carries them is seen with them, or not at all
 	if brain.sight.is_lure(other) or not wizard.eyes.sees_node(other):
 		return false
@@ -138,11 +147,24 @@ func on_a_bridge(other: Wizard) -> bool:
 
 ## Whether there is a thicket of thorns along the ground at a point.
 func thicket_at(at: Vector2) -> bool:
-	for node in brain.notice.bearing_on(&"danger", at):
-		if (node is Bramble and not node.line.is_empty()
-				and GestureTemplates.bounds(node.line).grow(40.0).has_point(at)):
+	var worked: Dictionary = brain.notice.worked()
+	if not worked.has("thickets"):
+		worked["thickets"] = _thickets()
+	for box: Rect2 in worked["thickets"]:
+		if box.has_point(at):
 			return true
 	return false
+
+
+## Where the thickets it knows of are. A flame's throw asks at every place weighed, and every thing
+## that harms was gone through for each: they are picked out once, for as long as what it has seen
+## stands.
+func _thickets() -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	for node in brain.notice.bearing_on(&"danger", Vector2.ZERO):
+		if node is Bramble and not node.line.is_empty():
+			boxes.append(GestureTemplates.bounds(node.line).grow(40.0))
+	return boxes
 
 
 ## Whether a body can be walked along the ground to a distance sideways without a wall in the way
