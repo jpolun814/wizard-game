@@ -18,9 +18,15 @@ const NEEDS_GROUND := ["Stone Wall", "Stalagmite", "Sinkhole", "Bramble", "Flami
 const NOT_NEEDED_IN_THE_AIR := ["Updraft", "Featherfall", "Rocket Jump"]
 
 
-## The word to show when a wizard cannot cast this spell where it is ("No ground", "No need"), or ""
-## when it can.
+## Spells that give the wizard another body, which has to fit where they stand.
+const FORMS := {"Wild Shape": FormBody.BEAR, "Golem": FormBody.GOLEM}
+
+
+## The word to show when a wizard cannot cast this spell where it is ("No ground", "No need", "Too
+## big"), or "" when it can.
 static func refusal(wizard: Wizard, spell: String) -> String:
+	if FORMS.has(spell) and FormBody.room(wizard, FORMS[spell]) == Vector2.INF:
+		return FormBody.TOO_BIG
 	if spell == "Lodestone" and Lodestone.out(wizard):
 		return "Still out"
 	if wizard.flying:

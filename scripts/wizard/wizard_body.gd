@@ -137,7 +137,7 @@ static func check_death(w: Wizard) -> void:
 		# early, and does not know of a second chance)
 		return
 	if w.bear.on and w.max_stamina <= 0.0 and not w.dead:
-		w.bear.end()  # the bear is beaten, and not the wizard
+		w.bear.end(true)  # the bear is beaten, and not the wizard
 		return
 	if w.max_stamina <= 0.0 and not w.dead:
 		var world := w.get_tree().get_first_node_in_group(&"world") as World

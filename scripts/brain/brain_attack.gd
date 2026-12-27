@@ -53,6 +53,12 @@ static func warned_from(seconds: float, speed: float, dist: float) -> float:
 	return seconds + dist / speed
 
 
+
+## Half the width a body in a row of the picture takes, as these sums have it.
+static func _half(body: Dictionary) -> float:
+	return FormBody.half_of(body, HALF_BODY)
+
+
 ## The chance that it finds a body that has this much warning of it.
 static func landing(does: Dictionary, warned: float, target: Dictionary) -> float:
 	return landing_on(does, warned, target, doing(target), pace_about(target))
@@ -80,7 +86,7 @@ static func landing_on(does: Dictionary, warned: float, target: Dictionary, kind
 		return float(BrainPriors.data()["hit"]["still"]["aim"])
 	if by == "target":  # put straight onto a body: the share recorded casts of such spells drew blood
 		return BrainPriors.num("on_target")
-	var clear: float = (float(does.get("half", HALF_BODY)) + HALF_BODY) / pace
+	var clear: float = (float(does.get("half", HALF_BODY)) + _half(target)) / pace
 	# what walks after them: it catches whoever is not quicker, and the quicker only while they stop
 	if by == "creature" or by == "body":
 		return clampf(float(does.get("speed", 0.0)) / pace, 0.0, 1.0)
@@ -95,7 +101,8 @@ static func time_in(does: Dictionary, target: Dictionary) -> float:
 	if does.get("follows", false) or does.has("pull") or does["by"] in ["creature", "body"]:
 		return lasts
 	var pace := maxf(BrainPicture.pace_of(target), 1.0)
-	var out: float = (float(does.get("half", HALF_BODY)) + HALF_BODY) / pace + reaction_median()
+	var out: float = ((float(does.get("half", HALF_BODY)) + _half(target)) / pace
+		+ reaction_median())
 	# it strikes a footfall: one who cannot step is not struck, one standing is struck when they step
 	# off
 	if does.get("steps", false):
@@ -282,8 +289,8 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 	var ok := false
 	match by:
 		"dash":
-			var past := (dist + HALF_BODY * 2.0) * signf(target.x - wizard.global_position.x)
-			ok = (dist > HALF_BODY and wizard.is_on_floor() and brain.ground.over_ground(past).y
+			var past := (dist + _half(foe) * 2.0) * signf(target.x - wizard.global_position.x)
+			ok = (dist > _half(foe) and wizard.is_on_floor() and brain.ground.over_ground(past).y
 					- wizard.global_position.y < brain.ground.jump_rise())
 		"front":
 			ok = dist < float(does.get("reach", does.get("half", 0.0)))
@@ -338,7 +345,7 @@ func still_there(spell: Spell, foe: Dictionary) -> bool:
 	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
 	if float(does.get("lasts", 0.0)) <= 0.0 or not does["by"] in ON_THE_SPOT:
 		return false
-	var half := float(does.get("half", 0.0)) + HALF_BODY
+	var half := float(does.get("half", 0.0)) + _half(foe)
 	var there: Vector2 = foe["center"]
 	for thing: Variant in wizard.made.get(spell.spell_name, []):
 		if (not is_instance_valid(thing) or not thing is Node2D
@@ -348,7 +355,7 @@ func still_there(spell: Spell, foe: Dictionary) -> bool:
 		# wide it lies is under them as far as it reaches; a thing at one point, out to its half.)
 		var box := Elements.harm_box(thing as Node2D)
 		var nearest := there.clamp(box.position, box.end)
-		if (absf(nearest.x - there.x) <= (HALF_BODY if box.size.x > 0.0 else half)
+		if (absf(nearest.x - there.x) <= (_half(foe) if box.size.x > 0.0 else half)
 				and wizard.eyes.on_screen(nearest)):
 			return true
 	return false
@@ -454,10 +461,10 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 			off.x *= signf((foe["center"] as Vector2).x - wizard.center().x)
 		var from := ((foe["center"] as Vector2) + off).distance_to(wizard.center())
 		cost += states_worth(spell, brain.picture.me, theirs, theirs, level, from)
-	elif (does.get("hits_caster", false) and mine < float(does["half"]) + HALF_BODY
+	elif (does.get("hits_caster", false) and mine < float(does["half"]) + _half(brain.picture.me)
 			and (not digs(spell) or brain.ground.on_rock(wizard.global_position))):
 		var me: Dictionary = brain.picture.me
-		var clear := (float(does["half"]) + HALF_BODY - mine) / maxf(BrainPicture.pace_of(me), 1.0)
+		var clear := (float(does["half"]) + _half(me) - mine) / maxf(BrainPicture.pace_of(me), 1.0)
 		caught = 1.0 if warned < clear else 0.0
 		cost += (harm_to(spell, me, mine, level)
 			+ states_worth(spell, me, theirs, theirs, level)) * caught
@@ -469,7 +476,7 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 			{"feet": wizard.global_position, "center": wizard.center()}, foe):
 		cost += shock_to(spell, brain.picture.me, level) * (1.0 - caught)
 	if ("fire" in spell.made_of and wizard.is_oiled() and does["by"] in ON_THE_SPOT
-			and mine < float(does.get("half", 0.0)) + HALF_BODY):
+			and mine < float(does.get("half", 0.0)) + _half(brain.picture.me)):
 		cost += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
 	return cost
 

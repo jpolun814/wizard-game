@@ -115,7 +115,7 @@ static func crossed_by(brain: WizardBrain, boxes: Array) -> bool:
 	var from := brain.wizard.global_position
 	for to in points:
 		for box: Rect2 in boxes:
-			var wide := box.grow(Wizard.SHAPE_RADIUS)
+			var wide := box.grow(FormBody.half_width(FormBody.of(brain.wizard)))
 			var corners := PackedVector2Array([wide.position, Vector2(wide.end.x, wide.position.y), wide.end,
 				Vector2(wide.position.x, wide.end.y)])
 			if (wide.has_point(to)

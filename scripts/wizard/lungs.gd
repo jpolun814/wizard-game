@@ -51,8 +51,8 @@ func surface() -> float:
 
 ## True when the wizard's head is under the surface of water.
 func submerged() -> bool:
-	return (_time > 0.0 and not _lava and wizard.global_position.y - Wizard.BODY_HEIGHT
-			+ HEAD_BELOW > _surface)
+	var tall := FormBody.height(FormBody.of(wizard))
+	return _time > 0.0 and not _lava and wizard.global_position.y - tall + HEAD_BELOW > _surface
 
 
 ## True while the wizard holds their breath, for any reason: under water, in the Blessing of the

@@ -8,13 +8,14 @@ extends RefCounted
 ## `WildShape.blow`, `GolemForm.blow`), and whoever weighs a blow asks here with the same.
 
 
-## Whether a blow of one who stands at `feet`, turned to `facing` (1 or -1), meets a hitbox.
+## Whether a blow of one who stands at `feet`, turned to `facing` (1 or -1), meets a hitbox. `form`
+## is the body the striker has (see FormBody).
 static func meets(world: World2D, feet: Vector2, facing: float, blow: Drawn,
-	hitbox: Touching) -> bool:
+	hitbox: Touching, form := "") -> bool:
 	var at := Transform2D(0.0, feet)
 	if not blow.meets(hitbox, at):
 		return false
-	var middle := Touching.wizard_at(feet).bounds.get_center()
+	var middle := Touching.wizard_at(feet, form).bounds.get_center()
 	var reach := maxf(-blow.bounds.position.x, blow.bounds.end.x)
 	var open := Beam.to_stone(world, middle, Vector2(facing, 0.0), reach)
 	# (stone against the striker: what is drawn there is still where their own body is)
@@ -27,6 +28,7 @@ static func struck(by: Wizard, blow: Drawn) -> Array[Node2D]:
 	var world := by.get_world_2d()
 	var way := WizardStance.turned(by)
 	for body: Node2D in SpellTargets.all(by.get_tree()):
-		if body != by and meets(world, by.global_position, way, blow, Touching.of(body)):
+		if body != by and meets(world, by.global_position, way, blow, Touching.of(body),
+				FormBody.of(by)):
 			out.append(body)
 	return out

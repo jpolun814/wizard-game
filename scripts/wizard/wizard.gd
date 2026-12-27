@@ -461,7 +461,7 @@ func _ready() -> void:
 
 ## The middle of the wizard's body in the world. Spells and enemies aim here, not at the feet.
 func center() -> Vector2:
-	return global_position + WizardShow.center_offset()
+	return global_position + WizardShow.center_offset(self)
 
 
 ## Encases the wizard in ice: it cannot move for the same time an enemy stays frozen. The ice holds
@@ -669,8 +669,8 @@ func silenced() -> bool:
 func faint(seconds := FAINT_TIME) -> void:
 	if dead or fainted or is_likeness():
 		return
-	bear.end()  # the bear is knocked out of the wizard
-	golem.end()
+	bear.end(true)  # the bear is knocked out of the wizard
+	golem.end(true)
 	fainted = true
 	faint_left = seconds
 	stamina = 0.0

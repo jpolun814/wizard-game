@@ -171,11 +171,12 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 			var facing := 1.0 if foe["feet"].x >= feet.x else -1.0
 			var blow := (GolemForm.blow("release", facing) if wizard.golem.on
 					else WildShape.swing(facing))
-			if Fist.meets(world, feet, facing, blow, Touching.wizard_at(foe["feet"])):
+			if Fist.meets(world, feet, facing, blow,
+					Touching.wizard_at(foe["feet"], FormBody.shown(foe)), FormBody.of(wizard)):
 				best = maxf(best,
 					hit * brain.threat.worth_of(foe) * float(BrainPriors.data()["hit"]["all"]["aim"]))
 		return best
-	var from := feet + WizardShow.center_offset()
+	var from := feet + WizardShow.center_offset(wizard)
 	for entry: Dictionary in _blows:
 		var foe: Dictionary = entry["foe"]
 		if not is_instance_valid(foe["w"]):  # gone since it was noted

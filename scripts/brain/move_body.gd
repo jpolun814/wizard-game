@@ -27,6 +27,9 @@ var pace := Wizard.SPEED
 var time := 0.0
 var drive := {}                # a drive that is on, and when it began
 var drive_from := 0.0
+# half its width and the room it needs: a wizard's, or those of the form it has (see FormBody)
+var half := HALF
+var tall := TALL
 # places of rising air: {"at": the foot of it, "lift": the effect}
 var lifts: Array[Dictionary] = []
 var jets: Array[Dictionary] = []    # places that throw: {"at", "throw", "from", "to", "next"}
@@ -50,6 +53,8 @@ func copy() -> MoveBody:
 	other.time = time
 	other.drive = drive
 	other.drive_from = drive_from
+	other.half = half
+	other.tall = tall
 	other.lifts = lifts
 	for jet in jets:
 		other.jets.append(jet.duplicate())
@@ -154,8 +159,8 @@ func fly(dir: float, until: float) -> bool:
 		# across
 		if vx != 0.0:
 			var nx := x + vx * STEP
-			var side := int((nx + (HALF if vx > 0.0 else -HALF)) / TILE) if nx > HALF else -1
-			var head := int((y - TALL) / TILE) if y > TALL else 0
+			var side := int((nx + (half if vx > 0.0 else -half)) / TILE) if nx > half else -1
+			var head := int((y - tall) / TILE) if y > tall else 0
 			var foot := int((y - corner) / TILE) if y > corner else 0
 			if side < 0 or side >= width:
 				nx = x
@@ -179,12 +184,12 @@ func fly(dir: float, until: float) -> bool:
 			x = nx
 		# up or down
 		var ny := y + vy * STEP
-		var c0 := maxi(int((x - HALF + 2.0) / TILE), 0)
-		var c1 := mini(int((x + HALF - 2.0) / TILE), width - 1)
+		var c0 := maxi(int((x - half + 2.0) / TILE), 0)
+		var c1 := mini(int((x + half - 2.0) / TILE), width - 1)
 		if vy < 0.0:
-			var r := int((ny - TALL) / TILE) if ny > TALL else -1
+			var r := int((ny - tall) / TILE) if ny > tall else -1
 			if r >= 0 and r < height and (solid[r * width + c0] != 0 or solid[r * width + c1] != 0):
-				ny = float(r + 1) * TILE + TALL
+				ny = float(r + 1) * TILE + tall
 				vy = 0.0
 		elif ny + 0.5 > 0.0:
 			var r := int((ny + 0.5) / TILE)
@@ -248,23 +253,23 @@ func tick(dir: float) -> void:
 func _move(by: Vector2) -> void:
 	if by.x != 0.0:
 		var x := at.x + by.x
-		var side := x + signf(by.x) * HALF
-		if map.solid_span(side, at.y - TALL, at.y - (CORNER if launched else SNAG)):
+		var side := x + signf(by.x) * half
+		if map.solid_span(side, at.y - tall, at.y - (CORNER if launched else SNAG)):
 			var column := floorf(side / TILE)
-			x = column * TILE - HALF - 0.1 if by.x > 0.0 else (column + 1.0) * TILE + HALF + 0.1
+			x = column * TILE - half - 0.1 if by.x > 0.0 else (column + 1.0) * TILE + half + 0.1
 			air_x = 0.0
 			shove.x = 0.0
 		at.x = x
 	var y := at.y + by.y
 	if by.y < 0.0:
 		grounded = false
-		if map.solid_row(at.x - HALF + 2.0, at.x + HALF - 2.0, y - TALL):
-			y = (floorf((y - TALL) / TILE) + 1.0) * TILE + TALL
+		if map.solid_row(at.x - half + 2.0, at.x + half - 2.0, y - tall):
+			y = (floorf((y - tall) / TILE) + 1.0) * TILE + tall
 			speed_y = 0.0
 			drive = {}
 		at.y = y
 	else:
-		var hit := map.solid_row(at.x - HALF + 2.0, at.x + HALF - 2.0, y + 0.5)
+		var hit := map.solid_row(at.x - half + 2.0, at.x + half - 2.0, y + 0.5)
 		if hit:
 			at.y = floorf((y + 0.5) / TILE) * TILE
 			speed_y = 0.0

@@ -80,10 +80,12 @@ func meets_box(rect: Rect2) -> bool:
 
 
 ## The hitbox of a wizard stood with their feet at a place: what the AI asks about where it saw one.
-static func wizard_at(feet: Vector2) -> Touching:
+## `form` is the body it was seen to have (see FormBody).
+static func wizard_at(feet: Vector2, form := "") -> Touching:
 	var out := Touching.new()
-	var shape := _wizard()
-	var at := Transform2D(0.0, feet) * _standing_at
+	var shape := _wizard() if form == "" else FormBody.shape(form)
+	var at := Transform2D(0.0, feet) * (_standing_at if form == ""
+		else Transform2D(0.0, FormBody.place(form)))
 	out.bounds = at * shape.get_rect()
 	out._shapes.append(shape)
 	out._places.append(at)
@@ -184,6 +186,11 @@ static func asked_box(reach: Rect2) -> Rect2:
 	var body := _standing_at * _wizard().get_rect()  # (with the feet at the origin)
 	return reach.grow_individual(body.end.x, body.end.y + ASKED_HIGH, -body.position.x,
 		-body.position.y - ASKED_LOW)
+
+
+## The shape of a wizard's own body, as its scene has it.
+static func standing_shape() -> Shape2D:
+	return _wizard()
 
 
 static func _wizard() -> Shape2D:

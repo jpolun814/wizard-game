@@ -118,6 +118,13 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
 
 
+## A golem that had no room to stand up in says so to whoever's wizard it was.
+func say_too_big(wizard: Wizard) -> void:
+	if wizard == arena.player or is_remote(wizard):
+		_say(FormBody.TOO_BIG, Color(0.75, 0.75, 0.82), wizard.center() + Vector2(0, -60), wizard,
+			true)
+
+
 ## A wizard's stroke has been read. It pays for the spell first.
 func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
 	wizard: Wizard) -> void:
@@ -225,6 +232,8 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
+	if limit == FormBody.TOO_BIG:  # (a misfire, and paid for as one)
+		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	return _finds_nothing(spell, aim, origin, wizard)

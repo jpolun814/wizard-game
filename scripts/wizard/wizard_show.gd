@@ -149,9 +149,9 @@ static func rear_up(w: Wizard, seconds: float) -> void:
 	w.sprite.set_frame_and_progress(0, 0.0)
 
 
-## The middle of the wizard's body, relative to its feet.
-static func center_offset() -> Vector2:
-	return Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
+## The middle of a wizard's body, relative to its feet: of its own, or of the form `w` has.
+static func center_offset(w: Wizard = null) -> Vector2:
+	return Vector2(0, -FormBody.height("" if w == null else FormBody.of(w)) * 0.5)
 
 
 ## Picks the animation for what the wizard is doing, faces the way it is moving, and flashes when

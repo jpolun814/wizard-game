@@ -260,7 +260,8 @@ func _out_of_harm_step() -> Variant:
 			return _out * brain.flat_out()
 	elif wizard.is_on_floor() and _out != 0.0:
 		# (a body's width off it)
-		if not harms_at(brain.ground.over_ground(-_out * 2.0 * AttackModel.HALF_BODY)):
+		if not harms_at(brain.ground.over_ground(
+				-_out * 2.0 * FormBody.half_of(brain.picture.me, AttackModel.HALF_BODY))):
 			_out = 0.0
 		else:  # it goes on till it is well clear, or it would only step back into it
 			if wizard.is_on_wall():
@@ -283,20 +284,21 @@ func _dash_for_harm(steer: Dictionary) -> float:
 		return NAN
 	# how far it goes before it can answer what it sees
 	var stop := brain.picture.paces().covered(brain.reaction_time())
+	var wide := 2.0 * FormBody.half_of(brain.picture.me, AttackModel.HALF_BODY)  # its own body's width
 	var into: bool = steer["jump"] and _lands_in_harm()  # the leap it is about to make
 	var clear := ahead == _clear_dir and brain.clock < _clear_until and not into
 	var near := not clear and (_harm_ahead(ahead * stop * 0.5) or _harm_ahead(ahead * stop))
-	if not clear and (near or into or _harm_ahead(ahead * (stop + 2.0 * AttackModel.HALF_BODY))):
+	if not clear and (near or into or _harm_ahead(ahead * (stop + wide))):
 		# harm lies on the way. One sum for all of it: it goes on when what that would take is less than
 		# what not going on would cost
 		var harm := _harm_to_go()
-		var at := ahead * (stop + 2.0 * AttackModel.HALF_BODY)
+		var at := ahead * (stop + wide)
 		for off: float in [ahead * stop * 0.5, ahead * stop]:
 			if _harm_ahead(off):
 				at = off
 				break
 		if harm < wizard.max_stamina and harm < _cost_of_stopping(at, into):
-			dash = brain.picture.paces().seconds(stop + 2.0 * AttackModel.HALF_BODY)
+			dash = brain.picture.paces().seconds(stop + wide)
 			return NAN
 		brain.route.hold_leap()
 		brain.route.wait()
@@ -577,7 +579,7 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 	var slowed := _leaping.at() < Wizard.SPEED
 	var stamp := [wizard.nav.get_instance_id(), wizard.nav.version, perils.size(), acting,
 		ceili(wizard.max_stamina / 10.0), brain.explore.seen.size(), wizard.golem.on,
-		int(_paces.at()), int(_leaping.at())]
+		wizard.bear.on, int(_paces.at()), int(_leaping.at())]
 	if stamp != _stamp:
 		_stamp = stamp
 		_ways = {}
@@ -610,17 +612,21 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 
 ## How many of a way's tiles its body, as it is now, can come to.
 func _can_go(way: Array[Vector2i], slowed: bool) -> int:
-	if wizard.golem.on or slowed:
+	if WizardShow.shifted(wizard) or slowed:
 		for k in range(1, way.size()):
 			if not _can_make(way[k - 1], way[k]):
 				return k
 	return way.size()
 
 
-## Whether its body, as it is now, can make a move of the map of ways, which is a wizard's: a golem
-## leaps neither so high nor so far, and a slowed body not so far. (It climbs a vine and walks as a
-## wizard does.)
+## Whether its body, as it is now, can make a move of the map of ways, which is a wizard's: a bear
+## or a golem is too big for some places, a golem leaps neither so high nor so far, and a slowed
+## body not so far. (It climbs a vine and walks as a wizard does.)
 func _can_make(from: Vector2i, to: Vector2i) -> bool:
+	var body := (FormBody.BEAR if wizard.bear.on
+			else (FormBody.GOLEM if wizard.golem.on else ""))
+	if body != "" and wizard.nav.has_ground() and not wizard.nav.ground().holds(to, body):
+		return false
 	if not WorldNav.leaps(from, to):
 		return true
 	if wizard.golem.on:

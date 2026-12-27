@@ -44,8 +44,10 @@ static func get_out_of_rock(w: Wizard, delta: float, was_at: Vector2) -> void:
 ## say what is inside one).
 static func in_rock(w: Wizard) -> bool:
 	var world := w.get_tree().get_first_node_in_group(&"world") as World
-	return (world != null and world.in_rock(w.global_position + Vector2(0.0, -24.0))
-		and world.in_rock(w.global_position + Vector2(0.0, -40.0)))
+	# (24 and 40 px up a wizard, and as far up another body)
+	var tall := FormBody.height(FormBody.of(w)) / Wizard.BODY_HEIGHT
+	return (world != null and world.in_rock(w.global_position + Vector2(0.0, -24.0 * tall))
+		and world.in_rock(w.global_position + Vector2(0.0, -40.0 * tall)))
 
 
 ## Out of the bottom of the world (a hole in the bedrock, or a body pushed through it), for every

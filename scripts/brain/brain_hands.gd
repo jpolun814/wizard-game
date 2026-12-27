@@ -381,7 +381,7 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 ## Whether a blow struck now, the way its body is turned, meets a rival where the picture has them.
 func _meets(foe: Dictionary, blow: Drawn) -> bool:
 	return Fist.meets(wizard.get_world_2d(), wizard.global_position, WizardStance.turned(wizard),
-		blow, Touching.wizard_at(foe["feet"]))
+		blow, Touching.wizard_at(foe["feet"], FormBody.shown(foe)), FormBody.of(wizard))
 
 
 ## The chance that a blow lands which shows itself this long before it does: it is on the mark, and
