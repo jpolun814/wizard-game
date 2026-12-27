@@ -178,6 +178,13 @@ static func throws_into(does: Dictionary) -> bool:
 	return does.get("way", "") == "away" and float(does.get("throw", 0.0)) > 0.0
 
 
+## Whether fire could take anything from a body at these feet: there are thorns there, or it is
+## held up where it stands. Where not, `burned` comes to nothing, whatever the stakes.
+func catches(body: Dictionary, feet: Vector2) -> bool:
+	return (brain.ground.thicket_at(feet + WizardShow.center_offset())
+			or feet == body["feet"] and brain.ground.on_a_bridge(body["w"]))
+
+
 ## Fire takes what they stand on, or sets what stands round them alight.
 func burned(made_of: Array, body: Dictionary, feet: Vector2, stakes: Stakes) -> float:
 	var total := 0.0

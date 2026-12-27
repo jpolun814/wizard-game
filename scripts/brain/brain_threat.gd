@@ -227,7 +227,8 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 			kept[far_off] = brain.throws.moved(row["does"], me, there, from, 0.0, stakes)
 		total += float(pair[1]) * float(kept[far_off])
 	total += _into_lava(thrown, from, feet)
-	if float(thrown["fire"]) > 0.0:  # the same for every flame
+	# (the same for every flame; the stakes are made only where there is something for it to take)
+	if float(thrown["fire"]) > 0.0 and brain.throws.catches(me, feet):
 		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
 			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
 	return total

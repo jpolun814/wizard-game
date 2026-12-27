@@ -322,6 +322,27 @@ func test_rows_gathered_once_are_priced_at_every_place_as_fresh_ones_are() -> vo
 	assert_gt(seen.size(), 2, "the places are not all alike")
 
 
+## Fire under a body takes something only where there are thorns or it is held up.
+func test_where_fire_would_take_something_the_stakes_are_asked_for() -> void:
+	await _stands(2, 160.0)
+	var me: Dictionary = _brain.picture.me
+	var stakes := ThrowPrice.Stakes.new(10.0, 10.0, func(_at: Vector2) -> float: return 0.0)
+	var feet: Vector2 = me["feet"]
+	assert_false(_brain.throws.catches(me, feet), "bare floor")
+	assert_eq(_brain.throws.burned(["fire"], me, feet, stakes), 0.0)
+	var bramble := Bramble.new()
+	bramble.line = PackedVector2Array([feet + Vector2(-48.0, -8.0), feet + Vector2(48.0, -8.0)])
+	bramble.add_to_group("danger")
+	_lab.add_child(bramble)
+	bramble.set_physics_process(false)
+	await wait_physics_frames(1)
+	_brain.clock += 100.0
+	_brain.notice.look()
+	assert_true(_brain.throws.catches(me, feet), "in the thorns")
+	assert_gt(_brain.throws.burned(["fire"], me, feet, stakes), 0.0)
+	bramble.free()
+
+
 ## Held to what a thrown wizard does: a throw aside at one known speed, with no keys pressed.
 func test_a_throw_aside_goes_as_far_as_the_body_flies() -> void:
 	var body := _wizard_at(TestStage.floor_spot(_lab, 6))
