@@ -219,6 +219,7 @@ func host() -> Error:
 	queues = {}
 	_gates = NetInput.Gates.new()
 	_ticks = 0
+	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
 	var error := enet.create_server(_port(), SEATS - 1)
 	if error != OK:
@@ -262,10 +263,11 @@ func join(address: String) -> Error:
 	return OK
 
 
-## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone.
+## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone at
+## once; what was said before this still reaches the others (see NetLeaving).
 func leave() -> void:
 	if online():
-		multiplayer.multiplayer_peer.close()
+		NetLeaving.let_go(self, multiplayer.multiplayer_peer)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
 	_scenes = {}

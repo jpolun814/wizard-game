@@ -17,7 +17,7 @@ Friends play together over a network: one hosts, the others join by address. It 
 
 | Piece | Where | What it does |
 |---|---|---|
-| `Net` autoload | `scripts/core/net.gd` | host / join / leave, the roster (people in seat order, the host first), which scene each machine is in, `Net.send(node, method, args)` (an rpc to every machine in the same scene) |
+| `Net` autoload | `scripts/core/net.gd` | host / join / leave, the roster (people in seat order, the host first), which scene each machine is in, `Net.send(node, method, args)` (an rpc to every machine in the same scene). `Net.leave()` is done at once here, and the old line lives on until what was said before has arrived (`NetLeaving`: `peer_disconnect_later`, never a bare `close()`, which throws the queue away) |
 | First screen | `scenes/menu.tscn`, `scripts/screens/menu.gd` | the main scene: Play alone, Host a game, Join (address box, remembered in `user://settings.cfg`) |
 | A wizard on another machine | `scripts/wizard/wizard.gd` (`share`, `is_person`, `is_likeness`, `_follow`, `_tell_others`) | a *likeness*: the same `Wizard` scene with a `MultiplayerSynchronizer` added, driven by the machine that owns it |
 | Casting | `arena.casting.by` -> `_everywhere` / `arena.spawn_seen` | the driving machine pays for the spell, then every machine spawns the same spell from the same origin with the same random seed |

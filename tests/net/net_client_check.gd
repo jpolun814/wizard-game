@@ -204,10 +204,6 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 		_finish("no wall was raised in the waiting room")
 		return Vector2.INF
 	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position
-	# between friends it stands here at once, and word of it goes out with a later frame: leaving
-	# closes the line with what has not gone yet (a player is longer than that on the way to the menu)
-	for _i in 30:
-		await tree.physics_frame
 	return stood_at
 
 
