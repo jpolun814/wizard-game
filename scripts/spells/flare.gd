@@ -137,7 +137,6 @@ func is_flame() -> bool:
 	return not unseen
 
 
-## It goes out (Elements: water puts it out, whatever the water is; wind does by `snuff`).
 ## Its little flame (none for the sight a chant gives, which is no flame).
 func flame_shape() -> Pieces:
 	var out := Pieces.new()
@@ -146,6 +145,7 @@ func flame_shape() -> Pieces:
 	return out
 
 
+## It goes out (Elements: water puts it out, whatever the water is; wind does by `snuff`).
 func quench() -> void:
 	if not unseen:
 		queue_free()

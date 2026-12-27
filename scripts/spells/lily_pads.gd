@@ -12,9 +12,9 @@ const SINK_SECONDS := 1.0
 const PAD_FLOAT_REACH := 320.0
 const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
-# the spell's level when cast (SpellCast.add sets it)
 const ABOVE := 10.0    # how far over the water the box of the pads reaches
 
+# the spell's level when cast (SpellCast.add sets it)
 var level := 1
 var seconds := 0.0
 var pad_width := 0.0
