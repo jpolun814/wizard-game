@@ -25,6 +25,7 @@ from godot_path import find_godot
 ROOT = Path(__file__).resolve().parent.parent
 ERROR_PATTERNS = re.compile(r"\b(?:SCRIPT ERROR|Parse Error|ERROR:)")
 IGNORE_FILE = ROOT / "tests" / "engine_error_ignore.txt"
+LOG_DIR = ROOT / "reports" / "test_logs"  # the last run's logs, written over by the next (Git ignores reports/)
 NET_CHECK_SCENE = "res://tests/net/net_client_check.tscn"
 SOAK_A_BIOMES = "graveyard,mountains,ashlands,castle,portals"
 SOAK_B_BIOMES = "jungle,underground,ocean,sky"
@@ -398,16 +399,26 @@ def main() -> int:
         "--layer", choices=["static", "lint", "unit", "scene", "net", "soak"], help="Run one layer."
     )
     parser.add_argument("--seed", type=int, default=1, help="Seed for soak jobs (default 1).")
-    parser.add_argument("--log-dir", default="", help="Directory to write job .log files into.")
+    parser.add_argument(
+        "--log-dir", type=Path, default=LOG_DIR,
+        help="Directory to write job .log files into (default reports/test_logs).",
+    )
     parser.add_argument("filter", nargs="?", default="", help="Substring filter for job names.")
     args = parser.parse_args()
+    # what the jobs' programs write (a user folder each) goes with the run, however it ends; the logs stay
+    with tempfile.TemporaryDirectory(prefix="wizard_tests_", ignore_cleanup_errors=True) as made:
+        run_dir = Path(made)
+        failed = run(args, run_dir)
+    if run_dir.exists():
+        print(f"Could not remove all of {run_dir}: a program may still be using it.")
+    return failed
 
+
+def run(args: argparse.Namespace, run_dir: Path) -> int:
+    """Runs the jobs asked for and says how they went. Gives how many failed."""
     godot = find_godot()
     ignores = load_ignore_patterns()
-    stamp = time.strftime("%Y%m%d_%H%M%S")
-    run_dir = Path(tempfile.gettempdir()) / "wizard_tests" / f"run_{stamp}"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    log_dir = Path(args.log_dir).resolve() if args.log_dir else run_dir
+    log_dir = args.log_dir.resolve()
     log_dir.mkdir(parents=True, exist_ok=True)
 
     jobs = build_jobs(godot, run_dir, log_dir, ignores, args.seed)
