@@ -7,7 +7,7 @@ The stone is plain gray on purpose. A wizard who becomes a Golem (scripts/wizard
 texture of the ground they stand on (the `stone` of scripts/fx/wizard_body.gdshader), shaded by how light or dark the gray is here. So the light, the form and the
 cracks are all drawn in gray, and only the embers, the eyes and the moss have colors of their own.
 
-Never edit the PNGs by hand: change this file and run it. Every frame is 128 x 112, facing right, standing on the bottom row.
+Never edit the PNGs by hand: change this file and run it. Every frame is 152 x 112, facing right, standing on the bottom row. The golem's middle is the frame's middle, and it is wide enough that no pose touches a side.
 """
 import math
 import os
@@ -23,8 +23,11 @@ from rig import ramp, ik, ORB  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "art", "mobs", "golem")
-W, H = 128, 112
-CX, GY = 62, 111
+W, H = 152, 112
+CX, GY = W // 2 - 2, 111
+# The faces of a rock are chosen among its pixels this near the frame's middle (see rocky), so that the room a swinging fist needs at the sides
+# does not move the light and the cracks on the rest of it: widening the frame only shows more of the same rock.
+FACED = 64
 
 # light, mid, dark, deep: the value is all that is used (the ground's own colors go over it)
 STONE = ramp("#d2d2d2", "#9c9c9c", "#686868", "#2c2c2c")
@@ -73,7 +76,10 @@ def rocky(cv, ms, seed, facets=4, spread=0.5, bias=0.0):
         return
     ys, xs = np.nonzero(m)
     rng = np.random.RandomState(seed)
-    pick = rng.choice(len(xs), size=min(facets, len(xs)), replace=False)
+    near = np.nonzero((xs >= W // 2 - FACED) & (xs < W // 2 + FACED))[0]
+    if not len(near):
+        near = np.arange(len(xs))
+    pick = near[rng.choice(len(near), size=min(facets, len(near)), replace=False)]
     sx, sy = xs[pick], ys[pick]
     tilt = rng.uniform(-spread, spread, size=len(pick))
     d = (xs[:, None] - sx[None, :]) ** 2 + (ys[:, None] - sy[None, :]) ** 2
