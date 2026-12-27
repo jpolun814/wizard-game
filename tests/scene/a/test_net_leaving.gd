@@ -58,6 +58,34 @@ func test_a_host_that_has_left_can_host_again_at_once() -> void:
 	OS.unset_environment("WIZARD_PORT")
 
 
+## Two lines that close in the same moment are read together: nothing may be said to the second
+## while the first is seen to.
+func test_two_who_leave_in_the_same_moment_are_told_nothing() -> void:
+	# (the engine's own word to the others that a peer has gone goes before any script hears of it:
+	# SceneMultiplayer._del_peer. It is switched off here, so that only the game's is looked at.)
+	var api := Net.multiplayer as SceneMultiplayer
+	api.server_relay = false
+	var friends: Array = []
+	for count: int in [1, 2, 3]:
+		friends.append(await _join(count))
+	Net.enter_scene("lab")
+	for friend: Node in friends:
+		friend.enter_scene("lab")
+	await wait_until(func() -> bool: return Net.peers_here().size() == 3, 5.0)
+	# (what a scene does when its people change: it tells those in it)
+	var tell := func() -> void: Net.send(Net, &"_play_log_kept", ["none"])
+	Net.scenes_changed.connect(tell)
+	for friend: Node in friends.slice(0, 2):
+		friend.multiplayer.multiplayer_peer.close()
+		friend.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	await wait_until(func() -> bool: return Net.roster.size() == 2, 5.0)
+	await wait_physics_frames(10)
+	var stayed: Node = friends[2]
+	assert_eq(stayed.roster, Net.roster, "who stayed is told who is left")
+	Net.scenes_changed.disconnect(tell)
+	api.server_relay = true
+
+
 ## Counts the times `net` hears that `peer` wears a look nobody has worn yet, and gives the look.
 func _listen(net: Node, peer: int) -> String:
 	var look: String = Net.looks.rival_look(WorldGraph.PLAYERS - 1)
