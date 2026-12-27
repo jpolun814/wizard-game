@@ -212,7 +212,7 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 		return INF
 	# (in a room with no map of its ground only a step under the feet is looked at, where a pit lies)
 	var deep := DEEP if wizard.nav != null and wizard.nav.has_ground() else 2
-	# (most places have nothing that burns or bites within a throw of them: asked first)
+	# (most places have nothing that burns or kills within a throw of them: asked first)
 	var swept := Rect2(minf(feet.x, feet.x + side * far), feet.y - 6.0, far, deep * ArenaGen.TILE)
 	var near := brain.danger.burning_in(swept.grow(ArenaGen.TILE))
 	if near.is_empty():

@@ -211,23 +211,24 @@ func _near_any(point: Vector2) -> bool:
 	return false
 
 
-## Where what harms, seen or remembered, lies in a box: water, which does not, left out.
-func harms_in(box: Rect2) -> Array[Rect2]:
+## Where in a box what kills or burns, seen or remembered, lies: piranhas, and whatever says its
+## harm is heat. What only hurts otherwise (thorns, spikes, gas) is left out.
+func burns_in(box: Rect2) -> Array[Rect2]:
 	_fresh()
-	if not _worked.has("harm_boxes"):
+	if not _worked.has("burn_boxes"):
 		var boxes: Array[Rect2] = []
 		for node in _gathered():
-			if (is_instance_valid(node) and not node.is_queued_for_deletion()
-					and not (node.has_method("is_water") and node.is_water())):
+			if (is_instance_valid(node) and not node.is_queued_for_deletion() and (node is Piranhas
+					or node.has_method("peril_kind") and node.peril_kind() == Damage.HEAT)):
 				boxes.append(node.peril_box())
 		for row: Remembered in _perils.values():
-			if not row.water:
+			if row.kind == Damage.HEAT:
 				boxes.append(row.box)
-		_worked["harm_boxes"] = boxes
+		_worked["burn_boxes"] = boxes
 	var out: Array[Rect2] = []
-	for harm: Rect2 in _worked["harm_boxes"]:
-		if box.intersects(harm, true):
-			out.append(harm)
+	for burn: Rect2 in _worked["burn_boxes"]:
+		if box.intersects(burn, true):
+			out.append(burn)
 	return out
 
 

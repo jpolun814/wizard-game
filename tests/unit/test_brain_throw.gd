@@ -199,6 +199,39 @@ func test_the_boxes_asked_first_hold_a_shoal() -> void:
 	shoal.free()
 
 
+## What is asked for before the ground is gone over is only what could be lava to a throw.
+func test_thorns_and_their_like_are_not_among_the_boxes_asked_first() -> void:
+	await _stands(2)
+	var box := Rect2(_me.global_position + Vector2(40.0, -40.0), Vector2(64.0, 48.0))
+	var thorns := Thorny.new()
+	thorns.box = box
+	thorns.add_to_group("perils")
+	_lab.add_child(thorns)
+	await wait_physics_frames(40)  # (the list of what harms is gathered again now and then)
+	_brain.notice.look()
+	assert_false(_brain.notice.perils_at(box.get_center()).is_empty(), "it is known")
+	var around := box.grow(16.0)
+	assert_false(_brain.danger.burning_in(around).any(func(found: Rect2) -> bool:
+		return found == box), "not lava")
+	var all := _brain.danger.burning_in(Rect2(_me.global_position - Vector2(600.0, 100.0),
+		Vector2(700.0, 300.0)))
+	assert_false(all.is_empty(), "the pit is")
+	thorns.free()
+
+
+class Thorny extends Node2D:
+	var box := Rect2()
+
+	func peril_at(point: Vector2) -> Dictionary:
+		return {"harm": 5.0, "pace": 1.0} if box.has_point(point) else {}
+
+	func peril_box() -> Rect2:
+		return box
+
+	func undone_by() -> Array:
+		return []
+
+
 ## Held to what a thrown wizard does: a throw aside at one known speed, with no keys pressed.
 func test_a_throw_aside_goes_as_far_as_the_body_flies() -> void:
 	var body := _wizard_at(TestStage.floor_spot(_lab, 6))
