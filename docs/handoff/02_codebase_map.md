@@ -215,7 +215,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 - `scripts/ui/dowsing.gd` (was `scrying.gd`), `scripts/ui/scrying_eye.gd`, `scripts/wizard/eye_mark.gd`, `scripts/ui/circle_mask.gdshader`.
 - Groups: `"leeches"`, `"squalls"` (`Squall.rain`), `"dowsings"`, `"eye_marks"`, `"ground_watchers"` (anything that keeps the ground near it made: a Flaming Sphere, the Scrying Eye's camera;
   read by `World._process`).
-- `Wizard.feather_time`, `Pages.start_empty`/`cluster_of`, `WorldPages._lay_clusters`, `Library.rank_of`/`rating_after`/`average_accuracy`, `SpellData.school_name`.
+- `Wizard.feather_time`, `Pages.start_empty`, `WorldPages._lay_clusters`, `Library.rank_of`/`rating_after`/`average_accuracy`, `SpellData.school_name`.
 
 ## Added 2026-11-06
 - `scripts/core/warmup.gd` (an autoload, `Warmup`): at start-up it loads the pictures and sounds that spells use on other threads (`ResourceLoader.load_threaded_request`), then the spell scripts one a frame on the main thread (never together: a script compiled while its pictures were being read on another core once failed to preload one). Without it the first cast of each spell stalled a frame or several.
@@ -253,7 +253,7 @@ The match (a last-wizard-standing race for pages) runs on these. `World` extends
 
 ## Spell levels and copies (2026-12-13)
 - `Spell.levels`, `levels_strikes`, `levels_helps`, `levels_heal`; readers `strikes_at`, `helps_at`, `heal_at`, `cost_at`, `parts_at`, `grown`, `grown_for`, `damage_line`, `heal_line`, `cost_line`, `level_lines`. Data: `data/spells/*.tres`.
-- `Ledger.level(page)` (0 unknown), `set_test_level`, `version`. Copies: `Pages` (`_lay_copies_in_the_open`), `World.copies_laid`, `copy_columns`, `pages_laid`.
+- `Ledger.level(page)` (0 unknown), `set_test_level`, `version`. Copies: `Pages` (`_lay_copies_in_the_open`), `World.copies_laid`, `pages_laid`.
 - Level mark: `scripts/screens/spellbook.gd` `_level_mark`; art `tools/wizard_parts/level_arrow.py` -> `art/ui/level_arrow.png`.
 - Debug panel levels row: `scripts/ui/debug_panel.gd` `_levels_row`, `set_level`.
 - Brain reads: `brain_attack.gd` (`harm_to`, `states_worth`, `level`), `brain_goals.gd` (`_kit_blow`, `_level_gain`), `plan_spells.gd` (`learn`, `dear_of`), `brain_hands.gd` (`_price`), `wizard_brain.gd` (`ready_to_cast`).

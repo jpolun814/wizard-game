@@ -35,12 +35,8 @@ var carried := false
 # are written to the match record
 var copies_laid := 0
 var copies_made := 0
-# the columns of every page this world laid with a column of its own, and of its copies alone (the
-# no test reads them now)
 # set once the pages are laid: a match recorder that starts later writes their copies
 var pages_laid := false
-var layout_columns := []
-var copy_columns := []
 var stage_time := 0.0     # seconds in this world
 ## Physics ticks this world has run: the clock of what moves in it by a tick (the wind, the swinging
 ## stairs, the snow). A person's machine takes it from the server's word of their body and counts
@@ -560,17 +556,6 @@ func _body_in_rock(at: Vector2) -> bool:
 		if in_rock(at + Vector2(0.0, lift)):
 			return true
 	return false
-
-
-## A teleport (Shadow Step) stops short of any rock: the path is walked back from its end to the
-## first clear spot.
-func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
-	var steps := maxi(1, int(start.distance_to(end) / 8.0))
-	for i in range(steps, -1, -1):
-		var at := start.lerp(end, float(i) / steps)
-		if not _body_in_rock(at):
-			return at
-	return start
 
 
 ## The world's ticks, in seconds, for what moves by them (zero when there is no world).

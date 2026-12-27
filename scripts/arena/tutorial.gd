@@ -431,14 +431,6 @@ func _return_to(column: int) -> void:
 	player.velocity = Vector2.ZERO
 
 
-func thorns_left() -> int:
-	var left := 0
-	for thorns in _thickets:
-		if is_instance_valid(thorns) and not thorns.is_queued_for_deletion():
-			left += 1
-	return left
-
-
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("night_toggle"):
 		return

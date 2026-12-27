@@ -186,9 +186,9 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	var toward := SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF))
 	WizardShow.show_cast(wizard, spell, toward)
 	cast_made.emit(spell, origin, aim, wizard)
-	# where the staff's gem is now that the body is turned as it casts: every machine shows the shot
-	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
-	# picture off at a gem on the other side of the body)
+	# the way the body is turned as it casts, and where the staff's gem is with it so: every machine
+	# shows the shot coming out of this place (its own wizard may not have turned yet, and would cut
+	# the shot's picture off at a gem on the other side of the body)
 	info["turned"] = WizardStance.turned(wizard)
 	info["gem"] = WizardStance.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what rises where they stand

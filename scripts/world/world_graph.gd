@@ -150,8 +150,6 @@ func _scatter_caves(rng: RandomNumberGenerator) -> void:
 				"air": rng.randi_range(CAVE_AIR.x, CAVE_AIR.y), "mouths": [], "role": "cavern"}
 			if spec["air"] > 15 and hw > 20:
 				spec["role"] = "great"
-			elif hw <= 14:
-				spec["role"] = "vault"
 			var near := _cave_box(spec).grow(3)
 			var crowded := rooms.slice(1).any(func(other: Dictionary) -> bool:
 				return near.intersects(_cave_box(other)))
