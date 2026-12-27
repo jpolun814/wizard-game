@@ -23,6 +23,17 @@ static func make_caster(w: Wizard) -> void:
 	w.caster.cast_resolved.connect(w.get_parent().casting.by.bind(w))
 	# a stroke that means nothing costs what it costs a person
 	w.caster.misfired.connect(w.get_parent().casting.misfire_by.bind(w))
+	if Net.netserver and w.brain == null:
+		# what became of each stroke of a person's, for the server's log
+		w.caster.stroke_read.connect(_log_stroke.bind(w))
+		w.caster.stroke_short.connect(func(mask: int, points: PackedVector2Array) -> void:
+			_log_stroke(mask, points, "too short", 0.0, w))
+
+
+static func _log_stroke(mask: int, points: PackedVector2Array, gesture: String, score: float,
+	w: Wizard) -> void:
+	print("server: stroke of %s at tick %d: buttons %d, %d points from %s to %s, read %s %.2f" % [
+		w.name, w.input_tick, mask, points.size(), points[0], points[points.size() - 1], gesture, score])
 
 
 ## The caster that reads a stroke into a spell: a brain's wizard has one always, and a person's is

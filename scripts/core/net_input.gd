@@ -270,6 +270,9 @@ class Queue:
 	const MOST_WAITING := 600
 
 	var applied := 0  # the tick of the last record run
+	# records of theirs were passed over because they were in another scene: the ticks stepped over
+	# next are those, and none that went missing
+	var away := false
 	var owed := Presses.new()
 	var taken_frame := -1  # the physics frame the records were last taken in (see take)
 	# the ticks of real time that no record has been given out for yet, and when that was last counted
@@ -280,14 +283,22 @@ class Queue:
 	var _primed := false
 	var _quiet := 0
 
-	## A packet's records: those not seen yet join the queue (each is sent several times).
-	func add(records: Array) -> void:
+	## A packet's records: those not seen yet join the queue (each is sent several times). Gives how
+	## many ticks were stepped over: records that never came and, with newer ones taken, never will.
+	func add(records: Array) -> int:
+		var missed := 0
 		for rec: InputRecord in records:
 			var newest := applied if _waiting.is_empty() else _waiting[-1].tick
 			if rec.tick > newest:
+				if newest > 0:
+					missed += rec.tick - newest - 1
 				_waiting.append(rec)
+		if away:
+			away = false
+			missed = 0
 		while _waiting.size() > MOST_WAITING:
 			_waiting.pop_front()
+		return missed
 
 	## The records to run this server tick, in order, those marked `late` among them (read, not
 	## walked). Call once a tick. Time is passed in, so a test can run it on a fixed clock.

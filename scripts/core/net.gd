@@ -663,8 +663,14 @@ func _receive_records(packet: PackedByteArray) -> void:
 	if records == null:
 		print("server: ignored a malformed input packet from %s" % connections[sender]["uuid"])
 		return
+	var queue := NetInput.queue_in(queues, sender)
 	if is_here(sender):  # (keys pressed in another scene do not move their wizard in this one)
-		NetInput.queue_in(queues, sender).add(records)
+		var missed := queue.add(records)
+		if missed > 0:
+			print("server: %d ticks of input missing before tick %d from %s" % [missed,
+				(records as Array)[-1].tick, connections[sender]["uuid"]])
+	else:
+		queue.away = true
 
 
 ## The joined person's side: sends its last few records to the server in one packet.
