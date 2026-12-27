@@ -143,13 +143,14 @@ func spell_worth(name: String, level: int) -> float:
 	var states := _states_by_share(spell, level)
 	var blows := _blows_at(name, level)
 	var bands := BrainPriors.distances()
+	var comes_out := brain.hand.slips.chance_at_level(spell)  # (and only if its hand draws it)
 	var per_cast := 0.0
 	for gap: float in blows:  # (out of its reach there is no cast to make)
 		var blow: float = blows[gap] * brain.threat.worth_now()
 		for thrown: Array in _throws_by_share(name, level, gap):
 			for row: Array in states:
 				per_cast += (float(bands[gap]) * float(row[0]) * float(thrown[0])
-					* maxf(blow + float(row[1]) + float(thrown[1]) - price, 0.0))
+					* maxf((blow + float(row[1]) + float(thrown[1])) * comes_out - price, 0.0))
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result

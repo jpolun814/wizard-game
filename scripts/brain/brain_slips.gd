@@ -2,18 +2,13 @@ class_name BrainSlips
 extends RefCounted
 
 ## How an AI wizard's hand slips, and what that does to a stroke it means to draw: its aiming error,
-## and the chance that what it draws is read as the spell it means. A spell whose stroke is another
-## one pointed some way (`misread` in data/ai/stroke_drift.json) is worth less the nearer it is
-## aimed to such a way, as far as this hand's error reaches (#433). The error that is drawn and the
-## error that is weighed are the same figures, from here and from `BrainShapes.wandered`.
-
-# how many wandering hands a stroke's tilt is taken from (a computing budget)
-const HANDS := 32
+## and the chance that what it draws is read as the spell it means (#439). The chance is looked up
+## in `BrainReads` for the wander `BrainShapes.wandered` gives this hand, and taken over the aiming
+## error, which is the one drawn: both from here.
 
 var brain: WizardBrain
-# how far the wander tilts a stroke, worked out once for a shape, a way, a size and a wander. (One
-# wizard's own: what is in it comes of the strokes it has weighed this match.)
-var _tilts := {}
+# chances already worked out, by spell, way, size, spread and wander (one wizard's own)
+var _chances := {}
 
 
 func _init(owner: WizardBrain) -> void:
@@ -42,66 +37,48 @@ func aim_error(spell: Spell) -> float:
 	return brain.rng.randfn(0.0, spread) if spread > 0.0 else 0.0
 
 
-## Whether there is any way the spell's stroke is taken for something else.
-static func can_be_misread(spell_name: String) -> bool:
-	return not _refused(spell_name).is_empty()
-
-
 ## The chance that a stroke meant as `meant` is read as the spell, drawn by this hand: aimed with an
-## error of this `spread`, and wandering. 1 for a spell that is read whichever way it is pointed.
-func chance_read(spell: Spell, meant: PackedVector2Array, spread: float) -> float:
-	var refused := _refused(spell.spell_name)
-	if refused.is_empty():
-		return 1.0
-	var way := _way_read(spell, meant).angle()
+## error of this `spread`, and wandering unless drawn with `care` (see `BrainHand.begin_cast`).
+func chance_read(spell: Spell, meant: PackedVector2Array, spread: float, care := false) -> float:
+	return chance(spell, _way_of(spell, meant), BrainReads.size_of(meant), spread, care)
+
+
+## The same of a stroke this long drawn `way` (an angle).
+func chance(spell: Spell, way: float, size: float, spread: float, care := false) -> float:
+	var wander := -1.0 if care else BrainShapes.wander_of(brain.skill, brain.clumsy)
+	if spread <= 0.0 or not BrainReads.aimed(spell):
+		return BrainReads.share(spell.spell_name, way, size, wander)
+	var key := [spell.spell_name, roundi(rad_to_deg(way)), roundi(size / 16.0), spread, wander]
+	if not _chances.has(key):
+		# the normal error, summed in steps no wider than the table's finest
+		var step := minf(spread * 0.5, deg_to_rad(2.0))
+		var steps := ceili(spread * 3.0 / step)
+		var total := 0.0
+		var weights := 0.0
+		for k in range(-steps, steps + 1):
+			var off := k * step
+			var weight := exp(-0.5 * (off / spread) * (off / spread))
+			total += weight * BrainReads.share(spell.spell_name, way + off, size, wander)
+			weights += weight
+		_chances[key] = total / weights
+	return _chances[key]
+
+
+## The chance for a spell not yet drawn at anyone: at a rival level with it, to either side, the
+## size of its own picture. (What a page or a level of it is worth is judged by it.)
+func chance_at_level(spell: Spell) -> float:
 	var total := 0.0
-	var tilts := _tilts_of(spell, meant, way)
-	for tilt in tilts:
-		var lost := 0.0
-		for span: Array in refused:
-			lost += _share_within(way + tilt, spread, span)
-		total += 1.0 - minf(lost, 1.0)
-	return total / tilts.size()
+	for way: float in [0.0, PI]:
+		var meant := BrainReads.meant(spell, way)
+		total += chance(spell, way, BrainReads.size_of(meant), aim_spread(spell))
+	return total * 0.5
 
 
-static func _refused(spell_name: String) -> Array:
-	return BrainStrokes.drift_table().get(spell_name, {}).get("misread", [])
-
-
-## The share of the ways about `way` (normally spread) that lie in a span of misread degrees. The
-## table tries every `READ_EVERY` degrees, so an edge lies half a step outside what it found.
-static func _share_within(way: float, spread: float, span: Array) -> float:
-	var half := deg_to_rad((float(span[1]) - float(span[0]) + BrainStrokes.READ_EVERY) * 0.5)
-	var off := angle_difference(deg_to_rad((float(span[0]) + float(span[1])) * 0.5), way)
-	if spread <= 0.0:
-		return 1.0 if absf(off) <= half else 0.0
-	var scale := spread * sqrt(2.0)
-	return 0.5 * (BrainPriors.erfc_of((off - half) / scale)
-		- BrainPriors.erfc_of((off + half) / scale))
-
-
-## The way the reader goes by for a stroke: toward its farthest point, and for a cone from its tip
-## to the middle of its mouth (see `StrokeReader`).
-static func _way_read(spell: Spell, stroke: PackedVector2Array) -> Vector2:
-	if spell.targeting != "cone":
-		return StrokeMeasure.far_way(stroke)
-	var tip := stroke[maxi(StrokeMeasure.corner(stroke), 0)]
-	return (stroke[0] + stroke[stroke.size() - 1]) * 0.5 - tip
-
-
-## How far each of `HANDS` wandering hands turns the way of a stroke. (Their own dice, the same
-## every time: weighing a stroke changes nothing about the one that is drawn.)
-func _tilts_of(spell: Spell, meant: PackedVector2Array, way: float) -> PackedFloat32Array:
-	var wander := BrainShapes.wander_of(brain.skill, brain.clumsy)
-	var size := GestureTemplates.bounds(meant).size.length()
-	var key := [spell.spell_name, roundi(rad_to_deg(way) / BrainStrokes.READ_EVERY), wander,
-		roundi(size / 16.0)]
-	if not _tilts.has(key):
-		var dice := RandomNumberGenerator.new()
-		dice.seed = 1
-		var out := PackedFloat32Array()
-		for _hand in HANDS:
-			var drawn := BrainShapes.wandered(meant, wander, dice)
-			out.append(angle_difference(way, _way_read(spell, drawn).angle()))
-		_tilts[key] = out
-	return _tilts[key]
+## The way a meant stroke is drawn, as the table has it: the angle of an aimed one, and for one
+## with two sides, which of them.
+func _way_of(spell: Spell, meant: PackedVector2Array) -> float:
+	var way := BrainShapes.way_of(spell, meant)
+	if BrainReads.aimed(spell):
+		return way.angle()
+	var rightward := BrainShapes.way_of(spell, BrainReads.meant(spell, 0.0))
+	return PI if way.x * rightward.x < 0.0 else 0.0
