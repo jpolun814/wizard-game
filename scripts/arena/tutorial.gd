@@ -372,7 +372,6 @@ func _lay_pit_spikes() -> void:
 		strips.append({"x": first, "width": width, "floors": floors})
 	_pit_spikes = SpikeBed.new()
 	_pit_spikes.rock = earth_texture()
-	_pit_spikes.always_seen = true
 	_pit_spikes.strips = strips
 	add_child(_pit_spikes)
 
