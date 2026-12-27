@@ -35,6 +35,8 @@ extends Node
 ## decision the AI chose a spell: id choice, the gap to its rival, whether it saw them, and the
 ## scores that were above zero
 ##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
+##               (also what a breath run out takes, about once a second: with drowning, ice or
+##               Vacuum, see Lungs.tell_loss)
 ## heal a wizard mended: id amount; fall a wizard fell: id x y; page a wizard read a page: id page x
 ## y
 ## terrain the ground once, as the world begins: width height in 32 px tiles; terrain_row one a row

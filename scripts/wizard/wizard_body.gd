@@ -64,7 +64,12 @@ static func take_off(w: Wizard, amount: float, blow := true) -> void:
 
 ## The breath has run out under water: the most stamina goes, until the wizard breathes again.
 static func drown(w: Wizard, amount: float) -> void:
-	lose_max(w, amount)
+	var had := maxf(w.max_stamina, 0.0)
+	take_off(w, amount, false)
+	# (told before the death is decided: the person's play log closes as they fall)
+	if not w.is_likeness():
+		w.lungs.tell_loss(had - maxf(w.max_stamina, 0.0), w.max_stamina <= 0.0)
+	check_death(w)
 	var shade := ShadowSelf.of(w.get_parent(), w)
 	if shade != null:
 		shade.caster_hurt(amount)
