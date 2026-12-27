@@ -456,7 +456,7 @@ A spell drawn on a person's machine could come to nothing on the server, with no
 
 Now each record is also sent once on ENet's reliable line (`_receive_records_surely`, on `NetInput.SURE_CHANNEL`, four to a packet, 15 packets a second), and only that line may step over a tick: a gap on the unreliable line is waited for. What arrives late is read and not walked, as before. In the server's log: every stroke of a person's, what was cast or said, and any ticks that never came.
 
-Not done: the throttle itself is still ENet's own, so after a stall the input of a throttled client arrives by the reliable line, up to four ticks later (`ENetPacketPeer.throttle_configure`, an issue). The reliable line is sent every fourth tick, so no record waits for it long enough to fall out of the 64 a client keeps (`WizardPredict.KEPT`).
+Not done: the throttle itself is still ENet's own, so after a stall the input of a throttled client arrives by the reliable line, up to four ticks later (`ENetPacketPeer.throttle_configure`, #458). The reliable line is sent every fourth tick, so no record waits for it long enough to fall out of the 64 a client keeps (`WizardPredict.KEPT`).
 
 ## Stage 4 as built (2026-12-10): interest management and spectating
 **What it does.** Under `--netserver` each person is told only of the wizards their screen could show, and a fallen person is shown a living wizard's view. One class decides it: `scripts/core/interest.gd` (`Interest`, held by `Net.interest`, refreshed once per snapshot in `Net._physics_process`). Nothing changes outside `--netserver` (`Interest.active` is false, so a person-hosted game tells everyone of everyone, as before).
