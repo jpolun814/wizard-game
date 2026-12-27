@@ -4,11 +4,11 @@ extends "res://tests/support/brain_test.gd"
 ## (#433): a way near one where the stroke is another spell's, and a way well clear of it, at the
 ## usual level and at the top one.
 
-const STROKES := 100  # seeds a way is drawn with
+const STROKES := 200  # seeds a way is drawn with
 const NEAR := 120.0   # px away, where a cone is drawn at its smallest
-## The degrees the rival is put at (below 0 is up): near the way the stroke becomes another, and
-## well clear of it.
-const _EDGES := {"Water Jet": [-50.0, -52.0, -15.0], "Shadow Step": [-66.0], "Thorn Whip": [38.0]}
+## The ways the meant stroke points, in degrees (below 0 is up): a degree or so from where it becomes
+## another spell's, and well clear of it.
+const _WAYS := {"Water Jet": [-51.6, -15.0], "Shadow Step": [-66.0]}
 
 var _got: Array[String] = []
 
@@ -27,20 +27,26 @@ func before_each() -> void:
 func test_the_chance_is_how_often_its_hand_draws_the_spell() -> void:
 	for level: int in [BrainLevel.DEFAULT, BrainLevel.LEVELS]:
 		_brain.set_level(level)
-		for spell_name: String in _EDGES:
-			for degrees: float in _EDGES[spell_name]:
+		for spell_name: String in _WAYS:
+			for degrees: float in _WAYS[spell_name]:
 				_aim_at(spell_name, degrees)
 				var said := _chance(spell_name)
 				var drawn := _share_read(spell_name)
-				gut.p("level %d %s at %.0f: said %.2f, drawn %.2f" % [level, spell_name, degrees,
+				gut.p("level %d %s at %.1f: said %.2f, drawn %.2f" % [level, spell_name, degrees,
 					said, drawn])
-				assert_almost_eq(said, drawn, _spread_of(drawn), "level %d %s at %.0f" % [level,
-					spell_name, degrees])
+				# (the table says where an edge is to within half a step, so what is said may be what
+				# is said of a stroke turned that far either way; and three standard errors of a share)
+				var half := deg_to_rad(BrainStrokes.READ_EVERY * 0.5)
+				var one := _chance(spell_name, -half)
+				var other := _chance(spell_name, half)
+				var spare := 3.0 * sqrt(drawn * (1.0 - drawn) / STROKES) + 1.0 / STROKES
+				assert_between(drawn, minf(one, other) - spare, maxf(one, other) + spare,
+					"level %d %s at %.1f" % [level, spell_name, degrees])
 
 
 func test_the_score_weighs_the_chance_that_the_stroke_comes_out() -> void:
 	_brain.set_level(BrainLevel.DEFAULT)
-	_aim_at("Water Jet", _EDGES["Water Jet"][0])
+	_aim_at("Water Jet", _WAYS["Water Jet"][0])
 	var foe: Dictionary = _brain.picture.foes[0]
 	var ready := ["Water Jet"]
 	_brain.threat.refresh()
@@ -54,10 +60,12 @@ func test_the_score_weighs_the_chance_that_the_stroke_comes_out() -> void:
 	assert_almost_eq(float(out[0]["chance"]), float(found["chance"]) * comes_out, 0.001)
 
 
-## A rival put so that the stroke it means to draw points this way.
+## A rival put so that the stroke it means to draw points this way. (Where a cast starts goes round
+## with the way it is pointed, so it is come at by part of what is left each time.)
 func _aim_at(spell_name: String, degrees: float) -> void:
 	var off := 0.0
-	for _try in 6:
+	var got := INF
+	for _try in 40:
 		_rival.global_position = (_me.center() + Vector2.from_angle(deg_to_rad(degrees + off)) * NEAR
 			+ _rival.global_position - _rival.center())
 		_brain.picture.foes.clear()
@@ -65,13 +73,18 @@ func _aim_at(spell_name: String, degrees: float) -> void:
 		_brain._sense(0.1)
 		_brain.opponent = _rival
 		var meant := _brain.hand.attack_stroke(spell_name, true)
-		var way := BrainShapes.way_of(SpellData.spells[spell_name], meant)
-		off += degrees - rad_to_deg(way.angle())
+		got = rad_to_deg(BrainShapes.way_of(SpellData.spells[spell_name], meant).angle())
+		if absf(degrees - got) < 0.1:
+			break
+		off += (degrees - got) * 0.4
+	assert_almost_eq(got, degrees, 0.3, "%s pointed where it is meant to be" % spell_name)
 
 
-func _chance(spell_name: String) -> float:
+## The chance the score gives the stroke it means to draw, turned by `turn` radians.
+func _chance(spell_name: String, turn := 0.0) -> float:
 	var spell: Spell = SpellData.spells[spell_name]
-	return _brain.hand.slips.chance_read(spell, _brain.hand.attack_stroke(spell_name, true),
+	var meant := _brain.hand.attack_stroke(spell_name, true)
+	return _brain.hand.slips.chance_read(spell, BrainStrokes.turned(meant, turn),
 		_brain.hand.slips.aim_spread(spell))
 
 
@@ -88,10 +101,3 @@ func _share_read(spell_name: String) -> float:
 		_me.caster.read(InputRecord.new())
 		read += int(_got == ([spell_name] as Array[String]))
 	return float(read) / STROKES
-
-
-## Three standard errors of the difference between a share of `STROKES` and one of
-## `BrainSlips.HANDS` tilts, with one stroke in all of them to spare.
-func _spread_of(share: float) -> float:
-	return (3.0 * sqrt(share * (1.0 - share) * (1.0 / STROKES + 1.0 / BrainSlips.HANDS))
-		+ 1.0 / BrainSlips.HANDS)

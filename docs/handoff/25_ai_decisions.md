@@ -190,7 +190,7 @@ Some spells' strokes are another spell's when pointed some way (`misread` in `da
 
 * The yes or no is asked of the stroke it **means** to draw (`BrainHand.meant_attack`), with no error. A way refused outright is still no option.
 * The rest is a chance in the score (`BrainSlips.chance_read`): everything a blow does is multiplied by it, its stamina and time are not. The multiplied odds are also what the rival is expected to be hit with (`BrainBelief.note_my_cast`), so a misdrawn stroke is not taken for a dodge.
-* The chance: the aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`, the one place for those figures); the wander's tilt is taken from `BrainSlips.HANDS` wandering hands (`BrainShapes.wandered`, their own dice); an edge lies half a table step outside the refused degrees.
+* The chance: the aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`, the one place for those figures); the wander's tilt is taken from `BrainSlips.HANDS` wandering hands (`BrainShapes.wandered`, their own dice); an edge lies half a table step outside the refused degrees. So an edge is known only to within 1 degree (Shadow Step's is at 20 degrees off upright and is taken for 19).
 * Not in it: a stroke the wander spoils at **any** angle, by bending its shape. At level 1 that is most shapes, at level 5 a few flicks now and then. Nor the screen's shake, nor the follow-up blow a soaking or an oiling is counted for.
 
 ## Rules for changing it

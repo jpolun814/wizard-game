@@ -10,10 +10,10 @@ extends RefCounted
 # how many wandering hands a stroke's tilt is taken from (a computing budget)
 const HANDS := 32
 
-# how far the wander tilts a stroke, worked out once for a shape, a way, a size and a wander
-static var _tilts := {}
-
 var brain: WizardBrain
+# how far the wander tilts a stroke, worked out once for a shape, a way, a size and a wander. (One
+# wizard's own: what is in it comes of the strokes it has weighed this match.)
+var _tilts := {}
 
 
 func _init(owner: WizardBrain) -> void:
