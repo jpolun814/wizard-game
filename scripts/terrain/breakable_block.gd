@@ -42,15 +42,25 @@ func _ready() -> void:
 	z_index = 1
 
 
-## A blow from stone or a quake near the block. True when it reached it.
-func take_blow_near(_point: Vector2, _damage: float) -> bool:
-	return false
+## A blow with a shape of its own (a falling boulder) wears the block where the two meet. True when
+## it did.
+func take_blow(shape: Shape2D, at: Transform2D, damage: float) -> bool:
+	if not Touching.touches(shape, at, self):
+		return false
+	wear(damage, at.origin)
+	return true
+
+
+## What a blow that has reached it takes off, `at` being where it is seen to fall. A kind of block
+## that can be worn down says so.
+func wear(_damage: float, _at: Vector2) -> void:
+	pass
 
 
 ## An earthquake shakes it, when it is within reach of a point.
 func shake(point: Vector2, reach: float, damage: float) -> void:
 	if _box.grow(reach).has_point(point):
-		take_blow_near(_box.get_center(), damage)
+		wear(damage, _box.get_center())
 
 
 ## The middle of the block.
@@ -64,7 +74,7 @@ func covers(point: Vector2) -> bool:
 
 
 ## How much of it is left, from 1 whole to 0 gone.
-func _wear() -> float:
+func _share_left() -> float:
 	return clampf(_health / _max_health(), 0.0, 1.0)
 
 

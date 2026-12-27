@@ -17,6 +17,8 @@ static var _traced := {}
 static var _laid := {}
 # what a sprite's frames are cut from -> one picture of all that any of its frames draws
 static var _together := {}
+# a picture and how many frames it is a strip of -> the box of its solid part (see `solid_box`)
+static var _boxes := {}
 
 var outlines: Array[PackedVector2Array] = []  # convex, from the middle it is laid round
 var bounds := Rect2()                         # round them all
@@ -93,6 +95,40 @@ static func _all_frames(frames: SpriteFrames, animation: StringName) -> Texture2
 	return _together[key]
 
 
+## The box round the solid part of a picture, about the middle of the picture (of a frame, for a
+## strip of `frames` side by side, all of them together): where a centered sprite draws it.
+static func solid_box(picture: Texture2D, frames := 1) -> Rect2:
+	var key := [picture, frames]
+	if not _boxes.has(key):
+		var image := picture.get_image()
+		var size := Vector2i(image.get_width() / frames, image.get_height())
+		var box := Rect2i()
+		for k in frames:
+			var used := image.get_region(Rect2i(Vector2i(k * size.x, 0), size)).get_used_rect()
+			box = used if k == 0 else box.merge(used)
+		_boxes[key] = Rect2(Vector2(box.position) - Vector2(size) * 0.5, box.size)
+	return _boxes[key]
+
+
+## The one convex shape round the solid pixels of some frames of a strip, all of them together,
+## from a frame's top-left corner; `mirrored` for the frames drawn turned about. For a small thing
+## of which many fly (an insect, a bat), where one plain shape serves.
+static func hull(image: Image, frames: Array[Rect2i], mirrored := false) -> ConvexPolygonShape2D:
+	var corners := PackedVector2Array()
+	for frame in frames:
+		for x in frame.size.x:
+			for y in frame.size.y:
+				if image.get_pixelv(frame.position + Vector2i(x, y)).a > 0.0:
+					for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+						var at := Vector2(x, y) + corner
+						if mirrored:
+							at.x = frame.size.x - at.x
+						corners.append(at)
+	var out := ConvexPolygonShape2D.new()
+	out.set_point_cloud(corners)
+	return out
+
+
 ## Puts its pieces, laid at a place, into a set of shapes.
 func lay_into(out: Pieces, at: Transform2D) -> void:
 	for shape in _shapes:
@@ -106,10 +142,12 @@ func has_point(at: Transform2D, point: Vector2) -> bool:
 		return Geometry2D.is_point_in_polygon(local, outline))
 
 
-## What of this shape is no farther than `reach` from the middle, to either side.
-func cut(reach: float) -> Drawn:
+## What of this shape is no farther than `reach` from the middle toward `side` (1 right, -1 left),
+## and all of it behind.
+func cut(reach: float, side: float) -> Drawn:
 	var out: Array[PackedVector2Array] = []
-	var near := _corners(Rect2(-reach, -10000.0, reach * 2.0, 20000.0))
+	var left := -10000.0 if side > 0.0 else -reach
+	var near := _corners(Rect2(left, -10000.0, reach + 10000.0, 20000.0))
 	for outline in outlines:
 		out.append_array(Geometry2D.intersect_polygons(outline, near))
 	return Drawn.new(out)

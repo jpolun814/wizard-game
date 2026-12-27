@@ -381,7 +381,7 @@ func sample_casting() -> void:
 func _page_by_spells(pickup: SeenPage, stand: Vector2i, value: float, seconds: float,
 	walkable: bool) -> void:
 	var tile := MoveQueries.stand_near(brain, pickup.global_position,
-		ceili(PagePickup.REACH_X / WizardRoute.TILE))
+		ceili(pickup.side_reach() / WizardRoute.TILE))
 	if tile != WorldNav.NONE and brain.go.ask_before(tile):
 		return
 	var cost := 0.0
@@ -498,8 +498,9 @@ func _take(start: Vector2i, option: Dictionary) -> bool:
 ## A page: by a way on foot, or by a way worked out with its spells when there is none on foot.
 func _take_page(start: Vector2i, option: Dictionary) -> bool:
 	if option["spells"]:  # no way there on foot: a way by its spells
-		var tile := MoveQueries.stand_near(brain, (option["page"] as SeenPage).global_position,
-			ceili(PagePickup.REACH_X / WizardRoute.TILE))
+		var seen := option["page"] as SeenPage
+		var tile := MoveQueries.stand_near(brain, seen.global_position,
+			ceili(seen.side_reach() / WizardRoute.TILE))
 		if tile == WorldNav.NONE or brain.go.ask_before(tile):
 			progress.failed(key_of(option))
 			return false

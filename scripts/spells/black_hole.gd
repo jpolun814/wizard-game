@@ -87,7 +87,7 @@ func _force_at(point: Vector2) -> Vector2:
 ## Any shot that comes close spirals in and is gone.
 func _swallow_shots() -> void:
 	for node in get_tree().get_nodes_in_group("shots"):
-		if node.global_position.distance_to(global_position) < SWALLOW_RADIUS:
+		if Touching.of(node).meets_circle(global_position, SWALLOW_RADIUS):
 			Fx.pop(get_parent(), node.global_position, "circle_05", DARK, 20.0, 0.25, 0.2)
 			node.queue_free()
 

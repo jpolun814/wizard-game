@@ -4,8 +4,9 @@ extends RefCounted
 ## What a blow of the body reaches (a punch, a bear's claws, a golem's fists): the shape of the
 ## frame that strikes (`Drawn`), laid at the striker's feet the way they face. It meets whoever's
 ## hitbox it touches, seen or not, and it ends at the first stone, asked from the striker's middle
-## forward as a beam asks it (`Beam.to_stone`). Each blow says what its picture is (`Punch.blow`,
-## `WildShape.blow`, `GolemForm.blow`), and whoever weighs a blow asks here with the same.
+## forward as a beam asks it (`Beam.to_stone`): what is drawn behind them stays.
+## Each blow says what its picture is (`Punch.blow`, `WildShape.blow`, `GolemForm.blow`), and
+## whoever weighs a blow asks here with the same.
 
 
 ## Whether a blow of one who stands at `feet`, turned to `facing` (1 or -1), meets a hitbox. `form`
@@ -19,7 +20,7 @@ static func meets(world: World2D, feet: Vector2, facing: float, blow: Drawn,
 	var reach := maxf(-blow.bounds.position.x, blow.bounds.end.x)
 	var open := Beam.to_stone(world, middle, Vector2(facing, 0.0), reach)
 	# (stone against the striker: what is drawn there is still where their own body is)
-	return open >= reach or blow.cut(maxf(open, 1.0)).meets(hitbox, at)
+	return open >= reach or blow.cut(maxf(open, 1.0), facing).meets(hitbox, at)
 
 
 ## Everyone but the striker whom their blow meets, the way their body is turned.

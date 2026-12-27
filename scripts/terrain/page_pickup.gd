@@ -2,7 +2,7 @@ class_name PagePickup
 extends Node2D
 
 ## A page of the spellbook that floats and bobs a little above the floor, outlined in the glow of
-## its school. Standing under it and pressing Tab reads it into the spellbook, and the page is gone.
+## its school. Touching it and pressing Tab reads it into the spellbook, and the page is gone.
 ## A page the book already has is read too: it is one more copy, which raises that spell's level
 ## (level = copies), and a line floats up over the reader. A pile (`spoils`) holds every copy a
 ## dead wizard had. Its origin is the floor beneath it.
@@ -10,9 +10,9 @@ extends Node2D
 ## How far the outer halo of a page reaches (px): its light is seen from the edge of the
 ## screen when it lies this far past it (an AI wizard looks no farther).
 const GLOW_REACH := 150.0
-const REACH_X := 36.0
-const REACH_Y := 220.0
-const FLOAT := 112.0  # how high it floats over the floor
+# How high its middle floats over the floor: low enough that a standing wizard's head meets every
+# kind of it (the jungle's floor is mud from end to end, and nobody jumps out of mud).
+const FLOAT := 78.0
 const PAGE := preload("res://art/props/page.png")  # a page of the spellbook, lying still
 # the same page in a breeze: a strip of FLUTTER_FRAMES frames (`tools/prepare_page_frames.py`)
 const FLUTTER := preload("res://art/props/page_flutter.png")
@@ -48,7 +48,7 @@ var count := 1
 # a dead wizard's whole book, lying together: reading it reads every page in it, and `page` is the
 # first of them
 var spoils: Array[String] = []
-# the words "Press Tab to read" show from afar, not only to one standing under it (the tutorial's
+# the words "Press Tab to read" show from afar, not only to one touching it (the tutorial's
 # first pages)
 var always_hint := false
 # the pages in `spoils` lie fanned out like cards, not shut in a book: one read takes them all
@@ -62,6 +62,9 @@ var _chimed := false
 var _cards: Array[Sprite2D] = []  # the pages of a fan
 var _carried := false  # held in a mouth: small, still and unlit (see set_carried)
 var _lying: Texture2D  # what it looked like before it was taken up
+# its hitbox: the size of its picture, where the picture rests (it bobs and rocks a few pixels about
+# that, by the dice of what is only seen, so the hitbox does not follow)
+var _hitbox: DrawnBox
 
 
 ## True when reading this pickup draws its pages from the world's bags (a sealed page). A Mirage
@@ -90,6 +93,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	if fan:
 		_fan_out()
+	_make_hitbox(_picture())
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 20 if always_hint else 14)
 	_hint.add_theme_color_override("font_color", Color("#ffe9a0"))
@@ -102,6 +106,23 @@ func _ready() -> void:
 	add_child(_hint)
 	material = Fx.additive()  # the halo below adds light to what is behind it
 	PagePickup.glow_of(self, _glow, FLOAT)
+
+
+## The box of its picture where it rests: of the page, of the book, or round every card of a fan.
+func _picture() -> Rect2:
+	var out := Drawn.solid_box(_sprite.texture, _sprite.hframes) if _cards.is_empty() else Rect2()
+	for k in _cards.size():
+		var card := _cards[k].transform * Drawn.solid_box(RUSTLE, FLUTTER_FRAMES)
+		out = card if k == 0 else out.merge(card)
+	return Rect2(out.position + Vector2(0.0, -FLOAT), out.size)
+
+
+## Gives it the hitbox of a picture, laid from its origin.
+func _make_hitbox(picture: Rect2) -> void:
+	if _hitbox != null:
+		_hitbox.free()
+	_hitbox = DrawnBox.of(picture)
+	add_child(_hitbox)
 
 
 ## The light a page or a familiar's bell gives off, and the motes of its color that drift up off
@@ -208,27 +229,20 @@ func _chime() -> void:
 		_chimed = false
 
 
-## True while the player's wizard stands under the page.
+## True while the player's wizard touches the page.
 func is_underfoot() -> bool:
 	var wizard := get_tree().get_first_node_in_group("player") as Node2D
 	return wizard != null and not wizard.dead and is_under(wizard)
 
 
-## True while this wizard stands under the page.
+## True while this wizard's hitbox touches the page: what it takes to read it.
 func is_under(wizard: Node2D) -> bool:
-	return reaches(SpellTargets.center_of(wizard))
+	return touches(Touching.of(wizard))
 
 
-## True when a body whose middle is here is under the page.
-func reaches(at: Vector2) -> bool:
-	return PagePickup.reached_from(global_position, at)
-
-
-## True when a body whose middle is `at` is under a page lying at `place` (a page it
-## remembers is asked this too: `SeenPage`).
-static func reached_from(place: Vector2, at: Vector2) -> bool:
-	return (absf(at.x - place.x) < REACH_X and at.y > place.y - REACH_Y
-			and at.y < place.y + 30.0)
+## The same for a hitbox already taken, asked of many pages.
+func touches(hitbox: Touching) -> bool:
+	return _hitbox.touched_by(hitbox)
 
 
 ## The schools its pages are outlined in, which anyone who looks at it sees (a chant is
@@ -282,7 +296,8 @@ func pages_here() -> Array[String]:
 ## What an AI wizard that has set eyes on this page keeps of it (`BrainNotice`,
 ## `Sighting`): all a person sees of a page, which does not change once it lies there.
 func sight_facts() -> Dictionary:
-	return {"page": page, "spoils": spoils, "mirage": self is Mirage, "sealed": sealed, "count": count}
+	return {"page": page, "spoils": spoils, "mirage": self is Mirage, "sealed": sealed,
+		"count": count}.merged(_hitbox.facts())
 
 
 ## True when there is something here for the ledger to read: any page, new or already held, since a
@@ -376,8 +391,9 @@ static func under(tree: SceneTree, wizard: Wizard) -> PagePickup:
 	var best_rank := -1
 	if wizard == null or wizard.dead:
 		return null
+	var hitbox := Touching.of(wizard)
 	for pickup: PagePickup in tree.get_nodes_in_group("pages"):
-		if pickup.is_queued_for_deletion() or not pickup.is_under(wizard):
+		if pickup.is_queued_for_deletion() or not pickup.touches(hitbox):
 			continue
 		var rank := 0
 		if wizard != null and pickup.gives(wizard.ledger):
@@ -401,6 +417,8 @@ func set_carried(held: bool) -> void:
 	_sprite.frame = 0
 	for card in _cards:
 		card.visible = not held
+	_make_hitbox(Rect2(Drawn.solid_box(CARRIED).position + Vector2(0.0, -FLOAT),
+		Drawn.solid_box(CARRIED).size) if held else _picture())
 	for child in get_children():
 		if child is PointLight2D or child is CPUParticles2D:
 			child.visible = not held

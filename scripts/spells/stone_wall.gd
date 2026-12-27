@@ -99,13 +99,12 @@ func _on_struck(area: Area2D) -> void:
 	struck(damage, area.global_position)
 
 
-## A club swung near the wall (within reach of its face) takes its blow. True when the swing reached
-## the wall.
-func take_blow_near(point: Vector2, damage: float) -> bool:
-	var local := to_local(point)
-	if local.x < -12.0 or local.x > _length + 12.0 or absf(local.y) > thickness + 20.0:
+## A blow with a shape of its own (a giant's foot) takes its health where the two meet. True when
+## it did.
+func take_blow(shape: Shape2D, at: Transform2D, damage: float) -> bool:
+	if not Touching.touches(shape, at, _slab):
 		return false
-	struck(damage, point)
+	struck(damage, at.origin)
 	return true
 
 

@@ -147,11 +147,15 @@ func _at_the_goal(_delta: float) -> float:
 		brain.goal = ""
 	if (brain.goal == "page" and brain.route.done() and not goal_lost()
 		and _page_believed()):
-		var short: Vector2 = goal_page.global_position - wizard.global_position
-		if absf(short.x) > PagePickup.REACH_X and wizard.eyes.on_screen(goal_page.global_position):
-			# the way ends a little short of it (the ground it lies on is not on the map): the last steps are
-			# walked
-			return signf(short.x) * brain.flat_out()
+		if goal_page.is_under(wizard):
+			return 0.0  # it touches it: the Tab that reads it is on its way
+		var short: float = goal_page.middle().x - wizard.global_position.x
+		# (walked until it touches it: with less than one step left, it is as near as it gets)
+		if (absf(short) > Wizard.SPEED / Engine.physics_ticks_per_second
+				and wizard.eyes.on_screen(goal_page.global_position)):
+			# the way ends a little short of it (the ground it lies on is not on the map): the last
+			# steps are walked
+			return signf(short) * brain.flat_out()
 		if wizard.eyes.on_screen(goal_page.global_position):
 			# it has come to the place, and the page is not to be had from there
 			brain.goals.progress.failed(goal_page.node_id)
@@ -741,17 +745,18 @@ func _page_believed() -> bool:
 	return goal_page != null and goal_page.believed
 
 
-## Reads the page it stands under, if it does not have it.
-## Whether a body standing on this tile would be under the page, which is how a page is taken.
+## Whether a body standing on this tile would touch the page, which is how a page is taken.
 func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
-	return pickup.reaches(MoveMap.feet(stand) + wizard.center() - wizard.global_position)
+	return pickup.touches(Touching.wizard_at(MoveMap.feet(stand)))
 
 
+## Reads the page it touches, if it does not have it.
 func read_page_underfoot() -> void:
 	# (a bell is bonded by the same Tab, when no page is under it: WizardHand.read_underfoot)
+	var hitbox := Touching.of(wizard)
 	for group: StringName in [&"pages", &"bells", &"food"]:
 		for pickup: SeenPage in brain.notice.known(group):
-			if not pickup.is_under(wizard):
+			if not pickup.touches(hitbox):
 				continue
 			if not pickup.gives(wizard.ledger) or not _worth_reading(pickup):
 				continue

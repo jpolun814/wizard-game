@@ -45,6 +45,8 @@ static func _arm_of(look: String, facing: float) -> Drawn:
 			var path := PartFrames.layer_path(slot, config)
 			if path != "":
 				pictures.append((load(path) as SpriteFrames).get_frame_texture("punch", frame))
+	if pictures.is_empty():
+		return Drawn.new()  # (a look with no arm drawn meets nothing)
 	return Drawn.of(pictures, PartFrames.OFFSET - pictures[0].get_size() * 0.5, facing)
 
 

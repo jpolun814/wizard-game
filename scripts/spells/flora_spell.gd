@@ -120,6 +120,7 @@ func quench() -> void:
 	_burning = 0.0
 	_fire.queue_free()
 	_fire = null
+	_shape = null
 
 
 ## What happens when the plant has burned away. Most simply vanish.

@@ -15,8 +15,6 @@ const ART := [
 	preload("res://art/props/berry_bush_2.png"),
 	preload("res://art/props/berry_bush_3.png"),
 ]
-const REACH := Vector2(36.0, 50.0)  # how far from its middle someone is still beside it
-const MIDDLE := 40.0       # how far over the ground the middle of someone beside it is
 const GROW_SECONDS := 0.5
 const WITHER_SECONDS := 1.5
 
@@ -28,6 +26,7 @@ var _age := 0.0
 var _withered := 0.0
 var _sprite: Sprite2D
 var _hint: Label
+var _hitbox: DrawnBox  # the size of its picture: someone who touches it can eat
 
 
 ## Whose sounds it makes (see FloraSpell).
@@ -46,6 +45,9 @@ func _ready() -> void:
 	_sprite.scale = Vector2(1.0, 0.05)
 	_sprite.z_index = 1
 	add_child(_sprite)
+	var picture := Drawn.solid_box(ART[BERRIES])
+	_hitbox = DrawnBox.of(Rect2(picture.position + _sprite.offset, picture.size))
+	add_child(_hitbox)
 	create_tween().tween_property(_sprite, "scale:y", 1.0,
 		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hint = Label.new()
@@ -65,9 +67,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	var height := float(ART[BERRIES].get_height())
-	_burn(delta, Rect2(global_position + Vector2(-REACH.x * 0.5, -height),
-		Vector2(REACH.x, height)))
+	var size := ART[BERRIES].get_size()
+	_burn(delta, Rect2(global_position + Vector2(-size.x * 0.5, -size.y), size))
 	if berries <= 0:
 		_withered += delta
 		_sprite.modulate.a = 1.0 - _withered / WITHER_SECONDS
@@ -79,12 +80,11 @@ func _physics_process(delta: float) -> void:
 		and not WizardHand.tab_has_a_read(player))
 
 
-## True when this wizard stands beside it and there is a berry to eat.
+## True when this wizard touches it and there is a berry to eat.
 func is_under(wizard: Node2D) -> bool:
 	if berries <= 0 or is_queued_for_deletion():
 		return false
-	var off := SpellTargets.center_of(wizard) - (global_position + Vector2(0.0, -MIDDLE))
-	return absf(off.x) < REACH.x and absf(off.y) < REACH.y
+	return _hitbox.touched_by(Touching.of(wizard))
 
 
 ## A wizard eats one berry. A person's machine asks the host, which answers on every machine; under
@@ -122,10 +122,10 @@ func _eaten(wizard_name: String) -> void:
 		wizard.mending.give_at_once(gives)
 
 
-## What an AI wizard that sees it keeps (see SeenPage): the berries left, what each mends and how
-## near one has to stand.
+## What an AI wizard that sees it keeps (see SeenPage): the berries left, what each mends and the
+## shape of what it has to touch.
 func sight_facts() -> Dictionary:
-	return {"servings": berries, "gives": gives, "reach": REACH, "middle": MIDDLE}
+	return {"servings": berries, "gives": gives}.merged(_hitbox.facts())
 
 
 func danger_at(_point: Vector2) -> bool:

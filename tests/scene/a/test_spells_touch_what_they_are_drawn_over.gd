@@ -33,10 +33,25 @@ func _lodestone(middle: Vector2, _who: Wizard) -> Node:
 	return _still(stone)
 
 
+## A swarm of one bat, flying at the middle.
 func _swarm(middle: Vector2, _who: Wizard) -> Node:
 	var swarm := BatSwarm.new()
 	swarm.position = middle
-	return _still(swarm)
+	_still(swarm)
+	swarm._bats = [{"offset": Vector2.ZERO, "phase": 0.0, "flap": 0}]
+	return swarm
+
+
+## A bat's pixels, all its beats together, about the middle of its picture.
+static func _bat_pixels() -> PackedVector2Array:
+	var size := Vector2(BatSwarm.ART.get_width() / BatSwarm.ART_FRAMES, BatSwarm.ART.get_height())
+	var frames := []
+	for k in BatSwarm.ART_FRAMES:
+		var frame := AtlasTexture.new()
+		frame.atlas = BatSwarm.ART
+		frame.region = Rect2(Vector2(k * size.x, 0.0), size)
+		frames.append(frame)
+	return _pixels(frames, -size * 0.5)
 
 
 func _snail(middle: Vector2, who: Wizard) -> Node:
@@ -103,7 +118,7 @@ func _rows() -> Array[Dictionary]:
 			"make": func(at: Vector2, _who: Wizard) -> Node:
 				return _spray(SporePuff.new(), "_puffs", at),
 			"strike": func(puff: SporePuff, _at: Vector2, _who: Wizard) -> void: puff._poison()},
-		{"name": "Bat Swarm", "danger": true, "reach": _box(46.0, 24.0), "make": _swarm,
+		{"name": "Bat Swarm", "danger": true, "pixels": _bat_pixels(), "make": _swarm,
 			"strike": func(swarm: BatSwarm, _at: Vector2, _who: Wizard) -> void: swarm._gnaw()},
 		{"name": "Immortal Snail", "danger": true, "reach": _box(11.0, 5.0, 8.0), "make": _snail,
 			"strike": func(snail: InvincibleSnail, _at: Vector2, _who: Wizard) -> void:

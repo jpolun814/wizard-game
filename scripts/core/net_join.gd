@@ -72,9 +72,11 @@ extends RefCounted
 ## that a burning plant went out; areas meet shots, rocks and snails by theirs (#366). Insect Plague
 ## stings only whoever an insect's picture touches, and a level adds insects instead of width
 ## (#410).
-## 18 (unreleased): the dedicated server tells a person of each blow their wizard took or struck,
+## 18: the dedicated server tells a person of each blow their wizard took or struck,
 ## for their play log (Wizard._log_blow, #446). Godot numbers a node's messages by all it has.
-const PROTOCOL := 18
+## 19 (unreleased): a page, a book and a bell hang lower and are reached by their pictures (#409), so
+## the sky's pages are laid on other rows.
+const PROTOCOL := 19
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

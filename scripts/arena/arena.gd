@@ -340,7 +340,8 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 
 
 ## On the host: a person on another machine asks to bond with a bell. Someone else may have had it
-## first. The dedicated server is asked nothing, as for a page.
+## first. The dedicated server is asked nothing, as for a page. Where the asker stands is their own
+## machine's to say, as for a page too: they may be on the move there, and their likeness here lags.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_bond(bell_name: String) -> void:
 	if Net.server_drives:
@@ -348,7 +349,7 @@ func _ask_to_bond(bell_name: String) -> void:
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
 	if (asker == null or asker.dead or bell == null or bell.is_queued_for_deletion()
-			or not bell.gives(asker.ledger) or not bell.is_under(asker)):
+			or not bell.gives(asker.ledger)):
 		return
 	_bond(bell, asker)
 

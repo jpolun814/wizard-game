@@ -123,21 +123,11 @@ static func insect_faces_left(k: int, age: float) -> bool:
 static func frame_shape(frame: int, left: bool) -> ConvexPolygonShape2D:
 	if _hulls.is_empty():
 		var image := ART.get_image()
-		var wide := image.get_width() / 2
+		var size := Vector2i(image.get_width() / 2, image.get_height())
 		for f in 2:
-			var corners := PackedVector2Array()
-			var mirrored := PackedVector2Array()
-			for x in wide:
-				for y in image.get_height():
-					if image.get_pixel(f * wide + x, y).a > 0.0:
-						for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
-							var at := Vector2(x, y) + corner
-							corners.append(at)
-							mirrored.append(Vector2(wide - at.x, at.y))
-			for points: PackedVector2Array in [corners, mirrored]:
-				var hull := ConvexPolygonShape2D.new()
-				hull.set_point_cloud(points)
-				_hulls.append(hull)
+			var area: Array[Rect2i] = [Rect2i(Vector2i(f * size.x, 0), size)]
+			for mirrored: bool in [false, true]:
+				_hulls.append(Drawn.hull(image, area, mirrored))
 	return _hulls[frame * 2 + int(left)]
 
 
@@ -154,7 +144,7 @@ func _touch(delta: float) -> void:
 	var places: Array[Transform2D] = []
 	for k in insects:
 		shapes.append(frame_shape(insect_frame(k, _age), insect_faces_left(k, _age)))
-		places.append(Transform2D(0.0, global_position + insect_box(k, _age).position))
+		places.append(_place(k))
 	var reach := _reach()
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
@@ -201,49 +191,79 @@ func _walled(point: Vector2) -> bool:
 
 
 ## True when something has hit the swarm: a shot, a flame, a cloud of smoke or water, a gust of
-## wind, or a Barrier.
+## wind, or a Barrier. It is hit where its insects are: whatever meets one of them.
 func _struck() -> bool:
-	return _struck_in_the_air() or _struck_in_the_wet_or_wind()
+	var swarm := _shapes()
+	return _struck_in_the_air(swarm) or _struck_in_the_wet_or_wind(swarm)
+
+
+## Every insect's shape where it is drawn now.
+func _shapes() -> Pieces:
+	var out := Pieces.new()
+	for k in insects:
+		out.add(frame_shape(insect_frame(k, _age), insect_faces_left(k, _age)), _place(k))
+	return out
+
+
+## Where the shape of insect `k` lies now.
+func _place(k: int) -> Transform2D:
+	return Transform2D(0.0, global_position + insect_box(k, _age).position)
 
 
 ## Shots, flames and the clouds that hang in the air.
-func _struck_in_the_air() -> bool:
+func _struck_in_the_air(swarm: Pieces) -> bool:
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if shot.global_position.distance_to(global_position) < RADIUS + 12.0:
+		if swarm.meets_any(Touching.of(shot)):
 			return true
-	for fire: Dictionary in FireQueries.fire_points(get_tree()):
-		if ((fire["at"] as Vector2).distance_to(global_position) < RADIUS + 14.0
-			+ maxf(float(fire["size"]), 0.0)):
+	for fire: Node2D in get_tree().get_nodes_in_group("fires"):
+		if _meets_fire(swarm, fire):
 			return true
 	for cloud: Node2D in get_tree().get_nodes_in_group("clouds"):
 		if cloud == self:
 			continue
 		var box := Elements.box_of(cloud)
 		# (what says only how wide it is lets fall what is in it, so it is met over a height)
-		var tall := RADIUS if cloud.has_method("extent") else WEATHER_REACH
-		if box.grow_individual(RADIUS, tall, RADIUS, tall).has_point(global_position):
+		if not cloud.has_method("extent"):
+			box = box.grow_individual(0.0, WEATHER_REACH, 0.0, WEATHER_REACH)
+		if swarm.meets_box(box):
 			return true  # smoke, snow, hail: anything that hangs in the air
 	return false
 
 
+## Whether an insect is in a fire: in its flames as they are drawn, or, for one that gives no
+## shape of them (a pool of lava), in the rounds it says its flames are.
+func _meets_fire(swarm: Pieces, fire: Node2D) -> bool:
+	if fire.has_method("flame_shape"):
+		return swarm.meets_any(fire.flame_shape())
+	if not fire.has_method("fire_profile"):
+		return false
+	for flame: Dictionary in fire.fire_profile():
+		if swarm.meets_circle(flame["at"], maxf(float(flame["size"]), 0.5)):
+			return true
+	return false
+
+
 ## Water, a Barrier, moving air and a thrown flame.
-func _struck_in_the_wet_or_wind() -> bool:
+func _struck_in_the_wet_or_wind(swarm: Pieces) -> bool:
+	var stung := SpellTargets.all(get_tree()).filter(
+		func(body: Node2D) -> bool: return swarm.meets_any(Touching.of(body)))
 	for pool: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pool.lava:
 			continue
-		if pool.wet_at(global_position):
+		if PondQueries.washes(pool, swarm):
 			return true  # a swarm that meets water is driven off
-		for body in get_overlapping_bodies():
-			if SpellTargets.affects(body) and pool.holds(body):
+		for body: Node2D in stung:
+			if pool.holds(body):
 				return true  # and so is one on someone who has jumped in
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if (WizardStatus.has_shield(wizard)
-			and SpellTargets.center_of(wizard).distance_to(global_position)
-				< BarrierBubble.radius_round(FormBody.of(wizard)) + RADIUS):
+				and swarm.meets_circle(SpellTargets.center_of(wizard),
+					BarrierBubble.radius_round(FormBody.of(wizard)))):
 			return true  # a Barrier turns it away
-	for area in get_overlapping_areas():
-		if area.is_in_group("winds") or (area.is_in_group("fires") and area.is_in_group("shots")):
-			return true  # moving air, and a thrown flame, whatever made them
+	# moving air, whatever made it
+	for wind: Node2D in get_tree().get_nodes_in_group("winds"):
+		if swarm.meets_any(Touching.of(wind)):
+			return true
 	return false
 
 

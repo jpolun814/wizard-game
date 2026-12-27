@@ -59,7 +59,7 @@ func climb() -> bool:
 	var pad := wizard.pad
 	var hands := wizard.global_position + Vector2(0, -20)
 	var sideways := pad.sideways()
-	if _holds and (not is_instance_valid(_vine) or not _vine.can_grab(hands)):
+	if _holds and (not is_instance_valid(_vine) or not _vine.climbs_at(hands)):
 		# the top of the vine, or it is gone: the wizard steps off it, at a walking pace the way a key
 		# leans
 		_let_go()
@@ -70,8 +70,9 @@ func climb() -> bool:
 	if not _holds:
 		if _cooldown > 0.0 or not up:
 			return false
+		var hitbox := Touching.of(wizard)
 		for vine in wizard.get_tree().get_nodes_in_group("climbables"):
-			if vine.can_grab(hands):
+			if vine.can_grab(hitbox, hands):
 				_vine = vine
 				_holds = true
 				break
