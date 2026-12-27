@@ -206,11 +206,13 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 	released[0] = own.input_tick + 1  # (the release is in the next record)
 	# A dedicated server casts when it has had the record of the release, so that is what is waited
 	# for, however long it takes to get there (the 600 frames only end a wait on a dead server). The
-	# wall made here ahead of it is not the one that stays.
+	# wall made here ahead of it is not the one that stays: one the server never answers is gone
+	# PREDICTION_TICKS after it was made, so the wall is looked for after that.
 	var words: Array[String] = []  # what was said over the world meanwhile ("Misfire")
 	var had_release := await _wait_until(tree, 600, func() -> bool:
 		_hear(words)
-		return not Net.server_drives or Net.acked > released[0])
+		return not Net.server_drives or (Net.acked > released[0]
+			and Net.input_ticks > released[0] + CastSpawn.PREDICTION_TICKS))
 	var stands := func() -> bool:
 		_hear(words)
 		return not tree.get_nodes_in_group("walls").is_empty()

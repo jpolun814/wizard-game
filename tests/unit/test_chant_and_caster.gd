@@ -103,33 +103,20 @@ func test_clearing_an_idle_caster_does_not_delay_a_stroke() -> void:
 	assert_true(caster.is_drawing())
 
 
-## The ticks a stroke was held for, told of a server's late records, which come all at once.
-func _held_when_late(ticks: int, after_msec: int) -> int:
+## #440: a held record no real time is left for (NetInput.Queue) adds nothing toward the charge.
+func test_a_record_beyond_real_time_adds_nothing_to_a_charge() -> void:
 	var caster := Caster.new()
 	add_child_autofree(caster)
 	var held := [-1]
 	caster.cast_resolved.connect(func(_spell: String, _targeting: String, _origin: Vector2,
 		_aim: float, info: Dictionary) -> void: held[0] = info["held"])
-	var line := GestureTemplates.preview_points(SpellData.spells["Ignite"].gesture)
-	var mask: int = SpellData.spells["Ignite"].buttons
-	_hand_tick(caster, 0, 0.0)
-	OS.delay_msec(after_msec)
-	for k in ticks:
+	var spell: Spell = SpellData.spells["Ignite"]
+	var line := GestureTemplates.preview_points(spell.gesture)
+	for k in line.size():
 		var record := InputRecord.new()
-		record.late = true
-		record.buttons = mask
-		record.cursor = PackedVector2Array([line[mini(k, line.size() - 1)] * 3.0])
+		record.beyond_time = k > 0
+		record.buttons = spell.buttons
+		record.cursor = PackedVector2Array([line[k] * 3.0])
 		caster.read(record)
-	var up := InputRecord.new()
-	up.late = true
-	caster.read(up)
-	return held[0]
-
-
-## #440: a late record's held tick counts toward the charge, as far as real time has gone by. More
-## records than that (a client sending faster than time passes) charge nothing.
-func test_late_records_charge_no_faster_than_time_passes() -> void:
-	var line := GestureTemplates.preview_points(SpellData.spells["Ignite"].gesture)
-	assert_eq(_held_when_late(line.size(), 1000), line.size(), "a stall's records are all counted")
-	var flood := int(Caster.CHARGE_SECONDS * Engine.physics_ticks_per_second) * 2
-	assert_false(Caster.charged({"held": _held_when_late(flood, 100)}))
+	caster.read(InputRecord.new())
+	assert_eq(held[0], 1, "only the press counts")

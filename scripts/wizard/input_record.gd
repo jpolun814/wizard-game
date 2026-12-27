@@ -14,8 +14,11 @@ const BACKSPACE := "\b"  # in `typed`: the Backspace key, among the letters
 
 var tick := 0                       # the physics frame this record is for
 # set by the server that had no time left to walk it (NetInput.Queue): only the hand's part of it is
-# done. It is the server's own note and is not sent.
+# done. These two are the server's own notes and are not sent.
 var late := false
+# a late record that no real time is left for (more came than time has passed): a button held in it
+# counts nothing toward a charge
+var beyond_time := false
 # -1 to 1: how much of the wizard's walking pace it is asked for, left (negative) or right
 var walk := 0.0
 var fly := 0.0                      # -1 to 1 in a world of flight: -1 is up, 1 is down

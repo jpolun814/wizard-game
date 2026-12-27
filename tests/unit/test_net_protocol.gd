@@ -103,6 +103,33 @@ func test_records_there_is_no_time_to_walk_are_still_given_out() -> void:
 	assert_eq(queue.take().size(), 0, "no delay is left standing")
 
 
+## How many of a stroke's held records count toward its charge when they all come at once, `ticks`
+## of them with the idle ones before them in the same lot, `msec` after the queue was last read.
+func _charging(ticks: int, msec: int) -> int:
+	var queue := NetInput.Queue.new()
+	queue.take(0)
+	var burst: Array = []
+	for k in ticks + 10:
+		var record := InputRecord.new()
+		record.tick = k + 1
+		record.buttons = SpellData.LEFT if k >= 10 else 0
+		burst.append(record)
+	queue.add(burst)
+	var given: Array[InputRecord] = queue.take(msec)
+	for k in NetInput.RECORDS_PER_PACKET:
+		given.append_array(queue.take(msec))
+	return given.filter(func(rec: InputRecord) -> bool:
+		return rec.buttons != 0 and not rec.beyond_time).size()
+
+
+## #440: a held tick of a late record counts toward the charge as far as real time has gone by, even
+## when the press itself was in the stall. More records than that (a client sending faster than time
+## passes) charge nothing.
+func test_late_records_charge_no_faster_than_time_passes() -> void:
+	assert_eq(_charging(250, 4500), 250, "a stall's records are all counted")
+	assert_lt(_charging(500, 100), int(Caster.CHARGE_SECONDS * Engine.physics_ticks_per_second))
+
+
 ## How many of count packets read at one moment are let through.
 func _admitted(gates: NetInput.Gates, now_msec: int, count: int) -> int:
 	var admitted := 0
