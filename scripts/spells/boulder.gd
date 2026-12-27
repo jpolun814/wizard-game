@@ -8,7 +8,6 @@ extends RigidBody2D
 
 const RADIUS := 18.0
 const BUMP_GAP := 0.6  # seconds before the same body can be bumped again
-const LANDING_RADIUS := 36.0
 # a blow takes off one point for each this many pixels a second it was moving: a fall of 260 px
 # lands for about 30
 const SPEED_PER_DAMAGE := 24.0
@@ -161,8 +160,9 @@ func _on_contact(body: Node) -> void:
 		return
 	_landed = true
 	if _blow() > 0:
-		SpellTargets.hurt_within(get_tree(), global_position, LANDING_RADIUS, _blow(), "Earth", false,
-			false, self)
+		# (the rock itself: whoever it meets where it comes down)
+		SpellTargets.hurt_within(get_tree(), global_position, radius, _blow(), "Earth", false, false,
+			self)
 	Fx.debris(get_parent(), global_position, Color("#9c7a52"), 12, 200.0)
 	Fx.smoke(get_parent(), global_position, Color(0.45, 0.38, 0.3, 0.5), 5, 30.0, 30.0)
 	Sfx.cue("Stonefall", "rumble", global_position)

@@ -224,7 +224,7 @@ static func kit(go: MoveDo) -> Dictionary:
 	var paces := go.brain.picture.paces()
 	var out := {"failed": go.failed.duplicate(), "silence_pts": silence_pts,
 		"pace": paces.at(), "paces": paces,
-		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen.duplicate(),
+		"fallen": go.brain.travel.fallen.duplicate(),
 		"spells": spells, "levels": levels,
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
 		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),

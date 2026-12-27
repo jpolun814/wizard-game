@@ -66,6 +66,7 @@ var _spent := 0.0   # how much of its life the wave has lost to climbing
 # to the rider's feet
 var _floor := PackedFloat32Array()
 var _shoved := {}  # who it has shoved lately -> seconds until it can again
+var _water := ConvexPolygonShape2D.new()  # its front, as it lies this tick (see `_front`)
 var _spray: CPUParticles2D
 var _sound: AudioStreamPlayer2D  # the sea, heard for as long as the ride lasts
 
@@ -164,10 +165,8 @@ func _physics_process(delta: float) -> void:
 		_shoved[body] -= delta
 		if _shoved[body] <= 0.0 or not is_instance_valid(body):
 			_shoved.erase(body)
-	var front := Rect2(global_position.x + (0.0 if direction > 0.0 else -shove_ahead),
-		global_position.y - 90.0, shove_ahead, 100.0)
-	for body in SpellTargets.all(get_tree()):
-		if body == caster or _shoved.has(body) or not front.has_point(SpellTargets.center_of(body)):
+	for body in Touching.touched(get_tree(), _front(), Transform2D(0.0, global_position)):
+		if body == caster or _shoved.has(body):
 			continue
 		_shoved[body] = shove_gap
 		var impulse := Motion.thrown(shoved, Vector2(direction, 0.0)) + Vector2(0.0, -float(shoved["up"]))
@@ -176,6 +175,17 @@ func _physics_process(delta: float) -> void:
 		else:
 			body.push(impulse)
 		Fx.burst(get_parent(), SpellTargets.center_of(body), FOAM, 8, 140.0, 0.4, true)
+
+
+## The water that shoves: from the rider forward by `shove_ahead`, lying on the ground that was
+## read, as high as the wave is drawn.
+func _front() -> ConvexPolygonShape2D:
+	var near := _ground_at(0.0)
+	var far := _ground_at(shove_ahead)
+	var ahead := shove_ahead * direction
+	_water.points = PackedVector2Array([Vector2(0.0, near - RIDE), Vector2(ahead, far - RIDE),
+		Vector2(ahead, far), Vector2(0.0, near)])
+	return _water
 
 
 ## Whether the front of the wave has come to a wall. The ground under the wave is read only so far

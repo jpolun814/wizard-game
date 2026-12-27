@@ -57,7 +57,9 @@ extends RefCounted
 ## (Net._said_scene), which an older build does not; a wizard's marks say that a Breathe or a Mud
 ## Mask is on it, whose motes an older build does not show.
 ## 15 (unreleased): the beams (Eldritch Blast, Jolt) strike whoever their picture meets, and end
-## there (#366). A Firewall that stands no longer tells a beat of its own (#426).
+## there (#366). A Firewall that stands no longer tells a beat of its own (#426). The areas, columns
+## and swings (and the Water Jet) touch whoever their shape meets, stone stops a fist, and a
+## Stonefall's landing reaches only as far as its rock (#366).
 const PROTOCOL := 15
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

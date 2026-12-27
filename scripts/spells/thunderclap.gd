@@ -20,14 +20,12 @@ func _begin(origin: Vector2, _aim_angle: float) -> void:
 	var middle: Vector2 = caster.center() if is_instance_valid(caster) else origin
 	global_position = middle
 	var tree := get_tree()
-	for body in SpellTargets.all(tree):
+	for body in Touching.touched(tree, Touching.ball(RADIUS), Transform2D(0.0, middle)):
 		if body == caster:
 			continue  # the one who cracks it stands in its middle, and it passes them by
 		var at := SpellTargets.center_of(body)
-		var gap := at.distance_to(middle)
-		if gap > RADIUS:
-			continue
-		var away := (at - middle).normalized() if gap > 1.0 else Vector2.UP
+		var away := (at - middle).normalized() if at.distance_to(middle) > 1.0 else Vector2.UP
+		var gap := minf(at.distance_to(middle), RADIUS)  # (one is touched with their middle outside too)
 		var share := 1.0 - 0.5 * gap / RADIUS
 		var throw := Vector2(away.x * _knock * share, minf(away.y * _knock * share, LIFT * share))
 		if body is Mob:

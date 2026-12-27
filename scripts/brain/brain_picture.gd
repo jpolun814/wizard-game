@@ -273,7 +273,7 @@ func _look_at_what_comes() -> void:
 		var rel: Vector2 = here - node.global_position
 		var closing := rel.dot(velocity.normalized())
 		# (a level may draw a shot bigger, and it is seen as big as it is)
-		var thick: float = Projectile.HALF_THICK * absf(node.scale.x)
+		var thick: float = node.half_thick()
 		if closing <= 0.0 or clears(node.global_position, velocity.normalized(), here, thick):
 			continue
 		shots.append({"node": node, "eta": closing / velocity.length(), "dir": velocity.normalized(),
@@ -291,10 +291,9 @@ func _look_at_what_comes() -> void:
 		if (rock is Boulder and rock.linear_velocity.y >= Boulder.SPEED_PER_DAMAGE
 				and wizard.eyes.sees_node(rock) and taken_in(rock.get_instance_id())):
 			var above: float = here.y - rock.global_position.y
-			if (above > 0.0 and absf(rock.global_position.x - here.x) < Boulder.LANDING_RADIUS
-					+ AttackModel.HALF_BODY):
+			if above > 0.0 and absf(rock.global_position.x - here.x) < rock.radius + AttackModel.HALF_BODY:
 				stones.append({"x": rock.global_position.x, "eta": above / rock.linear_velocity.y,
-					"harm": rock.blow_at(rock.linear_velocity.y)})
+					"harm": rock.blow_at(rock.linear_velocity.y), "half": rock.radius})
 	for entry: Dictionary in foes:
 		var foe: Wizard = entry["w"]
 		# a trail is watched from its start; what spell it is shows later

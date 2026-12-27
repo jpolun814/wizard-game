@@ -1,78 +1,12 @@
-extends CreatureStage
+extends TouchRows
 
 ## A blow lands where the picture of the thing meets the body's hitbox, and nowhere else (#366).
 ## One row for each effect: how far its picture reaches from a middle, how it is put there, and how
 ## it strikes. A wizard is stood with its head, its feet and its side 2 px into the picture, where
 ## the blow lands, and 2 px clear of it, where it does not. A new effect is a new row.
 
-const INTO := 2.0
-# the wizard's hitbox, as scenes/wizard_hitbox.tscn has it
-const HALF_WIDE := 12.0
-const TALL := 74.0
-# the heights above the feet that the AI asks a danger at (BrainThreat.hazard_at, lava_beyond)
-const ASKED := [10.0, 6.0]
 # from a falling picture's middle to the piranhas' pool round it
 const POOL := Vector2(300.0, 200.0)
-
-
-## Sends a row's effect to a middle and lets it strike `who`; true when the blow landed.
-## `reach` is the picture's: left, right, up and down from the middle.
-func _struck(row: Dictionary, middle: Vector2, who: Wizard) -> bool:
-	var effect: Variant = (row["make"] as Callable).call(middle, who)
-	var lost := who.max_stamina + who.stamina
-	(row["strike"] as Callable).call(effect, middle, who)
-	var landed: bool = (who.dead or who.max_stamina + who.stamina < lost
-		or (row.get("pushes", false) and who.shove != Vector2.ZERO))
-	if landed and row.get("danger", false):
-		# (what would touch a standing wizard is danger to the AI, asked where it asks)
-		for up: float in ASKED:
-			assert_true(effect.danger_at(who.global_position + Vector2(0.0, -up)),
-				"%s: danger %d px over the feet of one it touches, %s from its middle"
-					% [row["name"], up, who.global_position - middle])
-	if effect is Node and is_instance_valid(effect):
-		(effect as Node).free()
-	return landed
-
-
-## Every row, at the head, the feet and the side.
-func _ask(row: Dictionary) -> void:
-	var middle := _spot + Vector2(0.0, -400.0)
-	var reach: Rect2 = row["reach"]
-	for gap: float in [-INTO, INTO]:
-		# (the picture over the head, under the feet, and to either side of the body's middle)
-		var feet := {
-			"head": middle + Vector2(0.0, reach.end.y + TALL + gap),
-			"feet": middle + Vector2(0.0, reach.position.y - gap),
-			"right side": middle + Vector2(reach.end.x + HALF_WIDE + gap, TALL * 0.5),
-			"left side": middle + Vector2(reach.position.x - HALF_WIDE - gap, TALL * 0.5),
-		}
-		for place: String in feet:
-			if place in row.get("not", []):
-				continue
-			var who := _wizard(Vector2.ZERO)
-			who.global_position = feet[place]
-			assert_eq(_struck(row, middle, who), gap < 0.0, "%s: %s %d px %s" % [row["name"], place,
-				int(INTO), "into the picture" if gap < 0.0 else "clear of it"])
-			who.free()
-
-
-func _asked(rows: Array[Dictionary]) -> void:
-	for row in rows:
-		_ask(row)
-		await wait_physics_frames(1)
-
-
-static func _box(half_wide: float, up: float, down := -1.0, right := -1.0) -> Rect2:
-	var below := up if down < 0.0 else down
-	var past := half_wide if right < 0.0 else right
-	return Rect2(-half_wide, -up, half_wide + past, up + below)
-
-
-## A node of a spell, in the world and standing still.
-func _still(node: Node) -> Node:
-	_lab.add_child(node)
-	node.set_physics_process(false)
-	return node
 
 
 ## A spray of one drop or puff, just let go: it hangs where the picture's middle is.
@@ -120,6 +54,12 @@ func _sparks(middle: Vector2, _who: Wizard) -> Node:
 	return sparks
 
 
+func _cooled(middle: Vector2, who: Wizard) -> Node:
+	var sparks := _sparks(middle, who) as FireworkSparks
+	sparks._sparks = [{"pos": middle, "vel": Vector2.ZERO, "age": 1.0, "cool": 1}]
+	return sparks
+
+
 func _rock(middle: Vector2, _who: Wizard) -> Node:
 	var rock := FallingRock.new()
 	rock.position = middle
@@ -143,11 +83,14 @@ func _rows() -> Array[Dictionary]:
 			"strike": func(ball: FlamingSphere, _at: Vector2, _who: Wizard) -> void: ball._burn()},
 		{"name": "Lodestone", "danger": true, "reach": _box(7.0, 6.0), "make": _lodestone,
 			"strike": func(stone: Lodestone, _at: Vector2, _who: Wizard) -> void: stone._strike()},
-		# (the sprays are as round as the drop or puff is when it is let go)
-		{"name": "Water Jet", "pushes": true, "reach": _box(14.0, 14.0),
+		# (a lone droplet of the jet, 4 x 5 px: the stream is asked about by itself)
+		{"name": "Water Jet", "pushes": true, "reach": _box(2.5, 2.5),
 			"make": func(at: Vector2, _who: Wizard) -> Node:
-				return _spray(WaterJet.new(), "_drops", at),
+				var jet := _spray(WaterJet.new(), "_drops", at) as WaterJet
+				jet._mouth = at  # (no way flown: no stream)
+				return jet,
 			"strike": func(jet: WaterJet, _at: Vector2, _who: Wizard) -> void: jet._work()},
+		# (the other sprays are as round as the puff is when it is let go)
 		{"name": "Fire Breath", "danger": true, "reach": _box(8.0, 8.0),
 			"make": func(at: Vector2, _who: Wizard) -> Node:
 				var breath := _spray(FireBreath.new(), "_puffs", at) as FireBreath
@@ -168,6 +111,10 @@ func _rows() -> Array[Dictionary]:
 				snail.target = _lab.player  # (off far away: it creeps a little that way, and no more)
 				snail._physics_process(0.0)},
 		{"name": "Fireworks sparks", "danger": true, "reach": _box(4.5, 4.5), "make": _sparks,
+			"strike": func(sparks: FireworkSparks, _at: Vector2, _who: Wizard) -> void:
+				sparks._touch()},
+		# (cooled, its picture is 5 px high)
+		{"name": "A cooled spark", "danger": true, "reach": _box(2.5, 2.5), "make": _cooled,
 			"strike": func(sparks: FireworkSparks, _at: Vector2, _who: Wizard) -> void:
 				sparks._touch()},
 		# (the spike hangs point down: 25 px wide at the top, a point at the bottom)
@@ -264,3 +211,104 @@ func test_the_lodestone_is_not_clear_while_it_meets_its_thrower() -> void:
 		assert_eq(stone.can_hit(caster), off < -44.0, "%d px from the middle" % -off)
 		stone.free()
 	caster.free()
+
+
+## The jet's stream is met where it is drawn: some 24 px wide half way along, not the 40 px and more
+## its drops' circles had.
+func test_the_water_jets_stream_is_as_wide_as_it_is_drawn() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for under: float in [8.0, 20.0]:  # (the head, under the path half way along)
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		var who := _wizard(Vector2.ZERO)
+		who.global_position = mouth + Vector2(100.0, TALL + under)
+		jet._lay_stream()
+		jet._work()
+		assert_eq(who.shove != Vector2.ZERO, under < 12.0, "head %d px under its path" % under)
+		assert_eq(jet.wets(mouth + Vector2(100.0, under)), under < 12.0)
+		who.free()
+		jet.free()
+
+
+## A rock falling from a roof has its hitbox as a part of itself: the jet turns it.
+func test_the_jet_turns_a_falling_rock() -> void:
+	var rock := _rock(_spot + Vector2(0.0, -400.0), null) as FallingRock
+	var jet := WaterJet.new()
+	jet.dice = _lab.state.dice.branch()
+	jet.caster = _lab.player
+	_still(jet)
+	jet._mouth = rock.global_position
+	jet._drops = [{"pos": rock.global_position, "vel": Vector2.ZERO, "age": 0.0, "life": 1.0,
+		"size": 1.0, "stopped": false}]
+	jet._work()
+	assert_ne(rock._side, 0.0)
+	rock.free()
+	jet.free()
+
+
+## Melted ice is no danger where it no longer is.
+func test_a_melted_icicle_is_danger_only_where_the_ice_is_left() -> void:
+	var icicle := Icicle.new()
+	icicle.polygon = PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(0, 200)])
+	_still(icicle)
+	var top := _spot + Vector2(0.0, -600.0)
+	icicle.setup("Icicles", top, 0.0)
+	var point := top + Vector2(0.0, 180.0)  # (a head there is 112 px under the ceiling)
+	assert_true(icicle.danger_at(point))
+	for slice in 3:
+		icicle._melt_slice()
+	assert_false(icicle.danger_at(point), "melted to a quarter, 50 px long")
+	assert_true(icicle.danger_at(top + Vector2(0.0, 80.0)), "a head 16 px under the ceiling")
+	icicle.free()
+
+
+## A shot is seen to be as thick as its own shape.
+func test_a_shot_says_how_thick_its_own_shape_is() -> void:
+	var stone := _lodestone(_spot + Vector2(0.0, -400.0), null) as Lodestone
+	assert_eq(stone.half_thick(), 7.0)
+	stone.free()
+
+
+## Whoever the stream pushes it soaks too: across the head, the legs or the side.
+func test_the_water_jet_soaks_whoever_it_pushes() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for feet: Vector2 in [Vector2(100.0, TALL + 6.0), Vector2(100.0, -2.0),
+			Vector2(100.0, 40.0)]:
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		var who := _wizard(Vector2.ZERO)
+		who.global_position = mouth + feet
+		jet._lay_stream()
+		jet._work()
+		assert_ne(who.shove, Vector2.ZERO, "pushed, feet %s" % feet)
+		assert_true(who.is_wet(), "soaked, feet %s" % feet)
+		who.free()
+		jet.free()
+
+
+## The stream that has faded from sight pushes and wets nobody.
+func test_a_faded_stream_is_gone() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for since: float in [0.2, 0.4]:
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		jet._age = 2.0
+		jet._ended = 2.0 - since
+		jet._lay_stream()
+		assert_eq(jet.wets(mouth + Vector2(100.0, 3.0)), since < 0.35, "%.1f s after" % since)
+		jet.free()

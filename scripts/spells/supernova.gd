@@ -25,7 +25,6 @@ const EXPLODE_RADIUS := 320.0
 const EXPLODE_DAMAGE := 45
 const KNOCK := 1700.0          # how hard a body is thrown at the middle; less toward the edge
 const LIFT := -480.0
-const DANGER_RADIUS := 360.0  # the AI wizards keep this far away
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var explode_damage := EXPLODE_DAMAGE  # grown with the level in _ready
@@ -132,9 +131,9 @@ func _pull(delta: float) -> void:
 ## Whoever is close is alight (the law of fire: not the wet, nor what fire cannot hurt), and the
 ## burn is the harm.
 func _scorch() -> void:
-	for body in SpellTargets.all(get_tree()):
-		if SpellTargets.center_of(body).distance_to(global_position) <= BURN_RADIUS:
-			Substances.ignite(body, Substances.BURN_SECONDS, self)
+	for body in Touching.touched(get_tree(), Touching.ball(BURN_RADIUS),
+			Transform2D(0.0, global_position)):
+		Substances.ignite(body, Substances.BURN_SECONDS, self)
 
 
 func _explode() -> void:
@@ -143,12 +142,12 @@ func _explode() -> void:
 	remove_from_group("danger")
 	remove_from_group("fires")
 	var tree := get_tree()
-	for body in SpellTargets.all(tree):
+	for body in Touching.touched(tree, Touching.ball(EXPLODE_RADIUS),
+			Transform2D(0.0, global_position)):
 		var at := SpellTargets.center_of(body)
-		var gap := at.distance_to(global_position)
-		if gap > EXPLODE_RADIUS:
-			continue
-		var away := (at - global_position).normalized() if gap > 1.0 else Vector2.UP
+		var away := ((at - global_position).normalized() if at.distance_to(global_position) > 1.0
+			else Vector2.UP)
+		var gap := minf(at.distance_to(global_position), EXPLODE_RADIUS)
 		var share := 1.0 - 0.5 * gap / EXPLODE_RADIUS
 		if body is Mob:
 			# thrown first: the blow may be its last
@@ -183,7 +182,8 @@ func fire_profile() -> Array:
 
 
 func danger_at(point: Vector2) -> bool:
-	return point.distance_to(global_position) < DANGER_RADIUS
+	# (the blast reaches past the burn, so where it reaches is where to keep out of)
+	return Touching.would_touch_circle(global_position, EXPLODE_RADIUS, point)
 
 
 ## What a replay needs of this node as it was on a tick (see Rewind): how old it is and where.

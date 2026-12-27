@@ -8,11 +8,14 @@ extends Node2D
 const RADIUS := 170.0
 const HARM := 45
 const KNOCK := 260.0
-const BODY_RADIUS := 24.0
 const LIFE := 0.4
 # a shaft, left, and a curved blade hooking down at its end, right; it is held by the left end, and
 # the blade leads the swing (pixel art made for the game, tools/make_scythe.py)
 const BLADE: Texture2D = preload("res://art/fx/scythe.png")
+const ARC_STEPS := 24  # the straight stretches the half circle is made of
+
+# the half circle of the swing, to the right of its middle; turned about for the left
+static var _arc: ConvexPolygonShape2D
 
 var caster: Wizard
 var facing := 1.0
@@ -44,11 +47,10 @@ func _ready() -> void:
 ## Hurts whoever stands in the half circle in front and in the open to the caster, and drives them
 ## back.
 func _swing() -> void:
-	for body in SpellTargets.all(get_tree()):
+	for body in Touching.touched(get_tree(), _half_circle(), _lie()):
 		if body == caster:
 			continue
-		var at := SpellTargets.center_of(body)
-		if not _reaches(at) or _sheltered(at):
+		if _sheltered(SpellTargets.center_of(body)):
 			continue
 		SpellTargets.hurt(body, harm, "Blood", false, false, self)
 		var push := Vector2(facing * KNOCK, -60.0)
@@ -58,9 +60,19 @@ func _swing() -> void:
 			body.push(push)
 
 
-func _reaches(point: Vector2) -> bool:
-	var to := point - global_position
-	return to.length() <= RADIUS + BODY_RADIUS and to.x * facing >= -BODY_RADIUS
+static func _half_circle() -> ConvexPolygonShape2D:
+	if _arc == null:
+		var points := PackedVector2Array()
+		for k in ARC_STEPS + 1:
+			points.append(Vector2.from_angle(PI * (float(k) / ARC_STEPS - 0.5)) * RADIUS)
+		_arc = ConvexPolygonShape2D.new()
+		_arc.points = points
+	return _arc
+
+
+## Where the half circle lies: in front of the caster, whichever way that is.
+func _lie() -> Transform2D:
+	return Transform2D(0.0 if facing > 0.0 else PI, global_position)
 
 
 func _sheltered(point: Vector2) -> bool:
@@ -108,4 +120,4 @@ func _physics_process(delta: float) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _age < LIFE and _reaches(point)
+	return _age < LIFE and Touching.would_touch(_half_circle(), _lie(), point)

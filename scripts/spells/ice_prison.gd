@@ -21,6 +21,7 @@ var freeze_seconds := FREEZE_SECONDS  # grown with the level in _ready
 var rect := Rect2()   # the box as drawn, in world space; set before adding to the tree
 # true when it is made again for one who came in late: who is in the ice is said, and none is frozen
 var late := false
+var only: Node2D  # the one body it is made round, when the cold itself takes hold (see Blizzard)
 var held := PackedStringArray()  # the names of those in the ice
 var _age := 0.0
 var _life := 0.6
@@ -33,10 +34,11 @@ func _ready() -> void:
 	z_index = 3
 	if late:
 		return
-	var caught := []
-	for body in SpellTargets.all(get_tree()):
-		if rect.grow(6.0).has_point(SpellTargets.center_of(body)):
-			caught.append(body)
+	var caught: Array[Node2D] = []
+	if only != null:
+		caught.append(only)
+	else:
+		caught = Touching.touched(get_tree(), Touching.box(rect.size), Transform2D(0.0, global_position))
 	if caught.is_empty():
 		Fx.burst(get_parent(), global_position, Color("#dff6ff"), 8, 60.0, 0.4, true, "star_04")
 		queue_free()

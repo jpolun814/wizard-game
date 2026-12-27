@@ -47,9 +47,9 @@ static func spot(world: World2D, point: Vector2) -> Vector2:
 ## air there, else the ground under it.
 static func choose(wizard: Wizard, point: Vector2) -> Dictionary:
 	var ground := spot(wizard.get_world_2d(), point)
-	for body: Node2D in SpellTargets.all(wizard.get_tree()):
-		if (SpellTargets.center_of(body).distance_to(point) <= HALF
-				and ground.y - body.global_position.y > NEAR_GROUND):
+	for body: Node2D in Touching.touched(wizard.get_tree(), Touching.ball(HALF),
+			Transform2D(0.0, point)):
+		if ground.y - body.global_position.y > NEAR_GROUND:
 			return {"spot": point, "in_air": true}
 	return {"spot": ground, "in_air": false}
 
@@ -147,19 +147,11 @@ func _add_press(body: Node2D) -> void:
 	_presses.append({"body": body, "streaks": streaks})
 
 
-## True for a body on the spot.
-func _caught(body: Node2D) -> bool:
-	if in_air:
-		return SpellTargets.center_of(body).distance_to(global_position) <= HALF
-	return (absf(SpellTargets.center_of(body).x - global_position.x) <= HALF
-		and absf(body.global_position.y - global_position.y) <= NEAR_GROUND)
-
-
 func _toss() -> void:
 	_thrown = true
 	Sfx.cue("Slam", "toss", global_position, -4.0)
-	for body: Node2D in SpellTargets.all(get_tree()):
-		if not _caught(body) or body.has_meta(&"eagle"):
+	for body: Node2D in Touching.touched(get_tree(), _shape(), _lie()):
+		if body.has_meta(&"eagle"):
 			continue
 		var feet := body.global_position
 		var query := PhysicsRayQueryParameters2D.create(feet + Vector2(0.0, -8.0),
@@ -232,9 +224,15 @@ func hit_source() -> Object:
 
 
 func danger_at(point: Vector2) -> bool:
-	if _thrown:
-		return false
+	return not _thrown and Touching.would_touch(_shape(), _lie(), point)
+
+
+## What takes hold: round a point in the air a circle, and on the ground a box standing on it.
+func _shape() -> Shape2D:
 	if in_air:
-		return point.distance_to(global_position) <= HALF
-	return (absf(point.x - global_position.x) <= HALF
-		and point.y <= global_position.y + 8.0 and point.y >= global_position.y - 90.0)
+		return Touching.ball(HALF)
+	return Touching.box(Vector2(HALF * 2.0, NEAR_GROUND))
+
+
+func _lie() -> Transform2D:
+	return Transform2D(0.0, global_position + Vector2(0.0, 0.0 if in_air else -NEAR_GROUND * 0.5))

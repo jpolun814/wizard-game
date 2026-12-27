@@ -93,7 +93,7 @@ func test_a_grown_shot_and_stone_are_seen_at_their_size() -> void:
 	if _brain.picture.shots.size() == 1 and _brain.picture.stones.size() == 1:
 		assert_gt(shot.scale.x, 1.0)
 		assert_almost_eq(float(_brain.picture.shots[0]["thick"]),
-			Projectile.HALF_THICK * shot.scale.x, 0.01)
+			6.0 * shot.scale.x, 0.01)  # (a fireball's box is 22 by 12)
 		assert_eq(float(_brain.picture.stones[0]["harm"]), float(stone.blow_at(300.0)))
 		assert_gt(float(_brain.picture.stones[0]["harm"]), 300.0 / Boulder.SPEED_PER_DAMAGE)
 	shot.free()

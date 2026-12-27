@@ -62,8 +62,7 @@ func touch(body: Wizard) -> void:
 
 ## True for a body standing in the column.
 func _holds(body: Node2D) -> bool:
-	var at := SpellTargets.center_of(body) - global_position
-	return absf(at.x) <= width * 0.5 and at.y <= 30.0 and at.y >= -height
+	return Touching.of(body).meets_box(Touching.column(global_position, width, height))
 
 
 func danger_at(_point: Vector2) -> bool:

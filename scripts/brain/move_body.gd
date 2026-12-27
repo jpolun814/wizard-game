@@ -222,17 +222,16 @@ func tick(dir: float) -> void:
 			drive = {}
 	for place in lifts:
 		var lift: Dictionary = place["lift"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (place["at"] as Vector2)
-		if absf(off.x) <= float(lift["wide"]) * 0.5 and off.y <= 30.0 and off.y >= -float(lift["high"]):
+		# (the column an Updraft asks about: see Updraft._holds)
+		if Touching.stood_in(at, Touching.column(place["at"], float(lift["wide"]), float(lift["high"]))):
 			speed_y = Motion.lifted(lift, speed_y, STEP)
 			grounded = false
 	for jet in jets:
 		if time < jet["next"] or time < jet["from"] or time > jet["to"]:
 			continue
 		var throw: Dictionary = jet["throw"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (jet["at"] as Vector2)
-		if absf(off.x) <= float(throw.get("wide",
-			40.0)) * 0.5 + 8.0 and off.y <= 30.0 and off.y >= -float(throw.get("high", 60.0)):
+		if Touching.stood_in(at, Touching.column(jet["at"], float(throw.get("wide", 40.0)),
+				float(throw.get("high", 60.0)))):
 			thrown(Motion.thrown(throw, jet["way"]))
 			jet["next"] = time + float(throw["every"]) if throw.has("every") else INF
 	if stood:
@@ -280,15 +279,21 @@ func _move(by: Vector2) -> void:
 ## Forgets what can no longer move it, going this way: air it has left behind, jets that are over.
 func leave_behind(dir: float) -> void:
 	for k in range(lifts.size() - 1, -1, -1):
-		var off: float = at.x - (lifts[k]["at"] as Vector2).x
-		if dir != 0.0 and off * dir > float(lifts[k]["lift"]["wide"]) * 0.5:
+		if _past(lifts[k]["at"], lifts[k]["lift"], dir):
 			lifts = lifts.duplicate()
 			lifts.remove_at(k)
 	for k in range(jets.size() - 1, -1, -1):
-		var off: float = at.x - (jets[k]["at"] as Vector2).x
-		if time > jets[k]["to"] or (dir != 0.0 and off * dir > float(jets[k]["throw"].get("wide",
-			40.0)) * 0.5 + 8.0):
+		if time > jets[k]["to"] or _past(jets[k]["at"], jets[k]["throw"], dir):
 			jets.remove_at(k)
+
+
+## Whether it has come out of the far side of a column, going this way: asked as the column is.
+func _past(foot: Vector2, effect: Dictionary, dir: float) -> bool:
+	if (at.x - foot.x) * dir <= 0.0:
+		return false
+	var column := Touching.column(foot, float(effect.get("wide", 40.0)),
+		float(effect.get("high", 60.0)))
+	return not Touching.stood_in(Vector2(at.x, foot.y), column)
 
 
 ## The tile it stands on, or hangs in.

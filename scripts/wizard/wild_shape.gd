@@ -14,7 +14,7 @@ const CLAW_DAMAGE := 12
 # "release")
 const CLAW_COOLDOWN := 8.0 / 12.0
 const CLAW_REACH := 80.0   # from the middle of the body, to the front
-const HEIGHT := 60.0       # how far above or below its middle a swipe still reaches
+const HEIGHT := 60.0       # how far apart in height two middles may be (see Fist)
 const CLAW_DELAY := 4.0 / 12.0     # the paw lands this long after the bear starts to rear up
 
 static var speed := Motion.number("Wild Shape", "body", "pace")    # how much faster a bear runs
@@ -132,14 +132,8 @@ func claw() -> void:
 func _land() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
-	var tree := wizard.get_tree()
-	for body in SpellTargets.all(tree):
-		if body == wizard:
-			continue
+	for body in Fist.struck(wizard, CLAW_REACH, HEIGHT):
 		var at := SpellTargets.center_of(body)
-		var to := at - wizard.center()
-		if absf(to.x) > CLAW_REACH + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
-			continue
 		if SpellTargets.decides():
 			Blows.land(body, CLAW_DAMAGE, wizard)
 		Sfx.cue("Wild Shape", "hurt", at, 3.0)  # only a swipe that lands is heard

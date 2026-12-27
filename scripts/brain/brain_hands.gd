@@ -335,9 +335,7 @@ func _punch(out: Array[Dictionary]) -> void:
 			{"kind": "punch", "name": "punch", "score": through, "worth": through, "time": 0.0})
 		return
 	for foe: Dictionary in brain.picture.foes:
-		var to: Vector2 = foe["center"] - wizard.center()
-		if (foe["seen"] and absf(to.x) <= Punch.REACH and absf(to.y) <= Punch.HEIGHT and to.x
-				* wizard.facing >= 0.0):
+		if foe["seen"] and _meets(foe, Punch.REACH, Punch.HEIGHT):
 			var worth: float = Punch.DAMAGE * brain.threat.worth_of(foe)
 			_add(out,
 				{"kind": "punch", "name": "punch", "score": worth, "worth": worth, "foe": foe, "time": 0.0})
@@ -347,23 +345,27 @@ func _punch(out: Array[Dictionary]) -> void:
 func _shape_blows(out: Array[Dictionary]) -> void:
 	var stone := wizard.golem.on
 	for foe: Dictionary in brain.picture.foes:
-		var to: Vector2 = foe["center"] - wizard.center()
 		# (a blow lands in front: it has to be turned to its rival, which it does with a step)
-		if (not foe["seen"] or absf(to.y) > (GolemForm.HEIGHT if stone else WildShape.HEIGHT) or to.x
-				* wizard.facing < 0.0):
+		if not foe["seen"]:
 			continue
 		var w: float = brain.threat.worth_of(foe)
 		if stone:
 			# (a blow it has not got back yet is no option)
-			if absf(to.x) < GolemForm.SLAM_REACH and wizard.golem.slam_ready():
+			if wizard.golem.slam_ready() and _meets(foe, GolemForm.SLAM_REACH, GolemForm.HEIGHT):
 				_add(out, {"kind": "slam", "name": "slam", "foe": foe, "time": 0.0,
 					"score": GolemForm.SLAM_DAMAGE * w * _warned_blow(GolemForm.SLAM_DELAY)})
-			if absf(to.x) < GolemForm.SMASH_REACH and wizard.golem.smash_ready():
+			if wizard.golem.smash_ready() and _meets(foe, GolemForm.SMASH_REACH, GolemForm.HEIGHT):
 				_add(out, {"kind": "smash", "name": "smash", "foe": foe, "time": 0.0,
 					"score": GolemForm.SMASH_DAMAGE * w * _warned_blow(GolemForm.SMASH_DELAY)})
-		elif absf(to.x) < WildShape.CLAW_REACH:
+		elif _meets(foe, WildShape.CLAW_REACH, WildShape.HEIGHT):
 			_add(out,
 				{"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
+
+
+## Whether a blow struck now, the way it faces, meets a rival where the picture has them.
+func _meets(foe: Dictionary, reach: float, height: float) -> bool:
+	return Fist.meets(wizard.get_world_2d(), wizard.global_position, wizard.facing, reach, height,
+		Touching.wizard_at(foe["feet"]))
 
 
 ## The chance that a blow lands which shows itself this long before it does: it is on the mark, and

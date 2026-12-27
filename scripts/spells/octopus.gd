@@ -80,7 +80,7 @@ func wets(point: Vector2) -> bool:
 
 func danger_at(point: Vector2) -> bool:
 	return (_melt < 0.0 and arms_left() > 0 and is_instance_valid(caster)
-			and point.distance_to(caster.center()) < REACH)
+			and Touching.would_touch_circle(caster.center(), REACH, point))
 
 
 func end() -> void:
@@ -188,9 +188,9 @@ func _lash_bodies() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if body == caster or _age < float(_ready_at.get(body, 0.0)):
 			continue
-		var middle := SpellTargets.center_of(body)
-		if middle.distance_to(global_position) > REACH:
+		if not Touching.of(body).meets_circle(global_position, REACH):
 			continue
+		var middle := SpellTargets.center_of(body)
 		var arm := _free_arm(middle)
 		if arm.is_empty():
 			return

@@ -462,7 +462,7 @@ func coming() -> Array[Dictionary]:
 			"dir": shot["dir"], "kind": "shot", "node": shot["node"], "thick": shot["thick"]})
 	for stone: Dictionary in brain.picture.stones:
 		out.append({"eta": stone["eta"], "points": stone["harm"], "x": stone["x"],
-			"half": Boulder.LANDING_RADIUS, "kind": "stone"})
+			"half": stone["half"], "kind": "stone"})
 	for stroke: Dictionary in brain.picture.strokes:
 		if not is_instance_valid(stroke["foe"]["w"]):  # (and whoever drew it, with their stroke)
 			continue
