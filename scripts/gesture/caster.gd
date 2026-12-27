@@ -299,6 +299,14 @@ func _exit_tree() -> void:
 		_pending = {}
 
 
+## The spells these buttons have a shape for.
+func spells_on(mask: int) -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in _bindings.get(mask, {}).values():
+		out.append(entry.spell)
+	return out
+
+
 ## What a stroke seen on the screen would be taken for, without casting anything: {"spell",
 ## "targeting", "rect" (the box it fills, in the world), "from", "to"}, or nothing
 ## when it is not a shape the buttons have a spell for. This is how a person watching a rival draw
