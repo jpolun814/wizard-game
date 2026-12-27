@@ -66,6 +66,7 @@ var goals: BrainGoals
 var belief: BrainBelief
 var creatures: CreatureBelief
 var picture: BrainPicture
+var trails: BrainTrails  # what it makes of the strokes it watches
 var attack: AttackModel
 var threat: ThreatModel
 var throws: ThrowPrice
@@ -93,6 +94,7 @@ var settle := 0.0
 var plan_budget: PlanBudget
 # granted round-robin by Minds so per-tick AI cost stays O(1)
 var allow_slow := true
+var turns := SlowTurn.new(THINK_EVERY)  # when its slow turn comes
 # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
 var scent := 0.0
 
@@ -109,8 +111,6 @@ var _shape := [false, false]
 # which build of the ways its list of pages it cannot reach belongs to
 var _nav_version := -1
 var _hurt_age := 99.0            # seconds since it was last hurt
-var _unthought := 0.0   # the time since it last looked and decided
-var _slow_wait := 0     # ticks since last _think_slowly (enforces THINK_EVERY minimum)
 
 
 var _feet_free := false   # whether the last thinking left the feet to be used
@@ -136,6 +136,7 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	belief = BrainBelief.new(self, body)
 	creatures = CreatureBelief.new(self, body)
 	picture = BrainPicture.new(self, body)
+	trails = BrainTrails.new(self, body)
 	attack = AttackModel.new(self, body)
 	threat = ThreatModel.new(self, body)
 	throws = ThrowPrice.new(self, body)
@@ -202,12 +203,9 @@ func _typing_disturbed() -> bool:
 
 
 func think(delta: float) -> void:
-	_unthought += delta
-	_slow_wait += 1
-	if allow_slow and _slow_wait >= THINK_EVERY:
-		_think_slowly(_unthought)
-		_unthought = 0.0
-		_slow_wait = 0
+	var since := turns.tick(delta, allow_slow)
+	if since >= 0.0:
+		_think_slowly(since)
 	_think_quickly(delta)
 
 

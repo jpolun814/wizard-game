@@ -21,16 +21,6 @@ func _new_goals() -> BrainGoals:
 	return SkyGoals.new(self, wizard)
 
 
-func think(delta: float) -> void:
-	_unthought += delta
-	_slow_wait += 1
-	if allow_slow and _slow_wait >= THINK_EVERY:
-		_think_slowly(_unthought)
-		_unthought = 0.0
-		_slow_wait = 0
-	_think_quickly(delta)
-
-
 func _think_slowly(delta: float) -> void:
 	_feet_free = false
 	if dormant:

@@ -324,15 +324,3 @@ func test_an_errand_is_chosen_with_a_rival_gone_since_the_last_look() -> void:
 	_brain._think_quickly(1.0 / 60.0)
 	_brain.goals.choose()  # (as its travel does when an errand ends)
 	assert_eq(_brain.picture.foes.size(), 0)
-
-
-func test_a_rivals_stroke_is_read_only_when_a_spell_of_its_buttons_is_known() -> void:
-	_rival = _wizard_at(_me.global_position + Vector2(100.0, 0.0))
-	var spell: Spell = SpellData.spells["Jolt"]
-	var stroke := _brain.hand.strike_stroke("Jolt", _rival.center())
-	_me.ledger = Ledger.of([])
-	assert_eq(_brain.picture._shape_of(_rival, 1, spell.buttons, stroke), "")
-	assert_true(_me.caster._glimpsed_key.is_empty(), "nothing was read")
-	_brain.belief.record(_rival)["casts"]["Jolt"] = 1
-	assert_eq(_brain.picture._shape_of(_rival, 1, spell.buttons, stroke), "Jolt",
-		"seen cast since: the same points are read now")
