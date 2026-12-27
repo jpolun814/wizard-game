@@ -297,6 +297,31 @@ func _plain_open(point: Vector2) -> bool:
 	return not _brain.explore.rock.get(tile, true)
 
 
+## The sum over a rival's rows of what goes into the lava is kept with the rows: one gathering asked
+## about many places says at each what a fresh one says.
+func test_rows_gathered_once_are_priced_at_every_place_as_fresh_ones_are() -> void:
+	await _stands(2, 160.0)
+	_brain.threat._tables = {}
+	_brain.threat.refresh()
+	var pairs := []
+	for row: Dictionary in _brain.threat._tables[_rival.get_instance_id()]:
+		if row["thrown"]:
+			pairs.append([row, 0.5])
+	var kept := ThreatModel._gather(pairs)
+	var differing := 0
+	var seen := {}
+	for them: float in [-200.0, 160.0]:
+		for x in range(-64, 200, 9):
+			var feet := Vector2(ArenaGen.column_x(_lip()) + x, _me.global_position.y)
+			var from := Vector2(feet.x + them, feet.y)
+			var fresh := _brain.threat._thrown_sum(ThreatModel._gather(pairs), _row(), from, feet)
+			var again := _brain.threat._thrown_sum(kept, _row(), from, feet)
+			differing += int(fresh != again)
+			seen[snappedf(again, 0.001)] = true
+	assert_eq(differing, 0)
+	assert_gt(seen.size(), 2, "the places are not all alike")
+
+
 ## Held to what a thrown wizard does: a throw aside at one known speed, with no keys pressed.
 func test_a_throw_aside_goes_as_far_as_the_body_flies() -> void:
 	var body := _wizard_at(TestStage.floor_spot(_lab, 6))

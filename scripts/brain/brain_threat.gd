@@ -183,7 +183,7 @@ static func _gather(pairs: Array) -> Dictionary:
 		aside = maxf(aside, ThrowPrice.aside_far(row["does"]))
 		if "fire" in (row["spell"] as Spell).made_of:
 			fire += float(pair[1])
-	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire}
+	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire, "into": {}}
 
 
 ## The sum over a rival's rows of what their throws cost this body at `feet`, cast from `from`, each
@@ -218,20 +218,27 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 
 
 ## The part of `_thrown_sum` that the ground at `feet` decides. What lava lies to either side is
-## looked for first, once, for the farthest of the rows: with none, no row need be asked.
+## looked for first, once, for the farthest of the rows: with none, no row need be asked. With the
+## rows the same, their odds hang only on which way the throw goes and on how far the lava lies to
+## each side, so the sum is kept with the rows by those.
 func _into_lava(thrown: Dictionary, from: Vector2, feet: Vector2) -> float:
 	var away := signf(feet.x - from.x)
-	var any := false
-	for side: float in [-1.0, 1.0]:
+	var lies := [INF, INF]  # how far to lava on the left and on the right
+	for k in 2:
+		var side := -1.0 if k == 0 else 1.0
 		var far := maxf(thrown["aside"], thrown["far"] if side == away else 0.0)
-		if far > 0.0 and brain.throws.reach(feet, side, far) < INF:
-			any = true
-	if not any:
+		if far > 0.0:
+			lies[k] = brain.throws.reach(feet, side, far)
+	if lies[0] == INF and lies[1] == INF:
 		return 0.0
-	var total := 0.0
-	for pair: Array in thrown["pairs"]:
-		total += float(pair[1]) * brain.throws.lava_odds(pair[0]["does"], feet, from)
-	return total * brain.throws.lava_worth(brain.picture.me, 1.0)
+	var kept: Dictionary = thrown["into"]
+	var key := Vector3(away, lies[0], lies[1])
+	if not kept.has(key):
+		var total := 0.0
+		for pair: Array in thrown["pairs"]:
+			total += float(pair[1]) * brain.throws.lava_odds(pair[0]["does"], feet, from)
+		kept[key] = total
+	return float(kept[key]) * brain.throws.lava_worth(brain.picture.me, 1.0)
 
 
 ## What a point of this rival's strength is worth against a point of its own: my strength over the
