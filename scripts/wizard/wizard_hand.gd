@@ -49,7 +49,8 @@ static func take_input(w: Wizard) -> void:
 
 ## A person's wizard on the dedicated server: a whole tick for each of their records that is due
 ## (NetInput.Queue), none, one or several. Each does all a tick does, so a late stroke or chant is
-## not lost. One there is no time left to walk (`InputRecord.late`) does all but the step.
+## not lost. One there is no time left to walk (`InputRecord.late`) does all but the step, and what
+## was pressed in it for the body is done in the next step (NetInput.Presses).
 static func serve(w: Wizard, delta: float) -> void:
 	ensure_caster(w)  # (their strokes are read here, and the arena's own caster is not theirs)
 	var queue := NetInput.queue_in(Net.queues, w.peer)
@@ -64,7 +65,10 @@ static func serve(w: Wizard, delta: float) -> void:
 		read_hand(w)
 		if w.pad.reads():
 			read_underfoot(w)
-		if not rec.late:
+		if rec.late:
+			queue.owed.keep(rec, w.bear.on or w.golem.on)
+		else:
+			queue.owed.pay(rec)
 			WizardStep.tick(w, w.pad.record, delta)
 
 
