@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 	_age += delta
 	if _wizard != null and is_instance_valid(_wizard) and _age < TRAVEL * 0.6:
 		# the staff is still coming round to the thrust, so the streak starts on its gem as it is now
-		_from = WizardShow.tip(_wizard)
+		_from = WizardStance.tip(_wizard)
 	var t := clampf(_age / TRAVEL, 0.0, 1.0)
 	var spot := _from.lerp(_to, t)
 	_head.position = spot

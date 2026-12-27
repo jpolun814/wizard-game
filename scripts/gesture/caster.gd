@@ -358,6 +358,7 @@ func _resolve(relative: PackedVector2Array, options: Dictionary, reading: Stroke
 	var box := GestureTemplates.bounds(relative)
 	info["rect"] = Rect2(_origin + box.position, box.size)
 	info["start"] = _origin
+	info["pen"] = _stroke[_stroke.size() - 1]  # where the hand ended: the side it turned the body to
 	if entry.targeting == "shape" and info["line"].is_empty():
 		info["line"] = StrokeMeasure.to_world(relative, _origin)
 	info["extent"] = box.size  # how big it was drawn, for spells that grow with it

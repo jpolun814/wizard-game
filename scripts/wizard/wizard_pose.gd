@@ -96,7 +96,10 @@ func arrive() -> void:
 ## next spell ends them.
 func cast(spell: String, toward := 0.0) -> void:
 	var anim := CastStyles.anim_for(spell)
-	if toward != 0.0:
+	if walks_off():
+		wizard.look_dir = 0.0  # nobody runs backwards, whatever they cast
+		_cast_face = false
+	elif toward != 0.0:
 		# the body turns to where the spell goes, and stays so until the wizard goes some way or is pulled
 		wizard.look_dir = signf(toward)
 		_cast_face = true
@@ -118,28 +121,38 @@ func cast(spell: String, toward := 0.0) -> void:
 ## A pull (Black Hole, Thorn Whip) drags the wizard toward `toward`: they face it, as the animation
 ## has the pull coming from the front.
 func pulled(toward: Vector2) -> void:
+	if wizard.is_likeness():
+		return  # (see `shoved`)
 	_pull_left = PULL_TIME
 	if absf(toward.x) > 1.0:
-		_look(signf(toward.x))
+		wizard.look_dir = signf(toward.x)
 
 
 ## The wizard is thrown by `impulse`. They tumble if it takes them off the ground, facing where it
 ## came from (the animation throws them backward).
+## A person's own copy under the dedicated server feels a pull and a shove as well, but is turned
+## only by the server's word: `tick` does not run on a likeness, so what it had turned by itself
+## would stay so, and it would run backwards.
 func shoved(impulse: Vector2) -> void:
-	if impulse.length() < KNOCK_FROM:
+	if impulse.length() < KNOCK_FROM or wizard.is_likeness():
 		return
 	_knock_left = KNOCK_TIME
 	_knock_air = 0.0
 	if absf(impulse.x) > 1.0:
-		_look(-signf(impulse.x))
+		wizard.look_dir = -signf(impulse.x)
 
 
-## The body is turned this way, until `tick` lets it go. A person's own copy under the dedicated
-## server feels a pull and a shove as well, but is turned only by the server's word: `tick` does not
-## run on a likeness, so what it had turned by itself would stay so, and it would run backwards.
-func _look(way: float) -> void:
-	if not wizard.is_likeness():
-		wizard.look_dir = way
+## Whether the wizard goes along of its own, so that the body faces that way and neither a cast nor
+## the pen keeps it turned. A pull and a shove hold it turned.
+func walks_off() -> bool:
+	return _pull_left <= 0.0 and _knock_left <= 0.0 and absf(wizard.velocity.x) > 10.0
+
+
+## For a cast whose effect goes by the way the wizard faces (a stream, a scythe): someone who stands
+## faces where it goes from then on.
+func stand_turned(toward: float) -> void:
+	if toward != 0.0 and not walks_off():
+		wizard.facing = signf(toward)
 
 
 ## The state of the body this frame (call it once a frame before pick).
@@ -155,8 +168,8 @@ func tick(delta: float) -> void:
 	if w.casting and w.brain == null:
 		_face_the_pen()
 	if _pull_left <= 0.0 and _knock_left <= 0.0:
-		if _cast_face and absf(w.velocity.x) > 10.0 and not w.casting:
-			_cast_face = false  # it walks off: it faces the way it goes
+		if _cast_face and walks_off() and not w.casting:
+			_cast_face = false  # it faces the way it goes
 		if not _cast_face:
 			w.look_dir = 0.0  # faces the way it goes again
 	var floor_now := WizardNet.stands(w)
@@ -191,9 +204,9 @@ func _face_the_pen() -> void:
 	var stroke := WizardHand.hand_of(wizard).stroke()
 	if stroke.is_empty():
 		return  # (dropped since the tick: a pause, say)
-	var toward := stroke[-1].x - wizard.global_position.x
-	if absf(toward) > 6.0:
-		wizard.look_dir = signf(toward)
+	var toward := WizardStance.pen_side(wizard, stroke[-1])
+	if toward != 0.0:
+		wizard.look_dir = toward
 		_cast_face = true
 
 

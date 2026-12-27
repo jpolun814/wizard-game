@@ -85,7 +85,7 @@ func _land() -> void:
 			continue
 		var at := SpellTargets.center_of(body)
 		var to := at - wizard.center()
-		if absf(to.x) > REACH + 14.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -6.0:
+		if absf(to.x) > REACH + 14.0 or absf(to.y) > HEIGHT or to.x * WizardStance.turned(wizard) < -6.0:
 			continue
 		_hit(body)
 

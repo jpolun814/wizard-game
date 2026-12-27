@@ -7,6 +7,7 @@ extends RefCounted
 
 const THRUST := 8.0      # how far past the gem a thrust-out thing starts (`Spell.leaves`)
 const IN_THE_WAY := 28.0  # how near the line from body to gem someone's middle is, to be in the way
+const PUT_BESIDE := 24.0  # how far to one side a thing is put for the cast to turn its caster to it
 
 var arena: Arena
 var spell: String
@@ -51,7 +52,15 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 func gem() -> Vector2:
 	if info.has("gem") or caster == null:  # (none for one made again after its caster left)
 		return info.get("gem", origin)
-	return WizardShow.launch_tip(caster)
+	return WizardStance.launch_tip(caster)
+
+
+## Which way the caster's body was turned as the cast went off, by the machine that made it (the
+## word of the turn itself may not have come to this one yet).
+func turned_at_cast() -> float:
+	if info.has("turned") or caster == null:
+		return float(info.get("turned", 1.0))
+	return WizardStance.turned(caster)
 
 
 ## Where what this cast sends starts (see `start_of`).
@@ -75,7 +84,7 @@ static func start_of(spell: Spell, who: Wizard, aim: float, gem_at: Vector2,
 		"body":
 			return body
 		"mouth":
-			return WizardShow.mouth(who)
+			return WizardStance.mouth(who)
 		"thrust":
 			from += Vector2.from_angle(aim) * THRUST
 			if not spell.made_of.has("shot"):  # (a shot passes its caster by until it is clear of them)
@@ -85,20 +94,54 @@ static func start_of(spell: Spell, who: Wizard, aim: float, gem_at: Vector2,
 	return from if open_to(who, from, others) else shut_off
 
 
-## The same asked before the cast is made: from where the gem and the mouth will be as it goes off.
-static func start_ahead(spell: Spell, who: Wizard, aim: float, others: Variant = null) -> Vector2:
-	var facing := who.facing
-	if spell.targeting == "cone":
-		facing = turned_by_breath(facing, aim)
+## The same asked before the cast is made: from where the gem and the mouth will be as it goes off,
+## the body turned as the cast will turn it. `at` is where its shape or place is, which turns the
+## caster of a spell that is not pointed, and `pen` is where its stroke will end (see `turns_to`).
+static func start_ahead(spell: Spell, who: Wizard, aim: float, others: Variant = null,
+	at := Vector2.INF, pen := Vector2.INF) -> Vector2:
+	var way := WizardStance.turned_after(who, turns_to(spell, at, aim, who, pen))
 	if spell.leaves == "mouth":
-		return WizardShow.mouth(who, facing)
-	return start_of(spell, who, aim, WizardShow.launch_tip(who, facing), others)
+		return WizardStance.mouth(who, way)
+	return start_of(spell, who, aim, WizardStance.launch_tip(who, way), others)
 
 
-## Which way a caster faces once a breath or a stream (a "cone") is cast along `aim`: it turns them
-## to where it goes, unless it goes nearly straight up or down.
-static func turned_by_breath(facing: float, aim: float) -> float:
-	return signf(cos(aim)) if absf(cos(aim)) > 0.2 else facing
+## Whether it is the way a spell is pointed that turns its caster, and not where it is put.
+static func turns_by_aim(targeting: String) -> bool:
+	return targeting in ["directional", "pointed", "angled", "cone"]
+
+
+## Which way a cast turns the body of who casts it, as a sign (0 when it turns it nowhere): where
+## it is aimed, or where it is put. What leaves the staff or the mouth goes from the side its stroke
+## ended on (`pen`; with none, or one over the body, the side the body is turned), and turns them to
+## where it is aimed only when, sent from that side, it would go through their own body; over their
+## head or under their feet it goes without that turn. (Turned by every aim, no one could ever hit
+## what is straight over them: the staff is held to one side, and would swap sides as it was pointed
+## back.)
+static func turns_to(spell: Spell, origin: Vector2, aim: float, who: Wizard,
+	pen := Vector2.INF) -> float:
+	if not turns_by_aim(spell.targeting):
+		var gap := origin.x - who.global_position.x
+		return signf(gap) if origin.is_finite() and absf(gap) > PUT_BESIDE else 0.0
+	var side := signf(cos(aim))
+	if not spell.leaves in ["gem", "thrust", "mouth"]:
+		return side
+	var base := WizardStance.pen_side(who, pen)
+	if base == 0.0:
+		base = WizardStance.turned(who)
+	if side == base:
+		return side
+	var from := (WizardStance.mouth(who, base) if spell.leaves == "mouth"
+		else WizardStance.launch_tip(who, base))
+	return side if _through(who, from, aim) else base
+
+
+## Whether what flies from `from` along `aim` passes through this wizard's own body.
+static func _through(who: Wizard, from: Vector2, aim: float) -> bool:
+	var path := SegmentShape2D.new()
+	path.a = from
+	# (long enough to have passed any part of the body)
+	path.b = from + Vector2.from_angle(aim) * (from.distance_to(who.center()) + Wizard.BODY_HEIGHT)
+	return Touching.of(who).meets(path, Transform2D.IDENTITY)
 
 
 ## Where what leaves the gem starts: the gem, or the middle of the body when that is shut off. Also

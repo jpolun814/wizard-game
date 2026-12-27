@@ -54,7 +54,8 @@ extends RefCounted
 ## The end of a Vacuum is told through ThingNet, by the machine that drives its caster: an older
 ## build never says it, so its bubbles would stay (#425).
 ## 14 (unreleased): the beams (Eldritch Blast, Jolt) strike whoever their picture meets, and end
-## there (#366).
+## there (#366). A shot leaves from the side the body is turned to, and streams, a scythe and a
+## punch go that way (#429); a cast says where its stroke ended and which way its caster was turned.
 const PROTOCOL := 14
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it

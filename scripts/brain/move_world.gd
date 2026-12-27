@@ -85,6 +85,10 @@ static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: V
 ## The stroke of a spell that is to reach a point: along a line to it, out of the mouth toward it,
 ## or drawn over it, as the spell is aimed.
 static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
+	return BrainAim.ending_beside(go.brain, spell, point, _shape_at(go, spell, point))
+
+
+static func _shape_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
 	var middle := go.wizard.center()
 	var way := BrainAim.way(go.brain, spell, point).normalized()
 	match spell.targeting:

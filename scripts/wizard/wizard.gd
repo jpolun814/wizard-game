@@ -269,8 +269,8 @@ var dead := false
 # rule: see Interest): it is not drawn here
 var out_of_sight := false
 var facing := 1.0
-# which way a wizard made of parts is drawn facing, when that is not the way it goes (a pull, a
-# shove: the animation has them come from the front); 0 is the way it faces
+# which way a wizard made of parts is drawn facing, when that is not the way it goes (a cast, the
+# pen, a pull or a shove: see WizardPose); 0 is the way it faces. Ask WizardStance.turned
 var look_dir := 0.0
 var casting := false      # true while the caster has a stroke in progress (set by the arena)
 # the spells this wizard has cast (each cast's luck is drawn from this count)
@@ -802,7 +802,8 @@ func _show_interrupt(applied := -1) -> void:
 	if applied >= 0 and WizardNet.is_mine(self) and is_likeness():
 		# (the stroke drawn here, and any cast made ahead of it, is dropped too)
 		cast_broken.emit(applied)
-	Fx.burst(get_parent(), center() + Vector2(facing * 14.0, -16.0), cast_color, 14, 140.0, 0.4, true)
+	var hands := center() + Vector2(WizardStance.turned(self) * 14.0, -16.0)
+	Fx.burst(get_parent(), hands, cast_color, 14, 140.0, 0.4, true)
 	FloatText.spawn(get_parent(), center() + Vector2(0, -44), "Interrupted!", Color("#d9b8ff"), 0.9)
 	Sfx.cue("wizard", "misfire", center())
 

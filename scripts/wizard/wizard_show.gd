@@ -2,7 +2,7 @@ class_name WizardShow
 extends RefCounted
 
 ## How a wizard looks and moves its picture: the frames it wears, the colors, the animation picked
-## each frame, the gem and staff tip, and what is drawn over it. Each function takes the wizard it
+## each frame, the gem, and what is drawn over it. Each function takes the wizard it
 ## is about (`w`) first. These were Wizard's own methods; the drawing is unchanged.
 
 
@@ -149,47 +149,6 @@ static func center_offset() -> Vector2:
 	return Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
 
 
-## Where the wizard's mouth is, for Fire Breath: turned the way it faces, or `facing` when that is
-## given (1 or -1).
-static func mouth(w: Wizard, facing := 0.0) -> Vector2:
-	# at the front of the wizard, around the face
-	return w.global_position + Vector2(26.0 * (facing if facing != 0.0 else w.facing), -56.0)
-
-
-## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water
-## or a beam leaves from. The rig that drew the weapon says where
-## it is in every frame (`PartFrames.tip_of`). A wizard without parts, a bear or a golem has none
-## and gives the mouth.
-static func tip(w: Wizard) -> Vector2:
-	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
-		return mouth(w)
-	return _tip_at(w, String(w.magic.animation), w.magic.frame, w.magic.flip_h)
-
-
-## Where the gem will be a moment from now, when the staff is thrust out as the spell goes off. A
-## spell is made the instant the stroke ends, before the
-## body has changed to that pose, so what leaves the staff leaves from here and not from wherever
-## the staff was held while drawing. `facing` asks where it would be turned that way (1 or -1).
-static func launch_tip(w: Wizard, facing := 0.0) -> Vector2:
-	var turned := facing if facing != 0.0 else w.facing
-	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
-		return mouth(w, turned)
-	var thrown := PartFrames.weapon_anim(w.magic.weapon, "release")
-	return _tip_at(w, thrown, 1, turned < 0.0)
-
-
-## The weapon's tip in one frame, in the world, as the body is placed now (turned the way `flipped`
-## says).
-static func _tip_at(w: Wizard, anim: String, frame: int, flipped: bool) -> Vector2:
-	var spot: Variant = PartFrames.tip_of(w.magic.weapon, anim, frame)
-	if spot == null:
-		return mouth(w, -1.0 if flipped else 1.0)
-	var local: Vector2 = spot
-	if flipped:
-		local.x = -local.x
-	return w.magic.to_global(local + w.magic.offset)
-
-
 ## Picks the animation for what the wizard is doing, faces the way it is moving, and flashes when
 ## hit.
 static func animate(w: Wizard, delta: float) -> void:
@@ -236,7 +195,7 @@ static func animate(w: Wizard, delta: float) -> void:
 	if not w.is_likeness():
 		# (a likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
 		w.shown_anim = wanted
-	w.sprite.flip_h = (w.look_dir if w.look_dir != 0.0 and parts else w.facing) < 0.0
+	w.sprite.flip_h = WizardStance.turned(w) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:
 		# a turn begins facing the old way and swings round at its second frame
 		w.sprite.flip_h = not w.sprite.flip_h

@@ -337,7 +337,7 @@ func _punch(out: Array[Dictionary]) -> void:
 	for foe: Dictionary in brain.picture.foes:
 		var to: Vector2 = foe["center"] - wizard.center()
 		if (foe["seen"] and absf(to.x) <= Punch.REACH and absf(to.y) <= Punch.HEIGHT and to.x
-				* wizard.facing >= 0.0):
+				* WizardStance.turned(wizard) >= 0.0):
 			var worth: float = Punch.DAMAGE * brain.threat.worth_of(foe)
 			_add(out,
 				{"kind": "punch", "name": "punch", "score": worth, "worth": worth, "foe": foe, "time": 0.0})

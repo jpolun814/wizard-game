@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_jolt = maxf(_jolt - delta, 0.0)
-	var side := caster.facing if caster.facing != 0.0 else 1.0
+	var side := WizardStance.turned(caster)
 	global_position = caster.center() + Vector2(side * 15.0, 4.0)
 	_picture.flip_h = side < 0.0
 	_picture.offset = Vector2(shake_offset(), 0.0)

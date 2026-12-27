@@ -85,7 +85,7 @@ func _appear(at: Vector2, seconds: float) -> void:
 	visible = true
 	left = seconds
 	taken = 0.0
-	facing = master.facing
+	facing = WizardStance.turned(master)
 	sprite.play("idle")
 	Fx.burst(get_parent(), center(), SpellData.SCHOOL_COLORS["Shadow"], 14, 110.0, 0.5, true)
 	Sfx.cue("Shadow Cast", "appear", center(), -4.0)
@@ -95,7 +95,7 @@ func _appear(at: Vector2, seconds: float) -> void:
 func hear(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary) -> void:
 	if dead:
 		return
-	_waiting.append({"ticks": BEHIND, "facing": master.facing, "spell": spell,
+	_waiting.append({"ticks": BEHIND, "facing": WizardStance.turned(master), "spell": spell,
 		"targeting": targeting, "origin": origin,
 		"aim": aim, "info": info.duplicate(true)})
 
@@ -210,6 +210,10 @@ func faint(_seconds := FAINT_TIME) -> void:
 
 
 func pull(_force: Vector2, _delta: float) -> void:
+	pass
+
+
+func push(_impulse: Vector2) -> void:
 	pass
 
 
