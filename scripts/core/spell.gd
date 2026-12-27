@@ -92,7 +92,8 @@ const LEVEL_WORDS := {
 @export var damage := ""            ## a short figure for the spellbook
 ## Which figure in `damage` the levels grow, where it is not the plain case (the first number, grown
 ## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in
-## `levels`; "every", the seconds between the ticks a step is for, when the figure is per second;
+## `levels`; "every", the seconds between the ticks a step is for, when the figure is per second
+## (for a step of pieces, such as insects, what the step is divided by to make it per second);
 ## "tick", what one tick deals at level 1, when the figure written is that per second, rounded.
 @export var damage_figure: Dictionary = {}
 ## what a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign

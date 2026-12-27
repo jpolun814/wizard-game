@@ -51,7 +51,7 @@ const NOT_TOLD := {
 		"_passed": DRIVER, "_dropping": DRIVER},
 	"ice_prison": {"_encased": "built anew from `held`, which is told"},
 	"icicle": {"_struck": STRUCK},
-	"insect_plague": {"_tick": STEP, "_target": STEP},
+	"insect_plague": {"_tick": STEP, "_target": STEP, "_stung": STEP},
 	"invincible_snail": {"_shove": "a push that dies away in a moment"},
 	"lily_pads": {"_statics": PARTS, "_gone": FOLLOWS},
 	"moonbeam": {"_look": LOOK, "_floors": GROUND},

@@ -66,7 +66,8 @@ extends RefCounted
 ## and swings (and the Water Jet) touch whoever their shape meets, stone stops a fist, and a
 ## Stonefall's landing reaches only as far as its rock (#366). A shot leaves from the side the body
 ## is turned to, and streams, a scythe and a punch go that way (#429); a cast says where its stroke
-## ended and which way its caster was turned.
+## ended and which way its caster was turned. Insect Plague stings only whoever an insect's picture
+## touches, and a level adds insects instead of width (#410).
 const PROTOCOL := 17
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
