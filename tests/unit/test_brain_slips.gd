@@ -6,8 +6,8 @@ extends "res://tests/support/brain_test.gd"
 
 const STROKES := 200  # seeds a way is drawn with
 const NEAR := 120.0   # px away, where a cone is drawn at its smallest
-## The ways the meant stroke points, in degrees (below 0 is up): a degree or so from where it becomes
-## another spell's, and well clear of it.
+## The ways the meant stroke points, in degrees (below 0 is up): a few degrees or less from where it
+## becomes another spell's, and well clear of it.
 const _WAYS := {"Water Jet": [-51.6, -15.0], "Shadow Step": [-66.0]}
 
 var _got: Array[String] = []
