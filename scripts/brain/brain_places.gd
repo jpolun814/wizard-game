@@ -377,18 +377,17 @@ func _way_on() -> bool:
 			and wizard.eyes.on_screen(brain.travel.goal_page.global_position))
 
 
-## Whether there is water where it would stand: a place in plain sight shows its water, and a pond
-## it has seen is remembered where it was (water that came and went while it looked away is not
-## known).
+## Whether water would be on it where it would stand: a place in plain sight shows its water, and a
+## pond it has seen is remembered where it was (water that came and went while it looked away is not
+## known). Asked with its hitbox stood there, as the water itself asks.
 func _water_at(feet: Vector2) -> bool:
-	var point := feet + Vector2(0.0, 10.0)
-	if wizard.eyes.sees_point(point):
-		for water in wizard.get_tree().get_nodes_in_group("waters"):
-			if is_instance_valid(water) and water.has_method("wets") and water.wets(point):
-				return true
-		return false
+	var stood := Touching.wizard_at(feet)
+	if wizard.eyes.sees_point(stood.bounds.get_center()):
+		return Elements.washed(wizard.get_tree(), stood)
 	for row: BrainNotice.Remembered in brain.notice.perils_known():
-		if row.water and row.box.has_point(point) and point.y >= row.level:
+		if (row.water and row.box.end.y > row.level
+				and stood.meets_box(Rect2(row.box.position.x, row.level, row.box.size.x,
+					row.box.end.y - row.level))):
 			return true
 	return false
 

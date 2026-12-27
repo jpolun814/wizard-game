@@ -66,6 +66,8 @@ var _spent := 0.0   # how much of its life the wave has lost to climbing
 # to the rider's feet
 var _floor := PackedFloat32Array()
 var _shoved := {}  # who it has shoved lately -> seconds until it can again
+var _water: Drawn  # see `_drawn_water`
+var _water_of: Array = []
 var _spray: CPUParticles2D
 var _sound: AudioStreamPlayer2D  # the sea, heard for as long as the ride lasts
 
@@ -128,12 +130,9 @@ func _ready() -> void:
 	_start_sound()
 
 
-## Whether the wave is water at a point: its crest, and the length of the ground it runs over
-## (Elements puts out whatever burns there).
+## Whether the wave as it is drawn is at a point (Elements asks it of oil lying on the ground).
 func wets(point: Vector2) -> bool:
-	return point.distance_to(global_position + Vector2(direction * 40.0,
-		-30.0)) < 60.0 or (absf(point.x - global_position.x) < wave_length * 0.5
-		and absf(point.y - global_position.y) < 60.0)
+	return _drawn_water().has_point(Transform2D(0.0, global_position), point)
 
 
 ## Whether the wave as it is drawn, its long back and all, meets a flame.
@@ -142,7 +141,17 @@ func washes(flame: Touching) -> bool:
 	if (flame.bounds.end.x < global_position.x - length
 			or flame.bounds.position.x > global_position.x + length):
 		return false
-	return _shape_from(BACK).meets(flame, Transform2D(0.0, global_position))
+	return _drawn_water().meets(flame, Transform2D(0.0, global_position))
+
+
+## All of the wave as it is drawn now. It is asked about every body and every flame near it, so it
+## is made once for a tick of its life.
+func _drawn_water() -> Drawn:
+	var now := [Engine.get_physics_frames(), _age, global_position]
+	if now != _water_of:
+		_water_of = now
+		_water = _shape_from(BACK)
+	return _water
 
 
 func _physics_process(delta: float) -> void:

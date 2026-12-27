@@ -8,10 +8,10 @@ extends Node
 ## a wall of flame, a breath, a rolling sphere, burning ground, a flare).
 ##
 ## How a thing takes part:
-## water joins the group "waters" and answers `wets(point) -> bool` (is there water at this point
-## now?) and `washes(flame: Touching) -> bool` (does its water, as it is drawn or stands, meet this
-## shape?). A pool is
-## asked the second through `PondQueries.washes`.
+## water joins the group "waters" and answers `washes(shape: Touching) -> bool` (does its water, as
+## it is drawn or stands, meet this shape, a flame's or a body's?) and `wets(point) -> bool` (is
+## there water at this point now? asked of what has no shape of its own, as oil lying on the
+## ground). A pool is asked the first through `PondQueries.washes`.
 ## fire joins the group "fires" and answers `quench()` (it goes out); a shot of fire has no `quench`
 ## and is simply ended. A fire that is neither (a Supernova's sun) cannot be put out.
 ## `flame_shape() -> Touching` is the shape of its flames as they are drawn (one without it has its
@@ -124,10 +124,13 @@ static func washed(tree: SceneTree, flame: Touching) -> bool:
 
 static func _washes(sources: Array, flame: Touching) -> bool:
 	for source: Node in sources:
-		if (is_instance_valid(source) and (PondQueries.washes(source, flame) if source is Pond
-				else source.washes(flame))):
+		if is_instance_valid(source) and _washes_one(source, flame):
 			return true
 	return false
+
+
+static func _washes_one(source: Node, shape: Touching) -> bool:
+	return PondQueries.washes(source, shape) if source is Pond else source.washes(shape)
 
 
 ## Moving air (the group "winds", each answering `blows_at(point)`) thins every cloud it passes
@@ -191,12 +194,13 @@ static func _blown(winds: Array, point: Vector2) -> bool:
 	return false
 
 
-## True when water that soaks a body is at this point: any liquid water. (Snow puts out a fire but
-## does not soak a body: a source says so with `soaks`.)
-static func soaked_at(tree: SceneTree, point: Vector2) -> bool:
+## True when water that soaks a body meets its hitbox: any liquid water, wherever on the body it
+## is, as it is drawn or stands. (Snow puts out a fire but does not soak a body: a source says so
+## with `soaks`.)
+static func soaked(tree: SceneTree, hitbox: Touching) -> bool:
 	for source: Node in tree.get_nodes_in_group("waters"):
-		if (is_instance_valid(source) and source.wets(point)
-				and (not source.has_method("soaks") or source.soaks())):
+		if (is_instance_valid(source) and (not source.has_method("soaks") or source.soaks())
+				and _washes_one(source, hitbox)):
 			return true
 	return false
 

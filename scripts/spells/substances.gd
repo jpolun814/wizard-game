@@ -163,7 +163,7 @@ static func live(body: Node, delta: float) -> void:
 		body.set_meta("burn_in", bite)
 	if left <= 0.0:
 		left = 0.1
-		if Elements.soaked_at(tree, at):
+		if Elements.soaked(tree, Touching.of(body)):
 			soak(body, 1.0)
 		show(body)
 	body.set_meta("substance_look", left)
