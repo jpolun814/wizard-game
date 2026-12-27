@@ -78,3 +78,11 @@ func _bounded(from: QRecognizer.Cloud, to: QRecognizer.Cloud, start: int) -> flo
 		var near := to.lut[from.cells[at].x * QRecognizer.LUT_SIZE + from.cells[at].y]
 		sum += (n - k) * from.points[at].distance_squared_to(to.points[near])
 	return sum
+
+
+func test_a_read_on_a_worker_brings_the_likeness_the_cast_would_have_asked_for() -> void:
+	var options: Dictionary = SpellData.bindings()[SpellData.spells["Frostbolt"].buttons]
+	GestureLibrary.ready_likeness(options.keys())
+	var stroke := GestureTemplates.preview_points(SpellData.spells["Frostbolt"].gesture)
+	var reading := Caster._read_ahead(StrokeReader.new(), stroke, Vector2.ZERO, options, 0.2)
+	assert_eq(reading.likeness, StrokeReader.new().likeness(stroke, reading.gesture))
