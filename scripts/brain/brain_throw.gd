@@ -221,13 +221,26 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 		var there := Vector2(feet.x + side * k * ArenaGen.TILE, feet.y - 6.0)
 		if not _open(there):
 			break
+		# (below the boxes that reach a column, or with none, there is no lava: only whether rock
+		# closes the column at all matters there)
+		var bottom := _bottom(near, there.x)
 		for down in deep:
 			var point := there + Vector2(0.0, down * ArenaGen.TILE)
-			if down > 0 and not _open(point):
+			if point.y >= bottom or down > 0 and not _open(point):
 				break
 			if _within(near, point) and _lava(point):
 				return k * ArenaGen.TILE
 	return INF
+
+
+## How far down the boxes that reach a column go (as `_within` takes them); -INF where none does.
+static func _bottom(boxes: Array[Rect2], x: float) -> float:
+	var bottom := -INF
+	for box in boxes:
+		var grown := box.grow(1.0)
+		if x >= grown.position.x and x < grown.end.x:
+			bottom = maxf(bottom, grown.end.y)
+	return bottom
 
 
 static func _within(boxes: Array[Rect2], point: Vector2) -> bool:

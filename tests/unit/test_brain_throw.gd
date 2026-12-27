@@ -16,8 +16,9 @@ func _middle_of_pit() -> float:
 	return ArenaGen.column_x((Lab.LAVA.x + Lab.LAVA.y) / 2 + Lab.SHIFT)
 
 
-## The lab's floor and its pit of lava, as a match's map of the ground has them.
-func _map() -> WorldNav:
+## The lab's floor and its pit of lava, as a match's map of the ground has them, with rock in any
+## other tiles named.
+func _map(rock: Array[Vector2i] = []) -> WorldNav:
 	var floor_row := int(ArenaGen.GROUND_Y / ArenaGen.TILE)
 	var nav := WorldNav.new()
 	nav.origin = Vector2i(-40, floor_row - 20)
@@ -27,6 +28,8 @@ func _map() -> WorldNav:
 	for col in range(Lab.LAVA.x + Lab.SHIFT, Lab.LAVA.y + Lab.SHIFT + 1):
 		for row in 3:
 			cells.erase(Vector2i(col, floor_row + row) - nav.origin)
+	for tile in rock:
+		cells.put(tile - nav.origin, 0)
 	nav.build(cells, 29)
 	return nav
 
@@ -230,6 +233,68 @@ class Thorny extends Node2D:
 
 	func undone_by() -> Array:
 		return []
+
+
+## The landing that is found is the one a plain look at every tile of every column finds: at the
+## edges of the lava's box, from well over it, under a ledge, and behind rock.
+func test_a_landing_is_where_a_look_at_every_tile_finds_one() -> void:
+	await _stands(2)
+	var floor_row := int(ArenaGen.GROUND_Y / ArenaGen.TILE)
+	assert_gt(_compare_landings(), 50, "lava was found from many places")
+	# a ledge over part of the pit and the floor beside it, and a wall standing on the floor
+	var rock: Array[Vector2i] = []
+	for col in range(Lab.LAVA.y + Lab.SHIFT - 2, Lab.LAVA.y + Lab.SHIFT + 3):
+		rock.append(Vector2i(col, floor_row - 3))
+	for row in range(floor_row - 14, floor_row):
+		rock.append(Vector2i(_lip() + 5, row))
+	_me.nav = _map(rock)
+	assert_gt(_compare_landings(), 20, "and with the ledge and the wall")
+	var past_the_wall := Vector2(ArenaGen.column_x(_lip() + 7), _me.global_position.y)
+	_brain.throws.forget()
+	assert_eq(_brain.throws.reach(past_the_wall, -1.0, 400.0), INF, "rock in the way stops it")
+
+
+## Every place about the pit, to either side, near and far: how many of them found lava.
+func _compare_landings() -> int:
+	var found := 0
+	var wrong := []
+	for column in range(Lab.LAVA.x + Lab.SHIFT - 4, _lip() + 9):
+		for up: float in [0.0, 1.0, 40.0, 100.0, 180.0]:
+			var feet := Vector2(ArenaGen.column_x(column) + 3.0, _me.global_position.y - up)
+			for side: float in [-1.0, 1.0]:
+				for far: float in [48.0, 200.0, 420.0]:
+					_brain.throws.forget()
+					var got := _brain.throws.reach(feet, side, far)
+					var plain := _plain_landing(feet, side, far)
+					found += int(got < INF)
+					if got != plain:
+						wrong.append([feet, side, far, got, plain])
+	assert_eq(wrong, [], "[feet, side, far, found, a plain look]")
+	return found
+
+
+func _plain_landing(feet: Vector2, side: float, far: float) -> float:
+	for k in range(1, int(far / ArenaGen.TILE) + 1):
+		var there := Vector2(feet.x + side * k * ArenaGen.TILE, feet.y - 6.0)
+		if not _plain_open(there):
+			break
+		for down in ThrowPrice.DEEP:
+			var point := there + Vector2(0.0, down * ArenaGen.TILE)
+			if down > 0 and not _plain_open(point):
+				break
+			if _brain.danger.lethal_at(point) or _brain.notice.perils_at(point).any(
+					func(does: Dictionary) -> bool:
+						return (does.get("kind", "") == Damage.HEAT
+							and float(does.get("harm", 0.0)) > 0.0)):
+				return k * ArenaGen.TILE
+	return INF
+
+
+func _plain_open(point: Vector2) -> bool:
+	var tile := Vector2i((point / float(ArenaGen.TILE)).floor())
+	if _me.eyes.on_screen(point):
+		return not _me.nav.ground().solid(tile)
+	return not _brain.explore.rock.get(tile, true)
 
 
 ## Held to what a thrown wizard does: a throw aside at one known speed, with no keys pressed.
