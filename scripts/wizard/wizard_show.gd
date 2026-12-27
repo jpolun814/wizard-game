@@ -149,10 +149,16 @@ static func center_offset() -> Vector2:
 	return Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
 
 
+## Which way the wizard is drawn facing: `look_dir` when turned for a cast, pull or shove, else
+## `facing`.
+static func _facing(w: Wizard) -> float:
+	return w.look_dir if w.look_dir != 0.0 and uses_parts(w) else w.facing
+
+
 ## Where the wizard's mouth is, for Fire Breath.
 static func mouth(w: Wizard) -> Vector2:
 	# at the front of the wizard, around the face
-	return w.global_position + Vector2(26.0 * w.facing, -56.0)
+	return w.global_position + Vector2(26.0 * _facing(w), -56.0)
 
 
 ## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water
@@ -165,15 +171,15 @@ static func tip(w: Wizard) -> Vector2:
 	return _tip_at(w, String(w.magic.animation), w.magic.frame, w.magic.flip_h)
 
 
-## Where the gem will be a moment from now, when the staff is thrust out as the spell goes off. A
-## spell is made the instant the stroke ends, before the
-## body has changed to that pose, so what leaves the staff leaves from here and not from wherever
-## the staff was held while drawing.
+## Where the gem will be a moment from now, when the spell bursts out of the weapon (frame 2 of every
+## release animation). A spell is made the instant the stroke ends, before the body has changed to
+## that pose, so what leaves the staff leaves from here and not from wherever the staff was held
+## while drawing.
 static func launch_tip(w: Wizard) -> Vector2:
 	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
 		return mouth(w)
 	var thrown := PartFrames.weapon_anim(w.magic.weapon, "release")
-	return _tip_at(w, thrown, 1, w.facing < 0.0)
+	return _tip_at(w, thrown, 2, _facing(w) < 0.0)
 
 
 ## The weapon's tip in one frame, in the world, as the body is placed now (turned the way `flipped`
@@ -234,7 +240,7 @@ static func animate(w: Wizard, delta: float) -> void:
 	if not w.is_likeness():
 		# (a likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
 		w.shown_anim = wanted
-	w.sprite.flip_h = (w.look_dir if w.look_dir != 0.0 and parts else w.facing) < 0.0
+	w.sprite.flip_h = _facing(w) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:
 		# a turn begins facing the old way and swings round at its second frame
 		w.sprite.flip_h = not w.sprite.flip_h
