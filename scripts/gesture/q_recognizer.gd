@@ -57,8 +57,16 @@ class Cloud:
 	var name: String
 	var points: PackedVector2Array
 	var cells: Array[Vector2i] = []  # each point's cell in the table
+	# the same cells as places in `lut`, worked out once since every comparison asks for them
+	var places := PackedInt32Array()
 	# for every cell, the nearest point (x * LUT_SIZE + y); -1 in one not yet asked for
 	var lut := PackedInt32Array()
+
+	## Fills `places` from `cells`, once they are all in.
+	func place_cells() -> void:
+		places.resize(cells.size())
+		for i in cells.size():
+			places[i] = cells[i].x * LUT_SIZE + cells[i].y
 
 
 func add_template(name: String, points: PackedVector2Array) -> void:
@@ -110,6 +118,7 @@ static func make_cloud(name: String, points: PackedVector2Array, all_cells := tr
 			roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
 		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1),
 			mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
+	cloud.place_cells()
 	if all_cells:
 		cloud.lut = _compute_lut(cloud.cells)
 	else:
@@ -227,26 +236,21 @@ static func _cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> fl
 static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, start: int,
 	so_far: float) -> float:
 	var n := from.size()
-	var unmatched := PackedInt32Array()
-	unmatched.resize(n)
-	for k in n:
-		unmatched[k] = k
-	var left := n
+	# the points of `to` not yet matched, in their order (the first of two equally near is taken)
+	var unmatched := to.duplicate()
 	var i := start
 	var weight := n
 	var sum := 0.0
 	while true:
 		var point := from[i]
 		var nearest := 0
-		var best := point.distance_squared_to(to[unmatched[0]])
-		for j in range(1, left):
-			var d := point.distance_squared_to(to[unmatched[j]])
+		var best := point.distance_squared_to(unmatched[0])
+		for j in range(1, weight):  # (as many are unmatched as the weight)
+			var d := point.distance_squared_to(unmatched[j])
 			if d < best:
 				best = d
 				nearest = j
-		left -= 1
-		for j in range(nearest, left):
-			unmatched[j] = unmatched[j + 1]
+		unmatched.remove_at(nearest)
 		sum += weight * best
 		if sum >= so_far:
 			return sum
@@ -258,20 +262,25 @@ static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, st
 
 
 static func _lower_bound(from: Cloud, to: Cloud, step: int) -> PackedFloat64Array:
-	var n := from.points.size()
-	var bound := PackedFloat64Array([0.0])
+	var points := from.points
+	var places := from.places
+	var others := to.points
+	var n := points.size()
 	var summed := PackedFloat64Array()
 	summed.resize(n)
+	var sum := 0.0
+	var first := 0.0
 	for i in n:
-		var cell := from.cells[i]
-		var at := cell.x * LUT_SIZE + cell.y
+		var at := places[i]
 		var near := to.lut[at]
 		if near < 0:
-			near = _nearest(to.cells, cell)
+			near = _nearest(to.cells, from.cells[i])
 			to.lut[at] = near
-		var d := from.points[i].distance_squared_to(to.points[near])
-		summed[i] = d if i == 0 else summed[i - 1] + d
-		bound[0] += (n - i) * d
+		var d := points[i].distance_squared_to(others[near])
+		sum += d
+		summed[i] = sum
+		first += (n - i) * d
+	var bound := PackedFloat64Array([first])
 	for i in range(step, n, step):
-		bound.append(bound[0] + i * summed[n - 1] - n * summed[i - 1])
+		bound.append(first + i * sum - n * summed[i - 1])
 	return bound

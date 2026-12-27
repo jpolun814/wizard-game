@@ -67,7 +67,18 @@ static func recognizer(gestures: Array) -> QRecognizer:
 ## How close a stroke is to any valid example of the gesture (including mirrored/rotated variants),
 ## from 0 to 1.
 static func likeness(stroke: QRecognizer.Cloud, gesture: String) -> float:
-	gesture = example_name(gesture)
+	return _judge(example_name(gesture)).recognize_cloud(stroke).score
+
+
+## Makes ready what `likeness` needs for these gestures, on the main thread: after it, `likeness`
+## only looks up what is there, so a stroke read on a worker may ask it.
+static func ready_likeness(gestures: Array) -> void:
+	for gesture: String in gestures:
+		_judge(example_name(gesture))
+
+
+## A recognizer holding the examples of this one shape (its name as they are kept), made once.
+static func _judge(gesture: String) -> QRecognizer:
 	if not _pictures.has(gesture):
 		_make([gesture])
 		var judge := QRecognizer.new()
@@ -78,7 +89,7 @@ static func likeness(stroke: QRecognizer.Cloud, gesture: String) -> float:
 			if picture.size() >= 2:
 				judge.add_template(gesture, _filled(picture))
 		_pictures[gesture] = judge
-	return _pictures[gesture].recognize_cloud(stroke).score
+	return _pictures[gesture]
 
 
 ## Makes the examples of any of these shapes that are not ready yet, on all the processor's cores.
@@ -173,6 +184,7 @@ static func _load_baked() -> void:
 			cloud.name = gesture
 			cloud.points = row[0]
 			cloud.cells = row[1]
+			cloud.place_cells()
 			cloud.lut = PackedInt32Array(Array(row[2]))
 			list.append(cloud)
 		_clouds[gesture] = list

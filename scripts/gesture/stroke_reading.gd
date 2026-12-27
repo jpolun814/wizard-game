@@ -7,6 +7,9 @@ extends RefCounted
 
 var gesture: String
 var score: float
+# how close the stroke is to the book's picture of the shape, where it was worked out with the read
+# (below 0: not yet)
+var likeness := -1.0
 var info := {"radius": 0.0, "pieces": 1, "shapes": [], "line": PackedVector2Array(),
 	"rect": Rect2()}
 

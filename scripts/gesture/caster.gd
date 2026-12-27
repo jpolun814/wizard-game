@@ -77,6 +77,7 @@ func _ready() -> void:
 	_bindings = SpellData.bindings()
 	for mask: int in _bindings:  # the examples are made once, now, and shared: not at the first cast
 		GestureLibrary.recognizer(_bindings[mask].keys())
+		GestureLibrary.ready_likeness(_bindings[mask].keys())
 	# Sparks that trail the cursor while a stroke is being drawn.
 	_emitter = Fx.trail(Color.WHITE, 36, 0.5, 180.0)
 	_emitter.scale_amount_min = 0.4
@@ -241,12 +242,26 @@ func _end() -> void:
 			"options": options, "left": read_lag, "anchor": anchor, "stroke": _stroke.duplicate(),
 			"origin": _origin, "held": held_ticks}
 		var origin := _origin
+		var least := tolerance
 		job["task"] = WorkerThreadPool.add_task(func() -> void:
-			job["reading"] = mine.read(relative, origin, options), true)  # (waited for: high)
+			job["reading"] = _read_ahead(mine, relative, origin, options, least),
+			true)  # (waited for: high)
 		_pending = job
 		return
 	reader.wall_tolerance_deg = wall_tolerance_deg
 	_conclude(mask, relative, options, reader.read(relative, _origin, options), anchor, held_ticks)
+
+
+## The worker's part of a stroke read behind: the read, and of a shape sure enough to be cast how
+## close it is to the book's picture, which would else be worked out on the main thread as it casts.
+## (The rules that judge it afterwards only turn one straight stroke into another, and all of those
+## are measured against the same picture.)
+static func _read_ahead(by: StrokeReader, relative: PackedVector2Array, origin: Vector2,
+	options: Dictionary, least: float) -> StrokeReading:
+	var reading := by.read(relative, origin, options)
+	if reading.gesture != "" and reading.score >= least:
+		reading.likeness = by.likeness(relative, reading.gesture)
+	return reading
 
 
 ## What a stroke read is taken for: judged by the game's rules, reported, and cast.
@@ -282,6 +297,14 @@ func _exit_tree() -> void:
 	if not _pending.is_empty():
 		WorkerThreadPool.wait_for_task_completion(int(_pending["task"]))
 		_pending = {}
+
+
+## The spells these buttons have a shape for.
+func spells_on(mask: int) -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in _bindings.get(mask, {}).values():
+		out.append(entry.spell)
+	return out
 
 
 ## What a stroke seen on the screen would be taken for, without casting anything: {"spell",
@@ -362,7 +385,8 @@ func _resolve(relative: PackedVector2Array, options: Dictionary, reading: Stroke
 	if entry.targeting == "shape" and info["line"].is_empty():
 		info["line"] = StrokeMeasure.to_world(relative, _origin)
 	info["extent"] = box.size  # how big it was drawn, for spells that grow with it
-	info["accuracy"] = reader.likeness(relative, gesture)
+	info["accuracy"] = (reading.likeness if reading.likeness >= 0.0
+			else reader.likeness(relative, gesture))
 	cast_resolved.emit(entry.spell, entry.targeting, spawn, aim, info)
 
 
