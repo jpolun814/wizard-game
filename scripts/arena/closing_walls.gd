@@ -31,6 +31,7 @@ var _flames: Array[AnimatedSprite2D] = []
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("by_middle")  # they take a body whose middle is past them, however wide the body
 	z_index = 40
 
 
@@ -93,11 +94,6 @@ func extents() -> Array[Rect2]:
 	var far := 1.0e6
 	return [Rect2(safe_left() + MARGIN - far, -far, far, far * 2.0),
 		Rect2(safe_right() - MARGIN, -far, far, far * 2.0)]
-
-
-## They take a body whose middle is past them, however wide the body.
-func by_middle() -> bool:
-	return true
 
 
 func danger_at(point: Vector2) -> bool:

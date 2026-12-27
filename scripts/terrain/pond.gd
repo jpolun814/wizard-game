@@ -149,6 +149,8 @@ func _ready() -> void:
 		add_to_group("fires")
 		add_to_group("danger")
 	add_to_group("ponds")
+	# it takes a body by where its middle and its feet are, however wide the body (see `holds`)
+	add_to_group("by_middle")
 	_pieces = _hollow()
 	if ground != null:
 		ground.about_to_change.connect(_on_ground_about_to_change)
@@ -563,11 +565,6 @@ func _age_ice(delta: float) -> void:
 			_slabs.remove_at(i)
 	if _seen:
 		queue_redraw()
-
-
-## It takes a body by where its middle and its feet are, however wide the body (see `holds`).
-func by_middle() -> bool:
-	return true
 
 
 func danger_at(point: Vector2) -> bool:

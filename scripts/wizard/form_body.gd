@@ -65,8 +65,8 @@ static func half_of(row: Dictionary, plain: float) -> float:
 
 
 ## Where a thing over an area is asked about for a body of this form, besides where it is asked for
-## a wizard's (as offsets; none for a wizard): points no farther apart than a wizard is wide, from one
-## side of the body to the other, and the same again higher up for one that is taller.
+## a wizard's (as offsets; none for a wizard): points no farther apart than a wizard is wide, from
+## one side of the body to the other, and the same again higher up for one that is taller.
 static func asked(form: String) -> PackedVector2Array:
 	if not _asked.has(form):
 		var out := PackedVector2Array()

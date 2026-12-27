@@ -115,12 +115,12 @@ func in_danger(point: Vector2) -> bool:
 
 
 ## Whether a thing that harms takes in the place its own body would be: a bear or a golem is asked
-## of all of it, unless the thing takes a body by its middle alone (`by_middle`).
+## of all of it, unless the thing takes a body by its middle alone (group "by_middle").
 func _takes_me(node: Node, point: Vector2) -> bool:
 	if node.danger_at(point):
 		return true
 	var form := FormBody.of(wizard)
-	if form == "" or node.has_method("by_middle"):
+	if form == "" or node.is_in_group(&"by_middle"):
 		return false
 	for off in FormBody.asked(form):
 		if node.danger_at(point + off):
