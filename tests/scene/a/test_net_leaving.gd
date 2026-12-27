@@ -112,6 +112,12 @@ func _assert_turned_away(reasons: Array) -> void:
 	assert_eq(reasons, ["Check the address and try again."])
 	assert_eq(Net.roster, [1] as Array[int], "a match waits for nobody else")
 	assert_eq(Net.connections.size(), 0)
+	var hold := StartHold.new()  # (what holds a match's world for everyone on the roster)
+	add_child(hold)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(get_tree().paused, "the world starts without waiting for them")
+	hold.free()
 
 
 ## Counts the times `net` hears that `peer` wears a look nobody has worn yet, and gives the look.
