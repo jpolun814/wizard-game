@@ -89,7 +89,7 @@ func tell_loss(amount: float, last: bool) -> void:
 	_untold_cause = cause
 	_untold_by = by
 	if last:
-		_tell(ceilf(_untold))
+		_tell(ceilf(_untold - 0.001))  # (not one more for what a float has drifted by)
 		_untold = 0.0
 	elif _untold >= (_smother_rate if smothered else DROWN_RATE):
 		_tell(floorf(_untold))
