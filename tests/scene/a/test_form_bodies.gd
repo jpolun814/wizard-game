@@ -201,6 +201,15 @@ func test_the_bear_ended_by_a_shot() -> void:
 	assert_eq(_size_of(wizard), Vector2(24.0, 74.0))
 
 
+func test_one_gone_before_the_callbacks_are_over_is_left_alone() -> void:
+	var wizard := _stood()
+	_as("bear", wizard)
+	wizard.bear.end(true)
+	wizard.free()
+	await wait_physics_frames(2)
+	pass_test("no error from the call that was waiting")
+
+
 func test_a_machine_that_is_told_has_the_same_body() -> void:
 	for form: String in ["bear", "golem"]:
 		var driven := _stood()

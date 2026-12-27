@@ -142,6 +142,18 @@ static func shrink(w: Wizard, from: String) -> void:
 		w.global_position += floor_hit.get_travel()
 
 
+## `shrink` once the physics callbacks of this moment are over, for a wizard still there by then.
+static func shrink_later(w: Wizard, from: String) -> void:
+	_shrink_if_here.call_deferred(w, from)
+
+
+# (no type: a wizard freed meanwhile must reach the check, and a typed argument refuses it as an
+# error before that)
+static func _shrink_if_here(thing, from: String) -> void:
+	if is_instance_valid(thing):
+		shrink(thing, from)
+
+
 ## Where the wizard's feet would be with this form's body: where they are, up where a wide foot
 ## meets a slope or a stair, or, where no height there will do, shifted off a wall by the difference
 ## of the half widths; and set down again on what is under it. It must be a place the body it has

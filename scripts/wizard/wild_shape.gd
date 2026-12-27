@@ -91,7 +91,7 @@ func end(later := false) -> void:
 	wizard.stamina = minf(_kept_stamina, wizard.max_stamina)
 	_claw_in = -1.0
 	if later:
-		FormBody.shrink.call_deferred(wizard, FormBody.BEAR)
+		FormBody.shrink_later(wizard, FormBody.BEAR)
 	else:
 		FormBody.shrink(wizard, FormBody.BEAR)
 	WizardShow.dress(wizard)

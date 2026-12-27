@@ -120,7 +120,7 @@ func end(later := false) -> void:
 	shown = false
 	_rest()
 	if later:
-		FormBody.shrink.call_deferred(wizard, was)
+		FormBody.shrink_later(wizard, was)
 	else:
 		FormBody.shrink(wizard, was)
 	WizardShow.dress(wizard)
