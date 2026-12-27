@@ -135,7 +135,10 @@ static func decode(look: String) -> Dictionary:
 		if config.get("extra", "none") == "none":
 			config["extra"] = "goggles"
 	for option: String in ORDER:
-		if not (options[option] as Array).has(config[option]):
+		var val: String = config[option]
+		var is_hex: bool = (option in ["color", "trim", "hat_color", "hair_color", "beard_color", "boots"]
+			and val.begins_with("#") and val.length() == 7 and val.substr(1).is_valid_hex_number())
+		if not is_hex and not (options[option] as Array).has(val):
 			return {}
 	return config
 

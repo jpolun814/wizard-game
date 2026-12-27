@@ -3,19 +3,15 @@ extends CanvasLayer
 
 ## The wizard maker, opened in the waiting room by the words at the glowing spot on the hill: a
 ## wizard is made of parts, and each is chosen here (see PartsLook).
-## Features the ornate pointed-arch Magic Mirror preview on the left (art/ui/mirror_frame.png) and a
-## tabbed visual pixel-art grid on the right with matching color swatches tucked underneath.
+## Docked compactly on the left edge so the real wizard stays visible in the center of the screen
+## while you try out parts, colors, and casts.
 ## What is chosen is put on the wizard at once, kept for next time (see GameSettings) and told to
 ## everyone else in the game.
 
 signal closed
 
-const MIRROR_FRAME := preload("res://art/ui/mirror_frame.png")
 const MAGIC_SHADER := preload("res://scripts/fx/magic_ramp.gdshader")
 const BODY_SHADER := preload("res://scripts/fx/wizard_body.gdshader")
-const MIRROR_SIZE := Vector2(280.0, 480.0)
-const MIRROR_FEET := Vector2(140.0, 392.0)  # stands on the stone ledge drawn in mirror_frame.png
-const PREVIEW_SCALE := 4.0  # whole numbers only: it is pixel art
 
 const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "extra", "voice"]
 const TAB_TITLES := {
@@ -112,7 +108,15 @@ const TITLES := {"skin": "Skin", "outfit": "Outfit", "color": "Outfit color", "t
 
 const CELL_SIZE := Vector2(110.0, 90.0)
 const THUMB_SIZE := Vector2(96.0, 62.0)
-const SWATCH := 22.0
+const DYE_STRIP := [
+	"#4a121b", "#7a1925", "#a6262f", "#c9413a", "#b55429", "#c97430",
+	"#8c5a2b", "#a9845c", "#997a28", "#c99d3b", "#e0be68", "#687a30",
+	"#2a5738", "#2a734a", "#4f9159", "#1e525c", "#236b73", "#368d94",
+	"#223866", "#2f4f8f", "#4f6eb0", "#3d2861", "#5e3782", "#8d72ab",
+	"#702b54", "#a84d6c", "#d4cbb8", "#7d7a82", "#454552", "#1e1c24",
+]
+const DYE_W := 13
+const DYE_H := 26.0
 const INK := Color("#f0e6d0")
 const DIM := Color("#a89cc0")
 const EDGE := Color(0.36, 0.26, 0.5)
@@ -122,9 +126,6 @@ const CELL_BG_ON := Color(0.14, 0.10, 0.22, 0.98)
 
 var wizard: Wizard  # the one the person plays, which wears what is chosen
 var _plate: PanelContainer
-var _sprite: PartsSprite
-var _magic: MagicLayer
-var _shown := ""
 var _active_tab := "hair"
 var _tab_buttons: Dictionary = {}  # tab id -> Button
 var _grid_scroll: ScrollContainer
@@ -144,9 +145,9 @@ func _ready() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 48)
 	margin.add_theme_constant_override("margin_bottom", 20)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
@@ -160,50 +161,31 @@ func _ready() -> void:
 	_plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if ThemeDB.get_project_theme().has_stylebox("panel", "Plate"):
 		var skin: StyleBox = ThemeDB.get_project_theme().get_stylebox("panel", "Plate").duplicate()
-		skin.set_content_margin_all(18.0)
+		skin.set_content_margin_all(14.0)
 		_plate.add_theme_stylebox_override("panel", skin)
 	else:
 		_plate.add_theme_stylebox_override("panel",
-			_box(Color(0.08, 0.05, 0.13, 0.96), Lettering.GOLD, 3, 14))
+			_box(Color(0.08, 0.05, 0.13, 0.96), Lettering.GOLD, 3, 12))
 	side.add_child(_plate)
 
 	var inner := PanelContainer.new()
 	inner.add_theme_stylebox_override("panel",
-		_box(Color(0, 0, 0, 0), Color(Lettering.GOLD, 0.30), 1, 10))
+		_box(Color(0, 0, 0, 0), Color(Lettering.GOLD, 0.30), 1, 8))
 	_plate.add_child(inner)
 
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 10)
+	page.custom_minimum_size = Vector2(440.0, 500.0)
+	page.add_theme_constant_override("separation", 8)
 	inner.add_child(page)
 	page.add_child(_title())
-
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
-	page.add_child(body)
-
-	# Left column: ornate arched Magic Mirror + Random / Done
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 10)
-	left.add_child(_make_mirror())
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 10)
-	left.add_child(buttons)
-	buttons.add_child(_button("Random", _randomize))
-	buttons.add_child(_button("Done", close))
-	body.add_child(left)
-
-	# Right column: category tabs + scrollable thumbnail grid + matching color swatches
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(492.0, 520.0)
-	right.add_theme_constant_override("separation", 8)
-	right.add_child(_make_tabs())
-	right.add_child(_rule())
+	page.add_child(_make_tabs())
+	page.add_child(_rule())
 
 	_grid_scroll = ScrollContainer.new()
 	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_grid_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	right.add_child(_grid_scroll)
+	page.add_child(_grid_scroll)
 
 	_grid_host = VBoxContainer.new()
 	_grid_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -212,10 +194,14 @@ func _ready() -> void:
 
 	_colors_host = VBoxContainer.new()
 	_colors_host.add_theme_constant_override("separation", 6)
-	right.add_child(_colors_host)
+	page.add_child(_colors_host)
 
-	body.add_child(right)
-	_show_choice()
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	buttons.add_child(_button("Random", _randomize))
+	buttons.add_child(_button("Done", close))
+	page.add_child(buttons)
+
 	_select_tab(_active_tab)
 
 
@@ -306,33 +292,6 @@ func _button(text: String, action: Callable) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(action)
 	return button
-
-
-## The ornate gothic pointed-arch mirror with the live wizard standing on its stone ledge.
-func _make_mirror() -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = MIRROR_SIZE
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var frame_art := TextureRect.new()
-	frame_art.texture = MIRROR_FRAME
-	frame_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame_art.size = MIRROR_SIZE
-	frame_art.stretch_mode = TextureRect.STRETCH_KEEP
-	frame_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(frame_art)
-
-	var stand := Node2D.new()
-	stand.position = MIRROR_FEET
-	stand.scale = Vector2.ONE * PREVIEW_SCALE
-	stand.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	holder.add_child(stand)
-
-	_sprite = PartsSprite.new()
-	stand.add_child(_sprite)
-	_magic = MagicLayer.new()
-	stand.add_child(_magic)
-	return holder
 
 
 func _make_tabs() -> Control:
@@ -587,40 +546,62 @@ func _make_squares(option: String, title: String, config: Dictionary) -> Control
 	var row := VBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.add_child(_caption(title, DIM, 16))
-	var values: Array = PartFrames.manifest()["options"][option]
-	var flow := GridContainer.new()
-	flow.columns = values.size()
-	flow.add_theme_constant_override("h_separation", 4)
-	row.add_child(flow)
-	for value: String in values:
-		var square := Button.new()
-		square.focus_mode = Control.FOCUS_NONE
-		square.custom_minimum_size = Vector2(SWATCH, SWATCH)
-		if value == "bare":
-			square.tooltip_text = "Bare feet"
-		_paint_square(square, _swatch_of(option, value, config), value == config[option])
-		square.pressed.connect(_choose.bind(option, value))
-		flow.add_child(square)
+	var strip_row := HBoxContainer.new()
+	strip_row.add_theme_constant_override("separation", 6)
+	row.add_child(strip_row)
+
+	var flow := HBoxContainer.new()
+	flow.add_theme_constant_override("separation", 0)
+	strip_row.add_child(flow)
+	var current_hex := _swatch_of(option, config[option], config).to_html(false).to_lower()
+	var is_bare: bool = option == "boots" and config[option] == "bare"
+	for hex_c: String in DYE_STRIP:
+		var chosen := (not is_bare) and (hex_c.substr(1).to_lower() == current_hex or hex_c == config[option])
+		var rect := Button.new()
+		rect.focus_mode = Control.FOCUS_NONE
+		rect.custom_minimum_size = Vector2(DYE_W, DYE_H + (4 if chosen else 0))
+		rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_paint_strip_swatch(rect, Color.html(hex_c), chosen)
+		rect.pressed.connect(_choose.bind(option, hex_c))
+		flow.add_child(rect)
+
+	if option == "boots":
+		var bare := Button.new()
+		bare.text = "Bare"
+		bare.focus_mode = Control.FOCUS_NONE
+		bare.custom_minimum_size = Vector2(40, DYE_H)
+		bare.add_theme_font_override("font", Lettering.PIXEL)
+		bare.add_theme_font_size_override("font_size", 14)
+		_paint_strip_swatch(bare, Color(0.14, 0.11, 0.22, 0.96), is_bare)
+		bare.pressed.connect(_choose.bind(option, "bare"))
+		strip_row.add_child(bare)
 	return row
 
 
 func _swatch_of(option: String, value: String, config: Dictionary) -> Color:
+	if value.begins_with("#") and value.length() == 7:
+		return Color.html(value)
 	if option == "boots":
 		return (Color(BOOT_SWATCHES[value]) if BOOT_SWATCHES.has(value)
 			else Color(SWATCHES[config["skin"]]))
 	return Color(SWATCHES[value])
 
 
-func _paint_square(square: Button, color: Color, chosen: bool) -> void:
+func _paint_strip_swatch(btn: Button, color: Color, chosen: bool) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
-		var box := _box(color.lightened(0.12 if state == "hover" else 0.0), Color(0, 0, 0, 0.75), 1, 0)
+		var fill := color.lightened(0.12 if state == "hover" else 0.0)
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill
+		box.set_content_margin_all(0)
 		if chosen:
 			box.set_border_width_all(2)
 			box.border_color = Lettering.GOLD
 		elif state == "hover":
-			box.set_border_width_all(2)
-			box.border_color = Color(0.784, 0.659, 1.0)
-		square.add_theme_stylebox_override(state, box)
+			box.set_border_width_all(1)
+			box.border_color = Color(0.9, 0.85, 1.0, 0.9)
+		else:
+			box.set_border_width_all(0)
+		btn.add_theme_stylebox_override(state, box)
 
 
 func _current() -> String:
@@ -646,16 +627,4 @@ func _randomize() -> void:
 func _changed() -> void:
 	wizard.look = _current()
 	Net.say_style()
-	_show_choice()
 	_rebuild_tab()
-
-
-func _show_choice() -> void:
-	var look := _current()
-	var config := PartsLook.decode(look)
-	if look != _shown:
-		_shown = look
-		_sprite.wear(look)
-		_sprite.play("idle")
-		_magic.attach(_sprite, config["weapon"])
-		_magic.paint(SpellData.SCHOOL_COLORS["Fire"])

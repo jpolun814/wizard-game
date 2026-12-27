@@ -71,8 +71,12 @@ static func layer_path(slot: Dictionary, config: Dictionary) -> String:
 
 
 ## The 4-color ramp (light, mid, dark, deep) for a palette option and value, or empty if none.
+## Also accepts a `#rrggbb` hex string for the custom dye strip (zero art rebuilds).
 static func palette_colors(option: String, value: String) -> Array[Color]:
 	var out: Array[Color] = []
+	if value.begins_with("#") and value.length() == 7:
+		var c := Color.html(value)
+		return [c.lightened(0.30), c, c.darkened(0.28), c.darkened(0.55)]
 	var palettes: Dictionary = manifest().get("palettes", {})
 	var table: Dictionary = palettes.get(option, {})
 	if not table.has(value):
