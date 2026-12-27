@@ -21,7 +21,10 @@ func after_all() -> void:
 
 
 func before_each() -> void:
+	# (out of the way, and stopped: left to fall it gathered speed from test to test till it died,
+	# and the lab reloaded under whatever test was running)
 	_lab.player.global_position = Vector2(-9000.0, -9000.0)
+	_lab.player.velocity = Vector2.ZERO
 	_me = _wizard_at(TestStage.floor_spot(_lab, -10))
 	_brain = WizardBrain.new(_me)
 	_me.brain = _brain

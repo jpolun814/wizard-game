@@ -12,6 +12,8 @@ const DEEP := 16
 # the ways of throwing that are priced
 const PRICED := ["away", "toward", "up"]
 
+static var _does := {}  # spell -> {level -> what it does as a blow} (see does_of)
+
 
 ## Who stands to lose what by a throw, each figure in the points of whoever throws unless said.
 class Stakes:
@@ -59,8 +61,18 @@ static func matters(does: Dictionary, made_of: Array, body: Dictionary) -> bool:
 
 
 ## What a spell does as a blow (`Spell.strikes`), with how hard it may also throw aside, to either
-## side by chance, which only its parts say.
+## side by chance, which only its parts say. Asked many times a tick for facts that do not change,
+## so each level is worked out once and shared, closed against writing as `Spell.strikes_at` is.
 static func does_of(spell: Spell, level: int) -> Dictionary:
+	if not _does.has(spell):
+		_does[spell] = {}
+	var kept: Dictionary = _does[spell]
+	if not kept.has(level):
+		kept[level] = _work_does(spell, level)
+	return kept[level]
+
+
+static func _work_does(spell: Spell, level: int) -> Dictionary:
 	var does := spell.strikes_at(level)
 	if not Spell.among(spell.parts, "throw").has("aside"):
 		return does
@@ -68,6 +80,7 @@ static func does_of(spell: Spell, level: int) -> Dictionary:
 	does = does.duplicate()
 	does["aside"] = fling["aside"]
 	does["least"] = fling.get("least", 1.0)
+	does.make_read_only()
 	return does
 
 
