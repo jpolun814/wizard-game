@@ -22,6 +22,7 @@ const SMASH_TIME := 1.15   # the whole swing, from the raised fists to standing 
 const SMASH_PUSH := 800.0
 const LAND_TIME := 0.4
 const QUAKE_REACH := 220.0  # how far from where it lands the ground is shaken
+const QUAKE_DEEP := 90.0    # and how far over and under that the shaking is felt
 # how far under a creature another machine drives its floor may be: it glides after its place, and
 # is drawn a little off the ground on a slope
 const PUPPET_FLOOR := 6.0
@@ -343,12 +344,13 @@ func _quake(at: Vector2, strength: float, thrown: Array[Node2D] = []) -> void:
 	Fx.burst(wizard.get_parent(), at, _dust(), int(14 * strength), 190.0, 0.6, false)
 	Fx.debris(wizard.get_parent(), at, _dust(), int(8 * strength), 240.0)
 	var reach := QUAKE_REACH * strength
+	var shaken := Rect2(at - Vector2(reach, QUAKE_DEEP), Vector2(reach, QUAKE_DEEP) * 2.0)
 	for body in SpellTargets.all(tree):
 		if body == wizard:
 			continue
-		var there := SpellTargets.center_of(body)
-		if absf(there.x - at.x) > reach or absf(there.y - at.y) > 90.0:
+		if not Touching.of(body).meets_box(shaken):
 			continue
+		var there := SpellTargets.center_of(body)
 		if not _stands(body):
 			continue  # nothing in the air feels the ground
 		var side := signf(there.x - at.x) if there.x != at.x else 1.0

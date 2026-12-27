@@ -230,7 +230,8 @@ func _swat_shots() -> void:
 		if shot.has_method("can_hit") and not shot.can_hit(caster):
 			continue
 		var at: Vector2 = shot.global_position
-		if at.distance_to(global_position) > REACH or _way_of(shot).dot(global_position - at) <= 0.0:
+		if (not Touching.of(shot).meets_circle(global_position, REACH)
+				or _way_of(shot).dot(global_position - at) <= 0.0):
 			continue  # too far off, or going away
 		var arm := _free_arm(at)
 		if arm.is_empty():

@@ -158,7 +158,8 @@ func _explode() -> void:
 		SpellTargets.hurt(body, explode_damage, "Fire", false, false, self)
 	for shot in tree.get_nodes_in_group("shots"):
 		var from: Vector2 = shot.global_position
-		if from.distance_to(global_position) <= EXPLODE_RADIUS and shot.has_method("reflect"):
+		if (Touching.of(shot).meets_circle(global_position, EXPLODE_RADIUS)
+				and shot.has_method("reflect")):
 			shot.reflect((from
 				- global_position).normalized() if from.distance_to(global_position) > 1.0 else Vector2.UP)
 	var fire: Color = SpellData.SCHOOL_COLORS["Fire"]

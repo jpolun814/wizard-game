@@ -45,6 +45,11 @@ func _inside(point: Vector2) -> bool:
 	return point.distance_to(global_position) <= zone_radius
 
 
+## Whether the shove reaches a thing's own shape.
+func _on(thing: Node2D) -> bool:
+	return Touching.of(thing).meets_circle(global_position, zone_radius)
+
+
 func _push_everything() -> void:
 	for body in Touching.touched(get_tree(), Touching.ball(zone_radius),
 			Transform2D(0.0, global_position)):
@@ -53,13 +58,13 @@ func _push_everything() -> void:
 		else:
 			body.push(Motion.thrown(shove, aim))
 	for snail in get_tree().get_nodes_in_group("snails"):
-		if _inside(snail.global_position):
+		if _on(snail):
 			snail.push(Motion.thrown(shove, aim))
 	for rock in get_tree().get_nodes_in_group("rocks"):
-		if _inside(rock.global_position):
+		if _on(rock):
 			rock.push(Motion.thrown(shove, aim))
 	for node in get_tree().get_nodes_in_group("shots"):
-		if _inside(node.global_position):
+		if _on(node):
 			node.reflect(aim)
 
 
