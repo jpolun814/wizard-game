@@ -185,7 +185,10 @@ func _bear_pixels(frame: int, facing: float) -> PackedVector2Array:
 
 func _golem_pixels(animation: String, frame: int, facing: float) -> PackedVector2Array:
 	var sheet := CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS)
-	return _pixels([sheet.get_frame_texture(animation, frame)], Vector2(-64.0, -112.0), facing, true)
+	var picture := sheet.get_frame_texture(animation, frame)
+	# (stood on the feet by its middle, whatever size it is drawn)
+	return _pixels([picture], Vector2(-picture.get_width() * 0.5, -picture.get_height()), facing,
+		true)
 
 
 func _claws_row(frame: int, facing: float) -> Dictionary:

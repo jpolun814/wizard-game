@@ -87,12 +87,49 @@ func test_the_shape_is_the_picture() -> void:
 		assert_eq(wrong, 0, "%s: pixels clear of the edge on the wrong side of the shape" % name)
 
 
+static func _frames_of(who: String) -> SpriteFrames:
+	var folder := "res://art/%s/%s" % ["chars" if who == "bear" else "mobs", who]
+	return CharFrames.build(folder,
+		GolemForm.ANIMATIONS if who == "golem" else Wizard.ANIMATIONS)
+
+
 ## A character is stood on its feet, and cut when it sinks, by the size said of its frames: one that
 ## is not the pictures' own sinks it into the ground or lifts it off.
 func test_the_size_said_of_each_character_is_its_frames() -> void:
 	for who: String in PixelArt.CHARACTERS:
-		var folder := "res://art/%s/%s" % ["chars" if who == "bear" else "mobs", who]
-		var frames := CharFrames.build(folder,
-			GolemForm.ANIMATIONS if who == "golem" else Wizard.ANIMATIONS)
+		var frames := _frames_of(who)
 		var picture := frames.get_frame_texture("idle", 0)
 		assert_eq(picture.get_size(), PixelArt.CHARACTERS[who]["size"], who)
+
+
+## What is cut off at a frame's edge is not drawn, and a blow struck with the picture's shape does
+## not strike with it either: every frame of every character has room at its sides and over its top.
+## (The bottom row is where the feet stand.)
+func test_no_character_is_cut_off_at_its_frames_edge() -> void:
+	for who: String in PixelArt.CHARACTERS:
+		var frames := _frames_of(who)
+		for animation: String in frames.get_animation_names():
+			for k in frames.get_frame_count(animation):
+				var picture := frames.get_frame_texture(animation, k)
+				var solid := _solid_of(picture)
+				var whole := Rect2i(Vector2i.ZERO, Vector2i(picture.get_size()))
+				var said := "%s, %s %d" % [who, animation, k]
+				assert_true(solid.has_area() and solid.position.x > whole.position.x
+					and solid.position.y > whole.position.y and solid.end.x < whole.end.x,
+					"%s: solid pixels %s in a frame of %s" % [said, solid, whole.size])
+
+
+## Where a frame's solid pixels lie in the whole frame: a trimmed one holds only a piece of it.
+static func _solid_of(picture: Texture2D) -> Rect2i:
+	var image := picture.get_image()
+	var bits := BitMap.new()
+	bits.create_from_image_alpha(image)
+	var used := Rect2i()
+	for y in image.get_height():
+		for x in image.get_width():
+			if bits.get_bit(x, y):
+				var pixel := Rect2i(x, y, 1, 1)
+				used = pixel if not used.has_area() else used.merge(pixel)
+	if picture is AtlasTexture:
+		used.position += Vector2i((picture as AtlasTexture).margin.position)
+	return used
