@@ -173,6 +173,7 @@ static func _load_baked() -> void:
 			cloud.name = gesture
 			cloud.points = row[0]
 			cloud.cells = row[1]
+			cloud.place_cells()
 			cloud.lut = PackedInt32Array(Array(row[2]))
 			list.append(cloud)
 		_clouds[gesture] = list
