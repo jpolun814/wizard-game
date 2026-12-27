@@ -126,6 +126,8 @@ func begin(seed_value: int) -> void:
 	ledgers = []
 	vitals = []
 	snails = []
+	record_stamp = ""
+	record_world = 0
 
 
 ## What the world being built is like: its size and time from STAGES, its biome, and whether it has

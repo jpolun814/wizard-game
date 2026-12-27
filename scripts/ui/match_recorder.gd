@@ -113,12 +113,18 @@ static func attach(to_arena: Node) -> void:
 static func stem_for(world: Node) -> String:
 	if world.has_meta("log_stem"):
 		return String(world.get_meta("log_stem"))
-	var state := (world as Arena).state
-	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
-		state.record_stamp = JsonLog.stamp()
-		state.record_world = 0
-	state.record_world += 1
-	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
+	var stem := ""
+	if world is World:
+		# (the match itself forgets the stamp as it begins, see MatchState.begin: what the person has
+		# done in it is not yet counted when a world's recorders ask)
+		var state := (world as World).state
+		if state.record_stamp == "":
+			state.record_stamp = JsonLog.stamp()
+		state.record_world += 1
+		stem = "%s_w%d" % [state.record_stamp, state.record_world]
+	else:
+		# a room is no world of a match, though the match host's state goes through it too
+		stem = "%s_w1" % JsonLog.stamp()
 	world.set_meta("log_stem", stem)
 	return stem
 
