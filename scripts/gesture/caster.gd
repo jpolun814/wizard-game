@@ -71,6 +71,8 @@ var _glimpsed_key := []
 var _glimpsed := {}
 # the one stroke being read on a worker: its reader, reading, stroke and the ticks left
 var _pending := {}
+# glimpses begun on workers before they are asked for: {"mask", "points", "job"} (see begin_glimpse)
+var _ahead: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -236,20 +238,30 @@ func _end() -> void:
 	var options: Dictionary = _bindings.get(mask, {})
 	if read_lag > 0:
 		_conclude_pending()  # (one at a time: a reader is one stroke's)
-		var mine := StrokeReader.new()
-		mine.wall_tolerance_deg = wall_tolerance_deg
-		var job := {"reader": mine, "reading": null, "mask": mask, "relative": relative,
-			"options": options, "left": read_lag, "anchor": anchor, "stroke": _stroke.duplicate(),
-			"origin": _origin, "held": held_ticks}
-		var origin := _origin
-		var least := tolerance
-		job["task"] = WorkerThreadPool.add_task(func() -> void:
-			job["reading"] = _read_ahead(mine, relative, origin, options, least),
-			true)  # (waited for: high)
-		_pending = job
+		_pending = {"job": _start_reading(relative, _origin, options, tolerance), "mask": mask,
+			"relative": relative, "options": options, "left": read_lag, "anchor": anchor,
+			"stroke": _stroke.duplicate(), "origin": _origin, "held": held_ticks}
 		return
 	reader.wall_tolerance_deg = wall_tolerance_deg
 	_conclude(mask, relative, options, reader.read(relative, _origin, options), anchor, held_ticks)
+
+
+## Sets a worker to read a stroke. It is given a reader of its own and copies of what it reads, and
+## writes only into the job's `out`: `_finish_reading` waits for it.
+func _start_reading(relative: PackedVector2Array, origin: Vector2, options: Dictionary,
+	least: float) -> Dictionary:
+	var mine := StrokeReader.new()
+	mine.wall_tolerance_deg = wall_tolerance_deg
+	var out: Array[StrokeReading] = [null]
+	var task := WorkerThreadPool.add_task(func() -> void:
+		out[0] = _read_ahead(mine, relative, origin, options, least),
+		true)  # (waited for: high)
+	return {"reader": mine, "out": out, "task": task}
+
+
+static func _finish_reading(job: Dictionary) -> StrokeReading:
+	WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+	return job["out"][0]
 
 
 ## The worker's part of a stroke read behind: the read, and of a shape sure enough to be cast how
@@ -281,13 +293,13 @@ func _conclude_pending() -> void:
 		return
 	var job := _pending
 	_pending = {}
-	WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+	var reading := _finish_reading(job["job"])
 	var kept_stroke := _stroke
 	var kept_origin := _origin
 	_stroke = job["stroke"]
 	_origin = job["origin"]
-	reader = job["reader"]
-	_conclude(int(job["mask"]), job["relative"], job["options"], job["reading"], job["anchor"],
+	reader = job["job"]["reader"]
+	_conclude(int(job["mask"]), job["relative"], job["options"], reading, job["anchor"],
 		int(job["held"]))
 	_stroke = kept_stroke
 	_origin = kept_origin
@@ -295,8 +307,11 @@ func _conclude_pending() -> void:
 
 func _exit_tree() -> void:
 	if not _pending.is_empty():
-		WorkerThreadPool.wait_for_task_completion(int(_pending["task"]))
+		_finish_reading(_pending["job"])
 		_pending = {}
+	for begun in _ahead:
+		_finish_reading(begun["job"])
+	_ahead.clear()
 
 
 ## The spells these buttons have a shape for.
@@ -312,12 +327,8 @@ func spells_on(mask: int) -> Array[String]:
 ## when it is not a shape the buttons have a spell for. This is how a person watching a rival draw
 ## reads the trail, from as much of it as is drawn.
 func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
-	if world_points.size() < MIN_POINTS:
-		return {}
-	var relative := PackedVector2Array()
-	for p in world_points:
-		relative.append(p - world_points[0])
-	if StrokeMeasure.length(relative) < MIN_STROKE_LENGTH:
+	var relative := _seen_stroke(world_points)
+	if relative.is_empty():
 		return {}
 	var key := [mask, world_points[0], world_points.size()]  # re-read as the stroke evolves
 	if key == _glimpsed_key:
@@ -327,11 +338,52 @@ func glimpse(mask: int, world_points: PackedVector2Array) -> Dictionary:
 	return _glimpsed.duplicate()
 
 
+## Begins on a worker the glimpse that is to be asked for of these points with these buttons:
+## `glimpse` of the same waits for it and takes it instead of reading. It is the same answer either
+## way, so nothing hangs on how quick the worker is.
+func begin_glimpse(mask: int, world_points: PackedVector2Array) -> void:
+	var relative := _seen_stroke(world_points)
+	if relative.is_empty():
+		return
+	var job := _start_reading(relative, world_points[0], _bindings.get(mask, {}), INF)
+	_ahead.append({"mask": mask, "points": world_points.duplicate(), "job": job})
+
+
+## Lets go of the glimpses begun and never asked for, those a worker is done with: without a wait.
+func reap_glimpses() -> void:
+	for i in range(_ahead.size() - 1, -1, -1):
+		var job: Dictionary = _ahead[i]["job"]
+		if WorkerThreadPool.is_task_completed(int(job["task"])):
+			_finish_reading(job)
+			_ahead.remove_at(i)
+
+
+## A trail on the screen as a stroke to be read (from where it began), or nothing while there is too
+## little of it.
+static func _seen_stroke(world_points: PackedVector2Array) -> PackedVector2Array:
+	var relative := PackedVector2Array()
+	if world_points.size() >= MIN_POINTS:
+		for p in world_points:
+			relative.append(p - world_points[0])
+		if StrokeMeasure.length(relative) < MIN_STROKE_LENGTH:
+			relative.clear()
+	return relative
+
+
+## The reading of a trail: the one begun for it, waited for, or else one made now.
+func _reading_of(mask: int, world_points: PackedVector2Array, relative: PackedVector2Array,
+	options: Dictionary) -> StrokeReading:
+	for i in _ahead.size():
+		if _ahead[i]["mask"] == mask and _ahead[i]["points"] == world_points:
+			return _finish_reading(_ahead.pop_at(i)["job"])
+	reader.wall_tolerance_deg = wall_tolerance_deg
+	return reader.read(relative, world_points[0], options)
+
+
 func _glimpse(mask: int, world_points: PackedVector2Array,
 	relative: PackedVector2Array) -> Dictionary:
 	var options: Dictionary = _bindings.get(mask, {})
-	reader.wall_tolerance_deg = wall_tolerance_deg
-	var reading := reader.read(relative, world_points[0], options)
+	var reading := _reading_of(mask, world_points, relative, options)
 	var entry = options.get(reading.gesture)
 	if entry == null or reading.score < tolerance:
 		return {}

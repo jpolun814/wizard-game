@@ -22,8 +22,6 @@ var dark := false
 
 var _last := {}              # rival id -> what was last seen on them, and when
 var _seen_at := {}           # thing id -> clock when first on its screen
-# stroke key -> {"points": PackedVector2Array, "mask": int, "spell": String once it was read}
-var _glimpses := {}
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
@@ -38,6 +36,12 @@ func taken_in(id: int) -> bool:
 			_seen_at.clear()
 		_seen_at[id] = brain.clock
 	return brain.clock - float(_seen_at[id]) >= brain.reaction_time()
+
+
+## Whether a thing already before its eyes will have been taken in when its clock says `then`.
+## Unlike `taken_in` it does not set eyes on anything.
+func taken_in_by(id: int, then: float) -> bool:
+	return _seen_at.has(id) and then - float(_seen_at[id]) >= brain.reaction_time()
 
 
 func refresh() -> void:
@@ -301,41 +305,13 @@ func _look_at_what_comes() -> void:
 		if not foe.pen.active() or not wizard.eyes.sees_node(foe):
 			continue
 		var points := foe.pen.so_far()
-		if points.size() < Caster.MIN_POINTS or not taken_in(foe.get_instance_id() * 31 + foe.pen.number):
+		var key := BrainTrails.key_of(foe)
+		if points.size() < Caster.MIN_POINTS or not taken_in(key):
 			continue
-		var mask := (SpellData.buttons_of_color(foe.cast_color)
-			if foe.pen.drawn_share() >= BrainSight.READ_SHARE else 0)
-		var stroke_key := foe.get_instance_id() * 31 + foe.pen.number
-		var spell_name := _shape_of(foe, stroke_key, mask, points) if mask != 0 else ""
-		if (spell_name != ""
-				and not _known_to_it(foe, spell_name)):
-			spell_name = ""  # a spell it does not know is not known by its shape: only where the stroke lies
+		var spell_name := brain.trails.spell_of(foe, points)
 		strokes.append({"spell": spell_name, "rect": GestureTemplates.bounds(points),
-			"left": stroke_left(spell_name, stroke_key),
+			"left": stroke_left(spell_name, key),
 			"foe": entry, "id": foe.pen.number})
-
-
-## The spell a rival's stroke looks to be, from its points as they were when it was last looked at
-## closely: once for every four points it grows by. They are read only if it knows a spell of these
-## buttons, since a shape names no other to it (see `_known_to_it`), and reading is the dear part.
-func _shape_of(foe: Wizard, key: int, mask: int, points: PackedVector2Array) -> String:
-	var seen: Dictionary = _glimpses.get(key, {})
-	if seen.is_empty() or points.size() - seen["points"].size() >= 4:
-		seen = {"points": points.duplicate(), "mask": mask}
-		if _glimpses.size() > 64:
-			_glimpses.clear()
-		_glimpses[key] = seen
-	if not seen.has("spell"):
-		var on_them := wizard.caster.spells_on(seen["mask"])
-		if not on_them.any(func(spell: String) -> bool: return _known_to_it(foe, spell)):
-			return ""
-		seen["spell"] = wizard.caster.glimpse(seen["mask"], seen["points"]).get("spell", "")
-	return seen["spell"]
-
-
-## Whether it knows this spell of this rival's: from its own book, or from having seen it cast.
-func _known_to_it(foe: Wizard, spell: String) -> bool:
-	return wizard.ledger.knows_spell(spell) or brain.belief.seen_casting(foe, spell)
 
 
 ## How much of a rival's stroke it takes to be left: what a stroke of that spell usually takes, less
