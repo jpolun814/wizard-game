@@ -343,6 +343,62 @@ func test_where_fire_would_take_something_the_stakes_are_asked_for() -> void:
 	bramble.free()
 
 
+## Lily pads that carry whoever they are told to, with no water to float on.
+class Held extends LilyPads:
+	var holds := false
+
+	func _ready() -> void:
+		add_to_group("lily_pads")
+		set_physics_process(false)
+
+	func carries(_body: Node2D) -> bool:
+		return holds
+
+
+## What a body stands on is asked once a frame and no longer.
+func test_a_bridge_that_comes_is_found_the_next_frame() -> void:
+	await _stands(2, 160.0)
+	var pads := Held.new()
+	_lab.add_child(pads)
+	assert_false(_brain.ground.on_a_bridge(_me), "on the floor")
+	pads.holds = true
+	await wait_physics_frames(1)
+	assert_true(_brain.ground.on_a_bridge(_me), "on the leaves")
+	pads.free()
+
+
+## What a spell does as a blow is kept for each level: the same figures as its parts say, closed.
+func test_what_a_spell_does_as_a_blow_is_kept_by_its_level() -> void:
+	var asides := 0
+	for spell: Spell in SpellData.spells.values():
+		if spell.strikes.is_empty() or not Spell.among(spell.parts, "throw").has("aside"):
+			continue
+		asides += 1
+		for level: int in [1, 3]:
+			var does := ThrowPrice.does_of(spell, level)
+			assert_true(is_same(does, ThrowPrice.does_of(spell, level)), spell.spell_name)
+			assert_true(does.is_read_only(), spell.spell_name)
+			assert_eq(does["aside"], Spell.among(spell.parts_at(level), "throw")["aside"], spell.spell_name)
+	assert_gt(asides, 0, "some spell throws aside")
+
+
+## A spell worked out again from what is kept of it comes to what it does worked out afresh.
+func test_a_spells_worth_from_what_is_kept_is_its_worth() -> void:
+	await _stands(2, 160.0)
+	var kept := BrainWorth.new(_brain, _me)
+	var named := 0
+	for name: String in SpellData.that_strike():
+		for level: int in [1, 3]:
+			kept.spell_worth(name, level)
+	_brain.clock += 100.0  # (its worths are dropped, what is kept of each spell is not)
+	for name: String in SpellData.that_strike():
+		for level: int in [1, 3]:
+			var fresh := BrainWorth.new(_brain, _me).spell_worth(name, level)
+			assert_eq(kept.spell_worth(name, level), fresh, "%s %d" % [name, level])
+			named += int(fresh > 0.0)
+	assert_gt(named, 0, "some are worth something")
+
+
 ## Held to what a thrown wizard does: a throw aside at one known speed, with no keys pressed.
 func test_a_throw_aside_goes_as_far_as_the_body_flies() -> void:
 	var body := _wizard_at(TestStage.floor_spot(_lab, 6))
