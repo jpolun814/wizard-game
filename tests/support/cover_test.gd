@@ -48,6 +48,13 @@ func _cloud_over(point: Vector2, storm: bool) -> SkyCloud:
 	return cloud
 
 
+func _kelp_at(foot: Vector2) -> void:
+	var kelp := KelpPatch.new()
+	kelp.bases.append(foot)
+	_lab.add_child(kelp)
+	_made.append(kelp)
+
+
 ## A bank of smoke drawn upward through a point, fully grown.
 func _smoke_screen(middle: Vector2) -> SmokeScreen:
 	var smoke := SmokeScreen.new()
