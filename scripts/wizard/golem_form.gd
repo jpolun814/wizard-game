@@ -45,6 +45,7 @@ static var form := Motion.of("Golem", "body")
 static var speed: float = form["pace"]       # how much of a wizard's walking pace a golem has
 static var jump: float = form["jump"]        # how much of a wizard's jump a golem has
 static var taken: float = form["takes"]       # the share of every blow that gets through the stone
+static var _dusts := {}  # rock texture -> its dust (see dust_of)
 # seconds the stone stays on, after it has risen: read at the cast's level in begin
 var duration := 0.0
 var on: bool = false     # the wizard is a golem now (or is becoming one)
@@ -382,9 +383,17 @@ func _earth() -> Texture2D:
 
 ## The color of the ground's dust, from the ground itself.
 func _dust() -> Color:
-	var rock := _earth()
+	return dust_of(_earth())
+
+
+## The dust of a rock: all its pixels as one. Kept for each rock, which never changes, since a
+## texture's pixels are read back from the graphics card and shrunk every time they are asked for.
+static func dust_of(rock: Texture2D) -> Color:
+	if _dusts.has(rock):
+		return _dusts[rock]
 	var image := rock.get_image() if rock != null else null
 	if image == null:
 		return Color("#8a6a4a")
 	image.resize(1, 1, Image.INTERPOLATE_BILINEAR)
-	return image.get_pixel(0, 0).lightened(0.2)
+	_dusts[rock] = image.get_pixel(0, 0).lightened(0.2)
+	return _dusts[rock]
