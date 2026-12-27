@@ -128,6 +128,9 @@ func refresh() -> void:
 			table.append({"spell": spell, "does": does, "falls": falls, "digs": AttackModel.digs(spell),
 				"p": float(spells[name]),
 				"points": harm + states, "thrown": thrown, "flung": {},
+				# (what `_gather` reads, which is the same for as long as the row is)
+				"far": ThrowPrice.carry_of(does) if ThrowPrice.throws_into(does) else 0.0,
+				"aside": ThrowPrice.aside_far(does), "fire": "fire" in spell.made_of,
 				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
 		_tables[other.get_instance_id()] = table
 
@@ -178,10 +181,9 @@ static func _gather(pairs: Array) -> Dictionary:
 	var fire := 0.0
 	for pair: Array in pairs:
 		var row: Dictionary = pair[0]
-		if ThrowPrice.throws_into(row["does"]):
-			far = maxf(far, ThrowPrice.carry_of(row["does"]))
-		aside = maxf(aside, ThrowPrice.aside_far(row["does"]))
-		if "fire" in (row["spell"] as Spell).made_of:
+		far = maxf(far, row["far"])
+		aside = maxf(aside, row["aside"])
+		if row["fire"]:
 			fire += float(pair[1])
 	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire, "into": {}}
 
