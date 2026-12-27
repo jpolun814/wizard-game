@@ -56,12 +56,8 @@ var _cells: Variant = {}  # the generated arena's tiles: a Dictionary (see Arena
 var _ground: Terrain
 
 
-# the pages read in this scene so far, for a machine that comes in late every read so far, as
-# {pickup, wizard, pages}: a machine that missed the read is sent it, pages and all, so its book
-# counts the same copies (see `_pages_gone`)
-var _taken_reads: Array = []
-# familiar bonds made in this world (the host's list, sent to a machine that comes in late, like
-# _taken_reads), and the bells already bonded on this machine (a bond is applied once)
+# familiar bonds made in this room (the host's list, sent to a machine that comes in late), and the
+# bells already bonded on this machine (a bond is applied once)
 var _bonds_done: Array = []
 var _applied_bonds := {}
 # the host's count of bonds, so each bond has an id of its own (an endless bell is bonded again)
@@ -69,7 +65,7 @@ var _bond_serial := 0
 # the pickup names already read here: a read is counted once on each machine, however many messages
 # carry it
 var _applied_reads := {}
-var _told_peers: Array[int] = []      # the machines already told which are gone
+var _told_peers: Array[int] = []      # the machines already told of the bonds
 @onready var player: Wizard = $Player
 
 
@@ -311,7 +307,10 @@ func _ask_to_read(pickup_name: String) -> void:
 
 
 ## A machine that has come into this scene is told what stands in it (see StandingCasts) and, by the
-## host, which pages have been read, so that it does not offer a page that is no longer there.
+## host, the bonds made in it. No page is read, and nothing is left by the fallen, before a machine
+## comes: a match's world is held until everyone sent to it is in it (see StartHold), one who
+## connects too late to be sent to it never goes there, and the waiting room, which people do come
+## late to, has no pages.
 func _peers_changed() -> void:
 	standing.peers_changed()  # (every machine tells of the casts it speaks for)
 	if not Net.online() or not Net.is_host():
@@ -320,31 +319,15 @@ func _peers_changed() -> void:
 	for peer in here:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
-			if not _taken_reads.is_empty():
-				_pages_gone.rpc_id(peer, _taken_reads)
 			if not _bonds_done.is_empty():
 				_bonds_gone.rpc_id(peer, _bonds_done)
-			_tell_newcomer(peer)
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
 
 
-## Whatever else the host of this kind of scene has to say to one who has just come into it.
-func _tell_newcomer(_peer: int) -> void:
-	pass
-
-
-## On a machine that came into the scene late: the reads it missed, each with its wizard and pages,
-## so its books count the copies and the pickups go.
-@rpc("authority", "call_remote", "reliable")
-func _pages_gone(reads: Array) -> void:
-	for read: Dictionary in reads:
-		_learn_read(String(read["pickup"]), String(read["wizard"]), read["pages"])
-
-
-## Counts a read that this machine did not take from a pickup it saw (a late machine, or one with no
-## pickup node): every copy goes into the wizard's book, once, and the pickup, if here, goes.
+## Counts a read that this machine has no pickup node for: every copy goes into the wizard's book,
+## once.
 func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void:
 	if _applied_reads.has(pickup_name):
 		return
@@ -353,10 +336,6 @@ func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void
 	if wizard != null:
 		for each: String in pages:
 			wizard.ledger.learn(each)
-	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
-	if pickup != null and not pickup.is_queued_for_deletion():
-		pickup.queue_free()
-	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": pages})
 
 
 ## A wizard reads the bell it stands under: it bonds with that familiar (33_familiars.md). As for
@@ -461,7 +440,6 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 	_applied_reads[pickup_name] = true
 	# the pages read: the ones the host sent (a sealed pickup holds none of its own), else its own
 	var read_names: Array = pages if not pages.is_empty() else pickup.pages_here()
-	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": read_names})
 	var coming: Array[String] = pickup.new_pages(wizard.ledger)
 	if pickup.drawn_on_read():
 		coming = []

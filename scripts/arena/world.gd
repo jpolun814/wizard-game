@@ -314,7 +314,7 @@ func _look_at_start() -> void:
 	building.drop_art()
 	var camera := _camera()
 	_ground.watch([player.position], true)  # the rock round the start is drawn before the first frame
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 
 
 func _fill_waters() -> void:
@@ -488,26 +488,6 @@ func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
 	pages.lay_bell(bell_name, school, spot, wizard_name)
-
-
-## The host tells a newcomer what the fallen left before it came (after the reads and bonds, which
-## need neither: a book or bell taken since is not laid again, and a bond lost comes off last).
-func _tell_newcomer(peer: int) -> void:
-	var told := pages.laid()
-	if not told[0].is_empty() or not told[1].is_empty():
-		_laid_before.rpc_id(peer, told[0], told[1])
-
-
-@rpc("authority", "call_remote", "reliable")
-func _laid_before(books: Array, bells: Array) -> void:
-	for book: Array in books:
-		if not has_node(NodePath(String(book[0]))):
-			pages.lay_spoils(book[0], book[1], book[2])
-	for bell: Array in bells:
-		if bell[4] and not has_node(NodePath(String(bell[0]))):
-			pages.lay_bell(bell[0], bell[1], bell[2], bell[3])
-		else:
-			pages.lose_bond(bell[3])
 
 
 ## The first world is entered by falling out of a portal that opens in the air over where the wizard

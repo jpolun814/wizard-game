@@ -89,6 +89,9 @@ var _fall_told: Wizard  # this person's wizard, once its fall has been shown her
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
 var _later := {}  # peer id -> true: it came into this machine's scene after this machine had
+# who is in the game has changed, and it is yet to be told (see _tell_later), the roster too
+var _telling := false
+var _roster_news := false
 var _upnp: UPNP
 var _upnp_thread: Thread
 # the name a log was sent under -> where it lies on this machine, until the one that keeps it says
@@ -219,6 +222,7 @@ func host() -> Error:
 	queues = {}
 	_gates = NetInput.Gates.new()
 	_ticks = 0
+	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
 	var error := enet.create_server(_port(), SEATS - 1)
 	if error != OK:
@@ -262,10 +266,11 @@ func join(address: String) -> Error:
 	return OK
 
 
-## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone.
+## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone at
+## once; what was said before this still reaches the others (see NetLeaving).
 func leave() -> void:
 	if online():
-		multiplayer.multiplayer_peer.close()
+		NetLeaving.let_go(self, multiplayer.multiplayer_peer)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
 	_scenes = {}
@@ -445,8 +450,8 @@ func _on_peer_connected(peer: int) -> void:
 		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):
 		roster.append(peer)
-		_set_roster.rpc(roster)
-		roster_changed.emit()
+		_roster_news = true
+		_tell_later()
 
 
 ## A connection starts here, before anyone is told it has joined. The joining game (not the host)
@@ -680,12 +685,32 @@ func _on_peer_disconnected(peer: int) -> void:
 	if connections.has(peer):
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)
-	scenes_changed.emit()
 	if is_host() and roster.has(peer):
 		if multiplayer.refuse_new_connections:
 			roster[roster.find(peer)] = 0  # a match is under way: the seat stays, empty
 		else:
 			roster.erase(peer)
+		_roster_news = true
+	_tell_later()
+
+
+## Who is here has changed. It is noted at once and told once the engine has done with the word of
+## it: two who go in the same moment are read together, and while the first is heard of the second
+## still stands in the engine's list with its line gone, where anything sent to it is an error.
+func _tell_later() -> void:
+	if not _telling:
+		_telling = true
+		_tell_the_news.call_deferred()
+
+
+func _tell_the_news() -> void:
+	_telling = false
+	var roster_too := _roster_news
+	_roster_news = false
+	if not online():
+		return  # (this machine has left the game since)
+	scenes_changed.emit()
+	if roster_too:
 		_set_roster.rpc(roster)
 		roster_changed.emit()
 
