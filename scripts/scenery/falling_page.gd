@@ -6,7 +6,7 @@ extends PagePickup
 ## worked out from its home, its rate and that age alone (`seconds`, told every frame by the world),
 ## so every machine of a match sees it in the same place. One
 ## that rises out of the top of the sky comes back in at the bottom (owner, 2026-11-12), as the
-## clouds do. A wizard reads it by flying up to it and pressing Tab.
+## clouds do. A wizard reads it by flying into it and pressing Tab.
 ## Its origin is, as for any page, the point FLOAT under where it hangs.
 
 # pixels a second: negative rises. Every page rises, quickly: a sheet of paper falls slower than a
@@ -25,7 +25,6 @@ const END_INSET := 120.0
 const SWAY := 46.0
 const SWAY_PERIOD := 3.2   # seconds for a swing there and back
 const ROCK := 0.4          # how far it tips, in radians
-const TOUCH := 80.0        # how near a wizard must be to read it
 
 var home := Vector2.ZERO   # where it is at world age zero
 var rate := 10.0
@@ -72,7 +71,3 @@ func _physics_body(delta: float) -> void:
 	# it tips one way at one end of its swing and the other way at the other
 	rotation = ROCK * cos(_swing()) if rate != 0.0 else 0.0
 	super._physics_process(delta)
-
-
-func is_under(wizard: Node2D) -> bool:
-	return SpellTargets.center_of(wizard).distance_to(shown()) < TOUCH

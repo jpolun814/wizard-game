@@ -2,7 +2,7 @@ class_name FamiliarBell
 extends FallingPage
 
 ## A familiar's bell (33_familiars.md): a hand bell, enameled in its school's color and glowing with
-## it, so the school can be seen from afar. Standing under it and pressing Tab bonds the wizard with
+## it, so the school can be seen from afar. Touching it and pressing Tab bonds the wizard with
 ## the familiar that answers to it (`Arena.bond`); the bell goes, and the bell of a familiar the
 ## wizard had before is put down on the same spot. It is a FallingPage, so in the sky it drifts as
 ## the pages do; on the ground it stays where it lies. It is not a page: it is in the "bells" group
@@ -43,6 +43,8 @@ func _ready() -> void:
 	_sprite.texture = PICTURE[school]
 	_sprite.material = _outlined(glow.lightened(0.2))
 	add_child(_sprite)
+	var picture := Drawn.solid_box(PICTURE[school])
+	_make_hitbox(Rect2(picture.position + Vector2(0.0, -FLOAT), picture.size))
 	_glow = glow  # (the light a page gives is PagePickup's, in the bell's own color)
 	material = Fx.additive()
 	self_modulate.a = HALO  # (the halo this node draws itself; the bell is a child)
@@ -84,13 +86,6 @@ func gives(ledger: Ledger) -> bool:
 	return endless or not ledger.everything
 
 
-## The same reach as a page on the ground, and as a falling page in the sky.
-func is_under(wizard: Node2D) -> bool:
-	if box.size != Vector2.ZERO:
-		return super.is_under(wizard)
-	return reaches(SpellTargets.center_of(wizard))
-
-
 ## What an AI wizard that sees it keeps: the school it is, so it can weigh the bond (see
 ## SeenPage.bell).
 func sight_facts() -> Dictionary:
@@ -108,13 +103,14 @@ func new_pages(_ledger: Ledger) -> Array[String]:
 	return []
 
 
-## The bell the wizard stands under that it can bond with, or null. A page in reach is read first
+## The bell the wizard touches that it can bond with, or null. A page in reach is read first
 ## (WizardHand.read_underfoot), so this is asked only when no page is.
 static func bell_underfoot(tree: SceneTree, wizard: Wizard) -> FamiliarBell:
 	if wizard == null or wizard.dead:
 		return null
+	var hitbox := Touching.of(wizard)
 	for bell: FamiliarBell in tree.get_nodes_in_group("bells"):
-		if not bell.is_queued_for_deletion() and bell.is_under(wizard) \
+		if not bell.is_queued_for_deletion() and bell.touches(hitbox) \
 				and bell.gives(wizard.ledger):
 			return bell
 	return null

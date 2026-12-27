@@ -88,14 +88,30 @@ func spells_on() -> Array[String]:
 	return PagePickup.spells_of(page(), spoils())
 
 
-## Whether a body whose middle is here would be under the page.
-func reaches(at: Vector2) -> bool:
-	if facts.has("reach"):
-		var off: Vector2 = at - (global_position + Vector2(0.0, -float(facts["middle"])))
-		var reach: Vector2 = facts["reach"]
-		return absf(off.x) < reach.x and absf(off.y) < reach.y
-	return PagePickup.reached_from(global_position, at)
+## The shape of what it saw, where it saw it: what a body has to touch.
+func _shape() -> Shape2D:
+	return facts["shape"]
+
+
+func _lies() -> Transform2D:
+	return (facts["lies"] as Transform2D).translated(global_position)
+
+
+## The middle of the picture as it was seen.
+func middle() -> Vector2:
+	return _lies().origin
+
+
+## Whether this hitbox touches it.
+func touches(hitbox: Touching) -> bool:
+	return hitbox.meets(_shape(), _lies())
 
 
 func is_under(wizard: Node2D) -> bool:
-	return reaches(SpellTargets.center_of(wizard))
+	return touches(Touching.of(wizard))
+
+
+## How far to a side of its middle a wizard's middle can be and still touch it.
+func side_reach() -> float:
+	var wide := (_lies() * _shape().get_rect()).size.x
+	return (Touching.wizard_at(Vector2.ZERO).bounds.size.x + wide) * 0.5

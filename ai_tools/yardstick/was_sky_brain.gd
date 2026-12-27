@@ -154,7 +154,7 @@ func _journey(delta: float) -> Vector2:
 	if _target == Vector2.INF:
 		return Vector2.ZERO
 	var gap := _target.distance_to(wizard.center())
-	if gap < (FallingPage.TOUCH * 0.6 if goal == "page" else ARRIVED):
+	if gap < (48.0 if goal == "page" else ARRIVED):
 		if goal == "explore":
 			goal_timer = 0.0
 		return Vector2.ZERO

@@ -17,6 +17,8 @@ static var _traced := {}
 static var _laid := {}
 # what a sprite's frames are cut from -> one picture of all that any of its frames draws
 static var _together := {}
+# a picture and how many frames it is a strip of -> the box of its solid part (see `solid_box`)
+static var _boxes := {}
 
 var outlines: Array[PackedVector2Array] = []  # convex, from the middle it is laid round
 var bounds := Rect2()                         # round them all
@@ -91,6 +93,21 @@ static func _all_frames(frames: SpriteFrames, animation: StringName) -> Texture2
 			all.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), from)
 		_together[key] = ImageTexture.create_from_image(all)
 	return _together[key]
+
+
+## The box round the solid part of a picture, about the middle of the picture (of a frame, for a
+## strip of `frames` side by side, all of them together): where a centered sprite draws it.
+static func solid_box(picture: Texture2D, frames := 1) -> Rect2:
+	var key := [picture, frames]
+	if not _boxes.has(key):
+		var image := picture.get_image()
+		var size := Vector2i(image.get_width() / frames, image.get_height())
+		var box := Rect2i()
+		for k in frames:
+			var used := image.get_region(Rect2i(Vector2i(k * size.x, 0), size)).get_used_rect()
+			box = used if k == 0 else box.merge(used)
+		_boxes[key] = Rect2(Vector2(box.position) - Vector2(size) * 0.5, box.size)
+	return _boxes[key]
 
 
 ## The one convex shape round the solid pixels of some frames of a strip, all of them together,

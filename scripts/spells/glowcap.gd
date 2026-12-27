@@ -11,8 +11,6 @@ extends Node2D
 const CAP := preload("res://art/props/glowcap.png")
 const GREEN := Color(0.55, 1.0, 0.65)
 const GROW_SECONDS := 0.9
-const EAT_REACH := 20.0  # how close, across, a wizard must be to eat it
-const EAT_HEIGHT := 30.0  # and how far above the ground it is eaten from: a jump over it clears it
 const FEED := 1       # how much it raises a wizard's most stamina
 
 var caster: Wizard  # set by the arena before it enters the tree
@@ -23,6 +21,7 @@ var _helps: Dictionary = {}  # the spell's helps at this level, set in _ready
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
+var _hitbox: Area2D  # the size of its picture: whoever touches it eats it
 
 
 func _ready() -> void:
@@ -42,6 +41,9 @@ func _ready() -> void:
 	_sprite.offset = Vector2(0, -CAP.get_height() * 0.5 + 1.0)
 	_sprite.scale = Vector2(1.0, 0.05)
 	add_child(_sprite)
+	var picture := Drawn.solid_box(CAP)
+	_hitbox = Touching.boxed(Rect2(picture.position + _sprite.offset, picture.size))
+	add_child(_hitbox)
 	create_tween().tween_property(_sprite, "scale:y", 1.0,
 		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if get_tree().get_first_node_in_group("darkness") != null:
@@ -79,8 +81,7 @@ func _look_for_a_mouth() -> void:
 		var wizard := body as Wizard
 		if wizard == null or wizard.dead:
 			continue
-		var offset := wizard.global_position - global_position
-		if absf(offset.x) <= EAT_REACH and offset.y >= -EAT_HEIGHT and offset.y <= 8.0:
+		if Touching.of(wizard).meets_area(_hitbox):
 			ThingNet.tell(self, [String(wizard.name)])
 			heard([String(wizard.name)])
 			return
