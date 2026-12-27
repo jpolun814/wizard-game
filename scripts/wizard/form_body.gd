@@ -89,28 +89,34 @@ static func fit(w: Wizard) -> void:
 		hitbox.position = place(form)
 
 
-## The wizard is smaller again. One whose wide body rested on a slope with its middle over the floor
-## is put down on it (only by the machine that drives it: the others are told where it is).
+## The wizard is smaller again, and is put where they fit (see ChangeBack): only by the machine
+## that drives them, as the others are told where they are.
 static func shrink(w: Wizard, from: String) -> void:
+	w.shrinking = ""
 	var stood := w.is_on_floor()
 	fit(w)
-	if from == "" or not stood or w.is_likeness() or not w.is_inside_tree():
-		return
-	var floor_hit := w.move_and_collide(Vector2(0.0, half_width(from)), true)
-	if floor_hit != null:
-		w.global_position += floor_hit.get_travel()
+	if from != "" and of(w) == "" and not w.is_likeness() and w.is_inside_tree():
+		ChangeBack.place(w, from, stood)
 
 
-## `shrink` once the physics callbacks of this moment are over, for a wizard still there by then.
+## `shrink` once the physics callbacks of this moment are over: at the wizard's next tick
+## (`settle`), so that no tick is played with the old body, or else when the frame's calls run.
 static func shrink_later(w: Wizard, from: String) -> void:
-	_shrink_if_here.call_deferred(w, from)
+	w.shrinking = from
+	_settle_if_here.call_deferred(w)
+
+
+## Does a shrink that is waiting.
+static func settle(w: Wizard) -> void:
+	if w.shrinking != "":
+		shrink(w, w.shrinking)
 
 
 # (no type: a wizard freed meanwhile must reach the check, and a typed argument refuses it as an
 # error before that)
-static func _shrink_if_here(thing, from: String) -> void:
+static func _settle_if_here(thing) -> void:
 	if is_instance_valid(thing):
-		shrink(thing, from)
+		settle(thing)
 
 
 ## Where the wizard's feet would be with this form's body: where they are, up where a wide foot

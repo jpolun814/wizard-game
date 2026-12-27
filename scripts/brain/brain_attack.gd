@@ -53,7 +53,6 @@ static func warned_from(seconds: float, speed: float, dist: float) -> float:
 	return seconds + dist / speed
 
 
-
 ## Half the width a body in a row of the picture takes, as these sums have it.
 static func _half(body: Dictionary) -> float:
 	return FormBody.half_of(body, HALF_BODY)

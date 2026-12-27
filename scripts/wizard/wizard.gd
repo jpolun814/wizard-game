@@ -384,6 +384,7 @@ var wedged := 0.0
 var was_last := Vector2.ZERO
 var rock_look := 0.0
 var rock_about := false
+var shrinking := ""       # the form whose body is still to be taken back (FormBody.shrink_later)
 var firm := Vector2.INF   # where it last stood firmly
 var firm_for := 0.0
 var art := ""  # the folder of frames it wears now, if it is a bear or a golem
