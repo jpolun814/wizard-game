@@ -2,8 +2,8 @@ class_name Fist
 extends RefCounted
 
 ## What a blow of the body reaches (a punch, a bear's claws, a golem's fists): a box from the middle
-## of the striker's hitbox forward by the blow's reach. It meets whoever's hitbox it touches, seen or not,
-## and it ends at the first stone, asked as a beam asks it (`Beam.to_stone`).
+## of the striker's hitbox forward by the blow's reach. It meets whoever's hitbox it touches, seen
+## or not, and it ends at the first stone, asked as a beam asks it (`Beam.to_stone`).
 ##
 ## A blow's `height` is how far apart in height the middles of two wizards may be and still be
 ## struck; the box is that less half a wizard. It is one box, whoever it meets: a tall body is met
