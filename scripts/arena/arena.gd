@@ -308,9 +308,9 @@ func _ask_to_read(pickup_name: String) -> void:
 
 ## A machine that has come into this scene is told what stands in it (see StandingCasts) and, by the
 ## host, the bonds made in it. No page is read, and nothing is left by the fallen, before a machine
-## comes: a match's world is held until everyone sent to it is in it (see StartHold), one who
-## connects too late to be sent to it never goes there, and the waiting room, which people do come
-## late to, has no pages.
+## comes: a match's world is held until everyone on the roster is in it (see StartHold), nobody is
+## let in once a match has begun (Net.set_open), and the waiting room, which people do come late
+## to, has no pages.
 func _peers_changed() -> void:
 	standing.peers_changed()  # (every machine tells of the casts it speaks for)
 	if not Net.online() or not Net.is_host():

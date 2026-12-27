@@ -31,6 +31,8 @@ const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this
 # answering for several seconds, longer on a slow one; 30 s is ENet's own longest, and in line with
 # other games. A game that is quit says so at once: this is only for one that vanishes.
 const SILENT_MS := 30000
+# what a person is told when they could not get in
+const NOT_JOINED := "Check the address and try again."
 const ROCK_REACH := 1500.0  # px: the boulders a person is told of are the ones this near them
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
@@ -310,12 +312,17 @@ func _said_style(look: String) -> void:
 
 ## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
 ## where the seats of any who left
-## are given up.
+## are given up. Keeping out takes two steps: the engine's refusal turns away those who have not
+## connected yet, and those who have but are still being checked (SceneMultiplayer's
+## authentication) are dropped, so that nobody is let in behind a shut door.
 func set_open(open: bool) -> void:
 	if not (online() and is_host()):
 		return
 	multiplayer.refuse_new_connections = not open
-	if open and roster.has(0):
+	if not open:
+		for peer: int in (multiplayer as SceneMultiplayer).get_authenticating_peers():
+			kick(peer, "not in yet when the match began")
+	elif roster.has(0):
 		roster = roster.filter(func(peer: int) -> bool: return peer != 0)
 		_set_roster.rpc(roster)
 		roster_changed.emit()
@@ -726,11 +733,14 @@ func _on_connected() -> void:
 
 
 func _on_failed() -> void:
-	_drop("Check the address and try again.")
+	_drop(NOT_JOINED)
 
 
+## A person is in the game once the host has sent them the roster, which it does only for those it
+## has let in. A line that ends before that is a join that failed, though the engine counts it as
+## connected: the host dropped them as the door shut, or refused them at a shut door without a word.
 func _on_server_gone() -> void:
-	_drop("The host has left the game.")
+	_drop(NOT_JOINED if roster.is_empty() else "The host has left the game.")
 
 
 ## The host that is showing the game (this is an autoload, which no scene hands it to).
