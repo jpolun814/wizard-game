@@ -1,0 +1,96 @@
+extends TouchRows
+
+## The areas and the swings (#366): each touches a body where its shape meets the body's hitbox, at
+## the head, the feet and the side, and nowhere else. A new one is a new row.
+
+
+## A node of a spell, standing still at a middle (some move themselves as they are made).
+func _placed(node: Node2D, middle: Vector2) -> Node2D:
+	_still(node)
+	node.global_position = middle
+	return node
+
+
+func _round(name: String, radius: float, make: Callable, strike: Callable) -> Dictionary:
+	return {"name": name, "reach": _box(radius, radius), "make": make, "strike": strike}
+
+
+func _spell(effect: SpellEffect, spell: String, middle: Vector2) -> Node:
+	effect.position = middle
+	_still(effect)
+	effect.setup(spell, middle, 0.0)
+	return effect
+
+
+func _round_rows() -> Array[Dictionary]:
+	var clap := _round("Thunderclap", 230.0,
+		func(_at: Vector2, _who: Wizard) -> Node:
+			return _still(Thunderclap.new()),
+		func(effect: Thunderclap, at: Vector2, _who: Wizard) -> void:
+			effect.setup("Thunderclap", at, 0.0))
+	clap["landed"] = func(_effect: Variant, who: Wizard) -> bool: return who.daze_time > 0.0
+	var nova := func(at: Vector2, _who: Wizard) -> Node: return _placed(Supernova.new(), at)
+	var blast := _round("Supernova's blast", 320.0, nova,
+		func(sun: Supernova, _at: Vector2, _who: Wizard) -> void: sun._explode())
+	blast["danger"] = true
+	var scorch := _round("Supernova's burn", 170.0, nova,
+		func(sun: Supernova, _at: Vector2, _who: Wizard) -> void: sun._scorch())
+	scorch["danger"] = true
+	scorch["landed"] = func(_sun: Variant, who: Wizard) -> bool: return who.burning_time > 0.0
+	var push := _round("Push", 40.0,
+		func(at: Vector2, _who: Wizard) -> Node:
+			var zone := PushZone.new()
+			zone.zone_radius = 40.0
+			return _spell(zone, "Push", at),
+		func(zone: PushZone, _at: Vector2, _who: Wizard) -> void: zone._push_everything())
+	push["pushes"] = true
+	var headwind := _round("Headwind", 170.0,
+		func(at: Vector2, _who: Wizard) -> Node: return _placed(Headwind.new(), at),
+		func(wind: Headwind, _at: Vector2, who: Wizard) -> void: wind.touch(who))
+	headwind["landed"] = func(_wind: Variant, who: Wizard) -> bool: return who.slow_time > 0.0
+	var silence := _round("Silence", 200.0,
+		func(at: Vector2, _who: Wizard) -> Node: return _placed(Silence.new(), at),
+		func(_ring: Silence, _at: Vector2, _who: Wizard) -> void: pass)
+	silence["landed"] = func(_ring: Variant, who: Wizard) -> bool: return who.silenced()
+	var octopus := _round("Octopus", 78.0,
+		func(at: Vector2, _who: Wizard) -> Node:
+			var arms := Octopus.new()
+			arms.caster = _striker(at - WizardShow.center_offset())
+			return _still(arms),
+		func(arms: Octopus, _at: Vector2, _who: Wizard) -> void: arms._lash_bodies())
+	octopus["danger"] = true
+	var ball := {"name": "Lava ball's splash", "reach": Rect2(-30.0, -42.0, 60.0, 60.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var lava := LavaBall.new()
+			lava.burns_ground = false
+			return _placed(lava, at),
+		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void: lava._land(at, at)}
+	return [clap, blast, scorch, push, headwind, silence, octopus, ball]
+
+
+func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:
+	return {"name": "Slam in the air" if in_air else "Slam on the ground", "danger": true,
+		"reach": reach,
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var slam := Slam.new()
+			slam.in_air = in_air
+			return _placed(slam, at),
+		"strike": func(slam: Slam, _at: Vector2, _who: Wizard) -> void:
+			slam._toss()
+			slam._thrown = false,  # (it is danger while it gathers, and that is asked here)
+		"landed": func(slam: Slam, who: Wizard) -> bool:
+			return slam._taken.any(func(held: Dictionary) -> bool: return held["body"] == who)}
+
+
+func _prison_row() -> Dictionary:
+	return {"name": "Ice Prison", "reach": _box(30.0, 30.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var prison := IcePrison.new()
+			prison.rect = Rect2(at - Vector2(30.0, 30.0), Vector2(60.0, 60.0))
+			return prison,
+		"strike": func(prison: IcePrison, _at: Vector2, _who: Wizard) -> void: _still(prison),
+		"landed": func(_prison: Variant, who: Wizard) -> bool: return who.is_frozen()}
+
+
+func test_round_areas() -> void:
+	await _asked(_round_rows())

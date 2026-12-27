@@ -577,8 +577,9 @@ func _settle(leg: PlanLeg, delta: float) -> float:
 ## the ground.
 func _settle_cast(leg: PlanLeg) -> float:
 	if not leg.casts.is_empty() and wizard.silenced():
+		var body := Touching.of(wizard)
 		if (brain.notice.known(&"silences").any(func(ring: Sighting) -> bool:
-				return Silence.mutes_from(ring.global_position, wizard.center()))):
+				return Silence.mutes_from(ring.global_position, body))):
 			# (it thinks again: a way is not planned to cast from inside a ring it knows of)
 			return _miss("nothing can be cast here")
 		_waited = 0.0  # (a daze passes)

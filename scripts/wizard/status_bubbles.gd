@@ -139,7 +139,7 @@ func _states(drawn: bool) -> Dictionary:
 		viewer)
 	if hex != null:
 		states["hexed"] = hex.left()
-	if Silence.covers(tree, wizard.center()):
+	if Silence.covers(tree, wizard):
 		states["silenced"] = -1.0
 	if wizard.lungs.holding() and not wizard.is_frozen():
 		# seconds of breath left

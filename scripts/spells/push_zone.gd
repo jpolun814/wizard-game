@@ -46,9 +46,8 @@ func _inside(point: Vector2) -> bool:
 
 
 func _push_everything() -> void:
-	for body in SpellTargets.all(get_tree()):
-		if not (_inside(SpellTargets.center_of(body)) or _inside(body.global_position)):
-			continue
+	for body in Touching.touched(get_tree(), Touching.ball(zone_radius),
+			Transform2D(0.0, global_position)):
 		if body is Mob:
 			body.knock_back(Motion.thrown(shove, aim))
 		else:

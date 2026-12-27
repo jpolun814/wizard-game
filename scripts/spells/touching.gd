@@ -18,6 +18,7 @@ const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 
 # the one circle for whatever is round and of a size of its own (a drop, a spark): see `ball`
 static var _ball: CircleShape2D
+static var _box: RectangleShape2D  # and the one box: see `box`
 # a wizard's hitbox as its scene has it, and where it lies from the feet
 static var _standing: Shape2D
 static var _standing_at := Transform2D.IDENTITY
@@ -64,6 +65,38 @@ func meets_circle(center: Vector2, radius: float) -> bool:
 	return meets(ball(radius), Transform2D(0.0, center))
 
 
+## The same for a box in the world, square to it.
+func meets_box(rect: Rect2) -> bool:
+	if not bounds.intersects(rect, true):
+		return false
+	return meets(box(rect.size), Transform2D(0.0, rect.get_center()))
+
+
+## The hitbox of a wizard stood with their feet at a place: what the AI asks about where it saw one.
+static func wizard_at(feet: Vector2) -> Touching:
+	var out := Touching.new()
+	var shape := _wizard()
+	var at := Transform2D(0.0, feet) * _standing_at
+	out.bounds = at * shape.get_rect()
+	out._shapes.append(shape)
+	out._places.append(at)
+	return out
+
+
+## The same asked at once, for whoever asks it of many places (the planner's body, every step).
+static func stood_in(feet: Vector2, rect: Rect2) -> bool:
+	var body := _wizard()
+	var at := Transform2D(0.0, feet) * _standing_at
+	if not (at * body.get_rect()).intersects(rect, true):
+		return false
+	return body.collide(at, box(rect.size), Transform2D(0.0, rect.get_center()))
+
+
+## The box of a column that stands on a foot, `wide` across and `high` up (an Updraft, a Geyser).
+static func column(foot: Vector2, wide: float, high: float) -> Rect2:
+	return Rect2(foot.x - wide * 0.5, foot.y - high, wide, high)
+
+
 ## Whether a shape lying at a place touches a body's hitbox.
 static func touches(shape: Shape2D, at: Transform2D, body: Node2D) -> bool:
 	return of(body).meets(shape, at)
@@ -101,6 +134,23 @@ static func ball(radius: float) -> CircleShape2D:
 		_ball = CircleShape2D.new()
 	_ball.radius = radius
 	return _ball
+
+
+## A box of a size, to ask with at once, as `ball` is.
+static func box(size: Vector2) -> RectangleShape2D:
+	if _box == null:
+		_box = RectangleShape2D.new()
+	_box.size = size
+	return _box
+
+
+## `would_touch` for a circle and for a box in the world.
+static func would_touch_circle(center: Vector2, radius: float, point: Vector2) -> bool:
+	return would_touch(ball(radius), Transform2D(0.0, center), point)
+
+
+static func would_touch_box(rect: Rect2, point: Vector2) -> bool:
+	return would_touch(box(rect.size), Transform2D(0.0, rect.get_center()), point)
 
 
 ## Whether a wizard standing where the AI asks about `point` would be touched by a shape lying at a

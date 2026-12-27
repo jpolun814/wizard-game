@@ -659,7 +659,7 @@ func apply_debuff(kind: String, seconds: float) -> void:
 
 ## True while the wizard stands in a ring of Silence, or is dazed by thunder: they can cast nothing.
 func silenced() -> bool:
-	return daze_time > 0.0 or bear.on or golem.on or Silence.covers(get_tree(), center())
+	return daze_time > 0.0 or bear.on or golem.on or Silence.covers(get_tree(), self)
 
 
 ## A Faint: all the stamina goes, and the wizard drops for FAINT_TIME seconds. They stand up with

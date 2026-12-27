@@ -77,7 +77,6 @@ var _paces: BrainPace  # how the body walks, over the time of the way (see Brain
 var _per_harm := 0.0          # seconds a point of its own strength is worth
 # rings it knows of where nothing can be cast (Sighting or Vector2)
 var _silences: Array = []
-var _middle := Vector2.ZERO        # from a body's feet to where it casts from
 var _worth := 1.0
 # what the thinking about the things in the way keeps (see PlanPerils)
 # the spell tables, filled once from the spells held (see PlanSpells)
@@ -122,7 +121,6 @@ func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void
 	_worth = kit.get("worth", 1.0)
 	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
 	_silences = kit.get("silence_pts", kit.get("silences", []))
-	_middle = kit.get("middle", Vector2.ZERO)
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_waters_key = hash(_peril.waters)
 	var pace: float = kit.get("pace", Wizard.SPEED)
@@ -814,7 +812,7 @@ func _key(tile: Vector2i, hangs: bool, buffs: int) -> int:
 ## the ground it can stand on, and not a place it knows is closed.
 func _can_weigh(leg: PlanLeg, tile: Vector2i, body: MoveBody) -> bool:
 	if (not _silences.is_empty() and leg.casts.any(func(cast: Dictionary) -> bool:
-			return PlanWays.muted((cast["at"] as Vector2) + _middle, _silences))):
+			return PlanWays.muted(cast["at"] as Vector2, _silences))):
 		# (asked here and not where the ways are worked out: those are kept for every wizard, and a ring
 		# comes and goes)
 		return false
