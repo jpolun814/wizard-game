@@ -16,6 +16,9 @@ func _ready() -> void:
 	_host = MatchHost.new()
 	# Match scenes/main.tscn's node path (/root/Main/...) so Godot RPCs resolve identically.
 	_host.name = "Main"
+	# why a game was lost, for a failure that finds this machine back at the menu
+	Net.disconnected.connect(func(reason: String) -> void:
+		print("NET_CHECK disconnected: %s" % reason))
 	_start.call_deferred()
 
 
@@ -194,16 +197,21 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 	if not await _camera_settled(tree):
 		_finish("the camera never came to rest")
 		return Vector2.INF
+	# what this machine drew, and what it took it for: the server says the same of its own copy in
+	# its log (net_server.log), so the two can be set side by side
 	var caster := (_host.current as Lab).caster
-	var read_as: Array[String] = []  # what this machine took the stroke for
-	var note := func(_mask: int, points: PackedVector2Array, gesture: String, score: float) -> void:
-		read_as.append("%s %.2f of %d points" % [gesture, score, points.size()])
+	var read_as: Array[String] = []
+	var note := func(mask: int, points: PackedVector2Array, gesture: String, score: float) -> void:
+		read_as.append("buttons %d, %d points from %s to %s, %s %.2f" % [
+			mask, points.size(), points[0], points[points.size() - 1], gesture, score])
+	var short := func(mask: int, points: PackedVector2Array) -> void:
+		read_as.append("buttons %d, %d points from %s: too short" % [mask, points.size(), points[0]])
 	caster.stroke_read.connect(note)
+	caster.stroke_short.connect(short)
 	var stood_before := own.global_position
-	var released := [0]
+	var began := own.input_tick
 	await _draw(tree, foot, foot + Vector2(20.0, -94.0), [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT])
-	caster.stroke_read.disconnect(note)
-	released[0] = own.input_tick + 1  # (the release is in the next record)
+	var released := own.input_tick + 1  # (the release is in the next record)
 	# A dedicated server casts when it has had the record of the release, so that is what is waited
 	# for, however long it takes to get there (the 600 frames only end a wait on a dead server). The
 	# wall made here ahead of it is not the one that stays: one the server never answers is gone
@@ -211,17 +219,17 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 	var words: Array[String] = []  # what was said over the world meanwhile ("Misfire")
 	var had_release := await _wait_until(tree, 600, func() -> bool:
 		_hear(words)
-		return not Net.server_drives or (Net.acked > released[0]
-			and Net.input_ticks > released[0] + CastSpawn.PREDICTION_TICKS))
+		return not Net.server_drives or (Net.acked > released
+			and Net.input_ticks > released + CastSpawn.PREDICTION_TICKS))
 	var stands := func() -> bool:
 		_hear(words)
 		return not tree.get_nodes_in_group("walls").is_empty()
 	if not had_release or not await _wait_until(tree, 120, stands):
-		_finish(("%s (acked %d, released %d, online %s, read here as %s, words %s, "
-			+ "wizard carried %.1f px)") % [
+		_finish(("%s (acked %d, drawn from tick %d, released %d, online %s, read here as %s, "
+			+ "words %s, wizard carried %.1f px)") % [
 			"no wall was raised in the waiting room" if had_release
 				else "the server never had the release of the wall's stroke",
-			Net.acked, released[0], Net.online(), read_as, words,
+			Net.acked, began, released, Net.online(), read_as, words,
 			own.global_position.distance_to(stood_before)])
 		return Vector2.INF
 	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position

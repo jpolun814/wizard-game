@@ -236,3 +236,75 @@ func test_a_refused_joiner_is_told_to_update() -> void:
 	Net.disconnected.disconnect(first)
 	Net.disconnected.disconnect(second)
 	assert_eq(heard, [NetJoin.REFUSED] as Array[String])
+
+
+## The points of each stroke a caster reads from the records it is given.
+func _reader_of_strokes(into: Array) -> Caster:
+	var caster := Caster.new()
+	add_child_autofree(caster)
+	caster.casts = false
+	caster.stroke_read.connect(
+		func(_mask: int, points: PackedVector2Array, _gesture: String, _score: float) -> void:
+			into.append(points.duplicate()))
+	return caster
+
+
+## One tick of a person drawing a line upward with two buttons from tick 6 to tick 25.
+func _drawing_record(tick: int) -> InputRecord:
+	var rec := InputRecord.new()
+	rec.tick = tick
+	if tick >= 6 and tick <= 25:
+		rec.buttons = SpellData.LEFT | SpellData.RIGHT
+		rec.cursor = PackedVector2Array([Vector2(100.0, 200.0 - 5.0 * (tick - 5))])
+	return rec
+
+
+## #440: ENet threw away nearly every unreliable packet of a client's after the server had stalled,
+## for far longer than the four a record rides in, and a whole stroke never reached the server.
+## Each record also goes once by the reliable line, which gets there late but always.
+func test_a_stroke_arrives_whole_though_every_unreliable_packet_of_it_is_lost() -> void:
+	var queue := NetInput.Queue.new()
+	var drawn: Array = []
+	var read: Array = []
+	var client := _reader_of_strokes(drawn)
+	var server := _reader_of_strokes(read)
+	var unacked: Array = []
+	var sure_tick := 0
+	var on_the_way: Array = []  # [the tick it arrives, the packet] of the reliable line
+	for tick in range(1, 121):
+		if tick <= 60:
+			var rec := _drawing_record(tick)
+			client.read(rec)
+			unacked.append(rec)
+			if tick < 5 or tick > 40:  # (every packet between is lost)
+				queue.add(NetInput.decode(NetInput.encode(
+					unacked.slice(-NetInput.RECORDS_PER_PACKET))), false)
+			var due := NetInput.due(unacked, sure_tick)
+			if not due.is_empty():
+				sure_tick = due[-1].tick
+				on_the_way.append([tick + 20, NetInput.encode(due)])
+		while not on_the_way.is_empty() and on_the_way[0][0] <= tick:
+			queue.add(NetInput.decode(on_the_way.pop_front()[1]))
+		for rec: InputRecord in queue.take(tick * 1000 / 60):
+			server.read(rec)
+	assert_eq(drawn.size(), 1)
+	assert_eq(read, drawn, "the server read the very stroke that was drawn")
+
+
+## #440: the unreliable line may not step over a tick, or the reliable copy of what was lost would
+## find its place gone.
+func test_only_the_reliable_line_steps_over_a_tick() -> void:
+	var queue := NetInput.Queue.new()
+	var records: Array = []
+	for tick in range(1, 9):
+		records.append(_drawing_record(tick))
+	queue.add(records.slice(0, 2), false)
+	assert_eq(queue.add(records.slice(4, 8), false), 0, "a gap on the unreliable line waits")
+	assert_eq(queue.take().map(func(rec: InputRecord) -> int: return rec.tick), [1])
+	queue.add(records.slice(0, 4))
+	queue.add(records.slice(4, 8), false)
+	var given: Array = []
+	for k in 8:
+		given.append_array(queue.take())
+	assert_eq(given.map(func(rec: InputRecord) -> int: return rec.tick), range(2, 9))
+	assert_eq(queue.add([_drawing_record(20)]), 11, "what was never sent is stepped over")

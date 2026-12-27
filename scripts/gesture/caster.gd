@@ -16,6 +16,8 @@ signal cast_resolved(spell: String, targeting: String, origin: Vector2, aim: flo
 signal misfired
 # every stroke as drawn and what it was taken for: for the match log
 signal stroke_read(mask: int, points: PackedVector2Array, gesture: String, score: float)
+# a trail let go that is too short to be read: nothing is said to whoever drew it
+signal stroke_short(mask: int, points: PackedVector2Array)
 
 const TOLERANCE := 0.20                # the least $Q score that counts as a cast
 const PUSH_RADIUS := 75.0  # a Push is one size, wherever its line points (owner, 2026-11-29)
@@ -233,6 +235,7 @@ func _end() -> void:
 	if StrokeMeasure.length(relative) < MIN_STROKE_LENGTH:
 		# too short to be a spell: silent, since the stroke itself shows it was not one (a click on a
 		# flare snuffs it)
+		stroke_short.emit(mask, _stroke)
 		return
 
 	var options: Dictionary = _bindings.get(mask, {})
