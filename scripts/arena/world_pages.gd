@@ -27,10 +27,6 @@ var start_bags: Array = [[], [], [], []]
 var light_bag: Array[String] = []
 
 var _told := 0.0
-# the books and bells the fallen have left in this world, for a machine that comes in after (see
-# `laid`): [name, pages, spot] and [name, school, spot, whose]
-var _books: Array = []
-var _bells: Array = []
 
 func _init(owner: World) -> void:
 	world = owner
@@ -432,7 +428,6 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 	var name := "Spoils" + whose
 	if not held.is_empty():
 		lay_spoils(name, held, spot)
-		_books.append([name, held, spot])
 		Net.send(world, &"_lay_spoils", [name, held, spot])
 	# the familiar's bell lies apart from the book, so a player can take it or leave it
 	# (33_familiars.md)
@@ -447,22 +442,8 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 		at = _cluster_spots(spot, 1, 3, true)[0]
 	var bell_name := "Bell" + whose + "_fallen"
 	lay_bell(bell_name, school, at, whose)
-	_bells.append([bell_name, school, at, whose])
 	Net.send(world, &"_lay_bell", [bell_name, school, at, whose])
 	return at
-
-
-## What one who comes late is told was laid: [the books that still lie, every bell with whether it
-## still lies]. A bell that has gone is told too, for the bond its wizard lost.
-func laid() -> Array:
-	var books := _books.filter(func(book: Array) -> bool: return _lies(book[0]))
-	var bells := _bells.map(func(bell: Array) -> Array: return bell + [_lies(bell[0])])
-	return [books, bells]
-
-
-func _lies(node_name: String) -> bool:
-	var node := world.get_node_or_null(NodePath(node_name))
-	return node != null and not node.is_queued_for_deletion()
 
 
 ## The host says every few seconds which pages still lie, because a page read while a machine was
@@ -499,11 +480,6 @@ func lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: Str
 	bell.rate = 0.0
 	bell.position = spot
 	world.add_child(bell)
-	lose_bond(wizard_name)
-
-
-## A fallen wizard's bond goes with it.
-func lose_bond(wizard_name: String) -> void:
 	var fallen := world.get_node_or_null(NodePath(wizard_name)) as Wizard
 	if fallen != null:
 		fallen.ledger.set_familiar("")

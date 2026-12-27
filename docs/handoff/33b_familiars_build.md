@@ -44,7 +44,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 1b. **What a sealed pickup holds before it is read:** `page = ""`, empty `spoils`, and `var count` (1; 3 for a stack; for a start pile, 4 plus the light page if dark, plus the chants). So:
    - `gives(ledger)` is true unless `ledger.everything`. Without this, Tab does nothing (`WizardHand.read_underfoot` and `_ask_to_read` both ask it).
    - `pages_here()` and `new_pages()` return nothing until the draw.
-   - In `Arena._page_read`, for a sealed pickup, `coming` (and so `PageFlight`), `_taken_reads` and what is learned all come from the `pages` argument, on every machine, not from the node.
+   - In `Arena._page_read`, for a sealed pickup, `coming` (and so `PageFlight`), and what is learned all come from the `pages` argument, on every machine, not from the node.
    - In `brain_goals.gd` (~line 347) and `sky_goals.gd` (~line 36), empty `schools()` means "chant" today. The sealed case must be handled **before** that branch.
 
 2. **The bags**, kept by the host in `WorldPages`:
@@ -57,7 +57,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
    - "start": one of each kind from the start bags, removed, plus the chants every wizard starts with, as `deal` gives them. If the world is in `Pages.DARK_START` and none of the four is in `Pages.LIGHT_MAKERS`, add one light page from the extras (if none is left, any of `LIGHT_MAKERS` usable there).
 4. **The familiar's lean.** `const FAMILIAR_ODDS := 0.4` (0.25 until 2026-12-23). When the reader has a familiar, split the candidates into its school's and the rest. With chance `FAMILIAR_ODDS` draw from its school's, otherwise from the rest. If one side is empty, draw from the other. (Don't draw it *on top of* an ordinary draw: that gives more than the odds.) For "start", split within each kind.
 5. **Dice:** `Dice.at(world).of([...])` keyed by the match seed, the world's stage and the pickup's name, so the same read gives the same page.
-6. **Reading.** In `Arena.read_page`, when the pickup is sealed, draw first, then pass the names as `carried`. `_page_read`, `_learn_read` and `_pages_gone` already carry names to every machine. Make `PagePickup.take` use the carried names, not the pickup's own `page`/`spoils`.
+6. **Reading.** In `Arena.read_page`, when the pickup is sealed, draw first, then pass the names as `carried`. `_page_read` and `_learn_read` already carry names to every machine. Make `PagePickup.take` use the carried names, not the pickup's own `page`/`spoils`.
 7. **Plain look.** A sealed pickup uses one parchment color (`#f2e2b0`) for outline, light, sparks and fan cards. Today these come from the spell's school (`_ready`, `_fan_out`). `_chime` must not ask `ledger.knows(page)` for a sealed one (always chime). `schools()` returns an empty list.
 8. **Mirage** (`scripts/spells/mirage.gd`) must look exactly like a sealed page, or it gives itself away.
 9. `tell_left`, `drop` and the F1 tools: check each for code that reads `pickup.page` on a sealed pickup.
@@ -89,7 +89,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 - Picture: `art/familiars/bell_<school>.png`. It bobs, glows, sheds motes and is outlined in its school's color as a school page does, but more gently (33_familiars.md). Move that code from `PagePickup._ready` into one shared helper first.
 - Reach: the same as a page (`PagePickup.reached_from`). Under it: "Press Tab to bond". For the school the wizard already has, no words show and Tab does nothing.
 - **Tab** (`WizardHand.read_underfoot`): a page underfoot first; otherwise a bell.
-- **Host decides**, as for pages: an ask-to-bond RPC like `_ask_to_read`, then `_bonded` on every machine, and a list of done bonds for late machines like `_taken_reads`. The bonder's ledger gets `set_familiar`, the bell goes, and if they had a familiar its bell is laid on the floor at that spot.
+- **Host decides**, as for pages: an ask-to-bond RPC like `_ask_to_read`, then `_bonded` on every machine, and a list of done bonds for late machines (`_bonds_done`). The bonder's ledger gets `set_familiar`, the bell goes, and if they had a familiar its bell is laid on the floor at that spot.
 - **In a world:** after the unique pages and **before the copies**, lay 8 bells (copies already run out of spots and get dropped; a copy must be dropped rather than a bell, in castles' `CASTLE_SPOTS` too): one of each school and one more picked by the world's dice. Place them as copies are placed (`Pages._lay_copies`: halls and open ground, as far from everything as can be), never within 3 tiles of a page or another bell. Sky world: they drift like `FallingPage`.
 - **Fallen wizard** (`WorldPages.drop`): if they had a familiar, lay its bell at least 3 tiles to one side of the pile, on floor a wizard can walk to (see `_cluster_spots`); in the sky, hang it apart. Then `set_familiar("")`.
 - **Waiting room and lab:** seven bells in a row, endless (bonding doesn't use one up, and no old bell is left).

@@ -48,15 +48,18 @@ extends RefCounted
 ## 13 (2026-12-26): a latecomer is told more of what stands (#419): how far a storm, a swarm, a
 ## snail or a sphere has faded, how far a sphere has rolled, the page in a hound's mouth, a decoy's
 ## familiar, a Tide Surf still riding, where the dice of a storm, a whirlwind, spores and the like
-## have got to, burning ground (StandingCasts._left_burning), the water spells have moved (_poured)
-## and what the fallen left (World._laid_before); a --server game says nobody is at it
+## have got to, burning ground (StandingCasts._left_burning) and the water spells have moved
+## (_poured); a --server game says nobody is at it
 ## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle.
 ## The end of a Vacuum is told through ThingNet, by the machine that drives its caster: an older
 ## build never says it, so its bubbles would stay (#425).
 ## 14 (2026-12-26): a machine says whether it is coming into a scene or telling where it already is
 ## (Net._said_scene), which an older build does not; a wizard's marks say that a Breathe or a Mud
 ## Mask is on it, whose motes an older build does not show.
-const PROTOCOL := 14
+## 16 (2026-12-26): a world no longer tells a newcomer of pages read or books and bells laid
+## (Arena._pages_gone, World._laid_before): nobody comes late to one. Godot numbers a node's
+## messages by all it has (#431).
+const PROTOCOL := 16
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
