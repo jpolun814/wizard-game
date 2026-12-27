@@ -90,11 +90,11 @@ func spells_on() -> Array[String]:
 
 ## The shape of what it saw, where it saw it: what a body has to touch.
 func _shape() -> Shape2D:
-	return facts["shape"]
+	return Touching.box(facts["box"])
 
 
 func _lies() -> Transform2D:
-	return (facts["lies"] as Transform2D).translated(global_position)
+	return Transform2D(facts["turn"], global_position + (facts["off"] as Vector2))
 
 
 ## The middle of the picture as it was seen.
