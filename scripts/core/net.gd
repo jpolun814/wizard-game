@@ -282,6 +282,15 @@ func leave() -> void:
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
+	# what the last game's server told this machine, or what this machine told its people: a tick or
+	# a peer number (the host is always 1) says something else in the next game
+	_held = NetSnapshot.Held.new()
+	_lines = {}
+	watching = []
+	_fall_told = null
+	looks = NetLooks.new(self)
+	_sent_bytes = 0
+	_sent_count = 0
 	scene = ""
 	server_drives = netserver
 	_host_unmanned = false
@@ -290,10 +299,6 @@ func leave() -> void:
 	acked = 0
 
 
-## The addresses others on this network can reach the host at: the IPv4 ones of its real network
-## cards, leaving out the loopback and
-## the virtual adapters that programs such as WSL, Hyper-V or VirtualBox add, which nobody else can
-## reach.
 ## A person's seat: their place in the roster, or -1 for someone not in it.
 func seat_of(peer: int) -> int:
 	return roster.find(peer)
