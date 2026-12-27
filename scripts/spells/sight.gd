@@ -57,7 +57,7 @@ static func smoke_between(plumes: Array, from: Vector2, to: Vector2) -> float:
 static func any_of_body(body: Node2D, shows: Callable) -> bool:
 	var points := BodyShares.of(body)
 	var ask := func(at: Array) -> bool: return shows.call(at[0], at[1])
-	return points.ends.any(ask) or points.rest(body).any(ask)
+	return points.ends.any(ask) or points.any_other(body, ask)
 
 
 ## True when none of a body can be made out (any_of_body).

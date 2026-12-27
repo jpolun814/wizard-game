@@ -19,7 +19,11 @@ var ends: Array = []
 var _stamp: Array  # the tick and the place this is true of
 var _box: Rect2  # round the whole body
 var _near := false  # a picture comes near it
-var _rest: Variant = null  # the other points, once someone has needed them
+# the other points, found as far as anyone has needed them, and where the looking has got to: the
+# hitbox, and the square of its grid
+var _others: Array = []
+var _hitbox := 0
+var _square := 0
 
 
 ## The points of a body as it stands now.
@@ -39,23 +43,37 @@ static func of(body: Node2D) -> BodyShares:
 	return made
 
 
-## The rest of the body, every FILL pixels, to be looked over for the gaps in a picture: with none
-## near, what hides the five points (smoke, the dark) has hidden it all.
-func rest(body: Node2D) -> Array:
-	if _rest != null:
-		return _rest
-	var found: Array = []
-	if _near:
-		var covers := _covers(body)
-		for hitbox in _hitboxes(body):
-			var rect := hitbox.shape.get_rect()
-			for y in range(FILL / 2, int(rect.size.y), FILL):
-				for x in range(FILL / 2, int(rect.size.x), FILL):
-					var local := rect.position + Vector2(x, y)
-					if _inside(hitbox.shape, local):
-						_add(found, covers, hitbox.global_transform * local, body.z_index)
-	_rest = found
-	return found
+## True when `shows` says so of one of the other points of the body, every FILL pixels, which are
+## looked over for the gaps in a picture: with none near, what hides the five points (smoke, the
+## dark) has hidden it all. It is asked as `shows(at)`, `at` being [point, share]. The points are
+## found only as far as the first that shows, and the next who asks goes on from there.
+func any_other(body: Node2D, shows: Callable) -> bool:
+	if not _near:
+		return false
+	if _others.any(shows):
+		return true
+	var hitboxes := _hitboxes(body)
+	if _hitbox >= hitboxes.size():
+		return false
+	var covers := _covers(body)
+	while _hitbox < hitboxes.size():
+		var hitbox := hitboxes[_hitbox]
+		var rect := hitbox.shape.get_rect()
+		var across := range(FILL / 2, int(rect.size.x), FILL).size()
+		var squares := across * range(FILL / 2, int(rect.size.y), FILL).size()
+		while _square < squares:
+			var local := rect.position + Vector2(_square % across, _square / across) * FILL
+			local += Vector2.ONE * (FILL / 2)
+			_square += 1
+			if not _inside(hitbox.shape, local):
+				continue
+			var found := _others.size()
+			_add(_others, covers, hitbox.global_transform * local, body.z_index)
+			if _others.size() > found and shows.call(_others[found]):
+				return true
+		_hitbox += 1
+		_square = 0
+	return false
 
 
 func _find_ends(body: Node2D) -> void:
