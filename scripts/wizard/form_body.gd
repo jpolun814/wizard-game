@@ -74,16 +74,28 @@ static func drawn(form: String, animation: String) -> Rect2:
 	return box
 
 
-## The corners of the outlines of all that these animations of a form draw, from the feet.
-static func outline(form: String, animations: Array) -> PackedVector2Array:
+## Points round the outline of all that a form is drawn as while it lives, from the feet: every
+## animation but its death, and the bear's swipe only until the slash is drawn (which is no part of
+## the bear).
+static func outline(form: String) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for animation: String in animations:
-		var frames := _frames(form)
-		for frame in frames.get_frame_count(animation):
+	var frames := _frames(form)
+	var corner := WizardShow.frame_offset(form)
+	for animation: StringName in frames.get_animation_names():
+		if animation == &"death":
+			continue
+		var count := frames.get_frame_count(animation)
+		if form == BEAR and animation == &"release":
+			count = WildShape.CLAW_FIRST
+		for frame in count:
 			var picture := frames.get_frame_texture(animation, frame)
-			var corner := WizardShow.frame_offset(form) - picture.get_size() * 0.5
-			for piece in Drawn.of([picture], corner).outlines:
-				out.append_array(piece)
+			var image := picture.get_image()
+			var solid := BitMap.new()
+			solid.create_from_image_alpha(image)
+			var at := corner - picture.get_size() * 0.5 + _trimmed(picture)
+			var all := Rect2i(Vector2i.ZERO, image.get_size())
+			for piece in solid.opaque_to_polygons(all, Drawn.EXACT * 2.0):
+				out.append_array(Transform2D(0.0, at) * piece)
 	return out
 
 

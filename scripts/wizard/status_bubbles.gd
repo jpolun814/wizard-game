@@ -255,17 +255,20 @@ func place_of(k: int) -> Vector2:
 
 ## The box of the first round's ellipse, from the feet. A wizard's is as it was set for them. A bear
 ## and a golem are far wider and taller: theirs is the ellipse, of the shape of the box round their
-## standing and walking pictures either way round, that passes outside every solid part of them by
-## a bubble's width.
+## outline either way round (see FormBody.outline), that passes outside all of it by a bubble's
+## width.
 static func ring_round(form: String) -> Rect2:
 	if form == "":
 		return Rect2(MIDDLE - Vector2(WIZARD_RX, WIZARD_RY), Vector2(WIZARD_RX, WIZARD_RY) * 2.0)
 	if not _rings.has(form):
-		var box := FormBody.drawn(form, "idle").merge(FormBody.drawn(form, "run"))
+		var points := FormBody.outline(form)
+		var box := Rect2(points[0], Vector2.ZERO)
+		for point in points:
+			box = box.expand(point)
 		var half := Vector2(maxf(-box.position.x, box.end.x), box.size.y * 0.5)
 		var middle := Vector2(0.0, box.get_center().y)
 		var grown := 0.0
-		for point: Vector2 in FormBody.outline(form, ["idle", "run"]):
+		for point in points:
 			grown = maxf(grown, ((point - middle) / half).length())
 		var radii := half * grown + Vector2.ONE * (RADIUS + 1.0)
 		_rings[form] = Rect2(middle - radii, radii * 2.0)
