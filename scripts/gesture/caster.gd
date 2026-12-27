@@ -60,6 +60,7 @@ var _stroke := PackedVector2Array()  # world-space points for drawing
 var _origin := Vector2.ZERO
 var _active_mask := 0  # every button held at any point during this stroke, as SpellData bits
 var _held_ticks := 0  # the ticks this stroke's buttons were down, for the charge
+var _up_ms := 0  # when a record last showed no button down (see _may_count)
 var _stroke_color := Color.WHITE
 var _emitter: CPUParticles2D
 var _ended_ms := 0  # when the last stroke was released, so it can fade
@@ -74,6 +75,7 @@ var _pending := {}
 
 
 func _ready() -> void:
+	_up_ms = Time.get_ticks_msec()  # (a hand not yet seen at all has held nothing)
 	_bindings = SpellData.bindings()
 	for mask: int in _bindings:  # the examples are made once, now, and shared: not at the first cast
 		GestureLibrary.recognizer(_bindings[mask].keys())
@@ -103,6 +105,8 @@ func read(record: InputRecord) -> void:
 		return
 	var held := record.buttons
 	var samples := record.cursor
+	if held == 0:
+		_up_ms = Time.get_ticks_msec()
 	if _wait_for_release:
 		_wait_for_release = held != 0
 		return
@@ -114,7 +118,7 @@ func read(record: InputRecord) -> void:
 			for k in range(1, samples.size()):
 				_extend(samples[k])
 		return
-	if held != 0:
+	if held != 0 and _may_count(record):
 		_held_ticks += 1
 	for point in samples:
 		_extend(point)
@@ -138,6 +142,14 @@ func _update_emitter() -> void:
 		_emitter.global_position = _stroke[_stroke.size() - 1]
 		_stroke_color = _school_color(_active_mask)
 		_emitter.color_ramp = Fx.fade_ramp(_stroke_color)
+
+
+## Whether a held tick counts toward the charge. A late record (InputRecord.late) is read on top of
+## the tick's own, so these count only as far as real time has gone by since the buttons were last
+## seen up: a client that sends records faster than time passes charges no faster for it.
+func _may_count(record: InputRecord) -> bool:
+	return (not record.late or _held_ticks
+		< (Time.get_ticks_msec() - _up_ms) * Engine.physics_ticks_per_second / 1000)
 
 
 ## The color of the school that a button combination casts; white if it casts nothing.

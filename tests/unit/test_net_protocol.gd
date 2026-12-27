@@ -83,6 +83,26 @@ func test_net_input_queue_and_gate() -> void:
 	assert_eq(admitted, NetInput.BURST)
 
 
+## #440: a stall of the server's brings many records at once. There is time to walk only one a tick,
+## so the rest are given out for the hand alone: none is thrown away, and none is left to wait.
+func test_records_there_is_no_time_to_walk_are_still_given_out() -> void:
+	var queue := NetInput.Queue.new()
+	var burst: Array = []
+	for tick in range(1, 41):
+		var record := InputRecord.new()
+		record.tick = tick
+		burst.append(record)
+	queue.add(burst)
+	var given: Array[InputRecord] = queue.take()
+	var walked := given.filter(func(rec: InputRecord) -> bool: return not rec.late)
+	assert_eq(walked.size(), 1, "a burst buys no extra walking")
+	for k in NetInput.RECORDS_PER_PACKET:
+		given.append_array(queue.take())
+	assert_eq(given.map(func(rec: InputRecord) -> int: return rec.tick), range(1, 41))
+	assert_eq(queue.applied, 40)
+	assert_eq(queue.take().size(), 0, "no delay is left standing")
+
+
 ## How many of count packets read at one moment are let through.
 func _admitted(gates: NetInput.Gates, now_msec: int, count: int) -> int:
 	var admitted := 0
