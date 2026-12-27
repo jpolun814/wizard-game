@@ -194,11 +194,15 @@ func _stretches() -> Array:
 	var out := []
 	for k in _centers.size() - 1:
 		var way := _centers[k + 1] - _centers[k]
-		var wide := WaterPixels.tile_width((_widths[k] + _widths[k + 1]) * 0.5)
 		if way.length() >= 0.1:
-			out.append([Vector2(way.length(), wide),
+			out.append([Vector2(way.length(), _wide(k)),
 				Transform2D(way.angle(), _centers[k] + way * 0.5)])
 	return out
+
+
+## How wide stretch `k` of the stream is: the width of its tiles half way along it.
+func _wide(k: int) -> float:
+	return WaterPixels.tile_width((_widths[k] + _widths[k + 1]) * 0.5)
 
 
 ## Whether the water meets a hitbox: the stream, or a droplet flying beside it.
@@ -225,7 +229,7 @@ func wets(point: Vector2) -> bool:
 			return true
 	for k in _centers.size() - 1:
 		var near := Geometry2D.get_closest_point_to_segment(point, _centers[k], _centers[k + 1])
-		if near.distance_to(point) < WaterPixels.tile_width(_widths[k]) * 0.5:
+		if near.distance_to(point) < _wide(k) * 0.5:
 			return true
 	return false
 
