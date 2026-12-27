@@ -24,7 +24,6 @@ const PILE_MELT := 90.0  # pixels a second a flame melts at its hottest
 const BLAST_MELT := 40.0
 const BLAST_RADIUS := 36.0
 const SNOW_TOP := -50.0  # where the flakes start, just under the clouds
-const DANGER_TOP := -60.0  # how far over its line the snow is taken to be a danger
 const CLOUDS := [preload("res://art/props/cloud_snow_big.png"),
 	preload("res://art/props/cloud_snow_small_1.png"),
 		preload("res://art/props/cloud_snow_small_2.png")]
@@ -145,7 +144,7 @@ func _is_immune(body: Node2D) -> bool:
 func _freeze(body: Node2D) -> void:
 	var prison := IcePrison.new()
 	var middle := SpellTargets.center_of(body)
-	# only this body is inside it
+	prison.only = body  # (the ice closes on the one the cold has taken, and on no one beside them)
 	prison.rect = Rect2(middle - Vector2(14.0, 20.0), Vector2(28.0, 40.0))
 	get_parent().add_child(prison)
 	_frozen_here[body] = true
@@ -155,9 +154,10 @@ func _freeze(body: Node2D) -> void:
 ## True when this body stands under the clouds, in the column of falling snow, with nothing solid
 ## between it and them.
 func _snowed_on(body: Node2D) -> bool:
-	var at := SpellTargets.center_of(body)
-	if not danger_at(at):
+	var hitbox := Touching.of(body)
+	if not _columns(hitbox.bounds).any(func(column: Rect2) -> bool: return hitbox.meets_box(column)):
 		return false
+	var at := SpellTargets.center_of(body)
 	var top := Vector2(at.x, global_position.y + 60.0)
 	if top.y >= at.y:
 		return true
@@ -166,9 +166,27 @@ func _snowed_on(body: Node2D) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
+## The columns of falling snow under a stretch of the world: each from the clouds, where the flakes
+## start, to the ground under it.
+func _columns(stretch: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _floors.is_empty():
+		return out
+	var left := global_position.x
+	var first := clampi(floori((stretch.position.x - left) / STEP), 0, _floors.size() - 1)
+	var last := clampi(floori((stretch.end.x - left) / STEP), 0, _floors.size() - 1)
+	for c in range(first, last + 1):
+		var x := left + c * STEP
+		var wide := minf(STEP, left + _width() - x)
+		if wide > 0.0:
+			out.append(Rect2(x, global_position.y + SNOW_TOP, wide, _floors[c] - SNOW_TOP))
+	return out
+
+
 ## True where the snow falls on a wizard standing in it, for the wizards that step out of danger.
 func danger_at(point: Vector2) -> bool:
-	return _falls_on(point, DANGER_TOP, 0.0)
+	return _columns(Touching.asked_box(Rect2(point, Vector2.ZERO))).any(
+		func(column: Rect2) -> bool: return Touching.would_touch_box(column, point))
 
 
 ## Where it harms (`Elements.harm_box`): from the clouds down to the lowest ground under them.
@@ -176,7 +194,9 @@ func peril_box() -> Rect2:
 	var low := 0.0
 	for ground in _floors:
 		low = maxf(low, ground)
-	return Rect2(global_position + Vector2(0.0, DANGER_TOP), Vector2(_width(), low - DANGER_TOP))
+	# (everywhere `danger_at` can be true: whoever asks looks no farther)
+	return Touching.asked_box(
+		Rect2(global_position + Vector2(0.0, SNOW_TOP), Vector2(_width(), low - SNOW_TOP)))
 
 
 ## Whether a point is in the falling snow: between the clouds' sides, from `top` (measured from the

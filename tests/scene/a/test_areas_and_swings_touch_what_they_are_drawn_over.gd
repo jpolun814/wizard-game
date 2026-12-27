@@ -156,7 +156,65 @@ func _column_rows() -> Array[Dictionary]:
 		"reach": Rect2(-23.0, -14.0, 46.0, 14.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Geyser.new(), at),
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._erupt()}
-	return [updraft, geyser, welling]
+	var surf := {"name": "Tide Surf", "pushes": true, "reach": Rect2(0.0, -20.0, 80.0, 24.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var wave := TideSurf.new()
+			wave.caster = _striker(at)
+			return _still(wave),
+		"strike": func(wave: TideSurf, _at: Vector2, _who: Wizard) -> void:
+			wave._physics_process(0.0)}
+	var surge := {"name": "Lava surge", "danger": true, "reach": Rect2(0.0, -90.0, 160.0, 100.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var lake := LavaSurge.new()
+			lake.seconds = LavaSurge.BUBBLING + 1.0
+			return _placed(lake, at),
+		"strike": func(lake: LavaSurge, _at: Vector2, _who: Wizard) -> void:
+			lake._physics_body(0.0),
+		"landed": func(_lake: Variant, who: Wizard) -> bool: return who.burning_time > 0.0}
+	var snow := {"name": "Blizzard's snow", "danger": true,
+		"reach": Rect2(0.0, -50.0, 100.0, 150.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var cloud := Blizzard.new()
+			cloud.polygon = PackedVector2Array([Vector2.ZERO, Vector2(100.0, 0.0),
+				Vector2(100.0, 30.0), Vector2(0.0, 30.0)])
+			_spell(cloud, "Blizzard", at)
+			cloud._floors.fill(100.0)
+			return cloud,
+		"strike": func(cloud: Blizzard, _at: Vector2, who: Wizard) -> void: cloud.touch(who),
+		"landed": func(_cloud: Variant, who: Wizard) -> bool: return who.slow_time > 0.0}
+	var surf_left := surf.duplicate()
+	surf_left["name"] = "Tide Surf to the left"
+	surf_left["reach"] = Rect2(-80.0, -20.0, 80.0, 24.0)
+	surf_left["make"] = func(at: Vector2, _who: Wizard) -> Node:
+		var wave := TideSurf.new()
+		wave.caster = _striker(at)
+		wave.direction = -1.0
+		return _still(wave)
+	return [updraft, geyser, welling, surf, surf_left, surge, snow]
+
+
+func _slam_row(in_air: bool, reach: Rect2) -> Dictionary:
+	return {"name": "Slam in the air" if in_air else "Slam on the ground", "danger": true,
+		"reach": reach,
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var slam := Slam.new()
+			slam.in_air = in_air
+			return _placed(slam, at),
+		"strike": func(slam: Slam, _at: Vector2, _who: Wizard) -> void:
+			slam._toss()
+			slam._thrown = false,  # (it is danger while it gathers, and that is asked here)
+		"landed": func(slam: Slam, who: Wizard) -> bool:
+			return slam._taken.any(func(held: Dictionary) -> bool: return held["body"] == who)}
+
+
+func _prison_row() -> Dictionary:
+	return {"name": "Ice Prison", "reach": _box(30.0, 30.0),
+		"make": func(at: Vector2, _who: Wizard) -> Node:
+			var prison := IcePrison.new()
+			prison.rect = Rect2(at - Vector2(30.0, 30.0), Vector2(60.0, 60.0))
+			return prison,
+		"strike": func(prison: IcePrison, _at: Vector2, _who: Wizard) -> void: _still(prison),
+		"landed": func(_prison: Variant, who: Wizard) -> bool: return who.is_frozen()}
 
 
 func test_round_areas() -> void:
@@ -168,4 +226,7 @@ func test_swings() -> void:
 
 
 func test_columns_and_boxes() -> void:
-	await _asked(_column_rows())
+	var rows := _column_rows()
+	rows.append_array([_slam_row(false, Rect2(-40.0, -40.0, 80.0, 40.0)),
+		_slam_row(true, _box(40.0, 40.0)), _prison_row()])
+	await _asked(rows)

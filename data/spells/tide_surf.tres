@@ -19,7 +19,7 @@ strikes = {
 "by": "front",
 "speed": 470.0,
 "reach": 320.0,
-"half": 50.0,
+"half": 12.0,
 "states": {"wet": 8.0},
 "throw": 670.0,
 "way": "away"

@@ -61,8 +61,9 @@ func _physics_body(delta: float) -> void:
 			Color(1.0, 0.5, 0.15), 4, 60.0, 0.5, true)
 	if stands():
 		var zone := _flame()
-		for body: Node2D in SpellTargets.all(get_tree()):
-			if zone.has_point(SpellTargets.center_of(body)) and not (body is Wizard and body.is_likeness()):
+		for body: Node2D in Touching.touched(get_tree(), Touching.box(zone.size),
+				Transform2D(0.0, zone.get_center())):
+			if not (body is Wizard and body.is_likeness()):
 				LavaBurn.burn(body)  # the lake's own fire: flame and lava together burn no faster than one
 
 
@@ -104,5 +105,6 @@ func danger_at(point: Vector2) -> bool:
 	var into := _into()
 	if into < BUBBLING - 1.0 or into > BUBBLING + SWELL:
 		return false
-	return (point.x > global_position.x - 8.0 and point.x < global_position.x + width + 8.0
-			and point.y > global_position.y - HEIGHT - 8.0 and point.y < global_position.y + 20.0)
+	# (the flame at its fullest)
+	return Touching.would_touch_box(Rect2(global_position + Vector2(0.0, -HEIGHT),
+		Vector2(width, HEIGHT + 10.0)), point)
