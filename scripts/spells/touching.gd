@@ -33,7 +33,10 @@ var _places: Array[Transform2D] = []
 static func of(body: Node2D) -> Touching:
 	var out := Touching.new()
 	var object := body as CollisionObject2D
-	if object == null:
+	if object == null:  # (a thing that only carries its hitbox: see `area`)
+		for child: Node in body.get_children():
+			if child is CollisionObject2D:
+				return of(child)
 		return out
 	for owner: int in object.get_shape_owners():
 		if object.is_shape_owner_disabled(owner):

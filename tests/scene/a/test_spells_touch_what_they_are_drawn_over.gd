@@ -77,11 +77,14 @@ func _rows() -> Array[Dictionary]:
 			"strike": func(ball: FlamingSphere, _at: Vector2, _who: Wizard) -> void: ball._burn()},
 		{"name": "Lodestone", "danger": true, "reach": _box(7.0, 6.0), "make": _lodestone,
 			"strike": func(stone: Lodestone, _at: Vector2, _who: Wizard) -> void: stone._strike()},
-		# (the sprays are as round as the drop or puff is when it is let go)
-		{"name": "Water Jet", "pushes": true, "reach": _box(14.0, 14.0),
+		# (a lone droplet of the jet, 4 x 5 px: the stream is asked about by itself)
+		{"name": "Water Jet", "pushes": true, "reach": _box(2.5, 2.5),
 			"make": func(at: Vector2, _who: Wizard) -> Node:
-				return _spray(WaterJet.new(), "_drops", at),
+				var jet := _spray(WaterJet.new(), "_drops", at) as WaterJet
+				jet._mouth = at  # (no way flown: no stream)
+				return jet,
 			"strike": func(jet: WaterJet, _at: Vector2, _who: Wizard) -> void: jet._work()},
+		# (the other sprays are as round as the puff is when it is let go)
 		{"name": "Fire Breath", "danger": true, "reach": _box(8.0, 8.0),
 			"make": func(at: Vector2, _who: Wizard) -> Node:
 				var breath := _spray(FireBreath.new(), "_puffs", at) as FireBreath
@@ -198,3 +201,40 @@ func test_the_lodestone_is_not_clear_while_it_meets_its_thrower() -> void:
 		assert_eq(stone.can_hit(caster), off < -44.0, "%d px from the middle" % -off)
 		stone.free()
 	caster.free()
+
+
+## The jet's stream is met where it is drawn: some 24 px wide half way along, not the 40 px and more
+## its drops' circles had.
+func test_the_water_jets_stream_is_as_wide_as_it_is_drawn() -> void:
+	var mouth := _spot + Vector2(-100.0, -400.0)
+	for under: float in [8.0, 20.0]:  # (the head, under the path half way along)
+		var jet := WaterJet.new()
+		jet.dice = _lab.state.dice.branch()
+		jet.caster = _lab.player
+		_still(jet)
+		jet._mouth = mouth
+		jet._drops = [{"pos": mouth + Vector2(200.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+			"life": 1.0, "size": 1.0, "stopped": false}]
+		var who := _wizard(Vector2.ZERO)
+		who.global_position = mouth + Vector2(100.0, TALL + under)
+		jet._work()
+		assert_eq(who.shove != Vector2.ZERO, under < 12.0, "head %d px under its path" % under)
+		assert_eq(jet.wets(mouth + Vector2(100.0, under)), under < 12.0)
+		who.free()
+		jet.free()
+
+
+## A rock falling from a roof has its hitbox as a part of itself: the jet turns it.
+func test_the_jet_turns_a_falling_rock() -> void:
+	var rock := _rock(_spot + Vector2(0.0, -400.0), null) as FallingRock
+	var jet := WaterJet.new()
+	jet.dice = _lab.state.dice.branch()
+	jet.caster = _lab.player
+	_still(jet)
+	jet._mouth = rock.global_position
+	jet._drops = [{"pos": rock.global_position, "vel": Vector2.ZERO, "age": 0.0, "life": 1.0,
+		"size": 1.0, "stopped": false}]
+	jet._work()
+	assert_ne(rock._side, 0.0)
+	rock.free()
+	jet.free()
