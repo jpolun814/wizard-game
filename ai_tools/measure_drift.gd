@@ -219,8 +219,19 @@ func _reads(spell_name: String, s: Spell, shape: PackedVector2Array, slide: Vect
 			t = (1.0 - pow(keeps, ticks * t)) / (1.0 - pow(keeps, ticks))
 		world.append(shape[i] + offset + slide * t)
 	_cast = ""
-	_caster.cast_stroke(s.buttons, world)
+	_draw_as_the_pen_does(s.buttons, world)
 	return _cast == spell_name
+
+
+## The stroke reaches the game as a pen's and a mouse's do (`Pen`, `Caster.read`): a record of the
+## buttons and the cursor's way, then one with them let go. Points lying too close are dropped on
+## that way, which tips a stroke a little, so it is not handed to the recognizer whole.
+func _draw_as_the_pen_does(buttons: int, world: PackedVector2Array) -> void:
+	var drawing := InputRecord.new()
+	drawing.buttons = buttons
+	drawing.cursor = world
+	_caster.read(drawing)
+	_caster.read(InputRecord.new())
 
 
 func _densify(points: PackedVector2Array) -> PackedVector2Array:

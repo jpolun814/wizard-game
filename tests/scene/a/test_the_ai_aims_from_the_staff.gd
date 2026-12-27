@@ -6,6 +6,17 @@ extends "res://tests/support/brain_test.gd"
 const BEARINGS := [-90.0, 90.0, 0.0, 180.0, -45.0, -135.0, 45.0, 135.0]
 const FAR := [90.0, 270.0]
 const HIGH := 330.0  # how far over the floor it hangs, so that a rival fits under it
+# The bearings (from its middle) at which a spell may be refused, for the gem is ahead of the body
+# and under it: from there such a mark lies steeper than from the middle, past what the game reads.
+# Water Jet, upward: steeper than about 53 degrees its cone is an Icicles V (`misread` in
+# data/ai/stroke_drift.json; the owner keeps that limit, #295). Lodestone and Thorn Whip: their
+# shapes are read only within 45 degrees of level (`BrainStrokes.TILT_MOST`), and Thorn Whip's
+# downward ones are misread besides.
+const MAY_REFUSE := {
+	"Water Jet": [-45.0, -135.0],
+	"Lodestone": [-45.0, -135.0, 45.0, 135.0],
+	"Thorn Whip": [-45.0, -135.0, 45.0, 135.0],
+}
 
 var _misses := PackedStringArray()
 var _aim := INF  # the angle the game read from the last stroke
@@ -244,9 +255,9 @@ func test_a_ball_of_fire_rolls_at_a_mark_nearer_than_its_start() -> void:
 		assert_eq(signf(StrokeMeasure.far_way(stroke).x), side, "side %d" % side)
 
 
-## The rest of what an AI wizard points at an angle strikes too, level and slanting.
+## The rest of what an AI wizard points at an angle strikes too, level and slanting. What its hand
+## draws is cast as itself; what it will not draw is only what `MAY_REFUSE` says.
 func test_the_other_shots_and_the_streams() -> void:
-	var refused := PackedStringArray()
 	for spell: String in ["Frostbolt", "Lodestone", "Thorn Whip", "Water Jet", "Fire Breath",
 			"Spore Puff"]:
 		_me.ledger = Ledger.of([spell])
@@ -261,11 +272,7 @@ func test_the_other_shots_and_the_streams() -> void:
 					var what := "%s, %d deg, %d px, facing %d" % [spell, bearing, gap, facing]
 					var shot := await _shoot(spell)
 					if shot.is_empty():
-						refused.append(what)
-					elif not shot["cast"]:
-						# (the recognizer's fault, not the aim's: at the edge of the angles the drift
-						# table calls misread, the pen's stroke can still read as another spell)
-						pending("drawn but read as another spell: " + what)
-					else:
-						assert_true(shot["struck"], what)
-	gut.p("not drawn:\n" + "\n".join(refused))
+						assert_has(MAY_REFUSE.get(spell, []), bearing, "not drawn: " + what)
+						continue
+					assert_true(shot["cast"], "drawn and read as another spell: " + what)
+					assert_true(shot["struck"], what)
