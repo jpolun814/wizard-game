@@ -26,28 +26,38 @@ func _start() -> void:
 
 func _run() -> void:
 	var tree := get_tree()
-	if _role == "host":
-		await _run_friends_host(tree)
-		return
-	if not await _step_connect(tree):
-		return
-	var lab := await _step_enter_lab(tree)
-	if lab == null:
-		return
-	if _role == "friend":
-		if await _step_leave_and_return(tree) != null:
-			await _step_disconnect(tree)
-		return
-	if not await _step_move_and_cast(tree, lab):
+	match _role:
+		"host":
+			await _run_friends_host(tree)
+		"friend":
+			await _run_friend(tree)
+		_:
+			await _run_person(tree)
+
+
+## The person joined to a dedicated server: the room, a match's world and its pages.
+func _run_person(tree: SceneTree) -> void:
+	var lab := await _join_the_room(tree)
+	if lab == null or not await _step_move_and_cast(tree, lab):
 		return
 	lab = await _step_leave_and_return(tree)
-	if lab == null:
+	if lab == null or not await _step_world(tree, lab):
 		return
-	if not await _step_world(tree, lab):
+	if await _step_sealed_page(tree):
+		await _step_disconnect(tree)
+
+
+## The one who joins a friend's game.
+func _run_friend(tree: SceneTree) -> void:
+	if await _join_the_room(tree) == null:
 		return
-	if not await _step_sealed_page(tree):
-		return
-	await _step_disconnect(tree)
+	if await _step_leave_and_return(tree) != null:
+		await _step_disconnect(tree)
+
+
+## Null (with the check failed) when the waiting room is not reached.
+func _join_the_room(tree: SceneTree) -> Lab:
+	return await _step_enter_lab(tree) if await _step_connect(tree) else null
 
 
 ## The host of a game between friends: it stands in its waiting room while the friend comes, goes,
@@ -152,45 +162,13 @@ func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
 	return true
 
 
-## A wall is raised, the game is left as the pause menu leaves it, and the same server or host is
-## joined again: the newcomer has a new number, and the one wall stands where it stood (#350).
-## Gives the room come back to.
+## A wall is raised, the game is left and the same server or host is joined again: the newcomer
+## finds the one wall where it stood (#350). Gives the room come back to, or null.
 func _step_leave_and_return(tree: SceneTree) -> Lab:
-	var own := _own_wizard()
-	# drawn with the mouse, as a dedicated server casts only the strokes on a person's records: a
-	# line up out of the ground, with the Terramancy buttons
-	var foot := own.global_position + Vector2(80.0, 4.0)
-	# the stroke is given in the window's coordinates, which hold for a place only while the camera
-	# is still
-	if not await _camera_settled(tree):
-		_finish("the camera never came to rest")
+	var stood_at := await _raise_wall(tree)
+	if not stood_at.is_finite():
 		return null
-	await _draw(tree, foot, foot + Vector2(20.0, -94.0), [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT])
-	# (a dedicated server raises it when it has had the record of the release, and the one made
-	# here ahead of it is not the one that stays)
-	var released := own.input_tick + 1  # (the release is in the next record)
-	if not await _wait_until(tree, 120, func() -> bool:
-			return (not tree.get_nodes_in_group("walls").is_empty()
-				and (not Net.server_drives or Net.acked > released))):
-		print("DBG ", own.last_spell, " ", own.global_position, " ", own.get_global_mouse_position(), " casting=", own.casting, " floor=", own.is_on_floor(), " stamina=", own.stamina)
-		_finish("no wall was raised in the waiting room")
-		return null
-	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position
-	# between friends it stands here at once, and word of it goes out with a later frame: leaving
-	# closes the line with what has not gone yet (a player is longer than that on the way to the menu)
-	for _i in 30:
-		await tree.physics_frame
-	var was := Net.my_id()
-	Net.leave()
-	_host.go(Net.MENU)
-	for _i in 60:
-		await tree.physics_frame
-	if not await _step_connect(tree):
-		return null
-	if Net.my_id() == was:
-		_finish("came back with the same peer number, %d" % was)
-		return null
-	var lab := await _step_enter_lab(tree, false)
+	var lab := await _rejoin(tree)
 	if lab == null:
 		return null
 	await _wait_until(tree, 300, func() -> bool:
@@ -201,8 +179,53 @@ func _step_leave_and_return(tree: SceneTree) -> Lab:
 	if walls.size() != 1 or (walls[0] as Node2D).global_position.distance_to(stood_at) > 1.0:
 		_finish("expected the one wall at %s on coming back, found %d" % [stood_at, walls.size()])
 		return null
-	print("NET_STEP OK leave_and_return peer=%d->%d wall=%s" % [was, Net.my_id(), stood_at])
+	print("NET_STEP OK leave_and_return wall=%s" % stood_at)
 	return lab
+
+
+## Draws a Stone Wall beside the wizard and gives where it stands, or Vector2.INF.
+func _raise_wall(tree: SceneTree) -> Vector2:
+	var own := _own_wizard()
+	# drawn with the mouse, as a dedicated server casts only the strokes on a person's records: a
+	# line up out of the ground, with the Terramancy buttons
+	var foot := own.global_position + Vector2(80.0, 4.0)
+	# the stroke is given in the window's coordinates, which hold for a place only while the camera
+	# is still
+	if not await _camera_settled(tree):
+		_finish("the camera never came to rest")
+		return Vector2.INF
+	await _draw(tree, foot, foot + Vector2(20.0, -94.0), [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT])
+	# (a dedicated server raises it when it has had the record of the release, and the one made
+	# here ahead of it is not the one that stays)
+	var released := own.input_tick + 1  # (the release is in the next record)
+	if not await _wait_until(tree, 120, func() -> bool:
+			return (not tree.get_nodes_in_group("walls").is_empty()
+				and (not Net.server_drives or Net.acked > released))):
+		_finish("no wall was raised in the waiting room")
+		return Vector2.INF
+	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position
+	# between friends it stands here at once, and word of it goes out with a later frame: leaving
+	# closes the line with what has not gone yet (a player is longer than that on the way to the menu)
+	for _i in 30:
+		await tree.physics_frame
+	return stood_at
+
+
+## Leaves as the pause menu does and joins again, under a new peer number. Gives the waiting room,
+## or null.
+func _rejoin(tree: SceneTree) -> Lab:
+	var was := Net.my_id()
+	Net.leave()
+	_host.go(Net.MENU)
+	for _i in 60:
+		await tree.physics_frame
+	if not await _step_connect(tree):
+		return null
+	if Net.my_id() == was:
+		_finish("came back with the same peer number, %d" % was)
+		return null
+	print("NET_STEP OK rejoin peer=%d->%d" % [was, Net.my_id()])
+	return await _step_enter_lab(tree, false)
 
 
 func _camera_settled(tree: SceneTree) -> bool:

@@ -266,7 +266,7 @@ def _run_net_pair(
                 if roles[0]:
                     srv_exit = srv_proc.wait(timeout=NET_CLIENT_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
-        problems.append(f"timeout ({NET_CLIENT_TIMEOUT}s)")
+        problems.append(f"client timeout ({NET_CLIENT_TIMEOUT}s)")
         cli_text = cli_text or timeout_text(exc)
     finally:
         _stop_process(srv_proc)
@@ -280,7 +280,7 @@ def _run_net_pair(
         if errs:
             problems.append(f"{len(errs)} {who} errors")
     logs = f"=== {name} SERVER (port {port}) ===\n{srv_text}\n=== {name} CLIENT ===\n{cli_text}"
-    return [f"{name}: {p}" for p in problems], logs
+    return problems, logs
 
 
 def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> JobResult:
@@ -290,10 +290,14 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
         godot, run_dir, log_dir, ignores, "net", ["--", "--netserver"],
         "server: waiting for wizards on port", ("", ""),
     )
-    friends, second = _run_net_pair(
-        godot, run_dir, log_dir, ignores, "friends", [NET_CHECK_SCENE],
-        "NET_CHECK HOSTING", ("host", "friend"),
-    )
+    friends: list[str] = []
+    second = ""
+    if not dedicated:
+        friends, second = _run_net_pair(
+            godot, run_dir, log_dir, ignores, "friends", [NET_CHECK_SCENE],
+            "NET_CHECK HOSTING", ("host", "friend"),
+        )
+        friends = [f"friends: {problem}" for problem in friends]
     combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
     problems = dedicated + friends
     summary = "; ".join(problems) or "dedicated server and friends on ENet loopback, 0 errors"
