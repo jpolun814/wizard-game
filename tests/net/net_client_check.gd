@@ -224,13 +224,16 @@ func _rejoin(tree: SceneTree) -> Lab:
 	return await _step_enter_lab(tree, false)
 
 
+## True once the view has stopped moving, watched from one frame drawn to the next but one (several
+## ticks may run between two frames, with the view as it was).
 func _camera_settled(tree: SceneTree) -> bool:
-	var was := [get_viewport().canvas_transform]
-	return await _wait_until(tree, 600, func() -> bool:
-		var now := get_viewport().canvas_transform
-		var still := now.origin.distance_to((was[0] as Transform2D).origin) < 0.5
-		was[0] = now
-		return still)
+	for _i in 300:
+		var was := get_viewport().canvas_transform.origin
+		await tree.process_frame
+		await tree.process_frame
+		if get_viewport().canvas_transform.origin.distance_to(was) < 0.5:
+			return true
+	return false
 
 
 ## A stroke drawn with the mouse, from one point of the world to another, with these buttons held.

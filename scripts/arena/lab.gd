@@ -158,7 +158,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if state.room_familiar != "":
 		player.ledger.set_familiar(state.room_familiar)
 		state.room_familiar = ""
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 	RoomCare.give(self, player)
 	ritual.seed_spoken.connect(_on_seed_spoken)
 	ritual.level_spoken.connect(_on_level_spoken)

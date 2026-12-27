@@ -65,7 +65,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	var right := gen.right_wall - START_IN
 	player.position = Vector2(ArenaGen.column_x(left), ArenaGen.surface_y(_cells, left))
 	player.facing = 1.0
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 	player.infinite_time = 0.0
 	player.ledger = dealt[0]
 	spellbook.refresh()

@@ -314,7 +314,7 @@ func _look_at_start() -> void:
 	building.drop_art()
 	var camera := _camera()
 	_ground.watch([player.position], true)  # the rock round the start is drawn before the first frame
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 
 
 func _fill_waters() -> void:
