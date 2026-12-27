@@ -194,8 +194,14 @@ static func throws_into(does: Dictionary) -> bool:
 ## Whether fire could take anything from a body at these feet: there are thorns there, or it is
 ## held up where it stands. Where not, `burned` comes to nothing, whatever the stakes.
 func catches(body: Dictionary, feet: Vector2) -> bool:
-	return (brain.ground.thicket_at(feet + WizardShow.center_offset())
-			or feet == body["feet"] and brain.ground.on_a_bridge(body["w"]))
+	return _in_thicket(body, feet) or feet == body["feet"] and brain.ground.on_a_bridge(body["w"])
+
+
+## Whether there are thorns where this body would be with its feet there, all of a bear or a golem.
+func _in_thicket(body: Dictionary, feet: Vector2) -> bool:
+	var form := FormBody.shown(body)
+	return brain.ground.thicket_at(feet + Vector2(0.0, -FormBody.height(form) * 0.5),
+		FormBody.wider(form))
 
 
 ## Fire takes what they stand on, or sets what stands round them alight.
@@ -203,7 +209,7 @@ func burned(made_of: Array, body: Dictionary, feet: Vector2, stakes: Stakes) -> 
 	var total := 0.0
 	if not "fire" in made_of:
 		return total
-	if (brain.ground.thicket_at(feet + WizardShow.center_offset())
+	if (_in_thicket(body, feet)
 			and not (body["w"] == wizard and WizardStatus.proof_against(wizard, Damage.HEAT))):
 		total += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS * stakes.w
 	# (what holds them up is known only where they are)
