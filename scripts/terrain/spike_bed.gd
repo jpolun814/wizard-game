@@ -50,14 +50,20 @@ func _ready() -> void:
 			add_child(shape)
 		var x := box.position.x + 8.0
 		while x < box.end.x - 4.0:
-			var row: int = floors[clampi(int((x - box.position.x) / t), 0, floors.size() - 1)]
+			var k := clampi(int((x - box.position.x) / t), 0, floors.size() - 1)
+			var row: int = floors[k]
+			var left_k := maxi(k - 1, 0)
+			var right_k := mini(k + 1, floors.size() - 1)
 			var sprite := Sprite2D.new()
 			sprite.texture = load("res://art/props/%s.png" % SPRITES[rng.randi() % SPRITES.size()])
 			sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5 + 0.8)  # it stands on the floor
 			sprite.flip_h = rng.randf() < 0.5
+			if right_k > left_k:
+				sprite.rotation = atan2(float(floors[right_k] - floors[left_k]) * t,
+					float(right_k - left_k) * t)
 			# its foot is under the ground's own tiles, so it grows out of the rock
 			sprite.position = Vector2(x, row * t + SINK)
-			sprite.modulate = Color(_tint, 0.0)
+			sprite.modulate = _tint
 			sprite.z_index = -1
 			add_child(sprite)
 			_sprites.append(sprite)
@@ -69,9 +75,8 @@ func _physics_process(delta: float) -> void:
 		_seen = REMEMBER
 	else:
 		_seen = maxf(_seen - delta, 0.0)
-	var alpha := clampf(_seen / 0.6, 0.0, 1.0)
 	for sprite in _sprites:
-		sprite.modulate = Color(_tint, alpha)
+		sprite.modulate = _tint
 	for body in _hurt.keys():
 		_hurt[body] -= delta
 		if _hurt[body] <= 0.0 or not is_instance_valid(body):
