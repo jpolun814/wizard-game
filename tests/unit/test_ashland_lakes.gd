@@ -13,9 +13,7 @@ func test_every_ashlands_has_lakes_clear_of_its_starts() -> void:
 		var sizes := {}
 		var places := {}
 		for seed_value in SEEDS:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = seed_value
-			_check(SurfaceGen.build(width, "ashlands", rng), width, seed_value, sizes, places,
+			_check(TestSurfaces.of(width, "ashlands", seed_value), width, seed_value, sizes, places,
 				problems)
 		# neither all alike nor always in the same places
 		assert_gt(sizes.size(), 1, "lakes of more than one width at %d" % width)

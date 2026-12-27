@@ -10,9 +10,7 @@ func test_every_jungle_has_pools_clear_of_its_trees() -> void:
 	var sizes := {}
 	for width: int in WIDTHS:
 		for seed_value in 300:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = seed_value
-			_check(SurfaceGen.build(width, "jungle", rng), width, seed_value, sizes, problems)
+			_check(TestSurfaces.of(width, "jungle", seed_value), width, seed_value, sizes, problems)
 		# not all alike
 		assert_gt(sizes.size(), 3, "pools of one size or another at %d" % width)
 	assert_eq(problems.size(), 0, "\n".join(problems.slice(0, 20)))

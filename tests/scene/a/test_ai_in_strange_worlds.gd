@@ -80,8 +80,11 @@ func test_it_goes_up_for_air_out_of_a_fight(
 			up = up or not me.lungs.submerged()
 			if me.lungs.submerged() and me.lungs.air <= 0.0:
 				drowned += 1
+			# (its lungs full again, it has breath for longer than is left of the eight seconds)
+			if up and me.lungs.air >= Lungs.BREATH:
+				break
 		var said := "from the bed" if on_the_bed else "from open water"
-		gut.p("%s: drowning %d of 480 frames, came up %s" % [said, drowned, up])
+		gut.p("%s: drowning %d frames of at most 480, came up %s" % [said, drowned, up])
 		assert_true(up, "came up for air, " + said)
 		# (five of these eight seconds are past its breath, had it stayed down; a blow may be worth some)
 		assert_lt(drowned, 150, "frames without a breath, " + said)
