@@ -15,7 +15,7 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 | Pyromancy (Fire) | drake | `fire_drake.png` | floats | yes |
 | Aquamagy (Water) | jelly | `water_jelly.png` | floats | no |
 | Aerokinesis (Air) | sylph | `air_sylph.png` | floats | yes |
-| Terramancy (Earth) | tortoise | `earth_tortoise.png` | walks | no |
+| Terramancy (Earth) | badger | `earth_badger.png` | walks | no |
 | Druidry (Flora) | mandrake | `flora_mandrake.png` | walks (its picture hops) | no |
 | Umbramancy (Shadow) | raven | `shadow_raven.png` | floats | no |
 | Necromancy (Blood) | corpse candle | `blood_corpse_candle.png` | floats | yes |
