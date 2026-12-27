@@ -101,3 +101,22 @@ func test_clearing_an_idle_caster_does_not_delay_a_stroke() -> void:
 	caster.clear_stroke()  # (as the fade's tween does)
 	_hand_tick(caster, 1, 0.0)
 	assert_true(caster.is_drawing())
+
+
+## #440: a held record no real time is left for (NetInput.Queue) adds nothing toward the charge.
+func test_a_record_beyond_real_time_adds_nothing_to_a_charge() -> void:
+	var caster := Caster.new()
+	add_child_autofree(caster)
+	var held := [-1]
+	caster.cast_resolved.connect(func(_spell: String, _targeting: String, _origin: Vector2,
+		_aim: float, info: Dictionary) -> void: held[0] = info["held"])
+	var spell: Spell = SpellData.spells["Ignite"]
+	var line := GestureTemplates.preview_points(spell.gesture)
+	for k in line.size():
+		var record := InputRecord.new()
+		record.beyond_time = k > 0
+		record.buttons = spell.buttons
+		record.cursor = PackedVector2Array([line[k] * 3.0])
+		caster.read(record)
+	caster.read(InputRecord.new())
+	assert_eq(held[0], 1, "only the press counts")

@@ -114,7 +114,7 @@ func read(record: InputRecord) -> void:
 			for k in range(1, samples.size()):
 				_extend(samples[k])
 		return
-	if held != 0:
+	if held != 0 and not record.beyond_time:
 		_held_ticks += 1
 	for point in samples:
 		_extend(point)

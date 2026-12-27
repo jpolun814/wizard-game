@@ -183,6 +183,33 @@ func test_the_safety_after_a_hit_lasts_half_a_second_while_records_come() -> voi
 		{"grace": false, "source": false, "second chance": false, "veil": false})
 
 
+## #440: a server that stalls gets a whole Stone Wall stroke at once, with the ticks after it. There
+## is time to walk only a few of those records, and the stroke must be read from them all.
+func test_a_stroke_whose_records_all_come_at_once_is_still_cast() -> void:
+	var person: Wizard = await _served()
+	person.ledger.learn("Stone Wall")
+	var spell: Spell = SpellData.spells["Stone Wall"]
+	var foot := person.global_position + Vector2(80.0, 4.0)
+	var queue := NetInput.queue_in(Net.queues, PERSON)
+	var records: Array = []
+	for k in 60:
+		var record := InputRecord.new()
+		record.tick = queue.applied + 1 + k
+		if k < 20:
+			record.buttons = spell.buttons
+			record.cursor = PackedVector2Array([foot + Vector2(20.0, -94.0) * (k / 19.0)])
+		records.append(record)
+	var release: int = records[20].tick
+	var told := [-1]
+	WizardHand.ensure_caster(person).cast_resolved.connect(func(_spell: String, _targeting: String,
+		_origin: Vector2, _aim: float, _info: Dictionary) -> void:
+		told[0] = CastSpawn.record_tick(PERSON))
+	queue.add(records)
+	await wait_physics_frames(10)
+	assert_eq(get_tree().get_nodes_in_group("walls").size(), 1, "the wall was never raised")
+	assert_eq(told[0], release, "the cast is told as made on another record than the release")
+
+
 ## What another has put on a body and holds it by.
 func _hold(person: Wizard) -> void:
 	person.faint(0.5)

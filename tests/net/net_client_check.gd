@@ -194,17 +194,45 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 	if not await _camera_settled(tree):
 		_finish("the camera never came to rest")
 		return Vector2.INF
+	var caster := (_host.current as Lab).caster
+	var read_as: Array[String] = []  # what this machine took the stroke for
+	var note := func(_mask: int, points: PackedVector2Array, gesture: String, score: float) -> void:
+		read_as.append("%s %.2f of %d points" % [gesture, score, points.size()])
+	caster.stroke_read.connect(note)
+	var stood_before := own.global_position
+	var released := [0]
 	await _draw(tree, foot, foot + Vector2(20.0, -94.0), [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT])
-	# (a dedicated server raises it when it has had the record of the release, and the one made
-	# here ahead of it is not the one that stays)
-	var released := own.input_tick + 1  # (the release is in the next record)
-	if not await _wait_until(tree, 120, func() -> bool:
-			return (not tree.get_nodes_in_group("walls").is_empty()
-				and (not Net.server_drives or Net.acked > released))):
-		_finish("no wall was raised in the waiting room")
+	caster.stroke_read.disconnect(note)
+	released[0] = own.input_tick + 1  # (the release is in the next record)
+	# A dedicated server casts when it has had the record of the release, so that is what is waited
+	# for, however long it takes to get there (the 600 frames only end a wait on a dead server). The
+	# wall made here ahead of it is not the one that stays: one the server never answers is gone
+	# PREDICTION_TICKS after it was made, so the wall is looked for after that.
+	var words: Array[String] = []  # what was said over the world meanwhile ("Misfire")
+	var had_release := await _wait_until(tree, 600, func() -> bool:
+		_hear(words)
+		return not Net.server_drives or (Net.acked > released[0]
+			and Net.input_ticks > released[0] + CastSpawn.PREDICTION_TICKS))
+	var stands := func() -> bool:
+		_hear(words)
+		return not tree.get_nodes_in_group("walls").is_empty()
+	if not had_release or not await _wait_until(tree, 120, stands):
+		_finish(("%s (acked %d, released %d, online %s, read here as %s, words %s, "
+			+ "wizard carried %.1f px)") % [
+			"no wall was raised in the waiting room" if had_release
+				else "the server never had the release of the wall's stroke",
+			Net.acked, released[0], Net.online(), read_as, words,
+			own.global_position.distance_to(stood_before)])
 		return Vector2.INF
 	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position
 	return stood_at
+
+
+## Adds the words now floating over the world to those already heard.
+func _hear(words: Array[String]) -> void:
+	for node: Node in _host.current.get_children():
+		if node is FloatText and not words.has((node as FloatText).text):
+			words.append((node as FloatText).text)
 
 
 ## Leaves as the pause menu does and joins again, under a new peer number. Gives the waiting room,

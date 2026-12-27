@@ -190,15 +190,22 @@ class Gates:
 ## tick, and as many waiting records run as the budget covers. So records that come late are made up
 ## at once, and a client that sends records faster than time passes gains nothing by it. A tick with
 ## no record does not move the wizard, until the person has been quiet for QUIET_TICKS (Source's
-## sv_player_usercommand_timeout).
+## sv_player_usercommand_timeout). A record there is no time for moves nothing, but what the hand
+## did in it is still read (`late`): thrown away, it took a stroke, a typed letter or Enter with it,
+## and the spell was gone without a word (#440).
 class Queue:
 	extends RefCounted
 
 	const QUIET_TICKS := 180  # three seconds: then the wizard goes on with nothing held
 	const HELD := 2  # records kept waiting, so a late packet does not run two in one tick
+	# ten seconds of records, to be read after a stall: a bound on memory, not on time
+	const MOST_WAITING := 600
 
 	var applied := 0  # the tick of the last record run
 	var taken_frame := -1  # the physics frame the records were last taken in (see take)
+	# the ticks of real time that no record has been given out for yet, and when that was last counted
+	var _unspent := 0.0
+	var _clock_msec := -1
 	var _waiting: Array[InputRecord] = []
 	var _budget := 0
 	var _primed := false
@@ -210,12 +217,18 @@ class Queue:
 			var newest := applied if _waiting.is_empty() else _waiting[-1].tick
 			if rec.tick > newest:
 				_waiting.append(rec)
-		# no more than a full budget can run, and what may be left standing (see take)
-		while _waiting.size() > Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET:
+		while _waiting.size() > MOST_WAITING:
 			_waiting.pop_front()
 
-	## The records to run this server tick, in order. Call once a tick.
-	func take() -> Array[InputRecord]:
+	## The records to run this server tick, in order, those marked `late` among them (read, not
+	## walked). Call once a tick. Time is passed in, so a test can run it on a fixed clock.
+	func take(now_msec := Time.get_ticks_msec()) -> Array[InputRecord]:
+		# by the clock, not by ticks: a stalled server's engine drops ticks, and the records of that
+		# time are honest ones
+		if _clock_msec >= 0:
+			_unspent = minf(_unspent
+				+ (now_msec - _clock_msec) * Engine.physics_ticks_per_second / 1000.0, MOST_WAITING)
+		_clock_msec = now_msec
 		# the cap is the most steps the engine itself makes up in one frame after a hitch
 		_budget = mini(_budget + 1, Engine.max_physics_steps_per_frame)
 		taken_frame = Engine.get_physics_frames()
@@ -231,12 +244,18 @@ class Queue:
 			var rec: InputRecord = _waiting.pop_front()
 			applied = rec.tick
 			_budget -= 1
+			_unspent = maxf(_unspent - 1.0, 0.0)
 			out.append(rec)
 		# What there is no time left for would stand in the queue for ever, as delay: it builds up
 		# when the server itself stalls (its engine drops the time, the clients go on). Only a
-		# packet's worth is kept; older records are dropped.
+		# packet's worth is kept; older records are given out now, for the hand alone.
 		while _waiting.size() > RECORDS_PER_PACKET:
-			_waiting.pop_front()
+			var rec: InputRecord = _waiting.pop_front()
+			rec.late = true
+			rec.beyond_time = _unspent < 1.0
+			_unspent = maxf(_unspent - 1.0, 0.0)
+			applied = rec.tick
+			out.append(rec)
 		_quiet = 0 if not out.is_empty() else _quiet + 1
 		if _quiet > QUIET_TICKS:
 			var nothing := InputRecord.new()
