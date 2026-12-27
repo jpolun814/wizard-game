@@ -10,12 +10,14 @@ gesture = "crescent"
 targeting = "positional"
 cost = 30.0
 effect = "Swing a scythe."
+leaves = "gem"
 damage = "45 dmg"
 sounds = {"swing": "scythe__swing"}
 strikes = {
 "by": "front",
-"reach": 150.0,
-"half": 170.0,
+"reach": 184.0,
+"half": 173.0,
+"after": 0.13,
 "harm": 45.0,
 "throw": 260.0,
 "way": "away"

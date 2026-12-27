@@ -270,13 +270,20 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		return through
 	var clear_way := _clear(other.get_instance_id(), at, point)
 	var over := _over(point)
+	# (a reach is measured from where the spell starts, the hand or the mouth: two places as far
+	# from the body are not as far from those)
+	var way := signf(point.x - at.x)
+	var hand := at + BrainAim.lead_of("gem", other, way)
+	var mouth := at + BrainAim.lead_of("mouth", other, way)
+	var from_hand := hand.distance_to(point)
+	var from_mouth := mouth.distance_to(point)
 	var key: Variant = (
-		"%d|%d|%d|%d|%d" % [other.get_instance_id(), int(dist / GRAIN),
+		"%d|%d|%d|%d|%d|%d|%d" % [other.get_instance_id(), int(dist / GRAIN),
 			(1 if clear_way else 0) | (2 if over[1] else 0) | (4 if over[2] else 0), int(over[0]),
-			int(pace)]
+			int(pace), int(from_hand / GRAIN), int(from_mouth / GRAIN)]
 		if blocked.is_empty()
 		else [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1], over[2],
-			pace, blocked]
+			pace, blocked, int(from_hand / GRAIN), int(from_mouth / GRAIN)]
 	)
 	if _harms.has(key):
 		return _with_throws(_harms[key], foe, at - WizardShow.center_offset(), feet) + through
@@ -302,7 +309,10 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		if row["digs"] and not over[2]:
 			continue
 		var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-		if dist > reach + AttackModel.HALF_BODY:
+		var leaves: String = (row["spell"] as Spell).leaves
+		var start := (dist if leaves == "body"
+			else from_mouth if leaves == "mouth" else from_hand)
+		if minf(dist, start) > reach + AttackModel.HALF_BODY:
 			continue
 		var lands := AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), target)
 		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):

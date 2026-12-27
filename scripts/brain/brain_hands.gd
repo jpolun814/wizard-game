@@ -335,7 +335,7 @@ func _punch(out: Array[Dictionary]) -> void:
 			{"kind": "punch", "name": "punch", "score": through, "worth": through, "time": 0.0})
 		return
 	for foe: Dictionary in brain.picture.foes:
-		if foe["seen"] and _meets(foe, Punch.REACH, Punch.HEIGHT):
+		if foe["seen"] and _meets(foe, Punch.blow(wizard.look, WizardStance.turned(wizard))):
 			var worth: float = Punch.DAMAGE * brain.threat.worth_of(foe)
 			_add(out,
 				{"kind": "punch", "name": "punch", "score": worth, "worth": worth, "foe": foe, "time": 0.0})
@@ -351,21 +351,21 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 		var w: float = brain.threat.worth_of(foe)
 		if stone:
 			# (a blow it has not got back yet is no option)
-			if wizard.golem.slam_ready() and _meets(foe, GolemForm.SLAM_REACH, GolemForm.HEIGHT):
+			if wizard.golem.slam_ready() and _meets(foe, GolemForm.blow("release", wizard.facing)):
 				_add(out, {"kind": "slam", "name": "slam", "foe": foe, "time": 0.0,
 					"score": GolemForm.SLAM_DAMAGE * w * _warned_blow(GolemForm.SLAM_DELAY)})
-			if wizard.golem.smash_ready() and _meets(foe, GolemForm.SMASH_REACH, GolemForm.HEIGHT):
+			if wizard.golem.smash_ready() and _meets(foe, GolemForm.blow("smash", wizard.facing)):
 				_add(out, {"kind": "smash", "name": "smash", "foe": foe, "time": 0.0,
 					"score": GolemForm.SMASH_DAMAGE * w * _warned_blow(GolemForm.SMASH_DELAY)})
-		elif _meets(foe, WildShape.CLAW_REACH, WildShape.HEIGHT):
+		elif _meets(foe, WildShape.swing(wizard.facing)):
 			_add(out,
 				{"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
 
 
 ## Whether a blow struck now, the way its body is turned, meets a rival where the picture has them.
-func _meets(foe: Dictionary, reach: float, height: float) -> bool:
+func _meets(foe: Dictionary, blow: Drawn) -> bool:
 	return Fist.meets(wizard.get_world_2d(), wizard.global_position, WizardStance.turned(wizard),
-		reach, height, Touching.wizard_at(foe["feet"]))
+		blow, Touching.wizard_at(foe["feet"]))
 
 
 ## The chance that a blow lands which shows itself this long before it does: it is on the mark, and

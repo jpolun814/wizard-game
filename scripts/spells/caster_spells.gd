@@ -178,6 +178,7 @@ func _scythe(c: SpellCast) -> void:
 	# them), not the way they last walked.
 	swing.facing = SpellCast.turns_to(SpellData.spells[c.spell], c.origin, c.aim, c.caster)
 	c.caster.pose.stand_turned(swing.facing)
+	swing.hand = c.start()  # the handle is taken up at the staff's gem (see SpellCast.start_of)
 	c.add(swing)
 
 

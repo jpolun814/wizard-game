@@ -154,7 +154,7 @@ taller than it is wide, with four corners; a leaning box is turned upright first
 
 | Law | Who makes it | Source says | Receiver says |
 |---|---|---|---|
-| Water puts out fire (`Elements`, `scripts/spells/elements.gd`, a node in every arena) | anything that is water: join group `"waters"`, answer `wets(point)`; snow also answers `soaks() -> false` | a pond, jet, geyser, snow, wave; a single moment (ice shattering, an eruption) calls `Elements.splash(tree, at, radius)` | a fire joins `"fires"` and answers `quench()` (a shot is just ended), `flame_points()` |
+| Water puts out fire (`Elements`, `scripts/spells/elements.gd`, a node in every arena) | anything that is water: join group `"waters"`, answer `wets(point)` and `washes(flame: Touching)` (does its drawn or standing water meet this shape); snow also answers `soaks() -> false` | a pond, jet, geyser, snow, wave; a single moment (ice shattering, an eruption) calls `Elements.splash(tree, at, radius)` | a fire joins `"fires"` and answers `quench()` (a shot is just ended), `flame_shape() -> Pieces` (its flames as drawn; without it the collision shape serves, as for a shot) and `flame_points()` (rain, and whoever looks for fire); a burning plant is one too |
 | Water soaks any body that it touches | the same sources | | any body with `wet_time` (below) |
 | Water washes away oil (`Elements`) | the same sources | | an oil slick (`lies_at()`, `wash_away()`) |
 | Moving air thins clouds and puts out flares (`Elements._blow`) | join group `"winds"`, answer `blows_at(point)` (Gust, Tornado, Push) | | a cloud joins `"clouds"` and answers `dissipate()`, `span()`; a flare is in `"flares"` |

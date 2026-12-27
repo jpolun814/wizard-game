@@ -22,6 +22,7 @@ const FOAM := Color(0.92, 0.98, 1.0, 0.9)
 ## it ends.
 const BACK := -140.0     # where the surge begins, behind the rider
 const CREST := 14.0      # where it is highest, just ahead of the rider
+const SPRAY_AT := 40.0   # how far ahead of the rider the spray is thrown from
 const ROLL := 22.0       # how far the front rolls over and down ahead of the crest
 const RIDE := 24.0       # how high the water lifts the rider's feet, at its fullest
 const AHEAD := 44.0       # how far past its front the wave reads the ground: it feels a hill coming
@@ -44,7 +45,6 @@ var wave_length := LENGTH
 var ridden: Dictionary = {}
 var shoved: Dictionary = {}
 var seconds := 0.0
-var shove_ahead := 0.0  # how far ahead of the caster it shoves
 var shove_gap := 0.0  # seconds before it shoves the same one again
 var caster: Wizard  # set by the arena before it enters the tree
 var ground: Terrain      # the ground the water will run over when the ride ends
@@ -66,7 +66,6 @@ var _spent := 0.0   # how much of its life the wave has lost to climbing
 # to the rider's feet
 var _floor := PackedFloat32Array()
 var _shoved := {}  # who it has shoved lately -> seconds until it can again
-var _water := ConvexPolygonShape2D.new()  # its front, as it lies this tick (see `_front`)
 var _spray: CPUParticles2D
 var _sound: AudioStreamPlayer2D  # the sea, heard for as long as the ride lasts
 
@@ -81,7 +80,6 @@ func _ready() -> void:
 	ridden = Motion.of_level("Tide Surf", "drive", level)
 	shoved = Motion.of_level("Tide Surf", "throw", level)
 	seconds = ridden["for"]
-	shove_ahead = shoved["ahead"]
 	shove_gap = shoved["every"]
 	_ready_look()
 	_skin = StaticBody2D.new()
@@ -121,7 +119,7 @@ func _ready() -> void:
 	_spray.scale_amount_max = 1.4
 	_spray.color_ramp = Fx.fade_ramp(Color(0.85, 0.96, 1.0, 0.95))
 	_spray.local_coords = false
-	_spray.position = Vector2(direction * shove_ahead * 0.5, -16.0)
+	_spray.position = Vector2(direction * SPRAY_AT, -16.0)
 	add_child(_spray)
 	_spray.emitting = true
 	global_position = caster.global_position
@@ -136,6 +134,15 @@ func wets(point: Vector2) -> bool:
 	return point.distance_to(global_position + Vector2(direction * 40.0,
 		-30.0)) < 60.0 or (absf(point.x - global_position.x) < wave_length * 0.5
 		and absf(point.y - global_position.y) < 60.0)
+
+
+## Whether the wave as it is drawn, its long back and all, meets a flame.
+func washes(flame: Touching) -> bool:
+	var length := maxf(-BACK, CREST + ROLL)
+	if (flame.bounds.end.x < global_position.x - length
+			or flame.bounds.position.x > global_position.x + length):
+		return false
+	return _shape_from(BACK).meets(flame, Transform2D(0.0, global_position))
 
 
 func _physics_process(delta: float) -> void:
@@ -165,9 +172,7 @@ func _physics_process(delta: float) -> void:
 		_shoved[body] -= delta
 		if _shoved[body] <= 0.0 or not is_instance_valid(body):
 			_shoved.erase(body)
-	for body in Touching.touched(get_tree(), _front(), Transform2D(0.0, global_position)):
-		if body == caster or _shoved.has(body):
-			continue
+	for body in _met_by_the_front():
 		_shoved[body] = shove_gap
 		var impulse := Motion.thrown(shoved, Vector2(direction, 0.0)) + Vector2(0.0, -float(shoved["up"]))
 		if body is Mob:
@@ -177,15 +182,76 @@ func _physics_process(delta: float) -> void:
 		Fx.burst(get_parent(), SpellTargets.center_of(body), FOAM, 8, 140.0, 0.4, true)
 
 
-## The water that shoves: from the rider forward by `shove_ahead`, lying on the ground that was
-## read, as high as the wave is drawn.
-func _front() -> ConvexPolygonShape2D:
-	var near := _ground_at(0.0)
-	var far := _ground_at(shove_ahead)
-	var ahead := shove_ahead * direction
-	_water.points = PackedVector2Array([Vector2(0.0, near - RIDE), Vector2(ahead, far - RIDE),
-		Vector2(ahead, far), Vector2(0.0, near)])
-	return _water
+## How full the wave is now: it rises out of the ground as the ride begins and sinks back as it
+## ends.
+func _grow() -> float:
+	var rise := clampf(_age / 0.35, 0.0, 1.0)
+	var fade := clampf((seconds - _age) / 0.5, 0.0, 1.0)
+	return rise * rise * (3.0 - 2.0 * rise) * fade
+
+
+## The top of the water as it lies now, `x` running forward from the rider: its long back up to the
+## crest, ripples and all, then the front that rolls over and down, a little past straight down at
+## its foot. The picture is drawn along this, and the water is what is under it.
+func _top_of_water() -> Array[PackedVector2Array]:
+	var grow := _grow()
+	var tide := _age * 6.0
+	var top := RIDE * grow * (1.0 + 0.06 * sin(tide))
+	var surface := PackedVector2Array()
+	var x := BACK
+	while x < CREST:
+		var along := (x - BACK) / (CREST - BACK)
+		var swell := top * pow(along, 1.4)
+		var ripple := (sin(x * 0.13 - tide * 1.6) * 1.2 + sin(x * 0.05 - tide) * 1.0) * along * grow
+		surface.append(Vector2(x, _ground_at(x) - maxf(swell + ripple, 0.0)))
+		x += STEP
+	var front := PackedVector2Array()
+	for k in 9:
+		var t := float(k) / 8.0
+		var at_x := CREST + sin(t * PI * 0.5) * ROLL
+		front.append(Vector2(at_x, _ground_at(at_x) - top * cos(t * PI * 0.5) - sin(t * PI) * 1.5 * grow))
+	return [surface, front]
+
+
+## The water from `back` (forward of the rider) to the foot of its front, as it is drawn: from its
+## top down to the ground it lies on. Nothing while it is too low to be seen.
+func _shape_from(back: float) -> Drawn:
+	var pieces: Array[PackedVector2Array] = []
+	if _grow() > 0.01:
+		var parts := _top_of_water()
+		var line := parts[0] + parts[1]
+		var turn := Transform2D.FLIP_X if direction < 0.0 else Transform2D.IDENTITY
+		for k in line.size() - 1:
+			var from := line[k]
+			var to := line[k + 1]
+			if from.x < back or to.x - from.x < 0.01:
+				continue
+			pieces.append(turn * PackedVector2Array([from, to,
+				Vector2(to.x, maxf(_ground_at(to.x), to.y) + 2.0),
+				Vector2(from.x, maxf(_ground_at(from.x), from.y) + 2.0)]))
+	return Drawn.new(pieces)
+
+
+## Who is not yet shoved and has the front of the water on them. (The water's shape is only worked
+## out when somebody is level with it.)
+func _met_by_the_front() -> Array[Node2D]:
+	var near: Dictionary = {}  # body -> its hitbox
+	for body: Node2D in SpellTargets.all(get_tree()):
+		if body == caster or _shoved.has(body):
+			continue
+		var hitbox := Touching.of(body)
+		if (hitbox.bounds.end.x >= global_position.x - CREST - ROLL
+				and hitbox.bounds.position.x <= global_position.x + CREST + ROLL):
+			near[body] = hitbox
+	var out: Array[Node2D] = []
+	if near.is_empty():
+		return out
+	var front := _shape_from(0.0)
+	var foot := Transform2D(0.0, global_position)
+	for body: Node2D in near:
+		if front.meets(near[body], foot):
+			out.append(body)
+	return out
 
 
 ## Whether the front of the wave has come to a wall. The ground under the wave is read only so far
@@ -361,30 +427,16 @@ func _ready_look() -> void:
 
 
 func _draw() -> void:
-	var rise := clampf(_age / 0.35, 0.0, 1.0)
-	var fade := clampf((seconds - _age) / 0.5, 0.0, 1.0)
-	var grow := rise * rise * (3.0 - 2.0 * rise) * fade
+	var grow := _grow()
 	if is_instance_valid(caster):
 		# the rider stands on top of the water, not in it
 		WizardMotion.ride_lift(caster, RIDE * 0.8 * grow + clampf(4.0 - _ground_at(0.0), 0.0, 60.0))
 	if grow <= 0.01:
 		return
-	var tide := _age * 6.0
-	var top := RIDE * grow * (1.0 + 0.06 * sin(tide))
-	var surface := PackedVector2Array()
-	var x := BACK
-	while x < CREST:
-		var along := (x - BACK) / (CREST - BACK)
-		var swell := top * pow(along, 1.4)
-		var ripple := (sin(x * 0.13 - tide * 1.6) * 1.2 + sin(x * 0.05 - tide) * 1.0) * along * grow
-		surface.append(Vector2(x, _ground_at(x) - maxf(swell + ripple, 0.0)))
-		x += STEP
-	# the front rolls over and down, a little past straight down at its foot
-	var front := PackedVector2Array()
-	for k in 9:
-		var t := float(k) / 8.0
-		var at_x := CREST + sin(t * PI * 0.5) * ROLL
-		front.append(Vector2(at_x, _ground_at(at_x) - top * cos(t * PI * 0.5) - sin(t * PI) * 1.5 * grow))
+	var parts := _top_of_water()
+	var surface := parts[0]
+	var front := parts[1]
+	var top := RIDE * grow * (1.0 + 0.06 * sin(_age * 6.0))
 	var outline := PackedVector2Array(surface)
 	outline.append_array(front)
 	var body := PackedVector2Array(outline)

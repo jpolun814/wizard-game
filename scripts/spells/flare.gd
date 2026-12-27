@@ -137,6 +137,14 @@ func is_flame() -> bool:
 	return not unseen
 
 
+## Its little flame (none for the sight a chant gives, which is no flame).
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	if _flame != null:
+		Drawn.of_sprite(_flame).lay_into(out, _flame.global_transform)
+	return out
+
+
 ## It goes out (Elements: water puts it out, whatever the water is; wind does by `snuff`).
 func quench() -> void:
 	if not unseen:

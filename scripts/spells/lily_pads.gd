@@ -12,6 +12,8 @@ const SINK_SECONDS := 1.0
 const PAD_FLOAT_REACH := 320.0
 const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
+const ABOVE := 10.0    # how far over the water the box of the pads reaches
+
 # the spell's level when cast (SpellCast.add sets it)
 var level := 1
 var seconds := 0.0
@@ -80,7 +82,8 @@ func _ready() -> void:
 			Color("#cfe8ff"), 1.0)
 		queue_free()
 		return
-	_box = Rect2(span.position.x - 10.0, high - 10.0, span.size.x + 20.0, low - high + 34.0)
+	_box = Rect2(span.position.x - 10.0, high - ABOVE, span.size.x + 20.0,
+		low - high + ABOVE + 24.0)
 	Sfx.cue("Lily Pads", "wind", Vector2(span.get_center().x, high), -6.0)
 
 
@@ -116,6 +119,16 @@ func _physics_process(delta: float) -> void:
 			pad.modulate.a = 0.6 + 0.4 * sin(_age * 16.0)  # the leaves flicker before they go
 	if _age >= seconds:
 		sink()
+
+
+## The pads float: their flames stand on the leaves, at the water's surface.
+func _flame_area(box: Rect2) -> Rect2:
+	return Rect2(box.position.x, box.position.y, box.size.x, ABOVE)
+
+
+## Set down by their own pictures, the lowest of them a pixel clear of the water.
+func _stand_flames(fire: Node2D, box: Rect2) -> void:
+	fire.position.y += box.position.y + ABOVE - 1.0 - Flames.shape(fire).bounds.end.y
 
 
 ## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this

@@ -43,6 +43,8 @@ func _stand(who: Wizard, facing: float, pace := 0.0) -> void:
 	who.facing = facing
 	who.look_dir = 0.0
 	who.velocity = Vector2(pace, 0.0)
+	who.max_stamina = Wizard.MAX_STAMINA  # (Necromancy pays with it, and no store lasts them all)
+	who.stamina = Wizard.MAX_STAMINA
 	WizardShow.animate(who, 0.0)
 
 

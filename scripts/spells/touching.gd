@@ -44,11 +44,15 @@ static func of(body: Node2D) -> Touching:
 		var at := object.global_transform * object.shape_owner_get_transform(owner)
 		for k: int in object.shape_owner_get_shape_count(owner):
 			var shape := object.shape_owner_get_shape(owner, k)
-			var box := at * shape.get_rect()
-			out.bounds = box if out._shapes.is_empty() else out.bounds.merge(box)
-			out._shapes.append(shape)
-			out._places.append(at)
+			out._add(shape, at)
 	return out
+
+
+func _add(shape: Shape2D, at: Transform2D) -> void:
+	var box := at * shape.get_rect()
+	bounds = box if _shapes.is_empty() else bounds.merge(box)
+	_shapes.append(shape)
+	_places.append(at)
 
 
 ## Whether a shape lying at a place touches this hitbox.
@@ -88,11 +92,16 @@ static func wizard_at(feet: Vector2) -> Touching:
 
 ## The same asked at once, for whoever asks it of many places (the planner's body, every step).
 static func stood_in(feet: Vector2, rect: Rect2) -> bool:
+	return stood_in_shape(feet, box(rect.size), Transform2D(0.0, rect.get_center()))
+
+
+## The same for any shape lying at a place.
+static func stood_in_shape(feet: Vector2, shape: Shape2D, at: Transform2D) -> bool:
 	var body := _wizard()
-	var at := Transform2D(0.0, feet) * _standing_at
-	if not (at * body.get_rect()).intersects(rect, true):
+	var stood := Transform2D(0.0, feet) * _standing_at
+	if not (stood * body.get_rect()).intersects(at * shape.get_rect(), true):
 		return false
-	return body.collide(at, box(rect.size), Transform2D(0.0, rect.get_center()))
+	return body.collide(stood, shape, at)
 
 
 ## The box of a column that stands on a foot, `wide` across and `high` up (an Updraft, a Geyser).

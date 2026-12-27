@@ -8,12 +8,16 @@ extends Node
 ## a wall of flame, a breath, a rolling sphere, burning ground, a flare).
 ##
 ## How a thing takes part:
-## water joins the group "waters" and answers `wets(point) -> bool`: is there water at this point
-## now?
+## water joins the group "waters" and answers `wets(point) -> bool` (is there water at this point
+## now?) and `washes(flame: Touching) -> bool` (does its water, as it is drawn or stands, meet this
+## shape?). A pool is
+## asked the second through `PondQueries.washes`.
 ## fire joins the group "fires" and answers `quench()` (it goes out); a shot of fire has no `quench`
 ## and is simply ended. A fire that is neither (a Supernova's sun) cannot be put out.
-## `flame_points() -> PackedVector2Array` says where its flames are (the node's own position when it
-## has none).
+## `flame_shape() -> Touching` is the shape of its flames as they are drawn (one without it has its
+## own collision shape for one: a shot), and water anywhere on it puts the whole fire out.
+## `flame_points() -> PackedVector2Array` says where its flames are, for the rain and for those who
+## look for fire (the node's own position when it has none). A burning plant is a fire too.
 ## The laws are worked here and only here (this node runs in every world), and what a person sees
 ## and hears of one (the steam, the hiss) is the same
 ## whoever is the cause. A spell that makes water makes it a source of water: it does not go looking
@@ -39,10 +43,9 @@ func _physics_process(_delta: float) -> void:
 	if sources.is_empty():
 		return
 	for fire: Node2D in burning(tree):
-		for point in points_of(fire):
-			if _wet(sources, point):
-				put_out(fire, point)
-				break
+		var flame := flames_of(fire)
+		if _washes(sources, flame):
+			put_out(fire, _met_at(sources, flame))
 	for slick: OilSlick in tree.get_nodes_in_group("oil_slicks"):  # water washes oil away
 		for point in slick.lies_at():
 			if _wet(sources, point):
@@ -90,6 +93,41 @@ func _rain_washes(tree: SceneTree) -> void:
 ## True when something that puts fire out is at this point: any source of water.
 static func wet_at(tree: SceneTree, point: Vector2) -> bool:
 	return _wet(tree.get_nodes_in_group("waters"), point)
+
+
+## The shape of a fire's flames as they are now.
+static func flames_of(fire: Node2D) -> Pieces:
+	return fire.flame_shape() if fire.has_method("flame_shape") else Pieces.of_hitbox(fire)
+
+
+## Where water meets a flame it washes: the middle of the first piece of it that is wet, which is
+## where the steam goes up.
+static func _met_at(sources: Array, flame: Pieces) -> Vector2:
+	for part: Pieces in flame.parts():
+		if _washes(sources, part):
+			return part.bounds.get_center()
+	return flame.bounds.get_center()
+
+
+## Whether water or rain would put a fire out as it is now.
+static func douses(tree: SceneTree, fire: Node2D) -> bool:
+	if washed(tree, flames_of(fire)):
+		return true
+	return Array(points_of(fire)).any(func(point: Vector2) -> bool:
+		return rained_on(tree, fire.get_world_2d(), point))
+
+
+## Whether any water meets a flame's shape.
+static func washed(tree: SceneTree, flame: Touching) -> bool:
+	return _washes(tree.get_nodes_in_group("waters"), flame)
+
+
+static func _washes(sources: Array, flame: Touching) -> bool:
+	for source: Node in sources:
+		if (is_instance_valid(source) and (PondQueries.washes(source, flame) if source is Pond
+				else source.washes(flame))):
+			return true
+	return false
 
 
 ## Moving air (the group "winds", each answering `blows_at(point)`) thins every cloud it passes
@@ -170,16 +208,15 @@ static func _wet(sources: Array, point: Vector2) -> bool:
 	return false
 
 
-## A burst of water or cold at one moment (ice shattering, an eruption): every fire with a flame
-## within `radius` goes out. True if any did.
+## A burst of water or cold at one moment (ice shattering, an eruption): every fire whose flame
+## comes within `radius` goes out. True if any did.
 static func splash(tree: SceneTree, at: Vector2, radius: float) -> bool:
 	var out := false
 	for fire: Node2D in burning(tree):
-		for point in points_of(fire):
-			if point.distance_to(at) < radius:
-				put_out(fire, point)
-				out = true
-				break
+		var flame := flames_of(fire)
+		if flame.meets(Touching.ball(radius), Transform2D(0.0, at)):
+			put_out(fire, flame.bounds.get_center())
+			out = true
 	return out
 
 
@@ -191,6 +228,10 @@ static func burning(tree: SceneTree) -> Array[Node2D]:
 		for node: Node in tree.get_nodes_in_group(group):
 			if is_instance_valid(node) and node is Node2D and can_go_out(node):
 				all.append(node)
+	for plant: FloraSpell in tree.get_nodes_in_group("flora"):
+		# (a copy's is put out when the machine that decides for it says so: see FloraSpell.heard)
+		if plant.is_burning() and ThingNet.decides(plant):
+			all.append(plant)
 	return all
 
 

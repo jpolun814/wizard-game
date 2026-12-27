@@ -67,51 +67,179 @@ func _round_rows() -> Array[Dictionary]:
 		func(boulder: Boulder, _at: Vector2, _who: Wizard) -> void:
 			boulder._speed = 500.0
 			boulder._on_contact(_lab))
-	var ball := {"name": "Lava ball's splash", "reach": Rect2(-30.0, -42.0, 60.0, 60.0),
+	return [clap, blast, scorch, push, headwind, silence, octopus, rock, _splash_row()]
+
+
+## The frames of the lava ball's burst that spread, standing on the point struck.
+func _splash_pixels(frames: Array) -> PackedVector2Array:
+	var sheet := PixelFx.frames("blast_small", 20.0)
+	var pictures: Array = frames.map(func(k: int) -> Texture2D:
+		return sheet.get_frame_texture("default", k))
+	return _pixels(pictures, Vector2(-32.0, -64.0))
+
+
+func _splash_row() -> Dictionary:
+	return {"name": "Lava ball's splash", "pixels": _splash_pixels([0, 1, 2, 3, 4]),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var lava := LavaBall.new()
 			lava.burns_ground = false
 			return _placed(lava, at),
-		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void: lava._land(at, at)}
-	return [clap, blast, scorch, push, headwind, silence, octopus, rock, ball]
+		"strike": func(lava: LavaBall, at: Vector2, _who: Wizard) -> void:
+			lava._land(at, at)
+			var splash := _splash()
+			for tick in 20:
+				if not splash.is_queued_for_deletion():
+					splash._physics_process(1.0 / 60.0)
+			splash.free()}
 
 
-## A half circle in front of the caster, whose middle is the picture's middle.
-func _scythe_row(facing: float) -> Dictionary:
-	return {"name": "Scythe facing %d" % int(facing), "danger": true,
-		"reach": Rect2(minf(0.0, facing * 170.0), -170.0, 170.0, 340.0),
-		"make": func(at: Vector2, _who: Wizard) -> Node:
-			var swing := Scythe.new()
-			swing.caster = _striker(at - WizardShow.center_offset())
-			swing.caster.facing = facing
-			return swing,
-		"strike": func(swing: Scythe, _at: Vector2, _who: Wizard) -> void: _still(swing)}
+func _splash() -> LavaSplash:
+	var found: Array = _lab.get_children().filter(func(node: Node) -> bool:
+		return node is LavaSplash and not node.is_queued_for_deletion())
+	return found.back()
 
 
-## A fist: from the striker's middle forward by its reach. `half` is half its height.
-func _fist_row(name: String, facing: float, reach: float, half: float,
+## The burst burns as it spreads, each body once; and the body the ball itself struck burns,
+## wherever on it that was.
+func test_the_lava_burst_burns_as_it_spreads() -> void:
+	var at := _spot + Vector2(0.0, -400.0)
+	# feet where only the wider frames come, over the burst's top
+	var who := _wizard(Vector2.ZERO)
+	var top := 0.0
+	for pixel in _splash_pixels([4]):
+		top = minf(top, pixel.y)
+	who.global_position = at + Vector2(0.0, top + 2.0)
+	var had := who.stamina
+	LavaSplash.burst(_lab, at, 6)
+	var splash := _splash()
+	splash.set_physics_process(false)
+	assert_eq(who.stamina, had, "the first frame does not reach it")
+	var burns := 0
+	var last := had
+	for tick in 14:
+		splash._physics_process(1.0 / 60.0)
+		if who.stamina < last:
+			burns += 1
+			last = who.stamina
+			who.grace = 0
+	assert_eq(burns, 1, "once, as it comes")
+	splash.free()
+	# the ball met its head, under which nothing of the burst is drawn
+	who.global_position = at + Vector2(0.0, TALL)
+	who.grace = 0
+	had = who.stamina
+	LavaSplash.burst(_lab, at, 6, who)
+	assert_lt(who.stamina, had, "struck by the ball itself")
+	_splash().free()
+	who.free()
+	await wait_physics_frames(1)
+
+
+## Two that burst at once burn once: a splash starts no safety of its own, as the ball's blow
+## never did.
+func test_two_lava_bursts_share_one_safety() -> void:
+	var at := _spot + Vector2(0.0, -400.0)
+	var who := _wizard(Vector2.ZERO)
+	who.global_position = at
+	LavaSplash.burst(_lab, at, 6)
+	var had := who.stamina
+	assert_lt(had, float(Wizard.MAX_STAMINA))
+	LavaSplash.burst(_lab, at, 6)
+	assert_eq(who.stamina, had)
+	for node: Node in _lab.get_children():
+		if node is LavaSplash:
+			node.free()
+	who.free()
+	await wait_physics_frames(1)
+
+
+## A blow of the body: the pixels of the frame that strikes, laid at the striker's feet, which are
+## the row's middle.
+func _fist_row(name: String, facing: float, pixels: PackedVector2Array,
 	strike: Callable) -> Dictionary:
-	return {"name": name, "reach": Rect2(minf(0.0, facing * reach), -half, reach, half * 2.0),
+	return {"name": name, "pixels": pixels,
 		"make": func(at: Vector2, _who: Wizard) -> Wizard:
 			var striker := _wizard(Vector2.ZERO)  # (the row frees it: it is the effect)
-			striker.global_position = at + Vector2(0.0, TALL * 0.5)
+			striker.global_position = at
 			striker.facing = facing
 			return striker,
 		"strike": func(striker: Wizard, _at: Vector2, _who: Wizard) -> void: strike.call(striker)}
 
 
+## The arm of the punch frame of the default look.
+func _arm_pixels(facing: float) -> PackedVector2Array:
+	var config := PartsLook.decode(PartsLook.DEFAULT_LOOK)
+	var pictures: Array[Texture2D] = []
+	for slot: Dictionary in PartFrames.manifest()["slots"]:
+		if slot["name"] in ["near_sleeve", "near_cuff", "near_hand"]:
+			var sheet: SpriteFrames = load(PartFrames.layer_path(slot, config))
+			pictures.append(sheet.get_frame_texture("punch", 1))
+	return _pixels(pictures, Vector2(-127.0, -137.0), facing)
+
+
+func _bear_pixels(frame: int, facing: float) -> PackedVector2Array:
+	var sheet := CharFrames.build("res://art/chars/bear", Wizard.ANIMATIONS)
+	return _pixels([sheet.get_frame_texture("release", frame)], Vector2(-75.0, -112.0), facing,
+		true)
+
+
+func _golem_pixels(animation: String, frame: int, facing: float) -> PackedVector2Array:
+	var sheet := CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS)
+	# (drawn 12 px under the feet: WizardShow.frame_offset gives the golem's middle as 44 up, and its
+	# frames are 112 tall)
+	return _pixels([sheet.get_frame_texture(animation, frame)], Vector2(-64.0, -100.0), facing, true)
+
+
+func _claws_row(frame: int, facing: float) -> Dictionary:
+	return _fist_row("Claws, frame %d, facing %d" % [frame, int(facing)], facing,
+		_bear_pixels(frame, facing), func(by: Wizard) -> void:
+			by.bear._claw_in = -float(frame - WildShape.CLAW_FIRST) / 12.0 - 0.001
+			by.bear._land())
+
+
 func _swing_rows() -> Array[Dictionary]:
 	var punch := func(by: Wizard) -> void: by.punch._land()
-	return [
-		_scythe_row(1.0), _scythe_row(-1.0),
-		# half a fist's height: how far apart in height two wizards are struck at, less half a wizard
-		_fist_row("Punch", 1.0, 46.0, 13.0, punch),
-		_fist_row("Punch to the left", -1.0, 46.0, 13.0, punch),
-		_fist_row("Claws", 1.0, 80.0, 23.0, func(by: Wizard) -> void: by.bear._land()),
-		_fist_row("Golem's fist", 1.0, 90.0, 43.0, func(by: Wizard) -> void: by.golem._land_slam()),
-		_fist_row("Golem's smash", -1.0, 130.0, 43.0,
-			func(by: Wizard) -> void: by.golem._land_smash()),
-	]
+	var rows: Array[Dictionary] = []
+	for facing: float in [1.0, -1.0]:
+		rows.append(_fist_row("Punch facing %d" % int(facing), facing, _arm_pixels(facing), punch))
+		for frame: int in [4, 5, 6]:
+			rows.append(_claws_row(frame, facing))
+		rows.append(_fist_row("Golem's fist facing %d" % int(facing), facing,
+			_golem_pixels("release", 3, facing), func(by: Wizard) -> void: by.golem._land_slam()))
+		rows.append(_fist_row("Golem's smash facing %d" % int(facing), facing,
+			_golem_pixels("smash", 5, facing), func(by: Wizard) -> void: by.golem._land_smash()))
+	return rows
+
+
+## The claws strike as the paw comes to a body, and each body once a swipe.
+func test_claws_cut_as_they_come_and_once() -> void:
+	# head level with the bear's knees, 55 px ahead: under the slash as it starts, met as it ends
+	var by := _wizard(Vector2.ZERO)
+	by.facing = 1.0
+	by.bear.begin()
+	var who := _wizard(Vector2(55.0, 44.0))
+	var box := Rect2(who.global_position - by.global_position + Vector2(-12.0, -74.0),
+		Vector2(24.0, 74.0))
+	var inside := func(pixels: PackedVector2Array) -> int:
+		return Array(pixels).filter(func(p: Vector2) -> bool: return box.grow(-2.0).has_point(p)).size()
+	assert_eq(inside.call(_bear_pixels(4, 1.0)), 0, "the first frame does not come to it")
+	assert_gt(inside.call(_bear_pixels(5, 1.0)), 0, "the second does")
+	var had := who.stamina
+	by.bear.claw()
+	var struck_at: Array[int] = []
+	var last := had
+	for tick in 45:
+		by.bear.tick(1.0 / 60.0)
+		if who.stamina < last:
+			struck_at.append(tick)
+			who.grace = 0  # (nothing but the claws' own count keeps a second cut off)
+			last = who.stamina
+	assert_eq(struck_at.size(), 1, "once")
+	if struck_at.size() == 1:
+		assert_between(struck_at[0], 24, 30, "in the sixth frame, not as the fifth begins")
+	by.bear.end()
+	who.free()
+	by.free()
 
 
 ## A fist, claws and a golem's fist end at the first stone between.
@@ -120,7 +248,7 @@ func test_stone_stops_a_blow_of_the_body() -> void:
 		for walled: bool in [true, false]:
 			var by := _wizard(Vector2.ZERO)
 			by.facing = 1.0
-			var far := 50.0 if blow == "punch" else 80.0
+			var far := 40.0 if blow == "punch" else 60.0
 			var who := _wizard(Vector2(far, 0.0))
 			var wall: StoneWall = _wall(Vector2(far * 0.5 - 2.0, 10.0)) if walled else null
 			await wait_physics_frames(60)  # (the wall rises)
@@ -138,6 +266,41 @@ func test_stone_stops_a_blow_of_the_body() -> void:
 	await wait_physics_frames(1)
 
 
+## Where a wizard stands whose feet or side is `gap` clear of the Geyser's full column as it is
+## drawn: 190 up, 46 across at the foot and 30% of that at the top. Over its top, and beside it well
+## over the mound at its foot.
+func _column_places(gap: float) -> Dictionary:
+	var out := {"feet": Vector2(0.0, -190.0 - gap)}
+	for side: float in [1.0, -1.0]:
+		var far := 0.0  # how far from the middle a body must be to only touch it
+		for k in 741:
+			var up := 80.0 + k * 0.1  # a height at which the body and the column are both
+			var into := up - 80.0
+			var round := HALF_WIDE - into if into < HALF_WIDE else 0.0
+			round = maxf(round, into - (TALL - HALF_WIDE))
+			var body := sqrt(maxf(HALF_WIDE * HALF_WIDE - round * round, 0.0))
+			far = maxf(far, 23.0 * lerpf(1.0, 0.3, pow(up / 190.0, 2.0)) + body)
+		out["%s side" % ("right" if side > 0.0 else "left")] = Vector2(side * (far + gap), -80.0)
+	return out
+
+
+## Ahead of the wave's foot, and over its crest: nobody is behind to ask of (the rider is). The
+## front rolls from the crest, 14 ahead, to its foot, 36 ahead, so how near a body can stand is
+## worked out along that curve against the round foot of the body. (The wave lies on the ground as
+## it is read, 4 px into it.)
+func _wave_places(gap: float, way: float) -> Dictionary:
+	var top := 24.0 * (1.0 + 0.06 * sin(6.0))  # (how high it stands a second into the ride)
+	var far := 0.0
+	for k in 101:
+		var t := k / 100.0
+		var at := 14.0 + 22.0 * sin(t * PI * 0.5)
+		var high := top * cos(t * PI * 0.5) + 1.5 * sin(t * PI) - 4.0
+		var low := clampf(HALF_WIDE - high, 0.0, HALF_WIDE)
+		far = maxf(far, at + sqrt(HALF_WIDE * HALF_WIDE - low * low))
+	return {"right side" if way > 0.0 else "left side": Vector2(way * (far + gap), 0.0),
+		"feet": Vector2(way * 14.0, -(top - 4.0) - gap)}
+
+
 ## What stands on a foot: the middle of a row is the middle of the foot.
 func _column_rows() -> Array[Dictionary]:
 	var updraft := {"name": "Updraft", "reach": Rect2(-35.0, -520.0, 70.0, 520.0),
@@ -145,23 +308,29 @@ func _column_rows() -> Array[Dictionary]:
 		"strike": func(air: Updraft, _at: Vector2, who: Wizard) -> void: air.touch(who),
 		"landed": func(_air: Variant, who: Wizard) -> bool: return who.velocity.y < 0.0}
 	var geyser := {"name": "Geyser's column", "danger": true,
-		"reach": Rect2(-23.0, -190.0, 46.0, 190.0),
+		"places": _column_places,
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var jet := _placed(Geyser.new(), at) as Geyser
 			jet._burst = true
 			jet._age = jet.warning + Geyser.RISE + 0.01
 			return jet,
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._carry_riders()}
+	var mound := AtlasTexture.new()  # the mound under a column 46 across: the widest of the three
+	mound.atlas = WaterPixels.MOUND
+	mound.region = Rect2(72.0, 0.0, 72.0, 14.0)
 	var welling := {"name": "Geyser's burst", "pushes": true,
-		"reach": Rect2(-23.0, -14.0, 46.0, 14.0),
+		"pixels": _pixels([mound], Vector2(-36.0, -13.0)),
 		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Geyser.new(), at),
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._erupt()}
-	var surf := {"name": "Tide Surf", "pushes": true, "reach": Rect2(0.0, -20.0, 80.0, 24.0),
+	# the wave full and at its flattest ripple: its front ends 36 ahead of the rider (a crest at 14,
+	# rolling over 22 more) on flat ground, and stands about 24 high
+	var surf := {"name": "Tide Surf", "pushes": true, "places": _wave_places.bind(1.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var wave := TideSurf.new()
 			wave.caster = _striker(at)
 			return _still(wave),
 		"strike": func(wave: TideSurf, _at: Vector2, _who: Wizard) -> void:
+			wave._age = 1.0
 			wave._physics_process(0.0)}
 	var surge := {"name": "Lava surge", "danger": true, "reach": Rect2(0.0, -90.0, 160.0, 100.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
@@ -184,7 +353,7 @@ func _column_rows() -> Array[Dictionary]:
 		"landed": func(_cloud: Variant, who: Wizard) -> bool: return who.slow_time > 0.0}
 	var surf_left := surf.duplicate()
 	surf_left["name"] = "Tide Surf to the left"
-	surf_left["reach"] = Rect2(-80.0, -20.0, 80.0, 24.0)
+	surf_left["places"] = _wave_places.bind(-1.0)
 	surf_left["make"] = func(at: Vector2, _who: Wizard) -> Node:
 		var wave := TideSurf.new()
 		wave.caster = _striker(at)
@@ -275,3 +444,10 @@ func test_the_planner_hears_a_ring_that_its_head_would_be_in() -> void:
 	var ring := _spot + Vector2(0.0, -400.0)
 	assert_true(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL - INTO), [ring]))
 	assert_false(PlanWays.muted(ring + Vector2(0.0, 200.0 + TALL + INTO), [ring]))
+
+
+## The Geyser's figure for the AI is the widest of what is drawn: the mound at its foot.
+func test_the_geysers_half_is_its_pictures() -> void:
+	var mound := WaterPixels.column(46.0, 0.0, 0.3)
+	assert_almost_eq(float(SpellData.spells["Geyser"].strikes["half"]),
+		maxf(-mound.bounds.position.x, mound.bounds.end.x), 1.0)

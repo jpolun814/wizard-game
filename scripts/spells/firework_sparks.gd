@@ -164,6 +164,18 @@ func danger_at(point: Vector2) -> bool:
 	return Touching.would_touch(_rain, Transform2D(0.0, middle), point)
 
 
+func flame_shape() -> Pieces:
+	return _burning_of(_sparks)
+
+
+## The shape of some of its sparks, each as big as what it burns with.
+func _burning_of(sparks: Array) -> Pieces:
+	var out := Pieces.new()
+	for spark: Dictionary in sparks:
+		out.add_circle(spark["pos"], COOLED[_stage(spark)])
+	return out
+
+
 func flame_points() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for spark in _sparks:
@@ -184,7 +196,7 @@ func fire_profile() -> Array:
 func quench() -> void:
 	var tree := get_tree()
 	_sparks = _sparks.filter(
-		func(s: Dictionary) -> bool: return not Elements.wet_at(tree, s["pos"]))
+		func(s: Dictionary) -> bool: return not Elements.washed(tree, _burning_of([s])))
 
 
 ## Which of its pictures a spark is at: it cools as it falls, and its head shrinks.

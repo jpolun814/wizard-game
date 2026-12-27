@@ -54,11 +54,16 @@ static func dress(w: Wizard) -> void:
 	w.sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if w.golem.shown
 		else "res://art/chars/" + folder,
 		GolemForm.ANIMATIONS if w.golem.shown else Wizard.ANIMATIONS))
-	# the frames' bottom edge is the feet
-	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
+	w.sprite.offset = frame_offset(folder)
 	w.sprite.play("idle")
 	paint_stone(w)
 	WizardSunk.redraw(w)
+
+
+## Where a bear's or a golem's frames are drawn from the feet: their middle. (What the blows of one
+## are shaped from asks here too, so the shape lies where the picture does.)
+static func frame_offset(folder: String) -> Vector2:
+	return Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 
 
 ## The school a wizard's gem shows before it has drawn a spell: its own, chosen by its look (every

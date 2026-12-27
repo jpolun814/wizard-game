@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		if not body is Wizard and body.has_method("apply_slow") and _blows_on(body):
 			body.apply_slow(SLOW_FOR)
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if (shot.has_method("hinder") and shot.global_position.distance_to(global_position) <= RADIUS
+		if (shot.has_method("hinder") and Touching.of(shot).meets_circle(global_position, RADIUS)
 				and not _is_the_casters(shot)):
 			shot.hinder(shot_pace)
 	_layering -= delta

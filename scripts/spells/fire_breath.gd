@@ -293,6 +293,13 @@ func quench() -> void:
 	_puffs.clear()
 
 
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	for puff in _puffs:
+		out.add_circle(puff["pos"], _radius(puff))
+	return out
+
+
 ## Where each puff of flame is now, in the world.
 func flame_points() -> PackedVector2Array:
 	var points := PackedVector2Array()

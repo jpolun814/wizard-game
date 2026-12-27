@@ -7,6 +7,7 @@ extends RefCounted
 ## pool does to itself (pouring, freezing, its peril).
 
 const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
+const WASH := 8.0  # how finely a flame is asked against the water (see `washes`)
 
 ## The pool whose liquid has room at a point of the world, or null if there is none.
 static func water_near(tree: SceneTree, point: Vector2) -> Pond:
@@ -173,3 +174,31 @@ static func wet_box(pond: Pond) -> Rect2:
 				run[1] - run[0])
 			box = column if not box.has_area() else box.merge(column)
 	return box
+
+
+## Whether a pool's water meets a flame (see Elements): asked in squares of `WASH` wherever the
+## flame lies over the pool. What is under its ice is shut off: ice is solid, and the flame on it
+## reaches no water.
+static func washes(pond: Pond, flame: Touching) -> bool:
+	var over := pond.region().intersection(flame.bounds)
+	if pond.lava or not over.has_area():
+		return false
+	var y := floorf(over.position.y / WASH) * WASH
+	while y < over.end.y:
+		var x := floorf(over.position.x / WASH) * WASH
+		while x < over.end.x:
+			var square := Rect2(x, y, WASH, WASH)
+			var level := level_at(pond, square.get_center().x)
+			if level > square.position.y and level < square.end.y:  # (no water over its surface)
+				square = Rect2(x, level, WASH, square.end.y - level)
+			if (pond.wets(square.get_center()) and not _iced_over(pond, square.get_center().x)
+					and flame.meets_box(square)):
+				return true
+			x += WASH
+		y += WASH
+	return false
+
+
+static func _iced_over(pond: Pond, x: float) -> bool:
+	var level := level_at(pond, x)
+	return level < INF and pond.covers(Vector2(x, level))

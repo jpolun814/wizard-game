@@ -12,19 +12,17 @@ const RISE_TIME := 0.55  # the ground grows up around the wizard this long befor
 const STAND_TIME := 0.6  # and the golem gets to its feet this long
 const SLAM_DAMAGE := 40
 const SLAM_COOLDOWN := 0.8
-const SLAM_REACH := 90.0   # from the middle of the body, to the front
-const HEIGHT := 80.0       # how far apart in height two middles may be (see Fist)
 const SLAM_DELAY := 0.3    # the fist lands this long after the swing begins
 const SLAM_PUSH := 520.0   # how hard whoever is hit is thrown back
 const SMASH_DAMAGE := 80
 const SMASH_COOLDOWN := 2.0
-const SMASH_REACH := 130.0
 # both fists come down this long after the swing begins: a long time to see it coming
 const SMASH_DELAY := 0.65
 const SMASH_TIME := 1.15   # the whole swing, from the raised fists to standing again
 const SMASH_PUSH := 800.0
 const LAND_TIME := 0.4
 const QUAKE_REACH := 220.0  # how far from where it lands the ground is shaken
+const QUAKE_DEEP := 90.0    # and how far over and under that the shaking is felt
 # how far under a creature another machine drives its floor may be: it glides after its place, and
 # is drawn a little off the ground on a slope
 const PUPPET_FLOOR := 6.0
@@ -76,6 +74,17 @@ func _init(owner_wizard: Wizard) -> void:
 static func leap() -> Vector3i:
 	return Vector3i(int(WorldBuilder.JUMP_ROWS * jump * jump),
 		int(WorldBuilder.JUMP_COLS * jump * speed), int(WorldBuilder.JUMP_FAR * jump * speed))
+
+
+## What a fist ("release") or both ("smash") strike with: all that is drawn ahead of the golem's
+## middle in the frame shown as the blow lands.
+static func blow(animation: String, facing: float) -> Drawn:
+	var sheet := CharFrames.build(FRAMES, ANIMATIONS)
+	var delay := SMASH_DELAY if animation == "smash" else SLAM_DELAY
+	var picture := sheet.get_frame_texture(animation,
+		floori(delay * sheet.get_animation_speed(animation)))
+	var corner := WizardShow.frame_offset("golem") - picture.get_size() * 0.5
+	return Drawn.of([picture], corner, facing, true)
 
 
 ## The ground grows up around the wizard, and a golem stands up out of it.
@@ -284,20 +293,29 @@ func _can_swing() -> bool:
 func _land_slam() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
-	_strike(SLAM_REACH, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
-	Sfx.cue("Golem", "rocks", wizard.center() + Vector2(wizard.facing * SLAM_REACH * 0.7, 0.0), 2.0)
+	var fist := blow("release", wizard.facing)
+	_strike(fist, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
+	Sfx.cue("Golem", "rocks",
+		wizard.center() + Vector2(wizard.facing * _ahead(fist) * 0.7, 0.0), 2.0)
 
 
 func _land_smash() -> void:
 	if wizard.replaying:
 		return
-	var struck := _strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
-	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4, struck)
+	var fists := blow("smash", wizard.facing)
+	var struck := _strike(fists, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
+	# (the ground is shaken where the fists come down)
+	_quake(wizard.global_position + Vector2(wizard.facing * _ahead(fists), 0.0), 1.4, struck)
+
+
+## How far ahead of the golem's middle a blow's picture comes.
+static func _ahead(fist: Drawn) -> float:
+	return maxf(-fist.bounds.position.x, fist.bounds.end.x)
 
 
 ## The blow of the fists on whoever they reach, who are given back.
-func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
-	var struck := Fist.struck(wizard, reach, HEIGHT)
+func _strike(fist: Drawn, damage: int, throw: Vector2) -> Array[Node2D]:
+	var struck := Fist.struck(wizard, fist)
 	for body in struck:
 		var at := SpellTargets.center_of(body)
 		if SpellTargets.decides():
@@ -326,12 +344,13 @@ func _quake(at: Vector2, strength: float, thrown: Array[Node2D] = []) -> void:
 	Fx.burst(wizard.get_parent(), at, _dust(), int(14 * strength), 190.0, 0.6, false)
 	Fx.debris(wizard.get_parent(), at, _dust(), int(8 * strength), 240.0)
 	var reach := QUAKE_REACH * strength
+	var shaken := Rect2(at - Vector2(reach, QUAKE_DEEP), Vector2(reach, QUAKE_DEEP) * 2.0)
 	for body in SpellTargets.all(tree):
 		if body == wizard:
 			continue
-		var there := SpellTargets.center_of(body)
-		if absf(there.x - at.x) > reach or absf(there.y - at.y) > 90.0:
+		if not Touching.of(body).meets_box(shaken):
 			continue
+		var there := SpellTargets.center_of(body)
 		if not _stands(body):
 			continue  # nothing in the air feels the ground
 		var side := signf(there.x - at.x) if there.x != at.x else 1.0

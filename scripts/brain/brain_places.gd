@@ -137,7 +137,8 @@ func _note_blows() -> void:
 			var does := ThrowPrice.does_of(spell, level)
 			var thrown := ThrowPrice.matters(does, spell.made_of, foe)
 			if worth > 0.0 or thrown:
-				rows.append({"does": does, "worth": worth, "made_of": spell.made_of, "thrown": thrown,
+				rows.append({"spell": spell, "does": does,
+					"worth": worth, "made_of": spell.made_of, "thrown": thrown,
 					"draw": brain.draw_time(name)})
 		_blows.append({"foe": foe, "rows": rows, "over": over, "w": w, "theirs": theirs})
 
@@ -162,15 +163,15 @@ func lost_by_standing() -> float:
 func offense_from(feet: Vector2, once_there := false) -> float:
 	var best := 0.0
 	if WizardShow.shifted(wizard):
-		var reach := GolemForm.SLAM_REACH if wizard.golem.on else WildShape.CLAW_REACH
 		var hit := (float(GolemForm.SLAM_DAMAGE) / GolemForm.SLAM_COOLDOWN if wizard.golem.on
 				else float(WildShape.CLAW_DAMAGE) / WildShape.CLAW_COOLDOWN)
-		var height := GolemForm.HEIGHT if wizard.golem.on else WildShape.HEIGHT
 		var world := wizard.get_world_2d()
 		for foe: Dictionary in brain.picture.foes:
 			# (turned to them: it can be, with a step)
 			var facing := 1.0 if foe["feet"].x >= feet.x else -1.0
-			if Fist.meets(world, feet, facing, reach, height, Touching.wizard_at(foe["feet"])):
+			var blow := (GolemForm.blow("release", facing) if wizard.golem.on
+					else WildShape.swing(facing))
+			if Fist.meets(world, feet, facing, blow, Touching.wizard_at(foe["feet"])):
 				best = maxf(best,
 					hit * brain.threat.worth_of(foe) * float(BrainPriors.data()["hit"]["all"]["aim"]))
 		return best
@@ -194,7 +195,9 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 				entry["over"]):
 				continue
 			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-			if dist > reach:
+			# (a reach is measured from where the spell starts)
+			var lead := BrainAim.lead(row["spell"], wizard, signf(to.x - from.x))
+			if dist > reach and (from + lead).distance_to(to) > reach:
 				continue
 			var worth := float(row["worth"])
 			if row["thrown"]:  # thrown from there, not from where it stands now

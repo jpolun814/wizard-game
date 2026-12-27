@@ -223,6 +223,12 @@ func _in_water() -> bool:
 	return pond != null and pond.wet_at(global_position)
 
 
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	out.add(_circle, global_transform)
+	return out
+
+
 ## Put out by water or cold.
 func quench() -> void:
 	_go_out(true)
