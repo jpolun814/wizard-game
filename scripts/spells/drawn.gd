@@ -125,10 +125,12 @@ func has_point(at: Transform2D, point: Vector2) -> bool:
 		return Geometry2D.is_point_in_polygon(local, outline))
 
 
-## What of this shape is no farther than `reach` from the middle, to either side.
-func cut(reach: float) -> Drawn:
+## What of this shape is no farther than `reach` from the middle toward `side` (1 right, -1 left),
+## and all of it behind.
+func cut(reach: float, side: float) -> Drawn:
 	var out: Array[PackedVector2Array] = []
-	var near := _corners(Rect2(-reach, -10000.0, reach * 2.0, 20000.0))
+	var left := -10000.0 if side > 0.0 else -reach
+	var near := _corners(Rect2(left, -10000.0, reach + 10000.0, 20000.0))
 	for outline in outlines:
 		out.append_array(Geometry2D.intersect_polygons(outline, near))
 	return Drawn.new(out)

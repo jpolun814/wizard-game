@@ -51,3 +51,24 @@ func test_a_blow_wears_a_boulder_and_a_wall_it_reaches_into() -> void:
 	at.x -= 4.0
 	assert_true(wall.take_blow(foot, Transform2D(0.0, at), 1.0), "2 px into it")
 	boulder.free()
+
+
+func test_stone_before_a_blow_takes_nothing_from_what_is_drawn_behind() -> void:
+	var feet := _spot + Vector2(0.0, -400.0)
+	var stone := RectangleShape2D.new()
+	stone.size = Vector2(10.0, 200.0)
+	var holder := CollisionShape2D.new()
+	holder.shape = stone
+	var wall := StaticBody2D.new()
+	wall.add_child(holder)
+	wall.position = feet + Vector2(25.0, -40.0)
+	_lab.add_child(wall)
+	await wait_physics_frames(2)
+	var blow := Drawn.new([PackedVector2Array([Vector2(-60.0, -40.0), Vector2(60.0, -40.0),
+		Vector2(60.0, -30.0), Vector2(-60.0, -30.0)])])
+	var world := _lab.get_world_2d()
+	var behind := Touching.wizard_at(feet + Vector2(-60.0, 0.0))
+	var past_it := Touching.wizard_at(feet + Vector2(60.0, 0.0))
+	assert_true(Fist.meets(world, feet, 1.0, blow, behind), "behind the striker")
+	assert_false(Fist.meets(world, feet, 1.0, blow, past_it), "beyond the stone")
+	wall.free()
