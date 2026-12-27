@@ -72,10 +72,17 @@ func test_each_is_touched_standing() -> void:
 	var book := PagePickup.new()
 	book.page = "Ignite"
 	book.spoils.assign(["Ignite", "Gust"])
-	var bell := FamiliarBell.new()
-	bell.school = "Water"
+	var fan := PagePickup.new()
+	fan.page = "Ignite"
+	fan.spoils.assign(["Ignite", "Gust", "Ignite"])
+	fan.fan = true
+	var things: Array[PagePickup] = [page, book, fan]
+	for school: String in FamiliarBell.PICTURE:
+		var bell := FamiliarBell.new()
+		bell.school = school
+		things.append(bell)
 	var who := _wizard(Vector2.ZERO)
-	for thing: PagePickup in [page, book, bell]:
+	for thing: PagePickup in things:
 		thing.position = _spot
 		_still(thing)
 		assert_true(thing.is_under(who), thing.get_script().get_global_name())
