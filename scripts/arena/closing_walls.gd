@@ -95,6 +95,11 @@ func extents() -> Array[Rect2]:
 		Rect2(safe_right() - MARGIN, -far, far, far * 2.0)]
 
 
+## They take a body whose middle is past them, however wide the body.
+func by_middle() -> bool:
+	return true
+
+
 func danger_at(point: Vector2) -> bool:
 	if _age < (GRACE - WARN) * state.hurry + WARN * 0.5 * state.hurry:
 		return false

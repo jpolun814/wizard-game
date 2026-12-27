@@ -469,7 +469,7 @@ func entry_at(feet: Vector2) -> float:
 	if worked.has(key):
 		return worked[key]
 	var most := 0.0
-	for does: Dictionary in brain.notice.perils_at(feet + Vector2(0.0, -10.0)):
+	for does: Dictionary in brain.notice.perils_on_me(feet + Vector2(0.0, -10.0)):
 		if not WizardStatus.proof_against(wizard, does.get("kind", "")):
 			most = maxf(most, float(does.get("after", 0.0)))
 	worked[key] = most
@@ -485,7 +485,7 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 		return worked[key]
 	var harm := 0.0
 	var point := feet + Vector2(0.0, -Touching.ASKED_HIGH)
-	for does: Dictionary in brain.notice.perils_at(point):
+	for does: Dictionary in brain.notice.perils_on_me(point):
 		if WizardStatus.proof_against(wizard, does.get("kind", "")):
 			continue
 		harm = maxf(harm,
@@ -554,7 +554,8 @@ func coming() -> Array[Dictionary]:
 				var wide: float = did.get("half", 0.0)
 				if (not did["by"] in OUT_OF_HAND_STROKES
 					and (not row["digs"] or dug)
-					and absf(me.x - rect.get_center().x) <= maxf(rect.size.x * 0.5, wide) + _my_half()):
+					and absf(me.x - rect.get_center().x)
+							<= maxf(rect.size.x * 0.5, wide) + _my_half()):
 					var more := (thrown_self(did, (row["spell"] as Spell).made_of, stroke["foe"], from,
 						BrainPriors.num("harm_rate")) if row.get("thrown", false) else 0.0)
 					points += float(row["p"]) * (float(row["points"]) + more)
@@ -585,7 +586,8 @@ func still_hit(feet: Vector2, within: float, rising := false) -> float:
 				var dir: Vector2 = thing["dir"]
 				var from: Vector2 = thing["node"].global_position
 				var middle := feet + WizardShow.center_offset(wizard)
-				escaped = within < eta and BrainPicture.clears(from, dir, middle, thing["thick"], form)
+				escaped = (within < eta
+						and BrainPicture.clears(from, dir, middle, thing["thick"], form))
 				# a leap begun now, as high as it will be when the shot arrives
 				if rising and eta < WizardMotion.air_time(wizard):
 					var up := -Wizard.JUMP_VELOCITY * eta - 0.5 * wizard.gravity * eta * eta

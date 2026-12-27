@@ -29,6 +29,7 @@ var _live_at := -1000
 # between one question and the next of one wizard's thinking.
 var _frame := -1
 var _from := Vector2.INF
+var _form := ""                 # the body it had then: what it takes a place to do hangs on it
 var _sees := {}                 # point -> whether it can see it
 var _at := {}                   # point -> `perils_at`'s answer
 var _boxes: Array[Rect2] = []   # every place anything that harms could be answered of
@@ -164,8 +165,10 @@ func _forget() -> void:
 
 func _fresh() -> void:
 	var now := Engine.get_physics_frames()
-	if now != _frame:
+	var form := FormBody.of(wizard)
+	if now != _frame or form != _form:
 		_frame = now
+		_form = form
 		_from = wizard.global_position
 		_forget()
 	elif wizard.global_position != _from:
@@ -299,6 +302,22 @@ func perils_at(point: Vector2) -> Array[Dictionary]:
 				and not (row.water and point.y < row.level)):
 			out.append(row.does)
 	return out
+
+
+## `perils_at` for where its own body would be: a bear and a golem are asked of all of it, not of a
+## wizard's width (`FormBody.asked`). What takes a body by its middle alone ("by_middle") is asked
+## of the point itself.
+func perils_on_me(point: Vector2) -> Array[Dictionary]:
+	var out := perils_at(point)
+	var form := FormBody.of(wizard)
+	if form == "":
+		return out
+	var all: Array[Dictionary] = out.duplicate()
+	for off in FormBody.asked(form):
+		for does in perils_at(point + off):
+			if not does.get("by_middle", false):
+				all.append(does)
+	return all
 
 
 ## The things of a group that bear on a place: those it has set eyes on, and those on its screen

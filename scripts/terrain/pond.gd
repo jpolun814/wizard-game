@@ -565,6 +565,11 @@ func _age_ice(delta: float) -> void:
 		queue_redraw()
 
 
+## It takes a body by where its middle and its feet are, however wide the body (see `holds`).
+func by_middle() -> bool:
+	return true
+
+
 func danger_at(point: Vector2) -> bool:
 	if grid != null:
 		# (lava lying over the ground is in it, as well as lava a step below)
@@ -885,10 +890,12 @@ func is_water() -> bool:
 func peril_at(point: Vector2) -> Dictionary:
 	if not molten():
 		# water does no harm, but slows whoever is in it
-		return {"harm": 0.0, "pace": BodyStates.pace("slowed")} if wet_at(point) else {}
+		return {"harm": 0.0, "pace": BodyStates.pace("slowed"),
+			"by_middle": true} if wet_at(point) else {}
 	return (
 		{
 			"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat",
+			"by_middle": true,
 			# (what getting in costs, however soon it is out: the first burn and the fire it sets)
 			"after": (LAVA_DAMAGE
 					+ Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE)

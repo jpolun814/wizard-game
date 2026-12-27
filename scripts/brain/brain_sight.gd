@@ -69,8 +69,8 @@ func look_about(delta: float) -> void:
 				known[id] = {"wizard": other, "at": other.global_position, "age": 0.0, "vel": moving,
 					"body": true}
 			else:
-				# (what `seen_center` puts back on: the arrow's own point is where it takes their middle
-				# to be)
+				# (what `seen_center` puts back on: the arrow's own point is where it takes their
+				# middle to be)
 				var middle := _middle(brain.picture.last_form(other))
 				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - middle,
 					"age": 0.0, "vel": moving, "body": false}

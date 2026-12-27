@@ -20,6 +20,7 @@ const ROCK := 1             # what a body cannot be in: a platform is passed thr
 const SIZES := {BEAR: Vector2(96.0, 61.0), GOLEM: Vector2(89.0, 105.0)}
 
 static var _shapes := {}  # form -> its shape, shared by all who have it and never resized
+static var _asked := {}   # form -> `asked`'s answer
 
 
 ## Which body a wizard has now. A golem has its own once it is seen to have risen.
@@ -61,6 +62,23 @@ static func wider(form: String) -> float:
 ## bear or a golem wider by what its hitbox is.
 static func half_of(row: Dictionary, plain: float) -> float:
 	return plain + wider(shown(row))
+
+
+## Where a thing over an area is asked about for a body of this form, besides where it is asked for
+## a wizard's (as offsets; none for a wizard): points no farther apart than a wizard is wide, from one
+## side of the body to the other, and the same again higher up for one that is taller.
+static func asked(form: String) -> PackedVector2Array:
+	if not _asked.has(form):
+		var out := PackedVector2Array()
+		var wide := wider(form)
+		if wide > 0.0:
+			var steps := ceili(wide / Wizard.SHAPE_RADIUS)
+			var over := maxf(height(form) - Wizard.BODY_HEIGHT, 0.0)
+			for up: float in ([0.0, -over] if over > 0.0 else [0.0]):
+				for k in steps + 1:
+					out.append(Vector2(wide * (2.0 * k / steps - 1.0), up))
+		_asked[form] = out
+	return _asked[form]
 
 
 static func shape(form: String) -> Shape2D:
