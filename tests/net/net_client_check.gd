@@ -1,8 +1,13 @@
 extends Node
 
+## One run of the network check, on the machine NET_CHECK_ROLE says (tools/test.py, run_net):
+## nothing for the person joined to a dedicated server, "host" and "friend" for a game between
+## friends. Whoever joins leaves the waiting room as a player does and comes back to it.
+
 const LAB_SCENE := "res://scenes/lab.tscn"
 
 var _host: MatchHost
+var _role := OS.get_environment("NET_CHECK_ROLE")
 
 
 func _ready() -> void:
@@ -21,17 +26,45 @@ func _start() -> void:
 
 func _run() -> void:
 	var tree := get_tree()
+	if _role == "host":
+		await _run_friends_host(tree)
+		return
 	if not await _step_connect(tree):
 		return
 	var lab := await _step_enter_lab(tree)
 	if lab == null:
 		return
+	if _role == "friend":
+		if await _step_leave_and_return(tree) != null:
+			await _step_disconnect(tree)
+		return
 	if not await _step_move_and_cast(tree, lab):
+		return
+	lab = await _step_leave_and_return(tree)
+	if lab == null:
 		return
 	if not await _step_world(tree, lab):
 		return
 	if not await _step_sealed_page(tree):
 		return
+	await _step_disconnect(tree)
+
+
+## The host of a game between friends: it stands in its waiting room while the friend comes, goes,
+## comes back and goes.
+func _run_friends_host(tree: SceneTree) -> void:
+	if Net.host() != OK:
+		_finish("Net.host failed")
+		return
+	_host.go(LAB_SCENE)
+	if not await _wait_until(tree, 600, func() -> bool: return _host.current is Lab):
+		_finish("timed out entering the Lab as host")
+		return
+	print("NET_CHECK HOSTING")
+	for people: int in [2, 1, 2, 1]:
+		if not await _wait_until(tree, 3600, func() -> bool: return Net.roster.size() == people):
+			_finish("the host never had %d in the game (%d now)" % [people, Net.roster.size()])
+			return
 	await _step_disconnect(tree)
 
 
@@ -45,15 +78,18 @@ func _step_connect(tree: SceneTree) -> bool:
 	if not joined:
 		_finish("timed out waiting for auth and seat assignment")
 		return false
-	if not Net.server_drives:
-		_finish("expected Net.server_drives == true on --netserver connection")
+	if Net.server_drives != (_role == ""):
+		_finish("Net.server_drives is %s here" % Net.server_drives)
 		return false
 	print("NET_STEP OK connect seat=%d peer=%d" % [Net.seat_of(Net.my_id()), Net.my_id()])
 	return true
 
 
-func _step_enter_lab(tree: SceneTree) -> Lab:
-	_host.go(LAB_SCENE)
+## Into the waiting room: the check goes itself, unless the menu is shown, which takes a machine
+## that has joined there by its own hand.
+func _step_enter_lab(tree: SceneTree, go := true) -> Lab:
+	if go:
+		_host.go(LAB_SCENE)
 	var in_lab := await _wait_until(tree, 600, func() -> bool:
 		return _host.current is Lab and _own_wizard() != null)
 	if not in_lab:
@@ -62,7 +98,7 @@ func _step_enter_lab(tree: SceneTree) -> Lab:
 	var began := Time.get_ticks_msec()
 	var frames := Engine.get_process_frames()
 	var got_snap := await _wait_until(tree, 300, func() -> bool:
-		return Net.acked > 0)
+		return Net.acked > 0 or not Net.server_drives)
 	if not got_snap:
 		_finish("no snapshot ack received in Lab " + _ack_report(began, frames))
 		return null
@@ -114,6 +150,105 @@ func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
 		await tree.physics_frame
 	print("NET_STEP OK cast")
 	return true
+
+
+## A wall is raised, the game is left as the pause menu leaves it, and the same server or host is
+## joined again: the newcomer has a new number, and the one wall stands where it stood (#350).
+## Gives the room come back to.
+func _step_leave_and_return(tree: SceneTree) -> Lab:
+	var own := _own_wizard()
+	# drawn with the mouse, as a dedicated server casts only the strokes on a person's records: a
+	# line up out of the ground, with the Terramancy buttons
+	var foot := own.global_position + Vector2(80.0, 4.0)
+	# the stroke is given in the window's coordinates, which hold for a place only while the camera
+	# is still
+	if not await _camera_settled(tree):
+		_finish("the camera never came to rest")
+		return null
+	await _draw(tree, foot, foot + Vector2(20.0, -94.0), [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT])
+	# (a dedicated server raises it when it has had the record of the release, and the one made
+	# here ahead of it is not the one that stays)
+	var released := own.input_tick + 1  # (the release is in the next record)
+	if not await _wait_until(tree, 120, func() -> bool:
+			return (not tree.get_nodes_in_group("walls").is_empty()
+				and (not Net.server_drives or Net.acked > released))):
+		print("DBG ", own.last_spell, " ", own.global_position, " ", own.get_global_mouse_position(), " casting=", own.casting, " floor=", own.is_on_floor(), " stamina=", own.stamina)
+		_finish("no wall was raised in the waiting room")
+		return null
+	var stood_at: Vector2 = (tree.get_first_node_in_group("walls") as Node2D).global_position
+	# between friends it stands here at once, and word of it goes out with a later frame: leaving
+	# closes the line with what has not gone yet (a player is longer than that on the way to the menu)
+	for _i in 30:
+		await tree.physics_frame
+	var was := Net.my_id()
+	Net.leave()
+	_host.go(Net.MENU)
+	for _i in 60:
+		await tree.physics_frame
+	if not await _step_connect(tree):
+		return null
+	if Net.my_id() == was:
+		_finish("came back with the same peer number, %d" % was)
+		return null
+	var lab := await _step_enter_lab(tree, false)
+	if lab == null:
+		return null
+	await _wait_until(tree, 300, func() -> bool:
+		return not tree.get_nodes_in_group("walls").is_empty())
+	for _i in 30:
+		await tree.physics_frame
+	var walls := tree.get_nodes_in_group("walls")
+	if walls.size() != 1 or (walls[0] as Node2D).global_position.distance_to(stood_at) > 1.0:
+		_finish("expected the one wall at %s on coming back, found %d" % [stood_at, walls.size()])
+		return null
+	print("NET_STEP OK leave_and_return peer=%d->%d wall=%s" % [was, Net.my_id(), stood_at])
+	return lab
+
+
+func _camera_settled(tree: SceneTree) -> bool:
+	var was := [get_viewport().canvas_transform]
+	return await _wait_until(tree, 600, func() -> bool:
+		var now := get_viewport().canvas_transform
+		var still := now.origin.distance_to((was[0] as Transform2D).origin) < 0.5
+		was[0] = now
+		return still)
+
+
+## A stroke drawn with the mouse, from one point of the world to another, with these buttons held.
+## An event is given to the engine in the window's coordinates.
+func _draw(tree: SceneTree, from: Vector2, to: Vector2, buttons: Array[int]) -> void:
+	_mouse_to(from)
+	await tree.physics_frame
+	for button in buttons:
+		_press(from, button, true)
+	for step in 20:
+		await tree.physics_frame
+		_mouse_to(from.lerp(to, float(step + 1) / 20.0))
+	await tree.physics_frame
+	for button in buttons:
+		_press(to, button, false)
+
+
+func _in_window(at: Vector2) -> Vector2:
+	return get_viewport().get_screen_transform() * (get_viewport().canvas_transform * at)
+
+
+func _mouse_to(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = _in_window(at)
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()  # (no window is there to hand them on)
+
+
+func _press(at: Vector2, button: int, down: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = button
+	click.pressed = down
+	click.position = _in_window(at)
+	click.global_position = click.position
+	Input.parse_input_event(click)
+	Input.flush_buffered_events()
 
 
 func _step_world(tree: SceneTree, lab: Lab) -> bool:
