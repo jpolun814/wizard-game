@@ -13,6 +13,9 @@ const DELAY := 0.08       # the blow lands this long after the swing begins
 # the layers of a wizard's picture that are the arm that punches
 const ARM := ["near_sleeve", "near_cuff", "near_hand"]
 
+# [look, side] -> the shape of its blow (asked for every rival an AI weighs)
+static var _blows := {}
+
 var wizard: Wizard
 var _cool := 0.0
 var _land_in := -1.0   # time until a swing that has begun lands
@@ -25,6 +28,13 @@ func _init(owner_wizard: Wizard) -> void:
 ## What the punch of a wizard who wears this look strikes with: their arm and fist as the frame it
 ## lands in draws them.
 static func blow(look: String, facing: float) -> Drawn:
+	var key := [look, signf(facing)]
+	if not _blows.has(key):
+		_blows[key] = _arm_of(look, facing)
+	return _blows[key]
+
+
+static func _arm_of(look: String, facing: float) -> Drawn:
 	var config := PartsLook.decode(look)
 	if config.is_empty():
 		config = PartsLook.default_config()  # (as `WizardShow.dress` has it)

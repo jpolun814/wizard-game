@@ -12,11 +12,17 @@ func _pictures() -> Dictionary:
 	var golem := CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS)
 	out["the golem's fist"] = golem.get_frame_texture("release", 3)
 	out["the golem's smash"] = golem.get_frame_texture("smash", 5)
-	var config := PartsLook.decode(PartsLook.DEFAULT_LOOK)
+	# every cut of the arm that any look can wear
 	for slot: Dictionary in PartFrames.manifest()["slots"]:
 		if slot["name"] in Punch.ARM:
-			var sheet: SpriteFrames = load(PartFrames.layer_path(slot, config))
-			out["the punch's " + slot["name"]] = sheet.get_frame_texture("punch", 1)
+			for variant: String in slot["variants"]:
+				var sheet: SpriteFrames = load("%s%s/%s.res" % [PartFrames.DIR, slot["name"], variant])
+				out["the punch's %s %s" % [slot["name"], variant]] = sheet.get_frame_texture("punch", 1)
+	var blast := PixelFx.frames("blast_small", 20.0)
+	for frame in LavaSplash.FIRE_FRAMES:
+		out["the burst's frame %d" % frame] = blast.get_frame_texture("default", frame)
+	for width: int in WaterPixels.MOUND_WIDTHS:
+		out["the geyser's mound %d" % width] = WaterPixels._mound_picture(width)
 	return out
 
 

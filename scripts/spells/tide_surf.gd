@@ -163,11 +163,7 @@ func _physics_process(delta: float) -> void:
 		_shoved[body] -= delta
 		if _shoved[body] <= 0.0 or not is_instance_valid(body):
 			_shoved.erase(body)
-	var front := _shape_from(0.0)
-	var foot := Transform2D(0.0, global_position)
-	for body in SpellTargets.all(get_tree()):
-		if body == caster or _shoved.has(body) or not front.meets(Touching.of(body), foot):
-			continue
+	for body in _met_by_the_front():
 		_shoved[body] = shove_gap
 		var impulse := Motion.thrown(shoved, Vector2(direction, 0.0)) + Vector2(0.0, -float(shoved["up"]))
 		if body is Mob:
@@ -225,6 +221,28 @@ func _shape_from(back: float) -> Drawn:
 				Vector2(to.x, maxf(_ground_at(to.x), to.y) + 2.0),
 				Vector2(from.x, maxf(_ground_at(from.x), from.y) + 2.0)]))
 	return Drawn.new(pieces)
+
+
+## Who is not yet shoved and has the front of the water on them. (The water's shape is only worked
+## out when somebody is level with it.)
+func _met_by_the_front() -> Array[Node2D]:
+	var near: Dictionary = {}  # body -> its hitbox
+	for body: Node2D in SpellTargets.all(get_tree()):
+		if body == caster or _shoved.has(body):
+			continue
+		var hitbox := Touching.of(body)
+		if (hitbox.bounds.end.x >= global_position.x - CREST - ROLL
+				and hitbox.bounds.position.x <= global_position.x + CREST + ROLL):
+			near[body] = hitbox
+	var out: Array[Node2D] = []
+	if near.is_empty():
+		return out
+	var front := _shape_from(0.0)
+	var foot := Transform2D(0.0, global_position)
+	for body: Node2D in near:
+		if front.meets(near[body], foot):
+			out.append(body)
+	return out
 
 
 ## Whether the front of the wave has come to a wall. The ground under the wave is read only so far
