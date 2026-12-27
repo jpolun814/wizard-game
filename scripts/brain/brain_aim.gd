@@ -22,8 +22,11 @@ static func lead_of(leaves: String, who: Wizard, way: float) -> Vector2:
 	if leaves == "body":
 		return Vector2.ZERO
 	var from := (WizardStance.mouth(who, way) if leaves == "mouth"
+		else WizardStance.thrust_tip(who, way) if WizardShow.shifted(who)
 		else WizardStance.launch_tip(who, way))
-	return from - who.center()
+	# (from a wizard's middle whatever form they are in: a bear and a golem cast nothing, so this is of
+	# the wizard they change back to, and no form, seen or not, moves it)
+	return from - (who.global_position + WizardShow.center_offset())
 
 
 ## The way to point it so that it comes to `point`: for what falls as it flies, as far above the

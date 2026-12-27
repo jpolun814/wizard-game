@@ -183,11 +183,13 @@ func _attacks(out: Array[Dictionary], ready: Array) -> void:
 			var comes_out := brain.hand.slips.chance_read(spell, meant,
 				brain.hand.slips.aim_spread(spell))
 			var worth: float = found["value"] * comes_out
-			var score := worth - _price(spell, foe["dist"]) - _stroke_cost(name,
+			# (a bear and a golem reach farther past their middle: so much farther to get by them)
+			var beyond := FormBody.wider(FormBody.shown(foe))
+			var score := worth - _price(spell, float(foe["dist"]) + beyond) - _stroke_cost(name,
 				(foe["center"] as Vector2) - BrainAim.start(brain, spell, foe["center"]), true)
 			# it sets down past them: what lies there is part of the price
 			if spell.strikes["by"] == "dash":
-				var past: float = ((float(foe["dist"]) + AttackModel.HALF_BODY * 2.0)
+				var past: float = ((float(foe["dist"]) + AttackModel.HALF_BODY * 2.0 + beyond)
 						* signf((foe["center"] as Vector2).x - wizard.global_position.x))
 				score -= brain.threat.hazard_at(wizard.global_position + Vector2(past,
 					0.0)) * AttackModel.reaction_median() * comes_out

@@ -69,7 +69,10 @@ func look_about(delta: float) -> void:
 				known[id] = {"wizard": other, "at": other.global_position, "age": 0.0, "vel": moving,
 					"body": true}
 			else:
-				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - WizardShow.center_offset(),
+				# (what `seen_center` puts back on: the arrow's own point is where it takes their middle
+				# to be)
+				var middle := _middle(brain.picture.last_form(other))
+				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - middle,
 					"age": 0.0, "vel": moving, "body": false}
 		elif known.has(id):
 			known[id]["age"] += delta
@@ -138,7 +141,12 @@ func is_lure(other: Wizard) -> bool:
 
 ## The middle of a rival's body, where it thinks they stand.
 func seen_center(other: Wizard) -> Vector2:
-	return seen_feet(other) + WizardShow.center_offset()
+	return seen_feet(other) + _middle(brain.picture.form_of_rival(other))
+
+
+## How far over the feet the middle of a body of this form is.
+static func _middle(form: String) -> Vector2:
+	return Vector2(0.0, -FormBody.height(form) * 0.5)
 
 
 ## A Decoy looks like any wizard to everyone but its caster. It takes one for its caster unless it

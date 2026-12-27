@@ -428,7 +428,9 @@ func predict(seconds: float) -> Vector2:
 		var rise: float = moving.y * seconds + 0.5 * other.gravity * seconds * seconds
 		var floor_at := SpellTargets.ground_below(wizard.get_world_2d(), here + Vector2(lead.x, 0.0),
 			900.0)
-		lead.y = minf(rise, floor_at.y - 22.0 - here.y)
+		# (the middle of a taller body is farther over the ground it comes down on, a bear's less far)
+		var taller := (FormBody.height(picture.form_of_rival(other)) - Wizard.BODY_HEIGHT) * 0.5
+		lead.y = minf(rise, floor_at.y - 22.0 - taller - here.y)
 	# one that mostly steps the same way from a shot is led there: with that share of the odds it runs
 	# that way once it has had time to react
 	var lean := belief.dodge_lean(other)
