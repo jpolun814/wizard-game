@@ -126,21 +126,19 @@ static func _plan_halls(graph: WorldGraph) -> Dictionary:
 		var inside_x := -1  # the column of a mouth in the middle of a floor, where the ramp drops at once
 		if link.get("inside_a", false):
 			inside_x = link["pa"].x
-		elif link.get("inside_b", false):
-			inside_x = link["pb"].x
 		tunnels.append({"from": link["pa"], "to": link["pb"], "slope": link["slope"],
 			"surface_x": inside_x, "lid": inside_x >= 0, "air": link["air"],
 			"steps": link.has("steps"),
 			"line": WorldGraph.floor_line(link),
-			"row": link["pa"].y if link.get("inside_a", false) else link["pb"].y})
+			"row": link["pa"].y})
 		for end in [[link["a"], link["pa"], link.get("inside_a", false)],
-			[link["b"], link["pb"], link.get("inside_b", false)]]:
+			[link["b"], link["pb"], false]]:
 			var room: Dictionary = graph.rooms[end[0]]
 			var mouth: Vector2i = end[1]
 			if end[2]:
 				# A mouth in the middle of a floor: level ground behind it and under the lid that carries the
 				# floor over the ramp.
-				var way: int = signi(link["pb"].x - link["pa"].x) * (1 if end[0] == link["a"] else -1)
+				var way: int = signi(link["pb"].x - link["pa"].x)
 				plans[room["id"]]["pins"].append(Vector3i(mouth.x - EXIT_FLAT, mouth.x + LID_SPAN,
 					mouth.x) if way > 0 else Vector3i(mouth.x - LID_SPAN, mouth.x + EXIT_FLAT, mouth.x))
 				plans[room["id"]]["pits"].append(Vector2i(mouth.x,
@@ -258,8 +256,6 @@ static func _surface_profile(graph: WorldGraph, plan: Dictionary) -> Dictionary:
 static func _lid(cells: TileGrid, tunnel: Dictionary) -> void:
 	var mouth_x: int = tunnel["surface_x"]
 	var way: int = 1 if tunnel["to"].x > tunnel["from"].x else -1
-	if mouth_x != tunnel["from"].x:
-		way = -way  # the interior mouth is the `to` end, so the ramp runs the other way
 	var row: int = tunnel["row"]
 	for k in range(LID_GAP, LID_SPAN):
 		for r in range(row, row + LID_ROWS):
