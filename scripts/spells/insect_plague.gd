@@ -99,8 +99,7 @@ func _nearest_wizard() -> Wizard:
 ## Where insect `k` is at an age, from the swarm's middle: the box of its picture. It is where it
 ## is drawn and where it stings. A swarm that is scattering flies apart.
 func insect_box(k: int, age: float) -> Rect2:
-	var phase := float(k) * 2.399  # spread round, no two alike
-	var round_it := age * (2.2 + 0.3 * float(k % 4)) + phase
+	var round_it := _round(k, age)
 	var at := Vector2(cos(round_it),
 		sin(round_it * 1.3)) * RADIUS * (0.35 + 0.65 * fmod(float(k) * 0.37, 1.0))
 	if _thinning >= 0.0:
@@ -114,22 +113,38 @@ static func insect_frame(k: int, age: float) -> int:
 	return int(age * 18.0 + float(k)) % 2
 
 
-## The shape of a frame: the hull round its pixels, from the box's top left corner.
-static func frame_shape(frame: int) -> ConvexPolygonShape2D:
+## True while insect `k` flies to the left in its round, and so is turned that way (the picture has
+## its head to the right).
+static func insect_faces_left(k: int, age: float) -> bool:
+	return sin(_round(k, age)) > 0.0
+
+
+## The shape of a picture: the hull round its pixels, from the box's top left corner.
+static func frame_shape(frame: int, left: bool) -> ConvexPolygonShape2D:
 	if _hulls.is_empty():
 		var image := ART.get_image()
 		var wide := image.get_width() / 2
 		for f in 2:
 			var corners := PackedVector2Array()
+			var mirrored := PackedVector2Array()
 			for x in wide:
 				for y in image.get_height():
 					if image.get_pixel(f * wide + x, y).a > 0.0:
 						for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
-							corners.append(Vector2(x, y) + corner)
-			var hull := ConvexPolygonShape2D.new()
-			hull.set_point_cloud(corners)
-			_hulls.append(hull)
-	return _hulls[frame]
+							var at := Vector2(x, y) + corner
+							corners.append(at)
+							mirrored.append(Vector2(wide - at.x, at.y))
+			for points: PackedVector2Array in [corners, mirrored]:
+				var hull := ConvexPolygonShape2D.new()
+				hull.set_point_cloud(points)
+				_hulls.append(hull)
+	return _hulls[frame * 2 + int(left)]
+
+
+## Insect `k`'s round: the angle it has flown to.
+static func _round(k: int, age: float) -> float:
+	var phase := float(k) * 2.399  # spread round, no two alike
+	return age * (2.2 + 0.3 * float(k % 4)) + phase
 
 
 ## Adds to each body what the insects touching it now take in `delta` seconds. The caster is passed
@@ -138,7 +153,7 @@ func _touch(delta: float) -> void:
 	var shapes: Array[Shape2D] = []
 	var places: Array[Transform2D] = []
 	for k in insects:
-		shapes.append(frame_shape(insect_frame(k, _age)))
+		shapes.append(frame_shape(insect_frame(k, _age), insect_faces_left(k, _age)))
 		places.append(Transform2D(0.0, global_position + insect_box(k, _age).position))
 	var reach := _reach()
 	for body: Node2D in SpellTargets.all(get_tree()):
@@ -251,7 +266,10 @@ func danger_at(point: Vector2) -> bool:
 func _draw() -> void:
 	var frame_width := ART.get_width() / 2
 	for k in insects:
-		draw_texture_rect_region(ART, insect_box(k, _age),
+		var box := insect_box(k, _age)
+		if insect_faces_left(k, _age):
+			box.size.x = -box.size.x  # (the same place, the picture mirrored)
+		draw_texture_rect_region(ART, box,
 			Rect2(insect_frame(k, _age) * frame_width, 0, frame_width, ART.get_height()))
 
 
