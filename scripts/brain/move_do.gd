@@ -863,7 +863,7 @@ func _tell(what: String) -> void:
 func _over_wait(step: String, expected: float, waited: float) -> bool:
 	var to: Vector2i = _legs[_at].to if active() else goal
 	var counts: Dictionary = _given_up.get(to, {})
-	if waited <= BrainMoves.wait(step, expected + brain.reaction_time(), int(counts.get(step, 0))):
+	if waited <= BrainMoves.wait(expected + brain.reaction_time(), int(counts.get(step, 0))):
 		return false
 	counts[step] = int(counts.get(step, 0)) + 1
 	_given_up[to] = counts

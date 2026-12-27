@@ -2,10 +2,9 @@ class_name PlanKit
 extends RefCounted
 
 ## Pure-data snapshot of what a MovePlan reads during worker-thread search: which tiles the wizard
-## has seen and its stamina value curve. Optional Callables are kept as fallbacks
-## for isolated tests that pass them directly instead of snapshotted data.
+## has seen and its stamina value curve. An optional price Callable is kept for isolated
+## tests that pass it directly instead of snapshotted data.
 
-var knows := Callable()
 var knows_view := Rect2()
 var knows_seen := {}
 var has_knows_snap := false
@@ -18,7 +17,6 @@ var has_stam_snap := false
 
 
 func _init(kit: Dictionary) -> void:
-	knows = kit.get("knows", Callable())
 	if kit.has("knows_view"):
 		knows_view = kit["knows_view"]
 		knows_seen = kit.get("knows_seen", {})
@@ -36,8 +34,6 @@ func knows_tile(tile: Vector2i) -> bool:
 		var ft := MoveMap.feet(tile)
 		var sq := Vector2i((ft / (Vector2(BrainExplore.SQUARE) * float(MoveMap.TILE))).floor())
 		return knows_view.has_point(ft) or knows_seen.has(sq)
-	if knows.is_valid():
-		return knows.call(tile)
 	return true
 
 

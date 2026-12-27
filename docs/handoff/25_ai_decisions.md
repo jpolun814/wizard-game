@@ -123,7 +123,7 @@ along a way it is already walking is not put to the price.
 
 Typed values that limit computing, not choices: `MoveDo.THOUGHT`, `OUT_EVERY`, `SUPPOSE`, `SUPPOSE_ROOM`, `AROUND`, `WAY_OUT`; `MovePlan.AIR_CASTS`, `FLY_MOST`,
 `STEEPS`, `THROWS`, `RIDE_MOST`, `STATE_BITS`, `PERILS_MOST`, `NEAR_PERIL`, `SHORT_WALK`, `SHORTCUT_PLACES`, `GREED` (weighted A*), `UP_PACE`, `LEAN_EVERY`,
-`LEAN_WITHIN`; `BrainPlaces.STEPS`, `SAMPLE`, `PAST`; `BrainGoals.EVERY`;
+`LEAN_WITHIN`; `BrainPlaces.STEPS`, `PAST`; `BrainGoals.EVERY`;
 `BrainExplore.SQUARE` and `RINGS`; `BrainNotice.AGAIN`; `SkyPlaces.WAYS` and `OUT`; the two degrees to which `MovePlan` tells dragged strokes apart (a stroke drawn over a moving view is judged by what the game's own reader makes of it,
 and carries where it then points), `ThreatModel.GRAIN` (the tables of what each rival could do are made again, no sooner than the median reaction time, only when what they are made from changes: its own shield, states, veil, health, motion or attack rate, or a rival's distance, hold, health, stamina or what they are believed to hold and cast; distance, health and stamina told apart to 32; what stands between and overhead is looked at again at every look), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); `BrainGoals.next_point` (six steps).
 

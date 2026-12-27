@@ -302,26 +302,10 @@ func square_at(tile: Vector2i) -> Vector2i:
 	return square_of(Vector2(tile * WizardRoute.TILE))
 
 
-## Whether a way to an unexplored square goes only over ground it has seen, and the square itself or
-## ground next to where it stands: a person
-## exploring knows the ground they have seen, not the ground beyond, so they go to the edge of what
-## they know and look. (The map of the ways is
-## the whole world's; this keeps the brain to the part a person would know.)
-func through_known(path: Array[Vector2i], start: Vector2i, target: Vector2i) -> bool:
-	var here := square_of(Vector2(start.x * WizardRoute.TILE, start.y * WizardRoute.TILE))
-	var there := square_of(Vector2(target.x * WizardRoute.TILE, target.y * WizardRoute.TILE))
-	for tile in path:
-		var sq := square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))
-		if (seen.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1)
-				or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1)):
-			continue
-		return false
-	return true
-
-
 ## The squares a way may go through when it is looked for over ground it has seen: what it has seen,
 ## and the ground next to where it stands and where
-## it is bound (the same allowance `through_known` makes). A search over these squares only is the
+## it is bound (a person exploring knows the ground they have seen, not the ground beyond). A
+## search over these squares only is the
 ## search a person would make, and far smaller.
 ## The squares are `seen` and what this gives: only the ground beside the two ends, so `seen` is not
 ## copied for each search (it grows with the match).
@@ -344,7 +328,7 @@ func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var here := square_at(from)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
-			# (the ground next to where it stands, as `through_known` has it)
+			# (the ground next to where it stands is known to it)
 			also[here + Vector2i(dx, dy)] = true
 	var path := brain.travel.raw_path(from, to, seen, also)
 	while not path.is_empty() and not seen.has(square_at(path[-1])):

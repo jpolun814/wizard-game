@@ -107,7 +107,7 @@ func test_an_ai_sees_spores_and_a_breath_of_fire_where_they_are() -> void:
 	_add(breath)
 	await wait_physics_frames(3)
 	_brain.notice.look()
-	var known: Array = _brain.notice.bearing_on(&"danger", _floor(-26))
+	var known: Array = _brain.notice.bearing_on(&"danger")
 	assert_true(known.has(spores), "spores")
 	assert_true(known.has(breath), "fire breath")
 
@@ -173,11 +173,11 @@ func test_a_hound_marks_an_avalanche_where_it_rumbles_and_runs() -> void:
 
 func test_an_ai_sees_an_avalanche_where_it_is() -> void:
 	var slide := _avalanche(20, 0.5)
-	assert_false(_brain.notice.bearing_on(&"danger", _floor(20)).has(slide), "out of its sight")
+	assert_false(_brain.notice.bearing_on(&"danger").has(slide), "out of its sight")
 	_me.global_position = _floor(20)
 	await wait_physics_frames(2)
 	_me.eyes.snap()
-	assert_true(_brain.notice.bearing_on(&"danger", _floor(20)).has(slide), "before its eyes")
+	assert_true(_brain.notice.bearing_on(&"danger").has(slide), "before its eyes")
 
 
 ## With none running there is nothing to see, at the world's origin or anywhere.
@@ -187,7 +187,7 @@ func test_no_avalanche_is_seen_between_slides() -> void:
 	await wait_physics_frames(2)
 	_me.eyes.snap()
 	_brain.notice.look()
-	assert_false(_brain.notice.bearing_on(&"danger", Vector2.ZERO).has(slide))
+	assert_false(_brain.notice.bearing_on(&"danger").has(slide))
 
 
 func test_an_ai_knows_the_closing_walls_once_one_is_before_its_eyes() -> void:
@@ -201,7 +201,7 @@ func test_an_ai_knows_the_closing_walls_once_one_is_before_its_eyes() -> void:
 	await wait_physics_frames(2)
 	_me.eyes.snap()
 	_brain.notice.look()
-	assert_true(_brain.notice.bearing_on(&"danger", Vector2.ZERO).has(walls))
+	assert_true(_brain.notice.bearing_on(&"danger").has(walls))
 
 
 ## Thorns are not known of just because the world's origin, where their node is, is in sight.
@@ -212,7 +212,7 @@ func test_an_ai_does_not_know_of_thorns_it_cannot_see() -> void:
 	_me.eyes.snap()
 	assert_true(_me.eyes.sees_point(Vector2.ZERO), "the origin is in sight")
 	_brain.notice.look()
-	assert_false(_brain.notice.bearing_on(&"danger", _floor(38)).has(thorns))
+	assert_false(_brain.notice.bearing_on(&"danger").has(thorns))
 
 
 ## A storm is seen by its cloud: standing where its stones fall shows an AI no storm it cannot see.
@@ -225,7 +225,7 @@ func test_an_ai_does_not_know_of_a_storm_whose_cloud_it_cannot_see() -> void:
 	var cloud := _floor(0) + Vector2(0.0, -500.0)
 	assert_false(_me.eyes.sees_point(cloud), "the cloud is out of its view")
 	_brain.notice.look()
-	assert_false(_brain.notice.bearing_on(&"danger", _floor(0)).has(hail))
+	assert_false(_brain.notice.bearing_on(&"danger").has(hail))
 
 
 ## What a look ahead finds off the straight way is marked by the search that follows, or the hound

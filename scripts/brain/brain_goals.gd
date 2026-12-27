@@ -323,40 +323,12 @@ func _bond_value(school: String) -> float:
 	return worth.bond_value(school)
 
 
-func _future_worth(familiar: String) -> float:
-	return worth.future_worth(familiar)
-
-
-func _known_of(school: String) -> Array:
-	return worth.known_of(school)
-
-
 func _level_gain(pickup: SeenPage) -> float:
 	return worth.level_gain(pickup)
 
 
-func _level_gain_of(names: Array, bonus := 0, new := false) -> float:
-	return worth.level_gain_of(names, bonus, new)
-
-
-func _spell_worth(name: String, level: int) -> float:
-	return worth.spell_worth(name, level)
-
-
 func _sealed_value(pickup: SeenPage) -> float:
 	return worth.sealed_value(pickup)
-
-
-func _usable_pages() -> Array:
-	return worth.usable_pages()
-
-
-func _mean_worth(names: Array, levels := false) -> float:
-	return worth.mean_worth(names, levels)
-
-
-func _page_worth(name: String) -> float:
-	return worth.page_worth(name)
 
 
 func _kit_blow(names: Array, levels := {}) -> float:

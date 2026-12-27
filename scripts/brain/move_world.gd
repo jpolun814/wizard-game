@@ -231,8 +231,7 @@ static func kit(go: MoveDo) -> Dictionary:
 		"fallen": go.brain.travel.fallen.duplicate(),
 		"spells": spells, "levels": levels, "body": FormBody.of(go.wizard),
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
-		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),
-		"keep": 0.0}
+		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell)}
 	out["perils"] = (go.brain.notice.perils_known().filter(func(node: Object) -> bool:
 			return not (node.has_method("peril_kind") and WizardStatus.proof_against(go.wizard,
 				node.peril_kind()))))

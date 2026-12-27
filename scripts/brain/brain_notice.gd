@@ -323,7 +323,7 @@ func perils_on_me(point: Vector2) -> Array[Dictionary]:
 ## The things of a group that bear on a place: those it has set eyes on, and those on its screen
 ## now (a thing off its screen that it has never seen does not bear on a place for it, even one it
 ## can see).
-func bearing_on(group: StringName, _point: Vector2) -> Array:
+func bearing_on(group: StringName) -> Array:
 	_fresh()
 	if not _groups.has(group):
 		_groups[group] = wizard.get_tree().get_nodes_in_group(group).filter(
