@@ -49,9 +49,16 @@ func test_a_gamepad_turns_the_pages() -> void:
 	assert_eq(_left_page(), "1", "and back")
 
 
+## Where the engine hands on what the system sends: between frames, never inside a physics one. An
+## event made in one is stamped as of the next, and `UiPush` does not take it for a new push.
+func _between_frames() -> void:
+	await get_tree().process_frame
+
+
 func _tap(button: InputEventJoypadButton) -> void:
 	for pressed: bool in [true, false]:
 		button.pressed = pressed
+		await _between_frames()
 		Input.parse_input_event(button.duplicate())
 		await wait_process_frames(3)
 	await wait_seconds(0.4)
@@ -64,11 +71,13 @@ func test_one_push_of_a_stick_turns_one_leaf() -> void:
 	stick.axis = JOY_AXIS_LEFT_X
 	for tilt: float in [0.6, 0.8, 1.0]:
 		stick.axis_value = tilt
+		await _between_frames()
 		Input.parse_input_event(stick.duplicate())
 		await wait_process_frames(3)
 	await wait_seconds(0.4)
 	assert_eq(_left_page(), "3")
 	stick.axis_value = 0.0
+	await _between_frames()
 	Input.parse_input_event(stick.duplicate())
 	await wait_process_frames(3)
 
@@ -78,6 +87,7 @@ func _press(action: StringName) -> void:
 	event.action = action
 	for pressed: bool in [true, false]:
 		event.pressed = pressed
+		await _between_frames()
 		Input.parse_input_event(event.duplicate())
 		await wait_process_frames(1)
 
