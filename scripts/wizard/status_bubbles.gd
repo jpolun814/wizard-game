@@ -69,6 +69,8 @@ const TIPS := {
 }
 const MIDDLE := Vector2(0.0, -34.0)
 
+static var _places := {}  # k -> place_of(k): the ring is walked once for each
+
 var wizard: Wizard
 var _active: Array[String] = []   # in the order they began
 var _left := {}                   # name -> seconds left now, or -1 when there is no clock to it
@@ -226,6 +228,8 @@ func layer() -> Node2D:
 ## outside the first. A bubble always takes the next place, so where to look never changes with how
 ## many there are.
 func place_of(k: int) -> Vector2:
+	if _places.has(k):
+		return _places[k]
 	var round_index := k / PER_ROUND
 	var rx := WIZARD_RX + round_index * ROUND_STEP
 	var ry := WIZARD_RY + round_index * ROUND_STEP
@@ -238,7 +242,8 @@ func place_of(k: int) -> Vector2:
 		var here := Vector2(sin(angle) * rx, -cos(angle) * ry)  # from the top, going clockwise
 		walked += here.distance_to(last)
 		last = here
-	return MIDDLE + last
+	_places[k] = MIDDLE + last
+	return _places[k]
 
 
 ## The name of the state whose bubble is under a point on the layer, or "".

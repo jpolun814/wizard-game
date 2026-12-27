@@ -11,23 +11,7 @@ const SIGHT := 90.0  # how far you can see inside an eclipse
 # the most lit patches the veil cuts out of the dark at once (the nearest to the one watching, when
 # there are more)
 const VEIL_LIGHTS := 16
-const VEIL_SHADER := """
-shader_type canvas_item;
-uniform vec2 size;
-uniform vec2 center;
-uniform float radius;
-uniform float strength;
-uniform vec4 lights[16];
-void fragment() {
-	vec2 p = UV * size;
-	// (the same dark as `dark_at` below, which says who is hidden by it)
-	float dark = mix(0.3, 1.0, smoothstep(radius * 0.75, radius * 1.25, distance(p, center)));
-	for (int i = 0; i < 16; i++) {
-		dark *= smoothstep(lights[i].z * 0.45, lights[i].z, distance(p, lights[i].xy));
-	}
-	COLOR = vec4(0.02, 0.0, 0.06, dark * strength);
-}
-"""
+const VEIL_SHADER := preload("res://scripts/spells/eclipse_veil.gdshader")
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var life := LIFE  # grown with the level in _ready
@@ -117,10 +101,8 @@ func _make_veil() -> void:
 	_veil = ColorRect.new()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.color = Color.WHITE
-	var shader := Shader.new()
-	shader.code = VEIL_SHADER
 	_veil.material = ShaderMaterial.new()
-	(_veil.material as ShaderMaterial).shader = shader
+	(_veil.material as ShaderMaterial).shader = VEIL_SHADER
 	layer.add_child(_veil)
 	_veil.visible = false
 

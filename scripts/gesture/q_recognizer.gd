@@ -4,10 +4,11 @@ extends RefCounted
 ## The $Q point-cloud recognizer, ported to GDScript from its authors' JavaScript version
 ## (https://depts.washington.edu/acelab/proj/dollar/qdollar.html). It ignores which way and in what
 ## order a shape was drawn.
-## The steps and constants are theirs; do not tune them here. Two differences: a stroke here is
-## always one line (the original also takes several),
-## and a lookup-table cell is kept inside the table (the original's rounding can step one past its
-## edge).
+## The steps and constants are theirs; do not tune them here. Three differences: a stroke here is
+## always one line (the original also takes several); a lookup-table cell is kept inside the table
+## (the original's rounding can step one past its edge); and a drawn stroke's table is filled cell
+## by cell as it is looked up, with what the whole table would hold, since the examples look in a
+## small part of it and filling all of it was a third of the time a reading took.
 ##
 ## Vatavu, R.-D., Anthony, L. and Wobbrock, J.O. (2018). $Q: A super-quick, articulation-invariant
 ## stroke-gesture recognizer
@@ -56,7 +57,8 @@ class Cloud:
 	var name: String
 	var points: PackedVector2Array
 	var cells: Array[Vector2i] = []  # each point's cell in the table
-	var lut := PackedInt32Array()    # for every cell, the nearest point (x * LUT_SIZE + y)
+	# for every cell, the nearest point (x * LUT_SIZE + y); -1 in one not yet asked for
+	var lut := PackedInt32Array()
 
 
 func add_template(name: String, points: PackedVector2Array) -> void:
@@ -74,7 +76,7 @@ func add_clouds(clouds: Array) -> void:
 ## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`,
 ## when given, are the only names looked at.
 func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
-	return recognize_cloud(make_cloud("", points), accepted)
+	return recognize_cloud(make_cloud("", points, false), accepted)
 
 
 ## The same for a stroke already made ready (see StrokeReader, which makes it once for the several
@@ -95,8 +97,9 @@ func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	return {"name": found, "score": 1.0 / best if best > 1.0 else 1.0}
 
 
-## Null for a stroke with no length, which has no shape.
-static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
+## Null for a stroke with no length, which has no shape. `all_cells` is for an example, which is
+## kept and saved with all its table (see the difference above).
+static func make_cloud(name: String, points: PackedVector2Array, all_cells := true) -> Cloud:
 	if _path_length(points) <= 0.0:
 		return null
 	var cloud := Cloud.new()
@@ -107,7 +110,11 @@ static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
 			roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
 		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1),
 			mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
-	cloud.lut = _compute_lut(cloud.cells)
+	if all_cells:
+		cloud.lut = _compute_lut(cloud.cells)
+	else:
+		cloud.lut.resize(LUT_SIZE * LUT_SIZE)
+		cloud.lut.fill(-1)
 	return cloud
 
 
@@ -188,6 +195,18 @@ static func _compute_lut(cells: Array[Vector2i]) -> PackedInt32Array:
 	return lut
 
 
+## One cell of `_compute_lut`'s table: the nearest point, the first of equals.
+static func _nearest(cells: Array[Vector2i], cell: Vector2i) -> int:
+	var best := 0x7fffffff
+	var found := 0
+	for i in cells.size():
+		var d := (cells[i] - cell).length_squared()
+		if d < best:
+			best = d
+			found = i
+	return found
+
+
 static func _cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> float:
 	var n := candidate.points.size()
 	var step := int(sqrt(n))
@@ -245,7 +264,12 @@ static func _lower_bound(from: Cloud, to: Cloud, step: int) -> PackedFloat64Arra
 	summed.resize(n)
 	for i in n:
 		var cell := from.cells[i]
-		var d := from.points[i].distance_squared_to(to.points[to.lut[cell.x * LUT_SIZE + cell.y]])
+		var at := cell.x * LUT_SIZE + cell.y
+		var near := to.lut[at]
+		if near < 0:
+			near = _nearest(to.cells, cell)
+			to.lut[at] = near
+		var d := from.points[i].distance_squared_to(to.points[near])
 		summed[i] = d if i == 0 else summed[i - 1] + d
 		bound[0] += (n - i) * d
 	for i in range(step, n, step):

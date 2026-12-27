@@ -113,7 +113,10 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
 		| (Wizard.OILED if w.oiled_time > 0.0 else 0)
 		| SelfMending.marks_of(w))
-	w.shown_states = shown_states_of(w)
+	# (only a likeness reads these, and writing them out looks through everything a wizard can be in,
+	# so it is not done while there is no other machine to have one)
+	if Net.online():
+		w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
 	elif Net.netserver:
