@@ -221,13 +221,18 @@ func test_the_barrier_goes_round_the_body_shown() -> void:
 			_step(wizard, GolemForm.RISE_TIME + GolemForm.STAND_TIME + 0.1)
 		var box := Touching.of(wizard).bounds
 		var middle := wizard.global_position + wizard.barrier.position
-		var reach := BarrierBubble.RADIUS * wizard.barrier.scale.x
+		var side: float = PixelArt.FX["shield_" + form]["size"].x
+		assert_eq(_bubble_side(wizard), side, "the %s's own strip" % form)
+		assert_almost_eq(side, 96.0 + 2.0 * (BarrierBubble.radius_round(form) - 50.0), 1.0,
+			"as far round its body as round a wizard's")
+		var reach := side * 0.5 - 3.0  # (its rim)
 		for corner: Vector2 in [box.position, box.end, Vector2(box.position.x, box.end.y),
 			Vector2(box.end.x, box.position.y)]:
 			assert_lt(middle.distance_to(corner), reach, "%s: the corner at %s" % [form, corner])
 		wizard.get(form).call("end")
 		_step(wizard, 0.1)
-		assert_eq(wizard.barrier.scale, Vector2.ONE, "a wizard's again")
+		assert_eq(_bubble_side(wizard), 96.0, "a wizard's again")
+		assert_eq(wizard.barrier.scale, Vector2.ONE, "never enlarged")
 		assert_eq(wizard.barrier.position, Vector2(0.0, -39.0))
 
 
@@ -239,3 +244,10 @@ func test_a_state_asked_for_before_the_next_tick_has_them_placed() -> void:
 	var told := WizardState.snapshot(wizard)
 	assert_false(told["bear_on"])
 	assert_true(ChangeBack._clear(wizard, "", told["position"] + Vector2.UP), "clear of the rock")
+
+
+## How wide the bubble drawn now is.
+func _bubble_side(wizard: Wizard) -> float:
+	var bubble := wizard.barrier.get_child(0) as AnimatedSprite2D
+	assert_eq(bubble.scale, Vector2.ONE)
+	return bubble.sprite_frames.get_frame_texture("default", 0).get_size().x

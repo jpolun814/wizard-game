@@ -6,6 +6,7 @@ extends Node2D
 ## fades out over its last moments. It is made once, hidden, and lives as long as the wizard does.
 
 const RADIUS := 50.0
+const FPS := 10.0  # of the bubble's own turning
 const FADE_OVER := 0.4  # it fades out over this many seconds
 
 var _left := 0.0
@@ -19,14 +20,13 @@ func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	position = middle
 	z_index = 2
 	# The bubble itself, round the wizard's middle.
-	_bubble = PixelFx.sprite("shield", 10.0)
+	_bubble = PixelFx.sprite("shield", FPS)
 	_bubble.material = Fx.additive()
 	_bubble.visible = false
 	add_child(_bubble)
 	# Air, not force: wind swirls round the wizard inside a faint pale bubble.
 	_swirl = Sprite2D.new()
 	_swirl.texture = Fx.tex("twirl_01")
-	_swirl.scale = Vector2.ONE * (RADIUS * 2.2 / Fx.TEX_SIZE)
 	_swirl.material = Fx.additive()
 	_swirl.visible = false
 	add_child(_swirl)
@@ -35,7 +35,6 @@ func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	_sparkles = CPUParticles2D.new()
 	_sparkles.z_index = -2
 	_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-	_sparkles.emission_sphere_radius = RADIUS
 	_sparkles.amount = 14
 	_sparkles.lifetime = 0.5
 	_sparkles.direction = Vector2.ZERO
@@ -52,6 +51,7 @@ func _init(middle: Vector2 = Vector2.ZERO) -> void:
 	_sparkles.material = Fx.additive()
 	_sparkles.emitting = false
 	add_child(_sparkles)
+	_reach(RADIUS)
 
 
 ## How far the Barrier reaches round a body of this form: past the corners of its box by as much
@@ -61,10 +61,21 @@ static func radius_round(form: String) -> float:
 		RADIUS + (FormBody.size(form).length() - FormBody.size("").length()) * 0.5)
 
 
-## Puts it round the body the wizard has now (see FormBody.fit). The whole bubble grows with it.
+## Puts it round the body the wizard has now (see FormBody.fit): the bubble drawn for that body
+## (tools/make_effect_art.py), and the wind and the sparkles as far out.
 func fit(w: Wizard) -> void:
 	position = WizardShow.center_offset(w)
-	scale = Vector2.ONE * (radius_round(FormBody.of(w)) / RADIUS)
+	var form := FormBody.of(w)
+	var strip := PixelFx.frames("shield" if form == "" else "shield_" + form, FPS, true)
+	if _bubble.sprite_frames != strip:
+		_bubble.sprite_frames = strip
+		_bubble.play("default")
+		_reach(radius_round(form))
+
+
+func _reach(radius: float) -> void:
+	_swirl.scale = Vector2.ONE * (radius * 2.2 / Fx.TEX_SIZE)
+	_sparkles.emission_sphere_radius = radius
 
 
 ## How many seconds the Barrier has left (zero when it is down), as the wizard has it each frame.

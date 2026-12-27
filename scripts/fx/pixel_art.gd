@@ -45,6 +45,8 @@ const FX := {
 	"dark_orb_48": {"size": Vector2(48, 48), "frames": 6},
 	"wind_bolt": {"size": Vector2(32, 32), "frames": 6},
 	"shield": {"size": Vector2(96, 96), "frames": 6},
+	"shield_bear": {"size": Vector2(132, 132), "frames": 6},
+	"shield_golem": {"size": Vector2(156, 156), "frames": 6},
 	"vortex": {"size": Vector2(300, 300), "frames": 24},
 	"ring": {"size": Vector2(120, 120), "frames": 15},
 	"rocket": {"size": Vector2(48, 20), "frames": 4},
