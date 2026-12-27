@@ -196,7 +196,8 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 				continue
 			var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
 			# (a reach is measured from where the spell starts)
-			var lead := BrainAim.lead(row["spell"], wizard, signf(to.x - from.x))
+			var lead := brain.threat.leads.lead((row["spell"] as Spell).leaves, wizard,
+				signf(to.x - from.x))
 			if dist > reach and (from + lead).distance_to(to) > reach:
 				continue
 			var worth := float(row["worth"])
