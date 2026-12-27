@@ -429,7 +429,7 @@ func _portals(start: Vector2i) -> void:
 		var value := gross - harm - _leap_price(found["path"])
 		scored.append({"kind": "portal", "portal": found["portal"], "path": found["path"], "value": value,
 			"gross": gross, "harm": harm,
-			"rate": _score(value, _seconds(WorldNav.length(found["path"])), found["portal"]["id"])})
+			"rate": _score(value, _seconds(found["tiles"]), found["portal"]["id"])})
 
 
 func _rivals(start: Vector2i) -> void:

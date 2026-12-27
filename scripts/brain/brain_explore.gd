@@ -361,21 +361,34 @@ func _left_open(portal: Dictionary) -> float:
 	return maxf(PortalField.LIFETIME - brain.notice.known_for(portal["id"]), 0.0) * 0.5
 
 
-## The open portal it knows of nearest by the way it must walk, as {"portal", "path"}.
+## The open portal it knows of nearest by the way it must walk, as {"portal", "path", "tiles"}.
 func nearest_portal(start: Vector2i) -> Dictionary:
 	var best := {}
 	for portal: Dictionary in brain.notice.portals():
 		if portal["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
 			continue
-		var path: Array[Vector2i] = brain.travel.find_path(start,
-			wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"]))))
+		var to := _portal_tile(portal)
+		var path: Array[Vector2i] = brain.travel.find_path(start, to)
+		if path.is_empty():
+			continue
+		var tiles := tiles_to(path, to)
 		# (open long enough to be walked to)
-		if (not path.is_empty()
-				and brain.picture.paces().covered(_left_open(portal)) > WorldNav.length(path)
-				* WizardRoute.TILE and (best.is_empty()
-				or WorldNav.length(path) < WorldNav.length(best["path"]))):
-			best = {"portal": portal, "path": path}
+		if (brain.picture.paces().covered(_left_open(portal)) > tiles * WizardRoute.TILE
+				and (best.is_empty() or tiles < best["tiles"])):
+			best = {"portal": portal, "path": path, "tiles": tiles}
 	return best
+
+
+## The tile it would stand on to go in by a portal.
+func _portal_tile(portal: Dictionary) -> Vector2i:
+	return wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"])))
+
+
+## How far a place is, in tiles, by a way toward it. A way may stop where the ground it has seen
+## does: what is left counts as the crow flies, as it does for a page it knows no way to. Counted
+## by the way alone, a portal it could only set out for looked nearer than one it could walk into.
+static func tiles_to(path: Array[Vector2i], to: Vector2i) -> float:
+	return WorldNav.length(path) + Vector2(to - path[-1]).length()
 
 
 ## Whether there is a walk from one tile back to another, over ground it has seen (a person does not
