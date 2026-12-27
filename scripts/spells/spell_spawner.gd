@@ -105,7 +105,7 @@ func _trace_from_staff(c: SpellCast) -> void:
 		return
 	var to := c.center() if c.targeting == "shape" and not c.line().is_empty() else c.origin
 	var school: String = SpellData.spells[c.spell].school if SpellData.spells.has(c.spell) else ""
-	StaffTracer.launch(_arena, WizardShow.launch_tip(c.caster), to,
+	StaffTracer.launch(_arena, c.gem(), to,
 		SpellData.SCHOOL_COLORS.get(school, Color(0.8, 0.8, 1.0)), c.caster)
 
 

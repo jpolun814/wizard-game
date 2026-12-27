@@ -95,6 +95,34 @@ func test_an_aimed_attack_is_offered_only_where_its_stroke_is_read() -> void:
 			assert_eq(got, [name] as Array[String], "%s at %d" % [name, angle])
 
 
+func test_a_way_the_table_allows_is_read_wherever_the_pen_is() -> void:
+	# (#430: a way measured in one place was on a reading's edge, and read as another spell in others)
+	var got: Array[String] = []
+	_me.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float,
+			_i: Dictionary) -> void: got.append(spell))
+	_me.caster.read_lag = 0
+	_me.caster.casts = false
+	_me.caster.predicts = true
+	var wrong := {}
+	for name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[name]
+		for span: Array in BrainStrokes.drift_table().get(name, {}).get("misread", []):
+			# (where the reading changes: the nearest ways the table lets it be aimed)
+			for degrees: int in [int(span[0]) - BrainStrokes.READ_EVERY,
+					int(span[1]) + BrainStrokes.READ_EVERY]:
+				var shape := BrainStrokes.densify(BrainShapes.drawn(spell, deg_to_rad(degrees)))
+				for k in 8:
+					var drawing := InputRecord.new()
+					drawing.buttons = spell.buttons
+					drawing.cursor = BrainShapes.put(shape, _me.center() + Vector2(0.37, 0.73) * k)
+					got.clear()
+					_me.caster.read(drawing)
+					_me.caster.read(InputRecord.new())
+					if got != ([name] as Array[String]):
+						wrong["%s at %d as %s" % [name, degrees, got]] = true
+	assert_eq(wrong.keys(), [])
+
+
 func test_an_eagle_drawn_by_a_wandering_hand_stands_what_it_is_thought_to() -> void:
 	# (#115: a slide it was held to stand bent it into a Spore Puff once the hand wandered too)
 	var spell: Spell = SpellData.spells["Eagle"]

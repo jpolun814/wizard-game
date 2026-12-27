@@ -6,6 +6,17 @@ extends "res://tests/support/brain_test.gd"
 const BEARINGS := [-90.0, 90.0, 0.0, 180.0, -45.0, -135.0, 45.0, 135.0]
 const FAR := [90.0, 270.0]
 const HIGH := 330.0  # how far over the floor it hangs, so that a rival fits under it
+# The bearings (from its middle) at which a spell may be refused, for the gem is ahead of the body
+# and under it: from there such a mark lies steeper than from the middle, past what the game reads.
+# Water Jet, upward: steeper than about 53 degrees its cone is an Icicles V (`misread` in
+# data/ai/stroke_drift.json; the owner keeps that limit, #295). Lodestone and Thorn Whip: their
+# shapes are read only within 45 degrees of level (`BrainStrokes.TILT_MOST`), and Thorn Whip's
+# downward ones are misread besides.
+const MAY_REFUSE := {
+	"Water Jet": [-45.0, -135.0],
+	"Lodestone": [-45.0, -135.0, 45.0, 135.0],
+	"Thorn Whip": [-45.0, -135.0, 45.0, 135.0],
+}
 
 var _misses := PackedStringArray()
 var _aim := INF  # the angle the game read from the last stroke
@@ -94,7 +105,7 @@ func _passes(spell: String) -> float:
 	var does: Dictionary = SpellData.spells[spell].strikes
 	var speed: float = does.get("speed", 100000.0)
 	var way := Vector2.from_angle(_aim)
-	var from := SpellCast.start_of(SpellData.spells[spell], _me, _aim, WizardShow.launch_tip(_me))
+	var from := SpellCast.start_of(SpellData.spells[spell], _me, _aim, WizardStance.launch_tip(_me))
 	var least := INF
 	var last := from
 	for k in range(1, 2001):
@@ -113,6 +124,7 @@ func _strikes(spell: String, weapon: String, bearings: Array, far: Array) -> voi
 		for gap: float in far:
 			for facing: float in [1.0, -1.0]:
 				_me.facing = facing
+				_me.look_dir = 0.0  # (a cast leaves it turned)
 				_hang(Vector2.from_angle(deg_to_rad(bearing)) * gap)
 				await wait_physics_frames(2)
 				var what := "%s, %s, %d deg, %d px, facing %d" % [spell, weapon, bearing, gap, facing]
@@ -148,7 +160,7 @@ func test_jolt() -> void:
 ## The bolt flies level at the height of the gem: it can be had by whoever that line crosses, and
 ## by no one over or under it.
 func test_jolt_reaches_the_heights_its_line_crosses() -> void:
-	var gem := WizardShow.launch_tip(_me).y - _me.center().y
+	var gem := WizardStance.launch_tip(_me).y - _me.center().y
 	var half := Wizard.BODY_HEIGHT * 0.5
 	for off: float in [gem - half + 2.0, gem + half - 2.0, gem - half - 6.0, gem + half + 6.0]:
 		_hang(Vector2(250.0, off))
@@ -166,9 +178,10 @@ func test_jolt_reaches_the_heights_its_line_crosses() -> void:
 ## no shot to choose.
 func test_no_shot_through_rock_the_middle_sees_past() -> void:
 	_me.facing = 1.0
+	_me.look_dir = 0.0  # (a cast leaves it turned)
 	_hang(Vector2(270.0, 0.0))
 	await wait_physics_frames(2)
-	var gem := WizardShow.launch_tip(_me) - _me.center()
+	var gem := WizardStance.launch_tip(_me) - _me.center()
 	_brain.clock += 5.0
 	_me.eyes.snap()
 	_brain._sense(0.3)
@@ -193,6 +206,7 @@ func test_no_shot_through_rock_the_middle_sees_past() -> void:
 ## A pebble falls on the way, to a creature as to a rival.
 func test_a_far_creature_is_lobbed_at() -> void:
 	_me.facing = 1.0
+	_me.look_dir = 0.0  # (a cast leaves it turned)
 	_me.global_position = TestStage.floor_spot(_lab, -20) + Vector2(0.0, -HIGH)
 	var mob := _creature_at(_me.global_position + Vector2(450.0, 0.0))
 	mob.set_physics_process(false)
@@ -234,15 +248,16 @@ func test_a_ball_of_fire_rolls_at_a_mark_nearer_than_its_start() -> void:
 	var spell: Spell = SpellData.spells["Flaming Sphere"]
 	for side: float in [1.0, -1.0]:
 		_me.facing = side
+		_me.look_dir = 0.0  # (a cast leaves it turned)
 		var mark := _me.center() + Vector2(40.0 * side, 0.0)
 		assert_gt((BrainAim.start(_brain, spell, mark) - mark).x * side, 0.0, "it starts past the mark")
 		var stroke := MoveWorld.stroke_at(_brain.go, spell, mark)
 		assert_eq(signf(StrokeMeasure.far_way(stroke).x), side, "side %d" % side)
 
 
-## The rest of what an AI wizard points at an angle strikes too, level and slanting.
+## The rest of what an AI wizard points at an angle strikes too, level and slanting. What its hand
+## draws is cast as itself; what it will not draw is only what `MAY_REFUSE` says.
 func test_the_other_shots_and_the_streams() -> void:
-	var refused := PackedStringArray()
 	for spell: String in ["Frostbolt", "Lodestone", "Thorn Whip", "Water Jet", "Fire Breath",
 			"Spore Puff"]:
 		_me.ledger = Ledger.of([spell])
@@ -251,16 +266,13 @@ func test_the_other_shots_and_the_streams() -> void:
 			for gap: float in [110.0, 180.0]:
 				for facing: float in [1.0, -1.0]:
 					_me.facing = facing
+					_me.look_dir = 0.0  # (a cast leaves it turned)
 					_hang(Vector2.from_angle(deg_to_rad(bearing)) * gap)
 					await wait_physics_frames(2)
 					var what := "%s, %d deg, %d px, facing %d" % [spell, bearing, gap, facing]
 					var shot := await _shoot(spell)
 					if shot.is_empty():
-						refused.append(what)
-					elif not shot["cast"]:
-						# (the recognizer's fault, not the aim's: at the edge of the angles the drift
-						# table calls misread, the pen's stroke can still read as another spell)
-						pending("drawn but read as another spell: " + what)
-					else:
-						assert_true(shot["struck"], what)
-	gut.p("not drawn:\n" + "\n".join(refused))
+						assert_has(MAY_REFUSE.get(spell, []), bearing, "not drawn: " + what)
+						continue
+					assert_true(shot["cast"], "drawn and read as another spell: " + what)
+					assert_true(shot["struck"], what)

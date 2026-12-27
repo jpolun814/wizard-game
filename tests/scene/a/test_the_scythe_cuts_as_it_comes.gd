@@ -71,7 +71,7 @@ func test_cut_as_the_blade_comes_and_once() -> void:
 			var by := _wizard(Vector2.ZERO)
 			by.global_position = _spot + Vector2(0.0, -900.0)
 			by.facing = facing
-			var hand := WizardShow.launch_tip(by)
+			var hand := WizardStance.launch_tip(by)
 			var feet := Vector2(place.x * facing, place.y)
 			var near := _nearest(feet, facing)
 			var who := _wizard(Vector2.ZERO)
@@ -110,11 +110,31 @@ func test_stone_shelters() -> void:
 		by.free()
 
 
+## With someone at arm's length, nearer than the staff reaches, it is taken up at the body (as
+## whatever leaves the gem is), and so does not swing from beyond them.
+func test_cut_at_arms_length() -> void:
+	var by := _wizard(Vector2.ZERO)
+	by.facing = 1.0
+	var who := _wizard(Vector2(30.0, 0.0))
+	await wait_physics_frames(2)
+	var swing := Scythe.new()
+	swing.caster = by
+	swing.hand = SpellCast.start_of(SpellData.spells["Scythe"], by, 0.0, WizardStance.launch_tip(by))
+	_still(swing)
+	for tick in TICKS:
+		if not swing.is_queued_for_deletion():
+			swing._physics_process(1.0 / 60.0)
+	assert_lt(who.stamina, float(Wizard.MAX_STAMINA), "cut")
+	swing.free()
+	who.free()
+	by.free()
+
+
 ## The AI keeps out of the way of all the blade will come to.
 func test_danger_wherever_it_would_cut() -> void:
 	var by := _wizard(Vector2.ZERO)
 	by.global_position = _spot + Vector2(0.0, -900.0)
-	var hand := WizardShow.launch_tip(by)
+	var hand := WizardStance.launch_tip(by)
 	var swing := Scythe.new()
 	swing.caster = by
 	_still(swing)
@@ -130,27 +150,29 @@ func test_danger_wherever_it_would_cut() -> void:
 	by.free()
 
 
-## The figures the AI reads are the picture's: how far a level wizard is met, from a wizard of the
-## default look (the hand, and so the reach, is where the gem is); how far from the hand the
-## picture goes; and how long until the blade comes to one in front.
+## The figures the AI reads are the picture's, measured from the gem, which is where the spell is
+## said to leave (so the same for whatever is carried): how far a level wizard is met (to their
+## middle), how far from the hand the picture goes, and how long until the blade comes to one in
+## front.
 func test_the_data_says_the_pictures_figures() -> void:
 	var by := _wizard(Vector2.ZERO)
 	by.facing = 1.0
-	var from_middle := WizardShow.launch_tip(by) - by.center()
+	var up := WizardStance.launch_tip(by).y - by.center().y  # how far the hand is over their middle
 	var far := 0.0
 	var radius := 0.0
 	for pixel in _pixels_of_it:
 		radius = maxf(radius, (pixel + Vector2(0.5, 0.5)).length())
-	for x in range(150, 300, 4):
+	for x in range(100, 300, 2):
 		# (a level wizard's feet, from the hand)
-		if Array(_nearest(Vector2(x, TALL * 0.5) - from_middle, 1.0)).min() <= 0.0:
+		if Array(_nearest(Vector2(x, TALL * 0.5 - up), 1.0)).min() <= 0.0:
 			far = x
 	var met := -1
-	var near := _nearest(Vector2(100.0, TALL * 0.5) - from_middle, 1.0)
+	var near := _nearest(Vector2(100.0, TALL * 0.5 - up), 1.0)
 	for tick in near.size():
 		met = tick if met < 0 and near[tick] <= 0.0 else met
-	var strikes: Dictionary = SpellData.spells["Scythe"].strikes
-	assert_almost_eq(float(strikes["reach"]), far, 4.0)
-	assert_almost_eq(float(strikes["half"]), radius, 2.0)
-	assert_almost_eq(float(strikes["after"]), (met + 1) / 60.0, 1.5 / 60.0)
+	var spell: Spell = SpellData.spells["Scythe"]
+	assert_eq(spell.leaves, "gem")
+	assert_almost_eq(float(spell.strikes["reach"]), Vector2(far, up).length(), 3.0)
+	assert_almost_eq(float(spell.strikes["half"]), radius, 2.0)
+	assert_almost_eq(float(spell.strikes["after"]), (met + 1) / 60.0, 1.5 / 60.0)
 	by.free()

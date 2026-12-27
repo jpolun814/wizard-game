@@ -32,11 +32,12 @@ var aim := 0.0
 var spread := 0.5
 var reach := 190.0
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
+var turned_at_cast := 0.0  # which way the caster was turned as it went off (see SpellCast)
 var push := PUSH  # grown with the level in _ready
 var _age := 0.0
 var _tick := 0.0
 var _emit := 0.0
-var _cast_facing := 1.0
+var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _drops: Array = []  # each is {pos, vel, age, life, size, stopped}
 # the stream as it was last laid: its path, its width along it, and whether stone stops it
@@ -54,16 +55,19 @@ func _ready() -> void:
 		reach = MIN_REACH if is_nan(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
+	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
+	if turned_at_cast == 0.0:
+		turned_at_cast = WizardStance.turned(caster) if is_instance_valid(caster) else 1.0
+	_way = turned_at_cast
 	if is_instance_valid(caster):
-		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
+		caster.pose.stand_turned(_way)
 	position = Vector2.ZERO  # the drops live in world space
 	add_to_group("lasting")
 	add_to_group("waters")
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_cast_facing = _facing()
 	_mouth = (SpellCast.start_of(SpellData.spells["Water Jet"], caster, aim,
-			WizardShow.launch_tip(caster)) if is_instance_valid(caster) else global_position)
+			WizardStance.launch_tip(caster, _way)) if is_instance_valid(caster) else global_position)
 	Sfx.cue("Water Jet", "jet", _mouth)
 
 
@@ -73,8 +77,9 @@ func _physics_process(delta: float) -> void:
 	if not pouring and _ended < 0.0:
 		_ended = _age
 	if pouring:
+		_way = WizardStance.turned(caster)
 		WizardShow.thrust(caster, 0.15)  # the staff stays pointed out while the water pours
-		_mouth = SpellCast.start_from(caster, WizardShow.tip(caster))
+		_mouth = SpellCast.start_from(caster, WizardStance.tip(caster))
 		_emit += delta * DROP_RATE
 		var born := int(_emit)
 		for k in born:
@@ -92,17 +97,11 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func _facing() -> float:
-	if not is_instance_valid(caster) or caster.facing == 0.0:
-		return 1.0
-	return caster.facing
-
-
-## The way the water leaves the mouth now: the drawn direction, mirrored to face wherever the wizard
-## faces now.
+## The way the water leaves the staff now: the drawn direction, mirrored if the caster has turned
+## round since it went off (see `WizardStance.turned`).
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
-	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
+	return Vector2(drawn.x * turned_at_cast * _way, drawn.y)
 
 
 func _spawn_drop(head_start: float) -> void:

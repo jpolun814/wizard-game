@@ -32,6 +32,7 @@ var caster: Wizard
 var aim := 0.0
 var spread := 0.8
 var reach := 160.0
+var turned_at_cast := 0.0  # which way the caster was turned as it went off (see SpellCast)
 # where its dice have got to: a copy made late throws on from there, not from the cast's seed
 var _dice_state: int:
 	get:
@@ -39,7 +40,7 @@ var _dice_state: int:
 	set(value):
 		dice.state = value
 var _age := 0.0
-var _cast_facing := 1.0
+var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
 ## Where the puffs were at each of the last ticks, newest last, for a replay to ask where they were.
@@ -70,9 +71,12 @@ func _ready() -> void:
 	spread = clampf(spread, min_spread, max_spread)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	_texture = Fx.tex("smoke_01")
+	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
+	if turned_at_cast == 0.0:
+		turned_at_cast = WizardStance.turned(caster) if is_instance_valid(caster) else 1.0
+	_way = turned_at_cast
 	if is_instance_valid(caster):
-		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
-	_cast_facing = _facing()
+		caster.pose.stand_turned(_way)
 	_mouth = _mouth_position()
 	Sfx.cue("Spore Puff", "wind", _mouth, -4.0)
 	for k in PUFFS:
@@ -89,6 +93,8 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		_keep([])  # (cleared spores are nowhere: a replay must count this tick too)
 		return
+	if is_instance_valid(caster):
+		_way = WizardStance.turned(caster)
 	_move_puffs(delta)
 	_keep(_puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
 	_poison()
@@ -104,14 +110,8 @@ func _keep(puffs: Array) -> void:
 		_trail.pop_front()
 
 
-func _facing() -> float:
-	if not is_instance_valid(caster) or caster.facing == 0.0 or not is_finite(caster.facing):
-		return 1.0
-	return caster.facing
-
-
 func _mouth_position() -> Vector2:
-	var at: Vector2 = WizardShow.mouth(caster) if is_instance_valid(caster) else _mouth
+	var at: Vector2 = WizardStance.mouth(caster, _way) if is_instance_valid(caster) else _mouth
 	if not at.is_finite():
 		push_warning(
 			"Spore Puff: the caster's mouth is at %s: the spores pour from where the last ones did" % at
@@ -120,11 +120,11 @@ func _mouth_position() -> Vector2:
 	return at
 
 
-## The way the spores leave the mouth now, mirrored to face wherever the wizard faces, as Fire
-## Breath does.
+## The way the spores leave the mouth now, mirrored if the caster has turned round since it went
+## off, as Fire Breath does.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
-	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
+	return Vector2(drawn.x * turned_at_cast * _way, drawn.y)
 
 
 func _spawn_puff() -> void:

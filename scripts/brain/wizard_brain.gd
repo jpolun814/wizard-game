@@ -363,7 +363,7 @@ func turn_to_rival() -> void:
 		return
 	var across := sight.seen_center(opponent).x - wizard.global_position.x
 	var pace := WizardMotion.walking_speed(wizard)
-	if (signf(across) != 0.0 and signf(across) != wizard.facing and absf(across) > pace
+	if (signf(across) != 0.0 and signf(across) != WizardStance.turned(wizard) and absf(across) > pace
 			* wizard.get_physics_process_delta_time()):
 		WizardMotion.walk(wizard, signf(across) * pace)
 

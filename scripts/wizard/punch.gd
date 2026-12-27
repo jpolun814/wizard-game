@@ -96,7 +96,7 @@ func _land() -> void:
 		doll.jolt()
 		_hit(doll.punched())
 		return
-	for body in Fist.struck(wizard, blow(wizard.look, wizard.facing)):
+	for body in Fist.struck(wizard, blow(wizard.look, WizardStance.turned(wizard))):
 		_hit(body)
 
 

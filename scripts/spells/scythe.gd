@@ -20,12 +20,14 @@ const RAISED := -2.3  # where it starts, raised behind the caster (radians, turn
 const TURN := 2.75    # and how far it turns, forward and down
 
 var caster: Wizard
-var facing := 1.0
+var facing := 0.0  # the side it was drawn; 0 for one drawn on the caster, who then swings as turned
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
+# where the handle is held, in the world: said with the cast (SpellCast.start)
+var hand := Vector2.INF
 var harm := HARM  # grown with the level in _ready
 var _age := 0.0
-var _hand := Vector2.ZERO    # where the handle is held, in the world
 var _cut: Array[int] = []    # whom the blade has cut, each once
+var _middle := Vector2.ZERO  # the caster's middle as it was swung: what shelter is judged from
 var _picture: Node2D         # the scythe as it is shown, turned about its handle
 var _path: ConvexPolygonShape2D  # round all the swing passes through, from the hand
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
@@ -54,15 +56,19 @@ func _ready() -> void:
 	harm = roundi(Spell.grown_for("Scythe", "harm", HARM, level))
 	add_to_group("danger")
 	if is_instance_valid(caster):
-		facing = caster.facing
-		global_position = caster.center()
-	# the staff's gem is where the scythe's handle is taken up
-	_hand = (WizardShow.launch_tip(caster) if is_instance_valid(caster)
-			else global_position + Vector2(facing * 10.0, -6.0))
+		if facing == 0.0:
+			facing = WizardStance.turned(caster)
+		_middle = caster.center()
+	if not hand.is_finite():  # (one made with no cast to say it: the gem as it is here)
+		hand = (WizardStance.launch_tip(caster, facing) if is_instance_valid(caster)
+				else global_position)
+	global_position = hand
+	if not is_instance_valid(caster):
+		_middle = hand
 	_path = _round_the_swing()
 	var blood: Color = SpellData.SCHOOL_COLORS["Blood"]
 	_show_swing()
-	Fx.burst(get_parent(), _hand + Vector2(facing * shape(facing).radius() * 0.7, 0.0), blood, 12,
+	Fx.burst(get_parent(), hand + Vector2(facing * shape(facing).radius() * 0.7, 0.0), blood, 12,
 		180.0, 0.4, true)
 	Sfx.cue("Scythe", "swing", global_position)
 
@@ -77,13 +83,13 @@ func _sweep(from: float, to: float) -> void:
 		if body == caster or body.get_instance_id() in _cut:
 			continue
 		var hitbox := Touching.of(body)
-		if _hand.distance_to(_hand.clamp(hitbox.bounds.position, hitbox.bounds.end)) <= reach:
+		if hand.distance_to(hand.clamp(hitbox.bounds.position, hitbox.bounds.end)) <= reach:
 			near[body] = hitbox
 	# between two places it is asked, no part of it moves farther than its shaft is thick
 	var turn := angle(to) - angle(from)
 	var steps := maxi(1, ceili(absf(turn) * reach / SHAFT))
 	for k in steps + 1:
-		var at := lie(_hand, facing, angle(from) + turn * k / steps)
+		var at := lie(hand, facing, angle(from) + turn * k / steps)
 		for body: Node2D in near.keys():
 			if not blade.meets(near[body], at) or _sheltered(SpellTargets.center_of(body)):
 				continue
@@ -102,7 +108,7 @@ func _hurt(body: Node2D) -> void:
 
 
 func _sheltered(point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(global_position, point)
+	var query := PhysicsRayQueryParameters2D.create(_middle, point)
 	query.collision_mask = 1  # ground and stone
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
@@ -123,7 +129,6 @@ func _round_the_swing() -> ConvexPolygonShape2D:
 ## The scythe itself, held by the end of its handle.
 func _show_swing() -> void:
 	_picture = Node2D.new()
-	_picture.position = _hand - global_position
 	_picture.scale.x = facing
 	# raised behind the caster: a mirror does not turn the swing round by itself, so the angles are
 	# mirrored too
@@ -154,4 +159,4 @@ func _physics_process(delta: float) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _age < SWING and Touching.would_touch(_path, Transform2D(0.0, _hand), point)
+	return _age < SWING and Touching.would_touch(_path, Transform2D(0.0, hand), point)

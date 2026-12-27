@@ -335,7 +335,7 @@ func _punch(out: Array[Dictionary]) -> void:
 			{"kind": "punch", "name": "punch", "score": through, "worth": through, "time": 0.0})
 		return
 	for foe: Dictionary in brain.picture.foes:
-		if foe["seen"] and _meets(foe, Punch.blow(wizard.look, wizard.facing)):
+		if foe["seen"] and _meets(foe, Punch.blow(wizard.look, WizardStance.turned(wizard))):
 			var worth: float = Punch.DAMAGE * brain.threat.worth_of(foe)
 			_add(out,
 				{"kind": "punch", "name": "punch", "score": worth, "worth": worth, "foe": foe, "time": 0.0})
@@ -362,10 +362,10 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 				{"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
 
 
-## Whether a blow struck now, the way it faces, meets a rival where the picture has them.
+## Whether a blow struck now, the way its body is turned, meets a rival where the picture has them.
 func _meets(foe: Dictionary, blow: Drawn) -> bool:
-	return Fist.meets(wizard.get_world_2d(), wizard.global_position, wizard.facing, blow,
-		Touching.wizard_at(foe["feet"]))
+	return Fist.meets(wizard.get_world_2d(), wizard.global_position, WizardStance.turned(wizard),
+		blow, Touching.wizard_at(foe["feet"]))
 
 
 ## The chance that a blow lands which shows itself this long before it does: it is on the mark, and
