@@ -48,23 +48,69 @@ func _striker(at_feet: Vector2) -> Wizard:
 	return striker
 
 
+## Where a wizard stands whose head, feet or side is `gap` clear of a picture's pixels (into it,
+## where `gap` is below zero), from the pixels' middle: under its lowest one, over its highest, and
+## beside the farthest to each side.
+static func _by_pixels(pixels: PackedVector2Array, gap: float) -> Dictionary:
+	var low := pixels[0]
+	var high := pixels[0]
+	var right := pixels[0]
+	var left := pixels[0]
+	for pixel in pixels:  # (each is a pixel's top-left corner)
+		low = pixel if pixel.y > low.y else low
+		high = pixel if pixel.y < high.y else high
+		right = pixel if pixel.x > right.x else right
+		left = pixel if pixel.x < left.x else left
+	return {
+		"head": Vector2(low.x + 0.5, low.y + 1.0 + TALL + gap),
+		"feet": Vector2(high.x + 0.5, high.y - gap),
+		"right side": Vector2(right.x + 1.0 + HALF_WIDE + gap, right.y + 0.5 + TALL * 0.5),
+		"left side": Vector2(left.x - HALF_WIDE - gap, left.y + 0.5 + TALL * 0.5),
+	}
+
+
+## The same from the box a picture fills.
+static func _by_reach(reach: Rect2, gap: float) -> Dictionary:
+	return {
+		"head": Vector2(0.0, reach.end.y + TALL + gap),
+		"feet": Vector2(0.0, reach.position.y - gap),
+		"right side": Vector2(reach.end.x + HALF_WIDE + gap, TALL * 0.5),
+		"left side": Vector2(reach.position.x - HALF_WIDE - gap, TALL * 0.5),
+	}
+
+
+## The solid pixels of pictures drawn over one another, their frames' top-left at `corner`, as the
+## pictures themselves have them (not as they are traced): the top-left corner of each.
+static func _pixels(pictures: Array, corner: Vector2, facing := 1.0,
+	ahead_only := false) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for picture: Texture2D in pictures:
+		var image := picture.get_image()
+		var at := corner
+		if picture is AtlasTexture:
+			at += (picture as AtlasTexture).margin.position
+		for y in image.get_height():
+			for x in image.get_width():
+				var pixel := at + Vector2(x, y)
+				if image.get_pixel(x, y).a <= 0.1 or (ahead_only and pixel.x < 0.0):
+					continue
+				if facing < 0.0:
+					pixel.x = -pixel.x - 1.0
+				out.append(pixel)
+	return out
+
+
 ## Every row, at the head, the feet and the side.
 func _ask(row: Dictionary) -> void:
 	var middle := _spot + Vector2(0.0, -400.0)
-	var reach: Rect2 = row["reach"]
 	for gap: float in [-INTO, INTO]:
-		# (the picture over the head, under the feet, and to either side of the body's middle)
-		var feet := {
-			"head": middle + Vector2(0.0, reach.end.y + TALL + gap),
-			"feet": middle + Vector2(0.0, reach.position.y - gap),
-			"right side": middle + Vector2(reach.end.x + HALF_WIDE + gap, TALL * 0.5),
-			"left side": middle + Vector2(reach.position.x - HALF_WIDE - gap, TALL * 0.5),
-		}
+		var feet: Dictionary = (_by_pixels(row["pixels"], gap) if row.has("pixels")
+			else _by_reach(row["reach"], gap))
 		for place: String in feet:
 			if place in row.get("not", []):
 				continue
 			var who := _wizard(Vector2.ZERO)
-			who.global_position = feet[place]
+			who.global_position = middle + (feet[place] as Vector2)
 			assert_eq(_struck(row, middle, who), gap < 0.0, "%s: %s %d px %s" % [row["name"], place,
 				int(INTO), "into the picture" if gap < 0.0 else "clear of it"])
 			who.free()

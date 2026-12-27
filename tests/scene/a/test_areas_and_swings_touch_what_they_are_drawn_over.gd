@@ -88,30 +88,93 @@ func _scythe_row(facing: float) -> Dictionary:
 		"strike": func(swing: Scythe, _at: Vector2, _who: Wizard) -> void: _still(swing)}
 
 
-## A fist: from the striker's middle forward by its reach. `half` is half its height.
-func _fist_row(name: String, facing: float, reach: float, half: float,
+## A blow of the body: the pixels of the frame that strikes, laid at the striker's feet, which are
+## the row's middle.
+func _fist_row(name: String, facing: float, pixels: PackedVector2Array,
 	strike: Callable) -> Dictionary:
-	return {"name": name, "reach": Rect2(minf(0.0, facing * reach), -half, reach, half * 2.0),
+	return {"name": name, "pixels": pixels,
 		"make": func(at: Vector2, _who: Wizard) -> Wizard:
 			var striker := _wizard(Vector2.ZERO)  # (the row frees it: it is the effect)
-			striker.global_position = at + Vector2(0.0, TALL * 0.5)
+			striker.global_position = at
 			striker.facing = facing
 			return striker,
 		"strike": func(striker: Wizard, _at: Vector2, _who: Wizard) -> void: strike.call(striker)}
 
 
+## The arm of the punch frame of the default look.
+func _arm_pixels(facing: float) -> PackedVector2Array:
+	var config := PartsLook.decode(PartsLook.DEFAULT_LOOK)
+	var pictures: Array[Texture2D] = []
+	for slot: Dictionary in PartFrames.manifest()["slots"]:
+		if slot["name"] in ["near_sleeve", "near_cuff", "near_hand"]:
+			var sheet: SpriteFrames = load(PartFrames.layer_path(slot, config))
+			pictures.append(sheet.get_frame_texture("punch", 1))
+	return _pixels(pictures, Vector2(-127.0, -137.0), facing)
+
+
+func _bear_pixels(frame: int, facing: float) -> PackedVector2Array:
+	var sheet := CharFrames.build("res://art/chars/bear", Wizard.ANIMATIONS)
+	return _pixels([sheet.get_frame_texture("release", frame)], Vector2(-75.0, -112.0), facing,
+		true)
+
+
+func _golem_pixels(animation: String, frame: int, facing: float) -> PackedVector2Array:
+	var sheet := CharFrames.build(GolemForm.FRAMES, GolemForm.ANIMATIONS)
+	# (drawn 12 px under the feet: WizardShow.frame_offset gives the golem's middle as 44 up, and its
+	# frames are 112 tall)
+	return _pixels([sheet.get_frame_texture(animation, frame)], Vector2(-64.0, -100.0), facing, true)
+
+
+func _claws_row(frame: int, facing: float) -> Dictionary:
+	return _fist_row("Claws, frame %d, facing %d" % [frame, int(facing)], facing,
+		_bear_pixels(frame, facing), func(by: Wizard) -> void:
+			by.bear._claw_in = -float(frame - WildShape.CLAW_FIRST) / 12.0 - 0.001
+			by.bear._land())
+
+
 func _swing_rows() -> Array[Dictionary]:
 	var punch := func(by: Wizard) -> void: by.punch._land()
-	return [
-		_scythe_row(1.0), _scythe_row(-1.0),
-		# half a fist's height: how far apart in height two wizards are struck at, less half a wizard
-		_fist_row("Punch", 1.0, 46.0, 13.0, punch),
-		_fist_row("Punch to the left", -1.0, 46.0, 13.0, punch),
-		_fist_row("Claws", 1.0, 80.0, 23.0, func(by: Wizard) -> void: by.bear._land()),
-		_fist_row("Golem's fist", 1.0, 90.0, 43.0, func(by: Wizard) -> void: by.golem._land_slam()),
-		_fist_row("Golem's smash", -1.0, 130.0, 43.0,
-			func(by: Wizard) -> void: by.golem._land_smash()),
-	]
+	var rows: Array[Dictionary] = [_scythe_row(1.0), _scythe_row(-1.0)]
+	for facing: float in [1.0, -1.0]:
+		rows.append(_fist_row("Punch facing %d" % int(facing), facing, _arm_pixels(facing), punch))
+		for frame: int in [4, 5, 6]:
+			rows.append(_claws_row(frame, facing))
+		rows.append(_fist_row("Golem's fist facing %d" % int(facing), facing,
+			_golem_pixels("release", 3, facing), func(by: Wizard) -> void: by.golem._land_slam()))
+		rows.append(_fist_row("Golem's smash facing %d" % int(facing), facing,
+			_golem_pixels("smash", 5, facing), func(by: Wizard) -> void: by.golem._land_smash()))
+	return rows
+
+
+## The claws strike as the paw comes to a body, and each body once a swipe.
+func test_claws_cut_as_they_come_and_once() -> void:
+	# head level with the bear's knees, 55 px ahead: under the slash as it starts, met as it ends
+	var by := _wizard(Vector2.ZERO)
+	by.facing = 1.0
+	by.bear.begin()
+	var who := _wizard(Vector2(55.0, 44.0))
+	var box := Rect2(who.global_position - by.global_position + Vector2(-12.0, -74.0),
+		Vector2(24.0, 74.0))
+	var inside := func(pixels: PackedVector2Array) -> int:
+		return Array(pixels).filter(func(p: Vector2) -> bool: return box.grow(-2.0).has_point(p)).size()
+	assert_eq(inside.call(_bear_pixels(4, 1.0)), 0, "the first frame does not come to it")
+	assert_gt(inside.call(_bear_pixels(5, 1.0)), 0, "the second does")
+	var had := who.stamina
+	by.bear.claw()
+	var struck_at: Array[int] = []
+	var last := had
+	for tick in 45:
+		by.bear.tick(1.0 / 60.0)
+		if who.stamina < last:
+			struck_at.append(tick)
+			who.grace = 0  # (nothing but the claws' own count keeps a second cut off)
+			last = who.stamina
+	assert_eq(struck_at.size(), 1, "once")
+	if struck_at.size() == 1:
+		assert_between(struck_at[0], 24, 30, "in the sixth frame, not as the fifth begins")
+	by.bear.end()
+	who.free()
+	by.free()
 
 
 ## A fist, claws and a golem's fist end at the first stone between.
@@ -120,7 +183,7 @@ func test_stone_stops_a_blow_of_the_body() -> void:
 		for walled: bool in [true, false]:
 			var by := _wizard(Vector2.ZERO)
 			by.facing = 1.0
-			var far := 50.0 if blow == "punch" else 80.0
+			var far := 40.0 if blow == "punch" else 60.0
 			var who := _wizard(Vector2(far, 0.0))
 			var wall: StoneWall = _wall(Vector2(far * 0.5 - 2.0, 10.0)) if walled else null
 			await wait_physics_frames(60)  # (the wall rises)
