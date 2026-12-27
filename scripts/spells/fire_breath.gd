@@ -36,9 +36,10 @@ var owed := {}  # per body, the fraction of a tick still owed (see WholeHits)
 var aim := 0.0             # the drawn direction, for the way the caster faced when casting
 var spread := 0.8
 var reach := 160.0
+var turned_at_cast := 0.0  # which way the caster was turned as it went off (see SpellCast)
 var _age := 0.0
 var _emit := 0.0
-var _cast_facing := 1.0
+var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _puffs: Array = []     # each is {pos, vel, age, life, size, stopped}
 # how far along the breath the nearest wall is: the drawn flame stops there, not at its full length
@@ -58,9 +59,12 @@ func _ready() -> void:
 		spread = MIN_SPREAD if is_nan(spread) else spread
 		reach = MIN_REACH if is_nan(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
-	# A breath cast the other way turns the wizard round to face it.
+	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
+	if turned_at_cast == 0.0:
+		turned_at_cast = WizardStance.turned(caster) if is_instance_valid(caster) else 1.0
+	_way = turned_at_cast
 	if is_instance_valid(caster):
-		caster.facing = SpellCast.turned_by_breath(caster.facing, aim)
+		caster.pose.stand_turned(_way)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	# Drawn as solid color, not light, so the flames stay orange against any backdrop. The puffs live
 	# in world
@@ -70,7 +74,6 @@ func _ready() -> void:
 	z_index = 4
 	# the flame is pixel art, turned and enlarged: no smoothing between its pixels
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_cast_facing = _facing()
 	_mouth = _mouth_position()
 	Sfx.cue("Fire Breath", "breath", _mouth)
 	_glow = Node2D.new()
@@ -93,6 +96,7 @@ func _physics_process(delta: float) -> void:
 	if not pouring and _ended < 0.0:
 		_ended = _age
 	if pouring:
+		_way = WizardStance.turned(caster)
 		_mouth = _mouth_position()
 		_emit += delta * PUFF_RATE
 		while _emit >= 1.0:
@@ -132,22 +136,15 @@ func _caster_alive() -> bool:
 	return is_instance_valid(caster) and not caster.dead
 
 
-func _facing() -> float:
-	if not is_instance_valid(caster) or caster.facing == 0.0:
-		return 1.0
-	return caster.facing
-
-
 func _mouth_position() -> Vector2:
-	return WizardShow.mouth(caster)
+	return WizardStance.mouth(caster, _way)
 
 
-## The way the fire leaves the mouth now: the drawn direction, read from the way the wizard faced
-## when casting and
-## mirrored to face wherever the wizard faces now. Flames sent after a turn go the new way.
+## The way the fire leaves the mouth now: the drawn direction, mirrored if the caster has turned
+## round since it went off (see `WizardStance.turned`). Flames sent after a turn go the new way.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
-	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
+	return Vector2(drawn.x * turned_at_cast * _way, drawn.y)
 
 
 func _spawn_puff() -> void:

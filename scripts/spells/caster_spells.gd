@@ -8,9 +8,6 @@ extends RefCounted
 const BARRIER_SECONDS := 6.0
 const STEP_DAMAGE := 8
 
-## How far to one side of the wizard a crescent must be drawn to turn the swing that way (px).
-const SWING_SIDE := 24.0
-
 
 var _arena: Arena
 
@@ -88,6 +85,7 @@ func _fire_breath(c: SpellCast) -> void:
 	var breath := FireBreath.new()
 	breath.dice = _arena.state.dice.branch()
 	breath.caster = c.caster
+	breath.turned_at_cast = c.turned_at_cast()
 	breath.aim = c.aim
 	breath.spread = c.info.get("spread", 0.8)
 	breath.reach = c.info.get("reach", 160.0)
@@ -99,6 +97,7 @@ func _spore_puff(c: SpellCast) -> void:
 	var spores := SporePuff.new()
 	spores.dice = _arena.state.dice.branch()
 	spores.caster = c.caster
+	spores.turned_at_cast = c.turned_at_cast()
 	spores.aim = c.aim
 	spores.spread = c.info.get("spread", 0.8)
 	spores.reach = c.info.get("reach", 160.0)
@@ -110,6 +109,7 @@ func _water_jet(c: SpellCast) -> void:
 	var jet := WaterJet.new()
 	jet.dice = _arena.state.dice.branch()
 	jet.caster = c.caster
+	jet.turned_at_cast = c.turned_at_cast()
 	jet.aim = c.aim
 	jet.spread = c.info.get("spread", 0.5)
 	jet.reach = c.info.get("reach", 190.0)
@@ -176,8 +176,8 @@ func _scythe(c: SpellCast) -> void:
 	swing.caster = c.caster
 	# The crescent was drawn to one side of the wizard: they swing that way (as a breath of fire turns
 	# them), not the way they last walked.
-	if absf(c.origin.x - c.caster.center().x) > SWING_SIDE:
-		c.caster.facing = signf(c.origin.x - c.caster.center().x)
+	swing.facing = SpellCast.turns_to(SpellData.spells[c.spell], c.origin, c.aim, c.caster)
+	c.caster.pose.stand_turned(swing.facing)
 	c.add(swing)
 
 

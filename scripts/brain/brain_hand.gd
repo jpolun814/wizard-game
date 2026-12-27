@@ -71,7 +71,8 @@ func attack_stroke(spell_name: String) -> PackedVector2Array:
 func can_draw(spell_name: String, foe: Dictionary) -> bool:
 	var spell: Spell = SpellData.spells[spell_name]
 	var seen := brain.sight.seen_center(foe["w"])
-	if not BrainStrokes.points_at(spell, BrainAim.start(brain, spell, seen), seen):
+	var aimed := BrainAim.solve(brain, spell, seen)
+	if not (aimed["holds"] and BrainStrokes.points_at(spell, aimed["from"], seen)):
 		return false
 	var dice := brain.rng.state
 	var eye := brain.opponent
@@ -122,7 +123,8 @@ func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector
 		var way: float = BrainAim.way(brain, spell, brain.predict(lead)).angle()
 		if spell.gesture == "arrow":
 			way += brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-		return BrainStrokes.pointed(spell, wizard.center(), way)
+		return BrainAim.ending_beside(brain, spell, brain.predict(lead),
+			BrainStrokes.pointed(spell, wizard.center(), way))
 	return _flick(spell, facing)
 
 
@@ -136,13 +138,15 @@ func _flick(spell: Spell, facing: float) -> PackedVector2Array:
 	var speed: float = does.get("speed", 0.0)
 	var from := BrainAim.start(brain, spell, seen)
 	var flight := from.distance_to(seen) / speed if speed > 0.0 else 0.0
-	var aim := BrainAim.way(brain, spell, brain.predict(flight)).angle() + brain.rng.randfn(0.0,
+	var mark := brain.predict(flight)
+	var aim := BrainAim.way(brain, spell, mark).angle() + brain.rng.randfn(0.0,
 		(0.1 if float(does.get("fall", 0.0)) > 0.0 else 0.16) * (1.0 - brain.skill) * brain.clumsy)
 	var carry := Motion.of_level(spell.spell_name, "carry",
 		wizard.ledger.level(spell.spell_name))
 	var long := minf(from.distance_to(seen) + 80.0,
 		float(carry["most"])) if not carry.is_empty() else BrainShapes.FLICK
-	return BrainShapes.put(BrainShapes.flick(Vector2.from_angle(aim), long), start)
+	return BrainAim.ending_beside(brain, spell, mark,
+		BrainShapes.put(BrainShapes.flick(Vector2.from_angle(aim), long), start))
 
 
 ## A shape put down where its data says.
@@ -217,8 +221,8 @@ func breath_stroke(spell: Spell, target: Vector2) -> PackedVector2Array:
 	var size := clampf(to.length() / 150.0, 1.0, 1.4)
 	var aim: float = to.angle() + brain.rng.randfn(0.0,
 		0.2 * (1.0 - brain.skill) * brain.clumsy)
-	return BrainShapes.put(BrainShapes.cone(aim, size),
-		wizard.center() + Vector2.from_angle(aim) * 20.0)
+	return BrainAim.ending_beside(brain, spell, target, BrainShapes.put(BrainShapes.cone(aim, size),
+		wizard.center() + Vector2.from_angle(aim) * 20.0))
 
 
 ## A Push: a circle round you, starting on its far side, then a line out of it pointing away from
@@ -416,14 +420,15 @@ func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 			"cone":
 				return breath_stroke(spell, point)
 			"pointed":
-				return BrainStrokes.pointed(spell, from, BrainAim.way(brain, spell, point).angle())
+				return BrainAim.ending_beside(brain, spell, point,
+					BrainStrokes.pointed(spell, from, BrainAim.way(brain, spell, point).angle()))
 			"angled":
 				return push_stroke(point, Vector2(side, 0.0))
 		if spell.gesture == "swell":
 			return surf_stroke(side)
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
-		return BrainStrokes.line(start,
-			start + BrainAim.way(brain, spell, point).normalized() * BrainShapes.FLICK)
+		return BrainAim.ending_beside(brain, spell, point, BrainStrokes.line(start,
+			start + BrainAim.way(brain, spell, point).normalized() * BrainShapes.FLICK))
 	var spot := point
 	match how["at"]:
 		"self":  # it leaves the wizard, to the side it is drawn on

@@ -107,7 +107,10 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 		wizard.stamina = maxf(wizard.stamina - cost, 0.0)
 		wizard.since_spend = 0.0
 	wizard.last_spell = spell
-	info["gem"] = WizardShow.launch_tip(wizard)
+	# (the body is the server's to turn: the gem is asked where its cast will have it)
+	info["turned"] = WizardStance.turned_after(wizard,
+		SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF)))
+	info["gem"] = WizardStance.launch_tip(wizard, info["turned"])
 	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	info["number"] = wizard.casts_made + 1
@@ -169,12 +172,14 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 			arena.state.stats.miss()
 		return
 	wizard.last_spell = spell
-	WizardShow.show_cast(wizard, spell, _toward(targeting, origin, aim, wizard))
+	var toward := SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF))
+	WizardShow.show_cast(wizard, spell, toward)
 	cast_made.emit(spell, origin, aim, wizard)
-	# where the staff's gem is now that the wizard has turned to cast: every machine shows the shot
+	# where the staff's gem is now that the body is turned as it casts: every machine shows the shot
 	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
 	# picture off at a gem on the other side of the body)
-	info["gem"] = WizardShow.launch_tip(wizard)
+	info["turned"] = WizardStance.turned(wizard)
+	info["gem"] = WizardStance.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	if person:
@@ -197,11 +202,12 @@ func copy(shade: ShadowSelf, spell: String, targeting: String, origin: Vector2, 
 	if reach in ["front", "spray"]:
 		# what comes out of the caster was drawn beside them: it is drawn beside the shadow
 		origin += shade.global_position - (info.get("feet", shade.global_position) as Vector2)
-	var toward := _toward(targeting, origin, aim, shade)
+	var toward := SpellCast.turns_to(SpellData.spells[spell], origin, aim, shade)
 	if toward != 0.0:
 		shade.facing = toward
 	info["facing"] = shade.facing  # (every machine turns the shadow as it makes the copy)
-	info["gem"] = WizardShow.launch_tip(shade)
+	info["turned"] = WizardStance.turned(shade)
+	info["gem"] = WizardStance.launch_tip(shade)
 	info["feet"] = shade.global_position
 	if not _refusal(spell, info, aim, origin, shade).is_empty():
 		return
@@ -366,12 +372,3 @@ func _flourish(color: Color) -> void:
 	Fx.burst(arena, at, color.lightened(0.6), 14, 170.0, 0.5, true, "star_04")
 	FloatText.spawn(arena, at + Vector2(0, -52), "Perfect", Color("#ffe27a"), 1.0)
 	Sfx.cue("casting", "rustle", at, -6.0)
-
-
-## Which way a spell goes from the wizard, as a sign (0 when it goes nowhere in particular): where
-## it was aimed, or where it was put.
-func _toward(targeting: String, origin: Vector2, aim: float, wizard: Wizard) -> float:
-	var gap := origin.x - wizard.global_position.x
-	if targeting in ["directional", "pointed", "angled", "cone"]:
-		return signf(cos(aim))
-	return signf(gap) if absf(gap) > 24.0 else 0.0

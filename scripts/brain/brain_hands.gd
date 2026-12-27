@@ -362,10 +362,10 @@ func _shape_blows(out: Array[Dictionary]) -> void:
 				{"kind": "claw", "name": "claw", "score": WildShape.CLAW_DAMAGE * w, "foe": foe, "time": 0.0})
 
 
-## Whether a blow struck now, the way it faces, meets a rival where the picture has them.
+## Whether a blow struck now, the way its body is turned, meets a rival where the picture has them.
 func _meets(foe: Dictionary, reach: float, height: float) -> bool:
-	return Fist.meets(wizard.get_world_2d(), wizard.global_position, wizard.facing, reach, height,
-		Touching.wizard_at(foe["feet"]))
+	return Fist.meets(wizard.get_world_2d(), wizard.global_position, WizardStance.turned(wizard),
+		reach, height, Touching.wizard_at(foe["feet"]))
 
 
 ## The chance that a blow lands which shows itself this long before it does: it is on the mark, and

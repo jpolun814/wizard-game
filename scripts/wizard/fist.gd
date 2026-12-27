@@ -22,12 +22,13 @@ static func meets(world: World2D, feet: Vector2, facing: float, reach: float, he
 	return open >= reach or hitbox.meets_box(_box(middle, facing, open, half))
 
 
-## Everyone but the striker whom their blow meets, where they face.
+## Everyone but the striker whom their blow meets, the way their body is turned.
 static func struck(by: Wizard, reach: float, height: float) -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	var world := by.get_world_2d()
+	var way := WizardStance.turned(by)
 	for body: Node2D in SpellTargets.all(by.get_tree()):
-		if body != by and meets(world, by.global_position, by.facing, reach, height, Touching.of(body)):
+		if body != by and meets(world, by.global_position, way, reach, height, Touching.of(body)):
 			out.append(body)
 	return out
 

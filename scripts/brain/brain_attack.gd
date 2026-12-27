@@ -243,9 +243,11 @@ func possible(spell_name: String, foe: Dictionary) -> bool:
 	var does := spell.strikes_at(wizard.ledger.level(spell_name))
 	var by: String = does["by"]
 	var target: Vector2 = foe["center"]
-	var from := BrainAim.start(brain, spell, target)
+	var aimed := BrainAim.solve(brain, spell, target)
+	var from: Vector2 = aimed["from"]
 	var dist: float = foe["dist"] if spell.leaves == "body" else from.distance_to(target)
-	if _kept_off(spell, does, foe, from, dist):
+	# (with "holds" false it would not start where it was pointed from, pointed at them)
+	if not aimed["holds"] or _kept_off(spell, does, foe, from, dist):
 		return false
 	var ok := false
 	match by:

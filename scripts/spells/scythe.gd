@@ -18,7 +18,7 @@ const ARC_STEPS := 24  # the straight stretches the half circle is made of
 static var _arc: ConvexPolygonShape2D
 
 var caster: Wizard
-var facing := 1.0
+var facing := 0.0  # the side it was drawn; 0 for one drawn on the caster, who then swings as turned
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var harm := HARM  # grown with the level in _ready
 var _age := 0.0
@@ -34,7 +34,8 @@ func _ready() -> void:
 	harm = roundi(Spell.grown_for("Scythe", "harm", HARM, level))
 	add_to_group("danger")
 	if is_instance_valid(caster):
-		facing = caster.facing
+		if facing == 0.0:
+			facing = WizardStance.turned(caster)
 		global_position = caster.center()
 	var blood: Color = SpellData.SCHOOL_COLORS["Blood"]
 	_show_swing()
@@ -87,7 +88,7 @@ func _sheltered(point: Vector2) -> bool:
 func _show_swing() -> void:
 	var holder := Node2D.new()
 	# the staff's gem is where the scythe's handle is taken up
-	holder.position = (WizardShow.launch_tip(caster)
+	holder.position = (WizardStance.launch_tip(caster, facing)
 		- global_position) if is_instance_valid(caster) else Vector2(facing * 10.0, -6.0)
 	holder.scale.x = facing
 	# raised behind the caster: a mirror does not turn the swing round by itself, so the angles are

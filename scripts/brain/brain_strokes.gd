@@ -91,12 +91,17 @@ static func points_at(spell: Spell, from: Vector2, point: Vector2) -> bool:
 
 
 ## Whether a spell's stroke is read as that spell when it is aimed this way, by the drift table
-## (ai_tools/measure_drift.gd draws every aimed one every way for the recognizer).
+## (ai_tools/measure_drift.gd draws every aimed one every so many degrees for the recognizer). A way
+## between two it was drawn at is read only if both were: the table says nothing of where between
+## them the reading changes.
 static func read_at(spell_name: String, way: Vector2) -> bool:
-	var angle := roundi(rad_to_deg(way.angle()) / READ_EVERY) * READ_EVERY
-	for span: Array in drift_table().get(spell_name, {}).get("misread", []):
-		if wrapi(angle, -180, 180) >= int(span[0]) and wrapi(angle, -180, 180) <= int(span[1]):
-			return false
+	var degrees := rad_to_deg(way.angle())
+	var spans: Array = drift_table().get(spell_name, {}).get("misread", [])
+	for measured: int in [floori(degrees / READ_EVERY), ceili(degrees / READ_EVERY)]:
+		var angle := wrapi(measured * READ_EVERY, -180, 180)
+		for span: Array in spans:
+			if angle >= int(span[0]) and angle <= int(span[1]):
+				return false
 	return true
 
 
