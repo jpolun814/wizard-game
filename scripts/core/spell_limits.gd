@@ -25,7 +25,7 @@ const FORMS := {"Wild Shape": FormBody.BEAR, "Golem": FormBody.GOLEM}
 ## The word to show when a wizard cannot cast this spell where it is ("No ground", "No need", "Too
 ## big"), or "" when it can.
 static func refusal(wizard: Wizard, spell: String) -> String:
-	if FORMS.has(spell) and FormBody.room(wizard, FORMS[spell]) == Vector2.INF:
+	if FORMS.has(spell) and not FormBody.fits(wizard, FORMS[spell]):
 		return FormBody.TOO_BIG
 	if spell == "Lodestone" and Lodestone.out(wizard):
 		return "Still out"

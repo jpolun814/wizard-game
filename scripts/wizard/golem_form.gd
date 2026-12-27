@@ -94,10 +94,9 @@ func begin(spell_level := 1) -> void:
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.bear.end()
-	var spot := FormBody.room(wizard, FormBody.GOLEM)
-	if spot == Vector2.INF:
+	# (the body is taken, and put where it fits, once the stone has risen: see _take_room)
+	if FormBody.room(wizard, FormBody.GOLEM) == Vector2.INF:
 		return
-	wizard.global_position.x = spot.x  # (off a wall before the stone grows up there)
 	on = true
 	shown = false
 	_rise = RISE_TIME

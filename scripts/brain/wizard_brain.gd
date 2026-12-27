@@ -477,14 +477,14 @@ func smothering() -> bool:
 ## Whether it may cast a spell now: it holds the page, is not silenced, and has the strength (blood
 ## is paid in maximum stamina, and never to the last drop).
 func ready_to_cast(spell_name: String) -> bool:
-	if (not knows(spell_name) or wizard.silenced() or wizard.rage_time > 0.0
-			or SpellLimits.refusal(wizard, spell_name) != "" or SpellLimits.fizzles(wizard, spell_name)):
+	if not knows(spell_name) or wizard.silenced() or wizard.rage_time > 0.0:
 		return false
 	if _read_until.get(spell_name, 0.0) > clock:
 		return false  # a page just read: it is still looking at the picture
 	var spell: Spell = SpellData.spells[spell_name]
 	# the cost at the caster's own level, as the game charges it (scripts/arena/casting.gd)
 	var cost := spell.cost_at({}, wizard.ledger.level(spell_name))
-	if spell.pays_max():
-		return wizard.max_stamina > cost
-	return wizard.stamina >= cost
+	var paid := wizard.max_stamina > cost if spell.pays_max() else wizard.stamina >= cost
+	# (the place is asked last: a form's room is a question for the physics space)
+	return (paid and SpellLimits.refusal(wizard, spell_name) == ""
+			and not SpellLimits.fizzles(wizard, spell_name))

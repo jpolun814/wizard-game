@@ -25,9 +25,11 @@ func _stood(off := Vector2.ZERO) -> Wizard:
 	return wizard
 
 
-func _step(wizard: Wizard, seconds: float) -> void:
+func _step(wizard: Wizard, seconds: float, walk := 0.0) -> void:
 	for k in roundi(seconds / TICK):
-		WizardStep.tick(wizard, InputRecord.new(), TICK)
+		var record := InputRecord.new()
+		record.walk = walk
+		WizardStep.tick(wizard, record, TICK)
 		wizard.status.advance(TICK)
 
 
@@ -135,11 +137,20 @@ func test_a_slope_is_room_enough() -> void:
 		await wait_physics_frames(2)
 		_step(wizard, 0.5)
 		assert_true(wizard.is_on_floor(), "standing on the ramp")
+		var was := wizard.global_position.x
 		_as(form, wizard)
 		_step(wizard, 0.3)
 		assert_eq(FormBody.of(wizard), form, "a wide foot on a slope is no failure")
 		assert_true(wizard.is_on_floor(), "and it stands on it")
 		assert_false(wizard.test_move(wizard.global_transform, Vector2.ZERO))
+		assert_almost_eq(wizard.global_position.x, was, 0.5, "where it stood, not moved aside")
+		for way: float in [1.0, -1.0]:
+			var from := wizard.global_position
+			_step(wizard, 0.3, way)
+			assert_gt((wizard.global_position.x - from.x) * way, 20.0, "%s walks %d" % [form, way])
+			assert_gt((from.y - wizard.global_position.y) * way, 20.0, "up or down the ramp")
+			_step(wizard, 0.5)  # (a bear running down so steep a ramp leaves it between steps)
+			assert_true(wizard.is_on_floor())
 		wizard.get(form).call("end")
 		_step(wizard, 0.1)
 		assert_true(wizard.is_on_floor(), "the feet are on the ground again")
@@ -214,6 +225,32 @@ func test_a_machine_that_is_told_has_the_same_body() -> void:
 		assert_eq(_size_of(other), Vector2(24.0, 74.0), "and back")
 		driven.free()
 		other.free()
+
+
+func test_a_persons_own_machine_takes_the_golem_when_it_has_risen() -> void:
+	var server := _stood()
+	var own := _stood(Vector2(200.0, 0.0))
+	own.peer = Net.my_id()
+	own.set_multiplayer_authority(2)
+	server.golem.begin()
+	var rise := roundi(GolemForm.RISE_TIME / TICK)
+	for tick in range(1, rise + 12):
+		_step(server, TICK)
+		# the server's word for this tick, and the own machine's correction to it
+		var told := WizardState.snapshot(server)
+		told["position"] = own.global_position
+		own.predicted.clear()
+		own.unacked.clear()
+		WizardPredict.reconcile(own, told, tick)
+		_step(own, TICK)
+		if absi(tick - rise) > 2:
+			assert_eq(_size_of(own), _size_of(server), "tick %d" % tick)
+	assert_eq(_size_of(own), FormBody.size("golem"))
+	server.golem.end()
+	var after := WizardState.snapshot(server)
+	after["position"] = own.global_position
+	WizardPredict.reconcile(own, after, rise + 20)
+	assert_eq(_size_of(own), Vector2(24.0, 74.0), "and back")
 
 
 func test_the_map_of_ways_knows_where_a_form_has_room() -> void:

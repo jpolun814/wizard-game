@@ -64,12 +64,13 @@ static func half_of(row: Dictionary, plain: float) -> float:
 ## The box round all that the frames of one animation of a form draw, from the feet.
 static func drawn(form: String, animation: String) -> Rect2:
 	var frames := _frames(form)
-	var box := Rect2()
 	var corner := WizardShow.frame_offset(form)
+	var box := Rect2()
 	for frame in frames.get_frame_count(animation):
 		var picture := frames.get_frame_texture(animation, frame)
-		var laid := Drawn.of([picture], corner - picture.get_size() * 0.5).bounds
-		box = laid if frame == 0 else box.merge(laid)
+		var used := Rect2(picture.get_image().get_used_rect())
+		used.position += corner - picture.get_size() * 0.5 + _trimmed(picture)
+		box = used if frame == 0 else box.merge(used)
 	return box
 
 
@@ -84,6 +85,11 @@ static func outline(form: String, animations: Array) -> PackedVector2Array:
 			for piece in Drawn.of([picture], corner).outlines:
 				out.append_array(piece)
 	return out
+
+
+## Where a picture cut out of an atlas lay in its frame.
+static func _trimmed(picture: Texture2D) -> Vector2:
+	return (picture as AtlasTexture).margin.position if picture is AtlasTexture else Vector2.ZERO
 
 
 static func shape(form: String) -> Shape2D:
@@ -124,9 +130,10 @@ static func shrink(w: Wizard, from: String) -> void:
 		w.global_position += floor_hit.get_travel()
 
 
-## Where the wizard's feet would be with this form's body: where they are, a little up where a wide
-## foot meets a slope or a stair, or shifted off a wall by the difference of the half widths. It
-## must be a place the body it has now can move to. Vector2.INF when the body fits nowhere there.
+## Where the wizard's feet would be with this form's body: where they are, up where a wide foot
+## meets a slope or a stair, or, where no height there will do, shifted off a wall by the difference
+## of the half widths; and set down again on what is under it. It must be a place the body it has
+## now can move to. Vector2.INF when the body fits nowhere there.
 static func room(w: Wizard, form: String) -> Vector2:
 	if not w.is_inside_tree():
 		return w.global_position
@@ -136,16 +143,27 @@ static func room(w: Wizard, form: String) -> Vector2:
 	query.collision_mask = ROCK
 	query.exclude = [w.get_rid()]
 	var space := w.get_world_2d().direct_space_state
-	# (on a slope of 45 degrees a foot rests on its corner, half its width over the middle's floor)
-	var lift := 1.0
-	while lift <= half_width(form) + LIFT_STEP:
-		for side: float in [0.0, -aside, aside]:
+	for side: float in [0.0, -aside, aside]:
+		# (on a slope of 45 degrees a foot rests on its corner, half its width over the middle's floor)
+		var lift := 1.0
+		while lift <= half_width(form) + LIFT_STEP:
 			var by := Vector2(side, -lift)
 			query.transform = Transform2D(0.0, w.global_position + by + place(form))
 			if space.intersect_shape(query, 1).is_empty() and _reaches(w, by):
-				return w.global_position + by
-		lift += LIFT_STEP
+				query.motion = Vector2(0.0, lift)
+				return w.global_position + by + query.motion * space.cast_motion(query)[0]
+			lift += LIFT_STEP
 	return Vector2.INF
+
+
+## Whether there is room for a form where the wizard stands. A brain asks at every look, so the
+## answer is kept for the tick and the place.
+static func fits(w: Wizard, form: String) -> bool:
+	var asked := [Engine.get_physics_frames(), w.global_position, of(w)]
+	var key := StringName("room_" + form)
+	if not w.has_meta(key) or w.get_meta(key)[0] != asked:
+		w.set_meta(key, [asked, room(w, form) != Vector2.INF])
+	return w.get_meta(key)[1]
 
 
 ## Whether the body as it is now can get from where it is to `by` from there, up and then across:
