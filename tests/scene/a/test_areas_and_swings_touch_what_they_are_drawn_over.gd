@@ -207,6 +207,23 @@ func _column_places(gap: float) -> Dictionary:
 	return out
 
 
+## Ahead of the wave's foot, and over its crest: nobody is behind to ask of (the rider is). The
+## front rolls from the crest, 14 ahead, to its foot, 36 ahead, so how near a body can stand is
+## worked out along that curve against the round foot of the body. (The wave lies on the ground as
+## it is read, 4 px into it.)
+func _wave_places(gap: float, way: float) -> Dictionary:
+	var top := 24.0 * (1.0 + 0.06 * sin(6.0))  # (how high it stands a second into the ride)
+	var far := 0.0
+	for k in 101:
+		var t := k / 100.0
+		var at := 14.0 + 22.0 * sin(t * PI * 0.5)
+		var high := top * cos(t * PI * 0.5) + 1.5 * sin(t * PI) - 4.0
+		var low := clampf(HALF_WIDE - high, 0.0, HALF_WIDE)
+		far = maxf(far, at + sqrt(HALF_WIDE * HALF_WIDE - low * low))
+	return {"right side" if way > 0.0 else "left side": Vector2(way * (far + gap), 0.0),
+		"feet": Vector2(way * 14.0, -(top - 4.0) - gap)}
+
+
 ## What stands on a foot: the middle of a row is the middle of the foot.
 func _column_rows() -> Array[Dictionary]:
 	var updraft := {"name": "Updraft", "reach": Rect2(-35.0, -520.0, 70.0, 520.0),
@@ -228,12 +245,15 @@ func _column_rows() -> Array[Dictionary]:
 		"pixels": _pixels([mound], Vector2(-36.0, -13.0)),
 		"make": func(at: Vector2, _who: Wizard) -> Node: return _placed(Geyser.new(), at),
 		"strike": func(jet: Geyser, _at: Vector2, _who: Wizard) -> void: jet._erupt()}
-	var surf := {"name": "Tide Surf", "pushes": true, "reach": Rect2(0.0, -20.0, 80.0, 24.0),
+	# the wave full and at its flattest ripple: its front ends 36 ahead of the rider (a crest at 14,
+	# rolling over 22 more) on flat ground, and stands about 24 high
+	var surf := {"name": "Tide Surf", "pushes": true, "places": _wave_places.bind(1.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
 			var wave := TideSurf.new()
 			wave.caster = _striker(at)
 			return _still(wave),
 		"strike": func(wave: TideSurf, _at: Vector2, _who: Wizard) -> void:
+			wave._age = 1.0
 			wave._physics_process(0.0)}
 	var surge := {"name": "Lava surge", "danger": true, "reach": Rect2(0.0, -90.0, 160.0, 100.0),
 		"make": func(at: Vector2, _who: Wizard) -> Node:
@@ -256,7 +276,7 @@ func _column_rows() -> Array[Dictionary]:
 		"landed": func(_cloud: Variant, who: Wizard) -> bool: return who.slow_time > 0.0}
 	var surf_left := surf.duplicate()
 	surf_left["name"] = "Tide Surf to the left"
-	surf_left["reach"] = Rect2(-80.0, -20.0, 80.0, 24.0)
+	surf_left["places"] = _wave_places.bind(-1.0)
 	surf_left["make"] = func(at: Vector2, _who: Wizard) -> Node:
 		var wave := TideSurf.new()
 		wave.caster = _striker(at)
