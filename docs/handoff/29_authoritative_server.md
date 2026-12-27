@@ -152,6 +152,8 @@ The server's authority and the abuse limits protect **the owner's own server** f
 
 **What a client may still call on the server (2026-12-23).** Its input records and acknowledgments, its look, its play log, which scene it has loaded, Insight's question (checked), and in the waiting room that it touched the book and the world chanted there. Everything else a client can call is refused while `Net.server_drives`: reading a page, bonding, eating (the server reads Tab from the record), blows and punches (`_struck_elsewhere`, `_punched`), a cast or a punch for a wizard it does not drive, and a chant's ring or a watcher's eye that does not come from the server.
 
+**Blows in a person's play log (2026-12-27, #446).** The dedicated server writes no match log (`MatchRecorder.attach`), which the Logging row above asks for and is not built. It tells each person the blows their wizard took and struck (`BlowNews`), which their `net_` log keeps and sends back to it. Blows between others are in no log.
+
 ## Later (not in this plan)
 
 - Steam login and the library, rank and records on the server.
