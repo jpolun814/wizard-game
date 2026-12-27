@@ -293,9 +293,9 @@ class Queue:
 				if newest > 0:
 					missed += rec.tick - newest - 1
 				_waiting.append(rec)
-		if away:
-			away = false
-			missed = 0
+				if away:
+					away = false
+					missed = 0
 		while _waiting.size() > MOST_WAITING:
 			_waiting.pop_front()
 		return missed
