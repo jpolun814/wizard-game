@@ -17,6 +17,9 @@ const MAX_BYTES := 4096  # a packet bigger than this is refused before it is rea
 const MAX_PACKETS_PER_SECOND := 90  # the client sends 75 a second: 60, and 15 on the reliable line
 const BURST := 150  # more than an honest backlog after the client's own hitch, less than a flood
 const MAX_CURSOR_POINTS := 240  # mouse samples in one tick: far more than a person can draw
+# the most of them a person's machine puts on one record (the rest go on the next): a packet of
+# records this full is still under MAX_BYTES
+const POINTS_PER_RECORD := 100
 const MAX_TYPED := 64  # letters typed in one tick
 
 # the kind each field must be, and its range where it has one (null: no range). Anything missing
