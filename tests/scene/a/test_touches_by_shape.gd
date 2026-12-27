@@ -31,3 +31,23 @@ func test_a_black_hole_swallows_a_shot_that_reaches_into_it() -> void:
 	assert_true(into.is_queued_for_deletion(), "2 px into it")
 	assert_false(clear.is_queued_for_deletion(), "2 px clear of it")
 	hole.free()
+
+
+func test_a_blow_wears_a_boulder_and_a_wall_it_reaches_into() -> void:
+	var boulder := Boulder.new()
+	boulder.position = _spot + Vector2(0.0, -400.0)
+	_lab.add_child(boulder)
+	boulder.freeze = true
+	var wall := _wall(Vector2(200.0, 0.0))
+	await wait_physics_frames(40)
+	var foot := Touching.box(Vector2(20.0, 20.0))
+	var at := boulder.global_position + Vector2(boulder.radius + 12.0, 0.0)
+	assert_false(boulder.take_blow(foot, Transform2D(0.0, at), 1.0), "2 px clear of the boulder")
+	at.x -= 4.0
+	assert_true(boulder.take_blow(foot, Transform2D(0.0, at), 1.0), "2 px into it")
+	var face := wall.global_position + Vector2(StoneWall.thickness * 0.5, -60.0)
+	at = face + Vector2(12.0, 0.0)
+	assert_false(wall.take_blow(foot, Transform2D(0.0, at), 1.0), "2 px clear of the wall")
+	at.x -= 4.0
+	assert_true(wall.take_blow(foot, Transform2D(0.0, at), 1.0), "2 px into it")
+	boulder.free()

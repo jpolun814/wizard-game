@@ -17,17 +17,14 @@ func _max_health() -> float:
 	return HEALTH
 
 
-## A blow from stone or a quake near the wall. True when it reached it.
-func take_blow_near(point: Vector2, damage: float) -> bool:
-	if not _box.grow(24.0).has_point(point):
-		return false
+## A blow from stone or a quake that has reached the wall.
+func wear(damage: float, point: Vector2) -> void:
 	_health -= damage
 	Fx.debris(get_parent(), point, Color("#6b5a6e"), 6, 160.0)
 	Sfx.cue("rock_wall", "rocks", point, -6.0)
 	if _health <= 0.0:
 		_gone()
 	queue_redraw()
-	return true
 
 
 func _gone() -> void:
@@ -42,15 +39,15 @@ func _gone() -> void:
 
 
 func _draw() -> void:
-	var wear := _wear()
+	var left := _share_left()
 	for column: Dictionary in columns:
 		var rect := _rect_of(column)
 		draw_texture_rect(TEXTURE, rect, true,
-			Color(0.7 + 0.3 * wear, 0.65 + 0.35 * wear, 0.7 + 0.3 * wear))
-	if wear < 0.7:  # cracks, more of them the more it has taken
+			Color(0.7 + 0.3 * left, 0.65 + 0.35 * left, 0.7 + 0.3 * left))
+	if left < 0.7:  # cracks, more of them the more it has taken
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
-		for k in int((1.0 - wear) * 14.0):
+		for k in int((1.0 - left) * 14.0):
 			var at := (_box.position + Vector2(rng.randf() * maxf(_box.size.x - 12.0, 1.0),
 				rng.randf() * maxf(_box.size.y - 24.0, 1.0))).round()
 			var which := rng.randi() % 4

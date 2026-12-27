@@ -168,9 +168,13 @@ func _on_contact(body: Node) -> void:
 	Sfx.cue("Stonefall", "rumble", global_position)
 	GameCamera.shake_scene(get_tree(), 0.5)
 	for thing in get_tree().get_nodes_in_group("breakables"):
-		# it brings a wall down where it lands
+		# it brings down a wall it lands on: the one the engine says it has met, or one its own round
+		# shape reaches into
 		if thing is RockWall:
-			thing.take_blow_near(global_position + Vector2(0, radius), BREAKING_BLOW)
+			if thing == body:
+				thing.wear(BREAKING_BLOW, global_position)
+			else:
+				thing.take_blow(Touching.ball(radius), global_transform, BREAKING_BLOW)
 
 
 ## What a blow takes off: more the faster it was moving.
@@ -196,11 +200,12 @@ func _on_struck(area: Area2D) -> void:
 	struck(damage, area.global_position)
 
 
-## A club swung near the boulder takes its blow. True when the swing reached it.
-func take_blow_near(point: Vector2, damage: float) -> bool:
-	if global_position.distance_to(point) > radius + 22.0:
+## A blow with a shape of its own (a giant's foot) takes its health where the two meet. True when
+## it did.
+func take_blow(shape: Shape2D, at: Transform2D, damage: float) -> bool:
+	if not Touching.touches(shape, at, self):
 		return false
-	struck(damage, point)
+	struck(damage, at.origin)
 	return true
 
 
