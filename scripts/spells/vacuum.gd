@@ -5,11 +5,12 @@ extends Node2D
 ## they cannot chant, and the few seconds of air they have run down; when it is gone they
 ## suffocate. It lets go when the caster casts anything else or is hurt, and ends with them when
 ## they die or leave. A glassy bubble closes round the head, and the breath meter shows over it.
-## Like every spell it has no side: whoever is under the sign is smothered, the caster too if
-## they drew it over themselves.  The bubbles are the one record of who is smothered: the lungs
-## are set from those left on a body (`_breathe_by`). In a network game every machine has a
-## bubble of its own from the cast, under one name, and the one that drives the caster decides
-## when it ends early (see ThingNet).
+## Like every spell it has no side: whoever is under the sign is smothered, the caster too if they
+## drew it over themselves.
+##
+## The bubbles are the one record of who is smothered: the lungs are set from those left on a body
+## (`_breathe_by`). In a network game every machine has a bubble of its own from the cast, under one
+## name, and the one that drives the caster decides when it ends early (see ThingNet).
 
 const REACH := 90.0   # how close to the middle of the sign someone must be to be caught
 # seconds it can last at most
@@ -22,6 +23,8 @@ var _age := 0.0
 var _held_up := false  # it has a caster to end with: one made with none holds by itself
 var _rate := Lungs.DROWN_RATE  # what it drains a second, grown with the level in _ready
 var _bubble: Sprite2D
+
+
 ## Whoever is closest to a point, if they are near enough to be under the sign. Only wizards
 ## breathe.
 static func nearest_under(tree: SceneTree, point: Vector2) -> Wizard:
