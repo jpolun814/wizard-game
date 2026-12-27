@@ -165,6 +165,9 @@ func makes_out_through(point: Vector2, through: float) -> bool:
 
 ## True when any of a body shows on the screen (Sight.any_of_body).
 func sees_body(body: Node2D) -> bool:
+	# (most bodies asked about are nowhere near the screen: none of their points need be found)
+	if not rect().intersects(BodyShares.box_of(body), true):
+		return false
 	return Sight.any_of_body(body, func(point: Vector2, through: float) -> bool:
 		return on_screen(point) and makes_out_through(point, through))
 

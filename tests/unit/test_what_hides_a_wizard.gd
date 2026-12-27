@@ -248,6 +248,16 @@ func test_what_shows_of_a_body_is_worked_out_again_when_it_moves_or_the_tick_end
 	_assert_shown(there, "the cloud is gone")
 
 
+func test_a_body_off_the_screen_is_not_seen_and_nothing_of_it_is_worked_out() -> void:
+	var there := _other_at(_me.global_position + Vector2(Eyes.HALF.x * 3.0, 0.0))
+	await wait_physics_frames(2)
+	assert_false(_me.eyes.sees_body(there))
+	assert_false(there.has_meta(BodyShares.KEPT), "no point of it was looked for")
+	# (its middle just past the edge: the near side of it is still on the screen)
+	there.global_position.x += _me.eyes.rect().end.x + 5.0 - there.center().x
+	assert_true(_me.eyes.sees_body(there), "a side of it is on the screen")
+
+
 func _kelp_at(foot: Vector2) -> void:
 	var kelp := KelpPatch.new()
 	kelp.bases.append(foot)

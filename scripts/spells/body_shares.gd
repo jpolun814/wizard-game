@@ -61,9 +61,7 @@ func rest(body: Node2D) -> Array:
 func _find_ends(body: Node2D) -> void:
 	var middle := SpellTargets.center_of(body)
 	var hitboxes := _hitboxes(body)
-	_box = Rect2(middle, Vector2.ZERO)
-	for hitbox in hitboxes:
-		_box = _box.merge(hitbox.global_transform * hitbox.shape.get_rect())
+	_box = box_of(body)
 	var covers := _covers(body)
 	_near = not covers.is_empty()
 	_add(ends, covers, middle, body.z_index)
@@ -73,6 +71,15 @@ func _find_ends(body: Node2D) -> void:
 		for end: Vector2 in [Vector2(at.x, rect.position.y), Vector2(at.x, rect.end.y),
 			Vector2(rect.position.x, at.y), Vector2(rect.end.x, at.y)]:
 			_add(ends, covers, hitbox.global_transform * end, body.z_index)
+
+
+## The box round the middle and the hitboxes of a body as it stands: every point it is looked for at
+## is in it.
+static func box_of(body: Node2D) -> Rect2:
+	var box := Rect2(SpellTargets.center_of(body), Vector2.ZERO)
+	for hitbox in _hitboxes(body):
+		box = box.merge(hitbox.global_transform * hitbox.shape.get_rect())
+	return box
 
 
 ## The pictures that come near the body at all.
