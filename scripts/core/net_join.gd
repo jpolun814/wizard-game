@@ -63,8 +63,8 @@ extends RefCounted
 ## is turned to, and streams, a scythe and a punch go that way (#429); a cast says where its stroke
 ## ended and which way its caster was turned. A punch, claws, a golem's fists, the Scythe (which
 ## is held where the cast says), a Geyser, Tide Surf and a lava ball's splash strike where they are
-## drawn; water puts out a fire by the fire's shape; areas meet shots, rocks and snails by theirs
-## (#366).
+## drawn; water puts out a fire by the fire's shape, and the machine that decides tells the others
+## that a burning plant went out; areas meet shots, rocks and snails by theirs (#366).
 const PROTOCOL := 15
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
