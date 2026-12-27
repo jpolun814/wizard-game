@@ -64,6 +64,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_throw.gd` | `ThrowPrice` | what being thrown costs, from where the body would land: one price for every reader (#414) |
 | `brain_threat.gd` | `ThreatModel` | what comes at me: things in flight now, and what rivals are expected to cast, at any place and posture |
 | `brain_self.gd` | `SelfModel` | what a spell or chant cast for oneself changes (from `Spell.helps`/`heal` and the chants' data) |
+| `brain_slips.gd` | `BrainSlips` | how its hand slips: the aiming error, and the chance that an aimed stroke is read as the spell it means (#433) |
 | `brain_aim.gd` | `BrainAim` | where its own cast will start, and so the way, distance and fall from there to a point (#427) |
 | `brain_ground.gd` | `BrainGround` | what the ground about is like: drops, cover overhead, where a step would end |
 | `brain_stamina.gd` | `StaminaValue` | the value of stamina (value iteration) |
@@ -182,6 +183,15 @@ A stroke the view would drag is drawn standing, and out of its depth nothing sta
 * `BrainHand.STILL_STEP` and `BrainBreath.STEP` are how finely a stop is looked ahead (computing limits, not choices).
 * What a shield or hiding keeps off is what has been coming by blows (`Mending.recent_blows`). Drowning was counted there too, so the longer it went without air
   the more those were worth, and the longer it stood to cast them.
+
+## 2026-12-27: an unsteady hand is weighed, not foreseen (issue #433)
+
+Some spells' strokes are another spell's when pointed some way (`misread` in `data/ai/stroke_drift.json`). The hand that draws adds an aiming error and wanders, so near such a way the cast may not come out.
+
+* The yes or no is asked of the stroke it **means** to draw (`BrainHand.meant_attack`), with no error. A way refused outright is still no option.
+* The rest is a chance in the score (`BrainSlips.chance_read`): everything a blow does is multiplied by it, its stamina and time are not. The multiplied odds are also what the rival is expected to be hit with (`BrainBelief.note_my_cast`), so a misdrawn stroke is not taken for a dodge.
+* The chance: the aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`, the one place for those figures); the wander's tilt is taken from `BrainSlips.HANDS` wandering hands (`BrainShapes.wandered`, their own dice); an edge lies half a table step outside the refused degrees.
+* Not in it: a stroke the wander spoils at **any** angle, by bending its shape. At level 1 that is most shapes, at level 5 a few flicks now and then. Nor the screen's shake, nor the follow-up blow a soaking or an oiling is counted for.
 
 ## Rules for changing it
 
