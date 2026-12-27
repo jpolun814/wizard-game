@@ -69,7 +69,7 @@ const NOT_TOLD := {
 	"spore_puff": {"_trail": LOOK, "_reported_bad_puff": "a fault said once", "_way": FOLLOWS},
 	"stone_wall": {"_slab": PARTS, "_growing": PARTS, "_stages": PARTS},
 	"supernova": {"_glow": LOOK},
-	"tide_surf": {"_shoved": STRUCK, "_floor": GROUND, "_foam_front": LOOK, "_foam_grow": LOOK,
+	"tide_surf": {"_water": STEP, "_water_of": STEP, "_shoved": STRUCK, "_floor": GROUND, "_foam_front": LOOK, "_foam_grow": LOOK,
 		"_foam_surface": LOOK, "_foam_top": LOOK, "_foam_layer": PARTS, "_sound": PARTS,
 		"modulate": "it sinks away once spilled, and a newcomer's is taken away at once",
 		"caster": "let go of only by a wave that has given way, which is over"},
