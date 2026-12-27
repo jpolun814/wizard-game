@@ -26,11 +26,6 @@ var pages: Array[String] = []
 var _done := 0
 
 
-## How long the whole reading takes, from the first page setting off to the last one arriving.
-static func seconds_for(count: int) -> float:
-	return maxf(count - 1, 0) * STAGGER + FLIGHT
-
-
 ## Sends these pages from a point to a wizard.
 static func send(parent: Node, at: Vector2, to: Wizard, names: Array[String]) -> void:
 	if parent == null or names.is_empty() or not is_instance_valid(to):

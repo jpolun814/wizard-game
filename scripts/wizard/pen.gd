@@ -104,12 +104,6 @@ func drop() -> void:
 		wizard.pad.record.cursor = PackedVector2Array()
 
 
-## Where the cursor was put down for the last stroke it began, whether it is still being drawn or
-## was let go.
-func last_drawn() -> PackedVector2Array:
-	return _drawn
-
-
 ## How much of the stroke is drawn, from 0 to 1 (nothing when no stroke is being drawn): a trail on
 ## the screen shows as much.
 func drawn_share() -> float:

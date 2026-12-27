@@ -102,18 +102,6 @@ static func width_of(points: PackedVector2Array) -> float:
 	return right - left
 
 
-## Name of a button combination, for the spellbook.
-static func button_name(mask: int) -> String:
-	var names: Array[String] = []
-	if mask & LEFT:
-		names.append("Left")
-	if mask & MIDDLE:
-		names.append("Middle")
-	if mask & RIGHT:
-		names.append("Right")
-	return " + ".join(names)
-
-
 ## The spells that do something to a body used against, as their data says (`Spell.strikes`).
 static func that_strike() -> Array:
 	return spells.keys().filter(func(n: String) -> bool: return not spells[n].strikes.is_empty())
