@@ -31,6 +31,10 @@ const GROUND_Y := 0.0
 const STEP := 4.0       # how finely the slide is searched, in px
 ## No spell needs to survive more than this; a stroke that does is marked with it.
 const LIMIT := 480.0
+## How far to each side of a way it is also drawn, for finding the ways a shape is not read. A way can
+## lie right on a reading's edge (20 degrees off upright is a wall's), where the reading falls either
+## way with the rounding of the pen's points, and so with where in the world they are.
+const ON_THE_EDGE := 0.1  # degrees
 const DIRECTIONS := {"right": Vector2(1, 0), "left": Vector2(-1, 0), "up": Vector2(0, -1), "down": Vector2(0, 1)}
 
 var _caster: Caster
@@ -135,7 +139,7 @@ func _row(spell_name: String, every_way: bool) -> Dictionary:
 
 
 ## The ways an aimed spell's stroke is taken for something else even over a still view, or for
-## nothing, as [from, to] in degrees: found by drawing it every way (see BrainStrokes.read_at).
+## nothing, as [from, to] in degrees: found by drawing it every way, and to each side of it (see BrainStrokes.read_at).
 func _note_misread(spell_name: String, row: Dictionary) -> void:
 	var s: Spell = SpellData.spells[spell_name]
 	row.erase("misread")
@@ -143,7 +147,9 @@ func _note_misread(spell_name: String, row: Dictionary) -> void:
 		return
 	var spans: Array = []
 	for angle in range(-180, 180, BrainStrokes.READ_EVERY):
-		if _reads(spell_name, s, _densify(BrainShapes.drawn(s, deg_to_rad(angle))), Vector2.ZERO):
+		if [angle - ON_THE_EDGE, angle + ON_THE_EDGE].all(func(way: float) -> bool:
+				return _reads(spell_name, s, _densify(BrainShapes.drawn(s, deg_to_rad(way))),
+					Vector2.ZERO)):
 			continue
 		if not spans.is_empty() and spans[-1][1] == angle - BrainStrokes.READ_EVERY:
 			spans[-1][1] = angle
