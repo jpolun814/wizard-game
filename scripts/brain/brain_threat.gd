@@ -228,8 +228,8 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 	return total
 
 
-## The part of `_thrown_sum` that no place decides: what each row's throw comes to by itself, `apart`
-## steps of `GRAIN` from where it is cast.
+## The part of `_thrown_sum` that no place decides: what each row's throw comes to by itself,
+## `apart` steps of `GRAIN` from where it is cast.
 func _moved_sum(pairs: Array, foe: Dictionary, from: Vector2, apart: int) -> float:
 	var me: Dictionary = brain.picture.me
 	var total := 0.0
