@@ -382,9 +382,11 @@ def build_jobs(
         ("scene_c", "scene", lambda: run_gut(
             "scene_c", "scene", godot, "res://tests/scene/c", run_dir, log_dir, ignores
         )),
-        ("unit_audit", "unit", lambda: run_gut(
-            "unit_audit", "unit", godot, "res://tests/unit,res://tests/audit",
-            run_dir, log_dir, ignores,
+        ("unit", "unit", lambda: run_gut(
+            "unit", "unit", godot, "res://tests/unit", run_dir, log_dir, ignores
+        )),
+        ("audit", "unit", lambda: run_gut(
+            "audit", "unit", godot, "res://tests/audit", run_dir, log_dir, ignores
         )),
         ("lint", "lint", lambda: run_lint(log_dir)),
         ("tools", "static", lambda: run_tools(run_dir, log_dir)),
