@@ -472,11 +472,6 @@ func new_brain(body: Wizard) -> WizardBrain:
 	return brain
 
 
-@rpc("authority", "call_remote", "reliable")
-func _pages_left(names: Array) -> void:
-	pages.left(names)
-
-
 ## A fallen wizard's book lies where it fell.
 @rpc("authority", "call_remote", "reliable")
 func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
@@ -631,7 +626,6 @@ func _process(delta: float) -> void:
 	state.stats.tick(delta)
 	if Net.is_host():
 		seat_work.watch_falls()
-		pages.tell_left(delta)
 	stages.watch(delta)
 	if player.dead:
 		match_end.follow_watched()

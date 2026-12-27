@@ -59,7 +59,9 @@ extends RefCounted
 ## 15 (2026-12-27): a world no longer tells a newcomer of pages read or books and bells laid
 ## (Arena._pages_gone, World._laid_before): nobody comes late to one. Godot numbers a node's
 ## messages by all it has (#431).
-const PROTOCOL := 15
+## 17 (2026-12-27): a world no longer tells every few seconds which pages still lie
+## (World._pages_left): nobody comes late to one, so no machine misses a read (#432).
+const PROTOCOL := 17
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard

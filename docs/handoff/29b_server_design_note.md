@@ -82,7 +82,7 @@ The key fact: **on the new server every wizard's authority is the server.** The 
 | Lab `_tune(seed)` (any_peer) | lab.gd:472, 477 | a chanted world name tunes the host's book | **Single-player only** (pick: on a public server one person should not choose the world for everyone). |
 | World `_dead_at` (unreliable) + `WorldCreatures.share` | world.gd:261; world_creatures.gd:35-51 | the host sends the skeletons' places | Mobs are spawned state with a synchronizer each (position, facing, wind-up, dead), filtered by interest. |
 | Mob `_raised_at` (unreliable), `_struck_elsewhere` (any_peer), `_fell` | mob.gd:430-443, 586, 609, 745 | Raise Dead puppets, blows on puppets, falls | Synchronizer (as above); `_struck_elsewhere` removed (the server drives all); a fall is the synced `dead` flag. |
-| World `_pages_left`, `_lay_spoils` | world.gd:300, 306; world_pages.gd:169, 183 | pages left, a fallen wizard's book | Spawned state (pages and spoils as spawned nodes). |
+| World `_lay_spoils` | world.gd:306; world_pages.gd:183 | a fallen wizard's book | Spawned state (pages and spoils as spawned nodes). |
 | World `_begin_collapse` | world.gd:485; world_stages.gd:27 | the warning | Server event to all (the banner and shaking a person sees; 18 rule 8). |
 | World `_gates_cleared` | world.gd:534; world_gates.gd:40 | gate pieces gone | Server event to all. Gates are ground a client's own movement collides with, so every client needs them (an accepted leak, like the seed). |
 | World `_end_with_epilogue`, `_back_to_room` | world.gd:603, 609; match_end.gd:156, 185 | the end | Server events to all. |

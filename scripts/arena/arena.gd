@@ -280,10 +280,8 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 	# a pickup is read once: a second ask for it, before the first read has freed it, draws nothing
 	if _applied_reads.has(String(pickup.name)):
 		return
-	# the pages travel with the read, one name per copy, so a machine that has not got the pickup
-	# (it is still loading) still counts every copy the wizard took. A sealed pickup has no pages of
-	# its
-	# own: the host draws them now, leaning to the reader's familiar (see WorldPages.draw)
+	# the pages travel with the read, one name per copy: a sealed pickup has no pages of its own,
+	# so the host draws them now, leaning to the reader's familiar (see WorldPages.draw)
 	var carried: Array = pickup.pages_here()
 	if pickup.drawn_on_read():
 		carried = (self as World).pages.draw(pickup, wizard.ledger)
@@ -324,18 +322,6 @@ func _peers_changed() -> void:
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
-
-
-## Counts a read that this machine has no pickup node for: every copy goes into the wizard's book,
-## once.
-func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void:
-	if _applied_reads.has(pickup_name):
-		return
-	_applied_reads[pickup_name] = true
-	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard != null:
-		for each: String in pages:
-			wizard.ledger.learn(each)
 
 
 ## A wizard reads the bell it stands under: it bonds with that familiar (33_familiars.md). As for
@@ -424,18 +410,17 @@ func _bonds_gone(bonds: Array) -> void:
 
 
 ## A page is read into a wizard's book and taken off the ground. The person whose wizard it is sees
-## it go into their book. `pages` is every copy the pickup holds: a machine without the pickup still
-## learns them, so every machine's book counts the same.
+## it go into their book. `pages` is every copy the pickup holds, so every machine's book counts
+## the same.
 @rpc("authority", "call_remote", "reliable")
 func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> void:
 	if _applied_reads.has(pickup_name):
 		return
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard == null:
-		return
-	if pickup == null:
-		_learn_read(pickup_name, wizard_name, pages)
+	# (a mirage has no name the machines share, so the one read may not be found here: it gives
+	# nothing, and each machine's own fades as anyone comes near)
+	if wizard == null or pickup == null:
 		return
 	_applied_reads[pickup_name] = true
 	# the pages read: the ones the host sent (a sealed pickup holds none of its own), else its own
