@@ -9,10 +9,12 @@ extends RefCounted
 ## The parts themselves, and what each can be, are in res://art/parts/manifest.json (see
 ## PartFrames).
 
-const PREFIX := "parts:3:"
+const PREFIX := "parts:4:"
 const ORDER := ["skin", "outfit", "color", "trim", "hair", "hair_color", "beard", "beard_color",
-	"hat", "hat_color", "boots", "weapon", "voice"]
+	"hat", "hat_color", "boots", "weapon", "extra", "voice"]
 ## The orders of the looks of the older games, and what each is missing.
+const ORDER_3 := ["skin", "outfit", "color", "trim", "hair", "hair_color", "beard", "beard_color",
+	"hat", "hat_color", "boots", "weapon", "voice"]
 const ORDER_2 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat",
 	"hat_color", "weapon", "voice"]
 const ORDER_1 := ["skin", "outfit", "color", "hair", "hair_color", "beard", "beard_color", "hat",
@@ -22,7 +24,9 @@ const BEARD_NOW := {"braided": "short", "wispy": "goatee"}
 ## Values of the other options that were taken out for the same reason, and the one each is read as:
 ## option -> {old value -> value now}.
 const TAKEN_OUT := {"outfit": {"ceremonial": "robe"}, "hair": {"straight": "long"},
-	"weapon": {"staff_root": "staff_branch", "sickle": "scythe", "carved_wand": "wand"},
+	"weapon": {"staff_root": "staff_branch", "sickle": "scythe", "carved_wand": "wand",
+		"rose_wand": "wand", "bone_wand": "wand", "staff_moon": "staff_orb",
+		"staff_lantern": "staff_orb"},
 	"beard": {"forked": "short", "soul_patch": "none"}}
 ## What an outfit of the older games was edged in: gold, but silver (here the nearest, ivory) for
 ## these colors.
@@ -37,7 +41,7 @@ const DEFAULT := {
 	"skin": "tan", "outfit": "coat", "color": "blue", "trim": "charcoal", "hair": "short",
 		"hair_color": "auburn", "beard": "short",
 	"beard_color": "auburn", "hat": "wide", "hat_color": "blue", "boots": "brown",
-		"weapon": "staff_orb", "voice": "voice_1",
+		"weapon": "staff_orb", "extra": "none", "voice": "voice_1",
 }
 
 
@@ -45,7 +49,7 @@ const DEFAULT := {
 const HAT_NO_COLOR := ["none", "skull", "laurel", "flower_crown", "antlers", "halo", "ram_horns"]
 # DEFAULT, written down
 const DEFAULT_LOOK := (
-	"parts:3:tan.coat.blue.charcoal.short.auburn.short.auburn.wide.blue.brown.staff_orb."
+	"parts:4:tan.coat.blue.charcoal.short.auburn.short.auburn.wide.blue.brown.staff_orb.none."
 	+ "voice_1"
 )
 
@@ -92,6 +96,9 @@ static func decode(look: String) -> Dictionary:
 	var order: Array = ORDER
 	if look.begins_with(PREFIX):
 		values = look.substr(PREFIX.length()).split(".")
+	elif look.begins_with("parts:3:"):
+		values = look.substr(8).split(".")
+		order = ORDER_3
 	elif look.begins_with("parts:2:"):
 		values = look.substr(8).split(".")
 		order = ORDER_2
@@ -113,13 +120,20 @@ static func decode(look: String) -> Dictionary:
 			config[option] = (TAKEN_OUT[option] as Dictionary).get(config[option], config[option])
 	# a look from an older game: what it had not yet chosen is what it was drawn with
 	if order != ORDER:
-		config["trim"] = "ivory" if SILVER_TRIMMED.has(config["color"]) else "gold"
-		config["boots"] = "brown"
-		config["beard"] = BEARD_NOW.get(config["beard"], config["beard"])
-		config["beard_color"] = (config["beard_color"]
-			if (options["beard_color"] as Array).has(config["beard_color"]) else config["hair_color"])
-		if not config.has("voice"):
-			config["voice"] = VOICES[0]
+		if not config.has("extra"):
+			config["extra"] = "none"
+		if order != ORDER_3:
+			config["trim"] = "ivory" if SILVER_TRIMMED.has(config["color"]) else "gold"
+			config["boots"] = "brown"
+			config["beard"] = BEARD_NOW.get(config["beard"], config["beard"])
+			config["beard_color"] = (config["beard_color"]
+				if (options["beard_color"] as Array).has(config["beard_color"]) else config["hair_color"])
+			if not config.has("voice"):
+				config["voice"] = VOICES[0]
+	if config.get("hat") == "goggles":
+		config["hat"] = "none"
+		if config.get("extra", "none") == "none":
+			config["extra"] = "goggles"
 	for option: String in ORDER:
 		if not (options[option] as Array).has(config[option]):
 			return {}

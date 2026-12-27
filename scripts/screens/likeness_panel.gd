@@ -17,10 +17,10 @@ const MIRROR_SIZE := Vector2(280.0, 480.0)
 const MIRROR_FEET := Vector2(140.0, 392.0)  # stands on the stone ledge drawn in mirror_frame.png
 const PREVIEW_SCALE := 4.0  # whole numbers only: it is pixel art
 
-const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "voice"]
+const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "extra", "voice"]
 const TAB_TITLES := {
 	"skin": "Skin", "hair": "Hair", "beard": "Beard",
-	"outfit": "Outfit", "hat": "Hat", "weapon": "Weapon", "voice": "Voice",
+	"outfit": "Outfit", "hat": "Hat", "weapon": "Weapon", "extra": "Extras", "voice": "Voice",
 }
 ## Color swatch rows shown under the grid on each tab. (Beard shares hair_color: PartsLook.tied.)
 const TAB_COLORS := {
@@ -30,6 +30,7 @@ const TAB_COLORS := {
 	"outfit": ["color", "trim", "boots"],
 	"hat": ["hat_color"],
 	"weapon": [],
+	"extra": [],
 	"voice": [],
 }
 ## Which part slots compose the live thumbnail for each tab.
@@ -44,6 +45,7 @@ const TAB_SLOTS := {
 	],
 	"hat": ["head", "hat", "hat_trim"],
 	"weapon": ["weapon", "magic"],
+	"extra": ["head", "torso", "extra", "extra_skin"],
 }
 ## What each value is called to the person choosing.
 const NAMES := {
@@ -60,12 +62,17 @@ const NAMES := {
 		"pencil": "Pencil mustache", "van_dyke": "Van Dyke", "mutton_chops": "Mutton chops",
 			"dwarf": "Braided beard",
 		"top_hat": "Top hat", "bowler": "Bowler", "fez": "Fez", "bard_cap": "Feathered cap",
-			"tricorn": "Tricorn", "jester": "Jester cap", "goggles": "Goggles", "plague_mask": "Plague mask",
+			"tricorn": "Tricorn", "jester": "Jester cap", "plague_mask": "Plague mask",
 			"antlers": "Antlers", "headdress": "Feather headdress", "devil_horns": "Devil horns",
 			"ram_horns": "Ram horns", "halo": "Halo",
 		"classic_wand": "Magic wand", "cane": "Cane", "athame": "Athame", "rapier": "Rapier",
 			"scythe": "Scythe", "ankh": "Ankh", "tarot_fan": "Tarot cards", "skull_hand": "Skull",
 			"broom": "Broom", "trident": "Trident", "lightsaber": "Lightsaber",
+			"censer": "Censer", "bare_hands": "Bare hands", "candelabra": "Candle",
+			"bone_flute": "Bone flute",
+		"glasses": "Glasses", "goggles": "Goggles", "eyepatch": "Eyepatch", "blindfold": "Blindfold",
+			"monocle": "Monocle", "scar": "Scar", "third_eye": "Third eye",
+			"amulet": "Amulet", "pipe": "Pipe", "elf_ears": "Elf ears",
 	"none": "None", "short": "Short", "long": "Long", "ponytail": "Ponytail", "bun": "Bun",
 		"goatee": "Goatee", "mohawk": "Mohawk", "braids": "Braid", "balding": "Balding", "wild": "Wild",
 	"handlebar": "Handlebar", "stubble": "Stubble",
@@ -77,9 +84,9 @@ const NAMES := {
 		"wand": "Wand", "scepter": "Scepter",
 	"gown": "Gown", "bodice": "Bodice", "bob": "Bob", "pigtails": "Pigtails", "wavy": "Wavy",
 		"updo": "Updo", "tonsure": "Tonsure", "tiara": "Tiara", "flower_crown": "Flower crown",
-		"headscarf": "Headscarf", "rose_wand": "Rose wand", "staff_flower": "Flower staff",
-	"staff_skull": "Skull staff", "staff_moon": "Moon staff", "staff_lantern": "Lantern staff",
-		"crook": "Crook", "book": "Spellbook", "orb_hand": "Orb", "bone_wand": "Bone wand",
+		"headscarf": "Headscarf", "staff_flower": "Flower staff",
+	"staff_skull": "Skull staff",
+		"crook": "Crook", "book": "Spellbook", "orb_hand": "Orb",
 }
 ## The color shown beside a value that is a color (the middle shade of the parts' own).
 const SWATCHES := {
@@ -494,21 +501,15 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 		"hat":
 			focus = Vector2(0.0, -68.0)
 			zoom = 2.0
+		"extra":
+			focus = Vector2(1.5, -56.5)
+			zoom = 2.2
 		"outfit":
 			focus = Vector2(0.0, -28.0)
 			zoom = 1.0
 		"weapon":
-			var tip: Variant = PartFrames.tip_of(value, "idle", 0)
-			if tip is Vector2:
-				# tip_of is from frame middle; convert to feet-relative like PartFrames.OFFSET
-				var tip_rel: Vector2 = (tip as Vector2) + PartFrames.OFFSET
-				var hand_rel := Vector2(10.0, -26.0)
-				focus = (tip_rel + hand_rel) * 0.5
-				var span: float = tip_rel.distance_to(hand_rel) + 20.0
-				zoom = clampf(minf(THUMB_SIZE.x, THUMB_SIZE.y) / maxf(span, 24.0), 1.0, 2.0)
-			else:
-				focus = Vector2(14.0, -32.0)
-				zoom = 2.0
+			focus = Vector2(14.0, -32.0)
+			zoom = 1.0
 
 	var root := Node2D.new()
 	root.position = THUMB_SIZE * 0.5 - focus * zoom
@@ -516,7 +517,12 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	holder.add_child(root)
 
+	var anim := "idle"
+	var frame_idx := 0
+
 	var slot_names: Array = TAB_SLOTS[option]
+	var used_box := Rect2()
+	var has_box := false
 	for sname: String in slot_names:
 		if not _slots_by_name.has(sname):
 			continue
@@ -525,10 +531,11 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 		if path == "":
 			continue
 		var sf: SpriteFrames = load(path)
-		if sf == null or not sf.has_animation("idle") or sf.get_frame_count("idle") == 0:
+		if sf == null or not sf.has_animation(anim) or sf.get_frame_count(anim) == 0:
 			continue
+		var tex: Texture2D = sf.get_frame_texture(anim, mini(frame_idx, sf.get_frame_count(anim) - 1))
 		var sp := Sprite2D.new()
-		sp.texture = sf.get_frame_texture("idle", 0)
+		sp.texture = tex
 		sp.centered = true
 		sp.offset = PartFrames.OFFSET
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -539,6 +546,25 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 			if pal.size() == 4:
 				sp.material = _thumb_palette_mat(sname, pal)
 		root.add_child(sp)
+		if option == "weapon" and tex != null:
+			var img := tex.get_image()
+			if img != null:
+				var r := img.get_used_rect()
+				if r.size.x > 0 and r.size.y > 0:
+					var top_left := PartFrames.OFFSET - tex.get_size() * 0.5
+					var margin_pos := (tex as AtlasTexture).margin.position if tex is AtlasTexture else Vector2.ZERO
+					var world_r := Rect2(top_left + margin_pos + Vector2(r.position), Vector2(r.size))
+					used_box = world_r if not has_box else used_box.merge(world_r)
+					has_box = true
+
+	if option == "weapon" and has_box:
+		focus = used_box.get_center()
+		var pad := Vector2(10.0, 10.0)
+		var fit_x := THUMB_SIZE.x / maxf(used_box.size.x + pad.x, 16.0)
+		var fit_y := THUMB_SIZE.y / maxf(used_box.size.y + pad.y, 16.0)
+		zoom = clampf(minf(fit_x, fit_y), 0.75, 2.2)
+		root.scale = Vector2.ONE * zoom
+		root.position = THUMB_SIZE * 0.5 - focus * zoom
 
 
 func _thumb_palette_mat(sname: String, pal: Array[Color]) -> ShaderMaterial:

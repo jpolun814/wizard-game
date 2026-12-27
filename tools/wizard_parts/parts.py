@@ -120,10 +120,11 @@ OPTIONS = {
     "hair_color": ["white", "silver", "gray", "blonde", "ginger", "auburn", "chestnut", "brown", "black", "midnight", "crimson", "ember", "gold", "emerald", "aqua", "frost", "violet"],
     "beard": ["none", "long", "dwarf", "short", "goatee", "van_dyke", "pencil", "handlebar", "mutton_chops", "stubble"],
     "beard_color": ["white", "silver", "gray", "blonde", "ginger", "auburn", "chestnut", "brown", "black", "midnight", "crimson", "ember", "gold", "emerald", "aqua", "frost", "violet"],
-    "hat": ["none", "pointy", "wide", "hood", "turban", "headscarf", "fez", "circlet", "tiara", "crown", "laurel", "flower_crown", "halo", "horned", "devil_horns", "ram_horns", "antlers", "headdress", "skull", "tricorn", "top_hat", "bowler", "bard_cap", "jester", "mushroom", "plague_mask", "goggles"],
+    "hat": ["none", "pointy", "wide", "hood", "turban", "headscarf", "fez", "circlet", "tiara", "crown", "laurel", "flower_crown", "halo", "horned", "devil_horns", "ram_horns", "antlers", "headdress", "skull", "tricorn", "top_hat", "bowler", "bard_cap", "jester", "mushroom", "plague_mask"],
     "hat_color": ["crimson", "rust", "umber", "fawn", "gold", "emerald", "teal", "blue", "purple", "lavender", "rose", "ivory", "charcoal", "black"],
     "boots": ["brown", "black", "tan", "gray", "red", "green", "bare"],
-    "weapon": ["wand", "classic_wand", "rose_wand", "bone_wand", "scepter", "staff_orb", "staff_crystal", "staff_moon", "staff_branch", "staff_flower", "staff_lantern", "staff_skull", "crook", "book", "orb_hand", "tarot_fan", "ankh", "skull_hand", "cane", "broom", "athame", "rapier", "scythe", "trident", "lightsaber"],
+    "weapon": ["wand", "classic_wand", "scepter", "staff_orb", "staff_crystal", "staff_branch", "staff_flower", "staff_skull", "crook", "book", "orb_hand", "tarot_fan", "ankh", "skull_hand", "cane", "broom", "athame", "rapier", "scythe", "trident", "lightsaber", "censer", "bare_hands", "candelabra", "bone_flute"],
+    "extra": ["none", "glasses", "goggles", "eyepatch", "blindfold", "monocle", "scar", "third_eye", "amulet", "pipe", "elf_ears"],
 }
 TRIMS = {name: COLORS[name]["main"] for name in COLORS}  # an outfit can be edged in any of the colors it can be made in
 assert all(set(OPTIONS[k]) == set(v) for k, v in {"skin": SKINS, "color": COLORS, "trim": TRIMS, "hair_color": HAIRS, "hat_color": COLORS}.items())
@@ -146,6 +147,7 @@ SLOT_PALETTE = {
     "far_leg": "trim", "near_leg": "trim", "hat_trim": "trim",
     "far_arm": "skin", "near_arm": "skin", "far_hand": "skin", "near_hand": "skin",
     "torso_skin": "skin", "far_bare_leg": "skin", "near_bare_leg": "skin", "head": "skin",
+    "extra_skin": "skin",
     "far_boot": "boots", "near_boot": "boots",
     "hair_back": "hair_color", "hair_front": "hair_color", "beard": "beard_color",
     "hat": "hat_color",
@@ -175,6 +177,8 @@ SLOTS = [
     ("head", []),
     ("beard", ["beard"]),
     ("hair_front", ["hair"]),
+    ("extra", ["extra"]),
+    ("extra_skin", ["extra"]),
     ("hat", ["hat"]),
     ("hat_trim", ["hat"]),
     ("weapon", ["weapon"]),
@@ -212,6 +216,10 @@ def variant_key(slot, cfg):
         return None
     if slot == "hat":
         return None if cfg["hat"] == "none" else cfg["hat"]
+    if slot == "extra":
+        return None if cfg["extra"] in ("none", "elf_ears") else cfg["extra"]
+    if slot == "extra_skin":
+        return "elf_ears" if cfg["extra"] == "elf_ears" else None
     if slot == "hat_trim":
         return cfg["hat"] if cfg["hat"] in HAT_TRIMMED else None
     return "-".join(cfg[d] for d in dict(SLOTS)[slot])
@@ -844,6 +852,55 @@ def hair_back(cv, g, p, style, hair):
         cv.paint(cv.poly([R(-9.8, -1.0), R(-7.4, -4.0), R(-8.4, 1.0)]), hair)
 
 
+def draw_extra(cv, g, style):
+    if style == "none":
+        return
+    R = head_R(g)
+    if style == "glasses":  # round brass spectacles sitting over the eye with a temple bar to the ear
+        cv.paint(cv.capsule(R(-1.4, -0.8), R(1.4, -1.2), 0.45), BRASS, inner_outline=False)
+        cv.paint(cv.ellipse(R(3.0, -1.3), 1.9, 1.9), [WHITE, (210, 232, 245), (150, 185, 210), (90, 120, 150)], inner_outline=False)
+        c = R(3.0, -1.3)
+        outer = cv.ellipse(c, 2.1, 2.1)
+        inner = cv.ellipse(c, 1.3, 1.3)[0]
+        cv.paint((outer[0] & ~inner, outer[1]), BRASS, inner_outline=False)
+        cv.paint(cv.capsule(R(4.6, -1.1), R(5.4, -0.8), 0.45), BRASS, inner_outline=False)
+    elif style == "goggles":  # brass-rimmed goggles over the eye on a dark leather strap (moved from hat so they pair with hats)
+        cv.paint(cv.capsule(R(-6.2, -2.0), R(1.0, -1.7), 1.0), BLACKWOOD, inner_outline=False)
+        cv.paint(cv.ellipse(R(3.4, -1.3), 3.1, 3.1), BRASS)
+        cv.paint(cv.ellipse(R(3.6, -1.3), 2.1, 2.1), GLASS, hi=0.2, lo=-0.4, inner_outline=False)
+        q = R(2.9, -2.2)
+        cv.dot(q[0], q[1], (240, 255, 250))
+    elif style == "eyepatch":  # black leather patch over the eye with a diagonal strap
+        cv.paint(cv.capsule(R(-5.8, -3.2), R(2.6, -1.5), 0.55), BLACKWOOD, inner_outline=False)
+        cv.paint(cv.capsule(R(2.6, -1.5), R(4.8, 0.2), 0.5), BLACKWOOD, inner_outline=False)
+        cv.paint(cv.ellipse(R(3.0, -1.3), 1.9, 1.6), BLACKWOOD, hi=0.25, lo=-0.3, inner_outline=False)
+    elif style == "blindfold":  # dark wrapped cloth band across the eyes
+        cv.paint(cv.capsule(R(-6.2, -1.4), R(4.8, -1.3), 1.45), BLACKWOOD, hi=0.3, lo=-0.3)
+        cv.paint(cv.capsule(R(-6.4, -0.4), R(-8.2, 2.2), 0.7), BLACKWOOD, inner_outline=False)
+        cv.paint(cv.capsule(R(-6.2, 0.0), R(-7.6, 3.0), 0.55), IRON, inner_outline=False)
+    elif style == "monocle":  # gold rim around the eye with a delicate dangling chain
+        c = R(3.0, -1.3)
+        ring = cv.ellipse(c, 2.1, 2.1)[0] & ~cv.ellipse(c, 1.3, 1.3)[0]
+        cv.paint((ring, cv.ellipse(c, 2.1, 2.1)[1]), GOLD, inner_outline=False)
+        cv.paint(cv.capsule(R(1.7, -0.3), R(1.1, 3.8), 0.35), GOLD, inner_outline=False)
+    elif style == "scar":  # deep diagonal scar across the brow and cheek
+        cv.paint(cv.capsule(R(1.8, -3.6), R(3.4, 2.4), 0.55), RUBY, hi=0.1, lo=-0.4, inner_outline=False)
+        cv.dot(R(2.2, -1.2)[0], R(2.2, -1.2)[1], RUBY[3])
+    elif style == "third_eye":  # mystic golden-crimson eye open on the forehead
+        cv.paint(cv.ellipse(R(2.8, -3.8), 1.9, 1.2), GOLD, inner_outline=False)
+        cv.paint(cv.ellipse(R(2.8, -3.8), 1.1, 0.9), RUBY, inner_outline=False)
+        cv.dot(R(2.9, -3.8)[0], R(2.9, -3.8)[1], WHITE)
+    elif style == "amulet":  # gold chain at the neck with a ruby pendant resting on the chest
+        cv.paint(cv.capsule(R(-1.8, 5.2), R(2.2, 10.6), 0.45), GOLD, inner_outline=False)
+        cv.paint(cv.capsule(R(3.6, 5.4), R(2.2, 10.6), 0.45), GOLD, inner_outline=False)
+        cv.paint(cv.ellipse(R(2.2, 11.6), 1.9, 2.2), GOLD, inner_outline=False)
+        cv.paint(cv.ellipse(R(2.2, 11.6), 1.1, 1.3), RUBY, hi=0.5, lo=-0.1, inner_outline=False)
+    elif style == "pipe":  # carved dark wooden smoking pipe tucked at the mouth
+        cv.paint(cv.capsule(R(3.6, 3.0), R(8.8, 4.1), 0.6), WOODS["dark"], inner_outline=False)
+        cv.paint(cv.capsule(R(8.8, 4.1), R(9.2, 2.1), 1.25), WOODS["oak"], hi=0.5, lo=-0.1, inner_outline=False)
+        cv.dot(R(9.2, 1.4)[0], R(9.2, 1.4)[1], (200, 198, 208))
+
+
 def hair_front(cv, g, p, style, hair):
     R = head_R(g)
     if style == "tonsure":  # and the ring comes round the front as a narrow band at the brow, with the crown bare above it
@@ -1032,13 +1089,9 @@ WEAPONS = {
     "wand": dict(L=19, grip=0.32, fixed=True, gem=False),
     "scepter": dict(L=30, grip=0.36, fixed=True),
     "staff_skull": dict(L=80, grip=0.66, gem=False),
-    "staff_moon": dict(L=82, grip=0.66),
-    "staff_lantern": dict(L=80, grip=0.66),
     "crook": dict(L=84, grip=0.66, gem=False),
     "book": dict(L=14, grip=0.5, fixed=True, gem=False),
     "orb_hand": dict(L=6, grip=0.5, fixed=True),
-    "bone_wand": dict(L=18, grip=0.32, fixed=True, gem=False),
-    "rose_wand": dict(L=22, grip=0.32, fixed=True, gem=False),
     "staff_flower": dict(L=80, grip=0.66),
 }
 
@@ -1071,15 +1124,30 @@ def head_point(p, g, kind):
     """Where the gem sits (the anchor for spell effects)."""
     if kind == "tarot_fan" and p.get("card") and not p["card"].get("gone"):
         return wpt(p["card"]["at"])  # a card in the air is what a shot leaves from
+    if kind == "book" and p.get("book_open"):
+        cx, cy = wpt(p["book_open"]["at"])
+        return (cx + 5.0, cy) if p["book_open"].get("face_fwd") else (cx, cy)
+    if kind == "censer" and p.get("censer"):
+        return wpt(p["censer"]["at"])
+    if kind == "bare_hands" and p.get("sigil"):
+        return wpt(p["sigil"]["at"])
+    if kind == "candelabra" and p.get("candelabra"):
+        cx, cy = wpt(p["candelabra"]["at"])
+        return (cx + 6.0, cy - 5.0) if p["candelabra"].get("burst") else (cx, cy - 6.0)
+    if kind == "bone_flute" and p.get("flute"):
+        fx, fy = wpt(p["flute"]["at"])
+        return (fx + 16.0, fy + 1.0)
+    if kind == "orb_hand" and p.get("orb_float"):
+        return wpt(p["orb_float"]["at"])
     a, b, d = weapon_line(p, g, kind)
     perp = (-d[1], d[0])
     if kind in MORE_WEAPONS:
         return more_head_point(kind, a, b, d, perp)
     return {"staff_orb": add(b, d, 1.5), "staff_crystal": add(b, d, 4.0), "staff_branch": add(add(b, d, 0.5), perp, -3.6),
-            "wand": add(b, d, 0.5), "scepter": add(b, d, 2.6), "staff_skull": add(b, d, 7.5), "staff_moon": add(add(b, d, 3.6), perp, 1.9),
-            "staff_lantern": add(b, d, 5.2), "crook": add(add(b, d, 1.0), perp, -6.4),
-            "book": add(a, d, 5.5), "orb_hand": add(a, d, 5.5), "bone_wand": add(b, d, 1.6),
-            "rose_wand": add(b, d, 1.4), "staff_flower": add(b, d, 4.0)}[kind]
+            "wand": add(b, d, 0.5), "scepter": add(b, d, 2.6), "staff_skull": add(b, d, 7.5),
+            "crook": add(add(b, d, 1.0), perp, -6.4),
+            "book": add(a, d, 5.5), "orb_hand": add(a, d, 5.5),
+            "staff_flower": add(b, d, 4.0)}[kind]
 
 
 def weapon(cv, g, p, kind):
@@ -1132,20 +1200,6 @@ def weapon(cv, g, p, kind):
         for o in (-1.2, 1.2):
             q = add(add(sk, d, 0.2), perp, o)
             cv.dot(q[0], q[1], BONE[3])
-    elif kind == "staff_moon":
-        cv.paint(cv.capsule(a, b, 1.2), WOODS["oak"], hi=0.5, lo=-0.1)
-        c = add(b, d, 3.6)
-        outer = cv.ellipse(c, 4.8, 4.8)
-        cut = cv.ellipse(add(c, perp, 2.4), 4.0, 4.0)[0]
-        cv.paint((outer[0] & ~cut, outer[1]), SILVER, hi=0.4, lo=-0.1)
-    elif kind == "staff_lantern":
-        cv.paint(cv.capsule(a, b, 1.2), WOODS["dark"], hi=0.5, lo=-0.1)
-        cv.paint(cv.capsule(add(b, d, 0.5), add(b, d, 1.5), 2.6), IRON, inner_outline=False)
-        base0 = add(b, d, 1.5)
-        for o in (-3.0, 3.0):
-            cv.paint(cv.capsule(add(base0, perp, o), add(add(base0, d, 8.0), perp, o), 0.55), IRON, inner_outline=False)
-        cv.paint(cv.poly([add(add(base0, d, 8.0), perp, -3.4), add(add(base0, d, 8.0), perp, 3.4), add(add(base0, d, 11.0), perp, 0.0)]), IRON, inner_outline=False)
-        cv.paint(cv.capsule(add(base0, d, 8.4), add(base0, d, 9.6), 0.6), IRON, inner_outline=False)
     elif kind == "crook":
         wood = WOODS["pale"]
         cv.paint(cv.capsule(a, add(b, d, -3), 1.35), wood, hi=0.5, lo=-0.1)
@@ -1154,7 +1208,10 @@ def weapon(cv, g, p, kind):
         q = add(add(a, d, 18), perp, 1.4)
         cv.dot(q[0], q[1], wood[3])
         cv.paint(cv.capsule(add(add(b, d, 0.5), perp, -6.4), add(add(b, d, -1.0), perp, -6.4), 1.3), LEATHER, inner_outline=False)  # a cord
-    elif kind == "book":  # a closed book held up, a clasp on the cover
+    elif kind == "book":  # a closed book held up, a clasp on the cover — or a floating open grimoire when book_open is set
+        if p.get("book_open"):
+            _floating_open_book(cv, p["book_open"])
+            return
         c = add(a, d, 5.5)
         pts = [add(add(c, d, -7.0), perp, -5.2), add(add(c, d, 7.0), perp, -5.2), add(add(c, d, 7.0), perp, 5.2), add(add(c, d, -7.0), perp, 5.2)]
         cv.paint(cv.poly(pts), LEATHER, hi=0.5, lo=-0.1)
@@ -1167,17 +1224,11 @@ def weapon(cv, g, p, kind):
         cv.paint(cv.capsule(add(add(c, d, -5.8), perp, 4.0), add(add(c, d, 5.8), perp, 4.0), 0.7), BONE, inner_outline=False)  # the pages
         cv.paint(cv.capsule(add(add(c, d, -5.2), perp, -3.4), add(add(c, d, 5.2), perp, -3.4), 0.55), GOLD, inner_outline=False)  # the spine
         cv.paint(cv.capsule(add(add(c, d, 5.0), perp, -3.0), add(add(c, d, 5.0), perp, 3.2), 0.5), GOLD, inner_outline=False)
-    elif kind == "orb_hand":  # claws of gold holding a sphere in the palm
+    elif kind == "orb_hand":  # claws of gold holding a sphere in the palm — hidden when orb_float levitates it freely
+        if p.get("orb_float"):
+            return
         for o in (-2.4, 0.0, 2.4):
             cv.paint(limb([add(a, d, 0.5), add(add(a, d, 2.2), perp, o), add(add(a, d, 4.4), perp, o * 1.2)], [0.8, 0.7, 0.45]), GOLD, inner_outline=False)
-    elif kind == "rose_wand":  # a stem with two leaves and a rose
-        cv.paint(cv.capsule(a, b, 0.8), LEAF, hi=0.5, lo=-0.1)
-        for k, o in ((6, 1.0), (11, -1.0)):
-            q = add(add(a, d, k), perp, o * 2.0)
-            cv.paint(cv.ellipse(q, 2.0, 0.9, math.atan2(d[1], d[0]) + 0.7 * o), LEAF, inner_outline=False)
-        bloom = add(b, d, 1.0)
-        cv.paint(cv.ellipse(bloom, 3.0, 2.6), ROSE, hi=0.5, lo=-0.1)
-        cv.paint(cv.ellipse(add(bloom, d, 0.6), 1.7, 1.5), ROSE, hi=0.1, lo=-0.4, inner_outline=False)
     elif kind == "staff_flower":  # a slender stalk with leaves, and a flower of five petals round the light
         wood = WOODS["pale"]
         cv.paint(limb([a, add(add(a, d, 40), perp, 0.8), b], [1.4, 1.3, 1.2]), wood, hi=0.5, lo=-0.1)
@@ -1188,10 +1239,6 @@ def weapon(cv, g, p, kind):
             ang = -math.pi / 2 + 2 * math.pi * k / 5
             q = (c[0] + 4.0 * math.cos(ang), c[1] + 4.0 * math.sin(ang))
             cv.paint(cv.ellipse(q, 2.6, 2.6), ROSE, hi=0.5, lo=-0.2, inner_outline=False)
-    elif kind == "bone_wand":
-        cv.paint(cv.capsule(a, b, 0.95), BONE, hi=0.5, lo=-0.1)
-        cv.paint(cv.ellipse(add(a, d, 0.3), 1.5, 1.5), BONE, inner_outline=False)
-        cv.paint(cv.ellipse(add(b, d, -0.4), 1.4, 1.4), BONE, inner_outline=False)
 
 
 # ============================================================== magic layer (key greys)
@@ -1399,16 +1446,71 @@ def floating_card(cv, card):
     cv.paint(cv.poly([corner(0, -3.2), corner(2.0, 0), corner(0, 3.2), corner(-2.0, 0)]), [WHITE] * 4, inner_outline=False)
 
 
+def _floating_open_book(cv, info):
+    """An open leather grimoire hovering at info['at'], with bone pages and an optional turning leaf (info['flip']) or forward-facing blast spread."""
+    cx, cy = wpt(info["at"])
+    if info.get("face_fwd"):
+        cv.paint(cv.poly([(cx - 4, cy - 10), (cx + 1, cy - 12), (cx + 1, cy + 12), (cx - 4, cy + 10)]), LEATHER, hi=0.5, lo=-0.1)
+        cv.paint(cv.poly([(cx - 2, cy - 9), (cx + 4, cy - 11), (cx + 4, cy + 11), (cx - 2, cy + 9)]), BONE, hi=0.4, lo=-0.1, inner_outline=False)
+        cv.paint(cv.poly([(cx + 1, cy - 8), (cx + 6, cy - 7), (cx + 6, cy + 7), (cx + 1, cy + 8)]), BONE, hi=0.2, lo=-0.2, inner_outline=False)
+        cv.paint(cv.capsule((cx - 2, cy - 10), (cx - 2, cy + 10), 0.5), GOLD, inner_outline=False)
+        return
+    cv.paint(cv.poly([(cx - 10, cy - 5), (cx, cy - 1), (cx + 10, cy - 5),
+                      (cx + 11, cy + 4), (cx, cy + 8), (cx - 11, cy + 4)]), LEATHER, hi=0.5, lo=-0.1)
+    cv.paint(cv.poly([(cx - 9, cy - 4), (cx - 1, cy), (cx - 1, cy + 6), (cx - 9, cy + 3)]), BONE, hi=0.2, lo=-0.2, inner_outline=False)
+    cv.paint(cv.poly([(cx + 1, cy), (cx + 9, cy - 4), (cx + 9, cy + 3), (cx + 1, cy + 6)]), BONE, hi=0.5, lo=-0.1, inner_outline=False)
+    cv.paint(cv.capsule((cx, cy - 1), (cx, cy + 7), 0.5), GOLD, inner_outline=False)
+    cv.paint(cv.ellipse((cx, cy + 7), 1.3, 1.3), RUBY, inner_outline=False)
+    flip = info.get("flip", 0.0)
+    if 0.0 < flip < 1.0:
+        ang = flip * math.pi
+        px = cx + math.cos(ang) * 8.0
+        py = cy - 4.0 - math.sin(ang) * 7.0
+        cv.paint(cv.poly([(cx, cy), (px, py), (px, py + 6), (cx, cy + 6)]), BONE, hi=0.6, lo=-0.05, inner_outline=False)
+
+
+def _floating_book_magic(cv, info):
+    """School-colored glow and rune lines over the hovering open grimoire (drawn on the magic layer so it takes the spell's color)."""
+    cx, cy = wpt(info["at"])
+    cv.glow_disc((cx + (3.0 if info.get("face_fwd") else 0.0), cy), 12.0, K[1], 30)
+    if info.get("face_fwd"):
+        for ry in (-5, -2, 1, 4):
+            cv.paint(cv.capsule((cx + 2, cy + ry), (cx + 5, cy + ry), 0.45), [K[1]] * 4, inner_outline=False)
+        return
+    for ry in (-1, 1, 3):
+        cv.paint(cv.capsule((cx - 7, cy + ry - 1), (cx - 3, cy + ry + 1), 0.4), [K[2]] * 4, inner_outline=False)
+        cv.paint(cv.capsule((cx + 3, cy + ry + 1), (cx + 7, cy + ry - 1), 0.4), [K[1]] * 4, inner_outline=False)
+    flip = info.get("flip", 0.0)
+    if 0.0 < flip < 1.0:
+        ang = flip * math.pi
+        px = cx + math.cos(ang) * 8.0
+        py = cy - 4.0 - math.sin(ang) * 7.0
+        cv.paint(cv.capsule((cx + (px - cx) * 0.3, cy + (py - cy) * 0.3 + 2),
+                            (cx + (px - cx) * 0.7, cy + (py - cy) * 0.7 + 2), 0.4), [WHITE] * 4, inner_outline=False)
+
+
 def magic(cv, g, p, extra, kind, frame):
     if kind == "tarot_fan" and p.get("card") and not p["card"].get("gone"):
         floating_card(cv, p["card"])
+    if kind == "book" and p.get("book_open"):
+        _floating_book_magic(cv, p["book_open"])
+    if kind == "censer":
+        _censer_magic(cv, g, p)
+    if kind == "bare_hands" and p.get("sigil"):
+        _sigil_magic(cv, p["sigil"])
+    if kind == "candelabra":
+        _candelabra_magic(cv, g, p)
+    if kind == "bone_flute" and p.get("flute"):
+        _flute_magic(cv, p["flute"])
+    if kind == "scythe" and p.get("scythe_rune"):
+        _scythe_rune_magic(cv, p["scythe_rune"])
     if p["staff"] and not p.get("no_gem") and WEAPONS[kind].get("gem", True):
         a, b, d = weapon_line(p, g, kind)
         c = head_point(p, g, kind)
         glow = p["staff"].get("glow", 1.0)
-        r = {"staff_orb": 3.3, "staff_crystal": 3.0, "staff_branch": 1.9, "wand": 1.6, "scepter": 1.7, "staff_skull": 2.2, "staff_moon": 2.0,
-             "staff_lantern": 2.6, "crook": 1.9, "book": 1.8, "orb_hand": 3.6, "bone_wand": 1.5, "rose_wand": 1.3, "staff_flower": 2.4}.get(kind) or MORE_GEM_R[kind]
-        if kind in ("staff_branch", "wand", "bone_wand", "crook", "book", "rose_wand"):
+        r = {"staff_orb": 3.3, "staff_crystal": 3.0, "staff_branch": 1.9, "wand": 1.6, "scepter": 1.7, "staff_skull": 2.2,
+             "crook": 1.9, "book": 1.8, "orb_hand": 3.6, "staff_flower": 2.4}.get(kind) or MORE_GEM_R[kind]
+        if kind in ("staff_branch", "wand", "crook", "book"):
             glow *= 0.75
         gem(cv, c, r, glow, "crystal" if kind == "staff_crystal" else "round", d)
     if kind == "lightsaber" and p["staff"] and not p.get("no_gem") and "base" not in p["staff"]:  # (a dropped one is switched off)
@@ -1602,6 +1704,13 @@ def draw_slot(cv, slot, g, p, extra, cfg, frame, use_key=False):
         beard(cv, g, p, cfg["beard"], beard_rmp)
     elif slot == "hair_front":
         hair_front(cv, g, p, cfg["hair"], hair_rmp)
+    elif slot == "extra":
+        draw_extra(cv, g, cfg["extra"])
+    elif slot == "extra_skin":
+        if cfg["extra"] == "elf_ears":
+            R = head_R(g)
+            # Pointed elf ear extending back and upward from the ear socket, colored by the skin ramp at runtime
+            cv.paint(limb([R(-1.2, 0.8), R(-4.2, -0.2), R(-7.4, -1.6)], [1.6, 1.1, 0.35]), skin, hi=0.4, lo=-0.15)
     elif slot == "hat":
         if use_key and cfg["hat"] not in HAT_NO_COLOR:
             old_c = COLORS[cfg["hat_color"]]
@@ -1682,7 +1791,7 @@ SHIRT = ramp("#ffffff", "#ece8e0", "#bdb8b0", "#6c6862")
 LEAF2 = ramp("#a8e07a", "#6cb04a", "#3e7c2c", "#1c3c14")
 BEAK = ramp("#d8c49c", "#a88e62", "#745a36", "#382a14")
 
-MORE_WEAPONS = ("classic_wand", "cane", "athame", "rapier", "scythe", "ankh", "tarot_fan", "skull_hand", "broom", "trident", "lightsaber")
+MORE_WEAPONS = ("classic_wand", "cane", "athame", "rapier", "scythe", "ankh", "tarot_fan", "skull_hand", "broom", "trident", "lightsaber", "censer", "bare_hands", "candelabra", "bone_flute")
 BLADE = 36.0  # the length of a lightsaber's blade past its hilt (drawn in the magic layer, so it takes the color of the last spell cast)
 WEAPONS.update({
     "lightsaber": dict(L=15, grip=0.35, fixed=True, gem=False),  # (the hilt; the blade is magic)
@@ -1696,15 +1805,115 @@ WEAPONS.update({
     "skull_hand": dict(L=8, grip=0.5, fixed=True, gem=False, open_hand=True),  # floats over an open palm
     "broom": dict(L=78, grip=0.66, gem=False),
     "trident": dict(L=76, grip=0.66, gem=False),  # (gem=False: no ball of light at the tip, owner 2026-11-22; where a shot leaves is in tips.json)
+    "censer": dict(L=14, grip=0.2, fixed=True, gem=False),
+    "bare_hands": dict(L=1, grip=0.5, fixed=True, gem=False, open_hand=True),
+    "candelabra": dict(L=16, grip=0.5, fixed=True, gem=False),
+    "bone_flute": dict(L=16, grip=0.25, fixed=True, gem=False),
 })
 MORE_GEM_R = {"cane": 1.6, "ankh": 1.7}  # the size of the gem of the new weapons that have one (see `gem=False` in WEAPONS)
+
+
+def _censer_pos(g, p):
+    if p.get("censer"):
+        return wpt(p["censer"]["hand"]), wpt(p["censer"]["at"])
+    hx, hy = g["grip"]
+    return (hx, hy), (hx, hy + 12.0)
+
+
+def _censer_magic(cv, g, p):
+    _, (cx, cy) = _censer_pos(g, p)
+    glow = 1.6 if p.get("censer", {}).get("flare") else 0.9
+    cv.glow_disc((cx, cy), 9.0 * glow, K[1], 42)
+    cv.paint(cv.ellipse((cx, cy), 1.9, 1.9), [K[1], K[0], K[2], K[3]], inner_outline=False)
+
+
+def _sigil_magic(cv, info):
+    cx, cy = wpt(info["at"])
+    ang = info.get("ang", 0.0)
+    r = info.get("r", 9.0)
+    cv.glow_disc((cx, cy), r + 4.0, K[1], 32)
+    # Outer ring
+    segs = 16
+    for s in range(segs):
+        a0, a1 = TAU_MATH * s / segs, TAU_MATH * (s + 1) / segs
+        p0 = (cx + math.cos(a0) * r, cy + math.sin(a0) * r)
+        p1 = (cx + math.cos(a1) * r, cy + math.sin(a1) * r)
+        cv.paint(cv.capsule(p0, p1, 0.55), [K[2]] * 4, inner_outline=False)
+    # Rotating inner triangle
+    tri = [(cx + math.cos(ang + k * TAU_MATH / 3.0) * (r - 1.2),
+            cy + math.sin(ang + k * TAU_MATH / 3.0) * (r - 1.2)) for k in range(3)]
+    for k in range(3):
+        cv.paint(cv.capsule(tri[k], tri[(k + 1) % 3], 0.5), [K[1]] * 4, inner_outline=False)
+    cv.paint(cv.ellipse((cx, cy), 2.0, 2.0), [WHITE] * 4, inner_outline=False)
+
+
+TAU_MATH = 2.0 * math.pi
+
+
+def _candelabra_pos(g, p):
+    if p.get("candelabra"):
+        return wpt(p["candelabra"]["at"])
+    return (g["grip"][0] + 2.0, g["grip"][1] - 4.0)
+
+
+def _candelabra_magic(cv, g, p):
+    cx, cy = _candelabra_pos(g, p)
+    info = p.get("candelabra", {})
+    flare = info.get("flare", 0)
+    t = info.get("t", 0.0)
+    # Single tall flickering school-colored flame atop the wax candle
+    fl = 5.0 + flare * 2.5 + (1.0 if int(t * 8) % 2 == 0 else 0.0)
+    fx, fy = cx, cy - 5.5
+    cv.glow_disc((fx, fy - fl * 0.45), 7.5 + flare * 3.0, K[1], 48)
+    cv.paint(cv.capsule((fx, fy), (fx, fy - fl), 1.6), [K[2]] * 4, inner_outline=False)
+    cv.paint(cv.capsule((fx, fy), (fx, fy - fl * 0.65), 0.9), [WHITE] * 4, inner_outline=False)
+
+
+def _draw_note(cv, nx, ny, stem_up=True):
+    """Draw a tiny pixel eighth note in school color on the magic layer."""
+    cv.paint(cv.ellipse((nx, ny), 1.5, 1.2), [K[1]] * 4, inner_outline=False)
+    top_y = ny - 5.0 if stem_up else ny + 5.0
+    cv.paint(cv.capsule((nx + 1.2, ny), (nx + 1.2, top_y), 0.45), [WHITE] * 4, inner_outline=False)
+    cv.paint(cv.capsule((nx + 1.2, top_y), (nx + 3.4, top_y + (1.6 if stem_up else -1.6)), 0.45), [K[1]] * 4, inner_outline=False)
+
+
+def _flute_magic(cv, info):
+    notes = info.get("notes", [])
+    for nx, ny in notes:
+        _draw_note(cv, *wpt((nx, ny)))
+
+
+def _scythe_rune_magic(cv, info):
+    """A gothic culling rune that draws itself over time, then splits/shatters as the scythe sweeps through it."""
+    cx, cy = wpt(info["at"])
+    prog = info.get("progress", 1.0)  # 0..1 as rune draws in during cast
+    r = info.get("r", 11.0)
+    split = info.get("split", 0.0)  # >0 shifts top/bottom halves apart as it is reaped
+    cv.glow_disc((cx, cy), (r + 4.0) * prog, K[1], int(26 * prog))
+    segs = max(2, int(round(16 * prog)))
+    for s in range(segs):
+        a0, a1 = TAU_MATH * s / 16.0, TAU_MATH * (s + 1) / 16.0
+        dy = -split if math.sin((a0 + a1) * 0.5) < 0 else split
+        p0 = (cx + math.cos(a0) * r, cy + math.sin(a0) * r + dy)
+        p1 = (cx + math.cos(a1) * r, cy + math.sin(a1) * r + dy)
+        cv.paint(cv.capsule(p0, p1, 0.55), [K[2]] * 4, inner_outline=False)
+    if prog > 0.35:
+        p_dia = min(1.0, (prog - 0.35) / 0.65)
+        pts = [(cx, cy - r * p_dia - split), (cx + r * 0.65 * p_dia, cy),
+               (cx, cy + r * p_dia + split), (cx - r * 0.65 * p_dia, cy)]
+        for k in range(4):
+            cv.paint(cv.capsule(pts[k], pts[(k + 1) % 4], 0.5), [K[1]] * 4, inner_outline=False)
+    if prog > 0.7 and split < 1.0:
+        cv.paint(cv.ellipse((cx, cy), 1.9, 1.9), [WHITE] * 4, inner_outline=False)
 
 
 def more_head_point(kind, a, b, d, perp):
     """Where the gem sits on the new weapons."""
     return {"classic_wand": add(b, d, 0.6), "cane": add(b, d, 1.8), "athame": add(b, d, 0.6), "rapier": add(b, d, 0.6),
             "scythe": add(add(b, d, 0.0), perp, 8.0), "ankh": add(a, d, 22.0), "tarot_fan": add(a, d, 14.5), "skull_hand": add(add(a, d, 6.0), perp, 1.8),
-            "broom": add(b, d, 2.0), "trident": add(b, d, 10.0), "lightsaber": add(b, d, 2.5)}[kind]
+            "broom": add(b, d, 2.0), "trident": add(b, d, 10.0), "lightsaber": add(b, d, 2.5),
+            "censer": (a[0], a[1] + 12.0), "bare_hands": a, "candelabra": (a[0] + 2.0, a[1] - 10.0),
+            "bone_flute": (a[0] + 15.0, a[1] + 1.0)}[kind]
 
 
 def more_weapon(cv, g, p, kind):
@@ -1752,6 +1961,27 @@ def more_weapon(cv, g, p, kind):
         ring = add(a, d, 22.5)
         cv.paint(cv.ellipse(ring, 3.7, 3.7), BRASS)
         cv.px[cv.ellipse(ring, 2.1, 2.1)[0]] = 0
+    elif kind == "censer":  # a chained brass incense burner hanging upright or whipped forward
+        (hx, hy), (cx, cy) = _censer_pos(g, p)
+        cv.paint(cv.capsule((hx, hy), (cx, cy - 3.0), 0.55), STEEL, inner_outline=False)
+        cv.paint(cv.ellipse((cx, cy), 4.0, 4.0), BRASS, hi=0.5, lo=-0.1)
+        cv.paint(cv.capsule((cx - 4.0, cy), (cx + 4.0, cy), 0.5), BRASS, inner_outline=False)
+    elif kind == "bare_hands":  # empty hands; the spinning rune sigil is drawn on the magic layer
+        return
+    elif kind == "candelabra":  # single thick wax taper candle in an upright brass saucer holder
+        cx, cy = _candelabra_pos(g, p)
+        # Small dark-iron/brass chamberstick saucer & ring handle
+        cv.paint(cv.capsule((cx - 4.5, cy + 5.0), (cx + 4.5, cy + 5.0), 1.1), BRASS, hi=0.5, lo=-0.1)
+        cv.paint(cv.ellipse((cx - 5.2, cy + 3.5), 1.8, 1.8), BRASS, hi=0.4, lo=-0.1, inner_outline=False)
+        # Thick cream wax candle with small side drip
+        cv.paint(cv.capsule((cx, cy + 4.0), (cx, cy - 4.0), 2.1), BONE, hi=0.55, lo=-0.1)
+        cv.paint(cv.capsule((cx + 1.6, cy - 2.5), (cx + 1.8, cy + 0.8), 0.7), BONE, hi=0.4, lo=-0.15, inner_outline=False)
+        cv.dot(cx, cy - 4.8, BLACKWOOD[3])  # wick
+    elif kind == "bone_flute":  # a carved pale bone flute played across the front
+        fx, fy = wpt(p["flute"]["at"]) if p.get("flute") else g["grip"]
+        cv.paint(cv.capsule((fx, fy), (fx + 15.0, fy + 1.0), 1.05), BONE, hi=0.5, lo=-0.1)
+        for k in (4.0, 8.0, 11.5):
+            cv.dot(fx + k, fy + (1.0 if k > 6.0 else 0.0), BLACKWOOD[3])
     elif kind == "tarot_fan":  # four cards fanned out from the hand
         c = add(a, d, 2.0)
         cards = ((-0.62, 2), (-0.2, 1), (0.2, 0), (0.62, 1))
@@ -1803,7 +2033,7 @@ def more_weapon(cv, g, p, kind):
 
 
 # ---------------------------------------------------------------- hats
-MORE_HATS = ("top_hat", "bowler", "fez", "bard_cap", "tricorn", "jester", "goggles", "plague_mask", "antlers", "headdress", "devil_horns", "ram_horns", "halo")
+MORE_HATS = ("top_hat", "bowler", "fez", "bard_cap", "tricorn", "jester", "plague_mask", "antlers", "headdress", "devil_horns", "ram_horns", "halo")
 RAM_HORN = ramp("#d8c8a0", "#a89468", "#6e5c3a", "#32281a")
 
 
@@ -1845,12 +2075,6 @@ def more_hat(cv, g, p, style, main, trim):
         cv.paint(cv.capsule(R(-5.9, -3.2), R(4.7, -4.4), 1.0), trim, inner_outline=False)
         cv.paint(cv.ellipse(R(12.4, -7.8), 1.3, 1.3), BRASS, inner_outline=False)
         cv.paint(cv.ellipse(R(-15.4 + tip, -4.0), 1.3, 1.3), BRASS, inner_outline=False)
-    elif style == "goggles":  # brass-rimmed goggles over the eye on a strap
-        cv.paint(cv.capsule(R(-6.2, -2.0), R(1.0, -1.7), 1.0), main, inner_outline=False)
-        cv.paint(cv.ellipse(R(3.4, -1.3), 3.1, 3.1), BRASS)
-        cv.paint(cv.ellipse(R(3.6, -1.3), 2.1, 2.1), GLASS, hi=0.2, lo=-0.4, inner_outline=False)
-        q = R(2.9, -2.2)
-        cv.dot(q[0], q[1], (240, 255, 250))
     elif style == "plague_mask":  # a leather hood and brim, and a long beaked mask with a glass eye
         cv.paint(cv.poly(arc(R, -0.9, -2.2, 6.4, 5.4, 180, 360, 12)), main, hi=0.4, lo=-0.12)
         cv.paint(cv.ellipse(R(-4.4, 1.8), 3.0, 5.0, math.radians(rot)), main, hi=0.4, lo=-0.12, inner_outline=False)
@@ -1868,9 +2092,9 @@ def more_hat(cv, g, p, style, main, trim):
             cv.paint(limb(beam, [1.7, 1.5, 1.3, 0.6]), ANTLER, hi=0.5, lo=-0.1, inner_outline=False, bias=bias)
             for a0, a1 in (((-3.0, -7.4), (1.0, -10.6)), ((-4.8, -12.0), (-0.4, -15.8)), ((-6.0, -16.6), (-1.8, -20.6))):
                 cv.paint(limb([q(*a0), q(*a1)], [1.1, 0.5]), ANTLER, hi=0.5, lo=-0.1, inner_outline=False, bias=bias)
-    elif style == "devil_horns":  # two short horns curving forward from the crown of the head, in the hat's color
-        for pts in (((-3.2, -4.2), (-4.4, -7.4), (-3.4, -10.6)), ((1.6, -4.4), (2.4, -7.6), (4.4, -10.2))):
-            cv.paint(limb([R(*q) for q in pts], [1.9, 1.4, 0.4]), main, hi=0.5, lo=-0.1, inner_outline=False)
+    elif style == "devil_horns":  # two short horns swept smoothly backward from the crown, in the hat's color
+        for pts in (((-2.6, -4.4), (-5.2, -7.2), (-6.8, -10.2)), ((1.6, -4.4), (-0.8, -7.6), (-3.0, -10.6))):
+            cv.paint(limb([R(*q) for q in pts], [1.9, 1.35, 0.4]), main, hi=0.5, lo=-0.1, inner_outline=False)
     elif style == "ram_horns":  # a great horn curling round each side of the head, the far one behind
         for pts, rad in ((((3.4, -4.6), (3.0, -9.4), (-0.4, -12.2), (-3.6, -9.6), (-2.2, -7.2)), [1.9, 1.9, 1.6, 1.2, 0.4]),
                          (((-1.0, -4.2), (-3.8, -9.6), (-9.0, -9.8), (-11.2, -5.0), (-8.0, -2.6)), [2.3, 2.3, 2.0, 1.5, 0.5])):
