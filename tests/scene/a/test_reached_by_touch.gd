@@ -151,6 +151,7 @@ func test_what_the_ai_saw_is_touched_as_the_thing_is() -> void:
 	for up: float in [0.0, 20.0, 30.0, 60.0, 90.0, 110.0]:
 		for across: float in [0.0, 20.0, 30.0]:
 			var feet := _spot + Vector2(across, -up)
-			assert_eq(seen.touches(Touching.wizard_at(feet)), page.touches(Touching.wizard_at(feet)),
+			assert_eq(seen.touches(SupposedWizard.wizard_at(feet)),
+				page.touches(SupposedWizard.wizard_at(feet)),
 				"%s up %s across" % [up, across])
 	page.free()

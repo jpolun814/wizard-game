@@ -747,7 +747,7 @@ func _page_believed() -> bool:
 
 ## Whether a body standing on this tile would touch the page, which is how a page is taken.
 func takes_from(stand: Vector2i, pickup: SeenPage) -> bool:
-	return pickup.touches(Touching.wizard_at(MoveMap.feet(stand)))
+	return pickup.touches(SupposedWizard.wizard_at(MoveMap.feet(stand)))
 
 
 ## Reads the page it touches, if it does not have it.

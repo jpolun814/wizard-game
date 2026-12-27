@@ -88,7 +88,7 @@ func _draw() -> void:
 
 func danger_at(point: Vector2) -> bool:
 	# (the ice that is left: fire melts it, and its shape is shortened with its picture)
-	return Touching.would_touch(_ice, global_transform, point)
+	return SupposedWizard.would_touch(_ice, global_transform, point)
 
 
 ## What one who comes in late is told of it (see StandingCasts).

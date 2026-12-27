@@ -191,8 +191,8 @@ func _columns(stretch: Rect2) -> Array[Rect2]:
 
 ## True where the snow falls on a wizard standing in it, for the wizards that step out of danger.
 func danger_at(point: Vector2) -> bool:
-	return _columns(Touching.asked_box(Rect2(point, Vector2.ZERO))).any(
-		func(column: Rect2) -> bool: return Touching.would_touch_box(column, point))
+	return _columns(SupposedWizard.asked_box(Rect2(point, Vector2.ZERO))).any(
+		func(column: Rect2) -> bool: return SupposedWizard.would_touch_box(column, point))
 
 
 ## Where it harms (`Elements.harm_box`): from the clouds down to the lowest ground under them.
@@ -201,7 +201,7 @@ func peril_box() -> Rect2:
 	for ground in _floors:
 		low = maxf(low, ground)
 	# (everywhere `danger_at` can be true: whoever asks looks no farther)
-	return Touching.asked_box(
+	return SupposedWizard.asked_box(
 		Rect2(global_position + Vector2(0.0, SNOW_TOP), Vector2(_width(), low - SNOW_TOP)))
 
 

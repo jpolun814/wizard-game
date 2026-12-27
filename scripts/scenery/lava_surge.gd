@@ -106,5 +106,5 @@ func danger_at(point: Vector2) -> bool:
 	if into < BUBBLING - 1.0 or into > BUBBLING + SWELL:
 		return false
 	# (the flame at its fullest)
-	return Touching.would_touch_box(Rect2(global_position + Vector2(0.0, -HEIGHT),
+	return SupposedWizard.would_touch_box(Rect2(global_position + Vector2(0.0, -HEIGHT),
 		Vector2(width, HEIGHT + 10.0)), point)

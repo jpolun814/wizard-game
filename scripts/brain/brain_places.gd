@@ -172,7 +172,7 @@ func offense_from(feet: Vector2, once_there := false) -> float:
 			var blow := (GolemForm.blow("release", facing) if wizard.golem.on
 					else WildShape.swing(facing))
 			if Fist.meets(world, feet, facing, blow,
-					Touching.wizard_at(foe["feet"], FormBody.shown(foe)), FormBody.of(wizard)):
+					SupposedWizard.wizard_at(foe["feet"], FormBody.shown(foe)), FormBody.of(wizard)):
 				best = maxf(best,
 					hit * brain.threat.worth_of(foe) * float(BrainPriors.data()["hit"]["all"]["aim"]))
 		return best
@@ -382,7 +382,7 @@ func _way_on() -> bool:
 ## pond it has seen is remembered where it was (water that came and went while it looked away is not
 ## known). Asked with its hitbox stood there, as the water itself asks.
 func _water_at(feet: Vector2) -> bool:
-	var stood := Touching.wizard_at(feet)
+	var stood := SupposedWizard.wizard_at(feet)
 	if wizard.eyes.sees_point(stood.bounds.get_center()):
 		return Elements.washed(wizard.get_tree(), stood)
 	for row: BrainNotice.Remembered in brain.notice.perils_known():

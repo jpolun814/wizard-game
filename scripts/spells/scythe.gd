@@ -159,4 +159,4 @@ func _physics_process(delta: float) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _age < SWING and Touching.would_touch(_path, Transform2D(0.0, hand), point)
+	return _age < SWING and SupposedWizard.would_touch(_path, Transform2D(0.0, hand), point)

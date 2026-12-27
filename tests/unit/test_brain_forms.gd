@@ -182,5 +182,6 @@ func test_a_flytrap_that_would_shut_on_its_middle_is_not_met_by_its_side() -> vo
 	_brain.notice.look()
 	_take(_me, "bear")
 	assert_eq(_harm_at_its_feet(), 0.0)
-	assert_false(_brain.danger.in_danger(_me.global_position + Vector2(0.0, -Touching.ASKED_HIGH)))
+	assert_false(
+		_brain.danger.in_danger(_me.global_position + Vector2(0.0, -SupposedWizard.ASKED_HIGH)))
 	trap.free()

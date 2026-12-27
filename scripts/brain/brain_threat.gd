@@ -484,7 +484,7 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	if worked.has(key):
 		return worked[key]
 	var harm := 0.0
-	var point := feet + Vector2(0.0, -Touching.ASKED_HIGH)
+	var point := feet + Vector2(0.0, -SupposedWizard.ASKED_HIGH)
 	for does: Dictionary in brain.notice.perils_on_me(point):
 		if WizardStatus.proof_against(wizard, does.get("kind", "")):
 			continue

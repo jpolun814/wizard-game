@@ -281,7 +281,7 @@ func _reach() -> Rect2:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _thinning < 0.0 and Touching.would_touch_box(_reach(), point)
+	return _thinning < 0.0 and SupposedWizard.would_touch_box(_reach(), point)
 
 
 func _draw() -> void:

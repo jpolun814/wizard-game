@@ -78,7 +78,7 @@ func danger_at(point: Vector2) -> bool:
 	var deep := maxf(_ground_y + 8.0 - global_position.y, bounds.end.y) - bounds.position.y
 	_fall.size = Vector2(bounds.size.x, deep)
 	var middle := global_position + Vector2(bounds.get_center().x, bounds.position.y + deep * 0.5)
-	return Touching.would_touch(_fall, Transform2D(0.0, middle), point)
+	return SupposedWizard.would_touch(_fall, Transform2D(0.0, middle), point)
 
 
 ## A wind holds it back: for this frame it covers only this much of its way.
