@@ -54,7 +54,8 @@ func test_the_matching_and_its_bound_are_the_authors_sums() -> void:
 			j += 1
 
 
-## The greedy matching: each point in turn takes the nearest of those not taken, the first of equals.
+## The greedy matching: each point in turn takes the nearest of those not taken, the first of
+## equals.
 func _matched(from: PackedVector2Array, to: PackedVector2Array, start: int) -> float:
 	var free := Array(range(to.size()))
 	var sum := 0.0
@@ -69,7 +70,8 @@ func _matched(from: PackedVector2Array, to: PackedVector2Array, start: int) -> f
 	return sum
 
 
-## The bound: each point against the one the table names, weighed as the matching from `start` would.
+## The bound: each point against the one the table names, weighed as the matching from `start`
+## would.
 func _bounded(from: QRecognizer.Cloud, to: QRecognizer.Cloud, start: int) -> float:
 	var n := from.points.size()
 	var sum := 0.0
