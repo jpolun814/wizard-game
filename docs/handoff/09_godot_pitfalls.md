@@ -12,6 +12,9 @@
 - **Say you are leaving a scene before you leave it.** A machine that frees its scene first gets the packets already sent to it
   ("Ignoring sync data ... missing node"). `MatchHost.leave_network_scene` runs as the screen fades.
 - **`Input.parse_input_event` does not move the pointer** that `get_global_mouse_position` reads; `Input.warp_mouse` does.
+- **A press and release between two looks is seen by no poll** (`is_action_pressed` once a tick or
+  frame), and with the engine's input accumulation on, a hitched frame's mouse motions arrive as one.
+  Take what must not be lost from the events (`PersonInput.heed`, #459).
 - **Typed arrays do not survive an rpc.** An `Array[int]` argument arrives as a plain `Array`: take `Array` and `assign` it.
 
 ## Rendering
