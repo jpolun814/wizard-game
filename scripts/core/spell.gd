@@ -45,6 +45,7 @@ const LEVEL_WORDS := {
 	"count": " more",
 	"blows": " blows",
 	"arms": " arms",
+	"insects": " insects",
 	"bonus": " bonus",
 	"throw.speed": " throw speed",
 	"throw.creatures": " creatures thrown",

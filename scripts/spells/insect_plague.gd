@@ -33,7 +33,7 @@ var _stung := {}  # body id -> the harm of the stings on it since the last blow
 
 
 func _begin(origin: Vector2, _aim_angle: float) -> void:
-	insects = roundi(grown("count", INSECTS))
+	insects = roundi(grown("insects", INSECTS))
 	add_to_group("danger")
 	_life = HARD_LIMIT
 	var shape := CircleShape2D.new()
@@ -66,7 +66,8 @@ func _act(delta: float) -> void:
 	if _struck():
 		disperse()
 		return
-	_touch(delta)
+	if SpellTargets.decides():  # (a puppet's copy deals no harm, so it adds none up)
+		_touch(delta)
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = TICK
@@ -112,10 +113,13 @@ func _touch(delta: float) -> void:
 	for k in insects:
 		var box := insect_box(k, _age)
 		boxes.append(Rect2(global_position + box.position, box.size))
+	var reach := _reach()
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or (body == caster and _age < IGNORES_CASTER):
 			continue
 		var hitbox := Touching.of(body)
+		if not hitbox.bounds.intersects(reach, true):
+			continue
 		var touching := 0
 		for box: Rect2 in boxes:
 			if hitbox.meets_box(box):
@@ -127,7 +131,6 @@ func _touch(delta: float) -> void:
 
 ## Deals what the stings since the last blow add up to, in whole points (see WholeHits).
 func _sting() -> void:
-	var heard := false
 	for id: int in _stung:
 		var body := instance_from_id(id) as Node2D
 		if body == null or not SpellTargets.affects(body):
@@ -136,10 +139,8 @@ func _sting() -> void:
 		if whole > 0:
 			# (stings are many and small, and every one counts: no moment of safety after one)
 			SpellTargets.hurt(body, whole, _school(), false, false, self, false)
-		heard = true
 	_stung.clear()
-	if heard:
-		Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
+	Sfx.cue("Insect Plague", "hurt", global_position, -22.0)
 
 
 ## True when a stone wall (or any wall that was raised) stands at the point: the swarm does not fly
@@ -209,11 +210,15 @@ func disperse() -> void:
 		_thinning = SCATTER
 
 
-## Where an insect can be: the box they all fly in, and half a picture round it.
+## Where an insect of a swarm that holds together can be: the box they all fly in, and half a
+## picture round it.
+func _reach() -> Rect2:
+	var out := Vector2.ONE * RADIUS + Vector2(ART.get_width() / 2, ART.get_height()) * 0.5
+	return Rect2(global_position - out, out * 2.0)
+
+
 func danger_at(point: Vector2) -> bool:
-	var reach := Vector2.ONE * RADIUS + Vector2(ART.get_width() / 2, ART.get_height()) * 0.5
-	return _thinning < 0.0 and Touching.would_touch_box(
-		Rect2(global_position - reach, reach * 2.0), point)
+	return _thinning < 0.0 and Touching.would_touch_box(_reach(), point)
 
 
 func _draw() -> void:

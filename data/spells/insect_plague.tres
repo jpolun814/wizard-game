@@ -22,6 +22,6 @@ strikes = {
 "half": 26.0
 }
 drawn = {"at": "self", "off": Vector2(50, -10), "flip": true, "size": 0.7}
-damage_figure = {"key": "count", "every": 1.55}
-levels = {"count": 0.5}
+damage_figure = {"key": "insects", "every": 1.55}
+levels = {"insects": 0.5}
 levels_strikes = {"harm": 0.215}
