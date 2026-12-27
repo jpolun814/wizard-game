@@ -168,8 +168,8 @@ func test_a_rivals_sinkhole_is_no_threat_on_a_bough() -> void:
 	var spell: Spell = SpellData.spells["Sinkhole"]
 	_brain.threat.refresh()
 	_brain.threat._digging = true
-	_brain.threat._tables[_rival.get_instance_id()] = [{"spell": spell, "does": spell.strikes,
-		"falls": 0, "digs": true, "p": 1.0, "points": 10.0, "draw": 0.5}]
+	_brain.threat._tables[_rival.get_instance_id()] = [_brain.threat._row(spell, spell.strikes,
+		{"falls": 0, "p": 1.0, "points": 10.0, "thrown": false})]
 	var foe: Dictionary = _brain.picture.foes[0]
 	assert_gt(_brain.threat.rate_from(foe, floor_at), 0.0, "on the rock")
 	assert_eq(_brain.threat.rate_from(foe, up), 0.0, "on a bough")

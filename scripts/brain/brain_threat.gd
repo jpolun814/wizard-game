@@ -125,11 +125,28 @@ func refresh() -> void:
 				falls = 1 << _falling.size()
 				_falling.append(does)
 			_digging = _digging or AttackModel.digs(spell)
-			table.append({"spell": spell, "does": does, "falls": falls, "digs": AttackModel.digs(spell),
-				"p": float(spells[name]),
-				"points": harm + states, "thrown": thrown, "flung": {},
-				"draw": BrainStrokes.usual_stroke(name, AttackModel.reaction_median())})
+			table.append(_row(spell, does, {"falls": falls, "p": float(spells[name]),
+				"points": harm + states, "thrown": thrown}))
 		_tables[other.get_instance_id()] = table
+
+
+## A row of a rival's table: what was worked out of the spell for this body (`known`), and what the
+## sums read of it at every place, the same for as long as the row is.
+func _row(spell: Spell, does: Dictionary, known: Dictionary) -> Dictionary:
+	var by: String = does["by"]
+	var reach: float = does.get("reach",
+		does.get("half", 0.0) if by in ["front", "around"] else INF)
+	var draw := BrainStrokes.usual_stroke(spell.spell_name, AttackModel.reaction_median())
+	known.merge({"spell": spell, "does": does, "by": by, "leaves": spell.leaves,
+		"digs": AttackModel.digs(spell), "flung": {},
+		# (the farthest from where it starts that it takes in any of a body)
+		"limit": reach + AttackModel.HALF_BODY,
+		"sighted": by in NEEDS_SIGHT or by == "around" or does.get("sight", false),
+		"shielded": by in SHIELDED,
+		"unflown": AttackModel.unflown(does, draw), "speed": AttackModel.flight_speed(does),
+		"far": ThrowPrice.carry_of(does) if ThrowPrice.throws_into(does) else 0.0,
+		"aside": ThrowPrice.aside_far(does), "fire": "fire" in spell.made_of})
+	return known
 
 
 ## The points a blow that lands takes, on the average of what the rivals it knows of may cast at it.
@@ -178,12 +195,11 @@ static func _gather(pairs: Array) -> Dictionary:
 	var fire := 0.0
 	for pair: Array in pairs:
 		var row: Dictionary = pair[0]
-		if ThrowPrice.throws_into(row["does"]):
-			far = maxf(far, ThrowPrice.carry_of(row["does"]))
-		aside = maxf(aside, ThrowPrice.aside_far(row["does"]))
-		if "fire" in (row["spell"] as Spell).made_of:
+		far = maxf(far, row["far"])
+		aside = maxf(aside, row["aside"])
+		if row["fire"]:
 			fire += float(pair[1])
-	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire}
+	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire, "into": {}}
 
 
 ## The sum over a rival's rows of what their throws cost this body at `feet`, cast from `from`, each
@@ -211,27 +227,35 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 			kept[far_off] = brain.throws.moved(row["does"], me, there, from, 0.0, stakes)
 		total += float(pair[1]) * float(kept[far_off])
 	total += _into_lava(thrown, from, feet)
-	if float(thrown["fire"]) > 0.0:  # the same for every flame
+	# (the same for every flame; the stakes are made only where there is something for it to take)
+	if float(thrown["fire"]) > 0.0 and brain.throws.catches(me, feet):
 		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
 			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
 	return total
 
 
 ## The part of `_thrown_sum` that the ground at `feet` decides. What lava lies to either side is
-## looked for first, once, for the farthest of the rows: with none, no row need be asked.
+## looked for first, once, for the farthest of the rows: with none, no row need be asked. With the
+## rows the same, their odds hang only on which way the throw goes and on how far the lava lies to
+## each side, so the sum is kept with the rows by those.
 func _into_lava(thrown: Dictionary, from: Vector2, feet: Vector2) -> float:
 	var away := signf(feet.x - from.x)
-	var any := false
-	for side: float in [-1.0, 1.0]:
+	var lies := [INF, INF]  # how far to lava on the left and on the right
+	for k in 2:
+		var side := -1.0 if k == 0 else 1.0
 		var far := maxf(thrown["aside"], thrown["far"] if side == away else 0.0)
-		if far > 0.0 and brain.throws.reach(feet, side, far) < INF:
-			any = true
-	if not any:
+		if far > 0.0:
+			lies[k] = brain.throws.reach(feet, side, far)
+	if lies[0] == INF and lies[1] == INF:
 		return 0.0
-	var total := 0.0
-	for pair: Array in thrown["pairs"]:
-		total += float(pair[1]) * brain.throws.lava_odds(pair[0]["does"], feet, from)
-	return total * brain.throws.lava_worth(brain.picture.me, 1.0)
+	var kept: Dictionary = thrown["into"]
+	var key := Vector3(away, lies[0], lies[1])
+	if not kept.has(key):
+		var total := 0.0
+		for pair: Array in thrown["pairs"]:
+			total += float(pair[1]) * brain.throws.lava_odds(pair[0]["does"], feet, from)
+		kept[key] = total
+	return float(kept[key]) * brain.throws.lava_worth(brain.picture.me, 1.0)
 
 
 ## What a point of this rival's strength is worth against a point of its own: my strength over the
@@ -296,27 +320,27 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 			target["pace"] = pace
 	var points := 0.0
 	var throws := []  # [row, its chance]: priced at each place
+	# (of this body, and so the same for every row)
+	var shield := WizardStatus.has_shield(wizard)
+	var doing := AttackModel.doing(target)
+	var step := AttackModel.pace_about(target)
 	for row: Dictionary in table:
-		var does: Dictionary = row["does"]
-		var by: String = does["by"]
-		if blocked.has(by):
+		var by: String = row["by"]
+		if blocked.has(by) or shield and row["shielded"]:
 			continue
-		if not clear_way and (by in ["shot", "spray", "ray", "front", "dash",
-			"around"] or does.get("sight", false)):
+		if not clear_way and row["sighted"]:
 			continue
 		if by == "sky" and not int(over[0]) & int(row["falls"]) or by == "roof" and not over[1]:
 			continue
 		if row["digs"] and not over[2]:
 			continue
-		var reach: float = does.get("reach", does.get("half", 0.0) if by in ["front", "around"] else INF)
-		var leaves: String = (row["spell"] as Spell).leaves
+		var leaves: String = row["leaves"]
 		var start := (dist if leaves == "body"
 			else from_mouth if leaves == "mouth" else from_hand)
-		if minf(dist, start) > reach + AttackModel.HALF_BODY:
+		if minf(dist, start) > row["limit"]:
 			continue
-		var lands := AttackModel.landing(does, AttackModel.warning(does, dist, row["draw"]), target)
-		if by in ["shot", "lob"] and WizardStatus.has_shield(wizard):
-			lands = 0.0
+		var warned := AttackModel.warned_from(row["unflown"], row["speed"], dist)
+		var lands := AttackModel.landing_on(row["does"], warned, target, doing, step)
 		points += float(row["p"]) * lands * float(row["points"])
 		if row.get("thrown", false) and lands > 0.0:
 			throws.append([row, float(row["p"]) * lands])

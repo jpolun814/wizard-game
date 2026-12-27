@@ -81,13 +81,13 @@ func in_shoal(point: Vector2) -> bool:
 	return false
 
 
-## Where in a box it knows of anything that may harm or kill (see `lethal_at`), as boxes: asked
+## Where in a box it knows of anything that kills (see `lethal_at`) or burns, as boxes: asked
 ## before the places of the box are asked one by one. An awake volcano may reach any of it.
 func burning_in(box: Rect2) -> Array[Rect2]:
 	for node in brain.notice.bearing_on(&"danger", box.get_center()):
 		if node is Eruption and node.is_awake():
 			return [box]
-	return brain.notice.harms_in(box)
+	return brain.notice.burns_in(box)
 
 
 ## True while it stands in water with piranhas in it: it gets out by the nearest bank, hopping the

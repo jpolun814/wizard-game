@@ -265,12 +265,17 @@ func _opacity(puff: Dictionary) -> float:
 	return 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0))
 
 
+## How far from its middle a puff's turned square can reach: to its corners.
+func _corner(puff: Dictionary) -> float:
+	return _square(puff).size.x * 0.5 * sqrt(2.0)
+
+
 ## Where the puffs are drawn (a turned square reaches to its corners): nowhere else do they cover
 ## anything.
 func drawn_box() -> Rect2:
 	var box := Rect2()
 	for puff in _puffs:
-		var reach := _square(puff).size.x * 0.5 * sqrt(2.0)
+		var reach := _corner(puff)
 		var one := Rect2(to_global(puff["pos"]), Vector2.ZERO).grow(reach)
 		box = box.merge(one) if box.has_area() else one
 	return box
@@ -282,8 +287,14 @@ func lets_through(point: Vector2) -> float:
 	var through := 1.0
 	var local := to_local(point)
 	for puff in _puffs:
+		var from: Vector2 = local - (puff["pos"] as Vector2)
+		# (most puffs are nowhere near: past its corners one covers nothing, whichever way it is
+		# turned, and need not be read)
+		var reach := _corner(puff) + 1.0
+		if from.length_squared() > reach * reach:
+			continue
 		through *= PictureCover.square_lets_through(_texture, _square(puff),
-			(local - (puff["pos"] as Vector2)).rotated(-_turn(puff)), _opacity(puff) * modulate.a)
+			from.rotated(-_turn(puff)), _opacity(puff) * modulate.a)
 	return through
 
 

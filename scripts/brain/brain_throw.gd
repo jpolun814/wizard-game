@@ -178,6 +178,13 @@ static func throws_into(does: Dictionary) -> bool:
 	return does.get("way", "") == "away" and float(does.get("throw", 0.0)) > 0.0
 
 
+## Whether fire could take anything from a body at these feet: there are thorns there, or it is
+## held up where it stands. Where not, `burned` comes to nothing, whatever the stakes.
+func catches(body: Dictionary, feet: Vector2) -> bool:
+	return (brain.ground.thicket_at(feet + WizardShow.center_offset())
+			or feet == body["feet"] and brain.ground.on_a_bridge(body["w"]))
+
+
 ## Fire takes what they stand on, or sets what stands round them alight.
 func burned(made_of: Array, body: Dictionary, feet: Vector2, stakes: Stakes) -> float:
 	var total := 0.0
@@ -212,7 +219,7 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 		return INF
 	# (in a room with no map of its ground only a step under the feet is looked at, where a pit lies)
 	var deep := DEEP if wizard.nav != null and wizard.nav.has_ground() else 2
-	# (most places have nothing that burns or bites within a throw of them: asked first)
+	# (most places have nothing that burns or kills within a throw of them: asked first)
 	var swept := Rect2(minf(feet.x, feet.x + side * far), feet.y - 6.0, far, deep * ArenaGen.TILE)
 	var near := brain.danger.burning_in(swept.grow(ArenaGen.TILE))
 	if near.is_empty():
@@ -221,13 +228,26 @@ func _landing(feet: Vector2, side: float, far: float) -> float:
 		var there := Vector2(feet.x + side * k * ArenaGen.TILE, feet.y - 6.0)
 		if not _open(there):
 			break
+		# (below the boxes that reach a column, or with none, there is no lava: only whether rock
+		# closes the column at all matters there)
+		var bottom := _bottom(near, there.x)
 		for down in deep:
 			var point := there + Vector2(0.0, down * ArenaGen.TILE)
-			if down > 0 and not _open(point):
+			if point.y >= bottom or down > 0 and not _open(point):
 				break
 			if _within(near, point) and _lava(point):
 				return k * ArenaGen.TILE
 	return INF
+
+
+## How far down the boxes that reach a column go (as `_within` takes them); -INF where none does.
+static func _bottom(boxes: Array[Rect2], x: float) -> float:
+	var bottom := -INF
+	for box in boxes:
+		var grown := box.grow(1.0)
+		if x >= grown.position.x and x < grown.end.x:
+			bottom = maxf(bottom, grown.end.y)
+	return bottom
 
 
 static func _within(boxes: Array[Rect2], point: Vector2) -> bool:

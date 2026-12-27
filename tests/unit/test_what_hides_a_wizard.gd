@@ -248,13 +248,6 @@ func test_what_shows_of_a_body_is_worked_out_again_when_it_moves_or_the_tick_end
 	_assert_shown(there, "the cloud is gone")
 
 
-func _kelp_at(foot: Vector2) -> void:
-	var kelp := KelpPatch.new()
-	kelp.bases.append(foot)
-	_lab.add_child(kelp)
-	_made.append(kelp)
-
-
 func _hidden(point: Vector2) -> bool:
 	return Sight.blocked(_lab.get_tree(), _me.center(), point, _me)
 
