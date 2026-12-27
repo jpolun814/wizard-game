@@ -309,4 +309,6 @@ func test_a_pond() -> void:
 	var over := Pieces.new()
 	over.add_circle(pond.position + Vector2(50.0, -10.0), 2.0)
 	assert_false(PondQueries.washes(pond, over), "one over it")
+	assert_true(pond.freeze_span(pond.position.x, pond.position.x + pond.width, 30.0))
+	assert_false(PondQueries.washes(pond, flame), "on the ice: the water under it is shut off")
 	pond.free()

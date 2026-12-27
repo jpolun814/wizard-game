@@ -177,7 +177,8 @@ static func wet_box(pond: Pond) -> Rect2:
 
 
 ## Whether a pool's water meets a flame (see Elements): asked in squares of `WASH` wherever the
-## flame lies over the pool.
+## flame lies over the pool. What is under its ice is shut off: ice is solid, and the flame on it
+## reaches no water.
 static func washes(pond: Pond, flame: Touching) -> bool:
 	var over := pond.region().intersection(flame.bounds)
 	if pond.lava or not over.has_area():
@@ -187,8 +188,14 @@ static func washes(pond: Pond, flame: Touching) -> bool:
 		var x := floorf(over.position.x / WASH) * WASH
 		while x < over.end.x:
 			var square := Rect2(x, y, WASH, WASH)
-			if pond.wets(square.get_center()) and flame.meets_box(square):
+			if (pond.wets(square.get_center()) and not _iced_over(pond, square.get_center().x)
+					and flame.meets_box(square)):
 				return true
 			x += WASH
 		y += WASH
 	return false
+
+
+static func _iced_over(pond: Pond, x: float) -> bool:
+	var level := level_at(pond, x)
+	return level < INF and pond.covers(Vector2(x, level))
