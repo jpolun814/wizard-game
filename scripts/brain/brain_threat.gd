@@ -200,7 +200,7 @@ static func _gather(pairs: Array) -> Dictionary:
 		aside = maxf(aside, row["aside"])
 		if row["fire"]:
 			fire += float(pair[1])
-	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire, "into": {}}
+	return {"pairs": pairs, "far": far, "aside": aside, "fire": fire, "moved": {}, "into": {}}
 
 
 ## The sum over a rival's rows of what their throws cost this body at `feet`, cast from `from`, each
@@ -213,6 +213,25 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 		return 0.0
 	var me: Dictionary = brain.picture.me
 	var apart := int(from.distance_to(feet) / GRAIN)
+	# what the rows come to wherever the body stands: with the rows the same, it hangs only on how far
+	# apart and on whether it is chanting, so it is summed once for each and kept with them
+	var sums: Dictionary = thrown["moved"]
+	var at_distance := Vector2i(apart, int(me["chanting"]))
+	if not sums.has(at_distance):
+		sums[at_distance] = _moved_sum(pairs, foe, from, apart)
+	var total: float = sums[at_distance]
+	total += _into_lava(thrown, from, feet)
+	# (the same for every flame; the stakes are made only where there is something for it to take)
+	if float(thrown["fire"]) > 0.0 and brain.throws.catches(me, feet):
+		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
+			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
+	return total
+
+
+## The part of `_thrown_sum` that no place decides: what each row's throw comes to by itself, `apart`
+## steps of `GRAIN` from where it is cast.
+func _moved_sum(pairs: Array, foe: Dictionary, from: Vector2, apart: int) -> float:
+	var me: Dictionary = brain.picture.me
 	var total := 0.0
 	var stakes: ThrowPrice.Stakes = null
 	for pair: Array in pairs:
@@ -227,11 +246,6 @@ func _thrown_sum(thrown: Dictionary, foe: Dictionary, from: Vector2, feet: Vecto
 				stakes = _own_stakes(foe, from, there, BrainPriors.num("harm_rate"))
 			kept[far_off] = brain.throws.moved(row["does"], me, there, from, 0.0, stakes)
 		total += float(pair[1]) * float(kept[far_off])
-	total += _into_lava(thrown, from, feet)
-	# (the same for every flame; the stakes are made only where there is something for it to take)
-	if float(thrown["fire"]) > 0.0 and brain.throws.catches(me, feet):
-		total += float(thrown["fire"]) * brain.throws.burned(["fire"], me, feet,
-			_own_stakes(foe, from, feet, BrainPriors.num("harm_rate")))
 	return total
 
 
