@@ -199,6 +199,7 @@ class Queue:
 
 	var applied := 0  # the tick of the last record run
 	var taken_frame := -1  # the physics frame the records were last taken in (see take)
+	var dropped := 0  # unapplied records dropped since the caller last read this
 	var _waiting: Array[InputRecord] = []
 	var _budget := 0
 	var _primed := false
@@ -213,6 +214,7 @@ class Queue:
 		# no more than a full budget can run, and what may be left standing (see take)
 		while _waiting.size() > Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET:
 			_waiting.pop_front()
+			dropped += 1
 
 	## The records to run this server tick, in order. Call once a tick.
 	func take() -> Array[InputRecord]:
@@ -225,18 +227,23 @@ class Queue:
 			if not _primed and _quiet <= QUIET_TICKS:
 				_quiet += 1
 				return out
-		# one record a tick while it can; two when the line has built up (a late packet's worth)
-		_budget = mini(_budget, 2 if _waiting.size() > HELD + 2 else 1)
+		# one record a tick while it can; drain faster as a backlog builds so brief stalls never drop
+		var max_step := 1
+		if _waiting.size() > HELD + 2:
+			max_step = Engine.max_physics_steps_per_frame if _waiting.size() > RECORDS_PER_PACKET + HELD else 2
+		_budget = mini(_budget, max_step)
 		while _budget > 0 and not _waiting.is_empty():
 			var rec: InputRecord = _waiting.pop_front()
 			applied = rec.tick
 			_budget -= 1
 			out.append(rec)
-		# What there is no time left for would stand in the queue for ever, as delay: it builds up
-		# when the server itself stalls (its engine drops the time, the clients go on). Only a
-		# packet's worth is kept; older records are dropped.
-		while _waiting.size() > RECORDS_PER_PACKET:
+		# Only drop records when the queue exceeds the same cap as add(): dropping down to
+		# RECORDS_PER_PACKET (4) threw away valid ticks during brief hitches, shifting every
+		# per-tick timer out of sync with client prediction (#454).
+		var max_waiting := Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET
+		while _waiting.size() > max_waiting:
 			_waiting.pop_front()
+			dropped += 1
 		_quiet = 0 if not out.is_empty() else _quiet + 1
 		if _quiet > QUIET_TICKS:
 			var nothing := InputRecord.new()

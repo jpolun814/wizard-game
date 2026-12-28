@@ -389,7 +389,7 @@ func _walk(delta: float) -> float:
 	var to_player: Vector2 = target.center() - center() if target else Vector2.ZERO
 	var distance := to_player.length() if target else INF
 	var shooter: bool = data.role == "ranged"
-	var sees := target != null and prey.sees(target)
+	var sees := shooter and target != null and prey.sees(target)
 	var stands_to_shoot: bool = shooter and distance < SPIT_STAND_RANGE and sees
 	# (a swing once begun is seen through where it stands, whatever became of the one it was meant for:
 	# left half done, it would land on the next to come by with its warning long spent)
@@ -899,13 +899,15 @@ func _animate(delta: float) -> void:
 func _draw() -> void:
 	if _dead:
 		return
-	var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2),
-		global_position + Vector2(0, 260))
-	query.collision_mask = 1 | 16
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return
-	var below: float = hit["position"].y - global_position.y
+	var below := 0.0
+	if not is_on_floor():
+		var query := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -2),
+			global_position + Vector2(0, 260))
+		query.collision_mask = 1 | 16
+		var hit := get_world_2d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return
+		below = hit["position"].y - global_position.y
 	var fade := clampf(1.0 - below / 220.0, 0.15, 1.0)
 	var width := _body_size.x * 0.6 * (0.6 + 0.4 * fade)
 	var points := PackedVector2Array()

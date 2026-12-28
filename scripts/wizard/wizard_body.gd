@@ -216,7 +216,8 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 	# it comes back the moment the wizard stops moving their body
 	elif w.since_spend >= Wizard.REGEN_DELAY and not w.stepping and not w.casting:
 		_restore_stamina(w, Wizard.STAMINA_REGEN * delta)
-	w.queue_redraw()
+	if w.sprite == null or w.sprite.is_on_screen():
+		w.queue_redraw()
 	w.barrier.show_for(w.shield_time)
 
 

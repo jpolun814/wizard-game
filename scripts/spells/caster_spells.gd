@@ -72,8 +72,11 @@ func _flaming_sphere(c: SpellCast) -> void:
 	ball.direction = c.side()
 	# conjured at the gem, and it drops to the ground and rolls; with a wall or someone in between, in
 	# the caster's own body (see SpellCast.from_hand)
-	var at := c.gem() + Vector2(ball.direction * 14.0, 6.0)
-	ball.global_position = at if SpellCast.open_to(c.caster, at) else c.caster.center()
+	if c.is_hidden_likeness():
+		ball.global_position = c.origin
+	else:
+		var at := c.gem() + Vector2(ball.direction * 14.0, 6.0)
+		ball.global_position = at if SpellCast.open_to(c.caster, at) else c.caster.center()
 	c.add(ball)
 
 
@@ -190,6 +193,8 @@ func _tide_surf(c: SpellCast) -> void:
 
 func _sneak(c: SpellCast) -> void:
 	WizardStatus.fade_from_sight(c.caster, 20.0)
+	if c.is_hidden_likeness():
+		return
 	# (the same sound as before, now the spell's own)
 	Sfx.cue("Sneak", "fade", c.caster.center(), -6.0)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Shadow"], 14, 90.0, 0.5, true)
@@ -198,6 +203,8 @@ func _sneak(c: SpellCast) -> void:
 func _obsidian_armor(c: SpellCast) -> void:
 	WizardStatus.raise_obsidian(c.caster,
 		Motion.number_level("Obsidian Armor", "state", "for", c.level))
+	if c.is_hidden_likeness():
+		return
 	Fx.burst(_arena, c.caster.center(), Color(0.45, 0.4, 0.6), 16, 120.0, 0.5, true)
 	Sfx.cue("Obsidian Armor", "glass", c.caster.center())
 
@@ -212,6 +219,8 @@ func _golem(c: SpellCast) -> void:
 
 func _adrenaline(c: SpellCast) -> void:
 	WizardStatus.grant_adrenaline(c.caster, c.grown("seconds", 10.0))
+	if c.is_hidden_likeness():
+		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 14, 150.0, 0.5, true)
 	Sfx.cue("Adrenaline", "heartbeat", c.caster.center())
 
@@ -220,6 +229,8 @@ func _crimson_veil(c: SpellCast) -> void:
 	if not c.caster.is_likeness():
 		# (the machine that takes the blows keeps the count, and tells the others: see WizardNet.share)
 		c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
+	if c.is_hidden_likeness():
+		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 16, 120.0, 0.5, true)
 	Sfx.cue("Crimson Veil", "blood", c.caster.center(), -4.0)
 

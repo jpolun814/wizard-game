@@ -30,8 +30,18 @@ const ALIASES := {"shield_0": "shield", "shield_0r": "shield", "shield_1": "shie
 		"arrow_l2": "arrow"}
 
 
-## Templates for the $1 recognizer.
+static var _cached_templates: Dictionary = {}
+
+
+## Templates for the $1 recognizer (built once and cached; callers treat them as read-only).
 static func recognizer_templates() -> Dictionary:
+	if not _cached_templates.is_empty():
+		return _cached_templates
+	_cached_templates = _build_recognizer_templates()
+	return _cached_templates
+
+
+static func _build_recognizer_templates() -> Dictionary:
 	return {
 		"shield_0": _shield(0, false),
 		"shield_0r": _shield(0, true),

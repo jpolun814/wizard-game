@@ -32,6 +32,13 @@ var _held := 0.0  # seconds the buttons have been down
 var _since_full := -1.0  # seconds since the ring was full, or -1 while it is still growing
 var _clock := 0.0  # drives orbiting sparks and counter-rotating arcane arcs while charged
 var _material := ShaderMaterial.new()
+var _attached := false
+var _last_color := Color(-1, -1, -1, -1)
+var _last_shown := -1.0
+var _last_art_px := -1.0
+var _last_grown := -1.0
+var _last_flare := -1.0
+var _last_air := -1
 var _light: PointLight2D  # made when there is darkness to light; it exists only while held
 
 
@@ -44,11 +51,13 @@ func _init(owner_wizard: Wizard) -> void:
 
 
 func _ready() -> void:
-	wizard.sprite.outline(_material)
+	wizard.sprite.outline(null)
 
 
 func _process(delta: float) -> void:
 	var on := wizard.casting and WizardStatus.is_shown(wizard)
+	if not on and _shown <= 0.0 and not _attached and _clock == 0.0 and _light == null:
+		return
 	_shown = move_toward(_shown, 1.0 if on else 0.0, delta / FADE_SECONDS)
 	if on:
 		_held += delta
@@ -60,17 +69,37 @@ func _process(delta: float) -> void:
 		_since_full = 0.0
 	elif _since_full >= 0.0:
 		_since_full += delta
+	var active := _shown > 0.0
+	if active != _attached:
+		_attached = active
+		wizard.sprite.outline(_material if active else null)
 	var c := wizard.cast_color
-	_material.set_shader_parameter("ring_color", Color(c.r, c.g, c.b, 1.0))
-	_material.set_shader_parameter("strength", _shown)
-	var art_px := wizard.get_viewport().get_canvas_transform().get_scale().x
-	_material.set_shader_parameter("art_pixel", art_px)
-	_material.set_shader_parameter("ring_grown", grown)
-	_material.set_shader_parameter("flare", _pulse())
-	# Air is already pale, so its pulse flashes grey: white would not show on it
-	var air := c.is_equal_approx(SpellData.SCHOOL_COLORS["Air"])
-	_material.set_shader_parameter("flare_tint", FLARE_GREY if air else Color.WHITE)
-	_material.set_shader_parameter("flare_amount", FLARE_AMOUNT_GREY if air else FLARE_AMOUNT_WHITE)
+	if active:
+		var ring_c := Color(c.r, c.g, c.b, 1.0)
+		if ring_c != _last_color:
+			_last_color = ring_c
+			_material.set_shader_parameter("ring_color", ring_c)
+		if _shown != _last_shown:
+			_last_shown = _shown
+			_material.set_shader_parameter("strength", _shown)
+		var art_px := wizard.get_viewport().get_canvas_transform().get_scale().x
+		if art_px != _last_art_px:
+			_last_art_px = art_px
+			_material.set_shader_parameter("art_pixel", art_px)
+		if grown != _last_grown:
+			_last_grown = grown
+			_material.set_shader_parameter("ring_grown", grown)
+		var flare := _pulse()
+		if flare != _last_flare:
+			_last_flare = flare
+			_material.set_shader_parameter("flare", flare)
+		# Air is already pale, so its pulse flashes grey: white would not show on it
+		var air := 1 if c.is_equal_approx(SpellData.SCHOOL_COLORS["Air"]) else 0
+		if air != _last_air:
+			_last_air = air
+			_material.set_shader_parameter("flare_tint", FLARE_GREY if air == 1 else Color.WHITE)
+			_material.set_shader_parameter("flare_amount",
+				FLARE_AMOUNT_GREY if air == 1 else FLARE_AMOUNT_WHITE)
 	_update_light(c, grown)
 	if _shown > 0.01 and grown > 0.15:
 		_clock += delta

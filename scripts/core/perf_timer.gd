@@ -16,8 +16,11 @@ extends RefCounted
 
 ## True only while a PerfRecorder is attached: when false, begin and end return at once.
 static var active := false
-# open parts, innermost last: {name, began (usec), inside (usec spent in parts begun within it)}
-static var _stack: Array = []
+# open parts, innermost at _sp - 1: parallel arrays avoid allocating a Dictionary per begin/end
+static var _stack_name: Array[StringName] = []
+static var _stack_began := PackedInt64Array()
+static var _stack_inside := PackedInt64Array()
+static var _sp := 0
 static var _frame := {}        # name -> own usec this frame, since the recorder last read them
 # name -> own usec of the last frame the recorder read, for the custom monitor
 static var _last := {}
@@ -33,20 +36,28 @@ static func begin(name: StringName) -> void:
 		_names.append(name)
 		Performance.add_custom_monitor("wizard/%s" % name, Callable(PerfTimer, "last_seconds").bind(name),
 			[], Performance.MONITOR_TYPE_TIME)
-	_stack.append({"name": name, "began": Time.get_ticks_usec(), "inside": 0})
+	if _sp >= _stack_name.size():
+		_stack_name.append(name)
+		_stack_began.append(Time.get_ticks_usec())
+		_stack_inside.append(0)
+	else:
+		_stack_name[_sp] = name
+		_stack_began[_sp] = Time.get_ticks_usec()
+		_stack_inside[_sp] = 0
+	_sp += 1
 
 
 ## Stops the innermost part, which must be `name` (a mismatched end is ignored, so a missed begin
 ## cannot corrupt the others).
 static func end(name: StringName) -> void:
-	if not active or _stack.is_empty() or _stack[-1]["name"] != name:
+	if not active or _sp == 0 or _stack_name[_sp - 1] != name:
 		return
-	var part: Dictionary = _stack.pop_back()
-	var took: int = Time.get_ticks_usec() - int(part["began"])
+	_sp -= 1
+	var took: int = Time.get_ticks_usec() - _stack_began[_sp]
 	# its own time: the parts inside it are someone else's
-	_frame[name] = int(_frame.get(name, 0)) + took - int(part["inside"])
-	if not _stack.is_empty():
-		_stack[-1]["inside"] = int(_stack[-1]["inside"]) + took
+	_frame[name] = int(_frame.get(name, 0)) + took - _stack_inside[_sp]
+	if _sp > 0:
+		_stack_inside[_sp - 1] += took
 
 
 ## The recorder takes the frame's own totals (in usec, by name) and clears them. Called once a
@@ -67,6 +78,6 @@ static func last_seconds(name: StringName) -> float:
 
 ## Forgets everything between two attachments of a recorder (a tool may attach more than one).
 static func reset() -> void:
-	_stack.clear()
+	_sp = 0
 	_frame.clear()
 	_last.clear()

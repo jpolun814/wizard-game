@@ -90,13 +90,13 @@ static func show_or_hide(w: Wizard) -> void:
 ## the frames are put on).
 static func paint_stone(w: Wizard) -> void:
 	if w.body_material != null:
-		w.body_material.set_shader_parameter("stone", 1.0 if w.golem.shown else 0.0)
+		w.sprite.set_body_param("stone", 1.0 if w.golem.shown else 0.0)
 		if w.golem.shown:
 			var arena := w.get_parent()
 			var rock: Texture2D = (arena.earth_texture() if arena != null
 				and arena.has_method("earth_texture") else null)
 			# the very ground the wizard stands on
-			w.body_material.set_shader_parameter("ground", rock if rock != null else Wizard.GOLEM_EARTH)
+			w.sprite.set_body_param("ground", rock if rock != null else Wizard.GOLEM_EARTH)
 
 
 ## The wizard has won the match.
@@ -261,9 +261,9 @@ static func animate(w: Wizard, delta: float) -> void:
 	var glassy := w.marks & Wizard.OBSIDIAN != 0 if w.is_likeness() else w.obsidian_time > 0.0
 	var veiled := w.marks & Wizard.VEILED != 0 if w.is_likeness() else w.veil > 0
 	# black glass with a sheen running over it
-	w.body_material.set_shader_parameter("obsidian", 1.0 if glassy and w.flash <= 0.0 else 0.0)
+	w.sprite.set_body_param("obsidian", 1.0 if glassy and w.flash <= 0.0 else 0.0)
 	# a wizard under a Crimson Veil is tinted red while it holds
-	w.body_material.set_shader_parameter("aura", 1.0 if veiled and w.flash <= 0.0 else 0.0)
+	w.sprite.set_body_param("aura", 1.0 if veiled and w.flash <= 0.0 else 0.0)
 	if w.magic.visible:
 		if w.cast_color != Color.WHITE and w.casting:
 			w.gem = w.cast_color  # the gem takes the school of the spell being drawn, and keeps it
@@ -301,7 +301,9 @@ static func draw_overlay(w: Wizard) -> void:
 ## A soft shadow on the ground under the wizard. It shrinks and fades the higher the wizard is above
 ## the ground.
 static func shadow(w: Wizard) -> void:
-	var below := _ground_distance(w)
+	if w.sprite != null and not w.sprite.is_on_screen():
+		return
+	var below := 0.0 if w.is_on_floor() else _ground_distance(w)
 	if below < 0.0:
 		return
 	var fade := clampf(1.0 - below / 160.0, 0.0, 1.0)

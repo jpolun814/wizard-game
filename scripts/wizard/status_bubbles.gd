@@ -225,7 +225,12 @@ func layer() -> Node2D:
 ## same short way along the ring from the last, and a second round lies
 ## outside the first. A bubble always takes the next place, so where to look never changes with how
 ## many there are.
+static var _places_cache: Dictionary = {}
+
+
 func place_of(k: int) -> Vector2:
+	if _places_cache.has(k):
+		return _places_cache[k]
 	var round_index := k / PER_ROUND
 	var rx := WIZARD_RX + round_index * ROUND_STEP
 	var ry := WIZARD_RY + round_index * ROUND_STEP
@@ -238,7 +243,9 @@ func place_of(k: int) -> Vector2:
 		var here := Vector2(sin(angle) * rx, -cos(angle) * ry)  # from the top, going clockwise
 		walked += here.distance_to(last)
 		last = here
-	return MIDDLE + last
+	var out := MIDDLE + last
+	_places_cache[k] = out
+	return out
 
 
 ## The name of the state whose bubble is under a point on the layer, or "".

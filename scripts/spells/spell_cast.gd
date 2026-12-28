@@ -37,11 +37,21 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 		number = info.get("number", by.casts_made + 1)
 
 
+## True on a client when the caster is an out-of-sight likeness whose position is stale (#308).
+func is_hidden_likeness() -> bool:
+	return caster is Wizard and caster.is_likeness() and caster.out_of_sight
+
+
+## The caster's center, or the server's authoritative cast origin when the caster is hidden (#308).
+func caster_at() -> Vector2:
+	return origin if is_hidden_likeness() else caster.center()
+
+
 ## Where the caster's staff gem was when the cast was made, by the machine that made it: every
 ## machine starts what comes out of the gem there, not at its own copy of the caster (which is a
 ## little behind or ahead).
 func gem() -> Vector2:
-	return info.get("gem", WizardShow.launch_tip(caster))
+	return info.get("gem", origin if is_hidden_likeness() else WizardShow.launch_tip(caster))
 
 
 ## Where what comes out of the gem starts. With a wall or someone between the gem and the middle of

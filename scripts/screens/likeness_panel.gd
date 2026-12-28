@@ -556,7 +556,7 @@ func _make_squares(option: String, title: String, config: Dictionary) -> Control
 	var current_hex := _swatch_of(option, config[option], config).to_html(false).to_lower()
 	var is_bare: bool = option == "boots" and config[option] == "bare"
 	for hex_c: String in DYE_STRIP:
-		var chosen := (not is_bare) and (hex_c.substr(1).to_lower() == current_hex or hex_c == config[option])
+		var chosen: bool = (not is_bare) and (hex_c.substr(1).to_lower() == current_hex or hex_c == config[option])
 		var rect := Button.new()
 		rect.focus_mode = Control.FOCUS_NONE
 		rect.custom_minimum_size = Vector2(DYE_W, DYE_H + (4 if chosen else 0))

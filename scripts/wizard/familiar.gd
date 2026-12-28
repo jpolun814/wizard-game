@@ -140,7 +140,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	# the sparks drawn round it stay on the screen until it draws again, so hiding redraws once
 	_sprite.visibility_changed.connect(queue_redraw)
-	if LIGHTS.has(school):
+	if LIGHTS.has(school) and get_tree().get_first_node_in_group("darkness") != null:
 		_light = PointLight2D.new()
 		_light.texture = Fx.glow("light_01")
 		_light.texture_scale = LIGHT_REACH / Fx.TEX_SIZE

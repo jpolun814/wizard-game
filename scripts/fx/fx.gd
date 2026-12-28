@@ -91,11 +91,15 @@ static func hot_ramp(color: Color) -> Gradient:
 	return g
 
 
+static var _additive_mat: CanvasItemMaterial = null
+
+
 ## Particles that add light to whatever is behind them, so overlapping sparks glow.
 static func additive() -> CanvasItemMaterial:
-	var m := CanvasItemMaterial.new()
-	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return m
+	if _additive_mat == null:
+		_additive_mat = CanvasItemMaterial.new()
+		_additive_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _additive_mat
 
 
 ## One burst of sparks at a point, cleaned up when it finishes. Glowing bursts add light; the others

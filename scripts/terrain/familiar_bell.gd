@@ -58,6 +58,23 @@ func _ready() -> void:
 	_hint.text = "Press Tab to bond"  # the owner's line (33_familiars.md)
 	_hint.visible = false
 	add_child(_hint)
+	var notifier := VisibleOnScreenNotifier2D.new()
+	notifier.rect = Rect2(-96.0, -FLOAT - 96.0, 192.0, 192.0)
+	notifier.screen_entered.connect(_set_on_screen.bind(true))
+	notifier.screen_exited.connect(_set_on_screen.bind(false))
+	add_child(notifier)
+	_set_on_screen(false)
+
+
+func _set_on_screen(shown: bool) -> void:
+	var light := get_node_or_null("GlowLight") as PointLight2D
+	if light != null:
+		light.enabled = shown
+	var sparks := get_node_or_null("GlowSparks") as CPUParticles2D
+	if sparks != null:
+		sparks.emitting = shown
+		sparks.visible = shown
+	set_meta("on_screen", shown)
 
 
 ## The bell bobs and turns as its page does; a sky one drifts with the falling pages.
@@ -65,6 +82,8 @@ func _physics_body(delta: float) -> void:
 	_t += delta
 	if box.size != Vector2.ZERO:
 		position = _at()
+	if not bool(get_meta("on_screen", true)):
+		return
 	_sprite.position = Vector2(0.0, -FLOAT + sin(_t * 2.0) * BOB)
 	_sprite.rotation = sin(_t * 1.3) * 0.06
 	var strength := 0.75 + 0.25 * sin(_t * 3.0)

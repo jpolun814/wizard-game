@@ -445,15 +445,31 @@ func grown_int(key: String, base: int, level: int) -> int:
 	return roundi(grown(key, float(base), level))
 
 
-## The `strikes` the AI reads, at `level`: a deep copy with every number a level grows set to its
+static var _heal_re: RegEx = null
+var _heal_base_ready := false
+var _heal_base_val := 0.0
+var _strikes_cache: Dictionary = {}
+var _helps_cache: Dictionary = {}
+var _parts_cache: Dictionary = {}
+
+
+## The `strikes` the AI reads, at `level`: a cached copy with every number a level grows set to its
 ## grown value. A state's clock is "states.<name>".
 func strikes_at(level: int) -> Dictionary:
-	return _facts_at(strikes, levels_strikes, level)
+	if _strikes_cache.has(level):
+		return _strikes_cache[level]
+	var out := _facts_at(strikes, levels_strikes, level)
+	_strikes_cache[level] = out
+	return out
 
 
 ## The `helps` the AI reads, at `level` (see `strikes_at`).
 func helps_at(level: int) -> Dictionary:
-	return _facts_at(helps, levels_helps, level)
+	if _helps_cache.has(level):
+		return _helps_cache[level]
+	var out := _facts_at(helps, levels_helps, level)
+	_helps_cache[level] = out
+	return out
 
 
 ## Each number in `facts` that `table` grows, at `level`. A key is either a top-level number, or
@@ -474,8 +490,14 @@ func _facts_at(facts: Dictionary, table: Dictionary, level: int) -> Dictionary:
 ## The first number written in `heal` ("+55 max stamina" gives 55), or 0 for a spell that does
 ## not heal.
 func heal_base() -> float:
-	var found := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?").search(heal)
-	return float(found.get_string()) if found != null else 0.0
+	if _heal_base_ready:
+		return _heal_base_val
+	if _heal_re == null:
+		_heal_re = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	var found := _heal_re.search(heal)
+	_heal_base_val = float(found.get_string()) if found != null else 0.0
+	_heal_base_ready = true
+	return _heal_base_val
 
 
 ## How much a healing spell mends at `level`: its base number in `heal`, grown by `levels_heal`
@@ -491,15 +513,18 @@ func cost_at(info: Dictionary, level: int) -> float:
 	return cost_for(info) * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
 
 
-## The parts of this spell at `level`: a deep copy with each number that `levels` grows set to
+## The parts of this spell at `level`: a cached copy with each number that `levels` grows set to
 ## its grown value. A key "a.b" grows field b of each effect `a` in a part (or the part's own b
 ## when that effect has no b); "for" alone grows every part's own duration, and "reach" the most a
 ## `carry` takes its caster. Other keys are not parts keys and are left to the effect code (see
 ## `grown`).
 func parts_at(level: int) -> Array:
-	var out: Array = parts.duplicate(true)
+	if _parts_cache.has(level):
+		return _parts_cache[level]
 	if level <= 1:
-		return out
+		_parts_cache[level] = parts
+		return parts
+	var out: Array = parts.duplicate(true)
 	for key: String in levels:
 		if key == "for":
 			for part: Dictionary in out:
@@ -522,4 +547,5 @@ func parts_at(level: int) -> Array:
 						one[field] = _capped(one, field, _grown_by(levels, key, float(one[field]), level))
 					elif part.has(field):
 						part[field] = _grown_by(levels, key, float(part[field]), level)
+	_parts_cache[level] = out
 	return out

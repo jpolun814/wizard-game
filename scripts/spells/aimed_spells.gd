@@ -57,9 +57,10 @@ func _invincible_snail(c: SpellCast) -> void:
 	if hunted == null:
 		_say_no_one(c, Color("#a8c4b0"))
 		return
-	var side := signf(SpellTargets.center_of(hunted).x - c.caster.center().x)
+	var from := c.caster_at()
+	var side := signf(SpellTargets.center_of(hunted).x - from.x)
 	InvincibleSnail.conjure(_arena,
-		_arena.landing(c.caster.global_position + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
+		_arena.landing(from + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
 		hunted, c.caster, c.named("Snail"))
 
 

@@ -22,6 +22,8 @@ const DEFAULTS := {
 	# after a match in a network game, how this person played is sent to the machine that keeps the
 	# game (see MatchRecorder)
 	"share_logs": true,
+	# write match & performance logs during real matches (on by default; turn off on slower PCs)
+	"record_logs": true,
 	# the level the person last set on the waiting room's wall of crystals, so it is there when they
 	# come back (0: none yet, the rating is used)
 	"wall_level": 0,

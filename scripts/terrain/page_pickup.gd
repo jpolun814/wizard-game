@@ -102,6 +102,27 @@ func _ready() -> void:
 	add_child(_hint)
 	material = Fx.additive()  # the halo below adds light to what is behind it
 	PagePickup.glow_of(self, _glow, FLOAT)
+	var notifier := VisibleOnScreenNotifier2D.new()
+	notifier.rect = Rect2(-96.0, -FLOAT - 96.0, 192.0, 192.0)
+	notifier.screen_entered.connect(_set_on_screen.bind(true))
+	notifier.screen_exited.connect(_set_on_screen.bind(false))
+	add_child(notifier)
+	_set_on_screen(false)
+
+
+var _on_screen := true
+
+
+func _set_on_screen(shown: bool) -> void:
+	_on_screen = shown
+	set_physics_process(shown or _carried or self is FallingPage)
+	var light := get_node_or_null("GlowLight") as PointLight2D
+	if light != null:
+		light.enabled = shown
+	var sparks := get_node_or_null("GlowSparks") as CPUParticles2D
+	if sparks != null:
+		sparks.emitting = shown
+		sparks.visible = shown
 
 
 ## The light a page or a familiar's bell gives off, and the motes of its color that drift up off
@@ -109,6 +130,7 @@ func _ready() -> void:
 ## 4); a bell asks for less `energy`, so its school's color does not burn to white.
 static func glow_of(owner_node: Node2D, glow: Color, height: float, energy := 0.9) -> void:
 	var light := PointLight2D.new()  # and lights the dark round it, in the school's color
+	light.name = "GlowLight"
 	light.texture = Fx.glow("light_01")
 	light.texture_scale = 420.0 / Fx.TEX_SIZE
 	light.color = glow
@@ -117,6 +139,7 @@ static func glow_of(owner_node: Node2D, glow: Color, height: float, energy := 0.
 	owner_node.add_child(light)
 	# motes of its color drifting up off it
 	var sparks := Fx.trail(glow, 14, 1.4, 25.0, Vector2(0, -18), "star_04", 9.0)
+	sparks.name = "GlowSparks"
 	sparks.local_coords = true
 	sparks.position = Vector2(0, -height)
 	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
@@ -172,6 +195,8 @@ static func _set_flutter(sprite: Sprite2D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _on_screen and not _carried:
+		return
 	_t += delta
 	if _sprite.texture == FLUTTER:
 		_sprite.frame = int(_t * FLUTTER_RATE) % FLUTTER_FRAMES
@@ -188,9 +213,14 @@ func _physics_process(delta: float) -> void:
 			(card.material as ShaderMaterial).set_shader_parameter("strength", strength)
 	_chime()
 	var wizard := get_tree().get_first_node_in_group("player") as Node2D
-	_hint.visible = is_underfoot() or (always_hint and (wizard == null or gives(wizard.ledger)))
-	_hint.text = ("Press Tab to read" if wizard == null or gives(wizard.ledger)
-		else "Press Tab to read it again")
+	var show_hint := is_underfoot() or (always_hint and (wizard == null or gives(wizard.ledger)))
+	if _hint.visible != show_hint:
+		_hint.visible = show_hint
+	if show_hint:
+		var want_text := ("Press Tab to read" if wizard == null or gives(wizard.ledger)
+			else "Press Tab to read it again")
+		if _hint.text != want_text:
+			_hint.text = want_text
 	queue_redraw()
 
 

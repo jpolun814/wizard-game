@@ -52,7 +52,8 @@ static func take_input(w: Wizard) -> void:
 ## not lost.
 static func serve(w: Wizard, delta: float) -> void:
 	ensure_caster(w)  # (their strokes are read here, and the arena's own caster is not theirs)
-	for rec: InputRecord in NetInput.queue_in(Net.queues, w.peer).take():
+	var queue := NetInput.queue_in(Net.queues, w.peer)
+	for rec: InputRecord in queue.take():
 		w.input_tick += 1
 		w.pad.take(rec)
 		heed_clicks(w)
@@ -61,6 +62,9 @@ static func serve(w: Wizard, delta: float) -> void:
 		if w.pad.reads():
 			read_underfoot(w)
 		WizardStep.tick(w, w.pad.record, delta)
+	if queue.dropped > 0:
+		print("server: dropped %d input(s) for %s (applied=%d)" % [queue.dropped, w.name, queue.applied])
+		queue.dropped = 0
 
 
 ## What this tick's clicks ask for besides a stroke: to watch the next wizard, or to undo what a

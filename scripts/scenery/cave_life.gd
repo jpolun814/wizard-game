@@ -90,7 +90,14 @@ func _ready() -> void:
 		light.energy = 0.9
 		light.position = Vector2(x, ground - 24.0)
 		light.shadow_enabled = false
+		light.enabled = false
 		add_child(light)
+		var notifier := VisibleOnScreenNotifier2D.new()
+		notifier.rect = Rect2(-320.0, -320.0, 640.0, 640.0)
+		notifier.position = light.position
+		notifier.screen_entered.connect(func() -> void: light.enabled = true)
+		notifier.screen_exited.connect(func() -> void: light.enabled = false)
+		add_child(notifier)
 		column += rng.randi_range(14, 28)
 	column = first_column + 8
 	while column < last:

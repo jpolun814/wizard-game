@@ -74,7 +74,7 @@ func add_clouds(clouds: Array) -> void:
 ## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`,
 ## when given, are the only names looked at.
 func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
-	return recognize_cloud(make_cloud("", points), accepted)
+	return recognize_cloud(make_cloud("", points, false), accepted)
 
 
 ## The same for a stroke already made ready (see StrokeReader, which makes it once for the several
@@ -95,8 +95,9 @@ func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	return {"name": found, "score": 1.0 / best if best > 1.0 else 1.0}
 
 
-## Null for a stroke with no length, which has no shape.
-static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
+## Null for a stroke with no length, which has no shape. Pass `build_lut = false` for one-shot
+## candidate clouds (skips the 131,072-iter LUT build; bound_back uses exact nearest-point).
+static func make_cloud(name: String, points: PackedVector2Array, build_lut := true) -> Cloud:
 	if _path_length(points) <= 0.0:
 		return null
 	var cloud := Cloud.new()
@@ -107,7 +108,8 @@ static func make_cloud(name: String, points: PackedVector2Array) -> Cloud:
 			roundf((p.y + 1.0) / 2.0 * (MAX_INT_COORD - 1)))
 		cloud.cells.append(Vector2i(mini(roundi(whole.x / LUT_SCALE), LUT_SIZE - 1),
 			mini(roundi(whole.y / LUT_SCALE), LUT_SIZE - 1)))
-	cloud.lut = _compute_lut(cloud.cells)
+	if build_lut:
+		cloud.lut = _compute_lut(cloud.cells)
 	return cloud
 
 
@@ -226,8 +228,7 @@ static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, st
 				best = d
 				nearest = j
 		left -= 1
-		for j in range(nearest, left):
-			unmatched[j] = unmatched[j + 1]
+		unmatched[nearest] = unmatched[left]
 		sum += weight * best
 		if sum >= so_far:
 			return sum
@@ -240,12 +241,22 @@ static func _cloud_distance(from: PackedVector2Array, to: PackedVector2Array, st
 
 static func _lower_bound(from: Cloud, to: Cloud, step: int) -> PackedFloat64Array:
 	var n := from.points.size()
+	var has_lut := not to.lut.is_empty()
 	var bound := PackedFloat64Array([0.0])
 	var summed := PackedFloat64Array()
 	summed.resize(n)
 	for i in n:
-		var cell := from.cells[i]
-		var d := from.points[i].distance_squared_to(to.points[to.lut[cell.x * LUT_SIZE + cell.y]])
+		var d: float
+		if has_lut:
+			var cell := from.cells[i]
+			d = from.points[i].distance_squared_to(to.points[to.lut[cell.x * LUT_SIZE + cell.y]])
+		else:
+			var p := from.points[i]
+			d = p.distance_squared_to(to.points[0])
+			for k in range(1, to.points.size()):
+				var dk := p.distance_squared_to(to.points[k])
+				if dk < d:
+					d = dk
 		summed[i] = d if i == 0 else summed[i - 1] + d
 		bound[0] += (n - i) * d
 	for i in range(step, n, step):

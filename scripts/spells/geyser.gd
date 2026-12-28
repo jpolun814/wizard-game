@@ -235,6 +235,7 @@ func _erupt() -> void:
 	spray.one_shot = true
 	spray.explosiveness = 0.25
 	add_child(spray)
+	spray.finished.connect(spray.queue_free)
 	spray.emitting = true
 	# Mist rolling out along the ground from the foot of it.
 	var mist := CPUParticles2D.new()
@@ -252,6 +253,7 @@ func _erupt() -> void:
 	mist.one_shot = true
 	mist.explosiveness = 0.5
 	add_child(mist)
+	mist.finished.connect(mist.queue_free)
 	mist.emitting = true
 	Fx.burst(get_parent(), global_position, Color("#bfe9ff"), 16, 200.0, 0.6)
 	# Whoever stands on the spot is thrown up.

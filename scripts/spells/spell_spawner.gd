@@ -90,6 +90,8 @@ func note(spell: String, info: Dictionary, caster: Wizard) -> void:
 ## A spell that appears somewhere else (a stone that rises, a storm that gathers) is sent there from
 ## the gem of the staff, in a streak of its school's color.
 func _trace_from_staff(c: SpellCast) -> void:
+	if c.is_hidden_likeness():
+		return  # don't draw a tracer streak from a frozen off-screen spawn point (#308)
 	if c.targeting != "positional" and c.targeting != "shape" and c.targeting != "raised":
 		return
 	var to := c.center() if c.targeting == "shape" and not c.line().is_empty() else c.origin
@@ -106,7 +108,10 @@ func _simple_effect(c: SpellCast) -> void:
 		return  # a shape spell with no recipe makes nothing
 	var origin := c.origin
 	if c.is_directional() and c.targeting != "raised":
-		origin = _muzzle(c)
+		# An out-of-sight likeness stays frozen at its last replicated spot (often its spawn point),
+		# so use the server's authoritative origin instead of _muzzle(c) (#308).
+		if not c.is_hidden_likeness():
+			origin = _muzzle(c)
 	var effect := _new_effect(c.spell)
 	effect.caster = c.caster
 	effect.level = c.level
@@ -120,7 +125,7 @@ func _simple_effect(c: SpellCast) -> void:
 		effect.name = c.named("StoneWall")
 		effect.wall_length = c.info.get("length", 0.0)
 		effect.wall_texture = _arena.earth_texture()
-	if effect is Projectile and c.caster is Wizard:
+	if effect is Projectile and c.caster is Wizard and not c.is_hidden_likeness():
 		# it comes out of the gem of the staff (see Projectile._emerge)
 		effect.emerge_from = c.gem()
 	c.add(effect)

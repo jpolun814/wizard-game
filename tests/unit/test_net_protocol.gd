@@ -75,6 +75,21 @@ func test_net_input_queue_and_gate() -> void:
 	assert_eq(queue.take()[0].tick, 2)
 	assert_eq(queue.applied, 2)
 
+	# A 7-record backlog after a brief stall drains in order without dropping a tick (#454).
+	var burst := NetInput.Queue.new()
+	var recs: Array = []
+	for t in range(1, 8):
+		var rec := InputRecord.new()
+		rec.tick = t
+		recs.append(rec)
+	burst.add(recs)
+	var got: Array[int] = []
+	for _i in 8:
+		for rec: InputRecord in burst.take():
+			got.append(rec.tick)
+	assert_eq(got, [1, 2, 3, 4, 5, 6, 7])
+	assert_eq(burst.dropped, 0)
+
 	var gate := NetInput.Gate.new()
 	var admitted := 0
 	for i in NetInput.BURST + 10:

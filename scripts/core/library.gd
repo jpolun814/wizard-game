@@ -156,7 +156,9 @@ static func record_page(page: String, biome := "") -> void:
 	_load()
 	_bump("pages", page)
 	_bump_here("pages", page, biome)
-	_save()
+	_dirty = true
+	if Time.get_ticks_msec() - _saved_at > SAVE_EVERY:
+		_save()
 
 
 ## `accuracy` is how closely the stroke matched the spell's shape, from 0 to 1. A cast whose shape

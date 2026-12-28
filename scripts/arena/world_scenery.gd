@@ -450,8 +450,7 @@ func _raise_back_grove(floors: PackedInt32Array, tile: float) -> void:
 func wash_out_the_color() -> void:
 	if SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]) != "graveyard":
 		return
-	world.grayed = true  # (the Scrying Eye's window is washed out too)
-	world.add_child(Grade.gray_wash())
+	world.grayed = true  # graveyard desaturation is merged into Grade (saves a full-screen copy)
 
 
 ## Thorns over a stretch of a passage's floor, grown in thickets a few tiles long, so fire burns one
