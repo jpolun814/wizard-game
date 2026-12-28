@@ -50,7 +50,7 @@ func _draw() -> void:
 	if animated:
 		# drawn out over two seconds, held a moment, then again
 		var share := clampf(fposmod(_clock, 3.2) / 2.2, 0.0, 1.0)
-		shown = _part(fitted, share)
+		shown = StrokeMeasure.part(fitted, share)
 		head = shown[shown.size() - 1]
 	if shown.size() >= 2:
 		var line := PixelInk.along(shown, cell)
@@ -81,15 +81,3 @@ func _draw() -> void:
 		PixelInk.fill(self, halo, cell, Color(Menu.GLOW, _flare * 0.8), whole)
 		PixelInk.fill(self, whole, cell, Color(1.0, 0.95, 0.75, _flare))
 
-## The first share of a line, by its length.
-static func _part(line: PackedVector2Array, share: float) -> PackedVector2Array:
-	var left := StrokeMeasure.length(line) * share
-	var out := PackedVector2Array([line[0]])
-	for k in range(1, line.size()):
-		var step := line[k - 1].distance_to(line[k])
-		if step >= left:
-			out.append(line[k - 1].lerp(line[k], left / maxf(step, 0.001)))
-			return out
-		out.append(line[k])
-		left -= step
-	return out

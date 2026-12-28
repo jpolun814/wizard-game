@@ -24,3 +24,4 @@ strikes = {
 drawn = {"at": "feet", "lead": [0.6, 0.0], "off": Vector2(0, -20), "size": 0.7}
 levels = {"damage": 1.0, "height": "5%"}
 levels_strikes = {"harm": 1.0}
+requires = "slam_sight"

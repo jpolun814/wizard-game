@@ -77,14 +77,6 @@ func _draw() -> void:
 		var pos := sign_center + Vector2(cos(ang) * dist * 1.8, sin(ang) * dist * 0.55)
 		var pa := sin(life * PI) * a
 		if pa > 0.08:
-			_draw_star(pos, 4.2, 1.3, Color(color, pa * 0.92))
-			_draw_star(pos, 2.2, 0.7, Color(1.0, 0.97, 0.88, pa * 0.95))
+			PixelInk.star(self, pos, 4.2, 1.3, Color(color, pa * 0.92))
+			PixelInk.star(self, pos, 2.2, 0.7, Color(1.0, 0.97, 0.88, pa * 0.95))
 
-
-func _draw_star(center: Vector2, r_out: float, r_in: float, fill: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 8:
-		var a := -PI * 0.5 + float(i) * PI * 0.25
-		var r := r_out if i % 2 == 0 else r_in
-		pts.append(center + Vector2(cos(a) * r, sin(a) * r))
-	draw_colored_polygon(pts, fill)

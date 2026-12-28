@@ -20,3 +20,4 @@ strikes = {
 }
 levels = {"share": 0.05}
 levels_strikes = {"shares_cost": 0.05}
+requires = "leech_target"

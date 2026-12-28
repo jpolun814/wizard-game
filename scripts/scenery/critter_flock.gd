@@ -65,8 +65,10 @@ func _process_body(delta: float) -> void:
 				sprite.position += critter["vel"] * delta
 				sprite.position.y = critter["home"].y + sin(_t * 1.3 + critter["phase"]) * 26.0
 				sprite.flip_h = critter["vel"].x < 0.0
-				if sprite.position.x < span.x or sprite.position.x > span.y:
-					critter["vel"].x = -critter["vel"].x
+				if sprite.position.x < span.x:
+					critter["vel"].x = absf(critter["vel"].x)
+				elif sprite.position.x > span.y:
+					critter["vel"].x = -absf(critter["vel"].x)
 				sprite.texture = _frames[int(_t * 7.0 + critter["phase"]) % 2]
 			"perched":
 				sprite.texture = _frames[0]

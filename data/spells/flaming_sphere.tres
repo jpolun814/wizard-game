@@ -31,3 +31,4 @@ strikes = {
 drawn = {"at": "self", "off": Vector2(50, 0), "flip": true, "mirror": true, "size": 0.8}
 levels = {"burn": 1.0, "size": 0.03}
 levels_strikes = {"harm": 1.0, "half": "3%"}
+sky_limit = "ground"

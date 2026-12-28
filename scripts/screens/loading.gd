@@ -96,7 +96,7 @@ func _draw_astrolabe() -> void:
 	for k in 4:
 		var ang := phase * 0.5 + float(k) * PI * 0.5
 		var pos := center + Vector2(cos(ang), sin(ang)) * outer_r
-		_draw_star(pos, 7.5, 2.4, Color(0.95, 0.97, 1.0, 0.94))
+		PixelInk.star(_astrolabe, pos, 7.5, 2.4, Color(0.95, 0.97, 1.0, 0.94))
 	# Ten gently rising star motes around the spell circle.
 	for i in 10:
 		var life := fposmod(_clock * 0.45 + float(i) * 0.17, 1.0)
@@ -104,13 +104,5 @@ func _draw_astrolabe() -> void:
 		var pos := center + Vector2(x_off, 145.0 - life * 290.0)
 		var alpha := sin(life * PI) * 0.65
 		if alpha > 0.05:
-			_draw_star(pos, 4.2, 1.4, Color(AETHER, alpha))
+			PixelInk.star(_astrolabe, pos, 4.2, 1.4, Color(AETHER, alpha))
 
-
-func _draw_star(center: Vector2, r_out: float, r_in: float, fill: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 8:
-		var ang := -PI * 0.5 + float(i) * PI * 0.25
-		var r := r_out if i % 2 == 0 else r_in
-		pts.append(center + Vector2(cos(ang) * r, sin(ang) * r))
-	_astrolabe.draw_colored_polygon(pts, fill)

@@ -77,3 +77,17 @@ static func _farthest(points: PackedVector2Array, from: Vector2) -> Vector2:
 		if p.distance_squared_to(from) > far.distance_squared_to(from):
 			far = p
 	return far
+
+
+## The first `share` of a line measured along its length, so a traced pen moves evenly.
+static func part(line: PackedVector2Array, share: float) -> PackedVector2Array:
+	var left := length(line) * share
+	var out := PackedVector2Array([line[0]])
+	for k in range(1, line.size()):
+		var step := line[k - 1].distance_to(line[k])
+		if step >= left:
+			out.append(line[k - 1].lerp(line[k], left / maxf(step, 0.001)))
+			return out
+		out.append(line[k])
+		left -= step
+	return out

@@ -81,14 +81,6 @@ func _draw() -> void:
 		var sa := sin(t * PI)
 		var sz: float = float(spark["size"]) * (1.0 - t * 0.35)
 		var pos: Vector2 = spark["pos"]
-		_draw_star(pos, sz, sz * 0.3, Color(aether.lerp(Menu.GLOW, 0.5), sa * 0.88))
-		_draw_star(pos, sz * 0.55, sz * 0.18, Color(1.0, 0.98, 0.9, sa))
+		PixelInk.star(self, pos, sz, sz * 0.3, Color(aether.lerp(Menu.GLOW, 0.5), sa * 0.88))
+		PixelInk.star(self, pos, sz * 0.55, sz * 0.18, Color(1.0, 0.98, 0.9, sa))
 
-
-func _draw_star(center: Vector2, r_out: float, r_in: float, fill: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 8:
-		var ang := -PI * 0.5 + float(i) * PI * 0.25
-		var r := r_out if i % 2 == 0 else r_in
-		pts.append(center + Vector2(cos(ang) * r, sin(ang) * r))
-	draw_colored_polygon(pts, fill)

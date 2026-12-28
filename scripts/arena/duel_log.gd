@@ -100,7 +100,7 @@ func _hurt(amount: int, victim: Wizard) -> void:
 func _owner(node: Node) -> Variant:
 	var by: Variant = node.get("caster")
 	if by == null:
-		by = node.get("_shooter")
+		by = node.get("shooter")
 	if by == _person:
 		return "person"
 	if by == _ai:

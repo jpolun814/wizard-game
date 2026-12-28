@@ -11,8 +11,8 @@ extends RefCounted
 ## route says so, and the one who owns it finds another.
 
 const TILE := float(ArenaGen.TILE)
-const WALK := 300.0         # a wizard's walking speed
-const JUMP_SPEED := 520.0   # how fast a jump leaves the ground, the same as the player's
+const WALK := Wizard.SPEED         # a wizard's walking speed
+const JUMP_SPEED := -Wizard.JUMP_VELOCITY   # how fast a jump leaves the ground
 const FALL_SPEED := 60.0   # how fast to drift across while falling
 const LEAN := 10.0          # pixels past the middle of a tile that a jump aims at
 const ARRIVE_X := 18.0      # how close to the middle of a tile counts as being at it
@@ -104,11 +104,6 @@ func leap_over(x: float) -> Vector2i:
 			to.x) and column < maxi(from.x, to.x):
 			return to
 	return WorldNav.NONE
-
-
-## The last tile of the way, or WorldNav.NONE when there is none.
-func last() -> Vector2i:
-	return _path[_path.size() - 1] if not _path.is_empty() else WorldNav.NONE
 
 
 ## True when there is no path, or the wizard has come to the end of it.
@@ -312,7 +307,7 @@ func _walk_of(body: CharacterBody2D) -> float:
 
 ## Seconds a jump is in the air, up and down to the same height.
 func _airtime() -> float:
-	return 2.0 * JUMP_SPEED / _gravity
+	return WizardMotion.air_time(_body) if _body is Wizard else 2.0 * JUMP_SPEED / _gravity
 
 
 ## Seconds whoever steers takes to answer what it sees.

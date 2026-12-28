@@ -235,7 +235,7 @@ static func _surface_profile(graph: WorldGraph, plan: Dictionary) -> Dictionary:
 		for c in range(pin.x, pin.y + 1):
 			floor_row[c - xl] = level
 			pinned[c - xl] = 1
-	SurfaceGen._relax(floor_row, pinned, graph.surface["limits"], xl)
+	SurfaceGen.relax(floor_row, pinned, graph.surface["limits"], xl)
 	for i in n:
 		line[xl + i] = floor_row[i]
 	graph.surface["floor"] = line  # (a packed array is a copy once it is changed)

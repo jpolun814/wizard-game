@@ -231,16 +231,18 @@ func copy(shade: ShadowSelf, spell: String, targeting: String, origin: Vector2, 
 ## aim at. Nothing is paid then. An empty dictionary means nothing is wrong.
 func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	wizard: Wizard) -> Dictionary:
-	if spell == "Icicles" and arena.spawner.shapes.icicle_spots(info).is_empty():
+	var data: Spell = SpellData.spells.get(spell)
+	var needs := data.requires if data != null else ""
+	if needs == "ceiling" and arena.spawner.shapes.icicle_spots(info).is_empty():
 		return {"text": "No ceiling", "color": Color("#dff6ff"), "sound": true}
-	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
+	if needs == "ground_under" and not _has_ground_under(info["line"], wizard):
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
 	if limit == FormBody.TOO_BIG:
 		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true}
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
-	return _finds_nothing(spell, aim, origin, wizard)
+	return _finds_nothing(needs, aim, origin, wizard)
 
 
 ## Whether anything solid lies under the middle of a line drawn, for what has to lie on the ground.
@@ -253,20 +255,27 @@ func _has_ground_under(line: PackedVector2Array, wizard: Wizard) -> bool:
 
 
 ## The same for a spell that must find someone or something and does not.
-func _finds_nothing(spell: String, aim: float, origin: Vector2, wizard: Wizard) -> Dictionary:
-	if spell == "Faint" and AimedSpells.blood_target(arena.get_tree(), origin) == null:
-		# nothing is paid for a cut that finds no one
-		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
-	if spell == "Leech" and Leech.pick(arena.get_tree(), wizard, aim) == null:
-		# nothing is paid for a tether that finds no one
-		return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
-	if spell == "Bloodhound" and Hound.pick(arena.get_tree(), wizard, wizard.global_position) == null:
-		return {"text": "Nothing left to find.", "color": Color("#ffe9a0"), "sound": true}
-	# (a shadow's copy lands where its caster's did, whether or not the shadow can see there)
-	if spell == "Slam" and not wizard is ShadowSelf and not Slam.in_sight(wizard, origin):
-		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
-	if spell == "Voodoo Doll" and VoodooDoll.pick(arena.get_tree(), wizard, origin) == null:
-		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
+func _finds_nothing(needs: String, aim: float, origin: Vector2, wizard: Wizard) -> Dictionary:
+	match needs:
+		"blood_target":
+			if AimedSpells.blood_target(arena.get_tree(), origin) == null:
+				# nothing is paid for a cut that finds no one
+				return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
+		"leech_target":
+			if Leech.pick(arena.get_tree(), wizard, aim) == null:
+				# nothing is paid for a tether that finds no one
+				return {"text": "Aim at someone", "color": Color("#ff9a9a"), "sound": false}
+		"hound_target":
+			if Hound.pick(arena.get_tree(), wizard, wizard.global_position) == null:
+				return {"text": "Nothing left to find.", "color": Color("#ffe9a0"), "sound": true}
+		"slam_sight":
+			# (a shadow's copy lands where its caster's did, whether or not the shadow can see there)
+			if not wizard is ShadowSelf and not Slam.in_sight(wizard, origin):
+				return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
+		"doll_target":
+			if VoodooDoll.pick(arena.get_tree(), wizard, origin) == null:
+				return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true,
+					"misfire": true}
 	return {}
 
 

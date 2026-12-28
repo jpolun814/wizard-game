@@ -131,7 +131,7 @@ func _write_summary(area: Control) -> void:
 			time += int(match_told.get("seconds", 0))
 			kills += int(match_told.get("kills", 0))
 			best = mini(best, int(match_told.get("place", 99)))
-		figures.append(["Time played", _clock(time)])
+		figures.append(["Time played", clock(time)])
 		figures.append(["Kills", str(kills)])
 		figures.append(["Best placing", _ordinal(best)])
 	var column := VBoxContainer.new()
@@ -333,14 +333,6 @@ func _make_tome(tome: String, at: Vector2) -> Button:
 	button.mouse_exited.connect(func() -> void: create_tween().tween_property(button, "position:y",
 		at.y, 0.1))
 	return button
-
-
-func _school_mask(school: String) -> int:
-	for spell_name in SpellData.spells:
-		var s: Spell = SpellData.spells[spell_name]
-		if s.school == school:
-			return s.buttons
-	return 0
 
 
 # ---- the open tome ----
@@ -633,7 +625,7 @@ func _write_match(area: Control, index: int) -> void:
 		favorite = "%s, %d" % [entry[0], int(entry[1])]
 		break
 	var rows := [
-		["Time survived", _clock(int(m.get("seconds", 0)))],
+		["Time survived", clock(int(m.get("seconds", 0)))],
 		["Kills", str(int(m.get("kills", 0)))],
 		["Damage dealt", str(int(m.get("dealt", 0)))],
 		["Damage taken", str(int(m.get("taken", 0)))],
@@ -654,7 +646,7 @@ func _write_match(area: Control, index: int) -> void:
 
 
 ## A time as minutes and seconds.
-static func _clock(seconds: int) -> String:
+static func clock(seconds: int) -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 

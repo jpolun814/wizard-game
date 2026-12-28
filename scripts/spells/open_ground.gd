@@ -102,3 +102,34 @@ static func built_over(world: World2D, floor_at: Vector2) -> bool:
 	query.position = floor_at + Vector2(0.0, -2.0)
 	query.collision_mask = 1
 	return not world.direct_space_state.intersect_point(query, 1).is_empty()
+
+
+## Reads the ground a pool lies on and trims it to the connected stretch under its middle: returns
+## {"surface": PackedFloat32Array, "left": float, "right": float}.
+static func lay_pool(world: World2D, origin: Vector2, width: float, samples: int) -> Dictionary:
+	var run_pts := run(world, origin, width, samples)
+	var first := samples / 2
+	var last := samples / 2
+	for i in samples:
+		if not is_nan(run_pts[i]):
+			first = mini(first, i)
+			last = maxi(last, i)
+	var surface := PackedFloat32Array()
+	surface.resize(samples)
+	for i in samples:
+		# what lies past either end is the end's height, so the pool's edge is level
+		surface[i] = run_pts[clampi(i, first, last)]
+	var left := lerpf(-width * 0.5, width * 0.5, float(first) / (samples - 1))
+	var right := lerpf(-width * 0.5, width * 0.5, float(last) / (samples - 1))
+	if right - left < 24.0:  # nowhere to lie: a small patch where it was cast
+		left = -12.0
+		right = 12.0
+	return {"surface": surface, "left": left, "right": right}
+
+
+## The sampled ground height (relative to the pool's origin) at `local_x` across `width`.
+static func surface_at(surface: PackedFloat32Array, width: float, local_x: float) -> float:
+	var count := surface.size()
+	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (count - 1)
+	var i := mini(int(t), count - 2)
+	return lerpf(surface[i], surface[i + 1], t - i)

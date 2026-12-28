@@ -235,7 +235,7 @@ func current_key() -> Variant:
 		"foe":
 			return "foe %d" % hunted
 		"explore":
-			return (brain.explore.square_of(MoveMap.feet(brain.route.last())) if not brain.route.done()
+			return (brain.explore.square_of(MoveMap.feet(brain.route.goal())) if not brain.route.done()
 					else "explore")
 	# no goal at all reads as null, not as an empty string
 	return null if brain.goal == "" else brain.goal
@@ -593,7 +593,7 @@ func _is_current(option: Dictionary) -> bool:
 ## Takes a way, unless it is already on its way to the same place: a way set afresh at every look
 ## would forget how long it has been held up on it.
 func _follow(path: Array) -> void:
-	if not brain.route.done() and not path.is_empty() and brain.route.last() == path.back():
+	if not brain.route.done() and not path.is_empty() and brain.route.goal() == path.back():
 		return
 	var way: Array[Vector2i] = []
 	way.assign(path)

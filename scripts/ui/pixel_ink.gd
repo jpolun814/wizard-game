@@ -79,3 +79,14 @@ static func fill(canvas: CanvasItem, cells: Dictionary, cell: float, color: Colo
 	for at: Vector2i in cells:
 		if not skip.has(at):
 			canvas.draw_rect(Rect2(Vector2(at) * cell, Vector2.ONE * cell), color)
+
+
+## A four-pointed diamond starburst polygon painted on `canvas`.
+static func star(canvas: CanvasItem, center: Vector2, r_out: float, r_in: float,
+	fill_color: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 8:
+		var ang := -PI * 0.5 + float(i) * PI * 0.25
+		var r := r_out if i % 2 == 0 else r_in
+		pts.append(center + Vector2(cos(ang) * r, sin(ang) * r))
+	canvas.draw_colored_polygon(pts, fill_color)

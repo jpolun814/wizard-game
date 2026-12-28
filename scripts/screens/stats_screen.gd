@@ -249,7 +249,7 @@ func _page_end() -> void:
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 44.0), "#%d of %d" % [placement, field],
 		HORIZONTAL_ALIGNMENT_CENTER, width, 54, TEXT)
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 88.0),
-		"Survived  %s" % _clock(data.seconds), HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
+		"Survived  %s" % LibraryScreen.clock(int(data.seconds)), HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
 
 
 ## The tally: the plain numbers.
@@ -328,7 +328,7 @@ func _chart(lines: Array, stepped := false) -> void:
 			str(roundi(top * step / 4.0)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, DIM)
 	f.draw_string(Lettering.PIXEL, Vector2(plot.position.x, plot.end.y + 22.0), "0:00",
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, DIM)
-	f.draw_string(Lettering.PIXEL, Vector2(plot.end.x - 60.0, plot.end.y + 22.0), _clock(last),
+	f.draw_string(Lettering.PIXEL, Vector2(plot.end.x - 60.0, plot.end.y + 22.0), LibraryScreen.clock(int(last)),
 		HORIZONTAL_ALIGNMENT_RIGHT, 60.0, 18, DIM)
 	_charts.append({"plot": plot, "last": last, "top": top, "lines": lines})
 	var key_x := _center.x - 48.0 * lines.size()
@@ -379,7 +379,7 @@ func _draw_reading() -> void:
 				sample = point
 		var x := plot.position.x + plot.size.x * float(sample["t"]) / maxf(last, 1.0)
 		_face.draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), Color(1, 1, 1, 0.4), 1.0)
-		var rows: Array[String] = [_clock(float(sample["t"]))]
+		var rows: Array[String] = [LibraryScreen.clock(int(sample["t"]))]
 		var colors: Array[Color] = [DIM]
 		for line: Array in chart["lines"]:
 			var value := float(sample[line[2]])
@@ -399,11 +399,6 @@ func _draw_reading() -> void:
 			_face.draw_string(Lettering.PIXEL, tip.position + Vector2(10.0, 24.0 + 24.0 * index),
 				rows[index], HORIZONTAL_ALIGNMENT_LEFT, tip.size.x - 14.0, 22, colors[index])
 		return
-
-
-## Minutes and seconds: 83 seconds is 1:23.
-static func _clock(seconds: float) -> String:
-	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 
 
 ## The next round figure up from a value, so that the top of a chart is a number a person would

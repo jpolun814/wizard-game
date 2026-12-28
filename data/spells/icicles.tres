@@ -27,3 +27,4 @@ strikes = {
 drawn = {"at": "foe", "off": Vector2(0, -35), "size": 0.9}
 levels = {"damage": 0.5}
 levels_strikes = {"harm": 0.5}
+requires = "ceiling"

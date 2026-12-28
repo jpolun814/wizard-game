@@ -49,10 +49,10 @@ var _ended := -1.0
 
 func _ready() -> void:
 	push = Spell.grown_for("Water Jet", "push", PUSH, level)
-	if is_nan(aim) or is_nan(spread) or is_nan(reach):
-		aim = 0.0 if is_nan(aim) else aim
-		spread = MIN_SPREAD if is_nan(spread) else spread
-		reach = MIN_REACH if is_nan(reach) else reach
+	if not (is_finite(aim) and is_finite(spread) and is_finite(reach)):
+		aim = 0.0 if not is_finite(aim) else aim
+		spread = MIN_SPREAD if not is_finite(spread) else spread
+		reach = MIN_REACH if not is_finite(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)

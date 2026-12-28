@@ -20,3 +20,4 @@ drawn = {"at": "foe", "size": 0.5}
 sounds = {"land": "faint__land"}
 levels = {"seconds": 0.25}
 levels_strikes = {"states.unconscious": 0.25}
+requires = "blood_target"

@@ -64,25 +64,6 @@ func _frame_box() -> Rect2:
 	return Rect2(Vector2(0.0, floorf((size.y - box.y) * 0.5 / CELL) * CELL), box)
 
 
-## The first share of a stroke, measured along its length, so the pen moves at an even speed however
-## few or
-## unevenly spaced its points are.
-func _traced(path: PackedVector2Array, share: float) -> PackedVector2Array:
-	var total := 0.0
-	for i in path.size() - 1:
-		total += path[i].distance_to(path[i + 1])
-	var left := total * share
-	var out := PackedVector2Array([path[0]])
-	for i in path.size() - 1:
-		var step := path[i].distance_to(path[i + 1])
-		if step >= left:
-			out.append(path[i].lerp(path[i + 1], left / maxf(step, 0.001)))
-			return out
-		out.append(path[i + 1])
-		left -= step
-	return out
-
-
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
 	if framed:
@@ -123,7 +104,7 @@ func _draw() -> void:
 	var duration := clampf(length / 260.0, 0.3, 1.5)
 	# it traces itself, then rests
 	var shown := clampf(fmod(_clock, duration + 0.8) / duration, 0.0, 1.0)
-	var traced := _traced(drawn, shown)
+	var traced := StrokeMeasure.part(drawn, shown)
 	var line := PixelInk.along(traced, CELL)
 	# the ink bleeds a cell into the paper, faintly
 	PixelInk.fill(self, PixelInk.bleed(line), CELL, Color(Spellbook.INK, 0.16))

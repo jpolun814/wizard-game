@@ -21,7 +21,7 @@ var _boxes: Array[Rect2] = []
 
 func _ready() -> void:
 	add_to_group("perils")
-	var tint := _tint_of(rock)
+	var tint := tint_of(rock)
 	collision_mask = 6  # the player and enemies
 	var t := float(ArenaGen.TILE)
 	var rng := RandomNumberGenerator.new()
@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 
 ## What to multiply the gray spike art by so it looks cut from the ground's own rock: the earth's
 ## average color, scaled up to the art's brightness.
-static func _tint_of(earth: Texture2D) -> Color:
+static func tint_of(earth: Texture2D) -> Color:
 	var fallback := Color(0.62, 0.6, 0.68)
 	if earth == null:
 		return fallback

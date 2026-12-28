@@ -16,3 +16,4 @@ drawn = {"at": "self", "size": 0.6}
 helps = {"servings": 3}
 levels = {"stamina": 0.5}
 levels_heal = {"gives": 0.5}
+sky_limit = "ground"

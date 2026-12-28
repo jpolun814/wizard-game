@@ -23,3 +23,4 @@ strikes = {
 }
 levels = {"damage": 1.0}
 levels_strikes = {"harm": 1.0}
+requires = "no_lodestone"

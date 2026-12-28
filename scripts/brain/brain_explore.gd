@@ -56,8 +56,8 @@ func choose_explore(start: Vector2i) -> bool:
 	# The spot it walked to is looked at now. A walk counts as arrived within ARRIVE_X of a tile's
 	# middle (WizardRoute), but the tile the wizard stands in is the floor of its feet, so a spot it
 	# stopped on at the edge would be chosen again from where it stands, forever.
-	if brain.goal == "explore" and brain.route.done() and brain.route.last() != WorldNav.NONE:
-		explored[square_at(brain.route.last())] = true
+	if brain.goal == "explore" and brain.route.done() and brain.route.goal() != WorldNav.NONE:
+		explored[square_at(brain.route.goal())] = true
 	if _job.is_empty() or _job["start"] != start:
 		_job = {"start": start, "round": 0, "out": 0, "ring": frontier(), "taken": {}}
 	while _job["round"] < 2:

@@ -18,3 +18,4 @@ parts = Array[Dictionary]([{"where": "place", "needs": "water", "reach": 120.0, 
 made_of = Array[String](["ice"])
 sounds = {"ice": "frost_bridge__ice"}
 levels = {"for": "10%"}
+sky_limit = "ground"

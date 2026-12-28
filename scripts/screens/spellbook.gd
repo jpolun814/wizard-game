@@ -484,20 +484,11 @@ func _rule(color := PAPER_DARK) -> ColorRect:
 	return rule
 
 
-## The mask of mouse buttons a school is cast with, found from its spells.
-func _school_mask(school: String) -> int:
-	for spell_name in SpellData.spells:
-		var s: Spell = SpellData.spells[spell_name]
-		if s.school == school:
-			return s.buttons
-	return 0
-
-
 ## A row showing a school's mouse with its buttons lit, next to the school's name.
 func _school_row(school: String, mouse_scale := 1.0, name_size := 36) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.add_child(MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school], mouse_scale))
+	row.add_child(MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0), SpellData.SCHOOL_COLORS[school], mouse_scale))
 	var name := _title_label(SpellData.school_name(school), name_size, TEXT_INK, false)
 	# a short name must keep its full width, or the row mis-centers
 	name.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -565,7 +556,7 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	column.add_child(preview)
 	column.add_child(_ink(s.effect, 22, TEXT_INK))
 	var level := _ledger().level(spell_name)
-	var mouse := MouseIcon.new(_school_mask(school), SpellData.SCHOOL_COLORS[school])
+	var mouse := MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0), SpellData.SCHOOL_COLORS[school])
 	_foot(column, [s.heal_line(level) if s.heals() else s.damage_line(level), s.cost_line(level)],
 		s.applies,
 		s.removes, mouse,

@@ -54,10 +54,10 @@ func _ready() -> void:
 	damage = Spell.grown_for("Fire Breath", "damage", DAMAGE, level)
 	add_to_group("fires")
 	# (a cone drawn with no width or length: it pours straight ahead)
-	if is_nan(aim) or is_nan(spread) or is_nan(reach):
-		aim = 0.0 if is_nan(aim) else aim
-		spread = MIN_SPREAD if is_nan(spread) else spread
-		reach = MIN_REACH if is_nan(reach) else reach
+	if not (is_finite(aim) and is_finite(spread) and is_finite(reach)):
+		aim = 0.0 if not is_finite(aim) else aim
+		spread = MIN_SPREAD if not is_finite(spread) else spread
+		reach = MIN_REACH if not is_finite(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
 	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
 	if turned_at_cast == 0.0:

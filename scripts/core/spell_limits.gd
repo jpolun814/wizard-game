@@ -8,18 +8,17 @@ extends RefCounted
 ## and a brain asks before it chooses one. Under water (chapter 20) nothing is refused: a fire spell
 ## is cast, and goes out in steam (`fizzles`).
 
-## Spells that work on the ground, or grow from it: with none under them they have nothing to work
-## on.
-const NEEDS_GROUND := ["Stone Wall", "Stalagmite", "Sinkhole", "Bramble", "Flaming Sphere",
-	"Mudslide", "Liana", "Flytrap", "Lily Pads", "Frost Bridge",
-		"Geyser", "Tide Surf", "Earthquake", "Raise Dead", "Glowcap", "Moonbeam", "Healing Spring",
-			"Berry Bush", "Bloodhound"]
-## Spells that carry a wizard through the air, which a wizard that flies already does.
-const NOT_NEEDED_IN_THE_AIR := ["Updraft", "Featherfall", "Rocket Jump"]
-
-
 ## Spells that give the wizard another body, which has to fit where they stand.
 const FORMS := {"Wild Shape": FormBody.BEAR, "Golem": FormBody.GOLEM}
+
+
+## Every spell that cannot be used in the sky (its `sky_limit` data field is set).
+static func sky_banned() -> Array[String]:
+	var out: Array[String] = []
+	for spell_name: String in SpellData.spells:
+		if SpellData.spells[spell_name].sky_limit != "":
+			out.append(spell_name)
+	return out
 
 
 ## The word to show when a wizard cannot cast this spell where it is ("No ground", "No need", "Too
@@ -27,13 +26,15 @@ const FORMS := {"Wild Shape": FormBody.BEAR, "Golem": FormBody.GOLEM}
 static func refusal(wizard: Wizard, spell: String) -> String:
 	if FORMS.has(spell) and not FormBody.fits(wizard, FORMS[spell]):
 		return FormBody.TOO_BIG
-	if spell == "Lodestone" and Lodestone.out(wizard):
+	var data: Spell = SpellData.spells.get(spell)
+	if data != null and data.requires == "no_lodestone" and Lodestone.out(wizard):
 		return "Still out"
-	if wizard.flying:
-		if NEEDS_GROUND.has(spell):
-			return "No ground"
-		if NOT_NEEDED_IN_THE_AIR.has(spell):
-			return "No need"
+	if wizard.flying and data != null:
+		match data.sky_limit:
+			"ground":
+				return "No ground"
+			"air":
+				return "No need"
 	return ""
 
 

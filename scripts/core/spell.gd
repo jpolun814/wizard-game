@@ -84,6 +84,11 @@ const LEVEL_WORDS_ONE := {
 
 @export var spell_name := ""
 @export_enum("Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood") var school := "Fire"
+## What flying forbids for this spell: "ground" ("No ground"), "air" ("No need"), or "".
+@export var sky_limit := ""
+## Special runtime precondition checked before casting (e.g. "ceiling", "ground_under",
+## "no_lodestone"), or "".
+@export var requires := ""
 @export var gesture := ""
 ## how the stroke aims it: the three first leave along it
 @export_enum("directional", "pointed", "raised", "positional", "shape", "cone",

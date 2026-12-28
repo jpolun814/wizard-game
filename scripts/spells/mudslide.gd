@@ -94,24 +94,12 @@ func _ready() -> void:
 
 
 ## Reads the ground the pool lies on and trims the pool to the part of it that is ground: see
-## OpenGround.run.
+## OpenGround.lay_pool.
 func _lay_on_ground() -> void:
-	var run := OpenGround.run(get_world_2d(), global_position, width, SAMPLES)
-	var first := SAMPLES / 2
-	var last := SAMPLES / 2
-	for i in SAMPLES:
-		if not is_nan(run[i]):
-			first = mini(first, i)
-			last = maxi(last, i)
-	_surface.resize(SAMPLES)
-	for i in SAMPLES:
-		# what lies past either end is the end's height, so the pool's edge is level
-		_surface[i] = run[clampi(i, first, last)]
-	_left = lerpf(-width * 0.5, width * 0.5, float(first) / (SAMPLES - 1))
-	_right = lerpf(-width * 0.5, width * 0.5, float(last) / (SAMPLES - 1))
-	if _right - _left < 24.0:  # nowhere to lie: a small patch where it was cast
-		_left = -12.0
-		_right = 12.0
+	var pool := OpenGround.lay_pool(get_world_2d(), global_position, width, SAMPLES)
+	_surface = pool["surface"]
+	_left = pool["left"]
+	_right = pool["right"]
 
 
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
@@ -182,10 +170,7 @@ func _caught(body: Node2D) -> bool:
 ## The ground's height (relative to the pit) at a point across it, from the samples taken when the
 ## pit was made.
 func _surface_at(local_x: float) -> float:
-	var count := _surface.size()
-	var t := clampf((local_x + width * 0.5) / width, 0.0, 1.0) * (count - 1)
-	var i := mini(int(t), count - 2)
-	return lerpf(_surface[i], _surface[i + 1], t - i)
+	return OpenGround.surface_at(_surface, width, local_x)
 
 
 func danger_at(point: Vector2) -> bool:

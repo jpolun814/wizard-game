@@ -51,7 +51,7 @@ func roof_y(column: int) -> float:
 
 
 func _ready() -> void:
-	_tint = SpikeBed._tint_of(earth)
+	_tint = SpikeBed.tint_of(earth)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var tile := float(ArenaGen.TILE)

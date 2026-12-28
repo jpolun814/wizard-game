@@ -185,8 +185,7 @@ static func is_copy(entry: String) -> bool:
 static func unusable_in(biome: String) -> Array:
 	var out: Array = []
 	if biome == "sky":
-		out.append_array(SpellLimits.NEEDS_GROUND)
-		out.append_array(SpellLimits.NOT_NEEDED_IN_THE_AIR)
+		out.append_array(SpellLimits.sky_banned())
 	if DRY.has(biome):
 		out.append_array(NEEDS_WATER)
 	if SurfaceGen.OPEN_BIOMES.has(biome):  # no roof to hang from (owner, 2026-11-21)

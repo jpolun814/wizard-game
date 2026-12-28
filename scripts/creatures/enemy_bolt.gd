@@ -12,9 +12,9 @@ const LIFE := 3.0
 const CLEAR_CHECK_AFTER := 0.05
 
 var damage := 6
-# it has flown out of its shooter's body: from then on it can hit the shooter too
+# who fired this shot; it can't hit them until it has flown out of their body
+var shooter: Node
 var _clear := false
-var _shooter: Node
 var _speed := SPEED
 var _velocity := Vector2.RIGHT * SPEED
 var _drag := 1.0  # how much of its way it covers this frame (see hinder)
@@ -26,14 +26,14 @@ var _age := 0.0
 
 ## Creates a shot from an enemy toward a target point, and returns it.
 static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, damage: int,
-	shooter: Node = null, speed := SPEED) -> EnemyBolt:
+	from: Node = null, speed := SPEED) -> EnemyBolt:
 	var bolt := EnemyBolt.new()
 	bolt.global_position = origin
 	var direction := (target - origin).normalized()
 	bolt._speed = speed
 	bolt._velocity = direction * speed
 	bolt._color = color
-	bolt._shooter = shooter
+	bolt.shooter = from
 	bolt.damage = damage
 	bolt.rotation = direction.angle()
 	var shape := CollisionShape2D.new()
@@ -96,7 +96,7 @@ func heading() -> Vector2:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if (_age >= CLEAR_CHECK_AFTER and not _clear
-			and not get_overlapping_bodies().has(SpellTargets.still_here(_shooter))):
+			and not get_overlapping_bodies().has(SpellTargets.still_here(shooter))):
 		_clear = true
 	var from := global_position
 	position += _velocity * delta * _drag
@@ -114,7 +114,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if body == _shooter and not _clear:
+	if body == shooter and not _clear:
 		return
 	if (body is Mob and body.is_dead()) or (body.is_in_group("wizards") and body.dead):
 		return

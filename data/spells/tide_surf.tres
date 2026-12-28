@@ -25,3 +25,4 @@ strikes = {
 "way": "away"
 }
 levels = {"for": "10%", "length": "10%"}
+sky_limit = "ground"

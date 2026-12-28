@@ -122,7 +122,7 @@ func _note_progress(delta: float) -> void:
 		to = brain.go.goal
 	elif not brain.route.done():
 		left = brain.route.seconds_left()
-		to = brain.route.last()
+		to = brain.route.goal()
 	elif brain.goal == "page" and _page_believed():
 		left = wizard.global_position.distance_to(goal_page.global_position) / Wizard.SPEED
 		to = brain.tile_of(goal_page.global_position)
@@ -194,7 +194,7 @@ func _follow_route(delta: float) -> float:
 	var on_the_way := not brain.route.done()
 	var steer := brain.route.steer(wizard, delta)
 	if on_the_way and brain.route.done():
-		brain.goals.progress.way_ended(brain.route.last())
+		brain.goals.progress.way_ended(brain.route.goal())
 	note_leap(steer)
 	if steer["replan"]:
 		brain.stuck_at.append("%s %s" % [str(brain.tile_of(wizard.global_position)),
@@ -215,7 +215,7 @@ func _follow_route(delta: float) -> float:
 ## While it looks at a spot it has seen to be no place to be: null when the walk goes on.
 func _explore_stop() -> Variant:
 	if brain.goal == "explore" and not brain.route.done():
-		var last := brain.route.last()
+		var last := brain.route.goal()
 		# what it was going to look at is seen now, and is no place to be
 		if (last != WorldNav.NONE and MoveQueries.knows(brain, MoveMap.feet(last))
 				and MoveQueries.harms(brain, last)):
@@ -441,7 +441,7 @@ func harms_at(point: Vector2, still := false) -> bool:
 func _take_another_way() -> bool:
 	if not wizard.is_on_floor() or wizard.pen.active() or brain.route.done():
 		return false
-	var end := brain.route.last()
+	var end := brain.route.goal()
 	if end == WorldNav.NONE:
 		return false
 	var to := MoveQueries.stand_near(brain, MoveMap.feet(end), 2)
@@ -510,7 +510,7 @@ func _swim_goal() -> Vector2:
 	if brain.goal == "page" and _page_believed():
 		return goal_page.global_position + Vector2(0.0, -20.0)
 	if not brain.route.done():
-		var end := brain.route.last()
+		var end := brain.route.goal()
 		if end != WorldNav.NONE:
 			var at := Vector2((end.x + 0.5) * WizardRoute.TILE,
 				(end.y + 1) * WizardRoute.TILE) + wizard.center() - wizard.global_position
@@ -789,7 +789,7 @@ func _worth_reading(pickup: SeenPage) -> bool:
 	var school := pickup.bell()
 	if school == "":
 		return true
-	return brain.goals._bond_value(school) > 0.0
+	return brain.goals.worth.bond_value(school) > 0.0
 
 
 ## Stands under the portal it is after and jumps until it is carried off. Returns the speed to go

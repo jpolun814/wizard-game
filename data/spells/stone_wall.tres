@@ -20,3 +20,4 @@ parts = Array[Dictionary]([{"where": "place", "needs": "footing", "does": [{"do"
 made_of = Array[String](["rock"])
 helps = {"wall": true}
 levels = {"health": "10%"}
+sky_limit = "ground"

@@ -96,7 +96,7 @@ func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	if candidate != null:
 		for template: Cloud in _templates:
 			if accepted.is_empty() or template.name in accepted:
-				var d := _cloud_match(candidate, template, best)
+				var d := cloud_match(candidate, template, best)
 				if d < best:
 					best = d
 					found = template.name
@@ -216,7 +216,7 @@ static func _nearest(cells: Array[Vector2i], cell: Vector2i) -> int:
 	return found
 
 
-static func _cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> float:
+static func cloud_match(candidate: Cloud, template: Cloud, so_far: float) -> float:
 	var n := candidate.points.size()
 	var step := int(sqrt(n))
 	var bound_there := _lower_bound(candidate, template, step)

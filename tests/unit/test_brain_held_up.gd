@@ -27,7 +27,7 @@ func _walks(tiles: int) -> void:
 		_brain.travel._note_progress(TICK)
 		_brain.route._next += 1
 		if _brain.route.done():
-			_brain.goals.progress.way_ended(_brain.route.last())
+			_brain.goals.progress.way_ended(_brain.route.goal())
 
 
 func _stands(ticks: int) -> void:

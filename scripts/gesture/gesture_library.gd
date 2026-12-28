@@ -122,7 +122,7 @@ static func _make(gestures: Array[String]) -> void:
 ## clustering: keep one of each cluster).
 static func _has_near(held: Array, cloud: QRecognizer.Cloud) -> bool:
 	for other: QRecognizer.Cloud in held:
-		if QRecognizer._cloud_match(cloud, other, NEAR) < NEAR:
+		if QRecognizer.cloud_match(cloud, other, NEAR) < NEAR:
 			return true
 	return false
 

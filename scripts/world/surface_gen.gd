@@ -179,17 +179,17 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 					continue
 				floor_row[c] = shelf
 				pinned[c] = 1
-	_relax(floor_row, pinned, limits)
+	relax(floor_row, pinned, limits)
 	# Pools, after the ground is smooth: each is dug into a level stretch of its own, far enough from
 	# any other level ground
 	# that the ground between can slope from one to the other.
 	# (the middle is a start too: a match played over a network puts someone there)
 	var ponds := _dig_lava(floor_row, pinned, craters, starts + [middle], biome, rng)
-	_relax(floor_row, pinned, limits)
+	relax(floor_row, pinned, limits)
 	# Two shelves may stand nearer than the ground between them can slope. The ground gives way there
 	# rather than leave a cliff no one can climb: this is the ground as it is carved, and all that is
 	# laid on it from here on is laid on this.
-	_relax(floor_row, kept_level(width, ponds, castles, middle), limits)
+	relax(floor_row, kept_level(width, ponds, castles, middle), limits)
 	var mud := []
 	var trees := []
 	if biome == "jungle":
@@ -392,7 +392,7 @@ static func _dig_jungle_pools(floor_row: PackedInt32Array, rng: RandomNumberGene
 			pinned[c] = 1
 		ponds.append({"a": a, "b": b, "surface": level, "depth": depth, "lava": false,
 			"islands": false})
-	_relax(floor_row, pinned)
+	relax(floor_row, pinned)
 	return ponds
 
 
@@ -629,7 +629,7 @@ static func _offsets(biome: String, n: int, rng: RandomNumberGenerator) -> Packe
 ## Smooths a ground line until neighboring columns differ by at most one row, leaving the pinned
 ## columns where they are.
 ## No pins at all (an empty array) is allowed.
-static func _relax(floor_row: PackedInt32Array, pinned: PackedByteArray,
+static func relax(floor_row: PackedInt32Array, pinned: PackedByteArray,
 	limits := PackedByteArray(), offset := 0) -> void:
 	for pass_number in 400:
 		var changed := false

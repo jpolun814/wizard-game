@@ -104,7 +104,7 @@ func _blows_on(body: Node2D) -> bool:
 func _is_the_casters(shot: Node) -> bool:
 	return (is_instance_valid(caster)
 			and (("caster" in shot and shot.caster == caster)
-			or ("_shooter" in shot and shot._shooter == caster)))
+			or ("shooter" in shot and shot.shooter == caster)))
 
 
 ## A gale: great streaks of wind tear outward from the caster in every direction, dust and scraps

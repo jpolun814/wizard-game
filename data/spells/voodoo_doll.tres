@@ -23,3 +23,4 @@ strikes = {
 "punches": true
 }
 drawn = {"at": "foe", "size": 0.7}
+requires = "doll_target"
