@@ -13,10 +13,11 @@ signal closed
 const MAGIC_SHADER := preload("res://scripts/fx/magic_ramp.gdshader")
 const BODY_SHADER := preload("res://scripts/fx/wizard_body.gdshader")
 
-const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "extra", "voice"]
+const TABS := ["skin", "hair", "beard", "outfit", "hat", "weapon", "extra", "voice", "favorites"]
 const TAB_TITLES := {
 	"skin": "Skin", "hair": "Hair", "beard": "Beard",
 	"outfit": "Outfit", "hat": "Hat", "weapon": "Weapon", "extra": "Extras", "voice": "Voice",
+	"favorites": "Saved",
 }
 ## Color swatch rows shown under the grid on each tab. (Beard shares hair_color: PartsLook.tied.)
 const TAB_COLORS := {
@@ -28,7 +29,9 @@ const TAB_COLORS := {
 	"weapon": [],
 	"extra": [],
 	"voice": [],
+	"favorites": [],
 }
+const MAX_FAVORITES := 12
 ## Which part slots compose the live thumbnail for each tab.
 const TAB_SLOTS := {
 	"skin": ["head"],
@@ -345,6 +348,9 @@ func _rebuild_tab() -> void:
 	if _active_tab == "voice":
 		_build_voice_list(config)
 		return
+	if _active_tab == "favorites":
+		_build_favorites_list()
+		return
 
 	var options: Array = PartsLook.options_of_all()[_active_tab]
 	var grid := GridContainer.new()
@@ -470,6 +476,9 @@ func _fill_thumb(holder: Control, option: String, _value: String, config: Dictio
 		"weapon":
 			focus = Vector2(14.0, -32.0)
 			zoom = 1.0
+		"favorites":
+			focus = Vector2(0.0, -36.0)
+			zoom = 0.85
 
 	var root := Node2D.new()
 	root.position = THUMB_SIZE * 0.5 - focus * zoom
@@ -480,7 +489,14 @@ func _fill_thumb(holder: Control, option: String, _value: String, config: Dictio
 	var anim := "idle"
 	var frame_idx := 0
 
-	var slot_names: Array = TAB_SLOTS[option]
+	var slot_names: Array = []
+	if option == "favorites":
+		var magic_slot: String = PartFrames.manifest()["magic"]["slot"]
+		for s: Dictionary in PartFrames.manifest()["slots"]:
+			if s["name"] != magic_slot:
+				slot_names.append(s["name"])
+	else:
+		slot_names = TAB_SLOTS[option]
 	var used_box := Rect2()
 	var has_box := false
 	for sname: String in slot_names:
@@ -625,6 +641,118 @@ func _randomize() -> void:
 	rng.seed = Dice.fresh()
 	GameSettings.set_value("look", PartsLook.encode(PartsLook.random_config(rng)))
 	_changed()
+
+
+func _build_favorites_list() -> void:
+	var saved := _favorites()
+	var current := _current()
+	var already_saved := saved.has(current)
+	var at_cap := saved.size() >= MAX_FAVORITES
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	var save_btn := _button("Save current look", _save_favorite)
+	save_btn.disabled = already_saved or at_cap
+	if already_saved:
+		save_btn.text = "Current look saved"
+	elif at_cap:
+		save_btn.text = "Saved list full (%d)" % MAX_FAVORITES
+	top.add_child(save_btn)
+	_grid_host.add_child(top)
+
+	if saved.is_empty():
+		_grid_host.add_child(_caption("No saved looks yet.", DIM, 17))
+		return
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_grid_host.add_child(grid)
+	for look: String in saved:
+		grid.add_child(_make_favorite_cell(look, look == current))
+
+
+func _make_favorite_cell(look: String, chosen: bool) -> Control:
+	var wrap := Control.new()
+	wrap.custom_minimum_size = CELL_SIZE
+
+	var btn := Button.new()
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var fill := CELL_BG_ON if chosen else (
+			Color(0.11, 0.08, 0.18, 0.96) if state == "hover" else CELL_BG)
+		var edge := Lettering.GOLD if chosen else (
+			Color(0.784, 0.659, 1.0) if state == "hover" else Color(EDGE, 0.75))
+		btn.add_theme_stylebox_override(state, _box(fill, edge, 2 if chosen else 1, 4))
+	btn.pressed.connect(_apply_favorite.bind(look))
+	wrap.add_child(btn)
+
+	var holder := Control.new()
+	holder.custom_minimum_size = THUMB_SIZE
+	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	holder.position = (CELL_SIZE - THUMB_SIZE) * 0.5
+	holder.size = THUMB_SIZE
+	holder.clip_contents = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(holder)
+
+	_fill_thumb(holder, "favorites", "", PartsLook.decode(look))
+
+	var del := Button.new()
+	del.text = "x"
+	del.focus_mode = Control.FOCUS_NONE
+	del.custom_minimum_size = Vector2(20.0, 20.0)
+	del.size = Vector2(20.0, 20.0)
+	del.position = Vector2(CELL_SIZE.x - 22.0, 2.0)
+	del.add_theme_font_override("font", Lettering.PIXEL)
+	del.add_theme_font_size_override("font_size", 14)
+	del.add_theme_color_override("font_color", Color(0.95, 0.70, 0.70))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var fill := Color(0.28, 0.08, 0.12, 0.95) if state == "hover" else Color(0.12, 0.06, 0.14, 0.85)
+		del.add_theme_stylebox_override(state, _box(fill, Color(EDGE, 0.65), 1, 0))
+	del.pressed.connect(_delete_favorite.bind(look))
+	wrap.add_child(del)
+	return wrap
+
+
+func _favorites() -> Array[String]:
+	var out: Array[String] = []
+	var raw: Variant = GameSettings.get_value("favorite_looks")
+	if raw is Array:
+		for item in raw:
+			var look := str(item)
+			if PartsLook.is_valid(look) and not out.has(look):
+				out.append(look)
+	return out
+
+
+func _save_favorite() -> void:
+	Sfx.cue("likeness_panel", "click")
+	var saved := _favorites()
+	var current := _current()
+	if saved.has(current) or saved.size() >= MAX_FAVORITES or not PartsLook.is_valid(current):
+		return
+	saved.append(current)
+	GameSettings.set_value("favorite_looks", saved)
+	_rebuild_tab()
+
+
+func _apply_favorite(look: String) -> void:
+	if not PartsLook.is_valid(look):
+		return
+	Sfx.cue("likeness_panel", "click")
+	GameSettings.set_value("look", look)
+	_changed()
+
+
+func _delete_favorite(look: String) -> void:
+	Sfx.cue("likeness_panel", "click")
+	var saved := _favorites()
+	saved.erase(look)
+	GameSettings.set_value("favorite_looks", saved)
+	_rebuild_tab()
 
 
 func _changed() -> void:

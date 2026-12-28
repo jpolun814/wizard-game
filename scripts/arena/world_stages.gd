@@ -5,6 +5,8 @@ extends RefCounted
 ## it and gives way, and the match goes on in a world
 ## that is smaller. The clock is the host's in a network game.
 
+const TIME_SYNC_EVERY := 0.2  # seconds between host stage_time broadcasts
+
 var tear: Node2D  # the portal giving way, while it does
 var pulling := false
 
@@ -12,6 +14,7 @@ var world: World
 
 var _in := -1.0  # seconds until the portal gives way, once it has begun to
 var _stays := false  # the match was decided in this world: it gives way to no other
+var _time_sent := TIME_SYNC_EVERY  # sends right away on the first host tick
 
 
 func _init(owner: World) -> void:
@@ -25,6 +28,12 @@ func watch(delta: float) -> void:
 	if world.player.dead and not world.match_end.spectating and not Net.dedicated:
 		return
 	world.stage_time += delta
+	# keep drifting scenery (sky pages and familiar bells) and weather synced to the host's clock
+	if Net.online() and Net.is_host():
+		_time_sent += delta
+		if _time_sent >= TIME_SYNC_EVERY:
+			_time_sent = 0.0
+			Net.send(world, &"_sync_stage_time", [world.stage_time])
 	# the last world, or the one the match was decided in: its clock runs (the portals and the weather
 	# go by it), but it stays
 	if seconds <= 0.0 or _stays:

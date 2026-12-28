@@ -61,7 +61,11 @@ static func layer_path(slot: Dictionary, config: Dictionary) -> String:
 	var name: String = slot["name"]
 	var values := PackedStringArray()
 	for option: String in slot["depends_on"]:
-		values.append(config[option])
+		var val: String = config[option]
+		# every boot color (named or custom hex dye) shares the recolorable "boot" sprite
+		if option == "boots" and val != "bare":
+			val = "boot"
+		values.append(val)
 	var key := "-".join(values)
 	# choices that draw the same picture share a file
 	key = (slot.get("alias", {}) as Dictionary).get(key, key)

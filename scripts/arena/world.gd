@@ -719,6 +719,12 @@ func _stay_out() -> void:
 	player.take_damage(1)
 
 
+## Keeps drifting scenery and weather aligned to the host's world clock in a network game.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _sync_stage_time(seconds: float) -> void:
+	stage_time = seconds
+
+
 ## The warning: the portal is growing unstable, and gives way in a little while.
 @rpc("authority", "call_remote", "reliable")
 func _begin_collapse() -> void:

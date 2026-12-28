@@ -29,6 +29,8 @@ const DEFAULTS := {
 	"wall_level": 0,
 	# the wizard this person plays (see WizardLook); no look chosen yet is ""
 	"look": "",
+	# saved favorite wizard looks in the character creator (array of PartsLook strings)
+	"favorite_looks": [],
 }
 
 const PATH := "user://options.cfg"  # the file the choices are kept in
