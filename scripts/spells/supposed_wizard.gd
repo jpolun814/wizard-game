@@ -67,7 +67,8 @@ static func would_touch(shape: Shape2D, at: Transform2D, point: Vector2) -> bool
 
 ## Every point `would_touch` can answer true for, round a thing that lies in `reach`.
 static func asked_box(reach: Rect2) -> Rect2:
-	var body := _standing_at * _wizard().get_rect()  # (with the feet at the origin)
+	var box := _wizard().get_rect()  # (first: it is what reads where the shape lies)
+	var body := _standing_at * box  # (with the feet at the origin)
 	return reach.grow_individual(body.end.x, body.end.y + ASKED_HIGH, -body.position.x,
 		-body.position.y - ASKED_LOW)
 
