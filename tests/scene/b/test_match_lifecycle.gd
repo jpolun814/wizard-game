@@ -72,7 +72,8 @@ func test_portal_collapse_carries_ledger_vitals_and_snail() -> void:
 	var walls := ClosingWalls.new()
 	walls.state = state
 	w2.add_child(walls)
-	walls.call("_physics_process", ClosingWalls.GRACE + 10.0)
+	w2.stage_time = ClosingWalls.GRACE + 10.0
+	walls.call("_physics_process", 0.016)
 	var left := walls.safe_left()
 	var right := walls.safe_right()
 	assert_lt(left, right)
