@@ -15,52 +15,14 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 	wizard = body
 
 
-## Where a volcano that is awake (or lava from one that is still running and cooling) lies within
-## reach of a point, or Vector2.INF.
-func volcano_near(point: Vector2, reach: float) -> Vector2:
-	var best := Vector2.INF
-	var best_gap := reach
-	for node in brain.notice.bearing_on(&"danger", point):
-		var source := node as Node2D
-		if (source == null
-				or not ((node is Eruption and node.is_awake())
-				or (node is Pond and node.cools and node.molten()))):
-			continue
-		var gap := absf(source.global_position.x - point.x)
-		if gap < best_gap:
-			best = source.global_position
-			best_gap = gap
-	return best
-
-
-## True while lava is burning it: that is never walked on through.
-func scorched() -> bool:
-	if wizard.lava_proof():
-		return false
-	for node in wizard.get_tree().get_nodes_in_group("danger"):
-		if node is Pond and node.molten() and node.holds(wizard):
-			return true
-	return false
-
-
 ## True over a volcano that is awake, or lava from one that still runs: it passes, and nothing walks
 ## on into it meanwhile.
 func lethal_at(point: Vector2) -> bool:
-	for node in brain.notice.bearing_on(&"danger", point):
+	for node in brain.notice.bearing_on(&"danger"):
 		if (((node is Eruption and node.is_awake()) or (node is Pond and node.cools and node.molten()))
 				and node.danger_at(point)):
 			return true
 	return _shoal_at(point)
-
-
-## The points a second the game takes there from whoever stands, where a danger says so itself; 0
-## with none that does.
-func known_rate(point: Vector2) -> float:
-	var most := 0.0
-	for node in brain.notice.bearing_on(&"danger", point):
-		if node.has_method("harm_a_second") and _takes_me(node, point):
-			most = maxf(most, node.harm_a_second())
-	return most
 
 
 ## True where standing would cost something: a spell or a hazard at work there, piranhas, or spikes
@@ -86,7 +48,7 @@ func in_shoal(point: Vector2) -> bool:
 ## Whether there are piranhas at a point.
 func _shoal_at(point: Vector2) -> bool:
 	# water with fish in it is not waded
-	for shoal: Piranhas in brain.notice.bearing_on(&"shoals", point):
+	for shoal: Piranhas in brain.notice.bearing_on(&"shoals"):
 		if shoal.alive() and shoal.is_biting_at(point):
 			return true
 	return false
@@ -95,7 +57,7 @@ func _shoal_at(point: Vector2) -> bool:
 ## Where in a box it knows of anything that kills (see `lethal_at`) or burns, as boxes: asked
 ## before the places of the box are asked one by one. An awake volcano may reach any of it.
 func burning_in(box: Rect2) -> Array[Rect2]:
-	for node in brain.notice.bearing_on(&"danger", box.get_center()):
+	for node in brain.notice.bearing_on(&"danger"):
 		if node is Eruption and node.is_awake():
 			return [box]
 	return brain.notice.burns_in(box)
@@ -108,7 +70,7 @@ func bitten() -> bool:
 
 
 func in_danger(point: Vector2) -> bool:
-	for node in brain.notice.bearing_on(&"danger", point):
+	for node in brain.notice.bearing_on(&"danger"):
 		if _takes_me(node, point) and not _harmless(node):
 			return true
 	return false
@@ -134,8 +96,8 @@ func _harmless(node: Node) -> bool:
 	return node.has_method("harm_a_second") and node.harm_a_second() <= 0.0
 
 
-## Single-pass replacement for calling known_rate, lethal_at, and in_danger separately on a point:
-## returns Vector3(known_rate, 1.0 if lethal else 0.0, 1.0 if in_danger else 0.0).
+## What there is at a point, in one pass: Vector3(the points a second a danger there says it takes,
+## 1.0 if lethal_at else 0.0, 1.0 if in_danger else 0.0).
 func danger_summary(point: Vector2) -> Vector3:
 	var rate := 0.0
 	var lethal := 0.0
@@ -168,7 +130,7 @@ func _danger_rows() -> Array:
 	var worked: Dictionary = brain.notice.worked()
 	if not worked.has("danger_rows"):
 		var rows := []
-		for node in brain.notice.bearing_on(&"danger", Vector2.ZERO):
+		for node in brain.notice.bearing_on(&"danger"):
 			rows.append([node, node.peril_box() if node.has_method("peril_box") else null])
 		worked["danger_rows"] = rows
 	return worked["danger_rows"]

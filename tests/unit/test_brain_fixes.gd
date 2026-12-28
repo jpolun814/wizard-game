@@ -107,7 +107,6 @@ func test_move_plan_offers_dry_tide_surf_but_walks_when_that_is_quicker() -> voi
 			"spells": [surf],
 			"stamina": Wizard.MAX_STAMINA,
 			"most": Wizard.MAX_STAMINA,
-			"keep": 0.0,
 			"pace": Wizard.SPEED,
 			"draw": func(_s: Spell) -> float: return 0.3,
 		}
@@ -139,7 +138,6 @@ func test_move_plan_offers_dry_tide_surf_but_walks_when_that_is_quicker() -> voi
 		"spells": [surf],
 		"stamina": Wizard.MAX_STAMINA,
 		"most": Wizard.MAX_STAMINA,
-		"keep": 0.0,
 		"pace": Wizard.SPEED,
 		"draw": func(_s: Spell) -> float: return 0.8,
 	}

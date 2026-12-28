@@ -9,7 +9,6 @@ extends Area2D
 const RY := 28.0
 const SIZE := Vector2(28.0, 52.0)  # what of it can be stepped into
 
-var _t := 0.0
 var _ring: AnimatedSprite2D  # the purple ring: closed, then opening, then open
 
 
@@ -65,7 +64,3 @@ static func _add_run(out: SpriteFrames, name: String, strip: SpriteFrames, first
 	var step := 1 if last >= first else -1
 	for i in range(first, last + step, step):
 		out.add_frame(name, strip.get_frame_texture("default", i))
-
-
-func _process(delta: float) -> void:
-	_t += delta

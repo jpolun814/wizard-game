@@ -61,9 +61,8 @@ const LAYOUT_TRIES := 6     # layouts tried until one leaves at most one cave ou
 ## branch,
 ## "depth": passages from the start, "zone": 0 to 2, how far along the run it is}. Each link:
 ## {"a", "b": room ids, "slope": columns per row, "air": rows of air, "pa", "pb": the
-## two mouths, as tiles, pa in room a and pb in room b, "inside_a" or "inside_b": true when that
-## mouth is in the middle of
-## a floor rather than at a hall's end}.
+## two mouths, as tiles, pa in room a and pb in room b, "inside_a": true when pa is in the
+## middle of a floor rather than at a hall's end}.
 var size := FULL  # the world it is built for, in tiles: the portal collapses into smaller ones
 var top_row := 0  # the underground: the highest a cave's floor may be
 var rooms: Array[Dictionary] = []
@@ -150,8 +149,6 @@ func _scatter_caves(rng: RandomNumberGenerator) -> void:
 				"air": rng.randi_range(CAVE_AIR.x, CAVE_AIR.y), "mouths": [], "role": "cavern"}
 			if spec["air"] > 15 and hw > 20:
 				spec["role"] = "great"
-			elif hw <= 14:
-				spec["role"] = "vault"
 			var near := _cave_box(spec).grow(3)
 			var crowded := rooms.slice(1).any(func(other: Dictionary) -> bool:
 				return near.intersects(_cave_box(other)))

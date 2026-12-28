@@ -13,7 +13,6 @@ const GLOW_REACH := 150.0
 # How high its middle floats over the floor: low enough that a standing wizard's head meets every
 # kind of it (the jungle's floor is mud from end to end, and nobody jumps out of mud).
 const FLOAT := 78.0
-const PAGE := preload("res://art/props/page.png")  # a page of the spellbook, lying still
 # the same page in a breeze: a strip of FLUTTER_FRAMES frames (`tools/prepare_page_frames.py`)
 const FLUTTER := preload("res://art/props/page_flutter.png")
 const FLUTTER_FRAMES := 16

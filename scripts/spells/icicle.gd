@@ -82,7 +82,7 @@ func _ice_box() -> Rect2:
 ## An icicle: a bulb at the ceiling tapering to a point, with a bright streak down it (see
 ## RockArt.spike).
 func _draw() -> void:
-	draw_texture_rect(_picture, RockArt.spike_rect(_picture, false, polygon[2].y), false,
+	draw_texture_rect(_picture, RockArt.spike_rect(_picture, false), false,
 		Color(1, 1, 1, _fade()))
 
 

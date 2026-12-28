@@ -13,8 +13,6 @@ extends RefCounted
 
 # how far to either side places are tried (a resolution, not a preference)
 const STEPS := [48.0, 112.0, 192.0, 320.0]
-# how finely a way there is looked over for what lies on it
-const SAMPLE := 48.0
 # tiles round a point past what blocks it that it looks for somewhere to stand
 const PAST := 8
 

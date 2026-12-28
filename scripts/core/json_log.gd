@@ -65,11 +65,6 @@ func is_open() -> bool:
 	return _file != null
 
 
-## Where the log will be once it is packed.
-func packed_path() -> String:
-	return path.trim_suffix(PLAIN) + PACKED
-
-
 ## Ends the log and packs it in the background. `then` is called on the main thread with the packed
 ## file's path.
 func close(then := Callable()) -> void:

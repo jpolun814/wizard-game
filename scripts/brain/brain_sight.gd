@@ -9,8 +9,6 @@ extends RefCounted
 # seconds a rival gone out of sight is still thought to be where it was last seen
 const REMEMBER := 8.0
 const ATTENTION_CONE := 0.8  # radians either side of the way to its rival that it watches closely
-const WARY_SIZE := 110.0   # a stroke this long on the screen is a shape, not a flick
-const WARY_REACH := 60.0   # how far to the side of a stroke's span it still counts as being over it
 # how much of a rival's stroke must show on the screen before it is known for the spell it is
 const READ_SHARE := 0.7
 # seconds out of sight before a shadow it knew for one is no longer known (see notice_decoys)
@@ -84,15 +82,8 @@ func look_about(delta: float) -> void:
 			known.erase(id)
 
 
-## Where it thinks its rival stands: where they are when it sees them, where it last saw them, or
-## where the shadow it takes for them stands.
-func foe_feet() -> Vector2:
-	if not is_instance_valid(brain.foe()):
-		return wizard.global_position
-	return seen_feet(brain.foe())
-
-
-## Where a rival looks to be standing, to it (see foe_feet).
+## Where a rival looks to be standing, to it: where they are when it sees them, where it last saw
+## them, or where the shadow it takes for them stands.
 func seen_feet(other: Wizard) -> Vector2:
 	if not is_instance_valid(other):
 		return wizard.global_position

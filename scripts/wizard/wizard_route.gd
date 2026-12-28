@@ -225,7 +225,7 @@ func _ride_steer(body: CharacterBody2D, feet: Vector2, delta: float, out: Dictio
 			"ok": true})
 		_gave_up_stair.erase(_ride)
 	# a swing, and the walk across
-	var gave_up: bool = _ride_time > BrainMoves.wait("stair",
+	var gave_up: bool = _ride_time > BrainMoves.wait(
 		SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / _walk_of(body) + _answers,
 		int(_gave_up_stair.get(_ride, 0)))
 	if gave_up:
@@ -363,7 +363,7 @@ func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -
 		_stuck += delta
 		# the move to the next tile, with the time a leap is in the air
 		var leg_of_it := Vector2(goal_tile - _path[_next - 1]).length() * TILE / WALK + _airtime()
-		if _stuck > BrainMoves.wait("route", leg_of_it + _answers, int(_gave_up_route.get(goal_tile, 0))):
+		if _stuck > BrainMoves.wait(leg_of_it + _answers, int(_gave_up_route.get(goal_tile, 0))):
 			_gave_up_route[goal_tile] = int(_gave_up_route.get(goal_tile, 0)) + 1
 			out["replan"] = true
 			if _jumped and not _short:

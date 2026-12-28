@@ -46,7 +46,6 @@ const GET_UP := 10.0
 ## What any creature says of itself to a machine that comes in after it was made (StandingCasts),
 ## besides what its own `standing` says where it has one.
 const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
-const STAMINA_CAP := 100.0     # the most stamina an enemy has
 const RISE_TIME := 1.3         # a creature raised from a grave climbs out of the ground this long
 # enemies fade in over a summoning circle and cannot act until it is done
 const SPAWN_TIME := 0.7

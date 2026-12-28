@@ -23,8 +23,6 @@ static func drift() -> CPUParticles2D:
 	feathers.initial_velocity_min = 4.0
 	feathers.initial_velocity_max = 14.0
 	feathers.gravity = Vector2(0, 8)
-	feathers.angular_velocity_min = -80.0
-	feathers.angular_velocity_max = 80.0
 	feathers.tangential_accel_min = -30.0
 	feathers.tangential_accel_max = 30.0
 	# real pixel art: a feather in three poses (tools/wizard_parts/feathers.py), turned through as it

@@ -18,12 +18,12 @@ var states: Array[Dictionary] = []  # the spells that leave a state on the body
 ## What the spells held do to a body, as their data says it.
 ## `levels` gives each spell's level in the book that casts it (a spell not in it is at level
 ## 1): what it does, and what it costs, is read at that level (`Spell.parts_at`, `Spell.cost_at`).
-func learn(spells: Array, draw: Callable, keep: float, most: float, pace: float,
+func learn(spells: Array, draw: Callable, most: float, pace: float,
 	levels: Dictionary = {}) -> void:
 	for spell: Spell in spells:
 		var level := int(levels.get(spell.spell_name, 1))
 		var dear := dear_of(spell, level)
-		if dear + keep > most:
+		if dear > most:
 			continue
 		var base := {"spell": spell, "cost": dear, "draw": draw.call(spell), "level": level}
 		for part: Dictionary in spell.parts_at(level):

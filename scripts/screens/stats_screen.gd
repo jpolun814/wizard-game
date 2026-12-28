@@ -206,13 +206,13 @@ func _draw_face() -> void:
 		0:
 			_page_end()
 		1:
-			_chart("Blows struck", [["Dealt", DEALT, "dealt"], ["Taken", TAKEN, "taken"]])
+			_chart([["Dealt", DEALT, "dealt"], ["Taken", TAKEN, "taken"]])
 		2:
-			_chart("Spells learned", [["Learned", LEARNED, "known"]], true)
+			_chart([["Learned", LEARNED, "known"]], true)
 		3:
-			_chart("Casting", [["Cast", CAST, "casts"], ["Missed", MISSED, "misses"]])
+			_chart([["Cast", CAST, "casts"], ["Missed", MISSED, "misses"]])
 		4:
-			_chart("The fallen", [["Kills", KILLS, "kills"]], true)
+			_chart([["Kills", KILLS, "kills"]], true)
 		5:
 			_page_tally()
 		6:
@@ -225,7 +225,7 @@ func _draw_face() -> void:
 		var at := Vector2(_center.x + (index - (PAGES.size() - 1) * 0.5) * 22.0, dots_y)
 		f.draw_rect(Rect2(at - Vector2(5.0, 5.0), Vector2(10.0, 10.0)),
 			BRASS if index == _page else Color(1, 1, 1, 0.2))
-	_draw_reading(view)
+	_draw_reading()
 
 
 ## A page-turn arrow, pixel art drawn by tools/make_ui_skin.py: it points the way a page turns.
@@ -311,7 +311,7 @@ func _list(rows: Array, top: float) -> void:
 
 ## A line chart in the glass: a line for each series (the running total at every sample) and a few
 ## levels to read it by.
-func _chart(title: String, lines: Array, stepped := false) -> void:
+func _chart(lines: Array, stepped := false) -> void:
 	var f := _face
 	var plot := Rect2(_center + Vector2(-_radius * 0.66, -_radius * 0.40),
 		Vector2(_radius * 1.32, _radius * 0.78))
@@ -330,8 +330,7 @@ func _chart(title: String, lines: Array, stepped := false) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, DIM)
 	f.draw_string(Lettering.PIXEL, Vector2(plot.end.x - 60.0, plot.end.y + 22.0), _clock(last),
 		HORIZONTAL_ALIGNMENT_RIGHT, 60.0, 18, DIM)
-	_charts.append({"box": plot, "plot": plot, "last": last, "top": top, "lines": lines,
-		"title": title})
+	_charts.append({"plot": plot, "last": last, "top": top, "lines": lines})
 	var key_x := _center.x - 48.0 * lines.size()
 	for line: Array in lines:
 		var points := PackedVector2Array()
@@ -366,7 +365,7 @@ func _chart(title: String, lines: Array, stepped := false) -> void:
 
 ## Under the pointer on the chart: a guide line at the nearest sample, a dot on each line and a
 ## small note with the time and the numbers.
-func _draw_reading(_view: Vector2) -> void:
+func _draw_reading() -> void:
 	for chart: Dictionary in _charts:
 		var plot: Rect2 = chart["plot"]
 		if not plot.grow(10.0).has_point(_pointer):

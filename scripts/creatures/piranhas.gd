@@ -238,18 +238,6 @@ func alive() -> bool:
 	return not _fish.is_empty()
 
 
-## The x position of the live fish nearest to one, or the middle of the water when there are none.
-func fish_x_near(x: float) -> float:
-	var best := water.get_center().x
-	var gap := INF
-	for fish in _fish:
-		var at: float = fish["sprite"].position.x
-		if absf(at - x) < gap:
-			gap = absf(at - x)
-			best = at
-	return best
-
-
 ## A bolt of lightning strikes the water at this point: every fish within reach along the water
 ## dies.
 func shock(point: Vector2) -> void:

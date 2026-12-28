@@ -81,11 +81,6 @@ func outline(with: Material) -> void:
 	_group.fit_margin = 12.0
 
 
-## The look of parts it wears, or "" for another figure.
-func look_worn() -> String:
-	return _look if _group.visible else ""
-
-
 func _process(_delta: float) -> void:
 	_follow()  # (turning round and standing elsewhere send no signal)
 

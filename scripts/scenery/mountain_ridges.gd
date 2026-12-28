@@ -257,7 +257,7 @@ func _draw_snow(shape: PackedVector2Array, texture: Texture2D, texture_size: Vec
 	flat: bool) -> void:
 	# (everything above a little under the line)
 	var reach := Rect2(Vector2(-1.0e6, -1.0e6),
-		Vector2(2.0e6, 1.0e6 + snow_line + SNOW_FADE * 0.25 + 1.0e6 * 0.0))
+		Vector2(2.0e6, 1.0e6 + snow_line + SNOW_FADE * 0.25))
 	var cut := Geometry2D.intersect_polygons(shape, PackedVector2Array([
 		reach.position, Vector2(reach.end.x, reach.position.y), reach.end,
 			Vector2(reach.position.x, reach.end.y)]))

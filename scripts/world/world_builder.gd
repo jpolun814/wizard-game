@@ -47,8 +47,7 @@ const ATTEMPTS := 8  # worlds tried before an unsound one is accepted anyway
 ## stand on},
 ## "start": Vector2i, "ponds": [{"a", "b": first and last column, "surface": row, "depth": rows,
 ## "lava": bool}],
-## "hazards": {Vector2i: true} for tiles inside lava, "shafts": [{"upper", "lower", "x", "width",
-## "style", "platforms"}]}.
+## "hazards": {Vector2i: true} for tiles inside lava}.
 static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 	var size := graph.size
 	var cells := TileGrid.new(size, ArenaGen.GROUND)
@@ -74,14 +73,9 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 		profiles[room["id"]] = _surface_profile(graph,
 			plans[0]) if room.has("surface") else _profile(plans[room["id"]], rng)
 	_carve_halls(cells, graph, profiles, ponds, hazards)
-	# the jungle's thickets are jumped, not waded: the wizards' ways do not go through them
-	for thicket: Dictionary in graph.surface["thorns"]:
-		for c in range(thicket["a"], thicket["b"] + 1):
-			hazards[Vector2i(c, profiles[0]["floor"][c - profiles[0]["xl"]] - 1)] = true
-	var carved := []
 	for tunnel in tunnels:
-		carved.append(_carve_tunnel(cells, tunnel["from"], tunnel["to"], tunnel["slope"],
-			tunnel["surface_x"], tunnel["air"], tunnel["steps"], tunnel["line"], rng))
+		_carve_tunnel(cells, tunnel["from"], tunnel["to"], tunnel["slope"],
+			tunnel["surface_x"], tunnel["air"], tunnel["steps"], tunnel["line"], rng)
 	var markers := {}
 	for room in graph.rooms:
 		markers[room["id"]] = _marker(profiles[room["id"]], plans[room["id"]])
@@ -91,7 +85,7 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 			_formations(cells, profiles[room["id"]], plans[room["id"]], rng)
 	for k in tunnels.size():
 		if tunnels[k]["lid"]:
-			_lid(cells, tunnels[k], carved[k])
+			_lid(cells, tunnels[k])
 	var spawns: Array[Vector2i] = []
 	var sky_floor: PackedInt32Array = profiles[0]["floor"]
 	for spawn in graph.spawns:
@@ -119,34 +113,32 @@ static func build(graph: WorldGraph, rng: RandomNumberGenerator) -> Dictionary:
 			"surface": graph.surface, "spawns": spawns}
 
 
-## What each hall wants of the ground (its plan: the stretches kept level, the pits, the shafts, the
+## What each hall wants of the ground (its plan: the stretches kept level, the pits, the
 ## sides a tunnel leaves by) and the tunnels between them, from the graph.
 ## Returns {"plans": {room id: plan}, "tunnels": [...]}.
 static func _plan_halls(graph: WorldGraph) -> Dictionary:
 	var plans := {}
 	for room in graph.rooms:
-		plans[room["id"]] = {"room": room, "pins": [], "pits": [], "shafts": [], "left": false,
+		plans[room["id"]] = {"room": room, "pins": [], "pits": [], "left": false,
 			"right": false}
 	var tunnels := []
 	for link in graph.links:
 		var inside_x := -1  # the column of a mouth in the middle of a floor, where the ramp drops at once
 		if link.get("inside_a", false):
 			inside_x = link["pa"].x
-		elif link.get("inside_b", false):
-			inside_x = link["pb"].x
 		tunnels.append({"from": link["pa"], "to": link["pb"], "slope": link["slope"],
 			"surface_x": inside_x, "lid": inside_x >= 0, "air": link["air"],
 			"steps": link.has("steps"),
 			"line": WorldGraph.floor_line(link),
-			"row": link["pa"].y if link.get("inside_a", false) else link["pb"].y})
+			"row": link["pa"].y})
 		for end in [[link["a"], link["pa"], link.get("inside_a", false)],
-			[link["b"], link["pb"], link.get("inside_b", false)]]:
+			[link["b"], link["pb"], false]]:
 			var room: Dictionary = graph.rooms[end[0]]
 			var mouth: Vector2i = end[1]
 			if end[2]:
 				# A mouth in the middle of a floor: level ground behind it and under the lid that carries the
 				# floor over the ramp.
-				var way: int = signi(link["pb"].x - link["pa"].x) * (1 if end[0] == link["a"] else -1)
+				var way: int = signi(link["pb"].x - link["pa"].x)
 				plans[room["id"]]["pins"].append(Vector3i(mouth.x - EXIT_FLAT, mouth.x + LID_SPAN,
 					mouth.x) if way > 0 else Vector3i(mouth.x - LID_SPAN, mouth.x + EXIT_FLAT, mouth.x))
 				plans[room["id"]]["pits"].append(Vector2i(mouth.x,
@@ -261,11 +253,9 @@ static func _surface_profile(graph: WorldGraph, plan: Dictionary) -> Dictionary:
 ## The floor over the start of a ramp that begins in the middle of a floor: after the open pit at
 ## its mouth, a lid of rock
 ## holds the floor up across, so the floor carries on over the ramp and a walker just jumps the pit.
-static func _lid(cells: TileGrid, tunnel: Dictionary, _carved: Dictionary) -> void:
+static func _lid(cells: TileGrid, tunnel: Dictionary) -> void:
 	var mouth_x: int = tunnel["surface_x"]
 	var way: int = 1 if tunnel["to"].x > tunnel["from"].x else -1
-	if mouth_x != tunnel["from"].x:
-		way = -way  # the interior mouth is the `to` end, so the ramp runs the other way
 	var row: int = tunnel["row"]
 	for k in range(LID_GAP, LID_SPAN):
 		for r in range(row, row + LID_ROWS):
@@ -292,29 +282,27 @@ static func _profile(plan: Dictionary, rng: RandomNumberGenerator) -> Dictionary
 	var ponds := []
 	# The dome over the hall: how much air there is at the middle of each column before the floor rises
 	# into it.
-	var dome := _dome_over(plan, room, n, hw)
+	var dome := _dome_over(plan, room["air"], n, hw)
 	_dig_basin(room, xl, n, cy, pinned, floor_row, ponds, rng)
 	_roll_ground(floor_row, pinned, cy, n, rng)
-	_raise_mesa(room, floor_row, pinned, dome, cy, hw, n, rng)
+	_raise_mesa(floor_row, pinned, dome, cy, hw, n, rng)
 	# Hills and mesas stay under the dome: where the dome is low the floor stays down.
 	for i in n:
 		floor_row[i] = maxi(floor_row[i], cy - maxi(0, int(dome[i]) - MIN_AIR - 1))
 	_relax(floor_row, pinned)
-	var ceiling := _ceiling_over(plan, room, dome, floor_row, cy, xl, n, hw, rng)
+	var ceiling := _ceiling_over(dome, floor_row, cy, n, hw, rng)
 	return {"xl": xl, "floor": floor_row, "ceiling": ceiling, "ponds": ponds, "cy": cy}
 
 
 ## The dome over a hall: how much air there is at the middle of each column before the floor rises
 ## into it.
-static func _dome_over(plan: Dictionary, room: Dictionary, n: int, hw: int) -> PackedFloat32Array:
+static func _dome_over(plan: Dictionary, air: int, n: int, hw: int) -> PackedFloat32Array:
 	var dome := PackedFloat32Array()
 	dome.resize(n)
 	for i in n:
 		var t := absf(float(i - hw)) / hw
-		dome[i] = room["air"] * sqrt(maxf(0.0, 1.0 - t * t))
-		if room.has("surface"):
-			dome[i] = room["air"]  # open sky: no dome
-		elif (plan["right"] and i > hw and t > 0.7) or (plan["left"] and i < hw and t > 0.7):
+		dome[i] = air * sqrt(maxf(0.0, 1.0 - t * t))
+		if (plan["right"] and i > hw and t > 0.7) or (plan["left"] and i < hw and t > 0.7):
 			dome[i] = maxf(dome[i], PASSAGE_HEIGHT + 0.5)  # the dome stays open where a tunnel leaves
 	return dome
 
@@ -364,9 +352,9 @@ static func _roll_ground(floor_row: PackedInt32Array, pinned: PackedByteArray, c
 
 ## A mesa now and then: a slope up to a flat top and down again, in the middle where the dome is
 ## high.
-static func _raise_mesa(room: Dictionary, floor_row: PackedInt32Array, pinned: PackedByteArray,
+static func _raise_mesa(floor_row: PackedInt32Array, pinned: PackedByteArray,
 	dome: PackedFloat32Array, cy: int, hw: int, n: int, rng: RandomNumberGenerator) -> void:
-	if rng.randf() < 0.4 and not room.has("surface"):
+	if rng.randf() < 0.4:
 		var top_width := rng.randi_range(4, 10)
 		var rise := rng.randi_range(4, 8)
 		var length := top_width + rise * 4
@@ -388,12 +376,9 @@ static func _raise_mesa(room: Dictionary, floor_row: PackedInt32Array, pinned: P
 
 ## The ceiling: a dome over the floor, with bulges, closed at a side that has no tunnel.
 static func _ceiling_over(
-	plan: Dictionary,
-	room: Dictionary,
 	dome: PackedFloat32Array,
 	floor_row: PackedInt32Array,
 	cy: int,
-	xl: int,
 	n: int,
 	hw: int,
 	rng: RandomNumberGenerator
@@ -415,11 +400,6 @@ static func _ceiling_over(
 		var top := cy - roundi(height)
 		var body := height >= MIN_AIR + 3
 		ceiling[i] = mini(top, floor_row[i] - MIN_AIR) if body else mini(top, floor_row[i] - 1)
-	for shaft in plan["shafts"]:
-		for c in range(shaft["x"], shaft["x"] + shaft["width"]):
-			ceiling[c - xl] = mini(ceiling[c - xl], cy - 8)
-	if room.has("surface"):
-		ceiling.fill(0)
 	return ceiling
 
 
@@ -470,7 +450,7 @@ static func _carve_hall(cells: TileGrid, profile: Dictionary) -> void:
 ## the wizard's head that rises and falls, and a few wider chambers on the way.
 static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: float,
 	surface_x: int, air: int, steps: bool, line: PackedVector2Array,
-	rng: RandomNumberGenerator) -> Dictionary:
+	rng: RandomNumberGenerator) -> void:
 	var a := from if from.x < to.x else to
 	var b := to if from.x < to.x else from
 	var run := b.x - a.x
@@ -530,7 +510,6 @@ static func _carve_tunnel(cells: TileGrid, from: Vector2i, to: Vector2i, slope: 
 			for r in range(-ry * 2, 0):
 				if pow(float(c) / rx, 2.0) + pow(float(r + ry) / ry, 2.0) <= 1.0:
 					cells.erase(Vector2i(a.x + k + c, floors[clampi(k + c, 0, run)] + r))
-	return {"a": a, "floors": floors}
 
 
 ## Pillars of rock standing in a pool of lava, three wide with two-tile gaps, one tile above the
@@ -613,9 +592,6 @@ static func _marker(profile: Dictionary, plan: Dictionary) -> Vector2i:
 		if profile["floor"][i] != room["cy"] or profile["floor"][i] - profile["ceiling"][i] < MIN_AIR:
 			continue
 		var in_hole := false
-		for shaft in plan["shafts"]:
-			if c >= shaft["x"] - 2 and c < shaft["x"] + shaft["width"] + 2:
-				in_hole = true
 		for pit: Vector2i in plan["pits"]:
 			in_hole = in_hole or (c >= pit.x - 2 and c <= pit.y + 2)  # not in the pit at a ramp's mouth
 		if in_hole:

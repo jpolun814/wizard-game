@@ -87,7 +87,7 @@ func shake_px() -> float:
 ## How far the view will slide over the next stretch of time if the wizard keeps going as it is
 ## (falling under gravity, when in the air): the drag a
 ## stroke drawn over that time will take. The view lags behind the wizard, so it starts slowly and
-## catches up.
+## catches up. (The frozen brain of ai_tools/yardstick asks it.)
 func slide_over(seconds: float, velocity: Vector2, gravity: float) -> Vector2:
 	var path := slide_path(seconds, velocity, gravity)
 	return path[-1] if not path.is_empty() else Vector2.ZERO

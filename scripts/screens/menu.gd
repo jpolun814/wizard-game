@@ -94,7 +94,6 @@ var _demo: MenuSign
 var _ink: MenuInk   # the stroke being drawn
 var _pointed: Button  # that inscription
 var _row_glows: Dictionary = {}  # Button -> 0..1 smooth hover kindle intensity
-var _glow_ramp := 0.0  # 0 to 1: how far the pointed choice's light has come up
 var _recognizer := QRecognizer.new()
 var _signs: Dictionary = {}  # Button -> the name of its sign
 var _small_signs: Dictionary = {}  # Button -> the little drawing of its sign beside it
@@ -202,8 +201,6 @@ func _process(delta: float) -> void:
 	_clock += delta
 	# a line with nothing in it takes no room, so the choices stand in the middle of the page
 	_status.visible = _status.text != ""
-	if _pointed != null and _pointed.is_visible_in_tree():
-		_glow_ramp = minf(_glow_ramp + delta * 3.8, 1.0)
 	_update_hover_glows(delta)
 	if _title != null:
 		_title.modulate.a = 0.9 + sin(_clock * 1.6) * 0.1  # the title's glow breathes
@@ -405,7 +402,6 @@ func _point_at(button: Button) -> void:
 	if _pointed != null and _pointed != button:
 		_unglow(_pointed)
 	_pointed = button
-	_glow_ramp = 0.0  # a new choice's light starts dark and comes up
 	_show_sign(_signs[button])
 
 

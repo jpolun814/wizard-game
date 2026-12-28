@@ -114,13 +114,6 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-## How far from the mouth the flame is drawn: as far as the nearest wall, or its full length when
-## nothing is in the way. It is worked out every
-## frame, so a turn while the breath pours moves it too.
-func drawn_length() -> float:
-	return _flame_ends_at
-
-
 ## How far from the mouth, along the breath, the nearest wall is. Nothing in the way gives
 ## infinity.
 func _wall_distance() -> float:

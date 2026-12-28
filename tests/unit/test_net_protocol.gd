@@ -208,14 +208,7 @@ func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 	assert_null(NetSnapshot.decode(NetSnapshot.pack(bad), {}))
 
 
-func test_snapshot_buffer_and_wizard_predict_agrees() -> void:
-	var buf := NetSnapshot.Buffer.new()
-	buf.add({"tick": 10, "bodies": {2: [Vector2(0, 0), Vector2.ZERO]}})
-	buf.add({"tick": 16, "bodies": {2: [Vector2(60, 0), Vector2.ZERO]}})
-	buf.add({"tick": 22, "bodies": {2: [Vector2(120, 0), Vector2.ZERO]}})
-	var at := buf.at_delay()
-	assert_eq(at[2][0], Vector2(60, 0))
-
+func test_wizard_predict_agrees() -> void:
 	var mine := {"position": Vector2(10.0, 20.0), "stamina": 100.0}
 	var close := {"position": Vector2(10.2, 20.0), "stamina": 100.4}
 	var far := {"position": Vector2(15.0, 20.0), "stamina": 100.0}
@@ -308,3 +301,18 @@ func test_only_the_reliable_line_steps_over_a_tick() -> void:
 		given.append_array(queue.take())
 	assert_eq(given.map(func(rec: InputRecord) -> int: return rec.tick), range(2, 9))
 	assert_eq(queue.add([_drawing_record(20)]), 11, "what was never sent is stepped over")
+
+
+## What one server told this machine is not carried to the next (#401).
+func test_leaving_forgets_what_the_last_server_told() -> void:
+	var look := PartsLook.seeded_look(5)
+	Net._held.keep({"tick": 6})
+	Net._lines[2] = NetSnapshot.Line.new()
+	Net.watching = ["P1", Vector2.ZERO]
+	Net.looks.chose(2, look)
+	assert_eq(Net.looks.look_of(2), look)
+	Net.leave()
+	assert_eq(Net._held.snaps.size(), 0, "snapshots held")
+	assert_eq(Net._lines.size(), 0, "what each person was sent")
+	assert_eq(Net.watching, [], "who was watched")
+	assert_ne(Net.looks.look_of(2), look, "the look a person chose")

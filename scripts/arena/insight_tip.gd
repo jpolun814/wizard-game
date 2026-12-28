@@ -47,11 +47,6 @@ func learned(wizard_name: String, stamina: float, max_stamina: float, spells: Ar
 	_facts[wizard_name] = {"stamina": stamina, "max": max_stamina, "spells": spells}
 
 
-## What the server last said of a rival (empty before it has said anything).
-func facts_of(wizard_name: String) -> Dictionary:
-	return _facts.get(wizard_name, {})
-
-
 func _server_answers() -> bool:
 	return Net.server_drives and not Net.is_host()
 

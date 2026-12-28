@@ -95,7 +95,7 @@ func test_a_place_is_judged_by_the_reach_the_spell_has_at_its_level() -> void:
 func test_a_way_is_paid_for_at_the_level_of_its_spells() -> void:
 	var step: Spell = SpellData.spells["Shadow Step"]
 	var spells := PlanSpells.new()
-	spells.learn([step], func(_s: Spell) -> float: return 0.3, 0.0, 200.0, Wizard.SPEED,
+	spells.learn([step], func(_s: Spell) -> float: return 0.3, 200.0, Wizard.SPEED,
 		{"Shadow Step": 3})
 	assert_almost_eq(float(spells.carries[0]["effect"]["most"]), step.grown("reach", 300.0, 3), 0.01)
 	var cast := {"spell": step, "far": 300.0, "level": 3}

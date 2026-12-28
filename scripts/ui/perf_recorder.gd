@@ -36,9 +36,6 @@ const RING := 700                 # frames kept for a lag mark's lookback (at mo
 const LOOKBACK := 10.0            # seconds of frames a lag mark writes
 const LAG_SPACING_MS := 2000.0    # a second L within this is ignored
 const OVER := [20.0, 25.0, 33.0]  # the gaps (ms) whose share of frames the perf records count
-# the match-log kinds whose counts the flags read
-const COUNTED := ["portal", "page", "cast", "hit", "fall"]
-const KEYS_NOTE := "L: lag marked   K: fps counter"
 
 ## True where an AI tool wants a recording (the game itself records only matches someone plays).
 static var force := false
@@ -145,11 +142,6 @@ func _writing() -> bool:
 ## True while this file is being written.
 func writing() -> bool:
 	return _writing()
-
-
-## The path of this world's file (its plain name until it is packed).
-func log_path() -> String:
-	return _path
 
 
 ## The world's clock: the match log's when a match is written here (the same `t`), else this file's
