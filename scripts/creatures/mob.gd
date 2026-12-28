@@ -22,7 +22,6 @@ const SHAKE_REACH := 700.0
 const TERMINAL_FALL := 900.0  # no enemy falls faster than this
 # an enemy below this has fallen off the map and is removed (in a world, the bottom of the world)
 const FALL_LIMIT := 800.0
-const CONTACT_RANGE := 40.0   # how close (middle to middle) a walker must be to hit
 const CONTACT_COOLDOWN := 1.1
 const WINDUP := 0.3           # a walker draws back this long before it hits
 # a giant leaps higher than a plain walker: onto ledges, and over walls
@@ -61,6 +60,7 @@ var kind := "basic"  # set before the mob enters the tree
 # what a raised skeleton hits harder by: Raise Dead grows it with the level (0 for any other mob)
 var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
+var reaching := MobBlow.new(self)  # what its blow as drawn meets
 var prey := MobPrey.new(self)  # who it is after
 var smash_windup := Stomp.WINDUP  # the tutorial's giant swings faster so you cannot jump past it
 var player: Node2D
@@ -245,6 +245,7 @@ func _build_creature(data: MobKind) -> void:
 	# scaled-up pixel art stays crisp, not blurred
 	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_base_scale = data.scale
+	reaching.size = data.scale
 	var body: Rect2 = info["body"]
 	var frame: Vector2 = info["size"]
 	var hitbox: CollisionShape2D = $CollisionShape2D
@@ -429,7 +430,7 @@ func _walk(delta: float) -> float:
 	elif shooter:
 		_charge = 0.0  # (no one to loose it at: held, it would fly the moment they showed again)
 	if data.role == "melee" and (target or swings) and data.effect != "dummy":
-		_update_melee(delta, target, distance)
+		_update_melee(delta, target)
 	return speed if moving and absf(to_player.x) > 60.0 else 0.0
 
 
@@ -555,9 +556,9 @@ func _hold_post(speed: float) -> void:
 	move_and_slide()
 
 
-## A walker that is close enough draws back, then lunges at the one it drew back at. If they moved
-## away or fell during the wind-up, it misses.
-func _update_melee(delta: float, target: Node2D, distance: float) -> void:
+## A walker whose blow would meet its target draws back, then lunges at the one it drew back at. If
+## they moved away or fell during the wind-up, it misses.
+func _update_melee(delta: float, target: Node2D) -> void:
 	# A giant that walks into a stone wall or boulder swings at it, even with the player out of reach.
 	if kinds[kind].effect == "smash" and _windup <= 0.0 and _cooldown <= 0.0 and stomp.wall_ahead():
 		_draw_back(null)
@@ -567,13 +568,15 @@ func _update_melee(delta: float, target: Node2D, distance: float) -> void:
 			var struck := _swung_at()
 			if kinds[kind].effect == "smash":
 				stomp.land()
-			elif (struck != null and struck.center().distance_to(center()) < _reach() + 10.0
-					and prey.can_reach(struck)):
+			elif struck != null and reaching.meets(struck, facing) and prey.can_reach(struck):
 				_attack(struck)
 			_lunge = 1.0
 			_cooldown = CONTACT_COOLDOWN
 		return
-	if _cooldown <= 0.0 and distance < _reach() and prey.can_reach(target):
+	if _cooldown > 0.0 or target == null:
+		return
+	var toward := signf(target.global_position.x - global_position.x)
+	if reaching.meets(target, toward if toward != 0.0 else facing) and prey.can_reach(target):
 		_draw_back(target)
 
 
@@ -595,11 +598,6 @@ func _swung_at() -> Node2D:
 	if _swing_at is Wizard:
 		return _swing_at if not _swing_at.dead and WizardStatus.is_seen_by(_swing_at, null) else null
 	return _swing_at if not _swing_at.is_dead() else null
-
-
-## How far a melee enemy's hit reaches: a giant's stomp reaches much farther than a fist.
-func _reach() -> float:
-	return Stomp.REACH if kinds[kind].effect == "smash" else CONTACT_RANGE
 
 
 func _windup_time() -> float:

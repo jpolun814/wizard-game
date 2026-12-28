@@ -155,6 +155,9 @@ func test_every_quick_dip_in_burning_ground_and_in_gas_costs() -> void:
 	_me.damaged.connect(func(amount: int) -> void: _burns.append(amount))
 	for pair: Array in [[embers, _spot, Hazard.FIRE_DAMAGE], [gas, _spot, GasBank.DAMAGE]]:
 		var thing: Node2D = pair[0]
+		if thing == gas:
+			_me.coat.soak(60.0)  # (still alight from the embers, it would set the gas off)
+			await wait_physics_frames(2)
 		var away := thing.global_position
 		var missed := 0
 		for dip in 5:
@@ -187,7 +190,7 @@ func test_every_quick_dip_in_the_swelling_flame_and_past_a_closing_wall_costs() 
 	var past := Vector2(walls.safe_left() - 40.0, _spot.y)
 	# (closed in this far they are past the usual spot, so it stands inside them between dips, and the
 	# flame is brought to it there)
-	_spot = Vector2(walls.safe_left() + 40.0, _spot.y)
+	_spot = Vector2(200.0, _spot.y)  # (inside the walls, and clear of the room's own lava pit)
 	_me.global_position = _spot
 	var dips: Array[Array] = [
 		["the flame", Pond.LAVA_DAMAGE,

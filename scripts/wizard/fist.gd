@@ -16,7 +16,7 @@ static func meets(world: World2D, feet: Vector2, facing: float, blow: Drawn,
 	var at := Transform2D(0.0, feet)
 	if not blow.meets(hitbox, at):
 		return false
-	var middle := Touching.wizard_at(feet, form).bounds.get_center()
+	var middle := SupposedWizard.wizard_at(feet, form).bounds.get_center()
 	var reach := maxf(-blow.bounds.position.x, blow.bounds.end.x)
 	var open := Beam.to_stone(world, middle, Vector2(facing, 0.0), reach)
 	# (stone against the striker: what is drawn there is still where their own body is)

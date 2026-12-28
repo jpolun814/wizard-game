@@ -253,7 +253,7 @@ func _soft_landing() -> float:
 	var down := wizard.global_position + Vector2(0.0, drop)  # where its feet will come down
 	# (a danger is asked of a point over the feet, as hazard_at asks its own)
 	return (brain.threat.hazard_at(down) * AttackModel.reaction_median()
-			if brain.danger.hurts_at(down + Vector2(0.0, -Touching.ASKED_HIGH)) else 0.0)
+			if brain.danger.hurts_at(down + Vector2(0.0, -SupposedWizard.ASKED_HIGH)) else 0.0)
 
 
 ## What of what is on it water takes off, in what it would otherwise cost.

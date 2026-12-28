@@ -67,7 +67,7 @@ static func move_of(leg: PlanLeg) -> String:
 static func muted(feet: Vector2, silences: Array) -> bool:
 	if silences.is_empty():
 		return false
-	var body := Touching.wizard_at(feet)
+	var body := SupposedWizard.wizard_at(feet)
 	for ring in silences:
 		var at: Vector2 = ring if ring is Vector2 else (ring as Sighting).global_position
 		if Silence.mutes_from(at, body):

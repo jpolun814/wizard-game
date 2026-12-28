@@ -228,7 +228,8 @@ func tick(dir: float) -> void:
 	for place in lifts:
 		var lift: Dictionary = place["lift"]
 		# (the column an Updraft asks about: see Updraft._holds)
-		if Touching.stood_in(at, Touching.column(place["at"], float(lift["wide"]), float(lift["high"]))):
+		if SupposedWizard.stood_in(at,
+				Touching.column(place["at"], float(lift["wide"]), float(lift["high"]))):
 			speed_y = Motion.lifted(lift, speed_y, STEP)
 			grounded = false
 	for jet in jets:
@@ -304,7 +305,7 @@ static func _in_column(feet: Vector2, foot: Vector2, effect: Dictionary) -> bool
 	var wide := float(effect.get("wide", 40.0))
 	var high := float(effect.get("high", 60.0))
 	if not effect.has("narrows"):
-		return Touching.stood_in(feet, Touching.column(foot, wide, high))
+		return SupposedWizard.stood_in(feet, Touching.column(foot, wide, high))
 	return WaterPixels.column(wide, high, float(effect["narrows"])).stood_in(
 		feet, Transform2D(0.0, foot))
 

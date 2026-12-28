@@ -235,7 +235,7 @@ func danger_at(point: Vector2) -> bool:
 	if _thinning >= 0.0:
 		return false
 	for puff in _puffs:
-		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
+		if SupposedWizard.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 

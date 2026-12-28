@@ -19,6 +19,9 @@ var seed_value := 0
 var seconds := 0.0         # the world's age, told every frame
 var _area := Rect2()
 var _strands: Array[Sprite2D] = []
+# the box of a strand's picture, from its foot
+var _strand: RectangleShape2D
+var _strand_at := Vector2.ZERO
 # where each strand is in its sway, so that no two sway together
 var _phases := PackedFloat32Array()
 
@@ -31,6 +34,11 @@ func _ready() -> void:
 	rng.seed = seed_value
 	var tall := float(VINE.get_height())
 	_area = Rect2(bases[0].x, bases[0].y - tall, 0.0, tall)
+	var solid := Drawn.solid_box(VINE)
+	_strand = RectangleShape2D.new()
+	_strand.size = solid.size
+	# (the vine is turned over and stood on its foot)
+	_strand_at = Vector2(solid.get_center().x, -solid.get_center().y - tall * 0.5)
 	for base in bases:
 		var strand := Sprite2D.new()
 		strand.texture = VINE
@@ -54,7 +62,23 @@ func _process(_delta: float) -> void:
 ## The body of _process (the wrapper above times it for the performance recorder).
 func _process_body() -> void:
 	for i in _strands.size():
-		_strands[i].rotation = sin(seconds * 1.1 + _phases[i]) * 0.07  # (it sways from its foot)
+		_strands[i].rotation = _sway(i, seconds)
+
+
+## How far a strand leans at a world age: it sways from its foot.
+func _sway(i: int, age: float) -> float:
+	return sin(age * 1.1 + _phases[i]) * 0.07
+
+
+## Whether a hitbox touches any strand, as they lean at a world age.
+func _touches(hitbox: Touching, age: float) -> bool:
+	if not drawn_box().intersects(hitbox.bounds):
+		return false
+	for i in bases.size():
+		var at := Transform2D(_sway(i, age), bases[i]) * Transform2D(0.0, _strand_at)
+		if hitbox.meets(_strand, at):
+			return true
+	return false
 
 
 ## What standing here does to a wizard's walk (the group "touchers"): a person's machine asks again
@@ -62,7 +86,7 @@ func _process_body() -> void:
 func touch(wizard: Wizard) -> void:
 	# a dead wizard is not slowed; WizardStep calls this on every tick, so the slow is set on each tick
 	# the wizard stands in the kelp (apply_debuff keeps the larger time: this holds it at its maximum)
-	if not wizard.dead and _area.has_point(wizard.center()):
+	if not wizard.dead and _touches(Touching.of(wizard), World.seconds_of(get_tree())):
 		wizard.apply_debuff("slow", SLOW_FOR)
 
 

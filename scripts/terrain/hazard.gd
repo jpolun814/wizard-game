@@ -12,7 +12,8 @@ var width := 24.0
 var _age := 0.0
 var _life := 3.0
 var _flames: Node2D
-var _shape: Pieces  # of its flames, which do not move: made when water first looks for them
+var _shape: Pieces  # of its flames, made when first asked for, and where the patch lay then
+var _shape_at := Vector2.ZERO
 
 
 ## Places a patch centered on the point it is given, standing on the ground there. Where a patch
@@ -56,13 +57,21 @@ func _ready() -> void:
 	_flames = Flames.lay(self,
 		Rect2(global_position + Vector2(-width * 0.5, -6.0), Vector2(width, 12.0)),
 		int(global_position.x), 18.0, 1.3)
+	# (the area that finds bodies holds all of the flames as drawn)
+	var drawn := flame_shape().bounds
+	var holder: CollisionShape2D = get_child(0)
+	var rect := RectangleShape2D.new()
+	rect.size = drawn.size
+	holder.shape = rect
+	holder.position = drawn.get_center() - global_position
 
 
 func _physics_process(delta: float) -> void:
 	_age += delta
 	queue_redraw()
 	for body in get_overlapping_bodies():
-		if SpellTargets.affects(body) and HarmClock.due(body, &"embers", FIRE_TICK):
+		if (SpellTargets.affects(body) and flame_shape().meets_any(Touching.of(body))
+				and HarmClock.due(body, &"embers", FIRE_TICK)):
 			SpellTargets.hurt(body, FIRE_DAMAGE, "Fire", false, true, null, false)
 	_flames.modulate.a = clampf((_life - _age) / 0.5, 0.0, 1.0)
 	if _age >= _life:
@@ -70,8 +79,9 @@ func _physics_process(delta: float) -> void:
 
 
 func flame_shape() -> Pieces:
-	if _shape == null:
+	if _shape == null or _shape_at != global_position:
 		_shape = Flames.shape(_flames)
+		_shape_at = global_position
 	return _shape
 
 
@@ -81,8 +91,7 @@ func quench() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return (absf(point.x - global_position.x) < width * 0.5 + 8.0
-			and absf(point.y - global_position.y) < 30.0)
+	return flame_shape().would_touch(point)
 
 
 ## What one who comes in late is told of it (see StandingCasts).

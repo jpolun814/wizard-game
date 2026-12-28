@@ -67,8 +67,8 @@ func test_stone_before_a_blow_takes_nothing_from_what_is_drawn_behind() -> void:
 	var blow := Drawn.new([PackedVector2Array([Vector2(-60.0, -40.0), Vector2(60.0, -40.0),
 		Vector2(60.0, -30.0), Vector2(-60.0, -30.0)])])
 	var world := _lab.get_world_2d()
-	var behind := Touching.wizard_at(feet + Vector2(-60.0, 0.0))
-	var past_it := Touching.wizard_at(feet + Vector2(60.0, 0.0))
+	var behind := SupposedWizard.wizard_at(feet + Vector2(-60.0, 0.0))
+	var past_it := SupposedWizard.wizard_at(feet + Vector2(60.0, 0.0))
 	assert_true(Fist.meets(world, feet, 1.0, blow, behind), "behind the striker")
 	assert_false(Fist.meets(world, feet, 1.0, blow, past_it), "beyond the stone")
 	wall.free()

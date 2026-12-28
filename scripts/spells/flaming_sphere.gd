@@ -251,7 +251,7 @@ func _leave_the_groups() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _fading < 0.0 and Touching.would_touch(_circle, global_transform, point)
+	return _fading < 0.0 and SupposedWizard.would_touch(_circle, global_transform, point)
 
 
 func _draw() -> void:

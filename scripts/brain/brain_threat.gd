@@ -443,7 +443,8 @@ func mob_rate(mob: Dictionary, feet: Vector2) -> float:
 			Mob.CONTACT_COOLDOWN) * (float(BrainPriors.data()["hit"]["all"]["aim"]) if gap < Mob.SPIT_RANGE
 			else 0.0)
 	# seconds till it is on a body that stays here
-	var arrives := maxf(gap - Mob.CONTACT_RANGE, 0.0) / maxf(Mob.SPEED * float(mob["speed"]), 1.0)
+	var reach := float(mob["reach"]) + FormBody.half_of(brain.picture.me, Wizard.SHAPE_RADIUS)
+	var arrives := maxf(gap - reach, 0.0) / maxf(Mob.SPEED * float(mob["speed"]), 1.0)
 	# (a fight is as likely to end in any second as another, as the stamina's price has it)
 	return float(mob["harm"]) / Mob.CONTACT_COOLDOWN * exp(-arrives / BrainPriors.num("fight_seconds"))
 
@@ -489,7 +490,7 @@ func hazard_at(feet: Vector2, spread_entry := true) -> float:
 	if worked.has(key):
 		return worked[key]
 	var harm := 0.0
-	var point := feet + Vector2(0.0, -Touching.ASKED_HIGH)
+	var point := feet + Vector2(0.0, -SupposedWizard.ASKED_HIGH)
 	for does: Dictionary in brain.notice.perils_on_me(point):
 		if WizardStatus.proof_against(wizard, does.get("kind", "")):
 			continue

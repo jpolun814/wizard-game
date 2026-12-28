@@ -9,6 +9,47 @@ extends RefCounted
 const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
 const WASH := 8.0  # how finely a flame is asked against the water (see `washes`)
 
+## Whether a pool's liquid, as it lies, touches a hitbox.
+static func touches(pond: Pond, hitbox: Touching) -> bool:
+	for run in _lying_in(pond, hitbox.bounds):
+		if hitbox.meets_box(run):
+			return true
+	return false
+
+
+## Whether a wizard standing where the AI asks of `point` would be touched by a pool's liquid.
+static func would_touch(pond: Pond, point: Vector2) -> bool:
+	var round_point := SupposedWizard.asked_box(Rect2(point, Vector2.ZERO))
+	# (the same box the other way about: what lies here can reach a body asked of the point)
+	var near := Rect2(point * 2.0 - round_point.end, round_point.size)
+	for run in _lying_in(pond, near):
+		if SupposedWizard.would_touch_box(run, point):
+			return true
+	return false
+
+
+## The liquid near a box, as boxes: each unbroken run of each column that the box lies over, and
+## the whole pool before its liquid has begun to flow.
+static func _lying_in(pond: Pond, near: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if pond.grid == null:
+		var pool := Rect2(pond.global_position, Vector2(pond.width, pond.depth))
+		if pool.intersects(near, true):
+			out.append(pool)
+		return out
+	if not pond.region().intersects(near, true):
+		return out
+	var grid := pond.grid
+	var first := maxi(floori((near.position.x - grid.origin.x) / LiquidGrid.CELL), 0)
+	var last := mini(floori((near.end.x - grid.origin.x) / LiquidGrid.CELL), grid.cols - 1)
+	for c in range(first, last + 1):
+		for run: Array in grid.runs_in(c):
+			if run[0] <= near.end.y and run[1] >= near.position.y:
+				out.append(Rect2(grid.origin.x + c * LiquidGrid.CELL, run[0], LiquidGrid.CELL,
+					run[1] - run[0]))
+	return out
+
+
 ## The pool whose liquid has room at a point of the world, or null if there is none.
 static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):

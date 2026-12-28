@@ -31,7 +31,6 @@ var _flames: Array[AnimatedSprite2D] = []
 
 func _ready() -> void:
 	add_to_group("danger")
-	add_to_group("by_middle")  # they take a body whose middle is past them, however wide the body
 	z_index = 40
 
 
@@ -76,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	for wizard in SpellTargets.wizards(get_tree()):
 		if (is_instance_valid(wizard) and not wizard.dead
-				and (wizard.global_position.x < safe_left() or wizard.global_position.x > safe_right())
+				and takes(Touching.of(wizard))
 				and HarmClock.due(wizard, &"walls", TICK)):
 			wizard.take_damage(DAMAGE, false)
 
@@ -84,6 +83,13 @@ func _physics_process(delta: float) -> void:
 ## What standing past a wall takes a second.
 func harm_a_second() -> float:
 	return DAMAGE / TICK
+
+
+## Whether a wall touches a hitbox: the pall and the fire are drawn up to the line, so any part of
+## a body past it is in them.
+func takes(hitbox: Touching) -> bool:
+	return (closed() > 0.0
+		and (hitbox.bounds.position.x < safe_left() or hitbox.bounds.end.x > safe_right()))
 
 
 ## Where they are (the node stays at the world's origin): no one box holds everything past a line on

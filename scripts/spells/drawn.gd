@@ -129,6 +129,11 @@ static func hull(image: Image, frames: Array[Rect2i], mirrored := false) -> Conv
 	return out
 
 
+## Its convex pieces, for what is struck one shape at a time.
+func shapes() -> Array[ConvexPolygonShape2D]:
+	return _shapes
+
+
 ## Puts its pieces, laid at a place, into a set of shapes.
 func lay_into(out: Pieces, at: Transform2D) -> void:
 	for shape in _shapes:
@@ -167,17 +172,17 @@ func meets(hitbox: Touching, at: Transform2D) -> bool:
 ## step of the planner's body.
 func stood_in(feet: Vector2, at: Transform2D) -> bool:
 	for shape in _shapes:
-		if Touching.stood_in_shape(feet, shape, at):
+		if SupposedWizard.stood_in_shape(feet, shape, at):
 			return true
 	return false
 
 
 ## Whether a wizard standing where the AI asks of `point` would be touched by it, laid at a place.
 func would_touch(at: Transform2D, point: Vector2) -> bool:
-	if not Touching.asked_box(at * bounds).grow(1.0).has_point(point):
+	if not SupposedWizard.asked_box(at * bounds).grow(1.0).has_point(point):
 		return false
 	for shape in _shapes:
-		if Touching.would_touch(shape, at, point):
+		if SupposedWizard.would_touch(shape, at, point):
 			return true
 	return false
 

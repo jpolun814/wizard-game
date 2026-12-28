@@ -184,7 +184,7 @@ func fire_profile() -> Array:
 
 func danger_at(point: Vector2) -> bool:
 	# (the blast reaches past the burn, so where it reaches is where to keep out of)
-	return Touching.would_touch_circle(global_position, EXPLODE_RADIUS, point)
+	return SupposedWizard.would_touch_circle(global_position, EXPLODE_RADIUS, point)
 
 
 ## What a replay needs of this node as it was on a tick (see Rewind): how old it is and where.

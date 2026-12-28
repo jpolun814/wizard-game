@@ -43,7 +43,7 @@ const NOT_TOLD := {
 		"_fire": PARTS, "_laid": PARTS, "_shape": PARTS},
 	"geyser": {"_steam": LOOK, "_riders": STRUCK, "_scalded": STRUCK},
 	"hailstorm": {"_tick": STEP, "_floors": GROUND, "_ground": GROUND},
-	"hazard": {"_shape": PARTS},
+	"hazard": {"_shape": PARTS, "_shape_at": PARTS},
 	"headwind": {"_puff": LOOK, "_layering": LOOK, "_ring": LOOK},
 	"hound": {"page": "told through held() while carried", "_share": STEP, "_leg": DRIVER,
 		"_path": DRIVER, "_wait": DRIVER, "_fails": DRIVER, "_nav": DRIVER, "_next": DRIVER,

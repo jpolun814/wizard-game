@@ -114,4 +114,4 @@ func is_under(wizard: Node2D) -> bool:
 ## How far to a side of its middle a wizard's middle can be and still touch it.
 func side_reach() -> float:
 	var wide := (_lies() * _shape().get_rect()).size.x
-	return (Touching.wizard_at(Vector2.ZERO).bounds.size.x + wide) * 0.5
+	return (SupposedWizard.wizard_at(Vector2.ZERO).bounds.size.x + wide) * 0.5

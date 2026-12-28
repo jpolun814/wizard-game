@@ -64,7 +64,7 @@ func test_and_are_clear_of_what_they_do_not_reach() -> void:
 
 
 func test_a_golem_is_not_clear_of_what_is_over_a_wizards_head() -> void:
-	await _embers(0.0, 62.0)
+	await _embers(0.0, 92.0)
 	assert_eq(_harm_at_its_feet(), 0.0, "a wizard is under it")
 	_take(_me, "golem")
 	assert_gt(_harm_at_its_feet(), 0.0)
@@ -173,14 +173,15 @@ func test_lava_beside_a_bear_or_a_golem_is_not_what_it_stands_in() -> void:
 		_me.get(form).call("end")
 
 
-func test_a_flytrap_that_would_shut_on_its_middle_is_not_met_by_its_side() -> void:
+func test_a_flytrap_beside_a_bear_is_met_by_its_side() -> void:
 	var trap: Flytrap = load("res://scripts/spells/flytrap.gd").new()
-	trap.global_position = _me.global_position + Vector2(Flytrap.REACH + 20.0, 0.0)
+	trap.global_position = _me.global_position + Vector2(60.0, 0.0)
 	_lab.add_child(trap)
 	trap._state = "waiting"  # (grown, without waiting it out)
 	_me.eyes.snap()
 	_brain.notice.look()
+	var point := _me.global_position + Vector2(0.0, -SupposedWizard.ASKED_HIGH)
+	assert_false(_brain.danger.in_danger(point), "a wizard is clear of its jaws")
 	_take(_me, "bear")
-	assert_eq(_harm_at_its_feet(), 0.0)
-	assert_false(_brain.danger.in_danger(_me.global_position + Vector2(0.0, -Touching.ASKED_HIGH)))
+	assert_true(_brain.danger.in_danger(point), "a bear's side is in them")
 	trap.free()

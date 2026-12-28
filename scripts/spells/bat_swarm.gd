@@ -103,8 +103,8 @@ func hit_source() -> Object:
 
 func danger_at(point: Vector2) -> bool:
 	# (where it is, and where it will be in half a second)
-	return (Touching.would_touch_box(_reach(), point)
-		or Touching.would_touch_box(Rect2(_reach().position + _v * 0.5, _reach().size), point))
+	return (SupposedWizard.would_touch_box(_reach(), point)
+		or SupposedWizard.would_touch_box(Rect2(_reach().position + _v * 0.5, _reach().size), point))
 
 
 ## Everywhere a bat of the swarm can be, in the world.

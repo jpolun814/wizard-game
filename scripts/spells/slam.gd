@@ -224,7 +224,7 @@ func hit_source() -> Object:
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _thrown and Touching.would_touch(_shape(), _lie(), point)
+	return not _thrown and SupposedWizard.would_touch(_shape(), _lie(), point)
 
 
 ## What takes hold: round a point in the air a circle, and on the ground a box standing on it.

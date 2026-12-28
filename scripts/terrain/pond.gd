@@ -149,8 +149,6 @@ func _ready() -> void:
 		add_to_group("fires")
 		add_to_group("danger")
 	add_to_group("ponds")
-	# it takes a body by where its middle and its feet are, however wide the body (see `holds`)
-	add_to_group("by_middle")
 	_pieces = _hollow()
 	if ground != null:
 		ground.about_to_change.connect(_on_ground_about_to_change)
@@ -193,7 +191,12 @@ func _physics_process(delta: float) -> void:
 	_flow(delta)
 	PerfTimer.end(&"liquids")
 	for body in get_overlapping_bodies():
-		if not SpellTargets.affects(body) or _on_ice(body) or not holds(body):
+		if not SpellTargets.affects(body) or _on_ice(body):
+			continue
+		# (lava burns whoever it touches; to be in a pool is to be that deep in it: see `holds`)
+		if molten() and PondQueries.touches(self, Touching.of(body)):
+			LavaBurn.burn(body)
+		if not holds(body):
 			continue
 		if body is Wizard:
 			body.soak(surface_at(body.global_position.x), molten())
@@ -201,8 +204,8 @@ func _physics_process(delta: float) -> void:
 				- surface_at(body.global_position.x) > SWIM_DEPTH):
 			body.swim()  # out of its depth: it swims (see Wizard.swim)
 		if molten():
-			LavaBurn.burn(body)
-		elif body is Mob:
+			continue
+		if body is Mob:
 			body.apply_slow(0.3)
 	_age_ice(delta)
 	_cool(delta)
@@ -563,11 +566,14 @@ func _age_ice(delta: float) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
+	if not molten():
+		return false
+	# (whoever would stand in it or against it, and lava a step below: the margin the AI leaves)
+	if PondQueries.would_touch(self, point):
+		return true
 	if grid != null:
-		# (lava lying over the ground is in it, as well as lava a step below)
-		return molten() and (grid.wet_at(point + Vector2(0.0,
-			20.0)) or wet_at(point) or wet_at(point + Vector2(0.0, -4.0)))
-	return (molten() and point.x >= global_position.x and point.x <= global_position.x + width
+		return grid.wet_at(point + Vector2(0.0, 20.0))
+	return (point.x >= global_position.x and point.x <= global_position.x + width
 			and point.y > global_position.y - 20.0 and point.y < global_position.y + depth)
 
 
@@ -883,11 +889,12 @@ func peril_at(point: Vector2) -> Dictionary:
 	if not molten():
 		# water does no harm, but slows whoever is in it
 		return {"harm": 0.0, "pace": BodyStates.pace("slowed"),
-			"by_middle": true} if wet_at(point) else {}
+			"by_middle": true} if wet_at(point) else {}  # (to be in water: by the feet or middle)
 	return (
 		{
 			"harm": LAVA_DAMAGE / TICK, "pace": BodyStates.pace("slowed"), "kind": "heat",
-			"by_middle": true,
+			# (a step below is under whoever's middle is over it, not beside a wide body)
+			"by_middle": not PondQueries.would_touch(self, point),
 			# (what getting in costs, however soon it is out: the first burn and the fire it sets)
 			"after": (LAVA_DAMAGE
 					+ Substances.BURN_SECONDS / Substances.BURN_GAP * Substances.BURN_DAMAGE)
@@ -912,7 +919,10 @@ func peril_box() -> Rect2:
 			_wet_version = grid.version
 		# (all dried up: it lies nowhere, on the line of the pool that was)
 		box = _wet_box if _wet_box.has_area() else Rect2(global_position, Vector2(width, 0.0))
-	return box.grow_individual(0.0, 20.0, 0.0, 4.0) if molten() and box.has_area() else box
+	if not molten() or not box.has_area():
+		return box
+	# (everywhere `danger_at` can say yes: beside it as far as a body reaches, and a step over it)
+	return SupposedWizard.asked_box(box).merge(box.grow_individual(0.0, 20.0, 0.0, 4.0))
 
 
 func undone_by() -> Array:

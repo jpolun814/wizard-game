@@ -30,7 +30,6 @@ const SHOCK := 10          # what everyone inside a thundercloud takes from each
 const CRACKLE := 4
 const CRACKLE_EVERY := 1.0
 const BOLT := 22           # and what the bolt itself does to whoever it comes down on
-const STRIKE_WIDTH := 80.0 # how wide the bolt is where it falls
 const STRIKE_HEIGHT := 400.0  # and how tall: the picture of the strike, twice its size
 # how much of the cloud's width a bolt may come out of: it comes out of the body of the cloud, never
 # out of the open sky beside it (owner, 2026-11-12)
@@ -67,7 +66,6 @@ func _ready() -> void:
 	if storm:
 		add_to_group("thunderclouds")
 		add_to_group("danger")
-		add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	_sprite = Sprite2D.new()
 	var pictures: Array = STORMY if storm else NORMAL
 	_sprite.texture = pictures[kind]
@@ -90,7 +88,17 @@ func _place() -> void:
 
 ## What an AI wizard that sees it keeps of it (`Sighting`): the room it took up.
 func sight_facts() -> Dictionary:
-	return {"region": region()}
+	return {"region": region(), "at": global_position, "kind": kind}
+
+
+## The shape of a cloud as it is drawn, round its middle: what stings whoever touches it.
+static func shape_of(which: int, stormy: bool) -> Drawn:
+	var picture: Texture2D = (STORMY if stormy else NORMAL)[which]
+	return Drawn.of([picture], -picture.get_size() * 0.5)
+
+
+func _touches(hitbox: Touching) -> bool:
+	return shape_of(kind, storm).meets(hitbox, Transform2D(0.0, global_position))
 
 
 ## The room the cloud takes up now: a little less than its picture, which has soft edges.
@@ -164,7 +172,8 @@ func bolt_at(n: int) -> Vector2:
 func _strip_for(n: int, center: Vector2) -> Rect2:
 	var at := bolt_at(n)
 	var foot := Vector2(center.x + at.x, center.y + at.y)
-	return Rect2(foot.x - STRIKE_WIDTH * 0.5, foot.y - STRIKE_HEIGHT, STRIKE_WIDTH, STRIKE_HEIGHT)
+	# (as thick as the bolt is drawn, and on to where its picture ends, a little under its foot)
+	return Rect2(foot.x - Jolt.THICK * 0.5, foot.y - STRIKE_HEIGHT, Jolt.THICK, STRIKE_HEIGHT + 6.0)
 
 
 ## The flash that tells of the bolt to come: the cloud flickers (see _process) and sparks crackle
@@ -187,16 +196,16 @@ func _strike(n: int) -> void:
 	Fx.impact(get_parent(), foot, Color("#ffe85a"), 50.0)
 	Sfx.cue("sky_cloud", "thunder", foot, -8.0)
 	GameCamera.shake_scene(get_tree(), 0.12)
-	var inside := region()
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		if wizard.is_likeness():
 			continue  # the machine that drives it says what a bolt does to it
 		var body := wizard.center()
-		if strip.has_point(body):
+		var hitbox := Touching.of(wizard)
+		if hitbox.meets_box(strip):
 			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, BOLT, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 10, 180.0, 0.3, true, "spark_04")
-		elif inside.has_point(body):
+		elif _touches(hitbox):
 			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, SHOCK, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 6, 140.0, 0.3, true, "spark_04")
@@ -207,10 +216,9 @@ func _strike(n: int) -> void:
 ## second they stay. A bolt counts as that second's sting (`_strike`): the moment of safety after it
 ## would swallow one that fell due then.
 func _crackle() -> void:
-	var inside := region()
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
 		# (the machine that drives a likeness says what the cloud does to it)
-		if (wizard.is_likeness() or not inside.has_point(wizard.center())
+		if (wizard.is_likeness() or not _touches(Touching.of(wizard))
 				or not HarmClock.due_from(self, wizard, CRACKLE_EVERY, true)):
 			continue
 		SpellTargets.hurt(wizard, CRACKLE, "Fire", false, false, self)
@@ -222,7 +230,8 @@ func _crackle() -> void:
 ## out of them).
 func danger_at(point: Vector2) -> bool:
 	return (storm
-			and (region().has_point(point) or (_strip.size != Vector2.ZERO and _strip.has_point(point))))
+			and (shape_of(kind, storm).would_touch(Transform2D(0.0, global_position), point)
+				or (_strip.size != Vector2.ZERO and SupposedWizard.would_touch_box(_strip, point))))
 
 
 ## Where the cloud's picture lies: nowhere else does it cover anything.

@@ -82,7 +82,7 @@ static func asked(form: String) -> PackedVector2Array:
 
 static func shape(form: String) -> Shape2D:
 	if form == "":
-		return Touching.standing_shape()
+		return SupposedWizard.standing_shape()
 	if not _shapes.has(form):
 		_shapes[form] = WalkerShape.of(size(form))
 	return _shapes[form]

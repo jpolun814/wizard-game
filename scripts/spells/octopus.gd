@@ -90,7 +90,7 @@ func _pool() -> Rect2:
 
 func danger_at(point: Vector2) -> bool:
 	return (_melt < 0.0 and arms_left() > 0 and is_instance_valid(caster)
-			and Touching.would_touch_circle(caster.center(), REACH, point))
+			and SupposedWizard.would_touch_circle(caster.center(), REACH, point))
 
 
 func end() -> void:

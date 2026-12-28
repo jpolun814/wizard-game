@@ -102,13 +102,14 @@ func test_would_touch_where_a_standing_wizard_would_be() -> void:
 			Vector2(18, 37), Vector2(0, 80), Vector2(0, -6)]:
 		wizard.global_position = place.origin + off
 		var touched := Touching.touches(dot, place, wizard)
-		for up: float in [Touching.ASKED_LOW, Touching.ASKED_HIGH]:
+		for up: float in [SupposedWizard.ASKED_LOW, SupposedWizard.ASKED_HIGH]:
 			var point := wizard.global_position + Vector2(0.0, -up)
 			if touched:
-				assert_true(Touching.would_touch(dot, place, point), "touched at %s" % off)
-				assert_true(Touching.asked_box(place * dot.get_rect()).grow(0.01).has_point(point),
+				assert_true(SupposedWizard.would_touch(dot, place, point), "touched at %s" % off)
+				assert_true(SupposedWizard.asked_box(place * dot.get_rect()).grow(0.01).has_point(point),
 					"in the box, at %s" % off)
-	assert_false(Touching.would_touch(dot, place, place.origin + Vector2(30.0, 30.0)), "well clear")
+	assert_false(SupposedWizard.would_touch(dot, place, place.origin + Vector2(30.0, 30.0)),
+		"well clear")
 	wizard.free()
 
 
@@ -122,9 +123,10 @@ func test_a_hitbox_stood_at_a_place_answers_as_the_wizard_does() -> void:
 			Vector2(0, 73), Vector2(0, 75), Vector2(0, -521), Vector2(0, -519)]:
 		wizard.global_position = _spot + Vector2(0.0, -300.0) + off
 		var own := Touching.of(wizard)
-		assert_eq(Touching.stood_in(wizard.global_position, column), own.meets_box(column),
+		assert_eq(SupposedWizard.stood_in(wizard.global_position, column), own.meets_box(column),
 			"at %s" % off)
-		assert_eq(Touching.wizard_at(wizard.global_position).meets_box(column), own.meets_box(column))
+		assert_eq(SupposedWizard.wizard_at(wizard.global_position).meets_box(column),
+			own.meets_box(column))
 		assert_eq(own.meets_box(column), off in [Vector2(46, 0), Vector2(-46, 0), Vector2(0, 73),
 			Vector2(0, -519)], "%s from the foot" % off)
 	wizard.free()

@@ -181,7 +181,7 @@ func _ready() -> void:
 ## The AI wizards keep clear of it.
 func danger_at(point: Vector2) -> bool:
 	return (point.distance_to(global_position) < DANGER
-		or Touching.would_touch(_touch, _feeler.global_transform, point))
+		or SupposedWizard.would_touch(_touch, _feeler.global_transform, point))
 
 
 func _physics_process(delta: float) -> void:

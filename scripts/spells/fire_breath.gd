@@ -211,7 +211,7 @@ func extent() -> Rect2:
 		box = box.merge(Rect2(_mouth + _direction() * reach * 0.5, Vector2.ZERO).grow(reach * 0.55))
 	for puff in _puffs:
 		var radius := _radius(puff)
-		box = box.merge(Touching.asked_box(Rect2(puff["pos"], Vector2.ZERO).grow(radius)))
+		box = box.merge(SupposedWizard.asked_box(Rect2(puff["pos"], Vector2.ZERO).grow(radius)))
 	return box
 
 
@@ -220,7 +220,7 @@ func danger_at(point: Vector2) -> bool:
 	if _age < LIFE and point.distance_to(_mouth + _direction() * reach * 0.5) < reach * 0.55:
 		return true
 	for puff in _puffs:
-		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
+		if SupposedWizard.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 

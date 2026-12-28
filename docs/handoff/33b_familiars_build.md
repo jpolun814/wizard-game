@@ -89,7 +89,7 @@ Keep `Pages.allotment` and `Pages.plan` as they are: they still decide where pag
 **New:** `scripts/terrain/familiar_bell.gd` (`class_name FamiliarBell`, group `"bells"`), with `var school`.
 
 - Picture: `art/familiars/bell_<school>.png`. It bobs, glows, sheds motes and is outlined in its school's color as a school page does, but more gently (33_familiars.md). Move that code from `PagePickup._ready` into one shared helper first.
-- Reach: the same as a page (`PagePickup.reached_from`). Under it: "Press Tab to bond". For the school the wizard already has, no words show and Tab does nothing.
+- Reach: the same as a page (`PagePickup.touches`: the drawn box meets the body's hitbox). Under it: "Press Tab to bond". For the school the wizard already has, no words show and Tab does nothing.
 - **Tab** (`WizardHand.read_underfoot`): a page underfoot first; otherwise a bell.
 - **Host decides**, as for pages: an ask-to-bond RPC like `_ask_to_read`, then `_bonded` on every machine, and a list of done bonds for late machines (`_bonds_done`). The bonder's ledger gets `set_familiar`, the bell goes, and if they had a familiar its bell is laid on the floor at that spot.
 - **In a world:** after the unique pages and **before the copies**, lay 8 bells (copies already run out of spots and get dropped; a copy must be dropped rather than a bell, in castles' `CASTLE_SPOTS` too): one of each school and one more picked by the world's dice. Place them as copies are placed (`Pages._lay_copies`: halls and open ground, as far from everything as can be), never within 3 tiles of a page or another bell. Sky world: they drift like `FallingPage`.

@@ -75,8 +75,8 @@ extends RefCounted
 ## 18: the dedicated server tells a person of each blow their wizard took or struck,
 ## for their play log (Wizard._log_blow, #446). Godot numbers a node's messages by all it has.
 ## 19 (unreleased): a page, a book and a bell hang lower and are reached by their pictures (#409),
-## so the sky's pages are laid on other rows. Net adds `_kicked` to tell a dropped player why
-## (#460).
+## so the sky's pages are laid on other rows; scenery, beasts, lava and creatures' blows take hold
+## where they are drawn. Net adds `_kicked` to tell a dropped player why (#460).
 const PROTOCOL := 19
 const REFUSED := "update the game"
 const STARTED := "A match has already started."

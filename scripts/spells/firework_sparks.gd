@@ -161,7 +161,7 @@ func danger_at(point: Vector2) -> bool:
 	var below := MOST_FALL * SPARK_LIFE + HOT
 	_rain.size = Vector2(side * 2.0, above + below)
 	var middle := global_position + Vector2(0.0, (below - above) * 0.5)
-	return Touching.would_touch(_rain, Transform2D(0.0, middle), point)
+	return SupposedWizard.would_touch(_rain, Transform2D(0.0, middle), point)
 
 
 func flame_shape() -> Pieces:

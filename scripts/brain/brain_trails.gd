@@ -47,7 +47,8 @@ func look_ahead(delta: float) -> void:
 	var then := brain.clock + brain.turns.by_next(delta)  # what its clock will say at the turn
 	_begun = {}
 	_begun_at = wizard.input_tick
-	wizard.caster.reap_glimpses()
+	if wizard.caster != null:
+		wizard.caster.reap_glimpses()
 	for entry: Dictionary in brain.picture.foes:
 		if not is_instance_valid(entry["w"]):
 			continue

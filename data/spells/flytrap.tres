@@ -17,7 +17,7 @@ sounds = {"chomp": "flytrap__chomp", "fire": "flytrap__fire", "jaw_snap": "flytr
 made_of = Array[String](["plant"])
 strikes = {
 "by": "ground",
-"half": 28.0,
+"half": 24.0,
 "after": 0.5,
 "harm": 24.0,
 "states": {"dazed": 3.0},

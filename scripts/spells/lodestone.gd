@@ -92,7 +92,7 @@ func can_hit(body: Node2D) -> bool:
 
 
 func danger_at(point: Vector2) -> bool:
-	return Touching.would_touch(_circle, global_transform, point)
+	return SupposedWizard.would_touch(_circle, global_transform, point)
 
 
 func _turn_for_home() -> void:
