@@ -139,13 +139,13 @@ never block each other.
     use to avoid hazards.
   - Spells find each other through groups, never by scanning the arena's children: `"fires"` (anything burning),
     `"clouds"` (blizzards, smoke and spores, which wind dissipates; each has `dissipate()` and `span()`),
-    `"shots"` (enemy bolts, projectiles and lava balls), `"rocks"` (boulders), `"lasting"` (lasting effects), `"earthquakes"`, `"breakables"` (stone walls, boulders and trees: `take_blow_near(point, damage)`),
+    `"shots"` (enemy bolts, projectiles and lava balls), `"rocks"` (boulders), `"lasting"` (lasting effects), `"earthquakes"`, `"breakables"` (stone walls, boulders and trees: `take_blow(shape, at, damage)`),
     `"covers"` (pictures drawn over wizards that can hide them: each has `drawn_box()` and `lets_through(point)`), `"smoke_plumes"` and `"eclipses"` (see `Sight.blocked`), `"flora"`, `"climbables"` (Liana),
-    `"ponds"`, `"decoys"`, `"hexes"`, `"flares"`, `"lily_pads"`, `"by_middle"` (a danger that takes a body by its middle alone, however wide the body: the AI asks it of one point, not of all of a bear or golem).
+    `"ponds"`, `"decoys"`, `"hexes"`, `"flares"`, `"lily_pads"`, `"by_middle"` (a danger that works on a body's middle alone, so the AI asks it of one point, not of all of a bear or golem: a Black Hole, whose pull is a field on the body as a whole).
   - Check what a node is with its class (`node is Projectile`), not by comparing spell names.
 
 ### Creatures
-- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; who a creature is after and whether it can see them is `mob.prey`, `MobPrey`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
+- **`mob.gd`:** (a giant's stomp is `mob.stomp`, `Stomp`; what a blow as drawn meets is `mob.reaching`, `MobBlow`; who a creature is after and whether it can see them is `mob.prey`, `MobPrey`; every blow lands through `Blows.land`, which sends it to the machine that drives the body)
   - `Mob.kinds` loads one `MobKind` resource per kind from `res://data/mobs/` (edit them in the inspector); each gives: role (melee, ranged, wizard), art, school, weak, resist, hp, damage, speed,
     effect and shot. The kinds and where each lives are in `06_enemies_and_ai.md`.
   - Creature frames are built by `CharFrames`. The shader `mob.gdshader` adds a slight school tint, a 1 px
