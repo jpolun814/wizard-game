@@ -1,0 +1,101 @@
+extends GutTest
+
+## Unit tests for #468: soft cap, overload curve, Sacrifice removal, VoidPortal queueing/clearing,
+## and familiar odds bump.
+
+
+func test_familiar_odds_bumped() -> void:
+	assert_eq(Pages.FAMILIAR_ODDS, 0.5)
+
+
+func test_soft_cap_counts_unique_only_and_ignores_lobby() -> void:
+	var ledger := Ledger.new()
+	ledger.learn("Ignite")
+	ledger.learn("Ignite")
+	ledger.learn("Ignite")
+	ledger.learn("chant:rift")
+	ledger.learn("chant:mending")
+	assert_eq(ledger.unique_count(), 3)
+	assert_eq(ledger.copies("Ignite"), 3)
+	assert_eq(ledger.over_cap(), 0)
+	assert_eq(ledger.overload_px(), 0.0)
+
+	var lobby := Ledger.complete()
+	assert_eq(lobby.unique_count(), 0)
+	assert_eq(lobby.over_cap(), 0)
+	assert_eq(lobby.overload_px(), 0.0)
+
+
+func test_overload_scales_past_soft_cap() -> void:
+	assert_eq(Ledger.overload_for(0), 0.0)
+	var at_plus_one := Ledger.overload_for(1)
+	var at_plus_five := Ledger.overload_for(5)
+	var at_far_over := Ledger.overload_for(13)
+	assert_gt(at_plus_one, 0.0)
+	assert_lt(at_plus_one, 1.5)
+	assert_gt(at_plus_five, at_plus_one)
+	assert_gt(at_far_over, 12.0)
+
+
+func test_sacrifice_removes_all_copies_and_allows_last_spell() -> void:
+	var ledger := Ledger.new()
+	ledger.learn("Ignite")
+	ledger.learn("Ignite")
+	ledger.learn("Ignite")
+	ledger.learn("Ignite")
+	var v0 := ledger.version
+	var removed := ledger.sacrifice("Ignite")
+	assert_eq(removed, 4)
+	assert_false(ledger.knows("Ignite"))
+	assert_eq(ledger.unique_count(), 0)
+	assert_gt(ledger.version, v0)
+	assert_eq(ledger.sacrifice("Ignite"), 0)
+
+
+func test_void_portal_merges_and_clears() -> void:
+	var vp := VoidPortal.new(null)
+	assert_eq(vp.state, VoidPortal.IDLE)
+	assert_eq(vp.stack_count(), 0)
+
+	vp.add_to_void("Ignite", 4)
+	assert_eq(vp.state, VoidPortal.WAITING)
+	assert_eq(vp.timer, VoidPortal.WAIT_SECONDS)
+	assert_eq(vp.stack_count(), 1)
+
+	vp.add_to_void("Ignite", 2)
+	assert_eq(vp.stack_count(), 1)
+
+	vp.state = VoidPortal.OPEN
+	vp.timer = 7.5
+	vp.add_to_void("chant:rift", 1)
+	assert_eq(vp.stack_count(), 2)
+	assert_eq(vp.timer, 7.5)
+
+	vp.clear()
+	assert_eq(vp.state, VoidPortal.IDLE)
+	assert_eq(vp.stack_count(), 0)
+	vp.free()
+
+
+func test_void_portal_open_stays_in_arrow_group() -> void:
+	var vp := VoidPortal.new(null)
+	add_child_autofree(vp)
+	vp.open_at(Vector2(120.0, 240.0))
+	assert_eq(vp.state, VoidPortal.OPEN)
+	assert_true(vp.is_in_group(&"void_portals"), "open portal must stay in void_portals for EdgeArrows")
+	vp.clear()
+	assert_false(vp.is_in_group(&"void_portals"))
+
+
+func test_chant_short_covers_every_ritual() -> void:
+	for id: String in RitualInput.RITUALS:
+		assert_true(SpellStrip.CHANT_SHORT.has(id), "missing CHANT_SHORT for %s" % id)
+		assert_false(String(SpellStrip.CHANT_SHORT[id]).contains(" "),
+			"CHANT_SHORT for %s should be one word" % id)
+
+
+func test_spell_strip_grid_matches_soft_cap() -> void:
+	assert_eq(SpellStrip.GRID_COLS, 4)
+	assert_eq(Ledger.SOFT_CAP, 12)
+	assert_eq(ceili(float(Ledger.SOFT_CAP) / float(SpellStrip.GRID_COLS)), 3)
+

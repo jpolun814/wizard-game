@@ -21,6 +21,7 @@ const CONTROLS := [
 
 var player: Wizard
 var host: MatchHost  # the scene's host, for leaving the game (see MatchHost)
+var spell_strip: SpellStrip
 var _feedback_time := 0.0
 var _banner_fades: Array[Tween] = []  # what is fading the banner's two lines
 
@@ -42,6 +43,11 @@ func _ready() -> void:
 	$Pause/Box/Settings.pressed.connect(_on_settings)
 	$StatsButton.pressed.connect(_on_stats)
 	$Pause/Box/Quit.pressed.connect(func() -> void: get_tree().quit())
+	spell_strip = SpellStrip.new()
+	spell_strip.name = "SpellStrip"
+	spell_strip.stamina_bar = stamina_bar
+	add_child(spell_strip)
+	move_child(spell_strip, stamina_bar.get_index() + 1)
 	var rows: GridContainer = $Pause/Box/Controls
 	_lay_on_parchment(rows)
 	for row in CONTROLS:
@@ -80,6 +86,8 @@ func _color_of_last_spell() -> Color:
 
 
 func _process(delta: float) -> void:
+	if spell_strip != null:
+		spell_strip.player = player
 	if player:
 		var unlimited: bool = player.infinite_time > 0.0
 		# (a color change eases in)

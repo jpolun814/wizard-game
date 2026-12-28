@@ -80,9 +80,11 @@ func shake(amount: float) -> void:
 
 
 ## How far this screen is moving now, in pixels: what a stroke drawn on it is nudged by, as
-## GameCamera.shake_px is for a person.
+## GameCamera.shake_px is for a person. Includes spellbook overload wobble when over SOFT_CAP.
 func shake_px() -> float:
-	return _trauma * _trauma * GameCamera.MAX_OFFSET * GameCamera.gain(wizard.get_tree())
+	var trauma_px := _trauma * _trauma * GameCamera.MAX_OFFSET * GameCamera.gain(wizard.get_tree())
+	var overload := wizard.ledger.overload_px() if wizard != null and wizard.ledger != null else 0.0
+	return trauma_px + overload
 
 
 ## How far the view will slide over the next stretch of time if the wizard keeps going as it is

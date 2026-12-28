@@ -54,6 +54,7 @@ const DETAIL := 2.5
 # a page is snapped to
 const CELL := SCALE / DETAIL
 const LEVEL_ARROW: Texture2D = preload("res://art/ui/level_arrow.png")
+const SACRIFICE_ICON: Texture2D = preload("res://art/ui/sacrifice_icon.png")
 # the arrow's head is this share of its height (see level_arrow.py)
 const LEVEL_HEAD_SHARE := 13.0 / 19.0
 const LEVEL_FONT_SIZE := 16  # small enough that two digits fit in the arrowhead
@@ -96,11 +97,13 @@ var _turn_arrows: Array[Label] = []
 var _pulse := 0.0
 var _left_number: Label  # the page numbers, at the foot of each page
 var _right_number: Label
+var _index_pad: IndexPad  # full-page drawing overlay attached to _book while spread 0 is open
 
 
 func _ready() -> void:
 	visible = false
 	layer = 5  # under the ritual typing box (layer 10), so the book never covers what you type
+	add_to_group(&"spellbook")
 
 	_build_pages()
 
@@ -129,7 +132,7 @@ func _ready() -> void:
 ## within a school (in a match) in the order they were found;
 ## the chants come last.
 func _build_pages() -> void:
-	_pages = [_page_contents]
+	_pages = [_page_contents, _page_index]
 	_page_of = {}
 	if _ledger().everything:
 		for school in SCHOOLS:
@@ -171,6 +174,21 @@ func _add_chant_page(ritual_id: String) -> void:
 ## The ledger of the wizard whose book this is.
 func _ledger() -> Ledger:
 	return get_parent().player.ledger
+
+
+## The screen rectangle of the open spellbook's visible pages and covers.
+func book_rect() -> Rect2:
+	if _book == null:
+		return Rect2()
+	return Rect2(_book.position + Vector2(18.0, 22.0) * SCALE,
+		Vector2(146.0, 120.0) * SCALE)
+
+
+## True while the book is open and the mouse cursor lies inside its visible borders.
+func has_mouse() -> bool:
+	if not visible or _closing or _book == null:
+		return false
+	return book_rect().has_point(get_viewport().get_mouse_position())
 
 
 ## Takes in the pages that have been found since the book was last made.
@@ -357,6 +375,8 @@ static func turn_frames(forward: bool) -> Array:
 func _set_writing(on: bool) -> void:
 	_left.get_parent().visible = on
 	_right.get_parent().visible = on
+	if _index_pad != null and is_instance_valid(_index_pad):
+		_index_pad.visible = on
 
 
 ## The open book sits in the middle of the screen; its frame has an empty margin round it, partly
@@ -392,6 +412,9 @@ func _page_number(column: VBoxContainer) -> Label:
 
 
 func _show_spread() -> void:
+	if _index_pad != null and is_instance_valid(_index_pad):
+		_index_pad.queue_free()
+		_index_pad = null
 	_fill(_left, _pages[_spread * 2])
 	if _spread * 2 + 1 < _pages.size():
 		_fill(_right, _pages[_spread * 2 + 1])
@@ -403,6 +426,7 @@ func _show_spread() -> void:
 
 func _fill(column: VBoxContainer, builder: Callable) -> void:
 	for child in column.get_children():
+		column.remove_child(child)
 		child.queue_free()
 	column.alignment = BoxContainer.ALIGNMENT_BEGIN
 	column.add_theme_constant_override("separation", 6)
@@ -526,6 +550,185 @@ func _page_contents(column: VBoxContainer) -> void:
 	column.add_child(center)
 
 
+## The right page of spread 0: a compact Index / Table of Contents listing every held spell and
+## chant. Draw a line across any entry anywhere on the right page to scratch it out and sacrifice it
+## (+10 max stamina).
+func _page_index(column: VBoxContainer) -> void:
+	var heading := _title_label("Index", 34, HEADING, false)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+	if not _ledger().everything:
+		var hint := _ink("Strike through a spell to sacrifice it for %d max stamina"
+			% roundi(Ledger.SACRIFICE_HEAL), 15, SUBTLE)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(hint)
+	column.add_child(_rule(Color(PAPER_DARK, 0.85)))
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 3)
+	scroll.add_child(list)
+
+	var entries: Array[String] = []
+	for page: String in _page_of:
+		entries.append(page)
+	if entries.is_empty():
+		var empty_lbl := _ink("No spells yet.", 20, SUBTLE)
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		list.add_child(empty_lbl)
+	var rows: Array[IndexEntry] = []
+	for page in entries:
+		var r := IndexEntry.new(page, _text_font)
+		list.add_child(r)
+		rows.append(r)
+
+	if not _ledger().everything:
+		# Attach to the full right-hand parchment page rect (edge-to-edge, including margins).
+		var pad := IndexPad.new(self, rows, scroll)
+		pad.position = Vector2(91.0, 26.4) * SCALE
+		pad.size = Vector2(70.0, 108.8) * SCALE
+		pad.visible = _right.get_parent().visible
+		_book.add_child(pad)
+		_index_pad = pad
+
+	var margin := Control.new()
+	margin.custom_minimum_size = Vector2(0, 34)  # room for the page number
+	column.add_child(margin)
+
+
+## Full-page crimson ink drawing pad sitting over the entire right Index page. Drawing across one
+## or more entries sacrifices every crossed-out spell (+10 max stamina each).
+class IndexPad extends Control:
+	var _book: Spellbook
+	var _rows: Array[IndexEntry]
+	var _scroll: ScrollContainer
+	var _dragging := false
+	var _stroke := PackedVector2Array()
+
+	func _init(book: Spellbook, rows: Array[IndexEntry], scroll: ScrollContainer) -> void:
+		_book = book
+		_rows = rows
+		_scroll = scroll
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+				_scroll.scroll_vertical -= 28
+				accept_event()
+				return
+			if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+				_scroll.scroll_vertical += 28
+				accept_event()
+				return
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					_dragging = true
+					_stroke = PackedVector2Array([event.position])
+					accept_event()
+					queue_redraw()
+				elif _dragging:
+					_dragging = false
+					accept_event()
+					_commit_stroke()
+		elif event is InputEventMouseMotion and _dragging:
+			_stroke.append(event.position)
+			accept_event()
+			queue_redraw()
+
+	func _commit_stroke() -> void:
+		var hits: Array[String] = []
+		if _stroke.size() >= 2:
+			for row in _rows:
+				if not is_instance_valid(row):
+					continue
+				var rect := row.get_global_rect()
+				var lo := INF
+				var hi := -INF
+				var crossed := false
+				for p in _stroke:
+					var gp := global_position + p
+					if gp.y >= rect.position.y - 3.0 and gp.y <= rect.end.y + 3.0:
+						crossed = true
+						lo = minf(lo, gp.x)
+						hi = maxf(hi, gp.x)
+				if crossed and (hi - lo) >= maxf(36.0, rect.size.x * 0.38):
+					hits.append(row.page_id)
+		if hits.is_empty():
+			_stroke.clear()
+			queue_redraw()
+			return
+		var tw := create_tween()
+		tw.tween_interval(0.10)
+		tw.tween_callback(func() -> void:
+			var arena := _book.get_parent() as Arena
+			if arena != null and arena.player != null:
+				for p_id in hits:
+					arena.sacrifice_page(arena.player, p_id)
+				_book.refresh())
+
+	func _draw() -> void:
+		if _stroke.size() >= 2:
+			draw_polyline(_stroke, Color("#8a1424", 0.92), 3.0, true)
+			draw_polyline(_stroke, Color("#3a0b12", 0.55), 1.4, true)
+
+
+## One row of the Spellbook Index: shows a tiny gesture icon (or golden dot for chants) and the
+## spell's name.
+class IndexEntry extends Control:
+	var page_id := ""
+
+	func _init(page: String, font: Font) -> void:
+		page_id = page
+		custom_minimum_size = Vector2(0.0, 26.0)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var hbox := HBoxContainer.new()
+		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hbox.add_theme_constant_override("separation", 6)
+		add_child(hbox)
+
+		var icon_slot := Control.new()
+		icon_slot.custom_minimum_size = Vector2(18.0, 18.0)
+		icon_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if SpellData.spells.has(page):
+			var s: Spell = SpellData.spells[page]
+			var color: Color = SpellData.SCHOOL_COLORS.get(s.school, Spellbook.INK)
+			var gcol := color.darkened(0.35) if color.get_luminance() > 0.55 else color.darkened(0.1)
+			var glyph := SpellStrip.CompactGesture.new(
+				GestureTemplates.preview_points(s.gesture), gcol, 18.0)
+			glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
+			icon_slot.add_child(glyph)
+		else:
+			var dot := ColorRect.new()
+			dot.color = Color("#c89b28")
+			dot.position = Vector2(6.0, 6.0)
+			dot.size = Vector2(6.0, 6.0)
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_slot.add_child(dot)
+		hbox.add_child(icon_slot)
+
+		var label := Label.new()
+		label.text = Pages.title_of(page)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.clip_text = true
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_font_override("font", font)
+		label.add_theme_font_size_override("font_size", 18)
+		label.add_theme_color_override("font_color", Spellbook.TEXT_INK)
+		hbox.add_child(label)
+
+
 ## The names of a school's spells, in the order they are listed.
 func _spells_of(school: String) -> Array:
 	var names := []
@@ -560,7 +763,7 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	_foot(column, [s.heal_line(level) if s.heals() else s.damage_line(level), s.cost_line(level)],
 		s.applies,
 		s.removes, mouse,
-		mark)
+		mark, spell_name)
 
 
 ## True for a spell or chant that this wizard has not cast yet this game (in the waiting room every
@@ -623,7 +826,8 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 	column.add_child(_ink("\"%s\"" % r["text"], 26, TEXT_INK))
 	column.add_child(_ink(ritual_effect(ritual_id), 20, TEXT_INK))
 	_foot(column, [ritual_heal_line(ritual_id), ritual_cost_line(ritual_id)],
-		[CHANT_STATES[ritual_id]] if CHANT_STATES.has(ritual_id) else [], [], KeyCap.new("Enter"))
+		[CHANT_STATES[ritual_id]] if CHANT_STATES.has(ritual_id) else [], [], KeyCap.new("Enter"),
+		null, "chant:" + ritual_id)
 
 
 ## The states a page puts on someone (a picture each), and the ones it takes off (the same picture
@@ -679,7 +883,7 @@ func _status_picture(name: String) -> AtlasTexture:
 ## look: damage first, then cost.
 ## Lines that are empty are left out.
 func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
-	corner: Control = null, mark: Control = null) -> void:
+	corner: Control = null, mark: Control = null, sacrifice_id := "") -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)
@@ -707,6 +911,14 @@ func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
 		column.add_child(row)
 	var margin := Control.new()
 	margin.custom_minimum_size = Vector2(0, 38)  # the room the page number takes
+	if sacrifice_id != "" and not _ledger().everything and _ledger().knows(sacrifice_id):
+		var sac := _sacrifice_button(sacrifice_id)
+		sac.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		sac.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		sac.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		sac.offset_right = 0.0
+		sac.offset_bottom = -4.0
+		margin.add_child(sac)
 	column.add_child(margin)
 
 
@@ -729,3 +941,26 @@ static func ritual_cost_line(ritual_id: String) -> String:
 ## give less than it says). Nothing for a chant that does not heal.
 static func ritual_heal_line(ritual_id: String) -> String:
 	return Mending.line_of(ritual_id)
+
+
+## One-click burning-page icon button to sacrifice a spell or chant page.
+func _sacrifice_button(page: String) -> TextureButton:
+	var btn := TextureButton.new()
+	btn.texture_normal = SACRIFICE_ICON
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.ignore_texture_size = true
+	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	btn.custom_minimum_size = Vector2(30.0, 30.0)
+	btn.size = Vector2(30.0, 30.0)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.tooltip_text = "Sacrifice this spell for %d max stamina" % roundi(Ledger.SACRIFICE_HEAL)
+	btn.modulate = Color(1.0, 1.0, 1.0, 0.88)
+	btn.mouse_entered.connect(func() -> void: btn.modulate = Color(1.18, 1.05, 1.05, 1.0))
+	btn.mouse_exited.connect(func() -> void: btn.modulate = Color(1.0, 1.0, 1.0, 0.88))
+	btn.pressed.connect(func() -> void:
+		var arena := get_parent() as Arena
+		if arena != null and arena.player != null:
+			arena.sacrifice_page(arena.player, page)
+			refresh())
+	return btn

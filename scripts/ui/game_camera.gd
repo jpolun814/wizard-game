@@ -46,10 +46,20 @@ func shake(amount: float) -> void:
 
 
 ## How far the screen is moving right now, in pixels: the same amount a stroke drawn on the ground
-## is nudged by.
+## is nudged by. Includes both trauma shake and spellbook overload shake.
 static func shake_px(tree: SceneTree) -> float:
 	var camera := tree.get_first_node_in_group("game_camera") as GameCamera
-	return camera._trauma * camera._trauma * MAX_OFFSET * gain(tree) if camera else 0.0
+	if camera == null:
+		return 0.0
+	var trauma_px := camera._trauma * camera._trauma * MAX_OFFSET * gain(tree)
+	return trauma_px + _player_overload_px(tree)
+
+
+static func _player_overload_px(tree: SceneTree) -> float:
+	var player := tree.get_first_node_in_group("player") as Wizard
+	if player == null or player.dead or player.ledger == null:
+		return 0.0
+	return player.ledger.overload_px()
 
 
 ## 1 normally, and more while an Earthquake lasts.
@@ -99,6 +109,6 @@ func _process(delta: float) -> void:
 	_t += delta
 	_trauma = maxf(_trauma - DECAY * delta * 0.25, 0.0)
 	# Squaring the trauma makes small shakes subtle and big ones strong.
-	var strength := _trauma * _trauma * MAX_OFFSET * gain(get_tree())
+	var strength := _trauma * _trauma * MAX_OFFSET * gain(get_tree()) + _player_overload_px(get_tree())
 	offset = _base_offset + Vector2(sin(_t * 47.0) + sin(_t * 23.0) * 0.5,
 		cos(_t * 41.0) + cos(_t * 19.0) * 0.5) * strength * 0.67

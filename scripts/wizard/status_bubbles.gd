@@ -283,16 +283,25 @@ func draw(canvas: CanvasItem) -> void:
 		_draw_one(canvas, _active[k], place_of(k))
 	var hovered := name_at(_layer.get_local_mouse_position())
 	if hovered != "":
-		var font := ThemeDB.fallback_font
-		var text: String = NAMES[hovered]
+		var font: Font = Lettering.PIXEL
+		var fsize := 11
+		var name_text: String = NAMES[hovered]
 		var seconds: float = _left.get(hovered, -1.0)
-		if seconds > 0.0:
-			text += " %ds" % ceili(seconds)  # the time left, as 4s
-		var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10)
-		var at := _layer.get_local_mouse_position() + Vector2(10.0, -8.0)
-		canvas.draw_rect(Rect2(at - Vector2(3.0, size.y - 1.0), size + Vector2(6.0, 4.0)),
-			Color(0.05, 0.04, 0.09, 0.92))
-		canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.95, 0.95, 1.0))
+		var time_text := " %ds" % ceili(seconds) if seconds > 0.0 else ""
+		var idx := _active.find(hovered)
+		var anchor := place_of(idx) if idx >= 0 else _layer.get_local_mouse_position()
+		var name_w := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+		var total_w := name_w + (font.get_string_size(time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+			if time_text != "" else 0.0)
+		# Minimal outlined floating text anchored quietly above the hovered bubble (no box).
+		var at := anchor + Vector2(-total_w * 0.5, -RADIUS - 5.0)
+		var ink := Color(0.06, 0.03, 0.08, 0.95)
+		canvas.draw_string_outline(font, at, name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, 3, ink)
+		canvas.draw_string(font, at, name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color("#fff2c8"))
+		if time_text != "":
+			var tx := at + Vector2(name_w, 0.0)
+			canvas.draw_string_outline(font, tx, time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, 3, ink)
+			canvas.draw_string(font, tx, time_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color("#d4c4a8"))
 
 
 func _draw_one(canvas: CanvasItem, name: String, at: Vector2) -> void:

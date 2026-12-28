@@ -61,9 +61,9 @@ const STACK_SIZE := 3
 # The caves are deep and hard to search, so they lay this many copies for each unique page instead
 # (owner, 2026-12-23: more pages scattered about the caves).
 const CAVE_COPY_SHARE := 2.0
-# A reader with a familiar draws from its school this share of the time (owner, 2026-12-23; it
-# was a quarter). The rest of the draw is as it was.
-const FAMILIAR_ODDS := 0.4
+# A reader with a familiar draws from its school this share of the time (owner, 2026-12-28; bumped
+# from 0.4). The rest of the draw is as it was.
+const FAMILIAR_ODDS := 0.5
 const STACK_EVERY := 10.0
 # added to the match's seed for the copies' own dice (drawn after the uniques)
 const COPY_SEED := 12289

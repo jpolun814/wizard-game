@@ -229,6 +229,7 @@ func _think_slowly(delta: float) -> void:
 		return
 	_heed_news()
 	goals.tick()
+	BrainSacrifice.consider(self)
 	PerfTimer.begin(&"brain_hands")
 	_use_hands()
 	PerfTimer.end(&"brain_hands")

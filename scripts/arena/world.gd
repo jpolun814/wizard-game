@@ -70,6 +70,7 @@ var _leap_task := -1
 var _dark: CanvasModulate
 var _backdrops := {}  # place -> Backdrop
 var _buried := 0.0              # how long the wizard has been inside rock
+var void_portal: VoidPortal
 
 
 ## The stats screen is the screen's too: a stroke drawn on it is no cast in the world behind it.
@@ -92,6 +93,9 @@ func _seed_of_place() -> int:
 
 
 func _ready() -> void:
+	void_portal = VoidPortal.new(self)
+	void_portal.name = "VoidPortal"
+	add_child(void_portal)
 	if not await building.run(_build_steps()):
 		return
 	if Net.online():
@@ -100,6 +104,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if void_portal != null:
+		void_portal.clear()
 	if _gen != null:
 		_gen.wait()
 	_finish_leaps()
@@ -478,6 +484,18 @@ func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: String) -> void:
 	pages.lay_bell(bell_name, school, spot, wizard_name)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _open_void_portal(spot: Vector2) -> void:
+	if void_portal != null:
+		void_portal.open_at(spot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _erupt_void_portal(launches: Array) -> void:
+	if void_portal != null:
+		void_portal.erupt(launches)
 
 
 ## The first world is entered by falling out of a portal that opens in the air over where the wizard

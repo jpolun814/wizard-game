@@ -304,6 +304,44 @@ func _ask_to_read(pickup_name: String) -> void:
 	read_page(pickup, asker)
 
 
+## A wizard sacrifices a spell or chant from its book (and all of its copies) into the void for a
+## flat +10 max stamina heal. In a network game, the host validates and broadcasts it.
+func sacrifice_page(wizard: Wizard, page: String) -> void:
+	if wizard == null or wizard.dead or wizard.ledger.everything or not wizard.ledger.knows(page):
+		return
+	if Net.online() and not Net.is_host():
+		_ask_to_sacrifice.rpc_id(1, page)
+		return
+	_page_sacrificed(String(wizard.name), page)
+	Net.send(self, &"_page_sacrificed", [String(wizard.name), page])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_to_sacrifice(page: String) -> void:
+	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
+	if asker == null or asker.dead or asker.ledger.everything or not asker.ledger.knows(page):
+		return
+	sacrifice_page(asker, page)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _page_sacrificed(wizard_name: String, page: String) -> void:
+	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
+	if wizard == null or wizard.dead:
+		return
+	var removed := wizard.ledger.sacrifice(page)
+	if removed <= 0:
+		return
+	wizard.mending.give_at_once(Ledger.SACRIFICE_HEAL)
+	Sfx.cue("spellbook", "book_close", wizard.center(), -4.0)
+	if self is World and (self as World).void_portal != null:
+		(self as World).void_portal.add_to_void(page, removed)
+	MatchRecorder.event(self, "sacrifice",
+		{"id": wizard.get_instance_id(), "page": page, "copies": removed})
+	if wizard == player and spellbook != null:
+		spellbook.refresh()
+
+
 ## A machine that has come into this scene is told what stands in it (see StandingCasts) and, by the
 ## host, the bonds made in it. No page is read, and nothing is left by the fallen, before a machine
 ## comes: a match's world is held until everyone on the roster is in it (see StartHold), nobody is
@@ -624,6 +662,8 @@ func _visible_hud_rects() -> Array[Rect2]:
 			rects.append(control.get_global_rect())
 	if debug_panel.visible:
 		rects.append(debug_panel.panel.get_global_rect())
+	if spellbook != null and spellbook.visible:
+		rects.append(spellbook.book_rect())
 	return rects
 
 

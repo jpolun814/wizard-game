@@ -24,12 +24,15 @@ const DEAD_ZONE := 24.0
 const FOLLOW := 20.0            # how quickly it turns to the cursor, a second
 const POINTER := -45.0          # degrees: tip up and to the left, as a mouse cursor points
 const TURNS := "res://art/ui/wand_turns.png"
+const QUILL: Texture2D = preload("res://art/ui/quill_cursor.png")
+const QUILL_TIP := Vector2(5.0, 57.0)  # bottom-left crimson nib hotspot in quill_cursor.png
 
 var _plain: Image
 var _sheet: Image      # every turn, made ahead of time (see TURNS), or null
 var _held := 0         # every button held at any point since the last time none was
 var _shown_mask := -1
 var _shown_step := -1
+var _showing_quill := false
 var _cache := {}
 var _angle := POINTER  # degrees, 0 is the tip straight up and a turn to the right is positive
 var _target := POINTER
@@ -71,7 +74,14 @@ func _process(delta: float) -> void:
 			_target = rad_to_deg(atan2(away.x, -away.y))
 	_angle = rad_to_deg(lerp_angle(deg_to_rad(_angle), deg_to_rad(_target), minf(delta * FOLLOW, 1.0)))
 	var step := _step_of(_angle)
-	if _held != _shown_mask or step != _shown_step:
+	var book := get_tree().get_first_node_in_group(&"spellbook") as Spellbook
+	var over_book := book != null and book.has_mouse()
+	if over_book:
+		if not _showing_quill:
+			_showing_quill = true
+			Input.set_custom_mouse_cursor(QUILL, Input.CURSOR_ARROW, QUILL_TIP)
+	elif _showing_quill or _held != _shown_mask or step != _shown_step:
+		_showing_quill = false
 		_apply(_held, step)
 	var mouse := get_viewport().get_mouse_position()
 	_spark_wait = maxf(_spark_wait - delta, 0.0)

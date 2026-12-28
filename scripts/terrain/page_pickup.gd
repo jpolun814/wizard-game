@@ -59,6 +59,7 @@ var _color := CHANT_COLOR  # the outline
 var _glow := CHANT_COLOR   # the light, in the school's own color
 var _chimed := false
 var _cards: Array[Sprite2D] = []  # the pages of a fan
+var _marks: Array[Node2D] = []    # the "?" or gesture overlays drawn over the page art
 var _carried := false  # held in a mouth: small, still and unlit (see set_carried)
 var _on_screen := true
 var _lying: Texture2D  # what it looked like before it was taken up
@@ -93,6 +94,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	if fan:
 		_fan_out()
+	_attach_marks()
 	_make_hitbox(_picture())
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 20 if always_hint else 14)
@@ -444,6 +446,8 @@ func set_carried(held: bool) -> void:
 	_sprite.frame = 0
 	for card in _cards:
 		card.visible = not held
+	for mark in _marks:
+		mark.visible = not held
 	_make_hitbox(Rect2(Drawn.solid_box(CARRIED).position + Vector2(0.0, -FLOAT),
 		Drawn.solid_box(CARRIED).size) if held else _picture())
 	for child in get_children():
@@ -462,3 +466,82 @@ func _draw() -> void:
 		Color(_glow.r, _glow.g, _glow.b, 0.3))
 	Fx.draw_glow(self, Vector2(0, -FLOAT), 34.0 + sin(_t * 3.0) * 3.0,
 		Color(_glow.r, _glow.g, _glow.b, 0.5))
+
+
+## Draws the face mark on a fluttering page (or each card of a fan): a black "?" on sealed pages
+## (including Mirage), the gesture in the school's color on revealed drawn spells, and nothing extra
+## on chants (they keep the existing text-line look).
+func _attach_marks() -> void:
+	if self is FamiliarBell or (not spoils.is_empty() and not fan):
+		return
+	if not _cards.is_empty():
+		for k in _cards.size():
+			var card_page := spoils[k] if sealed == "" and k < spoils.size() else page
+			var mark := _make_mark(card_page)
+			if mark != null:
+				mark.z_index = 1
+				_cards[k].add_child(mark)
+				_marks.append(mark)
+	else:
+		var mark := _make_mark(page)
+		if mark != null:
+			mark.z_index = 1
+			_sprite.add_child(mark)
+			_marks.append(mark)
+
+
+func _make_mark(for_page: String) -> Node2D:
+	if sealed != "":
+		return PageMark.mystery()
+	if SpellData.spells.has(for_page):
+		var s: Spell = SpellData.spells[for_page]
+		var color: Color = SpellData.SCHOOL_COLORS.get(s.school, Color.BLACK)
+		if color.get_luminance() > 0.7:
+			color = color.darkened(0.35)
+		return PageMark.gesture(GestureTemplates.preview_points(s.gesture), color)
+	return null
+
+
+## A small non-additive overlay drawn on top of a page sprite so ink and gestures read on parchment.
+class PageMark extends Node2D:
+	const INK := Color(0.08, 0.05, 0.06, 0.92)
+	const BOX := 18.0
+	var _is_mystery := false
+	var _points := PackedVector2Array()
+	var _color := INK
+
+	static func mystery() -> PageMark:
+		var m := PageMark.new()
+		m._is_mystery = true
+		return m
+
+	static func gesture(pts: PackedVector2Array, color: Color) -> PageMark:
+		var m := PageMark.new()
+		m._points = pts
+		m._color = color
+		return m
+
+	func _ready() -> void:
+		use_parent_material = false
+		material = CanvasItemMaterial.new()
+
+	func _draw() -> void:
+		if _is_mystery:
+			var font: Font = Lettering.PIXEL
+			var fsize := 20
+			var sz := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
+			draw_string(font, Vector2(-sz.x * 0.5, sz.y * 0.32), "?",
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, INK)
+			return
+		if _points.size() < 2:
+			return
+		var bounds := GestureTemplates.bounds(_points)
+		var extent := maxf(maxf(bounds.size.x, bounds.size.y), 1.0)
+		var mid := bounds.get_center()
+		var scale_to := BOX / extent
+		var drawn := PackedVector2Array()
+		for p in _points:
+			drawn.append((p - mid) * scale_to)
+		draw_polyline(drawn, Color(0.08, 0.05, 0.06, 0.35), 3.0)
+		draw_polyline(drawn, _color, 1.8)
+		draw_circle(drawn[0], 1.6, _color)
