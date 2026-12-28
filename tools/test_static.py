@@ -239,6 +239,46 @@ def check_no_gdlint_disable(root: Path = ROOT) -> list[str]:
     return errors
 
 
+def check_test_hygiene(root: Path = ROOT) -> list[str]:
+    """Keeps slow patterns out of the fast test layers (audit/unit) and blocks huge seed sweeps."""
+    errors: list[str] = []
+    tests_dir = root / "tests"
+    if not tests_dir.exists():
+        return errors
+    big_wait_re = re.compile(r"\bwait_physics_frames\(\s*(\d+)\s*\)")
+    big_loop_re = re.compile(r"^\s*for\s+\w+\s+in\s+(\d+)\s*:")
+    world_build_re = re.compile(r"\b(?:SurfaceGen|WorldBuilder)\.build\(")
+    for path in sorted(tests_dir.rglob("test_*.gd")):
+        rel_file = path.relative_to(root).as_posix()
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        in_audit = rel_file.startswith("tests/audit/")
+        in_unit = rel_file.startswith("tests/unit/")
+        for lineno, line in enumerate(lines, 1):
+            code = _strip_gd_comment(line)
+            if in_audit and ("TestStage.open(" in code or "wait_physics_frames(" in code):
+                errors.append(
+                    f"{rel_file}:{lineno}: audit tests must stay static (move live tests to tests/scene/)"
+                )
+            if in_unit:
+                wm = big_wait_re.search(code)
+                if wm and int(wm.group(1)) >= 300:
+                    errors.append(
+                        f"{rel_file}:{lineno}: unit test waits {wm.group(1)} physics frames (>= 300)"
+                    )
+            if world_build_re.search(code):
+                indent = len(line) - len(line.lstrip())
+                for back in range(lineno - 2, max(-1, lineno - 8), -1):
+                    prev = _strip_gd_comment(lines[back])
+                    lm = big_loop_re.match(prev)
+                    if lm and (len(prev) - len(prev.lstrip())) < indent:
+                        if int(lm.group(1)) >= 100:
+                            errors.append(
+                                f"{rel_file}:{lineno}: world/surface build inside {lm.group(1)}-iteration loop"
+                            )
+                        break
+    return errors
+
+
 CHECKS = (
     ("res_paths", check_res_paths),
     ("dice_rule", check_dice_rule),
@@ -247,6 +287,7 @@ CHECKS = (
     ("no_test_backdoors", check_no_test_backdoors),
     ("brain_no_spell_names", check_brain_no_spell_names),
     ("no_gdlint_disable", check_no_gdlint_disable),
+    ("test_hygiene", check_test_hygiene),
 )
 
 

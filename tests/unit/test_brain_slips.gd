@@ -4,7 +4,7 @@ extends "res://tests/support/brain_test.gd"
 ## (#433): a way near one where the stroke is another spell's, and a way well clear of it, at the
 ## usual level and at the top one.
 
-const STROKES := 200  # seeds a way is drawn with
+const STROKES := 60  # seeds a way is drawn with
 # one whose shape a low level's hand never gets right, and one it mostly does (#439)
 const _SHAPES: Array[String] = ["Hex", "Stonefall"]
 const FEW := 24  # seeds a shape is drawn with

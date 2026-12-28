@@ -18,7 +18,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from godot_path import find_godot
@@ -33,6 +34,7 @@ SOAK_B_BIOMES = "jungle,underground,ocean,sky"
 SOAK_A_LIST = SOAK_A_BIOMES.split(",")
 SOAK_B_LIST = SOAK_B_BIOMES.split(",")
 NET_CLIENT_TIMEOUT = 150  # seconds the network check's client is given
+SCRIPT_BUDGETS = {"audit": 3.0, "unit": 3.0, "scene": 8.0}  # seconds per script before warning
 
 
 @dataclass
@@ -43,6 +45,35 @@ class JobResult:
     duration: float
     summary: str
     log_path: Path | None = None
+    script_times: list[tuple[str, str, float]] = field(default_factory=list)
+
+
+def _script_bucket(script_name: str) -> str:
+    if script_name.startswith("tests/audit/"):
+        return "audit"
+    if script_name.startswith("tests/unit/"):
+        return "unit"
+    return "scene"
+
+
+def parse_junit_times(xml_path: Path) -> list[tuple[str, str, float]]:
+    if not xml_path.exists():
+        return []
+    try:
+        root = ET.parse(xml_path).getroot()
+    except ET.ParseError:
+        return []
+    times: list[tuple[str, str, float]] = []
+    for ts in root.findall("testsuite"):
+        sname = ts.attrib.get("name", "")
+        if not sname:
+            continue
+        try:
+            stime = float(ts.attrib.get("time", 0.0))
+        except ValueError:
+            continue
+        times.append((sname, _script_bucket(sname), stime))
+    return times
 
 
 def load_ignore_patterns() -> list[str]:
@@ -180,11 +211,13 @@ def run_gut(
     started = time.perf_counter()
     log_path = log_dir / f"{name}.log"
     env = isolated_env(run_dir, name)
+    xml_path = run_dir / name / "junit.xml"
     cmd = [
         godot, "--headless", "--fixed-fps", "60", "--path", str(ROOT),
         # (no config file: with it, its folders are run as well as the files named)
         "-s", "res://addons/gut/gut_cmdln.gd", "-gconfig=", "-glog=1",
-        "-gtest=" + ",".join(f"res://{file}" for file in files), "-gexit",
+        "-gtest=" + ",".join(f"res://{file}" for file in files),
+        f"-gjunit_xml_file={xml_path}", "-gexit",
     ]
     try:
         proc = subprocess.run(
@@ -211,7 +244,10 @@ def run_gut(
             detail = f"{detail}; {len(eng_errs)} engine/script errors (first: {eng_errs[0][:90]})"
         elif proc.returncode != 0:
             detail = f"{detail or 'failed'} (exit {proc.returncode})"
-    return JobResult(name, layer, passed, time.perf_counter() - started, detail or "ok", log_path)
+    return JobResult(
+        name, layer, passed, time.perf_counter() - started, detail or "ok", log_path,
+        parse_junit_times(xml_path),
+    )
 
 
 def _wait_for_server_ready(log_path: Path, proc: subprocess.Popen, ready: str, timeout: float = 30.0) -> bool:
@@ -468,6 +504,21 @@ def run(args: argparse.Namespace, run_dir: Path) -> int:
             print(f"       log: {res.log_path}")
     slowest = sorted(results, key=lambda r: -r.duration)[:3]
     print("Slowest: " + ", ".join(f"{r.name} ({r.duration:.1f}s)" for r in slowest))
+    script_times = sorted(
+        (item for res in results for item in res.script_times),
+        key=lambda item: -item[2],
+    )
+    if script_times:
+        top = script_times[:5]
+        print("Slowest scripts: " + ", ".join(f"{name} ({sec:.1f}s)" for name, _, sec in top))
+        over = [
+            (name, bucket, sec) for name, bucket, sec in script_times
+            if sec > SCRIPT_BUDGETS.get(bucket, 8.0)
+        ]
+        if over:
+            print(f"Over budget ({len(over)}):")
+            for name, bucket, sec in over[:10]:
+                print(f"  WARN {sec:5.1f}s > {SCRIPT_BUDGETS[bucket]:.0f}s ({bucket}): {name}")
     print(f"Total: {len(results) - len(failed)}/{len(results)} passed in {wall:.1f}s wall")
     return len(failed)
 

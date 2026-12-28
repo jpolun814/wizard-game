@@ -102,3 +102,10 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 - **Use the engine** over hand-rolled bookkeeping. **Delete dead code** in the change that makes it dead, with credits and docs.
 - **GDScript traps:** `mob.velocity.x = f()` where `f()` sets `velocity.y` loses the `y`; `var x := dict["k"]` does not parse; never `load()` a texture into a local inside `_draw()` (use `preload()`); more in `09_godot_pitfalls.md`.
 - **Refactor one thing at a time** and re-run checks after each step.
+
+## Writing tests
+
+- **Right layer:** `tests/audit/` is static/data checks only (no `Lab` or physics waits); `tests/unit/` is pure logic without multi-second waits; live world/spell tests go in `tests/scene/`.
+- **No brute-force sweeps:** use small seed/gesture/bearing samples (e.g., 10–30 seeds, not 100–300). If a test needs an extreme case (widest lake, narrowest pond), pin the seed or return early instead of rebuilding hundreds of worlds at runtime.
+- **Short waits:** wait only as long as the invariant needs (e.g., 120–180 frames / 2–3s) and scale assertions to actual elapsed ticks rather than hardcoding 600-frame waits.
+- **Time new tests:** check the slow-scripts output of `python tools/test.py` and keep scripts under ~3s (`audit`/`unit`) or ~8s (`scene`), or say why a test needs more.
