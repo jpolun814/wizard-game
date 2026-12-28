@@ -64,7 +64,7 @@ func test_and_are_clear_of_what_they_do_not_reach() -> void:
 
 
 func test_a_golem_is_not_clear_of_what_is_over_a_wizards_head() -> void:
-	await _embers(0.0, 62.0)
+	await _embers(0.0, 92.0)
 	assert_eq(_harm_at_its_feet(), 0.0, "a wizard is under it")
 	_take(_me, "golem")
 	assert_gt(_harm_at_its_feet(), 0.0)

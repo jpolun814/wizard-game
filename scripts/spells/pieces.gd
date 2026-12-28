@@ -16,6 +16,16 @@ static func of_hitbox(body: Node2D) -> Pieces:
 	return out
 
 
+## Whether a wizard standing where the AI asks of `point` would be touched by any piece.
+func would_touch(point: Vector2) -> bool:
+	if not SupposedWizard.asked_box(bounds).grow(1.0).has_point(point):
+		return false
+	for k in _shapes.size():
+		if SupposedWizard.would_touch(_shapes[k], _places[k], point):
+			return true
+	return false
+
+
 ## Each of its pieces by itself.
 func parts() -> Array[Pieces]:
 	var out: Array[Pieces] = []
