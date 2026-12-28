@@ -42,12 +42,13 @@ var _phase := "swoop"
 static func pick(tree: SceneTree, line: PackedVector2Array) -> String:
 	if line.size() < 2:
 		return ""
-	var inside := GestureTemplates.bounds(line).grow(12.0)
+	var inside := GestureTemplates.bounds(line)
 	var best := ""
 	var near := INF
 	for wizard: Wizard in SpellTargets.wizards(tree):
 		var at := wizard.center()
-		if inside.has_point(at) and not wizard.has_meta(&"eagle") and at.distance_to(line[0]) < near:
+		if (at.distance_to(line[0]) < near and not wizard.has_meta(&"eagle")
+				and Touching.of(wizard).meets_box(inside)):
 			near = at.distance_to(line[0])
 			best = String(wizard.name)
 	return best
@@ -59,7 +60,6 @@ func _ready() -> void:
 	add_child(_status)
 	add_to_group("mobs")
 	add_to_group("danger")
-	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	max_hp = (kinds[kind] as MobKind).hp
 	hp = max_hp
 	spawn_left = 0.0
@@ -187,7 +187,9 @@ func _animate(_delta: float) -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _phase == "swoop" and is_instance_valid(rider) and point.distance_to(rider.center()) < 30.0
+	# (it flies at its rider wherever they go: only they can be taken, and all of them)
+	return (_phase == "swoop" and is_instance_valid(rider)
+		and Touching.of(rider).bounds.has_point(point))
 
 
 ## What one who comes in late is told of it (see StandingCasts).
