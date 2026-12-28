@@ -238,7 +238,7 @@ func test_a_refused_joiner_is_told_to_update() -> void:
 	var second := func(why: String) -> void: heard.append(why)
 	Net.disconnected.connect(first)
 	Net.disconnected.connect(second)
-	Net._refused = true
+	Net._refusal = NetJoin.REFUSED
 	Net._drop("The host has left the game.")
 	Net.disconnected.disconnect(first)
 	Net.disconnected.disconnect(second)

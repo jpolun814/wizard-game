@@ -75,6 +75,13 @@ const LEVEL_WORDS := {
 	"bite": " bite",
 }
 
+## Singular words for countable LEVEL_WORDS entries when a level adds exactly 1.
+const LEVEL_WORDS_ONE := {
+	"blows": " blow",
+	"arms": " arm",
+	"insects": " insect",
+}
+
 @export var spell_name := ""
 @export_enum("Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood") var school := "Fire"
 @export var gesture := ""
@@ -356,6 +363,8 @@ func level_lines(level: int) -> PackedStringArray:
 				gain = _capped(effect, field, grown(key, base, level)) - base
 				if levels[key] is String:
 					gain /= base
+		if not (levels[key] is String) and is_equal_approx(absf(gain), 1.0) and LEVEL_WORDS_ONE.has(key):
+			words = LEVEL_WORDS_ONE[key]
 		if levels[key] is String:
 			out.append(_line(gain * 100.0, words, true))
 		elif words.begins_with("%"):

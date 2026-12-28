@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 
 ## The violet glow behind the star.
 func _draw() -> void:
-	if target is Wizard:
+	if not is_instance_valid(target) or target is Wizard:
 		return
 	var glow := Color(0.65, 0.4, 1.0)
 	Fx.draw_glow(self, Vector2.ZERO, 24.0, Color(glow.r, glow.g, glow.b, 0.5))

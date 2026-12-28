@@ -33,6 +33,7 @@ const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this
 const SILENT_MS := 30000
 # what a person is told when they could not get in
 const NOT_JOINED := "Check the address and try again."
+const TOO_SLOW := "You took too long to join."
 const ROCK_REACH := 1500.0  # px: the boulders a person is told of are the ones this near them
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
@@ -86,7 +87,8 @@ var watching: Array = []
 # true on a machine joined to a --server game, which is told that nobody is at its host
 var _host_unmanned := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
-var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
+var _refusal := ""  # why the host turned away or dropped this machine; outlives the drop
+var _open := true  # whether the host still lets new joiners in (false once a match has started)
 var _scenes := {}  # peer id -> the scene that peer last said it is in
 var _later := {}  # peer id -> true: it came into this machine's scene after this machine had
 # who is in the game has changed, and it is yet to be told (see _tell_later), the roster too
@@ -232,6 +234,7 @@ func host() -> Error:
 	peer = enet
 	multiplayer.multiplayer_peer = peer
 	multiplayer.refuse_new_connections = false
+	_open = true
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
 	roster = [1]
 	_scenes = {}
@@ -324,7 +327,9 @@ func _said_style(look: String) -> void:
 func set_open(open: bool) -> void:
 	if not (online() and is_host()):
 		return
-	multiplayer.refuse_new_connections = not open
+	_open = open
+	# (ENet keeps accepting handshakes so late joiners reach _on_hello and learn why they are
+	# turned away)
 	if not open:
 		for peer: int in (multiplayer as SceneMultiplayer).get_authenticating_peers():
 			kick(peer, "not in yet when the match began")
@@ -483,9 +488,9 @@ func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 	if [NetJoin.OK, NetJoin.OK_SERVER, NetJoin.OK_UNMANNED].has(word):
 		_take_welcome(word)
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
-	elif word == NetJoin.REFUSED:
-		_refused = true  # _drop keeps this reason for the first screen
-		_drop.call_deferred(NetJoin.REFUSED)  # (not inside the poll that brought the word)
+	elif word == NetJoin.REFUSED or word == NetJoin.STARTED:
+		_refusal = word  # _drop keeps this reason for the first screen
+		_drop.call_deferred(word)  # (not inside the poll that brought the word)
 
 
 ## What the host's word says of the game joined.
@@ -509,6 +514,10 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 	if not NetJoin.accepts(data):
 		print("server: refused a connection from %s (not this protocol)" % _address_of(peer))
 		scene_mp.send_auth(peer, NetJoin.REFUSED.to_utf8_buffer())
+		return
+	if not _open:
+		print("server: refused a connection from %s (match already started)" % _address_of(peer))
+		scene_mp.send_auth(peer, NetJoin.STARTED.to_utf8_buffer())
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
@@ -700,11 +709,25 @@ func _send_records(recent: Array) -> void:
 
 ## The host's one way of dropping a person, with the reason in its log. SceneMultiplayer says
 ## nothing of a peer it is told to drop, so the leaving is done here.
-func kick(peer: int, why: String) -> void:
+func kick(peer: int, why: String, shown := "") -> void:
 	if connections.has(peer):
 		print("server: disconnected %s: %s" % [connections[peer]["uuid"], why])
-	(multiplayer as SceneMultiplayer).disconnect_peer(peer)
+	if shown != "" and roster.has(peer):
+		_kicked.rpc_id(peer, shown)
+		var line := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if line != null and line.get_peer(peer) != null:
+			line.get_peer(peer).peer_disconnect_later()
+		else:
+			(multiplayer as SceneMultiplayer).disconnect_peer(peer)
+	else:
+		(multiplayer as SceneMultiplayer).disconnect_peer(peer)
 	_on_peer_disconnected(peer)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _kicked(reason: String) -> void:
+	_refusal = reason
+	_drop.call_deferred(reason)
 
 
 func _on_peer_disconnected(peer: int) -> void:
@@ -719,7 +742,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)
 	if is_host() and roster.has(peer):
-		if multiplayer.refuse_new_connections:
+		if not _open:
 			roster[roster.find(peer)] = 0  # a match is under way: the seat stays, empty
 		else:
 			roster.erase(peer)
@@ -777,9 +800,9 @@ func _the_host() -> MatchHost:
 ## The game is gone: back to the first screen, which says why.
 func _drop(reason: String) -> void:
 	leave()
-	var why := NetJoin.REFUSED if _refused else reason
+	var why := _refusal if _refusal != "" else reason
 	farewell = why
-	_refused = false
+	_refusal = ""
 	disconnected.emit(why)  # (not `farewell`, which a listener clears while the rest still hear it)
 	var shown := _the_host()
 	if shown != null and (shown.current == null or shown.current.scene_file_path != MENU):

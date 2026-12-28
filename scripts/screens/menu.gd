@@ -608,7 +608,7 @@ func _on_join() -> void:
 	settings.set_value("network", "address", address)
 	SafeFile.write(SETTINGS, settings.encode_to_text().to_utf8_buffer())
 	if Net.join(address) != OK:
-		_status.text = "Check the address and try again."
+		_status.text = Net.NOT_JOINED
 		return
 	_status.text = ""
 	_set_waiting(true)

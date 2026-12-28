@@ -236,8 +236,8 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
-	if limit == FormBody.TOO_BIG:  # (a misfire, and paid for as one)
-		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
+	if limit == FormBody.TOO_BIG:
+		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true}
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	return _finds_nothing(spell, aim, origin, wizard)
