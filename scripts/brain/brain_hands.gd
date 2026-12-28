@@ -238,11 +238,15 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 ## The chance that the stroke at a creature is read as the spell (see `BrainSlips`): the hand has an
 ## error in the way it points only a cone there.
 func _comes_out_at(spell: Spell, point: Vector2) -> float:
-	if not BrainSlips.can_be_misread(spell.spell_name):
-		return 1.0
 	var slips := brain.hand.slips
 	return slips.chance_read(spell, brain.hand.strike_stroke(spell.spell_name, point, true),
 		slips.aim_spread(spell) if spell.targeting == "cone" else 0.0)
+
+
+## The same of a stroke drawn with care, as all but those at a rival or a creature are: no aiming
+## error and no wander (see `_do`).
+func _careful(spell: Spell, way: Vector2) -> float:
+	return brain.hand.slips.chance(spell, way.angle(), 0.0, 0.0, true)
 
 
 func _for_itself(out: Array[Dictionary]) -> void:
@@ -256,7 +260,9 @@ func _for_itself(out: Array[Dictionary]) -> void:
 		if ((spell.helps.is_empty() and not spell.heals() and spell.covers != "shield" and not slows_fall)
 				or not brain.ready_to_cast(name)):
 			continue
-		var worth: float = brain.self_model.spell_value(name)
+		# (drawn with care, so only a shape its hand never gets right is worth less)
+		var worth: float = (brain.self_model.spell_value(name)
+				* _careful(spell, Vector2(wizard.facing, 0.0)))
 		if worth <= 0.0:
 			continue
 		var score := worth - _price(spell, 0.0) - _stroke_cost(name, Vector2(wizard.facing, 0.0))
@@ -280,7 +286,8 @@ func _defences(out: Array[Dictionary]) -> void:
 				continue
 			# not taken, and sent back
 			var worth: float = (float(shot["harm"])
-					* (1.0 + float(BrainPriors.data()["hit"]["all"]["aim"]) * brain.threat.worth_now()))
+					* (1.0 + float(BrainPriors.data()["hit"]["all"]["aim"]) * brain.threat.worth_now())
+					* _careful(SpellData.spells[name], -(shot["dir"] as Vector2)))
 			_add(out,
 				{"kind": "turn", "name": name,
 				"score": worth - _price(SpellData.spells[name], 0.0)
@@ -301,6 +308,7 @@ func _defences(out: Array[Dictionary]) -> void:
 					/ BrainPriors.num("cast_rate") + here - brain.threat.still_hit(there, draw))
 			worth += ((here_hazard - brain.threat.hazard_at(there))
 					* AttackModel.reaction_median())
+			worth *= _careful(SpellData.spells[name], Vector2(side * far, -12.0))
 			_add(out,
 				{"kind": "carry", "name": name,
 				"score": worth - _price(SpellData.spells[name], far) - _stroke_cost(name, Vector2(side, 0.0)),

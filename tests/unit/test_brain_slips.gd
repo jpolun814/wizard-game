@@ -5,6 +5,9 @@ extends "res://tests/support/brain_test.gd"
 ## usual level and at the top one.
 
 const STROKES := 200  # seeds a way is drawn with
+# one whose shape a low level's hand never gets right, and one it mostly does (#439)
+const _SHAPES: Array[String] = ["Hex", "Stonefall"]
+const FEW := 24  # seeds a shape is drawn with
 const NEAR := 120.0   # px away, where a cone is drawn at its smallest
 ## The ways the meant stroke points, in degrees (below 0 is up): a few degrees or less from where it
 ## becomes another spell's, and well clear of it.
@@ -16,6 +19,9 @@ var _got: Array[String] = []
 func before_each() -> void:
 	await super()
 	_me.ledger = Ledger.complete()
+	# (only what each stroke is read as is asked: nothing is to be cast in the shared room)
+	for wired: Dictionary in _me.caster.cast_resolved.get_connections():
+		_me.caster.cast_resolved.disconnect(wired["callable"])
 	_me.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float,
 			_i: Dictionary) -> void: _got.append(spell))
 	_me.caster.read_lag = 0
@@ -44,6 +50,20 @@ func test_the_chance_is_how_often_its_hand_draws_the_spell() -> void:
 					"level %d %s at %.1f" % [level, spell_name, degrees])
 
 
+func test_the_chance_of_a_shape_is_how_often_its_hand_draws_it() -> void:
+	_rival_beside()
+	for level: int in [1, BrainLevel.LEVELS]:
+		_brain.set_level(level)
+		for spell_name: String in _SHAPES:
+			var said := _chance(spell_name)
+			var drawn := _share_read(spell_name, FEW)
+			gut.p("level %d %s: said %.2f, drawn %.2f" % [level, spell_name, said, drawn])
+			# (three standard errors of the two shares, the table's and this one's)
+			var spare := 3.0 * sqrt(said * (1.0 - said) / BrainReads.HANDS
+				+ drawn * (1.0 - drawn) / FEW) + 2.0 / BrainReads.HANDS
+			assert_almost_eq(said, drawn, spare, "level %d %s" % [level, spell_name])
+
+
 func test_the_score_weighs_the_chance_that_the_stroke_comes_out() -> void:
 	_brain.set_level(BrainLevel.DEFAULT)
 	_aim_at("Water Jet", _WAYS["Water Jet"][0])
@@ -58,6 +78,64 @@ func test_the_score_weighs_the_chance_that_the_stroke_comes_out() -> void:
 	assert_between(comes_out, 0.3, 0.9, "near the edge the hand often misses")
 	assert_almost_eq(float(out[0]["worth"]), float(found["value"]) * comes_out, 0.001)
 	assert_almost_eq(float(out[0]["chance"]), float(found["chance"]) * comes_out, 0.001)
+
+
+## Ignite would do it far more than a Push, but a level 1 hand seldom draws the one and mostly
+## draws the other.
+func test_a_low_level_picks_what_it_can_draw() -> void:
+	_brain.set_level(1)
+	_rival_beside()
+	var foe: Dictionary = _brain.picture.foes[0]
+	_brain.threat.refresh()
+	var worth := {}
+	var score := {}
+	for spell_name: String in ["Ignite", "Push"]:
+		worth[spell_name] = _brain.attack.value(spell_name, foe, _brain.draw_time(spell_name),
+			[spell_name])["value"]
+		var out: Array[Dictionary] = []
+		_brain.hands._attacks(out, [spell_name])
+		score[spell_name] = out[0]["score"]
+	assert_gt(float(worth["Ignite"]), 2.0 * float(worth["Push"]), "drawn, Ignite is worth far more")
+	assert_gt(float(score["Push"]), float(score["Ignite"]))
+
+
+## A page of a spell its hand cannot draw is worth nothing to it.
+func test_a_spell_it_cannot_draw_is_worth_nothing_to_hold() -> void:
+	_rival_beside()
+	_brain.set_level(BrainLevel.LEVELS)
+	_brain.threat.refresh()
+	assert_gt(_brain.goals.worth.spell_worth("Hex", 1), 0.0)
+	_brain.set_level(1)
+	_brain.clock += BrainGoals.BANDS_EVERY
+	assert_eq(_brain.goals.worth.spell_worth("Hex", 1), 0.0)
+
+
+## Drawn with care, every spell it casts for itself is read today: told here that one is not, the
+## score goes by it.
+func test_what_it_casts_for_itself_is_weighed_by_the_chance_too() -> void:
+	_rival_beside()
+	_brain.threat.refresh()
+	_me.max_stamina = 40.0  # (hurt, so that a heal is worth casting)
+	var out: Array[Dictionary] = []
+	_brain.hands._for_itself(out)
+	assert_gt(out.size(), 0)
+	var spell_name: String = out[0]["name"]
+	var rows: Dictionary = BrainReads.table()["spells"][spell_name]["ways"]
+	var kept := rows.duplicate(true)
+	for counts: Array in rows.values():
+		counts[0] = 0
+	out.clear()
+	_brain.hands._for_itself(out)
+	rows.merge(kept, true)
+	assert_false(out.any(func(option: Dictionary) -> bool: return option["name"] == spell_name))
+
+
+## The rival a little way to one side, seen.
+func _rival_beside() -> void:
+	_rival.global_position = _me.global_position + Vector2(150.0, 0.0)
+	_brain._sense(0.1)
+	_brain._sense(0.1)
+	_brain.opponent = _rival
 
 
 ## A rival put so that the stroke it means to draw points this way. (Where a cast starts goes round
@@ -89,9 +167,9 @@ func _chance(spell_name: String, turn := 0.0) -> float:
 
 
 ## The share of the strokes its hand draws, seed after seed, that are read as the spell.
-func _share_read(spell_name: String) -> float:
+func _share_read(spell_name: String, strokes := STROKES) -> float:
 	var read := 0
-	for number in STROKES:
+	for number in strokes:
 		_brain.rng.seed = 1000 + number
 		var drawing := InputRecord.new()
 		drawing.buttons = SpellData.spells[spell_name].buttons
@@ -100,4 +178,4 @@ func _share_read(spell_name: String) -> float:
 		_me.caster.read(drawing)
 		_me.caster.read(InputRecord.new())
 		read += int(_got == ([spell_name] as Array[String]))
-	return float(read) / STROKES
+	return float(read) / strokes
