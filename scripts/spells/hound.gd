@@ -13,7 +13,7 @@ extends Mob
 const RUN := 400.0
 const LEAP := Vector3i(5, 7, 12)  # its leaps in tiles: rows, columns, columns on the level
 const OVER := 36.0             # pixels a leap rises over the higher of its two ends
-const BODY := Vector2(30.0, 22.0)
+const BODY := Vector2(42.0, 29.0)
 const TILE := float(ArenaGen.TILE)
 # how high it leaps to clear a portal: as high as the map has seen to be open over a leap
 const HIGH := WorldBuilder.HEADROOM * TILE - BODY.y

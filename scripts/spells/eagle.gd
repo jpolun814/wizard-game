@@ -79,7 +79,7 @@ func _ready() -> void:
 	_visual.sprite_frames = frames
 	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_visual.offset = Vector2(0.0, -PICTURE.get_height() * 0.5)
-	_set_walker_body(Vector2(44.0, 26.0))
+	_set_walker_body(Vector2(55.0, 39.0))
 	_apply_material()
 	z_index = 6
 	_visual.play("default")
