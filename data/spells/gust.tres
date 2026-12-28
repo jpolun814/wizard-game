@@ -8,6 +8,7 @@ spell_name = "Gust"
 school = "Air"
 gesture = "flick"
 targeting = "directional"
+leaves = "thrust"
 cost = 14.0
 effect = "Blow a gust of wind."
 effect_path = "res://scripts/spells/gust.gd"

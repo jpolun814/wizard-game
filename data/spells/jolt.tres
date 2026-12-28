@@ -7,6 +7,7 @@ script = ExtResource("1_spell")
 spell_name = "Jolt"
 gesture = "bramble"
 targeting = "pointed"
+leaves = "gem"
 cost = 20.0
 effect = "Shoot a crackling bolt of lightning."
 damage = "14 dmg"
@@ -17,7 +18,7 @@ parts = Array[Dictionary]([{"where": "ray", "reach": 520.0, "does": [{"do": "tou
 strikes = {
 "by": "ray",
 "reach": 520.0,
-"half": 18.0,
+"half": 2.5,
 "harm": 14.0,
 "states": {"hasted": 1.5},
 "level": true

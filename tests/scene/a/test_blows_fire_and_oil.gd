@@ -173,12 +173,14 @@ func test_fire_breath_does_what_its_page_says() -> void:
 	breath._puffs = [{"pos": _lab.player.center(), "age": 0.1, "life": 1.0, "size": 1.0}]
 	for tick in 5:
 		breath._burn()
+		await wait_physics_frames(13)  # (a tick of the breath: 0.2 s)
 	assert_almost_eq(_lost(_lab.player), 12.0, 1.0, "a second of ticks, every one landing")
 	_put_player(Vector2(60.0, 0.0))
 	_lab.player.shield_time = 10.0  # (a Barrier turns away shots, and a breath is not one)
 	breath._puffs[0]["pos"] = _lab.player.center()
 	for tick in 5:
 		breath._burn()
+		await wait_physics_frames(13)
 	assert_gt(_lost(_lab.player), 0.0, "through a Barrier")
 	_lab.player.shield_time = 0.0
 	_lab.player.burning_time = 0.0

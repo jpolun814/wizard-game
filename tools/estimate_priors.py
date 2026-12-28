@@ -6,8 +6,8 @@ data), and writes them to data/ai/priors.json, which `BrainPriors` reads. Nothin
 Reads MatchRecorder logs of matches and duels (not the waiting room). Only counts, rates and fitted distributions are written: nothing that says who played.
 
   cast_rate        spells a second a wizard casts while another wizard is within ENGAGED pixels (Poisson rate)
-  spell_share      the share of all casts each spell has (the base of the Dirichlet-multinomial belief)
-  concentration    how strongly that base counts against what one rival is seen to cast (Minka's fixed-point estimate, "Estimating a Dirichlet distribution")
+  concentration    how strongly the starting belief (every spell as likely as another) counts against what one rival is seen to cast (Minka's fixed-point
+                   estimate, "Estimating a Dirichlet distribution")
   harm_rate        points a second a wizard in a fight takes off others: what a second of a fight is worth
   harm_per_cast    points one cast does on average
   fight_seconds    mean length of a spell of play with another wizard near
@@ -344,7 +344,7 @@ def main():
                             reactions.append(r[0] - t0)
                             break
     total = float(sum(share.values()))
-    base = {k: v / total for k, v in share.items()}
+    base = {k: 1.0 / len(share) for k in share}  # as the AI starts out: no spell is expected over another
     logs = [math.log(max(r, 0.05)) for r in reactions]
     # method of moments: the spread between wizards beyond what chance alone would give
     mean_rate = casts_engaged / engaged
@@ -373,7 +373,6 @@ def main():
         "distances": {str(k): round(v / total_bands, 4) for k, v in sorted(bands.items())},
         "fights": round(statistics.mean(fights), 2),
         "creature_hp": creature_hp(files),
-        "spell_share": {k: round(v, 5) for k, v in sorted(base.items())},
         "casts_per_fight": {k: round(held_casts[k] / n, 4) for k, n in sorted(held_fights.items()) if n},
         "hit": dict({k: fit_hits(v) for k, v in shots_at.items() if v}, all=fit_hits(shots_at["person"] + shots_at["brain"])),
         "reaction": {"mu": round(statistics.mean(logs), 3), "sigma": round(statistics.pstdev(logs), 3), "answers": len(logs)},
@@ -382,7 +381,7 @@ def main():
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, indent=1)
         f.write("\n")
-    print(json.dumps({k: v for k, v in out.items() if k != "spell_share"}, indent=1))
+    print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

@@ -31,6 +31,14 @@ func rest_offset() -> Vector2:
 	return _base_offset
 
 
+## Puts the view on the wizard it follows at once, when the wizard has just been set somewhere.
+## The game interpolates its physics, so until the interpolation is reset the camera reads where its
+## wizard was last drawn, and reset_smoothing alone would leave it to travel from there.
+func snap() -> void:
+	(get_parent() as Node2D).reset_physics_interpolation()
+	reset_smoothing()
+
+
 ## Shakes the view. amount runs from 0 (nothing) to 1 (the biggest shake); shakes add up but never
 ## pass 1.
 func shake(amount: float) -> void:

@@ -13,7 +13,6 @@ const CLIMB_SPEED := VineHold.CLIMB_SPEED
 # a mean stay and a mean swing: how long it expects to wait
 const STAIR_WAIT := (SwingStair.HOLD_LEAST + SwingStair.HOLD_MOST + SwingStair.SWING_LEAST
 	+ SwingStair.SWING_MOST) * 0.5
-const FLOOR_TILES := MoveMap.TILE
 # seconds after it could first cast in the air that it thinks of doing it
 const AIR_CASTS := [0.0, 0.2, 0.4]
 # effort (see work) for each simulated step of a flight: one place's worth for about 10 steps (about
@@ -65,19 +64,15 @@ var flights := 0
 var effort := 0.0
 var most_places := 4000
 
-var _keep := 0.0                   # stamina it would rather not go under
 var _most := Wizard.MAX_STAMINA
 var _fallen := {}   # leaps it has fallen short of (see BrainTravel.leap_again)
 # casts that did not carry it where it reckoned (see cast_key): it does not trust to them again
 var _failed := {}
 var _kit: PlanKit
-# what standing on a tile costs, in seconds (thorns, lava), where that is asked
-var _price := Callable()
-var _pace := Wizard.SPEED
+var _paces: BrainPace  # how the body walks, over the time of the way (see BrainPace)
 var _per_harm := 0.0          # seconds a point of its own strength is worth
 # rings it knows of where nothing can be cast (Sighting or Vector2)
 var _silences: Array = []
-var _middle := Vector2.ZERO        # from a body's feet to where it casts from
 var _worth := 1.0
 # what the thinking about the things in the way keeps (see PlanPerils)
 # the spell tables, filled once from the spells held (see PlanSpells)
@@ -93,6 +88,7 @@ var _deferring := false
 # long
 var _todo: Array[Callable] = []
 var _carry_names := ""
+var _body := ""  # the form its body has (see FormBody)
 var _heap: Array[PlanPlace] = []
 var _ranks := PackedFloat32Array()
 var _best := {}                    # key -> the PlanPlace
@@ -104,30 +100,31 @@ var _ceiling := INF                # what it costs on foot: nothing dearer is wo
 var _walk: MovePlan                # the same question on foot alone, asked first
 
 
-## kit: {"spells": the Spells held, "stamina", "most", "keep", "pace", "draw": seconds to draw a
-## spell (Callable(Spell) -> float), "knows": Callable(tile) -> bool, "price": Callable(tile) ->
-## float}
+## kit: {"spells": the Spells held, "stamina", "most", "pace": the walking pace now,
+## "paces": the BrainPace that says how it goes on, "draw": seconds to draw a spell
+## (Callable(Spell) -> float)}
 func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void:
 	_spells = PlanSpells.new()
 	_peril = PlanPerils.new(_spells.states)
 	map = over
 	goal = to
 	_from = from
-	_keep = kit.get("keep", 0.0)
 	_most = kit.get("most", Wizard.MAX_STAMINA)
 	_failed = kit.get("failed", {})
 	_fallen = kit.get("fallen", {})
 	_kit = PlanKit.new(kit)
-	_price = kit.get("price", Callable())
 	_worth = kit.get("worth", 1.0)
 	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
-	_silences = kit.get("silence_pts", kit.get("silences", []))
-	_middle = kit.get("middle", Vector2.ZERO)
+	_silences = kit.get("silence_pts", [])
+	_peril.body = kit.get("body", "")
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_waters_key = hash(_peril.waters)
-	_pace = kit.get("pace", Wizard.SPEED)
+	var pace: float = kit.get("pace", Wizard.SPEED)
+	_paces = kit.get("paces") if kit.has("paces") else BrainPace.steady(pace)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
-		_keep, _most, _pace, kit.get("levels", {}))
+		_most, pace, kit.get("levels", {}))
+	_body = kit.get("body", "")
+	_carry_names = _body  # (what a bear can leap is not kept for a wizard: see _edge_key)
 	for move in _spells.carries:
 		_carry_names += "+" + PlanWays.id_of(move)
 	var start := PlanPlace.new()
@@ -161,9 +158,7 @@ func _stand_on(body: MoveBody, stand: Dictionary) -> void:
 				tip = foot + way * float(stand["long"]) + Vector2(-dir * 14.0, -float(stand["half"]))
 			else:
 				var ledge: Array = stand["ledge"]
-				tip = body.at + Vector2((float(ledge[1]) + float(ledge[2])) * 0.5 - dir * 0.0, -float(ledge[0]))
-				if dir < 0:
-					tip.x = body.at.x + (float(ledge[1]) + float(ledge[2])) * 0.5
+				tip = body.at + Vector2((float(ledge[1]) + float(ledge[2])) * 0.5, -float(ledge[0]))
 			if not _open(body.at, tip):
 				continue
 			var up := body.copy()
@@ -209,8 +204,10 @@ func _ride(here: PlanPlace, ride: Dictionary) -> void:
 		var leg := PlanLeg.new()
 		leg.kind = "ride"
 		leg.to = dry
+		var speed := _walk_speed(here) if ride["laid"] else float(ride["speed"])
+		leg.pace = speed if ride["laid"] else 0.0
 		leg.seconds = (float(ride["draw"]) + SETTLE + (0.5 if ride["laid"] else 0.0) + k * MoveMap.TILE
-				/ float(ride["speed"]))
+				/ speed)
 		var cast := {"spell": ride["spell"], "level": ride["level"], "way": Vector2(dir, 0.0), "far": 0.0,
 			"at": MoveMap.feet(here.tile), "when": 0.0}
 		if ride["laid"]:
@@ -266,8 +263,8 @@ func work(budget := 1 << 40) -> bool:
 			return false
 		_foot = _walk.found and _walk._end.hurt <= 0.0
 		# (a long way round, or a wait, is worth a better look)
-		if (_foot and _walk.cost() < Vector2(goal - _from).length() * MoveMap.TILE / _pace * SHORT_WALK
-				+ 1.0):
+		if (_foot and _walk.cost() < _paces.seconds(Vector2(goal - _from).length() * MoveMap.TILE)
+				* SHORT_WALK + 1.0):
 			most_places = mini(most_places, SHORTCUT_PLACES)
 		_ceiling = _walk.cost()
 		if effort >= until:
@@ -354,6 +351,8 @@ func _from_ground(here: PlanPlace) -> void:
 		if jumps and (here.left < Wizard.JUMP_COST or not free or (pace < 1.0 and across > WADE_LEAP)):
 			# (what slows a body slows its leap: in it, a body wades, and hops up onto what is beside it)
 			continue
+		if jumps and walk < Wizard.SPEED and not MoveMap.covers(walk, here.tile, to, map.gravity):
+			continue  # (slowed, it does not get that far)
 		var seconds := Vector2(to - here.tile).length() * MoveMap.TILE / walk
 		if climbs:
 			seconds = absf(rise) * MoveMap.TILE / CLIMB_SPEED if across <= 2 else seconds + STAIR_WAIT
@@ -571,6 +570,7 @@ func _carry_on(body: MoveBody, move: Dictionary, casts: Array, holds: Array, spe
 			var leg := PlanLeg.new()
 			leg.kind = "fly"
 			leg.to = ends.tile()
+			leg.pace = ends.pace
 			leg.hangs = true
 			leg.seconds = seconds + float(move["draw"])
 			leg.holds.assign(holds)
@@ -729,6 +729,7 @@ func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: f
 				var leg := PlanLeg.new()
 				leg.kind = "fly"
 				leg.to = tile
+				leg.pace = body.pace
 				leg.seconds = seconds + since
 				leg.casts.assign(casts)
 				leg.holds.assign(holds)
@@ -764,26 +765,31 @@ func _steady(spell: Spell, way: Vector2, slide: Vector2) -> bool:
 # --- the search's own
 # --------------------------------------------------------------------------------------------------
 
+## Its walking pace by the time it is at a place of the way, with what its casts have put on it by
+## then. (A state it has on already is in that pace: it is not counted twice.)
 func _walk_speed(here: PlanPlace) -> float:
-	return _pace * _pace_of(here.buffs)
-
-
-## What slows a body where it stands slows what it does from there.
-func _pace_at(here: PlanPlace) -> float:
-	return _walk_speed(here) * _peril.pace_on(here.tile, here.buffs)
-
-
-func _pace_of(buffs: int) -> float:
-	var share := 1.0
+	var speed := _paces.at(here.clock)
 	for k in _spells.states.size():
-		if buffs & (1 << k) != 0:
-			share *= BodyStates.pace(_spells.states[k]["state"])
-	return share
+		var state: String = _spells.states[k]["state"]
+		if here.buffs & (1 << k) != 0 and not _paces.has(state, here.clock):
+			speed *= BodyStates.pace(state)
+	return speed
+
+
+## What slows a body where it stands slows what it does from there. One slowed already is not slowed
+## again by the same: the slower of the two tells.
+func _pace_at(here: PlanPlace) -> float:
+	var walk := _walk_speed(here)
+	var there := _peril.pace_on(here.tile, here.buffs)
+	return minf(walk, Wizard.SPEED * there) if walk < Wizard.SPEED and there < 1.0 else walk * there
 
 
 func _standing(here: PlanPlace) -> MoveBody:
 	var body := MoveBody.new()
 	body.map = map
+	if _body != "":
+		body.half = FormBody.half_width(_body) - 1.0
+		body.tall = FormBody.size(_body).y - 2.0
 	body.at = MoveMap.feet(here.tile)
 	body.grounded = true
 	body.pace = _pace_at(here)
@@ -805,7 +811,7 @@ func _key(tile: Vector2i, hangs: bool, buffs: int) -> int:
 ## the ground it can stand on, and not a place it knows is closed.
 func _can_weigh(leg: PlanLeg, tile: Vector2i, body: MoveBody) -> bool:
 	if (not _silences.is_empty() and leg.casts.any(func(cast: Dictionary) -> bool:
-			return PlanWays.muted((cast["at"] as Vector2) + _middle, _silences))):
+			return PlanWays.muted(cast["at"] as Vector2, _silences))):
 		# (asked here and not where the ways are worked out: those are kept for every wizard, and a ring
 		# comes and goes)
 		return false
@@ -835,8 +841,6 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	if stam_cost > _most and leg.kind != "ride":
 		return  # (more at one go than it can ever have in hand)
 	price += _kit.stamina_seconds(stam_cost, _per_harm)
-	if body == null and _price.is_valid():
-		price += _price.call(tile)
 	var hurt := leg.hurt + paid
 	# it comes down in it, and has to get out
 	if body == null and leg.kind in ["fly", "ride"] and not _peril.items.is_empty():
@@ -870,7 +874,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	place.body = body
 	place.buffs = buffs
 	# (on the ground it can wait until it has enough: the waiting is in the price)
-	place.left = maxf(here.left, spent + _keep if here.body == null else 0.0) - spent
+	place.left = maxf(here.left, spent if here.body == null else 0.0) - spent
 	if place.left < 0.0:
 		return
 	place.price = price
@@ -887,7 +891,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 
 func _rank(place: PlanPlace) -> float:
 	var off := Vector2(place.tile - goal).abs() * MoveMap.TILE
-	return place.price + (off.x / _pace + off.y
+	return place.price + (_paces.seconds(off.x, place.clock) + off.y
 		/ (UP_PACE if place.tile.y > goal.y else 700.0)) * GREED
 
 

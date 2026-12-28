@@ -12,8 +12,8 @@ person's limits (reaction, aim, typing, memory); standard, published methods onl
 | Options that take different times | semi-Markov options, scored as gain less (value rate x time), the average-reward criterion; the rate is the marginal value theorem's | https://people.cs.umass.edu/~barto/courses/cs687/Sutton-Precup-Singh-AIJ99.pdf ; https://en.wikipedia.org/wiki/Marginal_value_theorem |
 | Where to stand | generate places, score each, take the best (Unreal's Environment Query System; Killzone's position evaluation) | https://dev.epicgames.com/documentation/unreal-engine/environment-query-system-overview-in-unreal-engine ; https://www.guerrilla-games.com/read/killzones-ai-dynamic-procedural-tactics |
 | What stamina is worth | value iteration on a single-resource revenue-management dynamic program; the bid price is V(s) - V(s - cost) | Talluri & van Ryzin, https://business.columbia.edu/sites/default/files-efs/pubfiles/3958/Tutorials2005-chapter06.pdf ; Sutton & Barto ch. 4, http://incompleteideas.net/book/the-book-2nd.html |
-| What a rival may hold and how often they cast | Dirichlet-multinomial and Gamma-Poisson beliefs, priors estimated from recorded matches (empirical Bayes) | https://en.wikipedia.org/wiki/Dirichlet-multinomial_distribution ; https://en.wikipedia.org/wiki/Empirical_Bayes_method ; https://arxiv.org/abs/1207.1411 |
-| A spell newer than the recorded matches | the mean share of the spells that were recorded, until the priors are made again (#209); no record is not taken for "never cast" | the same rule as `BrainStrokes.untimed_stroke` |
+| What a rival may hold and how often they cast | Dirichlet-multinomial and Gamma-Poisson beliefs; how strong they are, and how often a rival casts, estimated from recorded matches (empirical Bayes) | https://en.wikipedia.org/wiki/Dirichlet-multinomial_distribution ; https://en.wikipedia.org/wiki/Empirical_Bayes_method ; https://arxiv.org/abs/1207.1411 |
+| Which spells a rival is expected to cast | every spell as likely as another until the match shows otherwise (owner, 2026-12-24, #354); what is seen cast and taken in the match teaches it. No record of earlier matches goes into it | the symmetric Dirichlet prior |
 | Whether a blow lands | the chance the target's reaction time (lognormal) is longer than the warning, fitted to recorded shots by maximum likelihood; corrected per rival by how often they have in fact been hit (Gamma prior) | https://lindeloev.github.io/shiny-rt ; https://en.wikipedia.org/wiki/Maximum_likelihood_estimation ; https://en.wikipedia.org/wiki/Beta-binomial_distribution |
 | How a rival's habits change that for one kind of blow (a Barrier against shots) | a hierarchical estimate: each way a blow reaches them has its own Gamma posterior, centered on the figure for all ways | https://en.wikipedia.org/wiki/Empirical_Bayes_method |
 | What a spell that neither strikes nor heals adds to a page | expected utility: the mean of what casting it was judged worth in the AI's own fights, times the casts a fight those who hold it make (from recorded matches; one until then, a guess). A travel spell gets nothing from this: its way is not in that judgment | https://en.wikipedia.org/wiki/Expected_utility_hypothesis |
@@ -61,19 +61,41 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_belief.gd` | `BrainBelief` | per rival, from what was seen only: spells, how often, stamina, strength, how often they are hit |
 | `brain_picture.gd` | `BrainPicture` | the shared store: self, rivals, creatures, shots, stones and strokes on their way, darkness. A new thing is taken in only after a reaction time. (Pages, gates and places that harm are still read from the world's lists, through what the eyes have noticed) |
 | `brain_attack.gd` | `AttackModel` | what one cast does to one rival (from `Spell.strikes` and the laws) |
+| `brain_throw.gd` | `ThrowPrice` | what being thrown costs, from where the body would land: one price for every reader (#414) |
 | `brain_threat.gd` | `ThreatModel` | what comes at me: things in flight now, and what rivals are expected to cast, at any place and posture |
 | `brain_self.gd` | `SelfModel` | what a spell or chant cast for oneself changes (from `Spell.helps`/`heal` and the chants' data) |
-| `brain_ground.gd` | `BrainGround` | what the ground about is like: drops, cover overhead, lava, where a step would end |
+| `brain_slips.gd` | `BrainSlips` | how its hand slips: the aiming error, and the chance that a stroke is read as the spell it means (#433, #439; the table is `BrainReads`) |
+| `brain_aim.gd` | `BrainAim` | where its own cast will start, and so the way, distance and fall from there to a point (#427) |
+| `brain_ground.gd` | `BrainGround` | what the ground about is like: drops, cover overhead, where a step would end |
 | `brain_stamina.gd` | `StaminaValue` | the value of stamina (value iteration) |
 | `brain_hands.gd` | `HandOptions` | every thing the hands can do now, each scored |
 | `brain_places.gd` | `BrainPlaces` | every place the feet can make for nearby, each scored |
 | `brain_goals.gd` | `BrainGoals` | where to travel: every page, portal, gate, rival, unseen ground, each scored |
-| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place |
+| `brain_breath.gd` | `BrainBreath` | its breath under water: the nearest air, how long it is to there, and what drowning would take, counted into every place and every stroke that stops it |
 | `brain_progress.gd` | `BrainProgress` | how each errand is getting on: the time and the tries that came to nothing |
 | `wizard_brain.gd` | `WizardBrain` | sense, picture, choose, carry out |
 | `sky_brain.gd`, `sky_places.gd`, `sky_goals.gd` | `SkyBrain`, `SkyPlaces`, `SkyGoals` | the same, for the sky world, where places are anywhere in the air |
 
 Carrying out is unchanged in kind: `BrainHand` (strokes), `BrainChant` (typing), `BrainTravel` (walking a way), `MoveDo` (ways made by spells), `BrainSight`/`Eyes` (seeing).
+
+**How fast a body walks** is one rule for the game and the AI (`BodyStates.walking`): every state of the table that has a pace, a bear's and a golem's, and half with no stamina. A row of the picture has it worked out once, when the row is made (`BrainPicture.walk_of`, from what shows on the body and the stamina it is believed to have), and `pace_of` answers 0 while it is held. Its own walking over time is one sum too (`BrainPace`, `BrainPicture.paces`, #416): the pace it has now while each state on it lasts, and what is left as each ends. Errand times, places, the look ahead for harm and the planner all read it; a flight keeps the pace it was worked out at (`PlanLeg.pace`), and a way thought at a walk the body has since lost is thought again. The map's own leaps are refused to a body too slow to cover them (`MoveMap.covers`). Still on the plain pace: how near an errand has been brought (`BrainTravel._note_progress` and `WizardRoute.seconds_left`, a length in one unit, so that a state coming or going is not read as time lost).
+
+**What a spell does to how a body moves** is priced with its states (`AttackModel.states_worth`), as seconds in which the body cannot get out of the way:
+
+* **A pull** (`strikes` `pull` and `pull_reach`): the pull at the body's distance from the hole (`Motion.drawn_in`, which the hole itself uses) drags it `pull / 60` px/s each tick, and by `pull - Wizard.SHOVE_SHED` px/s more each second when that is above 0, as `Wizard.pull` has it; the share of its walking pace that takes, never more than all of it, summed over the seconds the hole lasts (`Motion.pace_lost`). The caster is charged the same at their own distance from where they would lay it.
+* **A pit** (`parts` `pit`): the seconds to fall to the bottom and jump out, `sqrt(2d/g) + (v - sqrt(v^2 - 2gd))/g`, with `v` the jump's speed (`Motion.pit_seconds`), and `d` how deep the AI's own stroke digs within the level's limits (`AttackModel.pit_depth`). Deeper than a jump rises, the fight's length.
+
+**What a throw is worth** (`ThrowPrice`, #414) is one price that a cast, a rival's threat, a place and a page all ask: into lava (from where the body would land: along the way it is carried, until rock stops it, and under each step of the way down to the first rock, over ground it has seen; a throw aside, as a Tornado's, is a chance by how far the air lets such a speed take it), what the one thrown cannot do while it walks back, its time in the air, a stroke or chant broken off, and fire under them. A threat row for a spell that only throws is kept. What the thrown one can do from somewhere else is asked of the threat model for a cast; for itself and for places it is what can be done now, more or less often as recorded fights are at that distance (`ThreatModel.in_reach`). Where no place is known (a page), it is the average over the places it knows of (where it could stand in the squares seen, every few columns; its own lava costs it nothing while it is proof against it), looked over one at each look (`ThrowPrice.look_over_places`). No fall hurts in this game, so a drop counts only for what lies under it. Not priced: the walk back from a throw aside, an Earthquake's knocks, and a throw into water.
+
+**Drowning** (`strikes` `drowns`: Vacuum) takes nothing while the body has air (`Lungs.BREATH` seconds) and then `harm` every `every` seconds until it ends, so what counts is the time it is expected to hold past the air. One `kept_up` ends when its caster casts again, at the recorded rate, so that wait is exponential: `(e^(-rate x air) - e^(-rate x lasts)) / rate` seconds. No law of blows touches it (a veil, a hex, ice), and stone does not breathe. The chants a held breath stops are not priced: there is no figure for their share of casting.
+
+**What digs** (a part `pit`) opens in the rock, or in a ridge of the peaks. It is no blow and no threat for one who stands on a bough or a plank over the rock (`BrainGround.on_rock`); every other spell put on the ground lands on a bough too.
+
+**A pool's shock** (`strikes` `shock`) is never on the one a blow strikes. It is counted for whoever else stands in that water with the one cast at (`PondQueries.shared`), and for the one cast at when the blow misses; a caster in that water is charged it too.
+
+## Where its casts start
+
+A shot, a beam or a stream does not leave the middle of the body. `Spell.leaves` says where each one starts and `SpellCast.start_of` is the one answer, asked by the recipe that makes it and by `BrainAim`, with the AI's own staff, the body turned as the cast will turn it (`WizardStance`, #429). A shot goes from the side its stroke ended on, so the hand ends a stroke on the side it was aimed from (`BrainAim.solve`, `ending_beside`); where no side holds, the spell is no option. The angle, the distance (reach and flight time), the fall of a lob, the height of what flies level and the open line to the target are all reckoned from there; who may be in between is only whom it knows of. A new spell that leaves the staff or the mouth says so in its data. Not reckoned from there: a rival's cast still to come and a blow judged from a place it has yet to stand on (which way either will be pointed is not known), and where the AI itself will have got to by the end of the stroke.
 
 ## Giving up, waiting and getting stuck
 
@@ -101,10 +123,9 @@ along a way it is already walking is not put to the price.
 
 Typed values that limit computing, not choices: `MoveDo.THOUGHT`, `OUT_EVERY`, `SUPPOSE`, `SUPPOSE_ROOM`, `AROUND`, `WAY_OUT`; `MovePlan.AIR_CASTS`, `FLY_MOST`,
 `STEEPS`, `THROWS`, `RIDE_MOST`, `STATE_BITS`, `PERILS_MOST`, `NEAR_PERIL`, `SHORT_WALK`, `SHORTCUT_PLACES`, `GREED` (weighted A*), `UP_PACE`, `LEAN_EVERY`,
-`LEAN_WITHIN`; `BrainPlaces.STEPS`, `SAMPLE`, `PAST`; `BrainGoals.EVERY`;
+`LEAN_WITHIN`; `BrainPlaces.STEPS`, `PAST`; `BrainGoals.EVERY`;
 `BrainExplore.SQUARE` and `RINGS`; `BrainNotice.AGAIN`; `SkyPlaces.WAYS` and `OUT`; the two degrees to which `MovePlan` tells dragged strokes apart (a stroke drawn over a moving view is judged by what the game's own reader makes of it,
-and carries where it then points), `ThreatModel.GRAIN` (what a rival could do is worked out once a look for each 16 px of distance and cover, a look lasting the median reaction time unless something the answers depend on changes: its own shield, states, health or motion, or a rival's hold, health or
-stamina, those figures told apart to 16 points), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); `BrainGoals.next_point` (six steps).
+and carries where it then points), `ThreatModel.GRAIN` (the tables of what each rival could do are made again, no sooner than the median reaction time, only when what they are made from changes: its own shield, states, veil, health, motion or attack rate, or a rival's distance, hold, health, stamina or what they are believed to hold and cast; distance, health and stamina told apart to 32; what stands between and overhead is looked at again at every look), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); `BrainGoals.next_point` (six steps).
 
 Steering tolerances (slack for lining up a stroke, arriving at a tile, standing still): `MoveDo.STILL_FOR`, `ON_THE_SPOT`, `EDGE`, `AT_A_FACE`, `FULL_STROKE`,
 `HOP_ON`, `LAID_FOR`, `SCREEN_EDGE`, `HIGHER_WHEN_SHORT`, `LEAST_LAID`, `VINE_SCALE`; `MovePlan.SETTLE`, `CLEAR`, `FOOT_AHEAD`, `AT_THE_TOP`, `STEP_UP`,
@@ -148,6 +169,30 @@ Each of these is weighed in the score; what the drills showed is that it seldom 
 
 Slam is an attack read from its data like any other. Shadow Cast is one more gift in `SelfModel` (`helps.echoes`): the harm the brain already expects to do, again, for as long as the shadow would last
 (`lasts`, or until `breaks_at` harm at the rate harm is coming). No new hand-set figure. Not in the picture: a rival's shadow (where its copies come from) is not noticed or aimed around.
+
+## 2026-12-26: what stopping to draw costs under water (issue #420)
+
+A stroke the view would drag is drawn standing, and out of its depth nothing stands: it comes down from its last stroke and sinks. So:
+
+* The hand waits only for a moment that will come (`BrainHand.wait_for`: the top of the stroke it is in, or the bed, by the game's own swimming figures and the
+  measured drift table). Sinking with neither in reach, the spell is no option.
+* Every option of the hand carries the breath the stop takes (`BrainBreath.lost_by_stopping`): the stop itself, the height lost in it, and the lungs it does not
+  fill near the surface. It is nothing with breath to spare. The standing terms count the wait as well as the drawing.
+* `HandOptions.cost_of` (what a spell is worth over many casts) is its stamina and the time of the stroke only: none of where it happens to be just now.
+* `BrainPlaces.lost_by_standing` leaves breath out, so it is not counted twice.
+* `BrainHand.STILL_STEP` and `BrainBreath.STEP` are how finely a stop is looked ahead (computing limits, not choices).
+* What a shield or hiding keeps off is what has been coming by blows (`Mending.recent_blows`). Drowning was counted there too, so the longer it went without air
+  the more those were worth, and the longer it stood to cast them.
+
+## 2026-12-27: an unsteady hand is weighed, not foreseen (issues #433, #439)
+
+The hand that draws adds an aiming error and wanders, more the lower its level, so a stroke may not be read as the spell meant: a misfire, or another spell. That clumsiness is meant. The score knows of it:
+
+* **One source of the chance:** `data/ai/stroke_read.json`, looked up by `BrainReads`. `tools/measure_read.gd` works it out ahead: every spell's stroke, drawn with care and by 48 wandering hands at each level's wander, every way it can be pointed (halved down to 2 degrees where two ways differ), each read through `Caster.read`. A match reads nothing for it and rolls no dice. #433's reckoning from the `misread` spans is gone; `misread` still says whether the meant stroke is offered at all (`BrainHand.meant_attack`).
+* Everything a blow does is multiplied by it, its stamina and time are not; the multiplied odds are what the rival is expected to be hit with (`BrainBelief.note_my_cast`). The same goes for a blow at a creature, for what it casts for itself, a turned shot and a carrying spell (those three are drawn with care, so their chance is all but always 1), and for what a page or a level of a striking spell is worth (`BrainWorth.spell_worth`).
+* The aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`), and the table is summed over it. A longer stroke wanders as a smaller wander would on the measured one ($Q takes no account of size).
+* **Stale file:** the file carries a mark of the examples, every spell's drawn stroke, the levels' wanders and the reader's limits (`BrainReads.mark`); `tests/unit/test_brain_reads.gd` fails until the tool is run again.
+* Not in it: the screen's shake, a bleeding hand, the slide of a view still moving (that is `stroke_drift.json`'s, drawn without wander for most spells), the follow-up blow a soaking or an oiling is counted for, and the strokes it draws to get about (drawn with care).
 
 ## Rules for changing it
 

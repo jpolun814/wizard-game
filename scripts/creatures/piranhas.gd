@@ -13,6 +13,9 @@ const BITE_GAP := 0.6
 const SWIM := 55.0
 const CHASE := 190.0
 const SHOCK_REACH := 150.0  # how far along the water a lightning strike kills
+# a fish in its picture (art/mobs/piranha_small), lying along the water: its hitbox
+const FISH_LONG := 28.0
+const FISH_THICK := 17.0
 
 const SKIN := 8.0     # how far under the water's top the fish begin to reach a point
 const BENEATH := 40.0 # and how far under the water as it began, where it does not flow
@@ -32,6 +35,7 @@ var _fish: Array[Dictionary] = []  # each {"sprite", "dir", "phase", "bite"}
 var _t := 0.0
 var _dry := 0.0     # seconds the pool has had no water deep enough to swim in
 var _look := 0.0    # seconds until the stretch the fish can swim in is worked out again
+var _body := CapsuleShape2D.new()  # a fish's
 
 
 var _swim_from := 0.0
@@ -59,6 +63,8 @@ func _ready() -> void:
 	frames.set_animation_speed("swim", 6.0)
 	for i in FRAMES:
 		frames.add_frame("swim", load("res://art/mobs/piranha_small/frame_%d.png" % i))
+	_body.radius = FISH_THICK * 0.5
+	_body.height = FISH_LONG
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(water.position.x)
 	for k in count:
@@ -70,6 +76,9 @@ func _ready() -> void:
 			water.position.y + water.size.y * rng.randf_range(0.5, 0.85)))
 		sprite.play("swim")
 		sprite.frame = k % FRAMES.size()
+		var feeler := ShapeView.area(_body)
+		feeler.rotation = PI * 0.5  # (a capsule stands: this one lies)
+		sprite.add_child(feeler)
 		add_child(sprite)
 		_fish.append({"sprite": sprite, "pos": sprite.position, "dir": 1.0 if k % 2 == 0 else -1.0,
 			"phase": rng.randf() * TAU, "bite": 0.0})
@@ -109,13 +118,6 @@ func _physics_process(delta: float) -> void:
 			if to.length() > 14.0:
 				pos += to.normalized() * CHASE * delta
 			fish["dir"] = signf(to.x) if absf(to.x) > 4.0 else fish["dir"]
-			if best < 40.0 and fish["bite"] <= 0.0:
-				fish["bite"] = BITE_GAP
-				for body: Node2D in prey:
-					if SpellTargets.center_of(body).distance_to(pos) < 40.0:
-						SpellTargets.hurt(body, BITE, "Water")
-						Fx.burst(get_parent(), SpellTargets.center_of(body), Color("#a02020"), 5, 80.0, 0.3)
-						break
 		else:
 			pos.x += fish["dir"] * SWIM * delta
 			pos.y += sin(_t * 1.6 + fish["phase"]) * 10.0 * delta
@@ -126,7 +128,21 @@ func _physics_process(delta: float) -> void:
 		pos = _confine(pos)
 		fish["pos"] = pos
 		sprite.position = pos.round()  # drawn on whole pixels, so it does not shimmer
+		# (from where it is drawn, once it has swum there)
+		if chasing and fish["bite"] <= 0.0 and _bite(sprite.position, prey):
+			fish["bite"] = BITE_GAP
 		sprite.flip_h = fish["dir"] > 0.0  # the picture faces left
+
+
+## A fish at `pos` bites the first of the prey it touches.
+func _bite(pos: Vector2, prey: Array) -> bool:
+	var at := Transform2D(PI * 0.5, to_global(pos))
+	for body: Node2D in prey:
+		if Touching.touches(_body, at, body):
+			SpellTargets.hurt(body, BITE, "Water")
+			Fx.burst(get_parent(), SpellTargets.center_of(body), Color("#a02020"), 5, 80.0, 0.3)
+			return true
+	return false
 
 
 ## True once the pool's liquid is flowing, so the water is wherever the liquid is rather than the
@@ -220,18 +236,6 @@ func is_biting_at(point: Vector2) -> bool:
 ## True while any fish is alive.
 func alive() -> bool:
 	return not _fish.is_empty()
-
-
-## The x position of the live fish nearest to one, or the middle of the water when there are none.
-func fish_x_near(x: float) -> float:
-	var best := water.get_center().x
-	var gap := INF
-	for fish in _fish:
-		var at: float = fish["sprite"].position.x
-		if absf(at - x) < gap:
-			gap = absf(at - x)
-			best = at
-	return best
 
 
 ## A bolt of lightning strikes the water at this point: every fish within reach along the water

@@ -119,6 +119,8 @@ const GOLEM := 8192
 const WET := 1024
 const BURNING := 2048
 const OILED := 4096
+const BREATHING := 16384  # a Breathe is mending them (see SelfMending's motes)
+const MUDDY := 32768      # a Mud Mask is
 const FADE_ALPHA := 0.35  # how much of a veiled wizard shows
 const GLIDE := 0.45  # how much of the way to where it really is a likeness moves each physics frame
 const SNAP := 160.0  # farther than this, and it is put there at once (a step, a portal, a rift)
@@ -269,8 +271,8 @@ var dead := false
 # rule: see Interest): it is not drawn here
 var out_of_sight := false
 var facing := 1.0
-# which way a wizard made of parts is drawn facing, when that is not the way it goes (a pull, a
-# shove: the animation has them come from the front); 0 is the way it faces
+# which way a wizard made of parts is drawn facing, when that is not the way it goes (a cast, the
+# pen, a pull or a shove: see WizardPose); 0 is the way it faces. Ask WizardStance.turned
 var look_dir := 0.0
 var casting := false      # true while the caster has a stroke in progress (set by the arena)
 # the spells this wizard has cast (each cast's luck is drawn from this count)
@@ -382,6 +384,7 @@ var wedged := 0.0
 var was_last := Vector2.ZERO
 var rock_look := 0.0
 var rock_about := false
+var shrinking := ""       # the form whose body is still to be taken back (FormBody.shrink_later)
 var firm := Vector2.INF   # where it last stood firmly
 var firm_for := 0.0
 var art := ""  # the folder of frames it wears now, if it is a bear or a golem
@@ -459,7 +462,7 @@ func _ready() -> void:
 
 ## The middle of the wizard's body in the world. Spells and enemies aim here, not at the feet.
 func center() -> Vector2:
-	return global_position + WizardShow.center_offset()
+	return global_position + WizardShow.center_offset(self)
 
 
 ## Encases the wizard in ice: it cannot move for the same time an enemy stays frozen. The ice holds
@@ -492,9 +495,10 @@ func thaw() -> void:
 
 
 ## Mends the wizard: the most stamina they can have rises by this much, and so does the stamina they
-## have (never past the greatest a wizard can have).
-func heal(amount: float) -> void:
-	if is_likeness() or dead:
+## have (never past the greatest a wizard can have). Only the driving machine mends a wizard, but
+## for a heal over time, which a person's own machine `predicted`s (see `Mending`).
+func heal(amount: float, predicted := false) -> void:
+	if (is_likeness() and not predicted) or dead:
 		return
 	if bear.on:
 		bear.mend(roundi(amount))  # a bear is not mended: the wizard under it is
@@ -502,7 +506,8 @@ func heal(amount: float) -> void:
 	var before := max_stamina
 	max_stamina = minf(max_stamina + amount, MAX_STAMINA)
 	stamina = minf(stamina + amount, max_stamina)
-	if max_stamina > before and amount >= 1.0:
+	# (what is predicted is not written down: a replay would write it again)
+	if max_stamina > before and amount >= 1.0 and not is_likeness():
 		MatchRecorder.event(self, "heal",
 			{"id": get_instance_id(), "amount": snappedf(max_stamina - before, 0.1)})
 
@@ -588,13 +593,14 @@ func take_damage(amount: int, grace_hit := true, projectile := false, source: Ob
 func lose_wager(amount: int) -> void:
 	if is_likeness() or dead or amount <= 0:
 		return
-	_suffer(amount)
+	_suffer(amount, false)
 
 
-## The loss of a hurt that has got through, and everything that shows it.
-func _suffer(amount: int) -> void:
+## The loss of a hurt that has got through, and everything that shows it. (A wager lost shows as a
+## hurt does, and is no blow.)
+func _suffer(amount: int, blow := true) -> void:
 	var had := maxf(max_stamina, 0.0)
-	WizardBody.take_off(self, amount)
+	WizardBody.take_off(self, amount, blow)
 	mending.struck()
 	flash = 0.3
 	hurt_anim = 0.25
@@ -656,7 +662,7 @@ func apply_debuff(kind: String, seconds: float) -> void:
 
 ## True while the wizard stands in a ring of Silence, or is dazed by thunder: they can cast nothing.
 func silenced() -> bool:
-	return daze_time > 0.0 or bear.on or golem.on or Silence.covers(get_tree(), center())
+	return daze_time > 0.0 or bear.on or golem.on or Silence.covers(get_tree(), self)
 
 
 ## A Faint: all the stamina goes, and the wizard drops for FAINT_TIME seconds. They stand up with
@@ -664,8 +670,8 @@ func silenced() -> bool:
 func faint(seconds := FAINT_TIME) -> void:
 	if dead or fainted or is_likeness():
 		return
-	bear.end()  # the bear is knocked out of the wizard
-	golem.end()
+	bear.end(true)  # the bear is knocked out of the wizard
+	golem.end(true)
 	fainted = true
 	faint_left = seconds
 	stamina = 0.0
@@ -698,7 +704,11 @@ func _physics_process(delta: float) -> void:
 		PerfTimer.begin(&"eyes")
 		eyes.follow(delta)
 		PerfTimer.end(&"eyes")
-		if Net.netserver and brain == null and peer != 0 and is_multiplayer_authority():
+		if WizardNet.runs_on_records(self):
+			# (what turns blows away and what holds the body are counted by the clock of what strikes
+			# them, the server's: counted by their records they stood still while those were late)
+			WizardBody.tick_safety(self, delta)
+			WizardBody.tick_holds(self, delta)
 			WizardHand.serve(self, delta)  # a person's wizard on the server runs on their records
 			return
 		WizardHand.mind_first(self, delta)
@@ -800,7 +810,8 @@ func _show_interrupt(applied := -1) -> void:
 	if applied >= 0 and WizardNet.is_mine(self) and is_likeness():
 		# (the stroke drawn here, and any cast made ahead of it, is dropped too)
 		cast_broken.emit(applied)
-	Fx.burst(get_parent(), center() + Vector2(facing * 14.0, -16.0), cast_color, 14, 140.0, 0.4, true)
+	var hands := center() + Vector2(WizardStance.turned(self) * 14.0, -16.0)
+	Fx.burst(get_parent(), hands, cast_color, 14, 140.0, 0.4, true)
 	FloatText.spawn(get_parent(), center() + Vector2(0, -44), "Interrupted!", Color("#d9b8ff"), 0.9)
 	Sfx.cue("wizard", "misfire", center())
 
@@ -887,11 +898,20 @@ func _took_a_blow(amount: float) -> void:
 	MatchStats.of(self).taken += amount
 
 
+## The dedicated server says there was a blow this person's wizard took or struck, for their play
+## log: the blow is struck there, and that server writes no log of its own (see BlowNews).
+@rpc("authority", "call_remote", "reliable")
+func _log_blow(victim: String, striker: String, with: String, amount: float,
+		left: Variant) -> void:
+	var world := get_parent()
+	MatchRecorder.heard(self, world.get_node_or_null(NodePath(victim)) as Wizard,
+		world.get_node_or_null(NodePath(striker)) as Wizard, with, amount, left)
+
+
 ## The machine that drives this wizard says it was hurt: the flash, the cry and the number, as
 ## there.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _show_hurt(amount: int) -> void:
-	# (a Vacuum let go of when its caster is hurt listens to this, on every machine)
 	damaged.emit(amount)
 	flash = 0.3
 	Sfx.speak(self, WizardLook.hurt_sound(look), center())

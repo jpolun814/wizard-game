@@ -44,7 +44,7 @@ func test_a_shape_saved_by_a_second_chance_is_a_wizard_again() -> void:
 	for shape in ["bear", "golem"]:
 		var wizard := _standing()
 		wizard.brain = RefCounted.new()
-		wizard.mending.arm()
+		SecondChance.arm(wizard)
 		var body: RefCounted = wizard.get(shape)
 		body.call("follow", true)
 		_drop(wizard)

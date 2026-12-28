@@ -183,11 +183,6 @@ func outline(with: Material) -> void:
 	_group.fit_margin = 12.0 if with != null else 0.0
 
 
-## The look of parts it wears, or "" for another figure.
-func look_worn() -> String:
-	return _look if _group.visible else ""
-
-
 func _process(_delta: float) -> void:
 	if not _on_screen or not _group.visible:
 		return

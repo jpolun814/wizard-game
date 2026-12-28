@@ -29,9 +29,7 @@ func test_no_sky_shows_under_a_ridge_of_any_mountains() -> void:
 	var short := 0.0
 	for width: int in [240, 340, 560]:
 		for seed_value in 10:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = seed_value
-			var floors: PackedInt32Array = SurfaceGen.build(width, "mountains", rng)["floor"]
+			var floors: PackedInt32Array = TestSurfaces.of(width, "mountains", seed_value)["floor"]
 			short = maxf(short, _short(floors, MountainRidges.plan(floors, SurfaceGen.MARGIN,
 				seed_value + 53, 32.0)))
 	assert_eq(short, 0.0, "pixels of sky under a ridge")

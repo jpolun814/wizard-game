@@ -37,6 +37,7 @@ var _bites := 0
 var _bite_clock := 0.0
 var _hold := 0.0
 var _picture: AnimatedSprite2D
+var _settling: Tween
 var _sunk := 0.0
 var _facing := -1.0  # which way the mouth points: the art faces left
 ## Whose sounds it makes (see FloraSpell).
@@ -48,6 +49,7 @@ func _ready() -> void:
 	bite = Spell.grown_for("Flytrap", "bite", BITE_DAMAGE, level)
 	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("timed")
 	_picture = AnimatedSprite2D.new()
 	_picture.sprite_frames = _frames()
@@ -68,7 +70,8 @@ func _ready() -> void:
 	_sunk = SOIL
 	_sink(SOIL)
 	# it settles into the ground with only its tips showing
-	create_tween().tween_method(_sink, SOIL, SOIL * (1.0 - LURKING), 0.5).set_ease(Tween.EASE_OUT)
+	_settling = create_tween()
+	_settling.tween_method(_sink, SOIL, SOIL * (1.0 - LURKING), 0.5).set_ease(Tween.EASE_OUT)
 
 
 ## Puts the plant down into the soil by so many rows of its picture: the ground cuts off what is
@@ -177,6 +180,10 @@ func _release() -> void:
 	_state = "spitting"
 	_picture.play("spit")
 	Sfx.cue("Flytrap", "chomp", global_position, -2.0)
+	_wither()
+
+
+func _wither() -> void:
 	var wither := create_tween()
 	wither.tween_interval(0.9)
 	wither.tween_property(_picture, "modulate:a", 0.0, 0.8)
@@ -230,3 +237,34 @@ func danger_at(point: Vector2) -> bool:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return super() + PackedStringArray(["_age", "_state", "_hold", "_bites", "_bite_clock",
+		"_had_root", "_had_daze"])
+
+
+## Whoever is inside (see StandingCasts.state_of).
+func held() -> Node2D:
+	return _victim if is_instance_valid(_victim) else null  # (they may have left the room)
+
+
+## One that has sprung is shown sprung, with whoever it holds already inside: nothing is snapped up,
+## bitten or spat a second time.
+func show_standing(said: Dictionary) -> void:
+	super(said)
+	if _state != "holding" and _state != "spitting":
+		return
+	_settling.kill()
+	_sink(0.0)
+	_picture.modulate = Color.WHITE
+	_picture.speed_scale = 1.0
+	if _state == "spitting":
+		_picture.play("spit")
+		_wither()
+		return
+	_picture.play("snap")
+	_victim = StandingCasts.held(get_parent() as Arena, said)
+	if _victim != null:
+		_hide(true)

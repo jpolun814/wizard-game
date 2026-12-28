@@ -13,7 +13,10 @@ const WALK := 170.0
 const FALL := 600.0
 const STEP := 18.0  # the highest step it walks up
 const HEALTH := 40
-const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard.tscn)
+const HALF_WIDTH := 12.0  # half as wide as a wizard's body (see scenes/wizard_hitbox.tscn)
+# the wizard's own body: a shadow is made out by any part of it, as they are (see Sight), or
+# standing half out of a cloud would give it away. Under a plain node it is nothing to run into.
+const HITBOX := preload("res://scenes/wizard_hitbox.tscn")
 # how many of its decoys a person is told, in a run of the game, that the arrow keys walk them
 # (owner, 2026-11-21: make it clear)
 const HINT_TIMES := 4
@@ -30,6 +33,7 @@ var mine := false
 # they look
 var look := PartsLook.DEFAULT_LOOK
 var caster: Wizard  # whose shadow it is (a brain fooled by it takes it for them)
+var familiar := ""  # the school of the caster's familiar as it was cast ("" for none)
 var state: MatchState  # what counts the words it has said to the person (see decoy_hints)
 var _age := 0.0
 var _dead := false
@@ -61,14 +65,15 @@ func _ready() -> void:
 	seconds = Spell.grown_for("Decoy", "seconds", SECONDS, level)
 	add_to_group("decoys")
 	add_to_group("lasting")
+	add_child(HITBOX.instantiate())
 	_body = PartsSprite.new()
 	var magic := WizardLook.dress_sprite(_body, look)
 	_body.tint(Color(0.5, 0.35, 0.75, 0.0))
 	_body.play("idle")
 	add_child(_body)
 	# a caster with a familiar has a copy of it that follows the decoy (33_familiars.md)
-	if caster != null and caster.ledger != null and caster.ledger.familiar != "":
-		_bring_familiar.call_deferred(caster.ledger.familiar)
+	if familiar != "":
+		_bring_familiar.call_deferred(familiar)
 	if magic != null:
 		_magic = magic
 		# a decoy is a shadow: its staff shows the school it was made with
@@ -235,3 +240,8 @@ func _vanish() -> void:
 	remove_from_group("decoys")
 	Fx.burst(get_parent(), center(), Color("#9a70d0"), 14, 110.0, 0.5, true)
 	queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "hp", "_facing", "look", "familiar"])

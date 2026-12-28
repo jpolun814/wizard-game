@@ -16,20 +16,7 @@ const ROWS := 36
 const EVERY := 4
 const FEATHER := 70.0  # how much more smoke than DEPTH it takes for the haze to be complete
 const HAZE := preload("res://art/particles_px/smoke_07.png")
-const SHADER := """
-shader_type canvas_item;
-uniform sampler2D mask : filter_linear, repeat_disable;
-uniform sampler2D haze : filter_linear, repeat_enable;
-uniform vec2 drift;
-void fragment() {
-	float hidden = texture(mask, UV).r;
-	vec4 near = texture(haze, UV * vec2(2.2, 1.3) + drift);
-	vec4 far = texture(haze, UV * vec2(3.4, 2.0) - drift * 0.6 + vec2(0.37, 0.61));
-	float cloud = clamp(near.a * 0.6 + far.a * 0.5, 0.0, 1.0);
-	vec3 ash = mix(vec3(0.30, 0.25, 0.22), vec3(0.50, 0.44, 0.38), cloud);
-	COLOR = vec4(ash, hidden * (0.96 + cloud * 0.04));
-}
-"""
+const SHADER := preload("res://scripts/ui/smoke_veil.gdshader")
 
 var _image := Image.create(COLS, ROWS, false, Image.FORMAT_L8)
 var _mask := ImageTexture.create_from_image(_image)
@@ -51,9 +38,7 @@ static func ensure(tree: SceneTree) -> void:
 func _ready() -> void:
 	add_to_group("smoke_veil")
 	layer = 2  # over the world, under the interface
-	var shader := Shader.new()
-	shader.code = SHADER
-	_material.shader = shader
+	_material.shader = SHADER
 	_material.set_shader_parameter("mask", _mask)
 	_material.set_shader_parameter("haze", HAZE)
 	_rect = TextureRect.new()
@@ -80,8 +65,7 @@ func _process(delta: float) -> void:
 	for plume: Node2D in plumes:
 		# A line from the viewer to a point on the screen stays on the screen, so it can only cross smoke
 		# that is on the screen too.
-		near = near or seen.intersects(Rect2(plume.global_position + Vector2(-SmokePlume.WIDTH * 0.5,
-			-SmokePlume.HEIGHT), Vector2(SmokePlume.WIDTH, SmokePlume.HEIGHT)))
+		near = near or seen.intersects(plume.drawn_box())
 	if not near:  # no smoke on the screen: nothing is hidden
 		if _shown:
 			_image.fill(Color(0.0, 0.0, 0.0))
@@ -97,9 +81,7 @@ func _process(delta: float) -> void:
 	for y in ROWS:
 		for x in COLS:
 			var point: Vector2 = to_world * (Vector2((x + 0.5) / COLS, (y + 0.5) / ROWS) * size)
-			var smoke := 0.0
-			for plume: Node2D in plumes:
-				smoke += plume.smoke_along(viewer, point)
+			var smoke := Sight.smoke_between(plumes, viewer, point)
 			_image.set_pixel(x, y, Color(clampf((smoke - SmokePlume.DEPTH) / FEATHER, 0.0, 1.0), 0.0, 0.0))
 	_mask.update(_image)
 

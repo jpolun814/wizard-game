@@ -1,23 +1,19 @@
 class_name NetSnapshot
 extends RefCounted
 
-## What the server tells each client about the wizards near it, and how a client draws between two
-## of those (Stage 3, Slice 4 of docs/handoff/29_authoritative_server.md). The server simulates at
-## 60 ticks a second and sends a snapshot every SEND_EVERY ticks (20 a second). A client draws the
-## world a little behind the newest snapshot it has, so there is always one on each side of the
-## moment it draws: that is the interpolation delay, two snapshot gaps (100 ms). It never guesses
-## past the newest snapshot; a late packet shows as the world pausing, then catching up.
+## What the server tells each client about the wizards near it (Stage 3, Slice 4 of
+## docs/handoff/29_authoritative_server.md). The server simulates at 60 ticks a second and sends a
+## snapshot every SEND_EVERY ticks (20 a second).
 
 const SIM_TICKS_PER_SECOND := 60
 const SEND_EVERY := 3  # ticks between snapshots: 60 / 3 = 20 a second
-const DELAY_TICKS := 2 * SEND_EVERY  # the client draws this many ticks behind the newest snapshot
+const DELAY_TICKS := 2 * SEND_EVERY  # how far behind a client is reckoned to draw others (Interest)
 const MAX_BYTES := 8192
 const MAX_BODIES := 8  # one per seat, at most
 const MAX_NAMES := 16  # wizards named in a list at most (the seats, with room)
 const MAX_NAME := 40  # characters in a wizard's name
 const MAX_ROCKS := 16  # boulders told of at once, at most
 const MAX_STATES := 32  # status bubbles told of at once, at most (there are 28 kinds)
-const KEEP := 8  # snapshots a client holds at once
 const HISTORY := 32  # snapshots each side keeps to take a delta from (1.6 seconds of them)
 # the parts of a snapshot that come whole, and only when they differ from the baseline's
 const WHOLE := ["shown", "fallen", "watch", "rocks", "states"]
@@ -301,57 +297,3 @@ class Held:
 		snaps[snap["tick"]] = snap
 		while snaps.size() > NetSnapshot.HISTORY:
 			snaps.erase(snaps.keys()[0])
-
-
-## The snapshots a client holds, oldest first, and the drawing of the world between them.
-class Buffer:
-	extends RefCounted
-
-	var _snaps: Array[Dictionary] = []  # each {"tick", "bodies"}, in tick order
-
-	## Keeps a snapshot if it is newer than the ones held. A late or repeated one is dropped.
-	func add(snap: Dictionary) -> void:
-		if not _snaps.is_empty() and int(snap["tick"]) <= int(_snaps[-1]["tick"]):
-			return
-		_snaps.append(snap)
-		while _snaps.size() > NetSnapshot.KEEP:
-			_snaps.pop_front()
-
-	## The bodies as they should be drawn at the newest tick minus the delay: each seat's [position,
-	## velocity] blended between the two snapshots around that tick. Before the oldest snapshot the
-	## oldest is drawn; after the newest, the newest (no guessing past it). Empty while nothing is
-	## held.
-	func at_delay() -> Dictionary:
-		if _snaps.is_empty():
-			return {}
-		var newest: int = int(_snaps[-1]["tick"])
-		var when := newest - NetSnapshot.DELAY_TICKS
-		if when <= int(_snaps[0]["tick"]):
-			return _snaps[0]["bodies"]
-		for i in range(_snaps.size() - 1):
-			var a: Dictionary = _snaps[i]
-			var b: Dictionary = _snaps[i + 1]
-			var ta := int(a["tick"])
-			var tb := int(b["tick"])
-			if when >= ta and when <= tb:
-				return _between(a["bodies"], b["bodies"], float(when - ta) / float(tb - ta))
-		return _snaps[-1]["bodies"]
-
-
-	## Each seat in both snapshots is blended by `t` (0 at a, 1 at b). A seat in only one is taken as
-	## it is there: a body that just came into view, or went out, does not slide in from nowhere.
-	static func _between(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
-		var out := {}
-		for seat: Variant in b:
-			if a.has(seat):
-				var pa: Vector2 = a[seat][0]
-				var pb: Vector2 = b[seat][0]
-				var va: Vector2 = a[seat][1]
-				var vb: Vector2 = b[seat][1]
-				out[seat] = [pa.lerp(pb, t), va.lerp(vb, t)]
-			else:
-				out[seat] = b[seat]
-		for seat: Variant in a:
-			if not out.has(seat):
-				out[seat] = a[seat]
-		return out

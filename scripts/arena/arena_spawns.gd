@@ -17,7 +17,7 @@ static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
 	wizard.name = WizardNet.name_for(peer_id)
 	wizard.peer = peer_id
 	# (the dedicated server's own seat has nobody at it: a brain plays that one there)
-	wizard.human = peer_id != 1 or not Net.server_drives
+	wizard.human = not Net.nobody_at(peer_id)
 	wizard.look = Net.looks.look_of(peer_id)
 	wizard.position = feet
 	# (in the open sky nobody stands: the server's copy of a person must fly as theirs does, or it

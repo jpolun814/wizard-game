@@ -8,7 +8,6 @@ extends RigidBody2D
 
 const RADIUS := 18.0
 const BUMP_GAP := 0.6  # seconds before the same body can be bumped again
-const LANDING_RADIUS := 36.0
 # a blow takes off one point for each this many pixels a second it was moving: a fall of 260 px
 # lands for about 30
 const SPEED_PER_DAMAGE := 24.0
@@ -161,21 +160,31 @@ func _on_contact(body: Node) -> void:
 		return
 	_landed = true
 	if _blow() > 0:
-		SpellTargets.hurt_within(get_tree(), global_position, LANDING_RADIUS, _blow(), "Earth", false,
-			false, self)
+		# (the rock itself: whoever it meets where it comes down)
+		SpellTargets.hurt_within(get_tree(), global_position, radius, _blow(), "Earth", false, false,
+			self)
 	Fx.debris(get_parent(), global_position, Color("#9c7a52"), 12, 200.0)
 	Fx.smoke(get_parent(), global_position, Color(0.45, 0.38, 0.3, 0.5), 5, 30.0, 30.0)
 	Sfx.cue("Stonefall", "rumble", global_position)
 	GameCamera.shake_scene(get_tree(), 0.5)
 	for thing in get_tree().get_nodes_in_group("breakables"):
-		# it brings a wall down where it lands
+		# it brings down a wall it lands on: the one the engine says it has met, or one its own round
+		# shape reaches into
 		if thing is RockWall:
-			thing.take_blow_near(global_position + Vector2(0, radius), BREAKING_BLOW)
+			if thing == body:
+				thing.wear(BREAKING_BLOW, global_position)
+			else:
+				thing.take_blow(Touching.ball(radius), global_transform, BREAKING_BLOW)
 
 
 ## What a blow takes off: more the faster it was moving.
 func _blow() -> int:
-	return clampi(roundi(_speed / SPEED_PER_DAMAGE * harm_factor), 0, MOST_DAMAGE)
+	return blow_at(_speed)
+
+
+## What a blow at this speed takes off, at the level it was cast at.
+func blow_at(speed: float) -> int:
+	return clampi(roundi(speed / SPEED_PER_DAMAGE * harm_factor), 0, MOST_DAMAGE)
 
 
 ## A Push shoves it like anything else that is loose.
@@ -191,11 +200,12 @@ func _on_struck(area: Area2D) -> void:
 	struck(damage, area.global_position)
 
 
-## A club swung near the boulder takes its blow. True when the swing reached it.
-func take_blow_near(point: Vector2, damage: float) -> bool:
-	if global_position.distance_to(point) > radius + 22.0:
+## A blow with a shape of its own (a giant's foot) takes its health where the two meet. True when
+## it did.
+func take_blow(shape: Shape2D, at: Transform2D, damage: float) -> bool:
+	if not Touching.touches(shape, at, self):
 		return false
-	struck(damage, point)
+	struck(damage, at.origin)
 	return true
 
 
@@ -237,3 +247,9 @@ func pull(force: Vector2, delta: float) -> void:
 ## A Barrier or a shove sends it off the way it is turned, at the speed it had.
 func reflect(way: Vector2) -> void:
 	linear_velocity = way.normalized() * maxf(linear_velocity.length(), RUNNING_SLOWEST)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([
+		"_health", "_landed", "_speed", "_clock", "linear_velocity", "angular_velocity"])

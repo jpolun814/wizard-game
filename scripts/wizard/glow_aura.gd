@@ -9,7 +9,7 @@ const SECONDS := 8.0
 const LIGHT_RADIUS := 260.0
 const GREEN := Color(0.55, 1.0, 0.65)
 
-var light_radius := LIGHT_RADIUS  # for SpellTargets.lit_near, which asks every light
+var light_radius := LIGHT_RADIUS  # for Eclipse and SpellTargets.lit_near, which ask every light
 var _age := 0.0
 var _light: PointLight2D  # the light itself, where there is darkness to light
 

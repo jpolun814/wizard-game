@@ -59,6 +59,7 @@ func _ready() -> void:
 	add_child(_status)
 	add_to_group("mobs")
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	max_hp = (kinds[kind] as MobKind).hp
 	hp = max_hp
 	spawn_left = 0.0
@@ -187,3 +188,8 @@ func _animate(_delta: float) -> void:
 
 func danger_at(point: Vector2) -> bool:
 	return _phase == "swoop" and is_instance_valid(rider) and point.distance_to(rider.center()) < 30.0
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_t", "_phase", "_from", "_lifted_from", "side"])

@@ -76,8 +76,7 @@ func test_the_menu_over_a_stroke_puts_it_out() -> void:
 		_tick(InputRecord.new(), wired)
 
 
-## The pointer is moved, as the window tells of it (a headless one hands nothing on to the screen
-## by itself).
+## The pointer is moved, as the window tells of it.
 func _away(at: Vector2) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
@@ -96,10 +95,11 @@ func _mouse(at: Vector2, down: bool) -> void:
 	_send(click)
 
 
-func _send(event: InputEvent) -> void:
+## Handed to the game once, as the window hands it: the position in the window's own pixels.
+func _send(event: InputEventMouse) -> void:
+	event.position = get_tree().root.get_final_transform() * event.position
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
-	get_viewport().push_input(event, true)
 
 
 func test_a_press_begun_on_the_screen_is_never_a_stroke() -> void:

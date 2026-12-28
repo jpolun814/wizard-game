@@ -162,10 +162,35 @@ func _take_predicted(data: Array) -> Dictionary:
 	return {}
 
 
+## On the server: a person has come in after a cast whose things still stand. The spawner sends
+## them the cast's node from now on, with nothing to run (see `_make`). Gives the node's name, or ""
+## when they are not to be told of it.
+func show_to(peer: int, data: Array, things: Array) -> String:
+	var spell: Spell = SpellData.spells.get(data[0])
+	if spell != null and spell.secret and peer != int(data[9]):
+		return ""
+	for cast: CastNode in _holder.get_children():
+		for thing: Variant in things:
+			if is_instance_valid(thing) and cast.made.has(thing):
+				cast.show_to(peer)
+				return String(cast.name)
+	return ""
+
+
+## On a machine that came in late: what it made again for a cast is that cast's, and ends with it.
+func hold(spawned: String, made: Array) -> void:
+	var cast := _holder.get_node_or_null(NodePath(spawned)) as CastNode
+	if cast != null:
+		cast.made = made
+
+
 ## Runs on every machine, the server included: the same recipe, once.
 func _make(data: Array) -> Node:
 	var cast := CastNode.new()
-	cast.visible_to = data[7]
+	cast.see(data[7])
+	# (sent to one who came in after it: StandingCasts says what of it still stands)
+	if not Net.is_host() and not (data[7] as Array).has(Net.my_id()):
+		return cast
 	var wizard := arena.get_node_or_null(NodePath(String(data[5]))) as Wizard
 	var ahead := _take_predicted(data) if wizard == arena.player else {}
 	if not ahead.is_empty():

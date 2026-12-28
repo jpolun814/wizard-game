@@ -85,7 +85,7 @@ func test_blizzard_freeze_scales_with_level_using_still_share() -> void:
 	var moving := {"wet": false, "oiled": false, "burn_left": 0.0, "burning": false,
 		"frozen": false, "held": false, "held_for": 0.0, "hexed": false, "stone": false,
 		"bear": false, "veil": 0, "submerged": false, "drawing": false, "chanting": false,
-		"dazed": false, "slowed": false, "tangled": false, "strength": Wizard.MAX_STAMINA, "left": {},
+		"dazed": false, "pace": Wizard.SPEED, "strength": Wizard.MAX_STAMINA, "left": {},
 		"vel": Vector2(Wizard.SPEED, 0.0)}
 	var still := moving.duplicate()
 	still["vel"] = Vector2.ZERO
@@ -108,3 +108,15 @@ func test_damage_line_grows_with_level() -> void:
 		var spell: Spell = SpellData.spells[name]
 		assert_eq(spell.damage_line(4), at_four[name], name)
 		assert_eq(spell.damage_line(1), spell.damage, name)
+
+
+## A spell's facts at a level are worked out once and shared, so nobody who asks may write on them.
+func test_the_facts_at_a_level_are_shared_and_cannot_be_written_on() -> void:
+	for spell_name: String in SpellData.spells:
+		var spell: Spell = SpellData.spells[spell_name]
+		for level in [1, 4]:
+			var facts := spell.strikes_at(level)
+			assert_true(is_same(facts, spell.strikes_at(level)), spell_name + " asked twice")
+			assert_true(facts.is_read_only(), spell_name)
+			if facts.has("states"):
+				assert_true((facts["states"] as Dictionary).is_read_only(), spell_name + " states")

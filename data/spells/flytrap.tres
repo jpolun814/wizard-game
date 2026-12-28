@@ -10,6 +10,7 @@ gesture = "jaws"
 cost = 26.0
 span = 3.0
 effect = "Plant a snapping flytrap on the ground."
+applies = Array[String](["dazed"])
 damage = "9 dmg/sec"
 damage_figure = {"key": "bite", "every": 0.9, "tick": 8.0}
 sounds = {"chomp": "flytrap__chomp", "fire": "flytrap__fire", "jaw_snap": "flytrap__jaw_snap"}
@@ -19,6 +20,7 @@ strikes = {
 "half": 28.0,
 "after": 0.5,
 "harm": 24.0,
+"states": {"dazed": 3.0},
 "waits": 60.0,
 "hits_caster": true
 }

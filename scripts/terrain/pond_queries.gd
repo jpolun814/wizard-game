@@ -7,6 +7,7 @@ extends RefCounted
 ## pool does to itself (pouring, freezing, its peril).
 
 const LEAST_ICE := 12.0  # the narrowest slab of ice worth making
+const WASH := 8.0  # how finely a flame is asked against the water (see `washes`)
 
 ## The pool whose liquid has room at a point of the world, or null if there is none.
 static func water_near(tree: SceneTree, point: Vector2) -> Pond:
@@ -15,6 +16,37 @@ static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 			return pond
 	return null
 
+## Whether a pool holds a body that stands, or is thought to stand, with its feet and middle at
+## these (not one in the air of a wreck under the sea).
+static func holds_at(pond: Pond, feet: Vector2, middle: Vector2) -> bool:
+	if pond.deep and AirPocket.holds(pond.get_tree(), middle):
+		return false
+	return pond.wet_at(feet + Vector2(0.0, -4.0)) or pond.wet_at(middle)
+
+## Whether two bodies stand in the same water, wading or under it, so that what runs through it
+## reaches both. Each is {"feet", "center"}: where it stands, or is thought to.
+static func shared(tree: SceneTree, one: Dictionary, other: Dictionary) -> bool:
+	for pond: Pond in tree.get_nodes_in_group("ponds"):
+		if (not pond.lava and holds_at(pond, one["feet"], one["center"])
+				and holds_at(pond, other["feet"], other["center"])):
+			return true
+	return false
+
+## The surface of a pool's water at an x that lies over it, or INF: not lava, and nothing at an x
+## the pool does not span. A flowing pool answers from its grid, the sea of the
+## ocean (fixed water that never flows, so it has no grid) from the top of its box: a wave or a lily
+## pad rides the one as it rides the other.
+static func level_at(pond: Pond, x: float) -> float:
+	if pond.lava:
+		return INF
+	if pond.grid != null:
+		return pond.grid.surface_at(x)
+	# nobody has seen it yet, so its liquid has not begun to flow: it lies as it was dug
+	if x >= pond.global_position.x and x <= pond.global_position.x + pond.width:
+		return pond.global_position.y
+	return INF
+
+
 ## The surface of water at this x that lies at the height `y` or below it, no further below than
 ## `reach` (INF when there is none): what a thing drawn over
 ## a pool settles on. Water above `y` does not count, so nothing floats on a pool that lies over its
@@ -22,7 +54,7 @@ static func water_near(tree: SceneTree, point: Vector2) -> Pond:
 static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> float:
 	var best := INF
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
+		var level := level_at(pond, x)
 		if level < INF and level >= y - 6.0 and level - y <= reach and level < best:
 			best = level
 	return best
@@ -32,7 +64,7 @@ static func surface_below(tree: SceneTree, x: float, y: float, reach: float) -> 
 ## (a pad drawn there floats on it); INF if not.
 static func surface_near(tree: SceneTree, x: float, near: float, reach: float) -> float:
 	for pond: Pond in tree.get_nodes_in_group("ponds"):
-		var level := pond.level_at(x)
+		var level := level_at(pond, x)
 		if level < INF and absf(level - near) <= reach:
 			return level
 	return INF
@@ -44,15 +76,21 @@ static func spill(parent: Node, ground: Terrain, point: Vector2, amount: float,
 	var pond := (_lava_near(parent.get_tree(), point) if molten
 		else water_near(parent.get_tree(), point))
 	if pond == null:
-		pond = Pond.new()
-		pond.lava = molten
-		pond.loose = true
-		pond.width = 32.0
-		pond.depth = 64.0
-		pond.ground = ground
-		pond.position = point - Vector2(16.0, 0.0)
-		parent.add_child(pond)
+		pond = puddle(parent, ground, point - Vector2(16.0, 0.0), molten)
 	pond.pour(point, amount)
+	return pond
+
+
+## An empty puddle of its own, to begin at a point.
+static func puddle(parent: Node, ground: Terrain, at: Vector2, molten := false) -> Pond:
+	var pond := Pond.new()
+	pond.lava = molten
+	pond.loose = true
+	pond.width = 32.0
+	pond.depth = 64.0
+	pond.ground = ground
+	pond.position = at
+	parent.add_child(pond)
 	return pond
 
 ## The puddle of lava that has room at a point of the world, or null if there is none. A pool the
@@ -89,7 +127,9 @@ static func wet_span(pond: Pond, x: float) -> Vector2:
 static func draw_off(pond: Pond, area: Rect2, amount: float) -> float:
 	if pond.grid == null:
 		return 0.0
-	return pond.grid.take(area, amount)
+	var took := pond.grid.take(area, amount)
+	pond.stirred = pond.stirred or took > 0.0
+	return took
 
 
 ## The stretch of surface that ice drawn between two x positions would cover, as
@@ -134,3 +174,31 @@ static func wet_box(pond: Pond) -> Rect2:
 				run[1] - run[0])
 			box = column if not box.has_area() else box.merge(column)
 	return box
+
+
+## Whether a pool's water meets a flame (see Elements): asked in squares of `WASH` wherever the
+## flame lies over the pool. What is under its ice is shut off: ice is solid, and the flame on it
+## reaches no water.
+static func washes(pond: Pond, flame: Touching) -> bool:
+	var over := pond.region().intersection(flame.bounds)
+	if pond.lava or not over.has_area():
+		return false
+	var y := floorf(over.position.y / WASH) * WASH
+	while y < over.end.y:
+		var x := floorf(over.position.x / WASH) * WASH
+		while x < over.end.x:
+			var square := Rect2(x, y, WASH, WASH)
+			var level := level_at(pond, square.get_center().x)
+			if level > square.position.y and level < square.end.y:  # (no water over its surface)
+				square = Rect2(x, level, WASH, square.end.y - level)
+			if (pond.wets(square.get_center()) and not _iced_over(pond, square.get_center().x)
+					and flame.meets_box(square)):
+				return true
+			x += WASH
+		y += WASH
+	return false
+
+
+static func _iced_over(pond: Pond, x: float) -> bool:
+	var level := level_at(pond, x)
+	return level < INF and pond.covers(Vector2(x, level))

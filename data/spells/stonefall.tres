@@ -17,7 +17,7 @@ strikes = {
 "by": "sky",
 "passes": ["leaves"],
 "begins": 175.0,
-"half": 36.0,
+"half": 18.0,
 "after": 0.45,
 "harm": 30.0,
 "throw": 200.0,

@@ -12,6 +12,7 @@ old rectangle.
 - `scripts/terrain/pond.gd` (`Pond`): still the node everything finds by the `"ponds"` group, with the same `width`, `depth`, `lava`, `freeze_span` and
   `danger_at`. Its liquid is a `LiquidGrid` over `region()`: the pool plus `SIDE` px to each side and `BELOW` below, room for liquid to run into a
   pit. Ask `wet_at(point)`, `surface_at(x)` and `holds(body)` rather than using the pool's rectangle, which only says where the pool began.
+  Lava burns a body as it goes in and again each half second it stays (`LavaBurn`, counted per body by `HarmClock`; the Lava Surge's flame shares the count).
 - `Terrain.solid_at(point)`: what the liquid takes for ground. Tiled worlds use the tiles when no outline is near and the smoothed outlines
   (`RockWorld.solid_at`) beside an edge; the waiting room uses its height line. `Terrain` sends `about_to_change` and `changed` when a pit is dug,
   and a pool makes its grid at once on the first, then reads the new ground and wakes on the second.
@@ -60,7 +61,7 @@ Water puts fire out by three separate rules, not one law: a pond ends any fire s
 
 - Pools nobody has seen are still the old rectangle for everything that asks `Pond` directly.
 - Liquids do not mix: lava and water in one grid do not meet.
-- Water the spells make is simulated on each machine on its own; a network game does not send liquid, so two machines can differ in small ways.
+- Water the spells make is simulated on each machine on its own; a network game sends liquid only to one who comes in late (`PondTelling`: the pools that have been drawn from or poured into, and the puddles), so two machines can differ in small ways. Lava poured by an eruption is not sent.
 - Only the spells that use water do anything with it (Geyser, Tide Surf, Frost Bridge, Lily Pads). The owner said Blizzard and the ice spells are not water spells in this sense.
 
 ## Tests

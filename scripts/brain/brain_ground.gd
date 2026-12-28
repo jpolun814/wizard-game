@@ -84,6 +84,19 @@ static func falls_on(does: Dictionary, over: Dictionary) -> bool:
 	return true
 
 
+## Whether what stands at these feet stands on what can be dug, the rock or a ridge of the peaks,
+## not on a bough or a plank over it (a Sinkhole drawn there opens below them). The first thing met
+## from just over the feet down, over the depth of a plank's wood; with nothing there, the rock is
+## taken to be under them.
+func on_rock(feet: Vector2) -> bool:
+	var depth := Vector2(0.0, SpellTargets.IN_WOOD)
+	var hit := look_along(feet - depth, feet + depth, SpellTargets.STANDS)
+	if hit.is_empty():
+		return true
+	var body: CollisionObject2D = hit["collider"]
+	return body.collision_layer & 1 != 0 or body.get_parent() is MountainRidges
+
+
 ## Whether there is a ceiling over a point that an icicle could hang from.
 func ceiling_over(point: Vector2) -> bool:
 	if not wizard.eyes.on_screen(point):
@@ -108,21 +121,18 @@ func bad_drop(dx: float) -> bool:
 	return wizard.nav != null and not wizard.nav.can_stand(brain.tile_of(ground))
 
 
-## Whether lava or burning ground lies within `far` past someone, on the side away from here.
-func lava_beyond(feet: Vector2, far: float) -> bool:
-	var away := signf(feet.x - wizard.global_position.x)
-	for k in range(1, int(far / ArenaGen.TILE) + 1):
-		var there := Vector2(feet.x + away * k * ArenaGen.TILE, feet.y - 6.0)
-		if not wizard.eyes.on_screen(there):
-			break  # (what lies past the screen is not seen)
-		if away != 0.0 and brain.danger.lethal_at(there):
-			return true
-	return false
-
-
 ## Whether what someone stands on is a thing a flame takes from under them (ice over water, lily
-## pads).
+## pads). A flame's throw asks it at every place weighed, and within a frame the answer stands,
+## as what it has worked out about places does (`BrainNotice.worked`).
 func on_a_bridge(other: Wizard) -> bool:
+	var worked: Dictionary = brain.notice.worked()
+	var bridged: Dictionary = worked.get_or_add("bridged", {})
+	if not bridged.has(other):
+		bridged[other] = _carried(other)
+	return bridged[other]
+
+
+func _carried(other: Wizard) -> bool:
 	# what carries them is seen with them, or not at all
 	if brain.sight.is_lure(other) or not wizard.eyes.sees_node(other):
 		return false
@@ -136,12 +146,25 @@ func on_a_bridge(other: Wizard) -> bool:
 
 
 ## Whether there is a thicket of thorns along the ground at a point.
-func thicket_at(at: Vector2) -> bool:
-	for node in brain.notice.bearing_on(&"danger", at):
-		if (node is Bramble and not node.line.is_empty()
-				and GestureTemplates.bounds(node.line).grow(40.0).has_point(at)):
+func thicket_at(at: Vector2, wider := 0.0) -> bool:
+	var worked: Dictionary = brain.notice.worked()
+	if not worked.has("thickets"):
+		worked["thickets"] = _thickets()
+	for box: Rect2 in worked["thickets"]:
+		if box.grow_individual(wider, 0.0, wider, 0.0).has_point(at):
 			return true
 	return false
+
+
+## Where the thickets it knows of are. A flame's throw asks at every place weighed, and every thing
+## that harms was gone through for each: they are picked out once, for as long as what it has seen
+## stands.
+func _thickets() -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	for node in brain.notice.bearing_on(&"danger"):
+		if node is Bramble and not node.line.is_empty():
+			boxes.append(GestureTemplates.bounds(node.line).grow(40.0))
+	return boxes
 
 
 ## Whether a body can be walked along the ground to a distance sideways without a wall in the way

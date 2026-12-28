@@ -14,6 +14,18 @@ const WIDTHS := 12     # the stream tiles come in widths of 4, 8 ... 48
 const FRAMES := 4
 const FPS := 10.0
 const MOUND_WIDTHS := [24, 48, 72]
+const MOUND_TALL := 14.0
+const MOUND_RISE := 13.0  # how far over its foot a mound's top row is drawn
+const SIDES := 8          # the stretches each side of a column is shaped in
+
+# mound width -> its picture, and [wide, high, narrows] -> the shape of a column
+static var _mounds := {}
+static var _columns := {}
+
+
+## How wide a stream asked to be `width` across is drawn: the nearest of the tiles.
+static func tile_width(width: float) -> float:
+	return float(clampi(roundi(width / 4.0), 1, WIDTHS)) * 4.0
 
 
 ## Lays a stream along a path. `widths` and `alphas` say how wide (pixels across) and how solid it
@@ -38,8 +50,8 @@ static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: Packe
 			var t := along / length
 			var width := lerpf(widths[k], widths[k + 1], t)
 			var alpha := lerpf(alphas[k], alphas[k + 1], t)
-			var row := clampi(roundi(width / 4.0) - 1, 0, WIDTHS - 1) + (WIDTHS if both else 0)
-			var w := float((row % WIDTHS) + 1) * 4.0
+			var w := tile_width(width)
+			var row := int(w / 4.0) - 1 + (WIDTHS if both else 0)
 			var source := Rect2(frame * TILE_LONG, row * MAX_WIDTH + (MAX_WIDTH - w) * 0.5, TILE_LONG, w)
 			canvas.draw_set_transform((from + way * t).round(), angle, Vector2(1.0, flip))
 			canvas.draw_texture_rect_region(STREAM,
@@ -50,16 +62,61 @@ static func stream(canvas: CanvasItem, points: PackedVector2Array, widths: Packe
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
+## How wide the mound under a column `wide` across is, `swell` of the way to its burst.
+static func mound_for(wide: float, swell: float) -> float:
+	return wide * (0.6 + 0.5 * swell) * 1.4
+
+
 ## Water welling up on the ground, standing on `foot`: the size of mound nearest to `width`.
 static func mound(canvas: CanvasItem, foot: Vector2, width: float, alpha: float) -> void:
+	var picture := _mound_picture(width)
+	var size := picture.get_size()
+	canvas.draw_texture_rect(picture,
+		Rect2((foot + Vector2(-size.x * 0.5, -MOUND_RISE)).round(), size), false,
+		Color(1.0, 1.0, 1.0, alpha))
+
+
+## The shape of a column of water as it is drawn, from its foot: `high` up, `wide` across at the
+## foot and `narrows` of that at the top, on the mound it has burst out of. (The ripple along its
+## edges and the steps of its tiles move them about a pixel to either side of this.)
+static func column(wide: float, high: float, narrows: float) -> Drawn:
+	var up := roundf(high)
+	var key := [wide, up, narrows]
+	if not _columns.has(key):
+		var picture := _mound_picture(mound_for(wide, 1.0))
+		var corner := Vector2(-picture.get_width() * 0.5, -MOUND_RISE)
+		var out := Drawn.of([picture], corner).outlines.duplicate()
+		if up > 0.0:
+			var left := PackedVector2Array()
+			var right := PackedVector2Array()
+			for k in SIDES + 1:
+				var t := float(k) / SIDES
+				var half := column_width(wide, narrows, t) * 0.5
+				left.append(Vector2(-half, -up * t))
+				right.append(Vector2(half, -up * t))
+			right.reverse()
+			out.append(left + right)
+		_columns[key] = Drawn.new(out)
+	return _columns[key]
+
+
+## How wide such a column is a share `t` of the way up it.
+static func column_width(wide: float, narrows: float, t: float) -> float:
+	return wide * lerpf(1.0, narrows, t * t)
+
+
+static func _mound_picture(width: float) -> AtlasTexture:
 	var best := 0
 	for k in MOUND_WIDTHS.size():
 		if absf(MOUND_WIDTHS[k] - width) < absf(MOUND_WIDTHS[best] - width):
 			best = k
-	var x := 0
-	for k in best:
-		x += MOUND_WIDTHS[k]
 	var w: int = MOUND_WIDTHS[best]
-	canvas.draw_texture_rect_region(MOUND,
-		Rect2((foot + Vector2(-w * 0.5, -13.0)).round(), Vector2(w, 14.0)), Rect2(x, 0.0, w, 14.0),
-		Color(1.0, 1.0, 1.0, alpha))
+	if not _mounds.has(w):
+		var x := 0
+		for k in best:
+			x += MOUND_WIDTHS[k]
+		var cut := AtlasTexture.new()
+		cut.atlas = MOUND
+		cut.region = Rect2(x, 0.0, w, MOUND_TALL)
+		_mounds[w] = cut
+	return _mounds[w]

@@ -62,8 +62,9 @@ func test_adrenaline_strengthens_stings_and_thorns() -> void:
 	swarm.setup("Insect Plague", victim.center() + Vector2(0.0, 30.0), 0.0)
 	swarm.set_physics_process(false)
 	await wait_physics_frames(3)
+	swarm._stung[victim.get_instance_id()] = 2.0
 	swarm._sting()
-	assert_eq(_lost(victim), roundi(InsectPlague.STING * Wizard.ADRENALINE_DEALT), "Insect Plague")
+	assert_eq(_lost(victim), roundi(2.0 * Wizard.ADRENALINE_DEALT), "Insect Plague")
 	swarm.free()
 	TestStage.reset_wizard(victim, _spot)
 	var thorns := Bramble.new()
@@ -292,8 +293,10 @@ func test_a_turned_blow_leaves_no_striker_behind() -> void:
 	stats.strike(null)
 	victim.veil = 9
 	victim.veil_cool = 0.0
+	plague._stung[victim.get_instance_id()] = 2.0
 	plague._sting()
 	assert_true(stats.last_striker_is_cleared(), "Insect Plague")
+	assert_lt(victim.veil, 9, "it reached the veil")
 	# (the three that say who struck only through SpellTargets.hurt, and a footfall in thorns)
 	var octopus := Octopus.new()
 	octopus.caster = striker
@@ -482,7 +485,7 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	var recorder := MatchRecorder.new()
 	recorder.arena = _lab
 	_lab.add_child(recorder)
-	var written: Array = _lab.state.record_recent
+	var written: Array = recorder.recent
 	written.clear()
 	var logged := []
 	victim.died.connect(func() -> void: logged.append_array(written.map(

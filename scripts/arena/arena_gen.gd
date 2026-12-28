@@ -24,7 +24,6 @@ const GROUND_Y := GROUND_ROW * TILE  # where the ground sits on a flat stretch
 const DEPTH := 12
 const WALL_TOP := -14    # the side walls rise this high, well above anything you can reach
 const MAX_DIP := 1.2     # how far, in rows, the ground may drop below the flat line in a valley
-const SPAWN_CLEAR_ROWS := 3  # a character needs this many rows of air above the ground to stand
 
 ## What a cell is made of. GROUND is the biome's earth, STONE is rock.
 const GROUND := 0

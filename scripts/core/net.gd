@@ -31,6 +31,8 @@ const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this
 # answering for several seconds, longer on a slow one; 30 s is ENet's own longest, and in line with
 # other games. A game that is quit says so at once: this is only for one that vanishes.
 const SILENT_MS := 30000
+# what a person is told when they could not get in
+const NOT_JOINED := "Check the address and try again."
 const ROCK_REACH := 1500.0  # px: the boulders a person is told of are the ones this near them
 const SEATS := WorldGraph.PLAYERS  # wizards in a match; the seats nobody takes are played by brains
 
@@ -63,8 +65,7 @@ var connections := {}
 # peer id -> that person's records waiting to be run (NetInput.Queue); only the server fills it.
 # _gates counts each person's packets for the rate limit.
 var queues := {}
-# --netserver (Stage 3). snaps is what a client has been sent, for drawing the others (not yet drawn
-# from it).
+# --netserver (Stage 3).
 var netserver := false
 # true on the dedicated server (--netserver) and on a person's machine joined to one: the server
 # drives each person's wizard, so the person's machine predicts it and sends its records. A joining
@@ -76,16 +77,21 @@ var server_drives := false
 var input_ticks := 0
 # the last of this person's records the server has applied, as the newest snapshot says (the ack)
 var acked := 0
-var snaps := NetSnapshot.Buffer.new()
 ## What the dedicated server tells each person of the wizards and spells around them (see Interest).
 var interest := Interest.new()
 var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one made for the seat
 ## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
+# true on a machine joined to a --server game, which is told that nobody is at its host
+var _host_unmanned := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refused := false  # the host turned this machine away (protocol); the reason outlives the drop
 var _scenes := {}  # peer id -> the scene that peer last said it is in
+var _later := {}  # peer id -> true: it came into this machine's scene after this machine had
+# who is in the game has changed, and it is yet to be told (see _tell_later), the roster too
+var _telling := false
+var _roster_news := false
 var _upnp: UPNP
 var _upnp_thread: Thread
 # the name a log was sent under -> where it lies on this machine, until the one that keeps it says
@@ -97,6 +103,8 @@ var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person ha
 var _held := NetSnapshot.Held.new()  # on a person's machine: the snapshots to take deltas from
 var _sent_bytes := 0
 var _sent_count := 0
+# the newest record of this person's that has been sent on the reliable line (see NetInput.due)
+var _sure_tick := 0
 
 
 ## The port a game is opened and joined on: the usual one, unless the environment says otherwise
@@ -216,6 +224,7 @@ func host() -> Error:
 	queues = {}
 	_gates = NetInput.Gates.new()
 	_ticks = 0
+	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
 	var error := enet.create_server(_port(), SEATS - 1)
 	if error != OK:
@@ -226,6 +235,7 @@ func host() -> Error:
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
 	roster = [1]
 	_scenes = {}
+	_later = {}
 	roster_changed.emit()
 	return OK
 
@@ -254,29 +264,39 @@ func join(address: String) -> Error:
 	multiplayer.multiplayer_peer = peer
 	roster = []
 	_scenes = {}
+	_later = {}
 	return OK
 
 
-## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone.
+## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone at
+## once; what was said before this still reaches the others (see NetLeaving).
 func leave() -> void:
 	if online():
-		multiplayer.multiplayer_peer.close()
+		NetLeaving.let_go(self, multiplayer.multiplayer_peer)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
 	_scenes = {}
+	_later = {}
 	connections = {}
 	queues = {}
 	_gates = NetInput.Gates.new()
+	# what the last game's server told this machine, or what this machine told its people: a tick or
+	# a peer number (the host is always 1) says something else in the next game
+	_held = NetSnapshot.Held.new()
+	_lines = {}
+	watching = []
+	_fall_told = null
+	looks = NetLooks.new(self)
+	_sent_bytes = 0
+	_sent_count = 0
 	scene = ""
 	server_drives = netserver
+	_host_unmanned = false
 	input_ticks = 0
+	_sure_tick = 0
 	acked = 0
 
 
-## The addresses others on this network can reach the host at: the IPv4 ones of its real network
-## cards, leaving out the loopback and
-## the virtual adapters that programs such as WSL, Hyper-V or VirtualBox add, which nobody else can
-## reach.
 ## A person's seat: their place in the roster, or -1 for someone not in it.
 func seat_of(peer: int) -> int:
 	return roster.find(peer)
@@ -298,12 +318,17 @@ func _said_style(look: String) -> void:
 
 ## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
 ## where the seats of any who left
-## are given up.
+## are given up. Keeping out takes two steps: the engine's refusal turns away those who have not
+## connected yet, and those who have but are still being checked (SceneMultiplayer's
+## authentication) are dropped, so that nobody is let in behind a shut door.
 func set_open(open: bool) -> void:
 	if not (online() and is_host()):
 		return
 	multiplayer.refuse_new_connections = not open
-	if open and roster.has(0):
+	if not open:
+		for peer: int in (multiplayer as SceneMultiplayer).get_authenticating_peers():
+			kick(peer, "not in yet when the match began")
+	elif roster.has(0):
 		roster = roster.filter(func(peer: int) -> bool: return peer != 0)
 		_set_roster.rpc(roster)
 		roster_changed.emit()
@@ -317,12 +342,21 @@ func set_open(open: bool) -> void:
 ## sent here.
 func enter_scene(name: String) -> void:
 	scene = name
+	_later.clear()  # (whose word came before this was here before)
 	# (nothing is said down a line that has closed: a scene that is freed as the game ends)
 	if (online()
 		and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
-		_said_scene.rpc(name)
+		_said_scene.rpc(name, true)
 		say_style()
 	scenes_changed.emit()
+
+
+## Whether a machine came into this scene after this one had: what it has of the world as spells
+## have left it, it got from those who were here. A machine says whether it is just coming in, or
+## telling where it already is to one who has connected, and its words arrive in the order it sent
+## them.
+func came_later(peer: int) -> bool:
+	return _later.has(peer)
 
 
 ## The other machines in the same scene as this one.
@@ -406,8 +440,13 @@ func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _said_scene(name: String) -> void:
-	_scenes[multiplayer.get_remote_sender_id()] = name
+func _said_scene(name: String, coming_in: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	_scenes[sender] = name
+	if coming_in and name == scene and scene != "":
+		_later[sender] = true
+	else:
+		_later.erase(sender)
 	scenes_changed.emit()
 
 
@@ -417,15 +456,15 @@ func _said_scene(name: String) -> void:
 
 func _on_peer_connected(peer: int) -> void:
 	if scene != "":
-		_said_scene.rpc_id(peer, scene)  # the newcomer learns where this machine is
+		_said_scene.rpc_id(peer, scene, false)  # the newcomer learns where this machine is
 	# and who this person is playing
 	_said_style.rpc_id(peer, looks.look_of(my_id()))
 	if is_host() or peer == 1:  # (each end of a line waits for the other)
 		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):
 		roster.append(peer)
-		_set_roster.rpc(roster)
-		roster_changed.emit()
+		_roster_news = true
+		_tell_later()
 
 
 ## A connection starts here, before anyone is told it has joined. The joining game (not the host)
@@ -441,12 +480,24 @@ func _on_peer_authenticating(peer: int) -> void:
 ## refusal, so the joiner shows why it was turned away.
 func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 	var word := data.get_string_from_utf8()
-	if word == NetJoin.OK or word == NetJoin.OK_SERVER:
-		server_drives = word == NetJoin.OK_SERVER
+	if [NetJoin.OK, NetJoin.OK_SERVER, NetJoin.OK_UNMANNED].has(word):
+		_take_welcome(word)
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
 	elif word == NetJoin.REFUSED:
 		_refused = true  # _drop keeps this reason for the first screen
 		_drop.call_deferred(NetJoin.REFUSED)  # (not inside the poll that brought the word)
+
+
+## What the host's word says of the game joined.
+func _take_welcome(word: String) -> void:
+	server_drives = word == NetJoin.OK_SERVER
+	_host_unmanned = word == NetJoin.OK_UNMANNED
+
+
+## True for a seat in the roster with no person at it: the first, the host's, of a dedicated
+## server's game. A brain plays that wizard there.
+func nobody_at(peer: int) -> bool:
+	return peer == 1 and (dedicated or server_drives or _host_unmanned)
 
 
 ## The host's check of a joiner's hello. A game with another protocol is told to update and is not
@@ -461,7 +512,7 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
-	scene_mp.send_auth(peer, (NetJoin.OK_SERVER if netserver else NetJoin.OK).to_utf8_buffer())
+	scene_mp.send_auth(peer, NetJoin.welcome(netserver, dedicated).to_utf8_buffer())
 	scene_mp.complete_auth(peer)
 	_gates.of(peer)
 
@@ -554,8 +605,8 @@ func _wizard_of(peer: int) -> Wizard:
 	return shown.current.find_child(WizardNet.name_for(peer), true, false) as Wizard
 
 
-## A client's side of the server's snapshot: the others are kept (snaps) and this machine's own
-## wizard is corrected from it (WizardPredict.reconcile). Only the server may send one.
+## A client's side of the server's snapshot: who is shown and who has fallen, the rocks, and this
+## machine's own wizard, corrected from it (WizardPredict.reconcile). Only the server may send one.
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _receive_snapshot(packet: PackedByteArray) -> void:
 	var snap: Variant = NetSnapshot.decode(packet, _held.snaps)
@@ -564,7 +615,6 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 	_held.keep(snap)
 	if not is_host():
 		_receive_snapshot_ack.rpc_id(1, snap["tick"])
-	snaps.add({"tick": snap["tick"], "bodies": snap["bodies"]})
 	acked = snap["ack"]
 	watching = snap["watch"]
 	var shown := _the_host()
@@ -606,6 +656,16 @@ func _receive_snapshot_ack(tick: int) -> void:
 ## person who sends faster than the limit is disconnected (NetInput).
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_records(packet: PackedByteArray) -> void:
+	_take_records(packet, false)
+
+
+## The same records once more, on the reliable line, so that none is ever lost (NetInput).
+@rpc("any_peer", "call_remote", "reliable", NetInput.SURE_CHANNEL)
+func _receive_records_surely(packet: PackedByteArray) -> void:
+	_take_records(packet, true)
+
+
+func _take_records(packet: PackedByteArray, sure: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not is_host() or not connections.has(sender):
 		return
@@ -618,13 +678,24 @@ func _receive_records(packet: PackedByteArray) -> void:
 	if records == null:
 		print("server: ignored a malformed input packet from %s" % connections[sender]["uuid"])
 		return
+	var queue := NetInput.queue_in(queues, sender)
 	if is_here(sender):  # (keys pressed in another scene do not move their wizard in this one)
-		NetInput.queue_in(queues, sender).add(records)
+		var missed := queue.add(records, sure)
+		if missed > 0:
+			print("server: %d ticks of input missing before tick %d from %s" % [missed,
+				(records as Array)[-1].tick, connections[sender]["uuid"]])
+	else:
+		queue.away = true
 
 
-## The joined person's side: sends its last few records to the server in one packet.
+## The joined person's side: sends its last few records to the server in one packet, and every
+## few ticks a packet of those not yet sent surely.
 func _send_records(recent: Array) -> void:
 	_receive_records.rpc_id(1, NetInput.encode(recent.slice(-NetInput.RECORDS_PER_PACKET)))
+	var due := NetInput.due(recent, _sure_tick)
+	if not due.is_empty():
+		_sure_tick = (due[-1] as InputRecord).tick
+		_receive_records_surely.rpc_id(1, NetInput.encode(due))
 
 
 ## The host's one way of dropping a person, with the reason in its log. SceneMultiplayer says
@@ -638,6 +709,7 @@ func kick(peer: int, why: String) -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_scenes.erase(peer)
+	_later.erase(peer)
 	looks.forget(peer)
 	queues.erase(peer)
 	_gates.forget(peer)
@@ -646,12 +718,32 @@ func _on_peer_disconnected(peer: int) -> void:
 	if connections.has(peer):
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)
-	scenes_changed.emit()
 	if is_host() and roster.has(peer):
 		if multiplayer.refuse_new_connections:
 			roster[roster.find(peer)] = 0  # a match is under way: the seat stays, empty
 		else:
 			roster.erase(peer)
+		_roster_news = true
+	_tell_later()
+
+
+## Who is here has changed. It is noted at once and told once the engine has done with the word of
+## it: two who go in the same moment are read together, and while the first is heard of the second
+## still stands in the engine's list with its line gone, where anything sent to it is an error.
+func _tell_later() -> void:
+	if not _telling:
+		_telling = true
+		_tell_the_news.call_deferred()
+
+
+func _tell_the_news() -> void:
+	_telling = false
+	var roster_too := _roster_news
+	_roster_news = false
+	if not online():
+		return  # (this machine has left the game since)
+	scenes_changed.emit()
+	if roster_too:
 		_set_roster.rpc(roster)
 		roster_changed.emit()
 
@@ -667,11 +759,14 @@ func _on_connected() -> void:
 
 
 func _on_failed() -> void:
-	_drop("Check the address and try again.")
+	_drop(NOT_JOINED)
 
 
+## A person is in the game once the host has sent them the roster, which it does only for those it
+## has let in. A line that ends before that is a join that failed, though the engine counts it as
+## connected: the host dropped them as the door shut, or refused them at a shut door without a word.
 func _on_server_gone() -> void:
-	_drop("The host has left the game.")
+	_drop(NOT_JOINED if roster.is_empty() else "The host has left the game.")
 
 
 ## The host that is showing the game (this is an autoload, which no scene hands it to).

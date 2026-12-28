@@ -136,8 +136,7 @@ static func relieve(body: Node) -> void:
 			body.set(state, 0.0)
 	if body.has_method("thaw"):
 		body.thaw()
-	if "lungs" in body:
-		body.lungs.smother(false)
+	Vacuum.let_go_of(body.get_tree(), body)
 	Hemorrhage.close_all(body.get_tree(), body)
 
 
@@ -153,7 +152,6 @@ static func put_out(body: Node) -> void:
 static func live(body: Node, delta: float) -> void:
 	if not alive(body) or not body.is_inside_tree():
 		return
-	var at: Vector2 = body.center()
 	var tree := body.get_tree()
 	var left: float = body.get_meta("substance_look", 0.0) - delta
 	if body.is_burning():
@@ -164,7 +162,7 @@ static func live(body: Node, delta: float) -> void:
 		body.set_meta("burn_in", bite)
 	if left <= 0.0:
 		left = 0.1
-		if Elements.soaked_at(tree, at):
+		if Elements.soaked(tree, Touching.of(body)):
 			soak(body, 1.0)
 		show(body)
 	body.set_meta("substance_look", left)

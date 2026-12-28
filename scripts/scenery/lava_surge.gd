@@ -11,8 +11,6 @@ const PERIOD := 13.0
 const BUBBLING := 2.2  # seconds of bubbling before the swell
 const SWELL := 2.6     # seconds the flame stands
 const HEIGHT := 90.0   # how high the flame stands over the surface
-const DAMAGE := 8
-const TICK := 0.5
 const POINT_GAP := 32.0  # how far apart the points are that say where the flame is
 
 var width := 160.0
@@ -20,7 +18,6 @@ var phase := 0.0     # seconds this lake is behind the others, so they do not al
 var seconds := 0.0   # the world's age: the world sets it each frame
 
 var _fire: Node2D  # the flames over the lake while it swells
-var _tick := 0.0
 var _bubble := 0.0
 
 
@@ -62,13 +59,12 @@ func _physics_body(delta: float) -> void:
 		_bubble = 0.2
 		Fx.burst(get_parent(), global_position + Vector2(Dice.looks.randf() * width, 0.0),
 			Color(1.0, 0.5, 0.15), 4, 60.0, 0.5, true)
-	_tick -= delta
-	if stands() and _tick <= 0.0:
-		_tick = TICK
+	if stands():
 		var zone := _flame()
-		for body: Node2D in SpellTargets.all(get_tree()):
-			if zone.has_point(SpellTargets.center_of(body)) and not (body is Wizard and body.is_likeness()):
-				SpellTargets.hurt(body, DAMAGE, "Fire", false, true)
+		for body: Node2D in Touching.touched(get_tree(), Touching.box(zone.size),
+				Transform2D(0.0, zone.get_center())):
+			if not (body is Wizard and body.is_likeness()):
+				LavaBurn.burn(body)  # the lake's own fire: flame and lava together burn no faster than one
 
 
 ## Whether the flame is high enough to burn.
@@ -109,5 +105,6 @@ func danger_at(point: Vector2) -> bool:
 	var into := _into()
 	if into < BUBBLING - 1.0 or into > BUBBLING + SWELL:
 		return false
-	return (point.x > global_position.x - 8.0 and point.x < global_position.x + width + 8.0
-			and point.y > global_position.y - HEIGHT - 8.0 and point.y < global_position.y + 20.0)
+	# (the flame at its fullest)
+	return Touching.would_touch_box(Rect2(global_position + Vector2(0.0, -HEIGHT),
+		Vector2(width, HEIGHT + 10.0)), point)

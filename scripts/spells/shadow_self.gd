@@ -85,7 +85,7 @@ func _appear(at: Vector2, seconds: float) -> void:
 	visible = true
 	left = seconds
 	taken = 0.0
-	facing = master.facing
+	facing = WizardStance.turned(master)
 	sprite.play("idle")
 	Fx.burst(get_parent(), center(), SpellData.SCHOOL_COLORS["Shadow"], 14, 110.0, 0.5, true)
 	Sfx.cue("Shadow Cast", "appear", center(), -4.0)
@@ -95,7 +95,7 @@ func _appear(at: Vector2, seconds: float) -> void:
 func hear(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary) -> void:
 	if dead:
 		return
-	_waiting.append({"ticks": BEHIND, "facing": master.facing, "spell": spell,
+	_waiting.append({"ticks": BEHIND, "facing": WizardStance.turned(master), "spell": spell,
 		"targeting": targeting, "origin": origin,
 		"aim": aim, "info": info.duplicate(true)})
 
@@ -189,7 +189,7 @@ func take_damage(_amount: int, _grace_hit := true, _projectile := false, _source
 	pass
 
 
-func heal(_amount: float) -> void:
+func heal(_amount: float, _predicted := false) -> void:
 	pass
 
 
@@ -213,9 +213,18 @@ func pull(_force: Vector2, _delta: float) -> void:
 	pass
 
 
+func push(_impulse: Vector2) -> void:
+	pass
+
+
 func _draw() -> void:
 	pass  # (no shadow on the ground under a shadow)
 
 
 func _on_animation_finished() -> void:
 	pass  # (a wizard's fallen body fades away: this one never falls)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["left", "taken", "_spot", "facing"])

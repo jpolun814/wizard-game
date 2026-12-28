@@ -27,6 +27,9 @@ var pace := Wizard.SPEED
 var time := 0.0
 var drive := {}                # a drive that is on, and when it began
 var drive_from := 0.0
+# half its width and the room it needs: a wizard's, or those of the form it has (see FormBody)
+var half := HALF
+var tall := TALL
 # places of rising air: {"at": the foot of it, "lift": the effect}
 var lifts: Array[Dictionary] = []
 var jets: Array[Dictionary] = []    # places that throw: {"at", "throw", "from", "to", "next"}
@@ -50,6 +53,8 @@ func copy() -> MoveBody:
 	other.time = time
 	other.drive = drive
 	other.drive_from = drive_from
+	other.half = half
+	other.tall = tall
 	other.lifts = lifts
 	for jet in jets:
 		other.jets.append(jet.duplicate())
@@ -154,8 +159,8 @@ func fly(dir: float, until: float) -> bool:
 		# across
 		if vx != 0.0:
 			var nx := x + vx * STEP
-			var side := int((nx + (HALF if vx > 0.0 else -HALF)) / TILE) if nx > HALF else -1
-			var head := int((y - TALL) / TILE) if y > TALL else 0
+			var side := int((nx + (half if vx > 0.0 else -half)) / TILE) if nx > half else -1
+			var head := int((y - tall) / TILE) if y > tall else 0
 			var foot := int((y - corner) / TILE) if y > corner else 0
 			if side < 0 or side >= width:
 				nx = x
@@ -179,12 +184,12 @@ func fly(dir: float, until: float) -> bool:
 			x = nx
 		# up or down
 		var ny := y + vy * STEP
-		var c0 := maxi(int((x - HALF + 2.0) / TILE), 0)
-		var c1 := mini(int((x + HALF - 2.0) / TILE), width - 1)
+		var c0 := maxi(int((x - half + 2.0) / TILE), 0)
+		var c1 := mini(int((x + half - 2.0) / TILE), width - 1)
 		if vy < 0.0:
-			var r := int((ny - TALL) / TILE) if ny > TALL else -1
+			var r := int((ny - tall) / TILE) if ny > tall else -1
 			if r >= 0 and r < height and (solid[r * width + c0] != 0 or solid[r * width + c1] != 0):
-				ny = float(r + 1) * TILE + TALL
+				ny = float(r + 1) * TILE + tall
 				vy = 0.0
 		elif ny + 0.5 > 0.0:
 			var r := int((ny + 0.5) / TILE)
@@ -222,17 +227,15 @@ func tick(dir: float) -> void:
 			drive = {}
 	for place in lifts:
 		var lift: Dictionary = place["lift"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (place["at"] as Vector2)
-		if absf(off.x) <= float(lift["wide"]) * 0.5 and off.y <= 30.0 and off.y >= -float(lift["high"]):
+		# (the column an Updraft asks about: see Updraft._holds)
+		if Touching.stood_in(at, Touching.column(place["at"], float(lift["wide"]), float(lift["high"]))):
 			speed_y = Motion.lifted(lift, speed_y, STEP)
 			grounded = false
 	for jet in jets:
 		if time < jet["next"] or time < jet["from"] or time > jet["to"]:
 			continue
 		var throw: Dictionary = jet["throw"]
-		var off := at + Vector2(0.0, -Wizard.BODY_HEIGHT * 0.5) - (jet["at"] as Vector2)
-		if absf(off.x) <= float(throw.get("wide",
-			40.0)) * 0.5 + 8.0 and off.y <= 30.0 and off.y >= -float(throw.get("high", 60.0)):
+		if _in_column(at, jet["at"], throw):
 			thrown(Motion.thrown(throw, jet["way"]))
 			jet["next"] = time + float(throw["every"]) if throw.has("every") else INF
 	if stood:
@@ -250,23 +253,23 @@ func tick(dir: float) -> void:
 func _move(by: Vector2) -> void:
 	if by.x != 0.0:
 		var x := at.x + by.x
-		var side := x + signf(by.x) * HALF
-		if map.solid_span(side, at.y - TALL, at.y - (CORNER if launched else SNAG)):
+		var side := x + signf(by.x) * half
+		if map.solid_span(side, at.y - tall, at.y - (CORNER if launched else SNAG)):
 			var column := floorf(side / TILE)
-			x = column * TILE - HALF - 0.1 if by.x > 0.0 else (column + 1.0) * TILE + HALF + 0.1
+			x = column * TILE - half - 0.1 if by.x > 0.0 else (column + 1.0) * TILE + half + 0.1
 			air_x = 0.0
 			shove.x = 0.0
 		at.x = x
 	var y := at.y + by.y
 	if by.y < 0.0:
 		grounded = false
-		if map.solid_row(at.x - HALF + 2.0, at.x + HALF - 2.0, y - TALL):
-			y = (floorf((y - TALL) / TILE) + 1.0) * TILE + TALL
+		if map.solid_row(at.x - half + 2.0, at.x + half - 2.0, y - tall):
+			y = (floorf((y - tall) / TILE) + 1.0) * TILE + tall
 			speed_y = 0.0
 			drive = {}
 		at.y = y
 	else:
-		var hit := map.solid_row(at.x - HALF + 2.0, at.x + HALF - 2.0, y + 0.5)
+		var hit := map.solid_row(at.x - half + 2.0, at.x + half - 2.0, y + 0.5)
 		if hit:
 			at.y = floorf((y + 0.5) / TILE) * TILE
 			speed_y = 0.0
@@ -280,15 +283,30 @@ func _move(by: Vector2) -> void:
 ## Forgets what can no longer move it, going this way: air it has left behind, jets that are over.
 func leave_behind(dir: float) -> void:
 	for k in range(lifts.size() - 1, -1, -1):
-		var off: float = at.x - (lifts[k]["at"] as Vector2).x
-		if dir != 0.0 and off * dir > float(lifts[k]["lift"]["wide"]) * 0.5:
+		if _past(lifts[k]["at"], lifts[k]["lift"], dir):
 			lifts = lifts.duplicate()
 			lifts.remove_at(k)
 	for k in range(jets.size() - 1, -1, -1):
-		var off: float = at.x - (jets[k]["at"] as Vector2).x
-		if time > jets[k]["to"] or (dir != 0.0 and off * dir > float(jets[k]["throw"].get("wide",
-			40.0)) * 0.5 + 8.0):
+		if time > jets[k]["to"] or _past(jets[k]["at"], jets[k]["throw"], dir):
 			jets.remove_at(k)
+
+
+## Whether it has come out of the far side of a column, going this way: asked as the column is.
+func _past(foot: Vector2, effect: Dictionary, dir: float) -> bool:
+	if (at.x - foot.x) * dir <= 0.0:
+		return false
+	return not _in_column(Vector2(at.x, foot.y), foot, effect)
+
+
+## Whether a body with its feet here is in a column that stands on `foot`: a box, or one that
+## narrows as it is drawn (`narrows`, of water).
+static func _in_column(feet: Vector2, foot: Vector2, effect: Dictionary) -> bool:
+	var wide := float(effect.get("wide", 40.0))
+	var high := float(effect.get("high", 60.0))
+	if not effect.has("narrows"):
+		return Touching.stood_in(feet, Touching.column(foot, wide, high))
+	return WaterPixels.column(wide, high, float(effect["narrows"])).stood_in(
+		feet, Transform2D(0.0, foot))
 
 
 ## The tile it stands on, or hangs in.

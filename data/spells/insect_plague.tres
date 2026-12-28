@@ -9,7 +9,7 @@ school = "Flora"
 gesture = "lungs"
 cost = 28.0
 effect = "Summon a swarm of stinging insects."
-damage = "3 dmg/sec"
+damage = "3.4 dmg/sec"
 effect_path = "res://scripts/spells/insect_plague.gd"
 sounds = {"hurt": "insect_plague__hurt", "summon": "insect_plague__summon"}
 span = 5
@@ -18,9 +18,10 @@ strikes = {
 "speed": 255.0,
 "lasts": 6.0,
 "every": 0.66,
-"harm": 2.0,
+"harm": 2.27,
 "half": 26.0
 }
 drawn = {"at": "self", "off": Vector2(50, -10), "flip": true, "size": 0.7}
-levels = {"size": "10%"}
-levels_strikes = {"half": "10%"}
+damage_figure = {"key": "insects", "every": 1.33}
+levels = {"insects": 0.5}
+levels_strikes = {"harm": 0.25}

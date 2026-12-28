@@ -233,3 +233,39 @@ func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_
 	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
 	assert_eq(world.player.collision_layer, 0, "it is in the way")
 	assert_false(SpellTargets.standing(get_tree()).has(world.player))
+
+
+## #419: a --server game has nobody at it either, and tells whoever joins: its wizard, which a
+## brain plays, is no person of theirs to write down as one.
+func test_a_joiner_of_a_server_nobody_is_at_takes_its_wizard_for_a_brains() -> void:
+	var world := await _first_world()
+	assert_true(ArenaSpawns.add_person(world, 1, world.player.global_position).human,
+		"a friend who hosts is a person")
+	Net._take_welcome(NetJoin.welcome(false, true))
+	world.get_node(WizardNet.name_for(1)).free()
+	assert_false(Net.server_drives, "the joiner drives their own wizard there")
+	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+	Net.leave()
+	assert_false(Net.nobody_at(1), "the next game is told anew")
+
+
+## Nothing is left in a world before everyone is in it: the book of one who goes while another is
+## still on the way is laid once the world is let go, so there is nothing to tell a latecomer
+## (#431).
+func test_no_book_is_laid_while_a_world_is_held_for_someone() -> void:
+	var world := await _world_on_the_server([1, 2, 3])
+	assert_true(get_tree().paused, "held for two who are not in it")
+	var leaver := world.get_node(WizardNet.name_for(2)) as Wizard
+	leaver.ledger.learn("Ignite")
+	var name := String(leaver.name)
+	Net.roster.assign([1, 0, 3])
+	Net.roster_changed.emit()
+	await wait_process_frames(10)
+	assert_true(leaver.dead, "they have gone")
+	assert_null(world.get_node_or_null("Spoils" + name), "a book was laid in a held world")
+	Net.roster.assign([1, 0, 0])
+	Net.netserver = false  # (the last person has left, which would send the server to its room)
+	Net.dedicated = false
+	await wait_until(func() -> bool: return world.get_node_or_null("Spoils" + name) != null, 5.0)
+	assert_false(get_tree().paused, "let go")
+	assert_not_null(world.get_node_or_null("Spoils" + name), "laid once it is")

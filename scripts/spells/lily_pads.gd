@@ -12,6 +12,8 @@ const SINK_SECONDS := 1.0
 const PAD_FLOAT_REACH := 320.0
 const LEAF := preload("res://art/props/lily_pad.png")  # drawn by tools/wizard_parts/props.py
 
+const ABOVE := 10.0    # how far over the water the box of the pads reaches
+
 # the spell's level when cast (SpellCast.add sets it)
 var level := 1
 var seconds := 0.0
@@ -45,7 +47,7 @@ func _ready() -> void:
 		if water == INF:
 			continue  # there is no water under this part of the line: no leaf grows there
 		# a leaf floats on the water as it is now, not at the height it was drawn
-		y = (water if water < INF else y) - 2.0
+		y = water - 2.0
 		low = maxf(low, y)
 		high = minf(high, y)
 		var pad := Node2D.new()
@@ -80,7 +82,8 @@ func _ready() -> void:
 			Color("#cfe8ff"), 1.0)
 		queue_free()
 		return
-	_box = Rect2(span.position.x - 10.0, high - 10.0, span.size.x + 20.0, low - high + 34.0)
+	_box = Rect2(span.position.x - 10.0, high - ABOVE, span.size.x + 20.0,
+		low - high + ABOVE + 24.0)
 	Sfx.cue("Lily Pads", "wind", Vector2(span.get_center().x, high), -6.0)
 
 
@@ -118,18 +121,51 @@ func _physics_process(delta: float) -> void:
 		sink()
 
 
+## The pads float: their flames stand on the leaves, at the water's surface.
+func _flame_area(box: Rect2) -> Rect2:
+	return Rect2(box.position.x, box.position.y, box.size.x, ABOVE)
+
+
+## Each flame stands on the leaf nearest to it, its own foot a pixel clear of the water (the leaf
+## lies in the surface, and a flame in the water goes out).
+func _stand_flames(fire: Node2D, _area: Rect2) -> void:
+	for flame in Flames.tongues(fire):
+		var leaf := _pads[0]
+		for pad in _pads:
+			if absf(pad.position.x - flame.position.x) < absf(leaf.position.x - flame.position.x):
+				leaf = pad
+		flame.position.x = clampf(flame.position.x, leaf.position.x - pad_width * 0.5,
+			leaf.position.x + pad_width * 0.5)
+		flame.position.y += leaf.position.y + 1.0 - Drawn.of_sprite(flame).foot(flame.transform)
+
+
 ## The pads go under: they stop being solid at once, and drift down out of sight. A flood does this
 ## too.
 func sink() -> void:
 	if _sinking >= 0.0:
 		return
 	_sinking = 0.0
+	_drop_platforms()
+
+
+## Nothing stands on them from now on.
+func _drop_platforms() -> void:
 	for platform in _statics:
 		platform.queue_free()
 	_statics.clear()
 
 
 func _burned_down() -> void:
-	for platform in _statics:
-		platform.queue_free()
+	_drop_platforms()
 	queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return super() + PackedStringArray(["_age", "_sinking"])
+
+
+func show_standing(said: Dictionary) -> void:
+	super(said)
+	if _sinking >= 0.0:
+		_drop_platforms()

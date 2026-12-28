@@ -7,13 +7,19 @@ extends Node2D
 ## wind does not move it and light and fire do not scatter it.
 
 const SPEED := 170.0
+# how far to each side of the swarm's middle a bat has its place
 const HALF := Vector2(46.0, 24.0)
+const WOBBLE := Vector2(4.0, 6.0)  # and how far it beats about that place
 const BITE := 4.0
 const EVERY := 0.5
 const COUNT := 9
 const ART := preload("res://art/fx/bat.png")
 const ART_FRAMES := 4
 const FLAP := 12.0
+
+# a bat's shape: the hull round its picture, all its beats together, facing right and left (made
+# when first asked for)
+static var _hulls: Array[ConvexPolygonShape2D] = []
 
 var caster: Wizard
 var level := 1
@@ -33,12 +39,14 @@ func _ready() -> void:
 	add_to_group("lasting")
 	z_index = 5
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# (where each bat flies is where it bites, so it is thrown from the cast's own dice and every
+	# machine of a match has the same swarm)
+	var dice := Dice.at(self).branch()
 	for k in COUNT:
 		_bats.append({
-			"offset": Vector2(Dice.looks.randf_range(-HALF.x, HALF.x),
-				Dice.looks.randf_range(-HALF.y, HALF.y)),
-			"phase": Dice.looks.randf() * TAU,
-			"flap": Dice.looks.randi() % ART_FRAMES,
+			"offset": Vector2(dice.randf_range(-HALF.x, HALF.x), dice.randf_range(-HALF.y, HALF.y)),
+			"phase": dice.randf() * TAU,
+			"flap": dice.randi() % ART_FRAMES,
 		})
 	Sfx.cue("Bat Swarm", "release", global_position, -3.0)
 
@@ -70,18 +78,14 @@ func _hits_rock(step: Vector2) -> bool:
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _inside(point: Vector2) -> bool:
-	var local := point - global_position
-	return absf(local.x) <= HALF.x and absf(local.y) <= HALF.y + 16.0
-
-
 func _gnaw() -> void:
-	if not _clear and is_instance_valid(caster) and not _inside(caster.center()):
+	var reach := _reach()
+	if not _clear and is_instance_valid(caster) and not Touching.of(caster).meets_box(reach):
 		_clear = true
-	for body in SpellTargets.all(get_tree()):
-		if not _inside(SpellTargets.center_of(body)):
-			continue
-		if body == caster and not _clear:
+	var bats := _shapes()
+	for body: Node2D in SpellTargets.all(get_tree()):
+		var hitbox := Touching.of(body)
+		if (body == caster and not _clear) or not hitbox.meets_box(reach) or not bats.meets_any(hitbox):
 			continue
 		if body.is_in_group("wizards") and WizardStatus.has_shield(body as Wizard):
 			continue
@@ -98,7 +102,48 @@ func hit_source() -> Object:
 
 
 func danger_at(point: Vector2) -> bool:
-	return _inside(point) or _inside(point - _v * 0.5)
+	# (where it is, and where it will be in half a second)
+	return (Touching.would_touch_box(_reach(), point)
+		or Touching.would_touch_box(Rect2(_reach().position + _v * 0.5, _reach().size), point))
+
+
+## Everywhere a bat of the swarm can be, in the world.
+func _reach() -> Rect2:
+	var half := HALF + WOBBLE + _size() * 0.5
+	return Rect2(global_position - half, half * 2.0)
+
+
+## Every bat's shape where it is drawn now.
+func _shapes() -> Pieces:
+	var out := Pieces.new()
+	var hull := BatSwarm.shape(_v.x < 0.0)
+	for k in _bats.size():
+		out.add(hull, Transform2D(0.0, global_position + _bat_at(k) - _size() * 0.5))
+	return out
+
+
+## Where bat `k` is from the swarm's middle: the middle of its picture.
+func _bat_at(k: int) -> Vector2:
+	var bat: Dictionary = _bats[k]
+	return (bat["offset"] + Vector2(sin(_age * 5.0 + bat["phase"]) * WOBBLE.x,
+		sin(_age * 7.0 + bat["phase"]) * WOBBLE.y)).round()
+
+
+static func _size() -> Vector2:
+	return Vector2(ART.get_width() / ART_FRAMES, ART.get_height())
+
+
+## A bat's shape, from the top-left corner of its picture.
+static func shape(left: bool) -> ConvexPolygonShape2D:
+	if _hulls.is_empty():
+		var image := ART.get_image()
+		var size := Vector2i(_size())
+		var frames: Array[Rect2i] = []
+		for f in ART_FRAMES:
+			frames.append(Rect2i(Vector2i(f * size.x, 0), size))
+		for mirrored: bool in [false, true]:
+			_hulls.append(Drawn.hull(image, frames, mirrored))
+	return _hulls[int(left)]
 
 
 func _scatter() -> void:
@@ -111,13 +156,15 @@ func end() -> void:
 
 
 func _draw() -> void:
-	var size := Vector2(ART.get_width() / float(ART_FRAMES), ART.get_height())
+	var size := _size()
 	var flip := -1.0 if _v.x < 0.0 else 1.0
-	for bat in _bats:
-		var frame := int(_age * FLAP + bat["flap"]) % ART_FRAMES
-		var at: Vector2 = bat["offset"] + Vector2(sin(_age * 5.0 + bat["phase"]) * 4.0,
-			sin(_age * 7.0 + bat["phase"]) * 6.0)
-		at = at.round()
-		draw_set_transform(at, 0.0, Vector2(flip, 1.0))
+	for k in _bats.size():
+		var frame := int(_age * FLAP + _bats[k]["flap"]) % ART_FRAMES
+		draw_set_transform(_bat_at(k), 0.0, Vector2(flip, 1.0))
 		draw_texture_rect_region(ART, Rect2(-size * 0.5, size), Rect2(frame * size.x, 0, size.x, size.y))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_clear", "_v"])

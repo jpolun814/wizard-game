@@ -36,10 +36,10 @@ var owed := {}  # per body, the fraction of a tick still owed (see WholeHits)
 var aim := 0.0             # the drawn direction, for the way the caster faced when casting
 var spread := 0.8
 var reach := 160.0
+var turned_at_cast := 0.0  # which way the caster was turned as it went off (see SpellCast)
 var _age := 0.0
-var _tick := 0.0
 var _emit := 0.0
-var _cast_facing := 1.0
+var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _puffs: Array = []     # each is {pos, vel, age, life, size, stopped}
 # how far along the breath the nearest wall is: the drawn flame stops there, not at its full length
@@ -59,9 +59,12 @@ func _ready() -> void:
 		spread = MIN_SPREAD if is_nan(spread) else spread
 		reach = MIN_REACH if is_nan(reach) else reach
 	spread = clampf(spread, MIN_SPREAD, MAX_SPREAD)
-	# A breath cast the other way turns the wizard round to face it.
-	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
-		caster.facing = signf(cos(aim))
+	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
+	if turned_at_cast == 0.0:
+		turned_at_cast = WizardStance.turned(caster) if is_instance_valid(caster) else 1.0
+	_way = turned_at_cast
+	if is_instance_valid(caster):
+		caster.pose.stand_turned(_way)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	# Drawn as solid color, not light, so the flames stay orange against any backdrop. The puffs live
 	# in world
@@ -71,7 +74,6 @@ func _ready() -> void:
 	z_index = 4
 	# the flame is pixel art, turned and enlarged: no smoothing between its pixels
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_cast_facing = _facing()
 	_mouth = _mouth_position()
 	Sfx.cue("Fire Breath", "breath", _mouth)
 	_glow = Node2D.new()
@@ -94,6 +96,7 @@ func _physics_process(delta: float) -> void:
 	if not pouring and _ended < 0.0:
 		_ended = _age
 	if pouring:
+		_way = WizardStance.turned(caster)
 		_mouth = _mouth_position()
 		_emit += delta * PUFF_RATE
 		while _emit >= 1.0:
@@ -104,20 +107,11 @@ func _physics_process(delta: float) -> void:
 	_glow.queue_redraw()
 	_light.position = _mouth + _puff_middle()
 	_light.energy = 1.1 * clampf(float(_puffs.size()) / 6.0, 0.0, 1.0)
-	_tick -= delta
-	if _tick <= 0.0 and not _puffs.is_empty():
-		_tick = TICK
+	if not _puffs.is_empty():
 		_burn()
 	if not pouring and _puffs.is_empty():
 		queue_free()
 	queue_redraw()
-
-
-## How far from the mouth the flame is drawn: as far as the nearest wall, or its full length when
-## nothing is in the way. It is worked out every
-## frame, so a turn while the breath pours moves it too.
-func drawn_length() -> float:
-	return _flame_ends_at
 
 
 ## How far from the mouth, along the breath, the nearest wall is. Nothing in the way gives
@@ -135,22 +129,15 @@ func _caster_alive() -> bool:
 	return is_instance_valid(caster) and not caster.dead
 
 
-func _facing() -> float:
-	if not is_instance_valid(caster) or caster.facing == 0.0:
-		return 1.0
-	return caster.facing
-
-
 func _mouth_position() -> Vector2:
-	return WizardShow.mouth(caster)
+	return WizardStance.mouth(caster, _way)
 
 
-## The way the fire leaves the mouth now: the drawn direction, read from the way the wizard faced
-## when casting and
-## mirrored to face wherever the wizard faces now. Flames sent after a turn go the new way.
+## The way the fire leaves the mouth now: the drawn direction, mirrored if the caster has turned
+## round since it went off (see `WizardStance.turned`). Flames sent after a turn go the new way.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
-	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
+	return Vector2(drawn.x * turned_at_cast * _way, drawn.y)
 
 
 func _spawn_puff() -> void:
@@ -192,21 +179,28 @@ func _radius(puff: Dictionary) -> float:
 	return lerpf(8.0, 30.0, clampf(puff["age"] / puff["life"], 0.0, 1.0)) * puff["size"]
 
 
-## Burns everything a puff of flame is touching. The caster is never burnt by their own breath.
+## Burns everything a puff of flame is touching, as it gets into the flames and again each `TICK`
+## it stays in them. The caster is never burnt by their own breath.
 func _burn() -> void:
 	for body in SpellTargets.all(get_tree()):
-		if body == caster:
+		if body == caster or not HarmClock.is_ready(self, body):
 			continue
-		var middle := SpellTargets.center_of(body)
+		var hitbox := Touching.of(body)
 		for puff in _puffs:
-			if middle.distance_to(puff["pos"]) <= _radius(puff) + 16.0:
-				var whole := WholeHits.take(owed, body, damage)
-				if whole > 0:
-					# (no safety follows a tick: every one of them counts)
-					SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
-				# and the flame lashes the one it burns
-				PixelFx.play_square(self, middle, "fire_jet_hit", 16.0, 1.0, _direction().angle())
+			if hitbox.meets_circle(puff["pos"], _radius(puff)):
+				HarmClock.count_from(self, body, TICK)
+				_lash(body)
 				break
+
+
+func _lash(body: Node2D) -> void:
+	var whole := WholeHits.take(owed, body, damage)
+	if whole > 0:
+		# (no safety follows a tick: every one of them counts)
+		SpellTargets.hurt(body, whole, "Fire", false, false, self, false)
+	# and the flame lashes the one it burns
+	PixelFx.play_square(self, SpellTargets.center_of(body), "fire_jet_hit", 16.0, 1.0,
+		_direction().angle())
 
 
 ## Where it is (`Elements.box_of`; the node stays at the world's origin): the box round everywhere
@@ -216,7 +210,8 @@ func extent() -> Rect2:
 	if _age < LIFE:
 		box = box.merge(Rect2(_mouth + _direction() * reach * 0.5, Vector2.ZERO).grow(reach * 0.55))
 	for puff in _puffs:
-		box = box.merge(Rect2(puff["pos"], Vector2.ZERO).grow(_radius(puff) + 12.0))
+		var radius := _radius(puff)
+		box = box.merge(Touching.asked_box(Rect2(puff["pos"], Vector2.ZERO).grow(radius)))
 	return box
 
 
@@ -225,7 +220,7 @@ func danger_at(point: Vector2) -> bool:
 	if _age < LIFE and point.distance_to(_mouth + _direction() * reach * 0.5) < reach * 0.55:
 		return true
 	for puff in _puffs:
-		if point.distance_to(puff["pos"]) < _radius(puff) + 12.0:
+		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 
@@ -289,6 +284,13 @@ func quench() -> void:
 	for puff in _puffs:
 		Fx.smoke(get_parent(), puff["pos"], Color(0.88, 0.92, 0.96, 0.5), 1, 16.0, 30.0)
 	_puffs.clear()
+
+
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	for puff in _puffs:
+		out.add_circle(puff["pos"], _radius(puff))
+	return out
 
 
 ## Where each puff of flame is now, in the world.

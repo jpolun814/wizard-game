@@ -8,9 +8,6 @@ extends RefCounted
 const BARRIER_SECONDS := 6.0
 const STEP_DAMAGE := 8
 
-## How far to one side of the wizard a crescent must be drawn to turn the swing that way (px).
-const SWING_SIDE := 24.0
-
 
 var _arena: Arena
 
@@ -35,6 +32,8 @@ func recipes() -> Dictionary:
 
 ## The arms rise round the caster; a new one takes the place of the old.
 func _octopus(c: SpellCast) -> void:
+	if c.caster == null:
+		return
 	for old: Node in _arena.get_tree().get_nodes_in_group("held_up"):
 		if old is Octopus and old.caster == c.caster:
 			old.end()
@@ -71,12 +70,8 @@ func _flaming_sphere(c: SpellCast) -> void:
 	ball.caster = c.caster
 	ball.direction = c.side()
 	# conjured at the gem, and it drops to the ground and rolls; with a wall or someone in between, in
-	# the caster's own body (see SpellCast.from_hand)
-	if c.is_hidden_likeness():
-		ball.global_position = c.origin
-	else:
-		var at := c.gem() + Vector2(ball.direction * 14.0, 6.0)
-		ball.global_position = at if SpellCast.open_to(c.caster, at) else c.caster.center()
+	# the caster's own body (see SpellCast.start_of), or origin if hidden likeness (#308)
+	ball.global_position = c.origin if WizardNet.hidden_likeness(c.caster) else c.start()
 	c.add(ball)
 
 
@@ -90,6 +85,7 @@ func _fire_breath(c: SpellCast) -> void:
 	var breath := FireBreath.new()
 	breath.dice = _arena.state.dice.branch()
 	breath.caster = c.caster
+	breath.turned_at_cast = c.turned_at_cast()
 	breath.aim = c.aim
 	breath.spread = c.info.get("spread", 0.8)
 	breath.reach = c.info.get("reach", 160.0)
@@ -101,6 +97,7 @@ func _spore_puff(c: SpellCast) -> void:
 	var spores := SporePuff.new()
 	spores.dice = _arena.state.dice.branch()
 	spores.caster = c.caster
+	spores.turned_at_cast = c.turned_at_cast()
 	spores.aim = c.aim
 	spores.spread = c.info.get("spread", 0.8)
 	spores.reach = c.info.get("reach", 160.0)
@@ -112,6 +109,7 @@ func _water_jet(c: SpellCast) -> void:
 	var jet := WaterJet.new()
 	jet.dice = _arena.state.dice.branch()
 	jet.caster = c.caster
+	jet.turned_at_cast = c.turned_at_cast()
 	jet.aim = c.aim
 	jet.spread = c.info.get("spread", 0.5)
 	jet.reach = c.info.get("reach", 190.0)
@@ -139,7 +137,7 @@ func _jolt(c: SpellCast) -> void:
 	var bolt := Jolt.new()
 	bolt.caster = c.caster
 	bolt.aim = c.aim
-	bolt.position = c.from_hand()
+	bolt.position = c.start()
 	c.add(bolt)
 
 
@@ -148,7 +146,7 @@ func _thorn_whip(c: SpellCast) -> void:
 	var whip := ThornWhip.new()
 	whip.caster = c.caster
 	c.add(whip)
-	whip.setup(c.spell, c.from_hand(), c.aim)
+	whip.setup(c.spell, c.start(), c.aim)
 
 
 ## The shower falls on the caster.
@@ -169,7 +167,7 @@ func _eldritch_blast(c: SpellCast) -> void:
 	var blast := EldritchBlast.new()
 	blast.caster = c.caster
 	blast.aim = c.aim
-	blast.position = c.from_hand()
+	blast.position = c.start()
 	c.add(blast)
 
 
@@ -178,22 +176,26 @@ func _scythe(c: SpellCast) -> void:
 	swing.caster = c.caster
 	# The crescent was drawn to one side of the wizard: they swing that way (as a breath of fire turns
 	# them), not the way they last walked.
-	if absf(c.origin.x - c.caster.center().x) > SWING_SIDE:
-		c.caster.facing = signf(c.origin.x - c.caster.center().x)
+	swing.facing = SpellCast.turns_to(SpellData.spells[c.spell], c.origin, c.aim, c.caster)
+	c.caster.pose.stand_turned(swing.facing)
+	swing.hand = c.start()  # the handle is taken up at the staff's gem (see SpellCast.start_of)
 	c.add(swing)
 
 
 func _tide_surf(c: SpellCast) -> void:
+	if c.caster == null:  # (made again after its rider left the game: there is no one to carry)
+		return
 	var surf := TideSurf.new()
 	surf.caster = c.caster
 	surf.ground = _arena.terrain()
 	surf.direction = c.side()
+	surf.carried = c.told("carried", surf.carried)
 	c.add(surf)
 
 
 func _sneak(c: SpellCast) -> void:
 	WizardStatus.fade_from_sight(c.caster, 20.0)
-	if c.is_hidden_likeness():
+	if WizardNet.hidden_likeness(c.caster):
 		return
 	# (the same sound as before, now the spell's own)
 	Sfx.cue("Sneak", "fade", c.caster.center(), -6.0)
@@ -203,7 +205,7 @@ func _sneak(c: SpellCast) -> void:
 func _obsidian_armor(c: SpellCast) -> void:
 	WizardStatus.raise_obsidian(c.caster,
 		Motion.number_level("Obsidian Armor", "state", "for", c.level))
-	if c.is_hidden_likeness():
+	if WizardNet.hidden_likeness(c.caster):
 		return
 	Fx.burst(_arena, c.caster.center(), Color(0.45, 0.4, 0.6), 16, 120.0, 0.5, true)
 	Sfx.cue("Obsidian Armor", "glass", c.caster.center())
@@ -219,7 +221,7 @@ func _golem(c: SpellCast) -> void:
 
 func _adrenaline(c: SpellCast) -> void:
 	WizardStatus.grant_adrenaline(c.caster, c.grown("seconds", 10.0))
-	if c.is_hidden_likeness():
+	if WizardNet.hidden_likeness(c.caster):
 		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 14, 150.0, 0.5, true)
 	Sfx.cue("Adrenaline", "heartbeat", c.caster.center())
@@ -229,7 +231,7 @@ func _crimson_veil(c: SpellCast) -> void:
 	if not c.caster.is_likeness():
 		# (the machine that takes the blows keeps the count, and tells the others: see WizardNet.share)
 		c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
-	if c.is_hidden_likeness():
+	if WizardNet.hidden_likeness(c.caster):
 		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 16, 120.0, 0.5, true)
 	Sfx.cue("Crimson Veil", "blood", c.caster.center(), -4.0)
@@ -275,14 +277,8 @@ func _shadow_step(c: SpellCast) -> void:
 	end.x = clampf(end.x, _arena.gen.left_edge() + 14.0, _arena.gen.right_edge() - 14.0)
 	end = _out_of_rock(start, end)
 	var blow := RefCounted.new()  # (one step is one source of harm: see Wizard.take_damage)
-	for body in SpellTargets.all(_arena.get_tree()):
-		if body == caster:
-			continue
-		var middle := SpellTargets.center_of(body)
-		var closest := Geometry2D.get_closest_point_to_segment(middle, start + Vector2(0, -20),
-			end + Vector2(0, -20))
-		if closest.distance_to(middle) <= 24.0:
-			SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster, true, blow)
+	for body in _swept_by(caster, end - start):
+		SpellTargets.hurt(body, STEP_DAMAGE, "Shadow", false, false, caster, true, blow)
 	var color: Color = SpellData.SCHOOL_COLORS["Shadow"]
 	WizardMotion.free_from_ground(caster)  # a blink moves you out of the ground too
 	caster.global_position = end
@@ -290,6 +286,17 @@ func _shadow_step(c: SpellCast) -> void:
 	caster.velocity = Vector2.ZERO
 	Fx.step_swirl(_arena, start, end, color, 60.0, 24.0, 12, 120.0)
 	Sfx.cue("Shadow Step", "dark_whoosh", end, -2.0)  # a low whoosh like the other Shadow spells
+
+
+## Every body but the caster that the caster's own hitbox passes over on the way along `motion`:
+## it is the body that goes, so all of it strikes.
+func _swept_by(caster: Wizard, motion: Vector2) -> Array:
+	var struck := []
+	var own := Touching.of(caster)
+	for body in SpellTargets.all(_arena.get_tree()):
+		if body != caster and own.passes(motion, body):
+			struck.append(body)
+	return struck
 
 
 ## The last spot on the way from start to end where a body fits: feet, middle and head all clear of

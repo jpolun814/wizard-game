@@ -14,6 +14,7 @@ extends CharacterBody2D
 ## sees (an AI wizard counts them to learn how much a creature takes).
 signal hurt(dealt: int)
 
+const SHADER := preload("res://scripts/creatures/mob.gdshader")  # recolors a kind's frames
 const SPEED := 80.0
 # a creature's fall or blast shakes only the screens of those this near (not every screen in the
 # world)
@@ -42,7 +43,9 @@ const SPIT_RANGE := 480.0       # a ranged enemy fires from this far away
 const SPIT_STAND_RANGE := 300.0 # and stops walking once it is this close
 # a fainted enemy stands up with this much stamina, after Wizard.FAINT_TIME
 const GET_UP := 10.0
-const STAMINA_CAP := 100.0     # the most stamina an enemy has
+## What any creature says of itself to a machine that comes in after it was made (StandingCasts),
+## besides what its own `standing` says where it has one.
+const RAISED := ["max_hp", "hp", "hit_bonus", "facing", "spawn_left", "rises"]
 const RISE_TIME := 1.3         # a creature raised from a grave climbs out of the ground this long
 # enemies fade in over a summoning circle and cannot act until it is done
 const SPAWN_TIME := 0.7
@@ -59,6 +62,7 @@ var kind := "basic"  # set before the mob enters the tree
 var hit_bonus := 0
 var stomp := Stomp.new(self)  # a giant's stomp
 var prey := MobPrey.new(self)  # who it is after
+var smash_windup := Stomp.WINDUP  # the tutorial's giant swings faster so you cannot jump past it
 var player: Node2D
 # one at its post (a castle's knight, a crypt's skeleton): it stands still until a wizard comes
 # near, then fights them, and walks back to its post afterwards
@@ -273,7 +277,7 @@ func _start_animating() -> void:
 func _apply_material() -> void:
 	var school: String = kinds[kind].school
 	_material = ShaderMaterial.new()
-	_material.shader = load("res://scripts/creatures/mob.gdshader")
+	_material.shader = SHADER
 	_material.set_shader_parameter("school_color", _school_color())
 	_material.set_shader_parameter("tint", 0.0 if school in ["", "Shadow"] else 0.22)
 	_material.set_shader_parameter("outline", 0.0 if school == "" else 0.9)
@@ -578,6 +582,7 @@ func _draw_back(at: Node2D) -> void:
 	_swing_at = at
 	_windup = _windup_time()
 	if kinds[kind].effect == "smash":
+		_visual.sprite_frames.set_animation_speed("attack", 3.0 / smash_windup)
 		if at != null and at.global_position.x != global_position.x:
 			facing = signf(at.global_position.x - global_position.x)  # (before the warning, not after)
 		stomp.telegraph()
@@ -598,7 +603,7 @@ func _reach() -> float:
 
 
 func _windup_time() -> float:
-	return Stomp.WINDUP if kinds[kind].effect == "smash" else WINDUP
+	return smash_windup if kinds[kind].effect == "smash" else WINDUP
 
 
 ## A shooter in range charges its shot (a glow builds in front of it), then fires.

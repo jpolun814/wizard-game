@@ -17,7 +17,7 @@ func tick() -> void:
 	if brain.clock >= _next or brain.travel.goal_lost():
 		choose()
 	if brain.goal == "page" and brain.travel.goal_page != null and brain.travel.goal_page.believed:
-		_target = brain.travel.goal_page.global_position + Vector2(0.0, -PagePickup.FLOAT)
+		_target = brain.travel.goal_page.middle()
 
 
 func choose() -> void:
@@ -62,7 +62,7 @@ func choose() -> void:
 	match best["kind"]:
 		"page":
 			brain.travel.goal_page = best["page"]
-			_target = best["page"].global_position
+			_target = best["page"].middle()
 		"foe":
 			_target = best["at"]
 		"explore":

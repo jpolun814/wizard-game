@@ -158,7 +158,7 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if state.room_familiar != "":
 		player.ledger.set_familiar(state.room_familiar)
 		state.room_familiar = ""
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 	RoomCare.give(self, player)
 	ritual.seed_spoken.connect(_on_seed_spoken)
 	ritual.level_spoken.connect(_on_level_spoken)
@@ -558,12 +558,13 @@ func _title() -> String:
 	return lines
 
 
-## Every other person's wizard wears the look they chose. One made before that choice arrived took
-## a random look (see NetLooks.look_of), so it is dressed again here. (On the dedicated server too,
-## where they are no likenesses: it drives them, and everyone is sent what it has them wear.)
+## Every other person's wizard, and a dedicated server's own, wears the look chosen for it. One
+## made before that choice arrived took a random look (see NetLooks.look_of), so it is dressed again
+## here. (On the dedicated server too, where they are no likenesses: it drives them, and everyone is
+## sent what it has them wear.)
 func _wear_looks() -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if wizard.human and wizard != player and wizard.peer > 0:
+		if wizard != player and wizard.peer > 0 and wizard.name == WizardNet.name_for(wizard.peer):
 			wizard.look = Net.looks.look_of(wizard.peer)
 
 

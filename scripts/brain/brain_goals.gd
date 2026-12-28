@@ -249,8 +249,7 @@ func _want_for(use: String, stamina: float, points: float) -> void:
 
 
 func _seconds(tiles: float) -> float:
-	var pace := Wizard.SPEED * (BodyStates.pace("hasted") if wizard.haste_time > 0.0 else 1.0)
-	return tiles * WizardRoute.TILE / pace
+	return brain.picture.paces().seconds(tiles * WizardRoute.TILE)
 
 
 ## What would be lost by being at a place.
@@ -324,40 +323,12 @@ func _bond_value(school: String) -> float:
 	return worth.bond_value(school)
 
 
-func _future_worth(familiar: String) -> float:
-	return worth.future_worth(familiar)
-
-
-func _known_of(school: String) -> Array:
-	return worth.known_of(school)
-
-
 func _level_gain(pickup: SeenPage) -> float:
 	return worth.level_gain(pickup)
 
 
-func _level_gain_of(names: Array, bonus := 0, new := false) -> float:
-	return worth.level_gain_of(names, bonus, new)
-
-
-func _spell_worth(name: String, level: int) -> float:
-	return worth.spell_worth(name, level)
-
-
 func _sealed_value(pickup: SeenPage) -> float:
 	return worth.sealed_value(pickup)
-
-
-func _usable_pages() -> Array:
-	return worth.usable_pages()
-
-
-func _mean_worth(names: Array, levels := false) -> float:
-	return worth.mean_worth(names, levels)
-
-
-func _page_worth(name: String) -> float:
-	return worth.page_worth(name)
 
 
 func _kit_blow(names: Array, levels := {}) -> float:
@@ -382,7 +353,7 @@ func sample_casting() -> void:
 func _page_by_spells(pickup: SeenPage, stand: Vector2i, value: float, seconds: float,
 	walkable: bool) -> void:
 	var tile := MoveQueries.stand_near(brain, pickup.global_position,
-		ceili(PagePickup.REACH_X / WizardRoute.TILE))
+		ceili(pickup.side_reach() / WizardRoute.TILE))
 	if tile != WorldNav.NONE and brain.go.ask_before(tile):
 		return
 	var cost := 0.0
@@ -430,7 +401,7 @@ func _portals(start: Vector2i) -> void:
 		var value := gross - harm - _leap_price(found["path"])
 		scored.append({"kind": "portal", "portal": found["portal"], "path": found["path"], "value": value,
 			"gross": gross, "harm": harm,
-			"rate": _score(value, _seconds(WorldNav.length(found["path"])), found["portal"]["id"])})
+			"rate": _score(value, _seconds(found["tiles"]), found["portal"]["id"])})
 
 
 func _rivals(start: Vector2i) -> void:
@@ -499,8 +470,9 @@ func _take(start: Vector2i, option: Dictionary) -> bool:
 ## A page: by a way on foot, or by a way worked out with its spells when there is none on foot.
 func _take_page(start: Vector2i, option: Dictionary) -> bool:
 	if option["spells"]:  # no way there on foot: a way by its spells
-		var tile := MoveQueries.stand_near(brain, (option["page"] as SeenPage).global_position,
-			ceili(PagePickup.REACH_X / WizardRoute.TILE))
+		var seen := option["page"] as SeenPage
+		var tile := MoveQueries.stand_near(brain, seen.global_position,
+			ceili(seen.side_reach() / WizardRoute.TILE))
 		if tile == WorldNav.NONE or brain.go.ask_before(tile):
 			progress.failed(key_of(option))
 			return false

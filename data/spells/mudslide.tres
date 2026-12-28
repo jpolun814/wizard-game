@@ -14,7 +14,7 @@ size_from = 3
 size_unit = 140.0
 size_min = 0.5
 size_max = 1.7
-applies = Array[String](["slowed"])
+applies = Array[String](["mired"])
 sounds = {"mud": "mudslide__mud"}
 strikes = {
 "by": "ground",

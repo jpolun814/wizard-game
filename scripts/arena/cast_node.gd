@@ -7,6 +7,9 @@ extends Node
 
 var made: Array = []
 var visible_to: Array = []
+# the machines that were here when it was cast, as the spawn data says them: it is new to these, and
+# to no other, so one that leaves the scene is taken out
+var _new_to: Array = []
 var _seen := MultiplayerSynchronizer.new()
 
 
@@ -17,8 +20,30 @@ func _ready() -> void:
 	# that has gone to another scene has no node to be told about)
 	_seen.add_visibility_filter(
 		func(peer: int) -> bool: return visible_to.has(peer) and Net.is_here(peer))
-	Net.scenes_changed.connect(_seen.update_visibility)
+	Net.scenes_changed.connect(_scenes_changed)
 	add_child(_seen)
+	_seen.update_visibility()
+
+
+## Who it is sent to as it is cast (the array of the spawn data itself, which the spawner sends on).
+func see(heard: Array) -> void:
+	_new_to = heard
+	visible_to = heard.duplicate()
+
+
+## From now on this person's machine has it too (see CastSpawn.show_to).
+func show_to(peer: int) -> void:
+	if not visible_to.has(peer):
+		visible_to.append(peer)
+	_seen.update_visibility()
+
+
+func _scenes_changed() -> void:
+	if is_inside_tree() and multiplayer.is_server():
+		for peer: int in _new_to.duplicate():
+			if not Net.is_here(peer):
+				_new_to.erase(peer)
+				visible_to.erase(peer)
 	_seen.update_visibility()
 
 

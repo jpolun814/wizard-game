@@ -6,9 +6,10 @@ extends Node2D
 ## dust on the ground. It is the stalactites' own fall and the cave-ins' rubble.
 
 const GRAVITY := 1400.0
-const RADIUS := 22.0
 const DAMAGE := 10
 const SPRITE := preload("res://art/props/rock_spike_1.png")
+# the spike in that picture, point down, about the picture's middle: its hitbox
+const SPIKE: Array[Vector2] = [Vector2(-12.0, -16.0), Vector2(13.0, -16.0), Vector2(0.5, 16.0)]
 
 var tint := Color(1, 1, 1)  ## set by the cave: the color of the ground's own rock
 var _speed := 0.0
@@ -17,6 +18,8 @@ var _struck := false
 var _drag := 1.0         # how much of its way it covers this frame (a wind holds it back)
 var _side := 0.0         # a sideways drift, once it is shoved
 var _turned := 0.0       # seconds since a Barrier turned it, so it is not turned again at once
+var _spike := ConvexPolygonShape2D.new()
+var _fall := RectangleShape2D.new()  # the way it has still to go (see danger_at)
 
 
 func _ready() -> void:
@@ -29,6 +32,8 @@ func _ready() -> void:
 	sprite.modulate = tint
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	_spike.points = PackedVector2Array(SPIKE)
+	add_child(ShapeView.area(_spike))
 	_ground_y = SpellTargets.ground_below(get_world_2d(), global_position + Vector2(0.0, 24.0)).y
 
 
@@ -49,7 +54,7 @@ func _physics_body(delta: float) -> void:
 	_drag = 1.0
 	if not _struck:
 		for body: Node2D in SpellTargets.all(get_tree()):
-			if (SpellTargets.center_of(body).distance_to(global_position) < RADIUS
+			if (Touching.touches(_spike, global_transform, body)
 					and not (body is Wizard and body.is_likeness())):
 				# a Barrier turns it away
 				if body is Wizard and _turned <= 0.0 and Elements.shield_turns(self, body):
@@ -67,10 +72,13 @@ func _physics_body(delta: float) -> void:
 		queue_free()
 
 
-## True under the rock while it falls.
+## True where it would strike someone standing, on what is left of its fall.
 func danger_at(point: Vector2) -> bool:
-	return (absf(point.x - global_position.x) < RADIUS + 8.0 and point.y > global_position.y
-			and point.y < _ground_y + 20.0)
+	var bounds := _spike.get_rect()
+	var deep := maxf(_ground_y + 8.0 - global_position.y, bounds.end.y) - bounds.position.y
+	_fall.size = Vector2(bounds.size.x, deep)
+	var middle := global_position + Vector2(bounds.get_center().x, bounds.position.y + deep * 0.5)
+	return Touching.would_touch(_fall, Transform2D(0.0, middle), point)
 
 
 ## A wind holds it back: for this frame it covers only this much of its way.

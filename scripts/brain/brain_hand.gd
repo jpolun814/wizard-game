@@ -11,6 +11,8 @@ const CHORD_GAP_MIN := 0.01
 const CHORD_GAP_MAX := 0.05
 
 const HOLD_STILL := 0.4   # seconds it stands still when a stroke would be dragged out of shape
+# how finely it looks ahead for the moment a body in water is still enough (a computing budget)
+const STILL_STEP := 0.05
 
 var hold_still := 0.0  # seconds more it stands still, when a stroke would be dragged out of shape
 # a stroke it stopped to draw: drawn as soon as it stands still enough (see draw_when_still)
@@ -21,11 +23,13 @@ var drawing_time := 0.0           # and the seconds it takes over it
 
 var brain: WizardBrain
 var wizard: Wizard
+var slips: BrainSlips  # its aiming error, and what that does to a stroke
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:
 	brain = owner
 	wizard = body
+	slips = BrainSlips.new(owner)
 
 
 ## Once a frame: the stillness it keeps for a stroke runs out, and a stroke waiting for it is drawn.
@@ -34,43 +38,67 @@ func tick(delta: float) -> void:
 	draw_when_still()
 
 
-## It stands still for a moment, to draw a stroke the view would drag. In the air it cannot stop
-## before it has come down, so the moment is that much longer.
-func stand_still() -> void:
-	hold_still = HOLD_STILL
-	if brain.drag_gravity() > 0.0 and wizard.swim_time <= 0.0:
-		hold_still += WizardMotion.air_time(wizard)
+## Seconds before a stroke the view would drag now could be drawn, if it stopped. Out of its depth
+## it cannot stop: it goes on up from its last stroke, and sinks. The stroke keeps its shape only
+## about the top of that, or on the bed; INF when neither comes within the moment it would wait, and
+## stopping would be waiting for nothing.
+func wait_for(spell_name: String, draw_time: float, way: Vector2) -> float:
+	if wizard.swim_time <= 0.0 or wizard.is_on_floor():
+		return WizardMotion.air_time(wizard) if brain.drag_gravity() > 0.0 else 0.0
+	var speed := wizard.velocity.y
+	# (as in the air, a moment longer by the time it takes to stop going up)
+	var most := HOLD_STILL + maxf(-speed, 0.0) / Wizard.SWIM_GRAVITY
+	var bed := brain.breath.bed()
+	var seconds := 0.0
+	while seconds < most:
+		seconds += STILL_STEP
+		var sunk := BrainBreath.sunk(speed, seconds)
+		var landed := sunk.x >= bed
+		var moving := Vector2.ZERO if landed else Vector2(0.0, sunk.y)
+		var pull := 0.0 if landed or sunk.y >= Wizard.SINK_SPEED else Wizard.SWIM_GRAVITY
+		if _keeps_shape(spell_name, draw_time, way, moving, pull):
+			return seconds
+	return INF
 
 
-## The gesture for an attack, drawn where the spell should land.
-func attack_stroke(spell_name: String) -> PackedVector2Array:
+## The gesture for an attack, drawn where the spell should land: with the hand's error in the way it
+## is pointed, or `steady`, the stroke it means to draw.
+func attack_stroke(spell_name: String, steady := false) -> PackedVector2Array:
 	var facing := signf(brain.sight.seen_feet(brain.foe()).x - wizard.global_position.x)
-	return stroke_for(spell_name, facing if facing != 0.0 else 1.0)
+	return stroke_for(spell_name, facing if facing != 0.0 else 1.0, steady)
 
 
-## Whether the stroke for an attack would be read as it, the way it must be aimed, and would lie on
-## its screen: no one draws off the edge of it. (The
-## hand's dice are put back, so that asking changes nothing.)
+## Whether the stroke it means to draw for an attack would be read as it, the way it must be aimed,
+## and would lie on its screen: no one draws off the edge of it.
 func can_draw(spell_name: String, foe: Dictionary) -> bool:
+	return not meant_attack(spell_name, foe).is_empty()
+
+
+## The stroke it means to draw for an attack on a rival, where it can (see `can_draw`), else empty.
+## How likely the stroke it then draws is to be read so is weighed with the blow (see `BrainSlips`).
+func meant_attack(spell_name: String, foe: Dictionary) -> PackedVector2Array:
+	var none := PackedVector2Array()
 	var spell: Spell = SpellData.spells[spell_name]
-	if not BrainStrokes.points_at(spell, wizard.center(), brain.sight.seen_center(foe["w"])):
-		return false
-	var dice := brain.rng.state
+	var seen := brain.sight.seen_center(foe["w"])
+	var aimed := BrainAim.solve(brain, spell, seen)
+	if not (aimed["holds"] and BrainStrokes.points_at(spell, aimed["from"], seen)):
+		return none
 	var eye := brain.opponent
 	brain.opponent = foe["w"]
-	var stroke := attack_stroke(spell_name)
+	var stroke := attack_stroke(spell_name, true)
 	brain.opponent = eye
-	brain.rng.state = dice
 	for point in stroke:
 		if not wizard.eyes.on_screen(point):
-			return false
-	return stroke.size() > 1 and (spell.drawn.has("at")
-		or BrainStrokes.read_at(spell_name, BrainShapes.way_of(spell, stroke)))
+			return none
+	if stroke.size() < 2 or not (spell.drawn.has("at")
+			or BrainStrokes.read_at(spell_name, BrainShapes.way_of(spell, stroke))):
+		return none
+	return stroke
 
 
 ## The stroke of a spell, worked out from how it is aimed (`Spell.targeting`, `gesture`) and where
 ## its shape is drawn (`Spell.drawn`). `facing` is the way toward whoever it is meant for.
-func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
+func stroke_for(spell_name: String, facing: float, steady := false) -> PackedVector2Array:
 	var spell: Spell = SpellData.spells[spell_name]
 	var how := spell.drawn
 	var foe: Wizard = brain.foe()
@@ -78,7 +106,7 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 		return _placed_stroke(spell, foe, facing)
 	match spell.targeting:
 		"cone":
-			return breath_stroke(brain.sight.seen_center(foe))
+			return breath_stroke(spell, brain.sight.seen_center(foe), steady)
 		"angled":  # a circle round the rival and a line out of it, away from here
 			return push_stroke(brain.sight.seen_center(foe), Vector2(facing, 0.0))
 		"raised":  # begun in the ground a step toward them, and drawn up and a little toward them
@@ -86,46 +114,48 @@ func stroke_for(spell_name: String, facing: float) -> PackedVector2Array:
 			# (in the rock: a wall cannot start from a bough)
 			var floor_y: float = ground_under(Vector2(x, wizard.global_position.y), 1)
 			return BrainShapes.put(BrainShapes.raised(facing), Vector2(x, floor_y))
-	return _drawn_stroke(spell, how, facing)
+	return _drawn_stroke(spell, how, facing, steady)
 
 
 ## The stroke for a spell aimed by its picture: a wave, a shape pointed where the rival
 ## will be, or a flick.
-func _drawn_stroke(spell: Spell, how: Dictionary, facing: float) -> PackedVector2Array:
+func _drawn_stroke(spell: Spell, how: Dictionary, facing: float,
+	steady: bool) -> PackedVector2Array:
 	# a wave: it runs the way the stroke runs
 	if spell.gesture == "swell" and spell.targeting != "pointed":
 		return surf_stroke(facing)
 	if spell.targeting == "pointed":  # a shape pointed at where they will be
 		var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
 		# (where no lead is written down, as far ahead as what it sends takes to get there)
-		var lead: float = how.get("lead", wizard.center().distance_to(
-			brain.sight.seen_center(brain.foe())) / maxf(float(does.get("speed", 0.0)), 1.0))
-		var way: float = (brain.predict(lead) - wizard.center()).angle()
-		if spell.gesture == "arrow":
-			way += brain.rng.randfn(0.0, 0.1 * (1.0 - brain.skill) * brain.clumsy)
-		return BrainStrokes.pointed(spell, wizard.center(), way)
-	return _flick(spell, facing)
+		var seen := brain.sight.seen_center(brain.foe())
+		var lead: float = how.get("lead", BrainAim.start(brain, spell, seen).distance_to(seen)
+			/ maxf(float(does.get("speed", 0.0)), 1.0))
+		var way: float = BrainAim.way(brain, spell, brain.predict(lead)).angle()
+		if not steady:
+			way += slips.aim_error(spell)
+		return BrainAim.ending_beside(brain, spell, brain.predict(lead),
+			BrainStrokes.pointed(spell, wizard.center(), way))
+	return _flick(spell, facing, steady)
 
 
-## A flick from the hand at where they will be when what it sends arrives, above them by as far as a
-## lobbed thing falls on the way. One that carries the caster is drawn as long as
+## A flick from the hand, pointed at where they will be when what it sends arrives (from where that
+## starts: see `BrainAim`). One that carries the caster is drawn as long as
 ## it should carry, past them.
-func _flick(spell: Spell, facing: float) -> PackedVector2Array:
+func _flick(spell: Spell, facing: float, steady: bool) -> PackedVector2Array:
 	var start: Vector2 = wizard.center() + Vector2(facing * 12.0, -6.0)
 	var seen := brain.sight.seen_center(brain.foe())
 	var does := spell.strikes_at(wizard.ledger.level(spell.spell_name))
 	var speed: float = does.get("speed", 0.0)
-	var flight := start.distance_to(seen) / speed if speed > 0.0 else 0.0
-	var target := brain.predict(flight)
-	var fall: float = does.get("fall", 0.0)
-	target.y -= 0.5 * fall * flight * flight
-	var aim := (target - start).angle() + brain.rng.randfn(0.0,
-		(0.1 if fall > 0.0 else 0.16) * (1.0 - brain.skill) * brain.clumsy)
+	var from := BrainAim.start(brain, spell, seen)
+	var flight := from.distance_to(seen) / speed if speed > 0.0 else 0.0
+	var mark := brain.predict(flight)
+	var aim := BrainAim.way(brain, spell, mark).angle() + (0.0 if steady else slips.aim_error(spell))
 	var carry := Motion.of_level(spell.spell_name, "carry",
 		wizard.ledger.level(spell.spell_name))
-	var long := minf(start.distance_to(seen) + 80.0,
+	var long := minf(from.distance_to(seen) + 80.0,
 		float(carry["most"])) if not carry.is_empty() else BrainShapes.FLICK
-	return BrainShapes.put(BrainShapes.flick(Vector2.from_angle(aim), long), start)
+	return BrainAim.ending_beside(brain, spell, mark,
+		BrainShapes.put(BrainShapes.flick(Vector2.from_angle(aim), long), start))
 
 
 ## A shape put down where its data says.
@@ -195,13 +225,12 @@ func surf_stroke(side: float) -> PackedVector2Array:
 ## A Fire Breath cone with its point at the wizard and its mouth toward you, a little off when it is
 ## unskilled.
 ## It draws the cone longer when you are farther off, so the fire reaches you.
-func breath_stroke(target: Vector2) -> PackedVector2Array:
-	var gap: float = wizard.center().distance_to(target)
-	var size := clampf(gap / 150.0, 1.0, 1.4)
-	var aim: float = (target - wizard.center()).angle() + brain.rng.randfn(0.0,
-		0.2 * (1.0 - brain.skill) * brain.clumsy)
-	return BrainShapes.put(BrainShapes.cone(aim, size),
-		wizard.center() + Vector2.from_angle(aim) * 20.0)
+func breath_stroke(spell: Spell, target: Vector2, steady := false) -> PackedVector2Array:
+	var to := BrainAim.way(brain, spell, target)
+	var size := clampf(to.length() / 150.0, 1.0, 1.4)
+	var aim := to.angle() + (0.0 if steady else slips.aim_error(spell))
+	return BrainAim.ending_beside(brain, spell, target, BrainShapes.put(BrainShapes.cone(aim, size),
+		wizard.center() + Vector2.from_angle(aim) * 20.0))
 
 
 ## A Push: a circle round you, starting on its far side, then a line out of it pointing away from
@@ -229,9 +258,8 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	# the screen would drag the stroke out of shape: it stands still first, as a person learns to,
 	var way := BrainShapes.way_of(SpellData.spells[spell_name], stroke)
 	if not drag_ok(spell_name, draw_time, way):
-		stand_still()  # and draws it once it has stopped (see draw_when_still)
-		pending = {"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
-			"from": wizard.global_position, "option": option}
+		_stop_to_draw({"spell": spell_name, "stroke": stroke, "time": draw_time, "sloppy": sloppy,
+			"from": wizard.global_position, "option": option}, way)
 		return false
 	var data: Spell = SpellData.spells[spell_name]
 	var mask: int = data.buttons
@@ -250,16 +278,31 @@ func begin_cast(spell_name: String, stroke: PackedVector2Array, draw_time: float
 	return true
 
 
+## It stands, and draws the stroke once it has stopped (see draw_when_still); not at all when no
+## stop would let it.
+func _stop_to_draw(stroke_to_come: Dictionary, way: Vector2) -> void:
+	var wait := wait_for(stroke_to_come["spell"], stroke_to_come["time"], way)
+	if wait != INF:
+		hold_still = HOLD_STILL + wait
+		pending = stroke_to_come
+
+
 ## Whether a stroke drawn now, over this long, keeps its shape: the view follows the wizard, so
 ## whatever way the wizard is going the stroke is dragged,
 ## and each spell's shape stands only so much of it, not the same pointed one way as
 ## another (`way`; measured with the recognizer: data/ai/stroke_drift.json). A person learns
 ## which spells they can draw on the run; this is that knowledge.
 func drag_ok(spell_name: String, draw_time: float, way: Vector2) -> bool:
+	return _keeps_shape(spell_name, draw_time, way, wizard.velocity, brain.drag_gravity())
+
+
+## The same for a body going at `velocity` under a pull of `gravity`.
+func _keeps_shape(spell_name: String, draw_time: float, way: Vector2, velocity: Vector2,
+	gravity: float) -> bool:
 	var row := BrainStrokes.drift_row(spell_name, way)
 	if not row.has("right"):
 		return true  # a stroke that is read only in the world (a ceiling, water): not measured
-	for slide in wizard.eyes.slide_path(draw_time, wizard.velocity, brain.drag_gravity()):
+	for slide in wizard.eyes.slide_path(draw_time, velocity, gravity):
 		if not BrainStrokes.stands_slide(row, slide):
 			return false
 	return true
@@ -374,8 +417,9 @@ func fitted(stroke: PackedVector2Array, edge := 10.0) -> PackedVector2Array:
 
 
 ## The stroke of a spell that strikes a point (a creature: it is not led, as a rival is). Drawn as
-## it is for a rival, or it would be read as another spell or go another way.
-func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
+## it is for a rival, or it would be read as another spell or go another way. (Only a cone has an
+## aiming error here; `steady` leaves it out.)
+func strike_stroke(spell_name: String, point: Vector2, steady := false) -> PackedVector2Array:
 	var spell: Spell = SpellData.spells[spell_name]
 	var from: Vector2 = wizard.center()
 	var side := 1.0 if point.x >= from.x else -1.0
@@ -383,15 +427,17 @@ func strike_stroke(spell_name: String, point: Vector2) -> PackedVector2Array:
 	if not how.has("at"):
 		match spell.targeting:
 			"cone":
-				return breath_stroke(point)
+				return breath_stroke(spell, point, steady)
 			"pointed":
-				return BrainStrokes.pointed(spell, from, (point - from).angle())
+				return BrainAim.ending_beside(brain, spell, point,
+					BrainStrokes.pointed(spell, from, BrainAim.way(brain, spell, point).angle()))
 			"angled":
 				return push_stroke(point, Vector2(side, 0.0))
 		if spell.gesture == "swell":
 			return surf_stroke(side)
 		var start: Vector2 = from + Vector2(side * 12.0, -6.0)
-		return BrainStrokes.line(start, start + (point - start).normalized() * BrainShapes.FLICK)
+		return BrainAim.ending_beside(brain, spell, point, BrainStrokes.line(start,
+			start + BrainAim.way(brain, spell, point).normalized() * BrainShapes.FLICK))
 	var spot := point
 	match how["at"]:
 		"self":  # it leaves the wizard, to the side it is drawn on

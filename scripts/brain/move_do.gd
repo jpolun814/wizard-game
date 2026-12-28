@@ -337,6 +337,12 @@ func _take_up(plan: MovePlan) -> void:
 ## often each fails). The speed to go at.
 func go(delta: float) -> float:
 	var leg := _legs[_at]
+	if _stage in ["", "settle"] and not _hanging_on() and _outpaced(leg):
+		# it was slowed or a haste ran out since: from where it stands, the way is thought of again. The
+		# errand is handed back with it, or a route that is done would be read as having come to it
+		brain.goal = ""
+		stop()
+		return 0.0
 	var at := _at
 	var stage := _stage
 	var legs := _legs.size()
@@ -350,6 +356,18 @@ func go(delta: float) -> float:
 		_note_stage(leg, stage, not _missed)
 		_stage_for = 0.0
 	return speed
+
+
+## Whether a leg's flight was worked out at a walk its body has not got now. (With no stamina at all
+## it walks at half pace only until the wait before the leap has given some back.)
+func _outpaced(leg: PlanLeg) -> bool:
+	return wizard.stamina > 0.0 and leg.pace > brain.flat_out() + 0.5
+
+
+## What to ask of its legs on a leg: the walk its flight was worked out at, so that a body since
+## hurried still comes down where it says, or all they have where the leg names none.
+func _pace_for(leg: PlanLeg) -> float:
+	return leg.pace if leg.pace > 0.0 else brain.flat_out()
 
 
 func _note_stage(leg: PlanLeg, stage: String, ok: bool) -> void:
@@ -401,7 +419,7 @@ func _mount(leg: PlanLeg, delta: float) -> float:
 		_stage = "go"
 		_t = 0.0
 		_left = false
-		return dir * WizardBrain.WALK_SPEED
+		return dir * _pace_for(leg)
 	if not cast.has("long") and wizard.is_on_floor() and not up and absf(off) < 30.0:
 		wizard.pad.jump()  # up through the branch
 	if cast.has("long") and wizard.is_on_floor() and wizard.is_on_wall() and absf(off) > 60.0:
@@ -441,7 +459,7 @@ func _ride(leg: PlanLeg, delta: float) -> float:
 		return _miss("the ride did not end")
 	if (MoveMap.feet(leg.to).x - wizard.global_position.x) * dir < -40.0 and wizard.surf_time > 0.0:
 		return 0.0  # (the wave carries it on a little)
-	return dir * WizardBrain.WALK_SPEED
+	return dir * _pace_for(leg)
 
 
 ## Seconds into the leg since it last came any nearer its end: a move that is still getting there is
@@ -559,8 +577,9 @@ func _settle(leg: PlanLeg, delta: float) -> float:
 ## the ground.
 func _settle_cast(leg: PlanLeg) -> float:
 	if not leg.casts.is_empty() and wizard.silenced():
+		var body := Touching.of(wizard)
 		if (brain.notice.known(&"silences").any(func(ring: Sighting) -> bool:
-				return Silence.mutes_from(ring.global_position, wizard.center()))):
+				return Silence.mutes_from(ring.global_position, body))):
 			# (it thinks again: a way is not planned to cast from inside a ring it knows of)
 			return _miss("nothing can be cast here")
 		_waited = 0.0  # (a daze passes)
@@ -575,7 +594,7 @@ func _settle_cast(leg: PlanLeg) -> float:
 			return 0.0
 		wizard.pad.jump()
 		_stage = "go"
-		return float(leg.holds[0]["dir"]) * WizardBrain.WALK_SPEED if not leg.holds.is_empty() else 0.0
+		return float(leg.holds[0]["dir"]) * _pace_for(leg) if not leg.holds.is_empty() else 0.0
 	return _settle_strike(leg)
 
 
@@ -657,7 +676,10 @@ func _stroke_of(cast: Dictionary) -> PackedVector2Array:
 			wizard.global_position + Vector2(0.0,
 			-GestureTemplates.bounds(GestureTemplates.preview_points(spell.gesture)).size.y * 0.5), 1.0)
 	if _legs[_at].kind == "ride":
-		return MoveWorld.stroke_at(self, spell, wizard.center() + (cast["way"] as Vector2) * 200.0)
+		# (a way, not a mark: a point that far that way from where the cast starts)
+		var far := (cast["way"] as Vector2) * 200.0
+		return MoveWorld.stroke_at(self, spell,
+			BrainAim.start(brain, spell, wizard.center() + far) + far)
 	return MoveWorld.gesture_stroke(self, spell, cast, wizard.center(), wizard.global_position)
 
 
@@ -728,7 +750,7 @@ func _fly(leg: PlanLeg, delta: float) -> float:
 		var off := MoveWorld.spot(self, leg.to) - wizard.global_position.x
 		if off * dir < 0.0:
 			dir = signf(off) if absf(off) > 8.0 else 0.0
-	return dir * WizardBrain.WALK_SPEED
+	return dir * _pace_for(leg)
 
 
 ## The climb up a rope ladder in the air: it lets go at the top, or when it goes up no further.
@@ -748,7 +770,7 @@ func _climb_hold(leg: PlanLeg, hold: Dictionary, delta: float) -> float:
 		wizard.pad.climb = false
 		_climbed = true
 		_tell("lets go")
-		return float(hold["dir"]) * WizardBrain.WALK_SPEED
+		return float(hold["dir"]) * _pace_for(leg)
 	if told and int(_t * 60.0) % 20 == 0:
 		_tell("climbing (%s)" % wizard.vine.hanging())
 	return 0.0
@@ -841,7 +863,7 @@ func _tell(what: String) -> void:
 func _over_wait(step: String, expected: float, waited: float) -> bool:
 	var to: Vector2i = _legs[_at].to if active() else goal
 	var counts: Dictionary = _given_up.get(to, {})
-	if waited <= BrainMoves.wait(step, expected + brain.reaction_time(), int(counts.get(step, 0))):
+	if waited <= BrainMoves.wait(expected + brain.reaction_time(), int(counts.get(step, 0))):
 		return false
 	counts[step] = int(counts.get(step, 0)) + 1
 	_given_up[to] = counts

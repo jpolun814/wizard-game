@@ -35,7 +35,7 @@ class OutOfTime(unittest.TestCase):
         return result.summary
 
     def jobs(self):
-        yield "scene", lambda: runner.run_gut("gut", "scene", "godot", "res://x", self.folder, self.folder, [])
+        yield "scene", lambda: runner.run_gut("gut", "scene", "godot", ["x"], self.folder, self.folder, [])
         yield "soak", lambda: runner.run_soak("soak", "godot", ["castle"], 1, False, self.folder, self.folder, [])
 
     def test_with_bytes_and_with_text(self):
@@ -52,6 +52,62 @@ class OutOfTime(unittest.TestCase):
                 result = runner.run_net("godot", self.folder, self.folder, [])
             self.assertEqual(result.summary, "client timeout (%ds)" % runner.NET_CLIENT_TIMEOUT)
             self.assertIn("written out", result.log_path.read_text(encoding="utf-8"))
+
+
+class DealtOut(unittest.TestCase):
+    def test_every_test_file_is_run_by_one_job(self):
+        """A file left out would never fail, and nothing would say so (#456)."""
+        run = []
+        with mock.patch.object(runner, "run_gut", lambda *args: run.extend(args[3])):
+            for _name, layer, job in runner.build_jobs("godot", Path(), Path(), [], 1):
+                if layer in ("unit", "scene"):
+                    job()
+        there = [path.relative_to(runner.ROOT).as_posix() for path in (runner.ROOT / "tests").rglob("test_*.gd")
+                 if path.parent.name != "support"]
+        self.assertGreater(len(there), 100)
+        self.assertEqual(sorted(run), sorted(there))
+
+
+class RunFolder(unittest.TestCase):
+    """What a run's programs write goes when the run ends, and its logs stay."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.logs = Path(folder.name) / "logs"
+        self.used = None
+
+    def play(self, job):
+        def build(godot, run_dir, log_dir, ignores, seed):
+            self.used = run_dir
+            return [("one", "unit", lambda: job(run_dir, log_dir))]
+        with mock.patch.object(runner, "build_jobs", build), \
+                mock.patch.object(runner, "find_godot", return_value="godot"), \
+                mock.patch.object(sys, "argv", ["test.py", "--log-dir", str(self.logs)]), \
+                mock.patch("builtins.print"):
+            return runner.main()
+
+    def job(self, passed):
+        def write(run_dir, log_dir):
+            env = runner.isolated_env(run_dir, "one")
+            (Path(env["APPDATA"]) / "played.txt").write_text("x", encoding="utf-8")
+            log = log_dir / "one.log"
+            log.write_text("what it said", encoding="utf-8")
+            return runner.JobResult("one", "unit", passed, 0.0, "", log)
+        return write
+
+    def test_it_goes_whether_the_run_passes_or_fails(self):
+        for passed in (True, False):
+            self.assertEqual(self.play(self.job(passed)), 0 if passed else 1)
+            self.assertFalse(self.used.exists())
+            self.assertEqual((self.logs / "one.log").read_text(encoding="utf-8"), "what it said")
+
+    def test_it_goes_when_a_job_breaks(self):
+        def broken(run_dir, log_dir):
+            raise RuntimeError("broken")
+        with self.assertRaises(RuntimeError):
+            self.play(broken)
+        self.assertFalse(self.used.exists())
 
 
 if __name__ == "__main__":

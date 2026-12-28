@@ -49,7 +49,7 @@ static func fire(parent: Node, origin: Vector2, target: Vector2, color: Color, d
 	# A pixel-art shot in the shooter's color: the sprite is recolored by the mob shader.
 	var shot := PixelFx.sprite("magic_bolt", 14.0)
 	var recolor := ShaderMaterial.new()
-	recolor.shader = load("res://scripts/creatures/mob.gdshader")
+	recolor.shader = Mob.SHADER
 	recolor.set_shader_parameter("school_color", color)
 	recolor.set_shader_parameter("tint", 1.0)
 	shot.material = recolor

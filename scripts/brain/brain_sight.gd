@@ -9,8 +9,6 @@ extends RefCounted
 # seconds a rival gone out of sight is still thought to be where it was last seen
 const REMEMBER := 8.0
 const ATTENTION_CONE := 0.8  # radians either side of the way to its rival that it watches closely
-const WARY_SIZE := 110.0   # a stroke this long on the screen is a shape, not a flick
-const WARY_REACH := 60.0   # how far to the side of a stroke's span it still counts as being over it
 # how much of a rival's stroke must show on the screen before it is known for the spell it is
 const READ_SHARE := 0.7
 # seconds out of sight before a shadow it knew for one is no longer known (see notice_decoys)
@@ -69,7 +67,10 @@ func look_about(delta: float) -> void:
 				known[id] = {"wizard": other, "at": other.global_position, "age": 0.0, "vel": moving,
 					"body": true}
 			else:
-				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - WizardShow.center_offset(),
+				# (what `seen_center` puts back on: the arrow's own point is where it takes their
+				# middle to be)
+				var middle := _middle(brain.picture.last_form(other))
+				known[id] = {"wizard": other, "at": _edge_along(arrow["way"]) - middle,
 					"age": 0.0, "vel": moving, "body": false}
 		elif known.has(id):
 			known[id]["age"] += delta
@@ -77,19 +78,12 @@ func look_about(delta: float) -> void:
 		var entry: Dictionary = known[id]
 		# (it learns of a death only by seeing the fallen body: `sees_wizard` is false for the dead)
 		if (entry["age"] > REMEMBER * brain.memory or not is_instance_valid(entry["wizard"])
-				or (entry["wizard"].dead and wizard.eyes.sees_point(entry["wizard"].center()))):
+				or (entry["wizard"].dead and wizard.eyes.sees_node(entry["wizard"]))):
 			known.erase(id)
 
 
-## Where it thinks its rival stands: where they are when it sees them, where it last saw them, or
-## where the shadow it takes for them stands.
-func foe_feet() -> Vector2:
-	if not is_instance_valid(brain.foe()):
-		return wizard.global_position
-	return seen_feet(brain.foe())
-
-
-## Where a rival looks to be standing, to it (see foe_feet).
+## Where a rival looks to be standing, to it: where they are when it sees them, where it last saw
+## them, or where the shadow it takes for them stands.
 func seen_feet(other: Wizard) -> Vector2:
 	if not is_instance_valid(other):
 		return wizard.global_position
@@ -138,7 +132,12 @@ func is_lure(other: Wizard) -> bool:
 
 ## The middle of a rival's body, where it thinks they stand.
 func seen_center(other: Wizard) -> Vector2:
-	return seen_feet(other) + WizardShow.center_offset()
+	return seen_feet(other) + _middle(brain.picture.form_of_rival(other))
+
+
+## How far over the feet the middle of a body of this form is.
+static func _middle(form: String) -> Vector2:
+	return Vector2(0.0, -FormBody.height(form) * 0.5)
 
 
 ## A Decoy looks like any wizard to everyone but its caster. It takes one for its caster unless it
@@ -162,7 +161,7 @@ func notice_decoys(delta: float) -> void:
 		if decoy.is_dead() or not is_instance_valid(decoy.caster) or decoy.caster == wizard:
 			continue
 		var id := decoy.get_instance_id()
-		var seen := wizard.eyes.sees_point(decoy.center())
+		var seen := wizard.eyes.sees_body(decoy)
 		if seen and not shadows.has(id):
 			shadows[id] = decoy.age() < 0.4  # it watched it come: it knows it for a shadow
 		if seen:

@@ -2,11 +2,14 @@ class_name WasBrainGates
 extends RefCounted
 
 ## What is left of the old brain's gate handling now that nothing has gates (issue #94): the walk
-## back from a place it would look from, cover from a sentinel, and which spell strikes a creature.
+## back from a place it would look from, cover from a sentinel, and which spell strikes brambles or
+## a creature.
 
 const WALK_BACK_MOST := 300  # tiles looked over for a walk back from where it would go to look
-# the spells that strike down a creature or a giant, as the spell data said when this copy was made
-const CLEARS := {"creature": ["Fire Breath", "Frostbolt", "Ignite", "Spark", "Stonefall"],
+# the spells that strike down brambles, a creature or a giant, as the spell data said when this copy
+# was made
+const CLEARS := {"brambles": ["Fire Breath", "Firewall", "Ignite"],
+	"creature": ["Fire Breath", "Frostbolt", "Ignite", "Spark", "Stonefall"],
 	"giant": ["Faint"]}
 
 var brain: WasWizardBrain

@@ -24,7 +24,7 @@ strikes = {
 "lasts": 30.0,
 "every": 0.3,
 "harm": 8.0,
-"states": {"tangled": 0.5},
+"states": {"tangled": 0.3},
 "steps": true,
 "hits_caster": true
 }

@@ -1,8 +1,8 @@
-"""Measures, from the owner's own recorded matches, the two figures about people that `SpellFacts` assumes (scripts/spells/spell_facts.gd):
+"""Measures, from the owner's own recorded matches, the two figures about people:
 
     python -I tools/measure_people.py [LOG_FOLDER]
 
-  FREE_LANDING  how often a shot thrown at a wizard lands, when the wizard is moving and when it is standing still
+  LANDING       how often a shot thrown at a wizard lands, when the wizard is moving and when it is standing still
   REACTION      how long a person takes to answer a shot coming at them (turn, or jump) from the moment it is thrown
 
 It reads the match and network logs written by MatchRecorder (scripts/ui/match_recorder.gd; the default folder is the game's user://match_logs), and only the logs of
@@ -134,12 +134,12 @@ def main():
                     else:
                         reactions.append(answered)
     print("%d logs of real play read (of %d)" % (used, len(files)))
-    print("\nFREE_LANDING: shots thrown at a wizard that landed (assumed in spell_facts.gd: 0.6)")
+    print("\nLANDING: shots thrown at a wizard that landed")
     for kind in ("person", "brain"):
         for state in ("moving", "still"):
             n_hit, n = landed[kind][state]
             print("  at %-6s while %-6s: %3d of %4d  = %s" % ("a person" if kind == "person" else "an AI", state, n_hit, n, "%.0f%%" % (100.0 * n_hit / n) if n else "n/a"))
-    print("\nREACTION: seconds from a shot coming within %.0f px of the person to their next turn or jump (assumed REACTION: 0.8)" % COMING)
+    print("\nREACTION: seconds from a shot coming within %.0f px of the person to their next turn or jump" % COMING)
     if reactions:
         q = statistics.quantiles(reactions, n=4) if len(reactions) >= 4 else [min(reactions)] * 3
         print("  answered %d, no answer within %.0f s: %d; median %.2f s (quartiles %.2f to %.2f)" % (len(reactions), ANSWER_WITHIN, unanswered, statistics.median(reactions), q[0], q[2]))

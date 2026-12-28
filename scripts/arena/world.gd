@@ -35,12 +35,8 @@ var carried := false
 # are written to the match record
 var copies_laid := 0
 var copies_made := 0
-# the columns of every page this world laid with a column of its own, and of its copies alone (the
-# no test reads them now)
 # set once the pages are laid: a match recorder that starts later writes their copies
 var pages_laid := false
-var layout_columns := []
-var copy_columns := []
 var stage_time := 0.0     # seconds in this world
 ## Physics ticks this world has run: the clock of what moves in it by a tick (the wind, the swinging
 ## stairs, the snow). A person's machine takes it from the server's word of their body and counts
@@ -158,6 +154,8 @@ func _take_map() -> void:
 	markers = built["markers"]
 	_ponds = built["ponds"]
 	_built = built
+	# known with the map: what reads it as the world is built (the logs' first lines) does not wait
+	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_to_group(&"world")
 	process_physics_priority = -2  # (its clock goes on before anything that moves by it)
 	castle_x = built["castle"]
@@ -314,7 +312,7 @@ func _look_at_start() -> void:
 	building.drop_art()
 	var camera := _camera()
 	_ground.watch([player.position], true)  # the rock round the start is drawn before the first frame
-	camera.reset_smoothing()
+	(camera as GameCamera).snap()
 
 
 func _fill_waters() -> void:
@@ -371,7 +369,6 @@ func _finish_encounter() -> void:
 			if node is PortalField:
 				node.walls = walls
 	scenery.wash_out_the_color()
-	grade_biome = SurfaceGen.biome_at(graph.surface, graph.surface["start"])
 	add_child(Grade.for_biome(grade_biome))
 	if state.stage == 0:
 		state.stats.begin(player, state)  # a new match: the story of it starts here
@@ -472,11 +469,6 @@ func new_brain(body: Wizard) -> WizardBrain:
 	return brain
 
 
-@rpc("authority", "call_remote", "reliable")
-func _pages_left(names: Array) -> void:
-	pages.left(names)
-
-
 ## A fallen wizard's book lies where it fell.
 @rpc("authority", "call_remote", "reliable")
 func _lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
@@ -566,17 +558,6 @@ func _body_in_rock(at: Vector2) -> bool:
 	return false
 
 
-## A teleport (Shadow Step) stops short of any rock: the path is walked back from its end to the
-## first clear spot.
-func _out_of_rock(start: Vector2, end: Vector2) -> Vector2:
-	var steps := maxi(1, int(start.distance_to(end) / 8.0))
-	for i in range(steps, -1, -1):
-		var at := start.lerp(end, float(i) / steps)
-		if not _body_in_rock(at):
-			return at
-	return start
-
-
 ## The world's ticks, in seconds, for what moves by them (zero when there is no world).
 static func seconds_of(tree: SceneTree) -> float:
 	var world := tree.get_first_node_in_group(&"world") as World
@@ -631,7 +612,6 @@ func _process(delta: float) -> void:
 	state.stats.tick(delta)
 	if Net.is_host():
 		seat_work.watch_falls()
-		pages.tell_left(delta)
 	stages.watch(delta)
 	if player.dead:
 		match_end.follow_watched()

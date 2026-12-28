@@ -36,9 +36,6 @@ const RING := 700                 # frames kept for a lag mark's lookback (at mo
 const LOOKBACK := 10.0            # seconds of frames a lag mark writes
 const LAG_SPACING_MS := 2000.0    # a second L within this is ignored
 const OVER := [20.0, 25.0, 33.0]  # the gaps (ms) whose share of frames the perf records count
-# the match-log kinds whose counts the flags read
-const COUNTED := ["portal", "page", "cast", "hit", "fall"]
-const KEYS_NOTE := "L: lag marked   K: fps counter"
 
 ## True where an AI tool wants a recording (the game itself records only matches someone plays).
 static var force := false
@@ -56,7 +53,7 @@ var _path := ""
 var _match_log: MatchRecorder    # the match log's clock, when a match is written beside this file
 var _own_clock := 0.0            # the clock when there is no match log: it counts the same way
 var _last_usec := -1
-# circular buffer of the last RING frames: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
+# Circular buffer of RING frames: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
 var _ring: Array = []
 var _ring_head := 0
 var _ring_count := 0
@@ -106,7 +103,7 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	# (the counter and the figures it shows need no file: K works where the log cannot be written)
 	_match_log = arena.get_node_or_null("MatchRecorder") as MatchRecorder
-	_counts_at = (arena as Arena).state.record_counts.duplicate()
+	_counts_at = _match_counts()
 	_reset_window()
 	_make_counter()
 	_counter_layer.visible = GameSettings.get_value("perf_counter")
@@ -147,11 +144,6 @@ func _writing() -> bool:
 ## True while this file is being written.
 func writing() -> bool:
 	return _writing()
-
-
-## The path of this world's file (its plain name until it is packed).
-func log_path() -> String:
-	return _path
 
 
 ## The world's clock: the match log's when a match is written here (the same `t`), else this file's
@@ -328,7 +320,7 @@ func _summarize() -> void:
 	var n := maxi(int(_win["frames"]), 1)
 	var mean: float = _win["gap_sum"] / n
 	var sd := sqrt(maxf(_win["gap_sq"] / n - mean * mean, 0.0))
-	var counts := (arena as Arena).state.record_counts.duplicate()
+	var counts := _match_counts()
 	var flags := {}
 	for kind in ["portal", "page"]:
 		# whether one happened in this 0.1 s
@@ -362,7 +354,8 @@ func _summarize() -> void:
 
 ## The context of a record: where the match is and how much is alive.
 func _context() -> Dictionary:
-	return {"biome": _biome(), "world": (arena as Arena).state.stats.world_starts.size(),
+	# (the stage, not the worlds the person's stats have counted: a world is counted only once built)
+	return {"biome": _biome(), "world": (arena as Arena).state.stage + 1,
 		"age": snappedf(_now(), 0.01),
 		"wizards": arena.get_tree().get_node_count_in_group("wizards"),
 			"mobs": arena.get_tree().get_node_count_in_group("mobs"),
@@ -382,11 +375,13 @@ func _collapsing() -> bool:
 	return stages != null and stages.collapsing()
 
 
+## What the match log of this world has just written (nothing when there is none).
 func _recent() -> Array:
-	var out := []
-	for entry in (arena as Arena).state.record_recent.duplicate():
-		out.append({"type": entry["type"], "t": entry["t"]})
-	return out
+	return _match_log.recent.duplicate(true) if _match_log != null else []
+
+
+func _match_counts() -> Dictionary:
+	return _match_log.counts.duplicate() if _match_log != null else {}
 
 
 func _frame_fields(frame: Dictionary) -> Dictionary:

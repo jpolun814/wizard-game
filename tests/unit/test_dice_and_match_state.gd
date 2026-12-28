@@ -59,7 +59,7 @@ func test_matches_begun_in_one_second_do_not_share_a_log() -> void:
 	# two logs of one name are one file, written by both at once
 	var stems := {}
 	for i in 3:
-		var world: Arena = autofree(Arena.new())
+		var world: World = autofree(World.new())  # (matches side by side, as on a server)
 		world.state = MatchState.new()
 		stems[MatchRecorder.stem_for(world)] = true
 	assert_eq(stems.size(), 3, str(stems.keys()))

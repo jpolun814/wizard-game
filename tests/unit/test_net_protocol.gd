@@ -98,6 +98,53 @@ func test_net_input_queue_and_gate() -> void:
 	assert_eq(admitted, NetInput.BURST)
 
 
+## #440: a stall of the server's brings many records at once. There is time to walk only one a tick,
+## so the rest are given out for the hand alone: none is thrown away, and none is left to wait.
+func test_records_there_is_no_time_to_walk_are_still_given_out() -> void:
+	var queue := NetInput.Queue.new()
+	var burst: Array = []
+	for tick in range(1, 41):
+		var record := InputRecord.new()
+		record.tick = tick
+		burst.append(record)
+	queue.add(burst)
+	var given: Array[InputRecord] = queue.take()
+	var walked := given.filter(func(rec: InputRecord) -> bool: return not rec.late)
+	assert_eq(walked.size(), 1, "a burst buys no extra walking")
+	for k in NetInput.RECORDS_PER_PACKET:
+		given.append_array(queue.take())
+	assert_eq(given.map(func(rec: InputRecord) -> int: return rec.tick), range(1, 41))
+	assert_eq(queue.applied, 40)
+	assert_eq(queue.take().size(), 0, "no delay is left standing")
+
+
+## How many of a stroke's held records count toward its charge when they all come at once, `ticks`
+## of them with the idle ones before them in the same lot, `msec` after the queue was last read.
+func _charging(ticks: int, msec: int) -> int:
+	var queue := NetInput.Queue.new()
+	queue.take(0)
+	var burst: Array = []
+	for k in ticks + 10:
+		var record := InputRecord.new()
+		record.tick = k + 1
+		record.buttons = SpellData.LEFT if k >= 10 else 0
+		burst.append(record)
+	queue.add(burst)
+	var given: Array[InputRecord] = queue.take(msec)
+	for k in NetInput.RECORDS_PER_PACKET:
+		given.append_array(queue.take(msec))
+	return given.filter(func(rec: InputRecord) -> bool:
+		return rec.buttons != 0 and not rec.beyond_time).size()
+
+
+## #440: a held tick of a late record counts toward the charge as far as real time has gone by, even
+## when the press itself was in the stall. More records than that (a client sending faster than time
+## passes) charge nothing.
+func test_late_records_charge_no_faster_than_time_passes() -> void:
+	assert_eq(_charging(250, 4500), 250, "a stall's records are all counted")
+	assert_lt(_charging(500, 100), int(Caster.CHARGE_SECONDS * Engine.physics_ticks_per_second))
+
+
 ## How many of count packets read at one moment are let through.
 func _admitted(gates: NetInput.Gates, now_msec: int, count: int) -> int:
 	var admitted := 0
@@ -176,14 +223,7 @@ func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 	assert_null(NetSnapshot.decode(NetSnapshot.pack(bad), {}))
 
 
-func test_snapshot_buffer_and_wizard_predict_agrees() -> void:
-	var buf := NetSnapshot.Buffer.new()
-	buf.add({"tick": 10, "bodies": {2: [Vector2(0, 0), Vector2.ZERO]}})
-	buf.add({"tick": 16, "bodies": {2: [Vector2(60, 0), Vector2.ZERO]}})
-	buf.add({"tick": 22, "bodies": {2: [Vector2(120, 0), Vector2.ZERO]}})
-	var at := buf.at_delay()
-	assert_eq(at[2][0], Vector2(60, 0))
-
+func test_wizard_predict_agrees() -> void:
 	var mine := {"position": Vector2(10.0, 20.0), "stamina": 100.0}
 	var close := {"position": Vector2(10.2, 20.0), "stamina": 100.4}
 	var far := {"position": Vector2(15.0, 20.0), "stamina": 100.0}
@@ -204,3 +244,90 @@ func test_a_refused_joiner_is_told_to_update() -> void:
 	Net.disconnected.disconnect(first)
 	Net.disconnected.disconnect(second)
 	assert_eq(heard, [NetJoin.REFUSED] as Array[String])
+
+
+## The points of each stroke a caster reads from the records it is given.
+func _reader_of_strokes(into: Array) -> Caster:
+	var caster := Caster.new()
+	add_child_autofree(caster)
+	caster.casts = false
+	caster.stroke_read.connect(
+		func(_mask: int, points: PackedVector2Array, _gesture: String, _score: float) -> void:
+			into.append(points.duplicate()))
+	return caster
+
+
+## One tick of a person drawing a line upward with two buttons from tick 6 to tick 25.
+func _drawing_record(tick: int) -> InputRecord:
+	var rec := InputRecord.new()
+	rec.tick = tick
+	if tick >= 6 and tick <= 25:
+		rec.buttons = SpellData.LEFT | SpellData.RIGHT
+		rec.cursor = PackedVector2Array([Vector2(100.0, 200.0 - 5.0 * (tick - 5))])
+	return rec
+
+
+## #440: ENet threw away nearly every unreliable packet of a client's after the server had stalled,
+## for far longer than the four a record rides in, and a whole stroke never reached the server.
+## Each record also goes once by the reliable line, which gets there late but always.
+func test_a_stroke_arrives_whole_though_every_unreliable_packet_of_it_is_lost() -> void:
+	var queue := NetInput.Queue.new()
+	var drawn: Array = []
+	var read: Array = []
+	var client := _reader_of_strokes(drawn)
+	var server := _reader_of_strokes(read)
+	var unacked: Array = []
+	var sure_tick := 0
+	var on_the_way: Array = []  # [the tick it arrives, the packet] of the reliable line
+	for tick in range(1, 121):
+		if tick <= 60:
+			var rec := _drawing_record(tick)
+			client.read(rec)
+			unacked.append(rec)
+			if tick < 5 or tick > 40:  # (every packet between is lost)
+				queue.add(NetInput.decode(NetInput.encode(
+					unacked.slice(-NetInput.RECORDS_PER_PACKET))), false)
+			var due := NetInput.due(unacked, sure_tick)
+			if not due.is_empty():
+				sure_tick = due[-1].tick
+				on_the_way.append([tick + 20, NetInput.encode(due)])
+		while not on_the_way.is_empty() and on_the_way[0][0] <= tick:
+			queue.add(NetInput.decode(on_the_way.pop_front()[1]))
+		for rec: InputRecord in queue.take(tick * 1000 / 60):
+			server.read(rec)
+	assert_eq(drawn.size(), 1)
+	assert_eq(read, drawn, "the server read the very stroke that was drawn")
+
+
+## #440: the unreliable line may not step over a tick, or the reliable copy of what was lost would
+## find its place gone.
+func test_only_the_reliable_line_steps_over_a_tick() -> void:
+	var queue := NetInput.Queue.new()
+	var records: Array = []
+	for tick in range(1, 9):
+		records.append(_drawing_record(tick))
+	queue.add(records.slice(0, 2), false)
+	assert_eq(queue.add(records.slice(4, 8), false), 0, "a gap on the unreliable line waits")
+	assert_eq(queue.take().map(func(rec: InputRecord) -> int: return rec.tick), [1])
+	queue.add(records.slice(0, 4))
+	queue.add(records.slice(4, 8), false)
+	var given: Array = []
+	for k in 8:
+		given.append_array(queue.take())
+	assert_eq(given.map(func(rec: InputRecord) -> int: return rec.tick), range(2, 9))
+	assert_eq(queue.add([_drawing_record(20)]), 11, "what was never sent is stepped over")
+
+
+## What one server told this machine is not carried to the next (#401).
+func test_leaving_forgets_what_the_last_server_told() -> void:
+	var look := PartsLook.seeded_look(5)
+	Net._held.keep({"tick": 6})
+	Net._lines[2] = NetSnapshot.Line.new()
+	Net.watching = ["P1", Vector2.ZERO]
+	Net.looks.chose(2, look)
+	assert_eq(Net.looks.look_of(2), look)
+	Net.leave()
+	assert_eq(Net._held.snaps.size(), 0, "snapshots held")
+	assert_eq(Net._lines.size(), 0, "what each person was sent")
+	assert_eq(Net.watching, [], "who was watched")
+	assert_ne(Net.looks.look_of(2), look, "the look a person chose")

@@ -85,11 +85,15 @@ static func gesture_stroke(go: MoveDo, spell: Spell, cast: Dictionary, middle: V
 ## The stroke of a spell that is to reach a point: along a line to it, out of the mouth toward it,
 ## or drawn over it, as the spell is aimed.
 static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
+	return BrainAim.ending_beside(go.brain, spell, point, _shape_at(go, spell, point))
+
+
+static func _shape_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2Array:
 	var middle := go.wizard.center()
-	var way := (point - middle).normalized()
+	var way := BrainAim.way(go.brain, spell, point).normalized()
 	match spell.targeting:
 		"cone":
-			return go.brain.hand.breath_stroke(point)
+			return go.brain.hand.breath_stroke(spell, point)
 		"angled":
 			return go.brain.hand.push_stroke(point, Vector2(signf(way.x), 0.0))
 		"pointed":
@@ -98,7 +102,8 @@ static func stroke_at(go: MoveDo, spell: Spell, point: Vector2) -> PackedVector2
 			if spell.gesture == "flick":
 				return BrainStrokes.line(middle, middle + way * BrainShapes.FLICK)
 			var shape := GestureTemplates.preview_points(spell.gesture)
-			if way.x < 0.0:
+			# (only the side matters, seen from the body: a mark may be nearer than where it starts)
+			if point.x < middle.x:
 				for k in shape.size():
 					shape[k].x = -shape[k].x
 			return BrainStrokes.offset(shape, middle, BrainShapes.drawn_size(spell))
@@ -113,6 +118,7 @@ static func safe_beside(go: MoveDo, tile: Vector2i, side: int, columns: int) -> 
 	var row := tile.y
 	var stay := 1.0 / BrainPriors.num("cast_rate")
 	var walked := 0.0
+	var time := 0.0  # seconds into the walk
 	var best := WorldNav.NONE
 	var least: float = go.brain.threat.hazard_at(MoveMap.feet(tile)) * stay
 	for k in range(1, columns + 1):
@@ -123,7 +129,10 @@ static func safe_beside(go: MoveDo, tile: Vector2i, side: int, columns: int) -> 
 				if walked + harm * stay < least:
 					least = walked + harm * stay
 					best = there
-				walked += harm * MoveMap.TILE / Wizard.SPEED
+				var paces := go.brain.picture.paces()
+				var long := paces.seconds(MoveMap.TILE, time)
+				time += long
+				walked += harm * long
 				row = there.y
 				break
 	return best
@@ -216,12 +225,13 @@ static func kit(go: MoveDo) -> Dictionary:
 	var silence_pts: Array[Vector2] = []
 	for ring: Sighting in go.brain.notice.known(&"silences"):
 		silence_pts.append(ring.global_position)
+	var paces := go.brain.picture.paces()
 	var out := {"failed": go.failed.duplicate(), "silence_pts": silence_pts,
-		"middle": WizardShow.center_offset(), "fallen": go.brain.travel.fallen.duplicate(),
-		"spells": spells, "levels": levels,
+		"pace": paces.at(), "paces": paces,
+		"fallen": go.brain.travel.fallen.duplicate(),
+		"spells": spells, "levels": levels, "body": FormBody.of(go.wizard),
 		"stamina": go.wizard.stamina, "most": go.wizard.max_stamina,
-		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell),
-		"keep": 0.0}
+		"draw": func(spell: Spell) -> float: return MoveWorld.until_it_goes_off(go, spell)}
 	out["perils"] = (go.brain.notice.perils_known().filter(func(node: Object) -> bool:
 			return not (node.has_method("peril_kind") and WizardStatus.proof_against(go.wizard,
 				node.peril_kind()))))

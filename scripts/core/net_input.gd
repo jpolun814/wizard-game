@@ -3,15 +3,23 @@ extends RefCounted
 
 ## The wire form of a person's input records, and the limits the server holds a client to (Stage 3,
 ## Slice 3 of docs/handoff/29_authoritative_server.md). A client sends its last few records in
-## every packet, so one lost packet does not lose a tick: the next one carries it again. A packet
-## that is too big, has a field of the wrong kind, or asks for a value out of range is ignored. A
-## client that sends packets faster than the limit below is disconnected: the abuse limit.
+## every packet, so one lost packet does not lose a tick: the next one carries it again. That is for
+## speed only, as more may be lost in a row: each record is also sent once on ENet's reliable line
+## (SURE_CHANNEL), a packet's worth at a time, and only that line may step over a tick (#440). A
+## packet that is too big, has a field of the wrong kind, or asks for a value out of range is
+## ignored. A client that sends packets faster than the limit below is disconnected (abuse limit).
 
 const RECORDS_PER_PACKET := 4  # the client sends its last this many records in each packet
+# the ENet channel of the reliable line: its own, so that a packet ENet is sending again holds back
+# nothing on the others (the newest records among them)
+const SURE_CHANNEL := 1
 const MAX_BYTES := 4096  # a packet bigger than this is refused before it is read
-const MAX_PACKETS_PER_SECOND := 90  # the client sends 60 a second
+const MAX_PACKETS_PER_SECOND := 90  # the client sends 75 a second: 60, and 15 on the reliable line
 const BURST := 150  # more than an honest backlog after the client's own hitch, less than a flood
 const MAX_CURSOR_POINTS := 240  # mouse samples in one tick: far more than a person can draw
+# the most of them a person's machine puts on one record (the rest go on the next): a packet of
+# records this full is still under MAX_BYTES
+const POINTS_PER_RECORD := 100
 const MAX_TYPED := 64  # letters typed in one tick
 
 # the kind each field must be, and its range where it has one (null: no range). Anything missing
@@ -69,6 +77,13 @@ static func queue_in(queues: Dictionary, peer: int) -> Queue:
 	if not queues.has(peer):
 		queues[peer] = Queue.new()
 	return queues[peer]
+
+
+## The records to send on the reliable line now: the next packet's worth of those newer than
+## `sent`, or none until there is a full one.
+static func due(unacked: Array, sent: int) -> Array:
+	var fresh := unacked.filter(func(rec: InputRecord) -> bool: return rec.tick > sent)
+	return fresh.slice(0, RECORDS_PER_PACKET) if fresh.size() >= RECORDS_PER_PACKET else []
 
 
 ## The records in a packet, or null when the packet is not one (too big, not a list, a record with
@@ -184,40 +199,135 @@ class Gates:
 		_gates.erase(peer)
 
 
+## What one person pressed in records that were read and not walked (`InputRecord.late`), owed to
+## the next one that is walked (#450): thrown away with the step, a jump or a punch did nothing and
+## said nothing. A press is done once however many records held it. Keys sent as held (`let_go`,
+## `drop`, `dive`, the buttons) count only where they go down, and what is only held (walking,
+## climbing) is not carried: the records after the stall say it again.
+class Presses:
+	extends RefCounted
+
+	var _jump := false
+	var _strength := 1.0
+	var _released := false  # the jump was let go, after the last press of it
+	var _punch := false
+	var _let_go := false
+	var _drop := false
+	var _dive := false
+	var _buttons := 0
+	var _before := InputRecord.new()  # the record before, to tell a key going down from one held
+	var _walked := 0  # the buttons the last step was given, which the body still takes for down
+
+	## A record that is read and not walked. `shaped`: the body is a bear or a golem, whose blows are
+	## clicks; in a wizard's own body the buttons only draw, and the hand has read them.
+	func keep(rec: InputRecord, shaped: bool) -> void:
+		_jumping(rec)
+		_punch = _punch or rec.punch
+		_let_go = _let_go or (rec.let_go and not _before.let_go)
+		_drop = _drop or (rec.drop and not _before.drop)
+		_dive = _dive or (rec.dive and not _before.dive)
+		if shaped:
+			_buttons |= rec.buttons & ~_before.buttons
+		_before = rec
+
+	## A record about to be walked: what is owed is put on it, and nothing is owed any more. Only the
+	## step may see it so: a hand that read it would draw with clicks it has already read.
+	func pay(rec: InputRecord) -> void:
+		_buttons |= rec.buttons & ~_before.buttons
+		_before = rec.duplicate()
+		_jumping(rec)
+		rec.jump = _jump
+		rec.jump_strength = _strength
+		rec.jump_released = _released
+		rec.punch = rec.punch or _punch
+		rec.let_go = rec.let_go or _let_go
+		rec.drop = rec.drop or _drop
+		rec.dive = rec.dive or _dive
+		# A button the body still takes for down, let go and pressed again meanwhile, is let up for
+		# this step and pressed in the next: else it sees no click.
+		var again := _buttons & _walked
+		rec.buttons = (rec.buttons | _buttons) & ~again
+		_walked = rec.buttons
+		_jump = false
+		_strength = 1.0
+		_released = false
+		_punch = false
+		_let_go = false
+		_drop = false
+		_dive = false
+		_buttons = again
+
+	## In the order pressed: a jump let go again is a short one, and one pressed after that is not.
+	func _jumping(rec: InputRecord) -> void:
+		if rec.jump:
+			_jump = true
+			_strength = rec.jump_strength
+			_released = false
+		_released = _released or rec.jump_released
+
+
 ## One person's records waiting on the server, and which of them to run this tick. It is Source's
 ## rule (CBasePlayer::PhysicsSimulate and sv_maxusrcmdprocessticks, src/game/server/player.cpp in
 ## github.com/ValveSoftware/source-sdk-2013): a person's time budget gains one tick for each server
 ## tick, and as many waiting records run as the budget covers. So records that come late are made up
 ## at once, and a client that sends records faster than time passes gains nothing by it. A tick with
 ## no record does not move the wizard, until the person has been quiet for QUIET_TICKS (Source's
-## sv_player_usercommand_timeout).
+## sv_player_usercommand_timeout). A record there is no time for moves nothing, but what the hand
+## did in it is still read (`late`): thrown away, it took a stroke, a typed letter or Enter with it,
+## and the spell was gone without a word (#440). What was pressed in it for the body is done with
+## the next record walked (`owed`).
 class Queue:
 	extends RefCounted
 
 	const QUIET_TICKS := 180  # three seconds: then the wizard goes on with nothing held
 	const HELD := 2  # records kept waiting, so a late packet does not run two in one tick
+	# ten seconds of records, to be read after a stall: a bound on memory, not on time
+	const MOST_WAITING := 600
 
 	var applied := 0  # the tick of the last record run
+	# records of theirs were passed over because they were in another scene: the ticks stepped over
+	# next are those, and none that went missing
+	var away := false
+	var owed := Presses.new()
 	var taken_frame := -1  # the physics frame the records were last taken in (see take)
-	var dropped := 0  # unapplied records dropped since the caller last read this
+	# the ticks of real time that no record has been given out for yet, and when that was last counted
+	var _unspent := 0.0
+	var _clock_msec := -1
 	var _waiting: Array[InputRecord] = []
 	var _budget := 0
 	var _primed := false
 	var _quiet := 0
 
-	## A packet's records: those not seen yet join the queue (each is sent several times).
-	func add(records: Array) -> void:
+	## A packet's records: those not seen yet join the queue (each is sent several times). From the
+	## unreliable line (`sure` false) only the next tick is taken: a record lost there is on its way
+	## by the reliable one, which would find its place gone. The reliable line is in order, so a tick
+	## it steps over was never sent here. Gives how many ticks were stepped over.
+	func add(records: Array, sure := true) -> int:
+		var missed := 0
 		for rec: InputRecord in records:
 			var newest := applied if _waiting.is_empty() else _waiting[-1].tick
 			if rec.tick > newest:
+				if not sure and rec.tick != newest + 1:
+					break
+				if newest > 0:
+					missed += rec.tick - newest - 1
 				_waiting.append(rec)
-		# no more than a full budget can run, and what may be left standing (see take)
-		while _waiting.size() > Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET:
+				if away:
+					away = false
+					missed = 0
+		while _waiting.size() > MOST_WAITING:
 			_waiting.pop_front()
-			dropped += 1
+		return missed
 
-	## The records to run this server tick, in order. Call once a tick.
-	func take() -> Array[InputRecord]:
+	## The records to run this server tick, in order, those marked `late` among them (read, not
+	## walked). Call once a tick. Time is passed in, so a test can run it on a fixed clock.
+	func take(now_msec := Time.get_ticks_msec()) -> Array[InputRecord]:
+		# by the clock, not by ticks: a stalled server's engine drops ticks, and the records of that
+		# time are honest ones
+		if _clock_msec >= 0:
+			_unspent = minf(_unspent
+				+ (now_msec - _clock_msec) * Engine.physics_ticks_per_second / 1000.0, MOST_WAITING)
+		_clock_msec = now_msec
 		# the cap is the most steps the engine itself makes up in one frame after a hitch
 		_budget = mini(_budget + 1, Engine.max_physics_steps_per_frame)
 		taken_frame = Engine.get_physics_frames()
@@ -227,23 +337,24 @@ class Queue:
 			if not _primed and _quiet <= QUIET_TICKS:
 				_quiet += 1
 				return out
-		# one record a tick while it can; drain faster as a backlog builds so brief stalls never drop
-		var max_step := 1
-		if _waiting.size() > HELD + 2:
-			max_step = Engine.max_physics_steps_per_frame if _waiting.size() > RECORDS_PER_PACKET + HELD else 2
-		_budget = mini(_budget, max_step)
+		# one record a tick while it can; two when the line has built up (a late packet's worth)
+		_budget = mini(_budget, 2 if _waiting.size() > HELD + 2 else 1)
 		while _budget > 0 and not _waiting.is_empty():
 			var rec: InputRecord = _waiting.pop_front()
 			applied = rec.tick
 			_budget -= 1
+			_unspent = maxf(_unspent - 1.0, 0.0)
 			out.append(rec)
-		# Only drop records when the queue exceeds the same cap as add(): dropping down to
-		# RECORDS_PER_PACKET (4) threw away valid ticks during brief hitches, shifting every
-		# per-tick timer out of sync with client prediction (#454).
-		var max_waiting := Engine.max_physics_steps_per_frame + RECORDS_PER_PACKET
-		while _waiting.size() > max_waiting:
-			_waiting.pop_front()
-			dropped += 1
+		# What there is no time left for would stand in the queue for ever, as delay: it builds up
+		# when the server itself stalls (its engine drops the time, the clients go on). Only a
+		# packet's worth is kept; older records are given out now, for the hand alone.
+		while _waiting.size() > RECORDS_PER_PACKET:
+			var rec: InputRecord = _waiting.pop_front()
+			rec.late = true
+			rec.beyond_time = _unspent < 1.0
+			_unspent = maxf(_unspent - 1.0, 0.0)
+			applied = rec.tick
+			out.append(rec)
 		_quiet = 0 if not out.is_empty() else _quiet + 1
 		if _quiet > QUIET_TICKS:
 			var nothing := InputRecord.new()

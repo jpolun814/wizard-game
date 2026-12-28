@@ -73,14 +73,24 @@ func arms_left() -> int:
 func wets(point: Vector2) -> bool:
 	if _melt >= 0.0 or not is_instance_valid(caster):
 		return false
-	var in_pool := (absf(point.x - _foot.x) < WaterTentacles.pool_half()
-			and point.y > _foot.y - 20.0 and point.y < _foot.y + 12.0)
-	return in_pool or point.distance_to(caster.center()) < WET_RADIUS
+	return _pool().has_point(point) or point.distance_to(caster.center()) < WET_RADIUS
+
+
+## Whether its pool, or the water round its caster, meets a flame.
+func washes(flame: Touching) -> bool:
+	if _melt >= 0.0 or not is_instance_valid(caster):
+		return false
+	return flame.meets_box(_pool()) or flame.meets_circle(caster.center(), WET_RADIUS)
+
+
+func _pool() -> Rect2:
+	var half := WaterTentacles.pool_half()
+	return Rect2(_foot.x - half, _foot.y - 20.0, half * 2.0, 32.0)
 
 
 func danger_at(point: Vector2) -> bool:
 	return (_melt < 0.0 and arms_left() > 0 and is_instance_valid(caster)
-			and point.distance_to(caster.center()) < REACH)
+			and Touching.would_touch_circle(caster.center(), REACH, point))
 
 
 func end() -> void:
@@ -189,9 +199,9 @@ func _lash_bodies() -> void:
 	for body in SpellTargets.all(get_tree()):
 		if body == caster or _age < float(_ready_at.get(body, 0.0)):
 			continue
-		var middle := SpellTargets.center_of(body)
-		if middle.distance_to(global_position) > REACH:
+		if not Touching.of(body).meets_circle(global_position, REACH):
 			continue
+		var middle := SpellTargets.center_of(body)
 		var arm := _free_arm(middle)
 		if arm.is_empty():
 			return
@@ -221,7 +231,8 @@ func _swat_shots() -> void:
 		if shot.has_method("can_hit") and not shot.can_hit(caster):
 			continue
 		var at: Vector2 = shot.global_position
-		if at.distance_to(global_position) > REACH or _way_of(shot).dot(global_position - at) <= 0.0:
+		if (not Touching.of(shot).meets_circle(global_position, REACH)
+				or _way_of(shot).dot(global_position - at) <= 0.0):
 			continue  # too far off, or going away
 		var arm := _free_arm(at)
 		if arm.is_empty():
@@ -247,3 +258,8 @@ func _bat(shot: Node2D, at: Vector2) -> void:
 		shot.deflected()
 	else:
 		shot.queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_melt", "_count"])

@@ -28,8 +28,19 @@ func _say_no_one(c: SpellCast, color: Color) -> void:
 	FloatText.spawn(_arena, c.origin + Vector2(0, -20), "Aim at someone", color, 0.9)
 
 
+## Whom a spell takes hold of: who is under the stroke, or, when it is made again for one who came
+## in late, the one it was said to hold (who need not be under the stroke any longer).
+func _aimed(c: SpellCast, under: Callable) -> Node2D:
+	if not c.late:
+		return under.call()
+	return StandingCasts.held(_arena, c.info)
+
+
 func _leech(c: SpellCast) -> void:
-	var drained := Leech.pick(_arena.get_tree(), c.caster, c.aim)
+	if c.caster == null:
+		return
+	var drained := _aimed(c,
+		func() -> Node2D: return Leech.pick(_arena.get_tree(), c.caster, c.aim)) as Wizard
 	if drained != null:
 		var tether := Leech.new()
 		tether.caster = c.caster
@@ -38,8 +49,8 @@ func _leech(c: SpellCast) -> void:
 
 
 func _hemorrhage(c: SpellCast) -> void:
-	var cut := Hemorrhage.nearest_under(_arena.get_tree(), c.origin,
-		c.info.get("extent", Vector2.ZERO))
+	var cut := _aimed(c, func() -> Node2D: return Hemorrhage.nearest_under(_arena.get_tree(), c.origin,
+		c.info.get("extent", Vector2.ZERO)))
 	if cut == null:
 		_say_no_one(c, Color("#e0707f"))
 		return
@@ -52,12 +63,14 @@ func _hemorrhage(c: SpellCast) -> void:
 
 
 func _invincible_snail(c: SpellCast) -> void:
-	var hunted := InvincibleSnail.nearest_under(_arena.get_tree(), c.origin, c.info.get("radius", 0.0),
-		c.caster)
+	var hunted := _aimed(c, func() -> Node2D: return InvincibleSnail.nearest_under(_arena.get_tree(),
+		c.origin, c.info.get("radius", 0.0), c.caster)) as Wizard
 	if hunted == null:
 		_say_no_one(c, Color("#a8c4b0"))
 		return
-	var from := c.caster_at()
+	# (one made again after its caster left is put where it has got to: see StandingCasts;
+	# an out-of-sight likeness uses the server's authoritative origin: #308)
+	var from := WizardNet.cast_origin(c.caster, c.origin) if c.caster != null else c.origin
 	var side := signf(SpellTargets.center_of(hunted).x - from.x)
 	InvincibleSnail.conjure(_arena,
 		_arena.landing(from + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),
@@ -73,7 +86,8 @@ func _faint(c: SpellCast) -> void:
 
 
 func _fight_or_flight(c: SpellCast) -> void:
-	var stirred := FightOrFlight.nearest_under(_arena.get_tree(), c.origin)
+	var stirred := _aimed(c,
+		func() -> Node2D: return FightOrFlight.nearest_under(_arena.get_tree(), c.origin))
 	if stirred == null:
 		_say_no_one(c, Color("#ff9a9a"))
 		return
@@ -85,18 +99,25 @@ func _fight_or_flight(c: SpellCast) -> void:
 
 
 func _vacuum(c: SpellCast) -> void:
-	var smothered := Vacuum.nearest_under(_arena.get_tree(), c.origin)
+	if c.late and c.caster == null:
+		return  # (its caster has left since the word of it was sent: it ended with them)
+	var smothered := _aimed(c,
+		func() -> Node2D: return Vacuum.nearest_under(_arena.get_tree(), c.origin)) as Wizard
 	if smothered == null:
 		_say_no_one(c, Color("#a8d8ff"))
 		return
 	var vacuum := Vacuum.new()
+	vacuum.name = c.named("Vacuum")
 	vacuum.target = smothered
-	vacuum.caster = c.caster
+	if c.caster != null:
+		vacuum.caster = c.caster
+		# (who says when its caster's hurt ends it)
+		vacuum.set_multiplayer_authority(c.caster.get_multiplayer_authority())
 	c.add(vacuum)
 
 
 func _hex(c: SpellCast) -> void:
-	var cursed := Hex.nearest_under(_arena.get_tree(), c.origin)
+	var cursed := _aimed(c, func() -> Node2D: return Hex.nearest_under(_arena.get_tree(), c.origin))
 	if cursed == null:
 		_say_no_one(c, Color("#c8a8ff"))
 		return

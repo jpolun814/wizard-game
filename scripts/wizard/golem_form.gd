@@ -12,19 +12,17 @@ const RISE_TIME := 0.55  # the ground grows up around the wizard this long befor
 const STAND_TIME := 0.6  # and the golem gets to its feet this long
 const SLAM_DAMAGE := 40
 const SLAM_COOLDOWN := 0.8
-const SLAM_REACH := 90.0   # from the middle of the body, to the front
-const HEIGHT := 80.0       # how far above or below its middle its fists still reach
 const SLAM_DELAY := 0.3    # the fist lands this long after the swing begins
 const SLAM_PUSH := 520.0   # how hard whoever is hit is thrown back
 const SMASH_DAMAGE := 80
 const SMASH_COOLDOWN := 2.0
-const SMASH_REACH := 130.0
 # both fists come down this long after the swing begins: a long time to see it coming
 const SMASH_DELAY := 0.65
 const SMASH_TIME := 1.15   # the whole swing, from the raised fists to standing again
 const SMASH_PUSH := 800.0
 const LAND_TIME := 0.4
 const QUAKE_REACH := 220.0  # how far from where it lands the ground is shaken
+const QUAKE_DEEP := 90.0    # and how far over and under that the shaking is felt
 # how far under a creature another machine drives its floor may be: it glides after its place, and
 # is drawn a little off the ground on a slope
 const PUPPET_FLOOR := 6.0
@@ -47,6 +45,7 @@ static var form := Motion.of("Golem", "body")
 static var speed: float = form["pace"]       # how much of a wizard's walking pace a golem has
 static var jump: float = form["jump"]        # how much of a wizard's jump a golem has
 static var taken: float = form["takes"]       # the share of every blow that gets through the stone
+static var _dusts := {}  # rock texture -> its dust (see dust_of)
 # seconds the stone stays on, after it has risen: read at the cast's level in begin
 var duration := 0.0
 var on: bool = false     # the wizard is a golem now (or is becoming one)
@@ -78,12 +77,26 @@ static func leap() -> Vector3i:
 		int(WorldBuilder.JUMP_COLS * jump * speed), int(WorldBuilder.JUMP_FAR * jump * speed))
 
 
+## What a fist ("release") or both ("smash") strike with: all that is drawn ahead of the golem's
+## middle in the frame shown as the blow lands.
+static func blow(animation: String, facing: float) -> Drawn:
+	var sheet := CharFrames.build(FRAMES, ANIMATIONS)
+	var delay := SMASH_DELAY if animation == "smash" else SLAM_DELAY
+	var picture := sheet.get_frame_texture(animation,
+		floori(delay * sheet.get_animation_speed(animation)))
+	var corner := WizardShow.frame_offset("golem") - picture.get_size() * 0.5
+	return Drawn.of([picture], corner, facing, true)
+
+
 ## The ground grows up around the wizard, and a golem stands up out of it.
 func begin(spell_level := 1) -> void:
 	duration = Motion.number_level("Golem", "body", "for", spell_level)
 	if on or wizard.dead or wizard.is_likeness():
 		return
 	wizard.bear.end()
+	# (the body is taken, and put where it fits, once the stone has risen: see _take_room)
+	if FormBody.room(wizard, FormBody.GOLEM) == Vector2.INF:
+		return
 	on = true
 	shown = false
 	_rise = RISE_TIME
@@ -97,14 +110,19 @@ func begin(spell_level := 1) -> void:
 	GameCamera.shake_near(wizard.get_tree(), wizard.global_position, 0.25, 500.0)
 
 
-## The stone falls away.
-func end() -> void:
+## The stone falls away. `later` is as for WildShape.end.
+func end(later := false) -> void:
 	if not on:
 		return
 	var was_shown := shown
+	var was := FormBody.of(wizard)
 	on = false
 	shown = false
 	_rest()
+	if later:
+		FormBody.shrink_later(wizard, was)
+	else:
+		FormBody.shrink(wizard, was)
 	WizardShow.dress(wizard)
 	if was_shown:
 		Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 14, 200.0)
@@ -130,10 +148,17 @@ func follow(shown_now: bool) -> void:
 		shown = shown_now
 		_rest()
 		if on:
-			# (it has only begun to rise there, and swings at nothing until it stands: this machine's own
-			# person may be clicking)
-			_stand_left = RISE_TIME + STAND_TIME
+			# (this machine's own person is told as the stone begins to rise there, and swings at nothing
+			# until it stands: they may be clicking. A likeness is told when the golem is seen.)
+			_stand_left = RISE_TIME + STAND_TIME if WizardNet.is_mine(wizard) else STAND_TIME
+		FormBody.fit(wizard)
 		WizardShow.dress(wizard)
+
+
+## True once the golem has its body: from when it is drawn where it is driven. A person's own
+## machine is told of the golem as the stone begins to rise, and waits as long as the rising takes.
+func risen() -> bool:
+	return on and shown and _stand_left <= STAND_TIME
 
 
 ## The time left, for the AI and the status bubbles.
@@ -188,6 +213,7 @@ func set_timers(t: Dictionary) -> void:
 	_fall_speed = t["fall_speed"]
 	_was_left = t["was_left"]
 	_was_right = t["was_right"]
+	FormBody.fit(wizard)
 
 
 func tick(delta: float) -> void:
@@ -199,8 +225,11 @@ func tick(delta: float) -> void:
 	if not shown:
 		_rise -= delta
 		if _rise <= 0.0:
+			if not wizard.is_likeness() and not _take_room():
+				return
 			shown = true
 			_stand_left = STAND_TIME
+			FormBody.fit(wizard)
 			WizardShow.dress(wizard)
 			if not wizard.replaying:
 				Fx.debris(wizard.get_parent(), wizard.center(), _dust(), 12, 180.0)
@@ -212,6 +241,7 @@ func tick(delta: float) -> void:
 		end()
 		return
 	_stand_left = maxf(_stand_left - delta, 0.0)
+	FormBody.fit(wizard)  # (a person's own machine takes the body when its rising is over)
 	_land_left = maxf(_land_left - delta, 0.0)
 	_smash_left = maxf(_smash_left - delta, 0.0)
 	_slam_cool -= delta
@@ -241,6 +271,20 @@ func tick(delta: float) -> void:
 		_fall_speed = 0.0
 	else:
 		_fall_speed = maxf(_fall_speed, wizard.velocity.y)
+
+
+## The wizard may have been shoved while the stone rose: the golem's body is put where it fits
+## now, and where it fits nowhere the stone falls away. False then.
+func _take_room() -> bool:
+	var spot := FormBody.room(wizard, FormBody.GOLEM)
+	if spot == Vector2.INF:
+		end()
+		var arena := wizard.get_parent() as Arena
+		if arena != null:
+			arena.casting.say_too_big(wizard)
+		return false
+	wizard.global_position = spot
+	return true
 
 
 ## A swing of the fist, which is asked for on the pad with a click of the left button.
@@ -280,37 +324,37 @@ func _can_swing() -> bool:
 			and not wizard.is_frozen() and _smash_left <= 0.0)
 
 
-## The fist reaches whoever is in front of the wizard, close enough, and in the open.
+## The fist reaches whoever is in front of the wizard and close enough, seen or not.
 func _land_slam() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
-	_strike(SLAM_REACH, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
-	Sfx.cue("Golem", "rocks", wizard.center() + Vector2(wizard.facing * SLAM_REACH * 0.7, 0.0), 2.0)
+	var fist := blow("release", wizard.facing)
+	_strike(fist, SLAM_DAMAGE, Vector2(wizard.facing * SLAM_PUSH, -160.0))
+	Sfx.cue("Golem", "rocks",
+		wizard.center() + Vector2(wizard.facing * _ahead(fist) * 0.7, 0.0), 2.0)
 
 
 func _land_smash() -> void:
 	if wizard.replaying:
 		return
-	var struck := _strike(SMASH_REACH, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
-	_quake(wizard.global_position + Vector2(wizard.facing * SMASH_REACH * 0.6, 0.0), 1.4, struck)
+	var fists := blow("smash", wizard.facing)
+	var struck := _strike(fists, SMASH_DAMAGE, Vector2(wizard.facing * SMASH_PUSH, -380.0))
+	# (the ground is shaken where the fists come down)
+	_quake(wizard.global_position + Vector2(wizard.facing * _ahead(fists), 0.0), 1.4, struck)
+
+
+## How far ahead of the golem's middle a blow's picture comes.
+static func _ahead(fist: Drawn) -> float:
+	return maxf(-fist.bounds.position.x, fist.bounds.end.x)
 
 
 ## The blow of the fists on whoever they reach, who are given back.
-func _strike(reach: float, damage: int, throw: Vector2) -> Array[Node2D]:
-	var struck: Array[Node2D] = []
-	var tree := wizard.get_tree()
-	for body in SpellTargets.all(tree):
-		if body == wizard:
-			continue
+func _strike(fist: Drawn, damage: int, throw: Vector2) -> Array[Node2D]:
+	var struck := Fist.struck(wizard, fist)
+	for body in struck:
 		var at := SpellTargets.center_of(body)
-		var to := at - wizard.center()
-		if absf(to.x) > reach + 20.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -10.0:
-			continue
-		if SpellTargets.sight_blocked(tree, wizard.center(), at, wizard):
-			continue
 		if SpellTargets.decides():
 			Blows.land(body, damage, wizard, "Earth", throw)
-		struck.append(body)
 		Fx.burst(wizard.get_parent(), at, SpellData.SCHOOL_COLORS["Earth"], 12, 170.0, 0.4, true)
 	return struck
 
@@ -335,12 +379,13 @@ func _quake(at: Vector2, strength: float, thrown: Array[Node2D] = []) -> void:
 	Fx.burst(wizard.get_parent(), at, _dust(), int(14 * strength), 190.0, 0.6, false)
 	Fx.debris(wizard.get_parent(), at, _dust(), int(8 * strength), 240.0)
 	var reach := QUAKE_REACH * strength
+	var shaken := Rect2(at - Vector2(reach, QUAKE_DEEP), Vector2(reach, QUAKE_DEEP) * 2.0)
 	for body in SpellTargets.all(tree):
 		if body == wizard:
 			continue
-		var there := SpellTargets.center_of(body)
-		if absf(there.x - at.x) > reach or absf(there.y - at.y) > 90.0:
+		if not Touching.of(body).meets_box(shaken):
 			continue
+		var there := SpellTargets.center_of(body)
 		if not _stands(body):
 			continue  # nothing in the air feels the ground
 		var side := signf(there.x - at.x) if there.x != at.x else 1.0
@@ -372,9 +417,17 @@ func _earth() -> Texture2D:
 
 ## The color of the ground's dust, from the ground itself.
 func _dust() -> Color:
-	var rock := _earth()
+	return dust_of(_earth())
+
+
+## The dust of a rock: all its pixels as one. Kept for each rock, which never changes, since a
+## texture's pixels are read back from the graphics card and shrunk every time they are asked for.
+static func dust_of(rock: Texture2D) -> Color:
+	if _dusts.has(rock):
+		return _dusts[rock]
 	var image := rock.get_image() if rock != null else null
 	if image == null:
 		return Color("#8a6a4a")
 	image.resize(1, 1, Image.INTERPOLATE_BILINEAR)
-	return image.get_pixel(0, 0).lightened(0.2)
+	_dusts[rock] = image.get_pixel(0, 0).lightened(0.2)
+	return _dusts[rock]

@@ -17,8 +17,7 @@ const FALL_MAX := 900.0
 const CLIMB := 130.0           # how fast it goes up a wall
 # seconds up a wall before it gives up and turns back (a wall with no top)
 const CLIMB_LIMIT := 4.0
-const RADIUS := 14.0
-const TOUCH := 18.0  # how far past its own radius it burns a body's middle
+const RADIUS := 14.0  # its picture, and so its hitbox
 # the ball is a sun, which turns as it rolls; the 2x art, shown at half size
 const SUN: Texture2D = preload("res://art/fx/sun_x2.png")
 # how far it rolls before it burns out: about a hundred and thirty tiles
@@ -33,6 +32,7 @@ const KNOCK := Vector2(430.0, -430.0)
 # a face whose normal is this sideways or more is a wall to climb, not a slope to roll up
 const STEEP := 0.8
 const PUFF_GAP := 0.07         # seconds between the licks of flame it leaves behind
+const DIE := 0.4               # seconds it takes to go out
 
 # the spell's level when cast (SpellCast.add sets it), and its burn grown with it in _ready
 var level := 1
@@ -43,19 +43,21 @@ var caster: Wizard
 # the ball's radius at its level: RADIUS grown by the size step (set in _ready). The shape is
 # sized, not the body scaled.
 var radius := RADIUS
+var _circle: CircleShape2D     # its own hitbox: it rolls on it, and burns what it meets
 var _rolled := 0.0
 var _climbing := 0.0
 var _burnt := {}               # who it has burned lately -> seconds until it can again
 var _clear := false            # it has rolled out of its caster: from then on it burns them too
 # the ticks of a person's own wizard that it struck: their machine plays them over (see touch)
 var _struck := {}
-var _out := false
+# counts down from DIE once it is going out: a clock, so a latecomer is told how far it is
+var _fading := -1.0
 var _turn := 0.0               # the turn of the ball, for the glow of its heart
 var _sun: Sprite2D
 var _age := 0.0
 var _puff := 0.0
 var _drag := 1.0               # how much of its way it covers this frame (a wind holds it back)
-var _pulled := Vector2.ZERO    # a pull on it this frame
+var _gained := 0.0             # the sideways speed pulls have given it, on top of its own roll
 
 
 func _ready() -> void:
@@ -78,9 +80,9 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(65.0)
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
 	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-	shape.shape = circle
+	_circle = CircleShape2D.new()
+	_circle.radius = radius
+	shape.shape = _circle
 	add_child(shape)
 	_sun = Sprite2D.new()
 	_sun.texture = SUN
@@ -91,7 +93,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _out:
+	if _fading >= 0.0:
+		_fading = maxf(_fading - delta, 0.0)
+		modulate.a = _fading / DIE
+		if _fading == 0.0:
+			queue_free()
 		return
 	_age += delta
 	var rain := _under_rain()
@@ -131,9 +137,12 @@ func catch_up(ticks: int) -> void:
 ## Rolls on, climbs a wall that blocks it, falls when there is nothing under it.
 func _move(delta: float) -> void:
 	var before := global_position
+	_turn_if_pulled_back()
 	var wall := KinematicCollision2D.new()
 	var blocked := test_move(global_transform, Vector2(direction * 3.0, 0.0),
 		wall) and absf(wall.get_normal().x) >= STEEP
+	if blocked and _gained * direction > 0.0:
+		_gained = 0.0  # the wall takes the speed that was carrying it into the wall
 	if blocked and not test_move(global_transform, Vector2(0.0, -4.0)):
 		_climbing += delta
 		if _climbing > CLIMB_LIMIT:
@@ -143,14 +152,31 @@ func _move(delta: float) -> void:
 		velocity = Vector2(direction * 20.0, -CLIMB * _drag)  # up the face, pressed to it
 	else:
 		_climbing = 0.0
-		velocity.x = direction * SPEED * _drag + _pulled.x
+		velocity.x = (direction * SPEED + _gained) * _drag
 		velocity.y = minf(velocity.y + GRAVITY * delta, FALL_MAX)
 		if is_on_floor():
 			velocity.y = maxf(velocity.y, 0.0)
+			_gained *= 1.0 - _ground_loss() * delta
 	_drag = 1.0
-	_pulled = Vector2.ZERO
 	move_and_slide()
 	_rolled += global_position.distance_to(before)
+
+
+## A pull that has beaten its own roll turns it round: it goes on at the speed it really has, and
+## what is left over its own roll the new way is what it has gained.
+func _turn_if_pulled_back() -> void:
+	var going := direction * SPEED + _gained
+	if going * direction < 0.0:
+		direction = -direction
+		_gained = going - direction * SPEED
+
+
+## The share of its gained speed the ground takes each second: what the engine's damping takes from
+## a boulder rolling on it (a solid disc, whose turning is half as hard to stop as its travel).
+static func _ground_loss() -> float:
+	var travel: float = ProjectSettings.get_setting("physics/2d/default_linear_damp")
+	var turning: float = ProjectSettings.get_setting("physics/2d/default_angular_damp")
+	return (travel + 0.5 * turning) / 1.5
 
 
 ## The knock on a person's own wizard in a replay (the group "touchers"): this node does not run
@@ -166,13 +192,13 @@ func touch(body: Wizard) -> void:
 func _burn() -> void:
 	if not _clear:
 		_clear = (not is_instance_valid(caster)
-			or caster.center().distance_to(global_position) >= radius + TOUCH)
+			or not Touching.touches(_circle, global_transform, caster))
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not SpellTargets.affects(body) or _burnt.has(body.get_instance_id()):
 			continue
 		if body == SpellTargets.still_here(caster) and not _clear:
 			continue
-		if SpellTargets.center_of(body).distance_to(global_position) < radius + TOUCH:
+		if Touching.touches(_circle, global_transform, body):
 			if body is Wizard and Elements.shield_turns(self, body):  # a Barrier turns it away, as any shot
 				_burnt[body.get_instance_id()] = BURN_GAP
 				continue
@@ -197,29 +223,35 @@ func _in_water() -> bool:
 	return pond != null and pond.wet_at(global_position)
 
 
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	out.add(_circle, global_transform)
+	return out
+
+
 ## Put out by water or cold.
 func quench() -> void:
 	_go_out(true)
 
 
 func _go_out(steam: bool) -> void:
-	if _out:
+	if _fading >= 0.0:
 		return
-	_out = true
-	remove_from_group("fires")
-	remove_from_group("shots")
-	remove_from_group("danger")
-	remove_from_group("ground_watchers")
+	_fading = DIE
+	_leave_the_groups()
 	Fx.smoke(get_parent(), global_position,
 		Color(0.88, 0.92, 0.96, 0.7) if steam else Color(0.3, 0.25, 0.25, 0.6), 5, 22.0,
 		60.0 if steam else 20.0)
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.4)
-	fade.tween_callback(queue_free)
+
+
+## What is going out is no fire any more, to anything.
+func _leave_the_groups() -> void:
+	for group: String in ["fires", "shots", "danger", "ground_watchers"]:
+		remove_from_group(group)
 
 
 func danger_at(point: Vector2) -> bool:
-	return not _out and point.distance_to(global_position) < radius + 20.0
+	return _fading < 0.0 and Touching.would_touch(_circle, global_transform, point)
 
 
 func _draw() -> void:
@@ -247,13 +279,19 @@ func heading() -> Vector2:
 
 ## A pull on it (a hole). It rolls on the ground, so only the sideways part moves it.
 func pull(force: Vector2, delta: float) -> void:
-	_pulled.x += force.x * delta
+	_gained += force.x * delta
+
+
+## How fast it is going along the ground, whichever way.
+func rolling_speed() -> float:
+	return absf(direction * SPEED + _gained)
 
 
 ## A Barrier or a gust sends it back the other way, or on, along the ground.
 func reflect(way: Vector2) -> void:
-	if absf(way.x) > 0.1:
-		direction = signf(way.x)
+	if absf(way.x) > 0.1 and signf(way.x) != direction:
+		direction = -direction
+		_gained = -_gained  # what a pull gave it goes back with it
 
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
@@ -263,3 +301,14 @@ func hit_source() -> Object:
 
 
 ## Rewind: its own record (`_struck`) says on which ticks it struck.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_fading", "_clear", "_climbing", "_rolled",
+		"_gained", "direction", "velocity"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if _fading >= 0.0:
+		_leave_the_groups()

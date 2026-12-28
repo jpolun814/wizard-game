@@ -56,3 +56,8 @@ static func under(tree: SceneTree, point: Vector2) -> bool:
 		if sheet.covers(point):
 			return true
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

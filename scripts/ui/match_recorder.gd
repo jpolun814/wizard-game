@@ -12,7 +12,7 @@ extends Node
 ## target cooldown, and for an AI its strength (how fit it thinks itself to fight), caution and
 ## recharging (holding its spells to get stamina back)
 ## (flags: letters, W wet B burning O oiled F frozen S slowed Z asleep or fainted D dazed H hasted V
-## veiled M muted L flying, P drawing a spell,
+## veiled M muted L flying, T tangled Q mired I bleeding X hexed N on the run, P drawing a spell,
 ## C typing a chant, E waiting for a way over water, R resting, G holding its spells to recharge)
 ## person the person at this machine, twenty times a second: x y vx vy floor stamina max_stamina
 ## drawing anim, then where their screen is centered
@@ -35,6 +35,11 @@ extends Node
 ## decision the AI chose a spell: id choice, the gap to its rival, whether it saw them, and the
 ## scores that were above zero
 ##   hit          a wizard took a blow: victim by with(the class that struck) amount max_stamina x y
+##               (also what a breath run out takes, about once a second: with drowning, ice or
+##               Vacuum, see Lungs.tell_loss). Under the dedicated server a person's log has the
+##               blows their wizard took and struck, as that server tells them (see BlowNews): `by`
+##               null too for a striker they were not shown; victim, x, y null for a victim they
+##               were not shown; max_stamina null for any victim but their own
 ## heal a wizard mended: id amount; fall a wizard fell: id x y; page a wizard read a page: id page x
 ## y
 ## terrain the ground once, as the world begins: width height in 32 px tiles; terrain_row one a row
@@ -57,8 +62,10 @@ const HAND_GAP := 0.05
 const SHOT_GROUPS := ["shots", "projectiles"]
 const OBJECT_GROUPS := ["mobs", "clouds", "rocks", "fires", "lasting", "pages", "danger"]
 
-# the records a hitch is explained by
-const RECENT_KINDS := ["cast", "hit", "fall", "page", "heal", "chant", "misfire", "portal", "dig",
+# the records a hitch is explained by: things that happen. (Not a heal: most are a point every half
+# second while a heal lasts, which pushed everything else out, and what began one is a cast or a
+# chant.)
+const RECENT_KINDS := ["cast", "hit", "fall", "page", "chant", "misfire", "portal", "dig",
 	"douse", "walls"]
 const RECENT_KEEP := 3
 
@@ -72,6 +79,10 @@ static var force := false
 static var silent := false
 static var folder := "user://match_logs"
 var arena: Node
+# the last few records of the kinds that explain a hitch, newest last, and how many of each have
+# been written: of this world only, as the recorder is (the performance log reads both)
+var recent: Array = []
+var counts := {}
 var _path := ""
 var _log: JsonLog
 var _clock := 0.0
@@ -113,12 +124,18 @@ static func attach(to_arena: Node) -> void:
 static func stem_for(world: Node) -> String:
 	if world.has_meta("log_stem"):
 		return String(world.get_meta("log_stem"))
-	var state := (world as Arena).state
-	if state.stats.world_starts.size() <= 1 or state.record_stamp == "":
-		state.record_stamp = JsonLog.stamp()
-		state.record_world = 0
-	state.record_world += 1
-	var stem := "%s_w%d" % [state.record_stamp, state.record_world]
+	var stem := ""
+	if world is World:
+		# (the match itself forgets the stamp as it begins, see MatchState.begin: what the person has
+		# done in it is not yet counted when a world's recorders ask)
+		var state := (world as World).state
+		if state.record_stamp == "":
+			state.record_stamp = JsonLog.stamp()
+		state.record_world += 1
+		stem = "%s_w%d" % [state.record_stamp, state.record_world]
+	else:
+		# a room is no world of a match, though the match host's state goes through it too
+		stem = "%s_w1" % JsonLog.stamp()
 	world.set_meta("log_stem", stem)
 	return stem
 
@@ -221,20 +238,40 @@ static func decision(wizard: Wizard, choice: String, scores: Dictionary, gap: fl
 		"sees": sees, "scores": above})
 
 
-## A wizard took a blow (called from `MatchStats.hit`): who struck it, with what, and how much.
+## A wizard took a blow, or a breath run out took a part of them (called from `MatchStats.took` and
+## `Lungs.tell_loss`): who struck it, with what, and how much.
 static func blow(victim: Node, striker: Wizard, with_class: String, amount: float) -> void:
-	var recorder := _of(victim)
-	if recorder == null or not recorder._recording() or not victim is Wizard:
+	if not victim is Wizard:
 		return
 	var v := victim as Wizard
-	if with_class == "":
-		with_class = recorder._nearest_cause(v)
-	recorder._write("hit",
-		{"victim": v.get_instance_id(),
+	BlowNews.send(v, striker, with_class, amount)
+	var recorder := _of(v)
+	if recorder != null and recorder._recording():
+		recorder._write_hit(v, striker, with_class, amount, v.max_stamina)
+
+
+## The dedicated server's word of a blow this person's wizard took or struck (see `BlowNews`). No
+## `victim` is one they were not being shown. `left` is the victim's most stamina, or null where
+## that is not theirs to know.
+static func heard(from: Node, victim: Wizard, striker: Wizard, with_class: String, amount: float,
+	left: Variant) -> void:
+	var recorder := _of(from)
+	if recorder != null and recorder._recording():
+		recorder._write_hit(victim, striker, with_class, amount, left)
+
+
+func _write_hit(victim: Wizard, striker: Wizard, with_class: String, amount: float,
+	left: Variant) -> void:
+	var known := is_instance_valid(victim)
+	if with_class == "" and known:
+		with_class = _nearest_cause(victim)
+	_write("hit",
+		{"victim": victim.get_instance_id() if known else null,
 		"by": striker.get_instance_id() if is_instance_valid(striker) else null,
 		"with": with_class if with_class != "" else null,
-		"amount": int(amount), "max_stamina": int(v.max_stamina), "x": int(v.global_position.x),
-			"y": int(v.global_position.y)})
+		"amount": int(amount), "max_stamina": int(left) if left != null else null,
+		"x": int(victim.global_position.x) if known else null,
+		"y": int(victim.global_position.y) if known else null})
 
 
 ## What most likely did a blow that nobody struck (a hazard, the ground): the nearest dangerous
@@ -439,6 +476,11 @@ func _flags(w: Wizard) -> String:
 	if w.veil > 0: out += "V"
 	if WizardStatus.is_muted(w): out += "M"
 	if w.flying: out += "L"
+	var states: Dictionary = w.bubbles.states()
+	for mark: Array in [["tangled", "T"], ["mired", "Q"], ["bleeding", "I"], ["hexed", "X"],
+			["fleeing", "N"]]:
+		if states.has(mark[0]):
+			out += mark[1]
 	if w.pen.active() or w.casting: out += "P"  # drawing a spell
 	if w.brain != null and w.brain.chant.typing != "": out += "C"  # typing a chant
 	if w.brain != null and w.brain.settle > 0.0: out += "E"  # standing while a way over water grows
@@ -452,7 +494,10 @@ func _wizards() -> void:
 			continue
 		var id := w.get_instance_id()
 		var brain := w.brain
-		var fields := {"id": id, "name": String(w.name), "kind": "brain" if brain != null else "person",
+		# (a likeness has no brain, so whether a person plays it is asked of the wizard: on a machine
+		# that joined a game no other wizard has one)
+		var kind := "person" if brain == null and w.human else "brain"
+		var fields := {"id": id, "name": String(w.name), "kind": kind,
 			"level": brain.level if brain != null else 0,
 			"x": int(w.global_position.x), "y": int(w.global_position.y), "vx": int(w.velocity.x),
 				"vy": int(w.velocity.y), "facing": int(w.facing), "floor": WizardNet.stands(w),
@@ -578,10 +623,9 @@ func _recording() -> bool:
 
 func _write(type: String, fields := {}) -> void:
 	if type in RECENT_KINDS:
-		var state := (arena as Arena).state
-		state.record_counts[type] = int(state.record_counts.get(type, 0)) + 1
-		state.record_recent.append({"type": type, "t": snappedf(_clock, 0.01), "fields": fields})
-		if state.record_recent.size() > RECENT_KEEP:
-			state.record_recent.pop_front()
+		counts[type] = int(counts.get(type, 0)) + 1
+		recent.append({"type": type, "t": snappedf(_clock, 0.01)})
+		if recent.size() > RECENT_KEEP:
+			recent.pop_front()
 	if _log != null:
 		_log.write(_clock, type, fields)

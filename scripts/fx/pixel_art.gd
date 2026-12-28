@@ -9,10 +9,10 @@ class_name PixelArt
 const CHARACTERS := {
 	"skeleton": {"size": Vector2(114, 79), "body": Rect2(-12.0, -58.0, 31.0, 58.0)},
 	"goblin": {"size": Vector2(72, 48), "body": Rect2(-10.0, -36.0, 20.0, 36.0)},
-	"golem": {"size": Vector2(96, 88), "body": Rect2(-24.0, -76.0, 50.0, 76.0)},
+	"golem": {"size": Vector2(152, 112)},  # (its body, and the bear's, is FormBody's)
 	"giant": {"size": Vector2(292, 192), "body": Rect2(-46.2, -184.0, 100.0, 184.0)},
 	"knight": {"size": Vector2(182, 76), "body": Rect2(-13.7, -64.0, 22.0, 64.0)},
-	"bear": {"size": Vector2(150, 112), "body": Rect2(-34.0, -60.0, 74.0, 60.0)},
+	"bear": {"size": Vector2(150, 112)},
 }
 
 const FX := {
@@ -45,6 +45,8 @@ const FX := {
 	"dark_orb_48": {"size": Vector2(48, 48), "frames": 6},
 	"wind_bolt": {"size": Vector2(32, 32), "frames": 6},
 	"shield": {"size": Vector2(96, 96), "frames": 6},
+	"shield_bear": {"size": Vector2(132, 132), "frames": 6},
+	"shield_golem": {"size": Vector2(156, 156), "frames": 6},
 	"vortex": {"size": Vector2(300, 300), "frames": 24},
 	"ring": {"size": Vector2(120, 120), "frames": 15},
 	"rocket": {"size": Vector2(48, 20), "frames": 4},

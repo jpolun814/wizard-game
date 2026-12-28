@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4eemi065qd8o"
-path="res://.godot/imported/question_mark.png-21cb29782f854de891089d7c18098c18.ctex"
+uid="uid://y8g5woms6hja"
+path="res://.godot/imported/shield_golem.png-fc486db2f78cf5a1b13483c7ab1d34fb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/question_mark.png"
-dest_files=["res://.godot/imported/question_mark.png-21cb29782f854de891089d7c18098c18.ctex"]
+source_file="res://art/fx/shield_golem.png"
+dest_files=["res://.godot/imported/shield_golem.png-fc486db2f78cf5a1b13483c7ab1d34fb.ctex"]
 
 [params]
 

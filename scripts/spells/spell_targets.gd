@@ -196,14 +196,14 @@ static func center_of(body: Node2D) -> Vector2:
 	return body.center() if body.has_method("center") else body.global_position
 
 
-## Hurts every affected body within a radius of a point, and returns how many it hit.
+## Hurts every affected body that a circle round a point touches (see Touching), and returns how
+## many it hit.
 static func hurt_within(tree: SceneTree, point: Vector2, radius: float, amount: int, school: String,
 	shot := false, lava := false, by: Node = null) -> int:
 	var hit := 0
-	for body in all(tree):
-		if center_of(body).distance_to(point) <= radius:
-			hurt(body, amount, school, shot, lava, by)
-			hit += 1
+	for body in Touching.touched(tree, Touching.ball(radius), Transform2D(0.0, point)):
+		hurt(body, amount, school, shot, lava, by)
+		hit += 1
 	return hit
 
 
@@ -264,22 +264,8 @@ static func _ground_of(world: World2D) -> Terrain:
 	return null
 
 
-## True when smoke or darkness stops someone at one point from seeing another. A bank of smoke
-## blocks any line of sight
-## through it. Inside an eclipse you only see what is close, unless a flare lights the spot.
-## `looker` is who is looking (null when it is not known): their own Darkvision widens what is close
-## to them, as it does on a person's screen (see Eclipse), and nobody else's does.
-static func sight_blocked(tree: SceneTree, from: Vector2, to: Vector2, looker: Node) -> bool:
-	for smoke in tree.get_nodes_in_group("sight_blockers"):
-		if smoke.blocks(from, to):
-			return true
-	for eclipse: Eclipse in tree.get_nodes_in_group("eclipses"):
-		if eclipse.hides(to, from, Eclipse.sees(tree, looker)):
-			return true
-	return false
-
-
-## True when a light, or `looker`'s own Darkvision, shows them what is at a point.
+## True when a light, or `looker`'s own Darkvision, shows them what is at a point. Asked by the
+## frozen brain of ai_tools/yardstick and by tests; the game's own eyes ask `Eyes.lit`.
 static func lit_near(tree: SceneTree, point: Vector2, reach: float, looker: Node) -> bool:
 	for flare: Flare in tree.get_nodes_in_group("flares"):
 		if ((not flare.unseen or flare.caster == looker)

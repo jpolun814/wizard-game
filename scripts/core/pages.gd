@@ -12,12 +12,6 @@ extends RefCounted
 ## What every wizard starts with: one spell to attack, one to move, one to defend and one way to
 ## heal, each drawn by chance from its own list, and the
 ## incantation of the rift. Every spell in these lists works alone.
-const ATTACKS := ["Ignite", "Fire Breath", "Spark", "Frostbolt", "Stonefall", "Spore Puff",
-	"Firewall", "Stalagmite", "Bramble", "Flytrap",
-		"Barbs", "Pebble", "Hailstorm", "Thorn Whip", "Insect Plague", "Flaming Sphere", "Thunderclap",
-			"Raise Dead",
-		"Eldritch Blast", "Hemorrhage", "Supernova", "Scythe", "Lodestone", "Fireworks", "Bat Swarm",
-		"Slam"]
 ## The attacks a wizard can start with (see deal): the ones that are worth a first page alone.
 ## Harsher spells (Supernova, Flaming Sphere) and weaker ones
 ## (Hailstorm, Thorn Whip) are found, not dealt.
@@ -263,9 +257,8 @@ static func deal(seed_value: int, wizards: int, each := EACH, first_biome := "")
 	return out
 
 
-## Ledgers with nothing in them, one for each wizard: nobody starts a match with a spell (see
-## cluster_of for where the pages they would
-## have been dealt lie instead).
+## Ledgers with nothing in them, one for each wizard: nobody starts a match with a spell (the pages
+## they would have been dealt lie in clusters at their spawns, WorldPages._lay_clusters).
 static func start_empty(wizards: int) -> Array[Ledger]:
 	var out: Array[Ledger] = []
 	for k in wizards:
@@ -277,15 +270,6 @@ static func start_empty(wizards: int) -> Array[Ledger]:
 ## light for each if the first world (`first_biome`) is dark.
 static func starting_deal(match_seed: int, wizards: int, first_biome := "") -> Array[Ledger]:
 	return deal(match_seed + 31, wizards, EACH, first_biome)
-
-
-## The pages that lie in a cluster by the spawn of a seat, in the first world of a match: the ones
-## the seat would have been dealt (see deal).
-static func cluster_of(match_seed: int, seat: int, wizards: int,
-	first_biome := "") -> Array[String]:
-	var out: Array[String] = []
-	out.assign(starting_deal(match_seed, wizards, first_biome)[seat].pages.keys())
-	return out
 
 
 ## Every page there is.
@@ -370,10 +354,7 @@ static func plan(
 			return placed
 		_lay_copies(graph, lays, placed)
 		return placed
-	if castles.is_empty():
-		_lay_in_the_caves(graph, rest, lays, placed, rng)
-	else:
-		_lay_copies_in_castles(castles, lays, placed)  # (the uniques are all up in the castles)
+	_lay_in_the_caves(graph, rest, lays, placed, rng)
 	return placed
 
 
@@ -666,18 +647,14 @@ static func _lay_in_the_open(graph: WorldGraph, rest: Array[String], outdoors: A
 		placed.append({"page": rest.pop_back(), "room": 0, "x": column})
 
 
-## Columns of open ground close to the start, away from the castle and the pools, a stretch apart,
-## nearest first.
+## Columns of open ground close to the start, away from the pools, a stretch apart, nearest first.
 static func _surface_columns(graph: WorldGraph, count: int) -> Array[int]:
 	var out: Array[int] = []
 	var start: int = graph.surface["start"]
-	var castles: Array = graph.surface["castles"]
 	for step in 40:
 		var column := start + (step / 2 + 1) * 28 * (1 if step % 2 == 0 else -1)
 		var clear := (column >= SurfaceGen.MARGIN + 6
 			and column < graph.size.x - SurfaceGen.MARGIN - 6)  # (a narrow world ends soon)
-		for castle: int in castles:
-			clear = clear and (column < castle - 6 or column > castle + SurfaceGen.CASTLE_WIDTH + 6)
 		clear = clear and not in_the_way(graph, column) and not _in_a_wreck(graph, column)
 		if clear:
 			out.append(column)
@@ -696,11 +673,6 @@ static func _spread_columns(graph: WorldGraph, count: int) -> Array[int]:
 		for pond: Dictionary in graph.surface["ponds"]:
 			if column >= pond["a"] - 4 and column <= pond["b"] + 4:
 				column = pond["b"] + 5
-		# not in the stone: on whichever side of the castle is the nearer
-		for castle: int in graph.surface["castles"]:
-			if column >= castle - 4 and column <= castle + SurfaceGen.CASTLE_WIDTH + 4:
-				column = (castle - 5 if column - castle < SurfaceGen.CASTLE_WIDTH / 2 else castle
-						+ SurfaceGen.CASTLE_WIDTH + 5)
 		for pit: Dictionary in _pits(graph):
 			if column >= pit["a"] - 2 and column <= pit["b"] + 2:
 				column = pit["b"] + 3
@@ -732,12 +704,11 @@ static func _moved_apart(graph: WorldGraph, column: int, taken: Array[int]) -> i
 	return farthest if farthest >= 0 else column
 
 
-## The pits of mud and the thickets. (The jungle's floor, mud from end to end, is not one: it is
+## The pits of mud. (The jungle's floor, mud from end to end, is not one: it is
 ## the ground, and a page lies on it.)
 static func _pits(graph: WorldGraph) -> Array:
-	var mud: Array = graph.surface["mud"].filter(func(pit: Dictionary) -> bool:
+	return graph.surface["mud"].filter(func(pit: Dictionary) -> bool:
 		return not pit.get("floor", false))
-	return mud + graph.surface["thorns"]
 
 
 ## True when the column lies by a wreck on the sea floor, where a page could be shut in a hull. (The
@@ -747,14 +718,12 @@ static func _in_a_wreck(graph: WorldGraph, column: int) -> bool:
 		func(at: int) -> bool: return absi(column - at) <= WRECK_HALF)
 
 
-## True when a page could not lie at the column: in a pool, or in a pit of mud or a thicket.
+## True when a page could not lie at the column: in a pool, or in a pit of mud.
 static func in_the_way(graph: WorldGraph, column: int, pool_margin := 4) -> bool:
 	for span: Dictionary in graph.surface["ponds"]:
 		if column >= span["a"] - pool_margin and column <= span["b"] + pool_margin:
 			return true
 	for span: Dictionary in _pits(graph):
-		if span.get("floor", false):
-			continue
 		if column >= span["a"] - 2 and column <= span["b"] + 2:
 			return true
 	return false

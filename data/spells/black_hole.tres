@@ -15,6 +15,7 @@ strikes = {
 "half": 220.0,
 "lasts": 5.0,
 "pull": 4500.0,
+"pull_reach": 2600.0,
 "sight": true,
 "hits_caster": true
 }

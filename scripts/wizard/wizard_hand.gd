@@ -23,6 +23,17 @@ static func make_caster(w: Wizard) -> void:
 	w.caster.cast_resolved.connect(w.get_parent().casting.by.bind(w))
 	# a stroke that means nothing costs what it costs a person
 	w.caster.misfired.connect(w.get_parent().casting.misfire_by.bind(w))
+	if Net.netserver and w.brain == null:
+		# what became of each stroke of a person's, for the server's log
+		w.caster.stroke_read.connect(_log_stroke.bind(w))
+		w.caster.stroke_short.connect(func(mask: int, points: PackedVector2Array) -> void:
+			_log_stroke(mask, points, "too short", 0.0, w))
+
+
+static func _log_stroke(mask: int, points: PackedVector2Array, gesture: String, score: float,
+	w: Wizard) -> void:
+	print("server: stroke of %s at tick %d: buttons %d, %d points from %s to %s, read %s %.2f" % [
+		w.name, w.input_tick, mask, points.size(), points[0], points[points.size() - 1], gesture, score])
 
 
 ## The caster that reads a stroke into a spell: a brain's wizard has one always, and a person's is
@@ -49,11 +60,15 @@ static func take_input(w: Wizard) -> void:
 
 ## A person's wizard on the dedicated server: a whole tick for each of their records that is due
 ## (NetInput.Queue), none, one or several. Each does all a tick does, so a late stroke or chant is
-## not lost.
+## not lost. One there is no time left to walk (`InputRecord.late`) does all but the step, and what
+## was pressed in it for the body is done in the next step (NetInput.Presses).
 static func serve(w: Wizard, delta: float) -> void:
 	ensure_caster(w)  # (their strokes are read here, and the arena's own caster is not theirs)
 	var queue := NetInput.queue_in(Net.queues, w.peer)
 	for rec: InputRecord in queue.take():
+		# (a cast is told by the tick of the record that made it, which the person's machine matches
+		# with the one it made ahead: not by the last of the lot, which after a stall is far on)
+		queue.applied = rec.tick
 		w.input_tick += 1
 		w.pad.take(rec)
 		heed_clicks(w)
@@ -61,10 +76,11 @@ static func serve(w: Wizard, delta: float) -> void:
 		read_hand(w)
 		if w.pad.reads():
 			read_underfoot(w)
-		WizardStep.tick(w, w.pad.record, delta)
-	if queue.dropped > 0:
-		print("server: dropped %d input(s) for %s (applied=%d)" % [queue.dropped, w.name, queue.applied])
-		queue.dropped = 0
+		if rec.late:
+			queue.owed.keep(rec, w.bear.on or w.golem.on)
+		else:
+			queue.owed.pay(rec)
+			WizardStep.tick(w, w.pad.record, delta)
 
 
 ## What this tick's clicks ask for besides a stroke: to watch the next wizard, or to undo what a

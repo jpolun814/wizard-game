@@ -18,6 +18,12 @@ const COLORS := [Color("#ff6fae"), Color("#6fd8ff"), Color("#ffe36f"), Color("#8
 var dice: RandomNumberGenerator
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var caster: Wizard  # set by the arena before it enters the tree
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 # how long the lights stay: the spell's helps time, grown with the level in _ready
 var _seconds := 0.0
 var _age := 0.0
@@ -26,7 +32,8 @@ var _next := 0.0
 func _ready() -> void:
 	_seconds = float(SpellData.spells["Dancing Lights"].helps_at(level)["light"])
 	for other in get_tree().get_nodes_in_group("dancing_lights"):
-		if other != self and other.caster == caster:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if other != self and is_instance_valid(caster) and other.caster == caster:
 			other.queue_free()  # one set each: a new one replaces the old
 	add_to_group("dancing_lights")
 	add_to_group("lasting")
@@ -111,3 +118,8 @@ class Mote extends Node2D:
 		var flare_rect := Rect2(-Vector2.ONE * flare_size, Vector2.ONE * flare_size * 2.0)
 		draw_texture_rect(Fx.tex("flare_01"), flare_rect, false,
 			Color(color.r, color.g, color.b, 0.35 * shine))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_dice_state"])

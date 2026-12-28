@@ -9,6 +9,7 @@ extends RefCounted
 # each thing in the way: its node, box, edge, and how it is undone
 var items: Array[Dictionary] = []
 var waters: Array[Dictionary] = []  # snapshotted water perils: {"box": Rect2, "level": float}
+var body := ""     # the form of the body that goes (see FormBody)
 var states: Array  # the states the moves of this plan leave on a body (see MovePlan._learn)
 var _on_cache := {}  # tile -> what is on it, read once (see on)
 
@@ -40,10 +41,14 @@ func bear_in_mind(nodes: Array, from: Vector2i, goal: Vector2i) -> void:
 		for k in parts:
 			var box := Rect2(whole.position.x + whole.size.x * k / parts, whole.position.y,
 				whole.size.x / parts, whole.size.y)
-			var edge := box.grow_individual(20.0 if k == 0 else 0.0, 20.0, 20.0 if k == parts - 1 else 0.0,
-				20.0)
 			var there := Perils.somewhere_in(node, box)
 			var does: Dictionary = node.peril_at(there) if there != Vector2.INF else {}
+			# a bear and a golem meet it from as much farther off as they reach past a wizard
+			var form := "" if does.get("by_middle", false) else body
+			var wide := FormBody.wider(form)
+			var edge := box.grow_individual(20.0 + wide if k == 0 else 0.0, 20.0,
+				20.0 + wide if k == parts - 1 else 0.0,
+				20.0 + maxf(FormBody.height(form) - Wizard.BODY_HEIGHT, 0.0))
 			var row: Array = []
 			if not does.is_empty():
 				row = [items.size(), float(does["harm"]), float(does["pace"]), does.get("jump", true),

@@ -24,7 +24,8 @@ var _layering := 0.0
 func _ready() -> void:
 	shot_pace = maxf(0.1, Spell.grown_for("Headwind", "shot_pace", SHOT_PACE, level))
 	for other in get_tree().get_nodes_in_group("headwinds"):
-		if other != self and other.caster == caster:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if other != self and is_instance_valid(caster) and other.caster == caster:
 			other.queue_free()  # one each: a new one replaces the old
 	add_to_group("headwinds")
 	add_to_group("touchers")
@@ -64,7 +65,7 @@ func _layer() -> void:
 ## What the wind does to a wizard's walk (the group "touchers"): a person's machine asks again, for
 ## every tick it plays over, since this node does not run in a replay.
 func touch(body: Wizard) -> void:
-	if body != caster and SpellTargets.center_of(body).distance_to(global_position) <= RADIUS:
+	if body != caster and _blows_on(body):
 		body.slow_time = maxf(body.slow_time, SLOW_FOR)
 
 
@@ -76,14 +77,11 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(caster):
 		global_position = SpellTargets.center_of(caster)
 	for body in SpellTargets.all(get_tree()):
-		if body == caster or SpellTargets.center_of(body).distance_to(global_position) > RADIUS:
-			continue
-		if body is Wizard:
-			continue  # (a wizard's wind is put on by WizardStep, on every tick: see touch)
-		elif body.has_method("apply_slow"):
+		# (a wizard's wind is put on by WizardStep, on every tick: see touch)
+		if not body is Wizard and body.has_method("apply_slow") and _blows_on(body):
 			body.apply_slow(SLOW_FOR)
 	for shot: Node2D in get_tree().get_nodes_in_group("shots"):
-		if (shot.has_method("hinder") and shot.global_position.distance_to(global_position) <= RADIUS
+		if (shot.has_method("hinder") and Touching.of(shot).meets_circle(global_position, RADIUS)
 				and not _is_the_casters(shot)):
 			shot.hinder(shot_pace)
 	_layering -= delta
@@ -95,6 +93,11 @@ func _physics_process(delta: float) -> void:
 	if _puff <= 0.0:
 		_puff = Dice.looks.randf_range(0.04, 0.11)
 		_blow()
+
+
+## Whether the wind's circle meets a body.
+func _blows_on(body: Node2D) -> bool:
+	return Touching.of(body).meets_circle(global_position, RADIUS)
 
 
 ## Whether a shot was loosed by the caster of this wind.
@@ -145,3 +148,8 @@ func rewind_state() -> Dictionary:
 
 func rewind_to(state: Dictionary) -> void:
 	global_position = state["pos"]
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

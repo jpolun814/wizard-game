@@ -19,10 +19,10 @@ func _init(owner: WizardBrain, body: Wizard) -> void:
 
 
 ## The harm a second coming at it: what the model expects, or what has in fact been coming of late,
-## whichever is more.
+## whichever is more. A breath run out is not coming at it: no shield or hiding keeps that off.
 func incoming() -> float:
 	return maxf(brain.threat.rate_at(wizard.global_position),
-		wizard.mending.recent_loss() / Mending.RECOVERY_WINDOW)
+		wizard.mending.recent_blows() / Mending.RECOVERY_WINDOW)
 
 
 ## How often a blow lands on it (a second).
@@ -168,9 +168,9 @@ func gifts_value(helps: Dictionary) -> float:
 		total += _light(helps)
 	if helps.has("haste") and wizard.haste_time <= 0.0:
 		var seconds := _horizon(float(helps["haste"]))
-		var pace := Wizard.SPEED * BodyStates.pace("hasted")
-		total += (brain.threat.rate_at(wizard.global_position,
-			Wizard.SPEED) - brain.threat.rate_at(wizard.global_position, pace)) * seconds
+		var now := brain.picture.paces().at()
+		total += (brain.threat.rate_at(wizard.global_position, now)
+			- brain.threat.rate_at(wizard.global_position, now * BodyStates.pace("hasted"))) * seconds
 		total += (brain.goals.rate * float(helps["haste"]) * (1.0 - 1.0 / BodyStates.pace("hasted"))
 				if brain.goal != "" else 0.0)
 	# less of every blow gets through, for as long as it is hurried
@@ -187,9 +187,12 @@ func gifts_value(helps: Dictionary) -> float:
 			total += brain.threat.my_rate * w / BrainPriors.num("cast_rate") * (1.0 - aim)
 	if helps.has("claws") and not WizardShow.shifted(wizard) and not brain.picture.foes.is_empty():
 		var near := 0.0
+		# as the bear it would be, with whatever slows or hurries it now
+		var as_bear := brain.picture.me.duplicate()
+		as_bear["bear"] = true
+		var paces := BrainPace.of(as_bear)
 		for foe: Dictionary in brain.picture.foes:
-			near = maxf(near,
-				BrainPriors.lands("moving", float(foe["dist"]) / (Wizard.SPEED * WildShape.speed), 0.0))
+			near = maxf(near, BrainPriors.lands("moving", paces.seconds(float(foe["dist"])), 0.0))
 		var shape := _unbroken(fight)
 		total += (float(helps["claws"]) * w * near * aim * shape / WildShape.CLAW_COOLDOWN
 			- brain.threat.my_rate * w * shape + brain.threat.mean_blow())
@@ -247,9 +250,10 @@ func _soft_landing() -> float:
 	if wizard.is_on_floor() or wizard.velocity.y <= 0.0 or wizard.feather_time > 0.0:
 		return 0.0
 	var drop: float = brain.ground.drop_below()
-	var down := wizard.global_position + Vector2(0.0, drop - 6.0)
-	return (brain.threat.hazard_at(down) * AttackModel.reaction_median() if brain.danger.hurts_at(down)
-			else 0.0)
+	var down := wizard.global_position + Vector2(0.0, drop)  # where its feet will come down
+	# (a danger is asked of a point over the feet, as hazard_at asks its own)
+	return (brain.threat.hazard_at(down) * AttackModel.reaction_median()
+			if brain.danger.hurts_at(down + Vector2(0.0, -Touching.ASKED_HIGH)) else 0.0)
 
 
 ## What of what is on it water takes off, in what it would otherwise cost.

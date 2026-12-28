@@ -37,6 +37,7 @@ var things := ThingNet.new()  # keeps what spells leave standing the same on eve
 var debug_panel: DebugPanel  # F1 opens it: buttons that summon enemies for testing
 var spawner := SpellSpawner.new(self)  # what each spell makes
 var casts := CastSpawn.new(self)  # how a cast reaches the machines the dedicated server plays for
+var standing := StandingCasts.new(self)  # and how one who comes in late is shown them
 var rituals := Rituals.new(self)  # the chants
 
 var casting := Casting.new(self)  # what happens when a stroke has been read
@@ -55,12 +56,8 @@ var _cells: Variant = {}  # the generated arena's tiles: a Dictionary (see Arena
 var _ground: Terrain
 
 
-# the pages read in this scene so far, for a machine that comes in late every read so far, as
-# {pickup, wizard, pages}: a machine that missed the read is sent it, pages and all, so its book
-# counts the same copies (see `_pages_gone`)
-var _taken_reads: Array = []
-# familiar bonds made in this world (the host's list, sent to a machine that comes in late, like
-# _taken_reads), and the bells already bonded on this machine (a bond is applied once)
+# familiar bonds made in this room (the host's list, sent to a machine that comes in late), and the
+# bells already bonded on this machine (a bond is applied once)
 var _bonds_done: Array = []
 var _applied_bonds := {}
 # the host's count of bonds, so each bond has an id of its own (an endless bell is bonded again)
@@ -68,7 +65,7 @@ var _bond_serial := 0
 # the pickup names already read here: a read is counted once on each machine, however many messages
 # carry it
 var _applied_reads := {}
-var _told_peers: Array[int] = []      # the machines already told which are gone
+var _told_peers: Array[int] = []      # the machines already told of the bonds
 @onready var player: Wizard = $Player
 
 
@@ -113,6 +110,7 @@ func _build_steps() -> Array[Callable]:
 
 func _enter() -> void:
 	add_child(casts)
+	add_child(standing)
 	add_child(reveal)
 	add_child(things)
 	MatchHost.hold_state(self)
@@ -282,10 +280,8 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 	# a pickup is read once: a second ask for it, before the first read has freed it, draws nothing
 	if _applied_reads.has(String(pickup.name)):
 		return
-	# the pages travel with the read, one name per copy, so a machine that has not got the pickup
-	# (it is still loading) still counts every copy the wizard took. A sealed pickup has no pages of
-	# its
-	# own: the host draws them now, leaning to the reader's familiar (see WorldPages.draw)
+	# the pages travel with the read, one name per copy: a sealed pickup has no pages of its own,
+	# so the host draws them now, leaning to the reader's familiar (see WorldPages.draw)
 	var carried: Array = pickup.pages_here()
 	if pickup.drawn_on_read():
 		carried = (self as World).pages.draw(pickup, wizard.ledger)
@@ -308,47 +304,24 @@ func _ask_to_read(pickup_name: String) -> void:
 	read_page(pickup, asker)
 
 
-## On the host: a machine that has come into this scene is told the pits dug in it, and which pages
-## have been read, so that it does not offer a page that is no longer there.
+## A machine that has come into this scene is told what stands in it (see StandingCasts) and, by the
+## host, the bonds made in it. No page is read, and nothing is left by the fallen, before a machine
+## comes: a match's world is held until everyone on the roster is in it (see StartHold), nobody is
+## let in once a match has begun (Net.set_open), and the waiting room, which people do come late
+## to, has no pages.
 func _peers_changed() -> void:
+	standing.peers_changed()  # (every machine tells of the casts it speaks for)
 	if not Net.online() or not Net.is_host():
 		return
 	var here := Net.peers_here()
 	for peer in here:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
-			_ground.tell_digs(peer)
-			if not _taken_reads.is_empty():
-				_pages_gone.rpc_id(peer, _taken_reads)
 			if not _bonds_done.is_empty():
 				_bonds_gone.rpc_id(peer, _bonds_done)
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
-
-
-## On a machine that came into the scene late: the reads it missed, each with its wizard and pages,
-## so its books count the copies and the pickups go.
-@rpc("authority", "call_remote", "reliable")
-func _pages_gone(reads: Array) -> void:
-	for read: Dictionary in reads:
-		_learn_read(String(read["pickup"]), String(read["wizard"]), read["pages"])
-
-
-## Counts a read that this machine did not take from a pickup it saw (a late machine, or one with no
-## pickup node): every copy goes into the wizard's book, once, and the pickup, if here, goes.
-func _learn_read(pickup_name: String, wizard_name: String, pages: Array) -> void:
-	if _applied_reads.has(pickup_name):
-		return
-	_applied_reads[pickup_name] = true
-	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard != null:
-		for each: String in pages:
-			wizard.ledger.learn(each)
-	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
-	if pickup != null and not pickup.is_queued_for_deletion():
-		pickup.queue_free()
-	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": pages})
 
 
 ## A wizard reads the bell it stands under: it bonds with that familiar (33_familiars.md). As for
@@ -367,7 +340,8 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 
 
 ## On the host: a person on another machine asks to bond with a bell. Someone else may have had it
-## first. The dedicated server is asked nothing, as for a page.
+## first. The dedicated server is asked nothing, as for a page. Where the asker stands is their own
+## machine's to say, as for a page too: they may be on the move there, and their likeness here lags.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_bond(bell_name: String) -> void:
 	if Net.server_drives:
@@ -375,7 +349,7 @@ func _ask_to_bond(bell_name: String) -> void:
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
 	if (asker == null or asker.dead or bell == null or bell.is_queued_for_deletion()
-			or not bell.gives(asker.ledger) or not bell.is_under(asker)):
+			or not bell.gives(asker.ledger)):
 		return
 	_bond(bell, asker)
 
@@ -438,23 +412,21 @@ func _bonds_gone(bonds: Array) -> void:
 
 
 ## A page is read into a wizard's book and taken off the ground. The person whose wizard it is sees
-## it go into their book. `pages` is every copy the pickup holds: a machine without the pickup still
-## learns them, so every machine's book counts the same.
+## it go into their book. `pages` is every copy the pickup holds, so every machine's book counts
+## the same.
 @rpc("authority", "call_remote", "reliable")
 func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> void:
 	if _applied_reads.has(pickup_name):
 		return
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
-	if wizard == null:
-		return
-	if pickup == null:
-		_learn_read(pickup_name, wizard_name, pages)
+	# (a mirage has no name the machines share, so the one read may not be found here: it gives
+	# nothing, and each machine's own fades as anyone comes near)
+	if wizard == null or pickup == null:
 		return
 	_applied_reads[pickup_name] = true
 	# the pages read: the ones the host sent (a sealed pickup holds none of its own), else its own
 	var read_names: Array = pages if not pages.is_empty() else pickup.pages_here()
-	_taken_reads.append({"pickup": pickup_name, "wizard": wizard_name, "pages": read_names})
 	var coming: Array[String] = pickup.new_pages(wizard.ledger)
 	if pickup.drawn_on_read():
 		coming = []
@@ -568,11 +540,11 @@ func _input(event: InputEvent) -> void:
 		rituals.start()
 
 
-## What works the same in every room, a duel's too: a press on a part of the screen, a double
+## What works the same in every room, a duel's too: the person's buttons and cursor, a double
 ## click on a flare or a stone wall, and F1. True when the event was F1's and there is nothing more
 ## to do with it.
 func _took_room_input(event: InputEvent) -> bool:
-	player.keys.heed_press(event)
+	player.keys.heed(event)
 	var click := event as InputEventMouseButton
 	if (click != null and click.pressed and click.double_click and event.is_action("school_left")
 			and not ritual.visible and not hud.is_paused() and not player.dead):

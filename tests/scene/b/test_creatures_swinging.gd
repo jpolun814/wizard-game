@@ -214,7 +214,7 @@ func test_a_golems_smash_keeps_its_own_throw_on_whoever_it_struck() -> void:
 	golem.facing = 1.0
 	var near := _wizard(Vector2(70.0, 0.0))
 	var behind := _wizard(Vector2(-90.0, 0.0))
-	var dummy := _mob("basic", Vector2(100.0, 0.0))
+	var dummy := _mob("basic", Vector2(60.0, 0.0))  # (the drawn fists end 64 ahead)
 	dummy.spawn_left = 0.0
 	for body: Wizard in [golem, near, behind]:
 		body.set_physics_process(true)

@@ -14,6 +14,9 @@ const STUCK := 3.0  # the first stomp sticks the player in the ground this long
 # the ground the stomp lands on is marked at this many points, from the giant out to its reach
 const SPOTS := 8
 
+# the ground a stomp covers, made when first asked for
+static var _under_foot: RectangleShape2D
+
 var mob: Mob
 
 
@@ -50,13 +53,15 @@ func wall_ahead() -> bool:
 	return blocker.is_in_group("stone_walls") or blocker.is_in_group("rocks")
 
 
-## Breaks a stone wall or a boulder anywhere under the stomp, from the giant out to its reach: one
-## close to it is in the way as much as one at the far end.
+## Breaks a stone wall or a boulder that the foot comes down on: from the giant out to its reach,
+## and from the height it swings at down to the ground. One close to it is in the way as much as one
+## at the far end.
 func _break(thing: Node2D) -> void:
-	for i in range(1, SPOTS + 1):
-		var point := mob.global_position + Vector2(REACH * mob.facing * float(i) / SPOTS, HEIGHT)
-		if thing.take_blow_near(point, WALL_DAMAGE):
-			return
+	if _under_foot == null:
+		_under_foot = RectangleShape2D.new()
+		_under_foot.size = Vector2(REACH, -HEIGHT)
+	var middle := mob.global_position + Vector2(REACH * mob.facing, HEIGHT) * 0.5
+	thing.take_blow(_under_foot, Transform2D(0.0, middle), WALL_DAMAGE)
 
 
 ## True for a body on the ground the stomp covers: in front of the giant, from its feet up to the

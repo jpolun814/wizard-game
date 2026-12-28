@@ -13,7 +13,6 @@ const MOVING := 40.0
 
 
 static var _data := {}
-static var _usual_share := -1.0  # see _mean_share: worked out once
 
 
 static func data() -> Dictionary:
@@ -32,27 +31,6 @@ static func num(key: String) -> float:
 ## with no record of that.
 static func casts_per_fight(spell_name: String) -> float:
 	return float(data().get("casts_per_fight", {}).get(spell_name, 1.0))
-
-
-## The share of all casts that a spell has in recorded play. A spell newer than the record has none
-## there, which does not mean that no one casts it: it is taken to have the mean share of the spells
-## that were recorded (as an untimed stroke takes the mean time, `BrainStrokes.untimed_stroke`).
-static func spell_share(spell_name: String) -> float:
-	var shares: Dictionary = data()["spell_share"]
-	return float(shares[spell_name]) if shares.has(spell_name) else _mean_share()
-
-
-static func _mean_share() -> float:
-	if _usual_share < 0.0:
-		var shares: Dictionary = data()["spell_share"]
-		var total := 0.0
-		var recorded := 0
-		for name: String in SpellData.spells:
-			if shares.has(name):
-				total += float(shares[name])
-				recorded += 1
-		_usual_share = total / maxi(recorded, 1)
-	return _usual_share
 
 
 ## The chance that a thing which gives `warning` seconds of notice still finds a body: the share of

@@ -13,8 +13,6 @@ const SKY_LIFT := 1000.0
 # passed
 const CLEAR_CHECK_AFTER := 0.3
 
-const HALF_THICK := 6.0  # half the thickness of the thickest shot's box
-
 var aim := Vector2.RIGHT
 # the gem of the staff it leaves, in the world; until it has flown clear of it, the part of the
 # picture behind it is not drawn
@@ -52,6 +50,12 @@ func lands_through_grace() -> bool:
 ## How hard it hits: each kind of shot says its own.
 func damage() -> int:
 	return 0
+
+
+## Half of how thick it is across its flight: its own shape's, as big as it is drawn.
+func half_thick() -> float:
+	var owner := get_shape_owners()[0]
+	return shape_owner_get_shape(owner, 0).get_rect().size.y * 0.5 * absf(scale.x)
 
 
 ## How fast and which way it is moving: each kind of shot says its own.

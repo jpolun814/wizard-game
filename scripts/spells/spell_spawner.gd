@@ -40,18 +40,29 @@ func spawn(spell: String, targeting: String, origin: Vector2, aim: float, info: 
 	if caster_node is ShadowSelf:
 		(caster_node as ShadowSelf).show_spell(spell, float(info.get("facing", 0.0)))
 	_trace_from_staff(cast)
+	var measured := info.duplicate(true)  # (as the recipe gets it, for one who comes in later)
+	measured.erase("leeched")
+	measured.erase("ahead")
+	var made := make(cast)
+	caster_node.made[spell] = made
+	_arena.standing.keep(cast, measured, made)
+
+
+## Runs the recipe of a cast and gives what it made: nothing is paid, written down or let go of. So
+## is a cast made again on a machine that came in after it (StandingCasts).
+func make(cast: SpellCast) -> Array:
 	var made: Array = []
 	var note := func(node: Node) -> void: made.append(node)
 	_arena.child_entered_tree.connect(note)
-	if _recipes.has(spell):
-		_recipes[spell].call(cast)
+	if _recipes.has(cast.spell):
+		_recipes[cast.spell].call(cast)
 	else:
 		_simple_effect(cast)
 	_arena.child_entered_tree.disconnect(note)
 	for node: Node in cast.kept:
 		if not made.has(node):
 			made.append(node)
-	caster_node.made[spell] = made
+	return made
 
 
 ## What is written down about a cast, and what a cast does to others before its own work: nothing it
@@ -90,13 +101,13 @@ func note(spell: String, info: Dictionary, caster: Wizard) -> void:
 ## A spell that appears somewhere else (a stone that rises, a storm that gathers) is sent there from
 ## the gem of the staff, in a streak of its school's color.
 func _trace_from_staff(c: SpellCast) -> void:
-	if c.is_hidden_likeness():
+	if WizardNet.hidden_likeness(c.caster):
 		return  # don't draw a tracer streak from a frozen off-screen spawn point (#308)
 	if c.targeting != "positional" and c.targeting != "shape" and c.targeting != "raised":
 		return
 	var to := c.center() if c.targeting == "shape" and not c.line().is_empty() else c.origin
 	var school: String = SpellData.spells[c.spell].school if SpellData.spells.has(c.spell) else ""
-	StaffTracer.launch(_arena, WizardShow.launch_tip(c.caster), to,
+	StaffTracer.launch(_arena, c.gem(), to,
 		SpellData.SCHOOL_COLORS.get(school, Color(0.8, 0.8, 1.0)), c.caster)
 
 
@@ -108,45 +119,25 @@ func _simple_effect(c: SpellCast) -> void:
 		return  # a shape spell with no recipe makes nothing
 	var origin := c.origin
 	if c.is_directional() and c.targeting != "raised":
-		# An out-of-sight likeness stays frozen at its last replicated spot (often its spawn point),
-		# so use the server's authoritative origin instead of _muzzle(c) (#308).
-		if not c.is_hidden_likeness():
-			origin = _muzzle(c)
+		origin = c.origin if WizardNet.hidden_likeness(c.caster) else c.start()
 	var effect := _new_effect(c.spell)
 	effect.caster = c.caster
 	effect.level = c.level
 	if effect is PushZone:
 		effect.zone_radius = c.info.get("radius", 0.0)
 	elif effect is Gust:
-		# (started out from the body, it blows back to it: see _muzzle)
-		if not SpellCast.open_to(c.caster, _ahead_of_gem(c)):
+		# (started out from the body, it blows back to it: see SpellCast.start_of)
+		if not SpellCast.open_to(c.caster, c.gem() + Vector2.from_angle(c.aim) * SpellCast.THRUST):
 			effect.back = origin.distance_to(c.caster.center())
 	elif effect is StoneWall:
 		effect.name = c.named("StoneWall")
 		effect.wall_length = c.info.get("length", 0.0)
 		effect.wall_texture = _arena.earth_texture()
-	if effect is Projectile and c.caster is Wizard and not c.is_hidden_likeness():
+	if effect is Projectile and c.caster is Wizard and not WizardNet.hidden_likeness(c.caster):
 		# it comes out of the gem of the staff (see Projectile._emerge)
 		effect.emerge_from = c.gem()
 	c.add(effect)
 	effect.setup(c.spell, origin, c.aim)
-
-
-## Where what leaves along the stroke starts: a little ahead of the gem, as the staff is thrust out.
-## With someone, or a wall, in between it would start beyond them (see SpellCast.from_hand): a shot
-## starts at the middle of the body then, as it passes its caster by until it is clear of them, and
-## a wind, which would catch them, at the body's edge.
-func _muzzle(c: SpellCast) -> Vector2:
-	var gem := _ahead_of_gem(c)
-	if SpellCast.open_to(c.caster, gem):
-		return gem
-	if SpellData.spells[c.spell].made_of.has("shot"):
-		return c.caster.center()
-	return c.caster.center() + Vector2.from_angle(c.aim) * 26.0
-
-
-func _ahead_of_gem(c: SpellCast) -> Vector2:
-	return c.gem() + Vector2.from_angle(c.aim) * 8.0
 
 
 ## A new effect of the kind a spell needs: the script its resource names.

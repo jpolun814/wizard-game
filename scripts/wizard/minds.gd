@@ -27,18 +27,12 @@ func _init() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var turn: Array[Wizard] = []
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if (wizard.brain == null or wizard.get_parent() != get_parent() or wizard.is_likeness()
-				or (Net.server_drives and WizardNet.is_mine(wizard))):
-			continue
-		turn.append(wizard)
+	var turn := _thinkers()
 	var granted := {}
+	for wizard in _next_turns(turn):
+		granted[wizard.get_instance_id()] = true
 	if not turn.is_empty():
-		var count := mini(SLOW_PER_TICK, turn.size())
-		for i in count:
-			granted[turn[(_cursor + i) % turn.size()].get_instance_id()] = true
-		_cursor = (_cursor + count) % turn.size()
+		_cursor = (_cursor + mini(SLOW_PER_TICK, turn.size())) % turn.size()
 	for wizard in turn:
 		wizard.eyes.follow(delta)
 		WizardHand.mind_first(wizard, delta)
@@ -46,3 +40,28 @@ func _physics_process(delta: float) -> void:
 		wizard.brain.allow_slow = granted.has(wizard.get_instance_id())
 		WizardHand.mind_then(wizard, delta)
 		wizard.minded = true
+	# every pen has moved: whose turn comes next begins now what it will ask for then, so that a
+	# worker has the rest of the tick for it
+	for wizard in _next_turns(_thinkers()):
+		var brain := wizard.brain as WizardBrain  # (an AI tool may seat another kind)
+		if brain != null:
+			brain.trails.look_ahead(delta)
+
+
+## The AI wizards of this arena who take turns to think, in the order of their turns.
+func _thinkers() -> Array[Wizard]:
+	var out: Array[Wizard] = []
+	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if (wizard.brain == null or wizard.get_parent() != get_parent() or wizard.is_likeness()
+				or (Net.server_drives and WizardNet.is_mine(wizard))):
+			continue
+		out.append(wizard)
+	return out
+
+
+## Who has the slow turn of the coming tick.
+func _next_turns(turn: Array[Wizard]) -> Array[Wizard]:
+	var out: Array[Wizard] = []
+	for i in mini(SLOW_PER_TICK, turn.size()):
+		out.append(turn[(_cursor + i) % turn.size()])
+	return out

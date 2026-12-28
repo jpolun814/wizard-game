@@ -29,6 +29,7 @@ var _live_at := -1000
 # between one question and the next of one wizard's thinking.
 var _frame := -1
 var _from := Vector2.INF
+var _form := ""                 # the body it had then: what it takes a place to do hangs on it
 var _sees := {}                 # point -> whether it can see it
 var _at := {}                   # point -> `perils_at`'s answer
 var _boxes: Array[Rect2] = []   # every place anything that harms could be answered of
@@ -164,8 +165,10 @@ func _forget() -> void:
 
 func _fresh() -> void:
 	var now := Engine.get_physics_frames()
-	if now != _frame:
+	var form := FormBody.of(wizard)
+	if now != _frame or form != _form:
 		_frame = now
+		_form = form
 		_from = wizard.global_position
 		_forget()
 	elif wizard.global_position != _from:
@@ -211,18 +214,39 @@ func _near_any(point: Vector2) -> bool:
 	return false
 
 
+## Where in a box what kills or burns, seen or remembered, lies: piranhas, and whatever says its
+## harm is heat. What only hurts otherwise (thorns, spikes, gas) is left out.
+func burns_in(box: Rect2) -> Array[Rect2]:
+	_fresh()
+	if not _worked.has("burn_boxes"):
+		var boxes: Array[Rect2] = []
+		for node in _gathered():
+			if (is_instance_valid(node) and not node.is_queued_for_deletion() and (node is Piranhas
+					or node.has_method("peril_kind") and node.peril_kind() == Damage.HEAT)):
+				boxes.append(node.peril_box())
+		for row: Remembered in _perils.values():
+			if row.kind == Damage.HEAT:
+				boxes.append(row.box)
+		_worked["burn_boxes"] = boxes
+	var out: Array[Rect2] = []
+	for burn: Rect2 in _worked["burn_boxes"]:
+		if box.intersects(burn, true):
+			out.append(burn)
+	return out
+
+
 ## Whether any of a thing is in plain sight: asked of several points of what of it lies on the
 ## screen (as sight tests in engines sample a target), since the point
 ## nearest may be behind a pit's lip while the rest of it is plain to see.
-func _before_eyes(box: Rect2) -> bool:
+func _before_eyes(box: Rect2, z := 0) -> bool:
 	var shown := box.intersection(wizard.eyes.rect())
 	if not shown.has_area():
-		return wizard.eyes.sees_point(wizard.center().clamp(box.position, box.end))
+		return wizard.eyes.sees_point(wizard.center().clamp(box.position, box.end), z)
 	var points: Array[Vector2] = [wizard.center().clamp(shown.position, shown.end)]
 	for across: float in [0.1, 0.5, 0.9]:
 		for down: float in [0.1, 0.5]:
 			points.append(shown.position + shown.size * Vector2(across, down))
-	return points.any(func(point: Vector2) -> bool: return wizard.eyes.sees_point(point))
+	return points.any(func(point: Vector2) -> bool: return wizard.eyes.sees_point(point, z))
 
 
 ## Whether a thing that harms can be seen: any part of where it says it lies (one box, or
@@ -235,7 +259,8 @@ func _sees_thing(node: Node2D) -> bool:
 		# (seen by where it is, not by how far it harms: hail is seen by its cloud, and standing where
 		# the stones fall shows nobody the storm)
 		var box := Elements.box_of(node)
-		return box.size != Vector2.ZERO and _before_eyes(box)
+		# (what is drawn over wizards does not hide itself: it is asked at its own drawing order)
+		return box.size != Vector2.ZERO and _before_eyes(box, node.z_index)
 	return wizard.eyes.sees_node(node)
 
 
@@ -279,10 +304,26 @@ func perils_at(point: Vector2) -> Array[Dictionary]:
 	return out
 
 
+## `perils_at` for where its own body would be: a bear and a golem are asked of all of it, not of a
+## wizard's width (`FormBody.asked`). What takes a body by its middle alone ("by_middle") is asked
+## of the point itself.
+func perils_on_me(point: Vector2) -> Array[Dictionary]:
+	var out := perils_at(point)
+	var form := FormBody.of(wizard)
+	if form == "":
+		return out
+	var all: Array[Dictionary] = out.duplicate()
+	for off in FormBody.asked(form):
+		for does in perils_at(point + off):
+			if not does.get("by_middle", false):
+				all.append(does)
+	return all
+
+
 ## The things of a group that bear on a place: those it has set eyes on, and those on its screen
 ## now (a thing off its screen that it has never seen does not bear on a place for it, even one it
 ## can see).
-func bearing_on(group: StringName, _point: Vector2) -> Array:
+func bearing_on(group: StringName) -> Array:
 	_fresh()
 	if not _groups.has(group):
 		_groups[group] = wizard.get_tree().get_nodes_in_group(group).filter(
@@ -320,8 +361,9 @@ func known(group: StringName) -> Array:
 		(held[id] as Sighting).look(node)
 		shown[id] = true
 	for id: int in held.keys():
-		if not shown.has(id) and wizard.eyes.sees_point((held[id] as Sighting).sight_point):
-			(held[id] as Sighting).believed = false  # (it has looked at the place, and it is not there)
+		var row := held[id] as Sighting
+		if not shown.has(id) and wizard.eyes.sees_point(row.sight_point, row.sight_z):
+			row.believed = false  # (it has looked at the place, and it is not there)
 			held.erase(id)
 	var out := held.values()
 	_known[group] = out

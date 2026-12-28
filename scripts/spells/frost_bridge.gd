@@ -17,6 +17,10 @@ var level := 1  # the spell's level when cast (SpellCast.add sets it)
 
 # the drawn line, in world points; set before the effect enters the tree
 var line := PackedVector2Array()
+# how long ago it was cast: only a bridge over water stays to count it, so that one who comes in
+# late can be told how long the pond has left (the ice is the pond's own). Set before it enters the
+# tree when it is made again for them
+var age := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +30,7 @@ func _ready() -> void:
 	shortest = float(ground["least"])
 	var box := GestureTemplates.bounds(line)
 	var frozen := 0
+	var over_water := 0
 	for pond in get_tree().get_nodes_in_group("ponds"):
 		# The line must be drawn near the pond's surface: on it, or a little above or below.
 		var span: Dictionary = PondQueries.ice_span(pond, box.position.x, box.end.x)
@@ -34,14 +39,27 @@ func _ready() -> void:
 		var level: float = span["level"]
 		if box.end.y < level - float(water["reach"]) or box.position.y > level + pond.depth:
 			continue
-		if pond.freeze_span(box.position.x, box.end.x, float(water["for"])):
+		if pond.freeze_span(box.position.x, box.end.x, float(water["for"]) - age):
 			frozen += 1
+			over_water += 1
 	if frozen == 0:
 		frozen = 1 if _freeze_ground(box) else 0
 	if frozen == 0:
 		FloatText.spawn(get_parent(), box.get_center() + Vector2(0, -20), "Nothing to freeze",
 			Color("#9fd8ff"), 0.9)
-	queue_free()
+	if over_water == 0:
+		queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	age += delta
+	if age >= float(water["for"]):
+		queue_free()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["age"])
 
 
 ## Whether the line was drawn near enough to ground at this height to freeze it.

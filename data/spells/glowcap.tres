@@ -12,6 +12,6 @@ effect = "Grow a glowing mushroom that lights up the dark."
 sounds = {"rustle": "glowcap__rustle"}
 made_of = Array[String](["light"])
 drawn = {"at": "self", "off": Vector2(60, 0), "flip": true, "size": 0.6}
-helps = {"light": 60.0, "reach": 300.0}
+helps = {"light": 60.0, "reach": 440.0}
 levels = {"seconds": 5.0, "reach": 15.0}
 levels_helps = {"light": 5.0, "reach": 15.0}

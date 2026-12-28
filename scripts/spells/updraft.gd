@@ -43,8 +43,6 @@ func _physics_process(delta: float) -> void:
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not _holds(body):
 			continue
-		if body is Wizard and body.is_likeness() and not WizardNet.is_mine(body):
-			continue  # the machine that plays them lifts them
 		if body is Wizard:
 			continue  # (a wizard is lifted by WizardStep, on every tick: see touch)
 		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)
@@ -62,8 +60,7 @@ func touch(body: Wizard) -> void:
 
 ## True for a body standing in the column.
 func _holds(body: Node2D) -> bool:
-	var at := SpellTargets.center_of(body) - global_position
-	return absf(at.x) <= width * 0.5 and at.y <= 30.0 and at.y >= -height
+	return Touching.of(body).meets_box(Touching.column(global_position, width, height))
 
 
 func danger_at(_point: Vector2) -> bool:
@@ -71,3 +68,8 @@ func danger_at(_point: Vector2) -> bool:
 
 
 ## Rewind: nothing it reads changes (its place and reach are fixed).
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([])

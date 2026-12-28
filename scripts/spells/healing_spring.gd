@@ -38,9 +38,10 @@ func _ready() -> void:
 	add_to_group("lasting")
 	add_to_group("springs")
 	add_to_group("waters")
+	add_to_group("touchers")
 	z_index = 1
 	for old: HealingSpring in get_tree().get_nodes_in_group("springs"):
-		if (old != self and is_instance_valid(old) and old.caster == caster
+		if (old != self and caster != null and is_instance_valid(old) and old.caster == caster
 				and not old.is_queued_for_deletion()):
 			old.queue_free()  # one spring to a wizard
 	_picture = load(ART)
@@ -62,10 +63,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if is_instance_valid(wizard) and not wizard.dead and standing_in(wizard.global_position):
-			wizard.mending.pour(gives * delta)
 	queue_redraw()
+
+
+## A wizard's own step in the water (WizardStep, the group "touchers"): it mends there, so that a
+## person's machine mends its copy as the dedicated server does, and a replay mends it again.
+func touch(wizard: Wizard) -> void:
+	if not wizard.dead and standing_in(wizard.global_position):
+		wizard.mending.pour(gives * wizard.get_physics_process_delta_time())
 
 
 ## True when a point at someone's feet is in the spring.
@@ -77,8 +82,17 @@ func standing_in(feet: Vector2) -> bool:
 ## The water is wet where the basin and its spray are (the law of waters: `Elements`): a wizard
 ## standing in it is wet to the head.
 func wets(point: Vector2) -> bool:
-	return (absf(point.x - global_position.x) <= HALF_WIDTH and point.y >= global_position.y - SPRAY
-			and point.y <= global_position.y + 4.0)
+	return _water().has_point(point)
+
+
+func washes(flame: Touching) -> bool:
+	return flame.meets_box(_water())
+
+
+## The basin and the height its water plays to.
+func _water() -> Rect2:
+	return Rect2(global_position.x - HALF_WIDTH, global_position.y - SPRAY, HALF_WIDTH * 2.0,
+		SPRAY + 4.0)
 
 
 func _draw() -> void:
@@ -93,3 +107,8 @@ func _draw() -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

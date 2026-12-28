@@ -99,11 +99,6 @@ func cue(owner: String, event: String, at: Variant = null, volume_db := 0.0, pit
 	return play(sound, at, volume_db, pitch_spread, pitch)
 
 
-## True when there is a sound of this name.
-func has_sound(sound: String) -> bool:
-	return _files.has(sound)
-
-
 ## Plays a sound. at is a world position, or leave it out for a sound that is not in the world.
 ## pitch_spread varies the pitch a little each time, so repeats sound alive; pitch plays it lower
 ## (under 1) or higher (over 1) than it was recorded.
@@ -217,7 +212,7 @@ func _process(delta: float) -> void:
 		_hush_check = 0.1
 		# the wizard the screen is of (the view's middle sits above them)
 		var listener := get_tree().get_first_node_in_group("player") as Node2D
-		_hushed = listener != null and Silence.covers(get_tree(),
+		_hushed = listener != null and Silence.covers_point(get_tree(),
 			listener.global_position + Vector2(0.0, -40.0))
 	var goal := 1.0 if _hushed else 0.0
 	_hush = move_toward(_hush, goal, delta * 8.0)

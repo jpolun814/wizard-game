@@ -74,10 +74,10 @@ func tick(delta: float) -> void:
 		# the person's own wizard on a dedicated server: the server does the burning and the
 		# bites, but the water is a law of the world, and a body that stands in it is wet here too, as
 		# it is there (else its wet time runs down on this machine and is put back at every snapshot)
-		if Elements.soaked_at(wizard.get_tree(), wizard.center()):
+		if Elements.soaked(wizard.get_tree(), Touching.of(wizard)):
 			soak(3.0)
 	elif not wizard.is_likeness():
-		if Elements.soaked_at(wizard.get_tree(), wizard.center()):
+		if Elements.soaked(wizard.get_tree(), Touching.of(wizard)):
 			# any water that touches the body, from whatever spell or pond it comes: a burn is put out at
 			# once
 			soak(3.0)

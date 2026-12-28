@@ -7,10 +7,9 @@ extends Node2D
 ## the same clouds in the same places, and a cloud that has gone
 ## off the top comes round again at the bottom.
 ##
-## A plain cloud hides whoever is in it. It is drawn in front of the wizards, a little see-through,
-## so a person can still see their own; for a brain's eyes it is a
-## sight blocker (see `blocks`): a wizard in a cloud is not made out from far off, the same rule the
-## ocean's kelp has.
+## A plain cloud hides whoever is in it by being drawn in front of them, so densely that too little
+## shows through to make them out. Its picture is all there is to the hiding (see `lets_through`):
+## whoever sticks out of it is seen.
 ## A thundercloud (`storm`) is the same in gray. Every few seconds it flashes, and a moment later a
 ## bolt comes down: whoever is inside the cloud is shocked, and so
 ## is whoever is under the bolt, which falls out of the cloud at a place the seed and the world's
@@ -24,7 +23,6 @@ const NORMAL := [preload("res://art/props/cloud_snow_big_sky.png"),
 const STORMY := [preload("res://art/props/cloud_storm_big_sky.png"),
 	preload("res://art/props/cloud_storm_small_1_sky.png"),
 	preload("res://art/props/cloud_storm_small_2_sky.png")]
-const SEEN_FROM := 300.0   # a wizard in a cloud is made out from this far, and not from further
 const WARNING := 0.9       # seconds between the flash and the bolt
 const SHOCK := 10          # what everyone inside a thundercloud takes from each bolt
 # and what they take each second they stay in it, between bolts (owner, 2026-11-12: sitting in one
@@ -37,6 +35,10 @@ const STRIKE_HEIGHT := 400.0  # and how tall: the picture of the strike, twice i
 # how much of the cloud's width a bolt may come out of: it comes out of the body of the cloud, never
 # out of the open sky beside it (owner, 2026-11-12)
 const UNDER := 0.75
+# how each is drawn: dense enough that less comes through than it takes to make anyone out
+# (Eyes.SEEN_UNLIT)
+const PLAIN_TINT := Color(0.86, 0.9, 1.0, 0.9)
+const STORM_TINT := Color(0.78, 0.8, 0.86, 0.9)
 # a cloud farther than this from every wizard throws nothing: no one is there to be struck
 const NEAR := 2200.0
 
@@ -56,21 +58,20 @@ var _fired := -1
 var _warned := -1
 var _strip := Rect2()      # where the coming bolt will fall, while it is warned of
 var _echo := 0.0
-var _crackled := -1
 
 
 func _ready() -> void:
 	add_to_group("lightning")  # its bolts and sparks are lightning, not fire (Damage.kind_of)
 	z_index = 5  # in front of the wizards
-	add_to_group("sight_blockers")
+	add_to_group("covers")
 	if storm:
 		add_to_group("thunderclouds")
 		add_to_group("danger")
+		add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	_sprite = Sprite2D.new()
 	var pictures: Array = STORMY if storm else NORMAL
 	_sprite.texture = pictures[kind]
-	# a little see-through, so a person still sees their wizard in it
-	_sprite.modulate = Color(0.78, 0.8, 0.86, 0.82) if storm else Color(0.86, 0.9, 1.0, 0.78)
+	_sprite.modulate = STORM_TINT if storm else PLAIN_TINT
 	add_child(_sprite)
 	_fired = _count()
 	_place()
@@ -118,18 +119,15 @@ func _process_body(delta: float) -> void:
 		_fired = now
 		if _near_a_wizard():
 			_strike(now)
-	var tick := floori(seconds / CRACKLE_EVERY)
-	if tick > _crackled:
-		_crackled = tick
-		if into < period - CRACKLE_EVERY:
-			# (not in the second before a bolt: a wizard stung then would be spared the bolt, which falls
-			# within the moment after a hit)
-			_crackle()
+	if into < period - CRACKLE_EVERY:
+		# (not in the second before a bolt: a wizard stung then would be spared the bolt, which falls
+		# within the moment after a hit)
+		_crackle()
 	_flash = maxf(_flash - delta * 2.0, 0.0)
 	var warning := clampf((into - (period - WARNING)) / WARNING, 0.0, 1.0)
 	# it flickers, faster and brighter as the bolt nears
 	var pulse := 0.5 + 0.5 * sin(seconds * 30.0) if warning > 0.0 else 0.0
-	_sprite.modulate = Color(0.78, 0.8, 0.86, 0.82).lerp(Color(1.4, 1.4, 1.2, 0.95),
+	_sprite.modulate = STORM_TINT.lerp(Color(1.4, 1.4, 1.2, 0.95),
 		maxf(warning * pulse * 0.8, _flash))
 	if warning <= 0.0:
 		_strip = Rect2()
@@ -195,20 +193,26 @@ func _strike(n: int) -> void:
 			continue  # the machine that drives it says what a bolt does to it
 		var body := wizard.center()
 		if strip.has_point(body):
+			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, BOLT, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 10, 180.0, 0.3, true, "spark_04")
 		elif inside.has_point(body):
+			HarmClock.count_from(self, wizard, CRACKLE_EVERY, true)
 			SpellTargets.hurt(wizard, SHOCK, "Fire", false, false, self)
 			Fx.burst(get_parent(), body, Color("#ffe85a"), 6, 140.0, 0.3, true, "spark_04")
 	_strip = Rect2()
 
 
-## The air inside a thundercloud is full of sparks: whoever is in it is stung each second.
+## The air inside a thundercloud is full of sparks: whoever gets into it is stung, and again each
+## second they stay. A bolt counts as that second's sting (`_strike`): the moment of safety after it
+## would swallow one that fell due then.
 func _crackle() -> void:
 	var inside := region()
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		if wizard.is_likeness() or not inside.has_point(wizard.center()):
-			continue  # (the machine that drives a likeness says what the cloud does to it)
+		# (the machine that drives a likeness says what the cloud does to it)
+		if (wizard.is_likeness() or not inside.has_point(wizard.center())
+				or not HarmClock.due_from(self, wizard, CRACKLE_EVERY, true)):
+			continue
 		SpellTargets.hurt(wizard, CRACKLE, "Fire", false, false, self)
 		Fx.burst(get_parent(), wizard.center(), Color("#ffe85a"), 5, 120.0, 0.3, true, "spark_04")
 		Sfx.cue("sky_cloud", "spark", wizard.center(), -14.0)
@@ -221,7 +225,12 @@ func danger_at(point: Vector2) -> bool:
 			and (region().has_point(point) or (_strip.size != Vector2.ZERO and _strip.has_point(point))))
 
 
-## True when a sight line from one point to another is cut by the cloud: it ends inside, and began
-## far off. (Whoever looks out of a cloud sees the open sky round it, as their screen shows it.)
-func blocks(from: Vector2, to: Vector2) -> bool:
-	return from.distance_to(to) > SEEN_FROM and region().has_point(to)
+## Where the cloud's picture lies: nowhere else does it cover anything.
+func drawn_box() -> Rect2:
+	var size := _sprite.texture.get_size()
+	return Rect2(global_position - size * 0.5, size)
+
+
+## How much of what is at a point shows through the cloud drawn over it (see Sight).
+func lets_through(point: Vector2) -> float:
+	return PictureCover.lets_through(_sprite, point)

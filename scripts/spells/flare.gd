@@ -28,7 +28,9 @@ var _sight_light: PointLight2D
 
 func _ready() -> void:
 	for other in get_tree().get_nodes_in_group("flares"):
-		if other != self and other.caster == caster and other.unseen == unseen:
+		# (those of a wizard who has left have no caster, and none of them replaces another)
+		if (other != self and is_instance_valid(caster) and other.caster == caster
+				and other.unseen == unseen):
 			other.queue_free()  # one flare each (and one darkvision): a new one replaces the old
 	light_radius = Spell.grown_for("Flare", "light", LIGHT_RADIUS, level)
 	add_to_group("flares")
@@ -135,6 +137,14 @@ func is_flame() -> bool:
 	return not unseen
 
 
+## Its little flame (none for the sight a chant gives, which is no flame).
+func flame_shape() -> Pieces:
+	var out := Pieces.new()
+	if _flame != null:
+		Drawn.of_sprite(_flame).lay_into(out, _flame.global_transform)
+	return out
+
+
 ## It goes out (Elements: water puts it out, whatever the water is; wind does by `snuff`).
 func quench() -> void:
 	if not unseen:
@@ -167,3 +177,8 @@ func struck(_damage: float, _at: Vector2) -> void:
 
 func heard(_what: Array) -> void:
 	snuff()
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "unseen"])

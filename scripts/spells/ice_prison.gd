@@ -19,6 +19,10 @@ const ROOM := Vector2(26.0, 22.0)  # how much bigger than a walker its block is
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var freeze_seconds := FREEZE_SECONDS  # grown with the level in _ready
 var rect := Rect2()   # the box as drawn, in world space; set before adding to the tree
+# true when it is made again for one who came in late: who is in the ice is said, and none is frozen
+var late := false
+var only: Node2D  # the one body it is made round, when the cold itself takes hold (see Blizzard)
+var held := PackedStringArray()  # the names of those in the ice
 var _age := 0.0
 var _life := 0.6
 var _encased := []     # each body in ice: {"body", "block": the picture of its block of ice}
@@ -28,10 +32,13 @@ func _ready() -> void:
 	rect = Rect2(rect.get_center() - size * 0.5, size)
 	global_position = rect.get_center()
 	z_index = 3
-	var caught := []
-	for body in SpellTargets.all(get_tree()):
-		if rect.grow(6.0).has_point(SpellTargets.center_of(body)):
-			caught.append(body)
+	if late:
+		return
+	var caught: Array[Node2D] = []
+	if only != null:
+		caught.append(only)
+	else:
+		caught = Touching.touched(get_tree(), Touching.box(rect.size), Transform2D(0.0, global_position))
 	if caught.is_empty():
 		Fx.burst(get_parent(), global_position, Color("#dff6ff"), 8, 60.0, 0.4, true, "star_04")
 		queue_free()
@@ -46,15 +53,34 @@ func _ready() -> void:
 				continue
 		elif not body.freeze(seconds):
 			continue
-		var block_size: Vector2 = body.body_extent() + ROOM if body is Mob else WIZARD_BLOCK
-		_encased.append({"body": body,
-			"block": RockArt.ice_block(block_size.x, block_size.y,
-			int(global_position.x) + _encased.size())})
+		_encase(body)
 		_life = maxf(_life, seconds)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var burst := PixelFx.play(get_parent(), global_position,
 		"ice_burst_100" if roundf(rect.size.x / 70.0) < 2.0 else "ice_burst_200", 28.0)
 	burst.z_index = 5
+
+
+func _encase(body: Node2D) -> void:
+	var block_size: Vector2 = body.body_extent() + ROOM if body is Mob else WIZARD_BLOCK
+	held.append(body.name)
+	_encased.append({"body": body, "block": RockArt.ice_block(block_size.x, block_size.y,
+		int(global_position.x) + _encased.size())})
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_life", "held"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var names := held.duplicate()
+	held.clear()
+	for body_name: String in names:
+		var body := get_parent().get_node_or_null(NodePath(body_name)) as Node2D
+		if body != null:
+			_encase(body)
 
 
 func _physics_process(delta: float) -> void:
@@ -69,9 +95,8 @@ func _physics_process(delta: float) -> void:
 		var body: Node2D = entry["body"]
 		# thawed, or broken out of it (a wizard on another machine is told it a moment late)
 		if (_age > 1.0 and not body.is_frozen()) or _age >= _life:
-			if is_instance_valid(body):
-				Shatter.spawn(get_parent(), body.center(), Color("#cdeeff"))
-				Sfx.cue("Ice Prison", "shatter", body.center())
+			Shatter.spawn(get_parent(), body.center(), Color("#cdeeff"))
+			Sfx.cue("Ice Prison", "shatter", body.center())
 			_encased.erase(entry)
 	if _age >= _life or (_age > 1.0 and _encased.is_empty() and _life > 0.6):
 		queue_free()

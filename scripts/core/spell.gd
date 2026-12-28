@@ -45,6 +45,7 @@ const LEVEL_WORDS := {
 	"count": " more",
 	"blows": " blows",
 	"arms": " arms",
+	"insects": " insects",
 	"bonus": " bonus",
 	"throw.speed": " throw speed",
 	"throw.creatures": " creatures thrown",
@@ -80,6 +81,10 @@ const LEVEL_WORDS := {
 ## how the stroke aims it: the three first leave along it
 @export_enum("directional", "pointed", "raised", "positional", "shape", "cone",
 	"angled") var targeting := "positional"
+## where what it sends starts, when that is not the middle of the caster's body (the one answer is
+## `SpellCast.start_of`): "gem" the staff's gem; "thrust" a little ahead of the gem, as the staff is
+## thrust out; "low" conjured just under and ahead of the gem; "mouth" the caster's mouth
+@export_enum("body", "gem", "thrust", "low", "mouth") var leaves := "body"
 @export var cost := 10.0
 @export_multiline var effect := ""  ## what it does, for the spellbook
 ## the states it puts on someone (names as in StatusBubbles), for the spellbook
@@ -88,7 +93,9 @@ const LEVEL_WORDS := {
 @export var damage := ""            ## a short figure for the spellbook
 ## Which figure in `damage` the levels grow, where it is not the plain case (the first number, grown
 ## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in
-## `levels`; "every", the seconds between the ticks a step is for, when the figure is per second;
+## `levels`; "every", the seconds between the ticks a step is for, when the figure is per second.
+## Where the step counts pieces (Insect Plague's insects) "every" is 1 over the damage a second one
+## more piece was measured to add: 1.33 is 1 / 0.75, so each insect puts 0.75 on the page's figure.
 ## "tick", what one tick deals at level 1, when the figure written is that per second, rounded.
 @export var damage_figure: Dictionary = {}
 ## what a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign
@@ -140,8 +147,11 @@ const LEVEL_WORDS := {
 ## and the next
 ## harm what one blow takes; its kind is its school's (`Damage.kind_of`), lightning for what is made
 ## of it
+## shock what a pool it comes down in gives to everyone else standing in that water (never to the
+## one the blow itself strikes: one cast is one blow)
 ## states {state of BodyStates: seconds}; freezes_after: seconds in it before the cold takes hold
 ## throw, way, pull the speed it throws a body, "away" "toward" "up" "aside"; the pull it keeps up
+## pull_reach pixels from its middle at which that pull has faded to nothing (`Motion.drawn_in`)
 ## shares_cost, waits, steps part of each cost it makes them pay; seconds it lies in wait; it
 ## strikes a footfall, so a still body is not struck
 ## begins, from_rock for one from the "sky": how far over the one it is drawn at it begins to fall
@@ -149,6 +159,8 @@ const LEVEL_WORDS := {
 ## that it looks for the rock, with no platform under it
 ##   passes    what it falls through on the way: "leaves" (a great tree's), "platforms"
 ##   kept_up   it goes on only while the caster casts nothing else
+##   drowns    its harm is drowning (`Lungs`): none until the air a body holds is gone, and no law
+##             of blows touches it
 ## follows, level, sight, hits_caster it goes with the one struck; its stroke can only be drawn near
 ## level; it needs them seen; the caster is struck too
 @export var strikes := {}
@@ -211,6 +223,8 @@ var buttons: int:
 
 
 var _effects := {}  # term -> the effect, with its part's own where and when (see effect_of)
+var _strikes_at := {}  # level -> `strikes` as it is at that level (see strikes_at)
+var _helps_at := {}    # level -> the same of `helps`
 
 
 ## The first effect of this kind that it has, together with where and when its part acts, or
@@ -445,31 +459,21 @@ func grown_int(key: String, base: int, level: int) -> int:
 	return roundi(grown(key, float(base), level))
 
 
-static var _heal_re: RegEx = null
-var _heal_base_ready := false
-var _heal_base_val := 0.0
-var _strikes_cache: Dictionary = {}
-var _helps_cache: Dictionary = {}
-var _parts_cache: Dictionary = {}
-
-
-## The `strikes` the AI reads, at `level`: a cached copy with every number a level grows set to its
-## grown value. A state's clock is "states.<name>".
+## The `strikes` the AI reads, at `level`: a copy with every number a level grows set to its grown
+## value. A state's clock is "states.<name>". The AI asks dozens of times a tick and a spell's facts
+## at a level do not change, so each level is worked out once and handed to every asker, who may not
+## write on it.
 func strikes_at(level: int) -> Dictionary:
-	if _strikes_cache.has(level):
-		return _strikes_cache[level]
-	var out := _facts_at(strikes, levels_strikes, level)
-	_strikes_cache[level] = out
-	return out
+	if not _strikes_at.has(level):
+		_strikes_at[level] = _facts_at(strikes, levels_strikes, level)
+	return _strikes_at[level]
 
 
 ## The `helps` the AI reads, at `level` (see `strikes_at`).
 func helps_at(level: int) -> Dictionary:
-	if _helps_cache.has(level):
-		return _helps_cache[level]
-	var out := _facts_at(helps, levels_helps, level)
-	_helps_cache[level] = out
-	return out
+	if not _helps_at.has(level):
+		_helps_at[level] = _facts_at(helps, levels_helps, level)
+	return _helps_at[level]
 
 
 ## Each number in `facts` that `table` grows, at `level`. A key is either a top-level number, or
@@ -484,20 +488,27 @@ func _facts_at(facts: Dictionary, table: Dictionary, level: int) -> Dictionary:
 				states[state] = _grown_by(table, key, float(states[state]), level)
 		elif out.has(key):
 			out[key] = _grown_by(table, key, float(out[key]), level)
+	_close(out)
 	return out
+
+
+## Makes a set of facts, and every set and list inside it, one that cannot be written on.
+static func _close(facts: Variant) -> void:
+	if facts is Dictionary:
+		for inner: Variant in (facts as Dictionary).values():
+			_close(inner)
+		(facts as Dictionary).make_read_only()
+	elif facts is Array:
+		for inner: Variant in facts:
+			_close(inner)
+		(facts as Array).make_read_only()
 
 
 ## The first number written in `heal` ("+55 max stamina" gives 55), or 0 for a spell that does
 ## not heal.
 func heal_base() -> float:
-	if _heal_base_ready:
-		return _heal_base_val
-	if _heal_re == null:
-		_heal_re = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
-	var found := _heal_re.search(heal)
-	_heal_base_val = float(found.get_string()) if found != null else 0.0
-	_heal_base_ready = true
-	return _heal_base_val
+	var found := RegEx.create_from_string("[0-9]+(\\.[0-9]+)?").search(heal)
+	return float(found.get_string()) if found != null else 0.0
 
 
 ## How much a healing spell mends at `level`: its base number in `heal`, grown by `levels_heal`
@@ -513,18 +524,15 @@ func cost_at(info: Dictionary, level: int) -> float:
 	return cost_for(info) * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
 
 
-## The parts of this spell at `level`: a cached copy with each number that `levels` grows set to
+## The parts of this spell at `level`: a deep copy with each number that `levels` grows set to
 ## its grown value. A key "a.b" grows field b of each effect `a` in a part (or the part's own b
 ## when that effect has no b); "for" alone grows every part's own duration, and "reach" the most a
 ## `carry` takes its caster. Other keys are not parts keys and are left to the effect code (see
 ## `grown`).
 func parts_at(level: int) -> Array:
-	if _parts_cache.has(level):
-		return _parts_cache[level]
-	if level <= 1:
-		_parts_cache[level] = parts
-		return parts
 	var out: Array = parts.duplicate(true)
+	if level <= 1:
+		return out
 	for key: String in levels:
 		if key == "for":
 			for part: Dictionary in out:
@@ -547,5 +555,4 @@ func parts_at(level: int) -> Array:
 						one[field] = _capped(one, field, _grown_by(levels, key, float(one[field]), level))
 					elif part.has(field):
 						part[field] = _grown_by(levels, key, float(part[field]), level)
-	_parts_cache[level] = out
 	return out

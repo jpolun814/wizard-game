@@ -38,13 +38,59 @@ extends RefCounted
 ## (ThingNet), and have names every machine shares for it; a wizard's drawing and its color are sent
 ## as `net_casting` and `net_cast_color`.
 ## 12 (2026-12-26): the jungle has pools again, and one seed lays pages in other places: worlds lay
-## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the sky's
-## and a crowded cave world's pages lie elsewhere.
-const PROTOCOL := 12
+## the copies that have 8 tiles of room, many of which they used to drop, and the ocean's, the
+## sky's and a crowded cave world's pages lie elsewhere; the ashlands have their lava lakes in
+## every world, not only the first, in other places and widths; the ground of narrow worlds has no
+## cliffs where two starts meet; a person's snapshot says the heal over time on them and whether
+## they sleep, and no longer the safety from each source; whoever comes in late is told what spells
+## have left standing (StandingCasts, CastNode.show_to), and between friends each machine tells the
+## newcomer the pits it has (Terrain._dug_before).
+## 13 (2026-12-26): a latecomer is told more of what stands (#419): how far a storm, a swarm, a
+## snail or a sphere has faded, how far a sphere has rolled, the page in a hound's mouth, a decoy's
+## familiar, a Tide Surf still riding, where the dice of a storm, a whirlwind, spores and the like
+## have got to, burning ground (StandingCasts._left_burning) and the water spells have moved
+## (_poured); a --server game says nobody is at it
+## (OK_UNMANNED). A narrow jungle's ground has no step beside a pool near its middle.
+## The end of a Vacuum is told through ThingNet, by the machine that drives its caster: an older
+## build never says it, so its bubbles would stay (#425).
+## 14 (2026-12-26): a machine says whether it is coming into a scene or telling where it already is
+## (Net._said_scene), which an older build does not; a wizard's marks say that a Breathe or a Mud
+## Mask is on it, whose motes an older build does not show.
+## 15 (2026-12-27): a world no longer tells a newcomer of pages read or books and bells laid
+## (Arena._pages_gone, World._laid_before): nobody comes late to one. Godot numbers a node's
+## messages by all it has (#431).
+## 16 (2026-12-27): a world no longer tells every few seconds which pages still lie
+## (World._pages_left): nobody comes late to one, so no machine misses a read (#432).
+## 17 (2026-12-27): the beams (Eldritch Blast, Jolt) strike whoever their picture meets, and end
+## there (#366). A Firewall that stands no longer tells a beat of its own (#426). The areas, columns
+## and swings (and the Water Jet) touch whoever their shape meets, stone stops a fist, and a
+## Stonefall's landing reaches only as far as its rock (#366). A shot leaves from the side the body
+## is turned to, and streams, a scythe and a punch go that way (#429); a cast says where its stroke
+## ended and which way its caster was turned. A punch, claws, a golem's fists, the Scythe (which
+## is held where the cast says), a Geyser, Tide Surf and a lava ball's splash strike where they are
+## drawn; water puts out a fire by the fire's shape, and the machine that decides tells the others
+## that a burning plant went out; areas meet shots, rocks and snails by theirs (#366). Insect Plague
+## stings only whoever an insect's picture touches, and a level adds insects instead of width
+## (#410).
+## 18: the dedicated server tells a person of each blow their wizard took or struck,
+## for their play log (Wizard._log_blow, #446). Godot numbers a node's messages by all it has.
+## 19 (unreleased): a page, a book and a bell hang lower and are reached by their pictures (#409),
+## so the sky's pages are laid on other rows.
+const PROTOCOL := 19
 const REFUSED := "update the game"
 const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
 # the same word from a dedicated server (--netserver): that server drives the joiner's wizard
 const OK_SERVER := "ok, dedicated server"
+# and from one started with --server, where the joiner drives their own wizard but nobody is at the
+# host, whose wizard a brain plays
+const OK_UNMANNED := "ok, nobody at the host"
+
+
+## The word a host with this setup lets a joiner in with.
+static func welcome(netserver: bool, unmanned: bool) -> String:
+	if netserver:
+		return OK_SERVER
+	return OK_UNMANNED if unmanned else OK
 
 
 ## The hello a joining game sends first: its protocol number, as JSON text.

@@ -530,11 +530,16 @@ func _leave() -> void:
 		_put_down(_arena().ground_below(global_position + Vector2(0.0, -8.0)))
 	page = null
 	_gone = 0.001
+	_take_no_part()
+	if not puppet:
+		Net.send(self, &"_left")
+
+
+## One on its way out can be met by nothing.
+func _take_no_part() -> void:
 	for group: String in ["mobs", "hounds", "danger"]:
 		remove_from_group(group)
 	collision_layer = 0
-	if not puppet:
-		Net.send(self, &"_left")
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -582,3 +587,22 @@ func _animate(_delta: float) -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["carrying", "_gone"])
+
+
+## The page in its mouth (see StandingCasts.state_of).
+func held() -> Node2D:
+	return page if carrying and is_instance_valid(page) else null
+
+
+func show_standing(said: Dictionary) -> void:
+	if carrying:
+		page = StandingCasts.held(get_parent() as Arena, said) as PagePickup
+		carrying = page != null
+		_hold_the_page()
+	if _gone > 0.0:
+		_take_no_part()

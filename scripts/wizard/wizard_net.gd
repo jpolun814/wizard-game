@@ -33,6 +33,24 @@ static func is_mine(w: Wizard) -> bool:
 	return w.brain == null and w.peer != 0 and w.peer == Net.my_id()
 
 
+## True for a person's wizard on the dedicated server, which takes a whole step for each of their
+## records that is due: none, one or several in a tick (see `WizardHand.serve`). Their shadow has no
+## records: it takes its own ticks.
+static func runs_on_records(w: Wizard) -> bool:
+	return (Net.netserver and w.brain == null and w.peer != 0 and w.is_multiplayer_authority()
+		and not w is ShadowSelf)
+
+
+## True on a client when `w` is an out-of-sight likeness whose position is stale (#308).
+static func hidden_likeness(w: Wizard) -> bool:
+	return w != null and w.is_likeness() and w.out_of_sight
+
+
+## A wizard's center, or the server's authoritative cast origin when the wizard is hidden (#308).
+static func cast_origin(w: Wizard, origin: Vector2) -> Vector2:
+	return origin if hidden_likeness(w) else w.center()
+
+
 ## True while the wizard stands on something. A likeness is not moved by physics here, so it says
 ## what its own machine says.
 static func stands(w: Wizard) -> bool:
@@ -103,8 +121,12 @@ static func tell_others(w: Wizard) -> void:
 		| (Wizard.GOLEM if w.golem.shown else 0)
 		| (Wizard.WET if w.wet_time > 0.0 else 0)
 		| (Wizard.BURNING if w.burning_time > 0.0 else 0)
-		| (Wizard.OILED if w.oiled_time > 0.0 else 0))
-	w.shown_states = shown_states_of(w)
+		| (Wizard.OILED if w.oiled_time > 0.0 else 0)
+		| SelfMending.marks_of(w))
+	# (only a likeness reads these, and writing them out looks through everything a wizard can be in,
+	# so it is not done while there is no other machine to have one)
+	if Net.online():
+		w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
 	elif Net.netserver:
@@ -157,3 +179,4 @@ static func follow(w: Wizard) -> void:
 		WizardBody.pass_away(w)
 	w.queue_redraw()
 	w.barrier.show_for(1.0 if WizardStatus.has_shield(w) else 0.0)
+	SelfMending.follow(w)

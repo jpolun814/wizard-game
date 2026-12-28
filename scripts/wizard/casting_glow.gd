@@ -16,7 +16,7 @@ const FADE_SECONDS := 0.1  # so a quick cast (0.2 s) does not flicker on and off
 const GROW_SECONDS := 4.0  # the time the ring takes to reach its full width
 # once the ring is full, a white pulse runs through it this often while held
 const PULSE_SECONDS := 0.6
-# how far the held light reaches, like a Glowcap's (for SpellTargets.lit_near)
+# how far the held light reaches, like a Glowcap's (for Eclipse and SpellTargets.lit_near)
 const LIGHT_RADIUS := 200.0
 const LIGHT_ENERGY := 0.9  # the light at full strength, like a Glowcap's
 const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so grey
@@ -26,7 +26,7 @@ const FLARE_AMOUNT_GREY := 0.85
 const OUTLINE := preload("res://scripts/fx/casting_outline.gdshader")
 
 var wizard: Wizard
-var light_radius := LIGHT_RADIUS  # for SpellTargets.lit_near, which asks every light
+var light_radius := LIGHT_RADIUS  # for Eclipse and SpellTargets.lit_near, which ask every light
 var _shown := 0.0  # 0 when off, 1 when fully on
 var _held := 0.0  # seconds the buttons have been down
 var _since_full := -1.0  # seconds since the ring was full, or -1 while it is still growing

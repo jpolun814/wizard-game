@@ -35,6 +35,7 @@ var _rumbled := -1  # the slot whose rumble has been heard
 
 func _ready() -> void:
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("touchers")
 
 

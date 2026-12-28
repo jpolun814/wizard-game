@@ -19,8 +19,7 @@ var _jolt := 0.0
 ## The body a doll drawn here would be of: the nearest wizard or creature the caster can see.
 static func pick(tree: SceneTree, by: Wizard, origin: Vector2) -> Node2D:
 	var can: Array = SpellTargets.all(tree).filter(func(body: Node2D) -> bool:
-		if body == by or SpellTargets.sight_blocked(tree, by.center(),
-				SpellTargets.center_of(body), by):
+		if body == by or Sight.body_hidden(tree, by.center(), body, by):
 			return false
 		return not (body is Wizard) or WizardStatus.is_seen_by(body as Wizard, by))
 	return SpellTargets.nearest_to(can, origin, PICK_REACH)
@@ -115,7 +114,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	_jolt = maxf(_jolt - delta, 0.0)
-	var side := caster.facing if caster.facing != 0.0 else 1.0
+	var side := WizardStance.turned(caster)
 	global_position = caster.center() + Vector2(side * 15.0, 4.0)
 	_picture.flip_h = side < 0.0
 	_picture.offset = Vector2(shake_offset(), 0.0)
@@ -131,3 +130,8 @@ func shake_offset() -> float:
 ## the wizard of the person at this machine.
 class Pointer extends Node:
 	var target: Node2D
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray([])

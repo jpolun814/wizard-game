@@ -73,6 +73,8 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | `per_blow` | gives something for each blow landed | Chant of the Bloody Needle |
 | `relocate` | puts the caster somewhere random | Incantation of the Fool's Gate |
 
+**What the AI makes of `pull` and `pit`** (#392): both are time a body cannot use for getting out of the way. For a pull, the share of its pace the pull takes at the distance it stands, while the pull lasts; for a pit, the seconds to fall in and jump out. The sums are `Motion.pace_lost` and `Motion.pit_seconds`; chapter 25 has them.
+
 ### Made of
 
 `fire` `water` `ice` `wind` `lightning` `cloud` `plant` `rock` `shot` `light` `oil` (today's groups, named once): how the world's laws treat it.
@@ -88,7 +90,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Fire Breath | spray 110-230 px, 430 px/s · for 1.1 s, each 0.2 s: harm 3 heat | fire |
 | Smoke Screen | place along the line, 48 px out · thickens 5 s, for 12 s: cover | cloud |
 | Flare | with · until it falls or casts another: light 380 px *(wind puts it out)* | light |
-| Spark | place from the sky down, 26 wide · at once; under a roof of rock it strikes from the roof down, and a platform over them stops it: harm 30 lightning *(14 to all others in the same water)* | lightning |
+| Spark | place from the sky down, 26 wide · at once; under a roof of rock it strikes from the roof down, and a platform over them stops it: harm 30 lightning *(14 to all others in the same water: `strikes` `shock`)* | lightning |
 | Jolt | ray 520 px: harm 14 lightning; state hasted 1.5 s | lightning |
 | Rocket Jump | self · for 1.5 s: drive up, 0 to 600 px/s |  |
 | Flaming Sphere | shot rolls 170 px/s, climbs, 4300 px · each body every 1.5 s: harm 10 heat; throw 430 away, 430 up | fire, shot |
@@ -107,7 +109,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Frost Bridge | place along water · 30 s or melted: floor; slick **+** place along level ground · 25 s or melted: slick | ice |
 | Geyser | place on ground, 46 x 190 · after 0.7 s, 1.8 s, rests 1.2 s, for good: throw up 1000; harm 1 cold each s *(a scald is heat in life; today its kind is cold, from its school)* | water |
 | Hailstorm | place under a line · for 4.5 s, a stone each 0.07 s: makes the next part **+** shot falls 640 px/s: harm 5 cold | cloud |
-| Tide Surf | self · for 2.5 s; steep ground ends it, and a climb over 0.12 wears it out sooner: drive along 470 px/s; floor on water **+** with 80 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
+| Tide Surf | self · for 2.5 s; steep ground ends it, and a climb over 0.12 wears it out sooner: drive along 470 px/s; floor on water **+** with 36 px in front · each body every 0.8 s: throw 620 on, 260 up | water |
 | Bathe | self: clean all but ice and breath; state wet 8 s | water |
 | Healing Spring | place on ground, 34 px each way · rest of the world: heal 2 each s | water |
 | Water Jet | spray 220-420 px, 980 px/s · for 1.4 s, each 0.1 s: drive away 760 px/s; state wet 8 s | water |
@@ -157,7 +159,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Eagle | creature from the drawn U · takes one wizard: harm 1; 1.4 s: state dazed, carried 700 px and 400 up toward the end of the U; 10 health |  |
 | Flytrap | place on ground, 28 px · waits 60 s; one body, 3 s: state swallowed 3 s; harm 8 piercing, 3 times; throw out 280, 240 up | plant |
 | Glowcap | place on ground · for 60 s: light 300 px **+** place 20 px · once, whoever touches it: heal 1 | light |
-| Insect Plague | creature 26 px round (levels widen it) hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each 0.66 s: harm 2 piercing |  |
+| Insect Plague | creature of 4 insects (a level adds one) flying up to 26 px from its middle, hunts the nearest within 520 px, 0.85 pace · up to 20 s; one hit ends it; each insect that touches a body: harm 1 piercing a second, dealt each 0.66 s |  |
 | Liana | place on ground · until burned: climb 90-420 px | plant |
 | Lily Pads | place on water under a line · for 8 s: floor | plant |
 | Spore Puff | spray 110-230 px, 260 px/s · hangs 4.5 s, each 0.5 s: harm 8 piercing; state slowed 1 s | cloud |
@@ -175,7 +177,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Hex | target within 70 px: state hexed 30 s: takes 1.5 of harm |  |
 | Mirage | place · for 30 s; anyone within 96 px ends it: likeness of a page |  |
 | Moonbeam | place column 64 x 700 · for 30 s: light 230 px | light |
-| Shadow Step | self: carry along the stroke, at most 300 px **+** ray the way it went, 24 px: harm 8 dark |  |
+| Shadow Step | self: carry along the stroke, at most 300 px **+** the caster's own body carried along the way it went: harm 8 dark |  |
 | Silence | place 200 px · for 12 s: state silenced while in it |  |
 | Sneak | self · 20 s; casting ends it: state invisible |  |
 | Bat Swarm | a swarm 92 by 48, 170 px/s, until rock or the edge of the map · each 0.5 s: harm 4; through everyone, not the caster on the way out, not a Barrier wearer |  |
@@ -195,7 +197,7 @@ for rock to come down out of, and a platform under that rock stops it; `passes` 
 | Immortal Snail | creature hunts the one it was drawn over, 50 px/s · for good, across worlds: harm kills |  |
 | Leech | target along the stroke, 460 px · up to 24 s; out of sight or reach ends it: share_cost half |  |
 | Raise Dead | creature a skeleton (50), serves the caster · until killed, or the caster falls: harm its own blows |  |
-| Scythe | place half circle in front, 170 px · at once: harm 45 blood; throw 260 |  |
+| Scythe | the blade swung from the staff's gem, 184 px · from 0.13 s: harm 45 blood; throw 260 |  |
 | Voodoo Doll | a doll of one seen wizard or creature, until the next cast or a death · the caster’s punch lands on it at any distance: harm 1 |  |
 
 ### Chants

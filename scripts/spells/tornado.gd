@@ -28,11 +28,16 @@ var fling_gap := 0.0  # seconds before it can throw the same one again
 var dice: RandomNumberGenerator
 # a funnel that has drawn up a fire is a fire whirl: it burns, and sets plants alight
 var ablaze := false
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _age := 0.0
 var _flung := {}  # who it has thrown lately -> seconds until it can again
 var _funnel: AnimatedSprite2D
 var _dying := false
-var _scorch := 0.0
 # a shot in the funnel -> [where it was first seen there, which way it was going, whether it had
 # come in from outside], or null once it has been turned
 var _shots := {}
@@ -109,10 +114,8 @@ func _physics_process(delta: float) -> void:
 		Rect2(global_position + Vector2(-70.0, -110.0), Vector2(140.0, 240.0)), 10.0) > 0.0:
 		_catch_fire()
 	if ablaze:
-		_scorch -= delta
-		if _scorch <= 0.0:
-			_scorch = WHIRL_TICK
-			for body in get_overlapping_bodies():
+		for body in get_overlapping_bodies():
+			if SpellTargets.affects(body) and HarmClock.due_from(self, body, WHIRL_TICK):
 				SpellTargets.hurt(body, WHIRL_DAMAGE, "Fire", false, false, self)
 	for body in _flung.keys():
 		_flung[body] -= delta
@@ -250,3 +253,13 @@ func fire_profile() -> Array:
 ## moment, and another spell can (see Wizard.take_damage).
 func hit_source() -> Object:
 	return self
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "ablaze", "_dice_state"])
+
+
+func show_standing(_said: Dictionary) -> void:
+	if ablaze:
+		_catch_fire()

@@ -21,6 +21,7 @@ var _climbs := {}     # tile -> the tiles a vine or a stair of the world's leads
 var _lips := {}       # column -> the floors that end there: [row, the open side (-1 or 1)]
 # (tile id, how near was asked) -> whether the walking ends so near: where it may pay to try a spell
 var _turns := {}
+var _holds := {}  # (tile id, form) -> whether that body has room there
 
 
 func _init(cells: TileGrid, bottom: int, at := Vector2i.ZERO, hazards := {}, climbs := []) -> void:
@@ -76,6 +77,37 @@ func can_stand(tile: Vector2i) -> bool:
 	return _ways.can_stand(tile - origin)
 
 
+## Whether a bear or a golem (see FormBody) has room at a tile: its box clear of rock over the floor
+## there, lifted as a slope or a stair asks, or moved off a wall, as FormBody.room asks of the real
+## ground. Worked out once for each.
+func holds(tile: Vector2i, body: String) -> bool:
+	var key := [id(tile), body]
+	if not _holds.has(key):
+		_holds[key] = _has_room(tile, body)
+	return _holds[key]
+
+
+func _has_room(tile: Vector2i, body: String) -> bool:
+	var size := FormBody.size(body)
+	var half := size.x * 0.5
+	var aside := FormBody.wider(body)
+	var soles := feet(tile)
+	var lift := 1.0
+	while lift <= half + TILE:
+		for side: float in [0.0, -aside, aside]:
+			var x := soles.x + side
+			var y := soles.y - lift - size.y
+			# (lifted by what is under a foot, never through what is over the head)
+			var clear := not solid_span(soles.x, y, soles.y - 1.0)
+			while clear and y < soles.y - lift:
+				clear = not solid_row(x - half + 1.0, x + half - 1.0, y)
+				y += TILE
+			if clear and not solid_row(x - half + 1.0, x + half - 1.0, soles.y - lift):
+				return true
+		lift += TILE * 0.5
+	return false
+
+
 ## Below this a fall is for good.
 func bottom_y() -> float:
 	return float((origin.y + height) * TILE)
@@ -125,6 +157,17 @@ func with_more(box: Rect2i, more: Array[Vector2i], unseen := {}) -> MoveMap:
 			if box.has_point(from) and box.has_point(to):
 				climbs.append({"from": from - box.position, "to": to - box.position})
 	return MoveMap.new(cells, box.size.y, box.position, {}, climbs)
+
+
+## Whether a leap at a walking pace (px/s) gets from one tile onto another: how far it goes across
+## in the time it is in the air, to the near edge of the tile it comes down on. Asked for a body
+## that is slowed; the map's own leaps are a body's at the plain pace.
+static func covers(pace: float, from: Vector2i, to: Vector2i,
+		gravity: float) -> bool:
+	var rise := float(from.y - to.y) * TILE
+	var up := -Wizard.JUMP_VELOCITY
+	var air := (up + sqrt(maxf(up * up - 2.0 * gravity * rise, 0.0))) / gravity
+	return pace * air >= (absi(to.x - from.x) - 0.5) * TILE
 
 
 ## The soles of a wizard standing on a tile.

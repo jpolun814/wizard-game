@@ -143,11 +143,6 @@ func is_awake() -> bool:
 	return _state != "sleeping"
 
 
-## True while it is erupting.
-func is_erupting() -> bool:
-	return _state == "erupting"
-
-
 ## True over the crater while it erupts, and while it is about to.
 func danger_at(point: Vector2) -> bool:
 	return (_state != "sleeping" and absf(point.x - global_position.x) < 140.0

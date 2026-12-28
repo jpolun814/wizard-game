@@ -9,8 +9,10 @@ extends CharacterBody2D
 ## middle of the new one, clear of every starting wizard.
 
 const SPEED := 50.0  # a sixth of a wizard's walking pace (300)
-# how near, across and up, the middle of a wizard must be to the snail's middle to be touched
-const KILL_REACH := Vector2(14.0, 48.0)
+# its picture, shell, neck and slime (art/mobs/snail), and how far under its middle that lies:
+# what a wizard's hitbox must meet to be touched. It crawls on a smaller body (see _ready).
+const PICTURE := Vector2(22.0, 13.0)
+const PICTURE_LOW := 1.5
 const REACH := 70.0  # how close to the ring's middle someone must be to be the one hunted
 const DANGER := 48.0
 const ARRIVE_CLEAR := 160.0  # minimum gap from any starting wizard when arriving in a new world
@@ -19,13 +21,17 @@ const FRAMES := [preload("res://art/mobs/snail/frame_0.png"),
 	preload("res://art/mobs/snail/frame_1.png"), preload("res://art/mobs/snail/frame_2.png"),
 	preload("res://art/mobs/snail/frame_3.png")]
 const SLIME := Color("#9ab4a6")
+const FADE := 0.6  # seconds it takes to fade once it has lost the one it was after
 
 var caster: Wizard
 var target: Wizard  # the one it hunts
 var flies := false  # in a world with no ground it drifts through the air toward them
 var _sprite: AnimatedSprite2D
-var _fading := false
+# counts down from FADE once it is going: a clock, so a latecomer is told how far it is
+var _fading := -1.0
 var _shove := Vector2.ZERO  # a push (the Push spell's) carries it along, and dies away
+var _touch := RectangleShape2D.new()
+var _feeler: Area2D  # carries `_touch`, where the picture is
 
 
 ## Whoever is under the ring: the wizard nearest its middle, if near enough (a snail hunts wizards,
@@ -156,6 +162,10 @@ func _ready() -> void:
 	capsule.height = 14.0
 	shape.shape = capsule
 	add_child(shape)
+	_touch.size = PICTURE
+	_feeler = ShapeView.area(_touch)
+	_feeler.position.y = PICTURE_LOW
+	add_child(_feeler)
 	var frames := SpriteFrames.new()
 	frames.add_animation("crawl")
 	frames.set_animation_speed("crawl", 3.0)
@@ -170,11 +180,16 @@ func _ready() -> void:
 
 ## The AI wizards keep clear of it.
 func danger_at(point: Vector2) -> bool:
-	return point.distance_to(global_position) < DANGER
+	return (point.distance_to(global_position) < DANGER
+		or Touching.would_touch(_touch, _feeler.global_transform, point))
 
 
 func _physics_process(delta: float) -> void:
-	if _fading:
+	if _fading >= 0.0:
+		_fading = maxf(_fading - delta, 0.0)
+		modulate.a = _fading / FADE
+		if _fading == 0.0:
+			queue_free()
 		return
 	if not is_instance_valid(target) or not SpellTargets.affects(target):
 		_vanish()
@@ -196,8 +211,7 @@ func _physics_process(delta: float) -> void:
 	# a touch is the end of anyone, whoever conjured it too; only a veil that is still up negates it,
 	# for a moment
 	for wizard: Wizard in SpellTargets.wizards(get_tree()):
-		var gap := SpellTargets.center_of(wizard) - global_position
-		if absf(gap.x) < KILL_REACH.x and absf(gap.y) < KILL_REACH.y:
+		if Touching.touches(_touch, _feeler.global_transform, wizard):
 			var stats := MatchStats.of(wizard)
 			if MatchStats.owner_of(self) != null:
 				stats.strike(self, SpellData.spells["Immortal Snail"].school)
@@ -218,13 +232,15 @@ func push(by: Vector2) -> void:
 ## It loses the one it was after (they have washed it away, says the machine that drives them) and
 ## fades.
 func heard(_what: Array) -> void:
-	if not _fading:
+	if _fading < 0.0:
 		_vanish()
 
 
 func _vanish() -> void:
-	_fading = true
+	_fading = FADE
 	Fx.burst(get_parent(), global_position, SLIME, 8, 60.0, 0.5, false)
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, 0.6)
-	fade.tween_callback(queue_free)
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_fading", "velocity"])

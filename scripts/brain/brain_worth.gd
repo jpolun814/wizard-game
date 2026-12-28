@@ -24,6 +24,11 @@ var _turn := -1
 var _school_book := -1   # how many pages it held when that was worked out
 var _blows := {}  # spell names -> what kit_blow came to
 var _at := {}     # "name|level" -> its blow at each distance (see _blows_at)
+# The made-up rival is the same at every asking (all that is read of it, `work_body` sets), so what
+# a cast comes to against it hangs on the spell, its level and the distance alone, and is kept.
+var _rival := {}       # that body, for the sums that only read it
+var _states := {}      # "name|level" -> what its states are worth on it (see _states_by_share)
+var _lands := {}       # "name|level" -> {distance: the chance a cast finds it, thrown as it is}
 var _spell_worth_cache := {}  # "name|level" -> cached spell_worth (cleared on book/clock)
 var _bond_cache := {}         # [school, biome, familiar, version] -> cached bond_value
 var _worth_book := -1
@@ -83,9 +88,9 @@ func future_worth(familiar: String) -> float:
 func work_body() -> Dictionary:
 	var target: Dictionary = brain.picture.me.duplicate()
 	target.merge({"wet": false, "oiled": false, "burn_left": 0.0, "burning": false, "frozen": false,
-		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "veil": 0,
-		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "slowed": false,
-		"tangled": false,
+		"held": false, "held_for": 0.0, "hexed": false, "stone": false, "bear": false, "form": "",
+		"veil": 0,
+		"submerged": false, "drawing": false, "chanting": false, "dazed": false, "pace": Wizard.SPEED,
 		"strength": Wizard.MAX_STAMINA, "left": {}, "vel": Vector2(Wizard.SPEED, 0.0)}, true)
 	return target
 
@@ -138,14 +143,55 @@ func spell_worth(name: String, level: int) -> float:
 	var states := _states_by_share(spell, level)
 	var blows := _blows_at(name, level)
 	var bands := BrainPriors.distances()
+	var comes_out := brain.hand.slips.chance_at_level(spell)  # (and only if its hand draws it)
 	var per_cast := 0.0
 	for gap: float in blows:  # (out of its reach there is no cast to make)
 		var blow: float = blows[gap] * brain.threat.worth_now()
-		for row: Array in states:
-			per_cast += float(bands[gap]) * float(row[0]) * maxf(blow + float(row[1]) - price, 0.0)
+		for thrown: Array in _throws_by_share(name, level, gap):
+			for row: Array in states:
+				per_cast += (float(bands[gap]) * float(row[0]) * float(thrown[0])
+					* maxf((blow + float(row[1]) + float(thrown[1])) * comes_out - price, 0.0))
 	var result := per_cast * casts
 	_spell_worth_cache[cache_key] = result
 	return result
+
+
+## What a cast's throw is worth against the made-up rival `gap` pixels off, as [share of casts,
+## worth]. No place is known, so it is the average over the places it knows of in this world: those
+## from which it carries them into lava and those from which it does not (`ThrowPrice.page_odds`).
+func _throws_by_share(name: String, level: int, gap: float) -> Array:
+	var spell: Spell = SpellData.spells[name]
+	var does := ThrowPrice.does_of(spell, level)
+	if _rival.is_empty():
+		_rival = work_body()
+		_rival["w"] = wizard  # (asked before its first look, the picture of itself has no one in it)
+	var body := _rival
+	if not ThrowPrice.matters(does, spell.made_of, body):
+		return [[1.0, 0.0]]
+	var rate := BrainPriors.num("harm_rate")
+	var from := Vector2.ZERO
+	var feet := Vector2(gap, 0.0)
+	var back := func(there: Vector2) -> float:
+		return rate * brain.threat.in_reach(there.distance_to(from))
+	var stakes := ThrowPrice.Stakes.new(rate, back.call(feet), back, brain.threat.worth_now())
+	var lands := _lands_at(name, level, does, gap)
+	var lava: Array = brain.throws.page_odds(does)
+	return [
+		[lava[0], brain.throws.moved(does, body, feet, from, lava[1], stakes) * lands],
+		[1.0 - float(lava[0]), brain.throws.moved(does, body, feet, from, 0.0, stakes) * lands],
+	]
+
+
+## The chance that a cast of a spell finds the made-up rival `gap` pixels off.
+func _lands_at(name: String, level: int, does: Dictionary, gap: float) -> float:
+	var key := "%s|%d" % [name, level]
+	if not _lands.has(key):
+		_lands[key] = {}
+	var at: Dictionary = _lands[key]
+	if not at.has(gap):
+		at[gap] = AttackModel.landing(does,
+			AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), _rival)
+	return at[gap]
 
 
 ## What a cast of a spell that does not strike gains at `level`: the mean of what it was judged to
@@ -170,6 +216,13 @@ func _cast_gain(name: String, level: int) -> float:
 ## freezes whoever stays in it is worked for a still and a moving rival, by the measured share of
 ## engaged seconds spent still.
 func _states_by_share(spell: Spell, level: int) -> Array:
+	var key := "%s|%d" % [spell.spell_name, level]
+	if not _states.has(key):
+		_states[key] = _work_states(spell, level)
+	return _states[key]
+
+
+func _work_states(spell: Spell, level: int) -> Array:
 	var rate := BrainPriors.num("harm_rate")
 	var body := work_body()
 	var moving := AttackModel.states_worth(spell, body, rate, rate, level)
@@ -334,6 +387,7 @@ func school_value(school: String) -> float:
 ## what a page of one is worth is the mean of what it has judged in its own fights, by the same
 ## reckoning it casts by.
 func sample_casting() -> void:
+	brain.throws.look_over_places()  # (for what a page of a spell that throws is worth)
 	if _others.is_empty():
 		_others = (SpellData.spells.keys().filter(func(name: String) -> bool:
 				return SpellData.spells[name].strikes.is_empty() and not SpellData.spells[name].heals()))
@@ -376,8 +430,8 @@ func work_kit_blow(names: Array, levels: Dictionary) -> float:
 
 
 ## What one cast's blow comes to at each of the distances fights are fought at: distance -> points,
-## with those it does not reach left out. (It hangs on nothing but the spell and its level: the body
-## it is worked against is a made-up one.)
+## with those it does not reach left out, its reach measured from where the spell starts. (It hangs
+## on nothing but the spell and its level: the body it is worked against is a made-up one.)
 func _blows_at(name: String, level: int) -> Dictionary:
 	var key := "%s|%d" % [name, level]
 	if _at.has(key):
@@ -386,9 +440,11 @@ func _blows_at(name: String, level: int) -> Dictionary:
 	var does := spell.strikes_at(level)
 	var target := work_body()
 	var out := {}
+	var reach := float(does.get("reach",
+		does.get("half", 0.0) if does["by"] in ["front", "around"] else INF))
+	var lead := BrainAim.lead(spell, wizard, 1.0)
 	for gap: float in BrainPriors.distances():
-		if gap > float(does.get("reach",
-			does.get("half", 0.0) if does["by"] in ["front", "around"] else INF)):
+		if minf(gap, lead.distance_to(Vector2(gap, 0.0))) > reach:
 			continue
 		out[gap] = AttackModel.harm_to(spell, target, gap, level) * AttackModel.landing(does,
 			AttackModel.warning(does, gap, BrainStrokes.usual_stroke(name, 1.0)), target)

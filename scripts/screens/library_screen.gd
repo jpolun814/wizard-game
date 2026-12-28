@@ -14,7 +14,6 @@ extends Control
 const MENU := "res://scenes/menu.tscn"
 
 const PAGE_COLOR := Color("#ffe9a0")
-const DIM := Color(0.62, 0.58, 0.72)
 const WORLDS := ["graveyard", "mountains", "jungle", "ashlands", "castle", "underground", "portals",
 	"ocean", "sky"]
 const CHANTS := "chants"
@@ -167,14 +166,6 @@ func _known(page: String) -> bool:
 
 # ---- the shelf ----
 
-func _tomes() -> Array[String]:
-	var out: Array[String] = []
-	out.append_array(Spellbook.SCHOOLS)
-	out.append(CHANTS)
-	out.append(CHRONICLE)
-	out.append(CREDITS)
-	return out
-
 
 ## A tome's pages: those found, in their order, then the blank ones.
 func _pages_of(tome: String) -> Array[String]:
@@ -251,7 +242,7 @@ func _rows_of_case(k: int) -> Array:
 		return [
 			["f", "f", "Fire", "Water", "f", "f", "Air", "f", "l", "chronicle", "f", "f"],
 			["s0", "f", "f", "Earth", "f", "Flora", "f", "f", "Shadow", "f", "f", CREDITS],
-			["f", "f", "l", "Blood", "f", "f", chants_row(), "f", "s1", "f", "f"],
+			["f", "f", "l", "Blood", "f", "f", CHANTS, "f", "s1", "f", "f"],
 		]
 	var stacks := ["s2", "s0", "s1"]
 	var gap_row := posmod(k, 3)
@@ -270,10 +261,6 @@ func _fill_case(origin: Vector2, rows: Array, rng: RandomNumberGenerator) -> voi
 		while x < 396.0:  # the rest of the board is filled with more books, with a gap now and then
 			x += 5.0 if rng.randf() < 0.15 else 0.0
 			x += _stand("f", Vector2(x, board_tops[r]), origin, rng) + rng.randf_range(0.0, 2.0)
-
-
-func chants_row() -> String:
-	return CHANTS
 
 
 ## Puts one thing on a board and says how many art pixels of the board it took.

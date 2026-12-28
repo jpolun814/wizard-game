@@ -48,23 +48,28 @@ static func pay_max(w: Wizard, amount: float) -> bool:
 ## grace, no armor): a breath run out, say. It can kill. (A wager lost shows as a hurt does: see
 ## `Wizard.lose_wager`.)
 static func lose_max(w: Wizard, amount: float) -> void:
-	take_off(w, amount)
+	take_off(w, amount, false)
 	check_death(w)
 
 
 ## The loss itself, by a blow or a breath run out: the stamina goes down with the maximum, and a
 ## Recovery can bring back what the wizard lost. That is never more than they had, and nothing while
 ## they are a bear, whose strength is its own (see WildShape).
-static func take_off(w: Wizard, amount: float) -> void:
+static func take_off(w: Wizard, amount: float, blow := true) -> void:
 	if not w.bear.on:
-		w.mending.lost(minf(amount, w.max_stamina))
+		w.mending.lost(minf(amount, w.max_stamina), blow)
 	w.max_stamina -= amount
 	w.stamina = minf(w.stamina, maxf(w.max_stamina, 0.0))
 
 
 ## The breath has run out under water: the most stamina goes, until the wizard breathes again.
 static func drown(w: Wizard, amount: float) -> void:
-	lose_max(w, amount)
+	var had := maxf(w.max_stamina, 0.0)
+	take_off(w, amount, false)
+	# (told before the death is decided: the person's play log closes as they fall)
+	if not w.is_likeness():
+		w.lungs.tell_loss(had - maxf(w.max_stamina, 0.0), w.max_stamina <= 0.0)
+	check_death(w)
 	var shade := ShadowSelf.of(w.get_parent(), w)
 	if shade != null:
 		shade.caster_hurt(amount)
@@ -132,7 +137,7 @@ static func check_death(w: Wizard) -> void:
 		# early, and does not know of a second chance)
 		return
 	if w.bear.on and w.max_stamina <= 0.0 and not w.dead:
-		w.bear.end()  # the bear is beaten, and not the wizard
+		w.bear.end(true)  # the bear is beaten, and not the wizard
 		return
 	if w.max_stamina <= 0.0 and not w.dead:
 		var world := w.get_tree().get_first_node_in_group(&"world") as World
@@ -140,7 +145,7 @@ static func check_death(w: Wizard) -> void:
 		if world != null and (world.leaving or world.match_end.won):
 			w.max_stamina = 1.0
 			return
-		if w.mending.rescue():  # a second chance, armed: every way of dying comes to this question
+		if SecondChance.rescue(w):  # a second chance, armed: every way of dying comes to this question
 			return
 		w.max_stamina = 0.0
 		w.dead = true
@@ -168,8 +173,9 @@ static func pass_away(w: Wizard) -> void:
 	GameCamera.shake_near(w.get_tree(), w.global_position, 0.18, Wizard.FALL_SHAKE_REACH)
 
 
-## The timers and the stamina of a frame: what runs out, what comes back, the breath.
-static func tick_timers(w: Wizard, delta: float) -> void:
+## One tick less of everything that turns a blow away: the pause after a hit, the safety after a
+## second chance, and a Crimson Veil's pause.
+static func tick_safety(w: Wizard, delta: float) -> void:
 	w.grace = maxi(w.grace - 1, 0)
 	w.untouchable = maxf(w.untouchable - delta, 0.0)
 	for id: int in w.source_grace.keys():
@@ -177,27 +183,42 @@ static func tick_timers(w: Wizard, delta: float) -> void:
 		if w.source_grace[id] <= 0:
 			w.source_grace.erase(id)
 	w.veil_cool -= delta
+
+
+## One tick less of what has been put on a body and holds it: a faint (a sleeper's waits to be
+## woken), a rage, a fright, and the ground a stomp drove it into. Like the safety, these are
+## counted by the clock of what put them there: what rages, frightens or roots ends on the server's
+## ticks.
+static func tick_holds(w: Wizard, delta: float) -> void:
 	if w.fainted:
 		w.faint_left -= delta
-		w.since_spend = 0.0  # nothing comes back while they are down
 		if w.faint_left <= 0.0:
 			w.fainted = false
 			# up again (with no more than the most they have)
 			w.stamina = maxf(w.stamina, minf(Wizard.GET_UP, w.max_stamina))
+	w.rage_time = maxf(w.rage_time - delta, 0.0)
+	w.fear_time = maxf(w.fear_time - delta, 0.0)
+	if w.stuck_time > 0.0:
+		w.stuck_time -= delta
+		if w.stuck_time <= 0.0:
+			WizardMotion.unstick(w)
+
+
+## The timers and the stamina of a frame: what runs out, what comes back, the breath.
+static func tick_timers(w: Wizard, delta: float) -> void:
+	if w.fainted:
+		w.since_spend = 0.0  # nothing comes back while they are down
+	if not WizardNet.runs_on_records(w):
+		# (else once a tick of the server's: see Wizard._physics_process)
+		tick_safety(w, delta)
+		tick_holds(w, delta)
 	w.lungs.tick(delta)
 	w.coat.tick(delta)
 	w.safe_place.tick(delta)
 	w.mending.tick(delta)
 	w.bubbles.tick()
 	w.feathers.emitting = w.feather_time > 0.0
-	w.rage_time = maxf(w.rage_time - delta, 0.0)
-	w.fear_time = maxf(w.fear_time - delta, 0.0)
 	w.swim_time = maxf(w.swim_time - delta, 0.0)
-	if w.stuck_time > 0.0:
-		# (counted in the tick, as the rest: a replay and a server count the same ticks)
-		w.stuck_time -= delta
-		if w.stuck_time <= 0.0:
-			WizardMotion.unstick(w)
 	if w.is_on_floor():
 		w.air_jump_ready = true
 	if w.infinite_time > 0.0:

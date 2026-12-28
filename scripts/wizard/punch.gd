@@ -9,9 +9,12 @@ extends RefCounted
 
 const DAMAGE := 1
 const COOLDOWN := 0.25
-const REACH := 46.0       # from the middle of the body, to the front
-const HEIGHT := 50.0      # how far above or below the middle of the body it still reaches
 const DELAY := 0.08       # the blow lands this long after the swing begins
+# the layers of a wizard's picture that are the arm that punches
+const ARM := ["near_sleeve", "near_cuff", "near_hand"]
+
+# [look, side] -> the shape of its blow (asked for every rival an AI weighs)
+static var _blows := {}
 
 var wizard: Wizard
 var _cool := 0.0
@@ -20,6 +23,31 @@ var _land_in := -1.0   # time until a swing that has begun lands
 
 func _init(owner_wizard: Wizard) -> void:
 	wizard = owner_wizard
+
+
+## What the punch of a wizard who wears this look strikes with: their arm and fist as the frame it
+## lands in draws them.
+static func blow(look: String, facing: float) -> Drawn:
+	var key := [look, signf(facing)]
+	if not _blows.has(key):
+		_blows[key] = _arm_of(look, facing)
+	return _blows[key]
+
+
+static func _arm_of(look: String, facing: float) -> Drawn:
+	var config := PartsLook.decode(look)
+	if config.is_empty():
+		config = PartsLook.default_config()  # (as `WizardShow.dress` has it)
+	var frame := floori(DELAY * float(PartFrames.manifest()["animations"]["punch"]["fps"]))
+	var pictures: Array[Texture2D] = []
+	for slot: Dictionary in PartFrames.manifest()["slots"]:
+		if slot["name"] in ARM:
+			var path := PartFrames.layer_path(slot, config)
+			if path != "":
+				pictures.append((load(path) as SpriteFrames).get_frame_texture("punch", frame))
+	if pictures.is_empty():
+		return Drawn.new()  # (a look with no arm drawn meets nothing)
+	return Drawn.of(pictures, PartFrames.OFFSET - pictures[0].get_size() * 0.5, facing)
 
 
 ## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is)
@@ -68,7 +96,8 @@ func swing() -> bool:
 	return true
 
 
-## The blow reaches whoever is in front of the wizard, close enough, and in the open.
+## The blow reaches whoever is in front of the wizard and close enough, seen or not: a fist that
+## meets a body has hit it.
 func _land() -> void:
 	if wizard.replaying:
 		return  # (a replay plays no sound or particles, and nothing but the server deals the blow)
@@ -79,15 +108,7 @@ func _land() -> void:
 		doll.jolt()
 		_hit(doll.punched())
 		return
-	for body in SpellTargets.all(tree):
-		if body == wizard or not SpellTargets.affects(body):
-			continue
-		var at := SpellTargets.center_of(body)
-		var to := at - wizard.center()
-		if absf(to.x) > REACH + 14.0 or absf(to.y) > HEIGHT or to.x * wizard.facing < -6.0:
-			continue
-		if SpellTargets.sight_blocked(tree, wizard.center(), at, wizard):
-			continue
+	for body in Fist.struck(wizard, blow(wizard.look, WizardStance.turned(wizard))):
 		_hit(body)
 
 

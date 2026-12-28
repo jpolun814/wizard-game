@@ -8,7 +8,7 @@ extends Node2D
 
 const RANGE := 520.0
 const HARM := 14
-const WIDTH := 18.0
+const THICK := 5.0         # the solid part of its picture, across (bolt_segments.png)
 const HASTE_SECONDS := 1.5
 const COLOR := Color("#ffe85a")
 
@@ -34,21 +34,11 @@ func fire_profile() -> Array:
 func _ready() -> void:
 	harm = roundi(Spell.grown_for("Jolt", "harm", HARM, level))
 	add_to_group("lightning")
-	var from := global_position  # (where the cast says it leaves the staff: see SpellCast.from_hand)
-	var way := Vector2.from_angle(aim)
-	var along := _first_wall(from, way)
-	var target: Node2D = null
-	for body in SpellTargets.all(get_tree()):
-		if body == caster:
-			continue
-		var to: Vector2 = SpellTargets.center_of(body) - from
-		var ahead := to.dot(way)
-		if ahead < 0.0 or ahead > along:
-			continue
-		if absf(to.cross(way)) <= WIDTH + (16.0 if body.is_in_group("wizards") else 14.0):
-			along = ahead
-			target = body
-	var tip := from + way * along
+	var from := global_position  # (where the cast says it leaves the staff: see SpellCast.start_of)
+	var beam := Beam.from(self, Vector2.from_angle(aim), RANGE, THICK,
+		SpellTargets.still_here(caster) as Wizard)
+	var target := beam.struck
+	var tip := beam.tip
 	_show_bolt(from, tip)
 	Elements.lightning(get_tree(), from, tip)
 	_tip = tip
@@ -63,14 +53,6 @@ func _ready() -> void:
 		Fx.burst(get_parent(), tip, COLOR, 6, 80.0, 0.3, true)
 	Sfx.cue("Jolt", "zap", from, -2.0)
 	get_tree().create_timer(0.5).timeout.connect(queue_free)
-
-
-## How far along the line the ground or a wall stops it, or its whole reach.
-func _first_wall(from: Vector2, way: Vector2) -> float:
-	var query := PhysicsRayQueryParameters2D.create(from, from + way * RANGE)
-	query.collision_mask = 1  # ground and stone
-	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	return from.distance_to(hit["position"]) if not hit.is_empty() else RANGE
 
 
 ## The bolt: forked lightning, drawn for the game, laid from the staff to where it struck, with a

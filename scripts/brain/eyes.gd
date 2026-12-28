@@ -44,6 +44,7 @@ var _followed := -100  # the physics frame the view last followed the wizard on
 var _trauma := 0.0
 var _lights_frame := -1
 var _lights_cached: Array = []  # per-frame unpacked [pos, reach, reach_sq] for this bot only
+var _cam: GameCamera = null
 
 
 func _init(owner: Wizard) -> void:
@@ -87,7 +88,7 @@ func shake_px() -> float:
 ## How far the view will slide over the next stretch of time if the wizard keeps going as it is
 ## (falling under gravity, when in the air): the drag a
 ## stroke drawn over that time will take. The view lags behind the wizard, so it starts slowly and
-## catches up.
+## catches up. (The frozen brain of ai_tools/yardstick asks it.)
 func slide_over(seconds: float, velocity: Vector2, gravity: float) -> Vector2:
 	var path := slide_path(seconds, velocity, gravity)
 	return path[-1] if not path.is_empty() else Vector2.ZERO
@@ -141,15 +142,35 @@ func on_screen(point: Vector2, margin := 0.0) -> bool:
 	return rect().grow(-margin).has_point(point)
 
 
-## True when a point on the screen is not hidden from the wizard's eyes by ground, a wall, smoke or
-## the dark of an eclipse.
-func sees_point(point: Vector2) -> bool:
-	if not on_screen(point):
-		return false
-	var from := wizard.center()
-	if SpellTargets.sight_blocked(wizard.get_tree(), from, point, wizard):
+## True when a point is on the screen and can be made out there. `z` is the drawing order of what
+## is at it (see Sight.blocked).
+func sees_point(point: Vector2, z := 0) -> bool:
+	return on_screen(point) and makes_out(point, z)
+
+
+## True when nothing covers a point and there is light enough on it, whether or not it is on the
+## screen (the dedicated server holds a window of its own).
+func makes_out(point: Vector2, z := 0) -> bool:
+	var tree := wizard.get_tree()
+	return makes_out_through(point,
+		Sight.shown_through(tree.get_nodes_in_group("covers"), point, z))
+
+
+## The same of a point where the pictures drawn over it are known to let `through` show (see
+## Sight.any_of_body).
+func makes_out_through(point: Vector2, through: float) -> bool:
+	if Sight.hides(wizard.get_tree(), wizard.center(), point, wizard, through):
 		return false
 	return light_level() >= SEEN_UNLIT or lit(point)
+
+
+## True when any of a body shows on the screen (Sight.any_of_body).
+func sees_body(body: Node2D) -> bool:
+	# (most bodies asked about are nowhere near the screen: none of their points need be found)
+	if not rect().intersects(BodyShares.box_of(body), true):
+		return false
+	return Sight.any_of_body(body, func(point: Vector2, through: float) -> bool:
+		return on_screen(point) and makes_out_through(point, through))
 
 
 ## True when a light (a flare, a fire, a page, a glowing crystal...) shines on a point.
@@ -231,24 +252,24 @@ func sees_wizard(other: Wizard) -> bool:
 		return false
 	if not WizardStatus.is_seen_by(other, wizard):
 		return false
-	return sees_point(other.center()) or sees_point(other.global_position + Vector2(0.0, -6.0))
+	return sees_body(other)
 
 
 ## True when a thing (a shot, a creature, a page) can be seen.
 func sees_node(node: Node2D) -> bool:
 	if not is_instance_valid(node):
 		return false
+	if node is Wizard or node is Mob or node is Decoy:
+		return sees_body(node)
 	return sees_point(
-		SpellTargets.center_of(node) if node is CollisionObject2D else node.global_position
+		SpellTargets.center_of(node) if node is CollisionObject2D else node.global_position,
+		node.z_index
 	)
 
 
 func _rest() -> Vector2:
 	var camera := _camera()
 	return camera.rest_offset() if camera != null else REST
-
-
-var _cam: GameCamera = null
 
 
 ## The person's camera in this world, whose limits and rest the view shares (every wizard's screen

@@ -8,6 +8,7 @@ spell_name = "Eldritch Blast"
 school = "Shadow"
 gesture = "arrow"
 targeting = "pointed"
+leaves = "gem"
 cost = 16.0
 effect = "Fire a beam of eldritch energy."
 damage = "16 dmg"
@@ -15,7 +16,7 @@ sounds = {"blast": "eldritch_blast__blast"}
 strikes = {
 "by": "ray",
 "reach": 640.0,
-"half": 20.0,
+"half": 6.0,
 "harm": 16.0
 }
 drawn = {"lead": 0.4, "size": 0.8}

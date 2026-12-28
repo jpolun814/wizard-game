@@ -8,6 +8,7 @@ spell_name = "Pebble"
 school = "Earth"
 gesture = "flick"
 targeting = "directional"
+leaves = "thrust"
 cost = 6.0
 effect = "Hurl a pebble."
 damage = "5 dmg"

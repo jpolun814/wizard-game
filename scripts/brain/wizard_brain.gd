@@ -17,13 +17,11 @@ extends RefCounted
 ## A level (`BrainLevel`) changes only what a person's body would: how quick, how true, how much it
 ## remembers.
 
-const WALK_SPEED := 300.0
+const WALK_SPEED := 300.0     # the most it asks for while placing its feet just so (see flat_out)
 const SWIM_ARRIVE := 48.0     # pixels from the place it swims to at which it has got there
 # seconds a new page is looked at before its spell is drawn (the middle half of the recordings)
 const READ_MIN := 0.87
 const READ_MAX := 1.55
-# seconds between weighings of what its hands could do (a computing budget)
-const LOOK_EVERY := 0.1
 const VALUE_EVERY := 1.0      # and between workings of what stamina is worth (warm-started)
 
 ## How many frames it waits between its looking and deciding (its feet are used every frame): six, a
@@ -66,8 +64,10 @@ var goals: BrainGoals
 var belief: BrainBelief
 var creatures: CreatureBelief
 var picture: BrainPicture
+var trails: BrainTrails  # what it makes of the strokes it watches
 var attack: AttackModel
 var threat: ThreatModel
+var throws: ThrowPrice
 var self_model: SelfModel
 var stamina_value: StaminaValue
 var ground: BrainGround
@@ -92,6 +92,7 @@ var settle := 0.0
 var plan_budget: PlanBudget
 # granted round-robin by Minds so per-tick AI cost stays O(1)
 var allow_slow := true
+var turns := SlowTurn.new(THINK_EVERY)  # when its slow turn comes
 # seconds that a Hunter's Mark lasts for it: a wizard faded from sight can be found
 var scent := 0.0
 
@@ -108,8 +109,6 @@ var _shape := [false, false]
 # which build of the ways its list of pages it cannot reach belongs to
 var _nav_version := -1
 var _hurt_age := 99.0            # seconds since it was last hurt
-var _unthought := 0.0   # the time since it last looked and decided
-var _slow_wait := 0     # ticks since last _think_slowly (enforces THINK_EVERY minimum)
 
 
 var _feet_free := false   # whether the last thinking left the feet to be used
@@ -135,8 +134,10 @@ func _init(body: Wizard, match_dice: Dice = null, shared_budget: PlanBudget = nu
 	belief = BrainBelief.new(self, body)
 	creatures = CreatureBelief.new(self, body)
 	picture = BrainPicture.new(self, body)
+	trails = BrainTrails.new(self, body)
 	attack = AttackModel.new(self, body)
 	threat = ThreatModel.new(self, body)
+	throws = ThrowPrice.new(self, body)
 	self_model = SelfModel.new(self, body)
 	stamina_value = StaminaValue.new(body)
 	hands = HandOptions.new(self, body)
@@ -200,12 +201,9 @@ func _typing_disturbed() -> bool:
 
 
 func think(delta: float) -> void:
-	_unthought += delta
-	_slow_wait += 1
-	if allow_slow and _slow_wait >= THINK_EVERY:
-		_think_slowly(_unthought)
-		_unthought = 0.0
-		_slow_wait = 0
+	var since := turns.tick(delta, allow_slow)
+	if since >= 0.0:
+		_think_slowly(since)
 	_think_quickly(delta)
 
 
@@ -361,9 +359,14 @@ func turn_to_rival() -> void:
 		return
 	var across := sight.seen_center(opponent).x - wizard.global_position.x
 	var pace := WizardMotion.walking_speed(wizard)
-	if (signf(across) != 0.0 and signf(across) != wizard.facing and absf(across) > pace
+	if (signf(across) != 0.0 and signf(across) != WizardStance.turned(wizard) and absf(across) > pace
 			* wizard.get_physics_process_delta_time()):
 		WizardMotion.walk(wizard, signf(across) * pace)
+
+
+## What to ask its legs for to walk as fast as its body can now: hurried, the haste is used (#416).
+func flat_out() -> float:
+	return WizardMotion.walking_speed(wizard)
 
 
 ## Whether it holds the page of a spell.
@@ -423,11 +426,13 @@ func predict(seconds: float) -> Vector2:
 		var rise: float = moving.y * seconds + 0.5 * other.gravity * seconds * seconds
 		var floor_at := SpellTargets.ground_below(wizard.get_world_2d(), here + Vector2(lead.x, 0.0),
 			900.0)
-		lead.y = minf(rise, floor_at.y - 22.0 - here.y)
+		# (the middle of a taller body is farther over the ground it comes down on, a bear's less)
+		var taller := (FormBody.height(picture.form_of_rival(other)) - Wizard.BODY_HEIGHT) * 0.5
+		lead.y = minf(rise, floor_at.y - 22.0 - taller - here.y)
 	# one that mostly steps the same way from a shot is led there: with that share of the odds it runs
 	# that way once it has had time to react
 	var lean := belief.dodge_lean(other)
-	lead.x += ((lean * Wizard.SPEED - absf(lean) * moving.x)
+	lead.x += ((lean * picture.pace_of_rival(other) - absf(lean) * moving.x)
 			* maxf(seconds - AttackModel.reaction_median(), 0.0) * skill)
 	return here + lead
 
@@ -472,14 +477,14 @@ func smothering() -> bool:
 ## Whether it may cast a spell now: it holds the page, is not silenced, and has the strength (blood
 ## is paid in maximum stamina, and never to the last drop).
 func ready_to_cast(spell_name: String) -> bool:
-	if (not knows(spell_name) or wizard.silenced() or wizard.rage_time > 0.0
-			or SpellLimits.refusal(wizard, spell_name) != "" or SpellLimits.fizzles(wizard, spell_name)):
+	if not knows(spell_name) or wizard.silenced() or wizard.rage_time > 0.0:
 		return false
 	if _read_until.get(spell_name, 0.0) > clock:
 		return false  # a page just read: it is still looking at the picture
 	var spell: Spell = SpellData.spells[spell_name]
 	# the cost at the caster's own level, as the game charges it (scripts/arena/casting.gd)
 	var cost := spell.cost_at({}, wizard.ledger.level(spell_name))
-	if spell.pays_max():
-		return wizard.max_stamina > cost
-	return wizard.stamina >= cost
+	var paid := wizard.max_stamina > cost if spell.pays_max() else wizard.stamina >= cost
+	# (the place is asked last: a form's room is a question for the physics space)
+	return (paid and SpellLimits.refusal(wizard, spell_name) == ""
+			and not SpellLimits.fizzles(wizard, spell_name))

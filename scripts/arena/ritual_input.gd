@@ -62,7 +62,7 @@ const RITUALS := {
 		"helps": {"heal_rate": Mending.SLEEP_RATE, "heal_for": 3600.0, "sleeps": true}},
 	"second_chance": {"kind": "ritual", "name": "Resurrection",
 		"text": "si cadam iterum surgam et iterum vivam in luce mea",
-			"helps": {"rescue": Mending.SECOND_CHANCE_SHARE}},
+			"helps": {"rescue": SecondChance.SHARE}},
 	"restoration": {"kind": "ritual", "name": "Prayer of Restoration",
 		"text": "vulnera mea sanentur et vires meae redeant dum corpus totum integrum fiat",
 			"helps": {"heal": Mending.RESTORATION_GIVES}},

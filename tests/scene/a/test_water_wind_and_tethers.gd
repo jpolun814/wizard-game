@@ -49,18 +49,76 @@ func test_cleared_spores_no_longer_slow() -> void:
 	await wait_physics_frames(6)
 	puff.touch(wizard)
 	assert_eq(wizard.slow_time, 0.0)
-	# played over from before the wind: the tick it breathed on, however far back that now is
+	# played over from before the wind: the last tick there were spores, however far back that now is
 	var trail: Array = puff.get("_trail")
 	var back := 1
-	while back < trail.size() - 1 and not trail[trail.size() - 1 - back]["fired"]:
+	while back < trail.size() - 1 and (trail[trail.size() - 1 - back] as Array).is_empty():
 		back += 1
 	wizard.replaying = true
 	wizard.replay_back = back
-	var was: Vector2 = trail[trail.size() - 1 - back]["puffs"][0]["pos"]
+	var was: Vector2 = trail[trail.size() - 1 - back][0]["pos"]
 	wizard.global_position += was - wizard.center()
 	puff.touch(wizard)
 	wizard.replaying = false
 	assert_gt(wizard.slow_time, 0.0, "as it did then")
+	puff.free()
+
+
+## A person's machine plays ticks over: a slow from spores must come out as it did live, at every
+## tick they were in them, and take no stamina.
+func test_a_replayed_tick_in_spores_slows_as_the_live_one_did() -> void:
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	_lab.add_child(puff)
+	var wizard := _lab.player
+	wizard.set_physics_process(false)
+	await wait_physics_frames(40)
+	var spore: Vector2 = (puff.get("_puffs") as Array)[0]["pos"]
+	wizard.global_position += spore - wizard.center()
+	var trail: Array = puff.get("_trail")
+	var stamina := wizard.max_stamina
+	wizard.replaying = true
+	for back in range(1, 6):
+		var was: Vector2 = trail[trail.size() - 1 - back][0]["pos"]
+		wizard.global_position += was - wizard.center()
+		wizard.slow_time = 0.0
+		wizard.replay_back = back
+		puff.touch(wizard)
+		assert_eq(wizard.slow_time, SporePuff.SLOW_SECONDS, "%d ticks back" % back)
+	wizard.replaying = false
+	wizard.replay_back = 0
+	wizard.slow_time = 0.0
+	assert_eq(wizard.max_stamina, stamina, "a tick played over harms nobody")
+	puff.free()
+
+
+## A tick played over asks where the spores were at it, not where they are now, and by the body's
+## hitbox: head and feet meet them.
+func test_a_replay_meets_the_spores_of_its_tick() -> void:
+	var puff := SporePuff.new()
+	puff.dice = _lab.state.dice.branch()
+	_lab.add_child(puff)
+	puff.set_physics_process(false)
+	var wizard := _lab.player
+	wizard.set_physics_process(false)
+	var spore := _spot + Vector2(300.0, -300.0)
+	var then := {"pos": spore, "born": spore + Vector2(1000.0, 0.0), "vel": Vector2.ZERO, "age": 0.0,
+		"size": 1.0, "stopped": false}
+	var now := then.duplicate()
+	now["pos"] = spore + Vector2(600.0, 0.0)
+	puff._puffs = [now]
+	puff._trail = [[then], [now]]
+	var r := 10.0  # a puff just let go
+	wizard.replaying = true
+	wizard.replay_back = 1
+	for gap: float in [-2.0, 2.0]:
+		for feet: Vector2 in [spore + Vector2(0.0, r + 74.0 + gap), spore + Vector2(0.0, -r - gap)]:
+			wizard.global_position = feet
+			wizard.slow_time = 0.0
+			puff.touch(wizard)
+			assert_eq(wizard.slow_time > 0.0, gap < 0.0, "feet at %s from the puff" % (feet - spore))
+	wizard.replaying = false
+	wizard.slow_time = 0.0
 	puff.free()
 
 

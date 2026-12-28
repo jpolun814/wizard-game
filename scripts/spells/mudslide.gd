@@ -7,7 +7,6 @@ extends Node2D
 ## A wider U makes a wider pit.
 
 const LIFE := 99999.0  # the mud stays
-const TICK := 0.5
 const MIN_WIDTH := 60.0
 const MAX_WIDTH := 240.0
 const DRY_SECONDS := 2.5  # fire beside the pit this long bakes it dry
@@ -34,7 +33,6 @@ var planted_ground := PackedFloat32Array()
 var _age := 0.0
 var _dried := 0.0
 var _wet_in := 0.0  # above zero while a pit that rewets lies dry
-var _tick := 0.0
 # where the pool begins and ends, across it (it stops at a wall and at the edge of a drop, and does
 # not hang past them)
 var _left := 0.0
@@ -139,20 +137,14 @@ func _physics_process(delta: float) -> void:
 			return
 	elif rewets:
 		_dried = 0.0  # a wide floor is not baked by one brief flame after another
-	_tick -= delta
 	if _age - delta < GROW_SECONDS:
 		queue_redraw()  # only while it is still spreading: the churn is the shader's
-	var hurt_tick := _tick <= 0.0
-	if hurt_tick:
-		_tick = TICK
 	for body in SpellTargets.all(get_tree()):
 		if not _caught(body):
 			continue
 		if body is Mob:
 			body.apply_slow(0.3)
 			body.apply_no_jump(0.3)  # the sand holds them down: slowed, and unable to jump
-		elif not body is Wizard:
-			touch(body)  # (a wizard is touched by WizardStep, on every tick: see touch)
 	if _age >= LIFE:
 		queue_free()
 
@@ -273,3 +265,8 @@ func undone_by() -> Array:
 
 
 ## Rewind: its place and reach are fixed, and a replay reads whether it is dry as it is now.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_dried", "_wet_in"])

@@ -109,3 +109,8 @@ func _draw() -> void:
 		return
 	var glow := Color(0.65, 0.4, 1.0)
 	Fx.draw_glow(self, Vector2.ZERO, 24.0, Color(glow.r, glow.g, glow.b, 0.5))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

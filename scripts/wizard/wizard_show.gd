@@ -2,7 +2,7 @@ class_name WizardShow
 extends RefCounted
 
 ## How a wizard looks and moves its picture: the frames it wears, the colors, the animation picked
-## each frame, the gem and staff tip, and what is drawn over it. Each function takes the wizard it
+## each frame, the gem, and what is drawn over it. Each function takes the wizard it
 ## is about (`w`) first. These were Wizard's own methods; the drawing is unchanged.
 
 
@@ -54,11 +54,16 @@ static func dress(w: Wizard) -> void:
 	w.sprite.wear_frames(CharFrames.build(GolemForm.FRAMES if w.golem.shown
 		else "res://art/chars/" + folder,
 		GolemForm.ANIMATIONS if w.golem.shown else Wizard.ANIMATIONS))
-	# the frames' bottom edge is the feet
-	w.sprite.offset = Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
+	w.sprite.offset = frame_offset(folder)
 	w.sprite.play("idle")
 	paint_stone(w)
 	WizardSunk.redraw(w)
+
+
+## Where a bear's or a golem's frames are drawn from the feet: their middle. (What the blows of one
+## are shaped from asks here too, so the shape lies where the picture does.)
+static func frame_offset(folder: String) -> Vector2:
+	return Vector2(0, -PixelArt.CHARACTERS[folder]["size"].y * 0.5)
 
 
 ## The school a wizard's gem shows before it has drawn a spell: its own, chosen by its look (every
@@ -90,13 +95,13 @@ static func show_or_hide(w: Wizard) -> void:
 ## the frames are put on).
 static func paint_stone(w: Wizard) -> void:
 	if w.body_material != null:
-		w.sprite.set_body_param("stone", 1.0 if w.golem.shown else 0.0)
+		w.body_material.set_shader_parameter("stone", 1.0 if w.golem.shown else 0.0)
 		if w.golem.shown:
 			var arena := w.get_parent()
 			var rock: Texture2D = (arena.earth_texture() if arena != null
 				and arena.has_method("earth_texture") else null)
 			# the very ground the wizard stands on
-			w.sprite.set_body_param("ground", rock if rock != null else Wizard.GOLEM_EARTH)
+			w.body_material.set_shader_parameter("ground", rock if rock != null else Wizard.GOLEM_EARTH)
 
 
 ## The wizard has won the match.
@@ -144,54 +149,9 @@ static func rear_up(w: Wizard, seconds: float) -> void:
 	w.sprite.set_frame_and_progress(0, 0.0)
 
 
-## The middle of the wizard's body, relative to its feet.
-static func center_offset() -> Vector2:
-	return Vector2(0, -Wizard.BODY_HEIGHT * 0.5)
-
-
-## Which way the wizard is drawn facing: `look_dir` when turned for a cast, pull or shove, else
-## `facing`.
-static func _facing(w: Wizard) -> float:
-	return w.look_dir if w.look_dir != 0.0 and uses_parts(w) else w.facing
-
-
-## Where the wizard's mouth is, for Fire Breath.
-static func mouth(w: Wizard) -> Vector2:
-	# at the front of the wizard, around the face
-	return w.global_position + Vector2(26.0 * _facing(w), -56.0)
-
-
-## Where the end of the staff, wand or blade is right now, in the world: the place a stream of water
-## or a beam leaves from. The rig that drew the weapon says where
-## it is in every frame (`PartFrames.tip_of`). A wizard without parts, a bear or a golem has none
-## and gives the mouth.
-static func tip(w: Wizard) -> Vector2:
-	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
-		return mouth(w)
-	return _tip_at(w, String(w.magic.animation), w.magic.frame, w.magic.flip_h)
-
-
-## Where the gem will be a moment from now, when the spell bursts out of the weapon (frame 2 of every
-## release animation). A spell is made the instant the stroke ends, before the body has changed to
-## that pose, so what leaves the staff leaves from here and not from wherever the staff was held
-## while drawing.
-static func launch_tip(w: Wizard) -> Vector2:
-	if w.magic == null or not w.magic.visible or w.golem.shown or w.bear.on:
-		return mouth(w)
-	var thrown := PartFrames.weapon_anim(w.magic.weapon, "release")
-	return _tip_at(w, thrown, 2, _facing(w) < 0.0)
-
-
-## The weapon's tip in one frame, in the world, as the body is placed now (turned the way `flipped`
-## says).
-static func _tip_at(w: Wizard, anim: String, frame: int, flipped: bool) -> Vector2:
-	var spot: Variant = PartFrames.tip_of(w.magic.weapon, anim, frame)
-	if spot == null:
-		return mouth(w)
-	var local: Vector2 = spot
-	if flipped:
-		local.x = -local.x
-	return w.magic.to_global(local + w.magic.offset)
+## The middle of a wizard's body, relative to its feet: of its own, or of the form `w` has.
+static func center_offset(w: Wizard = null) -> Vector2:
+	return Vector2(0, -FormBody.height("" if w == null else FormBody.of(w)) * 0.5)
 
 
 ## Picks the animation for what the wizard is doing, faces the way it is moving, and flashes when
@@ -240,7 +200,7 @@ static func animate(w: Wizard, delta: float) -> void:
 	if not w.is_likeness():
 		# (a likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
 		w.shown_anim = wanted
-	w.sprite.flip_h = _facing(w) < 0.0
+	w.sprite.flip_h = WizardStance.turned(w) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:
 		# a turn begins facing the old way and swings round at its second frame
 		w.sprite.flip_h = not w.sprite.flip_h
@@ -261,9 +221,9 @@ static func animate(w: Wizard, delta: float) -> void:
 	var glassy := w.marks & Wizard.OBSIDIAN != 0 if w.is_likeness() else w.obsidian_time > 0.0
 	var veiled := w.marks & Wizard.VEILED != 0 if w.is_likeness() else w.veil > 0
 	# black glass with a sheen running over it
-	w.sprite.set_body_param("obsidian", 1.0 if glassy and w.flash <= 0.0 else 0.0)
+	w.body_material.set_shader_parameter("obsidian", 1.0 if glassy and w.flash <= 0.0 else 0.0)
 	# a wizard under a Crimson Veil is tinted red while it holds
-	w.sprite.set_body_param("aura", 1.0 if veiled and w.flash <= 0.0 else 0.0)
+	w.body_material.set_shader_parameter("aura", 1.0 if veiled and w.flash <= 0.0 else 0.0)
 	if w.magic.visible:
 		if w.cast_color != Color.WHITE and w.casting:
 			w.gem = w.cast_color  # the gem takes the school of the spell being drawn, and keeps it
@@ -301,9 +261,7 @@ static func draw_overlay(w: Wizard) -> void:
 ## A soft shadow on the ground under the wizard. It shrinks and fades the higher the wizard is above
 ## the ground.
 static func shadow(w: Wizard) -> void:
-	if w.sprite != null and not w.sprite.is_on_screen():
-		return
-	var below := 0.0 if w.is_on_floor() else _ground_distance(w)
+	var below := _ground_distance(w)
 	if below < 0.0:
 		return
 	var fade := clampf(1.0 - below / 160.0, 0.0, 1.0)

@@ -39,7 +39,6 @@ var hunt_dir := {}
 var _margin := -1.0
 var _hunts := {}  # peer id -> the physics frame their Hunter's Mark scent ends on
 var _asked := {}  # peer id -> how many times a fallen person asked to watch the next wizard
-var _last_why := {}  # "peer:name" -> last hide reason logged (#308 diagnostic)
 
 
 ## How far outside a screen a wizard is still sent: the fastest thing a spell throws goes this far
@@ -113,29 +112,15 @@ func view_of(arena: Arena, focus: Wizard) -> Rect2:
 func shows(focus: Wizard, eyes: Eyes, view: Rect2, other: Wizard) -> bool:
 	if other == focus:
 		return true
-	var why := ""
 	if not other.visible and not other.faded_out and not other.swallowed:
-		why = "not_visible(gone=%s)" % [other.gone]
-	elif not view.has_point(other.center()):
-		return false  # (outside window + margin: expected, no log)
-	elif not WizardStatus.is_seen_by(other, focus):
-		why = "faded"
-	elif SpellTargets.sight_blocked(focus.get_tree(), focus.center(), other.center(), focus):
-		why = "sight_blocked"
-	elif eyes.light_level(other.center()) < Eyes.SEEN_UNLIT and not eyes.lit(other.center()):
-		why = "dark"
-	var key := "%s:%s" % [String(focus.name), String(other.name)]
-	if why != "":
-		if _last_why.get(key, "") != why:
-			_last_why[key] = why
-			print("interest: hide %s from %s (%s) focus=%s other=%s" % [
-				other.name, focus.name, why, focus.center().round(), other.center().round()])
+		return false  # (one that watches, unseen, from an earlier world: not one faded by Sneak, which is
+		# drawn as nothing for everyone but is still told to the one whose Hex star floats over it, nor
+		# one in a Flytrap, which must be seen to be there for the plant on that screen to shut on it)
+	if not view.has_point(other.center()):
 		return false
-	if _last_why.has(key):
-		_last_why.erase(key)
-		print("interest: show %s to %s focus=%s other=%s" % [
-			other.name, focus.name, focus.center().round(), other.center().round()])
-	return true
+	if not WizardStatus.is_seen_by(other, focus):
+		return false
+	return Sight.any_of_body(other, eyes.makes_out_through)
 
 
 ## Works out, for each person here, which wizards they are told of, and where the camera of a fallen
@@ -222,9 +207,6 @@ static func apply(arena: Arena, shown: PackedStringArray, fallen: PackedStringAr
 		if out != wizard.out_of_sight:
 			wizard.out_of_sight = out
 			WizardShow.show_or_hide(wizard)
-			print("client: %s out_of_sight=%s vis=%s faded=%s gone=%s swall=%s pos=%s net=%s" % [
-				wizard.name, out, wizard.visible, wizard.faded_out, wizard.gone,
-				wizard.swallowed, wizard.global_position.round(), wizard.net_position.round()])
 		if not wizard.dead and fallen.has(String(wizard.name)):
 			wizard.dead = true
 

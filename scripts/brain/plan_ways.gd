@@ -63,11 +63,14 @@ static func move_of(leg: PlanLeg) -> String:
 	return "leap" if leg.casts.is_empty() else "fly"
 
 
-## Whether a point is inside a ring that mutes casting (see PlanWays.muted).
-static func muted(point: Vector2, silences: Array) -> bool:
+## Whether a ring that mutes casting meets a wizard stood with their feet at a place.
+static func muted(feet: Vector2, silences: Array) -> bool:
+	if silences.is_empty():
+		return false
+	var body := Touching.wizard_at(feet)
 	for ring in silences:
 		var at: Vector2 = ring if ring is Vector2 else (ring as Sighting).global_position
-		if Silence.mutes_from(at, point):
+		if Silence.mutes_from(at, body):
 			return true
 	return false
 

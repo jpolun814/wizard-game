@@ -8,14 +8,16 @@ extends Node2D
 ## near are swallowed. It does no harm itself: it gathers everything up for your other spells.
 
 const LIFE := 5.0
-# how far the pull reaches: a few screens, and it fades to nothing at the edge
-const REACH := 2600.0
 # pull strength at the middle; it falls off steeply, so it is fierce close in and a faint tug from
 # far off
 const PULL := 4500.0
 const SWALLOW_RADIUS := 120.0 # shots this close are swallowed
 const DANGER_RADIUS := 200.0  # the AI wizards keep this far from the middle
 const DARK := Color(0.55, 0.35, 0.8)
+
+# how far the pull reaches: a few screens, and it fades to nothing at the edge (in the spell's data,
+# where the AI reads it too)
+static var reach: float = SpellData.spells["Black Hole"].strikes["pull_reach"]
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var pull := PULL  # grown with the level in _ready
@@ -26,6 +28,7 @@ var _collapsed := false
 func _ready() -> void:
 	pull = Spell.grown_for("Black Hole", "pull", PULL, level)
 	add_to_group("danger")
+	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("pullers")
 	z_index = 3
 	Sfx.cue("Black Hole", "dark_whoosh", global_position)
@@ -76,15 +79,15 @@ func pull_on(body: Node2D) -> Vector2:
 func _force_at(point: Vector2) -> Vector2:
 	var to_middle := global_position - point
 	var distance := to_middle.length()
-	if distance > REACH or distance < 4.0:
+	if distance < 4.0:
 		return Vector2.ZERO
-	return to_middle.normalized() * pull * pow(1.0 - distance / REACH, 3.0)
+	return to_middle.normalized() * Motion.drawn_in(pull, reach, distance)
 
 
 ## Any shot that comes close spirals in and is gone.
 func _swallow_shots() -> void:
 	for node in get_tree().get_nodes_in_group("shots"):
-		if node.global_position.distance_to(global_position) < SWALLOW_RADIUS:
+		if Touching.of(node).meets_circle(global_position, SWALLOW_RADIUS):
 			Fx.pop(get_parent(), node.global_position, "circle_05", DARK, 20.0, 0.25, 0.2)
 			node.queue_free()
 
@@ -100,3 +103,8 @@ func rewind_state() -> Dictionary:
 
 func rewind_to(state: Dictionary) -> void:
 	_age = state["age"]
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age", "_collapsed"])

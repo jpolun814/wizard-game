@@ -35,6 +35,8 @@ func is_remote(wizard: Wizard) -> bool:
 ## which cast came to nothing.
 func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
 	size := 0.9) -> void:
+	if Net.netserver and wizard.brain == null:
+		print("server: told %s: %s %s" % [wizard.name, kind, text])
 	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
 		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size,
 			CastSpawn.record_tick(wizard.peer), wizard.casts_made + 1)
@@ -107,12 +109,22 @@ func predict(spell: String, targeting: String, origin: Vector2, aim: float,
 		wizard.stamina = maxf(wizard.stamina - cost, 0.0)
 		wizard.since_spend = 0.0
 	wizard.last_spell = spell
-	info["gem"] = WizardShow.launch_tip(wizard)
+	# (the body is the server's to turn: the gem is asked where its cast will have it)
+	info["turned"] = WizardStance.turned_after(wizard,
+		SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF)))
+	info["gem"] = WizardStance.launch_tip(wizard, info["turned"])
 	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	info["number"] = wizard.casts_made + 1
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
 	arena.casts.predict(spell, targeting, origin, aim, info, wizard, luck)
+
+
+## A golem that had no room to stand up in says so to whoever's wizard it was.
+func say_too_big(wizard: Wizard) -> void:
+	if wizard == arena.player or is_remote(wizard):
+		_say(FormBody.TOO_BIG, Color(0.75, 0.75, 0.82), wizard.center() + Vector2(0, -60), wizard,
+			true)
 
 
 ## A wizard's stroke has been read. It pays for the spell first.
@@ -169,12 +181,16 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 			arena.state.stats.miss()
 		return
 	wizard.last_spell = spell
-	WizardShow.show_cast(wizard, spell, _toward(targeting, origin, aim, wizard))
+	if Net.netserver and wizard.brain == null:
+		print("server: %s casts %s from %s" % [wizard.name, spell, origin])
+	var toward := SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF))
+	WizardShow.show_cast(wizard, spell, toward)
 	cast_made.emit(spell, origin, aim, wizard)
-	# where the staff's gem is now that the wizard has turned to cast: every machine shows the shot
-	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
-	# picture off at a gem on the other side of the body)
-	info["gem"] = WizardShow.launch_tip(wizard)
+	# the way the body is turned as it casts, and where the staff's gem is with it so: every machine
+	# shows the shot coming out of this place (its own wizard may not have turned yet, and would cut
+	# the shot's picture off at a gem on the other side of the body)
+	info["turned"] = WizardStance.turned(wizard)
+	info["gem"] = WizardStance.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what rises where they stand
 	_name_whom(spell, info, origin, wizard)
 	if person:
@@ -197,11 +213,12 @@ func copy(shade: ShadowSelf, spell: String, targeting: String, origin: Vector2, 
 	if reach in ["front", "spray"]:
 		# what comes out of the caster was drawn beside them: it is drawn beside the shadow
 		origin += shade.global_position - (info.get("feet", shade.global_position) as Vector2)
-	var toward := _toward(targeting, origin, aim, shade)
+	var toward := SpellCast.turns_to(SpellData.spells[spell], origin, aim, shade)
 	if toward != 0.0:
 		shade.facing = toward
 	info["facing"] = shade.facing  # (every machine turns the shadow as it makes the copy)
-	info["gem"] = WizardShow.launch_tip(shade)
+	info["turned"] = WizardStance.turned(shade)
+	info["gem"] = WizardStance.launch_tip(shade)
 	info["feet"] = shade.global_position
 	if not _refusal(spell, info, aim, origin, shade).is_empty():
 		return
@@ -219,6 +236,8 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
+	if limit == FormBody.TOO_BIG:  # (a misfire, and paid for as one)
+		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	return _finds_nothing(spell, aim, origin, wizard)
@@ -366,12 +385,3 @@ func _flourish(color: Color) -> void:
 	Fx.burst(arena, at, color.lightened(0.6), 14, 170.0, 0.5, true, "star_04")
 	FloatText.spawn(arena, at + Vector2(0, -52), "Perfect", Color("#ffe27a"), 1.0)
 	Sfx.cue("casting", "rustle", at, -6.0)
-
-
-## Which way a spell goes from the wizard, as a sign (0 when it goes nowhere in particular): where
-## it was aimed, or where it was put.
-func _toward(targeting: String, origin: Vector2, aim: float, wizard: Wizard) -> float:
-	var gap := origin.x - wizard.global_position.x
-	if targeting in ["directional", "pointed", "angled", "cone"]:
-		return signf(cos(aim))
-	return signf(gap) if absf(gap) > 24.0 else 0.0

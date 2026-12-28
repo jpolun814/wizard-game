@@ -12,6 +12,7 @@ extends RefCounted
 ## move_lost the share of its getting about that is taken from it, and so of its getting out of the
 ## way (less than 0: it is the quicker for it)
 ##   takes      how many times the harm it takes
+##   shape      another body, whose pace is the figure of the spell that gives it (see `pace`)
 
 const TABLE := {
 	"slowed": {"pace": 0.5, "move_lost": 0.5},
@@ -29,14 +30,38 @@ const TABLE := {
 	"doll": {},
 	"oiled": {},
 	"sturdy": {"pace": 0.75, "proof": "heat"},
+	"bear": {"shape": true},
+	"golem": {"shape": true},
 	"bleeding": {"pace": 0.7, "cast_lost": 0.2, "move_lost": 0.3},
 	"featherlight": {"fall": 70.0},
 	"extra_jump": {"air_jump": 0.9},
 }
 
 
+# what changes the pace of a walk, in the table's order, which is the order it is multiplied in: a
+# walk is replayed on a person's own machine (WizardPredict), and another order can differ in the
+# last bit
+static var _paced := TABLE.keys().filter(
+	func(state: String) -> bool: return TABLE[state].has("pace") or TABLE[state].has("shape"))
+
+
+## How fast a body walks, by one rule for the game and for what an AI reckons: `is_on` says whether
+## the body is in a state of the table. With no stamina it is half as fast, unless it is a bear.
+static func walking(has_stamina: bool, is_on: Callable) -> float:
+	var speed := Wizard.SPEED if has_stamina or is_on.call("bear") else Wizard.SPEED * 0.5
+	for state: String in _paced:
+		if is_on.call(state):
+			speed *= pace(state)
+	return speed
+
+
 ## How much of its pace a body in this state keeps.
 static func pace(state: String) -> float:
+	match state:
+		"bear":
+			return WildShape.speed
+		"golem":
+			return GolemForm.speed
 	return TABLE[state].get("pace", 1.0)
 
 

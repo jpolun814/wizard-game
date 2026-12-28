@@ -22,7 +22,6 @@ var _puffs: CPUParticles2D
 
 func _ready() -> void:
 	add_to_group("lasting")
-	add_to_group("sight_blockers")
 	add_to_group("smoke_plumes")
 	SmokeVeil.ensure(get_tree())
 	z_index = 3
@@ -77,13 +76,19 @@ func release() -> void:
 		_thinning = THIN_SECONDS
 
 
+## Where the smoke is: the column as far up as it has climbed. Each kind of smoke says its own (the
+## screen's haze asks it, see SmokeVeil).
+func drawn_box() -> Rect2:
+	var tall := HEIGHT * clampf(_age / RISE_SECONDS, 0.0, 1.0)
+	return Rect2(global_position + Vector2(-WIDTH * 0.5, -tall), Vector2(WIDTH, tall))
+
+
 ## How much smoke lies on the line from one point to another: the length of it inside the column. A
 ## thinning column has less and less.
 func smoke_along(from: Vector2, to: Vector2) -> float:
 	if _thinning >= 0.0 and _thinning < THIN_SECONDS * 0.5:
 		return 0.0
-	var tall := HEIGHT * clampf(_age / RISE_SECONDS, 0.0, 1.0)  # the smoke has only climbed so far
-	var box := Rect2(global_position + Vector2(-WIDTH * 0.5, -tall), Vector2(WIDTH, tall))
+	var box := drawn_box()
 	# the stretch of the line, from 0 at its start to 1 at its end, that is inside the box
 	var low := 0.0
 	var high := 1.0
@@ -100,8 +105,3 @@ func smoke_along(from: Vector2, to: Vector2) -> float:
 		if low >= high:
 			return 0.0
 	return (high - low) * along.length()
-
-
-## True when more than DEPTH of smoke lies on the line from one point to another.
-func blocks(from: Vector2, to: Vector2) -> bool:
-	return smoke_along(from, to) > DEPTH

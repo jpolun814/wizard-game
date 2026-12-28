@@ -32,14 +32,20 @@ var caster: Wizard
 var aim := 0.0
 var spread := 0.8
 var reach := 160.0
+var turned_at_cast := 0.0  # which way the caster was turned as it went off (see SpellCast)
+# where its dice have got to: a copy made late throws on from there, not from the cast's seed
+var _dice_state: int:
+	get:
+		return dice.state
+	set(value):
+		dice.state = value
 var _age := 0.0
-var _tick := 0.0
-var _cast_facing := 1.0
+var _way := 1.0  # which way they are turned now, kept for when there is no one to ask
 var _mouth := Vector2.ZERO
 var _thinning := -1.0  # counts down once the wind has taken it
 ## Where the puffs were at each of the last ticks, newest last, for a replay to ask where they were.
 var _trail: Array = []
-var _puffs: Array = []  # each is {pos, vel, born, age, size, stopped}
+var _puffs: Array = []  # each is {pos, vel, born, age, size}
 var _reported_bad_puff := false  # the diagnostic in _move_puffs speaks once per cast
 var _texture: Texture2D
 
@@ -48,6 +54,7 @@ func _ready() -> void:
 	min_spread = Spell.grown_for("Spore Puff", "spread", MIN_SPREAD, level)
 	max_spread = Spell.grown_for("Spore Puff", "spread", MAX_SPREAD, level)
 	add_to_group("clouds")
+	add_to_group("covers")
 	add_to_group("lasting")
 	add_to_group("danger")
 	add_to_group("touchers")
@@ -64,9 +71,12 @@ func _ready() -> void:
 	spread = clampf(spread, min_spread, max_spread)
 	reach = clampf(reach, MIN_REACH, MAX_REACH)
 	_texture = Fx.tex("smoke_01")
-	if is_instance_valid(caster) and absf(cos(aim)) > 0.2:
-		caster.facing = signf(cos(aim))
-	_cast_facing = _facing()
+	# (by the cast and not by the body: the word of its turn may not have come to this machine yet)
+	if turned_at_cast == 0.0:
+		turned_at_cast = WizardStance.turned(caster) if is_instance_valid(caster) else 1.0
+	_way = turned_at_cast
+	if is_instance_valid(caster):
+		caster.pose.stand_turned(_way)
 	_mouth = _mouth_position()
 	Sfx.cue("Spore Puff", "wind", _mouth, -4.0)
 	for k in PUFFS:
@@ -83,13 +93,11 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		_keep([])  # (cleared spores are nowhere: a replay must count this tick too)
 		return
+	if is_instance_valid(caster):
+		_way = WizardStance.turned(caster)
 	_move_puffs(delta)
 	_keep(_puffs.map(func(puff: Dictionary) -> Dictionary: return puff.duplicate()))
-	_tick -= delta
-	if _tick <= 0.0 and not _puffs.is_empty():
-		_tick = TICK
-		_trail[-1]["fired"] = true
-		_poison()
+	_poison()
 	if _puffs.is_empty():
 		queue_free()
 	queue_redraw()
@@ -97,19 +105,13 @@ func _physics_process(delta: float) -> void:
 
 ## One more tick in `_trail`.
 func _keep(puffs: Array) -> void:
-	_trail.append({"puffs": puffs, "fired": false})
+	_trail.append(puffs)
 	if _trail.size() > TRAIL:
 		_trail.pop_front()
 
 
-func _facing() -> float:
-	if not is_instance_valid(caster) or caster.facing == 0.0 or not is_finite(caster.facing):
-		return 1.0
-	return caster.facing
-
-
 func _mouth_position() -> Vector2:
-	var at: Vector2 = WizardShow.mouth(caster) if is_instance_valid(caster) else _mouth
+	var at: Vector2 = WizardStance.mouth(caster, _way) if is_instance_valid(caster) else _mouth
 	if not at.is_finite():
 		push_warning(
 			"Spore Puff: the caster's mouth is at %s: the spores pour from where the last ones did" % at
@@ -118,18 +120,18 @@ func _mouth_position() -> Vector2:
 	return at
 
 
-## The way the spores leave the mouth now, mirrored to face wherever the wizard faces, as Fire
-## Breath does.
+## The way the spores leave the mouth now, mirrored if the caster has turned round since it went
+## off, as Fire Breath does.
 func _direction() -> Vector2:
 	var drawn := Vector2.from_angle(aim)
-	return Vector2(drawn.x * _cast_facing * _facing(), drawn.y)
+	return Vector2(drawn.x * turned_at_cast * _way, drawn.y)
 
 
 func _spawn_puff() -> void:
 	var velocity := _direction().rotated(dice.randf_range(-0.5,
 		0.5) * spread) * SPEED * (reach / 160.0) * dice.randf_range(0.7, 1.1)
 	_puffs.append({"pos": _mouth, "vel": velocity, "born": _mouth, "age": 0.0,
-		"size": dice.randf_range(0.8, 1.25), "stopped": false})
+		"size": dice.randf_range(0.8, 1.25)})
 
 
 ## Each puff drifts on, slowing, until it hangs in the air; a wall or the ground stops it where it
@@ -177,38 +179,36 @@ func _radius(puff: Dictionary) -> float:
 ## a person's machine asks again for every tick it plays over, since this node does not run in a
 ## replay.
 func touch(body: Wizard) -> void:
-	var middle := SpellTargets.center_of(body)
 	var then: Array = _puffs
 	if body.replaying and body.replay_back > 0 and body.replay_back < _trail.size():
-		# (where they were at that tick, and whether the node breathed on anyone then: it does so
-		# every half second, not every tick, and a slow asked again at every tick of a replay would
-		# be a longer one than the server's)
-		var then_tick: Dictionary = _trail[_trail.size() - 1 - body.replay_back]
-		if not then_tick["fired"]:
-			return
-		then = then_tick["puffs"]
+		# (where they were at that tick: a live tick asks on every one, and so does a replay)
+		then = _trail[_trail.size() - 1 - body.replay_back]
 	elif _thinning >= 0.0:
 		return  # (the wind has taken them: they choke no one)
+	var hitbox := Touching.of(body)  # (where the body is at the tick asked about)
 	for puff in then:
 		if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
 			continue
-		if middle.distance_to(puff["pos"]) <= _radius(puff) + 8.0:
+		if hitbox.meets_circle(puff["pos"], _radius(puff)):
 			if not body.lungs.holding():
 				body.apply_debuff("slow", SLOW_SECONDS)
 			return
 
 
-## Poisons everyone a puff is touching. A puff still close to where it left the mouth cannot hurt
-## the caster, as with any shot.
+## Poisons everyone a puff is touching, as they get into the spores and again each `TICK` they stay
+## in them. A puff still close to where it left the mouth cannot hurt the caster, as with any shot.
 func _poison() -> void:
 	for body in SpellTargets.all(get_tree()):
-		var middle := SpellTargets.center_of(body)
+		if not HarmClock.is_ready(self, body):
+			continue
+		var hitbox := Touching.of(body)
 		for puff in _puffs:
 			if body == caster and puff["pos"].distance_to(puff["born"]) < 60.0:
 				continue
-			if middle.distance_to(puff["pos"]) <= _radius(puff) + 8.0:
+			if hitbox.meets_circle(puff["pos"], _radius(puff)):
 				if body is Wizard and body.lungs.holding():
 					break  # whoever holds their breath is not poisoned
+				HarmClock.count_from(self, body, TICK)
 				SpellTargets.hurt(body, DAMAGE, "Flora", false, false, self)
 				if body is Mob:  # (a wizard's slow is put on by WizardStep, on every tick: see touch)
 					body.apply_slow(SLOW_SECONDS)
@@ -235,7 +235,7 @@ func danger_at(point: Vector2) -> bool:
 	if _thinning >= 0.0:
 		return false
 	for puff in _puffs:
-		if point.distance_to(puff["pos"]) < _radius(puff) + 8.0:
+		if Touching.would_touch(Touching.ball(_radius(puff)), Transform2D(0.0, puff["pos"]), point):
 			return true
 	return false
 
@@ -244,13 +244,58 @@ func danger_at(point: Vector2) -> bool:
 ## life.
 func _draw() -> void:
 	for puff in _puffs:
-		var t: float = clampf(puff["age"] / LIFE, 0.0, 1.0)
-		var color := Color(0.45, 0.8, 0.3, 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0)))
-		var half := _radius(puff) * 1.6
-		draw_set_transform(puff["pos"], puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0),
-			Vector2.ONE)
-		draw_texture_rect(_texture, Rect2(-half, -half, half * 2.0, half * 2.0), false, color)
+		var color := Color(0.45, 0.8, 0.3, _opacity(puff))
+		draw_set_transform(puff["pos"], _turn(puff), Vector2.ONE)
+		draw_texture_rect(_texture, _square(puff), false, color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The square a puff's picture is stretched over, round where the puff is.
+func _square(puff: Dictionary) -> Rect2:
+	var half := _radius(puff) * 1.6
+	return Rect2(-half, -half, half * 2.0, half * 2.0)
+
+
+func _turn(puff: Dictionary) -> float:
+	return puff["age"] * 0.4 * (1.0 if puff["size"] > 1.0 else -1.0)
+
+
+func _opacity(puff: Dictionary) -> float:
+	var t: float = clampf(puff["age"] / LIFE, 0.0, 1.0)
+	return 0.55 * sin(PI * clampf(t * 1.15, 0.0, 1.0))
+
+
+## How far from its middle a puff's turned square can reach: to its corners.
+func _corner(puff: Dictionary) -> float:
+	return _square(puff).size.x * 0.5 * sqrt(2.0)
+
+
+## Where the puffs are drawn (a turned square reaches to its corners): nowhere else do they cover
+## anything.
+func drawn_box() -> Rect2:
+	var box := Rect2()
+	for puff in _puffs:
+		var reach := _corner(puff)
+		var one := Rect2(to_global(puff["pos"]), Vector2.ZERO).grow(reach)
+		box = box.merge(one) if box.has_area() else one
+	return box
+
+
+## How much of what is at a point shows through the puffs drawn over it (see Sight): one is thin,
+## but where they hang thick on one another nothing is made out.
+func lets_through(point: Vector2) -> float:
+	var through := 1.0
+	var local := to_local(point)
+	for puff in _puffs:
+		var from: Vector2 = local - (puff["pos"] as Vector2)
+		# (most puffs are nowhere near: past its corners one covers nothing, whichever way it is
+		# turned, and need not be read)
+		var reach := _corner(puff) + 1.0
+		if from.length_squared() > reach * reach:
+			continue
+		through *= PictureCover.square_lets_through(_texture, _square(puff),
+			from.rotated(-_turn(puff)), _opacity(puff) * modulate.a)
+	return through
 
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
@@ -259,4 +304,11 @@ func hit_source() -> Object:
 	return self
 
 
-## Rewind: its own record (`_trail`) says where the puffs were and whether it breathed.
+## Rewind: its own record (`_trail`) says where the puffs were.
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	# (where each puff hangs: poured again they would leave the mouth of a caster who has since
+	# walked off, or left)
+	return PackedStringArray(["_age", "_thinning", "_puffs", "_dice_state"])

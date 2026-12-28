@@ -310,17 +310,31 @@ def wind_bolt():
 
 # ---------------------------------------------------------------- the great effects
 
+# how wide and high a wizard's, a bear's and a golem's bodies are (FormBody, whose test holds the strips to them)
+WIZARD_BOX = (24, 74)
+SHIELD_BOXES = {"shield": WIZARD_BOX, "shield_bear": (96, 61), "shield_golem": (89, 105)}
+
+
 def shield():
-    """The Barrier: a bubble of pale glass, bright at the rim, with two glints travelling round it (drawn added onto what is behind)."""
-    side = 96
+    """The Barrier round a wizard, a bear and a golem, one strip for each size it is shown at: past the corners of each body as far as it passes a
+    wizard's (BarrierBubble.radius_round)."""
+    for name, box in SHIELD_BOXES.items():
+        shield_strip(name, 2 * round((96 + math.hypot(*box) - math.hypot(*WIZARD_BOX)) / 2))
+
+
+def shield_strip(name, side):
+    """A bubble of pale glass, bright at the rim, with two glints travelling round it (drawn added onto what is behind). Only its radius grows with
+    its side: the rim, the film and the glints are as thick in pixels at every size."""
+    half = side // 2
     x, y = grid(side, side)
-    r = np.hypot(x - 48, y - 48)
-    a = np.arctan2(y - 48, x - 48)
+    r = np.hypot(x - half, y - half)
+    a = np.arctan2(y - half, x - half)
+    cells = round(12 * side / 96)  # of film round the bubble, so they stay as long
     frames = []
     for k in range(6):
         t = k / 6.0
-        edge = 45.0 + np.sin(a * 3 + t * TAU) * 0.8 + np.sin(a * 5 - t * TAU) * 0.6
-        film = noise(a / TAU * 12 + t * 12, r / 9.0, 1, 1, 77, repeat_x=12)
+        edge = half - 3.0 + np.sin(a * 3 + t * TAU) * 0.8 + np.sin(a * 5 - t * TAU) * 0.6
+        film = noise(a / TAU * cells + t * cells, r / 9.0, 1, 1, 77, repeat_x=cells)
         value = np.zeros_like(r)
         rim = smooth(edge - 13, edge, r) + film * 0.25 * smooth(edge - 20, edge - 4, r)
         value = np.where(r <= edge, rim, 0)
@@ -331,7 +345,7 @@ def shield():
             arc = (np.abs(r - edge + 6) < 1.6) & (np.abs(d) < 0.42 - np.abs(r - edge + 6) * 0.12)
             px[arc] = (255, 255, 255, 220)
         frames.append(px)
-    strip("shield", frames)
+    strip(name, frames)
 
 
 def vortex():

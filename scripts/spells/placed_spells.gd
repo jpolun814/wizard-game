@@ -39,7 +39,7 @@ func _slam(c: SpellCast) -> void:
 
 ## A shadow's own copy of this does nothing: it stands there already.
 func _shadow_cast(c: SpellCast) -> void:
-	if not c.caster is ShadowSelf:
+	if c.caster != null and not c.caster is ShadowSelf:
 		c.kept.append(ShadowSelf.stand(_arena, c.caster, c.origin, c.level))
 
 
@@ -66,7 +66,7 @@ func _fireworks(c: SpellCast) -> void:
 	rocket.level_spread = Spell.grown_for("Fireworks", "size", 1.0, c.level)
 	rocket.dice = _arena.state.dice.branch()
 	_arena.add_child(rocket)
-	rocket.setup(c.spell, c.from_hand(), 0.0)
+	rocket.setup(c.spell, c.start(), 0.0)
 
 
 func _lodestone(c: SpellCast) -> void:
@@ -74,7 +74,7 @@ func _lodestone(c: SpellCast) -> void:
 	stone.caster = c.caster
 	stone.level = c.level
 	_arena.add_child(stone)
-	stone.setup(c.spell, c.from_hand(), c.aim)
+	stone.setup(c.spell, c.start(), c.aim)
 
 
 func _bat_swarm(c: SpellCast) -> void:
@@ -82,7 +82,7 @@ func _bat_swarm(c: SpellCast) -> void:
 	swarm.caster = c.caster
 	swarm.aim = c.aim
 	swarm.level = c.level
-	swarm.position = c.from_hand()
+	swarm.position = c.start()
 	_arena.add_child(swarm)
 
 
@@ -113,12 +113,10 @@ func _firewall(c: SpellCast) -> void:
 	var columns := maxi(1, ceili(absf(x_to - x_from) / Firewall.SPACING))
 	var wall := RefCounted.new()  # (the columns of one wall hit as one source)
 	var wall_owed := {}  # the fractions of a hit the wall still owes each body: shared by its columns
-	var wall_burned := {}
 	for i in columns:
 		var column := Firewall.new()
 		column.cast_source = wall
 		column.owed = wall_owed
-		column.burned = wall_burned
 		c.add(column)
 		# looking for the ground from a little over the line, so that a stroke drawn in the ground still
 		# stands the wall on it
@@ -156,6 +154,10 @@ func _decoy(c: SpellCast) -> void:
 		decoy.look = c.caster.look
 		# (the keys that walk it are on the record of its caster's tick, which is there)
 		decoy.set_multiplayer_authority(c.caster.get_multiplayer_authority())
+	# (its caster may have left, and it wears theirs still and has their familiar with it)
+	decoy.look = c.told("look", decoy.look)
+	var familiar: String = decoy.caster.ledger.familiar if decoy.caster != null else ""
+	decoy.familiar = c.told("familiar", familiar)
 	c.add(decoy)
 
 
@@ -171,7 +173,7 @@ func _glowcap(c: SpellCast) -> void:
 func _berry_bush(c: SpellCast) -> void:
 	var bush := BerryBush.new()
 	bush.caster = c.caster
-	bush.name = "BerryBush_%s_%d" % [c.caster.name, c.number]
+	bush.name = c.named("BerryBush")
 	bush.position = _arena.landing(c.origin)
 	c.add(bush)
 
@@ -188,11 +190,12 @@ func _eagle(c: SpellCast) -> void:
 			Sfx.cue("casting", "misfire", c.caster.center(), -6.0)
 		return
 	var eagle: Eagle = load(Eagle.SCENE).instantiate()
-	eagle.name = "Eagle_%s_%d" % [c.caster.name, c.number]
+	eagle.name = "Eagle_%s_%d" % [c.caster_name, c.number]
 	eagle.caster = c.caster
 	eagle.rider = rider
 	var dx := line[line.size() - 1].x - line[0].x
-	eagle.side = signf(dx) if dx != 0.0 else c.caster.facing
+	# (one made again after its caster left is told its side: see Eagle.standing)
+	eagle.side = signf(dx) if dx != 0.0 or c.caster == null else c.caster.facing
 	eagle.position = line[0] + Vector2(0.0, -80.0)
 	eagle.puppet = rider.is_likeness()
 	eagle.set_multiplayer_authority(rider.get_multiplayer_authority())
@@ -202,6 +205,8 @@ func _eagle(c: SpellCast) -> void:
 ## The hound rises where its master stands and runs their errand; like a raised skeleton it is
 ## driven by the master's machine and only shown on the others.
 func _bloodhound(c: SpellCast) -> void:
+	if c.caster == null:
+		return
 	var master := c.caster
 	var hound: Hound = load(Hound.SCENE).instantiate()
 	hound.name = "Hound_%s_%d" % [master.name, c.number]
@@ -262,7 +267,7 @@ func _sinkhole(c: SpellCast) -> void:
 ## is how fast it falls.
 func _stonefall(c: SpellCast) -> void:
 	var boulder := Boulder.new()
-	boulder.name = Boulder.name_for(c.caster, c.number)
+	boulder.name = c.named("Boulder")
 	boulder.earth = _arena.earth_texture()
 	boulder.caster = c.caster
 	var hangs_at := c.origin
@@ -276,6 +281,8 @@ func _stonefall(c: SpellCast) -> void:
 ## are the same on every machine, so the machines can tell each
 ## other about it; the machine that drives the wizard drives it, and the others only show it.
 func _raise_dead(c: SpellCast) -> void:
+	if c.caster == null:
+		return  # (held up by a will that has left)
 	# (a shadow's skeleton serves the one the shadow is of, and outlasts the shadow)
 	var master: Wizard = c.caster.master if c.caster is ShadowSelf else c.caster
 	var feet := _arena.landing(c.origin)
@@ -283,7 +290,7 @@ func _raise_dead(c: SpellCast) -> void:
 	risen.kind = "basic"
 	risen.master = master
 	risen.roams = true
-	risen.rises = true  # raised from its grave: it climbs out of the ground
+	risen.rises = not c.late  # raised from its grave: it climbs out of the ground
 	risen.puppet = master.is_likeness()
 	risen.name = "Raised_%s_%d" % [c.caster.name, c.number]
 	risen.position = feet

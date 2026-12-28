@@ -14,22 +14,26 @@ var _age := 0.0
 var _ring: Sprite2D
 
 
-## True when a point is inside any ring of silence.
-static func covers(tree: SceneTree, point: Vector2) -> bool:
-	for silence: Silence in tree.get_nodes_in_group("silences"):
-		if silence.mutes(point):
-			return true
-	return false
+## True when any ring of silence meets a body.
+static func covers(tree: SceneTree, body: Node2D) -> bool:
+	var rings := tree.get_nodes_in_group("silences")
+	if rings.is_empty():
+		return false
+	var hitbox := Touching.of(body)
+	return rings.any(func(ring: Silence) -> bool:
+		return Silence.mutes_from(ring.global_position, hitbox))
 
 
-## Whether this ring takes in a point.
-func mutes(point: Vector2) -> bool:
-	return Silence.mutes_from(global_position, point)
+## True when a point is inside any ring: where a sound is listened to.
+static func covers_point(tree: SceneTree, point: Vector2) -> bool:
+	return tree.get_nodes_in_group("silences").any(func(ring: Silence) -> bool:
+		return ring.global_position.distance_to(point) <= RADIUS)
 
 
-## Whether a ring lying at `place` takes in a point (an AI wizard asks it of where it saw one).
-static func mutes_from(place: Vector2, point: Vector2) -> bool:
-	return place.distance_to(point) <= RADIUS
+## Whether a ring lying at `place` meets a hitbox (an AI wizard asks it of where it saw one, with a
+## wizard stood where it thinks of casting).
+static func mutes_from(place: Vector2, hitbox: Touching) -> bool:
+	return hitbox.meets_circle(place, RADIUS)
 
 
 func _ready() -> void:
@@ -70,3 +74,8 @@ func _physics_process(delta: float) -> void:
 
 func danger_at(_point: Vector2) -> bool:
 	return false
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])

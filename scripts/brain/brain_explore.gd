@@ -10,6 +10,7 @@ extends RefCounted
 # tiles looked over for a walk back from where it would go to look
 const WALK_BACK_MOST := 300
 const SQUARE := Vector2i(16, 12)
+const STAND_EVERY := 4  # columns between the places of a square that `places_in` gives
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 # path and walk-back searches for the spots of one frame's thinking: each is a search through the
 # map, so this bounds a frame's cost
@@ -91,6 +92,22 @@ func choose_explore(start: Vector2i) -> bool:
 func weigh_again() -> void:
 	_job = {}
 	_pick = {}
+
+
+## Where it could stand in a square it has had on its screen, taken every few columns (a
+## resolution): places it knows of. (Looked up tile by tile: the nearest point of the map of ways is
+## a search through all of them.)
+func places_in(square: Vector2i) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	if wizard.nav == null or not wizard.nav.has_ground():
+		return places
+	var ground := wizard.nav.ground()
+	for column in range(STAND_EVERY / 2, SQUARE.x, STAND_EVERY):
+		for row in SQUARE.y:
+			var tile := square * SQUARE + Vector2i(column, row)
+			if ground.can_stand(tile):
+				places.append(MoveMap.feet(tile))
+	return places
 
 
 ## Whether there is ground it has never had on its screen, with somewhere to stand, against ground
@@ -215,7 +232,8 @@ func _weigh(tile: Vector2i, start: Vector2i, _best_cost: float) -> Dictionary:
 	# (time lost on a place, and the time what it would be hurt on the way is worth, count as way)
 	var lost := float(brain.goals.progress.lost.get(square_at(tile),
 		0.0)) + harm / maxf(brain.goals.explore_rate(), 0.001)
-	out["cost"] = WorldNav.length(path) + lost * Wizard.SPEED / WizardRoute.TILE
+	out["cost"] = (WorldNav.length(path)
+		+ brain.picture.paces().covered(lost) / WizardRoute.TILE)
 	out["path"] = path
 	return out
 
@@ -243,8 +261,8 @@ func note_sights(delta: float) -> void:
 		# (the halo is drawn round the page where it floats, not at its foot)
 		if (wizard.eyes.rect().grow(PagePickup.GLOW_REACH).has_point(
 				pickup.global_position + Vector2(0.0, -PagePickup.FLOAT))
-				and not SpellTargets.sight_blocked(wizard.get_tree(), at, pickup.global_position,
-					wizard)):
+				and not Sight.blocked(wizard.get_tree(), at, pickup.global_position,
+					wizard, pickup.z_index)):
 			brain.seen_pages[pickup.get_instance_id()] = true
 			brain.notice.mark(pickup)
 	brain.notice.look()
@@ -284,26 +302,10 @@ func square_at(tile: Vector2i) -> Vector2i:
 	return square_of(Vector2(tile * WizardRoute.TILE))
 
 
-## Whether a way to an unexplored square goes only over ground it has seen, and the square itself or
-## ground next to where it stands: a person
-## exploring knows the ground they have seen, not the ground beyond, so they go to the edge of what
-## they know and look. (The map of the ways is
-## the whole world's; this keeps the brain to the part a person would know.)
-func through_known(path: Array[Vector2i], start: Vector2i, target: Vector2i) -> bool:
-	var here := square_of(Vector2(start.x * WizardRoute.TILE, start.y * WizardRoute.TILE))
-	var there := square_of(Vector2(target.x * WizardRoute.TILE, target.y * WizardRoute.TILE))
-	for tile in path:
-		var sq := square_of(Vector2(tile.x * WizardRoute.TILE, tile.y * WizardRoute.TILE))
-		if (seen.has(sq) or (absi(sq.x - there.x) <= 1 and absi(sq.y - there.y) <= 1)
-				or (absi(sq.x - here.x) <= 1 and absi(sq.y - here.y) <= 1)):
-			continue
-		return false
-	return true
-
-
 ## The squares a way may go through when it is looked for over ground it has seen: what it has seen,
 ## and the ground next to where it stands and where
-## it is bound (the same allowance `through_known` makes). A search over these squares only is the
+## it is bound (a person exploring knows the ground they have seen, not the ground beyond). A
+## search over these squares only is the
 ## search a person would make, and far smaller.
 ## The squares are `seen` and what this gives: only the ground beside the two ends, so `seen` is not
 ## copied for each search (it grows with the match).
@@ -326,7 +328,7 @@ func toward_known(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var here := square_at(from)
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
-			# (the ground next to where it stands, as `through_known` has it)
+			# (the ground next to where it stands is known to it)
 			also[here + Vector2i(dx, dy)] = true
 	var path := brain.travel.raw_path(from, to, seen, also)
 	while not path.is_empty() and not seen.has(square_at(path[-1])):
@@ -343,20 +345,48 @@ func _left_open(portal: Dictionary) -> float:
 	return maxf(PortalField.LIFETIME - brain.notice.known_for(portal["id"]), 0.0) * 0.5
 
 
-## The open portal it knows of nearest by the way it must walk, as {"portal", "path"}.
+## The open portal it knows of nearest by the way it must walk, as {"portal", "path", "tiles"}. No
+## way counts as shorter than the straight line (see tiles_to), so they are gone through from the
+## nearest in a straight line, and a way is searched only for one that could still be the nearest:
+## searching to every one of them was most of the cost. Of two as near, the first listed is taken.
 func nearest_portal(start: Vector2i) -> Dictionary:
-	var best := {}
-	for portal: Dictionary in brain.notice.portals():
-		if portal["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
+	var listed: Array = brain.notice.portals()
+	var ahead: Array[Dictionary] = []
+	for k in listed.size():
+		if listed[k]["lift"] > PortalField.JUMPABLE:  # one hung higher than a jump reaches is not for it
 			continue
-		var path: Array[Vector2i] = brain.travel.find_path(start,
-			wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"]))))
+		var tile := _portal_tile(listed[k])
+		ahead.append({"portal": listed[k], "at": k, "to": tile,
+			"line": Vector2(tile - start).length()})
+	ahead.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["line"] < b["line"])
+	var best := {}
+	for next: Dictionary in ahead:
+		if not best.is_empty() and next["line"] > best["tiles"]:
+			break
+		var reach := brain.picture.paces().covered(_left_open(next["portal"]))
+		if reach <= next["line"] * WizardRoute.TILE:  # it closes before anyone could get there
+			continue
+		var path: Array[Vector2i] = brain.travel.find_path(start, next["to"])
+		if path.is_empty():
+			continue
+		var tiles := tiles_to(path, next["to"])
 		# (open long enough to be walked to)
-		if (not path.is_empty() and _left_open(portal) * Wizard.SPEED > WorldNav.length(path)
-				* WizardRoute.TILE and (best.is_empty()
-				or WorldNav.length(path) < WorldNav.length(best["path"]))):
-			best = {"portal": portal, "path": path}
+		if (reach > tiles * WizardRoute.TILE and (best.is_empty() or tiles < best["tiles"]
+				or (tiles == best["tiles"] and next["at"] < best["at"]))):
+			best = {"portal": next["portal"], "path": path, "tiles": tiles, "at": next["at"]}
 	return best
+
+
+## The tile it would stand on to go in by a portal.
+func _portal_tile(portal: Dictionary) -> Vector2i:
+	return wizard.nav.nearest(brain.tile_of(portal["at"] + Vector2(0.0, Portal.RY + portal["lift"])))
+
+
+## How far a place is, in tiles, by a way toward it. A way may stop where the ground it has seen
+## does: what is left counts as the crow flies, as it does for a page it knows no way to. Counted
+## by the way alone, a portal it could only set out for looked nearer than one it could walk into.
+static func tiles_to(path: Array[Vector2i], to: Vector2i) -> float:
+	return WorldNav.length(path) + Vector2(to - path[-1]).length()
 
 
 ## Whether there is a walk from one tile back to another, over ground it has seen (a person does not

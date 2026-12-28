@@ -40,7 +40,8 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 	var harm := (dest_rate + _storm(there)) * horizon + brain.threat.hazard_at(there) * stay
 	harm += brain.threat.still_hit(there, travel, false)
 	var score: float = offense_from(there) * stay - harm + _toward_goal(there)
-	scored.append({"kind": "air", "there": there, "score": score})
+	# (there is no water up here, and so no breath to reckon)
+	scored.append({"kind": "air", "there": there, "score": score, "breath": 0.0})
 
 
 ## A thundercloud stings and strikes whoever is in it.

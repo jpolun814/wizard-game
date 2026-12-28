@@ -11,8 +11,6 @@ extends Node2D
 const CAP := preload("res://art/props/glowcap.png")
 const GREEN := Color(0.55, 1.0, 0.65)
 const GROW_SECONDS := 0.9
-const EAT_REACH := 20.0  # how close, across, a wizard must be to eat it
-const EAT_HEIGHT := 30.0  # and how far above the ground it is eaten from: a jump over it clears it
 const FEED := 1       # how much it raises a wizard's most stamina
 
 var caster: Wizard  # set by the arena before it enters the tree
@@ -23,13 +21,14 @@ var _helps: Dictionary = {}  # the spell's helps at this level, set in _ready
 var _age := 0.0
 var _sprite: Sprite2D
 var _light: PointLight2D
+var _hitbox: DrawnBox  # the size of its picture: whoever touches it eats it
 
 
 func _ready() -> void:
 	_helps = SpellData.spells["Glowcap"].helps_at(level)
 	light_radius = float(_helps["reach"])
 	for other in get_tree().get_nodes_in_group("glowcaps"):
-		if other != self and other.caster == caster:
+		if other != self and caster != null and other.caster == caster:
 			other.queue_free()  # one cap each: a new one replaces the old
 	add_to_group("glowcaps")
 	add_to_group("lights")
@@ -42,6 +41,9 @@ func _ready() -> void:
 	_sprite.offset = Vector2(0, -CAP.get_height() * 0.5 + 1.0)
 	_sprite.scale = Vector2(1.0, 0.05)
 	add_child(_sprite)
+	var picture := Drawn.solid_box(CAP)
+	_hitbox = DrawnBox.of(Rect2(picture.position + _sprite.offset, picture.size))
+	add_child(_hitbox)
 	create_tween().tween_property(_sprite, "scale:y", 1.0,
 		GROW_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if get_tree().get_first_node_in_group("darkness") != null:
@@ -79,8 +81,7 @@ func _look_for_a_mouth() -> void:
 		var wizard := body as Wizard
 		if wizard == null or wizard.dead:
 			continue
-		var offset := wizard.global_position - global_position
-		if absf(offset.x) <= EAT_REACH and offset.y >= -EAT_HEIGHT and offset.y <= 8.0:
+		if _hitbox.touched_by(Touching.of(wizard)):
 			ThingNet.tell(self, [String(wizard.name)])
 			heard([String(wizard.name)])
 			return
@@ -105,3 +106,8 @@ func _draw() -> void:
 	Fx.draw_glow(self, Vector2(0, -16), light_radius * 0.34 * breath * grown,
 		Color(GREEN.r, GREEN.g, GREEN.b, 0.2))
 	Fx.draw_glow(self, Vector2(0, -16), 18.0 * breath * grown, Color(GREEN.r, GREEN.g, GREEN.b, 0.3))
+
+
+## What one who comes in late is told of it (see StandingCasts).
+func standing() -> PackedStringArray:
+	return PackedStringArray(["_age"])
