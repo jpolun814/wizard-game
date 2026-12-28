@@ -8,7 +8,6 @@ extends FloraSpell
 ## jumps passes over. Fire burns it (and whoever is inside falls out).
 
 const WAIT_SECONDS := 60.0
-const REACH := 28.0       # how close to its middle a foot has to come
 const HOLD_SECONDS := 3.0
 const BITES := 3
 const BITE_DAMAGE := 8
@@ -23,6 +22,8 @@ const LURKING := 0.3
 # and takes on the color of the ground and leaves round it: a careful eye finds it
 const LURKING_TINT := Color(0.5, 0.58, 0.46, 0.7)
 const SOIL := 102.0  # the row of a frame the plant's foot stands on
+
+static var _shown: Array[Drawn] = []  # see `lurking_shape`: as drawn, and turned about
 
 var level := 1  # the spell's level when cast (SpellCast.add sets it)
 var bite: float = BITE_DAMAGE  # grown with the level in _ready
@@ -40,6 +41,7 @@ var _picture: AnimatedSprite2D
 var _settling: Tween
 var _sunk := 0.0
 var _facing := -1.0  # which way the mouth points: the art faces left
+var _jaws: Drawn     # what of it shows while it lies in wait: what springs it
 ## Whose sounds it makes (see FloraSpell).
 func spell_owner() -> String:
 	return "Flytrap"
@@ -49,7 +51,6 @@ func _ready() -> void:
 	bite = Spell.grown_for("Flytrap", "bite", BITE_DAMAGE, level)
 	global_position = SpellTargets.drawn_ground(get_world_2d(), global_position)
 	add_to_group("danger")
-	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("timed")
 	_picture = AnimatedSprite2D.new()
 	_picture.sprite_frames = _frames()
@@ -67,11 +68,38 @@ func _ready() -> void:
 	_picture.play("waiting")
 	_picture.speed_scale = 0.0  # it does not sway while it hides
 	add_child(_picture)
+	_jaws = lurking_shape(_picture.flip_h)
 	_sunk = SOIL
 	_sink(SOIL)
 	# it settles into the ground with only its tips showing
 	_settling = create_tween()
 	_settling.tween_method(_sink, SOIL, SOIL * (1.0 - LURKING), 0.5).set_ease(Tween.EASE_OUT)
+
+
+## What shows of a lurking plant above the ground, round its foot: the tips of its open jaws, the
+## waiting frames together.
+static func lurking_shape(flipped: bool) -> Drawn:
+	var frames: Array[Texture2D] = []
+	for k in 3:
+		var frame := AtlasTexture.new()
+		frame.atlas = PLANT
+		frame.region = Rect2(k * FRAME, 0, FRAME, FRAME)
+		frames.append(frame)
+	if _shown.is_empty():
+		var sunk := FRAME * 0.5 - SOIL + SOIL * (1.0 - LURKING)
+		var above := PackedVector2Array([Vector2(-FRAME, -FRAME), Vector2(FRAME, -FRAME),
+			Vector2(FRAME, 0.0), Vector2(-FRAME, 0.0)])
+		var out: Array[PackedVector2Array] = []
+		for frame in frames:
+			for piece in Drawn.traced(frame):
+				var laid: PackedVector2Array = Transform2D(0.0,
+					Vector2(-FRAME * 0.5, -FRAME * 0.5 + sunk)) * piece
+				out.append_array(Geometry2D.intersect_polygons(laid, above))
+		var mirrored: Array[PackedVector2Array] = []
+		for outline in out:
+			mirrored.append(Transform2D.FLIP_X * outline)
+		_shown = [Drawn.new(out), Drawn.new(mirrored)]
+	return _shown[int(flipped)]
 
 
 ## Puts the plant down into the soil by so many rows of its picture: the ground cuts off what is
@@ -108,12 +136,11 @@ func _physics_process(delta: float) -> void:
 			pass
 
 
-## Who is standing on the plant: anyone on the ground within reach, not in the air over it.
+## Who has touched what shows of the plant: anyone who steps on it, not one who jumps over it.
 func _prey() -> Node2D:
+	var at := Transform2D(0.0, global_position)
 	for body in SpellTargets.all(get_tree()):
-		var feet: Vector2 = body.global_position
-		if (absf(feet.x - global_position.x) <= REACH and feet.y >= global_position.y - 20.0
-				and feet.y <= global_position.y + 12.0):
+		if _jaws.meets(Touching.of(body), at):
 			return body
 	return null
 
@@ -229,8 +256,7 @@ func _let_go() -> void:
 
 
 func danger_at(point: Vector2) -> bool:
-	return (_state == "waiting" and absf(point.x - global_position.x) < REACH + 12.0
-			and absf(point.y - global_position.y) < 30.0)
+	return _state == "waiting" and _jaws.would_touch(Transform2D(0.0, global_position), point)
 
 
 ## This spell is one cast, and so one source of harm: it cannot hit the same wizard again for a
