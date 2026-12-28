@@ -182,7 +182,7 @@ func test_every_quick_dip_in_the_swelling_flame_and_past_a_closing_wall_costs() 
 	var past := Vector2(walls.safe_left() - 40.0, _spot.y)
 	# (closed in this far they are past the usual spot, so it stands inside them between dips, and the
 	# flame is brought to it there)
-	_spot = Vector2(walls.safe_left() + 40.0, _spot.y)
+	_spot = Vector2(200.0, _spot.y)  # (inside the walls, and clear of the room's own lava pit)
 	_me.global_position = _spot
 	var dips: Array[Array] = [
 		["the flame", Pond.LAVA_DAMAGE,

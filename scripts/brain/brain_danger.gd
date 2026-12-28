@@ -38,7 +38,7 @@ func scorched() -> bool:
 	if wizard.lava_proof():
 		return false
 	for node in wizard.get_tree().get_nodes_in_group("danger"):
-		if node is Pond and node.molten() and node.holds(wizard):
+		if node is Pond and node.molten() and PondQueries.touches(node, Touching.of(wizard)):
 			return true
 	return false
 
@@ -122,8 +122,12 @@ func _takes_me(node: Node, point: Vector2) -> bool:
 	var form := FormBody.of(wizard)
 	if form == "" or node.is_in_group(&"by_middle"):
 		return false
+	# (lava says yes of a step below too, for whoever would fall in: a wide body's sides may hang
+	# over a pit and stay dry, so they are asked only where they would be in it)
+	var pool := node as Pond
 	for off in FormBody.asked(form):
-		if node.danger_at(point + off):
+		if (pool.molten() and PondQueries.would_touch(pool, point + off) if pool != null
+				else node.danger_at(point + off)):
 			return true
 	return false
 
