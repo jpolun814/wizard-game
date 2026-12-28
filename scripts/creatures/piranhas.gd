@@ -98,7 +98,8 @@ func _physics_process(delta: float) -> void:
 				return
 		else:
 			_dry = 0.0
-	var prey := _prey()
+	var prey := _prey()  # (whom they chase; whom they bite is whoever a fish touches)
+	var bodies := SpellTargets.all(get_tree())
 	for fish in _fish:
 		var sprite: AnimatedSprite2D = fish["sprite"]
 		fish["bite"] = maxf(fish["bite"] - delta, 0.0)
@@ -129,16 +130,16 @@ func _physics_process(delta: float) -> void:
 		fish["pos"] = pos
 		sprite.position = pos.round()  # drawn on whole pixels, so it does not shimmer
 		# (from where it is drawn, once it has swum there)
-		if chasing and fish["bite"] <= 0.0 and _bite(sprite.position, prey):
+		if fish["bite"] <= 0.0 and _bite(sprite.position, bodies):
 			fish["bite"] = BITE_GAP
 		sprite.flip_h = fish["dir"] > 0.0  # the picture faces left
 
 
-## A fish at `pos` bites the first of the prey it touches.
-func _bite(pos: Vector2, prey: Array) -> bool:
+## A fish at `pos` bites the first body it touches.
+func _bite(pos: Vector2, bodies: Array) -> bool:
 	var at := Transform2D(PI * 0.5, to_global(pos))
-	for body: Node2D in prey:
-		if Touching.touches(_body, at, body):
+	for body: Node2D in bodies:
+		if SpellTargets.affects(body) and Touching.touches(_body, at, body):
 			SpellTargets.hurt(body, BITE, "Water")
 			Fx.burst(get_parent(), SpellTargets.center_of(body), Color("#a02020"), 5, 80.0, 0.3)
 			return true
