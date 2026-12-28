@@ -382,7 +382,7 @@ func _way_on() -> bool:
 ## pond it has seen is remembered where it was (water that came and went while it looked away is not
 ## known). Asked with its hitbox stood there, as the water itself asks.
 func _water_at(feet: Vector2) -> bool:
-	var stood := SupposedWizard.wizard_at(feet)
+	var stood := SupposedWizard.wizard_at(feet, FormBody.of(wizard))
 	if wizard.eyes.sees_point(stood.bounds.get_center()):
 		return Elements.washed(wizard.get_tree(), stood)
 	for row: BrainNotice.Remembered in brain.notice.perils_known():
