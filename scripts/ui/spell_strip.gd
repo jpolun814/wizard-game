@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 		_last_ledger_id = lid
 		_last_version = ledger.version
 		_rebuild(ledger)
-	_animate_overload(ledger.over_cap())
+	_animate_overload(SpellbookCap.over_cap(ledger))
 
 
 ## Rattles and pulses the counter & excess boxes when holding more than SOFT_CAP unique spells.
@@ -179,9 +179,9 @@ func _rebuild(ledger: Ledger) -> void:
 		child.free()
 	_over_boxes.clear()
 	_over_base.clear()
-	var count := ledger.unique_count()
+	var count := SpellbookCap.unique_count(ledger)
 	_count_label.text = "%d/%d" % [count, Ledger.SOFT_CAP]
-	var over := ledger.over_cap()
+	var over := SpellbookCap.over_cap(ledger)
 	_count_label.add_theme_color_override("font_color",
 		Color("#ff5a52") if over > 0 else Color("#f0e4c8"))
 	if _cap_line != null:

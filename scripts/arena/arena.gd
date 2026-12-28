@@ -46,8 +46,6 @@ var tiled_ground := false
 # the part of the world a screen may show: the camera's limits (see Interest)
 var view_limits := Rect2()
 
-var _lights: Array = []  # (see lights_now)
-var _lights_frame := -1000
 var _hidden_by_user := {}  # modules the player manually clicked to hide
 var _minimap: Minimap
 var _eye: ScryingEye  # the window of the Chant of the Scrying Eye, bottom right
@@ -77,16 +75,6 @@ static func of(node: Node) -> Arena:
 			return up as Arena
 		up = up.get_parent()
 	return null
-
-
-## Every point light in this scene, looked for again every `every` physics frames (the search walks
-## the whole scene, and every wizard's eyes ask).
-func lights_now(every: int) -> Array:
-	var frame := Engine.get_physics_frames()
-	if frame - _lights_frame >= every or frame < _lights_frame:
-		_lights_frame = frame
-		_lights = find_children("*", "PointLight2D", true, false)
-	return _lights
 
 
 func _ready() -> void:
@@ -329,7 +317,7 @@ func _page_sacrificed(wizard_name: String, page: String) -> void:
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
 	if wizard == null or wizard.dead:
 		return
-	var removed := wizard.ledger.sacrifice(page)
+	var removed := SpellbookCap.sacrifice(wizard.ledger, page)
 	if removed <= 0:
 		return
 	wizard.mending.give_at_once(Ledger.SACRIFICE_HEAL)

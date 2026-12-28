@@ -249,7 +249,8 @@ func _page_end() -> void:
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 44.0), "#%d of %d" % [placement, field],
 		HORIZONTAL_ALIGNMENT_CENTER, width, 54, TEXT)
 	f.draw_string(Lettering.PIXEL, Vector2(left, _center.y + 88.0),
-		"Survived  %s" % LibraryScreen.clock(int(data.seconds)), HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
+		"Survived  %s" % LibraryScreen.clock(int(data.seconds)),
+		HORIZONTAL_ALIGNMENT_CENTER, width, 27, DIM)
 
 
 ## The tally: the plain numbers.
@@ -328,7 +329,8 @@ func _chart(lines: Array, stepped := false) -> void:
 			str(roundi(top * step / 4.0)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, DIM)
 	f.draw_string(Lettering.PIXEL, Vector2(plot.position.x, plot.end.y + 22.0), "0:00",
 		HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, DIM)
-	f.draw_string(Lettering.PIXEL, Vector2(plot.end.x - 60.0, plot.end.y + 22.0), LibraryScreen.clock(int(last)),
+	f.draw_string(Lettering.PIXEL, Vector2(plot.end.x - 60.0, plot.end.y + 22.0),
+		LibraryScreen.clock(int(last)),
 		HORIZONTAL_ALIGNMENT_RIGHT, 60.0, 18, DIM)
 	_charts.append({"plot": plot, "last": last, "top": top, "lines": lines})
 	var key_x := _center.x - 48.0 * lines.size()

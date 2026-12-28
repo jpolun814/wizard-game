@@ -83,7 +83,7 @@ func shake(amount: float) -> void:
 ## GameCamera.shake_px is for a person. Includes spellbook overload wobble when over SOFT_CAP.
 func shake_px() -> float:
 	var trauma_px := _trauma * _trauma * GameCamera.MAX_OFFSET * GameCamera.gain(wizard.get_tree())
-	var overload := wizard.ledger.overload_px() if wizard != null and wizard.ledger != null else 0.0
+	var overload := SpellbookCap.overload_px(wizard.ledger) if wizard != null else 0.0
 	return trauma_px + overload
 
 
@@ -242,7 +242,7 @@ func _lights_now() -> Array:
 	# (the lights are the scene's, looked for once for every wizard in it)
 	var arena := wizard.get_parent() as Arena
 	if arena != null:
-		return arena.lights_now(LIGHTS_EVERY)
+		return ArenaLights.in_scene(arena, LIGHTS_EVERY)
 	return wizard.get_tree().root.find_children("*", "PointLight2D", true, false)
 
 

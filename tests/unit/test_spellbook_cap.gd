@@ -15,22 +15,22 @@ func test_soft_cap_counts_unique_only_and_ignores_lobby() -> void:
 	ledger.learn("Ignite")
 	ledger.learn("chant:rift")
 	ledger.learn("chant:mending")
-	assert_eq(ledger.unique_count(), 3)
+	assert_eq(SpellbookCap.unique_count(ledger), 3)
 	assert_eq(ledger.copies("Ignite"), 3)
-	assert_eq(ledger.over_cap(), 0)
-	assert_eq(ledger.overload_px(), 0.0)
+	assert_eq(SpellbookCap.over_cap(ledger), 0)
+	assert_eq(SpellbookCap.overload_px(ledger), 0.0)
 
 	var lobby := Ledger.complete()
-	assert_eq(lobby.unique_count(), 0)
-	assert_eq(lobby.over_cap(), 0)
-	assert_eq(lobby.overload_px(), 0.0)
+	assert_eq(SpellbookCap.unique_count(lobby), 0)
+	assert_eq(SpellbookCap.over_cap(lobby), 0)
+	assert_eq(SpellbookCap.overload_px(lobby), 0.0)
 
 
 func test_overload_scales_past_soft_cap() -> void:
-	assert_eq(Ledger.overload_for(0), 0.0)
-	var at_plus_one := Ledger.overload_for(1)
-	var at_plus_five := Ledger.overload_for(5)
-	var at_far_over := Ledger.overload_for(13)
+	assert_eq(SpellbookCap.overload_for(0), 0.0)
+	var at_plus_one := SpellbookCap.overload_for(1)
+	var at_plus_five := SpellbookCap.overload_for(5)
+	var at_far_over := SpellbookCap.overload_for(13)
 	assert_gt(at_plus_one, 0.0)
 	assert_lt(at_plus_one, 1.5)
 	assert_gt(at_plus_five, at_plus_one)
@@ -44,12 +44,12 @@ func test_sacrifice_removes_all_copies_and_allows_last_spell() -> void:
 	ledger.learn("Ignite")
 	ledger.learn("Ignite")
 	var v0 := ledger.version
-	var removed := ledger.sacrifice("Ignite")
+	var removed := SpellbookCap.sacrifice(ledger, "Ignite")
 	assert_eq(removed, 4)
 	assert_false(ledger.knows("Ignite"))
-	assert_eq(ledger.unique_count(), 0)
+	assert_eq(SpellbookCap.unique_count(ledger), 0)
 	assert_gt(ledger.version, v0)
-	assert_eq(ledger.sacrifice("Ignite"), 0)
+	assert_eq(SpellbookCap.sacrifice(ledger, "Ignite"), 0)
 
 
 func test_void_portal_merges_and_clears() -> void:
@@ -82,7 +82,8 @@ func test_void_portal_open_stays_in_arrow_group() -> void:
 	add_child_autofree(vp)
 	vp.open_at(Vector2(120.0, 240.0))
 	assert_eq(vp.state, VoidPortal.OPEN)
-	assert_true(vp.is_in_group(&"void_portals"), "open portal must stay in void_portals for EdgeArrows")
+	assert_true(vp.is_in_group(&"void_portals"),
+		"open portal must stay in void_portals for EdgeArrows")
 	vp.clear()
 	assert_false(vp.is_in_group(&"void_portals"))
 

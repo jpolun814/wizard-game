@@ -512,7 +512,8 @@ func _rule(color := PAPER_DARK) -> ColorRect:
 func _school_row(school: String, mouse_scale := 1.0, name_size := 36) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	row.add_child(MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0), SpellData.SCHOOL_COLORS[school], mouse_scale))
+	row.add_child(MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0),
+		SpellData.SCHOOL_COLORS[school], mouse_scale))
 	var name := _title_label(SpellData.school_name(school), name_size, TEXT_INK, false)
 	# a short name must keep its full width, or the row mis-centers
 	name.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -759,7 +760,8 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 	column.add_child(preview)
 	column.add_child(_ink(s.effect, 22, TEXT_INK))
 	var level := _ledger().level(spell_name)
-	var mouse := MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0), SpellData.SCHOOL_COLORS[school])
+	var mouse := MouseIcon.new(SpellData.SCHOOL_BUTTONS.get(school, 0),
+		SpellData.SCHOOL_COLORS[school])
 	_foot(column, [s.heal_line(level) if s.heals() else s.damage_line(level), s.cost_line(level)],
 		s.applies,
 		s.removes, mouse,

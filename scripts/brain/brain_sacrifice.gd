@@ -4,7 +4,7 @@ extends RefCounted
 ## Lets an AI wizard decide whether to sacrifice a page from its spellbook using the same shared
 ## picture and worth scoring as the rest of the brain (`BrainWorth`).
 ##
-## A sacrifice is chosen when its benefit—shedding spellbook overload wobble (`Ledger.overload_for`)
+## A sacrifice is chosen when its benefit—shedding overload wobble (`SpellbookCap.overload_for`)
 ## plus the +10 max stamina heal (capped by missing max stamina)—beats the worth of the weakest
 ## held page. Already-settled lasting chants keep their gift after leaving the book, so sacrificing
 ## one costs nothing.
@@ -13,7 +13,7 @@ static func consider(brain: WizardBrain) -> void:
 	var wizard := brain.wizard
 	if wizard == null or wizard.dead or wizard.ledger == null or wizard.ledger.everything:
 		return
-	var over := wizard.ledger.over_cap()
+	var over := SpellbookCap.over_cap(wizard.ledger)
 	if over <= 0:
 		return
 	var arena := wizard.get_parent() as Arena
@@ -22,7 +22,7 @@ static func consider(brain: WizardBrain) -> void:
 	if Net.online() and not Net.is_host():
 		return
 	# What sacrificing any single page gains: overload relief plus usable healing.
-	var wobble_relief := Ledger.overload_for(over) - Ledger.overload_for(over - 1)
+	var wobble_relief := SpellbookCap.overload_for(over) - SpellbookCap.overload_for(over - 1)
 	var missing := maxf(0.0, Wizard.MAX_STAMINA - wizard.max_stamina)
 	var heal_gain := minf(Ledger.SACRIFICE_HEAL, missing)
 	var best_page := ""

@@ -148,39 +148,3 @@ func set_test_level(page: String, value: int) -> void:
 ## How many pages are held.
 func count() -> int:
 	return Pages.every().size() if everything else pages.size()
-
-
-## How many unique spells/chants count toward SOFT_CAP. Duplicate copies do not count.
-## In the waiting room (`everything`), returns 0 so the player is not punished while browsing.
-func unique_count() -> int:
-	return 0 if everything else pages.size()
-
-
-## How many unique spells are held past SOFT_CAP (0 when at or under the cap).
-func over_cap() -> int:
-	return maxi(0, unique_count() - SOFT_CAP)
-
-
-## How strongly carrying `over` unique spells past SOFT_CAP shakes the view/hand, in pixels.
-static func overload_for(over: int) -> float:
-	if over <= 0:
-		return 0.0
-	# Very minor at +1 (~0.8 px), growing steadily until +13 (20 spells, ~16 px) is hard to use.
-	return clampf(0.8 * over + 0.035 * over * over, 0.0, 28.0)
-
-
-## Current spellbook overload shake amplitude in pixels for this ledger.
-func overload_px() -> float:
-	return overload_for(over_cap())
-
-
-## Sacrifices a page and all of its copies/levels from this book. Returns how many copies were
-## removed (0 when the page is not held or in the waiting room).
-func sacrifice(page: String) -> int:
-	if everything or not pages.has(page):
-		return 0
-	var removed := int(pages[page])
-	pages.erase(page)
-	test_levels.erase(page)
-	version += 1
-	return removed

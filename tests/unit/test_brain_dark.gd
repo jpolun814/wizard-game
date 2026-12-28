@@ -65,6 +65,6 @@ func test_another_s_darkvision_does_not_make_a_light_of_its_own_worthless() -> v
 
 ## The lights of the room are looked for only now and then: here, at once.
 func _forget_lights() -> void:
-	_lab._lights_frame = -1000
+	ArenaLights.clear(_lab)
 	_me.eyes._lights_frame = -1
 	_rival.eyes._lights_frame = -1

@@ -55,6 +55,7 @@ var pages := WorldPages.new(self)
 var match_end := MatchEnd.new(self)
 var stages := WorldStages.new(self)
 var safe_spot := Vector2.ZERO  # the last place the wizard stood on firm ground
+var void_portal: VoidPortal
 var _ponds := []
 var _nav_waiting := false
 # the tiles of the ground that pits have taken away, so the map of the ways can be made again
@@ -70,7 +71,6 @@ var _leap_task := -1
 var _dark: CanvasModulate
 var _backdrops := {}  # place -> Backdrop
 var _buried := 0.0              # how long the wizard has been inside rock
-var void_portal: VoidPortal
 
 
 ## The stats screen is the screen's too: a stroke drawn on it is no cast in the world behind it.

@@ -59,7 +59,7 @@ static func _player_overload_px(tree: SceneTree) -> float:
 	var player := tree.get_first_node_in_group("player") as Wizard
 	if player == null or player.dead or player.ledger == null:
 		return 0.0
-	return player.ledger.overload_px()
+	return SpellbookCap.overload_px(player.ledger)
 
 
 ## 1 normally, and more while an Earthquake lasts.
