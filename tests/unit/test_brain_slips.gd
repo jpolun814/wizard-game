@@ -19,6 +19,9 @@ var _got: Array[String] = []
 func before_each() -> void:
 	await super()
 	_me.ledger = Ledger.complete()
+	# (only what each stroke is read as is asked: nothing is to be cast in the shared room)
+	for wired: Dictionary in _me.caster.cast_resolved.get_connections():
+		_me.caster.cast_resolved.disconnect(wired["callable"])
 	_me.caster.cast_resolved.connect(func(spell: String, _t: String, _o: Vector2, _a: float,
 			_i: Dictionary) -> void: _got.append(spell))
 	_me.caster.read_lag = 0
