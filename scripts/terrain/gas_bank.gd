@@ -102,13 +102,24 @@ func _physics_process(delta: float) -> void:
 			body.take_damage(DAMAGE, false, true)  # no grace between breaths, but a Barrier keeps it off
 
 
-## True when a fire touches the gas.
+## True when a fire touches the gas: its flames as they are drawn (lava as it lies; a flame that
+## says no shape, as big as it says it is) against the gas in the passage.
 func _burning() -> bool:
-	for fire in FireQueries.fire_points(get_tree()):
-		var at: Vector2 = fire["at"]
-		for point in _points:
-			if at.distance_to(point) < maxf(fire["size"], 0.0) + 36.0:
+	var fires := get_tree().get_nodes_in_group("fires")
+	if fires.is_empty():
+		return false
+	var gas := Touching.of(self)
+	for fire: Node2D in fires:
+		if fire is Pond:
+			if PondQueries.touches(fire, gas):
 				return true
+		elif fire.has_method("flame_shape"):
+			if fire.flame_shape().meets_any(gas):
+				return true
+		elif fire.has_method("fire_profile"):
+			for point: Dictionary in fire.fire_profile():
+				if gas.meets_circle(point["at"], maxf(point["size"], 0.0)):
+					return true
 	return false
 
 
