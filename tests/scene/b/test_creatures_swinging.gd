@@ -245,6 +245,9 @@ func test_a_golems_smash_tells_a_wizard_driven_elsewhere_to_be_thrown_once() -> 
 	var sent := RpcRecorder.new()
 	get_tree().set_multiplayer(sent, far.get_path())
 	far.set_multiplayer_authority(2)
+	# Simulate the GROUNDED mark the remote owner replicates while standing (offline tell_others
+	# is skipped).
+	far.marks |= Wizard.GROUNDED
 	golem.golem._land_smash()
 	var throws: Array = sent.calls.filter(func(call: Array) -> bool:
 		return call[0] == &"_struck_elsewhere").map(func(call: Array) -> Vector2: return call[1][2])

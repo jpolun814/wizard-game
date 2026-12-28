@@ -179,9 +179,11 @@ func test_jolt_reaches_the_heights_its_line_crosses() -> void:
 func test_no_shot_through_rock_the_middle_sees_past() -> void:
 	_me.facing = 1.0
 	_me.look_dir = 0.0  # (a cast leaves it turned)
-	_hang(Vector2(270.0, 0.0))
-	await wait_physics_frames(2)
 	var gem := WizardStance.launch_tip(_me) - _me.center()
+	# Hang the foe straight above the gem so the gem->foe line is separated horizontally from the
+	# center->foe line regardless of release-pose height (273cfdf0 lowered gem.y to ~0).
+	_hang(Vector2(gem.x, -160.0))
+	await wait_physics_frames(2)
 	_brain.clock += 5.0
 	_me.eyes.snap()
 	_brain._sense(0.3)
@@ -190,13 +192,11 @@ func test_no_shot_through_rock_the_middle_sees_past() -> void:
 	var rock := StaticBody2D.new()
 	var holder := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(16.0, 4.0)
+	shape.size = Vector2(4.0, 16.0)
 	holder.shape = shape
 	rock.add_child(holder)
 	_lab.add_child(rock)
-	# (on the line from the gem to their middle, over the line from middle to middle)
-	rock.global_position = _me.center() + Vector2(100.0,
-		lerpf(gem.y, 0.0, (100.0 - gem.x) / (270.0 - gem.x)))
+	rock.global_position = _me.center() + Vector2(gem.x, -40.0)
 	await wait_physics_frames(2)
 	assert_true(_brain.danger.clear_line(_me.center(), foe["center"]), "the middle sees them")
 	assert_false(_brain.attack.possible("Eldritch Blast", foe), "rock across the line of the shot")
