@@ -5,8 +5,9 @@ extends Node2D
 ## toward each other, a little at a time, until the wizards who are left
 ## share a space too small to keep away from one another (owner, 2026-11-23: the worlds are to
 ## shrink so that the wizards have to fight). Anyone outside the safe stretch is
-## hurt every half second, whoever they are. The stretch is worked out from this node's own age, so
-## the same on every machine that began the world together.
+## hurt every half second, whoever they are. The stretch is worked out from the world's stage_time
+## (synced from the host in a network game), so it stays aligned across machines and with
+## PortalField.
 ## Each end is a wall of fire (the game's own fire pictures, stood in a column on the camera's view)
 ## with a pall of dark smoke behind it (owner, 2026-11-24: the first red veil was not thematic).
 
@@ -62,10 +63,10 @@ func safe_right_at(age: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	_age += delta
+	var world := get_parent() as World
+	_age = world.stage_time if world != null else _age + delta
 	if not _warned and _age >= (GRACE - WARN) * state.hurry:
 		_warned = true
-		var world := get_parent() as World
 		if world != null and world.hud != null:
 			world.hud.banner("The walls are closing in")
 	if closed() <= 0.0:
