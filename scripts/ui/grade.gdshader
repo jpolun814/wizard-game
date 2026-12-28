@@ -9,10 +9,15 @@ uniform vec3 light_tint = vec3(1.04, 0.99, 0.94);
 uniform float saturation : hint_range(0.0, 1.5) = 0.9;
 uniform float shadow_lift : hint_range(0.0, 1.0) = 0.55;
 uniform float vignette : hint_range(0.0, 1.0) = 0.38;
+uniform float desaturate : hint_range(0.0, 1.0) = 0.0;  // graveyard cool-gray wash (merged to save a screen copy)
 
 void fragment() {
 	vec3 color = texture(screen_texture, SCREEN_UV).rgb;
 	float gray = dot(color, vec3(0.299, 0.587, 0.114));
+	if (desaturate > 0.0) {
+		color = mix(color, vec3(gray * 0.96, gray * 0.99, gray * 1.04), desaturate);
+		gray = dot(color, vec3(0.299, 0.587, 0.114));
+	}
 	color = mix(vec3(gray), color, saturation);
 	// The blacker a pixel is, the more of the shared shadow color it takes.
 	float dark = 1.0 - smoothstep(0.0, 0.28, gray);

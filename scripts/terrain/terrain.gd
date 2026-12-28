@@ -317,7 +317,7 @@ func _build_contour() -> void:
 ## dug.
 ## How deep a pit is at a place across it, as a share of its depth: `u` is 0 at its left side and 1
 ## at its right. A pit with no profile has steep
-## walls and a flat floor; one with a profile (see Sinkhole.profile_of) is the shape of what was
+## walls and a flat floor; one with a profile (see Sinkhole.fit) is the shape of what was
 ## drawn.
 static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 	if profile.is_empty():

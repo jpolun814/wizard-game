@@ -385,6 +385,7 @@ func _learn_bond(id: String, bell_name: String, wizard_name: String, school: Str
 		"at": at})
 	var old: String = wizard.ledger.familiar
 	wizard.ledger.set_familiar(school)
+	wizard.pose.play_once("beckon")
 	if bell != null and not bell.endless:
 		bell.queue_free()
 	# the familiar put aside leaves its bell on the spot, but never in the waiting room or the lab,
@@ -434,6 +435,7 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 				coming.append(each)
 	var from := pickup.global_position + Vector2(0.0, -PagePickup.FLOAT)
 	var page := pickup.take(wizard.ledger, read_names)
+	wizard.pose.play_once("pickup")
 	# only a page the book did not have yet flies in and is named: a copy of a known spell shows its
 	# new level as a line over the reader instead (`PagePickup.take`)
 	if not coming.is_empty():
@@ -448,7 +450,6 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 		_on_page_found(page)
 
 
-## The land the map is in.
 ## A point lifted out of any rock it is in. The waiting room has no rock to be in; a world overrides
 ## this.
 func lifted_out_of_rock(point: Vector2) -> Vector2:

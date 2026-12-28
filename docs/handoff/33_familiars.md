@@ -1,6 +1,6 @@
 # 33. Familiars (design, 2026-12-13)
 
-**Status:** agreed with the owner in conversation on 2026-12-13. The art is drawn. **Nothing is in the game.** Build it only after the owner has played spell levels, and before charging (`32_charging_and_levels.md`). The build steps are in `33b_familiars_build.md`.
+**Status:** record (2026-12-13). Familiars and bells are built in `scripts/wizard/familiar.gd` and `scripts/terrain/familiar_bell.gd`; trust the code where this differs.
 
 ## What it is
 
@@ -15,7 +15,7 @@ It began as school weapons. The owner changed it to familiars so an unchanged we
 | Pyromancy (Fire) | drake | `fire_drake.png` | floats | yes |
 | Aquamagy (Water) | jelly | `water_jelly.png` | floats | no |
 | Aerokinesis (Air) | sylph | `air_sylph.png` | floats | yes |
-| Terramancy (Earth) | tortoise | `earth_tortoise.png` | walks | no |
+| Terramancy (Earth) | badger | `earth_badger.png` | walks | no |
 | Druidry (Flora) | mandrake | `flora_mandrake.png` | walks (its picture hops) | no |
 | Umbramancy (Shadow) | raven | `shadow_raven.png` | floats | no |
 | Necromancy (Blood) | corpse candle | `blood_corpse_candle.png` | floats | yes |

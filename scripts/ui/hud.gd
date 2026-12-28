@@ -66,7 +66,7 @@ func _ready() -> void:
 func _lay_on_parchment(rows: GridContainer) -> void:
 	var sheet := PanelContainer.new()
 	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	sheet.theme_type_variation = &"Parchment"  # (the look is the theme's: ui/theme.tres)
+	sheet.theme_type_variation = &"Parchment"  # (the look is the theme's: ui/theme_gothic.tres)
 	var box: Node = rows.get_parent()
 	box.add_child(sheet)
 	box.move_child(sheet, rows.get_index())
@@ -170,8 +170,6 @@ func _on_leave() -> void:
 	host.go(Net.MENU)
 
 
-## Words shown at the bottom of the pause screen, such as the incantation that names this world.
-## Empty hides them.
 ## The match is over for the person: a button stays on the screen to pull its stats up again.
 func offer_stats() -> void:
 	$StatsButton.visible = true

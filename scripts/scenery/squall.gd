@@ -50,4 +50,8 @@ func _process(_delta: float) -> void:
 func _process_body(_delta: float) -> void:
 	# A lightning flash lights the whole view through the dark, as it lifts an Eclipse's
 	# (ScreenFlash.lifting).
-	_veil.color = Color(tint, level() * strength * (1.0 - ScreenFlash.lifting(get_tree())))
+	var a := level() * strength * (1.0 - ScreenFlash.lifting(get_tree()))
+	var show := a > 0.001
+	_veil.visible = show
+	if show:
+		_veil.color = Color(tint, a)

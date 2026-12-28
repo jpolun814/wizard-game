@@ -70,8 +70,8 @@ func _flaming_sphere(c: SpellCast) -> void:
 	ball.caster = c.caster
 	ball.direction = c.side()
 	# conjured at the gem, and it drops to the ground and rolls; with a wall or someone in between, in
-	# the caster's own body (see SpellCast.start_of)
-	ball.global_position = c.start()
+	# the caster's own body (see SpellCast.start_of), or origin if hidden likeness (#308)
+	ball.global_position = c.origin if WizardNet.hidden_likeness(c.caster) else c.start()
 	c.add(ball)
 
 
@@ -195,6 +195,8 @@ func _tide_surf(c: SpellCast) -> void:
 
 func _sneak(c: SpellCast) -> void:
 	WizardStatus.fade_from_sight(c.caster, 20.0)
+	if WizardNet.hidden_likeness(c.caster):
+		return
 	# (the same sound as before, now the spell's own)
 	Sfx.cue("Sneak", "fade", c.caster.center(), -6.0)
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Shadow"], 14, 90.0, 0.5, true)
@@ -203,6 +205,8 @@ func _sneak(c: SpellCast) -> void:
 func _obsidian_armor(c: SpellCast) -> void:
 	WizardStatus.raise_obsidian(c.caster,
 		Motion.number_level("Obsidian Armor", "state", "for", c.level))
+	if WizardNet.hidden_likeness(c.caster):
+		return
 	Fx.burst(_arena, c.caster.center(), Color(0.45, 0.4, 0.6), 16, 120.0, 0.5, true)
 	Sfx.cue("Obsidian Armor", "glass", c.caster.center())
 
@@ -217,6 +221,8 @@ func _golem(c: SpellCast) -> void:
 
 func _adrenaline(c: SpellCast) -> void:
 	WizardStatus.grant_adrenaline(c.caster, c.grown("seconds", 10.0))
+	if WizardNet.hidden_likeness(c.caster):
+		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 14, 150.0, 0.5, true)
 	Sfx.cue("Adrenaline", "heartbeat", c.caster.center())
 
@@ -225,6 +231,8 @@ func _crimson_veil(c: SpellCast) -> void:
 	if not c.caster.is_likeness():
 		# (the machine that takes the blows keeps the count, and tells the others: see WizardNet.share)
 		c.caster.veil = c.grown_int("blows", Wizard.VEIL_BLOWS)
+	if WizardNet.hidden_likeness(c.caster):
+		return
 	Fx.burst(_arena, c.caster.center(), SpellData.SCHOOL_COLORS["Blood"], 16, 120.0, 0.5, true)
 	Sfx.cue("Crimson Veil", "blood", c.caster.center(), -4.0)
 

@@ -591,12 +591,13 @@ func _searched(from: Vector2i, to: Vector2i, only: Dictionary,
 	var key := [to, not (only.is_empty() and also.is_empty())]
 	if _ways.has(key):
 		var cached: Array = _ways[key]
-		if not cached.is_empty():
-			var idx := cached.find(from)
-			if idx >= 0:
-				var sliced: Array[Vector2i] = []
-				sliced.assign(cached.slice(idx))
-				return sliced
+		if cached.is_empty():
+			return []
+		var idx := cached.find(from)
+		if idx >= 0:
+			var sliced: Array[Vector2i] = []
+			sliced.assign(cached.slice(idx))
+			return sliced
 	# the time that a tile of walking is worth is the same for every edge of one search: it is worked
 	# out once here, not per edge in _toll
 	_toll_rate = maxf(maxf(brain.goals.rate, brain.goals.explore_rate()), 0.001)

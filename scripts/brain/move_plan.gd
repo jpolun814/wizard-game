@@ -13,7 +13,6 @@ const CLIMB_SPEED := VineHold.CLIMB_SPEED
 # a mean stay and a mean swing: how long it expects to wait
 const STAIR_WAIT := (SwingStair.HOLD_LEAST + SwingStair.HOLD_MOST + SwingStair.SWING_LEAST
 	+ SwingStair.SWING_MOST) * 0.5
-const FLOOR_TILES := MoveMap.TILE
 # seconds after it could first cast in the air that it thinks of doing it
 const AIR_CASTS := [0.0, 0.2, 0.4]
 # effort (see work) for each simulated step of a flight: one place's worth for about 10 steps (about
@@ -65,14 +64,11 @@ var flights := 0
 var effort := 0.0
 var most_places := 4000
 
-var _keep := 0.0                   # stamina it would rather not go under
 var _most := Wizard.MAX_STAMINA
 var _fallen := {}   # leaps it has fallen short of (see BrainTravel.leap_again)
 # casts that did not carry it where it reckoned (see cast_key): it does not trust to them again
 var _failed := {}
 var _kit: PlanKit
-# what standing on a tile costs, in seconds (thorns, lava), where that is asked
-var _price := Callable()
 var _paces: BrainPace  # how the body walks, over the time of the way (see BrainPace)
 var _per_harm := 0.0          # seconds a point of its own strength is worth
 # rings it knows of where nothing can be cast (Sighting or Vector2)
@@ -104,31 +100,29 @@ var _ceiling := INF                # what it costs on foot: nothing dearer is wo
 var _walk: MovePlan                # the same question on foot alone, asked first
 
 
-## kit: {"spells": the Spells held, "stamina", "most", "keep", "pace": the walking pace now,
+## kit: {"spells": the Spells held, "stamina", "most", "pace": the walking pace now,
 ## "paces": the BrainPace that says how it goes on, "draw": seconds to draw a spell
-## (Callable(Spell) -> float), "knows": Callable(tile) -> bool, "price": Callable(tile) -> float}
+## (Callable(Spell) -> float)}
 func _init(over: MoveMap, from: Vector2i, to: Vector2i, kit: Dictionary) -> void:
 	_spells = PlanSpells.new()
 	_peril = PlanPerils.new(_spells.states)
 	map = over
 	goal = to
 	_from = from
-	_keep = kit.get("keep", 0.0)
 	_most = kit.get("most", Wizard.MAX_STAMINA)
 	_failed = kit.get("failed", {})
 	_fallen = kit.get("fallen", {})
 	_kit = PlanKit.new(kit)
-	_price = kit.get("price", Callable())
 	_worth = kit.get("worth", 1.0)
 	_per_harm = 1.0 / maxf(float(kit.get("second", BrainPriors.num("harm_rate"))), 0.001)
-	_silences = kit.get("silence_pts", kit.get("silences", []))
+	_silences = kit.get("silence_pts", [])
 	_peril.body = kit.get("body", "")
 	_peril.bear_in_mind(kit.get("perils", []), from, goal)
 	_waters_key = hash(_peril.waters)
 	var pace: float = kit.get("pace", Wizard.SPEED)
 	_paces = kit.get("paces") if kit.has("paces") else BrainPace.steady(pace)
 	_spells.learn(kit.get("spells", []), kit.get("draw", func(_spell: Spell) -> float: return 0.5),
-		_keep, _most, pace, kit.get("levels", {}))
+		_most, pace, kit.get("levels", {}))
 	_body = kit.get("body", "")
 	_carry_names = _body  # (what a bear can leap is not kept for a wizard: see _edge_key)
 	for move in _spells.carries:
@@ -164,9 +158,7 @@ func _stand_on(body: MoveBody, stand: Dictionary) -> void:
 				tip = foot + way * float(stand["long"]) + Vector2(-dir * 14.0, -float(stand["half"]))
 			else:
 				var ledge: Array = stand["ledge"]
-				tip = body.at + Vector2((float(ledge[1]) + float(ledge[2])) * 0.5 - dir * 0.0, -float(ledge[0]))
-				if dir < 0:
-					tip.x = body.at.x + (float(ledge[1]) + float(ledge[2])) * 0.5
+				tip = body.at + Vector2((float(ledge[1]) + float(ledge[2])) * 0.5, -float(ledge[0]))
 			if not _open(body.at, tip):
 				continue
 			var up := body.copy()
@@ -849,8 +841,6 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	if stam_cost > _most and leg.kind != "ride":
 		return  # (more at one go than it can ever have in hand)
 	price += _kit.stamina_seconds(stam_cost, _per_harm)
-	if body == null and _price.is_valid():
-		price += _price.call(tile)
 	var hurt := leg.hurt + paid
 	# it comes down in it, and has to get out
 	if body == null and leg.kind in ["fly", "ride"] and not _peril.items.is_empty():
@@ -884,7 +874,7 @@ func _come(here: PlanPlace, tile: Vector2i, body: MoveBody, leg: PlanLeg, second
 	place.body = body
 	place.buffs = buffs
 	# (on the ground it can wait until it has enough: the waiting is in the price)
-	place.left = maxf(here.left, spent + _keep if here.body == null else 0.0) - spent
+	place.left = maxf(here.left, spent if here.body == null else 0.0) - spent
 	if place.left < 0.0:
 		return
 	place.price = price

@@ -105,6 +105,26 @@ func test_one_who_is_in_by_its_own_count_only_is_not_let_in() -> void:
 	await _assert_turned_away(_knock(friend))
 
 
+## A joiner who arrives after a match has started is told so (#464).
+func test_one_who_joins_after_the_door_shuts_is_told_it_started() -> void:
+	Net.set_open(false)
+	var friend := _friend(1)
+	var reasons := _knock(friend)
+	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)
+	assert_eq(reasons, [NetJoin.STARTED])
+	assert_eq(Net.roster, [1] as Array[int])
+
+
+## A peer kicked with a shown reason receives that reason (#460).
+func test_a_kicked_friend_is_told_why() -> void:
+	var friend := await _join(1)
+	var reasons: Array = []
+	friend.disconnected.connect(func(why: String) -> void: reasons.append(why))
+	Net.kick(friend.my_id(), "too slow in test", Net.TOO_SLOW)
+	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)
+	assert_eq(reasons, [Net.TOO_SLOW])
+
+
 ## Turned away: told what a join that failed is told, and nowhere in the host's books.
 func _assert_turned_away(reasons: Array) -> void:
 	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)

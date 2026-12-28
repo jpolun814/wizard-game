@@ -1,4 +1,6 @@
-# Spell pool
+# Spell pool (design record)
+
+> **Record:** historical design list (the game has grown past 32 spells). Trust `data/spells/*.tres` for every spell now in the game.
 
 The design of the schools and spells: what each is, its buttons, the gates it answers, how spells meet, and the balance pass. Every spell is built and can be tried
 in the waiting room (`scenes/lab.tscn`); the `Spell` resources in `res://data/spells/` hold the numbers that are in the game, so where this file and they differ, they are right.

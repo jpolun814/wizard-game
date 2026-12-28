@@ -72,22 +72,6 @@ def hex_mark() -> Image.Image:
     return image
 
 
-def question_mark() -> Image.Image:
-    """A question mark, pale with a dark edge, for the one who has lost their mind: the spell tints it by what they have turned to."""
-    image = Image.new("RGBA", (18, 26), (0, 0, 0, 0))
-    stroke = [(4, 7), (4, 5), (6, 3), (8, 2), (10, 3), (12, 5), (12, 8), (10, 11), (8, 13), (8, 17)]
-    pixels = set()
-    for p, q in zip(stroke, stroke[1:]):
-        line(pixels, p, q)
-    brush = [(i, j) for i in range(-1, 3) for j in range(-1, 3) if (i, j) not in ((-1, -1), (2, -1), (-1, 2), (2, 2))]
-    for x, y in pixels:
-        for i, j in brush:
-            image.putpixel((x + i, y + j), hexa("#ffffff"))
-    for i, j in brush:
-        image.putpixel((8 + i, 22 + j), hexa("#ffffff"))
-    return ringed(image, hexa("#2a1030"))
-
-
 def moon_beam() -> Image.Image:
     """A soft column of pale light falling to the ground: it fades to nothing going up, widens a little toward the foot, and its edges are feathered."""
     width, height = 64, 260
@@ -107,6 +91,6 @@ def moon_beam() -> Image.Image:
 
 
 if __name__ == "__main__":
-    for name, image in (("hex_mark", hex_mark()), ("question_mark", question_mark()), ("moon_beam", moon_beam())):
+    for name, image in (("hex_mark", hex_mark()), ("moon_beam", moon_beam())):
         image.save(os.path.join(OUT, name + ".png"))
         print(name, image.size)

@@ -178,6 +178,8 @@ func _draw_hall() -> void:
 		first_column = mini(first_column, tiles.position.x)
 		last_column = maxi(last_column, tiles.position.x)
 		ground_row = maxi(ground_row, tiles.end.y)
+	# Pass 1: all solid HALL backing rects together (1 batch instead of breaking per column).
+	var rects: Array[Rect2] = []
 	for tiles: Rect2i in ArenaGen.of(self).castle_hall:
 		if chunk >= 0 and tiles.position.x / Terrain.HALL_CHUNK != chunk:
 			continue
@@ -192,6 +194,11 @@ func _draw_hall() -> void:
 		rect = Rect2(rect.position - Vector2(bleed_left, BLEED),
 			rect.size + Vector2(bleed_left + bleed_right, BLEED + bleed_down))
 		draw_rect(rect, HALL)
+		rects.append(rect)
+	# Pass 2: all textured HALL_PICTURE quads together so Godot batches the entire hall.
+	var size := Vector2(picture.get_size())
+	var white := PackedColorArray([Color.WHITE])
+	for rect: Rect2 in rects:
 		var width := t / zoom
 		var height := minf(rect.size.y / zoom, float(picture.get_height()))
 		# The picture runs along the hall and back again, so that it never jumps where its ends meet.
@@ -199,7 +206,6 @@ func _draw_hall() -> void:
 		var along := fposmod(rect.position.x / zoom, travel * 2.0)
 		var mirrored := along > travel
 		var across := travel * 2.0 - along if mirrored else along
-		var size := Vector2(picture.get_size())
 		var u0 := across / size.x
 		var u1 := (across + width) / size.x
 		if mirrored:
@@ -209,7 +215,7 @@ func _draw_hall() -> void:
 		var v0 := (size.y - height) / size.y
 		var corners := PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0.0),
 			rect.end, rect.position + Vector2(0.0, rect.size.y)])
-		draw_polygon(corners, PackedColorArray([Color.WHITE]),
+		draw_polygon(corners, white,
 			PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, 1.0), Vector2(u0, 1.0)]),
 			picture)
 

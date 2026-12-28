@@ -106,15 +106,13 @@ func _widen() -> void:
 		gen.right_wall = ArenaGen.FIRST_COL + ArenaGen.CHUNK_WIDTH * gen.chunk_count
 
 
-## The waiting room of one person: the sparring court is there (a network game has the old room, and
-## the match's level comes from the ratings).
 ## Every waiting room has the wide layout, on its own or in a network game (issue #57: the bonding
 ## check could not reach the mirror's platform in the narrow one).
 func _wide_room() -> bool:
 	return _scene_name() == "lab" and not state.plain_room
 
 
-
+## The waiting room of one person, outside a network game.
 func _on_its_own() -> bool:
 	return _scene_name() == "lab" and not Net.online() and not state.plain_room
 

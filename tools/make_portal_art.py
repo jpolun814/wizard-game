@@ -71,7 +71,7 @@ def _loop_noise(x: float, y: float, ph: float, seed: int) -> float:
 def _tone(value: float, x: int, y: int) -> tuple:
     v = min(max(value, 0.0), 0.999) * (len(RAMP) - 1)
     base = int(v)
-    if v - base > (BAYER[(y >> 1) & 3][(x >> 1) & 3] + 0.5) / 16.0:
+    if v - base > (BAYER[y & 3][x & 3] + 0.5) / 16.0:
         base += 1
     return RAMP[min(base, len(RAMP) - 1)]
 
@@ -86,25 +86,23 @@ def _lancet_dist(dx: float, dy: float, rx: float, ry: float) -> float:
 
 
 def _draw_rift(ph: float, ry: float, rx: float, flash: float = 0.0) -> Image.Image:
-    """Renders the rift at half-size 64x64 then scales nearest 2x for crisp chunky gothic pixels."""
-    hw = SIZE // 2
-    small = Image.new("RGBA", (hw, hw), (0, 0, 0, 0))
-    cxh, cyh = CX * 0.5, CY * 0.5
-    rxh, ryh = rx * 0.5, ry * 0.5
+    """Renders the rift natively at 128x128 (1 art pixel = 1 world pixel)."""
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     open_ratio = min(1.0, ry / RY)
 
-    for sy in range(hw):
-        for sx in range(hw):
-            dx = (sx + 0.5) - cxh
-            dy = (sy + 0.5) - cyh
-            rho = _lancet_dist(dx, dy, rxh, ryh)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            dx = (x + 0.5) - CX
+            dy = (y + 0.5) - CY
+            rho = _lancet_dist(dx, dy, rx, ry)
             if rho > 1.45:
                 continue
 
-            phi = math.atan2(dy / max(ryh, 0.8), dx / max(rxh, 0.8))
-            # Asymmetric ragged noise along the rift edge
-            edge_n = _loop_noise(dx * 0.16, dy * 0.12 - ph * 0.0, ph, 11)
-            edge_jag = (edge_n - 0.5) * 0.28
+            phi = math.atan2(dy / max(ry, 1.6), dx / max(rx, 1.6))
+            # Asymmetric ragged noise along the rift edge, plus a fine 1px break-up layer
+            edge_n = _loop_noise(dx * 0.08, dy * 0.06, ph, 11)
+            edge_fine = _loop_noise(dx * 0.19, dy * 0.15, ph, 29)
+            edge_jag = (edge_n - 0.5) * 0.28 + (edge_fine - 0.5) * 0.07
             # Subtle upward flame-like flicker at top/bottom tips
             flicker = 0.08 * math.sin(phi * 5.0 + ph * math.tau * 2.0) * open_ratio
             r_eff = rho + edge_jag + flicker
@@ -112,84 +110,90 @@ def _draw_rift(ph: float, ry: float, rx: float, flash: float = 0.0) -> Image.Ima
             if r_eff > 1.24:
                 continue
 
-            # Outer dissolving mist (transparent dither halo)
+            # Outer dissolving mist (transparent 1x1 Bayer dither halo)
             if r_eff > 0.94:
                 fade = 1.0 - (r_eff - 0.94) / 0.30
-                n_wisp = _loop_noise(dx * 0.22, dy * 0.18, ph, 43)
+                n_wisp = _loop_noise(dx * 0.11, dy * 0.09, ph, 43)
                 strength = fade * (0.45 + 0.75 * n_wisp)
-                bayer = (BAYER[sy & 3][sx & 3] + 0.5) / 16.0
+                bayer = (BAYER[y & 3][x & 3] + 0.5) / 16.0
                 if strength < bayer * 0.95:
                     continue
-                col = _tone(0.16 + 0.34 * fade + flash * 0.4, sx * 2, sy * 2)
+                col = _tone(0.16 + 0.34 * fade + flash * 0.4, x, y)
                 alpha = 255 if fade > 0.35 else 210
-                small.putpixel((sx, sy), col + (alpha,))
+                img.putpixel((x, y), col + (alpha,))
                 continue
 
             # Inside the rift: bright jagged witch-light rim fading into swirling dark void
-            rim_band = math.exp(-((r_eff - 0.84) / 0.13) ** 2)
+            rim_band = math.exp(-((r_eff - 0.84) / 0.11) ** 2)
             # Broken swirling filaments inside the void (richer energy curling inward)
             swirl_a = phi + r_eff * 4.2 - ph * math.tau
             swirl_n = _loop_noise(
                 math.cos(swirl_a) * (1.2 + r_eff * 2.4),
-                math.sin(swirl_a) * (1.2 + r_eff * 2.4) + dy * 0.08,
+                math.sin(swirl_a) * (1.2 + r_eff * 2.4) + dy * 0.04,
                 ph,
                 71,
             )
+            fine_wisp = _loop_noise(
+                math.cos(swirl_a * 1.5) * (2.6 + r_eff * 4.2),
+                math.sin(swirl_a * 1.5) * (2.6 + r_eff * 4.2) + dy * 0.09,
+                ph,
+                97,
+            )
             fine_arc = max(0.0, math.sin(2.0 * phi - 5.6 * r_eff + ph * math.tau + edge_n * 3.0))
-            inner_glow = (0.42 * swirl_n + 0.44 * (fine_arc ** 1.8)) * (0.45 + 0.55 * r_eff)
+            inner_glow = (0.34 * swirl_n + 0.16 * fine_wisp + 0.42 * (fine_arc ** 1.8)) * (0.45 + 0.55 * r_eff)
 
             # Deep obsidian eye only in the tight center so wisps read clearly under additive blending
             void_mask = min(1.0, max(0.0, (r_eff - 0.12) / 0.24))
             val = (0.14 + inner_glow) * void_mask + rim_band * (0.76 + 0.20 * edge_n)
             # Slight pale shimmer running up the rim
-            shimmer = 0.5 + 0.5 * math.sin(dy * 0.18 - ph * math.tau * 2.0 + phi)
+            shimmer = 0.5 + 0.5 * math.sin(dy * 0.09 - ph * math.tau * 2.0 + phi)
             val += rim_band * shimmer * 0.18 + flash * 0.55
 
             # Tiny bright vertical fissure at center when nearly closed
             if open_ratio < 0.35:
                 val = max(val, 0.78 + flash * 0.2)
 
-            small.putpixel((sx, sy), _tone(val, sx * 2, sy * 2) + (255,))
+            img.putpixel((x, y), _tone(val, x, y) + (255,))
 
-    # Crisp drifting pixel embers around the open/opening rim
+    # Crisp 1px drifting embers around the open/opening rim
     if ry > 8.0:
         sparks = [
-            (0.3, 1, 1.05), (1.1, 2, 1.18), (1.9, 1, 1.10), (2.6, 1, 1.24),
-            (3.4, 2, 1.08), (4.1, 1, 1.20), (4.9, 1, 1.12), (5.6, 2, 1.16),
+            (0.3, 1, 1.05), (0.7, 1, 1.14), (1.1, 2, 1.18), (1.5, 1, 1.22),
+            (1.9, 1, 1.10), (2.6, 1, 1.24), (3.0, 2, 1.12), (3.4, 2, 1.08),
+            (4.1, 1, 1.20), (4.5, 1, 1.14), (4.9, 1, 1.12), (5.6, 2, 1.16),
         ]
         for idx, (a0, turns, dist) in enumerate(sparks):
             ang = a0 + ph * math.tau * turns
             drift = 0.08 * math.sin(ph * math.tau * 2.0 + idx * 1.7)
-            sx = int(round(cxh + rxh * (dist + drift) * math.cos(ang)))
-            sy = int(round(cyh + ryh * (dist - 0.04 + drift) * math.sin(ang) - 1.5))
-            if 0 <= sx < hw and 0 <= sy < hw:
+            px = int(round(CX + rx * (dist + drift) * math.cos(ang)))
+            py = int(round(CY + ry * (dist - 0.04 + drift) * math.sin(ang) - 3.0))
+            if 0 <= px < SIZE and 0 <= py < SIZE:
                 col = RAMP[6] if idx % 3 == 0 else RAMP[5] if idx % 2 == 0 else RAMP[4]
-                small.putpixel((sx, sy), col + (255,))
-                # Occasional tiny vertical glint tail on brightest sparks
-                if idx % 3 == 0 and sy + 1 < hw:
-                    small.putpixel((sx, sy + 1), RAMP[3] + (255,))
+                img.putpixel((px, py), col + (255,))
+                if idx % 3 == 0 and py + 1 < SIZE:
+                    img.putpixel((px, py + 1), RAMP[3] + (255,))
+                    if py + 2 < SIZE:
+                        img.putpixel((px, py + 2), RAMP[2] + (210,))
 
-    return small.resize((SIZE, SIZE), Image.NEAREST)
+    return img
 
 
 def _puff(t: float) -> Image.Image:
     """Dissolving ash-violet sparks thrown out as the closed seam vanishes."""
-    hw = SIZE // 2
-    small = Image.new("RGBA", (hw, hw), (0, 0, 0, 0))
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     if t >= 1.0:
-        return small.resize((SIZE, SIZE), Image.NEAREST)
-    cxh, cyh = CX * 0.5, CY * 0.5
-    for i in range(42):
-        a = math.tau * i / 42.0 + _hash2(i, 3, 9) * 0.35
-        reach = (2.0 + 13.0 * t) * (0.45 + 0.65 * _hash2(i, 7, 13))
+        return img
+    for i in range(64):
+        a = math.tau * i / 64.0 + _hash2(i, 3, 9) * 0.35
+        reach = (4.0 + 26.0 * t) * (0.45 + 0.65 * _hash2(i, 7, 13))
         if _hash2(i, 11, 19) < t * 0.72:
             continue
-        sx = int(round(cxh + reach * 1.35 * math.cos(a)))
-        sy = int(round(cyh + reach * 0.85 * math.sin(a) - 3.5 * t))
-        if 0 <= sx < hw and 0 <= sy < hw:
+        px = int(round(CX + reach * 1.35 * math.cos(a)))
+        py = int(round(CY + reach * 0.85 * math.sin(a) - 7.0 * t))
+        if 0 <= px < SIZE and 0 <= py < SIZE:
             col = RAMP[5] if i % 4 == 0 else RAMP[4] if i % 2 == 0 else RAMP[2]
-            small.putpixel((sx, sy), col + (255,))
-    return small.resize((SIZE, SIZE), Image.NEAREST)
+            img.putpixel((px, py), col + (255,))
+    return img
 
 
 def _eased(t: float) -> float:

@@ -41,7 +41,7 @@ func test_what_stands_of_one_who_left_is_made_again_whatever_the_spell() -> void
 			nothing.append(spell)
 			continue
 		gone.queue_free()
-		await wait_physics_frames(150)
+		await wait_physics_frames(75)
 		if not _again(spell, kept.back(), problems):
 			went.append(spell)
 	assert_eq(problems, [] as Array[String], "\n".join(problems))

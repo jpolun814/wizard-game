@@ -277,11 +277,11 @@ func _meets_a_wall() -> bool:
 ## water, and the wave would go with them.
 func _hold_on_water() -> void:
 	var ahead := global_position.x + direction * SKIN_LENGTH * 0.25
-	var level := PondQueries.surface_below(get_tree(), ahead, global_position.y - 40.0, 90.0)
-	if level == INF:
+	var surface_y := PondQueries.surface_below(get_tree(), ahead, global_position.y - 40.0, 90.0)
+	if surface_y == INF:
 		_skin_shape.set_deferred("disabled", true)
 		return
-	_skin.global_position = Vector2(ahead, level)
+	_skin.global_position = Vector2(ahead, surface_y)
 	_skin_shape.set_deferred("disabled", false)
 
 
@@ -327,9 +327,9 @@ func _water_top(bed: Vector2, from_y: float) -> float:
 	for pond: Pond in get_tree().get_nodes_in_group("ponds"):
 		if pond.lava or not pond.region().has_point(Vector2(bed.x, bed.y - 2.0)):
 			continue
-		var level := PondQueries.level_at(pond, bed.x)
-		if level < top and level > from_y:
-			top = level
+		var surface_y := PondQueries.level_at(pond, bed.x)
+		if surface_y < top and surface_y > from_y:
+			top = surface_y
 	return top
 
 

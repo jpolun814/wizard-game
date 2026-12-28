@@ -159,20 +159,3 @@ static func from_data(data: Dictionary) -> InputRecord:
 	rec.tapped = data.get("tapped", PackedVector2Array())
 	rec.decoy = float(data.get("decoy", 0.0))
 	return rec
-
-
-## Whether two records ask for the same thing in the same tick.
-func same_as(other: InputRecord) -> bool:
-	return to_data() == other.to_data()
-
-
-## A short word for what is asked, for a report of where two runs parted.
-func describe() -> String:
-	var words := PackedStringArray()
-	for key: String in to_data():
-		var value: Variant = to_data()[key]
-		if key != "tick" and key != "jump_strength" and value != type_convert(0,
-			typeof(value)) and not (value is PackedVector2Array
-			and value.is_empty()) and not (value is String and value == ""):
-			words.append("%s=%s" % [key, value])
-	return "tick %d: %s" % [tick, " ".join(words) if not words.is_empty() else "nothing"]

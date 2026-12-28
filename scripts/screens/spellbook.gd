@@ -16,7 +16,6 @@ const SHIFT_LEAVES := 5  # how many leaves a turn takes with Shift held
 const SPARKLE_ROWS := ["...O...", "...G...", "..OGO..", "OGGHGGO", "..OGO..", "...G...", "...O..."]
 const SPARKLE_COLORS := {"O": Color("#8a5a10"), "G": Color("#f2b81c"), "H": Color("#fff2b0")}
 const SPARKLE_SCALE := 2
-const NEW_GOLD := Color("#f2b81c")
 const INK := Color("#3a1d1a")
 # the writing is a touch lighter than the drawings, as if the pen was lifted
 const TEXT_INK := Color(INK, 0.86)
@@ -73,7 +72,7 @@ const OPEN_MIDDLE := Vector2(90.5, 83.5)  # the middle of the open book in its f
 const SCHOOLS := ["Fire", "Water", "Air", "Earth", "Flora", "Shadow", "Blood"]
 
 # the face the text of the book is written in (names and headings are in Lettering.FACE)
-const FACE_FILES := ["res://fonts/grimoire_sans.fnt"]
+const TEXT_FACE := preload("res://fonts/grimoire_sans.fnt")
 const STATUS_ICON := 27.0  # a status picture on a page, three times its 9 pixels
 ## The state a chant gives whoever says it.
 const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "mending",
@@ -91,8 +90,6 @@ var _left: VBoxContainer
 var _right: VBoxContainer
 var _text_font: Font
 var _title_font: Font
-var _faces: Array[Font] = []
-var _title_faces: Array[Font] = []
 var _turn_hint: Label   # "use the arrow keys", under the open book
 # a "<" and a ">" at the book's sides, which show where there is another page to turn to
 var _turn_arrows: Array[Label] = []
@@ -107,12 +104,8 @@ func _ready() -> void:
 
 	_build_pages()
 
-	# Each page is set in one of the candidate hands, in turn, so the pages can be compared as the book
-	# is turned.
-	for path in FACE_FILES:
-		var face: Font = load(path)
-		_faces.append(face)
-		_title_faces.append(Lettering.FACE)
+	_text_font = TEXT_FACE
+	_title_font = Lettering.FACE
 
 	_book = BookArt.new()
 	_book.size = FRAME * SCALE
@@ -122,7 +115,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_center_book)
 	_left = _page_column(PAGES[0])
 	_right = _page_column(PAGES[1])
-	_use_face(0)
 	_left_number = _page_number(_left)
 	_right_number = _page_number(_right)
 	_make_turn_cues()
@@ -400,22 +392,13 @@ func _page_number(column: VBoxContainer) -> Label:
 
 
 func _show_spread() -> void:
-	_use_face(_spread * 2)
 	_fill(_left, _pages[_spread * 2])
-	_use_face(_spread * 2 + 1)
 	if _spread * 2 + 1 < _pages.size():
 		_fill(_right, _pages[_spread * 2 + 1])
 	else:
 		_fill(_right, _page_blank)
 	_left_number.text = str(_spread * 2 + 1)
 	_right_number.text = str(_spread * 2 + 2) if _spread * 2 + 1 < _pages.size() else ""
-
-
-## Sets the text and title faces for the page at this index.
-func _use_face(page: int) -> void:
-	var i := page % _faces.size()
-	_text_font = _faces[i]
-	_title_font = _title_faces[i]
 
 
 func _fill(column: VBoxContainer, builder: Callable) -> void:

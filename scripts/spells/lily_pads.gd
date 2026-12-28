@@ -47,7 +47,7 @@ func _ready() -> void:
 		if water == INF:
 			continue  # there is no water under this part of the line: no leaf grows there
 		# a leaf floats on the water as it is now, not at the height it was drawn
-		y = (water if water < INF else y) - 2.0
+		y = water - 2.0
 		low = maxf(low, y)
 		high = minf(high, y)
 		var pad := Node2D.new()

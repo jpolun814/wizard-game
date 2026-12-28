@@ -70,6 +70,50 @@ static func layer_path(slot: Dictionary, config: Dictionary) -> String:
 	return DIR + name + "/" + key + ".res"
 
 
+## The 4-color ramp (light, mid, dark, deep) for a palette option and value, or empty if none.
+## Also accepts a `#rrggbb` hex string for the custom dye strip (zero art rebuilds).
+static func palette_colors(option: String, value: String) -> Array[Color]:
+	var out: Array[Color] = []
+	if value.begins_with("#") and value.length() == 7:
+		var c := Color.html(value)
+		return [c.lightened(0.30), c, c.darkened(0.28), c.darkened(0.55)]
+	var palettes: Dictionary = manifest().get("palettes", {})
+	var table: Dictionary = palettes.get(option, {})
+	if not table.has(value):
+		return out
+	for rgb: Array in table[value]:
+		out.append(Color8(int(rgb[0]), int(rgb[1]), int(rgb[2])))
+	return out
+
+
+## The 4-color ramp that recolors `slot_name` for `config`, or empty if the slot is not recolored.
+static func slot_palette(slot_name: String, config: Dictionary) -> Array[Color]:
+	var map: Dictionary = manifest().get("slot_palette", {})
+	if not map.has(slot_name):
+		return []
+	var opt: String = map[slot_name]
+	var value: String = config.get(opt, "")
+	if opt == "boots" and value == "bare":
+		opt = "skin"
+		value = config.get("skin", "")
+	return palette_colors(opt, value)
+
+
+## The frames and palette info of every part of a look's body, back to front.
+static func layer_specs(look: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var config := PartsLook.decode(look)
+	var magic_slot: String = manifest()["magic"]["slot"]
+	for slot: Dictionary in manifest()["slots"]:
+		var sname: String = slot["name"]
+		if sname == magic_slot:
+			continue
+		var path := layer_path(slot, config)
+		if path != "":
+			out.append({"name": sname, "frames": load(path), "palette": slot_palette(sname, config)})
+	return out
+
+
 ## The frames of every part of a look's body, back to front.
 static func layers(look: String) -> Array[SpriteFrames]:
 	var parts: Array[SpriteFrames] = []

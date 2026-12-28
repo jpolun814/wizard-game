@@ -15,7 +15,6 @@ const CHUNKS := 5            # the room: 30 columns, a little over one screen
 const START_IN := 8
 const WAKE_AFTER_START := 2.0  # seconds before the AI moves: time to open the book
 const NEXT_ROUND_IN := 3.0
-const MENU := "res://scenes/menu.tscn"
 
 
 ## Level ground from wall to wall.

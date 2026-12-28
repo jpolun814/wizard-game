@@ -16,7 +16,7 @@ func _init(owner: World) -> void:
 	world = owner
 
 
-## The player's seat in the match. Playing alone it is the first, and brains have the other three;
+## The player's seat in the match. Playing alone it is the first, and brains have the other seven;
 ## in a network game the people have
 ## the first seats in the order they joined (see Net.roster), and brains the rest. Each seat has its
 ## look, its ledger and its place.

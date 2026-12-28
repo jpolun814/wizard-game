@@ -67,7 +67,7 @@ func test_a_flow_of_lava_is_not_taken_for_harmless() -> void:
 		world.player.global_position + Vector2(0.0, -8.0), 12.0, true)
 	pool.ensure_grid()
 	await wait_physics_frames(60)
-	assert_true(pool.peril_at(pool.region().get_center()).is_empty(), "no case: lava in the middle")
+	assert_false(pool.grid.wet_at(pool.region().get_center()), "no case: lava in the middle")
 	_check_known(world, pool)
 
 

@@ -36,8 +36,8 @@ func _ready() -> void:
 		var span: Dictionary = PondQueries.ice_span(pond, box.position.x, box.end.x)
 		if span.is_empty():
 			continue
-		var level: float = span["level"]
-		if box.end.y < level - float(water["reach"]) or box.position.y > level + pond.depth:
+		var surface_y: float = span["level"]
+		if box.end.y < surface_y - float(water["reach"]) or box.position.y > surface_y + pond.depth:
 			continue
 		if pond.freeze_span(box.position.x, box.end.x, float(water["for"]) - age):
 			frozen += 1
@@ -75,7 +75,7 @@ func _freeze_ground(box: Rect2) -> bool:
 	# line: what stands under one part of it, or hangs well over it, says nothing about the rest.
 	var from := box.position.y - UNDER - LEVEL - 1.0
 	var start := 0.0
-	var level := 0.0
+	var best_y := 0.0
 	var reach := 0.0
 	var run_start := 0.0
 	var run_level := INF  # (no stretch yet)
@@ -90,7 +90,7 @@ func _freeze_ground(box: Rect2) -> bool:
 			run_start = x
 		if run_level != INF and x - run_start > reach - start:
 			start = run_start
-			level = run_level
+			best_y = run_level
 			reach = x
 		x += STEP
 	if reach - start < shortest:
@@ -99,8 +99,8 @@ func _freeze_ground(box: Rect2) -> bool:
 	sheet.width = reach - start
 	sheet.thaws = true
 	sheet.melt_seconds = float(ground["for"])
-	sheet.position = Vector2(start, level)
+	sheet.position = Vector2(start, best_y)
 	get_parent().add_child(sheet)
-	Sfx.cue("Frost Bridge", "ice", Vector2((start + reach) * 0.5, level))
-	Shatter.spawn(get_parent(), Vector2((start + reach) * 0.5, level), Color("#cdeeff"))
+	Sfx.cue("Frost Bridge", "ice", Vector2((start + reach) * 0.5, best_y))
+	Shatter.spawn(get_parent(), Vector2((start + reach) * 0.5, best_y), Color("#cdeeff"))
 	return true

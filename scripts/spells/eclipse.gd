@@ -140,11 +140,6 @@ func _update_veil(delta: float) -> void:
 	material.set_shader_parameter("lights", holes)
 
 
-## How dark the screen of the one watching is, from 0 (not at all) to 1 (fully).
-func veil_strength() -> float:
-	return _veil_strength
-
-
 ## What one who comes in late is told of it (see StandingCasts).
 func standing() -> PackedStringArray:
 	return PackedStringArray(["_age", "_veil_strength"])

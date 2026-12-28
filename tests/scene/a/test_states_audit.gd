@@ -5,7 +5,7 @@ extends GutTest
 ## with a wizard standing where it lands, and every state either wizard is in is noted.
 
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
-const FRAMES := 240
+const FRAMES := 180  # three seconds: enough for every spell except LONGER
 # spells that take longer than that to give all they say: a freeze that builds, breath running out
 const LONGER := {"Blizzard": 420, "Vacuum": 600}
 const PLACES: Array[float] = [120.0, 40.0]

@@ -49,26 +49,26 @@ const SKIP_HINT_AFTER := 1.0
 ## one the camera follows.
 const WIZARDS := [
 	{"color": Color("#b080ff"), "to": -196.0, "from": -1050.0, "row": 2, "mode": "run", "at": 0.00},
-	{"color": Color("#d070ff"), "to": -148.0, "from": -520.0, "row": 0, "up": true, "mode": "run",
+	{"color": Color("#d070ff"), "to": -148.0, "from": -520.0, "row": 0, "mode": "run",
 		"at": 1.00},
 	{"color": Color("#ff4a4a"), "to": -100.0, "from": -520.0, "row": 1, "mode": "run", "at": 1.40},
 	{"color": Color("#ffb040"), "to": -52.0, "from": -520.0, "row": 2, "mode": "run", "at": 1.80},
 	{"color": Color("#58a8ff"), "to": 44.0, "row": 0, "mode": "blink", "at": 0.70},
 	{"color": Color("#f0c040"), "to": 92.0, "row": 1, "mode": "blink", "at": 1.10},
 	{"color": Color("#ff58d8"), "to": 140.0, "row": 2, "mode": "blink", "at": 1.50},
-	{"color": Color("#b8ff50"), "to": 188.0, "row": 0, "up": true, "mode": "blink", "at": 1.90},
+	{"color": Color("#b8ff50"), "to": 188.0, "row": 0, "mode": "blink", "at": 1.90},
 ]
 const EXTRAS := [
 	{"color": Color("#5ae05a"), "to": -76.0, "from": -520.0, "row": 0, "mode": "run", "at": 1.60},
 	{"color": Color("#38d8c8"), "to": -52.0, "from": -520.0, "row": 2, "mode": "run", "at": 1.80},
 	{"color": Color("#58a8ff"), "to": 20.0, "row": 1, "mode": "blink", "at": 0.50},
 	{"color": Color("#ff80b0"), "to": 44.0, "row": 0, "mode": "blink", "at": 0.70},
-	{"color": Color("#ffa050"), "to": -220.0, "from": -520.0, "row": 0, "up": true, "mode": "run",
+	{"color": Color("#ffa050"), "to": -220.0, "from": -520.0, "row": 0, "mode": "run",
 		"at": 0.60},
-	{"color": Color("#7080ff"), "to": -148.0, "from": -520.0, "row": 0, "up": true, "mode": "run",
+	{"color": Color("#7080ff"), "to": -148.0, "from": -520.0, "row": 0, "mode": "run",
 		"at": 1.00},
-	{"color": Color("#40e0ff"), "to": 116.0, "row": 0, "up": true, "mode": "blink", "at": 1.30},
-	{"color": Color("#c0c0d0"), "to": 188.0, "row": 0, "up": true, "mode": "blink", "at": 1.90},
+	{"color": Color("#40e0ff"), "to": 116.0, "row": 0, "mode": "blink", "at": 1.30},
+	{"color": Color("#c0c0d0"), "to": 188.0, "row": 0, "mode": "blink", "at": 1.90},
 ]
 const RUN := 330.0   # pixels a second, running in
 const ROW_DEPTH := 7.0  # how much lower each row of the crowd stands than the one behind it
@@ -296,7 +296,6 @@ func _make_wizard(entry: Dictionary) -> IntroWizard:
 	var to: float = entry["to"]
 	var body := IntroWizard.new()
 	body.lane = FLOOR_Y + ROW_DEPTH * int(entry["row"])
-	body.climbs = entry.get("up", false)
 	_stand_at(float(entry.get("from", to)), body)
 	body.z_index = 2 + int(entry["row"])
 	var sprite := PartsSprite.new()
@@ -419,15 +418,9 @@ func _arrive(wizard: IntroWizard, entry: Dictionary) -> void:
 			wizard.here = true
 
 
-## The height of the ground at an x position: the floor (there are no stairs in the intro).
-func _ground_at(_x: float) -> float:
-	return FLOOR_Y
-
-
-## Puts a wizard at an x position: on the floor of its row of the crowd, or, for one that stands on
-## the stairs, on the stairs where they are under it.
+## Puts a wizard at an x position, on the floor of its row of the crowd.
 func _stand_at(x: float, wizard: IntroWizard) -> void:
-	wizard.position = Vector2(x, _ground_at(x) if wizard.climbs else wizard.lane)
+	wizard.position = Vector2(x, wizard.lane)
 
 
 ## Where a wizard's staff is, for a spark or a bolt.
@@ -697,7 +690,7 @@ func _blast(at: Vector2, power: float) -> void:
 ## A bolt that misses and lands on the floor at x, and throws the pages about where it lands.
 func _stray(index: int, x: float) -> void:
 	var from_at := _staff(index)
-	var to_at := Vector2(x, _ground_at(x) - 6.0)
+	var to_at := Vector2(x, FLOOR_Y - 6.0)
 	var color: Color = _all[index].color
 	_play(_all[index], "grab", signf(to_at.x - from_at.x))
 	_cast_sound(from_at, -6.0)
@@ -719,7 +712,7 @@ func _move_pages(delta: float) -> void:
 	for page: IntroPage in _pile.duplicate():
 		var vel: Vector2 = page.vel
 		var height := PILE_Y - 1.0 - page.position.y
-		var floor_y := _ground_at(page.position.x)
+		var floor_y := FLOOR_Y
 		var drawn := _torn or (height > PULL_HEIGHT and _unrest > 0.8)
 		if vel == Vector2.ZERO and not drawn:
 			continue  # still lying where it was
@@ -760,7 +753,7 @@ func _move_pages(delta: float) -> void:
 ## and slips from side to side as it comes down, it
 ## tips over one way and then the other, and it turns over, so it is sometimes seen edge on.
 func _flutter(page: IntroPage, vel: Vector2, delta: float) -> Vector2:
-	if page.position.y >= _ground_at(page.position.x) - 1.5:
+	if page.position.y >= FLOOR_Y - 1.5:
 		return vel  # it is on the floor: sliding, not drifting
 	var phase: float = page.flutter + delta * 4.5
 	page.flutter = phase

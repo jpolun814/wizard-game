@@ -5,7 +5,7 @@ extends RefCounted
 ## what harms. The brain reads them only through here, and knows of nothing until it has been on
 ## its screen in plain sight, as a person would (`Eyes.sees_point`: nothing off the screen,
 ## behind smoke or unlit in the dark).
-## A read that goes round this is a bug; no test checks that now.
+## A read that goes round this is a bug.
 
 const THINGS: Array[StringName] = [&"sentinels", &"field_portals", &"air_pockets"]
 const AGAIN := 20  # physics frames between gatherings of what harms (a computing budget)
@@ -323,7 +323,7 @@ func perils_on_me(point: Vector2) -> Array[Dictionary]:
 ## The things of a group that bear on a place: those it has set eyes on, and those on its screen
 ## now (a thing off its screen that it has never seen does not bear on a place for it, even one it
 ## can see).
-func bearing_on(group: StringName, _point: Vector2) -> Array:
+func bearing_on(group: StringName) -> Array:
 	_fresh()
 	if not _groups.has(group):
 		_groups[group] = wizard.get_tree().get_nodes_in_group(group).filter(

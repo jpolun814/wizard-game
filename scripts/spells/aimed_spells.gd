@@ -68,8 +68,9 @@ func _invincible_snail(c: SpellCast) -> void:
 	if hunted == null:
 		_say_no_one(c, Color("#a8c4b0"))
 		return
-	# (one made again after its caster left is put where it has got to: see StandingCasts)
-	var from := c.caster.global_position if c.caster != null else c.origin
+	# (one made again after its caster left is put where it has got to: see StandingCasts;
+	# an out-of-sight likeness uses the server's authoritative origin: #308)
+	var from := WizardNet.cast_origin(c.caster, c.origin) if c.caster != null else c.origin
 	var side := signf(SpellTargets.center_of(hunted).x - from.x)
 	InvincibleSnail.conjure(_arena,
 		_arena.landing(from + Vector2(36.0 * (side if side != 0.0 else 1.0), -8.0)),

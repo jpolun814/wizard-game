@@ -76,7 +76,7 @@ func _ready() -> void:
 			water.position.y + water.size.y * rng.randf_range(0.5, 0.85)))
 		sprite.play("swim")
 		sprite.frame = k % FRAMES.size()
-		var feeler := Touching.area(_body)
+		var feeler := ShapeView.area(_body)
 		feeler.rotation = PI * 0.5  # (a capsule stands: this one lies)
 		sprite.add_child(feeler)
 		add_child(sprite)
@@ -237,18 +237,6 @@ func is_biting_at(point: Vector2) -> bool:
 ## True while any fish is alive.
 func alive() -> bool:
 	return not _fish.is_empty()
-
-
-## The x position of the live fish nearest to one, or the middle of the water when there are none.
-func fish_x_near(x: float) -> float:
-	var best := water.get_center().x
-	var gap := INF
-	for fish in _fish:
-		var at: float = fish["sprite"].position.x
-		if absf(at - x) < gap:
-			gap = absf(at - x)
-			best = at
-	return best
 
 
 ## A bolt of lightning strikes the water at this point: every fish within reach along the water

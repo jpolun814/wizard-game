@@ -3,7 +3,7 @@ class_name GestureTemplates
 ## Reference shapes the recognizer matches against, plus the simpler shapes the spellbook draws.
 ## The AI wizards draw their spells from the same preview shapes, so every shape here must be one
 ## the caster
-## recognises.
+## recognizes.
 
 ## Recognizer template name -> gesture name. Several templates can share a gesture. A circle counts
 ## the same
@@ -30,8 +30,18 @@ const ALIASES := {"shield_0": "shield", "shield_0r": "shield", "shield_1": "shie
 		"arrow_l2": "arrow"}
 
 
-## Templates for the $1 recognizer.
+static var _cached_templates: Dictionary = {}
+
+
+## Templates for the $1 recognizer (built once and cached; callers treat them as read-only).
 static func recognizer_templates() -> Dictionary:
+	if not _cached_templates.is_empty():
+		return _cached_templates
+	_cached_templates = _build_recognizer_templates()
+	return _cached_templates
+
+
+static func _build_recognizer_templates() -> Dictionary:
 	return {
 		"shield_0": _shield(0, false),
 		"shield_0r": _shield(0, true),
@@ -406,14 +416,12 @@ static func _cloud(bumps: int, width: float, height: float) -> PackedVector2Arra
 	return pts
 
 
-## A crack along the ground: a jagged line running sideways with small sharp zigs.
 static func _cone(length: float, half_angle: float) -> PackedVector2Array:
 	var top := Vector2.from_angle(-half_angle) * length
 	var bottom := Vector2.from_angle(half_angle) * length
 	return PackedVector2Array([top, Vector2.ZERO, bottom])
 
 
-## A U: down one side, round the bottom and up the other. The pit the ground falls into.
 ## A stick figure in one stroke: the head (a ring begun at its lowest point), the body straight down
 ## from it, out to one foot, back up to the hip and out to the other.
 ## ccw draws the head the other way round; legs_right_first starts with the right foot.

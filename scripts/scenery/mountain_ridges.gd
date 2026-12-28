@@ -155,19 +155,19 @@ static func rock_of(ridge: PackedVector2Array, ground: PackedInt32Array,
 	return rock
 
 
-## The height of the top of a ridge at a place across the world, or INF where no ridge stands.
 ## Where a point of the ground is on a ridge of the peaks: the top of the ridge under it when that
 ## is higher than the ground, else the ground itself.
 static func on_ridge(tree: SceneTree, point: Vector2, ground: Vector2) -> Vector2:
-	var ridges := tree.get_first_node_in_group("ridges") as MountainRidges
-	if ridges == null:
+	var node := tree.get_first_node_in_group("ridges") as MountainRidges
+	if node == null:
 		return ground
-	var top := ridges.top_at(point.x)
+	var top := node.top_at(point.x)
 	if top < INF and point.y <= top + 48.0 and top < ground.y - 4.0:
 		return Vector2(point.x, top)
 	return ground
 
 
+## The height of the top of a ridge at a place across the world, or INF where no ridge stands.
 func top_at(x: float) -> float:
 	for ridge: PackedVector2Array in ridges:
 		if x < ridge[0].x or x > ridge[ridge.size() - 1].x:
@@ -257,7 +257,7 @@ func _draw_snow(shape: PackedVector2Array, texture: Texture2D, texture_size: Vec
 	flat: bool) -> void:
 	# (everything above a little under the line)
 	var reach := Rect2(Vector2(-1.0e6, -1.0e6),
-		Vector2(2.0e6, 1.0e6 + snow_line + SNOW_FADE * 0.25 + 1.0e6 * 0.0))
+		Vector2(2.0e6, 1.0e6 + snow_line + SNOW_FADE * 0.25))
 	var cut := Geometry2D.intersect_polygons(shape, PackedVector2Array([
 		reach.position, Vector2(reach.end.x, reach.position.y), reach.end,
 			Vector2(reach.position.x, reach.end.y)]))

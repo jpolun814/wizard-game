@@ -15,6 +15,7 @@ static var _textures := {}
 
 ## A particle texture from art/particles, by name (for example "flame_05" or "smoke_01").
 static var _pixel_drop: ImageTexture
+static var _additive_mat: CanvasItemMaterial = null
 
 
 ## A drop of water in pixel art: a few square pixels, pale with a bright speck at the top left and a
@@ -93,9 +94,10 @@ static func hot_ramp(color: Color) -> Gradient:
 
 ## Particles that add light to whatever is behind them, so overlapping sparks glow.
 static func additive() -> CanvasItemMaterial:
-	var m := CanvasItemMaterial.new()
-	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	return m
+	if _additive_mat == null:
+		_additive_mat = CanvasItemMaterial.new()
+		_additive_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _additive_mat
 
 
 ## One burst of sparks at a point, cleaned up when it finishes. Glowing bursts add light; the others

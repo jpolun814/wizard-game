@@ -2,9 +2,8 @@ class_name WildShape
 extends RefCounted
 
 ## Wild Shape: a wizard who has become a brown bear. Their own stamina is put aside, the bear has a
-## pool of its own, and it can only run, jump and claw. When
-## the pool is gone, from time, swipes or blows, the wizard is back with what they had. Reached as
-## `wizard.bear`.
+## pool of its own, and it can only run, jump and claw. A single blow ends the shape, and the
+## wizard is back with what they had. Reached as `wizard.bear`.
 
 # the bear has a pool of strength of its own, and the wizard keeps theirs aside: a single blow ends
 # the shape, and nothing else does
@@ -112,8 +111,6 @@ func mend(amount: int) -> void:
 	_kept_stamina = minf(_kept_stamina + amount, _kept_max)
 
 
-## What a werebear's frame does: a click of the left button swipes, a swipe lands a moment after it
-## begins.
 ## The bear's claw timers, as plain values for a snapshot (WizardState). Its shape is in the
 ## snapshot as bear_on.
 func timers() -> Dictionary:
@@ -136,6 +133,8 @@ func set_timers(t: Dictionary) -> void:
 	FormBody.fit(wizard)
 
 
+## What a werebear's frame does: a click of the left button swipes, a swipe lands a moment after it
+## begins.
 func tick(delta: float) -> void:
 	_claw_cool -= delta
 	if WizardStatus.stops_swing(wizard):

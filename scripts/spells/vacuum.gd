@@ -63,6 +63,7 @@ static func _breathe_by(tree: SceneTree, body: Wizard, leaving: Vacuum = null) -
 
 func _ready() -> void:
 	add_to_group("vacuums")
+	add_to_group("held_up")
 	_rate = Spell.grown_for("Vacuum", "harm", Lungs.DROWN_RATE, level)
 	z_index = 9
 	_breathe_by(get_tree(), target)
@@ -97,9 +98,33 @@ func struck(_damage: float, _at: Vector2) -> void:
 ## It is over: it holds nobody from this moment, though the node goes at the end of the frame.
 func end() -> void:
 	remove_from_group("vacuums")
+	remove_from_group("held_up")
 	if is_instance_valid(target):
 		_breathe_by(get_tree(), target)
 	queue_free()
+
+
+## Whose spell holds this bubble: what casting anything else would end (see BrainHeld).
+func holder() -> Wizard:
+	return caster
+
+
+## Moving does not end the bubble: only casting something else or being hurt does.
+func ends_on_move() -> bool:
+	return false
+
+
+## Who the bubble is draining, at what rate a second, and how long it has left (see BrainHeld).
+func drains() -> Node2D:
+	return target
+
+
+func drain_rate() -> float:
+	return _rate
+
+
+func time_left() -> float:
+	return maxf(LONGEST - _age, 0.0)
 
 
 func _physics_process(delta: float) -> void:

@@ -43,19 +43,23 @@ func _in_lava(wizard: Wizard) -> bool:
 	return false
 
 
-## The seed, of the first few hundred, whose ashlands of this width have the widest lake (way 1) or
+## The seed, of the first few dozen, whose ashlands of this width have the widest lake (way 1) or
 ## the narrowest (way -1).
 func _seed_with(width: int, way: int) -> int:
 	var best := 0
 	var most := -1000
-	for seed_value in 300:
+	var narrowest := 5 * SurfaceGen.LAKE_CHANNELS.x + 3
+	for seed_value in 60:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		for pond: Dictionary in SurfaceGen.build(width, "ashlands", rng)["ponds"]:
-			var size: int = (pond["b"] - pond["a"] + 1) * way
+			var raw: int = pond["b"] - pond["a"] + 1
+			var size: int = raw * way
 			if size > most:
 				most = size
 				best = seed_value
+			if way == -1 and raw == narrowest:
+				return seed_value
 	return best
 
 

@@ -31,17 +31,6 @@ var _heard: Array[int] = []  # the machines in the room when it was cast (see Te
 var _dust: CPUParticles2D
 
 
-## The shape of a drawn U as a profile of the pit: for each of `count` places across its box, how
-## far down the stroke goes there, 0 at the top
-## of the box and 1 at the bottom.
-static func profile_of(drawn: PackedVector2Array, count: int) -> PackedFloat32Array:
-	var box := GestureTemplates.bounds(drawn)
-	var out := _lows(drawn, count)
-	for i in count:
-		out[i] = clampf((out[i] - box.position.y) / maxf(box.size.y, 1.0), 0.0, 1.0)
-	return out
-
-
 ## How the pit follows the line that was drawn: where it opens, how wide, how deep, and its profile.
 ## The line is laid onto the world as it was
 ## drawn, so the pit is as deep at each place as the line sinks below the ground there. A U drawn
@@ -78,12 +67,12 @@ static func fit(world: World2D, drawn: PackedVector2Array, pit_term: Dictionary,
 	var deepest := 0.0
 	for i in count:
 		deepest = maxf(deepest, sunk[i])
-	var depth := clampf(deepest, shallowest, deepest_limit)
-	var profile := PackedFloat32Array()
+	var dug_depth := clampf(deepest, shallowest, deepest_limit)
+	var shape := PackedFloat32Array()
 	for i in count:
-		profile.append(clampf(sunk[i] / maxf(deepest, 1.0), 0.0, 1.0))
-	return {"spot": Vector2(box.get_center().x, middle.y), "half_width": half, "depth": depth,
-		"profile": profile, "ridge": ridges if on_ridge else null}
+		shape.append(clampf(sunk[i] / maxf(deepest, 1.0), 0.0, 1.0))
+	return {"spot": Vector2(box.get_center().x, middle.y), "half_width": half, "depth": dug_depth,
+		"profile": shape, "ridge": ridges if on_ridge else null}
 
 
 ## For each of `count` places across the box of a stroke, the lowest the stroke goes near there (its

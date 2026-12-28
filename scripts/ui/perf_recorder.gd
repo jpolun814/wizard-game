@@ -36,9 +36,6 @@ const RING := 700                 # frames kept for a lag mark's lookback (at mo
 const LOOKBACK := 10.0            # seconds of frames a lag mark writes
 const LAG_SPACING_MS := 2000.0    # a second L within this is ignored
 const OVER := [20.0, 25.0, 33.0]  # the gaps (ms) whose share of frames the perf records count
-# the match-log kinds whose counts the flags read
-const COUNTED := ["portal", "page", "cast", "hit", "fall"]
-const KEYS_NOTE := "L: lag marked   K: fps counter"
 
 ## True where an AI tool wants a recording (the game itself records only matches someone plays).
 static var force := false
@@ -56,8 +53,10 @@ var _path := ""
 var _match_log: MatchRecorder    # the match log's clock, when a match is written beside this file
 var _own_clock := 0.0            # the clock when there is no match log: it counts the same way
 var _last_usec := -1
-# the last frames, newest last: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
+# Circular buffer of RING frames: {t, gap_ms, process_ms, physics_ms, cpu_ms, gpu_ms, parts}
 var _ring: Array = []
+var _ring_head := 0
+var _ring_count := 0
 var _win := {}                   # the 0.1 s being summarized (see _reset_window)
 var _counts_at := {}             # the MatchRecorder counts at the last summary, for the flags
 var _lag_at := -100000.0         # real ms of the last lag mark (-100000: none)
@@ -73,7 +72,7 @@ var _counter: Label
 static func attach(to_arena: Node) -> void:
 	if silent and not force:
 		return
-	if not force and not Library.real_match():
+	if not force and (not Library.real_match() or not bool(GameSettings.get_value("record_logs"))):
 		return
 	if Net.dedicated:
 		return
@@ -147,11 +146,6 @@ func writing() -> bool:
 	return _writing()
 
 
-## The path of this world's file (its plain name until it is packed).
-func log_path() -> String:
-	return _path
-
-
 ## The world's clock: the match log's when a match is written here (the same `t`), else this file's
 ## own, counted the same way.
 func _now() -> float:
@@ -184,9 +178,11 @@ func _frame_work(delta: float) -> void:
 			"gpu_ms": _render_ms(true), "parts": {}}
 	for part in parts:
 		frame["parts"][String(part)] = snappedf(int(parts[part]) / 1000.0, 0.01)
-	_ring.append(frame)
-	if _ring.size() > RING:
-		_ring.pop_front()
+	if _ring.size() < RING:
+		_ring.resize(RING)
+	_ring[_ring_head] = frame
+	_ring_head = (_ring_head + 1) % RING
+	_ring_count = mini(_ring_count + 1, RING)
 	_add_to_window(frame)
 	if _writing() and gap_ms > HITCH_MS:
 		var hitch := _frame_fields(frame)
@@ -225,7 +221,9 @@ func _lag_mark() -> void:
 	_lag_at = real
 	var now := _now()
 	_write("lag_mark", {"world_age": snappedf(now, 0.01)})
-	for frame in _ring:
+	var start := (_ring_head - _ring_count + RING) % RING
+	for i in _ring_count:
+		var frame: Dictionary = _ring[(start + i) % RING]
 		if frame["t"] >= now - LOOKBACK:
 			_write("frame", _frame_fields(frame))
 	var player = arena.get("player") if arena != null else null
@@ -262,7 +260,9 @@ func _show_counter() -> void:
 	var now := _now()
 	var frames := 0
 	var worst := 0.0
-	for frame in _ring:
+	var start := (_ring_head - _ring_count + RING) % RING
+	for i in _ring_count:
+		var frame: Dictionary = _ring[(start + i) % RING]
 		if frame["t"] >= now - 1.0:
 			frames += 1
 			worst = maxf(worst, float(frame["gap_ms"]))

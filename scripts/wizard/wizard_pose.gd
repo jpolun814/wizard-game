@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Which animation a wizard made of parts plays: it has 46 (see PartFrames and
 ## res://art/parts/manifest.json), so this reads the state of the body and picks one.
-## It is asked once a frame by Wizard._animate, and told what happens to the body that it could not
+## It is asked once a frame by WizardShow.animate, and told what happens to the body that it could
+## not
 ## see for itself (a pull, a shove, a spell going off).
 ## The first thing in `pick` that holds wins, so they are in order of what matters most to see.
 ## Reached as `wizard.pose`.
@@ -22,7 +23,8 @@ const LAND_SPEED := 420.0
 const FIDGET_AFTER := Vector2(4.0, 9.0)  # standing still this long, and the wizard fidgets
 
 var wizard: Wizard
-# set when the same animation has to begin again (a second spell of the same style): Wizard._animate
+# set when the same animation has to begin again (a second spell of the same style):
+# WizardShow.animate
 # clears it
 var restart := false
 # an animation played once, in front of everything but a hit (a wake, a thaw, a spell going off, an
@@ -52,6 +54,7 @@ var _cast_face := false
 var _was_floor := true
 var _fall_speed := 0.0
 var _last_facing := 1.0
+var _last_vx := 0.0
 
 
 func _init(owner_wizard: Wizard) -> void:
@@ -290,6 +293,8 @@ func _ground_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String
 		_standing_for = 0.0
 		if _knock_left > 0.0:
 			return "knockback"
+		if _pull_left > 0.0:
+			return "pulled"
 		if w.feather_time > 0.0 and w.velocity.y > 0.0:
 			return "float"
 		return "jump" if w.velocity.y < 0.0 else "fall"
@@ -299,21 +304,39 @@ func _ground_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String
 	return _walking_pose(w, delta, turned, moving)
 
 
-## What a body does on the ground: pulled, stuck, walking, turning, idling.
+## What a body does on the ground: pulled, rest, skid, stuck, walking, turning, idling.
 func _walking_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> String:
 	if _pull_left > 0.0:
 		return "pulled"
+	if w.chant_box.open or w.shown_words != "":
+		return "chant"
+	if w.mending.is_on("rest") and not moving:
+		return "rest"
 	var trying := absf(w.pad.sideways()) > 0.1
+	var vx := WizardMotion.own_vx(w)
+	var ice_brake := (absf(w.slide) > 60.0 and trying
+		and signf(w.pad.sideways()) != signf(w.slide))
+	var run_brake := (trying and signf(w.pad.sideways()) != signf(vx)
+		and absf(vx) > 130.0 and absf(_last_vx) > 130.0)
+	if run_brake or ice_brake:
+		_low = "skid"
+		_low_left = length_of("skid")
+		restart = true
+	_last_vx = vx
+	if _low_left > 0.0 and _low == "skid":
+		return _low
 	if (w.root_time > 0.0 or w.tangle_time > 0.0 or w.sink_time > 0.0) and trying:
 		return "stuck"
+	var slow := (w.slow_time > 0.0 or w.sink_time > 0.0 or w.tangle_time > 0.0
+		or w.obsidian_time > 0.0 or w.stamina <= 0.0)
 	if moving:
 		_standing_for = 0.0
 		_idle_for = 0.0
 		_low_left = 0.0
-		var slow := (w.slow_time > 0.0 or w.sink_time > 0.0 or w.tangle_time > 0.0
-			or w.obsidian_time > 0.0 or w.stamina <= 0.0)
-		return "walk" if slow else "run"
-	# Standing.
+	return ("walk" if slow else "run") if moving else _standing_pose(delta, turned)
+
+
+func _standing_pose(delta: float, turned: bool) -> String:
 	_standing_for += delta
 	if turned and _standing_for > 0.1:
 		_low = "turn"

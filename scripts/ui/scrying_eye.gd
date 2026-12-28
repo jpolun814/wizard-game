@@ -69,9 +69,10 @@ func _dress() -> void:
 	if _dressed:
 		return
 	_dressed = true
-	_view.add_child(Grade.for_biome(arena.grade_biome))
+	var grade := Grade.for_biome(arena.grade_biome)
 	if arena.grayed:
-		_view.add_child(Grade.gray_wash())
+		(grade.get_child(0).material as ShaderMaterial).set_shader_parameter("desaturate", 0.92)
+	_view.add_child(grade)
 
 
 ## When the window is hidden nothing is drawn in it, and no ground is kept for it.

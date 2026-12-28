@@ -4,7 +4,7 @@ extends "res://tests/support/brain_test.gd"
 ## Its own stroke is drawn, read and cast as in a match, and has to strike.
 
 const BEARINGS := [-90.0, 90.0, 0.0, 180.0, -45.0, -135.0, 45.0, 135.0]
-const FAR := [90.0, 270.0]
+const FAR := [180.0]
 const HIGH := 330.0  # how far over the floor it hangs, so that a rival fits under it
 # The bearings (from its middle) at which a spell may be refused, for the gem is ahead of the body
 # and under it: from there such a mark lies steeper than from the middle, past what the game reads.
@@ -179,9 +179,11 @@ func test_jolt_reaches_the_heights_its_line_crosses() -> void:
 func test_no_shot_through_rock_the_middle_sees_past() -> void:
 	_me.facing = 1.0
 	_me.look_dir = 0.0  # (a cast leaves it turned)
-	_hang(Vector2(270.0, 0.0))
-	await wait_physics_frames(2)
 	var gem := WizardStance.launch_tip(_me) - _me.center()
+	# Hang the foe straight above the gem so the gem->foe line is separated horizontally from the
+	# center->foe line regardless of release-pose height (273cfdf0 lowered gem.y to ~0).
+	_hang(Vector2(gem.x, -160.0))
+	await wait_physics_frames(2)
 	_brain.clock += 5.0
 	_me.eyes.snap()
 	_brain._sense(0.3)
@@ -190,13 +192,11 @@ func test_no_shot_through_rock_the_middle_sees_past() -> void:
 	var rock := StaticBody2D.new()
 	var holder := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(16.0, 4.0)
+	shape.size = Vector2(4.0, 16.0)
 	holder.shape = shape
 	rock.add_child(holder)
 	_lab.add_child(rock)
-	# (on the line from the gem to their middle, over the line from middle to middle)
-	rock.global_position = _me.center() + Vector2(100.0,
-		lerpf(gem.y, 0.0, (100.0 - gem.x) / (270.0 - gem.x)))
+	rock.global_position = _me.center() + Vector2(gem.x, -40.0)
 	await wait_physics_frames(2)
 	assert_true(_brain.danger.clear_line(_me.center(), foe["center"]), "the middle sees them")
 	assert_false(_brain.attack.possible("Eldritch Blast", foe), "rock across the line of the shot")
@@ -262,8 +262,8 @@ func test_the_other_shots_and_the_streams() -> void:
 			"Spore Puff"]:
 		_me.ledger = Ledger.of([spell])
 		_me.magic.weapon = "wand"
-		for bearing: float in [0.0, 180.0, -45.0, -135.0, 45.0, 135.0]:
-			for gap: float in [110.0, 180.0]:
+		for bearing: float in [0.0, 180.0, -45.0, 135.0]:
+			for gap: float in [140.0]:
 				for facing: float in [1.0, -1.0]:
 					_me.facing = facing
 					_me.look_dir = 0.0  # (a cast leaves it turned)

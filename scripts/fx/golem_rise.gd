@@ -39,7 +39,7 @@ func _build(earth: Texture2D) -> void:
 		var width := rng.randf_range(20.0, 30.0)
 		var tall := rng.randf_range(54.0, 92.0) - float(i / 2) * 3.0
 		var picture := RockArt.spike(earth, width, tall, true, false, int(position.x) + i * 13)
-		var rect := RockArt.spike_rect(picture, true, tall)
+		var rect := RockArt.spike_rect(picture, true)
 		var sprite := Sprite2D.new()
 		sprite.texture = picture
 		sprite.centered = false

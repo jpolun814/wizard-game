@@ -74,7 +74,7 @@ const RIGHT_PAGE := Rect2(98, 30, 58, 100)
 const PIXEL := 3  # whole-number scale for the pixel art
 const HOVER := 4.5  # pixels the wizard by the title bobs to each side of its middle
 const TITLE_FONT := Lettering.FACE
-## The school each menu sign stands for, so each choice's motes take that school's colour.
+## The school each menu sign stands for, so each choice's motes take that school's color.
 const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
 	"gear": "Earth", "quit": "Shadow", "arrow": "Fire", "two": "Blood",
 	"house": "Water", "back": "Earth"}
@@ -94,7 +94,6 @@ var _demo: MenuSign
 var _ink: MenuInk   # the stroke being drawn
 var _pointed: Button  # that inscription
 var _row_glows: Dictionary = {}  # Button -> 0..1 smooth hover kindle intensity
-var _glow_ramp := 0.0  # 0 to 1: how far the pointed choice's light has come up
 var _recognizer := QRecognizer.new()
 var _signs: Dictionary = {}  # Button -> the name of its sign
 var _small_signs: Dictionary = {}  # Button -> the little drawing of its sign beside it
@@ -202,8 +201,6 @@ func _process(delta: float) -> void:
 	_clock += delta
 	# a line with nothing in it takes no room, so the choices stand in the middle of the page
 	_status.visible = _status.text != ""
-	if _pointed != null and _pointed.is_visible_in_tree():
-		_glow_ramp = minf(_glow_ramp + delta * 3.8, 1.0)
 	_update_hover_glows(delta)
 	if _title != null:
 		_title.modulate.a = 0.9 + sin(_clock * 1.6) * 0.1  # the title's glow breathes
@@ -405,11 +402,10 @@ func _point_at(button: Button) -> void:
 	if _pointed != null and _pointed != button:
 		_unglow(_pointed)
 	_pointed = button
-	_glow_ramp = 0.0  # a new choice's light starts dark and comes up
 	_show_sign(_signs[button])
 
 
-func _colour_of(button: Button) -> Color:
+func _color_of(button: Button) -> Color:
 	return SpellData.SCHOOL_COLORS[SCHOOL_OF_SIGN.get(_signs[button], "Air")]
 
 
@@ -424,18 +420,18 @@ func _update_hover_glows(delta: float) -> void:
 		if is_equal_approx(nxt, cur) and nxt == 0.0:
 			continue
 		_row_glows[button] = nxt
-		var colour := _colour_of(button)
+		var color := _color_of(button)
 		var small: MenuSign = _small_signs[button]
-		small.tint = colour
+		small.tint = color
 		small.hover = nxt
 		var beat := 0.85 + 0.15 * sin(_clock * 4.5)
 		var glow := nxt * beat
 		if nxt > 0.01:
-			var lit_ink := INK.lerp(colour.lightened(0.32), glow * 0.72)
+			var lit_ink := INK.lerp(color.lightened(0.32), glow * 0.72)
 			button.add_theme_color_override("font_color", lit_ink)
 			button.add_theme_color_override("font_hover_color", lit_ink)
 			button.add_theme_color_override("font_focus_color", lit_ink)
-			button.add_theme_color_override("font_shadow_color", Color(colour, glow * 0.6))
+			button.add_theme_color_override("font_shadow_color", Color(color, glow * 0.6))
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 0)
 			button.add_theme_constant_override("shadow_outline_size", 6)
@@ -448,7 +444,7 @@ func _update_hover_glows(delta: float) -> void:
 		var halo := small.get_node_or_null("Halo") as MenuHalo
 		if halo != null:
 			var rect := _motes_rect(button, small)
-			halo.color = colour
+			halo.color = color
 			halo.position = rect.position - small.position
 			halo.size = rect.size
 			halo.sign_center = small.size * 0.5 - halo.position
@@ -612,7 +608,7 @@ func _on_join() -> void:
 	settings.set_value("network", "address", address)
 	SafeFile.write(SETTINGS, settings.encode_to_text().to_utf8_buffer())
 	if Net.join(address) != OK:
-		_status.text = "Check the address and try again."
+		_status.text = Net.NOT_JOINED
 		return
 	_status.text = ""
 	_set_waiting(true)

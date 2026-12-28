@@ -195,12 +195,6 @@ func _carry_riders() -> void:
 			body.knock_back(Motion.thrown(jet, Vector2.UP, "creatures"))
 
 
-## True when this burst found no water at its foot and brought a little up from below (so the world
-## holds that much more water than before it).
-func sprang() -> bool:
-	return _sprung
-
-
 ## The burst lifts the water at its foot: from a pool, or, the first time on dry ground, from below.
 func _lift() -> void:
 	var area := Rect2(global_position + Vector2(-width * 0.5 - 16.0, -96.0),
@@ -244,6 +238,7 @@ func _erupt() -> void:
 	spray.one_shot = true
 	spray.explosiveness = 0.25
 	add_child(spray)
+	spray.finished.connect(spray.queue_free)
 	spray.emitting = true
 	# Mist rolling out along the ground from the foot of it.
 	var mist := CPUParticles2D.new()
@@ -261,6 +256,7 @@ func _erupt() -> void:
 	mist.one_shot = true
 	mist.explosiveness = 0.5
 	add_child(mist)
+	mist.finished.connect(mist.queue_free)
 	mist.emitting = true
 	Fx.burst(get_parent(), global_position, Color("#bfe9ff"), 16, 200.0, 0.6)
 	# Whoever stands on the spot is thrown up: the column has not risen yet, and what is there to

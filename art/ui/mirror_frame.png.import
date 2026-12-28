@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4eemi065qd8o"
-path="res://.godot/imported/question_mark.png-21cb29782f854de891089d7c18098c18.ctex"
+uid="uid://x3urc165dpmu"
+path="res://.godot/imported/mirror_frame.png-e3f021e662dcdade59d8d7cdae61c6d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx/question_mark.png"
-dest_files=["res://.godot/imported/question_mark.png-21cb29782f854de891089d7c18098c18.ctex"]
+source_file="res://art/ui/mirror_frame.png"
+dest_files=["res://.godot/imported/mirror_frame.png-e3f021e662dcdade59d8d7cdae61c6d4.ctex"]
 
 [params]
 

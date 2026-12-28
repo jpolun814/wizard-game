@@ -163,7 +163,7 @@ func _ready() -> void:
 	shape.shape = capsule
 	add_child(shape)
 	_touch.size = PICTURE
-	_feeler = Touching.area(_touch)
+	_feeler = ShapeView.area(_touch)
 	_feeler.position.y = PICTURE_LOW
 	add_child(_feeler)
 	var frames := SpriteFrames.new()

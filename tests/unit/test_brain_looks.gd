@@ -9,6 +9,13 @@ const FAR := 20000.0
 var _others: Array[Wizard] = []
 
 
+func before_each() -> void:
+	await super.before_each()
+	# (clear of the waiting room's lava pit at x=-192..96 when a rival stands NEAR to the right)
+	_me.global_position = TestStage.floor_spot(_lab, -16)
+	_me.eyes.snap()
+
+
 func after_each() -> void:
 	for other: Wizard in _others:
 		other.free()

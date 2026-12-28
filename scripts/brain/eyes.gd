@@ -44,6 +44,7 @@ var _followed := -100  # the physics frame the view last followed the wizard on
 var _trauma := 0.0
 var _lights_frame := -1
 var _lights_cached: Array = []  # per-frame unpacked [pos, reach, reach_sq] for this bot only
+var _cam: GameCamera = null
 
 
 func _init(owner: Wizard) -> void:
@@ -87,7 +88,7 @@ func shake_px() -> float:
 ## How far the view will slide over the next stretch of time if the wizard keeps going as it is
 ## (falling under gravity, when in the air): the drag a
 ## stroke drawn over that time will take. The view lags behind the wizard, so it starts slowly and
-## catches up.
+## catches up. (The frozen brain of ai_tools/yardstick asks it.)
 func slide_over(seconds: float, velocity: Vector2, gravity: float) -> Vector2:
 	var path := slide_path(seconds, velocity, gravity)
 	return path[-1] if not path.is_empty() else Vector2.ZERO
@@ -222,13 +223,13 @@ static func lit_by(lights: Array, point: Vector2) -> bool:
 	return false
 
 
-## How bright the unlit world looks on this wizard's screen: the world's tint where it stands, or a
-## room's darkness.
-func light_level() -> float:
+## How bright the unlit world looks at `point` (or at this wizard's own center when omitted).
+func light_level(point: Vector2 = Vector2.INF) -> float:
+	var at := wizard.center() if point == Vector2.INF else point
 	var tree := wizard.get_tree()
 	var world := tree.get_first_node_in_group(&"world") as World
 	if world != null:
-		return world.light_level_at(wizard.center())
+		return world.light_level_at(at)
 	for node in tree.get_nodes_in_group("darkness"):
 		if node is CanvasModulate and node.visible:
 			return (node as CanvasModulate).color.get_luminance()
@@ -274,6 +275,9 @@ func _rest() -> Vector2:
 ## The person's camera in this world, whose limits and rest the view shares (every wizard's screen
 ## has the same edges in one world).
 func _camera() -> GameCamera:
+	if is_instance_valid(_cam) and _cam.is_inside_tree():
+		return _cam
 	if not is_instance_valid(wizard) or not wizard.is_inside_tree():
 		return null
-	return wizard.get_tree().get_first_node_in_group("game_camera") as GameCamera
+	_cam = wizard.get_tree().get_first_node_in_group("game_camera") as GameCamera
+	return _cam

@@ -4,7 +4,7 @@
 *.bak
 Wizard-character-FreeSprite.zip
 
-# Exported builds (see .github/workflows/build.yml)
+# Exported builds (see .github/workflows/ci.yml)
 /build/
 __pycache__/
 tools/sound_index.npz

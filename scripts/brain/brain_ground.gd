@@ -161,7 +161,7 @@ func thicket_at(at: Vector2, wider := 0.0) -> bool:
 ## stands.
 func _thickets() -> Array[Rect2]:
 	var boxes: Array[Rect2] = []
-	for node in brain.notice.bearing_on(&"danger", Vector2.ZERO):
+	for node in brain.notice.bearing_on(&"danger"):
 		if node is Bramble and not node.line.is_empty():
 			boxes.append(GestureTemplates.bounds(node.line).grow(40.0))
 	return boxes

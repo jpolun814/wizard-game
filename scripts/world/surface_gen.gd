@@ -118,7 +118,7 @@ static func has_halls(biome: String) -> bool:
 ## when a roof of rock covers the surface
 ## (the underground), "start": the column to start on, "craters": the volcanoes of the ashlands
 ## [{"x": the column of the middle, "row": the
-## rim's row}], "mud" and "thorns": the jungle's pits of mud and thickets of thorns [{"a", "b"}:
+## rim's row}], "mud": the jungle's pits of mud [{"a", "b"}:
 ## first and last column], "trees": [{"column", "size", "mirror"}], "crypts": the columns of the
 ## graveyard's crypts, "landmarks": columns
 ## of level ground at a place worth going to (the rim of a volcano, a mountain's top), where pages
@@ -191,13 +191,12 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 	# laid on it from here on is laid on this.
 	_relax(floor_row, kept_level(width, ponds, castles, middle), limits)
 	var mud := []
-	var thorns := []
 	var trees := []
 	if biome == "jungle":
 		# (on the carved ground, which gives way to them: its wizards start where the trees say)
 		ponds = _dig_jungle_pools(floor_row, rng)
-		_lay_jungle_hazards(width, ponds, mud, thorns, rng)
-		trees = _plant_trees(floor_row, [ponds], starts, rng)
+		_lay_jungle_hazards(width, ponds, mud)
+		trees = _plant_trees(floor_row, rng)
 	var crypts := _place_crypts(floor_row, [ponds], starts) if biome == "graveyard" else []
 	var sea := {}
 	var landmarks := _landmarks(biome, floor_row, craters, crypts)
@@ -208,7 +207,7 @@ static func build(width: int, biome: String, rng: RandomNumberGenerator) -> Dict
 		"biomes": [{"name": biome, "a": MARGIN, "b": width - MARGIN - 1}], "ponds": ponds,
 		"castles": castles, "castle": castles[0] if not castles.is_empty() else -1,
 		"roofed": biome == "underground", "start": middle,
-			"craters": craters, "mud": mud, "thorns": thorns, "trees": trees, "crypts": crypts,
+			"craters": craters, "mud": mud, "trees": trees, "crypts": crypts,
 				"landmarks": landmarks, "starts": starts, "sea": sea, "air": {}}
 
 
@@ -471,8 +470,7 @@ static func _on_a_volcano(craters: Array, from: int, to: int) -> bool:
 
 ## The jungle floor is continuous mud between pools with no thorn spikes, so wizards climb the
 ## vines into the treetops and fight across the boughs, crowns, and bridges.
-static func _lay_jungle_hazards(width: int, ponds: Array, mud: Array, _thorns: Array,
-	_rng: RandomNumberGenerator) -> void:
+static func _lay_jungle_hazards(width: int, ponds: Array, mud: Array) -> void:
 	var sorted_ponds := ponds.duplicate()
 	sorted_ponds.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["a"] < y["a"])
 	var cursor := MARGIN
@@ -491,7 +489,7 @@ static func _mud_floor(mud: Array, first: int, last: int) -> void:
 
 ## The jungle's two giant trees (one in a world too narrow for two), as JungleTree.grow lays them
 ## out. The pools are dug clear of them (_dig_jungle_pools).
-static func _plant_trees(floor_row: PackedInt32Array, _hazards: Array, _starts: Array,
+static func _plant_trees(floor_row: PackedInt32Array,
 	rng: RandomNumberGenerator) -> Array:
 	var columns := _tree_columns(floor_row.size())
 	var out := []
@@ -730,7 +728,7 @@ static func _build_sky(width: int) -> Dictionary:
 	return {"limits": limits, "floor": floor_row,
 		"biomes": [{"name": "sky", "a": MARGIN, "b": width - MARGIN - 1}], "ponds": [], "castles": [],
 		"castle": -1, "roofed": false, "start": width / 2,
-			"craters": [], "mud": [], "thorns": [], "trees": [], "crypts": [], "landmarks": [],
+			"craters": [], "mud": [], "trees": [], "crypts": [], "landmarks": [],
 				"starts": _starts(width, [], []), "sea": {},
 			"air": {"top": SKY_TOP_ROW, "bottom": SKY_BOTTOM_ROW, "first": MARGIN,
 				"last": width - MARGIN - 1}}

@@ -57,6 +57,8 @@ static func for_biome(biome: String) -> Grade:
 		material.set_shader_parameter("shadow_tint", cast["shadow"])
 		material.set_shader_parameter("light_tint", cast["light"])
 		material.set_shader_parameter("vignette", cast["vignette"])
+		if biome == "graveyard":
+			material.set_shader_parameter("desaturate", 0.92)
 	return grade
 
 

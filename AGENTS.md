@@ -34,15 +34,12 @@ The previous 678-line version of this file is archived in `docs/archive/28_claud
 | `17_redesign_plan.md` (its last section), `18_human_limits.md`, `23_movement_planning.md` (only sections 27 and 27a; the rest is design history that code comments point into), `25_ai_decisions.md` (to measure a change: `python tools/ai_trial.py`, read its header) | touch the AI (`scripts/brain/`) |
 | `19_character_creator.md` (its top, "As built", first), `20_making_wizard_parts.md` (the recipe you need, not the whole file) | touch how a wizard looks or moves; make wizard art |
 | `21_spell_numbers.md`, `24_spell_terms.md` | add a spell or change how the AI judges one |
-| `26_notes_plan.md` | do the owner's notes of 2026-12-04 |
-| `27_performance_tracking.md` | add performance tracking (planned, not built) |
+| `27_performance_tracking.md` | performance tracking (built 2026-12-04; read-only record) |
 | `28_server_bot_audit.md` | make the AI a server seat: what it reads and writes that a player could not |
-| `29_authoritative_server.md` | build the dedicated server (planned, not built; the owner's decisions and stages) |
-| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built and complete 2026-12-18; charging not built: why the loop felt flat, from the owner's logs; its section 4 is overridden by 32c) |
-| `32b_levels_build.md` | build spell levels (step-by-step handoff; levels are done) |
-| `32c_charging_build.md` | build charging (the owner's 2026-12-18 answers; status: ready once the owner says to build) |
-| `33_familiars.md`, `33b_familiars_build.md` | familiars and pages decided at pickup (approved 2026-12-13; being built, not finished: the open items are in the build handoff) |
-| `30_jungle_lag.md` | fix the jungle lag (diagnosed, not fixed: the planner's budget, an int bug, the physics catch-up spiral) |
+| `29_authoritative_server.md` | authoritative dedicated server (stages 1–4 built, stage 5 in progress; `11_network_play.md` covers current behavior) |
+| `32_charging_and_levels.md` | touch spell charging, spell levels or duplicate pages (levels built and complete 2026-12-18; charging not built: why the loop felt flat, from the owner's logs) |
+| `33_familiars.md`, `33b_familiars_build.md` | familiars and pages decided at pickup (built; see `scripts/wizard/familiar.gd` and `scripts/terrain/familiar_bell.gd`) |
+| `30_jungle_lag.md` | fix the jungle lag (diagnosed; see issue #467 for current perf work) |
 
 ## Run and look
 
@@ -102,3 +99,10 @@ Applies to spell lines, pages, tooltips, banners, prompts. History of how these 
 - **Use the engine** over hand-rolled bookkeeping. **Delete dead code** in the change that makes it dead, with credits and docs.
 - **GDScript traps:** `mob.velocity.x = f()` where `f()` sets `velocity.y` loses the `y`; `var x := dict["k"]` does not parse; never `load()` a texture into a local inside `_draw()` (use `preload()`); more in `09_godot_pitfalls.md`.
 - **Refactor one thing at a time** and re-run checks after each step.
+
+## Writing tests
+
+- **Right layer:** `tests/audit/` is static/data checks only (no `Lab` or physics waits); `tests/unit/` is pure logic without multi-second waits; live world/spell tests go in `tests/scene/`.
+- **No brute-force sweeps:** use small seed/gesture/bearing samples (e.g., 10–30 seeds, not 100–300). If a test needs an extreme case (widest lake, narrowest pond), pin the seed or return early instead of rebuilding hundreds of worlds at runtime.
+- **Short waits:** wait only as long as the invariant needs (e.g., 120–180 frames / 2–3s) and scale assertions to actual elapsed ticks rather than hardcoding 600-frame waits.
+- **Time new tests:** check the slow-scripts output of `python tools/test.py` and keep scripts under ~3s (`audit`/`unit`) or ~8s (`scene`), or say why a test needs more.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://50srtxlu4y05"
-path="res://.godot/imported/earth_tortoise.png-071ba6dfe4f0bbbf4ac86950ce6b8bec.ctex"
+uid="uid://c51diln3h31o1"
+path="res://.godot/imported/earth_badger.png-aa5740b6cff770872225742bc1c836fe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/familiars/earth_tortoise.png"
-dest_files=["res://.godot/imported/earth_tortoise.png-071ba6dfe4f0bbbf4ac86950ce6b8bec.ctex"]
+source_file="res://art/familiars/earth_badger.png"
+dest_files=["res://.godot/imported/earth_badger.png-aa5740b6cff770872225742bc1c836fe.ctex"]
 
 [params]
 

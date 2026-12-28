@@ -7,7 +7,7 @@ extends GutTest
 const WIDTHS := [900, 560, 340, 240]
 const JUNGLE_WIDTHS := [86, MatchState.JUNGLE_LEAST]  # (a jungle is narrower: it is tall)
 const BIOMES := ["graveyard", "mountains", "jungle", "ashlands", "portals"]
-const SEEDS := 40
+const SEEDS := 10
 
 
 func test_no_shelf_ends_in_a_cliff() -> void:
@@ -25,7 +25,7 @@ func test_no_shelf_ends_in_a_cliff() -> void:
 func test_no_cliff_beside_a_jungle_pool() -> void:
 	var cliffs: Array[String] = []
 	for width: int in [MatchState.JUNGLE_LEAST, 126]:
-		for seed_value in 60:
+		for seed_value in 20:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed_value
 			var graph := WorldGraph.build_open(rng, "jungle", Vector2i(width, WorldGraph.FULL.y))

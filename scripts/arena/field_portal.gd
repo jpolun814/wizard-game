@@ -59,9 +59,8 @@ func _sound_of_opening() -> void:
 		Sfx.cue("field_portal", "portal_open", global_position, -6.0 - 12.0 * far / HEARD_WITHIN)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	PerfTimer.begin(&"portals")
-	super(delta)
 	if _backing.animation != _ring.animation:
 		_backing.play(_ring.animation)
 	_backing.frame = _ring.frame

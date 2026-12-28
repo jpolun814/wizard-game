@@ -1,4 +1,6 @@
-# Music plan: which track goes where (not in the game yet)
+# Music plan (record; not in the game)
+
+> **Record (2026-11-20):** music is still not enabled in the game; trust `scripts/core/music.gd` if anything here differs.
 
 **Status (owner, 2026-11-20): the music is not ready, so it is not in the game.** The tracks (`music/`), the player (`scripts/core/music.gd`), the converter
 (`tools/make_music.py`) and the test (`tests/unit/music_test.gd`) are kept, but nothing plays:

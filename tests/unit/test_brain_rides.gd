@@ -70,7 +70,7 @@ func _ground(up_at: Callable) -> void:
 func _rides() -> Vector2:
 	var surf: Spell = SpellData.spells["Tide Surf"]
 	var spells := PlanSpells.new()
-	spells.learn([surf], func(_s: Spell) -> float: return 0.3, 0.0, 200.0, Wizard.SPEED, {})
+	spells.learn([surf], func(_s: Spell) -> float: return 0.3, 200.0, Wizard.SPEED, {})
 	_me.eyes.snap()
 	var from := Vector2i(START, UP + 29)
 	var map := MoveWorld.ground_seen(_brain.go, from, from + Vector2i(40, 0))

@@ -33,7 +33,7 @@ func _ready() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
 	_spike.points = PackedVector2Array(SPIKE)
-	add_child(Touching.area(_spike))
+	add_child(ShapeView.area(_spike))
 	_ground_y = SpellTargets.ground_below(get_world_2d(), global_position + Vector2(0.0, 24.0)).y
 
 

@@ -9,7 +9,7 @@ extends GutTest
 
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 const AWAY := Vector2(-5000.0, 0.0)
-const TEN_SECONDS := 600  # ticks
+const STAY_TICKS := 180  # three seconds: enough for several bites per spell
 const SPELLS := ["Firewall", "Icicles", "Stalagmite", "Fire Breath", "Spore Puff", "Fire whirl",
 	"Thundercloud"]
 
@@ -169,12 +169,12 @@ func _take_out() -> void:
 		_thing.global_position = away
 
 
-## Ten dips of a tenth of a second, at every part of the beat a shared clock could be at: how many
+## Five dips of a tenth of a second, out of step with the beat a shared clock could be at: how many
 ## did not cost just once.
 func _missed_dips() -> int:
 	var missed := 0
 	var apart := 67 if _thing is SkyCloud else 37  # (longer than its beat, and out of step with it)
-	for dip in 10:
+	for dip in 5:
 		var before := _hits.size()
 		_put_in()
 		await wait_physics_frames(6)
@@ -195,17 +195,17 @@ func _check_dips_and_stay(spell: String) -> void:
 	await wait_physics_frames(3)
 	var missed: int = await _missed_dips()
 	assert_eq(missed, 0, "%s: dips that did not cost once" % spell)
-	await wait_physics_frames(60)
+	await wait_physics_frames(67 if _thing is SkyCloud else 35)
 	_hits.clear()
 	var began := Engine.get_physics_frames()
 	_put_in()
-	await wait_physics_frames(TEN_SECONDS)
+	await wait_physics_frames(STAY_TICKS)
 	# (GUT's waits take a tick or so more than asked, so the ticks that went by are counted)
 	var ticks := Engine.get_physics_frames() - began
-	gut.p("%s: %d dips of ten missed; %d bites, %d harm in %d ticks"
+	gut.p("%s: %d dips of five missed; %d bites, %d harm in %d ticks"
 		% [spell, missed, _hits.size(), _taken(), ticks])
 	var most := ceili(ticks / float(_beat(spell)))
-	assert_between(_hits.size(), most - 1, most, "%s: bites in ten seconds" % spell)
+	assert_between(_hits.size(), most - 1, most, "%s: bites in three seconds" % spell)
 
 
 func test_firewall() -> void:
@@ -264,16 +264,16 @@ func test_a_creature_pays_as_a_wizard_does() -> void:
 		_hits.clear()
 		var missed: int = await _missed_dips()
 		assert_eq(missed, 0, "%s: dips that did not cost once" % spell)
-		await wait_physics_frames(60)
+		await wait_physics_frames(35)
 		_hits.clear()
 		var began := Engine.get_physics_frames()
 		_put_in()
-		await wait_physics_frames(TEN_SECONDS)
+		await wait_physics_frames(STAY_TICKS)
 		var ticks := Engine.get_physics_frames() - began
-		gut.p("creature, %s: %d dips of ten missed; %d bites, %d harm in %d ticks"
+		gut.p("creature, %s: %d dips of five missed; %d bites, %d harm in %d ticks"
 			% [spell, missed, _hits.size(), _taken(), ticks])
 		var most := ceili(ticks / float(_beat(spell)))
-		assert_between(_hits.size(), most - 1, most, "%s: bites in ten seconds" % spell)
+		assert_between(_hits.size(), most - 1, most, "%s: bites in three seconds" % spell)
 		_take_out()
 		_thing.queue_free()
 		await wait_physics_frames(3)

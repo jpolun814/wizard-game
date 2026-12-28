@@ -51,7 +51,6 @@ var read_lag := 0
 # how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
 # Hemorrhage)
 var tremor := 0.0
-## Where the caster's character is, so a flick drawn toward it can be told from one drawn away.
 var _dice: RandomNumberGenerator  # how the hand shakes
 var _strokes := 0
 # a stroke was put out with the buttons down: nothing new begins until they are let go
@@ -478,13 +477,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
-## Whether a stroke of this shape, drawn with this spell's buttons, would be read as that spell:
-## nothing is cast.
-func reads_as(spell_name: String, buttons: int, relative: PackedVector2Array) -> bool:
-	return reads(reader, _bindings.get(buttons, {}), relative, spell_name, tolerance)
-
-
-## The same of a stroke read with these options, for what has no caster.
+## Whether a stroke of this shape, read with these options, comes out as that spell: nothing is
+## cast.
 static func reads(by: StrokeReader, options: Dictionary, relative: PackedVector2Array,
 	spell_name: String, least: float) -> bool:
 	var reading := by.read(relative, Vector2.ZERO, options)

@@ -447,7 +447,7 @@ func _ack_report(began_msec: int, began_frame: int) -> String:
 	var own := _own_wizard()
 	return "(%d ms, %d frames, online %s, snapshots %s, %s records unapplied)" % [
 		Time.get_ticks_msec() - began_msec, Engine.get_process_frames() - began_frame,
-		Net.online(), not Net.snaps.at_delay().is_empty(),
+		Net.online(), not Net._held.snaps.is_empty(),
 		str(own.unacked.size()) if own != null else "no wizard, so unknown"]
 
 

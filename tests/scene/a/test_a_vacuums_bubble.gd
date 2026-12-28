@@ -155,3 +155,17 @@ func test_one_made_late_with_its_caster_gone_is_not_made() -> void:
 	(AimedSpells.new(_lab).recipes()["Vacuum"] as Callable).call(cast)
 	assert_eq(_bubbles().size(), 0)
 	assert_false(_victim.lungs.smothered)
+
+
+## Casting anything else ends a held Vacuum, so the AI counts that cost (#462).
+func test_casting_cost_includes_a_held_bubble() -> void:
+	var brain := WizardBrain.new(_caster)
+	brain.picture.foes = [{"w": _victim, "seen": true, "at": _victim.global_position,
+		"stamina": _victim.max_stamina, "strength": _victim.max_stamina,
+		"hp": _victim.max_stamina, "max_hp": _victim.max_stamina,
+		"form": "", "vel": Vector2.ZERO, "open": false}]
+	assert_eq(BrainHeld.lost_by_casting(brain), 0.0, "no bubble held")
+	var bubble := _bubble()
+	assert_gt(BrainHeld.lost_by_casting(brain), 0.0, "dropping the bubble has a cost")
+	bubble.end()
+	assert_eq(BrainHeld.lost_by_casting(brain), 0.0, "ended bubble costs nothing")

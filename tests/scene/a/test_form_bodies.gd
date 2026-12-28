@@ -160,7 +160,7 @@ func test_a_slope_is_room_enough() -> void:
 		await wait_physics_frames(2)
 
 
-func test_under_a_low_ceiling_it_is_too_big_and_paid_for_as_a_misfire() -> void:
+func test_under_a_low_ceiling_it_is_too_big_and_costs_nothing() -> void:
 	var wizard := _stood()
 	_box(Rect2(wizard.global_position + Vector2(-200.0, -112.0), Vector2(400.0, 16.0)))
 	await wait_physics_frames(2)
@@ -173,7 +173,7 @@ func test_under_a_low_ceiling_it_is_too_big_and_paid_for_as_a_misfire() -> void:
 	var stamina := wizard.stamina
 	_lab.casting.by("Golem", "self", wizard.center(), 0.0, {}, wizard)
 	assert_false(wizard.golem.on)
-	assert_eq(wizard.stamina, stamina - Casting.MISFIRE_COST)
+	assert_eq(wizard.stamina, stamina)
 
 
 func test_stone_that_has_no_room_when_it_has_risen_falls_away() -> void:

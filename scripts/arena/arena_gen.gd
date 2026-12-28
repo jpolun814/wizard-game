@@ -16,7 +16,7 @@ extends RefCounted
 const TILE := 32
 const CHUNK_WIDTH := 6
 const CHUNK_COUNT := 12  # the map is this many chunks wide
-const FIRST_COL := -36   # first floor column, so the map is centerd on column 0
+const FIRST_COL := -36   # first floor column, so the map is centered on column 0
 const LEFT_WALL := FIRST_COL - 1
 const GROUND_ROW := 6    # the flat ground line; the terrain moves up and down from here
 const GROUND_Y := GROUND_ROW * TILE  # where the ground sits on a flat stretch
@@ -24,7 +24,6 @@ const GROUND_Y := GROUND_ROW * TILE  # where the ground sits on a flat stretch
 const DEPTH := 12
 const WALL_TOP := -14    # the side walls rise this high, well above anything you can reach
 const MAX_DIP := 1.2     # how far, in rows, the ground may drop below the flat line in a valley
-const SPAWN_CLEAR_ROWS := 3  # a character needs this many rows of air above the ground to stand
 
 ## What a cell is made of. GROUND is the biome's earth, STONE is rock.
 const GROUND := 0

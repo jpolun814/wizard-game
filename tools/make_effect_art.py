@@ -350,13 +350,12 @@ def shield_strip(name, side):
 
 def vortex():
     """The black hole's singularity, 300 px across: a dark void eye wrapped in shredded violet dust
-    streams, ordered Bayer dither, and a broken glowing photon ring. Violet-white for the game to darken."""
+    streams, ordered Bayer dither, and a broken glowing photon ring. Violet-white for the game to darken.
+    Rendered natively at 300x300 (1 art pixel = 1 world pixel)."""
     side, count = 300, 24
-    # Render at 150x150 and upscale nearest 2x for cohesive gothic pixel density.
-    h = side // 2
-    x, y = grid(h, h)
-    r = np.hypot(x - h * 0.5, y - h * 0.5) / (h * 0.41)
-    a = np.arctan2(y - h * 0.5, x - h * 0.5)
+    x, y = grid(side, side)
+    r = np.hypot(x - side * 0.5, y - side * 0.5) / (side * 0.41)
+    a = np.arctan2(y - side * 0.5, x - side * 0.5)
     colors = [
         (244, 232, 255),
         (188, 150, 236),
@@ -370,8 +369,8 @@ def vortex():
         [3, 11, 1, 9],
         [15, 7, 13, 5],
     ], dtype=float) / 16.0
-    by = np.arange(h)[:, None] & 3
-    bx = np.arange(h)[None, :] & 3
+    by = np.arange(side)[:, None] & 3
+    bx = np.arange(side)[None, :] & 3
     dither = (bayer[by, bx] - 0.5) * 0.14
     frames = []
     for k in range(count):
@@ -384,18 +383,20 @@ def vortex():
             np.sin(a) * (1.8 + r * 2.4) + np.sin(ang_loop) * 0.8,
             1.1, 1.1, 19, repeat_x=12, repeat_y=12,
         )
-        # Mix 2 broad arms + 5 finer shredded streaks that cycle seamlessly once per loop
+        # Mix 2 broad arms + 5 finer shredded streaks + crisp 1px micro-wisps looping cleanly
+        # Wind multipliers are exact multiples of repeat_x so there is no seam at a = +/-pi.
         broad = np.sin((wind * 2.0 - t) * TAU + warp * 2.6)
         shred = np.sin((wind * 5.0 - t * 2.0) * TAU + warp * 3.8)
-        dust = noise(wind * 20.0 - t * 6.0, r * 8.5, 1.0, 1.0, 5, repeat_x=6, repeat_y=12)
-        grit = noise(wind * 42.0 - t * 12.0, r * 18.0, 1.0, 1.0, 13, repeat_x=12, repeat_y=16)
+        dust = noise(wind * 18.0 - t * 6.0, r * 8.5, 1.0, 1.0, 5, repeat_x=6, repeat_y=12)
+        grit = noise(wind * 36.0 - t * 12.0, r * 18.0, 1.0, 1.0, 13, repeat_x=12, repeat_y=16)
+        micro = noise(wind * 72.0 - t * 24.0, r * 34.0, 1.0, 1.0, 29, repeat_x=24, repeat_y=24)
 
         fade_out = smooth(1.16, 0.42, r)
-        accretion = (0.38 * broad + 0.30 * shred + 0.46 * dust + 0.24 * grit + 0.48) * fade_out
+        accretion = (0.36 * broad + 0.28 * shred + 0.42 * dust + 0.22 * grit + 0.14 * micro + 0.44) * fade_out
 
         # Uneven glowing photon ring cradling the dark event horizon
         horizon_r = 0.21 + 0.022 * np.sin(a * 3.0 - ang_loop) + 0.018 * warp
-        photon = np.exp(-((r - horizon_r - 0.03) / 0.055) ** 2) * (0.72 + 0.42 * np.sin(a - ang_loop + warp))
+        photon = np.exp(-((r - horizon_r - 0.028) / 0.048) ** 2) * (0.72 + 0.42 * np.sin(a - ang_loop + warp))
 
         value = accretion + photon * 0.85 + dither
         value[r > 1.16] = 0.0
@@ -405,11 +406,10 @@ def vortex():
         void = r < horizon_r
         px[void] = (8, 3, 18, 255)
         # Broken pale sparks skimming the event horizon
-        glint = (r >= horizon_r) & (r < horizon_r + 0.022) & ((photon + dust * 0.3) > 0.72)
+        glint = (r >= horizon_r) & (r < horizon_r + 0.016) & ((photon + dust * 0.3) > 0.70)
         px[glint] = (*colors[0], 255)
 
-        big = np.array(Image.fromarray(px).resize((side, side), Image.NEAREST))
-        frames.append(big)
+        frames.append(px)
     strip("vortex", frames)
 
 

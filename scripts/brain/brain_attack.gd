@@ -16,7 +16,6 @@ const ON_THE_SPOT := ["ground", "target", "spot", "sky", "roof"]
 
 var brain: WizardBrain
 var wizard: Wizard
-var _react_median := 0.0
 
 
 func _init(owner: WizardBrain, body: Wizard) -> void:

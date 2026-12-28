@@ -64,7 +64,7 @@ than their harm; whole against a worn rival, pressing counts for more.
 | `brain_throw.gd` | `ThrowPrice` | what being thrown costs, from where the body would land: one price for every reader (#414) |
 | `brain_threat.gd` | `ThreatModel` | what comes at me: things in flight now, and what rivals are expected to cast, at any place and posture |
 | `brain_self.gd` | `SelfModel` | what a spell or chant cast for oneself changes (from `Spell.helps`/`heal` and the chants' data) |
-| `brain_slips.gd` | `BrainSlips` | how its hand slips: the aiming error, and the chance that an aimed stroke is read as the spell it means (#433) |
+| `brain_slips.gd` | `BrainSlips` | how its hand slips: the aiming error, and the chance that a stroke is read as the spell it means (#433, #439; the table is `BrainReads`) |
 | `brain_aim.gd` | `BrainAim` | where its own cast will start, and so the way, distance and fall from there to a point (#427) |
 | `brain_ground.gd` | `BrainGround` | what the ground about is like: drops, cover overhead, where a step would end |
 | `brain_stamina.gd` | `StaminaValue` | the value of stamina (value iteration) |
@@ -123,7 +123,7 @@ along a way it is already walking is not put to the price.
 
 Typed values that limit computing, not choices: `MoveDo.THOUGHT`, `OUT_EVERY`, `SUPPOSE`, `SUPPOSE_ROOM`, `AROUND`, `WAY_OUT`; `MovePlan.AIR_CASTS`, `FLY_MOST`,
 `STEEPS`, `THROWS`, `RIDE_MOST`, `STATE_BITS`, `PERILS_MOST`, `NEAR_PERIL`, `SHORT_WALK`, `SHORTCUT_PLACES`, `GREED` (weighted A*), `UP_PACE`, `LEAN_EVERY`,
-`LEAN_WITHIN`; `BrainPlaces.STEPS`, `SAMPLE`, `PAST`; `BrainGoals.EVERY`;
+`LEAN_WITHIN`; `BrainPlaces.STEPS`, `PAST`; `BrainGoals.EVERY`;
 `BrainExplore.SQUARE` and `RINGS`; `BrainNotice.AGAIN`; `SkyPlaces.WAYS` and `OUT`; the two degrees to which `MovePlan` tells dragged strokes apart (a stroke drawn over a moving view is judged by what the game's own reader makes of it,
 and carries where it then points), `ThreatModel.GRAIN` (the tables of what each rival could do are made again, no sooner than the median reaction time, only when what they are made from changes: its own shield, states, veil, health, motion or attack rate, or a rival's distance, hold, health, stamina or what they are believed to hold and cast; distance, health and stamina told apart to 32; what stands between and overhead is looked at again at every look), `StaminaValue`'s `STEP`, `KEPT_OFFERS`, `SWEEPS` and `SETTLED` (no further sweep after one that moved nothing by more; not a bound on how far the values are from where they settle); `BrainGoals.next_point` (six steps).
 
@@ -184,14 +184,15 @@ A stroke the view would drag is drawn standing, and out of its depth nothing sta
 * What a shield or hiding keeps off is what has been coming by blows (`Mending.recent_blows`). Drowning was counted there too, so the longer it went without air
   the more those were worth, and the longer it stood to cast them.
 
-## 2026-12-27: an unsteady hand is weighed, not foreseen (issue #433)
+## 2026-12-27: an unsteady hand is weighed, not foreseen (issues #433, #439)
 
-Some spells' strokes are another spell's when pointed some way (`misread` in `data/ai/stroke_drift.json`). The hand that draws adds an aiming error and wanders, so near such a way the cast may not come out.
+The hand that draws adds an aiming error and wanders, more the lower its level, so a stroke may not be read as the spell meant: a misfire, or another spell. That clumsiness is meant. The score knows of it:
 
-* The yes or no is asked of the stroke it **means** to draw (`BrainHand.meant_attack`), with no error. A way refused outright is still no option.
-* The rest is a chance in the score (`BrainSlips.chance_read`): everything a blow does is multiplied by it, its stamina and time are not. The multiplied odds are also what the rival is expected to be hit with (`BrainBelief.note_my_cast`), so a misdrawn stroke is not taken for a dodge.
-* The chance: the aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`, the one place for those figures); the wander's tilt is taken from `BrainSlips.HANDS` wandering hands (`BrainShapes.wandered`, their own dice); an edge lies half a table step outside the refused degrees. So an edge is known only to within 1 degree (Shadow Step's is at 20 degrees off upright and is taken for 19).
-* Not in it: a stroke the wander spoils at **any** angle, by bending its shape. At level 1 that is most shapes, at level 5 a few flicks now and then. Nor the screen's shake, nor the follow-up blow a soaking or an oiling is counted for.
+* **One source of the chance:** `data/ai/stroke_read.json`, looked up by `BrainReads`. `tools/measure_read.gd` works it out ahead: every spell's stroke, drawn with care and by 48 wandering hands at each level's wander, every way it can be pointed (halved down to 2 degrees where two ways differ), each read through `Caster.read`. A match reads nothing for it and rolls no dice. #433's reckoning from the `misread` spans is gone; `misread` still says whether the meant stroke is offered at all (`BrainHand.meant_attack`).
+* Everything a blow does is multiplied by it, its stamina and time are not; the multiplied odds are what the rival is expected to be hit with (`BrainBelief.note_my_cast`). The same goes for a blow at a creature, for what it casts for itself, a turned shot and a carrying spell (those three are drawn with care, so their chance is all but always 1), and for what a page or a level of a striking spell is worth (`BrainWorth.spell_worth`).
+* The aiming error is normal with the spread the hand draws with (`BrainSlips.aim_spread`), and the table is summed over it. A longer stroke wanders as a smaller wander would on the measured one ($Q takes no account of size).
+* **Stale file:** the file carries a mark of the examples, every spell's drawn stroke, the levels' wanders and the reader's limits (`BrainReads.mark`); `tests/unit/test_brain_reads.gd` fails until the tool is run again.
+* Not in it: the screen's shake, a bleeding hand, the slide of a view still moving (that is `stroke_drift.json`'s, drawn without wander for most spells), the follow-up blow a soaking or an oiling is counted for, and the strokes it draws to get about (drawn with care).
 
 ## Rules for changing it
 

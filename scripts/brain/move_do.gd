@@ -33,10 +33,6 @@ const VINE_SCALE := 2.4
 const HIGHER_WHEN_SHORT := 3.0
 const WAY_OUT := 24            # columns it looks for the edge of what harms it
 
-## A chant that does something to the body, as the planning reads a spell: what it does is in its
-## data, as a spell's is.
-
-
 var brain: WizardBrain
 var wizard: Wizard
 var goal := WorldNav.NONE
@@ -863,7 +859,7 @@ func _tell(what: String) -> void:
 func _over_wait(step: String, expected: float, waited: float) -> bool:
 	var to: Vector2i = _legs[_at].to if active() else goal
 	var counts: Dictionary = _given_up.get(to, {})
-	if waited <= BrainMoves.wait(step, expected + brain.reaction_time(), int(counts.get(step, 0))):
+	if waited <= BrainMoves.wait(expected + brain.reaction_time(), int(counts.get(step, 0))):
 		return false
 	counts[step] = int(counts.get(step, 0)) + 1
 	_given_up[to] = counts

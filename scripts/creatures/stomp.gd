@@ -3,7 +3,7 @@ extends RefCounted
 
 ## A giant's stomp: its club comes down in front of it, breaking any stone wall or boulder it
 ## meets (see MobBlow), hurting every other enemy it meets, and sticking every wizard it catches in
-## the ground or throwing them. Reached as `mob.stomp`. (Only a creature of the "smash" kind uses it.)
+## the ground or throwing them. Reached as `mob.stomp`. (Only "smash" creatures use it.)
 
 const WINDUP := 0.9  # a giant draws its leg back this long before it stomps
 const HEIGHT := -50.0  # how high up its club lands, where the noise and the splinters are

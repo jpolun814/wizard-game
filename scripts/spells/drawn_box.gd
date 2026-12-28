@@ -13,7 +13,7 @@ static func of(picture: Rect2) -> DrawnBox:
 	out.shape = RectangleShape2D.new()
 	out.shape.size = picture.size
 	out.position = picture.get_center()
-	out.add_child(Touching.area(out.shape))
+	out.add_child(ShapeView.area(out.shape))
 	return out
 
 

@@ -186,9 +186,9 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 	var toward := SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF))
 	WizardShow.show_cast(wizard, spell, toward)
 	cast_made.emit(spell, origin, aim, wizard)
-	# where the staff's gem is now that the body is turned as it casts: every machine shows the shot
-	# coming out of this place (its own wizard may not have turned yet, and would cut the shot's
-	# picture off at a gem on the other side of the body)
+	# the way the body is turned as it casts, and where the staff's gem is with it so: every machine
+	# shows the shot coming out of this place (its own wizard may not have turned yet, and would cut
+	# the shot's picture off at a gem on the other side of the body)
 	info["turned"] = WizardStance.turned(wizard)
 	info["gem"] = WizardStance.launch_tip(wizard)
 	info["feet"] = wizard.global_position  # for what rises where they stand
@@ -236,8 +236,8 @@ func _refusal(spell: String, info: Dictionary, aim: float, origin: Vector2,
 	if spell == "Oil Slick" and not _has_ground_under(info["line"], wizard):
 		return {"text": "Misfire", "color": Color(0.75, 0.75, 0.82), "sound": true}
 	var limit := SpellLimits.refusal(wizard, spell)
-	if limit == FormBody.TOO_BIG:  # (a misfire, and paid for as one)
-		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true, "misfire": true}
+	if limit == FormBody.TOO_BIG:
+		return {"text": limit, "color": Color(0.75, 0.75, 0.82), "sound": true}
 	if limit != "":
 		return {"text": limit, "color": Color("#ffb86b"), "sound": true}
 	return _finds_nothing(spell, aim, origin, wizard)

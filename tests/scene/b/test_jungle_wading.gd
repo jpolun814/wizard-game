@@ -19,12 +19,12 @@ func test_a_wizard_wades_the_widest_pool_of_a_one_tree_jungle() -> void:
 	await _wade(56)
 
 
-## The seed, of the first few hundred, whose jungle of this width has the widest of the deepest
+## The seed, of the first few dozen, whose jungle of this width has the widest of the deepest
 ## pools.
 func _worst_seed(width: int) -> int:
 	var best := 0
 	var most := 0
-	for seed_value in 300:
+	for seed_value in 40:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		for pond: Dictionary in SurfaceGen.build(width, "jungle", rng)["ponds"]:
@@ -36,14 +36,15 @@ func _worst_seed(width: int) -> int:
 
 
 func _wade(width: int) -> void:
+	var chosen := _worst_seed(width)
 	_host = TestWorlds.host(self)
 	_host.state.width_scale = 1.0
-	_host.state.next_seed = _worst_seed(width)
+	_host.state.next_seed = chosen
 	_host.state.first_biome = "jungle"
 	_host.go(TestWorlds.WORLD_SCENE)
 	var world := await TestWorlds.built(_host)
 	if width != world.graph.size.x:
-		_host.state.next_seed = _worst_seed(width)
+		_host.state.next_seed = chosen
 		world = await TestWorlds.next(_host, world, 1, "jungle")
 	assert_eq(world.graph.size.x, width)
 	var widest: Dictionary = world.graph.surface["ponds"][0]

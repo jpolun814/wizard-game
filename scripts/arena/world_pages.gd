@@ -46,16 +46,10 @@ func lay() -> void:
 	var layout := Pages.plan(world.graph, rng,
 		Pages.starting_deal(world.state.seed_base, World.WIZARDS, world.state.biome_built(0)),
 		allotment["worlds"][world.state.stage])
-	world.layout_columns = []
-	world.copy_columns = []
 	open_bag = []
 	for entry: Dictionary in layout:
-		if entry.has("x"):
-			world.layout_columns.append(entry["x"])
 		if entry.get("copy", false) or entry.get("stack", false):
 			world.copies_laid += 1
-			if entry.has("x"):
-				world.copy_columns.append(entry["x"])
 		if not (entry.get("copy", false) or entry.get("stack", false) or entry.has("bell")):
 			open_bag.append(entry["page"])
 	# how many copies the allotment gave this world: the measurements see the ones dropped for lack

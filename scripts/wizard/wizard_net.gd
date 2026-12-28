@@ -41,6 +41,16 @@ static func runs_on_records(w: Wizard) -> bool:
 		and not w is ShadowSelf)
 
 
+## True on a client when `w` is an out-of-sight likeness whose position is stale (#308).
+static func hidden_likeness(w: Wizard) -> bool:
+	return w != null and w.is_likeness() and w.out_of_sight
+
+
+## A wizard's center, or the server's authoritative cast origin when the wizard is hidden (#308).
+static func cast_origin(w: Wizard, origin: Vector2) -> Vector2:
+	return origin if hidden_likeness(w) else w.center()
+
+
 ## True while the wizard stands on something. A likeness is not moved by physics here, so it says
 ## what its own machine says.
 static func stands(w: Wizard) -> bool:

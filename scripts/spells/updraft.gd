@@ -43,8 +43,6 @@ func _physics_process(delta: float) -> void:
 	for body: Node2D in SpellTargets.all(get_tree()):
 		if not _holds(body):
 			continue
-		if body is Wizard and body.is_likeness() and not WizardNet.is_mine(body):
-			continue  # the machine that plays them lifts them
 		if body is Wizard:
 			continue  # (a wizard is lifted by WizardStep, on every tick: see touch)
 		body.velocity.y = Motion.lifted(lift, body.velocity.y, delta)

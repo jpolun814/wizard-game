@@ -16,7 +16,7 @@ var _shape: Pieces  # of its flames, made when first asked for, and where the pa
 var _shape_at := Vector2.ZERO
 
 
-## Places a patch centerd on the point it is given, standing on the ground there. Where a patch
+## Places a patch centered on the point it is given, standing on the ground there. Where a patch
 ## already burns, it burns on instead of a second
 ## being lit over it: every patch is a light and a fire to draw, and a volcano throws a great many.
 static func place(parent: Node, at: Vector2, patch_width: float, life: float) -> Hazard:

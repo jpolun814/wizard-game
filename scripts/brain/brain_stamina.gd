@@ -38,10 +38,6 @@ func note(offer: Array) -> void:
 		_next = (_next + 1) % KEPT_OFFERS
 
 
-func has_offers() -> bool:
-	return not _offers.is_empty()
-
-
 ## Value iteration, warm-started from what it held. `ceiling` is all there is to be had (points): no
 ## store of stamina brings more than that.
 func update(stage: float, ceiling := INF) -> void:

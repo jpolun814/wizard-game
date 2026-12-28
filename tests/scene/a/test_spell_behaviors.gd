@@ -21,7 +21,7 @@ func after_all() -> void:
 
 
 func _reset_both() -> Vector2:
-	var spot := TestStage.floor_spot(_lab, -10)
+	var spot := TestStage.floor_spot(_lab, -12)
 	TestStage.reset_wizard(_lab.player, spot)
 	TestStage.reset_wizard(_rival, spot + Vector2(110.0, 0.0))
 	_rival.facing = -1.0

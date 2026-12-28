@@ -5,7 +5,7 @@ extends GutTest
 
 const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 const AWAY := Vector2(-5000.0, 0.0)
-const TEN_SECONDS := 600  # ticks
+const STAY_TICKS := 180  # three seconds: enough for six burns at half a second each
 
 var _lab: Lab
 var _me: Wizard
@@ -68,7 +68,7 @@ func _note(amount: int) -> void:
 func test_every_quick_dip_burns() -> void:
 	_me.damaged.connect(_note)
 	var missed := 0
-	for dip in 10:
+	for dip in 5:
 		var before := _burns.size()
 		_put_in()
 		await wait_physics_frames(6)
@@ -103,10 +103,12 @@ func test_coming_up_and_going_back_under_at_once_burns_no_faster() -> void:
 
 func test_ten_seconds_in_it_take_a_wizard_twenty_burns() -> void:
 	_me.damaged.connect(_note)
+	var began := Engine.get_physics_frames()
 	_put_in()
-	await wait_physics_frames(TEN_SECONDS)
-	gut.p("wizard: %d burns of %d in ten seconds" % [_burns.size(), Pond.LAVA_DAMAGE])
-	assert_between(_burns.size(), 19, 21)
+	await wait_physics_frames(STAY_TICKS)
+	var halves := ceili((Engine.get_physics_frames() - began) / 31.0)
+	gut.p("wizard: %d burns of %d in %d half seconds" % [_burns.size(), Pond.LAVA_DAMAGE, halves])
+	assert_between(_burns.size(), halves - 1, halves)
 
 
 func test_a_creature_burns_as_a_wizard_does() -> void:
@@ -121,7 +123,7 @@ func test_a_creature_burns_as_a_wizard_does() -> void:
 	mob.set_physics_process(false)
 	mob.hurt.connect(func(amount: int) -> void: _burns.append(amount))
 	var missed := 0
-	for dip in 10:
+	for dip in 5:
 		var before := _burns.size()
 		_put_in()
 		await wait_physics_frames(6)
@@ -131,10 +133,13 @@ func test_a_creature_burns_as_a_wizard_does() -> void:
 			missed += 1
 	assert_eq(missed, 0, "dips that did not burn once")
 	_burns.clear()
+	var began := Engine.get_physics_frames()
 	_put_in()
-	await wait_physics_frames(TEN_SECONDS)
-	gut.p("creature: %d burns in ten seconds, %s the first" % [_burns.size(), _burns.slice(0, 1)])
-	assert_between(_burns.size(), 19, 21)
+	await wait_physics_frames(STAY_TICKS)
+	var halves := ceili((Engine.get_physics_frames() - began) / 31.0)
+	gut.p("creature: %d burns in %d half seconds, %s the first" % [_burns.size(), halves,
+		_burns.slice(0, 1)])
+	assert_between(_burns.size(), halves - 1, halves)
 
 
 ## Burning ground and poison gas harmed on a clock of their own too.

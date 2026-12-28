@@ -6,55 +6,61 @@ import math
 from anims import S, kf, default_pose
 
 TAU = 2 * math.pi
-HOVER = (23.0, 70.0)  # where the card hangs while the stroke is drawn: in front of the face, not over it
+HOVER = (24.0, 46.0)  # where the card hangs while the stroke is drawn: in front of the chest, near body center
 
 
 def _stance(breath):
     p = default_pose()
-    p.update(ph=29.8 + 0.5 * breath, lean=1 + 0.8 * breath, head=-5, fn=(9, 0), ff=(-8, 0), fn_ang=3,
-             staff=S(48, hand=(11, 3 + 0.6 * breath), grip=0.5), sway=1.2 * breath, beard=1.0 * breath, hat_tip=1.0 * breath)
-    p["hf"] = (21, 54 + 0.6 * breath)  # open under the card
+    p.update(ph=28.6 + 0.5 * breath, lean=3 + 1.0 * breath, head=-4, fn=(11, 0), ff=(-9, 0), fn_ang=3,
+             staff=S(42, hand=(6, -1 + 0.5 * breath), grip=0.5), sway=1.2 * breath, beard=0.8 * breath, hat_tip=0.8 * breath)
+    p["hf"] = (22, 36 + 0.5 * breath)  # open palm under the chest-level card
     return p
 
 
-def lift(i):  # (once) the card slides out of the fan and rises
+def lift(i):  # (once) the card slides out of the fan to chest height
     k = [0.18, 0.55, 0.86][i]
     p = _stance(0.0)
-    p["card"] = dict(at=(15 + (HOVER[0] - 15) * k, 52 + (HOVER[1] - 52) * k), turn=34 * (1 - k), wide=1.0)
-    return p, dict(fx=[("sparks", dict(at="abs", xy=(15 + 6 * k, 51 + 12 * k), n=3 + i, spread=4, seed=700 + i))])
+    at = (15 + (HOVER[0] - 15) * k, 44 + (HOVER[1] - 44) * k)
+    p["card"] = dict(at=at, turn=28 * (1 - k), wide=1.0)
+    return p, dict(fx=[("sparks", dict(at="abs", xy=at, n=3 + i, spread=4, seed=700 + i))])
 
 
-def draw(i):  # (loop) the card hangs, bobs and turns
+def draw(i):  # (loop) the card hangs, bobs and turns in front of the chest
     t = TAU * i / 8
     p = _stance(math.sin(t))
-    at = (HOVER[0], HOVER[1] + 1.8 * math.sin(t))
-    p["card"] = dict(at=at, turn=6 * math.sin(t + 1.4), wide=[1.0, 0.92, 0.7, 0.92, 1.0, 0.92, 0.7, 0.92][i])
-    return p, dict(fx=[("rise", dict(at="abs", xy=(at[0], at[1] - 12), n=4, h=14, seed=710 + i, t=i / 8, w=6)),
-                       ("sparks", dict(at="abs", xy=at, n=3, spread=9, seed=720 + i))])
+    at = (HOVER[0], HOVER[1] + 1.5 * math.sin(t))
+    p["card"] = dict(at=at, turn=8 * math.sin(t + 1.2), wide=[1.0, 0.85, 0.5, 0.85, 1.0, 0.85, 0.5, 0.85][i])
+    return p, dict(fx=[("sparks", dict(at="abs", xy=at, n=3, spread=8, seed=750 + i))])
 
 
-def release(i):  # (once) a flick of the hand, and the card bursts
+def release(i):  # (once) a low sidearm flick straight forward at chest height, and the card bursts
     p = default_pose()
-    p.update(ph=kf(i, [(0, 30), (1, 27), (4, 27), (7, 29.5)]), lean=kf(i, [(0, -3), (1, 14), (4, 15), (7, 5)]), head=-5,
-             px=kf(i, [(0, -1), (1, 2), (7, 0)]), fn=(kf(i, [(0, 9), (1, 15), (4, 15), (7, 10)]), 0),
-             ff=(kf(i, [(0, -8), (1, -12), (4, -12), (7, -9)]), 0), fn_ang=2,
-             staff=S(kf(i, [(0, 48), (1, 40), (7, 46)]), hand=kf(i, [(0, (9, 4)), (1, (8, 6)), (7, (11, 3))]), grip=0.5),
-             sway=kf(i, [(0, 2), (1, -7), (7, -1)]), beard=-2, hat_tip=-2)
-    p["hf"] = (kf(i, [(0, 15), (1, 28), (3, 29), (7, 21)]), kf(i, [(0, 58), (1, 60), (3, 59), (7, 52)]))  # the free hand flicks it away
+    p.update(ph=kf(i, [(0, 29), (1, 26), (4, 26), (7, 28.8)]), lean=kf(i, [(0, -4), (1, 16), (4, 17), (7, 5)]), head=-5,
+             px=kf(i, [(0, -2), (1, 4), (4, 4), (7, 0)]), fn=(kf(i, [(0, 10), (1, 19), (4, 19), (7, 11)]), 0),
+             ff=(kf(i, [(0, -9), (1, -15), (4, -15), (7, -10)]), 0), fn_ang=2,
+             staff=S(kf(i, [(0, 38), (1, 30), (7, 40)]), hand=kf(i, [(0, (3, -1)), (1, (0, 0)), (7, (6, -1))]), grip=0.5),
+             sway=kf(i, [(0, 2), (1, -9), (7, -2)]), beard=-2, hat_tip=-2)
+    p["hf"] = (kf(i, [(0, 10), (1, 28), (2, 34), (4, 32), (7, 20)]),
+               kf(i, [(0, 43), (1, 44), (2, 44), (4, 44), (7, 39)]))  # whipped straight forward at chest height
+    burst = (44, 43)
     if i < 2:
-        p["card"] = dict(at=[(23, 68), (33, 66)][i], turn=[8, 40][i], wide=1.0)
+        p["card"] = dict(at=[(24, 45), (36, 44)][i], turn=[78, 86][i], wide=0.65 if i == 1 else 0.9)
+    elif i == 2:
+        # keep the card at the burst on frame 2 so tips.json matches the flash (see WizardShow.launch_tip)
+        p["card"] = dict(at=burst, turn=90, wide=0.5)
     elif i < 6:
         p["card"] = dict(gone=True)  # burst: it is neither in the air nor back in the fan yet
-    burst = (37, 65)
     fx = {
-        0: [("sparks", dict(at="abs", xy=(23, 68), n=6, spread=8, seed=730))],
-        1: [("sparks", dict(at="abs", xy=(33, 66), n=6, spread=6, seed=731))],
+        0: [("sparks", dict(at="abs", xy=(24, 45), n=5, spread=6, seed=760))],
+        1: [("sparks", dict(at="abs", xy=(30, 44), n=7, spread=5, seed=761, drift=(-6, 0)))],
         2: [("burst", dict(at="abs", xy=burst, r=11)), ("ball", dict(at="abs", xy=burst, r=5))],
-        3: [("burst", dict(at="abs", xy=burst, r=14)), ("sparks", dict(at="abs", xy=burst, n=12, spread=16, seed=732))],
-        4: [("ring", dict(at="abs", xy=burst, rx=17, ry=16, thick=2.0)), ("sparks", dict(at="abs", xy=burst, n=12, spread=20, seed=733))],
-        5: [("sparks", dict(at="abs", xy=burst, n=10, spread=24, seed=734, drift=(5, 2)))],
-        6: [("sparks", dict(at="abs", xy=burst, n=6, spread=27, seed=735, drift=(7, 4)))],
-        7: [("sparks", dict(at="abs", xy=burst, n=3, spread=29, seed=736, drift=(8, 6)))],
+        3: [("burst", dict(at="abs", xy=burst, r=14)), ("ring", dict(at="abs", xy=burst, rx=10, ry=15, thick=2.0)),
+            ("sparks", dict(at="abs", xy=burst, n=12, spread=16, seed=762, drift=(6, 0)))],
+        4: [("ring", dict(at="abs", xy=burst, rx=14, ry=20, thick=1.8)),
+            ("sparks", dict(at="abs", xy=burst, n=12, spread=20, seed=763, drift=(8, 0)))],
+        5: [("sparks", dict(at="abs", xy=burst, n=9, spread=22, seed=764, drift=(10, 0)))],
+        6: [("sparks", dict(at="abs", xy=burst, n=5, spread=24, seed=765, drift=(12, 1)))],
+        7: [("sparks", dict(at="abs", xy=burst, n=2, spread=25, seed=766, drift=(12, 2)))],
     }[i]
     return p, dict(fx=fx)
 

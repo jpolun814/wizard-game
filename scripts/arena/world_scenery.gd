@@ -3,13 +3,12 @@ extends RefCounted
 
 ## What a world is dressed with: the landmarks of its biome, its living scenery (mist, bats, rope
 ## bridges, avalanches, lava that swells and the rest),
-## the sea, the clouds of the sky, the thickets of thorns and banks of gas along its passages. Each
+## the sea, the clouds of the sky and banks of gas along its passages. Each
 ## biome has a function of its own.
 
 const GRAVES := ["grave_1", "grave_2", "grave_3", "grave_4"]
 const SEA_LENGTH := 1536.0  # how long each length of the sea is
 const START_RAFT := 160.0   # how wide the driftwood a wizard starts on is
-const THORN_CHUNK := 5  # tiles of floor in a thicket of the world
 const SWAMP_MUD := preload("res://art/props/jungle/swamp_mud.png")
 
 var gale: MountainGale  # the snowy peaks' wind, when this world has it
@@ -205,8 +204,8 @@ func _life_ashlands() -> void:
 			timed.append(surge)
 
 
-## The landmarks of an open biome: the craters of the ashlands' volcanoes, the jungle's pits of mud
-## and thickets of thorns.
+## The landmarks of an open biome: the craters of the ashlands' volcanoes and the jungle's pits of
+## mud.
 func lay_landmarks() -> void:
 	var t := float(World.TILE)
 	var floors: PackedInt32Array = world.graph.surface["floor"]
@@ -240,8 +239,6 @@ func lay_landmarks() -> void:
 		else:
 			mud.modulate = Color(0.36, 0.42, 0.26)  # dark green-brown jungle mud
 		world.add_child(mud)
-	for thicket: Dictionary in world.graph.surface["thorns"]:
-		grow_thorns(floors.slice(thicket["a"], thicket["b"] + 1), thicket["a"])
 
 
 ## The graveyard's tombstones: one now and then along the whole ground, from the seed, leaning a
@@ -452,26 +449,4 @@ func _raise_back_grove(floors: PackedInt32Array, tile: float) -> void:
 func wash_out_the_color() -> void:
 	if SurfaceGen.biome_at(world.graph.surface, world.graph.surface["start"]) != "graveyard":
 		return
-	world.grayed = true  # (the Scrying Eye's window is washed out too)
-	world.add_child(Grade.gray_wash())
-
-
-## Thorns over a stretch of a passage's floor, grown in thickets a few tiles long, so fire burns one
-## thicket at a time and a way
-## can be burnt through them. They are the thorns of the Bramble spell.
-func grow_thorns(floors: PackedInt32Array, first: int) -> void:
-	var t := float(World.TILE)
-	var chunk := THORN_CHUNK
-	for start in range(0, floors.size(), chunk):
-		var points := PackedVector2Array()
-		var x: float = (first + start) * t
-		var end: float = (first + mini(start + chunk, floors.size())) * t
-		while x < end:
-			var column := clampi(int(floor(x / t)) - first, 0, floors.size() - 1)
-			points.append(Vector2(x, world.terrain().surface_near(x, floors[column] * t)))
-			x += Bramble.SPACING
-		var thorns := Bramble.new()
-		thorns.planted_ground = points
-		world.add_child(thorns)
-
-
+	world.grayed = true  # graveyard desaturation is merged into Grade (saves a full-screen copy)

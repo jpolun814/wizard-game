@@ -106,7 +106,7 @@ var _known := {}    # object instance id -> true, for what has been written as n
 static func attach(to_arena: Node) -> void:
 	if silent and not force:
 		return
-	if not force and not Library.real_match():
+	if not force and (not Library.real_match() or not bool(GameSettings.get_value("record_logs"))):
 		return
 	if Net.dedicated or (Net.online() and not GameSettings.get_value("share_logs")):
 		return

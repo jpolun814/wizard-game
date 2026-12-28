@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 ## A familiar: the elemental spirit a wizard bonded with from a bell (33_familiars.md). It follows
 ## its wizard about, one body per wizard whose ledger has a familiar (`Familiar.keep`). Walkers
-## (tortoise, mandrake) run after it on the ground and never jump, and
+## (badger, mandrake) run after it on the ground and never jump, and
 ## a rise of one tile they step up. Floaters (drake, jelly, sylph, raven, corpse candle, and every
 ## familiar in the sky) hover beside it and pass through the ground. A familiar is nothing a spell
 ## can hit: it is in no danger group, so nothing hurts, pushes or puts it out, and it is not a
@@ -13,11 +13,12 @@ const BEHIND := 40.0        # px behind the wizard it waits
 const FLOAT_HEIGHT := 34.0  # px above the wizard's feet, for a floater
 const TELEPORT_FAR := 430.0 # half a screen: farther than this, it is put beside its wizard at once
 const STEP_UP := 32.0       # one tile: the most a walker rises to get over a step
-const WALK_FPS := 10.0
-const STAND_FPS := 5.0
+const WALK_FPS := 14.0
+const STAND_FPS := 8.0
 const EASE := 6.0           # how quickly a floater eases to its place (per second, exponential)
-const FRAME := Vector2i(48, 40)
-const FRAMES := 8
+const FRAME := Vector2i(56, 52)
+const FRAMES := 12
+const FLOAT_BOB := 2.0      # px gentle hover bob for floaters (rounded for crisp pixels)
 const LIGHT_REACH := 220.0  # px, the light a familiar gives off when it gives off one
 
 # the strip (8 frames, 48x40, facing right) of each school's spirit, and whether it floats
@@ -25,7 +26,7 @@ const PICTURE := {
 	"Fire": preload("res://art/familiars/fire_drake.png"),
 	"Water": preload("res://art/familiars/water_jelly.png"),
 	"Air": preload("res://art/familiars/air_sylph.png"),
-	"Earth": preload("res://art/familiars/earth_tortoise.png"),
+	"Earth": preload("res://art/familiars/earth_badger.png"),
 	"Flora": preload("res://art/familiars/flora_mandrake.png"),
 	"Shadow": preload("res://art/familiars/shadow_raven.png"),
 	"Blood": preload("res://art/familiars/blood_corpse_candle.png"),
@@ -50,6 +51,7 @@ var _sprite: AnimatedSprite2D
 var _light: PointLight2D
 var _motes: CPUParticles2D
 var _bond_clock := 0.0
+var _moving := false
 
 
 ## Gives a wizard the familiar its ledger says it has, and takes away one it no longer has. Called
@@ -120,14 +122,15 @@ func _ready() -> void:
 	add_to_group("familiars")
 	var frames := SpriteFrames.new()
 	var texture: Texture2D = PICTURE[school]
-	for anim: String in ["walk", "stand"]:
+	for row in 2:
+		var anim := "walk" if row == 0 else "stand"
 		frames.add_animation(anim)
 		frames.set_animation_loop(anim, true)
-		frames.set_animation_speed(anim, WALK_FPS if anim == "walk" else STAND_FPS)
+		frames.set_animation_speed(anim, WALK_FPS if row == 0 else STAND_FPS)
 		for k in FRAMES:
 			var cell := AtlasTexture.new()
 			cell.atlas = texture
-			cell.region = Rect2(k * FRAME.x, 0, FRAME.x, FRAME.y)
+			cell.region = Rect2(k * FRAME.x, row * FRAME.y, FRAME.x, FRAME.y)
 			frames.add_frame(anim, cell)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
@@ -137,7 +140,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	# the sparks drawn round it stay on the screen until it draws again, so hiding redraws once
 	_sprite.visibility_changed.connect(queue_redraw)
-	if LIGHTS.has(school):
+	if LIGHTS.has(school) and get_tree().get_first_node_in_group("darkness") != null:
 		_light = PointLight2D.new()
 		_light.texture = Fx.glow("light_01")
 		_light.texture_scale = LIGHT_REACH / Fx.TEX_SIZE
@@ -204,7 +207,6 @@ func _goal() -> Vector2:
 	return at
 
 
-## True once the wizard has died (or its decoy has gone).
 ## Takes this familiar off its wizard's meta when it leaves the tree, so the wizard never holds a
 ## freed body. Only if the meta is this familiar: a newer familiar on the same wizard is left alone.
 func _let_go() -> void:
@@ -213,6 +215,7 @@ func _let_go() -> void:
 		wizard.remove_meta(&"familiar")
 
 
+## True once the wizard has died (or its decoy has gone).
 func _leader_gone() -> bool:
 	if wizard == null or not is_instance_valid(wizard) or wizard.is_queued_for_deletion():
 		return true
@@ -330,11 +333,23 @@ func _show_as_wizard_does() -> void:
 
 ## The picture: the walk while it moves, the stand while it waits, turned the way it goes.
 func _set_picture() -> void:
-	var moving := absf(velocity.x) > 10.0 or (floats and global_position.distance_to(_goal()) > 4.0)
-	var anim := &"walk" if moving else &"stand"
+	var dist := global_position.distance_to(_goal())
+	if floats:
+		if _moving:
+			_moving = dist > 5.0
+		else:
+			_moving = dist > 11.0
+		var bob := roundf(sin(_bond_clock * 2.6) * FLOAT_BOB)
+		_sprite.position.y = -FRAME.y * 0.5 + 2.0 + bob
+		_sprite.flip_h = _facing() < 0.0
+	else:
+		if _moving:
+			_moving = absf(velocity.x) > 8.0
+		else:
+			_moving = absf(velocity.x) > 16.0
+		_sprite.position.y = -FRAME.y * 0.5 + 2.0
+		if absf(velocity.x) > 1.0:
+			_sprite.flip_h = velocity.x < 0.0
+	var anim := &"walk" if _moving else &"stand"
 	if _sprite.animation != anim:
 		_sprite.play(anim)
-	if not floats and absf(velocity.x) > 1.0:
-		_sprite.flip_h = velocity.x < 0.0
-	elif floats:
-		_sprite.flip_h = _facing() < 0.0

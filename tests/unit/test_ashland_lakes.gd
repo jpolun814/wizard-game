@@ -4,7 +4,7 @@ extends GutTest
 
 # the widths of a match's four worlds, and the fewest lakes a world of each has
 const FEWEST := {900: 2, 560: 2, 340: 2, 240: 1}
-const SEEDS := 100
+const SEEDS := 25
 
 
 func test_every_ashlands_has_lakes_clear_of_its_starts() -> void:

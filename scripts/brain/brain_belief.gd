@@ -32,7 +32,7 @@ func record(other: Wizard) -> Dictionary:
 			"at_me": 0, "seen_for": 0.0,
 				"stamina": Wizard.MAX_STAMINA, "since_spent": 99.0, "strength": Wizard.MAX_STAMINA, "hits": 0.0,
 				"expected": 0.0, "by": {},
-			"dodged": {}, "cast_at": -99.0, "dear_at": -99.0, "pending": [],
+			"dodged": {}, "cast_at": -99.0, "pending": [],
 		}
 		other.damaged.connect(_hurt_seen.bind(other))
 	return _rivals[id]

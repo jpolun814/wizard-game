@@ -44,7 +44,7 @@ func _act(_delta: float) -> void:
 ## A spire of the ground's own stone with spurs beside it, rough and lit from the left (see
 ## RockArt.spike).
 func _draw() -> void:
-	draw_texture_rect(_picture, RockArt.spike_rect(_picture, true, absf(polygon[2].y)), false)
+	draw_texture_rect(_picture, RockArt.spike_rect(_picture, true), false)
 
 
 func danger_at(point: Vector2) -> bool:

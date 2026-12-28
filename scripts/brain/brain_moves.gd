@@ -20,7 +20,7 @@ static func universal(i: int) -> int:
 
 ## Seconds a step is waited on before it is given up and thought about again. `expected` is how long
 ## it was thought to take, and `given_up` how many times this one has been given up already.
-static func wait(_step: String, expected: float, given_up: int) -> float:
+static func wait(expected: float, given_up: int) -> float:
 	return expected * universal(given_up + 1)
 
 

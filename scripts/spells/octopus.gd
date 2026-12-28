@@ -123,6 +123,7 @@ func _physics_process(delta: float) -> void:
 		_start_melt()
 		return
 	global_position = caster.center()
+	visible = not (caster.is_likeness() and caster.out_of_sight)
 	Substances.soak(caster)
 	for arm: Dictionary in _arms:
 		if arm["lash"] >= 0.0:

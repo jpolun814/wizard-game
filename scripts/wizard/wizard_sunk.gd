@@ -14,7 +14,7 @@ static func sink(w: Wizard, down: bool) -> void:
 	w.sunk = down
 	# where the waist is, from the sprite's own middle
 	var cut := w.sprite.offset.y + (0.5 - WAIST) * _height(w) if down else 1.0e9
-	w.body_material.set_shader_parameter("cut", cut)
+	w.sprite.set_body_param("cut", cut)
 	w.magic.set_cut(cut)
 	w.sprite.position = Vector2(0, depth(w)) if down else Vector2.ZERO
 

@@ -1,10 +1,10 @@
 class_name CastingGlow
 extends Node2D
 
-## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the colour of
-## the school being drawn. It grows outward over the first three seconds held, then pulses white
+## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the color of
+## the school being drawn. It grows outward over the first four seconds held, then pulses white
 ## while held. The drawing is a shader on the body's group (scripts/fx/casting_outline.gdshader),
-## so it follows the silhouette, not each part. It also gives off light in the school's colour while
+## so it follows the silhouette, not each part. It also gives off light in the school's color while
 ## held, like a Glowcap, and the light grows in step with the ring: in the dark the light is a real
 ## light, so rivals and the AI can see the caster (owner, 2026-12-18). It shows whoever holds the
 ## buttons, the person and the AI alike, because it follows `casting` and `cast_color` (which the
@@ -16,22 +16,29 @@ const FADE_SECONDS := 0.1  # so a quick cast (0.2 s) does not flicker on and off
 const GROW_SECONDS := 4.0  # the time the ring takes to reach its full width
 # once the ring is full, a white pulse runs through it this often while held
 const PULSE_SECONDS := 0.6
-# how far the held light reaches, like a Glowcap's (for SpellTargets.lit_near)
+# how far the held light reaches, like a Glowcap's (for Eclipse and SpellTargets.lit_near)
 const LIGHT_RADIUS := 200.0
 const LIGHT_ENERGY := 0.9  # the light at full strength, like a Glowcap's
-const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so grey
+const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so gray
 const FLARE_AMOUNT_WHITE := 0.85  # how much of the white the pulse brings in at its peak
-# the same as white: the grey colour is right, so the pulse is what changes
+# the same as white: the gray color is right, so the pulse is what changes
 const FLARE_AMOUNT_GREY := 0.85
 const OUTLINE := preload("res://scripts/fx/casting_outline.gdshader")
 
 var wizard: Wizard
-var light_radius := LIGHT_RADIUS  # for SpellTargets.lit_near, which asks every light
+var light_radius := LIGHT_RADIUS  # for Eclipse and SpellTargets.lit_near, which ask every light
 var _shown := 0.0  # 0 when off, 1 when fully on
 var _held := 0.0  # seconds the buttons have been down
 var _since_full := -1.0  # seconds since the ring was full, or -1 while it is still growing
 var _clock := 0.0  # drives orbiting sparks and counter-rotating arcane arcs while charged
 var _material := ShaderMaterial.new()
+var _attached := false
+var _last_color := Color(-1, -1, -1, -1)
+var _last_shown := -1.0
+var _last_art_px := -1.0
+var _last_grown := -1.0
+var _last_flare := -1.0
+var _last_air := -1
 var _light: PointLight2D  # made when there is darkness to light; it exists only while held
 
 
@@ -44,11 +51,13 @@ func _init(owner_wizard: Wizard) -> void:
 
 
 func _ready() -> void:
-	wizard.sprite.outline(_material)
+	wizard.sprite.outline(null)
 
 
 func _process(delta: float) -> void:
 	var on := wizard.casting and WizardStatus.is_shown(wizard)
+	if not on and _shown <= 0.0 and not _attached and _clock == 0.0 and _light == null:
+		return
 	_shown = move_toward(_shown, 1.0 if on else 0.0, delta / FADE_SECONDS)
 	if on:
 		_held += delta
@@ -60,17 +69,37 @@ func _process(delta: float) -> void:
 		_since_full = 0.0
 	elif _since_full >= 0.0:
 		_since_full += delta
+	var active := _shown > 0.0
+	if active != _attached:
+		_attached = active
+		wizard.sprite.outline(_material if active else null)
 	var c := wizard.cast_color
-	_material.set_shader_parameter("ring_color", Color(c.r, c.g, c.b, 1.0))
-	_material.set_shader_parameter("strength", _shown)
-	var art_px := wizard.get_viewport().get_canvas_transform().get_scale().x
-	_material.set_shader_parameter("art_pixel", art_px)
-	_material.set_shader_parameter("ring_grown", grown)
-	_material.set_shader_parameter("flare", _pulse())
-	# Air is already pale, so its pulse flashes grey: white would not show on it
-	var air := c.is_equal_approx(SpellData.SCHOOL_COLORS["Air"])
-	_material.set_shader_parameter("flare_tint", FLARE_GREY if air else Color.WHITE)
-	_material.set_shader_parameter("flare_amount", FLARE_AMOUNT_GREY if air else FLARE_AMOUNT_WHITE)
+	if active:
+		var ring_c := Color(c.r, c.g, c.b, 1.0)
+		if ring_c != _last_color:
+			_last_color = ring_c
+			_material.set_shader_parameter("ring_color", ring_c)
+		if _shown != _last_shown:
+			_last_shown = _shown
+			_material.set_shader_parameter("strength", _shown)
+		var art_px := wizard.get_viewport().get_canvas_transform().get_scale().x
+		if art_px != _last_art_px:
+			_last_art_px = art_px
+			_material.set_shader_parameter("art_pixel", art_px)
+		if grown != _last_grown:
+			_last_grown = grown
+			_material.set_shader_parameter("ring_grown", grown)
+		var flare := _pulse()
+		if flare != _last_flare:
+			_last_flare = flare
+			_material.set_shader_parameter("flare", flare)
+		# Air is already pale, so its pulse flashes gray: white would not show on it
+		var air := 1 if c.is_equal_approx(SpellData.SCHOOL_COLORS["Air"]) else 0
+		if air != _last_air:
+			_last_air = air
+			_material.set_shader_parameter("flare_tint", FLARE_GREY if air == 1 else Color.WHITE)
+			_material.set_shader_parameter("flare_amount",
+				FLARE_AMOUNT_GREY if air == 1 else FLARE_AMOUNT_WHITE)
 	_update_light(c, grown)
 	if _shown > 0.01 and grown > 0.15:
 		_clock += delta

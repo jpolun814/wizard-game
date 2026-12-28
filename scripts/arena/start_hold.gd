@@ -35,7 +35,8 @@ func _process(_delta: float) -> void:
 	if _deadline.time_left <= 0.0:
 		for peer: int in Net.roster.duplicate():
 			if peer != 0 and peer != Net.my_id() and not Net.is_here(peer):
-				Net.kick(peer, "not in the world %d seconds after the others" % int(WAIT_SECONDS))
+				Net.kick(peer, "not in the world %d seconds after the others" % int(WAIT_SECONDS),
+					Net.TOO_SLOW)
 	if _everyone_in():
 		_begin.rpc()
 

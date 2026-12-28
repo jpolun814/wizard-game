@@ -81,7 +81,6 @@ func ahead(moves: int) -> Vector2i:
 	return _path[_next + moves] if _next + moves < _path.size() else WorldNav.NONE
 
 
-## The last tile of the way, or NONE when there is none.
 ## The leap it was about to make is not made after all.
 func hold_leap() -> void:
 	_jumped = false
@@ -107,6 +106,7 @@ func leap_over(x: float) -> Vector2i:
 	return WorldNav.NONE
 
 
+## The last tile of the way, or WorldNav.NONE when there is none.
 func last() -> Vector2i:
 	return _path[_path.size() - 1] if not _path.is_empty() else WorldNav.NONE
 
@@ -124,7 +124,6 @@ func status() -> String:
 		_path.size() - _next, _stuck]
 
 
-## The tile the path ends at, or (-1, -1) with no path.
 ## It is standing still on purpose (waiting for something to pass): that is not being stuck.
 func wait() -> void:
 	_stuck = 0.0
@@ -225,7 +224,7 @@ func _ride_steer(body: CharacterBody2D, feet: Vector2, delta: float, out: Dictio
 			"ok": true})
 		_gave_up_stair.erase(_ride)
 	# a swing, and the walk across
-	var gave_up: bool = _ride_time > BrainMoves.wait("stair",
+	var gave_up: bool = _ride_time > BrainMoves.wait(
 		SwingStair.SWING_MOST + absf(_ride.y - _ride_from) * TILE / _walk_of(body) + _answers,
 		int(_gave_up_stair.get(_ride, 0)))
 	if gave_up:
@@ -363,7 +362,7 @@ func _track(out: Dictionary, feet: Vector2, goal_tile: Vector2i, delta: float) -
 		_stuck += delta
 		# the move to the next tile, with the time a leap is in the air
 		var leg_of_it := Vector2(goal_tile - _path[_next - 1]).length() * TILE / WALK + _airtime()
-		if _stuck > BrainMoves.wait("route", leg_of_it + _answers, int(_gave_up_route.get(goal_tile, 0))):
+		if _stuck > BrainMoves.wait(leg_of_it + _answers, int(_gave_up_route.get(goal_tile, 0))):
 			_gave_up_route[goal_tile] = int(_gave_up_route.get(goal_tile, 0)) + 1
 			out["replan"] = true
 			if _jumped and not _short:

@@ -46,12 +46,11 @@ func _init(in_arena: Arena, spell_name: String, how_aimed: String, where: Vector
 		caster_name = by.name
 
 
-## Where the caster's staff gem was when the cast was made, by the machine that made it: every
-## machine starts what comes out of the gem there, not at its own copy of the caster (which is a
-## little behind or ahead).
 func gem() -> Vector2:
 	if info.has("gem") or caster == null:  # (none for one made again after its caster left)
 		return info.get("gem", origin)
+	if WizardNet.hidden_likeness(caster):
+		return origin
 	return WizardStance.launch_tip(caster)
 
 
