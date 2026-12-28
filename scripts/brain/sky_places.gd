@@ -46,9 +46,10 @@ func _add_air(there: Vector2, horizon: float, pace: float) -> void:
 
 ## A thundercloud stings and strikes whoever is in it.
 func _storm(feet: Vector2) -> float:
+	var stood := SupposedWizard.wizard_at(feet, FormBody.of(wizard))
 	for cloud: Sighting in brain.notice.known(&"thunderclouds"):
-		if ((cloud.facts["region"] as Rect2).grow(SkyCloud.STRIKE_WIDTH * 0.5).has_point(feet)
-				and wizard.eyes.on_screen(feet)):
+		if (SkyCloud.shape_of(cloud.facts["kind"], true).meets(stood,
+				Transform2D(0.0, cloud.facts["at"])) and wizard.eyes.on_screen(feet)):
 			return SkyCloud.CRACKLE / SkyCloud.CRACKLE_EVERY
 	return 0.0
 
