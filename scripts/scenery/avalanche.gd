@@ -35,7 +35,6 @@ var _rumbled := -1  # the slot whose rumble has been heard
 
 func _ready() -> void:
 	add_to_group("danger")
-	add_to_group("by_middle")  # it takes a body by where its middle is, however wide
 	add_to_group("touchers")
 
 
@@ -127,10 +126,14 @@ func _front_at(into: float) -> Vector2:
 	return Vector2(((_from + 0.5) * tile) + _way * traveled, floors[column] * tile)
 
 
-## Whether a wizard is in the snow's way, where the front is.
+## Whether the snow touches a wizard, where the front is.
 func _caught(wizard: Wizard, front: Vector2) -> bool:
-	var at := wizard.global_position
-	return absf(at.x - front.x) < REACH and at.y < front.y + 20.0 and at.y > front.y - HEIGHT
+	return Touching.of(wizard).meets_box(_snow(front))
+
+
+## The snow as it is drawn round its front: its puffs go `REACH` to each side and up the slope.
+static func _snow(front: Vector2) -> Rect2:
+	return Rect2(front.x - REACH, front.y - HEIGHT, REACH * 2.0, HEIGHT + 20.0)
 
 
 ## The push on a person's own wizard on their machine (the group "touchers"): the server's snow
