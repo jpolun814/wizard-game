@@ -53,6 +53,8 @@ func _sync_worth_cache() -> void:
 		_worth_until = brain.clock + BrainGoals.BANDS_EVERY
 		_spell_worth_cache.clear()
 		_bond_cache.clear()
+		_sealed_cache.clear()
+		_future_cache.clear()
 
 
 func bond_value(school: String) -> float:
@@ -76,6 +78,7 @@ func bond_value(school: String) -> float:
 
 ## The pages still to come, each worth its draw with that lean (estimate_priors "future_pages").
 func future_worth(familiar: String) -> float:
+	_sync_worth_cache()
 	var key := str([familiar, _biome(), wizard.ledger.version])
 	if not _future_cache.has(key):
 		var pages := BrainPriors.num("future_pages")
@@ -243,6 +246,7 @@ func _work_states(spell: Spell, level: int) -> Array:
 ## (`page_worth`). A familiar leans the draw to its school (Pages.FAMILIAR_ODDS), as it does the
 ## draw.
 func sealed_value(pickup: SeenPage) -> float:
+	_sync_worth_cache()
 	var kind := pickup.sealed()
 	var key := [kind, _biome(), wizard.ledger.familiar, wizard.ledger.version]
 	if _sealed_cache.has(str(key)):

@@ -411,3 +411,46 @@ func test_a_throw_aside_goes_as_far_as_the_body_flies() -> void:
 	await wait_until(func() -> bool: return body.is_on_floor(), 5.0)
 	assert_almost_eq(body.global_position.x - from.x, ThrowPrice.aside_far(does), 8.0)
 	body.free()
+
+
+## Earthquake's horizontal knock ("way": "aside") is priced by the same sum as Tornado (#418).
+func test_an_earthquake_near_lava_is_feared() -> void:
+	await _stands(0, 160.0)
+	var does := ThrowPrice.does_of(SpellData.spells["Earthquake"], 1)
+	assert_true(ThrowPrice.matters(does, SpellData.spells["Earthquake"].made_of, _brain.picture.me))
+	assert_gt(ThrowPrice.aside_far(does), 0.0)
+	_casts_only("Earthquake")
+	var at_ledge := _rate(-160.0)
+	var on_floor := _rate(1100.0)
+	assert_gt(at_ledge, on_floor, "Earthquake near lava is feared more than far from lava")
+
+
+## A pool's shock makes water beside a rival who may hold lightning worse than dry ground (#418).
+func test_water_beside_lightning_rival_is_worse_than_dry_ground() -> void:
+	var spot := TestStage.floor_spot(_lab, TestStage.pond_col())
+	_me.global_position = spot
+	_rival = _wizard_at(spot + Vector2(180.0, 0.0))
+	await wait_physics_frames(3)
+	_me.eyes.snap()
+	for k in 3:
+		_brain._sense(0.5)
+	_brain.picture.refresh()
+	_casts_only("Spark")
+	var in_water := _brain.threat.rate_from(_row(), spot)
+	var dry := _brain.threat.rate_from(_row(), TestStage.floor_spot(_lab, _lip() + 4))
+	assert_gt(in_water, dry, "water beside a lightning rival is worse than dry ground")
+	_casts_only("Push")
+	var no_shock_water := _brain.threat.rate_from(_row(), spot)
+	assert_gte(no_shock_water, 0.0)
+
+
+## _sealed_cache and _future_cache clear with the worth clock, not only on another book (#418).
+func test_future_and_sealed_worth_clear_on_clock() -> void:
+	await _stands(2)
+	var before := _brain.goals.worth.future_worth("")
+	assert_gt(before, 0.0)
+	assert_false(_brain.goals.worth._future_cache.is_empty())
+	_brain.clock += BrainGoals.BANDS_EVERY + 1.0
+	_brain.goals.worth.future_worth("")
+	assert_eq(_brain.goals.worth._future_cache.size(), 1)
+	assert_eq(_brain.goals.worth._sealed_cache.size(), 0)

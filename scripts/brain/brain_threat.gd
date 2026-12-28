@@ -121,9 +121,10 @@ func refresh() -> void:
 				continue
 			var harm := AttackModel.harm_to(spell, me, float(foe["dist"]), level)
 			var states := AttackModel.states_worth(spell, me, mine * worth_of(foe), theirs, level)
+			var shock := AttackModel.shock_to(spell, me, level)
 			var does := ThrowPrice.does_of(spell, level)
 			var thrown := ThrowPrice.matters(does, spell.made_of, me)
-			if harm + states <= 0.0 and not thrown:
+			if harm + states + shock <= 0.0 and not thrown:
 				continue
 			var falls := 0
 			if does["by"] == "sky":
@@ -131,7 +132,7 @@ func refresh() -> void:
 				_falling.append(does)
 			_digging = _digging or AttackModel.digs(spell)
 			table.append(_row(spell, does, {"falls": falls, "p": float(spells[name]),
-				"points": harm + states, "thrown": thrown}))
+				"points": harm + states, "shock": shock, "thrown": thrown}))
 		_tables[other.get_instance_id()] = table
 
 
@@ -320,6 +321,7 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		return through
 	var clear_way := _clear(other.get_instance_id(), at, point)
 	var over := _over(point)
+	var in_water := PondQueries.water_near(wizard.get_tree(), point) != null
 	# (a reach is measured from where the spell starts, the hand or the mouth: two places as far
 	# from the body are not as far from those)
 	var way := signf(point.x - at.x)
@@ -329,11 +331,11 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 	var from_mouth := mouth.distance_to(point)
 	var key: Variant = (
 		"%d|%d|%d|%d|%d|%d|%d" % [other.get_instance_id(), int(dist / GRAIN),
-			(1 if clear_way else 0) | (2 if over[1] else 0) | (4 if over[2] else 0), int(over[0]),
-			int(pace), int(from_hand / GRAIN), int(from_mouth / GRAIN)]
+			(1 if clear_way else 0) | (2 if over[1] else 0) | (4 if over[2] else 0) | (8 if in_water else 0),
+			int(over[0]), int(pace), int(from_hand / GRAIN), int(from_mouth / GRAIN)]
 		if blocked.is_empty()
 		else [other.get_instance_id(), int(dist / GRAIN), clear_way, over[0], over[1], over[2],
-			pace, blocked, int(from_hand / GRAIN), int(from_mouth / GRAIN)]
+			in_water, pace, blocked, int(from_hand / GRAIN), int(from_mouth / GRAIN)]
 	)
 	if _harms.has(key):
 		return _with_throws(_harms[key], foe, at - theirs, feet) + through
@@ -368,6 +370,9 @@ func rate_from(foe: Dictionary, feet: Vector2, from := Vector2.INF, pace := -1.0
 		var warned := AttackModel.warned_from(row["unflown"], row["speed"], dist)
 		var lands := AttackModel.landing_on(row["does"], warned, target, doing, step)
 		points += float(row["p"]) * lands * float(row["points"])
+		var shock: float = float(row.get("shock", 0.0))
+		if in_water and shock > 0.0:
+			points += float(row["p"]) * (1.0 - lands) * shock
 		if row.get("thrown", false) and lands > 0.0:
 			throws.append([row, float(row["p"]) * lands])
 	var scale: float = brain.belief.cast_rate(other) * brain.belief.aimed_share(other) * share

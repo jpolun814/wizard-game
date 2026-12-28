@@ -10,7 +10,7 @@ extends RefCounted
 # how far under its feet a landing is looked for (tiles: a computing budget)
 const DEEP := 16
 # the ways of throwing that are priced
-const PRICED := ["away", "toward", "up"]
+const PRICED := ["away", "toward", "up", "aside"]
 
 static var _does := {}  # spell -> {level -> what it does as a blow} (see does_of)
 
@@ -99,6 +99,8 @@ static func _grip() -> float:
 
 ## The farthest a throw aside takes a body: at all its speed.
 static func aside_far(does: Dictionary) -> float:
+	if does.get("way", "") == "aside":
+		return carry_of(does)
 	if not does.has("aside"):
 		return 0.0
 	var speed := maxf(float(does["aside"]) - _grip(), 0.0)
@@ -109,7 +111,11 @@ static func aside_far(does: Dictionary) -> float:
 ## The chance that a throw aside takes a body `at` pixels or more to one side: its speed to a side
 ## is any up to `aside`, each as likely, so it is the share of them that goes that far.
 static func aside_odds(does: Dictionary, at: float) -> float:
-	if not does.has("aside") or at == INF:
+	if at == INF:
+		return 0.0
+	if does.get("way", "") == "aside":
+		return 0.5 if at <= carry_of(does) else 0.0
+	if not does.has("aside"):
 		return 0.0
 	var time := _aloft(does)
 	var drag := Wizard.AIR_DRAG
@@ -179,11 +185,25 @@ func moved(does: Dictionary, body: Dictionary, feet: Vector2, from: Vector2, lav
 
 
 ## What being thrown into lava costs a body (nothing, to its own while it is proof against it).
+## Water (non-lava) is priced separately by `water_worth` using `BrainBreath.lost`: a shallow pool
+## costs no breath when lungs are full, so only deep/long submersion (or putting out a burn) moves
+## the score.
 func lava_worth(body: Dictionary, w: float) -> float:
 	if body["w"] == wizard and WizardStatus.proof_against(wizard, Damage.HEAT):
 		return 0.0
 	return minf(float(Pond.LAVA_DAMAGE) * (1.0 + AttackModel.reaction_median() / Pond.TICK),
 		float(body["strength"])) * w
+
+
+## What being thrown into water at `there` costs this body (via BrainBreath.lost, less any burning
+## it puts out).
+func water_worth(body: Dictionary, there: Vector2, w: float) -> float:
+	var cost := 0.0
+	if body["w"] == wizard:
+		cost += brain.breath.lost(there, 0.0) * w
+	if float(body.get("burn_left", 0.0)) > 0.0:
+		cost -= float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * float(body["burn_left"]) * w
+	return cost
 
 
 ## Whether what it does throws a body the one way, away, to whatever lies there.
