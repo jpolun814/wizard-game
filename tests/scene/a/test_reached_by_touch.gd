@@ -155,3 +155,48 @@ func test_what_the_ai_saw_is_touched_as_the_thing_is() -> void:
 				page.touches(SupposedWizard.wizard_at(feet)),
 				"%s up %s across" % [up, across])
 	page.free()
+
+
+## A falling page rocks and moves, and a carried page follows its carrier: their hitbox moves and
+## turns with what is drawn.
+func test_a_falling_and_carried_page_turn_and_move_with_their_box() -> void:
+	var origin := _spot + Vector2(0.0, -300.0)
+	var falling := FallingPage.new()
+	falling.page = "Ignite"
+	falling.home = origin
+	falling.rate = -80.0
+	falling.seconds = 0.0
+	_still(falling)
+	falling.seconds = 0.8
+	falling._physics_body(0.0)
+	assert_ne(falling.rotation, 0.0, "the falling page has rocked")
+	var box_rect := Drawn.solid_box(PagePickup.FLUTTER, PagePickup.FLUTTER_FRAMES)
+	var center := Vector2(0.0, -PagePickup.FLOAT) + box_rect.get_center()
+	var half := box_rect.size * 0.5
+	var corners := PackedVector2Array([
+		center + Vector2(-half.x, -half.y),
+		center + Vector2(half.x, -half.y),
+		center + Vector2(half.x, half.y),
+		center + Vector2(-half.x, half.y),
+	])
+	var turned := PackedVector2Array()
+	for p: Vector2 in corners:
+		turned.append(falling.global_transform * p)
+	var who := _wizard(Vector2.ZERO)
+	for gap: float in [-INTO, INTO]:
+		var places := _by_pixels(turned, gap)
+		who.global_position = places["left side"]
+		assert_eq(falling.is_under(who), gap < 0.0,
+			"falling page: 2 px %s rotated box" % ("into" if gap < 0.0 else "clear of"))
+	falling.free()
+	var carried := PagePickup.new()
+	carried.page = "Ignite"
+	carried.position = origin + Vector2(180.0, -40.0)
+	_still(carried)
+	var moved_seen := SeenPage.new()
+	moved_seen.look(carried)
+	who.global_position = carried.global_position + Vector2(0.0, 0.0)
+	assert_eq(moved_seen.touches(Touching.of(who)), carried.is_under(who),
+		"carried page matches its remembered box")
+	carried.free()
+	who.free()

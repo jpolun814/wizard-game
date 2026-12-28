@@ -90,11 +90,6 @@ func _rain_washes(tree: SceneTree) -> void:
 				break
 
 
-## True when something that puts fire out is at this point: any source of water.
-static func wet_at(tree: SceneTree, point: Vector2) -> bool:
-	return _wet(tree.get_nodes_in_group("waters"), point)
-
-
 ## The shape of a fire's flames as they are now.
 static func flames_of(fire: Node2D) -> Pieces:
 	return fire.flame_shape() if fire.has_method("flame_shape") else Pieces.of_hitbox(fire)
