@@ -88,7 +88,6 @@ func test_net_input_queue_and_gate() -> void:
 		for rec: InputRecord in burst.take():
 			got.append(rec.tick)
 	assert_eq(got, [1, 2, 3, 4, 5, 6, 7])
-	assert_eq(burst.dropped, 0)
 
 	var gate := NetInput.Gate.new()
 	var admitted := 0

@@ -260,7 +260,9 @@ func _show_counter() -> void:
 	var now := _now()
 	var frames := 0
 	var worst := 0.0
-	for frame in _ring:
+	var start := (_ring_head - _ring_count + RING) % RING
+	for i in _ring_count:
+		var frame: Dictionary = _ring[(start + i) % RING]
 		if frame["t"] >= now - 1.0:
 			frames += 1
 			worst = maxf(worst, float(frame["gap_ms"]))

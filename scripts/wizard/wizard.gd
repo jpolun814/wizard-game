@@ -781,7 +781,8 @@ func _process(delta: float) -> void:
 	elif (marks & STUCK != 0) != sunk:
 		WizardSunk.sink(self, not sunk)  # as on the machine that drives it
 	WizardShow.animate(self, delta)
-	var wants_overlay := (shown_words != "" or shown_stroke.size() >= 2) and not WizardNet.is_person(self)
+	var wants_overlay := ((shown_words != "" or shown_stroke.size() >= 2)
+		and not WizardNet.is_person(self))
 	if wants_overlay or overlay.has_meta("drew"):
 		overlay.set_meta("drew", wants_overlay)
 		overlay.queue_redraw()

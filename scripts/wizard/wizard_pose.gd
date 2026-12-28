@@ -312,8 +312,10 @@ func _walking_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> Strin
 		return "rest"
 	var trying := absf(w.pad.sideways()) > 0.1
 	var vx := WizardMotion.own_vx(w)
-	var ice_brake := absf(w.slide) > 60.0 and trying and signf(w.pad.sideways()) != signf(w.slide)
-	var run_brake := trying and signf(w.pad.sideways()) != signf(vx) and absf(vx) > 130.0 and absf(_last_vx) > 130.0
+	var ice_brake := (absf(w.slide) > 60.0 and trying
+		and signf(w.pad.sideways()) != signf(w.slide))
+	var run_brake := (trying and signf(w.pad.sideways()) != signf(vx)
+		and absf(vx) > 130.0 and absf(_last_vx) > 130.0)
 	if run_brake or ice_brake:
 		_low = "skid"
 		_low_left = length_of("skid")
@@ -323,14 +325,16 @@ func _walking_pose(w: Wizard, delta: float, turned: bool, moving: bool) -> Strin
 		return _low
 	if (w.root_time > 0.0 or w.tangle_time > 0.0 or w.sink_time > 0.0) and trying:
 		return "stuck"
+	var slow := (w.slow_time > 0.0 or w.sink_time > 0.0 or w.tangle_time > 0.0
+		or w.obsidian_time > 0.0 or w.stamina <= 0.0)
 	if moving:
 		_standing_for = 0.0
 		_idle_for = 0.0
 		_low_left = 0.0
-		var slow := (w.slow_time > 0.0 or w.sink_time > 0.0 or w.tangle_time > 0.0
-			or w.obsidian_time > 0.0 or w.stamina <= 0.0)
-		return "walk" if slow else "run"
-	# Standing.
+	return ("walk" if slow else "run") if moving else _standing_pose(delta, turned)
+
+
+func _standing_pose(delta: float, turned: bool) -> String:
 	_standing_for += delta
 	if turned and _standing_for > 0.1:
 		_low = "turn"

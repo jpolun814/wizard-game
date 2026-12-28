@@ -13,7 +13,7 @@ func _still(node: Node) -> void:
 func _shot(at: Vector2, radius: float) -> Area2D:
 	var shape := CircleShape2D.new()
 	shape.radius = radius
-	var shot := Touching.area(shape)
+	var shot := ShapeView.area(shape)
 	shot.add_to_group("shots")
 	shot.position = at
 	_lab.add_child(shot)

@@ -383,7 +383,8 @@ func _build_voice_list(config: Dictionary) -> void:
 		btn.add_theme_font_override("font", Lettering.PIXEL)
 		btn.add_theme_font_size_override("font_size", 22)
 		for state in ["normal", "hover", "pressed", "focus"]:
-			var fill := CELL_BG_ON if on else (Color(0.11, 0.08, 0.18, 0.96) if state == "hover" else CELL_BG)
+			var fill := CELL_BG_ON if on else (
+				Color(0.11, 0.08, 0.18, 0.96) if state == "hover" else CELL_BG)
 			var edge := Lettering.GOLD if on else (Color(0.72, 0.62, 0.92) if state == "hover" else EDGE)
 			btn.add_theme_stylebox_override(state, _box(fill, edge, 2 if on else 1, 8))
 		btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80) if on else INK)
@@ -443,7 +444,7 @@ func _display_name(option: String, value: String) -> String:
 	return NAMES.get(value, value.capitalize())
 
 
-func _fill_thumb(holder: Control, option: String, value: String, config: Dictionary) -> void:
+func _fill_thumb(holder: Control, option: String, _value: String, config: Dictionary) -> void:
 	# Centers measured from idle frame 0 (feet-relative coords, OFFSET = (0, -68)).
 	var focus := Vector2(0.0, -60.5)
 	var zoom := 2.0
@@ -511,7 +512,8 @@ func _fill_thumb(holder: Control, option: String, value: String, config: Diction
 				var r := img.get_used_rect()
 				if r.size.x > 0 and r.size.y > 0:
 					var top_left := PartFrames.OFFSET - tex.get_size() * 0.5
-					var margin_pos := (tex as AtlasTexture).margin.position if tex is AtlasTexture else Vector2.ZERO
+					var margin_pos := ((tex as AtlasTexture).margin.position
+						if tex is AtlasTexture else Vector2.ZERO)
 					var world_r := Rect2(top_left + margin_pos + Vector2(r.position), Vector2(r.size))
 					used_box = world_r if not has_box else used_box.merge(world_r)
 					has_box = true
@@ -556,7 +558,8 @@ func _make_squares(option: String, title: String, config: Dictionary) -> Control
 	var current_hex := _swatch_of(option, config[option], config).to_html(false).to_lower()
 	var is_bare: bool = option == "boots" and config[option] == "bare"
 	for hex_c: String in DYE_STRIP:
-		var chosen: bool = (not is_bare) and (hex_c.substr(1).to_lower() == current_hex or hex_c == config[option])
+		var chosen: bool = (not is_bare) and (
+			hex_c.substr(1).to_lower() == current_hex or hex_c == config[option])
 		var rect := Button.new()
 		rect.focus_mode = Control.FOCUS_NONE
 		rect.custom_minimum_size = Vector2(DYE_W, DYE_H + (4 if chosen else 0))
