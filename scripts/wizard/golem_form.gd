@@ -178,8 +178,6 @@ func anim() -> String:
 	return ""
 
 
-## What a golem's frame does: the clock runs, the buttons swing, a swing lands a moment after it
-## begins, and a landing shakes the ground.
 ## The golem's timers, as plain values for a snapshot (WizardState). Its shape is in the snapshot
 ## as golem_on.
 func timers() -> Dictionary:
@@ -216,6 +214,8 @@ func set_timers(t: Dictionary) -> void:
 	FormBody.fit(wizard)
 
 
+## What a golem's frame does: the clock runs, the buttons swing, a swing lands a moment after it
+## begins, and a landing shakes the ground.
 func tick(delta: float) -> void:
 	if wizard.dead:
 		# what the fallen had begun does not land, and the stone lies with them

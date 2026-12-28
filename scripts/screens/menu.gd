@@ -74,7 +74,7 @@ const RIGHT_PAGE := Rect2(98, 30, 58, 100)
 const PIXEL := 3  # whole-number scale for the pixel art
 const HOVER := 4.5  # pixels the wizard by the title bobs to each side of its middle
 const TITLE_FONT := Lettering.FACE
-## The school each menu sign stands for, so each choice's motes take that school's colour.
+## The school each menu sign stands for, so each choice's motes take that school's color.
 const SCHOOL_OF_SIGN := {"one": "Fire", "eight": "Water", "question": "Flora", "book": "Air",
 	"gear": "Earth", "quit": "Shadow", "arrow": "Fire", "two": "Blood",
 	"house": "Water", "back": "Earth"}
@@ -405,7 +405,7 @@ func _point_at(button: Button) -> void:
 	_show_sign(_signs[button])
 
 
-func _colour_of(button: Button) -> Color:
+func _color_of(button: Button) -> Color:
 	return SpellData.SCHOOL_COLORS[SCHOOL_OF_SIGN.get(_signs[button], "Air")]
 
 
@@ -420,18 +420,18 @@ func _update_hover_glows(delta: float) -> void:
 		if is_equal_approx(nxt, cur) and nxt == 0.0:
 			continue
 		_row_glows[button] = nxt
-		var colour := _colour_of(button)
+		var color := _color_of(button)
 		var small: MenuSign = _small_signs[button]
-		small.tint = colour
+		small.tint = color
 		small.hover = nxt
 		var beat := 0.85 + 0.15 * sin(_clock * 4.5)
 		var glow := nxt * beat
 		if nxt > 0.01:
-			var lit_ink := INK.lerp(colour.lightened(0.32), glow * 0.72)
+			var lit_ink := INK.lerp(color.lightened(0.32), glow * 0.72)
 			button.add_theme_color_override("font_color", lit_ink)
 			button.add_theme_color_override("font_hover_color", lit_ink)
 			button.add_theme_color_override("font_focus_color", lit_ink)
-			button.add_theme_color_override("font_shadow_color", Color(colour, glow * 0.6))
+			button.add_theme_color_override("font_shadow_color", Color(color, glow * 0.6))
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 0)
 			button.add_theme_constant_override("shadow_outline_size", 6)
@@ -444,7 +444,7 @@ func _update_hover_glows(delta: float) -> void:
 		var halo := small.get_node_or_null("Halo") as MenuHalo
 		if halo != null:
 			var rect := _motes_rect(button, small)
-			halo.color = colour
+			halo.color = color
 			halo.position = rect.position - small.position
 			halo.size = rect.size
 			halo.sign_center = small.size * 0.5 - halo.position

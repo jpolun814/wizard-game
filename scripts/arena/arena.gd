@@ -450,7 +450,6 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 		_on_page_found(page)
 
 
-## The land the map is in.
 ## A point lifted out of any rock it is in. The waiting room has no rock to be in; a world overrides
 ## this.
 func lifted_out_of_rock(point: Vector2) -> Vector2:

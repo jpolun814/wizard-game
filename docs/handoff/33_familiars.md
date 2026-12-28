@@ -1,6 +1,6 @@
 # 33. Familiars (design, 2026-12-13)
 
-**Status:** agreed with the owner in conversation on 2026-12-13. The art is drawn. **Nothing is in the game.** Build it only after the owner has played spell levels, and before charging (`32_charging_and_levels.md`). The build steps are in `33b_familiars_build.md`.
+**Status:** record (2026-12-13). Familiars and bells are built in `scripts/wizard/familiar.gd` and `scripts/terrain/familiar_bell.gd`; trust the code where this differs.
 
 ## What it is
 

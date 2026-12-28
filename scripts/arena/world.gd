@@ -1,11 +1,9 @@
 class_name World
 extends Arena
 
-## A generated world: a web of halls joined by tunnels, built from a seed (see WorldGraph and
-## WorldBuilder).
-## Enemies and pages come later. The player
-## starts in the start hall and can walk to every other one. The seed is shown on screen as its
-## incantation.
+## A generated world: built from a seed (see SurfaceGen, WorldGraph and WorldBuilder), with pages,
+## creatures and scenery. The player starts in the start area and can walk to every other one. The
+## seed is shown on screen as its incantation.
 
 const WIZARDS := WorldGraph.PLAYERS  # the wizards in a world: the player and the rest
 const PortalCollapse := preload("res://scripts/arena/portal_collapse.gd")

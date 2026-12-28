@@ -1,6 +1,6 @@
 // Recolours the character's "magic" layer (weapon gem, glow, spell effects) to the spell being cast.
-// The layer is drawn in key greys: 236 near-white, 190 light, 128 mid, 70 deep; 255 stays white.
-// Set the four colours from the spell (e.g. material.set_shader_parameter("light", spell_color)).
+// The layer is drawn in key grays: 236 near-white, 190 light, 128 mid, 70 deep; 255 stays white.
+// Set the four colors from the spell (e.g. material.set_shader_parameter("light", spell_color)).
 shader_type canvas_item;
 
 uniform float cut = 1.0e9;  // nothing lower than this is drawn, measured from the sprite's middle (the wizard's own: cut off at the waist while stuck in the ground)

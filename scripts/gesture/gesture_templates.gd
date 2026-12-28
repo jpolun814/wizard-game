@@ -3,7 +3,7 @@ class_name GestureTemplates
 ## Reference shapes the recognizer matches against, plus the simpler shapes the spellbook draws.
 ## The AI wizards draw their spells from the same preview shapes, so every shape here must be one
 ## the caster
-## recognises.
+## recognizes.
 
 ## Recognizer template name -> gesture name. Several templates can share a gesture. A circle counts
 ## the same
@@ -416,14 +416,12 @@ static func _cloud(bumps: int, width: float, height: float) -> PackedVector2Arra
 	return pts
 
 
-## A crack along the ground: a jagged line running sideways with small sharp zigs.
 static func _cone(length: float, half_angle: float) -> PackedVector2Array:
 	var top := Vector2.from_angle(-half_angle) * length
 	var bottom := Vector2.from_angle(half_angle) * length
 	return PackedVector2Array([top, Vector2.ZERO, bottom])
 
 
-## A U: down one side, round the bottom and up the other. The pit the ground falls into.
 ## A stick figure in one stroke: the head (a ring begun at its lowest point), the body straight down
 ## from it, out to one foot, back up to the hip and out to the other.
 ## ccw draws the head the other way round; legs_right_first starts with the right foot.

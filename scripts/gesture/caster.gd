@@ -51,7 +51,6 @@ var read_lag := 0
 # how far a shaking hand wanders from the line it means to draw, in pixels (a bleeding wizard's: see
 # Hemorrhage)
 var tremor := 0.0
-## Where the caster's character is, so a flick drawn toward it can be told from one drawn away.
 var _dice: RandomNumberGenerator  # how the hand shakes
 var _strokes := 0
 # a stroke was put out with the buttons down: nothing new begins until they are let go

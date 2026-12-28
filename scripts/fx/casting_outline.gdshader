@@ -3,18 +3,18 @@ shader_type canvas_item;
 // The ring a wizard takes on while its buttons are held (scripts/wizard/casting_glow.gd). It is put on the
 // wizard's CanvasGroup (PartsSprite), so it follows the body's whole silhouette, not each part.
 // A CanvasGroup's children are drawn into the screen buffer first, so the body's picture is read from
-// screen_texture, not TEXTURE. Outward from the body: one ring of the school's colour, 4 art pixels wide,
-// then a 1 art pixel dark border. The ring grows outward over the first three seconds; once full it pulses white while held.
+// screen_texture, not TEXTURE. Outward from the body: one ring of the school's color, 4 art pixels wide,
+// then a 1 art pixel dark border. The ring grows outward over the first four seconds; once full it pulses white while held.
 // Its band comes from the true distance to the body, so it has no gaps.
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
-uniform vec4 ring_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);  // the school's colour
+uniform vec4 ring_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);  // the school's color
 uniform float strength = 0.0;  // 0 (no ring, body exactly as it was) to 1 (full)
 uniform float art_pixel = 1.5;  // screen pixels per art pixel: the canvas scale (1 art pixel = 1 world pixel)
 uniform float ring_grown = 0.0;  // how far the ring has grown, 0 to 1 (it is full at 1)
 uniform float flare = 0.0;  // 0 to 1: how bright the ring is flashed toward the flare tint, at each pulse
-uniform vec3 flare_tint = vec3(1.0, 1.0, 1.0);  // the colour the pulse flashes toward (white, or grey for Air)
-uniform float flare_amount = 0.85;  // how much of the tint the pulse brings in at its peak (less for grey, as it is darker)
+uniform vec3 flare_tint = vec3(1.0, 1.0, 1.0);  // the color the pulse flashes toward (white, or gray for Air)
+uniform float flare_amount = 0.85;  // how much of the tint the pulse brings in at its peak (less for gray, as it is darker)
 
 const vec3 DARK = vec3(0.04, 0.03, 0.06);
 const float RING = 4.0;  // the ring's width, in art pixels: as thick as the first and second rings together (2 + 2)
@@ -44,7 +44,7 @@ void fragment() {
 	vec4 own = texture(screen_texture, SCREEN_UV);
 	vec4 out_col = own;
 	if (out_col.a > 0.0001) {
-		out_col.rgb /= out_col.a;  // the screen buffer holds premultiplied colour
+		out_col.rgb /= out_col.a;  // the screen buffer holds premultiplied color
 	}
 	if (strength > 0.0 && own.a < 0.5) {
 		float d = body_distance(SCREEN_UV, SCREEN_PIXEL_SIZE * art_pixel);

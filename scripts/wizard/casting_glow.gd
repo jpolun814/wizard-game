@@ -1,10 +1,10 @@
 class_name CastingGlow
 extends Node2D
 
-## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the colour of
-## the school being drawn. It grows outward over the first three seconds held, then pulses white
+## The ring a wizard takes on while its buttons are held for a stroke: one ring, in the color of
+## the school being drawn. It grows outward over the first four seconds held, then pulses white
 ## while held. The drawing is a shader on the body's group (scripts/fx/casting_outline.gdshader),
-## so it follows the silhouette, not each part. It also gives off light in the school's colour while
+## so it follows the silhouette, not each part. It also gives off light in the school's color while
 ## held, like a Glowcap, and the light grows in step with the ring: in the dark the light is a real
 ## light, so rivals and the AI can see the caster (owner, 2026-12-18). It shows whoever holds the
 ## buttons, the person and the AI alike, because it follows `casting` and `cast_color` (which the
@@ -19,9 +19,9 @@ const PULSE_SECONDS := 0.6
 # how far the held light reaches, like a Glowcap's (for Eclipse and SpellTargets.lit_near)
 const LIGHT_RADIUS := 200.0
 const LIGHT_ENERGY := 0.9  # the light at full strength, like a Glowcap's
-const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so grey
+const FLARE_GREY := Color(0.35, 0.37, 0.4)  # the Air school's pulse: pale on pale, so gray
 const FLARE_AMOUNT_WHITE := 0.85  # how much of the white the pulse brings in at its peak
-# the same as white: the grey colour is right, so the pulse is what changes
+# the same as white: the gray color is right, so the pulse is what changes
 const FLARE_AMOUNT_GREY := 0.85
 const OUTLINE := preload("res://scripts/fx/casting_outline.gdshader")
 
@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 		if flare != _last_flare:
 			_last_flare = flare
 			_material.set_shader_parameter("flare", flare)
-		# Air is already pale, so its pulse flashes grey: white would not show on it
+		# Air is already pale, so its pulse flashes gray: white would not show on it
 		var air := 1 if c.is_equal_approx(SpellData.SCHOOL_COLORS["Air"]) else 0
 		if air != _last_air:
 			_last_air = air

@@ -267,16 +267,15 @@ func pays_max() -> bool:
 	return school == "Blood"
 
 
-## What the spellbook says it costs: "30 stamina", or "30 max stamina" for a spell paid in maximum
-## stamina; a range when the size drawn sets the price.
-## The cost line at `level`: each level above 1 takes COST_OFF_PER_LEVEL off the base cost
-## (see cost_at).
+## What the spellbook says it costs at `level`: "30 stamina", or "30 max stamina" for a spell paid
+## in maximum stamina; a range when the size drawn sets the price. Each level above 1 takes
+## COST_OFF_PER_LEVEL off the base cost (see cost_at).
 func cost_line(level := 1) -> String:
 	var what := "max stamina" if pays_max() else "stamina"
-	var span := cost_span() * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
-	if roundi(span.x) == roundi(span.y):
-		return "%d %s" % [roundi(span.x), what]
-	return "%d to %d %s" % [roundi(span.x), roundi(span.y), what]
+	var cost_range := cost_span() * maxf(0.0, 1.0 - COST_OFF_PER_LEVEL * float(maxi(level, 1) - 1))
+	if roundi(cost_range.x) == roundi(cost_range.y):
+		return "%d %s" % [roundi(cost_range.x), what]
+	return "%d to %d %s" % [roundi(cost_range.x), roundi(cost_range.y), what]
 
 
 ## The least and the most it costs, as the spellbook's cost line says (x the least, y the most).
@@ -454,16 +453,16 @@ func grown(key: String, base: float, level: int) -> float:
 	return _grown_by(levels, key, base, level)
 
 
-## A whole-number count a spell grows (thorns, attacks stopped, bites): rounded to the nearest
-## whole number, so only counts use it (see `grown`). The same as `grown`, for an effect that has
-## only its spell's name (a node made by a recipe): a spell that is not in the data (a storm's
-## bolt) keeps its base.
+## The same as `grown`, for an effect that has only its spell's name (a node made by a recipe): a
+## spell that is not in the data (a storm's bolt) keeps its base.
 static func grown_for(spell_name: String, key: String, base: float, level: int) -> float:
 	if not SpellData.spells.has(spell_name):
 		return base
 	return SpellData.spells[spell_name].grown(key, base, level)
 
 
+## A whole-number count a spell grows (thorns, attacks stopped, bites): rounded to the nearest
+## whole number, so only counts use it (see `grown`).
 func grown_int(key: String, base: int, level: int) -> int:
 	return roundi(grown(key, float(base), level))
 

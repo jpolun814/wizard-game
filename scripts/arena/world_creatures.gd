@@ -4,9 +4,7 @@ extends RefCounted
 ## The things that roam a world: the graveyard's dead walk it (skeletons), and the castle world has
 ## knights on guard and a giant that wanders between
 ## the castles. They amble about until a wizard comes near, then give chase. They rise from the
-## ground at places the seed picks, and (like all of a
-## world's mobs) only trouble the player of the machine they stand on. The host moves them and tells
-## the others where they are.
+## ground at places the seed picks. The host moves them and tells the others where they are.
 
 const DEAD_HEALTH := 15  # what one of the graveyard's skeletons has: a spell or two puts it down
 const DEAD_PER_COLUMNS := 90  # the graveyard has a skeleton for this many columns of its width

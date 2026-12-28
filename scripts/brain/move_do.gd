@@ -33,10 +33,6 @@ const VINE_SCALE := 2.4
 const HIGHER_WHEN_SHORT := 3.0
 const WAY_OUT := 24            # columns it looks for the edge of what harms it
 
-## A chant that does something to the body, as the planning reads a spell: what it does is in its
-## data, as a spell's is.
-
-
 var brain: WizardBrain
 var wizard: Wizard
 var goal := WorldNav.NONE

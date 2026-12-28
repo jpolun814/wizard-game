@@ -1,4 +1,4 @@
-# 29. Authoritative server (planned, not built; written 2026-12-05)
+# 29. Authoritative server (record; stages 1–4 built, stage 5 in progress; written 2026-12-05)
 
 The owner wants the game to run on an always-on server in the cloud, where AI wizards and people are seated the same way, as in other multiplayer games. This chapter is the plan and the owner's decisions. A cheaper model builds it, in stages. **Read it whole before touching anything.**
 

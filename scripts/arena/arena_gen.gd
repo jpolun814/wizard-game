@@ -16,7 +16,7 @@ extends RefCounted
 const TILE := 32
 const CHUNK_WIDTH := 6
 const CHUNK_COUNT := 12  # the map is this many chunks wide
-const FIRST_COL := -36   # first floor column, so the map is centerd on column 0
+const FIRST_COL := -36   # first floor column, so the map is centered on column 0
 const LEFT_WALL := FIRST_COL - 1
 const GROUND_ROW := 6    # the flat ground line; the terrain moves up and down from here
 const GROUND_Y := GROUND_ROW * TILE  # where the ground sits on a flat stretch

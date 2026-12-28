@@ -1,4 +1,6 @@
-# Every spell and chant in shared terms (draft for the owner, 2026-11-25; nothing is built from it yet)
+# Every spell and chant in shared terms (record; written 2026-11-25)
+
+> **Record:** spell data (`data/spells/*.tres`, `scripts/core/spell.gd`) now uses these terms. Trust the code and spell resources where this differs.
 
 The owner's aim (`23_movement_planning.md`, section 8): everything about a spell is in its data, the game runs on it, and an AI wizard reads it and works out how to use the spell.
 This is the set of terms that data would be written in, tried on all 75 spells and 18 chants. Figures were read from the scripts, except where marked.

@@ -116,7 +116,7 @@ func _draw() -> void:
 		# the block stands on the ground under the body
 		var feet: Vector2 = body.global_position - global_position + Vector2(0.0, 6.0)
 		var shown := size.y * grow
-		var rect := Rect2(feet + Vector2(-size.x * 0.5, -shown), Vector2(size.x, shown))
-		draw_texture_rect_region(block, rect,
+		var draw_rect := Rect2(feet + Vector2(-size.x * 0.5, -shown), Vector2(size.x, shown))
+		draw_texture_rect_region(block, draw_rect,
 			Rect2(0.0, block.get_height() * (1.0 - grow), block.get_width(), block.get_height() * grow),
 			Color(1, 1, 1, fade))

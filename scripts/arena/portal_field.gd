@@ -193,7 +193,8 @@ func _id_of(wave: int, k: int) -> int:
 ## The color of a portal: the hues are dealt round in turn, so the ones open together are all
 ## different.
 static func tint_of(id: int) -> Color:
-	var order := (id * 5) % HUES  # five is coprime to twelve: neighbors in time are far apart in hue
+	# five is coprime to HUES (24): neighbors in time are far apart in hue
+	var order := (id * 5) % HUES
 	return Color.from_hsv(float(order) / HUES, 0.9, 1.0)
 
 

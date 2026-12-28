@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Which animation a wizard made of parts plays: it has 46 (see PartFrames and
 ## res://art/parts/manifest.json), so this reads the state of the body and picks one.
-## It is asked once a frame by Wizard._animate, and told what happens to the body that it could not
+## It is asked once a frame by WizardShow.animate, and told what happens to the body that it could
+## not
 ## see for itself (a pull, a shove, a spell going off).
 ## The first thing in `pick` that holds wins, so they are in order of what matters most to see.
 ## Reached as `wizard.pose`.
@@ -22,7 +23,8 @@ const LAND_SPEED := 420.0
 const FIDGET_AFTER := Vector2(4.0, 9.0)  # standing still this long, and the wizard fidgets
 
 var wizard: Wizard
-# set when the same animation has to begin again (a second spell of the same style): Wizard._animate
+# set when the same animation has to begin again (a second spell of the same style):
+# WizardShow.animate
 # clears it
 var restart := false
 # an animation played once, in front of everything but a hit (a wake, a thaw, a spell going off, an

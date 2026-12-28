@@ -75,7 +75,6 @@ func _blow(body: Node2D, _delta: float) -> void:
 		body.push(Motion.thrown(wind, along))
 
 
-## True when a point lies in the gust's path.
 ## Whether the wind blows at a point (Elements: wind thins clouds away and puts small flames out,
 ## whatever the wind is).
 func blows_at(point: Vector2) -> bool:

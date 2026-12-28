@@ -111,9 +111,6 @@ func grant_deep(seconds: float) -> void:
 
 
 ## While the breath is held (under water, or with the air drawn out) the air runs down, and once it
-## is gone the most stamina does too, until the wizard breathes
-## again. That loss is only made good the usual ways. The Blessing of the Deep Breath holds the
-## breath without using the air.
 ## The breath's timers, as plain values for a snapshot (WizardState). A replay sets them back, so a
 ## drowning body replays from the breath it had. The liquid's surface and whether it is lava are the
 ## world's, read again each tick, so they are not sent: a surface sent as infinity (no liquid) would
@@ -135,6 +132,9 @@ func set_timers(t: Dictionary) -> void:
 	_time = t["time"]
 
 
+## Every tick: when the breath is gone, maximum stamina drains too until the wizard breathes again.
+## That loss is only made good the usual ways. The Blessing of the Deep Breath holds the breath
+## without using the air.
 func tick(delta: float) -> void:
 	if wizard.dead:
 		return

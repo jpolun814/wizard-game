@@ -207,7 +207,6 @@ func _goal() -> Vector2:
 	return at
 
 
-## True once the wizard has died (or its decoy has gone).
 ## Takes this familiar off its wizard's meta when it leaves the tree, so the wizard never holds a
 ## freed body. Only if the meta is this familiar: a newer familiar on the same wizard is left alone.
 func _let_go() -> void:
@@ -216,6 +215,7 @@ func _let_go() -> void:
 		wizard.remove_meta(&"familiar")
 
 
+## True once the wizard has died (or its decoy has gone).
 func _leader_gone() -> bool:
 	if wizard == null or not is_instance_valid(wizard) or wizard.is_queued_for_deletion():
 		return true

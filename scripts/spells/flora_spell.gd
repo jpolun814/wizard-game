@@ -57,7 +57,6 @@ func heard(what: Array) -> void:
 		_ignite(what[0])
 
 
-## Sets the plant alight: a fire scattered over it (see Flames), and the sound of it catching.
 ## Whose sounds the plant makes: the spell that grew it (each plant says so).
 func spell_owner() -> String:
 	return ""

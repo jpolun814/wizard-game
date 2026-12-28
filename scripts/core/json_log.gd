@@ -95,9 +95,9 @@ static func _forget_old(folder: String, prefix: String, budget: int) -> void:
 	for name in dir.get_files():
 		if not name.begins_with(prefix) or not (name.ends_with(PLAIN) or name.ends_with(PACKED)):
 			continue
-		var path := "%s/%s" % [folder, name]
-		var size := _size_of(path)
-		files.append([FileAccess.get_modified_time(path), path, size])
+		var file_path := "%s/%s" % [folder, name]
+		var size := _size_of(file_path)
+		files.append([FileAccess.get_modified_time(file_path), file_path, size])
 		total += size
 	files.sort()
 	var i := 0

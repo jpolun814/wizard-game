@@ -1,4 +1,4 @@
-# 27. Performance tracking (planned 2026-12-04; built 2026-12-04, uncommitted)
+# 27. Performance tracking (record; built 2026-12-04)
 
 ## As built (2026-12-04)
 

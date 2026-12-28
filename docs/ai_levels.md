@@ -1,4 +1,6 @@
-# The nine AI levels
+# The nine AI levels (record; written 2026-11-15)
+
+> **Record:** the wall of nine crystals (`LevelWall`) is gone; AI levels now live in `scripts/brain/brain_level.gd` and are chosen in Settings. Trust the code where this differs.
 
 Written 2026-11-15. The levels are in `scripts/brain/brain_level.gd`; `tools/ai_ladder.py` plays them against each other. Level 9 is the best a person could plausibly be: quicker, steadier and longer of memory than the people recorded in `data/ai/human_limits.json`, but knowing and doing nothing a person cannot. In the game the waiting room's wall of nine crystals sets the level of a solo match (`LevelWall`, `Lab`); a network match uses the players' average rating (`Lab._start_if_all_in`).
 

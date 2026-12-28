@@ -67,12 +67,12 @@ static func fit(world: World2D, drawn: PackedVector2Array, pit_term: Dictionary,
 	var deepest := 0.0
 	for i in count:
 		deepest = maxf(deepest, sunk[i])
-	var depth := clampf(deepest, shallowest, deepest_limit)
-	var profile := PackedFloat32Array()
+	var dug_depth := clampf(deepest, shallowest, deepest_limit)
+	var shape := PackedFloat32Array()
 	for i in count:
-		profile.append(clampf(sunk[i] / maxf(deepest, 1.0), 0.0, 1.0))
-	return {"spot": Vector2(box.get_center().x, middle.y), "half_width": half, "depth": depth,
-		"profile": profile, "ridge": ridges if on_ridge else null}
+		shape.append(clampf(sunk[i] / maxf(deepest, 1.0), 0.0, 1.0))
+	return {"spot": Vector2(box.get_center().x, middle.y), "half_width": half, "depth": dug_depth,
+		"profile": shape, "ridge": ridges if on_ridge else null}
 
 
 ## For each of `count` places across the box of a stroke, the lowest the stroke goes near there (its

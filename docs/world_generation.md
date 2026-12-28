@@ -1,4 +1,6 @@
-# World generation
+# World generation (design record)
+
+> **Record:** historical layout notes. Trust `scripts/world/` (`SurfaceGen`, `WorldGraph`, `WorldBuilder`) and `scripts/core/match_state.gd` for current world sizes and generation.
 
 The layout below is the first version (360 by 170 tiles). The full-size world is 1200 by 380 (the reference size, and what `test_world.gd` builds; a match's first world is 1000 wide): see the update at the end. Every world is made from a seed (four incantation words, or random when none is spoken).
 

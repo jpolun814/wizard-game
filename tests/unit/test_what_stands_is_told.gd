@@ -41,7 +41,6 @@ const NOT_TOLD := {
 	"flora_spell": {"_gone": FOLLOWS, "_fire": PARTS, "_laid": PARTS, "_shape": PARTS},
 	"flytrap": {"_sunk": LOOK, "_victim": "told through held()", "_gone": FOLLOWS,
 		"_fire": PARTS, "_laid": PARTS, "_shape": PARTS},
-	"frost_bridge": {"level": "the cast's level, set by the recipe"},
 	"geyser": {"_steam": LOOK, "_riders": STRUCK, "_scalded": STRUCK},
 	"hailstorm": {"_tick": STEP, "_floors": GROUND, "_ground": GROUND},
 	"hazard": {"_shape": PARTS},

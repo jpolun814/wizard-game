@@ -22,7 +22,7 @@ const RATING_START := 1.0
 const RATING_STEP_FIRST := 1.0
 const RATING_STEP_LEAST := 0.25
 const RATING_SETTLE := 0.85      # each match leaves this share of the step before it
-# the level of the wizards in a match until the levels are built (see docs/ai_progress.md)
+# the level of the AI wizards recorded for a match summary when none is given
 const AI_LEVEL_NOW := 7
 # matches kept in the Chronicle; each takes about half a kilobyte, so the file never grows past
 # about 2.5 MB

@@ -13,8 +13,8 @@ extends RefCounted
 ## collapses (0: it does not).
 ## Each world is one biome (see biome_of): the first three take three of the nine biomes (the portal
 ## fields, the ocean and the sky count) in an order the seed picks, and the last is open sky.
-## Whether it has halls underground depends on the biome (SurfaceGen.has_halls): only the castle and
-## the underground do.
+## Whether it has halls underground depends on the biome (SurfaceGen.has_halls): only the
+## underground does.
 const STAGES := [
 	{"width": 900, "seconds": 180.0},
 	{"width": 560, "seconds": 150.0},

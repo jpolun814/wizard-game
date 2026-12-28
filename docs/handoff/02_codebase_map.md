@@ -22,7 +22,7 @@ Arena (scripts/arena/arena.gd)            the base of the waiting room and the w
  ├─ Terrain                          tiles, collision strips, props
  ├─ Player (scenes/wizard.tscn)      the human wizard: CharacterBody2D, origin at the feet; Camera2D (zoom 1.5) inside
  ├─ Caster                           reads mouse strokes and emits cast_resolved
- ├─ Wizards (scenes/wizard.tscn)     the three rivals: the same body, driven by a WizardBrain, each with its own Caster
+ ├─ Wizards (scenes/wizard.tscn)     the seven rivals: the same body, driven by a WizardBrain, each with its own Caster
  ├─ Mobs (scenes/mob.tscn)           enemies (no wizards)
  ├─ spell nodes                      SpellEffect, FireBreath, StormCloud... added as children of Arena
  ├─ Hud (CanvasLayer 3), Spellbook (5), RitualInput (10), DebugPanel (20), Minimap

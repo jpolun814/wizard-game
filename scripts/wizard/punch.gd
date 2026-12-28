@@ -50,8 +50,6 @@ static func _arm_of(look: String, facing: float) -> Drawn:
 	return Drawn.of(pictures, PartFrames.OFFSET - pictures[0].get_size() * 0.5, facing)
 
 
-## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is)
-## swings, and a swing lands a moment after it begins.
 ## The punch's timers, as plain values for a snapshot (WizardState).
 func timers() -> Dictionary:
 	return {
@@ -66,6 +64,8 @@ func set_timers(t: Dictionary) -> void:
 	_land_in = t["land_in"]
 
 
+## What a frame does: a press of the punch key (the record's punch edge, whoever's hand it is)
+## swings, and a swing lands a moment after it begins.
 func tick(delta: float) -> void:
 	_cool -= delta
 	if wizard.dead or WizardStatus.stops_swing(wizard):

@@ -11,7 +11,7 @@ const LIFE := 0.8
 static var _font: Font
 
 
-## Shows text centerd on a world point. size scales the text: 1 is a normal damage number.
+## Shows text centered on a world point. size scales the text: 1 is a normal damage number.
 static func spawn(parent: Node, at: Vector2, text: String, color: Color, size := 1.0,
 	life := LIFE) -> FloatText:
 	if parent == null:

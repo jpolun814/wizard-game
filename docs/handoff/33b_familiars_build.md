@@ -1,5 +1,7 @@
 # 33b. Building familiars (handoff, 2026-12-13)
 
+> **Record (2026-12-13):** familiars and bells are now in the game (`scripts/wizard/familiar.gd`, `scripts/terrain/familiar_bell.gd`). Trust the code where this handoff differs.
+
 The design and the owner's decisions are in `33_familiars.md`. Read all of it first. **Don't start until the owner has played spell levels and asks for this.**
 
 Written for a small model. Follow the steps in order. When something isn't covered here, stop and ask the owner one clear question. Don't guess. File and line references were true on 2026-12-13; check them.

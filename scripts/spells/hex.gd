@@ -2,7 +2,7 @@ class_name Hex
 extends Node2D
 
 ## Hex: a pentagram drawn over someone. They are cursed for a while, and take half again as much
-## damage from everything.
+## damage from the caster's blows.
 ## It marks whoever is under the star, friend or foe: no spell has a side.
 
 const SECONDS := 30.0
@@ -21,7 +21,6 @@ var caster: Wizard
 var _age := 0.0
 
 
-## The extra damage a body takes from being hexed: 1 if it is not.
 ## The hex a body is under, if any.
 static func on(tree: SceneTree, body: Node) -> Hex:
 	for hex: Hex in tree.get_nodes_in_group("hexes"):

@@ -279,6 +279,27 @@ def check_test_hygiene(root: Path = ROOT) -> list[str]:
     return errors
 
 
+def check_doc_paths(root: Path = ROOT) -> list[str]:
+    """Every file path in backticks in AGENTS.md exists on disk."""
+    errors: list[str] = []
+    agents = root / "AGENTS.md"
+    if not agents.exists():
+        return errors
+    text = agents.read_text(encoding="utf-8", errors="ignore")
+    tick_re = re.compile(r"`([A-Za-z0-9_./\-]+\.(?:md|gd|py|tscn|tres|json))`")
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for ref in tick_re.findall(line):
+            if "*" in ref or ref.startswith("user://") or ref.startswith("http"):
+                continue
+            if "/" in ref:
+                if not (root / ref).exists():
+                    errors.append(f"AGENTS.md:{lineno}: missing {ref}")
+            elif re.match(r"^\d\d[a-z]?_.*\.md$", ref):
+                if not (root / "docs" / "handoff" / ref).exists():
+                    errors.append(f"AGENTS.md:{lineno}: missing docs/handoff/{ref}")
+    return errors
+
+
 CHECKS = (
     ("res_paths", check_res_paths),
     ("dice_rule", check_dice_rule),
@@ -288,6 +309,7 @@ CHECKS = (
     ("brain_no_spell_names", check_brain_no_spell_names),
     ("no_gdlint_disable", check_no_gdlint_disable),
     ("test_hygiene", check_test_hygiene),
+    ("doc_paths", check_doc_paths),
 )
 
 

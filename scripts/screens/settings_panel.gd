@@ -19,7 +19,7 @@ func _ready() -> void:
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(middle)
 	var plate := PanelContainer.new()
-	plate.theme_type_variation = &"Plate"  # (the look is the theme's: ui/theme.tres)
+	plate.theme_type_variation = &"Plate"  # (the look is the theme's: ui/theme_gothic.tres)
 	middle.add_child(plate)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)

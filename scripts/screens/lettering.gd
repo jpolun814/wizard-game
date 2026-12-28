@@ -1,12 +1,11 @@
 class_name Lettering
 extends RefCounted
 
-## The face of titles, names and headings: Olde Tome, a gothic pixel font. It is drawn on a grid of
-## 22 font pixels to the em, so it is only crisp at sizes
-## that are a whole number of times that (22, 44, 66, 88). Any size asked for is moved to the
-## nearest of those. The letters it lacks ( / ( ) ) come from
-## the pixel font of the interface, which is also here (`PIXEL`) with the gold of the panels, for
-## the screens that set text of their own.
+## The face of titles, names and headings: `aetheric` (`fonts/olde_tome.tres`), a gothic pixel font.
+## It is drawn on a grid of 26 font pixels to the em, so it is only crisp at sizes that are a whole
+## number of times that (26, 52, 78, 104). Any size asked for is moved to the nearest of those. The
+## letters it lacks fall back to `PIXEL` (`grimoire_sans`), which is also here with the gold of the
+## panels for screens that set text of their own.
 
 const FACE := preload("res://fonts/olde_tome.tres")
 const GRID := 26
