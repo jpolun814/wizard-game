@@ -129,6 +129,11 @@ static func hull(image: Image, frames: Array[Rect2i], mirrored := false) -> Conv
 	return out
 
 
+## Its convex pieces, for what is struck one shape at a time.
+func shapes() -> Array[ConvexPolygonShape2D]:
+	return _shapes
+
+
 ## Puts its pieces, laid at a place, into a set of shapes.
 func lay_into(out: Pieces, at: Transform2D) -> void:
 	for shape in _shapes:

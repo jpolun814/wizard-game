@@ -272,6 +272,7 @@ func _look_at_mobs() -> void:
 			"grounded": mob.is_on_floor(),
 			"harm": float(maxi(kind.damage, int(kind.shot.get("damage", 0)))),
 			"speed": kind.speed, "ranged": kind.role == "ranged",
+			"reach": 0.0 if kind.role == "ranged" else mob.reaching.reach(),
 				"every": float(kind.shot.get("interval", 0.0)), "hp": brain.creatures.hp_of(mob)})
 
 
