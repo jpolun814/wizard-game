@@ -43,6 +43,8 @@ func read(relative: PackedVector2Array, origin: Vector2, options: Dictionary) ->
 	var reading := StrokeReading.new(result.name, result.score)
 	if reading.gesture == "cone" and options.has("icicles") and _is_v(relative):
 		reading.gesture = "icicles"
+	elif reading.gesture == "cone" and options.has("flame_wall") and _is_across_and_up(relative):
+		reading.gesture = "flame_wall"
 	if reading.gesture != "":
 		_measure(reading, relative, origin)
 	return reading
@@ -52,6 +54,16 @@ func read(relative: PackedVector2Array, origin: Vector2, options: Dictionary) ->
 func _is_v(relative: PackedVector2Array) -> bool:
 	var tip := relative[maxi(StrokeMeasure.corner(relative), 0)]
 	return sin(((relative[0] + relative[relative.size() - 1]) * 0.5 - tip).angle()) < -V_UPRIGHT
+
+
+## A level leg and then an upright leg going up: Firewall's shape, which $Q reads as a wide cone.
+func _is_across_and_up(relative: PackedVector2Array) -> bool:
+	var corner := maxi(StrokeMeasure.corner(relative), 0)
+	var across := relative[corner] - relative[0]
+	var up := relative[relative.size() - 1] - relative[corner]
+	var tol := sin(deg_to_rad(UPRIGHT_DEG))
+	return (across.length_squared() > 0.0 and up.y < 0.0
+		and absf(sin(across.angle())) <= tol and absf(cos(up.angle())) <= tol)
 
 
 ## What the arena needs for this shape, put in the reading's `info`.

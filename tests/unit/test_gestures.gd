@@ -64,3 +64,22 @@ func test_wall_likeness_ignores_the_slope() -> void:
 				points.append(along * float(i) / 32.0)
 			var score := GestureLibrary.likeness(QRecognizer.make_cloud("", points), gesture)
 			assert_gt(score, 0.9, "%s along %s" % [gesture, along])
+
+
+## A level leg followed by an upright leg going up is always Firewall, even when $Q scores it as a
+## wide Fire Breath cone (#461).
+func test_across_and_up_is_always_flame_wall() -> void:
+	var fire_buttons: int = SpellData.spells["Firewall"].buttons
+	var options: Dictionary = SpellData.bindings()[fire_buttons]
+	var reader := StrokeReader.new()
+	for side: float in [1.0, -1.0]:
+		var pts := PackedVector2Array()
+		for i in range(13):
+			pts.append(Vector2(side * 100.0 * i / 12.0, 0.0))
+		for i in range(1, 9):
+			pts.append(Vector2(side * 100.0, -80.0 * i / 8.0))
+		var got := reader.read(pts, Vector2.ZERO, options)
+		assert_eq(got.gesture, "flame_wall", "across-and-up side %.0f" % side)
+	var cone := GestureTemplates.preview_points("cone")
+	var got_cone := reader.read(cone, Vector2.ZERO, options)
+	assert_eq(got_cone.gesture, "cone", "normal cone stays cone")
