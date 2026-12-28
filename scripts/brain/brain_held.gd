@@ -43,13 +43,34 @@ static func punch_worth(brain: WizardBrain, thing: Node) -> float:
 	return Punch.DAMAGE * brain.threat.worth_now() if body is Wizard else 0.0
 
 
-## What casting anything would give up: the punches it could have gone on throwing before it would
-## have cast again (the same span a kept-up spell's harm is counted over).
+## What casting anything would give up: the punches it could have gone on throwing into a stand-in,
+## plus what a held-up spell that drains someone would still take before the caster would have cast
+## again (the same span a kept-up spell's harm is counted over).
 static func lost_by_casting(brain: WizardBrain) -> float:
+	var total := 0.0
 	var thing := stand_in(brain.wizard)
-	if thing == null:
+	if thing != null:
+		total += punch_worth(brain, thing) / Punch.COOLDOWN / BrainPriors.num("cast_rate")
+	for held: Node in brain.wizard.get_tree().get_nodes_in_group("held_up"):
+		if held.holder() == brain.wizard and held.has_method("drain_rate"):
+			total += _drain_worth(brain, held)
+	return total
+
+
+static func _drain_worth(brain: WizardBrain, held: Node) -> float:
+	var body: Node2D = held.drains()
+	var left: float = held.time_left()
+	if not is_instance_valid(body) or left <= 0.0:
 		return 0.0
-	return punch_worth(brain, thing) / Punch.COOLDOWN / BrainPriors.num("cast_rate")
+	var worth := 0.0
+	for foe: Dictionary in brain.picture.foes:
+		if foe["w"] == body:
+			worth = brain.threat.worth_of(foe)
+			break
+	if worth == 0.0:
+		return 0.0
+	var span := minf(left, 1.0 / BrainPriors.num("cast_rate"))
+	return float(held.drain_rate()) * span * worth
 
 
 ## What moving off the spot would give up: all that is left of what it has raised about itself.
