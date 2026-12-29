@@ -438,9 +438,13 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
         godot, run_dir, log_dir, ignores, "net", ["--", "--netserver", "--seed=7"],
         "server: waiting for wizards on port", ("", ""),
     )
-    shifted, second = _run_net_seat_shift(godot, run_dir, log_dir, ignores)
-    problems = dedicated + shifted
-    combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
+    if dedicated:
+        problems = dedicated
+        combined_log.write_text(first, encoding="utf-8")
+    else:
+        shifted, second = _run_net_seat_shift(godot, run_dir, log_dir, ignores)
+        problems = shifted
+        combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
     summary = "; ".join(problems) or "dedicated server + 2-client Lab seat shift on ENet loopback, 0 errors"
     return JobResult("net", "net", not problems, time.perf_counter() - started, summary, combined_log)
 
