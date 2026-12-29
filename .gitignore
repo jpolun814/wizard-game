@@ -22,3 +22,10 @@ tools/sound_index.npz
 /art_source/parts_sheets/*
 /art_source/wizard_parts_preview/gifs/
 /art_source/wizard_parts_preview/test_character/
+
+# C++ GDExtension build artifacts (addons/q_recognizer_cpp)
+/addons/q_recognizer_cpp/godot-cpp/
+/addons/q_recognizer_cpp/src/*.obj
+/addons/q_recognizer_cpp/bin/*.exp
+/addons/q_recognizer_cpp/bin/*.lib
+/addons/q_recognizer_cpp/.sconsign.dblite

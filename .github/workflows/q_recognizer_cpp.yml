@@ -1,0 +1,66 @@
+name: Build QRecognizer GDExtension
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "addons/q_recognizer_cpp/**"
+      - ".github/workflows/q_recognizer_cpp.yml"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-debug
+            os: ubuntu-latest
+            platform: linux
+            target: template_debug
+            arch: x86_64
+          - name: linux-release
+            os: ubuntu-latest
+            platform: linux
+            target: template_release
+            arch: x86_64
+          - name: windows-debug
+            os: windows-latest
+            platform: windows
+            target: template_debug
+            arch: x86_64
+          - name: windows-release
+            os: windows-latest
+            platform: windows
+            target: template_release
+            arch: x86_64
+          - name: macos-release
+            os: macos-latest
+            platform: macos
+            target: template_release
+            arch: universal
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Clone godot-cpp (4.5, forward-compatible with 4.7)
+        run: git clone --depth 1 --branch 4.5 https://github.com/godotengine/godot-cpp.git addons/q_recognizer_cpp/godot-cpp
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install scons
+        run: pip install --isolated scons
+
+      - name: Build GDExtension
+        working-directory: addons/q_recognizer_cpp
+        run: scons platform=${{ matrix.platform }} target=${{ matrix.target }} arch=${{ matrix.arch }}
+
+      - name: Upload built binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: q-recognizer-${{ matrix.name }}
+          path: addons/q_recognizer_cpp/bin/
+          if-no-files-found: error

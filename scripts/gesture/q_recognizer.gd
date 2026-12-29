@@ -49,7 +49,27 @@ const LUT_SIZE := 64
 const LUT_SCALE := float(MAX_INT_COORD) / LUT_SIZE
 
 
+static var _native_checked := false
+static var _native_available := false
+
 var _templates: Array[Cloud] = []
+var _native: RefCounted
+
+
+## True when the optional C++ GDExtension (`addons/q_recognizer_cpp`) is loaded.
+static func has_native() -> bool:
+	if not _native_checked:
+		_native_checked = true
+		_native_available = ClassDB.class_exists(&"QRecognizerNative")
+	return _native_available
+
+
+## A recognizer holding its templates in C++ when the native extension is loaded, or null to use
+## the GDScript fallback.
+func _ensure_native() -> RefCounted:
+	if _native == null and has_native():
+		_native = ClassDB.instantiate(&"QRecognizerNative") as RefCounted
+	return _native
 
 
 ## A stroke made ready to be compared.
@@ -59,26 +79,40 @@ class Cloud:
 	var cells: Array[Vector2i] = []  # each point's cell in the table
 	# the same cells as places in `lut`, worked out once since every comparison asks for them
 	var places := PackedInt32Array()
+	var cells_x := PackedInt32Array()
+	var cells_y := PackedInt32Array()
 	# for every cell, the nearest point (x * LUT_SIZE + y); -1 in one not yet asked for
 	var lut := PackedInt32Array()
 
-	## Fills `places` from `cells`, once they are all in.
+	## Fills `places`, `cells_x`, and `cells_y` from `cells`, once they are all in.
 	func place_cells() -> void:
 		places.resize(cells.size())
+		cells_x.resize(cells.size())
+		cells_y.resize(cells.size())
 		for i in cells.size():
 			places[i] = cells[i].x * LUT_SIZE + cells[i].y
+			cells_x[i] = cells[i].x
+			cells_y[i] = cells[i].y
 
 
 func add_template(name: String, points: PackedVector2Array) -> void:
 	var cloud := make_cloud(name, points)
 	if cloud != null:
 		_templates.append(cloud)
+		var native := _ensure_native()
+		if native != null:
+			native.call(&"add_template", cloud.name, cloud.points, cloud.places, cloud.lut,
+				cloud.cells_x, cloud.cells_y)
 
 
 ## Templates made ready elsewhere (see GestureLibrary), shared rather than made again.
 func add_clouds(clouds: Array) -> void:
+	var native := _ensure_native()
 	for cloud: Cloud in clouds:
 		_templates.append(cloud)
+		if native != null:
+			native.call(&"add_template", cloud.name, cloud.points, cloud.places, cloud.lut,
+				cloud.cells_x, cloud.cells_y)
 
 
 ## {"name": the closest template's name or "", "score": up to 1.0, higher is closer}. `accepted`,
@@ -91,6 +125,10 @@ func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
 ## things asked of one stroke). It holds nothing of it afterward:
 ## many wizards' recognizers share their templates, and what a stroke was is for whoever drew it.
 func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
+	var native := _ensure_native()
+	if native != null and candidate != null:
+		return native.call(&"recognize_cloud", candidate.points, candidate.places, candidate.lut,
+			candidate.cells_x, candidate.cells_y, accepted)
 	var best := INF
 	var found := ""
 	if candidate != null:

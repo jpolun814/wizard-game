@@ -172,8 +172,8 @@ static func _nearest(aims: Dictionary, angle: float) -> String:
 
 ## Whether a spell's planned stroke still reads as that spell when bent by the camera's slide path
 ## (`#285`: replaces the offline `stroke_drift.json` lookup in `BrainHand` and `MovePlan`).
-## Results are memoized on quantized `(spell, way, mid_slide, end_slide)` because a single uncached
-## $Q `recognize_cloud` call costs ~8.7 ms in GDScript.
+## Runs through `QRecognizerNative` when loaded (~0.57 ms debug), with results cached on quantized
+## `(spell, way_bin, mid_slide, end_slide)`.
 static func stands_path(spell: Spell, way: Vector2, path: PackedVector2Array) -> bool:
 	if spell.gesture in WORLD_STROKE_GESTURES or path.is_empty():
 		return true
@@ -206,7 +206,7 @@ static func _way_bin(spell: Spell, way: Vector2) -> int:
 
 
 ## Bends `BrainShapes.drawn(spell, angle)` across `path` and asks the game's own recognizer whether
-## it still resolves to `spell`.
+## it still resolves to `spell` and keeps its aim direction.
 static func _reads_bent(spell: Spell, angle: float, path: PackedVector2Array) -> bool:
 	if _reader == null:
 		_reader = StrokeReader.new()
@@ -234,8 +234,6 @@ static func _reads_bent(spell: Spell, angle: float, path: PackedVector2Array) ->
 	var entry: Variant = options.get(reading.gesture)
 	if entry == null or reading.score < Caster.TOLERANCE or entry.spell != spell.spell_name:
 		return false
-	# An aimed stroke can still read as the same spell after being bent backward or sideways; reject
-	# it once the slide pulls its aim past half an aim sector.
 	if not spell.drawn.has("at"):
 		var bent_way := BrainShapes.way_of(spell, bent)
 		if bent_way.length_squared() < 1.0:
