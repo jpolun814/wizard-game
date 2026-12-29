@@ -84,9 +84,9 @@ func pull(wizards: Array) -> void:
 		# nothing in the way of the climb (a shot can still hit them: their own layer is kept)
 		body.collision_mask = 0
 		body.drawn = true  # the portal carries them: no walking, no falling
-		# On a client under the dedicated server, let the server's snapshots drive the predicted
-		# wizard's climb so a local curve never fights reconciliation for all 8 s (#454).
-		if client_predicted and body is Wizard and not (body as Wizard).is_likeness():
+		# On a client under the dedicated server, every wizard has authority 1 so let the
+		# server's snapshots drive their climb without local lerping fighting reconciliation (#454).
+		if client_predicted and body is Wizard:
 			continue
 		_starts[body] = body.global_position
 	_pull_t = 0.0

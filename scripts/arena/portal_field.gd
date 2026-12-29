@@ -281,12 +281,6 @@ func exit_of(portal: FieldPortal) -> FieldPortal:
 	return others[rng.randi_range(0, others.size() - 1)]
 
 
-## Marks a body as just carried through a portal (e.g. after server reconciliation snapped it to
-## an exit), so it does not immediately bounce back in on the next tick (#454).
-func note_carried(body: Node2D) -> void:
-	_recent[body] = COOLDOWN
-
-
 ## Someone stepped into a portal: they come out of another that is open, if there is one.
 func _on_entered(portal: FieldPortal, body: Node2D) -> void:
 	if _recent.has(body) or stable:

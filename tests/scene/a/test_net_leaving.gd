@@ -125,6 +125,42 @@ func test_a_kicked_friend_is_told_why() -> void:
 	assert_eq(reasons, [Net.TOO_SLOW])
 
 
+## Two clients join, Seat0 leaves, Seat1 shifts to Seat0 cleanly, and valid _said_scene transitions
+## ahead of the server's Net.scene are accepted rather than dropped (#475 checklist).
+func test_two_clients_seat_shift_and_fast_scene_transition() -> void:
+	var api := Net.multiplayer as SceneMultiplayer
+	api.server_relay = false
+	var first := await _join(1)
+	var second := await _join(2)
+	var first_id: int = first.my_id()
+	assert_eq(first.my_seat, 0)
+	assert_eq(second.my_seat, 1)
+	assert_eq(WizardNet.name_for(first_id), "Seat0")
+	assert_eq(WizardNet.name_for(second.my_id()), "Seat1")
+
+	# Seat0 leaves; Seat1 must shift to Seat0 and departed peer must return "" (not "Seat0").
+	first.leave()
+	await wait_until(func() -> bool:
+		return Net.roster.size() == 1 and second.my_seat == 0, 5.0)
+	assert_eq(WizardNet.name_for(first_id), "")
+	assert_eq(WizardNet.name_for(second.my_id()), "Seat0")
+	assert_eq(second.seat_states, [1] as Array[int])
+
+	# Fast client announces world0 while dedicated server is still on lab.
+	Net.dedicated = true
+	Net.scene = "lab"
+	var saw_scene := [false]
+	var on_scene := func() -> void: saw_scene[0] = true
+	Net.scenes_changed.connect(on_scene)
+	second.enter_scene("world0")
+	await wait_until(func() -> bool: return saw_scene[0], 5.0)
+	Net.scenes_changed.disconnect(on_scene)
+	Net.scene = "world0"
+	assert_true(Net.is_here(second.my_id()),
+		"server accepts valid world0 transition ahead of its own Net.scene")
+	Net.dedicated = false
+
+
 ## Turned away: told what a join that failed is told, and nowhere in the host's books.
 func _assert_turned_away(reasons: Array) -> void:
 	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)

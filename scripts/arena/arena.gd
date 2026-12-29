@@ -64,6 +64,7 @@ var _bond_serial := 0
 # carry it
 var _applied_reads := {}
 var _told_peers: Array[int] = []      # the machines already told of the bonds
+var net_pending: Array[Dictionary] = []  # per-arena queued persistent RPCs (NetSend)
 @onready var player: Wizard = $Player
 
 
@@ -276,6 +277,7 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 		carried = (self as World).pages.draw(pickup, wizard.ledger)
 	_page_read(String(pickup.name), String(wizard.name), carried)
 	if Net.online():
+		NetSend.cancel_pending(self, &"_lay_spoils", String(pickup.name))
 		for peer: int in Net.peers_here():
 			if peer == wizard.peer:
 				_page_read.rpc_id(peer, String(pickup.name), String(wizard.name), carried)
@@ -291,6 +293,7 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 ## flat +10 max stamina heal. On a client it travels on InputRecord; only the server applies it.
 func sacrifice_page(wizard: Wizard, page: String) -> void:
 	if (wizard == null or wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen()
+			or wizard.swallowed or wizard.bear.on or wizard.golem.on
 			or wizard.ledger.everything or not wizard.ledger.knows(page)):
 		return
 	if Net.online() and not Net.is_host():
@@ -356,6 +359,8 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 		return  # server reads Tab from InputRecord (WizardHand.read_underfoot)
 	_bond_serial += 1
 	var id := "bond%d" % _bond_serial
+	if Net.online():
+		NetSend.cancel_pending(self, &"_lay_bell", String(bell.name))
 	_bonded(id, String(bell.name), String(wizard.name), bell.school, bell.global_position)
 	NetSend.persistent(self, self, &"_bonded", bell.global_position, [id, String(bell.name),
 		String(wizard.name), bell.school, bell.global_position])
@@ -427,8 +432,9 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 		return
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
 	if wizard_name == "":
+		# Record even when null so a delayed _lay_spoils cannot spawn a ghost pickup later.
+		_applied_reads[pickup_name] = true
 		if pickup != null:
-			_applied_reads[pickup_name] = true
 			pickup.queue_free()
 		return
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
@@ -460,6 +466,22 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 		# takes the page into the book (it does not open: the names rising beside the wizard are what to
 		# read)
 		_on_page_found(page)
+
+
+## Delivered via Arena (not the dying node itself) so persistent removal events survive the mob
+## or hound calling queue_free() while a distant peer has not yet entered sight (#475).
+@rpc("authority", "call_remote", "reliable")
+func _node_gone(node_path: NodePath) -> void:
+	var target := get_node_or_null(node_path)
+	if target is Mob:
+		(target as Mob)._fell()
+	elif target is Hound:
+		(target as Hound)._left()
+
+
+## True when this arena has already applied a read (or empty removal) for `pickup_name`.
+func has_applied_read(pickup_name: String) -> bool:
+	return _applied_reads.has(pickup_name)
 
 
 ## A point lifted out of any rock it is in. The waiting room has no rock to be in; a world overrides

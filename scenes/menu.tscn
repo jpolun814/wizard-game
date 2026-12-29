@@ -96,6 +96,7 @@ theme_override_constants/separation = 16
 
 [node name="Host" type="Button" parent="Box/Multi"]
 layout_mode = 2
+disabled = true
 theme_type_variation = &"Inscription"
 text = "Host a game"
 

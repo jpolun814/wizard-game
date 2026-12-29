@@ -416,18 +416,31 @@ func _place_lectern() -> void:
 func _on_book_touched(body: Node2D) -> void:
 	if body != player or _leaving or ritual.visible:
 		return
-	_leaving = true
 	Sfx.cue("lab", "book_open", _lectern.global_position)
 	if not Net.online():
+		_leaving = true
 		_go(state.next_seed)
 		return
-	player.movement_enabled = false
 	if Net.is_host():
+		_leaving = true
+		player.movement_enabled = false
 		_stepped_in(Library.rating())
+		if _waiting_for().size() > 0:
+			hud.set_title("Waiting room\nWait for the others to touch the book")
 	else:
-		# (on the dedicated server, the server ignores client-reported ratings: #352)
-		_tell_host(&"_stepped_in", [0.0 if Net.online() else Library.rating()])
-	if _waiting_for().size() > 0:
+		# Wait for the server's confirmation before freezing movement so 1-RTT lag past
+		# LECTERN_REACH cannot soft-lock the player (#475).
+		_tell_host(&"_stepped_in", [0.0])
+
+
+## Server confirmation that this client's lectern touch was accepted (or rejected).
+@rpc("authority", "call_remote", "reliable")
+func _ready_ack(accepted: bool, waiting_count: int) -> void:
+	if not accepted:
+		return
+	_leaving = true
+	player.movement_enabled = false
+	if waiting_count > 0:
 		hud.set_title("Waiting room\nWait for the others to touch the book")
 
 
@@ -485,11 +498,15 @@ func _stepped_in(rating: float) -> void:
 		return
 	var who := multiplayer.get_remote_sender_id()
 	if Net.dedicated and who != 0:
-		var wizard := get_node_or_null(WizardNet.name_for(who)) as Wizard
+		var wname := WizardNet.name_for(who)
+		var wizard := get_node_or_null(wname) as Wizard if wname != "" else null
 		if (wizard == null or wizard.dead or _lectern == null
 				or wizard.global_position.distance_to(_lectern.global_position) > LECTERN_REACH):
+			_ready_ack.rpc_id(who, false, -1)
 			return
 	_touched[who if who != 0 else Net.my_id()] = true
+	if who != 0:
+		_ready_ack.rpc_id(who, true, _waiting_for().size())
 	if Net.dedicated:
 		# the dedicated server never trusts a client-reported rating (#352)
 		_start_if_all_in()
@@ -501,7 +518,7 @@ func _stepped_in(rating: float) -> void:
 
 ## On the host: once every person has touched the book, the match begins.
 func _start_if_all_in() -> void:
-	if _touched.is_empty() or not _waiting_for().is_empty():
+	if _leaving or _touched.is_empty() or not _waiting_for().is_empty():
 		return
 	if (Net.dedicated and Net.roster.filter(func(peer: int) -> bool:
 			return peer > 0).is_empty()):
@@ -543,8 +560,6 @@ func _on_seed_spoken(text: String) -> void:
 		hud.show_message("The server picks the next world.", Color("#c8a8ff"))
 		return
 	_tune(Incantation.seed_of(text))
-	if Net.online() and not Net.is_host():
-		_tell_host(&"_tune", [Incantation.seed_of(text)])
 	hud.show_message("Touch the book to enter that world.", Color("#c8a8ff"))
 	Sfx.cue("lab", "chant", player.center(), -6.0)
 
@@ -582,36 +597,78 @@ func _title() -> String:
 ## sent what it has them wear.)
 func _wear_looks() -> void:
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if wizard != player and wizard.peer > 0 and wizard.name == WizardNet.name_for(wizard.peer):
-			wizard.look = Net.looks.look_of(wizard.peer)
+		if wizard == player:
+			continue
+		if Net.is_host():
+			if wizard.peer > 0 and wizard.name == WizardNet.name_for(wizard.peer):
+				wizard.look = Net.looks.look_of(wizard.peer)
+		else:
+			var wname := String(wizard.name)
+			if wname.begins_with("Seat"):
+				var seat_idx := wname.substr(4).to_int()
+				wizard.look = Net.looks.look_of_seat(seat_idx)
 
 
 ## Everyone in the game stands in the room, and anyone who has left is gone from it.
 func _meet_people() -> void:
 	if Net.is_host():
+		# Remove departed wizards immediately so their Seat<k> names are free before shifting.
+		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
+			if (wizard.human and wizard != player and wizard.peer > 0
+					and not Net.roster.has(wizard.peer)):
+				var old_name := String(wizard.name)
+				_bonds_done.erase(old_name)
+				if wizard.get_parent() == self:
+					remove_child(wizard)
+				wizard.queue_free()
+				_touched.erase(wizard.peer)
+				_ratings.erase(wizard.peer)
+		# Pass through temporary unique names so swapping or shifting Seat<k> never collides.
+		var renamed: Array[Array] = []
+		var old_bonds := {}
 		for seat in Net.roster.size():
 			var peer := Net.roster[seat]
 			if peer <= 0:
 				continue
 			var seat_name := WizardNet.name_for_seat(seat)
 			var existing := _find_by_peer(peer)
-			if existing != null:
-				if existing.name != seat_name:
-					existing.name = seat_name
+			if existing != null and existing.name != seat_name:
+				var prev := String(existing.name)
+				if _bonds_done.has(prev):
+					old_bonds[seat_name] = _bonds_done[prev]
+					_bonds_done.erase(prev)
+				existing.name = "__seat_shift_%d" % peer
+				renamed.append([existing, seat_name])
+		for pair: Array in renamed:
+			(pair[0] as Wizard).name = pair[1]
+		for seat_name: String in old_bonds:
+			var bond: Dictionary = old_bonds[seat_name]
+			bond["wizard"] = seat_name
+			_bonds_done[seat_name] = bond
+		for seat in Net.roster.size():
+			var peer := Net.roster[seat]
+			if peer <= 0:
 				continue
-			var person := ArenaSpawns.add_person(self, peer, _start_for(peer), seat)
-			RoomCare.give(self, person)
-			person.died.connect(person.revive, CONNECT_DEFERRED)
-		for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-			if (wizard.human and wizard != player and wizard.peer > 0
-					and not Net.roster.has(wizard.peer)):
-				wizard.queue_free()
-				_touched.erase(wizard.peer)
-				_ratings.erase(wizard.peer)
+			if _find_by_peer(peer) == null:
+				var person := ArenaSpawns.add_person(self, peer, _start_for(peer), seat)
+				RoomCare.give(self, person)
+				person.died.connect(person.revive, CONNECT_DEFERRED)
 		_start_if_all_in()  # the last one who had not walked in may have left the game
 		return
 	# Client: spawn Seat<k> placeholders for other occupied seats (no peer IDs revealed).
 	var my_seat := Net.my_seat
+	# Remote placeholders are spawned with peer_id = 0 (human = false), so match them by Seat<k>.
+	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
+		if wizard == player:
+			continue
+		var wname := String(wizard.name)
+		if wname.begins_with("Seat"):
+			var seat_idx := wname.substr(4).to_int()
+			if (seat_idx == my_seat or seat_idx >= Net.seat_states.size()
+					or Net.seat_states[seat_idx] == 0):
+				if wizard.get_parent() == self:
+					remove_child(wizard)
+				wizard.queue_free()
 	if my_seat >= 0:
 		player.name = WizardNet.name_for_seat(my_seat)
 	for seat in Net.seat_states.size():
@@ -621,14 +678,6 @@ func _meet_people() -> void:
 		if get_node_or_null(NodePath(seat_name)) == null:
 			var person := ArenaSpawns.add_person(self, 0, _start_for_seat(seat), seat)
 			person.set_multiplayer_authority(1)
-	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
-		if wizard == player or not wizard.human:
-			continue
-		var wname := String(wizard.name)
-		if wname.begins_with("Seat"):
-			var seat_idx := wname.substr(4).to_int()
-			if seat_idx >= Net.seat_states.size() or Net.seat_states[seat_idx] == 0:
-				wizard.queue_free()
 
 
 func _find_by_peer(peer: int) -> Wizard:

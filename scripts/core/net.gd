@@ -1,23 +1,19 @@
 extends Node
 
-## The network game, available everywhere as Net. One player hosts and the others join them by
-## address; Godot's own multiplayer
-## (an ENetMultiplayerPeer on the SceneTree's MultiplayerAPI) carries everything. With nobody
-## hosting or joining, the tree keeps
-## Godot's OfflineMultiplayerPeer: this machine is peer 1 and the authority over every node, so the
-## game plays alone exactly as it
+## The network game, available everywhere as Net. The authoritative dedicated server hosts each
+## match over ENet (with `server_relay = false`); clients connect to it, predict their own wizard
+## from `InputRecord`, and interpolate other visible wizards from atomic 20 Hz `NetSnapshot`
+## packets (`NetInterp`). With nobody connected, the tree keeps Godot's OfflineMultiplayerPeer:
+## this machine is peer 1 and the authority over every node, so the game plays alone exactly as it
 ## always has.
 ##
 ## How a game is shared (see arena.gd and wizard.gd for the rest):
-## - Every wizard is driven by the machine that owns it (its multiplayer authority): a person's by
-## their own game, a brain's by the
-## host's. That machine decides what happens to it (damage, stamina, death) and a
-## MultiplayerSynchronizer shows it to the others.
-## - A spell is cast where its wizard is driven and then set off on every machine by one call, so
-## each world sees the same spells.
-## - A world is built from its seed on every machine; only the seed and the seats are sent.
-## - Each machine says which scene it is in, and nothing about a scene is sent to a machine that is
-## not in it yet.
+## - The dedicated server simulates every wizard (humans from their `InputRecord` queue, brains
+##   from AI) and sends each client its own state plus visible `Seat<k>` bodies inside its
+##   `Interest` window.
+## - A world is built from its seed on every machine; only the seed, seats, and events are sent.
+## - Each machine reports which scene it is in (`_said_scene`), and nothing about a scene is sent
+##   to a machine that is not in it yet.
 
 signal roster_changed
 signal scenes_changed
@@ -327,18 +323,52 @@ func seat_of(peer: int) -> int:
 	return my_seat if peer == my_id() else -1
 
 
-## This person has chosen a wizard (or this machine has just joined): everyone else is told which.
+## This person has chosen a wizard (or this machine has just joined): tell the server, which
+## relays each seat's look to the other clients (since server_relay is disabled).
 func say_style() -> void:
 	if online():
-		_said_style.rpc(looks.look_of(my_id()))
+		if is_host():
+			_relay_seat_styles()
+		else:
+			_said_style.rpc_id(1, looks.look_of(my_id()))
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _said_style(look: String) -> void:
-	if WizardLook.is_look(look):
-		looks.chose(multiplayer.get_remote_sender_id(), look)
-		# (a likeness made before this arrived wore a random look: see Lab._wear_looks)
+	if not WizardLook.is_look(look):
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	looks.chose(sender, look)
+	if is_host():
+		var seat := seat_of(sender)
+		if seat >= 0:
+			for peer: int in peers_here():
+				if peer != sender:
+					_said_seat_style.rpc_id(peer, seat, look)
+	# (a likeness made before this arrived wore a random look: see Lab._wear_looks)
+	styles_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _said_seat_style(seat: int, look: String) -> void:
+	if seat >= 0 and WizardLook.is_look(look):
+		looks.chose_seat(seat, look)
 		styles_changed.emit()
+
+
+func _relay_seat_styles(only_peer := -1) -> void:
+	for seat in roster.size():
+		var p: int = roster[seat]
+		if p <= 0:
+			continue
+		var look := looks.look_of(p)
+		if only_peer > 0:
+			if only_peer != p:
+				_said_seat_style.rpc_id(only_peer, seat, look)
+		else:
+			for other: int in peers_here():
+				if other != p:
+					_said_seat_style.rpc_id(other, seat, look)
 
 
 ## The host keeps new people out once a match has begun, and lets them in again in the waiting room,
@@ -470,8 +500,6 @@ func _said_scene(name: String, coming_in: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if dedicated and sender != 1 and not _known_scene(name):
 		return
-	if dedicated and sender != 1 and name != "" and scene != "" and name != scene:
-		return
 	_scenes[sender] = name
 	if coming_in and name == scene and scene != "":
 		_later[sender] = true
@@ -496,8 +524,10 @@ static func _known_scene(scene_name: String) -> bool:
 func _on_peer_connected(peer: int) -> void:
 	if scene != "":
 		_said_scene.rpc_id(peer, scene, false)  # the newcomer learns where this machine is
-	# and who this person is playing
-	_said_style.rpc_id(peer, looks.look_of(my_id()))
+	if is_host():
+		_relay_seat_styles(peer)
+	else:
+		_said_style.rpc_id(1, looks.look_of(my_id()))
 	if is_host() or peer == 1:  # (each end of a line waits for the other)
 		_be_patient_with(peer)
 	if is_host() and not roster.has(peer):
@@ -858,12 +888,14 @@ func _send_seat_states() -> void:
 		var peer := roster[i]
 		if peer > 0 and peer != my_id():
 			_set_seat_state.rpc_id(peer, i, seat_states)
+	_relay_seat_styles()
 
 
 @rpc("authority", "call_remote", "reliable")
 func _set_seat_state(your_seat: int, states: Array) -> void:
 	my_seat = your_seat
 	seat_states.assign(states)
+	looks.prune_seat_styles(seat_states)
 	roster_changed.emit()
 
 

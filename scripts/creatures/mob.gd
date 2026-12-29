@@ -668,7 +668,11 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 func _die() -> void:
 	_dead = true
 	if Blows.is_everyones(self) and not puppet:
-		NetSend.near(self, &"_fell", global_position)  # the others' puppets of it fall too
+		var arena := Arena.of(self)
+		if arena != null:
+			# Route through Arena so the pending RPC outlives this mob's queue_free() (#475).
+			NetSend.persistent(arena, arena, &"_node_gone", global_position,
+				[arena.get_path_to(self)])
 	remove_from_group("mobs")
 	set_physics_process(false)
 	# Shots and spells pass through a body that is already falling over.

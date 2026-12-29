@@ -54,7 +54,6 @@ func share(delta: float) -> void:
 		faces.append(mob.facing if here else 1.0)
 		swings.append(1 if here and mob.is_drawing_back() else 0)
 	if not Net.dedicated:
-		Net.send(world, &"_dead_at", [places, faces, swings])
 		return
 	# under the dedicated server each person is told only of the dead in their window (and its
 	# margin); one out of it reads as not here, and keeps the place it was last seen (see Interest)

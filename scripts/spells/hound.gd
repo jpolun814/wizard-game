@@ -190,7 +190,7 @@ func _run(delta: float) -> void:
 		carrying = true
 		_path.clear()
 		Sfx.cue("Bloodhound", "take", global_position, -6.0)
-		NetSend.near(self, &"_took", global_position, [page.get_path()])
+		NetSend.persistent(_arena(), self, &"_took", global_position, [page.get_path()])
 		return
 	var to := caster.global_position if carrying else page.global_position
 	# (never in mid-air: a new way from there would take the rest of a leap for a drop)
@@ -518,7 +518,7 @@ func _put_down(at: Vector2) -> void:
 	if is_instance_valid(page):
 		page.set_carried(false)
 		page.global_position = at
-		NetSend.near(self, &"_dropped", at, [at])
+		NetSend.persistent(_arena(), self, &"_dropped", at, [at])
 	page = null
 
 
@@ -532,7 +532,11 @@ func _leave() -> void:
 	_gone = 0.001
 	_take_no_part()
 	if not puppet:
-		NetSend.near(self, &"_left", global_position)
+		var arena := _arena()
+		if arena != null:
+			# Route through Arena so the pending RPC outlives this hound's queue_free() (#475).
+			NetSend.persistent(arena, arena, &"_node_gone", global_position,
+				[arena.get_path_to(self)])
 
 
 ## One on its way out can be met by nothing.

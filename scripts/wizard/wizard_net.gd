@@ -16,9 +16,11 @@ static func name_for_seat(seat: int) -> String:
 	return "Seat%d" % seat
 
 
-## The name a person's wizard has in a network game: their uniform `Seat<k>` name.
+## The name a person's wizard has in a network game: their uniform `Seat<k>` name, or `""` when
+## the peer is not seated.
 static func name_for(peer_id: int) -> String:
-	return name_for_seat(maxi(Net.seat_of(peer_id), 0))
+	var seat := Net.seat_of(peer_id)
+	return name_for_seat(seat) if seat >= 0 else ""
 
 
 ## True for the wizard this machine's person plays: the keys and the mouse drive it, and the camera,
@@ -100,6 +102,7 @@ static func body_snapshot(w: Wizard) -> Dictionary:
 		"cast_color": w.cast_color,
 		"casting": w.casting,
 		"look_dir": w.look_dir,
+		"familiar": w.ledger.familiar,
 	}
 
 
@@ -138,6 +141,23 @@ static func apply_body(w: Wizard, body: Dictionary) -> void:
 		w.net_casting = bool(body["casting"])
 	if body.has("look_dir"):
 		w.look_dir = body["look_dir"]
+	if body.has("familiar"):
+		var fam := String(body["familiar"])
+		if w.ledger.familiar != fam:
+			w.ledger.set_familiar(fam)
+
+
+## Snaps a likeness immediately to its newest buffered snapshot (used when re-entering sight so
+## it never flashes for a frame at its old hidden position).
+static func snap_to_latest(w: Wizard) -> void:
+	if w.interp == null or w.interp.is_empty():
+		return
+	var sampled := w.interp.sample(Net.render_tick())
+	if sampled.is_empty():
+		return
+	apply_body(w, sampled)
+	w.global_position = w.net_position
+	w.reset_physics_interpolation()
 
 
 ## On the machine that drives the wizard: what the others are sent (see share).

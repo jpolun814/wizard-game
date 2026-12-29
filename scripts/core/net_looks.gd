@@ -7,8 +7,10 @@ extends RefCounted
 ## It keeps the looks other people have said they chose (see `Net.say_style`). Split out of Net
 ## (issue #37): Net keeps the connection, the seats and the sending; this keeps how the seats look.
 
-## peer id -> look: the wizard each other person has chosen to play
+## peer id -> look: the wizard each other person has chosen to play (server)
 var _styles := {}
+## seat index -> look: relayed by the server when server_relay is disabled (clients)
+var _seat_styles := {}
 var _net: Node
 
 
@@ -19,6 +21,18 @@ func _init(owner: Node) -> void:
 ## A person has said which wizard they play.
 func chose(peer: int, look: String) -> void:
 	_styles[peer] = look
+
+
+## The server has told this client which look a seat wears.
+func chose_seat(seat: int, look: String) -> void:
+	_seat_styles[seat] = look
+
+
+## Drops cached seat looks for seats that are now empty or out of range (clients).
+func prune_seat_styles(states: Array) -> void:
+	for seat in _seat_styles.keys():
+		if int(seat) >= states.size() or int(states[seat]) == 0:
+			_seat_styles.erase(seat)
 
 
 ## A person has left: the look they chose is no longer kept.
@@ -63,7 +77,11 @@ func _person_in_seat(seat: int) -> int:
 ## The look the wizard in a seat wears, a person's or a brain's.
 func look_of_seat(seat: int) -> String:
 	var person := _person_in_seat(seat)
-	return look_of(person) if person > 0 else rival_look(seat)
+	if person > 0:
+		return look_of(person)
+	if _seat_styles.has(seat):
+		return String(_seat_styles[seat])
+	return rival_look(seat)
 
 
 ## The look a brain's wizard in a seat wears: made up from the match and the seat, so every machine
@@ -74,6 +92,8 @@ func rival_look(seat: int) -> String:
 		var person := _person_in_seat(s)
 		if person > 0:
 			taken.append(look_of(person))
+		elif _seat_styles.has(s):
+			taken.append(String(_seat_styles[s]))
 	var look := _seat_look(seat, 0)
 	var attempt := 1
 	while taken.has(look) and attempt < 10:

@@ -292,12 +292,12 @@ func _lay_pages() -> void:
 
 
 func _place_player() -> void:
-	_restore_player()
 	if Net.dedicated:
 		seat_work.hide_server_anchor()
 		player.position = places()[0]
 		safe_spot = player.position
 		return
+	_restore_player()
 	player.flying = flies()
 	player.fly_box = fly_box()
 	player.position = places()[my_seat()]
@@ -713,10 +713,12 @@ func _restore_player() -> void:
 ## A wizard beaten in an earlier world is still out in this one, and watches. The dedicated server's
 ## own has nobody to watch, and no fall to show: it is out from the start, unseen.
 func _stay_out() -> void:
-	if not carried or state.vitals[my_seat()]["alive"]:
+	if not carried:
 		return
 	if Net.dedicated:
 		WizardBody.stay_fallen(player)
+		return
+	if state.vitals[my_seat()]["alive"]:
 		return
 	player.max_stamina = 1.0
 	player.take_damage(1)

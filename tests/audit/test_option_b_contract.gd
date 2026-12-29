@@ -7,6 +7,14 @@ extends GutTest
 ##    (StandingCasts / `func state`) and/or replay (Rewind / `func snapshot`).
 
 
+const WORLD_DETERMINISTIC := [
+	"res://scripts/scenery/avalanche.gd",
+	"res://scripts/scenery/kelp_patch.gd",
+	"res://scripts/terrain/pond.gd",
+]
+const CONTRACT_METHODS := ["rewind_state", "rewind_to", "catch_up", "standing"]
+
+
 func test_no_wizard_multiplayer_synchronizer() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/wizard/wizard_net.gd")
 	assert_false(src.contains("MultiplayerSynchronizer.new()"),
@@ -23,6 +31,9 @@ func test_catching_up_spells_declare_replication_contract() -> void:
 		while fname != "":
 			if fname.ends_with(".gd"):
 				var path := folder + "/" + fname
+				if WORLD_DETERMINISTIC.has(path):
+					fname = dir.get_next()
+					continue
 				var src := FileAccess.get_file_as_string(path)
 				var in_catchup := false
 				for group: String in CastSpawn.CATCHING_UP:
@@ -30,19 +41,23 @@ func test_catching_up_spells_declare_replication_contract() -> void:
 							or src.contains('add_to_group(&"%s")' % group)):
 						in_catchup = true
 						break
-				if in_catchup:
-					var has_contract := (src.contains("StandingCasts")
-						or src.contains("Rewind")
-						or src.contains("func snapshot(")
-						or src.contains("func restore(")
-						or src.contains("func state("))
-					if not has_contract:
-						missing.append(path)
+				if in_catchup and not _declares_contract(path):
+					missing.append(path)
 			fname = dir.get_next()
 		dir.list_dir_end()
 	assert_eq(missing, [],
-		"Scripts in CATCHING_UP groups must declare StandingCasts/Rewind handling: %s"
+		"Scripts in CATCHING_UP groups must implement rewind_state/rewind_to/catch_up/standing: %s"
 		% ", ".join(PackedStringArray(missing)))
+
+
+func _declares_contract(path: String) -> bool:
+	var script := load(path) as Script
+	while script != null:
+		for method: Dictionary in script.get_script_method_list():
+			if CONTRACT_METHODS.has(String(method["name"])):
+				return true
+		script = script.get_base_script()
+	return false
 
 
 func test_interest_screen_excludes_margin() -> void:

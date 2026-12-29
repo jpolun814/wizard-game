@@ -12,9 +12,6 @@ extends RefCounted
 
 const MAX_PENDING := 512
 
-static var _pending_arena_id := 0
-static var _pending: Array[Dictionary] = []  # [{node, method, at, args, sent: {peer: true}}]
-
 
 ## Calls a method only on peers whose Interest window contains `at` (grown by `extra`).
 static func near(node: Node, method: StringName, at: Vector2, args: Array = [],
@@ -38,39 +35,46 @@ static func seeing(node: Node, wizard: Wizard, method: StringName, args: Array =
 
 
 ## Sends a persistent world-state change immediately to peers that currently see `at`, and
-## remembers it so peers that come within range later receive it once (no leak while off-screen,
-## no missing spoils/bells/wall damage when walking over later).
+## remembers it on the arena so peers that come within range later receive it once (no leak while
+## off-screen, no missing spoils/bells/wall damage when walking over later).
 static func persistent(arena: Arena, node: Node, method: StringName, at: Vector2,
 		args: Array = [], extra := 0.0) -> void:
 	if not Net.online():
 		return
-	var aid := arena.get_instance_id() if arena != null else 0
-	if aid != _pending_arena_id:
-		_pending.clear()
-		_pending_arena_id = aid
 	var sent := {}
 	for peer in Net.peers_here():
 		if not Net.interest.active or Net.interest.sees_point(peer, at, extra):
 			node.callv(&"rpc_id", [peer, method] + args)
 			sent[peer] = true
-	if Net.interest.active:
-		_pending.append({"node": node, "method": method, "at": at, "args": args,
+	if arena != null and Net.interest.active:
+		arena.net_pending.append({"node": node, "method": method, "at": at, "args": args,
 			"extra": extra, "sent": sent})
-		while _pending.size() > MAX_PENDING:
-			_pending.pop_front()
+		while arena.net_pending.size() > MAX_PENDING:
+			arena.net_pending.pop_front()
+
+
+## Drops queued persistent events matching `method` (and optionally `first_arg`) so a pickup or
+## bell that was already taken never spawns on a distant peer later.
+static func cancel_pending(arena: Arena, method: StringName, first_arg: Variant = null) -> void:
+	if arena == null or arena.net_pending.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for item: Dictionary in arena.net_pending:
+		var args: Array = item["args"]
+		var matches: bool = item["method"] == method and (
+			first_arg == null or (not args.is_empty() and args[0] == first_arg))
+		if not matches:
+			keep.append(item)
+	arena.net_pending = keep
 
 
 ## Delivers any queued persistent events whose position has entered a peer's Interest window.
 ## Called on the server right after `interest.refresh()`.
 static func flush_pending(arena: Arena, here: Array) -> void:
-	if _pending.is_empty():
-		return
-	if arena == null or arena.get_instance_id() != _pending_arena_id:
-		_pending.clear()
-		_pending_arena_id = arena.get_instance_id() if arena != null else 0
+	if arena == null or arena.net_pending.is_empty():
 		return
 	var keep: Array[Dictionary] = []
-	for item: Dictionary in _pending:
+	for item: Dictionary in arena.net_pending:
 		var node: Node = item["node"]
 		if not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
@@ -88,10 +92,9 @@ static func flush_pending(arena: Arena, here: Array) -> void:
 				missing = true
 		if missing:
 			keep.append(item)
-	_pending = keep
+	arena.net_pending = keep
 
 
-## Drops all queued persistent events (called when leaving a network game).
+## Kept for callers clearing network session state; per-arena queues free with their arena.
 static func clear() -> void:
-	_pending.clear()
-	_pending_arena_id = 0
+	pass

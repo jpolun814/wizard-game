@@ -591,11 +591,7 @@ func _on_alone() -> void:
 
 func _on_host() -> void:
 	Sfx.cue("menu", "click")
-	if Net.host() != OK:
-		# the port is taken
-		_status.text = "Another copy of the game is already hosting. Close it and try again."
-		return
-	host.go(WAITING_ROOM)
+	_status.text = "Use a dedicated server to play online."
 
 
 func _on_join() -> void:
@@ -618,9 +614,10 @@ func _on_join() -> void:
 func _set_waiting(waiting: bool) -> void:
 	_joining = waiting
 	# Back stays: it gives the join up
-	for button: Button in [_alone, _host, _join, _tutorial, _duel, _library, _single_player,
+	for button: Button in [_alone, _join, _tutorial, _duel, _library, _single_player,
 		_multiplayer]:
 		button.disabled = waiting
+	_host.disabled = true
 	_address.editable = not waiting
 	_join.text = "Joining..." if waiting else "Join"
 

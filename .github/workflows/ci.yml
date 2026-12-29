@@ -295,9 +295,10 @@ jobs:
 
       - name: Smoke-check Linux server GDExtension
         run: |
-          ./build/linux/WizardServer.x86_64 --headless --quit-after 10 -- --netserver > smoke-linux.log 2>&1 || true
+          ./build/linux/WizardServer.x86_64 --headless --quit-after 10 -- --netserver > smoke-linux.log 2>&1
           cat smoke-linux.log
-          ! grep -E "Can't open dynamic library|GDExtension.*failed|ERROR:.*q_recognizer" smoke-linux.log
+          grep -Eq "listening on|server:" smoke-linux.log
+          ! grep -E "Can't open dynamic library|GDExtension.*failed|ERROR:.*q_recognizer|SCRIPT ERROR" smoke-linux.log
 
       - name: Export the Windows server
         run: |

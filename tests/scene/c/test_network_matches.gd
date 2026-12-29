@@ -147,7 +147,7 @@ func test_a_joiner_who_fell_and_is_not_named_has_no_win() -> void:
 	var wins := int(Library.stats()["wins"])
 	world.player.take_damage(100000)
 	var played := (Library.stats()["history"] as Array).size()
-	world._stay_here("Rival1")
+	world._stay_here("Seat1")
 	world._stay_here("")
 	assert_eq(int(Library.stats()["wins"]), wins)
 	assert_eq((Library.stats()["history"] as Array).size(), played)

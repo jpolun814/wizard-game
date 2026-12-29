@@ -81,7 +81,8 @@ extends RefCounted
 ## dyes validate hex colors; seat names are uniform (`Seat<k>`); Arena drops `spawn_seen`.
 ## 21 (2026-12-29): Phase C (#475): atomic NetSnapshot carries full Seat<k> body dicts and
 ## `watch_hud`; wizard MultiplayerSynchronizer removed; turret shots replicate via Mob._shot_at.
-const PROTOCOL := 21
+## 22 (2026-12-29): #475 review fixes: added Net._said_seat_style, Lab._ready_ack, Arena._node_gone.
+const PROTOCOL := 22
 const REFUSED := "update the game"
 const STARTED := "A match has already started."
 const OK_SERVER := "ok, dedicated server"

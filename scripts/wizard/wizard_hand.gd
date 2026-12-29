@@ -84,15 +84,21 @@ static func serve(w: Wizard, delta: float) -> void:
 			WizardStep.tick(w, w.pad.record, delta)
 
 
-## Bounds client-supplied cursor and double-click points to the wizard's allowed view rectangle,
-## preventing off-screen casting or snuffing/crumbling across the map (#475).
+## Small latency slack (px) added around the visible screen when bounding client cursor/tap points.
+const VIEW_SLACK := 64.0
+
+
+## Bounds client-supplied cursor and double-click points to the wizard's visible screen (plus a
+## small latency slack), preventing off-screen casting or snuffing/crumbling across the map (#475).
 static func _bound_to_view(w: Wizard, rec: InputRecord) -> void:
 	if not Net.dedicated or not Net.interest.active or w.dead:
 		return
 	var arena := w.get_parent() as Arena
 	if arena == null:
 		return
-	var view := Net.interest.view_of(arena, w)
+	var view := Net.interest.screen_of(arena, w).grow(VIEW_SLACK)
+	if arena is World and not (arena as World).scenery.sea_plan.is_empty():
+		view.position.y += World.SEA_VIEW - Eyes.REST.y
 	if not rec.cursor.is_empty():
 		for i in rec.cursor.size():
 			rec.cursor[i] = rec.cursor[i].clamp(view.position, view.end)

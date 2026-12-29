@@ -35,7 +35,8 @@ func lay() -> void:
 	# nobody starts with a spell: the pages they would have started with lie by their spawn
 	world.ledgers = world.state.ledgers if world.carried else Pages.start_empty(World.WIZARDS)
 	world.state.ledgers = world.ledgers
-	world.player.ledger = world.ledgers[world.my_seat()]
+	if not Net.dedicated:
+		world.player.ledger = world.ledgers[world.my_seat()]
 	world.spellbook.refresh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.seed_value + 7919  # the pages come from the seed, apart from the rest of the map
@@ -458,6 +459,8 @@ func lay_bell(bell_name: String, school: String, spot: Vector2, wizard_name: Str
 
 ## A fallen wizard's book lies where it fell.
 func lay_spoils(pickup_name: String, held: Array, spot: Vector2) -> void:
+	if held.is_empty() or world.has_applied_read(pickup_name):
+		return
 	var pickup := PagePickup.new()
 	pickup.name = pickup_name
 	pickup.page = held[0]

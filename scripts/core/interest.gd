@@ -227,8 +227,11 @@ static func apply(arena: Arena, shown: PackedStringArray, fallen: PackedStringAr
 		var out := not shown.has(String(wizard.name))
 		if out != wizard.out_of_sight:
 			wizard.out_of_sight = out
-			if out and wizard.interp != null:
-				wizard.interp.clear()
+			if out:
+				if wizard.interp != null:
+					wizard.interp.clear()
+			else:
+				WizardNet.snap_to_latest(wizard)
 			WizardShow.show_or_hide(wizard)
 		if not wizard.dead and fallen.has(String(wizard.name)):
 			wizard.dead = true

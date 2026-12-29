@@ -76,6 +76,7 @@ func hands_down() -> void:
 	buttons = 0
 	cursor = PackedVector2Array()
 	tapped = PackedVector2Array()
+	sacrifice = ""
 
 
 ## The same record, copied.
