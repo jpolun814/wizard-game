@@ -36,7 +36,10 @@ func ask_insight(wizard_name: String, pointer: Vector2) -> void:
 		return
 	var arena := get_parent() as Arena
 	var peer := multiplayer.get_remote_sender_id()
-	var facts := facts_for(arena, peer, arena.get_node_or_null(WizardNet.name_for(peer)) as Wizard,
+	var wname := WizardNet.name_for(peer)
+	if wname == "":
+		return
+	var facts := facts_for(arena, peer, arena.get_node_or_null(wname) as Wizard,
 		wizard_name, pointer)
 	if not facts.is_empty():
 		insight_is.rpc_id(peer, wizard_name, facts["stamina"], facts["max"], facts["spells"])

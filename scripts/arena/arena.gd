@@ -109,7 +109,7 @@ func _enter() -> void:
 			player.name = &"ServerAnchor"
 		else:
 			# In a network game each wizard is named uniformly by seat (`Seat<k>`).
-			player.name = WizardNet.name_for(Net.my_id())
+			player.name = WizardNet.name_for_seat(maxi(Net.seat_of(Net.my_id()), 0))
 			if not Net.is_host():
 				# On a client, the server drives this person's wizard (see WizardPredict).
 				player.peer = Net.my_id()
