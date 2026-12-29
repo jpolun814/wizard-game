@@ -114,6 +114,14 @@ func watch_roster() -> void:
 		on_roster_changed()  # (someone may have left while the world was loading)
 
 
+## Hands seat 0's player wizard over to an AI brain (used by headless soak tests and AI arenas).
+func give_player_to_a_brain() -> void:
+	world.player.human = false
+	WizardHand.ensure_caster(world.player)
+	world.player.brain = world.new_brain(world.player)
+	world.player.nav = world.nav
+
+
 ## On a dedicated server nobody is at the machine: its placeholder `player` is not a seat and is
 ## hidden so all 8 seats belong to players or brains.
 func hide_server_anchor() -> void:
