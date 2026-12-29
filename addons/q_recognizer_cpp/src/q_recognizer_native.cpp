@@ -227,6 +227,13 @@ Dictionary QRecognizerNative::recognize_cloud(
 	for (int64_t i = 0; i < p_lut.size(); ++i) {
 		candidate_lut[i] = p_lut[i];
 	}
+	bool had_missing_lut = false;
+	for (int32_t v : candidate_lut) {
+		if (v < 0) {
+			had_missing_lut = true;
+			break;
+		}
+	}
 	const int64_t nc = std::min(p_cells_x.size(), p_cells_y.size());
 	candidate.cells.resize(nc);
 	for (int64_t i = 0; i < nc; ++i) {
@@ -246,6 +253,15 @@ Dictionary QRecognizerNative::recognize_cloud(
 			best = d;
 			found = tmpl.name;
 		}
+	}
+
+	if (had_missing_lut) {
+		PackedInt32Array out_lut;
+		out_lut.resize(static_cast<int64_t>(candidate_lut.size()));
+		for (size_t i = 0; i < candidate_lut.size(); ++i) {
+			out_lut.set(static_cast<int64_t>(i), candidate_lut[i]);
+		}
+		result["lut"] = out_lut;
 	}
 
 	if (found.is_empty()) {

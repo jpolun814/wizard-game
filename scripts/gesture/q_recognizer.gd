@@ -127,8 +127,12 @@ func recognize(points: PackedVector2Array, accepted: Array = []) -> Dictionary:
 func recognize_cloud(candidate: Cloud, accepted: Array = []) -> Dictionary:
 	var native := _ensure_native()
 	if native != null and candidate != null:
-		return native.call(&"recognize_cloud", candidate.points, candidate.places, candidate.lut,
-			candidate.cells_x, candidate.cells_y, accepted)
+		var out: Dictionary = native.call(&"recognize_cloud", candidate.points, candidate.places,
+			candidate.lut, candidate.cells_x, candidate.cells_y, accepted)
+		if out.has("lut"):
+			candidate.lut = out["lut"]
+			out.erase("lut")
+		return out
 	var best := INF
 	var found := ""
 	if candidate != null:
