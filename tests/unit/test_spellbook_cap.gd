@@ -98,5 +98,21 @@ func test_chant_short_covers_every_ritual() -> void:
 func test_spell_strip_grid_matches_soft_cap() -> void:
 	assert_eq(SpellStrip.GRID_COLS, 4)
 	assert_eq(Ledger.SOFT_CAP, 12)
+
+
+func test_wobble_at_is_deterministic_and_zero_under_cap() -> void:
+	var under := Ledger.new()
+	under.learn("Ignite")
+	assert_eq(SpellbookCap.wobble_at(under, 100, 0), Vector2.ZERO)
+
+	var over := Ledger.new()
+	for i in Ledger.SOFT_CAP + 4:
+		over.learn("spell_%d" % i)
+	var a := SpellbookCap.wobble_at(over, 120, 3)
+	var b := SpellbookCap.wobble_at(over, 120, 3)
+	var c := SpellbookCap.wobble_at(over, 121, 3)
+	assert_eq(a, b, "same tick and sample must produce identical server/client wobble")
+	assert_ne(a, Vector2.ZERO)
+	assert_ne(a, c)
 	assert_eq(ceili(float(Ledger.SOFT_CAP) / float(SpellStrip.GRID_COLS)), 3)
 

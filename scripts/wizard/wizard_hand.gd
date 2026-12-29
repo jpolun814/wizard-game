@@ -130,7 +130,12 @@ static func read_hand(w: Wizard) -> void:
 	if hand == null:
 		return
 	hand.anchor = w.center()
-	hand.read(w.pad.record)
+	var rec := w.pad.record
+	if w.brain == null and not rec.cursor.is_empty() and SpellbookCap.overload_px(w.ledger) > 0.0:
+		rec = rec.duplicate()
+		for i in rec.cursor.size():
+			rec.cursor[i] += SpellbookCap.wobble_at(w.ledger, rec.tick, i)
+	hand.read(rec)
 	w.casting = hand.is_drawing() or w.pen.active()
 	if hand.is_drawing():
 		w.cast_color = hand.drawing_color()

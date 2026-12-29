@@ -30,6 +30,19 @@ static func overload_px(ledger: Ledger) -> float:
 	return overload_for(over_cap(ledger))
 
 
+## Deterministic hand wobble offset for a stroke point at physics tick `tick` and sample `index`.
+## Shared by client prediction and authoritative server stroke reading (#475).
+static func wobble_at(ledger: Ledger, tick: int, index: int) -> Vector2:
+	var amp := overload_px(ledger)
+	if amp <= 0.0:
+		return Vector2.ZERO
+	var t := float(tick) * WizardPredict.DELTA + float(index) * 0.017
+	return Vector2(
+		sin(t * 47.0) + sin(t * 23.0) * 0.5,
+		cos(t * 41.0) + cos(t * 19.0) * 0.5
+	) * amp * 0.67
+
+
 ## Sacrifices a page and all of its copies/levels from this book. Returns how many copies were
 ## removed (0 when the page is not held or in the waiting room).
 static func sacrifice(ledger: Ledger, page: String) -> int:

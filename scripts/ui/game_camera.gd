@@ -11,6 +11,8 @@ const MAX_OFFSET := 9.0  # the farthest a full-strength shake moves the view, in
 # so a stroke is thrown about more
 const QUAKE_GAIN := 1.7
 
+# visual-only spellbook overload shake (excluded from wire cursor)
+var overload_offset := Vector2.ZERO
 var _trauma := 0.0
 var _base_offset := Vector2.ZERO
 var _t := 0.0
@@ -109,6 +111,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	_trauma = maxf(_trauma - DECAY * delta * 0.25, 0.0)
 	# Squaring the trauma makes small shakes subtle and big ones strong.
-	var strength := _trauma * _trauma * MAX_OFFSET * gain(get_tree()) + _player_overload_px(get_tree())
-	offset = _base_offset + Vector2(sin(_t * 47.0) + sin(_t * 23.0) * 0.5,
-		cos(_t * 41.0) + cos(_t * 19.0) * 0.5) * strength * 0.67
+	var trauma_px := _trauma * _trauma * MAX_OFFSET * gain(get_tree())
+	var overload := _player_overload_px(get_tree())
+	var wave := Vector2(sin(_t * 47.0) + sin(_t * 23.0) * 0.5,
+		cos(_t * 41.0) + cos(_t * 19.0) * 0.5) * 0.67
+	overload_offset = wave * overload
+	offset = _base_offset + wave * trauma_px + overload_offset

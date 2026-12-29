@@ -119,7 +119,12 @@ func pointer() -> Vector2:
 
 
 func _in_world(on_screen: Vector2) -> Vector2:
-	return _wizard.get_canvas_transform().affine_inverse() * on_screen
+	var at := _wizard.get_canvas_transform().affine_inverse() * on_screen
+	# Visual spellbook overload shake is applied deterministically in WizardHand.read_hand (#475).
+	var camera := _wizard.get_tree().get_first_node_in_group("game_camera") as GameCamera
+	if camera != null:
+		at -= camera.overload_offset
+	return at
 
 
 ## A mouse button went down. A press that begins over a module of the screen is the screen's, not a
