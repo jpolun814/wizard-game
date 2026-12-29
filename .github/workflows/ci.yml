@@ -92,8 +92,55 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  q_recognizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Restore built Linux QRecognizer GDExtension
+        id: restore
+        uses: actions/cache/restore@v5
+        with:
+          key: q-recognizer-linux-4.5-${{ hashFiles('addons/q_recognizer_cpp/src/**', 'addons/q_recognizer_cpp/SConstruct') }}
+          path: |
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_debug.x86_64.so
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_release.x86_64.so
+
+      - name: Build Linux QRecognizer GDExtension (debug and release)
+        id: build
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          pip install --isolated scons
+          git clone --depth 1 --branch 4.5 https://github.com/godotengine/godot-cpp.git addons/q_recognizer_cpp/godot-cpp
+          cd addons/q_recognizer_cpp
+          scons platform=linux target=template_debug arch=x86_64 -j$(nproc)
+          scons platform=linux target=template_release arch=x86_64 -j$(nproc)
+
+      - name: Save built Linux QRecognizer GDExtension
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+          path: |
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_debug.x86_64.so
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_release.x86_64.so
+
+      - name: Share Linux QRecognizer binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: q-recognizer-linux
+          path: |
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_debug.x86_64.so
+            addons/q_recognizer_cpp/bin/libq_recognizer.linux.template_release.x86_64.so
+          retention-days: 1
+          if-no-files-found: error
+
   test:
-    needs: art
+    needs: [art, q_recognizer]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -121,6 +168,11 @@ jobs:
 
       - name: Unpack the art
         run: tar -xzf wizard-art.tar.gz
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: q-recognizer-linux
+          path: addons/q_recognizer_cpp/bin
 
       - name: Import the assets
         run: ./godot --headless --path . --import
@@ -194,7 +246,7 @@ jobs:
             --notes "Built from ${GITHUB_SHA::7}. Download WizardGame-${GITHUB_SHA::7}.exe and run it. Windows may say it protected your PC: click More info, then Run anyway."
 
   server:
-    needs: [art, test]
+    needs: [art, q_recognizer, test]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
@@ -220,6 +272,11 @@ jobs:
 
       - name: Unpack the art
         run: tar -xzf wizard-art.tar.gz
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: q-recognizer-linux
+          path: addons/q_recognizer_cpp/bin
 
       - name: Import the assets
         run: ./godot --headless --path . --import
