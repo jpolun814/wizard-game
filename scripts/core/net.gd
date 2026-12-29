@@ -124,10 +124,14 @@ static func server_ai_level() -> int:
 	return clampi(named.to_int(), 1, BrainLevel.LEVELS) if named != "" else BrainLevel.DEFAULT
 
 
-## An optional fixed world seed for the dedicated server (WIZARD_SEED), or -1 to roll one (#474).
+## An optional fixed world seed passed to the dedicated server (--seed=<n>), or -1 to roll one
+## (#474). Only honored on --netserver so clients cannot force a seed (#352).
 static func server_seed() -> int:
-	var named := OS.get_environment("WIZARD_SEED")
-	return named.to_int() if named != "" else -1
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			var value := arg.substr(7)
+			return value.to_int() if value.is_valid_int() else -1
+	return -1
 
 
 

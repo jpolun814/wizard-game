@@ -332,7 +332,7 @@ func _press(at: Vector2, button: int, down: bool) -> void:
 
 func _enter_world(tree: SceneTree, lab: Lab) -> bool:
 	if Net.server_drives:
-		# Attempt a forbidden client _tune RPC; server must ignore it and use WIZARD_SEED=7 (#474).
+		# Attempt a forbidden client _tune RPC; server must ignore it and use --seed=7 (#474).
 		lab.rpc_id(1, &"_tune", 999)
 		# Verify remote _stepped_in from far away is ignored (#475).
 		lab.rpc_id(1, &"_stepped_in", 1.0)
@@ -352,7 +352,7 @@ func _enter_world(tree: SceneTree, lab: Lab) -> bool:
 		await tree.physics_frame
 	var world := _host.current as World
 	if world.seed_value != 7:
-		_finish("expected world.seed_value == 7 (got %d; _tune or WIZARD_SEED failed)" % [
+		_finish("expected world.seed_value == 7 (got %d; _tune or --seed failed)" % [
 			world.seed_value
 		])
 		return false
