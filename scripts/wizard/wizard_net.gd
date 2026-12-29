@@ -93,11 +93,26 @@ static func share(w: Wizard) -> void:
 	# nothing is sent to a machine that has not got this scene yet, and under the dedicated server
 	# nothing of a wizard that machine's person could not see (see Interest)
 	# (a person's own wizard stays in the sync: the rpcs to their machine go through the node)
+	sync.visibility_update_mode = MultiplayerSynchronizer.VISIBILITY_PROCESS_PHYSICS
 	sync.add_visibility_filter(
 		func(peer: int) -> bool: return Net.is_here(peer) and Net.interest.tells(peer, w))
+	Net.scenes_changed.connect(sync.update_visibility)
 	# a node added later does not take its parent's driver by itself
 	sync.set_multiplayer_authority(w.get_multiplayer_authority())
 	w.add_child(sync)
+	sync.update_visibility()
+
+
+## Re-evaluates every shared wizard's synchronizer visibility filter right after Interest.refresh()
+## so Godot's replication matches snap["shown"] on the same physics tick (#308).
+static func update_visibility(arena: Arena) -> void:
+	for node in arena.get_tree().get_nodes_in_group("wizards"):
+		var w := node as Wizard
+		if w == null:
+			continue
+		var sync := w.get_node_or_null("Sync") as MultiplayerSynchronizer
+		if sync != null:
+			sync.update_visibility()
 
 
 ## On the machine that drives the wizard: what the others are sent (see share).

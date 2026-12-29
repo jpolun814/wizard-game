@@ -582,6 +582,7 @@ func _physics_process(_delta: float) -> void:
 		if not asker.watch_asked.is_connected(asked):
 			asker.watch_asked.connect(asked)
 	interest.refresh(arena, persons)
+	WizardNet.update_visibility(arena)
 	arena.reveal.tell(interest, persons)
 	var fallen := Interest.fallen_in(arena)
 	for peer: int in persons:
