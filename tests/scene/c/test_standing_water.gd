@@ -77,22 +77,19 @@ func test_a_newcomer_that_has_moved_water_of_its_own_still_takes_the_word() -> v
 	assert_eq(_puddles().size(), theirs + 2, "its own puddle, and the one it is told of")
 
 
-## (who came after whom is what each said as it came: see Net.came_later)
-func test_the_water_of_one_who_came_after_is_not_taken() -> void:
+## #475 Phase B: only the server sends standing water; `_poured` is authority-only and taken once.
+func test_the_water_is_taken_from_the_server_once() -> void:
 	PondQueries.spill(_lab, _lab.terrain(), TestStage.floor_spot(_lab, -20), 4.0)
 	await wait_physics_frames(2)
 	var told: Array = bytes_to_var(var_to_bytes(_lab.standing.water()))
 	_as_built()
 	var before := _puddles().size()
-	Net.scene = "lab"
-	Net._said_scene("lab", true)  # (they come in: this machine was here)
 	_lab.standing._poured(told)
 	await wait_physics_frames(2)
-	assert_eq(_puddles().size(), before, "a newcomer's water is taken")
-	Net._said_scene("lab", false)  # (they say where they are to one who has just connected)
+	assert_eq(_puddles().size(), before + 1, "the server's water is taken")
 	_lab.standing._poured(told)
 	await wait_physics_frames(2)
-	assert_eq(_puddles().size(), before + 1, "and the word of one who was here first is not")
+	assert_eq(_puddles().size(), before + 1, "taken only once")
 
 
 func test_a_newcomer_takes_the_first_tellers_water_alone() -> void:

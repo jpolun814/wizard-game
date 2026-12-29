@@ -11,14 +11,16 @@ const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 ## stands in, which it adds them to.
 
 
-## A likeness of a person who plays on another machine, standing at a point (see Net).
-static func add_person(arena: Arena, peer_id: int, feet: Vector2) -> Wizard:
+## A person who plays on another machine, standing at a point (see Net).
+static func add_person(arena: Arena, peer_id: int, feet: Vector2, seat := -1) -> Wizard:
 	var wizard: Wizard = WIZARD_SCENE.instantiate()
-	wizard.name = WizardNet.name_for(peer_id)
+	var seat_index := seat if seat >= 0 else Net.seat_of(peer_id)
+	wizard.name = (WizardNet.name_for_seat(seat_index) if seat_index >= 0
+		else WizardNet.name_for(peer_id))
 	wizard.peer = peer_id
-	# (the dedicated server's own seat has nobody at it: a brain plays that one there)
-	wizard.human = not Net.nobody_at(peer_id)
-	wizard.look = Net.looks.look_of(peer_id)
+	wizard.human = peer_id > 0
+	wizard.look = (Net.looks.look_of(peer_id) if peer_id > 0
+		else Net.looks.look_of_seat(maxi(seat_index, 0)))
 	wizard.position = feet
 	# (in the open sky nobody stands: the server's copy of a person must fly as theirs does, or it
 	# falls to the rock under the world, and their machine, told so, falls with it)

@@ -50,10 +50,13 @@ func _seat_look(seat: int, attempt: int) -> String:
 			+ seat * 7919 + attempt * 104729 + 17))
 
 
-## The person in a seat (their peer id), or 0 when a brain has it.
+## The person in a seat (their peer id), or 0 when a brain has it. On a client other humans' peer
+## IDs are hidden, so only its own seat returns its peer id.
 func _person_in_seat(seat: int) -> int:
 	if _net.online():
-		return _net.roster[seat] if seat < _net.roster.size() else 0
+		if _net.is_host():
+			return _net.roster[seat] if seat < _net.roster.size() else 0
+		return _net.my_id() if seat == _net.my_seat else 0
 	return _net.my_id() if seat == 0 else 0
 
 

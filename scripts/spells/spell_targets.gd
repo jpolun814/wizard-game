@@ -66,7 +66,7 @@ static func hit_source_of(by: Node) -> Object:
 ## dedicated server it does not: the server's spell does the harm and the person's copy is only
 ## the picture of it (a puppet), so a blow is never dealt twice.
 static func decides() -> bool:
-	return not (Net.server_drives and not Net.is_host())
+	return not (Net.online() and not Net.is_host())
 
 
 ## What a blow of a school comes to on this body, once the one who struck it and the world's laws

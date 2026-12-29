@@ -15,7 +15,6 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Net.netserver = false
 	Net.dedicated = false
 	Net.leave()
 	get_tree().paused = false
@@ -51,8 +50,6 @@ func _serve(people: Array[int]) -> void:
 	assert_eq(peer.create_server(0), OK)
 	multiplayer.multiplayer_peer = peer
 	Net.roster = people
-	Net.netserver = true
-	Net.server_drives = true
 	Net.dedicated = true
 
 
@@ -62,7 +59,6 @@ func _join_the_server() -> void:
 	var peer := ENetMultiplayerPeer.new()
 	assert_eq(peer.create_client("127.0.0.1", 1), OK)
 	multiplayer.multiplayer_peer = peer
-	Net.server_drives = true
 
 
 func _first_world() -> World:

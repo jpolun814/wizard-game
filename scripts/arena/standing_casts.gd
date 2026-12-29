@@ -89,15 +89,10 @@ func water() -> Array:
 	return PondTelling.told(get_tree())
 
 
-## The water another machine has. It is taken from one who was here before this machine, never from
-## one who came after and has it from those here; and once, since no two friends' water lies quite
-## alike, so a second teller's puddles would lie beside the first's. What this machine has poured
-## itself before the word came does not come into it. Under the dedicated server only the server's
-## is taken.
-@rpc("any_peer", "call_remote", "reliable")
+## The water the server has. Taken once, from the server only.
+@rpc("authority", "call_remote", "reliable")
 func _poured(said: Array) -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if _water_heard or Net.came_later(sender) or (Net.server_drives and sender != 1):
+	if _water_heard:
 		return
 	_water_heard = true
 	PondTelling.hear(_arena, said)
@@ -114,7 +109,7 @@ func patches() -> Array:
 
 func _tell(peer: int) -> void:
 	_prune()
-	if Net.server_drives and not Net.is_host():
+	if not Net.is_host():
 		return
 	var poured := water()  # (after the pits, which it lies in: see Arena._peers_changed)
 	if not poured.is_empty():
@@ -127,53 +122,25 @@ func _tell(peer: int) -> void:
 		var states := states_of(cast)
 		if states.is_empty():
 			continue
-		if Net.server_drives:
-			var spawned := _arena.casts.show_to(peer, data, cast["things"])
-			if spawned != "":
-				_made_before.rpc_id(peer, data, states, spawned)
-		elif _is_mine_to_tell(int(data[9])):
-			_made_before.rpc_id(peer, data, states, "")
+		var spawned := _arena.casts.show_to(peer, data, cast["things"])
+		if spawned != "":
+			_made_before.rpc_id(peer, data, states, spawned)
 
 
-## Whether this machine tells a newcomer of a cast whose wizard this person drives: it is its own,
-## or its driver is not in this scene (left the game, or away from the room), and then every machine
-## that has it says it and the first word is taken.
-func _is_mine_to_tell(authority: int) -> bool:
-	return authority == multiplayer.get_unique_id() or not Net.is_here(authority)
-
-
-## Whether a machine's word of a cast is taken. Under the dedicated server only the server's is, as
-## what is made of a cast strikes. Between friends it is the host's, or its wizard's driver's, or,
-## where the driver is not in this scene, that of anyone who has it.
-func _may_say(sender: int, authority: int) -> bool:
-	if sender == 1 or Net.server_drives:
-		return sender == 1
-	return sender == authority or not Net.is_here(authority)
-
-
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func _made_before(data: Array, states: Array, spawned: String) -> void:
-	# (who drives the wizard is this machine's to say, where it has the wizard)
-	var wizard := _arena.get_node_or_null(NodePath(String(data[5]))) as Wizard
-	var authority := wizard.get_multiplayer_authority() if wizard != null else int(data[9])
-	if not _may_say(multiplayer.get_remote_sender_id(), authority):
-		return
 	for cast: Dictionary in _casts:
 		var had: Array = cast["data"]
 		if had[0] == data[0] and had[5] == data[5] and had[7] == data[7]:
-			return  # (it was sent here as it was cast, or another has told it)
+			return  # (it was sent here as it was cast, or already told)
 	var things := make(data, states)
 	if spawned != "":
 		_arena.casts.hold(spawned, things)
 
 
-## The burning ground another machine has: each patch is made here as it is there, or, where this
-## one has it already (told by another machine), is set so. Between friends any machine may say it,
-## as with pits; under the dedicated server only the server.
-@rpc("any_peer", "call_remote", "reliable")
+## The burning ground the server has: each patch is made here as it is there, or updated.
+@rpc("authority", "call_remote", "reliable")
 func _left_burning(states: Array) -> void:
-	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
-		return
 	for state: Dictionary in states:
 		var at: Vector2 = state["at"]
 		var patch: Hazard = null

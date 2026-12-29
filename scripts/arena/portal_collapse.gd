@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 ## faster and faster), whole and solid, and can still cast and
 ## fight each other on the way up.
 func pull(wizards: Array) -> void:
-	var client_predicted := Net.server_drives and not Net.is_host()
+	var client_predicted := Net.online() and not Net.is_host()
 	for body: Node2D in wizards:
 		_pulled[body] = body.collision_mask
 		# nothing in the way of the climb (a shot can still hit them: their own layer is kept)

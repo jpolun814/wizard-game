@@ -28,14 +28,7 @@ func _start() -> void:
 
 
 func _run() -> void:
-	var tree := get_tree()
-	match _role:
-		"host":
-			await _run_friends_host(tree)
-		"friend":
-			await _run_friend(tree)
-		_:
-			await _run_person(tree)
+	await _run_person(get_tree())
 
 
 ## The person joined to a dedicated server: the room, a match's world and its pages.
@@ -50,35 +43,9 @@ func _run_person(tree: SceneTree) -> void:
 		await _step_disconnect(tree)
 
 
-## The one who joins a friend's game.
-func _run_friend(tree: SceneTree) -> void:
-	if await _join_the_room(tree) == null:
-		return
-	if await _step_leave_and_return(tree) != null:
-		await _step_disconnect(tree)
-
-
 ## Null (with the check failed) when the waiting room is not reached.
 func _join_the_room(tree: SceneTree) -> Lab:
 	return await _step_enter_lab(tree) if await _step_connect(tree) else null
-
-
-## The host of a game between friends: it stands in its waiting room while the friend comes, goes,
-## comes back and goes.
-func _run_friends_host(tree: SceneTree) -> void:
-	if Net.host() != OK:
-		_finish("Net.host failed")
-		return
-	_host.go(LAB_SCENE)
-	if not await _wait_until(tree, 600, func() -> bool: return _host.current is Lab):
-		_finish("timed out entering the Lab as host")
-		return
-	print("NET_CHECK HOSTING")
-	for people: int in [2, 1, 2, 1]:
-		if not await _wait_until(tree, 3600, func() -> bool: return Net.roster.size() == people):
-			_finish("the host never had %d in the game (%d now)" % [people, Net.roster.size()])
-			return
-	await _step_disconnect(tree)
 
 
 func _step_connect(tree: SceneTree) -> bool:
@@ -90,9 +57,6 @@ func _step_connect(tree: SceneTree) -> bool:
 		return Net.online() and Net.seat_of(Net.my_id()) >= 0)
 	if not joined:
 		_finish("timed out waiting for auth and seat assignment")
-		return false
-	if Net.server_drives != (_role == ""):
-		_finish("Net.server_drives is %s here" % Net.server_drives)
 		return false
 	print("NET_STEP OK connect seat=%d peer=%d" % [Net.seat_of(Net.my_id()), Net.my_id()])
 	return true
@@ -111,7 +75,7 @@ func _step_enter_lab(tree: SceneTree, go := true) -> Lab:
 	var began := Time.get_ticks_msec()
 	var frames := Engine.get_process_frames()
 	var got_snap := await _wait_until(tree, 300, func() -> bool:
-		return Net.acked > 0 or not Net.server_drives)
+		return Net.acked > 0)
 	if not got_snap:
 		_finish("no snapshot ack received in Lab " + _ack_report(began, frames))
 		return null
@@ -171,9 +135,9 @@ func _cast_ignite(tree: SceneTree, lab: Lab, own: Wizard) -> bool:
 	await _draw(tree, from, to, [MOUSE_BUTTON_LEFT])
 	var released := own.input_tick + 1
 	var acked_cast := await _wait_until(tree, 600, func() -> bool:
-		return not Net.server_drives or (Net.acked > released and server_spawned[0]))
+		return Net.acked > released and server_spawned[0])
 	casts_holder.child_entered_tree.disconnect(on_cast)
-	if Net.server_drives and not acked_cast:
+	if not acked_cast:
 		_finish("server never spawned Ignite after flick (last='%s', ack=%d, rel=%d)" % [
 			own.last_spell, Net.acked, released
 		])
@@ -240,7 +204,7 @@ func _raise_wall(tree: SceneTree) -> Vector2:
 	var words: Array[String] = []  # what was said over the world meanwhile ("Misfire")
 	var had_release := await _wait_until(tree, 600, func() -> bool:
 		_hear(words)
-		return not Net.server_drives or (Net.acked > released
+		return (Net.acked > released
 			and Net.input_ticks > released + CastSpawn.PREDICTION_TICKS))
 	var stands := func() -> bool:
 		_hear(words)
@@ -331,20 +295,16 @@ func _press(at: Vector2, button: int, down: bool) -> void:
 
 
 func _enter_world(tree: SceneTree, lab: Lab) -> bool:
-	if Net.server_drives:
-		# Attempt a forbidden client _tune RPC; server must ignore it and use --seed=7 (#474).
-		lab.rpc_id(1, &"_tune", 999)
-		# Verify remote _stepped_in from far away is ignored (#475).
-		lab.rpc_id(1, &"_stepped_in", 1.0)
-		for _i in 20:
-			await tree.physics_frame
-		if _host.current is World:
-			_finish("server accepted _stepped_in from far away")
-			return false
-		await _walk_to_lectern(tree, lab)
-	else:
-		lab.rpc_id(1, &"_tune", 7)
-		lab.rpc_id(1, &"_stepped_in", 1.0)
+	# Attempt a forbidden client _tune RPC; server must ignore it and use --seed=7 (#474).
+	lab.rpc_id(1, &"_tune", 999)
+	# Verify remote _stepped_in from far away is ignored (#475).
+	lab.rpc_id(1, &"_stepped_in", 1.0)
+	for _i in 20:
+		await tree.physics_frame
+	if _host.current is World:
+		_finish("server accepted _stepped_in from far away")
+		return false
+	await _walk_to_lectern(tree, lab)
 	if not await _wait_for_world(tree, 2400):
 		_finish("timed out waiting for World after _stepped_in (current=%s)" % str(_host.current))
 		return false
@@ -428,12 +388,8 @@ func _step_world(tree: SceneTree, lab: Lab) -> bool:
 func _step_sealed_page(tree: SceneTree) -> bool:
 	var world_own := _own_wizard()
 	var ver_before := world_own.ledger.version
-	for pickup: PagePickup in _pages_by_distance(tree):
-		if not pickup.is_under(world_own):
-			(_host.current as World).rpc_id(1, &"_ask_to_read", String(pickup.name))
-	await _wait_until(tree, 60, func() -> bool: return _own_wizard().ledger.version > ver_before)
-	if _own_wizard().ledger.version > ver_before:
-		_finish("the server gave a client pages its wizard does not stand under")
+	if (_host.current as World).has_method(&"_ask_to_read"):
+		_finish("_ask_to_read RPC still exists on World (#475)")
 		return false
 	if not await _walk_and_read(tree, ver_before):
 		_finish("client ledger did not update after walking to a page and pressing Tab")

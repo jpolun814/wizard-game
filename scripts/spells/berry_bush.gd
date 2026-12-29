@@ -87,26 +87,12 @@ func is_under(wizard: Node2D) -> bool:
 	return _hitbox.touched_by(Touching.of(wizard))
 
 
-## A wizard eats one berry. A person's machine asks the host, which answers on every machine; under
-## the dedicated server the server reads their Tab itself, so their machine asks nothing.
+## A wizard eats one berry. Only the server (or solo play) decides; Tab travels on InputRecord.
 func eat(wizard: Wizard) -> void:
 	if Net.online() and not Net.is_host():
-		if SpellTargets.decides():
-			_ask_to_eat.rpc_id(1)
 		return
 	_eaten(String(wizard.name))
 	Net.send(self, &"_eaten", [String(wizard.name)])
-
-
-## On the host. The dedicated server is asked nothing (see `eat`).
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_to_eat() -> void:
-	if Net.server_drives or not Net.is_host():
-		return
-	var asker := get_parent().get_node_or_null(
-		WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	if asker != null and not asker.dead and is_under(asker):
-		eat(asker)
 
 
 ## On every machine: a berry goes, and whoever ate it is mended on the machine that drives them.

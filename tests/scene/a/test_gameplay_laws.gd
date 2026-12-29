@@ -202,7 +202,7 @@ func test_a_play_log_goes_only_when_the_host_has_stored_it() -> void:
 	branch.add_child(joined)
 	var peer := Net.multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	joined.join("127.0.0.1:%d" % peer.host.get_local_port())
-	await wait_until(func() -> bool: return Net.roster.size() == 2, 5.0)
+	await wait_until(func() -> bool: return Net.roster.size() == 1, 5.0)
 	FileAccess.open(Net.LOG_DIR, FileAccess.WRITE).close()  # a file where the folder should be
 	assert_eq(await _logs_left(joined), [true, true], "the only copies are gone")
 	DirAccess.remove_absolute(Net.LOG_DIR)

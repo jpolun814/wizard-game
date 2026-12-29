@@ -24,7 +24,7 @@ func _init(owner_arena: Arena) -> void:
 ## True for a person whose wizard the dedicated server plays: what tells them a cast came to
 ## nothing is sent to their machine, since the server has no screen of theirs.
 func is_remote(wizard: Wizard) -> bool:
-	return Net.netserver and wizard.brain == null and wizard.peer != 0
+	return Net.dedicated and wizard.brain == null and wizard.peer != 0
 
 
 ## The same words and puffs a person gets at their own pointer, sent to a person's machine
@@ -35,7 +35,7 @@ func is_remote(wizard: Wizard) -> bool:
 ## which cast came to nothing.
 func tell(wizard: Wizard, kind: String, text := "", color := Color.WHITE, sound := false,
 	size := 0.9) -> void:
-	if Net.netserver and wizard.brain == null:
+	if Net.dedicated and wizard.brain == null:
 		print("server: told %s: %s %s" % [wizard.name, kind, text])
 	if is_remote(wizard) and Net.is_here(wizard.peer):  # (not to a machine without this scene yet)
 		arena.told.rpc_id(wizard.peer, kind, text, color, sound, size,
@@ -181,7 +181,7 @@ func by(spell: String, targeting: String, origin: Vector2, aim: float, info: Dic
 			arena.state.stats.miss()
 		return
 	wizard.last_spell = spell
-	if Net.netserver and wizard.brain == null:
+	if Net.dedicated and wizard.brain == null:
 		print("server: %s casts %s from %s" % [wizard.name, spell, origin])
 	var toward := SpellCast.turns_to(spell_data, origin, aim, wizard, info.get("pen", Vector2.INF))
 	WizardShow.show_cast(wizard, spell, toward)
@@ -312,10 +312,9 @@ func _everywhere(spell: String, targeting: String, origin: Vector2, aim: float, 
 	wizard: Wizard) -> void:
 	info["number"] = wizard.casts_made + 1  # (what it makes has the same name on every machine)
 	var luck := arena.state.dice.luck_of(String(wizard.name), wizard.casts_made)
-	if Net.server_drives:
+	if Net.online():
 		casts_to_persons(spell, targeting, origin, aim, info, wizard, luck)
 		return
-	Net.send(arena, &"spawn_seen", [spell, targeting, origin, aim, info, String(wizard.name), luck])
 	arena.state.dice.cast(luck)
 	arena.spawn_spell(spell, targeting, origin, aim, info, wizard)
 

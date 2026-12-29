@@ -298,15 +298,17 @@ func test_someone_who_left_the_lobby_no_longer_counts_toward_the_ai_level() -> v
 	var peer := ENetMultiplayerPeer.new()
 	assert_eq(peer.create_server(0), OK)
 	multiplayer.multiplayer_peer = peer
-	Net.roster = [1, 2]
+	Net.roster = [2, 3]
 	var lab := TestStage.open(self)
 	await wait_physics_frames(2)
-	lab.get("_touched")[2] = true  # they touched the book, rated 9
-	lab.get("_ratings")[2] = 9.0
-	Net.roster = [1]
+	lab.get("_touched")[3] = true  # they touched the book, rated 9
+	lab.get("_ratings")[3] = 9.0
+	Net.roster = [2]
 	Net.roster_changed.emit()
 	await wait_physics_frames(2)
-	lab.call("_stepped_in", 1.0)  # the host touches it: the match begins
+	lab.get("_ratings")[2] = 1.0
+	lab.get("_touched")[2] = true
+	lab.call("_start_if_all_in")  # peer 2 touches it: the match begins
 	assert_eq(lab.state.level, 1)
 	TestStage.close(lab)
 	Net.leave()

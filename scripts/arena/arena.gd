@@ -54,9 +54,9 @@ var _cells: Variant = {}  # the generated arena's tiles: a Dictionary (see Arena
 var _ground: Terrain
 
 
-# familiar bonds made in this room (the host's list, sent to a machine that comes in late), and the
-# bells already bonded on this machine (a bond is applied once)
-var _bonds_done: Array = []
+# active familiar bond per wizard (wizard name -> bond dict), sent to a machine that comes in late
+# without unbounded history growth (#475), and the bells already bonded on this machine
+var _bonds_done: Dictionary = {}
 var _applied_bonds := {}
 # the host's count of bonds, so each bond has an id of its own (an endless bell is bonded again)
 var _bond_serial := 0
@@ -103,14 +103,16 @@ func _enter() -> void:
 	add_child(things)
 	MatchHost.hold_state(self)
 	if Net.online():
-		# In a network game each wizard is named after the machine that drives it, so it is at the same
-		# path on every machine.
-		player.name = WizardNet.name_for(Net.my_id())
-		if Net.server_drives and not Net.is_host():
-			# under --netserver this machine's person is named by its peer id, and the server drives it
-			# (see WizardPredict); the server's own arena has no person of its own to set
-			player.peer = Net.my_id()
-			player.set_multiplayer_authority(1)
+		if Net.dedicated:
+			# The dedicated server holds no seat; keep its placeholder out of Seat0's name (#475).
+			player.name = &"ServerAnchor"
+		else:
+			# In a network game each wizard is named uniformly by seat (`Seat<k>`).
+			player.name = WizardNet.name_for(Net.my_id())
+			if not Net.is_host():
+				# On a client, the server drives this person's wizard (see WizardPredict).
+				player.peer = Net.my_id()
+				player.set_multiplayer_authority(1)
 	player.look = Net.looks.look_of(Net.my_id())
 	# A new random arena each run, in the level's land. Build it before anything that reads the
 	# terrain.
@@ -258,13 +260,12 @@ func _on_page_found(_page: String) -> void:
 ## two never read the same one: a
 ## person on another machine asks it, and the page is read on every machine once it answers.
 func read_page(pickup: PagePickup, wizard: Wizard) -> void:
-	# a familiar's bell is bonded, not read: the same Tab, and the same host decides (see _bond)
+	# a familiar's bell is bonded, not read: the same Tab, and the same server decides (see _bond)
 	if pickup is FamiliarBell:
 		_bond(pickup as FamiliarBell, wizard)
 		return
 	if Net.online() and not Net.is_host():
-		_ask_to_read.rpc_id(1, String(pickup.name))
-		return
+		return  # server reads Tab from InputRecord (WizardHand.read_underfoot)
 	# a pickup is read once: a second ask for it, before the first read has freed it, draws nothing
 	if _applied_reads.has(String(pickup.name)):
 		return
@@ -277,47 +278,18 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 	Net.send(self, &"_page_read", [String(pickup.name), String(wizard.name), carried])
 
 
-## On the host: a person on another machine asks to read a page. Someone else may have read it
-## first. The dedicated server is asked nothing: it reads their Tab in the record of the tick (see
-## WizardHand.read_underfoot), and what a client says of itself decides nothing there.
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_to_read(pickup_name: String) -> void:
-	if Net.server_drives or not Net.is_host():
-		return
-	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
-	if (asker == null or asker.dead or pickup == null or pickup.is_queued_for_deletion()
-			or not pickup.gives(asker.ledger)):
-		return
-	read_page(pickup, asker)
-
-
 ## A wizard sacrifices a spell or chant from its book (and all of its copies) into the void for a
-## flat +10 max stamina heal. In a network game, the host validates and broadcasts it.
+## flat +10 max stamina heal. On a client it travels on InputRecord; only the server applies it.
 func sacrifice_page(wizard: Wizard, page: String) -> void:
 	if (wizard == null or wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen()
 			or wizard.ledger.everything or not wizard.ledger.knows(page)):
 		return
-	if Net.server_drives and not Net.is_host():
+	if Net.online() and not Net.is_host():
 		if wizard.keys != null:
 			wizard.keys.ask_to_sacrifice(page)
 		return
-	if Net.online() and not Net.is_host():
-		_ask_to_sacrifice.rpc_id(1, page)
-		return
 	_page_sacrificed(String(wizard.name), page)
 	Net.send(self, &"_page_sacrificed", [String(wizard.name), page])
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_to_sacrifice(page: String) -> void:
-	if Net.server_drives or not Net.is_host():
-		return
-	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	if (asker == null or asker.dead or asker.fainted or asker.asleep or asker.is_frozen()
-			or asker.ledger.everything or not asker.ledger.knows(page)):
-		return
-	sacrifice_page(asker, page)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -352,7 +324,7 @@ func _peers_changed() -> void:
 		if not _told_peers.has(peer):
 			_told_peers.append(peer)
 			if not _bonds_done.is_empty():
-				_bonds_gone.rpc_id(peer, _bonds_done)
+				_bonds_gone.rpc_id(peer, _bonds_done.values())
 	for peer in _told_peers.duplicate():
 		if not here.has(peer):
 			_told_peers.erase(peer)
@@ -364,28 +336,12 @@ func _peers_changed() -> void:
 ## machine.
 func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 	if Net.online() and not Net.is_host():
-		_ask_to_bond.rpc_id(1, String(bell.name))
-		return
+		return  # server reads Tab from InputRecord (WizardHand.read_underfoot)
 	_bond_serial += 1
 	var id := "bond%d" % _bond_serial
 	_bonded(id, String(bell.name), String(wizard.name), bell.school, bell.global_position)
 	Net.send(self, &"_bonded", [id, String(bell.name), String(wizard.name), bell.school,
 		bell.global_position])
-
-
-## On the host: a person on another machine asks to bond with a bell. Someone else may have had it
-## first. The dedicated server is asked nothing, as for a page. Where the asker stands is their own
-## machine's to say, as for a page too: they may be on the move there, and their likeness here lags.
-@rpc("any_peer", "call_remote", "reliable")
-func _ask_to_bond(bell_name: String) -> void:
-	if Net.server_drives or not Net.is_host():
-		return
-	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
-	if (asker == null or asker.dead or bell == null or bell.is_queued_for_deletion()
-			or not bell.gives(asker.ledger)):
-		return
-	_bond(bell, asker)
 
 
 ## On every machine: a wizard is bonded with the familiar of a bell. The bell goes; the familiar
@@ -415,8 +371,8 @@ func _learn_bond(id: String, bell_name: String, wizard_name: String, school: Str
 	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell
 	if wizard == null:
 		return false
-	_bonds_done.append({"id": id, "bell": bell_name, "wizard": wizard_name, "school": school,
-		"at": at})
+	_bonds_done[wizard_name] = {"id": id, "bell": bell_name, "wizard": wizard_name,
+		"school": school, "at": at}
 	var old: String = wizard.ledger.familiar
 	wizard.ledger.set_familiar(school)
 	wizard.pose.play_once("beckon")
@@ -663,13 +619,6 @@ func _visible_hud_rects() -> Array[Rect2]:
 	return rects
 
 
-## Another machine's cast arrives (see Casting).
-@rpc("any_peer", "call_remote", "reliable")
-func spawn_seen(spell: String, targeting: String, origin: Vector2, aim: float, info: Dictionary,
-	wizard_name: String, luck: int) -> void:
-	casting.seen(spell, targeting, origin, aim, info, wizard_name, luck)
-
-
 ## The server tells this machine's person that a cast came to nothing (see Casting.tell).
 @rpc("authority", "call_remote", "reliable")
 func told(kind: String, text: String, color: Color, sound: bool, size: float, tick: int,
@@ -710,11 +659,11 @@ func spawn_spell(spell: String, targeting: String, origin: Vector2, aim: float, 
 ## Eye. Every machine shows it.
 func eye_on(wizard: Wizard, on: bool) -> void:
 	show_eye(String(wizard.name), on)
-	if not Net.server_drives:  # (under the dedicated server it is the server that knows who watches)
+	if not Net.online():
 		Net.send(self, &"show_eye", [String(wizard.name), on])
 
 
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func show_eye(wizard_name: String, on: bool) -> void:
 	if _is_hosts_to_say():
 		rituals.show_eye(wizard_name, on)
@@ -722,17 +671,15 @@ func show_eye(wizard_name: String, on: bool) -> void:
 
 ## A chant takes hold: a ring of light under the speaker, seen and heard on every machine of a
 ## network game.
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func show_chant(speaker_name: String) -> void:
 	if _is_hosts_to_say():
 		rituals.show_chant(speaker_name)
 
 
-## False for a message from another client under the dedicated server, which alone says there what
-## is seen. (A call made on this machine has no sender, and between friends each machine speaks for
-## its own wizard.)
+## True for the server (or local call). Clients never dictate what is seen.
 func _is_hosts_to_say() -> bool:
-	return not Net.server_drives or multiplayer.get_remote_sender_id() in [0, 1]
+	return not Net.online() or multiplayer.get_remote_sender_id() in [0, 1]
 
 
 ## Where a Rift sets the wizard down: somewhere along the floor of this room. A world picks a place

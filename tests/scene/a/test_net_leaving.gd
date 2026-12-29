@@ -33,7 +33,7 @@ func test_what_a_friend_says_as_they_leave_is_heard() -> void:
 	friend._said_style.rpc(look)
 	friend.leave()
 	assert_false(friend.online(), "gone at once, as far as this machine goes")
-	await wait_until(func() -> bool: return Net.roster.size() == 1, 5.0)
+	await wait_until(func() -> bool: return Net.roster.is_empty(), 5.0)
 	assert_eq(_heard[0], 1, "the host heard the last of it")
 
 
@@ -78,12 +78,12 @@ func test_two_who_leave_in_the_same_moment_are_told_nothing() -> void:
 	for friend: Node in friends.slice(0, 2):
 		friend.multiplayer.multiplayer_peer.close()
 		friend.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	await wait_until(func() -> bool: return Net.roster.size() == 2, 5.0)
+	await wait_until(func() -> bool: return Net.roster.size() == 1, 5.0)
 	await wait_physics_frames(10)
 	var stayed: Node = friends[2]
-	assert_eq(stayed.roster, Net.roster, "who stayed is told who is left")
+	assert_eq(stayed.seat_states, Net.seat_states, "who stayed is told which seats remain")
+	assert_true(stayed.roster.is_empty(), "clients never receive other humans' peer IDs")
 	Net.scenes_changed.disconnect(tell)
-	api.server_relay = true
 
 
 ## The door shuts after the host has answered a hello and before the joiner is let in: they are
@@ -92,7 +92,7 @@ func test_one_still_being_checked_as_the_door_shuts_is_not_let_in() -> void:
 	var friend := _friend(1)
 	var reasons := _knock(friend)
 	await wait_until(func() -> bool: return Net.connections.size() == 1, 5.0)
-	assert_eq(Net.roster.size(), 1, "not yet let in")
+	assert_eq(Net.roster.size(), 0, "not yet let in")
 	Net.set_open(false)
 	await _assert_turned_away(reasons)
 
@@ -112,7 +112,7 @@ func test_one_who_joins_after_the_door_shuts_is_told_it_started() -> void:
 	var reasons := _knock(friend)
 	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)
 	assert_eq(reasons, [NetJoin.STARTED])
-	assert_eq(Net.roster, [1] as Array[int])
+	assert_eq(Net.roster, [] as Array[int])
 
 
 ## A peer kicked with a shown reason receives that reason (#460).
@@ -130,7 +130,7 @@ func _assert_turned_away(reasons: Array) -> void:
 	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)
 	await wait_physics_frames(5)  # (whatever was on its way has arrived)
 	assert_eq(reasons, ["Check the address and try again."])
-	assert_eq(Net.roster, [1] as Array[int], "a match waits for nobody else")
+	assert_eq(Net.roster, [] as Array[int], "a match waits for nobody else")
 	assert_eq(Net.connections.size(), 0)
 	var hold := StartHold.new()  # (what holds a match's world for everyone on the roster)
 	add_child(hold)
@@ -154,7 +154,7 @@ func _join(count: int) -> Node:
 	var net := _friend(count)
 	net.join("127.0.0.1:%d" % _port)
 	await wait_until(func() -> bool:
-		return Net.roster.size() == count + 1 and net.roster.size() == count + 1, 5.0)
+		return Net.roster.size() == count and net.seat_states.size() == count, 5.0)
 	await wait_physics_frames(5)  # (their looks have been said)
 	return net
 

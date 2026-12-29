@@ -349,12 +349,11 @@ func test_a_likeness_draws_whatever_animation_it_is_told_in_every_shape() -> voi
 
 
 func test_fallen_person_stays_on_the_dedicated_server() -> void:
-	Net.server_drives = true
 	var person: Wizard = WIZARD_SCENE.instantiate()
 	person.peer = 2
 	person.position = _spot
 	_lab.add_child(person)
-	Net.server_drives = false
+	person.set_multiplayer_authority(1)
 	assert_false(person.is_likeness())
 	person.take_damage(100000)
 	assert_true(person.dead)

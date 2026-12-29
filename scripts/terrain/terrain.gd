@@ -327,48 +327,38 @@ static func pit_share(u: float, profile: PackedFloat32Array) -> float:
 	return lerpf(profile[i], profile[i + 1], at - i)
 
 
-## `heard` is who was told of the cast that digs it: between friends each of them digs for itself,
-## and the host tells the pit to whoever has come in since.
+## Digs a pit into the terrain on the server (or solo play) and notifies peers in the scene.
 func dig(at: Vector2, half_width: float, depth: float, profile := PackedFloat32Array(),
-	heard: Array[int] = []) -> bool:
+	_heard: Array[int] = []) -> bool:
 	if not SpellTargets.decides():
 		return false  # (a puppet's spell: the server digs, and tells this machine what it dug)
 	PerfTimer.begin(&"terrain")
 	var dug := _dig(at, half_width, depth, profile)
 	PerfTimer.end(&"terrain")
-	# (between friends each tells those who were not there for the cast: they have nothing to dig by)
-	if dug and Net.online() and (Net.is_host() or not Net.server_drives):
+	if dug and Net.online() and Net.is_host():
 		for peer in Net.peers_here():
-			if Net.server_drives or peer not in heard:
-				self.dug.rpc_id(peer, at, half_width, depth, profile)
+			self.dug.rpc_id(peer, at, half_width, depth, profile)
 	return dug
 
 
-## A machine that has come into this scene is told the pits dug before it came: by the host, and
-## between friends by each of them, as a pit dug while the host was away is not the host's to tell.
+## A machine that has come into this scene is told the pits dug before it came (by the server).
 func tell_digs(peer: int) -> void:
-	if not _digs.is_empty() and (Net.is_host() or not Net.server_drives):
+	if not _digs.is_empty() and Net.is_host():
 		_dug_before.rpc_id(peer, _digs)
 
 
 ## On a machine that came in late: the pits it has not dug, in the order they were dug (a pit cuts
 ## into what the ones before it left).
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func _dug_before(digs: Array) -> void:
-	# (under the dedicated server only the server's word digs)
-	if Net.server_drives and multiplayer.get_remote_sender_id() > 1:
-		return
 	for pit: Array in digs:
 		if not _digs.has(pit):
 			_dig(pit[0], pit[1], pit[2], pit[3])
 
 
 ## A machine is told that a pit was dug here (see `dig`).
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func dug(at: Vector2, half_width: float, depth: float, profile: PackedFloat32Array) -> void:
-	# (under the dedicated server only the server's word digs)
-	if Net.server_drives and multiplayer.get_remote_sender_id() > 1:
-		return
 	if not _digs.has([at, half_width, depth, profile]):  # (told twice, dug once)
 		_dig(at, half_width, depth, profile)
 

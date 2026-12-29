@@ -9,7 +9,7 @@ extends RefCounted
 
 ## Tells the people whose wizards took or struck this blow.
 static func send(victim: Wizard, striker: Wizard, with_class: String, amount: float) -> void:
-	if not (Net.server_drives and Net.is_host()) or not Interest.shared(victim):
+	if not Net.dedicated or not Interest.shared(victim):
 		return
 	for word: Array in words(victim, striker, with_class, amount):
 		var person: Wizard = word[0]

@@ -53,7 +53,7 @@ func share(delta: float) -> void:
 		places.append(mob.global_position if here else Vector2.ZERO)
 		faces.append(mob.facing if here else 1.0)
 		swings.append(1 if here and mob.is_drawing_back() else 0)
-	if not Net.netserver:
+	if not Net.dedicated:
 		Net.send(world, &"_dead_at", [places, faces, swings])
 		return
 	# under the dedicated server each person is told only of the dead in their window (and its

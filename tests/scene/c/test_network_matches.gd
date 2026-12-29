@@ -196,12 +196,14 @@ func test_the_dedicated_server_dresses_a_person_in_the_look_they_chose() -> void
 	Net.looks.forget(2)
 
 
-## On a person's machine: the server's seat is played by a brain, so its fallen wizard fades.
-func test_the_dedicated_servers_own_wizard_is_no_person() -> void:
-	var world := await _first_world()
-	Net.server_drives = true
-	assert_true(ArenaSpawns.add_person(world, 2, world.player.global_position).human)
-	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+## On the dedicated server: every seat 0..7 is a person or a brain; the server holds no seat.
+func test_the_dedicated_server_holds_no_seat_and_spawns_eight_seats() -> void:
+	var world := await _world_on_the_server([2])
+	assert_eq(world.seats.size(), world.WIZARDS)
+	assert_true(world.seats[0].human and world.seats[0].peer == 2)
+	assert_false(world.seats[1].human)
+	assert_eq(world.seats[0].name, "Seat0")
+	assert_eq(world.seats[1].name, "Seat1")
 
 
 func test_a_persons_misfire_shows_the_end_of_the_cast_on_the_dedicated_server() -> void:
@@ -216,55 +218,43 @@ func test_a_persons_misfire_shows_the_end_of_the_cast_on_the_dedicated_server() 
 
 
 func test_the_dedicated_server_goes_back_when_everyone_left_during_the_loading() -> void:
-	var world := await _world_on_the_server([1, 0])
+	var world := await _world_on_the_server([0])
 	assert_not_null(world)
 	await wait_seconds(3.5)
 	assert_true(_host.current is Lab, "the match plays on with nobody in it")
 
 
-## Nobody is at the server to watch the others, so its own wizard is simply out, and nobody sees it.
+## Server holds no seat anymore: its placeholder player is hidden and out of play.
 func test_the_dedicated_servers_own_wizard_beaten_in_an_earlier_world_is_not_in_the_next() -> void:
-	var first := await _world_on_the_server([1, 2])
-	first.player.take_damage(100000)
-	assert_true(first.player.dead)
-	var world := await TestWorlds.next(_host, first, 1, "mountains")
-	await wait_physics_frames(5)
-	assert_true(world.player.dead and world.player.passed)
-	assert_true(world.player.gone and not world.player.visible, "it lies there for all to see")
-	assert_eq(world.player.collision_layer, 0, "it is in the way")
-	assert_false(SpellTargets.standing(get_tree()).has(world.player))
+	var first := await _world_on_the_server([2])
+	assert_true(first.player.gone and not first.player.visible)
+	assert_false(SpellTargets.standing(get_tree()).has(first.player))
 
 
-## #419: a --server game has nobody at it either, and tells whoever joins: its wizard, which a
-## brain plays, is no person of theirs to write down as one.
-func test_a_joiner_of_a_server_nobody_is_at_takes_its_wizard_for_a_brains() -> void:
+## #475 Phase B: all 8 seats belong to players or brains; the dedicated server holds no seat.
+func test_server_peer_holds_no_seat_and_welcome_is_authoritative() -> void:
 	var world := await _first_world()
-	assert_true(ArenaSpawns.add_person(world, 1, world.player.global_position).human,
-		"a friend who hosts is a person")
-	Net._take_welcome(NetJoin.welcome(false, true))
-	world.get_node(WizardNet.name_for(1)).free()
-	assert_false(Net.server_drives, "the joiner drives their own wizard there")
-	assert_false(ArenaSpawns.add_person(world, 1, world.player.global_position).human)
+	assert_eq(NetJoin.welcome(), NetJoin.OK_SERVER, "every server is authoritative")
+	assert_eq(Net.my_seat, -1, "seat is unassigned until server says")
 	Net.leave()
-	assert_false(Net.nobody_at(1), "the next game is told anew")
+	assert_not_null(world)
 
 
 ## Nothing is left in a world before everyone is in it: the book of one who goes while another is
 ## still on the way is laid once the world is let go, so there is nothing to tell a latecomer
 ## (#431).
 func test_no_book_is_laid_while_a_world_is_held_for_someone() -> void:
-	var world := await _world_on_the_server([1, 2, 3])
+	var world := await _world_on_the_server([2, 3])
 	assert_true(get_tree().paused, "held for two who are not in it")
-	var leaver := world.get_node(WizardNet.name_for(2)) as Wizard
+	var leaver := world.get_node(WizardNet.name_for_seat(0)) as Wizard
 	leaver.ledger.learn("Ignite")
 	var name := String(leaver.name)
-	Net.roster.assign([1, 0, 3])
+	Net.roster.assign([0, 3])
 	Net.roster_changed.emit()
 	await wait_process_frames(10)
 	assert_true(leaver.dead, "they have gone")
 	assert_null(world.get_node_or_null("Spoils" + name), "a book was laid in a held world")
-	Net.roster.assign([1, 0, 0])
-	Net.netserver = false  # (the last person has left, which would send the server to its room)
+	Net.roster.assign([0, 0])
 	Net.dedicated = false
 	await wait_until(func() -> bool: return world.get_node_or_null("Spoils" + name) != null, 5.0)
 	assert_false(get_tree().paused, "let go")

@@ -48,7 +48,7 @@ func learned(wizard_name: String, stamina: float, max_stamina: float, spells: Ar
 
 
 func _server_answers() -> bool:
-	return Net.server_drives and not Net.is_host()
+	return Net.online() and not Net.is_host()
 
 
 func update() -> void:

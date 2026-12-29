@@ -124,14 +124,8 @@ func _hit(body: Node2D) -> void:
 		if not target.is_likeness():
 			# (false: no safety follows it, and none stops it)
 			target.take_damage(harm, false, false, null, wizard)
-		# played between friends, the one who is hit decides: their machine is told of the punch
-		# (under a server, this machine's prediction swings too, and replays: the server strikes)
-		elif SpellTargets.decides():
-			Net.send(target, &"_struck_by_a_punch", [String(wizard.name)])
 	elif body.get(&"puppet") == true:
-		# (the same for a creature: the host's, or one that a wizard called and their machine drives)
-		if SpellTargets.decides():
-			Net.send(body, &"_struck_by_a_punch", [String(wizard.name)])
+		pass  # server decides all hits authoritatively (#475)
 	else:
 		body.take_damage(harm, "", false, wizard)
 	MatchStats.of(wizard).strike(null)

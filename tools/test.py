@@ -359,18 +359,9 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
         godot, run_dir, log_dir, ignores, "net", ["--", "--netserver", "--seed=7"],
         "server: waiting for wizards on port", ("", ""),
     )
-    friends: list[str] = []
-    second = ""
-    if not dedicated:
-        friends, second = _run_net_pair(
-            godot, run_dir, log_dir, ignores, "friends", [NET_CHECK_SCENE],
-            "NET_CHECK HOSTING", ("host", "friend"),
-        )
-        friends = [f"friends: {problem}" for problem in friends]
-    combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
-    problems = dedicated + friends
-    summary = "; ".join(problems) or "dedicated server and friends on ENet loopback, 0 errors"
-    return JobResult("net", "net", not problems, time.perf_counter() - started, summary, combined_log)
+    combined_log.write_text(first, encoding="utf-8")
+    summary = "; ".join(dedicated) or "dedicated server on ENet loopback, 0 errors"
+    return JobResult("net", "net", not dedicated, time.perf_counter() - started, summary, combined_log)
 
 
 def run_soak(

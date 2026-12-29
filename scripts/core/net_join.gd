@@ -74,25 +74,20 @@ extends RefCounted
 ## (#410).
 ## 18: the dedicated server tells a person of each blow their wizard took or struck,
 ## for their play log (Wizard._log_blow, #446). Godot numbers a node's messages by all it has.
-## 19 (unreleased): a page, a book and a bell hang lower and are reached by their pictures (#409),
+## 19 (2026-12-28): a page, a book and a bell hang lower and are reached by their pictures (#409),
 ## so the sky's pages are laid on other rows; scenery, beasts, lava and creatures' blows take hold
 ## where they are drawn. Net adds `_kicked` to tell a dropped player why (#460).
-const PROTOCOL := 19
+## 20 (2026-12-29): Phase B (#475): friend-hosting and `--server` (OK_UNMANNED) are retired; boot
+## dyes validate hex colors; seat names are uniform (`Seat<k>`); Arena drops `spawn_seen`.
+const PROTOCOL := 20
 const REFUSED := "update the game"
 const STARTED := "A match has already started."
-const OK := "ok"  # the host's word that the hello passed: the joiner completes its side on it
-# the same word from a dedicated server (--netserver): that server drives the joiner's wizard
 const OK_SERVER := "ok, dedicated server"
-# and from one started with --server, where the joiner drives their own wizard but nobody is at the
-# host, whose wizard a brain plays
-const OK_UNMANNED := "ok, nobody at the host"
 
 
-## The word a host with this setup lets a joiner in with.
-static func welcome(netserver: bool, unmanned: bool) -> String:
-	if netserver:
-		return OK_SERVER
-	return OK_UNMANNED if unmanned else OK
+## The word a server lets a joiner in with.
+static func welcome() -> String:
+	return OK_SERVER
 
 
 ## The hello a joining game sends first: its protocol number, as JSON text.

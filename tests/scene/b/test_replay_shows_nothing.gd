@@ -93,9 +93,11 @@ func test_a_predicted_tick_ticks_the_coat_once() -> void:
 	var wizard := _standing()
 	_predicted(wizard)
 	wizard.coat.set_timers({"burn_in": 0.0, "show_in": 1.0, "rain": 1.0})
-	Net.server_drives = true
+	var peer := ENetMultiplayerPeer.new()
+	assert_eq(peer.create_client("127.0.0.1", 1), OK)
+	multiplayer.multiplayer_peer = peer
 	wizard.call(&"_physics_process", WizardPredict.DELTA)
-	Net.server_drives = false
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	assert_almost_eq(float(wizard.coat.timers()["show_in"]), 1.0 - WizardPredict.DELTA, 0.0001)
 	wizard.free()
 

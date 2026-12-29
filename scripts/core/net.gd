@@ -44,21 +44,26 @@ const LOG_DIR := "user://received_logs"
 const LOG_MAX_BYTES := 6 * 1024 * 1024
 const LOG_MAX_FILES := 3000
 
-## The people in the game, by peer id, in the order they came: the host first. A person's seat is
-## their place in this list. Someone who
+## The people in the game, by peer id, in the order they came. On the server only: peer 1 (the
+## server itself) never occupies a seat, so all SEATS (8) are available to humans. A person who
 ## leaves during a match leaves a 0 in their seat, so nobody else's seat changes; the waiting room
-## closes the gaps.
+## closes the gaps. Clients never receive other humans' peer IDs — only their own seat and which
+## seats are occupied (`seat_states`).
 var roster: Array[int] = []
+## For every seat in order: 1 if occupied, 0 if empty/departed. Sent to clients without peer IDs.
+var seat_states: Array[int] = []
+## On a client: this player's own seat index (0..SEATS-1), or -1 if not yet assigned.
+var my_seat := -1
 
 ## The scene this machine is in now ("" while none is shared): the waiting room, the cut-scene or a
 ## world of the match.
 var scene := ""
 var farewell := ""  # why the last game ended, for the first screen to say
 
-## True on a dedicated server (started with `-- --server`): a host with no person at it. It keeps
-## the waiting room, begins each match when the people who have
-## joined are in, plays seat 0 with a brain, and keeps nothing in the Library. Everything else is as
-## for any host.
+## True on a dedicated server (started with `--netserver` or exported with `dedicated_server`):
+## it keeps the waiting room, begins each match when the people who have joined are in, holds no
+## seat of its own (all 8 seats are open to humans, empty seats played by brains), drives every
+## person's wizard, and keeps nothing in the Library.
 var dedicated := false
 # peer id -> {"uuid", "address"}: the hidden id and address the server keeps for each connection it
 # let in (a Steam login can later be attached to the uuid). Only the server fills it.
@@ -66,12 +71,6 @@ var connections := {}
 # peer id -> that person's records waiting to be run (NetInput.Queue); only the server fills it.
 # _gates counts each person's packets for the rate limit.
 var queues := {}
-# --netserver (Stage 3).
-var netserver := false
-# true on the dedicated server (--netserver) and on a person's machine joined to one: the server
-# drives each person's wizard, so the person's machine predicts it and sends its records. A joining
-# machine learns this from the server's answer to its hello (NetJoin.OK_SERVER).
-var server_drives := false
 # the record count of this person's own wizard. It belongs to the person, not to the wizard: the
 # wizard changes when the match begins (the waiting room's wizard is left behind), and the server
 # keeps one order of records per person, so a count that restarted would be ignored as old.
@@ -84,8 +83,6 @@ var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one 
 ## On a person's machine, once their own wizard has fallen: [the name of the wizard the server gives
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
-# true on a machine joined to a --server game, which is told that nobody is at its host
-var _host_unmanned := false
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
 var _refusal := ""  # why the host turned away or dropped this machine; outlives the drop
 var _open := true  # whether the host still lets new joiners in (false once a match has started)
@@ -146,16 +143,9 @@ func _ready() -> void:
 	# every connection says its protocol first; the server checks it before a peer is let in
 	(multiplayer as SceneMultiplayer).peer_authenticating.connect(_on_peer_authenticating)
 	if (OS.get_cmdline_user_args().has("--netserver")
-			or (OS.has_feature("dedicated_server")
-			and not OS.get_cmdline_user_args().has("--server"))):
-		# the authoritative server (Stage 3): it drives every person's wizard from the records they send
-		netserver = true
+			or OS.has_feature("dedicated_server")):
+		# the authoritative server: it drives every person's wizard from the records they send
 		interest.active = true
-		server_drives = true
-		dedicated = true
-		Library.dedicated = true
-		_start_dedicated.call_deferred()
-	elif OS.get_cmdline_user_args().has("--server"):
 		dedicated = true
 		Library.dedicated = true
 		_start_dedicated.call_deferred()
@@ -179,7 +169,7 @@ func _start_dedicated() -> void:
 		_upnp_thread = Thread.new()
 		_upnp_thread.start(_open_the_router)
 	roster_changed.connect(func() -> void: print("server: %d in the room" % roster.filter(
-		func(peer: int) -> bool: return peer > 1).size()))  # (the server's own seat is not a person)
+		func(peer: int) -> bool: return peer > 0).size()))
 	_the_host().go("res://scenes/lab.tscn")
 
 
@@ -247,7 +237,7 @@ func host() -> Error:
 	_ticks = 0
 	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
-	var error := enet.create_server(_port(), SEATS - 1)
+	var error := enet.create_server(_port(), SEATS)
 	if error != OK:
 		return error
 	peer = enet
@@ -255,8 +245,10 @@ func host() -> Error:
 	multiplayer.refuse_new_connections = false
 	_open = true
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
-	(multiplayer as SceneMultiplayer).server_relay = not netserver
-	roster = [1]
+	(multiplayer as SceneMultiplayer).server_relay = false
+	roster = []
+	seat_states = []
+	my_seat = -1
 	_scenes = {}
 	_later = {}
 	roster_changed.emit()
@@ -286,6 +278,8 @@ func join(address: String) -> Error:
 	peer = enet
 	multiplayer.multiplayer_peer = peer
 	roster = []
+	seat_states = []
+	my_seat = -1
 	_scenes = {}
 	_later = {}
 	return OK
@@ -298,6 +292,8 @@ func leave() -> void:
 		NetLeaving.let_go(self, multiplayer.multiplayer_peer)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
+	seat_states = []
+	my_seat = -1
 	_scenes = {}
 	_later = {}
 	connections = {}
@@ -313,16 +309,17 @@ func leave() -> void:
 	_sent_bytes = 0
 	_sent_count = 0
 	scene = ""
-	server_drives = netserver
-	_host_unmanned = false
 	input_ticks = 0
 	_sure_tick = 0
 	acked = 0
 
 
-## A person's seat: their place in the roster, or -1 for someone not in it.
+## A person's seat: on the server their place in the roster, on a client their own seat only (other
+## humans' peer IDs are never sent to clients), or -1 if not seated.
 func seat_of(peer: int) -> int:
-	return roster.find(peer)
+	if is_host():
+		return roster.find(peer)
+	return my_seat if peer == my_id() else -1
 
 
 ## This person has chosen a wizard (or this machine has just joined): everyone else is told which.
@@ -355,7 +352,7 @@ func set_open(open: bool) -> void:
 			kick(peer, "not in yet when the match began")
 	elif roster.has(0):
 		roster = roster.filter(func(peer: int) -> bool: return peer != 0)
-		_set_roster.rpc(roster)
+		_send_seat_states()
 		roster_changed.emit()
 
 
@@ -467,9 +464,9 @@ func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
 @rpc("any_peer", "call_remote", "reliable")
 func _said_scene(name: String, coming_in: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if netserver and sender != 1 and not _known_scene(name):
+	if dedicated and sender != 1 and not _known_scene(name):
 		return
-	if netserver and sender != 1 and name != "" and scene != "" and name != scene:
+	if dedicated and sender != 1 and name != "" and scene != "" and name != scene:
 		return
 	_scenes[sender] = name
 	if coming_in and name == scene and scene != "":
@@ -518,24 +515,11 @@ func _on_peer_authenticating(peer: int) -> void:
 ## refusal, so the joiner shows why it was turned away.
 func _on_host_auth(peer: int, data: PackedByteArray) -> void:
 	var word := data.get_string_from_utf8()
-	if [NetJoin.OK, NetJoin.OK_SERVER, NetJoin.OK_UNMANNED].has(word):
-		_take_welcome(word)
+	if word == NetJoin.OK_SERVER:
 		(multiplayer as SceneMultiplayer).complete_auth(peer)  # now this side is done too
 	elif word == NetJoin.REFUSED or word == NetJoin.STARTED:
 		_refusal = word  # _drop keeps this reason for the first screen
 		_drop.call_deferred(word)  # (not inside the poll that brought the word)
-
-
-## What the host's word says of the game joined.
-func _take_welcome(word: String) -> void:
-	server_drives = word == NetJoin.OK_SERVER
-	_host_unmanned = word == NetJoin.OK_UNMANNED
-
-
-## True for a seat in the roster with no person at it: the first, the host's, of a dedicated
-## server's game. A brain plays that wizard there.
-func nobody_at(peer: int) -> bool:
-	return peer == 1 and (dedicated or server_drives or _host_unmanned)
 
 
 ## The host's check of a joiner's hello. A game with another protocol is told to update and is not
@@ -554,7 +538,7 @@ func _on_hello(peer: int, data: PackedByteArray) -> void:
 		return
 	connections[peer] = {"uuid": NetJoin.new_uuid(), "address": _address_of(peer)}
 	print("server: connected %s from %s" % [connections[peer]["uuid"], connections[peer]["address"]])
-	scene_mp.send_auth(peer, NetJoin.welcome(netserver, dedicated).to_utf8_buffer())
+	scene_mp.send_auth(peer, NetJoin.welcome().to_utf8_buffer())
 	scene_mp.complete_auth(peer)
 	_gates.of(peer)
 
@@ -573,11 +557,11 @@ func _address_of(peer: int) -> String:
 	return ""
 
 
-## The server's clock under --netserver: every SEND_EVERY ticks each person is sent the state of
+## The server's clock: every SEND_EVERY ticks each person is sent the state of
 ## their own wizard and of the others, with the last input record it has applied for them
 ## (WizardPredict). Each snapshot is taken between two ticks, so all of it is of one moment.
 func _physics_process(_delta: float) -> void:
-	if server_drives and not is_host():
+	if online() and not is_host():
 		# a person's own machine: its records (kept by WizardPredict) go to the server every tick
 		var own := _wizard_of(my_id())
 		# (a line that has just closed still has this machine's wizard for a moment)
@@ -588,7 +572,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_host():
 		return
 	_gates.read(Time.get_ticks_msec())  # every host counts packets (_receive_records)
-	if not netserver:
+	if not dedicated:
 		return
 	_ticks += 1
 	if _ticks % NetSnapshot.SEND_EVERY != 0:
@@ -801,13 +785,26 @@ func _tell_the_news() -> void:
 		return  # (this machine has left the game since)
 	scenes_changed.emit()
 	if roster_too:
-		_set_roster.rpc(roster)
+		_send_seat_states()
 		roster_changed.emit()
 
 
+## Sends each connected peer only its own seat index and which seats are occupied (never other
+## humans' peer IDs).
+func _send_seat_states() -> void:
+	seat_states.clear()
+	for peer: int in roster:
+		seat_states.append(1 if peer > 0 else 0)
+	for i in roster.size():
+		var peer := roster[i]
+		if peer > 0 and peer != my_id():
+			_set_seat_state.rpc_id(peer, i, seat_states)
+
+
 @rpc("authority", "call_remote", "reliable")
-func _set_roster(ids: Array) -> void:
-	roster.assign(ids)
+func _set_seat_state(your_seat: int, states: Array) -> void:
+	my_seat = your_seat
+	seat_states.assign(states)
 	roster_changed.emit()
 
 
@@ -823,7 +820,7 @@ func _on_failed() -> void:
 ## has let in. A line that ends before that is a join that failed, though the engine counts it as
 ## connected: the host dropped them as the door shut, or refused them at a shut door without a word.
 func _on_server_gone() -> void:
-	_drop(NOT_JOINED if roster.is_empty() else "The host has left the game.")
+	_drop(NOT_JOINED if my_seat < 0 else "The host has left the game.")
 
 
 ## The host that is showing the game (this is an autoload, which no scene hands it to).

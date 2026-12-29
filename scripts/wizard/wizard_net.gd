@@ -11,9 +11,14 @@ extends RefCounted
 const STROKE_STEP := 8.0  # the points of a stroke the other machines are sent are this far apart
 
 
-## The name a person's wizard has in a network game, the same on every machine.
+## The uniform name a seat's wizard has in a match or room, identical for humans and AI (#475).
+static func name_for_seat(seat: int) -> String:
+	return "Seat%d" % seat
+
+
+## The name a person's wizard has in a network game: their uniform `Seat<k>` name.
 static func name_for(peer_id: int) -> String:
-	return "Wizard%d" % peer_id
+	return name_for_seat(maxi(Net.seat_of(peer_id), 0))
 
 
 ## True for the wizard this machine's person plays: the keys and the mouse drive it, and the camera,
@@ -37,7 +42,7 @@ static func is_mine(w: Wizard) -> bool:
 ## records that is due: none, one or several in a tick (see `WizardHand.serve`). Their shadow has no
 ## records: it takes its own ticks.
 static func runs_on_records(w: Wizard) -> bool:
-	return (Net.netserver and w.brain == null and w.peer != 0 and w.is_multiplayer_authority()
+	return (Net.dedicated and w.brain == null and w.peer != 0 and w.is_multiplayer_authority()
 		and not w is ShadowSelf)
 
 
@@ -74,7 +79,7 @@ static func share(w: Wizard) -> void:
 	# (under the dedicated server a rival's stamina is private: Insight asks, see RevealNet)
 	var always := ["net_position", "net_velocity", "net_facing", "stamina", "max_stamina",
 		"net_cast_color", "net_casting"]
-	if Net.server_drives:
+	if Net.online():
 		always.erase("stamina")
 		always.erase("max_stamina")
 	for property: String in always:
@@ -144,7 +149,7 @@ static func tell_others(w: Wizard) -> void:
 		w.shown_states = shown_states_of(w)
 	if w.brain != null:
 		w.shown_stroke = w.pen.so_far()
-	elif Net.netserver:
+	elif Net.dedicated:
 		# a person's stroke, read here by the server, is shown to everyone who sees them draw it
 		var hand := WizardHand.hand_of(w)
 		w.shown_stroke = thinned(hand.stroke()) if hand != null else PackedVector2Array()

@@ -24,23 +24,10 @@ func after_each() -> void:
 	super()
 
 
-func test_under_the_dedicated_server_only_its_word_makes_anything() -> void:
-	Net.server_drives = true
-	assert_false(_lab.standing._may_say(OTHER, OTHER), "a client's cast is made")
-	assert_true(_lab.standing._may_say(1, OTHER))
-
-
-func test_between_friends_the_word_of_one_who_is_here_is_their_own() -> void:
-	assert_true(_lab.standing._may_say(OTHER, OTHER))
-	assert_false(_lab.standing._may_say(AWAY, OTHER), "another speaks for one who is here")
-	assert_true(_lab.standing._may_say(OTHER, AWAY), "nobody speaks for one who is away")
-
-
-func test_who_tells_a_newcomer() -> void:
-	var mine := multiplayer.get_unique_id()
-	assert_true(_lab.standing._is_mine_to_tell(mine), "its own")
-	assert_true(_lab.standing._is_mine_to_tell(AWAY), "of one in no room here")
-	assert_false(_lab.standing._is_mine_to_tell(OTHER), "of one who is here to tell it")
+func test_only_the_server_decides_what_becomes_of_a_standing_thing() -> void:
+	assert_true(ThingNet.decides(_lab.player), "host/solo decides")
+	assert_true(ThingNet._is_word_of(_lab.player, 1), "server word accepted")
+	assert_false(ThingNet._is_word_of(_lab.player, OTHER), "client word rejected")
 
 
 func test_what_a_recipe_makes_that_nothing_was_told_of_is_taken_away() -> void:
@@ -75,9 +62,8 @@ func test_a_pit_told_twice_is_dug_once() -> void:
 	assert_eq(ground._digs.size(), 1)
 
 
-## #419: the host decides what becomes of a wall and a boulder, and a blow struck while it was out
-## of the room (reading its stats, say) was lost to everyone. One of those in the room stands in.
-func test_someone_in_the_room_decides_while_the_host_is_out_of_it() -> void:
+## #475 Phase B: friend-hosting stand-in is retired; only the server decides damage.
+func test_a_client_never_decides_for_a_wall_or_boulder() -> void:
 	var peer := ENetMultiplayerPeer.new()
 	assert_eq(peer.create_client("127.0.0.1", 1), OK)
 	multiplayer.multiplayer_peer = peer
@@ -95,7 +81,7 @@ func test_someone_in_the_room_decides_while_the_host_is_out_of_it() -> void:
 	for thing: Node2D in [wall, boulder]:
 		var had: float = thing._health
 		thing.struck(10.0, thing.global_position)
-		assert_almost_eq(thing._health, had - 10.0, 0.01, "nobody takes the blow")
+		assert_almost_eq(thing._health, had, 0.01, "a client never decides damage")
 		# the host is told it with the rest of what stands
 		assert_eq(StandingCasts.state_of(thing, Vector2.ZERO)["values"]["_health"], thing._health)
 	# someone before this machine in line, and the host itself, decide in its stead

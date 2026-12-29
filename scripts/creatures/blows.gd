@@ -11,12 +11,9 @@ extends RefCounted
 ## can walk, and throws one who is held fast.
 static func land(body: Node, amount: int, by: Node, school := "", throw := Vector2.ZERO,
 	stick := 0.0) -> void:
-	if body is Wizard and body.is_likeness():
-		body.rpc_id(body.get_multiplayer_authority(), &"_struck_elsewhere", amount, school, throw, stick,
-			String(by.name))
-	elif body is Mob and body.puppet:
-		Net.send(body, &"_struck_elsewhere", [amount, school, throw, String(by.name)])
-	elif body is Wizard:
+	if (body is Wizard and body.is_likeness()) or (body is Mob and body.puppet):
+		return  # server judges all hits authoritatively (#475)
+	if body is Wizard:
 		strike_wizard(body, amount, by, school, throw, stick)
 	elif body is Decoy:
 		ThingNet.strike(body, amount, body.center())

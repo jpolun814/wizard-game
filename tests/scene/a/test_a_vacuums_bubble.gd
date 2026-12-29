@@ -105,12 +105,11 @@ func test_a_copy_elsewhere_ends_at_the_deciders_word_alone() -> void:
 	assert_false(_victim.lungs.smothered)
 
 
-## The machine that drives the victim says they breathe (a rest, a second chance), and the machine
-## that decides the bubble hears it.
+## On the authoritative server the bubble ends directly through ThingNet.end
+## (no client _struck RPC).
 func test_the_victims_word_reaches_the_bubble_through_the_things() -> void:
 	var bubble := _bubble()
-	bubble.name = "Vacuum_Someone_7"
-	_lab.things._struck("Vacuum_Someone_7", 0.0, Vector2.ZERO)
+	ThingNet.end(bubble)
 	assert_eq(_bubbles().size(), 0)
 	assert_false(_victim.lungs.smothered)
 

@@ -691,7 +691,7 @@ func _draw() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Net.server_drives and WizardNet.is_mine(self):
+	if Net.online() and WizardNet.is_mine(self):
 		# the server drives this person's wizard; this machine predicts it (see WizardPredict)
 		WizardPredict.step(self, delta)  # (the step ticks the coat and the bubbles, as anywhere)
 		return
@@ -803,7 +803,7 @@ func _interrupt_cast() -> void:
 	_show_interrupt()
 	# (how many of this person's records the server had read: what it has not read it never cast)
 	Net.send(self, &"_show_interrupt", [NetInput.queue_in(Net.queues, peer).applied
-		if Net.netserver and peer > 1 else -1])
+		if Net.dedicated and peer > 1 else -1])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -822,10 +822,15 @@ func _show_interrupt(applied := -1) -> void:
 
 
 func _enter_tree() -> void:
-	var driver := peer if peer != 0 else multiplayer.get_unique_id()
-	if Net.server_drives and peer != 0:
-		driver = 1  # under --netserver the server drives every person's wizard (see WizardPredict)
-	set_multiplayer_authority(driver)
+	if Net.online():
+		# A scene's own Player node has peer=0 until Arena._ready() sets it; keep its local
+		# authority during _ready() so WizardNet.is_person() keeps its Camera2D.
+		if peer != 0 or name != &"Player":
+			set_multiplayer_authority(1)
+		else:
+			set_multiplayer_authority(multiplayer.get_unique_id())
+		return
+	set_multiplayer_authority(peer if peer != 0 else multiplayer.get_unique_id())
 
 
 ## A blow shakes the screen of whoever plays this wizard, and nobody else's (owner, 2026-11-12: a
@@ -842,46 +847,6 @@ func _shake_own_screen(amount: float) -> void:
 ## decides nothing itself.
 func is_likeness() -> bool:
 	return not is_multiplayer_authority()
-
-
-## A punch thrown on another machine lands on this one (see `Punch`).
-@rpc("any_peer", "call_remote", "reliable")
-func _struck_by_a_punch(puncher: String) -> void:
-	if not is_multiplayer_authority():
-		return
-	var from := get_parent().get_node_or_null(NodePath(puncher)) as Wizard
-	if from == null or from.get_multiplayer_authority() != multiplayer.get_remote_sender_id():
-		return
-	MatchStats.of(self).strike(from)
-	take_damage(Damage.from_the_striker(Punch.DAMAGE, from), false, false, null, from)
-	MatchStats.of(self).strike(null)
-
-
-## A creature or a wizard driven by another machine struck this wizard, which only the machine that
-## drives this one can feel (see `Blows`). `striker` is who struck, by name. The blow lands even
-## when this machine knows nobody by that name: a raised skeleton is numbered by its master's casts,
-## and someone who came in after some of those counts fewer. Under the dedicated server nobody sends
-## blows, since the server drives everyone.
-@rpc("any_peer", "call_remote", "reliable")
-func _struck_elsewhere(amount: int, school: String, throw: Vector2, stick: float,
-	striker: String) -> void:
-	if not is_multiplayer_authority() or Net.server_drives:
-		return
-	Blows.strike_wizard(self, amount,
-		Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw, stick)
-
-
-## This wizard struck a body another machine drives, which says what the blow really took (see
-## MatchStats.hit). Under the dedicated server nobody sends this, since the server drives everyone.
-@rpc("any_peer", "call_remote", "reliable")
-func _struck_one_elsewhere(victim: String, amount: float, school: String, with: String,
-		felled: bool) -> void:
-	if not is_multiplayer_authority() or Net.server_drives:
-		return
-	var struck := Blows.striker_named(self, victim, multiplayer.get_remote_sender_id())
-	if struck != null:
-		MatchRecorder.blow(struck, self, with, amount)
-	MatchStats.of(self).credit(self, struck, amount, school, felled)
 
 
 ## The dedicated server says what this person's wizard dealt with a blow, for their stats (see

@@ -23,31 +23,15 @@ func _init() -> void:
 	name = "Things"
 
 
-## True on the machine that decides what becomes of a thing: its multiplayer authority, which is the
-## host unless it was given to the machine that drives its caster. The host decides for one who has
-## left. Between friends one machine in the scene must: see _stands_in.
-static func decides(thing: Node) -> bool:
-	if not Net.online() or Net.server_drives:
-		return thing.is_multiplayer_authority() or (Net.is_host()
-			and not thing.multiplayer.get_peers().has(thing.get_multiplayer_authority()))
-	return _stands_in(thing) == thing.multiplayer.get_unique_id()
+## True on the machine that decides what becomes of a thing: the server (or this machine when
+## playing alone).
+static func decides(_thing: Node) -> bool:
+	return not Net.online() or Net.is_host()
 
 
-## The one machine in this scene that decides for a thing: its authority; the host for one that is
-## not here; and while the host is not here either (still reading its stats when the others are
-## back in the waiting room), the lowest of those who are, which every one of them works out alike.
-static func _stands_in(thing: Node) -> int:
-	var here := Net.peers_here()
-	here.append(thing.multiplayer.get_unique_id())
-	var authority := thing.get_multiplayer_authority()
-	if here.has(authority):
-		return authority
-	return 1 if here.has(1) else here.min()
-
-
-## True for a sender whose word about a thing is taken.
-static func _is_word_of(thing: Node, sender: int) -> bool:
-	return sender in [1, thing.get_multiplayer_authority(), _stands_in(thing)]
+## True for a sender whose word about a thing is taken (the server only).
+static func _is_word_of(_thing: Node, sender: int) -> bool:
+	return sender == 1
 
 
 ## The machine that decides says what has become of a thing, to all the others.
@@ -72,22 +56,15 @@ static func end(thing: Node) -> void:
 	thing.heard([])
 
 
-## A blow on a thing that only this machine knows of (a creature it drives, or a person's own hand):
-## it lands on the machine that decides.
+## A blow on a thing: only the server (or solo play) decides damage.
 static func strike(thing: Node, damage: float, at: Vector2) -> void:
 	if decides(thing):
 		thing.struck(damage, at)
-		return
-	var arena := Arena.of(thing)
-	if arena != null and not Net.server_drives:
-		Net.send(arena.things, &"_struck", [String(thing.name), damage, at])
 
 
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func _told(thing_name: String, what: Array) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if Net.server_drives and sender != 1:
-		return
 	if not get_parent().has_node(NodePath(thing_name)):
 		_missed[thing_name] = [what, sender]
 		if _missed.size() > MISSED_KEPT:
@@ -98,22 +75,11 @@ func _told(thing_name: String, what: Array) -> void:
 		thing.heard(what)
 
 
-@rpc("any_peer", "call_remote", "unreliable")
+@rpc("authority", "call_remote", "unreliable")
 func _placed(thing_name: String, what: Array) -> void:
-	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
-		return
 	var thing := _told_of(thing_name)
 	if thing != null:
 		thing.placed(what)
-
-
-## Under the dedicated server nobody sends blows, since the server drives everyone.
-@rpc("any_peer", "call_remote", "reliable")
-func _struck(thing_name: String, damage: float, at: Vector2) -> void:
-	var thing := get_parent().get_node_or_null(NodePath(thing_name))
-	if (thing != null and not thing.is_queued_for_deletion() and not Net.server_drives
-			and decides(thing)):
-		thing.struck(damage, at)
 
 
 ## A thing made late takes the word that came before it did.

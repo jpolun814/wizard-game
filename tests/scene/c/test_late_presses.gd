@@ -11,13 +11,19 @@ const MID := 10
 
 ## A person's wizard on the server, standing on the ground, and alone there.
 func _served() -> Wizard:
-	var world := await _world_on_the_server([1, PERSON])
+	var world := await _world_on_the_server([PERSON])
 	for node: Node in get_tree().get_nodes_in_group("mobs"):
 		node.free()
-	var person := world.seats[1]
-	for wizard: Wizard in world.seats:
-		if wizard != person and is_instance_valid(wizard) and wizard != world.player:
-			wizard.free()
+	var person := world.seats[0]
+	for i in range(1, world.seats.size()):
+		var wizard: Wizard = world.seats[i]
+		if is_instance_valid(wizard):
+			if i == 1:
+				# keep one inert wizard standing so MatchEnd does not end the test match
+				wizard.brain = null
+				wizard.set_physics_process(false)
+			else:
+				wizard.free()
 	var hold := world.get_node_or_null(^"StartHold")
 	if hold != null:
 		hold.free()  # (the world is held until everyone is in, who here never will be)

@@ -505,28 +505,6 @@ func _raised_at(at: Vector2, face: float, swing: bool) -> void:
 	net_swing = swing
 
 
-## A blow struck on a machine where this one is only a puppet (see `Blows`). Under the dedicated
-## server nobody sends blows, since the server drives everything.
-@rpc("any_peer", "call_remote", "reliable")
-func _struck_elsewhere(amount: int, school: String, throw: Vector2, striker: String) -> void:
-	if not puppet and not Net.server_drives:
-		Blows.strike_creature(self, amount,
-			Blows.striker_named(self, striker, multiplayer.get_remote_sender_id()), school, throw)
-
-
-## A punch thrown on another machine lands on the one that drives this creature (see `Punch`).
-## Under the dedicated server nobody sends punches, since the server drives everything.
-@rpc("any_peer", "call_remote", "reliable")
-func _struck_by_a_punch(puncher: String) -> void:
-	if puppet or Net.server_drives:
-		return
-	var from := Blows.striker_named(self, puncher, multiplayer.get_remote_sender_id()) as Wizard
-	if from != null:
-		MatchStats.of(self).strike(from)
-		take_damage(Damage.from_the_striker(Punch.DAMAGE, from), "", false, from)
-		MatchStats.of(self).strike(null)
-
-
 ## A giant's foot has come down where it is driven.
 @rpc("authority", "call_remote", "reliable")
 func _stomped(from: Vector2, face: float) -> void:

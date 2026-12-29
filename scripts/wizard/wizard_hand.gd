@@ -23,7 +23,7 @@ static func make_caster(w: Wizard) -> void:
 	w.caster.cast_resolved.connect(w.get_parent().casting.by.bind(w))
 	# a stroke that means nothing costs what it costs a person
 	w.caster.misfired.connect(w.get_parent().casting.misfire_by.bind(w))
-	if Net.netserver and w.brain == null:
+	if Net.dedicated and w.brain == null:
 		# what became of each stroke of a person's, for the server's log
 		w.caster.stroke_read.connect(_log_stroke.bind(w))
 		w.caster.stroke_short.connect(func(mask: int, points: PackedVector2Array) -> void:
@@ -87,7 +87,7 @@ static func serve(w: Wizard, delta: float) -> void:
 ## Bounds client-supplied cursor and double-click points to the wizard's allowed view rectangle,
 ## preventing off-screen casting or snuffing/crumbling across the map (#475).
 static func _bound_to_view(w: Wizard, rec: InputRecord) -> void:
-	if not Net.netserver or not Net.interest.active or w.dead:
+	if not Net.dedicated or not Net.interest.active or w.dead:
 		return
 	var arena := w.get_parent() as Arena
 	if arena == null:

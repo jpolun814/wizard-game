@@ -293,6 +293,11 @@ func _lay_pages() -> void:
 
 func _place_player() -> void:
 	_restore_player()
+	if Net.dedicated:
+		seat_work.hide_server_anchor()
+		player.position = places()[0]
+		safe_spot = player.position
+		return
 	player.flying = flies()
 	player.fly_box = fly_box()
 	player.position = places()[my_seat()]
@@ -301,8 +306,6 @@ func _place_player() -> void:
 
 func _settle_wizards() -> void:
 	seat_work.watch_roster()
-	if Net.dedicated:
-		seat_work.give_player_to_a_brain()
 	if not carried and state.arrive_by_portal and not flies():
 		for wizard in seats:
 			if wizard != null:

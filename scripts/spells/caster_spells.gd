@@ -244,7 +244,7 @@ func _hunters_mark(c: SpellCast) -> void:
 		c.caster.brain.catch_scent(c.grown("seconds", HuntersMark.SECONDS))
 		return
 	if c.caster != _arena.player:
-		if Net.netserver and c.caster.peer != 0:
+		if Net.dedicated and c.caster.peer != 0:
 			# a person's mark under the dedicated server: their own machine draws the arrow, and the
 			# server must go on telling it of the one it points to (see Interest.hunt)
 			Net.interest.hunt(c.caster.peer, c.grown("seconds", HuntersMark.SECONDS))

@@ -121,13 +121,19 @@ func test_a_healing_spring_mends_on_the_persons_machine() -> void:
 
 
 func _served() -> Wizard:
-	var world := await _world_on_the_server([1, PERSON])
+	var world := await _world_on_the_server([PERSON])
 	for node: Node in get_tree().get_nodes_in_group("mobs"):
 		node.free()
-	var person := world.seats[1]
-	for wizard: Wizard in world.seats:
-		if wizard != person and is_instance_valid(wizard) and wizard != world.player:
-			wizard.free()
+	var person := world.seats[0]
+	for i in range(1, world.seats.size()):
+		var wizard: Wizard = world.seats[i]
+		if is_instance_valid(wizard):
+			if i == 1:
+				# keep one inert wizard standing so MatchEnd does not end the test match
+				wizard.brain = null
+				wizard.set_physics_process(false)
+			else:
+				wizard.free()
 	var hold := world.get_node_or_null(^"StartHold")
 	if hold != null:
 		hold.free()  # (the world is held until everyone is in, who here never will be)
@@ -270,8 +276,10 @@ func test_a_joined_machine_logs_only_people_as_people() -> void:
 	var world := await _first_world()
 	_join_the_server()
 	var at := world.player.global_position
-	for peer: int in [1, PERSON, multiplayer.get_unique_id()]:
-		ArenaSpawns.add_person(world, peer, at + Vector2(peer % 7 * 30, 0))
+	var seat_index := 8
+	for peer: int in [PERSON, multiplayer.get_unique_id()]:
+		ArenaSpawns.add_person(world, peer, at + Vector2(peer % 7 * 30, 0), seat_index)
+		seat_index += 1
 	var catcher := Catcher.new()
 	catcher.arena = world
 	world.add_child(catcher)
@@ -280,6 +288,5 @@ func test_a_joined_machine_logs_only_people_as_people() -> void:
 	for row: Array in catcher.rows:
 		if row[0] == "wizard":
 			kinds[row[1]["name"]] = row[1]["kind"]
-	assert_eq(kinds.get("Wizard1"), "brain", "the dedicated server's own wizard")
-	assert_eq(kinds.get("Wizard%d" % PERSON), "person")
-	assert_eq(kinds.get("Wizard%d" % multiplayer.get_unique_id()), "person")
+	assert_eq(kinds.get("Seat8"), "person")
+	assert_eq(kinds.get("Seat9"), "person")

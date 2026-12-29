@@ -32,7 +32,7 @@ func eye_is(wizard_name: String) -> void:
 ## it may (see `facts_for`).
 @rpc("any_peer", "call_remote", "reliable")
 func ask_insight(wizard_name: String, pointer: Vector2) -> void:
-	if not Net.netserver:
+	if not Net.dedicated:
 		return
 	var arena := get_parent() as Arena
 	var peer := multiplayer.get_remote_sender_id()

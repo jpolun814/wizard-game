@@ -53,7 +53,7 @@ func _thinkers() -> Array[Wizard]:
 	var out: Array[Wizard] = []
 	for wizard: Wizard in get_tree().get_nodes_in_group("wizards"):
 		if (wizard.brain == null or wizard.get_parent() != get_parent() or wizard.is_likeness()
-				or (Net.server_drives and WizardNet.is_mine(wizard))):
+				or (Net.online() and not Net.is_host() and WizardNet.is_mine(wizard))):
 			continue
 		out.append(wizard)
 	return out

@@ -171,7 +171,6 @@ func hit(victim: Node, amount: float) -> void:
 	# (the one who struck last may be gone with the world it was in: a blow at the start of the next
 	# has no striker)
 	var striker: Wizard = _by if is_instance_valid(_by) else null
-	var striker_class := _by_class
 	var school := _by_school
 	strike(null)
 	if amount <= 0.0:
@@ -182,13 +181,6 @@ func hit(victim: Node, amount: float) -> void:
 	var felled: bool = victim is Wizard and victim.dead
 	if not striker.is_likeness():
 		credit(striker, victim, amount, school, felled)
-	elif Blows.is_everyones(victim):
-		# Their own machine keeps what they have dealt, and their Stitch. It is told once, by the
-		# machine that drives the body struck: no other knows what the blow took.
-		var there := striker.get_multiplayer_authority()
-		if Net.is_here(there):
-			striker.rpc_id(there, &"_struck_one_elsewhere", String(victim.name), amount, school,
-				striker_class, felled)
 
 
 ## A blow this machine's wizard landed, wherever the body it struck is driven.
@@ -214,7 +206,7 @@ func count_dealt(amount: float, school: String) -> void:
 ## The dedicated server drives every person's wizard, and their own machine keeps their stats: it is
 ## told what the server has seen them do.
 static func _tell_person(wizard: Wizard, method: StringName, what: Array) -> void:
-	if Net.server_drives and Net.is_host() and wizard.peer != 0 and Net.is_here(wizard.peer):
+	if Net.dedicated and wizard.peer != 0 and Net.is_here(wizard.peer):
 		wizard.callv(&"rpc_id", [wizard.peer, method] + what)
 
 
