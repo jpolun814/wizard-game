@@ -296,16 +296,13 @@ func drag_ok(spell_name: String, draw_time: float, way: Vector2) -> bool:
 	return _keeps_shape(spell_name, draw_time, way, wizard.velocity, brain.drag_gravity())
 
 
-## The same for a body going at `velocity` under a pull of `gravity`.
+## The same for a body going at `velocity` under a pull of `gravity`: bends the planned stroke by
+## the camera's slide path and asks the recognizer directly (#285).
 func _keeps_shape(spell_name: String, draw_time: float, way: Vector2, velocity: Vector2,
 	gravity: float) -> bool:
-	var row := BrainStrokes.drift_row(spell_name, way)
-	if not row.has("right"):
-		return true  # a stroke that is read only in the world (a ceiling, water): not measured
-	for slide in wizard.eyes.slide_path(draw_time, velocity, gravity):
-		if not BrainStrokes.stands_slide(row, slide):
-			return false
-	return true
+	var spell: Spell = SpellData.spells[spell_name]
+	var path := wizard.eyes.slide_path(draw_time, velocity, gravity)
+	return BrainStrokes.stands_path(spell, way, path)
 
 
 ## A stroke it has stopped to draw is drawn once it is still enough, where it meant it to be (moved

@@ -754,12 +754,10 @@ func _fly_now(body: MoveBody, dir: float, casts: Array, holds: Array, seconds: f
 					_carry_on(body, move, casts, holds, spent, seconds + since - float(move["draw"]), drag)
 
 
-## Whether a stroke keeps its shape with the view having slid this far since it was begun
-## (BrainStrokes.stands_slide: how much each shape stands has been measured). `way` is the way the
-## stroke runs.
+## Whether a stroke keeps its shape with the view having slid this far since it was begun: checks
+## on the spot with the recognizer (#285). `way` is the way the stroke runs.
 func _steady(spell: Spell, way: Vector2, slide: Vector2) -> bool:
-	var stands := BrainStrokes.drift_row(spell.spell_name, way)
-	return not stands.has("right") or BrainStrokes.stands_slide(stands, slide)
+	return BrainStrokes.stands_path(spell, way, PackedVector2Array([Vector2.ZERO, slide]))
 
 
 # --- the search's own

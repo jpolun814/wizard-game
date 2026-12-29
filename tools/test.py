@@ -13,6 +13,7 @@ import concurrent.futures
 import functools
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ERROR_PATTERNS = re.compile(r"\b(?:SCRIPT ERROR|Parse Error|ERROR:)")
 IGNORE_FILE = ROOT / "tests" / "engine_error_ignore.txt"
 LOG_DIR = ROOT / "reports" / "test_logs"  # the last run's logs, written over by the next (Git ignores reports/)
+CRASH_DIR = ROOT / "reports" / "crashed_logs"  # logs from crashed runs, kept across runs (#423)
 NET_CHECK_SCENE = "res://tests/net/net_client_check.tscn"
 SOAK_A_BIOMES = "graveyard,mountains,ashlands,castle,portals"
 SOAK_B_BIOMES = "jungle,underground,ocean,sky"
@@ -96,6 +98,22 @@ def find_engine_errors(text: str, ignores: list[str]) -> list[str]:
             continue
         hits.append(line.strip())
     return hits
+
+
+def _is_crash_exit(code: int) -> bool:
+    """True for signal exits (< 0) and Windows NTSTATUS crash codes (>= 0xC0000000, e.g. heap corruption)."""
+    return code < 0 or code >= 0xC0000000
+
+
+def _keep_crash_log(name: str, exit_code: int, log_path: Path, crash_dir: Path = CRASH_DIR) -> Path | None:
+    """Copy a crashed job's log to a folder the next run does not overwrite (#423)."""
+    if not log_path.exists():
+        return None
+    crash_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    dest = crash_dir / f"{stamp}_{name}_exit{exit_code}.log"
+    shutil.copy2(log_path, dest)
+    return dest
 
 
 def isolated_env(run_dir: Path, job_name: str, extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -244,6 +262,10 @@ def run_gut(
             detail = f"{detail}; {len(eng_errs)} engine/script errors (first: {eng_errs[0][:90]})"
         elif proc.returncode != 0:
             detail = f"{detail or 'failed'} (exit {proc.returncode})"
+        if _is_crash_exit(proc.returncode):
+            saved = _keep_crash_log(name, proc.returncode, log_path)
+            if saved is not None:
+                detail = f"{detail}; crash log saved: {saved}"
     return JobResult(
         name, layer, passed, time.perf_counter() - started, detail or "ok", log_path,
         parse_junit_times(xml_path),
@@ -403,6 +425,10 @@ def run_soak(
             parts.append("missing SOAK PASS")
         if proc.returncode != 0:
             parts.append(f"exit {proc.returncode}")
+            if _is_crash_exit(proc.returncode):
+                saved = _keep_crash_log(name, proc.returncode, log_path)
+                if saved is not None:
+                    parts.append(f"crash log saved: {saved}")
         summary = "; ".join(parts)
     return JobResult(name, "soak", passed, time.perf_counter() - started, summary, log_path)
 

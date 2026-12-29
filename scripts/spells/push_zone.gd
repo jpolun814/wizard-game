@@ -35,6 +35,14 @@ func _act(_delta: float) -> void:
 		_push_everything()
 
 
+## Advances the zone's fuse on a client receiving it late from the server (see CastSpawn._catch_up),
+## without applying a duplicate impulse after the server has already shoved the body (#454).
+func catch_up(ticks: int) -> void:
+	_age += ticks * WizardPredict.DELTA
+	if _age > delay:
+		_pushed = true
+
+
 ## Whether the shove of air is at a point (Elements: wind thins clouds away and puts small flames
 ## out).
 func blows_at(point: Vector2) -> bool:

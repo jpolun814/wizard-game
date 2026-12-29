@@ -15,9 +15,18 @@ const HUMAN_FILE := "res://data/ai/human_limits.json"
 const READ_EVERY := 2
 # the steepest a shape that must stay near level is tilted (the examples go this far)
 const TILT_MOST := PI / 4.0
+# slide-cache rounding (px) for on-the-spot recognizer checks (#285)
+const SLIDE_CACHE_PX := 8.0
+# aimed-angle rounding (deg) for on-the-spot recognizer checks (#285)
+const WAY_CACHE_DEG := 15.0
+# strokes placed against the world (a ceiling, water) are never checked for camera drag
+const WORLD_STROKE_GESTURES := ["vine", "pads", "wave", "updraft"]
 
 static var _human := {}
 static var _drift := {}
+static var _reader: StrokeReader
+static var _bindings := {}
+static var _slide_cache := {}
 
 
 static func drift_table() -> Dictionary:
@@ -159,6 +168,81 @@ static func _nearest(aims: Dictionary, angle: float) -> String:
 			least = off
 			best = aim
 	return best
+
+
+## Whether a spell's planned stroke still reads as that spell when bent by the camera's slide path
+## (`#285`: replaces the offline `stroke_drift.json` lookup in `BrainHand` and `MovePlan`).
+## Results are memoized on quantized `(spell, way, mid_slide, end_slide)` because a single uncached
+## $Q `recognize_cloud` call costs ~8.7 ms in GDScript.
+static func stands_path(spell: Spell, way: Vector2, path: PackedVector2Array) -> bool:
+	if spell.gesture in WORLD_STROKE_GESTURES or path.is_empty():
+		return true
+	var peak_sq := 0.0
+	for slide: Vector2 in path:
+		peak_sq = maxf(peak_sq, slide.length_squared())
+	if peak_sq < 1.0:
+		return true  # the screen is still: it moves by less than a pixel
+	var way_bin := _way_bin(spell, way)
+	var mid := path[path.size() / 2]
+	var end := path[path.size() - 1]
+	var key := [
+		spell.spell_name, way_bin,
+		roundi(mid.x / SLIDE_CACHE_PX), roundi(mid.y / SLIDE_CACHE_PX),
+		roundi(end.x / SLIDE_CACHE_PX), roundi(end.y / SLIDE_CACHE_PX),
+	]
+	if _slide_cache.has(key):
+		return _slide_cache[key]
+	var ok := _reads_bent(spell, way.angle(), path)
+	_slide_cache[key] = ok
+	return ok
+
+
+static func _way_bin(spell: Spell, way: Vector2) -> int:
+	if spell.drawn.has("at"):
+		return 0
+	if spell.targeting in ["angled", "raised"]:
+		return 0 if way.x >= 0.0 else 1
+	return roundi(rad_to_deg(way.angle()) / WAY_CACHE_DEG)
+
+
+## Bends `BrainShapes.drawn(spell, angle)` across `path` and asks the game's own recognizer whether
+## it still resolves to `spell`.
+static func _reads_bent(spell: Spell, angle: float, path: PackedVector2Array) -> bool:
+	if _reader == null:
+		_reader = StrokeReader.new()
+		_bindings = SpellData.bindings()
+	var shape := BrainShapes.drawn(spell, angle)
+	if shape.size() < 2:
+		return true
+	var bent := PackedVector2Array()
+	bent.resize(shape.size())
+	var rel := PackedVector2Array()
+	rel.resize(shape.size())
+	var max_p := maxi(shape.size() - 1, 1)
+	var max_s := path.size() - 1
+	for i in shape.size():
+		var pos := float(i) * max_s / max_p
+		var lo := int(pos)
+		var hi := mini(lo + 1, max_s)
+		bent[i] = shape[i] + path[lo].lerp(path[hi], pos - lo)
+	var origin := bent[0]
+	for i in shape.size():
+		rel[i] = bent[i] - origin
+	var options: Dictionary = _bindings.get(spell.buttons, {})
+	var reading := _reader.read(rel, origin, options)
+	_reader.settle(reading, rel, options, bent, Vector2.ZERO, Callable())
+	var entry: Variant = options.get(reading.gesture)
+	if entry == null or reading.score < Caster.TOLERANCE or entry.spell != spell.spell_name:
+		return false
+	# An aimed stroke can still read as the same spell after being bent backward or sideways; reject
+	# it once the slide pulls its aim past half an aim sector.
+	if not spell.drawn.has("at"):
+		var bent_way := BrainShapes.way_of(spell, bent)
+		if bent_way.length_squared() < 1.0:
+			return false
+		if absf(angle_difference(bent_way.angle(), angle)) > BrainShapes.AIM_STEP * 0.5:
+			return false
+	return true
 
 
 ## Whether a shape, by its row of the drift table, stands the view having slid this far.

@@ -117,6 +117,13 @@ static func _port() -> int:
 	return named.to_int() if named != "" else PORT
 
 
+## The AI level the dedicated server uses for every match (set by the admin via WIZARD_AI_LEVEL,
+## defaulting to BrainLevel.DEFAULT; #352).
+static func server_ai_level() -> int:
+	var named := OS.get_environment("WIZARD_AI_LEVEL")
+	return clampi(named.to_int(), 1, BrainLevel.LEVELS) if named != "" else BrainLevel.DEFAULT
+
+
 
 func _ready() -> void:
 	# the menu pauses nothing in a shared game, but a lone game's pause must not drop the line

@@ -110,5 +110,24 @@ class RunFolder(unittest.TestCase):
         self.assertFalse(self.used.exists())
 
 
+class CrashLogs(unittest.TestCase):
+    """A crashed job's log is copied somewhere the next run will not clear (#423)."""
+
+    def test_windows_heap_corruption_and_signal_exits_keep_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            log_path = root / "unit_audit.log"
+            log_path.write_text("heap corrupted here", encoding="utf-8")
+            crash_dir = root / "crashed"
+            for code in (3221226356, -6):
+                self.assertTrue(runner._is_crash_exit(code))
+                saved = runner._keep_crash_log("unit_audit", code, log_path, crash_dir)
+                self.assertIsNotNone(saved)
+                self.assertEqual(saved.read_text(encoding="utf-8"), "heap corrupted here")
+                self.assertIn(f"exit{code}", saved.name)
+            self.assertFalse(runner._is_crash_exit(0))
+            self.assertFalse(runner._is_crash_exit(1))
+
+
 if __name__ == "__main__":
     unittest.main()

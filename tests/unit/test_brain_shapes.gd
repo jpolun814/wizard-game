@@ -140,6 +140,17 @@ func test_an_eagle_drawn_by_a_wandering_hand_stands_what_it_is_thought_to() -> v
 			assert_eq(read, "Eagle", "slid %s, hand %d" % [slide, number])
 
 
+func test_stands_path_checks_bent_stroke_on_the_spot() -> void:
+	# (#285: bending a planned stroke by camera movement checks directly with the recognizer)
+	var pebble: Spell = SpellData.spells["Pebble"]
+	assert_true(BrainStrokes.stands_path(pebble, Vector2.RIGHT,
+		PackedVector2Array([Vector2.ZERO, Vector2.ZERO])), "still screen keeps shape")
+	assert_false(BrainStrokes.stands_path(pebble, Vector2.RIGHT,
+		PackedVector2Array([Vector2.ZERO, Vector2(-120.0, 0.0)])), "opposite slide cancels flick")
+	assert_true(BrainStrokes.stands_path(pebble, Vector2.RIGHT,
+		PackedVector2Array([Vector2.ZERO, Vector2(60.0, 0.0)])), "same-way slide keeps flick")
+
+
 func _same(stroke: PackedVector2Array, shape: PackedVector2Array, said: String) -> void:
 	var a := GestureTemplates.bounds(stroke).size
 	var b := GestureTemplates.bounds(shape).size

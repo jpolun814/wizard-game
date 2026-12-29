@@ -427,7 +427,8 @@ func _on_book_touched(body: Node2D) -> void:
 	if Net.is_host():
 		_stepped_in(Library.rating())
 	else:
-		_tell_host(&"_stepped_in", [Library.rating()])
+		# (on the dedicated server, the server ignores client-reported ratings: #352)
+		_tell_host(&"_stepped_in", [0.0 if Net.server_drives else Library.rating()])
 	if _waiting_for().size() > 0:
 		hud.set_title("Waiting room\nWait for the others to touch the book")
 
@@ -484,6 +485,10 @@ func _go(seed_value: int) -> void:
 func _stepped_in(rating: float) -> void:
 	var who := multiplayer.get_remote_sender_id()
 	_touched[who if who != 0 else Net.my_id()] = true
+	if Net.netserver:
+		# the dedicated server never trusts a client-reported rating (#352)
+		_start_if_all_in()
+		return
 	if is_finite(rating):  # (clampf lets NAN through, and it would spoil the level of the match)
 		_ratings[who if who != 0 else Net.my_id()] = clampf(rating, 1.0, float(BrainLevel.LEVELS))
 	_start_if_all_in()
@@ -497,9 +502,11 @@ func _start_if_all_in() -> void:
 			return peer != 0 and peer != Net.my_id()).is_empty()):
 		return  # a server with nobody in the room does not begin a match
 	Net.set_open(false)  # nobody joins a match under way
-	# the wizards of the match play at the level of the people in it (their ratings, as the Library
-	# keeps them)
-	if not _ratings.is_empty():
+	# on the dedicated server, the server sets one level for the match (WIZARD_AI_LEVEL); among
+	# friends, the wizards play at the average of the players' ratings (#352)
+	if Net.netserver:
+		state.level = Net.server_ai_level()
+	elif not _ratings.is_empty():
 		var total := 0.0
 		for peer in _ratings:
 			total += float(_ratings[peer])
@@ -524,6 +531,10 @@ func _waiting_for() -> Array[int]:
 ## network game the host's book is the
 ## one that counts, so it is tuned there.
 func _on_seed_spoken(text: String) -> void:
+	if Net.server_drives:
+		# the dedicated server picks the world (#352)
+		hud.show_message("The server picks the next world.", Color("#c8a8ff"))
+		return
 	_tune(Incantation.seed_of(text))
 	if Net.online() and not Net.is_host():
 		_tell_host(&"_tune", [Incantation.seed_of(text)])
@@ -533,6 +544,8 @@ func _on_seed_spoken(text: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _tune(seed_value: int) -> void:
+	if Net.netserver and multiplayer.get_remote_sender_id() != 0:
+		return  # the dedicated server decides which world is picked (#352)
 	state.next_seed = seed_value
 
 

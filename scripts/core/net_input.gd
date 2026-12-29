@@ -337,8 +337,15 @@ class Queue:
 			if not _primed and _quiet <= QUIET_TICKS:
 				_quiet += 1
 				return out
-		# one record a tick while it can; two when the line has built up (a late packet's worth)
-		_budget = mini(_budget, 2 if _waiting.size() > HELD + 2 else 1)
+		# one record a tick while it can; two when a short jitter backlog built up; up to the engine's
+		# max physics steps per frame when real wall-clock time (_unspent) has passed during a server
+		# stall, so honest records are walked instead of snapping the prediction behind (#454).
+		var allowed := 2 if _waiting.size() > HELD + 2 else 1
+		if _unspent >= 2.0:
+			var caught := mini(int(_unspent), Engine.max_physics_steps_per_frame)
+			allowed = maxi(allowed, caught)
+			_budget = maxi(_budget, caught)
+		_budget = mini(_budget, allowed)
 		while _budget > 0 and not _waiting.is_empty():
 			var rec: InputRecord = _waiting.pop_front()
 			applied = rec.tick

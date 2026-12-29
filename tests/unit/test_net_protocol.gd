@@ -117,6 +117,24 @@ func test_records_there_is_no_time_to_walk_are_still_given_out() -> void:
 	assert_eq(queue.take().size(), 0, "no delay is left standing")
 
 
+## #454: when real wall-clock time passed during a server stall, honest waiting records are walked
+## (up to Engine.max_physics_steps_per_frame) instead of snapping the prediction behind.
+func test_real_time_stall_walks_honest_backlog() -> void:
+	var queue := NetInput.Queue.new()
+	queue.take(0)
+	var burst: Array = []
+	for tick in range(1, 7):
+		var record := InputRecord.new()
+		record.tick = tick
+		burst.append(record)
+	queue.add(burst)
+	# 100 ms elapsed at 60 Hz = 6 ticks of real time passed
+	var given: Array[InputRecord] = queue.take(100)
+	var walked := given.filter(func(rec: InputRecord) -> bool: return not rec.late)
+	assert_eq(walked.size(), 6, "honest stall records are walked within real elapsed time")
+	assert_eq(queue.applied, 6)
+
+
 ## How many of a stroke's held records count toward its charge when they all come at once, `ticks`
 ## of them with the idle ones before them in the same lot, `msec` after the queue was last read.
 func _charging(ticks: int, msec: int) -> int:
