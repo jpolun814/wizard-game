@@ -45,6 +45,7 @@ var casting := Casting.new(self)  # what happens when a stroke has been read
 var tiled_ground := false
 # the part of the world a screen may show: the camera's limits (see Interest)
 var view_limits := Rect2()
+var net_pending: Array[Dictionary] = []  # per-arena queued persistent RPCs (NetSend)
 
 var _hidden_by_user := {}  # modules the player manually clicked to hide
 var _minimap: Minimap
@@ -64,7 +65,6 @@ var _bond_serial := 0
 # carry it
 var _applied_reads := {}
 var _told_peers: Array[int] = []      # the machines already told of the bonds
-var net_pending: Array[Dictionary] = []  # per-arena queued persistent RPCs (NetSend)
 @onready var player: Wizard = $Player
 
 

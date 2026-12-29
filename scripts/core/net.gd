@@ -695,7 +695,10 @@ func _wizard_of(peer: int) -> Wizard:
 	var shown := _the_host()
 	if shown == null or shown.current == null:
 		return null
-	return shown.current.find_child(WizardNet.name_for(peer), true, false) as Wizard
+	var wname := WizardNet.name_for(peer)
+	if wname == "":
+		return null
+	return shown.current.find_child(wname, true, false) as Wizard
 
 
 ## A client's side of the server's snapshot: who is shown and who has fallen, the rocks, and this

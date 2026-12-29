@@ -15,8 +15,7 @@ const WIZARD_SCENE := preload("res://scenes/wizard.tscn")
 static func add_person(arena: Arena, peer_id: int, feet: Vector2, seat := -1) -> Wizard:
 	var wizard: Wizard = WIZARD_SCENE.instantiate()
 	var seat_index := seat if seat >= 0 else Net.seat_of(peer_id)
-	wizard.name = (WizardNet.name_for_seat(seat_index) if seat_index >= 0
-		else WizardNet.name_for(peer_id))
+	wizard.name = WizardNet.name_for_seat(maxi(seat_index, 0))
 	wizard.peer = peer_id
 	wizard.human = peer_id > 0
 	wizard.look = (Net.looks.look_of(peer_id) if peer_id > 0

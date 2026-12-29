@@ -9,6 +9,8 @@ extends RefCounted
 
 ## Ticks a brain's stroke is read behind its release (see Caster.read_lag).
 const READ_LAG := 4
+## Small latency slack (px) added around the visible screen when bounding client cursor/tap points.
+const VIEW_SLACK := 64.0
 
 
 ## A brain's wizard casts from strokes of its own, never from the mouse: the arena reads them as it
@@ -82,10 +84,6 @@ static func serve(w: Wizard, delta: float) -> void:
 		else:
 			queue.owed.pay(rec)
 			WizardStep.tick(w, w.pad.record, delta)
-
-
-## Small latency slack (px) added around the visible screen when bounding client cursor/tap points.
-const VIEW_SLACK := 64.0
 
 
 ## Bounds client-supplied cursor and double-click points to the wizard's visible screen (plus a
