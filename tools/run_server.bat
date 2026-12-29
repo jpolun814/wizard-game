@@ -7,7 +7,7 @@ rem --upnp asks the router to open the port by itself and prints the address to 
 rem Set WIZARD_PORT to use a port other than 24565. Close the window to stop it.
 if not "%~1"=="" goto exported
 if not defined GODOT set "GODOT=%USERPROFILE%\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
-"%GODOT%" --headless --path "%~dp0.." -- --server --upnp
+"%GODOT%" --headless --path "%~dp0.." -- --netserver --upnp
 goto :eof
 :exported
-"%~1" --headless -- --server --upnp
+"%~1" --headless -- --netserver --upnp

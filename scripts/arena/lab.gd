@@ -29,6 +29,7 @@ const EXTRA_CHUNKS := 4
 ## draws on its own.
 const ROOM_SEED := 1
 const SOLO_START_COL := -10   # where a person on their own starts
+const LECTERN_REACH := 160.0  # server-side tolerance for a lagging client touching the book
 ## The chant that sets the level of the sparring room: the portal to it stands at LEVEL_COL, and the
 ## words are listened for across LEVEL_COLS.
 const PORTAL_HEIGHT := 40.0  # how high above the floor a portal stands, set in a wall
@@ -483,7 +484,14 @@ func _go(seed_value: int) -> void:
 ## in one world, from one seed.
 @rpc("any_peer", "call_remote", "reliable")
 func _stepped_in(rating: float) -> void:
+	if not Net.is_host():
+		return
 	var who := multiplayer.get_remote_sender_id()
+	if Net.netserver and who != 0:
+		var wizard := get_node_or_null(WizardNet.name_for(who)) as Wizard
+		if (wizard == null or wizard.dead or _lectern == null
+				or wizard.global_position.distance_to(_lectern.global_position) > LECTERN_REACH):
+			return
 	_touched[who if who != 0 else Net.my_id()] = true
 	if Net.netserver:
 		# the dedicated server never trusts a client-reported rating (#352)
@@ -511,8 +519,10 @@ func _start_if_all_in() -> void:
 		for peer in _ratings:
 			total += float(_ratings[peer])
 		state.level = clampi(roundi(total / _ratings.size()), 1, BrainLevel.LEVELS)
-	var seed_value := (state.next_seed if state.next_seed >= 0
-		else Dice.fresh() % Incantation.seed_count())
+	var fixed_seed := Net.server_seed() if Net.netserver else -1
+	var seed_value := (fixed_seed if fixed_seed >= 0
+		else (state.next_seed if state.next_seed >= 0
+		else Dice.fresh() % Incantation.seed_count()))
 	for peer in Net.peers_here():
 		_go.rpc_id(peer, seed_value)
 	_go(seed_value)

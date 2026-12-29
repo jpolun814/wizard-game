@@ -148,20 +148,41 @@ func _step_move_and_cast(tree: SceneTree, lab: Lab) -> bool:
 		start_x, own.global_position.x, start_ack, Net.acked
 	])
 
+	if not await _cast_ignite(tree, lab, own):
+		return false
+	print("NET_STEP OK cast")
+	return true
+
+
+## Draws an Ignite flick through real mouse input and verifies the server spawns it (#474).
+func _cast_ignite(tree: SceneTree, lab: Lab, own: Wizard) -> bool:
 	if not own.ledger.knows_spell("Ignite"):
 		own.ledger.learn("Ignite")
-	var cast_info := {
-		"scale": 1.0,
-		"accuracy": 0.96,
-		"gem": own.center() + Vector2(16.0, -8.0),
-	}
-	lab.casting.by_person("Ignite", "directional", own.center(), 0.0, cast_info)
+	if not await _camera_settled(tree):
+		_finish("the camera never came to rest before Ignite")
+		return false
+	var casts_holder := lab.casts.get_node("Casts")
+	var server_spawned := [false]
+	var on_cast := func(_node: Node) -> void:
+		server_spawned[0] = true
+	casts_holder.child_entered_tree.connect(on_cast)
+	var from := own.center() + Vector2(18.0, -8.0)
+	var to := from + Vector2(90.0, 0.0)
+	await _draw(tree, from, to, [MOUSE_BUTTON_LEFT])
+	var released := own.input_tick + 1
+	var acked_cast := await _wait_until(tree, 600, func() -> bool:
+		return not Net.server_drives or (Net.acked > released and server_spawned[0]))
+	casts_holder.child_entered_tree.disconnect(on_cast)
+	if Net.server_drives and not acked_cast:
+		_finish("server never spawned Ignite after flick (last='%s', ack=%d, rel=%d)" % [
+			own.last_spell, Net.acked, released
+		])
+		return false
 	if own.last_spell != "Ignite":
 		_finish("expected client own.last_spell == 'Ignite' (got '%s')" % own.last_spell)
 		return false
 	for _i in 20:
 		await tree.physics_frame
-	print("NET_STEP OK cast")
 	return true
 
 
@@ -309,16 +330,70 @@ func _press(at: Vector2, button: int, down: bool) -> void:
 	Input.flush_buffered_events()
 
 
-func _step_world(tree: SceneTree, lab: Lab) -> bool:
-	var ack_before_world := Net.acked
-	lab.rpc_id(1, &"_tune", 7)
-	lab.rpc_id(1, &"_stepped_in", 1.0)
-	var entered_world := await _wait_for_world(tree, 2400)
-	if not entered_world:
+func _enter_world(tree: SceneTree, lab: Lab) -> bool:
+	if Net.server_drives:
+		# Attempt a forbidden client _tune RPC; server must ignore it and use WIZARD_SEED=7 (#474).
+		lab.rpc_id(1, &"_tune", 999)
+		# Verify remote _stepped_in from far away is ignored (#475).
+		lab.rpc_id(1, &"_stepped_in", 1.0)
+		for _i in 20:
+			await tree.physics_frame
+		if _host.current is World:
+			_finish("server accepted _stepped_in from far away")
+			return false
+		await _walk_to_lectern(tree, lab)
+	else:
+		lab.rpc_id(1, &"_tune", 7)
+		lab.rpc_id(1, &"_stepped_in", 1.0)
+	if not await _wait_for_world(tree, 2400):
 		_finish("timed out waiting for World after _stepped_in (current=%s)" % str(_host.current))
 		return false
 	for _i in 30:
 		await tree.physics_frame
+	var world := _host.current as World
+	if world.seed_value != 7:
+		_finish("expected world.seed_value == 7 (got %d; _tune or WIZARD_SEED failed)" % [
+			world.seed_value
+		])
+		return false
+	return true
+
+
+## Walks the client wizard across the waiting room until it reaches the lectern (so _on_book_touched
+## fires naturally and the server's proximity check passes).
+func _walk_to_lectern(tree: SceneTree, lab: Lab) -> void:
+	var lectern: Node2D = null
+	for node: Node in tree.get_nodes_in_group("exit_points"):
+		if node is Lectern:
+			lectern = node as Node2D
+			break
+	if lectern == null:
+		return
+	var start_x := _own_wizard().global_position.x
+	var action := "move_right" if lectern.global_position.x > start_x else "move_left"
+	Input.action_press(action)
+	var last_x := start_x
+	for i in 1200:
+		var own := _own_wizard()
+		if _host.current != lab or own == null:
+			break
+		if absf(own.global_position.x - lectern.global_position.x) < 40.0:
+			break
+		# Hop over pits and out of the dry gap / lava pit along the lab floor.
+		if i % 30 == 1 or absf(own.global_position.x - last_x) < 0.5:
+			Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+		last_x = own.global_position.x
+		await tree.physics_frame
+	Input.action_release("jump")
+	Input.action_release(action)
+
+
+func _step_world(tree: SceneTree, lab: Lab) -> bool:
+	var ack_before_world := Net.acked
+	if not await _enter_world(tree, lab):
+		return false
 	var world_own := _own_wizard()
 	if world_own == null or not world_own.global_position.is_finite():
 		_finish("client wizard missing or non-finite in World")
@@ -417,8 +492,16 @@ func _step_disconnect(tree: SceneTree) -> void:
 
 
 func _wait_for_world(tree: SceneTree, max_ticks: int) -> bool:
+	var skipped_intro := false
 	for _i in max_ticks:
 		await tree.physics_frame
+		if not skipped_intro and _host.current is Intro:
+			skipped_intro = true
+			var skip := InputEventKey.new()
+			skip.keycode = KEY_SPACE
+			skip.pressed = true
+			Input.parse_input_event(skip)
+			Input.flush_buffered_events()
 		# (the world is the current screen from the first frame of its building: see WorldBuild.done)
 		var world := _host.current as World
 		if world != null and world.building.done and not tree.paused:

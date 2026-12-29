@@ -2,7 +2,7 @@
 
 Godot 4.7.2 and GDScript. The main scene is `scenes/menu.tscn`, the first screen (play alone, host, join), which leads to
 `scenes/lab.tscn`, the waiting room. Its portal opens `scenes/world.tscn`, a generated world. Two autoloads: `Sfx` (`scripts/core/sfx.gd`)
-and `Net` (`scripts/core/net.gd`, network play: see `11_network_play.md`).
+and `Net` (`scripts/core/net.gd`, network play: see GitHub issue `#475`).
 `Net.looks` (`scripts/core/net_looks.gd`, `NetLooks`): how each seat looks: `look_of`, `look_of_seat`, `rival_look`, and the looks people have said they chose (`chose`, `forget`). Split out of `Net` for the 20-public-method limit, as a job of its own (issue #37).
 The viewport is 1280x720, with stretch mode `canvas_items`.
 
@@ -12,7 +12,7 @@ The viewport is 1280x720, with stretch mode `canvas_items`.
 `creatures/` (mobs and what they shoot), `scenery/` (living scenery and backdrops), `terrain/` (ground, pools, gates, bonfires, pages on the floor), `screens/` (menu, intro, library, spellbook and the other whole screens),
 `ui/` (hud, camera, cursor, tooltips), `fx/` (effects and art helpers), plus `gesture/`, `spells/` (the effects) and `world/` (generation). Shaders sit beside the script that uses them.
 
-**What a wizard is asked to do** reaches it only as one `InputRecord` a physics tick (`wizard/input_record.gd`): a person's keys, mouse and typing make it (`wizard/person_input.gd`), a brain fills it (`wizard.pad`, `wizard.pen`, `brain.chant`). The body reads `wizard.pad`; strokes are read by `Caster.read(record)`; chants go into `wizard.chant_box` (`wizard/chant_box.gd`), which `RitualInput` shows to the person. A brain never writes a wizard's fields. See `29_authoritative_server.md`, "Stage 2 as built".
+**What a wizard is asked to do** reaches it only as one `InputRecord` a physics tick (`wizard/input_record.gd`): a person's keys, mouse and typing make it (`wizard/person_input.gd`), a brain fills it (`wizard.pad`, `wizard.pen`, `brain.chant`). The body reads `wizard.pad`; strokes are read by `Caster.read(record)`; chants go into `wizard.chant_box` (`wizard/chant_box.gd`), which `RitualInput` shows to the person. A brain never writes a wizard's fields. See GitHub issue `#475`.
 
 ## How a frame of the game fits together
 
@@ -152,7 +152,7 @@ never block each other.
     school-coloured outline, the hit flash and the frozen look.
   - Every attack is telegraphed: a melee wind-up, a shooter's charge.
 - **`world.gd`** is being split the same way: `world_creatures.gd` (`WorldCreatures`, `world.creatures`: the roaming dead, knights and giant, and the host's sharing of them) and `world_scenery.gd` (`WorldScenery`, `world.scenery`: landmarks, the biome's living scenery one function per biome, the sea, the clouds, the jungle thickets; it holds the gale, the squall, the sea plan and the timed nodes). `world_pages.gd` (`WorldPages`, `world.pages`: where the pages lie, the clusters by the spawns, the sky's rising pages, a fallen wizard's book). `match_end.gd` (`MatchEnd`, `world.match_end`: falling out and watching, winning, the stats, the epilogue). `world_stages.gd` (`WorldStages`, `world.stages`: the portal's warning, pull and collapse into the next world). The `@rpc` methods stay on `World` as stubs that call these.
-- **Between machines, in every arena:** `reveal_net.gd` (`RevealNet`, `arena.reveal`: what the server tells a person of rivals), `thing_net.gd` (`ThingNet`, `arena.things`: what becomes of the things spells leave in the world), and in the waiting room `room_care.gd` (`RoomCare`: a wizard there never runs out and gets up again). See `11_network_play.md`.
+- **Between machines, in every arena:** `reveal_net.gd` (`RevealNet`, `arena.reveal`: what the server tells a person of rivals), `thing_net.gd` (`ThingNet`, `arena.things`: what becomes of the things spells leave in the world), and in the waiting room `room_care.gd` (`RoomCare`: a wizard there never runs out and gets up again). See GitHub issue `#475`.
 - **`wizard_brain.gd`:** the AI wizards (see `06_enemies_and_ai.md`); `sky_brain.gd` in the sky.
   How it decides is in `25_ai_decisions.md`; each part is a `RefCounted` given the brain and its wizard.
   Knows: `eyes.gd` (`Eyes`), `brain_sight.gd` (where rivals were seen, decoys), `brain_notice.gd` (the things it has set eyes on, and what harms as remembered), `brain_explore.gd` (where it has looked; frontier exploration), `brain_belief.gd` (what it believes of each rival), `brain_danger.gd`, `brain_ground.gd`, `brain_picture.gd` (the shared store), `brain_priors.gd` and `brain_moves.gd` (figures from recorded matches).

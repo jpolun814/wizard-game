@@ -29,6 +29,13 @@ func _ready() -> void:
 	title.text = "Summon (F1 hides this)"
 	title.add_theme_font_size_override("font_size", 13)
 	column.add_child(title)
+	if Net.online():
+		title.text = "Debug (F1 hides this)"
+		var note := Label.new()
+		note.text = "Cheats disabled online."
+		note.add_theme_font_size_override("font_size", 12)
+		column.add_child(note)
+		return
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 4)

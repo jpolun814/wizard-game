@@ -8,7 +8,7 @@ Written for a small model. Follow the steps in order. When something isn't cover
 
 ## 0. Rules for this whole job
 
-- **Read first:** `AGENTS.md`, `02_codebase_map.md`, `11_network_play.md`, `29_authoritative_server.md`, `28_server_bot_audit.md`.
+- **Read first:** `AGENTS.md`, `02_codebase_map.md`, GitHub issue `#475`.
 - **Never commit, push or delete** the owner's files unless asked.
 - **After each step:** the test suite (removed 2026-12-18). At the end, the full the test suite (removed 2026-12-18). Report what's red and why. Don't loosen a test or add a wait.
 - **After adding a `class_name` or art:** `"$GODOT" --headless --path . --import`, then `--quit-after 200` and grep for `SCRIPT ERROR`.

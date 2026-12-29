@@ -133,7 +133,7 @@ func _lift_when_built(world: World, cover: CanvasLayer) -> void:
 		await get_tree().process_frame
 	for frame in 2:
 		await get_tree().process_frame
-	if cover != _cover:
+	if not is_instance_valid(world) or cover != _cover:
 		return
 	_drop_cover()
 	world.building.uncover()

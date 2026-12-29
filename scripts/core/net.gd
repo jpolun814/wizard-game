@@ -124,6 +124,12 @@ static func server_ai_level() -> int:
 	return clampi(named.to_int(), 1, BrainLevel.LEVELS) if named != "" else BrainLevel.DEFAULT
 
 
+## An optional fixed world seed for the dedicated server (WIZARD_SEED), or -1 to roll one (#474).
+static func server_seed() -> int:
+	var named := OS.get_environment("WIZARD_SEED")
+	return named.to_int() if named != "" else -1
+
+
 
 func _ready() -> void:
 	# the menu pauses nothing in a shared game, but a lone game's pause must not drop the line
@@ -135,7 +141,9 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_gone)
 	# every connection says its protocol first; the server checks it before a peer is let in
 	(multiplayer as SceneMultiplayer).peer_authenticating.connect(_on_peer_authenticating)
-	if OS.get_cmdline_user_args().has("--netserver"):
+	if (OS.get_cmdline_user_args().has("--netserver")
+			or (OS.has_feature("dedicated_server")
+			and not OS.get_cmdline_user_args().has("--server"))):
 		# the authoritative server (Stage 3): it drives every person's wizard from the records they send
 		netserver = true
 		interest.active = true
@@ -243,6 +251,7 @@ func host() -> Error:
 	multiplayer.refuse_new_connections = false
 	_open = true
 	(multiplayer as SceneMultiplayer).auth_callback = _on_hello
+	(multiplayer as SceneMultiplayer).server_relay = not netserver
 	roster = [1]
 	_scenes = {}
 	_later = {}
@@ -454,12 +463,25 @@ func _keep_play_log(name: String, packed: PackedByteArray, sender: int) -> bool:
 @rpc("any_peer", "call_remote", "reliable")
 func _said_scene(name: String, coming_in: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
+	if netserver and sender != 1 and not _known_scene(name):
+		return
+	if netserver and sender != 1 and name != "" and scene != "" and name != scene:
+		return
 	_scenes[sender] = name
 	if coming_in and name == scene and scene != "":
 		_later[sender] = true
 	else:
 		_later.erase(sender)
 	scenes_changed.emit()
+
+
+static func _known_scene(scene_name: String) -> bool:
+	if scene_name == "" or scene_name == "lab":
+		return true
+	if scene_name.begins_with("world"):
+		var rest := scene_name.substr(5)
+		return rest.is_valid_int() and rest.to_int() >= 0 and rest.to_int() < MatchState.STAGES.size()
+	return false
 
 
 # --- Joining and leaving

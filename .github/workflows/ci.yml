@@ -232,18 +232,20 @@ jobs:
           mkdir -p build
           ./godot --headless --verbose --path . --export-release "Windows Desktop" build/WizardGame.exe > export.log 2>&1 || { grep -v "Storing File" export.log | tail -n 80; exit 1; }
           test -f build/WizardGame.exe
+          test -f build/libq_recognizer.windows.template_release.x86_64.dll
           # The short commit hash goes in the file name, so a download says which build it is.
-          mv build/WizardGame.exe "build/WizardGame-${GITHUB_SHA::7}.exe"
+          # Ship the companion GDExtension DLL beside the executable so QRecognizerCpp loads (#473).
+          (cd build && zip -q "WizardGame-${GITHUB_SHA::7}.zip" WizardGame.exe libq_recognizer.windows.template_release.x86_64.dll)
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest "build/WizardGame-${GITHUB_SHA::7}.exe" \
+          gh release create latest "build/WizardGame-${GITHUB_SHA::7}.zip" \
             --target "$GITHUB_SHA" \
             --title "Build ${GITHUB_SHA::7}" \
-            --notes "Built from ${GITHUB_SHA::7}. Download WizardGame-${GITHUB_SHA::7}.exe and run it. Windows may say it protected your PC: click More info, then Run anyway."
+            --notes "Built from ${GITHUB_SHA::7}. Download and extract WizardGame-${GITHUB_SHA::7}.zip, then run WizardGame.exe (keep the .dll next to it). Windows may say it protected your PC: click More info, then Run anyway."
 
   server:
     needs: [art, q_recognizer, test]
@@ -289,12 +291,20 @@ jobs:
           mkdir -p build/linux
           ./godot --headless --verbose --path . --export-release "Linux Dedicated Server" build/linux/WizardServer.x86_64 > export-linux.log 2>&1 || { grep -v "Storing File" export-linux.log | tail -n 80; exit 1; }
           test -f build/linux/WizardServer.x86_64
+          test -f build/linux/libq_recognizer.linux.template_release.x86_64.so
+
+      - name: Smoke-check Linux server GDExtension
+        run: |
+          ./build/linux/WizardServer.x86_64 --headless --quit-after 10 -- --netserver > smoke-linux.log 2>&1 || true
+          cat smoke-linux.log
+          ! grep -E "Can't open dynamic library|GDExtension.*failed|ERROR:.*q_recognizer" smoke-linux.log
 
       - name: Export the Windows server
         run: |
           mkdir -p build/windows
           ./godot --headless --verbose --path . --export-release "Windows Dedicated Server" build/windows/WizardServer.exe > export-windows.log 2>&1 || { grep -v "Storing File" export-windows.log | tail -n 80; exit 1; }
           test -f build/windows/WizardServer.exe
+          test -f build/windows/libq_recognizer.windows.template_release.x86_64.dll
 
       - name: Keep the builds
         uses: actions/upload-artifact@v7
@@ -302,5 +312,7 @@ jobs:
           name: wizard-server-${{ github.sha }}
           path: |
             build/linux/WizardServer.x86_64
+            build/linux/libq_recognizer.linux.template_release.x86_64.so
             build/windows/WizardServer.exe
+            build/windows/libq_recognizer.windows.template_release.x86_64.dll
           if-no-files-found: error

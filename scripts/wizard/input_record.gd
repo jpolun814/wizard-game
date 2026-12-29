@@ -53,6 +53,7 @@ var escape := false
 var watch_next := false             # a wizard that has fallen asks to watch the next one (an edge)
 # where a double click landed this tick: a Stone Wall there comes down, a flare goes out
 var tapped := PackedVector2Array()
+var sacrifice := ""                 # page name asked to sacrifice this tick (an edge)
 var decoy := 0.0                    # -1 to 1: the way a shadow cast by this wizard is walked
 
 
@@ -101,6 +102,7 @@ func duplicate() -> InputRecord:
 	copy.escape = escape
 	copy.watch_next = watch_next
 	copy.tapped = tapped
+	copy.sacrifice = sacrifice
 	copy.decoy = decoy
 	return copy
 
@@ -120,6 +122,7 @@ func clear_edges() -> void:
 	escape = false
 	watch_next = false
 	tapped = PackedVector2Array()
+	sacrifice = ""
 	typed = ""
 	cursor = PackedVector2Array()
 
@@ -131,7 +134,8 @@ func to_data() -> Dictionary:
 		"dive": dive, "climb": climb, "let_go": let_go, "punch": punch, "read": read, "buttons": buttons,
 		"hands_taken": hands_taken,
 			"cursor": cursor, "typed": typed, "enter": enter,
-		"escape": escape, "watch_next": watch_next, "tapped": tapped, "decoy": decoy}
+		"escape": escape, "watch_next": watch_next, "tapped": tapped, "sacrifice": sacrifice,
+		"decoy": decoy}
 
 
 static func from_data(data: Dictionary) -> InputRecord:
@@ -157,5 +161,6 @@ static func from_data(data: Dictionary) -> InputRecord:
 	rec.escape = bool(data.get("escape", false))
 	rec.watch_next = bool(data.get("watch_next", false))
 	rec.tapped = data.get("tapped", PackedVector2Array())
+	rec.sacrifice = String(data.get("sacrifice", ""))
 	rec.decoy = float(data.get("decoy", 0.0))
 	return rec

@@ -51,6 +51,8 @@ var _punch_asked := false
 var _asked_to_watch := false
 # where in the world a double click landed since the last tick (none: empty)
 var _tapped := PackedVector2Array()
+# pages asked to sacrifice from the spellbook, sent one per tick
+var _sacrifices: Array[String] = []
 # the key that opens the chant box was pressed since the last tick
 var _asked_to_chant := false
 # what the box on the screen held at the last tick, as the record has told the wizard's box of it
@@ -213,6 +215,12 @@ func ask_to_undo_at(point: Vector2) -> void:
 	_tapped = PackedVector2Array([point])
 
 
+## A page was asked to be sacrificed from the spellbook: queued for the next record(s).
+func ask_to_sacrifice(page: String) -> void:
+	if page != "":
+		_sacrifices.append(page)
+
+
 ## The key that opens the chant box was pressed: it is the Enter key on the next record.
 func ask_to_chant() -> void:
 	_asked_to_chant = true
@@ -286,6 +294,8 @@ func record(tick: int) -> InputRecord:
 	_asked_to_watch = false
 	rec.tapped = _tapped
 	_tapped = PackedVector2Array()
+	if not _sacrifices.is_empty():
+		rec.sacrifice = _sacrifices.pop_front()
 	_keep_events(Time.get_ticks_msec())
 	# (Enter pressed after a stroke that is not all on its records yet waits for it: on the record of
 	# the release it would put the stroke out)

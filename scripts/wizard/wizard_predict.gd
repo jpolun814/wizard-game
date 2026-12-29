@@ -142,5 +142,9 @@ static func reconcile(w: Wizard, own: Dictionary, ack: int) -> void:
 		# (only a body that was moved jumps: resetting at every snapshot threw away a tick of the
 		# engine's smoothing 20 times a second)
 		w.reset_physics_interpolation()
+		if gap > 200.0:
+			var field := w.get_tree().get_first_node_in_group("portal_fields") as PortalField
+			if field != null:
+				field.note_carried(w)
 		print("client: snapped %.2f px at input %d, differed: %s" % [gap, ack,
 			", ".join(PackedStringArray(differed))])

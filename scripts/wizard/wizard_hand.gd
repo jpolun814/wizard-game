@@ -70,6 +70,7 @@ static func serve(w: Wizard, delta: float) -> void:
 		# with the one it made ahead: not by the last of the lot, which after a stall is far on)
 		queue.applied = rec.tick
 		w.input_tick += 1
+		_bound_to_view(w, rec)
 		w.pad.take(rec)
 		heed_clicks(w)
 		use_chant_box(w)
@@ -83,6 +84,26 @@ static func serve(w: Wizard, delta: float) -> void:
 			WizardStep.tick(w, w.pad.record, delta)
 
 
+## Bounds client-supplied cursor and double-click points to the wizard's allowed view rectangle,
+## preventing off-screen casting or snuffing/crumbling across the map (#475).
+static func _bound_to_view(w: Wizard, rec: InputRecord) -> void:
+	if not Net.netserver or not Net.interest.active or w.dead:
+		return
+	var arena := w.get_parent() as Arena
+	if arena == null:
+		return
+	var view := Net.interest.view_of(arena, w)
+	if not rec.cursor.is_empty():
+		for i in rec.cursor.size():
+			rec.cursor[i] = rec.cursor[i].clamp(view.position, view.end)
+	if not rec.tapped.is_empty():
+		var kept := PackedVector2Array()
+		for point: Vector2 in rec.tapped:
+			if view.has_point(point):
+				kept.append(point)
+		rec.tapped = kept
+
+
 ## What this tick's clicks ask for besides a stroke: to watch the next wizard, or to undo what a
 ## double click landed on (a flare goes out, and a Stone Wall comes down for one who knows the
 ## spell). The machine that decides what becomes of those does it (see ThingNet).
@@ -90,6 +111,10 @@ static func heed_clicks(w: Wizard) -> void:
 	var rec := w.pad.record
 	if rec.watch_next:
 		w.watch_asked.emit()
+	if rec.sacrifice != "" and not w.dead and (not Net.online() or Net.is_host()):
+		var arena := w.get_parent() as Arena
+		if arena != null:
+			arena.sacrifice_page(w, rec.sacrifice)
 	if rec.tapped.is_empty() or w.dead:
 		return
 	Flare.snuff_near(w.get_tree(), rec.tapped[0], 0.0)

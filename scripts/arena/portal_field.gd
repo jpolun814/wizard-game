@@ -51,7 +51,11 @@ var _waves: Array = []     # each wave's portals as settled, from the first
 var _hurry := 1.0          # the match's when they were settled: the walls move by it
 
 
-func _process(delta: float) -> void:
+func _ready() -> void:
+	add_to_group("portal_fields")
+
+
+func _physics_process(delta: float) -> void:
 	_sync()
 	_since_count += delta
 	if _since_count >= 0.5 and not stable:
@@ -65,6 +69,7 @@ func _process(delta: float) -> void:
 		_recent[body] -= delta
 		if _recent[body] <= 0.0 or not is_instance_valid(body):
 			_recent.erase(body)
+	_carry_shots()
 
 
 ## How many portals the wave that opens at this number brings.
@@ -239,7 +244,7 @@ func _sync() -> void:
 
 ## A shot that flies into a portal comes out of another one, flying the way it was going. (A shot is
 ## not a body, so the portal itself does not notice it.)
-func _physics_process(_delta: float) -> void:
+func _carry_shots() -> void:
 	var portals := open_portals()
 	if portals.size() < 2 or stable:
 		return
@@ -270,10 +275,16 @@ func exit_of(portal: FieldPortal) -> FieldPortal:
 	if others.is_empty():
 		return null
 	var rng := RandomNumberGenerator.new()
-	# (its number in the schedule, which every machine of a match has the same: what an object is
-	# called in memory is not)
-	rng.seed = seed_value + int(seconds * 10.0) + portal.id * 7919
+	# (its number in the schedule, which every machine of a match has the same; using
+	# `seconds * 10` let RTT jitter pick two different fallback exits thousands of px apart, #454)
+	rng.seed = seed_value + portal.id * 7919
 	return others[rng.randi_range(0, others.size() - 1)]
+
+
+## Marks a body as just carried through a portal (e.g. after server reconciliation snapped it to
+## an exit), so it does not immediately bounce back in on the next tick (#454).
+func note_carried(body: Node2D) -> void:
+	_recent[body] = COOLDOWN
 
 
 ## Someone stepped into a portal: they come out of another that is open, if there is one.

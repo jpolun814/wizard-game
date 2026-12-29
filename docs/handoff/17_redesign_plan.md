@@ -124,7 +124,7 @@ three others'", which was true once.
 - **Movement modes:** walking, swimming, flying and climbing as separate small pieces chosen each frame, so `_physics_process` is a few lines that pick one.
 - **`WizardLook`** (it exists for the figure) takes the animation and the overlays.
 - `take_damage`, stamina and the wounds stay in `Wizard`: they are the body.
-- The network sharing (`share`, `_tell_others`, `_follow`) is a separate concern too; see `11_network_play.md` before moving it.
+- The network sharing (`share`, `_tell_others`, `_follow`) is a separate concern too; see GitHub issue `#475` before moving it.
 - The safety net: `parity_check`, `limits_check`, `puppet_swing_check`, `likeness_check`, `lab_revive_check`, `dark_check`, every spell check (statuses are spell effects), `ocean_world_check`,
   `sky_world_check`, and the network checks.
 

@@ -85,8 +85,11 @@ static func strike(thing: Node, damage: float, at: Vector2) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _told(thing_name: String, what: Array) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if Net.server_drives and sender != 1:
+		return
 	if not get_parent().has_node(NodePath(thing_name)):
-		_missed[thing_name] = [what, multiplayer.get_remote_sender_id()]
+		_missed[thing_name] = [what, sender]
 		if _missed.size() > MISSED_KEPT:
 			_missed.erase(_missed.keys()[0])
 		return
@@ -97,6 +100,8 @@ func _told(thing_name: String, what: Array) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _placed(thing_name: String, what: Array) -> void:
+	if Net.server_drives and multiplayer.get_remote_sender_id() != 1:
+		return
 	var thing := _told_of(thing_name)
 	if thing != null:
 		thing.placed(what)

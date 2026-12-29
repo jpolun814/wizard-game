@@ -45,15 +45,9 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
   TrueSkill style rating, so new players move fast at first); the tier, not the number, is shown; AI wizards wear made-up titles for show and never touch the rating. Clients are
   trusted, so a rating is only fair among friends: say so, build no anti-cheat. Order: the custom and competitive split first, then the rating and tier.
 
-## The server (owner, 2026-11-06)
+## The server
 
-- **Decided:** no Steam for now. Friends off the home network will join a dedicated server on a cloud machine (AWS) by address, which the game already does.
-- **Built:** a dedicated server with trusted clients (`-- --server`, `tools/run_server.bat` and `tools/run_client.bat`; `11_network_play.md`).
-- **Not tried:** the "Windows Dedicated Server" export preset (`export_presets.cfg`, `build/WizardServer.exe`): this computer has no export templates. When it is
-  exported, run it with `--headless -- --server`, and make whatever needs art or sound to exist cope (the `Warmup` autoload loads pictures and sounds at start-up).
-  A Linux preset for AWS comes after.
-- **The big step:** the server as referee, running the one true simulation while clients send only their inputs. It touches every spell, the AI and the liquids, so it
-  goes in parts (damage, deaths, page reading and the result first). Ranks only count once this is done.
+Tracked in GitHub issue `#475` (master authoritative server & unified online architecture plan, superseding the retired networking handoff docs and integrating `#358`).
 
 ## Left open by the combo and momentum work (2026-11-18)
 
@@ -86,7 +80,7 @@ proposed so far (a smaller wizard count, a list of the spells held with their sh
 - The network sweep on seed 3 (three early checks fail in a full run, pass alone): issue #6, closed.
 - The AI's own-cast reads now use each spell's level: can-cast check, hand price, gate price, planner costs, and since 2026-12-23 (#203) heals and other spells for itself, the reach its feet count on, Shadow Step's carry and the price of a planned cast. Rivals are still read at level 1 (`brain_threat.gd`, `brain_belief.gd`), by design (the owner's rule for rivals' levels is not built).
 - Spore Puff's cone is grown inside its own effect script (`spore_puff.gd`); the brain reads only pellets and spread for Barbs, which has no level for them.
-- Rivals' levels are not shown on screen (the pickup line spawns over the person's own wizard only) and the brain reads a rival at level 1, as step 10.4 of 32b says (honest default, per 28_server_bot_audit.md).
+- Rivals' levels are not shown on screen (the pickup line spawns over the person's own wizard only) and the brain reads a rival at level 1, as step 10.4 of 32b says (honest default, per GitHub issue `#475`).
 
 ## Spell levels: status at the owner's close (2026-12-13)
 

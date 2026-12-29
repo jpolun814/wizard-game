@@ -1,6 +1,6 @@
 # Godot 4 and GDScript pitfalls (each one has cost time here)
 
-## Network play (see `11_network_play.md`)
+## Network play (see GitHub issue `#475`)
 
 - **A child added later does not take its parent's authority.** `set_multiplayer_authority` on a node reaches the children it has
   then. A `MultiplayerSynchronizer` added afterwards stays with peer 1, so on a client the host overwrote the client's own wizard.

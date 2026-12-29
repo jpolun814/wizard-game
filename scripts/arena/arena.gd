@@ -282,7 +282,7 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 ## WizardHand.read_underfoot), and what a client says of itself decides nothing there.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_read(pickup_name: String) -> void:
-	if Net.server_drives:
+	if Net.server_drives or not Net.is_host():
 		return
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
@@ -295,7 +295,12 @@ func _ask_to_read(pickup_name: String) -> void:
 ## A wizard sacrifices a spell or chant from its book (and all of its copies) into the void for a
 ## flat +10 max stamina heal. In a network game, the host validates and broadcasts it.
 func sacrifice_page(wizard: Wizard, page: String) -> void:
-	if wizard == null or wizard.dead or wizard.ledger.everything or not wizard.ledger.knows(page):
+	if (wizard == null or wizard.dead or wizard.fainted or wizard.asleep or wizard.is_frozen()
+			or wizard.ledger.everything or not wizard.ledger.knows(page)):
+		return
+	if Net.server_drives and not Net.is_host():
+		if wizard.keys != null:
+			wizard.keys.ask_to_sacrifice(page)
 		return
 	if Net.online() and not Net.is_host():
 		_ask_to_sacrifice.rpc_id(1, page)
@@ -306,8 +311,11 @@ func sacrifice_page(wizard: Wizard, page: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_sacrifice(page: String) -> void:
+	if Net.server_drives or not Net.is_host():
+		return
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
-	if asker == null or asker.dead or asker.ledger.everything or not asker.ledger.knows(page):
+	if (asker == null or asker.dead or asker.fainted or asker.asleep or asker.is_frozen()
+			or asker.ledger.everything or not asker.ledger.knows(page)):
 		return
 	sacrifice_page(asker, page)
 
@@ -370,7 +378,7 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 ## machine's to say, as for a page too: they may be on the move there, and their likeness here lags.
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_to_bond(bell_name: String) -> void:
-	if Net.server_drives:
+	if Net.server_drives or not Net.is_host():
 		return
 	var asker := get_node_or_null(WizardNet.name_for(multiplayer.get_remote_sender_id())) as Wizard
 	var bell := get_node_or_null(NodePath(bell_name)) as FamiliarBell

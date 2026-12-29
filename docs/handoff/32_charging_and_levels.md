@@ -121,7 +121,7 @@ Standing order 1 applies. Before touching `scripts/brain/`, read the last sectio
 
 - Ledger copy counts go wherever pages go today (`Net.send` in `WorldPages`; the `book` record).
 - The charge state goes wherever a stroke being drawn goes today (the trail a rival sees, `Pen._drawn`), plus the step count for the outline.
-- Read `11_network_play.md` and `29_authoritative_server.md` first. With the dedicated server, the server decides the step reached at release.
+- Read GitHub issue `#475` first. With the dedicated server, the server decides the step reached at release.
 
 ## 9. Per-spell table (approved 2026-12-13; steps are starting values)
 

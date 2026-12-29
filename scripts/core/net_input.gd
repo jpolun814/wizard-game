@@ -46,6 +46,7 @@ const FIELDS := {
 	"watch_next": [TYPE_BOOL],
 	"tapped": [TYPE_PACKED_VECTOR2_ARRAY],
 	"typed": [TYPE_STRING],
+	"sacrifice": [TYPE_STRING],
 	"cursor": [TYPE_PACKED_VECTOR2_ARRAY],
 }
 
@@ -109,14 +110,15 @@ static func well_formed(data: Variant) -> bool:
 	for key: Variant in data:
 		if not _field_ok(key, data[key]):
 			return false
-	if data.has("typed") and String(data["typed"]).length() > MAX_TYPED:
-		return false
-	if data.has("cursor") and (data["cursor"] as PackedVector2Array).size() > MAX_CURSOR_POINTS:
-		return false
-	if data.has("tapped"):
-		var tapped: PackedVector2Array = data["tapped"]
-		return tapped.size() == 1  # (a tick has one double click at most)
-	return true
+	var typed_ok: bool = not data.has("typed") or String(data["typed"]).length() <= MAX_TYPED
+	var sacrifice_ok: bool = (not data.has("sacrifice")
+		or String(data["sacrifice"]).length() <= MAX_TYPED)
+	var cursor_ok: bool = (not data.has("cursor")
+		or (data["cursor"] as PackedVector2Array).size() <= MAX_CURSOR_POINTS)
+	# (a tick has one double click at most)
+	var tapped_ok: bool = (not data.has("tapped")
+		or (data["tapped"] as PackedVector2Array).size() == 1)
+	return typed_ok and sacrifice_ok and cursor_ok and tapped_ok
 
 
 static func _field_ok(key: Variant, value: Variant) -> bool:

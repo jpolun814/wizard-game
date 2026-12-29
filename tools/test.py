@@ -299,6 +299,7 @@ def _stop_process(proc: subprocess.Popen | None) -> None:
 def _run_net_pair(
     godot: str, run_dir: Path, log_dir: Path, ignores: list[str],
     name: str, serve: list[str], ready: str, roles: tuple[str, str],
+    srv_extra: dict[str, str] | None = None,
 ) -> tuple[list[str], str]:
     """One machine that serves and one that joins it, on this computer. Returns what went wrong
     (nothing when all went well) and the two logs. A role is the check's NET_CHECK_ROLE; a
@@ -306,7 +307,10 @@ def _run_net_pair(
     port = pick_free_port()
     srv_log = log_dir / f"{name}_server.log"
     cli_log = log_dir / f"{name}_client.log"
-    srv_env = isolated_env(run_dir, f"{name}_server", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": roles[0]})
+    srv_vars = {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": roles[0]}
+    if srv_extra:
+        srv_vars.update(srv_extra)
+    srv_env = isolated_env(run_dir, f"{name}_server", srv_vars)
     cli_env = isolated_env(run_dir, f"{name}_client", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": roles[1]})
     srv_proc: subprocess.Popen | None = None
     problems: list[str] = []
@@ -358,6 +362,7 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
     dedicated, first = _run_net_pair(
         godot, run_dir, log_dir, ignores, "net", ["--", "--netserver"],
         "server: waiting for wizards on port", ("", ""),
+        srv_extra={"WIZARD_SEED": "7"},
     )
     friends: list[str] = []
     second = ""
