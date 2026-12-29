@@ -57,7 +57,7 @@ static func facts_for(arena: Arena, peer: int, asker: Wizard, wizard_name: Strin
 			or not asker.ledger.is_settled("insight") or not Net.interest.tells(peer, about)
 			or not pointer.is_finite()  # (no test of how far off it is holds for NAN)
 			or about.center().distance_to(pointer) > InsightTip.REACH
-			or not Net.interest.view_of(arena, asker).has_point(pointer)):
+			or not Net.interest.screen_of(arena, asker).has_point(pointer)):
 		return {}
 	var spells := []
 	for spell_name: String in SpellData.spells:

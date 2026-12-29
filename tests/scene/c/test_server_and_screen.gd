@@ -88,15 +88,10 @@ func test_a_persons_own_drawing_is_not_undone_by_the_servers_older_word() -> voi
 	assert_eq(own.cast_color, Color.BLUE, "in the color of an older one")
 
 
-## What the server's synchronizer brings a wizard about its drawing, as the engine sets it.
+## What the server's atomic NetSnapshot brings a wizard about its drawing.
 func _hear(wizard: Wizard, drawing: bool, color: Color) -> void:
-	var sync := wizard.get_node(^"Sync") as MultiplayerSynchronizer
-	for path: NodePath in sync.replication_config.get_properties():
-		var property := String(path.get_concatenated_subnames())
-		if property.ends_with("casting"):
-			wizard.set(property, drawing)
-		elif property.ends_with("cast_color"):
-			wizard.set(property, color)
+	wizard.net_casting = drawing
+	wizard.net_cast_color = color
 
 
 ## A stroke that is right and costs too much is a miss, as it is for a person alone (#339).

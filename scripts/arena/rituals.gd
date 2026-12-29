@@ -75,7 +75,7 @@ func said(speaker: Wizard, id: String, acc: float, unfinished: bool) -> bool:
 		return false
 
 	arena.show_chant(String(speaker.name))
-	Net.send(arena, &"show_chant", [String(speaker.name)])
+	NetSend.seeing(arena, speaker, &"show_chant", [String(speaker.name)])
 	grant(speaker, id, power)
 	match id:
 		"rift":

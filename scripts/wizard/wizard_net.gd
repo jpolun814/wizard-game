@@ -70,54 +70,74 @@ static func dice(w: Wizard) -> RandomNumberGenerator:
 	return w.dice_rng
 
 
-## Shows this wizard to the other machines in the same scene: a MultiplayerSynchronizer sends what
-## they need to draw it from the
-## machine that drives it, many times a second. Things that change now and then are sent only when
-## they change.
+## Marks this wizard as shared over the network (#475 Phase C).
+## Visible wizards' state travels inside the server's atomic 20 Hz delta-compressed NetSnapshot
+## packet instead of a per-wizard 60 Hz MultiplayerSynchronizer, eliminating split-channel #308
+## races and own-wizard prediction stomping.
 static func share(w: Wizard) -> void:
-	var config := SceneReplicationConfig.new()
-	# (under the dedicated server a rival's stamina is private: Insight asks, see RevealNet)
-	var always := ["net_position", "net_velocity", "net_facing", "stamina", "max_stamina",
-		"net_cast_color", "net_casting"]
-	if Net.online():
-		always.erase("stamina")
-		always.erase("max_stamina")
-	for property: String in always:
-		config.add_property(NodePath(".:" + property))
-		config.property_set_replication_mode(NodePath(".:" + property),
-			SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for property in ["dead", "fainted", "shown_anim", "shown_stroke", "marks", "shown_states",
-		"gone", "modulate", "look", "shown_words", "look_dir", "veil"]:
-		config.add_property(NodePath(".:" + property))
-		config.property_set_replication_mode(NodePath(".:" + property),
-			SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
-	var sync := MultiplayerSynchronizer.new()
-	sync.name = "Sync"
-	sync.root_path = NodePath("..")
-	sync.replication_config = config
-	# nothing is sent to a machine that has not got this scene yet, and under the dedicated server
-	# nothing of a wizard that machine's person could not see (see Interest)
-	# (a person's own wizard stays in the sync: the rpcs to their machine go through the node)
-	sync.visibility_update_mode = MultiplayerSynchronizer.VISIBILITY_PROCESS_PHYSICS
-	sync.add_visibility_filter(
-		func(peer: int) -> bool: return Net.is_here(peer) and Net.interest.tells(peer, w))
-	Net.scenes_changed.connect(sync.update_visibility)
-	# a node added later does not take its parent's driver by itself
-	sync.set_multiplayer_authority(w.get_multiplayer_authority())
-	w.add_child(sync)
-	sync.update_visibility()
+	w.shared = true
+	if w.interp == null:
+		w.interp = NetInterp.new()
 
 
-## Re-evaluates every shared wizard's synchronizer visibility filter right after Interest.refresh()
-## so Godot's replication matches snap["shown"] on the same physics tick (#308).
-static func update_visibility(arena: Arena) -> void:
-	for node in arena.get_tree().get_nodes_in_group("wizards"):
-		var w := node as Wizard
-		if w == null:
-			continue
-		var sync := w.get_node_or_null("Sync") as MultiplayerSynchronizer
-		if sync != null:
-			sync.update_visibility()
+## Packs a visible wizard's replicated state for inclusion in an atomic NetSnapshot packet.
+static func body_snapshot(w: Wizard) -> Dictionary:
+	return {
+		"pos": w.global_position,
+		"vel": w.velocity,
+		"facing": w.facing,
+		"anim": String(w.shown_anim),
+		"marks": w.marks,
+		"states": w.shown_states if Net.online() else shown_states_of(w),
+		"stroke": w.shown_stroke,
+		"look": w.look,
+		"words": w.shown_words,
+		"veil": w.veil,
+		"mod": w.modulate,
+		"dead": w.dead,
+		"fainted": w.fainted,
+		"gone": w.gone,
+		"cast_color": w.cast_color,
+		"casting": w.casting,
+		"look_dir": w.look_dir,
+	}
+
+
+## Applies a sampled NetSnapshot body dictionary to a remote likeness.
+static func apply_body(w: Wizard, body: Dictionary) -> void:
+	if body.is_empty():
+		return
+	var pos: Vector2 = body.get("pos", w.global_position)
+	var vel: Vector2 = body.get("vel", Vector2.ZERO)
+	w.net_position = pos
+	w.net_velocity = vel
+	w.net_facing = float(body.get("facing", w.net_facing))
+	w.shown_anim = StringName(body.get("anim", String(w.shown_anim)))
+	w.marks = int(body.get("marks", w.marks))
+	if body.has("states"):
+		w.shown_states = body["states"]
+	if body.has("stroke"):
+		w.shown_stroke = body["stroke"]
+	if body.has("look"):
+		w.look = String(body["look"])
+	if body.has("words"):
+		w.shown_words = String(body["words"])
+	if body.has("veil"):
+		w.veil = int(body["veil"])
+	if body.has("mod"):
+		w.modulate = body["mod"]
+	if body.has("dead"):
+		w.dead = bool(body["dead"])
+	if body.has("fainted"):
+		w.fainted = bool(body["fainted"])
+	if body.has("gone"):
+		w.gone = bool(body["gone"])
+	if body.has("cast_color"):
+		w.net_cast_color = body["cast_color"]
+	if body.has("casting"):
+		w.net_casting = bool(body["casting"])
+	if body.has("look_dir"):
+		w.look_dir = body["look_dir"]
 
 
 ## On the machine that drives the wizard: what the others are sent (see share).
@@ -182,9 +202,13 @@ static func thinned(points: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## A likeness glides to where its wizard is, or jumps there when it went far at once, and falls when
-## its wizard does.
+## A likeness follows its wizard from the atomic NetSnapshot interpolation buffer (or snaps if it
+## jumped far, such as through a portal or when entering visibility).
 static func follow(w: Wizard) -> void:
+	if w.interp != null and not w.interp.is_empty():
+		var sampled := w.interp.sample(Net.render_tick())
+		if not sampled.is_empty():
+			apply_body(w, sampled)
 	w.bear.follow(w.marks & Wizard.WILD != 0)
 	w.golem.follow(w.marks & Wizard.GOLEM != 0)
 	w.velocity = w.net_velocity  # (what its animation reads)
@@ -194,7 +218,7 @@ static func follow(w: Wizard) -> void:
 		w.global_position = w.net_position
 		w.reset_physics_interpolation()
 	else:
-		w.global_position = w.global_position.lerp(w.net_position, Wizard.GLIDE)
+		w.global_position = w.net_position
 	if w.dead:
 		WizardBody.pass_away(w)
 	w.queue_redraw()

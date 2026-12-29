@@ -217,27 +217,44 @@ func test_net_gate_still_stops_a_flood() -> void:
 func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 	var line := NetSnapshot.Line.new()
 	var held := NetSnapshot.Held.new()
+	var body1 := {
+		"pos": Vector2(50, 60), "vel": Vector2(0, 0), "facing": 1.0,
+		"anim": "idle", "marks": 0, "states": {}, "stroke": PackedVector2Array(),
+		"look": "classic", "words": "", "veil": 0, "mod": Color.WHITE,
+		"dead": false, "fainted": false, "gone": false,
+		"cast_color": Color.WHITE, "casting": false, "look_dir": Vector2.RIGHT,
+	}
 	var s1 := NetSnapshot.plain(
 		3, 1, {"position": Vector2(10, 20), "stamina": 100.0},
-		{2: [Vector2(50, 60), Vector2(0, 0)]},
-		PackedStringArray(["P1", "P2"]), PackedStringArray(), [], {}, {}
+		{"Seat1": body1},
+		PackedStringArray(["Seat0", "Seat1"]), PackedStringArray(), [], {}, {}
 	)
 	var p1 := line.pack(s1)
 	var d1: Variant = NetSnapshot.decode(p1, held.snaps)
 	assert_not_null(d1)
+	assert_eq(d1["bodies"]["Seat1"]["pos"], Vector2(50, 60))
 	held.keep(d1)
 	line.ack(3)
 
+	var body2 := body1.duplicate()
+	body2["pos"] = Vector2(55, 60)
+	body2["vel"] = Vector2(10, 0)
 	var s2 := NetSnapshot.plain(
 		6, 4, {"position": Vector2(14, 20), "stamina": 100.0},
-		{2: [Vector2(55, 60), Vector2(10, 0)]},
-		PackedStringArray(["P1", "P2"]), PackedStringArray(), [], {}, {}
+		{"Seat1": body2},
+		PackedStringArray(["Seat0", "Seat1"]), PackedStringArray(), [], {}, {},
+		{"stamina": 72.0, "max_stamina": 100.0, "states": {"wet": 2.0}}
 	)
 	var p2 := line.pack(s2)
+	# Delta should be smaller than full snapshot when only pos/vel changed
+	assert_lt(p2.size(), p1.size() + 32)
 	var d2: Variant = NetSnapshot.decode(p2, held.snaps)
 	assert_not_null(d2)
 	assert_eq(d2["tick"], 6)
 	assert_eq(d2["own"]["position"], Vector2(14, 20))
+	assert_eq(d2["bodies"]["Seat1"]["pos"], Vector2(55, 60))
+	assert_eq(d2["bodies"]["Seat1"]["look"], "classic")
+	assert_eq(d2["watch_hud"]["stamina"], 72.0)
 	# Delta referencing unknown baseline is safely dropped.
 	assert_null(NetSnapshot.decode(p2, {}))
 	# Non-finite values are rejected.
@@ -245,6 +262,24 @@ func test_net_snapshot_full_delta_and_loss_recovery() -> void:
 		9, 7, {"position": Vector2(NAN, 0)}, {}, PackedStringArray(), PackedStringArray(), [], {}, {}
 	)
 	assert_null(NetSnapshot.decode(NetSnapshot.pack(bad), {}))
+
+
+func test_net_interp_buffer_interpolates_and_snaps() -> void:
+	var interp := NetInterp.new()
+	assert_true(interp.is_empty())
+	interp.push(3, {"pos": Vector2(0, 0), "vel": Vector2(100, 0), "facing": 1.0, "anim": "run"})
+	interp.push(6, {"pos": Vector2(30, 0), "vel": Vector2(100, 0), "facing": 1.0, "anim": "idle"})
+	# Out-of-order sample is ignored
+	interp.push(4, {"pos": Vector2(999, 0), "vel": Vector2.ZERO, "facing": -1.0, "anim": "death"})
+	var mid := interp.sample(4.5)
+	assert_almost_eq((mid["pos"] as Vector2).x, 15.0, 0.01)
+	assert_eq(mid["anim"], "run")
+	# Teleport jump snaps cleanly instead of lerping
+	interp.push(9, {"pos": Vector2(1000, 0), "vel": Vector2.ZERO, "facing": -1.0, "anim": "idle"})
+	assert_eq(interp.sample(7.5)["pos"], Vector2(1000, 0))
+	# Clear empties the buffer
+	interp.clear()
+	assert_true(interp.is_empty())
 
 
 func test_wizard_predict_agrees() -> void:

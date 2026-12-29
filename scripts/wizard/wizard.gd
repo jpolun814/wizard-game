@@ -301,6 +301,10 @@ var net_cast_color := Color.WHITE:
 		if color != net_cast_color and not (casting and WizardNet.is_mine(self)):
 			cast_color = color
 		net_cast_color = color
+# true for a seat's wizard shared over the network (set by WizardNet.share; replaces Sync node)
+var shared := false
+# client-side interpolation buffer fed by atomic NetSnapshot packets (#475 Phase C)
+var interp: NetInterp = null
 # the machine that drives this wizard, as a peer id; 0 for this machine. Set before the wizard
 # enters the tree
 var peer := 0

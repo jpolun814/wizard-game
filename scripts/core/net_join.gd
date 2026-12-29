@@ -79,7 +79,9 @@ extends RefCounted
 ## where they are drawn. Net adds `_kicked` to tell a dropped player why (#460).
 ## 20 (2026-12-29): Phase B (#475): friend-hosting and `--server` (OK_UNMANNED) are retired; boot
 ## dyes validate hex colors; seat names are uniform (`Seat<k>`); Arena drops `spawn_seen`.
-const PROTOCOL := 20
+## 21 (2026-12-29): Phase C (#475): atomic NetSnapshot carries full Seat<k> body dicts and
+## `watch_hud`; wizard MultiplayerSynchronizer removed; turret shots replicate via Mob._shot_at.
+const PROTOCOL := 21
 const REFUSED := "update the game"
 const STARTED := "A match has already started."
 const OK_SERVER := "ok, dedicated server"

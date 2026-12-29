@@ -65,7 +65,7 @@ func add_to_void(page: String, copies: int) -> void:
 		timer = WAIT_SECONDS
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if state == IDLE:
 		return
 	timer = maxf(timer - delta, 0.0)
@@ -130,8 +130,9 @@ func erupt(launches: Array) -> void:
 		Sfx.cue("arrival_portal", "portal_open", origin, -2.0)
 	_close_visual()
 	for item: Dictionary in launches:
+		var land_at: Vector2 = item.get("to", Vector2.INF)
 		VoidPage.launch(world, String(item["name"]), String(item["page"]),
-			int(item["copies"]), origin, item["vel"] as Vector2)
+			int(item["copies"]), origin, item["vel"] as Vector2, land_at)
 
 
 func _build_launches() -> Array:
@@ -141,11 +142,13 @@ func _build_launches() -> Array:
 		_serial += 1
 		var angle := rng.randf_range(-ERUPT_HALF_ANGLE, ERUPT_HALF_ANGLE) - PI * 0.5
 		var speed := rng.randf_range(ERUPT_SPEED_MIN, ERUPT_SPEED_MAX)
+		var vel := Vector2.from_angle(angle) * speed
 		out.append({
 			"name": "VoidPage%d" % _serial,
 			"page": entry["page"],
 			"copies": entry["copies"],
-			"vel": Vector2.from_angle(angle) * speed,
+			"vel": vel,
+			"to": VoidPage.predict_landing(world, global_position, vel),
 		})
 	return out
 

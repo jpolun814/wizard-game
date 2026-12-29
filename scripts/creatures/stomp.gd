@@ -79,7 +79,7 @@ func land() -> void:
 	var at := mob.reaching.at(mob.global_position)
 	show_landing(mob.global_position, facing)
 	if Blows.is_everyones(mob):
-		Net.send(mob, &"_stomped", [mob.global_position, facing])
+		NetSend.near(mob, &"_stomped", mob.global_position, [mob.global_position, facing])
 	for group: String in ["walls", "rocks"]:
 		for thing: Node2D in tree.get_nodes_in_group(group):
 			_break(thing, blow.shapes(), at)

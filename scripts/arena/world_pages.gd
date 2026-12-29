@@ -419,7 +419,7 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 	var name := "Spoils" + whose
 	if not held.is_empty():
 		lay_spoils(name, held, spot)
-		Net.send(world, &"_lay_spoils", [name, held, spot])
+		NetSend.persistent(world, world, &"_lay_spoils", spot, [name, held, spot])
 	# the familiar's bell lies apart from the book, so a player can take it or leave it
 	# (33_familiars.md)
 	var school: String = ledger.familiar
@@ -433,7 +433,7 @@ func leave_book(ledger: Ledger, from: Vector2, whose: String) -> Vector2:
 		at = _cluster_spots(spot, 1, 3, true)[0]
 	var bell_name := "Bell" + whose + "_fallen"
 	lay_bell(bell_name, school, at, whose)
-	Net.send(world, &"_lay_bell", [bell_name, school, at, whose])
+	NetSend.persistent(world, world, &"_lay_bell", at, [bell_name, school, at, whose])
 	return at
 
 

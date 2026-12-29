@@ -70,7 +70,7 @@ func _physics_body(delta: float) -> void:
 		"sleeping":
 			if _phase <= 0.0:
 				var seed_value := _wakes.randi()
-				Net.send(self, &"_wake", [seed_value])
+				NetSend.near(self, &"_wake", global_position, [seed_value])
 				_wake(seed_value)
 		"rumbling":
 			_shake(0.04)

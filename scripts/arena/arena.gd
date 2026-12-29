@@ -275,7 +275,16 @@ func read_page(pickup: PagePickup, wizard: Wizard) -> void:
 	if pickup.drawn_on_read():
 		carried = (self as World).pages.draw(pickup, wizard.ledger)
 	_page_read(String(pickup.name), String(wizard.name), carried)
-	Net.send(self, &"_page_read", [String(pickup.name), String(wizard.name), carried])
+	if Net.online():
+		for peer: int in Net.peers_here():
+			if peer == wizard.peer:
+				_page_read.rpc_id(peer, String(pickup.name), String(wizard.name), carried)
+			elif Net.interest.tells(peer, wizard) or Net.interest.sees_point(peer, pickup.global_position):
+				# Nearby viewers see the pickup vanish and pose play without leaking private spellbooks
+				_page_read.rpc_id(peer, String(pickup.name), String(wizard.name), [])
+			else:
+				# Distant peers only remove the pickup so world state stays clean
+				_page_read.rpc_id(peer, String(pickup.name), "", [])
 
 
 ## A wizard sacrifices a spell or chant from its book (and all of its copies) into the void for a
@@ -289,13 +298,21 @@ func sacrifice_page(wizard: Wizard, page: String) -> void:
 			wizard.keys.ask_to_sacrifice(page)
 		return
 	_page_sacrificed(String(wizard.name), page)
-	Net.send(self, &"_page_sacrificed", [String(wizard.name), page])
+	if Net.online():
+		for peer: int in Net.peers_here():
+			if peer == wizard.peer:
+				_page_sacrificed.rpc_id(peer, String(wizard.name), page)
+			elif Net.interest.tells(peer, wizard):
+				_page_sacrificed.rpc_id(peer, String(wizard.name), "")
 
 
 @rpc("authority", "call_remote", "reliable")
 func _page_sacrificed(wizard_name: String, page: String) -> void:
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
 	if wizard == null or wizard.dead:
+		return
+	if page == "":
+		Sfx.cue("spellbook", "book_close", wizard.center(), -4.0)
 		return
 	var removed := SpellbookCap.sacrifice(wizard.ledger, page)
 	if removed <= 0:
@@ -340,8 +357,8 @@ func _bond(bell: FamiliarBell, wizard: Wizard) -> void:
 	_bond_serial += 1
 	var id := "bond%d" % _bond_serial
 	_bonded(id, String(bell.name), String(wizard.name), bell.school, bell.global_position)
-	Net.send(self, &"_bonded", [id, String(bell.name), String(wizard.name), bell.school,
-		bell.global_position])
+	NetSend.persistent(self, self, &"_bonded", bell.global_position, [id, String(bell.name),
+		String(wizard.name), bell.school, bell.global_position])
 
 
 ## On every machine: a wizard is bonded with the familiar of a bell. The bell goes; the familiar
@@ -409,6 +426,11 @@ func _page_read(pickup_name: String, wizard_name: String, pages: Array = []) -> 
 	if _applied_reads.has(pickup_name):
 		return
 	var pickup := get_node_or_null(NodePath(pickup_name)) as PagePickup
+	if wizard_name == "":
+		if pickup != null:
+			_applied_reads[pickup_name] = true
+			pickup.queue_free()
+		return
 	var wizard := get_node_or_null(NodePath(wizard_name)) as Wizard
 	# (a mirage has no name the machines share, so the one read may not be found here: it gives
 	# nothing, and each machine's own fades as anyone comes near)

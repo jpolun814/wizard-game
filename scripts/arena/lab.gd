@@ -223,16 +223,12 @@ func _add_targets() -> void:
 			_share_target(mob, col)
 
 
-## Under the dedicated server the server's dummies are the real ones: a person's machine shows them,
-## with the health the server says (a person-hosted game keeps its own copies). The turret is a
-## dummy too, but it shoots, so each machine keeps its own turret to show its shots (they harm no
-## one there); only its health follows the server's, or it would take no harm on a screen that
-## hits it.
+## Under the dedicated server all dummies and turrets are server-authoritative: clients show
+## puppets that receive health, position, and turret shots from the server (#475 Phase C).
 func _share_target(mob: Mob, col: int) -> void:
 	mob.name = "Target%d" % col
-	if mob.kind != "turret":
-		mob.puppet = not Net.is_host()
-		mob.net_position = mob.global_position  # (they stand where they are put)
+	mob.puppet = not Net.is_host()
+	mob.net_position = mob.global_position  # (they stand where they are put)
 	var shown := MultiplayerSynchronizer.new()
 	shown.name = &"Shown"
 	var config := SceneReplicationConfig.new()

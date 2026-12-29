@@ -1,41 +1,46 @@
 class_name NetSnapshot
 extends RefCounted
 
-## What the server tells each client about the wizards near it (Stage 3, Slice 4 of
-## docs/handoff/29_authoritative_server.md). The server simulates at 60 ticks a second and sends a
-## snapshot every SEND_EVERY ticks (20 a second).
+## What the server tells each client about the wizards near it (#475 Phase C).
+## The server simulates at 60 ticks a second and sends a snapshot every SEND_EVERY ticks (20 Hz).
+## Each visible wizard's complete replicated state travels inside the same atomic delta-compressed
+## packet, eliminating split-channel visibility races and 60 Hz synchronizer stomping.
 
 const SIM_TICKS_PER_SECOND := 60
 const SEND_EVERY := 3  # ticks between snapshots: 60 / 3 = 20 a second
 const DELAY_TICKS := 2 * SEND_EVERY  # how far behind a client is reckoned to draw others (Interest)
-const MAX_BYTES := 8192
+const MAX_BYTES := 16384
 const MAX_BODIES := 8  # one per seat, at most
 const MAX_NAMES := 16  # wizards named in a list at most (the seats, with room)
 const MAX_NAME := 40  # characters in a wizard's name
 const MAX_ROCKS := 16  # boulders told of at once, at most
 const MAX_STATES := 32  # status bubbles told of at once, at most (there are 28 kinds)
+const MAX_STROKE := 256  # thinned points in a wizard's drawn stroke at most
+const MAX_WORDS := 128  # characters in a wizard's typed chant at most
 const HISTORY := 32  # snapshots each side keeps to take a delta from (1.6 seconds of them)
 # the parts of a snapshot that come whole, and only when they differ from the baseline's
-const WHOLE := ["shown", "fallen", "watch", "rocks", "states"]
+const WHOLE := ["shown", "fallen", "watch", "rocks", "states", "watch_hud"]
 
 ## One snapshot for one client. `tick` is the server's tick; `ack` is the last of that client's
 ## input records the server has applied (the client replays the ones after it); `own` is the
 ## client's own wizard's state (WizardState.snapshot); `bodies` holds the other wizards this client
-## is told of, keyed by peer id, as [position, velocity]. Three lists always come (see Interest):
+## is told of, keyed by uniform Seat<k> name, as a dict of replicated fields. Three lists always
+## come (see Interest):
 ## `shown`, the names of the wizards this client is told of (a likeness not named is not drawn);
 ## `fallen`, the names of every wizard that has fallen, seen or not, since a match ends on who is
 ## left; and `watch`, once this client's own wizard has fallen, [the name of the wizard whose view
-## it is given, where that wizard is] (empty while it lives).
+## it is given, where that wizard is] (empty while it lives). `watch_hud` carries that watched
+## wizard's stamina/max/states for fallen spectators.
 static func encode(tick: int, ack: int, own: Dictionary, bodies: Dictionary,
 	shown := PackedStringArray(), fallen := PackedStringArray(), watch := [],
-	rocks := {}, states := {}) -> PackedByteArray:
-	return pack(plain(tick, ack, own, bodies, shown, fallen, watch, rocks, states))
+	rocks := {}, states := {}, watch_hud := {}) -> PackedByteArray:
+	return pack(plain(tick, ack, own, bodies, shown, fallen, watch, rocks, states, watch_hud))
 
 
 ## The whole snapshot as plain data: what is packed, and what a later snapshot is told apart from.
 static func plain(tick: int, ack: int, own: Dictionary, bodies: Dictionary,
 	shown: PackedStringArray, fallen: PackedStringArray, watch: Array, rocks: Dictionary,
-	states: Dictionary) -> Dictionary:
+	states: Dictionary, watch_hud := {}) -> Dictionary:
 	# (a state with no end, such as the waiting room's endless stamina, has an infinite clock: it
 	# goes as -1, the clock a state has when it has none)
 	var clocks := {}
@@ -43,7 +48,8 @@ static func plain(tick: int, ack: int, own: Dictionary, bodies: Dictionary,
 		var seconds := float(states[name])
 		clocks[name] = seconds if is_finite(seconds) and seconds < 1.0e8 else -1.0
 	return {"tick": tick, "ack": ack, "own": own, "bodies": bodies, "shown": shown,
-		"fallen": fallen, "watch": watch, "rocks": rocks, "states": clocks}
+		"fallen": fallen, "watch": watch, "rocks": rocks, "states": clocks,
+		"watch_hud": watch_hud}
 
 
 ## A snapshot as a packet's bytes, packed with the engine's own compression (plain, it is bigger
@@ -75,12 +81,21 @@ static func pack(whole: Dictionary, base := {}) -> PackedByteArray:
 		var left: Array = []
 		var then: Dictionary = base["bodies"]
 		var here: Dictionary = whole["bodies"]
-		for seat: Variant in here:
-			if not then.has(seat) or then[seat] != here[seat]:
-				moved[seat] = here[seat]
-		for seat: Variant in then:
-			if not here.has(seat):
-				left.append(seat)
+		for wname: Variant in here:
+			if not then.has(wname):
+				moved[wname] = here[wname]
+			else:
+				var prev_body: Dictionary = then[wname]
+				var curr_body: Dictionary = here[wname]
+				var bdiff := {}
+				for field: Variant in curr_body:
+					if not prev_body.has(field) or prev_body[field] != curr_body[field]:
+						bdiff[field] = curr_body[field]
+				if not bdiff.is_empty():
+					moved[wname] = bdiff
+		for wname: Variant in then:
+			if not here.has(wname):
+				left.append(wname)
 		if not moved.is_empty():
 			sent["bodies"] = moved
 		if not left.is_empty():
@@ -110,9 +125,18 @@ static func _patched(delta: Dictionary, held: Dictionary) -> Variant:
 		merged.erase(key)
 	whole["own"] = merged
 	var seats: Dictionary = (base["bodies"] as Dictionary).duplicate()
-	seats.merge(moved, true)
-	for seat: Variant in left:
-		seats.erase(seat)
+	for wname: Variant in moved:
+		var patch: Variant = moved[wname]
+		if not (patch is Dictionary):
+			return null
+		if seats.has(wname) and seats[wname] is Dictionary:
+			var merged_body: Dictionary = (seats[wname] as Dictionary).duplicate()
+			merged_body.merge(patch, true)
+			seats[wname] = merged_body
+		else:
+			seats[wname] = (patch as Dictionary).duplicate()
+	for wname: Variant in left:
+		seats.erase(wname)
 	whole["bodies"] = seats
 	for key: String in WHOLE:
 		whole[key] = delta[key] if delta.has(key) else base[key]
@@ -136,11 +160,14 @@ static func decode(bytes: PackedByteArray, held := {}) -> Variant:
 	var watch: Variant = plain.get("watch", [])
 	var rocks: Variant = plain.get("rocks", {})
 	var states: Variant = plain.get("states", {})
+	var watch_hud: Variant = plain.get("watch_hud", {})
 	if (not _names(shown) or not _names(fallen) or not _watch_ok(watch)
-			or not _rocks_ok(rocks) or not _states_ok(states)):
+			or not _rocks_ok(rocks) or not _states_ok(states)
+			or not (watch_hud is Dictionary and _finite(watch_hud))):
 		return null
 	return {"tick": plain["tick"], "ack": plain["ack"], "own": plain["own"], "bodies": bodies,
-		"shown": shown, "fallen": fallen, "watch": watch, "rocks": rocks, "states": states}
+		"shown": shown, "fallen": fallen, "watch": watch, "rocks": rocks, "states": states,
+		"watch_hud": watch_hud}
 
 
 static func _unpack(bytes: PackedByteArray, held: Dictionary) -> Variant:
@@ -173,18 +200,31 @@ static func _bodies_from(raw: Variant) -> Variant:
 	if not (raw is Dictionary) or (raw as Dictionary).size() > MAX_BODIES:
 		return null
 	var out := {}
-	for seat: Variant in raw:
-		var body: Variant = raw[seat]
-		if typeof(seat) != TYPE_INT or not (body is Array) or (body as Array).size() != 2:
+	for wname: Variant in raw:
+		var body: Variant = raw[wname]
+		if not _body_ok(wname, body):
 			return null
-		var pos: Variant = body[0]
-		var vel: Variant = body[1]
-		if typeof(pos) != TYPE_VECTOR2 or typeof(vel) != TYPE_VECTOR2:
-			return null
-		if not (is_finite(pos.x) and is_finite(pos.y) and is_finite(vel.x) and is_finite(vel.y)):
-			return null
-		out[seat] = [pos, vel]
+		out[wname] = body
 	return out
+
+
+## Validates one wizard entry inside a decoded NetSnapshot's `bodies` dictionary.
+static func _body_ok(wname: Variant, body: Variant) -> bool:
+	if not (wname is String) or (wname as String).length() > MAX_NAME or not (body is Dictionary):
+		return false
+	var b: Dictionary = body
+	if (not b.has("pos") or not b.has("vel")
+			or typeof(b["pos"]) != TYPE_VECTOR2 or typeof(b["vel"]) != TYPE_VECTOR2):
+		return false
+	if b.has("states") and not _states_ok(b["states"]):
+		return false
+	if b.has("stroke") and (not (b["stroke"] is PackedVector2Array)
+			or (b["stroke"] as PackedVector2Array).size() > MAX_STROKE):
+		return false
+	if b.has("words") and (not (b["words"] is String)
+			or (b["words"] as String).length() > MAX_WORDS):
+		return false
+	return _finite(b)
 
 
 static func _watch_ok(watch: Variant) -> bool:
@@ -251,6 +291,13 @@ static func _finite(value: Variant) -> bool:
 		ok = is_finite(value)
 	elif value is Vector2:
 		ok = is_finite(value.x) and is_finite(value.y)
+	elif value is PackedVector2Array:
+		for point: Vector2 in value:
+			if not (is_finite(point.x) and is_finite(point.y)):
+				ok = false
+				break
+	elif value is Color:
+		ok = is_finite(value.r) and is_finite(value.g) and is_finite(value.b) and is_finite(value.a)
 	elif value is Dictionary:
 		for key: Variant in value:
 			if not _finite(value[key]):

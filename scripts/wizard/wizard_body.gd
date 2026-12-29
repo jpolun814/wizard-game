@@ -109,9 +109,7 @@ static func stay_fallen(w: Wizard) -> void:
 ## The person who played this wizard has left the game: it falls where it stands and fades, and
 ## nothing more is heard from it.
 static func abandon(w: Wizard) -> void:
-	var sync := w.get_node_or_null("Sync")
-	if sync != null:
-		sync.queue_free()
+	w.shared = false
 	w.dead = true
 	w.shown_anim = &"death"
 	pass_away(w)

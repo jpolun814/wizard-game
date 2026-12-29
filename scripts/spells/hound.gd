@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	_share -= delta
 	if _share <= 0.0:
 		_share = 0.05
-		Net.send(self, &"_at", [global_position, facing])
+		NetSend.near(self, &"_at", global_position, [global_position, facing])
 
 
 ## Ice, or a Faint, holds it where it is: it only falls and slides, as any creature does. True while
@@ -190,7 +190,7 @@ func _run(delta: float) -> void:
 		carrying = true
 		_path.clear()
 		Sfx.cue("Bloodhound", "take", global_position, -6.0)
-		Net.send(self, &"_took", [page.get_path()])
+		NetSend.near(self, &"_took", global_position, [page.get_path()])
 		return
 	var to := caster.global_position if carrying else page.global_position
 	# (never in mid-air: a new way from there would take the rest of a leap for a drop)
@@ -518,7 +518,7 @@ func _put_down(at: Vector2) -> void:
 	if is_instance_valid(page):
 		page.set_carried(false)
 		page.global_position = at
-		Net.send(self, &"_dropped", [at])
+		NetSend.near(self, &"_dropped", at, [at])
 	page = null
 
 
@@ -532,7 +532,7 @@ func _leave() -> void:
 	_gone = 0.001
 	_take_no_part()
 	if not puppet:
-		Net.send(self, &"_left")
+		NetSend.near(self, &"_left", global_position)
 
 
 ## One on its way out can be met by nothing.

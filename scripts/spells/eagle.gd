@@ -137,7 +137,7 @@ func _carry() -> void:
 			to.y = rider.global_position.y  # no higher here: on at this height
 			if rider.test_move(rider.global_transform, to - rider.global_position):
 				_leave()  # rock or a wall is in the way: it lets go here
-				Net.send(self, &"_let_go")
+				NetSend.near(self, &"_let_go", global_position)
 				return
 		rider.global_position = to
 		rider.velocity = Vector2.ZERO

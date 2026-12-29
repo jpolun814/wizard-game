@@ -18,9 +18,7 @@ func _make_shared(name_str: String, pos: Vector2) -> Wizard:
 	var w: Wizard = WIZARD_SCENE.instantiate()
 	w.name = name_str
 	w.human = false
-	var sync := Node.new()
-	sync.name = "Sync"
-	w.add_child(sync)
+	w.shared = true
 	_lab.add_child(w)
 	w.global_position = pos
 	return w
@@ -30,9 +28,7 @@ func test_interest_filters_distance_sneak_and_secret_spells() -> void:
 	var spot := TestStage.floor_spot(_lab, -10)
 	var own := _lab.player
 	TestStage.reset_wizard(own, spot)
-	var own_sync := Node.new()
-	own_sync.name = "Sync"
-	own.add_child(own_sync)
+	own.shared = true
 
 	var near_rival := _make_shared("NearRival", spot + Vector2(150.0, 0.0))
 	var far_rival := _make_shared("FarRival", spot + Vector2(2500.0, 0.0))
@@ -63,7 +59,7 @@ func test_interest_filters_distance_sneak_and_secret_spells() -> void:
 	assert_true(near_rival.out_of_sight)
 	assert_true(near_rival.dead)
 
-	for extra: Node in [own_sync, near_rival, far_rival, sneak_rival]:
+	for extra: Node in [near_rival, far_rival, sneak_rival]:
 		extra.queue_free()
 	await wait_physics_frames(1)
 

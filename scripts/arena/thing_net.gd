@@ -34,17 +34,27 @@ static func _is_word_of(_thing: Node, sender: int) -> bool:
 	return sender == 1
 
 
-## The machine that decides says what has become of a thing, to all the others.
+## The machine that decides says what has become of a thing, to those who can see it.
 static func tell(thing: Node, what: Array) -> void:
 	var arena := Arena.of(thing)
-	if arena != null:
+	if arena == null:
+		return
+	if thing is Node2D:
+		NetSend.persistent(arena, arena.things, &"_told", (thing as Node2D).global_position,
+			[String(thing.name), what])
+	else:
 		Net.send(arena.things, &"_told", [String(thing.name), what])
 
 
 ## The same for where a thing that walks is now, many times a second.
 static func tell_place(thing: Node, what: Array) -> void:
 	var arena := Arena.of(thing)
-	if arena != null:
+	if arena == null:
+		return
+	if thing is Node2D:
+		NetSend.near(arena.things, &"_placed", (thing as Node2D).global_position,
+			[String(thing.name), what])
+	else:
 		Net.send(arena.things, &"_placed", [String(thing.name), what])
 
 

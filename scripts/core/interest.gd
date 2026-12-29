@@ -36,6 +36,7 @@ var scry := {}
 ## peer id -> the way (an angle) from that person's wizard to the wizard their Hunter's Mark points
 ## at: only the direction is ever sent, never a place
 var hunt_dir := {}
+var _arena: Arena
 var _margin := -1.0
 var _hunts := {}  # peer id -> the physics frame their Hunter's Mark scent ends on
 var _asked := {}  # peer id -> how many times a fallen person asked to watch the next wizard
@@ -84,14 +85,14 @@ func forget(peer: int) -> void:
 	_hunts.erase(peer)
 
 
-## True for a wizard that is told to the machines of a network game (a seat's: it has a
-## synchronizer). A creature that is a wizard is each machine's own and is never named.
+## True for a wizard that is told to the machines of a network game (a seat's: marked shared by
+## WizardNet.share). A creature that is a wizard is each machine's own and is never named.
 static func shared(wizard: Wizard) -> bool:
-	return wizard.get_node_or_null("Sync") != null
+	return wizard.shared
 
 
-## The part of the world this wizard's screen could show, and the margin round it.
-func view_of(arena: Arena, focus: Wizard) -> Rect2:
+## The un-grown visible screen rect for this wizard (no off-screen interest margin).
+func screen_of(arena: Arena, focus: Wizard) -> Rect2:
 	var half := Eyes.HALF
 	var middle := focus.global_position + Eyes.REST
 	var limits := arena.view_limits
@@ -103,7 +104,26 @@ func view_of(arena: Arena, focus: Wizard) -> Rect2:
 		var bottom := limits.end.y - half.y
 		middle.x = (left + right) * 0.5 if left > right else clampf(middle.x, left, right)
 		middle.y = (top + bottom) * 0.5 if top > bottom else clampf(middle.y, top, bottom)
-	return Rect2(middle - half, half * 2.0).grow(margin())
+	return Rect2(middle - half, half * 2.0)
+
+
+## The part of the world this wizard's screen could show, and the margin round it.
+func view_of(arena: Arena, focus: Wizard) -> Rect2:
+	return screen_of(arena, focus).grow(margin())
+
+
+## True when `point` falls inside any window shown to `peer` (grown by `extra` px).
+## Returns true when Interest is not active (solo/local) or no arena has been refreshed yet.
+func sees_point(peer: int, point: Vector2, extra := 0.0) -> bool:
+	if not active or _arena == null:
+		return true
+	var own: Wizard = persons.get(peer)
+	if own == null:
+		return false
+	for window: Rect2 in windows(peer, own, _arena):
+		if window.grow(extra).has_point(point):
+			return true
+	return false
 
 
 ## True when what looks through this wizard's eyes may be told of another wizard: they are in the
@@ -126,6 +146,7 @@ func shows(focus: Wizard, eyes: Eyes, view: Rect2, other: Wizard) -> bool:
 ## Works out, for each person here, which wizards they are told of, and where the camera of a fallen
 ## one is. `people` is peer id -> that person's wizard (null while it is not in this world).
 func refresh(arena: Arena, people: Dictionary) -> void:
+	_arena = arena
 	persons = people
 	seen = {}
 	watch = {}
@@ -206,6 +227,8 @@ static func apply(arena: Arena, shown: PackedStringArray, fallen: PackedStringAr
 		var out := not shown.has(String(wizard.name))
 		if out != wizard.out_of_sight:
 			wizard.out_of_sight = out
+			if out and wizard.interp != null:
+				wizard.interp.clear()
 			WizardShow.show_or_hide(wizard)
 		if not wizard.dead and fallen.has(String(wizard.name)):
 			wizard.dead = true

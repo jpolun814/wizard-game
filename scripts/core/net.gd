@@ -100,6 +100,8 @@ var _gates := NetInput.Gates.new()
 var _ticks := 0
 var _lines := {}  # on the server: peer -> NetSnapshot.Line, what that person has been sent
 var _held := NetSnapshot.Held.new()  # on a person's machine: the snapshots to take deltas from
+var _latest_snap_tick := 0  # newest snapshot server tick received on this client
+var _interp_tick := 0.0  # client render clock in server ticks (trails by DELAY_TICKS)
 var _sent_bytes := 0
 var _sent_count := 0
 # the newest record of this person's that has been sent on the reliable line (see NetInput.due)
@@ -302,6 +304,9 @@ func leave() -> void:
 	# what the last game's server told this machine, or what this machine told its people: a tick or
 	# a peer number (the host is always 1) says something else in the next game
 	_held = NetSnapshot.Held.new()
+	_latest_snap_tick = 0
+	_interp_tick = 0.0
+	NetSend.clear()
 	_lines = {}
 	watching = []
 	_fall_told = null
@@ -397,8 +402,7 @@ func is_here(peer: int) -> bool:
 
 
 ## Calls a method of a node on every other machine in this scene. The node must be at the same path
-## on each of them, as every node
-## of a shared scene is.
+## on each of them, as every node of a shared scene is.
 func send(node: Node, method: StringName, args: Array = []) -> void:
 	if not online():
 		return
@@ -557,11 +561,24 @@ func _address_of(peer: int) -> String:
 	return ""
 
 
+## The server tick the client's entity interpolation buffer samples at (delayed by
+## NetSnapshot.DELAY_TICKS = ~100 ms / 2 snapshot intervals).
+func render_tick() -> float:
+	return _interp_tick
+
+
 ## The server's clock: every SEND_EVERY ticks each person is sent the state of
-## their own wizard and of the others, with the last input record it has applied for them
+## their own wizard and of all visible wizards, with the last input record it has applied for them
 ## (WizardPredict). Each snapshot is taken between two ticks, so all of it is of one moment.
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if online() and not is_host():
+		if _latest_snap_tick > 0:
+			var target := maxf(float(_latest_snap_tick - NetSnapshot.DELAY_TICKS), 0.0)
+			if absf(_interp_tick - target) > float(NetSnapshot.DELAY_TICKS * 2):
+				_interp_tick = target
+			else:
+				_interp_tick += delta * float(NetSnapshot.SIM_TICKS_PER_SECOND)
+				_interp_tick = lerpf(_interp_tick, target, 0.15)
 		# a person's own machine: its records (kept by WizardPredict) go to the server every tick
 		var own := _wizard_of(my_id())
 		# (a line that has just closed still has this machine's wizard for a moment)
@@ -592,26 +609,45 @@ func _physics_process(_delta: float) -> void:
 		if not asker.watch_asked.is_connected(asked):
 			asker.watch_asked.connect(asked)
 	interest.refresh(arena, persons)
-	WizardNet.update_visibility(arena)
+	NetSend.flush_pending(arena, persons.keys())
 	arena.reveal.tell(interest, persons)
+	var all_shared := arena.get_tree().get_nodes_in_group("wizards").filter(Interest.shared)
+	var snapshots := {}
+	for body: Wizard in all_shared:
+		WizardNet.tell_others(body)
+		snapshots[String(body.name)] = WizardNet.body_snapshot(body)
 	var fallen := Interest.fallen_in(arena)
 	for peer: int in persons:
 		var wizard: Wizard = persons[peer]
-		# the persons this one is told of, and only them
+		var own_name := String(wizard.name)
+		# every visible shared wizard (humans and AI), keyed by uniform Seat<k> name
 		var bodies := {}
-		for other: int in persons:
-			var body: Wizard = persons[other]
-			if interest.tells(peer, body):
-				bodies[other] = [body.global_position, body.velocity]
+		for body: Wizard in all_shared:
+			var bname := String(body.name)
+			if bname != own_name and interest.tells(peer, body):
+				bodies[bname] = snapshots[bname]
 		var done := NetInput.queue_in(queues, peer).applied
 		if not _lines.has(peer):
 			_lines[peer] = NetSnapshot.Line.new()
+		var own_state := WizardState.snapshot(wizard)
+		own_state["casting"] = wizard.casting
+		own_state["cast_color"] = wizard.cast_color
+		var watch_hud := {}
+		var watch_info: Array = interest.watch.get(peer, [])
+		if not watch_info.is_empty():
+			var watched := arena.get_node_or_null(NodePath(String(watch_info[0]))) as Wizard
+			if watched != null:
+				watch_hud = {
+					"stamina": watched.stamina,
+					"max_stamina": watched.max_stamina,
+					"states": watched.shown_states,
+				}
 		var packet := (_lines[peer] as NetSnapshot.Line).pack(NetSnapshot.plain(_ticks, done,
-			WizardState.snapshot(wizard), bodies,
+			own_state, bodies,
 			PackedStringArray((interest.seen.get(peer, {}) as Dictionary).keys()), fallen,
-			interest.watch.get(peer, []),
+			watch_info,
 			Boulder.states_near(arena.get_tree(), wizard.global_position, ROCK_REACH),
-			wizard.bubbles.states()))
+			wizard.bubbles.states(), watch_hud))
 		_receive_snapshot.rpc_id(peer, packet)
 		_sent_bytes += packet.size()
 		_sent_count += 1
@@ -639,23 +675,46 @@ func _receive_snapshot(packet: PackedByteArray) -> void:
 	var snap: Variant = NetSnapshot.decode(packet, _held.snaps)
 	if snap == null:
 		return
+	var snap_tick: int = snap["tick"]
+	if snap_tick > _latest_snap_tick:
+		_latest_snap_tick = snap_tick
+		if _interp_tick <= 0.0:
+			_interp_tick = maxf(float(snap_tick - NetSnapshot.DELAY_TICKS), 0.0)
 	_held.keep(snap)
 	if not is_host():
-		_receive_snapshot_ack.rpc_id(1, snap["tick"])
+		_receive_snapshot_ack.rpc_id(1, snap_tick)
 	acked = snap["ack"]
 	watching = snap["watch"]
 	var shown := _the_host()
 	if shown != null and shown.current is Arena:
-		Interest.apply(shown.current as Arena, snap["shown"], snap["fallen"])
+		var arena := shown.current as Arena
+		var bodies: Dictionary = snap["bodies"]
+		for wname: String in bodies:
+			var remote := arena.find_child(wname, true, false) as Wizard
+			if remote != null and not WizardNet.is_mine(remote):
+				if remote.interp == null:
+					remote.interp = NetInterp.new()
+				remote.interp.push(snap_tick, bodies[wname])
+		Interest.apply(arena, snap["shown"], snap["fallen"])
 		for rock_name: String in snap["rocks"]:
-			var rock := shown.current.get_node_or_null(NodePath(rock_name)) as Boulder
+			var rock := arena.get_node_or_null(NodePath(rock_name)) as Boulder
 			if rock != null:
 				var told: Array = snap["rocks"][rock_name]
 				rock.follow(told[0], told[1], told[2],
 					WizardPredict.DELTA * maxf(float(input_ticks - int(snap["ack"])), 0.0))
 	var mine := _wizard_of(my_id())
 	if mine != null:
-		mine.told_states = snap["states"]  # (what the bubbles show of this wizard: see StatusBubbles)
+		var watch_hud: Dictionary = snap.get("watch_hud", {})
+		if mine.dead and not watch_hud.is_empty():
+			mine.stamina = float(watch_hud.get("stamina", mine.stamina))
+			mine.max_stamina = float(watch_hud.get("max_stamina", mine.max_stamina))
+			mine.told_states = watch_hud.get("states", {})
+		else:
+			mine.told_states = snap["states"]  # (what the bubbles show of this wizard: see StatusBubbles)
+		if snap["own"].has("casting"):
+			mine.net_casting = bool(snap["own"]["casting"])
+		if snap["own"].has("cast_color"):
+			mine.net_cast_color = snap["own"]["cast_color"]
 	# (a fallen wizard has nothing left to predict: its screen follows the wizard it is given, and
 	# snapping the body back to the corpse every snapshot would pull the camera with it)
 	if mine != null and not mine.dead:

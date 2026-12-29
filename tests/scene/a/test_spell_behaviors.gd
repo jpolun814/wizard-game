@@ -192,17 +192,15 @@ func test_a_veils_count_goes_down_on_another_machine_too() -> void:
 	driven.veil = 0
 	driven.veil_cool = 0.0
 	WizardNet.share(driven)
-	var sync: MultiplayerSynchronizer = driven.get_node("Sync")
 	var seen: Wizard = WIZARD_SCENE.instantiate()
 	seen.human = false
 	_lab.add_child(seen)
 	seen.set_multiplayer_authority(2)  # (driven elsewhere: a likeness)
 	assert_true(seen.is_likeness())
 	var tell := func() -> void:
-		for property: NodePath in sync.replication_config.get_properties():
-			var synced := property.get_concatenated_subnames()
-			if synced == "veil":
-				seen.veil = driven.veil
+		var snap := WizardNet.body_snapshot(driven)
+		if snap.has("veil"):
+			seen.veil = int(snap["veil"])
 	_lab.spawn_spell("Crimson Veil", "self", driven.center(), 0.0, {}, driven)
 	var blows := driven.veil
 	assert_gt(blows, 1)
@@ -217,4 +215,3 @@ func test_a_veils_count_goes_down_on_another_machine_too() -> void:
 		assert_eq(seen.veil, left)
 	seen.free()
 	driven.veil_cool = 0.0
-	sync.free()

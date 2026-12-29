@@ -495,7 +495,8 @@ func _share_raised(delta: float) -> void:
 	if _master_sync > 0.0:
 		return
 	_master_sync = 0.05
-	Net.send(self, &"_raised_at", [global_position, facing, is_drawing_back()])
+	NetSend.near(self, &"_raised_at", global_position,
+		[global_position, facing, is_drawing_back()])
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -603,6 +604,14 @@ func _shoot(shot: Dictionary, target: Node2D) -> void:
 	var origin := center() + Vector2(facing * _body_size.x * 0.5, -4.0)
 	var at := _quake_target(origin, target.center())
 	EnemyBolt.fire(get_parent(), origin, at, _school_color(), shot["damage"], self)
+	if Blows.is_everyones(self) and not puppet:
+		NetSend.near(self, &"_shot_at", origin, [origin, at, int(shot["damage"])])
+	Sfx.cue("mob_" + kind, "shoot", origin)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _shot_at(origin: Vector2, at: Vector2, dmg: int) -> void:
+	EnemyBolt.fire(get_parent(), origin, at, _school_color(), dmg, self)
 	Sfx.cue("mob_" + kind, "shoot", origin)
 
 
@@ -659,7 +668,7 @@ func take_damage(amount: int, school := "", _shot := false, by: Node = null) -> 
 func _die() -> void:
 	_dead = true
 	if Blows.is_everyones(self) and not puppet:
-		Net.send(self, &"_fell")  # the others' puppets of it fall too
+		NetSend.near(self, &"_fell", global_position)  # the others' puppets of it fall too
 	remove_from_group("mobs")
 	set_physics_process(false)
 	# Shots and spells pass through a body that is already falling over.

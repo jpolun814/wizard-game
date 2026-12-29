@@ -13,18 +13,41 @@ var pickup_name := ""
 var page := ""
 var copies := 1
 var vel := Vector2.ZERO
+var target_spot := Vector2.INF
 var _t := 0.0
 var _sprite: Sprite2D
 var _world: World
 
 
+## Deterministically simulates the landing spot on the server so clients settle at the exact same
+## world position regardless of packet latency or terrain changes mid-flight (#475 Phase C).
+static func predict_landing(world: World, from: Vector2, velocity: Vector2) -> Vector2:
+	var pos := from
+	var v := velocity
+	var t := 0.0
+	var dt := 1.0 / 60.0
+	while t < MAX_FLIGHT:
+		t += dt
+		v.y += GRAVITY * dt
+		var next := pos + v * dt
+		if world != null and world.flies():
+			var box := world.fly_box()
+			if t > 1.1 or not box.grow(-32.0).has_point(next):
+				return next.clamp(box.position + Vector2(40.0, 40.0), box.end - Vector2(40.0, 40.0))
+		elif world != null and v.y > 0.0 and world.in_rock(next + Vector2(0.0, 8.0)):
+			return world.floor_under(pos)
+		pos = next
+	return world.floor_under(pos) if world != null else pos
+
+
 static func launch(world: World, p_name: String, p_page: String, p_copies: int,
-		from: Vector2, velocity: Vector2) -> VoidPage:
+		from: Vector2, velocity: Vector2, land_at := Vector2.INF) -> VoidPage:
 	var vp := VoidPage.new()
 	vp.pickup_name = p_name
 	vp.page = p_page
 	vp.copies = maxi(1, p_copies)
 	vp.vel = velocity
+	vp.target_spot = land_at
 	vp._world = world
 	vp.position = from
 	world.add_child(vp)
@@ -65,6 +88,8 @@ func _physics_process(delta: float) -> void:
 		landed = true
 	position = next
 	if landed:
+		if target_spot != Vector2.INF:
+			position = target_spot
 		_settle()
 
 
