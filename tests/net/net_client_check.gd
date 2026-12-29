@@ -28,7 +28,57 @@ func _start() -> void:
 
 
 func _run() -> void:
-	await _run_person(get_tree())
+	match _role:
+		"seat_shift_leave":
+			await _run_seat_shift_leave(get_tree())
+		"seat_shift_stay":
+			await _run_seat_shift_stay(get_tree())
+		_:
+			await _run_person(get_tree())
+
+
+## First client of the 2-client seat-shift check: enters Lab as Seat0, waits to see Seat1, leaves.
+func _run_seat_shift_leave(tree: SceneTree) -> void:
+	var lab := await _join_the_room(tree)
+	if lab == null:
+		return
+	var saw_other := await _wait_until(tree, 900, func() -> bool:
+		return lab.get_node_or_null(^"Seat1") is Wizard)
+	if not saw_other:
+		_finish("seat_shift_leave never saw Seat1 in Lab (my_seat=%d)" % Net.my_seat)
+		return
+	print("NET_STEP OK seat_shift_leave saw Seat1 (my_seat=%d)" % Net.my_seat)
+	await _step_disconnect(tree)
+
+
+## Second client of the 2-client seat-shift check: enters Lab as Seat1, shifts to Seat0 when
+## Seat0 leaves, verifies no ghost Seat1 / @Seat0@ nodes remain, then enters World 1.
+func _run_seat_shift_stay(tree: SceneTree) -> void:
+	var lab := await _join_the_room(tree)
+	if lab == null:
+		return
+	var saw_zero := await _wait_until(tree, 900, func() -> bool:
+		return lab.get_node_or_null(^"Seat0") is Wizard)
+	if not saw_zero:
+		_finish("seat_shift_stay never saw Seat0 in Lab (my_seat=%d)" % Net.my_seat)
+		return
+	print("NET_STEP OK seat_shift_stay saw Seat0 (my_seat=%d)" % Net.my_seat)
+	var shifted := await _wait_until(tree, 900, func() -> bool:
+		return (Net.my_seat == 0 and lab.player.name == &"Seat0"
+			and lab.get_node_or_null(^"Seat1") == null))
+	if not shifted:
+		_finish("seat_shift_stay failed to shift to Seat0 (my_seat=%d name=%s)" % [
+			Net.my_seat, String(lab.player.name)])
+		return
+	for node: Node in lab.get_children():
+		var n := String(node.name)
+		if n.begins_with("@Seat"):
+			_finish("auto-renamed ghost node found in Lab: %s" % n)
+			return
+	print("NET_STEP OK seat_shift_stay shifted to Seat0 with no ghosts")
+	if not await _enter_world(tree, lab):
+		return
+	await _step_disconnect(tree)
 
 
 ## The person joined to a dedicated server: the room, a match's world and its pages.

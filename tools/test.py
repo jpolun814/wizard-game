@@ -352,6 +352,85 @@ def _run_net_pair(
     return problems, logs
 
 
+def _run_net_seat_shift(
+    godot: str, run_dir: Path, log_dir: Path, ignores: list[str],
+) -> tuple[list[str], str]:
+    """Two real clients join a dedicated server's Lab: Seat0 disconnects, Seat1 must shift to
+    Seat0 with no ghost nodes, then enter World 1 cleanly (#475)."""
+    port = pick_free_port()
+    srv_log = log_dir / "net_shift_server.log"
+    a_log = log_dir / "net_shift_a.log"
+    b_log = log_dir / "net_shift_b.log"
+    srv_env = isolated_env(run_dir, "net_shift_server", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": ""})
+    a_env = isolated_env(run_dir, "net_shift_a", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": "seat_shift_leave"})
+    b_env = isolated_env(run_dir, "net_shift_b", {"WIZARD_PORT": str(port), "NET_CHECK_ROLE": "seat_shift_stay"})
+    srv_proc: subprocess.Popen | None = None
+    a_proc: subprocess.Popen | None = None
+    b_proc: subprocess.Popen | None = None
+    problems: list[str] = []
+    try:
+        with (
+            srv_log.open("w", encoding="utf-8", errors="replace") as sf,
+            a_log.open("w", encoding="utf-8", errors="replace") as af,
+            b_log.open("w", encoding="utf-8", errors="replace") as bf,
+        ):
+            srv_proc = subprocess.Popen(
+                [godot, "--headless", "--path", str(ROOT), "--", "--netserver", "--seed=7"],
+                cwd=ROOT, env=srv_env, stdout=sf, stderr=subprocess.STDOUT, text=True,
+            )
+            if not _wait_for_server_ready(srv_log, srv_proc, "server: waiting for wizards on port", timeout=30.0):
+                problems.append("shift server did not become ready within 30s")
+            else:
+                a_proc = subprocess.Popen(
+                    [godot, "--headless", "--path", str(ROOT), NET_CHECK_SCENE],
+                    cwd=ROOT, env=a_env, stdout=af, stderr=subprocess.STDOUT, text=True,
+                )
+                if not _wait_for_log_line(srv_log, "server: 1 in the room", timeout=30.0):
+                    problems.append("client A did not enter room within 30s")
+                else:
+                    b_proc = subprocess.Popen(
+                        [godot, "--headless", "--path", str(ROOT), NET_CHECK_SCENE],
+                        cwd=ROOT, env=b_env, stdout=bf, stderr=subprocess.STDOUT, text=True,
+                    )
+                    a_exit = a_proc.wait(timeout=NET_CLIENT_TIMEOUT)
+                    b_exit = b_proc.wait(timeout=NET_CLIENT_TIMEOUT)
+                    a_now = a_log.read_text(encoding="utf-8", errors="replace") if a_log.exists() else ""
+                    b_now = b_log.read_text(encoding="utf-8", errors="replace") if b_log.exists() else ""
+                    if "NET_CHECK PASS" not in a_now or a_exit != 0:
+                        problems.append(f"shift client A failed (exit {a_exit})")
+                    if "NET_CHECK PASS" not in b_now or b_exit != 0:
+                        problems.append(f"shift client B failed (exit {b_exit})")
+    except subprocess.TimeoutExpired:
+        problems.append(f"shift timeout ({NET_CLIENT_TIMEOUT}s)")
+    finally:
+        _stop_process(a_proc)
+        _stop_process(b_proc)
+        _stop_process(srv_proc)
+
+    srv_text = srv_log.read_text(encoding="utf-8", errors="replace") if srv_log.exists() else ""
+    a_text = a_log.read_text(encoding="utf-8", errors="replace") if a_log.exists() else ""
+    b_text = b_log.read_text(encoding="utf-8", errors="replace") if b_log.exists() else ""
+    for who, text in (("shift server", srv_text), ("shift client A", a_text), ("shift client B", b_text)):
+        errs = find_engine_errors(text, ignores)
+        if errs:
+            problems.append(f"{len(errs)} {who} errors")
+    logs = (
+        f"=== net_shift SERVER (port {port}) ===\n{srv_text}"
+        f"\n=== net_shift CLIENT A ===\n{a_text}"
+        f"\n=== net_shift CLIENT B ===\n{b_text}"
+    )
+    return problems, logs
+
+
+def _wait_for_log_line(log_path: Path, needle: str, timeout: float = 30.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if log_path.exists() and needle in log_path.read_text(encoding="utf-8", errors="replace"):
+            return True
+        time.sleep(0.2)
+    return False
+
+
 def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> JobResult:
     started = time.perf_counter()
     combined_log = log_dir / "net.log"
@@ -359,9 +438,11 @@ def run_net(godot: str, run_dir: Path, log_dir: Path, ignores: list[str]) -> Job
         godot, run_dir, log_dir, ignores, "net", ["--", "--netserver", "--seed=7"],
         "server: waiting for wizards on port", ("", ""),
     )
-    combined_log.write_text(first, encoding="utf-8")
-    summary = "; ".join(dedicated) or "dedicated server on ENet loopback, 0 errors"
-    return JobResult("net", "net", not dedicated, time.perf_counter() - started, summary, combined_log)
+    shifted, second = _run_net_seat_shift(godot, run_dir, log_dir, ignores)
+    problems = dedicated + shifted
+    combined_log.write_text(f"{first}\n{second}", encoding="utf-8")
+    summary = "; ".join(problems) or "dedicated server + 2-client Lab seat shift on ENet loopback, 0 errors"
+    return JobResult("net", "net", not problems, time.perf_counter() - started, summary, combined_log)
 
 
 def run_soak(

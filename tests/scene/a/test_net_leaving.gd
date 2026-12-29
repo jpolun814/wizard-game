@@ -161,6 +161,27 @@ func test_two_clients_seat_shift_and_fast_scene_transition() -> void:
 	Net.dedicated = false
 
 
+## Real World 1 -> World 2 carryover on the dedicated server when Seat 7 died in World 1:
+## my_seat() is -1, so _place_player(), _stay_out(), and pages.lay() must never index [-1].
+func test_dedicated_server_world2_with_dead_seat7() -> void:
+	var host := TestWorlds.host(self)
+	host.go(TestWorlds.WORLD_SCENE)
+	var world1 := await TestWorlds.built(host)
+	assert_not_null(world1, "World 1 built")
+	# Kill Seat 7 in World 1 so state.vitals[7] is {"alive": false} (no "max"/"stamina" keys).
+	var seat7 := world1.seats[World.WIZARDS - 1]
+	seat7.take_damage(100000)
+	assert_true(seat7.dead, "Seat 7 died in World 1")
+	Net.dedicated = true
+	var world2 := await TestWorlds.next(host, world1, 1, "graveyard")
+	assert_not_null(world2, "World 2 built on dedicated server with dead Seat 7")
+	assert_eq(world2.my_seat(), -1)
+	assert_true(world2.player.dead, "dedicated server anchor stays fallen in World 2")
+	Net.dedicated = false
+	remove_child(host)
+	host.free()
+
+
 ## Turned away: told what a join that failed is told, and nowhere in the host's books.
 func _assert_turned_away(reasons: Array) -> void:
 	await wait_until(func() -> bool: return not reasons.is_empty(), 5.0)
