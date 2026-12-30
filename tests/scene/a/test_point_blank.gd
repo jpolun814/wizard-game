@@ -31,7 +31,8 @@ func test_strikes_whoever_is_closer_than_the_gem() -> void:
 			await wait_physics_frames(2)
 			_cast(spell, caster)
 			await wait_physics_frames(16)
-			assert_true(_lost(rival) > 0 or rival.shove != Vector2.ZERO, "%s at %d" % [spell, gap])
+			assert_true(_lost(rival) > 0 or rival.shove != Vector2.ZERO or rival.is_burning(),
+				"%s at %d" % [spell, gap])
 			_clear_spells(caster)
 			rival.free()
 	caster.free()

@@ -128,8 +128,8 @@ func test_ignite_lights_a_creature() -> void:
 	var victim := _wizard(Vector2(200.0, 0.0))
 	victim.oiled_time = 5.0
 	_shot(Fireball.new(), "Ignite", _lab.player)._on_hit(victim)
-	assert_almost_eq(victim.burning_time, Substances.BURN_SECONDS * Substances.OILED_BURN, 0.1,
-		"lit once: the oil doubles it once")
+	assert_almost_eq(victim.burning_time, Damage.burn_seconds_for("Ignite") * Substances.OILED_BURN,
+		0.1, "lit once: the oil doubles it once")
 	victim.free()
 
 
@@ -469,6 +469,8 @@ func test_a_blow_is_counted_with_its_school_and_before_its_victim_falls() -> voi
 	var me := stats.me
 	var blows := _direct_blows(striker, victim)
 	for spell: String in blows:
+		if int(blows[spell][1]) <= 0:
+			continue  # (Ignite deals its harm through burning, not on impact)
 		TestStage.reset_wizard(victim, _spot)
 		victim.grace = 0
 		stats.me = striker

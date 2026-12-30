@@ -422,7 +422,7 @@ func _page_column(page: Rect2) -> VBoxContainer:
 	area.clip_contents = true
 	_book.add_child(area)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 5)
 	column.size = area.size
 	area.add_child(column)
 	return column
@@ -464,7 +464,7 @@ func _fill(column: VBoxContainer, builder: Callable) -> void:
 		column.remove_child(child)
 		child.queue_free()
 	column.alignment = BoxContainer.ALIGNMENT_BEGIN
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 5)
 	builder.call(column)
 
 
@@ -912,55 +912,6 @@ func _page_incantation(column: VBoxContainer, ritual_id: String) -> void:
 		null, "chant:" + ritual_id)
 
 
-## The states a page puts on someone (a picture each), and the ones it takes off (the same picture
-## with a red cross over it). The mouse resting on one says what the
-## state does.
-func _status_row(applies: Array, removes: Array) -> HFlowContainer:
-	# a row of icons across the foot, so a spell with many states still leaves room for the mouse,
-	# running on to a second row when one will not hold them
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 6)
-	row.add_theme_constant_override("v_separation", 6)
-	for name: String in applies:
-		row.add_child(_status_icon(name, false))
-	for name: String in removes:
-		row.add_child(_status_icon(name, true))
-	return row
-
-
-func _status_icon(name: String, removed: bool) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = _status_picture(name)
-	icon.custom_minimum_size = Vector2(STATUS_ICON, STATUS_ICON)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.mouse_filter = Control.MOUSE_FILTER_STOP
-	var title: String = StatusBubbles.NAMES[name]
-	icon.tooltip_text = (
-		"Removes: %s" % title if removed else "%s\n%s" % [title, StatusBubbles.TIPS[name]]
-	)
-	if removed:
-		icon.self_modulate = Color(1, 1, 1, 0.45)  # dimmed, so the cross over it reads
-		var cross := TextureRect.new()
-		cross.texture = _status_picture("cross")
-		cross.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cross.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cross.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		cross.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.add_child(cross)
-	return icon
-
-
-func _status_picture(name: String) -> AtlasTexture:
-	var picture := AtlasTexture.new()
-	picture.atlas = StatusBubbles.ICONS
-	var size := StatusBubbles.ICON
-	picture.region = Rect2(StatusBubbles.ORDER.find(name) * size, 0.0, size, size)
-	return picture
-
-
 ## The figures of a page, always at its foot just above the page number, so a reader knows where to
 ## look: damage first, then cost.
 ## Lines that are empty are left out.
@@ -975,7 +926,7 @@ func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
 	# the states run the full width of the foot, above the lines, so the level mark and the mouse
 	# keep their room beside the damage and cost lines
 	if not applies.is_empty() or not removes.is_empty():
-		column.add_child(_status_row(applies, removes))
+		column.add_child(SpellbookFoot.status_row(applies, removes, STATUS_ICON))
 	for line: String in lines:
 		if line != "":
 			block.add_child(_ink(line, 20, SUBTLE if line == lines[lines.size() - 1] else TEXT_INK))
@@ -994,7 +945,11 @@ func _foot(column: VBoxContainer, lines: Array, applies := [], removes := [],
 	var margin := Control.new()
 	margin.custom_minimum_size = Vector2(0, 38)  # the room the page number takes
 	if sacrifice_id != "" and not _ledger().everything and _ledger().knows(sacrifice_id):
-		var sac := _sacrifice_button(sacrifice_id)
+		var sac := SpellbookFoot.sacrifice_button(SACRIFICE_ICON, func() -> void:
+			var arena := get_parent() as Arena
+			if arena != null and arena.player != null:
+				arena.sacrifice_page(arena.player, sacrifice_id)
+				refresh())
 		sac.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 		sac.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		sac.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -1023,26 +978,3 @@ static func ritual_cost_line(ritual_id: String) -> String:
 ## give less than it says). Nothing for a chant that does not heal.
 static func ritual_heal_line(ritual_id: String) -> String:
 	return Mending.line_of(ritual_id)
-
-
-## One-click burning-page icon button to sacrifice a spell or chant page.
-func _sacrifice_button(page: String) -> TextureButton:
-	var btn := TextureButton.new()
-	btn.texture_normal = SACRIFICE_ICON
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	btn.ignore_texture_size = true
-	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	btn.custom_minimum_size = Vector2(30.0, 30.0)
-	btn.size = Vector2(30.0, 30.0)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.tooltip_text = "Sacrifice this spell for %d max stamina" % roundi(Ledger.SACRIFICE_HEAL)
-	btn.modulate = Color(1.0, 1.0, 1.0, 0.88)
-	btn.mouse_entered.connect(func() -> void: btn.modulate = Color(1.18, 1.05, 1.05, 1.0))
-	btn.mouse_exited.connect(func() -> void: btn.modulate = Color(1.0, 1.0, 1.0, 0.88))
-	btn.pressed.connect(func() -> void:
-		var arena := get_parent() as Arena
-		if arena != null and arena.player != null:
-			arena.sacrifice_page(arena.player, page)
-			refresh())
-	return btn
