@@ -273,7 +273,8 @@ func _run_clocks(delta: float) -> void:
 	if chant.is_typing() and _typing_disturbed():  # it breaks off the chant
 		chant.close()
 		chant.said_failed[chant.last] = reaction_time()
-	cast_cooldown -= delta
+	if not wizard.pen.active() and hand.pending.is_empty():
+		cast_cooldown -= delta
 	jump_cooldown -= delta
 	settle -= delta
 	scent -= delta
@@ -321,8 +322,13 @@ func _sense(delta: float) -> void:
 func _use_hands() -> void:
 	if cast_cooldown > 0.0 or wizard.pen.active() or not hand.pending.is_empty() or go.committed():
 		return
-	hands.choose()
-	cast_cooldown = reaction_time()
+	var prev_chose := hands.chose
+	var did := hands.choose()
+	if did and (wizard.pen.active() or not hand.pending.is_empty()):
+		cast_cooldown = maxf(reaction_time(),
+			BrainStrokes.cast_gap(hands.chose != prev_chose, skill, slow))
+	else:
+		cast_cooldown = reaction_time()
 
 
 ## The feet: a way by its spells that it is in the middle of, standing while it must, or the best

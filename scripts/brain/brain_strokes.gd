@@ -89,6 +89,22 @@ static func skilled_stroke(spell_name: String, skill: float, slow := 1.0) -> flo
 	return lerpf(usual, minf(quick, usual), clampf(skill, 0.0, 1.0)) * (1.0 + minf(slow, 1.0)) * 0.5
 
 
+## How long a wizard of this skill pauses after finishing a cast before starting the next stroke:
+## shorter when repeating the same spell than when switching to a different one, scaled from the
+## middle (unskilled) to the quick end (most skilled) of recorded play (data/ai/human_limits.json).
+static func cast_gap(switched: bool, skill: float, slow := 1.0) -> float:
+	quickest_stroke("")  # (reads the file)
+	var key := "cast_gap_switch" if switched else "cast_gap_same"
+	var row = _human.get(key)
+	if not (row is Dictionary and row.get("n", 0) >= 3):
+		row = _human.get("cast_gap")
+	if not (row is Dictionary and row.get("n", 0) >= 3):
+		return 0.0
+	var usual := float(row["median"])
+	var quick := float(row["p25"])
+	return lerpf(usual, minf(quick, usual), clampf(skill, 0.0, 1.0)) * (1.0 + minf(slow, 1.0)) * 0.5
+
+
 ## Whether a spell's shape can be pointed from one place at another: some are read only so far off
 ## level, and some are another spell's shape when turned some way.
 static func points_at(spell: Spell, from: Vector2, point: Vector2) -> bool:

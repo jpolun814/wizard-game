@@ -8,6 +8,7 @@ user://received_logs) and prints, with the median and the middle half (25th to 7
 - typing: seconds a letter, from the `typed` records (the chant words as they are typed);
 - reading: from a new page in the book (a `book` record of theirs that adds a spell) to the first cast of that spell (mostly how long until it was wanted);
 - look: how long the book stays open at a new page (Tab reads a page and opens the book at it; the next Tab or Escape shuts it);
+- cast_gap: from a cast to the next mouse button down (no misfire between), split into repeating the same spell and switching to a different one;
 - reaction: from a shot thrown by someone else appearing near the person (a `new` record, a shot, not by the person) or from being hurt
   (a `hit` record on them) to the person's next key or button going down.
 
@@ -62,6 +63,9 @@ def measure(paths):
     reading = []
     reactions = []
     looks = []
+    cast_gaps = []
+    cast_gaps_same = []
+    cast_gaps_switch = []
     for path in paths:
         me = log_reader.this_person(path)
         if me is None:
@@ -73,6 +77,9 @@ def measure(paths):
         last_up = None
         stroke_time = None
         pending_gap = None
+        last_cast_t = None
+        last_cast_spell = None
+        pending_cast_gap = None
         book = None
         new_pages = {}    # spell -> time it came into the book
         typing_prev = None
@@ -96,6 +103,10 @@ def measure(paths):
                         if not held:
                             stroke_start = t
                             downs = []
+                            if last_cast_t is not None:
+                                if 0.0 <= t - last_cast_t <= 15.0:
+                                    pending_cast_gap = (t - last_cast_t, last_cast_spell)
+                                last_cast_t = None
                         held.add(code)
                         downs.append(t)
                     elif code in held:
@@ -107,13 +118,26 @@ def measure(paths):
                             stroke_start = None
                             pending_gap = gap
                             continue
+            elif kind == "misfire" and r["id"] == me:
+                last_cast_t = None
+                pending_cast_gap = None
             elif kind == "cast" and r["id"] == me:
                 spell = r["spell"]
                 if last_up is not None and t - last_up < 0.2 and stroke_time is not None:
                     strokes.setdefault(spell, []).append(stroke_time)
                     if pending_gap is not None:
                         chord_gaps.append(pending_gap)
+                    if pending_cast_gap is not None:
+                        cg, prev_spell = pending_cast_gap
+                        cast_gaps.append(cg)
+                        if spell == prev_spell:
+                            cast_gaps_same.append(cg)
+                        else:
+                            cast_gaps_switch.append(cg)
+                        pending_cast_gap = None
                     last_up = None
+                last_cast_t = t
+                last_cast_spell = spell
                 if spell in new_pages:
                     reading.append(t - new_pages.pop(spell))
             elif kind == "typed":
@@ -136,6 +160,9 @@ def measure(paths):
     return {
         "strokes": {k: spread(v) for k, v in sorted(strokes.items())},
         "chord_gap": spread(chord_gaps),
+        "cast_gap": spread(cast_gaps),
+        "cast_gap_same": spread(cast_gaps_same),
+        "cast_gap_switch": spread(cast_gaps_switch),
         "letter": spread(letters),
         "reading": spread(reading),
         "look": spread(looks),
