@@ -34,6 +34,7 @@ func _ready() -> void:
 	column.add_child(_row("Vertical sync", _toggle("vsync")))
 	column.add_child(_row("Frame rate", _choice("frame_cap", ["Unlimited", "60", "120", "144"])))
 	column.add_child(_heading("Match", 22))
+	column.add_child(_row("Server address", _line_edit("server_address", "Automatic (local server)")))
 	column.add_child(_row("Record play logs", _toggle("record_logs")))
 	column.add_child(_row("Share play logs", _toggle("share_logs")))
 	column.add_child(_heading("Cut-scenes", 22))
@@ -109,3 +110,13 @@ func _choice(key: String, names: Array) -> OptionButton:
 		Sfx.cue("settings", "click")
 		GameSettings.set_value(key, index))
 	return choice
+
+
+func _line_edit(key: String, placeholder: String) -> LineEdit:
+	var field := LineEdit.new()
+	field.text = str(GameSettings.get_value(key))
+	field.placeholder_text = placeholder
+	field.theme_type_variation = &"Inked"
+	field.text_changed.connect(func(value: String) -> void:
+		GameSettings.set_value(key, value.strip_edges()))
+	return field

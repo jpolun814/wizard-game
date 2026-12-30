@@ -23,6 +23,7 @@ var _partner: Wizard
 var _partner_wait := 0.0
 var _wake_in := WAKE_AFTER
 var _exit: FieldPortal
+var _trying_rejoin := false
 
 
 func _init() -> void:
@@ -156,9 +157,63 @@ func _add_exit() -> void:
 	_exit.open()
 
 
+func _exit_tree() -> void:
+	_cleanup_rejoin_signals()
+
+
 func _on_exit_entered(_portal: FieldPortal, body: Node2D) -> void:
 	if body != player or _leaving:
 		return
 	_leaving = true
+	player.movement_enabled = false
+	player.velocity = Vector2.ZERO
+	hold_partner = true
+	if _partner != null and is_instance_valid(_partner):
+		_partner.brain.dormant = true
+		_partner.velocity = Vector2.ZERO
 	state.room_familiar = player.ledger.familiar
+	if not state.return_to_lobby:
+		host.go(WAITING_ROOM)
+		return
+	var address := state.rejoin_address
+	state.return_to_lobby = false
+	state.rejoin_address = ""
+	Net.roster_changed.connect(_on_rejoin_roster)
+	Net.disconnected.connect(_on_rejoin_failed)
+	if address != "":
+		_trying_rejoin = true
+		if Net.join(address) == OK:
+			hud.set_title("Rejoining lobby...")
+			return
+		_trying_rejoin = false
+	if Net.start_local_server() != OK:
+		_cleanup_rejoin_signals()
+		host.go(WAITING_ROOM)
+		return
+	hud.set_title("Offline with AI")
+
+
+func _on_rejoin_roster() -> void:
+	if Net.online() and not Net.is_host() and Net.seat_of(Net.my_id()) >= 0:
+		_cleanup_rejoin_signals()
+		host.go(WAITING_ROOM)
+
+
+func _on_rejoin_failed(reason: String) -> void:
+	if _trying_rejoin:
+		_trying_rejoin = false
+		if reason == Net.NOT_JOINED and Net.start_local_server() == OK:
+			hud.set_title("Server unreachable — offline with AI")
+			return
+		if reason != Net.NOT_JOINED:
+			_cleanup_rejoin_signals()
+			return
+	_cleanup_rejoin_signals()
 	host.go(WAITING_ROOM)
+
+
+func _cleanup_rejoin_signals() -> void:
+	if Net.roster_changed.is_connected(_on_rejoin_roster):
+		Net.roster_changed.disconnect(_on_rejoin_roster)
+	if Net.disconnected.is_connected(_on_rejoin_failed):
+		Net.disconnected.disconnect(_on_rejoin_failed)

@@ -68,6 +68,9 @@ var sparring_level := 0
 # the familiar the person had when they walked between the waiting room and the sparring room, so
 # the bond goes with them (read and cleared by the room entered; "" for none)
 var room_familiar := ""
+# when leaving a lobby into the local personal sparring room, remembers how to rejoin on exit
+var rejoin_address := ""
+var return_to_lobby := false
 var duel_wins := 0
 var duel_losses := 0
 var duel_round := 0

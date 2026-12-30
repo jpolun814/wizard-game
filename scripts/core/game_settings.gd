@@ -31,6 +31,8 @@ const DEFAULTS := {
 	"look": "",
 	# saved favorite wizard looks in the character creator (array of PartsLook strings)
 	"favorite_looks": [],
+	# optional remote server address (empty = launch local loopback --netserver automatically)
+	"server_address": "",
 }
 
 const PATH := "user://options.cfg"  # the file the choices are kept in

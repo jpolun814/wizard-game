@@ -82,7 +82,8 @@ extends RefCounted
 ## 21 (2026-12-29): Phase C (#475): atomic NetSnapshot carries full Seat<k> body dicts and
 ## `watch_hud`; wizard MultiplayerSynchronizer removed; turret shots replicate via Mob._shot_at.
 ## 22 (2026-12-29): #475 review fixes: added Net._said_seat_style, Lab._ready_ack, Arena._node_gone.
-const PROTOCOL := 22
+## 23 (2026-12-29): Phase D (#475): added Net._set_local_pause and Net._shutdown_local.
+const PROTOCOL := 23
 const REFUSED := "update the game"
 const STARTED := "A match has already started."
 const OK_SERVER := "ok, dedicated server"

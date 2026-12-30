@@ -39,15 +39,10 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="SinglePlayer" type="Button" parent="Box/Main"]
+[node name="Play" type="Button" parent="Box/Main"]
 layout_mode = 2
 theme_type_variation = &"Inscription"
-text = "Single player"
-
-[node name="Multiplayer" type="Button" parent="Box/Main"]
-layout_mode = 2
-theme_type_variation = &"Inscription"
-text = "Multiplayer"
+text = "Play"
 
 [node name="Tutorial" type="Button" parent="Box/Main"]
 layout_mode = 2
@@ -68,57 +63,6 @@ text = "Settings"
 layout_mode = 2
 theme_type_variation = &"Inscription"
 text = "Quit"
-
-[node name="Single" type="VBoxContainer" parent="Box"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Play" type="Button" parent="Box/Single"]
-layout_mode = 2
-theme_type_variation = &"Inscription"
-text = "Play"
-
-[node name="Duel" type="Button" parent="Box/Single"]
-layout_mode = 2
-theme_type_variation = &"Inscription"
-text = "Duel"
-
-[node name="SingleBack" type="Button" parent="Box/Single"]
-layout_mode = 2
-theme_type_variation = &"InscriptionBack"
-text = "Back"
-
-[node name="Multi" type="VBoxContainer" parent="Box"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Host" type="Button" parent="Box/Multi"]
-layout_mode = 2
-disabled = true
-theme_type_variation = &"Inscription"
-text = "Host a game"
-
-[node name="JoinRow" type="VBoxContainer" parent="Box/Multi"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Address" type="LineEdit" parent="Box/Multi/JoinRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"Inked"
-placeholder_text = "Type the host's address"
-
-[node name="Join" type="Button" parent="Box/Multi/JoinRow"]
-layout_mode = 2
-theme_type_variation = &"Inscription"
-text = "Join"
-
-[node name="MultiBack" type="Button" parent="Box/Multi"]
-layout_mode = 2
-theme_type_variation = &"InscriptionBack"
-text = "Back"
 
 [node name="Status" type="Label" parent="Box"]
 custom_minimum_size = Vector2(228, 0)

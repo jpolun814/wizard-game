@@ -160,7 +160,9 @@ func toggle_pause() -> void:
 	keep_menu_on_top()
 	# over the spellbook (5) while paused, under the ritual box (10)
 	layer = 8 if _pause.visible else 3
-	get_tree().paused = _pause.visible and not Net.online()
+	if Net.offline_fallback:
+		Net.set_local_pause(_pause.visible)
+	get_tree().paused = _pause.visible and (not Net.online() or Net.offline_fallback)
 
 
 ## The menu stays over the stats screen, which would take its clicks, also when the stats come up

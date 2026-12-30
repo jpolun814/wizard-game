@@ -1,22 +1,17 @@
 class_name Menu
 extends Control
 
-## The first screen: single player (play or a duel), the tutorial, multiplayer (host a game for
-## friends, or join a friend's game by its address), and
-## the library. Playing, hosting and joining all lead to the waiting room, which everyone in the
-## game then shares (see Net).
+## The first screen: one way to play (#358), plus the local Tutorial, Library, Settings, and Quit.
+## Play joins the configured server address (in Settings) or falls back automatically to a local
+## loopback `--netserver` child process with an offline-with-AI notice.
 ## It is the spellbook, open: each choice is an inscription with its sign beside it, and it is
 ## chosen the way a spell is cast, by drawing the
 ## sign with the left mouse button held. (Clicking an inscription, or the keyboard, chooses it too.)
 ## A choice that leads on turns the page.
 
 const WAITING_ROOM := "res://scenes/lab.tscn"
-
 const TUTORIAL := "res://scenes/tutorial.tscn"
-const DUEL := "res://scenes/duel.tscn"
 const LIBRARY := "res://scenes/library.tscn"
-# remembers the last address typed, so a friend's game is one click away next time
-const SETTINGS := "user://settings.cfg"
 
 const SCENERY := "res://art/backgrounds/waiting_room/sky.png"
 ## The sign of each choice is a picture of what it means: one stroke for one player, an 8 for a game
@@ -26,16 +21,9 @@ const SCENERY := "res://art/backgrounds/waiting_room/sky.png"
 ## Pictures the spells already have are
 ## the game's own (see GestureTemplates); the others are drawn here.
 const SHAPES := {
-	"one": [Vector2(0, -50), Vector2(0, 50)],
-	# a 2: the curve over the top, the slant, the base (the duel: two fighters)
-	"two": [Vector2(-35, -22), Vector2(-24, -41), Vector2(0, -50), Vector2(24, -41), Vector2(35, -22),
-		Vector2(24, 2), Vector2(-35, 50), Vector2(36, 50)],
 	# an open book: the spine, a page either side
 	"book": [Vector2(0, 40), Vector2(0, -20), Vector2(-50, -30), Vector2(-50, 30), Vector2(0, 40),
 		Vector2(50, 30), Vector2(50, -30), Vector2(0, -20)],
-	# straight walls and a roof
-	"house": [Vector2(-40, 40), Vector2(-40, -5), Vector2(0, -45), Vector2(40, -5), Vector2(40, 40),
-		Vector2(-40, 40)],
 	# a cog: eight teeth round a ring
 	"gear": [Vector2(0, -38), Vector2(6, -50), Vector2(17, -47), Vector2(17, -34), Vector2(27, -27),
 		Vector2(39, -31), Vector2(45, -21), Vector2(36, -12), Vector2(38, 0), Vector2(50, 6),
@@ -44,16 +32,11 @@ const SHAPES := {
 		Vector2(-27, 27), Vector2(-39, 31), Vector2(-45, 21), Vector2(-36, 12), Vector2(-38, 0),
 		Vector2(-50, -6), Vector2(-47, -17), Vector2(-34, -17), Vector2(-27, -27), Vector2(-31, -39),
 		Vector2(-21, -45), Vector2(-12, -36), Vector2(0, -38)],
-	# a triangle pointing the way back
-	"back": [Vector2(40, -40), Vector2(-40, 0), Vector2(40, 40), Vector2(40, -40)],
 	# a cross, drawn in one stroke: the way out
 	"quit": [Vector2(-40, -40), Vector2(40, 40), Vector2(-40, 40), Vector2(40, -40)],
 }
 const SIGNS := {  # the recognizer's templates that count as each sign
-	"one": ["menu_one"], "two": ["menu_two"],
-		"eight": ["eight_top_cw", "eight_top_ccw", "eight_mid_cw", "eight_mid_ccw"],
-		"book": ["menu_book"], "house": ["menu_house"], "back": ["menu_back"], "quit": ["menu_quit"],
-		"gear": ["menu_gear"],
+	"book": ["menu_book"], "quit": ["menu_quit"], "gear": ["menu_gear"],
 	"arrow": ["arrow", "arrow_r2", "arrow_l", "arrow_l2"], "question": ["question", "question_r"]}
 # how well a stroke must match a sign to choose it: $Q's score, as for a spell (Caster.tolerance)
 const LEAST_SCORE := 0.34
@@ -101,25 +84,16 @@ var _pixel := 4
 var _stroke := PackedVector2Array()
 var _drawing := false
 var _joining := false  # a join is waiting for the host's answer
+var _trying_remote := false  # true when attempting a configured remote server before fallback
 var _busy := false  # a choice has been made and is being carried out
 var _clock := 0.0
 
 
 @onready var _main: VBoxContainer = $Box/Main
-@onready var _single: VBoxContainer = $Box/Single
-@onready var _multi: VBoxContainer = $Box/Multi
-@onready var _alone: Button = $Box/Single/Play
 # kept here: _dress moves the buttons into rows, and a path to them no longer finds them
-@onready var _single_player: Button = $Box/Main/SinglePlayer
-@onready var _multiplayer: Button = $Box/Main/Multiplayer
-@onready var _single_back: Button = $Box/Single/SingleBack
-@onready var _multi_back: Button = $Box/Multi/MultiBack
-@onready var _host: Button = $Box/Multi/Host
-@onready var _address: LineEdit = $Box/Multi/JoinRow/Address
-@onready var _join: Button = $Box/Multi/JoinRow/Join
+@onready var _play: Button = $Box/Main/Play
 @onready var _status: Label = $Box/Status
 @onready var _tutorial: Button = $Box/Main/Tutorial
-@onready var _duel: Button = $Box/Single/Duel
 @onready var _library: Button = $Box/Main/Library
 @onready var _options: Button = $Box/Main/Settings
 @onready var _box: VBoxContainer = $Box
@@ -142,31 +116,15 @@ func _ready() -> void:
 	_show_build()
 	_status.text = Net.farewell
 	Net.farewell = ""
-	var settings := ConfigFile.new()
-	SafeFile.recover(SETTINGS)
-	if settings.load(SETTINGS) == OK:
-		_address.text = settings.get_value("network", "address", "")
-	_alone.pressed.connect(_on_alone)
-	_host.pressed.connect(_on_host)
-	_join.pressed.connect(_on_join)
+	_play.pressed.connect(_on_play)
 	_tutorial.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
 		host.go(TUTORIAL))
-	_duel.pressed.connect(func() -> void:
-		Sfx.cue("menu", "click")
-		host.state.duel_wins = 0
-		host.state.duel_losses = 0
-		host.state.duel_round = 0
-		host.go(DUEL))
 	_library.pressed.connect(func() -> void:
 		Sfx.cue("menu", "click")
 		host.go(LIBRARY))
 	_options.pressed.connect(_open_settings)
 	$Box/Main/Quit.pressed.connect(func() -> void: get_tree().quit())
-	_single_player.pressed.connect(_show_page.bind(_single, _alone, true))
-	_multiplayer.pressed.connect(_show_page.bind(_multi, _host, true))
-	_single_back.pressed.connect(_show_page.bind(_main, _single_player, false))
-	_multi_back.pressed.connect(_show_page.bind(_main, _multiplayer, false))
 	var templates := GestureTemplates.recognizer_templates()
 	for names: Array in SIGNS.values():
 		for template_name: String in names:
@@ -177,7 +135,6 @@ func _ready() -> void:
 			_recognizer.add_template("menu_" + shape_name,
 				Transform2D(Vector2(1, 0), Vector2(0, tall),
 				Vector2.ZERO) * PackedVector2Array(SHAPES[shape_name]))
-	_address.text_submitted.connect(func(_text: String) -> void: _on_join())
 	Net.roster_changed.connect(_on_roster_changed)
 	Net.disconnected.connect(_on_disconnected)
 	_focus_first.call_deferred()
@@ -193,8 +150,8 @@ func _ready() -> void:
 ## The first choice takes the keyboard. Asked for a moment after `_ready`, by a method of the
 ## menu's own, so that a menu freed in its first frame takes the call with it.
 func _focus_first() -> void:
-	if _single_player.is_inside_tree():
-		_single_player.grab_focus()
+	if _play.is_inside_tree():
+		_play.grab_focus()
 
 
 func _process(delta: float) -> void:
@@ -304,8 +261,7 @@ func _lay_out() -> void:
 	_box.position = origin + Vector2(RIGHT_PAGE.position.x + 0.5, 34.0) * _pixel
 	_box.size = Vector2(RIGHT_PAGE.size.x - 6.0, 92.0) * _pixel
 	var sep := _pixel * 3
-	for page: VBoxContainer in [_main, _single, _multi]:
-		page.add_theme_constant_override("separation", sep)
+	_main.add_theme_constant_override("separation", sep)
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_status.custom_minimum_size.x = (RIGHT_PAGE.size.x - 6.0) * _pixel
 	_demo.position = origin + LEFT_PAGE.position * _pixel + Vector2(0.0, 8.0 * _pixel)
@@ -321,7 +277,7 @@ func _lay_out() -> void:
 	_ink.size = window
 	# Keep text size tied to text_px and ensure the widest choice and 6-row page always fit.
 	var letters := Lettering.GRID / 2 * maxi(2, roundi(text_px * 0.65))
-	var sample_font := _single_player.get_theme_font("font")
+	var sample_font := _play.get_theme_font("font")
 	var avail_w := _box.size.x - small_size.x - 14.0
 	while letters > 16:
 		var fits := 6.0 * (sample_font.get_height(letters) + 6.0) + 5.0 * float(sep) <= _box.size.y
@@ -339,30 +295,11 @@ func _lay_out() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not _main.visible:
-		# Esc goes back a page
-		_show_page(_main, _single_player if _single.visible else _multiplayer, false)
-
-
-## Shows one page of inscriptions (the main ones, single player's or multiplayer's), with the
-## keyboard on one of its choices. The book turns its
-## page: forward when the choice leads on, back when it goes back.
-func _show_page(page: VBoxContainer, focus: Button, forward: bool) -> void:
-	if _busy:
-		return
-	if _joining:  # going back while a join waits gives it up
+	if event.is_action_pressed("pause") and _joining:
 		Net.leave()
+		_trying_remote = false
 		_set_waiting(false)
-	Sfx.cue("menu", "click")
-	_status.text = ""
-	_box.visible = false
-	_demo.visible = false
-	_book.play(Spellbook.turn_frames(forward), func() -> void:
-		_main.visible = page == _main
-		_single.visible = page == _single
-		_multi.visible = page == _multi
-		_page_ready()
-		focus.grab_focus())
+		_status.text = ""
 
 
 ## The page is open: its inscriptions are written, and the sign of the first is drawn out on the
@@ -371,8 +308,7 @@ func _page_ready() -> void:
 	_box.visible = true
 	_demo.visible = true
 	_lay_out()
-	var page: VBoxContainer = _main if _main.visible else (_single if _single.visible else _multi)
-	for button in _buttons_in(page):
+	for button in _buttons_in(_main):
 		if _signs.has(button):
 			_show_sign(_signs[button])
 			return
@@ -477,10 +413,8 @@ func _show_sign(sign_name: String) -> void:
 ## Each choice with a sign gets it drawn beside it, small, and shows the larger one on the left page
 ## when the pointer or the keyboard comes to it.
 func _write_signs() -> void:
-	var table := {_single_player: "one", _multiplayer: "eight", $Box/Main/Tutorial: "question",
-		$Box/Main/Library: "book", $Box/Main/Settings: "gear", $Box/Main/Quit: "quit",
-			$Box/Single/Play: "arrow", $Box/Single/Duel: "two", $Box/Multi/Host: "house",
-				$Box/Multi/JoinRow/Join: "arrow", _single_back: "back", _multi_back: "back"}
+	var table := {_play: "arrow", $Box/Main/Tutorial: "question",
+		$Box/Main/Library: "book", $Box/Main/Settings: "gear", $Box/Main/Quit: "quit"}
 	for button: Button in table:
 		_signs[button] = table[button]
 		var row := HBoxContainer.new()
@@ -584,52 +518,51 @@ func _open_settings() -> void:
 	add_child(panel)
 
 
-func _on_alone() -> void:
-	Sfx.cue("menu", "click")
-	host.go(WAITING_ROOM)
-
-
-func _on_host() -> void:
-	Sfx.cue("menu", "click")
-	_status.text = "Use a dedicated server to play online."
-
-
-func _on_join() -> void:
-	Sfx.cue("menu", "click")
-	var address := _address.text.strip_edges()
-	if address == "":
-		_status.text = "Type the address your friend sees in their waiting room."
+func _on_play() -> void:
+	if _joining:
 		return
-	var settings := ConfigFile.new()
-	settings.set_value("network", "address", address)
-	SafeFile.write(SETTINGS, settings.encode_to_text().to_utf8_buffer())
-	if Net.join(address) != OK:
-		_status.text = Net.NOT_JOINED
+	Sfx.cue("menu", "click")
+	var address := str(GameSettings.get_value("server_address")).strip_edges()
+	if address != "":
+		_trying_remote = true
+		_status.text = "Connecting..."
+		if Net.join(address) == OK:
+			_set_waiting(true)
+			return
+	_start_offline_server("")
+
+
+func _start_offline_server(notice: String) -> void:
+	_trying_remote = false
+	if Net.start_local_server() != OK:
+		_set_waiting(false)
+		_status.text = "Could not start the local server."
 		return
-	_status.text = ""
+	_status.text = notice if notice != "" else "Offline with AI"
 	_set_waiting(true)
 
 
 ## While joining, the buttons wait for the answer.
 func _set_waiting(waiting: bool) -> void:
 	_joining = waiting
-	# Back stays: it gives the join up
-	for button: Button in [_alone, _join, _tutorial, _duel, _library, _single_player,
-		_multiplayer]:
+	for button: Button in [_play, _tutorial, _library, _options]:
 		button.disabled = waiting
-	_host.disabled = true
-	_address.editable = not waiting
-	_join.text = "Joining..." if waiting else "Join"
+	_play.text = "Joining..." if waiting else "Play"
 
 
-## The host has given this machine a seat: into the waiting room. (Hosting goes there from _on_host:
-## the roster it makes is not an answer.)
+## The server has given this machine a seat: into the waiting room.
 func _on_roster_changed() -> void:
 	if Net.online() and not Net.is_host() and Net.seat_of(Net.my_id()) >= 0:
+		_trying_remote = false
 		host.go(WAITING_ROOM)
 
 
 func _on_disconnected(reason: String) -> void:
+	if _trying_remote:
+		_trying_remote = false
+		if reason == Net.NOT_JOINED:
+			_start_offline_server("Server unreachable — offline with AI")
+			return
 	_set_waiting(false)
 	_status.text = reason
 	Net.farewell = ""  # said here already

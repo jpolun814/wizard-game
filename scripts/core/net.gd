@@ -23,6 +23,8 @@ signal disconnected(reason: String)  # the game we joined is gone, or could not 
 const PORT := 24565
 const MENU := "res://scenes/menu.tscn"
 const GIVE_UP_MS := 8000  # a host that has not answered a joining game for this long is not there
+# a cold-started local loopback --netserver can take several seconds to boot and load Lab
+const LOCAL_GIVE_UP_MS := 25000
 # once connected, how long the other machine may be silent. Building a world stops a machine
 # answering for several seconds, longer on a slow one; 30 s is ENet's own longest, and in line with
 # other games. A game that is quit says so at once: this is only for one that vanishes.
@@ -61,6 +63,14 @@ var farewell := ""  # why the last game ended, for the first screen to say
 ## seat of its own (all 8 seats are open to humans, empty seats played by brains), drives every
 ## person's wizard, and keeps nothing in the Library.
 var dedicated := false
+## True on a local loopback `--netserver` child process (`--local`), which accepts local-only pause
+## and shutdown RPCs from its single loopback client.
+var local_server := false
+## True on a client connected to its own spawned loopback `--netserver` child process (offline
+## fallback with AI).
+var offline_fallback := false
+## Address last joined by this client (empty when using the local loopback server).
+var last_address := ""
 # peer id -> {"uuid", "address"}: the hidden id and address the server keeps for each connection it
 # let in (a Steam login can later be attached to the uuid). Only the server fills it.
 var connections := {}
@@ -80,6 +90,7 @@ var looks := NetLooks.new(self)  # how each seat looks: a person's look, or one 
 ## them the view of, where it is] (empty while they live).
 var watching: Array = []
 var _fall_told: Wizard  # this person's wizard, once its fall has been shown here
+var _local_child := LocalServer.new()
 var _refusal := ""  # why the host turned away or dropped this machine; outlives the drop
 var _open := true  # whether the host still lets new joiners in (false once a match has started)
 var _scenes := {}  # peer id -> the scene that peer last said it is in
@@ -104,29 +115,12 @@ var _sent_count := 0
 var _sure_tick := 0
 
 
-## The port a game is opened and joined on: the usual one, unless the environment says otherwise
-## (WIZARD_PORT), so that several
-## copies of the game can run side by side on one computer.
 static func _port() -> int:
-	var named := OS.get_environment("WIZARD_PORT")
-	return named.to_int() if named != "" else PORT
+	return LocalServer.port_from_args(PORT)
 
 
-## The AI level the dedicated server uses for every match (set by the admin via WIZARD_AI_LEVEL,
-## defaulting to BrainLevel.DEFAULT; #352).
-static func server_ai_level() -> int:
-	var named := OS.get_environment("WIZARD_AI_LEVEL")
-	return clampi(named.to_int(), 1, BrainLevel.LEVELS) if named != "" else BrainLevel.DEFAULT
-
-
-## An optional fixed world seed passed to the dedicated server (--seed=<n>), or -1 to roll one
-## (#474). Only honored on --netserver so clients cannot force a seed (#352).
 static func server_seed() -> int:
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--seed="):
-			var value := arg.substr(7)
-			return value.to_int() if value.is_valid_int() else -1
-	return -1
+	return LocalServer.seed_from_args()
 
 
 
@@ -145,6 +139,7 @@ func _ready() -> void:
 		# the authoritative server: it drives every person's wizard from the records they send
 		interest.active = true
 		dedicated = true
+		local_server = OS.get_cmdline_user_args().has("--local")
 		Library.dedicated = true
 		_start_dedicated.call_deferred()
 
@@ -163,6 +158,10 @@ func _start_dedicated() -> void:
 		# (typed in the Join box; the port is the default one unless WIZARD_PORT says otherwise)
 		print("server: friends on this network join at %s" % address)
 	print("server: on this computer, join at 127.0.0.1")
+	if local_server:
+		get_tree().create_timer(30.0, true).timeout.connect(func() -> void:
+			if local_server and connections.is_empty():
+				get_tree().quit(0))
 	if OS.get_cmdline_user_args().has("--upnp"):
 		_upnp_thread = Thread.new()
 		_upnp_thread.start(_open_the_router)
@@ -201,6 +200,7 @@ func _open_the_router() -> void:
 
 
 func _exit_tree() -> void:
+	_local_child.stop()
 	# The logs' thread must be waited for before the game ends: the recorders' logs are packed on it
 	# when a world is left (on the pool, a task not waited for at shutdown made the window hang when
 	# it was closed, 2026-12-11; a headless run does not show it). This autoload leaves the tree
@@ -235,6 +235,9 @@ func host() -> Error:
 	_ticks = 0
 	NetLeaving.drop_all(self)  # (the last game's line may still hold the port)
 	var enet := ENetMultiplayerPeer.new()
+	var bind_ip := LocalServer.bind_ip_from_args()
+	if bind_ip != "":
+		enet.set_bind_ip(bind_ip)
 	var error := enet.create_server(_port(), SEATS)
 	if error != OK:
 		return error
@@ -253,6 +256,47 @@ func host() -> Error:
 	return OK
 
 
+## Starts a headless loopback `--netserver` child process and connects this client to it (#475
+## Phase D). Used when no remote server is configured or reachable so solo play runs the exact
+## same server/client pipeline.
+func start_local_server() -> Error:
+	leave()
+	var err := _local_child.start()
+	if err != OK:
+		return err
+	offline_fallback = true
+	last_address = ""
+	var join_err := join("127.0.0.1:%d" % _local_child.port)
+	if join_err != OK:
+		_local_child.stop()
+		offline_fallback = false
+	return join_err
+
+
+## Requests pause/unpause on the local loopback child server only (ignored by remote servers).
+func set_local_pause(paused: bool) -> void:
+	if offline_fallback and online() and not is_host():
+		_set_local_pause.rpc_id(1, paused)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _set_local_pause(paused: bool) -> void:
+	if not local_server or not is_host():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if connections.has(sender):
+		get_tree().paused = paused
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _shutdown_local() -> void:
+	if not local_server or not is_host():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if connections.has(sender):
+		get_tree().quit(0)
+
+
 ## Starts joining the game at an address ("192.168.1.20", or with its port: "203.0.113.5:24565").
 ## The answer comes later, as
 ## connected_to_server on the MultiplayerAPI or as disconnected here.
@@ -265,14 +309,17 @@ func join(address: String) -> Error:
 		host_name = host_name.get_slice(":", 0)
 	if host_name == "":
 		return ERR_INVALID_PARAMETER
+	if not offline_fallback:
+		last_address = address.strip_edges()
 	var peer: MultiplayerPeer
 	(multiplayer as SceneMultiplayer).auth_callback = _on_host_auth  # the host's refusal, if any
 	var enet := ENetMultiplayerPeer.new()
 	var error := enet.create_client(host_name, use_port)
 	if error != OK:
 		return error
-	# a wrong address, or a host that is gone, is known in seconds, not half a minute
-	enet.get_peer(1).set_timeout(0, GIVE_UP_MS / 2, GIVE_UP_MS)
+	# a cold-started local child server gets a wider connect timeout than a remote host
+	var limit_ms := LOCAL_GIVE_UP_MS if offline_fallback else GIVE_UP_MS
+	enet.get_peer(1).set_timeout(0, limit_ms / 2, limit_ms)
 	peer = enet
 	multiplayer.multiplayer_peer = peer
 	roster = []
@@ -286,8 +333,18 @@ func join(address: String) -> Error:
 ## Leaves the game, or closes it for everyone when this machine hosts it. Back to playing alone at
 ## once; what was said before this still reaches the others (see NetLeaving).
 func leave() -> void:
+	var graceful_local := false
+	if online() and offline_fallback and not is_host():
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_shutdown_local.rpc_id(1)
+			graceful_local = true
 	if online():
 		NetLeaving.let_go(self, multiplayer.multiplayer_peer)
+	if graceful_local:
+		_local_child.release()
+	else:
+		_local_child.stop()
+	offline_fallback = false
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	roster = []
 	seat_states = []
@@ -601,6 +658,8 @@ func render_tick() -> float:
 ## their own wizard and of all visible wizards, with the last input record it has applied for them
 ## (WizardPredict). Each snapshot is taken between two ticks, so all of it is of one moment.
 func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	if online() and not is_host():
 		if _latest_snap_tick > 0:
 			var target := maxf(float(_latest_snap_tick - NetSnapshot.DELAY_TICKS), 0.0)
@@ -851,6 +910,9 @@ func _on_peer_disconnected(peer: int) -> void:
 	if connections.has(peer):
 		print("server: disconnected %s" % connections[peer]["uuid"])
 		connections.erase(peer)
+	if local_server and is_host() and connections.is_empty():
+		get_tree().quit(0)
+		return
 	if is_host() and roster.has(peer):
 		if not _open:
 			roster[roster.find(peer)] = 0  # a match is under way: the seat stays, empty
@@ -929,6 +991,8 @@ func _drop(reason: String) -> void:
 	farewell = why
 	_refusal = ""
 	disconnected.emit(why)  # (not `farewell`, which a listener clears while the rest still hear it)
+	if online():
+		return  # a listener (e.g. Sparring fallback) already started a new connection
 	var shown := _the_host()
 	if shown != null and (shown.current == null or shown.current.scene_file_path != MENU):
 		get_tree().paused = false

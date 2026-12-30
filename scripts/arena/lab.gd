@@ -113,6 +113,11 @@ func _wide_room() -> bool:
 	return _scene_name() == "lab" and not state.plain_room
 
 
+## Whether this waiting room displays the door to the local personal sparring room (#358).
+func _has_sparring_door() -> bool:
+	return _scene_name() == "lab" and not state.plain_room and not Net.dedicated
+
+
 ## The waiting room of one person, outside a network game.
 func _on_its_own() -> bool:
 	return _scene_name() == "lab" and not Net.online() and not state.plain_room
@@ -164,11 +169,11 @@ func _begin_encounter(camera: Camera2D) -> void:
 	if _scene_name() == "lab":
 		_add_likeness_mark()
 	_add_ponds()
-	if _on_its_own():
-		# The portal to the sparring room is always open: at the level said last, or level 1 before any is
-		# said.
+	if _has_sparring_door():
+		# The portal to the local personal sparring room is always open: at the level said last,
+		# or level 1 before any is said. Difficulty crystals set only the sparring partner (#358).
 		_open_level_portal(maxi(int(GameSettings.get_value("wall_level")), 1))
-	else:
+	if not _on_its_own():
 		_add_targets()
 	_night = CanvasModulate.new()
 	_night.color = NIGHT
@@ -274,13 +279,21 @@ func _on_level_spoken(level: int) -> void:
 	_open_level_portal(level)
 
 
-## Walking into the portal goes to the sparring room, at the level it was opened at.
+## Walking into the portal goes to the local personal sparring room, at the level it was opened
+## at, cleanly leaving any lobby server slot until the player exits back (#358).
 func _on_level_portal_entered(_portal: FieldPortal, body: Node2D, level: int) -> void:
 	if body != player or _leaving:
 		return
 	_leaving = true
 	state.sparring_level = level
 	state.room_familiar = player.ledger.familiar
+	if Net.online():
+		state.rejoin_address = Net.last_address
+		state.return_to_lobby = true
+		Net.leave()
+	else:
+		state.rejoin_address = ""
+		state.return_to_lobby = false
 	host.go(Sparring.SCENE)
 
 
@@ -293,7 +306,7 @@ func _watch_the_level_zone() -> void:
 	if (_level_portal != null and is_instance_valid(_level_portal) and not _level_portal.monitoring
 			and not here):
 		_level_portal.monitoring = true
-	ritual.level_listens = _on_its_own()  # a level can be said anywhere in this room
+	ritual.level_listens = _has_sparring_door()  # a level can be said anywhere in this room
 	if here and _level_guide == null:
 		_level_guide = LikenessGuide.new()
 		_level_guide.heading = "Chant of the Levels"
@@ -313,7 +326,7 @@ func _in_level_zone() -> bool:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if _on_its_own():
+	if _has_sparring_door():
 		_watch_the_level_zone()
 	if _mark != null and _making == null:
 		_show_guide(_mark.is_near(player.center()))
@@ -524,10 +537,10 @@ func _start_if_all_in() -> void:
 			return peer > 0).is_empty()):
 		return  # a server with nobody in the room does not begin a match
 	Net.set_open(false)  # nobody joins a match under way
-	# on the dedicated server, the server sets one level for the match (WIZARD_AI_LEVEL); among
-	# friends, the wizards play at the average of the players' ratings (#352)
+	# on the dedicated server, the match AI level comes from the average server-side rating of
+	# everyone in the room (#358); among friends, from the reported ratings (#352)
 	if Net.dedicated:
-		state.level = Net.server_ai_level()
+		state.level = NetRatings.match_ai_level(Net.connections, Net.roster)
 	elif not _ratings.is_empty():
 		var total := 0.0
 		for peer in _ratings:
@@ -581,10 +594,13 @@ func _start_for(peer_id: int) -> Vector2:
 	return Vector2(ArenaGen.column_x(col), ArenaGen.surface_y(_cells, col))
 
 
-## The words at the top of the room. The host is told the address their friends type to join.
+## The words at the top of the room. Shows a small offline notice when running on the local
+## loopback fallback server (#358).
 func _title() -> String:
 	var lines := "Waiting room"
-	if Net.online() and Net.is_host():
+	if Net.offline_fallback:
+		lines += "\nOffline with AI"
+	elif Net.online() and Net.is_host():
 		var addresses := NetAddresses.local()
 		if not addresses.is_empty():
 			lines += "\nGive your friends this address: " + ", ".join(addresses)
