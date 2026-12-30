@@ -61,9 +61,9 @@ func test_a_page_reads_what_the_ledger_holds_now() -> void:
 	await wait_seconds(0.3)
 	assert_has(_words_on(book), "NEW!")
 
-	_lab.player.ledger.mark_cast("Ignite")
+	_lab.player.ledger.mark_seen("Ignite")
 	await wait_process_frames(2)
-	assert_does_not_have(_words_on(book), "NEW!", "cast with the book open")
+	assert_does_not_have(_words_on(book), "NEW!", "seen with the book open")
 
 	book._toggle()
 	await wait_seconds(0.3)

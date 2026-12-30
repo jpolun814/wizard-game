@@ -31,9 +31,11 @@ var pages := {}          # page -> how many copies are held (an int; 1 for a pag
 var version := 0
 # page -> level, set by the F1 debug panel only (see set_test_level); never set in a real match
 var test_levels := {}
-# page -> true, for the spells and chants this wizard has cast or said this game (the book marks the
-# ones that are still new)
+# page -> true, for the spells and chants this wizard has cast or said this game
 var cast := {}
+# page -> true, for the spells and chants whose page this wizard has seen in the book (the book
+# marks the ones that have not been seen yet as "NEW!")
+var seen := {}
 # chant id -> true, for the chants that, once said, hold for the rest of the match (see
 # Ledger.LASTING)
 var settled := {}
@@ -87,6 +89,15 @@ func mark_cast(page: String) -> void:
 
 func has_cast(page: String) -> bool:
 	return cast.has(page)
+
+
+## A spell's or chant's page has been seen in the spellbook.
+func mark_seen(page: String) -> void:
+	seen[page] = true
+
+
+func has_seen(page: String) -> bool:
+	return seen.has(page)
 
 
 ## One more copy of a page. A second copy raises the spell's level (level = copies).

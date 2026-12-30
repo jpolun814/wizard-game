@@ -83,6 +83,8 @@ const CHANT_STATES := {"boundless": "unlimited", "rest": "mending", "stitch": "m
 static var _ever_turned := false  # once the person has turned a page, the arrows stop pulsing
 var _spread := 0
 var _closing := false  # told to shut, and still falling shut on the screen
+var _showing_writing := false  # true only while the open spread's text is visible on screen
+var _spread_pages: Array[String] = []  # spell/chant page ids currently shown on _spread
 var _drawn: Array = []  # what of the ledger the pages were last made from (see _ledger_facts)
 var _pages: Array[Callable] = []
 var _page_of := {}  # a spell's name, or "chant:" and a chant's id -> the index of its page
@@ -200,11 +202,11 @@ func refresh() -> void:
 
 
 ## What of the ledger the pages say: the copies and levels (its version), and which spells are still
-## "NEW!". Much changes these without finding a new page (a second copy, a first cast), so the book
+## "NEW!". Much changes these without finding a new page (a second copy, seeing a page), so the book
 ## looks for itself.
 func _ledger_facts() -> Array:
 	var ledger := _ledger()
-	return [ledger.get_instance_id(), ledger.version, ledger.cast.size()]
+	return [ledger.get_instance_id(), ledger.version, ledger.seen.size()]
 
 
 ## The words under the book, and an arrow at each side: how to turn the pages is on the screen.
@@ -373,10 +375,36 @@ static func turn_frames(forward: bool) -> Array:
 
 
 func _set_writing(on: bool) -> void:
+	if not on and _showing_writing:
+		_mark_spread_seen()
+	_showing_writing = on
 	_left.get_parent().visible = on
 	_right.get_parent().visible = on
 	if _index_pad != null and is_instance_valid(_index_pad):
 		_index_pad.visible = on
+
+
+## Marks every spell or chant currently on the open spread as seen, so its "NEW!" badge disappears
+## next time it or the index is shown.
+func _mark_spread_seen() -> void:
+	var ledger := _ledger()
+	if ledger.everything or _spread_pages.is_empty():
+		return
+	var changed := false
+	for page_id in _spread_pages:
+		if not ledger.has_seen(page_id):
+			ledger.mark_seen(page_id)
+			changed = true
+	if changed:
+		_drawn = _ledger_facts()
+
+
+## The spell or chant page id at a given book page index, or "" for non-spell pages.
+func _page_id_at(index: int) -> String:
+	for page_id: String in _page_of:
+		if int(_page_of[page_id]) == index:
+			return page_id
+	return ""
 
 
 ## The open book sits in the middle of the screen; its frame has an empty margin round it, partly
@@ -415,8 +443,15 @@ func _show_spread() -> void:
 	if _index_pad != null and is_instance_valid(_index_pad):
 		_index_pad.queue_free()
 		_index_pad = null
+	_spread_pages = []
+	var left_id := _page_id_at(_spread * 2)
+	if left_id != "":
+		_spread_pages.append(left_id)
 	_fill(_left, _pages[_spread * 2])
 	if _spread * 2 + 1 < _pages.size():
+		var right_id := _page_id_at(_spread * 2 + 1)
+		if right_id != "":
+			_spread_pages.append(right_id)
 		_fill(_right, _pages[_spread * 2 + 1])
 	else:
 		_fill(_right, _page_blank)
@@ -585,7 +620,7 @@ func _page_index(column: VBoxContainer) -> void:
 		list.add_child(empty_lbl)
 	var rows: Array[IndexEntry] = []
 	for page in entries:
-		var r := IndexEntry.new(page, _text_font)
+		var r := IndexEntry.new(page, _text_font, _is_new(page))
 		list.add_child(r)
 		rows.append(r)
 
@@ -680,12 +715,12 @@ class IndexPad extends Control:
 			draw_polyline(_stroke, Color("#3a0b12", 0.55), 1.4, true)
 
 
-## One row of the Spellbook Index: shows a tiny gesture icon (or golden dot for chants) and the
-## spell's name.
+## One row of the Spellbook Index: shows a tiny gesture icon (or golden dot for chants), the
+## spell's name, and a compact "NEW!" badge when the wizard has not cast it yet.
 class IndexEntry extends Control:
 	var page_id := ""
 
-	func _init(page: String, font: Font) -> void:
+	func _init(page: String, font: Font, is_new := false) -> void:
 		page_id = page
 		custom_minimum_size = Vector2(0.0, 26.0)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -729,6 +764,12 @@ class IndexEntry extends Control:
 		label.add_theme_color_override("font_color", Spellbook.TEXT_INK)
 		hbox.add_child(label)
 
+		if is_new:
+			var badge := Spellbook._new_badge_box(font, 14, 1, 1, 3, false)
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hbox.add_child(badge)
+
 
 ## The names of a school's spells, in the order they are listed.
 func _spells_of(school: String) -> Array:
@@ -768,34 +809,73 @@ func _page_spell(column: VBoxContainer, spell_name: String) -> void:
 		mark, spell_name)
 
 
-## True for a spell or chant that this wizard has not cast yet this game (in the waiting room every
-## page is known and nothing is marked).
+## True for a spell or chant whose page this wizard has not seen yet this game (in the waiting
+## room every page is known and nothing is marked).
 func _is_new(page: String) -> bool:
-	return not _ledger().everything and not _ledger().has_cast(page)
+	return not _ledger().everything and not _ledger().has_seen(page)
 
 
-## The mark on the page of a spell that has not been cast yet this game: a gold star, and the word
-## beside it.
+## The mark on the page of a spell that has not been seen yet this game: gold stars and the word
+## between them.
 func _new_badge() -> HBoxContainer:
+	return _new_badge_box(_text_font, 24, 1, SPARKLE_SCALE, 8, true)
+
+
+## Builds the "NEW!" badge shared by spell pages and the index.
+static func _new_badge_box(font: Font, size: int, outline_px: int,
+	sparkle_scale: int, separation: int, both_sparkles: bool) -> HBoxContainer:
 	var badge := HBoxContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	badge.add_theme_constant_override("separation", 8)
+	badge.add_theme_constant_override("separation", separation)
 	badge.alignment = BoxContainer.ALIGNMENT_CENTER
-	badge.add_child(_sparkle())
-	var word := _ink("NEW!", 24, Color("#ffe05a"))
-	word.autowrap_mode = TextServer.AUTOWRAP_OFF
-	word.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	word.add_theme_color_override("font_outline_color", INK)
-	word.add_theme_constant_override("outline_size", 7)
-	word.add_theme_color_override("font_shadow_color", Color(INK, 0.85))
-	word.add_theme_constant_override("shadow_offset_y", 2)
+	var left_star := _sparkle(sparkle_scale)
+	left_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(left_star)
+	var word := _new_word(font, size, outline_px)
 	badge.add_child(word)
-	badge.add_child(_sparkle())
+	if both_sparkles:
+		var right_star := _sparkle(sparkle_scale)
+		right_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(right_star)
 	return badge
 
 
+## The gold "NEW!" word with a true black pixel outline on all sides (grimoire_sans is a bitmap
+## .fnt with outline=0, so Godot's font outline_size does not render on it).
+static func _new_word(font: Font, size: int, outline_px: int) -> Control:
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var base := _plain_new_label(font, size, Color("#ffe05a"))
+	var measured := font.get_string_size("NEW!", HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+	var pad := float(outline_px)
+	holder.custom_minimum_size = measured + Vector2(pad * 2.0, pad * 2.0)
+	for offset in [
+		Vector2(-pad, 0), Vector2(pad, 0), Vector2(0, -pad), Vector2(0, pad),
+	]:
+		var ring := _plain_new_label(font, size, Color(INK, 0.72))
+		ring.position = Vector2(pad, pad) + offset
+		holder.add_child(ring)
+	base.position = Vector2(pad, pad)
+	holder.add_child(base)
+	return holder
+
+
+static func _plain_new_label(font: Font, size: int, color: Color) -> Label:
+	var word := Label.new()
+	word.text = "NEW!"
+	word.add_theme_font_override("font", font)
+	word.add_theme_font_size_override("font_size", size)
+	word.add_theme_color_override("font_color", color)
+	word.autowrap_mode = TextServer.AUTOWRAP_OFF
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return word
+
+
 ## One of the little twinkles either side of NEW!.
-static func _sparkle() -> TextureRect:
+static func _sparkle(scale := SPARKLE_SCALE) -> TextureRect:
 	var image := Image.create(SPARKLE_ROWS[0].length(), SPARKLE_ROWS.size(), false, Image.FORMAT_RGBA8)
 	for y in SPARKLE_ROWS.size():
 		for x in SPARKLE_ROWS[y].length():
@@ -805,7 +885,7 @@ static func _sparkle() -> TextureRect:
 	var twinkle := TextureRect.new()
 	twinkle.texture = ImageTexture.create_from_image(image)
 	twinkle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	twinkle.custom_minimum_size = Vector2(image.get_width(), image.get_height()) * SPARKLE_SCALE
+	twinkle.custom_minimum_size = Vector2(image.get_width(), image.get_height()) * scale
 	twinkle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	twinkle.stretch_mode = TextureRect.STRETCH_SCALE
 	twinkle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
