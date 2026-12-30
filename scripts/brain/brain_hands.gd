@@ -209,9 +209,14 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 			var spell: Spell = SpellData.spells[name]
 			var does := spell.strikes_at(wizard.ledger.level(name))
 			var harm: float = does.get("harm", 0.0)
+			var burn := 0.0
+			if ("burning" in spell.applies and Damage.kind_of(spell.school) == Damage.HEAT
+					and not mob.get("wet", false)):
+				burn = (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP
+						* Damage.burn_seconds_for(name))
 			var states: Dictionary = does.get("states", {})
 			var downs := 1.0 if states.has("unconscious") or states.has("frozen") else 0.0
-			if harm <= 0.0 and downs <= 0.0:
+			if harm <= 0.0 and burn <= 0.0 and downs <= 0.0:
 				continue
 			# (what cannot work there, or lies there already, is no option, as with a rival)
 			var from := BrainAim.start(brain, spell, mob["center"])
@@ -222,7 +227,7 @@ func _creatures(out: Array[Dictionary], ready: Array) -> void:
 				continue
 			var blows := maxf(float(does.get("lasts", 0.0)) / float(does["every"]),
 				1.0) if does.has("every") else 1.0
-			var share := maxf(clampf(harm * blows / float(mob["hp"]), 0.0, 1.0), downs)
+			var share := maxf(clampf((harm * blows + burn) / float(mob["hp"]), 0.0, 1.0), downs)
 			var lands := float(BrainPriors.data()["hit"]["still"]["aim"])
 			var worth: float = threatens * share * lands * _comes_out_at(spell, mob["center"])
 			var score := (worth - _price(spell, mob["dist"])

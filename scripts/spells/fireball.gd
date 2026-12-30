@@ -5,7 +5,7 @@ extends Projectile
 ## a snowbank, and sets alight what it passes.
 
 const SPEED := 700.0
-const HARM := 5
+const HARM := 0
 const FLIGHT := 2.0
 # how far the nose of the fire bolt is from the middle of its frame, in art pixels
 const HEAD := 42.0

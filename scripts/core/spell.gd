@@ -101,6 +101,8 @@ const LEVEL_WORDS_ONE := {
 ## the states it puts on someone (names as in StatusBubbles), for the spellbook
 @export var applies: Array[String] = []
 @export var removes: Array[String] = []  ## the states it takes off someone
+## seconds of burning this spell adds when it ignites a body (`Substances.BURN_SECONDS` when 0.0)
+@export var burn_seconds := 0.0
 @export var damage := ""            ## a short figure for the spellbook
 ## Which figure in `damage` the levels grow, where it is not the plain case (the first number, grown
 ## by the "damage" or "harm" step): "number", which one (0 is the first); "key", the step in
@@ -109,7 +111,7 @@ const LEVEL_WORDS_ONE := {
 ## more piece was measured to add: 1.33 is 1 / 0.75, so each insect puts 0.75 on the page's figure.
 ## "tick", what one tick deals at level 1, when the figure written is that per second, rounded.
 @export var damage_figure: Dictionary = {}
-## what a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign
+## What a spell that heals mends, as the spellbook writes it where damage goes, with a plus sign
 ## ("+55 max stamina", "+3 max stamina/sec")
 @export var heal := ""
 ## What the AI wizards judge heals and defenses by (see SpellFacts), and the volleys, all in the

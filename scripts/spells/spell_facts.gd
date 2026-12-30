@@ -27,7 +27,7 @@ static func parse_heal(text: String) -> Dictionary:
 static func harm_after(spell_name: String, wet: bool) -> float:
 	var spell: Spell = SpellData.spells[spell_name]
 	if "burning" in spell.applies and not wet:
-		return float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
+		return float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Damage.burn_seconds_for(spell_name)
 	return 0.0
 
 

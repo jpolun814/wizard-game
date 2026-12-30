@@ -16,6 +16,7 @@ size_min = 0.5
 size_max = 5.0
 effect_path = "res://scripts/spells/firewall.gd"
 applies = Array[String](["burning"])
+burn_seconds = 5.0
 sounds = {"burn": "firewall__burn", "fire": "firewall__fire"}
 span = 4
 made_of = Array[String](["fire"])

@@ -41,8 +41,31 @@ static func laws(body: Node, amount: int, kind: String, by: Node = null) -> int:
 		LIGHTNING:
 			amount = Substances.shocked(body, amount)
 		HEAT:
-			Substances.ignite(body, Substances.BURN_SECONDS, by)
+			Substances.ignite(body, burn_seconds_of(by), by)
 	return amount
+
+
+## How many seconds of burning a blow from `by` adds: its spell's own duration when set, else
+## `Substances.BURN_SECONDS`.
+static func burn_seconds_of(by: Node) -> float:
+	if is_instance_valid(by):
+		var name := ""
+		if by.has_meta("spell"):
+			name = String(by.get_meta("spell"))
+		elif "spell" in by and by.spell is String:
+			name = by.spell
+		return burn_seconds_for(name)
+	return Substances.BURN_SECONDS
+
+
+## How many seconds of burning `spell_name` adds: its own `burn_seconds` when set, else
+## `Substances.BURN_SECONDS`.
+static func burn_seconds_for(spell_name: String) -> float:
+	if SpellData.spells.has(spell_name):
+		var own: float = SpellData.spells[spell_name].burn_seconds
+		if own > 0.0:
+			return own
+	return Substances.BURN_SECONDS
 
 
 ## Whether a blow of this kind breaks a body out of the ice.

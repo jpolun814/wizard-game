@@ -11,6 +11,7 @@ cost = 25.0
 effect = "Cauterize your wounds to regain max stamina."
 heal = "+55 max stamina"
 applies = Array[String](["burning"])
+burn_seconds = 5.0
 sounds = {"mend": "cauterize__mend"}
 drawn = {"at": "self", "size": 0.8}
 helps = {"self": true}

@@ -214,6 +214,8 @@ func side() -> float:
 ## first, so it can read its grown numbers in `_ready` (it is not yet in the tree); one that
 ## declares `late` is told the same way that it is made again.
 func add(node: Node) -> void:
+	if not node.has_meta("spell"):
+		node.set_meta("spell", spell)
 	if "level" in node:
 		node.set("level", level)
 	if "late" in node:  # (one made again for a latecomer starts nothing that is heard or felt)

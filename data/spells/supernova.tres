@@ -13,6 +13,7 @@ effect = "Summon a dying star that pulls everything in, then explodes."
 damage = "6 dmg/sec + 45 dmg"
 damage_figure = {"number": 1}
 applies = Array[String](["burning"])
+burn_seconds = 5.0
 sounds = {"explosion": "supernova__explosion", "fire": "supernova__fire"}
 strikes = {
 "by": "spot",

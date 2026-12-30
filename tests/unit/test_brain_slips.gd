@@ -80,7 +80,7 @@ func test_the_score_weighs_the_chance_that_the_stroke_comes_out() -> void:
 	assert_almost_eq(float(out[0]["chance"]), float(found["chance"]) * comes_out, 0.001)
 
 
-## Ignite would do it far more than a Push, but a level 1 hand seldom draws the one and mostly
+## Scythe would do far more than a Push, but a level 1 hand seldom draws the one and mostly
 ## draws the other.
 func test_a_low_level_picks_what_it_can_draw() -> void:
 	_brain.set_level(1)
@@ -89,14 +89,15 @@ func test_a_low_level_picks_what_it_can_draw() -> void:
 	_brain.threat.refresh()
 	var worth := {}
 	var score := {}
-	for spell_name: String in ["Ignite", "Push"]:
+	for spell_name: String in ["Scythe", "Push"]:
 		worth[spell_name] = _brain.attack.value(spell_name, foe, _brain.draw_time(spell_name),
 			[spell_name])["value"]
 		var out: Array[Dictionary] = []
 		_brain.hands._attacks(out, [spell_name])
 		score[spell_name] = out[0]["score"]
-	assert_gt(float(worth["Ignite"]), 2.0 * float(worth["Push"]), "drawn, Ignite is worth far more")
-	assert_gt(float(score["Push"]), float(score["Ignite"]))
+	assert_gt(float(worth["Scythe"]), 2.0 * float(worth["Push"]),
+		"drawn, Scythe is worth far more")
+	assert_gt(float(score["Push"]), float(score["Scythe"]))
 
 
 ## A page of a spell its hand cannot draw is worth nothing to it.

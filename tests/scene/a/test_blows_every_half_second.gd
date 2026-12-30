@@ -54,12 +54,21 @@ func _taken(spell: Node, wizard: Wizard, spell_first: bool, safety: bool) -> Arr
 		if spell_first:
 			spell.call(&"_physics_process", TICK)
 		wizard.burning_time = 0.0  # (a burn a flame has set bites on a beat of its own)
+		_clear_wounds(wizard)  # (as does a wound's bleed)
 		WizardBody.tick_timers(wizard, TICK)
 		if not spell_first:
 			spell.call(&"_physics_process", TICK)
+			_clear_wounds(wizard)
 		wizard.global_position = at
 	wizard.damaged.disconnect(note)
 	return [Wizard.MAX_STAMINA - wizard.max_stamina, blows.size()]
+
+
+func _clear_wounds(wizard: Wizard) -> void:
+	var wound := Hemorrhage.on(get_tree(), wizard)
+	while wound != null:
+		wound.free()
+		wound = Hemorrhage.on(get_tree(), wizard)
 
 
 func _spike(spell: String, under: Vector2) -> Node:

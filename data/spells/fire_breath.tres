@@ -17,6 +17,7 @@ size_unit = 160.0
 size_min = 0.7
 size_max = 1.4
 applies = Array[String](["burning"])
+burn_seconds = 5.0
 sounds = {"breath": "fire_breath__breath"}
 span = 1.1
 made_of = Array[String](["fire"])

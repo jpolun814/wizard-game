@@ -119,7 +119,8 @@ func _go_up() -> void:
 		Hazard.place(get_parent(), global_position + Vector2(x, _surface_at(x)), patch + 6.0, BURN_LIFE)
 	for body in SpellTargets.all(get_tree()):
 		if _caught(body):
-			Substances.ignite(body, Substances.BURN_SECONDS, SpellTargets.still_here(caster))
+			Substances.ignite(body, Damage.burn_seconds_for("Oil Slick"),
+				SpellTargets.still_here(caster))
 	queue_free()
 
 

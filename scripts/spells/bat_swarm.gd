@@ -93,6 +93,16 @@ func _gnaw() -> void:
 			continue
 		_bitten[body] = _age + EVERY
 		SpellTargets.hurt(body, roundi(_bite), "Shadow", false, false, self)
+		if (SpellTargets.decides() and SpellTargets.affects(body)
+				and Hemorrhage.on(get_tree(), body) == null):
+			var wound := Hemorrhage.new()
+			wound.name = "Hemorrhage_bat_%s_%d" % [body.name, int(_age * 100.0)]
+			wound.target = body
+			wound.level = level
+			wound.set_multiplayer_authority(body.get_multiplayer_authority())
+			wound.position = SpellTargets.center_of(body)
+			wound.delay_first_tick()
+			get_parent().add_child(wound)
 		Sfx.cue("Bat Swarm", "bite", SpellTargets.center_of(body), -8.0)
 
 

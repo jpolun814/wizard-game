@@ -79,6 +79,11 @@ func left() -> float:
 	return maxf(SECONDS - _age, 0.0)
 
 
+## Waits a full tick before the first bleed bite (for wounds opened by a strike that already hurt).
+func delay_first_tick() -> void:
+	_clock = TICK
+
+
 func _ready() -> void:
 	harm = Spell.grown_for("Hemorrhage", "harm", HARM, level)
 	add_to_group("wounds")

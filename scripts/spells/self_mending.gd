@@ -21,7 +21,7 @@ static func cauterize(wizard: Wizard, gives := CAUTERIZE_GIVES) -> void:
 	Fx.burst(wizard.get_parent(), wizard.center(), Color("#ff9a3a"), 20, 170.0, 0.5, true)
 	Sfx.cue("Cauterize", "mend", wizard.center(), -4.0)
 	wizard.mending.give_at_once(gives)
-	Substances.ignite(wizard, Substances.BURN_SECONDS, wizard)
+	Substances.ignite(wizard, Damage.burn_seconds_for("Cauterize"), wizard)
 
 
 ## Breathes deeply: a mend of a few seconds that any blow ends.

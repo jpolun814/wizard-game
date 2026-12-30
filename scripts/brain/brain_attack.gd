@@ -144,7 +144,7 @@ static func harm_to(spell: Spell, target: Dictionary, dist: float, level := 1) -
 	if landed <= 0.0:
 		return 0.0
 	if kind == Damage.HEAT and not target["wet"]:
-		total += _burn(target)
+		total += _burn(spell, target)
 	return _under_the_laws(total, kind, target)
 
 
@@ -173,11 +173,11 @@ static func shock_to(spell: Spell, target: Dictionary, level := 1) -> float:
 		Damage.LIGHTNING if "lightning" in spell.made_of else "", target)
 
 
-## What the burn a flame sets adds: twice as long over oil; a burn already on them is not had twice.
-static func _burn(target: Dictionary) -> float:
-	var burn: float = (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
+## What the burn a flame sets adds: twice as long over oil; burn duration stacks.
+static func _burn(spell: Spell, target: Dictionary) -> float:
+	return (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP
+			* Damage.burn_seconds_for(spell.spell_name)
 			* (Substances.OILED_BURN if target["oiled"] else 1.0))
-	return maxf(burn - float(target["burn_left"]) * Substances.BURN_DAMAGE / Substances.BURN_GAP, 0.0)
 
 
 ## What the laws of the world make of this much harm of a kind on a body as it is.
@@ -475,7 +475,8 @@ func _self_harm(spell: Spell, foe: Dictionary, warned: float, theirs: float) -> 
 		cost += shock_to(spell, brain.picture.me, level) * (1.0 - caught)
 	if ("fire" in spell.made_of and wizard.is_oiled() and does["by"] in ON_THE_SPOT
 			and mine < float(does.get("half", 0.0)) + _half(brain.picture.me)):
-		cost += float(Substances.BURN_DAMAGE) / Substances.BURN_GAP * Substances.BURN_SECONDS
+		cost += (float(Substances.BURN_DAMAGE) / Substances.BURN_GAP
+				* Damage.burn_seconds_for(spell.spell_name))
 	return cost
 
 

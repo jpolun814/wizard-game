@@ -133,7 +133,7 @@ func _pull(delta: float) -> void:
 func _scorch() -> void:
 	for body in Touching.touched(get_tree(), Touching.ball(BURN_RADIUS),
 			Transform2D(0.0, global_position)):
-		Substances.ignite(body, Substances.BURN_SECONDS, self)
+		Substances.ignite(body, Damage.burn_seconds_for("Supernova"), self)
 
 
 func _explode() -> void:
