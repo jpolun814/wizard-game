@@ -41,8 +41,8 @@ const LEVEL_COLS := Vector2i(-35, -28)
 ## The waiting room and the spell lab have all seven familiars' bells in a row, to try. They are
 ## endless: bonding uses none up (33_familiars.md).
 ## The bells stand on their own stone shelf raised three tiles above and three columns left of the
-## magic mirror's slab (owner, 2026-12-14 & 2026-12-30: rule 10 is changed for these two rooms only).
-## The player jumps from the mirror's slab up and left to reach them.
+## magic mirror's slab (owner, 2026-12-14 & 2026-12-30: rule 10 is changed for these two rooms
+## only). The player jumps from the mirror's slab up and left to reach them.
 const SHELF_ROW := -6  # the top row of the bells' shelf (3 tiles above the mirror's slab at -3)
 const SHELF := Vector2i(14, 28)  # 15 cols wide, leaving a 3-col gap before the mirror slab (32..38)
 const BELL_COLS := [15, 17, 19, 21, 23, 25, 27]

@@ -102,10 +102,12 @@ func _add_sky() -> void:
 
 
 func _backdrop_place() -> String:
-	if SurfaceGen.LOOKS.has(arena.grade_biome):
-		return SurfaceGen.LOOKS[arena.grade_biome]["backdrop"]
-	if ArenaGen.BIOMES.has(arena.biome):
-		return ArenaGen.BIOMES[arena.biome]["backdrop"]
+	if arena is World:
+		var world := arena as World
+		if SurfaceGen.LOOKS.has(world.grade_biome):
+			return SurfaceGen.LOOKS[world.grade_biome]["backdrop"]
+		if ArenaGen.BIOMES.has(world.biome):
+			return ArenaGen.BIOMES[world.biome]["backdrop"]
 	return "cemetery"
 
 

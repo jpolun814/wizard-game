@@ -199,7 +199,8 @@ static func animate(w: Wizard, delta: float) -> void:
 	w.pose.restart = false
 	w.sprite.speed_scale = 0.0 if set_in_ice else 1.0  # nothing moves inside the ice
 	if not remote:
-		# (a remote likeness keeps what it was told, whatever it could draw of it: it is told only of a change)
+		# (a remote likeness keeps what it was told, whatever it could draw of it: it is told only
+		# of a change)
 		w.shown_anim = wanted
 	w.sprite.flip_h = WizardStance.turned(w) < 0.0
 	if parts and wanted == "turn" and w.sprite.frame < 1:

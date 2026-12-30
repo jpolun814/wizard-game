@@ -17,17 +17,32 @@ func after_all() -> void:
 	TestStage.close(_lab)
 
 
-## Only the server's word turns a body back again, so nothing on their machine turns it.
+## A remote likeness ignores pulls and shoves here; your own copy predicts both its shove and turn.
 func test_a_persons_own_copy_is_not_turned_by_a_pull_or_a_shove() -> void:
+	var other: Wizard = WIZARD_SCENE.instantiate()
+	other.peer = 7
+	other.human = true
+	other.position = TestStage.floor_spot(_lab, -10)
+	_lab.add_child(other)
+	other.set_multiplayer_authority(7, false)
+	other.pull(Vector2(-900.0, 0.0), 0.1)
+	assert_eq(other.shove.x, 0.0, "a remote likeness is not pulled here")
+	assert_eq(other.look_dir, 0.0)
+	other.push(Vector2(300.0, 0.0))
+	assert_eq(other.shove.x, 0.0, "a remote likeness is not shoved here")
+	assert_eq(other.look_dir, 0.0)
+	other.queue_free()
 	var own := _lab.player
 	own.peer = Net.my_id()
 	own.set_multiplayer_authority(7, false)
 	own.pull(Vector2(-900.0, 0.0), 0.1)
 	assert_lt(own.shove.x, 0.0, "it feels the pull")
-	assert_eq(own.look_dir, 0.0)
+	assert_eq(own.look_dir, -1.0, "and turns toward it")
 	own.push(Vector2(300.0, 0.0))
 	assert_eq(own.shove.x, 300.0, "it feels the shove")
-	assert_eq(own.look_dir, 0.0)
+	assert_eq(own.look_dir, -1.0, "and faces away from it")
+	own.look_dir = 0.0
+	own.shove = Vector2.ZERO
 	own.set_multiplayer_authority(1, false)
 	own.peer = 0
 
